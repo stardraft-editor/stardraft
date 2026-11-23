@@ -58,7 +58,7 @@ The campaign holds **decisions**. Each decision has a name and 2 to 8 **outcomes
 ```json
 "decisions": [
   {"id": "weapon", "name": "Weapon", "map": "Mission 1.scx", "outcomes": ["Battlecruiser", "Nuke"],
-   "counter": {"unit": "<an unused unit type>", "player": 8}}
+   "counter": {"unit": 181, "player": 8}}
 ]
 ```
 
@@ -71,8 +71,21 @@ The mapper uses two rows. Both are plain game rows in the file, so every editor 
 
 **The counter.** Each decision has one death counter: an unused unit type and a player. Its value is the outcome's
 number: 1 for A, 2 for B, ...; 0 is "no outcome". One counter holds all outcomes of a decision. When the mapper adds a
-decision, the Campaign window gives it a unit type that no map of the campaign uses (no placed unit, no trigger row),
-with Player 8. The mapper can change both.
+decision, the Campaign window gives it Cantina, or else one of the game's unused unit types, with Player 8: the first
+of these that no other decision has and no map of the campaign uses (no placed unit, no trigger row):
+
+| Id | Name (stat_txt.tbl) |
+|---|---|
+| 181 | Cantina |
+| 91 | Unused |
+| 119 | Unused Terran Bldg |
+| 121 | Unused Terran Bldg |
+| 145 | Unused Zerg Bldg |
+| 153 | Unused Zerg Bldg 5 |
+| 158 | Protoss Unused |
+| 161 | Protoss Unused |
+
+Eight decisions fit with these defaults. The mapper can change the unit and the player.
 
 Why a death counter and not the custom score: the condition names one player (Player 8), not the current player, so
 every player's triggers read the same value, also the computer players'. It does not show on the score screen.
@@ -83,10 +96,30 @@ Deaths condition on a decision's unit and player. Nothing new goes into the TRIG
 **Recommendation: Option 2.** It keeps the proposal's mechanism (copies, a first trigger, a pointer), but the values
 have names, every player reads them, and the custom score stays free for the map.
 
+## The campaign folder
+
+The mapper sets up the folder when they make the campaign (New campaign). It has two folders:
+
+| Folder | Default value | What is in it |
+|---|---|---|
+| Source maps | `<campaign folder>/source` | The maps that the mapper edits. One file for each map of the campaign. |
+| Output maps | `<campaign folder>/output` | The maps that the build writes: each map, and the variants. The build deletes nothing else. |
+
+The mapper can select another output folder, for example a folder in StarCraft's Maps folder. Then the built maps are
+ready to play with no copy.
+
+```json
+"source": "source",
+"output": "output",
+```
+
+Both paths are relative to the campaign folder when they are inside it, as the maps are now. The list of maps holds
+only maps in the source folder: "Add a map…" copies a map from another folder into it.
+
 ## What the build makes
 
-Command: Campaign window > Build the campaign (CLI: `campaign-build <folder>`). Output: `<campaign folder>/build/`,
-one folder with all maps, to copy into StarCraft's Maps folder.
+Command: Campaign window > Build the campaign (CLI: `campaign-build <folder>`). The build reads the source maps and
+writes all maps into the output folder (see "The campaign folder").
 
 For each map of the campaign:
 
@@ -155,17 +188,22 @@ The build makes only the variants that a Set next scenario of a variant before i
 ## Testing
 
 - **One variant.** In the Campaign window, select a map, then Build the variant… and select the outcomes. The build
-  writes only that file into `build/`. Play it from StarCraft's Single player > Custom game with Use map settings.
+  writes only that file into the output folder. Play it from StarCraft's Single player > Custom game with Use map settings.
 - **The source map.** The source map plays as it is: the counter is 0, so it plays as "no outcome". To try an outcome
   in the source map, the mapper adds a trigger "Always: set the deaths of <unit> for Player 8 to 2" for a test (the variant build does
   the same).
-- **The whole chain.** Build the campaign, copy `build/` into StarCraft's Maps folder, play map 1.
+- **The whole chain.** Build the campaign, play map 1 from the output folder (in StarCraft's Maps folder, or copied
+  there).
 - **Tests.** `tools/tests/`: a campaign of three small maps; check the variant files, their first trigger, and each
   Set next scenario text. No game needed.
 
 ## UI sketch
 
-Campaign window (`views_campaign.inc`), new section under the map list:
+Dialog "New campaign": labels "Name", "Folder", "Source maps", "Output maps" (each folder with "Browse…"). The
+cue banners show the default values ("source", "output"). Buttons "Make", "Cancel".
+
+Campaign window (`views_campaign.inc`): the two folders at the top (links that open them), a new section under the map
+list:
 
 ```
 Decisions                                  [Add a decision…]
@@ -185,7 +223,7 @@ Decisions                                  [Add a decision…]
 - Outside a campaign, these rows show as the game rows ("Set the next map", "Deaths").
 - Status: "Built 9 maps of the campaign". Progress: "Building the campaign…".
 - Errors: "Could not build the campaign. <cause>".
-- Tooltip of Build the campaign: "Make one map for each outcome in the build folder".
+- Tooltip of Build the campaign: "Make one map for each outcome in the output folder".
 
 Run `python -I tools/ui_text_lint.py` on the new texts.
 
@@ -199,19 +237,22 @@ Implementation plan (in this order):
 
 1. **Find the folder rule** (open question 1). Make two test maps, play them in StarCraft, record the result in
    this doc.
-2. `include/stardraft/campaign.h`, `src/campaign.cpp`: add `Decision {id, name, map, outcomes}` to `Campaign`;
+2. `include/stardraft/campaign.h`, `src/campaign.cpp`: add `source` and `output` folders and `Decision {id, name,
+   map, outcomes, counter}` to `Campaign`; `create` makes the two folders;
    `campaign.json` version 2 (no migration needed now). Helpers: `variantName(map, outcomes)`, `outcomeValue(decision,
    outcome)` (1 for A).
 3. New `include/stardraft/campaign_build.h`, `src/campaign_build.cpp`: `buildCampaign(const Campaign&, out folder,
    report)` and `buildVariant(...)`. For each file: `readMapFiles`, `Chk`, `readClassicTriggers`; insert the first trigger
    (`ClassicTrigger::make()`, Set deaths rows), rewrite the Set next scenario strings
    (`classicStringId`), `writeClassicTriggers`, `writeMap`. Layers: the flattened chk, as `Editor::exportFlattened`.
-4. `apps/cli/tools.inc`: `campaign-apply` ops `add_decision`, `remove_decision`; new `campaign-build <folder>
+4. `apps/cli/tools.inc`: `campaign-new` takes `--source` and `--output`; `campaign-apply` ops `add_decision`,
+   `remove_decision`, `set_output`; new `campaign-build <folder>
    [--map M --outcome O]`. E2E tests drive this first.
 5. `tools/tests/`: a campaign test (three maps from `new_map`), checks of item 3's output.
 6. `src/classic_triggers.cpp` and `views_classic_value.inc`: show the two row kinds by name in a campaign map
    ("Next map", "Outcome") and their pickers. `src/data/trigger_blocks.inc`: block docs.
-7. `apps/editor/core/views_campaign.inc`: the Decisions section, the dialog, the two build buttons.
+7. `apps/editor/core/views_campaign.inc`: the New campaign dialog with the two folders, the Decisions section, the
+   decision dialog, the two build buttons.
 8. `apps/editor/core/menu_model.inc`, `views_start.inc`: show File > Campaign and the Campaign project card (when the
    rest of R25 is ready; the user decides).
 
@@ -227,8 +268,10 @@ variants.
 4. **Limit:** 8 variants for one map.
 5. **Classic maps only.** EUD maps break Set next scenario.
 6. **Storage:** a death counter of an unused unit, one for each decision (not switches, which are only on or off).
+   The default unit is Cantina, then the game's unused unit types.
+7. **Folders:** the mapper sets up the campaign folder, with a source maps folder and an output maps folder.
 
 ## Open questions
 
-1. **The folder.** Does the game look for the next map in the folder of the current map, or in the Maps folder? This
-   sets where the build writes. To find with a test in the game (item 1 of the plan).
+1. **The folder.** Does the game look for the next map in the folder of the current map, or in the Maps folder? If it
+   is the Maps folder, the output folder must be the Maps folder itself, not a folder in it. To find with a test in the game (item 1 of the plan).
