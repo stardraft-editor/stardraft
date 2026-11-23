@@ -22,7 +22,7 @@ First version: basic outcomes ("A, B or C happened").
 | Trigger page | `apps/editor/core/views_classic_page.inc` and `views_classic_*.inc` | Edits the rows; pickers by `ClassicKind`. |
 | Set next scenario | action type 41, one field: `text` (a STR string id) | `classicStringId(strings, text)` gets or adds the string. |
 | Set score / Score | action 27 (`unit` = score type, Custom is 7), condition type 21 | One custom score for each player. |
-| Switches | condition 11, action 13; names in SWNM (`Editor` switch names, `src/editor.cpp`) | 256 global switches. The trigger split (`splitSwitch`) also uses switches. |
+| Death counters | condition 15 (Deaths), action 45 (Set deaths) | A number for each unit type and player. Mappers use the deaths of an unused unit as a variable. |
 | Map files | `include/stardraft/map_file.h` | `readMapFiles`, `writeMap(dst, chk, files)`. |
 | Export | `Editor::exportFlattened` (`views_layers.inc`) | Writes the map with layers flattened. |
 | Project build | `src/project_build.cpp` | EUD projects only (euddraft). Not for classic maps. |
@@ -57,7 +57,8 @@ The campaign holds **decisions**. Each decision has a name and 2 to 8 **outcomes
 
 ```json
 "decisions": [
-  {"id": "weapon", "name": "Weapon", "map": "Mission 1.scx", "outcomes": ["Battlecruiser", "Nuke"]}
+  {"id": "weapon", "name": "Weapon", "map": "Mission 1.scx", "outcomes": ["Battlecruiser", "Nuke"],
+   "counter": {"unit": "<an unused unit type>", "player": 8}}
 ]
 ```
 
@@ -66,13 +67,18 @@ The mapper uses two rows. Both are plain game rows in the file, so every editor 
 | The mapper sees | The file has |
 |---|---|
 | Action "Next map: Mission 2, outcome Nuke" | Set next scenario, text "Mission 2_B.scx" (the variant's file name) |
-| Condition "Outcome of Weapon is Nuke" | Switch "Weapon: Nuke" is set (a switch named by the campaign, SWNM) |
+| Condition "Outcome of Weapon is Nuke" | Deaths: Player 8 has exactly 2 deaths of the decision's unit |
 
-Why a switch and not the custom score: a switch is global (every player reads it, also computer players), it does not
-show on the score screen, and its name says what it is in any editor.
+**The counter.** Each decision has one death counter: an unused unit type and a player. Its value is the outcome's
+number: 1 for A, 2 for B, ...; 0 is "no outcome". One counter holds all outcomes of a decision. When the mapper adds a
+decision, the Campaign window gives it a unit type that no map of the campaign uses (no placed unit, no trigger row),
+with Player 8. The mapper can change both.
+
+Why a death counter and not the custom score: the condition names one player (Player 8), not the current player, so
+every player's triggers read the same value, also the computer players'. It does not show on the score screen.
 
 The editor knows these rows by their values: a Set next scenario text that is a variant name of the campaign, and a
-switch whose SWNM name is "<decision>: <outcome>" of the campaign. Nothing new goes into the TRIG bytes.
+Deaths condition on a decision's unit and player. Nothing new goes into the TRIG bytes.
 
 **Recommendation: Option 2.** It keeps the proposal's mechanism (copies, a first trigger, a pointer), but the values
 have names, every player reads them, and the custom score stays free for the map.
@@ -91,9 +97,10 @@ For each map of the campaign:
    B for the second, ...). With more decisions, one `_X` for each, in the order of the decisions in `campaign.json`:
    `Mission 2_B.scx`, `Mission 3_B_A.scx`. Set next scenario gets this file name.
 3. **The first trigger.** The build adds one trigger at the top of the list: players "All players", condition
-   "Always", actions "Set switch 'Weapon: Nuke'" (one for each decision of the variant) and "Preserve trigger" off.
+   "Always", actions "Set deaths: set the deaths of the decision's unit for Player 8 to 2" (one for each decision
+   of the variant), no Preserve trigger.
    The triggers of Player 1 run first in each trigger cycle, and this trigger is first in each player's list, so the
-   switch is set before any other trigger reads it.
+   counter has its value before any other trigger reads it.
 4. **Set next scenario.** In a variant, each Set next scenario that names a campaign map gets the name of the correct
    variant: the outcomes that the variant carries plus the outcome that the row sets. Example: in `Mission 2_B.scx`,
    "Next map: Mission 3, outcome Raynor" becomes "Mission 3_B_A.scx".
@@ -123,7 +130,7 @@ The build makes only the variants that a Set next scenario of a variant before i
 
 ## Edge cases
 
-- **Computer players.** The switch is global, so a computer player's trigger reads the outcome too ("Outcome of Weapon
+- **Computer players.** The counter is on one player (Player 8), so a computer player's trigger reads the outcome too ("Outcome of Weapon
   is Nuke" for Player 7 gives the computer more Siege Tanks). The first trigger is for All players, so it runs if
   Player 1 has no triggers.
 - **An outcome that is never set.** No row of the map that sets the decision names it. The build makes no variant for
@@ -141,16 +148,16 @@ The build makes only the variants that a Set next scenario of a variant before i
   the campaign".
 - **Multiplayer.** Set next scenario does nothing there. The Campaign window says that a campaign is for single
   player.
-- **Switch use.** The build needs one free switch for each outcome. A switch that the map uses for another thing
-  (not named "<decision>: <outcome>") is not used. When there are not enough free switches, the build stops with a
-  message.
+- **The counter in use.** The build checks that no map of the campaign uses the counter's unit for another thing (a
+  placed unit, a Create unit, a Set deaths that is not an outcome row). Checker error: "Weapon uses the deaths of
+  <unit>, but Mission 2 also uses this unit. Select another unit for the decision".
 
 ## Testing
 
 - **One variant.** In the Campaign window, select a map, then Build the variant… and select the outcomes. The build
   writes only that file into `build/`. Play it from StarCraft's Single player > Custom game with Use map settings.
-- **The source map.** The source map plays as it is: no switch is set, so it plays as "no outcome". To try an outcome
-  in the source map, the mapper adds a trigger "Always: Set switch 'Weapon: Nuke'" for a test (the variant build does
+- **The source map.** The source map plays as it is: the counter is 0, so it plays as "no outcome". To try an outcome
+  in the source map, the mapper adds a trigger "Always: set the deaths of <unit> for Player 8 to 2" for a test (the variant build does
   the same).
 - **The whole chain.** Build the campaign, copy `build/` into StarCraft's Maps folder, play map 1.
 - **Tests.** `tools/tests/`: a campaign of three small maps; check the variant files, their first trigger, and each
@@ -175,7 +182,7 @@ Decisions                                  [Add a decision…]
   the victory". Pickers: the campaign maps; the outcomes of the decision that this map sets.
 - New condition: title "Outcome", sentence "The outcome of {decision} is {outcome}". The pickers show the decisions
   set before this map.
-- Outside a campaign, these rows show as the game rows ("Set the next map", "Switch").
+- Outside a campaign, these rows show as the game rows ("Set the next map", "Deaths").
 - Status: "Built 9 maps of the campaign". Progress: "Building the campaign…".
 - Errors: "Could not build the campaign. <cause>".
 - Tooltip of Build the campaign: "Make one map for each outcome in the build folder".
@@ -193,11 +200,11 @@ Implementation plan (in this order):
 1. **Find the folder rule** (open question 1). Make two test maps, play them in StarCraft, record the result in
    this doc.
 2. `include/stardraft/campaign.h`, `src/campaign.cpp`: add `Decision {id, name, map, outcomes}` to `Campaign`;
-   `campaign.json` version 2 (no migration needed now). Helpers: `variantName(map, outcomes)`, `switchName(decision,
-   outcome)`.
+   `campaign.json` version 2 (no migration needed now). Helpers: `variantName(map, outcomes)`, `outcomeValue(decision,
+   outcome)` (1 for A).
 3. New `include/stardraft/campaign_build.h`, `src/campaign_build.cpp`: `buildCampaign(const Campaign&, out folder,
-   report)` and `buildVariant(...)`. For each file: `readMapFiles`, `Chk`, `readClassicTriggers`; add the SWNM names,
-   insert the first trigger (`ClassicTrigger::make()`, Set switch rows), rewrite the Set next scenario strings
+   report)` and `buildVariant(...)`. For each file: `readMapFiles`, `Chk`, `readClassicTriggers`; insert the first trigger
+   (`ClassicTrigger::make()`, Set deaths rows), rewrite the Set next scenario strings
    (`classicStringId`), `writeClassicTriggers`, `writeMap`. Layers: the flattened chk, as `Editor::exportFlattened`.
 4. `apps/cli/tools.inc`: `campaign-apply` ops `add_decision`, `remove_decision`; new `campaign-build <folder>
    [--map M --outcome O]`. E2E tests drive this first.
@@ -219,6 +226,7 @@ variants.
 3. **Variant names:** the map name plus `_X` (the outcome's letter): `Mission 2_B.scx`.
 4. **Limit:** 8 variants for one map.
 5. **Classic maps only.** EUD maps break Set next scenario.
+6. **Storage:** a death counter of an unused unit, one for each decision (not switches, which are only on or off).
 
 ## Open questions
 
