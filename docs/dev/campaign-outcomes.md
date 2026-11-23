@@ -1,0 +1,226 @@
+# Campaign outcomes (design)
+
+Status: design only. Nothing here is built yet. Roadmap R25 (Campaign project; the Start page shows it as "Coming
+later").
+
+## The goal
+
+A decision in one map of a campaign changes the next map. Brood War did this by hand: the Battlecruiser-or-Nuke
+choice and the Enslavers campaign are two copies of one map. StarDraft makes the copies. The mapper edits one source
+map; the build writes one static map for each outcome. The game sees only normal maps.
+
+First version: basic outcomes ("A, B or C happened").
+
+## What is in the code now
+
+| Part | Where | What it does |
+|---|---|---|
+| Campaign | `include/stardraft/campaign.h`, `src/campaign.cpp` | `campaign.json`: a name and an ordered list of map paths. No outcomes, no build. |
+| Campaign window | `apps/editor/core/views_campaign.inc` | Lists the maps; add, move, take out, open, copy data or terrain. The File > Campaign menu is hidden (`menu_model.inc`). |
+| CLI | `apps/cli/tools.inc` | `campaign-new`, `campaign`, `campaign-apply` (add_map, set_name). |
+| Classic triggers | `include/stardraft/classic_triggers.h`, `src/classic_triggers.cpp` | `readClassicTriggers(chk)` / `writeClassicTriggers(chk, t)`: TRIG as `ClassicTrigger` (16 conditions, 64 actions, 27 player groups). Every byte round-trips. |
+| Trigger page | `apps/editor/core/views_classic_page.inc` and `views_classic_*.inc` | Edits the rows; pickers by `ClassicKind`. |
+| Set next scenario | action type 41, one field: `text` (a STR string id) | `classicStringId(strings, text)` gets or adds the string. |
+| Set score / Score | action 27 (`unit` = score type, Custom is 7), condition type 21 | One custom score for each player. |
+| Switches | condition 11, action 13; names in SWNM (`Editor` switch names, `src/editor.cpp`) | 256 global switches. The trigger split (`splitSwitch`) also uses switches. |
+| Map files | `include/stardraft/map_file.h` | `readMapFiles`, `writeMap(dst, chk, files)`. |
+| Export | `Editor::exportFlattened` (`views_layers.inc`) | Writes the map with layers flattened. |
+| Project build | `src/project_build.cpp` | EUD projects only (euddraft). Not for classic maps. |
+
+What the game does with Set next scenario (known): it works only in single player. A Victory loads the map that the
+string names. What is not known (see "Open questions"): if the string is the file name, with or without `.scx`, or the
+map title, and which folder the game looks in.
+
+## The mapper's model
+
+### Option 1: Custom score (the proposal)
+
+- Map 1: "Set score: set custom score to 1", then "Set next scenario" with the name of map 2.
+- Map 2: "Elapsed time is at least 0 seconds, and custom score is exactly 1" runs the outcome 1 actions.
+- The build copies map 2 one time for each outcome, adds a first trigger that sets the custom score, and points the
+  Set next scenario of map 1 at the correct copy.
+
+Good: plain game rows; any editor shows them; no new storage.
+
+Problems:
+
+- The custom score does not go to the next map. In map 1 it has no effect; the build reads it as a marker. The rows
+  look like a carry-over that the game does not do.
+- The custom score belongs to one player. A computer player's triggers read the computer's score (0). With two
+  human-side players, each needs the score.
+- The custom score shows on the score screen and in leader boards. Many maps use it for points already.
+- The outcome is a bare number. The mapper keeps the numbers the same in two maps by hand.
+
+### Option 2: named outcomes (recommended)
+
+The campaign holds **decisions**. Each decision has a name and 2 to 8 **outcomes**, and one map that sets it.
+
+```json
+"decisions": [
+  {"id": "weapon", "name": "Weapon", "map": "Mission 1.scx", "outcomes": ["Battlecruiser", "Nuke"]}
+]
+```
+
+The mapper uses two rows. Both are plain game rows in the file, so every editor reads them and the map plays as it is:
+
+| The mapper sees | The file has |
+|---|---|
+| Action "Next map: Mission 2, outcome Nuke" | Set next scenario, text "Mission 2 (Nuke)" (the variant's name) |
+| Condition "Outcome of Weapon is Nuke" | Switch "Weapon: Nuke" is set (a switch named by the campaign, SWNM) |
+
+Why a switch and not the custom score: a switch is global (every player reads it, also computer players), it does not
+show on the score screen, and its name says what it is in any editor.
+
+The editor knows these rows by their values: a Set next scenario text that is a variant name of the campaign, and a
+switch whose SWNM name is "<decision>: <outcome>" of the campaign. Nothing new goes into the TRIG bytes.
+
+**Recommendation: Option 2.** It keeps the proposal's mechanism (copies, a first trigger, a pointer), but the values
+have names, every player reads them, and the custom score stays free for the map.
+
+## What the build makes
+
+Command: Campaign window > Build the campaign (CLI: `campaign-build <folder>`). Output: `<campaign folder>/build/`,
+one folder with all maps, to copy into StarCraft's Maps folder.
+
+For each map of the campaign:
+
+1. **The variants.** The map reads some decisions (it has "Outcome of ..." conditions, or a later map reads them and
+   they must pass through it; see "Chained missions"). The build makes one file for each combination of their
+   outcomes. A map that reads no decision gets one file with its own name.
+2. **The names.** `<map name> (<outcome>, <outcome>).scx`, in the order of the decisions in `campaign.json`:
+   `Mission 2 (Nuke).scx`, `Mission 3 (Nuke, Raynor).scx`. The exact text that goes into Set next scenario follows
+   the game's rule (open question 1).
+3. **The first trigger.** The build adds one trigger at the top of the list: players "All players", condition
+   "Always", actions "Set switch 'Weapon: Nuke'" (one for each decision of the variant) and "Preserve trigger" off.
+   The triggers of Player 1 run first in each trigger cycle, and this trigger is first in each player's list, so the
+   switch is set before any other trigger reads it.
+4. **Set next scenario.** In a variant, each Set next scenario that names a campaign map gets the name of the correct
+   variant: the outcomes that the variant carries plus the outcome that the row sets. Example: in `Mission 2 (Nuke)`,
+   "Next map: Mission 3, outcome Raynor" becomes "Mission 3 (Nuke, Raynor)".
+5. The other archive files (sounds, ...) go into each variant as they are (`writeMap`). Layers are flattened as in
+   Export map.
+
+The source maps do not change.
+
+## Chained missions and several carried values
+
+A map **carries** a decision when the decision is set before it and this map or a later map reads it. The variants of
+a map are all combinations of the outcomes of the decisions that it carries.
+
+Example: Weapon (2 outcomes) is set in map 1. Ally (3 outcomes) is set in map 2. Map 3 reads Ally. Map 4 reads Weapon.
+
+| Map | Carries | Variants |
+|---|---|---|
+| Map 1 | — | 1 |
+| Map 2 | Weapon (map 4 reads it) | 2 |
+| Map 3 | Weapon, Ally | 6 |
+| Map 4 | Weapon | 2 |
+
+The build makes only the variants that a Set next scenario of a variant before it names (reachable variants).
+
+**Limit:** at most 32 variants for one map and 256 files for the campaign. Above the limit, the build stops with a
+checker message: "Mission 3 needs 48 variants. A map has at most 32. Read fewer decisions in this map or the maps
+after it".
+
+## Edge cases
+
+- **Computer players.** The switch is global, so a computer player's trigger reads the outcome too ("Outcome of Weapon
+  is Nuke" for Player 7 gives the computer more Siege Tanks). The first trigger is for All players, so it runs if
+  Player 1 has no triggers.
+- **An outcome that is never set.** No row of the map that sets the decision names it. The build makes no variant for
+  it. Checker warning: "No map goes to outcome "Nuke" of "Weapon"".
+- **An outcome that is set two times.** Two Set next scenario rows run before the Victory: the game keeps the last
+  string, so the last row wins. The build cannot know the order. Checker warning when two triggers that end in
+  Victory set different outcomes for one decision, without a condition that keeps them apart. Advice in the block
+  doc: put the "Next map" row in the same trigger as Victory.
+- **A map with no Set next scenario.** The last map of the campaign: correct. Another map: the game goes back to the
+  menu after the Victory. Checker warning: "Mission 2 has no Next map. The campaign stops after it". A map that sets
+  a decision but has no "Next map" row for one of the outcomes gets: "Mission 1 sets no outcome of "Weapon"".
+- **A rename.** The Set next scenario text holds the variant's name. When the mapper renames a map or an outcome in
+  the Campaign window, the window changes the rows in all campaign maps (one undo step for each open map; the closed
+  maps are saved). The build reports a "Next map" that names no variant: "Next map "Mission 2 (Nuk)" is not a map of
+  the campaign".
+- **Multiplayer.** Set next scenario does nothing there. The Campaign window says that a campaign is for single
+  player.
+- **Switch use.** The build needs one free switch for each outcome. A switch that the map uses for another thing
+  (not named "<decision>: <outcome>") is not used. When there are not enough free switches, the build stops with a
+  message.
+
+## Testing
+
+- **One variant.** In the Campaign window, select a map, then Build the variant… and select the outcomes. The build
+  writes only that file into `build/`. Play it from StarCraft's Single player > Custom game with Use map settings.
+- **The source map.** The source map plays as it is: no switch is set, so it plays as "no outcome". To try an outcome
+  in the source map, the mapper adds a trigger "Always: Set switch 'Weapon: Nuke'" for a test (the variant build does
+  the same).
+- **The whole chain.** Build the campaign, copy `build/` into StarCraft's Maps folder, play map 1.
+- **Tests.** `tools/tests/`: a campaign of three small maps; check the variant files, their first trigger, and each
+  Set next scenario text. No game needed.
+
+## UI sketch
+
+Campaign window (`views_campaign.inc`), new section under the map list:
+
+```
+Decisions                                  [Add a decision…]
+  Weapon      Mission 1    Battlecruiser, Nuke
+  Ally        Mission 2    Raynor, Fenix, Kerrigan
+                                           [Edit…] [Remove]
+
+[Build the variant…]  [Build the campaign]
+```
+
+- Dialog "Add a decision": labels "Name", "Map", "Outcomes" (a list: "Add an outcome", "Remove"). Buttons "Add",
+  "Cancel".
+- Trigger page, new action in the Game category: title "Next map", sentence "Go to {map} with outcome {outcome} after
+  the victory". Pickers: the campaign maps; the outcomes of the decision that this map sets.
+- New condition: title "Outcome", sentence "The outcome of {decision} is {outcome}". The pickers show the decisions
+  set before this map.
+- Outside a campaign, these rows show as the game rows ("Set the next map", "Switch").
+- Status: "Built 9 maps of the campaign". Progress: "Building the campaign…".
+- Errors: "Could not build the campaign. <cause>".
+- Tooltip of Build the campaign: "Make one map for each outcome in the build folder".
+
+Run `python -I tools/ui_text_lint.py` on the new texts.
+
+## The first version
+
+The smallest version that works: **one decision, set in one map, read by the next map only.** No chains, no
+rename tool, no reachability: 2 to 8 variants of one map. The checker has only "no Next map" and "outcome never
+set".
+
+Implementation plan (in this order):
+
+1. **Find the game's rule** (open question 1). Make two test maps, play them in StarCraft, record the result in
+   this doc.
+2. `include/stardraft/campaign.h`, `src/campaign.cpp`: add `Decision {id, name, map, outcomes}` to `Campaign`;
+   `campaign.json` version 2 (no migration needed now). Helpers: `variantName(map, outcomes)`, `switchName(decision,
+   outcome)`.
+3. New `include/stardraft/campaign_build.h`, `src/campaign_build.cpp`: `buildCampaign(const Campaign&, out folder,
+   report)` and `buildVariant(...)`. For each file: `readMapFiles`, `Chk`, `readClassicTriggers`; add the SWNM names,
+   insert the first trigger (`ClassicTrigger::make()`, Set switch rows), rewrite the Set next scenario strings
+   (`classicStringId`), `writeClassicTriggers`, `writeMap`. Layers: the flattened chk, as `Editor::exportFlattened`.
+4. `apps/cli/tools.inc`: `campaign-apply` ops `add_decision`, `remove_decision`; new `campaign-build <folder>
+   [--map M --outcome O]`. E2E tests drive this first.
+5. `tools/tests/`: a campaign test (three maps from `new_map`), checks of item 3's output.
+6. `src/classic_triggers.cpp` and `views_classic_value.inc`: show the two row kinds by name in a campaign map
+   ("Next map", "Outcome") and their pickers. `src/data/trigger_blocks.inc`: block docs.
+7. `apps/editor/core/views_campaign.inc`: the Decisions section, the dialog, the two build buttons.
+8. `apps/editor/core/menu_model.inc`, `views_start.inc`: show File > Campaign and the Campaign project card (when the
+   rest of R25 is ready; the user decides).
+
+Then: chains and several decisions (carry sets, the limit), the rename tool, the checker warnings, the reachable
+variants.
+
+## Open questions for the user
+
+1. **The Set next scenario text.** Is it the file name (with or without `.scx`), or the map title (SPRP)? Which folder
+   does the game look in: the folder of the current map, or the Maps folder? This sets the variant names and the
+   build folder. To find with a test in the game (item 1 of the plan).
+2. **Option 2 or the custom score.** Option 2 uses switches and named outcomes. Is the custom score form necessary
+   too, for maps that use it already?
+3. **Variant names.** "Mission 2 (Nuke).scx" shows in the game's map list. Is a shorter form better (for example
+   "Mission 2 B.scx")?
+4. **The limit.** 32 variants for one map and 256 files: correct numbers?
+5. **EUD maps.** The first version is for classic maps only. EUD projects build with euddraft; outcomes there come
+   later.
