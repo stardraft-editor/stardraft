@@ -27,9 +27,9 @@ First version: basic outcomes ("A, B or C happened").
 | Export | `Editor::exportFlattened` (`views_layers.inc`) | Writes the map with layers flattened. |
 | Project build | `src/project_build.cpp` | EUD projects only (euddraft). Not for classic maps. |
 
-What the game does with Set next scenario (known): it works only in single player. A Victory loads the map that the
-string names. What is not known (see "Open questions"): if the string is the file name, with or without `.scx`, or the
-map title, and which folder the game looks in.
+What the game does with Set next scenario: it works only in single player. A Victory loads the map that the string
+names. The string is the file name with `.scx` ("Mission 2_A.scx"). EUD maps break Set next scenario, so outcomes are
+for classic maps only. Not known yet: which folder the game looks in (see "Open questions").
 
 ## The mapper's model
 
@@ -65,7 +65,7 @@ The mapper uses two rows. Both are plain game rows in the file, so every editor 
 
 | The mapper sees | The file has |
 |---|---|
-| Action "Next map: Mission 2, outcome Nuke" | Set next scenario, text "Mission 2 (Nuke)" (the variant's name) |
+| Action "Next map: Mission 2, outcome Nuke" | Set next scenario, text "Mission 2_B.scx" (the variant's file name) |
 | Condition "Outcome of Weapon is Nuke" | Switch "Weapon: Nuke" is set (a switch named by the campaign, SWNM) |
 
 Why a switch and not the custom score: a switch is global (every player reads it, also computer players), it does not
@@ -87,16 +87,16 @@ For each map of the campaign:
 1. **The variants.** The map reads some decisions (it has "Outcome of ..." conditions, or a later map reads them and
    they must pass through it; see "Chained missions"). The build makes one file for each combination of their
    outcomes. A map that reads no decision gets one file with its own name.
-2. **The names.** `<map name> (<outcome>, <outcome>).scx`, in the order of the decisions in `campaign.json`:
-   `Mission 2 (Nuke).scx`, `Mission 3 (Nuke, Raynor).scx`. The exact text that goes into Set next scenario follows
-   the game's rule (open question 1).
+2. **The names.** `<map name>_X.scx`, where X is the letter of the outcome (A for the first outcome of the decision,
+   B for the second, ...). With more decisions, one `_X` for each, in the order of the decisions in `campaign.json`:
+   `Mission 2_B.scx`, `Mission 3_B_A.scx`. Set next scenario gets this file name.
 3. **The first trigger.** The build adds one trigger at the top of the list: players "All players", condition
    "Always", actions "Set switch 'Weapon: Nuke'" (one for each decision of the variant) and "Preserve trigger" off.
    The triggers of Player 1 run first in each trigger cycle, and this trigger is first in each player's list, so the
    switch is set before any other trigger reads it.
 4. **Set next scenario.** In a variant, each Set next scenario that names a campaign map gets the name of the correct
-   variant: the outcomes that the variant carries plus the outcome that the row sets. Example: in `Mission 2 (Nuke)`,
-   "Next map: Mission 3, outcome Raynor" becomes "Mission 3 (Nuke, Raynor)".
+   variant: the outcomes that the variant carries plus the outcome that the row sets. Example: in `Mission 2_B.scx`,
+   "Next map: Mission 3, outcome Raynor" becomes "Mission 3_B_A.scx".
 5. The other archive files (sounds, ...) go into each variant as they are (`writeMap`). Layers are flattened as in
    Export map.
 
@@ -118,9 +118,8 @@ Example: Weapon (2 outcomes) is set in map 1. Ally (3 outcomes) is set in map 2.
 
 The build makes only the variants that a Set next scenario of a variant before it names (reachable variants).
 
-**Limit:** at most 32 variants for one map and 256 files for the campaign. Above the limit, the build stops with a
-checker message: "Mission 3 needs 48 variants. A map has at most 32. Read fewer decisions in this map or the maps
-after it".
+**Limit:** at most 8 variants for one map. Above the limit, the build stops with a checker message: "Mission 3 needs
+12 variants. A map has at most 8. Read fewer decisions in this map or the maps after it".
 
 ## Edge cases
 
@@ -138,7 +137,7 @@ after it".
   a decision but has no "Next map" row for one of the outcomes gets: "Mission 1 sets no outcome of "Weapon"".
 - **A rename.** The Set next scenario text holds the variant's name. When the mapper renames a map or an outcome in
   the Campaign window, the window changes the rows in all campaign maps (one undo step for each open map; the closed
-  maps are saved). The build reports a "Next map" that names no variant: "Next map "Mission 2 (Nuk)" is not a map of
+  maps are saved). The build reports a "Next map" that names no variant: "Next map "Mission 2_C.scx" is not a map of
   the campaign".
 - **Multiplayer.** Set next scenario does nothing there. The Campaign window says that a campaign is for single
   player.
@@ -191,7 +190,7 @@ set".
 
 Implementation plan (in this order):
 
-1. **Find the game's rule** (open question 1). Make two test maps, play them in StarCraft, record the result in
+1. **Find the folder rule** (open question 1). Make two test maps, play them in StarCraft, record the result in
    this doc.
 2. `include/stardraft/campaign.h`, `src/campaign.cpp`: add `Decision {id, name, map, outcomes}` to `Campaign`;
    `campaign.json` version 2 (no migration needed now). Helpers: `variantName(map, outcomes)`, `switchName(decision,
@@ -212,15 +211,16 @@ Implementation plan (in this order):
 Then: chains and several decisions (carry sets, the limit), the rename tool, the checker warnings, the reachable
 variants.
 
-## Open questions for the user
+## Decisions (the user, 2026-11-23)
 
-1. **The Set next scenario text.** Is it the file name (with or without `.scx`), or the map title (SPRP)? Which folder
-   does the game look in: the folder of the current map, or the Maps folder? This sets the variant names and the
-   build folder. To find with a test in the game (item 1 of the plan).
-2. **Option 2 or the custom score.** Option 2 uses switches and named outcomes. Is the custom score form necessary
-   too, for maps that use it already?
-3. **Variant names.** "Mission 2 (Nuke).scx" shows in the game's map list. Is a shorter form better (for example
-   "Mission 2 B.scx")?
-4. **The limit.** 32 variants for one map and 256 files: correct numbers?
-5. **EUD maps.** The first version is for classic maps only. EUD projects build with euddraft; outcomes there come
-   later.
+1. **Set next scenario text:** the file name with `.scx`.
+2. **Custom score:** no special form. The game's Score condition and Set score action already do it; a mapper who
+   wants it uses them.
+3. **Variant names:** the map name plus `_X` (the outcome's letter): `Mission 2_B.scx`.
+4. **Limit:** 8 variants for one map.
+5. **Classic maps only.** EUD maps break Set next scenario.
+
+## Open questions
+
+1. **The folder.** Does the game look for the next map in the folder of the current map, or in the Maps folder? This
+   sets where the build writes. To find with a test in the game (item 1 of the plan).
