@@ -33,6 +33,7 @@
 #include "stardraft/dynamic_triggers.h"
 #include "stardraft/editor.h"
 #include "stardraft/campaign.h"
+#include "stardraft/campaign_build.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/euddraft.h"
 #include "stardraft/project_build.h"
@@ -1385,6 +1386,37 @@ std::vector<ArchiveFile> mapFiles(const Work& w) {
 // sound logic sees them: the imported sounds are files of the map, not game sounds.
 void loadMapFiles(Editor& ed, const Work& w) { ed.setArchiveFiles(mapFiles(w)); }
 
+// campaign-build <folder> [--map <file> --outcomes <letters>]: the maps (or one copy) into the output folder.
+Json cmdCampaignBuild(Session& s) {
+    if (s.args.positional.empty()) fail("usage: stardraft-cli campaign-build <folder> [--map <file> --outcomes <A,B>]");
+    Campaign c;
+    std::string err;
+    if (!c.load(upath(s.args.positional[0]), err)) fail(err);
+    if (!s.dataOpen) openGameData(s.data, s.args.get("install")), s.dataOpen = true;
+    CampaignVariant only;
+    const bool one = s.args.has("map");
+    if (one) {
+        only.map = c.mapIndex(fs::absolute(upath(s.args.get("map"))));
+        if (only.map < 0) only.map = c.mapIndex(upath(s.args.get("map")));
+        if (only.map < 0) fail("the map is not in the campaign");
+        std::vector<std::vector<int>> carried;
+        if (!campaignCarried(s.data, c, carried, err)) fail(err);
+        std::string letters;
+        for (char ch : s.args.get("outcomes"))
+            if (ch >= 'A' && ch <= 'Z') letters.push_back(ch);
+        only.outcomes.assign(c.decisions.size(), -1);
+        const auto& car = carried[size_t(only.map)];
+        if (letters.size() != car.size()) fail("the map carries " + std::to_string(car.size()) + " decisions: give one letter for each (--outcomes)");
+        for (size_t i = 0; i < car.size(); ++i) only.outcomes[size_t(car[i])] = letters[i] - 'A';
+    }
+    CampaignBuildReport report;
+    if (!buildCampaign(s.data, c, report, err, one ? &only : nullptr)) fail(err);
+    Json written = jarr(), warnings = jarr();
+    for (const fs::path& f : report.written) written.items.push_back(jstr(ustr(f)));
+    for (const std::string& w : report.warnings) warnings.items.push_back(jstr(w));
+    return Obj().add("output", ustr(c.outputFolder())).add("written", written).add("warnings", warnings);
+}
+
 // import <project file> <parent folder> <name>: an EUD Editor 2 (.e2s) or euddraft (.eds, .edd) project into a new
 // StarDraft project (roadmap R52), and what did and did not come in.
 // import <project file> [--build <folder>]: only what the file holds, part by part (scanImport), and how each part comes
@@ -1891,6 +1923,7 @@ static Json execute(Session& s) {
     if (c == "campaign-new") return cmdCampaignNew(s.args);
     if (c == "campaign") return cmdCampaign(s.args);
     if (c == "campaign-apply") return cmdCampaignApply(s.args);
+    if (c == "campaign-build") return cmdCampaignBuild(s);
     if (s.args.positional.empty()) fail(c + " needs a map (stardraft-cli help)");
     if (c == "open") return cmdOpen(s);
     if (c == "status") return cmdStatus(s);

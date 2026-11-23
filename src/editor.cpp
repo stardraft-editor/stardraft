@@ -5165,13 +5165,20 @@ void Editor::amendLastStep(std::vector<ArchiveFile> files, const std::vector<std
 }
 
 bool Editor::exportFlattened(const std::filesystem::path& path, std::string& error, std::vector<std::string>* leftOut, std::vector<std::string>* leftOutInUse) {
+    Bytes chk;
+    std::vector<ArchiveFile> keep;
+    return exportContent(chk, keep, error, leftOut, leftOutInUse) && writeMap(path, chk, keep, error);
+}
+
+bool Editor::exportContent(Bytes& chk, std::vector<ArchiveFile>& keep, std::string& error, std::vector<std::string>* leftOut,
+                           std::vector<std::string>* leftOutInUse) {
     if (isProtectedMap()) return error = "The map is protected: StarDraft does not export it", false;
     finishFiles();
     if (!filesError_.empty()) {
         error = filesError_ + " (the export would lose them)";
         return false;
     }
-    std::vector<ArchiveFile> keep;
+    keep.clear();
     for (const ArchiveFile& f : files_) {
         if (keepInExport(f.name)) {
             keep.push_back(f);
@@ -5181,10 +5188,10 @@ bool Editor::exportFlattened(const std::filesystem::path& path, std::string& err
         if (leftOut) leftOut->push_back(f.name);
         if (leftOutInUse && namedInMap(f.name)) leftOutInUse->push_back(f.name);
     }
-    Bytes raw = savedChk();
+    chk = savedChk();
     DynamicState state = dyn_;
-    dynamicSave(raw, files_, keep, true, true, state);  // (the exported map plays its dynamic triggers too)
-    return writeMap(path, raw, keep, error);
+    dynamicSave(chk, files_, keep, true, true, state);  // (the exported map plays its dynamic triggers too)
+    return true;
 }
 
 namespace {

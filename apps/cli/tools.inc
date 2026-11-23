@@ -5,9 +5,14 @@
 //   get <map> distances                    the ground distances between the start locations and the bases
 //   get <map> walk                         the walkable ground and its level, one character per minitile
 //   get <map> triggers --find <text>       the classic triggers that have the text in a condition or an action
-//   campaign-new <folder> <name>           a campaign (campaign.json in the folder)
-//   campaign <folder>                      its name and maps
-//   campaign-apply <folder> <ops>          add_map (file), set_name (name); saved when all of them work
+//   campaign-new <folder> <name> [--source <folder>] [--output <folder>]
+//                                          a campaign (campaign.json in the folder), with its source and output folders
+//   campaign <folder>                      its name, folders, maps and decisions
+//   campaign-apply <folder> <ops>          add_map (file), set_name (name), set_output (folder), add_decision (name, map,
+//                                          outcomes: [names]), remove_decision (name); saved when all of them work
+//   campaign-build <folder> [--map <file> --outcomes <A,B>]
+//                                          the maps into the output folder (docs/dev/campaign-outcomes.md); with --map,
+//                                          only that map's copy for the outcomes (one letter for each decision it carries)
 
 const char* pathingKindName(PathingProblemKind k) {
     switch (k) {
@@ -192,16 +197,27 @@ Json filterTriggers(const Json& all, const std::string& text) {
 Json campaignJson(const Campaign& c) {
     Json maps = jarr();
     for (size_t i = 0; i < c.maps.size(); ++i) maps.items.push_back(Obj().add("map", int(i + 1)).add("file", ustr(c.mapFile(i))));
-    return Obj().add("folder", ustr(c.folder)).add("name", c.name).add("maps", maps);
+    Json decisions = jarr();
+    for (const CampaignDecision& d : c.decisions) {
+        Json outcomes = jarr();
+        for (size_t i = 0; i < d.outcomes.size(); ++i)
+            outcomes.items.push_back(Obj().add("letter", std::string(1, campaignOutcomeLetter(int(i)))).add("name", d.outcomes[i]).add("value", int(i + 1)));
+        decisions.items.push_back(Obj().add("name", d.name).add("map", ustr(d.map)).add("outcomes", outcomes)
+                                      .add("counter", Obj().add("unit", int(d.unit)).add("player", int(d.player) + 1)));
+    }
+    return Obj().add("folder", ustr(c.folder)).add("name", c.name).add("source", ustr(c.sourceFolder())).add("output", ustr(c.outputFolder()))
+        .add("maps", maps).add("decisions", decisions);
 }
 
 Json cmdCampaignNew(const Args& args) {
-    if (args.positional.size() < 2) fail("usage: stardraft-cli campaign-new <folder> <name>");
+    if (args.positional.size() < 2) fail("usage: stardraft-cli campaign-new <folder> <name> [--source <folder>] [--output <folder>]");
     Campaign c;
     std::string err;
-    if (!c.create(upath(args.positional[0]), args.positional[1], err)) fail(err);
+    if (!c.create(upath(args.positional[0]), args.positional[1], err, upath(args.get("source", "source")), upath(args.get("output", "output"))))
+        fail(err);
     return campaignJson(c);
 }
+
 
 Json cmdCampaign(const Args& args) {
     if (args.positional.empty()) fail("campaign needs a folder (stardraft-cli help)");
@@ -237,8 +253,23 @@ Json cmdCampaignApply(const Args& args) {
                 if (!c.add(file)) fail("the map is in the campaign already");
             } else if (name == "set_name") {
                 c.name = textOf(op, "name");
+            } else if (name == "set_output") {
+                if (op.str("folder").empty()) fail("missing \"folder\"");
+                c.output = upath(op.str("folder"));
+            } else if (name == "add_decision") {
+                std::vector<std::string> outcomes;
+                if (const Json* o = op.get("outcomes"); o && o->type == Json::Type::Array)
+                    for (const Json& v : o->items)
+                        if (v.type == Json::Type::String) outcomes.push_back(v.s);
+                fs::path map = upath(op.str("map"));
+                if (c.mapIndex(map) < 0) map = fs::absolute(map);
+                std::string e;
+                if (!c.addDecision(op.str("name"), map, outcomes, e)) fail(e);
+            } else if (name == "remove_decision") {
+                const std::string n = op.str("name");
+                if (std::erase_if(c.decisions, [&](const CampaignDecision& d) { return d.name == n; }) == 0) fail("no decision \"" + n + "\"");
             } else {
-                fail("unknown campaign op \"" + name + "\": add_map, set_name");
+                fail("unknown campaign op \"" + name + "\": add_map, set_name, set_output, add_decision, remove_decision");
             }
         } catch (const std::exception& e) {
             fail("op " + std::to_string(i) + " (" + op.str("op", "?") + "): " + e.what() + "; the campaign is not changed");

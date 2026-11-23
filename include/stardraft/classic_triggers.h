@@ -240,6 +240,9 @@ struct ClassicNames {
     std::function<std::string(uint32_t)> switchName;  // 0-255
     std::function<std::string(uint32_t)> force;     // 0-3 ("" for the default name)
     const std::vector<ClassicAiScript>* ai = nullptr;
+    // A campaign's map (campaign.h): the sentence of a row that is an outcome row ("" for the others: the game's sentence).
+    std::function<std::string(const ClassicCondition&)> conditionSentence;
+    std::function<std::string(const ClassicAction&)> actionSentence;
 };
 std::string classicValueText(ClassicKind kind, uint32_t v, const ClassicNames& names);
 std::string classicConditionText(const ClassicCondition& c, const ClassicNames& names);

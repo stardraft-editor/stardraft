@@ -1,5 +1,7 @@
 #include "stardraft/campaign.h"
 
+#include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <sstream>
 
@@ -16,13 +18,34 @@ std::string readAll(const fs::path& f) {
     s << in.rdbuf();
     return s.str();
 }
+std::string utf8(const fs::path& p) {
+    const auto u8 = p.generic_u8string();
+    return std::string(u8.begin(), u8.end());
+}
+// A path relative to `folder` when it is inside it, else as it is.
+fs::path inside(const fs::path& folder, const fs::path& p) {
+    if (!p.is_absolute()) return p;
+    std::error_code ec;
+    const fs::path rel = fs::relative(p, folder, ec);
+    return !ec && !rel.empty() && rel.native()[0] != '.' ? rel : p;
+}
 }  // namespace
 
-bool Campaign::create(const fs::path& dir, const std::string& campaignName, std::string& error) {
+const std::vector<uint16_t>& campaignCounterUnits() {
+    static const std::vector<uint16_t> units = {181, 91, 119, 121, 145, 153, 158, 161};  // Cantina, then the Unused types
+    return units;
+}
+
+bool Campaign::create(const fs::path& dir, const std::string& campaignName, std::string& error, const fs::path& sourceDir,
+                      const fs::path& outputDir) {
     std::error_code ec;
     fs::create_directories(dir, ec);
     if (fs::exists(dir / kFileName, ec)) return error = (dir / kFileName).string() + " is there already", false;
-    folder = dir, name = campaignName, maps.clear();
+    folder = dir, name = campaignName, maps.clear(), decisions.clear();
+    source = inside(dir, sourceDir.empty() ? fs::path("source") : sourceDir);
+    output = inside(dir, outputDir.empty() ? fs::path("output") : outputDir);
+    fs::create_directories(sourceFolder(), ec);
+    fs::create_directories(outputFolder(), ec);
     return save(error);
 }
 
@@ -34,21 +57,42 @@ bool Campaign::load(const fs::path& folderOrFile, std::string& error) {
     JsonParser p{text};
     const Json j = p.value();
     if (!p.ok || j.type != Json::Type::Object) return error = file.string() + " is not a campaign", false;
-    if (j.integer("version", 1) > 1) return error = file.string() + " is from a newer version", false;
-    folder = file.parent_path(), name = j.str("name"), maps.clear();
+    if (j.integer("version", 1) > 2) return error = file.string() + " is from a newer version", false;
+    folder = file.parent_path(), name = j.str("name"), maps.clear(), decisions.clear();
+    source = fs::u8path(j.str("source", "source")), output = fs::u8path(j.str("output", "output"));
     if (const Json* m = j.get("maps"); m && m->type == Json::Type::Array)
         for (const Json& item : m->items)
             if (item.type == Json::Type::String && !item.s.empty()) maps.push_back(fs::u8path(item.s));
+    if (const Json* d = j.get("decisions"); d && d->type == Json::Type::Array)
+        for (const Json& item : d->items) {
+            if (item.type != Json::Type::Object) continue;
+            CampaignDecision dec;
+            dec.name = item.str("name"), dec.map = fs::u8path(item.str("map"));
+            if (const Json* o = item.get("outcomes"); o && o->type == Json::Type::Array)
+                for (const Json& s : o->items)
+                    if (s.type == Json::Type::String) dec.outcomes.push_back(s.s);
+            if (const Json* c = item.get("counter"); c && c->type == Json::Type::Object) {
+                dec.unit = uint16_t(c->integer("unit", 181));
+                dec.player = uint8_t(std::clamp(c->integer("player", 8), 1, 12) - 1);
+            }
+            if (!dec.name.empty()) decisions.push_back(std::move(dec));
+        }
     return true;
 }
 
 bool Campaign::save(std::string& error) const {
-    std::string text = "{\n  \"version\": 1,\n  \"name\": " + quote(name) + ",\n  \"maps\": [";
-    for (size_t i = 0; i < maps.size(); ++i) {
-        const auto u8 = maps[i].generic_u8string();  // (the path in UTF-8)
-        text += std::string(i ? ",\n" : "\n") + "    " + quote(std::string(u8.begin(), u8.end()));
+    std::string text = "{\n  \"version\": 2,\n  \"name\": " + quote(name) + ",\n  \"source\": " + quote(utf8(source)) +
+                       ",\n  \"output\": " + quote(utf8(output)) + ",\n  \"maps\": [";
+    for (size_t i = 0; i < maps.size(); ++i) text += std::string(i ? ",\n" : "\n") + "    " + quote(utf8(maps[i]));
+    text += maps.empty() ? "],\n" : "\n  ],\n";
+    text += "  \"decisions\": [";
+    for (size_t i = 0; i < decisions.size(); ++i) {
+        const CampaignDecision& d = decisions[i];
+        text += std::string(i ? ",\n" : "\n") + "    {\"name\": " + quote(d.name) + ", \"map\": " + quote(utf8(d.map)) + ", \"outcomes\": [";
+        for (size_t k = 0; k < d.outcomes.size(); ++k) text += (k ? ", " : "") + quote(d.outcomes[k]);
+        text += "], \"counter\": {\"unit\": " + std::to_string(d.unit) + ", \"player\": " + std::to_string(d.player + 1) + "}}";
     }
-    text += maps.empty() ? "]\n}\n" : "\n  ]\n}\n";
+    text += decisions.empty() ? "]\n}\n" : "\n  ]\n}\n";
     std::ofstream out(folder / kFileName, std::ios::binary);
     out << text;
     out.close();
@@ -73,6 +117,73 @@ bool Campaign::add(const fs::path& file) {
     }
     maps.push_back(keep);
     return true;
+}
+
+int Campaign::mapIndex(const fs::path& file) const {
+    std::error_code ec;
+    const fs::path f = fs::weakly_canonical(file.is_absolute() ? file : folder / file, ec);
+    for (size_t i = 0; i < maps.size(); ++i) {
+        std::error_code e2;
+        if (maps[i] == file || fs::weakly_canonical(mapFile(i), e2) == f || fs::equivalent(mapFile(i), f, e2)) return int(i);
+    }
+    return -1;
+}
+
+bool Campaign::addDecision(const std::string& decisionName, const fs::path& map, const std::vector<std::string>& outcomes,
+                           std::string& error) {
+    if (decisionName.empty()) return error = "A decision needs a name", false;
+    for (const CampaignDecision& d : decisions)
+        if (d.name == decisionName) return error = "The campaign has a decision \"" + decisionName + "\" already", false;
+    const int m = mapIndex(map);
+    if (m < 0) return error = "The map is not in the campaign", false;
+    if (outcomes.size() < 2 || outcomes.size() > size_t(kMaxOutcomes))
+        return error = "A decision has 2 to " + std::to_string(kMaxOutcomes) + " outcomes", false;
+    CampaignDecision d;
+    d.name = decisionName, d.map = maps[size_t(m)], d.outcomes = outcomes;
+    bool found = false;
+    for (uint16_t u : campaignCounterUnits()) {
+        if (decisionOf(u, d.player)) continue;
+        d.unit = u, found = true;
+        break;
+    }
+    if (!found) return error = "All default counter units are in use", false;
+    decisions.push_back(std::move(d));
+    return true;
+}
+
+int Campaign::nextMap(const std::string& text, std::string& letters) const {
+    const auto lower = [](std::string s) {
+        for (char& ch : s) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        return s;
+    };
+    std::string name = text;
+    letters.clear();
+    const std::string l = lower(name);
+    if (l.size() > 4 && (l.ends_with(".scx") || l.ends_with(".scm"))) name.resize(name.size() - 4);
+    for (;;) {
+        for (size_t j = 0; j < maps.size(); ++j) {
+            const auto u8 = mapFile(j).stem().u8string();
+            if (lower(std::string(u8.begin(), u8.end())) == lower(name)) return int(j);
+        }
+        const size_t n = name.size();
+        const char letter = char(std::toupper(static_cast<unsigned char>(name[n - 1])));  // (the game's file names: any case)
+        if (n < 3 || name[n - 2] != '_' || letter < 'A' || letter > 'Z') return -1;
+        letters.insert(letters.begin(), letter);
+        name.resize(n - 2);
+    }
+}
+
+std::vector<int> Campaign::decisionsSetIn(int map) const {
+    std::vector<int> out;
+    for (size_t d = 0; d < decisions.size(); ++d)
+        if (mapIndex(decisions[d].map) == map) out.push_back(int(d));
+    return out;
+}
+
+const CampaignDecision* Campaign::decisionOf(uint32_t unit, uint32_t player) const {
+    for (const CampaignDecision& d : decisions)
+        if (d.unit == unit && d.player == player) return &d;
+    return nullptr;
 }
 
 }  // namespace stardraft

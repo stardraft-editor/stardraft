@@ -94,6 +94,15 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
     std::vector<const ClassicBatch*> scope;
     if constexpr (std::is_same_v<E, ClassicAction>)
         if (kind == 1 && t) scope = ctScopeOf(*t, index);
+    {  // a campaign's outcome row (ClassicNames::conditionSentence, actionSentence): its sentence; the editor has its values
+        std::string s;
+        if constexpr (std::is_same_v<E, ClassicAction>) s = env.names.actionSentence ? env.names.actionSentence(e) : std::string();
+        else s = env.names.conditionSentence ? env.names.conditionSentence(e) : std::string();
+        if (!s.empty()) {
+            word(widen(s) + L".");
+            return out;
+        }
+    }
     if (!def) {
         std::string s;
         if constexpr (std::is_same_v<E, ClassicAction>) s = classicActionText(e, env.names, &scope);

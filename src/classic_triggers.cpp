@@ -810,10 +810,14 @@ std::string sentence(const ClassicCondition* c, const ClassicAction* a, const Cl
 
 std::string classicConditionText(const ClassicCondition& c, const ClassicNames& names) {
     if (c.type == kClassicCrigType && c.crig) return c.crig->line;  // (a mod's script line: as it is written)
+    if (names.conditionSentence)
+        if (std::string s = names.conditionSentence(c); !s.empty()) return s;
     return sentence(&c, nullptr, classicConditionDef(c.type), names, nullptr);
 }
 std::string classicActionText(const ClassicAction& a, const ClassicNames& names, const std::vector<const ClassicBatch*>* scope) {
     if (a.type == kClassicCrigType && a.crig) return a.crig->line;
+    if (names.actionSentence)
+        if (std::string s = names.actionSentence(a); !s.empty()) return s;
     return sentence(nullptr, &a, classicActionDef(a.type), names, scope);
 }
 
