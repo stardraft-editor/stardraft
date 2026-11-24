@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
+#include <cfloat>
 #include <charconv>
 #include <cmath>
 #include <cstdio>
@@ -60,10 +62,12 @@ bool spaceChar(char c) { return std::isspace(static_cast<unsigned char>(c)) != 0
 
 // A whole text as a number (strtod in the C locale: Apple's libc++ has no from_chars for floating point).
 bool parseNumber(const std::string& text, double& v) {
-    if (text.empty() || std::isspace(static_cast<unsigned char>(text[0]))) return false;
+    if (text.empty() || !(std::isdigit(static_cast<unsigned char>(text[0])) || text[0] == '-' || text[0] == '.')) return false;
+    if (text.find_first_of("xXpP") != std::string::npos) return false;  // (no hexadecimal: from_chars took none)
     char* end = nullptr;
+    errno = 0;
     v = std::strtod(text.c_str(), &end);
-    return end == text.c_str() + text.size();
+    return end == text.c_str() + text.size() && errno != ERANGE && std::isfinite(v) && std::abs(v) <= double(FLT_MAX);
 }
 
 // The parser's get_float: the non-word characters skipped, then a word as a number.

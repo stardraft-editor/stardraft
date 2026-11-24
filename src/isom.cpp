@@ -783,14 +783,18 @@ void IsomGrid::cornerAtPixel(int px, int py, int& x, int& y) const {
 std::vector<std::pair<int, int>> IsomGrid::brushCorners(int px, int py, const Brush& brush) const {
     std::vector<std::pair<int, int>> out;
     if (brush.starEdit()) {  // StarEdit's brush: the corners of its diamonds (the core paints those); else between them
+        // (each corner once: a grid of the ones taken, as floodCorners; a large brush has a million diamonds)
+        std::vector<uint8_t> seen(size_t(rectCols_ + 3) * size_t(rectRows_ + 3), 0);
+        auto idx = [&](int x, int y) { return size_t(y + 1) * size_t(rectCols_ + 3) + size_t(x + 1); };
         for (auto [dx, dy] : starEditBrushAt(px, py, int(brush.size)))
             for (auto [cx, cy] : {std::pair{dx - 1, dy}, {dx, dy - 1}, {dx + 1, dy}, {dx, dy + 1}})
-                if (isCorner(cx, cy) && std::find(out.begin(), out.end(), std::make_pair(cx, cy)) == out.end()) out.push_back({cx, cy});
+                if (isCorner(cx, cy) && !std::exchange(seen[idx(cx, cy)], uint8_t(1))) out.push_back({cx, cy});
         if (!out.empty()) return out;
     }
     const double w = std::max(0.5, double(brush.size)) * 64, h = std::max(0.5, double(brush.height())) * 32;  // half extents in pixels
-    int x0 = int(std::floor((px - w) / 64)) - 1, x1 = int(std::ceil((px + w) / 64)) + 1;
-    int y0 = int(std::floor((py - h) / 32)) - 1, y1 = int(std::ceil((py + h) / 32)) + 1;
+    // (the corners on the map only: a brush larger than the map does not walk the space round it)
+    const int x0 = std::max(-1, int(std::floor((px - w) / 64)) - 1), x1 = std::min(rectCols_ + 1, int(std::ceil((px + w) / 64)) + 1);
+    const int y0 = std::max(-1, int(std::floor((py - h) / 32)) - 1), y1 = std::min(rectRows_ + 1, int(std::ceil((py + h) / 32)) + 1);
     for (int y = y0; y <= y1; ++y)
         for (int x = x0; x <= x1; ++x) {
             if (!isCorner(x, y)) continue;

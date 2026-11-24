@@ -229,7 +229,7 @@ bool panelStateRead(PanelState& s, const std::vector<std::string>& part, size_t 
     if (part.size() < at + 12 || std::atoi(part[at].c_str()) != int(m)) return false;
     auto num = [&](size_t k) { return std::atoi(part[at + k].c_str()); };
     s.mode = m, s.tool = std::max(0, num(1));
-    s.brushSize = std::clamp(float(std::atof(part[at + 2].c_str())), 0.5f, 32.0f), s.brushHeight = std::clamp(float(std::atof(part[at + 3].c_str())), 0.0f, 32.0f);
+    s.brushSize = std::clamp(float(std::atof(part[at + 2].c_str())), 0.5f, float(kBrushTypedMax)), s.brushHeight = std::clamp(float(std::atof(part[at + 3].c_str())), 0.0f, float(kBrushTypedMax));
     s.brushShape = Brush::Shape(std::clamp(num(4), 0, int(Brush::Circle)));
     s.density = std::clamp(num(5), 1, kDensityMax), s.mirrors = num(6) & Mirror::All, s.terrainRect = num(7) != 0;
     if (s.terrainRect && m == Mode::Terrain) s.brushSize = std::max(1.0f, s.brushSize);  // (the Rectangle tools: a tile is the least)
@@ -241,8 +241,8 @@ bool panelStateRead(PanelState& s, const std::vector<std::string>& part, size_t 
     s.chosen.clear();
     if (s.tiles) s.tiles->picked = num(11), s.tiles->stamps = num(7) == 2, s.tiles->solid = num(7) == 3;  // (2: Custom, 3: Solid)
     if (part.size() >= at + 14)  // (a file of an older version: the other terrain tools' brush as it was)
-        s.otherBrushSize = std::clamp(float(std::atof(part[at + 12].c_str())), 0.5f, 32.0f),
-        s.otherBrushHeight = std::clamp(float(std::atof(part[at + 13].c_str())), 0.0f, 32.0f);
+        s.otherBrushSize = std::clamp(float(std::atof(part[at + 12].c_str())), 0.5f, float(kBrushTypedMax)),
+        s.otherBrushHeight = std::clamp(float(std::atof(part[at + 13].c_str())), 0.0f, float(kBrushTypedMax));
     if (part.size() >= at + 15) s.otherBrushShape = Brush::Shape(std::clamp(num(14), 0, int(Brush::Circle)));
     return true;
 }

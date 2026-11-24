@@ -26,6 +26,9 @@ constexpr bool kCollab = false;
 constexpr bool kCollab = true;
 #endif
 
+// The largest brush size and height that can be typed (the tool strip; the wheel and the arrows stop at 32: GitHub #299).
+constexpr int kBrushTypedMax = 999;
+
 // --- Ids -----------------------------------------------------------------------------------------
 
 enum : int {

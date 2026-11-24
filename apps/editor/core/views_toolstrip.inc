@@ -50,6 +50,20 @@ public:
     // Space pressed the value part (Tab's focus, item_focus.inc) and the field took the keyboard: the space that the
     // same key types next is not typed into the number.
     bool dropSpace = false;
+    // The press that opened the field (a press on the strip's number): the field takes it, so a drag selects part of the
+    // number; a click with no drag selects all of it, to type a new one (GitHub #300).
+    bool openPress = false;
+    draw::Point openAt{};
+    bool mouse(const draw::MouseEvent& e) override {
+        if (openPress && e.kind == draw::MouseKind::Move && (std::abs(e.pt.x - openAt.x) > 3 || std::abs(e.pt.y - openAt.y) > 3)) openPress = false;
+        const bool r = TextField::mouse(e);
+        if (e.kind == draw::MouseKind::Up && std::exchange(openPress, false)) model().selectAll(), invalidate();
+        return r;
+    }
+    void captureLost() override {
+        openPress = false;
+        TextField::captureLost();
+    }
     using TextField::text;  // (the field's text())
     bool text(const draw::TextEvent& e) override {
         if (std::exchange(dropSpace, false) && e.utf8 == " ") return true;
@@ -220,7 +234,8 @@ void stripNumberStep(int which, int dir) {
         }
         app.brushSize = next;
     } else if (which == kNumHeight) {  // linked: one step from the height it shows, and no longer linked
-        app.brushHeight = std::clamp(std::round(brushHeightOf(app)) + float(dir), 1.0f, 32.0f);
+        const float h = std::round(brushHeightOf(app));
+        app.brushHeight = h > 32 ? (dir < 0 ? 32.0f : h) : std::clamp(h + float(dir), 1.0f, 32.0f);  // (a typed height above 32: down is 32, up keeps it)
     } else if (which == kNumTurns) {
         if (app.ed) app.ed->setTurns(app.ed->turns() + dir);
     } else if (which == kNumMix) {
@@ -253,9 +268,9 @@ bool stripNumberSet(int which, const std::wstring& text) {
         return false;
     }
     if (which == kNumSize) {
-        app.brushSize = v < 1 && !(app.mode == Mode::Terrain && app.terrainRect) ? 0.5f : float(std::clamp(std::round(v), 1.0, 32.0));
+        app.brushSize = v < 1 && !(app.mode == Mode::Terrain && app.terrainRect) ? 0.5f : float(std::clamp(std::round(v), 1.0, double(kBrushTypedMax)));
     } else if (which == kNumHeight) {
-        app.brushHeight = float(std::clamp(std::round(v), 1.0, 32.0));  // a value of its own (the link turns off)
+        app.brushHeight = float(std::clamp(std::round(v), 1.0, double(kBrushTypedMax)));  // a value of its own (the link turns off)
     } else if (which == kNumTurns) {
         if (app.ed) app.ed->setTurns(int(std::lround(std::clamp(v, -1000.0, 1000.0))));
     } else if (which == kNumMix) {
@@ -819,11 +834,11 @@ public:
             spinner(which, {0, y + scale(1), std::min(W, scale(184)), y + h - scale(1)}, name, unit, tip);
             y += h + gap;
         };
-        static const wchar_t* const kSizeTip = L"Brush size: 1 to 32. Click to type a size. The arrows and the mouse wheel change it (Alt+wheel on the map too).";
+        static const wchar_t* const kSizeTip = L"Brush size: 1 to 32. Click to type a size. The arrows and the mouse wheel change it (Alt+wheel on the map too).";  // (typed: up to 999, kBrushTypedMax)
         static const wchar_t* const kTurnsTip =
             L"Brushes: the brushes go round the symmetry center in equal steps. 1: one brush, 2: two (a half turn), 4: four (quarter turns), 1 to 64. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).";
         static const wchar_t* const kHeightTip =
-            L"Brush height: 1 to 32. Click to type a height (empty: the same as the size). The arrows and the mouse wheel change it.";
+            L"Brush height: 1 to 32. Click to type a height (empty: the same as the size). The arrows and the mouse wheel change it.";  // (typed: up to 999)
         if (stripHasSize() && app.mode == Mode::Terrain) {
             // Terrain: the brush in one field the width of the strip (GitHub #113):
             //   [ shape v | W n ^v | H n ^v | link ], with the link on: [ shape v | Size n ^v | link ]
@@ -1000,9 +1015,12 @@ public:
             // the pressed box does its work now (the release would find another strip under the mouse).
             const int k = e.kind == draw::MouseKind::Down && e.button == 0 ? indexAt(e.pt) : -1;
             const std::function<void()> click = k >= 0 ? hits_[size_t(k)].click : nullptr;
+            const bool number = k >= 0 && hits_[size_t(k)].cursor == draw::Cursor::IBeam;
+            const draw::Point was = origin();
             activatePanel(state);
             if (k >= 0) {
                 if (click) click();
+                if (number && origin().x == was.x && origin().y == was.y) pressIntoField(e);  // (the strip stayed: the field takes the press)
                 invalidate();
                 return true;
             }
@@ -1031,6 +1049,13 @@ public:
             }
             pressed_ = indexAt(e.pt);
             if (pressed_ < 0) return false;
+            if (hits_[size_t(pressed_)].cursor == draw::Cursor::IBeam && hits_[size_t(pressed_)].click) {  // a number's value: typed at once
+                const std::function<void()> open = hits_[size_t(pressed_)].click;
+                pressed_ = -1;
+                open();
+                pressIntoField(e);
+                return true;
+            }
             if (draw::Host* h = host()) h->capture(*this, true);
             return true;
         }
@@ -1124,8 +1149,18 @@ private:
     }
 
     // Typing a number: the field is placed over the value part (r) and takes the text of the number.
+    // A press on a number's value that opened its field: the field takes the press (it captures the mouse), so a drag
+    // selects part of the number and a click all of it (StripNumberField::openPress; GitHub #300).
+    void pressIntoField(const draw::MouseEvent& e) {
+        if (editing_ < 0 || !field_.visible()) return;
+        draw::MouseEvent fe = e;
+        fe.pt = {e.pt.x - field_.frame().left, e.pt.y - field_.frame().top};
+        field_.openPress = true, field_.openAt = fe.pt;
+        field_.mouse(fe);
+    }
     void beginEdit(int which, draw::Rect r) {
         editing_ = which;
+        field_.openPress = false;
         field_.setFrame({r.left + scale(4), r.top + scale(4), r.right - scale(2), r.bottom - scale(4)});
         field_.setText(stripNumberText(which));
         field_.model().selectAll();

@@ -401,19 +401,16 @@ void tilesPlacedMessage(int n, const wchar_t* verb) {
 // The brush's rects (rx, ry: tiles 2rx and 2rx + 1 of row ry) around tile (tx, ty): the rects of its tiles (the
 // footprint in tiles, as the other Rectangle tools': size 1 and Height 1 is one tile). The shapes and the spray use
 // whole rects; the Brush gives only the footprint's tiles (a rect it covers half of keeps its other tile).
-// The Brush's tiles in Solid: the footprint in tiles; an even width on whole rects (2 x 1: the rect at the mouse), so
-// that only an odd width gives a rect's half (its edge's: the other half keeps its tile).
-std::vector<std::pair<int, int>> solidBrushTiles(int tx, int ty) {
-    std::vector<std::pair<int, int>> out = tilesFootprint(tx, ty);
-    const int n = std::max(1, int(std::lround(appState().brushSize)));
-    if (n % 2 == 0 && ((tx - (n - 1) / 2) & 1))  // (its left edge in the middle of a rect: one tile left)
-        for (auto& c : out) --c.first;
-    return out;
-}
+// The Brush's tiles in Solid: the footprint in tiles at the mouse, tile by tile at each width (GitHub feedback: an even
+// width went 2 tiles at a time, to the rects); an edge in the middle of a rect gives that rect's half (the other half
+// keeps its tile).
+std::vector<std::pair<int, int>> solidBrushTiles(int tx, int ty) { return tilesFootprint(tx, ty); }
 std::vector<std::pair<int, int>> solidFootprint(int tx, int ty) {
     std::vector<std::pair<int, int>> out;
+    std::set<std::pair<int, int>> seen;  // (each rect once: a large brush has a million tiles)
+    const Editor& ed = *appState().ed;
     for (const auto& [x, y] : solidBrushTiles(tx, ty))
-        if (std::find(out.begin(), out.end(), std::pair{x >> 1, y}) == out.end()) out.push_back({x >> 1, y});
+        if (x >= 0 && y >= 0 && x < ed.width() && y < ed.height() && seen.insert({x >> 1, y}).second) out.push_back({x >> 1, y});
     return out;
 }
 

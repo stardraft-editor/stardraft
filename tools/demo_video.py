@@ -111,8 +111,14 @@ def step_code(step):
             if mods:
                 lines.append(f'Send "{{{mods} up}}"')
     if "drag" in step:
-        x0, y0, x1, y1 = step["drag"]
-        lines += [f"MouseMove {x0}, {y0}", "Sleep 250", "Guard()", 'Click "Down"', f"MouseMove {x1}, {y1}, 70", "Sleep 150", 'Click "Up"']
+        x0, y0, x1, y1 = step["drag"][:4]
+        speed = step["drag"][4] if len(step["drag"]) > 4 else 70  # (0 fastest, 100 slowest)
+        lines += [f"MouseMove {x0}, {y0}", "Sleep 250", "Guard()", 'Click "Down"', f"MouseMove {x1}, {y1}, {speed}", "Sleep 150", 'Click "Up"']
+    if "sweep" in step:  # the button held while the mouse goes along the points: [[x, y], ...] (each move at speed 8)
+        pts = step["sweep"]
+        lines += [f"MouseMove {pts[0][0]}, {pts[0][1]}", "Sleep 200", "Guard()", 'Click "Down"']
+        lines += [f"MouseMove {x}, {y}, 8" for x, y in pts[1:]]
+        lines += ["Sleep 100", 'Click "Up"']
     if "wheel" in step:
         x, y, n = step["wheel"]
         lines += [f"MouseMove {x}, {y}", "Sleep 500", "Guard()"]

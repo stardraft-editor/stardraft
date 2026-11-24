@@ -1418,8 +1418,12 @@ bool mapBrushActive(const AppState& app) {
 }
 bool mapBrushWheel(AppState& app, bool up) {
     if (!mapBrushActive(app)) return false;
-    const int k = std::clamp(brushSizeIndex(app.brushSize) + (up ? 1 : -1), 0, int(brushSizes().size()) - 1);
-    app.brushSize = brushSizes()[size_t(k)];
+    if (app.brushSize > brushSizes().back() + 0.01f) {  // (a typed size above the list's: up keeps it, down is the list's largest)
+        if (!up) app.brushSize = brushSizes().back();
+    } else {
+        const int k = std::clamp(brushSizeIndex(app.brushSize) + (up ? 1 : -1), 0, int(brushSizes().size()) - 1);
+        app.brushSize = brushSizes()[size_t(k)];
+    }
     shellToolsChanged();  // the size slider
     wchar_t m[48];
     std::swprintf(m, 48, L"Brush size %g", app.brushSize);

@@ -17,7 +17,7 @@ struct AppState {
     std::vector<int> items;  // palette entries for the current mode; -1 = "(Select)"
     int palette = -1;        // selected palette entry value
     int playerOwner = 0;
-    float brushSize = 2;  // diamonds, whole numbers 1 to 32
+    float brushSize = 2;  // diamonds, whole numbers 1 to 999 (kBrushTypedMax; the wheel and the arrows: up to 32)
     float brushHeight = 0;  // terrain: the brush's height, 1 to 32; 0: the same as its size (GitHub #113)
     // Terrain: the brush size and height of the other terrain tools (Rectangle's while Isometric is on, and the
     // reverse). Each keeps its own (GitHub #155). Rectangle's: 2 x 1 tiles (the map's diamonds are 2 to 1).
