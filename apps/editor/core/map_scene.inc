@@ -1667,7 +1667,11 @@ void tilesScene(render::Scene& s, float wx, float wy) {
         int sx, sy;
         tilesStampOrigin(cx, cy, sx, sy);
         const std::vector<Editor::TileAt> stamp = tilesStampCells(sx, sy);
-        for (const auto& t : stamp) add(t.x, t.y, t.value);
+        for (const auto& t : stamp) {
+            add(t.x, t.y, t.value);
+            if (tileIsNull(t.value))  // (a null tile has no picture: black, as the stamp makes it; GitHub #304)
+                s.rects.push_back({float(t.x * 32), float(t.y * 32), float(t.x * 32 + 32), float(t.y * 32 + 32), 0x000000FFu, true});
+        }
         addMirrors(stamp);
         if (gTiles->stampCopied)  // a copy's null tiles: holes (the map keeps its tiles there), each with a line across (GitHub #254)
             for (int y = 0; y < gTiles->stampH; ++y)

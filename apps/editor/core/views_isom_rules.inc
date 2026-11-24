@@ -731,6 +731,19 @@ private:
 
 }  // namespace isomrules
 
+// Go to group's field: while `passCtrl` says so (Rectangle match), the mapper's Ctrl keys (Ctrl+A accept, Ctrl+Shift+A
+// accept all, Ctrl+F, Ctrl+Shift+K) are the window's, not the field's (GitHub #302: after a group number was typed,
+// Ctrl+A selected the field's text).
+class MapperRowField final : public stardraft::kit::TextField {
+public:
+    std::function<bool()> passCtrl;
+    bool key(const draw::KeyEvent& e) override {
+        const bool mapperKey = e.key == static_cast<draw::Key>('A') || e.key == static_cast<draw::Key>('F') || e.key == static_cast<draw::Key>('K');
+        if (e.down && (e.mods & draw::kCtrl) && mapperKey && passCtrl && passCtrl()) return false;  // (to the window: IsomRulesView::key)
+        return TextField::key(e);
+    }
+};
+
 class IsomRulesView final : public draw::View {
 public:
     ~IsomRulesView() { *alive_ = false; }
@@ -759,6 +772,7 @@ public:
         refOpacity_.onChange = [this](int) { invalidate(); };
         row_.setPlaceholder(L"Go to group: number or terrain name, Enter");
         row_.onEnter = [this] { goToRow(); };
+        row_.passCtrl = [this] { return matchMode_; };
         palBar_.onScroll = [this](int pos) { palScroll_ = pos, invalidate(); };
         matchBar_.onScroll = [this](int pos) { matchScroll_ = pos, invalidate(); };
         pairPick_.setItems({{L"Tile pair"}, {L"Single tile"}}), pairPick_.setValue(0);
@@ -4331,7 +4345,7 @@ private:
     }
 
     stardraft::kit::Dropdown era_{{}, -1}, ground_{{}, -1}, refPick_{{}, -1}, modePick_{{}, -1};
-    stardraft::kit::TextField row_;  // (Go to group: a number or a terrain name, Enter)
+    MapperRowField row_;  // (Go to group: a number or a terrain name, Enter; Rectangle match's Ctrl keys pass)
     // The group shown in Go to group (-1: none), while the field is not being typed in.
     void setRowShown(int g) {
         if (!row_.hasFocus()) row_.setText(g >= 0 ? std::to_wstring(g) : std::wstring());
