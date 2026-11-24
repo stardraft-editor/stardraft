@@ -8,7 +8,7 @@
 #                               post. Delete it after the check: gh release delete <tag> --yes --cleanup-tag (and
 #                               symbols-<tag>).
 # The environment: GH_TOKEN, GITHUB_REF_NAME, GITHUB_SHA, RELEASE_MAC, RELEASE_LINUX, DISCORD_RELEASE_WEBHOOK,
-# DISCORD_GENERAL_WEBHOOK.
+# DISCORD_GENERAL_WEBHOOK, RELEASE_DISCORD ("off": no Discord post).
 $ErrorActionPreference = 'Stop'
 $tag = $env:GITHUB_REF_NAME
 $test = $tag -like 'ci-test-*'
@@ -94,6 +94,7 @@ if ($test -or $preview -or $env:RELEASE_LINUX -eq 'on') {
 if ($hasZip) { exit 0 }  # (its Discord post went with the first run, or is posted again by hand)
 if ($test) { Write-Output "Test release $tag (a draft) is made: not posted in Discord."; exit 0 }
 if ($preview) { Write-Output "Preview $tag is out (a pre-release): not posted in Discord."; exit 0 }
+if ($env:RELEASE_DISCORD -eq "off") { Write-Output "Release $tag is out: not posted in Discord (the repository variable RELEASE_DISCORD is off)."; exit 0 }
 # Discord: in each channel that has a webhook (a webhook posts in its own channel only), the release's name and link,
 # the version's changelog section as Discord text, then each screenshot of this version's changelog section as a message of its own with its text (at most 10): a link
 # alone shows no pictures in the channel. A post that does not go makes the run fail after the release is out: post
