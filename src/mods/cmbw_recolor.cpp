@@ -6,6 +6,7 @@
 #include <charconv>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 
 #include "stardraft/mods/cmbw.h"
 
@@ -57,22 +58,31 @@ uint8_t mixColor(float base, float blend, float saturation, float brightness) {
 bool wordChar(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '.' || c == '_' || c == '*'; }
 bool spaceChar(char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; }
 
+// A whole text as a number (strtod in the C locale: Apple's libc++ has no from_chars for floating point).
+bool parseNumber(const std::string& text, double& v) {
+    if (text.empty() || std::isspace(static_cast<unsigned char>(text[0]))) return false;
+    char* end = nullptr;
+    v = std::strtod(text.c_str(), &end);
+    return end == text.c_str() + text.size();
+}
+
 // The parser's get_float: the non-word characters skipped, then a word as a number.
 bool readFloat(const std::string& s, size_t& at, float& out) {
     while (at < s.size() && !wordChar(s[at])) ++at;
     const size_t start = at;
     while (at < s.size() && wordChar(s[at])) ++at;
     if (at == start) return false;
-    const auto r = std::from_chars(s.data() + start, s.data() + at, out);
-    return r.ec == std::errc{} && r.ptr == s.data() + at;
+    double v = 0;
+    if (!parseNumber(s.substr(start, at - start), v)) return false;
+    out = float(v);
+    return true;
 }
 
 // The parser's get_time_seconds_raw: numbers with h, m, s, t (ticks: 1/24 s) or ms; a last number without one is
 // whole seconds (rounded up).
 bool toNumber(const std::string& token, double& v) {
     const size_t skip = !token.empty() && token[0] == '+' ? 1 : 0;
-    const auto r = std::from_chars(token.data() + skip, token.data() + token.size(), v);
-    return r.ec == std::errc{} && r.ptr == token.data() + token.size();
+    return parseNumber(token.substr(skip), v);
 }
 bool readSeconds(const std::string& s, size_t& at, double& out) {
     out = 0;
