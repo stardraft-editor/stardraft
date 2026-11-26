@@ -445,10 +445,35 @@ std::vector<Suggestion> suggest(const Input& in) {
                     if (const double r = mrr(a, m, c); r > best) best = r, wl = a, wm = m, wc = c;
     }
     if (in.learned) *in.learned = {wl, wm, wc};
+    std::vector<float> palOff(nc, 0.f);  // (each candidate: the part of its pixels in colours no matched mod tile has)
+    if (in.wPal != 0) {
+        auto bin = [](const std::array<float, 3>& p) { return (size_t(p[0]) >> 3) << 10 | (size_t(p[1]) >> 3) << 5 | (size_t(p[2]) >> 3); };
+        std::vector<uint8_t> seen(size_t(1) << 15, 0);
+        for (const auto& [t, m] : knownList)
+            if (const Tile& b = modTile(m); b.ok)
+                for (const auto& p : b.rgb) seen[bin(p)] = 1;
+        parallelFor(nc, [&](size_t j) {
+            size_t miss = 0;
+            for (const auto& p : ct[j]->rgb) miss += !seen[bin(p)];
+            palOff[j] = float(miss) / float(ct[j]->rgb.size());
+        });
+    }
     std::vector<float> base(no * nc);
     parallelFor(no, [&](size_t i) {
-        for (size_t j = 0; j < nc; ++j) base[i * nc + j] = wl * rL[i * nc + j] + wm * rM[i * nc + j] - wc * rC[i * nc + j];
+        for (size_t j = 0; j < nc; ++j) base[i * nc + j] = wl * rL[i * nc + j] + wm * rM[i * nc + j] - wc * rC[i * nc + j] - in.wPal * palOff[j];
     });
+    if (in.wSib != 0)  // (siblings: their tiles at the steps the matches take from them)
+        for (const auto& sib : in.siblings) {
+            std::map<int, int> steps;
+            int n = 0;
+            for (const auto& [t, m] : knownList)
+                if (const auto it = sib.find(t); it != sib.end()) ++steps[int(m) - int(it->second)], ++n;
+            for (const auto& [d, c] : steps)
+                for (size_t i = 0; i < no; ++i)
+                    if (const auto it = sib.find(open[i]); it != sib.end())
+                        if (const int v = int(it->second) + d; v >= 0 && v <= 0xFFFF)
+                            if (const auto jt = candIx.find(uint16_t(v)); jt != candIx.end()) base[i * nc + jt->second] += in.wSib * float(c) / float(n);
+        }
     std::vector<float> knownScore(knownList.size());
     for (size_t n = 0; n < knownList.size(); ++n) knownScore[n] = wl * kL[n] + wm * kM[n] - wc * kC[n];
     // (sure: the best far ahead of the next (the margin) and as good as the matches score (the level): a slot's typical
@@ -530,7 +555,109 @@ std::vector<Suggestion> suggest(const Input& in) {
         std::vector<PairIx> pix;
         for (const auto& p : in.pairs)
             if (const auto ia = slotIx.find(p[0]), ib = slotIx.find(p[1]); p[0] != p[1] && ia != slotIx.end() && ib != slotIx.end()) pix.push_back({ia->second, ib->second});
-        for (size_t left = no; left > 0;) {
+        size_t left = no;
+        // (whole rects first: each open rect's tiles scored together, laid out as the matched rects are in the mod: the
+        // step between a rect's halves (pairs packed 0+1, 2+3...) and between its variants (side by side). One tile alone
+        // can look like its twin in a set of the same shapes on another ground; all the rect's variants together seldom)
+        if (in.rectTol >= 0) {
+            std::map<std::pair<int, int>, std::vector<std::array<uint16_t, 2>>> rects;  // (by the template's two groups)
+            for (const auto& p : in.pairs)
+                if (p[0] != p[1]) rects[{p[0] >> 4, p[1] >> 4}].push_back(p);
+            for (auto& [k, v] : rects) std::sort(v.begin(), v.end());
+            std::map<std::pair<int, int>, int> votes;  // ((half step, variant step) -> matched rects laid out so)
+            for (const auto& [k, v] : rects) {
+                const auto l0 = known.find(v[0][0]), r0 = known.find(v[0][1]);
+                if (v.size() < 2 || l0 == known.end() || r0 == known.end()) continue;
+                const auto l1 = known.find(v[1][0]);
+                if (l1 == known.end()) continue;
+                const int hs = int(r0->second) - int(l0->second), vs = int(l1->second) - int(l0->second);
+                bool all = true;  // (every variant of the rect so)
+                for (size_t q = 0; q < v.size() && all; ++q) {
+                    const auto l = known.find(v[q][0]), r = known.find(v[q][1]);
+                    all = l != known.end() && r != known.end() && int(l->second) == int(l0->second) + vs * int(q) && int(r->second) == int(l->second) + hs;
+                }
+                if (all && hs != 0 && vs != 0) ++votes[{hs, vs}];
+            }
+            std::vector<std::pair<int, int>> lay;
+            int most = 0;
+            for (const auto& [l, n] : votes) most = std::max(most, n);
+            for (const auto& [l, n] : votes)
+                if (n * 4 >= most) lay.push_back(l);
+            // (each rect: its slots in order (variant, half); a rect with a slot twice (the inside's two rects, or two
+            // template rects on one base rect) is left to the pairs below)
+            struct OpenRect {
+                std::vector<size_t> slot;
+            };
+            std::vector<OpenRect> todo;
+            for (const auto& [k, v] : rects) {
+                if (v.size() < 2) continue;
+                OpenRect o;
+                for (const auto& p : v)
+                    for (uint16_t t : p)
+                        if (const auto it = slotIx.find(t); it != slotIx.end() && isOpen[it->second]) o.slot.push_back(it->second);
+                std::vector<size_t> u = o.slot;
+                std::sort(u.begin(), u.end());
+                if (o.slot.size() == 2 * v.size() && std::adjacent_find(u.begin(), u.end()) == u.end()) todo.push_back(std::move(o));
+            }
+            while (!lay.empty() && !todo.empty()) {
+                // (a rect sharing a slot with one taken: no longer whole)
+                todo.erase(std::remove_if(todo.begin(), todo.end(), [&](const OpenRect& o) {
+                               return std::any_of(o.slot.begin(), o.slot.end(), [&](size_t i) { return !isOpen[i]; });
+                           }),
+                           todo.end());
+                size_t bestR = 0;
+                int bestC = -1;
+                std::pair<int, int> bestL{};
+                float best = -1e9f, second = -1e9f;
+                for (size_t ri = 0; ri < todo.size(); ++ri) {
+                    const auto& sl = todo[ri].slot;
+                    const size_t nv = sl.size() / 2;
+                    float b1 = -1e9f, b2 = -1e9f, own = 0;
+                    int c1 = -1;
+                    std::pair<int, int> l1{};
+                    for (size_t i : sl) {  // (its tiles' own best scores, each alone)
+                        int j;
+                        float x, y;
+                        top2(i, j, x, y);
+                        own += j >= 0 ? x : 0.f;
+                    }
+                    own /= float(sl.size());
+                    for (const auto& [hs, vs] : lay) {
+                        std::vector<int> off(sl.size());  // (each slot's step from the start: all different, or not this layout)
+                        for (size_t q = 0; q < nv; ++q) off[2 * q] = vs * int(q), off[2 * q + 1] = vs * int(q) + hs;
+                        std::vector<int> u = off;
+                        std::sort(u.begin(), u.end());
+                        if (std::adjacent_find(u.begin(), u.end()) != u.end()) continue;
+                        for (size_t j = 0; j < nc; ++j) {
+                            if (usedC[j]) continue;
+                            float sum = 0;
+                            bool ok = true;
+                            for (size_t n = 0; n < sl.size() && ok; ++n) {
+                                const int c = int(cands[j]) + off[n];
+                                const int jj = c >= 0 && c <= 0xFFFF ? cIx[size_t(c)] : -1;
+                                if (jj < 0 || usedC[size_t(jj)]) ok = false;
+                                else sum += row(sl[n])[jj];
+                            }
+                            if (!ok) continue;
+                            const float sc = sum / float(sl.size());
+                            if (sc > b1) b2 = b1, b1 = sc, c1 = int(j), l1 = {hs, vs};
+                            else if (sc > b2) b2 = sc;
+                        }
+                    }
+                    if (c1 >= 0 && b1 >= own - in.rectTol && b1 > best) best = b1, second = b2, bestR = ri, bestC = c1, bestL = l1;
+                }
+                if (bestC < 0) break;
+                const auto& sl = todo[bestR].slot;
+                const float margin = second > -1e8f ? std::clamp((best - second) * 2.f, 0.f, 1.f) : 0.f;
+                for (size_t n = 0; n < sl.size(); ++n) {
+                    const size_t i = sl[n], jj = size_t(cIx[size_t(int(cands[size_t(bestC)]) + bestL.second * int(n / 2) + bestL.first * int(n % 2))]);
+                    out.push_back({open[i], cands[jj], best, std::min(level(open[i], row(i)[jj]), margin)});
+                    known[open[i]] = cands[jj], usedC[jj] = 1, isOpen[i] = 0, --left;
+                }
+                todo.erase(todo.begin() + long(bestR));
+            }
+        }
+        while (left > 0) {
             std::map<int, int> halfSteps;
             std::map<int, std::set<int>> starts;
             for (const auto& p : in.pairs)

@@ -4446,8 +4446,8 @@ private:
     }
     // Rect group g's pieces by the variant they stand for (n cells; -1: none): a piece tagged with its variant
     // (variantOf) in that cell, then the others in their order in the free cells; pieces past n: more cells.
-    std::vector<int> cellsOf(uint16_t g, int n) const {
-        const auto* t = terrain();
+    std::vector<int> cellsOf(uint16_t g, int n) const { return cellsIn(terrain(), g, n); }
+    static std::vector<int> cellsIn(const stardraft::terrainrules::Terrain* t, uint16_t g, int n) {  // (the same, for terrain t)
         std::vector<int> cells(size_t(std::max(0, n)), -1), rest;
         if (!t) return cells;
         for (size_t i = 0; i < t->t.pieces.size(); ++i) {
@@ -4896,6 +4896,25 @@ private:
         }
         for (const auto& [k, h] : halves)
             if (h[0] && h[1]) in.pairs.push_back(h);
+        // (siblings: the other terrains made from the same game border with the same template rects (the same art on
+        // other grounds), each its tiles at the template's tiles)
+        if (const auto* rs = rulesOrNull())
+            for (const auto& o : rs->terrains) {
+                if (&o == t || o.baseEra != t->baseEra || o.baseGround != t->baseGround || o.baseTerrain != t->baseTerrain ||
+                    o.t.templateEra != t->t.templateEra || stardraft::terrainrules::templateOf(tileset_, o.t) != stardraft::terrainrules::templateOf(tileset_, t->t))
+                    continue;
+                std::map<uint16_t, uint16_t> sib;
+                for (const MatchCell& m : matchCells_)
+                    for (const MatchTarget& x : m.targets) {
+                        const std::vector<int> cells = cellsIn(&o, x.g, vanillaVariants(x.g));
+                        if (x.k < int(cells.size()) && cells[size_t(x.k)] >= 0)
+                            if (const uint16_t v = o.t.pieces[size_t(cells[size_t(x.k)])][size_t(1 + x.h)]; !isomrules::nullHalf(v)) {
+                                sib[m.v] = v;
+                                break;
+                            }
+                    }
+                if (!sib.empty()) in.siblings.push_back(std::move(sib));
+            }
         if (!in.slots.empty() || !in.onlyGroups.empty()) searched_ = stardraft::tilematch::searchGroups(in);  // (a set search space: shown before the first match too)
         for (const auto& s : stardraft::tilematch::suggest(in)) sugg_[s.tmpl] = s;
         altAt_.clear(), altConf_.clear(), pctCache_.clear();

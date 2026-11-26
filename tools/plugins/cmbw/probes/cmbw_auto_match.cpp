@@ -126,7 +126,9 @@ struct Target {
 // The targets: as the mapper's matchLayout makes them.
 std::vector<Target> targetsOf(const Tileset& ts, const Tileset& bts, const Tileset::ModTerrain& m, uint16_t bg0, uint16_t bt0) {
     const auto [g, s] = terrainrules::templateOf(ts, m);
-    const auto own = terrainrules::templateRects(ts, g, s);
+    // (a template from another tileset (version 5): its groups are that tileset's; here the base's, the same one)
+    const Tileset& ots = m.foreign() ? bts : ts;
+    const auto own = terrainrules::templateRects(ots, g, s);
     const auto base = baseRectsOf(own, terrainrules::templateRects(bts, bg0, bt0));
     std::vector<Target> out;
     auto addRect = [&](int bg, int rg, uint16_t og) {
@@ -140,7 +142,7 @@ std::vector<Target> targetsOf(const Tileset& ts, const Tileset& bts, const Tiles
     };
     for (const auto& r : own)
         if (const auto it = base.find(r.group); it != base.end()) addRect(int(it->second), int(it->second) + 1, r.group);
-    if (const int sg = solidTileGroup(ts, m.standIn), bs = solidTileGroup(bts, bt0); sg >= 0 && bs >= 0)
+    if (const int sg = m.foreign() ? solidTileGroup(bts, m.templateTerrain) : solidTileGroup(ts, m.standIn), bs = solidTileGroup(bts, bt0); sg >= 0 && bs >= 0)
         addRect(bs, bs + 1, uint16_t(sg)), addRect(bs + 1, bs, uint16_t(sg + 1));
     return out;
 }
@@ -330,7 +332,7 @@ int main(int argc, char** argv) {
         Tileset ts, bts;
         if (!ts.load(data, r.tilesets[0].era, err) || !bts.load(data, uint16_t(t->baseEra), err)) return std::fprintf(stderr, "%s\n", err.c_str()), 1;
         const auto tg = targetsOf(ts, bts, t->t, t->baseGround, t->baseTerrain);
-        const int sg = solidTileGroup(ts, t->t.standIn);
+        const int sg = t->t.foreign() ? solidTileGroup(bts, t->t.templateTerrain) : solidTileGroup(ts, t->t.standIn);
         std::map<uint16_t, uint16_t> hand;  // (template tile -> the hand's mod tile)
         std::map<uint16_t, std::pair<uint16_t, int>> halfOf;            // (template tile -> its rect, half)
         std::map<std::pair<uint16_t, int>, std::set<uint16_t>> handHalf;  // (a rect's half -> the hand's tiles in it, any variant)
@@ -375,6 +377,19 @@ int main(int argc, char** argv) {
             return 0;
         }
         const int window = argc >= 6 ? std::atoi(argv[5]) : 8;
+        // (SIB: the file's other terrains of the same game border, each its template tile -> mod tile, as the mapper
+        // gives them; SIB=<ids>: only those)
+        std::vector<std::map<uint16_t, uint16_t>> siblings;
+        for (const auto& o : r.tilesets[0].terrains) {
+            if (o.t.id == t->t.id || o.baseEra != t->baseEra || o.baseGround != t->baseGround || o.baseTerrain != t->baseTerrain) continue;
+            if (const char* e = std::getenv("SIB"); e && (std::string(",") + e + ",").find("," + std::to_string(o.t.id) + ",") == std::string::npos) continue;
+            std::map<uint16_t, uint16_t> m;
+            for (const auto& x : targetsOf(ts, bts, o.t, o.baseGround, o.baseTerrain))  // (by the base's tiles: its own groups may differ)
+                for (const auto& p : o.t.pieces)
+                    if (const auto it = o.variantOf.find(p); p[0] == x.g && it != o.variantOf.end() && it->second == x.k && !terrainrules::nullHalf(p[size_t(1 + x.h)]))
+                        m[x.tv] = p[size_t(1 + x.h)];
+            if (!m.empty()) siblings.push_back(std::move(m));
+        }
         std::vector<std::array<uint16_t, 2>> pairs;  // (each rect variant's template halves)
         {
             std::map<std::pair<uint16_t, int>, std::array<uint16_t, 2>> h;
@@ -394,6 +409,10 @@ int main(int argc, char** argv) {
                 if (const char* e = std::getenv("W_MASK")) in.wMask = float(std::atof(e));
                 if (const char* e = std::getenv("W_LIKE")) in.wLike = float(std::atof(e));
                 if (const char* e = std::getenv("LEARN")) in.learn = std::atoi(e) != 0;
+                if (const char* e = std::getenv("W_PAL")) in.wPal = float(std::atof(e));
+                if (const char* e = std::getenv("RECT_TOL")) in.rectTol = float(std::atof(e));
+                if (const char* e = std::getenv("W_SIB")) in.wSib = float(std::atof(e));
+                in.siblings = siblings;
                 in.pairs = pairs;
                 std::set<uint16_t> seedRects;
                 for (int k = 0; k < nSeeds; ++k) seedRects.insert(rects[(first + size_t(k) * 5) % rects.size()]);  // (seeds spread out)
@@ -446,7 +465,7 @@ int main(int argc, char** argv) {
         Tileset ts, bts;
         if (!ts.load(data, r.tilesets[0].era, err) || !bts.load(data, uint16_t(t->baseEra), err)) return std::fprintf(stderr, "%s\n", err.c_str()), 1;
         const auto tg = targetsOf(ts, bts, t->t, t->baseGround, t->baseTerrain);
-        const int sg = solidTileGroup(ts, t->t.standIn);
+        const int sg = t->t.foreign() ? solidTileGroup(bts, t->t.templateTerrain) : solidTileGroup(ts, t->t.standIn);
         tilematch::Input in;
         in.tmplTs = &bts, in.modTs = &ts;
         std::map<std::pair<uint16_t, int>, std::array<uint16_t, 2>> h;
@@ -512,6 +531,8 @@ int main(int argc, char** argv) {
             if (const char* e = std::getenv("W_MASK")) in.wMask = float(std::atof(e));
             if (const char* e = std::getenv("W_LIKE")) in.wLike = float(std::atof(e));
             if (const char* e = std::getenv("LEARN")) in.learn = std::atoi(e) != 0;
+            if (const char* e = std::getenv("W_PAL")) in.wPal = float(std::atof(e));
+            if (const char* e = std::getenv("RECT_TOL")) in.rectTol = float(std::atof(e));
             std::map<uint16_t, std::pair<uint16_t, int>> rectOf;  // (template tile -> its rect, half)
             std::vector<uint16_t> withTruth;
             for (const auto& r : rects) {

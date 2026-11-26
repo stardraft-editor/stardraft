@@ -37,6 +37,21 @@ struct Input {
     // (the signals' weights, as measured: likeness, sides, colours and the pairs gave the most right; seams (a rect's
     // halves join cleanly in the mod), layout (steps within a rect) and edges (where the gray changes) on top gave fewer)
     float wLike = 1, wMask = 1, wColor = 1, wSeam = 0, wLayout = 0, wEdge = 0;
+    // (palette: a candidate's pixels in colours the matched mod tiles have; the mod's sets of one art on other grounds
+    // (the same shapes) have their ground's colours, which the matches do not)
+    float wPal = 2;
+    // (whole rects: a rect's tiles chosen together, laid out in the mod as the matched rects are (the step between its
+    // halves, the step between its variants); taken when its mean score is at most this far below its tiles' own best
+    // ones; below 0: off)
+    float rectTol = 0.5f;
+    // Other terrains made from the same game border, each as its template tile -> mod tile: the mod's sets of one art on
+    // other grounds are laid out alike, each a step from the others (or the same tiles, where they share them). The
+    // steps from a sibling's tiles to the matches' put its other tiles at those steps (each by how many matches it
+    // explains, times wSib).
+    // (palette, whole rects and siblings measured with cmbw_auto_match seed on a mapper file of 36 hand-made terrains,
+    // 2 seed rects: 61 % right a terrain before, 66 % with the first two, 83 % with the file's other terrains as siblings)
+    std::vector<std::map<uint16_t, uint16_t>> siblings;
+    float wSib = 2;
     // Learn the likeness, sides and colour weights from the matches (24 or more): the ones that rank each matched tile's
     // own mod tile highest among the candidates (its colour map fitted without it), in place of the three above when
     // clearly better. Off: measured (cmbw_auto_match seed, LEARN=1) it gave no more right than the weights above.
