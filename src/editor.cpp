@@ -2277,11 +2277,13 @@ bool Editor::paintBrush(int px, int py, uint16_t terrain, const Brush& brush, bo
                                                                           [](const CopyChoice& c) { return c.terrain >= 0; }))) {
         const bool ownStroke = !inStroke_;
         if (ownStroke) beginTerrainStroke();
-        if (brush.starEdit()) {
+        const bool snapped = brush.starEdit() && (stableTurns_ || turns_ <= 1);
+        if (snapped) {
             const auto center = starEditCenter(px, py, int(brush.size));
             px = center.first * 64, py = center.second * 32;
         }
-        const auto places = symmetricPlaces(px, py);
+        const int margin = int(std::max(brush.size, brush.height())) * 64;
+        const auto places = symmetricPlaces(px, py, margin, snapped ? SymmetryCell::None : SymmetryCell::Isom);
         struct Suppress {
             bool& flag;
             Suppress(bool& f) : flag(f) { flag = true; }
@@ -2323,11 +2325,13 @@ bool Editor::paintBrush(int px, int py, uint16_t terrain, const Brush& brush, bo
 
 bool Editor::brushAllTerrain(int px, int py, const Brush& brush, uint16_t terrain) const {
     if (!isomOk_) return false;
-    if (brush.starEdit()) {
+    const bool snapped = brush.starEdit() && (stableTurns_ || turns_ <= 1);
+    if (snapped) {
         const auto center = starEditCenter(px, py, int(brush.size));
         px = center.first * 64, py = center.second * 32;
     }
-    for (const auto& p : symmetricPlaces(px, py))
+    const int margin = int(std::max(brush.size, brush.height())) * 64;
+    for (const auto& p : symmetricPlaces(px, py, margin, snapped ? SymmetryCell::None : SymmetryCell::Isom))
         for (auto [cx, cy] : isom_.brushCorners(p.x, p.y, brush))
             if (isom_.isCorner(cx, cy) && !sameBrushTerrain(isom_.terrainAt(cx, cy), uint16_t(p.terrain < 0 ? terrain : p.terrain)))
                 return false;
