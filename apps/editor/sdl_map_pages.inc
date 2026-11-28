@@ -115,10 +115,11 @@ void sdlPropsLoad(MapPropsValues& d) {
     d = MapPropsValues{};
     const Editor& ed = *gState.ed;
     d.nameText = ed.scenarioName(), d.descText = ed.scenarioDescription();
+    if (ed.filesRead()) d.notesText = ed.notes();  // (else the page's timer brings them, without a wait here)
     d.era = ed.era() & 7, d.w = ed.width(), d.h = ed.height();
     d.fillTerrain = mapPropsFirstTerrain(d.era);
     d.baseSet = true;  // (the values the page first shows are the map's: a change is a difference from them)
-    d.nameBase = d.nameText, d.descBase = d.descText;
+    d.nameBase = d.nameText, d.descBase = d.descText, d.notesBase = d.notesText;
     d.eraBase = d.era, d.wBase = d.w, d.hBase = d.h;
     sdlPropsInfo(d);
 }
@@ -137,16 +138,25 @@ void sdlPropsInfo(MapPropsValues& d) {
 
 // The title and the description into the map (one undo step); then they are the map's values.
 // A text the page did not change keeps the map's bytes (the box can write a code in another, equal way).
-bool sdlPropsTextChanged(const MapPropsValues& d) { return d.baseSet && (d.nameText != d.nameBase || d.descText != d.descBase); }
+bool sdlPropsTextChanged(const MapPropsValues& d) { return d.baseSet && (d.nameText != d.nameBase || d.descText != d.descBase || d.notesText != d.notesBase); }
+void sdlPropsApplyNotes(MapPropsValues& d) {  // (a file of the map: an undo step of its own)
+    if (d.notesText != d.notesBase) gState.ed->setNotes(d.notesText);
+    d.notesBase = d.notesText;
+}
 void sdlPropsApplyText(MapPropsValues& d) {
     Editor& ed = *gState.ed;
-    const std::string name = d.nameText != d.nameBase ? sdlTextLineEnds(d.nameText) : ed.scenarioName();
-    const std::string desc = d.descText != d.descBase ? sdlTextLineEnds(d.descText) : ed.scenarioDescription();
-    ed.setScenarioText(name, desc);
+    if (d.nameText != d.nameBase || d.descText != d.descBase) {
+        const std::string name = d.nameText != d.nameBase ? sdlTextLineEnds(d.nameText) : ed.scenarioName();
+        const std::string desc = d.descText != d.descBase ? sdlTextLineEnds(d.descText) : ed.scenarioDescription();
+        ed.setScenarioText(name, desc);
+    }
     d.nameBase = d.nameText, d.descBase = d.descText;
+    sdlPropsApplyNotes(d);
     updateTitle();
 }
 
+void mapLayersBeforeResize(Editor& ed, int w, int h, int era, int shiftX, int shiftY, uint16_t fill);  // (core/map_layers.inc)
+void mapLayersResizeFailed();
 // Apply: the text with \r\n (the game's line ends), and the size and tileset, as one undo step. False: the map stays as it was.
 bool sdlPropsApplyAll(MapPropsValues& d) {
     Editor& ed = *gState.ed;
@@ -154,8 +164,12 @@ bool sdlPropsApplyAll(MapPropsValues& d) {
     const bool resize = d.w != ed.width() || d.h != ed.height() || d.era != int(ed.era());
     if (!text && !resize) return true;
     std::string err;
+    if (resize && d.era == int(ed.era())) {
+        const int ax = d.anchorIndex % 3, ay = d.anchorIndex / 3;
+        mapLayersBeforeResize(ed, d.w, d.h, d.era, (d.w - ed.width()) * ax / 2, (d.h - ed.height()) * ay / 2, d.fillTerrain);
+    }
     ed.beginStroke();
-    if (text) {
+    if (text && (d.nameText != d.nameBase || d.descText != d.descBase)) {
         const std::string name = d.nameText != d.nameBase ? sdlTextLineEnds(d.nameText) : ed.scenarioName();
         const std::string desc = d.descText != d.descBase ? sdlTextLineEnds(d.descText) : ed.scenarioDescription();
         ed.setScenarioText(name, desc);
@@ -169,11 +183,13 @@ bool sdlPropsApplyAll(MapPropsValues& d) {
     }
     ed.endStroke();
     if (!ok) {
+        mapLayersResizeFailed();
         // The title and description of the same step stay set; the size and tileset do not.
         shellWarningBox(L"The map keeps its size and tileset: " + widen(err), L"Map properties");  // (the warning icon, as on Windows)
         return false;
     }
     if (text) d.nameBase = d.nameText, d.descBase = d.descText;
+    sdlPropsApplyNotes(d);
     if (resize) {
         shellRelayout();  // the minimap takes the new shape
         fitMap();
@@ -187,17 +203,22 @@ bool sdlPropsApplyAll(MapPropsValues& d) {
 bool SdlPropsCopy::applyToMap() { return d && sdlPropsApplyAll(*d); }
 
 // Players and forces: the problems (the rules of Editor::playabilityProblems, on the values in the copy).
+// With the Hyperion plugin, every player of the copy but the neutral one (Hyperion seats a Human or Computer player at
+// index 8 and up as it does Players 1 to 8, in melee where it has a start location).
 std::vector<std::wstring> sdlPlayersProblems(const PlayersValues& d) {
     std::vector<std::wstring> out;
-    int units[8] = {}, starts[8] = {};
+    const int count = hyperionMode() ? std::min<int>(int(d.players.size()), Editor::kMaxPlayerSlots) : 8;
+    int units[Editor::kMaxPlayerSlots] = {}, starts[Editor::kMaxPlayerSlots] = {};
     for (const Unit& u : gState.ed->units())
-        if (u.owner < 8) ++(u.type == 214 ? starts : units)[u.owner];
+        if (u.owner < count) ++(u.type == 214 ? starts : units)[u.owner];
     int playing = 0, humans = 0;
-    for (int p = 0; p < 8; ++p) {
+    for (int p = 0; p < count; ++p) {
+        if (p == 11) continue;  // (the neutral player)
         const auto c = d.players[size_t(p)].controller;
         playing += c == Editor::Controller::Human || (c == Editor::Controller::Computer && (units[p] || starts[p]));  // (a Computer with neither: Inactive for the game)
         humans += c == Editor::Controller::Human;
-        if (units[p] && !starts[p]) out.push_back(L"Player " + std::to_wstring(p + 1) + L" owns units but has no start location");
+        if (units[p] && !starts[p] && (p < 8 || c == Editor::Controller::Human || c == Editor::Controller::Computer))  // (9 and up: a player)
+            out.push_back(L"Player " + std::to_wstring(p + 1) + L" owns units but has no start location");
     }
     if (playing < 2) out.push_back(L"Set at least two players to Human or Computer (" + std::to_wstring(playing) + L" now)");
     if (!humans) out.push_back(L"Set at least one player to Human");
@@ -206,13 +227,14 @@ std::vector<std::wstring> sdlPlayersProblems(const PlayersValues& d) {
 void sdlPlayersRefresh(PlayersValues& d) {
     const auto problems = sdlPlayersProblems(d);
     d.problemsText.clear();
-    if (problems.empty()) d.problemsText = L"\x2713  StarCraft can start this map";
+    if (problems.empty()) d.problemsText = std::wstring(L"\x2713  ") + (hyperionMode() ? L"Hyperion can start this map" : L"StarCraft can start this map");
     else
         for (const auto& pr : problems) d.problemsText += L"\x2717  " + pr + L"\r\n";
 }
 void sdlPlayersLoad(PlayersValues& d) {
     d = PlayersValues{};
-    for (int p = 0; p < 12; ++p) d.players.push_back(gState.ed->player(p));  // (9-12: the type and the race)
+    // (9-12 of a classic map: the type and the race; a Hyperion map's slots past 12 too)
+    for (int p = 0; p < gState.ed->playerSlots(); ++p) d.players.push_back(gState.ed->player(p));
     for (int f = 0; f < 4; ++f) d.forces.push_back(gState.ed->force(f));
     sdlPlayersRefresh(d);
     d.baseSet = true, d.basePlayers = d.players, d.baseForces = d.forces;  // (the values the page first shows are the map's)
@@ -231,7 +253,7 @@ bool SdlPlayersCopy::differs() const {
 }
 bool SdlPlayersCopy::applyToMap() {
     if (!d) return false;
-    gState.ed->setPlayersAndForces(d->players, d->forces);
+    gState.ed->setPlayersAndForces(d->players, d->forces, hyperionMode() ? int(d->players.size()) : -1);  // (Hyperion: added and removed players)
     updateTitle();
     setMessage(L"Set the players and forces");
     return true;
@@ -317,8 +339,8 @@ public:
             const draw::Rect r{0, int(i) * rowH(), width(), int(i + 1) * rowH()};
             const bool hot = int(i) == hot_;
             if (hot) c.fill(r, kRowHot);
-            const std::wstring label = (int(i) == checked_ ? L"✓  " : L"    ") + rows_[i];
-            c.text({r.left + scale(8), r.top, r.right - scale(8), r.bottom}, label, hot ? kText : kDim, draw::kMiddle | draw::kEllipsis);
+            if (int(i) == checked_) c.icon({r.left + scale(6), r.top, r.left + scale(24), r.bottom}, int(UiIcon::Check), hot ? kText : kDim, scale(16));  // (the check: an icon)
+            c.text({r.left + scale(28), r.top, r.right - scale(8), r.bottom}, rows_[i], hot ? kText : kDim, draw::kMiddle | draw::kEllipsis);
         }
     }
     bool mouse(const draw::MouseEvent& e) override {
@@ -361,29 +383,54 @@ int sdlPickFromList(const std::vector<std::wstring>& rows, int checked, const st
 // --- The page's views -----------------------------------------------------------------------------------------------
 
 // The Map properties view with its title and description: kit text fields in the boxes the core's view gives them. The
-// title and the description are plain text on this system (the game text editor is the Windows program's).
+// title and the description are game text editors (core/views_game_text.inc): the text in its colors, the swatches
+// under it (#288: a title's colors stay).
 class SdlPropsView final : public MapPropsView {
 public:
     // The title or the description has the keyboard (the program's shortcuts wait for it).
-    bool typingField() const { return name_.hasFocus() || desc_.hasFocus(); }
-    SdlPropsView(MapPropsHost& host, MapPropsValues& v) : MapPropsView(host, v), val_(v) {
-        name_.setText(widen(v.nameText));
-        name_.onChange = [this] { val_.nameText = narrow(name_.text()), sdlMapPageTyped(); };
-        desc_.setMultiline(true), desc_.setWrap(true);
-        desc_.setText(widen(v.descText));
-        desc_.onChange = [this] { val_.descText = narrow(desc_.text()), sdlMapPageTyped(); };
+    bool typingField() const { return name_.hasFocusInside() || desc_.hasFocusInside() || notes_.hasFocus(); }
+    SdlPropsView(MapPropsHost& host, MapPropsValues& v) : MapPropsView(host, v), val_(v), name_(nameSpec()), desc_(descSpec()) {
+        for (GameTextView* t : {&name_, &desc_}) t->setColors(draw::rgb(184, 184, 232), draw::rgb(0x11, 0x11, 0x11));  // (the game's colors on its dark ground)
+        name_.setBytes(v.nameText);
+        name_.onChange = [this] { val_.nameText = name_.bytes(), sdlMapPageTyped(); };
+        desc_.setBytes(v.descText);
+        desc_.onChange = [this] { val_.descText = desc_.bytes(), sdlMapPageTyped(); };
+        notes_.setMultiline(true), notes_.setWrap(true);
+        notes_.setText(widen(v.notesText));
+        notes_.setReadOnly(!gState.ed || !gState.ed->filesRead());
+        notes_.onChange = [this] { val_.notesText = narrow(notes_.text()), sdlMapPageTyped(); };
         add(name_, draw::Rect(0, 0, 0, 0));
         add(desc_, draw::Rect(0, 0, 0, 0));
+        add(notes_, draw::Rect(0, 0, 0, 0));
+    }
+    void showNotes(const std::string& text) { notes_.setText(widen(text)); }
+    void notesReady() {  // (they cannot be typed over before the map's own are read)
+        if (notes_.readOnly()) notes_.setReadOnly(false);
     }
     void paint(draw::Canvas& c) override {
         MapPropsView::paint(c);
         name_.setFrame(nameBox());
         desc_.setFrame(descBox());
+        notes_.setFrame(notesBox());
     }
 
+    // The title's or the description's height for a text box of boxH (the page's layout: the box, its swatches under it).
+    int textHeight(bool description, int boxW, int boxH) const { return (description ? desc_ : name_).heightFor(boxW, boxH); }
+
 private:
+    static GameTextSpec nameSpec() {
+        GameTextSpec s;
+        s.multiline = false, s.align = false;
+        return s;
+    }
+    static GameTextSpec descSpec() {
+        GameTextSpec s;
+        s.crlf = true;  // (map texts: lines end in CR LF)
+        return s;
+    }
     MapPropsValues& val_;
-    kit::TextField name_, desc_;
+    GameTextView name_, desc_;
+    kit::TextField notes_;
 };
 
 // The program's part of the Map properties view (core/views_map_props.inc: MapPropsHost).
@@ -393,8 +440,10 @@ public:
     void applyTerrain() override;
     void reset() override;
     void cropOrExtend() override;
-    int textHeight(bool, int, int boxH) override { return boxH; }
+    void resizeOnMap() override;
+    int textHeight(bool description, int boxW, int boxH) override;
     void fitHeight(int w, int h) override;
+    int availableWidth() override;
 };
 
 class SdlPlayersHost final : public PlayersHost {
@@ -403,6 +452,7 @@ public:
     void typed() override;
     int textWidth(const std::wstring& t) override { return sdlTextWidth(t); }
     void fitSize(int w, int h) override;
+    int availableWidth() override;
 };
 
 class SdlClassicHost final : public ClassicHost {
@@ -547,14 +597,21 @@ void sdlDropViews() {
 void sdlShowTab(int k);
 void sdlMakeContent();
 
-// The page frame's scroll view holds the page's parts: the Map properties page has two (its fields, then players and
-// forces), the others one; Map data has its three tabs (one shows).
+// The page frame's scroll view holds the page's parts: the Map properties page has a part for each of its tabs (its
+// fields, players and forces, the establishing shot), the others one; Map data has its three tabs (one shows).
+int gSdlPropsTab = 0;
+void sdlPropsTabSync() {
+    if (gSdlPropsTab == 2 && !gSdlPage.est) gSdlPropsTab = 0;
+    if (gSdlPage.props) gSdlPage.props->setVisible(gSdlPropsTab == 0);
+    if (gSdlPage.players) gSdlPage.players->setVisible(gSdlPropsTab == 1);
+    if (gSdlPage.est) gSdlPage.est->setVisible(gSdlPropsTab == 2);
+}
 std::vector<draw::View*> sdlParts() {
     std::vector<draw::View*> out;
-    if (gSdlPage.kind == kSdlProps) {
-        if (gSdlPage.props) out.push_back(gSdlPage.props.get());
-        if (gSdlPage.players) out.push_back(gSdlPage.players.get());
-        if (gSdlPage.est) out.push_back(gSdlPage.est.get());
+    if (gSdlPage.kind == kSdlProps) {  // (its tab's part)
+        if (gSdlPropsTab == 0 && gSdlPage.props) out.push_back(gSdlPage.props.get());
+        if (gSdlPropsTab == 1 && gSdlPage.players) out.push_back(gSdlPage.players.get());
+        if (gSdlPropsTab == 2 && gSdlPage.est) out.push_back(gSdlPage.est.get());
     } else if (gSdlPage.kind == kSdlPlayers) {
         if (gSdlPage.players) out.push_back(gSdlPage.players.get());
     } else if (gSdlPage.kind == kSdlClassic) {
@@ -590,23 +647,36 @@ std::vector<int> sdlClassicTabsShown() {
     return out;
 }
 
+void gSdlMapPages_scrollTop();  // (below: the new tab's part from its top)
 class SdlPageFrameHost final : public MapPagesHost {
 public:
     std::wstring title() override { return gSdlPage.kind >= 0 ? kSdlTitles[gSdlPage.kind] : L""; }
     std::vector<Tab> tabs() override {
         std::vector<Tab> out;
+        if (gSdlPage.kind == kSdlProps) {
+            out.push_back({L"General", UiIcon::Tag});
+            out.push_back({L"Players and forces", UiIcon::Units});
+            if (gSdlPage.est) out.push_back({L"Establishing shot", UiIcon::DatImages});
+        }
         if (gSdlPage.kind == kSdlClassic)
             for (int k : sdlClassicTabsShown()) out.push_back({kClassicTabNames[k], kClassicTabIcons[k]});
         if (gSdlPage.kind == kSdlClassic) out.push_back({L"Strings", UiIcon::DatStrings});  // (the last: the map's string table)
         return out;
     }
     int tab() override {  // (the tab's place in the ones that show)
+        if (gSdlPage.kind == kSdlProps) return gSdlPropsTab;
         const std::vector<int> shown = sdlClassicTabsShown();
         if (gSdlStringsTab) return int(shown.size());
         const auto it = std::find(shown.begin(), shown.end(), gClassic ? gClassic->tab : 0);
         return it == shown.end() ? 0 : int(it - shown.begin());
     }
     void showTab(int k) override {
+        if (gSdlPage.kind == kSdlProps) {
+            gSdlPropsTab = k;
+            sdlPropsTabSync();
+            gSdlMapPages_scrollTop();
+            return;
+        }
         const std::vector<int> shown = sdlClassicTabsShown();
         if (k == int(shown.size())) return sdlShowStringsTab();
         if (k >= 0 && k < int(shown.size())) sdlShowTab(shown[size_t(k)]);
@@ -628,6 +698,13 @@ public:
         return {w, h};
     }
     void fitContent(int w, int h) override {  // (Classic triggers fill the view, and are as tall as they need; Map data's table fills it)
+        // (the columns follow the width: a part's paint sizes it)
+        static int columnsFor = -1;
+        if (w != columnsFor && (gSdlPage.kind == kSdlProps || gSdlPage.kind == kSdlPlayers)) {
+            columnsFor = w;
+            if (gSdlPage.props) gSdlPage.props->invalidate();
+            if (gSdlPage.players) gSdlPage.players->invalidate();
+        }
         if (sdlStringsShown()) return gSdlPage.strings->setSize(w, h);
         if (sdlClassicTableShown()) return gSdlPage.classicTable->setSize(w, h);
         if (gSdlPage.kind == kSdlClassic && h != gClassicFitH) {  // Map data: its list goes down to the view's bottom
@@ -675,6 +752,12 @@ struct SdlMapPagesView final : draw::View {
 };
 SdlMapPagesView gSdlMapPages;
 
+void gSdlMapPages_scrollTop() {
+    gSdlMapPages.scroll.scrollTo(0, 0);
+    gSdlMapPages.invalidate();
+}
+int SdlPropsHost::availableWidth() { return gSdlMapPages.scroll.width(); }
+int SdlPlayersHost::availableWidth() { return gSdlMapPages.scroll.width(); }
 // The scroll view again: the parts are placed where it says (after a part changes its size).
 void sdlPageRelayoutParts() {
     gSdlMapPages.scroll.scrollTo(gSdlMapPages.scroll.scrollX(), gSdlMapPages.scroll.scrollY());
@@ -689,10 +772,24 @@ void SdlPropsHost::changed() {
     }
     sdlMapPageChanged();
 }
-void SdlPropsHost::applyTerrain() { sdlMapPageApplyTerrain(); }
+// (after the tileset's pick: the change makes the page's views again, the dropdown's among them)
+void SdlPropsHost::applyTerrain() { shellPost([] { sdlMapPageApplyTerrain(); }); }
+int SdlPropsHost::textHeight(bool description, int boxW, int boxH) {
+    return gSdlPage.props ? gSdlPage.props->textHeight(description, boxW, boxH) : boxH + scale(kGameTextRowH) + scale(4);
+}
 void SdlPropsHost::reset() { sdlMapPageReload(); }
 void sdlMapPageResize();
 void SdlPropsHost::cropOrExtend() { shellPost([] { sdlMapPageResize(); }); }  // (after the click: the page's views can go)
+void sdlMapPageStopTyping();
+void sdlPropsAutoApply();
+void SdlPropsHost::resizeOnMap() {  // (Edit > Resize map: the page's changes go in first, then the map)
+    shellPost([] {
+        sdlMapPageStopTyping();
+        sdlPropsAutoApply();
+        if (gWorkspace != Workspace::Map) setWorkspace(Workspace::Map);
+        mapResizeStart();
+    });
+}
 void SdlPropsHost::fitHeight(int w, int h) {
     if (!gSdlPage.props) return;
     gSdlPage.props->setSize(w, h);
@@ -816,6 +913,7 @@ void sdlMapPageApplyTerrain() {
 // Crop or extend (core/views_resize.inc): the size and the offset on a picture of the map, from the page's size and
 // "Map content at"; OK changes the map's size (one undo step, the map's tileset) and the page shows the map again (a
 // tileset that is not applied stays).
+bool sdlApplyResize(const ResizeValues& v, bool fromDialog);
 void sdlMapPageResize() {
     if (!gSdlPage.ready || gSdlPage.kind != kSdlProps || !gRoot || !gState.ed || !gState.ed->isOpen()) return;
     sdlMapPageStopTyping();
@@ -829,17 +927,28 @@ void sdlMapPageResize() {
     v.shiftX = (d.w - ed.width()) * (d.anchorIndex % 3) / 2, v.shiftY = (d.h - ed.height()) * (d.anchorIndex / 3) / 2;
     v.fill = d.era == int(ed.era()) ? d.fillTerrain : mapPropsFirstTerrain(ed.era());
     if (!runResizeDialog(*gRoot, ed, v)) return;
+    sdlApplyResize(v, true);
+}
+
+// The map's new size (Crop or extend, Edit > Resize map): one undo step; the page shows the map again if it is open.
+// fromDialog: the dialog's preview (the copy of the map it made) is the map after the change. False: the map keeps its
+// size (a message box says why).
+bool sdlApplyResize(const ResizeValues& v, bool fromDialog) {
+    Editor& ed = *gState.ed;
+    if (!fromDialog) gResizeRecord = ResizeRecord{};  // (no dialog: no preview of one)
     gResizeRecord.unitsBefore = ed.units();
     gResizeRecord.oldW = ed.width(), gResizeRecord.oldH = ed.height();
     int sx = v.shiftX, sy = v.shiftY;
     Editor::resizeShift(sx, sy);
     gResizeRecord.shiftPxX = sx * 32, gResizeRecord.shiftPxY = sy * 32;
+    mapLayersBeforeResize(ed, v.w, v.h, ed.era(), v.shiftX, v.shiftY, v.fill);
     // The map that the preview showed (the copy's, tile for tile); else (the copy holds another map) the same change.
     std::string err;
-    const bool taken = resizeCopyHolds(gResizeRecord.preview, ed) && ed.takeScenario(resizeCopy(ed.gameData()), sx, sy);
+    const bool taken = fromDialog && resizeCopyHolds(gResizeRecord.preview, ed) && ed.takeScenario(resizeCopy(ed.gameData()), sx, sy);
     if (!taken && !ed.resizeMap(uint16_t(v.w), uint16_t(v.h), ed.era(), v.shiftX, v.shiftY, v.fill, err)) {
-        shellWarningBox(L"The map keeps its size: " + widen(err), L"Crop or extend the map");
-        return;
+        mapLayersResizeFailed();
+        shellWarningBox(L"The map keeps its size: " + widen(err), fromDialog ? L"Crop or extend the map" : L"Resize map");
+        return false;
     }
     gResizeRecord.made = true, gResizeRecord.fromCopy = taken;
     shellRelayout();  // the minimap takes the new shape
@@ -848,7 +957,7 @@ void sdlMapPageResize() {
     setMessage(L"Changed the map size to " + std::to_wstring(v.w) + L" x " + std::to_wstring(v.h) + L" tiles");
     // The page again: its size is the map's; a title, a description or a tileset that is not applied stays.
     MapPageCopies* now = sdlOpenCopies();
-    if (!now || !sdlPropsCopy(*now).d) return;
+    if (!now || !sdlPropsCopy(*now).d) return true;
     MapPropsValues& p = *sdlPropsCopy(*now).d;
     p.w = p.wBase = ed.width(), p.h = p.hBase = ed.height(), p.anchorIndex = 0;
     sdlPropsInfo(p);
@@ -856,7 +965,9 @@ void sdlMapPageResize() {
     pc.revision = ed.revision(), pc.changed = pc.differs();
     sdlPlayersCopy(*now).revision = ed.revision();  // (the players did not change)
     gSdlMapPages.invalidate();
+    return true;
 }
+bool applyMapResize(const ResizeValues& v) { return gState.ed && gState.ed->isOpen() && sdlApplyResize(v, false); }
 
 // Apply (the frame's bar, which this system does not show): the copy's changes into the map.
 void sdlMapPageApply() {
@@ -887,6 +998,14 @@ void sdlReloadIfStale() {
     if (!all || gSdlPage.ed != gState.ed.get() || gSdlPage.typing) return;
     if (sdlStringsShown()) return;  // (the Strings tab reads the map itself; the other tabs read it again when they show)
     SdlCopy& c = *all->kinds[gSdlPage.kind];
+    if (gSdlPage.kind == kSdlProps && gSdlPage.props && gState.ed->filesRead()) {  // (the notes follow the map also while the page keeps a change of the size)
+        auto& pc = sdlPropsCopy(*all);
+        gSdlPage.props->notesReady();
+        if (const std::string now = gState.ed->notes(); pc.d && pc.d->notesText == pc.d->notesBase && now != pc.d->notesBase) {
+            pc.d->notesText = pc.d->notesBase = now;
+            gSdlPage.props->showNotes(now);
+        }
+    }
     if (c.revision != gState.ed->revision() && !c.changed) sdlMapPageReload();
 }
 void sdlArmReload() {
@@ -903,6 +1022,8 @@ void sdlMakeContent() {
     switch (gSdlPage.kind) {
     case kSdlProps: {
         auto& pc = sdlPropsCopy(*all);
+        // (a copy from while the map's files were being read: the notes as they are now, before they can be typed over)
+        if (pc.d && gState.ed->filesRead() && pc.d->notesText == pc.d->notesBase) pc.d->notesText = pc.d->notesBase = gState.ed->notes();
         gSdlPage.props = std::make_unique<SdlPropsView>(gSdlPropsHost, *pc.d);
         scroll.add(*gSdlPage.props, draw::Rect(0, 0, gSdlPage.props->preferredWidth(), gSdlPage.props->baseHeight()));
         auto& pl = sdlPlayersCopy(*all);
@@ -912,6 +1033,7 @@ void sdlMakeContent() {
             gSdlPage.est = std::make_unique<EstShotView>();
             scroll.add(*gSdlPage.est, draw::Rect(0, 0, gSdlPage.est->preferredWidth(), gSdlPage.est->preferredHeight()));
         }
+        sdlPropsTabSync();
         break;
     }
     case kSdlPlayers: {

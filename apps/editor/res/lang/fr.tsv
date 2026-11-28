@@ -5,7 +5,6 @@ Large	Grand
 Huge	Très grand
 GridX	Grille X
 GridY	Grille Y
-&Clear list	&Effacer la liste
 None	Aucun
 Terrain	Terrain
 Units	Unités
@@ -232,6 +231,8 @@ Crash reports: send an anonymous report after a crash	Rapports de plantage: envo
 Crash reports: do not send (a report stays on this computer)	Rapports de plantage: ne pas envoyer (le rapport reste sur cet ordinateur)
 At start: open the last project	Au démarrage: ouvrir le dernier projet
 At start: open no project	Au démarrage: n'ouvrir aucun projet
+At start: open the last session's tabs	Au démarrage : ouvrir les onglets de la dernière session
+At start: do not open the last session's tabs	Au démarrage : ne pas ouvrir les onglets de la dernière session
 Units: can be on top of others	Unités: peuvent se superposer à d'autres
 Units: cannot be on top of others (air units also)	Unités: ne peuvent pas se superposer à d'autres (unités aériennes comprises)
 Units: place anywhere (terrain edits do not move them)	Unités: placer n'importe où (les modifications du terrain ne les déplacent pas)
@@ -244,7 +245,7 @@ Carbot (cartooned) graphics	Graphismes Carbot (style dessin animé)
 Grid: width, height, x offset, y offset (map pixels)	Grille: largeur, hauteur, décalage x, décalage y (pixels de la carte)
 Type the width and the height (and the offsets), for example 48, 48, 16, 0	Saisissez la largeur et la hauteur (et les décalages), par exemple 48, 48, 16, 0
  pixels, offset 	 pixels, décalage 
- selected: drag to move, Delete removes, Ctrl+C copies	 sélectionné(s): faites glisser pour déplacer, Suppr supprime, Ctrl+C copie
+ selected: drag to move, Del removes, Ctrl+C copies	 sélectionné(s): faites glisser pour déplacer, Suppr supprime, Ctrl+C copie
 Placed 	Placé: 
  (moved to the nearest valid spot)	 (déplacé vers l'endroit valide le plus proche)
 Cannot place here:	Impossible de placer ici:
@@ -363,11 +364,11 @@ Hallucinated	Halluciné
 Invincible	Invincible
 Owner	Propriétaire
  (neutral)	 (neutre)
-Hit points %	Points de vie %
+Hit points (%)	Points de vie (%)
 Resources	Ressources
-Shields %	Boucliers %
+Shields (%)	Boucliers (%)
 Hangar	Hangar
-Energy %	Énergie %
+Energy (%)	Énergie (%)
 X (pixels)	X (pixels)
 Y (pixels)	Y (pixels)
 Edit unit type in Data (	Modifier le type d'unité dans Données (
@@ -812,11 +813,11 @@ Brush size %g	Taille du pinceau %g
 Turned the terrain; its 	Terrain pivoté; ses 
  doodads cannot turn, so they are not included	 décors ne peuvent pas pivoter et ne sont donc pas inclus
 Turned the terrain (R turns clockwise, Shift+R turns back)	Terrain pivoté (R pivote dans le sens horaire, Shift+R dans l'autre sens)
-Select: drag a rectangle of tiles to copy (Ctrl+C). Esc returns to the Select tool.	Sélection: faites glisser un rectangle de tuiles à copier (Ctrl+C). Esc revient à l'outil Sélection.
+Select: drag a shape of tiles to copy (Ctrl+C). Esc returns to the Select tool.	Sélection: faites glisser une forme de tuiles à copier (Ctrl+C). Esc revient à l'outil Sélection.
 Brush: place the tile selected in the Tiles list, with the brush's size and shape	Pinceau: place la tuile sélectionnée dans la liste Tuiles, avec la taille et la forme du pinceau
 Spray: place the tile at random spots in the brush (Density). Hold the button to spray more.	Aérographe: place la tuile à des endroits aléatoires dans le pinceau (Densité). Maintenez le bouton enfoncé pour pulvériser davantage.
 Fill: the connected tiles of one value. Shift+click: every tile of that value (in the selection, if there is one).	Remplissage: les tuiles connectées d'une même valeur. Shift+clic: toutes les tuiles de cette valeur (dans la sélection, s'il y en a une).
-Select: drag a rectangle of terrain to copy (Ctrl+C) or move. Esc returns to the Select tool.	Sélection: faites glisser un rectangle de terrain à copier (Ctrl+C) ou à déplacer. Esc revient à l'outil Sélection.
+Select: drag a shape of terrain to copy (Ctrl+C) or move. Esc returns to the Select tool.	Sélection: faites glisser une forme de terrain à copier (Ctrl+C) ou à déplacer. Esc revient à l'outil Sélection.
 Brush: paint the terrain selected in the list	Pinceau: peint le terrain sélectionné dans la liste
 Spray: random dabs of the terrain (Density). Hold the button to spray more.	Aérographe: touches aléatoires du terrain (Densité). Maintenez le bouton enfoncé pour pulvériser davantage.
 Fill: the connected area of one terrain. Shift+click: every place of that terrain (in the selection, if there is one).	Remplissage: la zone connectée d'un même terrain. Shift+clic: tous les endroits de ce terrain (dans la sélection, s'il y en a une).
@@ -829,7 +830,7 @@ Spray: random doodads of the selected kinds (Density). Hold the button to spray 
 Select a sprite: click it; drag it to move. Esc returns to the Select tool.	Sélectionner un sprite: cliquez dessus; faites-le glisser pour le déplacer. Esc revient à l'outil Sélection.
 Place the sprites selected in the list (several: each one at random); drag to place more	Placer les sprites sélectionnés dans la liste (plusieurs: chacun au hasard); faites glisser pour en placer d'autres
 Spray: random sprites of the selected kinds (Density). Hold the button to spray more.	Aérographe: sprites aléatoires des types sélectionnés (Densité). Maintenez le bouton enfoncé pour pulvériser davantage.
-Select, move and resize locations; drag on empty ground to make one	Sélectionner, déplacer et redimensionner les emplacements; faites glisser sur un sol vide pour en créer un
+Select, move and resize locations; drag on empty ground to make one; Alt and a drag selects several	Sélectionner, déplacer et redimensionner les emplacements; faites glisser sur un sol vide pour en créer un ; Alt et un glissement en sélectionnent plusieurs
 Tile: the tools place tiles as they are. Select a tile in the Tiles list.	Tuile: les outils placent les tuiles telles quelles. Sélectionnez une tuile dans la liste Tuiles.
 Isometric: the tools paint terrains and correct the edges between them	Isométrique: les outils peignent les terrains et corrigent les bords entre eux
 Isometric	Isométrique
@@ -1329,8 +1330,10 @@ Each terrain becomes the 	Chaque terrain devient le terrain du jeu de tuiles
 The map keeps its size and tileset: 	La carte garde sa taille et son jeu de tuiles: 
 Set the map properties: 	Définir les propriétés de la carte: 
 Set the map properties	Définir les propriétés de la carte
-&Yes	&Oui
-&No	&Non
+&Restart now	&Redémarrer maintenant
+&Open maps with StarDraft 2	&Ouvrir les cartes avec StarDraft 2
+Do &not restart	&Ne pas redémarrer
+Do &not change	&Ne pas changer
 &Retry	&Réessayer
 Make standard StarCraft maps.	Créez des cartes StarCraft standard.
 Make maps with your own units, weapons and game rules. Change the game's data, and make new triggers with blocks or with your own code.	Créez des cartes avec vos propres unités, armes et règles de jeu. Modifiez les données du jeu et créez de nouveaux déclencheurs avec des blocs ou avec votre propre code.
@@ -1415,6 +1418,8 @@ A&nimate units	A&nimer les unités
 Custom names	Noms personnalisés
 How lists name a unit that has a custom name in the map	Comment les listes nomment une unité qui a un nom personnalisé dans la carte
 Open the last project on start	Ouvrir le dernier projet au démarrage
+Open the last session's tabs on start	Ouvrir les onglets de la dernière session au démarrage
+The maps and projects that were open when StarDraft 2 closed open again	Les cartes et les projets ouverts à la fermeture de StarDraft 2 s'ouvrent de nouveau
 Look for updates on start	Rechercher les mises à jour au démarrage
 Release builds only	Versions publiées uniquement
 Check now	Vérifier maintenant
@@ -1698,7 +1703,6 @@ Select a text variable	Sélectionnez une variable de texte
 Select a text of the game	Sélectionnez un texte du jeu
 The text has more than two {}. Use at most two: one for each value	Le texte contient plus de deux {}. Utilisez-en au plus deux: un pour chaque valeur
 For each player accepts all players, Player 1 to Player 8, or a force	Pour chaque joueur accepte tous les joueurs, Joueur 1 à Joueur 8, ou une force
-For each unit accepts one unit type or Any unit	Pour chaque unité accepte un type d'unité ou N'importe quelle unité
 For each unit accepts the units of one player or of all players	Pour chaque unité accepte les unités d'un joueur ou de tous les joueurs
 Slow: the actions in it run for each unit (up to 1,700) each time. Keep them short	Lent: les actions qu'il contient s'exécutent pour chaque unité (jusqu'à 1 700) à chaque fois. Gardez-les courtes
 For each new unit accepts the units of one player or of all players	Pour chaque nouvelle unité accepte les unités d'un joueur ou de tous les joueurs
@@ -1749,7 +1753,6 @@ Hid the ranges	Portées masquées
 Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Portées des unités sélectionnées: vision (jaune), acquisition de cible (orange), arme terrestre (rouge), arme aérienne (bleu), détection (vert), champ psionique (violet)
 Favorites	Favoris
 Add to favorites	Ajouter aux favoris
-Remove from favorites	Retirer des favoris
 Show the favorites	Afficher les favoris
 &Fill selection with the selected tiles	&Remplir la sélection avec les tuiles sélectionnées
 Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles that match the clicked tile. Shift+click fills every matching tile (in the selection, if there is one). With several tiles selected in the Tiles list, Fill repeats them as a pattern.	Remplissage: cliquez dans la sélection pour remplir toute la sélection. Cliquez ailleurs pour remplir les tuiles connectées identiques à la tuile cliquée. Shift+clic remplit toutes les tuiles identiques (dans la sélection, s'il y en a une). Avec plusieurs tuiles sélectionnées dans la liste Tuiles, Remplissage les répète comme un motif.
@@ -1983,6 +1986,7 @@ Zoom &in	Zoom &avant
 Zoom &out	Zoom a&rrière
 &Actual size	Taille &réelle
 &Fit map	A&juster à la carte
+In-&game view (experimental)	Vue du &jeu (expérimental)
  The total is more than the game has room for. Build stops.	 Le total dépasse l'espace disponible dans le jeu. La compilation s'arrête.
 Feedback is anonymous. It goes on the StarDraft Discord server for review. Do not include sensitive or private information. Ctrl+Enter sends it.	Les commentaires sont anonymes. Ils sont publiés sur le serveur Discord de StarDraft pour examen. N'incluez pas d'informations sensibles ou privées. Ctrl+Enter les envoie.
 Open the Discord server	Ouvrir le serveur Discord
@@ -2082,7 +2086,7 @@ Change the technology settings	Modifier les paramètres des technologies
 Change the unit properties of the triggers	Modifier les propriétés d'unité des déclencheurs
 Change the switch names	Modifier les noms des interrupteurs
 Change the sound files	Modifier les fichiers son
-Change the scenario name and description	Modifier le nom et la description du scénario
+Change the map name and description	Modifier le nom et la description du scénario
 Change the fog of war	Modifier le brouillard de guerre
 Change the texts	Modifier les textes
 Change the map	Modifier la carte
@@ -2171,6 +2175,7 @@ Part %d of %d	Partie %d sur %d
 Canceled the map image export	Exportation de l'image de la carte annulée
 %d units here (Alt+click: list)	%d unités ici (Alt+clic: liste)
 Select a unit &here…	Sélectionner une unité &ici…
+Select a location &here	Sélectionner un emplacement &ici
 Search the units here	Rechercher parmi les unités ici
 Selected unit 	Unité sélectionnée 
 Added unit 	Unité ajoutée 
@@ -2191,7 +2196,7 @@ Pathing shows the connected &areas	Le cheminement affiche les &zones connectées
 Check &pathing (nooks and crannies)	Vérifier le &cheminement (recoins)
 Search the pathing problems	Rechercher parmi les problèmes de cheminement
 %d more problems are not in the list	%d autres problèmes ne figurent pas dans la liste
-A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile	Un décor se trouve sur cette tuile: la correction le supprimerait. Changez la tuile dans Terrain > Tuile
+A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile.	Un décor se trouve sur cette tuile: la correction le supprimerait. Changez la tuile dans Terrain > Tuile.
 Apply the fix: tile %d, %d gets no walkable minitile there	Appliquer la correction: la tuile %d, %d n'aura plus de mini-tuile praticable à cet endroit
 Closed passages	Passages fermés
 Fix: change the tiles here so that the ground connects, or make it unwalkable	Correction: changez les tuiles ici pour que le sol soit relié, ou rendez-le impraticable
@@ -2209,9 +2214,9 @@ No pathing problems: %d regions, %d connected areas	Aucun problème de chemineme
 Passage that only small units fit through, at tile %d, %d	Passage où seules les petites unités passent, à la tuile %d, %d
 Pathing is hidden (View > Overlays)	Le cheminement est masqué (Affichage > Superpositions)
 Pathing region %d: %d tiles, %ls; connected area %d (%d regions)	Région de cheminement %d: %d tuiles, %ls; zone connectée %d (%d régions)
-Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map	Cheminement: %d problèmes (%d régions, %d zones connectées). Sélectionnez-en un pour l'afficher sur la carte
-Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here	Cheminement: chaque zone connectée (le sol que les unités peuvent parcourir) a sa propre couleur. Sombre: les unités ne peuvent pas marcher ici
-Pathing: each pathing region of the game has its own color. Dark: units cannot walk here	Cheminement: chaque région de cheminement du jeu a sa propre couleur. Sombre: les unités ne peuvent pas marcher ici
+Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map.	Cheminement: %d problèmes (%d régions, %d zones connectées). Sélectionnez-en un pour l'afficher sur la carte.
+Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here.	Cheminement: chaque zone connectée (le sol que les unités peuvent parcourir) a sa propre couleur. Sombre: les unités ne peuvent pas marcher ici.
+Pathing: the outlines of the game's pathing regions. Green line: ground units go between the two regions. Red line: the regions touch or a narrow gap is between them, but units cannot go across. Dark: units cannot walk here.	Cheminement: les contours des régions de cheminement du jeu. Ligne verte: les unités terrestres vont d'une région à l'autre. Ligne rouge: les régions se touchent ou un passage étroit les sépare, mais les unités ne peuvent pas passer. Sombre: les unités ne peuvent pas marcher ici.
 Pathing: units cannot walk here	Cheminement: les unités ne peuvent pas marcher ici
 Pockets	Poches
 Small pathing region of %d minitiles, at tile %d, %d	Petite région de cheminement de %d mini-tuiles, à la tuile %d, %d
@@ -2404,7 +2409,7 @@ Place revealers	Placer des révélateurs
 One map revealer on each square of 8 x 8 tiles.	Un révélateur de carte sur chaque carré de 8 x 8 cases.
 Map revealers show	Les révélateurs de carte sont affichés
 Map revealers are hidden (View > Layers shows them again)	Les révélateurs de carte sont masqués (Affichage > Calques les réaffiche)
-Nothing placed: each chosen player has a map revealer on every square	Rien n'a été placé: chaque joueur choisi a déjà un révélateur de carte sur chaque carré
+Nothing placed: each selected player has a map revealer on every square	Rien n'a été placé: chaque joueur choisi a déjà un révélateur de carte sur chaque carré
 There are no map revealers on the map	Il n'y a aucun révélateur de carte sur la carte
 &Units list	Liste des &unités
 Search the units	Rechercher dans les unités
@@ -2417,10 +2422,10 @@ Index	Index
 Unit ID	ID d'unité
 Lifted	Décollé
 Link selected units	Lier les unités sélectionnées
-Jump to linked unit	Aller à l'unité liée
+Go to the linked unit	Aller à l'unité liée
  locations	 emplacements
-Turns	Rotations
-Turns: the copies go round the symmetry center in equal steps. 1: none, 2: a half turn, 4: quarter turns, 1 to 8. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).	Rotations : les copies tournent autour du centre de symétrie à pas égaux. 1 : aucune, 2 : un demi-tour, 4 : des quarts de tour, de 1 à 8. Cliquez pour saisir un nombre. Les flèches et la molette le changent. Sur le terrain isométrique, une copie va au losange le plus proche sauf si la rotation conserve les losanges (2, et 4 sur une carte deux fois plus large que haute).
+Brushes	Pinceaux
+Brushes: the brushes go round the symmetry center in equal steps. 1: one brush, 2: two (a half turn), 4: four (quarter turns), 1 to 64. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).	Pinceaux : les pinceaux tournent autour du centre de symétrie à pas égaux. 1 : un pinceau, 2 : deux (un demi-tour), 4 : quatre (des quarts de tour), de 1 à 64. Cliquez pour saisir un nombre. Les flèches et la molette le changent. Sur le terrain isométrique, une copie va au losange le plus proche sauf si la rotation conserve les losanges (2, et 4 sur une carte deux fois plus large que haute).
 Start locations	Positions de départ
 &Place them	&Les placer
 &Save anyway	&Enregistrer quand même
@@ -2429,7 +2434,7 @@ No start location fits the map	Aucune position de départ ne tient sur la carte
 Did not build the map	La carte n'a pas été compilée
 Brush: the 	Pinceau: les 
  tiles you copied (	 tuiles copiées (
- tiles). Click to place them; drag to repeat them. Hold Shift to place them at random	 tuiles). Cliquez pour les placer; faites glisser pour les répéter. Maintenez Maj pour les placer au hasard
+ tiles). Click to place them; drag to repeat them. Hold Shift to place them at random.	 tuiles). Cliquez pour les placer; faites glisser pour les répéter. Maintenez Maj pour les placer au hasard.
 %ls of Player %d	%ls du joueur %d
 Creep shows	Le creep est affiché
 Creep is hidden (View > Layers shows it again)	Le creep est masqué (Affichage > Calques le réaffiche)
@@ -2454,10 +2459,10 @@ Select the Cosmonarchy BW folder	Sélectionnez le dossier Cosmonarchy BW
 That folder has no Cosmonarchy BW data (mpq\arr\units.datex).	Ce dossier ne contient pas de données Cosmonarchy BW (mpq\arr\units.datex).
 Set the Cosmonarchy folder	Dossier Cosmonarchy défini
 The Prerelease or Release folder	Le dossier Prerelease ou Release
-The Prerelease or Release folder. A new folder is used after a restart	Le dossier Prerelease ou Release. Un nouveau dossier est utilisé après un redémarrage
+The Prerelease or Release folder. A new folder is used after a restart.	Le dossier Prerelease ou Release. Un nouveau dossier est utilisé après un redémarrage.
 The CRIG commands have no problems	Les commandes CRIG ne présentent aucun problème
 These CRIG commands in the trigger Comments have problems:	Ces commandes CRIG dans les commentaires des déclencheurs présentent des problèmes:
-Experimental simulation: the result can differ from the game. It is not the game's engine.	Simulation expérimentale: le résultat peut différer du jeu. Ce n'est pas le moteur du jeu.
+Experimental: results can differ from the game.	Expérimental : les résultats peuvent différer du jeu.
 Simulation	Simulation
 Simulate mining	Simuler la récolte
 Simulate combat	Simuler un combat
@@ -2467,7 +2472,7 @@ Workers on gas	Ouvriers sur le gaz
 Workers and gas	Ouvriers et gaz
 Measured game time	Temps de jeu mesuré
 Races	Races
-As in the map (Random: a random race)	Comme dans la carte (Aléatoire: une race au hasard)
+As defined in map (Random: a random race)	Comme dans la carte (Aléatoire: une race au hasard)
 0 (no refinery)	0 (pas de raffinerie)
 The first 30 game seconds are not measured: the workers get to their fields.	Les 30 premières secondes de jeu ne sont pas mesurées: les ouvriers rejoignent leurs gisements.
 Simulation report	Rapport de simulation
@@ -2655,7 +2660,7 @@ The terrain is the same already	Le terrain est déjà identique
 Painted the line	Ligne peinte
 Filled the contour	Contour rempli
 Filled the polygon	Polygone rempli
-Line: release the button at the end of the line. Hold Shift to lock the angle	Ligne: relâchez le bouton à la fin de la ligne. Maintenez Maj pour verrouiller l'angle
+Line: release the button at the end of the line. Hold Shift to lock the angle.	Ligne: relâchez le bouton à la fin de la ligne. Maintenez Maj pour verrouiller l'angle.
 Contour: draw the shape, then release the button	Contour: dessinez la forme, puis relâchez le bouton
 Stopped the line	Ligne arrêtée
 Stopped the contour	Contour arrêté
@@ -2711,7 +2716,7 @@ Diamond: drag across the box it fits in. The release paints its edges, with the 
 Filled diamond: drag across the box it fits in. The release fills it. Hold Shift for a diamond of the map's shape.	Losange plein: faites glisser en travers du cadre qui le contient. Au relâchement, il est rempli. Maintenez Maj pour un losange de la forme de la carte.
 Painted the diamond	Losange peint
 Filled the diamond	Losange rempli
-Release the button at the other corner. Hold Shift for a square, a circle or a diamond of the map's shape	Relâchez le bouton à l'autre coin. Maintenez Maj pour un carré, un cercle ou un losange de la forme de la carte
+Release the button at the other corner. Hold Shift for a square, a circle or a diamond of the map's shape.	Relâchez le bouton à l'autre coin. Maintenez Maj pour un carré, un cercle ou un losange de la forme de la carte.
 Describe the issue and what you expect instead.	Décrivez le problème et ce que vous attendez à la place.
 Bridge	Pont
 Bridge: drag from the ground across the water to the ground on the other side. The bridge is as long as the water is wide; Size sets its width.	Pont : faites glisser du sol à travers l'eau jusqu'au sol de l'autre côté. Le pont est aussi long que l'eau est large ; Taille définit sa largeur.
@@ -2768,7 +2773,7 @@ Graphics	Graphismes
 Software	Logiciel
 Direct3D 12	Direct3D 12
 Vulkan. If the video card cannot use it: Direct3D 12, then software drawing (default)	Vulkan. Si la carte graphique ne peut pas l'utiliser : Direct3D 12, puis le dessin logiciel (par défaut)
-Direct3D 12. If the video card cannot use it: Vulkan, then software drawing	Direct3D 12. Si la carte graphique ne peut pas l'utiliser : Vulkan, puis le dessin logiciel
+Direct3D 12. If the video card cannot use it: Vulkan, then software drawing.	Direct3D 12. Si la carte graphique ne peut pas l'utiliser : Vulkan, puis le dessin logiciel.
 Software drawing (WARP): slow, but it does not use the video card	Dessin logiciel (WARP) : lent, mais n'utilise pas la carte graphique
 In use	Utilisé
 The change applies after a restart	Le changement s'applique après un redémarrage
@@ -2781,13 +2786,13 @@ Turn clockwise what is on the cursor (R)	Tourner dans le sens horaire ce qui est
 Turn back what is on the cursor (Shift+R)	Tourner dans l'autre sens ce qui est sur le curseur (Shift+R)
 Mirror left and right what is on the cursor (M)	Retourner gauche-droite ce qui est sur le curseur (M)
 Mirror top and bottom what is on the cursor (Shift+M)	Retourner haut-bas ce qui est sur le curseur (Shift+M)
-Nothing to turn: copy terrain (Ctrl+C), or pick custom terrain or copied tiles for the Brush	Rien à tourner : copiez du terrain (Ctrl+C), ou choisissez un terrain personnalisé ou des tuiles copiées pour le pinceau
+Nothing to turn: copy terrain (Ctrl+C), or select custom terrain or copied tiles for the Brush	Rien à tourner : copiez du terrain (Ctrl+C), ou choisissez un terrain personnalisé ou des tuiles copiées pour le pinceau
 Paste tiles: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops.	Coller des tuiles : cliquez pour les placer, et encore pour en placer d'autres. R les tourne, M les retourne. Clic droit ou Échap arrête.
 Paste terrain: click to place it, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.	Coller du terrain : cliquez pour le placer, et encore pour en placer d'autres. R le tourne, M le retourne. Clic droit ou Échap arrête.
 Turned the tiles: each tile's picture stays as it is, so edges and cliffs may not fit	Tuiles tournées : l'image de chaque tuile reste la même, les bords et falaises peuvent ne pas s'accorder
-Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs may not fit	Tuiles retournées haut-bas : l'image de chaque tuile reste la même, les bords et falaises peuvent ne pas s'accorder
-Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs may not fit	Tuiles retournées gauche-droite : l'image de chaque tuile reste la même, les bords et falaises peuvent ne pas s'accorder
-Moved the symmetry center. Double-click it to put it in the middle of the map	Centre de symétrie déplacé. Double-cliquez dessus pour le remettre au milieu de la carte
+Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Tuiles retournées haut-bas : l'image de chaque tuile reste la même, les bords et falaises peuvent ne pas s'accorder
+Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Tuiles retournées gauche-droite : l'image de chaque tuile reste la même, les bords et falaises peuvent ne pas s'accorder
+Moved the symmetry center. Double-click it to put it in the middle of the map.	Centre de symétrie déplacé. Double-cliquez dessus pour le remettre au milieu de la carte.
 The symmetry center is in the middle of the map	Le centre de symétrie est au milieu de la carte
 Magic wand: click terrain to select what is reachable from there (Isometric: that terrain with its edges and cliffs; the other tools: the connected tiles of that terrain). Shift+click adds, Ctrl+click removes.	Baguette magique : cliquez sur un terrain pour sélectionner ce qui est accessible depuis là (isométrique : ce terrain avec ses bords et falaises ; les autres outils : les tuiles connectées de ce terrain). Maj+clic ajoute, Ctrl+clic retire.
 Magic wand	Baguette magique
@@ -2805,3 +2810,1125 @@ Mask: painting changes only the tiles with an outline. Alt+click takes one out.	
 No mask: painting changes all tiles	Sans masque : peindre change toutes les tuiles
 Nothing changed: the mask keeps these tiles	Aucun changement : le masque garde ces tuiles
 Nothing changed: the mask keeps this terrain	Aucun changement : le masque garde ce terrain
+# File > Import a project (core/views_import_project.inc)
+File	Fichier
+Select the project to import	Sélectionnez le projet à importer
+EUD Editor and euddraft projects (*.e3s, *.e2s, *.eds)	Projets EUD Editor et euddraft (*.e3s, *.e2s, *.eds)
+Output map	Carte de sortie
+Select the map	Sélectionnez la carte
+StarCraft maps (*.scx, *.scm)	Cartes StarCraft (*.scx, *.scm)
+Select the build folder of the old editor	Sélectionnez le dossier de compilation de l'ancien éditeur
+Scripts from	Scripts depuis
+1 value: %s	1 valeur : %s
+%s values: %s	%s valeurs : %s
+1 file: %s	1 fichier : %s
+%s files, in their folders: %s	%s fichiers, dans leurs dossiers : %s
+From the build folder	Depuis le dossier de compilation
+The map %s, copied into the project	La carte %s, copiée dans le projet
+Build writes the map to %s	La compilation écrit la carte dans %s
+%s: needs the build folder	%s : demande le dossier de compilation
+Select EUD Editor 2's build folder (Data\\eudplibdata) in step 2, or build the map once in EUD Editor 2 and import again	Sélectionnez le dossier de compilation d'EUD Editor 2 (Data\\eudplibdata) à l'étape 2, ou compilez la carte une fois dans EUD Editor 2 et importez de nouveau
+Select EUD Editor 3's build folder (BuildData_<name>) in step 2, or build the map once in EUD Editor 3 and import again	Sélectionnez le dossier de compilation d'EUD Editor 3 (BuildData_<name>) à l'étape 2, ou compilez la carte une fois dans EUD Editor 3 et importez de nouveau
+(from the build folder)	(depuis le dossier de compilation)
+The build folder is not used: the scripts with macros, block scripts and classic triggers come in as text that euddraft cannot build	Le dossier de compilation n'est pas utilisé : les scripts avec macros, les scripts en blocs et les déclencheurs classiques arrivent sous forme de texte qu'euddraft ne peut pas compiler
+TriggerEditor.eps is EUD Editor 2's code for an older euddraft: build, then correct the errors that the log shows	TriggerEditor.eps est le code d'EUD Editor 2 pour un euddraft plus ancien : compilez, puis corrigez les erreurs que le journal affiche
+The build folder is of another map: select the build folder of this project	Le dossier de compilation est celui d'une autre carte : sélectionnez le dossier de compilation de ce projet
+Could not read the file. %s	Impossible de lire le fichier. %s
+EUD Editor 3 project, saved by version %s	Projet EUD Editor 3, enregistré par la version %s
+EUD Editor 2 project, saved by version %s	Projet EUD Editor 2, enregistré par la version %s
+euddraft project	Projet euddraft
+Found	Trouvé
+No build in this folder	Aucune compilation dans ce dossier
+Import	Importer
+Next	Suivant
+Could not import the project. %s	Impossible d'importer le projet. %s
+Imported the project %s	Projet %s importé
+Imported the project %s. What did not come over is in notes\\Import report.txt.	Projet %s importé. Ce qui n'a pas été importé est dans notes\\Import report.txt.
+1 text	1 texte
+%s texts	%s textes
+1 set	1 jeu
+%s sets	%s jeux
+1 unit uses another unit's set	1 unité utilise le jeu d'une autre unité
+%s units use another unit's set	%s unités utilisent le jeu d'une autre unité
+1 list	1 liste
+%s lists	%s listes
+1 unit	1 unité
+%s units	%s unités
+1 note, kept in notes\\EUD Editor 3 notes.txt	1 note, gardée dans notes\\EUD Editor 3 notes.txt
+%s notes, kept in notes\\EUD Editor 3 notes.txt	%s notes, gardées dans notes\\EUD Editor 3 notes.txt
+.dat values	Valeurs .dat
+Texts (stat_txt.tbl)	Textes (stat_txt.tbl)
+Button sets	Jeux de boutons
+Status panels and wireframes	Panneaux d'état et wireframes
+Code that only EUD Editor 2 makes	Code que seul EUD Editor 2 produit
+Code that only EUD Editor 3 makes	Code que seul EUD Editor 3 produit
+Other files	Autres fichiers
+euddraft plugins	Plugins euddraft
+Notes for entries	Notes des entrées
+Build settings	Paramètres de compilation
+Parts that StarDraft does not edit	Parties que StarDraft ne modifie pas
+the MSQC keys and mouse of the macros	les touches et la souris MSQC des macros
+the chat events of the macros	les événements de chat des macros
+TriggerEditor.eps (the trigger editor's triggers)	TriggerEditor.eps (les déclencheurs de l'éditeur de déclencheurs)
+the plugin MurakamiShiinaQC (keys and mouse)	le plugin MurakamiShiinaQC (touches et souris)
+the plugin grpinjector (cursor pictures)	le plugin grpinjector (images du curseur)
+the plugin dataDumper (its files)	le plugin dataDumper (ses fichiers)
+SC Archive (its online save and load): StarDraft has no online service	SC Archive (sa sauvegarde et son chargement en ligne) : StarDraft n'a pas de service en ligne
+SCDB (its online save and load): StarDraft has no online service	SCDB (sa sauvegarde et son chargement en ligne) : StarDraft n'a pas de service en ligne
+the sound player's sounds: add the sounds in the Files workspace	les sons du lecteur : ajoutez les sons dans l'espace de travail Fichiers
+build after save: build with Ctrl+B	compiler après l'enregistrement : compilez avec Ctrl+B
+custom stat_txt.tbl is off in EUD Editor 3: the texts come over and are used	le stat_txt.tbl personnalisé est désactivé dans EUD Editor 3 : les textes sont importés et utilisés
+epTrace debug: the project's Trace build is on	débogage epTrace : la compilation avec trace du projet est activée
+Parts	Parties
+Summary	Résumé
+The file to import	Le fichier à importer
+Map and build folder	Carte et dossier de compilation
+What to import	Quoi importer
+Check, then import	Vérifiez, puis importez
+Select the project	Sélectionnez le projet
+Select what to import	Sélectionnez ce qu'il faut importer
+An EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project. StarDraft makes a new project from it. The old project does not change.	Un projet EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) ou euddraft (.eds). StarDraft en fait un nouveau projet. L'ancien projet ne change pas.
+The new project gets a copy of the map.	Le nouveau projet reçoit une copie de la carte.
+Import makes the project and opens it.	Importer crée le projet et l'ouvre.
+No project selected	Aucun projet sélectionné
+Select…	Sélectionner…
+New project	Nouveau projet
+In the project folder (%s_EUD.scx)	Dans le dossier du projet (%s_EUD.scx)
+Where the old project writes it (%s)	Là où l'ancien projet l'écrit (%s)
+Where the old project writes it (none)	Là où l'ancien projet l'écrit (aucun)
+EUD Editor 2's build folder	Dossier de compilation d'EUD Editor 2
+EUD Editor 3's build folder	Dossier de compilation d'EUD Editor 3
+Another map's build	Compilation d'une autre carte
+The project file (as written)	Le fichier du projet (tel qu'il est écrit)
+The build folder (as built)	Le dossier de compilation (tel que compilé)
+Included	Inclus
+Not supported	Non pris en charge
+Left out	Exclu
+%s: left out	%s : exclu
+part to import	partie à importer
+parts to import	parties à importer
+part not imported	partie non importée
+parts not imported	parties non importées
+Not imported: no build folder	Non importé : pas de dossier de compilation
+Clear a part to leave it out.	Décochez une partie pour l'exclure.
+The map is not on this computer. Select it to go on.	La carte n'est pas sur cet ordinateur. Sélectionnez-la pour continuer.
+New project %s, in %s	Nouveau projet %s, dans %s
+Build the project (Ctrl+B) and test the map	Compilez le projet (Ctrl+B) et testez la carte
+To import	À importer
+To do	À faire
+Select the build folder…	Sélectionner le dossier de compilation…
+1 file	1 fichier
+%s files	%s fichiers
+the tileset edits: a feature of the original StarCraft, not of StarCraft: Remastered	les modifications du tileset : une fonction du StarCraft original, pas de StarCraft: Remastered
+the dialog (.bin) edits: a feature of the original StarCraft, not of StarCraft: Remastered	les modifications des boîtes de dialogue (.bin) : une fonction du StarCraft original, pas de StarCraft: Remastered
+EUD Editor 2 writes the code of some plugins only when it builds. Its build folder is Data\\eudplibdata in the folder of EUD Editor 2.	EUD Editor 2 écrit le code de certains plugins seulement lors de la compilation. Son dossier de compilation est Data\\eudplibdata dans le dossier d'EUD Editor 2.
+EUD Editor 3's build folder has the sound parts of its BGM player, and the code of a script that StarDraft cannot make. Its build folder is BuildData_<name>, beside the map, the project file, or in Data\\temp in the folder of EUD Editor 3.	Le dossier de compilation d'EUD Editor 3 contient les parties sonores de son lecteur BGM et le code d'un script que StarDraft ne peut pas créer. Son dossier de compilation est BuildData_<name>, à côté de la carte, du fichier du projet, ou dans Data\\temp dans le dossier d'EUD Editor 3.
+The build folder is not used: the scripts with macros come in as text that euddraft cannot build	Le dossier de compilation n'est pas utilisé : les scripts avec macros arrivent sous forme de texte qu'euddraft ne peut pas compiler
+thing to do	chose à faire
+things to do	choses à faire
+# The project's music tracks and dot images (the Assets workspace)
+Add music…	Ajouter de la musique…
+Add dot images…	Ajouter des images en points…
+OGG, WAV or MP3 files. They go into the project (music\\). Build makes Ogg Vorbis parts of 2.28 seconds.	Fichiers OGG, WAV ou MP3. Ils vont dans le projet (music\\). La compilation en fait des parties Ogg Vorbis de 2,28 secondes.
+Rename the music track (F2). The blocks that play it also use the new name.	Renommer la piste de musique (F2). Les blocs qui la jouent utilisent aussi le nouveau nom.
+Pictures of fewer than 1000 pixels. They go into the project (dots\\) and show in EUD Editor 3's 21 dot colors.	Images de moins de 1000 pixels. Elles vont dans le projet (dots\\) et s'affichent dans les 21 couleurs de points d'EUD Editor 3.
+Rename the dot image (F2). The blocks that draw it also use the new name.	Renommer l'image en points (F2). Les blocs qui la dessinent utilisent aussi le nouveau nom.
+Music	Musique
+Dot images	Images en points
+Rename the music track	Renommer la piste de musique
+Rename the dot image	Renommer l'image en points
+The project lists this file, but the file is not in the project folder	Le projet liste ce fichier, mais le fichier n'est pas dans le dossier du projet
+Remove the music track (Del)	Retirer la piste de musique (Suppr)
+Remove the dot image (Del)	Retirer l'image en points (Suppr)
+The picture in EUD Editor 3's dot colors. White is the background: the drawing has no unit there.	L'image dans les couleurs de points d'EUD Editor 3. Le blanc est le fond : le dessin n'y met pas d'unité.
+Open an EUD project first: the music tracks go into the project	Ouvrez d'abord un projet EUD : les pistes de musique vont dans le projet
+Open an EUD project first: the dot images go into the project	Ouvrez d'abord un projet EUD : les images en points vont dans le projet
+Could not read %s	Impossible de lire %s
+Did not add %s: a music track is an OGG, WAV or MP3 file	%s n'a pas été ajouté : une piste de musique est un fichier OGG, WAV ou MP3
+Could not read the sound %s	Impossible de lire le son %s
+Could not write %s	Impossible d'écrire %s
+Added the music track %s	Piste de musique %s ajoutée
+Added %d music tracks	%d pistes de musique ajoutées
+Could not read the picture %s	Impossible de lire l'image %s
+Did not add %ls: a dot image has fewer than 1000 pixels (this picture is %d x %d)	%ls n'a pas été ajoutée : une image en points a moins de 1000 pixels (cette image fait %d x %d)
+Added the dot image %s	Image en points %s ajoutée
+Added %d dot images	%d images en points ajoutées
+A music track of that name is in the project already	Le projet a déjà une piste de musique de ce nom
+A dot image of that name is in the project already	Le projet a déjà une image en points de ce nom
+Renamed the music track to %s	Piste de musique renommée en %s
+Renamed the dot image to %s	Image en points renommée en %s
+Removed the music track %s	Piste de musique %s retirée
+Removed the dot image %s	Image en points %s retirée
+Add a music track	Ajouter une piste de musique
+Add music tracks	Ajouter des pistes de musique
+Add a dot image	Ajouter une image en points
+Add dot images	Ajouter des images en points
+Remove the music track	Retirer la piste de musique
+Remove the dot image	Retirer l'image en points
+Did not change the lists: media.json cannot be read (%s)	Les listes n'ont pas changé : impossible de lire media.json (%s)
+No project is open	Aucun projet n'est ouvert
+Could not save the lists: %s	Impossible d'enregistrer les listes : %s
+The project changed while you selected the files: nothing was added	Le projet a changé pendant la sélection des fichiers : rien n'a été ajouté
+The project has no music tracks. Add them in the Assets workspace.	Le projet n'a pas de pistes de musique. Ajoutez-les dans l'espace de travail Ressources.
+The project has no dot images. Add them in the Assets workspace.	Le projet n'a pas d'images en points. Ajoutez-les dans l'espace de travail Ressources.
+Search music tracks	Rechercher des pistes de musique
+Search dot images	Rechercher des images en points
+(a music track)	(une piste de musique)
+(a dot image)	(une image en points)
+Music and dot images	Musique et images en points
+1 music track	1 piste de musique
+%s music tracks	%s pistes de musique
+1 dot image	1 image en points
+%s dot images	%s images en points
+, in the Assets workspace	, dans l'espace de travail Ressources
+Add m&usic…	Ajouter de la m&usique…
+Add do&t images…	Ajouter des images en poin&ts…
+Experimental	Expérimental
+This import is experimental	Cette importation est expérimentale
+The import does not change the old project. It only reads it. Before you use the new project, examine it: the parts that the summary lists, a build, and a test of the map in the game. If a part is not imported correctly, report it.	L'importation ne modifie pas l'ancien projet. Elle le lit seulement. Avant d'utiliser le nouveau projet, examinez-le : les parties que le résumé liste, une compilation et un test de la carte dans le jeu. Si une partie n'est pas importée correctement, dites-le-nous.
+The import is experimental. Some parts can be imported incorrectly.	L'importation est expérimentale. Certaines parties peuvent être importées de façon incorrecte.
+Report feedback…	Envoyer un commentaire…
+ file	 fichier
+ files	 fichiers
+ files of the archive have no name that can be read, or could not be read. A save leaves them out.	 fichiers de l'archive n'ont pas de nom lisible, ou n'ont pas pu être lus. Un enregistrement les omet.
+ layers	 calques
+ left out (Assets > All files)	 omis (Ressources > Tous les fichiers)
+ of them: 	 parmi eux:
+ replaced)	 remplacés)
+ tile	 tuile
+ tiles	 tuiles
+&Hide or show	&Masquer ou afficher
+&Layer list	&Liste des calques
+&Lock or unlock	Ver&rouiller ou déverrouiller
+&Map Layers	Calques de la &carte
+&Merge down	&Fusionner vers le bas
+&Modes	M&odes
+&New layer	&Nouveau calque
+&Select all layers	&Sélectionner tous les calques
+, and more	 et d'autres
+. It has no changed values: it does not show while Changed is on.	. Il n'a aucune valeur modifiée: il ne s'affiche pas quand Modifié est activé.
+. Shift adds. Ctrl removes.	. Shift ajoute. Ctrl retire.
+. The map uses 	. La carte utilise
+1 file of the archive has no name that can be read, or could not be read. A save leaves it out.	1 fichier de l'archive n'a pas de nom lisible, ou n'a pas pu être lu. Un enregistrement l'omet.
+: the Sounds tab imports only sounds (WAV, OGG). The All files tab takes any file.	: l'onglet Sons importe uniquement des sons (WAV, OGG). L'onglet Tous les fichiers accepte n'importe quel fichier.
+: the game uses that name	: le jeu utilise ce nom
+: the layers are flattened	: les calques sont aplatis
+: this layer is hidden (View > Modes), so you cannot edit it. Show the layer?	: ce calque est masqué (Affichage > Modes), donc vous ne pouvez pas le modifier. Afficher le calque?
+: this layer is hidden. View > Modes shows it again (then you can edit it).	: ce calque est masqué. Affichage > Modes l'affiche de nouveau (vous pouvez alors le modifier).
+A bridge or a ramp needs its ground in the same layer: paint the terrain in this layer, or select the layer that has it	Un pont ou une rampe a besoin de son sol dans le même calque: peignez le terrain dans ce calque, ou sélectionnez le calque qui l'a
+A locked layer cannot be deleted	Un calque verrouillé ne peut pas être supprimé
+A locked layer cannot be merged	Un calque verrouillé ne peut pas être fusionné
+Add files…	Ajouter des fichiers…
+Add symmetry &anchor here	Ajouter un &ancrage de symétrie ici
+Added a symmetry anchor. Select tool: drag it to move it, double-click it to remove it.	Ancrage de symétrie ajouté. Outil Sélectionner: faites-le glisser pour le déplacer, double-cliquez dessus pour le retirer.
+All files	Tous les fichiers
+All layers that show become one map, and the layer data stays out of it.	Tous les calques affichés forment une seule carte, et les données des calques n'y figurent pas.
+All the files of the map: add, extract, replace, rename, remove, and what File > Export keeps	Tous les fichiers de la carte: ajouter, extraire, remplacer, renommer, retirer, et ce que conserve Fichier > Exporter
+Another program changed this map's terrain after its last save here. The layers do not have those changes: the next edit makes the terrain from the layers again.	Un autre programme a modifié le terrain de cette carte après son dernier enregistrement ici. Les calques n'ont pas ces modifications: la prochaine modification recrée le terrain à partir des calques.
+Any files. They go into the map with their names; a file of that name is replaced.	Tous types de fichiers. Ils entrent dans la carte avec leur nom; un fichier de ce nom est remplacé.
+Background	Arrière-plan
+Could not export the map: 	Impossible d'exporter la carte:
+Could not read the file: 	Impossible de lire le fichier:
+Could not save 	Impossible d'enregistrer
+Creep is hidden (View > Modes shows it again)	Le creep est masqué (Affichage > Modes l'affiche de nouveau)
+Cut the terrain: what is under the layer shows in its place (one undo step)	Terrain coupé: ce qui est sous le calque s'affiche à sa place (une seule étape d'annulation)
+Delete the selected layers (Del in Map layers)	Supprimer les calques sélectionnés (Del dans Calques de la carte)
+Did not add 	Non ajouté:
+Drag to move the layer in the list	Faites glisser pour déplacer le calque dans la liste
+E&xport map…	E&xporter la carte…
+Establishing shot	Plan d'ensemble
+Export settings	Paramètres d'exportation
+Exported 	Exporté:
+Extract…	Extraire…
+File > Export keeps this file in the exported map	Fichier > Exporter conserve ce fichier dans la carte exportée
+File > Export never keeps this file: the exported map has no layers	Fichier > Exporter ne conserve jamais ce fichier: la carte exportée n'a pas de calques
+Flatten	Aplatir
+Flattened the layers into the Background	Calques aplatis dans l'Arrière-plan
+How layers get into the map that you play	Comment les calques entrent dans la carte que vous jouez
+Keep in export	Conserver à l'export
+La&yer	Ca&lque
+Lasso	Lasso
+Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.	Lasso: tracez autour des tuiles pour les sélectionner. Shift ajoute, Ctrl retire. Ensuite Ctrl+C copie, et Déplacer les déplace.
+Layer list	Liste des calques
+Layers	Calques
+Layers stay in this map file while you work on them.\n\nTo make the map that you play in StarCraft, use File > Export map. 	Les calques restent dans ce fichier de carte pendant que vous travaillez dessus.\n\nPour créer la carte que vous jouez dans StarCraft, utilisez Fichier > Exporter la carte.
+Lock	Verrouiller
+Lock or unlock: a locked layer does not change (Ctrl+Alt+L)	Verrouiller ou déverrouiller: un calque verrouillé ne change pas (Ctrl+Alt+L)
+Map settings	Paramètres de la carte
+Merge down	Fusionner vers le bas
+Merge the selected layers	Fusionner les calques sélectionnés
+Merged the layers	Calques fusionnés
+Merged the layers into the Background	Calques fusionnés dans l'Arrière-plan
+Move	Déplacer
+Move layer: a drag on the map moves the selected layers. The other modes' tools change the selected layer.	Déplacer le calque: un glissement sur la carte déplace les calques sélectionnés. Les outils des autres modes modifient le calque sélectionné.
+Move: drag the selected terrain to another place. Isometric: with its edges fitted there, and the terrain under it stays valid. The other kinds: its tiles as they are, with null tiles where they were. On a layer, what is under the layer shows where it was.	Déplacer: faites glisser le terrain sélectionné ailleurs. Isométrique: avec ses bords ajustés à cet endroit, et le terrain dessous reste valide. Les autres types: leurs tuiles telles quelles, avec des tuiles nulles à leur ancienne place. Sur un calque, ce qui est sous le calque s'affiche là où il était.
+Moved the layers back to the side bar	Calques remis dans la barre latérale
+Moved the layers to their own window	Calques déplacés dans leur propre fenêtre
+Moved the terrain (one undo step)	Terrain déplacé (une seule étape d'annulation)
+New layer	Nouveau calque
+New layer (Ctrl+Alt+N)	Nouveau calque (Ctrl+Alt+N)
+New layer: the tools now change this layer	Nouveau calque: les outils modifient maintenant ce calque
+No file has the search text	Aucun fichier ne contient le texte recherché
+Not available: no terrain is selected.	Indisponible: aucun terrain n'est sélectionné.
+Notes	Notes
+Notes for the mappers. Not in the game. File > Export leaves them out.	Notes pour les créateurs de cartes. Pas dans le jeu. Fichier > Exporter les omet.
+Nothing to move there: make the selection larger	Rien à déplacer là: agrandissez la sélection
+Nothing to move there: this layer has no terrain in the selection	Rien à déplacer là: ce calque n'a pas de terrain dans la sélection
+Open a map first: the files go into the map	Ouvrez d'abord une carte: les fichiers entrent dans la carte
+Paste on the layer: click to place it, and then drag to move it. R turns it, M mirrors it. Right-click or Esc stops.	Coller sur le calque: cliquez pour le placer, puis faites glisser pour le déplacer. R le tourne, M le met en miroir. Clic droit ou Esc l'arrête.
+Pasted on the layer. Drag to move it. Ctrl+V pastes again.	Collé sur le calque. Faites glisser pour le déplacer. Ctrl+V colle de nouveau.
+Protected terrain is hidden (View > Modes shows it again)	Le terrain protégé est masqué (Affichage > Modes l'affiche de nouveau)
+Put the layers back in the side bar	Remettre les calques dans la barre latérale
+Remove this symmetry anchor	Retirer cet ancrage de symétrie
+Removed the file	Fichier retiré
+Removed the symmetry anchor	Ancrage de symétrie retiré
+Rename the file	Renommer le fichier
+Rename the layer	Renommer le calque
+Rename…	Renommer…
+Replace…	Remplacer…
+Replaced the data of 	Données remplacées de
+Save a copy of the file on the computer	Enregistrer une copie du fichier sur l'ordinateur
+Search map files	Rechercher les fichiers de la carte
+Select a layer first	Sélectionnez d'abord un calque
+Select another file: an export over the open map would remove its layers	Sélectionnez un autre fichier: un export sur la carte ouverte supprimerait ses calques
+Select terrain first, with Select, the Lasso or the Magic wand	Sélectionnez d'abord du terrain, avec Sélectionner, le Lasso ou la Baguette magique
+Selected all 	Tout sélectionné:
+Show or hide (Ctrl+Alt+H). With nothing showing, the map is black.	Afficher ou masquer (Ctrl+Alt+H). Sans rien d'affiché, la carte est noire.
+Sort by name	Trier par nom
+That belongs to a locked layer, or the active layer is locked: nothing changed	Cela appartient à un calque verrouillé, ou le calque actif est verrouillé: rien n'a changé
+The Background does not move. Select a layer in the list.	L'Arrière-plan ne bouge pas. Sélectionnez un calque dans la liste.
+The Background is hidden: nothing changed	L'Arrière-plan est masqué: rien n'a changé
+The game or StarDraft uses that name: select another name	Le jeu ou StarDraft utilise ce nom: sélectionnez un autre nom
+The layer &above	Le calque du &dessus
+The layer &below	Le calque du des&sous
+The layer is hidden: nothing changed	Le calque est masqué: rien n'a changé
+The layer is locked	Le calque est verrouillé
+The layer is locked: nothing changed	Le calque est verrouillé: rien n'a changé
+The layer list shows in its own window	La liste des calques s'affiche dans sa propre fenêtre
+The map changed while you selected the file: nothing changed	La carte a changé pendant que vous sélectionniez le fichier: rien n'a changé
+The map changed while you selected the files: nothing was added	La carte a changé pendant que vous sélectionniez les fichiers: rien n'a été ajouté
+The map changed while you selected the place: nothing was saved	La carte a changé pendant que vous sélectionniez l'emplacement: rien n'a été enregistré
+The map has no files other than its terrain and triggers. Add files puts files into it.	La carte n'a pas d'autres fichiers que son terrain et ses déclencheurs. Ajouter des fichiers en met dans la carte.
+The map has no isometric terrain data: use Rectangle or Tile	La carte n'a pas de données de terrain isométrique: utilisez Rectangle ou Tuile
+The map has no layers: nothing to select	La carte n'a pas de calques: rien à sélectionner
+The map uses this file: without it, the exported map cannot play it	La carte utilise ce fichier: sans lui, la carte exportée ne peut pas le lire
+The map's files are still being read	Les fichiers de la carte sont encore en cours de lecture
+The map's size or tileset changed: the layers are flattened. Undo brings them back.	La taille ou le jeu de tuiles de la carte a changé: les calques sont aplatis. Annuler les rétablit.
+The map's text names this file	Le texte de la carte nomme ce fichier
+The map's tileset changed: the layers are flattened. Undo brings them back	Le jeu de tuiles de la carte a changé: les calques sont aplatis. Annuler les rétablit
+Unlock	Déverrouiller
+Use a file of the computer as this file's data. The name stays.	Utiliser un fichier de l'ordinateur comme données de ce fichier. Le nom reste.
+View	Affichage
+\nClick: select the column\nDrag a selected column: move it\nDouble-click: sort by it (ascending, descending, then the default order)\nDrag the right edge: change the width (of all the selected columns)\nDouble-click the right edge: fit the width to the text\nRight-click: hide it	\nClic: sélectionner la colonne\nGlisser une colonne sélectionnée: la déplacer\nDouble-clic: trier selon elle (croissant, décroissant, puis l'ordre par défaut)\nGlisser le bord droit: changer la largeur (de toutes les colonnes sélectionnées)\nDouble-clic sur le bord droit: ajuster la largeur au texte\nClic droit: la masquer
+hidden	masqué
+locked	verrouillé
+Re&center this anchor	Re&centrer cet ancrage
+Recentered the symmetry anchor	Ancrage de symétrie recentré
+Add symmetry &anchor	Ajouter un &ancrage de symétrie
+Merged the symmetry anchors	Ancrages de symétrie fusionnés
+Moved the symmetry anchor. Double-click it to remove it.	Ancrage de symétrie déplacé. Double-cliquez dessus pour le retirer.
+Symmetry center: drag it to move it, double-click it to put it in the middle, right-click it for more	Centre de symétrie : faites-le glisser pour le déplacer, double-cliquez pour le mettre au milieu, clic droit pour plus
+Symmetry anchor: drag it to move it, double-click it to remove it, right-click it for more	Ancrage de symétrie : faites-le glisser pour le déplacer, double-cliquez pour le retirer, clic droit pour plus
+Clear the terrain mas&k	Effacer le mas&que de terrain
+Do not &ask again	Ne plus dem&ander
+A save does not ask about missing start locations. To ask again: Program options > Saving maps.	L'enregistrement ne demande plus pour les positions de départ manquantes. Pour le réactiver : Options du programme > Enregistrement des cartes.
+D&rag objects to move them	Faire &glisser les objets pour les déplacer
+A drag moves units, doodads, sprites and locations	Un glisser déplace les unités, doodads, sprites et emplacements
+A drag does not move units, doodads, sprites or locations	Un glisser ne déplace pas les unités, doodads, sprites ni emplacements
+A drag does not move objects. To move them: Options > Drag objects to move them.	Un glisser ne déplace pas les objets. Pour les déplacer : Options > Faire glisser les objets pour les déplacer.
+Painting terrain	Peindre le terrain
+Detailed tiles	Tuiles détaillées
+How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	La fréquence à laquelle la peinture isométrique et rectangulaire place une tuile détaillée. StarCraft : 5 %.
+Terrain pie palette: the terrains in a circle; click one to paint with it (on the map: hold Space)	Palette circulaire de terrain : les terrains en cercle ; cliquez sur l'un pour peindre avec (sur la carte : maintenez Espace)
+Sort the custom terrain: by name or by date	Trier le terrain personnalisé : par nom ou par date
+Date: &newest first	Date : le plus &récent d'abord
+Rename folder…	Renommer le dossier…
+Delete folder	Supprimer le dossier
+New folder…	Nouveau dossier…
+New folder in this folder…	Nouveau dossier dans ce dossier…
+Rename folder	Renommer le dossier
+Move custom terrain	Déplacer le terrain personnalisé
+A folder with this name is already there.	Un dossier de ce nom existe déjà.
+The folder has custom terrain: drag it out of the folder first, or delete it	Le dossier contient du terrain personnalisé : sortez-le du dossier d'abord, ou supprimez-le
+The folder has other files: it stays	Le dossier contient d'autres fichiers : il reste
+Add to &favorites	&Ajouter aux favoris
+Remove from &favorites	&Retirer des favoris
+&Show the favorites	&Afficher les favoris
+Make f&loating	&Rendre flottant
+Clear the mas&k	Effacer le mas&que de terrain
+Add to the &mask	Ajouter au &masque
+Remove from the &mask	Retirer du &masque
+Mask: 	Masque : 
+Cleared the masks: painting changes all terrains and tiles	Masques effacés : la peinture change tous les terrains et toutes les tuiles
+Cleared the tile mask: painting changes all tiles	Masque de tuiles effacé : la peinture change toutes les tuiles
+Cleared the terrain mask: painting changes all terrains	Masque de terrain effacé : la peinture change tous les terrains
+Clear the mask	Effacer le masque
+&Diamond	&Losange
+&Square	&Carré
+&Circle	&Cercle
+&Left	&Gauche
+&Right	&Droite
+X offset	Décalage X
+Y offset	Décalage Y
+seconds	secondes
+Map size	Taille de la carte
+Custom grid	Grille personnalisée
+ to 	 à 
+More	Plus
+Hide the less used values	Masquer les valeurs moins utilisées
+Show the less used values: Detailed tiles	Afficher les valeurs moins utilisées : Tuiles détaillées
+Detailed tiles: how often Isometric and Rectangle painting places a detailed tile, 0 to 100%. StarCraft: 5%. Click to type a number. The arrows and the mouse wheel change it.	Tuiles détaillées : la fréquence à laquelle la peinture isométrique et rectangulaire place une tuile détaillée, de 0 à 100 %. StarCraft : 5 %. Cliquez pour taper un nombre. Les flèches et la molette le changent.
+Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	Les unités, doodads et sprites restent sur la carte : seul le terrain d'un calque en sort
+&Hide what is outside of the map	&Masquer ce qui est hors de la carte
+Settings of the layers	Réglages des calques
+Layers: what is outside of the map is hidden	Calques : ce qui est hors de la carte est masqué
+Layers: what is outside of the map shows	Calques : ce qui est hors de la carte s'affiche
+Map layers	Calques de la carte
+&Map layers	Calques de la &carte
+Move layer	Déplacer le calque
+Search terrains	Rechercher des terrains
+Search doodads	Rechercher des doodads
+Search locations	Rechercher des emplacements
+Search sprites	Rechercher des sprites
+Search layers	Rechercher des calques
+Search tiles	Rechercher des tuiles
+Search custom terrain	Rechercher du terrain personnalisé
+Search tiles by their group number, terrain or doodad	Rechercher des tuiles par numéro de groupe, terrain ou doodad
+StarDraft Discord server	Serveur Discord de StarDraft
+Only	Seulement
+Edit unit type in Data	Modifier le type d'unité dans Données
+Edit unit type in Map data	Modifier le type d'unité dans Données de la carte
+Projects	Projets
+ item	 élément
+ items	 éléments
+List (Ctrl+L)	Liste (Ctrl+L)
+Grid (Ctrl+G)	Grille (Ctrl+G)
+Size: small (Ctrl+wheel changes it)	Taille : petite (Ctrl+molette la change)
+Size: medium (Ctrl+wheel changes it)	Taille : moyenne (Ctrl+molette la change)
+Size: large (Ctrl+wheel changes it)	Taille : grande (Ctrl+molette la change)
+Serial 	N° de série 
+Exclude	Exclure
+Direct3D 12 on newer video cards, Vulkan on older ones. If the video card cannot use it: the other, then software drawing (default).	Direct3D 12 sur les cartes graphiques récentes, Vulkan sur les anciennes. Si la carte ne peut pas l'utiliser : l'autre, puis le dessin logiciel (par défaut).
+Vulkan. If the video card cannot use it: Direct3D 12, then software drawing.	Vulkan. Si la carte graphique ne peut pas l'utiliser : Direct3D 12, puis le dessin logiciel.
+Graphics: Vulkan after a restart	Graphismes : Vulkan après un redémarrage
+Search upgrades	Rechercher des améliorations
+Search technologies	Rechercher des technologies
+&Show terrain outside of map boundaries	&Afficher le terrain hors des limites de la carte
+Map layers: terrain outside of map boundaries shows	Calques de la carte : le terrain hors des limites de la carte s'affiche
+Map layers: terrain outside of map boundaries is hidden	Calques de la carte : le terrain hors des limites de la carte est masqué
+Terrain can be edited only on the map. To have terrain outside of it, paint it on a layer, then move the layer out (Map layers > Move layer).	Le terrain ne se modifie que sur la carte. Pour avoir du terrain hors de la carte, peignez-le sur un calque, puis sortez le calque (Calques de la carte > Déplacer le calque).
+Simulate r&ush distance (experimental)	Simuler la distance de r&ush (expérimental)
+Rush distance	Distance de rush
+Worker race	Race de l'ouvrier
+Reached	Arrivé
+Not reached	Non arrivé
+From	Départ
+To	Arrivée
+Game seconds	Secondes de jeu
+Distance (pixels)	Distance (pixels)
+Result	Résultat
+No worker reached the other start location	Aucun ouvrier n'est arrivé à l'autre position de départ
+Rush distance: no worker reached the other start location	Distance de rush : aucun ouvrier n'est arrivé à l'autre position de départ
+%ls to %ls game seconds	De %ls à %ls secondes de jeu
+Rush distance: %ls to %ls game seconds	Distance de rush : de %ls à %ls secondes de jeu
+A worker walks from each start location to each other start location, at Fastest	Un ouvrier marche de chaque position de départ vers chaque autre position de départ, en vitesse maximale
+The rush distance simulation is not available for Cosmonarchy BW maps. The mining simulation is.	La simulation de distance de rush n'est pas disponible pour les cartes Cosmonarchy BW. La simulation de récolte l'est.
+Mining: %ls minerals a minute	Récolte : %ls minéraux par minute
+%d workers on minerals at each base, %d game minute at Fastest	%d ouvriers sur les minéraux à chaque base, %d minute de jeu en vitesse maximale
+%d workers on minerals at each base, %d game minutes at Fastest	%d ouvriers sur les minéraux à chaque base, %d minutes de jeu en vitesse maximale
+Select a music track	Sélectionnez une piste de musique
+Select a dot image	Sélectionnez une image de points
+The project has no music track "	Le projet n'a pas de piste de musique "
+The project has no dot image "	Le projet n'a pas d'image de points "
+". Add it in the Assets workspace	". Ajoutez-la dans l'espace de travail Ressources
+The project has no music tracks. Add one in the Assets workspace, or remove this block	Le projet n'a pas de pistes de musique. Ajoutez-en une dans l'espace de travail Ressources, ou retirez ce bloc
+Play music track	Jouer une piste de musique
+play the music track {track} for {to}	jouer la piste de musique {track} pour {to}
+Plays a music track of the project (Assets > Music) on each player's own computer. The track plays from its start. At its end, it plays again from its start. It plays until Stop the music track, Pause the music track or another Play music track. Build puts the track into the map in parts of 2.28 seconds.	Joue une piste de musique du projet (Ressources > Musique) sur l'ordinateur de chaque joueur. La piste commence à son début. À sa fin, elle reprend à son début. Elle joue jusqu'à Arrêter la piste de musique, Mettre en pause la piste de musique ou un autre Jouer une piste de musique. La compilation met la piste dans la carte en parties de 2,28 secondes.
+A player hears one music track at a time. The time is the real time, so the track keeps its pace at any game speed.	Un joueur entend une seule piste de musique à la fois. Le temps est le temps réel : la piste garde son rythme à toute vitesse de jeu.
+play the music track "Boss theme" for all players: the boss fight starts.	jouer la piste de musique "Boss theme" pour tous les joueurs : le combat contre le boss commence.
+Stop the music track	Arrêter la piste de musique
+stop the music track for {to}	arrêter la piste de musique pour {to}
+Stops the music track of Play music track. Resume the music track then plays the track from its start.	Arrête la piste de musique de Jouer une piste de musique. Reprendre la piste de musique la joue ensuite depuis son début.
+The part that plays now plays to its end (at most 2.28 seconds): the game cannot stop a sound.	La partie qui joue maintenant joue jusqu'à sa fin (2,28 secondes au plus) : le jeu ne peut pas arrêter un son.
+stop the music track for the current player: the player went out of the arena.	arrêter la piste de musique pour le joueur actuel : le joueur est sorti de l'arène.
+Pause the music track	Mettre en pause la piste de musique
+pause the music track for {to}	mettre en pause la piste de musique pour {to}
+Stops the music track of Play music track after the part that plays now. Resume the music track plays it from the next part.	Arrête la piste de musique de Jouer une piste de musique après la partie qui joue maintenant. Reprendre la piste de musique la joue depuis la partie suivante.
+pause the music track for all players: a cutscene with its own sounds starts.	mettre en pause la piste de musique pour tous les joueurs : une cinématique avec ses propres sons commence.
+Resume the music track	Reprendre la piste de musique
+resume the music track for {to}	reprendre la piste de musique pour {to}
+Plays the music track again after Pause the music track, from its next part. After Stop the music track, it plays the track from its start.	Rejoue la piste de musique après Mettre en pause la piste de musique, depuis sa partie suivante. Après Arrêter la piste de musique, elle joue la piste depuis son début.
+It does nothing for a player that has no music track from Play music track.	Il ne fait rien pour un joueur qui n'a pas de piste de musique de Jouer une piste de musique.
+resume the music track for all players: the cutscene is at its end.	reprendre la piste de musique pour tous les joueurs : la cinématique est terminée.
+Draw dot image	Dessiner une image de points
+draw the dot image {image} at {where} for {player} with {unit}, {px} pixels apart	dessiner l'image de points {image} à {where} pour {player} avec {unit}, à {px} pixels d'écart
+Draws a dot image of the project (Assets > Dot images) with units: one unit for each dot. The dots go row by row from the location, the given pixels apart. Each unit gets the color of its dot, as in EUD Editor 3's dot painter. White dots are the background: they get no unit. After the drawing, the location is where it was before.	Dessine une image de points du projet (Ressources > Images de points) avec des unités : une unité pour chaque point. Les points vont rangée par rangée depuis la zone, à l'écart donné en pixels. Chaque unité prend la couleur de son point, comme dans le peintre de points d'EUD Editor 3. Les points blancs sont le fond : ils n'ont pas d'unité. Après le dessin, la zone revient où elle était.
+It first removes all the units of this type that the player owns: use a unit type that is only for the drawing. Each dot is one unit: a picture of 30 x 30 dots makes 900 units, and a map has room for 1700 units.	Il retire d'abord toutes les unités de ce type que possède le joueur : utilisez un type d'unité réservé au dessin. Chaque point est une unité : une image de 30 x 30 points fait 900 unités, et une carte a de la place pour 1700 unités.
+draw the dot image "Logo" at Title for Player 8 with Terran Marine, 8 pixels apart: show the map's logo at the start.	dessiner l'image de points "Logo" à Title pour Player 8 avec Terran Marine, à 8 pixels d'écart : montrer le logo de la carte au début.
+Opacity of the selected layer in this view: what is under it shows through. The map does not change.	Opacité du calque sélectionné dans cette vue : ce qui est dessous se voit à travers. La carte ne change pas.
+Map layers (experimental)	Calques de la carte (expérimental)
+Map layers are experimental. Keep a copy of your map, and report what does not work (Report feedback).\n\n	Les calques de la carte sont expérimentaux. Gardez une copie de votre carte et signalez ce qui ne fonctionne pas (Envoyer un commentaire).\n\n
+Duplicate linked	Dupliquer lié
+Unlink	Délier
+Linked duplicate: it follows the changes of the original. Move it with Move layer.	Duplicata liée : elle suit les modifications de l'original. Déplacez-la avec Déplacer le calque.
+Unlinked: the layer is one of its own now	Déliée : le calque est maintenant indépendant
+A linked duplicate follows its original: edit 	Une duplicata liée suit son original : modifiez 
+the original	l'original
+, or Unlink this layer (right-click it in Map layers)	, ou déliez ce calque (clic droit dans Calques de la carte)
+Linked duplicate of 	Duplicata liée de 
+: it follows the original's changes. Edit the original, or Unlink this layer.	 : elle suit les modifications de l'original. Modifiez l'original, ou déliez ce calque.
+No room	Pas de place
+No room: the base has no room for its depot and workers.	Pas de place : la base n'a pas de place pour son dépôt et ses ouvriers.
+
+1 for each mineral field	1 pour chaque champ de minerai
+1 worker for each mineral field at each base, %d game minute at Fastest	1 ouvrier pour chaque champ de minerai à chaque base, %d minute de jeu en vitesse maximale
+1 worker for each mineral field at each base, %d game minutes at Fastest	1 ouvrier pour chaque champ de minerai à chaque base, %d minutes de jeu en vitesse maximale
+Workers	Ouvriers
+Workers on minerals and races	Ouvriers sur les minerais et races
+Cargo	Cargaison
+Cycle	Cycle
+Searching… %d s	Recherche… %d s
+None found	Aucun trouvé
+1 worker faster	1 ouvrier plus rapide
+%d workers faster	%d ouvriers plus rapides
+Boost searches	Recherches d'optimisations
+Simulation options	Options de simulation
+Search for better start places of the workers at each base	Rechercher de meilleures positions de départ pour les ouvriers de chaque base
+Search for the places where a worker returns its cargo sooner	Rechercher les endroits où un ouvrier rapporte sa cargaison plus tôt
+Search for trips that go to the next mineral field and back (mineral walking)	Rechercher les trajets qui passent par le champ de minerai voisin et reviennent (mineral walking)
+Program options > Simulation	Options du programme > Simulation
+Boost search	Recherche d'optimisations
+1 worker for each mineral field	1 ouvrier pour chaque champ de minerai
+Settings and boost searches	Réglages et recherches d'optimisations
+1 for each field	1 par champ
+minute	minute
+minutes	minutes
+second	seconde
+Could not search	Impossible de rechercher
+List: s&prites	Liste : s&prites
+&List: icons	&Liste : icônes
+In the accent color	Dans la couleur d'accent
+The units' icons in the palettes and the Data workspace: in the accent color, not the game's yellow	Les icônes des unités dans les palettes et l'espace de travail Données : dans la couleur d'accent, pas le jaune du jeu
+Unit icons	Icônes des unités
+Unit icons: in the accent color	Icônes des unités : dans la couleur d'accent
+Unit icons: in the game's yellow	Icônes des unités : dans le jaune du jeu
+Duplicate &linked	Dupliquer &lié
+No unit reached its end	Aucune unité n'a atteint son arrivée
+Rush distance: no unit reached its end	Distance de rush : aucune unité n'a atteint son arrivée
+Each unit goes from each start location to each other start location, at Fastest	Chaque unité va de chaque position de départ à chaque autre position de départ, en vitesse maximale
+Worker of the race	Ouvrier de la race
+Start and end	Départ et arrivée
+Two points of the map…	Deux points de la carte…
+Units, start and end	Unités, départ et arrivée
+Simulate rush distance between &two points… (experimental)	Simuler la distance de rush entre &deux points… (expérimental)
+Looking for boosts…	Recherche d'optimisations…
+Each field	Chaque champ
+In all	Au total
+For each mineral field	Pour chaque champ de minerai
+Position boost	Optimisation de position
+Cargo boost	Optimisation de cargaison
+Cycle boost	Optimisation de cycle
+A number of workers for each mineral field of a base	Un nombre d'ouvriers pour chaque champ de minerai d'une base
+A number of workers for each base	Un nombre d'ouvriers pour chaque base
+%d workers for each mineral field at each base, %d game minute at Fastest	%d ouvriers pour chaque champ de minerai à chaque base, %d minute de jeu en vitesse maximale
+%d workers for each mineral field at each base, %d game minutes at Fastest	%d ouvriers pour chaque champ de minerai à chaque base, %d minutes de jeu en vitesse maximale
+&Play or pause	&Lecture ou pause
+&Restart	&Recommencer
+S&kip to the end	Aller à la &fin
+S&lower	Plus &lent
+&Faster	Plus &rapide
+Simulation &settings	&Réglages de la simulation
+Simulation &options…	&Options de simulation…
+&Close the simulation	&Fermer la simulation
+&Simulation	&Simulation
+Fog of war	Brouillard de guerre
+Report feedback on the simulation…	Envoyer un commentaire sur la simulation…
+Unit: %ls	Unité : %ls
+Other units	Autres unités
+Each unit goes from A to B, at Fastest	Chaque unité va de A à B, en vitesse maximale
+Release to start from here	Relâchez pour partir d'ici
+Release to go here	Relâchez pour aller ici
+The start point (drag it)	Le point de départ (faites-le glisser)
+The end point (drag it)	Le point d'arrivée (faites-le glisser)
+Specific players	Joueurs choisis
+Diagnostics	Diagnostic
+Show system diagnostics	Afficher le diagnostic du système
+The frames a second and the memory that StarDraft uses, at the right of the status bar	Les images par seconde et la mémoire qu'utilise StarDraft, à droite de la barre d'état
+Status bar: frames a second and memory	Barre d'état : images par seconde et mémoire
+Status bar: no diagnostics	Barre d'état : pas de diagnostic
+Search for better start places of the workers at each base. The search runs before the game starts.	Rechercher de meilleures positions de départ pour les ouvriers de chaque base. La recherche se fait avant le début de la partie.
+Search for the places where a worker returns its cargo sooner. The search runs before the game starts.	Rechercher les endroits où un ouvrier rapporte sa cargaison plus tôt. La recherche se fait avant le début de la partie.
+Search for trips that go to the next mineral field and back (mineral walking). The search runs before the game starts.	Rechercher les trajets qui passent par le champ de minerai voisin et reviennent (mineral walking). La recherche se fait avant le début de la partie.
+Boost searches: they run before the game starts	Recherches d'optimisation : elles se font avant le début de la partie
+Each boost search runs before the game starts, for up to its search time.	Chaque recherche d'optimisation se fait avant le début de la partie, au plus pendant sa durée de recherche.
+Play again from the start	Rejouer depuis le début
+Language and sound	Langue et son
+Graphics and diagnostics	Graphismes et diagnostic
+Continue	Continuer
+Search again for its search time, on from where it stopped	Rechercher à nouveau pendant sa durée de recherche, à partir de là où elle s'est arrêtée
+Search now, for its search time	Rechercher maintenant, pendant sa durée de recherche
+Nothing more to search	Plus rien à rechercher
+%.0f FPS	%.0f FPS
+%.0f FPS  ·  %.0f MB	%.0f FPS  ·  %.0f MB
+%.0f MB	%.0f MB
+Copy as te&xt	Copier en te&xte
+Copied the selected terrain as text. Ctrl+V in Terrain mode makes it the Brush.	Le terrain sélectionné est copié en texte. Ctrl+V en mode Terrain en fait le pinceau.
+A doodad is on this tile. Doodad tiles have no variations.	Un doodad est sur cette tuile. Les tuiles de doodads n'ont pas de variantes.
+This tile has no such variation	Cette tuile n'a pas cette variante
+The tile uses variation %d of %d already	La tuile utilise déjà la variante %d sur %d
+Variation %d of %d on the tile (Ctrl+Z undoes it)	Variante %d sur %d sur la tuile (Ctrl+Z l'annule)
+Variation %d of %d on %d tiles (Ctrl+Z undoes it)	Variante %d sur %d sur %d tuiles (Ctrl+Z l'annule)
+This tile has no other variations	Cette tuile n'a pas d'autres variantes
+F&un mode	Mode &amusant
+Fun mode	Mode amusant
+Sounds and effects when you edit the map	Sons et effets quand vous modifiez la carte
+Each edit makes a short sound, pieces of the terrain fly up, and placed units bounce	Chaque modification fait un son court, des morceaux du terrain s'envolent et les unités placées rebondissent
+Turned on Fun mode	Mode amusant activé
+Turned off Fun mode	Mode amusant désactivé
+Select at most %d x %d tiles to see their variations	Sélectionnez au plus %d x %d tuiles pour voir leurs variantes
+The selected tiles have no variations	Les tuiles sélectionnées n'ont pas de variantes
+Variation %d. Click: put it on the selected tiles.	Variante %d. Clic : la mettre sur les tuiles sélectionnées.
+The selected tiles use this variation already	Les tuiles sélectionnées utilisent déjà cette variante
+Variation %d on %d tiles (Ctrl+Z undoes it)	Variante %d sur %d tuiles (Ctrl+Z l'annule)
+Variation %d on the tile (Ctrl+Z undoes it)	Variante %d sur la tuile (Ctrl+Z l'annule)
+No tile changed: the selected tiles are protected	Aucune tuile n'a changé : les tuiles sélectionnées sont protégées
+Variations	Variantes
+Drag to make Variations taller or shorter	Faites glisser pour agrandir ou réduire Variantes
+Hide the variations	Masquer les variantes
+Show the variations	Afficher les variantes
+Symmetry: click to select the mirrors (Alt+0 to Alt+4)	Symétrie : cliquez pour choisir les miroirs (Alt+0 à Alt+4)
+Immersive mode on	Mode immersif activé
+Immersive mode off	Mode immersif désactivé
+Immersive mode	Mode immersif
+Immersive mode unlocked	Mode immersif déverrouillé
+Locked	Verrouillé
+Sounds and effects for edits on the map	Sons et effets lors des modifications de la carte
+Edits on the map make sounds, particles and pops	Les modifications de la carte produisent des sons, des particules et des rebonds
+A hidden extra unlocks this option	Un bonus caché déverrouille cette option
+Show or hide the guides of this boost. The boost stays in use.	Afficher ou masquer les guides de cette optimisation. L'optimisation reste utilisée.
+Search for this boost at the selected bases. Continue searches on from where it stopped.	Rechercher cette optimisation aux bases sélectionnées. Continuer reprend la recherche là où elle s'est arrêtée.
+Workers that this boost made faster at the selected bases. A guide shows after its worker does its first command.	Ouvriers que cette optimisation a rendus plus rapides aux bases sélectionnées. Un guide s'affiche après la première commande de son ouvrier.
+The number of workers: 1 to 8 for each mineral field, 1 to 60 for each base. Click to type a number. The arrows and the mouse wheel change it.	Le nombre d'ouvriers : de 1 à 8 pour chaque champ de minéraux, de 1 à 60 pour chaque base. Cliquez pour saisir un nombre. Les flèches et la molette le changent.
+Search time in seconds for the next Search or Continue, 1 to 600. Click to type a number. The arrows and the mouse wheel change it.	Durée de recherche en secondes pour le prochain Rechercher ou Continuer, de 1 à 600. Cliquez pour saisir un nombre. Les flèches et la molette la changent.
+Select a base	Sélectionnez une base
+Searching…	Recherche…
+Not searched	Non recherché
+%d of %d guides show	%d guides sur %d affichés
+%.1f s searched	%.1f s de recherche
+s	s
+Show guides	Afficher les guides
+The selected bases share the processor. With fewer bases, each search does more work.	Les bases sélectionnées partagent le processeur. Avec moins de bases, chaque recherche fait plus de travail.
+The last trip of a worker at each mineral field, delivery to delivery, in frames. Zoom in to see the labels.	Le dernier trajet d'un ouvrier à chaque champ de minerai, de livraison à livraison, en images. Zoomez pour voir les étiquettes.
+The minerals that each mineral field gives in a game minute, after the first 30 game seconds. Zoom in to see the labels.	Les minéraux que donne chaque champ de minerai en une minute de jeu, après les 30 premières secondes de jeu. Zoomez pour voir les étiquettes.
+Mine at this base. At most 8 bases mine at the same time.	Récolter à cette base. Au plus 8 bases récoltent en même temps.
+Field labels	Étiquettes des champs
+Frames a trip	Images par trajet
+1 worker for each mineral field at each base, %.1f game minutes measured at Fastest	1 ouvrier pour chaque champ de minerai à chaque base, %.1f minutes de jeu mesurées en vitesse maximale
+%d workers for each mineral field at each base, %.1f game minutes measured at Fastest	%d ouvriers pour chaque champ de minerai à chaque base, %.1f minutes de jeu mesurées en vitesse maximale
+1 worker on minerals at each base, %.1f game minutes measured at Fastest	1 ouvrier sur les minéraux à chaque base, %.1f minutes de jeu mesurées en vitesse maximale
+%d workers on minerals at each base, %.1f game minutes measured at Fastest	%d ouvriers sur les minéraux à chaque base, %.1f minutes de jeu mesurées en vitesse maximale
+The map has no base to mine at	La carte n'a aucune base où récolter
+Select a base in the panel to play	Sélectionnez une base dans le panneau pour lire
+\tCtrl+Alt+D	\tCtrl+Alt+D
+\tCtrl+Alt+E	\tCtrl+Alt+E
+\tCtrl+Alt+H	\tCtrl+Alt+H
+\tCtrl+Alt+L	\tCtrl+Alt+L
+\tCtrl+Alt+N	\tCtrl+Alt+N
+\tCtrl+D	\tCtrl+D
+\tDel	\tDel
+\n\n---\nFile > Import a project, step 	\n\n---\nFichier > Importer un projet, étape 
+\nDraw	\nDessiner
+\nError: 	\nErreur : 
+\nFile: 	\nFichier : 
+\nMap: 	\nCarte : 
+\nPlayer 	\nJoueur 
+\r\n• Deleted: 	\r\n• Supprimé : 
+\r\n• Locations move with the map	\r\n• Les emplacements suivent la carte
+\r\n• Not possible: 	\r\n• Impossible : 
+  ·  Average 	  ·  Moyenne 
+  ·  HP 	  ·  PV 
+  ·  Highest 	  ·  Maximum 
+  ·  Lowest 	  ·  Minimum 
+  ·  game's 	  ·  du jeu 
+ (Use Map Settings)	 (Utiliser les paramètres de la carte)
+ (resource area 	 (zone de ressources 
+ cells  ·  	 cellules  ·  
+ columns (Columns… shows them again)	 colonnes (Colonnes… les affiche à nouveau)
+ doodads. You can paste them only in a map of that tileset.	 décors. Vous pouvez les coller seulement dans une carte de ce jeu de tuiles.
+ terrain. You can paste it only in a map of that tileset.	 terrain. Vous pouvez le coller seulement dans une carte de ce jeu de tuiles.
+ tiles, in Rectangle: the selection has no whole isometric diamond. Ctrl+V pastes them.	 tuiles, en Rectangle : la sélection ne contient aucun losange isométrique entier. Ctrl+V les colle.
+ units. To stop, right-click or press Esc.	 unités. Pour arrêter, faites un clic droit ou appuyez sur Esc.
+" --noactivate "	" --noactivate "
+%d minerals, %d gas, %d tiles	%d minéraux, %d gaz, %d tuiles
+%ls  ·  %d, %d	%ls  ·  %d, %d
+%ls  ·  %ls  ·  %d, %d	%ls  ·  %ls  ·  %d, %d
+%s: %d buildable tiles, %d mineral fields (%u minerals in total), %d geysers (%u gas in total)%s	%s : %d tuiles constructibles, %d champs de minéraux (%u minéraux au total), %d geysers (%u gaz au total)%s
+%zu more sound files. Type more of the name.	%zu fichiers son de plus. Tapez plus du nom.
+&Arrange	&Organiser
+&Check the map in Hyperion	&Vérifier la carte dans Hyperion
+&Export map image…	&Exporter l'image de la carte…
+&Hyperion	&Hyperion
+&Invert selection	&Inverser la sélection
+&Mod terrain mapper…	&Mappeur de terrains du mod…
+&New Hyperion map	&Nouvelle carte Hyperion
+&Open…	&Ouvrir…
+&Pie palette	&Palette circulaire
+&Program options…	&Options du programme…
+&Quick open…	Ouverture &rapide…
+&Quick picker…	Sélecteur &rapide…
+&Test in Hyperion (melee)	&Tester dans Hyperion (melee)
+(not necessary)	(non nécessaire)
+(older lines dropped)\n	(lignes plus anciennes supprimées)\n
+).\n\nThe release before the update is in its place again	).\n\nLa version précédant la mise à jour est de retour
+. Its window shows the samples and the lines that run; close it to write the report.	. Sa fenêtre montre les échantillons et les lignes exécutées ; fermez-la pour écrire le rapport.
+. The strings are more than 65535 bytes: the map keeps them in STRx (StarCraft: Remastered only).	. Les chaînes dépassent 65535 octets : la carte les garde dans STRx (StarCraft: Remastered seulement).
+: the file is not a map (.scm, .scx, .chk, .hxm) or a project	: le fichier n'est pas une carte (.scm, .scx, .chk, .hxm) ni un projet
+; no place for a town hall	; pas de place pour un centre de commandement
+A jump to a place on the map glides there	Un saut vers un endroit de la carte y glisse en douceur
+A map has at least 12 players (the 12th is the neutral player)	Une carte a au moins 12 joueurs (le 12e est le joueur neutre)
+Add a player	Ajouter un joueur
+Add or remove	Ajouter ou retirer
+Add to selection	Ajouter à la sélection
+Align &bottom	Aligner en &bas
+Align &center	Aligner au &centre
+Align &left	Aligner à &gauche
+Align &middle	Aligner au &milieu
+Align &right	Aligner à d&roite
+Align &top	Aligner en &haut
+All units of &Player 	Toutes les unités du &joueur 
+Amount   0–100	Quantité   0–100
+Another program changed this map after its last save here: the layers are flattened into the map as it is	Un autre programme a modifié cette carte après sa dernière sauvegarde ici : les calques sont aplatis dans la carte telle qu'elle est
+Arran&ge	Orga&niser
+Arrange in a &grid	Organiser en &grille
+Arrange in a c&ircle	Organiser en c&ercle
+Arrange in a colum&n	Organiser en colon&ne
+Arrange in a ro&w	Organiser en &ligne
+Badlands  ·  128 x 128 tiles	Badlands  ·  128 x 128 tuiles
+Built-in mod terrains (deprecated)	Terrains de mod intégrés (obsolète)
+C&olumns…	C&olonnes…
+Check the map in Hyperion	Vérifier la carte dans Hyperion
+Content-Type: application/json\r\n	Content-Type: application/json\r\n
+Could not delete the file 	Impossible de supprimer le fichier 
+Could not delete the folder 	Impossible de supprimer le dossier 
+Could not import the file. It has no "id" column. The first row must give the column names, with "id" for the entry numbers.	Impossible d'importer le fichier. Il n'a pas de colonne "id". La première ligne doit donner les noms des colonnes, avec "id" pour les numéros d'entrée.
+Could not make the folder 	Impossible de créer le dossier 
+Could not make the new project: 	Impossible de créer le nouveau projet : 
+Could not move the file 	Impossible de déplacer le fichier 
+Could not rename the folder 	Impossible de renommer le dossier 
+Could not write to the map's folder. Select another place for the map.	Impossible d'écrire dans le dossier de la carte. Choisissez un autre emplacement pour la carte.
+Crop or extend…	Recadrer ou étendre…
+Ctrl+Shift+G	Ctrl+Shift+G
+Custom isom &terrain editor…	Éditeur de &terrains isom personnalisés…
+Custom terrain with the name "	Le terrain personnalisé nommé "
+Delete the custom terrain "	Supprimer le terrain personnalisé "
+Delete the trigger "Spawn the waves"?	Supprimer le déclencheur "Spawn the waves" ?
+Each color is a resource area (the game's areas for the towns of computer players): its resources, with a line from the area's position, and the buildable tiles near its town hall.	Chaque couleur est une zone de ressources (les zones du jeu pour les bases des joueurs ordinateur) : ses ressources, avec une ligne depuis la position de la zone, et les tuiles constructibles près de son centre de commandement.
+Edit text…	Modifier le texte…
+Equal sides	Côtés égaux
+Equal spaces &across	Espaces égaux en &largeur
+Equal spaces &down	Espaces égaux en &hauteur
+Equal spaces: select 3 units or more	Espaces égaux : sélectionnez 3 unités ou plus
+Export CSV…	Exporter en CSV…
+Fill all of this terrain	Remplir tout ce terrain
+Game terrains only	Terrains du jeu seulement
+Give to p&layer	Donner au j&oueur
+Go to the place at the mouse	Aller à l'endroit sous la souris
+Hid 1 column (Columns… shows it again)	1 colonne masquée (Colonnes… l'affiche à nouveau)
+Hyperion can start this map	Hyperion peut lancer cette carte
+Hyperion check: 	Vérification Hyperion : 
+Hyperion could not read the map.	Hyperion n'a pas pu lire la carte.
+Hyperion folder	Dossier Hyperion
+Hyperion map	Carte Hyperion
+Hyperion plays this map.	Hyperion joue cette carte.
+Hyperion refuses this map:	Hyperion refuse cette carte :
+Hyperion was not found. Select its folder in Program options > Plugins > Hyperion folder.	Hyperion est introuvable. Choisissez son dossier dans Options du programme > Plugins > Dossier Hyperion.
+Hyperion's check did not run.	La vérification d'Hyperion ne s'est pas exécutée.
+ISOM terrains: maps opened from now on use only the game's terrains	Terrains ISOM : les cartes ouvertes à partir de maintenant utilisent seulement les terrains du jeu
+ISOM terrains: maps opened from now on use the built-in mod terrains	Terrains ISOM : les cartes ouvertes à partir de maintenant utilisent les terrains de mod intégrés
+ISOM terrains: maps opened from now on use the terrain rules file	Terrains ISOM : les cartes ouvertes à partir de maintenant utilisent le fichier de règles de terrain
+Import CSV…	Importer un CSV…
+Import the values of a CSV file into this .dat file. The "id" column gives the entries. The first row gives the columns.	Importer les valeurs d'un fichier CSV dans ce fichier .dat. La colonne "id" donne les entrées. La première ligne donne les colonnes.
+Invalid resource depot: the box of a town hall or a start location must not reach into the red areas	Dépôt de ressources invalide : la boîte d'un centre de commandement ou d'un emplacement de départ ne doit pas toucher les zones rouges
+Invalid resource node: the box of a resource must not reach into the orange areas	Nœud de ressources invalide : la boîte d'une ressource ne doit pas toucher les zones orange
+Inverted location	Emplacement inversé
+Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them	Plugin Hyperion chargé : les cartes s'ouvrent et s'enregistrent aussi en .hxm, et Outils > Hyperion les teste
+Lock angle	Verrouiller l'angle
+Make maps for Hyperion, up to 512 tiles a side, saved as .hxm.	Créez des cartes pour Hyperion, jusqu'à 512 tuiles de côté, enregistrées en .hxm.
+Map layers are experimental. Keep a copy of your map, and report what does not work (Report feedback).\n\nLayers stay in this map file while you work on them.\n\nTo make the map that you play in StarCraft, use File > Export map. All layers that show become one map, and the layer data stays out of it.	Les calques de carte sont expérimentaux. Gardez une copie de votre carte et signalez ce qui ne marche pas (Report feedback).\n\nLes calques restent dans ce fichier de carte pendant que vous travaillez dessus.\n\nPour créer la carte que vous jouez dans StarCraft, utilisez Fichier > Exporter la carte. Tous les calques visibles forment une seule carte, et les données de calques n'y figurent pas.
+Map view	Vue de la carte
+Maps open and save as .hxm too, up to 512 tiles a side, and test in Hyperion	Les cartes s'ouvrent et s'enregistrent aussi en .hxm, jusqu'à 512 tuiles de côté, et se testent dans Hyperion
+Maps open and save as Hyperion maps (.hxm) too, up to 512 tiles a side, and test in Hyperion	Les cartes s'ouvrent et s'enregistrent aussi comme cartes Hyperion (.hxm), jusqu'à 512 tuiles de côté, et se testent dans Hyperion
+Maps open with the CMBW data, and new maps are CMBW maps	Les cartes s'ouvrent avec les données CMBW, et les nouvelles cartes sont des cartes CMBW
+Maps open with the Cosmonarchy BW data, and new maps are CMBW maps	Les cartes s'ouvrent avec les données Cosmonarchy BW, et les nouvelles cartes sont des cartes CMBW
+Maps opened after a change use the selected terrains	Les cartes ouvertes après un changement utilisent les terrains choisis
+Mod terrain mapper	Mappeur de terrains du mod
+New Hyperion map	Nouvelle carte Hyperion
+Next doodad	Décor suivant
+Next variation	Variante suivante
+No folder	Aucun dossier
+No plugin	Aucun plugin
+No plugin loaded: maps open and are made as StarCraft: Brood War maps (the open tabs stay as they are)	Aucun plugin chargé : les cartes s'ouvrent et se créent comme cartes StarCraft: Brood War (les onglets ouverts restent tels quels)
+No program to start	Aucun programme à lancer
+No sound file has this name	Aucun fichier son n'a ce nom
+No tiles are selected. Select tiles in the Tiles list.	Aucune tuile n'est sélectionnée. Sélectionnez des tuiles dans la liste Tuiles.
+Not found: select the folder that has Hyperion.exe	Introuvable : choisissez le dossier qui contient Hyperion.exe
+Only the isometric terrains of StarCraft. The mod's tiles are in the Tile and Custom tools.	Seulement les terrains isométriques de StarCraft. Les tuiles du mod sont dans les outils Tuile et Personnalisé.
+Only the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy)	Seulement les terrains d'un fichier de règles de terrain (.isom, issu des outils de Outils > Cosmonarchy)
+Open in a new &panel	Ouvrir dans un nouveau &panneau
+Overview	Aperçu
+Pages that Cosmonarchy shows before the map starts: each a 1920 x 1080 picture with text (rez\\est.txt in the map).	Pages que Cosmonarchy affiche avant le début de la carte : chacune est une image de 1920 x 1080 avec du texte (rez\\est.txt dans la carte).
+Pie palette	Palette circulaire
+Ramp and &bridge mapper…	Mappeur de rampes et de &ponts…
+Remove from selection	Retirer de la sélection
+Remove ramp	Retirer la rampe
+Remove the last player	Retirer le dernier joueur
+Rename a unit in its form (a double-click on its name opens it).	Renommez une unité dans son formulaire (un double-clic sur son nom l'ouvre).
+Resource area 	Zone de ressources 
+S&mooth zoom	Zoom &fluide
+Save &as…	Enregistrer &sous…
+Save as custom &terrain…	Enregistrer comme &terrain personnalisé…
+Save the map first (File > Save as), then test it in Hyperion.	Enregistrez d'abord la carte (Fichier > Enregistrer sous), puis testez-la dans Hyperion.
+Search sounds	Rechercher des sons
+Select &more	Sélectionner &plus
+Select a picture…	Choisir une image…
+Select in a box	Sélectionner dans une zone
+Select the columns that show. A right-click on a column's header can hide it.	Sélectionnez les colonnes à afficher. Un clic droit sur l'en-tête d'une colonne peut la masquer.
+Select the folder with the Hyperion program	Choisissez le dossier qui contient le programme Hyperion
+Select units first	Sélectionnez d'abord des unités
+Set the Hyperion folder	Définir le dossier Hyperion
+Show &key hints	Afficher les &indications de touches
+Show key hints	Afficher les indications de touches
+Smooth &pan	&Défilement fluide
+Smooth pan	Défilement fluide
+Smooth zoom	Zoom fluide
+Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\	Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\
+Sound files show here when you type the sound of PlayWAV or Transmission	Les fichiers son s'affichent ici quand vous tapez le son de PlayWAV ou de Transmission
+Sound files…	Fichiers son…
+StarDraft.Map\\DefaultIcon	StarDraft.Map\\DefaultIcon
+StarDraft.Map\\shell\\open\\command	StarDraft.Map\\shell\\open\\command
+StarDraft.Project\\DefaultIcon	StarDraft.Project\\DefaultIcon
+StarDraft.Project\\shell\\open\\command	StarDraft.Project\\shell\\open\\command
+Started Hyperion with 	Hyperion lancé avec 
+Terrain rules file	Fichier de règles de terrain
+Test in Hyperion	Tester dans Hyperion
+Test in Hyperion (&Use Map Settings)	Tester dans Hyperion (&Utiliser les paramètres de la carte)
+That folder has no Hyperion program (Hyperion.exe).	Ce dossier ne contient pas de programme Hyperion (Hyperion.exe).
+The copied doodads are 	Les décors copiés sont 
+The first build downloads euddraft from GitHub into its own folder. Other copies of euddraft on this computer do not change. A map that you open stays a regular map. Only a project can be built.	La première génération télécharge euddraft depuis GitHub dans son propre dossier. Les autres copies d'euddraft sur cet ordinateur ne changent pas. Une carte que vous ouvrez reste une carte ordinaire. Seul un projet peut être généré.
+The folder that has Hyperion.exe	Le dossier qui contient Hyperion.exe
+The isometric terrains that come with the program and the mod. A later version removes them: use a terrain rules file.	Les terrains isométriques fournis avec le programme et le mod. Une version future les retire : utilisez un fichier de règles de terrain.
+The keys of the tool that is on, in the middle of the status bar	Les touches de l'outil actif, au milieu de la barre d'état
+The last player owns units or sprites: give them to another player first	Le dernier joueur possède des unités ou des sprites : donnez-les d'abord à un autre joueur
+The map could not be saved:	La carte n'a pas pu être enregistrée :
+The map could not be written as .hxm:	La carte n'a pas pu être écrite en .hxm :
+The mouse wheel and the zoom commands glide to the new zoom	La molette de la souris et les commandes de zoom glissent vers le nouveau zoom
+The units are in their places, or do not fit there	Les unités sont à leur place, ou n'y tiennent pas
+Theme: Automatic	Thème : Automatique
+Theme: Dark	Thème : Sombre
+Theme: Light	Thème : Clair
+There are no sounds. Type the path of a sound.	Il n'y a pas de sons. Tapez le chemin d'un son.
+This tileset has no custom terrain	Ce jeu de tuiles n'a pas de terrain personnalisé
+Turned the tiles, experimental: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Tuiles tournées, expérimental : l'image de chaque tuile reste telle quelle, donc les bords et les falaises peuvent ne pas s'ajuster
+Type a value…	Tapez une valeur…
+Undo &history…	&Historique des annulations…
+Units in the &view	Unités dans la &vue
+Untitled.hxm	Untitled.hxm
+Use a player number from 0 to 11 (Player 1 is 0)	Utilisez un numéro de joueur de 0 à 11 (le Joueur 1 est 0)
+Use this doodad	Utiliser ce décor
+Use this sprite	Utiliser ce sprite
+Use this terrain	Utiliser ce terrain
+Use this tile	Utiliser cette tuile
+Use this unit	Utiliser cette unité
+Zoom and pan	Zoom et défilement
+epTrace closed without a report. Start the map in StarCraft before you start epTrace, and close epTrace's window (not the game) to write the report.	epTrace s'est fermé sans rapport. Lancez la carte dans StarCraft avant de lancer epTrace, et fermez la fenêtre d'epTrace (pas le jeu) pour écrire le rapport.
+epTrace report: no samples. epTrace did not find a script line that runs. Code in onPluginStart and in triggers that run once at map start runs before epTrace can see it; code that runs each trigger cycle (beforeTriggerExec, afterTriggerExec, triggers that repeat) shows in the report.	Rapport epTrace : aucun échantillon. epTrace n'a trouvé aucune ligne de script qui s'exécute. Le code dans onPluginStart et dans les déclencheurs qui s'exécutent une fois au début de la carte s'exécute avant qu'epTrace puisse le voir ; le code qui s'exécute à chaque cycle de déclencheurs (beforeTriggerExec, afterTriggerExec, déclencheurs répétés) apparaît dans le rapport.
+euddraft's freeze: the built map's file is protected, so that map editors cannot open it and take its triggers. Your project's own files stay as they are.	Le freeze d'euddraft : le fichier de la carte générée est protégé, pour que les éditeurs de cartes ne puissent pas l'ouvrir et prendre ses déclencheurs. Les fichiers de votre projet restent tels quels.
+frame %d  ·  tick %d%ls	image %d  ·  tick %d%ls
+more in the Custom list	plus dans la liste Personnalisé
+more in the palette	plus dans la palette
+the Terrain choices	les choix de Terrain
+• At least one player must be human\r\n	• Au moins un joueur doit être humain\r\n
+• Drag an edge or corner: size\r\n• Drag inside: move\r\n• Arrow keys: move 2 tiles	• Glisser un bord ou un coin : taille\r\n• Glisser à l'intérieur : déplacer\r\n• Flèches : déplacer de 2 tuiles
+• No change	• Aucun changement
+A minus B with A smaller than B gives a number above 4 billion. This value does not.	A moins B, avec A plus petit que B, donne un nombre supérieur à 4 milliards. Cette valeur ne le fait pas.
+A number kept in a range	Un nombre maintenu dans une plage
+A remainder	Un reste
+Do not divide by 0.	Ne divisez pas par 0.
+Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse x on the map".	Chaque ordinateur a sa propre valeur. Utilisez-la seulement pour ce que ce joueur voit, par exemple dans Run local block. Pour une valeur identique sur chaque ordinateur, utilisez "{player}'s mouse x on the map".
+Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse y on the map".	Chaque ordinateur a sa propre valeur. Utilisez-la seulement pour ce que ce joueur voit, par exemple dans Run local block. Pour une valeur identique sur chaque ordinateur, utilisez "{player}'s mouse y on the map".
+Each computer has its own value. Use it only for what that player sees, for example in Run local block. To send it to every computer, use "Share a local value".	Chaque ordinateur a sa propre valeur. Utilisez-la seulement pour ce que ce joueur voit, par exemple dans Run local block. Pour l'envoyer à chaque ordinateur, utilisez "Share a local value".
+Game time in seconds	Temps de jeu en secondes
+Goes through the units of a unit group: "the unit" is each one. A unit that died runs "When it dies" one time and leaves the group.	Parcourt les unités d'un groupe d'unités : "the unit" est chacune d'elles. Une unité morte exécute "When it dies" une fois et quitte le groupe.
+How long the game has run, in game seconds: the time that the Elapsed time condition reads. At Fastest speed, a game second is shorter than a real second.	Depuis combien de temps le jeu tourne, en secondes de jeu : le temps que lit la condition Elapsed time. À la vitesse Fastest, une seconde de jeu est plus courte qu'une seconde réelle.
+How many of Player 1 to Player 8 are in the game: people and computers that have not left.	Combien de joueurs, du Joueur 1 au Joueur 8, sont dans la partie : humains et ordinateurs qui n'ont pas quitté.
+If the difference between score and target is at most 5: the score is near the target.	Si la différence entre le score et l'objectif est d'au plus 5 : le score est proche de l'objectif.
+If the number of players in the game is at most 1: the last player wins.	Si le nombre de joueurs dans la partie est d'au plus 1 : le dernier joueur gagne.
+If the remainder of wave divided by 5 is exactly 0: each fifth wave has a boss.	Si le reste de wave divisé par 5 est exactement 0 : chaque cinquième vague a un boss.
+In Run local block: if the screen x is less than 640, show "You are in the west" on this screen.	Dans Run local block : si le x de l'écran est inférieur à 640, afficher "You are in the west" sur cet écran.
+In Run local block: if the screen y is less than 480, show "You are in the north" on this screen.	Dans Run local block : si le y de l'écran est inférieur à 480, afficher "You are in the north" sur cet écran.
+It counts each time. Keep the number in a variable if you use it many times in one trigger.	Il compte à chaque fois. Gardez le nombre dans une variable si vous l'utilisez plusieurs fois dans un déclencheur.
+It is true only on that player's computer. Use it only for what that player sees or hears, for example in Run local block. To change the game with a key, use "presses" or "holds down" with a player.	Vrai seulement sur l'ordinateur de ce joueur. Utilisez-le seulement pour ce que ce joueur voit ou entend, par exemple dans Run local block. Pour changer le jeu avec une touche, utilisez "presses" ou "holds down" avec un joueur.
+It moves the location from where it is now. To put the location at a distance from a point, first move the location to the point. Small distances are not exact: 8 pixels in direction 10 can move 1 pixel less than you expect.	Il déplace l'emplacement depuis sa position actuelle. Pour placer l'emplacement à une distance d'un point, déplacez d'abord l'emplacement sur le point. Les petites distances ne sont pas exactes : 8 pixels dans la direction 10 peuvent déplacer 1 pixel de moins que prévu.
+Moves a location by a distance in a direction, in pixels. One tile is 32 pixels. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left. The location keeps its size.	Déplace un emplacement d'une distance dans une direction, en pixels. Une tuile fait 32 pixels. La direction va de 0 à 255, comme le jeu compte les directions : 0 est le haut, 64 la droite, 128 le bas et 192 la gauche. L'emplacement garde sa taille.
+Player 1's name is "Mapmaker": give the map maker access to test commands.	Le nom du Joueur 1 est "Mapmaker" : donner au créateur de la carte l'accès aux commandes de test.
+Runs its actions for each unit made since this loop last ran: trained, built, morphed, or made by a trigger. Inside the loop, the unit is "the unit".	Exécute ses actions pour chaque unité créée depuis la dernière exécution de cette boucle : entraînée, construite, transformée ou créée par un déclencheur. Dans la boucle, l'unité est "the unit".
+Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". For one player, it goes through only that player's units (faster).	Exécute ses actions pour chaque unité de la carte qui correspond. Dans la boucle, l'unité est "the unit". Pour un seul joueur, elle parcourt seulement les unités de ce joueur (plus rapide).
+Runs its blocks one time for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".	Exécute ses blocs une fois pour chaque élément de la liste, ou 8 fois pour un tableau de joueurs. Le compteur est le numéro de l'élément, par exemple 0, 1, 2 et ainsi de suite. Utilisez le compteur comme index, par exemple "change item counter of the list".
+Set gold to the number in the chat line after "-give ": the value of a chat command.	Définir gold sur le nombre dans la ligne de chat après "-give " : la valeur d'une commande de chat.
+Set hp to hp + 20, but at least 0 and at most 100: heal the hero, but not above 100.	Définir hp à hp + 20, mais au moins 0 et au plus 100 : soigner le héros, sans dépasser 100.
+Set start to game seconds since the game started: keep the time when the wave starts. Subtract it later to get the wave's time.	Définir start aux secondes de jeu depuis le début de la partie : garder le temps du début de la vague. Soustrayez-le plus tard pour obtenir le temps de la vague.
+Shift a location in a direction	Décaler un emplacement dans une direction
+The difference of two	La différence de deux
+The game keeps hit points, shields and energy in 1/256ths. Thus "exactly 40" can miss a unit at 40.5. Use at least or at most.	Le jeu garde les points de vie, boucliers et énergie en 1/256e. Ainsi "exactly 40" peut manquer une unité à 40,5. Utilisez au moins ou au plus.
+The larger number minus the smaller number. It is never below 0.	Le plus grand nombre moins le plus petit. Jamais inférieur à 0.
+The number of players	Le nombre de joueurs
+The number, or the minimum when it is smaller, or the maximum when it is larger.	Le nombre, ou le minimum s'il est plus petit, ou le maximum s'il est plus grand.
+What is left when the first number is divided by the second: 7 divided by 3 gives the remainder 1.	Ce qui reste quand le premier nombre est divisé par le second : 7 divisé par 3 donne le reste 1.
+a player types "-help" in the chat: show the help text.	un joueur tape "-help" dans le chat : afficher le texte d'aide.
+a player types a chat line that starts with "-give ". With Add resources and The number in the chat line after "-give ", a chat command gives minerals.	un joueur tape une ligne de chat qui commence par "-give ". Avec Add resources et The number in the chat line after "-give ", une commande de chat donne des minéraux.
+a player types a chat line with "gg" in it: show "Good game!".	un joueur tape une ligne de chat contenant "gg" : afficher "Good game!".
+change game text 1 to "Rifleman" in every language: the marine has a different name in this map.	changer le texte de jeu 1 en "Rifleman" dans chaque langue : le marine a un autre nom dans cette carte.
+epScript: Deaths(P1, AtLeast, 1, "Terran Marine"): write a condition in epScript that no block has.	epScript: Deaths(P1, AtLeast, 1, "Terran Marine") : écrire en epScript une condition qu'aucun bloc n'a.
+game seconds since the game started	secondes de jeu depuis le début de la partie
+note: "This trigger starts wave 2": tell other map makers what the trigger does.	note : "This trigger starts wave 2" : dire aux autres créateurs de cartes ce que fait le déclencheur.
+play "music\\theme.ogg" as music, again every 95 seconds, for all players: the map's own music.	jouer "music\\theme.ogg" comme musique, de nouveau toutes les 95 secondes, pour tous les joueurs : la musique propre à la carte.
+send transmission from Jim Raynor (Marine) at Base: play hello.wav, show "Hold the line": a classic message with a portrait.	envoyer une transmission de Jim Raynor (Marine) à Base : jouer hello.wav, afficher "Hold the line" : un message classique avec un portrait.
+set Player 8's name to "The Swarm": the enemy has a name in the chat and on the leaderboard.	définir le nom du Joueur 8 à "The Swarm" : l'ennemi a un nom dans le chat et sur le classement.
+set the mission objectives to "Kill the boss" for all players: the players can read the goal in the Objectives menu.	définir les objectifs de mission à "Kill the boss" pour tous les joueurs : les joueurs peuvent lire le but dans le menu Objectives.
+set the next map to "Mission 2": the next mission of the campaign loads after this map.	définir la carte suivante à "Mission 2" : la mission suivante de la campagne se charge après cette carte.
+shift Missile by 16 pixels in direction dir: move the missile in the direction of the unit that shot it, in each trigger cycle.	décaler Missile de 16 pixels dans la direction dir : déplacer le missile dans la direction de l'unité qui l'a tiré, à chaque cycle de déclencheurs.
+shift {where} by {d} pixels in direction {a}	décaler {where} de {d} pixels dans la direction {a}
+show "Defend the base" to all players: tell the players the goal at the start of the game.	afficher "Defend the base" à tous les joueurs : dire aux joueurs le but au début de la partie.
+show "Gold: {} Score: {}" with gold and score to the current player: show the player the two values.	afficher "Gold: {} Score: {}" avec gold et score au joueur actuel : montrer au joueur les deux valeurs.
+show "Gold: {} Wave: {}" with gold and wave on line 0 to all players: show the two values on the top line.	afficher "Gold: {} Wave: {}" avec gold et wave sur la ligne 0 à tous les joueurs : montrer les deux valeurs sur la ligne du haut.
+show "Kills: {} Wave: {}" with kills and wave in the middle of the screen to all players: show the values in the center.	afficher "Kills: {} Wave: {}" avec kills et wave au milieu de l'écran à tous les joueurs : montrer les valeurs au centre.
+show "Not enough gold" in the middle of the screen to the current player: tell the player that the purchase did not go through.	afficher "Not enough gold" au milieu de l'écran au joueur actuel : dire au joueur que l'achat n'a pas abouti.
+show "Wave 2" on line 0 to all players: show the wave on the top line. A new text on the line replaces it.	afficher "Wave 2" sur la ligne 0 à tous les joueurs : montrer la vague sur la ligne du haut. Un nouveau texte sur la ligne la remplace.
+show a leaderboard "Hill" of who has the most Men at Hill, goal 10: show who is near to 10 units on the hill.	afficher un classement "Hill" de qui a le plus de Men à Hill, objectif 10 : montrer qui est proche de 10 unités sur la colline.
+show a leaderboard "Hill" of who has the most Men at Hill: show who holds the hill in a king of the hill map.	afficher un classement "Hill" de qui a le plus de Men à Hill : montrer qui tient la colline dans une carte de roi de la colline.
+show a leaderboard "Kills" of kills of Any unit, goal 50: show how many kills each player needs to win.	afficher un classement "Kills" des kills de Any unit, objectif 50 : montrer combien de kills chaque joueur doit faire pour gagner.
+show a leaderboard "Kills" of kills of Any unit: show which player killed the most units.	afficher un classement "Kills" des kills de Any unit : montrer quel joueur a tué le plus d'unités.
+show a leaderboard "Marines" of who owns the most Terran Marine, goal 20: the first player with 20 marines wins.	afficher un classement "Marines" de qui possède le plus de Terran Marine, objectif 20 : le premier joueur avec 20 marines gagne.
+show a leaderboard "Most units" of who owns the most Men: show which player has the largest army.	afficher un classement "Most units" de qui possède le plus de Men : montrer quel joueur a la plus grande armée.
+show a leaderboard "Richest" of minerals, goal 5000: show how near each player is to 5000 minerals.	afficher un classement "Richest" des minéraux, objectif 5000 : montrer à quel point chaque joueur est proche de 5000 minéraux.
+show a leaderboard "Richest" of minerals: show which player has the most minerals.	afficher un classement "Richest" des minéraux : montrer quel joueur a le plus de minéraux.
+show a leaderboard "Score" of custom score: show the rounds that each player won.	afficher un classement "Score" du score personnalisé : montrer les manches que chaque joueur a gagnées.
+show a leaderboard "Score" of total score, goal 1000: show how far each player is from the score goal.	afficher un classement "Score" du score total, objectif 1000 : montrer à quelle distance chaque joueur est de l'objectif de score.
+the current player has the most minerals: this player is the richest. Show the text "You are the richest player" to this player.	le joueur actuel a le plus de minéraux : ce joueur est le plus riche. Afficher le texte "You are the richest player" à ce joueur.
+the difference between {a} and {b}	la différence entre {a} et {b}
+the number of players in the game	le nombre de joueurs dans la partie
+the remainder of {a} divided by {b}	le reste de {a} divisé par {b}
+{a}, but at least {low} and at most {high}	{a}, mais au moins {low} et au plus {high}
+Recolor &preview…	&Aperçu de la recoloration…
+Recolor preview	Aperçu de la recoloration
+Time (s)	Durée (s)
+Stops	Arrêts
+Gamma	Gamma
+Saturation	Saturation
+Red factor	Facteur rouge
+Green factor	Facteur vert
+Blue factor	Facteur bleu
+Factor on R, G and B	Facteur sur R, V et B
+0: gray. 1: as it is. Above 1 it goes down again (the plugin's curve).	0 : gris. 1 : inchangé. Au-dessus de 1, elle baisse de nouveau (la courbe du plugin).
+0: at once	0 : immédiat
+Add stop	Ajouter un arrêt
+Remove stop	Retirer l'arrêt
+Copied	Copié
+all colors	toutes les couleurs
+darkest	le plus sombre
+brightest	le plus clair
+Keep recolor preview	Garder l'aperçu de la recoloration
+The map shows the recolor also when this window is closed	La carte montre la recoloration aussi quand cette fenêtre est fermée
+One stop, every value 1, time 0 (no change of the colors)	Un arrêt, toutes les valeurs à 1, durée 0 (couleurs inchangées)
+Order one unit to build	Ordonner à une unité de construire
+order {unit} to build {building} at {where}	ordonner à {unit} de construire {building} à {where}
+morph {unit} into {type}	transformer {unit} en {type}
+Make a unit train a unit type	Faire entraîner un type d'unité à une unité
+make {unit} train {type}	faire entraîner {type} à {unit}
+Put a unit in a control group	Mettre une unité dans un groupe de contrôle
+put {unit} in {player}'s control group {group}, place {slot}	mettre {unit} dans le groupe de contrôle {group} de {player}, place {slot}
+Turn a location around another	Tourner un emplacement autour d'un autre
+turn {where} around {center} by {a}	tourner {where} autour de {center} de {a}
+Fire a weapon from a place to a place	Tirer une arme d'un lieu vers un lieu
+fire a {attacker} of {player} from {src} at a {target} at {dst}	tirer un {attacker} de {player} depuis {src} sur un {target} à {dst}
+Units a player has at a location	Unités d'un joueur à un emplacement
+how many {unit} {player} has at {where}	combien de {unit} {player} a à {where}
+Distance between two locations	Distance entre deux emplacements
+the distance from {a} to {b}	la distance de {a} à {b}
+Distance between two points	Distance entre deux points
+the distance from x {x1}, y {y1} to x {x2}, y {y2}	la distance de x {x1}, y {y1} à x {x2}, y {y2}
+Direction between two locations	Direction entre deux emplacements
+the direction from {a} to {b}	la direction de {a} à {b}
+A unit casts an order on a point	Une unité lance un ordre sur un point
+{unit} casts {order} on a point less than {range} pixels away; put {unitloc} on it and {pointloc} on the point	{unit} lance {order} sur un point à moins de {range} pixels ; mettre {unitloc} sur elle et {pointloc} sur le point
+A unit casts an order on a unit	Une unité lance un ordre sur une unité
+{unit} casts {order} on a unit less than {range} pixels away; put {unitloc} on it and {pointloc} on the target	{unit} lance {order} sur une unité à moins de {range} pixels ; mettre {unitloc} sur elle et {pointloc} sur la cible
+Key:	Touche:
+Player 1 to Player 8	Joueur 1 à Joueur 8
+Brush: paint with the brush size and shape. Drag to paint more.	Pinceau : peint avec la taille et la forme du pinceau. Faites glisser pour peindre plus.
+Rectangle: drag from one corner to the other. Hold Shift for a square.	Rectangle : faites glisser d'un coin à l'autre. Maintenez Maj pour un carré.
+Fill: click to fill the connected tiles that have the same fog. Shift+click fills every tile. A click in the selection fills the selection.	Remplissage : cliquez pour remplir les cases connectées qui ont le même brouillard. Maj+clic remplit toutes les cases. Un clic dans la sélection remplit la sélection.
+1 to 9	1 à 9
+Fill every tile	Remplir toutes les cases
+Paint fog	Peindre le brouillard
+Erase fog	Effacer le brouillard
+Paint fog: add fog of war to the tiles that you paint, for the players that you select under the tools. A tile with fog is black in the game until a unit of that player sees it.	Peindre le brouillard : ajoute du brouillard de guerre aux cases peintes, pour les joueurs que vous sélectionnez sous les outils. Une case avec du brouillard est noire dans le jeu jusqu'à ce qu'une unité de ce joueur la voie.
+Erase fog: remove the fog of war from the tiles that you paint, for the players that you select under the tools. These tiles are explored when the game starts: their terrain shows, gray.	Effacer le brouillard : retire le brouillard de guerre des cases peintes, pour les joueurs que vous sélectionnez sous les outils. Ces cases sont explorées au début de la partie : leur terrain se voit, en gris.
+Players: the players whose fog of war the tool changes. Click to select one or more players. The keys 1 to 8 add or remove a player, and 9 selects all 8.	Joueurs : les joueurs dont l'outil change le brouillard de guerre. Cliquez pour sélectionner un ou plusieurs joueurs. Les touches 1 à 8 ajoutent ou retirent un joueur, et 9 sélectionne les 8.
+Resize on the map	Redimensionner sur la carte
+Enter: change the size. Esc: cancel.	Entrée : changer la taille. Échap : annuler.
+ (protected map, view only)	 (carte protégée, lecture seule)
+ (the map shows what they see)	 (la carte montre ce que cette personne voit)
+ (you)	 (vous)
+ You keep your copy of the map. Save it to keep the changes.	 Vous gardez votre copie de la carte. Enregistrez-la pour garder les modifications.
+ has this location selected too	 a aussi sélectionné cet emplacement
+ has this unit selected too	 a aussi sélectionné cette unité
+ min ago	 min auparavant
+ s ago	 s auparavant
+ requests edit access.	 demande l'accès en modification.
+ requests view access.	 demande l'accès en lecture.
+Make 	Faire de 
+ the host of the session? You leave the session. You keep your map, and the others stay in the session.	 l'hôte de la session ? Vous quittez la session. Vous gardez votre carte, et les autres restent dans la session.
+%u minerals (%d), %u gas (%d), %d tiles	%u minéraux (%d), %u gaz (%d), %d tuiles
+&Credits	&Crédits
+&Invite…	&Inviter…
+&Join session…	&Rejoindre une session…
+&Ping here	&Signaler ici
+(no file name)	(pas de nom de fichier)
+. Move the map to stop.	. Déplacez la carte pour arrêter.
+1 result	1 résultat
+ results	 résultats
+A session is open. Leave it first.	Une session est ouverte. Quittez-la d'abord.
+Canceling…	Annulation…
+Cannot connect to scmscx.com. Check the internet connection.	Impossible de se connecter à scmscx.com. Vérifiez la connexion Internet.
+Cannot write the map into 	Impossible d'écrire la carte dans 
+Co&llaborative editing (experimental)	Édition co&llaborative (expérimental)
+Colla&borators on the minimap	Colla&borateurs sur la minicarte
+Collaboration	Collaboration
+Collaborative editing	Édition collaborative
+Collaborative editing (experimental)	Édition collaborative (expérimental)
+Collaborative editing (experimental): Map layers are not shared	Édition collaborative (expérimental) : les calques de la carte ne sont pas partagés
+Collaborative editing (experimental): invited users edit the map only	Édition collaborative (expérimental) : les utilisateurs invités modifient uniquement la carte
+Collaborative editing is not available on this system yet.	L'édition collaborative n'est pas encore disponible sur ce système.
+Connect to the server	Se connecter au serveur
+Connecting to 	Connexion à 
+Connecting…	Connexion…
+Copied the edit invite link	Lien d'invitation en modification copié
+Copied the view invite link	Lien d'invitation en lecture copié
+Copy edit link	Copier le lien de modification
+Copy view link	Copier le lien de lecture
+Could not change the server	Impossible de changer de serveur
+Could not join the session	Impossible de rejoindre la session
+Could not start the session	Impossible de démarrer la session
+Decline	Refuser
+Display name	Nom d'affichage
+Display name in the session	Nom d'affichage dans la session
+Download and open	Télécharger et ouvrir
+Download canceled.	Téléchargement annulé.
+Downloaded to 	Téléchargé dans 
+Downloading…	Téléchargement…
+Downloading… 	Téléchargement… 
+Drag: move the map's content	Glisser : déplacer le contenu de la carte
+Drag: the bottom edge	Glisser : le bord inférieur
+Drag: the bottom left corner	Glisser : le coin inférieur gauche
+Drag: the bottom right corner	Glisser : le coin inférieur droit
+Drag: the left edge	Glisser : le bord gauche
+Drag: the right edge	Glisser : le bord droit
+Drag: the top edge	Glisser : le bord supérieur
+Drag: the top left corner	Glisser : le coin supérieur gauche
+Drag: the top right corner	Glisser : le coin supérieur droit
+Edit > Resize map: drag the map's edges on the map itself (one undo step)	Éditer > Redimensionner la carte : faites glisser les bords de la carte sur la carte elle-même (une seule étape d'annulation)
+Editors can change terrain, units, doodads, sprites and locations. Each person keeps a local copy of the map, also after you remove them.	Les éditeurs peuvent modifier le terrain, les unités, les décors, les sprites et les emplacements. Chaque personne garde une copie locale de la carte, même après que vous l'avez retirée.
+End session	Terminer la session
+End the session for all participants?	Terminer la session pour tous les participants ?
+Fog of war: %ls	Brouillard de guerre : %ls
+Fog of war: %ls. Added fog to %d tiles.	Brouillard de guerre : %ls. Brouillard ajouté sur %d tuiles.
+Fog of war: %ls. Added fog to 1 tile.	Brouillard de guerre : %ls. Brouillard ajouté sur 1 tuile.
+Fog of war: %ls. Removed fog from %d tiles.	Brouillard de guerre : %ls. Brouillard retiré de %d tuiles.
+Fog of war: %ls. Removed fog from 1 tile.	Brouillard de guerre : %ls. Brouillard retiré de 1 tuile.
+Fog of war: %ls. These tiles have fog already.	Brouillard de guerre : %ls. Ces tuiles ont déjà du brouillard.
+Fog of war: %ls. These tiles have no fog.	Brouillard de guerre : %ls. Ces tuiles n'ont pas de brouillard.
+Following 	Suivi de 
+For new sessions. The default value is collab.stardraft.app.	Pour les nouvelles sessions. La valeur par défaut est collab.stardraft.app.
+Get the map	Recevoir la carte
+Import &from SCMSCX…	Importer &depuis SCMSCX…
+Import from SCMSCX	Importer depuis SCMSCX
+Invite link	Lien d'invitation
+Invite people to edit this map with you (collaborative editing, experimental)	Inviter des personnes à modifier cette carte avec vous (édition collaborative, expérimental)
+Join a collaborative editing session with an invite link (experimental)	Rejoindre une session d'édition collaborative avec un lien d'invitation (expérimental)
+Join request	Demande d'accès
+Join session…	Rejoindre une session…
+Joined the session of 	Session rejointe : 
+Joining the session	Connexion à la session
+Leave session	Quitter la session
+Let people in without asking	Laisser entrer sans demander
+Live · 	En direct · 
+ people	 personnes
+Editing 	Modification de la carte de 
+Viewing 	Consultation de la carte de 
+'s map	
+Make host	Désigner comme hôte
+Make host…	Désigner comme hôte…
+Make new links	Créer de nouveaux liens
+New ground: 	Nouveau sol : 
+No maps match the search.	Aucune carte ne correspond à la recherche.
+No messages yet. Write to the others in the session here.	Pas encore de messages. Écrivez ici aux autres personnes de la session.
+No session	Aucune session
+Only a Terran SCV, a Zerg Drone or a Protoss Probe builds with this block. For other units, it does nothing	Seul un VCS terran, un drone zerg ou une sonde protoss construit avec ce bloc. Pour les autres unités, il ne fait rien
+Only a Zerg Larva, a Zerg Egg or a Zerg Cocoon morphs with this block. For other units, it does nothing	Seule une larve, un œuf ou un cocon zerg se transforme avec ce bloc. Pour les autres unités, il ne fait rien
+Options…	Options…
+P&si power	Énergie p&sionique
+People	Personnes
+Psi power is hidden	L'énergie psionique est masquée
+Psi power shows the game's rule only: in Mod support mode other units give power too, so it shows nothing	L'énergie psionique montre uniquement la règle du jeu : en mode prise en charge des mods, d'autres unités donnent aussi de l'énergie, donc elle n'affiche rien
+Psi power: light blue buildings have power from a Pylon of their owner, red buildings have no power	Énergie psionique : les bâtiments bleu clair sont alimentés par un pylône de leur propriétaire, les bâtiments rouges ne sont pas alimentés
+Recent changes	Modifications récentes
+Reconnecting…	Reconnexion…
+Reset invite links	Réinitialiser les liens d'invitation
+Reset links…	Réinitialiser les liens…
+Reset the invite links	Réinitialiser les liens d'invitation
+Reset the invite links? The old links stop working. The people in the session stay.	Réinitialiser les liens d'invitation ? Les anciens liens ne fonctionneront plus. Les personnes de la session restent.
+Resi&ze map	Redimensionner la &carte
+Resize map	Redimensionner la carte
+Resize map: drag the edges or the corners; drag inside to move the map's content. Enter: change the size. Esc: cancel.	Redimensionner la carte : faites glisser les bords ou les coins ; faites glisser à l'intérieur pour déplacer le contenu de la carte. Entrée : changer la taille. Échap : annuler.
+Resize map: the map keeps its size	Redimensionner la carte : la carte garde sa taille
+S&tars in space	É&toiles dans l'espace
+Safety code: 	Code de sécurité : 
+Say something	Écrivez quelque chose
+Search maps on scmscx.com	Rechercher des cartes sur scmscx.com
+Session: connecting…	Session : connexion…
+Session: waiting for participants	Session : en attente de participants
+Set edit	Autoriser la modification
+Set view	Lecture seule
+Show the collaborative editing session	Afficher la session d'édition collaborative
+Show the place on the map	Afficher l'endroit sur la carte
+Someone	Quelqu'un
+Space platform	Space Platform
+Stop following	Arrêter de suivre
+Stop following 	Arrêter de suivre 
+Stopped following	Suivi arrêté
+The download stopped before the end. Try again.	Le téléchargement s'est arrêté avant la fin. Réessayez.
+The file from scmscx.com is not a StarCraft map.	Le fichier de scmscx.com n'est pas une carte StarCraft.
+The host sees the same code. If the codes are not the same, cancel.	L'hôte voit le même code. Si les codes ne sont pas identiques, annulez.
+The invite links are not ready yet	Les liens d'invitation ne sont pas encore prêts
+The map is protected: it cannot be copied from	La carte est protégée : impossible de copier depuis elle
+The map is protected: it cannot be shared	La carte est protégée : impossible de la partager
+The map is protected: it is view only, and it cannot be saved, exported or copied from	La carte est protégée : elle est en lecture seule, et impossible de l'enregistrer, de l'exporter ou de copier depuis elle
+The map is protected: its data and terrain cannot be copied	La carte est protégée : ses données et son terrain ne peuvent pas être copiés
+The map is shared: its size cannot change while the session is open	La carte est partagée : sa taille ne peut pas changer tant que la session est ouverte
+The map's tileset: a change goes into the map at once (one undo step)	Le jeu de tuiles de la carte : une modification s'applique à la carte immédiatement (une seule étape d'annulation)
+The name that the other people in a session see	Le nom que voient les autres personnes d'une session
+The newest maps on scmscx.com	Les cartes les plus récentes sur scmscx.com
+The same code shows on their computer. Compare the codes if you do not know who sent the request.	Le même code s'affiche sur son ordinateur. Comparez les codes si vous ne savez pas qui a envoyé la demande.
+This program hosts a session, so it cannot join one. An invite link opens the StarDraft that runs first. To try a session on one computer, paste the link in the other program: File > Collaborative editing > Join session.	Ce programme héberge une session, il ne peut donc pas en rejoindre une. Un lien d'invitation ouvre le StarDraft lancé en premier. Pour essayer une session sur un seul ordinateur, collez le lien dans l'autre programme : Fichier > Édition collaborative > Rejoindre une session.
+This version of StarDraft cannot join collaborative editing sessions	Cette version de StarDraft ne peut pas rejoindre de sessions d'édition collaborative
+Uploaded 	Envoyé 
+Changed 	Modifié 
+Verification code: 	Code de vérification : 
+Wait for the host to let you in	Attendre que l'hôte vous laisse entrer
+Waiting for people	En attente de personnes
+Waiting for the host…	En attente de l'hôte…
+scmscx.com does not have this map file ready. Try again later.	scmscx.com n'a pas encore ce fichier de carte prêt. Réessayez plus tard.
+scmscx.com sent an answer that StarDraft cannot read.	scmscx.com a envoyé une réponse que StarDraft ne peut pas lire.
+scmscx.com sent an error (HTTP 	scmscx.com a envoyé une erreur (HTTP 

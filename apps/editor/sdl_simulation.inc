@@ -1,6 +1,7 @@
-// Experimental (branch experimental-simulation, STARDRAFT_SIMULATION): Tools > Simulate mining and Simulate
-// combat of the selected units. StarDraft's simulation (tools/sim/sim.h) runs a game of the open map (its unsaved edits too)
-// live on the map: its units move, mine and fight in place of the map's units, at the game's speed (Fastest) times the
+// Experimental (branch experimental-simulation, STARDRAFT_SIMULATION): Tools > Simulate mining, Simulate rush distance
+// and Simulate combat of the selected units. The simulation bar's engine (tools/map_lab/bar_sim.h: mining and rush
+// distance on the Map Simulation engine, combat on StarDraft's own engine, tools/sim/sim.h) runs a game of the open map
+// (its unsaved edits too) live on the map: its units move, mine and fight in place of the map's units, at the game's speed (Fastest) times the
 // bar's speed. The bar at the top of the map says what runs; Cancel (or Esc) ends it and the map shows again; at the
 // end the bar has the result, Report the whole report and Close.
 
@@ -8,6 +9,7 @@
 
 #include "../../tools/sim/sim.h"
 #include "../../tools/sim/sim_data.h"
+#include "../../tools/map_lab/bar_sim.h"
 
 #include <atomic>
 #include <chrono>
@@ -21,7 +23,14 @@
 
 void sfxPlayOnce(int sfx);  // (sdl_data.inc)
 void simulateCombatOf(std::set<int> selected);  // (below: a fight of these units)
+void simMiningControlsFrame();
+void simHideMiningControls();
+draw::View* simMiningOverlayView();
+void simInvalidateMiningControls();
+std::wstring simBaseReportName(const sim::MiningBase& b, size_t k, bool start);  // (sdl_mining_panel.inc)
 bool sdlSfxLoad(int sfx, SDL_AudioSpec& spec, std::vector<Uint8>& pcm);
+float mapTextScale();  // (core/map_scene.inc)
+
 namespace {
 
 // The simulator (made when a simulation first starts). Only used once simReady() is true.
@@ -31,16 +40,25 @@ bool gSimReady = false;
 
 struct LiveSim {
     bool shown = false;  // the bar shows: a game runs, or ended and shows its end
+    bool playing = false;  // the game runs (Play); a new game waits at its start until Play (Space)
     bool combat = false, done = false;
+    bool rush = false;  // rush distance (combat false)
     const Editor* ed = nullptr;  // the map it runs on (another tab, or the map closed: it ends)
     float speed = 1;             // the game's speed times this (kSimSpeeds)
-    bool skipping = false;       // Skip to the end: the game runs as fast as it can, a few milliseconds a window frame
+    bool skipping = false;       // the game runs on the skip's thread, as fast as it can (simRunAhead)
+    bool toEnd = false;          // ... to its end (Skip to the end); else to a frame (Restart, the timeline)
     bool behind = false;         // the game cannot keep up with the speed (the bar shows the spinner)
     std::chrono::steady_clock::time_point last;
     double due = 0;  // frames due (parts of a frame)
     int players[2] = {0, 1};
     std::map<int, std::wstring> unitNames;
     int bases = 0, workers = 0;
+    bool perField = false;  // mining: `workers` for each mineral field (else for each base)
+    int boostFailed = 0;    // mining: the boost searches that could not start (a bit for each kind)
+    uint32_t seed = 0;  // mining: the random races' seed (a new game time keeps it)
+    int fog = -1;  // rush distance: whose vision the map shows (the fog of war; the gear's Fog of war): -1 none,
+                   // sim::kAllPlayers all, kFogPlayers the players of fogPlayers
+    int fogPlayers = 0;  // rush distance's fog of war, Specific players: a bit for each player (0 to 11) whose vision shows
     std::wstring endText, report;
     std::wstring result;  // the bar's few words at the end (Player 2 wins, 4066 minerals a minute)
     // How the game started (Restart and the timeline start it again: the game is the same each time).
@@ -64,10 +82,11 @@ std::map<std::string, Bytes> simDataFiles() {
     return sim::dataFilesForMap(gState.data, gState.ed->chk(), std::move(project));
 }
 
-// A new simulator for each game, with the data of this map (simDataFiles).
-bool simReady() {
+// A new simulator for each game, with the data of this map (simDataFiles). `classic`: StarDraft's own engine for all
+// (the mining of a Cosmonarchy BW map: the Map Simulation engine reads only the game's units).
+bool simReady(bool classic) {
     std::string err;
-    gSim_ = sim::createSimulator();
+    gSim_ = classic ? sim::createSimulator() : maplab::createBarSimulator();
     if (!gSim_) {
         if (gRoot) msgbox::ask(*gRoot, L"Simulation", L"The simulation engine is not in this build yet.", {L"OK"}, msgbox::Icon::Info);
         return false;
@@ -133,7 +152,7 @@ std::vector<std::pair<int, int>> gSimCombatPlaced;  // the fight's placed units 
 // Skip to the end runs the game on a thread of its own, as fast as the computer can: the window shows the last
 // picture and a spinner meanwhile, and touches the engine only through these (simSkipFrame: the game's frame).
 std::thread gSimSkipThread;
-std::atomic<bool> gSimSkipStop{false}, gSimSkipEnded{false};
+std::atomic<bool> gSimSkipStop{false}, gSimSkipEnded{false}, gSimSkipReached{false};  // (reached: the frame of a seek)
 std::atomic<int> gSimSkipFrame{0};
 bool simSkipRunning() { return gSimSkipThread.joinable(); }
 bool simSkipJoin();
@@ -146,7 +165,7 @@ bool simSkipJoin() {
     gSimSkipStop = true;
     gSimSkipThread.join();
     if (gSim_) simEngine().setFastForward(false);  // (the pictures and sounds again)
-    gSimSkipStop = false;
+    gSimSkipStop = false, gSimSkipReached = false;
     return gSimSkipEnded.exchange(false);
 }
 
@@ -157,8 +176,319 @@ const std::vector<sim::LiveImage>& simImages() {
     return gSimLastImages;
 }
 
+// Rush distance's unit (the gear's Unit; the setting SimRushUnit: a units.dat number, -1 the worker of the race, the
+// default). Any unit that can walk or fly: not a building, a turret, a resource or a unit that cannot be hit (a beacon,
+// a start location, Map Revealer).
+bool simRushUnitFits(int type) {
+    if (type == -1) return true;
+    if (!gState.ed || type < 0 || type >= int(gState.ed->unitTypes().size())) return false;
+    const uint32_t no = UnitFlag::Building | UnitFlag::Subunit | UnitFlag::ResourceContainer | UnitFlag::Invincible;
+    return !(gState.ed->unitTypes()[uint16_t(type)].flags & no);
+}
+int simRushUnit() {
+    int u = -1;
+    prefs::number(L"SimRushUnit", u, -1, 227);
+    return simRushUnitFits(u) ? u : -1;
+}
+// The gear's Unit submenu: each race's units that its players train (as units.dat numbers them), after the worker.
+struct RushRaceUnits {
+    const wchar_t* race;
+    std::vector<int> units;
+};
+const RushRaceUnits kRushRaceUnits[] = {
+    {L"Terran", {0, 32, 34, 1, 2, 3, 5, 8, 11, 9, 58, 12}},       // Marine, Firebat, Medic, Ghost, Vulture, Goliath, Siege Tank, Wraith, Dropship, Science Vessel, Valkyrie, Battlecruiser
+    {L"Protoss", {65, 66, 67, 61, 68, 63, 83, 69, 84, 70, 60, 71, 72}},  // Zealot, Dragoon, High and Dark Templar, Archon, Dark Archon, Reaver, Shuttle, Observer, Scout, Corsair, Arbiter, Carrier
+    {L"Zerg", {37, 38, 103, 39, 46, 42, 43, 47, 44, 62, 45}},       // Zergling, Hydralisk, Lurker, Ultralisk, Defiler, Overlord, Mutalisk, Scourge, Guardian, Devourer, Queen
+};
+// Rush distance between two points (the gear's Start and end: Two points of the map): the
+// points (map pixels) on the map that they were picked on, kept while the rush starts again; on: the rush uses them.
+struct RushPoints {
+    bool on = false;
+    const Editor* ed = nullptr;
+    std::pair<int, int> from, to;
+} gRushPoints;
+int gRushDrag = 0;  // the point that a drag on the map moves: 1 A (the start point), 2 B (the end point); 0 none
+std::pair<float, float> gRushDragGrip;  // the press's place less the point's (window pixels): the point keeps it to the mouse
+std::pair<int, int> gRushDragFrom;     // the point where the drag started (a release there: no new rush)
+// The two points at their first use on a map: A at the first start location and B at the next (by player), else a
+// quarter of the map's width left and right of its middle.
+RushPoints simRushDefaultPoints() {
+    RushPoints p;
+    if (!gState.ed) return p;
+    const Editor& ed = *gState.ed;
+    std::vector<std::pair<int, std::pair<int, int>>> starts;  // (player, place)
+    for (const Unit& u : ed.units())
+        if (u.type == 214) starts.push_back({u.owner, {u.x, u.y}});
+    std::sort(starts.begin(), starts.end());
+    const int w = ed.width() * 32, h = ed.height() * 32;
+    p.on = true, p.ed = &ed;
+    p.from = starts.size() >= 2 ? starts[0].second : std::pair<int, int>{w / 4, h / 2};
+    p.to = starts.size() >= 2 ? starts[1].second : std::pair<int, int>{w * 3 / 4, h / 2};
+    return p;
+}
+// The point (1 A, 2 B) under the window point (x, y), or 0: the markers' boxes (simTrails) and a little room.
+constexpr float kRushPinHalf = 9, kRushPinHeight = 20;  // the pins' half width at the top, and their height (screen pixels)
+// The last two points on each map's editor (the rush from the start locations does not change them).
+RushPoints gRushLastPoints;
+int simRushMarkerAt(int x, int y) {
+    if (!gSim.shown || !gSim.rush || !gRushPoints.on || gRushPoints.ed != gState.ed.get()) return 0;
+    const float zoom = std::max(0.01f, gState.zoom), u = float(scale(100)) / 100;
+    for (int n : {2, 1}) {  // (B over A, as drawn): the triangle and a little room
+        const std::pair<int, int>& at = n == 1 ? gRushPoints.from : gRushPoints.to;
+        const float sx = (float(at.first) - gState.camX) * zoom, sy = (float(at.second) - gState.camY) * zoom;
+        if (std::abs(float(x) - sx) <= (kRushPinHalf + 4) * u && float(y) >= sy - (kRushPinHeight + 4) * u && float(y) <= sy + 4 * u) return n;
+    }
+    return 0;
+}
+std::wstring simUnitName(int type);  // (below: the unit's name in the map)
+
+// A value on the map at (x, y) in map pixels: the UI font on a dark box, the same size at each zoom. `field`: a mineral
+// field's label, only when the field is high enough on the screen for it.
+void simPaintMapValue(draw::Canvas& c, draw::Rect view, float x, float y, const std::wstring& text, draw::Color color, bool field = false) {
+    const auto old = c.setFont(c.font({draw::Face::Ui, scale(12)}));
+    const int h = c.metrics().height, pad = scale(3), w = c.measure(text);
+    if (field && 32 * gState.zoom < h + scale(2)) return c.setFont(old), void();
+    const int sx = view.left + int(std::lround((x - gState.camX) * gState.zoom));
+    const int sy = view.top + int(std::lround((y - gState.camY) * gState.zoom));
+    const draw::Rect box{sx - w / 2 - pad, sy - h / 2 - scale(1), sx + (w + 1) / 2 + pad, sy + (h + 1) / 2 + scale(1)};
+    if (box.right > view.left && box.left < view.right && box.bottom > view.top && box.top < view.bottom) {
+        c.roundBox(box, draw::rgb(16, 23, 27), draw::rgb(66, 80, 83), float(scale(3)));
+        c.text(box, text, color, draw::kCenter | draw::kMiddle);
+    }
+    c.setFont(old);
+}
+
+// Rush distance: each worker's way so far (a place each 8 pixels), a line in its player's color (a copy, kept while a
+// skip runs).
+std::vector<sim::RushRoute> gSimRoutes;
+void simTrails(render::Scene&) {
+    if (!simSkipRunning()) gSimRoutes = simEngine().rushResult();  // (drawn over the map by simPaintRush)
+}
+// The ways and the two points over the map, smoothed (antialiased) as the UI's icons, on the map view's canvas (the
+// map's renderer draws no smooth lines): each way a 2 pixel line in its player's color with a dark edge under it; A
+// and B as pins, green (the start) and red (the end): a triangle with a flat top, its tip on the point, a white rim
+// and a dark edge. In window pixels, as large at any zoom (a held pin a little larger).
+bool simFogShows(int player);  // (below: the ways that the fog of war in use shows)
+void simPaintRush(draw::Canvas& c, draw::Rect view) {
+    if (!gSim.rush || !gState.ed) return;
+    using P = draw::Canvas::PointF;
+    const float zoom = std::max(0.01f, gState.zoom), u = float(scale(100)) / 100;
+    auto at = [&](std::pair<int, int> w) { return P{(float(w.first) - gState.camX) * zoom, (float(w.second) - gState.camY) * zoom}; };
+    auto color = [](uint32_t rgba) { return draw::rgb(int(rgba >> 24), int(rgba >> 16 & 255), int(rgba >> 8 & 255)); };
+    for (const sim::RushRoute& r : gSimRoutes) {
+        if (gRushDrag) break;  // (no ways while a point moves)
+        if (r.path.size() < 2 || !simFogShows(r.from)) continue;
+        // (a start location's route: its player's color; the routes between two points: each unit its own)
+        const draw::Color line = color(playerRgba(r.from >= 0 ? std::clamp(r.from, 0, 11) : int(&r - gSimRoutes.data()) % 12, 255));
+        // The way's points in the window, at least 2 pixels apart (zoomed out, the path's places each 8 map pixels are
+        // closer), and only the parts in the view: a large map's 56 ways stay a few thousand lines.
+        std::vector<P> pts;
+        pts.reserve(r.path.size());
+        for (size_t k = 0; k < r.path.size(); ++k) {
+            const P q = at(r.path[k]);
+            if (!pts.empty() && k + 1 < r.path.size() && std::abs(q.x - pts.back().x) < 2 * u && std::abs(q.y - pts.back().y) < 2 * u) continue;
+            pts.push_back(q);
+        }
+        const float m = 4 * u;  // (the edge's width)
+        auto shown = [&](P a, P b) {
+            return std::max(a.x, b.x) >= float(view.left) - m && std::min(a.x, b.x) <= float(view.right) + m &&
+                   std::max(a.y, b.y) >= float(view.top) - m && std::min(a.y, b.y) <= float(view.bottom) + m;
+        };
+        for (int pass = 0; pass < 2; ++pass)  // (the dark edge first, then the color over it)
+            for (size_t k = 1; k < pts.size(); ++k)
+                if (shown(pts[k - 1], pts[k])) c.smoothLine(pts[k - 1], pts[k], pass ? line : draw::rgb(16, 16, 20), (pass ? 2.0f : 4.0f) * u, pass ? 255 : 110);
+    }
+    for (const sim::RushRoute& route : gSimRoutes) {  // (each walking worker's game time so far, beside it)
+        if (route.finished || (route.from >= 0 && !simFogShows(route.from))) continue;
+        char value[40];
+        std::snprintf(value, sizeof value, "%.2f s", route.frames * .042);
+        simPaintMapValue(c, view, float(route.currentX) + 18 / zoom, float(route.currentY) - 18 / zoom, widen(value), draw::rgb(234, 247, 255));
+    }
+    if (!gRushPoints.on || gRushPoints.ed != gState.ed.get()) return;
+    auto pin = [&](std::pair<int, int> point, draw::Color fill, bool held) {
+        const P tip = at(point);
+        const float g = held ? 1.15f : 1.0f, half = kRushPinHalf * u * g, height = kRushPinHeight * u * g;
+        auto tri = [&](float grow, float dy) {
+            return std::array<P, 3>{P{tip.x - half - grow * 1.6f, tip.y - height - grow + dy}, P{tip.x + half + grow * 1.6f, tip.y - height - grow + dy},
+                                    P{tip.x, tip.y + grow * 1.8f + dy}};
+        };
+        const auto edge = tri(3 * u, 1 * u), rim = tri(1.6f * u, 0), body = tri(0, 0);
+        c.smoothPolygon(edge.data(), 3, draw::rgb(16, 16, 20));
+        c.smoothPolygon(rim.data(), 3, draw::rgb(255, 255, 255));
+        c.smoothPolygon(body.data(), 3, fill);
+    };
+    pin(gRushPoints.from, draw::rgb(52, 199, 89), gRushDrag == 1);
+    pin(gRushPoints.to, draw::rgb(255, 69, 58), gRushDrag == 2);
+}
+
+// The values on the map (simPaintMapValue), made with the scene and painted with the bar.
+struct SimMapLabel {
+    float x, y;
+    std::string text;
+    uint32_t color;
+    bool field = false;  // a mineral field's label
+};
+std::vector<SimMapLabel> gSimMapLabels;
+int gSimGhostCount = 0;  // the guides' ghost workers in the scene (--script's simstate)
+// Mining: a number on each base's mineral field (the panel's Field labels, setting SimPatchMetric): the last trip of a
+// worker at the field in frames (delivery to delivery; none before its first trip), or the minerals it gives in a game
+// minute after the warm-up. A copy, kept while a skip runs.
+std::vector<sim::MiningBase> gSimFields;
+void simFieldLabels(render::Scene& s) {
+    (void)s;
+    if (!simSkipRunning()) gSimFields = simEngine().miningResult();
+    int metric = 0;
+    prefs::number(L"SimPatchMetric", metric, 0, 1);
+    std::set<std::pair<int, int>> labeled;  // the fields with a label
+    for (const sim::MiningBase& b : gSimFields) {
+        if (b.runs.empty() || !b.runs[0].placed) continue;
+        const sim::MiningRun& r = b.runs[0];
+        for (size_t f = 0; f < b.fields.size(); ++f) {
+            if (!labeled.insert(b.fields[f]).second) continue;  // (a field near two depots: the first base's label)
+            char value[48];
+            if (metric == 0) {
+                if (f >= r.fieldCycleFrames.size() || r.fieldCycleFrames[f] <= 0) continue;
+                std::snprintf(value, sizeof value, "%d", r.fieldCycleFrames[f]);
+            } else {
+                if (f >= r.fieldIncome.size()) continue;
+                std::snprintf(value, sizeof value, "%.1f", r.fieldIncome[f]);
+            }
+            gSimMapLabels.push_back({float(b.fields[f].first), float(b.fields[f].second), value, 0xFFF2B8FFu, true});
+        }
+    }
+}
+
+// The boost searches' guides on the map (the pull request's guide drawing, tools/map_lab/guide_geometry.h there, MIT):
+// a ring where a worker starts (position), a turn-back mark where a worker returns its cargo (cargo), and each cycle's
+// two commands as numbered arrows, in the worker's color (cycle); the part of the first command's way that the second
+// command cuts off is dotted. Each line has a dark line under it. A copy, kept while a skip runs.
+std::vector<sim::MiningGuide> gSimGuides;
+void simGuides(render::Scene& s) {
+    if (!simSkipRunning()) gSimGuides = simEngine().miningGuides();
+    const float zoom = std::max(0.01f, gState.zoom), k = 1 / zoom;
+    constexpr uint32_t kGold = 0xFFDA65FFu, kUnder = 0x101014F0u;
+    auto line = [&](float ax, float ay, float bx, float by, uint32_t color) {
+        render::RectDraw d;
+        d.x0 = ax, d.y0 = ay, d.x1 = bx, d.y1 = by, d.line = true;
+        d.thickness = 4, d.rgba = kUnder;
+        s.rects.push_back(d);
+        d.thickness = 2, d.rgba = color;
+        s.rects.push_back(d);
+    };
+    auto colorOf = [](int worker) {
+        constexpr uint32_t colors[] = {0xFFB54CFFu, 0xFFEF75FFu, 0xFF91D0FFu, 0xC7F56BFFu, 0xFFA88BFFu, 0xE5ABFFFFu};
+        return colors[unsigned(worker) % 6];
+    };
+    for (const sim::MiningGuide& g : gSimGuides) {
+        static const wchar_t* const showKeys[3] = {L"SimShowPosition", L"SimShowCargo", L"SimShowCycle"};  // (Show guides)
+        if (g.kind < 0 || g.kind > 2) continue;
+        bool show = true;
+        prefs::flag(showKeys[g.kind], show);
+        if (!show) continue;
+        if (g.type >= 0 && g.type < int(gState.ed->unitTypes().size())) {  // (a ghost of the worker at its guide)
+            const auto ghost = makeUnit(gState.ed->unitTypes()[uint16_t(g.type)], uint8_t(std::clamp(g.owner, 0, 11)), uint16_t(g.x), uint16_t(g.y));
+            addUnitSprites(s, ghost, 0, 0, .4f);
+            ++gSimGhostCount;
+        }
+        const float x = float(g.x), y = float(g.y);
+        const uint32_t color = colorOf(g.worker);
+        if (g.kind == 0) {
+            render::RectDraw ring;
+            ring.x0 = x - 10 * k, ring.y0 = y - 10 * k, ring.x1 = x + 10 * k, ring.y1 = y + 10 * k;
+            ring.rgba = kUnder, ring.thickness = 4;
+            s.rects.push_back(ring);
+            ring.rgba = kGold, ring.thickness = 2;
+            s.rects.push_back(ring);
+        } else if (g.kind == 1) {  // (the map's font has no arrow: the turn-back mark as lines)
+            line(x + 7 * k, y - 19 * k, x + 7 * k, y - 13 * k, kGold);
+            line(x + 7 * k, y - 13 * k, x - 6 * k, y - 13 * k, kGold);
+            line(x - 6 * k, y - 13 * k, x - 2 * k, y - 17 * k, kGold);
+            line(x - 6 * k, y - 13 * k, x - 2 * k, y - 9 * k, kGold);
+        } else if (g.kind == 2) {
+            float endX = float(g.targetX), endY = float(g.targetY);
+            if (g.stage == 1) {
+                const auto second = std::find_if(gSimGuides.begin(), gSimGuides.end(),
+                                                 [&](const sim::MiningGuide& o) { return o.kind == 2 && o.stage == 2 && o.worker == g.worker; });
+                if (second != gSimGuides.end()) {  // (the second command starts here: the rest of the first way dotted)
+                    endX = float(second->x), endY = float(second->y);
+                    const float dx = float(g.targetX) - endX, dy = float(g.targetY) - endY, length = std::hypot(dx, dy);
+                    if (length * zoom > 1) {
+                        const float ux = dx / length, uy = dy / length, stop = std::max(0.f, length - 9 * k);
+                        for (float d = 3 * k; d < stop; d += 6 * k) {
+                            const float tail = std::min(d + 1.5f * k, stop);
+                            line(endX + ux * d, endY + uy * d, endX + ux * tail, endY + uy * tail, color);
+                        }
+                    }
+                }
+            }
+            const float dx = endX - x, dy = endY - y, length = std::hypot(dx, dy);
+            if (length * zoom > 1) {
+                const float ux = dx / length, uy = dy / length, inset = std::min(9 * k, length * .25f);
+                const float tx = endX - ux * inset, ty = endY - uy * inset;
+                line(x, y, tx, ty, color);
+                line(tx, ty, tx - ux * 7 * k - uy * 4 * k, ty - uy * 7 * k + ux * 4 * k, color);
+                line(tx, ty, tx - ux * 7 * k + uy * 4 * k, ty - uy * 7 * k - ux * 4 * k, color);
+            }
+            gSimMapLabels.push_back({x, y - 14 * k, std::to_string(g.stage), color, false});
+        }
+    }
+}
+
+// The fog of war of rush distance (the gear's Fog of war): the map as the players' scouts see it, as the game draws it:
+// black where they have not been, darker where they saw before, clear where they see now: off, what all players see, or
+// what the checked players see (each tile: the most that one of them sees). None before the game plays (at 0:00 and
+// waiting for Play: the whole map). A copy, kept while a skip runs.
+constexpr int kFogPlayers = -3;  // (LiveSim::fog: the players of LiveSim::fogPlayers)
+// Whether the way of `player` (a start location's) shows with the fog of war in use.
+bool simFogShows(int player) {
+    return gSim.fog == -1 || gSim.fog == sim::kAllPlayers || (gSim.fog == kFogPlayers && player >= 0 && player < 12 && (gSim.fogPlayers >> player & 1));
+}
+std::wstring simPlayer(int player);  // (below: "Player 1")
+std::vector<uint8_t> gSimFog;
+int gSimFogW = 0, gSimFogH = 0;
+void simFog(render::Scene& s) {
+    if (!simSkipRunning()) {
+        if (gSim.fog != kFogPlayers) {
+            if (!simEngine().vision(gSim.fog, gSimFogW, gSimFogH, gSimFog)) gSimFog.clear();
+        } else {  // (the checked players together: each tile the most one of them sees)
+            gSimFog.clear();
+            std::vector<uint8_t> one;
+            int w = 0, h = 0;
+            for (int pl = 0; pl < 12; ++pl)
+                if ((gSim.fogPlayers >> pl & 1) && simEngine().vision(pl, w, h, one)) {
+                    if (gSimFog.empty()) gSimFog = one, gSimFogW = w, gSimFogH = h;
+                    else if (one.size() == gSimFog.size())
+                        for (size_t i = 0; i < one.size(); ++i) gSimFog[i] = std::max(gSimFog[i], one[i]);
+                }
+        }
+    }
+    if (gSimFog.size() != size_t(gSimFogW) * size_t(gSimFogH)) return;
+    for (int y = 0; y < gSimFogH; ++y)
+        for (int x = 0; x < gSimFogW;) {  // (a row's tiles of the same state: one rectangle)
+            const uint8_t t = gSimFog[size_t(y) * size_t(gSimFogW) + size_t(x)];
+            int end = x + 1;
+            while (end < gSimFogW && gSimFog[size_t(y) * size_t(gSimFogW) + size_t(end)] == t) ++end;
+            if (t != 2) {
+                render::RectDraw d;
+                d.x0 = float(x * 32), d.y0 = float(y * 32), d.x1 = float(end * 32), d.y1 = float(y * 32 + 32);
+                d.fill = true, d.rgba = t == 0 ? 0x000000FFu : 0x000000A0u;
+                s.rects.push_back(d);
+            }
+            x = end;
+        }
+}
+// The players whose scouts walk (the rush's start locations), in their order.
+std::vector<int> simFogPlayers() {
+    std::vector<int> out;
+    for (const sim::RushRoute& r : simSkipRunning() ? gSimRoutes : simEngine().rushResult())
+        if (r.from >= 0 && std::find(out.begin(), out.end(), r.from) == out.end()) out.push_back(r.from);
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
 // The live game's images in place of the map's units and sprites (core/map_scene.inc: gLiveScene).
 void simScene(render::Scene& s) {
+    gSimMapLabels.clear(), gSimGhostCount = 0;
     if (!gState.ed) return;
     UnitSprites& sp = gState.ed->unitSprites();
     const std::vector<sim::LiveImage>& images = simImages();
@@ -187,6 +517,9 @@ void simScene(render::Scene& s) {
         if (li.order == 0 && !d.shadow) addImage(s, d);
         else s.sprites.push_back(d);
     }
+    if (gSim.rush && gSim.fog != -1 && (gSim.playing || (simSkipRunning() ? gSimSkipFrame.load() : simEngine().frame()) > 0)) simFog(s);  // (before Play: the whole map)
+    if (gSim.rush) simTrails(s);
+    else if (!gSim.combat) simGuides(s), simFieldLabels(s);
 }
 
 // The minimap's dots of the live game: each sprite's main image (not shadows, overlays, or the remnants under the
@@ -217,6 +550,7 @@ bool simMinimap(std::vector<MinimapDot>& dots) {
 }
 
 void simRedraw() {
+    simInvalidateMiningControls();
     gState.dirty = true;
     if (gRoot) gRoot->map.invalidate(), gRoot->minimap.invalidate();
     invalidateMapView();
@@ -368,7 +702,9 @@ SimReportView gSimReport;
 std::wstring gSimTitle, gSimLine;  // the report's title and the line under it
 SimDoc gSimDoc;
 
+void simMakeReport();
 void simShowReport() {
+    if (gSim.shown && !gSim.done && !simSkipRunning()) simMakeReport();  // (the mining plays on: its numbers now)
     gSimReport.set(gSimTitle, gSimLine, gSimDoc);
     if (gSimReport.open || !gRoot || !gHost) return;
     changelog::setHtmlHooks(!gSilent);  // (the HTML view's measuring canvas)
@@ -390,6 +726,7 @@ std::wstring simOf(int part, int all) {
 std::wstring simUnitName(int type) {
     const auto n = gSim.unitNames.find(type);
     if (n != gSim.unitNames.end()) return n->second;
+    if (gState.ed && type >= 0 && type < 228) return widen(gState.ed->unitTypes().statText(uint32_t(type)));  // (the map's name of it)
     wchar_t b[64];
     std::swprintf(b, 64, tr(L"Unit %d"), type);
     return b;
@@ -413,9 +750,8 @@ std::wstring simAfter(const std::wstring& result, const std::wstring& secs) {
 }
 
 // The end: the result in the bar, the report for Report.
-void simEnd() {
+void simMakeReport() {
     sim::Simulator& e = simEngine();
-    gSim.done = true;
     gSimDoc = SimDoc{};
     if (!e.liveError().empty()) {
         const std::wstring err = widen(e.liveError());
@@ -598,6 +934,37 @@ void simEnd() {
         side(b, gSim.players[1], r.b);
         d.para(tr(L"Fastest, no upgrades or research; each side attack-moves to the other's middle, for 2 game minutes at most."), true);
         gSim.report = gSimTitle + L"\r\n" + gSimLine + L"\r\n" + d.text;
+    } else if (gSim.rush) {
+        const std::vector<sim::RushRoute> routes = e.rushResult();
+        SimDoc& d = gSimDoc;
+        std::vector<std::vector<std::wstring>> rows;
+        double fastest = -1, slowest = -1;
+        for (const sim::RushRoute& r : routes) {
+            const double secs = r.frames * 0.042;
+            auto end = [](int player, int x, int y) {  // (a start location's player, or a point's tile)
+                return player >= 0 ? simPlayer(player) : std::to_wstring(x / 32) + L", " + std::to_wstring(y / 32);
+            };
+            rows.push_back({end(r.from, r.fromX, r.fromY), end(r.to, r.toX, r.toY), simUnitName(r.unit), r.reached ? tr(L"Reached") : tr(L"Not reached"),
+                            simNum(secs, 1), simNum(r.distance)});
+            if (!r.reached) continue;
+            fastest = fastest < 0 ? secs : std::min(fastest, secs);
+            slowest = std::max(slowest, secs);
+        }
+        wchar_t txt[1024];
+        if (fastest < 0) {
+            gSim.result = tr(L"No unit reached its end");
+            gSimTitle = tr(L"Rush distance: no unit reached its end");
+        } else {
+            std::swprintf(txt, 1024, tr(L"%ls to %ls game seconds"), simNum(fastest, 1).c_str(), simNum(slowest, 1).c_str());
+            gSim.result = txt;
+            std::swprintf(txt, 1024, tr(L"Rush distance: %ls to %ls game seconds"), simNum(fastest, 1).c_str(), simNum(slowest, 1).c_str());
+            gSimTitle = txt;
+        }
+        gSim.endText = gSim.result;
+        gSimLine = gRushPoints.on ? tr(L"Each unit goes from A to B, at Fastest")
+                                  : tr(L"Each unit goes from each start location to each other start location, at Fastest");
+        d.table({tr(L"From"), tr(L"To"), tr(L"Unit"), tr(L"Result"), tr(L"Game seconds"), tr(L"Distance (pixels)")}, rows, 4);
+        gSim.report = gSimTitle + L"\r\n" + gSimLine + L"\r\n" + d.text;
     } else {
         const std::vector<sim::MiningBase> bases = e.miningResult();
         std::wstring summary;
@@ -605,46 +972,41 @@ void simEnd() {
         std::vector<std::vector<std::wstring>> rows;
         std::vector<std::wstring> tripHead = {tr(L"Field")};
         std::vector<const sim::MiningRun*> runs;
-        double minerals = 0, gas = 0;
+        double minerals = 0;
+        bool unplaced = false;  // a base with no room for its depot and workers
+        int workers = 0;
         wchar_t txt[1024];
         for (size_t k = 0; k < bases.size(); ++k) {
             const sim::MiningBase& b = bases[k];
             if (b.runs.empty()) continue;
             const sim::MiningRun& r = b.runs[0];
-            std::swprintf(txt, 1024, tr(L"Base %d"), int(k) + 1);
-            const std::wstring base = txt;
-            std::wstring label = base;
-            if (b.startLocation) {
-                std::swprintf(txt, 1024, tr(L"Base %d (start)"), int(k) + 1);
-                label = txt;
-            }
+            const std::wstring base = simBaseReportName(b, k, false), label = simBaseReportName(b, k, true);  // (the panel's names)
             const wchar_t* race = r.race == sim::Zerg ? tr(L"Zerg") : r.race == sim::Protoss ? tr(L"Protoss") : tr(L"Terran");
             rows.push_back({label, race, std::to_wstring(b.x / 32) + L", " + std::to_wstring(b.y / 32),
-                            std::to_wstring(b.fields.size()), simNum(r.mineralsPerMinute), simNum(r.gasPerMinute)});
-            minerals += r.mineralsPerMinute, gas += r.gasPerMinute;
+                            r.placed ? std::to_wstring(b.fields.size()) : std::wstring(L"\x2014"),
+                            r.placed ? std::to_wstring(r.workers) : std::wstring(L"\x2014"), r.placed ? simNum(r.mineralsPerMinute) : std::wstring(tr(L"No room"))});
+            minerals += r.mineralsPerMinute, workers += r.workers;
+            unplaced = unplaced || !r.placed;
             tripHead.push_back(base);
             runs.push_back(&r);
         }
-        if (rows.size() > 1) rows.push_back({tr(L"=All"), L"", L"", L"", simNum(minerals), simNum(gas)});
+        if (rows.size() > 1) rows.push_back({tr(L"=All"), L"", L"", L"", std::to_wstring(workers), simNum(minerals)});
         std::swprintf(txt, 1024, tr(L"%ls minerals a minute"), simNum(minerals).c_str());
         gSim.endText = gSim.result = txt;
-        std::swprintf(txt, 1024, tr(L"Mining: %ls minerals and %ls gas a minute"), simNum(minerals).c_str(), simNum(gas).c_str());
+        std::swprintf(txt, 1024, tr(L"Mining: %ls minerals a minute"), simNum(minerals).c_str());
         gSimTitle = txt;
-        int gasWorkers = 3, minutes = 3;
-        prefs::number(L"SimGasWorkers", gasWorkers, 0, 3), prefs::number(L"SimMinutes", minutes, 1, 60);
-        if (gasWorkers) {
-            if (minutes == 1)
-                std::swprintf(txt, 1024, tr(L"%d workers on minerals and %d on gas at each base, %d game minute at Fastest"), int(gSim.workers), gasWorkers, minutes);
-            else
-                std::swprintf(txt, 1024, tr(L"%d workers on minerals and %d on gas at each base, %d game minutes at Fastest"), int(gSim.workers), gasWorkers, minutes);
-        } else {
-            if (minutes == 1)
-                std::swprintf(txt, 1024, tr(L"%d workers on minerals and none on gas at each base, %d game minute at Fastest"), int(gSim.workers), minutes);
-            else
-                std::swprintf(txt, 1024, tr(L"%d workers on minerals and none on gas at each base, %d game minutes at Fastest"), int(gSim.workers), minutes);
-        }
+        const double minutes = std::max(0, simEngine().frame() - 720) * .042 / 60;  // (after the 30-second warm-up)
+        if (gSim.perField && gSim.workers == 1)
+            std::swprintf(txt, 1024, tr(L"1 worker for each mineral field at each base, %.1f game minutes measured at Fastest"), minutes);
+        else if (gSim.perField)
+            std::swprintf(txt, 1024, tr(L"%d workers for each mineral field at each base, %.1f game minutes measured at Fastest"), int(gSim.workers), minutes);
+        else if (gSim.workers == 1)
+            std::swprintf(txt, 1024, tr(L"1 worker on minerals at each base, %.1f game minutes measured at Fastest"), minutes);
+        else
+            std::swprintf(txt, 1024, tr(L"%d workers on minerals at each base, %.1f game minutes measured at Fastest"), int(gSim.workers), minutes);
         gSimLine = txt;
-        d.table({tr(L"Base"), tr(L"Race"), tr(L"Tile"), tr(L"Fields"), tr(L"Minerals a minute"), tr(L"Gas a minute")}, rows, 3);
+        d.table({tr(L"Base"), tr(L"Race"), tr(L"Tile"), tr(L"Fields"), tr(L"Workers"), tr(L"Minerals a minute")}, rows, 3);
+        if (unplaced) d.para(tr(L"No room: the base has no room for its depot and workers."), true);
         size_t most = 0;
         for (const sim::MiningRun* r : runs) most = std::max(most, r->tripFrames.size());
         if (most) {
@@ -664,6 +1026,11 @@ void simEnd() {
     simRedraw();
 }
 
+void simEnd() {
+    gSim.done = true;
+    simMakeReport();
+}
+
 // While a game shows, the rest of the program is held: the map only shows the game (its view still moves), and the
 // panels around it (the side bars, the tool bar, the tabs, the minimap, the floating palettes and the palette panels)
 // are dimmed under a shield that takes their mouse. The menus stay. The shields are the last children (on top) of the
@@ -679,7 +1046,8 @@ void simShield(draw::View& v, std::vector<draw::Rect> rects) {
     while (list.size() < rects.size()) list.push_back(std::make_unique<SimShield>());
     rects.resize(list.size(), draw::Rect(0, 0, 0, 0));  // (shields that are not needed now: no size)
     const auto& kids = v.children();
-    const bool onTop = kids.size() >= list.size() && std::equal(list.begin(), list.end(), kids.end() - std::ptrdiff_t(list.size()),
+    const size_t end = kids.size() - size_t(!kids.empty() && kids.back() == simMiningOverlayView());  // (the mining's panel: over them)
+    const bool onTop = end >= list.size() && std::equal(list.begin(), list.end(), kids.begin() + std::ptrdiff_t(end - list.size()),
                                                                  [](const std::unique_ptr<SimShield>& a, draw::View* b) { return a.get() == b; });
     for (size_t k = 0; k < list.size(); ++k) {
         if (!onTop) v.add(*list[k], rects[k]);  // (again: after a view that was added since, or a new view at a freed address)
@@ -720,13 +1088,21 @@ void simRelease() {
 
 // Cancel, Close or Esc: the map's own units again.
 void simStopSounds();
+// The mining's settings panel (the bar's gear; sdl_mining_panel.inc: SimMiningPanelView): open or not.
+struct SimPanel {
+    bool open = false;
+} gSimPanel;
 void simClose() {
     simSkipJoin();
     simStopSounds();
     if (gSim_) simEngine().stop();
     gLiveScene = nullptr, gLiveMinimap = nullptr, gLiveCreep = nullptr;
     gSimCreep.clear(), gSimCreepChanges = ~0ull;
+    gSimRoutes.clear(), gSimFields.clear(), gSimGuides.clear();
+    gSimMapLabels.clear(), simHideMiningControls();
     gSim = LiveSim{};
+    gSimPanel = SimPanel{};
+    gRushDrag = 0;
     simRelease();
     simRedraw();
 }
@@ -742,23 +1118,34 @@ Bytes simModChk(const Chk& map, const UnitTypes& types) {
     return c.serialize();
 }
 
-bool simBegin(bool combat, const std::function<bool(std::string&)>& start) {
+// The bar's own new games (its settings, the rush's points): the play stays as it was. A command's new game waits.
+bool gSimKeepPlay = false;
+void simKeepPlay(const std::function<void()>& run) {
+    gSimKeepPlay = true;
+    run();
+    gSimKeepPlay = false;
+}
+bool simBegin(bool combat, const std::function<bool(std::string&)>& start, bool rush = false) {
     if (!gState.ed || !gState.ed->isOpen()) return false;
-    if (combat && modTab()) {  // (the mod's units fight with their own values, which the simulation does not have)
+    if ((combat || rush) && modTab()) {  // (the mod's units have their own values, which the simulation does not have)
         if (gRoot)
-            msgbox::ask(*gRoot, tr(L"Simulation"), tr(L"The combat simulation is not available for Cosmonarchy BW maps. The mining simulation is."),
+            msgbox::ask(*gRoot, tr(L"Simulation"),
+                        rush ? tr(L"The rush distance simulation is not available for Cosmonarchy BW maps. The mining simulation is.")
+                             : tr(L"The combat simulation is not available for Cosmonarchy BW maps. The mining simulation is."),
                         {tr(L"OK")}, msgbox::Icon::Info);
         return false;
     }
+    const bool playing = gSimKeepPlay && gSim.shown && gSim.playing;  // (a new game of the bar's own settings: as it was; else it waits)
     if (gSim.shown) simClose();
-    if (!simReady()) return false;
+    if (!simReady(modTab())) return false;
     std::string err;
     Bytes chk = modTab() ? simModChk(gState.ed->chk(), gState.ed->unitTypes()) : gState.ed->chk().serialize();
     if (!simEngine().setMap(chk, err) || !start(err)) {
         if (gRoot) msgbox::ask(*gRoot, L"Simulation", widen(err), {L"OK"}, msgbox::Icon::Error);
         return false;
     }
-    gSim.shown = true, gSim.combat = combat, gSim.done = false, gSim.ed = gState.ed.get();
+    gSim.playing = playing;
+    gSim.shown = true, gSim.combat = combat, gSim.rush = rush, gSim.done = false, gSim.ed = gState.ed.get();
     gSim.chk = std::move(chk), gSim.start = start;
     gSim.last = std::chrono::steady_clock::now(), gSim.due = 0;
     gLiveScene = simScene, gLiveMinimap = simMinimap, gLiveCreep = simCreep;
@@ -890,8 +1277,9 @@ void simSounds(bool play) {
     }
 }
 
-// The game at `frame` (Restart: 0; the timeline): the game again from the start, run at once to that frame (the
-// game is the same each time it runs). Forward: only the frames between.
+// The game at `frame` (Restart: 0; the timeline): the game again from the start, run to that frame on the skip's
+// thread (the game is the same each time it runs). Forward: only the frames between.
+void simRunAhead(int target);
 void simSeek(int frame) {
     simSkipJoin();
     gSim.skipping = false;
@@ -903,7 +1291,8 @@ void simSeek(int frame) {
         if (!e.setMap(gSim.chk, err) || !gSim.start(err)) return simClose();
         gSim.done = false;
     }
-    if (frame > e.frame() && !e.step(frame - e.frame())) simEnd();
+    if (frame > e.frame() + 8) simRunAhead(frame);  // (the skip's thread: a large map's game is slow)
+    else if (frame > e.frame() && !e.step(frame - e.frame())) simEnd();
     simSounds(false);
     gSim.due = 0, gSim.last = std::chrono::steady_clock::now();
     simRedraw();
@@ -912,17 +1301,18 @@ void simSeek(int frame) {
 // The bar: a compact pill at the top middle of the map. At the left an info icon (its tooltip: what the simulation
 // is), then what runs and the game time (at the end the result); at the right the buttons: the speed with - and +,
 // Restart, Skip to the end and Cancel (at the end: Restart, Report and Close). Mining has a thin timeline along the
-// pill's bottom edge: how far the game is, of its longest time; a click or a drag goes to that time.
+// pill's bottom edge (rush distance and combat have none: they go on until the end): how far the game is, of its longest time; a click or a drag goes to that time.
 // The buttons' ids (gSim.hot, gSim.pressed): 0 Cancel/Close, 1 the speed/Report, 2 Restart, 3 the info icon, 4 -, 5 +,
-// 6 Skip to the end, 7 the mining's settings, 8 Report feedback.
+// 6 Skip to the end, 7 the settings (mining's workers, rush distance's race, a combat's alliances), 8 Report feedback,
+// 10 Play or Pause.
 constexpr float kSimSpeeds[] = {0.25f, 0.5f, 1, 2, 4, 8, 16, 32, 64};
 struct SimBarLayout {
-    draw::Rect bar, chip, text, first, second, third, minus, plus, skip, gear, feedback, track, trackHit;
+    draw::Rect bar, chip, text, first, second, third, minus, plus, skip, play, gear, feedback, track, trackHit;
 };
 SimBarLayout simLayout(draw::Rect r) {
     SimBarLayout l;
     const int h = scale(40), pad = scale(5), ib = h - 2 * pad, gap = scale(2), tw = scale(gSim.done ? 64 : 46);
-    const int w = std::min(int(r.right - r.left) - scale(16), scale(gSim.done ? 460 : 480)), x = (r.left + r.right - w) / 2, y = r.top + scale(10);
+    const int w = std::min(int(r.right - r.left) - scale(16), scale(gSim.done ? 460 : 520)), x = (r.left + r.right - w) / 2, y = r.top + scale(10);
     auto left = [&](draw::Rect of, int width) { return draw::Rect{of.left - gap - width, y + pad, of.left - gap, y + pad + ib}; };
     l.bar = {x, y, x + w, y + h};
     l.first = {l.bar.right - pad - ib, y + pad, l.bar.right - pad, y + pad + ib};  // Cancel / Close
@@ -936,12 +1326,18 @@ SimBarLayout simLayout(draw::Rect r) {
         l.second = left(l.plus, tw);   // the speed
         l.minus = left(l.second, ib);  // -
     }
-    draw::Rect firstButton = gSim.done ? l.third : l.minus;
-    l.gear = left(firstButton, ib), firstButton = l.gear;  // (the settings: mining's workers and gas, a combat's alliances)
-    l.feedback = left(firstButton, ib), firstButton = l.feedback;           // Report feedback
-    l.chip = {x + pad, y + pad, x + pad + ib, y + pad + ib};  // the info icon
-    l.text = {l.chip.right + scale(6), y, firstButton.left - scale(8), y + h};
-    if (gSim.combat) return l;  // (a combat has no timeline: it goes on until no side can fight)
+    if (!gSim.done) l.play = left(l.minus, ib);  // Play or Pause
+    draw::Rect firstButton = gSim.done ? l.third : l.play;
+    l.gear = left(firstButton, ib), firstButton = l.gear;  // (the settings: mining's workers, rush's race, a combat's alliances)
+    // Rush distance and combat: the fog of war, Report feedback and the info are in the gear's drop-down; mining (its
+    // gear opens a panel) has Report feedback and the info icon on the bar.
+    const bool menuGear = gSim.combat || gSim.rush;
+    if (!menuGear) {
+        l.feedback = left(firstButton, ib), firstButton = l.feedback;           // Report feedback
+        l.chip = {x + pad, y + pad, x + pad + ib, y + pad + ib};  // the info icon
+    }
+    l.text = {menuGear ? x + pad + scale(10) : l.chip.right + scale(6), y, firstButton.left - scale(8), y + h};
+    if (!gSim.shown || !gSim_ || gSim.combat || gSim.rush || simEngine().lastFrame() == 0) return l;  // (no timeline: no end)
     const int inset = h / 2;
     l.track = {x + inset, l.bar.bottom - scale(4), l.bar.right - inset, l.bar.bottom - scale(2)};
     l.trackHit = {l.track.left - scale(6), l.bar.bottom - scale(9), l.track.right + scale(6), l.bar.bottom + scale(3)};
@@ -964,18 +1360,26 @@ void simStepSpeed(int dir) {
     gSim.speed = kSimSpeeds[at];
 }
 
-// Skip to the end: the rest of the game runs at once (no sounds), then the result and its report show.
-void simSkipToEnd() {
-    if (!gSim.shown || gSim.done || simSkipRunning()) return;
-    gSim.skipping = true;  // (simFrame waits for the thread; at the end the report shows)
-    simImages();           // (the picture to show meanwhile)
+// The game runs on the skip's thread (no sounds) to `target` (a frame), or to its end (INT_MAX: Skip to the end, then
+// the result and its report show). The window stays usable meanwhile.
+void simRunAhead(int target) {
+    if (!gSim.shown || gSim.done || simSkipRunning() || simEngine().boosting()) return;
+    gSim.skipping = true;  // (simFrame waits for the thread)
+    gSim.toEnd = target == INT_MAX;
+    simImages();  // (the picture to show meanwhile)
+    if (gSim.rush) gSimRoutes = simEngine().rushResult();
+    else if (!gSim.combat) gSimFields = simEngine().miningResult(), gSimGuides = simEngine().miningGuides();
     gSimSkipFrame = simEngine().frame();
-    gSimSkipEnded = false;
+    gSimSkipEnded = false, gSimSkipReached = false;
     simEngine().setFastForward(true);  // (no pictures or sounds while it skips: the play is the same)
-    gSimSkipThread = std::thread([] {
+    gSimSkipThread = std::thread([target] {
         sim::Simulator& e = simEngine();
         while (!gSimSkipStop) {
-            const bool more = e.step(240);
+            if (e.frame() >= target) {
+                gSimSkipReached = true;
+                return;
+            }
+            const bool more = e.step(std::min(8, target - e.frame()));  // (small steps: a stop waits for one at most)
             gSimSkipFrame = e.frame();
             if (!more) {
                 gSimSkipEnded = true;
@@ -985,31 +1389,67 @@ void simSkipToEnd() {
     });
     simRedraw();
 }
+void simSkipToEnd() {
+    if (!gSim.combat && !gSim.rush && simEngine().lastFrame() == 0) return;  // (the mining has no end)
+    gSim.playing = true;
+    if (gSim.skipping && !gSim.toEnd) simSkipJoin(), gSim.skipping = false;  // (a seek runs: on from where it is)
+    simRunAhead(INT_MAX);
+}
 
 }  // namespace
 
 bool simBarShown() { return gSim.shown; }
+// Over the rush's A or B (not under the bar), or while one moves: the move cursor.
+bool simRushPointCursor(int x, int y, draw::Rect r) {
+    const draw::Rect bar = simLayout(r).bar;
+    const bool underBar = x >= bar.left && x < bar.right && y >= bar.top && y < bar.bottom;
+    return gRushDrag || (!underBar && simRushMarkerAt(x, y));
+}
+void simRushStart(const RushPoints& p);  // (below)
+bool simRushDragging() { return gRushDrag != 0; }
+// The drag of A or B ends with no release on the map (the mouse let go elsewhere, the window lost the mouse): the
+// point stays where it was last moved, and the rush starts again from there.
+void simRushDragLost() {
+    if (!gRushDrag) return;
+    gRushDrag = 0;
+    const RushPoints p = gRushPoints;
+    shellPost([p] { simKeepPlay([p] { simRushStart(p); }); });
+}
+
+// The races of Program options > Simulate mining (SimRaces), as the bar's gear lists them.
+const wchar_t* const kSimRaceNames[4] = {L"As defined in map (Random: a random race)", L"Terran", L"Protoss", L"Zerg"};
+
+#include "sdl_mining_panel.inc"
 
 void simPaintBar(draw::Canvas& c, draw::Rect r) {
+    simPaintRush(c, r);  // (the rush's ways and points over the map, under the bar)
+    for (const SimMapLabel& label : gSimMapLabels)
+        simPaintMapValue(c, r, label.x, label.y, widen(label.text), draw::rgb(int(label.color >> 24), int(label.color >> 16 & 255), int(label.color >> 8 & 255)),
+                         label.field);
     const SimBarLayout l = simLayout(r);
     const float round = float((l.bar.bottom - l.bar.top) / 2);
     c.roundBox(l.bar, kPanel, kBorder, round);
     sim::Simulator& e = simEngine();
     // The info icon (its tooltip: an early preview).
-    c.icon(l.chip, int(UiIcon::Info), gSim.hot == 3 ? kText : kDim, scale(16));
+    if (!l.chip.empty()) c.icon(l.chip, int(UiIcon::Info), gSim.hot == 3 ? kText : kDim, scale(16));
     // What runs and the game time; at the end the result.
-    if (gSim.done) {
+    if (gRushDrag && gSim.rush) {
+        c.text(l.text, gRushDrag == 1 ? tr(L"Release to start from here") : tr(L"Release to go here"), kAccent, draw::kMiddle | draw::kEllipsis);
+    } else if (gSim.done) {
         c.text(l.text, gSim.result, kText, draw::kMiddle | draw::kEllipsis);
     } else {
-        const std::wstring what = gSim.combat ? L"Combat" : L"Mining";
+        const bool boosting = !simSkipRunning() && !gSim.combat && !gSim.rush && e.boosting();
+        const std::wstring what = gSim.combat ? L"Combat" : gSim.rush ? L"Rush distance" : L"Mining";
         const int frame = simSkipRunning() ? gSimSkipFrame.load() : e.frame();
-        const std::wstring time = gSim.combat ? simClock(frame) : simClock(frame) + L" / " + simClock(e.lastFrame());
+        const std::wstring time = gSim.combat || gSim.rush || e.lastFrame() == 0 ? simClock(frame)
+                                                             : simClock(frame) + L" / " + simClock(e.lastFrame());
         const int ww = c.measure(what);
         c.text(l.text, what, kText, draw::kMiddle);
         const draw::Rect tr{l.text.left + ww + scale(8), l.text.top, l.text.right, l.text.bottom};
         c.text(tr, time, kDim, draw::kMiddle | draw::kEllipsis);
-        if (gSim.skipping || gSim.behind) {  // a spinner: 8 dots round, one bright, turning
-            const int cx = tr.left + c.measure(time) + scale(16), cy = (tr.top + tr.bottom) / 2, rad = scale(6), dot = std::max(2, scale(2));
+        const int spinX = tr.left + c.measure(time) + scale(16);
+        if ((gSim.skipping || gSim.behind || boosting) && spinX + scale(6) <= tr.right) {  // a spinner: 8 dots round, one bright, turning
+            const int cx = spinX, cy = (tr.top + tr.bottom) / 2, rad = scale(6), dot = std::max(2, scale(2));
             const int lead = int(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count() / 90 % 8);
             for (int k = 0; k < 8; ++k) {
                 const float a = float(k) * 0.785398f;
@@ -1017,11 +1457,11 @@ void simPaintBar(draw::Canvas& c, draw::Rect r) {
                 const int age = (lead - k + 8) % 8;
                 c.fill({px - dot / 2, py - dot / 2, px - dot / 2 + dot, py - dot / 2 + dot}, age == 0 ? kAccent : kDim, uint8_t(age == 0 ? 255 : 230 - age * 25));
             }
-            if (gSim.skipping) c.text({cx + rad + scale(8), tr.top, tr.right, tr.bottom}, L"Skip to the end", kDim, draw::kMiddle | draw::kEllipsis);
+            if (gSim.skipping && gSim.toEnd) c.text({cx + rad + scale(8), tr.top, tr.right, tr.bottom}, L"Skip to the end", kDim, draw::kMiddle | draw::kEllipsis);
         }
     }
     // The timeline (mining), along the bottom edge.
-    if (!gSim.combat) {
+    if (!gSim.combat && !gSim.rush && !l.track.empty()) {
         const float rr = float((l.track.bottom - l.track.top) / 2);
         c.roundBox(l.track, kBorder, draw::kNone, rr);
         const int last = std::max(1, e.lastFrame());
@@ -1043,16 +1483,20 @@ void simPaintBar(draw::Canvas& c, draw::Rect r) {
         const bool lit = face(id, b, primary);
         c.text(b, label, primary ? draw::rgb(255, 255, 255) : lit ? kText : kDim, draw::kCenter | draw::kMiddle);
     };
-    iconButton(2, l.third, UiIcon::ToStart);
-    iconButton(8, l.feedback, UiIcon::Feedback);
+    iconButton(2, l.third, gSim.done ? UiIcon::Play : UiIcon::ToStart);  // (at the end: Play runs it again from the start)
+    if (!l.feedback.empty()) iconButton(8, l.feedback, UiIcon::Feedback);
     iconButton(7, l.gear, UiIcon::Settings);
     if (gSim.done) {
         textButton(1, l.second, L"Report", true);
     } else {
+        // Play while it waits (with the keyboard's ring: Space plays it), Pause while it runs.
+        const bool canPlay = gSim.combat || gSim.rush || simMiningHasBases();
+        if (!gSim.playing && canPlay) c.roundBox(l.play, draw::kNone, kAccent, float((l.play.bottom - l.play.top) / 2));
+        c.icon(l.play, int(gSim.playing ? UiIcon::Pause : UiIcon::Play), canPlay && (face(10, l.play, false) || !gSim.playing) ? kText : kDim, scale(16));
         textButton(4, l.minus, L"\x2212", false);
         c.text(l.second, simSpeedText(gSim.speed), kText, draw::kCenter | draw::kMiddle);
         textButton(5, l.plus, L"+", false);
-        iconButton(6, l.skip, UiIcon::ToEnd);
+        iconButton(6, l.skip, !gSim.combat && !gSim.rush && e.lastFrame() == 0 ? UiIcon::Data : UiIcon::ToEnd);  // (no end: the report)
     }
     iconButton(0, l.first, UiIcon::Close);
 }
@@ -1064,7 +1508,7 @@ std::wstring simDiagnostics() {
     sim::Simulator& e = simEngine();
     const int frame = simSkipRunning() ? gSimSkipFrame.load() : e.frame();
     std::wstring t = L"\n\n---\n";
-    t += gSim.combat ? L"Combat" : L"Mining";
+    t += gSim.combat ? L"Combat" : gSim.rush ? L"Rush distance" : L"Mining";
     t += L", " + simClock(frame) + L" (frame " + std::to_wstring(frame) + L"), " + simSpeedText(gSim.speed);
     if (gSim.done) t += L", ended: " + gSim.result;
     if (simSkipRunning()) t += L", skipping";
@@ -1081,14 +1525,31 @@ std::wstring simDiagnostics() {
                 if (s.unreachable) t += L", " + std::to_wstring(s.unreachable) + L" out of reach";
             }
             if (r.stalemate) t += L"\nDraw";
+        } else if (gSim.rush) {
+            int reached = 0;
+            const std::vector<sim::RushRoute> routes = e.rushResult();
+            for (const sim::RushRoute& r : routes) reached += r.reached ? 1 : 0;
+            t += L"\n" + std::to_wstring(routes.size()) + L" routes, " + std::to_wstring(reached) + L" reached";
         } else {
-            int workers = 9, gas = 3;
-            prefs::number(L"SimWorkers", workers, 1, 60), prefs::number(L"SimGasWorkers", gas, 0, 3);
-            t += L"\n" + std::to_wstring(gSim.bases) + L" bases, " + std::to_wstring(workers) + L" workers, " + std::to_wstring(gas) + L" on gas";
+            t += L"\n" + std::to_wstring(gSim.bases) + L" bases, " + std::to_wstring(gSim.workers) + (gSim.perField ? L" workers for each mineral field" : L" workers");
         }
     }
     if (!simSkipRunning() && !e.liveError().empty()) t += L"\nError: " + widen(e.liveError());
     return t;
+}
+
+// The info icon's tip (it shows at once: the icon is there for it; sdl_tips.inc), also the last line of the gear's
+// drop-down (rush distance and combat: no icon).
+const wchar_t* const kSimInfoTip = L"Experimental: results can differ from the game.";
+
+// The end of the gear's drop-down (rush distance and combat, which have no such buttons on the bar): Report feedback,
+// then the info.
+void simMenuEnd(std::vector<stardraft::kit::MenuItem>& items) {
+    items.push_back(stardraft::kit::MenuItem{}), items.back().separator = true;
+    items.push_back(stardraft::kit::MenuItem{});
+    items.back().label = L"Report feedback on the simulation\x2026";
+    items.back().run = [] { shellPost([] { showFeedbackFilledSdl(L"the simulation", simDiagnostics()); }); };
+    items.push_back(stardraft::kit::MenuItem{}), items.back().label = kSimInfoTip, items.back().enabled = false;
 }
 
 // The combat's settings (the bar's gear): who fights whom; a pick saves it and starts the fight again with the same
@@ -1110,44 +1571,142 @@ void simCombatSettingsMenu() {
         const int v = value;
         items.back().run = [v] {
             prefs::setNumber(L"SimAlliances", v);
-            shellPost([] { simulateCombatOf(gSimCombatSelection); });  // (again, the same units)
+            shellPost([] { simKeepPlay([] { simulateCombatOf(gSimCombatSelection); }); });  // (again, the same units)
         };
     }
+    simMenuEnd(items);
     ImDrawList list(ImGui::GetDrawListSharedData());  // (the menu's text measured with a canvas of its own)
     kit_sdl::ImguiCanvas measure(list, nullptr);
     stardraft::kit::Menu::popup(*gRoot, gHost->mouse(*gRoot), items, stardraft::kit::Menu::measure(items, &measure), {});
 }
 
-// The mining's settings (the bar's gear): the workers on minerals and on gas at each base, as Program options has them;
-// a pick saves it and starts the mining again with it.
-void simulateMiningCommand();
-void simMiningSettingsMenu() {
+// The rush distance's settings (the bar's gear): the workers' race, as Program options > Simulate mining has it (Races);
+// a pick saves it and starts the rush again with it.
+void simulateRushCommand();
+void simRushStart(const RushPoints& p);
+void simRushAgain() { simKeepPlay([] { simRushStart(gRushPoints); }); }  // (the gear's changes: the same start and end)
+// Whether `unit` is one of another race's units than `races` (SimRaces: 1 Terran, 2 Protoss, 3 Zerg; 0 as in the map:
+// none): its worker or a unit of its list.
+bool simRushOtherRaceUnit(int unit, int races) {
+    static const int kWorkers[3] = {7, 64, 41};  // (SCV, Probe, Drone)
+    for (int r = 0; r < 3 && races != 0; ++r)
+        if (r + 1 != races && (unit == kWorkers[r] || std::find(kRushRaceUnits[r].units.begin(), kRushRaceUnits[r].units.end(), unit) !=
+                                                          kRushRaceUnits[r].units.end()))
+            return true;
+    return false;
+}
+// The rush with `unit` (simRushUnit): it is kept only when the rush starts with it (a map with too many routes for
+// it: the old unit again).
+void simRushSetUnit(int unit) {
+    const int old = simRushUnit();
+    int races = 0;
+    prefs::number(L"SimRaces", races, 0, 3);
+    prefs::setNumber(L"SimRushUnit", unit), prefs::setNumber(L"SimRushUnitRaces", races);  // (another race's unit too: as picked)
+    simRushAgain();
+    if (!gSim.shown || !gSim.rush) prefs::setNumber(L"SimRushUnit", old), simRushAgain();
+}
+// The gear's Unit: the searchable list of the units that can walk or fly, with their icons (as the Data workspace's
+// pickers): the worker, then the race's units (As defined in map: each race's), then all other units. A pick starts the
+// rush again with it.
+draw::Image sdlDataImage(DataPicture p);  // (sdl_data.inc)
+void simRushPickUnit() {
+    if (!gRoot || !gHost || !gState.ed) return;
+    dataLoadForProject();
+    int races = 0;
+    prefs::number(L"SimRaces", races, 0, 3);
+    std::map<int, ListPickItem> all;  // (the units.dat entries, by number)
+    for (ListPickItem& it : entryItems("units"))
+        if (const int u = std::atoi(it.value.c_str()); simRushUnitFits(u)) all[u] = std::move(it);
+    std::vector<ListPickItem> items;
+    items.push_back({tr(L"Worker of the race"), L"", "-1", "", -1});
+    for (int r = 0; r < 3; ++r)
+        if (races == 0 || r + 1 == races)
+            for (int u : kRushRaceUnits[r].units)
+                if (auto it = all.find(u); it != all.end()) items.push_back(it->second), items.back().section = tr(kSimRaceNames[r + 1]), all.erase(it);
+    for (auto& [u, it] : all) items.push_back(std::move(it)), items.back().section = tr(L"Other units");
+    ListPickView v(tr(L"Unit"), std::move(items), std::to_string(simRushUnit()));
+    v.iconOf = [](const ListPickItem& it) { return it.iconDat.empty() || it.icon < 0 ? draw::Image{} : sdlDataImage(dataRefPicture(it.iconDat, uint32_t(it.icon))); };
+    if (!runListPick(v, gHost->mouse(*gRoot)) || v.result().empty()) return;
+    simRushSetUnit(std::atoi(v.result().c_str()));
+}
+void simRushSettingsMenu() {
     if (!gRoot || !gHost) return;
-    int workers = 9, gas = 3;
-    prefs::number(L"SimWorkers", workers, 1, 60), prefs::number(L"SimGasWorkers", gas, 0, 3);
-    std::vector<stardraft::kit::MenuItem> items;
-    auto header = [&](const std::wstring& t) {
-        if (!items.empty()) items.push_back(stardraft::kit::MenuItem{}), items.back().separator = true;
-        items.push_back(stardraft::kit::MenuItem{}), items.back().label = t, items.back().enabled = false;
+    int races = 0;
+    prefs::number(L"SimRaces", races, 0, 3);
+    const int unit = simRushUnit();
+    using stardraft::kit::MenuItem;
+    std::vector<MenuItem> items;
+    auto header = [&](const wchar_t* t) {
+        if (!items.empty()) items.push_back(MenuItem{}), items.back().separator = true;
+        items.push_back(MenuItem{}), items.back().label = t, items.back().enabled = false;
     };
-    auto choice = [&](const std::wstring& t, bool on, const wchar_t* key, int value) {
-        items.push_back(stardraft::kit::MenuItem{});
-        items.back().label = t, items.back().checked = on;
-        items.back().run = [key, value] {
-            prefs::setNumber(key, value);
-            shellPost([] { simulateMiningCommand(); });  // (again with the new settings)
+    // The race of the units first: the unit's list has that race's units first. A new race that does not have the
+    // picked unit (another race's unit): the worker.
+    header(L"Race");
+    for (int k = 0; k < 4; ++k) {
+        items.push_back(MenuItem{});
+        items.back().label = kSimRaceNames[k], items.back().radio = true, items.back().checked = k == races;
+        items.back().run = [k] {
+            prefs::setNumber(L"SimRaces", k);
+            shellPost([] { simRushAgain(); });  // (again with the new race; simRushStart takes its worker for another race's unit)
         };
+    }
+    // The unit (its name on the row): a click opens the list of units.
+    items.push_back(MenuItem{}), items.back().separator = true;
+    {
+        static const int kWorkers[4] = {-1, 7, 64, 41};  // (SCV, Probe, Drone)
+        const std::wstring name = unit >= 0 ? simUnitName(unit) : races == 0 ? std::wstring(tr(L"Worker of the race")) : simUnitName(kWorkers[races]);
+        wchar_t t[256];
+        std::swprintf(t, 256, tr(L"Unit: %ls"), name.c_str());
+        items.push_back(MenuItem{});
+        items.back().label = std::wstring(t) + L"\x2026";
+        items.back().run = [] { shellPost([] { simRushPickUnit(); }); };
+    }
+    // Where they go: from the start locations to each other, or between two points of the map.
+    header(L"Start and end");
+    items.push_back(MenuItem{});
+    items.back().label = L"Start locations", items.back().radio = true, items.back().checked = !gRushPoints.on;
+    items.back().run = [] { shellPost([] { simulateRushCommand(); }); };
+    items.push_back(MenuItem{});
+    items.back().label = L"Two points of the map\x2026", items.back().radio = true, items.back().checked = gRushPoints.on;
+    items.back().run = [] { shellPost([] { simulateRushPointsCommand(); }); };
+    // The fog of war: off, what all players see, or what the checked players see (Specific players: a check for each
+    // player; the last one unchecked: off).
+    header(L"Fog of war");
+    auto setFog = [](int fog, int players) {
+        gSim.fog = players || fog != kFogPlayers ? fog : -1, gSim.fogPlayers = players;
+        prefs::setNumber(L"SimRushFog", gSim.fog), prefs::setNumber(L"SimRushFogPlayers", players);
+        simRedraw();
     };
-    header(L"Workers on minerals");
-    for (int n : {4, 6, 8, 9, 12, 16, 18, 20, 24, 27, 30}) choice(std::to_wstring(n), n == workers, L"SimWorkers", n);
-    header(L"Gas");
-    choice(L"No gas", gas == 0, L"SimGasWorkers", 0);
-    for (int n = 1; n <= 3; ++n) choice(std::to_wstring(n) + (n == 1 ? L" worker" : L" workers"), n == gas, L"SimGasWorkers", n);
+    for (int f : {-1, int(sim::kAllPlayers)}) {
+        items.push_back(MenuItem{});
+        items.back().label = f == -1 ? std::wstring(tr(L"Off")) : std::wstring(tr(L"All players"));
+        items.back().radio = true, items.back().checked = f == gSim.fog;
+        items.back().run = [f, setFog] {  // (the checked players stay saved, also the ones with no routes on this map)
+            int saved = 0;
+            prefs::number(L"SimRushFogPlayers", saved, 0, 4095);
+            setFog(f, saved);
+        };
+    }
+    MenuItem specific;
+    specific.label = L"Specific players", specific.radio = true, specific.checked = gSim.fog == kFogPlayers;
+    for (int pl : simFogPlayers()) {
+        specific.sub.push_back(MenuItem{});
+        specific.sub.back().label = simPlayer(pl);
+        specific.sub.back().checked = gSim.fog == kFogPlayers && (gSim.fogPlayers >> pl & 1);
+        specific.sub.back().run = [pl, setFog] {
+            const int was = gSim.fog == kFogPlayers ? gSim.fogPlayers : 0;
+            setFog(kFogPlayers, was ^ (1 << pl));
+        };
+    }
+    if (!specific.sub.empty()) items.push_back(std::move(specific));
+    simMenuEnd(items);
     ImDrawList list(ImGui::GetDrawListSharedData());  // (the menu's text measured with a canvas of its own)
     kit_sdl::ImguiCanvas measure(list, nullptr);
     stardraft::kit::Menu::popup(*gRoot, gHost->mouse(*gRoot), items, stardraft::kit::Menu::measure(items, &measure), {});
 }
 
+void simPlayPause();  // (below: Play or Pause)
 bool simBarMouse(const draw::MouseEvent& e, draw::Rect r) {
     const SimBarLayout l = simLayout(r);
     auto hit = [&](draw::Rect b) { return e.pt.x >= b.left && e.pt.x < b.right && e.pt.y >= b.top && e.pt.y < b.bottom; };
@@ -1164,20 +1723,51 @@ bool simBarMouse(const draw::MouseEvent& e, draw::Rect r) {
         if (e.kind == draw::MouseKind::Up && e.button == 0) gSim.seeking = false;
         return true;
     }
+    // A and B: a press on one and a drag moves it; the release starts the rush again from A to B.
+    if (gRushDrag && gState.ed && (e.kind == draw::MouseKind::Move || (e.kind == draw::MouseKind::Up && e.button == 0))) {
+        {
+            float wx = 0, wy = 0;
+            toWorld(int(std::lround(float(e.pt.x) - gRushDragGrip.first)), int(std::lround(float(e.pt.y) - gRushDragGrip.second)), wx, wy);
+            const std::pair<int, int> at{std::clamp(int(wx), 0, gState.ed->width() * 32 - 1), std::clamp(int(wy), 0, gState.ed->height() * 32 - 1)};
+            (gRushDrag == 1 ? gRushPoints.from : gRushPoints.to) = at;
+            simRedraw();
+        }
+        if (e.kind == draw::MouseKind::Up && e.button == 0) {
+            const bool moved = (gRushDrag == 1 ? gRushPoints.from : gRushPoints.to) != gRushDragFrom;
+            gRushDrag = 0;
+            const RushPoints p = gRushPoints;
+            if (moved) shellPost([p] { simKeepPlay([p] { simRushStart(p); }); });  // (a click with no move: as it was)
+        }
+        return true;
+    }
+    if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0 && !hit(l.bar))
+        if (const int n = simRushMarkerAt(e.pt.x, e.pt.y)) {
+            gRushDragFrom = n == 1 ? gRushPoints.from : gRushPoints.to;
+            const float zoom = std::max(0.01f, gState.zoom);
+            gRushDragGrip = {float(e.pt.x) - (float(gRushDragFrom.first) - gState.camX) * zoom, float(e.pt.y) - (float(gRushDragFrom.second) - gState.camY) * zoom};
+            return gRushDrag = n, simRedraw(), true;
+        }
     const int over = e.kind == draw::MouseKind::Leave ? -1 : hit(l.first) ? 0 : (gSim.done && hit(l.second)) ? 1 : hit(l.third) ? 2 : hit(l.chip) ? 3
-                     : hit(l.minus) ? 4 : hit(l.plus) ? 5 : hit(l.skip) ? 6 : hit(l.gear) ? 7 : hit(l.feedback) ? 8 : -1;
+                     : hit(l.minus) ? 4 : hit(l.plus) ? 5 : hit(l.skip) ? 6 : hit(l.gear) ? 7 : hit(l.feedback) ? 8 : hit(l.play) ? 10 : -1;
     if (over != gSim.hot) gSim.hot = over, simRedraw();
     if (e.kind == draw::MouseKind::Up && e.button == 0 && gSim.pressed >= 0) {
         const int was = gSim.pressed;
         gSim.pressed = -1;
         simRedraw();
         if (was != over || was == 3) return true;  // (let go elsewhere, or on the info icon: nothing)
-        if (was == 2) simSeek(0);
-        else if (was == 0) simClose();
+        if (was == 2) {
+            const bool again = gSim.done;
+            simSeek(0);
+            if (again) gSim.playing = true, gSim.due = 0, gSim.last = std::chrono::steady_clock::now();  // (Play again: it plays)
+        }
+        else if (was == 10) simPlayPause();
+        else if (was == 0) gSimPanel.open = false, simClose();
         else if (was == 1) shellPost([] { simShowReport(); });
         else if (was == 4 || was == 5) simStepSpeed(was == 4 ? -1 : 1), simRedraw();
+        else if (was == 6 && !gSim.combat && !gSim.rush && simEngine().lastFrame() == 0) shellPost([] { simShowReport(); });
         else if (was == 6) simSkipToEnd();
-        else if (was == 7) shellPost([] { gSim.combat ? simCombatSettingsMenu() : simMiningSettingsMenu(); });
+        else if (was == 7 && !gSim.combat && !gSim.rush) gSimPanel.open = !gSimPanel.open, simRedraw();
+        else if (was == 7) shellPost([] { gSim.combat ? simCombatSettingsMenu() : simRushSettingsMenu(); });
         else if (was == 8) shellPost([] { showFeedbackFilledSdl(L"the simulation", simDiagnostics()); });
         return true;
     }
@@ -1185,7 +1775,7 @@ bool simBarMouse(const draw::MouseEvent& e, draw::Rect r) {
     if (!in) return false;
     // (the bar takes the mouse; a press does what it does; a quick second click is a press too, not a double click)
     if ((e.kind != draw::MouseKind::Down && e.kind != draw::MouseKind::DoubleClick) || e.button != 0) return true;
-    if (!gSim.combat && hit(l.trackHit)) {
+    if (!gSim.combat && !gSim.rush && hit(l.trackHit)) {
         gSim.seeking = true;
         seekAt();
         return true;
@@ -1194,42 +1784,88 @@ bool simBarMouse(const draw::MouseEvent& e, draw::Rect r) {
     return true;
 }
 
-// The info icon's tip (it shows at once: the icon is there for it; sdl_tips.inc).
-const wchar_t* const kSimInfoTip = L"Experimental simulation: the result can differ from the game. It is not the game's engine.";
-bool simTipIsQuick(const std::wstring& tip) { return tip == kSimInfoTip; }
+bool simTipIsQuick(const std::wstring& tip) { return tip == tr(kSimInfoTip); }
 
 // The bar's tooltips: the info icon (what the simulation is) and the buttons.
 std::wstring simBarTip(draw::Point pt, draw::Rect r) {
     if (!gSim.shown) return {};
     const SimBarLayout l = simLayout(r);
     auto in = [&](draw::Rect b) { return pt.x >= b.left && pt.x < b.right && pt.y >= b.top && pt.y < b.bottom; };
-    if (in(l.chip)) return kSimInfoTip;
-    if (in(l.third)) return L"Restart";
-    if (in(l.minus)) return L"Slower";
-    if (in(l.plus)) return L"Faster";
-    if (in(l.skip)) return L"Skip to the end";
-    if (in(l.gear)) return gSim.combat ? L"Who fights whom" : L"Workers and gas";
-    if (in(l.feedback)) return L"Report feedback on the simulation";
-    if (in(l.second)) return gSim.done ? L"Show the report" : L"Speed";
-    if (in(l.first)) return gSim.done ? L"Close" : L"Cancel the simulation";
+    if (in(l.chip)) return tr(kSimInfoTip);
+    if (const int n = in(l.bar) ? 0 : simRushMarkerAt(pt.x, pt.y)) return n == 1 ? tr(L"The start point (drag it)") : tr(L"The end point (drag it)");
+    if (in(l.third)) return gSim.done ? tr(L"Play again from the start") : tr(L"Restart");
+    const bool mining = !gSim.combat && !gSim.rush;
+    if (in(l.play)) {
+        if (mining && !simMiningHasBases())
+            return gSimBaseEntries.empty() ? tr(L"The map has no base to mine at") : tr(L"Select a base in the panel to play");
+        return gSim.playing ? tr(L"Pause (Space)") : tr(L"Play (Space)");
+    }
+    if (in(l.minus)) return tr(L"Slower");
+    if (in(l.plus)) return tr(L"Faster");
+    if (in(l.skip)) return mining && simEngine().lastFrame() == 0 ? tr(L"Show the report") : tr(L"Skip to the end");
+    if (in(l.gear)) return gSim.combat ? tr(L"Who fights whom") : gSim.rush ? tr(L"Units, start and end") : tr(L"Settings and boost searches");
+    if (in(l.feedback)) return tr(L"Report feedback on the simulation");
+    if (in(l.second)) return gSim.done ? tr(L"Show the report") : tr(L"Speed");
+    if (in(l.first)) return gSim.done ? tr(L"Close") : tr(L"Cancel the simulation");
     return {};
 }
 
+// Play (a new game waits at its start) or Pause.
+void simPlayPause() {
+    if (!gSim.shown || gSim.done) return;
+    if (!gSim.combat && !gSim.rush && !simMiningHasBases()) return;  // (mining: no base selected)
+    gSim.playing = !gSim.playing;
+    gSim.due = 0, gSim.last = std::chrono::steady_clock::now();
+    simRedraw();
+}
+// Tools > Simulation: the bar's commands (the menu's items, with their keys): enabled only while the bar shows.
+bool simCommandEnabled(int id) {
+    if (!gSim.shown) return false;
+    if (id == ID_SIM_PLAY && !gSim.combat && !gSim.rush && !simMiningHasBases()) return false;
+    if (id == ID_SIM_SKIP && !gSim.combat && !gSim.rush && simEngine().lastFrame() == 0) return false;  // (the mining has no end)
+    if (id == ID_SIM_PLAY || id == ID_SIM_SLOWER || id == ID_SIM_FASTER || id == ID_SIM_SKIP) return !gSim.done && !gRushDrag;
+    return true;
+}
+void simCommand(int id) {
+    if (!simCommandEnabled(id)) return;
+    switch (id) {
+    case ID_SIM_PLAY: simPlayPause(); break;
+    case ID_SIM_RESTART: simSkipJoin(), simSeek(0); break;
+    case ID_SIM_SKIP: simSkipToEnd(); break;
+    case ID_SIM_SLOWER: case ID_SIM_FASTER: simStepSpeed(id == ID_SIM_SLOWER ? -1 : 1), simRedraw(); break;
+    case ID_SIM_SETTINGS:
+        if (!gSim.combat && !gSim.rush) gSimPanel.open = true, simRedraw();
+        else shellPost([] { gSim.combat ? simCombatSettingsMenu() : simRushSettingsMenu(); });
+        break;
+    case ID_SIM_CLOSE: gSimPanel.open = false, simClose(); break;
+    default: break;
+    }
+}
 bool simKey(const draw::KeyEvent& e) {
+    if (gSim.shown && e.down && e.key == draw::Key::Space && !e.mods && !gSim.done && !gRushDrag) return simPlayPause(), true;
     if (!gSim.shown || !e.down || e.key != draw::Key::Escape) return false;
+    if (gSimPanel.open) {  // (Esc: the panel first, then the simulation)
+        gSimPanel.open = false, simRedraw();
+        return true;
+    }
     simClose();
     return true;
 }
 
 bool gSimShotStepping = false;  // (--script's simstep: only it runs the game's frames, for even pictures)
 void simFrame() {
+    simMiningControlsFrame();
     if (!gSim.shown) return;
     if (gState.ed.get() != gSim.ed) return simClose();  // (another tab, or the map closed)
     const auto now = std::chrono::steady_clock::now();
     const double ms = std::chrono::duration<double, std::milli>(now - gSim.last).count();
     gSim.last = now;
     simHold();  // (the shields follow the panels: a window resized, a panel opened)
-    if (gSim.done || gSimShotStepping) return;
+    if (!gSim.combat && !gSim.rush && !simSkipRunning() && !gSimShotStepping) {  // (the boost searches: on or off, their state)
+        simBoostSync();
+        if (simEngine().boosting()) simEngine().step(0), simRedraw();
+    }
+    if (gSim.done || gSimShotStepping || gRushDrag || !gSim.playing) return;  // (it waits: for Play, or while a point moves)
     // The game's frames due (Fastest: 42 ms a frame, times the speed), run in small steps for at most 12 ms of each
     // window frame, so the program stays usable at any speed: the frames that do not fit are dropped (the game goes
     // slower than the speed, and the bar's spinner says so). Skip to the end: as many as fit, until the end.
@@ -1238,20 +1874,22 @@ void simFrame() {
     sim::Simulator& e = simEngine();
     bool ran = false, ended = false;
     if (gSim.skipping) {
-        if (gSimSkipEnded) ended = simSkipJoin(), simSounds(false);
+        if (gSimSkipEnded || gSimSkipReached) {
+            ended = simSkipJoin(), simSounds(false);
+            if (!ended) gSim.skipping = false, gSim.due = 0;  // (a seek's frame: the game goes on from there)
+        }
     } else {
         gSim.due += std::min(ms, 250.0) * gSim.speed / 42.0;
-        while (gSim.due >= 1 && !ended && clock::now() < budget) {
-            const int n = std::min(int(gSim.due), 8);
-            gSim.due -= n, ran = true;
-            ended = !e.step(n);
+        while (gSim.due >= 1 && !ended && clock::now() < budget) {  // (a frame at a time: a large map's frame is slow)
+            gSim.due -= 1, ran = true;
+            ended = !e.step(1);
         }
         gSim.behind = gSim.due >= 8;
         gSim.due = std::min(gSim.due, 1.0);  // (what did not fit is dropped: no backlog)
         if (ran) simSounds(true);
     }
     if (ended) {
-        const bool skipped = gSim.skipping;
+        const bool skipped = gSim.skipping && gSim.toEnd;
         gSim.skipping = gSim.behind = false;
         simEnd();
         if (skipped) shellPost([] { simShowReport(); });
@@ -1259,25 +1897,90 @@ void simFrame() {
     simRedraw();  // (the next frame: the game goes on)
 }
 
-// Tools > Simulate mining: at each start location, placed resource depot and group of mineral fields (at most 8), the
-// workers of Program options > Simulation (default 9 on minerals and 3 on gas), 30 seconds, then the measured game
-// minutes (default 3); the races as in the map (a random race for Random and a race picked in the lobby) or one race.
-// At the game's speed (the bar's - and + change it).
-void simulateMiningCommand() {
-    int workers = 9, gas = 3, minutes = 3, races = 0;
-    prefs::number(L"SimWorkers", workers, 1, 60), prefs::number(L"SimGasWorkers", gas, 0, 3);
-    prefs::number(L"SimMinutes", minutes, 1, 60), prefs::number(L"SimRaces", races, 0, 3);
+// Tools > Simulate mining: at the selected bases (the panel's Bases: start locations and placed resource depots, at most
+// 8; default value Player 1's start location), the workers of the panel (default value 1 for each mineral field) on
+// the mineral fields within 12 tiles; the races as in the map (a random race for Random and a race picked in the lobby)
+// or one race. Each base mines in a game of its own (bar_sim.h). The first 30 game seconds are not measured; then the
+// mining goes on until it is closed. At the game's speed (the bar's - and + change it).
+// The mining's options from the settings; `seed`: the random races (the same seed: the same races).
+sim::MiningOptions simMiningOptions(uint32_t seed) {
+    const SimSettings s = simSettings();
     sim::MiningOptions o;
-    o.workers = {workers};
-    o.gas = gas > 0, o.gasWorkers = gas;
-    o.frames = int(minutes * 60 * 1000 / 42);
+    o.workers = {s.kind == 0 ? 0 : s.total};
+    o.workersPerField = s.kind == 0 ? s.perField : 0;
+    o.continuous = !modTab();  // (a Cosmonarchy BW map: StarDraft's own engine, which has an end)
+    simSelectionOptions(o);
+    static const sim::Race kRace[4] = {sim::Terran, sim::Terran, sim::Protoss, sim::Zerg};
+    o.races = {kRace[s.races]};
+    o.mapRaces = s.races == 0;
+    o.seed = seed;
+    o.mineralClusters = false;  // (the bases are the map's: its start locations and placed depots, no new ones)
+    return o;
+}
+void simulateMiningCommand() {
+    // (a new mining: other random races, and the bases again when the engine has the map; the panel's own changes keep them)
+    const bool fresh = !gSimKeepPlay || !gSim.shown;
+    const uint32_t seed = fresh ? uint32_t(std::chrono::steady_clock::now().time_since_epoch().count()) : gSim.seed;
+    gSimBasesPending = fresh;
+    const bool started = simBegin(false, [seed](std::string& err) {
+        if (gSimBasesPending) simResetBaseSelection(), gSimBasesPending = false;
+        return simEngine().startMining(simMiningOptions(seed), err);
+    });
+    gSimBasesPending = false;
+    if (!started) return;
+    gState.ed->clearSelection();  // (the map's selection does not show over the game)
+    const SimSettings s = simSettings();
+    gSim.speed = 1, gSim.workers = s.workers(), gSim.perField = s.kind == 0, gSim.bases = int(simEngine().miningResult().size()), gSim.seed = seed;
+    gSimPanel.open = true;  // (the panel opens with the mining)
+    simMiningControlsFrame();
+    if (!simMiningHasBases()) gSim.playing = false;
+    simBoostSync();
+}
+
+// Tools > Simulate rush distance: a worker walks from each start location to each other start location (each route
+// a game of its own, all at the same time), until all arrive or stop; the races as Simulate mining has them (the bar's
+// gear). The result: the shortest and longest walk in game seconds; the report: each route's time and length.
+// The rush with these points (off: the start locations); they are the rush's when it starts.
+void simRushStart(const RushPoints& p) {
+    int races = 0;
+    prefs::number(L"SimRaces", races, 0, 3);
+    sim::RushOptions o;
     static const sim::Race kRace[4] = {sim::Terran, sim::Terran, sim::Protoss, sim::Zerg};
     o.races = {kRace[races]};
     o.mapRaces = races == 0;
     o.seed = uint32_t(std::chrono::steady_clock::now().time_since_epoch().count());  // (Random: another race each time)
-    if (!simBegin(false, [o](std::string& err) { return simEngine().startMining(o, err); })) return;
+    // A race changed since the unit was picked (the gear's Race, the mining's Races): another race's unit than the new
+    // one's goes, the worker comes (setting SimRushUnitRaces: the race when the unit was picked).
+    int unitRaces = races;
+    prefs::number(L"SimRushUnitRaces", unitRaces, 0, 3);
+    if (unitRaces != races) {
+        if (simRushOtherRaceUnit(simRushUnit(), races)) prefs::setNumber(L"SimRushUnit", -1);
+        prefs::setNumber(L"SimRushUnitRaces", races);
+    }
+    o.units = {simRushUnit()};
+    const bool points = p.on && gState.ed && p.ed == gState.ed.get();
+    if (points) o.points = true, o.fromX = p.from.first, o.fromY = p.from.second, o.toX = p.to.first, o.toY = p.to.second;
+    int fog = -1, fogPlayers = 0;  // (the gear's Fog of war: SimRushFog -1 off, -2 all players, -3 SimRushFogPlayers' players)
+    prefs::number(L"SimRushFog", fog, kFogPlayers, -1), prefs::number(L"SimRushFogPlayers", fogPlayers, 0, 4095);
+    if (!simBegin(false, [o](std::string& err) { return simEngine().startRush(o, err); }, true)) return;
+    gRushPoints = p, gRushPoints.on = points;
+    if (points) gRushLastPoints = gRushPoints;
     gState.ed->clearSelection();  // (the map's selection does not show over the game)
-    gSim.speed = 1, gSim.workers = workers, gSim.bases = int(simEngine().miningResult().size());
+    gSim.speed = 1;
+    int routes = 0;  // (the checked players that have no routes now are not shown; none left: off)
+    for (int pl : simFogPlayers()) routes |= 1 << pl;
+    gSim.fogPlayers = fogPlayers & routes;
+    gSim.fog = fog == kFogPlayers && !gSim.fogPlayers ? -1 : fog;
+}
+// Tools > Simulate rush distance: from the start locations.
+void simulateRushCommand() { simRushStart(RushPoints{}); }
+// The gear's Two points of the map (the command edit.simulate.rushpoints: no menu item): the units go from A to B, two
+// points on the map that a drag moves (each drag starts the rush again). The points stay while the map is open; at
+// their first use, at two start locations (simRushDefaultPoints).
+void simulateRushPointsCommand() {
+    RushPoints p = gRushLastPoints.ed == gState.ed.get() ? gRushLastPoints : simRushDefaultPoints();
+    p.on = true;
+    simKeepPlay([p] { simRushStart(p); });
 }
 
 // Tools > Simulate combat of the selected units: the selected units of all players fight where they stand (each unit
@@ -1350,11 +2053,67 @@ int simStepForShot(int frames) {
     simRedraw();
     return e.frame();
 }
+// --script's simstate: the simulation's state and the places of the mining panel's parts (window pixels), with no
+// change to the simulation.
+void simWorkbenchTrace() {
+    if (!gSim.shown || !gSim_) return std::printf("sim-workbench: closed\n"), void();
+    const SimSettings settings = simSettings();
+    std::printf("sim-workbench: panel=%d frame=%d limit=%d done=%d metric=%d budgets=%d,%d,%d guides=%d%d%d ghosts=%d\n", int(gSimPanel.open),
+                simEngine().frame(), simEngine().lastFrame(), int(gSim.done), settings.metric, settings.search[0], settings.search[1], settings.search[2],
+                int(settings.guides[0]), int(settings.guides[1]), int(settings.guides[2]), gSimGhostCount);
+    if (gRoot && !gSim.combat && !gSim.rush && gSimPanelView.visible()) {  // (the panel's controls: their middles)
+        const draw::Rect at = gSimPanelView.frame();
+        auto point = [&](const char* name, int k, const draw::View& v) {
+            const draw::Rect r = v.frame();
+            std::printf("sim-target: %s%d=%d,%d\n", name, k, at.left + (r.left + r.right) / 2, at.top + (r.top + r.bottom) / 2);
+        };
+        for (int k = 0; k < 3; ++k) {
+            point("budget", k, gSimPanelView.budget[k]);
+            point("guide", k, gSimPanelView.guides[k]);
+            point("search", k, gSimPanelView.search[k]);
+        }
+        for (size_t k = 0; k < gSimBaseEntries.size() && k < size_t(kSimBaseEntriesMax); ++k)
+            point(gSimBaseEntries[k].start ? "spawn" : "depot", gSimBaseEntries[k].start ? gSimBaseEntries[k].player : gSimBaseEntries[k].depot,
+                  gSimPanelView.bases[k]);
+        for (int k = 0; k < 2; ++k) point("metric", k, gSimPanelView.metric[k]), point("kind", k, gSimPanelView.kind[k]);
+        point("workers", 0, gSimPanelView.workers);
+        point("races", 0, gSimPanelView.races);
+        std::printf("sim-panel: %d,%d %dx%d\n", at.left, at.top, at.width(), at.height());
+    }
+    for (int k = 0; k < 3; ++k) {
+        const sim::BoostStatus s = simEngine().boostStatus(k);
+        std::printf("sim-search: kind=%d running=%d finished=%d found=%d seconds=%.3f\n", k, int(s.running), int(s.finished), s.found, s.seconds);
+    }
+    if (!gSim.combat && !gSim.rush) {
+        // (available, selected: the start locations' players, a bit each; depots: the placed depots, all and selected)
+        sim::MiningOptions o;
+        simSelectionOptions(o);
+        unsigned depots = 0;
+        for (const SimBaseEntry& e : gSimBaseEntries)
+            if (!e.start) depots |= 1u << e.depot;
+        const std::vector<sim::MiningBase> bases = simEngine().miningResult();
+        std::printf("sim-spawns: available=%u selected=%u bases=%zu playing=%d notice=%d players=", simStartPlayers(false), simStartPlayers(true),
+                    bases.size(), int(gSim.playing), int(std::chrono::steady_clock::now() < gSimShareUntil));
+        for (const sim::MiningBase& base : bases) std::printf("%d,", base.player + 1);
+        std::printf(" depots=%u selected=%u\n", depots, gSimBaseEntries.empty() ? 0u : o.placedDepotMask);
+        for (int k = 0; k < 3; ++k) {
+            const sim::BoostStatus st = simEngine().boostStatus(k);
+            std::printf("sim-card: kind=%d %s | %d guides, %.1f s searched\n", k, narrow(simBoostState(k)).c_str(), simDrawnBoostWorkers(k), st.seconds);
+        }
+    }
+    std::printf("sim-values:");
+    for (const SimMapLabel& label : gSimMapLabels)
+        if (label.field) std::printf(" %s", label.text.c_str());
+    std::printf("\n");
+    if (gSim.rush)
+        for (const sim::RushRoute& r : gSimRoutes)
+            if (!r.finished) std::printf("sim-timer: %.2f s at %d,%d\n", r.frames * .042, r.currentX, r.currentY);
+}
 
-// --dialog simreport:mining or simreport:combat (a snapshot): that simulation of the map runs to its end at once (combat:
+// --dialog simreport:mining, simreport:rush or simreport:combat (a snapshot): that simulation of the map runs to its end at once (combat:
 // the units of the map's first two players), and its report's window is the picture.
 draw::View* sdlSimReportShot(const std::string& arg, int& w, int& h) {
-    if (arg != "simreport:mining" && arg != "simreport:combat") return nullptr;
+    if (arg != "simreport:mining" && arg != "simreport:combat" && arg != "simreport:rush") return nullptr;
     changelog::setHtmlHooks(false);
     if (arg == "simreport:combat" && gState.ed && gState.ed->isOpen()) {  // 12 Marines and 4 Medics (Player 1), 6 Zealots and 4 Dragoons (Player 2)
         sim::CombatOptions o;
@@ -1363,12 +2122,17 @@ draw::View* sdlSimReportShot(const std::string& arg, int& w, int& h) {
         for (int t : {0, 34, 65, 66}) names[t] = widen(gState.ed->unitTypes().statText(uint32_t(t)));
         if (simBegin(true, [o](std::string& err) { return simEngine().startCombat(o, err); }))
             gSim.players[0] = 0, gSim.players[1] = 1, gSim.unitNames = names;
+    } else if (arg == "simreport:rush") {
+        simulateRushCommand();
     } else {
         simulateMiningCommand();
     }
     if (gSim.shown) {
-        for (int n = 0; n < 100000 && !gSim.done; ++n)
+        // (the mining has no end: its report after 30 seconds and 3 game minutes)
+        const bool sample = !gSim.combat && !gSim.rush && simEngine().lastFrame() == 0;
+        for (int n = 0; n < 100000 && !gSim.done && (!sample || simEngine().frame() < 5040); ++n)
             if (!simEngine().step(60)) simEnd();
+        if (sample && !gSim.done) simEnd();
     }
     std::printf("simreport: %s, %s\n", gSim.done ? "ended" : "not run (WRONG)", narrow(gSim.endText).c_str());
     const draw::Point sz = SimReportView::size();
@@ -1381,12 +2145,18 @@ draw::View* sdlSimReportShot(const std::string& arg, int& w, int& h) {
 #else  // (no simulation in this build)
 
 bool simBarShown() { return false; }
+bool simRushPointCursor(int, int, draw::Rect) { return false; }
+bool simRushDragging() { return false; }
+void simRushDragLost() {}
 int simStepForShot(int) { return -1; }
+void simWorkbenchTrace() { std::printf("sim-workbench: unavailable\n"); }
 void simPaintBar(draw::Canvas&, draw::Rect) {}
 bool simBarMouse(const draw::MouseEvent&, draw::Rect) { return false; }
 std::wstring simBarTip(draw::Point, draw::Rect) { return {}; }
 bool simTipIsQuick(const std::wstring&) { return false; }
 bool simKey(const draw::KeyEvent&) { return false; }
+bool simCommandEnabled(int) { return false; }
+void simCommand(int) {}
 void simFrame() {}
 draw::View* sdlSimReportShot(const std::string&, int&, int&) { return nullptr; }
 

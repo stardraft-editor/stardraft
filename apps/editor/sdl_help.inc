@@ -32,6 +32,12 @@ void sdlHelpWire() {
     gHelpFeedbackName = [] { return gHelpWsView.feedbackName(); };  // (Report feedback in the Help workspace: the page)
 }
 
+// The Help workspace shows: with no page yet (a way there other than Help's commands), its contents.
+void sdlHelpWorkspaceShown() {
+    sdlHelpWire();
+    if (gHelpWsView.page().empty() && !stardraft::helpPages().empty()) gHelpWsView.show("");
+}
+
 // The help window at `topic` ("units-dat#hit-points"; "": the index). With no pages in this build: the page on the web.
 void sdlShowHelp(const std::string& topic) {
     sdlHelpWire();
@@ -138,10 +144,11 @@ std::string sdlHelpContextTopic() {
     return "";
 }
 
-bool sdlHelpRuns(int id) { return id == ID_HELP_DOCS || id == ID_HELP_CONTEXT; }
+bool sdlHelpRuns(int id) { return id == ID_HELP_DOCS || id == ID_HELP_CONTEXT || id == ID_HELP_CREDITS; }
 bool sdlHelpCommand(int id) {
     if (id == ID_HELP_DOCS) return sdlShowHelp(""), true;
     if (id == ID_HELP_CONTEXT) return sdlShowHelp(sdlHelpContextTopic()), true;
+    if (id == ID_HELP_CREDITS) return sdlShowHelp("credits"), true;
     return false;
 }
 

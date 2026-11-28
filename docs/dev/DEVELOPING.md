@@ -38,7 +38,7 @@ Start or the taskbar. It also makes project.stardraft files open with it:
     StarDraft-latest.exe [map or project]
 
 The window title shows when the build was made.
-The first build takes long: CMake fetches SDL3, StormLib, CascLib, stb, libvpx and Dear ImGui, and the fonts.
+The first build takes long: CMake fetches SDL3, StormLib, CascLib, stb, libvpx, libogg, libvorbis, dr_libs and Dear ImGui, and the fonts.
 
 ### Snapshots
 
@@ -165,6 +165,11 @@ Give each test a new, empty scratch folder.
 | `trigger_test` | `trigger_test <dir> <install> <map.scx> [--update-lock]` (a Brood War map, e.g. `Maps\BroodWar\(2)Binary Burghs.scx`) | The block library, the checker, the generated epScript, and that euddraft builds a map with it. Linked .eps files (R5): saved relative, built with what they import, a missing one stops Build, an error names the file and line. |
 | `dat_test` | `dat_test <install> <map.scx> <dir>` | .dat editing, strings, requirements, buttons, unit display; euddraft builds a map with them. New graphics for preplaced units (R8): the plan, the code that makes the units, and the built map without them. |
 | `editor_test` | `editor_test <install> <map> <dir> [sounds]` | The editor document: placement, selection, copy and paste, undo, save and reopen. |
+| `import_test` | `import_test <install> <map.scx> <dir> [samples folder]` | File > Import a project: the .NET BinaryFormatter reader on streams it writes (also cut and damaged ones), then imports of an EUD Editor 3 project that it writes (each part, the script folders, macros from a build folder), an EUD Editor 2 project and a euddraft project. With a samples folder (real .e3s and .e2s files, not in the repository), each one scans and imports. |
+| `import_ee2_test` | `import_ee2_test [<install> <samples folder> [<out folder>]]` | Without arguments, no game data: EUD Editor 2's trigger editor trees (written by the test) to TriggerEditor.eps, line by line, and damaged trees. With a samples folder: each .e2s makes code (its problems printed; the out folder gets each .eps). |
+| `media_test` | `media_test <dir> [<install> <map.scx>]` | The project's music tracks and dot images (`stardraft/media.h`): the lists saved and loaded, a WAV decoded, encoded to Ogg Vorbis and cut into parts of 2.28 seconds, the dot colors, the generated modules, the blocks' code and checks. With the game: euddraft builds a project with tracks, a dot image and the blocks, also with EUD Editor 3's BGMPlayer and dotTool. |
+| `import_ee3_classic_test` | `import_ee3_classic_test` | Without game data: EUD Editor 3's classic triggers (BinaryFormatter graphs written by the test) to epScript, the whole text and the problems, with and without the map's forces. |
+| `import_ee3_blocks_test` | `import_ee3_blocks_test` | Without game data: EUD Editor 3's block scripts (graphs written by the test) to epScript: each block kind, values, EUD Editor 3's own faults as problems, shared and cyclic graphs. |
 | `tools_test` | `tools_test <install> <badlands map> <dir>` | The terrain, doodad and unit tools. |
 | `classic_trigger_test` | `classic_trigger_test <install> <maps folder>... [--survey]`; `classic_trigger_test <install> --migrate <map> <dir>` | Classic triggers (L.2): every map's TRIG and MBRF read and write back byte-identical; the block kind table (one row per kind) and the turned-off flag (bit 8) read and write back; `--survey`: the flags of each condition and action type. `--migrate` (L.4): the map made a project and built by euddraft. |
 | `briefing_test` | `briefing_test <install> [campaign folder]` | Briefings read and write back the same (campaign maps). |
@@ -174,6 +179,7 @@ Give each test a new, empty scratch folder.
 | `commands_test` | `commands_test` | Without game data: the command table (shortcuts, run by id, enabled, checked, menus). |
 | `help_test` | `help_test` | Without game data: the help pages built into the program (`stardraft/help.h`), their links, the place of each .dat field (F1), the search, and the converted values of the Data form (`stardraft/dat_units.h`). |
 | `sim_test` | `sim_test [<install>]` (build with `-DSTARDRAFT_RENDERER=OFF` if you have no SDL) | The simulation (`tools/sim`, see `SIMULATION.md`): mining and three fights on `(2)Bottleneck.scm`, beside the reference results. |
+| `mining_workbench_test` | `mining_workbench_test <install> <map> [--finite-only]` | The mining adapter: all races, finite state/income/image fingerprints, delivered per-field income totals, continuous runs, independent searches and ghost identity. |
 | `platform_test` | `platform_test <dir>` | Without game data or network: `apps/common`'s self-update parts (unpacking, replacing a program file) and the crash report's title. |
 | `settings_test` | `settings_test <dir>` | Without game data: the settings file (each kind of value written and read again). |
 | `render_smoke_test` | `render_smoke_test [out.png]` | Without game data: the renderer's device and pipelines (each shader in the GPU API's format), and rectangles, lines and text in an offscreen frame. GitHub runs it on Linux (Vulkan on lavapipe). |
@@ -324,11 +330,12 @@ release of a tag. The jobs of build.yml:
 
 | Job | What it does |
 |---|---|
-| windows | The UI text and translation table checks; `StarDraft 2.exe` with MSVC and Ninja (Ninja Multi-Config: the files go to `build/Release/`, as with Visual Studio's generator); the check that `StarDraft 2.pdb` matches the exe (`tools/ci/pdb_check.py`); the snapshots (also of the exe alone in a folder) and `sdl_snapshots.py --jobs 3`; then all the other targets. Its `StarDraft 2.exe` and `StarDraft 2.pdb` are the release's files. |
+| windows | The UI text and translation table checks; `StarDraft 2.exe` with MSVC and Ninja (Ninja Multi-Config: the files go to `build/Release/`, as with Visual Studio's generator); the check that `StarDraft 2.pdb` matches the exe (`tools/ci/pdb_check.py`); the snapshots (also of the exe alone in a folder) and `sdl_snapshots.py --jobs 3`. Its `StarDraft 2.exe` and `StarDraft 2.pdb` are the release's files. |
+| windows-targets | All the other targets with MSVC (compiled, not run), beside the job windows, so that they do not wait for its snapshots. A release needs it to pass. |
 | linux | GCC: all targets, the desktop files and the thumbnailer, the tests that need no game data, the snapshots of stardraft-next, the kit demo and the editor. |
 | linux-clang | Clang: all targets; the kit's tests with AddressSanitizer and UndefinedBehaviorSanitizer. |
 | linux-appimage | The AppImage (Ubuntu 22.04, GCC 12). |
-| macos | The app, its checks and tests, the snapshots and the disk image (signed and notarized when the secrets are there). |
+| macos | The app, its checks and tests, the snapshots and the disk image (signed when the secrets are there; notarized too for a release's commit, a tag or a run by hand). |
 | extras | Whether the three below run: on `port/kit`, tags and runs by hand (Actions > Build > Run workflow), and on a push to `master` only for a commit pushed with its release tag (or a `ci-test-*` tag) or a change to `packaging/`, `cmake/`, `CMakeLists.txt`, `tools/ci/linux_appimage.sh`, `src/render/`, `shaders/` or `build.yml`. |
 | linux-appimage-run, flatpak, wine | Only when the job extras says so. Each night `.github/workflows/nightly.yml` starts build.yml on `master` (a run by hand) when no run had them for its newest commit. |
 | release-test-macos | Only on `port/kit`, the `port/t-*` branches and runs by hand. |
@@ -342,11 +349,12 @@ runner.
 - A newer push to a branch stops the older run of that branch. Runs of `master` and of tags always go to their end.
 - Compiler caches: sccache on Windows (the editor has `/Z7`: the debug information is in each .obj, so sccache can keep
   it; the linker still writes `StarDraft 2.pdb`), ccache on Linux, macOS and the AppImage. Each job keeps its cache with
-  actions/cache (`sccache-windows-`, `ccache-linux-gcc-`, `ccache-linux-clang-`, `ccache-appimage-`, `ccache-macos-`
+  actions/cache (`sccache-windows-`, `sccache-wintargets-` (it can also start from `sccache-windows-`), `ccache-linux-gcc-`, `ccache-linux-clang-`, `ccache-appimage-`, `ccache-macos-`
   and the run's id). A run takes the newest cache that GitHub lets it see: its own branch's, else `master`'s. Only the
   pushes to `master`, `port/kit` and the `port/ci-*` branches save a cache, and after their run
   `.github/workflows/caches.yml` removes the branch's older ones of each kind, also of the dependency caches (`deps-`
-  and the hash of `CMakeLists.txt`): a run reads only the newest. GitHub keeps 10 GB for each repository and removes
+  and the hashes of `cmake/patch_sdl.cmake` and `CMakeLists.txt`). A run reads the dependency cache of its own
+  files, else the newest one with the same `patch_sdl.cmake` (FetchContent then fetches only what changed). GitHub keeps 10 GB for each repository and removes
   the oldest. The step "The compiler cache" shows the hits and misses. The
   build's commit (`build_info.h`) and time (`__DATE__`, `__TIME__`) are only in `apps/common/build_stamp.cpp` and
   `apps/editor/build_time.cpp`, so the cache keeps `main_sdl.cpp` when none of its files changed.

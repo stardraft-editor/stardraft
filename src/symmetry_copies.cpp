@@ -12,11 +12,11 @@ std::string CopyTransform::key() const {
     return s;
 }
 std::vector<CopyTransform> copyTransforms(int mirrors, int turns, bool direct, bool mirroredRotations, bool opposite) {
-    turns = std::clamp(turns, 1, 16);
+    turns = std::clamp(turns, 1, 64);
     std::vector<CopyTransform> out;
     std::set<std::string> seen;
     auto add = [&](CopyTransform t) {
-        if (out.size() < 64 && seen.insert(t.key()).second) out.push_back(t);
+        if (out.size() < 128 && seen.insert(t.key()).second) out.push_back(t);
     };
     for (int k = 0; k < turns; ++k) {
         const double a = 6.283185307179586 * k / turns;

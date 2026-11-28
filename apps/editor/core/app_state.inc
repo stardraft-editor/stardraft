@@ -25,9 +25,8 @@ struct AppState {
     Brush::Shape brushShape = Brush::Diamond;
     Brush::Shape otherBrushShape = Brush::Square;  // the other terrain tools' (Isometric or Rectangle) shape, GitHub #236
     Brush::Shape selectShapes[2] = {Brush::Square, Brush::Square};  // the terrain Select tool's shape: Isometric's, Rectangle's
-    bool terrainSelFlip = false;  // the diamond selection's drag went between the box's top right and bottom left (IsoRectFlip)  // the terrain Select tool's shape: its own, not the brushes' (shapeOf)
     int toolByMode[kModeCount] = {};
-    int lastInGroup[5] = {0, TSpray, TLine, TBridge, TSelect};  // the tool strip's groups (1 Spray, Jumble; 2 Line, Contour, Polygon; 3 Bridge, Ramp): the tool used last
+    int lastInGroup[7] = {0, TSpray, TLine, TBridge, TSelect, TBrush, TFog};  // the tool strip's groups (1 Spray, Jumble; 2 Line, Contour, Polygon; 3 Bridge, Ramp; 4 Select; 5 Brush, Erase; 6 Paint fog, Erase fog): the tool used last
     int fillMix = 5;  // Fill with several picks (Terrain): how fine their patches are, 1 (large) to 10 (each diamond or tile)
     int sprayDensity = 10;  // the active panel's: how much of the brush one spray puts down, 1 to 100%
     uint32_t spraySeed = 1;
@@ -49,6 +48,7 @@ struct AppState {
     // Each mode's own copy buffer (units and terrain are the Editor's): Ctrl+C, Ctrl+X and Ctrl+V act on the active mode's.
     // Doodads and sprites: the copied ones, each from the middle of the group; a paste follows the mouse.
     std::vector<Editor::ItemAt> doodadClip, spriteClip;
+    uint16_t doodadClipEra = 0;  // the tileset of the copied doodads (a doodad is its tileset's: other tilesets cannot paste them)
     bool pastingItems = false;                 // Doodads or Sprites: the copy follows the mouse; a click places it
     // The copied locations: each one's edges, inverted axes (1 left/right, 2 top/bottom), name and the elevations it
     // leaves out (MRGN flags).
@@ -64,11 +64,21 @@ struct AppState {
     bool snapBuildings = true;      // Options > Units: buildings snap to tile edges (on every path; other units: snapUnits)
     bool animate = true;             // Options: units play their idle animations
     bool dragSnapBack = true;        // Options: dragged units go back to the last position where they fit
+    bool dragObjects = true;         // Options: a drag moves units, doodads, sprites and locations (off: a click only selects)
+    bool funMode = false;            // Immersive mode (Program options): edits make sounds, particles and pops (core/fun_mode.inc)
+    bool funUnlocked = false;        // ... its option is unlocked (a hidden extra: views_about.inc)
+    bool immersiveUnlocked() const { return funUnlocked || funMode; }  // (a mode that is on from before the lock: unlocked)
     bool randomFacing = true;        // Options > Units: units with a random units.dat facing each face their own way
     float lastValidDX = 0, lastValidDY = 0;  // offset of that spot from where the drag started
     bool correction = false, doodadCheck = true, showLocations = false;  // units: Place only where it fits (the default)
     bool doodadNearest = false;  // Options > Doodads > Move to the nearest place where it fits (with doodadCheck)
     bool showGrid = false;
+    // View > In-game view (experimental): the part of the map that the game shows at one time (640 x 480 pixels with SD graphics, 853 x 480 with HD) at the
+    // view's middle; the rest of the view is black (GitHub feedback #264). Not saved.
+    bool gameView = false;
+    bool keyHints = false;  // Program options > Appearance > Show key hints: the tool's keys in the status bar (core/tool_hints.inc)
+    bool smoothZoom = true;  // Program options > Map > Smooth zoom: the wheel and the zoom keys glide to the new zoom (core/map_input.inc)
+    bool smoothPan = true;   // Program options > Map > Smooth pan: a jump to a place glides there (core/map_input.inc)
     // Options > Units, Sprites, Locations > Snap to the grid: they go on the lines of the grid of View > Grid.
     bool snapUnits = false, snapSprites = false, snapLocations = true;
     bool carbot = false;  // Cartooned (Carbot) graphics

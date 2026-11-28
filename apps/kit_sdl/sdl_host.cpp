@@ -696,7 +696,15 @@ void SdlHost::retire(SDL_WindowID id) {
         Win& w = *wins_[i];
         if (w.root && w.router->focused()) w.router->setFocus(nullptr);  // (the view that had the focus is told)
         if (captureWin_ == id) SDL_CaptureMouse(false), captureWin_ = 0;
-        if (w.sdl) SDL_HideWindow(w.sdl);
+        if (w.sdl) {
+            // (the window with the keyboard: its opener takes it first, so the system does not give it to another
+            // program's window and put the program's windows behind it)
+            const Win* parent = w.parent ? findWin(w.parent) : nullptr;
+            if (parent && parent->sdl && (w.kind == WindowKind::Dialog || w.kind == WindowKind::Tool) && (SDL_GetWindowFlags(w.sdl) & SDL_WINDOW_INPUT_FOCUS) &&
+                !(SDL_GetWindowFlags(parent->sdl) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)))
+                SDL_RaiseWindow(parent->sdl);
+            SDL_HideWindow(w.sdl);
+        }
         if (w.id == modal_) modal_ = 0;
         if (w.root) w.root->attach(nullptr);
         retired_.push_back(std::move(wins_[i]));
@@ -801,6 +809,18 @@ void SdlHost::dismissPopupsExcept(SDL_WindowID keep) {
         if (w->popup() && std::find(chain.begin(), chain.end(), w->id) == chain.end()) ids.push_back(w->id);
     for (SDL_WindowID id : ids) dismiss(id);  // (a window already closed with its parent is skipped)
 }
+// A window's place on the screen (logical points). A popup's (a menu, a tooltip) SDL position is from its parent
+// window's: its parents' positions are added up to the first window that is not a popup.
+static void screenPosition(SDL_Window* w, int& x, int& y) {
+    x = y = 0;
+    while (w) {
+        int wx = 0, wy = 0;
+        SDL_GetWindowPosition(w, &wx, &wy);
+        x += wx, y += wy;
+        if (!(SDL_GetWindowFlags(w) & (SDL_WINDOW_POPUP_MENU | SDL_WINDOW_TOOLTIP))) break;
+        w = SDL_GetWindowParent(w);
+    }
+}
 
 void SdlHost::openWindow(draw::View& from, draw::View& content, const draw::WindowSpec& spec, std::function<void()> closed) {
     Win* parent = rootWin(from);
@@ -893,7 +913,7 @@ void SdlHost::openWindow(draw::View& from, draw::View& content, const draw::Wind
             // the bottom, as the system's tooltips do)
             SDL_Rect area{};
             int px = 0, py = 0;
-            SDL_GetWindowPosition(parent->sdl, &px, &py);
+            screenPosition(parent->sdl, px, py);
             if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(parent->sdl), &area)) {
                 const int lw = std::max(1, toLogical(width, parent->density)), lh = std::max(1, toLogical(height, parent->density));
                 const int kPointer = 24;  // (the pointer's height and a gap: the tip's top is that far below the hot spot)
@@ -907,7 +927,7 @@ void SdlHost::openWindow(draw::View& from, draw::View& content, const draw::Wind
             // bottom above it; a submenu at the right edge opens on its parent menu's left side, at the bottom it moves up)
             SDL_Rect area{};
             int px = 0, py = 0;
-            SDL_GetWindowPosition(parent->sdl, &px, &py);
+            screenPosition(parent->sdl, px, py);  // (a submenu's parent is a menu: a popup, whose position is its parent's)
             if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(parent->sdl), &area)) {
                 const int lw = std::max(1, toLogical(width, parent->density)), lh = std::max(1, toLogical(height, parent->density));
                 const bool sub = parent->kind == WindowKind::Menu;
@@ -1040,6 +1060,13 @@ static bool unseen(SDL_Window* sdl) {
     return sdl && (SDL_GetWindowFlags(sdl) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN));
 }
 
+unsigned SdlHost::modifiers() const { return modsOf(mouseModState()); }
+
+bool SdlHost::textInputOn() const {
+    const SDL_Window* keys = SDL_GetKeyboardFocus();
+    return std::any_of(wins_.begin(), wins_.end(), [keys](const std::unique_ptr<Win>& w) { return w->inputOn && w->sdl == keys; });
+}
+
 bool SdlHost::paintsNow(const draw::View& v) const {
     const Win* w = rootWin(v);
     if (!w || !w->sdl) return true;
@@ -1124,6 +1151,10 @@ void SdlHost::fireTimer(int id) {
 void SdlHost::dispatch(const SDL_Event& e) {
     if (gTimerEvent && e.type == gTimerEvent) return fireTimer(int(reinterpret_cast<intptr_t>(e.user.data1)));
     if (gWakeEvent.load() && e.type == gWakeEvent.load()) return;  // (wake: the loop runs the posted work)
+    if ((e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP) && modifiers() != modsSeen_) {
+        modsSeen_ = modifiers();
+        if (modifierHook_) modifierHook_();
+    }
     const SDL_WindowID wid = windowOf(e);
     // A key, typed text or the input method's text while a modal pop-out is open over the window that SDL gives them
     // (Windows: a pop-out does not take the system's keyboard focus): the pop-out takes them (its search field types).
@@ -1464,13 +1495,17 @@ void SdlHost::setCursor(Cursor c) {
 }
 
 std::string SdlHost::clipboardText() {
+    if (privateClipboard) return *privateClipboard;
     char* t = SDL_GetClipboardText();
     std::string s = t ? t : "";
     SDL_free(t);
     return s;
 }
 
-void SdlHost::setClipboardText(std::string_view utf8) { SDL_SetClipboardText(std::string(utf8).c_str()); }
+void SdlHost::setClipboardText(std::string_view utf8) {
+    if (privateClipboard) return void(*privateClipboard = std::string(utf8));
+    SDL_SetClipboardText(std::string(utf8).c_str());
+}
 
 int SdlHost::timer(int ms, std::function<void()> run) {
     const int id = ++timerSeq_;

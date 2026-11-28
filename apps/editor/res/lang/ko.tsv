@@ -5,12 +5,11 @@ Large	크게
 Huge	매우 크게
 GridX	격자 X
 GridY	격자 Y
-&Clear list	목록 지우기(&C)
 None	없음
 Terrain	지형
 Units	유닛
 Doodads	장식물
-Locations	위치
+Locations	로케이션
 Sprites	스프라이트
 Brush	브러시
 Spray	스프레이
@@ -55,7 +54,7 @@ Twilight	Twilight
 OK	확인
 Cancel	취소
 Segoe UI	Segoe UI
-Rename location	위치 이름 변경
+Rename location	로케이션 이름 변경
 Low ground	낮은 지대
 Medium ground	중간 지대
 High ground	높은 지대
@@ -65,11 +64,11 @@ High air	높은 공중
 P&roperties…\tEnter	속성(&R)…\tEnter
 Re&name\tF2	이름 변경(&N)\tF2
 &Delete\tDel	삭제(&D)\tDel
-Elevations in the location	위치의 고도
+Elevations in the location	로케이션의 고도
 &All elevations	모든 고도(&A)
-: all elevations are in the location	: 모든 고도가 위치에 포함됩니다
- is in the location	 위치에 포함됩니다
- is not in the location	 위치에 포함되지 않습니다
+: all elevations are in the location	: 모든 고도가 로케이션에 포함됩니다
+ is in the location	 로케이션에 포함됩니다
+ is not in the location	 로케이션에 포함되지 않습니다
 StarCraft maps (*.scx;*.scm)*.scx;*.scmScenario data (*.chk)*.chkAll files*.*	StarCraft 맵 (*.scx;*.scm)*.scx;*.scm시나리오 데이터 (*.chk)*.chk모든 파일*.*
 Maps and projects (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsStarCraft maps (*.scx;*.scm)*.scx;*.scmStarDraft projects (*.stardraft;*.eds)*.stardraft;*.edsScenario data (*.chk)*.chkAll files*.*	맵 및 프로젝트 (*.scx;*.scm;*.chk;*.stardraft;*.eds)*.scx;*.scm;*.chk;*.stardraft;*.edsStarCraft 맵 (*.scx;*.scm)*.scx;*.scmStarDraft 프로젝트 (*.stardraft;*.eds)*.stardraft;*.eds시나리오 데이터 (*.chk)*.chk모든 파일*.*
 Select the StarCraft: Remastered folder. It contains .build.info.	StarCraft: Remastered 폴더를 선택하세요. 이 폴더에는 .build.info가 있습니다.
@@ -109,10 +108,10 @@ the built map: Build (Ctrl+B) writes it to the Output file	빌드된 맵: 빌드
 the built map: Build (Ctrl+B) writes it	빌드된 맵: 빌드(Ctrl+B)가 이 파일을 씁니다
 your code (epScript). To add more, use File > Project > Add a script.	사용자 코드(epScript). 더 추가하려면 파일 > 프로젝트 > 스크립트 추가를 사용하세요.
 The project goes into the new folder 	프로젝트가 들어갈 새 폴더: 
-\\ in the location above:\r\n\r\n	\\ 위 위치에:\r\n\r\n
+\\ in the location above:\r\n\r\n	\\ 위 로케이션에:\r\n\r\n
 \r\nOn the first build, StarDraft 2 downloads euddraft from GitHub into its own folder.\r\nStarDraft does not change other copies on this computer. A map that you open\r\nstays a regular map. Only a project can be built.	\r\n첫 빌드에서 StarDraft 2는 GitHub에서 euddraft를 자신의 폴더로 내려받습니다.\r\nStarDraft 2는 이 컴퓨터의 다른 사본을 변경하지 않습니다. 열어 둔 맵은\r\n일반 맵으로 유지됩니다. 프로젝트만 빌드할 수 있습니다.
 Name	이름
-Location	위치
+Location	로케이션
 Browse…	찾아보기…
 Output file	출력 파일
 <name>_EUD.scx in the project folder	프로젝트 폴더의 <name>_EUD.scx
@@ -188,8 +187,8 @@ Map &data (units, upgrades, technologies)	맵 데이터(&D) (유닛, 업그레�
 Nothing copied: select doodads and press Ctrl+C	복사된 항목이 없습니다. 장식물을 선택하고 Ctrl+C를 누르세요
 Nothing copied: select sprites and press Ctrl+C	복사된 항목이 없습니다. 스프라이트를 선택하고 Ctrl+C를 누르세요
 Paste: click to place the copy. Shift+click pastes again. Esc goes back to Select.	붙여넣기: 클릭하여 복사본을 배치합니다. Shift+클릭하면 다시 붙여넣습니다. Esc를 누르면 선택으로 돌아갑니다.
-Nothing copied: select a location and press Ctrl+C	복사된 항목이 없습니다. 위치를 선택하고 Ctrl+C를 누르세요
-Could not create the location: all location slots are in use	위치를 만들 수 없습니다: 모든 위치 슬롯이 사용 중입니다
+Nothing copied: select a location and press Ctrl+C	복사된 항목이 없습니다. 로케이션을 선택하고 Ctrl+C를 누르세요
+Could not create the location: all location slots are in use	로케이션을 만들 수 없습니다: 모든 로케이션 슬롯이 사용 중입니다
 Pasted 	붙여넣음: 
 Nothing copied: select terrain with the Select tool and press Ctrl+C	복사된 항목이 없습니다. 선택 도구로 지형을 선택하고 Ctrl+C를 누르세요
 Paste tiles: click to place them. Shift+click pastes again. Esc cancels.	타일 붙여넣기: 클릭하여 배치합니다. Shift+클릭하면 다시 붙여넣습니다. Esc를 누르면 취소됩니다.
@@ -218,8 +217,8 @@ Select an area with the Select tool first	먼저 선택 도구로 영역을 선�
 Copied the terrain selection	지형 선택을 복사했습니다
 Select doodads first	먼저 장식물을 선택하세요
 Select sprites first	먼저 스프라이트를 선택하세요
-Copied the location	위치를 복사했습니다
-Select a location first	먼저 위치를 선택하세요
+Copied the location	로케이션을 복사했습니다
+Select a location first	먼저 로케이션을 선택하세요
 Nothing to cut there: make the selection larger	잘라낼 내용이 없습니다. 선택 영역을 더 크게 하세요
 Cut the terrain: 	지형을 잘라냈습니다: 
  null tiles in its place (one undo step)	 개의 null 타일로 대체했습니다 (실행 취소 1단계)
@@ -232,6 +231,8 @@ Crash reports: send an anonymous report after a crash	충돌 보고서: 충돌 �
 Crash reports: do not send (a report stays on this computer)	충돌 보고서: 보내지 않음 (보고서는 이 컴퓨터에 남습니다)
 At start: open the last project	시작할 때: 마지막 프로젝트 열기
 At start: open no project	시작할 때: 프로젝트를 열지 않음
+At start: open the last session's tabs	시작할 때: 마지막 세션의 탭 열기
+At start: do not open the last session's tabs	시작할 때: 마지막 세션의 탭을 열지 않음
 Units: can be on top of others	유닛: 다른 유닛 위에 놓을 수 있음
 Units: cannot be on top of others (air units also)	유닛: 다른 유닛 위에 놓을 수 없음 (공중 유닛도 포함)
 Units: place anywhere (terrain edits do not move them)	유닛: 어디에나 배치 (지형을 편집해도 유닛은 이동하지 않음)
@@ -244,7 +245,7 @@ Carbot (cartooned) graphics	Carbot (만화풍) 그래픽
 Grid: width, height, x offset, y offset (map pixels)	격자: 너비, 높이, x 오프셋, y 오프셋 (맵 픽셀)
 Type the width and the height (and the offsets), for example 48, 48, 16, 0	너비와 높이(및 오프셋)를 입력하세요. 예: 48, 48, 16, 0
  pixels, offset 	 픽셀, 오프셋 
- selected: drag to move, Delete removes, Ctrl+C copies	 선택됨: 끌어서 이동, Delete로 삭제, Ctrl+C로 복사
+ selected: drag to move, Del removes, Ctrl+C copies	 선택됨: 끌어서 이동, Delete로 삭제, Ctrl+C로 복사
 Placed 	배치함: 
  (moved to the nearest valid spot)	 (가장 가까운 유효한 위치로 이동함)
 Cannot place here:	여기에는 배치할 수 없습니다:
@@ -304,14 +305,14 @@ Other 	기타
 Units and buildings	유닛과 건물
 Low ground and other	낮은 지대와 기타
 : each click or spray places one of them, at random	: 클릭하거나 스프레이할 때마다 무작위로 하나를 배치합니다
-Location 	위치 
+Location 	로케이션 
  units with 	 유닛, 대상: 
  doodads (the others: the new one does not fit there)	 장식물 (나머지: 새 장식물이 그곳에 맞지 않음)
  sprites with 	 스프라이트, 대상: 
 Paint a terrain	지형 칠하기
 Place a unit	유닛 배치
 Place a doodad	장식물 배치
-Go to a location	위치로 이동
+Go to a location	로케이션으로 이동
 Place a sprite	스프라이트 배치
 Place a tile	타일 배치
 Replace with a unit	유닛으로 대체
@@ -363,11 +364,11 @@ Hallucinated	환각
 Invincible	무적
 Owner	소유자
  (neutral)	 (중립)
-Hit points %	체력 %
+Hit points (%)	체력 (%)
 Resources	자원
-Shields %	실드 %
+Shields (%)	실드 (%)
 Hangar	격납고
-Energy %	에너지 %
+Energy (%)	에너지 (%)
 X (pixels)	X (픽셀)
 Y (pixels)	Y (픽셀)
 Edit unit type in Data (	데이터에서 유닛 종류 편집 (
@@ -393,9 +394,9 @@ Left and right, top and bottom	왼쪽과 오른쪽, 위쪽과 아래쪽
 Inverted left and right	왼쪽과 오른쪽이 반전됨
 Inverted top and bottom	위쪽과 아래쪽이 반전됨
 Inverted on both	양쪽 모두 반전됨
-Changed the location "	위치를 변경했습니다: "
-Could not change the location: 	위치를 변경할 수 없습니다: 
-Location properties	위치 속성
+Changed the location "	로케이션을 변경했습니다: "
+Could not change the location: 	로케이션을 변경할 수 없습니다: 
+Location properties	로케이션 속성
 Read-only. A change to this value has no effect in StarCraft: Remastered.	읽기 전용입니다. 이 값을 바꿔도 StarCraft: Remastered에는 효과가 없습니다.
 Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	이 사운드는 읽기 전용입니다. 게임은 맵의 코드가 실행되기 전에 Preload 플래그가 있는 사운드를 불러오므로, 파일을 변경해도 효과가 없습니다.
 Read-only. The address of this value in the game memory is not known.	읽기 전용입니다. 게임 메모리에서 이 값의 주소를 알 수 없습니다.
@@ -586,7 +587,7 @@ Buildings	건물
 Factories	생산 건물
 unit type #	유닛 종류 #
 (unit type)	(유닛 종류)
-(location)	(위치)
+(location)	(로케이션)
 (a property)	(속성)
 Switch 	스위치 
 (text)	(텍스트)
@@ -669,7 +670,7 @@ Type a number or an expression…	숫자 또는 식을 입력…
 A value from the game…	게임의 값…
 Groups	그룹
 Search unit types	유닛 종류 검색
-Search map locations	맵의 위치 검색
+Search map locations	맵의 로케이션 검색
 Switch number	스위치 번호
 Map sounds	맵의 사운드
 The map has no sounds. Type the path of a sound.	맵에 사운드가 없습니다. 사운드 경로를 입력합니다.
@@ -812,11 +813,11 @@ Brush size %g	브러시 크기 %g
 Turned the terrain; its 	지형을 회전했습니다. 그 
  doodads cannot turn, so they are not included	 장식물은 회전할 수 없어서 포함되지 않습니다
 Turned the terrain (R turns clockwise, Shift+R turns back)	지형을 회전했습니다 (R은 시계 방향, Shift+R은 반대 방향)
-Select: drag a rectangle of tiles to copy (Ctrl+C). Esc returns to the Select tool.	선택: 복사(Ctrl+C)할 타일 영역을 드래그합니다. Esc를 누르면 선택 도구로 돌아갑니다.
+Select: drag a shape of tiles to copy (Ctrl+C). Esc returns to the Select tool.	선택: 복사(Ctrl+C)할 타일 영역을 드래그합니다. Esc를 누르면 선택 도구로 돌아갑니다.
 Brush: place the tile selected in the Tiles list, with the brush's size and shape	브러시: 타일 목록에서 선택한 타일을 브러시의 크기와 모양으로 배치합니다
 Spray: place the tile at random spots in the brush (Density). Hold the button to spray more.	스프레이: 브러시 안의 무작위 위치에 타일을 놓습니다 (밀도). 버튼을 누르고 있으면 더 뿌립니다.
 Fill: the connected tiles of one value. Shift+click: every tile of that value (in the selection, if there is one).	채우기: 같은 값으로 이어진 타일. Shift+클릭: 그 값의 모든 타일 (선택 영역이 있으면 그 안에서).
-Select: drag a rectangle of terrain to copy (Ctrl+C) or move. Esc returns to the Select tool.	선택: 복사(Ctrl+C) 또는 이동할 지형 영역을 드래그합니다. Esc를 누르면 선택 도구로 돌아갑니다.
+Select: drag a shape of terrain to copy (Ctrl+C) or move. Esc returns to the Select tool.	선택: 복사(Ctrl+C) 또는 이동할 지형 영역을 드래그합니다. Esc를 누르면 선택 도구로 돌아갑니다.
 Brush: paint the terrain selected in the list	브러시: 목록에서 선택한 지형을 칠합니다
 Spray: random dabs of the terrain (Density). Hold the button to spray more.	스프레이: 지형을 무작위로 흩뿌립니다 (밀도). 버튼을 누르고 있으면 더 뿌립니다.
 Fill: the connected area of one terrain. Shift+click: every place of that terrain (in the selection, if there is one).	채우기: 같은 지형으로 이어진 영역. Shift+클릭: 그 지형의 모든 곳 (선택 영역이 있으면 그 안에서).
@@ -829,7 +830,7 @@ Spray: random doodads of the selected kinds (Density). Hold the button to spray 
 Select a sprite: click it; drag it to move. Esc returns to the Select tool.	스프라이트 선택: 클릭하면 선택되고 드래그하면 이동합니다. Esc를 누르면 선택 도구로 돌아갑니다.
 Place the sprites selected in the list (several: each one at random); drag to place more	목록에서 선택한 스프라이트를 배치합니다 (여러 개: 각각 무작위로). 드래그하면 더 배치합니다
 Spray: random sprites of the selected kinds (Density). Hold the button to spray more.	스프레이: 선택한 종류의 스프라이트를 무작위로 놓습니다 (밀도). 버튼을 누르고 있으면 더 뿌립니다.
-Select, move and resize locations; drag on empty ground to make one	위치를 선택, 이동, 크기 조절합니다. 빈 땅에서 드래그하면 새 위치를 만듭니다
+Select, move and resize locations; drag on empty ground to make one; Alt and a drag selects several	로케이션을 선택, 이동, 크기 조절합니다. 빈 땅에서 드래그하면 새 로케이션을 만듭니다. Alt+드래그로 여러 로케이션을 선택합니다
 Tile: the tools place tiles as they are. Select a tile in the Tiles list.	타일: 도구가 타일을 그대로 배치합니다. 타일 목록에서 타일을 선택합니다.
 Isometric: the tools paint terrains and correct the edges between them	아이소메트릭: 도구가 지형을 칠하고 지형 사이의 가장자리를 보정합니다
 Isometric	아이소메트릭
@@ -864,7 +865,7 @@ Cut (Ctrl+X)	잘라내기 (Ctrl+X)
 Copy (Ctrl+C)	복사 (Ctrl+C)
 Paste (Ctrl+V)	붙여넣기 (Ctrl+V)
 Delete (Del)	삭제 (Del)
-Quick search: find the mode's units, terrains, doodads, sprites or locations (Q)	빠른 검색: 모드의 유닛, 지형, 장식물, 스프라이트 또는 위치를 찾습니다 (Q)
+Quick search: find the mode's units, terrains, doodads, sprites or locations (Q)	빠른 검색: 모드의 유닛, 지형, 장식물, 스프라이트 또는 로케이션을 찾습니다 (Q)
 Report feedback	피드백 보내기
 Report feedback: what works, what does not, ideas	피드백 보내기: 잘 되는 것, 안 되는 것, 아이디어
 Building	빌드 중
@@ -893,13 +894,13 @@ E&xit	종료(&X)
 &Undo\tCtrl+Z	실행 취소(&U)\tCtrl+Z
 &Redo\tCtrl+Y	다시 실행(&R)\tCtrl+Y
 &Duplicate\tCtrl+D	복제(&D)\tCtrl+D
-&Quick picker (the mode's units, terrains, doodads, sprites or locations; in Data, any entry)…\tQ	빠른 선택(&Q) (모드의 유닛, 지형, 장식물, 스프라이트 또는 위치; 데이터에서는 모든 항목)…\tQ
-Re&name location\tF2	위치 이름 변경(&N)\tF2
+&Quick picker (the mode's units, terrains, doodads, sprites or locations; in Data, any entry)…\tQ	빠른 선택(&Q) (모드의 유닛, 지형, 장식물, 스프라이트 또는 로케이션; 데이터에서는 모든 항목)…\tQ
+Re&name location\tF2	로케이션 이름 변경(&N)\tF2
 &High definition (2x, default)	고해상도(&H) (2x, 기본값)
 High definition (&4x)	고해상도 (4x)(&4)
 &Standard definition	표준 해상도(&S)
 &Carbot (cartooned)	카툰 (Carbot)(&C)
-Show &locations	위치 표시(&L)
+Show &locations	로케이션 표시(&L)
 Show &grid\tG	격자 표시(&G)\tG
  pixels)	 픽셀)
 &Custom…	사용자 지정(&C)…
@@ -922,7 +923,7 @@ Control &kit	컨트롤 키트(&K)
 &Units\tU	유닛(&U)\tU
 &Doodads\tD	장식물(&D)\tD
 &Sprites\tS	스프라이트(&S)\tS
-&Locations\tL	위치(&L)\tL
+&Locations\tL	로케이션(&L)\tL
 &File	파일(&F)
 &Edit	편집(&E)
 &View	보기(&V)
@@ -948,11 +949,11 @@ Snap to tiles (32 px): always, a doodad is made of tiles	타일에 맞춤 (32 px
 Can be on top of others: no, a doodad replaces the tiles under it	다른 것 위에 놓을 수 있음: 아니요, 장식물은 아래의 타일을 대체합니다
 Place anywhere: always	어디든 배치: 항상
 Can be on top of others: always	다른 것 위에 놓을 수 있음: 항상
-&Names in lines that fit in the location	위치에 들어가는 줄로 이름 표시(&N)
+&Names in lines that fit in the location	로케이션에 들어가는 줄로 이름 표시(&N)
 &Units	유닛(&U)
 &Doodads	장식물(&D)
 &Sprites	스프라이트(&S)
-&Locations	위치(&L)
+&Locations	로케이션(&L)
 Terrain copy includes u&nits	지형 복사에 유닛 포함(&N)
 Terrain copy includes d&oodads	지형 복사에 장식물 포함(&O)
 &Program options…\tCtrl+,	프로그램 옵션(&P)…\tCtrl+,
@@ -1329,8 +1330,10 @@ Each terrain becomes the 	각 지형은 다음 타일셋의
 The map keeps its size and tileset: 	맵의 크기와 타일셋이 유지됩니다: 
 Set the map properties: 	맵 속성 설정: 
 Set the map properties	맵 속성 설정
-&Yes	예(&Y)
-&No	아니요(&N)
+&Restart now	지금 다시 시작(&R)
+&Open maps with StarDraft 2	StarDraft 2로 맵 열기(&O)
+Do &not restart	다시 시작 안 함(&N)
+Do &not change	변경 안 함(&N)
 &Retry	다시 시도(&R)
 Make standard StarCraft maps.	표준 스타크래프트 맵을 만듭니다.
 Make maps with your own units, weapons and game rules. Change the game's data, and make new triggers with blocks or with your own code.	직접 만든 유닛, 무기, 게임 규칙으로 맵을 만듭니다. 게임 데이터를 변경하고, 블록이나 직접 작성한 코드로 새 트리거를 만들 수 있습니다.
@@ -1377,7 +1380,7 @@ The terrain of a map	맵의 지형
 Import an existing map	기존 맵 가져오기
 Generate	생성
 Blank map filled with	빈 맵, 채움:
-The terrain, tiles and doodads of a map that you have (.scm or .scx); no units, locations or triggers	가지고 있는 맵(.scm 또는 .scx)의 지형, 타일, 장식물. 유닛, 위치, 트리거는 없습니다
+The terrain, tiles and doodads of a map that you have (.scm or .scx); no units, locations or triggers	가지고 있는 맵(.scm 또는 .scx)의 지형, 타일, 장식물. 유닛, 로케이션, 트리거는 없습니다
 A copy of a map that you have (.scm or .scx): its terrain, units, triggers and settings	가지고 있는 맵(.scm 또는 .scx)의 복사본: 지형, 유닛, 트리거, 설정
 Land, water and high ground from a seed and the settings next to the preview	시드와 미리보기 옆의 설정으로 만든 땅, 물, 높은 지대
 The terrain on the whole map	맵 전체의 지형
@@ -1416,6 +1419,8 @@ A&nimate units	유닛 애니메이션(&N)
 Custom names	사용자 지정 이름
 How lists name a unit that has a custom name in the map	맵에서 사용자 지정 이름을 가진 유닛을 목록에서 표시하는 방법
 Open the last project on start	시작할 때 마지막 프로젝트 열기
+Open the last session's tabs on start	시작할 때 마지막 세션의 탭 열기
+The maps and projects that were open when StarDraft 2 closed open again	StarDraft 2를 닫을 때 열려 있던 맵과 프로젝트를 다시 엽니다
 Look for updates on start	시작할 때 업데이트 확인
 Release builds only	릴리스 빌드만
 Check now	지금 확인
@@ -1654,9 +1659,9 @@ Set up the button	버튼 설정
 This is a group of units. Select one unit type	유닛 그룹입니다. 유닛 종류를 하나 선택하십시오
 There is no unit type 	유닛 종류가 없습니다: 
 There is no unit type with the name 	이름이 같은 유닛 종류가 없습니다: 
-Use a location from 1 to 255	1에서 255까지의 위치를 사용하십시오
-The map has no location 	맵에 위치가 없습니다: 
-Select a location	위치를 선택하십시오
+Use a location from 1 to 255	1에서 255까지의 로케이션을 사용하십시오
+The map has no location 	맵에 로케이션이 없습니다: 
+Select a location	로케이션을 선택하십시오
 Use a switch from 1 to 256	1에서 256까지의 스위치를 사용하십시오
 Use a value from 0 to 	0에서 다음까지의 값을 사용하십시오: 
  has no property 	 에 없는 속성: 
@@ -1699,7 +1704,6 @@ Select a text variable	텍스트 변수를 선택하십시오
 Select a text of the game	게임의 텍스트를 선택하십시오
 The text has more than two {}. Use at most two: one for each value	텍스트에 {}가 두 개를 넘습니다. 값마다 하나씩, 최대 두 개를 사용하십시오
 For each player accepts all players, Player 1 to Player 8, or a force	각 플레이어는 모든 플레이어, 플레이어 1에서 플레이어 8, 또는 포스를 받습니다
-For each unit accepts one unit type or Any unit	각 유닛은 유닛 종류 하나 또는 모든 유닛을 받습니다
 For each unit accepts the units of one player or of all players	각 유닛은 한 플레이어 또는 모든 플레이어의 유닛을 받습니다
 Slow: the actions in it run for each unit (up to 1,700) each time. Keep them short	느림: 그 안의 동작이 매번 각 유닛(최대 1,700)에 대해 실행됩니다. 짧게 유지하십시오
 For each new unit accepts the units of one player or of all players	각 새 유닛은 한 플레이어 또는 모든 플레이어의 유닛을 받습니다
@@ -1750,7 +1754,6 @@ Hid the ranges	사거리를 숨겼습니다
 Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	선택한 유닛의 사거리: 시야(노랑), 목표 탐지(주황), 지상 무기(빨강), 공중 무기(파랑), 탐지(초록), 사이오닉 필드(보라)
 Favorites	즐겨찾기
 Add to favorites	즐겨찾기에 추가
-Remove from favorites	즐겨찾기에서 제거
 Show the favorites	즐겨찾기 표시
 &Fill selection with the selected tiles	선택 영역을 선택한 타일로 채우기(&F)
 Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles that match the clicked tile. Shift+click fills every matching tile (in the selection, if there is one). With several tiles selected in the Tiles list, Fill repeats them as a pattern.	채우기: 선택 영역 안을 클릭하면 선택 영역 전체를 채웁니다. 선택 영역 밖을 클릭하면 클릭한 타일과 같고 이어진 타일을 채웁니다. Shift+클릭하면 클릭한 타일과 같은 타일을 모두 채웁니다 (선택 영역이 있으면 그 안에서). 타일 목록에서 여러 타일을 선택하면 채우기가 그 타일들을 패턴으로 반복합니다.
@@ -1881,7 +1884,7 @@ New graphics for preplaced units: 	새 그래픽(배치된 유닛):
  where the game cannot put a unit. The game puts it near its place, or does not make it.	 게임이 유닛을 놓을 수 없는 곳에 있습니다. 게임은 유닛을 그 근처에 놓거나, 만들지 않습니다.
 The project 	프로젝트 
  is open already	이(가) 이미 열려 있습니다
-All location slots are in use	모든 위치 슬롯을 사용 중입니다
+All location slots are in use	모든 로케이션 슬롯을 사용 중입니다
 Pinned	고정됨
 Right button paints 	오른쪽 버튼: 
 ; left button paints 	; 왼쪽 버튼: 
@@ -1913,7 +1916,7 @@ Align left	왼쪽 맞춤
 Center the line (code 13)	줄 가운데 맞춤 (코드 13)
 Align right (code 12)	오른쪽 맞춤 (코드 12)
 : search unit types	: 유닛 종류 검색
-: search the map's locations	: 맵의 위치 검색
+: search the map's locations	: 맵의 로케이션 검색
 : default value	: 기본값
 Brush height: 1 to 32. Click to type a height (empty: the same as the size). The arrows and the mouse wheel change it.	브러시 높이: 1~32. 클릭하여 높이를 입력합니다 (비우면 크기와 같음). 화살표와 마우스 휠로 바꿉니다.
 Diamond	마름모
@@ -1984,6 +1987,7 @@ Zoom &in	확대(&I)
 Zoom &out	축소(&O)
 &Actual size	실제 크기(&A)
 &Fit map	맵 맞춤(&F)
+In-&game view (experimental)	인게임 화면으로 보기(실험적)(&G)
  The total is more than the game has room for. Build stops.	 합계가 게임의 공간보다 큽니다. 빌드가 멈춥니다.
 Feedback is anonymous. It goes on the StarDraft Discord server for review. Do not include sensitive or private information. Ctrl+Enter sends it.	피드백은 익명입니다. 검토를 위해 StarDraft Discord 서버에 게시됩니다. 민감한 정보나 개인 정보를 넣지 마십시오. Ctrl+Enter로 보냅니다.
 Open the Discord server	Discord 서버 열기
@@ -2042,7 +2046,7 @@ Did not import 	다음 파일을 가져오지 않았습니다:
 StarCraft map	StarCraft 맵
 Map editor	맵 에디터
 Edit StarCraft maps and EUD projects	StarCraft 맵과 EUD 프로젝트를 편집합니다
-Edit the terrain, units, locations and triggers of StarCraft maps. Build EUD maps with euddraft.	StarCraft 맵의 지형, 유닛, 위치, 트리거를 편집합니다. euddraft로 EUD 맵을 빌드합니다.
+Edit the terrain, units, locations and triggers of StarCraft maps. Build EUD maps with euddraft.	StarCraft 맵의 지형, 유닛, 로케이션, 트리거를 편집합니다. euddraft로 EUD 맵을 빌드합니다.
 StarDraft project	StarDraft 프로젝트
 Download the new AppImage?	새 AppImage를 다운로드하시겠습니까?
 &Download	다운로드(&D)
@@ -2082,7 +2086,7 @@ Change the technology settings	기술 설정 변경
 Change the unit properties of the triggers	트리거의 유닛 속성 변경
 Change the switch names	스위치 이름 변경
 Change the sound files	사운드 파일 변경
-Change the scenario name and description	시나리오 이름과 설명 변경
+Change the map name and description	시나리오 이름과 설명 변경
 Change the fog of war	전장의 안개 변경
 Change the texts	텍스트 변경
 Change the map	맵 변경
@@ -2110,12 +2114,12 @@ Move 1 unit	유닛 1개 이동
 Move %d units	유닛 %d개 이동
 Change 1 unit	유닛 1개 변경
 Change %d units	유닛 %d개 변경
-Add 1 location	위치 1개 추가
-Add %d locations	위치 %d개 추가
-Delete 1 location	위치 1개 삭제
-Delete %d locations	위치 %d개 삭제
-Change 1 location	위치 1개 변경
-Change %d locations	위치 %d개 변경
+Add 1 location	로케이션 1개 추가
+Add %d locations	로케이션 %d개 추가
+Delete 1 location	로케이션 1개 삭제
+Delete %d locations	로케이션 %d개 삭제
+Change 1 location	로케이션 1개 변경
+Change %d locations	로케이션 %d개 변경
 &What is new	새로운 기능(&W)
 Update	업데이트
 Show the release notes of the newer release	새 릴리스의 릴리스 노트 보기
@@ -2155,8 +2159,8 @@ Show	표시
 Whole map	맵 전체
 Current view	현재 보기
 Selected area	선택한 영역
-The terrain selection (Terrain mode, Select), else the selected location	지형 선택 영역(지형 모드, 선택), 없으면 선택한 위치
-Locations and their names	위치와 이름
+The terrain selection (Terrain mode, Select), else the selected location	지형 선택 영역(지형 모드, 선택), 없으면 선택한 로케이션
+Locations and their names	로케이션과 이름
 Grid	격자
 pixels	픽셀
 Export…	내보내기…
@@ -2171,6 +2175,7 @@ Part %d of %d	%d/%d 부분
 Canceled the map image export	맵 이미지 내보내기를 취소함
 %d units here (Alt+click: list)	여기에 유닛 %d개 (Alt+클릭: 목록)
 Select a unit &here…	여기의 유닛 선택(&H)…
+Select a location &here	여기의 로케이션 선택(&H)
 Search the units here	여기의 유닛 검색
 Selected unit 	선택한 유닛 
 Added unit 	추가한 유닛 
@@ -2191,7 +2196,7 @@ Pathing shows the connected &areas	경로에 연결된 영역 표시(&A)
 Check &pathing (nooks and crannies)	경로 검사(&P) (좁은 틈과 구석)
 Search the pathing problems	경로 문제 검색
 %d more problems are not in the list	목록에 없는 문제 %d개가 더 있습니다
-A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile	이 타일에 장식물이 있습니다: 수정하면 장식물이 지워집니다. 지형 > 타일에서 타일을 바꾸십시오
+A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile.	이 타일에 장식물이 있습니다: 수정하면 장식물이 지워집니다. 지형 > 타일에서 타일을 바꾸십시오.
 Apply the fix: tile %d, %d gets no walkable minitile there	수정 적용: 타일 %d, %d의 그 자리를 걸을 수 없게 합니다
 Closed passages	닫힌 통로
 Fix: change the tiles here so that the ground connects, or make it unwalkable	수정: 땅이 이어지도록 이곳의 타일을 바꾸거나, 걸을 수 없게 하십시오
@@ -2209,9 +2214,9 @@ No pathing problems: %d regions, %d connected areas	경로 문제 없음: 지역
 Passage that only small units fit through, at tile %d, %d	소형 유닛만 지나갈 수 있는 통로, 타일 %d, %d
 Pathing is hidden (View > Overlays)	경로가 숨겨졌습니다 (보기 > 오버레이)
 Pathing region %d: %d tiles, %ls; connected area %d (%d regions)	경로 지역 %d: 타일 %d개, %ls; 연결된 영역 %d (지역 %d개)
-Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map	경로: 문제 %d개 (지역 %d개, 연결된 영역 %d개). 하나를 선택하면 맵에 표시합니다
-Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here	경로: 연결된 영역(유닛이 걸어서 지나갈 수 있는 땅)마다 색이 다릅니다. 어두운 곳: 유닛이 걸을 수 없습니다
-Pathing: each pathing region of the game has its own color. Dark: units cannot walk here	경로: 게임의 경로 지역마다 색이 다릅니다. 어두운 곳: 유닛이 걸을 수 없습니다
+Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map.	경로: 문제 %d개 (지역 %d개, 연결된 영역 %d개). 하나를 선택하면 맵에 표시합니다.
+Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here.	경로: 연결된 영역(유닛이 걸어서 지나갈 수 있는 땅)마다 색이 다릅니다. 어두운 곳: 유닛이 걸을 수 없습니다.
+Pathing: the outlines of the game's pathing regions. Green line: ground units go between the two regions. Red line: the regions touch or a narrow gap is between them, but units cannot go across. Dark: units cannot walk here.	경로: 게임의 경로 지역 윤곽선. 초록 선: 지상 유닛이 두 지역 사이를 다닐 수 있습니다. 빨간 선: 지역이 닿아 있거나 좁은 틈이 있지만 유닛이 건너갈 수 없습니다. 어두운 곳: 유닛이 걸을 수 없습니다.
 Pathing: units cannot walk here	경로: 유닛이 이곳을 걸을 수 없습니다
 Pockets	고립된 땅
 Small pathing region of %d minitiles, at tile %d, %d	미니타일 %d개의 작은 경로 지역, 타일 %d, %d
@@ -2244,32 +2249,32 @@ Floating &palettes	떠 있는 팔레트(&P)
 &Unit palette	유닛 팔레트(&U)
 &Doodad palette	장식물 팔레트(&D)
 &Sprite palette	스프라이트 팔레트(&S)
-&Location list	위치 목록(&L)
+&Location list	로케이션 목록(&L)
 Unit palette	유닛 팔레트
 Doodad palette	장식물 팔레트
 Sprite palette	스프라이트 팔레트
-Location list	위치 목록
+Location list	로케이션 목록
 The unit palette is in its own window	유닛 팔레트가 별도 창에 있습니다
 The doodad palette is in its own window	장식물 팔레트가 별도 창에 있습니다
 The sprite palette is in its own window	스프라이트 팔레트가 별도 창에 있습니다
-The location list is in its own window	위치 목록이 별도 창에 있습니다
+The location list is in its own window	로케이션 목록이 별도 창에 있습니다
 Put the terrain palette back in the side bar	지형 팔레트를 사이드바로 되돌립니다
 Put the unit palette back in the side bar	유닛 팔레트를 사이드바로 되돌립니다
 Put the doodad palette back in the side bar	장식물 팔레트를 사이드바로 되돌립니다
 Put the sprite palette back in the side bar	스프라이트 팔레트를 사이드바로 되돌립니다
-Put the location list back in the side bar	위치 목록을 사이드바로 되돌립니다
+Put the location list back in the side bar	로케이션 목록을 사이드바로 되돌립니다
 Moved the unit palette to its own window	유닛 팔레트를 별도 창으로 옮겼습니다
 Moved the doodad palette to its own window	장식물 팔레트를 별도 창으로 옮겼습니다
 Moved the sprite palette to its own window	스프라이트 팔레트를 별도 창으로 옮겼습니다
-Moved the location list to its own window	위치 목록을 별도 창으로 옮겼습니다
+Moved the location list to its own window	로케이션 목록을 별도 창으로 옮겼습니다
 The unit palette shows in its own window in Units mode	유닛 모드에서 유닛 팔레트가 별도 창에 표시됩니다
 The doodad palette shows in its own window in Doodads mode	장식물 모드에서 장식물 팔레트가 별도 창에 표시됩니다
 The sprite palette shows in its own window in Sprites mode	스프라이트 모드에서 스프라이트 팔레트가 별도 창에 표시됩니다
-The location list shows in its own window in Locations mode	위치 모드에서 위치 목록이 별도 창에 표시됩니다
+The location list shows in its own window in Locations mode	로케이션 모드에서 로케이션 목록이 별도 창에 표시됩니다
 Docked the unit palette	유닛 팔레트를 도킹했습니다
 Docked the doodad palette	장식물 팔레트를 도킹했습니다
 Docked the sprite palette	스프라이트 팔레트를 도킹했습니다
-Docked the location list	위치 목록을 도킹했습니다
+Docked the location list	로케이션 목록을 도킹했습니다
 &Dock in the side bar	사이드바에 도킹(&D)
 Make &floating	떠 있게 하기(&F)
 Dock in the side bar	사이드바에 도킹
@@ -2304,9 +2309,9 @@ Moved Units back to the side bar	유닛을(를) 사이드바로 되돌렸습니�
 Put Doodads back in the side bar	장식물을(를) 사이드바로 되돌립니다
 Moved Doodads to its own window	장식물을(를) 별도 창으로 옮겼습니다
 Moved Doodads back to the side bar	장식물을(를) 사이드바로 되돌렸습니다
-Put Locations back in the side bar	위치을(를) 사이드바로 되돌립니다
-Moved Locations to its own window	위치을(를) 별도 창으로 옮겼습니다
-Moved Locations back to the side bar	위치을(를) 사이드바로 되돌렸습니다
+Put Locations back in the side bar	로케이션을(를) 사이드바로 되돌립니다
+Moved Locations to its own window	로케이션을(를) 별도 창으로 옮겼습니다
+Moved Locations back to the side bar	로케이션을(를) 사이드바로 되돌렸습니다
 Put Sprites back in the side bar	스프라이트을(를) 사이드바로 되돌립니다
 Moved Sprites to its own window	스프라이트을(를) 별도 창으로 옮겼습니다
 Moved Sprites back to the side bar	스프라이트을(를) 사이드바로 되돌렸습니다
@@ -2404,7 +2409,7 @@ Place revealers	리비일러 배치
 One map revealer on each square of 8 x 8 tiles.	8 x 8 타일 칸마다 맵 리비일러 하나씩
 Map revealers show	맵 리비일러를 표시합니다
 Map revealers are hidden (View > Layers shows them again)	맵 리비일러를 숨겼습니다 (보기 > 레이어에서 다시 표시)
-Nothing placed: each chosen player has a map revealer on every square	배치하지 않음: 고른 플레이어마다 모든 칸에 맵 리비일러가 이미 있습니다
+Nothing placed: each selected player has a map revealer on every square	배치하지 않음: 고른 플레이어마다 모든 칸에 맵 리비일러가 이미 있습니다
 There are no map revealers on the map	맵에 맵 리비일러가 없습니다
 &Units list	유닛 목록(&U)
 Search the units	유닛 검색
@@ -2417,10 +2422,10 @@ Index	인덱스
 Unit ID	유닛 ID
 Lifted	들어 올림
 Link selected units	선택한 유닛 연결
-Jump to linked unit	연결된 유닛으로 이동
- locations	 위치
-Turns	회전 수
-Turns: the copies go round the symmetry center in equal steps. 1: none, 2: a half turn, 4: quarter turns, 1 to 8. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).	회전: 복사본이 대칭 중심을 같은 간격으로 돕니다. 1: 없음, 2: 반 바퀴, 4: 1/4 바퀴, 1~8. 클릭하여 숫자를 입력합니다. 화살표와 마우스 휠로 바꿉니다. 등각 지형에서는 회전이 다이아몬드를 유지하지 않으면(2, 그리고 너비가 높이의 두 배인 맵의 4는 유지) 복사본이 가장 가까운 다이아몬드로 갑니다.
+Go to the linked unit	연결된 유닛으로 이동
+ locations	 로케이션
+Brushes	브러시 수
+Brushes: the brushes go round the symmetry center in equal steps. 1: one brush, 2: two (a half turn), 4: four (quarter turns), 1 to 64. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).	브러시 수: 브러시가 대칭 중심을 같은 간격으로 돕니다. 1: 브러시 하나, 2: 둘(반 바퀴), 4: 넷(1/4 바퀴), 1~64. 클릭하여 숫자를 입력합니다. 화살표와 마우스 휠로 바꿉니다. 등각 지형에서는 회전이 다이아몬드를 유지하지 않으면(2, 그리고 너비가 높이의 두 배인 맵의 4는 유지) 복사본이 가장 가까운 다이아몬드로 갑니다.
 Start locations	시작 위치
 &Place them	배치(&P)
 &Save anyway	그래도 저장(&S)
@@ -2429,7 +2434,7 @@ No start location fits the map	맵에 맞는 시작 위치를 놓을 곳이 없�
 Did not build the map	맵을 빌드하지 못했습니다
 Brush: the 	브러시: 
  tiles you copied (	 타일 (복사한 타일 
- tiles). Click to place them; drag to repeat them. Hold Shift to place them at random	개). 클릭하여 배치합니다. 끌어서 반복합니다. Shift를 누르면 무작위로 배치합니다.
+ tiles). Click to place them; drag to repeat them. Hold Shift to place them at random.	개). 클릭하여 배치합니다. 끌어서 반복합니다. Shift를 누르면 무작위로 배치합니다.
 %ls of Player %d	%ls (플레이어 %d)
 Creep shows	점막이 표시됩니다
 Creep is hidden (View > Layers shows it again)	점막이 숨겨졌습니다 (보기 > 레이어에서 다시 표시)
@@ -2454,10 +2459,10 @@ Select the Cosmonarchy BW folder	Cosmonarchy BW 폴더를 선택하십시오
 That folder has no Cosmonarchy BW data (mpq\arr\units.datex).	이 폴더에는 Cosmonarchy BW 데이터(mpq\arr\units.datex)가 없습니다.
 Set the Cosmonarchy folder	Cosmonarchy 폴더를 설정했습니다
 The Prerelease or Release folder	Prerelease 또는 Release 폴더입니다
-The Prerelease or Release folder. A new folder is used after a restart	Prerelease 또는 Release 폴더입니다. 새 폴더는 다시 시작한 후 사용됩니다
+The Prerelease or Release folder. A new folder is used after a restart.	Prerelease 또는 Release 폴더입니다. 새 폴더는 다시 시작한 후 사용됩니다.
 The CRIG commands have no problems	CRIG 명령에 문제가 없습니다
 These CRIG commands in the trigger Comments have problems:	트리거 주석의 다음 CRIG 명령에 문제가 있습니다:
-Experimental simulation: the result can differ from the game. It is not the game's engine.	실험적 시뮬레이션: 결과가 게임과 다를 수 있습니다. 게임의 엔진이 아닙니다.
+Experimental: results can differ from the game.	실험적: 결과가 게임과 다를 수 있습니다.
 Simulation	시뮬레이션
 Simulate mining	채취 시뮬레이션
 Simulate combat	전투 시뮬레이션
@@ -2467,7 +2472,7 @@ Workers on gas	가스에서 채취하는 일꾼 수
 Workers and gas	일꾼과 가스
 Measured game time	측정하는 게임 시간
 Races	종족
-As in the map (Random: a random race)	맵에 따름 (무작위: 임의의 종족)
+As defined in map (Random: a random race)	맵에 따름 (무작위: 임의의 종족)
 0 (no refinery)	0 (정제소 없음)
 The first 30 game seconds are not measured: the workers get to their fields.	처음 30 게임 초는 측정하지 않습니다. 일꾼이 자원 지점에 도착합니다.
 Simulation report	시뮬레이션 보고서
@@ -2623,8 +2628,8 @@ Only:	다음만:
 Player 12 (neutral)	플레이어 12 (중립)
 Invalid resource &depot	잘못된 자원 본진 위치(&D)
 Invalid resource &node	잘못된 자원 위치(&N)
-Invalid resource depot: the box of a town hall or a start location may not reach into the red areas	잘못된 자원 본진 위치: 본진 건물이나 시작 위치의 상자는 빨간 영역에 들어갈 수 없습니다
-Invalid resource node: the box of a resource may not reach into the orange areas	잘못된 자원 위치: 자원의 상자는 주황 영역에 들어갈 수 없습니다
+Invalid resource depot: the box of a town hall or a start location must not reach into the red areas	잘못된 자원 본진 위치: 본진 건물이나 시작 위치의 상자는 빨간 영역에 들어갈 수 없습니다
+Invalid resource node: the box of a resource must not reach into the orange areas	잘못된 자원 위치: 자원의 상자는 주황 영역에 들어갈 수 없습니다
 Invalid resource depot is hidden	잘못된 자원 본진 위치가 숨겨졌습니다
 Invalid resource node is hidden	잘못된 자원 위치가 숨겨졌습니다
 Exclude specific units	특정 유닛 제외
@@ -2685,7 +2690,7 @@ The terrain is the same already	지형이 이미 같습니다
 Painted the line	선을 칠했습니다
 Filled the contour	윤곽을 채웠습니다
 Filled the polygon	다각형을 채웠습니다
-Line: release the button at the end of the line. Hold Shift to lock the angle	선: 선의 끝에서 버튼을 놓으십시오. Shift를 누르고 있으면 각도가 고정됩니다
+Line: release the button at the end of the line. Hold Shift to lock the angle.	선: 선의 끝에서 버튼을 놓으십시오. Shift를 누르고 있으면 각도가 고정됩니다.
 Contour: draw the shape, then release the button	윤곽: 모양을 그린 다음 버튼을 놓으십시오
 Stopped the line	선을 멈췄습니다
 Stopped the contour	윤곽을 멈췄습니다
@@ -2741,7 +2746,7 @@ Diamond: drag across the box it fits in. The release paints its edges, with the 
 Filled diamond: drag across the box it fits in. The release fills it. Hold Shift for a diamond of the map's shape.	채운 마름모: 마름모가 들어갈 상자를 가로질러 드래그합니다. 놓으면 안을 채웁니다. Shift를 누르고 있으면 맵의 모양을 한 마름모가 됩니다.
 Painted the diamond	마름모를 칠했습니다
 Filled the diamond	마름모를 채웠습니다
-Release the button at the other corner. Hold Shift for a square, a circle or a diamond of the map's shape	반대 모서리에서 버튼을 놓으십시오. Shift를 누르고 있으면 정사각형, 원 또는 맵의 모양을 한 마름모가 됩니다
+Release the button at the other corner. Hold Shift for a square, a circle or a diamond of the map's shape.	반대 모서리에서 버튼을 놓으십시오. Shift를 누르고 있으면 정사각형, 원 또는 맵의 모양을 한 마름모가 됩니다.
 Describe the issue and what you expect instead.	문제와 대신 기대하는 결과를 적으십시오.
 Bridge	다리
 Bridge: drag from the ground across the water to the ground on the other side. The bridge is as long as the water is wide; Size sets its width.	다리: 땅에서 물을 건너 맞은편 땅까지 드래그합니다. 다리의 길이는 물의 폭과 같고, 크기로 다리의 폭을 정합니다.
@@ -2790,7 +2795,7 @@ Units: %d	유닛: %d
 Start locations: %d	시작 위치: %d
 Doodads: %d	장식물: %d
 Sprites: %d	스프라이트: %d
-Locations: %d / %d	위치: %d / %d
+Locations: %d / %d	로케이션: %d / %d
 Map size: %d x %d	맵 크기: %d x %d
 No map sound has the search text	검색어가 있는 맵 사운드가 없습니다
 Cosmonarchy BW and game sounds	Cosmonarchy BW 및 게임 사운드
@@ -2798,7 +2803,7 @@ Graphics	그래픽
 Software	소프트웨어
 Direct3D 12	Direct3D 12
 Vulkan. If the video card cannot use it: Direct3D 12, then software drawing (default)	Vulkan. 그래픽 카드가 사용할 수 없으면 Direct3D 12, 그다음 소프트웨어 그리기 (기본값)
-Direct3D 12. If the video card cannot use it: Vulkan, then software drawing	Direct3D 12. 그래픽 카드가 사용할 수 없으면 Vulkan, 그다음 소프트웨어 그리기
+Direct3D 12. If the video card cannot use it: Vulkan, then software drawing.	Direct3D 12. 그래픽 카드가 사용할 수 없으면 Vulkan, 그다음 소프트웨어 그리기.
 Software drawing (WARP): slow, but it does not use the video card	소프트웨어 그리기 (WARP): 느리지만 그래픽 카드를 사용하지 않습니다
 In use	사용 중
 The change applies after a restart	변경 사항은 다시 시작한 후에 적용됩니다
@@ -2811,13 +2816,13 @@ Turn clockwise what is on the cursor (R)	커서에 있는 것을 시계 방향�
 Turn back what is on the cursor (Shift+R)	커서에 있는 것을 반대로 돌리기 (Shift+R)
 Mirror left and right what is on the cursor (M)	커서에 있는 것을 좌우로 뒤집기 (M)
 Mirror top and bottom what is on the cursor (Shift+M)	커서에 있는 것을 상하로 뒤집기 (Shift+M)
-Nothing to turn: copy terrain (Ctrl+C), or pick custom terrain or copied tiles for the Brush	돌릴 것이 없습니다: 지형을 복사하거나(Ctrl+C) 브러시에 사용자 지형이나 복사한 타일을 고르세요
+Nothing to turn: copy terrain (Ctrl+C), or select custom terrain or copied tiles for the Brush	돌릴 것이 없습니다: 지형을 복사하거나(Ctrl+C) 브러시에 사용자 지형이나 복사한 타일을 고르세요
 Paste tiles: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops.	타일 붙여넣기: 클릭하면 놓이고, 다시 클릭하면 더 놓입니다. R로 돌리고 M으로 뒤집습니다. 오른쪽 클릭이나 Esc로 멈춥니다.
 Paste terrain: click to place it, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.	지형 붙여넣기: 클릭하면 놓이고, 다시 클릭하면 더 놓입니다. R로 돌리고 M으로 뒤집습니다. 오른쪽 클릭이나 Esc로 멈춥니다.
 Turned the tiles: each tile's picture stays as it is, so edges and cliffs may not fit	타일을 돌렸습니다: 각 타일의 그림은 그대로이므로 가장자리와 절벽이 맞지 않을 수 있습니다
-Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs may not fit	타일을 상하로 뒤집었습니다: 각 타일의 그림은 그대로이므로 가장자리와 절벽이 맞지 않을 수 있습니다
-Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs may not fit	타일을 좌우로 뒤집었습니다: 각 타일의 그림은 그대로이므로 가장자리와 절벽이 맞지 않을 수 있습니다
-Moved the symmetry center. Double-click it to put it in the middle of the map	대칭 중심을 옮겼습니다. 더블 클릭하면 맵 가운데로 돌아갑니다
+Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs possibly do not fit	타일을 상하로 뒤집었습니다: 각 타일의 그림은 그대로이므로 가장자리와 절벽이 맞지 않을 수 있습니다
+Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs possibly do not fit	타일을 좌우로 뒤집었습니다: 각 타일의 그림은 그대로이므로 가장자리와 절벽이 맞지 않을 수 있습니다
+Moved the symmetry center. Double-click it to put it in the middle of the map.	대칭 중심을 옮겼습니다. 더블 클릭하면 맵 가운데로 돌아갑니다.
 The symmetry center is in the middle of the map	대칭 중심이 맵 가운데에 있습니다
 Magic wand: click terrain to select what is reachable from there (Isometric: that terrain with its edges and cliffs; the other tools: the connected tiles of that terrain). Shift+click adds, Ctrl+click removes.	마술봉: 지형을 클릭하면 거기서 닿는 곳을 선택합니다(등각: 그 지형과 가장자리, 절벽. 다른 도구: 그 지형의 이어진 타일). Shift+클릭은 추가, Ctrl+클릭은 제거합니다.
 Magic wand	마술봉
@@ -2835,3 +2840,1123 @@ Mask: painting changes only the tiles with an outline. Alt+click takes one out.	
 No mask: painting changes all tiles	마스크 없음: 모든 타일을 칠합니다
 Nothing changed: the mask keeps these tiles	변경 없음: 마스크가 이 타일을 유지합니다
 Nothing changed: the mask keeps this terrain	변경 없음: 마스크가 이 지형을 유지합니다
+# File > Import a project (core/views_import_project.inc)
+File	파일
+Select the project to import	가져올 프로젝트를 선택하십시오
+EUD Editor and euddraft projects (*.e3s, *.e2s, *.eds)	EUD Editor 및 euddraft 프로젝트 (*.e3s, *.e2s, *.eds)
+Output map	출력 맵
+Select the map	맵을 선택하십시오
+StarCraft maps (*.scx, *.scm)	StarCraft 맵 (*.scx, *.scm)
+Select the build folder of the old editor	이전 에디터의 빌드 폴더를 선택하십시오
+Scripts from	스크립트 출처
+1 value: %s	값 1개: %s
+%s values: %s	값 %s개: %s
+1 file: %s	파일 1개: %s
+%s files, in their folders: %s	파일 %s개, 각 폴더에: %s
+From the build folder	빌드 폴더에서
+The map %s, copied into the project	맵 %s, 프로젝트에 복사됨
+Build writes the map to %s	빌드가 맵을 %s에 씁니다
+%s: needs the build folder	%s: 빌드 폴더 필요
+Select EUD Editor 2's build folder (Data\\eudplibdata) in step 2, or build the map once in EUD Editor 2 and import again	2단계에서 EUD Editor 2의 빌드 폴더(Data\\eudplibdata)를 선택하거나, EUD Editor 2에서 맵을 한 번 빌드한 다음 다시 가져오십시오
+Select EUD Editor 3's build folder (BuildData_<name>) in step 2, or build the map once in EUD Editor 3 and import again	2단계에서 EUD Editor 3의 빌드 폴더(BuildData_<name>)를 선택하거나, EUD Editor 3에서 맵을 한 번 빌드한 다음 다시 가져오십시오
+(from the build folder)	(빌드 폴더에서)
+The build folder is not used: the scripts with macros, block scripts and classic triggers come in as text that euddraft cannot build	빌드 폴더를 사용하지 않습니다: 매크로가 있는 스크립트, 블록 스크립트, 클래식 트리거는 euddraft가 빌드할 수 없는 텍스트로 들어옵니다
+TriggerEditor.eps is EUD Editor 2's code for an older euddraft: build, then correct the errors that the log shows	TriggerEditor.eps는 이전 euddraft용 EUD Editor 2 코드입니다: 빌드한 다음 로그에 표시된 오류를 수정하십시오
+The build folder is of another map: select the build folder of this project	빌드 폴더가 다른 맵의 것입니다: 이 프로젝트의 빌드 폴더를 선택하십시오
+Could not read the file. %s	파일을 읽을 수 없습니다. %s
+EUD Editor 3 project, saved by version %s	EUD Editor 3 프로젝트, 버전 %s에서 저장됨
+EUD Editor 2 project, saved by version %s	EUD Editor 2 프로젝트, 버전 %s에서 저장됨
+euddraft project	euddraft 프로젝트
+Found	찾음
+No build in this folder	이 폴더에 빌드가 없음
+Import	가져오기
+Next	다음
+Could not import the project. %s	프로젝트를 가져올 수 없습니다. %s
+Imported the project %s	프로젝트 %s을(를) 가져옴
+Imported the project %s. What did not come over is in notes\\Import report.txt.	프로젝트 %s을(를) 가져왔습니다. 가져오지 않은 것은 notes\\Import report.txt에 있습니다.
+1 text	텍스트 1개
+%s texts	텍스트 %s개
+1 set	세트 1개
+%s sets	세트 %s개
+1 unit uses another unit's set	유닛 1개가 다른 유닛의 세트를 사용
+%s units use another unit's set	유닛 %s개가 다른 유닛의 세트를 사용
+1 list	목록 1개
+%s lists	목록 %s개
+1 unit	유닛 1개
+%s units	유닛 %s개
+1 note, kept in notes\\EUD Editor 3 notes.txt	메모 1개, notes\\EUD Editor 3 notes.txt에 보관
+%s notes, kept in notes\\EUD Editor 3 notes.txt	메모 %s개, notes\\EUD Editor 3 notes.txt에 보관
+.dat values	.dat 값
+Texts (stat_txt.tbl)	텍스트 (stat_txt.tbl)
+Button sets	버튼 세트
+Status panels and wireframes	상태 패널과 와이어프레임
+Code that only EUD Editor 2 makes	EUD Editor 2만 만드는 코드
+Code that only EUD Editor 3 makes	EUD Editor 3만 만드는 코드
+Other files	기타 파일
+euddraft plugins	euddraft 플러그인
+Notes for entries	항목 메모
+Build settings	빌드 설정
+Parts that StarDraft does not edit	StarDraft가 편집하지 않는 부분
+the MSQC keys and mouse of the macros	매크로의 MSQC 키와 마우스
+the chat events of the macros	매크로의 채팅 이벤트
+TriggerEditor.eps (the trigger editor's triggers)	TriggerEditor.eps (트리거 에디터의 트리거)
+the plugin MurakamiShiinaQC (keys and mouse)	플러그인 MurakamiShiinaQC (키와 마우스)
+the plugin grpinjector (cursor pictures)	플러그인 grpinjector (커서 그림)
+the plugin dataDumper (its files)	플러그인 dataDumper (그 파일)
+SC Archive (its online save and load): StarDraft has no online service	SC Archive (온라인 저장과 불러오기): StarDraft에는 온라인 서비스가 없습니다
+SCDB (its online save and load): StarDraft has no online service	SCDB (온라인 저장과 불러오기): StarDraft에는 온라인 서비스가 없습니다
+the sound player's sounds: add the sounds in the Files workspace	사운드 플레이어의 사운드: 파일 작업 공간에서 사운드를 추가하십시오
+build after save: build with Ctrl+B	저장 후 빌드: Ctrl+B로 빌드하십시오
+custom stat_txt.tbl is off in EUD Editor 3: the texts come over and are used	EUD Editor 3에서 사용자 stat_txt.tbl이 꺼져 있습니다: 텍스트를 가져와서 사용합니다
+epTrace debug: the project's Trace build is on	epTrace 디버그: 프로젝트의 추적 빌드가 켜집니다
+Parts	부분
+Summary	요약
+The file to import	가져올 파일
+Map and build folder	맵과 빌드 폴더
+What to import	가져올 내용
+Check, then import	확인한 다음 가져오기
+Select the project	프로젝트 선택
+Select what to import	가져올 내용 선택
+An EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project. StarDraft makes a new project from it. The old project does not change.	EUD Editor 3(.e3s), EUD Editor 2(.e2s) 또는 euddraft(.eds) 프로젝트. StarDraft가 이것으로 새 프로젝트를 만듭니다. 이전 프로젝트는 바뀌지 않습니다.
+The new project gets a copy of the map.	새 프로젝트는 맵의 복사본을 받습니다.
+Import makes the project and opens it.	가져오기는 프로젝트를 만들고 엽니다.
+No project selected	선택한 프로젝트 없음
+Select…	선택…
+New project	새 프로젝트
+In the project folder (%s_EUD.scx)	프로젝트 폴더 안 (%s_EUD.scx)
+Where the old project writes it (%s)	이전 프로젝트가 쓰는 위치 (%s)
+Where the old project writes it (none)	이전 프로젝트가 쓰는 위치 (없음)
+EUD Editor 2's build folder	EUD Editor 2의 빌드 폴더
+EUD Editor 3's build folder	EUD Editor 3의 빌드 폴더
+Another map's build	다른 맵의 빌드
+The project file (as written)	프로젝트 파일 (작성된 그대로)
+The build folder (as built)	빌드 폴더 (빌드된 그대로)
+Included	포함
+Not supported	지원 안 됨
+Left out	제외됨
+%s: left out	%s: 제외됨
+part to import	가져올 부분
+parts to import	가져올 부분
+part not imported	가져오지 않는 부분
+parts not imported	가져오지 않는 부분
+Not imported: no build folder	가져오지 않음: 빌드 폴더 없음
+Clear a part to leave it out.	부분을 빼려면 선택을 해제하십시오.
+The map is not on this computer. Select it to go on.	이 컴퓨터에 맵이 없습니다. 계속하려면 맵을 선택하십시오.
+New project %s, in %s	새 프로젝트 %s, 위치 %s
+Build the project (Ctrl+B) and test the map	프로젝트를 빌드(Ctrl+B)하고 맵을 테스트하십시오
+To import	가져올 것
+To do	할 일
+Select the build folder…	빌드 폴더 선택…
+1 file	파일 1개
+%s files	파일 %s개
+the tileset edits: a feature of the original StarCraft, not of StarCraft: Remastered	타일셋 편집: StarCraft: Remastered가 아닌 원래 StarCraft의 기능
+the dialog (.bin) edits: a feature of the original StarCraft, not of StarCraft: Remastered	대화 상자(.bin) 편집: StarCraft: Remastered가 아닌 원래 StarCraft의 기능
+EUD Editor 2 writes the code of some plugins only when it builds. Its build folder is Data\\eudplibdata in the folder of EUD Editor 2.	EUD Editor 2는 빌드할 때만 일부 플러그인의 코드를 씁니다. 빌드 폴더는 EUD Editor 2 폴더 안의 Data\\eudplibdata입니다.
+EUD Editor 3's build folder has the sound parts of its BGM player, and the code of a script that StarDraft cannot make. Its build folder is BuildData_<name>, beside the map, the project file, or in Data\\temp in the folder of EUD Editor 3.	EUD Editor 3의 빌드 폴더에는 BGM 플레이어의 사운드 조각과 StarDraft가 만들 수 없는 스크립트의 코드가 있습니다. 빌드 폴더는 BuildData_<name>이며, 맵이나 프로젝트 파일 옆, 또는 EUD Editor 3 폴더의 Data\\temp에 있습니다.
+The build folder is not used: the scripts with macros come in as text that euddraft cannot build	빌드 폴더를 사용하지 않습니다: 매크로가 있는 스크립트는 euddraft가 빌드할 수 없는 텍스트로 들어옵니다
+thing to do	할 일
+things to do	할 일
+# The project's music tracks and dot images (the Assets workspace)
+Add music…	음악 추가…
+Add dot images…	도트 이미지 추가…
+OGG, WAV or MP3 files. They go into the project (music\\). Build makes Ogg Vorbis parts of 2.28 seconds.	OGG, WAV 또는 MP3 파일. 프로젝트(music\\)에 들어갑니다. 빌드는 2.28초 길이의 Ogg Vorbis 조각을 만듭니다.
+Rename the music track (F2). The blocks that play it also use the new name.	음악 트랙 이름 바꾸기 (F2). 이 트랙을 재생하는 블록도 새 이름을 씁니다.
+Pictures of fewer than 1000 pixels. They go into the project (dots\\) and show in EUD Editor 3's 21 dot colors.	1000픽셀 미만의 그림. 프로젝트(dots\\)에 들어가고 EUD Editor 3의 도트 색 21가지로 보입니다.
+Rename the dot image (F2). The blocks that draw it also use the new name.	도트 이미지 이름 바꾸기 (F2). 이 이미지를 그리는 블록도 새 이름을 씁니다.
+Music	음악
+Dot images	도트 이미지
+Rename the music track	음악 트랙 이름 바꾸기
+Rename the dot image	도트 이미지 이름 바꾸기
+The project lists this file, but the file is not in the project folder	프로젝트 목록에 이 파일이 있지만 파일이 프로젝트 폴더에 없습니다
+Remove the music track (Del)	음악 트랙 제거 (Del)
+Remove the dot image (Del)	도트 이미지 제거 (Del)
+The picture in EUD Editor 3's dot colors. White is the background: the drawing has no unit there.	EUD Editor 3의 도트 색으로 본 그림. 흰색은 배경입니다: 그 자리에는 유닛을 그리지 않습니다.
+Open an EUD project first: the music tracks go into the project	먼저 EUD 프로젝트를 여세요: 음악 트랙은 프로젝트에 들어갑니다
+Open an EUD project first: the dot images go into the project	먼저 EUD 프로젝트를 여세요: 도트 이미지는 프로젝트에 들어갑니다
+Could not read %s	%s을(를) 읽을 수 없습니다
+Did not add %s: a music track is an OGG, WAV or MP3 file	%s을(를) 추가하지 않았습니다: 음악 트랙은 OGG, WAV 또는 MP3 파일입니다
+Could not read the sound %s	소리 %s을(를) 읽을 수 없습니다
+Could not write %s	%s을(를) 쓸 수 없습니다
+Added the music track %s	음악 트랙 %s을(를) 추가했습니다
+Added %d music tracks	음악 트랙 %d개를 추가했습니다
+Could not read the picture %s	그림 %s을(를) 읽을 수 없습니다
+Did not add %ls: a dot image has fewer than 1000 pixels (this picture is %d x %d)	%ls을(를) 추가하지 않았습니다: 도트 이미지는 1000픽셀 미만입니다 (이 그림은 %d x %d)
+Added the dot image %s	도트 이미지 %s을(를) 추가했습니다
+Added %d dot images	도트 이미지 %d개를 추가했습니다
+A music track of that name is in the project already	그 이름의 음악 트랙이 이미 프로젝트에 있습니다
+A dot image of that name is in the project already	그 이름의 도트 이미지가 이미 프로젝트에 있습니다
+Renamed the music track to %s	음악 트랙 이름을 %s(으)로 바꿨습니다
+Renamed the dot image to %s	도트 이미지 이름을 %s(으)로 바꿨습니다
+Removed the music track %s	음악 트랙 %s을(를) 제거했습니다
+Removed the dot image %s	도트 이미지 %s을(를) 제거했습니다
+Add a music track	음악 트랙 추가
+Add music tracks	음악 트랙들 추가
+Add a dot image	도트 이미지 추가
+Add dot images	도트 이미지들 추가
+Remove the music track	음악 트랙 제거
+Remove the dot image	도트 이미지 제거
+Did not change the lists: media.json cannot be read (%s)	목록을 바꾸지 않았습니다: media.json을 읽을 수 없습니다 (%s)
+No project is open	열린 프로젝트가 없습니다
+Could not save the lists: %s	목록을 저장할 수 없습니다: %s
+The project changed while you selected the files: nothing was added	파일을 고르는 동안 프로젝트가 바뀌었습니다: 아무것도 추가하지 않았습니다
+The project has no music tracks. Add them in the Assets workspace.	프로젝트에 음악 트랙이 없습니다. 에셋 작업 공간에서 추가하세요.
+The project has no dot images. Add them in the Assets workspace.	프로젝트에 도트 이미지가 없습니다. 에셋 작업 공간에서 추가하세요.
+Search music tracks	음악 트랙 검색
+Search dot images	도트 이미지 검색
+(a music track)	(음악 트랙)
+(a dot image)	(도트 이미지)
+Music and dot images	음악과 도트 이미지
+1 music track	음악 트랙 1개
+%s music tracks	음악 트랙 %s개
+1 dot image	도트 이미지 1개
+%s dot images	도트 이미지 %s개
+, in the Assets workspace	, 에셋 작업 공간에
+Add m&usic…	음악 추가(&U)…
+Add do&t images…	도트 이미지 추가(&T)…
+Experimental	실험 단계
+This import is experimental	이 가져오기는 실험 단계입니다
+The import does not change the old project. It only reads it. Before you use the new project, examine it: the parts that the summary lists, a build, and a test of the map in the game. If a part is not imported correctly, report it.	가져오기는 이전 프로젝트를 변경하지 않습니다. 읽기만 합니다. 새 프로젝트를 사용하기 전에 확인하세요: 요약에 나온 항목, 빌드, 게임에서 맵 테스트. 어떤 부분이 올바르게 가져와지지 않으면 알려 주세요.
+The import is experimental. Some parts can be imported incorrectly.	가져오기는 실험 단계입니다. 일부 항목이 올바르게 가져와지지 않을 수 있습니다.
+Report feedback…	피드백 보내기…
+ file	 개 파일
+ files	 개 파일
+ files of the archive have no name that can be read, or could not be read. A save leaves them out.	 개 파일은 아카이브에서 읽을 수 있는 이름이 없거나 읽을 수 없습니다. 저장하면 제외됩니다.
+ layers	 개 레이어
+ left out (Assets > All files)	 제외됨 (에셋 > 모든 파일)
+ of them: 	 개 중:
+ replaced)	 개 교체됨)
+ tile	 개 타일
+ tiles	 개 타일
+&Hide or show	숨기기/표시(&H)
+&Layer list	레이어 목록(&L)
+&Lock or unlock	잠금/해제(&L)
+&Map Layers	맵 레이어(&M)
+&Merge down	아래로 병합(&M)
+&Modes	모드(&M)
+&New layer	새 레이어(&N)
+&Select all layers	모든 레이어 선택(&S)
+, and more	 외 더 있음
+. It has no changed values: it does not show while Changed is on.	. 변경된 값이 없습니다: 변경됨이 켜져 있으면 표시되지 않습니다.
+. Shift adds. Ctrl removes.	. Shift는 추가, Ctrl은 제거입니다.
+. The map uses 	. 맵이 사용함:
+1 file of the archive has no name that can be read, or could not be read. A save leaves it out.	1개 파일은 아카이브에서 읽을 수 있는 이름이 없거나 읽을 수 없습니다. 저장하면 제외됩니다.
+: the Sounds tab imports only sounds (WAV, OGG). The All files tab takes any file.	: 사운드 탭은 사운드(WAV, OGG)만 가져옵니다. 모든 파일 탭은 어떤 파일이든 받습니다.
+: the game uses that name	: 게임이 그 이름을 사용합니다
+: the layers are flattened	: 레이어가 평탄화됩니다
+: this layer is hidden (View > Modes), so you cannot edit it. Show the layer?	: 이 레이어는 숨겨져 있어 편집할 수 없습니다 (보기 > 모드). 레이어를 표시하시겠습니까?
+: this layer is hidden. View > Modes shows it again (then you can edit it).	: 이 레이어는 숨겨져 있습니다. 보기 > 모드에서 다시 표시할 수 있습니다 (그러면 편집할 수 있습니다).
+A bridge or a ramp needs its ground in the same layer: paint the terrain in this layer, or select the layer that has it	다리나 경사로는 같은 레이어에 지반이 있어야 합니다: 이 레이어에 지형을 칠하거나, 지반이 있는 레이어를 선택하십시오
+A locked layer cannot be deleted	잠긴 레이어는 삭제할 수 없습니다
+A locked layer cannot be merged	잠긴 레이어는 병합할 수 없습니다
+Add files…	파일 추가…
+Add symmetry &anchor here	여기에 대칭 앵커 추가(&A)
+Added a symmetry anchor. Select tool: drag it to move it, double-click it to remove it.	대칭 앵커를 추가했습니다. 선택 도구: 끌어서 이동, 더블클릭하여 제거.
+All files	모든 파일
+All layers that show become one map, and the layer data stays out of it.	표시 중인 모든 레이어가 하나의 맵이 되며, 레이어 데이터는 포함되지 않습니다.
+All the files of the map: add, extract, replace, rename, remove, and what File > Export keeps	맵의 모든 파일: 추가, 추출, 교체, 이름 바꾸기, 제거, 그리고 파일 > 내보내기에서 유지할 항목
+Another program changed this map's terrain after its last save here. The layers do not have those changes: the next edit makes the terrain from the layers again.	다른 프로그램이 마지막으로 여기에 저장한 뒤 이 맵의 지형을 변경했습니다. 레이어에는 그 변경이 없습니다: 다음 편집 때 레이어에서 지형을 다시 만듭니다.
+Any files. They go into the map with their names; a file of that name is replaced.	모든 종류의 파일. 이름 그대로 맵에 들어가며, 같은 이름의 파일은 교체됩니다.
+Background	배경
+Could not export the map: 	맵을 내보낼 수 없습니다:
+Could not read the file: 	파일을 읽을 수 없습니다:
+Could not save 	저장할 수 없음:
+Creep is hidden (View > Modes shows it again)	점막이 숨겨졌습니다 (보기 > 모드에서 다시 표시)
+Cut the terrain: what is under the layer shows in its place (one undo step)	지형을 잘라냈습니다: 레이어 아래에 있던 것이 그 자리에 표시됩니다 (실행 취소 1단계)
+Delete the selected layers (Del in Map layers)	선택한 레이어 삭제 (맵 레이어에서 Del)
+Did not add 	추가하지 못함:
+Drag to move the layer in the list	끌어서 목록에서 레이어 이동
+E&xport map…	맵 내보내기(&X)…
+Establishing shot	설정 샷
+Export settings	내보내기 설정
+Exported 	내보냄:
+Extract…	추출…
+File > Export keeps this file in the exported map	파일 > 내보내기에서 이 파일을 내보낸 맵에 유지합니다
+File > Export never keeps this file: the exported map has no layers	파일 > 내보내기는 이 파일을 유지하지 않습니다: 내보낸 맵에는 레이어가 없습니다
+Flatten	평탄화
+Flattened the layers into the Background	레이어를 배경으로 평탄화했습니다
+How layers get into the map that you play	레이어가 플레이하는 맵에 들어가는 방식
+Keep in export	내보내기에 유지
+La&yer	레이어(&Y)
+Lasso	올가미
+Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.	올가미: 타일 주위를 그려 선택합니다. Shift는 추가, Ctrl은 제거입니다. 그런 다음 Ctrl+C로 복사하고, 이동으로 옮깁니다.
+Layer list	레이어 목록
+Layers	레이어
+Layers stay in this map file while you work on them.\n\nTo make the map that you play in StarCraft, use File > Export map. 	레이어는 작업하는 동안 이 맵 파일 안에 있습니다.\n\nStarCraft에서 플레이할 맵을 만들려면 파일 > 맵 내보내기를 사용하십시오.
+Lock	잠금
+Lock or unlock: a locked layer does not change (Ctrl+Alt+L)	잠금/해제: 잠긴 레이어는 변경되지 않습니다 (Ctrl+Alt+L)
+Map settings	맵 설정
+Merge down	아래로 병합
+Merge the selected layers	선택한 레이어 병합
+Merged the layers	레이어를 병합했습니다
+Merged the layers into the Background	레이어를 배경에 병합했습니다
+Move	이동
+Move layer: a drag on the map moves the selected layers. The other modes' tools change the selected layer.	레이어 이동: 맵에서 끌면 선택한 레이어가 이동합니다. 다른 모드의 도구는 선택한 레이어를 변경합니다.
+Move: drag the selected terrain to another place. Isometric: with its edges fitted there, and the terrain under it stays valid. The other kinds: its tiles as they are, with null tiles where they were. On a layer, what is under the layer shows where it was.	이동: 선택한 지형을 다른 곳으로 끕니다. 아이소메트릭: 가장자리가 그곳에 맞춰지며, 그 아래 지형도 유효하게 유지됩니다. 다른 종류: 타일이 그대로 옮겨지고, 있던 자리에는 null 타일이 남습니다. 레이어에서는 레이어 아래에 있던 것이 있던 자리에 표시됩니다.
+Moved the layers back to the side bar	레이어를 사이드바로 되돌렸습니다
+Moved the layers to their own window	레이어를 별도 창으로 옮겼습니다
+Moved the terrain (one undo step)	지형을 이동했습니다 (실행 취소 1단계)
+New layer	새 레이어
+New layer (Ctrl+Alt+N)	새 레이어 (Ctrl+Alt+N)
+New layer: the tools now change this layer	새 레이어: 이제 도구가 이 레이어를 변경합니다
+No file has the search text	검색어가 있는 파일이 없습니다
+Not available: no terrain is selected.	사용할 수 없음: 선택한 지형이 없습니다.
+Notes	메모
+Notes for the mappers. Not in the game. File > Export leaves them out.	맵 제작자를 위한 메모입니다. 게임에는 들어가지 않습니다. 파일 > 내보내기에서 제외됩니다.
+Nothing to move there: make the selection larger	그곳에는 이동할 것이 없습니다: 선택 영역을 더 크게 하십시오
+Nothing to move there: this layer has no terrain in the selection	그곳에는 이동할 것이 없습니다: 이 레이어에는 선택 영역 안에 지형이 없습니다
+Open a map first: the files go into the map	먼저 맵을 여십시오: 파일이 맵에 들어갑니다
+Paste on the layer: click to place it, and then drag to move it. R turns it, M mirrors it. Right-click or Esc stops.	레이어에 붙여넣기: 클릭하여 놓고, 끌어서 이동합니다. R은 회전, M은 좌우 반전입니다. 오른쪽 클릭 또는 Esc로 중지합니다.
+Pasted on the layer. Drag to move it. Ctrl+V pastes again.	레이어에 붙여넣었습니다. 끌어서 이동합니다. Ctrl+V로 다시 붙여넣을 수 있습니다.
+Protected terrain is hidden (View > Modes shows it again)	보호된 지형이 숨겨져 있습니다 (보기 > 모드에서 다시 표시)
+Put the layers back in the side bar	레이어를 사이드바로 되돌립니다
+Remove this symmetry anchor	이 대칭 앵커 제거
+Removed the file	파일을 제거했습니다
+Removed the symmetry anchor	대칭 앵커를 제거했습니다
+Rename the file	파일 이름 바꾸기
+Rename the layer	레이어 이름 바꾸기
+Rename…	이름 바꾸기…
+Replace…	교체…
+Replaced the data of 	교체한 데이터:
+Save a copy of the file on the computer	파일 사본을 컴퓨터에 저장
+Search map files	맵 파일 검색
+Select a layer first	먼저 레이어를 선택하십시오
+Select another file: an export over the open map would remove its layers	다른 파일을 선택하십시오: 열린 맵 위에 내보내면 그 맵의 레이어가 제거됩니다
+Select terrain first, with Select, the Lasso or the Magic wand	먼저 선택, 올가미 또는 마술봉으로 지형을 선택하십시오
+Selected all 	모두 선택함:
+Show or hide (Ctrl+Alt+H). With nothing showing, the map is black.	표시 또는 숨기기 (Ctrl+Alt+H). 표시 중인 것이 없으면 맵이 검게 나옵니다.
+Sort by name	이름순 정렬
+That belongs to a locked layer, or the active layer is locked: nothing changed	잠긴 레이어에 속하거나 활성 레이어가 잠겨 있습니다: 변경되지 않았습니다
+The Background does not move. Select a layer in the list.	배경은 이동하지 않습니다. 목록에서 레이어를 선택하십시오.
+The Background is hidden: nothing changed	배경이 숨겨져 있습니다: 변경되지 않았습니다
+The game or StarDraft uses that name: select another name	게임 또는 StarDraft가 그 이름을 사용합니다: 다른 이름을 선택하십시오
+The layer &above	위 레이어(&A)
+The layer &below	아래 레이어(&B)
+The layer is hidden: nothing changed	레이어가 숨겨져 있습니다: 변경되지 않았습니다
+The layer is locked	레이어가 잠겨 있습니다
+The layer is locked: nothing changed	레이어가 잠겨 있습니다: 변경되지 않았습니다
+The layer list shows in its own window	레이어 목록이 별도 창에 표시됩니다
+The map changed while you selected the file: nothing changed	파일을 선택하는 동안 맵이 변경되었습니다: 변경되지 않았습니다
+The map changed while you selected the files: nothing was added	파일을 선택하는 동안 맵이 변경되었습니다: 추가되지 않았습니다
+The map changed while you selected the place: nothing was saved	위치를 선택하는 동안 맵이 변경되었습니다: 저장되지 않았습니다
+The map has no files other than its terrain and triggers. Add files puts files into it.	맵에는 지형과 트리거 외의 파일이 없습니다. 파일 추가로 파일을 넣을 수 있습니다.
+The map has no isometric terrain data: use Rectangle or Tile	맵에 아이소메트릭 지형 데이터가 없습니다: 사각형 또는 타일을 사용하십시오
+The map has no layers: nothing to select	맵에 레이어가 없습니다: 선택할 것이 없습니다
+The map uses this file: without it, the exported map cannot play it	맵이 이 파일을 사용합니다: 이 파일이 없으면 내보낸 맵에서 재생할 수 없습니다
+The map's files are still being read	맵의 파일을 아직 읽는 중입니다
+The map's size or tileset changed: the layers are flattened. Undo brings them back.	맵의 크기 또는 타일셋이 변경되었습니다: 레이어가 평탄화됩니다. 실행 취소로 되돌릴 수 있습니다.
+The map's text names this file	맵의 텍스트가 이 파일의 이름을 사용합니다
+The map's tileset changed: the layers are flattened. Undo brings them back	맵의 타일셋이 변경되었습니다: 레이어가 평탄화됩니다. 실행 취소로 되돌릴 수 있습니다
+Unlock	잠금 해제
+Use a file of the computer as this file's data. The name stays.	컴퓨터의 파일을 이 파일의 데이터로 사용합니다. 이름은 그대로입니다.
+View	보기
+\nClick: select the column\nDrag a selected column: move it\nDouble-click: sort by it (ascending, descending, then the default order)\nDrag the right edge: change the width (of all the selected columns)\nDouble-click the right edge: fit the width to the text\nRight-click: hide it	\n클릭: 열 선택\n선택한 열 끌기: 이동\n더블클릭: 해당 열로 정렬 (오름차순, 내림차순, 기본 순서)\n오른쪽 가장자리 끌기: 너비 변경 (선택한 모든 열)\n오른쪽 가장자리 더블클릭: 텍스트에 맞춰 너비 조정\n오른쪽 클릭: 숨기기
+hidden	숨김
+locked	잠금
+Re&center this anchor	이 앵커 다시 가운데로(&C)
+Recentered the symmetry anchor	대칭 앵커를 다시 가운데로 옮겼습니다
+Add symmetry &anchor	대칭 앵커 추가(&A)
+Merged the symmetry anchors	대칭 앵커를 합쳤습니다
+Moved the symmetry anchor. Double-click it to remove it.	대칭 앵커를 옮겼습니다. 두 번 클릭하면 제거됩니다.
+Symmetry center: drag it to move it, double-click it to put it in the middle, right-click it for more	대칭 중심: 끌어서 옮기고, 두 번 클릭하면 가운데로, 오른쪽 클릭하면 더 보기
+Symmetry anchor: drag it to move it, double-click it to remove it, right-click it for more	대칭 앵커: 끌어서 옮기고, 두 번 클릭하면 제거, 오른쪽 클릭하면 더 보기
+Clear the terrain mas&k	지형 마스크 지우기(&K)
+Do not &ask again	다시 묻지 않기(&A)
+A save does not ask about missing start locations. To ask again: Program options > Saving maps.	저장할 때 없는 시작 위치를 묻지 않습니다. 다시 묻게 하려면: 프로그램 옵션 > 맵 저장.
+D&rag objects to move them	끌어서 개체 이동(&R)
+A drag moves units, doodads, sprites and locations	끌면 유닛, 두대드, 스프라이트, 로케이션이 이동합니다
+A drag does not move units, doodads, sprites or locations	끌어도 유닛, 두대드, 스프라이트, 로케이션이 이동하지 않습니다
+A drag does not move objects. To move them: Options > Drag objects to move them.	끌어도 개체가 이동하지 않습니다. 이동하려면: 옵션 > 끌어서 개체 이동.
+Painting terrain	지형 칠하기
+Detailed tiles	세부 타일
+How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	아이소메트릭과 사각형 칠하기가 세부 타일을 놓는 빈도. 스타크래프트: 5%.
+Terrain pie palette: the terrains in a circle; click one to paint with it (on the map: hold Space)	지형 원형 팔레트: 원 안의 지형; 하나를 클릭하면 그것으로 칠합니다 (맵에서: Space 누르고 있기)
+Sort the custom terrain: by name or by date	사용자 지형 정렬: 이름 또는 날짜
+Date: &newest first	날짜: 최신 순(&N)
+Rename folder…	폴더 이름 바꾸기…
+Delete folder	폴더 삭제
+New folder…	새 폴더…
+New folder in this folder…	이 폴더에 새 폴더…
+Rename folder	폴더 이름 바꾸기
+Move custom terrain	사용자 지형 이동
+A folder with this name is already there.	이 이름의 폴더가 이미 있습니다.
+The folder has custom terrain: drag it out of the folder first, or delete it	폴더에 사용자 지형이 있습니다: 먼저 폴더 밖으로 끌거나 삭제하십시오
+The folder has other files: it stays	폴더에 다른 파일이 있습니다: 그대로 둡니다
+Add to &favorites	&즐겨찾기에 추가
+Remove from &favorites	&즐겨찾기에서 제거
+&Show the favorites	&즐겨찾기 표시
+Make f&loating	&떠 있게 하기
+Clear the mas&k	지형 마스크 지우기(&K)
+Add to the &mask	마스크에 추가(&M)
+Remove from the &mask	마스크에서 제거(&M)
+Mask: 	마스크: 
+Cleared the masks: painting changes all terrains and tiles	마스크를 지웠습니다: 칠하기가 모든 지형과 타일을 바꿉니다
+Cleared the tile mask: painting changes all tiles	타일 마스크를 지웠습니다: 칠하기가 모든 타일을 바꿉니다
+Cleared the terrain mask: painting changes all terrains	지형 마스크를 지웠습니다: 칠하기가 모든 지형을 바꿉니다
+Clear the mask	마스크 지우기
+&Diamond	마름모(&D)
+&Square	정사각형(&S)
+&Circle	원(&C)
+&Left	왼쪽(&L)
+&Right	오른쪽(&R)
+X offset	X 오프셋
+Y offset	Y 오프셋
+seconds	초
+Map size	맵 크기
+Custom grid	사용자 격자
+ to 	 ~ 
+More	더 보기
+Hide the less used values	덜 쓰는 값 숨기기
+Show the less used values: Detailed tiles	덜 쓰는 값 보기: 세부 타일
+Detailed tiles: how often Isometric and Rectangle painting places a detailed tile, 0 to 100%. StarCraft: 5%. Click to type a number. The arrows and the mouse wheel change it.	세부 타일: 아이소메트릭과 사각형 칠하기가 세부 타일을 놓는 빈도, 0~100%. 스타크래프트: 5%. 클릭하면 숫자를 입력합니다. 화살표와 마우스 휠로 바꿉니다.
+Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	유닛, 두대드, 스프라이트는 맵에 남습니다: 레이어의 지형만 맵 밖으로 나갑니다
+&Hide what is outside of the map	맵 밖에 있는 것 숨기기(&H)
+Settings of the layers	레이어 설정
+Layers: what is outside of the map is hidden	레이어: 맵 밖에 있는 것이 숨겨졌습니다
+Layers: what is outside of the map shows	레이어: 맵 밖에 있는 것이 보입니다
+Map layers	맵 레이어
+&Map layers	맵 레이어(&M)
+Move layer	레이어 이동
+Search terrains	지형 검색
+Search doodads	두대드 검색
+Search locations	로케이션 검색
+Search sprites	스프라이트 검색
+Search layers	레이어 검색
+Search tiles	타일 검색
+Search custom terrain	사용자 지형 검색
+Search tiles by their group number, terrain or doodad	그룹 번호, 지형, 두대드로 타일 검색
+StarDraft Discord server	StarDraft 디스코드 서버
+Only	만
+Edit unit type in Data	데이터에서 유닛 유형 편집
+Edit unit type in Map data	맵 데이터에서 유닛 유형 편집
+Projects	프로젝트
+ item	개 항목
+ items	개 항목
+List (Ctrl+L)	목록 (Ctrl+L)
+Grid (Ctrl+G)	격자 (Ctrl+G)
+Size: small (Ctrl+wheel changes it)	크기: 작게 (Ctrl+휠로 변경)
+Size: medium (Ctrl+wheel changes it)	크기: 보통 (Ctrl+휠로 변경)
+Size: large (Ctrl+wheel changes it)	크기: 크게 (Ctrl+휠로 변경)
+Serial 	일련번호 
+Exclude	제외
+Direct3D 12 on newer video cards, Vulkan on older ones. If the video card cannot use it: the other, then software drawing (default).	새 그래픽 카드에서는 Direct3D 12, 오래된 카드에서는 Vulkan. 그래픽 카드가 사용할 수 없으면 다른 하나, 그다음 소프트웨어 그리기 (기본값).
+Vulkan. If the video card cannot use it: Direct3D 12, then software drawing.	Vulkan. 그래픽 카드가 사용할 수 없으면 Direct3D 12, 그다음 소프트웨어 그리기.
+Graphics: Vulkan after a restart	그래픽: 다시 시작한 후 Vulkan
+Search upgrades	업그레이드 검색
+Search technologies	기술 검색
+&Show terrain outside of map boundaries	지도 경계 밖의 지형 표시(&S)
+Map layers: terrain outside of map boundaries shows	지도 레이어: 지도 경계 밖의 지형이 표시됩니다
+Map layers: terrain outside of map boundaries is hidden	지도 레이어: 지도 경계 밖의 지형이 숨겨집니다
+Terrain can be edited only on the map. To have terrain outside of it, paint it on a layer, then move the layer out (Map layers > Move layer).	지형은 지도 위에서만 편집할 수 있습니다. 지도 밖에 지형을 두려면 레이어에 칠한 다음 레이어를 밖으로 옮기세요 (지도 레이어 > 레이어 이동).
+Simulate r&ush distance (experimental)	러시 거리 시뮬레이션(&U) (실험적)
+Rush distance	러시 거리
+Worker race	일꾼 종족
+Reached	도착
+Not reached	도착 못 함
+From	출발
+To	도착지
+Game seconds	게임 초
+Distance (pixels)	거리(픽셀)
+Result	결과
+No worker reached the other start location	다른 시작 위치에 도착한 일꾼이 없습니다
+Rush distance: no worker reached the other start location	러시 거리: 다른 시작 위치에 도착한 일꾼이 없습니다
+%ls to %ls game seconds	게임 시간 %ls~%ls초
+Rush distance: %ls to %ls game seconds	러시 거리: 게임 시간 %ls~%ls초
+A worker walks from each start location to each other start location, at Fastest	일꾼 하나가 각 시작 위치에서 다른 각 시작 위치로 걸어갑니다(최고속)
+The rush distance simulation is not available for Cosmonarchy BW maps. The mining simulation is.	러시 거리 시뮬레이션은 Cosmonarchy BW 맵에서 사용할 수 없습니다. 채취 시뮬레이션은 사용할 수 있습니다.
+Mining: %ls minerals a minute	채취: 분당 미네랄 %ls
+%d workers on minerals at each base, %d game minute at Fastest	기지마다 미네랄 일꾼 %d명, 최고속으로 게임 %d분
+%d workers on minerals at each base, %d game minutes at Fastest	기지마다 미네랄 일꾼 %d명, 최고속으로 게임 %d분
+Select a music track	음악 트랙을 선택하세요
+Select a dot image	점 이미지를 선택하세요
+The project has no music track "	프로젝트에 음악 트랙 "
+The project has no dot image "	프로젝트에 점 이미지 "
+". Add it in the Assets workspace	"이(가) 없습니다. 에셋 작업 공간에서 추가하세요
+The project has no music tracks. Add one in the Assets workspace, or remove this block	프로젝트에 음악 트랙이 없습니다. 에셋 작업 공간에서 하나를 추가하거나 이 블록을 제거하세요
+Play music track	음악 트랙 재생
+play the music track {track} for {to}	{to}에게 음악 트랙 {track} 재생
+Plays a music track of the project (Assets > Music) on each player's own computer. The track plays from its start. At its end, it plays again from its start. It plays until Stop the music track, Pause the music track or another Play music track. Build puts the track into the map in parts of 2.28 seconds.	프로젝트의 음악 트랙(에셋 > 음악)을 각 플레이어의 컴퓨터에서 재생합니다. 트랙은 처음부터 재생됩니다. 끝나면 다시 처음부터 재생됩니다. 음악 트랙 중지, 음악 트랙 일시 정지 또는 다른 음악 트랙 재생이 있을 때까지 재생됩니다. 빌드는 트랙을 2.28초 단위의 부분으로 맵에 넣습니다.
+A player hears one music track at a time. The time is the real time, so the track keeps its pace at any game speed.	플레이어는 한 번에 하나의 음악 트랙만 듣습니다. 시간은 실제 시간이므로 트랙은 어떤 게임 속도에서도 같은 빠르기로 재생됩니다.
+play the music track "Boss theme" for all players: the boss fight starts.	모든 플레이어에게 음악 트랙 "Boss theme" 재생: 보스전이 시작됩니다.
+Stop the music track	음악 트랙 중지
+stop the music track for {to}	{to}의 음악 트랙 중지
+Stops the music track of Play music track. Resume the music track then plays the track from its start.	음악 트랙 재생의 음악 트랙을 중지합니다. 그 후 음악 트랙 재개는 트랙을 처음부터 재생합니다.
+The part that plays now plays to its end (at most 2.28 seconds): the game cannot stop a sound.	지금 재생 중인 부분은 끝까지 재생됩니다(최대 2.28초). 게임은 소리를 멈출 수 없습니다.
+stop the music track for the current player: the player went out of the arena.	현재 플레이어의 음악 트랙 중지: 플레이어가 경기장을 나갔습니다.
+Pause the music track	음악 트랙 일시 정지
+pause the music track for {to}	{to}의 음악 트랙 일시 정지
+Stops the music track of Play music track after the part that plays now. Resume the music track plays it from the next part.	지금 재생 중인 부분이 끝난 뒤 음악 트랙 재생의 음악 트랙을 멈춥니다. 음악 트랙 재개는 다음 부분부터 재생합니다.
+pause the music track for all players: a cutscene with its own sounds starts.	모든 플레이어의 음악 트랙 일시 정지: 자체 소리가 있는 컷신이 시작됩니다.
+Resume the music track	음악 트랙 재개
+resume the music track for {to}	{to}의 음악 트랙 재개
+Plays the music track again after Pause the music track, from its next part. After Stop the music track, it plays the track from its start.	음악 트랙 일시 정지 뒤에 음악 트랙을 다음 부분부터 다시 재생합니다. 음악 트랙 중지 뒤에는 트랙을 처음부터 재생합니다.
+It does nothing for a player that has no music track from Play music track.	음악 트랙 재생으로 받은 음악 트랙이 없는 플레이어에게는 아무 일도 하지 않습니다.
+resume the music track for all players: the cutscene is at its end.	모든 플레이어의 음악 트랙 재개: 컷신이 끝났습니다.
+Draw dot image	점 이미지 그리기
+draw the dot image {image} at {where} for {player} with {unit}, {px} pixels apart	{player}에게 {unit}(으)로 {where}에 점 이미지 {image} 그리기, 간격 {px}픽셀
+Draws a dot image of the project (Assets > Dot images) with units: one unit for each dot. The dots go row by row from the location, the given pixels apart. Each unit gets the color of its dot, as in EUD Editor 3's dot painter. White dots are the background: they get no unit. After the drawing, the location is where it was before.	프로젝트의 점 이미지(에셋 > 점 이미지)를 유닛으로 그립니다. 점 하나에 유닛 하나입니다. 점은 로케이션에서부터 지정한 픽셀 간격으로 한 줄씩 놓입니다. 각 유닛은 EUD Editor 3의 점 그리기처럼 자기 점의 색을 받습니다. 흰 점은 배경이므로 유닛을 받지 않습니다. 그린 뒤 로케이션은 원래 자리로 돌아갑니다.
+It first removes all the units of this type that the player owns: use a unit type that is only for the drawing. Each dot is one unit: a picture of 30 x 30 dots makes 900 units, and a map has room for 1700 units.	먼저 플레이어가 가진 이 종류의 유닛을 모두 제거합니다. 그리기에만 쓰는 유닛 종류를 사용하세요. 점 하나가 유닛 하나이므로 30 x 30 점의 그림은 900 유닛이고, 맵에는 1700 유닛까지 들어갑니다.
+draw the dot image "Logo" at Title for Player 8 with Terran Marine, 8 pixels apart: show the map's logo at the start.	Player 8에게 Terran Marine으로 Title에 점 이미지 "Logo" 그리기, 간격 8픽셀: 시작할 때 맵 로고를 보여 줍니다.
+Opacity of the selected layer in this view: what is under it shows through. The map does not change.	이 보기에서 선택한 레이어의 불투명도: 아래에 있는 것이 비쳐 보입니다. 맵은 바뀌지 않습니다.
+Map layers (experimental)	지도 레이어 (실험적)
+Map layers are experimental. Keep a copy of your map, and report what does not work (Report feedback).\n\n	지도 레이어는 실험적인 기능입니다. 맵의 사본을 보관하고, 작동하지 않는 것을 알려 주세요 (피드백 보내기).\n\n
+Duplicate linked	연결된 복제
+Unlink	연결 해제
+Linked duplicate: it follows the changes of the original. Move it with Move layer.	연결된 복제: 원본의 변경을 따릅니다. 레이어 이동으로 옮기세요.
+Unlinked: the layer is one of its own now	연결 해제됨: 이제 독립된 레이어입니다
+A linked duplicate follows its original: edit 	연결된 복제는 원본을 따릅니다. 편집할 곳: 
+the original	원본
+, or Unlink this layer (right-click it in Map layers)	, 또는 이 레이어의 연결을 해제하세요 (지도 레이어에서 오른쪽 클릭)
+Linked duplicate of 	연결된 복제 원본: 
+: it follows the original's changes. Edit the original, or Unlink this layer.	: 원본의 변경을 따릅니다. 원본을 편집하거나 이 레이어의 연결을 해제하세요.
+No room	자리 없음
+No room: the base has no room for its depot and workers.	자리 없음: 이 기지에는 본진 건물과 일꾼을 둘 자리가 없습니다.
+
+1 for each mineral field	광물 필드마다 1명
+1 worker for each mineral field at each base, %d game minute at Fastest	각 기지의 광물 필드마다 일꾼 1명, 가장 빠름으로 게임 시간 %d분
+1 worker for each mineral field at each base, %d game minutes at Fastest	각 기지의 광물 필드마다 일꾼 1명, 가장 빠름으로 게임 시간 %d분
+Workers	일꾼
+Workers on minerals and races	광물 일꾼과 종족
+Cargo	자원 반납
+Cycle	순환
+Searching… %d s	검색 중… %d초
+None found	찾지 못함
+1 worker faster	일꾼 1명 더 빠름
+%d workers faster	일꾼 %d명 더 빠름
+Boost searches	최적화 검색
+Simulation options	시뮬레이션 옵션
+Search for better start places of the workers at each base	각 기지에서 일꾼의 더 좋은 시작 위치 검색
+Search for the places where a worker returns its cargo sooner	일꾼이 자원을 더 빨리 반납하는 위치 검색
+Search for trips that go to the next mineral field and back (mineral walking)	옆 광물 필드로 갔다가 돌아오는 이동 검색 (미네랄 워킹)
+Program options > Simulation	프로그램 옵션 > 시뮬레이션
+Boost search	최적화 검색
+1 worker for each mineral field	광물 필드마다 일꾼 1명
+Settings and boost searches	설정과 최적화 검색
+1 for each field	필드마다 1명
+minute	분
+minutes	분
+second	초
+Could not search	검색할 수 없음
+List: s&prites	목록: 스프라이트(&P)
+&List: icons	목록: 아이콘(&L)
+In the accent color	강조 색으로
+The units' icons in the palettes and the Data workspace: in the accent color, not the game's yellow	팔레트와 데이터 작업 공간의 유닛 아이콘: 게임의 노란색 대신 강조 색으로
+Unit icons	유닛 아이콘
+Unit icons: in the accent color	유닛 아이콘: 강조 색
+Unit icons: in the game's yellow	유닛 아이콘: 게임의 노란색
+Duplicate &linked	연결 복제(&L)
+No unit reached its end	도착한 유닛 없음
+Rush distance: no unit reached its end	러시 거리: 도착한 유닛 없음
+Each unit goes from each start location to each other start location, at Fastest	각 유닛이 각 시작 위치에서 다른 시작 위치까지 이동, 가장 빠름
+Worker of the race	종족의 일꾼
+Start and end	시작과 끝
+Two points of the map…	맵의 두 지점…
+Units, start and end	유닛, 시작과 끝
+Simulate rush distance between &two points… (experimental)	두 지점 사이의 러시 거리 시뮬레이션(&T)… (실험적)
+Looking for boosts…	최적화 찾는 중…
+Each field	필드마다
+In all	전체
+For each mineral field	광물 필드마다
+Position boost	위치 최적화
+Cargo boost	자원 반납 최적화
+Cycle boost	순환 최적화
+A number of workers for each mineral field of a base	기지의 광물 필드마다 일꾼 수
+A number of workers for each base	기지마다 일꾼 수
+%d workers for each mineral field at each base, %d game minute at Fastest	각 기지의 광물 필드마다 일꾼 %d명, 가장 빠름으로 게임 시간 %d분
+%d workers for each mineral field at each base, %d game minutes at Fastest	각 기지의 광물 필드마다 일꾼 %d명, 가장 빠름으로 게임 시간 %d분
+&Play or pause	재생 또는 일시 정지(&P)
+&Restart	다시 시작(&R)
+S&kip to the end	끝으로 건너뛰기(&K)
+S&lower	더 느리게(&L)
+&Faster	더 빠르게(&F)
+Simulation &settings	시뮬레이션 설정(&S)
+Simulation &options…	시뮬레이션 옵션(&O)…
+&Close the simulation	시뮬레이션 닫기(&C)
+&Simulation	시뮬레이션(&S)
+Fog of war	전장의 안개
+Report feedback on the simulation…	시뮬레이션에 대한 피드백 보내기…
+Unit: %ls	유닛: %ls
+Other units	다른 유닛
+Each unit goes from A to B, at Fastest	각 유닛이 A에서 B까지 이동, 가장 빠름
+Release to start from here	놓으면 여기서 출발합니다
+Release to go here	놓으면 여기로 갑니다
+The start point (drag it)	시작 지점 (끌어서 이동)
+The end point (drag it)	끝 지점 (끌어서 이동)
+Specific players	특정 플레이어
+Diagnostics	진단
+Show system diagnostics	시스템 진단 표시
+The frames a second and the memory that StarDraft uses, at the right of the status bar	초당 프레임 수와 StarDraft가 사용하는 메모리, 상태 표시줄 오른쪽에
+Status bar: frames a second and memory	상태 표시줄: 초당 프레임 수와 메모리
+Status bar: no diagnostics	상태 표시줄: 진단 없음
+Search for better start places of the workers at each base. The search runs before the game starts.	각 기지에서 일꾼의 더 좋은 시작 위치 검색. 검색은 게임이 시작되기 전에 실행됩니다.
+Search for the places where a worker returns its cargo sooner. The search runs before the game starts.	일꾼이 자원을 더 빨리 반납하는 위치 검색. 검색은 게임이 시작되기 전에 실행됩니다.
+Search for trips that go to the next mineral field and back (mineral walking). The search runs before the game starts.	옆 광물 필드로 갔다가 돌아오는 이동 검색 (미네랄 워킹). 검색은 게임이 시작되기 전에 실행됩니다.
+Boost searches: they run before the game starts	부스트 검색: 게임이 시작되기 전에 실행됩니다
+Each boost search runs before the game starts, for up to its search time.	각 부스트 검색은 게임이 시작되기 전에 최대 자체 검색 시간 동안 실행됩니다.
+Play again from the start	처음부터 다시 재생
+Language and sound	언어와 소리
+Graphics and diagnostics	그래픽과 진단
+Continue	계속
+Search again for its search time, on from where it stopped	멈춘 곳부터 검색 시간 동안 다시 검색
+Search now, for its search time	지금 검색 시간 동안 검색
+Nothing more to search	더 검색할 것이 없음
+%.0f FPS	%.0f FPS
+%.0f FPS  ·  %.0f MB	%.0f FPS  ·  %.0f MB
+%.0f MB	%.0f MB
+Copy as te&xt	텍스트로 복사(&X)
+Copied the selected terrain as text. Ctrl+V in Terrain mode makes it the Brush.	선택한 지형을 텍스트로 복사했습니다. 지형 모드에서 Ctrl+V를 누르면 브러시가 됩니다.
+A doodad is on this tile. Doodad tiles have no variations.	이 타일에 두대드가 있습니다. 두대드 타일에는 변형이 없습니다.
+This tile has no such variation	이 타일에는 그런 변형이 없습니다
+The tile uses variation %d of %d already	타일이 이미 변형 %d/%d을(를) 사용합니다
+Variation %d of %d on the tile (Ctrl+Z undoes it)	타일에 변형 %d/%d 적용 (Ctrl+Z로 취소)
+Variation %d of %d on %d tiles (Ctrl+Z undoes it)	변형 %d/%d을(를) 타일 %d개에 적용 (Ctrl+Z로 취소)
+This tile has no other variations	이 타일에는 다른 변형이 없습니다
+F&un mode	재미 모드(&U)
+Fun mode	재미 모드
+Sounds and effects when you edit the map	맵을 편집할 때 소리와 효과
+Each edit makes a short sound, pieces of the terrain fly up, and placed units bounce	편집할 때마다 짧은 소리가 나고, 지형 조각이 튀어 오르고, 배치한 유닛이 튕깁니다
+Turned on Fun mode	재미 모드를 켰습니다
+Turned off Fun mode	재미 모드를 껐습니다
+Select at most %d x %d tiles to see their variations	변형을 보려면 타일을 최대 %d x %d개까지 선택하세요
+The selected tiles have no variations	선택한 타일에는 변형이 없습니다
+Variation %d. Click: put it on the selected tiles.	변형 %d. 클릭: 선택한 타일에 적용.
+The selected tiles use this variation already	선택한 타일이 이미 이 변형을 사용합니다
+Variation %d on %d tiles (Ctrl+Z undoes it)	변형 %d을(를) 타일 %d개에 적용 (Ctrl+Z로 취소)
+Variation %d on the tile (Ctrl+Z undoes it)	타일에 변형 %d 적용 (Ctrl+Z로 취소)
+No tile changed: the selected tiles are protected	바뀐 타일이 없습니다: 선택한 타일이 보호되어 있습니다
+Variations	변형
+Drag to make Variations taller or shorter	끌어서 변형 영역의 높이를 바꿉니다
+Hide the variations	변형 숨기기
+Show the variations	변형 표시
+Symmetry: click to select the mirrors (Alt+0 to Alt+4)	대칭: 클릭하여 거울 선택 (Alt+0 ~ Alt+4)
+Immersive mode on	몰입 모드 켜짐
+Immersive mode off	몰입 모드 꺼짐
+Immersive mode	몰입 모드
+Immersive mode unlocked	몰입 모드 잠금 해제됨
+Locked	잠김
+Sounds and effects for edits on the map	맵 편집 시 소리와 효과
+Edits on the map make sounds, particles and pops	맵을 편집하면 소리, 파티클, 팝 효과가 납니다
+A hidden extra unlocks this option	숨겨진 요소가 이 옵션의 잠금을 해제합니다
+Show or hide the guides of this boost. The boost stays in use.	이 최적화의 가이드를 표시하거나 숨깁니다. 최적화는 계속 사용됩니다.
+Search for this boost at the selected bases. Continue searches on from where it stopped.	선택한 기지에서 이 최적화를 검색합니다. 계속은 멈춘 곳부터 다시 검색합니다.
+Workers that this boost made faster at the selected bases. A guide shows after its worker does its first command.	선택한 기지에서 이 최적화로 더 빨라진 일꾼입니다. 가이드는 일꾼이 첫 명령을 수행한 후에 표시됩니다.
+The number of workers: 1 to 8 for each mineral field, 1 to 60 for each base. Click to type a number. The arrows and the mouse wheel change it.	일꾼 수: 미네랄 필드마다 1~8, 기지마다 1~60. 클릭하여 숫자를 입력합니다. 화살표와 마우스 휠로 바꿉니다.
+Search time in seconds for the next Search or Continue, 1 to 600. Click to type a number. The arrows and the mouse wheel change it.	다음 검색 또는 계속의 검색 시간(초), 1~600. 클릭하여 숫자를 입력합니다. 화살표와 마우스 휠로 바꿉니다.
+Select a base	기지를 선택하세요
+Searching…	검색 중…
+Not searched	검색 안 함
+%d of %d guides show	가이드 %d/%d개 표시
+%.1f s searched	%.1f초 검색함
+s	초
+Show guides	가이드 표시
+The selected bases share the processor. With fewer bases, each search does more work.	선택한 기지들이 프로세서를 나눠 씁니다. 기지가 적을수록 각 검색이 더 많은 작업을 합니다.
+The last trip of a worker at each mineral field, delivery to delivery, in frames. Zoom in to see the labels.	각 광물 필드에서 일꾼의 마지막 왕복(전달에서 전달까지)을 프레임으로 표시합니다. 확대하면 라벨이 보입니다.
+The minerals that each mineral field gives in a game minute, after the first 30 game seconds. Zoom in to see the labels.	게임 시간 처음 30초 이후 각 광물 필드가 게임 1분 동안 주는 미네랄입니다. 확대하면 라벨이 보입니다.
+Mine at this base. At most 8 bases mine at the same time.	이 기지에서 채굴합니다. 동시에 최대 8개 기지가 채굴합니다.
+Field labels	필드 라벨
+Frames a trip	왕복당 프레임
+1 worker for each mineral field at each base, %.1f game minutes measured at Fastest	각 기지의 광물 필드마다 일꾼 1명, 가장 빠름으로 측정한 게임 시간 %.1f분
+%d workers for each mineral field at each base, %.1f game minutes measured at Fastest	각 기지의 광물 필드마다 일꾼 %d명, 가장 빠름으로 측정한 게임 시간 %.1f분
+1 worker on minerals at each base, %.1f game minutes measured at Fastest	기지마다 미네랄 일꾼 1명, 최고속으로 측정한 게임 %.1f분
+%d workers on minerals at each base, %.1f game minutes measured at Fastest	기지마다 미네랄 일꾼 %d명, 최고속으로 측정한 게임 %.1f분
+The map has no base to mine at	맵에 채굴할 기지가 없습니다
+Select a base in the panel to play	재생하려면 패널에서 기지를 선택하세요
+\tCtrl+Alt+D	\tCtrl+Alt+D
+\tCtrl+Alt+E	\tCtrl+Alt+E
+\tCtrl+Alt+H	\tCtrl+Alt+H
+\tCtrl+Alt+L	\tCtrl+Alt+L
+\tCtrl+Alt+N	\tCtrl+Alt+N
+\tCtrl+D	\tCtrl+D
+\tDel	\tDel
+\n\n---\nFile > Import a project, step 	\n\n---\n파일 > 프로젝트 가져오기, 단계 
+\nDraw	\n그리기
+\nError: 	\n오류: 
+\nFile: 	\n파일: 
+\nMap: 	\n맵: 
+\nPlayer 	\n플레이어 
+\r\n• Deleted: 	\r\n• 삭제됨: 
+\r\n• Locations move with the map	\r\n• 로케이션이 맵과 함께 이동합니다
+\r\n• Not possible: 	\r\n• 불가능: 
+  ·  Average 	  ·  평균 
+  ·  HP 	  ·  체력 
+  ·  Highest 	  ·  최고 
+  ·  Lowest 	  ·  최저 
+  ·  game's 	  ·  게임의 
+ (Use Map Settings)	 (맵 설정 사용)
+ (resource area 	 (자원 지역 
+ cells  ·  	 칸  ·  
+ columns (Columns… shows them again)	 열 (열… 에서 다시 표시)
+ doodads. You can paste them only in a map of that tileset.	 장식물. 같은 타일셋의 맵에만 붙여넣을 수 있습니다.
+ terrain. You can paste it only in a map of that tileset.	 지형. 같은 타일셋의 맵에만 붙여넣을 수 있습니다.
+ tiles, in Rectangle: the selection has no whole isometric diamond. Ctrl+V pastes them.	 타일, 사각형: 선택 영역에 온전한 아이소메트릭 마름모가 없습니다. Ctrl+V로 붙여넣습니다.
+ units. To stop, right-click or press Esc.	 유닛. 중지하려면 오른쪽 클릭하거나 Esc를 누르세요.
+" --noactivate "	" --noactivate "
+%d minerals, %d gas, %d tiles	미네랄 %d, 가스 %d, 타일 %d
+%ls  ·  %d, %d	%ls  ·  %d, %d
+%ls  ·  %ls  ·  %d, %d	%ls  ·  %ls  ·  %d, %d
+%s: %d buildable tiles, %d mineral fields (%u minerals in total), %d geysers (%u gas in total)%s	%s: 건설 가능 타일 %d, 미네랄 %d (총 미네랄 %u), 가스 %d (총 가스 %u)%s
+%zu more sound files. Type more of the name.	사운드 파일 %zu개 더 있습니다. 이름을 더 입력하세요.
+&Arrange	정렬(&A)
+&Check the map in Hyperion	Hyperion에서 맵 확인(&C)
+&Export map image…	맵 이미지 내보내기(&E)…
+&Hyperion	&Hyperion
+&Invert selection	선택 반전(&I)
+&Mod terrain mapper…	모드 지형 매퍼(&M)…
+&New Hyperion map	새 Hyperion 맵(&N)
+&Open…	열기(&O)…
+&Pie palette	파이 팔레트(&P)
+&Program options…	프로그램 옵션(&P)…
+&Quick open…	빠른 열기(&Q)…
+&Quick picker…	빠른 선택기(&Q)…
+&Test in Hyperion (melee)	Hyperion에서 테스트(&T) (멜리)
+(not necessary)	(필요 없음)
+(older lines dropped)\n	(이전 줄은 삭제됨)\n
+).\n\nThe release before the update is in its place again	).\n\n업데이트 전의 릴리스가 다시 설치됩니다
+. Its window shows the samples and the lines that run; close it to write the report.	. 창에 샘플과 실행 중인 줄이 표시됩니다. 보고서를 작성하려면 창을 닫으세요.
+. The strings are more than 65535 bytes: the map keeps them in STRx (StarCraft: Remastered only).	. 문자열이 65535바이트를 넘습니다. 맵은 문자열을 STRx에 저장합니다 (StarCraft: Remastered 전용).
+: the file is not a map (.scm, .scx, .chk, .hxm) or a project	: 이 파일은 맵(.scm, .scx, .chk, .hxm)도 프로젝트도 아닙니다
+; no place for a town hall	; 타운 홀을 지을 자리가 없음
+A jump to a place on the map glides there	맵의 한 위치로 이동하면 부드럽게 이동합니다
+A map has at least 12 players (the 12th is the neutral player)	맵에는 플레이어가 12명 이상 있습니다 (12번째는 중립 플레이어)
+Add a player	플레이어 추가
+Add or remove	추가 또는 제거
+Add to selection	선택에 추가
+Align &bottom	아래쪽 맞춤(&B)
+Align &center	가운데 맞춤(&C)
+Align &left	왼쪽 맞춤(&L)
+Align &middle	세로 가운데 맞춤(&M)
+Align &right	오른쪽 맞춤(&R)
+Align &top	위쪽 맞춤(&T)
+All units of &Player 	플레이어 &P의 모든 유닛 
+Amount   0–100	양   0–100
+Another program changed this map after its last save here: the layers are flattened into the map as it is	다른 프로그램이 여기에서 마지막으로 저장한 후 이 맵을 변경했습니다. 레이어가 현재 상태의 맵으로 병합됩니다
+Arran&ge	정렬(&G)
+Arrange in a &grid	격자로 정렬(&G)
+Arrange in a c&ircle	원형으로 정렬(&I)
+Arrange in a colum&n	세로 한 줄로 정렬(&N)
+Arrange in a ro&w	가로 한 줄로 정렬(&W)
+Badlands  ·  128 x 128 tiles	Badlands  ·  128 x 128 타일
+Built-in mod terrains (deprecated)	내장 모드 지형 (사용 중단 예정)
+C&olumns…	열(&O)…
+Check the map in Hyperion	Hyperion에서 맵 확인
+Content-Type: application/json\r\n	Content-Type: application/json\r\n
+Could not delete the file 	파일을 삭제할 수 없습니다: 
+Could not delete the folder 	폴더를 삭제할 수 없습니다: 
+Could not import the file. It has no "id" column. The first row must give the column names, with "id" for the entry numbers.	파일을 가져올 수 없습니다. "id" 열이 없습니다. 첫 번째 행에 열 이름을 쓰고, 항목 번호의 열 이름은 "id"로 하십시오.
+Could not make the folder 	폴더를 만들 수 없습니다: 
+Could not make the new project: 	새 프로젝트를 만들 수 없습니다: 
+Could not move the file 	파일을 이동할 수 없습니다: 
+Could not rename the folder 	폴더 이름을 바꿀 수 없습니다: 
+Could not write to the map's folder. Select another place for the map.	맵의 폴더에 쓸 수 없습니다. 맵을 저장할 다른 위치를 선택하세요.
+Crop or extend…	자르기 또는 확장…
+Ctrl+Shift+G	Ctrl+Shift+G
+Custom isom &terrain editor…	사용자 지정 isom 지형 편집기(&T)…
+Custom terrain with the name "	이름이 "
+Delete the custom terrain "	사용자 지정 지형을 삭제하시겠습니까: "
+Delete the trigger "Spawn the waves"?	트리거 "Spawn the waves"를 삭제하시겠습니까?
+Each color is a resource area (the game's areas for the towns of computer players): its resources, with a line from the area's position, and the buildable tiles near its town hall.	각 색은 자원 지역(컴퓨터 플레이어의 타운용 게임 지역)입니다. 지역의 자원을 지역 위치에서 이어진 선과 함께, 타운 홀 근처의 건설 가능 타일을 표시합니다.
+Edit text…	텍스트 편집…
+Equal sides	변 길이 같게
+Equal spaces &across	가로 간격 같게(&A)
+Equal spaces &down	세로 간격 같게(&D)
+Equal spaces: select 3 units or more	간격 같게: 유닛을 3개 이상 선택하세요
+Export CSV…	CSV 내보내기…
+Fill all of this terrain	이 지형 모두 채우기
+Game terrains only	게임 지형만
+Give to p&layer	플레이어에게 주기(&L)
+Go to the place at the mouse	마우스 위치로 이동
+Hid 1 column (Columns… shows it again)	열 1개 숨김 (열… 에서 다시 표시)
+Hyperion can start this map	Hyperion에서 이 맵을 시작할 수 있습니다
+Hyperion check: 	Hyperion 확인: 
+Hyperion could not read the map.	Hyperion에서 맵을 읽을 수 없습니다.
+Hyperion folder	Hyperion 폴더
+Hyperion map	Hyperion 맵
+Hyperion plays this map.	Hyperion에서 이 맵을 실행합니다.
+Hyperion refuses this map:	Hyperion에서 이 맵을 거부합니다:
+Hyperion was not found. Select its folder in Program options > Plugins > Hyperion folder.	Hyperion을 찾을 수 없습니다. 프로그램 옵션 > 플러그인 > Hyperion 폴더에서 폴더를 선택하세요.
+Hyperion's check did not run.	Hyperion 확인이 실행되지 않았습니다.
+ISOM terrains: maps opened from now on use only the game's terrains	ISOM 지형: 이제부터 여는 맵은 게임 지형만 사용합니다
+ISOM terrains: maps opened from now on use the built-in mod terrains	ISOM 지형: 이제부터 여는 맵은 내장 모드 지형을 사용합니다
+ISOM terrains: maps opened from now on use the terrain rules file	ISOM 지형: 이제부터 여는 맵은 지형 규칙 파일을 사용합니다
+Import CSV…	CSV 가져오기…
+Import the values of a CSV file into this .dat file. The "id" column gives the entries. The first row gives the columns.	CSV 파일의 값을 이 .dat 파일로 가져옵니다. "id" 열이 항목을 지정하고, 첫 번째 행이 열을 지정합니다.
+Inverted location	반전된 로케이션
+Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them	Hyperion 플러그인을 불러왔습니다: 맵을 .hxm으로도 열고 저장할 수 있으며, 도구 > Hyperion에서 테스트합니다
+Lock angle	각도 고정
+Make maps for Hyperion, up to 512 tiles a side, saved as .hxm.	Hyperion용 맵을 만듭니다. 한 변 최대 512타일, .hxm으로 저장됩니다.
+Map layers are experimental. Keep a copy of your map, and report what does not work (Report feedback).\n\nLayers stay in this map file while you work on them.\n\nTo make the map that you play in StarCraft, use File > Export map. All layers that show become one map, and the layer data stays out of it.	맵 레이어는 실험 기능입니다. 맵을 복사해 두고, 작동하지 않는 부분은 알려 주세요 (피드백 보내기).\n\n작업하는 동안 레이어는 이 맵 파일에 남습니다.\n\nStarCraft에서 플레이할 맵을 만들려면 파일 > 맵 내보내기를 사용하세요. 표시된 모든 레이어가 하나의 맵이 되고, 레이어 데이터는 포함되지 않습니다.
+Map view	맵 보기
+Maps open and save as .hxm too, up to 512 tiles a side, and test in Hyperion	맵을 .hxm으로도 열고 저장할 수 있으며 (한 변 최대 512타일), Hyperion에서 테스트합니다
+Maps open and save as Hyperion maps (.hxm) too, up to 512 tiles a side, and test in Hyperion	맵을 Hyperion 맵(.hxm)으로도 열고 저장할 수 있으며 (한 변 최대 512타일), Hyperion에서 테스트합니다
+Maps open with the CMBW data, and new maps are CMBW maps	맵을 CMBW 데이터로 열고, 새 맵은 CMBW 맵이 됩니다
+Maps open with the Cosmonarchy BW data, and new maps are CMBW maps	맵을 Cosmonarchy BW 데이터로 열고, 새 맵은 CMBW 맵이 됩니다
+Maps opened after a change use the selected terrains	변경 후 여는 맵은 선택한 지형을 사용합니다
+Mod terrain mapper	모드 지형 매퍼
+New Hyperion map	새 Hyperion 맵
+Next doodad	다음 장식물
+Next variation	다음 변형
+No folder	폴더 없음
+No plugin	플러그인 없음
+No plugin loaded: maps open and are made as StarCraft: Brood War maps (the open tabs stay as they are)	불러온 플러그인 없음: 맵을 StarCraft: Brood War 맵으로 열고 만듭니다 (열린 탭은 그대로 유지됩니다)
+No program to start	시작할 프로그램 없음
+No sound file has this name	이 이름의 사운드 파일이 없습니다
+No tiles are selected. Select tiles in the Tiles list.	선택한 타일이 없습니다. 타일 목록에서 타일을 선택하세요.
+Not found: select the folder that has Hyperion.exe	찾을 수 없음: Hyperion.exe가 있는 폴더를 선택하세요
+Only the isometric terrains of StarCraft. The mod's tiles are in the Tile and Custom tools.	StarCraft의 아이소메트릭 지형만. 모드의 타일은 타일 및 사용자 지정 도구에 있습니다.
+Only the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy)	지형 규칙 파일(.isom, 도구 > Cosmonarchy의 도구로 만듦)의 지형만
+Open in a new &panel	새 패널에서 열기(&P)
+Overview	개요
+Pages that Cosmonarchy shows before the map starts: each a 1920 x 1080 picture with text (rez\\est.txt in the map).	맵이 시작되기 전에 Cosmonarchy가 표시하는 페이지: 각각 텍스트가 있는 1920 x 1080 그림입니다 (맵의 rez\\est.txt).
+Pie palette	파이 팔레트
+Ramp and &bridge mapper…	경사로 및 다리 매퍼(&B)…
+Remove from selection	선택에서 제거
+Remove ramp	경사로 제거
+Remove the last player	마지막 플레이어 제거
+Rename a unit in its form (a double-click on its name opens it).	유닛 이름은 유닛 양식에서 바꿉니다 (이름을 더블클릭하면 열립니다).
+Resource area 	자원 지역 
+S&mooth zoom	부드러운 확대/축소(&M)
+Save &as…	다른 이름으로 저장(&A)…
+Save as custom &terrain…	사용자 지정 지형으로 저장(&T)…
+Save the map first (File > Save as), then test it in Hyperion.	먼저 맵을 저장한 다음(파일 > 다른 이름으로 저장) Hyperion에서 테스트하세요.
+Search sounds	사운드 검색
+Select &more	더 선택(&M)
+Select a picture…	그림 선택…
+Select in a box	상자로 선택
+Select the columns that show. A right-click on a column's header can hide it.	표시할 열을 선택하세요. 열 머리글을 오른쪽 클릭하면 숨길 수 있습니다.
+Select the folder with the Hyperion program	Hyperion 프로그램이 있는 폴더를 선택하세요
+Select units first	먼저 유닛을 선택하세요
+Set the Hyperion folder	Hyperion 폴더 설정
+Show &key hints	키 힌트 표시(&K)
+Show key hints	키 힌트 표시
+Smooth &pan	부드러운 이동(&P)
+Smooth pan	부드러운 이동
+Smooth zoom	부드러운 확대/축소
+Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\	Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\
+Sound files show here when you type the sound of PlayWAV or Transmission	PlayWAV 또는 Transmission의 사운드를 입력하면 사운드 파일이 여기에 표시됩니다
+Sound files…	사운드 파일…
+StarDraft.Map\\DefaultIcon	StarDraft.Map\\DefaultIcon
+StarDraft.Map\\shell\\open\\command	StarDraft.Map\\shell\\open\\command
+StarDraft.Project\\DefaultIcon	StarDraft.Project\\DefaultIcon
+StarDraft.Project\\shell\\open\\command	StarDraft.Project\\shell\\open\\command
+Started Hyperion with 	Hyperion을 시작했습니다: 
+Terrain rules file	지형 규칙 파일
+Test in Hyperion	Hyperion에서 테스트
+Test in Hyperion (&Use Map Settings)	Hyperion에서 테스트(&U) (맵 설정 사용)
+That folder has no Hyperion program (Hyperion.exe).	이 폴더에 Hyperion 프로그램(Hyperion.exe)이 없습니다.
+The copied doodads are 	복사한 장식물: 
+The first build downloads euddraft from GitHub into its own folder. Other copies of euddraft on this computer do not change. A map that you open stays a regular map. Only a project can be built.	첫 빌드에서 euddraft를 GitHub에서 자체 폴더로 다운로드합니다. 이 컴퓨터의 다른 euddraft 사본은 바뀌지 않습니다. 연 맵은 일반 맵으로 유지됩니다. 프로젝트만 빌드할 수 있습니다.
+The folder that has Hyperion.exe	Hyperion.exe가 있는 폴더
+The isometric terrains that come with the program and the mod. A later version removes them: use a terrain rules file.	프로그램과 모드에 포함된 아이소메트릭 지형입니다. 이후 버전에서 제거됩니다. 지형 규칙 파일을 사용하세요.
+The keys of the tool that is on, in the middle of the status bar	상태 표시줄 가운데에 있는, 켜진 도구의 키
+The last player owns units or sprites: give them to another player first	마지막 플레이어가 유닛이나 스프라이트를 소유하고 있습니다. 먼저 다른 플레이어에게 주세요
+The map could not be saved:	맵을 저장할 수 없습니다:
+The map could not be written as .hxm:	맵을 .hxm으로 쓸 수 없습니다:
+The mouse wheel and the zoom commands glide to the new zoom	마우스 휠과 확대/축소 명령이 새 배율로 부드럽게 이동합니다
+The units are in their places, or do not fit there	유닛이 제자리에 있거나, 그 자리에 맞지 않습니다
+Theme: Automatic	테마: 자동
+Theme: Dark	테마: 어둡게
+Theme: Light	테마: 밝게
+There are no sounds. Type the path of a sound.	사운드가 없습니다. 사운드의 경로를 입력하세요.
+This tileset has no custom terrain	이 타일셋에는 사용자 지정 지형이 없습니다
+Turned the tiles, experimental: each tile's picture stays as it is, so edges and cliffs possibly do not fit	타일을 회전했습니다 (실험 기능). 각 타일의 그림은 그대로이므로 가장자리와 절벽이 맞지 않을 수 있습니다
+Type a value…	값 입력…
+Undo &history…	실행 취소 기록(&H)…
+Units in the &view	보이는 영역의 유닛(&V)
+Untitled.hxm	Untitled.hxm
+Use a player number from 0 to 11 (Player 1 is 0)	플레이어 번호는 0~11을 사용하세요 (플레이어 1은 0)
+Use this doodad	이 장식물 사용
+Use this sprite	이 스프라이트 사용
+Use this terrain	이 지형 사용
+Use this tile	이 타일 사용
+Use this unit	이 유닛 사용
+Zoom and pan	확대/축소 및 이동
+epTrace closed without a report. Start the map in StarCraft before you start epTrace, and close epTrace's window (not the game) to write the report.	epTrace가 보고서 없이 닫혔습니다. epTrace를 시작하기 전에 StarCraft에서 맵을 시작하고, 보고서를 작성하려면 (게임이 아니라) epTrace 창을 닫으세요.
+epTrace report: no samples. epTrace did not find a script line that runs. Code in onPluginStart and in triggers that run once at map start runs before epTrace can see it; code that runs each trigger cycle (beforeTriggerExec, afterTriggerExec, triggers that repeat) shows in the report.	epTrace 보고서: 샘플 없음. epTrace에서 실행되는 스크립트 줄을 찾지 못했습니다. onPluginStart의 코드와 맵 시작 시 한 번 실행되는 트리거의 코드는 epTrace가 볼 수 있기 전에 실행됩니다. 트리거 주기마다 실행되는 코드(beforeTriggerExec, afterTriggerExec, 반복되는 트리거)는 보고서에 표시됩니다.
+euddraft's freeze: the built map's file is protected, so that map editors cannot open it and take its triggers. Your project's own files stay as they are.	euddraft의 freeze: 빌드한 맵의 파일을 보호하여 맵 에디터에서 열어 트리거를 가져갈 수 없게 합니다. 프로젝트 자체의 파일은 그대로입니다.
+frame %d  ·  tick %d%ls	프레임 %d  ·  틱 %d%ls
+more in the Custom list	사용자 지정 목록에 더 있음
+more in the palette	팔레트에 더 있음
+the Terrain choices	지형 선택
+• At least one player must be human\r\n	• 최소한 한 명의 플레이어는 사람이어야 합니다\r\n
+• Drag an edge or corner: size\r\n• Drag inside: move\r\n• Arrow keys: move 2 tiles	• 가장자리나 모서리 드래그: 크기\r\n• 안쪽 드래그: 이동\r\n• 화살표 키: 2타일 이동
+• No change	• 변경 없음
+A minus B with A smaller than B gives a number above 4 billion. This value does not.	A 빼기 B에서 A가 B보다 작으면 40억이 넘는 수가 됩니다. 이 값은 그렇지 않습니다.
+A number kept in a range	범위 안에 유지되는 수
+A remainder	나머지
+Do not divide by 0.	0으로 나누지 마세요.
+Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse x on the map".	컴퓨터마다 값이 다릅니다. 해당 플레이어에게 보이는 것에만 사용하세요 (예: Run local block). 모든 컴퓨터에서 같은 값이 필요하면 "{player}'s mouse x on the map"을 사용하세요.
+Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse y on the map".	컴퓨터마다 값이 다릅니다. 해당 플레이어에게 보이는 것에만 사용하세요 (예: Run local block). 모든 컴퓨터에서 같은 값이 필요하면 "{player}'s mouse y on the map"을 사용하세요.
+Each computer has its own value. Use it only for what that player sees, for example in Run local block. To send it to every computer, use "Share a local value".	컴퓨터마다 값이 다릅니다. 해당 플레이어에게 보이는 것에만 사용하세요 (예: Run local block). 모든 컴퓨터로 보내려면 "Share a local value"를 사용하세요.
+Game time in seconds	게임 시간(초)
+Goes through the units of a unit group: "the unit" is each one. A unit that died runs "When it dies" one time and leaves the group.	유닛 그룹의 유닛을 하나씩 처리합니다: "the unit"이 각 유닛입니다. 죽은 유닛은 "When it dies"를 한 번 실행하고 그룹에서 빠집니다.
+How long the game has run, in game seconds: the time that the Elapsed time condition reads. At Fastest speed, a game second is shorter than a real second.	게임이 진행된 시간(게임 초 단위)입니다. Elapsed time 조건이 읽는 시간입니다. 최고속에서는 게임 1초가 실제 1초보다 짧습니다.
+How many of Player 1 to Player 8 are in the game: people and computers that have not left.	플레이어 1~플레이어 8 중 게임에 남아 있는 수: 떠나지 않은 사람과 컴퓨터.
+If the difference between score and target is at most 5: the score is near the target.	점수와 목표의 차이가 5 이하이면: 점수가 목표에 가깝습니다.
+If the number of players in the game is at most 1: the last player wins.	게임의 플레이어 수가 1 이하이면: 마지막 플레이어가 승리합니다.
+If the remainder of wave divided by 5 is exactly 0: each fifth wave has a boss.	wave를 5로 나눈 나머지가 정확히 0이면: 5번째 웨이브마다 보스가 있습니다.
+In Run local block: if the screen x is less than 640, show "You are in the west" on this screen.	Run local block에서: 화면 x가 640보다 작으면 이 화면에 "You are in the west"를 표시합니다.
+In Run local block: if the screen y is less than 480, show "You are in the north" on this screen.	Run local block에서: 화면 y가 480보다 작으면 이 화면에 "You are in the north"를 표시합니다.
+It counts each time. Keep the number in a variable if you use it many times in one trigger.	매번 셉니다. 한 트리거에서 여러 번 쓰려면 수를 변수에 저장하세요.
+It is true only on that player's computer. Use it only for what that player sees or hears, for example in Run local block. To change the game with a key, use "presses" or "holds down" with a player.	해당 플레이어의 컴퓨터에서만 참입니다. 그 플레이어에게 보이거나 들리는 것에만 사용하세요 (예: Run local block). 키로 게임을 바꾸려면 플레이어와 함께 "presses" 또는 "holds down"을 사용하세요.
+It moves the location from where it is now. To put the location at a distance from a point, first move the location to the point. Small distances are not exact: 8 pixels in direction 10 can move 1 pixel less than you expect.	로케이션을 현재 로케이션에서 이동합니다. 로케이션을 한 점에서 일정 거리에 두려면 먼저 로케이션을 그 점으로 이동하세요. 작은 거리는 정확하지 않습니다: 방향 10으로 8픽셀은 예상보다 1픽셀 덜 이동할 수 있습니다.
+Moves a location by a distance in a direction, in pixels. One tile is 32 pixels. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left. The location keeps its size.	로케이션을 방향과 거리(픽셀)만큼 이동합니다. 1타일은 32픽셀입니다. 방향은 게임의 방향 단위로 0~255입니다: 0은 위, 64는 오른쪽, 128은 아래, 192는 왼쪽입니다. 로케이션의 크기는 유지됩니다.
+Player 1's name is "Mapmaker": give the map maker access to test commands.	플레이어 1의 이름이 "Mapmaker"이면: 맵 제작자가 테스트 명령을 사용할 수 있게 합니다.
+Runs its actions for each unit made since this loop last ran: trained, built, morphed, or made by a trigger. Inside the loop, the unit is "the unit".	이 루프가 마지막으로 실행된 이후 만들어진 각 유닛에 대해 액션을 실행합니다: 훈련, 건설, 변태 또는 트리거로 만들어진 유닛. 루프 안에서 유닛은 "the unit"입니다.
+Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". For one player, it goes through only that player's units (faster).	조건에 맞는 맵의 각 유닛에 대해 액션을 실행합니다. 루프 안에서 유닛은 "the unit"입니다. 한 플레이어를 지정하면 그 플레이어의 유닛만 처리합니다 (더 빠름).
+Runs its blocks one time for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".	목록의 항목마다 블록을 한 번씩 실행하고, 플레이어 배열이면 8번 실행합니다. 카운터는 항목의 번호입니다 (0, 1, 2 등). 카운터를 인덱스로 사용하세요 (예: "change item counter of the list").
+Set gold to the number in the chat line after "-give ": the value of a chat command.	gold를 채팅 줄에서 "-give " 뒤의 수로 설정: 채팅 명령의 값.
+Set hp to hp + 20, but at least 0 and at most 100: heal the hero, but not above 100.	hp를 hp + 20으로 설정하되 최소 0, 최대 100: 영웅을 치료하되 100을 넘지 않게 합니다.
+Set start to game seconds since the game started: keep the time when the wave starts. Subtract it later to get the wave's time.	start를 게임 시작 후 게임 초로 설정: 웨이브가 시작되는 시간을 저장합니다. 나중에 빼면 웨이브의 시간을 얻습니다.
+Shift a location in a direction	로케이션을 한 방향으로 이동
+The difference of two	두 수의 차이
+The game keeps hit points, shields and energy in 1/256ths. Thus "exactly 40" can miss a unit at 40.5. Use at least or at most.	게임은 체력, 실드, 에너지를 1/256 단위로 저장합니다. 따라서 "정확히 40"은 40.5인 유닛을 놓칠 수 있습니다. 이상 또는 이하를 사용하세요.
+The larger number minus the smaller number. It is never below 0.	큰 수에서 작은 수를 뺀 값. 0 미만이 되지 않습니다.
+The number of players	플레이어 수
+The number, or the minimum when it is smaller, or the maximum when it is larger.	그 수, 또는 더 작으면 최솟값, 더 크면 최댓값.
+What is left when the first number is divided by the second: 7 divided by 3 gives the remainder 1.	첫 번째 수를 두 번째 수로 나눈 나머지: 7을 3으로 나누면 나머지는 1입니다.
+a player types "-help" in the chat: show the help text.	플레이어가 채팅에 "-help"를 입력: 도움말 텍스트를 표시합니다.
+a player types a chat line that starts with "-give ". With Add resources and The number in the chat line after "-give ", a chat command gives minerals.	플레이어가 "-give "로 시작하는 채팅 줄을 입력. Add resources와 The number in the chat line after "-give "와 함께 채팅 명령으로 미네랄을 줍니다.
+a player types a chat line with "gg" in it: show "Good game!".	플레이어가 "gg"가 들어 있는 채팅 줄을 입력: "Good game!"을 표시합니다.
+change game text 1 to "Rifleman" in every language: the marine has a different name in this map.	게임 텍스트 1을 모든 언어에서 "Rifleman"으로 변경: 이 맵에서는 마린의 이름이 다릅니다.
+epScript: Deaths(P1, AtLeast, 1, "Terran Marine"): write a condition in epScript that no block has.	epScript: Deaths(P1, AtLeast, 1, "Terran Marine"): 어떤 블록에도 없는 조건을 epScript로 작성합니다.
+game seconds since the game started	게임 시작 후 게임 초
+note: "This trigger starts wave 2": tell other map makers what the trigger does.	메모: "This trigger starts wave 2": 이 트리거가 하는 일을 다른 맵 제작자에게 알립니다.
+play "music\\theme.ogg" as music, again every 95 seconds, for all players: the map's own music.	"music\\theme.ogg"를 음악으로 재생, 95초마다 다시, 모든 플레이어에게: 맵 고유의 음악.
+send transmission from Jim Raynor (Marine) at Base: play hello.wav, show "Hold the line": a classic message with a portrait.	Base에서 Jim Raynor(Marine)의 전송 보내기: hello.wav를 재생하고 "Hold the line"을 표시: 초상화가 있는 전형적인 메시지.
+set Player 8's name to "The Swarm": the enemy has a name in the chat and on the leaderboard.	플레이어 8의 이름을 "The Swarm"으로 설정: 적에게 채팅과 순위표에 표시되는 이름이 생깁니다.
+set the mission objectives to "Kill the boss" for all players: the players can read the goal in the Objectives menu.	모든 플레이어의 임무 목표를 "Kill the boss"로 설정: 플레이어가 목표 메뉴에서 목표를 읽을 수 있습니다.
+set the next map to "Mission 2": the next mission of the campaign loads after this map.	다음 맵을 "Mission 2"로 설정: 이 맵 다음에 캠페인의 다음 임무가 로드됩니다.
+shift Missile by 16 pixels in direction dir: move the missile in the direction of the unit that shot it, in each trigger cycle.	Missile을 방향 dir으로 16픽셀 이동: 트리거 주기마다 미사일을 발사한 유닛의 방향으로 이동합니다.
+shift {where} by {d} pixels in direction {a}	{where}을(를) 방향 {a}으로 {d}픽셀 이동
+show "Defend the base" to all players: tell the players the goal at the start of the game.	모든 플레이어에게 "Defend the base" 표시: 게임 시작 시 플레이어에게 목표를 알립니다.
+show "Gold: {} Score: {}" with gold and score to the current player: show the player the two values.	현재 플레이어에게 gold와 score로 "Gold: {} Score: {}" 표시: 플레이어에게 두 값을 보여 줍니다.
+show "Gold: {} Wave: {}" with gold and wave on line 0 to all players: show the two values on the top line.	모든 플레이어에게 gold와 wave로 "Gold: {} Wave: {}"를 0번 줄에 표시: 맨 위 줄에 두 값을 보여 줍니다.
+show "Kills: {} Wave: {}" with kills and wave in the middle of the screen to all players: show the values in the center.	모든 플레이어에게 kills와 wave로 "Kills: {} Wave: {}"를 화면 가운데에 표시: 값을 가운데에 보여 줍니다.
+show "Not enough gold" in the middle of the screen to the current player: tell the player that the purchase did not go through.	현재 플레이어에게 "Not enough gold"를 화면 가운데에 표시: 구매가 되지 않았음을 플레이어에게 알립니다.
+show "Wave 2" on line 0 to all players: show the wave on the top line. A new text on the line replaces it.	모든 플레이어에게 "Wave 2"를 0번 줄에 표시: 맨 위 줄에 웨이브를 보여 줍니다. 그 줄의 새 텍스트가 이전 텍스트를 대체합니다.
+show a leaderboard "Hill" of who has the most Men at Hill, goal 10: show who is near to 10 units on the hill.	Hill에 Men이 가장 많은 사람의 순위표 "Hill" 표시, 목표 10: 언덕에서 유닛 10기에 가까운 사람을 보여 줍니다.
+show a leaderboard "Hill" of who has the most Men at Hill: show who holds the hill in a king of the hill map.	Hill에 Men이 가장 많은 사람의 순위표 "Hill" 표시: 킹 오브 더 힐 맵에서 언덕을 차지한 사람을 보여 줍니다.
+show a leaderboard "Kills" of kills of Any unit, goal 50: show how many kills each player needs to win.	Any unit 처치 수의 순위표 "Kills" 표시, 목표 50: 각 플레이어가 이기려면 몇 번 처치해야 하는지 보여 줍니다.
+show a leaderboard "Kills" of kills of Any unit: show which player killed the most units.	Any unit 처치 수의 순위표 "Kills" 표시: 유닛을 가장 많이 처치한 플레이어를 보여 줍니다.
+show a leaderboard "Marines" of who owns the most Terran Marine, goal 20: the first player with 20 marines wins.	Terran Marine을 가장 많이 가진 사람의 순위표 "Marines" 표시, 목표 20: 마린 20기를 먼저 가진 플레이어가 승리합니다.
+show a leaderboard "Most units" of who owns the most Men: show which player has the largest army.	Men을 가장 많이 가진 사람의 순위표 "Most units" 표시: 가장 큰 군대를 가진 플레이어를 보여 줍니다.
+show a leaderboard "Richest" of minerals, goal 5000: show how near each player is to 5000 minerals.	미네랄의 순위표 "Richest" 표시, 목표 5000: 각 플레이어가 미네랄 5000에 얼마나 가까운지 보여 줍니다.
+show a leaderboard "Richest" of minerals: show which player has the most minerals.	미네랄의 순위표 "Richest" 표시: 미네랄이 가장 많은 플레이어를 보여 줍니다.
+show a leaderboard "Score" of custom score: show the rounds that each player won.	custom score의 순위표 "Score" 표시: 각 플레이어가 이긴 라운드를 보여 줍니다.
+show a leaderboard "Score" of total score, goal 1000: show how far each player is from the score goal.	total score의 순위표 "Score" 표시, 목표 1000: 각 플레이어가 점수 목표에서 얼마나 떨어져 있는지 보여 줍니다.
+the current player has the most minerals: this player is the richest. Show the text "You are the richest player" to this player.	현재 플레이어의 미네랄이 가장 많음: 이 플레이어가 가장 부자입니다. 이 플레이어에게 "You are the richest player" 텍스트를 표시합니다.
+the difference between {a} and {b}	{a}와 {b}의 차이
+the number of players in the game	게임의 플레이어 수
+the remainder of {a} divided by {b}	{a}를 {b}로 나눈 나머지
+{a}, but at least {low} and at most {high}	{a}, 단 최소 {low}, 최대 {high}
+Recolor &preview…	리컬러 미리보기(&P)…
+Recolor preview	리컬러 미리보기
+Time (s)	시간(초)
+Stops	정지점
+Gamma	감마
+Saturation	채도
+Red factor	빨강 배율
+Green factor	초록 배율
+Blue factor	파랑 배율
+Factor on R, G and B	R, G, B 공통 배율
+0: gray. 1: as it is. Above 1 it goes down again (the plugin's curve).	0: 회색. 1: 그대로. 1보다 크면 다시 낮아짐(플러그인의 곡선).
+0: at once	0: 즉시
+Add stop	정지점 추가
+Remove stop	정지점 제거
+Copied	복사됨
+all colors	모든 색
+darkest	가장 어두움
+brightest	가장 밝음
+Keep recolor preview	리컬러 미리보기 유지
+The map shows the recolor also when this window is closed	이 창을 닫아도 맵에 리컬러를 표시
+One stop, every value 1, time 0 (no change of the colors)	정지점 하나, 모든 값 1, 시간 0 (색 변화 없음)
+Order one unit to build	유닛 하나에 건설 명령
+order {unit} to build {building} at {where}	{unit}에게 {where}에 {building} 건설 명령
+morph {unit} into {type}	{unit}을(를) {type}(으)로 변이
+Make a unit train a unit type	유닛이 유닛 종류를 생산하게 하기
+make {unit} train {type}	{unit}이(가) {type}을(를) 생산하게 하기
+Put a unit in a control group	유닛을 부대 지정에 넣기
+put {unit} in {player}'s control group {group}, place {slot}	{unit}을(를) {player}의 부대 {group}, 자리 {slot}에 넣기
+Turn a location around another	로케이션을 다른 로케이션 주위로 회전
+turn {where} around {center} by {a}	{where}을(를) {center} 주위로 {a}만큼 회전
+Fire a weapon from a place to a place	한 곳에서 다른 곳으로 무기 발사
+fire a {attacker} of {player} from {src} at a {target} at {dst}	{player}의 {attacker}이(가) {src}에서 {dst}의 {target}에게 발사
+Units a player has at a location	플레이어가 로케이션에 가진 유닛
+how many {unit} {player} has at {where}	{player}이(가) {where}에 가진 {unit}의 수
+Distance between two locations	두 로케이션 사이의 거리
+the distance from {a} to {b}	{a}에서 {b}까지의 거리
+Distance between two points	두 점 사이의 거리
+the distance from x {x1}, y {y1} to x {x2}, y {y2}	x {x1}, y {y1}에서 x {x2}, y {y2}까지의 거리
+Direction between two locations	두 로케이션 사이의 방향
+the direction from {a} to {b}	{a}에서 {b}로의 방향
+A unit casts an order on a point	유닛이 지점에 명령을 사용
+{unit} casts {order} on a point less than {range} pixels away; put {unitloc} on it and {pointloc} on the point	{unit}이(가) {range}픽셀 미만 거리의 지점에 {order} 사용; {unitloc}을(를) 유닛에, {pointloc}을(를) 지점에 놓기
+A unit casts an order on a unit	유닛이 유닛에 명령을 사용
+{unit} casts {order} on a unit less than {range} pixels away; put {unitloc} on it and {pointloc} on the target	{unit}이(가) {range}픽셀 미만 거리의 유닛에 {order} 사용; {unitloc}을(를) 유닛에, {pointloc}을(를) 대상에 놓기
+Key:	단축키:
+Player 1 to Player 8	플레이어 1 ~ 플레이어 8
+Brush: paint with the brush size and shape. Drag to paint more.	브러시: 브러시 크기와 모양으로 칠합니다. 드래그하면 더 칠합니다.
+Rectangle: drag from one corner to the other. Hold Shift for a square.	사각형: 한 모서리에서 다른 모서리로 드래그합니다. Shift를 누르면 정사각형입니다.
+Fill: click to fill the connected tiles that have the same fog. Shift+click fills every tile. A click in the selection fills the selection.	채우기: 클릭하면 같은 안개를 가진 연결된 타일을 채웁니다. Shift+클릭은 모든 타일을 채웁니다. 선택 영역 안을 클릭하면 선택 영역을 채웁니다.
+1 to 9	1 ~ 9
+Fill every tile	모든 타일 채우기
+Paint fog	안개 칠하기
+Erase fog	안개 지우기
+Paint fog: add fog of war to the tiles that you paint, for the players that you select under the tools. A tile with fog is black in the game until a unit of that player sees it.	안개 칠하기: 도구 아래에서 선택한 플레이어에 대해 칠한 타일에 전장의 안개를 추가합니다. 안개가 있는 타일은 그 플레이어의 유닛이 볼 때까지 게임에서 검은색입니다.
+Erase fog: remove the fog of war from the tiles that you paint, for the players that you select under the tools. These tiles are explored when the game starts: their terrain shows, gray.	안개 지우기: 도구 아래에서 선택한 플레이어에 대해 칠한 타일에서 전장의 안개를 제거합니다. 이 타일은 게임 시작 시 탐색된 상태입니다. 지형이 회색으로 보입니다.
+Players: the players whose fog of war the tool changes. Click to select one or more players. The keys 1 to 8 add or remove a player, and 9 selects all 8.	플레이어: 도구가 전장의 안개를 바꾸는 플레이어입니다. 클릭하여 하나 이상의 플레이어를 선택합니다. 1 ~ 8 키는 플레이어를 추가하거나 제거하고, 9는 8명 모두를 선택합니다.
+Resize on the map	지도에서 크기 변경
+Enter: change the size. Esc: cancel.	Enter: 크기 변경. Esc: 취소.
+ (protected map, view only)	 (보호된 맵, 보기 전용)
+ (the map shows what they see)	 (그 사람이 보는 곳을 맵에 표시)
+ (you)	 (나)
+ You keep your copy of the map. Save it to keep the changes.	 맵 사본은 그대로 남습니다. 변경 내용을 유지하려면 저장하십시오.
+ has this location selected too	 님도 이 로케이션을 선택했습니다
+ has this unit selected too	 님도 이 유닛을 선택했습니다
+ min ago	 분 전
+ s ago	 초 전
+ requests edit access.	 님이 편집 권한을 요청합니다.
+ requests view access.	 님이 보기 권한을 요청합니다.
+Make 	호스트 변경: 
+ the host of the session? You leave the session. You keep your map, and the others stay in the session.	 님을 세션의 호스트로 지정하시겠습니까? 세션에서 나가게 됩니다. 맵은 그대로 남고, 다른 사람들은 세션에 남습니다.
+%u minerals (%d), %u gas (%d), %d tiles	미네랄 %u (%d), 가스 %u (%d), %d개 타일
+&Credits	크레딧(&C)
+&Invite…	초대(&I)…
+&Join session…	세션 참가(&J)…
+&Ping here	여기에 핑(&P)
+(no file name)	(파일 이름 없음)
+. Move the map to stop.	. 맵을 움직이면 멈춥니다.
+1 result	결과 1개
+ results	개 결과
+A session is open. Leave it first.	세션이 열려 있습니다. 먼저 세션에서 나가십시오.
+Canceling…	취소하는 중…
+Cannot connect to scmscx.com. Check the internet connection.	scmscx.com에 연결할 수 없습니다. 인터넷 연결을 확인하십시오.
+Cannot write the map into 	다음 위치에 맵을 쓸 수 없습니다: 
+Co&llaborative editing (experimental)	공동 편집 (실험적)(&L)
+Colla&borators on the minimap	미니맵의 공동 작업자(&B)
+Collaboration	공동 작업
+Collaborative editing	공동 편집
+Collaborative editing (experimental)	공동 편집 (실험적)
+Collaborative editing (experimental): Map layers are not shared	공동 편집 (실험적): 맵 레이어는 공유되지 않습니다
+Collaborative editing (experimental): invited users edit the map only	공동 편집 (실험적): 초대된 사용자는 맵만 편집합니다
+Collaborative editing is not available on this system yet.	이 시스템에서는 아직 공동 편집을 사용할 수 없습니다.
+Connect to the server	서버에 연결
+Connecting to 	연결하는 중: 
+Connecting…	연결하는 중…
+Copied the edit invite link	편집 초대 링크를 복사했습니다
+Copied the view invite link	보기 초대 링크를 복사했습니다
+Copy edit link	편집 링크 복사
+Copy view link	보기 링크 복사
+Could not change the server	서버를 변경할 수 없습니다
+Could not join the session	세션에 참가할 수 없습니다
+Could not start the session	세션을 시작할 수 없습니다
+Decline	거절
+Display name	표시 이름
+Display name in the session	세션에서 표시할 이름
+Download and open	다운로드하고 열기
+Download canceled.	다운로드를 취소했습니다.
+Downloaded to 	다운로드 위치: 
+Downloading…	다운로드하는 중…
+Downloading… 	다운로드하는 중… 
+Drag: move the map's content	드래그: 맵 내용 이동
+Drag: the bottom edge	드래그: 아래쪽 가장자리
+Drag: the bottom left corner	드래그: 왼쪽 아래 모서리
+Drag: the bottom right corner	드래그: 오른쪽 아래 모서리
+Drag: the left edge	드래그: 왼쪽 가장자리
+Drag: the right edge	드래그: 오른쪽 가장자리
+Drag: the top edge	드래그: 위쪽 가장자리
+Drag: the top left corner	드래그: 왼쪽 위 모서리
+Drag: the top right corner	드래그: 오른쪽 위 모서리
+Edit > Resize map: drag the map's edges on the map itself (one undo step)	편집 > 맵 크기 변경: 맵 위에서 맵의 가장자리를 드래그합니다 (실행 취소 1단계)
+Editors can change terrain, units, doodads, sprites and locations. Each person keeps a local copy of the map, also after you remove them.	편집자는 지형, 유닛, 장식물, 스프라이트, 로케이션을 변경할 수 있습니다. 각 사람은 맵의 로컬 사본을 가지며, 목록에서 제거한 후에도 사본은 남습니다.
+End session	세션 종료
+End the session for all participants?	모든 참가자의 세션을 종료하시겠습니까?
+Fog of war: %ls	전장의 안개: %ls
+Fog of war: %ls. Added fog to %d tiles.	전장의 안개: %ls. %d개 타일에 안개를 추가했습니다.
+Fog of war: %ls. Added fog to 1 tile.	전장의 안개: %ls. 타일 1개에 안개를 추가했습니다.
+Fog of war: %ls. Removed fog from %d tiles.	전장의 안개: %ls. %d개 타일에서 안개를 제거했습니다.
+Fog of war: %ls. Removed fog from 1 tile.	전장의 안개: %ls. 타일 1개에서 안개를 제거했습니다.
+Fog of war: %ls. These tiles have fog already.	전장의 안개: %ls. 이 타일에는 이미 안개가 있습니다.
+Fog of war: %ls. These tiles have no fog.	전장의 안개: %ls. 이 타일에는 안개가 없습니다.
+Following 	따라가는 중: 
+For new sessions. The default value is collab.stardraft.app.	새 세션에 사용합니다. 기본값은 collab.stardraft.app입니다.
+Get the map	맵 받기
+Import &from SCMSCX…	SCMSCX에서 가져오기(&F)…
+Import from SCMSCX	SCMSCX에서 가져오기
+Invite link	초대 링크
+Invite people to edit this map with you (collaborative editing, experimental)	다른 사람을 초대하여 이 맵을 함께 편집합니다 (공동 편집, 실험적)
+Join a collaborative editing session with an invite link (experimental)	초대 링크로 공동 편집 세션에 참가합니다 (실험적)
+Join request	참가 요청
+Join session…	세션 참가…
+Joined the session of 	세션에 참가했습니다: 
+Joining the session	세션에 참가하는 중
+Leave session	세션 나가기
+Let people in without asking	묻지 않고 참가 허용
+Live · 	라이브 · 
+ people	명
+Editing 	편집 중: 
+Viewing 	보는 중: 
+'s map	의 맵
+Make host	호스트로 지정
+Make host…	호스트로 지정…
+Make new links	새 링크 만들기
+New ground: 	새 바닥: 
+No maps match the search.	검색과 일치하는 맵이 없습니다.
+No messages yet. Write to the others in the session here.	아직 메시지가 없습니다. 여기에서 세션의 다른 사람들에게 메시지를 보내십시오.
+No session	세션 없음
+Only a Terran SCV, a Zerg Drone or a Protoss Probe builds with this block. For other units, it does nothing	이 블록으로는 테란 SCV, 저그 드론, 프로토스 프로브만 건설합니다. 다른 유닛에는 아무 효과가 없습니다
+Only a Zerg Larva, a Zerg Egg or a Zerg Cocoon morphs with this block. For other units, it does nothing	이 블록으로는 저그 라바, 저그 알, 저그 고치만 변이합니다. 다른 유닛에는 아무 효과가 없습니다
+Options…	옵션…
+P&si power	사이오닉 에너지(&S)
+People	사람
+Psi power is hidden	사이오닉 에너지 숨김
+Psi power shows the game's rule only: in Mod support mode other units give power too, so it shows nothing	사이오닉 에너지는 게임의 규칙만 보여 줍니다. 모드 지원 모드에서는 다른 유닛도 에너지를 공급하므로 아무것도 표시하지 않습니다
+Psi power: light blue buildings have power from a Pylon of their owner, red buildings have no power	사이오닉 에너지: 하늘색 건물은 소유자의 파일런에서 에너지를 받고, 빨간색 건물은 에너지가 없습니다
+Recent changes	최근 변경 내용
+Reconnecting…	다시 연결하는 중…
+Reset invite links	초대 링크 초기화
+Reset links…	링크 초기화…
+Reset the invite links	초대 링크 초기화
+Reset the invite links? The old links stop working. The people in the session stay.	초대 링크를 초기화하시겠습니까? 이전 링크는 더 이상 작동하지 않습니다. 세션에 있는 사람들은 그대로 남습니다.
+Resi&ze map	맵 크기 변경(&Z)
+Resize map	맵 크기 변경
+Resize map: drag the edges or the corners; drag inside to move the map's content. Enter: change the size. Esc: cancel.	맵 크기 변경: 가장자리나 모서리를 드래그하고, 안쪽을 드래그하면 맵 내용을 이동합니다. Enter: 크기 변경. Esc: 취소.
+Resize map: the map keeps its size	맵 크기 변경: 맵 크기가 그대로입니다
+S&tars in space	우주의 별(&T)
+Safety code: 	보안 코드: 
+Say something	메시지 입력
+Search maps on scmscx.com	scmscx.com에서 맵 검색
+Session: connecting…	세션: 연결하는 중…
+Session: waiting for participants	세션: 참가자 기다리는 중
+Set edit	편집 권한으로
+Set view	보기 권한으로
+Show the collaborative editing session	공동 편집 세션 표시
+Show the place on the map	맵에서 위치 표시
+Someone	누군가
+Space platform	Space Platform
+Stop following	따라가기 중지
+Stop following 	따라가기 중지: 
+Stopped following	따라가기를 멈췄습니다
+The download stopped before the end. Try again.	다운로드가 끝나기 전에 중단되었습니다. 다시 시도하십시오.
+The file from scmscx.com is not a StarCraft map.	scmscx.com의 파일은 StarCraft 맵이 아닙니다.
+The host sees the same code. If the codes are not the same, cancel.	호스트에게도 같은 코드가 보입니다. 코드가 다르면 취소하십시오.
+The invite links are not ready yet	초대 링크가 아직 준비되지 않았습니다
+The map is protected: it cannot be copied from	보호된 맵입니다: 이 맵에서 복사할 수 없습니다
+The map is protected: it cannot be shared	보호된 맵입니다: 공유할 수 없습니다
+The map is protected: it is view only, and it cannot be saved, exported or copied from	보호된 맵입니다: 보기 전용이며 저장, 내보내기, 복사를 할 수 없습니다
+The map is protected: its data and terrain cannot be copied	보호된 맵입니다: 데이터와 지형을 복사할 수 없습니다
+The map is shared: its size cannot change while the session is open	공유 중인 맵입니다: 세션이 열려 있는 동안에는 크기를 변경할 수 없습니다
+The map's tileset: a change goes into the map at once (one undo step)	맵의 타일셋: 변경하면 맵에 바로 적용됩니다 (실행 취소 1단계)
+The name that the other people in a session see	세션의 다른 사람들에게 보이는 이름
+The newest maps on scmscx.com	scmscx.com의 최신 맵
+The same code shows on their computer. Compare the codes if you do not know who sent the request.	상대방의 컴퓨터에도 같은 코드가 표시됩니다. 누가 요청을 보냈는지 모르면 코드를 비교하십시오.
+This program hosts a session, so it cannot join one. An invite link opens the StarDraft that runs first. To try a session on one computer, paste the link in the other program: File > Collaborative editing > Join session.	이 프로그램은 세션을 호스트하고 있으므로 다른 세션에 참가할 수 없습니다. 초대 링크는 먼저 실행된 StarDraft를 엽니다. 한 컴퓨터에서 세션을 시험하려면 다른 프로그램에 링크를 붙여 넣으십시오: 파일 > 공동 편집 > 세션 참가.
+This version of StarDraft cannot join collaborative editing sessions	이 버전의 StarDraft는 공동 편집 세션에 참가할 수 없습니다
+Uploaded 	업로드: 
+Changed 	변경: 
+Verification code: 	확인 코드: 
+Wait for the host to let you in	호스트가 들여보내 줄 때까지 기다리기
+Waiting for people	사람을 기다리는 중
+Waiting for the host…	호스트를 기다리는 중…
+scmscx.com does not have this map file ready. Try again later.	scmscx.com에 이 맵 파일이 아직 준비되지 않았습니다. 나중에 다시 시도하십시오.
+scmscx.com sent an answer that StarDraft cannot read.	scmscx.com이 StarDraft가 읽을 수 없는 응답을 보냈습니다.
+scmscx.com sent an error (HTTP 	scmscx.com이 오류를 보냈습니다 (HTTP 

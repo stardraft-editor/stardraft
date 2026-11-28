@@ -21,6 +21,7 @@
 #include <optional>
 #include <random>
 #include <set>
+#include <span>  // (core/views_map_props.inc: mapSizes)
 #include <sstream>
 #include <string>
 #include <thread>
@@ -60,6 +61,9 @@
 #include "icon_button.h"
 #include "tree_view.h"
 #include "scroll_view.h"
+#include "badge.h"
+#include "card.h"
+#include "stepper.h"
 #include "html_view.h"
 #include "../shell.h"
 #include "../res/ui_icons.h"
@@ -77,11 +81,15 @@
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
 #include "stardraft/game_data.h"
 #include "stardraft/mods/cmbw.h"
+#include "stardraft/process.h"  // runProcess (core/hyperion.inc: Hyperion's map check)
+#include "stardraft/mods/hyperion.h"  // Hyperion's player colors (core/views_players.inc)
 #include "stardraft/mods/terrain_rules.h"
+#include "stardraft/mods/tile_match.h"
 #include "stardraft/pathing.h"
 #include "stardraft/pathing_regions.h"
 #include "stardraft/portraits.h"  // the briefing's portraits (core/views_briefing.inc)
 #include "stardraft/previews.h"  // the tile pictures (core/views_tiles.inc)
+#include "map_preview.h"  // apps/quicklook: preview::tileColors (core/views_isom_rules.inc: the mapper's minimap)
 #include "stardraft/portraits.h"  // the portraits' clips (core/data_pictures.inc)
 #include "stardraft/sprites.h"  // the image player (core/data_pictures.inc)
 #include "stardraft/scene.h"
@@ -98,6 +106,7 @@
 #include "stardraft/passages.h"
 #include "stardraft/ramps.h"
 #include "stardraft/triggers.h"
+#include "stardraft/new_map.h"  // (core/map_layers.inc: the scratch map of the layers' terrain)
 
 using namespace stardraft;
 namespace fs = std::filesystem;

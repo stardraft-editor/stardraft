@@ -51,8 +51,9 @@ void initStartPage() {
         gMenusDirty = true;
     };
     gStartView.onOpen = [] { command(ID_FILE_OPEN); };
-    gStartView.onCosmonarchy = [] { openNewPageSdl(2); };  // (the New page: the tileset, the size, the terrain)
-    gStartView.cosmonarchyOnly = cmbwMode();
+    gStartView.onJoin = [] { command(ID_COLLAB_JOIN); };  // (an invite link: sdl_collab.inc)
+    gStartView.onCosmonarchy = [] { openNewPageSdl(hyperionMode() ? 0 : 2); };  // (the New page: the tileset, the size, the terrain)
+    gStartView.cosmonarchyOnly = cmbwMode() || hyperionMode(), gStartView.hyperionOnly = hyperionMode();
     gStartView.modReady = cmbwMode() && !stardraft::cmbw::findInstall().empty();
     gStartView.dateOf = [](const fs::path& p) { return startDateSdl(p); };
     gStartView.scrollInfo = [](int, int, int) {};  // (the page scrolls with the wheel; the window has no bar yet)

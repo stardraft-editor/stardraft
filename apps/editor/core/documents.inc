@@ -69,6 +69,8 @@ bool projectOnlyCommand(int id) {
     case ID_PROJ_COMPILE:
     case ID_PROJ_FOLDER:
     case ID_PROJ_ADDSCRIPT:
+    case ID_PROJ_ADDMUSIC:
+    case ID_PROJ_ADDDOTS:
     case ID_PROJ_SETTINGS:
     case ID_WS_DATA:
     case ID_WS_TRIGGERS:
@@ -92,7 +94,7 @@ bool commandInMode(int id) {
 }
 
 // The menu commands that updateMenus enables or grays by mode. A classic-only command goes here too.
-constexpr int kModeCommands[] = {ID_PROJ_COMPILE, ID_PROJ_FOLDER, ID_PROJ_ADDSCRIPT, ID_PROJ_SETTINGS,
+constexpr int kModeCommands[] = {ID_PROJ_COMPILE, ID_PROJ_FOLDER, ID_PROJ_ADDSCRIPT, ID_PROJ_ADDMUSIC, ID_PROJ_ADDDOTS, ID_PROJ_SETTINGS,
                                  ID_WS_DATA,      ID_WS_TRIGGERS, ID_WS_PROJECT,     ID_VIEW_TRIGCODE, ID_DATA_TABLE,   ID_DATA_ENTRY,  ID_SCEN_CLASSIC, ID_SCEN_CLASSICTRIG};
 // Is the command enabled in a tab of that mode (the self-test checks the menus with it)?
 bool commandForMode(int id, bool project) { return classicOnlyCommand(id) ? !project : !projectOnlyCommand(id) || project; }
@@ -134,7 +136,9 @@ void openProject(const std::filesystem::path& edsOrFolder) {
 
 // File > Open and the command line: a project (project.stardraft, a .eds, a folder), or a map. A project's map opens
 // as that project.
+bool collabOpenLink(const std::filesystem::path& path);  // (the program's: a stardraft:// invite link, sdl_collab.inc)
 void openAny(const std::filesystem::path& path) {
+    if (collabOpenLink(path)) return;
     AppState& app = shellState();
     startMark("open: start");
     std::error_code ec;
@@ -157,7 +161,7 @@ void openAny(const std::filesystem::path& path) {
     if (app.ed && fs::equivalent(app.ed->path(), path, ec)) shellMapFileOpened(path);  // a map file by itself: ask once if maps open with StarDraft 2
 }
 
-// Files dropped on the window (and, on macOS, the files that Finder opens with StarDraft): maps (.scm, .scx, .chk),
+// Files dropped on the window (and, on macOS, the files that Finder opens with StarDraft): maps (.scm, .scx, .chk, .hxm),
 // project files (.stardraft, .eds) and project folders go to `open` (openAny, or the host's step before it); the status
 // bar names each other file.
 void openDropped(const std::vector<std::filesystem::path>& files, const std::function<void(const std::filesystem::path&)>& open) {
@@ -165,8 +169,8 @@ void openDropped(const std::vector<std::filesystem::path>& files, const std::fun
         std::wstring ext = f.extension().wstring();
         std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
         std::error_code ec;
-        if (ext == L".scm" || ext == L".scx" || ext == L".chk" || ext == L".stardraft" || ext == L".eds" || fs::is_directory(f, ec)) open(f);
-        else setMessage(L"Did not open " + f.filename().wstring() + L": the file is not a map (.scm, .scx, .chk) or a project");
+        if (ext == L".scm" || ext == L".scx" || ext == L".chk" || ext == L".hxm" || ext == L".stardraft" || ext == L".eds" || fs::is_directory(f, ec)) open(f);
+        else setMessage(L"Did not open " + f.filename().wstring() + L": the file is not a map (.scm, .scx, .chk, .hxm) or a project");
     }
 }
 
@@ -239,6 +243,11 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project) {
     addRecent(gRecentMaps, path);
     shellMapOpened(path);
     setMessage(L"Opened " + fs::path(path).filename().wstring() + L" (" + widen(tilesetName(app.ed->era())) + L")");
+    if (app.ed->isProtectedMap()) {  // (map_protection.h: view only, as in Chkdraft)
+        setMessage(tr(L"The map is protected: it is view only, and it cannot be saved, exported or copied from"));
+        shellLogLine(std::wstring(tr(L"The map is protected: it is view only, and it cannot be saved, exported or copied from")) + L" (" +
+                     widen(app.ed->mapProtection()) + L")");
+    }
     if (app.ed->isomRebuilt())  // a map made by a tool that writes only the tiles (or protected)
         shellLogLine(L"The map had no isometric terrain data (ISOM). Made the ISOM data from the tiles, so the isometric tools work. Saving the map keeps it.");
 }
@@ -309,7 +318,7 @@ void newUntitledProject() {
     auto pr = std::make_shared<EudProject>();
     std::string err;
     if (!EudProject::create(parent, "Untitled", {}, *pr, err) || !app.ed->save(pr->folder() / "Untitled.scx", err) || !pr->open(pr->file(), err)) {
-        shellLogError(L"Cannot make the new project: " + widen(err));  // the map stays: a plain map
+        shellLogError(L"Could not make the new project: " + widen(err));  // the map stays: a plain map
         return;
     }
     gDocs[size_t(gActive)].project = pr;
@@ -365,9 +374,12 @@ void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     // A map in the place of the blank tab is a tab of its own: its own palette windows and palettes (none of the blank's).
     if (reuse) gDocs[size_t(gActive)].key = ++gDocKeys;
     app.ed = std::move(ed);
+    bool takeTerrainCopy(Editor& ed);  // (map_edit_commands.inc)
+    void takeUnitCopy(Editor& ed);
+    takeTerrainCopy(*app.ed), takeUnitCopy(*app.ed);  // the terrain and units copied last, in another map too
     gDocs[size_t(gActive)].page = std::exchange(gNewDocPage, 0);
     if (app.ed->path().empty() && (!reuse || page) && !gDocs[size_t(gActive)].page) gDocs[size_t(gActive)].untitled = ++gUntitledCount;
-    app.hasTerrainSel = app.pasting = app.terrainPasting = false;
+    app.hasTerrainSel = app.pasting = app.terrainPasting = app.pastingItems = false;
     app.terrainSelMask.clear();
     startMark("open: add the tab");
     shellRelayout();  // the minimap takes this map's shape

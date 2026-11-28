@@ -30,14 +30,23 @@ struct OptionsValues {
     int unitNames = 0;        // how lists name a unit with a custom name (0 to 3)
     int unitLimit[2] = {3400, 1700};  // standard maps, EUD projects
     bool openLast = false;
+    bool openSession = false;  // Open the last session's tabs on start
+    bool tintIcons = false;   // Appearance: the units' icons in the accent color, not the game's yellow (TintIcons)
+    bool diagnostics = false; // Graphics and diagnostics: the frames a second and the memory in use in the status bar (ShowDiagnostics)
+    bool immersive = false;   // Appearance: Immersive mode (FunMode: core/fun_mode.inc)
+    bool immersiveUnlocked = false;  // ... its option is unlocked (a hidden extra); else it shows "Locked", disabled
+    bool smoothZoom = true, smoothPan = true;  // Map > Map view: the zoom and the jumps glide (view.smoothZoom, view.smoothPan)
+    bool keyHints = false;    // Appearance > Status bar: the tool's keys (view.keyHints)
     bool askStartLocations = true;  // Saving maps: a save asks when the map has no start locations (AskStartLocations)
     bool manyStartLocations = false;  // Placing units: more than one start location for each player (ManyStartLocations)
-    int gameMode = 0;         // Plugins > Cosmonarchy BW: 0 not loaded, 1 loaded (core/cmbw.inc cmbwMode)
+    int detailedTiles = 5;    // Painting terrain: the chance (0 to 100%) of a detailed tile variant (stardraft/isom.h)
+    int gameMode = 0;         // Plugins: 0 none, 1 Cosmonarchy BW, 2 Hyperion (core/cmbw.inc gameMode)
+    std::wstring hyperionFolder;  // Plugins > Hyperion: the folder with the Hyperion program ("": none found)
     bool checkUpdates = false;
     bool previews = false;    // Updates > Previews: the pre-releases too (else the stable releases only)
     int crashReports = 0;     // 0 ask, 1 send, 2 do not send
     bool gpuRow = false;      // the Graphics row shows (Windows: its drivers)
-    int gpuDriver = 0;        // Graphics: 0 automatic (Vulkan first), 1 Direct3D 12, 2 software (ID_GPU_DRIVER + it)
+    int gpuDriver = 0;        // Graphics: 0 automatic, 1 Direct3D 12, 2 software, 3 Vulkan (ID_GPU_DRIVER + it)
     std::wstring gpuInUse;    // the driver and video card in use ("Vulkan, NVIDIA GeForce GTX 770")
     bool mapsWithSD2 = false; // .scm and .scx open with StarDraft 2
     bool mapsRow = true;      // the Maps row shows (the file association: the Windows program's)
@@ -47,13 +56,12 @@ struct OptionsValues {
     std::wstring cmbwFolder;      // Mods: the Cosmonarchy install in use, else the one it opens from
     std::wstring cmbwNext;        // ... the one used from the next start ("": the same)
     bool cmbwOpen = false;        // ... the mod's data is open (a new folder: from the next start; else at once)
-    bool overrideOn = false;      // ... ISOM terrain rules override: a terrain rules file over the built-in rules
+    int isomTerrains = 1;         // ... ISOM terrains: 0 the game's only, 1 the built-in mod terrains, 2 a terrain rules file's
     std::wstring overrideFile;    // ... its file ("": none chosen)
     bool passagesOn = false;      // ... Ramp and bridge mappings: a passages file (the Ramp and bridge mapper's) for the tools
     std::wstring passagesFile;    // ... its file ("": none chosen)
-    // Tools > Simulate mining (experimental): the workers on minerals at each base, on gas, the measured game minutes,
-    // and the races (0: as in the map, 1 Terran, 2 Protoss, 3 Zerg).
-    int simWorkers = 9, simGas = 3, simMinutes = 3, simRace = 0;
+    std::wstring collabName;      // Collaboration: the display name in sessions ("": asked at the next host or join)
+    std::wstring collabServer;    // ... the server for new sessions (the default one when none is set)
 };
 
 // The program's part of the options window (options_window.inc): the values, the commands and the pickers.
@@ -71,8 +79,12 @@ public:
     virtual void setUnitNames(int i) = 0;
     virtual void setUnitLimit(int k, int v) = 0;
     virtual void setVolume(int v) = 0;
-    // Simulate mining's settings (which: 0 workers, 1 gas workers, 2 minutes, 3 races; OptionsValues::sim*).
-    virtual void setSimulation(int which, int value) { (void)which, (void)value; }
+    // Painting terrain's Detailed tiles (0 to 100%; GitHub #257).
+    virtual void setDetailedTiles(int percent) { (void)percent; }
+    // Collaboration: the display name and the server (the host checks the server's address; a wrong one is not kept).
+    virtual void setCollabName(const std::wstring& name) { (void)name; }
+    // (setCollabServer gives back the server that is saved now: the old one after a wrong address)
+    virtual std::wstring setCollabServer(const std::wstring& server) { return server; }
     // The working folder: a folder chosen by the user, or the default one.
     virtual void browseWorkingFolder() = 0;
     virtual void useDefaultWorkingFolder() = 0;
@@ -87,37 +99,116 @@ namespace optionsview {
 // The sections of the window, in their order (the headers), and the tabs: each tab shows some sections, in this order.
 enum Section : unsigned {
     kStart = 1u << 0, kAppearance = 1u << 1, kMouse = 1u << 2, kUnitNames = 1u << 3, kUnitLimit = 1u << 4,
-    kWorkingFolder = 1u << 5, kStarCraftFolder = 1u << 6, kUpdates = 1u << 7, kSimulation = 1u << 8, kPlugins = 1u << 9,
-    kKeyboard = 1u << 10, kReset = 1u << 11, kAllSections = (1u << 12) - 1,
+    kWorkingFolder = 1u << 5, kStarCraftFolder = 1u << 6, kUpdates = 1u << 7, kMapView = 1u << 8, kPlugins = 1u << 9,
+    kKeyboard = 1u << 10, kReset = 1u << 11, kLanguage = 1u << 12, kGraphics = 1u << 13, kCollab = 1u << 14, kAllSections = (1u << 15) - 1,
 };
 struct Tab {
     const wchar_t* name;  // the tab's name (macOS: the toolbar item's label and the window's title)
     unsigned sections;
 };
+// (by what they are about: the program's start, language and sound; how it looks and draws; the input; the maps; the
+// simulation; the plugins; the folders; the updates and crash reports)
 inline const Tab kTabs[] = {
-    {L"General", kStart | kAppearance | kReset},
+    {L"General", kStart | kLanguage | kReset},
+    {L"Appearance", kAppearance | kGraphics},
     {L"Mouse and keyboard", kMouse | kKeyboard},
-    {L"Map", kUnitNames | kUnitLimit},
+    {L"Map", kMapView | kUnitNames | kUnitLimit},
     {L"Plugins", kPlugins},
+#if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (a build without collaborative editing: no tab; ids.inc kCollab)
+    {L"Collaboration", kCollab},
+#endif
     {L"Folders", kWorkingFolder | kStarCraftFolder},
     {L"Updates", kUpdates},
-    {L"Simulation", kSimulation},
 };
 constexpr int kTabCount = int(sizeof kTabs / sizeof kTabs[0]);
 
 // The names of the unit name forms (the dropdown's items).
 const wchar_t* const kUnitNameForms[4] = {L"Terran Marine", L"Terran Marine (Custom Name)", L"Custom Name (Terran Marine)", L"Custom Name"};
 
-// Simulate mining's choices: the values of each dropdown's items (races: the names).
-inline const int kSimWorkers[] = {4, 6, 8, 9, 12, 16, 18, 20, 24, 27, 30};
-inline const int kSimGas[] = {0, 1, 2, 3};
-inline const int kSimMinutes[] = {1, 2, 3, 5, 10, 15, 20};
-const wchar_t* const kSimRaces[4] = {L"As in the map (Random: a random race)", L"Terran", L"Protoss", L"Zerg"};
+// Simulate mining's numbers (its panel: sdl_mining_panel.inc): their ranges and default values (the settings
+// SimWorkers, SimWorkersPerField, and each boost search's kSimSearchKeys).
+constexpr int kSimWorkersMax = 60, kSimPerFieldMax = 8, kSimSearchMin = 1, kSimSearchMax = 600, kSimSearchDefault = 15;
+// Each boost search's own search time (position, cargo, cycle; the settings SimSearchPosition, SimSearchCargo and
+// SimSearchCycle; default value kSimSearchDefault), set in the mining panel's Boost searches.
+inline const wchar_t* const kSimSearchKeys[3] = {L"SimSearchPosition", L"SimSearchCargo", L"SimSearchCycle"};
+inline int simBoostSeconds(int kind) {
+    int s = kSimSearchDefault;
+    prefs::number(kSimSearchKeys[kind], s, kSimSearchMin, kSimSearchMax);
+    return s;
+}
+
+// A number box with - and + (docs/dev/CONTROLS.md, "Step box"): - at the left end, the value in the middle, + at the
+// right end; a click on - or + (or the mouse wheel on the box) steps the value. `hot`, `down`: 0 none, 1 -, 2 +.
+inline draw::Rect stepBoxMinus(draw::Rect r) { return {r.left, r.top, r.left + (r.bottom - r.top), r.bottom}; }
+inline draw::Rect stepBoxPlus(draw::Rect r) { return {r.right - (r.bottom - r.top), r.top, r.right, r.bottom}; }
+inline void paintStepBox(draw::Canvas& c, draw::Rect r, const std::wstring& text, int hot, int down, bool atMin, bool atMax, bool focus = false) {
+    kitpaint::drawFieldBox(c, r, focus ? kitpaint::Field::Focus : hot ? kitpaint::Field::Hot : kitpaint::Field::Normal);
+    auto end = [&](int part, draw::Rect b, const wchar_t* sign, bool off) {  // (the signs as the simulation bar's speed has them)
+        const draw::Rect in{b.left + scale(2), b.top + scale(2), b.right - scale(2), b.bottom - scale(2)};
+        if (!off && down == part) c.roundBox(in, kCtlDown, draw::kNone, float(scale(stardraft::kit::kRadius)));
+        else if (!off && hot == part) c.roundBox(in, kCtlHot, draw::kNone, float(scale(stardraft::kit::kRadius)));
+        c.text(b, sign, off ? kFaint : hot == part ? kText : kDim, draw::kCenter | draw::kMiddle);
+    };
+    end(1, stepBoxMinus(r), L"\x2212", atMin);
+    end(2, stepBoxPlus(r), L"+", atMax);
+    c.text({stepBoxMinus(r).right, r.top, stepBoxPlus(r).left, r.bottom}, text, kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+}
+
+// A step box as a view (Program options > Simulation): the value from `lo` to `hi` in steps of 1; onChange with the
+// new value after each step.
+class StepBox final : public draw::View {
+public:
+    int value = 0, lo = 0, hi = 100;
+    std::function<std::wstring(int)> format;
+    std::function<void(int)> onChange;
+    void set(int v) {
+        if (v != value) value = v, invalidate();
+    }
+    void paint(draw::Canvas& c) override {
+        paintStepBox(c, {0, 0, width(), height()}, format ? format(value) : std::to_wstring(value), hot_, down_, value <= lo, value >= hi, hasFocus());
+    }
+    bool mouse(const draw::MouseEvent& e) override {
+        const draw::Rect r{0, 0, width(), height()};
+        auto in = [&](draw::Rect b) { return e.pt.x >= b.left && e.pt.x < b.right && e.pt.y >= b.top && e.pt.y < b.bottom; };
+        const int part = e.kind == draw::MouseKind::Leave ? 0 : in(stepBoxMinus(r)) ? 1 : in(stepBoxPlus(r)) ? 2 : in(r) ? 3 : 0;
+        if (part != hot_) hot_ = part, invalidate();
+        if (e.kind == draw::MouseKind::Wheel && e.wheel != 0) return step(e.wheel > 0 ? 1 : -1), true;
+        if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0 && (part == 1 || part == 2)) {
+            down_ = part, invalidate();
+            step(part == 1 ? -1 : 1);
+            return true;
+        }
+        if (e.kind == draw::MouseKind::Up) down_ = 0, invalidate();
+        return part != 0;
+    }
+    void captureLost() override { down_ = 0, invalidate(); }
+    // The keyboard: a Tab stop; Up or Right one more, Down or Left one less, Home and End the range's ends.
+    bool focusable() const override { return true; }
+    void focusChanged(bool) override { invalidate(); }
+    bool key(const draw::KeyEvent& e) override {
+        if (!e.down) return false;
+        if (e.key == draw::Key::Up || e.key == draw::Key::Right) return step(1), true;
+        if (e.key == draw::Key::Down || e.key == draw::Key::Left) return step(-1), true;
+        if (e.key == draw::Key::Home) return step(lo - value), true;
+        if (e.key == draw::Key::End) return step(hi - value), true;
+        return false;
+    }
+
+private:
+    int hot_ = 0, down_ = 0;
+    void step(int d) {
+        const int v = std::clamp(value + d, lo, hi);
+        if (v == value) return;
+        value = v, invalidate();
+        if (onChange) onChange(v);
+    }
+};
 
 }  // namespace optionsview
 
 class OptionsView final : public draw::View {
 public:
+    bool scrollsContent() const override { return true; }  // (its rows scroll: a dropdown in them waits for a rest)
     explicit OptionsView(OptionsHost& host) : host_(host) {
         lightSeg_[0].setText(L"Dark"), lightSeg_[0].setTip(L"Dark theme (default)");
         lightSeg_[1].setText(L"Light"), lightSeg_[1].setTip(L"Light theme");
@@ -133,25 +224,54 @@ public:
             middleSeg_[i].onClick = [this, i] { host_.command(ID_MIDDLE_MODE + (i == 0 ? 1 : 0)); };
         }
         for (int i = 0; i < 3; ++i) crashSeg_[i].onClick = [this, i] { host_.command(ID_CRASH_MODE + i); };
-        gpuSeg_[0].setText(L"Automatic"), gpuSeg_[0].setTip(L"Vulkan. If the video card cannot use it: Direct3D 12, then software drawing (default)");
-        gpuSeg_[1].setText(L"Direct3D 12"), gpuSeg_[1].setTip(L"Direct3D 12. If the video card cannot use it: Vulkan, then software drawing");
-        gpuSeg_[2].setText(L"Software"), gpuSeg_[2].setTip(L"Software drawing (WARP): slow, but it does not use the video card");
-        for (int i = 0; i < 3; ++i) gpuSeg_[i].onClick = [this, i] { host_.command(ID_GPU_DRIVER + i); };
+        gpuSeg_[0].setText(L"Automatic"),
+            gpuSeg_[0].setTip(L"Direct3D 12 on newer video cards, Vulkan on older ones. If the video card cannot use it: the other, then software drawing (default).");
+        gpuSeg_[1].setText(L"Direct3D 12"), gpuSeg_[1].setTip(L"Direct3D 12. If the video card cannot use it: Vulkan, then software drawing.");
+        gpuSeg_[2].setText(L"Vulkan"), gpuSeg_[2].setTip(L"Vulkan. If the video card cannot use it: Direct3D 12, then software drawing.");
+        gpuSeg_[3].setText(L"Software"), gpuSeg_[3].setTip(L"Software drawing (WARP): slow, but it does not use the video card");
+        for (int i = 0; i < 4; ++i) gpuSeg_[i].onClick = [this, i] { host_.command(ID_GPU_DRIVER + kGpuValue[i]); };
         for (auto* b : allButtons()) add(*b, {0, 0, 0, 0}), b->setVisible(false);
         lastProject_.setLabel(L"Open the last project on start");
+        tintIcons_.setLabel(L"In the accent color");
+        tintIcons_.setTip(L"The units' icons in the palettes and the Data workspace: in the accent color, not the game's yellow");
+        tintIcons_.onChange = [this](bool) { host_.command(ID_OPT_TINTICONS); };
+        diagnostics_.setLabel(L"Show system diagnostics");
+        diagnostics_.setTip(L"The frames a second and the memory that StarDraft uses, at the right of the status bar");
+        diagnostics_.onChange = [this](bool) { host_.command(ID_OPT_DIAGNOSTICS); };
+        immersive_.onChange = [this](bool) { host_.command(ID_OPT_FUNMODE); };  // (its label and tip: setValues, locked or not)
+        smoothZoom_.setLabel(L"Smooth zoom");
+        smoothZoom_.setTip(L"The mouse wheel and the zoom commands glide to the new zoom");
+        smoothZoom_.onChange = [this](bool) { host_.command(ID_VIEW_SMOOTHZOOM); };
+        smoothPan_.setLabel(L"Smooth pan");
+        smoothPan_.setTip(L"A jump to a place on the map glides there");
+        smoothPan_.onChange = [this](bool) { host_.command(ID_VIEW_SMOOTHPAN); };
+        keyHints_.setLabel(L"Show key hints");
+        keyHints_.setTip(L"The keys of the tool that is on, in the middle of the status bar");
+        keyHints_.onChange = [this](bool) { host_.command(ID_VIEW_KEYHINTS); };
         lastProject_.onChange = [this](bool) { host_.command(ID_OPT_LASTPROJECT); };
+        lastSession_.setLabel(L"Open the last session's tabs on start");
+        lastSession_.setTip(L"The maps and projects that were open when StarDraft 2 closed open again");
+        lastSession_.onChange = [this](bool) { host_.command(ID_OPT_LASTSESSION); };
         askStart_.setLabel(L"Ask about missing start locations");
         askStart_.setTip(L"Before a save: a map that StarCraft will not start (players without start locations) asks to place them");
         askStart_.onChange = [this](bool) { host_.command(ID_OPT_ASKSTARTLOC); };
         manyStarts_.setLabel(L"Many start locations for each player");
         manyStarts_.setTip(L"Off: a new start location for a player moves the start location that the player has");
         manyStarts_.onChange = [this](bool) { host_.command(ID_OPT_MANYSTARTS); };
-        // Plugins: Cosmonarchy BW, loaded or not (Game Standard or Cosmonarchy: ID_GAME_MODE + 0 or 1, core/cmbw.inc gameMode)
-        cmbwPlugin_.setLabel(L"Cosmonarchy BW (CMBW)");
-        cmbwPlugin_.onChange = [this](bool on) { host_.command(ID_GAME_MODE + (on ? 1 : 0)); };
-        override_.setLabel(L"ISOM terrain rules override");
-        override_.setTip(L"Terrain rules from a file (Tools > Cosmonarchy > Custom isom terrain editor) in place of the built-in ones");
-        override_.onChange = [this](bool) { host_.command(ID_OPT_TERRAINOVERRIDE); };
+        // Plugins: one at a time, or none (ID_GAME_MODE + 0, 1 or 2, core/cmbw.inc gameMode)
+        noPlugin_.setTip(L"Maps open and are made as StarCraft: Brood War maps");
+        cmbwPlugin_.setTip(L"Maps open with the Cosmonarchy BW data, and new maps are CMBW maps");
+        hyperionPlugin_.setTip(L"Maps open and save as Hyperion maps (.hxm) too, up to 512 tiles a side, and test in Hyperion");
+        pluginGroup_.onChange = [this](stardraft::kit::RadioButton& b) {
+            host_.command(ID_GAME_MODE + (&b == &cmbwPlugin_ ? 1 : &b == &hyperionPlugin_ ? 2 : 0));
+        };
+        // ISOM terrains: one at a time (cmbwSetIsomTerrains; the maps opened from then on)
+        gameTerrains_.setTip(L"Only the isometric terrains of StarCraft. The mod's tiles are in the Tile and Custom tools.");
+        builtinTerrains_.setTip(L"The isometric terrains that come with the program and the mod. A later version removes them: use a terrain rules file.");
+        fileTerrains_.setTip(L"Only the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy)");
+        terrainGroup_.onChange = [this](stardraft::kit::RadioButton& b) {
+            host_.command(&b == &fileTerrains_ ? ID_OPT_TERRAINOVERRIDE : &b == &builtinTerrains_ ? ID_OPT_BUILTINTERRAINS : ID_OPT_GAMETERRAINS);
+        };
         passages_.setLabel(L"Ramp and bridge mappings");
         passages_.setTip(L"The mod's ramps and bridges from a file (Tools > Cosmonarchy > Ramp and bridge mapper) for the Ramp brush and the Bridge tool");
         passages_.onChange = [this](bool) { host_.command(ID_OPT_PASSAGES); };
@@ -161,8 +281,9 @@ public:
         previews_.setLabel(L"Previews");
         previews_.setTip(L"Pre-releases too, not only the stable releases");
         previews_.onChange = [this](bool) { host_.command(ID_OPT_PREVIEWS); };
-        for (auto* c : {static_cast<draw::View*>(&lastProject_), static_cast<draw::View*>(&askStart_), static_cast<draw::View*>(&manyStarts_), static_cast<draw::View*>(&cmbwPlugin_), static_cast<draw::View*>(&override_), static_cast<draw::View*>(&passages_),
-                        static_cast<draw::View*>(&updates_), static_cast<draw::View*>(&previews_)})
+        for (auto* c : {static_cast<draw::View*>(&lastProject_), static_cast<draw::View*>(&lastSession_), static_cast<draw::View*>(&tintIcons_), static_cast<draw::View*>(&diagnostics_), static_cast<draw::View*>(&immersive_), static_cast<draw::View*>(&askStart_), static_cast<draw::View*>(&manyStarts_), static_cast<draw::View*>(&noPlugin_), static_cast<draw::View*>(&cmbwPlugin_), static_cast<draw::View*>(&hyperionPlugin_), static_cast<draw::View*>(&gameTerrains_), static_cast<draw::View*>(&builtinTerrains_), static_cast<draw::View*>(&fileTerrains_), static_cast<draw::View*>(&passages_),
+                        static_cast<draw::View*>(&updates_), static_cast<draw::View*>(&previews_), static_cast<draw::View*>(&smoothZoom_), static_cast<draw::View*>(&smoothPan_),
+                        static_cast<draw::View*>(&keyHints_)})
             add(*c, {0, 0, 0, 0}), c->setVisible(false);
         language_.onChange = [this](int i) {
             if (i >= 0 && i < int(langChoices_.size())) host_.command(ID_OPT_LANG + langChoices_[size_t(i)]);
@@ -173,25 +294,6 @@ public:
         std::vector<stardraft::kit::DropdownItem> forms;
         for (const wchar_t* n : optionsview::kUnitNameForms) forms.push_back({n});
         unitNames_.setItems(forms);
-        // Simulate mining: a dropdown for each setting.
-        auto simDrop = [this](stardraft::kit::Dropdown& d, const std::vector<std::wstring>& names, int which, const int* values) {
-            std::vector<stardraft::kit::DropdownItem> items;
-            for (const auto& n : names) items.push_back({n});
-            d.setItems(items);
-            d.onChange = [this, which, values](int i) { host_.setSimulation(which, values ? values[i] : i); };
-            add(d, {0, 0, 0, 0}), d.setVisible(false);
-        };
-        {
-            std::vector<std::wstring> w, g, m, r;
-            for (int n : optionsview::kSimWorkers) w.push_back(std::to_wstring(n));
-            for (int n : optionsview::kSimGas) g.push_back(n ? std::to_wstring(n) : std::wstring(L"0 (no refinery)"));
-            for (int n : optionsview::kSimMinutes) m.push_back(std::to_wstring(n) + (n == 1 ? L" minute" : L" minutes"));
-            for (const wchar_t* n : optionsview::kSimRaces) r.push_back(n);
-            simDrop(simWorkers_, w, 0, optionsview::kSimWorkers);
-            simDrop(simGas_, g, 1, optionsview::kSimGas);
-            simDrop(simMinutes_, m, 2, optionsview::kSimMinutes);
-            simDrop(simRace_, r, 3, nullptr);
-        }
         slider_.setRange(0, 100), slider_.setStep(1);
         slider_.onChange = [this](int v) { host_.setVolume(v), invalidate(); };
         add(slider_, {0, 0, 0, 0}), slider_.setVisible(false);
@@ -210,15 +312,37 @@ public:
         for (int k = 0; k < 2; ++k) {
             limit_[k].setFilter([](wchar_t c) { return c >= L'0' && c <= L'9'; });
             limit_[k].setMaxLength(5);
+            limit_[k].setAlignRight(true);
             limit_[k].onEnter = [this, k] { commitLimit(k); };
             limit_[k].onFocusLost = [this, k] { commitLimit(k); };
             // Escape gives back the saved value (the window stays open): the typed number is not kept.
             limit_[k].onEscape = [this, k] { limit_[k].setText(std::to_wstring(limitValue_[k])); };
             add(limit_[k], {0, 0, 0, 0}), limit_[k].setVisible(false);
         }
+        detail_.setFilter([](wchar_t c) { return c >= L'0' && c <= L'9'; });
+        detail_.setMaxLength(3);
+        detail_.onEnter = [this] { commitDetail(); };
+        detail_.onFocusLost = [this] { commitDetail(); };
+        detail_.onEscape = [this] { detail_.setText(std::to_wstring(detailValue_)); };
+        add(detail_, {0, 0, 0, 0}), detail_.setVisible(false);
+        // Collaboration: a change applies on Enter or when the field loses the focus; Escape gives back the saved value.
+        collabName_.setMaxLength(32);
+        collabName_.onEnter = collabName_.onFocusLost = [this] {
+            if (collabName_.text() != collabNameValue_) host_.setCollabName(collabName_.text()), collabNameValue_ = collabName_.text();
+        };
+        collabName_.onEscape = [this] { collabName_.setText(collabNameValue_); };
+        collabServer_.setMaxLength(200);
+        collabServer_.onEnter = collabServer_.onFocusLost = [this] {
+            if (collabServer_.text() == collabServerValue_) return;
+            collabServerValue_ = host_.setCollabServer(collabServer_.text());
+            collabServer_.setText(collabServerValue_);
+        };
+        collabServer_.onEscape = [this] { collabServer_.setText(collabServerValue_); };
+        add(collabName_, {0, 0, 0, 0}), collabName_.setVisible(false), add(collabServer_, {0, 0, 0, 0}), collabServer_.setVisible(false);
         folder_.setReadOnly(true), folder_.setTabStop(false);
         install_.setReadOnly(true), install_.setTabStop(false);
         cmbw_.setReadOnly(true), cmbw_.setTabStop(false), overrideFile_.setReadOnly(true), overrideFile_.setTabStop(false);
+        hyperion_.setReadOnly(true), hyperion_.setTabStop(false), add(hyperion_, {0, 0, 0, 0}), hyperion_.setVisible(false);
         passagesFile_.setReadOnly(true), passagesFile_.setTabStop(false);
         add(folder_, {0, 0, 0, 0}), add(install_, {0, 0, 0, 0}), add(cmbw_, {0, 0, 0, 0}), add(overrideFile_, {0, 0, 0, 0}), add(passagesFile_, {0, 0, 0, 0});
         folder_.setVisible(false), install_.setVisible(false), cmbw_.setVisible(false), overrideFile_.setVisible(false), passagesFile_.setVisible(false);
@@ -230,6 +354,8 @@ public:
         installBrowse_.onClick = [this] { host_.command(ID_OPT_INSTALL); };
         cmbwBrowse_.setText(L"Browse\x2026"), cmbwBrowse_.setTip(L"Select the Cosmonarchy BW folder");
         cmbwBrowse_.onClick = [this] { host_.command(ID_OPT_CMBWFOLDER); };
+        hyperionBrowse_.setText(L"Browse\x2026"), hyperionBrowse_.setTip(L"Select the folder with the Hyperion program");
+        hyperionBrowse_.onClick = [this] { host_.command(ID_OPT_HYPERIONFOLDER); };
         overrideBrowse_.setText(L"Browse\x2026"), overrideBrowse_.setTip(L"Select a terrain rules file (*.isom)");
         overrideBrowse_.onClick = [this] { host_.command(ID_OPT_TERRAINOVERRIDEFILE); };
         passagesBrowse_.setText(L"Browse\x2026"), passagesBrowse_.setTip(L"Select a passages file (*.scpass)");
@@ -248,7 +374,7 @@ public:
         maps_.onClick = [this] { host_.command(ID_OPT_MAPSDEFAULT); };
         close_.setText(L"Close"), close_.setTone(stardraft::kit::Tone::Primary);
         close_.onClick = [this] { host_.close(); };
-        for (auto* b : {&browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) b->setVisible(false);
+        for (auto* b : {&browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &hyperionBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) b->setVisible(false);
         // The tabs (showTabStrip): fixed pages, in the order of kTabs.
         std::vector<stardraft::kit::Tab> tabs;
         for (const optionsview::Tab& t : optionsview::kTabs) tabs.push_back({t.name});
@@ -373,8 +499,8 @@ private:
         for (int i = 0; i < 2; ++i) out.push_back(&lightSeg_[i]), out.push_back(&middleSeg_[i]);
         out.push_back(&lightSeg_[2]);
         for (int i = 0; i < 3; ++i) out.push_back(&crashSeg_[i]);
-        for (int i = 0; i < 3; ++i) out.push_back(&gpuSeg_[i]);
-        for (auto* b : {&browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) out.push_back(b);
+        for (int i = 0; i < 4; ++i) out.push_back(&gpuSeg_[i]);
+        for (auto* b : {&browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &hyperionBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) out.push_back(b);
         return out;
     }
     int maxScroll() const { return std::max(0, height_ - std::max(0, contentBottom_ - contentTop_)); }
@@ -390,6 +516,13 @@ private:
         if (v != limitValue_[k]) host_.setUnitLimit(k, v);
         limitValue_[k] = v;
         limit_[k].setText(std::to_wstring(v));
+    }
+    void commitDetail() {
+        const std::wstring t = detail_.text();
+        const int v = t.empty() ? detailValue_ : std::clamp(int(std::wcstol(t.c_str(), nullptr, 10)), 0, 100);
+        if (v != detailValue_) host_.setDetailedTiles(v);
+        detailValue_ = v;
+        detail_.setText(std::to_wstring(v));
     }
     // Places a child at `r` (view coordinates) for this paint; a child is shown when it is wholly in the content (the
     // tab strip and the footer are not drawn over; `bottom`: a child out of the content, the strip and Close). A child
@@ -409,15 +542,25 @@ private:
     void sync(const OptionsValues& v);
 
     OptionsHost& host_;
-    stardraft::kit::Button lightSeg_[3], middleSeg_[2], crashSeg_[3], gpuSeg_[3];  // (lightSeg_[2]: Automatic, with systemTheme)
-    stardraft::kit::Button browse_, defaultFolder_, installBrowse_, cmbwBrowse_, overrideBrowse_, passagesBrowse_, check_, restart_, reset_, maps_, close_;
+    // (Graphics' segments in their order: Automatic, Direct3D 12, Vulkan, Software; their settings' values)
+    static constexpr int kGpuValue[4] = {0, 1, 3, 2};
+    stardraft::kit::Button lightSeg_[3], middleSeg_[2], crashSeg_[3], gpuSeg_[4];  // (lightSeg_[2]: Automatic, with systemTheme)
+    stardraft::kit::Button browse_, defaultFolder_, installBrowse_, cmbwBrowse_, hyperionBrowse_, overrideBrowse_, passagesBrowse_, check_, restart_, reset_, maps_, close_;
     stardraft::kit::ScrollBar bar_;  // at the content's right when it is taller than its room
-    stardraft::kit::CheckBox lastProject_, askStart_, manyStarts_, cmbwPlugin_, override_, passages_, updates_, previews_;
+    stardraft::kit::CheckBox lastProject_, lastSession_, tintIcons_, diagnostics_, immersive_, askStart_, manyStarts_, passages_, updates_, previews_, smoothZoom_, smoothPan_, keyHints_;
+    // Plugins: one at a time (made in this order: the arrow keys go through them so)
+    stardraft::kit::RadioGroup pluginGroup_;
+    stardraft::kit::RadioButton noPlugin_{L"No plugin", pluginGroup_, true}, cmbwPlugin_{L"Cosmonarchy BW (CMBW)", pluginGroup_},
+        hyperionPlugin_{L"Hyperion", pluginGroup_};
+    // ISOM terrains (Cosmonarchy BW): one at a time
+    stardraft::kit::RadioGroup terrainGroup_;
+    stardraft::kit::RadioButton gameTerrains_{L"Game terrains only", terrainGroup_}, builtinTerrains_{L"Built-in mod terrains (deprecated)", terrainGroup_, true},
+        fileTerrains_{L"Terrain rules file", terrainGroup_};
     stardraft::kit::TabStrip strip_;
     stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1};
-    stardraft::kit::Dropdown simWorkers_{{}, -1}, simGas_{{}, -1}, simMinutes_{{}, -1}, simRace_{{}, -1};
     stardraft::kit::Slider slider_;
-    stardraft::kit::TextField limit_[2], folder_, install_, cmbw_, overrideFile_, passagesFile_;
+    stardraft::kit::TextField limit_[2], detail_, folder_, install_, cmbw_, hyperion_, overrideFile_, passagesFile_, collabName_, collabServer_;
+    std::wstring collabNameValue_, collabServerValue_;  // (the saved values: Escape gives them back)
     std::vector<int> langChoices_;     // the choice index of each language dropdown item
     std::vector<OptionsAccent> accents_;
     std::vector<draw::Rect> accentRects_;
@@ -429,6 +572,7 @@ private:
     int systemThemeShown_ = -1;  // (the Theme buttons' tips were set for systemTheme)
     int lightChosen_ = -1, middleChosen_ = -1, crashChosen_ = -1, gpuChosen_ = -1;  // the segmented choices' Primary buttons (sync)
     int limitValue_[2] = {3400, 1700};
+    int detailValue_ = 5;
     int tab_ = -1;          // setTab
     bool stripOn_ = false;  // showTabStrip
     int tabHeight_ = 0;     // the height that onTabHeight got last
@@ -465,14 +609,23 @@ void OptionsView::sync(const OptionsValues& v) {
     }
     if (v.gpuDriver != gpuChosen_) {
         gpuChosen_ = v.gpuDriver;
-        for (int i = 0; i < 3; ++i) gpuSeg_[i].setTone(i == v.gpuDriver ? stardraft::kit::Tone::Primary : stardraft::kit::Tone::Normal);
+        for (int i = 0; i < 4; ++i) gpuSeg_[i].setTone(kGpuValue[i] == v.gpuDriver ? stardraft::kit::Tone::Primary : stardraft::kit::Tone::Normal);
     }
-    cmbwPlugin_.setOn(v.gameMode == 1), override_.setOn(v.overrideOn);
+    if (stardraft::kit::RadioButton& b = v.gameMode == 1 ? cmbwPlugin_ : v.gameMode == 2 ? hyperionPlugin_ : noPlugin_; !b.on()) pluginGroup_.select(b);
+    if (stardraft::kit::RadioButton& b = v.isomTerrains == 2 ? fileTerrains_ : v.isomTerrains == 1 ? builtinTerrains_ : gameTerrains_; !b.on())
+        terrainGroup_.select(b);
     if (const std::wstring f = v.overrideFile.empty() ? std::wstring(L"\x2014") : v.overrideFile; overrideFile_.text() != f) overrideFile_.setText(f);
     passages_.setOn(v.passagesOn);
     if (const std::wstring f = v.passagesFile.empty() ? std::wstring(L"\x2014") : v.passagesFile; passagesFile_.text() != f) passagesFile_.setText(f);
     accents_ = v.accents;
-    lastProject_.setOn(v.openLast), askStart_.setOn(v.askStartLocations), manyStarts_.setOn(v.manyStartLocations), updates_.setOn(v.checkUpdates), previews_.setOn(v.previews);
+    // Immersive mode: locked (disabled, "Locked") until the hidden extra unlocks it.
+    immersive_.setOn(v.immersiveUnlocked && v.immersive);
+    if (const std::wstring l = v.immersiveUnlocked ? L"Sounds and effects for edits on the map" : L"Locked"; immersive_.label() != l || immersive_.enabled() != v.immersiveUnlocked) {
+        immersive_.setLabel(l), immersive_.setEnabled(v.immersiveUnlocked);
+        immersive_.setTip(v.immersiveUnlocked ? L"Edits on the map make sounds, particles and pops" : L"A hidden extra unlocks this option");
+    }
+    lastProject_.setOn(v.openLast), lastSession_.setOn(v.openSession), tintIcons_.setOn(v.tintIcons), diagnostics_.setOn(v.diagnostics), askStart_.setOn(v.askStartLocations), manyStarts_.setOn(v.manyStartLocations), updates_.setOn(v.checkUpdates), previews_.setOn(v.previews);
+    smoothZoom_.setOn(v.smoothZoom), smoothPan_.setOn(v.smoothPan), keyHints_.setOn(v.keyHints);
     // The languages offered (rebuilt when they change), the chosen one.
     if (langChoices_.size() != v.languages.size() || !std::equal(langChoices_.begin(), langChoices_.end(), v.languages.begin(), [](int a, const auto& b) {
             return a == b.first;
@@ -491,6 +644,11 @@ void OptionsView::sync(const OptionsValues& v) {
         limitValue_[k] = v.unitLimit[k];
         if (!limit_[k].hasFocus() && limit_[k].text() != std::to_wstring(v.unitLimit[k])) limit_[k].setText(std::to_wstring(v.unitLimit[k]));
     }
+    collabNameValue_ = v.collabName, collabServerValue_ = v.collabServer;
+    if (!collabName_.hasFocus() && collabName_.text() != v.collabName) collabName_.setText(v.collabName);
+    if (!collabServer_.hasFocus() && collabServer_.text() != v.collabServer) collabServer_.setText(v.collabServer);
+    detailValue_ = v.detailedTiles;
+    if (!detail_.hasFocus() && detail_.text() != std::to_wstring(v.detailedTiles)) detail_.setText(std::to_wstring(v.detailedTiles));
     if (slider_.value() != v.volume) slider_.setValue(v.volume);
     auto pick = [](stardraft::kit::Dropdown& d, const int* values, size_t n, int value) {
         int at = -1;
@@ -498,15 +656,13 @@ void OptionsView::sync(const OptionsValues& v) {
             if (values[i] == value) at = int(i);
         if (d.value() != at) d.setValue(at);
     };
-    pick(simWorkers_, optionsview::kSimWorkers, std::size(optionsview::kSimWorkers), v.simWorkers);
-    pick(simGas_, optionsview::kSimGas, std::size(optionsview::kSimGas), v.simGas);
-    pick(simMinutes_, optionsview::kSimMinutes, std::size(optionsview::kSimMinutes), v.simMinutes);
-    if (simRace_.value() != v.simRace) simRace_.setValue(v.simRace);
     if (folder_.text() != v.projectsFolder) folder_.setText(v.projectsFolder);
     const std::wstring inst = v.installInUse.empty() ? std::wstring(L"\x2014") : v.installInUse;
     if (install_.text() != inst) install_.setText(inst);
     const std::wstring mod = v.cmbwFolder.empty() ? std::wstring(L"\x2014") : v.cmbwFolder;
     if (cmbw_.text() != mod) cmbw_.setText(mod);
+    const std::wstring hyp = v.hyperionFolder.empty() ? std::wstring(L"\x2014") : v.hyperionFolder;
+    if (hyperion_.text() != hyp) hyperion_.setText(hyp);
 }
 
 void OptionsView::paint(draw::Canvas& c) {
@@ -555,19 +711,20 @@ void OptionsView::paint(draw::Canvas& c) {
         parts_[part] = r;
         return r.right;
     };
-    // A segmented choice: one button for each choice, the chosen one Primary, 4 px apart.
+    // A segmented choice: one button for each choice, the chosen one Primary, joined (as the tool strip's choices).
     auto segmented = [&](int rowY, stardraft::kit::Button* bs, int n, const std::string& part) {
         int x = fx;
         for (int i = 0; i < n; ++i) {
             const int w = bs[i].preferredWidth(c);
             const draw::Rect r{x, fieldTop(rowY), x + w, fieldTop(rowY) + fieldH};
             place(bs[i], r, true);
+            bs[i].setJoined(i > 0, i < n - 1);
             parts_[part + "." + std::to_string(i)] = r;
-            x += w + scale(4);
+            x += w;
         }
     };
-    auto checkRow = [&](int rowY, stardraft::kit::CheckBox& cb, const std::string& part) {
-        const draw::Rect cr{x0, rowY, x0 + scale(24) + c.measure(cb.label()), rowY + rowH};  // as ui::check: the box and the label
+    auto checkRow = [&](int rowY, stardraft::kit::ChoiceBox& cb, const std::string& part, int indent = 0) {
+        const draw::Rect cr{x0 + indent, rowY, x0 + indent + scale(24) + c.measure(cb.label()), rowY + rowH};  // as ui::check: the box and the label
         place(cb, cr, true);
         parts_[part] = cr;
     };
@@ -579,7 +736,18 @@ void OptionsView::paint(draw::Canvas& c) {
     // Start.
     if (shown & optionsview::kStart) {
         header(L"Start");
-        checkRow(y, lastProject_, "lastproject");
+        label(L"Projects");  // (a label and its value, as the Maps row under it)
+        {
+            const draw::Rect cr{fx, y, fx + scale(24) + c.measure(lastProject_.label()), y + rowH};
+            place(lastProject_, cr, true);
+            parts_["lastproject"] = cr;
+        }
+        y += rowH;
+        {
+            const draw::Rect cr{fx, y, fx + scale(24) + c.measure(lastSession_.label()), y + rowH};
+            place(lastSession_, cr, true);
+            parts_["lastsession"] = cr;
+        }
         y += rowH;
         // Maps (.scm, .scx): the program a double-click opens them with (where the system lets the program say it).
         if (v.mapsRow) {
@@ -591,13 +759,10 @@ void OptionsView::paint(draw::Canvas& c) {
         y += pad;
     }
 
-    // Appearance.
-    if (shown & optionsview::kAppearance) {
-        header(L"Appearance");
-        label(L"Theme");
-        segmented(y, lightSeg_, v.systemTheme ? 3 : 2, "theme");
-        y += rowH;
-        // The language: a choice that applies at the next start (the names of the languages are in their own language).
+    // Language and sound: the language (a choice that applies at the next start; the names of the languages are in
+    // their own language) and the volume.
+    if (shown & optionsview::kLanguage) {
+        header(L"Language and sound");
         label(L"Language");
         {
             const draw::Rect box{fx, fieldTop(y), std::min<int>(colRight, fx + scale(260)), fieldTop(y) + fieldH};
@@ -609,19 +774,31 @@ void OptionsView::paint(draw::Canvas& c) {
             smallAt(restart_, x, y, "restart");
         }
         y += rowH;
-        note(fx, y - scale(4), L"The new language shows after a restart");
-        y += scale(20);
-        // Graphics (Windows): the driver that draws the program (a computer that stopped with an old video card's
-        // Direct3D 12, 0.8.5); the one in use under it.
-        if (v.gpuRow) {
-            label(L"Graphics");
-            segmented(y, gpuSeg_, 3, "graphics");
-            y += rowH;
-            note(fx, y - scale(4), shellTr(L"In use") + L": " + v.gpuInUse);  // (the driver and card: their names)
-            y += scale(20);
-            note(fx, y - scale(4), L"The change applies after a restart");
+        if (v.restartDue) {  // (only while the chosen language waits for a restart: Restart now is beside it)
+            note(fx, y - scale(4), L"The new language shows after a restart");
             y += scale(20);
         }
+        // The volume: its name and value, a slider.
+        {
+            const int rowH = scale(stardraft::kit::kRowH);  // a dense row, as the Data form's volume row
+            const int right = std::min<int>(colRight, fx + scale(260));
+            c.text({x0, y, x0 + labelW - scale(48), y + rowH}, L"Volume", kDim, draw::kMiddle);
+            c.text({x0 + labelW - scale(56), y, x0 + labelW - scale(4), y + rowH}, std::to_wstring(v.volume) + L"%", kText, draw::kMiddle | draw::kRight);
+            const int x1 = std::max(fx + scale(8) + scale(60), right - scale(8));
+            const draw::Rect area{fx + scale(8) - scale(8), y, x1 + scale(8), y + rowH};
+            place(slider_, area, true);
+            parts_["volume"] = area;
+            y += rowH;
+        }
+        y += pad;
+    }
+
+    // Appearance: the theme, the accent color, the units' icons.
+    if (shown & optionsview::kAppearance) {
+        header(L"Appearance");
+        label(L"Theme");
+        segmented(y, lightSeg_, v.systemTheme ? 3 : 2, "theme");
+        y += rowH;
         // The accent: the swatches (a ring around the chosen one and the one under the mouse).
         label(L"Accent color");
         {
@@ -646,19 +823,48 @@ void OptionsView::paint(draw::Canvas& c) {
                 note(fx + int(v.accents.size()) * (s + scale(8)) + scale(4), y + (rowH - scale(20)) / 2, v.accents[size_t(v.accent)].name);
         }
         y += rowH;
-        // The volume: its name and value, a slider.
+        label(L"Unit icons");
         {
-            const int rowH = scale(stardraft::kit::kRowH);  // a dense row, as the Data form's volume row
-            const int right = std::min<int>(colRight, fx + scale(260));
-            c.text({x0, y, x0 + labelW - scale(48), y + rowH}, L"Volume", kDim, draw::kMiddle);
-            c.text({x0 + labelW - scale(56), y, x0 + labelW - scale(4), y + rowH}, std::to_wstring(v.volume) + L"%", kText, draw::kMiddle | draw::kRight);
-            const int x1 = std::max(fx + scale(8) + scale(60), right - scale(8));
-            const draw::Rect area{fx + scale(8) - scale(8), y, x1 + scale(8), y + rowH};
-            place(slider_, area, true);
-            parts_["volume"] = area;
+            const draw::Rect cr{fx, y, fx + scale(24) + c.measure(tintIcons_.label()), y + rowH};
+            place(tintIcons_, cr, true);
+            parts_["tinticons"] = cr;
+        }
+        y += rowH;
+        if (kImmersiveMode) {
+            label(L"Immersive mode");
+            const draw::Rect cr{fx, y, fx + scale(24) + c.measure(immersive_.label()), y + rowH};
+            place(immersive_, cr, true);
+            parts_["immersive"] = cr;
             y += rowH;
         }
+        label(L"Status bar");
+        {
+            const draw::Rect cr{fx, y, fx + scale(24) + c.measure(keyHints_.label()), y + rowH};
+            place(keyHints_, cr, true);
+            parts_["keyhints"] = cr;
+        }
+        y += rowH;
         y += pad;
+    }
+
+    // Graphics and diagnostics: the driver that draws the program (Windows: a computer that stopped with an old video
+    // card's Direct3D 12, 0.8.5; the one in use under it), and the status bar's frames a second and memory.
+    if (shown & optionsview::kGraphics) {
+        header(L"Graphics and diagnostics");
+        if (v.gpuRow) {
+            label(L"Graphics");
+            segmented(y, gpuSeg_, 4, "graphics");
+            y += rowH;
+            note(fx, y - scale(4), shellTr(L"In use") + L": " + v.gpuInUse);  // (the driver and card: their names; a new choice shows here after a restart)
+            y += scale(20);
+        }
+        label(L"Diagnostics");
+        {
+            const draw::Rect cr{fx, y, fx + scale(24) + c.measure(diagnostics_.label()), y + rowH};
+            place(diagnostics_, cr, true);
+            parts_["diagnostics"] = cr;
+        }
+        y += rowH + pad;
     }
 
     // Reset: every program setting back to its default value, then StarDraft 2 starts again (a question first).
@@ -685,6 +891,19 @@ void OptionsView::paint(draw::Canvas& c) {
         y += scale(20) + pad;
     }
 
+    // Map view: the zoom and the jumps glide (they were in the View menu; set once and left).
+    if (shown & optionsview::kMapView) {
+        header(L"Map view");
+        label(L"Zoom and pan");
+        for (auto [cb, part] : {std::pair<stardraft::kit::CheckBox*, const char*>{&smoothZoom_, "smoothzoom"}, {&smoothPan_, "smoothpan"}}) {
+            const draw::Rect cr{fx, y, fx + scale(24) + c.measure(cb->label()), y + rowH};
+            place(*cb, cr, true);
+            parts_[part] = cr;
+            y += rowH;
+        }
+        y += pad;
+    }
+
     // Unit names: a unit with a custom name (the map's unit settings), in every list that names it.
     if (shown & optionsview::kUnitNames) {
         header(L"Unit names");
@@ -704,15 +923,11 @@ void OptionsView::paint(draw::Canvas& c) {
             label(k == 0 ? L"Standard maps" : L"EUD projects");
             const draw::Rect box{fx, fieldTop(y), std::min<int>(colRight, fx + scale(120)), fieldTop(y) + fieldH};
             place(limit_[k], box, true);
-            c.text({box.right + scale(6), y, box.right + scale(60), y + rowH}, L"units", kDim, draw::kMiddle);
             parts_[k == 0 ? "unitlimit.classic" : "unitlimit.eud"] = box;
             y += rowH;
         }
         note(x0, y - scale(4), L"StarCraft without mods takes at most 3400 units in a map.");
         y += scale(20) + pad;
-        header(L"Placing units");
-        checkRow(y, manyStarts_, "manystartlocations");
-        y += rowH + pad;
         header(L"Saving maps");
         checkRow(y, askStart_, "askstartlocations");
         y += rowH + pad;
@@ -768,82 +983,104 @@ void OptionsView::paint(draw::Canvas& c) {
         y += pad;
     }
 
-    // Simulate mining (experimental: Tools > Simulate mining).
-    if (shown & optionsview::kSimulation) {
-        header(L"Simulate mining");
-        const std::pair<const wchar_t*, std::pair<stardraft::kit::Dropdown*, const char*>> rows[] = {
-            {L"Workers on minerals at each base", {&simWorkers_, "sim.workers"}},
-            {L"Workers on gas", {&simGas_, "sim.gas"}},
-            {L"Measured game time", {&simMinutes_, "sim.minutes"}},
-            {L"Races", {&simRace_, "sim.races"}}};
-        for (const auto& [name, drop] : rows) {
-            label(name);
-            const draw::Rect box{fx, fieldTop(y), std::min<int>(colRight, fx + scale(300)), fieldTop(y) + fieldH};
-            place(*drop.first, box, true);
-            parts_[drop.second] = box;
-            y += rowH;
-        }
-        note(x0, y - scale(4), L"The first 30 game seconds are not measured: the workers get to their fields.");
-        y += scale(20) + pad;
-    }
-
-    // Plugins: an early preview (a line says so), each one loaded or not, what it does under it, and its
-    // settings while it is loaded. Cosmonarchy BW (the only switch for the mod's parts: maps open and are made as the
-    // mod's) and the mod's folder (core/cmbw.inc).
+    // Plugins: an early preview (a line says so), one loaded at a time or none (radio buttons), what each does under it,
+    // and the loaded one's settings. Cosmonarchy BW (the only switch for the mod's parts: maps open and are made as the
+    // mod's) and the mod's folder (core/cmbw.inc); Hyperion and its folder (core/hyperion.inc).
     if (shown & optionsview::kPlugins) {
         header(L"Plugins");
         c.text({x0, y, colRight, y + scale(20)}, L"Early feature preview: report the issues that you find", kText, draw::kMiddle | draw::kEllipsis);
         y += scale(20) + scale(6);
+        checkRow(y, noPlugin_, "plugin.none");
+        y += rowH;
         checkRow(y, cmbwPlugin_, "plugin.cmbw");
         y += rowH;
-        note(x0 + scale(24), y - scale(4), L"When loaded, maps open with the CMBW data, and new maps are CMBW maps");
+        note(x0 + scale(24), y - scale(4), L"Maps open with the CMBW data, and new maps are CMBW maps");
         y += scale(20);
-        if (v.gameMode != 1) y += pad;  // (the section's end: no folder row below)
-    }
-    if ((shown & optionsview::kPlugins) && v.gameMode == 1) {  // (the Cosmonarchy folder: only while it is loaded)
-        c.text({x0 + scale(24), y, x0 + labelW, y + rowH}, L"Cosmonarchy folder", kDim, draw::kMiddle | draw::kEllipsis);
-        const int cw = cmbwBrowse_.preferredWidth(c);
-        const draw::Rect cf{fx, fieldTop(y), colRight - cw - gap, fieldTop(y) + fieldH};
-        place(cmbw_, cf, true);
-        const int cy = buttonTop(y);
-        place(cmbwBrowse_, {colRight - cw, cy, colRight, cy + btnH}, true);
-        parts_["cmbwfolder"] = {colRight - cw, cy, colRight, cy + btnH};
-        y += rowH;
-        note(fx, y - scale(4),
-             !v.cmbwNext.empty() ? L"After a restart: " + v.cmbwNext
-             : v.cmbwOpen        ? std::wstring(L"The Prerelease or Release folder. A new folder is used after a restart")
-                                 : std::wstring(L"The Prerelease or Release folder"));
-        y += scale(20);
-        // ISOM terrain rules override: a terrain rules file over the built-in rules (the maps opened from then on).
-        checkRow(y, override_, "plugin.override");
-        y += rowH;
-        const int ow = overrideBrowse_.preferredWidth(c);
-        const draw::Rect of{x0 + scale(24), fieldTop(y), colRight - ow - gap, fieldTop(y) + fieldH};
-        place(overrideFile_, of, true);
-        const int oy = buttonTop(y);
-        place(overrideBrowse_, {colRight - ow, oy, colRight, oy + btnH}, true);
-        parts_["overridefile"] = {colRight - ow, oy, colRight, oy + btnH};
-        y += rowH;
-        note(x0 + scale(24), y - scale(4), L"Maps opened after a change use the file's terrain rules");
-        y += scale(20);
-        // Ramp and bridge mappings: a passages file for the Ramp brush and the Bridge tool (at once, in the open maps too;
-        // hidden with the tools: ids.inc).
-        if (kRampBridgeTools) {
-            checkRow(y, passages_, "plugin.passages");
+        if (v.gameMode == 1) {  // (the mod's settings, under it: only while it is loaded)
+            c.text({x0 + scale(24), y, x0 + labelW, y + rowH}, L"Cosmonarchy folder", kDim, draw::kMiddle | draw::kEllipsis);
+            const int cw = cmbwBrowse_.preferredWidth(c);
+            const draw::Rect cf{fx, fieldTop(y), colRight - cw - gap, fieldTop(y) + fieldH};
+            place(cmbw_, cf, true);
+            const int cy = buttonTop(y);
+            place(cmbwBrowse_, {colRight - cw, cy, colRight, cy + btnH}, true);
+            parts_["cmbwfolder"] = {colRight - cw, cy, colRight, cy + btnH};
             y += rowH;
-            const int pw = passagesBrowse_.preferredWidth(c);
-            place(passagesFile_, {x0 + scale(24), fieldTop(y), colRight - pw - gap, fieldTop(y) + fieldH}, true);
-            const int py = buttonTop(y);
-            place(passagesBrowse_, {colRight - pw, py, colRight, py + btnH}, true);
-            parts_["passagesfile"] = {colRight - pw, py, colRight, py + btnH};
-            y += rowH;
-            note(x0 + scale(24), y - scale(4), L"The Ramp brush and the Bridge tool use its ramps and bridges at once");
+            note(fx, y - scale(4),
+                 !v.cmbwNext.empty() ? L"After a restart: " + v.cmbwNext
+                 : v.cmbwOpen        ? std::wstring(L"The Prerelease or Release folder. A new folder is used after a restart.")
+                                     : std::wstring(L"The Prerelease or Release folder"));
             y += scale(20);
-        } else {
-            for (draw::View* v : {static_cast<draw::View*>(&passages_), static_cast<draw::View*>(&passagesFile_), static_cast<draw::View*>(&passagesBrowse_)})
-                if (v->visible()) v->setVisible(false);
+            // ISOM terrains: the game's only, the built-in mod terrains (deprecated) or a terrain rules file's, with its
+            // file and Browse under it (the maps opened from then on).
+            c.text({x0 + scale(24), y, colRight, y + rowH}, L"ISOM terrains", kDim, draw::kMiddle | draw::kEllipsis);
+            y += rowH;
+            checkRow(y, gameTerrains_, "plugin.gameterrains", scale(24));
+            y += rowH;
+            checkRow(y, builtinTerrains_, "plugin.builtin", scale(24));
+            y += rowH;
+            checkRow(y, fileTerrains_, "plugin.override", scale(24));
+            y += rowH;
+            const int ow = overrideBrowse_.preferredWidth(c);
+            const draw::Rect of{x0 + scale(48), fieldTop(y), colRight - ow - gap, fieldTop(y) + fieldH};
+            place(overrideFile_, of, true);
+            const int oy = buttonTop(y);
+            place(overrideBrowse_, {colRight - ow, oy, colRight, oy + btnH}, true);
+            parts_["overridefile"] = {colRight - ow, oy, colRight, oy + btnH};
+            y += rowH;
+            note(x0 + scale(48), y - scale(4), L"Maps opened after a change use the selected terrains");
+            y += scale(20);
+            // Ramp and bridge mappings: a passages file for the Ramp brush and the Bridge tool (at once, in the open maps too;
+            // hidden with the tools: ids.inc).
+            if (kRampBridgeTools) {
+                checkRow(y, passages_, "plugin.passages", scale(24));
+                y += rowH;
+                const int pw = passagesBrowse_.preferredWidth(c);
+                place(passagesFile_, {x0 + scale(48), fieldTop(y), colRight - pw - gap, fieldTop(y) + fieldH}, true);
+                const int py = buttonTop(y);
+                place(passagesBrowse_, {colRight - pw, py, colRight, py + btnH}, true);
+                parts_["passagesfile"] = {colRight - pw, py, colRight, py + btnH};
+                y += rowH;
+                note(x0 + scale(48), y - scale(4), L"The Ramp brush and the Bridge tool use its ramps and bridges at once");
+                y += scale(20);
+            } else {
+                for (draw::View* v : {static_cast<draw::View*>(&passages_), static_cast<draw::View*>(&passagesFile_), static_cast<draw::View*>(&passagesBrowse_)})
+                    if (v->visible()) v->setVisible(false);
+            }
+        }
+        checkRow(y, hyperionPlugin_, "plugin.hyperion");
+        y += rowH;
+        note(x0 + scale(24), y - scale(4), L"Maps open and save as .hxm too, up to 512 tiles a side, and test in Hyperion");
+        y += scale(20);
+        if (v.gameMode == 2) {  // (the Hyperion folder: only while it is loaded)
+            c.text({x0 + scale(24), y, x0 + labelW, y + rowH}, L"Hyperion folder", kDim, draw::kMiddle | draw::kEllipsis);
+            const int hw = hyperionBrowse_.preferredWidth(c);
+            place(hyperion_, {fx, fieldTop(y), colRight - hw - gap, fieldTop(y) + fieldH}, true);
+            const int hy = buttonTop(y);
+            place(hyperionBrowse_, {colRight - hw, hy, colRight, hy + btnH}, true);
+            parts_["hyperionfolder"] = {colRight - hw, hy, colRight, hy + btnH};
+            y += rowH;
+            note(fx, y - scale(4), v.hyperionFolder.empty() ? std::wstring(L"Not found: select the folder that has Hyperion.exe")
+                                                            : std::wstring(L"The folder that has Hyperion.exe"));
+            y += scale(20);
         }
         y += pad;
+    }
+
+    // Collaboration (File > Collaborative editing, sdl_collab.inc): the display name and the server.
+    if (shown & optionsview::kCollab) {
+        header(L"Collaborative editing (experimental)");
+        label(L"Display name");
+        place(collabName_, {fx, fieldTop(y), std::min<int>(colRight, fx + scale(240)), fieldTop(y) + fieldH}, true);
+        parts_["collabname"] = collabName_.frame();
+        y += rowH;
+        note(fx, y - scale(4), L"The name that the other people in a session see");
+        y += scale(20);
+        label(L"Server");
+        place(collabServer_, {fx, fieldTop(y), colRight, fieldTop(y) + fieldH}, true);
+        parts_["collabserver"] = collabServer_.frame();
+        y += rowH;
+        note(fx, y - scale(4), L"For new sessions. The default value is collab.stardraft.app.");
+        y += scale(20) + pad;
     }
 
     height_ = y + scroll_ - contentTop_;

@@ -39,6 +39,9 @@ void useInstall(const std::filesystem::path& install);
 // A terrain rules file (.isom, mods/terrain_rules.h) put over the built-in rules and the mod's own file when a
 // tileset loads (Program options > Plugins: ISOM terrain rules override); empty: none.
 void useTerrainOverride(const std::filesystem::path& file);
+// Off: the tilesets that load from now on have no built-in isometric terrains (the built-in rows, their repairs and the
+// mod's own terrains.isom): only the override's (Program options > Plugins > Built-in ISOM terrains). Default on.
+void useBuiltinTerrains(bool on);
 // On: the tilesets this thread loads leave the override out (the default rules: the shipped file and the built-in ones).
 void skipTerrainOverride(bool on);
 // On: the tilesets this thread loads leave the built-in repaired rows out (the repair probe starts from the rows themselves).
@@ -47,6 +50,9 @@ void skipRepairedRules(bool on);
 // Opens `data` on the CMBW files of `install` (findInstall): the loose mpq folder first, then the 1.16.1 MPQs
 // (patch_rt, BrooDat, StarDat). Unit types and sprites then come from the .datex files.
 bool open(GameData& data, const std::filesystem::path& install, std::string& error);
+// The game's own files only (its 1.16.1 MPQs beside the mod's install, none of the mod's): the original tilesets, for
+// comparing the mod's art with the game's.
+bool openGame(GameData& data, const std::filesystem::path& install, std::string& error);
 // The game's own tile groups of a tileset (era 0-7): its .cv5 in the StarCraft MPQs beside the install, without the
 // mod's (the mod's tileset adds groups past them, some with the game's edge codes). 0: not known.
 size_t gameTileGroups(int era);
@@ -60,6 +66,15 @@ struct UnitRanges {
     bool flyer = false, cliff = false;
 };
 bool unitRanges(const GameData& data, uint16_t unit, UnitRanges& out);
+// A sound by the mod's table: the sound's line of arr\sounds.txt (line n: the file of the sound n): its file under
+// sound\ in `data` ("" for none).
+std::string soundFile(const GameData& data, uint32_t sfx);
+// A unit's ready sound as the mod's program picks it: for most units units.datex's Ready Sound; for the units with
+// some ready sounds, one of them by `pick` (the program takes one at random); "" for none.
+std::string unitReadySound(const GameData& data, uint16_t unit, uint32_t pick = 0);
+// One of a unit's what sounds (the sounds for a click on it: units.datex's What Sound Start to What Sound End), by
+// `pick`; "" for none.
+std::string unitWhatSound(const GameData& data, uint16_t unit, uint32_t pick = 0);
 // The mod's height of a map tile (TILE or MTXM value), as it gives ground units range (Cosmonarchy-GPTP
 // TileHeight_extender): the minitiles' height (VF4 flags 0x6, plus the mod's own height in the flags' high byte) of the
 // walkable ones, summed and divided by 16, rounded; at most 127.
@@ -181,6 +196,29 @@ bool crigLooksLikeNote(const std::string& line);
 bool crigFits(const ClassicTriggers& t, const StringTable& strings);
 // The actions a trigger has once its command rows are Comments again (its action count when it has none).
 int crigActionCount(const ClassicTrigger& t);
+
+// The recolor CRIGs (recolor, recolor_loop_add: "recolor (r g b gamma saturation) ... <time>"), as the mod's exe plugin
+// reads and applies them (color_palette.cpp, trigger_parser.cpp). The plugin recolors each color of the game's palette
+// by its brightness ((r + g + b) / 3): one stop recolors all colors; 2 to 16 stops are a gradient from dark to bright.
+struct Recolor {
+    float r = 1, g = 1, b = 1;  // each channel's factor
+    float gamma = 1;             // a factor on all three
+    float saturation = 1;        // 0: gray, 1: the color as it is (the plugin's curve: above 1 it goes down again)
+};
+constexpr size_t kRecolorStops = 16;  // (the plugin's RecolorCap: more stops are not read)
+struct RecolorValue {
+    std::string command = "recolor";      // or recolor_loop_add
+    std::vector<Recolor> stops{Recolor{}};  // 1 to kRecolorStops, dark to bright
+    double seconds = 0;                   // the time to change to it (0: at once)
+};
+// A recolor line ("recolor (1 0.8 0.8 1 0.5) 2s"). False when it is no recolor line or a stop has not all 5 numbers. As
+// the plugin: past 16 stops and a time it cannot read, the time is 0.
+bool parseRecolorLine(const std::string& line, RecolorValue& out);
+// The line of a value, as parseRecolorLine reads it (numbers with up to 3 decimals; a whole number of seconds without
+// "s", others with it).
+std::string recolorLineText(const RecolorValue& v);
+// A color (0 to 255 each) after the recolor, as the plugin's set_palette_recolor gives it.
+void recolorRgb(const std::vector<Recolor>& stops, uint8_t& r, uint8_t& g, uint8_t& b);
 
 // An 8-bit PCX picture (the game's pictures: its palette at the end) as RGBA. False when it is not one.
 bool decodePcxRgba(const std::vector<uint8_t>& file, int& width, int& height, std::vector<uint8_t>& rgba);

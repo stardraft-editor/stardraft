@@ -1,3 +1,4 @@
+extern bool gShowStars;  // (core/stars_layer.inc: View > Graphics > Stars in space)
 // The Map workspace's command table and its camera and save (portable, core.inc): addCommand, zoomAt and fitMap, the
 // table's commands (registerMapCommands, the Mode menu and the View items' keys) and saveMapFile (File > Save). Each shell
 // calls registerMapCommands once at its start. The graphics quality (setGraphics) is here; the dock layout's save
@@ -6,9 +7,20 @@
 // The renderer draws in this quality and art (the shell's: shell_win32.inc, shell_sdl.inc; it needs no other editor type).
 void shellRendererGraphics(GraphicsQuality q, bool carbot);
 // The graphics quality and Carbot: the state, the renderer's (shellRendererGraphics), the palette's pictures.
+// View > In-game view: the view glides to the zoom at which the game's screen fills it; the view's middle stays.
+void gameViewFit(AppState& app) {
+    int w, h;
+    viewSize(w, h);
+    if (app.zoom <= 0 || w <= 0 || h <= 0) return;
+    mapViewGlideTo(app, std::min(w / gameViewW(app), h / kGameViewH), app.camX + w / 2.0f / app.zoom, app.camY + h / 2.0f / app.zoom);
+    app.gameView = true;  // (after the glide: its zoom is not one that sets it off)
+}
+
 void setGraphics(GraphicsQuality q, bool carbot) {
     AppState& app = shellState();
+    const float gameW = gameViewW(app);
     app.quality = q, app.carbot = carbot;
+    if (app.gameView && gameViewW(app) != gameW) gameViewFit(app);  // (the game's screen has another width with SD graphics)
     shellRendererGraphics(q, carbot);
     if (carbot) setMessage(L"Carbot (cartooned) graphics");
     shellPaletteChanged();
@@ -31,6 +43,8 @@ bool pathingLayerAreas();
 void pathingLayerToggle();
 void pathingLayerMode(bool areas);
 void fogToggle();  // View > Overlays > Fog of war (core/fog_layer.inc)
+extern bool gPsiPower;  // View > Overlays > Psi power (core/psi_power.inc)
+void psiPowerToggle();
 extern bool gResourceZones[2];  // View > Overlays > Invalid resource depot, node (core/resource_zones.inc)
 void resourceZonesToggle(int k);
 const std::vector<int>& paletteChosen();
@@ -70,6 +84,9 @@ bool showMapRevealersDialog(std::vector<uint8_t>& owners);
 #ifdef STARDRAFT_SIMULATION
 void simulateMiningCommand();  // (sdl_simulation.inc)
 void simulateCombatCommand();
+void simulateRushCommand();
+void simulateRushPointsCommand();
+void simCommand(int id);
 #endif
 void placeMapRevealersCommand() {
     AppState& app = shellState();
@@ -78,7 +95,7 @@ void placeMapRevealersCommand() {
     if (!showMapRevealersDialog(owners)) return;
     const int n = app.ed->placeMapRevealers(owners, 8);
     app.dirty = true;
-    setMessage(n ? L"Placed " + std::to_wstring(n) + L" map revealers" : std::wstring(tr(L"Nothing placed: each chosen player has a map revealer on every square")));
+    setMessage(n ? L"Placed " + std::to_wstring(n) + L" map revealers" : std::wstring(tr(L"Nothing placed: each selected player has a map revealer on every square")));
 }
 
 // Tools > Remove all map revealers: every Map Revealer, of every player. One undo step.
@@ -97,6 +114,14 @@ void pathingCheckCommand();
 void showUnitsList();   // View > Units list: the Unit properties window with the list (core/units_list.inc)
 
 void toggleCreep();  // View > Layers > Creep (core/creep_layer.inc)
+void mapLayersNew();  // (core/map_layers.inc)
+void mapLayersCurrentHide();
+void mapLayersSelectAll();
+void mapLayersCurrentLock();
+void mapLayersCurrentDuplicateLinked();
+void mapLayersCurrentMergeDown();
+void mapLayersSelectStep(int step);
+void mapLayersMoveStep(int step);
 void toggleProtectedLayer();  // View > Layers > Protected terrain (core/protected_layer.inc)
 void protectedTerrainSync();  // (core/protected_layer.inc)
 
@@ -114,6 +139,8 @@ void toggleLayer(int k) {
 
 void zoomAt(float factor, int sx, int sy) {
     AppState& app = shellState();
+    mapZoomGlideStop();
+    app.gameView = false;  // (a zoom ends View > In-game view)
     float wx, wy;
     toWorld(sx, sy, wx, wy);
     app.zoom = std::clamp(app.zoom * factor, 1.0f / 16, 16.0f);
@@ -122,11 +149,15 @@ void zoomAt(float factor, int sx, int sy) {
     app.dirty = true;
 }
 
+void mapPrefsIntoMap(Editor& ed, const fs::path& savedAs);  // (core/map_prefs.inc)
 // The save of the open map (File > Save and Save as): the Editor writes the file, then the title, the recent list and
 // the message follow. False, with the error text in err, when the file could not be written.
 bool saveMapFile(const fs::path& path, std::string& err) {
     AppState& app = shellState();
     if (!app.ed) return err = "No map is open.", false;
+    mapPrefsIntoMap(*app.ed, path);
+    bool cmbwMode();  // (core/cmbw.inc)
+    app.ed->setBroodWarSaves(cmbwMode());  // (the mod runs on the 1.16.1 engine: it does not open Remastered maps)
     if (!app.ed->save(path, err)) return false;
     protectedTerrainSync();  // (the protected terrain of the saved map: core/protected_layer.inc)
     updateTitle();
@@ -141,8 +172,9 @@ bool saveMapFileOf(const Editor* asked, const fs::path& path, std::string& err) 
     return saveMapFile(path, err);
 }
 
-// The start locations question before a save (shell_sdl.inc): 0 Place them, 1 Save anyway, 2 Cancel.
-int shellAskStartLocations(const std::wstring& text);
+// The start locations question before a save (shell_sdl.inc): 0 Place them, 1 Save anyway, 2 Cancel; noMore: Do not ask
+// again.
+int shellAskStartLocations(const std::wstring& text, bool* noMore);
 // The start locations question's text: the problems (startLocationProblems), and the offer.
 std::wstring startLocationsQuestion(const std::vector<std::string>& problems) {
     std::wstring text = std::wstring(tr(L"StarCraft will not start this map:")) + L"\r\n\r\n";
@@ -166,21 +198,29 @@ bool confirmTriggerComments() {
     if (problems.size() > 12) text += bullet + std::to_wstring(problems.size() - 12) + L" more" + nl;
     return shellAskTriggerComments(text) == 0;
 }
+void mapLayersOnBackground(const std::function<void()>& edit);  // (core/map_layers.inc)
 bool confirmStartLocations() {
     if (!confirmTriggerComments()) return false;
-    if (bool ask = true; prefs::flag(L"AskStartLocations", ask) && !ask) return true;  // (Program options > Saving maps: off)
     AppState& app = shellState();
     for (;;) {
+        if (bool ask = true; prefs::flag(L"AskStartLocations", ask) && !ask) return true;  // (Program options > Saving maps: off)
         if (!app.ed || !app.ed->isOpen()) return true;
         const std::vector<std::string> problems = app.ed->startLocationProblems();
         if (problems.empty()) return true;
-        const int r = shellAskStartLocations(startLocationsQuestion(problems));
+        bool noMore = false;
+        const int r = shellAskStartLocations(startLocationsQuestion(problems), &noMore);
         if (r == 2) return false;
-        if (r != 0) return true;  // Save anyway
-        const int n = app.ed->placeStartLocations();
+        if (noMore) prefs::setNumber(L"AskStartLocations", 0);  // (Program options > Saving maps turns it on again)
+        if (r != 0) {  // Save anyway
+            if (noMore) setMessage(L"A save does not ask about missing start locations. To ask again: Program options > Saving maps.");
+            return true;
+        }
+        int n = 0;
+        mapLayersOnBackground([&] { n = app.ed->placeStartLocations(); });  // (on the Background: core/map_layers.inc)
         app.dirty = true;
         setMessage(n ? L"Placed " + std::to_wstring(n) + L" start locations" : std::wstring(tr(L"No start location fits the map")));
         if (!n) return true;  // nothing fits: asking again would only show the same question
+        if (app.ed->startLocationProblems() == problems) return true;  // (none of them stayed: a layer refused them)
         // Some may still be missing (no spot for one player): the question comes again, with the rest.
     }
 }
@@ -263,6 +303,17 @@ void registerMapCommands() {
     addCommand(ID_MODE_DOODADS, "mode.doodads", L"&Doodads", "Mode", L"D", [] { setMode(Mode::Doodads); });
     addCommand(ID_MODE_SPRITES, "mode.sprites", L"&Sprites", "Mode", L"S", [] { setMode(Mode::Sprites); });
     addCommand(ID_MODE_LOCATIONS, "mode.locations", L"&Locations", "Mode", L"L", [] { setMode(Mode::Locations); });
+    addCommand(ID_MODE_LAYERS, "mode.layers", L"&Map layers", "Mode", L"Y", [] { setMode(Mode::Layers); });
+    addCommand(ID_LAYER_CMD, "layer.new", L"&New layer", "Mode/Layer", L"Ctrl+Alt+N", [] { mapLayersNew(); });
+    addCommand(ID_LAYER_CMD + 1, "layer.hide", L"&Hide or show", "Mode/Layer", L"Ctrl+Alt+H", [] { mapLayersCurrentHide(); });
+    addCommand(ID_LAYER_CMD + 2, "layer.lock", L"&Lock or unlock", "Mode/Layer", L"Ctrl+Alt+L", [] { mapLayersCurrentLock(); });
+    addCommand(ID_LAYER_CMD + 3, "layer.merge", L"&Merge down", "Mode/Layer", L"Ctrl+Alt+E", [] { mapLayersCurrentMergeDown(); });
+    addCommand(ID_LAYER_CMD + 9, "layer.duplicatelinked", L"Duplicate &linked", "Mode/Layer", L"Ctrl+Alt+D", [] { mapLayersCurrentDuplicateLinked(); });
+    addCommand(ID_LAYER_CMD + 8, "layer.selectall", L"&Select all layers", "Mode/Layer", L"Ctrl+Alt+A", [] { mapLayersSelectAll(); });
+    addCommand(ID_LAYER_CMD + 4, "layer.up", L"The layer &above", "Mode/Layer", L"Alt+PgUp", [] { mapLayersSelectStep(1); });
+    addCommand(ID_LAYER_CMD + 5, "layer.down", L"The layer &below", "Mode/Layer", L"Alt+PgDn", [] { mapLayersSelectStep(-1); });
+    addCommand(ID_LAYER_CMD + 6, "layer.moveup", L"Move &up", "Mode/Layer", L"Alt+Shift+PgUp", [] { mapLayersMoveStep(1); });
+    addCommand(ID_LAYER_CMD + 7, "layer.movedown", L"Move &down", "Mode/Layer", L"Alt+Shift+PgDn", [] { mapLayersMoveStep(-1); });
     // Mode > Terrain tools: the Terrain tool strip's choices, each with its key (Terrain mode first), and the next one
     // (Ctrl+Alt+T: kProgramKeys runs it, as before)
     static const struct {
@@ -298,6 +349,8 @@ void registerMapCommands() {
         if (shellState().showLocations) ++gLayerShows;
     },
                [] { return shellState().showLocations; });
+    addCommand(ID_VIEW_STARS, "view.stars", L"S&tars in space", "View", L"", [] { gShowStars = !gShowStars, shellState().dirty = true; },
+               [] { return gShowStars; });
     addCommand(ID_VIEW_GRID, "view.grid", L"Show &grid", "View", L"G", [] { shellState().showGrid = !shellState().showGrid, shellState().dirty = true; }, [] { return shellState().showGrid; });
     // View > Overlays > Unit vision and ranges: the ranges of the selected units in the Units mode, each kind on or off, or
     // all of them.
@@ -363,11 +416,13 @@ void registerMapCommands() {
     // View > Overlays > Turn off all overlays: the town areas, the fog of war, the pathing, the terrain flags and the ranges.
     addCommand(ID_RESOURCE_ZONES, "view.resourceDepot", L"Invalid resource &depot", "View/Resource distance", L"", [] { resourceZonesToggle(0); }, [] { return gResourceZones[0]; });
     addCommand(ID_RESOURCE_ZONES + 1, "view.resourceNode", L"Invalid resource &node", "View/Resource distance", L"", [] { resourceZonesToggle(1); }, [] { return gResourceZones[1]; });
+    addCommand(ID_VIEW_PSI_POWER, "view.psiPower", L"P&si power", "View/Psi power", L"", [] { psiPowerToggle(); }, [] { return gPsiPower; });
     addCommand(ID_OVERLAYS_OFF, "view.overlays.off", L"Turn &off all overlays", "View/Overlays off", L"", [] {
         if (gPath.towns) pathOverlayToggle(ID_VIEW_TOWNS);
         if (gShowFog) fogToggle();
         for (int k = 0; k < 2; ++k)
             if (gResourceZones[k]) resourceZonesToggle(k);
+        if (gPsiPower) psiPowerToggle();
         if (pathingLayerOn()) pathingLayerToggle();
         if (terrainFlagsView() != TerrainFlagsView(0)) terrainFlagsSet(terrainFlagsView());  // (the view again: off)
         gRangeKinds = 0;
@@ -389,8 +444,24 @@ void registerMapCommands() {
     addCommand(ID_REVEAL_PLACE, "edit.revealers.place", L"Place &map revealers\x2026", "Edit/Tools", L"", [] { placeMapRevealersCommand(); });
 #ifdef STARDRAFT_SIMULATION  // (experimental: sdl_simulation.inc)
     addCommand(ID_SIM_MINING, "edit.simulate.mining", L"Simulate melee &mining (experimental)", "Edit/Tools", L"Ctrl+Alt+M", [] { simulateMiningCommand(); });
+    addCommand(ID_SIM_RUSH, "edit.simulate.rush", L"Simulate r&ush distance (experimental)", "Edit/Tools", L"Ctrl+Alt+R", [] { simulateRushCommand(); });
+    addCommand(ID_SIM_RUSHPOINTS, "edit.simulate.rushpoints", L"Simulate rush distance between &two points\x2026 (experimental)", "Edit/Tools", L"",
+               [] { simulateRushPointsCommand(); });
+    // The bar's commands (Tools > Simulation; no key of their own in the map: the bar's keys are Space and Esc)
+    const std::tuple<int, const char*, const wchar_t*, const wchar_t*> bar[] = {
+        {ID_SIM_PLAY, "sim.play", L"&Play or pause", L""}, {ID_SIM_RESTART, "sim.restart", L"&Restart", L""},
+        {ID_SIM_SKIP, "sim.skip", L"S&kip to the end", L""}, {ID_SIM_SLOWER, "sim.slower", L"S&lower", L""},
+        {ID_SIM_FASTER, "sim.faster", L"&Faster", L""}, {ID_SIM_SETTINGS, "sim.settings", L"Simulation &settings", L""},
+        {ID_SIM_CLOSE, "sim.close", L"&Close the simulation", L""}};
+    for (const auto& [native, id, label, key] : bar) addCommand(native, id, label, "Edit/Simulation", key, [n = native] { simCommand(n); });
     addCommand(ID_SIM_COMBAT, "edit.simulate.combat", L"Simulate com&bat of the selected units (experimental)", "Edit/Tools", L"Ctrl+Alt+C", [] { simulateCombatCommand(); });
 #endif
+    addCommand(ID_EDIT_RESIZEMAP, "edit.resizeMap", L"Resi&ze map", "Edit/Tools", L"Ctrl+Shift+R", [] {
+        void mapResizeStart();  // (core/map_resize_mode.inc)
+        if (!shellState().ed || !shellState().ed->isOpen()) return;
+        if (gWorkspace != Workspace::Map) setWorkspace(Workspace::Map);
+        mapResizeStart();
+    });
     addCommand(ID_EDIT_SNAPGRID, "edit.snapToGrid", L"&Snap to the grid", "Edit/Tools", L"", [] {
         AppState& app = shellState();
         if (!canSnapToGrid(app)) return;
@@ -416,32 +487,69 @@ void registerMapCommands() {
         }
         setMessage(n ? L"Snapped " + std::to_wstring(n) + (n == 1 ? one : many) + L" to the grid"
                      : !why.empty() ? L"The doodads stay: " + widen(why)
-                                    : std::wstring(L"The selection is on the grid, or does not fit on it."));
+                                    : std::wstring(L"The selection is on the grid, or does not fit on it"));
         app.dirty = true;
     });
+    {  // Edit > Arrange: the selected units (Editor::arrangeSelection), in stardraft::Arrange's order
+        static const struct { const char* id; const wchar_t* label; } arrange[] = {
+            {"edit.arrange.left", L"Align &left"},        {"edit.arrange.center", L"Align &center"},     {"edit.arrange.right", L"Align &right"},
+            {"edit.arrange.top", L"Align &top"},          {"edit.arrange.middle", L"Align &middle"},     {"edit.arrange.bottom", L"Align &bottom"},
+            {"edit.arrange.spreadAcross", L"Equal spaces &across"}, {"edit.arrange.spreadDown", L"Equal spaces &down"},
+            {"edit.arrange.row", L"Arrange in a ro&w"},   {"edit.arrange.column", L"Arrange in a colum&n"},
+            {"edit.arrange.grid", L"Arrange in a &grid"}, {"edit.arrange.circle", L"Arrange in a c&ircle"}};
+        for (int k = 0; k < 12; ++k)
+            addCommand(ID_EDIT_ARRANGE + k, arrange[k].id, arrange[k].label, "Edit/Arrange", L"", [k] {
+                AppState& app = shellState();
+                if (!canArrange(app)) return;
+                const bool spread = k == int(Arrange::SpreadH) || k == int(Arrange::SpreadV);
+                const int n = app.ed->arrangeSelection(Arrange(k));
+                setMessage(n ? L"Moved " + std::to_wstring(n) + (n == 1 ? L" unit" : L" units")
+                             : spread && app.ed->selection().size() < 3 ? std::wstring(L"Equal spaces: select 3 units or more")
+                                                                        : std::wstring(L"The units are in their places, or do not fit there"));
+                app.dirty = true;
+            });
+    }
     addCommand(ID_REVEAL_REMOVE, "edit.revealers.removeAll", L"&Remove all map revealers", "Edit/Tools", L"", [] { removeMapRevealersCommand(); });
     addCommand(ID_CMBW_REPAIRISOM, "edit.cmbw.repairIsom", L"Try to repair the &ISOM", "Cosmonarchy", L"", [] { cmbwRepairIsomCommand(); });
     addCommand(ID_CMBW_CHECKCOMMENTS, "scen.cmbw.checkComments", L"&Check the CRIG commands", "Cosmonarchy", L"", [] { cmbwCheckCommentsCommand(); });
     addCommand(ID_CMBW_ISOMRULES, "tools.cmbw.isomRules", L"Custom isom &terrain editor\x2026", "Cosmonarchy", L"", [] { isomRulesShow(); });
+    addCommand(ID_CMBW_TERRAINMAPPER, "tools.cmbw.terrainMapper", L"&Mod terrain mapper\x2026", "Cosmonarchy", L"", [] { terrainMapperShow(); });
+    addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", L"", [] { recolorShow(); });
     if (kRampBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", L"", [] { passagesShow(); });
+    addCommand(ID_HYP_CHECK, "tools.hyperion.check", L"&Check the map in Hyperion", "Hyperion", L"", [] { hyperionCheckCommand(); });
+    addCommand(ID_HYP_TEST, "tools.hyperion.test", L"&Test in Hyperion (melee)", "Hyperion", L"", [] { hyperionTestCommand(false); });
+    addCommand(ID_HYP_TESTUMS, "tools.hyperion.testUms", L"Test in Hyperion (&Use Map Settings)", "Hyperion", L"", [] { hyperionTestCommand(true); });
     addCommand(ID_SCEN_PATHCHECK, "scen.checkPathing", L"Check &pathing (nooks and crannies)", "Scenario", L"", [] { pathingCheckCommand(); });
     // View: the camera. Ctrl with + or - (the layout's keys), and the number pad's + and -, are the map view's own keys:
     // the number row's - is player 11 (sdl_main_view.inc).
     addCommand(ID_VIEW_ZOOMIN, "view.zoomIn", L"Zoom &in", "View", L"Ctrl++", [] {
         int w, h;
         viewSize(w, h);
-        zoomAt(1.25f, w / 2, h / 2);
+        mapZoomGlideTo(shellState(), w / 2.0f, h / 2.0f, 1.25f, 16.0f);
     }, {}, false, false);
     addCommand(ID_VIEW_ZOOMOUT, "view.zoomOut", L"Zoom &out", "View", L"Ctrl+-", [] {
         int w, h;
         viewSize(w, h);
-        zoomAt(0.8f, w / 2, h / 2);
+        mapZoomGlideTo(shellState(), w / 2.0f, h / 2.0f, 0.8f, 16.0f);
     }, {}, false, false);
     addCommand(ID_VIEW_ZOOM100, "view.actualSize", L"&Actual size", "View", L"Ctrl+0", [] {
         if (gWorkspace == Workspace::Triggers) return trigZoomReset();  // the trigger pane back to its normal size
+        AppState& app = shellState();
         int w, h;
         viewSize(w, h);
-        zoomAt(1.0f / shellState().zoom, w / 2, h / 2);
+        if (app.zoom > 0) mapViewGlideTo(app, 1.0f, app.camX + w / 2.0f / app.zoom, app.camY + h / 2.0f / app.zoom);
     });
-    addCommand(ID_VIEW_FIT, "view.fit", L"&Fit map", "View", L"Ctrl+H", [] { fitMap(); });
+    addCommand(ID_VIEW_FIT, "view.fit", L"&Fit map", "View", L"Ctrl+H", [] { fitMapGlide(); });
+    // (off: the zoom, or a jump to a place, is there at once; a glide that is on stops)
+    addCommand(ID_VIEW_SMOOTHZOOM, "view.smoothZoom", L"S&mooth zoom", "View", L"", [] { shellState().smoothZoom = !shellState().smoothZoom, mapZoomGlideStop(), shellState().dirty = true; }, [] { return shellState().smoothZoom; });
+    addCommand(ID_VIEW_SMOOTHPAN, "view.smoothPan", L"Smooth &pan", "View", L"", [] { shellState().smoothPan = !shellState().smoothPan, mapZoomGlideStop(), shellState().dirty = true; }, [] { return shellState().smoothPan; });
+    // (on: the zoom at which the game's screen fills the view, the view's middle stays; a zoom after that sets
+    // it off: the wheel, a pinch, the zoom commands, Fit map)
+    addCommand(ID_VIEW_GAMEVIEW, "view.gameView", L"In-&game view (experimental)", "View", L"Ctrl+Shift+G", [] {
+        AppState& app = shellState();
+        if (app.gameView) app.gameView = false;
+        else gameViewFit(app);
+        app.dirty = true;
+    }, [] { return shellState().gameView; });
+    addCommand(ID_VIEW_KEYHINTS, "view.keyHints", L"Show &key hints", "View", L"", [] { shellState().keyHints = !shellState().keyHints, shellState().dirty = true, shellStatusChanged(); }, [] { return shellState().keyHints; });
 }

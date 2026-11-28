@@ -1,4 +1,5 @@
 #include "stardraft/editor.h"
+#include "stardraft/isom_core.h"
 
 #include <climits>
 #include <cstdlib>
@@ -21,9 +22,12 @@
 #include <iterator>
 #include <limits>
 #include <map>
+#include <map>
 #include <set>
 
 #include "stardraft/game_data.h"
+#include "stardraft/map_protection.h"
+#include "stardraft/mods/hyperion.h"
 #include "stardraft/new_map.h"
 #include "stardraft/ramps.h"  // (a terrain stroke's end fits the ramps again)
 #include "stardraft/terrain_gen.h"
@@ -63,10 +67,17 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
     };
     finishFiles();  // a map still being read: done with it first
     Bytes raw;
+    bool otherLocale = false;  // (the scenario of another locale: a protected map)
+    const bool hxm = hyperion::isHxm(path);  // (a Hyperion map: compiled to its CHK, its files read with it)
+    hyperion::HxmMap hx;
     bool archive = lower(path.extension().string()) != ".chk";
-    if (archive) {
+    if (hxm) {
+        if (!hyperion::readHxmFile(path, hx, error)) return false;
+        raw = std::move(hx.chk);
+        step("read the scenario");
+    } else if (archive) {
         // The scenario now; the other files (sounds can be megabytes) on a thread, ready when something needs them.
-        if (!readMapFile(path, raw, error)) return false;
+        if (!readMapChk(path, raw, error, &otherLocale)) return false;
         step("read the scenario");
     } else {
         std::ifstream in(path, std::ios::binary);
@@ -76,7 +87,9 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
         }
         raw.assign(std::istreambuf_iterator<char>(in), {});
     }
-    Chk chk = Chk::parse(raw);
+    ParseReport report;
+    Chk chk = Chk::parse(raw, &report);
+    const std::string protection = hxm ? std::string() : stardraft::mapProtection(chk, report, otherLocale);
     step("parse the scenario");
     uint16_t w = 0, h = 0;
     if (!readDimensions(chk, w, h) || !w || !h) {
@@ -92,11 +105,15 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
     chk_ = std::move(chk);
     files_.clear();
     filesError_.clear();
-    if (archive)
-        pendingFiles_ = std::async(std::launch::async, [path] {
+    unreadable_.clear();
+    pendingUnreadable_ = std::make_shared<std::vector<std::string>>();
+    if (hxm)
+        files_ = std::move(hx.files);
+    else if (archive)
+        pendingFiles_ = std::async(std::launch::async, [path, unreadable = pendingUnreadable_] {
             std::vector<ArchiveFile> files;
             std::string err;
-            if (!readMapFiles(path, files, err)) throw std::runtime_error(err);
+            if (!readMapFiles(path, files, err, {}, unreadable.get())) throw std::runtime_error(err);
             return files;
         });
     asArchive_ = archive;
@@ -104,6 +121,7 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
     undo_.clear();
     redo_.clear();
     protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
+    mapProtection_.clear();  // (open() sets it again)
     protectedChanged();
     selection_.clear();
     selectLocation(-1);
@@ -114,9 +132,12 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
         if (!tilesetError_.empty()) error += ": " + tilesetError_;
         return false;
     }
+    mapProtection_ = protection;
     open_ = true;
     modified_ = false;
     state_ = savedState_ = nextRevision();
+    loadMark_ = openMark_ = nextRevision();
+    openCheck_ = terrainCheck();
     return true;
 }
 
@@ -137,6 +158,7 @@ bool Editor::openChk(const Chk& chk, std::string& error) {
     undo_.clear();
     redo_.clear();
     protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
+    mapProtection_.clear();  // (open() sets it again)
     protectedChanged();
     selection_.clear();
     selectLocation(-1);
@@ -149,6 +171,8 @@ bool Editor::openChk(const Chk& chk, std::string& error) {
     open_ = true;
     modified_ = false;
     state_ = savedState_ = nextRevision();
+    loadMark_ = openMark_ = nextRevision();
+    openCheck_ = terrainCheck();
     return true;
 }
 
@@ -171,6 +195,7 @@ void Editor::finishFiles() const {
     if (!pendingFiles_.valid()) return;
     try {
         files_ = pendingFiles_.get();
+        if (pendingUnreadable_) unreadable_ = *pendingUnreadable_;
         // The archive holds the scenario too: the editor has its own.
         files_.erase(std::remove_if(files_.begin(), files_.end(), [](const ArchiveFile& f) { return lower(f.name) == lower(kChkArchivePath); }), files_.end());
     } catch (const std::exception& e) {
@@ -194,6 +219,7 @@ bool Editor::newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terr
     undo_.clear();
     redo_.clear();
     protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
+    mapProtection_.clear();  // (open() sets it again)
     protectedChanged();
     selection_.clear();
     selectLocation(-1);
@@ -207,6 +233,8 @@ bool Editor::newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terr
     error.clear();
     modified_ = false;
     state_ = savedState_ = nextRevision();
+    loadMark_ = openMark_ = nextRevision();
+    openCheck_ = terrainCheck();
     if (!open_) {
         error = "could not load tileset " + std::string(tilesetName(era_));
         if (!tilesetError_.empty()) error += ": " + tilesetError_;
@@ -217,6 +245,7 @@ bool Editor::newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terr
 bool Editor::newMapFromTerrain(const std::filesystem::path& path, std::string& error) {
     Editor src(data_);
     if (!src.open(path, error)) return false;
+    if (src.isProtectedMap()) return error = "The map is protected: its terrain cannot be copied", false;
     if (!newMap(src.width(), src.height(), src.era(), 1, error)) return false;
     for (const SectionName name : {SectionName("ISOM"), SectionName("TILE"), SectionName("MTXM"), SectionName("DD2 ")})
         if (const Section* s = src.chk_.find(name)) chk_.set(name, s->data);
@@ -227,7 +256,7 @@ bool Editor::newMapFromTerrain(const std::filesystem::path& path, std::string& e
     for (const MapSprite& s : src.sprites_)
         for (const Doodad& d : src.doodads_)
             if (const DoodadType* t = src.doodadTypes_.find(d.id);
-                t && (s.flags & SpriteFlag::DrawAsSprite) && t->overlaySprite == s.id && d.x == s.x && d.y == s.y) {
+                t && t->overlayIs(s) && d.x == s.x && d.y == s.y) {
                 overlays.push_back(s);
                 break;
             }
@@ -296,10 +325,15 @@ bool Editor::slotsSaved() const {
 
 Bytes Editor::savedChk() const {
     const Bytes game = gameSlots(), shown = editorSlots();
+    const Section* ver = chk_.find("VER ");
+    const bool broodWar = broodWarSaves_ && ver && ver->data.size() >= 2 && (ver->data[0] | (ver->data[1] << 8)) == 206;  // (setBroodWarSaves)
     // (not slotsSaved: the file may have the slots while the working copy has the page's)
-    if (const Section* ownr = chk_.find("OWNR"); ownr && ownr->data.size() >= 12 && std::equal(game.begin(), game.end(), ownr->data.begin()))
-        return chk_.serialize();
+    const Section* ownr = chk_.find("OWNR");
+    const bool slotsThere = ownr && ownr->data.size() >= 12 && std::equal(game.begin(), game.end(), ownr->data.begin());
+    if (slotsThere && !broodWar) return chk_.serialize();
     Chk out = chk_;
+    if (broodWar) out.set("VER ", Bytes{205, 0});
+    if (slotsThere) return out.serialize();
     out.set("OWNR", game);
     Bytes iown = shown;  // (IOWN has the type that the game's slot does not have: the page shows it after a reopen)
     if (const Section* s = chk_.find("IOWN"); s && s->data.size() >= 12) {
@@ -312,15 +346,23 @@ Bytes Editor::savedChk() const {
 }
 
 bool Editor::save(const std::filesystem::path& path, std::string& error) {
+    if (isProtectedMap()) return error = "The map is protected: StarDraft does not save it", false;
     const Bytes raw = savedChk();
     const Bytes slots = gameSlots();
     bool archive = lower(path.extension().string()) != ".chk";
-    if (archive) {
-        finishFiles();
-        if (!filesError_.empty()) {
-            error = filesError_ + " (saving would lose them)";
-            return false;
-        }
+    finishFiles();
+    if (archive && !filesError_.empty()) {
+        error = filesError_ + " (saving would lose them)";
+        return false;
+    }
+    if (filesError_.empty() && archiveFile(kLayersFile)) {  // (what the layers made: another editor's save differs)
+        const std::string check = terrainCheck();
+        setQuietArchiveFile(kLayersCheckFile, Bytes(check.begin(), check.end()));
+        openCheck_ = check;  // (the map as this save left it: the layers' check compares with it from now on)
+    }
+    if (hyperion::isHxm(path)) {
+        if (!hyperion::writeHxmFile(path, {raw, files_, {}}, error)) return false;
+    } else if (archive) {
         if (!writeMap(path, raw, files_, error)) return false;
     } else if (!writeFile(path, std::string_view(reinterpret_cast<const char*>(raw.data()), raw.size()), error)) {
         return false;
@@ -330,6 +372,13 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
     savedState_ = state_;
     savedSlots_ = slots;
     return true;
+}
+
+bool Editor::writeHxmCopy(const std::filesystem::path& path, std::string& error) const {
+    if (isProtectedMap()) return error = "The map is protected: StarDraft does not export it", false;
+    finishFiles();
+    if (!filesError_.empty()) return error = filesError_, false;
+    return hyperion::writeHxmFile(path, {savedChk(), files_, {}}, error);
 }
 
 void Editor::reloadTerrain() {
@@ -356,6 +405,7 @@ void Editor::buildModTable() {
         for (size_t i = 0; i < tileset_.modTerrains.size(); ++i) {
             const Tileset::ModTerrain& m = tileset_.modTerrains[i];
             extras.push_back({m.id, m.standIn, m.ground, uint16_t(i + 1), m.name, m.groundTemplate});
+            if (m.foreign()) continue;  // (another tileset's template: no twins; its stand-in only paints the map's own pass)
             const Tileset::ModTerrain* g = tileset_.modTerrain(m.ground);
             // (its ground's twins: each terrain with the ground's tiles inside and its template (the same game terrain
             // in the template and on the same one there: a rect where a twin meets its own ground is one game tile), at
@@ -371,6 +421,21 @@ void Editor::buildModTable() {
         }
         modTable_ = IsomTerrainTable::withExtras(*game, extras, std::max<uint16_t>(game->shapeEnd(), uint16_t(tiles->shapeCount())));
     }
+}
+
+const Tileset* Editor::templateTileset(uint8_t era) {
+    auto [it, fresh] = templateTilesets_.try_emplace(uint8_t(era & 7));
+    if (fresh) {
+        auto ts = std::make_unique<Tileset>();
+        std::string err;
+        if (ts->load(data_, uint16_t(era & 7), err) && !ts->groups.empty()) {
+            if (const UnitDataLoader* mod = data_.unitDataLoader(); mod && mod->gameTileGroups)  // (the game's groups: a mod's own have the same edges)
+                if (const size_t n = mod->gameTileGroups(era & 7); n && n < ts->groups.size()) ts->groups.resize(n);
+            ts->modTerrains.clear();
+            it->second = std::move(ts);
+        }
+    }
+    return it->second.get();
 }
 
 void Editor::useModTerrains(std::vector<Tileset::ModTerrain> terrains) {
@@ -408,6 +473,7 @@ void Editor::reload() {
     std::string err;
     isom_.setTileset(tileset_.groups.empty() ? nullptr : &tileset_);  // (its tiles: StarEdit's, through the terrain core)
     isom_.setTable(modTable_.get());
+    isom_.setTemplateTilesets([this](uint8_t e) { return templateTileset(e); });
     isomOk_ = isom_.load(chk_, err);
     isomRebuilt_ = false;
     if (!isomOk_ && (!chk_.find("ISOM") || chk_.find("ISOM")->data.empty()))  // no ISOM: made from the tiles, so isometric painting works
@@ -549,6 +615,30 @@ int Editor::repairIsomFromTiles(std::string& error) {
     return changed;
 }
 
+bool Editor::editTerrainSections(const std::function<void(Chk&)>& edit) {
+    if (!open_ || inStroke_) return false;
+    edit(chk_);
+    reloadTerrain();
+    std::string err;
+    isomOk_ = isom_.load(chk_, err);
+    modified_ = true;
+    state_ = nextRevision();
+    revision_ = nextRevision();
+    return true;
+}
+
+bool Editor::editSections(const std::function<void(Chk&)>& edit) {
+    if (!open_ || inStroke_) return false;
+    const std::vector<Unit> before = units_;
+    edit(chk_);
+    reload();
+    selection_ = selectionAfterRestore(before);  // (the same units stay selected: by serial, not by their places in the list)
+    modified_ = true;
+    state_ = nextRevision();
+    revision_ = nextRevision();
+    return true;
+}
+
 void Editor::commit(bool terrain) {
     lastRedo_.clear();  // a change: the cleared redo steps are gone for good
     modified_ = true;
@@ -585,6 +675,29 @@ int Editor::protectTiles(const std::vector<std::pair<int, int>>& cells, bool on)
     beginEdit();
     protected_ = std::move(mask);
     protectedChanged();
+    commit(false);
+    return changed;
+}
+
+std::vector<uint8_t> Editor::fogMask() const {
+    std::vector<uint8_t> mask(size_t(width_) * height_, 0xFF);
+    if (const Section* s = chk_.find("MASK")) std::copy_n(s->data.begin(), std::min(s->data.size(), mask.size()), mask.begin());
+    return mask;
+}
+
+int Editor::setFog(const std::vector<std::pair<int, int>>& cells, uint8_t players, bool on) {
+    if (!open_ || !players) return 0;
+    std::vector<uint8_t> mask = fogMask();
+    int changed = 0;
+    for (auto [x, y] : cells) {
+        if (x < 0 || y < 0 || x >= int(width_) || y >= int(height_)) continue;
+        uint8_t& v = mask[size_t(y) * width_ + size_t(x)];
+        const uint8_t to = on ? uint8_t(v | players) : uint8_t(v & ~players);
+        if (v != to) v = to, ++changed;
+    }
+    if (!changed) return 0;
+    beginEdit();
+    chk_.set("MASK", Bytes(mask.begin(), mask.end()));
     commit(false);
     return changed;
 }
@@ -733,6 +846,7 @@ void Editor::undo(size_t steps) {
     const std::vector<Unit> before = units_;
     for (size_t i = 0; i < steps && !undo_.empty(); ++i) undoOne();
     reload();
+    loadMark_ = nextRevision();
     selection_ = selectionAfterRestore(before);
     modified_ = state_ != savedState_;
 }
@@ -757,6 +871,7 @@ void Editor::redo(size_t steps) {
     const std::vector<Unit> before = units_;
     for (size_t i = 0; i < steps && !redo_.empty(); ++i) redoOne();
     reload();
+    loadMark_ = nextRevision();
     selection_ = selectionAfterRestore(before);
     modified_ = state_ != savedState_;
 }
@@ -862,10 +977,79 @@ void Editor::endStroke() { endStrokeStep(); }
 
 // --- Symmetry ------------------------------------------------------------------------------------
 
+std::pair<int, int> Editor::anchorOnGrid(int px, int py) const {
+    return {std::clamp(int(std::lround(px / 64.0)), 0, width_ / 2) * 64,  // (an odd width: its last grid point inside)
+            std::clamp(int(std::lround(py / 32.0)), 0, int(height_)) * 32};
+}
+
 void Editor::setSymmetryCenter(int px, int py) {
     if (px < 0 || py < 0) return void(symmetryX_ = symmetryY_ = -1);
-    symmetryX_ = std::clamp(int(std::lround(px / 64.0)), 0, width_ / 2) * 64;  // (an odd width: its last grid point inside)
-    symmetryY_ = std::clamp(int(std::lround(py / 32.0)), 0, int(height_)) * 32;
+    std::tie(symmetryX_, symmetryY_) = anchorOnGrid(px, py);
+}
+
+std::vector<std::pair<int, int>> Editor::symmetryAnchors() const {
+    std::vector<std::pair<int, int>> out{symmetryCenter()};
+    const int W = width_ * 32, H = height_ * 32;
+    for (const auto& a : moreAnchors_)  // (another map's size: those outside do nothing)
+        if (a.first <= W && a.second <= H) out.push_back(a);
+    return out;
+}
+
+int Editor::addSymmetryAnchor(int px, int py) {
+    const auto at = anchorOnGrid(px, py);
+    const auto now = symmetryAnchors();
+    if (int(now.size()) >= kMaxSymmetryAnchors || std::find(now.begin(), now.end(), at) != now.end()) return -1;
+    moreAnchors_.push_back(at);
+    return int(moreAnchors_.size());
+}
+
+// The place in moreAnchors_ of symmetryAnchors()'s index (those on this map), or -1.
+int Editor::moreAnchorOf(int index) const {
+    const int W = width_ * 32, H = height_ * 32;
+    for (int i = 0, on = 0; i < int(moreAnchors_.size()); ++i)
+        if (moreAnchors_[size_t(i)].first <= W && moreAnchors_[size_t(i)].second <= H && ++on == index) return i;
+    return -1;
+}
+
+void Editor::setSymmetryAnchor(int index, int px, int py) {
+    if (index == 0) return setSymmetryCenter(px, py);
+    if (const int at = moreAnchorOf(index); at >= 0) moreAnchors_[size_t(at)] = anchorOnGrid(px, py);
+}
+
+void Editor::removeSymmetryAnchor(int index) {
+    const int at = moreAnchorOf(index == 0 ? 1 : index);
+    if (index < 0 || at < 0) return;
+    if (index == 0) std::tie(symmetryX_, symmetryY_) = moreAnchors_[size_t(at)];  // (the next one is the center now)
+    moreAnchors_.erase(moreAnchors_.begin() + at);
+}
+
+// The map's middle for the anchor: the center's as symmetryCenter gives it, another one's on the grid.
+std::pair<int, int> Editor::anchorMiddle(int index) const {
+    return index == 0 ? std::pair(width_ * 16, height_ * 16) : anchorOnGrid(width_ * 16, height_ * 16);
+}
+
+bool Editor::canCenterSymmetryAnchor(int index) const {
+    const auto now = symmetryAnchors();
+    return index >= 0 && index < int(now.size()) && now[size_t(index)] != anchorMiddle(index);
+}
+
+bool Editor::centerSymmetryAnchor(int index) {
+    if (!canCenterSymmetryAnchor(index)) return false;
+    if (index == 0) symmetryX_ = symmetryY_ = -1;
+    else moreAnchors_[size_t(moreAnchorOf(index))] = anchorMiddle(index);
+    mergeSymmetryAnchors();
+    return true;
+}
+
+int Editor::mergeSymmetryAnchors() {
+    std::vector<std::pair<int, int>> seen{symmetryCenter()};
+    const size_t before = moreAnchors_.size();
+    std::erase_if(moreAnchors_, [&](const std::pair<int, int>& a) {
+        if (std::find(seen.begin(), seen.end(), a) != seen.end()) return true;
+        seen.push_back(a);
+        return false;
+    });
+    return int(before - moreAnchors_.size());
 }
 
 std::pair<int, int> Editor::symmetryCenter() const {
@@ -874,9 +1058,9 @@ std::pair<int, int> Editor::symmetryCenter() const {
     return {symmetryX_, symmetryY_};
 }
 
-std::pair<int, int> Editor::mirror(int px, int py, int which) const {
+std::pair<int, int> Editor::mirror(int px, int py, int which, std::pair<int, int> center) const {
     const double W = width_ * 32.0, H = height_ * 32.0;
-    const auto [cx, cy] = symmetryCenter();
+    const auto [cx, cy] = center;
     const double u = (px - cx) / W, v = (py - cy) / H;  // (the diagonals: in the map's proportions)
     switch (which) {
     case 0: return {2 * cx - px, py};  // left/right
@@ -887,11 +1071,11 @@ std::pair<int, int> Editor::mirror(int px, int py, int which) const {
     return {px, py};
 }
 
-std::pair<int, int> Editor::turnPoint(int px, int py, int k) const {
+std::pair<int, int> Editor::turnPoint(int px, int py, int k, std::pair<int, int> center) const {
     constexpr double kTau = 6.283185307179586;
     const double W = width_ * 32.0, H = height_ * 32.0;
     const double a = kTau * k / turns_, c = std::cos(a), s = std::sin(a);
-    const auto [cx, cy] = symmetryCenter();
+    const auto [cx, cy] = center;
     const double u = (px - cx) / W, v = (py - cy) / H;  // from the center, in the map's proportions
     return {int(std::lround(cx + (u * c - v * s) * W)), int(std::lround(cy + (u * s + v * c) * H))};
 }
@@ -920,13 +1104,18 @@ Symmetry Editor::symmetry() const {
 }
 
 // The places a point repeats at: the point, then every place the chosen mirrors and turns reach from it and from
-// each other (their group), at most kMaxSymmetricPlaces. A place outside the map is left out. Each carries whether
-// it is mirrored across a vertical or horizontal axis (a copy turned half way is turned both ways).
+// each other (their group) round the main anchor (the center), then that whole pattern again at each other anchor,
+// moved by the anchor's offset from the main one; at most kMaxSymmetricPlaces. A place outside the map is left out.
+// Each carries whether it is mirrored across a vertical or horizontal axis (a copy turned half way is turned both ways).
 std::vector<Editor::SymmetricPlace> Editor::symmetricPlaces(int px, int py, int margin) const {
     std::vector<SymmetricPlace> out;
     const double w = width_ * 32.0, h = height_ * 32.0;
     if (!w || !h) return out;
     const auto transforms = symmetrySuppressed_ ? std::vector<CopyTransform>{{}} : availableCopies();
+    if (transforms.size() == 1) return {{px, py}};
+    const auto anchors = symmetryAnchors();
+    const auto [cx, cy] = anchors.front();
+    std::vector<SymmetricPlace> pattern;
     for (size_t k = 0; k < transforms.size(); ++k) {
         const auto t = transforms[k];
         int terrain = k ? copyOptions_.terrain : -1;
@@ -941,14 +1130,25 @@ std::vector<Editor::SymmetricPlace> Editor::symmetricPlaces(int px, int py, int 
                 if (it->rawTile >= 0) rawTile = it->rawTile;
             }
         }
-        const double u = px / w - 0.5, v = py / h - 0.5;
-        const int x = int(std::lround((0.5 + t.a * u + t.b * v) * w));
-        const int y = int(std::lround((0.5 + t.c * u + t.d * v) * h));
-        if (x < -margin || y < -margin || x > w + margin || y > h + margin) continue;
-        if (std::any_of(out.begin(), out.end(), [&](const SymmetricPlace& p) { return std::abs(p.x - x) <= 1 && std::abs(p.y - y) <= 1; }))
-            continue;
+        const double u = (px - cx) / w, v = (py - cy) / h;
+        const int x = int(std::lround(cx + (t.a * u + t.b * v) * w));
+        const int y = int(std::lround(cy + (t.c * u + t.d * v) * h));
         const bool axial = std::abs(t.b) < 1e-6 && std::abs(t.c) < 1e-6;
-        out.push_back({x, y, t, terrain, axial && t.a < 0, axial && t.d < 0, rawTile});
+        pattern.push_back({x, y, t, terrain, axial && t.a < 0, axial && t.d < 0, rawTile});
+    }
+    for (const auto& [ax, ay] : anchors) {
+        for (auto p : pattern) {
+            p.x += ax - cx;
+            p.y += ay - cy;
+            if (!out.empty() || ax != cx || ay != cy) {
+                if (p.x < -margin || p.y < -margin || p.x > w + margin || p.y > h + margin) continue;
+                if (std::any_of(out.begin(), out.end(), [&](const SymmetricPlace& existing) {
+                        return std::abs(existing.x - p.x) <= 1 && std::abs(existing.y - p.y) <= 1;
+                    })) continue;
+            }
+            out.push_back(p);
+            if (out.size() == kMaxSymmetricPlaces) return out;
+        }
     }
     return out;
 }
@@ -1070,8 +1270,7 @@ void Editor::removeDoodads(const std::vector<int>& indices) {
             // Its overlay sprite: same sprite at the same spot.
             if (t->overlaySprite)
                 for (size_t s = 0; s < sprites_.size(); ++s)
-                    if ((sprites_[s].flags & SpriteFlag::DrawAsSprite) && sprites_[s].id == t->overlaySprite && sprites_[s].x == d.x &&
-                        sprites_[s].y == d.y) {
+                    if (t->overlayIs(sprites_[s]) && sprites_[s].x == d.x && sprites_[s].y == d.y) {
                         sprites_.erase(sprites_.begin() + long(s));
                         break;
                     }
@@ -1202,7 +1401,7 @@ bool Editor::spriteIsDoodadOverlay(int index) const {
     if (index < 0 || index >= int(sprites_.size())) return false;
     const MapSprite& s = sprites_[size_t(index)];
     for (const Doodad& d : doodads_)
-        if (const DoodadType* t = doodadTypes_.find(d.id); t && t->overlaySprite == s.id && d.x == s.x && d.y == s.y) return true;
+        if (const DoodadType* t = doodadTypes_.find(d.id); t && t->overlayIs(s) && d.x == s.x && d.y == s.y) return true;
     return false;
 }
 
@@ -1225,7 +1424,7 @@ int Editor::spriteAt(int x, int y, int radius) const {
         // A doodad's overlay goes with its doodad: not a sprite of its own here.
         bool overlay = false;
         for (const Doodad& d : doodads_)
-            if (const DoodadType* t = doodadTypes_.find(d.id); t && t->overlaySprite == s.id && d.x == s.x && d.y == s.y) overlay = true;
+            if (const DoodadType* t = doodadTypes_.find(d.id); t && t->overlayIs(s) && d.x == s.x && d.y == s.y) overlay = true;
         if (overlay) continue;
         const int dx = int(s.x) - x, dy = int(s.y) - y, d2 = dx * dx + dy * dy;
         if (d2 < bestD) bestD = d2, best = int(i);
@@ -1255,9 +1454,18 @@ bool Editor::moveSprite(int index, int x, int y) {
     return true;
 }
 
+namespace {
+// A doodad was just placed where its overlay sprite was removed before: placeDoodad's sprite (the last one) goes again.
+void dropPlacedOverlay(Chk& chk) {
+    std::vector<MapSprite> sprites = readSprites(chk);
+    if (!sprites.empty()) sprites.pop_back();
+    writeSprites(chk, sprites);
+}
+}  // namespace
+
 bool Editor::moveDoodad(int index, int x, int y, bool checkTerrain, std::string* reason) {
     if (index < 0 || index >= int(doodads_.size())) return false;
-    const Doodad d = doodads_[size_t(index)];
+    const Doodad d = layerDoodads()[size_t(index)];
     const DoodadType* t = doodadTypes_.find(d.id);
     if (!t) return false;
     const Chk before = chk_;
@@ -1274,17 +1482,13 @@ bool Editor::moveDoodad(int index, int x, int y, bool checkTerrain, std::string*
         if (reason) *reason = why;
         return false;
     }
+    if (d.noOverlay) dropPlacedOverlay(chk_);
     pushUndo(before);
     doodads_ = readDoodads(chk_);
     sprites_ = readSprites(chk_);
     commit(true);
     return true;
 }
-
-namespace {
-// The crossing of a grid (cell g, offset o) nearest to v that is inside 0 to size, and how far v is from the nearest line.
-int gridDistance(int v, int g, int o) { return std::abs(v - (int(std::lround(double(v - o) / g)) * g + o)); }
-}  // namespace
 
 bool Editor::moveDoodads(const std::vector<int>& indices, int dx, int dy, bool checkTerrain, std::string* reason) {
     return moveDoodadsBy(indices, [dx, dy](const Doodad&) { return std::pair(dx, dy); }, checkTerrain, reason);
@@ -1315,7 +1519,8 @@ bool Editor::moveDoodadsBy(const std::vector<int>& indices, const std::function<
         if (i >= 0 && i < int(doodads_.size())) idx.push_back(i);
     if (idx.empty()) return false;
     std::vector<Doodad> moving;
-    for (int i : idx) moving.push_back(doodads_[size_t(i)]);
+    const std::vector<Doodad> withFlags = layerDoodads();
+    for (int i : idx) moving.push_back(withFlags[size_t(i)]);
     const Chk before = chk_;
     const std::vector<Doodad> doodadsBefore = doodads_;
     const std::vector<MapSprite> spritesBefore = sprites_;
@@ -1330,6 +1535,7 @@ bool Editor::moveDoodadsBy(const std::vector<int>& indices, const std::function<
         if (doodadOverlaps(*t, tx, ty)) why = "overlaps another doodad";
         else if (!stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, d.owner, checkTerrain, &why) && why.empty()) why = "does not fit here";
         if (!why.empty()) break;
+        if (d.noOverlay) dropPlacedOverlay(chk_);
         doodads_ = readDoodads(chk_);
     }
     if (!why.empty()) {  // all or none: back as it was
@@ -1417,7 +1623,8 @@ int Editor::replaceDoodads(const std::vector<int>& indices, uint16_t id, bool ch
         if (i >= 0 && i < int(doodads_.size()) && doodads_[size_t(i)].id != id) idx.push_back(i);
     if (idx.empty()) return 0;
     std::vector<Doodad> old;
-    for (int i : idx) old.push_back(doodads_[size_t(i)]);
+    const std::vector<Doodad> withFlags = layerDoodads();
+    for (int i : idx) old.push_back(withFlags[size_t(i)]);
     const Chk before = chk_;
     removeDoodads(idx);
     int n = 0;
@@ -1428,7 +1635,7 @@ int Editor::replaceDoodads(const std::vector<int>& indices, uint16_t id, bool ch
             ++n;
         } else if (const DoodadType* ot = doodadTypes_.find(d.id)) {  // the new one does not fit: the old one again
             const int ox = (int(d.x) - ot->width * 16) / 32, oy = (int(d.y) - ot->height * 16) / 32;
-            stardraft::placeDoodad(chk_, *ot, tileset_, ox, oy, d.owner, false);
+            if (stardraft::placeDoodad(chk_, *ot, tileset_, ox, oy, d.owner, false) && d.noOverlay) dropPlacedOverlay(chk_);
         }
         doodads_ = readDoodads(chk_);
     }
@@ -1781,6 +1988,7 @@ bool Editor::applyTerrain(const std::vector<CornerValue>& asked, bool overPlaced
     std::vector<CornerValue> corners = asked;
     maskCorners(corners);
     if (corners.empty()) return false;
+    noteCorners(corners);
     if (const int kept = pinProtected(corners, kProtectMargin); kept >= 0) {
         if (!kept) return false;
         int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
@@ -2009,6 +2217,7 @@ bool Editor::paintBrush(int px, int py, uint16_t terrain, const Brush& brush, bo
         for (const auto& c : corners) x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
         nearProtected = protectedNear(x0, y0, x1, y1, kProtectMargin);
     }
+    if (useCore() && brush.starEdit() && !nearProtected && terrainMask_.empty()) noteCorners(corners);
     if (useCore() && brush.starEdit() && !nearProtected && terrainMask_.empty()) ok = applyCoreBrush(px, py, terrain, int(brush.size));
     else ok = applyTerrain(corners, true);
     if (own) endTerrainStroke();
@@ -2045,7 +2254,10 @@ int Editor::rerollTerrain(int px, int py, const Brush& brush, uint32_t seed) {
     // A terrain group: below 1024 in the game's tilesets (doodads after); a mod's terrains have groups after 1024 too
     // (Temple (Ruins)), so there the ISOM's own tile counts (tileFromIsom, below), not the group's number (GitHub #234).
     const bool mod = !tileset_.groupTerrains.empty();
-    auto terrainGroup = [&](uint16_t v) { return mod || (v >> 4) < 1024; };
+    auto terrainGroup = [&](uint16_t v) {  // (SC:R's newer doodads are before 1024: type 1)
+        const TileGroup* g = tileset_.groupFor(v);
+        return mod || ((v >> 4) < 1024 && !(g && g->type == 1));
+    };
     // CV5 field 8 (extra[1]) is a tile's top stack connection, field 10 (extra[3]) its bottom one.
     auto stacked = [&](int tx, int ty) {  // does (tx, ty) sit in a stack under (tx, ty - 1)?
         const TileGroup *up = group(tx, ty - 1), *me = group(tx, ty);
@@ -2065,7 +2277,14 @@ int Editor::rerollTerrain(int px, int py, const Brush& brush, uint32_t seed) {
     std::mt19937 rng(seed);
     std::set<std::pair<int, int>> done;  // stack tops already re-rolled
     int changed = 0;
+    std::vector<std::pair<int, int>> modRects;  // (a mod terrain's rects: its pieces placed again, below)
     for (auto [rx, ry] : rects) {
+        // A mod terrain's rect: its variants are the pieces of its set (a pair of tiles each; a group can have the halves
+        // of two rects), and the rows of a wall keep one: the pieces as the brush places them, from another seed.
+        if (mod && rx * 2 + 1 < w && isom_.modRect(rx, ry, tile.tiles[size_t(ry) * w + rx * 2], tile.tiles[size_t(ry) * w + rx * 2 + 1])) {
+            modRects.push_back({rx, ry});
+            continue;
+        }
         // Climb to the top of a cliff stack: its variant is what the pieces below repeat.
         int top = ry;
         while (top > 0 && stacked(rx * 2, top)) --top;
@@ -2077,12 +2296,12 @@ int Editor::rerollTerrain(int px, int py, const Brush& brush, uint32_t seed) {
         if (!g || !terrainGroup(tile.tiles[at]) || !terrainGroup(mtxm.tiles[at]) || (mod && mtxm.tiles[at] != tile.tiles[at])) continue;
         if (!isom_.tileFromIsom(chk_, tile, rx * 2, top)) continue;                       // and placed tiles theirs
         // (the new variant as the brush picks one (IsomTerrain's getRandomSubtile, as StarEdit): a common one (before the
-        // group's first empty megatile) most of the time, a rare one (after it) 1 time in 20; not the one there now. Each
+        // group's first empty megatile) most of the time, a rare one (after it) as detailedTileRoll picks; not the one there now. Each
         // pass over the same ground draws again: an even pick of all of them filled the ground with the rare ones)
         int common = 0, rare = 0;
         while (common < 16 && g->megatiles[size_t(common)]) ++common;
         while (common + rare + 1 < 16 && g->megatiles[size_t(common + rare + 1)]) ++rare;
-        const bool pickRare = rare > 0 && rng() % 20 == 0;
+        const bool pickRare = rare > 0 && detailedTileRoll(uint32_t(rng()));
         const int from = pickRare ? common + 1 : 0, to = pickRare ? common + 1 + rare : common;
         std::vector<int> subs;
         const int cur = tile.tiles[size_t(top) * w + rx * 2] & 15;
@@ -2105,13 +2324,33 @@ int Editor::rerollTerrain(int px, int py, const Brush& brush, uint32_t seed) {
             }
         }
     }
-    if (!changed) return 0;  // no undo step
-    beginEdit();             // in a stroke (a brush drag): the stroke's one step
     auto pack = [](const TerrainLayer& t) {
         Bytes out;
         for (uint16_t v : t.tiles) appendU16(out, v);
         return out;
     };
+    if (!modRects.empty()) {  // (on a copy of the tiles: no undo step when nothing changes)
+        Chk part;
+        for (SectionName n : {SectionName("DIM "), SectionName("ERA ")})
+            if (const Section* sec = chk_.find(n)) part.set(n, sec->data);
+        part.set("TILE", pack(tile)), part.set("MTXM", pack(mtxm));
+        isom_.rerollPieces(part, modRects, uint32_t(rng()));
+        const TerrainLayer nt = readTerrain(part, "TILE"), nm = readTerrain(part, "MTXM");
+        // (a protected tile or one under a doodad stays, and so does its rect column: the rows of a block keep one variant)
+        const size_t n = std::min({tile.tiles.size(), nt.tiles.size(), nm.tiles.size()});
+        std::set<int> kept;
+        for (size_t i = 0; i < n; ++i)
+            if ((nt.tiles[i] != tile.tiles[i] || nm.tiles[i] != mtxm.tiles[i]) &&
+                (tileProtected(int(i % size_t(w)), int(i / size_t(w))) || mtxm.tiles[i] != tile.tiles[i]))
+                kept.insert(int(i % size_t(w)) / 2);
+        for (size_t i = 0; i < n; ++i) {
+            if (nt.tiles[i] == tile.tiles[i] && nm.tiles[i] == mtxm.tiles[i]) continue;
+            if (kept.count(int(i % size_t(w)) / 2)) continue;
+            tile.tiles[i] = nt.tiles[i], mtxm.tiles[i] = nm.tiles[i], ++changed;
+        }
+    }
+    if (!changed) return 0;  // no undo step
+    beginEdit();             // in a stroke (a brush drag): the stroke's one step
     chk_.set("TILE", pack(tile));
     chk_.set("MTXM", pack(mtxm));
     commit(true);
@@ -2463,6 +2702,7 @@ int Editor::applyDabs(const std::vector<std::vector<CornerValue>>& dabs) {
     for (std::vector<CornerValue> dab : dabs) {
         maskCorners(dab);
         if (dab.empty()) continue;
+        noteCorners(dab);
         bool same = true;
         for (const auto& c : dab) same = same && isom_.terrainAt(c.x, c.y) == c.terrain;
         if (same) continue;
@@ -2581,19 +2821,25 @@ int Editor::replaceTerrain(uint16_t from, uint16_t to, const Rect* area, int are
 bool Editor::inSelectShape(const Rect& box, SelectShape shape, int px, int py) {
     const Rect r = box.normalized();
     if (shape == SelectShape::Rect) return r.contains(px, py);
-    if (shape == SelectShape::IsoRect || shape == SelectShape::IsoRectFlip) {
-        // (along the diamonds' edges: u and v count diamonds down to the right and down to the left)
-        const bool flip = shape == SelectShape::IsoRectFlip;
-        auto u = [](double x, double y) { return x / 64.0 + y / 32.0; };
-        auto v = [](double x, double y) { return y / 32.0 - x / 64.0; };
-        const double ax = flip ? r.right : r.left, bx = flip ? r.left : r.right, ay = r.top, by = r.bottom;
-        const double pu = u(px, py), pv = v(px, py), e = 1e-6;
-        return pu >= std::min(u(ax, ay), u(bx, by)) - e && pu <= std::max(u(ax, ay), u(bx, by)) + e &&
-               pv >= std::min(v(ax, ay), v(bx, by)) - e && pv <= std::max(v(ax, ay), v(bx, by)) + e;
+    if (shape == SelectShape::TileDiamond) {  // (the tile of the point, in the box's tiles)
+        if (!r.contains(px, py)) return false;
+        const int w = std::max(1, (r.right - r.left + 31) / 32), h = std::max(1, (r.bottom - r.top + 31) / 32);
+        const int col = (px - r.left) / 32, inset = tileDiamondInset(w, h, (py - r.top) / 32);
+        return col >= inset && col < w - inset;
     }
     const double hw = std::max(1.0, (r.right - r.left) / 2.0), hh = std::max(1.0, (r.bottom - r.top) / 2.0);
     const double dx = (px - (r.left + r.right) / 2.0) / hw, dy = (py - (r.top + r.bottom) / 2.0) / hh;
     return shape == SelectShape::Diamond ? std::abs(dx) + std::abs(dy) <= 1.0 : dx * dx + dy * dy <= 1.0;
+}
+
+int Editor::tileDiamondInset(int w, int h, int row) {
+    const int most = std::max(0, (w - 1) / 2);  // (the row keeps 1 tile, or 2 when w is even)
+    const int half = (h - 1) / 2;               // the rows above the middle row (or the two middle rows)
+    if (row < 0 || row >= h) return 0;
+    // 2 tiles a row from the top and the bottom row in: a box wider than that fills has its top and bottom rows wider
+    // (the top row's inset: 2 a row to the middle); a box taller has middle rows of the full width (the top row's inset:
+    // the most, so it is the narrowest)
+    return std::max(0, std::min(2 * half, most) - 2 * std::min(row, h - 1 - row));
 }
 
 std::vector<std::pair<int, int>> Editor::cornersInShape(const Rect& area, SelectShape shape) const {
@@ -2604,10 +2850,8 @@ std::vector<std::pair<int, int>> Editor::cornersInShape(const Rect& area, Select
     return cs;
 }
 
-bool Editor::copyTerrain(const Rect& area, bool withUnits, bool withDoodads, SelectShape shape, const std::function<bool(int, int)>& tileIn) {
-    if (!isomOk_) return false;
-    Rect r = area.normalized();
-    auto cs = cornersInShape(r, shape);
+std::vector<std::pair<int, int>> Editor::copyCorners(const Rect& area, SelectShape shape, const std::function<bool(int, int)>& tileIn) const {
+    auto cs = cornersInShape(area, shape);
     if (tileIn)  // (a corner: the tiles of the four rects round it, those on the map)
         std::erase_if(cs, [&](const std::pair<int, int>& c) {
             for (int y = c.second - 1; y <= c.second; ++y)
@@ -2615,11 +2859,19 @@ bool Editor::copyTerrain(const Rect& area, bool withUnits, bool withDoodads, Sel
                     if (x >= 0 && y >= 0 && x < width_ && y < height_ && !tileIn(x, y)) return true;
             return false;
         });
+    return cs;
+}
+
+bool Editor::copyTerrain(const Rect& area, bool withUnits, bool withDoodads, SelectShape shape, const std::function<bool(int, int)>& tileIn) {
+    if (!isomOk_) return false;
+    Rect r = area.normalized();
+    auto cs = copyCorners(r, shape, tileIn);
     if (cs.empty()) return false;
     // Origin: the top-left-most corner; offsets keep the corner lattice parity.
     int ox = cs.front().first, oy = cs.front().second;
     for (auto [x, y] : cs)
         if (y < oy || (y == oy && x < ox)) ox = x, oy = y;
+    terrainCopyOrigin_ = {ox, oy};
     TerrainClip clip;
     for (auto [x, y] : cs) clip.corners.push_back({x - ox, y - oy, isom_.terrainAt(x, y)});
     clip.width = r.right - r.left, clip.height = r.bottom - r.top;
@@ -2729,6 +2981,7 @@ bool Editor::pasteTerrain(int px, int py, bool correct) {
         if (!inStroke_) dropLastUndo();  // nothing changed (a stroke keeps its step)
         return false;
     }
+    noteCorners(corners);
     std::string err;
     isom_.store(chk_, err);
     restoreProtected(kept);
@@ -2861,7 +3114,7 @@ void Editor::resizeShift(int& shiftX, int& shiftY) {
 
 bool Editor::resizeMap(uint16_t width, uint16_t height, uint16_t era, int shiftX, int shiftY, uint16_t fill, std::string& error) {
     if (!isomOk_) return error = "the map's terrain has no ISOM data, so the size and tileset cannot change", false;
-    if (width < 16 || height < 16 || width > 256 || height > 256) return error = "the size must be 16 to 256 tiles", false;
+    if (width < 16 || height < 16 || width > 1024 || height > 1024) return error = "the size must be 16 to 1024 tiles", false;
     const IsomTerrainTable* oldTable = IsomTerrainTable::forEra(era_);
     const IsomTerrainTable* newTable = IsomTerrainTable::forEra(era);
     if (!oldTable || !newTable) return error = "unknown tileset", false;
@@ -2887,11 +3140,12 @@ bool Editor::resizeMap(uint16_t width, uint16_t height, uint16_t era, int shiftX
     const bool keepDoodads = era == era_;  // before reload() changes era_
     const int oldWidth = width_, oldHeight = height_;
     const std::optional<ProtectedBefore> kept = protectedBefore();
+    const std::vector<uint8_t> oldFog = fogMask();
     std::vector<MapSprite> sprites;  // the sprites that are not doodads' (the doodads bring theirs again)
     for (const MapSprite& s : sprites_) {
         bool overlay = false;
         for (const Doodad& d : oldDoodads)
-            if (const DoodadType* t = doodadTypes_.find(d.id); t && t->overlaySprite == s.id && d.x == s.x && d.y == s.y) overlay = true;
+            if (const DoodadType* t = doodadTypes_.find(d.id); t && t->overlayIs(s) && d.x == s.x && d.y == s.y) overlay = true;
         if (!overlay) sprites.push_back(s);
     }
     const int maxX = width * 32, maxY = height * 32;
@@ -2919,7 +3173,15 @@ bool Editor::resizeMap(uint16_t width, uint16_t height, uint16_t era, int shiftX
         }
         return error = err, false;
     }
-    chk_.set("MASK", Bytes(size_t(width) * height, 0xFF));
+    {
+        // The fog of war moves with the terrain; the new tiles are unexplored for all players.
+        Bytes mask(size_t(width) * height, 0xFF);
+        for (int y = 0; y < oldHeight; ++y)
+            for (int x = 0; x < oldWidth; ++x)
+                if (const int nx = x + dx * 2, ny = y + dy; nx >= 0 && ny >= 0 && nx < int(width) && ny < int(height))
+                    mask[size_t(ny) * width + size_t(nx)] = oldFog[size_t(y) * size_t(oldWidth) + size_t(x)];
+        chk_.set("MASK", std::move(mask));
+    }
     std::vector<Unit> units;
     for (Unit u : units_)
         if (inside(u.x + px, u.y + py)) u.x = uint16_t(u.x + px), u.y = uint16_t(u.y + py), units.push_back(u);
@@ -3438,295 +3700,6 @@ std::vector<int> Editor::unitsAt(int x, int y) const {
     return out;
 }
 
-// --- Selection -------------------------------------------------------------------------------------
-
-bool Editor::isSelected(int unit) const { return std::find(selection_.begin(), selection_.end(), unit) != selection_.end(); }
-void Editor::clearSelection() {
-    selection_.clear();
-    revision_ = nextRevision();
-}
-void Editor::select(int unit, bool add) {
-    if (!add) selection_.clear();
-    if (unit >= 0 && unit < int(units_.size()) && !isSelected(unit)) selection_.push_back(unit);
-    revision_ = nextRevision();
-}
-void Editor::toggleSelected(int unit) {
-    auto it = std::find(selection_.begin(), selection_.end(), unit);
-    if (it != selection_.end()) selection_.erase(it);
-    else if (unit >= 0 && unit < int(units_.size())) selection_.push_back(unit);
-    revision_ = nextRevision();
-}
-void Editor::selectRect(const Rect& rect, bool add) {
-    Rect r = rect.normalized();
-    if (!add) selection_.clear();
-    for (int i = 0; i < int(units_.size()); ++i)
-        if (pickable(i) && r.intersects(unitBox(units_[i])) && !isSelected(i)) selection_.push_back(i);
-    revision_ = nextRevision();
-}
-void Editor::selectAll() {
-    selection_.clear();
-    for (int i = 0; i < int(units_.size()); ++i)
-        if (pickable(i)) selection_.push_back(i);
-    revision_ = nextRevision();
-}
-
-int Editor::selectUnitsOfType(uint16_t type, int owner) {
-    selection_.clear();
-    for (int i = 0; i < int(units_.size()); ++i)
-        if (units_[size_t(i)].type == type && (owner < 0 || units_[size_t(i)].owner == owner)) selection_.push_back(i);
-    revision_ = nextRevision();
-    return int(selection_.size());
-}
-
-void Editor::deleteSelection() {
-    if (selection_.empty()) return;
-    beginEdit();
-    std::vector<int> idx = selection_;
-    std::sort(idx.rbegin(), idx.rend());
-    for (int i : idx) units_.erase(units_.begin() + i);
-    selection_.clear();
-    fixAddonLinks();  // a deleted building's add-on (or a deleted add-on's building) is not linked any more
-    writeUnits(chk_, units_);
-    commit(false);
-}
-
-std::vector<int> Editor::withLinkedAddons(std::vector<int> sel) const {
-    const size_t n = sel.size();
-    for (size_t k = 0; k < n; ++k) {
-        const Unit& b = units_[size_t(sel[k])];
-        if (!(b.links & UnitLink::Addon) || addonParent(b.type) >= 0) continue;  // a building with an add-on
-        for (int i = 0; i < int(units_.size()); ++i) {
-            const Unit& a = units_[size_t(i)];
-            if (a.serial == b.relatedSerial && (a.links & UnitLink::Addon) && addonParent(a.type) >= 0 &&
-                std::find(sel.begin(), sel.end(), i) == sel.end())
-                sel.push_back(i);
-        }
-    }
-    return sel;
-}
-
-void Editor::fixAddonLinks() {
-    auto find = [&](uint32_t serial) -> Unit* {
-        for (Unit& u : units_)
-            if (u.serial == serial) return &u;
-        return nullptr;
-    };
-    for (Unit& a : units_) {
-        if (!(a.links & UnitLink::Addon) || addonParent(a.type) < 0) continue;  // the add-ons
-        Unit* b = find(a.relatedSerial);
-        const bool ok = b && b->type == addonParent(a.type) && b->type < types_.size() && a.type < types_.size() &&
-                        addonSpot(types_[b->type], *b, types_[a.type]) == std::pair<int, int>{a.x, a.y};
-        if (ok) continue;
-        a.links &= uint16_t(~UnitLink::Addon), a.relatedSerial = 0;
-        if (b && b->relatedSerial == a.serial) b->links &= uint16_t(~UnitLink::Addon), b->relatedSerial = 0;
-    }
-    for (Unit& b : units_) {  // a building whose add-on is gone
-        if (!(b.links & UnitLink::Addon) || addonParent(b.type) >= 0) continue;
-        const Unit* a = find(b.relatedSerial);
-        if (!a || !(a->links & UnitLink::Addon) || a->relatedSerial != b.serial) b.links &= uint16_t(~UnitLink::Addon), b.relatedSerial = 0;
-    }
-}
-
-int Editor::moveSelection(int dx, int dy, bool correct) {
-    if (selection_.empty() || (!dx && !dy)) return 0;
-    std::vector<int> sel = withLinkedAddons(selection_);  // a building's add-on goes with it
-    std::sort(sel.begin(), sel.end());
-    std::vector<bool> selected(units_.size(), false);
-    for (int i : sel) selected[i] = true;
-    std::vector<Unit> others;  // the units that do not move
-    for (size_t i = 0; i < units_.size(); ++i)
-        if (!selected[i]) others.push_back(units_[i]);
-    std::vector<Unit> moved;
-    for (int i : sel) {
-        Unit u = units_[i];
-        u.x = uint16_t(std::clamp(int(u.x) + dx, 0, width_ * 32 - 1));
-        u.y = uint16_t(std::clamp(int(u.y) + dy, 0, height_ * 32 - 1));
-        if (u.type < types_.size()) snapToGrid(types_[u.type], u.x, u.y);
-        moved.push_back(u);
-    }
-    // A linked add-on moving with its building: on the building's add-on spot (the building may have stopped at the map's
-    // edge, where the add-on alone would have gone on).
-    for (size_t k = 0; k < sel.size(); ++k) {
-        const Unit& a = units_[size_t(sel[k])];
-        if (!(a.links & UnitLink::Addon) || addonParent(a.type) < 0) continue;
-        for (size_t j = 0; j < sel.size(); ++j)
-            if (units_[size_t(sel[j])].serial == a.relatedSerial && moved[j].type < types_.size() && a.type < types_.size()) {
-                const auto [ax, ay] = addonSpot(types_[moved[j].type], moved[j], types_[a.type]);
-                moved[k].x = uint16_t(std::clamp(ax, 0, width_ * 32 - 1)), moved[k].y = uint16_t(std::clamp(ay, 0, height_ * 32 - 1));
-            }
-    }
-    // As a group: the units keep their places to each other (as they were, also when they overlap).
-    bool fits = true;
-    if (!allowIllegalUnits_) {
-        const PlacementContext ctx = placementContext(&others);
-        for (const Unit& u : moved) fits = fits && placementOk(ctx, u);
-    }
-    if (!fits) {
-        if (!correct) return 0;  // refused: the units stay where they were
-        // Each unit to the nearest spot where it fits, checked against the others and the units already done.
-        std::vector<Unit> against = others;
-        for (size_t k = 0; k < sel.size(); ++k) {
-            std::optional<Unit> f = fitted(moved[k], true, against);
-            moved[k] = f ? *f : units_[sel[k]];  // no spot: it stays
-            against.push_back(moved[k]);
-        }
-    }
-    int count = 0;
-    for (size_t k = 0; k < sel.size(); ++k) count += moved[k].x != units_[sel[k]].x || moved[k].y != units_[sel[k]].y;
-    if (!count) return 0;
-    beginEdit();
-    for (size_t k = 0; k < sel.size(); ++k) units_[sel[k]] = moved[k];
-    fixAddonLinks();  // an add-on that did not keep its place on its building is not linked any more
-    writeUnits(chk_, units_);
-    commit(false);
-    return count;
-}
-
-int Editor::snapSelection(int gw, int gh, int ox, int oy) {
-    if (selection_.empty() || gw <= 0 || gh <= 0) return 0;
-    std::vector<int> sel = withLinkedAddons(selection_);  // a building's add-on goes with it
-    std::sort(sel.begin(), sel.end());
-    std::vector<bool> selected(units_.size(), false);
-    for (int i : sel) selected[size_t(i)] = true;
-    std::vector<Unit> others;  // the units that do not move
-    for (size_t i = 0; i < units_.size(); ++i)
-        if (!selected[i]) others.push_back(units_[i]);
-    std::vector<Unit> now, to;
-    for (int i : sel) now.push_back(units_[size_t(i)]);
-    to = now;
-    std::vector<std::vector<size_t>> groups;  // (a building and its linked add-on go together, or stay together)
-    std::vector<size_t> addons;
-    for (size_t k = 0; k < sel.size(); ++k) {
-        Unit& u = to[k];
-        if ((u.links & UnitLink::Addon) && addonParent(u.type) >= 0) {
-            addons.push_back(k);
-            continue;
-        }
-        groups.push_back({k});
-        if (u.type >= types_.size() || !types_[u.type].is(UnitFlag::Building)) {
-            u.x = uint16_t(gridCrossing(u.x, gw, ox, width_ * 32)), u.y = uint16_t(gridCrossing(u.y, gh, oy, height_ * 32));
-            continue;
-        }
-        // A building: the edges of its box on the grid's lines, on the tiles; only when that brings them nearer to a line
-        // (a grid between the tiles has no place for it: it stays, also when snapped again).
-        const int halfW = types_[u.type].placementWidth / 2, halfH = types_[u.type].placementHeight / 2;
-        Unit t = u;
-        t.x = uint16_t(std::clamp(gridCrossing(u.x - halfW, gw, ox, width_ * 32) + halfW, 0, width_ * 32 - 1));
-        t.y = uint16_t(std::clamp(gridCrossing(u.y - halfH, gh, oy, height_ * 32) + halfH, 0, height_ * 32 - 1));
-        snapToGrid(types_[u.type], t.x, t.y);
-        if (gridDistance(t.x - halfW, gw, ox) < gridDistance(u.x - halfW, gw, ox)) u.x = t.x;
-        if (gridDistance(t.y - halfH, gh, oy) < gridDistance(u.y - halfH, gh, oy)) u.y = t.y;
-    }
-    for (size_t k : addons)  // (with its building in the selection; alone it stays, and it stays linked)
-        for (size_t j = 0; j < sel.size(); ++j)
-            if (now[j].serial == now[k].relatedSerial && to[j].type < types_.size() && now[k].type < types_.size()) {
-                const auto [ax, ay] = addonSpot(types_[to[j].type], to[j], types_[now[k].type]);
-                to[k].x = uint16_t(std::clamp(ax, 0, width_ * 32 - 1)), to[k].y = uint16_t(std::clamp(ay, 0, height_ * 32 - 1));
-                for (std::vector<size_t>& g : groups)
-                    if (g[0] == j) g.push_back(k);
-            }
-    // Each one goes when it fits among all the others as they are then, so that no snap makes units overlap. Twice: one
-    // may leave the place that another one wants.
-    for (int pass = 0; pass < 2; ++pass)
-        for (const std::vector<size_t>& g : groups) {
-            bool differs = false;
-            for (size_t k : g) differs = differs || to[k].x != now[k].x || to[k].y != now[k].y;
-            if (!differs) continue;
-            bool fits = true;
-            if (!allowIllegalUnits_) {
-                std::vector<Unit> against = others;
-                for (size_t k = 0; k < now.size(); ++k)
-                    if (std::find(g.begin(), g.end(), k) == g.end()) against.push_back(now[k]);
-                for (size_t k : g) {
-                    fits = fits && placementOk(placementContext(&against), to[k]);
-                    against.push_back(to[k]);
-                }
-            }
-            if (fits)
-                for (size_t k : g) now[k] = to[k];
-        }
-    int count = 0;
-    for (size_t k = 0; k < sel.size(); ++k) count += now[k].x != units_[size_t(sel[k])].x || now[k].y != units_[size_t(sel[k])].y;
-    if (!count) return 0;
-    beginEdit();
-    for (size_t k = 0; k < sel.size(); ++k) units_[size_t(sel[k])] = now[k];
-    fixAddonLinks();  // an add-on that did not keep its place on its building is not linked any more
-    writeUnits(chk_, units_);
-    commit(false);
-    return count;
-}
-
-void Editor::copySelection() {
-    if (selection_.empty()) return;
-    clipboard_.clear();
-    long long cx = 0, cy = 0;
-    for (int i : selection_) cx += units_[i].x, cy += units_[i].y;
-    cx /= static_cast<long long>(selection_.size());
-    cy /= static_cast<long long>(selection_.size());
-    for (int i : selection_) {
-        Unit u = units_[i];
-        // Store offsets from the group center in x/y (as signed values packed into the fields).
-        u.x = uint16_t(int(u.x) - int(cx));
-        u.y = uint16_t(int(u.y) - int(cy));
-        u.relatedSerial = 0;
-        u.links = 0;
-        clipboard_.push_back(u);
-    }
-}
-
-void Editor::turnUnitClipboard(int turn, bool upDown) {
-    for (Unit& u : clipboard_) {
-        const int x = int16_t(u.x), y = int16_t(u.y);
-        const int nx = turn > 0 ? -y : turn < 0 ? y : upDown ? x : -x, ny = turn > 0 ? x : turn < 0 ? -x : upDown ? -y : y;
-        u.x = uint16_t(int16_t(nx)), u.y = uint16_t(int16_t(ny));
-    }
-}
-
-std::vector<Unit> Editor::pasteUnits(int x, int y) const {
-    std::vector<Unit> out, copies;
-    for (Unit u : clipboard_) {
-        const int nx = x + int16_t(u.x), ny = y + int16_t(u.y);
-        // (one start location for each player: a start location gets no symmetric copies, as placing gives it none)
-        const bool oneStart = u.type == 214 /* Start Location */ && !manyStartLocations_;
-        const auto pts = symmetricPoints(nx, ny);
-        for (size_t k = 0; k < (oneStart ? std::min<size_t>(pts.size(), 1) : pts.size()); ++k) {
-            Unit c = u;
-            c.x = uint16_t(std::clamp(pts[k].first, 0, width_ * 32 - 1));
-            c.y = uint16_t(std::clamp(pts[k].second, 0, height_ * 32 - 1));
-            if (c.type < types_.size()) snapToGrid(types_[c.type], c.x, c.y);
-            (k ? copies : out).push_back(c);
-        }
-    }
-    out.insert(out.end(), copies.begin(), copies.end());  // (the copy first: it gets the spots where it fits)
-    return out;
-}
-
-int Editor::paste(int x, int y, bool correct) {
-    if (clipboard_.empty()) return 0;
-    std::vector<Unit> all = units_;
-    SerialCounter serials(all);
-    for (const Unit& u : pasteUnits(x, y)) {
-        if (unitLimit_ > 0 && int(all.size()) >= unitLimit_) break;
-        std::optional<Unit> f = fitted(u, correct, all);
-        if (!f) continue;  // no spot where it fits: not pasted, as placing refuses
-        f->serial = serials.take();
-        all.push_back(*f);
-    }
-    const int count = int(all.size() - units_.size());
-    if (!count) {
-        selection_.clear();
-        revision_ = nextRevision();
-        return 0;
-    }
-    beginEdit();
-    selection_.clear();
-    for (size_t i = units_.size(); i < all.size(); ++i) selection_.push_back(int(i));
-    units_ = std::move(all);
-    writeUnits(chk_, units_);
-    commit(false);
-    return count;
-}
-
 // --- Doodads ---------------------------------------------------------------------------------------
 
 void Editor::doodadOrigin(const DoodadType& t, int x, int y, int& tileX, int& tileY) const {
@@ -3940,10 +3913,13 @@ bool Editor::copyTerrain(const Chk& from, std::string& error) {
     Chk before = chk_;
     // The doodads' overlay sprites (THG2, drawn as sprites at their doodad's place) go with the doodads: this map's
     // out, the other map's in; the other sprites stay.
-    auto overlay = [](const MapSprite& s, const std::vector<Doodad>& dds) {
-        if (!(s.flags & SpriteFlag::DrawAsSprite)) return false;
+    // (anyTypes: the doodads are of a tileset that is not this map's, so a unit at a doodad's place is its overlay)
+    auto overlay = [&](const MapSprite& s, const std::vector<Doodad>& dds, bool anyTypes = false) {
         for (const Doodad& d : dds)
-            if (d.x == s.x && d.y == s.y) return true;
+            if (d.x == s.x && d.y == s.y) {
+                if ((s.flags & SpriteFlag::DrawAsSprite) || anyTypes) return true;
+                if (const DoodadType* t = doodadTypes_.find(d.id); t && t->overlayIs(s)) return true;  // a unit (a door, a trap)
+            }
         return false;
     };
     std::vector<MapSprite> sprites;
@@ -3980,7 +3956,7 @@ bool Editor::copyTerrain(const Chk& from, std::string& error) {
     for (const MapSprite& s : readSprites(chk_))
         if (!overlay(s, ours) || overlay(s, stay)) sprites.push_back(s);
     for (const MapSprite& s : readSprites(from))
-        if (overlay(s, theirs)) sprites.push_back(s);
+        if (overlay(s, theirs, !sameTileset)) sprites.push_back(s);
     writeSprites(chk_, sprites);
     const std::optional<ProtectedBefore> kept = sameTileset ? protectedBefore() : std::nullopt;
     copySections(chk_, from, {"ERA ", "MTXM", "TILE", "ISOM"});
@@ -4148,6 +4124,19 @@ int Editor::locationAt(int x, int y) const {
     return best;
 }
 
+std::vector<int> Editor::locationsAt(int x, int y) const {
+    std::vector<std::pair<long long, int>> found;  // (the area, the location)
+    for (int i = 0; i < int(locations_.size()); ++i) {
+        if (!locationUsed(i)) continue;
+        const Rect r = locationRect(i);
+        if (r.contains(x, y)) found.push_back({1LL * (r.right - r.left) * (r.bottom - r.top), i});
+    }
+    std::sort(found.begin(), found.end());
+    std::vector<int> out;
+    for (const auto& f : found) out.push_back(f.second);
+    return out;
+}
+
 bool Editor::locationInverted(int i) const { return locationInvertedAxes(i) != 0; }
 int Editor::locationInvertedAxes(int i) const {
     if (i < 0 || i >= int(locations_.size())) return 0;
@@ -4253,7 +4242,38 @@ uint32_t Editor::colorRgb(int id) const {
     return colorIdRgb(id);
 }
 
+namespace {
+uint32_t le32At(const Bytes& d, size_t at) { return uint32_t(d[at]) | uint32_t(d[at + 1]) << 8 | uint32_t(d[at + 2]) << 16 | uint32_t(d[at + 3]) << 24; }
+// HXPL (a Hyperion map: the players from index 8, 4 bytes each: controller, race, force, color or 0xFF): its slots as
+// Hyperion reads it (version 1, 9 to 65 slots but 12, its size theirs); 0 when the map has none, or one Hyperion refuses.
+uint32_t hxplSlots(const Chk& chk) {
+    const Section* s = chk.find("HXPL");
+    if (!s || s->data.size() < 8) return 0;
+    const uint32_t n = le32At(s->data, 4);
+    return le32At(s->data, 0) == 1 && n >= 9 && n <= uint32_t(Editor::kMaxPlayerSlots) && n != 12 && s->data.size() == 8 + 4 * size_t(n - 8) ? n : 0;
+}
+// HXRG (each HXPL player's RGB color: set, r, g, b), when it agrees with HXPL's slots.
+const Bytes* hxrgFor(const Chk& chk, uint32_t slots) {
+    const Section* s = chk.find("HXRG");
+    if (!s || !slots || s->data.size() != 8 + 4 * size_t(slots - 8) || le32At(s->data, 0) != 1 || le32At(s->data, 4) != slots) return nullptr;
+    return &s->data;
+}
+void putLe32(Bytes& d, uint32_t v) {
+    for (int k = 0; k < 4; ++k) d.push_back(uint8_t(v >> (8 * k)));
+}
+}  // namespace
+
+int Editor::playerSlots() const {
+    const uint32_t n = hxplSlots(chk_);
+    return n > 12 ? int(n) : 12;
+}
+bool Editor::hyperionPlayers() const { return hxplSlots(chk_) != 0; }
+
 uint32_t Editor::playerRgb(int p) const {
+    if (p >= 8 && p != 11 && (p >= 12 || hyperionPlayers())) {  // (Hyperion's numbers)
+        const PlayerColor c = player(p).color;
+        return c.kind == PlayerColor::Custom ? c.rgb : hyperion::colorRgb(c.kind == PlayerColor::Id ? c.id : hyperion::defaultColor(p));
+    }
     if (p < 0 || p >= 8) return colorIdRgb(p == 11 ? 11 : p);
     const PlayerColor c = player(p).color;
     if (c.kind == PlayerColor::Custom) return c.rgb;
@@ -4277,12 +4297,29 @@ void Editor::syncColorRows() {
 
 Editor::Player Editor::player(int p) const {
     Player out;
-    if (p < 0 || p >= 12) return out;
-    const Bytes ownr = editorSlots();
-    const Bytes side = sectionOr(chk_, "SIDE", 12, 5), forc = sectionOr(chk_, "FORC", 20, 0);
-    out.controller = Controller(ownr[size_t(p)]);
-    out.race = Race(side[size_t(p)]);
-    if (p >= 8) return out;  // (players 9-12: no force, no color)
+    if (p < 0 || p >= playerSlots()) return out;
+    // A Hyperion map's player from index 8 (HXPL; HXRG its RGB color); 9-11 have the controller and the race of OWNR
+    // and SIDE, which HXPL repeats.
+    const uint32_t hx = hxplSlots(chk_);
+    const uint8_t* h = p >= 8 && p != 11 && uint32_t(p) < hx ? chk_.find("HXPL")->data.data() + 8 + 4 * size_t(p - 8) : nullptr;
+    if (p >= 12) {
+        out.controller = Controller(h[0]), out.race = Race(h[1]);
+    } else {
+        const Bytes ownr = editorSlots();
+        const Bytes side = sectionOr(chk_, "SIDE", 12, 5);
+        out.controller = Controller(ownr[size_t(p)]);
+        out.race = Race(side[size_t(p)]);
+    }
+    if (p >= 8) {  // (players 9-11 of a classic map and 12: no force, no color)
+        out.color = {PlayerColor::Id, uint8_t(hyperion::defaultColor(p)), 0};
+        if (!h) return out;
+        out.force = std::min<int>(h[2], 3);
+        if (h[3] != 0xFF) out.color.id = h[3];
+        if (const Bytes* rg = hxrgFor(chk_, hx); rg && (*rg)[8 + 4 * size_t(p - 8)])
+            out.color = {PlayerColor::Custom, 0, uint32_t((*rg)[9 + 4 * size_t(p - 8)]) << 16 | uint32_t((*rg)[10 + 4 * size_t(p - 8)]) << 8 | (*rg)[11 + 4 * size_t(p - 8)]};
+        return out;
+    }
+    const Bytes forc = sectionOr(chk_, "FORC", 20, 0);
     out.force = std::min<int>(forc[size_t(p)], 3);
     if (const Section* crgb = chk_.find("CRGB"); crgb && crgb->data.size() >= 32) {
         const uint8_t* d = crgb->data.data();
@@ -4310,7 +4347,60 @@ Editor::Force Editor::force(int f) const {
     return out;
 }
 
-void Editor::setPlayersAndForces(const std::vector<Player>& players, const std::vector<Force>& forces) {
+void Editor::setPlayersAndForces(const std::vector<Player>& players, const std::vector<Force>& forces, int slots) {
+    // A Hyperion map's players (HXPL, and HXRG when one has an RGB color): the players from index 8, made while a slot
+    // past 12, or a force or color of players 9 to 11, needs them. A color byte that was 0xFF (none: the player's own)
+    // stays so while the player keeps that color; under an RGB color the byte stays as it was.
+    const uint32_t hxBefore = hxplSlots(chk_);
+    const int slotsNow = playerSlots();
+    const int slotsAfter = slots < 0 ? slotsNow : slots > 12 ? std::min(slots, kMaxPlayerSlots) : 12;
+    auto playerAt = [&](int s) {
+        if (s < int(players.size())) return players[size_t(s)];
+        if (s < slotsNow) return player(s);
+        return Player{Controller::Human, Race::UserSelect, 0, {PlayerColor::Id, uint8_t(hyperion::defaultColor(s)), 0}};  // (a new player)
+    };
+    bool needHx = slotsAfter > 12;
+    for (int p = 8; p < 11 && !needHx; ++p) {
+        const Player pl = playerAt(p);
+        needHx = pl.force != 0 || !(pl.color == PlayerColor{PlayerColor::Id, uint8_t(hyperion::defaultColor(p)), 0});
+    }
+    Bytes hxpl, hxrg;
+    if (needHx) {
+        const uint32_t n = slotsAfter > 12 ? uint32_t(slotsAfter) : 11;
+        const Section* old = hxBefore ? chk_.find("HXPL") : nullptr;
+        putLe32(hxpl, 1), putLe32(hxpl, n), putLe32(hxrg, 1), putLe32(hxrg, n);
+        bool anyRgb = false;
+        for (uint32_t s = 8; s < n; ++s) {
+            if (s == 11) {  // (the neutral player's entry)
+                putLe32(hxpl, 0), putLe32(hxrg, 0);
+                continue;
+            }
+            const Player pl = playerAt(int(s));
+            const uint8_t was = old && s < hxBefore ? old->data[8 + 4 * size_t(s - 8) + 3] : 0xFF;
+            uint8_t color = was;
+            if (pl.color.kind == PlayerColor::Id) color = pl.color.id == hyperion::defaultColor(int(s)) && was == 0xFF ? 0xFF : pl.color.id;
+            hxpl.push_back(uint8_t(pl.controller)), hxpl.push_back(uint8_t(pl.race));
+            hxpl.push_back(uint8_t(std::clamp(pl.force, 0, 3))), hxpl.push_back(color);
+            const bool rgb = pl.color.kind == PlayerColor::Custom;
+            hxrg.push_back(rgb ? 1 : 0);
+            for (int k = 2; k >= 0; --k) hxrg.push_back(rgb ? uint8_t(pl.color.rgb >> (8 * k)) : 0);
+            anyRgb |= rgb;
+        }
+        if (!anyRgb) hxrg.clear();
+    }
+    setPlayersAndForcesClassic(players, forces, [&] {
+        if (needHx) {
+            chk_.set("HXPL", std::move(hxpl));
+            if (!hxrg.empty()) chk_.set("HXRG", std::move(hxrg));
+            else if (hxBefore) chk_.remove("HXRG");
+        } else if (hxBefore) {
+            chk_.remove("HXPL"), chk_.remove("HXRG");
+        }
+    });
+}
+
+void Editor::setPlayersAndForcesClassic(const std::vector<Player>& players, const std::vector<Force>& forces,
+                                        const std::function<void()>& alsoInStep) {
     // Colors: COLR and CRGB change only when a color changes (a map saved unchanged keeps its bytes); CRGB is there
     // only when a color needs it (random, the player's choice, RGB, or ids 12 and up): else it goes, and the lobby has
     // the map's colors again.
@@ -4377,14 +4467,15 @@ void Editor::setPlayersAndForces(const std::vector<Player>& players, const std::
     chk_.set("OWNR", std::move(ownr));
     chk_.set("SIDE", std::move(side));
     chk_.set("FORC", std::move(forc));
+    if (alsoInStep) alsoInStep();
     commit(false);
 }
 
 void Editor::setPlayer(int p, const Player& pl) {
-    if (p < 0 || p >= 12) return;
+    if (p < 0 || p >= playerSlots()) return;
     std::vector<Player> players;
     std::vector<Force> forces;
-    for (int i = 0; i < 12; ++i) players.push_back(i == p ? pl : player(i));
+    for (int i = 0; i < playerSlots(); ++i) players.push_back(i == p ? pl : player(i));
     for (int i = 0; i < 4; ++i) forces.push_back(force(i));
     setPlayersAndForces(players, forces);
 }
@@ -4650,6 +4741,587 @@ const ArchiveFile* Editor::archiveFile(const std::string& name) const {
     return nullptr;
 }
 
+bool Editor::composeLayers(const Bytes& base, LayerStack& stack, std::vector<std::pair<int, int>>* fitted, bool hold, const std::vector<uint16_t>* keepTiles, int activeLayer) {
+    std::vector<std::pair<std::string, Bytes>> sections;
+    if (!unpackLayerBase(base, sections)) return false;
+    // (the map as it is: where the corners stay, the tiles stay, so that the terrain's random tiles do not change with
+    // each edit. TILE: without the doodads' tiles.)
+    const IsomGrid lastGrid = layerHeld_ ? layerHeld_->first : isom_;
+    const bool hadGrid = isomOk_;
+    const TerrainLayer lastTiles = layerHeld_ ? layerHeld_->second : layerTileSection();
+    if (hold) layerHeld_ = {lastGrid, lastTiles};
+    else layerHeld_.reset();
+    const std::optional<ProtectedBefore> kept = protectedBefore();
+    for (auto& [name, data] : sections) chk_.set(layerSectionName(name), std::move(data));
+    chk_.set("UNIT", {}), chk_.set("DD2 ", {}), chk_.set("THG2", {});
+    const std::vector<int> selectedUnits = selection_;
+    reload();
+    const TerrainLayer baseTiles = readTerrain(chk_, "MTXM");
+    const int w = int(width_) * 32, h = int(height_) * 32;
+    std::map<std::pair<int, int>, uint16_t> asked;
+    const IsomGrid under = isom_;  // (the Background's: the corners that no layer has keep their terrain, but for the edges)
+    if (isomOk_) {
+        const TerrainLayer before = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");
+        for (const MapLayer& l : stack.layers) {
+            if (!l.visible) continue;
+            // (each terrain in turn, fitted to the ones before: two terrains that cannot touch are never both locked)
+            std::map<uint16_t, std::vector<CornerValue>> byTerrain;
+            for (const auto& [at, terrain] : l.corners)
+                if (isom_.isCorner(at.first, at.second)) {
+                    byTerrain[terrain].push_back({at.first, at.second, terrain});
+                    asked[at] = terrain;
+                }
+            for (const auto& [terrain, corners] : byTerrain) isom_.apply(corners);
+        }
+        std::string err;
+        isom_.store(chk_, err);
+        if (!tileset_.groupTerrains.empty()) sprinkleModTiles(before);
+    }
+    // A tile of both tile sections.
+    const auto setTile = [&](int tx, int ty, uint16_t tile) {
+        const size_t at = (size_t(ty) * width_ + size_t(tx)) * 2;
+        for (const SectionName name : {SectionName("MTXM"), SectionName("TILE")})
+            if (Section* s = chk_.find(name); s && at + 1 < s->data.size()) s->data[at] = uint8_t(tile), s->data[at + 1] = uint8_t(tile >> 8);
+    };
+    for (const MapLayer& l : stack.layers)  // (also a hidden layer's: they are not the terrain's)
+        for (const auto& [at, tile] : l.tiles) layerPlaced_.insert(at);
+    if (hadGrid && isomOk_ && lastTiles.tiles.size() == baseTiles.tiles.size())
+        for (int ry = 0; ry < int(height_); ++ry)
+            for (int rx = 0; rx * 2 < int(width_); ++rx) {
+                bool same = true, background = true;
+                // (the rect's corners and those around them: an edge's tiles depend on them too)
+                for (int cy = ry - 1; same && cy <= ry + 2; ++cy)
+                    for (int cx = rx - 1; same && cx <= rx + 2; ++cx) {
+                        same = lastGrid.terrainAt(cx, cy) == isom_.terrainAt(cx, cy);
+                        background = background && under.terrainAt(cx, cy) == isom_.terrainAt(cx, cy);
+                    }
+                if (!same || background) continue;  // (where the Background shows: its own tiles)
+                for (int tx = rx * 2; tx <= rx * 2 + 1 && tx < int(width_); ++tx) {
+                    const uint16_t last = lastTiles.tiles[size_t(ry) * width_ + size_t(tx)];
+                    if (last && !layerPlaced_.count({tx, ry})) setTile(tx, ry, last);  // (not a null tile: a cut's goes away)
+                }
+            }
+    if (keepTiles && isomOk_ && keepTiles->size() == baseTiles.tiles.size()) {
+        // The other layers' tiles as they were, while a rect keeps its shape. A cliff is a stack of rects with one variant:
+        // from the top down, a rect takes the tile that fits under the rect above as it is now; when no tile of its shape
+        // does, the stack is the new tiles, all of it. (The new tiles fit together: IsomGrid::store.)
+        const TerrainLayer now = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");
+        const IsomTiles* tiles = IsomTiles::forTileset(tileset_);
+        const std::map<std::pair<int, int>, uint16_t>* own = activeLayer >= 0 && activeLayer < int(stack.layers.size()) ? &stack.layers[size_t(activeLayer)].corners : nullptr;
+        if (tiles && now.tiles.size() == keepTiles->size()) {
+            const int tw = int(width_), th = int(height_);
+            const auto sameShape = [&](uint16_t a, uint16_t b) {
+                if (a == b) return true;
+                if (a >= tileset_.groups.size() || b >= tileset_.groups.size()) return false;
+                for (const IsomTiles::Rect& x : tiles->rectsOf(a))
+                    for (const IsomTiles::Rect& y : tiles->rectsOf(b))
+                        if (x.parity == y.parity && x.left == y.left && x.right == y.right) return true;
+                return false;
+            };
+            const auto hasVariant = [&](uint16_t g, uint16_t sub) { return g < tileset_.groups.size() && tileset_.groups[g].megatiles[sub & 15]; };
+            std::vector<uint16_t> result = now.tiles;       // left tiles and right tiles
+            std::vector<uint8_t> changedHere(result.size(), 0);  // not the new tile
+            const auto at = [&](int tx, int ty) { return size_t(ty) * size_t(tw) + size_t(tx); };
+            const auto setRect = [&](int rx, int ry, uint16_t left, uint16_t right) {
+                const size_t a = at(rx * 2, ry);
+                result[a] = left, changedHere[a] = left != now.tiles[a];
+                if (rx * 2 + 1 < tw) result[a + 1] = right, changedHere[a + 1] = right != now.tiles[a + 1];
+            };
+            // Back to the new tiles: this rect and the rects above it in its stack.
+            const auto stackBack = [&](int rx, int ry) {
+                for (int y = ry; y >= 0; --y) {
+                    const size_t a = at(rx * 2, y);
+                    const bool was = changedHere[a] != 0;
+                    setRect(rx, y, now.tiles[a], rx * 2 + 1 < tw ? now.tiles[a + 1] : uint16_t(0));
+                    if (y == 0) break;
+                    const uint16_t top = uint16_t(now.tiles[a] >> 4);
+                    if (!was && !changedHere[at(rx * 2, y - 1)]) break;
+                    if (!tiles->stackTop(top) || tiles->stackTop(top) != tiles->stackBottom(uint16_t(now.tiles[at(rx * 2, y - 1)] >> 4))) break;
+                }
+            };
+            for (int rx = 0; rx * 2 < tw; ++rx)
+                for (int ry = 0; ry < th; ++ry) {
+                    const size_t a = at(rx * 2, ry);
+                    const bool hasRight = rx * 2 + 1 < tw;
+                    const uint16_t nowLeft = now.tiles[a], nowRight = hasRight ? now.tiles[a + 1] : uint16_t(0);
+                    const uint16_t lastLeft = (*keepTiles)[a], lastRight = hasRight ? (*keepTiles)[a + 1] : uint16_t(0);
+                    if (layerPlaced_.count({rx * 2, ry}) || (hasRight && layerPlaced_.count({rx * 2 + 1, ry}))) continue;
+                    bool layered = false, mine = false;
+                    for (const auto& c : {std::pair{rx, ry}, {rx + 1, ry}, {rx, ry + 1}, {rx + 1, ry + 1}}) {
+                        layered = layered || asked.count(c);
+                        mine = mine || (own && own->count(c));
+                    }
+                    const uint16_t above = ry > 0 ? uint16_t(result[at(rx * 2, ry - 1)] >> 4) : uint16_t(0xFFFF);
+                    const bool aboveChanged = ry > 0 && changedHere[at(rx * 2, ry - 1)];
+                    const auto fits = [&](uint16_t g) { return ry == 0 || above >= tileset_.groups.size() || tiles->stackBottom(above) == tiles->stackTop(g); };
+                    const uint16_t nowGroup = uint16_t(nowLeft >> 4), lastGroup = uint16_t(lastLeft >> 4);
+                    if (lastLeft && (!hasRight || lastRight) && lastGroup < tileset_.groups.size() && (layered ? !mine : aboveChanged) && sameShape(lastGroup, nowGroup) && fits(lastGroup)) {
+                        setRect(rx, ry, lastLeft, lastRight);
+                        continue;
+                    }
+                    if (!aboveChanged || fits(nowGroup)) {
+                        // (under a stack that stays: the stack's variant)
+                        if (aboveChanged && tiles->stackTop(nowGroup)) {
+                            const uint16_t sub = uint16_t(result[at(rx * 2, ry - 1)] & 15);
+                            if (hasVariant(nowGroup, sub) && (!hasRight || hasVariant(uint16_t(nowRight >> 4), sub)))
+                                setRect(rx, ry, uint16_t((nowLeft & ~15) | sub), uint16_t((nowRight & ~15) | sub));
+                        }
+                        continue;
+                    }
+                    // A tile of its shape that fits under the rect above; none: the new tiles.
+                    bool found = false;
+                    for (const IsomTiles::Rect& r : nowGroup < tileset_.groups.size() ? tiles->rectsOf(nowGroup) : std::vector<IsomTiles::Rect>{}) {
+                        for (uint16_t g : tiles->groups(r.parity, r.left, r.right)) {
+                            const uint16_t sub = uint16_t(result[at(rx * 2, ry - 1)] & 15);
+                            if (!fits(g) || !hasVariant(g, sub) || !hasVariant(uint16_t(g + 1), sub)) continue;
+                            setRect(rx, ry, uint16_t(g << 4 | sub), uint16_t((g + 1) << 4 | sub));
+                            found = true;
+                            break;
+                        }
+                        if (found) break;
+                    }
+                    if (!found) stackBack(rx, ry - 1);
+                }
+            // Rects side by side and stacks that do not fit now: the new tiles there.
+            const auto misfits = [&](std::vector<std::pair<int, int>>& where) {
+                Chk trial = chk_;
+                for (int ty = 0; ty < th; ++ty)
+                    for (int tx = 0; tx < tw; ++tx)
+                        if (changedHere[at(tx, ty)]) {
+                            const size_t o = at(tx, ty) * 2;
+                            for (const SectionName name : {SectionName("MTXM"), SectionName("TILE")})
+                                if (Section* sec = trial.find(name); sec && o + 1 < sec->data.size()) sec->data[o] = uint8_t(result[at(tx, ty)]), sec->data[o + 1] = uint8_t(result[at(tx, ty)] >> 8);
+                        }
+                countTileMisfits(trial, tileset_, &where);
+            };
+            for (int pass = 0; pass < 4; ++pass) {
+                std::vector<std::pair<int, int>> where;
+                misfits(where);
+                bool any = false;
+                for (const auto& [tx, ty] : where) {
+                    const int rx = tx / 2;
+                    for (const auto& [ox, oy] : {std::pair{rx, ty}, {rx, ty - 1}, {(tx - 1) / 2, ty}})
+                        if (ox >= 0 && oy >= 0 && ox * 2 < tw && (changedHere[at(ox * 2, oy)] || (ox * 2 + 1 < tw && changedHere[at(ox * 2 + 1, oy)])))
+                            stackBack(ox, oy), any = true;
+                }
+                if (!any) break;
+                if (pass == 3) std::fill(changedHere.begin(), changedHere.end(), uint8_t(0));  // (it does not settle: all the new tiles, which fit)
+            }
+            for (int ty = 0; ty < th; ++ty)
+                for (int tx = 0; tx < tw; ++tx)
+                    if (changedHere[at(tx, ty)]) setTile(tx, ty, result[at(tx, ty)]);
+        }
+    }
+    if (!stack.background.visible)
+        for (int ry = 0; ry < int(height_); ++ry)
+            for (int rx = 0; rx * 2 < int(width_); ++rx)
+                if (!asked.count({rx, ry}) && !asked.count({rx + 1, ry}) && !asked.count({rx, ry + 1}) && !asked.count({rx + 1, ry + 1}))
+                    for (int tx = rx * 2; tx <= rx * 2 + 1 && tx < int(width_); ++tx) setTile(tx, ry, 0);
+    layerPlaced_.clear();
+    for (const MapLayer& l : stack.layers)
+        if (l.visible)
+            for (const auto& [at, tile] : l.tiles)
+                if (at.first >= 0 && at.second >= 0 && at.first < int(width_) && at.second < int(height_)) {
+                    setTile(at.first, at.second, tile);
+                    layerPlaced_.insert(at);
+                }
+    restoreProtected(kept, false);
+    const auto onMap = [&](int x, int y) { return x >= 0 && y >= 0 && x < w && y < h && x <= 0xFFFF && y <= 0xFFFF; };
+    units_.clear(), sprites_.clear();
+    std::vector<Doodad> doodadList;
+    // (the Background's objects come back as they were, also those that are not on the map or do not fit)
+    const auto addObjects = [&](MapLayer& l, bool show, bool background) {
+        for (auto& o : l.units) {
+            o.shown = show && (background || onMap(o.x, o.y));
+            if (!o.shown) continue;
+            Unit u = o.item;
+            u.x = uint16_t(o.x), u.y = uint16_t(o.y);
+            units_.push_back(u);
+        }
+        for (auto& o : l.doodads) {
+            const DoodadType* t = doodadTypes_.find(o.item.id);
+            o.shown = false;
+            if (t && show && onMap(o.x, o.y)) {
+                int tx, ty;
+                doodadOrigin(*t, o.x, o.y, tx, ty);
+                o.shown = stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, o.item.owner, false);
+            }
+            if (!show || (!o.shown && !background)) continue;
+            // (its entry as it is: its place to the pixel, its flags; without its tiles when it does not fit)
+            Doodad d = o.item;
+            d.x = uint16_t(o.x), d.y = uint16_t(o.y);
+            doodadList.push_back(d);
+            o.shown = true;
+        }
+    };
+    // (the sprites after all doodads: their own sprites go into THG2 first, in the doodads' order)
+    addObjects(stack.background, stack.background.visible, true);
+    for (MapLayer& l : stack.layers) addObjects(l, l.visible, false);
+    writeDoodads(chk_, doodadList);
+    // The doodads' overlay sprites: at the doodad's place to the pixel, also for one that does not fit, so layerSprites finds them.
+    std::vector<MapSprite> sprites;
+    std::map<std::tuple<uint32_t, uint16_t, uint16_t>, int> withoutOverlay;
+    for (const Doodad& d : doodadList)
+        if (const DoodadType* t = doodadTypes_.find(d.id); t && t->overlaySprite) {
+            if (d.noOverlay) ++withoutOverlay[{t->overlayKey(), d.x, d.y}];
+            else sprites.push_back(MapSprite{t->overlaySprite, d.x, d.y, d.owner, 0, t->overlayFlags()});
+        }
+    const auto addSprites = [&](MapLayer& l, bool show, bool background) {
+        for (auto& o : l.sprites) {
+            o.shown = show && (background || onMap(o.x, o.y));
+            if (!o.shown) continue;
+            MapSprite s = o.item;
+            s.x = uint16_t(o.x), s.y = uint16_t(o.y);
+            sprites.push_back(s);
+            // (exactly the overlay of a doodad with none: the map reads it as that overlay, so it is not one of the layer's own there)
+            if (!withoutOverlay.empty())
+                if (const auto it = withoutOverlay.find({mapSpriteKey(s), s.x, s.y}); it != withoutOverlay.end() && it->second > 0) --it->second, o.shown = false;
+        }
+    };
+    addSprites(stack.background, stack.background.visible, true);
+    for (MapLayer& l : stack.layers) addSprites(l, l.visible, false);
+    writeSprites(chk_, sprites);
+    writeUnits(chk_, units_);
+    doodads_ = readDoodads(chk_);
+    sprites_ = readSprites(chk_);
+    selection_ = selectedUnits;
+    std::erase_if(selection_, [&](int i) { return i < 0 || i >= int(units_.size()); });
+    commit(true);
+    if (fitted) {
+        fitted->clear();
+        for (int y = -1; isomOk_ && y <= int(height_) + 1; ++y)
+            for (int x = -1; x <= int(width_) / 2 + 1; ++x)
+                if (isom_.isCorner(x, y)) {
+                    const auto it = asked.find({x, y});
+                    // (a corner the fit changed, or a NULL corner beside a layer's: the edge is there)
+                    const bool beside = it == asked.end() && (asked.count({x - 1, y - 1}) || asked.count({x + 1, y - 1}) ||
+                                                              asked.count({x - 1, y + 1}) || asked.count({x + 1, y + 1}));
+                    if (beside || (it != asked.end() ? it->second : under.terrainAt(x, y)) != isom_.terrainAt(x, y)) fitted->push_back({x, y});
+                }
+    }
+    return true;
+}
+
+Bytes Editor::layerBaseNow() const {
+    TerrainLayer mtxm = readTerrain(chk_, "MTXM");
+    const TerrainLayer tile = readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM");
+    // (as removeDoodads: the doodads' tiles give way to the terrain under them)
+    for (const Doodad& d : doodads_)
+        if (const DoodadType* t = doodadTypes_.find(d.id)) {
+            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            for (int r = 0; r < t->height; ++r)
+                for (int c = 0; c < t->width; ++c) {
+                    const int x = tx + c, y = ty + r;
+                    if (x < 0 || y < 0 || x >= width_ || y >= height_) continue;
+                    const size_t k = size_t(y) * width_ + x;
+                    if (k < mtxm.tiles.size() && k < tile.tiles.size() && (mtxm.tiles[k] >> 4) == t->firstGroup + r) mtxm.tiles[k] = tile.tiles[k];
+                }
+        }
+    const auto pack = [](const std::vector<uint16_t>& tiles) {
+        Bytes out;
+        for (uint16_t v : tiles) appendU16(out, v);
+        return out;
+    };
+    std::vector<std::pair<std::string, Bytes>> sections;
+    sections.emplace_back("MTXM", pack(mtxm.tiles));
+    if (chk_.has("TILE")) sections.emplace_back("TILE", pack(tile.tiles));
+    if (chk_.has("ISOM")) sections.emplace_back("ISOM", chk_.effective("ISOM"));
+    return packLayerBase(sections);
+}
+
+std::vector<MapSprite> Editor::layerSprites() const {
+    std::vector<MapSprite> out = sprites_;
+    for (const Doodad& d : doodads_)
+        if (const DoodadType* t = doodadTypes_.find(d.id); t && t->overlaySprite)
+            for (size_t s = 0; s < out.size(); ++s)
+                if (t->overlayIs(out[s]) && out[s].x == d.x && out[s].y == d.y) {
+                    out.erase(out.begin() + long(s));
+                    break;
+                }
+    return out;
+}
+
+std::vector<Doodad> Editor::layerDoodads() const {
+    std::vector<Doodad> out = doodads_;
+    std::vector<MapSprite> left = sprites_;
+    for (Doodad& d : out)
+        if (const DoodadType* t = doodadTypes_.find(d.id); t && t->overlaySprite) {
+            const auto it = std::find_if(left.begin(), left.end(), [&](const MapSprite& s) {
+                return t->overlayIs(s) && s.x == d.x && s.y == d.y;
+            });
+            d.noOverlay = it == left.end();
+            if (it != left.end()) left.erase(it);
+        }
+    return out;
+}
+
+void Editor::beginLayerEdit() {
+    pushUndo(chk_, {kLayersFile, kLayersBaseFile});
+    inStroke_ = strokeStep_ = true;
+}
+
+void Editor::endLayerEdit(bool changed, std::vector<ArchiveFile> files, const std::vector<std::string>& removed) {
+    inStroke_ = strokeStep_ = false;
+    if (!changed) {
+        dropLastUndo();
+        return;
+    }
+    finishFiles();
+    for (const std::string& name : removed) std::erase_if(files_, [&](const ArchiveFile& f) { return f.name == name; });
+    for (ArchiveFile& n : files) {
+        auto it = std::find_if(files_.begin(), files_.end(), [&](const ArchiveFile& f) { return f.name == n.name; });
+        if (it != files_.end()) it->data = std::move(n.data);
+        else files_.push_back(std::move(n));
+    }
+    commit(false);
+}
+
+void Editor::amendLastStep(std::vector<ArchiveFile> files, const std::vector<std::string>& removed) {
+    finishFiles();
+    if (!undo_.empty()) {
+        std::vector<std::string> all = removed, names;
+        for (const ArchiveFile& f : files) all.push_back(f.name);
+        for (const std::string& name : all)
+            if (std::none_of(undo_.back().files.begin(), undo_.back().files.end(), [&](const Snapshot::File& k) { return k.name == name; }))
+                names.push_back(name);
+        for (Snapshot::File& f : fileStates(names)) {
+            undo_.back().ownBytes += f.data.size();
+            undoBytes_ += f.data.size();
+            undo_.back().files.push_back(std::move(f));
+        }
+    }
+    for (const std::string& name : removed) std::erase_if(files_, [&](const ArchiveFile& f) { return f.name == name; });
+    for (ArchiveFile& n : files) {
+        auto it = std::find_if(files_.begin(), files_.end(), [&](const ArchiveFile& f) { return f.name == n.name; });
+        if (it != files_.end()) it->data = std::move(n.data);
+        else files_.push_back(std::move(n));
+    }
+    commit(false);
+}
+
+bool Editor::exportFlattened(const std::filesystem::path& path, std::string& error, std::vector<std::string>* leftOut, std::vector<std::string>* leftOutInUse) {
+    if (isProtectedMap()) return error = "The map is protected: StarDraft does not export it", false;
+    finishFiles();
+    if (!filesError_.empty()) {
+        error = filesError_ + " (the export would lose them)";
+        return false;
+    }
+    std::vector<ArchiveFile> keep;
+    for (const ArchiveFile& f : files_) {
+        if (keepInExport(f.name)) {
+            keep.push_back(f);
+            continue;
+        }
+        if (!canKeepInExport(f.name)) continue;  // (the layers: the export is flat; they are not the user's to count)
+        if (leftOut) leftOut->push_back(f.name);
+        if (leftOutInUse && namedInMap(f.name)) leftOutInUse->push_back(f.name);
+    }
+    return writeMap(path, savedChk(), keep, error);
+}
+
+namespace {
+// The lines of the export list: path -> on or off.
+std::map<std::string, bool> readExportList(const ArchiveFile* file) {
+    std::map<std::string, bool> out;
+    if (!file) return out;
+    std::string line;
+    const auto take = [&] {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.rfind("on ", 0) == 0) out[line.substr(3)] = true;
+        else if (line.rfind("off ", 0) == 0) out[line.substr(4)] = false;
+        line.clear();
+    };
+    for (uint8_t b : file->data) {
+        if (b == '\n') take();
+        else line.push_back(char(b));
+    }
+    take();
+    return out;
+}
+std::string exportListText(const std::map<std::string, bool>& list) {
+    std::string text;
+    for (const auto& [path, on] : list) text += (on ? "on " : "off ") + path + "\n";
+    return text;
+}
+// The list as a file of the map, inside an undo step already taken. (No lines: no file.)
+void storeExportList(std::vector<ArchiveFile>& files, const std::map<std::string, bool>& list) {
+    std::erase_if(files, [](const ArchiveFile& f) { return f.name == kExportListFile; });
+    const std::string text = exportListText(list);
+    if (!text.empty()) files.push_back({kExportListFile, Bytes(text.begin(), text.end())});
+}
+bool ownFile(const std::string& name) { return name.rfind("stardraft\\", 0) == 0; }
+}  // namespace
+
+bool Editor::canKeepInExport(const std::string& name) { return name != kLayersFile && name != kLayersBaseFile && name != kLayersCheckFile && name != kExportListFile; }
+
+std::string Editor::terrainCheck() const {
+    // (FNV-1a of the terrain, then of the units, doodads and sprites: the layers have those too. A file of an older
+    // save has the terrain's only: layersStale compares that part.)
+    auto hash = [&](std::initializer_list<SectionName> names) {
+        uint32_t h = 2166136261u;
+        for (const SectionName n : names)
+            for (uint8_t b : chk_.effective(n)) h = (h ^ b) * 16777619u;
+        return h;
+    };
+    char text[24];
+    std::snprintf(text, sizeof text, "%08x %08x", hash({"MTXM"}), hash({"UNIT", "DD2 ", "THG2"}));
+    return text;
+}
+
+Editor::LayerFold Editor::foldEditsIntoLayers(const Editor& before, std::vector<ArchiveFile>& files) {
+    const auto find = [&](const char* name) -> ArchiveFile* {
+        for (ArchiveFile& f : files)
+            if (f.name == name) return &f;
+        return nullptr;
+    };
+    ArchiveFile* stackFile = find(kLayersFile);
+    ArchiveFile* baseFile = find(kLayersBaseFile);
+    LayerStack stack;
+    if (!stackFile || !baseFile || !LayerStack::parse(stackFile->data, stack)) return LayerFold::None;
+    const auto flatten = [&] {
+        std::erase_if(files, [](const ArchiveFile& f) { return f.name == kLayersFile || f.name == kLayersBaseFile || f.name == kLayersCheckFile; });
+        return LayerFold::Flattened;
+    };
+    // (as the editor's check when a map opens: an older save's file has the terrain's part only)
+    if (const ArchiveFile* check = find(kLayersCheckFile)) {
+        const std::string was(check->data.begin(), check->data.end()), at = before.openCheck();
+        if (was != at && !(was.size() == 8 && at.compare(0, 8, was) == 0)) return flatten();
+    }
+    if (width_ != before.width_ || height_ != before.height_ || era() != before.era() || !isomOk_ || !before.isomOk_) return flatten();
+    // The corners that changed (the terrain asked for: the Background gets them, its edges are fitted again).
+    std::map<std::pair<int, int>, uint16_t> changed;
+    for (int y = -1; y <= int(height_) + 1; ++y)
+        for (int x = -1; x <= int(width_) / 2 + 1; ++x)
+            if (const uint16_t t = isom_.terrainAt(x, y); t && t != before.isom_.terrainAt(x, y)) changed[{x, y}] = t;
+    // Tiles that changed where no corner did, and that the terrain does not give: placed tiles (as the editor's capture).
+    std::map<std::pair<int, int>, uint16_t> placed;
+    const TerrainLayer nowSection = layerTileSection(), wasSection = before.layerTileSection();
+    if (nowSection.tiles.size() == wasSection.tiles.size()) {
+        const int tw = int(nowSection.width);
+        for (size_t k = 0; k < nowSection.tiles.size(); ++k) {
+            if (nowSection.tiles[k] == wasSection.tiles[k]) continue;
+            const int tx = int(k) % tw, ty = int(k) / tw, rx = tx / 2;
+            bool nearChange = false;
+            for (int cy = ty - 3; !nearChange && cy <= ty + 4; ++cy)
+                for (int cx = rx - 3; !nearChange && cx <= rx + 4; ++cx) nearChange = changed.count({cx, cy}) > 0;
+            if ((!nearChange && !tileIsFromIsom(nowSection, tx, ty)) || !nowSection.tiles[k]) placed[{tx, ty}] = nowSection.tiles[k];
+        }
+    }
+    // The objects: each keeps its layer, new ones go to the Background.
+    const LayerObjectLists was{before.units(), before.layerDoodads(), before.layerSprites()}, now{units(), layerDoodads(), layerSprites()};
+    captureLayerObjects(stack, was, now, stack.owners(), -1);
+    // (what the ops made: the layers must make it again, else they flatten. A linked duplicate made again from its
+    // original, a layer over the edit, a hidden Background: the layers would not show the ops' work)
+    const Chk made = chk_;
+    std::vector<uint16_t> madeCorners;
+    for (int y = -1; y <= int(height_) + 1; ++y)
+        for (int x = -1; x <= int(width_) / 2 + 1; ++x) madeCorners.push_back(isom_.terrainAt(x, y));
+    const auto objectKeys = [](const LayerObjectLists& o) {
+        std::vector<Bytes> keys;
+        for (const Unit& u : o.units) {
+            Bytes b{0};
+            u.encode(b);
+            keys.push_back(std::move(b));
+        }
+        for (const Doodad& d : o.doodads) {
+            Bytes b{1};
+            for (uint32_t v : {uint32_t(d.id), uint32_t(d.x), uint32_t(d.y), uint32_t(d.owner), uint32_t(d.disabled), uint32_t(d.noOverlay)}) appendU32(b, v);
+            keys.push_back(std::move(b));
+        }
+        for (const MapSprite& s : o.sprites) {
+            Bytes b{2};
+            for (uint32_t v : {uint32_t(s.id), uint32_t(s.x), uint32_t(s.y), uint32_t(s.owner), uint32_t(s.flags)}) appendU32(b, v);
+            keys.push_back(std::move(b));
+        }
+        std::sort(keys.begin(), keys.end());
+        return keys;
+    };
+    const std::vector<Bytes> madeObjects = objectKeys(now);
+    const auto flattenToMade = [&] {
+        chk_ = made;
+        reload();
+        return flatten();
+    };
+    // (a layer's placed tiles are not the terrain's: the first composing does not keep them in the Background)
+    std::set<std::pair<int, int>> layerTiles;
+    for (const MapLayer& l : stack.layers)
+        for (const auto& [at, tile] : l.tiles) layerTiles.insert(at);
+    noteLayerPlaced(std::move(layerTiles));
+    Bytes base = baseFile->data;
+    if (!changed.empty() || !placed.empty()) {
+        LayerStack one;
+        MapLayer& l = one.add("", 0);
+        l.corners = changed, l.tiles = placed;
+        if (!composeLayers(base, one, nullptr, true)) return flattenToMade();
+        base = layerBaseNow();
+    }
+    syncLinkedLayers(stack);
+    if (!composeLayers(base, stack)) return flattenToMade();
+    std::vector<uint16_t> composedCorners;
+    for (int y = -1; y <= int(height_) + 1; ++y)
+        for (int x = -1; x <= int(width_) / 2 + 1; ++x) composedCorners.push_back(isom_.terrainAt(x, y));
+    if (composedCorners != madeCorners || objectKeys({units(), layerDoodads(), layerSprites()}) != madeObjects) return flattenToMade();
+    stackFile->data = stack.serialize();
+    baseFile->data = base;
+    const std::string check = terrainCheck();
+    if (ArchiveFile* f = find(kLayersCheckFile)) f->data = Bytes(check.begin(), check.end());
+    else files.push_back({kLayersCheckFile, Bytes(check.begin(), check.end())});
+    return LayerFold::Kept;
+}
+
+bool Editor::keepInExport(const std::string& name) const {
+    if (!canKeepInExport(name)) return false;
+    const std::map<std::string, bool> list = readExportList(archiveFile(kExportListFile));
+    const auto it = list.find(name);
+    return it != list.end() ? it->second : !ownFile(name);
+}
+
+void Editor::setKeepInExport(const std::string& name, bool keep) {
+    if (!canKeepInExport(name) || keepInExport(name) == keep) return;
+    std::map<std::string, bool> list = readExportList(archiveFile(kExportListFile));
+    if (keep == !ownFile(name)) list.erase(name);  // (the default: no line)
+    else list[name] = keep;
+    const std::string text = exportListText(list);
+    if (text.empty()) removeArchiveFile(kExportListFile);
+    else setArchiveFiles({{kExportListFile, Bytes(text.begin(), text.end())}});
+}
+
+bool Editor::namedInMap(const std::string& name) const {
+    const std::string wanted = lower(name);
+    for (const SectionName section : {SectionName("STR "), SectionName("STRx")})
+        if (const Section* s = chk_.find(section))
+            for (auto it = s->data.begin(); it != s->data.end(); ++it) {
+                it = std::search(it, s->data.end(), wanted.begin(), wanted.end(), [](uint8_t a, char b) { return char(std::tolower(a)) == b; });
+                if (it == s->data.end()) break;
+                const auto end = it + std::ptrdiff_t(wanted.size());
+                if ((it == s->data.begin() || !*(it - 1)) && (end == s->data.end() || !*end)) return true;  // (the whole string, not a part of a text)
+            }
+    return false;
+}
+
+void Editor::removeQuietArchiveFiles(const std::vector<std::string>& names) {
+    finishFiles();
+    std::erase_if(files_, [&](const ArchiveFile& f) { return std::find(names.begin(), names.end(), f.name) != names.end(); });
+}
+
+void Editor::setQuietArchiveFile(const std::string& name, Bytes data) {
+    finishFiles();
+    const auto it = std::find_if(files_.begin(), files_.end(), [&](const ArchiveFile& f) { return f.name == name; });
+    if (it != files_.end()) it->data = std::move(data);
+    else files_.push_back({name, std::move(data)});
+}
+
+std::string Editor::notes() const {
+    const ArchiveFile* f = archiveFile(kNotesFile);
+    return f ? std::string(f->data.begin(), f->data.end()) : std::string();
+}
+
+void Editor::setNotes(const std::string& text) {
+    if (text == notes()) return;
+    if (text.empty()) removeArchiveFile(kNotesFile);
+    else setArchiveFiles({{kNotesFile, Bytes(text.begin(), text.end())}});
+}
+
 void Editor::setArchiveFiles(std::vector<ArchiveFile> files) {
     if (files.empty()) return;
     std::vector<std::string> paths;
@@ -4666,8 +5338,12 @@ void Editor::setArchiveFiles(std::vector<ArchiveFile> files) {
 bool Editor::removeArchiveFile(const std::string& name) {
     finishFiles();
     if (std::none_of(files_.begin(), files_.end(), [&](const ArchiveFile& f) { return f.name == name; })) return false;
-    pushUndo(chk_, {name});  // the undo step keeps the file
+    std::map<std::string, bool> list = readExportList(archiveFile(kExportListFile));
+    const bool listed = list.erase(name) > 0;
+    if (listed) pushUndo(chk_, {name, kExportListFile});  // the undo step keeps the file
+    else pushUndo(chk_, {name});
     std::erase_if(files_, [&](const ArchiveFile& f) { return f.name == name; });
+    if (listed) storeExportList(files_, list);
     commit(false);
     return true;
 }
@@ -4678,8 +5354,14 @@ bool Editor::removeArchiveFiles(const std::vector<std::string>& names) {
     for (const std::string& n : names)
         if (std::any_of(files_.begin(), files_.end(), [&](const ArchiveFile& f) { return f.name == n; })) there.push_back(n);
     if (there.empty()) return false;
-    pushUndo(chk_, there);  // the undo step keeps the files
+    std::map<std::string, bool> list = readExportList(archiveFile(kExportListFile));
+    bool listed = false;
+    for (const std::string& n : there) listed = list.erase(n) > 0 || listed;
+    std::vector<std::string> kept = there;
+    if (listed) kept.push_back(kExportListFile);
+    pushUndo(chk_, kept);  // the undo step keeps the files
     std::erase_if(files_, [&](const ArchiveFile& f) { return std::find(there.begin(), there.end(), f.name) != there.end(); });
+    if (listed) storeExportList(files_, list);
     commit(false);
     return true;
 }
@@ -4688,9 +5370,19 @@ bool Editor::renameArchiveFile(const std::string& from, const std::string& to) {
     if (to.empty() || archiveFile(to)) return false;
     auto it = std::find_if(files_.begin(), files_.end(), [&](const ArchiveFile& f) { return f.name == from; });
     if (it == files_.end()) return false;
-    // One step: the file's new path, and the briefings that play it name the new path.
-    pushUndo(chk_, {from, to});
+    // One step: the file's new path, the briefings that play it name the new path, and its export setting goes with it.
+    std::map<std::string, bool> list = readExportList(archiveFile(kExportListFile));
+    const auto line = list.find(from);
+    const bool listed = line != list.end();
+    if (listed) {
+        list[to] = line->second;
+        list.erase(from);
+        pushUndo(chk_, {from, to, kExportListFile});
+    } else {
+        pushUndo(chk_, {from, to});
+    }
     it->name = to;
+    if (listed) storeExportList(files_, list);
     std::vector<BriefingTrigger> b = readBriefings(chk_, strings_);
     bool used = false;
     for (auto& t : b)
