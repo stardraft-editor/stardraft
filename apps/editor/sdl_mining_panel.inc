@@ -435,7 +435,7 @@ public:
 
     // The panel's height for its rows (the bases' rows, the note on shared processor time).
     static int heightFor(int baseCount, bool shareNote, bool boosts) {
-        return scale(192 + 28 * std::max(1, (baseCount + 2) / 3) + (boosts ? 264 : 0) + (shareNote ? 48 : 0));
+        return scale(192 + 28 * std::max(1, (baseCount + 2) / 3) + (boosts ? 174 : 0));
     }
     // The content's height (heightFor) when it is taller than the panel: the wheel scrolls it.
     void setContentHeight(int h) {
@@ -508,7 +508,7 @@ public:
         if (!share_.empty()) {
             c.roundBox(share_, kCtl, kAccent, float(scale(stardraft::kit::kRadius)));
             c.text({share_.left + scale(10), share_.top + scale(4), share_.right - scale(10), share_.bottom - scale(4)},
-                   L"The selected bases share the processor. With fewer bases, each search does more work.", kText, draw::kWrap | draw::kMiddle);
+                   L"Search CPU is shared across active bases", kText, draw::kMiddle | draw::kEllipsis);
         }
     }
     bool key(const draw::KeyEvent& e) override {
@@ -525,6 +525,7 @@ public:
         return e.kind != draw::MouseKind::Leave;
     }
     std::wstring tip(draw::Point pt) override {
+        if (share_.contains(pt)) return tr(L"The selected bases share the processor. With fewer bases, each search does more work.");
         for (int k = 0; k < 3; ++k)
             if (status_[k].contains(pt) || progress[k].frame().contains(pt))
                 return tr(L"Workers that this boost made faster at the selected bases. A guide shows after its worker does its first command.");
@@ -627,16 +628,16 @@ private:
         }
         // The original Mining Lab's compact, color-coded cards, with independent search budgets.
         for (int k = 0; k < 3; ++k) {
-            cards_[k] = {x0,y,right,y+scale(80)};
-            labels_.push_back({{x0+scale(12),y+scale(5),right-scale(110),y+scale(31)},kSimBoostNames[k]});
-            place(budget[k], {right-scale(82),y+scale(6),right-scale(10),y+scale(32)});
-            place(guides[k], {x0+scale(12),y+scale(39),x0+scale(164),y+scale(65)});
-            place(search[k], {right-scale(104),y+scale(39),right-scale(10),y+scale(65)});
-            status_[k] = {x0+scale(170),y+scale(34),right-scale(110),y+scale(69)};
-            place(progress[k], {x0+scale(12),y+scale(74),right-scale(10),y+scale(77)});
-            y += scale(88);
+            cards_[k] = {x0,y,right,y+scale(52)};
+            labels_.push_back({{x0+scale(12),y+scale(4),x0+scale(130),y+scale(30)},kSimBoostNames[k]});
+            place(guides[k], {x0+scale(134),y+scale(4),right-scale(188),y+scale(30)});
+            place(budget[k], {right-scale(180),y+scale(4),right-scale(108),y+scale(30)});
+            place(search[k], {right-scale(100),y+scale(4),right-scale(8),y+scale(30)});
+            status_[k] = {x0+scale(12),y+scale(30),right-scale(8),y+scale(46)};
+            place(progress[k], {x0+scale(12),y+scale(48),right-scale(8),y+scale(50)});
+            y += scale(58);
         }
-        share_ = std::chrono::steady_clock::now() < gSimShareUntil ? draw::Rect{x0, y + scale(4), right, y + scale(4) + scale(kShareH)} : draw::Rect{};
+        share_ = std::chrono::steady_clock::now() < gSimShareUntil ? draw::Rect{x0+scale(118),footerY,right-scale(84),footerY+bh} : draw::Rect{};
     }
 } gSimPanelView;
 bool gSimMiningWindowOpen = false;
@@ -672,7 +673,7 @@ void simMiningControlsFrame() {
         const int x = std::max(scale(16),map.left+scale(24)), y = map.top+scale(50);
         gSimMiningWindowAt = {x,y};
         gHost->openWindow(*gRoot, gSimPanelView,
-            {draw::WindowKind::Tool,{x,y,x+scale(540),y+std::min(full+scale(48),std::max(scale(280),gRoot->height()-y-scale(48)))},tr(L"Mining Lab")},
+            {draw::WindowKind::Tool,{x,y,x+scale(540),y+std::min(full+scale(8),std::max(scale(280),gRoot->height()-y-scale(48)))},tr(L"Mining Lab")},
             [] { gSimMiningWindowOpen = false; gSimPanel.open = false; simRedraw(); });
     }
     gSimPanelView.setContentHeight(full);

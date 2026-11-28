@@ -5497,7 +5497,7 @@ SCRIPTS["simwaits"] = """command edit.simulate.mining
 wait 500
 """
 SCRIPTS["simcycle"] = """command edit.simulate.mining
-click 839,596
+click 842,501
 wait 9000
 simstep 1
 wheel 1198,594,0,12
@@ -5507,24 +5507,24 @@ simstate
 """
 SCRIPTS["simworkbench"] = """history
 command edit.simulate.mining
-click 850,387
+click 752,385
 key Ctrl+A
 type 1
 key Enter
-click 850,475
+click 752,443
 key Ctrl+A
 type 2
 key Enter
-click 850,563
+click 752,501
 key Ctrl+A
 type 3
 key Enter
 simstep 6000
 simstate
 click 689,278
-click 448,420
-click 448,508
-click 448,596
+click 611,385
+click 611,443
+click 611,501
 click 1100,650
 simstate
 history
@@ -5534,11 +5534,11 @@ command edit.simulate.mining
 simstate
 click 719,308
 simstate
-click 850,387
+click 752,385
 key Ctrl+A
 type 1
 key Enter
-click 839,420
+click 842,385
 simstate
 wait 7000
 simstep 1
@@ -5569,8 +5569,16 @@ wait 300
 drag 790,480-790,720
 wait 300
 """
+# Old saved fog preferences do not enable vision for a new A-to-B session. The visible toggle is immediate.
 SCRIPTS["simrushfog"] = """command edit.simulate.rush
-simstep 500
+simstep 400
+simstate
+click 820,234
+simstep 1
+simstate
+click 820,234
+simstep 1
+simstate
 """
 SCRIPTS["simrushpoints"] = """command edit.simulate.rushpoints
 click 867,458
@@ -5637,7 +5645,7 @@ CHECKS.update({
     "map-sim-waits": lambda o: None,
     "map-sim-floating-windows": lambda o: None if all(x in o for x in (
         "panel=1 frame=900", "panel=0 frame=900", "panel=1 frame=400", "panel=0 frame=400",
-        "sim-panel: 368,148 540x532", "history: 0 done, 0 to redo")) else "hiding or reopening a tool lost its simulation",
+        "sim-panel: 368,148 540x402", "history: 0 done, 0 to redo")) else "hiding or reopening a tool lost its simulation",
 
     "map-sim-mining-cycle": lambda o: None if re.search(r"simstep: frame 18\d\d", o) and re.search(r"sim-search: kind=2 running=0 finished=1", o) else "the manual cycle search did not finish",
     "map-sim-mining-spawns": lambda o: None if all(x in o for x in (
@@ -5648,7 +5656,9 @@ CHECKS.update({
         "panel=1 frame=6000 limit=0 done=0 metric=0 budgets=1,2,3 guides=111",
         "panel=1 frame=6000 limit=0 done=0 metric=1 budgets=1,2,3 guides=000",
         "history: 0 done, 0 to redo")) and re.search(r"sim-values: (?:\d+\.\d+ ?)+", o) else "budgets, guide switches, patch income or continuous mining failed",
-    "map-sim-rush-fog": check_sim_step(False),
+    "map-sim-rush-fog": lambda o: check_sim_step(False)(o) or (None if
+        re.findall(r"sim-rush-ui: points=(\d) vision=(\d) routes=(\d+)", o) ==
+        [("1","0","1"),("1","1","1"),("1","0","1")] else "A-to-B defaults or the player-vision toggle failed"),
     "map-sim-rush-points": check_sim_step(True),
     "map-sim-rush": lambda o: check_sim_step(False)(o) or (None if "sim-timer: 16.80 s at " in o else "the moving workers have no travel-time labels"),
     "map-sim-rush-end": check_sim_step(True),

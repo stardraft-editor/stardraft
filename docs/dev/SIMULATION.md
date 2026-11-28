@@ -37,34 +37,27 @@ left of it). The editor and the command line use one engine for them, `maplab::c
   on until it is closed (`MiningOptions::continuous`); the command line's has an end. A base with no room for its
   depot and workers stays in the report with no numbers ("No room"). The bar shows at most 8 bases; the command line
   all of them.
-- **Rush distance.** From each start location to each other start location, a worker of the start location's race
-  (its player's race in the map, or the race of the bar's gear) walks from the start location's center to the other
-  one, in a game of its own (the map's neutral units only). It stops when its move ends (it is there when it stops within a tile of the
-  center: a fast unit stops a little past it, and a point where it cannot stand ends its way next to it), when for 480
-  frames it comes neither to a new part of the map (a 128 pixel square) nor nearer to the end (it stands, or goes back and forth: the path search
-  finds no way on), or at 24000 frames. A label beside each walking worker gives its game time so far. The result is each walk's game time and length. The gear's Race
-  comes first; its Unit row names the unit that walks each route in place of the worker (setting SimRushUnit), and
-  a click opens the searchable list of the units that can walk or fly, with their icons: the worker, the race's
-  units (As defined in map: each race's), then all other units. A race picked after the unit (in the gear or in the
-  mining's Races) whose units do not have it (another race's worker or unit) takes its worker again; a unit of
-  another race picked after the race stays (setting SimRushUnitRaces). The gear's Start and end (Two points of the map) takes two points of the map
-  in place of the start locations: A (green, the start point) and B (red, the end point), at first at two start
-  locations (by player), else a quarter of the map's width left and right of its middle. A drag moves either one (the
-  move cursor over them; the ways hide and the game waits while one moves); the release starts the rush again from A
-  to B. The points stay while the map is open; the report gives their tiles. The gear's Fog of war shows the fog of war (Off, All players, or
-  Specific players: a submenu with a check for each start location's player; settings SimRushFog, SimRushFogPlayers):
-  the engine's own vision of the units (their sight ranges, high ground), black where they have not been, darker where
-  they saw before, clear where they see now (with several players, each tile the most one of them sees); only the
-  checked players' ways show. Before the game plays (at 0:00, waiting for Play) the whole map shows, with no fog.
+- **Rush distance.** The editor measures one A-to-B route. A and B start at the first two start locations (by player),
+  else a quarter and three quarters of the map's width on its middle row. Set endpoints picks them with two map
+  clicks (Esc cancels); their markers can be dragged, and Swap A / B reverses the route. The endpoint buttons show
+  their approximate map locations and center the map when clicked. Race and Unit choose the traveller; changing
+  them restarts the same route. The adapter still supports all-start routes for command-line callers.
+  The unit walks at Fastest with the same movement rules as 0.9.2. It stops on arrival, after 480 frames with no
+  progress, or at 24000 frames. The moving label and compact summary show elapsed game seconds (two decimals),
+  path length in pixels, and the route's state. Copy report retains the full measurement table.
+  **Player vision** is a visible checkbox, off in every fresh session regardless of older SimRushFog preferences.
+  Off shows the whole map; on shows the travelling unit's explored terrain and current vision. Toggling it does
+  not restart the measurement. Endpoint, race and unit changes keep the explicit choice during that session.
 - **Boost searches** (mining; not for Cosmonarchy BW maps): the pull request's three searches, at each checked base at
   the same time (each base's search gets its share of the processor's threads; one thread stays for the game). The
   Mining Lab opens in a movable, resizable, nonmodal tool window (`sdl_mining_panel.inc`, `SimMiningPanelView`). It
   contains playback and speed controls, Workers on minerals, Races, Field labels, and the player-colored Bases
-  checkboxes. Each boost has a compact color-coded card with:
+  checkboxes. Each boost has a compact color-coded row with:
   its search time (a number box as the tool strip's; SimSearchPosition, SimSearchCargo, SimSearchCycle; 1 to 600
   seconds, default value 15; the arrows and the wheel step 1 to 5 one at a time, then 5 at a time to 60, then 30 at a
   time), Search, Show guides (SimShowPosition, SimShowCargo, SimShowCycle), and under it its progress bar and its
-  state. A Cosmonarchy BW map's panel has no Boost searches. When the window is too short for its content, the mouse
+  state. Budget, Show guides and Search share one row; its status and thin progress bar sit below. The window
+  reserves no blank space below the boost rows. A Cosmonarchy BW map's panel has no Boost searches. When the window is too short for its content, the mouse
   wheel scrolls it. The right side bar stays as in the other simulations (dimmed under the shield). A search starts only from
   its own Search, never after another search. After a search, Continue searches on from where it stopped, for its
   search time again. A new search time is for the next Search or Continue. Show guides only shows or hides the
@@ -73,7 +66,7 @@ left of it). The editor and the command line use one engine for them, `maplab::c
   (mineral walking). While a search runs, the game plays on; at its end the bases that it made better start again
   with it. The boost's state gives the workers made faster at all the checked bases, and the guides that do not show yet (the
   cargo and cycle guides show after the worker's first command; the two arrows of a cycle are one worker). A search
-  at more than one base shows a note for 6 seconds at the panel's bottom: the bases share the processor, so with fewer bases each search
+  at more than one base shows a note for 6 seconds beside Copy report: the bases share the processor, so with fewer bases each search
   does more work (each base searches for the full search time). The boosts stay for Restart. A check box in Bases
   keeps the boosts of the other bases (the same engine plays on; `bar_sim.cpp` keeps each base's setup, also of a
   base that is checked again). A change of the workers or the races starts the mining again: its boosts are searched
@@ -89,8 +82,8 @@ left of it). The editor and the command line use one engine for them, `maplab::c
   the simulation). Mining and Rush use their tool windows while open; Hide or the window close button leaves the
   simulation running and reveals the compact bar. Simulation settings reopens the window. A settings restart keeps
   the existing window and its position. Rush's window (`sdl_rush_panel.inc`) contains race and unit selection,
-  start-location or two-point routes, Set endpoints (two map clicks; Esc cancels), endpoint centering, a live results
-  table, speed, Measure/Pause, Copy report and Hide. The existing advanced Rush menu remains under the ellipsis.
+  A-to-B routes, Set endpoints (two map clicks; Esc cancels), endpoint centering, a live results
+  summary, speed, Measure/Pause, Copy report and Hide. Player vision is directly in the window.
   Combat retains its existing bar and settings menu. Mining has no end: its Skip to
   the end is Report, which shows the numbers so far and the mining goes on. The guides are a ghost of each worker, a
   turn-back mark for cargo, and each cycle's two commands as numbered arrows (the rest of the first command's way

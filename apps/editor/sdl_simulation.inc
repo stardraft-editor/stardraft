@@ -1665,44 +1665,6 @@ void simRushSettingsMenu(draw::View* anchor = nullptr) {
         items.back().label = std::wstring(t) + L"\x2026";
         items.back().run = [] { shellPost([] { simRushPickUnit(); }); };
     }
-    // Where they go: from the start locations to each other, or between two points of the map.
-    header(L"Start and end");
-    items.push_back(MenuItem{});
-    items.back().label = L"Start locations", items.back().radio = true, items.back().checked = !gRushPoints.on;
-    items.back().run = [] { shellPost([] { simulateRushCommand(); }); };
-    items.push_back(MenuItem{});
-    items.back().label = L"Two points of the map\x2026", items.back().radio = true, items.back().checked = gRushPoints.on;
-    items.back().run = [] { shellPost([] { simulateRushPointsCommand(); }); };
-    // The fog of war: off, what all players see, or what the checked players see (Specific players: a check for each
-    // player; the last one unchecked: off).
-    header(L"Fog of war");
-    auto setFog = [](int fog, int players) {
-        gSim.fog = players || fog != kFogPlayers ? fog : -1, gSim.fogPlayers = players;
-        prefs::setNumber(L"SimRushFog", gSim.fog), prefs::setNumber(L"SimRushFogPlayers", players);
-        simRedraw();
-    };
-    for (int f : {-1, int(sim::kAllPlayers)}) {
-        items.push_back(MenuItem{});
-        items.back().label = f == -1 ? std::wstring(tr(L"Off")) : std::wstring(tr(L"All players"));
-        items.back().radio = true, items.back().checked = f == gSim.fog;
-        items.back().run = [f, setFog] {  // (the checked players stay saved, also the ones with no routes on this map)
-            int saved = 0;
-            prefs::number(L"SimRushFogPlayers", saved, 0, 4095);
-            setFog(f, saved);
-        };
-    }
-    MenuItem specific;
-    specific.label = L"Specific players", specific.radio = true, specific.checked = gSim.fog == kFogPlayers;
-    for (int pl : simFogPlayers()) {
-        specific.sub.push_back(MenuItem{});
-        specific.sub.back().label = simPlayer(pl);
-        specific.sub.back().checked = gSim.fog == kFogPlayers && (gSim.fogPlayers >> pl & 1);
-        specific.sub.back().run = [pl, setFog] {
-            const int was = gSim.fog == kFogPlayers ? gSim.fogPlayers : 0;
-            setFog(kFogPlayers, was ^ (1 << pl));
-        };
-    }
-    if (!specific.sub.empty()) items.push_back(std::move(specific));
     simMenuEnd(items);
     ImDrawList list(ImGui::GetDrawListSharedData());  // (the menu's text measured with a canvas of its own)
     kit_sdl::ImguiCanvas measure(list, nullptr);
@@ -1950,6 +1912,7 @@ void simulateMiningCommand() {
 // gear). The result: the shortest and longest walk in game seconds; the report: each route's time and length.
 // The rush with these points (off: the start locations); they are the rush's when it starts.
 void simRushStart(const RushPoints& p) {
+    const bool vision = gSimKeepPlay && gSim.shown && gSim.rush && gSim.fog != -1;
     int races = 0;
     prefs::number(L"SimRaces", races, 0, 3);
     sim::RushOptions o;
@@ -1968,8 +1931,6 @@ void simRushStart(const RushPoints& p) {
     o.units = {simRushUnit()};
     const bool points = p.on && gState.ed && p.ed == gState.ed.get();
     if (points) o.points = true, o.fromX = p.from.first, o.fromY = p.from.second, o.toX = p.to.first, o.toY = p.to.second;
-    int fog = -1, fogPlayers = 0;  // (the gear's Fog of war: SimRushFog -1 off, -2 all players, -3 SimRushFogPlayers' players)
-    prefs::number(L"SimRushFog", fog, kFogPlayers, -1), prefs::number(L"SimRushFogPlayers", fogPlayers, 0, 4095);
     if (!simBegin(false, [o](std::string& err) { return simEngine().startRush(o, err); }, true)) return;
     gRushPoints = p, gRushPoints.on = points;
     if (points) gRushLastPoints = gRushPoints;
@@ -1977,21 +1938,18 @@ void simRushStart(const RushPoints& p) {
     gSim.speed = 1;
     gSimPanel.open = true;
     simRushControlsFrame();
-    int routes = 0;  // (the checked players that have no routes now are not shown; none left: off)
-    for (int pl : simFogPlayers()) routes |= 1 << pl;
-    gSim.fogPlayers = fogPlayers & routes;
-    gSim.fog = fog == kFogPlayers && !gSim.fogPlayers ? -1 : fog;
+    gSim.fog = vision ? int(sim::kAllPlayers) : -1;
+    gSim.fogPlayers = 0;
 }
-// Tools > Simulate rush distance: from the start locations.
-void simulateRushCommand() { simRushStart(RushPoints{}); }
-// The gear's Two points of the map (the command edit.simulate.rushpoints: no menu item): the units go from A to B, two
-// points on the map that a drag moves (each drag starts the rush again). The points stay while the map is open; at
-// their first use, at two start locations (simRushDefaultPoints).
-void simulateRushPointsCommand() {
+// The editor measures one A-to-B route. Fresh sessions always begin with player vision off;
+// endpoint/race/unit changes keep the current session's explicit toggle.
+void simulateRushCommand() {
     RushPoints p = gRushLastPoints.ed == gState.ed.get() ? gRushLastPoints : simRushDefaultPoints();
     p.on = true;
-    simKeepPlay([p] { simRushStart(p); });
+    simRushStart(p);
 }
+// Compatibility for scripts and older shortcuts; the editor has only the A-to-B tool now.
+void simulateRushPointsCommand() { simulateRushCommand(); }
 
 // Tools > Simulate combat of the selected units: the selected units of all players fight where they stand (each unit
 // attacks the enemies it can reach until none are left: search and destroy), at most 10 game minutes. The computer
@@ -2118,6 +2076,7 @@ void simWorkbenchTrace() {
     for (const SimMapLabel& label : gSimMapLabels)
         if (label.field) std::printf(" %s", label.text.c_str());
     std::printf("\n");
+    if (gSim.rush) std::printf("sim-rush-ui: points=%d vision=%d routes=%zu\n",int(gRushPoints.on),int(gSim.fog!=-1),simEngine().rushResult().size());
     if (gSim.rush)
         for (const sim::RushRoute& r : gSimRoutes)
             if (!r.finished) std::printf("sim-timer: %.2f s at %d,%d\n", r.frames * .042, r.currentX, r.currentY);
