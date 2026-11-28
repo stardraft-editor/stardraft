@@ -5497,7 +5497,7 @@ SCRIPTS["simwaits"] = """command edit.simulate.mining
 wait 500
 """
 SCRIPTS["simcycle"] = """command edit.simulate.mining
-click 878,476
+click 839,596
 wait 9000
 simstep 1
 wheel 1198,594,0,12
@@ -5507,25 +5507,24 @@ simstate
 """
 SCRIPTS["simworkbench"] = """history
 command edit.simulate.mining
-click 790,376
+click 850,387
 key Ctrl+A
 type 1
 key Enter
-click 790,426
+click 850,475
 key Ctrl+A
 type 2
 key Enter
-click 790,476
+click 850,563
 key Ctrl+A
 type 3
 key Enter
 simstep 6000
 simstate
-click 913,274
-simstate
-click 997,376
-click 997,426
-click 997,476
+click 689,278
+click 448,420
+click 448,508
+click 448,596
 click 1100,650
 simstate
 history
@@ -5533,25 +5532,23 @@ history
 SCRIPTS["simspawns"] = """history
 command edit.simulate.mining
 simstate
-click 913,304
+click 719,308
 simstate
-click 790,376
+click 850,387
 key Ctrl+A
 type 1
 key Enter
-click 878,376
+click 839,420
 simstate
 wait 7000
 simstep 1
 simstate
-click 811,304
+click 597,308
+click 719,308
+click 435,173
 simstate
-click 913,304
-key Space
-simstate
-click 913,304
-key Space
-wait 300
+click 719,308
+click 435,173
 simstate
 history
 """
@@ -5576,10 +5573,12 @@ SCRIPTS["simrushfog"] = """command edit.simulate.rush
 simstep 500
 """
 SCRIPTS["simrushpoints"] = """command edit.simulate.rushpoints
+click 867,458
 drag 463,601-1180,250
 wait 300
 simstep 300
 simstep 3000
+command sim.settings
 """
 SCRIPTS["simrush"] = """command edit.simulate.rush
 simstep 400
@@ -5588,7 +5587,25 @@ simstate
 SCRIPTS["simrushend"] = """command edit.simulate.rush
 simstep 20000
 """
-CASES += [("map-sim-mining", ["--script", "{script:simmining}"], "map"),
+SCRIPTS["simfloating"] = """history
+command edit.simulate.mining
+simstep 900
+simstate
+click 858,343
+simstate
+command sim.settings
+simstate
+command edit.simulate.rush
+simstep 400
+simstate
+click 867,458
+simstate
+command sim.settings
+simstate
+history
+"""
+CASES += [("map-sim-floating-windows", ["--script", "{script:simfloating}"], "map"),
+          ("map-sim-mining", ["--script", "{script:simmining}"], "map"),
           ("map-sim-mining-zoom", ["--script", "{script:simminingzoom}"], "map"),
           ("map-sim-mining-panel", ["--script", "{script:simpanel}"], "map"),
           ("map-sim-mining-workbench", ["--script", "{script:simworkbench}"], "map"),
@@ -5618,6 +5635,10 @@ CHECKS.update({
     "map-sim-mining-zoom": check_sim_step(False),
     "map-sim-mining-panel": check_sim_step(False),
     "map-sim-waits": lambda o: None,
+    "map-sim-floating-windows": lambda o: None if all(x in o for x in (
+        "panel=1 frame=900", "panel=0 frame=900", "panel=1 frame=400", "panel=0 frame=400",
+        "sim-panel: 368,148 540x532", "history: 0 done, 0 to redo")) else "hiding or reopening a tool lost its simulation",
+
     "map-sim-mining-cycle": lambda o: None if re.search(r"simstep: frame 18\d\d", o) and re.search(r"sim-search: kind=2 running=0 finished=1", o) else "the manual cycle search did not finish",
     "map-sim-mining-spawns": lambda o: None if all(x in o for x in (
         "selected=1 bases=1 playing=0 notice=0 players=1,", "selected=3 bases=2", "notice=1 players=1,2,",

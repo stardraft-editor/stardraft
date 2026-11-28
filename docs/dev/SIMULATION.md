@@ -58,13 +58,13 @@ left of it). The editor and the command line use one engine for them, `maplab::c
   checked players' ways show. Before the game plays (at 0:00, waiting for Play) the whole map shows, with no fog.
 - **Boost searches** (mining; not for Cosmonarchy BW maps): the pull request's three searches, at each checked base at
   the same time (each base's search gets its share of the processor's threads; one thread stays for the game). The
-  mining's panel opens with the mining (the bar's gear shows or hides it). It is under the bar, over the map, and is
-  made of the kit's controls in Program options' rows (`sdl_mining_panel.inc`, `SimMiningPanelView`): the section
-  Mining (Workers on minerals, Races, Field labels, Bases), then the section Boost searches with a row for each boost:
+  Mining Lab opens in a movable, resizable, nonmodal tool window (`sdl_mining_panel.inc`, `SimMiningPanelView`). It
+  contains playback and speed controls, Workers on minerals, Races, Field labels, and the player-colored Bases
+  checkboxes. Each boost has a compact color-coded card with:
   its search time (a number box as the tool strip's; SimSearchPosition, SimSearchCargo, SimSearchCycle; 1 to 600
   seconds, default value 15; the arrows and the wheel step 1 to 5 one at a time, then 5 at a time to 60, then 30 at a
   time), Search, Show guides (SimShowPosition, SimShowCargo, SimShowCycle), and under it its progress bar and its
-  state. A Cosmonarchy BW map's panel has no Boost searches. When the map view is too short for the panel, the mouse
+  state. A Cosmonarchy BW map's panel has no Boost searches. When the window is too short for its content, the mouse
   wheel scrolls it. The right side bar stays as in the other simulations (dimmed under the shield). A search starts only from
   its own Search, never after another search. After a search, Continue searches on from where it stopped, for its
   search time again. A new search time is for the next Search or Continue. Show guides only shows or hides the
@@ -81,19 +81,23 @@ left of it). The editor and the command line use one engine for them, `maplab::c
 - **Workers** (mining): a number for each mineral field of a base (1 to 8; SimWorkerKind 0, SimWorkersPerField), or a
   number for each base in all (1 to 60; SimWorkerKind 1, SimWorkers). Default value: 1 for each mineral field. The
   panel's number box takes a typed number (Enter sets it; leaving the box drops it, since a new number starts the
-  mining again) or steps by its arrows and the mouse wheel.
+  mining again) or steps with minus/plus and the mouse wheel.
   While a search or a skip runs, the workers, the races and the bases wait (their controls are not available).
 - **The bar**: a new game waits at its start until Play (the Play button has a ring: Space plays it, and pauses it);
   a new game of the bar's own settings keeps the play as it was. Tools > Simulation has each simulation and the bar's
   commands (Play or pause, Restart, Skip to the end, Slower, Faster, Simulation settings, Close
-  the simulation). Rush distance's and combat's gear opens a drop-down, which also has Report feedback and the
-  experimental notice (mining has them on the bar: its gear shows or hides its panel). Mining has no end: its Skip to
+  the simulation). Mining and Rush use their tool windows while open; Hide or the window close button leaves the
+  simulation running and reveals the compact bar. Simulation settings reopens the window. A settings restart keeps
+  the existing window and its position. Rush's window (`sdl_rush_panel.inc`) contains race and unit selection,
+  start-location or two-point routes, Set endpoints (two map clicks; Esc cancels), endpoint centering, a live results
+  table, speed, Measure/Pause, Copy report and Hide. The existing advanced Rush menu remains under the ellipsis.
+  Combat retains its existing bar and settings menu. Mining has no end: its Skip to
   the end is Report, which shows the numbers so far and the mining goes on. The guides are a ghost of each worker, a
   turn-back mark for cargo, and each cycle's two commands as numbered arrows (the rest of the first command's way
   dotted).
 
-The two tests do not use the pull request's launch intervals or its windows: the bar has the same controls for each
-test, and the mining's panel has its settings. Against the black-box reference results
+The floating windows use the same simulation engine as 0.9.2; the adapters and SDK are unchanged. Rush still runs
+one measurement per selected route, without repeated launch intervals. Against the black-box reference results
 (`tools/tests/sim-reference/`), with 9 workers: (2)Bottleneck.scm's start location at (3808, 2384) gives 549.4, 546.8
 and 541.4 minerals a minute (Terran, Protoss, Zerg: the reference's numbers), and the held-out (4)Orbital Relay.scm
 runs (12: 4 start locations, 3 races) differ by 0.02% on average (StarDraft's own engine: 3.9%).
