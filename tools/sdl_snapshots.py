@@ -5124,7 +5124,7 @@ def check_custom_other_tileset(output):
 
 
 # Nonmodal symmetry controls: immediate settings, live map input, toggle and document close.
-CASES.append(('symmetry-options-panel',['--dialog','symmetry-options','--size','420x392','--check','symmetry-options'],'map'))
+CASES.append(('symmetry-options-panel',['--dialog','symmetry-options','--check','symmetry-options'],'map'))
 def check_panel(s):
  return None if 'symmetry-options: 17 checks, 0 failed' in s else 'quick controls failed'
 CHECKS['symmetry-options-panel']=check_panel

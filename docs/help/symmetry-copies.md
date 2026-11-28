@@ -6,12 +6,12 @@ and next buttons. Use the terrain preview grids for the default and the selected
 copy. **Place this copy** controls whether the selected copy appears. The source
 brush is always placed.
 
-Click **Copy geometry** to set mirrors and rotations in the same window. The
+Use **Copy geometry** beside the terrain grids to set mirrors and rotations. The
 diagram shows the resulting copies. **Place all** and **Source only** act on the
 whole pattern. Rotations support 2–64 copies and optional mirrored rotations.
 In Custom copies mode, **Include combinations** combines the selected mirrors
 and rotations. Clear it to use each selected transformation on its own.
-Click **Terrain options** to return to the grids. Geometry and terrain choices
+Geometry and terrain choices
 apply as you change them. Closing the window turns off the visibility toggle.
 
 For Rectangle and custom tile brushes, enter a default or per-copy raw tile ID
