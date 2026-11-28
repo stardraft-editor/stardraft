@@ -1,5 +1,5 @@
 // Protected terrain (core.inc): the map's tiles that no terrain edit changes (Editor::protectTiles). The terrain
-// selection's right-click menu protects and unprotects them; View > Layers > Protected terrain shows them over the map.
+// selection's right-click menu protects and unprotects them; View > Modes > Protected terrain shows them over the map.
 // The map file does not have them: they are kept in the map's project (project.stardraft: "protectedterrain"), else in
 // the map's own settings (core/map_prefs.inc), as the map is saved (the map with no changes that are not saved: they
 // are kept for that map file), and they come back when the map opens.
@@ -48,9 +48,21 @@ void protectedTerrainSync() {
     Doc& d = gDocs[size_t(gActive)];
     Editor& ed = *app.ed;
     EudProject* pr = d.project.get();
-    const fs::path place = pr ? pr->file() : mapPrefsFile(ed.path());
+    // (the map's settings file: worked out again only when the map's path changes, not each frame)
+    static fs::path prefsFor, prefsPlace;
+    static bool prefsOn = false, prefsSelfTest = false, prefsKnown = false;
+    if (!pr) {
+        if (!prefsKnown || prefsFor.native() != ed.path().native() || prefsOn != gMapPrefsOn || prefsSelfTest != gSelfTest) {
+            prefsKnown = true, prefsFor = ed.path(), prefsOn = gMapPrefsOn, prefsSelfTest = gSelfTest;
+            prefsPlace = mapPrefsFile(ed.path());
+        }
+    }
+    const fs::path& place = pr ? pr->file() : prefsPlace;
     if (place.empty()) return;
+    // (nothing changed since the last frame: the same place, the same protected tiles, or changes not saved)
+    if (d.protectLoaded && (ed.protectedRevision() == d.protectRev || ed.modified()) && d.protectPlace.native() == place.native()) return;
     if (!d.protectLoaded || d.protectPlace != place) {
+        if (!pr && !mapPrefsFromMap(ed)) return;  // (settings that came with the map: when its files are read, at a later frame)
         d.protectLoaded = true, d.protectPlace = place;
         if (!ed.hasProtectedTiles()) {  // (the kept tiles; with tiles protected already: they go to the new place)
             std::string text;
@@ -98,8 +110,9 @@ void protectSelection(bool on) {
     app.dirty = true;
 }
 
-// View > Layers > Protected terrain: a yellow fill over the protected tiles, put together into rectangles (the same run
-// of tiles on rows one under the other: one rectangle). Made again when the mask or the theme changes.
+// View > Modes > Protected terrain: a yellow fill over the protected tiles, put together into rectangles (the same run
+// of tiles on rows one under the other: one rectangle). Made again when the mask or the theme changes. Only in Terrain
+// mode (the protection is for the terrain tools).
 struct ProtectedLayer {
     const Editor* editor = nullptr;
     uint64_t revision = 0;
@@ -108,7 +121,7 @@ struct ProtectedLayer {
 } gProtectedLayer;
 
 void addProtectedLayer(const Editor& ed, render::Scene& s) {
-    if (!gLayers.protectedTerrain || !ed.isOpen() || !ed.hasProtectedTiles()) return;
+    if (!gLayers.protectedTerrain || shellState().mode != Mode::Terrain || !ed.isOpen() || !ed.hasProtectedTiles()) return;
     ProtectedLayer& l = gProtectedLayer;
     if (l.editor != &ed || l.revision != ed.protectedRevision() || l.light != gLightTheme) {
         l.editor = &ed, l.revision = ed.protectedRevision(), l.light = gLightTheme;
@@ -146,14 +159,14 @@ void addProtectedLayer(const Editor& ed, render::Scene& s) {
             std::swap(open, next);
         }
     }
-    s.rects.insert(s.rects.end(), l.fills.begin(), l.fills.end());
+    addRectsInView(s.rects, l.fills);  // (only those the view shows: core/map_edit.inc)
 }
 
-// View > Layers > Protected terrain.
+// View > Modes > Protected terrain.
 void toggleProtectedLayer() {
     gLayers.protectedTerrain = !gLayers.protectedTerrain;
     setMessage(gLayers.protectedTerrain ? std::wstring(tr(L"Protected terrain shows"))
-                                        : std::wstring(tr(L"Protected terrain is hidden (View > Layers shows it again)")));
+                                        : std::wstring(tr(L"Protected terrain is hidden (View > Modes shows it again)")));
     shellMenusChanged();
     shellState().dirty = true;
 }

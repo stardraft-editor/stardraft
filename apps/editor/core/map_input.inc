@@ -12,6 +12,27 @@ std::wstring unitLimitText(const Editor& ed);
 bool trigUnitPickClick(float wx, float wy);
 int sprayAt(float wx, float wy);
 void tilesMouseMove(float wx, float wy);
+bool mapLayersEraseOn(AppState& app);  // (core/map_layers.inc)
+bool terrainEditBlockedAt(const AppState& app, float wx, float wy);  // (below)
+void terrainEditBlockedMessage();
+void mapLayersSync();
+void mapLayersLiveStroke(AppState& app);
+struct LayersLiveAfter {  // (when the mouse's event ends: what it painted is under the layers over it)
+    AppState& app;
+    ~LayersLiveAfter() { mapLayersLiveStroke(app); }
+};
+void moveSelectedTerrain(AppState& app, int dx, int dy);  // (core/map_edit_commands.inc)
+bool mapLayersOnLayer();
+bool mapLayersActiveRefuses();
+bool mapLayersActiveLocked();
+std::vector<std::pair<float, float>> gLassoPoints;  // Lasso: the line drawn so far
+bool gLassoAdd = false, gLassoRemove = false;      // (Shift, Ctrl at its press)
+int gTerrainMoveDX = 0, gTerrainMoveDY = 0;  // Terrain's Move: the drag so far
+void mapLayersDragCancel(AppState& app);
+void mapLayersEraseDown(AppState& app, float wx, float wy);
+void mapLayersMoveDown(AppState& app, float wx, float wy);
+void mapLayersDragMove(AppState& app, float wx, float wy);
+void mapLayersDragUp(AppState& app);
 void tilesMouseUp(float wx, float wy);
 bool tilesMouseDown(float wx, float wy, unsigned mods);
 void tilesPick(int value, bool fromMap);
@@ -29,7 +50,6 @@ bool inSelection();
 int sprayRadius();
 int brushSizeIndex(float size);
 const std::vector<float>& brushSizes();
-int sprayDabs();
 void dragMoveDelta(float wx, float wy, float& dx, float& dy);
 Rect terrainSelectRect(float wx, float wy);
 bool moveSelectedDoodads(int dx, int dy, std::string& why);
@@ -44,21 +64,34 @@ std::wstring unitShortName(const UnitType& t);
 
 // The view stays near the map: at most half a view past each edge; a map smaller than the view keeps its middle in
 // the view's middle on that axis. Every way the camera moves (drag, wheel, minimap, keys) passes here each frame.
+bool mapLayersOutsideBox(const Editor& ed, int& x0, int& y0, int& x1, int& y1);  // (map_layers.inc)
+bool mapResizeMouse(AppState& app, int kind, int sx, int sy);  // (core/map_resize_mode.inc: Edit > Resize map)
+bool mapResizeCameraBox(float& x0, float& y0, float& x1, float& y1);
+inline bool mapResizeCameraBox_on() {
+    float a, b, c, d;
+    return mapResizeCameraBox(a, b, c, d);
+}
 void clampCamera() {
     AppState& app = appState();
     if (!app.ed || !app.ed->isOpen() || app.zoom <= 0) return;
     int viewW = 0, viewH = 0;
     shellViewSize(viewW, viewH);
-    const float vw = viewW / app.zoom, vh = viewH / app.zoom, mw = app.ed->width() * 32.0f, mh = app.ed->height() * 32.0f;
-    auto clampAxis = [](float& cam, float view, float map) {
-        if (map < view) {  // all of the map fits: its middle stays inside the view
-            cam = std::clamp(cam, map / 2 - view, map / 2);
+    const float vw = viewW / app.zoom, vh = viewH / app.zoom;
+    // (the map, and the map layers' terrain outside of it: the view can go to it)
+    float lx = 0, ly = 0, hx = app.ed->width() * 32.0f, hy = app.ed->height() * 32.0f;
+    if (int ox0, oy0, ox1, oy1; mapLayersOutsideBox(*app.ed, ox0, oy0, ox1, oy1))
+        lx = std::min(lx, ox0 * 32.0f), ly = std::min(ly, oy0 * 32.0f), hx = std::max(hx, ox1 * 32.0f), hy = std::max(hy, oy1 * 32.0f);
+    if (float rx0, ry0, rx1, ry1; mapResizeCameraBox(rx0, ry0, rx1, ry1))  // (Edit > Resize map: the map's new size too)
+        lx = std::min(lx, rx0), ly = std::min(ly, ry0), hx = std::max(hx, rx1), hy = std::max(hy, ry1);
+    auto clampAxis = [](float& cam, float view, float lo, float hi) {
+        if (hi - lo < view) {  // all of it fits: its middle stays inside the view
+            cam = std::clamp(cam, (lo + hi) / 2 - view, (lo + hi) / 2);
             return;
         }
-        cam = std::clamp(cam, -view / 2, map - view / 2);
+        cam = std::clamp(cam, lo - view / 2, hi - view / 2);
     };
-    clampAxis(app.camX, vw, mw);
-    clampAxis(app.camY, vh, mh);
+    clampAxis(app.camX, vw, lx, hx);
+    clampAxis(app.camY, vh, ly, hy);
 }
 
 // Options > Middle mouse click and hold > Pan map (both programs): while the middle button is held, the camera moves
@@ -82,6 +115,25 @@ bool gFitPending = false;
 // The same for a unit to put in the middle of the view (unitsListCenter; the creep check's picture); -1: none.
 int gCenterUnitPending = -1;
 
+void mapZoomGlideStop();
+void mapViewGlideTo(AppState& app, float zoom, float cx, float cy);
+// View > In-game view: the map pixels that the game shows at one time. With SD graphics the game's screen is 4:3
+// (640 x 480); with HD graphics it is as wide as the monitor, 16:9 here (853 x 480). The game's console is on the
+// bottom part of these pixels.
+constexpr float kGameViewH = 480;
+inline float gameViewW(const AppState& app) { return app.quality == GraphicsQuality::SD ? 640.0f : kGameViewH * 16 / 9; }
+// The zoom at which the whole map is in a view of w x h pixels (at most 4 times).
+float fitZoom(const AppState& app, int w, int h) {
+    return std::clamp(std::min(w / (app.ed->width() * 32.0f), h / (app.ed->height() * 32.0f)), 1.0f / 16, 4.0f);
+}
+// View > Fit map: the view glides to the whole map (fitMap, below, is there at once: a map that opens).
+void fitMapGlide() {
+    AppState& app = appState();
+    int w, h;
+    viewSize(w, h);
+    if (!app.ed || !app.ed->isOpen() || w <= 0 || h <= 0) return;
+    mapViewGlideTo(app, fitZoom(app, w, h), app.ed->width() * 16.0f, app.ed->height() * 16.0f);
+}
 // The whole map in the view: the zoom that fits it (at most 4 times), its middle in the view's middle.
 void fitMap() {
     AppState& app = appState();
@@ -90,7 +142,9 @@ void fitMap() {
     viewSize(w, h);
     gFitPending = w <= 0 || h <= 0;
     if (gFitPending) return;
-    app.zoom = std::clamp(std::min(w / (app.ed->width() * 32.0f), h / (app.ed->height() * 32.0f)), 1.0f / 16, 4.0f);
+    app.gameView = false;  // (a zoom ends View > In-game view)
+    mapZoomGlideStop();
+    app.zoom = fitZoom(app, w, h);
     app.camX = (app.ed->width() * 32.0f - w / app.zoom) / 2;
     app.camY = (app.ed->height() * 32.0f - h / app.zoom) / 2;
     app.dirty = true;
@@ -114,7 +168,7 @@ void selectItemAt(AppState& app, std::vector<int>& sel, int hit, unsigned mods, 
         sel = {hit};
     }
     app.drag = move;
-    setMessage(app, std::to_wstring(sel.size()) + L" selected: drag to move, Delete removes, Ctrl+C copies");
+    setMessage(app, std::to_wstring(sel.size()) + L" selected: drag to move, Del removes, Ctrl+C copies");
 }
 
 // A held spray, as MS Paint's spray can: a click sprays once; while the button stays down it sprays again and again,
@@ -124,6 +178,15 @@ void selectItemAt(AppState& app, std::vector<int>& sel, int hit, unsigned mods, 
 constexpr UINT_PTR kSprayTimer = 78;
 float gRerollX = -1e9f, gRerollY = -1e9f;  // where the brush last redrew its own terrain (new variants) in this stroke
 float gPaintX = 0, gPaintY = 0;             // where the brush last painted in this stroke (a fast move paints the way between)
+std::vector<std::pair<int, int>> gPaintCorners;  // the ISOM corners the brush last painted (a move that keeps them paints nothing)
+uint16_t gPaintTerrain = 0;                      // and the terrain it painted there
+// The ISOM corners that the brush covers at the map point (wx, wy), at each symmetric position: the brush's place.
+std::vector<std::pair<int, int>> brushPlace(const Editor& ed, float wx, float wy, const Brush& brush) {
+    std::vector<std::pair<int, int>> corners;
+    for (auto [x, y] : ed.terrainSymmetricPoints(int(wx), int(wy), brush))
+        for (auto c : ed.brushCorners(x, y, brush)) corners.push_back(c);
+    return corners;
+}
 // Jumble at the map point (wx, wy): the terrains under the brush mixed at random (Editor::jumbleTerrain).
 void jumbleAt(AppState& app, float wx, float wy) {
     const int n = app.ed->jumbleTerrain(int(wx), int(wy), currentBrush(app), app.spraySeed++);
@@ -183,7 +246,7 @@ bool pipette(AppState& app, float wx, float wy) {
     case Mode::Units:
         if (const int u = ed.unitAt(int(wx), int(wy)); u >= 0) {
             const Unit& un = ed.units()[size_t(u)];
-            if (un.owner < 12) setPlayer(app, un.owner);
+            if (un.owner < ownerChoices()) setPlayer(app, un.owner);
             pickUnit(app, un.type, false);
             return true;
         }
@@ -194,7 +257,7 @@ bool pipette(AppState& app, float wx, float wy) {
     case Mode::Sprites:
         if (const int i = mapSpriteAt(ed, int(wx), int(wy)); i >= 0 && (ed.sprites()[size_t(i)].flags & SpriteFlag::DrawAsSprite)) {
             const MapSprite& m = ed.sprites()[size_t(i)];
-            if (m.owner < 12) setPlayer(app, m.owner);
+            if (m.owner < ownerChoices()) setPlayer(app, m.owner);
             pickUnit(app, m.id, false);
             return true;
         }
@@ -229,9 +292,33 @@ int stackUnitAt(const Editor& ed, float wx, float wy) {
     return stack.empty() ? -1 : stack.front();
 }
 
+std::vector<std::pair<int, int>> terrainReachable(const Editor& ed, float wx, float wy, bool isom);  // (below)
+int symmetryAnchorNear(const Editor& ed, float wx, float wy, float zoom);  // (views_map_menu.inc)
+std::chrono::steady_clock::time_point gSymmetryPressAt{};  // the handle's last click (a drag is not one: a double click's)
+int gSymmetryDragged = 0;                                    // the anchor that the drag moves
+int gSymmetryHover = -1;
+bool gDragOffTold = false;  // (Options > Drag objects to move them off: the status bar told it in this press)                                     // the anchor under the mouse at the last move, or -1
+std::pair<int, int> gSymmetryFrom{-1, -1};                  // the center when its drag began (Esc puts it back)
+// The symmetry center's handle (Terrain's Select tool, with a mirror or turns on): the screen point (sx, sy) is on it.
+// The anchor whose handle is at this place of the window (Terrain's Select tool), or -1. The last one first: on top.
+int symmetryHandleIndex(const AppState& app, int sx, int sy) {
+    if (!app.ed || !app.ed->isOpen() || app.mode != Mode::Terrain || currentTool(app) != TSelect || app.terrainPasting ||
+        (!app.ed->mirrors() && app.ed->turns() <= 1))
+        return -1;
+    float wx, wy;
+    toWorld(app, sx, sy, wx, wy);
+    return symmetryAnchorNear(*app.ed, wx, wy, app.zoom);
+}
+bool symmetryHandleAt(const AppState& app, int sx, int sy) { return symmetryHandleIndex(app, sx, sy) >= 0; }
+
+// (A modifier key that changes what a press does here has its mark next to the mouse: core/map_mod_mark.inc.)
+int gPastePressed = 0;  // (the units that the press of a paste stroke pasted)
 void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
+    LayersLiveAfter live{app};
     if (!app.ed || !app.ed->isOpen()) return;
     Editor& ed = *app.ed;
+    if (mapResizeMouse(app, 0, sx, sy)) return;  // (Edit > Resize map: the map's edges)
+    mapLayersSync();  // (the last edit is in its layer before the next one)
     float wx, wy;
     toWorld(app, sx, sy, wx, wy);
     gStackNext = -1;
@@ -249,12 +336,17 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         return;
     }
     if (modeLayerHidden()) return modeLayerHiddenClick();  // (core/map_edit.inc)
+    if (terrainEditBlockedAt(app, wx, wy)) return terrainEditBlockedMessage();  // (Terrain: on the map only)
     if (trigUnitPickClick(wx, wy)) return;
+    if (mapLayersEraseOn(app) && !(mods & draw::kCtrl)) return mapLayersEraseDown(app, wx, wy);  // (Ctrl+click: picks the terrain, below)
+    if (app.mode == Mode::Layers) return mapLayersMoveDown(app, wx, wy);
     if (app.pasting) {
         // Paste mode stays on (another click pastes again) until a right click or Escape; the pasted
-        // units are not selected, so the next paste does not move them.
+        // units are not selected, so the next paste does not move them. A drag pastes the copy again along the way,
+        // each time the mouse is a whole copy away from the last one (one undo step).
         float pwx = wx, pwy = wy;
-        snapUnitPoint(pwx, pwy);  // Options > Units snap: the middle of the copy in the middle of a grid cell
+        snapUnitPoint(pwx, pwy);  // Options > Units > Snap to the grid: the middle of the copy on the grid lines
+        ed.beginStroke();
         applyUnitLimit(ed);
         const int copied = int(ed.pasteUnits(int(pwx), int(pwy)).size());  // (the symmetric copies too)
         const int pasted = ed.paste(int(pwx), int(pwy), app.correction);
@@ -262,12 +354,33 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                    : (pasted < copied ? L"Pasted " + std::to_wstring(pasted) + L" of " + std::to_wstring(copied) + L" units (the other units do not fit here)"
                                       : L"Pasted " + std::to_wstring(pasted) + L" units") + L". To stop, right-click or press Esc.");
         ed.clearSelection();
-        app.drag = Drag::None;
+        app.lastPlaceX = pwx, app.lastPlaceY = pwy, app.placedInStroke = 0, gPastePressed = pasted;  // (the press's message stays unless the drag pastes more)
+        app.drag = Drag::PasteUnitsStroke;
         app.dirty = true;
         return;
     }
-    app.dragWX = wx, app.dragWY = wy, app.dragSX = sx, app.dragSY = sy, app.dragMoved = false;
+    app.dragWX = wx, app.dragWY = wy, app.dragSX = sx, app.dragSY = sy, app.dragMoved = false, gDragOffTold = false;
     app.terrainSelOp = 0;  // (Rectangle's Select sets it: tilesMouseDown)
+    if (!(mods & (draw::kShift | draw::kCtrl)) && symmetryHandleAt(app, sx, sy)) {  // the symmetry center: a drag moves it; a double click puts it in the map's middle
+        const auto now = std::chrono::steady_clock::now();
+        const int anchor = symmetryHandleIndex(app, sx, sy);
+        if (now - gSymmetryPressAt < std::chrono::milliseconds(400) && anchor == gSymmetryDragged) {
+            if (anchor > 0) {
+                ed.removeSymmetryAnchor(anchor);
+                setMessage(app, L"Removed the symmetry anchor");
+            } else if (ed.centerSymmetryAnchor(0)) {  // (not when another anchor is in the middle)
+                setMessage(app, L"The symmetry center is in the middle of the map");
+            }
+            gSymmetryPressAt = {};
+        } else {
+            gSymmetryPressAt = now;
+            gSymmetryDragged = anchor;
+            gSymmetryFrom = anchor > 0 ? ed.symmetryAnchors()[size_t(anchor)] : ed.symmetryCenterSet();
+            app.drag = Drag::SymmetryCenter;
+        }
+        app.dirty = true;
+        return;
+    }
     bool shift = mods & draw::kShift, ctrl = mods & draw::kCtrl;
     if (objectEraseOn() && !app.pastingItems && !app.pasting) {  // Erase: the brush's circle; a drag erases along the way (one undo step)
         ed.beginStroke();
@@ -333,7 +446,21 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         break;
     }
     case Mode::Terrain: {
-        if (currentTool(app) == TErase) {  // Erase: Dirt with the isometric brush (in Rectangle, Tile and Custom too)
+        if (fogToolOn()) {  // the Fog of war tool (core/fog_layer.inc)
+            fogMouseDown(wx, wy, mods);
+            break;
+        }
+        if (currentTool(app) == TMoveSel) {  // Move: the selection follows the drag; it moves at the release
+            if (!app.hasTerrainSel) {
+                setMessage(app, L"Select terrain first, with Select, the Lasso or the Magic wand");
+                break;
+            }
+            if (mapLayersActiveRefuses()) break;
+            gTerrainMoveDX = gTerrainMoveDY = 0;
+            app.drag = Drag::TerrainMove;
+            break;
+        }
+        if (currentTool(app) == TErase && !(ctrl && !gTiles->stamps)) {  // Erase: Dirt with the isometric brush (in Rectangle, Tile and Custom too; Ctrl+click picks the terrain or tile, below: not in Custom)
             if (!ed.canPaintTerrain()) {
                 setMessage(app, L"Could not erase: the map has no isometric terrain data");
                 break;
@@ -341,11 +468,37 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             ed.beginTerrainStroke();
             ed.paintBrush(int(wx), int(wy), eraseTerrain(ed), currentBrush(app));
             gPaintX = wx, gPaintY = wy, gRerollX = wx, gRerollY = wy;
+            gPaintCorners = brushPlace(ed, wx, wy, currentBrush(app)), gPaintTerrain = eraseTerrain(ed);
             app.drag = Drag::Paint;
             break;
         }
         if (isShapeTool(currentTool(app)) && !(ctrl && !gTiles->stamps)) {  // Line, Contour, Polygon (Ctrl+click picks the terrain or tile, below)
             shapeMouseDown(wx, wy, (mods & draw::kShift) != 0);
+            break;
+        }
+        if (currentTool(app) == TLasso) {  // Lasso: the line, then the tiles inside it at the release
+            gLassoPoints = {{wx, wy}};
+            gLassoAdd = shift, gLassoRemove = ctrl;
+            app.drag = Drag::TerrainLasso;
+            break;
+        }
+        if (currentTool(app) == TWand) {  // the Magic wand: a click selects what is reachable; Shift adds, Ctrl removes
+            const std::vector<std::pair<int, int>> more = terrainReachable(ed, wx, wy, !app.terrainRect);
+            std::vector<std::pair<int, int>> tiles;
+            if (shift || ctrl) tiles = terrainSelTiles();
+            if (ctrl) {
+                const std::set<std::pair<int, int>> out(more.begin(), more.end());
+                std::erase_if(tiles, [&](const std::pair<int, int>& t) { return out.count(t) != 0; });
+            } else {
+                tiles.insert(tiles.end(), more.begin(), more.end());
+                std::sort(tiles.begin(), tiles.end());
+                tiles.erase(std::unique(tiles.begin(), tiles.end()), tiles.end());
+            }
+            setTerrainSelTiles(tiles);
+            setMessage(app, tiles.empty() ? std::wstring(L"Cleared the terrain selection")
+                                          : L"Selected " + std::to_wstring(tiles.size()) + (tiles.size() == 1 ? L" tile" : L" tiles") +
+                                                L". Shift+click adds. Ctrl+click removes.");
+            app.drag = Drag::None;
             break;
         }
         // Rectangle: tiles as they are, no ISOM needed. (Solid's Ctrl+click picks the terrain, as Isometric's below.)
@@ -377,8 +530,8 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                 selectPalette(app, t);
             }
             shellPaletteReveal(t);  // (the list scrolls to it)
-            // Placement: from Select (or a paste), the Brush paints with it; Spray, Fill and Replace keep their tool.
-            if (currentTool(app) == TSelect) app.toolByMode[int(Mode::Terrain)] = TBrush, app.terrainPasting = false;
+            // Placement: from Select (or a paste) and Erase, the Brush paints with it; Spray, Fill and Replace keep their tool.
+            if (currentTool(app) == TSelect || currentTool(app) == TErase) app.toolByMode[int(Mode::Terrain)] = TBrush, app.terrainPasting = false;
             app.palette = t;
             fillToolCombo(app), updateStatus(app);
             setMessage(app, L"Painting " + widen(ed.terrainName(t)) +
@@ -388,6 +541,24 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         }
         int tool = currentTool(app);
         if (tool == TSelect) {
+            if (app.terrainPasting && mapLayersActiveRefuses()) {
+                app.drag = Drag::None;
+                break;
+            }
+            if (app.terrainPasting && mapLayersOnLayer() && !ed.mirrors() && ed.turns() <= 1) {  // (with symmetry: a brush, as on the Background)
+                std::set<std::pair<int, int>> tiles;  // (the tiles of the four rects round each corner: what copies these corners again)
+                for (const auto& [cx, cy] : ed.terrainPasteCorners(int(wx), int(wy)))
+                    for (int ty = cy - 1; ty <= cy; ++ty)
+                        for (int tx = 2 * cx - 2; tx <= 2 * cx + 1; ++tx)
+                            if (tx >= 0 && ty >= 0 && tx < int(ed.width()) && ty < int(ed.height())) tiles.insert({tx, ty});
+                ed.beginStroke();
+                applyUnitLimit(ed);
+                const bool pasted = ed.pasteTerrain(int(wx), int(wy), app.correction);
+                ed.endStroke();
+                if (pasted) terrainPastedOnLayer({tiles.begin(), tiles.end()});
+                app.drag = Drag::None;
+                break;
+            }
             if (app.terrainPasting) {  // a brush of the copy: a click pastes it, a drag pastes it along the way (one undo step)
                 ed.beginStroke();
                 applyUnitLimit(ed);
@@ -412,13 +583,14 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             // Painting a terrain onto itself redraws its tiles with new variants (a click, and on along the drag); the
             // stroke is one undo step.
             ed.beginTerrainStroke();
-            if (ed.brushAllTerrain(int(wx), int(wy), currentBrush(app), t)) {
+            if (ed.terrainMask().empty() && ed.brushAllTerrain(int(wx), int(wy), currentBrush(app), t)) {
                 int n = ed.rerollTerrain(int(wx), int(wy), currentBrush(app), app.spraySeed++);
                 setMessage(app, L"New variants for " + std::to_wstring(n) + L" tiles");
             }
             gRerollX = wx, gRerollY = wy;
             ed.paintBrush(int(wx), int(wy), t, currentBrush(app));
             gPaintX = wx, gPaintY = wy;
+            gPaintCorners = brushPlace(ed, wx, wy, currentBrush(app)), gPaintTerrain = t;
             app.drag = Drag::Paint;
         } else if (tool == TSpray) {
             ed.beginTerrainStroke();
@@ -432,10 +604,15 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                 if (v > 0) picks.push_back(uint16_t(v));
             if (picks.size() > 1 ? ed.fillTerrainMix(int(wx), int(wy), picks, fillPatch(), app.spraySeed++) : ed.fillTerrain(int(wx), int(wy), t))
                 setMessage(app, picks.size() > 1 ? L"Filled with " + std::to_wstring(picks.size()) + L" terrains" : L"Filled with " + itemLabel(app, app.palette));
+            else if (!ed.terrainMask().empty())
+                setMessage(app, L"Nothing changed: the mask keeps this terrain");
         } else if (tool == TReplace || tool == TFill) {  // Fill with Shift: every place of that terrain
             uint16_t from = ed.terrainAt(int(wx), int(wy));
             const Rect* area = app.hasTerrainSel ? &app.terrainSel : nullptr;
-            int n = ed.replaceTerrain(from, t, area, int(selectShape(app)));  // (in the selection's shape)
+            // (in the selection's shape, or its tiles: a selection of any form)
+            int n = app.hasTerrainSel && !app.terrainSelMask.empty()
+                        ? ed.replaceTerrain(from, t, area, int(Editor::SelectShape::Rect), [](int x, int y) { return terrainSelHas(x, y); })
+                        : ed.replaceTerrain(from, t, area, int(selectShape(app)));
             // (the clicked terrain by the map's isometric data: a mod's tiles drawn over another terrain count as that one)
             if (from == t) setMessage(app, L"Did not fill: the clicked terrain is " + widen(ed.terrainName(from)) + L" already");
             else setMessage(app, L"Replaced " + widen(ed.terrainName(from)) + L" with " + itemLabel(app, app.palette) + L" (" +
@@ -465,7 +642,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             app.drag = Drag::PlaceStroke;
         } else if (app.pastingItems) {
             std::vector<Editor::ItemAt> items = app.spriteClip;
-            for (auto& it : items) it.x += int(snapToCell(wx, app.spriteGrid)), it.y += int(snapToCell(wy, app.spriteGrid));
+            for (auto& it : items) it.x += spriteSnapX(wx), it.y += spriteSnapY(wy);
             const int n = ed.placeSprites(items);
             setMessage(app, L"Pasted " + std::to_wstring(n) + L" sprites");
             // (the copy stays on the mouse: click again to paste again; right-click or Esc stops; GitHub feedback #123)
@@ -556,19 +733,55 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
 }
 
 void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
+    LayersLiveAfter live{app};
     app.mouseX = sx, app.mouseY = sy;
     if (!app.mouseIn) {
         app.mouseIn = true;
         shellTrackMouseLeave();
     }
-    if (std::abs(sx - app.dragSX) + std::abs(sy - app.dragSY) > 4) app.dragMoved = true;
+    if (mapResizeMouse(app, 1, sx, sy)) return;
+    if (std::abs(sx - app.dragSX) + std::abs(sy - app.dragSY) > 4) {
+        // (Options > Drag objects to move them off: a press on an object selects it and a drag does not move it)
+        const bool objectMove = app.drag == Drag::MoveUnits || app.drag == Drag::MoveDoodad || app.drag == Drag::MoveSprite || app.drag == Drag::LocMove;
+        if (!objectMove || app.dragObjects) app.dragMoved = true;
+        else if (!std::exchange(gDragOffTold, true)) setMessage(app, L"A drag does not move objects. To move them: Options > Drag objects to move them.");
+    }
     float wx, wy;
     toWorld(app, sx, sy, wx, wy);
+    if (app.drag == Drag::TerrainLasso) {
+        if (std::hypot(wx - gLassoPoints.back().first, wy - gLassoPoints.back().second) * app.zoom >= 3) gLassoPoints.push_back({wx, wy}), app.dirty = true;
+        updateStatus(app);
+        return;
+    }
+    if (app.drag == Drag::TerrainMove && app.ed) {
+        gTerrainMoveDX = int(wx - app.dragWX), gTerrainMoveDY = int(wy - app.dragWY);
+        updateStatus(app);
+        app.dirty = true;
+        return;
+    }
+    if (app.drag == Drag::LayerTool && app.ed) {
+        mapLayersDragMove(app, wx, wy);
+        updateStatus(app);
+        return;
+    }
+    if (app.drag == Drag::SymmetryCenter && app.ed) {
+        if (app.dragMoved) app.ed->setSymmetryAnchor(gSymmetryDragged, std::max(0, int(wx)), std::max(0, int(wy)));
+        updateStatus(app);
+        app.dirty = true;
+        return;
+    }
+    {  // (the handle shows while the mouse is on it; the status bar tells what it does)
+        if (const int on = app.drag == Drag::None ? symmetryHandleIndex(app, sx, sy) : -1; on != gSymmetryHover) {
+            gSymmetryHover = on, app.dirty = true;
+            if (on == 0) setMessage(app, L"Symmetry center: drag it to move it, double-click it to put it in the middle, right-click it for more");
+            else if (on > 0) setMessage(app, L"Symmetry anchor: drag it to move it, double-click it to remove it, right-click it for more");
+        }
+    }
     if (app.drag == Drag::Paint && app.ed) {
         const uint16_t paint = currentTool(app) == TErase ? eraseTerrain(*app.ed) : uint16_t(app.palette);  // (Erase: Dirt)
         // Over the same terrain: new variants each half brush along the drag (not on every small move).
         const float extent = std::min(app.brushSize, currentBrush(app).height());  // a flat brush: its smaller side
-        if (std::hypot(wx - gRerollX, wy - gRerollY) >= std::max(16.0f, extent * 32) &&
+        if (std::hypot(wx - gRerollX, wy - gRerollY) >= std::max(16.0f, extent * 32) && app.ed->terrainMask().empty() &&
             app.ed->brushAllTerrain(int(wx), int(wy), currentBrush(app), paint)) {
             app.ed->rerollTerrain(int(wx), int(wy), currentBrush(app), app.spraySeed++);
             gRerollX = wx, gRerollY = wy;
@@ -576,12 +789,20 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
         // A fast move skips ground: paint the way from the last point too, at most half a brush apart, and at most 8
         // more steps a move (zoomed far out, one move crosses much of the map; the next moves paint the rest).
         const float step = std::max(32.0f, extent * 32), dx = wx - gPaintX, dy = wy - gPaintY, len = std::hypot(dx, dy);
+        // A point where the brush covers the corners it last painted paints nothing: a held brush that moves a little
+        // keeps its tiles (each paint makes them again); a move away and back paints again.
         const int n = std::clamp(int(len / step), 0, 8);
-        for (int k = 1; k <= n; ++k)
-            app.ed->paintBrush(int(gPaintX + dx * k / (n + 1)), int(gPaintY + dy * k / (n + 1)), paint, currentBrush(app));
-        app.ed->paintBrush(int(wx), int(wy), paint, currentBrush(app));
+        auto paintAt = [&](float x, float y) {
+            std::vector<std::pair<int, int>> place = brushPlace(*app.ed, x, y, currentBrush(app));
+            if (place == gPaintCorners && paint == gPaintTerrain) return;
+            app.ed->paintBrush(int(x), int(y), paint, currentBrush(app));
+            gPaintCorners = std::move(place), gPaintTerrain = paint;
+        };
+        for (int k = 1; k <= n; ++k) paintAt(gPaintX + dx * k / (n + 1), gPaintY + dy * k / (n + 1));
+        paintAt(wx, wy);
         gPaintX = wx, gPaintY = wy;
     }
+    if (app.drag == Drag::Fog && app.ed) fogMouseMove(wx, wy, mods);
     if (app.drag == Drag::Jumble && app.ed &&
         std::hypot(wx - gPaintX, wy - gPaintY) >= std::max(16.0f, std::min(app.brushSize, currentBrush(app).height()) * 32)) {
         jumbleAt(app, wx, wy);  // (each half brush along the drag)
@@ -593,6 +814,11 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
         for (int k = 1; k <= n; ++k) app.sprayPlaced += eraseAt(gPaintX + dx * k / n, gPaintY + dy * k / n);
         if (n > 0) gPaintX = wx, gPaintY = wy;
     }
+    if (app.drag == Drag::TerrainSelect && app.dragMoved) {  // (the box's size while it is dragged, GitHub #240)
+        const Rect r = terrainSelectRect(wx, wy);
+        setHint(L"Selecting " + std::to_wstring(std::max(0, int(r.right - r.left) / 32)) + L" x " +
+                            std::to_wstring(std::max(0, int(r.bottom - r.top) / 32)) + L" tiles");
+    }
     if (app.drag == Drag::Tiles) tilesMouseMove(wx, wy);
     if (app.mode == Mode::Terrain && gShape.tool >= 0) shapeMouseMove(wx, wy, (mods & draw::kShift) != 0);
     if (app.drag == Drag::Spray && app.ed && std::hypot(sx - app.lastSprayX, sy - app.lastSprayY) > std::max(12.0, sprayRadius() * app.zoom * 0.5)) {
@@ -601,6 +827,23 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
     }
     if (app.drag == Drag::PendingPlace && app.dragMoved) app.drag = Drag::BoxSelect;
     if (app.drag == Drag::PlaceStroke && app.ed && app.palette >= 0) strokeMove(wx, wy);
+    if (app.drag == Drag::PasteUnitsStroke && app.ed) {  // the units' copy again a whole copy away from the last one
+        float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        for (Unit u : app.ed->clipboard()) {  // (the copy's extent: its units' boxes round the middle)
+            const int ux = int16_t(u.x), uy = int16_t(u.y);
+            u.x = uint16_t(4096 + ux), u.y = uint16_t(4096 + uy);
+            const Rect b = app.ed->unitBox(u);
+            x0 = std::min(x0, float(b.left - 4096)), y0 = std::min(y0, float(b.top - 4096)), x1 = std::max(x1, float(b.right - 4096)), y1 = std::max(y1, float(b.bottom - 4096));
+        }
+        float pwx = wx, pwy = wy;
+        snapUnitPoint(pwx, pwy);
+        if (std::abs(pwx - app.lastPlaceX) >= std::max(32.0f, x1 - x0) || std::abs(pwy - app.lastPlaceY) >= std::max(32.0f, y1 - y0)) {
+            applyUnitLimit(*app.ed);
+            app.placedInStroke += app.ed->paste(int(pwx), int(pwy), app.correction);
+            app.ed->clearSelection();
+            app.lastPlaceX = pwx, app.lastPlaceY = pwy;
+        }
+    }
     if (app.drag == Drag::PasteStroke && app.ed) {  // the copy again where the mouse is a whole copy away from the last one
         const Rect box = app.ed->terrainClipboardBox();
         if (std::abs(wx - app.lastPlaceX) >= float(std::max(32, box.right)) || std::abs(wy - app.lastPlaceY) >= float(std::max(32, box.bottom))) {
@@ -609,12 +852,51 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
             app.lastPlaceX = wx, app.lastPlaceY = wy;
         }
     }
-    app.dirty = true;
+    // (a move with no drag changes only the map's picture and the status bar, which the map view paints again; the
+    // other windows paint only for a drag)
+    if (app.drag != Drag::None) app.dirty = true;
     updateStatus(app);
     if (app.ed && app.drag == Drag::None) pathOverlayMouseMove(wx, wy), pathingLayerMouseMove(wx, wy);
 }
 
+// The Magic wand: what is reachable from the click. Isometric: the corners of that terrain along the diamonds' edges,
+// and the tiles round them (so its cliffs and edges too). The Rectangle tools: the tiles next to each other of the same
+// tile or the same terrain (Fill's match, for any kind).
+std::vector<std::pair<int, int>> terrainReachable(const Editor& ed, float wx, float wy, bool isom) {
+    const int w = ed.width(), h = ed.height();
+    std::set<std::pair<int, int>> out;
+    if (isom) {
+        for (const auto& [cx, cy] : ed.terrainRegionCorners(int(wx), int(wy)))
+            for (int y = cy - 1; y <= cy; ++y)
+                for (int x = 2 * cx - 2; x <= 2 * cx + 1; ++x)
+                    if (x >= 0 && y >= 0 && x < w && y < h) out.insert({x, y});
+        if (!out.empty()) return {out.begin(), out.end()};
+    }
+    const int tx = int(wx) / 32, ty = int(wy) / 32;
+    if (wx < 0 || wy < 0 || tx >= w || ty >= h) return {};
+    const std::vector<uint16_t>& t = ed.terrain().tiles;
+    const auto& gt = solidGroupTerrains();
+    const uint16_t from = t[size_t(ty) * w + tx];
+    auto same = [&](uint16_t v) {
+        if (v == from) return true;
+        const size_t a = v >> 4, b = from >> 4;
+        return a < gt.size() && b < gt.size() && gt[b][0] && gt[a] == gt[b];
+    };
+    std::vector<std::pair<int, int>> todo{{tx, ty}};
+    out.insert({tx, ty});
+    while (!todo.empty()) {
+        const auto [x, y] = todo.back();
+        todo.pop_back();
+        const int nx[4] = {x - 1, x + 1, x, x}, ny[4] = {y, y, y - 1, y + 1};
+        for (int k = 0; k < 4; ++k)
+            if (nx[k] >= 0 && ny[k] >= 0 && nx[k] < w && ny[k] < h && same(t[size_t(ny[k]) * w + nx[k]]) && out.insert({nx[k], ny[k]}).second)
+                todo.push_back({nx[k], ny[k]});
+    }
+    return {out.begin(), out.end()};
+}
+
 void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
+    if (mapResizeMouse(app, 2, sx, sy)) return;
     if (!app.ed || !app.ed->isOpen()) {
         app.drag = Drag::None;
         return;
@@ -623,9 +905,60 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
     float wx, wy;
     toWorld(app, sx, sy, wx, wy);
     bool shift = mods & draw::kShift;
+    if (app.drag == Drag::LayerTool) return mapLayersDragUp(app);
+    if (app.drag == Drag::TerrainLasso) {
+        app.drag = Drag::None;
+        // The tiles whose middle is inside the line, closed from its end to its start.
+        std::vector<std::pair<int, int>> inside;
+        float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+        for (const auto& [x, y] : gLassoPoints) x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y);
+        for (int ty = std::max(0, int(y0) / 32); ty <= std::min(int(ed.height()) - 1, int(y1) / 32); ++ty)
+            for (int tx = std::max(0, int(x0) / 32); tx <= std::min(int(ed.width()) - 1, int(x1) / 32); ++tx) {
+                const float px = tx * 32 + 16.0f, py = ty * 32 + 16.0f;
+                bool in = false;
+                for (size_t i = 0, j = gLassoPoints.size() - 1; i < gLassoPoints.size(); j = i++) {
+                    const auto [ax, ay] = gLassoPoints[i];
+                    const auto [bx, by] = gLassoPoints[j];
+                    if ((ay > py) != (by > py) && px < (bx - ax) * (py - ay) / (by - ay) + ax) in = !in;
+                }
+                if (in) inside.push_back({tx, ty});
+            }
+        gLassoPoints.clear();
+        std::vector<std::pair<int, int>> tiles;
+        if (gLassoAdd || gLassoRemove) tiles = terrainSelTiles();
+        if (gLassoRemove) {
+            const std::set<std::pair<int, int>> out(inside.begin(), inside.end());
+            std::erase_if(tiles, [&](const std::pair<int, int>& t) { return out.count(t) != 0; });
+        } else {
+            tiles.insert(tiles.end(), inside.begin(), inside.end());
+            std::sort(tiles.begin(), tiles.end());
+            tiles.erase(std::unique(tiles.begin(), tiles.end()), tiles.end());
+        }
+        setTerrainSelTiles(tiles);
+        setMessage(app, tiles.empty() ? std::wstring(L"Cleared the terrain selection")
+                                      : L"Selected " + std::to_wstring(tiles.size()) + (tiles.size() == 1 ? L" tile" : L" tiles") + L". Shift adds. Ctrl removes.");
+        app.dirty = true;
+        return;
+    }
+    if (app.drag == Drag::TerrainMove) {
+        app.drag = Drag::None;
+        moveSelectedTerrain(app, int(wx - app.dragWX), int(wy - app.dragWY));
+        app.dirty = true;
+        return;
+    }
+    if (app.drag == Drag::SymmetryCenter) {
+        app.drag = Drag::None;
+        if (app.dragMoved && app.ed && app.ed->mergeSymmetryAnchors()) gSymmetryPressAt = {}, setMessage(app, L"Merged the symmetry anchors");
+        else if (app.dragMoved)
+            gSymmetryPressAt = {}, setMessage(app, gSymmetryDragged > 0 ? L"Moved the symmetry anchor. Double-click it to remove it."
+                                                                         : L"Moved the symmetry center. Double-click it to put it in the middle of the map.");
+        gSymmetryHover = symmetryHandleIndex(app, sx, sy);  // (after a merge too: the next move keeps this message)
+        app.dirty = true;
+        return;
+    }
     switch (app.drag) {
     case Drag::MoveUnits:
-        if (!app.dragMoved && gStackNext >= 0 && gStackNext < int(ed.units().size())) {  // a click again on a stack: the next unit
+        if (!app.dragMoved && !gDragOffTold && gStackNext >= 0 && gStackNext < int(ed.units().size())) {  // a click again on a stack: the next unit
             const std::vector<int> stack = ed.unitsAt(int(app.dragWX), int(app.dragWY));
             const auto at = std::find(stack.begin(), stack.end(), gStackNext);
             if (at != stack.end()) {
@@ -669,10 +1002,14 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
             if (!add) ed.selectLocation(-1);
             for (int i = 0; i < ed.locationCount(); ++i)
                 if (i != kAnywhereLocation && ed.locationUsed(i) && !ed.locationSelected(i) && ed.locationRect(i).intersects(b)) ed.addLocationSelection(i);
-            setMessage(app, std::to_wstring(ed.selectedLocations().size()) + L" selected: drag to move, Delete removes, Ctrl+C copies");
+            setMessage(app, std::to_wstring(ed.selectedLocations().size()) + L" selected: drag to move, Del removes, Ctrl+C copies");
         } else {
             ed.selectRect({int(app.dragWX), int(app.dragWY), int(wx), int(wy)}, shift || (mods & draw::kCtrl));
         }
+        break;
+    case Drag::PasteUnitsStroke:
+        ed.endStroke();
+        if (app.placedInStroke > 0) setMessage(app, L"Pasted " + std::to_wstring(gPastePressed + app.placedInStroke) + L" units. To stop, right-click or press Esc.");
         break;
     case Drag::PasteStroke:
         ed.endStroke();
@@ -707,6 +1044,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
     }
     case Drag::Paint:
     case Drag::Jumble: ed.endTerrainStroke(); break;
+    case Drag::Fog: fogMouseUp(wx, wy, mods); break;
     case Drag::Erase:
         ed.endStroke();
         if (app.mode == Mode::Locations) rebuildList(app);  // (the list shows the locations that are left)
@@ -716,7 +1054,8 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
     case Drag::Spray:
         sprayHoldStop();
         if (app.mode == Mode::Terrain && app.terrainRect) tilesMouseUp(wx, wy);
-        else ed.endStroke();  // the terrain's stroke, or the units' and doodads' (the press and hold: one undo step)
+        else if (app.mode == Mode::Terrain) ed.endTerrainStroke();  // (its ramps fit the new cliffs)
+        else ed.endStroke();  // the units' and doodads' stroke (the press and hold: one undo step)
         if (app.mode == Mode::Units || app.mode == Mode::Doodads || app.mode == Mode::Sprites)
             setMessage(app, L"Sprayed " + std::to_wstring(app.sprayPlaced) + (app.mode == Mode::Units ? L" units" : app.mode == Mode::Doodads ? L" doodads" : L" sprites"));
         break;
@@ -796,9 +1135,13 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         break;
     case Drag::MoveSprite:
         if (app.dragMoved && !app.selSprites.empty()) {
-            if (ed.moveSprites(app.selSprites, int(snapRound(wx - app.dragWX, app.spriteGrid)), int(snapRound(wy - app.dragWY, app.spriteGrid))))
-                setMessage(app, L"Moved " + std::to_wstring(app.selSprites.size()) + L" sprites");
-            else setMessage(app, L"Could not move the sprites: the new place is outside the map");
+            int sdx, sdy;
+            spriteDragDelta(wx, wy, sdx, sdy);
+            if (sdx || sdy) {  // (a drag that stays on the same grid line changes nothing)
+                if (ed.moveSprites(app.selSprites, sdx, sdy))
+                    setMessage(app, L"Moved " + std::to_wstring(app.selSprites.size()) + L" sprites");
+                else setMessage(app, L"Could not move the sprites: the new place is outside the map");
+            }
         }
         break;
     default: break;
@@ -824,9 +1167,33 @@ bool fillClickFills(AppState& app) {
     if (app.mode != Mode::Terrain || currentTool() != TFill) return false;
     return app.terrainRect ? tilesHavePick() : app.ed->canPaintTerrain() && app.palette > 0;
 }
+// Terrain is edited on the map only: a Terrain tool that paints where it is pressed (Brush, Spray, Fill, Replace, Jumble,
+// Erase, Bridge, Ramp) with no drag under way, at map point (wx, wy) off the map. The selection tools and the shapes may
+// start there (a shape changes the map's part of it only). To have terrain outside of the map: paint it on a layer,
+// then move the layer out (Map layers > Move layer).
+bool terrainEditBlockedAt(const AppState& app, float wx, float wy) {
+    if (app.mode != Mode::Terrain || !app.ed || app.drag != Drag::None || shapeOn()) return false;
+    const int tool = currentTool(app);
+    if (tool == TSelect || tool == TMoveSel || tool == TLasso || tool == TWand || tool == TLine || tool == TContour || tool == TPolygon || isBoxTool(tool) ||
+        (isFogTool(tool) && gFogTool.shape == 1))  // (the fog tools' Rectangle: its tiles on the map only)
+        return false;
+    return wx < 0 || wy < 0 || wx >= app.ed->width() * 32.0f || wy >= app.ed->height() * 32.0f;
+}
+void terrainEditBlockedMessage() {
+    setMessage(L"Terrain can be edited only on the map. To have terrain outside of it, paint it on a layer, then move the layer out (Map layers > Move layer).");
+}
+
+stardraft::draw::Cursor mapResizeCursor(AppState& app, int x, int y);  // (core/map_resize_mode.inc)
 stardraft::draw::Cursor mapCursorAt(AppState& app, int x, int y) {
     using stardraft::draw::Cursor;
-    if (app.drag == Drag::Pan || app.drag == Drag::AutoPan) return Cursor::SizeAll;
+    if (mapResizeCameraBox_on()) return mapResizeCursor(app, x, y);  // (Edit > Resize map: its handles' cursors)
+    if (float wx, wy; toWorld(app, x, y, wx, wy), terrainEditBlockedAt(app, wx, wy)) return Cursor::No;  // (off the map)
+    // (a locked layer, or a linked duplicate, which is always locked: no terrain tool paints on it)
+    if (app.mode == Mode::Terrain && app.drag == Drag::None && mapLayersActiveLocked() && terrainEditBlockedAt(app, -1, -1)) return Cursor::No;
+    if (app.mode == Mode::Layers && app.drag != Drag::Pan && app.drag != Drag::AutoPan) return Cursor::SizeAll;  // (Move Layer)
+    if (app.mode == Mode::Terrain && currentTool(app) == TMoveSel && app.drag != Drag::Pan && app.drag != Drag::AutoPan) return Cursor::SizeAll;
+    if (app.drag == Drag::Pan || app.drag == Drag::AutoPan || app.drag == Drag::SymmetryCenter) return Cursor::SizeAll;
+    if (app.drag == Drag::None && symmetryHandleAt(app, x, y)) return Cursor::SizeAll;
     if (fillClickFills(app)) return Cursor::Fill;
     if (app.mode == Mode::Units || app.mode == Mode::Doodads || app.mode == Mode::Sprites) {
         // Over one that is not selected: the arrow (a click selects it).
@@ -870,10 +1237,26 @@ void trigCancelUnitPick();
 // a stroke ended (the host lets the mouse go).
 bool mapCancelStep(AppState& app) {
     trigCancelUnitPick();
+    if (app.drag == Drag::LayerTool) return mapLayersDragCancel(app), true;
+    if (app.drag == Drag::TerrainMove) return app.drag = Drag::None, app.dirty = true, true;
+    if (app.drag == Drag::TerrainLasso) return gLassoPoints.clear(), app.drag = Drag::None, app.dirty = true, true;
+    if (app.drag == Drag::SymmetryCenter) {  // (the center's drag: it goes back; the selection stays)
+        if (app.ed) app.ed->setSymmetryAnchor(gSymmetryDragged, gSymmetryFrom.first, gSymmetryFrom.second);
+        app.drag = Drag::None;
+        app.dirty = true;
+        return true;
+    }
     if (const bool pressed = app.drag == Drag::Shape; shapeCancel()) return pressed;  // (Line, Contour, Polygon: the shape only)
+    if (app.drag == Drag::Fog) {  // (the Fog of war tool: the brush's press so far is one undo step; a box: nothing)
+        if (app.ed) app.ed->endStroke();
+        app.drag = Drag::None, app.dirty = true;
+        return true;
+    }
     bool stroke = false;
-    if (app.ed && (app.drag == Drag::PlaceStroke || app.drag == Drag::Spray || app.drag == Drag::PasteStroke || app.drag == Drag::Paint ||
-                   app.drag == Drag::Jumble || app.drag == Drag::Erase)) {
+    if (app.ed && (app.drag == Drag::PlaceStroke || app.drag == Drag::Spray || app.drag == Drag::PasteStroke || app.drag == Drag::PasteUnitsStroke || app.drag == Drag::Paint ||
+                   app.drag == Drag::Jumble || app.drag == Drag::Erase || app.drag == Drag::Tiles)) {
+        void tilesStrokeCancelled();  // (tiles_edit.inc)
+        if (app.drag == Drag::Tiles) tilesStrokeCancelled();
         sprayHoldStop();
         // (the press so far is one undo step; later edits are steps of their own; a terrain stroke's ground is chosen anew)
         if (app.mode == Mode::Terrain && (app.drag == Drag::Paint || app.drag == Drag::Spray || app.drag == Drag::Jumble)) app.ed->endTerrainStroke();
@@ -900,25 +1283,124 @@ bool mapCancelStep(AppState& app) {
 
 void shareTerrainCopy(const Editor& ed);  // (map_edit_commands.inc)
 
-// R (back: Shift+R) while terrain is about to be pasted: the copy turns clockwise (back: the other way). Tiles
-// (Rectangle) do not turn.
-void mapTurnPaste(AppState& app, bool back) {
-    if (!app.terrainPasting || app.terrainRect || !app.ed || !app.ed->hasTerrainClipboard()) return;
-    int dropped = 0;
-    for (int k = back ? 3 : 1; k > 0; --k) dropped += app.ed->rotateTerrainClipboard();
-    shareTerrainCopy(*app.ed);
-    setMessage(app, dropped ? L"Turned the terrain; its " + std::to_wstring(dropped) + L" doodads cannot turn, so they are not included"
-                            : L"Turned the terrain (R turns clockwise, Shift+R turns back)");
+// What is on the cursor to turn or mirror: 1 isometric terrain to paste (its corners: the edges are made again), 2
+// tiles to paste (Tile), 3 the Brush's tiles (copied tiles, custom terrain), 4 units, 5 doodads, 6 sprites to paste; 0 nothing.
+bool tilesStampOn();  // (tiles_edit.inc)
+int cursorTurnable(const AppState& app) {
+    if (!app.ed || !app.ed->isOpen()) return 0;
+    if (app.mode == Mode::Units) return app.pasting && app.ed->canPaste() ? 4 : 0;
+    if (app.mode == Mode::Doodads) return app.pastingItems && !app.doodadClip.empty() ? 5 : 0;
+    if (app.mode == Mode::Sprites) return app.pastingItems && !app.spriteClip.empty() ? 6 : 0;
+    if (app.mode != Mode::Terrain) return 0;
+    if (app.terrainPasting) return !app.terrainRect ? (app.ed->hasTerrainClipboard() ? 1 : 0) : app.ed->hasTileClipboard() ? 2 : 0;
+    return app.terrainRect && currentTool(app) == TBrush && tilesStampOn() ? 3 : 0;
 }
+// A box of tiles (w x h, row by row) turned a quarter clockwise (back: the other way), or mirrored left and right
+// (turn 0, upDown false) or top and bottom; w and h follow.
+void turnTileBox(std::vector<uint16_t>& v, int& w, int& h, int turn, bool upDown) {
+    if (w <= 0 || h <= 0 || v.size() != size_t(w) * size_t(h)) return;
+    std::vector<uint16_t> out(v.size());
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const uint16_t t = v[size_t(y) * size_t(w) + size_t(x)];
+            if (turn > 0) out[size_t(x) * size_t(h) + size_t(h - 1 - y)] = t;        // clockwise: (x, y) -> (h - 1 - y, x)
+            else if (turn < 0) out[size_t(w - 1 - x) * size_t(h) + size_t(y)] = t;   // back: (x, y) -> (y, w - 1 - x)
+            else if (upDown) out[size_t(h - 1 - y) * size_t(w) + size_t(x)] = t;
+            else out[size_t(y) * size_t(w) + size_t(w - 1 - x)] = t;
+        }
+    v = std::move(out);
+    if (turn) std::swap(w, h);
+}
+void tilesStampTurned(int turn, bool upDown);  // (tiles_edit.inc: the Brush's stamp)
+// R (back: Shift+R): what is on the cursor turns a quarter clockwise (back: the other way). Isometric terrain turns
+// its corners (the edges are made again); tiles move to their turned places, each tile's picture as it is.
+// M (Shift+M): it mirrors left and right (top and bottom).
+void mapTurnOrMirror(AppState& app, int turn, bool upDown) {
+    const int what = cursorTurnable(app);
+    if (!what)
+        return setMessage(app, app.mode == Mode::Terrain ? L"Nothing to turn: copy terrain (Ctrl+C), or select custom terrain or copied tiles for the Brush"
+                                                         : L"Nothing to turn: copy first, then paste (Ctrl+C, Ctrl+V)");
+    if (what >= 4) {  // units, doodads, sprites: their places round the group's middle (their pictures do not turn)
+        if (what == 4) {
+            app.ed->turnUnitClipboard(turn, upDown);
+            void turnUnitCopy(int turn, bool upDown);  // (map_edit_commands.inc)
+            turnUnitCopy(turn, upDown);
+        } else {
+            for (Editor::ItemAt& it : what == 5 ? app.doodadClip : app.spriteClip) {
+                const int x = it.x, y = it.y;
+                it.x = turn > 0 ? -y : turn < 0 ? y : upDown ? x : -x, it.y = turn > 0 ? x : turn < 0 ? -x : upDown ? -y : y;
+            }
+        }
+        setMessage(app, turn ? L"Turned the copy, experimental (R and Shift+R turn it, M and Shift+M mirror it)"
+                             : upDown ? L"Mirrored the copy top and bottom" : L"Mirrored the copy left and right");
+        app.dirty = true;
+        return;
+    }
+    if (what == 1) {
+        int dropped = 0;
+        if (turn) {
+            for (int k = turn > 0 ? 1 : 3; k > 0; --k) dropped += app.ed->rotateTerrainClipboard();
+        } else {
+            dropped = app.ed->mirrorTerrainClipboard(upDown);
+        }
+        shareTerrainCopy(*app.ed);
+        const std::wstring done = turn ? L"Turned the terrain, experimental" : upDown ? L"Mirrored the terrain top and bottom" : L"Mirrored the terrain left and right";
+        setMessage(app, dropped ? done + L"; its " + std::to_wstring(dropped) + L" doodads cannot turn, so they are not included"
+                                : done + L" (R and Shift+R turn it, M and Shift+M mirror it)");
+    } else if (what == 2) {
+        Editor::TerrainCopies c = app.ed->terrainCopies();
+        turnTileBox(c.tiles.values, c.tiles.width, c.tiles.height, turn, upDown);
+        app.ed->setTerrainCopies(c);
+        shareTerrainCopy(*app.ed);
+    } else {
+        tilesStampTurned(turn, upDown);
+    }
+    if (what != 1)
+        setMessage(app, turn     ? L"Turned the tiles, experimental: each tile's picture stays as it is, so edges and cliffs possibly do not fit"
+                        : upDown ? L"Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs possibly do not fit"
+                                 : L"Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs possibly do not fit");
+    app.dirty = true;
+}
+void mapTurnPaste(AppState& app, bool back) { mapTurnOrMirror(app, back ? -1 : 1, false); }
+void mapMirrorPaste(AppState& app, bool upDown) { mapTurnOrMirror(app, 0, upDown); }
 
-// An arrow key (dx, dy: -1, 0 or 1): selected units move (1 pixel, Shift: 8, Ctrl: 16, with Options > Units snap a
-// grid cell; a unit that does not fit there makes the move refused, unless "Units anywhere" is on); else the view moves.
+// An arrow key (dx, dy: -1, 0 or 1): selected units move (1 pixel, Shift: 8, Ctrl: 16, with Options > Units > Snap to the grid a
+// grid cell; a building that snaps to the tiles: a tile at least; a unit that does not fit there makes the move refused, unless "Units anywhere" is on); else the view moves.
 // False: Ctrl and no units to move (the key is not the map's).
 bool mapArrowKey(AppState& app, int dx, int dy, bool big, bool ctrl) {
     if (app.mode == Mode::Units && app.ed && !app.ed->selection().empty() && !app.pasting) {
-        const int d = app.unitGrid ? app.unitGrid : ctrl ? 16 : big ? 8 : 1;
-        const int moved = app.ed->moveSelection(dx * d, dy * d, false);
+        const int free = ctrl ? 16 : big ? 8 : 1;
+        int dw = app.snapUnits ? gDock.gridW : free, dh = app.snapUnits ? gDock.gridH : free;
+        // (a building on the tile grid moves a whole tile: a smaller step snaps back to the nearest tile edge, so up and
+        // left did not move it at all, GitHub #227)
+        if (app.snapBuildings)
+            for (int i : app.ed->selection())
+                if (i >= 0 && size_t(i) < app.ed->units().size() && app.ed->units()[size_t(i)].type < app.ed->unitTypes().size() &&
+                    app.ed->unitTypes()[app.ed->units()[size_t(i)].type].is(UnitFlag::Building))
+                    dw = (dw + 31) / 32 * 32, dh = (dh + 31) / 32 * 32;
+        const int moved = app.ed->moveSelection(dx * dw, dy * dh, false);
         setMessage(app, moved ? L"Moved " + std::to_wstring(moved) + L" units" : L"The units do not fit there. They stay where they were.");
+        return true;
+    }
+    // Sprites: an arrow moves the selected ones 1 pixel, Shift+arrow 8 (GitHub #274, iDoodler's spec).
+    if (app.mode == Mode::Sprites && app.ed && !app.selSprites.empty() && !app.pasting && !ctrl) {
+        const int px = big ? 8 : 1;
+        if (app.ed->moveSprites(app.selSprites, dx * px, dy * px))
+            setMessage(app, L"Moved " + std::to_wstring(app.selSprites.size()) + L" sprites");
+        else setMessage(app, L"Could not move the sprites: the new place is outside the map");
+        app.dirty = true;
+        return true;
+    }
+    // Doodads (on the tile grid): an arrow moves the selected ones 1 tile, Shift+arrow 4 tiles.
+    if (app.mode == Mode::Doodads && app.ed && !app.selDoodads.empty() && !app.pasting && !ctrl) {
+        const int px = (big ? 4 : 1) * 32, n = int(app.selDoodads.size());
+        std::string why;
+        if (moveSelectedDoodads(dx * px, dy * px, why)) {
+            app.selDoodads.clear();  // (the moved ones are the last ones now)
+            for (int i = int(app.ed->doodads().size()) - n; i < int(app.ed->doodads().size()); ++i) app.selDoodads.push_back(i);
+            setMessage(app, L"Moved " + std::to_wstring(n) + L" doodads");
+        } else setMessage(app, L"The doodads stay: " + widen(why));
+        app.dirty = true;
         return true;
     }
     if (ctrl) return false;
@@ -927,12 +1409,12 @@ bool mapArrowKey(AppState& app, int dx, int dy, bool big, bool ctrl) {
     return true;
 }
 
-// Alt + wheel on the map: the active brush (the terrain brush or spray, the unit and doodad spray) one size up or down
-// (brushSizes). False when no brush is active.
+// Alt + wheel on the map: the active brush (the terrain brush or spray, Ramp's brush, Bridge's width, the unit and doodad
+// spray) one size up or down (brushSizes). False when no brush is active.
 bool mapBrushActive(const AppState& app) {
     return (app.mode == Mode::Terrain && (currentTool() == TBrush || currentTool() == TSpray || isStrokeShape(currentTool()) ||
-                                          (currentTool() == TJumble && !app.terrainRect))) ||
-           objectSprayOn() || objectEraseOn() || (app.mode == Mode::Terrain && currentTool() == TErase);
+                                          currentTool() == TBridge || currentTool() == TRamp || (currentTool() == TJumble && !app.terrainRect))) ||
+           objectSprayOn() || objectEraseOn() || (app.mode == Mode::Terrain && (currentTool() == TErase || (isFogTool(currentTool()) && gFogTool.shape == 0)));
 }
 bool mapBrushWheel(AppState& app, bool up) {
     if (!mapBrushActive(app)) return false;
@@ -946,12 +1428,26 @@ bool mapBrushWheel(AppState& app, bool up) {
     return true;
 }
 
+// A press that edits as one undo step (a stroke) ends where it is: the mode or the tab changes during it (no release
+// comes to the map). The release would end it; with the drag gone, nothing would.
+void mapStrokeEnd(AppState& app) {
+    if (!app.ed) return;
+    if (app.mode == Mode::Terrain && (app.drag == Drag::Paint || app.drag == Drag::Spray || app.drag == Drag::Jumble)) app.ed->endTerrainStroke();
+    else if (app.drag == Drag::PlaceStroke || app.drag == Drag::PasteStroke || app.drag == Drag::PasteUnitsStroke || app.drag == Drag::Spray ||
+             app.drag == Drag::Erase || app.drag == Drag::Paint || app.drag == Drag::Jumble || app.drag == Drag::Fog)
+
+        app.ed->endStroke();
+}
+
 // --- The map's wheel, trackpad and pinch (one rule for every system) ----------------------------------------------
 // The zoom changes by `factor` around the view point (x, y) (screen pixels): the map's point under it stays under it.
+void mapZoomGlideStop();
 void mapZoomAt(AppState& app, float x, float y, float factor) {
     if (app.zoom <= 0 || !(factor > 0)) return;
+    mapZoomGlideStop();
+    app.gameView = false;  // (a zoom ends View > In-game view)
     const float wx = app.camX + x / app.zoom, wy = app.camY + y / app.zoom;
-    app.zoom = std::clamp(app.zoom * factor, 1.0f / 16, 4.0f);
+    app.zoom = std::clamp(app.zoom * factor, 1.0f / 16, 16.0f);
     app.camX = wx - x / app.zoom, app.camY = wy - y / app.zoom;
     clampCamera();
     app.dirty = true;
@@ -963,6 +1459,162 @@ void mapPanBy(AppState& app, float dx, float dy) {
     clampCamera();
     app.dirty = true;
 }
+// The smooth zoom: a wheel's notch and the zoom keys do not jump. The zoom glides to its goal in about a tenth of a
+// second, around the same view point; more notches during the glide move the goal on. A snapshot or test run has no
+// glide (gMapMotion off): the zoom is at its goal at once, as with Smooth zoom off (Program options > Map). Every other zoom or camera
+// jump stops the glide.
+struct ZoomGlide {
+    bool on = false;
+    float goal = 0, x = 0, y = 0;
+    bool fresh = false;  // no step yet: the first one is one frame's time at most (not the time since the last frame)
+    // The map and its view after the last step: another map or zoom stops the glide (another tab); another camera
+    // (a jump to a place, a pan) makes the glide go on around the middle of the view.
+    const void* ed = nullptr;
+    float zoomWas = 0, camXWas = 0, camYWas = 0;
+};
+inline ZoomGlide gZoomGlide;
+inline bool gMapMotion = true;
+// The glide of the whole view: a jump to a place (a unit of the list, a location, a click on the minimap, Fit map,
+// Actual size, the overview) does not cut. The view glides there in about a fifth of a second, fast at first; with
+// another zoom at the end, as a zoom around the place. Another map, or a camera or zoom that something else moved (a
+// pan, the wheel), stops it. No glide in a snapshot or test run (gMapMotion off), or with Smooth pan off (Program options > Map): the
+// view is there at once.
+struct ViewGlide {
+    bool on = false, fresh = false;
+    float zoom0 = 0, cx0 = 0, cy0 = 0;  // from: the zoom and the map point in the view's middle
+    float zoom1 = 0, cx1 = 0, cy1 = 0;  // to
+    float t = 0;                        // 0 to 1
+    const void* ed = nullptr;
+    float zoomWas = 0, camXWas = 0, camYWas = 0;  // (the view after the last step)
+};
+inline ViewGlide gViewGlide;
+void mapZoomGlideStop() { gZoomGlide.on = gViewGlide.on = false; }
+void mapViewGlideTo(AppState& app, float zoom, float cx, float cy) {
+    int w = 0, h = 0;
+    viewSize(w, h);
+    if (!app.ed || app.zoom <= 0 || w <= 0 || h <= 0) return;
+    zoom = std::clamp(zoom, 1.0f / 16, 16.0f);
+    if (zoom != app.zoom) app.gameView = false;  // (a zoom ends View > In-game view; a jump at the same zoom does not)
+    gZoomGlide.on = false;
+    if (!gMapMotion || !app.smoothPan) {
+        gViewGlide.on = false;
+        app.zoom = zoom;
+        app.camX = cx - w / 2.0f / zoom, app.camY = cy - h / 2.0f / zoom;
+    } else {
+        clampCamera();  // (the start is where each frame keeps the view)
+        gViewGlide = {true, true, app.zoom, app.camX + w / 2.0f / app.zoom, app.camY + h / 2.0f / app.zoom, zoom, cx, cy, 0, app.ed.get(), app.zoom, app.camX, app.camY};
+    }
+    app.dirty = true;
+}
+// A frame's step of the view's glide (`dt`: the seconds since the last one). True while the view moves.
+bool mapViewGlideStep(AppState& app, float dt) {
+    ViewGlide& g = gViewGlide;
+    if (!g.on) return false;
+    int w = 0, h = 0;
+    viewSize(w, h);
+    if (app.zoom <= 0 || w <= 0 || h <= 0 || app.ed.get() != g.ed || app.zoom != g.zoomWas || app.camX != g.camXWas || app.camY != g.camYWas) return g.on = false;
+    g.t = std::min(1.0f, g.t + std::clamp(dt, 0.0f, g.fresh ? 1.0f / 60 : 0.1f) / 0.22f);
+    g.fresh = false;
+    const float e = 1 - std::pow(1 - g.t, 3.0f);
+    app.zoom = g.t >= 1 ? g.zoom1 : g.zoom0 * std::pow(g.zoom1 / g.zoom0, e);
+    // The middle: with one zoom, on a line; with two, as far from the goal as the zoom is from its goal (a zoom around
+    // one point of the view).
+    float part = e;
+    if (std::fabs(std::log(g.zoom1 / g.zoom0)) > 0.01f) part = (1 / g.zoom0 - 1 / app.zoom) / (1 / g.zoom0 - 1 / g.zoom1);
+    const float cx = g.cx0 + (g.cx1 - g.cx0) * part, cy = g.cy0 + (g.cy1 - g.cy0) * part;
+    app.camX = cx - w / 2.0f / app.zoom, app.camY = cy - h / 2.0f / app.zoom;
+    clampCamera();
+    g.zoomWas = app.zoom, g.camXWas = app.camX, g.camYWas = app.camY;
+    if (g.t >= 1) g.on = false;
+    app.dirty = true;
+    return true;
+}
+
+// The overview: while Space is held on the map (Ctrl+Space in each mode; Space alone where it is not the terrain
+// palette's), the view shows the whole map. Letting go puts the place under the mouse in the middle of the view, at the
+// zoom from before; with a mouse that did not move, the view from before comes back. An outline at the mouse shows the
+// view that the release gives (paintMapPeek, core/tool_hints.inc).
+struct MapPeek {
+    bool on = false;
+    const void* ed = nullptr;
+    float zoom = 0, cx = 0, cy = 0;  // the view from before
+    int mouseX = 0, mouseY = 0;      // the mouse at the start
+    bool gameView = false;           // View > In-game view from before (the overview's zoom ends it)
+};
+inline MapPeek gMapPeek;
+bool mapPeekOn(const AppState& app) { return gMapPeek.on && app.ed && gMapPeek.ed == app.ed.get(); }
+void mapPeekStart(AppState& app) {
+    int w = 0, h = 0;
+    viewSize(w, h);
+    if (gMapPeek.on || !app.ed || !app.ed->isOpen() || app.zoom <= 0 || w <= 0 || h <= 0 || app.drag != Drag::None) return;
+    gMapPeek = {true, app.ed.get(), app.zoom, app.camX + w / 2.0f / app.zoom, app.camY + h / 2.0f / app.zoom, app.mouseX, app.mouseY, app.gameView};
+    mapViewGlideTo(app, std::min(app.zoom, fitZoom(app, w, h)), app.ed->width() * 16.0f, app.ed->height() * 16.0f);  // (never nearer than the view was)
+}
+// `go`: to the place under the mouse; else back to the view from before (the program lost the keyboard).
+void mapPeekEnd(AppState& app, bool go) {
+    if (!gMapPeek.on) return;
+    const MapPeek p = gMapPeek;
+    gMapPeek.on = false;
+    app.dirty = true;
+    if (!app.ed || app.ed.get() != p.ed) return;  // (another map's tab: its view stays)
+    float cx = p.cx, cy = p.cy;
+    if (go && app.mouseIn && (app.mouseX != p.mouseX || app.mouseY != p.mouseY)) {
+        toWorld(app, app.mouseX, app.mouseY, cx, cy);
+        cx = std::clamp(cx, 0.0f, app.ed->width() * 32.0f), cy = std::clamp(cy, 0.0f, app.ed->height() * 32.0f);
+    }
+    mapViewGlideTo(app, p.zoom, cx, cy);
+    app.gameView = p.gameView;
+}
+// The overview ends with the view from before, at once (the map's tab goes to the back: its view is kept as it was).
+void mapPeekCancel(AppState& app) {
+    if (!mapPeekOn(app)) return;
+    const MapPeek p = gMapPeek;
+    gMapPeek.on = false;
+    int w = 0, h = 0;
+    viewSize(w, h);
+    mapZoomGlideStop();
+    if (p.zoom <= 0 || w <= 0 || h <= 0) return;
+    app.zoom = p.zoom, app.camX = p.cx - w / 2.0f / p.zoom, app.camY = p.cy - h / 2.0f / p.zoom;
+    app.gameView = p.gameView;
+    clampCamera();
+    app.dirty = true;
+}
+
+void mapZoomGlideTo(AppState& app, float x, float y, float factor, float most = 16.0f) {
+    if (app.zoom <= 0 || !(factor > 0)) return;
+    app.gameView = false;  // (a zoom ends View > In-game view)
+    gViewGlide.on = false;  // (the wheel during a glide of the view: the zoom goes on from where the view is)
+    const float goal = std::clamp((gZoomGlide.on ? gZoomGlide.goal : app.zoom) * factor, 1.0f / 16, most);
+    if (!gMapMotion || !app.smoothZoom) {
+        gZoomGlide.on = false;
+        const float wx = app.camX + x / app.zoom, wy = app.camY + y / app.zoom;
+        app.zoom = goal;
+        app.camX = wx - x / app.zoom, app.camY = wy - y / app.zoom;
+        clampCamera();
+    } else gZoomGlide = {true, goal, x, y, !gZoomGlide.on || gZoomGlide.fresh, app.ed.get(), app.zoom, app.camX, app.camY};
+    app.dirty = true;
+}
+// A frame's step of the glide (`dt`: the seconds since the last one). True while the zoom moves.
+bool mapZoomGlideStep(AppState& app, float dt) {
+    if (!gZoomGlide.on) return false;
+    if (app.zoom <= 0 || app.ed.get() != gZoomGlide.ed || app.zoom != gZoomGlide.zoomWas) return gZoomGlide.on = false;
+    if (app.camX != gZoomGlide.camXWas || app.camY != gZoomGlide.camYWas) {
+        int w = 0, h = 0;
+        viewSize(w, h);
+        gZoomGlide.x = w / 2.0f, gZoomGlide.y = h / 2.0f;
+    }
+    const float part = 1 - std::exp(-std::clamp(dt, 0.0f, gZoomGlide.fresh ? 1.0f / 60 : 0.1f) / 0.04f);
+    gZoomGlide.fresh = false;
+    float z = app.zoom * std::pow(gZoomGlide.goal / app.zoom, part);
+    if (std::fabs(std::log(gZoomGlide.goal / z)) < 0.004f) z = gZoomGlide.goal, gZoomGlide.on = false;
+    const float wx = app.camX + gZoomGlide.x / app.zoom, wy = app.camY + gZoomGlide.y / app.zoom;
+    app.zoom = z;
+    app.camX = wx - gZoomGlide.x / app.zoom, app.camY = wy - gZoomGlide.y / app.zoom;
+    clampCamera();
+    gZoomGlide.zoomWas = app.zoom, gZoomGlide.camXWas = app.camX, gZoomGlide.camYWas = app.camY;
+    app.dirty = true;
+    return true;
+}
 // The wheel or a two-finger scroll on the map at (x, y). `notches`: the wheel's steps, positive away from the user
 // (a trackpad's are fractions); `panX`, `panY`: how far the content moves in screen pixels, in the system's scroll
 // direction (natural scrolling: it follows the fingers); `precise`: a trackpad's scroll, not a wheel's (only macOS
@@ -970,7 +1622,9 @@ void mapPanBy(AppState& app, float dx, float dy) {
 // `horizontal`: a wheel's sideways steps (a tilt wheel). The rules:
 //  - Alt + wheel: the active brush one size up or down (mapBrushWheel); a trackpad's scroll and a smooth wheel's
 //    fractions step once per notch. In Doodads mode with a doodad picked and no spray: the palette's next or previous
-//    doodad (Discord feedback #119). With no brush, Alt + wheel does nothing (it never zooms).
+//    doodad (Discord feedback #119). In Terrain mode with no brush (Select, Move): the tile under the mouse takes its
+//    next or previous variation (core/tile_variations.inc; not with Ctrl: Ctrl + Alt + wheel with no brush zooms). Else,
+//    with no brush, Alt + wheel does nothing (it never zooms).
 //  - Ctrl (Cmd on macOS) + wheel or scroll: the zoom at the mouse (a trackpad's: smoothly; Windows sends a touchpad's
 //    pinch as Ctrl + wheel).
 //  - A mouse wheel: the zoom at the mouse (a sideways tilt does nothing).
@@ -1000,14 +1654,27 @@ bool mapWheel(AppState& app, float x, float y, float notches, float panX, float 
             }
             return true;
         }
-        return true;  // (no brush: nothing; Alt + wheel never zooms)
+        if (app.mode == Mode::Terrain && !ctrl && !horizontal && !mapBrushActive(app) && app.zoom > 0 && !modeLayerHidden() && !app.pasting) {
+            static float steps = 0;  // (a trackpad's or a smooth wheel's fractions until a whole step)
+            steps += notches;
+            const int tx = int(std::floor((app.camX + x / app.zoom) / 32)), ty = int(std::floor((app.camY + y / app.zoom) / 32));
+            while (std::fabs(steps) >= 1) {
+                const bool up = steps > 0;
+                steps += up ? -1.0f : 1.0f;
+                stepTileVariation(tx, ty, !up);
+            }
+            return true;
+        }
+        if (!ctrl) return true;  // (no brush: nothing; Alt + wheel never zooms; Ctrl + Alt: Ctrl's zoom below)
     }
     if (ctrl || !precise) {
         if (horizontal || notches == 0) return false;
         // A notch: 1.2 times; a trackpad's scroll: 1.2 times each 4 of its steps (its steps are small and many). A
         // Windows touchpad's pinch comes as Ctrl and a wheel's fractions: as gentle as a trackpad's.
         const bool fraction = notches != std::trunc(notches);
-        mapZoomAt(app, x, y, std::pow(1.2f, precise || (ctrl && fraction) ? notches / 4 : notches));
+        // (a wheel's whole notches glide; a trackpad's small steps are smooth already)
+        if (precise || fraction) mapZoomAt(app, x, y, std::pow(1.2f, precise || (ctrl && fraction) ? notches / 4 : notches));
+        else mapZoomGlideTo(app, x, y, std::pow(1.2f, notches));
         return true;
     }
     if (panX == 0 && panY == 0) return false;

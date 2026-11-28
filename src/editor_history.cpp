@@ -73,11 +73,34 @@ int differentEntries(const Bytes* a, const Bytes* b, size_t size) {
     return n;
 }
 
-Editor::StepName nameOf(const Parts& before, const Parts& after, bool files) {
+// A move of a string (Editor::moveMapString): the same texts in other ids (the fields that use them have new ids too).
+bool stringsMoved(const Parts& before, const Parts& after) {
+    auto texts = [](const Parts& p) {
+        Chk c;
+        for (const SectionName n : {SectionName("STR "), SectionName("STRx")})
+            if (const Bytes* b = partOf(p, n)) c.set(n, *b);
+        const StringTable t = StringTable::read(c);
+        std::vector<std::string> out;
+        for (uint32_t i = 1; i <= t.size(); ++i) out.push_back(t.get(i));
+        while (!out.empty() && out.back().empty()) out.pop_back();
+        return out;
+    };
+    std::vector<std::string> a = texts(before), b = texts(after);
+    if (a == b) return false;
+    std::erase(a, std::string()), std::erase(b, std::string());
+    std::sort(a.begin(), a.end()), std::sort(b.begin(), b.end());
+    return a == b;
+}
+
+Editor::StepName nameOf(const Parts& before, const Parts& after, bool files, bool layers = false) {
     auto changed = [&](SectionName n) { return !sameData(partOf(before, n), partOf(after, n)); };
     auto anyChanged = [&](std::initializer_list<SectionName> names) {
         return std::any_of(names.begin(), names.end(), [&](SectionName n) { return changed(n); });
     };
+    // (a move renumbers the fields that use the strings; texts swapped in place change STR only)
+    if (anyChanged({"STR ", "STRx"}) && anyChanged({"SPRP", "FORC", "UNIx", "UNIS", "MRGN", "SWNM", "WAV ", "TRIG", "MBRF"}) &&
+        stringsMoved(before, after))
+        return {"Move a string", -1};
     if (changed("DIM ")) return {"Change the map size", -1};
     if (changed("ERA ")) return {"Change the tileset", -1};
     const auto tiles = [&] {
@@ -102,14 +125,15 @@ Editor::StepName nameOf(const Parts& before, const Parts& after, bool files) {
     }
     if (changed("TRIG")) return {"Change the triggers", -1};
     if (changed("MBRF")) return {"Change the briefings", -1};
-    if (anyChanged({"OWNR", "IOWN", "SIDE", "FORC", "COLR", "CRGB"})) return {"Change the players and forces", -1};
+    if (anyChanged({"OWNR", "IOWN", "SIDE", "FORC", "COLR", "CRGB", "HXPL", "HXRG"})) return {"Change the players and forces", -1};
     if (anyChanged({"UNIS", "UNIx", "PUNI"})) return {"Change the unit settings", -1};
     if (anyChanged({"UPGS", "UPGx", "UPGR", "PUPx"})) return {"Change the upgrade settings", -1};
     if (anyChanged({"TECS", "TECx", "PTEC", "PTEx"})) return {"Change the technology settings", -1};
     if (anyChanged({"UPRP", "UPUS"})) return {"Change the unit properties of the triggers", -1};
     if (changed("SWNM")) return {"Change the switch names", -1};
+    if (layers) return {"Change the layers", -1};  // (only the layers' files: stardraft/layers.h)
     if (changed("WAV ") || files) return {"Change the sound files", -1};
-    if (changed("SPRP")) return {"Change the scenario name and description", -1};
+    if (changed("SPRP")) return {"Change the map name and description", -1};
     if (changed("MASK")) return {"Change the fog of war", -1};
     if (anyChanged({"STR ", "STRx"})) return {"Change the texts", -1};
     return {"Change the map", -1};
@@ -139,6 +163,11 @@ static Parts partsOfChk(const Chk& chk) {
     return p;
 }
 
+// A step whose files are only the layers'.
+static bool layerFilesOnly(const auto& files) {
+    return !files.empty() && std::all_of(files.begin(), files.end(), [](const auto& f) { return f.name == kLayersFile || f.name == kLayersBaseFile || f.name == kLayersCheckFile; });
+}
+
 Editor::StepName Editor::undoStepName(size_t k) const {
     const size_t n = undo_.size();
     if (k >= n) return {};
@@ -148,7 +177,7 @@ Editor::StepName Editor::undoStepName(size_t k) const {
         return p;
     };
     const Snapshot& from = undo_[n - 1 - k];
-    return protectName(nameOf(parts(from), k == 0 ? partsOfChk(chk_) : parts(undo_[n - k]), !from.files.empty()), from.protect.get(),
+    return protectName(nameOf(parts(from), k == 0 ? partsOfChk(chk_) : parts(undo_[n - k]), !from.files.empty(), layerFilesOnly(from.files)), from.protect.get(),
                        k == 0 ? &protected_ : undo_[n - k].protect.get());
 }
 
@@ -161,7 +190,7 @@ Editor::StepName Editor::redoStepName(size_t k) const {
         return p;
     };
     const Snapshot& to = redo_[m - 1 - k];
-    return protectName(nameOf(k == 0 ? partsOfChk(chk_) : parts(redo_[m - k]), parts(to), !to.files.empty()),
+    return protectName(nameOf(k == 0 ? partsOfChk(chk_) : parts(redo_[m - k]), parts(to), !to.files.empty(), layerFilesOnly(to.files)),
                        k == 0 ? &protected_ : redo_[m - k].protect.get(), to.protect.get());
 }
 

@@ -22,7 +22,7 @@ public:
           open_(L"Open", stardraft::kit::Tone::Primary, [this] { openSelected(); }),
           copyData_(L"Copy its data into the open map", stardraft::kit::Tone::Normal, [this] { copyInto(false); }),
           copyTerrain_(L"Copy its terrain into the open map", stardraft::kit::Tone::Normal, [this] { copyInto(true); }) {
-        title_.setFont({draw::Face::Ui, -(shellUiFontLfHeight() * 3 / 2)});
+        title_.setFont(kitpaint::titleFontDesc());
         note_.setTone(stardraft::kit::LabelTone::Dim);
         note_.setWrap(true);
         list_.label = [](int i) {
@@ -130,6 +130,7 @@ private:
         Editor from(app.data);
         std::string err;
         if (!from.open(gCampaign.mapFile(size_t(i)), err)) return shellErrorBox(widen(err), L"Campaign");
+        if (from.isProtectedMap()) return shellErrorBox(L"The map is protected: its data and terrain cannot be copied", L"Campaign");
         const bool ok = terrain ? app.ed->copyTerrain(from.chk(), err) : app.ed->copyMapData(from.chk(), err);
         if (!ok) return shellErrorBox(widen(err), L"Campaign");
         app.dirty = true;
@@ -165,37 +166,6 @@ void campaignOpen() {
     gCampaignView.refresh();
     shellShowCampaignWindow();
 }
-// File > Project > Import a project (roadmap R52): an EUD Editor 2 or euddraft project into a new project, then the
-// list of what did not come in.
-void projectImport() {
-    ShellFilePick d;
-    d.filters = {{L"EUD Editor 2 or euddraft projects (*.e2s, *.eds, *.edd)", L"*.e2s;*.eds;*.edd"}};
-    d.title = L"Import a project";
-    const std::filesystem::path file = shellPickFile(d);
-    if (file.empty()) return;
-    const std::wstring parent = shellPickFolder(L"Select the folder for the new project");
-    if (parent.empty()) return;
-    std::error_code ec;
-    std::string name = file.stem().string();
-    for (int n = 2; std::filesystem::exists(std::filesystem::path(parent) / name, ec); ++n) name = file.stem().string() + " " + std::to_string(n);
-    stardraft::EudProject pr;
-    stardraft::ImportReport rep;
-    std::string err;
-    if (!stardraft::importProject(file, std::filesystem::path(parent), name, shellState().data, pr, rep, err))
-        return shellErrorBox(widen(err), tr(L"Import a project"));
-    openProject(pr.folder());
-    std::wstring text = tr(L"Imported:");
-    for (const std::string& l : rep.imported) text += L"\n  \x2022 " + widen(l);
-    if (!rep.notImported.empty()) {
-        text += L"\n\n";
-        text += tr(L"Not imported (do these again in StarDraft):");
-        for (const std::string& l : rep.notImported) text += L"\n  \x2022 " + widen(l);
-        shellWarningBox(text, tr(L"Import a project"));
-    } else {
-        setMessage(tr(L"The project is imported"));
-    }
-}
-
 void campaignShow() {
     if (!gCampaignOpen) return campaignOpen();
     gCampaignView.refresh();

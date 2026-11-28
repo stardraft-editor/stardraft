@@ -10,6 +10,7 @@ constexpr double kStripPi = 3.14159265358979323846;
 
 void setTerrainRect(bool rect);
 bool objectSprayOn();
+void shellMenuAt(draw::View& from, draw::Point at, const MenuModel& m, const std::wstring& on, std::function<void(int)> pick);  // (sdl_panels.inc)
 
 // The brush sizes (diamonds; the sprays' radius too): 0.5 (half a diamond: one corner), 1 to 16, then every other to 32.
 const std::vector<float>& brushSizes() {
@@ -19,6 +20,8 @@ const std::vector<float>& brushSizes() {
         for (int i = 18; i <= 32; i += 2) o.push_back(float(i));
         return o;
     }();
+    static const std::vector<float> tiles(v.begin() + 1, v.end());  // (the Rectangle tools: a tile is the least, no 0.5)
+    if (appState().mode == Mode::Terrain && appState().terrainRect) return tiles;
     return v;
 }
 int brushSizeIndex(float size) {  // the nearest size in the list
@@ -30,7 +33,7 @@ int brushSizeIndex(float size) {  // the nearest size in the list
 }
 
 // The tool strip's number boxes (Size, Density, the Terrain height and the brush shape, for the wheel).
-enum StripNumber { kNumSize, kNumDensity, kNumHeight, kNumShape, kNumTurns, kNumMix };
+enum StripNumber { kNumSize, kNumDensity, kNumHeight, kNumShape, kNumTurns, kNumMix, kNumDetail };
 
 // A click area of the strip, as painted: what it does, its tip, its cursor.
 struct StripHit {
@@ -63,7 +66,7 @@ public:
 };
 
 // The shape list's entries: the names as the menu shows them.
-static const wchar_t* const kStripShapeNames[3] = {L"Diamond", L"Square", L"Circle"};
+static const wchar_t* const kStripShapeNames[3] = {L"&Diamond", L"&Square", L"&Circle"};
 
 // --- Rules of the strip (no drawing) ------------------------------------------------------------------------------------
 bool objectSprayOn() {
@@ -71,8 +74,12 @@ bool objectSprayOn() {
     return (app.mode == Mode::Units && currentTool() == USpray) || (app.mode == Mode::Doodads && currentTool() == DSpray) ||
            (app.mode == Mode::Sprites && currentTool() == SSpray);
 }
-// The brush size: Terrain, and the sprays and Erase of Units, Doodads, Sprites and Locations (their radius).
-bool stripHasSize() { return appState().mode == Mode::Terrain || objectSprayOn() || objectEraseOn(); }
+// Terrain's Paint fog and Erase fog: their rows (the players, the shape: core/fog_layer.inc).
+bool stripHasFog() { return appState().mode == Mode::Terrain && isFogTool(currentTool()); }
+void fogPlayersPick(draw::View& from, draw::Rect box);  // (core/fog_players_pick.inc)
+// The brush size: Terrain (the Fog of war: its Brush only), and the sprays and Erase of Units, Doodads, Sprites and
+// Locations (their radius).
+bool stripHasSize() { return (appState().mode == Mode::Terrain && !(stripHasFog() && gFogTool.shape != 0)) || objectSprayOn() || objectEraseOn(); }
 // Density: the sprays (Terrain, Units, Doodads, Sprites) and the Fill of Units and Doodads (how many).
 bool stripHasDensity() {
     const AppState& app = appState();
@@ -81,10 +88,22 @@ bool stripHasDensity() {
 }
 // Mix: Terrain's Fill (several picks in patches).
 bool stripHasMix() { return appState().mode == Mode::Terrain && currentTool() == TFill && terrainKind() != 2; }  // (not Custom)
+// More: the terrain tools' less used values, under a fold at the strip's end (Isometric and Rectangle: Detailed tiles,
+// GitHub #257). Its fold, open or closed, is kept in the settings (ToolStripMore).
+bool stripHasMore() { return appState().mode == Mode::Terrain && (terrainKind() == 0 || terrainKind() == 3) && !stripHasFog(); }
+bool& stripMoreOpen() {
+    static bool open = [] {
+        bool v = false;
+        if (!gSelfTest && !gSettingsOff) prefs::flag(L"ToolStripMore", v);
+        return v;
+    }();
+    return open;
+}
 // The mirrors: the modes whose edits repeat with them (Rectangle too: its tiles at the mirror images; sprites as units do).
+// Not the fog tools: the fog has no mirrors.
 bool stripHasMirrors() {
     const AppState& app = appState();
-    return app.mode == Mode::Terrain || app.mode == Mode::Units || app.mode == Mode::Doodads || app.mode == Mode::Sprites;
+    return (app.mode == Mode::Terrain && !stripHasFog()) || app.mode == Mode::Units || app.mode == Mode::Doodads || app.mode == Mode::Sprites;
 }
 
 // The Terrain tool strip's Isometric | Tile: what the terrain tools work on (ISOM terrains, or tiles as they are; Tile
@@ -114,10 +133,12 @@ void setTerrainKind(int kind) {
         gTiles->stamps = kind == 2;
     }
     gTiles->solid = kind == 3;
-    if (!rect && !app.terrainSelMask.empty()) app.hasTerrainSel = false, app.terrainSelMask.clear();  // (Isometric has no such selection)
     if (app.terrainRect != rect) {
         app.terrainRect = rect;
+        app.hasTerrainSel = false, app.terrainSelMask.clear();  // (each has its own Select shape: the selection would change)
         std::swap(app.brushSize, app.otherBrushSize), std::swap(app.brushHeight, app.otherBrushHeight);  // (each its own size)
+        std::swap(app.brushShape, app.otherBrushShape);  // (and shape: a Diamond for Isometric, a Square for Rectangle, GitHub #236)
+        if (rect && app.brushSize < 1) app.brushSize = 1;  // (a tile is the least: no half)
     }
     if (rect && app.toolByMode[int(Mode::Terrain)] == TJumble) app.toolByMode[int(Mode::Terrain)] = TBrush;  // (Isometric's only)
     app.terrainPasting = false;
@@ -133,6 +154,27 @@ void setTerrainKind(int kind) {
     shellToolsChanged();
     app.dirty = true;
 }
+// A Terrain choice's right click, Open in a new panel (#281): a palette panel that shows that choice (Custom: the custom
+// terrain list, Tile: the tiles), the side bar's panel as it was. The side bar's panel is the one the new panel copies.
+void terrainKindNewPanel(int kind) {
+    if (!gTiles) return;
+    const int was = terrainKind();
+    // (the side bar's state as it was: a change of choice and back clears the picks, the selection, a paste, Jumble)
+    const TilesView keep = *gTiles;
+    AppState& app = appState();
+    const bool hadSel = app.hasTerrainSel, pasting = app.terrainPasting;
+    const auto selMask = app.terrainSelMask;
+    const int tool = app.toolByMode[int(Mode::Terrain)];
+    setTerrainKind(kind);
+    shellNewPalettePanel(int(Mode::Terrain));
+    if (was == kind) return;
+    setTerrainKind(was);
+    *gTiles = keep, gTiles->layoutW = -1;
+    app.hasTerrainSel = hadSel, app.terrainSelMask = selMask, app.terrainPasting = pasting, app.toolByMode[int(Mode::Terrain)] = tool;
+    stampsPanelSync();
+    fillToolCombo(appState());
+    setMessage(shellTr(L"New palette panel: ") + shellTr(L"Terrain"));  // (not the side bar's choice, as it was)
+}
 // Isometric or Rectangle (from Custom, Rectangle's tools stay: Custom).
 void setTerrainRect(bool rect) { setTerrainKind(!rect ? 0 : appState().terrainRect ? terrainKind() : 1); }
 
@@ -143,15 +185,16 @@ std::wstring stripNumberText(int which) {
     else if (which == kNumHeight) std::swprintf(t, 24, L"%g", brushHeightOf(app));  // linked: the size; the Diamond: its own rule
     else if (which == kNumTurns) std::swprintf(t, 24, L"%d", app.ed ? app.ed->turns() : 1);
     else if (which == kNumMix) std::swprintf(t, 24, L"%d", app.fillMix);
+    else if (which == kNumDetail) std::swprintf(t, 24, L"%d", stardraft::detailedTilePercent());
     else std::swprintf(t, 24, L"%d", app.sprayDensity);
     return t;
 }
+bool gStripStepsBatched = false;  // (several steps of one wheel event: the settings and the strip once, after them)
 void stripNumberChanged() {
+    if (gStripStepsBatched) return;
     shellToolsChanged();
     appState().dirty = true;
 }
-// (Select has a shape of its own and makes its selection by a drag.)
-bool stripSelectTool() { return appState().mode == Mode::Terrain && currentTool() == TSelect; }
 // One step up (dir 1) or down (-1).
 void stripNumberStep(int which, int dir) {
     AppState& app = appState();
@@ -182,8 +225,14 @@ void stripNumberStep(int which, int dir) {
         if (app.ed) app.ed->setTurns(app.ed->turns() + dir);
     } else if (which == kNumMix) {
         app.fillMix = std::clamp(app.fillMix + dir, 1, 10);
+    } else if (which == kNumDetail) {  // (as Density: 0, 1, 5, 10, ... 100)
+        const int d = stardraft::detailedTilePercent();
+        stardraft::setDetailedTilePercent(std::clamp(dir > 0 ? (d == 0 ? 1 : (d / 5 + 1) * 5) : d <= 1 ? 0 : d <= 5 ? 1 : (d - 1) / 5 * 5, 0, 100));
+        if (!gStripStepsBatched) shellSettingsChanged();
     } else {
-        app.sprayDensity = std::clamp(app.sprayDensity + dir, 1, kDensityMax);
+        // (in fives: 1, 5, 10, ... 100; typed: any number)
+        const int d = app.sprayDensity;
+        app.sprayDensity = std::clamp(dir > 0 ? (d / 5 + 1) * 5 : d <= 5 ? 1 : (d - 1) / 5 * 5, 1, kDensityMax);
     }
     stripNumberChanged();
 }
@@ -198,18 +247,22 @@ bool stripNumberSet(int which, const std::wstring& text) {
     wchar_t* end = nullptr;
     const double v = std::wcstod(text.c_str(), &end);
     while (end && *end == L' ') ++end;
+    if ((which == kNumDensity || which == kNumDetail) && end && *end == L'%') ++end;  // (as it shows)
     if (text.empty() || !end || end == text.c_str() || *end || !std::isfinite(v)) {
         setMessage(L"Not a number: " + text);
         return false;
     }
     if (which == kNumSize) {
-        app.brushSize = v < 1 ? 0.5f : float(std::clamp(std::round(v), 1.0, 32.0));
+        app.brushSize = v < 1 && !(app.mode == Mode::Terrain && app.terrainRect) ? 0.5f : float(std::clamp(std::round(v), 1.0, 32.0));
     } else if (which == kNumHeight) {
         app.brushHeight = float(std::clamp(std::round(v), 1.0, 32.0));  // a value of its own (the link turns off)
     } else if (which == kNumTurns) {
         if (app.ed) app.ed->setTurns(int(std::lround(std::clamp(v, -1000.0, 1000.0))));
     } else if (which == kNumMix) {
         app.fillMix = std::clamp(int(std::lround(std::clamp(v, -1000.0, 1000.0))), 1, 10);
+    } else if (which == kNumDetail) {
+        stardraft::setDetailedTilePercent(int(std::lround(std::clamp(v, 0.0, 100.0))));
+        shellSettingsChanged();
     } else {
         app.sprayDensity = std::clamp(int(std::lround(std::clamp(v, -1000.0, 1000.0))), 1, kDensityMax);
     }
@@ -224,7 +277,7 @@ void pickStripTool(const StripItem& it) {
     else {
         app.toolByMode[int(app.mode)] = it.tool;
         if (app.mode == Mode::Terrain)  // (its group's button shows it from now on)
-            for (int g : {1, 2})
+            for (int g : {1, 2, 3, 4, 5, 6})
                 for (const StripItem& s : stripTools(app.mode))
                     for (const StripItem& m : s.members)
                         if (s.group == g && m.tool == it.tool) app.lastInGroup[g] = it.tool;
@@ -242,6 +295,7 @@ void pickStripTool(const StripItem& it) {
 void stripToolByKey(int key) {
     if (gWorkspace != Workspace::Map) return;
     for (const StripItem& it : stripTools(appState().mode)) {
+        if (it.disabled && stripToolKey(it) == key) return setMessage(L"Select terrain first, with Select, the Lasso or the Magic wand");
         if (it.members.empty() && stripToolKey(it) == key) return pickStripTool(it);
         for (const StripItem& m : it.members)  // (a group: each of its tools by its own key)
             if (stripToolKey(m) == key) return pickStripTool(m);
@@ -252,6 +306,23 @@ void stripToolByKey(int key) {
 // paints its buttons again while the row is open.)
 void stripGroupPopout(StripItem it, draw::View& from, draw::Rect button);
 
+// Terrain with a mask on (the terrain mask or the tile mask): the map shows a chip with what is in it, at its top left
+// (sdl_main_view.inc: MapView; on the map, so that the lists do not move when a mask starts).
+bool stripMaskShown() {
+    const AppState& app = appState();
+    return app.mode == Mode::Terrain && app.ed && app.ed->isOpen() && (!app.ed->terrainMask().empty() || !app.ed->tileMask().empty());
+}
+// The chip's text: "Mask: Dirt, Mud" (the terrains), "3 tiles" (the tiles), or both.
+std::wstring stripMaskText() {
+    const Editor& ed = *appState().ed;
+    std::wstring t;
+    const auto& tm = ed.terrainMask();
+    for (size_t i = 0; i < tm.size() && i < 3; ++i) t += (i ? L", " : L"") + widen(ed.terrainName(tm[i]));
+    if (tm.size() > 3) t += L" +" + std::to_wstring(tm.size() - 3);
+    if (const size_t n = ed.tileMask().size()) t += (t.empty() ? L"" : L"  \x00b7  ") + std::to_wstring(n) + (n == 1 ? tr(L" tile") : tr(L" tiles"));
+    return tr(L"Mask: ") + t;
+}
+
 int toolStripHeight(int width, bool titled) {
     const AppState& app = appState();
     const int b = scale(30), gap = scale(4);
@@ -259,10 +330,12 @@ int toolStripHeight(int width, bool titled) {
     const int tools = int(stripTools(app.mode).size());
     const int rows = (tools + perRow - 1) / perRow;  // (Terrain: the brush's shape is in its size field)
     // (the mirrors' row: Turns on it where it fits, as paint puts it; else a row of its own below)
-    const bool turnsBeside = width - (5 * (scale(28) + scale(3)) + scale(6)) >= scale(84);
+    const bool turnsBeside = true;  // (the symmetry button and the Brushes field are one control on one row)
     const int extra = (stripHasSize() ? scale(26) + gap : 0) + (stripHasMirrors() ? scale(28) + gap + (turnsBeside ? 0 : scale(26) + gap) : 0) +
                       (stripHasDensity() ? scale(26) + gap : 0) +
-                      (stripHasMix() ? scale(26) + gap : 0) + (app.mode == Mode::Terrain ? scale(26) + gap : 0);  // Terrain: Isometric | Rectangle
+                      (stripHasMix() ? scale(26) + gap : 0) + (app.mode == Mode::Terrain ? scale(26) + gap : 0) +  // Terrain: Isometric | Rectangle
+                      (stripHasFog() ? 2 * (scale(26) + gap) : 0) +  // (the fog tools' rows)
+                      (stripHasMore() ? scale(22) + gap + (stripMoreOpen() ? scale(26) + gap : 0) : 0);  // (More, and its rows)
     return (titled ? scale(24) : 0) + rows * b + (rows - 1) * gap + extra;
 }
 // The strip's height for a panel (its tools, its sizes, its options: panel_state.inc).
@@ -285,11 +358,10 @@ Rect square(Rect r) {
     const int x = r.left + (w - s) / 2, y = r.top + (h - s) / 2;
     return {x, y, x + s, y + s};
 }
-// A glyph of the Segoe MDL2 face, centered, at `size` (96-dpi pixels).
-void glyph(Canvas& c, Rect r, wchar_t g, Color col, int size) {
-    const draw::Font prev = c.setFont(c.font({draw::Face::Glyphs, scale(size)}));
-    c.text(r, std::wstring_view(&g, 1), col, draw::kMiddle | draw::kCenter);
-    c.setFont(prev);
+// A small UI icon (a chevron, the link), centered: the 16 px icon (`size`: kept for the callers).
+void glyph(Canvas& c, Rect r, UiIcon g, Color col, int size) {
+    (void)size;
+    c.icon(r, int(g), col, scale(16));
 }
 // A UI icon, centered, at the size of 16 (the strip's icon buttons) or `px`.
 void icon(Canvas& c, Rect r, UiIcon i, Color col, int px = 16) { c.icon(r, int(i), col, scale(px)); }
@@ -303,25 +375,35 @@ void buttonFace(Canvas& c, Rect r, const std::wstring& text, bool primary, bool 
     c.text(r, text, primary ? kAccent : kText, draw::kMiddle | draw::kCenter | draw::kEllipsis);
 }
 // A flat icon button (ui::iconButton, Boxed): a fill when on (the accent) or under the mouse.
-void iconButtonFace(Canvas& c, Rect r, UiIcon g, bool on, bool over) {
+void iconButtonFace(Canvas& c, Rect r, UiIcon g, bool on, bool over, bool disabled = false) {
     r = square(r);
+    if (disabled) return icon(c, r, g, kFaint, 16);
     if (on) box(c, r, kSel, kAccentLine);
     else if (over) box(c, r, kCtlHot, kNoLine);
     icon(c, r, g, on ? kAccentBright : over ? kText : kDim, 16);  // (a UI icon is always at 16, as the Win32 glyph was)
 }
-// A mirror's picture: a square and its axis. Smooth, in the button's color (the square's line at 110 of 255).
+// A mirror's picture: a square and its axis (`kind`: Mirror flags; several: their axes together, as the symmetry
+// button shows the mirrors in use). Smooth, in the button's color (the square's line at 110 of 255).
 void mirrorIcon(Canvas& c, Rect r, int kind, Color col, Color /*ground*/) {
     using P = Canvas::PointF;
     const float s = float(scale(14)), x0 = (r.left + r.right - s) / 2.0f, y0 = (r.top + r.bottom - s) / 2.0f;
     const float aw = float(std::max(1, scale(2))) * 0.75f;  // the axis's width
     c.smoothFrame(P{x0, y0}, s, s, col, 1.0f, 110);
-    switch (kind) {
-    case 0: break;  // none: the square only
-    case Mirror::LeftRight: c.smoothLine(P{x0 + s / 2, y0 - 1}, P{x0 + s / 2, y0 + s + 1}, col, aw); break;
-    case Mirror::TopBottom: c.smoothLine(P{x0 - 1, y0 + s / 2}, P{x0 + s + 1, y0 + s / 2}, col, aw); break;
-    case Mirror::Diagonal: c.smoothLine(P{x0, y0}, P{x0 + s, y0 + s}, col, aw); break;
-    case Mirror::AntiDiagonal: c.smoothLine(P{x0 + s, y0}, P{x0, y0 + s}, col, aw); break;
-    default: break;
+    if (kind & Mirror::LeftRight) c.smoothLine(P{x0 + s / 2, y0 - 1}, P{x0 + s / 2, y0 + s + 1}, col, aw);
+    if (kind & Mirror::TopBottom) c.smoothLine(P{x0 - 1, y0 + s / 2}, P{x0 + s + 1, y0 + s / 2}, col, aw);
+    if (kind & Mirror::Diagonal) c.smoothLine(P{x0, y0}, P{x0 + s, y0 + s}, col, aw);
+    if (kind & Mirror::AntiDiagonal) c.smoothLine(P{x0 + s, y0}, P{x0, y0 + s}, col, aw);
+}
+// The brushes' number as dots (Brushes: the brushes go round the symmetry center): n dots in a ring round the
+// middle of `r` (1: one dot in the middle), the first at the top.
+void turnDots(Canvas& c, Rect r, int n, Color col) {
+    using P = Canvas::PointF;
+    const float cx = (r.left + r.right) / 2.0f, cy = (r.top + r.bottom) / 2.0f, d = float(std::max(2, scale(4)));
+    const float ring = n <= 1 ? 0 : std::min((r.bottom - r.top) / 2.0f - d, d * (0.9f + 0.32f * float(n)));
+    for (int k = 0; k < std::max(1, n); ++k) {
+        const double a = 6.283185307179586 * k / std::max(1, n);
+        const float x = cx + ring * float(std::sin(a)), y = cy - ring * float(std::cos(a));
+        c.smoothEllipse(P{x - d / 2, y - d / 2}, d, d, col);
     }
 }
 }  // namespace stripLook
@@ -354,7 +436,7 @@ struct ToolPopoutView final : draw::View {
         if (i < 0) return {};
         const StripItem& m = group.members[size_t(i)];
         const int key = stripToolKey(m);
-        return std::wstring(tr(m.tip)) + (key >= 0 ? std::wstring(L" (") + wchar_t(L"VBAFIOPXE"[key]) + L")" : L"");
+        return std::wstring(tr(m.tip)) + stripKeyTip(key);
     }
     bool mouse(const draw::MouseEvent& e) override {
         switch (e.kind) {
@@ -409,6 +491,103 @@ void stripGroupPopout(StripItem it, draw::View& from, draw::Rect button) {
     host->openWindow(from, gToolPopout, draw::WindowSpec{draw::WindowKind::Popup, at, L""}, [] { gToolPopout.open = false, gToolPopout.hot = -1; });
 }
 
+// The symmetry button's pop-out (stripMirrorPopout): No symmetry, then the four mirrors. A mirror is on or off at a
+// click (they combine) and the row stays open; No symmetry turns them all off (and the brushes to 1) and closes it.
+struct MirrorKind {
+    int flag;
+    const wchar_t* tip;
+};
+constexpr MirrorKind kMirrorKinds[] = {{0, L"No symmetry"},
+                                       {Mirror::LeftRight, L"Mirror left and right"},
+                                       {Mirror::TopBottom, L"Mirror top and bottom"},
+                                       {Mirror::Diagonal, L"Mirror across the line from top left to bottom right"},
+                                       {Mirror::AntiDiagonal, L"Mirror across the line from top right to bottom left"}};
+void setMirrorKind(int flag) {  // (a click on a mirror, or on No symmetry: 0)
+    AppState& a = appState();
+    if (!a.ed) return;
+    a.ed->setMirrors(flag ? a.ed->mirrors() ^ flag : 0);
+    if (!flag) a.ed->setTurns(1);  // (No symmetry turns the brushes off too)
+    shellToolsChanged();
+    a.dirty = true;
+}
+struct MirrorPopoutView final : draw::View {
+    int hot = -1;
+    bool open = false;
+    static int cell() { return scale(30); }
+    static int pad() { return scale(3); }
+    int at(draw::Point p) const {
+        if (p.y < pad() || p.y >= pad() + cell() || p.x < pad()) return -1;
+        const int i = (p.x - pad()) / cell();
+        return i < int(std::size(kMirrorKinds)) ? i : -1;
+    }
+    void paint(draw::Canvas& c) override {
+        using namespace stripLook;
+        c.fill({0, 0, width(), height()}, kPanel);
+        c.frame({0, 0, width(), height()}, kBorderHot, 1);
+        const AppState& a = appState();
+        const int mask = a.ed ? a.ed->mirrors() : 0;
+        for (size_t i = 0; i < std::size(kMirrorKinds); ++i) {
+            const draw::Rect r{pad() + int(i) * cell(), pad(), pad() + int(i + 1) * cell(), pad() + cell()};
+            const int flag = kMirrorKinds[i].flag;
+            const bool on = flag ? (mask & flag) != 0 : mask == 0 && (!a.ed || a.ed->turns() == 1), over = int(i) == hot;
+            const draw::Rect sq = square(r);
+            if (on) box(c, sq, kSel, kAccentLine);
+            else if (over) box(c, sq, kCtlHot, kNoLine);
+            mirrorIcon(c, sq, flag, on ? kAccentBright : over ? kText : kDim, on ? kSel : kPanel);
+            if (i == 0) c.fill({r.right - 1, r.top + scale(4), r.right, r.bottom - scale(4)}, kBorder);  // (a line after No symmetry: the mirrors combine)
+        }
+    }
+    bool hoverTip() const override { return true; }
+    std::wstring tip(draw::Point p) override {
+        const int i = at(p);
+        return i < 0 ? std::wstring() : std::wstring(tr(kMirrorKinds[i].tip)) + L" (Alt+" + std::to_wstring(i) + L")";
+    }
+    bool mouse(const draw::MouseEvent& e) override {
+        switch (e.kind) {
+        case draw::MouseKind::Move:
+            if (const int i = at(e.pt); i != hot) hot = i, invalidate();
+            return true;
+        case draw::MouseKind::Leave:
+            if (hot >= 0) hot = -1, invalidate();
+            return true;
+        case draw::MouseKind::Down: {
+            if (e.button != 0) return true;
+            const int i = at(e.pt);
+            if (i < 0) return true;
+            const int flag = kMirrorKinds[i].flag;
+            setMirrorKind(flag);
+            if (!flag) shellPost([this] { close(); });  // (No symmetry: done; a mirror: the row stays for the next)
+            invalidate();
+            return true;
+        }
+        default: return false;
+        }
+    }
+    bool key(const draw::KeyEvent& e) override {
+        if (e.down && e.key == draw::Key::Escape) return close(), true;
+        return false;
+    }
+    void close() {
+        if (!open) return;
+        open = false, hot = -1;
+        if (draw::Host* h = host()) h->closeWindow(*this);
+    }
+};
+MirrorPopoutView gMirrorPopout;
+std::chrono::steady_clock::time_point gMirrorPopoutClosedAt{};  // (a press outside closes it before the button's click comes)
+void stripMirrorPopout(draw::View& from, draw::Rect button) {
+    draw::Host* host = from.host();
+    if (!host) return;
+    if (gMirrorPopout.open) return gMirrorPopout.close();  // (a second click on the button: it closes)
+    // (the press on the button closed it already, as a press outside the pop-out does: the click only closes it)
+    if (std::chrono::steady_clock::now() - gMirrorPopoutClosedAt < std::chrono::milliseconds(400)) return;
+    const int w = int(std::size(kMirrorKinds)) * MirrorPopoutView::cell() + 2 * MirrorPopoutView::pad(),
+              h = MirrorPopoutView::cell() + 2 * MirrorPopoutView::pad();
+    const draw::Rect at{button.left - MirrorPopoutView::pad(), button.bottom + scale(2), button.left - MirrorPopoutView::pad() + w, button.bottom + scale(2) + h};
+    gMirrorPopout.open = true;
+    host->openWindow(from, gMirrorPopout, draw::WindowSpec{draw::WindowKind::Popup, at, L""}, [] { gMirrorPopout.open = false, gMirrorPopout.hot = -1, gMirrorPopoutClosedAt = std::chrono::steady_clock::now(); });
+}
+
 // --- The view -----------------------------------------------------------------------------------------------------
 class ToolStripView;
 extern ToolStripView* gStripInUse;  // the strip of the last mouse event (a dropdown of it opens there)
@@ -449,13 +628,9 @@ public:
     bool editing(int which) const { return editing_ == which && field_.visible(); }
     // A number is being typed: the field has the keyboard (the message loop leaves its keys to it).
     bool typing() const { return editing_ >= 0; }
-    // Tests: the typed text, then Enter.
-    void typeForTest(const std::wstring& t) {
-        field_.setText(t);
-        if (field_.onEnter) field_.onEnter();
-    }
 
     void paint(draw::Canvas& c) override {
+        const MutedAccent muted(state && state != gActivePanel);  // (no focus: gray)
         using namespace stripLook;
         PanelScope scope(state);
         AppState& app = appState();
@@ -465,6 +640,7 @@ public:
         hits_.clear();
         numbers_.clear();
         groups_.clear();
+        kinds_.clear();
         const int b = scale(30), gap = scale(4);
         int y = 0, x = 0;
         auto next = [&] {
@@ -510,6 +686,7 @@ public:
                     setTerrainKind(k);
                     shellFocusView();
                 }, segs[k].tip);
+                kinds_.push_back({r, k});
             }
             y += sh + gap;
         }
@@ -522,13 +699,18 @@ public:
             const bool on = currentTool() == it.tool && (!shared || it.select != picked) && (app.mode == Mode::Terrain || !it.select || !picked);
             const int key = stripToolKey(it);
             const draw::Rect r{x, y, x + b, y + b};
-            iconButtonFace(c, r, it.icon, on, hot(square(r)));
+            iconButtonFace(c, r, it.icon, on, hot(square(r)), it.disabled);
+            if (it.disabled) {  // (Move with nothing selected)
+                addHit(square(r), [] { setMessage(L"Select terrain first, with Select, the Lasso or the Magic wand"); },
+                       std::wstring(tr(it.tip)) + L" " + tr(L"Not available: no terrain is selected.") + stripKeyTip(key));
+                next();
+                continue;
+            }
             // A group: a click selects its tool and shows its tools under it.
             addHit(square(r), [this, it, sq = square(r)] {
                 pickStripTool(it);
                 if (!it.members.empty()) stripGroupPopout(it, *this, sq);
-            }, (key >= 0 ? std::wstring(tr(it.tip)) + L" (" + wchar_t(L"VBAFIOPXE"[key]) + L")" : std::wstring(it.tip)) +
-                   (it.members.empty() ? L"" : tr(L" A click also shows the tools of this button.")));
+            }, std::wstring(tr(it.tip)) + (it.members.empty() ? L"" : tr(L" A click also shows the tools of this button.")) + stripKeyTip(key));
             if (!it.members.empty()) {  // its arrow: a small triangle in the corner, a click lists the tools
                 const draw::Rect sq = square(r);
                 // (a small smooth triangle in the corner, its right angle at the corner)
@@ -542,45 +724,111 @@ public:
             next();
         }
         if (x > 0) x = 0, y += b + gap;
+        // The fog tools' rows (core/fog_layer.inc): the players, a dropdown that opens a list where you check one or more
+        // of them, and the shape, a segmented choice of equal segments, as the Terrain choice above.
+        if (stripHasFog()) {
+            {
+                const int sh = scale(26);
+                const draw::Rect r{0, y, W, y + sh};
+                box(c, r, hot(r) ? kCtlHot : kCtl, hot(r) ? kBorderHot : kBorder);
+                const draw::Rect chev{r.right - scale(22), r.top, r.right - scale(6), r.bottom};
+                c.text({r.left + scale(8), r.top, chev.left - scale(4), r.bottom}, fogToolPlayerName(), kText, draw::kMiddle | draw::kLeft | draw::kEllipsis);
+                glyph(c, chev, UiIcon::ChevronDown, kDim, 7);
+                addHit(r, [this, r] { fogPlayersPick(*this, r); },
+                       tr(L"Players: the players whose fog of war the tool changes. Click to select one or more players. The keys 1 to 8 add or remove a player, and 9 selects all 8."));
+                y += sh + gap;
+            }
+            auto segRow = [&](int n, const std::function<std::wstring(int)>& label, const std::function<std::wstring(int)>& tip, int chosen,
+                              const std::function<void(int)>& pick) {
+                const int sh = scale(26), over = scale(8);
+                for (int i = 0; i < n; ++i) {
+                    const draw::Rect r{W * i / n, y, W * (i + 1) / n, y + sh};
+                    const bool on = chosen == i;
+                    c.pushClip(r);
+                    draw::Rect seg = r;  // (the box drawn wider on the inner sides: the segment's clip cuts it)
+                    if (i > 0) seg.left -= over;
+                    if (i < n - 1) seg.right += over;
+                    c.roundBox(seg, on ? kSel : hot(r) ? kCtlHot : kCtl, on ? kAccentLine : kBorder, float(scale(kModeBoxRadius)));
+                    if (i < n - 1) c.fill({r.right - 1, r.top + 1, r.right, r.bottom - 1}, kBorder);  // the line to the next segment
+                    c.text(r, label(i), on ? kAccent : kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+                    c.popClip();
+                    addHit(r, [pick, i] {
+                        pick(i);
+                        shellToolsChanged();
+                        void shellRelayout();
+                        shellRelayout();  // (the Size row comes and goes with the shape)
+                        appState().dirty = true;
+                        shellFocusView();
+                    }, tip(i));
+                }
+                y += sh + gap;
+            };
+            segRow(3, [](int i) { return std::wstring(tr(i == 0 ? L"Brush" : i == 1 ? L"Rectangle" : L"Fill")); },
+                   [](int i) {
+                       return std::wstring(tr(i == 0   ? L"Brush: paint with the brush size and shape. Drag to paint more."
+                                              : i == 1 ? L"Rectangle: drag from one corner to the other. Hold Shift for a square."
+                                                       : L"Fill: click to fill the connected tiles that have the same fog. Shift+click fills every tile. A click in the selection fills the selection."));
+                   },
+                   std::clamp(gFogTool.shape, 0, 2), [](int i) { gFogTool.shape = i; });
+        }
         // The brush size and the spray's density: number boxes (the name, the value, up and down arrows).
         // A stepper: - and + at the ends of the box, the value between them (a click there types one).
-        auto stepper = [&](int which, const draw::Rect& vb, const wchar_t* tip, int sw) {
+        // A number's box: its name inside at the left, its value (and a small unit) at the right, the spin's arrows after it,
+        // as the brush's width and height. A click on the box types the value; the arrows and the wheel step it.
+        auto spinner = [&](int which, const draw::Rect& vb, const wchar_t* name, const wchar_t* unit, const wchar_t* tip, bool framed = true) {
             const bool editing = editing_ == which;
-            box(c, vb, kCtl, editing ? kAccent : kBorder);
-            const draw::Rect down{vb.left, vb.top, vb.left + sw, vb.bottom}, up{vb.right - sw, vb.top, vb.right, vb.bottom},
-                value{down.right, vb.top, up.left, vb.bottom};
-            if (!editing) c.text(value, stripNumberText(which), kText, draw::kCenter | draw::kMiddle);
-            for (const bool plus : {false, true}) {
-                const draw::Rect k = plus ? up : down;
-                const bool over = hot(k);
-                if (over) box(c, {k.left + scale(3), k.top + scale(3), k.right - scale(3), k.bottom - scale(3)}, kCtlHot, kNoLine, 4);
-                glyph(c, k, plus ? L'\xE710' : L'\xE738', over ? kText : kDim, 9);  // + and -
+            const int spin = scale(14), pad = scale(4), mid = (vb.top + vb.bottom) / 2;
+            if (framed) box(c, vb, kCtl, editing ? kAccent : kBorder);
+            const draw::Rect value{vb.left, vb.top, vb.right - spin, vb.bottom}, up{vb.right - spin, vb.top + pad, vb.right - scale(2), mid},
+                down{vb.right - spin, mid, vb.right - scale(2), vb.bottom - pad};
+            const int unitW = [&] {
+                if (!*unit) return 0;
+                const draw::Font of = c.setFont(c.font({draw::Face::Ui, smallPx()}));
+                const int w = c.measure(unit);
+                c.setFont(of);
+                return w + scale(2);
+            }();
+            const draw::Rect typed{std::max(value.left, value.right - scale(52)), value.top, value.right, value.bottom};  // (the field over the value)
+            const std::wstring t = stripNumberText(which);
+            const int nw = c.measure(t), nx = value.right - scale(6) - unitW - nw;
+            if (which != kNumTurns || editing || (appState().ed && appState().ed->turns() > 12)) c.text({value.left + scale(8), value.top, (editing ? typed.left : nx) - scale(4), value.bottom}, name, kDim, draw::kMiddle | draw::kEllipsis);  // (Brushes: its dots alone)
+            if (!editing && which == kNumTurns && (!appState().ed || appState().ed->turns() <= 12)) {  // (Brushes: as many dots as brushes, in a ring, in place of the number; more than 12: the number)
+                const int n = appState().ed ? appState().ed->turns() : 1, dw = std::min(value.right - value.left - scale(8), value.bottom - value.top), mid = (value.left + value.right) / 2;
+                turnDots(c, {mid - dw / 2, value.top, mid - dw / 2 + dw, value.bottom}, n, kText);
+            } else if (!editing) {
+                c.text({nx, value.top, nx + nw, value.bottom}, t, kText, draw::kMiddle | draw::kLeft);
+                if (*unit) {
+                    const draw::Font of = c.setFont(c.font({draw::Face::Ui, smallPx()}));
+                    c.text({nx + nw + scale(2), value.top + scale(2), value.right, value.bottom}, unit, kFaint, draw::kMiddle | draw::kLeft);
+                    c.setFont(of);
+                }
             }
-            addHitC(value, [this, which, value] { beginEdit(which, value); }, tip, draw::Cursor::IBeam);
+            for (const bool more : {true, false}) {
+                const draw::Rect k = more ? up : down;
+                const bool over = hot(k);
+                if (over) box(c, k, kCtlHot, kNoLine, 2);
+                glyph(c, k, more ? UiIcon::ChevronUp : UiIcon::ChevronDown, over ? kText : kDim, 6);  // chevrons up and down
+            }
+            addHitC(value, [this, which, typed] { beginEdit(which, typed); }, tip, draw::Cursor::IBeam);
             addHit(up, [which] { stripNumberStep(which, 1); }, L"One step more");
             addHit(down, [which] { stripNumberStep(which, -1); }, L"One step less");
             numbers_.push_back({vb, which});
         };
-        auto numberRow = [&](int which, const wchar_t* name, const wchar_t* tip, const wchar_t* unit = nullptr) {
-            const int h = scale(26), lw = scale(64);
-            c.text({0, y, lw, y + h}, name, kDim, draw::kMiddle);
-            const draw::Rect vb{lw, y + scale(1), std::min(W, lw + scale(120)), y + h - scale(1)};
-            stepper(which, vb, tip, scale(26));
-            if (unit && vb.right + scale(6) < W) {  // what the number counts (GitHub feedback #121)
-                c.text({vb.right + scale(6), y, W, y + h}, unit, kDim, draw::kMiddle | draw::kEllipsis);
-            }
+        auto numberRow = [&](int which, const wchar_t* name, const wchar_t* tip, const wchar_t* unit = L"") {
+            const int h = scale(26);
+            spinner(which, {0, y + scale(1), std::min(W, scale(184)), y + h - scale(1)}, name, unit, tip);
             y += h + gap;
         };
-        static const wchar_t* const kSizeTip = L"Brush size: 1 to 32. Click to type a size. - and + and the mouse wheel change it (Alt+wheel on the map too).";
+        static const wchar_t* const kSizeTip = L"Brush size: 1 to 32. Click to type a size. The arrows and the mouse wheel change it (Alt+wheel on the map too).";
         static const wchar_t* const kTurnsTip =
-            L"Turns: the copies go round the map's middle in equal steps. 1: none, 2: a half turn, 4: quarter turns, 1 to 8. Click to type a number. - and + and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).";
+            L"Brushes: the brushes go round the symmetry center in equal steps. 1: one brush, 2: two (a half turn), 4: four (quarter turns), 1 to 64. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).";
         static const wchar_t* const kHeightTip =
             L"Brush height: 1 to 32. Click to type a height (empty: the same as the size). The arrows and the mouse wheel change it.";
         if (stripHasSize() && app.mode == Mode::Terrain) {
             // Terrain: the brush in one field the width of the strip (GitHub #113):
-            //   [ shape v | width w ^v | height h ^v | link ]
+            //   [ shape v | W n ^v | H n ^v | link ], with the link on: [ shape v | Size n ^v | link ]
             // The shape opens a list; each number has a spin at its right, takes the mouse wheel and a click types it. The
-            // link keeps the height the same as the width (the height then shows in the dim color).
+            // link makes the width and the height one number.
             const int h = scale(26), seg = scale(40), linkW = scale(34), spin = scale(14), pad = scale(4);
             const bool linked = app.brushHeight <= 0;
             const bool editing = editing_ == kNumSize || editing_ == kNumHeight;
@@ -595,24 +843,25 @@ public:
             const draw::Rect sr{boxR.left, boxR.top, boxR.left + seg, boxR.bottom};
             hotFill(sr);
             c.icon({sr.left + scale(4), sr.top, sr.left + scale(24), sr.bottom}, int(shapeIcons[int(shapeOf(app)) % 3]), kText, scale(14));
-            glyph(c, {sr.left + scale(24), sr.top, sr.right - scale(4), sr.bottom}, L'\xE70D', kDim, 7);
+            glyph(c, {sr.left + scale(24), sr.top, sr.right - scale(4), sr.bottom}, UiIcon::ChevronDown, kDim, 7);
             addHit(sr, [this, sr] {
-                std::vector<std::wstring> names;
-                for (const wchar_t* n : kStripShapeNames) names.push_back(std::wstring(tr(n)));
-                const int pick = shellPopupPick(names, int(shapeOf(appState())), sr.left, sr.bottom + scale(2));
-                if (pick >= 0) {
-                    shapeOf(appState()) = Brush::Shape(pick);
+                MenuModel m;
+                for (int k = 0; k < 3; ++k) m.push_back(menuItem(k + 1, kStripShapeNames[k], {}, false, int(shapeOf(appState())) == k));
+                PanelState* panel = state;
+                shellMenuAt(*this, {sr.left, sr.bottom + scale(2)}, m, L"the brush shape", [panel](int id) {
+                    PanelScope scope(panel);
+                    shapeOf(appState()) = Brush::Shape(std::clamp(id - 1, 0, 2));
                     shellSettingsChanged();
                     shellToolsChanged();
-                }
-                shellFocusView();
+                    shellFocusView();
+                });
             }, L"Brush shape: diamond, square or circle. Click to select one; the mouse wheel changes it.");
             numbers_.push_back({sr, kNumShape});
             divider(sr.right);
             // The link.
             const draw::Rect lk{boxR.right - linkW, boxR.top, boxR.right, boxR.bottom};
             hotFill(lk);
-            glyph(c, lk, L'\xE71B', linked ? kAccent : kFaint, 10);
+            glyph(c, lk, UiIcon::Link, linked ? kAccent : kFaint, 10);
             addHit(lk, [] {
                 AppState& a = appState();
                 a.brushHeight = a.brushHeight <= 0 ? brushHeightOf(a) : 0;  // as it is now (a typed height may just have been set)
@@ -621,108 +870,91 @@ public:
             }, linked ? L"The height is the same as the size. Click to give the height a value of its own."
                         : L"The height has a value of its own. Click to make it the same as the size.");
             divider(lk.left);
-            // The width and the height, a divider between them.
+            // One size, or the width and the height with a divider between them.
             const int mx = (sr.right + lk.left) / 2;
-            auto part = [&](int which, int left, int right, const wchar_t* suffix, const wchar_t* tip) {
+            auto part = [&](int which, int left, int right, const wchar_t* name, const wchar_t* tip) {
                 const int mid = (boxR.top + boxR.bottom) / 2;
                 const draw::Rect value{left, boxR.top, right - spin, boxR.bottom}, up{right - spin, boxR.top + pad, right - scale(2), mid},
                     down{right - spin, mid, right - scale(2), boxR.bottom - pad};
-                if (editing_ != which) {
-                    // The number and a small suffix after it (w: width, h: height), centered together.
-                    const std::wstring t = stripNumberText(which);
-                    const int nw = c.measure(t);
-                    const draw::Font of = c.setFont(c.font({draw::Face::Ui, smallPx()}));
-                    const int sw = c.measure(suffix);
-                    c.setFont(of);
-                    const int gx = (value.left + value.right - nw - scale(2) - sw) / 2;
-                    c.text({gx, value.top, gx + nw, value.bottom}, t, which == kNumHeight && linked ? kDim : kText, draw::kMiddle | draw::kLeft);
-                    const draw::Font of2 = c.setFont(c.font({draw::Face::Ui, smallPx()}));
-                    const int sx = gx + nw + scale(2);  // near the numbers' baseline
-                    c.text({sx, value.top + scale(2), sx + sw, value.bottom}, suffix, kFaint, draw::kMiddle | draw::kLeft);
-                    c.setFont(of2);
-                }
+                // Its name inside at the left, the number at the right (as the other number boxes).
+                const std::wstring number = stripNumberText(which);
+                const int nameW = c.measure(tr(name));
+                const int nameLeft = value.left + scale(7);
+                const int nameRight = nameLeft + nameW;
+                c.text({nameLeft, value.top, nameRight, value.bottom}, name, kDim, draw::kMiddle | draw::kLeft);
+                const draw::Rect typed{nameRight + scale(1), value.top, value.right, value.bottom};  // (the field over the number)
+                if (editing_ != which) c.text({typed.left, value.top, value.right - scale(4), value.bottom}, number, kText, draw::kMiddle | draw::kRight);
                 for (const bool more : {true, false}) {
                     const draw::Rect k = more ? up : down;
                     const bool over = hot(k);
                     if (over) box(c, k, kCtlHot, kNoLine, 2);
-                    glyph(c, k, more ? L'\xE70E' : L'\xE70D', over ? kText : kDim, 6);  // chevrons up and down
+                    glyph(c, k, more ? UiIcon::ChevronUp : UiIcon::ChevronDown, over ? kText : kDim, 6);  // chevrons up and down
                 }
-                addHitC(value, [this, which, value] { beginEdit(which, value); }, tip, draw::Cursor::IBeam);
+                addHitC(value, [this, which, typed] { beginEdit(which, typed); }, tip, draw::Cursor::IBeam);
                 addHit(up, [which] { stripNumberStep(which, 1); }, L"One step more");
                 addHit(down, [which] { stripNumberStep(which, -1); }, L"One step less");
                 numbers_.push_back({{left, boxR.top, right, boxR.bottom}, which});
             };
-            part(kNumSize, sr.right + 1, mx, L"w", kSizeTip);
-            divider(mx);
-            part(kNumHeight, mx + 1, lk.left, L"h", kHeightTip);
+            if (linked) {
+                part(kNumSize, sr.right + 1, lk.left, L"Size", kSizeTip);
+            } else {
+                part(kNumSize, sr.right + 1, mx, L"W", kSizeTip);
+                divider(mx);
+                part(kNumHeight, mx + 1, lk.left, L"H", kHeightTip);
+            }
             y += h + gap;
         } else if (stripHasSize()) {
             numberRow(kNumSize, L"Size", kSizeTip);
         }
         if (stripHasDensity())
             numberRow(kNumDensity, L"Density",
-                      app.mode == Mode::Terrain ? L"Density: the number of dabs (Tile: tiles; Rectangle: rects) each spray puts down, 1 to 50. Click to type a number. - and + and the mouse wheel change it."
-                      : app.mode == Mode::Units ? L"Density: the number of units each spray puts down (where they fit), 1 to 50. Click to type a number. - and + and the mouse wheel change it."
-                                                : L"Density: the number of doodads each spray puts down (where they fit), 1 to 50. Click to type a number. - and + and the mouse wheel change it.");
+                      app.mode == Mode::Terrain ? L"Density: how much of the brush each spray paints, 1 to 100%. Click to type a number. The arrows and the mouse wheel change it."
+                                                : L"Density: how much of the brush each spray fills, 1 to 100% (only where things fit); Fill: how much of the ground. Click to type a number. The arrows and the mouse wheel change it.", L"%");
         if (stripHasMix())
             numberRow(kNumMix, L"Mix",
-                      L"Mix: with several terrains or tiles selected, how Fill puts them in patches, 1 (large patches) to 10 (the smallest: each tile at random; Isometric: 2 diamonds). Click to type a number. - and + and the mouse wheel change it.");
-        // The mirrors: they combine (left/right and top/bottom together mirror both ways); None turns them all off.
+                      L"Mix: with several terrains or tiles selected, how Fill puts them in patches, 1 (large patches) to 10 (the smallest: each tile at random; Isometric: 2 diamonds). Click to type a number. The arrows and the mouse wheel change it.");
+        // The symmetry: one button that shows the mirrors in use together (their axes in one square); a click opens
+        // the row of No symmetry and the four mirrors (stripMirrorPopout), which combine.
         if (stripHasMirrors() && app.ed) {
-            static const struct {
-                int flag;
-                const wchar_t* tip;
-            } kinds[] = {{0, L"No symmetry"},
-                         {Mirror::LeftRight, L"Mirror left and right"},
-                         {Mirror::TopBottom, L"Mirror top and bottom"},
-                         {Mirror::Diagonal, L"Mirror across the line from top left to bottom right"},
-                         {Mirror::AntiDiagonal, L"Mirror across the line from top right to bottom left"}};
-            // One segmented row, as Isometric | Rectangle | Tile | Custom: No symmetry, then the mirrors (any of them
-            // together); a line only after No symmetry (it turns the others off).
-            const int mb = scale(28), segW = mb + scale(2), over = scale(8);
-            const int count = int(std::size(kinds));
-            int mx = 0;
-            for (const auto& k : kinds) {
-                const int i = int(&k - kinds);
-                const int mask = app.ed->mirrors();
-                const bool on = k.flag ? (mask & k.flag) != 0 : mask == 0 && app.ed->turns() == 1;
-                const draw::Rect br{i * segW, y, i == count - 1 ? count * segW : (i + 1) * segW, y + mb};
-                const int flag = k.flag;
-                const bool over2 = hot(br);
-                c.pushClip(br);
-                draw::Rect seg = br;  // (the box drawn wider on the inner sides: the segment's clip cuts it)
-                if (i > 0) seg.left -= over;
-                if (i < count - 1) seg.right += over;
-                c.roundBox(seg, on ? kSel : over2 ? kCtlHot : kCtl, on ? kAccentLine : kBorder, float(scale(kModeBoxRadius)));
-                if (i == 0) c.fill({br.right - 1, br.top + 1, br.right, br.bottom - 1}, kBorder);  // (a line after No symmetry only: the mirrors combine)
+            // One control: the symmetry button, a line, then the brushes (its dots and arrows), in one frame.
+            const int mb = scale(28);
+            const int mask = app.ed->mirrors();
+            const draw::Rect br{0, y, mb + scale(2), y + mb}, joined{0, y, std::min(W, br.right + scale(68)), y + mb};
+            const bool on = mask != 0, over2 = hot(br) || gMirrorPopout.open;
+            c.roundBox(joined, kCtl, editing_ == kNumTurns ? kAccent : kBorder, float(scale(kModeBoxRadius)));
+            if (on || over2) {  // (the button's part: its fill inside the frame, the left corners round)
+                c.pushClip({br.left, br.top, br.right, br.bottom});
+                c.roundBox({br.left, br.top, br.right + scale(8), br.bottom}, on ? kSel : kCtlHot, on ? kAccentLine : kNoLine, float(scale(kModeBoxRadius)));
                 c.popClip();
-                mirrorIcon(c, square(br), flag, on ? kAccentBright : over2 ? kText : kDim, on ? kSel : over2 ? kCtlHot : kCtl);
-                mx = br.right;
-                addHit(br, [flag] {
-                    AppState& a = appState();
-                    if (!a.ed) return;
-                    const int m2 = flag ? a.ed->mirrors() ^ flag : 0;
-                    a.ed->setMirrors(m2);
-                    if (!flag) a.ed->setTurns(1);  // None turns the turns off too
-                    shellToolsChanged();
-                    a.dirty = true;
-                    shellFocusView();
-                }, std::wstring(tr(k.tip)) + L" (Alt+" + std::to_wstring(int(&k - kinds)) + L")");  // (the key: Alt+0 none, Alt+1 to Alt+4 the mirrors)
             }
-            mx = std::max(mx, count * (mb + scale(3)));  // (Turns where it was: the strip's height counts on it)
-            // Turns: on the same row, after the mirrors (its name too where it fits); the row below when the strip is
-            // too narrow.
-            const int name = c.measure(tr(L"Turns")) + scale(8), minStep = scale(84), left = mx + scale(6);
-            if (W - left >= minStep) {
-                const bool named = W - left - name >= minStep;
-                if (named) c.text({left, y, left + name, y + mb}, tr(L"Turns"), kDim, draw::kMiddle);
-                const int sx = named ? left + name : left;
-                stepper(kNumTurns, {sx, y + scale(1), std::min(W, sx + scale(120)), y + mb - scale(1)}, kTurnsTip, scale(26));
-                y += mb + gap;
-            } else {
-                y += mb + gap;
-                numberRow(kNumTurns, L"Turns", kTurnsTip);
-            }
+            c.fill({br.right, br.top + 1, br.right + 1, br.bottom - 1}, kBorder);  // (the line between the two)
+            mirrorIcon(c, square(br), mask, on ? kAccentBright : over2 ? kText : kDim, on ? kSel : over2 ? kCtlHot : kCtl);
+            addHit(br, [this, br] { stripMirrorPopout(*this, br); }, tr(L"Symmetry: click to select the mirrors (Alt+0 to Alt+4)"));
+            spinner(kNumTurns, {br.right + 1, y, joined.right, y + mb}, L"Brushes", L"", kTurnsTip, false);
+            y += mb + gap;
+        }
+        // More: a fold (a chevron and its name, then a line), and its rows when it is open.
+        if (stripHasMore()) {
+            const int fh = scale(22);
+            const draw::Rect fold{0, y, W, y + fh};
+            const bool open = stripMoreOpen();
+            c.icon({0, y, scale(16), y + fh}, int(open ? UiIcon::ChevronDown : UiIcon::ChevronRight), hot(fold) ? kText : kDim, scale(16));
+            c.text({scale(18), y, W, y + fh}, tr(L"More"), hot(fold) ? kText : kDim, draw::kMiddle);
+            const int lineL = scale(18) + c.measure(tr(L"More")) + scale(8);
+            if (lineL < W) c.fill({lineL, y + fh / 2, W, y + fh / 2 + 1}, kBorder);
+            addHit(fold, [] {
+                bool& o = stripMoreOpen();
+                o = !o;
+                if (!gSelfTest && !gSettingsOff) prefs::setNumber(L"ToolStripMore", o ? 1 : 0);
+                shellToolsChanged();
+                void shellRelayout();
+                shellRelayout();
+            }, open ? L"Hide the less used values" : L"Show the less used values: Detailed tiles");
+            y += fh + gap;
+            if (open)
+                numberRow(kNumDetail, L"Detailed tiles",
+                          L"Detailed tiles: how often Isometric and Rectangle painting places a detailed tile, 0 to 100%. StarCraft: 5%. Click to type a number. The arrows and the mouse wheel change it.",
+                          L"%");
         }
         c.setFont(prevFont);
         // The hits (their tips and cursors) are the last paint's; a hover change repaints.
@@ -803,6 +1035,18 @@ public:
             return true;
         }
         case draw::MouseKind::Up: {
+            if (e.button == 1)  // a right click on a Terrain choice: Open in a new panel (only the side bar's strip makes one)
+                for (const auto& [rect, kind] : kinds_)
+                    if (rect.contains(e.pt)) {
+                        const int k = kind;
+                        const bool side = !state || isDockedPanel(state);
+                        MenuModel m;
+                        m.push_back(menuItem(1, L"Open in a new &panel", {}, !side));
+                        shellMenuAt(*this, e.pt, m, L"the Terrain choices", [k](int id) {
+                            if (id == 1) shellPost([k] { terrainKindNewPanel(k); });
+                        });
+                        return true;
+                    }
             if (e.button == 1)  // a right click on a group's button: its tools
                 for (const auto& [rect, item] : groups_)
                     if (rect.contains(e.pt)) {
@@ -819,12 +1063,31 @@ public:
             }
             return true;
         }
-        case draw::MouseKind::Wheel: {  // over a number box: one step
+        case draw::MouseKind::Wheel: {  // over a number box: a step for each notch; a fast scroll more steps for each (up to 8)
             if (e.wheel == 0) return false;
             for (const auto& n : numbers_)
                 if (n.first.contains(e.pt)) {
                     endEdit(true);
-                    stripNumberStep(n.second, e.wheel > 0 ? 1 : -1);
+                    // (a trackpad's fractions add up to whole notches; the streak of fast notches starts again in another
+                    // direction or on another number)
+                    static auto last = std::chrono::steady_clock::time_point{};
+                    static int streak = 0, lastWhich = -1, lastDir = 0;
+                    static float acc = 0;
+                    const int dir = e.wheel > 0 ? 1 : -1;
+                    if (n.second != lastWhich || dir != lastDir) acc = 0, streak = 0, last = {};
+                    lastWhich = n.second, lastDir = dir;
+                    acc += e.wheel;
+                    int notches = 0;
+                    for (; std::fabs(acc) >= 1; acc -= float(dir)) ++notches;
+                    if (!notches) return true;
+                    const auto now = std::chrono::steady_clock::now();
+                    streak = now - last < std::chrono::milliseconds(90) ? streak + notches : 0, last = now;
+                    const int steps = notches * (n.second == kNumShape ? 1 : std::min(8, 1 + streak / 2));
+                    gStripStepsBatched = true;
+                    for (int k = 0; k < steps; ++k) stripNumberStep(n.second, dir);
+                    gStripStepsBatched = false;
+                    if (n.second == kNumDetail) shellSettingsChanged();
+                    stripNumberChanged();
                     return true;
                 }
             return false;
@@ -889,6 +1152,7 @@ private:
     ItemFocus keys_;     // the part with the keyboard focus (an index into hits_)
     int editing_ = -1;   // the number box being typed into
     std::vector<std::pair<draw::Rect, StripItem>> groups_;  // the group buttons as painted (a right click lists their tools)
+    std::vector<std::pair<draw::Rect, int>> kinds_;  // the Terrain choices as painted (a right click: Open in a new panel)
     int pressed_ = -1;   // the hit the mouse is down on
     draw::Point hover_;  // the pointer, as last moved
     bool hovering_ = false;

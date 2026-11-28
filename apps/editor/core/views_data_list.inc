@@ -111,9 +111,7 @@ void DataListView::paint(draw::Canvas& c) {
         const bool isPinned = i < pinned;
         const draw::Rect t{box.right + scale(8), r.top, w - scale(isPinned ? 34 : 16), r.bottom};
         if (isPinned) {  // a pin at the right; a line under the last pinned row
-            const draw::Font old = c.setFont(c.font({draw::Face::Glyphs, scale(11)}));
-            c.text({w - scale(33), r.top, w - scale(18), r.bottom}, L"\xE718", kDim, draw::kCenter | draw::kMiddle);
-            c.setFont(old);
+            c.icon({w - scale(33), r.top, w - scale(18), r.bottom}, int(UiIcon::Pin), kDim, scale(16));
             if (i == pinned - 1 && i + 1 < n) c.fill({scale(6), r.bottom - 1, w - scale(6), r.bottom}, kBorder);
         }
         std::wstring name = host_.name(u);
@@ -188,17 +186,8 @@ bool DataListView::key(const draw::KeyEvent& e) {
 bool DataListView::vscroll(int code, int pos, int track, int page) {
     // The window's bar (the SB_* requests): a line is a row, a page is the visible height.
     int s = host_.scroll();
-    switch (code) {
-    case 0: s -= rowH(); break;  // SB_LINEUP
-    case 1: s += rowH(); break;  // SB_LINEDOWN
-    case 2: s -= page; break;    // SB_PAGEUP
-    case 3: s += page; break;    // SB_PAGEDOWN
-    case 4:                      // SB_THUMBPOSITION
-    case 5: s = track; break;    // SB_THUMBTRACK
-    case 6: s = 0; break;        // SB_TOP
-    case 7: s = 1 << 30; break;  // SB_BOTTOM
-    default: (void)pos; return false;
-    }
+    (void)pos;
+    if (!kitpaint::scrollRequest(code, s, rowH(), page, track)) return false;
     setScroll(s);
     return true;
 }

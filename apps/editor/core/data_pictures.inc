@@ -13,7 +13,8 @@ uint64_t dataTickMs() {
 // A player's color (0x00RRGGBB): the map's own for players 1 to 8, the game's for the rest.
 uint32_t dataTeamRgb(int owner) {
     const AppState& app = shellState();
-    if (app.ed && app.ed->isOpen() && owner >= 0 && owner < 8) return app.ed->playerRgb(owner);
+    if (app.ed && app.ed->isOpen() && owner >= 0 && owner != 11 && (owner < 8 || (app.ed->hyperionPlayers() && owner < app.ed->playerSlots())))
+        return app.ed->playerRgb(owner);  // (a Hyperion map: each of its players' own)
     static const uint32_t rgb[12] = {0xF40404, 0x0C48CC, 0x2CB494, 0x88409C, 0xF88C14, 0x703014,
                                      0xCCE0D0, 0xFCFC38, 0x088008, 0xFCFC7C, 0xECC4B0, 0x4068D4};
     return rgb[std::clamp(owner, 0, 11)];
@@ -312,18 +313,6 @@ const Sprite* warpTexture(int, int frame) {
     return &t;
 }
 
-// One frame of an image in HD2 art, on a canvas of its frame box (texture pixels); empty when there is no HD art.
-Sprite hdImagePicture(int image, int frame) {
-    Sprite s;
-    if (image < 0) return s;
-    const HdFrame& f = hdFrame(image, frame);
-    if (!f.ok) return s;
-    s.width = f.boxW, s.height = f.boxH, s.originX = f.boxW / 2, s.originY = f.boxH / 2;
-    s.rgba.assign(size_t(s.width) * s.height * 4, 0);
-    if (!drawImageHd(s, image, frame, false, 0, 0, 0, 0)) s = {};
-    return s;
-}
-
 struct ImagePlayer {
     int image = -1, anim = 0, dir = 12;
     bool playing = true, loop = true, muted = true;  // the script's sounds: off until turned on
@@ -387,12 +376,14 @@ const Sprite& stageGround(int k) {
     Sprite& g = ground[n];
     if (!shellState().ed || (madeFor[n] == shellState().ed.get() && madeMode[n] == mode)) return g;
     madeFor[n] = shellState().ed.get(), madeMode[n] = mode;
-    static HdTiles hd;
+    static std::shared_ptr<const HdTiles> hd;  // (sharedHdTiles)
     static std::pair<int, int> hdFor{-1, -1};
+    static const bool released = (mapCacheReleases().push_back(+[] { hd.reset(), hdFor = {-1, -1}; }), true);
+    (void)released;
     if (n > 1 && hdFor != std::pair<int, int>{shellState().ed->era(), mode}) {
         std::string err;
         hdFor = {shellState().ed->era(), mode};
-        if (!loadHdTiles(shellState().data, shellState().ed->era(), GraphicsQuality::HD2, hd, err, shellState().carbot)) hd = {};
+        hd = sharedHdTiles(shellState().data, shellState().ed->era(), GraphicsQuality::HD2, shellState().carbot, &err);
     }
     // The middle 4 x 4 tiles (what the stage shows) where the map has the most different megatiles (cliffs,
     // doodads), so that what bends shows; the middle of the map when all are the same.
@@ -406,7 +397,7 @@ const Sprite& stageGround(int k) {
                 for (int tx = x + 6; tx < x + 10; ++tx) kinds.insert(shellState().ed->tileset().megatileFor(tiles[size_t(ty) * w + tx]));
             if (int(kinds.size()) > most) most = int(kinds.size()), bx = x, by = y;
         }
-    g = mapTilesPicture(shellState().ed->tileset(), tiles, w, bx, by, 16, 16, n > 1 && !hd.tiles.empty() ? &hd : nullptr);
+    g = mapTilesPicture(shellState().ed->tileset(), tiles, w, bx, by, 16, 16, n > 1 && hd && !hd->tiles.empty() ? hd.get() : nullptr);
     if (g.width != 512 * n) g = {};  // no HD2 tiles: no ground in HD
     return g;
 }

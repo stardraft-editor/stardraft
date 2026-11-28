@@ -17,6 +17,23 @@ public:
     float slider = 0.4f;
     std::vector<std::wstring> order = {L"generated/strings.eps", L"scripts/intro.eps", L"scripts/waves.eps", L"scripts/boss.eps", L"scripts/main.eps"};
 
+    // The kit's view widgets that the page shows as they are (the samples above are its painted faces): badges, a card
+    // with a stepper (a click on a done step goes back to it).
+    KitGalleryView() {
+        using stardraft::kit::BadgeTone;
+        const std::pair<const wchar_t*, BadgeTone> badges[4] = {
+            {L"Neutral", BadgeTone::Neutral}, {L"Good", BadgeTone::Good}, {L"Warn", BadgeTone::Warn}, {L"Bad", BadgeTone::Bad}};
+        for (int i = 0; i < 4; ++i) badge_[i].setText(badges[i].first), badge_[i].setTone(badges[i].second), add(badge_[i], {0, 0, 0, 0});
+        add(card_, {0, 0, 0, 0});
+        stepper_.setSteps({{L"Project", L"The file to import"}, {L"Map", L"Map and build folder"}, {L"Parts", L"What to import"}, {L"Summary", L"Check, then import"}});
+        stepper_.setCurrent(2);
+        stepper_.onSelect = [this](int i) { stepper_.setCurrent(i), ++clicks, invalidate(); };
+        card_.add(stepper_, {0, 0, 0, 0});
+        cardNote_.setText(L"A card: the panel color, a 1 px border, the kit's radius");
+        cardNote_.setTone(stardraft::kit::LabelTone::Dim);
+        add(cardNote_, {0, 0, 0, 0});
+    }
+
     void setScroll(int s) {
         scroll = std::clamp(s, 0, std::max(0, pageH - height()));
         invalidate();
@@ -48,7 +65,7 @@ public:
         auto click = [this] { ++clicks, invalidate(); };
         auto section = [&](const wchar_t* name) { y = kitpaint::drawSectionHeader(c, x0, colRight, y, formRowH, name); };
 
-        y = kitui::title(c, s_, x0, y, colRight, {}, L"Control kit", L"apps/editor/ui_kit.inc  \x00B7  where each is used: docs/dev/CONTROLS.md");
+        y = kitui::title(c, s_, x0, y, colRight, {}, L"Control kit", L"apps/kit, apps/editor/core/kit_paint.inc  \x00B7  where each is used: docs/dev/CONTROLS.md");
 
         // Colors.
         section(L"Colors");
@@ -137,7 +154,7 @@ public:
                 bool on, over;
             } bare[] = {{UiIcon::OpenExternal, L"open", Tone::Primary, false, false}, {UiIcon::OpenExternal, L"open, mouse", Tone::Primary, false, true},
                         {UiIcon::Duplicate, L"duplicate", Tone::Normal, false, false}, {UiIcon::Duplicate, L"mouse", Tone::Normal, false, true},
-                        {UiIcon::Delete, L"delete, mouse", Tone::Danger, false, true},  {L"\xE7E8", L"turned off", Tone::Quiet, true, false}};
+                        {UiIcon::Delete, L"delete, mouse", Tone::Danger, false, true},  {UiIcon::Power, L"turned off", Tone::Quiet, true, false}};
             for (const auto& bb : bare) {
                 kitpaint::drawIconFace(c, {x, y + scale(6), x + b, y + scale(6) + b}, bb.g, bb.tone, bb.on, bb.over);
                 caption(x - scale(4), y + scale(8) + b, bb.name);
@@ -161,9 +178,9 @@ public:
                 s_.add({r, nullptr, [this] { selected = !selected, invalidate(); }, L"", draw::Cursor::Hand});
                 if (kind != 2)
                     kitui::rowActions(c, s_, r,
-                                      {{L"\xE7E8", L"Turn off", click, Tone::Quiet},
+                                      {{UiIcon::Power, L"Turn off", click, Tone::Quiet},
                                        {UiIcon::Duplicate, L"Duplicate", click},
-                                       {UiIcon::MoveUp, L"Earlier", click, Tone::Normal, false, false},
+                                       {UiIcon::MoveUp, L"Move up", click, Tone::Normal, false, false},
                                        {UiIcon::Close, L"Remove", click, Tone::Danger}},
                                       kind == 3);
                 y += scale(stardraft::kit::kRowH);
@@ -228,8 +245,8 @@ public:
                     invalidate();
                 }, !fixed);
                 kitui::rowActions(c, s_, r,
-                                  {{UiIcon::MoveUp, L"Earlier", click, Tone::Normal, false, i > 1},
-                                   {UiIcon::MoveDown, L"Later", click, Tone::Normal, false, i > 0 && i + 1 < order.size()}},
+                                  {{UiIcon::MoveUp, L"Move up", click, Tone::Normal, false, i > 1},
+                                   {UiIcon::MoveDown, L"Move down", click, Tone::Normal, false, i > 0 && i + 1 < order.size()}},
                                   false);
                 y += scale(stardraft::kit::kRowH);
             }
@@ -261,7 +278,7 @@ public:
             using kitpaint::Field;
             label(L"Field");
             const std::pair<const wchar_t*, Field> fields[] = {{L"rest", Field::Normal}, {L"under the mouse", Field::Hot}, {L"focus", Field::Focus},
-                                                               {L"changed", Field::Changed}, {L"read only", Field::ReadOnly}};
+                                                               {L"changed", Field::Changed}, {L"read-only", Field::ReadOnly}};
             int x = col;
             for (const auto& [name, f] : fields) {
                 const Rect r{x, y + scale(4), x + scale(110), y + scale(30)};
@@ -357,7 +374,7 @@ public:
             y = kitui::title(c, s_, x0, y, x0 + scale(500), icon("units", 0), L"Terran Marine", L"units.dat entry 0", true, click);
             y = kitpaint::drawSectionHeader(c, x0, x0 + scale(500), y, formRowH, L"Combat");
             const int lw = scale(200);
-            kitpaint::drawFieldLabel(c, {x0, y, x0 + lw, y + formRowH}, L"Hit Points", false);
+            kitpaint::drawFieldLabel(c, {x0, y, x0 + lw, y + formRowH}, L"Hit points", false);
             kitpaint::drawFieldLabel(c, {x0 + scale(200), y, x0 + scale(200) + lw, y + formRowH}, L"Armor (changed)", true);
             y += formRowH;
             kitpaint::drawFieldLabel(c, {x0, y, x0 + lw, y + formRowH}, L"Infestation (not usable)", false, false);
@@ -377,6 +394,26 @@ public:
             kitpaint::drawScrollFace(c, {sx + scale(24), top, sx + scale(30), y}, {sx + scale(24), top + scale(40), sx + scale(30), top + scale(100)}, true);
             caption(sx - scale(10), y + scale(4), L"scroll bar, rest / held");
             y += scale(30);
+        }
+        // Badges, cards and steppers (apps/kit: badge.h, card.h, stepper.h): real widgets, placed here as the page scrolls.
+        section(L"Badges, cards and steppers");
+        {
+            label(L"Badges");
+            int x = col;
+            for (auto& b : badge_) {
+                const int w = b.preferredWidth(c);
+                b.setFrame({x, y + scale(7), x + w, y + scale(7 + 22)});
+                x += w + scale(12);
+            }
+            caption(col, y + scale(32), L"a state in a box: the text says it, the tone repeats it (File > Import a project: Found, Not supported)");
+            y += scale(32) + scale(22);
+            label(L"Card, stepper");
+            const int h = 4 * stardraft::kit::kStepH + 24;
+            card_.setFrame({col, y, col + scale(220), y + scale(h)});
+            stepper_.setFrame({scale(16), scale(16), scale(220 - 24), scale(16 + 4 * stardraft::kit::kStepH)});
+            cardNote_.setFrame({col + scale(240), y, colRight, y + scale(22)});
+            caption(col + scale(240), y + scale(26), L"click a done step (a check mark) to go back to it");
+            y += scale(h) + scale(18);
         }
         c.text({x0, y, colRight, y + scale(24)}, L"Clicks on the live controls: " + std::to_wstring(clicks), kDim, draw::kMiddle);
         y += scale(40);
@@ -403,25 +440,17 @@ public:
         return true;
     }
     bool vscroll(int code, int /*pos*/, int track, int page) override {
-        enum { kLineUp = 0, kLineDown = 1, kPageUp = 2, kPageDown = 3, kThumbPosition = 4, kThumbTrack = 5, kTop = 6, kBottom = 7 };  // SB_*
         int s = scroll;
-        switch (code) {
-        case kLineUp: s -= scale(40); break;
-        case kLineDown: s += scale(40); break;
-        case kPageUp: s -= page; break;
-        case kPageDown: s += page; break;
-        case kThumbTrack:
-        case kThumbPosition: s = track; break;
-        case kTop: s = 0; break;
-        case kBottom: s = 1 << 30; break;
-        default: return true;
-        }
-        setScroll(s);
+        if (kitpaint::scrollRequest(code, s, scale(40), page, track)) setScroll(s);
         return true;
     }
 
 private:
     kitui::Surface s_;
+    stardraft::kit::Badge badge_[4];
+    stardraft::kit::Card card_;
+    stardraft::kit::Stepper stepper_;
+    stardraft::kit::Label cardNote_;
 };
 
 // The first add row's multi-pick: its units, and the ones checked in it (both programs' hosts open it with these).

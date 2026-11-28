@@ -1,3 +1,4 @@
+extern bool gShowStars;  // (core/stars_layer.inc: View > Graphics > Stars in space)
 // The options of the menus (View, Options, Edit; portable, core.inc; moved from main.cpp): kept in the settings file
 // (Settings/<name>), so they stay after StarDraft starts again, also after an update (GitHub feedback #122). Saved after
 // each command (only what changed), read at the start; tests use the defaults and save nothing. The palette's views of
@@ -6,6 +7,8 @@
 
 int paletteViewBits();  // (core/palette_view.inc)
 void setPaletteViewBits(int v);
+int paletteSizeBits(int first);
+void setPaletteSizeBits(int first, int v);
 int paletteSortBits();
 void setPaletteSortBits(int v);
 
@@ -21,24 +24,37 @@ const std::vector<AppSetting>& appSettings() {
         SD_SETTING("Carbot", shellState().carbot, bool),
         SD_SETTING("ShowLocationsInAllModes", shellState().showLocations, bool),
         SD_SETTING("ShowGrid", shellState().showGrid, bool),
+        SD_SETTING("ShowStars", gShowStars, bool),
+        SD_SETTING("ShowKeyHints", shellState().keyHints, bool),
+        SD_SETTING("SmoothZoom", shellState().smoothZoom, bool),
+        SD_SETTING("SmoothPan", shellState().smoothPan, bool),
         SD_SETTING("Correction", shellState().correction, bool),
         SD_SETTING("AllowIllegalUnits", shellState().allowIllegalUnits, bool),
         SD_SETTING("AllowStacking", shellState().allowStacking, bool),
         SD_SETTING("ResourceDistance", shellState().resourceDistance, bool),
         SD_SETTING("SnapBuildings", shellState().snapBuildings, bool),
         SD_SETTING("DragSnapBack", shellState().dragSnapBack, bool),
+        SD_SETTING("DragObjects", shellState().dragObjects, bool),
+        SD_SETTING("FunMode", shellState().funMode, bool),
+        SD_SETTING("ImmersiveUnlocked", shellState().funUnlocked, bool),
+        {L"DetailedTiles", [] { return stardraft::detailedTilePercent(); }, [](int v) { stardraft::setDetailedTilePercent(v); }},
         SD_SETTING("RandomFacing", shellState().randomFacing, bool),
         SD_SETTING("Animate", shellState().animate, bool),
         SD_SETTING("DoodadCheck", shellState().doodadCheck, bool),
         SD_SETTING("DoodadNearest", shellState().doodadNearest, bool),
-        SD_SETTING("UnitGrid", shellState().unitGrid, int),
-        SD_SETTING("SpriteGrid", shellState().spriteGrid, int),
-        SD_SETTING("LocationGrid", shellState().locationGrid, int),
+        SD_SETTING("SnapUnits", shellState().snapUnits, bool),
+        SD_SETTING("SnapSprites", shellState().snapSprites, bool),
+        SD_SETTING("SnapLocations", shellState().snapLocations, bool),
         SD_SETTING("LocationWrap", shellState().locationWrap, bool),
         SD_SETTING("CopyUnitsWithTerrain", shellState().copyUnitsWithTerrain, bool),
         SD_SETTING("CopyDoodadsWithTerrain", shellState().copyDoodadsWithTerrain, bool),
-        SD_SETTING("BrushShape", shellState().brushShape, Brush::Shape),
-        SD_SETTING("SelectShape", shellState().selectShape, Brush::Shape),
+        // (the brush shapes by kind: BrushShape Isometric's, OtherBrushShape Rectangle's, whichever is in use now)
+        {L"BrushShape", [] { auto& a = shellState(); return int(a.terrainRect ? a.otherBrushShape : a.brushShape); },
+         [](int v) { auto& a = shellState(); (a.terrainRect ? a.otherBrushShape : a.brushShape) = Brush::Shape(std::clamp(v, 0, int(Brush::Circle))); }},
+        {L"OtherBrushShape", [] { auto& a = shellState(); return int(a.terrainRect ? a.brushShape : a.otherBrushShape); },
+         [](int v) { auto& a = shellState(); (a.terrainRect ? a.brushShape : a.otherBrushShape) = Brush::Shape(std::clamp(v, 0, int(Brush::Circle))); }},
+        SD_SETTING("SelectShape", shellState().selectShapes[0], Brush::Shape),
+        SD_SETTING("SelectShapeRectangle", shellState().selectShapes[1], Brush::Shape),
         // (the one switch before the ranges had kinds: on, all of them; RangeKindsShown, read after it, decides once it is saved)
         {L"ShowRanges", [] { return int(gRangeKinds != 0); }, [](int v) { if (v && !gRangeKinds) gRangeKinds = kRangeAll; }},
         SD_SETTING("RangeKindsShown", gRangeKinds, int),
@@ -50,6 +66,8 @@ const std::vector<AppSetting>& appSettings() {
         SD_SETTING("LayerCreep", gLayers.creep, bool),
         SD_SETTING("LayerProtected", gLayers.protectedTerrain, bool),
         {L"PaletteViews", [] { return paletteViewBits(); }, [](int v) { setPaletteViewBits(v); }},
+        {L"PaletteSizes", [] { return paletteSizeBits(0); }, [](int v) { setPaletteSizeBits(0, v); }},  // (Ctrl+wheel: after PaletteViews)
+        {L"PaletteSizes2", [] { return paletteSizeBits(3); }, [](int v) { setPaletteSizeBits(3, v); }},
         {L"PaletteSorts", [] { return paletteSortBits(); }, [](int v) { setPaletteSortBits(v); }},
     };
 #undef SD_SETTING
@@ -73,15 +91,20 @@ bool getAppSetting(const wchar_t* name, int& v) {
     gSavedSettings[name] = v;
     return true;
 }
-// The table's options: saved, or read. False: tests (nothing is saved or read).
+// The table's options: saved, or read. False: tests (nothing is saved or read). A build without Immersive mode
+// (kImmersiveMode) does not read or save its two settings.
+static bool settingUsed(const AppSetting& a) {
+    return kImmersiveMode || (std::wcscmp(a.name, L"FunMode") != 0 && std::wcscmp(a.name, L"ImmersiveUnlocked") != 0);
+}
 bool saveSettingsTable() {
     if (gSelfTest || gSettingsOff) return false;
-    for (const AppSetting& a : appSettings()) putAppSetting(a.name, a.get());
+    for (const AppSetting& a : appSettings())
+        if (settingUsed(a)) putAppSetting(a.name, a.get());
     return true;
 }
 bool loadSettingsTable() {
     if (gSelfTest || gSettingsOff) return false;
     for (const AppSetting& a : appSettings())
-        if (int v = 0; getAppSetting(a.name, v)) a.set(v);
+        if (int v = 0; settingUsed(a) && getAppSetting(a.name, v)) a.set(v);
     return true;
 }

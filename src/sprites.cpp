@@ -216,7 +216,7 @@ void UnitSprites::applyUnitEdits(const Bytes& units, const Bytes& flingy) {
     }
     if (flingy.size() >= kFlingies * 2 && flingySprite_.size() >= kFlingies)
         for (size_t i = 0; i < kFlingies; ++i) flingySprite_[i] = readU16(flingy, 2 * i);
-    sprites_.clear();  // the pictures of the unit types
+    sprites_.clear(), rgbSprites_.clear();  // the pictures of the unit types
 }
 
 std::vector<uint16_t> UnitSprites::changedUnitGraphics(const UnitSprites& game, const UnitSprites& edited) {
@@ -301,6 +301,7 @@ void UnitSprites::loadScripts(const GameData& data, const std::vector<int>& scri
                 case 0x01:  // playframtile
                     if (!waited) sc.startFrame = arg, sc.startFrameTile = true;
                     break;
+                case 0x17: if (anim == 0 && !waited) sc.startFlipped = d[q] != 0; break;  // setflipstate
                 case 0x05: waited = waited || d[q]; break;                      // wait (0 ticks: goes on)
                 case 0x06: waited = waited || d[q] || d[q + 1]; break;          // waitrand
                 case 0x08: case 0x0D: sc.over.push_back({arg, s8(2), s8(3)}); break;   // imgol, imgoluselo
@@ -498,15 +499,6 @@ int UnitSprites::facingDirection(uint16_t unitType, int direction) const {
                                                                              : 12;
 }
 
-int UnitSprites::animatedFrame(uint16_t unitType, int image, int scriptFrame, bool& flip, int direction, int turned) const {
-    int facing = defaultFrame(unitType, image, flip, direction);
-    if (image < 0 || size_t(image) >= imageTurns_.size() || !imageTurns_[image]) return scriptFrame;
-    const int set = facingSet(image);
-    const int base = size_t(image) < scripts_.size() ? scripts_[image].initFrame / set * set : 0;
-    if (turned >= 0) facing = base + facingIndex(image, turned & 31, flip);
-    return scriptFrame / set * set + (facing - base);
-}
-
 int UnitSprites::facingSet(int image) const {
     if (image < 0) return 17;
     if (facingSet_.size() <= size_t(image)) facingSet_.resize(size_t(image) + 1, 0);
@@ -629,7 +621,7 @@ bool UnitSprites::load(const GameData& data, std::string& error) {
 
 bool UnitSprites::loadTables(const GameData& data, Tables t, std::string& error) {
     data_ = &data;
-    sprites_.clear();  // loaded again: the game's graphics, without edits
+    sprites_.clear(), rgbSprites_.clear();  // loaded again: the game's graphics, without edits
     grps_.clear();
     Bytes tbl, tunit;
     if (!data.readFile("arr\\images.tbl", tbl, error)) return false;
@@ -711,11 +703,24 @@ int UnitSprites::subunitImage(uint16_t unitType) const {
     return imageFor(unitSubunit_[unitType]);
 }
 
+int UnitSprites::mapSpriteImage(uint16_t id, bool asUnit, int era, int& frame, bool& flip) const {
+    const int image = asUnit ? imageFor(id) : imageForSprite(id);
+    frame = 0, flip = false;
+    if (image < 0) return image;
+    if (asUnit) frame = defaultFrame(id, image, flip);
+    else if (size_t(image) < scripts_.size()) frame = scripts_[image].startFrameOn(era), flip = scripts_[image].startFlipped;
+    return image;
+}
+
 int UnitSprites::defaultFrame(uint16_t unitType, int image, bool& flip, int direction) const {
     flip = false;
     if (image < 0 || size_t(image) >= imageTurns_.size()) return 0;
-    // An image that does not turn: the frame its Init rests on (a sieged tank's base: deployed).
-    if (!imageTurns_[image]) return size_t(image) < scripts_.size() ? scripts_[image].initFrame : 0;
+    // An image that does not turn: the frame its Init rests on (a sieged tank's base: deployed), mirrored if Init does.
+    if (!imageTurns_[image]) {
+        if (size_t(image) >= scripts_.size()) return 0;
+        flip = scripts_[image].startFlipped;
+        return scripts_[image].initFrame;
+    }
     // Face down-right (direction 12 of 32), or `direction` when units.dat gives a random one, unless units.dat fixes a
     // direction; start from the facing set the image's
     // Init animation shows (facingSet: 17 frames, the left side mirrored, or 32).
@@ -1236,8 +1241,14 @@ void UnitSprites::drawImage(Sprite& s, int image, int frame, bool flip, uint8_t 
                 d[3] = std::max<uint8_t>(d[3], std::max({c.r, c.g, c.b}));
                 continue;
             }
-            const Rgb& c = ts.palette[idx];
             uint8_t* d = &s.rgba[(size_t(py) * s.width + px) * 4];
+            if (teamRgb_ >= 0 && raw >= 8 && raw < 16) {  // (an RGB team color: its ramp, light to dark)
+                const int k = 255 - (raw - 8) * 24;
+                d[0] = uint8_t((teamRgb_ >> 16 & 255) * k / 255), d[1] = uint8_t((teamRgb_ >> 8 & 255) * k / 255);
+                d[2] = uint8_t((teamRgb_ & 255) * k / 255), d[3] = 255;
+                continue;
+            }
+            const Rgb& c = ts.palette[idx];
             d[0] = c.r, d[1] = c.g, d[2] = c.b, d[3] = 255;
         }
 }
@@ -1248,8 +1259,10 @@ const Sprite* UnitSprites::commandIcon(uint16_t unitType) {
         Bytes grp, ticon;
         std::string err;
         int w = 0, h = 0;
-        if (data_->readFile("unit\\cmdicons\\cmdicons.grp", grp, err) && data_->readFile("game\\ticon.pcx", ticon, err) &&
-            ticon.size() > 128 + 769 && ticon[ticon.size() - 769] == 12) {
+        // (Remastered's paths; then 1.16's, as a mod's data has them)
+        const bool grpFound = data_->readFile("unit\\cmdicons\\cmdicons.grp", grp, err) || data_->readFile("unit\\cmdbtns\\cmdicons.grp", grp, err);
+        const bool ticonFound = data_->readFile("game\\ticon.pcx", ticon, err) || data_->readFile("unit\\cmdbtns\\ticon.pcx", ticon, err);
+        if (grpFound && ticonFound && ticon.size() > 128 + 769 && ticon[ticon.size() - 769] == 12) {
             std::vector<uint8_t> row = decodePcx(ticon, w, h);
             auto g = std::make_unique<Grp>();
             g->parse(grp);  // the last frames run past the end of the file; the unit icons come first
@@ -1257,32 +1270,62 @@ const Sprite* UnitSprites::commandIcon(uint16_t unitType) {
                 const uint8_t* pal = ticon.data() + ticon.size() - 768;
                 for (int i = 0; i < 17; ++i)
                     for (int c = 0; c < 3; ++c) iconRgb_.push_back(pal[row[std::min<size_t>(i, row.size() - 1)] * 3 + c]);
-                // Units without an icon share one placeholder frame ("BLANK"): the frame repeated most
-                // often among the unit icons.
+                // A mod's icons of its units (the game's DatExtend plugins read this file for units past the game's 228).
+                Bytes units;
+                if (data_->readFile("unit\\cmdbtns\\uniticons.grp", units, err)) {
+                    auto u = std::make_unique<Grp>();
+                    u->parse(units);
+                    if (!u->frames.empty() && u->width && u->height) unitIcons_ = std::move(u);
+                }
+                const Grp& set = unitIcons_ ? *unitIcons_ : *g;
+                const int count = unitIcons_ ? int(std::min<size_t>(unitIcons_->frames.size(), 65535)) : 228;
+                // Units without an icon have a placeholder frame ("BLANK", a short line of text; the game has a few of
+                // them): a frame less than half as high as the icon's box (a unit's own icon fills it).
                 std::map<std::vector<uint8_t>, int> seen;
-                int most = 0;
-                for (int i = 0; i < 228; ++i) most = std::max(most, ++seen[g->frames[size_t(i)].pixels]);
-                for (int i = 0; i < 228; ++i)
-                    if (most > 1 && seen[g->frames[size_t(i)].pixels] == most) iconBlank_.push_back(uint16_t(i));
+                for (int i = 0; i < count; ++i) ++seen[set.frames[size_t(i)].pixels];
+                for (int i = 0; i < count; ++i) {
+                    const Grp::Frame& f = set.frames[size_t(i)];
+                    if (f.width && 2 * int(f.height) < int(set.height)) iconBlank_.push_back(uint16_t(i));
+                }
+                if (iconBlank_.empty()) {  // (another icon set: the frame repeated most often, as before)
+                    int most = 0;
+                    for (const auto& [px, n] : seen) most = std::max(most, n);
+                    for (int i = 0; i < count; ++i)
+                        if (most > 1 && seen[set.frames[size_t(i)].pixels] == most) iconBlank_.push_back(uint16_t(i));
+                }
                 cmdIcons_ = std::move(g);
             }
         }
     }
     if (!cmdIcons_ || unitType >= cmdIcons_->frames.size()) return nullptr;
-    return iconFrame(unitType);
+    return iconFrame(*cmdIcons_, icons_, unitType);
+}
+
+const Sprite* UnitSprites::unitIcon(uint16_t unitType) {
+    commandIcon(0);  // loads the icons
+    if (!unitIcons_) return unitType < 228 ? commandIcon(unitType) : nullptr;  // (the frames after the units are buttons)
+    if (unitType >= unitIcons_->frames.size()) return nullptr;
+    const Grp::Frame& f = unitIcons_->frames[unitType];
+    if (!f.width || !f.height) return nullptr;  // (an empty frame: the unit has no icon in the file; its picture shows)
+    return iconFrame(*unitIcons_, unitIconSprites_, unitType);
+}
+
+bool UnitSprites::hasBlankIcon(uint16_t unitType) {
+    commandIcon(0);  // loads the icons
+    return std::find(iconBlank_.begin(), iconBlank_.end(), unitType) != iconBlank_.end();
 }
 
 const Sprite* UnitSprites::blankIcon() {
     commandIcon(0);  // loads the icons
-    return iconBlank_.empty() ? nullptr : iconFrame(iconBlank_.front());
+    return iconBlank_.empty() ? nullptr : unitIcon(iconBlank_.front());
 }
 
-const Sprite* UnitSprites::iconFrame(uint16_t unitType) {
-    auto& slot = icons_[unitType];
+const Sprite* UnitSprites::iconFrame(const Grp& set, std::map<uint16_t, std::unique_ptr<Sprite>>& cache, uint16_t frame) {
+    auto& slot = cache[frame];
     if (!slot) {
-        const Grp::Frame& f = cmdIcons_->frames[unitType];
+        const Grp::Frame& f = set.frames[frame];
         auto s = std::make_unique<Sprite>();
-        s->width = cmdIcons_->width, s->height = cmdIcons_->height;
+        s->width = set.width, s->height = set.height;
         s->originX = s->width / 2, s->originY = s->height / 2;
         s->rgba.assign(size_t(s->width) * s->height * 4, 0);
         for (int y = 0; y < f.height; ++y)
@@ -1298,12 +1341,26 @@ const Sprite* UnitSprites::iconFrame(uint16_t unitType) {
 }
 
 const Sprite* UnitSprites::unitSprite(uint16_t unitType, uint8_t owner, const Tileset& ts) {
-    if (spriteTileset_ != &ts) sprites_.clear(), spriteTileset_ = &ts;
+    if (spriteTileset_ != &ts) sprites_.clear(), rgbSprites_.clear(), spriteTileset_ = &ts;
     owner = std::min<uint8_t>(owner, 11);
     auto key = std::make_pair(unitType, colorRow_[owner]);  // (players of one color share the picture)
     auto it = sprites_.find(key);
     if (it != sprites_.end()) return it->second.get();
+    return (sprites_[key] = makeUnitSprite(unitType, owner, ts)).get();
+}
 
+const Sprite* UnitSprites::unitSpriteRgb(uint16_t unitType, uint32_t teamRgb, const Tileset& ts) {
+    if (spriteTileset_ != &ts) sprites_.clear(), rgbSprites_.clear(), spriteTileset_ = &ts;
+    teamRgb &= 0xFFFFFF;
+    auto key = std::make_pair(unitType, teamRgb);
+    if (auto it = rgbSprites_.find(key); it != rgbSprites_.end()) return it->second.get();
+    teamRgb_ = int64_t(teamRgb);
+    std::unique_ptr<Sprite> s = makeUnitSprite(unitType, 0, ts);
+    teamRgb_ = -1;
+    return (rgbSprites_[key] = std::move(s)).get();
+}
+
+std::unique_ptr<Sprite> UnitSprites::makeUnitSprite(uint16_t unitType, uint8_t owner, const Tileset& ts) {
     std::unique_ptr<Sprite> s;
     int image = imageFor(unitType);
     if (const Grp* g = grp(image)) {
@@ -1324,7 +1381,7 @@ const Sprite* UnitSprites::unitSprite(uint16_t unitType, uint8_t owner, const Ti
         const int dir = unitDirection_[unitType] < 32 ? unitDirection_[unitType] : 12;
         auto frameFor = [&](int img, bool& flip) {
             flip = false;
-            if (!imageTurns_[img]) return scripts_[img].initFrame;
+            if (!imageTurns_[img]) return flip = scripts_[img].startFlipped, scripts_[img].initFrame;
             const int set = facingSet(img);
             return scripts_[img].initFrame / set * set + facingIndex(img, dir, flip);
         };
@@ -1352,7 +1409,7 @@ const Sprite* UnitSprites::unitSprite(uint16_t unitType, uint8_t owner, const Ti
             drawImage(*s, o.image, frame, flip, owner, ts, ox, oy, Blend::Shadow);
         }
     }
-    return (sprites_[key] = std::move(s)).get();
+    return s;
 }
 
 // --- Map rendering --------------------------------------------------------------------------------

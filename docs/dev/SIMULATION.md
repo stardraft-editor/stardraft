@@ -1,10 +1,111 @@
 # The simulation
 
-StarDraft has a small simulation of StarCraft: Brood War 1.16.1 for two tests on a map: worker mining (how many
-minerals a base gives) and combat (which army wins a fight, and what is left of it). It is in `tools/sim/`, the CMake
-library `stardraft_sim`. The editor and the command line use it through `tools/sim/sim.h` (`sim::createSimulator()`).
+The simulation bar (Tools > Simulate) has three tests on a map: worker mining (how many minerals a base gives), rush
+distance (how long a worker walks from one start location to another) and combat (which army wins a fight, and what is
+left of it). The editor and the command line use one engine for them, `maplab::createBarSimulator()`
+(`tools/map_lab/bar_sim.h`, the CMake library `stardraft_map_lab`), with the interface of `tools/sim/sim.h`:
 
-## How it was made: a clean room
+- Mining and rush distance run on the Map Simulation engine (`third_party/map-simulation/`, MIT), which came with pull
+  request 260. Its README and COMPATIBILITY.md tell how it was made and what it does not do; it is used unchanged
+  (`python -I third_party/map-simulation/verify_source.py` checks its files). See "Mining and rush distance" below.
+- Combat runs on StarDraft's own small simulation of StarCraft: Brood War 1.16.1 in `tools/sim/`, the CMake library
+  `stardraft_sim` (`sim::createSimulator()`). The rest of this page is about it. Its mining (`mining.cpp`) runs only
+  for a Cosmonarchy BW map (the Map Simulation engine reads only the game's own units) and in `sim_test`; its base
+  finder gives the bases of both engines.
+
+## Mining and rush distance
+
+`tools/map_lab/bar_sim.cpp` uses the rules of the pull request's Mining Lab and Rush adapters:
+
+- **Mining.** The bases are those of `miningBases` (`tools/sim/mining.cpp`: start locations, placed depots, groups of
+  mineral fields), at most 8, each with its race. The editor's mining panel has a Bases list: a check box for each
+  start location (Player 1 to Player 8) and each placed depot (Base 1, Base 2, ...), in its player's color
+  (`MiningOptions::startPlayers` and `placedDepotMask`). Only the checked bases mine, at most 8 at a time. The default
+  value is Player 1's start location, else the first base of the list. With no base checked, the game waits and Play
+  and Search are not available. The bases that are not checked keep their mineral fields: a field does not go to
+  another base. A map with no start location and no placed depot has no Bases list, and the mining does not start
+  ("The map has no base to mine at"). The command line mines at all the bases. Each base is a game of its own: the
+  map's mineral fields, geysers, critters and neutral units (no player units), then the melee start of its race at the
+  base (a finished depot, its workers, and for Zerg the larvae and the Overlord), then more or fewer workers for the
+  count (the panel). Each worker gathers from a mineral field within 12 tiles of the depot, nearest first, round and
+  round; the fields do not run out. The measures start after the 30-second warm-up: the minerals delivered a minute,
+  and each field's mean round trip (delivery to delivery). There is no gas. While it runs, the map shows a number on
+  each mineral field (the panel's Field labels, setting SimPatchMetric): the last trip of a worker at the field in
+  frames (delivery to delivery, as in the pull request's Mining Lab; with more workers on a field, the last one with a
+  whole trip), or the minerals that the field gives in a game minute after the warm-up. The number is in the UI font
+  on a dark box; zoom in to see it. The report has the mean round trip, not the last trip. The editor's mining goes
+  on until it is closed (`MiningOptions::continuous`); the command line's has an end. A base with no room for its
+  depot and workers stays in the report with no numbers ("No room"). The bar shows at most 8 bases; the command line
+  all of them.
+- **Rush distance.** From each start location to each other start location, a worker of the start location's race
+  (its player's race in the map, or the race of the bar's gear) walks from the start location's center to the other
+  one, in a game of its own (the map's neutral units only). It stops when its move ends (it is there when it stops within a tile of the
+  center: a fast unit stops a little past it, and a point where it cannot stand ends its way next to it), when for 480
+  frames it comes neither to a new part of the map (a 128 pixel square) nor nearer to the end (it stands, or goes back and forth: the path search
+  finds no way on), or at 24000 frames. A label beside each walking worker gives its game time so far. The result is each walk's game time and length. The gear's Race
+  comes first; its Unit row names the unit that walks each route in place of the worker (setting SimRushUnit), and
+  a click opens the searchable list of the units that can walk or fly, with their icons: the worker, the race's
+  units (As defined in map: each race's), then all other units. A race picked after the unit (in the gear or in the
+  mining's Races) whose units do not have it (another race's worker or unit) takes its worker again; a unit of
+  another race picked after the race stays (setting SimRushUnitRaces). The gear's Start and end (Two points of the map) takes two points of the map
+  in place of the start locations: A (green, the start point) and B (red, the end point), at first at two start
+  locations (by player), else a quarter of the map's width left and right of its middle. A drag moves either one (the
+  move cursor over them; the ways hide and the game waits while one moves); the release starts the rush again from A
+  to B. The points stay while the map is open; the report gives their tiles. The gear's Fog of war shows the fog of war (Off, All players, or
+  Specific players: a submenu with a check for each start location's player; settings SimRushFog, SimRushFogPlayers):
+  the engine's own vision of the units (their sight ranges, high ground), black where they have not been, darker where
+  they saw before, clear where they see now (with several players, each tile the most one of them sees); only the
+  checked players' ways show. Before the game plays (at 0:00, waiting for Play) the whole map shows, with no fog.
+- **Boost searches** (mining; not for Cosmonarchy BW maps): the pull request's three searches, at each checked base at
+  the same time (each base's search gets its share of the processor's threads; one thread stays for the game). The
+  mining's panel opens with the mining (the bar's gear shows or hides it). It is under the bar, over the map, and is
+  made of the kit's controls in Program options' rows (`sdl_mining_panel.inc`, `SimMiningPanelView`): the section
+  Mining (Workers on minerals, Races, Field labels, Bases), then the section Boost searches with a row for each boost:
+  its search time (a number box as the tool strip's; SimSearchPosition, SimSearchCargo, SimSearchCycle; 1 to 600
+  seconds, default value 15; the arrows and the wheel step 1 to 5 one at a time, then 5 at a time to 60, then 30 at a
+  time), Search, Show guides (SimShowPosition, SimShowCargo, SimShowCycle), and under it its progress bar and its
+  state. A Cosmonarchy BW map's panel has no Boost searches. When the map view is too short for the panel, the mouse
+  wheel scrolls it. The right side bar stays as in the other simulations (dimmed under the shield). A search starts only from
+  its own Search, never after another search. After a search, Continue searches on from where it stopped, for its
+  search time again. A new search time is for the next Search or Continue. Show guides only shows or hides the
+  guides; the boost stays in use. Position: better start places for the workers. Cargo: where a worker returns its
+  cargo before it gets to the depot's usual place. Cycle: a trip to the next mineral field and back that ends sooner
+  (mineral walking). While a search runs, the game plays on; at its end the bases that it made better start again
+  with it. The boost's state gives the workers made faster at all the checked bases, and the guides that do not show yet (the
+  cargo and cycle guides show after the worker's first command; the two arrows of a cycle are one worker). A search
+  at more than one base shows a note for 6 seconds at the panel's bottom: the bases share the processor, so with fewer bases each search
+  does more work (each base searches for the full search time). The boosts stay for Restart. A check box in Bases
+  keeps the boosts of the other bases (the same engine plays on; `bar_sim.cpp` keeps each base's setup, also of a
+  base that is checked again). A change of the workers or the races starts the mining again: its boosts are searched
+  again.
+- **Workers** (mining): a number for each mineral field of a base (1 to 8; SimWorkerKind 0, SimWorkersPerField), or a
+  number for each base in all (1 to 60; SimWorkerKind 1, SimWorkers). Default value: 1 for each mineral field. The
+  panel's number box takes a typed number (Enter sets it; leaving the box drops it, since a new number starts the
+  mining again) or steps by its arrows and the mouse wheel.
+  While a search or a skip runs, the workers, the races and the bases wait (their controls are not available).
+- **The bar**: a new game waits at its start until Play (the Play button has a ring: Space plays it, and pauses it);
+  a new game of the bar's own settings keeps the play as it was. Tools > Simulation has each simulation and the bar's
+  commands (Play or pause, Restart, Skip to the end, Slower, Faster, Simulation settings, Close
+  the simulation). Rush distance's and combat's gear opens a drop-down, which also has Report feedback and the
+  experimental notice (mining has them on the bar: its gear shows or hides its panel). Mining has no end: its Skip to
+  the end is Report, which shows the numbers so far and the mining goes on. The guides are a ghost of each worker, a
+  turn-back mark for cargo, and each cycle's two commands as numbered arrows (the rest of the first command's way
+  dotted).
+
+The two tests do not use the pull request's launch intervals or its windows: the bar has the same controls for each
+test, and the mining's panel has its settings. Against the black-box reference results
+(`tools/tests/sim-reference/`), with 9 workers: (2)Bottleneck.scm's start location at (3808, 2384) gives 549.4, 546.8
+and 541.4 minerals a minute (Terran, Protoss, Zerg: the reference's numbers), and the held-out (4)Orbital Relay.scm
+runs (12: 4 start locations, 3 races) differ by 0.02% on average (StarDraft's own engine: 3.9%).
+
+Speed: each game runs the whole map. The bar runs one game frame at a time within its 12 ms of each window frame,
+and Restart, the timeline and Skip to the end run the game on a thread of their own, so the window stays usable. A map with many critters is slow: on (8)Killing Fields.scm (256 x 256, 17
+critters) a frame of the 8 mining bases takes about 7 ms and a frame of the 56 rush routes about 12 ms; on
+(2)Bottleneck.scm the 8 bases take about 0.4 ms a frame.
+
+## StarDraft's own engine
+
+### How it was made: a clean room
 
 The engine was written from plain-language descriptions of the game's rules, which are not part of this repository.
 The person who wrote this engine never saw another engine's code and used no other code: only those descriptions,
@@ -14,7 +115,7 @@ iscript.bin, the tilesets and the CHK sections), and black-box results of a refe
 `sim_test` compares with them. Where the rules do not say enough, the engine takes the simplest behaviour that fits
 the reference results; "Known gaps" lists these choices.
 
-## The parts
+### The parts
 
 | File | What it does |
 |---|---|
@@ -40,7 +141,9 @@ say (waitrand, randcondjmp, random sounds).
 
 **Mining.** The bases are the start locations, the placed resource depots, the bases in the options, and (with
 `mineralClusters`) a base for each group of 3 or more mineral fields with no base within 12 tiles: a Command Center spot
-on the tile grid, on walkable ground, not within 3 tiles of a resource, the nearest to the fields. Each mineral field
+on the tile grid, on walkable ground, not within 3 tiles of a resource, the nearest to the fields. The simulation bar
+leaves `mineralClusters` off: its bases are the map's start locations and placed depots, each start location's base
+as its player in the map (a placed depot's: the first player that no start location has). Each mineral field
 belongs to its nearest base within 12 tiles. A run is a melee start (a depot of the race, on the tile grid at the base;
 the workers at the nearest free places), then the workers are split over the fields, nearest first. With `gas`, the
 nearest geyser becomes a finished refinery with `gasWorkers` (1 to 3) more workers. The measures start after the
@@ -109,7 +212,7 @@ detector buildings' 7 tiles, the cooldown limits and others); the upgrade effect
 Rockets' limit stay, because maps start with upgrades that the test fights do not use. The engine's own numbers (fixed
 point, grid cells, search budgets, the stalemate) stay in the engine.
 
-## Results
+### Results
 
 `sim_test [<install>] [--series] [--seeds] [--traces <file>] [--trace <fight>]` runs these on `(2)Bottleneck.scm` and
 prints them beside the reference (run it from the repository's root: it reads `tools/tests/sim-reference/`). `--series`:
@@ -272,7 +375,7 @@ reach only after 24 frames, then 48, 96 and 192.
 
 **Defences**: the three probe fights go to the reference's side; mean series difference 4.7%.
 
-## Known gaps
+### Known gaps
 
 What is simplified or missing, and what it changes:
 
@@ -348,6 +451,14 @@ What is simplified or missing, and what it changes:
 - **Run the map** (`startMap`) is not in the simulation.
 
 ## Tests
+
+The Map Simulation engine's own tests (synthetic data, no game data needed):
+
+    cmake -S . -B build-sim -DSTARDRAFT_RENDERER=OFF -DSTARDRAFT_MAP_SIM_TESTS=ON
+    cmake --build build-sim --config Release
+    ctest --test-dir build-sim/tools/map_lab/engine -C Release
+
+StarDraft's own engine:
 
 Build without SDL and run the test from the repository's root:
 

@@ -53,8 +53,9 @@ void initStartPage() {
         gMenusDirty = true;
     };
     gStartView.onOpen = [] { command(ID_FILE_OPEN); };
-    gStartView.onCosmonarchy = [] { openNewPageSdl(2); };  // (the New page: the tileset, the size, the terrain)
-    gStartView.cosmonarchyOnly = cmbwMode();
+    gStartView.onJoin = [] { command(ID_COLLAB_JOIN); };  // (an invite link: sdl_collab.inc)
+    gStartView.onCosmonarchy = [] { openNewPageSdl(hyperionMode() ? 0 : 2); };  // (the New page: the tileset, the size, the terrain)
+    gStartView.cosmonarchyOnly = cmbwMode() || hyperionMode(), gStartView.hyperionOnly = hyperionMode();
     gStartView.modReady = cmbwMode() && !stardraft::cmbw::findInstall().empty();
     gStartView.previewOf = [](const fs::path& p) { return recentPreviews().picture(p); };
     gStartView.previewDetails = [](const fs::path& p) { return recentPreviews().details(p); };

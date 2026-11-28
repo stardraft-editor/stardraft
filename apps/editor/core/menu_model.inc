@@ -22,11 +22,6 @@ int nativeCommandId(const std::string& id) {
     return 0;
 }
 
-// The menu item's text: the label, then a tab and the shortcut.
-std::wstring commandMenuText(const stardraft::Command& c) {
-    return widen(c.label) + (c.shortcut.empty() ? L"" : L"\t" + widen(c.shortcut));
-}
-
 // The menu bar as data: each menu's items in order (core/menu_model.inc). The Mode menu and the View items come from the
 // command table (commands.inc); the recent lists, the feedback glyph and the icons are the Win32 menu's own (buildMenu).
 void menuCommand(MenuModel& m, const char* id) {
@@ -54,6 +49,14 @@ MenuItem menuSeparator() {
     it.kind = MenuItem::Kind::Separator;
     return it;
 }
+// Edit > Arrange's items (the Edit menu, the map's menu): align, equal spaces, the shapes.
+MenuModel arrangeMenuModel() {
+    MenuModel m;
+    menuCommands(m, "Edit/Arrange");
+    for (size_t at : {size_t(8), size_t(6), size_t(3)})  // (from the end: the places stay)
+        if (m.size() > at) m.insert(m.begin() + at, menuSeparator());
+    return m;
+}
 MenuItem menuPopup(std::wstring label, MenuModel items, std::string recent = {}) {
     MenuItem it;
     it.kind = MenuItem::Kind::Popup;
@@ -65,14 +68,14 @@ std::vector<std::pair<int, std::wstring>> railMenuItems();  // (core/views_rail.
 
 // The two-key shortcuts of the menu items that have no key of their own (sdl_menus.inc: the first key, then the
 // second: always one letter or digit, with no Shift), by the item's menu path in English: Ctrl+K the View menu's (but
-// View > Layers and View > Floating palettes: Ctrl+Shift+L), Ctrl+J the Options menu's, Ctrl+Shift+K the others' (File,
+// View > Modes and View > Floating palettes: Ctrl+Shift+L), Ctrl+J the Options menu's, Ctrl+Shift+K the others' (File,
 // Tools, Help).
 void assignMenuSequences(MenuModel& items, const std::wstring& path = {}) {
     static const std::map<std::wstring, std::wstring> kKeys = {
         {L"File/Project/Open project", L"Ctrl+Shift+K, O"},
         {L"File/Project/Make this map a project", L"Ctrl+Shift+K, M"},
-        {L"File/Project/Import a project (experimental)", L"Ctrl+Shift+K, I"},
-        {L"File/Project/Add script", L"Ctrl+Shift+K, S"},
+        {L"File/Import a project (experimental)", L"Ctrl+Shift+K, I"},
+        {L"File/Project/Add a script", L"Ctrl+Shift+K, S"},
         {L"File/Project/Open project folder", L"Ctrl+Shift+K, F"},
         {L"File/Project/Project settings", L"Ctrl+Shift+K, P"},
         {L"File/Exit", L"Ctrl+Shift+K, X"},
@@ -80,11 +83,15 @@ void assignMenuSequences(MenuModel& items, const std::wstring& path = {}) {
         {L"View/Graphics/High definition (4x)", L"Ctrl+K, K"},
         {L"View/Graphics/Standard definition", L"Ctrl+K, S"},
         {L"View/Graphics/Carbot (cartooned)", L"Ctrl+K, C"},
-        {L"View/Grid/Fine (8 pixels)", L"Ctrl+K, 1"},
-        {L"View/Grid/Small (16 pixels)", L"Ctrl+K, 2"},
-        {L"View/Grid/Normal (32 pixels)", L"Ctrl+K, 3"},
-        {L"View/Grid/Large (64 pixels)", L"Ctrl+K, 4"},
-        {L"View/Grid/Huge (128 pixels)", L"Ctrl+K, 5"},
+        {L"View/Grid/8 pixels (quarter tile)", L"Ctrl+K, 1"},
+        {L"View/Grid/16 pixels (half tile)", L"Ctrl+K, 2"},
+        {L"View/Grid/32 pixels (tile)", L"Ctrl+K, 3"},
+        {L"View/Grid/64 pixels (2 tiles)", L"Ctrl+K, 4"},
+        {L"View/Grid/128 pixels (4 tiles)", L"Ctrl+K, 5"},
+        {L"View/Grid/24 pixels", L"Ctrl+K, 7"},
+        {L"View/Grid/48 pixels", L"Ctrl+K, 8"},
+        {L"View/Grid/96 pixels (3 tiles)", L"Ctrl+K, 9"},
+        {L"View/Grid/256 pixels (8 tiles)", L"Ctrl+K, 0"},
         {L"View/Grid/Custom", L"Ctrl+K, 6"},
         {L"View/Overlays/Town areas", L"Ctrl+K, T"},
         {L"View/Overlays/Pathing/Regions", L"Ctrl+K, P"},
@@ -93,6 +100,7 @@ void assignMenuSequences(MenuModel& items, const std::wstring& path = {}) {
         {L"View/Overlays/Terrain flags/Ground height", L"Ctrl+K, H"},
         {L"View/Overlays/Terrain flags/Ground that blocks the line of sight", L"Ctrl+K, B"},
         {L"View/Overlays/Terrain flags/Buildable ground", L"Ctrl+K, G"},
+        {L"View/Overlays/Terrain flags/Isometric terrain", L"Ctrl+K, F"},
         {L"View/Overlays/Unit vision and ranges/All ranges", L"Ctrl+K, R"},
         {L"View/Overlays/Unit vision and ranges/Sight", L"Ctrl+K, V"},
         {L"View/Overlays/Unit vision and ranges/Target acquisition", L"Ctrl+K, Q"},
@@ -101,14 +109,14 @@ void assignMenuSequences(MenuModel& items, const std::wstring& path = {}) {
         {L"View/Overlays/Unit vision and ranges/Detection", L"Ctrl+K, D"},
         {L"View/Overlays/Unit vision and ranges/Psi field", L"Ctrl+K, I"},
         {L"View/Overlays/Turn off all overlays", L"Ctrl+K, O"},
-        {L"View/Layers/Terrain", L"Ctrl+Shift+L, T"},
-        {L"View/Layers/Doodads", L"Ctrl+Shift+L, D"},
-        {L"View/Layers/Sprites", L"Ctrl+Shift+L, S"},
-        {L"View/Layers/Units", L"Ctrl+Shift+L, U"},
-        {L"View/Layers/Map revealers", L"Ctrl+Shift+L, R"},
-        {L"View/Layers/Creep", L"Ctrl+Shift+L, C"},
-        {L"View/Layers/Protected terrain", L"Ctrl+Shift+L, P"},
-        {L"View/Layers/Locations", L"Ctrl+Shift+L, L"},
+        {L"View/Modes/Terrain", L"Ctrl+Shift+L, T"},
+        {L"View/Modes/Doodads", L"Ctrl+Shift+L, D"},
+        {L"View/Modes/Sprites", L"Ctrl+Shift+L, S"},
+        {L"View/Modes/Units", L"Ctrl+Shift+L, U"},
+        {L"View/Modes/Map revealers", L"Ctrl+Shift+L, R"},
+        {L"View/Modes/Creep", L"Ctrl+Shift+L, C"},
+        {L"View/Modes/Protected terrain", L"Ctrl+Shift+L, P"},
+        {L"View/Modes/Locations", L"Ctrl+Shift+L, L"},
         {L"View/Animate units", L"Ctrl+K, N"},
         {L"View/Show minimap", L"Ctrl+K, M"},
         {L"View/Floating palettes/Terrain palette", L"Ctrl+Shift+L, 1"},
@@ -129,10 +137,7 @@ void assignMenuSequences(MenuModel& items, const std::wstring& path = {}) {
         {L"Tools/Cosmonarchy/Try to repair the ISOM", L"Ctrl+Shift+K, Y"},
         {L"Tools/Cosmonarchy/Check the CRIG commands", L"Ctrl+Shift+K, K"},
         {L"Tools/Cosmonarchy/Custom isom terrain editor", L"Ctrl+Shift+K, T"},
-        {L"Options/Units/Do not snap", L"Ctrl+J, 1"},
-        {L"Options/Units/Snap to tiles (32 px)", L"Ctrl+J, 2"},
-        {L"Options/Units/Snap to half tiles (16 px)", L"Ctrl+J, 3"},
-        {L"Options/Units/Snap to quarter tiles (8 px)", L"Ctrl+J, 4"},
+        {L"Options/Units/Snap to the grid", L"Ctrl+J, 1"},
         {L"Options/Units/Snap buildings to tile edges", L"Ctrl+J, B"},
         {L"Options/Units/Place only where it fits", L"Ctrl+J, F"},
         {L"Options/Units/Move to the nearest place where it fits", L"Ctrl+J, N"},
@@ -144,14 +149,8 @@ void assignMenuSequences(MenuModel& items, const std::wstring& path = {}) {
         {L"Options/Doodads/Place only where it fits", L"Ctrl+J, P"},
         {L"Options/Doodads/Move to the nearest place where it fits", L"Ctrl+J, M"},
         {L"Options/Doodads/Place anywhere", L"Ctrl+J, Y"},
-        {L"Options/Sprites/Do not snap", L"Ctrl+J, 5"},
-        {L"Options/Sprites/Snap to tiles (32 px)", L"Ctrl+J, 6"},
-        {L"Options/Sprites/Snap to half tiles (16 px)", L"Ctrl+J, 7"},
-        {L"Options/Sprites/Snap to quarter tiles (8 px)", L"Ctrl+J, 8"},
-        {L"Options/Locations/Do not snap", L"Ctrl+J, Z"},
-        {L"Options/Locations/Snap to tiles (32 px)", L"Ctrl+J, X"},
-        {L"Options/Locations/Snap to half tiles (16 px)", L"Ctrl+J, C"},
-        {L"Options/Locations/Snap to quarter tiles (8 px)", L"Ctrl+J, V"},
+        {L"Options/Sprites/Snap to the grid", L"Ctrl+J, 5"},
+        {L"Options/Locations/Snap to the grid", L"Ctrl+J, Z"},
         {L"Options/Locations/Names in lines that fit in the location", L"Ctrl+J, L"},
         {L"Options/Terrain copy includes units", L"Ctrl+J, U"},
         {L"Options/Terrain copy includes doodads", L"Ctrl+J, O"},
@@ -178,10 +177,11 @@ MenuModel buildMenuModel() {
     MenuModel project{menuItem(ID_PROJ_NEW, L"&New EUD project", L"Ctrl+Shift+N"),
                       menuItem(ID_PROJ_OPEN, L"&Open project\x2026"),
                       menuItem(ID_PROJ_FROMMAP, L"&Make this map a project\x2026"),
-                      menuItem(ID_PROJ_IMPORT, L"&Import a project (experimental)\x2026"),  // EUD Editor 2, euddraft (roadmap R52)
                       menuSeparator(),
                       menuItem(ID_PROJ_COMPILE, L"&Build", L"Ctrl+B"),
-                      menuItem(ID_PROJ_ADDSCRIPT, L"&Add script\x2026"),
+                      menuItem(ID_PROJ_ADDSCRIPT, L"&Add a script\x2026"),
+                      menuItem(ID_PROJ_ADDMUSIC, L"Add m&usic\x2026"),
+                      menuItem(ID_PROJ_ADDDOTS, L"Add do&t images\x2026"),
                       menuItem(ID_PROJ_FOLDER, L"Open project &folder"),
                       menuSeparator(),
                       menuItem(ID_PROJ_SETTINGS, L"Project &settings")};
@@ -192,19 +192,35 @@ MenuModel buildMenuModel() {
                    menuPopup(L"Recent pro&jects", {}, "projects"),
                    menuSeparator(),
                    menuPopup(L"&Project", project),  // EUD projects: new, open, build, settings
+                   menuItem(ID_PROJ_IMPORT, L"&Import a project (experimental)\x2026"),  // EUD Editor 3 and 2, euddraft (core/views_import_project.inc)
+                   menuItem(ID_FILE_SCMSCX, L"Import &from SCMSCX\x2026"),  // maps from scmscx.com (sdl_scmscx.inc)
                    // (File > Campaign, roadmap R25: not offered until the campaign editor is ready; core/views_campaign.inc)
                    menuSeparator(),
                    menuItem(ID_FILE_SAVE, L"&Save", L"Ctrl+S"),
                    menuItem(ID_FILE_SAVEAS, L"Save &as\x2026", L"Ctrl+Shift+S"),
+                   menuItem(ID_FILE_EXPORTMAP, L"E&xport map\x2026"),
                    menuItem(ID_FILE_EXPORTIMAGE, L"&Export map image\x2026", L"Ctrl+Shift+E"),
+#if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (kCollab: ids.inc)
+                   menuSeparator(),
+                   menuPopup(L"Co&llaborative editing (experimental)", {menuItem(ID_COLLAB_SHARE, L"&Invite\x2026"),
+                                                         menuItem(ID_COLLAB_JOIN, L"&Join session\x2026")}),
+#endif
                    menuSeparator(),
                    menuItem(ID_FILE_CLOSE, L"&Close", L"Ctrl+W"),
                    menuItem(ID_FILE_CLOSEALL, L"Close a&ll", L"Ctrl+Shift+W"),
                    menuSeparator(),
                    menuItem(ID_FILE_EXIT, L"E&xit")};
     if (cmbwMode()) {  // (Cosmonarchy BW mode: maps only; File > New makes a Cosmonarchy map, no projects)
-        std::erase_if(file, [&project](const MenuItem& it) { return it.kind == MenuItem::Kind::Popup && (it.recent == "projects" || it.items.size() == project.size()); });
+        std::erase_if(file, [&project](const MenuItem& it) {
+            return (it.kind == MenuItem::Kind::Popup && (it.recent == "projects" || it.items.size() == project.size())) || it.id == ID_PROJ_IMPORT;
+        });
         if (!file.empty()) file.front().label = L"&New Cosmonarchy map";
+    }
+    if (hyperionMode()) {  // (the Hyperion plugin: maps only; File > New makes a Hyperion map, no projects)
+        std::erase_if(file, [&project](const MenuItem& it) {
+            return (it.kind == MenuItem::Kind::Popup && (it.recent == "projects" || it.items.size() == project.size())) || it.id == ID_PROJ_IMPORT;
+        });
+        if (!file.empty()) file.front().label = L"&New Hyperion map";
     }
     MenuModel edit{menuItem(ID_EDIT_UNDO, L"&Undo", L"Ctrl+Z"),
                    menuItem(ID_EDIT_REDO, L"&Redo", L"Ctrl+Y"),
@@ -218,6 +234,9 @@ MenuModel buildMenuModel() {
                    menuItem(ID_EDIT_DELETE, L"&Delete", L"Del"),
                    menuItem(ID_EDIT_SELECTALL, L"Select &all", L"Ctrl+A"),
                    menuItem(ID_EDIT_RENAME, L"Re&name location", L"F2")};
+    menuCommand(edit, "edit.snapToGrid");
+    menuCommand(edit, "edit.resizeMap");
+    edit.push_back(menuPopup(L"Arran&ge", arrangeMenuModel()));
     // The Tools menu: the checks of the map, doodads where they fit (roadmap R37), the map revealers and the simulation.
     MenuModel tools{menuItem(ID_SCEN_CHECK, L"&Check that StarCraft can start the map")};
     {
@@ -230,9 +249,16 @@ MenuModel buildMenuModel() {
         menuCommand(tools, "edit.revealers.place");
         menuCommand(tools, "edit.revealers.removeAll");
 #ifdef STARDRAFT_SIMULATION
-        tools.push_back(menuSeparator());  // (experimental: the game simulated)
-        menuCommand(tools, "edit.simulate.mining");
-        menuCommand(tools, "edit.simulate.combat");
+        tools.push_back(menuSeparator());  // (experimental: the game simulated, in a submenu with the bar's commands)
+        MenuModel simulation;
+        menuCommand(simulation, "edit.simulate.mining");
+        menuCommand(simulation, "edit.simulate.rush");
+        menuCommand(simulation, "edit.simulate.combat");
+        simulation.push_back(menuSeparator());
+        for (const char* id : {"sim.play", "sim.restart", "sim.skip", "sim.slower", "sim.faster"}) menuCommand(simulation, id);
+        simulation.push_back(menuSeparator());
+        for (const char* id : {"sim.settings", "sim.close"}) menuCommand(simulation, id);
+        tools.push_back(menuPopup(L"&Simulation", simulation));
 #endif
     }
     // The View menu in groups: the graphics, the grid, what shows on the map (overlays, layers), the zoom, the panels,
@@ -241,6 +267,8 @@ MenuModel buildMenuModel() {
     {
         MenuModel graphics;
         for (const char* id : {"view.hd2", "view.hd", "view.sd", "view.carbot"}) menuCommand(graphics, id);
+        graphics.push_back(menuSeparator());
+        menuCommand(graphics, "view.stars");
         view.push_back(menuPopup(L"G&raphics", graphics));
     }
     view.push_back(menuSeparator());
@@ -249,7 +277,9 @@ MenuModel buildMenuModel() {
         menuCommand(grid, "view.grid");
         grid.push_back(menuSeparator());
         for (int k = 0; k < int(std::size(kGridPresets)); ++k)
-            grid.push_back(menuItem(ID_GRID_SIZE + k, std::wstring(kGridPresets[k].name) + L" (" + std::to_wstring(kGridPresets[k].px) + L" pixels)"));
+            grid.push_back(menuItem(ID_GRID_SIZE + k, std::to_wstring(kGridPresets[k].px) +
+                                                          (kGridPresets[k].py ? L" x " + std::to_wstring(kGridPresets[k].py) : std::wstring()) + L" pixels" +
+                                                          (*kGridPresets[k].tiles ? L" (" + std::wstring(kGridPresets[k].tiles) + L")" : std::wstring())));
         grid.push_back(menuSeparator());
         grid.push_back(menuItem(ID_GRID_CUSTOM, L"&Custom\x2026"));
         view.push_back(menuPopup(L"&Grid", grid));
@@ -263,6 +293,7 @@ MenuModel buildMenuModel() {
         overlays.push_back(menuItem(ID_VIEW_TOWNS, L"Town a&reas"));
         menuCommands(overlays, "View/Fog");  // (core/fog_layer.inc)
         menuCommands(overlays, "View/Resource distance");  // (core/resource_zones.inc)
+        menuCommands(overlays, "View/Psi power");  // (core/psi_power.inc)
         overlays.push_back(menuSeparator());
         MenuModel pathing, flags;
         menuCommands(pathing, "View/Pathing");
@@ -284,18 +315,20 @@ MenuModel buildMenuModel() {
         MenuModel layers;
         menuCommands(layers, "View/Layers");
         layers.push_back(menuItem(ID_VIEW_LOCATIONS, L"&Locations"));
-        view.push_back(menuPopup(L"La&yers", layers));
+        view.push_back(menuPopup(L"&Modes", layers));
     }
     view.push_back(menuItem(ID_OPT_ANIMATE, L"A&nimate units"));  // (the units' idle animations on the map)
     view.push_back(menuSeparator());
-    for (const char* id : {"view.zoomIn", "view.zoomOut", "view.actualSize", "view.fit"}) menuCommand(view, id);
+    // (Smooth zoom and Smooth pan: Program options > Map; Show key hints: Program options > Appearance; set once and left)
+    for (const char* id : {"view.zoomIn", "view.zoomOut", "view.actualSize", "view.fit", "view.gameView"}) menuCommand(view, id);
     view.push_back(menuSeparator());
     view.push_back(menuItem(ID_QUICKPICK, L"&Quick picker\x2026", L"Q"));
     // (Space is held on the map: the text says it, no key of the menu's)
-    view.push_back(menuItem(ID_PIE_PALETTE, L"Terrain &pie palette", L"Space (held)"));
+    view.push_back(menuItem(ID_PIE_PALETTE, L"&Pie palette", L"Space (held)"));
     view.push_back(menuItem(ID_COMMANDS, L"Find a &command\x2026", L"Ctrl+P"));  // (each menu item, on or off: sdl_menus.inc)
     view.push_back(menuSeparator());
     menuCommand(view, "view.minimap");
+    if (kCollab) view.push_back(menuItem(ID_COLLAB_MINIMAP, L"Colla&borators on the minimap"));  // (collaborative editing: their views)
     {  // each mode's palette in a window of its own (Roadmap R40: core/dock_prefs.inc, kFloatPalNames)
         MenuModel floating;
         menuCommands(floating, "View/Floating palettes");
@@ -325,17 +358,16 @@ MenuModel buildMenuModel() {
     MenuModel mode, terrainTools;
     menuCommands(mode, "Mode");
     menuCommands(terrainTools, "Mode/Terrain tools");
+    MenuModel layerCommands;
+    menuCommands(layerCommands, "Mode/Layer");
     terrainTools.insert(terrainTools.end() - 1, menuSeparator());  // (before Next)
     mode.push_back(menuSeparator());
     mode.push_back(menuPopup(L"Te&rrain tools", terrainTools));
+    mode.push_back(menuPopup(L"La&yer", layerCommands));
     // (No Scenario menu: Map properties, Players and forces, Map data and Classic triggers are the side bar's items
     // (their keys: Ctrl+1 to Ctrl+9; Players and forces is part of Properties), and the checks are in Tools.)
     // Options: the snap and placement rules of each kind (the same items for each; a rule that does not change is
     // grayed), the terrain copy, then the program options (the window).
-    auto snapItems = [](int first) {
-        return MenuModel{menuItem(first, L"&Do not snap"), menuItem(first + 1, L"Snap to &tiles (32 px)"),
-                         menuItem(first + 2, L"Snap to &half tiles (16 px)"), menuItem(first + 3, L"Snap to &quarter tiles (8 px)"), menuSeparator()};
-    };
     auto placeItems = [](int fit, int nearest, int anywhere) {
         return MenuModel{menuItem(fit, L"Place &only where it fits"), menuItem(nearest, L"&Move to the nearest place where it fits"),
                          menuItem(anywhere, L"Place &anywhere"), menuSeparator()};
@@ -344,8 +376,7 @@ MenuModel buildMenuModel() {
         for (MenuItem& it : from) to.push_back(std::move(it));
     };
     MenuModel units, doodads, sprites, locations;
-    append(units, snapItems(ID_SNAP_UNITS));
-    units.pop_back();  // (the separator goes after the buildings' snap)
+    units.push_back(menuItem(ID_SNAP_UNITS, L"&Snap to the grid"));
     units.push_back(menuItem(ID_OPT_SNAPBUILDINGS, L"Snap &buildings to tile edges"));
     units.push_back(menuSeparator());
     append(units, placeItems(ID_OPT_STRICT, ID_OPT_SNAPVALID, ID_OPT_ILLEGAL));
@@ -353,15 +384,18 @@ MenuModel buildMenuModel() {
     units.push_back(menuItem(ID_OPT_RESDIST, L"Keep &resources 3 tiles from town halls"));
     units.push_back(menuItem(ID_OPT_RANDOMFACING, L"&Randomize unit direction when placed"));
     units.push_back(menuItem(ID_OPT_DRAGBACK, L"Dragged units go &back to the last place where they fit"));
+    units.push_back(menuItem(ID_OPT_MANYSTARTS, L"Many start &locations for each player"));
     doodads.push_back(menuItem(ID_FIXED_DOODAD_SNAP, L"Snap to tiles (32 px): always, a doodad is made of tiles", {}, true, true, true));
     doodads.push_back(menuSeparator());
     append(doodads, placeItems(ID_DOODAD_FIT, ID_DOODAD_NEAREST, ID_DOODAD_ANYWHERE));
     doodads.push_back(menuItem(ID_FIXED_DOODAD_STACK, L"Can be on top of others: no, a doodad replaces the tiles under it", {}, true, false, true));
-    append(sprites, snapItems(ID_SNAP_SPRITES));
+    sprites.push_back(menuItem(ID_SNAP_SPRITES, L"&Snap to the grid"));
+    sprites.push_back(menuSeparator());
     sprites.push_back(menuItem(ID_FIXED_SPRITE_PLACE, L"Place anywhere: always", {}, true, true, true));
     sprites.push_back(menuSeparator());
     sprites.push_back(menuItem(ID_FIXED_SPRITE_STACK, L"Can be on top of others: always", {}, true, true, true));
-    append(locations, snapItems(ID_SNAP_LOCATIONS));
+    locations.push_back(menuItem(ID_SNAP_LOCATIONS, L"&Snap to the grid"));
+    locations.push_back(menuSeparator());
     locations.push_back(menuItem(ID_FIXED_LOC_PLACE, L"Place anywhere: always", {}, true, true, true));
     locations.push_back(menuSeparator());
     locations.push_back(menuItem(ID_FIXED_LOC_STACK, L"Can be on top of others: always", {}, true, true, true));
@@ -371,6 +405,8 @@ MenuModel buildMenuModel() {
                       menuPopup(L"&Doodads", doodads),
                       menuPopup(L"&Sprites", sprites),
                       menuPopup(L"&Locations", locations),
+                      menuSeparator(),
+                      menuItem(ID_OPT_DRAGOBJECTS, L"D&rag objects to move them"),
                       menuSeparator(),
                       menuItem(ID_EDIT_TERRAINUNITS, L"Terrain copy includes u&nits"),
                       menuItem(ID_EDIT_TERRAINDOODADS, L"Terrain copy includes d&oodads"),
@@ -385,14 +421,26 @@ MenuModel buildMenuModel() {
                    menuSeparator(),
                    menuItem(ID_HELP_WHATSNEW, L"&What is new"),
                    menuItem(ID_HELP_UPDATES, L"Check for &updates"),
+                   menuItem(ID_HELP_CREDITS, L"&Credits"),
                    menuItem(ID_HELP_ABOUT, L"&About StarDraft 2")};
     if (cmbwMode()) {  // (Cosmonarchy BW mode: its own tools, a submenu at the end of Tools)
         MenuModel cosmonarchy;
         menuCommand(cosmonarchy, "edit.cmbw.repairIsom");
         menuCommand(cosmonarchy, "scen.cmbw.checkComments");
         menuCommand(cosmonarchy, "tools.cmbw.isomRules");
+        menuCommand(cosmonarchy, "tools.cmbw.terrainMapper");
+        menuCommand(cosmonarchy, "tools.cmbw.recolor");
+        if (kRampBridgeTools) menuCommand(cosmonarchy, "tools.cmbw.passages");
         tools.push_back(menuSeparator());
         tools.push_back(menuPopup(L"&Cosmonarchy", cosmonarchy));
+    }
+    if (hyperionMode()) {  // (the Hyperion plugin: its tools, a submenu at the end of Tools)
+        MenuModel hyperion;
+        menuCommand(hyperion, "tools.hyperion.check");
+        menuCommand(hyperion, "tools.hyperion.test");
+        menuCommand(hyperion, "tools.hyperion.testUms");
+        tools.push_back(menuSeparator());
+        tools.push_back(menuPopup(L"&Hyperion", hyperion));
     }
     MenuModel bar{menuPopup(L"&File", file), menuPopup(L"&Edit", edit), menuPopup(L"&View", view), menuPopup(L"&Mode", mode),
                   menuPopup(L"&Tools", tools), menuPopup(L"&Options", options), menuPopup(L"&Help", help)};

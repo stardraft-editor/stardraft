@@ -16,9 +16,13 @@
 //   minimap            the minimap's terrain is made again: a line with its time
 //   simstep <frames>   the simulation that shows (Tools > Simulate) runs that many game frames at once (pictures of a
 //                      game in progress): a line with the game's frame
+//   hold <keys>|none   modifier keys go down (Shift, Ctrl, Alt, joined with +) and stay down, or all go up, with no move
+//                      of the mouse: a line with the map's mark at the mouse (core/map_mod_mark.inc). A click or a drag
+//                      has only the keys of its own value while it runs
 //   frame <file>       the picture of the frame after this line goes to that PNG file (videos: one line for each frame)
 //   stats              a line with the memory (the working set, the GPU's, the bitmaps with a texture), the undo
 //                      steps and the frame times since the last stats line
+//   simstate           the simulation's frame, budgets, searches, guide switches and map-label values
 //   history            a line with the workspace's undo history (Edit > Undo history): the steps done (their names,
 //                      the newest first), the steps to redo and a hash of the map; then what the workspace holds
 //                      (the input lines' state)
@@ -26,6 +30,9 @@
 //   panel <what>       the palette panels (sdl_palette_panels.inc): "new" (one like the mode's palette), "dup" (the last
 //                      panel's duplicate box), "sort category|name|number", "type terrain|units|doodads|sprites",
 //                      "search <text>", "close" (the last panel's close box), "list"; then a line with the panels
+//   floatmove x,y[:up|:esc]  the floating palette's window is moved by its strip, the mouse at x,y of the main
+//                      window, the button held (up: it goes up there; esc: Esc stops the move); a line with its
+//                      drop target (sdl_palette_panels.inc: sdlFloatMoveShot)
 // "{n}" in a value is the number of the time over (1, 2, ...): roundtrip soak{n}.scx makes a new file each time.
 
 int simStepForShot(int frames);  // (sdl_simulation.inc: simstep)
@@ -75,6 +82,7 @@ void sdlScriptTime(int t, const std::vector<std::pair<char, std::string>>& lines
 
 // Adds the script's inputs to `inputs` (main_sdl.cpp's inputArgs). False (and a line on stderr) when the file cannot
 // be read or a line has no such verb.
+void simWorkbenchTrace();
 bool sdlReadScript(const std::string& spec, std::vector<std::pair<char, std::string>>& inputs) {
     std::string file = spec;
     int times = 1, minutes = 0;
@@ -90,7 +98,8 @@ bool sdlReadScript(const std::string& spec, std::vector<std::pair<char, std::str
         {"key", 'k'},     {"type", 't'},    {"click", 'c'},     {"drag", 'd'},      {"lostdrag", 'l'},  {"move", 'm'},
         {"wheel", 'h'},   {"pinch", 'p'},   {"wait", 'w'},      {"command", 'C'},   {"mode", 'M'},      {"rect", 'Q'},
         {"workspace", 'W'}, {"open", 'O'},  {"roundtrip", 'R'}, {"undocheck", 'U'}, {"stats", 'S'}, {"minimap", 'P'},
-        {"history", 'H'}, {"palette", 'F'}, {"pathing", 'G'}, {"panel", 'J'}, {"simstep", 'X'}, {"frame", 'Y'}, {"rclick", 'r'}};
+        {"history", 'H'}, {"palette", 'F'}, {"pathing", 'G'}, {"panel", 'J'}, {"simstep", 'X'}, {"frame", 'Y'}, {"rclick", 'r'},
+        {"floatmove", 'V'}, {"hold", 'K'}, {"simstate", 'Z'}};
     std::vector<std::pair<char, std::string>> lines;
     int lineNo = 0;
     for (std::string line; std::getline(in, line);) {
@@ -121,7 +130,29 @@ bool sdlReadScript(const std::string& spec, std::vector<std::pair<char, std::str
 // the system does not say).
 struct SdlMemory {
     double workingSet = -1, peak = -1, privateBytes = -1, gpuLocal = -1, gpuShared = -1;
+    double heap = -1;  // the process heap's allocated bytes (Windows: HeapSummary; the C++ allocations are there): a leak
+                       // shows here, while the private bytes also keep what the heap freed
 };
+
+// The working set (resident memory) only, in MB (-1 when the system does not say): cheap, for the status bar's
+// diagnostics (sdlMemory also asks the heap and the GPU).
+double sdlWorkingSetMb() {
+    [[maybe_unused]] constexpr double kMb = 1024.0 * 1024.0;
+#ifdef _WIN32
+    PROCESS_MEMORY_COUNTERS pmc{};
+    if (GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof pmc)) return double(pmc.WorkingSetSize) / kMb;
+#elif defined(__APPLE__)
+    mach_task_basic_info_data_t basic{};
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&basic), &count) == KERN_SUCCESS)
+        return double(basic.resident_size) / kMb;
+#elif defined(__linux__)
+    std::ifstream status("/proc/self/status");
+    for (std::string line; std::getline(status, line);)
+        if (line.rfind("VmRSS:", 0) == 0) return std::atof(line.c_str() + 6) / 1024.0;
+#endif
+    return -1;
+}
 
 SdlMemory sdlMemory() {
     SdlMemory m;
@@ -130,6 +161,16 @@ SdlMemory sdlMemory() {
     PROCESS_MEMORY_COUNTERS_EX pmc{};
     if (GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&pmc), sizeof pmc))
         m.workingSet = double(pmc.WorkingSetSize) / kMb, m.peak = double(pmc.PeakWorkingSetSize) / kMb, m.privateBytes = double(pmc.PrivateUsage) / kMb;
+    {  // (HeapSummary: Windows 10 and newer, looked up: kernel32's headers have it only for newer targets)
+        struct Summary {
+            DWORD cb;
+            SIZE_T allocated, committed, reserved, maxReserve;
+        };
+        using HeapSummaryFn = BOOL(WINAPI*)(HANDLE, DWORD, Summary*);
+        static const auto heapSummary = reinterpret_cast<HeapSummaryFn>(reinterpret_cast<void*>(GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "HeapSummary")));
+        Summary s{sizeof(Summary), 0, 0, 0, 0};
+        if (heapSummary && heapSummary(GetProcessHeap(), 0, &s)) m.heap = double(s.allocated) / kMb;
+    }
     // The GPU memory of this process (DXGI: the video memory the system's scheduler counts for it), on every adapter.
     using CreateFactory = HRESULT(WINAPI*)(REFIID, void**);
     static HMODULE dxgi = LoadLibraryW(L"dxgi.dll");
@@ -297,9 +338,9 @@ void sdlSoakStats() {
     int bitmaps = 0;
     size_t bitmapBytes = 0;
     kit_sdl::bitmapTextureStats(bitmaps, bitmapBytes);
-    std::printf("stats: loop %d, step %d: working set %.1f MB (peak %.1f), private %.1f MB, GPU %.1f MB (shared %.1f), %d bitmaps %.1f MB; %zu tabs; %s; "
+    std::printf("stats: loop %d, step %d: working set %.1f MB (peak %.1f), private %.1f MB, GPU %.1f MB (shared %.1f), heap %.1f MB, %d bitmaps %.1f MB; %zu tabs; %s; "
                 "frames %d, %.1f ms on average, %.1f ms at most; inputs %d, %.1f ms on average, %.1f ms at most\n",
-                gSoakFrames.loop, gSoakFrames.steps, m.workingSet, m.peak, m.privateBytes, m.gpuLocal, m.gpuShared, bitmaps,
+                gSoakFrames.loop, gSoakFrames.steps, m.workingSet, m.peak, m.privateBytes, m.gpuLocal, m.gpuShared, m.heap, bitmaps,
                 double(bitmapBytes) / (1024.0 * 1024.0), gDocs.size(), map.c_str(), gSoakFrames.count, avg, gSoakFrames.max,
                 gSoakFrames.inputs, gSoakFrames.inputs ? gSoakFrames.inputTotal / gSoakFrames.inputs : 0.0, gSoakFrames.inputMax);
     gSoakFrames.count = 0, gSoakFrames.total = 0, gSoakFrames.max = 0;
@@ -327,6 +368,7 @@ bool sdlScriptStep(char kind, const std::string& value) {
         return true;
     }
     case 'C': sdlCommandShot(value); return true;
+    case 'V': sdlFloatMoveShot(value); return true;
     case 'r': sdlRightClickShot(value, nullptr, {}); return true;  // (x,y[:n]: the map's menu there, item n runs: as --rclick)
     case 'M':
         if (!sdlModeByName(value)) std::printf("mode %s: no such mode (WRONG)\n", value.c_str());
@@ -373,7 +415,27 @@ bool sdlScriptStep(char kind, const std::string& value) {
         return true;
     }
     case 'G': std::printf("%s\n", pathingStateLine().c_str()); return true;  // the pathing layer and check (core/pathing_layer.inc)
+    case 'Z': simWorkbenchTrace(); return true;
     case 'S': sdlSoakStats(); return true;
+    case 'K': {
+        SDL_Keymod held = SDL_KMOD_NONE;
+        if (value.find("Shift") != std::string::npos) held = SDL_Keymod(held | SDL_KMOD_LSHIFT);
+#ifdef __APPLE__
+        if (value.find("Ctrl") != std::string::npos) held = SDL_Keymod(held | SDL_KMOD_LGUI);
+#else
+        if (value.find("Ctrl") != std::string::npos) held = SDL_Keymod(held | SDL_KMOD_LCTRL);
+#endif
+        if (value.find("Alt") != std::string::npos) held = SDL_Keymod(held | SDL_KMOD_LALT);
+        SDL_SetModState(held);
+        SDL_Event k{};  // (as SDL gives a modifier key: no kit key, only the host's hook sees it)
+        k.type = held ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+        k.key.key = SDLK_LSHIFT, k.key.down = held != SDL_KMOD_NONE, k.key.mod = held;
+        const int asked = gRoot->map.modRepaints;
+        gHost->snapshotMouse(sdlShotRoot(), {k});
+        const UiIcon mark = gRoot->map.modMark();
+        std::printf("hold %s: mark %s; new paint %s\n", value.c_str(), mark != kNoModMark ? uiIconId(mark) : "(none)", gRoot->map.modRepaints != asked ? "yes" : "no");
+        return true;
+    }
     case 'F': sdlFloatPaletteScript(value); return true;
     case 'J': sdlPanelScript(value); return true;
     default: return false;  // (an input option's verb)

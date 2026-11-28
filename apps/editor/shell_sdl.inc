@@ -27,12 +27,15 @@ void shellViewSize(int& w, int& h) {
     h = shown ? gRoot->map.height() : 0;
 }
 
-// The posted work runs on the UI thread in the frame hook (sdl_main_view.inc: runPosted); the host paints each frame
-// while the editor runs (setAnimating), so the work runs soon.
+// The posted work runs on the UI thread before the next frame (sdl_main_view.inc: runPosted); the loop wakes for it
+// at once, and the windows paint after it as after an event.
 void shellPost(std::function<void()> fn) {
-    PostQueue& q = postQueue();
-    std::lock_guard<std::mutex> lock(q.mutex);
-    q.posted.push_back(std::move(fn));
+    {
+        PostQueue& q = postQueue();
+        std::lock_guard<std::mutex> lock(q.mutex);
+        q.posted.push_back(std::move(fn));
+    }
+    kit_sdl::SdlHost::wake();
 }
 
 // The spray held down: a timer every 25 ms while it is on (the host's timers run on the UI thread).
@@ -132,6 +135,7 @@ void shellPanelsChanged() {
     if (gFloatPalOpen) gFloatPalView.invalidate();
 }
 void shellToolsChanged() {
+    if (gRoot) gRoot->topBar.invalidate();  // (its turn and mirror buttons)
     gToolStripView.invalidate(), gToolStripView2.invalidate(), gToolStripView3.invalidate();
     palettePanelsToolsChanged();
 }
@@ -164,9 +168,10 @@ int sdlMenuPick(draw::View& from, draw::Point at, const std::vector<std::wstring
     gHost->waitUntil([pick] { return pick->closed; });
     return pick->index;
 }
-// The tool strip's dropdown (the brush shape): a menu under the box (x, y: the strip's coordinates), as on Windows.
-int shellPopupPick(const std::vector<std::wstring>& items, int checked, int x, int y) {
-    return sdlMenuPick(gStripInUse && gStripInUse->host() ? *gStripInUse : gToolStripView, {x, y}, items, checked, false);
+// A menu of kit items (check items too) at `at` of `from`, with Report feedback on `on` (the Custom isom terrain
+// editor's Overlays).
+bool shellPopupMenuAt(draw::View& from, draw::Point at, std::vector<kit::MenuItem> items, const std::wstring& on, kit::MenuOptions opts) {
+    return sdlPopupMenu(from, at, std::move(items), on, std::move(opts));
 }
 // A context menu at the mouse (the Tiles panel's favorites), with Report feedback: the item from 1, 0 for none.
 int shellContextMenu(const std::vector<std::wstring>& items) {
@@ -185,15 +190,29 @@ void shellOwnerSelect(int i) {
     palettePanelsOwner(i);
 }
 void showFeedbackFilledSdl(const std::wstring& on, const std::wstring& text);  // (sdl_options.inc)
-// The text on the system's clipboard (Copy tile value).
-void shellCopyText(const std::wstring& text) {
-    if (gSilent) std::printf("copied:%c%s%c", 10, narrow(text).c_str(), 10);  // (a test's output shows it)
-    if (gHost) gHost->setClipboardText(narrow(text));
+void showFeedbackFilledSdl(const std::wstring& on, const std::wstring& text, draw::View* owner);
+// The text on the system's clipboard; a test run (--clipboard <file>): that file's text, never the system's.
+std::string gClipboardArg;
+std::string shellClipboardText() {
+    if (gSilent) return gClipboardArg;
+    return gHost ? gHost->clipboardText() : std::string();
+}
+// Text to the system's clipboard; a test run: to the test's clipboard (shellClipboardText gives it back).
+void shellSetClipboardText(const std::string& utf8) {
+    if (gSilent) return void(gClipboardArg = utf8);
+    if (gHost) gHost->setClipboardText(utf8);
 }
 // Report feedback on `on`, the box holding `text` already (Report feedback on the selected terrain: its tiles).
 void shellReportFeedback(const std::wstring& on, const std::wstring& text) {
     if (gSilent) return void(std::printf("feedback on %s:%c%s%c", narrow(on).c_str(), 10, narrow(text).c_str(), 10));  // (a test sends nothing)
     showFeedbackFilledSdl(on, text);
+}
+// The same, over the window of `owner` (a dialog's view: File > Import a project).
+void shellReportFeedback(const std::wstring& on, const std::wstring& text, draw::View* owner) {
+    if (gSilent) return void(std::printf("feedback on %s:%c%s%c", narrow(on).c_str(), 10, narrow(text).c_str(), 10));  // (a test sends nothing)
+    draw::View* root = owner;
+    while (root && root->parent()) root = root->parent();
+    showFeedbackFilledSdl(on, text, root);
 }
 
 void shellPaletteReveal(int value) {
@@ -211,7 +230,9 @@ bool shellPaletteStep(int dir) {
     int i = at + dir;
     while (i >= 0 && i < n && rows[size_t(i)].value < 0) i += dir;  // (past the headings)
     if (i < 0 || i >= n) return true;  // (the first or the last: it stays)
+    gRecentPickHold = true;
     pickUnit(gState, rows[size_t(i)].value, false);
+    gRecentPickHold = false;
     shellPaletteReveal(rows[size_t(i)].value);
     return true;
 }
@@ -267,11 +288,13 @@ int shellAskSaveChanges(bool project) {
 }
 // The start locations question before a save (core/map_commands.inc: confirmStartLocations): 0 Place them, 1 Save anyway,
 // 2 Cancel. Without a window (a test run) the map is saved as it is.
-int shellAskStartLocations(const std::wstring& text) {
+// noMore: Do not ask again was checked (GitHub #253).
+int shellAskStartLocations(const std::wstring& text, bool* noMore) {
     if (!gRoot) return 1;
     if (gShotDialogs) std::printf("question: Start locations (the map has no start location for every player)\n");
-    return msgbox::ask(*gRoot, shellTr(L"Start locations"), text, {shellTr(L"&Place them"), shellTr(L"&Save anyway"), shellTr(L"Cancel")},
-                       msgbox::Icon::Question);
+    msgbox::Box box = msgbox::makeBox(text, {shellTr(L"&Place them"), shellTr(L"&Save anyway"), shellTr(L"Cancel")}, msgbox::Icon::Question);
+    box.check = shellTr(L"Do not &ask again"), box.checkedOut = noMore;
+    return msgbox::runMessageBox(*gRoot, shellTr(L"Start locations"), std::move(box), nullptr);
 }
 // The trigger comments question before a save of a Cosmonarchy map (map_commands.inc confirmTriggerComments): 0 Save
 // anyway, 1 Cancel.
@@ -378,23 +401,18 @@ int shellTabSideMenu(const std::wstring& title, int side, int mode) {
         int id = 0;
     };
     auto pick = std::make_shared<Pick>();
-    std::vector<stardraft::kit::MenuItem> items(4);
-    items[0].label = title, items[0].enabled = false;
-    items[1].separator = true;
-    items[2].label = shellTr(L"Left"), items[2].checked = side == 0, items[2].run = [pick] { pick->id = 1; };
-    items[3].label = shellTr(L"Right"), items[3].checked = side == 1, items[3].run = [pick] { pick->id = 2; };
-    items.push_back(stardraft::kit::MenuItem{}), items.back().separator = true;
-    items.push_back(stardraft::kit::MenuItem{});
-    items.back().label = accessFree(floatPaletteMenuLabel(m)), items.back().run = [pick] { pick->id = 3; };
-    if (m != Mode::Locations) {
-        items.push_back(stardraft::kit::MenuItem{});
-        items.back().label = accessFree(L"&New panel like this"), items.back().run = [pick] { pick->id = 4; };
-    }
+    MenuModel model;
+    model.push_back(menuItem(0, title, {}, true));
+    model.push_back(menuSeparator());
+    model.push_back(menuItem(1, L"&Left", {}, false, side == 0));
+    model.push_back(menuItem(2, L"&Right", {}, false, side == 1));
+    model.push_back(menuSeparator());
+    model.push_back(menuItem(3, floatPaletteMenuLabel(m)));
+    if (m != Mode::Locations) model.push_back(menuItem(4, L"&New panel like this"));
     stardraft::kit::MenuOptions opts;
     opts.closed = [pick](bool) { shellPost([pick] { pick->closed = true; }); };  // (after the picked item ran)
-    ImDrawList list(ImGui::GetDrawListSharedData());  // (the menu's text measured with a canvas of its own)
-    kit_sdl::ImguiCanvas measure(list, nullptr);
-    if (!stardraft::kit::Menu::popup(*gRoot, gHost->mouse(*gRoot), items, stardraft::kit::Menu::measure(items, &measure), opts)) return 0;
+    const draw::Point at = gHost->mouse(*gRoot);
+    if (!sdlPopupMenu(*gRoot, at, sdlModelItems(model, [pick](int id) { pick->id = id; }), sdlFeedbackOn(*gRoot, at, title), opts)) return 0;
     gHost->waitUntil([pick] { return pick->closed; });
     return pick->id;
 }
@@ -449,16 +467,12 @@ void shellInvalidateWorkspaceBar() {
 }
 void shellForgetAnims() {  // (the units' idle animations: core/map_scene.inc)
     gAnims.clear(), gAnimsFor = nullptr;
+    funForgetDeaths();  // (Immersive mode: core/fun_mode.inc)
 }
 void shellRendererReloadImages() {
     if (gRenderer) gRenderer->reloadImages();
 }
 void shellRailUpdateNow() {}  // (the rail's items are made each time it paints, and it paints each frame)
-bool shellViewMouse(int& x, int& y) {  // (the map view keeps the mouse in the state: sdl_main_view.inc)
-    if (!gState.mouseIn) return false;
-    x = gState.mouseX, y = gState.mouseY;
-    return true;
-}
 // The map view takes the keyboard focus (the host's focus; the map view is the root's child).
 void floatPaletteKeysToMap();  // (also from a floating palette's window: sdl_palette_float.inc)
 void shellFocusView() {
@@ -584,9 +598,73 @@ void shellChooseInstallFolder() {
     gInstallNext = dir;
     gOptionsView.invalidate();
     msgbox::ask(*gRoot, shellTr(L"StarCraft folder"),
-                shellTr(L"StarDraft 2 uses this folder after the next start:") + L"\r\n" + dir.wstring() + L"\r\n" + shellTr(L"To use it now, restart StarDraft 2."),
+                shellTr(L"The new folder applies after a restart:") + L"\r\n" + dir.wstring() + L"\r\n" + shellTr(L"To use it now, restart StarDraft 2."),
                 {L"OK"}, msgbox::Icon::Info);
     shellLogLine(L"StarCraft folder set to " + dir.wstring() + L" (from the next start)");
+}
+// Another program started on its own (Tools > Hyperion > Test in Hyperion: core/hyperion.inc): args[0] with the other
+// arguments as they are, in `dir`; StarDraft does not wait for it, and it keeps running when StarDraft closes.
+bool shellStartProgram(const std::vector<std::string>& args, const fs::path& dir, std::wstring& error) {
+    if (args.empty()) return error = L"No program to start", false;
+#ifdef _WIN32
+    // (Windows: CreateProcess without StarDraft's handles: SDL's processes inherit them, its open files and pipes too)
+    std::wstring cmd;
+    for (const std::string& a : args) {  // (each word quoted, as CommandLineToArgvW reads it back)
+        const std::wstring w = widen(a);
+        if (!cmd.empty()) cmd += L' ';
+        cmd += L'"';
+        size_t slashes = 0;
+        for (const wchar_t ch : w) {
+            if (ch == wchar_t(0x5C)) ++slashes;  // (a backslash)
+            else {
+                if (ch == L'"') cmd.append(slashes + 1, wchar_t(0x5C));
+                slashes = 0;
+            }
+            cmd += ch;
+        }
+        cmd.append(slashes, wchar_t(0x5C));
+        cmd += L'"';
+    }
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    const std::wstring where = dir.wstring();
+    if (!CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, where.empty() ? nullptr : where.c_str(), &si, &pi))
+        return error = L"Could not start " + fs::path(widen(args[0])).filename().wstring() + L" (error " + std::to_wstring(GetLastError()) + L")", false;
+    CloseHandle(pi.hThread), CloseHandle(pi.hProcess);  // (the handles only: the program keeps running)
+    return true;
+#else
+    std::vector<const char*> argv;
+    for (const std::string& a : args) argv.push_back(a.c_str());
+    argv.push_back(nullptr);
+    const std::string where = narrow(dir.wstring());
+    const SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, argv.data());
+    if (!where.empty()) SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, where.c_str());
+    SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true);
+    // (none of StarDraft's input and output: a program started from a console or a pipe does not hold them open)
+    SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_NULL);
+    SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_NULL);
+    SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_NUMBER, SDL_PROCESS_STDIO_NULL);
+    SDL_Process* p = SDL_CreateProcessWithProperties(props);
+    SDL_DestroyProperties(props);
+    if (!p) return error = L"Could not start " + fs::path(args.empty() ? std::string() : args[0]).filename().wstring() + L" (" + widen(SDL_GetError()) + L")", false;
+    SDL_DestroyProcess(p);  // (the handle only: the program keeps running)
+    return true;
+#endif
+}
+// Program options > Plugins > Hyperion folder's Browse: a folder that has the Hyperion program (core/hyperion.inc).
+void shellChooseHyperionFolder() {
+    const std::wstring picked = shellPickFolder(shellTr(L"Select the folder with the Hyperion program"));
+    if (picked.empty() || !gRoot) return;
+    if (hyperionExeIn(fs::path(picked)).empty()) {
+        msgbox::ask(*gRoot, shellTr(L"Hyperion folder"), shellTr(L"That folder has no Hyperion program (Hyperion.exe)."), {L"OK"}, msgbox::Icon::Warning);
+        return;
+    }
+    gHyperionDir = fs::path(picked);
+    if (!gSilent) prefs::setText(L"HyperionFolder", picked);  // (tests never change the user's settings)
+    gOptionsView.invalidate();
+    setMessage(L"Set the Hyperion folder");
 }
 void shellChooseCmbwFolder() {
     const std::wstring picked = shellPickFolder(shellTr(L"Select the Cosmonarchy BW folder"));
@@ -611,26 +689,22 @@ void shellChooseCmbwFolder() {
     if (!gCmbwOpening) {  // (the mod's data is not open or opening yet: it opens from this folder)
         stardraft::cmbw::useInstall(in);
         gCmbwNext.clear();
-        setMessage(L"The Cosmonarchy folder is set");
+        setMessage(L"Set the Cosmonarchy folder");
         return;
     }
     gCmbwNext = in;
     msgbox::ask(*gRoot, shellTr(L"Cosmonarchy folder"),
-                shellTr(L"StarDraft 2 uses this folder after the next start:") + L"\r\n" + in.wstring() + L"\r\n" + shellTr(L"To use it now, restart StarDraft 2."),
+                shellTr(L"The new folder applies after a restart:") + L"\r\n" + in.wstring() + L"\r\n" + shellTr(L"To use it now, restart StarDraft 2."),
                 {L"OK"}, msgbox::Icon::Info);
     shellLogLine(L"Cosmonarchy folder set to " + in.wstring() + L" (from the next start)");
 }
-// Program options > Plugins > ISOM terrain rules override: on or off (with no file yet: Browse first), and Browse (a terrain rules
-// file). The rules apply to the maps opened from then on (core/cmbw.inc: cmbwApplyTerrainOverride).
+// Program options > Plugins > ISOM terrains > Terrain rules file (with no file yet: Browse first), and Browse (a terrain
+// rules file). The rules apply to the maps opened from then on (core/cmbw.inc: cmbwSetIsomTerrains).
 void shellChooseTerrainOverride();
-void shellToggleTerrainOverride() {
-    if (!gTerrainOverrideOn && gTerrainOverride.empty()) return shellChooseTerrainOverride();
-    gTerrainOverrideOn = !gTerrainOverrideOn;
-    if (!gSilent) prefs::setNumber(L"TerrainOverrideOn", gTerrainOverrideOn ? 1 : 0);
-    cmbwApplyTerrainOverride();
+void shellUseTerrainOverride() {
+    if (gTerrainOverride.empty()) return shellChooseTerrainOverride(), gOptionsView.invalidate();  // (cancelled: the choice stays)
+    cmbwSetIsomTerrains(2);
     gOptionsView.invalidate();
-    setMessage(gTerrainOverrideOn ? L"ISOM terrain rules override on: maps opened from now on use its terrain rules"
-                                  : L"ISOM terrain rules override off: maps opened from now on use the built-in terrain rules");
 }
 void shellChooseTerrainOverride() {
     ShellFilePick d;
@@ -642,18 +716,17 @@ void shellChooseTerrainOverride() {
     stardraft::terrainrules::Rules r;
     std::string err;
     if (!stardraft::terrainrules::load(picked, r, err)) {
-        msgbox::ask(*gRoot, shellTr(L"ISOM terrain rules override"), shellTr(L"Could not read the terrain rules file:") + L"\r\n" + widen(err), {L"OK"},
+        msgbox::ask(*gRoot, shellTr(L"Terrain rules file"), shellTr(L"Could not read the terrain rules file:") + L"\r\n" + widen(err), {L"OK"},
                     msgbox::Icon::Warning);
         return;
     }
     shellSetTerrainOverride(picked);
 }
 void shellSetTerrainOverride(const std::filesystem::path& file) {
-    gTerrainOverride = file, gTerrainOverrideOn = true;
-    if (!gSilent) prefs::setText(L"TerrainOverride", file.wstring()), prefs::setNumber(L"TerrainOverrideOn", 1);
-    cmbwApplyTerrainOverride();
+    gTerrainOverride = file;
+    if (!gSilent) prefs::setText(L"TerrainOverride", file.wstring());
+    cmbwSetIsomTerrains(2);
     gOptionsView.invalidate();
-    setMessage(L"ISOM terrain rules override on: maps opened from now on use its terrain rules");
 }
 
 // The file and folder dialogs: SDL's (asynchronous); the call waits for the answer (the host handles events and paints
@@ -667,6 +740,7 @@ void sdlPickAnswered(void* data, const char* const* list, int) {
     auto* st = static_cast<SdlPickState*>(data);
     st->picked = list && list[0] ? list[0] : "";
     st->done = true;
+    kit_sdl::SdlHost::wake();  // (the waiting loop sees the answer at once)
 }
 // Waits for the dialog that `show` opens with the state; the picked path, or empty.
 std::filesystem::path sdlPickWait(const std::function<void(SdlPickState*)>& show) {
@@ -714,7 +788,7 @@ std::filesystem::path shellPickFile(const ShellFilePick& pick) {
 bool sdlSaveUnsavedProject() {
     if (!gState.ed || !isUnsavedProject(activeProject())) return false;
     ShellFilePick d;
-    d.title = shellTr(L"Save the project (StarDraft 2 makes a folder with its name here)");
+    d.title = shellTr(L"Save the project (a new folder with its name goes here)");
     d.filters = {{L"StarDraft 2 project (*.stardraft)", L"*.stardraft"}};
     d.defaultExtension = L"stardraft", d.fileName = L"Untitled", d.initialDir = defaultProjectsFolder(), d.save = true;
     std::error_code ec;
@@ -747,6 +821,7 @@ bool shellPromptText(const std::wstring& title, std::wstring& text) {
     TextPromptView* shown = nullptr;
     return gRoot && runTextPrompt(*gRoot, title, text, true, shown);
 }
+bool shellAskNumbers(const std::wstring& title, std::vector<NumberAsk>& asks) { return gRoot && runNumberPrompt(*gRoot, title, asks); }
 // The value pop-out (core/views_value_pop.inc) 2 px under the field, in the main window; "A text of the game..." lists
 // the Strings tab's entries. A text that is not changed is no change (as the Windows editTextValue).
 bool shellEditValue(stardraft::draw::View& v, stardraft::draw::Rect field, const ValuePopSpec& spec, std::string& out) {
@@ -848,6 +923,10 @@ bool shellUiIconMask(int, int, std::vector<uint8_t>&) { return false; }  // (the
 // MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 (the warning icon; the second button has the focus; Escape, or no window, is No).
 msgbox::Box sdlYesNoBox(const std::wstring& text, const std::wstring& yes, const std::wstring& no) {
     return msgbox::makeBox(text, {shellTr(yes.c_str()), shellTr(no.c_str())}, msgbox::Icon::Warning, 1);
+}
+void shellInfoBox(const std::wstring& text, const std::wstring& title) {
+    if (!gRoot) return;
+    msgbox::runMessageBox(*gRoot, shellTr(title.c_str()), msgbox::makeBox(shellTr(text.c_str()), {shellTr(L"OK")}, msgbox::Icon::Info), nullptr);
 }
 bool shellAskYesNo(const std::wstring& text, const std::wstring& title, const std::wstring& yes, const std::wstring& no) {
     if (!gRoot) return false;

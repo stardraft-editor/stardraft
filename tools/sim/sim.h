@@ -21,7 +21,8 @@ enum Race { Zerg = 0, Terran = 1, Protoss = 2 };
 struct MiningOptions {
     std::vector<std::pair<int, int>> bases;  // more bases (map pixels), besides the start locations and placed depots
     bool startLocations = true, placedDepots = true;
-    std::vector<int> workers = {9, 18, 27};  // mineral workers of each run
+    std::vector<int> workers = {9, 18, 27};  // mineral workers of each run (0: 1 for each mineral field)
+    int workersPerField = 0;                 // 1 or more: that many for each mineral field of a base, in place of `workers`
     std::vector<Race> races = {Terran, Protoss, Zerg};
     int warmupFrames = 720, frames = 4286;  // 30 s, then 3 minutes measured (Fastest)
     bool gas = false;                       // a finished refinery on the nearest geyser, with 3 more workers
@@ -31,16 +32,32 @@ struct MiningOptions {
     // lobby or Random gets a random race (from `seed`). Other bases: races[0]. Off: races[0] everywhere.
     bool mapRaces = false;
     uint32_t seed = 0;                      // (mapRaces: the random races)
+    bool continuous = false;                // the editor's mining: it runs until it is stopped (the command line: `frames`)
+    // The bases that mine (the editor's Bases list). startPlayers: a bit for each player (0 to 7) whose start location
+    // mines. placedDepotMask: a bit for each placed depot that mines, in the map's order of the placed depots that are
+    // not near a start location. The bases left out keep their mineral fields (a field does not go to another base).
+    unsigned startPlayers = 0xff, placedDepotMask = ~0u;
 };
+// No base is selected (the editor's Bases list with no check: the game has no base, and that is not an error).
+inline bool miningNoBaseSelected(const MiningOptions& o) {
+    return (!o.startLocations || o.startPlayers == 0) && (!o.placedDepots || o.placedDepotMask == 0) && o.bases.empty();
+}
 struct MiningRun {
     Race race = Terran;
     int workers = 0;
     double mineralsPerMinute = 0, gasPerMinute = 0;
     std::vector<double> tripFrames;  // each field's mean round trip (delivery to delivery), 0: no trip measured
+    // Each field's minerals left: its amount in the map less the minerals mined from it (the simulation's fields do not
+    // run out). Empty: not counted.
+    std::vector<int> fieldMinerals;
+    bool placed = true;  // false: the base has no room for its depot and workers (no numbers)
+    std::vector<double> fieldIncome;    // each field's minerals a game minute after the warm-up (the field mined)
+    std::vector<int> fieldCycleFrames;  // each field's last trip of a worker (delivery to delivery) in frames
 };
 struct MiningBase {
     int x = 0, y = 0;
     bool startLocation = false;
+    int player = -1;  // a start location's player (0 to 11); -1: not a start location
     std::vector<std::pair<int, int>> fields;  // the mineral fields near it, nearest first
     std::vector<MiningRun> runs;
 };
@@ -103,6 +120,49 @@ struct CombatResult {
     int winnerUnit = -1;            // (placed units) the index in `placed` of the last unit left; -1: none
 };
 
+constexpr int kAllPlayers = -2;  // Simulator::vision: what all players see
+
+// A boost search's state (Simulator::boostStatus), all bases together.
+struct BoostStatus {
+    bool running = false, finished = false, exhausted = false;  // exhausted: nothing more to search
+    bool failed = false;                                        // the search stopped on an error (at a base)
+    int found = 0;                                              // the workers that it made faster
+    double seconds = 0, progress = 0;                           // the time it searched; this run's part done (0 to 1)
+};
+// A boost's guide on the map (Simulator::miningGuides). kind 0: a worker's start place (position boost; target: its
+// field); 1: where a worker turns back with its cargo (cargo boost); 2: a cycle's command (cycle boost; stage 1 to the
+// next field, stage 2 back to its own; target: that field). `worker`: an id of the worker (the same for its guides).
+struct MiningGuide {
+    int x = 0, y = 0, targetX = 0, targetY = 0, kind = 0, stage = 0, worker = 0;
+    int type = 7, owner = 0;  // the worker's unit type and player (its ghost on the map)
+    int base = -1;            // its base: the index in miningResult()
+};
+
+// Rush distance (startRush): a worker walks from each start location to each other start location, a game for each
+// route, all at the same time.
+struct RushOptions {
+    std::vector<Race> races = {Terran};  // the workers' race (races[0])
+    // A start location's worker: its player's race in the map (as MiningOptions::mapRaces); off: races[0].
+    bool mapRaces = false;
+    uint32_t seed = 0;
+    // The units that go on each route (units.dat ids; -1: a worker of the race); empty: a worker.
+    std::vector<int> units;
+    // On: one route, from (fromX, fromY) to (toX, toY) (map pixels), in place of the start locations' routes.
+    bool points = false;
+    int fromX = 0, fromY = 0, toX = 0, toY = 0;
+};
+struct RushRoute {
+    int from = 0, to = 0;  // the players of the two start locations (0 to 11); -1: a point (RushOptions::points)
+    int unit = 0;          // the unit that goes (units.dat id)
+    int fromX = 0, fromY = 0, toX = 0, toY = 0;
+    Race race = Terran;
+    int frames = 0;                             // the game frames of the walk, to its end or to where it stopped
+    double distance = 0;                        // the length of the walk (map pixels)
+    bool reached = false, finished = false;     // at the other start location; the walk ended
+    std::vector<std::pair<int, int>> path;      // the worker's places on the way
+    int currentX = 0, currentY = 0;             // the worker's place now (path has a place each 8 pixels)
+};
+
 // A sound of the live game (sfxdata.dat id) where the game would play it: from the scripts (attacks, deaths, hits).
 struct LiveSound {
     int sfx;
@@ -157,6 +217,11 @@ public:
     virtual bool startCombat(const CombatOptions& o, std::string& error) = 0;
     virtual bool startMining(const MiningOptions& o, std::string& error) = 0;
     virtual bool startMap(const MapRunOptions& o, MapRunInfo& info, std::string& error) = 0;
+    virtual bool startRush(const RushOptions& o, std::string& error) {
+        (void)o;
+        error = "Rush distance is not in this simulation";
+        return false;
+    }
     virtual bool live() const = 0;
     // `frames` more frames; false when the game is over (or an error: liveError).
     virtual bool step(int frames) = 0;
@@ -176,6 +241,39 @@ public:
     virtual CombatResult combatResult() const = 0;
     virtual std::vector<MiningBase> miningResult() const = 0;
     virtual std::vector<PlayerState> players() const = 0;  // (mining and Run the map)
+    virtual std::vector<RushRoute> rushResult() const { return {}; }
+    // Mining's boost searches (kind 0 position, 1 cargo, 2 cycle; `seconds` long; again: on from where it stopped).
+    // The game plays on while a search runs; at its end the bases that it made better start again with it.
+    virtual bool startBoost(int kind, double seconds, std::string& error) {
+        (void)kind, (void)seconds;
+        error = "Boost searches are not in this simulation";
+        return false;
+    }
+    virtual BoostStatus boostStatus(int kind) const {
+        (void)kind;
+        return {};
+    }
+    virtual BoostStatus boostStatusForBase(int kind, int base) const {
+        (void)base;
+        return boostStatus(kind);
+    }
+    virtual bool boosting() const { return false; }
+    // A boost turned off: the bases without it (and without the later boosts, which were found with it), from the
+    // game's start.
+    virtual void clearBoost(int kind) { (void)kind; }
+    virtual std::vector<MiningGuide> miningGuides() const { return {}; }
+    // Rush distance: what `player` (a start location's player, 0 to 11; kAllPlayers: all the routes' units) sees now,
+    // as the game's fog of war: each map
+    // tile (row by row, `width` x `height`) 0 not seen yet, 1 seen before, 2 seen now. False: no such game.
+    virtual bool vision(int player, int& width, int& height, std::vector<uint8_t>& tiles) const {
+        (void)player, (void)width, (void)height, (void)tiles;
+        return false;
+    }
+    // The bases that mining uses (MiningOptions: which kinds of base), with each base's race (mapRaces, races[0]).
+    virtual std::vector<MiningBase> miningBases(const MiningOptions& o, std::vector<Race>& races) const {
+        (void)o, races.clear();
+        return {};
+    }
     virtual void stop() = 0;
 };
 

@@ -72,13 +72,13 @@ draw::Bitmap& tilesPixels(uint16_t value, draw::Rect& src) {
     if (mode && (slot.era != app.ed->era() || slot.mode != mode)) {
         std::string err;
         slot.era = app.ed->era(), slot.mode = mode;
-        if (!loadHdTiles(app.ed->gameData(), app.ed->era(), GraphicsQuality::HD2, slot.hd, err, mode == 2)) slot.hd = {};
+        slot.hd = sharedHdTiles(app.ed->gameData(), app.ed->era(), GraphicsQuality::HD2, mode == 2, &err);
     }
     auto [it, fresh] = gTilesArt.pixels.try_emplace(uint16_t(value >> 4));
     draw::Bitmap& b = it->second.bitmap;
     it->second.used = gTilesArt.paints;
     if (fresh) {
-        const HdTiles* hd = mode && !slot.hd.tiles.empty() ? &slot.hd : nullptr;
+        const HdTiles* hd = mode && slot.hd && !slot.hd->tiles.empty() ? slot.hd.get() : nullptr;
         std::vector<uint16_t> row(16);
         for (int s = 0; s < 16; ++s) row[size_t(s)] = uint16_t((value & 0xFFF0) | s);
         const Sprite pic = mapTilesPicture(app.ed->tileset(), row, 16, 0, 0, 16, 1, hd);
@@ -133,6 +133,17 @@ struct TilesScope {
     TilesScope& operator=(const TilesScope&) = delete;
 };
 
+// A terrain or tile in the mask: its frame, and an M in the corner (the color alone is not enough).
+void maskMarker(draw::Canvas& c, const draw::Rect& r) {
+    c.frame({r.left + 1, r.top + 1, r.right - 1, r.bottom - 1}, kWarn, std::max(2, scale(2)));
+    const int e = std::min({scale(14), r.right - r.left, r.bottom - r.top});
+    const draw::Rect m{r.right - e, r.top, r.right, r.top + e};
+    c.fill(m, kWarn);
+    const draw::Font of = c.setFont(c.font({draw::Face::Ui, scale(11)}));
+    c.text(m, L"M", kBg, draw::kMiddle | draw::kCenter);
+    c.setFont(of);
+}
+
 class TilesGridView final : public draw::View {
 public:
     TilesView* data = &gTilesDocked;  // its tiles (the panel that holds it binds them)
@@ -157,17 +168,7 @@ public:
     // The window's bar (the Win32 program's grid window): a line is 36 px, a page the visible height.
     bool vscroll(int code, int pos, int track, int page) override {
         const TilesScope scope = here();
-        switch (code) {
-        case 0: pos -= scale(36); break;  // SB_LINEUP
-        case 1: pos += scale(36); break;  // SB_LINEDOWN
-        case 2: pos -= page; break;       // SB_PAGEUP
-        case 3: pos += page; break;       // SB_PAGEDOWN
-        case 4:                           // SB_THUMBPOSITION
-        case 5: pos = track; break;       // SB_THUMBTRACK
-        case 6: pos = 0; break;           // SB_TOP
-        case 7: pos = gTiles->contentH; break;  // SB_BOTTOM
-        default: return false;
-        }
+        if (!kitpaint::scrollRequest(code, pos, scale(36), page, track)) return false;
         tilesScrollTo(pos);
         return true;
     }
@@ -219,7 +220,8 @@ public:
 class TilesPanelView final : public draw::View {
 public:
     TilesPanelView() {
-        search_.setPlaceholder(L"Search tiles: group number, terrain, doodad");
+        search_.setPlaceholder(L"Search tiles");
+        search_.setTip(L"Search tiles by their group number, terrain or doodad");
         search_.onChange = [this] {
             const TilesScope scope = here();
             gTiles->search = search_.text(), gTiles->scroll = 0, tilesRebuild();
@@ -514,7 +516,7 @@ void tilesSetChosen(std::vector<uint16_t> chosen) {
 // A selection made in the grid: the Brush places it (a stamp, or the one tile).
 void tilesChosenDone() {
     if (tilesStampOn()) return tilesStampChosen();
-    if (gTiles->picked < 0) return setMessage(L"No tiles are selected. Select tiles in the Tiles list");
+    if (gTiles->picked < 0) return setMessage(L"No tiles are selected. Select tiles in the Tiles list.");
     tilesToBrush();
     setMessage(L"Placing " + tilesValueLabel(gTiles->picked) + L": click or drag to place it (the brush's size and shape)");
     appState().dirty = true;
@@ -550,6 +552,7 @@ void TilesGridView::boxSelect() {
 }
 
 void TilesGridView::paint(draw::Canvas& c) {
+    const MutedAccent muted(state && state != gActivePanel);  // (no focus: gray)
     const TilesScope scope = here();
     tilesFresh();
     tilesPixelsTrim();
@@ -566,6 +569,7 @@ void TilesGridView::paint(draw::Canvas& c) {
         const int nominal = gTiles->listW - (kTilesPerRow - 1);
         int whole = -1;  // (the first tile drawn sets it: the picture's size is the art's)
         std::vector<std::pair<draw::Rect, uint16_t>> marks;  // the outlines go over the tiles next to them: after them
+        std::vector<draw::Rect> masked;  // (in the mask: Alt+click)
         for (int row = firstRow; row <= lastRow; ++row)
             for (int col = 0; col < kTilesPerRow; ++col) {
                 const size_t k = size_t(row) * size_t(kTilesPerRow) + size_t(col);
@@ -589,6 +593,7 @@ void TilesGridView::paint(draw::Canvas& c) {
                 }
                 const bool sel = v == gTiles->picked || (gTiles->chosen.size() > 1 && std::find(gTiles->chosen.begin(), gTiles->chosen.end(), v) != gTiles->chosen.end());
                 if (sel || v == gTiles->hover) marks.push_back({cell, v});  // (a null tile has no frame: 1 px between all tiles)
+                if (std::ranges::find(app.ed->tileMask(), uint16_t(v)) != app.ed->tileMask().end()) masked.push_back(cell);
             }
         // The selection: an accent frame on the gaps around the tile and its edge; the tile under the mouse: a line on
         // the gaps around it.
@@ -598,6 +603,7 @@ void TilesGridView::paint(draw::Canvas& c) {
             if (sel) c.frame(around, kAccent, std::max(2, scale(2)));
             else c.frame(around, kBorderStrong, 1);
         }
+        for (const draw::Rect& cell : masked) maskMarker(c, cell);  // (inside the tile: the selection's frame is round it)
         c.popClip();
         if (gTiles->values.empty()) c.text({scale(8), scale(8), w - scale(8), viewH}, shellTr(L"None"), kDim, draw::kLeft);
     }
@@ -609,7 +615,7 @@ void TilesGridView::paint(draw::Canvas& c) {
     // The tile under the mouse (or the picked one).
     c.fill({0, viewH, w, h}, kCtl);
     const int show = gTiles->hover >= 0 ? gTiles->hover : gTiles->picked;
-    const std::wstring name = !app.ed || !app.ed->isOpen() ? L"" : show >= 0 ? tilesValueLabel(show) : L"Click a tile to place it";
+    const std::wstring name = !app.ed || !app.ed->isOpen() ? L"" : show >= 0 ? tilesValueLabel(show) : L"";
     c.text({scale(6), viewH, w - scale(4), h}, name, show >= 0 ? kText : kDim, draw::kMiddle | draw::kEllipsis);
 }
 
@@ -622,6 +628,14 @@ bool TilesGridView::mouse(const draw::MouseEvent& e) {
     case draw::MouseKind::Pinch: case draw::MouseKind::SmartZoom: case draw::MouseKind::Swipe: return false;
     case draw::MouseKind::Wheel:
         if (e.horizontal) return false;
+        if (e.mods & draw::kCtrl) {  // Ctrl+wheel: bigger or smaller tiles; a row keeps 16 tiles, so the side bar grows or shrinks
+            int& side = gDock.toolsRight[int(Mode::Terrain)] ? gDock.rightW : gDock.leftW;
+            const int was = side;
+            const int steps = ctrlWheelSteps(e.wheel);
+            side = std::clamp(side + 32 * steps, kMinSideW, kMaxSideW);  // (2 px more for each of the 16 tiles)
+            if (side != was) saveDock(), shellRelayout();
+            return true;
+        }
         tilesScrollTo(gTiles->scroll - int(draw::wheelDistance(e, float(scale(90)))));
         return true;
     case draw::MouseKind::Move: {
@@ -641,6 +655,10 @@ bool TilesGridView::mouse(const draw::MouseEvent& e) {
     case draw::MouseKind::Down:
     case draw::MouseKind::DoubleClick: {
         if (e.button != 0) return e.button == 1;
+        if ((e.mods & draw::kAlt) && !gTiles->stamps) {  // Alt: the tile goes into the mask, or out of it (tilesMaskToggle)
+            if (const int v = hit(e.pt.x, e.pt.y); v >= 0 && appState().ed) tilesMaskToggle({uint16_t(v)}), invalidate();
+            return true;
+        }
         if (appState().mode != Mode::Terrain) {  // (the list of Terrain's in another mode: a pick goes to Terrain, as a palette's)
             const int v = hit(e.pt.x, e.pt.y);
             if (v < 0) return true;
@@ -700,29 +718,40 @@ bool TilesGridView::mouse(const draw::MouseEvent& e) {
     return false;
 }
 
+void shellMenu(draw::View& from, const MenuModel& m, const std::wstring& on, std::function<void(int)> pick);  // (sdl_panels.inc)
 void TilesGridView::favoritesMenu(int v) {
     const TilesScope scope = here();
     std::vector<uint16_t> which{uint16_t(v)};
     if (gTiles->chosen.size() > 1 && std::find(gTiles->chosen.begin(), gTiles->chosen.end(), uint16_t(v)) != gTiles->chosen.end()) which = gTiles->chosen;
     const int era = appState().ed->era();
-    auto& fav = tilesFavorites(era);
+    const auto& fav = tilesFavorites(era);
     const bool in = std::find(fav.begin(), fav.end(), uint16_t(v)) != fav.end();
     const std::wstring n = which.size() > 1 ? L" (" + std::to_wstring(which.size()) + L" tiles)" : L"";
-    const int pick = shellContextMenu({(in ? L"Remove from favorites" : L"Add to favorites") + n, L"Show the favorites",
-                                       paletteFloats(Mode::Terrain) ? L"Dock in the side bar" : L"Make floating"});
-    if (pick == 3) return shellFloatPalette(Mode::Terrain, !paletteFloats(Mode::Terrain));
-    if (pick == 1) {
-        for (uint16_t t : which) {
-            const auto it = std::find(fav.begin(), fav.end(), t);
-            if (in && it != fav.end()) fav.erase(it);
-            else if (!in && it == fav.end()) fav.push_back(t);
+    MenuModel m;
+    m.push_back(menuItem(1, (in ? L"Remove from &favorites" : L"Add to &favorites") + n));
+    m.push_back(menuItem(2, L"&Show the favorites"));
+    m.push_back(menuSeparator());
+    m.push_back(menuItem(4, (tilesMaskHas(which) ? L"Remove from the &mask" : L"Add to the &mask") + n, L"Alt+click"));
+    m.push_back(menuSeparator());
+    m.push_back(menuItem(3, paletteFloats(Mode::Terrain) ? L"&Dock in the side bar" : L"Make f&loating"));
+    shellMenu(*this, m, L"the Tiles list", [this, which, in, era](int pick) {
+        const TilesScope scope = here();  // (the pick runs later: this panel's tiles again)
+        if (pick == 3) shellFloatPalette(Mode::Terrain, !paletteFloats(Mode::Terrain));
+        else if (pick == 4) tilesMaskToggle(which);
+        else if (pick == 1) {
+            auto& f = tilesFavorites(era);
+            for (uint16_t t : which) {
+                const auto it = std::find(f.begin(), f.end(), t);
+                if (in && it != f.end()) f.erase(it);
+                else if (!in && it == f.end()) f.push_back(t);
+            }
+            tilesSaveFavorites(era);
+            setMessage(std::wstring(in ? L"Removed from the favorites: " : L"Added to the favorites: ") + std::to_wstring(which.size()) +
+                       (which.size() == 1 ? L" tile" : L" tiles") + L". The Favorites filter shows them.");
+            if (gTiles->filter < int(gTiles->filters.size()) && gTiles->filters[size_t(gTiles->filter)].kind == 5) tilesRebuild();
+        } else if (pick == 2) {
+            for (size_t i = 0; i < gTiles->filters.size(); ++i)
+                if (gTiles->filters[i].kind == 5) tilesSetFilter(int(i));
         }
-        tilesSaveFavorites(era);
-        setMessage(std::wstring(in ? L"Removed from the favorites: " : L"Added to the favorites: ") + std::to_wstring(which.size()) +
-                   (which.size() == 1 ? L" tile" : L" tiles") + L". The Favorites filter shows them.");
-        if (gTiles->filter < int(gTiles->filters.size()) && gTiles->filters[size_t(gTiles->filter)].kind == 5) tilesRebuild();
-    } else if (pick == 2) {
-        for (size_t i = 0; i < gTiles->filters.size(); ++i)
-            if (gTiles->filters[i].kind == 5) tilesSetFilter(int(i));
-    }
+    });
 }

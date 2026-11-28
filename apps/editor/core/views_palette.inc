@@ -9,6 +9,8 @@
 struct PaletteGridView : draw::View {
     std::vector<PaletteRow> rows;
     int pinned = 0;            // rows 1 to pinned are the pinned doodads' copies
+    kitui::ItemDrag pinDrag_;  // a pinned doodad's drag (its row), among the pins
+    int pinTo_ = -1;           // ... the pinned row it goes to
     Mode mode = Mode::Units;   // the mode of the rows (their pictures are of it)
     bool second = false;       // the second palette: no pick of its own shows (its picks are its own list)
     std::vector<int>* chosen = nullptr;  // the picks it shows (the first palette: the shell's; the second: its own)
@@ -16,6 +18,8 @@ struct PaletteGridView : draw::View {
     std::wstring searchWords;  // the search's text (lower case): its words are in the accent in a list
     // The item's picture in `box` (false: none; a terrain then gets an empty swatch).
     std::function<bool(draw::Canvas&, Mode, int value, bool sprites, draw::Rect box)> picture;
+    // The paint's time for new pictures: start (true), end (false; true back: pictures are left, the view paints again).
+    std::function<bool(bool start)> pictureBudget;
     // A left click on an item (row index), with the keys held.
     std::function<void(int row, unsigned mods)> picked;
     // A right click (the row under it, or -1), at `pt` (the view's coordinates).
@@ -25,7 +29,10 @@ struct PaletteGridView : draw::View {
         add(bar_, draw::Rect{});
         bar_.onScroll = [this](int p) { scrollTo(p); };
     }
-    ~PaletteGridView() override { remove(bar_); }
+    ~PaletteGridView() override {
+        if (againTimer_ && againHost_) againHost_->cancelTimer(againTimer_);  // (the host the timer is on: a floating palette has left it by now)
+        remove(bar_);
+    }
 
     const PaletteView* ownView = nullptr;  // a palette panel's own view (else the mode's: gViewByMode)
     const PaletteView& view() const { return ownView ? *ownView : gViewByMode[int(mode)]; }
@@ -66,15 +73,40 @@ struct PaletteGridView : draw::View {
     int rowAt(draw::Point p) const {
         if (p.y >= height() - paletteFooterHeight(view()) || (bar_.shown() && p.x >= bar_.frame().left)) return -1;
         const draw::Point at{p.x, p.y + scroll_};
-        for (size_t i = 0; i < rows.size() && i < rects_.size(); ++i)
+        // (paletteLayout's rows go down: their tops and bottoms do not get smaller; the first row under the point, then
+        // the cells of its line)
+        const size_t n = std::min(rows.size(), rects_.size());
+        const auto first = std::partition_point(rects_.begin(), rects_.begin() + std::ptrdiff_t(n), [&](const draw::Rect& r) { return r.bottom <= at.y; });
+        for (size_t i = size_t(first - rects_.begin()); i < n && rects_[i].top <= at.y; ++i)
             if (rows[i].value >= 0 && rects_[i].contains(at)) return int(i);
         return -1;
     }
     // The content's place of row `i` (before scrolling), for the View menu's sections.
     draw::Rect rowRect(int i) const { return i >= 0 && i < int(rects_.size()) ? rects_[size_t(i)] : draw::Rect{}; }
+    // The middle of the item labelled `label` in the view's coordinates (a snapshot's click: --click pal=<label>);
+    // false: no such item, or it does not show.
+    bool itemCenter(const std::wstring& label, draw::Point& at) const {
+        const int viewH = height() - paletteFooterHeight(view());
+        for (size_t i = 0; i < rows.size() && i < rects_.size(); ++i)
+            if (rows[i].value >= 0 && rows[i].label == label) {
+                const draw::Rect& r = rects_[i];
+                at = {(r.left + r.right) / 2, (r.top + r.bottom) / 2 - scroll_};
+                return at.y >= 0 && at.y < viewH && (!bar_.shown() || at.x < bar_.frame().left);
+            }
+        return false;
+    }
 
     void resized() override { layout(); }
     void paint(draw::Canvas& c) override {
+        if (pictureBudget) pictureBudget(true);
+        struct BudgetEnd {  // (at each way out of the paint: the pictures left come in a next frame)
+            PaletteGridView& v;
+            ~BudgetEnd() {
+                if (v.pictureBudget && v.pictureBudget(false) && v.host() && !v.againTimer_)
+                    v.againHost_ = v.host(), v.againTimer_ = v.host()->timer(1, [&v = v] { v.againTimer_ = 0, v.againHost_ = nullptr, v.invalidate(); });
+            }
+        } budgetEnd{*this};
+        const MutedAccent muted(state && state != gActivePanel);  // (no focus: gray)
         const PanelScope scope(state);  // (its panel's picks)
         const bool own = state != nullptr;
         const std::vector<int>* chosen = own ? &shellPaletteChosen() : this->chosen;
@@ -85,11 +117,12 @@ struct PaletteGridView : draw::View {
         c.pushClip({0, 0, width(), viewH});
         const bool units = app.ed && mode != Mode::Locations;  // the picked item shows
         const int pick = second && !own ? -1 : app.palette;
-        std::vector<std::wstring> words;
-        {
+        if (wordsOf_ != searchWords) {  // (the search's words: once for each search, not at each paint)
+            wordsOf_ = searchWords, words_.clear();
             std::wistringstream in(searchWords);
-            for (std::wstring w; in >> w;) words.push_back(w);
+            for (std::wstring w; in >> w;) words_.push_back(w);
         }
+        const std::vector<std::wstring>& words = words_;
         for (size_t i = 0; app.ed && i < rows.size() && i < rects_.size(); ++i) {
             const PaletteRow& e = rows[i];
             draw::Rect r = rects_[i];
@@ -107,7 +140,13 @@ struct PaletteGridView : draw::View {
             const bool isPick = (units && e.value == pick) || (locs && e.value == app.ed->selectedLocation());
             const bool isChosen = (units && chosen && std::find(chosen->begin(), chosen->end(), e.value) != chosen->end()) ||
                                   (locs && app.ed->locationSelected(e.value));
-            if (isPick || isChosen || int(i) == hover_) {
+            // (a tool that does not use the pick, Bridge, Ramp, Jumble: the pick shows faded, a frame only)
+            const bool faded = mode == Mode::Terrain && terrainToolIgnoresPick(app.toolByMode[int(Mode::Terrain)]) && (isPick || isChosen);
+            if (faded) {
+                const draw::Rect f{r.left + 1, r.top + 1, r.right - 1, r.bottom - 1};
+                if (int(i) == hover_) c.fill(f, kRowHot);
+                c.frame(f, kBorder, scale(1));
+            } else if (isPick || isChosen || int(i) == hover_) {
                 const draw::Rect f{r.left + 1, r.top + 1, r.right - 1, r.bottom - 1};
                 if (isPick) kitpaint::drawListRow(c, f, true, false);
                 else c.fill(f, isChosen ? kSel : kRowHot);
@@ -115,11 +154,7 @@ struct PaletteGridView : draw::View {
                 if (isChosen && units && chosen->size() > 1) c.frame(f, kAccentBright, scale(2));
             }
             if (pinned && i >= 1 && i <= size_t(pinned)) {  // a pinned doodad's copy at the top: the pin at its right
-                draw::FontDesc glyphs;
-                glyphs.face = draw::Face::Glyphs, glyphs.px = scale(11);
-                const draw::Font of = c.setFont(c.font(glyphs));
-                c.text({r.right - scale(22), r.top, r.right - scale(6), r.bottom}, L"\xE718", kDim, draw::kRight | draw::kMiddle);
-                c.setFont(of);
+                c.icon({r.right - scale(22), r.top, r.right - scale(6), r.bottom}, int(UiIcon::Pin), kDim, scale(16));
             }
             draw::Rect box = r;
             if (v.grid) box = {r.left + scale(3), r.top + scale(3), r.right - scale(3), r.bottom - scale(3)};
@@ -127,13 +162,17 @@ struct PaletteGridView : draw::View {
                 const int bw = (r.bottom - r.top) * (mode == Mode::Terrain ? 2 : 1);
                 box = {r.left + scale(4), r.top + scale(2), r.left + scale(4) + bw, r.bottom - scale(2)};
             }
-            const bool drawn = picture && picture(c, mode, e.value, v.grid && v.sprites, box);
+            if (v.grid && !(isPick || isChosen || int(i) == hover_))  // (a grid: each cell a quiet tile, so the pictures of any shape sit in a grid)
+                c.roundBox({r.left + scale(2), r.top + scale(2), r.right - scale(2), r.bottom - scale(2)}, kCtl, draw::kNone, float(scale(4)));
+            const bool drawn = picture && picture(c, mode, e.value, v.sprites, box);  // (sprites: units only, a list or a grid)
             if (!drawn && mode == Mode::Terrain) c.roundBox(box, draw::rgb(6, 6, 10), kBorder, float(scale(3)));  // nothing to show (Space): an empty swatch
             if (!v.grid) {
                 const draw::Rect t{box.right + scale(8), r.top, r.right - scale(4), r.bottom};
                 if (words.empty()) c.text(t, e.label, kText, draw::kMiddle | draw::kEllipsis);
                 else drawMatched(c, t, e.label, words, kText);
             }
+            if (mode == Mode::Terrain && app.ed && std::ranges::find(app.ed->terrainMask(), uint16_t(e.value)) != app.ed->terrainMask().end())
+                maskMarker(c, r);  // (in the mask: paletteMaskToggle)
         }
         if (app.ed && rows.empty())  // nothing agrees with the search: only None, dim, where the first row goes
             c.text({scale(6), 0, width() - scale(6), scale(30)}, L"None", kDim, draw::kMiddle);
@@ -142,6 +181,11 @@ struct PaletteGridView : draw::View {
             r.top -= scroll_, r.bottom -= scroll_;
             paintFocusOutline(c, {r.left + 1, r.top + 1, r.right - 1, r.bottom - 1});
         }
+        if (pinDrag_.dragging() && pinTo_ >= 1 && pinTo_ != pinDrag_.item) {  // a pin's drag: the line where it goes
+            draw::Rect r = rowRect(pinTo_);
+            r.top -= scroll_, r.bottom -= scroll_;
+            kitpaint::drawDropLine(c, r.left, r.right, pinTo_ < pinDrag_.item ? r.top + scale(1) : r.bottom - scale(1));
+        }
         c.popClip();
         if (const int fh = paletteFooterHeight(v)) {  // grid: the hovered (or picked) item's name
             draw::Rect f{0, viewH, width(), viewH + fh};
@@ -149,16 +193,31 @@ struct PaletteGridView : draw::View {
             const int show = hover_ >= 0 && hover_ < int(rows.size()) ? rows[size_t(hover_)].value : units ? pick : -1;
             f.left += scale(6);
             if (app.ed && show >= 0) c.text(f, paletteItemNameOf(mode, show), kText, draw::kMiddle | draw::kEllipsis);  // (the rows' mode: GitHub #101)
+            else if (app.ed) {  // (nothing under the mouse or picked: how many the grid has, dim)
+                size_t n = 0;
+                for (size_t k = 0; k < rows.size(); ++k) n += rows[k].value >= 0 && !(pinned && k >= 1 && k <= size_t(pinned));
+                static const wchar_t* const kinds[] = {L" terrains", L" units", L" doodads", L" locations", L" sprites", L" layers"};
+                c.text(f, std::to_wstring(n) + tr(kinds[std::clamp(int(mode), 0, 5)]), kFaint, draw::kMiddle | draw::kEllipsis);
+            }
         }
     }
     bool mouse(const draw::MouseEvent& e) override {
         // A press makes its panel the active one (another mode's list in the side bar: its pick does, as the side bar's
-        // layout follows the mode).
-        if (e.kind == draw::MouseKind::Down && state && state != gActivePanel && (state->mode == appState().mode || !isDockedPanel(state))) activatePanel(state);
+        // layout follows the mode). A left press under its items, where no pick is, does it too, and ends there: the
+        // side bar's lists then show other modes, so the press would pick in the list that is now here.
+        if (e.kind == draw::MouseKind::Down && state && state != gActivePanel) {
+            if (state->mode == appState().mode || !isDockedPanel(state)) activatePanel(state);
+            else if (e.button == 0 && (rows.empty() || e.pt.y + scroll_ >= rowRect(int(rows.size()) - 1).bottom))
+                return activatePanel(state), invalidate(), true;
+        }
         switch (e.kind) {
         case draw::MouseKind::Move: {
             const int h = rowAt(e.pt);
             if (h != hover_) hover_ = h, invalidate();
+            if (pinDrag_.item >= 0 && pinDrag_.move(*this, e.pt)) {  // a pin's drag: the pinned row it goes to
+                const int to = std::clamp(h >= 1 && h <= pinned ? h : e.pt.y + scroll_ < rowRect(1).top ? 1 : pinned, 1, std::max(1, pinned));
+                if (to != pinTo_) pinTo_ = to, invalidate();
+            }
             return true;
         }
         case draw::MouseKind::Leave:
@@ -166,6 +225,18 @@ struct PaletteGridView : draw::View {
             return true;
         case draw::MouseKind::Wheel:
             if (e.horizontal) return false;
+            if (e.mods & draw::kCtrl) {  // Ctrl+wheel: the items' size, in steps of 10 % (the View menu's sizes are 100, 150 and 200 %)
+                PaletteView& v = ownView ? const_cast<PaletteView&>(*ownView) : gViewByMode[int(mode)];
+                const int top = rowAt({e.pt.x, 0});  // (the row at the top stays at the top)
+                const int steps = ctrlWheelSteps(e.wheel);
+                if (steps && paletteZoomStep(v, steps)) {
+                    layout();
+                    if (top >= 0) scrollTo(rowRect(top).top);
+                    invalidate();
+                    shellStatusChanged();
+                }
+                return true;
+            }
             scrollTo(scroll_ - int(std::lround(draw::wheelDistance(e, float(scale(90))))));
             return true;
         case draw::MouseKind::Down:
@@ -175,15 +246,31 @@ struct PaletteGridView : draw::View {
             keys_.pressed();
             if (h >= 0) keys_.at = h;
             if (h >= 0 && picked) picked(h, e.mods);
+            // (a pinned doodad's copy at the top: a drag moves it among the pins, as Move up and Move down)
+            if (e.kind == draw::MouseKind::Down && mode == Mode::Doodads && pinned > 1 && h >= 1 && h <= pinned) pinDrag_.press(*this, h, e.pt), pinTo_ = h;
             invalidate();
             return true;
         }
         case draw::MouseKind::Up:
+            if (e.button == 0 && pinDrag_.item >= 0) {
+                const bool dragged = pinDrag_.dragging();
+                const int from = pinDrag_.release(*this, e.pt), to = std::exchange(pinTo_, -1);
+                if (dragged && from >= 1 && to >= 1 && to != from && from < int(rows.size())) {
+                    const int value = rows[size_t(from)].value;
+                    const std::vector<uint16_t> shown = paletteShownDoodads(rows);
+                    doodadPinMoveBy(value, to - from, shown);
+                }
+                invalidate();
+                return true;
+            }
             if (e.button != 1) return false;
             if (context) context(rowAt(e.pt), e.pt);
             return true;
         default: return false;
         }
+    }
+    void captureLost() override {
+        if (pinDrag_.armed()) pinDrag_.cancel(*this), pinTo_ = -1, invalidate();
     }
     std::wstring tip(draw::Point p) override {  // (Report feedback names the entry under the mouse)
         const int h = rowAt(p);
@@ -239,6 +326,8 @@ struct PaletteGridView : draw::View {
     std::wstring focusedItem() const override { return isItem(keys_.at) ? rows[size_t(keys_.at)].label : std::wstring(); }
 
 private:
+    int againTimer_ = 0;  // (pictures left by a paint: the timer of the next one)
+    draw::Host* againHost_ = nullptr;  // (the host that timer is on)
     int px(int v100) const { return scale(v100); }
     bool isItem(int i) const { return i >= 0 && i < int(rows.size()) && i < int(rects_.size()) && rows[size_t(i)].value >= 0; }
     // The next item after row `i` (dir -1: before it), or -1.
@@ -271,14 +360,16 @@ private:
     kit::ScrollBar bar_{kit::Axis::Vertical};
     std::vector<draw::Rect> rects_;
     int scroll_ = 0, contentH_ = 0, hover_ = -1;
+    std::wstring wordsOf_;  // (paint: the search that words_ has the words of)
+    std::vector<std::wstring> words_;
 };
 
 // The pie palette's ring (core/palette_view.inc: pieTerrains, pieSliceAt): ringSize() px wide, the ring at the top
 // (its middle ringSize() / 2 down) and a row for the name under it; the ring is wider with more terrains (radius). Its slices go clockwise from the top, each filled
 // with its terrain's picture (the host's: 8 x 8 tiles), all at one size (32 px a tile), and a terrain that stands on
 // another ("X (Y)") has Y as a band at the slice's outer end; the hot one has an accent rim. Each slice has its terrain's name when every
-// name fits in its slice; the row under the ring has the hot slice's name (or what letting go does). The mouse over it
-// picks the hot slice.
+// name fits in its slice; the row under the ring has the hot slice's name (or what letting go does). While it shows, it has the
+// mouse (the host's capture): the mouse's direction from the middle picks the hot slice, anywhere on the screen.
 struct PieView : draw::View {
     std::vector<uint16_t> items;
     int hot = -1;
@@ -300,8 +391,13 @@ struct PieView : draw::View {
         if (h != hot) hot = h, invalidate();
     }
     std::function<void()> onClick;  // a left click: the slice under it is picked (the ring opened from the menu)
+    std::function<void()> onCancel;  // another button, or the capture went away: the ring closes with no change
+    void captureLost() override {
+        if (shown() && onCancel) onCancel();
+    }
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind == draw::MouseKind::Down && e.button == 0 && onClick) return track(e.pt), onClick(), true;
+        if (e.kind == draw::MouseKind::Down && onCancel) return onCancel(), true;
         if (e.kind != draw::MouseKind::Move) return false;
         track(e.pt);
         return true;

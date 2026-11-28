@@ -34,6 +34,7 @@ Section* onlySection(Chk& chk, SectionName name) {
 
 bool DoodadTypes::load(const GameData& data, const Tileset& ts, uint16_t era, std::string& error) {
     types_.clear();
+    byId_.clear();
     Bytes dd;
     data.readFile(std::string("TileSet\\") + tilesetName(era) + "\\dddata.bin", dd, error);
     error.clear();  // optional: without it doodads simply have no terrain requirements
@@ -44,10 +45,13 @@ bool DoodadTypes::load(const GameData& data, const Tileset& ts, uint16_t era, st
         for (int e = 0; e < 4; ++e) k ^= uint64_t(tg.edges[size_t(e)]) * (0x9E3779B97F4A7C15ull >> (e * 7)) + uint64_t(e);
         ground->piece.push_back(k);
     }
-    // Doodad CV5 groups: index >= 1024, type 1. edges[0] = overlay sprite, edges[2] = group string,
-    // extra[0] = doodad id, extra[1] = width, extra[2] = height. The first group of an id is row 0.
+    // Doodad CV5 groups: type 1. Most are at index 1024 and after; SC:R's newer doodads are in the free groups before
+    // 1024 (Space Platform 373-391 at 933-1023, Desert 351-403, Twilight 296-342), so all groups are read.
+    // edges[0] = overlay sprite (a unit when the flags have 0x2000 and not 0x1000; the flags' high byte is
+    // groundHeight), edges[2] = group string, extra[0] = doodad id, extra[1] = width, extra[2] = height. The first
+    // group of an id is row 0.
     std::map<uint16_t, size_t> index;
-    for (size_t g = 1024; g < ts.groups.size(); ++g) {
+    for (size_t g = 0; g < ts.groups.size(); ++g) {
         const TileGroup& tg = ts.groups[g];
         if (tg.type != 1) continue;
         uint16_t id = tg.extra[0];
@@ -56,6 +60,7 @@ bool DoodadTypes::load(const GameData& data, const Tileset& ts, uint16_t era, st
         t.id = id;
         t.firstGroup = uint16_t(g);
         t.overlaySprite = tg.edges[0];
+        t.overlayUnit = t.overlaySprite && (tg.groundHeight & 0x30) == 0x20;
         t.groupString = tg.edges[2];
         t.width = std::min<uint16_t>(tg.extra[1], 16);
         t.height = std::min<uint16_t>(tg.extra[2], 16);
@@ -66,18 +71,24 @@ bool DoodadTypes::load(const GameData& data, const Tileset& ts, uint16_t era, st
                 for (int c = 0; c < t.width; ++c) t.required[size_t(r) * t.width + c] = readU16(dd, id * 512 + (r * t.width + c) * 2);
         for (int r = 0; r < t.height && size_t(g) + r < ts.groups.size(); ++r)
             for (int c = 0; c < t.width; ++c) t.inPalette |= ts.groups[g + size_t(r)].megatiles[size_t(c)] != 0;
+        // A cell the doodad puts no tile on (a ramp end's empty corner) needs nothing: dddata.bin names a group there,
+        // but the map keeps its own tile, and Blizzard's maps have other terrain there (all the doodads of Blizzard's
+        // maps that did not fit failed on such cells only).
+        for (int r = 0; r < t.height; ++r)
+            for (int c = 0; c < t.width; ++c)
+                if (size_t(g) + r >= ts.groups.size() || !ts.groups[g + size_t(r)].megatiles[size_t(c)]) t.required[size_t(r) * t.width + c] = 0;
         t.inPalette = t.inPalette && t.groupString != 0;
         t.ground = ground;
         index[id] = types_.size();
         types_.push_back(std::move(t));
     }
+    byId_.assign(index.empty() ? 0 : size_t(index.rbegin()->first) + 1, kNone);
+    for (const auto& [id, i] : index) byId_[id] = uint32_t(i);
     return true;
 }
 
 const DoodadType* DoodadTypes::find(uint16_t id) const {
-    for (const auto& t : types_)
-        if (t.id == id) return &t;
-    return nullptr;
+    return id < byId_.size() && byId_[id] != kNone ? &types_[byId_[id]] : nullptr;
 }
 
 std::vector<Doodad> readDoodads(const Chk& chk) {
@@ -143,7 +154,8 @@ bool doodadFits(const Chk& chk, const DoodadType& type, int tileX, int tileY, bo
     // The top row of a doodad taller than one row is not checked: it draws over the ground above the doodad (a cliff's
     // high ground), and the game's own maps put it over other tiles than dddata.bin names (an Ice cliff's top row on
     // plain high snow, where it names the cliff's edge: such cliffs fit nowhere else). With it, 95 % of the doodads on
-    // Blizzard's maps fit, against 73 % when it is checked.
+    // Blizzard's maps fit, against 73 % when it is checked. The cells a doodad puts no tile on need nothing (load):
+    // then 98 % of the taller doodads fit (tools/probes/doodad_needs).
     for (int r = type.height > 1 ? 1 : 0; r < type.height; ++r)
         for (int c = 0; c < type.width; ++c) {
             const size_t cell = size_t(r) * type.width + c;
@@ -205,7 +217,7 @@ bool placeDoodad(Chk& chk, const DoodadType& type, const Tileset& ts, int tileX,
         writeDoodads(chk, dds);
     }
     if (type.overlaySprite) {
-        const MapSprite sp{type.overlaySprite, d.x, d.y, owner, 0, SpriteFlag::DrawAsSprite};
+        const MapSprite sp{type.overlaySprite, d.x, d.y, owner, 0, type.overlayFlags()};
         if (Section* thg2 = onlySection(chk, "THG2"); thg2 && thg2->data.size() % 10 == 0) {
             appendU16(thg2->data, sp.id);
             appendU16(thg2->data, sp.x);

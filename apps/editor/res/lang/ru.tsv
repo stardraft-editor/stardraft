@@ -5,7 +5,6 @@ Large	Крупный
 Huge	Огромный
 GridX	Сетка X
 GridY	Сетка Y
-&Clear list	&Очистить список
 None	Нет
 Terrain	Местность
 Units	Юниты
@@ -16,7 +15,6 @@ Brush	Кисть
 Spray	Спрей
 Fill	Заливка
 Replace (click terrain)	Замена (клик по местности)
-Select / copy	Выбор / копирование
 Place / select	Размещение / выбор
 Replace (click unit)	Замена (клик по юниту)
 Place	Размещение
@@ -74,8 +72,8 @@ Select the StarCraft: Remastered folder. It contains .build.info.	Выберит
 Not a StarCraft: Remastered folder	Это не папка StarCraft: Remastered
 Could not read the game data in this folder:\r\n	Не удалось прочитать данные игры в этой папке:\r\n
 StarCraft folder	Папка StarCraft
-StarDraft 2 uses this folder after the next start:\r\n	StarDraft 2 будет использовать эту папку после следующего запуска:\r\n
-\r\nTo use it now, restart StarDraft 2.	\r\nЧтобы использовать её сейчас, перезапустите StarDraft 2.
+The new folder applies after a restart:	Новая папка применяется после перезапуска:
+To use it now, restart StarDraft 2.	Чтобы использовать её сейчас, перезапустите StarDraft 2.
 Start	Запуск
 Untitled 	Без названия 
  (project)	 (проект)
@@ -85,7 +83,7 @@ Moved the tab "	Перемещена вкладка "
 (older lines dropped)\r\n	(старые строки удалены)\r\n
 ERROR  	ОШИБКА  
 Log	Журнал
-Build needs an EUD project. Use File > Project > New project or Open project.	Для сборки нужен проект EUD. Используйте Файл > Проект > Новый проект или Открыть проект.
+Build needs an EUD project. Use File > Project > New EUD project or Open project.	Для сборки нужен проект EUD. Используйте Файл > Проект > Новый проект EUD или Открыть проект.
 A build is already running	Сборка уже выполняется
 StarCraft will not start this map:\r\n\r\n	StarCraft не запустит эту карту:\r\n\r\n
 \r\nTo set the players, use Players and forces on the Properties page. Build the map anyway?	\r\nЧтобы задать игроков, используйте раздел «Игроки и силы» на странице «Свойства». Всё равно собрать карту?
@@ -103,8 +101,8 @@ the project file	файл проекта
 the map you edit here (Brood War format)	карта, которую вы редактируете здесь (формат Brood War)
 euddraft's build file: Build writes it	файл сборки euddraft: его записывает «Сборка»
 the built map: Build (Ctrl+B) writes it	собранная карта: «Сборка» (Ctrl+B) записывает её
-your code (epScript). To add more, use File > Project > Add script.	ваш код (epScript). Чтобы добавить ещё, используйте Файл > Проект > Добавить скрипт.
-StarDraft 2 makes the folder 	StarDraft 2 создаёт папку 
+your code (epScript). To add more, use File > Project > Add a script.	ваш код (epScript). Чтобы добавить ещё, используйте Файл > Проект > Добавить скрипт.
+The project goes into the new folder 	Проект будет в новой папке 
 \\ in the location above:\r\n\r\n	\\ в указанном выше месте:\r\n\r\n
 \r\nOn the first build, StarDraft 2 downloads euddraft from GitHub into its own folder.\r\nStarDraft does not change other copies on this computer. A map that you open\r\nstays a regular map. Only a project can be built.	\r\nПри первой сборке StarDraft 2 загружает euddraft с GitHub в свою папку.\r\nStarDraft 2 не меняет другие копии на этом компьютере. Карта, которую вы открываете,\r\nостаётся обычной картой. Собрать можно только проект.
 Name	Имя
@@ -159,7 +157,7 @@ Opened 	Открыто
 Could not create the map	Не удалось создать карту
 Created a new 	Создана новая 
  map (	 карта (
-Save the project (StarDraft 2 makes a folder with its name here)	Сохранить проект (StarDraft 2 создаёт здесь папку с его именем)
+Save the project (a new folder with its name goes here)	Сохранить проект (здесь будет новая папка с его именем)
 The name cannot hold \\ / : * ? " < > |	Имя не может содержать \\ / : * ? " < > |
 Save project	Сохранить проект
  is there already and is not empty.	 уже существует и не пуста.
@@ -202,13 +200,12 @@ snap to half tiles (16 px)	привязка к половине тайла (16 p
 snap to quarter tiles (8 px)	привязка к четверти тайла (8 px)
 Grid: 	Сетка: 
 Copied 	Скопировано 
-First, select an area with the Select tool	Сначала выделите область инструментом «Выделение»
+Select an area with the Select tool first	Сначала выделите область инструментом «Выбор»
 Copied the terrain selection	Выделенная местность скопирована
-First, select an area with the Select / copy tool	Сначала выделите область инструментом «Выделение / копирование»
-First, select doodads	Сначала выберите декорации
-First, select sprites	Сначала выберите спрайты
+Select doodads first	Сначала выберите декорации
+Select sprites first	Сначала выберите спрайты
 Copied the location	Локация скопирована
-First, select a location	Сначала выберите локацию
+Select a location first	Сначала выберите локацию
 Nothing to cut there: make the selection larger	Здесь нечего вырезать: увеличьте выделение
 Cut the terrain: 	Рельеф вырезан: 
  null tiles in its place (one undo step)	 null-тайлов на его месте (один шаг отмены)
@@ -217,23 +214,25 @@ Deleted 	Удалено
 Selected 	Выбрано 
 StarDraft 2 looks for a newer release on start	StarDraft 2 при запуске проверяет наличие новой версии
 StarDraft 2 does not look for a newer release on start	StarDraft 2 при запуске не проверяет наличие новой версии
-StarDraft 2 sends an anonymous report when it crashes	StarDraft 2 отправляет анонимный отчёт о сбое
-StarDraft 2 does not send crash reports (a report stays on this computer)	StarDraft 2 не отправляет отчёты о сбоях (отчёт остаётся на этом компьютере)
-The last project opens when StarDraft 2 starts	При запуске StarDraft 2 открывается последний проект
-StarDraft 2 starts with no project open	StarDraft 2 запускается без открытого проекта
+Crash reports: send an anonymous report after a crash	Отчёты о сбоях: отправлять анонимный отчёт после сбоя
+Crash reports: do not send (a report stays on this computer)	Отчёты о сбоях: не отправлять (отчёт остаётся на этом компьютере)
+At start: open the last project	При запуске: открывать последний проект
+At start: open no project	При запуске: не открывать проект
+At start: open the last session's tabs	При запуске: открывать вкладки последнего сеанса
+At start: do not open the last session's tabs	При запуске: не открывать вкладки последнего сеанса
 Units: can be on top of others	Юниты: могут стоять поверх других
 Units: cannot be on top of others (air units also)	Юниты: нельзя ставить поверх других (в том числе воздушные)
 Units: place anywhere (terrain edits do not move them)	Юниты: размещать где угодно (изменения рельефа их не перемещают)
 Units: place only where it fits	Юниты: размещать только там, где они помещаются
 Units: move to the nearest place where it fits	Юниты: перемещать на ближайшее подходящее место
-Doodads: place anywhere on the map (StarDraft 2 does not check the terrain)	Декорации: размещать где угодно на карте (StarDraft 2 не проверяет рельеф)
+Doodads: place anywhere on the map (no terrain check)	Декорации: размещать где угодно на карте (без проверки рельефа)
 Doodads: move to the nearest place where it fits	Декорации: перемещать на ближайшее подходящее место
 Doodads: place only where it fits	Декорации: размещать только там, где они помещаются
 Carbot (cartooned) graphics	Графика Carbot (мультяшная)
 Grid: width, height, x offset, y offset (map pixels)	Сетка: ширина, высота, смещение по x, смещение по y (пиксели карты)
 Type the width and the height (and the offsets), for example 48, 48, 16, 0	Введите ширину и высоту (и смещения), например 48, 48, 16, 0
  pixels, offset 	 пикс., смещение 
- selected: drag to move, Delete removes, Ctrl+C copies	 выбрано: перетащите, чтобы переместить, Delete удаляет, Ctrl+C копирует
+ selected: drag to move, Del removes, Ctrl+C copies	 выбрано: перетащите, чтобы переместить, Delete удаляет, Ctrl+C копирует
 Placed 	Размещено 
  (moved to the nearest valid spot)	 (перемещено на ближайшее подходящее место)
 Cannot place here:	Здесь нельзя разместить:
@@ -348,11 +347,11 @@ Hallucinated	Галлюцинация
 Invincible	Неуязвимость
 Owner	Владелец
  (neutral)	 (нейтральный)
-Hit points %	Здоровье %
+Hit points (%)	Здоровье (%)
 Resources	Ресурсы
-Shields %	Щиты %
+Shields (%)	Щиты (%)
 Hangar	Ангар
-Energy %	Энергия %
+Energy (%)	Энергия (%)
 X (pixels)	X (пиксели)
 Y (pixels)	Y (пиксели)
 Edit unit type in Data (	Изменить тип юнита в разделе «Данные» (
@@ -381,8 +380,8 @@ Inverted on both	Инвертировано по обеим осям
 Changed the location "	Изменено местоположение "
 Could not change the location: 	Не удалось изменить местоположение: 
 Location properties	Свойства местоположения
-Read only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	Этот звук только для чтения. Игра загружает звуки с флагом Preload до запуска кода карты, поэтому изменение файла не действует.
-Read only. StarDraft 2 does not know where the game keeps this value.	Только для чтения. StarDraft 2 не знает, где игра хранит это значение.
+Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	Этот звук только для чтения. Игра загружает звуки с флагом Preload до запуска кода карты, поэтому изменение файла не действует.
+Read-only. The address of this value in the game memory is not known.	Только для чтения. Адрес этого значения в памяти игры неизвестен.
 * Needs verification	* Требуется проверка
 1 tile: 32 x 32 px	1 тайл: 32 x 32 пикс.
 Drag to move the addon	Перетащите, чтобы переместить аддон
@@ -432,7 +431,7 @@ Start again	Начать заново
 Play or pause	Воспроизвести или приостановить
 One game tick	Один игровой тик
 Play on as a unit does: attacks repeat, and a script that waits for its order starts again	Воспроизводить, как юнит: атаки повторяются, а скрипт, который ждёт свой приказ, начинается снова
-Sounds of the script: on or off	Звуки скрипта: вкл. или выкл.
+Script sounds: on or off	Звуки скрипта: вкл. или выкл.
 The code of the script: show or hide	Код скрипта: показать или скрыть
 frame %d  ·  tick %d%s	кадр %d  ·  тик %d%s
   ·  end	  ·  конец
@@ -499,7 +498,7 @@ Can the player build this unit	Может ли игрок построить э�
 Is the technology available to the player	Доступна ли игроку эта технология
 Does the player start with it researched	Начинает ли игрок с уже исследованной технологией
 Could not read the .dat file of the game	Не удалось прочитать файл .dat игры
-To edit .dat files, use an EUD project.\r\n\r\nFile > Project > New project makes one from the open map. File > Project > Open project opens one.	Чтобы редактировать файлы .dat, используйте проект EUD.\r\n\r\nФайл > Проект > Новый проект создаёт проект из открытой карты. Файл > Проект > Открыть проект открывает проект.
+To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Make this map a project makes one. File > Project > Open project opens one.	Чтобы редактировать файлы .dat, используйте проект EUD.\r\n\r\nФайл > Проект > Сделать эту карту проектом создаёт проект. Файл > Проект > Открыть проект открывает проект.
 .dat entry 	.dat, запись 
 Yes (	Да (
 not used by this entry	не используется этой записью
@@ -521,8 +520,8 @@ Changed	Изменено
 Triggers are in the Triggers workspace of a project.	Триггеры находятся в рабочем пространстве «Триггеры» проекта.
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	Пока недоступно: графика, звуки, портреты и шрифты, которые вы импортируете в карту.
 Project: 	Проект: 
-No project is open. File > Project > New project makes one from the open map. File > Project > Open project opens one.	Проект не открыт. Файл > Проект > Новый проект создаёт проект из открытой карты. Файл > Проект > Открыть проект открывает проект.
-Did not save the triggers: a newer StarDraft 2 made triggers.json	Триггеры не сохранены: более новая версия StarDraft 2 создала triggers.json
+No project is open. File > Project > Make this map a project makes one. File > Project > Open project opens one.	Проект не открыт. Файл > Проект > Сделать эту карту проектом создаёт проект. Файл > Проект > Открыть проект открывает проект.
+Did not save the triggers: triggers.json is from a newer version	Триггеры не сохранены: triggers.json из более новой версии
   (off)	  (выкл.)
 Added a variable. Press F2 to rename it.	Добавлена переменная. Нажмите F2, чтобы переименовать её.
 Added from a template: 	Добавлено из шаблона: 
@@ -647,11 +646,11 @@ Type a number or an expression…	Введите число или выраже�
 A value from the game…	Значение из игры…
 Groups	Группы
 Search unit types	Поиск типов юнитов
-Search the map's locations	Поиск локаций карты
+Search map locations	Поиск локаций карты
 Switch number	Номер переключателя
-Sounds in the map	Звуки на карте
+Map sounds	Звуки на карте
 The map has no sounds. Type the path of a sound.	На карте нет звуков. Введите путь к звуку.
-Search the map's sounds	Поиск звуков карты
+Search map sounds	Поиск звуков карты
 There is no variable of this kind. Right-click Definitions, then New variable.	Переменных такого типа нет. Щёлкните правой кнопкой по пункту «Определения», затем выберите «Новая переменная».
 Search variables	Поиск переменных
 Definitions	Определения
@@ -759,7 +758,7 @@ Cut 	Вырезать
 Duplicated	Продублировано
 Pasted	Вставлено
 This project's map has no classic triggers. Use the Triggers workspace.	В карте этого проекта нет классических триггеров. Используйте рабочее пространство «Триггеры».
-The map's Data page is for classic maps. In a project, use the Data workspace.	Страница «Данные» карты предназначена для классических карт. В проекте используйте рабочее пространство «Данные».
+The Map data page is for classic maps. In a project, use the Data workspace.	Страница «Данные карты» предназначена для классических карт. В проекте используйте рабочее пространство «Данные».
 This tab is a classic map. Data, Triggers and Project need a project. File > Project > Make this map a project makes one.	Эта вкладка — классическая карта. «Данные», «Триггеры» и «Проект» доступны только в проекте. Файл > Проект > Сделать эту карту проектом создаст проект.
 Let go: no change	Отпустить: без изменений
  unit (	 юнит (
@@ -796,7 +795,7 @@ Place the doodads selected in the list	Размещает декорации, в
 Spray: random doodads of the selected kinds (Density). Hold the button to spray more.	Распыление: случайные декорации выбранных видов (Плотность). Удерживайте кнопку, чтобы распылить больше.
 Place the sprites selected in the list (several: each one at random); drag to place more	Размещает спрайты, выбранные в списке (несколько: каждый выбирается случайно); перетащите, чтобы разместить больше
 Spray: random sprites of the selected kinds (Density). Hold the button to spray more.	Распыление: случайные спрайты выбранных видов (Плотность). Удерживайте кнопку, чтобы распылить больше.
-Select, move and resize locations; drag on empty ground to make one	Выделение, перемещение и изменение размера локаций; перетащите по пустому месту, чтобы создать локацию
+Select, move and resize locations; drag on empty ground to make one; Alt and a drag selects several	Выделение, перемещение и изменение размера локаций; перетащите по пустому месту, чтобы создать локацию; Alt и перетаскивание выделяют несколько
 Tile: the tools place tiles as they are. Select a tile in the Tiles list.	Тайл: инструменты ставят тайлы как есть. Выберите тайл в списке «Тайлы».
 Isometric: the tools paint terrains and correct the edges between them	Изометрия: инструменты рисуют местность и исправляют стыки между разными видами местности.
 Isometric	Изометрия
@@ -811,11 +810,8 @@ Brush shape: square	Форма кисти: квадрат
 Brush shape: circle	Форма кисти: круг
 One step more	Ещё на один шаг
 One step less	На один шаг меньше
-Brush size: 1 to 32. Click to type a size. - and + and the mouse wheel change it (Alt+wheel on the map too).	Размер кисти: от 1 до 32. Щёлкните, чтобы ввести размер. Клавиши - и + и колесо мыши меняют его (на карте также Alt+колесо).
+Brush size: 1 to 32. Click to type a size. The arrows and the mouse wheel change it (Alt+wheel on the map too).	Размер кисти: от 1 до 32. Щелкните, чтобы ввести размер. Стрелки и колесо мыши меняют его (на карте также Alt+колесо).
 Density	Плотность
-Density: the number of dabs (Tile: tiles; Rectangle: rects) each spray puts down, 1 to 50. Click to type a number. - and + and the mouse wheel change it.	Плотность: число мазков (для тайла: тайлов; для прямоугольника: прямоугольников), которое ставит каждое распыление, от 1 до 50. Щёлкните, чтобы ввести число. Клавиши - и + и колесо мыши меняют его.
-Density: the number of units each spray puts down (where they fit), 1 to 50. Click to type a number. - and + and the mouse wheel change it.	Плотность: число юнитов, которое ставит каждое распыление (там, где они помещаются), от 1 до 50. Щёлкните, чтобы ввести число. Клавиши - и + и колесо мыши меняют его.
-Density: the number of doodads each spray puts down (where they fit), 1 to 50. Click to type a number. - and + and the mouse wheel change it.	Плотность: число декораций, которое ставит каждое распыление (там, где они помещаются), от 1 до 50. Щёлкните, чтобы ввести число. Клавиши - и + и колесо мыши меняют его.
 No symmetry	Без симметрии
 Mirror left and right	Зеркально слева направо
 Mirror top and bottom	Зеркально сверху вниз
@@ -846,7 +842,7 @@ Debug mode: Build adds index checks and the trace for epTrace (Project page > Bu
 &Open project…	&Открыть проект…
 &Make this map a project…	&Сделать эту карту проектом…
 &Build\tCtrl+B	Со&брать\tCtrl+B
-&Add script…	&Добавить скрипт…
+&Add a script…	&Добавить скрипт…
 Open project &folder	Открыть &папку проекта
 Project &settings	&Настройки проекта
 &New project\tCtrl+N	&Новый проект\tCtrl+N
@@ -938,7 +934,7 @@ Sent the feedback as #	Отзыв отправлен как #
 . Thank you.	. Спасибо.
 Sent the feedback. Thank you.	Отзыв отправлен. Спасибо.
 This build cannot send feedback. The feedback is in 	Эта сборка не может отправлять отзывы. Отзыв находится в 
-StarDraft 2 cannot send the feedback now. It sends it at the next start.	StarDraft 2 сейчас не может отправить отзыв. Он будет отправлен при следующем запуске.
+Could not send the feedback now. It is sent at the next start.	Не удалось отправить отзыв сейчас. Он будет отправлен при следующем запуске.
 Minimap	Миникарта
 Density: low	Плотность: низкая
 Density: medium	Плотность: средняя
@@ -971,7 +967,7 @@ Close	Закрыть
 About StarDraft 2	О программе StarDraft 2
 Force 	Группа 
 Nobody	Никто
-First, select the players of the briefing	Сначала выберите игроков брифинга
+Select the players of the briefing first	Сначала выберите игроков брифинга
 No action	Нет действия
 Wait	Пауза
 Play sound	Воспроизвести звук
@@ -1085,10 +1081,10 @@ The project's map has these classic triggers. The built map keeps them; they run
 Classic triggers: no change	Классические триггеры: без изменений
 Set the classic triggers	Задать классические триггеры
 the menu item 	пункт меню 
-StarDraft 2 stopped because of an error. The crash report is in 	StarDraft 2 остановлен из-за ошибки. Отчёт о сбое находится в 
+An error stopped the program. The crash report is in 	Программа остановлена из-за ошибки. Отчёт о сбое находится в 
  (crash reports are off).	 (отчёты о сбоях отключены).
 StarDraft 2 stopped	StarDraft 2 остановлен
-StarDraft 2 stopped because of an error. StarDraft 2 sends a crash report to the developers so that they can repair the error.	StarDraft 2 остановлен из-за ошибки. StarDraft 2 отправляет разработчикам отчёт о сбое, чтобы они могли исправить ошибку.
+An error stopped the program. A crash report goes to the developers so that they can repair the error.	Программа остановлена из-за ошибки. Разработчикам отправляется отчёт о сбое, чтобы они могли исправить ошибку.
 Could not read 	Не удалось прочитать 
 Strings	Строки
 button set	набор кнопок
@@ -1137,8 +1133,7 @@ The picture inside a transport	Изображение внутри трансп�
  buttons in this place. The game shows the first whose condition holds. Click again for the next one.	 кнопок в этом месте. Игра показывает первую, у которой выполнено условие. Нажмите ещё раз, чтобы увидеть следующую.
 Add a button here	Добавить кнопку здесь
 Shares its place with another button: the game shows the first whose condition holds (the higher one in this list)	Делит место с другой кнопкой: игра показывает первую, у которой выполнено условие (та, что выше в списке)
-Earlier: checked before the one above	Раньше: проверяется до кнопки выше
-Later	Позже
+Move up: checked before the one above	Вверх: проверяется до кнопки выше
 Remove the button	Удалить кнопку
 Add a button	Добавить кнопку
 Button	Кнопка
@@ -1198,7 +1193,6 @@ the code	коде
 Feedback on 	Отзыв о 
 Feedback is anonymous. Do not include sensitive or private information. Ctrl+Enter sends it.	Отзыв анонимный. Не указывайте конфиденциальные или личные данные. Ctrl+Enter отправляет его.
 Send	Отправить
-This build cannot send feedback. StarDraft 2 keeps it in 	Эта сборка не может отправлять отзывы. StarDraft 2 сохраняет его в 
 Sending the feedback…	Отправка отзыва…
 Report feedback on 	Оставить отзыв о 
 %zu B	%zu Б
@@ -1220,13 +1214,13 @@ The map has it	Есть в карте
 Add to the map's sounds, by reference: the game plays its own file, the map does not hold it	Добавить в звуки карты по ссылке: игра воспроизводит свой файл, карта его не содержит
 The map has no sounds of its own. Import sounds adds WAV or OGG files.	В карте нет собственных звуков. «Импортировать звуки» добавляет файлы WAV или OGG.
 Import sounds…	Импортировать звуки…
-WAV or OGG files. StarDraft 2 saves them in the map (staredit\\wav\\).	Файлы WAV или OGG. StarDraft 2 сохраняет их в карте (staredit\\wav\\).
+WAV or OGG files. They go into the map (staredit\\wav\\).	Файлы WAV или OGG. Они сохраняются в карте (staredit\\wav\\).
 Rename	Переименовать
-Sounds of the game	Звуки игры
-StarDraft 2 found no game sounds (Options > Program options: StarCraft folder)	StarDraft 2 не нашёл звуков игры (Параметры > Настройки программы: папка StarCraft)
+Game sounds	Звуки игры
+No game sounds found. Select the StarCraft folder in Options > Program options.	Звуки игры не найдены. Выберите папку StarCraft в разделе Параметры > Параметры программы.
 Briefings	Брифинги
 Open it in the Briefing workspace	Открыть в рабочей области брифингов
-Search the game's sounds	Поиск по звукам игры
+Search game sounds	Поиск по звукам игры
 Controller	Управление
 Race	Раса
 Force	Команда
@@ -1256,8 +1250,10 @@ Each terrain becomes the 	Каждый ландшафт станет ландш�
 The map keeps its size and tileset: 	Карта сохранит размер и тайлсет: 
 Set the map properties: 	Задайте свойства карты: 
 Set the map properties	Свойства карты
-&Yes	&Да
-&No	&Нет
+&Restart now	&Перезапустить сейчас
+&Open maps with StarDraft 2	&Открывать карты в StarDraft 2
+Do &not restart	&Не перезапускать
+Do &not change	&Не менять
 &Retry	&Повторить
 Make standard StarCraft maps.	Создавайте стандартные карты StarCraft.
 Make maps with your own units, weapons and game rules. Change the game's data, and make new triggers with blocks or with your own code.	Создавайте карты с собственными юнитами, оружием и правилами игры. Меняйте данные игры и создавайте новые триггеры из блоков или собственного кода.
@@ -1320,7 +1316,7 @@ Make the project folder and its map	Создать папку проекта и 
 Make the map in this tab	Создать карту на этой вкладке
 Removed 	Удалено 
  from the list	 из списка
-StarDraft 2 is alpha software: back up your maps and projects before you edit them.\nFeedback helps: right-click anything and select "Report feedback on …".	StarDraft 2 находится в альфа-версии: перед редактированием сделайте резервные копии карт и проектов.\nВаши отзывы помогают: щёлкните правой кнопкой мыши по любому элементу и выберите "Отправить отзыв о …".
+Alpha software: back up your maps and projects before you edit them.\nFeedback helps: right-click anything and select "Report feedback on …".	Альфа-версия: перед редактированием сделайте резервные копии карт и проектов.\nВаши отзывы помогают: щёлкните правой кнопкой мыши по любому элементу и выберите "Отправить отзыв о …".
 Coming later	Будет позже
 Campaign projects come in a later version	Проекты кампаний появятся в следующей версии
 Mod projects come in a later version	Проекты модов появятся в следующей версии
@@ -1340,6 +1336,8 @@ A&nimate units	&Анимация юнитов
 Custom names	Пользовательские имена
 How lists name a unit that has a custom name in the map	Как в списках называть юнит, которому задано имя на карте
 Open the last project on start	Открывать последний проект при запуске
+Open the last session's tabs on start	Открывать вкладки последнего сеанса при запуске
+The maps and projects that were open when StarDraft 2 closed open again	Карты и проекты, открытые при закрытии StarDraft 2, открываются снова
 Look for updates on start	Проверять обновления при запуске
 Release builds only	Только релизные сборки
 Check now	Проверить сейчас
@@ -1351,8 +1349,8 @@ The working folder: where new projects go	Рабочая папка: где со
 New projects go to 	Новые проекты сохраняются в 
 Documents\\StarDraft	Documents\\StarDraft
 Select the StarCraft: Remastered folder	Выберите папку StarCraft: Remastered
-From the next start: 	Начиная со следующего запуска: 
-A new folder is used from the next start	Новая папка используется со следующего запуска
+After a restart: 	После перезапуска: 
+A new folder is used after a restart	Новая папка используется после перезапуска
 Program options	Параметры программы
 Expansion	Дополнение
 Ground path from %s to %s: %.0f tiles (for a %hs)	Наземный путь от %s до %s: %.0f клеток (размер: %hs)
@@ -1408,7 +1406,7 @@ Open folder	Открыть папку
 Source map	Исходная карта
 In the project folder	В папке проекта
 Where Build writes the map	Куда сборка записывает карту
-Found by StarDraft 2	Найдено StarDraft 2
+Found on this computer	Найдено на этом компьютере
 Change…	Изменить…
 Downloaded on the first build	Загружается при первой сборке
 Options	Параметры
@@ -1450,7 +1448,6 @@ linked  ·  changed 	связан  ·  изменён
   after the last build	  после последней сборки
 Open in your editor	Открыть в редакторе
 Show in folder	Показать в папке
-Earlier	Ранее
 Comes from the Data workspace	Взято из рабочей области «Данные»
 New script	Новый скрипт
 Link a file…	Добавить ссылку на файл…
@@ -1524,10 +1521,10 @@ No other data uses this entry	Другие данные не использую�
 StarDraft 2 project	Проект StarDraft 2
 Could not get the newest release from GitHub. Make sure that the computer is connected to the internet.	Не удалось получить последнюю версию с GitHub. Проверьте, что компьютер подключён к Интернету.
 Check for updates	Проверить обновления
-StarDraft 2 is up to date (	У StarDraft 2 установлена последняя версия (
+Up to date (	Установлена последняя версия (
 .\n\nThis is not a release build. Open the release page?	.\n\nЭто не релизная сборка. Открыть страницу релиза?
 &Open the release page	&Открыть страницу релиза
-.\n\nDownload and install it? StarDraft 2 starts again after it.	.\n\nСкачать и установить? После этого StarDraft 2 запустится снова.
+Download and install it, then restart StarDraft 2?	Скачать, установить и перезапустить StarDraft 2?
 &Install	&Установить
 Downloading 	Скачивание 
 \n\nThe release page opens: get the zip from there.	\n\nОткроется страница релиза: скачайте zip-архив оттуда.
@@ -1599,7 +1596,6 @@ Select a text variable	Выберите текстовую переменную
 Select a text of the game	Выберите игровой текст
 The text has more than two {}. Use at most two: one for each value	В тексте больше двух {}. Используйте не более двух: по одному для каждого значения
 For each player accepts all players, Player 1 to Player 8, or a force	«Для каждого игрока» принимает всех игроков, игроков с 1 по 8 или команду
-For each unit accepts one unit type or Any unit	«Для каждого юнита» принимает один тип юнита или «Любой юнит»
 For each unit accepts the units of one player or of all players	«Для каждого юнита» принимает юниты одного игрока или всех игроков
 Slow: the actions in it run for each unit (up to 1,700) each time. Keep them short	Медленно: действия внутри выполняются для каждого юнита (до 1700) каждый раз. Держите их короткими
 For each new unit accepts the units of one player or of all players	«Для каждого нового юнита» принимает юниты одного игрока или всех игроков
@@ -1645,11 +1641,10 @@ Player 10	Игрок 10
 Player 11	Игрок 11
 Player 12	Игрок 12
 Show ranges of the selected u&nits	Показать дальность выбранных ю&нитов
-Ranges are hidden	Дальность скрыта
+Hid the ranges	Дальность скрыта
 Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)	Дальность выбранных юнитов: обзор (жёлтый), обнаружение цели (оранжевый), наземное оружие (красный), воздушное оружие (синий), обнаружение (зелёный), пси-поле (фиолетовый)
 Favorites	Избранное
 Add to favorites	Добавить в избранное
-Remove from favorites	Удалить из избранного
 Show the favorites	Показать избранное
 &Fill selection with the selected tiles	&Заполнить выделение выбранными тайлами
 Crash reports	Отчёты о сбоях
@@ -1659,7 +1654,7 @@ Do not send	Не отправлять
 &Always send	Отправлять &всегда
 Do &not send	&Не отправлять
 Crash report	Отчёт о сбое
-After a crash, StarDraft 2 asks at the next start if it can send the report (default)	После сбоя StarDraft 2 при следующем запуске спрашивает, можно ли отправить отчёт (по умолчанию)
+Ask at the next start after a crash (default)	Спрашивать при следующем запуске после сбоя (по умолчанию)
 The reports stay on this computer	Отчёты остаются на этом компьютере
 Show &minimap	Показать &миникарту
 Hide	Скрыть
@@ -1707,34 +1702,32 @@ Make StarDraft 2 the program that opens .scm and .scx maps	Сделать StarDr
 Maps (.scm, .scx) open with StarDraft 2	Карты (.scm, .scx) открываются в StarDraft 2
 Windows keeps the program that you selected for .scm or .scx maps. In Default apps, search for .scm and .scx and select StarDraft 2.	Windows сохраняет программу, которую вы выбрали для карт .scm или .scx. В разделе «Приложения по умолчанию» найдите .scm и .scx и выберите StarDraft 2.
 Default apps	Приложения по умолчанию
-StarDraft 2 shows the new language after a restart. Restart now? Your open maps and projects open again.	StarDraft 2 покажет новый язык после перезапуска. Перезапустить сейчас? Открытые карты и проекты откроются снова.
-The language changes when StarDraft 2 starts again	Язык меняется при следующем запуске StarDraft 2
-StarDraft 2 could not start again. Close it and start it to show the new language.	StarDraft 2 не смог запуститься снова. Закройте его и запустите, чтобы показать новый язык.
+The new language shows after a restart. Restart now? Your open maps and projects open again.	Новый язык отображается после перезапуска. Перезапустить сейчас? Открытые карты и проекты откроются снова.
+Could not restart StarDraft 2. Close it and start it again to show the new language.	Не удалось перезапустить StarDraft 2. Закройте его и запустите снова, чтобы показать новый язык.
 Restart now	Перезапустить сейчас
 Start StarDraft 2 again in the new language. Your open maps and projects open again.	Запустить StarDraft 2 снова на новом языке. Открытые карты и проекты откроются снова.
 The new language shows after a restart	Новый язык отображается после перезапуска
-A new language shows after a restart	Новый язык отображается после перезапуска
 Text color	Цвет текста
-\r\nOn the first build, StarDraft 2 downloads euddraft from GitHub into its own folder.\r\nStarDraft 2 does not change other copies on this computer. A map that you open\r\nstays a regular map. Only a project can be built.	\r\nПри первой сборке StarDraft 2 загружает euddraft с GitHub в свою папку.\r\nStarDraft 2 не меняет другие копии на этом компьютере. Открытая карта\r\nостаётся обычной картой. Собрать можно только проект.
+\r\nThe first build downloads euddraft from GitHub into its own folder.\r\nOther copies of euddraft on this computer do not change. A map that you open\r\nstays a regular map. Only a project can be built.	\r\nПервая сборка загружает euddraft с GitHub в отдельную папку.\r\nДругие копии euddraft на этом компьютере не меняются. Открытая карта\r\nостаётся обычной картой. Собрать можно только проект.
  accepts the current player or Player 1 to Player 12	 принимает текущего игрока или игроков с 1 по 12
  accepts the current player, Player 1 to Player 8, all players, or a force	 принимает текущего игрока, игроков с 1 по 8, всех игроков или группу
  are hidden (View > Layers)	 скрыты (Вид > Слои)
- has the same type, owner and position. Move one of them, or StarDraft can find the wrong unit	 имеет тот же тип, того же владельца и ту же позицию. Переместите один из них, иначе StarDraft может найти не тот юнит
+ has the same type, owner and position. Move one of them, or the triggers can find the wrong unit	 имеет тот же тип, того же владельца и ту же позицию. Переместите один из них, иначе триггеры могут найти не тот юнит
  tiles)	 тайл(ов))
  tiles: Brush, Spray and Fill place one of them at random	 тайл(ов): Кисть, Спрей и Заливка ставят один из них случайно
- units: click to place them, and again to place more. Right-click or Esc stops.	 юнит(ов): щёлкните, чтобы разместить, и снова, чтобы разместить ещё. Правый клик или Esc — остановка.
- units: the limit (Program options > Map unit limit)	 юнит(ов): предел (Параметры программы > Предел юнитов карты)
+ units: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops.	 юнит(ов): щёлкните, чтобы разместить, и снова, чтобы разместить ещё. R поворачивает их, M отражает. Правый клик или Esc — остановка.
+ units: the limit (Options > Program options > Map unit limit)	 юнит(ов): предел (Параметры > Параметры программы > Предел юнитов карты)
 &Assets workspace	Рабочая область &ресурсов
 &Briefing workspace	Рабочая область &брифингов
 &Project page	&Страница проекта
 . At the next start, StarDraft 2 asks if it can send it.	. При следующем запуске StarDraft 2 спросит, можно ли его отправить.
 . The Favorites filter shows them.	. Фильтр «Избранное» их показывает.
-: StarDraft 2 opens maps (.scm, .scx, .chk) and projects	: StarDraft 2 открывает карты (.scm, .scx, .chk) и проекты
-: StarDraft cannot build this block yet	: StarDraft пока не может собрать этот блок
+: the file is not a map (.scm, .scx, .chk) or a project	: файл не является картой (.scm, .scx, .chk) или проектом
+: this block cannot be built yet	: этот блок пока нельзя собрать
 : this layer is hidden. View > Layers shows it again (then you can edit it).	: этот слой скрыт. Вид > Слои снова его показывает (тогда его можно редактировать).
 Add a script	Добавить скрипт
 Added to the favorites: 	Добавлено в избранное: 
-After a crash, StarDraft 2 asks at the next start if it can send the report	После сбоя StarDraft 2 при следующем запуске спрашивает, можно ли отправить отчёт
+Crash reports: ask at the next start after a crash	Отчёты о сбоях: спрашивать при следующем запуске после сбоя
 Automatic (the language of Windows)	Автоматически (язык Windows)
 Brush: place the tile selected in the Tiles list, with the brush's size and shape. Several tiles selected: each tile one of them at random (a scatter).	Кисть: ставит тайл, выбранный в списке «Тайлы», с размером и формой кисти. Если выбрано несколько тайлов, каждое место получает один из них случайно (разброс).
 Could not write 	Не удалось записать 
@@ -1748,10 +1741,10 @@ Paste terrain: click to place it, and again to place more. Press R to turn it. R
 Paste tiles: click to place them, and again to place more. Right-click or Esc stops.	Вставка тайлов: щёлкните, чтобы разместить, и снова, чтобы разместить ещё. Правый клик или Esc — остановка.
 Paste: click to place the copy, and again to place more. Right-click or Esc stops.	Вставка: щёлкните, чтобы разместить копию, и снова, чтобы разместить ещё. Правый клик или Esc — остановка.
 Removed from the favorites: 	Удалено из избранного: 
-Run local block: StarDraft cannot tell what 	Локальный блок: StarDraft не может определить, что меняет 
+Run local block: it is not known what 	Локальный блок: неизвестно, что 
 Send an anonymous report after a crash: the version, Windows, the video card, where it crashed and the last log lines; no maps	Отправлять анонимный отчёт после сбоя: версию, Windows, видеокарту, место сбоя и последние строки журнала; карты не отправляются
 StarDraft 2 - v	StarDraft 2 - v
-StarDraft 2 stopped because of an error the last time. Send the crash report to the developers, so that they can repair the error?\n\nThe report has the version, the operating system, the video card, where it crashed and the last log lines. The log lines can have the names of maps and folders (your user folder shows as ~). The report is public on GitHub. It has no maps. It is in 	StarDraft 2 в прошлый раз остановился из-за ошибки. Отправить отчёт о сбое разработчикам, чтобы они могли исправить ошибку?\n\nВ отчёте есть версия, операционная система, видеокарта, место сбоя и последние строки журнала. В строках журнала могут быть имена карт и папок (ваша папка пользователя показана как ~). Отчёт публикуется на GitHub. Карт в нём нет. Он находится в 
+An error stopped the program the last time. Send the crash report to the developers, so that they can repair the error?\n\nThe report has the version, the operating system, the video card, where it crashed and the last log lines. The log lines can have the names of maps and folders (your user folder shows as ~). The report is public on GitHub. It has no maps. It is in 	В прошлый раз программа остановилась из-за ошибки. Отправить отчёт о сбое разработчикам, чтобы они могли исправить ошибку?\n\nВ отчёте есть версия, операционная система, видеокарта, место сбоя и последние строки журнала. В строках журнала могут быть имена карт и папок (ваша папка пользователя показана как ~). Отчёт публикуется на GitHub. Карт в нём нет. Он находится в 
 Terran Marine	Терранский морпех
 The language of the program's texts	Язык текстов программы
 The map has 	Карта содержит 
@@ -1768,14 +1761,14 @@ Project settings need a project. Use File > Project > New EUD project or Open pr
 epScript (*.eps)*.epseudplib Python (*.py)*.py	epScript (*.eps)*.epseudplib Python (*.py)*.py
 StarDraft 2 project (*.stardraft)*.stardraft	Проект StarDraft 2 (*.stardraft)*.stardraft
 Could not create the location: all location slots are in use	Не удалось создать локацию: все слоты для локаций заняты
-Nothing copied: select terrain with the Select / copy tool and press Ctrl+C	Ничего не скопировано: выберите местность инструментом «Выбор / копирование» и нажмите Ctrl+C
+Nothing copied: select terrain with the Select tool and press Ctrl+C	Ничего не скопировано: выберите местность инструментом «Выбор» и нажмите Ctrl+C
 StarDraft 2 project (*.stardraft;*.eds)*.stardraft;*.eds	Проект StarDraft 2 (*.stardraft;*.eds)*.stardraft;*.eds
 Replace: select the new type in the list. Then click a unit. All units of the clicked unit's type change to the new type. If the clicked unit is one of several selected units, only the selected units of that type change.	Замена: выберите новый тип в списке. Затем щёлкните юнит. Все юниты того же типа, что и щёлкнутый юнит, меняют тип на новый. Если щёлкнутый юнит — один из нескольких выбранных юнитов, меняются только выбранные юниты этого типа.
 Selected the terrain. Press Ctrl+C to copy it. Replace changes only the selected area.	Местность выбрана. Нажмите Ctrl+C, чтобы скопировать её. Замена меняет только выделенную область.
 Could not move the sprites: the new place is outside the map	Не удалось переместить спрайты: новое место за пределами карты
 Segoe MDL2 Assets	Segoe MDL2 Assets
-Read only. A change to this value has no effect in StarCraft: Remastered.	Только для чтения. Изменение этого значения не действует в StarCraft: Remastered.
-The volume of every sound StarDraft 2 plays, from the next sound on	Громкость каждого звука, который воспроизводит StarDraft 2, начиная со следующего звука
+Read-only. A change to this value has no effect in StarCraft: Remastered.	Только для чтения. Изменение этого значения не действует в StarCraft: Remastered.
+The volume of all sounds, from the next sound on	Громкость всех звуков, начиная со следующего звука
 The unit size is rounded up to walk tiles (8 pixels each). Going up or down, the unit needs a gap of %d walk tiles (%d pixels). Going left or right, it needs a gap of %d walk tiles (%d pixels).	Размер юнита округляется вверх до клеток ходьбы (по 8 пикселей). При движении вверх или вниз юниту нужен зазор %d клеток ходьбы (%d пикселей). При движении влево или вправо ему нужен зазор %d клеток ходьбы (%d пикселей).
 Follow the animation's current instruction	Следовать текущей инструкции анимации
 Variables, and triggers that a Run a trigger block runs	Переменные и триггеры, которые запускает блок «Запустить триггер»
@@ -1784,14 +1777,14 @@ Variables, and triggers that a Run a trigger block runs	Переменные и 
 Build puts this code into generated\\triggers.eps unchanged.	«Сборка» помещает этот код в generated\\triggers.eps без изменений.
 The game calculates this value while it runs	Игра вычисляет это значение во время работы
 0 means all that match the other values	0 означает все, которые совпадают с другими значениями
-First, select the list. Then the index can be 0 to the number of items minus 1.	Сначала выберите список. Затем индекс может быть от 0 до числа элементов минус 1.
+Select the list first. Then the index can be 0 to the number of items minus 1.	Сначала выберите список. Затем индекс может быть от 0 до числа элементов минус 1.
 Each text variable reserves space in the map for this many letters. A longer text overwrites other data in the map.	Каждая текстовая переменная резервирует в карте место под столько символов. Более длинный текст перезаписывает другие данные карты.
-Select: drag a rectangle of tiles to copy (Ctrl+C). Esc returns to Select.	Выбор: перетащите прямоугольник тайлов, чтобы скопировать (Ctrl+C). Esc возвращает к инструменту «Выбор».
+Select: drag a shape of tiles to copy (Ctrl+C). Esc returns to the Select tool.	Выбор: перетащите фигуру из тайлов, чтобы скопировать (Ctrl+C). Esc возвращает к инструменту «Выбор».
 Spray: place the tile at random spots in the brush (Density). Hold the button to spray more.	Распыление: ставит тайл в случайных местах в области кисти (Плотность). Удерживайте кнопку, чтобы распылить больше.
-Select: drag a rectangle of terrain to copy (Ctrl+C) or move. Esc returns to the Select tool.	Выбор: перетащите прямоугольник местности, чтобы скопировать (Ctrl+C) или переместить. Esc возвращает к инструменту «Выбор».
+Select: drag a shape of terrain to copy (Ctrl+C) or move. Esc returns to the Select tool.	Выбор: перетащите фигуру местности, чтобы скопировать (Ctrl+C) или переместить. Esc возвращает к инструменту «Выбор».
 Select units: click or drag a box; drag them to move. Esc returns to the Select tool.	Выбор юнитов: щёлкните или перетащите рамку; перетащите юниты, чтобы переместить их. Esc возвращает к инструменту «Выбор».
 Select a doodad: click it; drag it to move. Esc returns to the Select tool.	Выбор декорации: щёлкните её; перетащите, чтобы переместить. Esc возвращает к инструменту «Выбор».
-Select a sprite: click it; drag it to move. Esc goes to Select.	Выбор спрайта: щёлкните его; перетащите, чтобы переместить. Esc возвращает к инструменту «Выбор».
+Select a sprite: click it; drag it to move. Esc returns to the Select tool.	Выбор спрайта: щёлкните его; перетащите, чтобы переместить. Esc возвращает к инструменту «Выбор».
 Debug mode off: Build does not add index checks or the trace for epTrace	Режим отладки выключен: «Собрать» не добавляет проверки индексов и трассировку для epTrace
 &Quick picker (the mode's units, terrains, doodads, sprites or locations; in Data, any entry)…\tQ	&Быстрый выбор (юниты, местность, декорации, спрайты или локации текущего режима; в разделе «Данные» — любая запись)…\tQ
 Test	Тест
@@ -1832,30 +1825,29 @@ The text box shows the string as the game stores it: a button's text starts with
 Size of all strings together. The game has room for at most the number after the slash.	Размер всех строк вместе. Игра вмещает не больше числа после косой черты.
 Rename the file in the map. The briefings that play it also use the new name.	Переименовать файл в карте. Брифинги, которые его воспроизводят, тоже будут использовать новое имя.
 No game sound name contains the search text	Ни одно имя игрового звука не содержит текст поиска
-Discard the changes that are not applied and show the map's values	Отменить неприменённые изменения и показать значения карты
-Discard the changes that are not applied	Отменить неприменённые изменения
+Revert the changes that are not applied	Откатить неприменённые изменения
 Could not read the game data files units.dat, weapons.dat, upgrades.dat and techdata.dat. Select the StarCraft folder in Options > Program options, then restart StarDraft 2.	Не удалось прочитать файлы данных игры units.dat, weapons.dat, upgrades.dat и techdata.dat. Выберите папку StarCraft в меню Параметры > Параметры программы, затем перезапустите StarDraft 2.
 Changed by the test	Изменено тестом
- tiles. StarDraft 2 deletes the parts of the map outside the new size.\r\n	 тайлов. StarDraft 2 удаляет части карты за пределами нового размера.\r\n
- terrain of the same name or of the same kind (for example water or high ground). If there is none, it becomes the new ground's terrain. StarDraft 2 deletes the doodads, because each tileset has its own doodads.\r\n	 местности с тем же именем или того же вида (например, вода или возвышенность). Если такой нет, она становится основной наземной местностью нового тайлсета. StarDraft 2 удаляет декорации, потому что у каждого тайлсета свои декорации.\r\n
-The new map gets the map's size, tileset, terrain and doodads. StarDraft 2 does not change the map's file.	Новая карта получит размер, тайлсет, местность и декорации карты. StarDraft 2 не меняет файл карты.
-StarDraft 2 copies the map into the project folder. StarDraft 2 does not change the original file.	StarDraft 2 копирует карту в папку проекта. StarDraft 2 не меняет исходный файл.
+ tiles. The parts of the map outside the new size are deleted.\r\n	 тайлов. Части карты за пределами нового размера удаляются.\r\n
+ terrain of the same name or of the same kind (for example water or high ground). If there is none, it becomes the new ground's terrain. The doodads are deleted, because each tileset has its own doodads.\r\n	 местности с тем же именем или того же вида (например, вода или возвышенность). Если такой нет, она становится основной наземной местностью нового тайлсета. Декорации удаляются, потому что у каждого тайлсета свои декорации.\r\n
+The new map gets the map's size, tileset, terrain and doodads. The map's file does not change.	Новая карта получит размер, тайлсет, местность и декорации карты. Файл карты не меняется.
+The project gets a copy of the map in its folder. The original file does not change.	Проект получает копию карты в своей папке. Исходный файл не меняется.
 Randomize the tileset, the amounts, the shape and the seed (not the size)	Случайно задать тайлсет, количества, форму и сид (не размер)
-Select the folder where StarDraft 2 makes new projects	Выберите папку, в которой StarDraft 2 создаёт новые проекты
-StarDraft 2 makes new projects in this folder. It does not move a project that you open from another folder.	StarDraft 2 создаёт новые проекты в этой папке. Он не перемещает проект, который вы открываете из другой папки.
+Select the folder for new projects	Выберите папку для новых проектов
+New projects go into this folder. A project that you open from another folder stays where it is.	Новые проекты создаются в этой папке. Проект, который вы открываете из другой папки, остаётся на месте.
 %s: %d buildable tiles, %d mineral fields (%u minerals in total), %d geysers (%u gas in total)	%s: %d тайлов, пригодных для строительства, %d минеральных полей (всего %u минералов), %d газовых гейзеров (всего %u газа)
 Shaded: units cannot walk there. Each tint marks a ground area that units cannot walk to from the largest area (no tint). 	Затенение: юниты там не могут ходить. Каждый оттенок отмечает наземную область, в которую юниты не могут дойти из самой большой области (без оттенка). 
-. StarDraft 2 does not delete the file.	. StarDraft 2 не удаляет файл.
+. The file stays on the disk.	. Файл остаётся на диске.
  from the build. The file is still in the project folder.	 из сборки. Файл остаётся в папке проекта.
 epScript (*.eps)*.epsScripts (*.eps;*.py)*.eps;*.pyAll files*.*	epScript (*.eps)*.epsСкрипты (*.eps;*.py)*.eps;*.pyВсе файлы*.*
 Sounds (*.ogg;*.wav)*.ogg;*.wav	Звуки (*.ogg;*.wav)*.ogg;*.wav
 Open the report in Notepad, which shows how often epTrace found each script line running	Открыть отчёт в «Блокноте»: в нём показано, как часто epTrace обнаруживал выполнение каждой строки скрипта
-The folder that StarDraft 2 reads game data from	Папка, из которой StarDraft 2 читает игровые данные
+The folder that the game data comes from	Папка, из которой берутся игровые данные
 All files*.*	Все файлы*.*
-A linked file. StarDraft 2 does not copy or change it: 	Связанный файл. StarDraft 2 его не копирует и не меняет: 
-Remove the link. StarDraft 2 does not delete the file.	Удалить ссылку. StarDraft 2 не удаляет файл.
+A linked file. It stays where it is and does not change: 	Связанный файл. Он остаётся на месте и не меняется: 
+Remove the link (the file stays on the disk)	Удалить ссылку (файл остаётся на диске)
 Remove from the build (the file stays in the project folder)	Удалить из сборки (файл остаётся в папке проекта)
-Add an .eps or .py file from anywhere on disk to the build. StarDraft 2 does not copy or change it.	Добавить в сборку файл .eps или .py из любого места на диске. StarDraft 2 его не копирует и не меняет.
+Add an .eps or .py file from anywhere on disk to the build. The file stays where it is and does not change.	Добавить в сборку файл .eps или .py из любого места на диске. Файл остаётся на месте и не меняется.
 Sounds (WAV, OGG)*.wav;*.ogg	Звуки (WAV, OGG)*.wav;*.ogg
 Select a game sound…	Выберите игровой звук…
 Inside it, "the unit" is the unit that the loop handles now.	Внутри цикла «Текущий юнит» — это юнит, который цикл обрабатывает сейчас.
@@ -1868,9 +1860,9 @@ Accept: 	Accept:
 A value in the text is missing. Insert it again.	В тексте не хватает значения. Вставьте его снова.
 Put Pause in a Sequence: outside one, it does nothing. To wait outside a Sequence, use After a delay.	Поместите «Паузу» в последовательность: вне последовательности она ничего не делает. Чтобы ждать вне последовательности, используйте «После задержки».
 Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles that match the clicked tile. Shift+click fills every matching tile (in the selection, if there is one). With several tiles selected in the Tiles list, Fill repeats them as a pattern.	Заливка: щёлкните в выделении, чтобы залить всё выделение. Щёлкните в другом месте, чтобы залить связанные тайлы, совпадающие со щёлкнутым тайлом. Shift+щелчок заливает каждый совпадающий тайл (в выделении, если оно есть). Если в списке тайлов выбрано несколько тайлов, заливка повторяет их как узор.
-Open .scm and .scx maps with StarDraft 2 when you double-click them? You can make StarDraft 2 open them later in Program options > Maps.	Открывать карты .scm и .scx в StarDraft 2 при двойном щелчке по ним? Позже это можно настроить в разделе «Параметры программы > Карты».
+Open .scm and .scx maps with StarDraft 2 when you double-click them? You can change this later in Options > Program options > Maps.	Открывать карты .scm и .scx в StarDraft 2 при двойном щелчке по ним? Позже это можно настроить в разделе «Параметры > Параметры программы > Карты».
 Brush: place the tile selected in the Tiles list, with the brush's size and shape. With several tiles selected, the Brush places them as they are in the list; hold Shift to place them at random.	Кисть: ставит тайл, выбранный в списке тайлов, с размером и формой кисти. Если выбрано несколько тайлов, кисть ставит их так, как они расположены в списке; удерживайте Shift, чтобы ставить их случайно.
-. At the next start, StarDraft 2 asks if you want to send the crash report.	. При следующем запуске StarDraft 2 спросит, хотите ли вы отправить отчёт о сбое.
+. At the next start, you can send the crash report.	. При следующем запуске вы можете отправить отчёт о сбое.
 &Pin to the top	&Закрепить вверху
 Un&pin	От&крепить
 player array	массив игроков
@@ -1995,13 +1987,13 @@ Zoom &in	&Увеличить
 Zoom &out	У&меньшить
 &Actual size	&Реальный размер
 &Fit map	&Вписать карту
+In-&game view (experimental)	Вид как в &игре (экспериментально)
  The total is more than the game has room for. Build stops.	 Сумма больше, чем есть места в игре. Сборка останавливается.
 Feedback is anonymous. It goes on the StarDraft Discord server for review. Do not include sensitive or private information. Ctrl+Enter sends it.	Отзывы анонимны. Они публикуются на сервере Discord StarDraft для рассмотрения. Не добавляйте личную или конфиденциальную информацию. Ctrl+Enter отправляет их.
 Open the Discord server	Открыть сервер Discord
 Sending your feedback…	Отправка отзыва…
 Thank you for your feedback.	Спасибо за отзыв.
 Open it on GitHub (#	Открыть на GitHub (#
-StarDraft 2 could not send it now. It sends it when StarDraft 2 starts the next time.	StarDraft 2 не смог отправить отзыв сейчас. Он отправит его при следующем запуске StarDraft 2.
 Bright yellow (Player 10)	Ярко-жёлтый (Игрок 10)
 Pink (Player 11)	Розовый (Игрок 11)
 Hidden (the game does not show this text)	Скрыто (игра не показывает этот текст)
@@ -2029,9 +2021,9 @@ Paste	Вставить
 Copy all	Копировать всё
 Select all	Выделить всё
 Could not find StarCraft on your system.	Не удалось найти StarCraft в системе.
-Select Browse to find your StarCraft folder, or Load mod to use a mod (Program options > Plugins).	Нажмите «Обзор», чтобы найти папку StarCraft, или «Загрузить мод», чтобы использовать мод (Параметры программы > Плагины).
+Select Browse to find your StarCraft folder, or Load mod to use a mod (Options > Program options > Plugins).	Нажмите «Обзор», чтобы найти папку StarCraft, или «Загрузить мод», чтобы использовать мод (Параметры > Параметры программы > Плагины).
 Load mod…	Загрузить мод…
-Program options > Plugins: load a mod, as Cosmonarchy BW	Параметры программы > Плагины: загрузить мод, например Cosmonarchy BW
+Load a mod, as Cosmonarchy BW (Options > Program options > Plugins)	Загрузить мод, например Cosmonarchy BW (Параметры > Параметры программы > Плагины)
 That folder has no StarCraft game data.	В этой папке нет игровых данных StarCraft.
 Select the StarCraft folder	Выберите папку StarCraft
 Services	Службы
@@ -2094,7 +2086,7 @@ Change the technology settings	Изменить настройки технол�
 Change the unit properties of the triggers	Изменить свойства юнитов для триггеров
 Change the switch names	Изменить имена переключателей
 Change the sound files	Изменить звуковые файлы
-Change the scenario name and description	Изменить название и описание сценария
+Change the map name and description	Изменить название и описание сценария
 Change the fog of war	Изменить туман войны
 Change the texts	Изменить тексты
 Change the map	Изменить карту
@@ -2136,7 +2128,7 @@ Open on GitHub	Открыть на GitHub
 Open the release page in the browser	Открыть страницу выпуска в браузере
 Install	Установить
 Download	Скачать
-Download and install it. StarDraft 2 starts again after it.	Скачать и установить. После этого StarDraft 2 запустится снова.
+Download and install it, then restart StarDraft 2	Скачать и установить, затем перезапустить StarDraft 2
 The download opens in the browser	Загрузка откроется в браузере
 This release has no release notes	У этого выпуска нет примечаний
 Getting the release notes from GitHub…	Получение примечаний к выпуску с GitHub…
@@ -2150,10 +2142,10 @@ At start and one time each hour (release builds only)	При запуске и �
 Previews	Предварительные версии
 Pre-releases too, not only the stable releases	Также предварительные выпуски, а не только стабильные
 Updates	Обновления
-StarDraft 2 offers pre-releases too	StarDraft 2 предлагает и предварительные выпуски
-StarDraft 2 offers the stable releases only	StarDraft 2 предлагает только стабильные выпуски
-StarDraft 2 looks for a newer release at start and each hour	StarDraft 2 ищет новую версию при запуске и каждый час
-StarDraft 2 does not look for newer releases	StarDraft 2 не ищет новые версии
+Updates: offer pre-releases too	Обновления: предлагать и предварительные выпуски
+Updates: offer the stable releases only	Обновления: предлагать только стабильные выпуски
+Updates: look for a newer release at start and each hour	Обновления: искать новую версию при запуске и каждый час
+Updates: do not look for newer releases	Обновления: не искать новые версии
 &Export map image…\tCtrl+Shift+E	&Экспорт изображения карты…\tCtrl+Shift+E
 Export map image	Экспорт изображения карты
 Full size in HD (64 pixels a tile)	Полный размер в HD (64 пикселя на тайл)
@@ -2183,6 +2175,7 @@ Part %d of %d	Часть %d из %d
 Canceled the map image export	Экспорт изображения карты отменён
 %d units here (Alt+click: list)	Юнитов здесь: %d (Alt+щелчок: список)
 Select a unit &here…	Выбрать юнит &здесь…
+Select a location &here	Выбрать локацию &здесь
 Search the units here	Поиск юнитов здесь
 Selected unit 	Выбран юнит 
 Added unit 	Добавлен юнит 
@@ -2203,7 +2196,7 @@ Pathing shows the connected &areas	Проходимость: связанные 
 Check &pathing (nooks and crannies)	Проверить &проходимость (щели и закоулки)
 Search the pathing problems	Поиск проблем проходимости
 %d more problems are not in the list	Ещё %d проблем нет в списке
-A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile	На этом тайле есть декорация: исправление удалит её. Измените тайл в Местность > Тайл
+A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile.	На этом тайле есть декорация: исправление удалит её. Измените тайл в Местность > Тайл.
 Apply the fix: tile %d, %d gets no walkable minitile there	Исправить: в тайле %d, %d там не будет проходимых мини-тайлов
 Closed passages	Закрытые проходы
 Fix: change the tiles here so that the ground connects, or make it unwalkable	Исправление: измените здесь тайлы, чтобы земля соединилась, или сделайте её непроходимой
@@ -2221,9 +2214,9 @@ No pathing problems: %d regions, %d connected areas	Проблем проход�
 Passage that only small units fit through, at tile %d, %d	Проход, в который проходят только малые юниты, тайл %d, %d
 Pathing is hidden (View > Overlays)	Проходимость скрыта (Вид > Наложения)
 Pathing region %d: %d tiles, %ls; connected area %d (%d regions)	Регион проходимости %d: тайлов %d, %ls; связанная область %d (регионов %d)
-Pathing: %d problems (%d regions, %d connected areas). Pick one to show it on the map	Проходимость: проблем %d (регионов %d, связанных областей %d). Выберите одну, чтобы показать её на карте
-Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here	Проходимость: у каждой связанной области (земли, по которой юниты могут пройти) свой цвет. Тёмное: здесь юниты не ходят
-Pathing: each pathing region of the game has its own color. Dark: units cannot walk here	Проходимость: у каждого региона проходимости игры свой цвет. Тёмное: здесь юниты не ходят
+Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map.	Проходимость: проблем %d (регионов %d, связанных областей %d). Выберите одну, чтобы показать её на карте.
+Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here.	Проходимость: у каждой связанной области (земли, по которой юниты могут пройти) свой цвет. Тёмное: здесь юниты не ходят.
+Pathing: the outlines of the game's pathing regions. Green line: ground units go between the two regions. Red line: the regions touch or a narrow gap is between them, but units cannot go across. Dark: units cannot walk here.	Проходимость: контуры регионов проходимости игры. Зелёная линия: наземные юниты ходят между двумя регионами. Красная линия: регионы соприкасаются или между ними узкий промежуток, но юниты не могут пройти. Тёмное: здесь юниты не ходят.
 Pathing: units cannot walk here	Проходимость: здесь юниты не ходят
 Pockets	Карманы
 Small pathing region of %d minitiles, at tile %d, %d	Малый регион проходимости из %d мини-тайлов, тайл %d, %d
@@ -2308,20 +2301,20 @@ No tier	Без уровня
 New palette panel: 	Новая панель палитры: 
 Could not save the map's settings	Не удалось сохранить настройки карты
 Put Terrain back in the side bar	Вернуть Местность на боковую панель
-Terrain is in its own window	Местность в отдельном окне
-Terrain is back in the side bar	Местность снова на боковой панели
+Moved Terrain to its own window	Местность перемещена в отдельное окно
+Moved Terrain back to the side bar	Местность: возвращено на боковую панель
 Put Units back in the side bar	Вернуть Юниты на боковую панель
-Units is in its own window	Юниты в отдельном окне
-Units is back in the side bar	Юниты снова на боковой панели
+Moved Units to its own window	Юниты перемещены в отдельное окно
+Moved Units back to the side bar	Юниты: возвращено на боковую панель
 Put Doodads back in the side bar	Вернуть Декорации на боковую панель
-Doodads is in its own window	Декорации в отдельном окне
-Doodads is back in the side bar	Декорации снова на боковой панели
+Moved Doodads to its own window	Декорации перемещены в отдельное окно
+Moved Doodads back to the side bar	Декорации: возвращено на боковую панель
 Put Locations back in the side bar	Вернуть Локации на боковую панель
-Locations is in its own window	Локации в отдельном окне
-Locations is back in the side bar	Локации снова на боковой панели
+Moved Locations to its own window	Локации перемещены в отдельное окно
+Moved Locations back to the side bar	Локации: возвращено на боковую панель
 Put Sprites back in the side bar	Вернуть Спрайты на боковую панель
-Sprites is in its own window	Спрайты в отдельном окне
-Sprites is back in the side bar	Спрайты снова на боковой панели
+Moved Sprites to its own window	Спрайты перемещены в отдельное окно
+Moved Sprites back to the side bar	Спрайты: возвращено на боковую панель
 &Walkable ground	&Проходимая земля
 Ground &height	&Высота земли
 Ground that blocks the line of &sight	Земля, закрывающая &обзор
@@ -2412,10 +2405,11 @@ Map &revealers	Открыватели карты (&R)
 Place &map revealers…	Разместить открыватели карты (&M)…
 &Remove all map revealers	&Удалить все открыватели карты
 Place map revealers	Разместить открыватели карты
+Place revealers	Разместить открыватели
 One map revealer on each square of 8 x 8 tiles.	Один открыватель карты на каждый квадрат 8 x 8 клеток.
 Map revealers show	Открыватели карты показываются
 Map revealers are hidden (View > Layers shows them again)	Открыватели карты скрыты (Вид > Слои показывает их снова)
-Nothing placed: each chosen player has a map revealer on every square	Ничего не размещено: у каждого выбранного игрока уже есть открыватель в каждом квадрате
+Nothing placed: each selected player has a map revealer on every square	Ничего не размещено: у каждого выбранного игрока уже есть открыватель в каждом квадрате
 There are no map revealers on the map	На карте нет открывателей карты
 &Units list	Список &юнитов
 Search the units	Поиск юнитов
@@ -2428,10 +2422,10 @@ Index	Индекс
 Unit ID	ID de unidad
 Lifted	Поднята
 Link selected units	Связать выбранные юниты
-Jump to linked unit	Перейти к связанному юниту
+Go to the linked unit	Перейти к связанному юниту
  locations	 местоположение(й)
-Turns	Повороты
-Turns: the copies go round the map's middle in equal steps. 1: none, 2: a half turn, 4: quarter turns, 1 to 8. Click to type a number. - and + and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).	Повороты: копии поворачиваются вокруг середины карты через равные промежутки. 1: нет, 2: половина оборота, 4: четверти оборота, от 1 до 8. Щёлкните, чтобы ввести число. - и + и колесо мыши меняют его. На изометрической местности копия попадает в ближайший ромб, кроме поворотов, которые сохраняют ромбы (2, а также 4 на карте вдвое шире своей высоты).
+Brushes	Кисти
+Brushes: the brushes go round the symmetry center in equal steps. 1: one brush, 2: two (a half turn), 4: four (quarter turns), 1 to 64. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).	Кисти: кисти идут вокруг центра симметрии равными шагами. 1: одна кисть, 2: две (пол-оборота), 4: четыре (четверти оборота), от 1 до 64. Щелкните, чтобы ввести число. Стрелки и колесо мыши меняют его. На изометрическом рельефе копия идет к ближайшему ромбу, если поворот не сохраняет ромбы (2, и 4 на карте вдвое шире своей высоты).
 Start locations	Начальные позиции
 &Place them	&Разместить их
 &Save anyway	&Всё равно сохранить
@@ -2440,7 +2434,7 @@ No start location fits the map	Ни одна начальная позиция �
 Did not build the map	Карта не собрана
 Brush: the 	Кисть: 
  tiles you copied (	 тайлов (скопировано: 
- tiles). Click to place them; drag to repeat them. Hold Shift to place them at random	 тайлов). Щёлкните, чтобы разместить; перетащите, чтобы повторить. Удерживайте Shift, чтобы разместить случайно.
+ tiles). Click to place them; drag to repeat them. Hold Shift to place them at random.	 тайлов). Щёлкните, чтобы разместить; перетащите, чтобы повторить. Удерживайте Shift, чтобы разместить случайно.
 %ls of Player %d	%ls игрока %d
 Creep shows	Слизь показана
 Creep is hidden (View > Layers shows it again)	Слизь скрыта (Вид > Слои снова её показывают)
@@ -2463,12 +2457,12 @@ Mods	Моды
 Cosmonarchy folder	Папка Cosmonarchy
 Select the Cosmonarchy BW folder	Выберите папку Cosmonarchy BW
 That folder has no Cosmonarchy BW data (mpq\arr\units.datex).	В этой папке нет данных Cosmonarchy BW (mpq\arr\units.datex).
-The Cosmonarchy folder is set	Папка Cosmonarchy задана
+Set the Cosmonarchy folder	Папка Cosmonarchy задана
 The Prerelease or Release folder	Папка Prerelease или Release
-The Prerelease or Release folder. A new folder is used from the next start	Папка Prerelease или Release. Новая папка используется со следующего запуска
+The Prerelease or Release folder. A new folder is used after a restart.	Папка Prerelease или Release. Новая папка используется после перезапуска.
 The CRIG commands have no problems	В командах CRIG нет проблем
 These CRIG commands in the trigger Comments have problems:	Эти команды CRIG в комментариях триггеров содержат проблемы:
-Experimental simulation, might not fully match the game yet. It is StarDraft's own simulation, not the game's engine.	Экспериментальное моделирование, пока может не полностью совпадать с игрой. Это собственная симуляция StarDraft, а не движок игры.
+Experimental: results can differ from the game.	Экспериментально: результаты могут отличаться от игры.
 Simulation	Моделирование
 Simulate mining	Моделировать добычу
 Simulate combat	Моделировать бой
@@ -2478,7 +2472,7 @@ Workers on gas	Рабочие на газе
 Workers and gas	Рабочие и газ
 Measured game time	Измеряемое игровое время
 Races	Расы
-As in the map (Random: a random race)	Как на карте (Случайная: случайная раса)
+As defined in map (Random: a random race)	Как на карте (Случайная: случайная раса)
 0 (no refinery)	0 (без экстрактора)
 The first 30 game seconds are not measured: the workers get to their fields.	Первые 30 игровых секунд не измеряются: рабочие доходят до своих месторождений.
 Simulation report	Отчёт о моделировании
@@ -2526,17 +2520,17 @@ All	Все
 Unit %d	Юнит %d
 Player %d	Игрок %d
 The simulation stopped: %ls	Моделирование остановлено: %ls
-Computers (players %ls)	Компьютеры (игроки %ls)
-Computer (player %ls)	Компьютер (игрок %ls)
-Humans (players %ls)	Люди (игроки %ls)
-Humans (player %ls)	Люди (игрок %ls)
+Computers (Players %ls)	Компьютеры (Игроки %ls)
+Computer (Player %ls)	Компьютер (Игрок %ls)
+Humans (Players %ls)	Люди (Игроки %ls)
+Human (Player %ls)	Человек (Игрок %ls)
 Force %d	Команда %d
-%ls (players %ls)	%ls (игроки %ls)
-%ls (player %ls)	%ls (игрок %ls)
+%ls (Players %ls)	%ls (Игроки %ls)
+%ls (Player %ls)	%ls (Игрок %ls)
 Player %ls	Игрок %ls
 %ls wins	%ls побеждает
 %ls (the others have only units that cannot attack)	%ls (остальные имеют только юниты, которые не могут атаковать)
-%ls of player %d is the last unit standing	%ls, последний уцелевший юнит игрока %d
+%ls of Player %d is the last unit standing	%ls, последний уцелевший юнит Игрока %d
 No winner: %d unit is out of reach of their enemies	Победителя нет: %d юнит вне досягаемости врагов
 No winner: %d units are out of reach of their enemies	Победителя нет: %d юнитов вне досягаемости врагов
 %ls after %ls game seconds	%ls, за %ls игровых секунд
@@ -2585,7 +2579,6 @@ Game: Standard. Maps open and are made as StarCraft: Brood War maps (the open ta
 Connected &areas	Связанные &области
 Town a&reas	Зоны &баз
 &Terrain flags	&Свойства местности
-Copy tile &value	Копировать &значение тайла
 Copied: 	Скопировано: 
 Report feedback on the selected terrain…	Отзыв о выбранной местности…
 The selected terrain (tile x, y):	Выбранная местность (тайл x, y):
@@ -2596,14 +2589,14 @@ more	ещё
 The rest of the command	Остальная часть команды
 the values after these, as the command reads them	значения после этих, как их читает команда
 Plugins	Плагины
-Early feature preview: please report issues	Ранняя предварительная версия функции: сообщайте о проблемах
-Adjusts StarDraft to work with the CMBW environment when it is loaded	Настраивает StarDraft для работы со средой CMBW, когда загружен
+Early feature preview: report the issues that you find	Ранняя предварительная версия функции: сообщайте о найденных проблемах
+When loaded, maps open with the CMBW data, and new maps are CMBW maps	Когда загружен, карты открываются с данными CMBW, а новые карты создаются как карты CMBW
 Loaded the Cosmonarchy BW plugin: maps open and are made as Cosmonarchy BW maps (the open tabs stay as they are)	Плагин Cosmonarchy BW загружен: карты открываются и создаются как карты Cosmonarchy BW (открытые вкладки не меняются)
 Unloaded the Cosmonarchy BW plugin: maps open and are made as StarCraft: Brood War maps (the open tabs stay as they are)	Плагин Cosmonarchy BW выгружен: карты открываются и создаются как карты StarCraft: Brood War (открытые вкладки не меняются)
 Type to search	Введите текст для поиска
-Opening map…	Открытие карты…
-Creating map…	Создание карты…
-Generating map…	Генерация карты…
+Opening the map…	Открытие карты…
+Creating the map…	Создание карты…
+Generating the map…	Генерация карты…
 Creating Cosmonarchy map…	Создание карты Cosmonarchy…
 Loading game data (CASC/MPQ)…	Загрузка данных игры (CASC/MPQ)…
 Extracting scenario.chk from the MPQ…	Извлечение scenario.chk из MPQ…
@@ -2619,17 +2612,16 @@ Find a &command…	Найти &команду…
 Find a command or an option	Найти команду или параметр
 Not available now: 	Сейчас недоступно: 
 Turn &off all overlays	&Выключить все наложения
-All overlays are hidden	Все наложения скрыты
+Hid all overlays	Все наложения скрыты
 Terrain &pie palette	&Круговая палитра местности
 The pie palette has no terrains for this tileset	В круговой палитре нет местности для этого набора тайлов
-Select the StarCraft folder first (Browse, at the top): a new map needs the game's files	Сначала выберите папку StarCraft (Обзор, вверху): для новой карты нужны файлы игры
-StarDraft 2 needs StarCraft's game files to open a map. Select the StarCraft folder on the start page (Browse).	Чтобы открыть карту, StarDraft 2 нужны файлы игры StarCraft. Выберите папку StarCraft на начальной странице (Обзор).
-Select the StarCraft folder first (the start page: Browse): a new map needs the game's files	Сначала выберите папку StarCraft (начальная страница: Обзор): для новой карты нужны файлы игры
+Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files	Сначала выберите папку StarCraft (Обзор, на начальной странице): для новой карты нужны файлы игры
+No StarCraft game files found. Select the StarCraft folder on the start page (Browse).	Файлы игры StarCraft не найдены. Выберите папку StarCraft на начальной странице (Обзор).
 Reset all program settings…	Сбросить все настройки программы…
-Every program setting gets its default value, and StarDraft 2 starts again (a question first)	Все настройки программы получают значения по умолчанию, и StarDraft 2 перезапускается (сначала с вопросом)
+Give every program setting its default value and restart (a question first)	Вернуть всем настройкам программы значения по умолчанию и перезапустить (сначала с вопросом)
 Your maps, projects and recent lists stay as they are	Ваши карты, проекты и списки недавних файлов не меняются
 Reset all program settings	Сброс всех настроек программы
-Every program setting gets its default value, and StarDraft 2 starts again. Your maps, projects and recent lists stay as they are.	Все настройки программы получат значения по умолчанию, и StarDraft 2 перезапустится. Ваши карты, проекты и списки недавних файлов не изменятся.
+Give every program setting its default value, then restart? Your maps, projects and recent lists stay as they are.	Вернуть всем настройкам программы значения по умолчанию и перезапустить? Ваши карты, проекты и списки недавних файлов не изменятся.
 &Reset and restart	&Сбросить и перезапустить
 The program settings have their default values. Close StarDraft 2 and start it again to use them.	Настройки программы сброшены к значениям по умолчанию. Закройте StarDraft 2 и запустите снова, чтобы их применить.
 Rectangle	Прямоугольник
@@ -2668,7 +2660,7 @@ The terrain is the same already	Местность уже такая же
 Painted the line	Нарисована линия
 Filled the contour	Залит контур
 Filled the polygon	Залит многоугольник
-Line: release the button at the end of the line. Hold Shift to lock the angle	Линия: отпустите кнопку в конце линии. Удерживайте Shift, чтобы зафиксировать угол
+Line: release the button at the end of the line. Hold Shift to lock the angle.	Линия: отпустите кнопку в конце линии. Удерживайте Shift, чтобы зафиксировать угол.
 Contour: draw the shape, then release the button	Контур: нарисуйте фигуру, затем отпустите кнопку
 Stopped the line	Линия остановлена
 Stopped the contour	Контур остановлен
@@ -2694,7 +2686,7 @@ Fill: the connected area of one terrain. Shift+click: every place of that terrai
 Fill: click a place to put units of the selected kinds at random on the connected ground of its terrain, where they fit (Density: how many).	Заливка: щёлкните место, чтобы поставить юниты выбранных видов случайно на связанной земле её местности, где они помещаются (Плотность: сколько).
 Fill: click a place to put doodads of the selected kinds at random on the connected ground of its terrain, where they fit (Density: how many).	Заливка: щёлкните место, чтобы поставить декорации выбранных видов случайно на связанной земле её местности, где они помещаются (Плотность: сколько).
 Mix	Смесь
-Mix: with several terrains or tiles selected, how Fill puts them in patches, 1 (large patches) to 10 (the smallest: each tile at random; Isometric: 2 diamonds). Click to type a number. - and + and the mouse wheel change it.	Смесь: если выбрано несколько местностей или тайлов, как Заливка ставит их пятнами, от 1 (большие пятна) до 10 (самые мелкие: каждый тайл случайно; изометрия: 2 ромба). Щёлкните, чтобы ввести число. - и + и колесо мыши меняют его.
+Mix: with several terrains or tiles selected, how Fill puts them in patches, 1 (large patches) to 10 (the smallest: each tile at random; Isometric: 2 diamonds). Click to type a number. The arrows and the mouse wheel change it.	Смесь: при нескольких выбранных рельефах или тайлах — как заливка размещает их пятнами, от 1 (большие пятна) до 10 (самые мелкие: каждый тайл случайно; изометрия: 2 ромба). Щелкните, чтобы ввести число. Стрелки и колесо мыши меняют его.
 New floating 	Новая плавающая панель (
  panel	)
 Could not erase: the map has no isometric terrain data	Не удалось стереть: на карте нет данных изометрической местности
@@ -2724,5 +2716,1219 @@ Diamond: drag across the box it fits in. The release paints its edges, with the 
 Filled diamond: drag across the box it fits in. The release fills it. Hold Shift for a diamond of the map's shape.	Залитый ромб: перетащите через прямоугольник, в который он вписан. При отпускании он заливается. Удерживайте Shift для ромба в форме карты.
 Painted the diamond	Ромб нарисован
 Filled the diamond	Ромб залит
-Release the button at the other corner. Hold Shift for a square, a circle or a diamond of the map's shape	Отпустите кнопку в другом углу. Удерживайте Shift для квадрата, круга или ромба в форме карты
-Please describe what the issue is and what you would expect instead.	Опишите, в чём проблема и что вы ожидали бы вместо этого.
+Release the button at the other corner. Hold Shift for a square, a circle or a diamond of the map's shape.	Отпустите кнопку в другом углу. Удерживайте Shift для квадрата, круга или ромба в форме карты.
+Describe the issue and what you expect instead.	Опишите проблему и что вы ожидаете вместо этого.
+Bridge	Мост
+Bridge: drag from the ground across the water to the ground on the other side. The bridge is as long as the water is wide; Size sets its width.	Мост: протяните от земли через воду до земли на другой стороне. Длина моста равна ширине воды; Размер задаёт его ширину.
+This tileset has no bridges	В этом тайлсете нет мостов
+Could not make a bridge. The map has no isometric terrain data.	Не удалось сделать мост. В карте нет данных изометрической местности.
+Bridge: drag across the %ls to the %ls on the other side	Мост: протяните через %ls до %ls на другой стороне
+Bridge: drag on to the %ls on the other side	Мост: протяните дальше, до %ls на другой стороне
+A bridge goes from land across the %ls to land, along a diagonal of the map	Мост идёт с суши через %ls на сушу, по диагонали карты
+The %ls is too narrow for a bridge. Paint it wider.	%ls слишком узкая для моста. Нарисуйте её шире.
+The bridge does not fit on the map	Мост не помещается на карте
+Bridge: length %ls, width %ls. Release the button to place it.	Мост: длина %ls, ширина %ls. Отпустите кнопку, чтобы поставить его.
+Bridge: drag from the ground across the water to the ground on the other side	Мост: протяните от земли через воду до земли на другой стороне
+Stopped the bridge	Мост остановлен
+The bridge is there already	Мост уже здесь
+Placed the bridge	Мост поставлен
+Part of the bridge is on protected tiles	Часть моста стоит на защищённых тайлах
+Placed the bridge. Symmetry does not apply to bridges.	Мост поставлен. Симметрия к мостам не применяется.
+Placed the bridge. Removed the doodads and units under it that cannot stay there.	Мост поставлен. Убраны декорации и юниты под ним, которые не могут там остаться.
+Could not make the bridge: %ls	Не удалось сделать мост: %ls
+Ramp	Пандус
+Ramp: paint along a cliff edge. The ramp goes into the edge as far as you paint, and faces the way the edge faces. Hold Shift to make a ramp the cliff again.	Пандус: ведите вдоль края обрыва. Пандус занимает край настолько, насколько вы ведёте, и смотрит туда же, куда край. Удерживайте Shift, чтобы снова сделать обрыв на месте пандуса.
+This tileset has no ramps	В этом тайлсете нет пандусов
+Could not make a ramp. The map has no isometric terrain data.	Не удалось сделать пандус. В карте нет данных изометрической местности.
+Ramp: paint along a cliff edge between %ls and %ls	Пандус: ведите вдоль края обрыва между %ls и %ls
+Part of the ramp is on protected tiles	Часть пандуса стоит на защищённых тайлах
+Ramp facing %ls, width %ls. Release the button to place it.	Пандус в сторону %ls, ширина %ls. Отпустите кнопку, чтобы поставить его.
+The ramp is there already	Пандус уже здесь
+Placed the ramp. Removed the doodads and units under it that cannot stay there.	Пандус поставлен. Убраны декорации и юниты под ним, которые не могут там остаться.
+Placed the ramp. Symmetry does not apply to ramps.	Пандус поставлен. Симметрия к пандусам не применяется.
+Placed the ramp	Пандус поставлен
+Ramp: paint along a cliff edge	Пандус: ведите вдоль края обрыва
+Stopped the ramp	Пандус остановлен
+%ls ramps. Release the button to place them.	Пандусов: %ls. Отпустите кнопку, чтобы поставить их.
+Ramp with Shift: paint over a ramp to make it the cliff again	Пандус с Shift: ведите по пандусу, чтобы снова сделать там обрыв
+Could not make the cliff again: %ls	Не удалось снова сделать обрыв: %ls
+Release the button to make the ramp the cliff again	Отпустите кнопку, чтобы снова сделать обрыв на месте пандуса
+Made the ramp the cliff again	На месте пандуса снова обрыв
+Could not make the ramp: %ls	Не удалось сделать пандус: %ls
+Ramp. Release the button to place it.	Пандус. Отпустите кнопку, чтобы поставить его.
+Terrain flags: the ground that units cannot walk on is dark	Свойства местности: земля, по которой юниты не могут ходить, затемнена
+Terrain flags: the tiles that the isometric terrain does not give (orange)	Свойства местности: тайлы, которые не даёт изометрическая местность (оранжевые)
+&Isometric terrain	&Изометрическая местность
+Copy as text	Копировать как текст
+Import from clipboard	Импортировать из буфера обмена
+Units: %d	Юниты: %d
+Start locations: %d	Начальные позиции: %d
+Doodads: %d	Декорации: %d
+Sprites: %d	Спрайты: %d
+Locations: %d / %d	Локации: %d / %d
+Map size: %d x %d	Размер карты: %d x %d
+No map sound has the search text	Нет звуков карты с этим текстом
+Cosmonarchy BW and game sounds	Звуки Cosmonarchy BW и игры
+Graphics	Графика
+Software	Программно
+Direct3D 12	Direct3D 12
+Vulkan. If the video card cannot use it: Direct3D 12, then software drawing (default)	Vulkan. Если видеокарта не может его использовать: Direct3D 12, затем программная отрисовка (по умолчанию)
+Direct3D 12. If the video card cannot use it: Vulkan, then software drawing.	Direct3D 12. Если видеокарта не может его использовать: Vulkan, затем программная отрисовка.
+Software drawing (WARP): slow, but it does not use the video card	Программная отрисовка (WARP): медленно, но без видеокарты
+In use	Используется
+The change applies after a restart	Изменение применяется после перезапуска
+Graphics: Automatic after a restart	Графика: автоматически после перезапуска
+Graphics: Direct3D 12 after a restart	Графика: Direct3D 12 после перезапуска
+Graphics: Software after a restart	Графика: программно после перезапуска
+The custom terrain on the clipboard is for another tileset: 	Пользовательский рельеф в буфере обмена для другого набора тайлов: 
+The custom terrain on the clipboard has no tiles to place	В пользовательском рельефе из буфера обмена нет тайлов для размещения
+Turn clockwise what is on the cursor (R)	Повернуть по часовой стрелке то, что на курсоре (R)
+Turn back what is on the cursor (Shift+R)	Повернуть обратно то, что на курсоре (Shift+R)
+Mirror left and right what is on the cursor (M)	Отразить слева направо то, что на курсоре (M)
+Mirror top and bottom what is on the cursor (Shift+M)	Отразить сверху вниз то, что на курсоре (Shift+M)
+Nothing to turn: copy terrain (Ctrl+C), or select custom terrain or copied tiles for the Brush	Нечего поворачивать: скопируйте рельеф (Ctrl+C) или выберите для кисти пользовательский рельеф или скопированные тайлы
+Paste tiles: click to place them, and again to place more. R turns them, M mirrors them. Right-click or Esc stops.	Вставка тайлов: щелкните, чтобы разместить их, и еще раз, чтобы разместить больше. R поворачивает, M отражает. Правый щелчок или Esc — стоп.
+Paste terrain: click to place it, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.	Вставка рельефа: щелкните, чтобы разместить его, и еще раз, чтобы разместить больше. R поворачивает, M отражает. Правый щелчок или Esc — стоп.
+Turned the tiles: each tile's picture stays as it is, so edges and cliffs may not fit	Тайлы повернуты: рисунок каждого тайла не меняется, поэтому края и обрывы могут не совпасть
+Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Тайлы отражены сверху вниз: рисунок каждого тайла не меняется, поэтому края и обрывы могут не совпасть
+Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Тайлы отражены слева направо: рисунок каждого тайла не меняется, поэтому края и обрывы могут не совпасть
+Moved the symmetry center. Double-click it to put it in the middle of the map.	Центр симметрии перемещен. Дважды щелкните его, чтобы вернуть в середину карты.
+The symmetry center is in the middle of the map	Центр симметрии находится в середине карты
+Magic wand: click terrain to select what is reachable from there (Isometric: that terrain with its edges and cliffs; the other tools: the connected tiles of that terrain). Shift+click adds, Ctrl+click removes.	Волшебная палочка: щелкните рельеф, чтобы выбрать все, что достижимо оттуда (изометрия: этот рельеф с его краями и обрывами; другие инструменты: соединенные тайлы этого рельефа). Shift+щелчок добавляет, Ctrl+щелчок убирает.
+Magic wand	Волшебная палочка
+Nothing to copy there: make the selection larger	Там нечего копировать: увеличьте выделение
+Nothing to turn: copy first, then paste (Ctrl+C, Ctrl+V)	Нечего поворачивать: сначала скопируйте, затем вставьте (Ctrl+C, Ctrl+V)
+Turned the copy (R and Shift+R turn it, M and Shift+M mirror it)	Копия повернута (R и Shift+R поворачивают, M и Shift+M отражают)
+Mirrored the copy top and bottom	Копия отражена сверху вниз
+Mirrored the copy left and right	Копия отражена слева направо
+Paste: click to place the copy, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.	Вставка: щелкните, чтобы разместить копию, и еще раз, чтобы разместить больше. R поворачивает, M отражает. Правый щелчок или Esc — стоп.
+Density: how much of the brush each spray paints, 1 to 100%. Click to type a number. The arrows and the mouse wheel change it.	Плотность: какую часть кисти закрашивает каждое распыление, от 1 до 100%. Щелкните, чтобы ввести число. Стрелки и колесо мыши меняют его.
+Density: how much of the brush each spray fills, 1 to 100% (only where things fit); Fill: how much of the ground. Click to type a number. The arrows and the mouse wheel change it.	Плотность: какую часть кисти заполняет каждое распыление, от 1 до 100% (только где помещается); заливка: какую часть земли. Щелкните, чтобы ввести число. Стрелки и колесо мыши меняют его.
+Mask: painting changes only the terrains with an outline. Alt+click takes one out.	Маска: рисование меняет только рельефы с контуром. Alt+щелчок убирает один.
+No mask: painting changes all terrains	Без маски: рисование меняет весь рельеф
+Mask: painting changes only the tiles with an outline. Alt+click takes one out.	Маска: рисование меняет только тайлы с контуром. Alt+щелчок убирает один.
+No mask: painting changes all tiles	Без маски: рисование меняет все тайлы
+Nothing changed: the mask keeps these tiles	Без изменений: маска сохраняет эти тайлы
+Nothing changed: the mask keeps this terrain	Без изменений: маска сохраняет этот рельеф
+# File > Import a project (core/views_import_project.inc)
+File	Файл
+Select the project to import	Выберите проект для импорта
+EUD Editor and euddraft projects (*.e3s, *.e2s, *.eds)	Проекты EUD Editor и euddraft (*.e3s, *.e2s, *.eds)
+Output map	Выходная карта
+Select the map	Выберите карту
+StarCraft maps (*.scx, *.scm)	Карты StarCraft (*.scx, *.scm)
+Select the build folder of the old editor	Выберите папку сборки старого редактора
+Scripts from	Скрипты из
+1 value: %s	1 значение: %s
+%s values: %s	Значений: %s: %s
+1 file: %s	1 файл: %s
+%s files, in their folders: %s	Файлов: %s, в их папках: %s
+From the build folder	Из папки сборки
+The map %s, copied into the project	Карта %s, скопирована в проект
+Build writes the map to %s	Сборка записывает карту в %s
+%s: needs the build folder	%s: нужна папка сборки
+Select EUD Editor 2's build folder (Data\\eudplibdata) in step 2, or build the map once in EUD Editor 2 and import again	Выберите папку сборки EUD Editor 2 (Data\\eudplibdata) на шаге 2 или один раз соберите карту в EUD Editor 2 и импортируйте снова
+Select EUD Editor 3's build folder (BuildData_<name>) in step 2, or build the map once in EUD Editor 3 and import again	Выберите папку сборки EUD Editor 3 (BuildData_<name>) на шаге 2 или один раз соберите карту в EUD Editor 3 и импортируйте снова
+(from the build folder)	(из папки сборки)
+The build folder is not used: the scripts with macros, block scripts and classic triggers come in as text that euddraft cannot build	Папка сборки не используется: скрипты с макросами, блочные скрипты и классические триггеры приходят как текст, который euddraft не может собрать
+TriggerEditor.eps is EUD Editor 2's code for an older euddraft: build, then correct the errors that the log shows	TriggerEditor.eps — код EUD Editor 2 для старого euddraft: соберите, затем исправьте ошибки, которые показывает журнал
+The build folder is of another map: select the build folder of this project	Папка сборки от другой карты: выберите папку сборки этого проекта
+Could not read the file. %s	Не удалось прочитать файл. %s
+EUD Editor 3 project, saved by version %s	Проект EUD Editor 3, сохранён версией %s
+EUD Editor 2 project, saved by version %s	Проект EUD Editor 2, сохранён версией %s
+euddraft project	Проект euddraft
+Found	Найдено
+No build in this folder	В этой папке нет сборки
+Import	Импортировать
+Next	Далее
+Could not import the project. %s	Не удалось импортировать проект. %s
+Imported the project %s	Проект %s импортирован
+Imported the project %s. What did not come over is in notes\\Import report.txt.	Проект %s импортирован. То, что не перенесено, указано в notes\\Import report.txt.
+1 text	1 текст
+%s texts	Текстов: %s
+1 set	1 набор
+%s sets	Наборов: %s
+1 unit uses another unit's set	1 юнит использует набор другого юнита
+%s units use another unit's set	Юнитов, использующих набор другого юнита: %s
+1 list	1 список
+%s lists	Списков: %s
+1 unit	1 юнит
+%s units	Юнитов: %s
+1 note, kept in notes\\EUD Editor 3 notes.txt	1 заметка, сохранена в notes\\EUD Editor 3 notes.txt
+%s notes, kept in notes\\EUD Editor 3 notes.txt	Заметок: %s, сохранены в notes\\EUD Editor 3 notes.txt
+.dat values	Значения .dat
+Texts (stat_txt.tbl)	Тексты (stat_txt.tbl)
+Button sets	Наборы кнопок
+Status panels and wireframes	Панели состояния и каркасы
+Code that only EUD Editor 2 makes	Код, который делает только EUD Editor 2
+Code that only EUD Editor 3 makes	Код, который делает только EUD Editor 3
+Other files	Другие файлы
+euddraft plugins	Плагины euddraft
+Notes for entries	Заметки к записям
+Build settings	Настройки сборки
+Parts that StarDraft does not edit	Части, которые StarDraft не редактирует
+the MSQC keys and mouse of the macros	клавиши и мышь MSQC из макросов
+the chat events of the macros	события чата из макросов
+TriggerEditor.eps (the trigger editor's triggers)	TriggerEditor.eps (триггеры редактора триггеров)
+the plugin MurakamiShiinaQC (keys and mouse)	плагин MurakamiShiinaQC (клавиши и мышь)
+the plugin grpinjector (cursor pictures)	плагин grpinjector (картинки курсора)
+the plugin dataDumper (its files)	плагин dataDumper (его файлы)
+SC Archive (its online save and load): StarDraft has no online service	SC Archive (сохранение и загрузка онлайн): у StarDraft нет онлайн-сервиса
+SCDB (its online save and load): StarDraft has no online service	SCDB (сохранение и загрузка онлайн): у StarDraft нет онлайн-сервиса
+the sound player's sounds: add the sounds in the Files workspace	звуки проигрывателя: добавьте звуки в рабочей области «Файлы»
+build after save: build with Ctrl+B	сборка после сохранения: собирайте по Ctrl+B
+custom stat_txt.tbl is off in EUD Editor 3: the texts come over and are used	свой stat_txt.tbl выключен в EUD Editor 3: тексты переносятся и используются
+epTrace debug: the project's Trace build is on	отладка epTrace: сборка с трассировкой в проекте включена
+Parts	Части
+Summary	Сводка
+The file to import	Файл для импорта
+Map and build folder	Карта и папка сборки
+What to import	Что импортировать
+Check, then import	Проверьте и импортируйте
+Select the project	Выберите проект
+Select what to import	Выберите, что импортировать
+An EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project. StarDraft makes a new project from it. The old project does not change.	Проект EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) или euddraft (.eds). StarDraft создаёт из него новый проект. Старый проект не изменяется.
+The new project gets a copy of the map.	Новый проект получает копию карты.
+Import makes the project and opens it.	Импорт создаёт проект и открывает его.
+No project selected	Проект не выбран
+Select…	Выбрать…
+New project	Новый проект
+In the project folder (%s_EUD.scx)	В папке проекта (%s_EUD.scx)
+Where the old project writes it (%s)	Там, куда её пишет старый проект (%s)
+Where the old project writes it (none)	Там, куда её пишет старый проект (нет)
+EUD Editor 2's build folder	Папка сборки EUD Editor 2
+EUD Editor 3's build folder	Папка сборки EUD Editor 3
+Another map's build	Сборка другой карты
+The project file (as written)	Файл проекта (как написан)
+The build folder (as built)	Папка сборки (как собрано)
+Included	Включено
+Not supported	Не поддерживается
+Left out	Исключено
+%s: left out	%s: исключено
+part to import	часть для импорта
+parts to import	частей для импорта
+part not imported	часть не импортируется
+parts not imported	частей не импортируется
+Not imported: no build folder	Не импортируется: нет папки сборки
+Clear a part to leave it out.	Снимите флажок, чтобы не импортировать часть.
+The map is not on this computer. Select it to go on.	Карты нет на этом компьютере. Выберите её, чтобы продолжить.
+New project %s, in %s	Новый проект %s в %s
+Build the project (Ctrl+B) and test the map	Соберите проект (Ctrl+B) и проверьте карту
+To import	К импорту
+To do	Что сделать
+Select the build folder…	Выбрать папку сборки…
+1 file	1 файл
+%s files	Файлов: %s
+the tileset edits: a feature of the original StarCraft, not of StarCraft: Remastered	правки тайлсета: функция оригинального StarCraft, не StarCraft: Remastered
+the dialog (.bin) edits: a feature of the original StarCraft, not of StarCraft: Remastered	правки диалогов (.bin): функция оригинального StarCraft, не StarCraft: Remastered
+EUD Editor 2 writes the code of some plugins only when it builds. Its build folder is Data\\eudplibdata in the folder of EUD Editor 2.	EUD Editor 2 записывает код некоторых плагинов только при сборке. Его папка сборки — Data\\eudplibdata в папке EUD Editor 2.
+EUD Editor 3's build folder has the sound parts of its BGM player, and the code of a script that StarDraft cannot make. Its build folder is BuildData_<name>, beside the map, the project file, or in Data\\temp in the folder of EUD Editor 3.	Папка сборки EUD Editor 3 содержит звуковые части его BGM-плеера и код скрипта, который StarDraft не может создать. Папка сборки — BuildData_<name>, рядом с картой, файлом проекта или в Data\\temp в папке EUD Editor 3.
+The build folder is not used: the scripts with macros come in as text that euddraft cannot build	Папка сборки не используется: скрипты с макросами приходят как текст, который euddraft не может собрать
+thing to do	дело
+things to do	дел
+# The project's music tracks and dot images (the Assets workspace)
+Add music…	Добавить музыку…
+Add dot images…	Добавить точечные изображения…
+OGG, WAV or MP3 files. They go into the project (music\\). Build makes Ogg Vorbis parts of 2.28 seconds.	Файлы OGG, WAV или MP3. Они попадают в проект (music\\). Сборка делает из них части Ogg Vorbis по 2,28 секунды.
+Rename the music track (F2). The blocks that play it also use the new name.	Переименовать музыкальную дорожку (F2). Блоки, которые её играют, тоже получают новое имя.
+Pictures of fewer than 1000 pixels. They go into the project (dots\\) and show in EUD Editor 3's 21 dot colors.	Изображения меньше 1000 пикселей. Они попадают в проект (dots\\) и показываются в 21 цвете точек EUD Editor 3.
+Rename the dot image (F2). The blocks that draw it also use the new name.	Переименовать точечное изображение (F2). Блоки, которые его рисуют, тоже получают новое имя.
+Music	Музыка
+Dot images	Точечные изображения
+Rename the music track	Переименовать музыкальную дорожку
+Rename the dot image	Переименовать точечное изображение
+The project lists this file, but the file is not in the project folder	Этот файл есть в списке проекта, но его нет в папке проекта
+Remove the music track (Del)	Убрать музыкальную дорожку (Del)
+Remove the dot image (Del)	Убрать точечное изображение (Del)
+The picture in EUD Editor 3's dot colors. White is the background: the drawing has no unit there.	Изображение в цветах точек EUD Editor 3. Белый цвет — это фон: там рисунок не ставит юнит.
+Open an EUD project first: the music tracks go into the project	Сначала откройте проект EUD: музыкальные дорожки попадают в проект
+Open an EUD project first: the dot images go into the project	Сначала откройте проект EUD: точечные изображения попадают в проект
+Could not read %s	Не удалось прочитать %s
+Did not add %s: a music track is an OGG, WAV or MP3 file	%s не добавлен: музыкальная дорожка — это файл OGG, WAV или MP3
+Could not read the sound %s	Не удалось прочитать звук %s
+Could not write %s	Не удалось записать %s
+Added the music track %s	Добавлена музыкальная дорожка %s
+Added %d music tracks	Добавлено музыкальных дорожек: %d
+Could not read the picture %s	Не удалось прочитать изображение %s
+Did not add %ls: a dot image has fewer than 1000 pixels (this picture is %d x %d)	%ls не добавлено: в точечном изображении меньше 1000 пикселей (это изображение %d x %d)
+Added the dot image %s	Добавлено точечное изображение %s
+Added %d dot images	Добавлено точечных изображений: %d
+A music track of that name is in the project already	В проекте уже есть музыкальная дорожка с таким именем
+A dot image of that name is in the project already	В проекте уже есть точечное изображение с таким именем
+Renamed the music track to %s	Музыкальная дорожка переименована в %s
+Renamed the dot image to %s	Точечное изображение переименовано в %s
+Removed the music track %s	Музыкальная дорожка %s убрана
+Removed the dot image %s	Точечное изображение %s убрано
+Add a music track	Добавить музыкальную дорожку
+Add music tracks	Добавить музыкальные дорожки
+Add a dot image	Добавить точечное изображение
+Add dot images	Добавить точечные изображения
+Remove the music track	Убрать музыкальную дорожку
+Remove the dot image	Убрать точечное изображение
+Did not change the lists: media.json cannot be read (%s)	Списки не изменены: не удаётся прочитать media.json (%s)
+No project is open	Нет открытого проекта
+Could not save the lists: %s	Не удалось сохранить списки: %s
+The project changed while you selected the files: nothing was added	Проект изменился, пока вы выбирали файлы: ничего не добавлено
+The project has no music tracks. Add them in the Assets workspace.	В проекте нет музыкальных дорожек. Добавьте их в рабочей области «Ассеты».
+The project has no dot images. Add them in the Assets workspace.	В проекте нет точечных изображений. Добавьте их в рабочей области «Ассеты».
+Search music tracks	Поиск музыкальных дорожек
+Search dot images	Поиск точечных изображений
+(a music track)	(музыкальная дорожка)
+(a dot image)	(точечное изображение)
+Music and dot images	Музыка и точечные изображения
+1 music track	1 музыкальная дорожка
+%s music tracks	Музыкальных дорожек: %s
+1 dot image	1 точечное изображение
+%s dot images	Точечных изображений: %s
+, in the Assets workspace	, в рабочей области «Ассеты»
+Add m&usic…	Добавить &музыку…
+Add do&t images…	Добавить &точечные изображения…
+Experimental	Экспериментально
+This import is experimental	Этот импорт экспериментальный
+The import does not change the old project. It only reads it. Before you use the new project, examine it: the parts that the summary lists, a build, and a test of the map in the game. If a part is not imported correctly, report it.	Импорт не изменяет старый проект. Он только читает его. Перед использованием нового проекта проверьте его: части из сводки, сборку и проверку карты в игре. Если какая-то часть импортирована неправильно, сообщите нам.
+The import is experimental. Some parts can be imported incorrectly.	Импорт экспериментальный. Некоторые части могут быть импортированы неправильно.
+Report feedback…	Отправить отзыв…
+ file	 файл
+ files	 файлов
+ files of the archive have no name that can be read, or could not be read. A save leaves them out.	 файлов архива не имеют читаемого имени или их не удалось прочитать. При сохранении они пропускаются.
+ layers	 слоёв
+ left out (Assets > All files)	 пропущено (Ассеты > Все файлы)
+ of them: 	 из них:
+ replaced)	 заменено)
+ tile	 тайл
+ tiles	 тайлов
+&Hide or show	&Скрыть или показать
+&Layer list	&Список слоёв
+&Lock or unlock	&Заблокировать или разблокировать
+&Map Layers	&Слои карты
+&Merge down	Слить &вниз
+&Modes	&Режимы
+&New layer	&Новый слой
+&Select all layers	Выбрать &все слои
+, and more	 и другие
+. It has no changed values: it does not show while Changed is on.	. Изменённых значений нет: пока включено «Изменено», он не показывается.
+. Shift adds. Ctrl removes.	. Shift добавляет. Ctrl убирает.
+. The map uses 	. Карта использует
+1 file of the archive has no name that can be read, or could not be read. A save leaves it out.	1 файл архива не имеет читаемого имени или его не удалось прочитать. При сохранении он пропускается.
+: the Sounds tab imports only sounds (WAV, OGG). The All files tab takes any file.	: вкладка «Звуки» импортирует только звуки (WAV, OGG). Вкладка «Все файлы» принимает любые файлы.
+: the game uses that name	: игра использует это имя
+: the layers are flattened	: слои сводятся в один
+: this layer is hidden (View > Modes), so you cannot edit it. Show the layer?	: этот слой скрыт (Вид > Режимы), поэтому его нельзя изменять. Показать слой?
+: this layer is hidden. View > Modes shows it again (then you can edit it).	: этот слой скрыт. Вид > Режимы снова показывает его (тогда его можно изменять).
+A bridge or a ramp needs its ground in the same layer: paint the terrain in this layer, or select the layer that has it	Мосту или пандусу нужна поверхность в том же слое: нарисуйте рельеф в этом слое или выберите слой, где он есть
+A locked layer cannot be deleted	Заблокированный слой нельзя удалить
+A locked layer cannot be merged	Заблокированный слой нельзя слить
+Add files…	Добавить файлы…
+Add symmetry &anchor here	Добавить &якорь симметрии здесь
+Added a symmetry anchor. Select tool: drag it to move it, double-click it to remove it.	Якорь симметрии добавлен. Инструмент «Выбор»: перетащите его, чтобы переместить, дважды щёлкните, чтобы удалить.
+All files	Все файлы
+All layers that show become one map, and the layer data stays out of it.	Все видимые слои становятся одной картой, а данные слоёв в неё не входят.
+All the files of the map: add, extract, replace, rename, remove, and what File > Export keeps	Все файлы карты: добавить, извлечь, заменить, переименовать, удалить, и что сохраняет Файл > Экспорт
+Another program changed this map's terrain after its last save here. The layers do not have those changes: the next edit makes the terrain from the layers again.	Другая программа изменила рельеф этой карты после её последнего сохранения здесь. В слоях этих изменений нет: при следующем изменении рельеф будет создан из слоёв заново.
+Any files. They go into the map with their names; a file of that name is replaced.	Любые файлы. Они попадают в карту под своими именами; файл с таким именем заменяется.
+Background	Фон
+Could not export the map: 	Не удалось экспортировать карту:
+Could not read the file: 	Не удалось прочитать файл:
+Could not save 	Не удалось сохранить
+Creep is hidden (View > Modes shows it again)	Слизь скрыта (Вид > Режимы снова показывает его)
+Cut the terrain: what is under the layer shows in its place (one undo step)	Рельеф вырезан: на его месте показывается то, что под слоем (один шаг отмены)
+Delete the selected layers (Del in Map layers)	Удалить выбранные слои (Del в «Слоях карты»)
+Did not add 	Не добавлено:
+Drag to move the layer in the list	Перетащите, чтобы переместить слой в списке
+E&xport map…	&Экспорт карты…
+Establishing shot	Общий план
+Export settings	Параметры экспорта
+Exported 	Экспортировано:
+Extract…	Извлечь…
+File > Export keeps this file in the exported map	Файл > Экспорт сохраняет этот файл в экспортированной карте
+File > Export never keeps this file: the exported map has no layers	Файл > Экспорт никогда не сохраняет этот файл: в экспортированной карте нет слоёв
+Flatten	Свести
+Flattened the layers into the Background	Слои сведены в «Фон»
+How layers get into the map that you play	Как слои попадают в карту, в которую вы играете
+Keep in export	Сохранять при экспорте
+La&yer	С&лой
+Lasso	Лассо
+Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.	Лассо: обведите тайлы, чтобы выбрать их. Shift добавляет, Ctrl убирает. Затем Ctrl+C копирует, а «Перемещение» перемещает их.
+Layer list	Список слоёв
+Layers	Слои
+Layers stay in this map file while you work on them.\n\nTo make the map that you play in StarCraft, use File > Export map. 	Слои хранятся в этом файле карты, пока вы с ними работаете.\n\nЧтобы создать карту для игры в StarCraft, используйте Файл > Экспорт карты.
+Lock	Блокировка
+Lock or unlock: a locked layer does not change (Ctrl+Alt+L)	Заблокировать или разблокировать: заблокированный слой не изменяется (Ctrl+Alt+L)
+Map settings	Настройки карты
+Merge down	Слить вниз
+Merge the selected layers	Слить выбранные слои
+Merged the layers	Слои слиты
+Merged the layers into the Background	Слои слиты с «Фоном»
+Move	Перемещение
+Move layer: a drag on the map moves the selected layers. The other modes' tools change the selected layer.	Перемещение слоя: перетаскивание на карте перемещает выбранные слои. Инструменты других режимов изменяют выбранный слой.
+Move: drag the selected terrain to another place. Isometric: with its edges fitted there, and the terrain under it stays valid. The other kinds: its tiles as they are, with null tiles where they were. On a layer, what is under the layer shows where it was.	Перемещение: перетащите выбранный рельеф на другое место. Изометрия: его края подгоняются там, а рельеф под ним остаётся допустимым. Другие виды: его тайлы как есть, с null-тайлами на прежнем месте. На слое то, что под слоем, показывается там, где он был.
+Moved the layers back to the side bar	Слои возвращены на боковую панель
+Moved the layers to their own window	Слои перенесены в отдельное окно
+Moved the terrain (one undo step)	Рельеф перемещён (один шаг отмены)
+New layer	Новый слой
+New layer (Ctrl+Alt+N)	Новый слой (Ctrl+Alt+N)
+New layer: the tools now change this layer	Новый слой: теперь инструменты изменяют этот слой
+No file has the search text	Нет файла с таким текстом поиска
+Not available: no terrain is selected.	Недоступно: рельеф не выбран.
+Notes	Заметки
+Notes for the mappers. Not in the game. File > Export leaves them out.	Заметки для авторов карты. В игре их нет. Файл > Экспорт их не включает.
+Nothing to move there: make the selection larger	Там нечего перемещать: увеличьте выделение
+Nothing to move there: this layer has no terrain in the selection	Там нечего перемещать: в этом слое нет рельефа в выделении
+Open a map first: the files go into the map	Сначала откройте карту: файлы попадают в карту
+Paste on the layer: click to place it, and then drag to move it. R turns it, M mirrors it. Right-click or Esc stops.	Вставка в слой: щёлкните, чтобы разместить, затем перетащите для перемещения. R поворачивает, M отражает. Правый щелчок или Esc отменяет.
+Pasted on the layer. Drag to move it. Ctrl+V pastes again.	Вставлено в слой. Перетащите для перемещения. Ctrl+V вставляет снова.
+Protected terrain is hidden (View > Modes shows it again)	Защищённый рельеф скрыт (Вид > Режимы снова показывает его)
+Put the layers back in the side bar	Вернуть слои на боковую панель
+Remove this symmetry anchor	Удалить этот якорь симметрии
+Removed the file	Файл удалён
+Removed the symmetry anchor	Якорь симметрии удалён
+Rename the file	Переименовать файл
+Rename the layer	Переименовать слой
+Rename…	Переименовать…
+Replace…	Заменить…
+Replaced the data of 	Заменены данные:
+Save a copy of the file on the computer	Сохранить копию файла на компьютере
+Search map files	Поиск файлов карты
+Select a layer first	Сначала выберите слой
+Select another file: an export over the open map would remove its layers	Выберите другой файл: экспорт поверх открытой карты удалил бы её слои
+Select terrain first, with Select, the Lasso or the Magic wand	Сначала выберите рельеф с помощью «Выбора», «Лассо» или «Волшебной палочки»
+Selected all 	Выбраны все
+Show or hide (Ctrl+Alt+H). With nothing showing, the map is black.	Показать или скрыть (Ctrl+Alt+H). Если ничего не показано, карта чёрная.
+Sort by name	Сортировать по имени
+That belongs to a locked layer, or the active layer is locked: nothing changed	Это относится к заблокированному слою, или активный слой заблокирован: ничего не изменилось
+The Background does not move. Select a layer in the list.	«Фон» не перемещается. Выберите слой в списке.
+The Background is hidden: nothing changed	«Фон» скрыт: ничего не изменилось
+The game or StarDraft uses that name: select another name	Игра или StarDraft использует это имя: выберите другое имя
+The layer &above	Слой &выше
+The layer &below	Слой &ниже
+The layer is hidden: nothing changed	Слой скрыт: ничего не изменилось
+The layer is locked	Слой заблокирован
+The layer is locked: nothing changed	Слой заблокирован: ничего не изменилось
+The layer list shows in its own window	Список слоёв показывается в отдельном окне
+The map changed while you selected the file: nothing changed	Карта изменилась, пока вы выбирали файл: ничего не изменилось
+The map changed while you selected the files: nothing was added	Карта изменилась, пока вы выбирали файлы: ничего не добавлено
+The map changed while you selected the place: nothing was saved	Карта изменилась, пока вы выбирали место: ничего не сохранено
+The map has no files other than its terrain and triggers. Add files puts files into it.	В карте нет файлов, кроме рельефа и триггеров. «Добавить файлы» помещает файлы в неё.
+The map has no isometric terrain data: use Rectangle or Tile	В карте нет данных изометрического рельефа: используйте «Прямоугольник» или «Тайл»
+The map has no layers: nothing to select	В карте нет слоёв: выбирать нечего
+The map uses this file: without it, the exported map cannot play it	Карта использует этот файл: без него экспортированная карта не сможет его воспроизвести
+The map's files are still being read	Файлы карты ещё читаются
+The map's size or tileset changed: the layers are flattened. Undo brings them back.	Размер или тайлсет карты изменился: слои сводятся в один. «Отменить» возвращает их.
+The map's text names this file	Текст карты называет этот файл
+The map's tileset changed: the layers are flattened. Undo brings them back	Тайлсет карты изменился: слои сводятся в один. «Отменить» возвращает их
+Unlock	Разблокировать
+Use a file of the computer as this file's data. The name stays.	Использовать файл с компьютера как данные этого файла. Имя остаётся.
+View	Вид
+\nClick: select the column\nDrag a selected column: move it\nDouble-click: sort by it (ascending, descending, then the default order)\nDrag the right edge: change the width (of all the selected columns)\nDouble-click the right edge: fit the width to the text\nRight-click: hide it	\nЩелчок: выбрать столбец\nПеретаскивание выбранного столбца: переместить его\nДвойной щелчок: сортировать по нему (по возрастанию, по убыванию, затем порядок по умолчанию)\nПеретаскивание правого края: изменить ширину (всех выбранных столбцов)\nДвойной щелчок по правому краю: подогнать ширину под текст\nПравый щелчок: скрыть его
+hidden	скрыт
+locked	заблокирован
+Re&center this anchor	&Отцентровать этот якорь
+Recentered the symmetry anchor	Якорь симметрии отцентрован
+Add symmetry &anchor	Добавить &якорь симметрии
+Merged the symmetry anchors	Якоря симметрии объединены
+Moved the symmetry anchor. Double-click it to remove it.	Якорь симметрии перемещен. Дважды щелкните его, чтобы удалить.
+Symmetry center: drag it to move it, double-click it to put it in the middle, right-click it for more	Центр симметрии: перетащите, чтобы переместить; двойной щелчок — в середину; правый щелчок — еще
+Symmetry anchor: drag it to move it, double-click it to remove it, right-click it for more	Якорь симметрии: перетащите, чтобы переместить; двойной щелчок — удалить; правый щелчок — еще
+Clear the terrain mas&k	Сбросить мас&ку ландшафта
+Do not &ask again	Больше не спр&ашивать
+A save does not ask about missing start locations. To ask again: Program options > Saving maps.	При сохранении больше нет вопроса о недостающих стартовых точках. Чтобы вернуть: Параметры программы > Сохранение карт.
+D&rag objects to move them	Пе&ретаскивать объекты для перемещения
+A drag moves units, doodads, sprites and locations	Перетаскивание перемещает юниты, дудады, спрайты и локации
+A drag does not move units, doodads, sprites or locations	Перетаскивание не перемещает юниты, дудады, спрайты и локации
+A drag does not move objects. To move them: Options > Drag objects to move them.	Перетаскивание не перемещает объекты. Чтобы перемещать: Параметры > Перетаскивать объекты для перемещения.
+Painting terrain	Рисование местности
+Detailed tiles	Детальные тайлы
+How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	Как часто изометрическое и прямоугольное рисование ставит детальный тайл. StarCraft: 5%.
+Terrain pie palette: the terrains in a circle; click one to paint with it (on the map: hold Space)	Круговая палитра местности: местности по кругу; щелкните одну, чтобы рисовать ею (на карте: удерживайте Пробел)
+Sort the custom terrain: by name or by date	Сортировка своей местности: по имени или по дате
+Date: &newest first	Дата: сначала &новые
+Rename folder…	Переименовать папку…
+Delete folder	Удалить папку
+New folder…	Новая папка…
+New folder in this folder…	Новая папка в этой папке…
+Rename folder	Переименовать папку
+Move custom terrain	Переместить свою местность
+A folder with this name is already there.	Папка с таким именем уже есть.
+The folder has custom terrain: drag it out of the folder first, or delete it	В папке есть своя местность: сначала перетащите ее из папки или удалите
+The folder has other files: it stays	В папке есть другие файлы: она остается
+Add to &favorites	&Добавить в избранное
+Remove from &favorites	&Удалить из избранного
+&Show the favorites	&Показать избранное
+Make f&loating	&Сделать плавающей
+Clear the mas&k	Сбросить мас&ку ландшафта
+Add to the &mask	Добавить в &маску
+Remove from the &mask	Убрать из &маски
+Mask: 	Маска: 
+Cleared the masks: painting changes all terrains and tiles	Маски сняты: рисование меняет все местности и тайлы
+Cleared the tile mask: painting changes all tiles	Маска тайлов снята: рисование меняет все тайлы
+Cleared the terrain mask: painting changes all terrains	Маска местности снята: рисование меняет все местности
+Clear the mask	Снять маску
+&Diamond	&Ромб
+&Square	&Квадрат
+&Circle	&Круг
+&Left	&Слева
+&Right	&Справа
+X offset	Смещение X
+Y offset	Смещение Y
+seconds	секунд
+Map size	Размер карты
+Custom grid	Своя сетка
+ to 	 до 
+More	Ещё
+Hide the less used values	Скрыть редко используемые значения
+Show the less used values: Detailed tiles	Показать редко используемые значения: Детальные тайлы
+Detailed tiles: how often Isometric and Rectangle painting places a detailed tile, 0 to 100%. StarCraft: 5%. Click to type a number. The arrows and the mouse wheel change it.	Детальные тайлы: как часто изометрическое и прямоугольное рисование ставит детальный тайл, от 0 до 100%. StarCraft: 5%. Щелкните, чтобы ввести число. Стрелки и колесо мыши меняют его.
+Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	Юниты, дудады и спрайты остаются на карте: за её пределы выходит только местность слоя
+&Hide what is outside of the map	&Скрыть то, что за пределами карты
+Settings of the layers	Настройки слоёв
+Layers: what is outside of the map is hidden	Слои: то, что за пределами карты, скрыто
+Layers: what is outside of the map shows	Слои: то, что за пределами карты, видно
+Map layers	Слои карты
+&Map layers	&Слои карты
+Move layer	Перемещение слоя
+Search terrains	Поиск местностей
+Search doodads	Поиск дудадов
+Search locations	Поиск локаций
+Search sprites	Поиск спрайтов
+Search layers	Поиск слоёв
+Search tiles	Поиск тайлов
+Search custom terrain	Поиск своей местности
+Search tiles by their group number, terrain or doodad	Поиск тайлов по номеру группы, местности или дудаду
+StarDraft Discord server	Discord-сервер StarDraft
+Only	Только
+Edit unit type in Data	Изменить тип юнита в Данных
+Edit unit type in Map data	Изменить тип юнита в Данных карты
+Projects	Проекты
+ item	 элемент
+ items	 элементов
+List (Ctrl+L)	Список (Ctrl+L)
+Grid (Ctrl+G)	Сетка (Ctrl+G)
+Size: small (Ctrl+wheel changes it)	Размер: маленький (Ctrl+колесо меняет его)
+Size: medium (Ctrl+wheel changes it)	Размер: средний (Ctrl+колесо меняет его)
+Size: large (Ctrl+wheel changes it)	Размер: большой (Ctrl+колесо меняет его)
+Serial 	Серийный номер 
+Exclude	Исключить
+Direct3D 12 on newer video cards, Vulkan on older ones. If the video card cannot use it: the other, then software drawing (default).	Direct3D 12 на новых видеокартах, Vulkan на старых. Если видеокарта не может его использовать: другой, затем программная отрисовка (по умолчанию).
+Vulkan. If the video card cannot use it: Direct3D 12, then software drawing.	Vulkan. Если видеокарта не может его использовать: Direct3D 12, затем программная отрисовка.
+Graphics: Vulkan after a restart	Графика: Vulkan после перезапуска
+Search upgrades	Поиск улучшений
+Search technologies	Поиск технологий
+&Show terrain outside of map boundaries	&Показывать местность за границами карты
+Map layers: terrain outside of map boundaries shows	Слои карты: местность за границами карты показана
+Map layers: terrain outside of map boundaries is hidden	Слои карты: местность за границами карты скрыта
+Terrain can be edited only on the map. To have terrain outside of it, paint it on a layer, then move the layer out (Map layers > Move layer).	Местность можно редактировать только на карте. Чтобы местность была за её пределами, нарисуйте её на слое, затем вынесите слой (Слои карты > Переместить слой).
+Simulate r&ush distance (experimental)	Моделировать расстояние &раша (экспериментально)
+Rush distance	Расстояние раша
+Worker race	Раса рабочего
+Reached	Дошёл
+Not reached	Не дошёл
+From	Откуда
+To	Куда
+Game seconds	Секунды игры
+Distance (pixels)	Расстояние (пиксели)
+Result	Результат
+No worker reached the other start location	Ни один рабочий не дошёл до другой стартовой позиции
+Rush distance: no worker reached the other start location	Расстояние раша: ни один рабочий не дошёл до другой стартовой позиции
+%ls to %ls game seconds	От %ls до %ls секунд игры
+Rush distance: %ls to %ls game seconds	Расстояние раша: от %ls до %ls секунд игры
+A worker walks from each start location to each other start location, at Fastest	Рабочий идёт от каждой стартовой позиции к каждой другой стартовой позиции, на максимальной скорости
+The rush distance simulation is not available for Cosmonarchy BW maps. The mining simulation is.	Моделирование расстояния раша недоступно для карт Cosmonarchy BW. Моделирование добычи доступно.
+Mining: %ls minerals a minute	Добыча: %ls минералов в минуту
+%d workers on minerals at each base, %d game minute at Fastest	%d рабочих на минералах на каждой базе, %d игровая минута на максимальной скорости
+%d workers on minerals at each base, %d game minutes at Fastest	%d рабочих на минералах на каждой базе, %d игровых минут на максимальной скорости
+Select a music track	Выберите музыкальную дорожку
+Select a dot image	Выберите точечное изображение
+The project has no music track "	В проекте нет музыкальной дорожки "
+The project has no dot image "	В проекте нет точечного изображения "
+". Add it in the Assets workspace	". Добавьте его в рабочей области «Ресурсы»
+The project has no music tracks. Add one in the Assets workspace, or remove this block	В проекте нет музыкальных дорожек. Добавьте одну в рабочей области «Ресурсы» или удалите этот блок
+Play music track	Воспроизвести музыкальную дорожку
+play the music track {track} for {to}	воспроизвести музыкальную дорожку {track} для {to}
+Plays a music track of the project (Assets > Music) on each player's own computer. The track plays from its start. At its end, it plays again from its start. It plays until Stop the music track, Pause the music track or another Play music track. Build puts the track into the map in parts of 2.28 seconds.	Воспроизводит музыкальную дорожку проекта («Ресурсы» > «Музыка») на компьютере каждого игрока. Дорожка играет с начала. В конце она снова играет с начала. Она играет до блока «Остановить музыкальную дорожку», «Приостановить музыкальную дорожку» или другого «Воспроизвести музыкальную дорожку». Сборка помещает дорожку в карту частями по 2,28 секунды.
+A player hears one music track at a time. The time is the real time, so the track keeps its pace at any game speed.	Игрок слышит одну музыкальную дорожку за раз. Время реальное, поэтому дорожка сохраняет темп при любой скорости игры.
+play the music track "Boss theme" for all players: the boss fight starts.	воспроизвести музыкальную дорожку "Boss theme" для всех игроков: начинается бой с боссом.
+Stop the music track	Остановить музыкальную дорожку
+stop the music track for {to}	остановить музыкальную дорожку для {to}
+Stops the music track of Play music track. Resume the music track then plays the track from its start.	Останавливает музыкальную дорожку блока «Воспроизвести музыкальную дорожку». После этого «Возобновить музыкальную дорожку» играет дорожку с начала.
+The part that plays now plays to its end (at most 2.28 seconds): the game cannot stop a sound.	Часть, которая играет сейчас, доигрывает до конца (не более 2,28 секунды): игра не может остановить звук.
+stop the music track for the current player: the player went out of the arena.	остановить музыкальную дорожку для текущего игрока: игрок вышел с арены.
+Pause the music track	Приостановить музыкальную дорожку
+pause the music track for {to}	приостановить музыкальную дорожку для {to}
+Stops the music track of Play music track after the part that plays now. Resume the music track plays it from the next part.	Останавливает музыкальную дорожку блока «Воспроизвести музыкальную дорожку» после части, которая играет сейчас. «Возобновить музыкальную дорожку» играет её со следующей части.
+pause the music track for all players: a cutscene with its own sounds starts.	приостановить музыкальную дорожку для всех игроков: начинается заставка со своими звуками.
+Resume the music track	Возобновить музыкальную дорожку
+resume the music track for {to}	возобновить музыкальную дорожку для {to}
+Plays the music track again after Pause the music track, from its next part. After Stop the music track, it plays the track from its start.	Снова воспроизводит музыкальную дорожку после «Приостановить музыкальную дорожку», со следующей части. После «Остановить музыкальную дорожку» играет дорожку с начала.
+It does nothing for a player that has no music track from Play music track.	Ничего не делает для игрока, у которого нет музыкальной дорожки от «Воспроизвести музыкальную дорожку».
+resume the music track for all players: the cutscene is at its end.	возобновить музыкальную дорожку для всех игроков: заставка закончилась.
+Draw dot image	Нарисовать точечное изображение
+draw the dot image {image} at {where} for {player} with {unit}, {px} pixels apart	нарисовать точечное изображение {image} в {where} для {player} с помощью {unit}, с промежутком {px} пикселей
+Draws a dot image of the project (Assets > Dot images) with units: one unit for each dot. The dots go row by row from the location, the given pixels apart. Each unit gets the color of its dot, as in EUD Editor 3's dot painter. White dots are the background: they get no unit. After the drawing, the location is where it was before.	Рисует точечное изображение проекта («Ресурсы» > «Точечные изображения») юнитами: один юнит на каждую точку. Точки идут ряд за рядом от локации, через заданное число пикселей. Каждый юнит получает цвет своей точки, как в рисовальщике точек EUD Editor 3. Белые точки — это фон: для них нет юнита. После рисования локация возвращается на прежнее место.
+It first removes all the units of this type that the player owns: use a unit type that is only for the drawing. Each dot is one unit: a picture of 30 x 30 dots makes 900 units, and a map has room for 1700 units.	Сначала удаляет все юниты этого типа, которыми владеет игрок: используйте тип юнита только для рисования. Каждая точка — один юнит: картинка из 30 x 30 точек — это 900 юнитов, а на карте место для 1700 юнитов.
+draw the dot image "Logo" at Title for Player 8 with Terran Marine, 8 pixels apart: show the map's logo at the start.	нарисовать точечное изображение "Logo" в Title для Player 8 с помощью Terran Marine, с промежутком 8 пикселей: показать логотип карты в начале.
+Opacity of the selected layer in this view: what is under it shows through. The map does not change.	Непрозрачность выбранного слоя в этом виде: то, что под ним, видно сквозь него. Карта не меняется.
+Map layers (experimental)	Слои карты (экспериментально)
+Map layers are experimental. Keep a copy of your map, and report what does not work (Report feedback).\n\n	Слои карты — экспериментальная функция. Сохраните копию карты и сообщите о том, что не работает (Отправить отзыв).\n\n
+Duplicate linked	Дублировать со связью
+Unlink	Отвязать
+Linked duplicate: it follows the changes of the original. Move it with Move layer.	Связанный дубликат: он повторяет изменения оригинала. Перемещайте его инструментом «Переместить слой».
+Unlinked: the layer is one of its own now	Отвязан: теперь это отдельный слой
+A linked duplicate follows its original: edit 	Связанный дубликат повторяет оригинал: измените 
+the original	оригинал
+, or Unlink this layer (right-click it in Map layers)	 или отвяжите этот слой (щелчок правой кнопкой в «Слоях карты»)
+Linked duplicate of 	Связанный дубликат слоя 
+: it follows the original's changes. Edit the original, or Unlink this layer.	: он повторяет изменения оригинала. Измените оригинал или отвяжите этот слой.
+No room	Нет места
+No room: the base has no room for its depot and workers.	Нет места: у базы нет места для главного здания и рабочих.
+
+1 for each mineral field	1 на каждое минеральное поле
+1 worker for each mineral field at each base, %d game minute at Fastest	1 рабочий на каждое минеральное поле на каждой базе, %d игровая минута на самой быстрой скорости
+1 worker for each mineral field at each base, %d game minutes at Fastest	1 рабочий на каждое минеральное поле на каждой базе, %d игровых минут на самой быстрой скорости
+Workers	Рабочие
+Workers on minerals and races	Рабочие на минералах и расы
+Cargo	Груз
+Cycle	Цикл
+Searching… %d s	Поиск… %d с
+None found	Ничего не найдено
+1 worker faster	1 рабочий быстрее
+%d workers faster	Рабочих быстрее: %d
+Boost searches	Поиск ускорений
+Simulation options	Параметры симуляции
+Search for better start places of the workers at each base	Найти лучшие стартовые места рабочих на каждой базе
+Search for the places where a worker returns its cargo sooner	Найти места, где рабочий раньше возвращает груз
+Search for trips that go to the next mineral field and back (mineral walking)	Найти пути к соседнему минеральному полю и обратно (mineral walking)
+Program options > Simulation	Параметры программы > Симуляция
+Boost search	Поиск ускорений
+1 worker for each mineral field	1 рабочий на каждое минеральное поле
+Settings and boost searches	Настройки и поиск ускорений
+1 for each field	1 на поле
+minute	мин
+minutes	мин
+second	секунда
+Could not search	Не удалось выполнить поиск
+List: s&prites	Список: с&прайты
+&List: icons	&Список: значки
+In the accent color	В цвете акцента
+The units' icons in the palettes and the Data workspace: in the accent color, not the game's yellow	Значки юнитов в палитрах и в рабочей области «Данные»: в цвете акцента, а не в жёлтом цвете игры
+Unit icons	Значки юнитов
+Unit icons: in the accent color	Значки юнитов: в цвете акцента
+Unit icons: in the game's yellow	Значки юнитов: в жёлтом цвете игры
+Duplicate &linked	Дублировать со &связью
+No unit reached its end	Ни один юнит не дошёл до конца
+Rush distance: no unit reached its end	Дистанция раша: ни один юнит не дошёл до конца
+Each unit goes from each start location to each other start location, at Fastest	Каждый юнит идёт от каждой стартовой позиции к каждой другой, на самой быстрой скорости
+Worker of the race	Рабочий расы
+Start and end	Начало и конец
+Two points of the map…	Две точки карты…
+Units, start and end	Юниты, начало и конец
+Simulate rush distance between &two points… (experimental)	Симулировать дистанцию раша между &двумя точками… (экспериментально)
+Looking for boosts…	Поиск ускорений…
+Each field	На поле
+In all	Всего
+For each mineral field	На каждое минеральное поле
+Position boost	Ускорение позиции
+Cargo boost	Ускорение груза
+Cycle boost	Ускорение цикла
+A number of workers for each mineral field of a base	Число рабочих на каждое минеральное поле базы
+A number of workers for each base	Число рабочих на каждую базу
+%d workers for each mineral field at each base, %d game minute at Fastest	%d рабочих на каждое минеральное поле на каждой базе, %d игровая минута на самой быстрой скорости
+%d workers for each mineral field at each base, %d game minutes at Fastest	%d рабочих на каждое минеральное поле на каждой базе, %d игровых минут на самой быстрой скорости
+&Play or pause	&Запуск или пауза
+&Restart	&Начать заново
+S&kip to the end	Перейти к &концу
+S&lower	&Медленнее
+&Faster	&Быстрее
+Simulation &settings	&Настройки симуляции
+Simulation &options…	&Параметры симуляции…
+&Close the simulation	&Закрыть симуляцию
+&Simulation	&Симуляция
+Fog of war	Туман войны
+Report feedback on the simulation…	Отправить отзыв о моделировании…
+Unit: %ls	Юнит: %ls
+Other units	Другие юниты
+Each unit goes from A to B, at Fastest	Каждый юнит идёт из A в B, на самой быстрой скорости
+Release to start from here	Отпустите, чтобы начать отсюда
+Release to go here	Отпустите, чтобы идти сюда
+The start point (drag it)	Начальная точка (перетащите её)
+The end point (drag it)	Конечная точка (перетащите её)
+Specific players	Отдельные игроки
+Diagnostics	Диагностика
+Show system diagnostics	Показывать диагностику системы
+The frames a second and the memory that StarDraft uses, at the right of the status bar	Кадры в секунду и память, которую использует StarDraft, справа в строке состояния
+Status bar: frames a second and memory	Строка состояния: кадры в секунду и память
+Status bar: no diagnostics	Строка состояния: без диагностики
+Search for better start places of the workers at each base. The search runs before the game starts.	Найти лучшие стартовые места рабочих на каждой базе. Поиск выполняется до начала игры.
+Search for the places where a worker returns its cargo sooner. The search runs before the game starts.	Найти места, где рабочий раньше возвращает груз. Поиск выполняется до начала игры.
+Search for trips that go to the next mineral field and back (mineral walking). The search runs before the game starts.	Найти пути к соседнему минеральному полю и обратно (mineral walking). Поиск выполняется до начала игры.
+Boost searches: they run before the game starts	Поиск ускорений: выполняется до начала игры
+Each boost search runs before the game starts, for up to its search time.	Каждый поиск ускорения выполняется до начала игры, не дольше своего времени поиска.
+Play again from the start	Воспроизвести снова с начала
+Language and sound	Язык и звук
+Graphics and diagnostics	Графика и диагностика
+Continue	Продолжить
+Search again for its search time, on from where it stopped	Искать снова в течение времени поиска, с того места, где поиск остановился
+Search now, for its search time	Искать сейчас в течение времени поиска
+Nothing more to search	Больше нечего искать
+%.0f FPS	%.0f FPS
+%.0f FPS  ·  %.0f MB	%.0f FPS  ·  %.0f MB
+%.0f MB	%.0f MB
+Copy as te&xt	Копировать как &текст
+Copied the selected terrain as text. Ctrl+V in Terrain mode makes it the Brush.	Выбранный рельеф скопирован как текст. Ctrl+V в режиме рельефа делает его кистью.
+A doodad is on this tile. Doodad tiles have no variations.	На этом тайле есть дудад. У тайлов дудадов нет вариантов.
+This tile has no such variation	У этого тайла нет такого варианта
+The tile uses variation %d of %d already	Тайл уже использует вариант %d из %d
+Variation %d of %d on the tile (Ctrl+Z undoes it)	Вариант %d из %d на тайле (Ctrl+Z отменяет)
+Variation %d of %d on %d tiles (Ctrl+Z undoes it)	Вариант %d из %d на %d тайлах (Ctrl+Z отменяет)
+This tile has no other variations	У этого тайла нет других вариантов
+F&un mode	&Весёлый режим
+Fun mode	Весёлый режим
+Sounds and effects when you edit the map	Звуки и эффекты при правке карты
+Each edit makes a short sound, pieces of the terrain fly up, and placed units bounce	Каждая правка издаёт короткий звук, куски местности взлетают, а поставленные юниты подпрыгивают
+Turned on Fun mode	Весёлый режим включён
+Turned off Fun mode	Весёлый режим выключен
+Select at most %d x %d tiles to see their variations	Выберите не больше %d x %d тайлов, чтобы увидеть их варианты
+The selected tiles have no variations	У выбранных тайлов нет вариантов
+Variation %d. Click: put it on the selected tiles.	Вариант %d. Щелчок: поставить его на выбранные тайлы.
+The selected tiles use this variation already	Выбранные тайлы уже используют этот вариант
+Variation %d on %d tiles (Ctrl+Z undoes it)	Вариант %d на %d тайлах (Ctrl+Z отменяет)
+Variation %d on the tile (Ctrl+Z undoes it)	Вариант %d на тайле (Ctrl+Z отменяет)
+No tile changed: the selected tiles are protected	Ни один тайл не изменился: выбранные тайлы защищены
+Variations	Варианты
+Drag to make Variations taller or shorter	Перетащите, чтобы сделать «Варианты» выше или ниже
+Hide the variations	Скрыть варианты
+Show the variations	Показать варианты
+Symmetry: click to select the mirrors (Alt+0 to Alt+4)	Симметрия: щёлкните, чтобы выбрать зеркала (Alt+0 – Alt+4)
+Immersive mode on	Режим погружения включён
+Immersive mode off	Режим погружения выключен
+Immersive mode	Режим погружения
+Immersive mode unlocked	Режим погружения разблокирован
+Locked	Заблокировано
+Sounds and effects for edits on the map	Звуки и эффекты при правке карты
+Edits on the map make sounds, particles and pops	Правки карты дают звуки, частицы и всплески
+A hidden extra unlocks this option	Скрытый секрет открывает эту настройку
+Show or hide the guides of this boost. The boost stays in use.	Показать или скрыть подсказки этого ускорения. Ускорение остаётся в силе.
+Search for this boost at the selected bases. Continue searches on from where it stopped.	Искать это ускорение на выбранных базах. «Продолжить» ищет дальше с того места, где поиск остановился.
+Workers that this boost made faster at the selected bases. A guide shows after its worker does its first command.	Рабочие, которых это ускорение сделало быстрее на выбранных базах. Подсказка появляется после первой команды её рабочего.
+The number of workers: 1 to 8 for each mineral field, 1 to 60 for each base. Click to type a number. The arrows and the mouse wheel change it.	Число рабочих: от 1 до 8 на каждое минеральное поле, от 1 до 60 на каждую базу. Щелкните, чтобы ввести число. Стрелки и колесо мыши меняют его.
+Search time in seconds for the next Search or Continue, 1 to 600. Click to type a number. The arrows and the mouse wheel change it.	Время поиска в секундах для следующего поиска (Поиск или Продолжить), от 1 до 600. Щелкните, чтобы ввести число. Стрелки и колесо мыши меняют его.
+Select a base	Выберите базу
+Searching…	Поиск…
+Not searched	Поиск не выполнялся
+%d of %d guides show	Показано подсказок: %d из %d
+%.1f s searched	Поиск: %.1f с
+s	с
+Show guides	Показывать подсказки
+The selected bases share the processor. With fewer bases, each search does more work.	Выбранные базы делят процессор. Чем меньше баз, тем больше работы делает каждый поиск.
+The last trip of a worker at each mineral field, delivery to delivery, in frames. Zoom in to see the labels.	Последний рейс рабочего на каждом минеральном поле, от сдачи до сдачи, в кадрах. Приблизьте, чтобы увидеть подписи.
+The minerals that each mineral field gives in a game minute, after the first 30 game seconds. Zoom in to see the labels.	Минералы, которые даёт каждое минеральное поле за игровую минуту, после первых 30 игровых секунд. Приблизьте, чтобы увидеть подписи.
+Mine at this base. At most 8 bases mine at the same time.	Добывать на этой базе. Одновременно добывают не больше 8 баз.
+Field labels	Подписи полей
+Frames a trip	Кадров за рейс
+1 worker for each mineral field at each base, %.1f game minutes measured at Fastest	1 рабочий на каждое минеральное поле на каждой базе, измерено %.1f игровых минут на самой быстрой скорости
+%d workers for each mineral field at each base, %.1f game minutes measured at Fastest	%d рабочих на каждое минеральное поле на каждой базе, измерено %.1f игровых минут на самой быстрой скорости
+1 worker on minerals at each base, %.1f game minutes measured at Fastest	1 рабочий на минералах на каждой базе, измерено %.1f игровых минут на максимальной скорости
+%d workers on minerals at each base, %.1f game minutes measured at Fastest	%d рабочих на минералах на каждой базе, измерено %.1f игровых минут на максимальной скорости
+The map has no base to mine at	На карте нет базы для добычи
+Select a base in the panel to play	Выберите базу на панели, чтобы запустить
+\tCtrl+Alt+D	\tCtrl+Alt+D
+\tCtrl+Alt+E	\tCtrl+Alt+E
+\tCtrl+Alt+H	\tCtrl+Alt+H
+\tCtrl+Alt+L	\tCtrl+Alt+L
+\tCtrl+Alt+N	\tCtrl+Alt+N
+\tCtrl+D	\tCtrl+D
+\tDel	\tDel
+\n\n---\nFile > Import a project, step 	\n\n---\nФайл > Импорт проекта, шаг 
+\nDraw	\nРисование
+\nError: 	\nОшибка: 
+\nFile: 	\nФайл: 
+\nMap: 	\nКарта: 
+\nPlayer 	\nИгрок 
+\r\n• Deleted: 	\r\n• Удалено: 
+\r\n• Locations move with the map	\r\n• Локации перемещаются вместе с картой
+\r\n• Not possible: 	\r\n• Невозможно: 
+  ·  Average 	  ·  Среднее 
+  ·  HP 	  ·  HP 
+  ·  Highest 	  ·  Наибольшее 
+  ·  Lowest 	  ·  Наименьшее 
+  ·  game's 	  ·  игровое 
+ (Use Map Settings)	 (по настройкам карты)
+ (resource area 	 (область ресурсов 
+ cells  ·  	 клеток  ·  
+ columns (Columns… shows them again)	 столбцов («Столбцы…» покажет их снова)
+ doodads. You can paste them only in a map of that tileset.	 декораций. Их можно вставить только в карту с этим тайлсетом.
+ terrain. You can paste it only in a map of that tileset.	 местность. Её можно вставить только в карту с этим тайлсетом.
+ tiles, in Rectangle: the selection has no whole isometric diamond. Ctrl+V pastes them.	 тайлов в режиме «Прямоугольник»: в выделении нет целого изометрического ромба. Ctrl+V вставляет их.
+ units. To stop, right-click or press Esc.	 юнитов. Чтобы остановить, щёлкните правой кнопкой или нажмите Esc.
+" --noactivate "	" --noactivate "
+%d minerals, %d gas, %d tiles	%d минералов, %d газа, %d тайлов
+%ls  ·  %d, %d	%ls  ·  %d, %d
+%ls  ·  %ls  ·  %d, %d	%ls  ·  %ls  ·  %d, %d
+%s: %d buildable tiles, %d mineral fields (%u minerals in total), %d geysers (%u gas in total)%s	%s: %d тайлов для строительства, %d минеральных полей (всего %u минералов), %d гейзеров (всего %u газа)%s
+%zu more sound files. Type more of the name.	Ещё звуковых файлов: %zu. Введите больше символов имени.
+&Arrange	&Упорядочить
+&Check the map in Hyperion	&Проверить карту в Hyperion
+&Export map image…	&Экспорт изображения карты…
+&Hyperion	&Hyperion
+&Invert selection	&Инвертировать выделение
+&Mod terrain mapper…	&Маппер местности мода…
+&New Hyperion map	&Новая карта Hyperion
+&Open…	&Открыть…
+&Pie palette	&Круговая палитра
+&Program options…	&Параметры программы…
+&Quick open…	&Быстрое открытие…
+&Quick picker…	&Быстрый выбор…
+&Test in Hyperion (melee)	&Тест в Hyperion (мелее)
+(not necessary)	(не нужно)
+(older lines dropped)\n	(старые строки удалены)\n
+).\n\nThe release before the update is in its place again	).\n\nВерсия до обновления возвращена на место
+. Its window shows the samples and the lines that run; close it to write the report.	. В её окне видны образцы и выполняемые строки; закройте окно, чтобы записать отчёт.
+. The strings are more than 65535 bytes: the map keeps them in STRx (StarCraft: Remastered only).	. Строки длиннее 65535 байт: карта хранит их в STRx (только StarCraft: Remastered).
+: the file is not a map (.scm, .scx, .chk, .hxm) or a project	: файл не является картой (.scm, .scx, .chk, .hxm) или проектом
+; no place for a town hall	; нет места для главного здания
+A jump to a place on the map glides there	Переход к месту на карте выполняется плавно
+A map has at least 12 players (the 12th is the neutral player)	В карте не менее 12 игроков (12-й — нейтральный игрок)
+Add a player	Добавить игрока
+Add or remove	Добавить или удалить
+Add to selection	Добавить к выделению
+Align &bottom	По &нижнему краю
+Align &center	По &центру
+Align &left	По &левому краю
+Align &middle	По &середине
+Align &right	По &правому краю
+Align &top	По &верхнему краю
+All units of &Player 	Все юниты &игрока 
+Amount   0–100	Количество   0–100
+Another program changed this map after its last save here: the layers are flattened into the map as it is	Другая программа изменила эту карту после последнего сохранения здесь: слои объединены в карту как есть
+Arran&ge	&Расположить
+Arrange in a &grid	Расположить в &сетку
+Arrange in a c&ircle	Расположить по &кругу
+Arrange in a colum&n	Расположить в &столбец
+Arrange in a ro&w	Расположить в &строку
+Badlands  ·  128 x 128 tiles	Пустоши  ·  128 x 128 тайлов
+Built-in mod terrains (deprecated)	Встроенная местность мода (устарело)
+C&olumns…	&Столбцы…
+Check the map in Hyperion	Проверить карту в Hyperion
+Content-Type: application/json\r\n	Content-Type: application/json\r\n
+Could not delete the file 	Не удалось удалить файл 
+Could not delete the folder 	Не удалось удалить папку 
+Could not import the file. It has no "id" column. The first row must give the column names, with "id" for the entry numbers.	Не удалось импортировать файл. В нём нет столбца "id". В первой строке должны быть имена столбцов, а "id" — для номеров записей.
+Could not make the folder 	Не удалось создать папку 
+Could not make the new project: 	Не удалось создать новый проект: 
+Could not move the file 	Не удалось переместить файл 
+Could not rename the folder 	Не удалось переименовать папку 
+Could not write to the map's folder. Select another place for the map.	Не удалось записать в папку карты. Выберите другое место для карты.
+Crop or extend…	Обрезать или расширить…
+Ctrl+Shift+G	Ctrl+Shift+G
+Custom isom &terrain editor…	Редактор &пользовательской ISOM-местности…
+Custom terrain with the name "	Пользовательская местность с именем "
+Delete the custom terrain "	Удалить пользовательскую местность "
+Delete the trigger "Spawn the waves"?	Удалить триггер "Spawn the waves"?
+Each color is a resource area (the game's areas for the towns of computer players): its resources, with a line from the area's position, and the buildable tiles near its town hall.	Каждый цвет — это область ресурсов (игровая область для баз компьютерных игроков): её ресурсы с линией от позиции области и тайлы для строительства рядом с главным зданием.
+Edit text…	Изменить текст…
+Equal sides	Равные стороны
+Equal spaces &across	Равные промежутки по &горизонтали
+Equal spaces &down	Равные промежутки по &вертикали
+Equal spaces: select 3 units or more	Равные промежутки: выберите 3 юнита или больше
+Export CSV…	Экспорт CSV…
+Fill all of this terrain	Залить всей этой местностью
+Game terrains only	Только игровая местность
+Give to p&layer	Передать &игроку
+Go to the place at the mouse	Перейти к месту под мышью
+Hid 1 column (Columns… shows it again)	Скрыт 1 столбец («Столбцы…» покажет его снова)
+Hyperion can start this map	Hyperion может запустить эту карту
+Hyperion check: 	Проверка Hyperion: 
+Hyperion could not read the map.	Hyperion не смог прочитать карту.
+Hyperion folder	Папка Hyperion
+Hyperion map	Карта Hyperion
+Hyperion plays this map.	Hyperion воспроизводит эту карту.
+Hyperion refuses this map:	Hyperion отклоняет эту карту:
+Hyperion was not found. Select its folder in Program options > Plugins > Hyperion folder.	Hyperion не найден. Выберите его папку в Параметры программы > Плагины > Папка Hyperion.
+Hyperion's check did not run.	Проверка Hyperion не выполнилась.
+ISOM terrains: maps opened from now on use only the game's terrains	Местность ISOM: открытые с этого момента карты используют только игровую местность
+ISOM terrains: maps opened from now on use the built-in mod terrains	Местность ISOM: открытые с этого момента карты используют встроенную местность мода
+ISOM terrains: maps opened from now on use the terrain rules file	Местность ISOM: открытые с этого момента карты используют файл правил местности
+Import CSV…	Импорт CSV…
+Import the values of a CSV file into this .dat file. The "id" column gives the entries. The first row gives the columns.	Импортировать значения файла CSV в этот файл .dat. Столбец "id" задаёт записи. Первая строка задаёт столбцы.
+Invalid resource depot: the box of a town hall or a start location must not reach into the red areas	Недопустимый пункт сдачи ресурсов: область главного здания или стартовой локации не должна заходить в красные зоны
+Invalid resource node: the box of a resource must not reach into the orange areas	Недопустимый источник ресурсов: область ресурса не должна заходить в оранжевые зоны
+Inverted location	Инвертированная локация
+Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them	Плагин Hyperion загружен: карты открываются и сохраняются также как .hxm, а Сервис > Hyperion проверяет их
+Lock angle	Зафиксировать угол
+Make maps for Hyperion, up to 512 tiles a side, saved as .hxm.	Создавайте карты для Hyperion размером до 512 тайлов по стороне, с сохранением в .hxm.
+Map layers are experimental. Keep a copy of your map, and report what does not work (Report feedback).\n\nLayers stay in this map file while you work on them.\n\nTo make the map that you play in StarCraft, use File > Export map. All layers that show become one map, and the layer data stays out of it.	Слои карты экспериментальные. Сохраните копию карты и сообщайте, что не работает («Сообщить об этом»).\n\nПока вы работаете, слои остаются в этом файле карты.\n\nЧтобы получить карту для игры в StarCraft, используйте Файл > Экспорт карты. Все видимые слои становятся одной картой, а данные слоёв в неё не попадают.
+Map view	Вид карты
+Maps open and save as .hxm too, up to 512 tiles a side, and test in Hyperion	Карты открываются и сохраняются также как .hxm, размером до 512 тайлов по стороне, и тестируются в Hyperion
+Maps open and save as Hyperion maps (.hxm) too, up to 512 tiles a side, and test in Hyperion	Карты открываются и сохраняются также как карты Hyperion (.hxm), размером до 512 тайлов по стороне, и тестируются в Hyperion
+Maps open with the CMBW data, and new maps are CMBW maps	Карты открываются с данными CMBW, а новые карты являются картами CMBW
+Maps open with the Cosmonarchy BW data, and new maps are CMBW maps	Карты открываются с данными Cosmonarchy BW, а новые карты являются картами CMBW
+Maps opened after a change use the selected terrains	Карты, открытые после изменения, используют выбранную местность
+Mod terrain mapper	Маппер местности мода
+New Hyperion map	Новая карта Hyperion
+Next doodad	Следующая декорация
+Next variation	Следующий вариант
+No folder	Нет папки
+No plugin	Нет плагина
+No plugin loaded: maps open and are made as StarCraft: Brood War maps (the open tabs stay as they are)	Плагин не загружен: карты открываются и создаются как карты StarCraft: Brood War (открытые вкладки остаются как есть)
+No program to start	Нет программы для запуска
+No sound file has this name	Звукового файла с таким именем нет
+No tiles are selected. Select tiles in the Tiles list.	Тайлы не выбраны. Выберите тайлы в списке «Тайлы».
+Not found: select the folder that has Hyperion.exe	Не найдено: выберите папку с Hyperion.exe
+Only the isometric terrains of StarCraft. The mod's tiles are in the Tile and Custom tools.	Только изометрическая местность StarCraft. Тайлы мода находятся в инструментах «Тайл» и «Свой».
+Only the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy)	Только местность из файла правил местности (.isom, из инструментов в Сервис > Cosmonarchy)
+Open in a new &panel	Открыть в новой &панели
+Overview	Обзор
+Pages that Cosmonarchy shows before the map starts: each a 1920 x 1080 picture with text (rez\\est.txt in the map).	Страницы, которые Cosmonarchy показывает перед началом карты: каждая — картинка 1920 x 1080 с текстом (rez\\est.txt в карте).
+Pie palette	Круговая палитра
+Ramp and &bridge mapper…	&Маппер пандусов и &мостов…
+Remove from selection	Убрать из выделения
+Remove ramp	Убрать пандус
+Remove the last player	Удалить последнего игрока
+Rename a unit in its form (a double-click on its name opens it).	Переименуйте юнит в его форме (двойной щелчок по имени открывает её).
+Resource area 	Область ресурсов 
+S&mooth zoom	&Плавное масштабирование
+Save &as…	Сохранить &как…
+Save as custom &terrain…	Сохранить как пользовательскую &местность…
+Save the map first (File > Save as), then test it in Hyperion.	Сначала сохраните карту (Файл > Сохранить как), затем проверьте её в Hyperion.
+Search sounds	Поиск звуков
+Select &more	Выбрать &больше
+Select a picture…	Выбрать картинку…
+Select in a box	Выбрать рамкой
+Select the columns that show. A right-click on a column's header can hide it.	Выберите столбцы, которые показываются. Правый щелчок по заголовку столбца может скрыть его.
+Select the folder with the Hyperion program	Выберите папку с программой Hyperion
+Select units first	Сначала выберите юнитов
+Set the Hyperion folder	Указать папку Hyperion
+Show &key hints	Показывать &подсказки клавиш
+Show key hints	Показывать подсказки клавиш
+Smooth &pan	Плавное &перемещение
+Smooth pan	Плавное перемещение
+Smooth zoom	Плавное масштабирование
+Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\	Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\
+Sound files show here when you type the sound of PlayWAV or Transmission	Звуковые файлы показываются здесь, когда вы вводите звук для PlayWAV или Transmission
+Sound files…	Звуковые файлы…
+StarDraft.Map\\DefaultIcon	StarDraft.Map\\DefaultIcon
+StarDraft.Map\\shell\\open\\command	StarDraft.Map\\shell\\open\\command
+StarDraft.Project\\DefaultIcon	StarDraft.Project\\DefaultIcon
+StarDraft.Project\\shell\\open\\command	StarDraft.Project\\shell\\open\\command
+Started Hyperion with 	Hyperion запущен с 
+Terrain rules file	Файл правил местности
+Test in Hyperion	Тест в Hyperion
+Test in Hyperion (&Use Map Settings)	Тест в Hyperion (&по настройкам карты)
+That folder has no Hyperion program (Hyperion.exe).	В этой папке нет программы Hyperion (Hyperion.exe).
+The copied doodads are 	Скопированные декорации: 
+The first build downloads euddraft from GitHub into its own folder. Other copies of euddraft on this computer do not change. A map that you open stays a regular map. Only a project can be built.	При первой сборке euddraft загружается с GitHub в свою папку. Другие копии euddraft на этом компьютере не меняются. Открытая карта остаётся обычной картой. Собрать можно только проект.
+The folder that has Hyperion.exe	Папка с Hyperion.exe
+The isometric terrains that come with the program and the mod. A later version removes them: use a terrain rules file.	Изометрическая местность, которая идёт с программой и модом. В одной из следующих версий она будет удалена: используйте файл правил местности.
+The keys of the tool that is on, in the middle of the status bar	Клавиши включённого инструмента, в середине строки состояния
+The last player owns units or sprites: give them to another player first	Последний игрок владеет юнитами или спрайтами: сначала передайте их другому игроку
+The map could not be saved:	Не удалось сохранить карту:
+The map could not be written as .hxm:	Не удалось записать карту как .hxm:
+The mouse wheel and the zoom commands glide to the new zoom	Колесо мыши и команды масштаба плавно переходят к новому масштабу
+The units are in their places, or do not fit there	Юниты стоят на своих местах или не помещаются там
+Theme: Automatic	Тема: автоматическая
+Theme: Dark	Тема: тёмная
+Theme: Light	Тема: светлая
+There are no sounds. Type the path of a sound.	Звуков нет. Введите путь к звуку.
+This tileset has no custom terrain	В этом тайлсете нет пользовательской местности
+Turned the tiles, experimental: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Тайлы повёрнуты (экспериментально): картинка каждого тайла остаётся как есть, поэтому края и обрывы могут не совпадать
+Type a value…	Ввести значение…
+Undo &history…	&История отмен…
+Units in the &view	Юниты в &видимой области
+Untitled.hxm	Untitled.hxm
+Use a player number from 0 to 11 (Player 1 is 0)	Используйте номер игрока от 0 до 11 (Игрок 1 — это 0)
+Use this doodad	Использовать эту декорацию
+Use this sprite	Использовать этот спрайт
+Use this terrain	Использовать эту местность
+Use this tile	Использовать этот тайл
+Use this unit	Использовать этот юнит
+Zoom and pan	Масштаб и перемещение
+epTrace closed without a report. Start the map in StarCraft before you start epTrace, and close epTrace's window (not the game) to write the report.	epTrace закрылся без отчёта. Запустите карту в StarCraft до запуска epTrace и закройте окно epTrace (не игру), чтобы записать отчёт.
+epTrace report: no samples. epTrace did not find a script line that runs. Code in onPluginStart and in triggers that run once at map start runs before epTrace can see it; code that runs each trigger cycle (beforeTriggerExec, afterTriggerExec, triggers that repeat) shows in the report.	Отчёт epTrace: нет образцов. epTrace не нашёл выполняемой строки скрипта. Код в onPluginStart и в триггерах, которые выполняются один раз при старте карты, выполняется раньше, чем его увидит epTrace; код, который выполняется в каждом цикле триггеров (beforeTriggerExec, afterTriggerExec, повторяющиеся триггеры), попадает в отчёт.
+euddraft's freeze: the built map's file is protected, so that map editors cannot open it and take its triggers. Your project's own files stay as they are.	Заморозка euddraft: файл собранной карты защищён, чтобы редакторы карт не могли открыть его и забрать триггеры. Файлы вашего проекта остаются как есть.
+frame %d  ·  tick %d%ls	кадр %d  ·  такт %d%ls
+more in the Custom list	ещё в списке «Свой»
+more in the palette	ещё в палитре
+the Terrain choices	выбор местности
+• At least one player must be human\r\n	• Хотя бы один игрок должен быть человеком\r\n
+• Drag an edge or corner: size\r\n• Drag inside: move\r\n• Arrow keys: move 2 tiles	• Перетащите край или угол: размер\r\n• Перетащите внутри: переместить\r\n• Клавиши со стрелками: сдвиг на 2 тайла
+• No change	• Без изменений
+A minus B with A smaller than B gives a number above 4 billion. This value does not.	A минус B при A меньше B даёт число больше 4 миллиардов. Это значение так не делает.
+A number kept in a range	Число в заданных пределах
+A remainder	Остаток
+Do not divide by 0.	Не делите на 0.
+Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse x on the map".	У каждого компьютера своё значение. Используйте его только для того, что видит этот игрок, например в «Выполнить локальный блок». Для значения, одинакового на всех компьютерах, используйте «мышь {player} по x на карте».
+Each computer has its own value. Use it only for what that player sees, for example in Run local block. For a value that is the same on each computer, use "{player}'s mouse y on the map".	У каждого компьютера своё значение. Используйте его только для того, что видит этот игрок, например в «Выполнить локальный блок». Для значения, одинакового на всех компьютерах, используйте «мышь {player} по y на карте».
+Each computer has its own value. Use it only for what that player sees, for example in Run local block. To send it to every computer, use "Share a local value".	У каждого компьютера своё значение. Используйте его только для того, что видит этот игрок, например в «Выполнить локальный блок». Чтобы отправить его на все компьютеры, используйте «Передать локальное значение».
+Game time in seconds	Игровое время в секундах
+Goes through the units of a unit group: "the unit" is each one. A unit that died runs "When it dies" one time and leaves the group.	Перебирает юниты группы юнитов: «юнит» — каждый из них. Юнит, который погиб, один раз выполняет «Когда он погибает» и покидает группу.
+How long the game has run, in game seconds: the time that the Elapsed time condition reads. At Fastest speed, a game second is shorter than a real second.	Сколько времени идёт игра, в игровых секундах: время, которое считывает условие «Прошедшее время». На скорости Fastest игровая секунда короче реальной.
+How many of Player 1 to Player 8 are in the game: people and computers that have not left.	Сколько игроков с Игрока 1 по Игрока 8 в игре: люди и компьютеры, которые не вышли.
+If the difference between score and target is at most 5: the score is near the target.	Если разница между счётом и целью не больше 5: счёт близок к цели.
+If the number of players in the game is at most 1: the last player wins.	Если число игроков в игре не больше 1: побеждает последний игрок.
+If the remainder of wave divided by 5 is exactly 0: each fifth wave has a boss.	Если остаток от деления wave на 5 ровно 0: на каждой пятой волне есть босс.
+In Run local block: if the screen x is less than 640, show "You are in the west" on this screen.	В «Выполнить локальный блок»: если x экрана меньше 640, показать «Вы на западе» на этом экране.
+In Run local block: if the screen y is less than 480, show "You are in the north" on this screen.	В «Выполнить локальный блок»: если y экрана меньше 480, показать «Вы на севере» на этом экране.
+It counts each time. Keep the number in a variable if you use it many times in one trigger.	Он считает каждый раз. Если число нужно много раз в одном триггере, храните его в переменной.
+It is true only on that player's computer. Use it only for what that player sees or hears, for example in Run local block. To change the game with a key, use "presses" or "holds down" with a player.	Это истинно только на компьютере этого игрока. Используйте это только для того, что этот игрок видит или слышит, например в «Выполнить локальный блок». Чтобы менять игру клавишей, используйте «нажимает» или «удерживает» с игроком.
+It moves the location from where it is now. To put the location at a distance from a point, first move the location to the point. Small distances are not exact: 8 pixels in direction 10 can move 1 pixel less than you expect.	Он сдвигает локацию от её текущего места. Чтобы поместить локацию на расстоянии от точки, сначала переместите локацию в эту точку. Малые расстояния неточны: 8 пикселей в направлении 10 могут сдвинуть на 1 пиксель меньше, чем вы ожидаете.
+Moves a location by a distance in a direction, in pixels. One tile is 32 pixels. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left. The location keeps its size.	Сдвигает локацию на расстояние в заданном направлении, в пикселях. Один тайл — это 32 пикселя. Направление от 0 до 255, как игра считает направления: 0 — вверх, 64 — вправо, 128 — вниз, 192 — влево. Размер локации сохраняется.
+Player 1's name is "Mapmaker": give the map maker access to test commands.	Имя Игрока 1 — "Mapmaker": дать автору карты доступ к тестовым командам.
+Runs its actions for each unit made since this loop last ran: trained, built, morphed, or made by a trigger. Inside the loop, the unit is "the unit".	Выполняет свои действия для каждого юнита, созданного с прошлого запуска этого цикла: обученного, построенного, преобразованного или созданного триггером. Внутри цикла юнит — это «юнит».
+Runs its actions for each unit on the map that matches. Inside the loop, the unit is "the unit". For one player, it goes through only that player's units (faster).	Выполняет свои действия для каждого подходящего юнита на карте. Внутри цикла юнит — это «юнит». Для одного игрока перебирает только юниты этого игрока (быстрее).
+Runs its blocks one time for each item of the list, or 8 times for a player array. The counter is the number of the item, for example 0, 1, 2 and so on. Use the counter as the index, for example "change item counter of the list".	Выполняет свои блоки по одному разу для каждого элемента списка или 8 раз для массива игроков. Счётчик — это номер элемента, например 0, 1, 2 и так далее. Используйте счётчик как индекс, например «изменить элемент счётчика списка».
+Set gold to the number in the chat line after "-give ": the value of a chat command.	Установить gold равным числу в строке чата после "-give ": значение команды чата.
+Set hp to hp + 20, but at least 0 and at most 100: heal the hero, but not above 100.	Установить hp равным hp + 20, но не меньше 0 и не больше 100: вылечить героя, но не выше 100.
+Set start to game seconds since the game started: keep the time when the wave starts. Subtract it later to get the wave's time.	Установить start равным игровым секундам с начала игры: сохранить время начала волны. Позже вычтите его, чтобы получить время волны.
+Shift a location in a direction	Сдвинуть локацию в направлении
+The difference of two	Разница двух
+The game keeps hit points, shields and energy in 1/256ths. Thus "exactly 40" can miss a unit at 40.5. Use at least or at most.	Игра хранит здоровье, щиты и энергию в 1/256. Поэтому «ровно 40» может не сработать для юнита с 40,5. Используйте «не меньше» или «не больше».
+The larger number minus the smaller number. It is never below 0.	Большее число минус меньшее. Никогда не меньше 0.
+The number of players	Число игроков
+The number, or the minimum when it is smaller, or the maximum when it is larger.	Число, или минимум, если оно меньше, или максимум, если оно больше.
+What is left when the first number is divided by the second: 7 divided by 3 gives the remainder 1.	Что остаётся, когда первое число делится на второе: 7 разделить на 3 даёт остаток 1.
+a player types "-help" in the chat: show the help text.	игрок вводит "-help" в чат: показать текст справки.
+a player types a chat line that starts with "-give ". With Add resources and The number in the chat line after "-give ", a chat command gives minerals.	игрок вводит строку чата, которая начинается с "-give ". С «Добавить ресурсы» и «Число в строке чата после "-give "» команда чата выдаёт минералы.
+a player types a chat line with "gg" in it: show "Good game!".	игрок вводит строку чата с "gg": показать "Good game!".
+change game text 1 to "Rifleman" in every language: the marine has a different name in this map.	изменить игровой текст 1 на "Rifleman" во всех языках: у морпеха на этой карте другое имя.
+epScript: Deaths(P1, AtLeast, 1, "Terran Marine"): write a condition in epScript that no block has.	epScript: Deaths(P1, AtLeast, 1, "Terran Marine"): записать условие на epScript, которого нет ни в одном блоке.
+game seconds since the game started	игровые секунды с начала игры
+note: "This trigger starts wave 2": tell other map makers what the trigger does.	заметка: "This trigger starts wave 2": сообщить другим авторам карт, что делает триггер.
+play "music\\theme.ogg" as music, again every 95 seconds, for all players: the map's own music.	воспроизвести "music\\theme.ogg" как музыку, повторять каждые 95 секунд, для всех игроков: собственная музыка карты.
+send transmission from Jim Raynor (Marine) at Base: play hello.wav, show "Hold the line": a classic message with a portrait.	отправить сообщение от Jim Raynor (Marine) на Base: воспроизвести hello.wav, показать "Hold the line": классическое сообщение с портретом.
+set Player 8's name to "The Swarm": the enemy has a name in the chat and on the leaderboard.	задать Игроку 8 имя "The Swarm": у врага есть имя в чате и в таблице лидеров.
+set the mission objectives to "Kill the boss" for all players: the players can read the goal in the Objectives menu.	задать цели миссии "Kill the boss" для всех игроков: игроки могут прочитать цель в меню «Задания».
+set the next map to "Mission 2": the next mission of the campaign loads after this map.	задать следующую карту "Mission 2": после этой карты загружается следующая миссия кампании.
+shift Missile by 16 pixels in direction dir: move the missile in the direction of the unit that shot it, in each trigger cycle.	сдвинуть Missile на 16 пикселей в направлении dir: двигать снаряд в направлении юнита, который его выпустил, в каждом цикле триггеров.
+shift {where} by {d} pixels in direction {a}	сдвинуть {where} на {d} пикселей в направлении {a}
+show "Defend the base" to all players: tell the players the goal at the start of the game.	показать "Defend the base" всем игрокам: сообщить игрокам цель в начале игры.
+show "Gold: {} Score: {}" with gold and score to the current player: show the player the two values.	показать "Gold: {} Score: {}" с gold и score текущему игроку: показать игроку два значения.
+show "Gold: {} Wave: {}" with gold and wave on line 0 to all players: show the two values on the top line.	показать "Gold: {} Wave: {}" с gold и wave в строке 0 всем игрокам: показать два значения в верхней строке.
+show "Kills: {} Wave: {}" with kills and wave in the middle of the screen to all players: show the values in the center.	показать "Kills: {} Wave: {}" с kills и wave в середине экрана всем игрокам: показать значения по центру.
+show "Not enough gold" in the middle of the screen to the current player: tell the player that the purchase did not go through.	показать "Not enough gold" в середине экрана текущему игроку: сообщить игроку, что покупка не удалась.
+show "Wave 2" on line 0 to all players: show the wave on the top line. A new text on the line replaces it.	показать "Wave 2" в строке 0 всем игрокам: показать волну в верхней строке. Новый текст в строке заменяет его.
+show a leaderboard "Hill" of who has the most Men at Hill, goal 10: show who is near to 10 units on the hill.	показать таблицу лидеров "Hill" по тому, у кого больше всего Men в Hill, цель 10: показать, кто близок к 10 юнитам на холме.
+show a leaderboard "Hill" of who has the most Men at Hill: show who holds the hill in a king of the hill map.	показать таблицу лидеров "Hill" по тому, у кого больше всего Men в Hill: показать, кто держит холм на карте «царь горы».
+show a leaderboard "Kills" of kills of Any unit, goal 50: show how many kills each player needs to win.	показать таблицу лидеров "Kills" по убийствам Any unit, цель 50: показать, сколько убийств нужно каждому игроку для победы.
+show a leaderboard "Kills" of kills of Any unit: show which player killed the most units.	показать таблицу лидеров "Kills" по убийствам Any unit: показать, какой игрок убил больше всего юнитов.
+show a leaderboard "Marines" of who owns the most Terran Marine, goal 20: the first player with 20 marines wins.	показать таблицу лидеров "Marines" по тому, у кого больше всего Terran Marine, цель 20: первый игрок с 20 морпехами побеждает.
+show a leaderboard "Most units" of who owns the most Men: show which player has the largest army.	показать таблицу лидеров "Most units" по тому, у кого больше всего Men: показать, у какого игрока самая большая армия.
+show a leaderboard "Richest" of minerals, goal 5000: show how near each player is to 5000 minerals.	показать таблицу лидеров "Richest" по минералам, цель 5000: показать, насколько каждый игрок близок к 5000 минералов.
+show a leaderboard "Richest" of minerals: show which player has the most minerals.	показать таблицу лидеров "Richest" по минералам: показать, у какого игрока больше всего минералов.
+show a leaderboard "Score" of custom score: show the rounds that each player won.	показать таблицу лидеров "Score" по пользовательскому счёту: показать раунды, которые выиграл каждый игрок.
+show a leaderboard "Score" of total score, goal 1000: show how far each player is from the score goal.	показать таблицу лидеров "Score" по общему счёту, цель 1000: показать, как далеко каждый игрок от цели по счёту.
+the current player has the most minerals: this player is the richest. Show the text "You are the richest player" to this player.	у текущего игрока больше всего минералов: этот игрок самый богатый. Показать этому игроку текст "You are the richest player".
+the difference between {a} and {b}	разница между {a} и {b}
+the number of players in the game	число игроков в игре
+the remainder of {a} divided by {b}	остаток от деления {a} на {b}
+{a}, but at least {low} and at most {high}	{a}, но не меньше {low} и не больше {high}
+Recolor &preview…	&Предпросмотр перекраски…
+Recolor preview	Предпросмотр перекраски
+Time (s)	Время (с)
+Stops	Опорные точки
+Gamma	Гамма
+Saturation	Насыщенность
+Red factor	Множитель красного
+Green factor	Множитель зелёного
+Blue factor	Множитель синего
+Factor on R, G and B	Множитель для R, G и B
+0: gray. 1: as it is. Above 1 it goes down again (the plugin's curve).	0: серый. 1: без изменений. Выше 1 снова снижается (кривая плагина).
+0: at once	0: сразу
+Add stop	Добавить точку
+Remove stop	Удалить точку
+Copied	Скопировано
+all colors	все цвета
+darkest	самые тёмные
+brightest	самые светлые
+Keep recolor preview	Оставить предпросмотр перекраски
+The map shows the recolor also when this window is closed	Карта показывает перекраску и при закрытом окне
+One stop, every value 1, time 0 (no change of the colors)	Одна точка, все значения 1, время 0 (цвета без изменений)
+Order one unit to build	Приказать юниту построить
+order {unit} to build {building} at {where}	приказать {unit} построить {building} в {where}
+morph {unit} into {type}	трансформировать {unit} в {type}
+Make a unit train a unit type	Заставить юнит обучить тип юнита
+make {unit} train {type}	заставить {unit} обучить {type}
+Put a unit in a control group	Поместить юнит в группу
+put {unit} in {player}'s control group {group}, place {slot}	поместить {unit} в группу {group} игрока {player}, место {slot}
+Turn a location around another	Повернуть локацию вокруг другой
+turn {where} around {center} by {a}	повернуть {where} вокруг {center} на {a}
+Fire a weapon from a place to a place	Выстрелить оружием из места в место
+fire a {attacker} of {player} from {src} at a {target} at {dst}	выстрелить {attacker} игрока {player} из {src} по {target} в {dst}
+Units a player has at a location	Юниты игрока в локации
+how many {unit} {player} has at {where}	сколько {unit} у {player} в {where}
+Distance between two locations	Расстояние между двумя локациями
+the distance from {a} to {b}	расстояние от {a} до {b}
+Distance between two points	Расстояние между двумя точками
+the distance from x {x1}, y {y1} to x {x2}, y {y2}	расстояние от x {x1}, y {y1} до x {x2}, y {y2}
+Direction between two locations	Направление между двумя локациями
+the direction from {a} to {b}	направление от {a} к {b}
+A unit casts an order on a point	Юнит применяет приказ к точке
+{unit} casts {order} on a point less than {range} pixels away; put {unitloc} on it and {pointloc} on the point	{unit} применяет {order} к точке ближе {range} пикселей; поместить {unitloc} на юнит и {pointloc} на точку
+A unit casts an order on a unit	Юнит применяет приказ к юниту
+{unit} casts {order} on a unit less than {range} pixels away; put {unitloc} on it and {pointloc} on the target	{unit} применяет {order} к юниту ближе {range} пикселей; поместить {unitloc} на юнит и {pointloc} на цель
+Key:	Клавиша:
+Player 1 to Player 8	Игрок 1 – Игрок 8
+Brush: paint with the brush size and shape. Drag to paint more.	Кисть: рисует с размером и формой кисти. Перетащите, чтобы рисовать дальше.
+Rectangle: drag from one corner to the other. Hold Shift for a square.	Прямоугольник: перетащите от одного угла к другому. Удерживайте Shift для квадрата.
+Fill: click to fill the connected tiles that have the same fog. Shift+click fills every tile. A click in the selection fills the selection.	Заливка: щелчок заливает связанные клетки с тем же туманом. Shift+щелчок заливает все клетки. Щелчок в выделении заливает выделение.
+1 to 9	1–9
+Fill every tile	Залить все клетки
+Paint fog	Рисовать туман
+Erase fog	Стереть туман
+Paint fog: add fog of war to the tiles that you paint, for the players that you select under the tools. A tile with fog is black in the game until a unit of that player sees it.	Рисовать туман: добавляет туман войны на нарисованные клетки для игроков, которых вы выбираете под инструментами. Клетка с туманом в игре черная, пока ее не увидит юнит этого игрока.
+Erase fog: remove the fog of war from the tiles that you paint, for the players that you select under the tools. These tiles are explored when the game starts: their terrain shows, gray.	Стереть туман: убирает туман войны с нарисованных клеток для игроков, которых вы выбираете под инструментами. Эти клетки в начале игры разведаны: их местность видна серой.
+Players: the players whose fog of war the tool changes. Click to select one or more players. The keys 1 to 8 add or remove a player, and 9 selects all 8.	Игроки: игроки, туман войны которых меняет инструмент. Щелкните, чтобы выбрать одного или нескольких игроков. Клавиши 1–8 добавляют или убирают игрока, 9 выбирает всех 8.
+Resize on the map	Изменить на карте
+Enter: change the size. Esc: cancel.	Enter: изменить размер. Esc: отмена.
+ (protected map, view only)	 (защищённая карта, только просмотр)
+ (the map shows what they see)	 (карта показывает то, что видит этот участник)
+ (you)	 (вы)
+ You keep your copy of the map. Save it to keep the changes.	 Ваша копия карты остаётся у вас. Сохраните её, чтобы не потерять изменения.
+ has this location selected too	 тоже выбрал(а) эту локацию
+ has this unit selected too	 тоже выбрал(а) этот юнит
+ min ago	 мин назад
+ s ago	 с назад
+ requests edit access.	 запрашивает доступ на редактирование.
+ requests view access.	 запрашивает доступ на просмотр.
+Make 	Сделать 
+ the host of the session? You leave the session. You keep your map, and the others stay in the session.	 хостом сеанса? Вы выйдете из сеанса. Ваша карта остаётся у вас, а остальные остаются в сеансе.
+%u minerals (%d), %u gas (%d), %d tiles	%u минералов (%d), %u газа (%d), %d тайлов
+&Credits	&Благодарности
+&Invite…	&Пригласить…
+&Join session…	&Присоединиться к сеансу…
+&Ping here	Отметить &здесь
+(no file name)	(нет имени файла)
+. Move the map to stop.	. Сдвиньте карту, чтобы остановить.
+1 result	1 результат
+ results	 результатов
+A session is open. Leave it first.	Открыт сеанс. Сначала выйдите из него.
+Canceling…	Отмена…
+Cannot connect to scmscx.com. Check the internet connection.	Не удаётся подключиться к scmscx.com. Проверьте подключение к интернету.
+Cannot write the map into 	Не удаётся записать карту в 
+Co&llaborative editing (experimental)	&Совместное редактирование (экспериментально)
+Colla&borators on the minimap	Со&авторы на миникарте
+Collaboration	Совместная работа
+Collaborative editing	Совместное редактирование
+Collaborative editing (experimental)	Совместное редактирование (экспериментально)
+Collaborative editing (experimental): Map layers are not shared	Совместное редактирование (экспериментально): слои карты не передаются
+Collaborative editing (experimental): invited users edit the map only	Совместное редактирование (экспериментально): приглашённые пользователи редактируют только карту
+Collaborative editing is not available on this system yet.	Совместное редактирование пока недоступно в этой системе.
+Connect to the server	Подключиться к серверу
+Connecting to 	Подключение к 
+Connecting…	Подключение…
+Copied the edit invite link	Ссылка-приглашение на редактирование скопирована
+Copied the view invite link	Ссылка-приглашение на просмотр скопирована
+Copy edit link	Копировать ссылку на редактирование
+Copy view link	Копировать ссылку на просмотр
+Could not change the server	Не удалось сменить сервер
+Could not join the session	Не удалось присоединиться к сеансу
+Could not start the session	Не удалось начать сеанс
+Decline	Отклонить
+Display name	Отображаемое имя
+Display name in the session	Отображаемое имя в сеансе
+Download and open	Скачать и открыть
+Download canceled.	Скачивание отменено.
+Downloaded to 	Скачано в 
+Downloading…	Скачивание…
+Downloading… 	Скачивание… 
+Drag: move the map's content	Перетаскивание: сдвинуть содержимое карты
+Drag: the bottom edge	Перетаскивание: нижний край
+Drag: the bottom left corner	Перетаскивание: левый нижний угол
+Drag: the bottom right corner	Перетаскивание: правый нижний угол
+Drag: the left edge	Перетаскивание: левый край
+Drag: the right edge	Перетаскивание: правый край
+Drag: the top edge	Перетаскивание: верхний край
+Drag: the top left corner	Перетаскивание: левый верхний угол
+Drag: the top right corner	Перетаскивание: правый верхний угол
+Edit > Resize map: drag the map's edges on the map itself (one undo step)	Правка > Изменить размер карты: перетаскивайте края карты прямо на карте (один шаг отмены)
+Editors can change terrain, units, doodads, sprites and locations. Each person keeps a local copy of the map, also after you remove them.	Редакторы могут менять местность, юниты, декорации, спрайты и локации. У каждого участника остаётся локальная копия карты, даже после того как вы его удалите.
+End session	Завершить сеанс
+End the session for all participants?	Завершить сеанс для всех участников?
+Fog of war: %ls	Туман войны: %ls
+Fog of war: %ls. Added fog to %d tiles.	Туман войны: %ls. Туман добавлен на %d тайлов.
+Fog of war: %ls. Added fog to 1 tile.	Туман войны: %ls. Туман добавлен на 1 тайл.
+Fog of war: %ls. Removed fog from %d tiles.	Туман войны: %ls. Туман убран с %d тайлов.
+Fog of war: %ls. Removed fog from 1 tile.	Туман войны: %ls. Туман убран с 1 тайла.
+Fog of war: %ls. These tiles have fog already.	Туман войны: %ls. На этих тайлах уже есть туман.
+Fog of war: %ls. These tiles have no fog.	Туман войны: %ls. На этих тайлах нет тумана.
+Following 	Следование за 
+For new sessions. The default value is collab.stardraft.app.	Для новых сеансов. Значение по умолчанию: collab.stardraft.app.
+Get the map	Получить карту
+Import &from SCMSCX…	Импорт &из SCMSCX…
+Import from SCMSCX	Импорт из SCMSCX
+Invite link	Ссылка-приглашение
+Invite people to edit this map with you (collaborative editing, experimental)	Пригласить других редактировать эту карту вместе с вами (совместное редактирование, экспериментально)
+Join a collaborative editing session with an invite link (experimental)	Присоединиться к сеансу совместного редактирования по ссылке-приглашению (экспериментально)
+Join request	Запрос на присоединение
+Join session…	Присоединиться к сеансу…
+Joined the session of 	Вы присоединились к сеансу: 
+Joining the session	Присоединение к сеансу
+Leave session	Выйти из сеанса
+Let people in without asking	Впускать без запроса
+Live · 	Онлайн · 
+ people	 чел.
+Editing 	Редактирование карты: 
+Viewing 	Просмотр карты: 
+'s map	
+Make host	Сделать хостом
+Make host…	Сделать хостом…
+Make new links	Создать новые ссылки
+New ground: 	Новая земля: 
+No maps match the search.	Нет карт, подходящих под поиск.
+No messages yet. Write to the others in the session here.	Сообщений пока нет. Пишите здесь остальным участникам сеанса.
+No session	Нет сеанса
+Only a Terran SCV, a Zerg Drone or a Protoss Probe builds with this block. For other units, it does nothing	Строить этим блоком может только КСМ терранов, трутень зергов или зонд протоссов. Для других юнитов он ничего не делает
+Only a Zerg Larva, a Zerg Egg or a Zerg Cocoon morphs with this block. For other units, it does nothing	Превращаться этим блоком может только личинка, яйцо или кокон зергов. Для других юнитов он ничего не делает
+Options…	Параметры…
+P&si power	П&си-энергия
+People	Участники
+Psi power is hidden	Пси-энергия скрыта
+Psi power shows the game's rule only: in Mod support mode other units give power too, so it shows nothing	Пси-энергия показывает только правило игры: в режиме поддержки модов энергию дают и другие юниты, поэтому ничего не показывается
+Psi power: light blue buildings have power from a Pylon of their owner, red buildings have no power	Пси-энергия: светло-синие здания получают энергию от пилона своего владельца, у красных зданий энергии нет
+Recent changes	Последние изменения
+Reconnecting…	Переподключение…
+Reset invite links	Сбросить ссылки-приглашения
+Reset links…	Сбросить ссылки…
+Reset the invite links	Сбросить ссылки-приглашения
+Reset the invite links? The old links stop working. The people in the session stay.	Сбросить ссылки-приглашения? Старые ссылки перестанут работать. Участники сеанса останутся.
+Resi&ze map	Изменить &размер карты
+Resize map	Изменить размер карты
+Resize map: drag the edges or the corners; drag inside to move the map's content. Enter: change the size. Esc: cancel.	Изменить размер карты: перетаскивайте края или углы; перетаскивание внутри сдвигает содержимое карты. Enter: изменить размер. Esc: отмена.
+Resize map: the map keeps its size	Изменить размер карты: размер карты не изменился
+S&tars in space	&Звёзды в космосе
+Safety code: 	Код безопасности: 
+Say something	Напишите что-нибудь
+Search maps on scmscx.com	Поиск карт на scmscx.com
+Session: connecting…	Сеанс: подключение…
+Session: waiting for participants	Сеанс: ожидание участников
+Set edit	Дать редактирование
+Set view	Только просмотр
+Show the collaborative editing session	Показать сеанс совместного редактирования
+Show the place on the map	Показать место на карте
+Someone	Кто-то
+Space platform	Космическая платформа
+Stop following	Перестать следовать
+Stop following 	Перестать следовать за 
+Stopped following	Следование остановлено
+The download stopped before the end. Try again.	Скачивание прервалось до конца. Попробуйте ещё раз.
+The file from scmscx.com is not a StarCraft map.	Файл с scmscx.com не является картой StarCraft.
+The host sees the same code. If the codes are not the same, cancel.	Хост видит тот же код. Если коды не совпадают, отмените.
+The invite links are not ready yet	Ссылки-приглашения ещё не готовы
+The map is protected: it cannot be copied from	Карта защищена: из неё нельзя копировать
+The map is protected: it cannot be shared	Карта защищена: ею нельзя поделиться
+The map is protected: it is view only, and it cannot be saved, exported or copied from	Карта защищена: только просмотр, её нельзя сохранить, экспортировать или копировать из неё
+The map is protected: its data and terrain cannot be copied	Карта защищена: её данные и местность нельзя копировать
+The map is shared: its size cannot change while the session is open	Карта общая: её размер нельзя изменить, пока сеанс открыт
+The map's tileset: a change goes into the map at once (one undo step)	Тайлсет карты: изменение сразу попадает в карту (один шаг отмены)
+The name that the other people in a session see	Имя, которое видят другие участники сеанса
+The newest maps on scmscx.com	Новейшие карты на scmscx.com
+The same code shows on their computer. Compare the codes if you do not know who sent the request.	Тот же код показан на компьютере этого человека. Сравните коды, если не знаете, кто отправил запрос.
+This program hosts a session, so it cannot join one. An invite link opens the StarDraft that runs first. To try a session on one computer, paste the link in the other program: File > Collaborative editing > Join session.	Эта программа проводит сеанс, поэтому не может присоединиться к другому. Ссылка-приглашение открывает StarDraft, запущенный первым. Чтобы попробовать сеанс на одном компьютере, вставьте ссылку в другую программу: Файл > Совместное редактирование > Присоединиться к сеансу.
+This version of StarDraft cannot join collaborative editing sessions	Эта версия StarDraft не может присоединяться к сеансам совместного редактирования
+Uploaded 	Загружено 
+Changed 	Изменено 
+Verification code: 	Код проверки: 
+Wait for the host to let you in	Дождаться, пока хост впустит вас
+Waiting for people	Ожидание участников
+Waiting for the host…	Ожидание хоста…
+scmscx.com does not have this map file ready. Try again later.	На scmscx.com этот файл карты ещё не готов. Попробуйте позже.
+scmscx.com sent an answer that StarDraft cannot read.	scmscx.com прислал ответ, который StarDraft не может прочитать.
+scmscx.com sent an error (HTTP 	scmscx.com прислал ошибку (HTTP 

@@ -5,19 +5,23 @@
 // in it stay as they are on the map), a click places it, a drag places it again along the way (one undo step), Esc or a
 // right click stops. To make one: select tiles with the Select tool (Shift adds tiles, Ctrl takes them out: any shape),
 // then right-click the selection > Save as custom terrain.
-// Each is a file in the user's folder (shellStampsFolder: <folder>/<tileset>/<name>.sdstamp; the format is
-// stardraft/terrain_stamp.h). "_" in a name makes groups in the list: "Jungle_Bridges_Left" is Left in Bridges in Jungle.
+// Each is a file in the user's folder (shellStampsFolder: <folder>/<tileset>/<name>.scterrain; the format is
+// stardraft/terrain_stamp.h), in folders of their own when the user puts them there (New folder, a drag onto a folder
+// in the list; GitHub #252): <folder>/<tileset>/<folders>/<name>.scterrain. A name is the same custom terrain in any
+// folder: each name is there once for a tileset.
 
 // The custom terrain of the open map's tileset, read from the folder when the tileset or the folder changes, or after
 // a change (stampsChanged).
 struct StampsCache {
     std::vector<TerrainStamp> list;  // by name
+    std::vector<std::string> folders;  // its folders (also the empty ones), by name: TerrainStamp::folder's
     int era = -1;
     fs::path folder;
     bool stale = true;
     bool mod = false;  // with a mod's brushes (a Cosmonarchy map)
 };
 StampsCache gStamps;
+std::set<std::wstring> gStampsClosed;  // the Custom list's closed folders (by their path), for this run
 // The list's order: 0 by name (A to Z), 1 the newest first (in the settings).
 int gStampsSort = -1;
 
@@ -34,6 +38,28 @@ void setStampsSort(int sort) {
     if (!gSelfTest && !gSettingsOff) prefs::setNumber(L"CustomTerrainSort", gStampsSort);
     stampsPanelsRepaint();
 }
+// How the list shows its items (in the settings): 0 a list, 1 a grid of pictures; their size: 0 normal, 1 large, 2 extra
+// large (as the other palettes' View menu has them).
+int gStampsGrid = -1, gStampsSize = -1;
+int stampsGrid() {
+    if (gStampsGrid < 0) {
+        gStampsGrid = 0;
+        if (!gSelfTest && !gSettingsOff) prefs::number(L"CustomTerrainGrid", gStampsGrid, 0, 1);
+    }
+    return gStampsGrid;
+}
+int stampsSize() {
+    if (gStampsSize < 0) {
+        gStampsSize = 0;
+        if (!gSelfTest && !gSettingsOff) prefs::number(L"CustomTerrainSize", gStampsSize, 0, 2);
+    }
+    return gStampsSize;
+}
+void setStampsView(int grid, int size) {
+    gStampsGrid = std::clamp(grid, 0, 1), gStampsSize = std::clamp(size, 0, 2);
+    if (!gSelfTest && !gSettingsOff) prefs::setNumber(L"CustomTerrainGrid", gStampsGrid), prefs::setNumber(L"CustomTerrainSize", gStampsSize);
+    stampsPanelsRepaint();
+}
 
 const std::vector<TerrainStamp>& stampsList() {
     static const std::vector<TerrainStamp> none;
@@ -44,17 +70,22 @@ const std::vector<TerrainStamp>& stampsList() {
     const bool mod = modTab();
     if (gStamps.stale || gStamps.era != era || gStamps.folder != folder || gStamps.mod != mod) {
         gStamps.list = terrainStamps(folder, uint16_t(era));
-        if (mod)  // a Cosmonarchy map: the mod's brushes after the user's own (core/cmbw.inc)
-            for (const TerrainStamp& b : stardraft::cmbw::brushStamps(stardraft::cmbw::findInstall(), uint16_t(era))) gStamps.list.push_back(b);
+        gStamps.folders = terrainStampFolders(folder, uint16_t(era));
+        if (mod) {  // a Cosmonarchy map: the mod's brushes after the user's own, in a folder of their own (core/cmbw.inc)
+            for (const TerrainStamp& b : stardraft::cmbw::brushStamps(stardraft::cmbw::findInstall(), uint16_t(era))) {
+                gStamps.list.push_back(b);
+                gStamps.list.back().folder = "Cosmonarchy";
+            }
+            if (std::find(gStamps.folders.begin(), gStamps.folders.end(), "Cosmonarchy") == gStamps.folders.end()) gStamps.folders.push_back("Cosmonarchy");
+        }
         gStamps.era = era, gStamps.folder = folder, gStamps.stale = false, gStamps.mod = mod;
     }
     return gStamps.list;
 }
-// The custom terrain of this name in the list (nullptr: none).
-const TerrainStamp* stampsFind(const std::wstring& name) {
-    for (const TerrainStamp& s : stampsList())
-        if (widen(s.name) == name) return &s;
-    return nullptr;
+// The folders of the custom terrain of the open map's tileset (stampsList reads them).
+const std::vector<std::string>& stampsFolders() {
+    stampsList();
+    return gStamps.folders;
 }
 // The files changed (a save, a rename, a delete): the lists read them again.
 void stampsChanged() {
@@ -104,27 +135,40 @@ bool stampsNameOk(const std::wstring& name, const wchar_t* title) {
     shellErrorBox(widen(why), tr(title));
     return false;
 }
-// The file of `name` is there already (another custom terrain): replace it? (false: no change)
-bool stampsReplaceAsked(const fs::path& file, const std::wstring& name, const wchar_t* title) {
+// Custom terrain of tileset `era` with the name `name` is there already, in any folder (not the file `keep`): replace it?
+// Yes: its files go into `old`, which stampsRemoveReplaced deletes once the new file is written. False: no change.
+bool stampsReplaceAsked(uint16_t era, const std::wstring& name, const wchar_t* title, std::vector<fs::path>& old, const fs::path& keep = {}) {
     std::error_code ec;
-    if (!fs::exists(file, ec)) return true;
-    return shellAskYesNo(tr(L"Custom terrain with the name \"") + name + tr(L"\" is already there for this tileset. Replace it?"), tr(title),
-                         tr(L"&Replace"), tr(L"Cancel"));
+    for (const TerrainStamp& t : terrainStamps(shellStampsFolder(), era)) {
+        if (!terrainStampSameName(t.name, narrow(name)) || (!keep.empty() && fs::equivalent(t.file, keep, ec))) continue;
+        if (old.empty() && !shellAskYesNo(tr(L"Custom terrain with the name \"") + name + tr(L"\" is already there for this tileset. Replace it?"),
+                                          tr(title), tr(L"&Replace"), tr(L"Cancel")))
+            return false;
+        old.push_back(t.file);
+    }
+    return true;
+}
+// The files that the new one replaced (stampsReplaceAsked), not the new file itself (`now`: in the same place it took
+// their place).
+void stampsRemoveReplaced(const std::vector<fs::path>& old, const fs::path& now) {
+    std::error_code ec;
+    for (const fs::path& f : old)
+        if (!fs::equivalent(f, now, ec)) fs::remove(f, ec);
 }
 
 std::wstring gStampsLastName;  // the name typed last (the prompt starts with it)
 
-// Right-click the terrain selection > Save as custom terrain: its tiles (the selection's tiles in their box; the others
-// are not in it) under a name that the user types. A name that is there already for this tileset: Replace?
-void stampsSaveSelection() {
-    static const wchar_t* const kTitle = L"Save as custom terrain";
+// The terrain selection as custom terrain with no name: the selection's tiles in their box (the others are not in it).
+// False: no map, or no selection (a message says so).
+bool stampOfSelection(TerrainStamp& s) {
     AppState& app = appState();
-    if (!app.ed || !app.ed->isOpen()) return;
+    if (!app.ed || !app.ed->isOpen()) return false;
+    if (app.ed->isProtectedMap()) return setMessage(L"The map is protected: it cannot be copied from"), false;
     const std::vector<std::pair<int, int>> tiles = terrainSelTiles();
-    if (tiles.empty()) return setMessage(L"First, select tiles with the Select tool");
+    if (tiles.empty()) return setMessage(L"Select tiles with the Select tool first"), false;
     int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
     for (const auto& [x, y] : tiles) x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y);
-    TerrainStamp s;
+    s = TerrainStamp{};
     s.era = uint16_t(app.ed->era() & 7);
     s.width = x1 - x0 + 1, s.height = y1 - y0 + 1;
     s.created = int64_t(std::time(nullptr));
@@ -136,6 +180,15 @@ void stampsSaveSelection() {
         s.tiles[i] = map[size_t(y) * size_t(app.ed->width()) + size_t(x)];
         s.mask[i] = 1;
     }
+    return true;
+}
+
+// Right-click the terrain selection > Save as custom terrain: its tiles under a name that the user types. A name that
+// is there already for this tileset: Replace?
+void stampsSaveSelection() {
+    static const wchar_t* const kTitle = L"Save as custom terrain";
+    TerrainStamp s;
+    if (!stampOfSelection(s)) return;
     std::wstring name = gStampsLastName;
     if (!shellPromptText(tr(kTitle), name)) return;
     name = stampsTrim(name);
@@ -143,9 +196,11 @@ void stampsSaveSelection() {
     gStampsLastName = name;
     s.name = narrow(name);
     const fs::path folder = shellStampsFolder();
-    if (!stampsReplaceAsked(terrainStampPath(folder, s.era, s.name), name, kTitle)) return setMessage(L"The custom terrain is not saved");
+    std::vector<fs::path> replaced;
+    if (!stampsReplaceAsked(s.era, name, kTitle, replaced)) return setMessage(L"The custom terrain is not saved");
     std::string err;
     if (!writeTerrainStamp(folder, s, err)) return shellErrorBox(widen(err), tr(kTitle));
+    stampsRemoveReplaced(replaced, s.file);
     stampsChanged();
     setMessage(tr(L"Saved the custom terrain ") + name + L" (" + std::to_wstring(s.count()) +
                tr(gTiles->stamps ? L" tiles). The Custom list shows it." : L" tiles). To place it, select Custom in the tool strip."));
@@ -166,9 +221,11 @@ void stampsRename(TerrainStamp s) {  // (a copy: the list is read again)
     const fs::path folder = shellStampsFolder(), old = s.file;
     s.name = narrow(name);
     const bool sameFile = terrainStampSameName(narrow(was), s.name);  // (only the case changed: the same file)
-    if (!sameFile && !stampsReplaceAsked(terrainStampPath(folder, s.era, s.name), name, kTitle)) return;
+    std::vector<fs::path> replaced;
+    if (!sameFile && !stampsReplaceAsked(s.era, name, kTitle, replaced, old)) return;
     std::string err;
     if (!writeTerrainStamp(folder, s, err)) return shellErrorBox(widen(err), tr(kTitle));
+    stampsRemoveReplaced(replaced, s.file);
     std::error_code ec;
     if (!sameFile) fs::remove(old, ec);
     stampsRenamedInPanels(s.era, was, name);
@@ -183,20 +240,165 @@ void stampsDelete(const TerrainStamp& s) {
                        tr(L"Cancel")))
         return;
     std::error_code ec;
-    if (!fs::remove(s.file, ec) || ec) return shellErrorBox(tr(L"Cannot delete the file ") + s.file.wstring(), tr(L"Delete custom terrain"));
+    if (!fs::remove(s.file, ec) || ec) return shellErrorBox(tr(L"Could not delete the file ") + s.file.wstring(), tr(L"Delete custom terrain"));
     stampsRenamedInPanels(s.era, name, L"");  // (a panel's Brush that has it: nothing is picked there now)
     stampsChanged();
     setMessage(tr(L"Deleted the custom terrain ") + name);
 }
 
-// The menu of an item of the list (Rename, Delete, Show in folder).
-void stampsItemMenu(const TerrainStamp& s) {
-    if (s.file.empty()) return;  // (a mod's brush: not the user's file)
-    const TerrainStamp copy = s;  // (a menu's run reads the list again)
-    const int pick = shellContextMenu({tr(L"Rename\x2026"), tr(L"Delete\x2026"), tr(L"Show in folder")});
-    if (pick == 1) stampsRename(copy);
-    else if (pick == 2) stampsDelete(copy);
-    else if (pick == 3) shellRevealFile(copy.file);
+// The list's menu: New folder... in folder `parent` (empty: the tileset's folder).
+void stampsNewFolder(const std::string& parent) {
+    static const wchar_t* const kTitle = L"New folder";
+    AppState& app = appState();
+    if (!app.ed || !app.ed->isOpen()) return;
+    std::wstring name;
+    if (!shellPromptText(tr(kTitle), name)) return;
+    name = stampsTrim(name);
+    if (!stampsNameOk(name, kTitle)) return;
+    const std::string sub = parent.empty() ? narrow(name) : parent + "/" + narrow(name);
+    std::error_code ec;
+    const fs::path dir = terrainStampFolderPath(shellStampsFolder(), uint16_t(app.ed->era() & 7), sub);
+    if (fs::exists(dir, ec)) return shellErrorBox(tr(L"A folder with this name is already there."), tr(kTitle));
+    if (!fs::create_directories(dir, ec) || ec) return shellErrorBox(tr(L"Could not make the folder ") + dir.wstring(), tr(kTitle));
+    gStampsClosed.erase(widen(parent));  // (its parent opens: the new folder shows)
+    stampsChanged();
+    setMessage(tr(L"Made the folder ") + name + tr(L". Drag custom terrain onto it to put it there."));
+}
+
+// The list's menu on a folder: Rename folder...
+void stampsRenameFolder(const std::string& sub) {
+    static const wchar_t* const kTitle = L"Rename folder";
+    AppState& app = appState();
+    if (!app.ed || !app.ed->isOpen()) return;
+    const size_t cut = sub.rfind('/');
+    const std::string parent = cut == std::string::npos ? std::string() : sub.substr(0, cut);
+    const std::wstring was = widen(cut == std::string::npos ? sub : sub.substr(cut + 1));
+    std::wstring name = was;
+    if (!shellPromptText(tr(kTitle), name)) return;
+    name = stampsTrim(name);
+    if (name == was || !stampsNameOk(name, kTitle)) return;
+    const uint16_t era = uint16_t(app.ed->era() & 7);
+    const fs::path from = terrainStampFolderPath(shellStampsFolder(), era, sub),
+                   to = terrainStampFolderPath(shellStampsFolder(), era, parent.empty() ? narrow(name) : parent + "/" + narrow(name));
+    std::error_code ec;
+    if (fs::exists(to, ec) && !fs::equivalent(from, to, ec)) return shellErrorBox(tr(L"A folder with this name is already there."), tr(kTitle));
+    fs::rename(from, to, ec);
+    if (ec) return shellErrorBox(tr(L"Could not rename the folder ") + from.wstring(), tr(kTitle));
+    stampsChanged();
+    setMessage(tr(L"Renamed the folder to ") + name);
+}
+
+// The list's menu on a folder: Delete folder (only an empty one: its custom terrain is not deleted with it).
+void stampsDeleteFolder(const std::string& sub) {
+    AppState& app = appState();
+    if (!app.ed || !app.ed->isOpen()) return;
+    const std::string inside = sub + "/";
+    for (const TerrainStamp& t : stampsList())
+        if (t.folder == sub || t.folder.rfind(inside, 0) == 0)
+            return setMessage(L"The folder has custom terrain: drag it out of the folder first, or delete it");
+    const fs::path dir = terrainStampFolderPath(shellStampsFolder(), uint16_t(app.ed->era() & 7), sub);
+    std::error_code ec;
+    std::vector<fs::path> dirs;  // (its folders, all empty: the deepest first)
+    for (fs::recursive_directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+        if (it->is_directory(ec)) dirs.push_back(it->path());
+        else return setMessage(L"The folder has other files: it stays");
+    std::sort(dirs.begin(), dirs.end(), [](const fs::path& a, const fs::path& b) { return a.native().size() > b.native().size(); });
+    for (const fs::path& d : dirs) fs::remove(d, ec);
+    if (!fs::remove(dir, ec) || ec) return shellErrorBox(tr(L"Could not delete the folder ") + dir.wstring(), tr(L"Delete folder"));
+    stampsChanged();
+    setMessage(tr(L"Deleted the folder ") + widen(sub));
+}
+
+// A drag in the list: custom terrain `s` goes into folder `sub` (empty: out of the folders). Its file moves.
+void stampsMoveTo(const TerrainStamp& s, const std::string& sub) {
+    static const wchar_t* const kTitle = L"Move custom terrain";
+    if (s.file.empty() || s.folder == sub) return;  // (a mod's brush: not the user's file)
+    if (modTab() && (sub == "Cosmonarchy" || sub.rfind("Cosmonarchy/", 0) == 0))
+        return setMessage(L"The Cosmonarchy folder has the mod's brushes only: drop your custom terrain on another folder");
+    const fs::path to = terrainStampPath(shellStampsFolder(), s.era, s.name, sub);
+    std::error_code ec;
+    if (fs::exists(to, ec) && !fs::equivalent(to, s.file, ec)) {
+        if (!shellAskYesNo(tr(L"Custom terrain with the name \"") + widen(s.name) + tr(L"\" is already there for this tileset. Replace it?"), tr(kTitle),
+                           tr(L"&Replace"), tr(L"Cancel")))
+            return;
+        fs::remove(to, ec);
+    }
+    fs::create_directories(to.parent_path(), ec);
+    fs::rename(s.file, to, ec);
+    if (ec) return shellErrorBox(tr(L"Could not move the file ") + s.file.wstring(), tr(kTitle));
+    gStampsClosed.erase(widen(sub));  // (its folder opens: it shows there)
+    stampsChanged();
+    setMessage(sub.empty() ? tr(L"Moved ") + widen(s.name) + tr(L" out of the folders") : tr(L"Moved ") + widen(s.name) + tr(L" to the folder ") + widen(sub));
+}
+
+// The list's menu: Copy as text (the file's text, JSON, on the clipboard: to give to other people).
+void stampsCopyText(const TerrainStamp& s, draw::Host* host) {
+    if (!host) return;
+    host->setClipboardText(terrainStampText(s));
+    setMessage(tr(L"Copied the custom terrain ") + widen(s.name) + tr(L" as text"));
+}
+
+// Right-click the terrain selection > Copy as text: its tiles as custom terrain's text on the clipboard (no file), for
+// Ctrl+V here or in another map of the tileset, or to give to other people.
+void shellSetClipboardText(const std::string& utf8);  // (shell_sdl.inc)
+void stampsCopySelectionText() {
+    TerrainStamp s;
+    if (!stampOfSelection(s)) return;
+    s.name = "Copied terrain";
+    shellSetClipboardText(terrainStampText(s));
+    setMessage(L"Copied the selected terrain as text. Ctrl+V in Terrain mode makes it the Brush.");
+}
+
+// The list's menu: Import from clipboard (custom terrain copied as text). It goes to the folder of its tileset, under
+// its name (a name that is there already: Replace?).
+void stampsImportText(const std::string& text) {
+    static const wchar_t* const kTitle = L"Import custom terrain";
+    TerrainStamp s;
+    std::string err;
+    if (!parseTerrainStamp(text, s, err))
+        return shellErrorBox(tr(L"The clipboard has no custom terrain. Copy custom terrain as text first."), tr(kTitle));
+    s.created = int64_t(std::time(nullptr));
+    const std::wstring name = widen(s.name);
+    const fs::path folder = shellStampsFolder();
+    std::vector<fs::path> replaced;
+    if (!stampsReplaceAsked(s.era, name, kTitle, replaced)) return setMessage(L"The custom terrain is not imported");
+    if (!writeTerrainStamp(folder, s, err)) return shellErrorBox(widen(err), tr(kTitle));
+    stampsRemoveReplaced(replaced, s.file);
+    stampsChanged();
+    AppState& app = appState();
+    const bool here = app.ed && app.ed->isOpen() && (app.ed->era() & 7) == s.era;
+    setMessage(tr(L"Imported the custom terrain ") + name + L" (" + std::to_wstring(s.count()) +
+               tr(here ? L" tiles)" : L" tiles). It is for another tileset: the Custom list shows it on maps of that tileset."));
+}
+
+// Ctrl+V in Terrain mode with custom terrain as text on the clipboard (Copy as text, or text from other people): it
+// is the Brush's stamp in Tile mode, as tiles copied with Ctrl+C are (not imported: Import from clipboard keeps it).
+// When the map's own copy (Ctrl+C) is newer, it pastes: the clipboard's text at that Ctrl+C (gClipboardAtCopy) is the
+// same as now. False: no such text, or the copy is newer.
+std::string shellClipboardText();  // (shell_sdl.inc)
+std::string gClipboardAtCopy;      // (copyMapSelection: the clipboard's text at the map's last Ctrl+C)
+bool gMapCopied = false;
+bool stampsPasteText() {
+    AppState& app = appState();
+    if (!app.ed || !app.ed->isOpen()) return false;
+    const std::string text = shellClipboardText();
+    TerrainStamp s;
+    std::string err;
+    if (text.empty() || text.find('{') == std::string::npos || !parseTerrainStamp(text, s, err)) return false;
+    if (gMapCopied && text == gClipboardAtCopy) return false;  // (the map's Ctrl+C came after the text)
+    if ((app.ed->era() & 7) != s.era) {
+        setMessage(tr(L"The custom terrain on the clipboard is for another tileset: ") + widen(tilesetName(s.era)));
+        return true;
+    }
+    if (terrainKind() != 1) setTerrainKind(1);  // (Tile: the tiles as they are)
+    stampsUse(s);
+    if (gTiles->stamp.empty()) {
+        setMessage(L"The custom terrain on the clipboard has no tiles to place");
+        return true;
+    }
+    gTiles->stampName.clear(), gTiles->stampCopied = true;  // (as a copy: in no list)
+    stampsPanelsRepaint();
+    return true;
 }
 
 // The quick picker's rows in Custom (Q): each custom terrain of the tileset, found by its name; the value is its index

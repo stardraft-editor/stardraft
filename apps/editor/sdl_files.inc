@@ -64,6 +64,9 @@ std::string gSoundAsked;
 SDL_AudioDeviceID gPlaybackDevice = 0;
 SDL_AudioSpec gPlaybackSpec{};
 std::set<SDL_AudioStream*> gPlaybackStreams;  // (the streams of openPlaybackSdl not closed yet)
+// Immersive mode's mixer stream (sdl_data.inc, funPlayPcm): bound while the device is open, its queue never empty (it fills
+// itself), so it does not count as a sound that plays; each of its sounds keeps the device awake (playbackDeviceSdl).
+SDL_AudioStream* gFunMixStream = nullptr;
 uint64_t gPlaybackFailedAt = 0, gPlaybackSoundAt = 0;
 void playbackIdleCheckSdl() {
     if (!gHost) return;
@@ -71,7 +74,7 @@ void playbackIdleCheckSdl() {
         if (!gPlaybackDevice) return;
         if (gWorkspace == Workspace::Briefing || gWorkspace == Workspace::Files) gPlaybackSoundAt = SDL_GetTicks();
         for (SDL_AudioStream* s : gPlaybackStreams)
-            if (SDL_GetAudioStreamDevice(s) && SDL_GetAudioStreamQueued(s) > 0) gPlaybackSoundAt = SDL_GetTicks();
+            if (s != gFunMixStream && SDL_GetAudioStreamDevice(s) && SDL_GetAudioStreamQueued(s) > 0) gPlaybackSoundAt = SDL_GetTicks();
         if (SDL_GetTicks() - gPlaybackSoundAt < 20000) return playbackIdleCheckSdl();
         for (SDL_AudioStream* s : gPlaybackStreams) SDL_UnbindAudioStream(s);
         SDL_CloseAudioDevice(gPlaybackDevice);
@@ -150,6 +153,73 @@ void previewToggleSdl(const std::string& name) {
     gSdlPreview.stream = s, gSdlPreview.name = name, gSdlPreview.started = SDL_GetTicks(), gSdlPreview.ms = d->ms;
 }
 
+// A file of the project to listen to (a music track: core/media_model.inc), as previewToggleSdl: `key` is its name for
+// previewPlayingSdl. An MP3 file is decoded by the library (stardraft/media.h), the others as the map's sounds.
+void previewToggleFileSdl(const std::string& key, const fs::path& file) {
+    ++gSoundAsks, gSoundAsked = key;
+    const bool same = previewPlayingSdl(key);
+    previewStopSdl();
+    if (same) return;
+    // The decoded sounds of the last 2 files (a decoded track is large: about 10 MB a minute).
+    static std::map<std::pair<std::wstring, uintmax_t>, std::unique_ptr<SdlSound>> cache;
+    static std::deque<std::pair<std::wstring, uintmax_t>> order;
+    std::error_code ec;
+    const uintmax_t size = fs::file_size(file, ec);
+    if (ec) return setMessage(L"Could not read the sound");
+    const std::pair<std::wstring, uintmax_t> fileKey{file.wstring(), size};
+    auto [it, fresh] = cache.try_emplace(fileKey);
+    if (fresh) {
+        order.push_back(fileKey);
+        while (order.size() > 2) cache.erase(order.front()), order.pop_front();
+    }
+    if (fresh) {
+        std::ifstream in(file, std::ios::binary);
+        const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        auto d = std::make_unique<SdlSound>();
+        stardraft::Pcm pcm;
+        std::string why;
+        const auto ext = file.extension().u8string();
+        if (stardraft::soundKind(bytes, std::string(ext.begin(), ext.end())) == stardraft::SoundKind::Mp3) {
+            if (stardraft::decodeSound(bytes, std::string(ext.begin(), ext.end()), pcm, why)) {
+                d->spec = {SDL_AUDIO_S16, pcm.channels, int(pcm.rate)};
+                d->pcm.assign(reinterpret_cast<const uint8_t*>(pcm.samples.data()), reinterpret_cast<const uint8_t*>(pcm.samples.data() + pcm.samples.size()));
+                d->ms = uint32_t(pcm.frames() * 1000 / std::max<uint32_t>(pcm.rate, 1));
+                it->second = std::move(d);
+            }
+        } else if (decodeSdlSound(Bytes(bytes.begin(), bytes.end()), *d)) {
+            it->second = std::move(d);
+        }
+    }
+    const SdlSound* d = it->second.get();
+    if (!d) return setMessage(L"Could not read the sound");
+    SDL_AudioStream* s = openPlaybackSdl(&d->spec);
+    if (!s) {
+        if (!gSilent) setMessage(L"No sound device is available");
+        return;
+    }
+    SDL_PutAudioStreamData(s, d->pcm.data(), int(d->pcm.size()));
+    SDL_FlushAudioStream(s);
+    playStreamSdl(s);
+    gSdlPreview.stream = s, gSdlPreview.name = key, gSdlPreview.started = SDL_GetTicks(), gSdlPreview.ms = d->ms;
+}
+
+// The files of the dialogs for the project's music tracks and dot images (SDL's thread): the UI thread adds them, when
+// the same project is still open (core/media_model.inc).
+void mediaFilesPicked(void* userdata, const char* const* list, int, bool tracks) {
+    std::vector<fs::path> files;
+    for (int i = 0; list && list[i]; ++i) files.push_back(fs::path(widen(list[i])));  // (UTF-8)
+    if (files.empty()) return;
+    const EudProject* target = static_cast<const EudProject*>(userdata);
+    shellPost([files, target, tracks] {
+        if (activeProject() != target) return setMessage(L"The project changed while you selected the files: nothing was added");
+        const auto added = tracks ? mediaAddTracks(files) : mediaAddImages(files);
+        if (!added.empty()) gFilesPage.setSelected((tracks ? "music:" : "dots:") + added.front());
+    });
+}
+void musicFilesPicked(void* userdata, const char* const* list, int filter) { mediaFilesPicked(userdata, list, filter, true); }
+void dotFilesPicked(void* userdata, const char* const* list, int filter) { mediaFilesPicked(userdata, list, filter, false); }
+
+void gFilesHostChanged();  // (below: the other views that show the sounds)
 // Imports the sound files of the dialog into the map (staredit\wav\<file name>), as one undo step; a file that does not
 // decode is named in the status bar. The first one that came in is selected.
 // The map the dialog was opened for (target): when another map is open now, nothing is imported into it.
@@ -175,6 +245,78 @@ void importSoundFilesSdl(const std::vector<fs::path>& files, const Editor* targe
     setMessage(L"Imported " + std::to_wstring(added.size()) + L" sounds");
     updateTitle();
     gFilesPage.setSelected(added.front());
+}
+
+// Any files into the map, as one undo step (All files): each by its name; a sound goes where the sounds are, and a file
+// of that name in the map is replaced.
+void addMapFilesSdl(const std::vector<fs::path>& files, const Editor* target) {
+    if (!gState.ed || !gState.ed->isOpen()) return setMessage(L"Open a map first: the files go into the map");
+    if (gState.ed.get() != target) return setMessage(L"The map changed while you selected the files: nothing was added");
+    std::vector<ArchiveFile> read;
+    int replaced = 0;
+    for (const fs::path& f : files) {
+        std::ifstream in(f, std::ios::binary);
+        if (!in) {
+            setMessage(L"Could not read the file: " + f.filename().wstring());
+            continue;
+        }
+        Bytes data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        std::wstring ext = f.extension().wstring();
+        std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
+        std::string name = (ext == L".wav" || ext == L".ogg" ? "staredit\\wav\\" : "") + narrow(f.filename().wstring());
+        if (!archiveNameUsable(name)) {
+            setMessage(L"Did not add " + f.filename().wstring() + L": the game uses that name");
+            continue;
+        }
+        if (const ArchiveFile* same = gState.ed->archiveFile(name)) name = same->name, ++replaced;  // (the names of a map have no case)
+        read.push_back({name, std::move(data)});
+    }
+    if (read.empty()) return;
+    const std::string first = read.front().name;
+    const size_t n = read.size();
+    gState.ed->setArchiveFiles(std::move(read));
+    setMessage(L"Added " + std::to_wstring(n) + (n == 1 ? L" file" : L" files") + (replaced ? L" (" + std::to_wstring(replaced) + L" replaced)" : L""));
+    updateTitle();
+    gFilesPage.setSelected(first);
+    gFilesPage.invalidate();
+    gFilesHostChanged();
+}
+void mapFilesPicked(void* userdata, const char* const* list, int) {
+    std::vector<fs::path> files;
+    for (int i = 0; list && list[i]; ++i) files.push_back(fs::path(widen(list[i])));
+    if (files.empty()) return;
+    const Editor* target = static_cast<const Editor*>(userdata);
+    shellPost([files, target] { addMapFilesSdl(files, target); });
+}
+// Replace and Extract: the file of the map the dialog is open for.
+std::string gMapFileAsked;
+void replaceFilePicked(void* userdata, const char* const* list, int) {
+    if (!list || !list[0]) return;
+    const fs::path file(widen(list[0]));
+    const Editor* target = static_cast<const Editor*>(userdata);
+    shellPost([file, target] {
+        if (!gState.ed || gState.ed.get() != target || !gState.ed->archiveFile(gMapFileAsked)) return setMessage(L"The map changed while you selected the file: nothing changed");
+        std::ifstream in(file, std::ios::binary);
+        if (!in) return setMessage(L"Could not read the file: " + file.filename().wstring());
+        Bytes data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        gState.ed->setArchiveFiles({{gMapFileAsked, std::move(data)}});
+        setMessage(L"Replaced the data of " + widen(gMapFileAsked));
+        updateTitle();
+        gFilesPage.invalidate();
+        gFilesHostChanged();
+    });
+}
+void extractFilePicked(void* userdata, const char* const* list, int) {
+    if (!list || !list[0]) return;
+    const fs::path file(widen(list[0]));
+    const Editor* target = static_cast<const Editor*>(userdata);
+    shellPost([file, target] {
+        const ArchiveFile* f = gState.ed && gState.ed.get() == target ? gState.ed->archiveFile(gMapFileAsked) : nullptr;
+        if (!f) return setMessage(L"The map changed while you selected the place: nothing was saved");
+        std::ofstream out(file, std::ios::binary);
+        out.write(reinterpret_cast<const char*>(f->data.data()), std::streamsize(f->data.size()));
+        setMessage(out ? L"Saved " + file.filename().wstring() : L"Could not save " + file.filename().wstring());
+    });
 }
 
 // The open dialog's answer (SDL's thread): the UI thread imports the files.
@@ -204,10 +346,30 @@ public:
         sdlFileDialog(SDL_FILEDIALOG_OPENFILE, soundFilesPicked, gState.ed.get(), kSounds, 1, "", "", true);  // (the map it opens for)
         return {};
     }
+    void addFiles() override { sdlFileDialog(SDL_FILEDIALOG_OPENFILE, mapFilesPicked, gState.ed.get(), nullptr, 0, "", "", true); }
+    void extractFile(const std::string& name) override {
+        gMapFileAsked = name;
+        const size_t slash = name.find_last_of("\\/");
+        const std::string file = slash == std::string::npos ? name : name.substr(slash + 1);
+        sdlFileDialog(SDL_FILEDIALOG_SAVEFILE, extractFilePicked, gState.ed.get(), nullptr, 0, file.c_str(), "", false);
+    }
+    void replaceFile(const std::string& name) override {
+        gMapFileAsked = name;
+        sdlFileDialog(SDL_FILEDIALOG_OPENFILE, replaceFilePicked, gState.ed.get(), nullptr, 0, "", "", false);
+    }
     bool askName(const std::wstring& title, std::wstring& text) override { return prompt(title.c_str(), text); }  // (sdl_map_dialogs.inc)
     std::vector<FilesUse> soundUses(const std::string& name) override { return soundUsesOf(name); }
     void showUse(const FilesUse& use) override { briefingShowUseSdl(use.trig, use.act); }
     void soundsChanged() override;
+    void addMusic() override {
+        static const SDL_DialogFileFilter kMusic[] = {{"Music (OGG, WAV, MP3)", "ogg;wav;mp3"}};
+        sdlFileDialog(SDL_FILEDIALOG_OPENFILE, musicFilesPicked, activeProject(), kMusic, 1, "", "", true);
+    }
+    void addDotImages() override {
+        static const SDL_DialogFileFilter kPictures[] = {{"Pictures (PNG)", "png"}, {"Other pictures (BMP, GIF, JPEG)", "bmp;gif;jpg;jpeg"}};
+        sdlFileDialog(SDL_FILEDIALOG_OPENFILE, dotFilesPicked, activeProject(), kPictures, 2, "", "", true);
+    }
+    void toggleFilePreview(const std::string& key, const std::filesystem::path& file) override { previewToggleFileSdl(key, file); }
 };
 
 SdlFilesHost gFilesHost;
@@ -218,3 +380,4 @@ void SdlFilesHost::soundsChanged() {
     gFilesPage.invalidate();
     shellStatusChanged();
 }
+void gFilesHostChanged() { gFilesHost.soundsChanged(); }

@@ -29,6 +29,8 @@ public:
     // 0 is a zero byte). Some entries hold more parts after it (a unit's
     // StarEdit groups); those stay as they are.
     const std::string& stock(int i) const { return first_[size_t(i)]; }
+    // What follows the entry's zero byte (a unit's StarEdit subtitle and group, each ended by a zero byte).
+    const std::string& rest(int i) const { return rest_[size_t(i)]; }
     const std::string& text(int i) const;
     bool changed(int i) const { return edits_.count(i) > 0; }
     void set(int i, const std::string& text);
@@ -105,8 +107,10 @@ public:
     int changedCount() const;
 
     // The lists share one block of memory (all five kinds, end to end): bytes the project's lists take, and the
-    // block's size. A kind's lists may run into the room of the kinds after it.
+    // block's size. A kind's lists may run into the room of the kinds after it, never into the room before its own
+    // start: used() counts that room too (the block as laid out), listBytes() only the lists.
     size_t used() const;
+    size_t listBytes() const;
     static size_t capacity();
 
     bool loadEdits(const std::filesystem::path& file, std::string& error);
@@ -120,7 +124,7 @@ public:
 
 private:
     // The block and the five offset tables as they would be in memory.
-    bool layout(Bytes& block, std::vector<std::vector<uint16_t>>& offsets) const;
+    bool layout(Bytes& block, std::vector<std::vector<uint16_t>>& offsets, size_t* size = nullptr) const;
     std::vector<std::vector<RequirementList>> stock_, lists_;
 };
 

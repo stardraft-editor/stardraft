@@ -8,6 +8,7 @@
 #include <cwctype>
 #include <fstream>
 #include <map>
+#include <atomic>
 #include <mutex>
 #include <set>
 #include <tuple>
@@ -58,8 +59,6 @@ public:
         for (HANDLE h : archives_) SFileCloseArchive(h);
     }
     size_t archives() const { return archives_.size(); }
-    // A file that is in neither (`name` as readFile gets it, after mpqName).
-    void addFile(const std::string& name, Bytes data) { extra_[lower(mpqName(name))] = std::move(data); }
 
     bool readFile(const std::string& name, Bytes& out, std::string& error) const override {
         const std::string n = mpqName(name);
@@ -1813,13 +1812,17 @@ std::filesystem::path gTerrainOverride;
 std::mutex gTerrainOverrideLock;  // (a tileset can load on a worker thread)
 thread_local bool tSkipOverride = false;  // (skipTerrainOverride)
 thread_local bool tSkipRepaired = false;  // (skipRepairedRules)
-void applyTerrainFiles(Tileset& t) {
+std::atomic<bool> gBuiltinTerrains{true};  // (useBuiltinTerrains)
+// `builtin` false (useBuiltinTerrains): the built-in terrains (the rows and the mod's own file, made first) are left
+// out (their ids are free for the override's terrains); only the override's terrains stay.
+void applyTerrainFiles(Tileset& t, bool builtin) {
     std::filesystem::path override;
     if (!tSkipOverride) {
         std::lock_guard<std::mutex> lock(gTerrainOverrideLock);
         override = gTerrainOverride;
     }
     for (const std::filesystem::path& f : {findInstall().empty() ? std::filesystem::path() : findInstall() / "mpq" / "terrains.isom", override}) {
+        if (!builtin && f == override) t.modTerrains.clear();
         std::error_code ec;
         if (f.empty() || !std::filesystem::exists(f, ec)) continue;
         terrainrules::Rules r;
@@ -1833,6 +1836,7 @@ void loadTileset(Tileset& t) {
         if (g.era == (t.era & 7)) t.groupTerrains.push_back({g.group, g.terrain, g.other});
     for (const GroupPiece& p : kGroupPieces)
         if (p.era == (t.era & 7) && t.megatileFor(p.left) >= 0 && t.megatileFor(p.right) >= 0) t.groupPieces.push_back({p.left, p.right, p.game});
+    const bool builtin = gBuiltinTerrains;  // (read once: off, the built-in terrains are made and then left out, applyTerrainFiles)
     addModTerrains(t);
     if (!tSkipRepaired) {  // The rows repaired (tools/plugins/cmbw/probes/cmbw_draft_fix.cpp, cmbw_repaired_rules_*.inc: one file per
         // channel of the mod, their tilesets differ): every template rect present (the ones a row had none for NULL: no
@@ -1865,14 +1869,8 @@ void loadTileset(Tileset& t) {
         };
         if (!applyBytes(kRepairedPrerelease, sizeof kRepairedPrerelease)) applyBytes(kRepairedRelease, sizeof kRepairedRelease);
         applyBytes(kCreator, sizeof kCreator);
-        // Then the rows the mod team has not done yet: their NULL rects from the mod's unused groups right after each set,
-        // in the mod team's layouts (cmbw_tail_rules.inc; tools/plugins/cmbw/cmbw_tail_rules.py).
-        static const uint8_t kTail[] = {
-#include "cmbw_tail_rules.inc"
-        };
-        applyBytes(kTail, sizeof kTail);
     }
-    applyTerrainFiles(t);
+    applyTerrainFiles(t, builtin);
     forEachPieceNeighbor(t.era & 7, [&t](uint16_t a, uint16_t b, int place) {
         t.pieceNeighbors.insert(Tileset::pieceNeighborKey(a, b, place));
         t.pieceNeighborTiles.insert(a), t.pieceNeighborTiles.insert(b);
@@ -1901,7 +1899,7 @@ const std::vector<std::string>& colorNames() {
     return names;
 }
 
-const UnitDataLoader kLoader{&loadTypes, &loadSprites, &loadSettings, &loadTileset, &colorNames, &crigRenameLocation};
+const UnitDataLoader kLoader{&loadTypes, &loadSprites, &loadSettings, &loadTileset, &colorNames, &crigRenameLocation, &gameTileGroups};
 
 }  // namespace
 
@@ -1932,6 +1930,97 @@ bool unitRanges(const GameData& data, uint16_t unit, UnitRanges& out) {
     return true;
 }
 
+namespace {
+
+// The mod's sounds: arr\sounds.txt has a line for each sound (line n: the file of the sound n, sfxdata.txt's entry n).
+// arr\sfxdata.dat's Sound File is not the line: it is the game's own (a string of sfxdata.tbl), so the lines of the
+// game's sounds are not at its values.
+struct SoundTables {
+    std::vector<std::string> names;
+    bool tried = false;
+};
+const SoundTables& soundTables(const GameData& data) {
+    thread_local std::map<const GameData*, SoundTables> cache;  // (each thread its own)
+    SoundTables& t = cache[&data];
+    if (t.tried) return t;
+    t.tried = true;
+    std::string err;
+    Bytes txt;
+    if (!data.readFile("arr\\sounds.txt", txt, err)) return t;
+    std::string line;
+    for (uint8_t c : txt) {
+        if (c == '\n') t.names.push_back(line), line.clear();
+        else if (c != '\r') line += char(c);
+    }
+    t.names.push_back(line);
+    return t;
+}
+
+// Cosmonarchy-GPTP get_unit_ready_sound: these units say one of the sounds `first` to `last` (sfxdata.dat entries),
+// not units.datex's Ready Sound.
+struct ReadyRange {
+    uint16_t unit, first, last;
+};
+constexpr ReadyRange kReadyRanges[] = {
+    {5, 1967, 1968},   {6, 1967, 1968},   {10, 1949, 1951},  {15, 1952, 1954},  {18, 2370, 2372},  {20, 2922, 2924},
+    {21, 2001, 2003},  {22, 2208, 2210},  {24, 2287, 2289},  {26, 2059, 2061},  {27, 2249, 2251},  {28, 2238, 2240},
+    {30, 1967, 1968},  {31, 1967, 1968},  {49, 3783, 3785},  {65, 1964, 1965},  {66, 2717, 2719},  {74, 1946, 1948},
+    {75, 3905, 3907},  {76, 1943, 1945},  {77, 2351, 2353},  {79, 1995, 1997},  {87, 1988, 1990},  {91, 1958, 1960},
+    {92, 1955, 1957},  {98, 2074, 2076},  {100, 2742, 2743}, {112, 3939, 3940}, {118, 2238, 2240}, {148, 2431, 2433},
+    {151, 2418, 2420}, {172, 2578, 2580}, {183, 3001, 3003}, {186, 1961, 1963}, {187, 2403, 2405}, {194, 3435, 3437},
+    {195, 2177, 2179}, {211, 2376, 2378}, {253, 2268, 2270}, {255, 2563, 2563}, {256, 2316, 2318}, {262, 2238, 2240},
+    {264, 2219, 2221}, {265, 3842, 3844}, {281, 3449, 3451}, {282, 3179, 3181}, {283, 3147, 3149}, {285, 3867, 3869},
+    {286, 3920, 3922}, {314, 3243, 3245}, {315, 4121, 4123}, {316, 2698, 2700}, {317, 3106, 3108}, {351, 2597, 2600},
+    {395, 2878, 2880}, {428, 2403, 2405}, {430, 2717, 2719}, {431, 2177, 2179}, {439, 3813, 3815}, {443, 3760, 3762},
+    {445, 3886, 3888}, {446, 4348, 4350}, {448, 4273, 4275}, {449, 4071, 4073}, {452, 4374, 4376}, {453, 4098, 4100},
+    {496, 3790, 3792}, {504, 2249, 2251}, {512, 3735, 3737}, {581, 1952, 1954}, {641, 1955, 1957}};
+
+}  // namespace
+
+std::string soundFile(const GameData& data, uint32_t sfx) {
+    const SoundTables& t = soundTables(data);
+    if (!sfx || sfx >= t.names.size() || t.names[sfx].empty()) return {};
+    return "sound\\" + t.names[sfx];
+}
+
+namespace {
+
+// units.datex of `data` for the units' sounds (null: not read).
+const Datex* soundUnits(const GameData& data) {
+    struct Tables {
+        Datex u;
+        bool tried = false, ok = false;
+    };
+    thread_local std::map<const GameData*, Tables> cache;  // (each thread its own)
+    Tables& t = cache[&data];
+    if (!t.tried) {
+        t.tried = true;
+        std::string err;
+        t.ok = readDatex(data, "units", kUnitFields, t.u, err);
+    }
+    return t.ok ? &t.u : nullptr;
+}
+
+}  // namespace
+
+std::string unitReadySound(const GameData& data, uint16_t unit, uint32_t pick) {
+    if (unit == 73 || unit == 85) return {};  // (the Steward and the Plasma Shell say nothing)
+    if (unit == 14) return soundFile(data, 134);  // (the Morningstar: the Terran adjutant's "missile armed")
+    for (const ReadyRange& r : kReadyRanges)
+        if (r.unit == unit) return soundFile(data, r.first + pick % uint32_t(r.last - r.first + 1));
+    const Datex* u = soundUnits(data);
+    if (!u || unit >= u->count()) return {};
+    return soundFile(data, u->get(UReady, unit));
+}
+
+std::string unitWhatSound(const GameData& data, uint16_t unit, uint32_t pick) {
+    const Datex* u = soundUnits(data);
+    if (!u || unit >= u->count()) return {};
+    const uint32_t a = u->get(UWhatStart, unit), b = u->get(UWhatEnd, unit);
+    if (!a || b < a) return {};
+    return soundFile(data, a + pick % (b - a + 1));
+}
+
 int tileHeight(const Tileset& ts, uint16_t value) {
     const int m = ts.megatileFor(value);
     if (m < 0 || size_t(m) >= ts.minitileFlags.size()) return 0;
@@ -1940,23 +2029,6 @@ int tileHeight(const Tileset& ts, uint16_t value) {
         if (f & 1) sum += ((f >> 1) & 3) + int(int8_t(f >> 8));
     const int h = (sum + (sum < 0 ? -8 : 8)) / 16;
     return std::min(h, 127);
-}
-
-bool looksLikeModMap(const fs::path& map) {
-    std::error_code ec;
-    const fs::path install = findInstall();
-    if (!install.empty()) {
-        const fs::path root = fs::weakly_canonical(install.parent_path(), ec), file = fs::weakly_canonical(map, ec);
-        const auto r = root.native(), f = file.native();
-        if (!r.empty() && f.size() > r.size() && std::equal(r.begin(), r.end(), f.begin(), [](auto a, auto b) { return std::towlower(a) == std::towlower(b); }))
-            return true;
-    }
-    Bytes raw;
-    std::string err;
-    if (!readMapFile(map, raw, err)) return false;
-    for (const Unit& u : readUnits(Chk::parse(raw)))
-        if (u.type >= 228) return true;
-    return false;
 }
 
 namespace {
@@ -2899,39 +2971,6 @@ fs::path findInstall() {
     return {};
 }
 
-int brushEdgeScore(const Tileset& ts, const TerrainStamp& b, const TerrainLayer& map, int x0, int y0) {
-    // A tile's pixel (x, y of its 32 x 32), from its megatile's minitiles (a flipped minitile: mirrored in x).
-    auto pixel = [&](uint16_t value, int px, int py) -> const Rgb* {
-        const int m = ts.megatileFor(value);
-        if (m < 0 || size_t(m) >= ts.megatiles.size()) return nullptr;
-        const uint32_t e = ts.megatiles[size_t(m)][size_t(py / 8 * 4 + px / 8)];
-        if ((e >> 1) >= ts.minitiles.size()) return nullptr;
-        return &ts.palette[ts.minitiles[e >> 1][size_t(py % 8 * 8 + ((e & 1) ? 7 - px % 8 : px % 8))]];
-    };
-    int64_t sum = 0, n = 0;
-    const int dx[4] = {-1, 1, 0, 0}, dy[4] = {0, 0, -1, 1};
-    for (int y = 0; y < b.height; ++y)
-        for (int x = 0; x < b.width; ++x) {
-            if (!b.has(x, y)) continue;
-            const uint16_t v = b.tiles[size_t(y) * b.width + x];
-            for (int d = 0; d < 4; ++d) {
-                const int bx = x + dx[d], by = y + dy[d];
-                if (bx >= 0 && by >= 0 && bx < b.width && by < b.height && b.has(bx, by)) continue;  // (its own tile)
-                const int mx = x0 + bx, my = y0 + by;
-                if (mx < 0 || my < 0 || mx >= map.width || my >= map.height) continue;
-                const uint16_t w = map.tiles[size_t(my) * map.width + mx];
-                for (int i = 0; i < 32; ++i) {  // (its edge on that side, and the neighbor's facing edge)
-                    const int ax = d == 0 ? 0 : d == 1 ? 31 : i, ay = d == 2 ? 0 : d == 3 ? 31 : i;
-                    const int cx = d == 0 ? 31 : d == 1 ? 0 : i, cy = d == 2 ? 31 : d == 3 ? 0 : i;
-                    const Rgb *p = pixel(v, ax, ay), *q = pixel(w, cx, cy);
-                    if (!p || !q) continue;
-                    sum += std::abs(int(p->r) - q->r) + std::abs(int(p->g) - q->g) + std::abs(int(p->b) - q->b), n += 3;
-                }
-            }
-        }
-    return n ? int(sum / n) : -1;
-}
-
 std::vector<std::array<uint16_t, 4>> learnPieceNeighbors(const GameData& data, const fs::path& mapsFolder) {
     std::set<uint16_t> pieces[8];  // each era's mod terrains' edge and wall pieces (left tiles; a fill beside a fill needs no rule)
     for (int e = 0; e < 8; ++e) {
@@ -2989,6 +3028,18 @@ bool open(GameData& data, const fs::path& install, std::string& error) {
     return true;
 }
 
+bool openGame(GameData& data, const fs::path& install, std::string& error) {
+    std::error_code ec;
+    const fs::path sc = install.parent_path() / "Starcraft";
+    std::vector<fs::path> mpqs;
+    for (const char* m : {"patch_rt.mpq", "BrooDat.mpq", "StarDat.mpq", "BroodWar.mpq", "StarCraft.mpq"})
+        if (fs::is_regular_file(sc / m, ec)) mpqs.push_back(sc / m);
+    auto files = std::make_unique<LayeredFiles>(fs::path(), mpqs);
+    if (!files->archives()) return error = "no StarCraft 1.16.1 MPQs in " + sc.string(), false;
+    data.open(std::move(files));
+    return true;
+}
+
 size_t gameTileGroups(int era) {
     static std::mutex m;
     static std::map<int, size_t> known;
@@ -3042,6 +3093,7 @@ void useTerrainOverride(const std::filesystem::path& file) {
     std::lock_guard<std::mutex> lock(gTerrainOverrideLock);
     gTerrainOverride = file;
 }
+void useBuiltinTerrains(bool on) { gBuiltinTerrains = on; }
 void skipTerrainOverride(bool on) { tSkipOverride = on; }
 void skipRepairedRules(bool on) { tSkipRepaired = on; }
 

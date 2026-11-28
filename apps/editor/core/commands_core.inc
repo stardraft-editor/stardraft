@@ -47,12 +47,11 @@ bool editInWorkspace(int id) {
 void trigQuickAdd();
 void campaignNew();
 void campaignOpen();
-void projectImport();
 void campaignShow();
 void trigFind();
 
 bool commandPortable(AppState& app, int id) {
-    // The active mode's layer is hidden (View > Layers): the edits of the map are refused.
+    // The active mode's layer is hidden (View > Modes): the edits of the map are refused.
     if (gWorkspace == Workspace::Map && modeLayerHidden() &&
         (id == ID_EDIT_SELECTALL || id == ID_EDIT_DELETE || id == ID_EDIT_CUT || id == ID_EDIT_COPY || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE))
         return modeLayerHiddenMessage(), true;
@@ -66,7 +65,8 @@ bool commandPortable(AppState& app, int id) {
         return true;
     }
     if (gWorkspace == Workspace::ClassicSettings && (id == ID_EDIT_COPY || id == ID_EDIT_PASTE)) {
-        if (id == ID_EDIT_COPY) classicCopySelected();
+        if (id == ID_EDIT_COPY && shellState().ed && shellState().ed->isProtectedMap()) setMessage(tr(L"The map is protected: it cannot be copied from"));
+        else if (id == ID_EDIT_COPY) classicCopySelected();
         else classicPasteSelected();
         return true;
     }
@@ -84,7 +84,6 @@ bool commandPortable(AppState& app, int id) {
     if (id == ID_QUICKOPEN) return shellShowQuickPicker(false, true), true;
     if (id == ID_CAMPAIGN_NEW) return campaignNew(), true;  // File > Campaign (core/views_campaign.inc)
     if (id == ID_CAMPAIGN_OPEN) return campaignOpen(), true;
-    if (id == ID_PROJ_IMPORT) return projectImport(), true;
     if (id == ID_CAMPAIGN_SHOW) return campaignShow(), true;
     if ((id >= ID_RECENT_MAP && id < ID_RECENT_MAP + kRecentMax) || (id >= ID_RECENT_PROJECT && id < ID_RECENT_PROJECT + kRecentMax)) {
         const bool project = id >= ID_RECENT_PROJECT;
@@ -119,10 +118,10 @@ bool commandPortable(AppState& app, int id) {
 // The commands that act on a map: a page tab (the New page, the start page) has none. The graphics quality (View >
 // High definition ... Carbot) is a program setting, not one of them.
 bool mapCommand(int id) {
-    return id == ID_FILE_SAVE || id == ID_FILE_SAVEAS || id == ID_FILE_EXPORTIMAGE || (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) ||
-           (id >= ID_VIEW_LOCATIONS && id <= ID_PATHSIZE_LARGE) || (id >= ID_MODE_TERRAIN && id <= ID_MODE_SPRITES) ||
+    return id == ID_FILE_SAVE || id == ID_FILE_SAVEAS || id == ID_FILE_EXPORTIMAGE || id == ID_FILE_EXPORTMAP || (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_EDIT_SNAPGRID ||
+           (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12) || (id >= ID_VIEW_LOCATIONS && id <= ID_PATHSIZE_LARGE) || (id >= ID_MODE_TERRAIN && id <= ID_MODE_SPRITES) ||
            (id >= ID_TERRAIN_KIND && id < ID_TERRAIN_KIND + kTerrainKinds) || id == ID_TERRAIN_KIND_NEXT || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) || id == ID_QUICKPICK || id == ID_PIE_PALETTE || (id >= ID_PROJ_COMPILE && id <= ID_PROJ_FROMMAP) ||
            (id >= ID_WS_MAP && id <= ID_WS_HELP) || (id >= ID_DOCK_MINI_LEFT && id <= ID_DOCK_TOOLS_RIGHT) || id == ID_SCEN_PLAYERS ||
            id == ID_SCEN_CHECK || id == ID_SCEN_PATHCHECK || id == ID_SCEN_PROPS || id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG || id == ID_VIEW_TRIGCODE || id == ID_DATA_TABLE || id == ID_DATA_ENTRY ||
-           id == ID_REVEAL_PLACE || id == ID_REVEAL_REMOVE || id == ID_SIM_MINING || id == ID_SIM_COMBAT;
+           id == ID_REVEAL_PLACE || id == ID_REVEAL_REMOVE || id == ID_SIM_MINING || id == ID_SIM_COMBAT || id == ID_SIM_RUSH || id == ID_SIM_RUSHPOINTS || (id >= ID_DECORATE && id < ID_DECORATE + 3);
 }

@@ -59,8 +59,8 @@ Sprite terrainPicture(const Tileset& ts, uint16_t terrain, const HdTiles* hd, in
     if (const Tileset::ModTerrain* m = ts.modTerrain(terrain)) {
         const int fill = solidTileGroup(ts, m->standIn, 0);
         std::vector<std::array<uint16_t, 3>> use;
-        for (const auto& p : m->pieces)
-            if (int(p[0]) == fill) use.push_back(p);
+        for (size_t i = 0; i < m->pieces.size(); ++i)  // (another tileset's template: its fill pieces, by their place; its groups are not this tileset's)
+            if (m->foreign() ? i >= m->setPieces && i + m->gapPieces < m->pieces.size() : int(m->pieces[i][0]) == fill) use.push_back(m->pieces[i]);
         if (use.empty())
             for (size_t i = 0; i < m->pieces.size() && use.size() < 4; ++i) use.push_back(m->pieces[i]);
         if (use.empty()) return terrainPicture(ts, m->standIn, hd, w, h);
@@ -115,14 +115,19 @@ Sprite doodadPicture(const DoodadType& d, const Tileset& ts, UnitSprites& sprite
     Sprite s = tilesPicture(ts, w, h, tiles, hd);
     // The overlay sprite sits at the doodad's center (SD art; scaled up for HD tiles).
     if (d.overlaySprite) {
-        const int image = sprites.imageForSprite(d.overlaySprite);
+        // (a unit for the doors and the traps; mirrored when its Init does that)
+        const int image = d.overlayUnit ? sprites.imageFor(d.overlaySprite) : sprites.imageForSprite(d.overlaySprite);
+        bool flip = false;
+        int frame = 0;
+        if (image >= 0 && d.overlayUnit) frame = sprites.defaultFrame(d.overlaySprite, image, flip);
+        else if (image >= 0) frame = sprites.script(image).initFrame, flip = sprites.script(image).startFlipped;
         if (image >= 0 && !hd) {
-            sprites.drawImage(s, image, sprites.script(image).initFrame, false, 0, ts);
+            sprites.drawImage(s, image, frame, flip, 0, ts);
         } else if (image >= 0) {
             Sprite sd;
             sd.width = w * 32, sd.height = h * 32, sd.originX = sd.width / 2, sd.originY = sd.height / 2;
             sd.rgba.assign(size_t(sd.width) * sd.height * 4, 0);
-            sprites.drawImage(sd, image, sprites.script(image).initFrame, false, 0, ts);
+            sprites.drawImage(sd, image, frame, flip, 0, ts);
             const int k = s.width / std::max(1, sd.width);
             for (int y = 0; y < s.height; ++y)
                 for (int x = 0; x < s.width; ++x) {
@@ -133,7 +138,5 @@ Sprite doodadPicture(const DoodadType& d, const Tileset& ts, UnitSprites& sprite
     }
     return s;
 }
-
-Sprite tilesSprite(const Tileset& ts, int w, int h, const std::vector<uint16_t>& tiles, const HdTiles* hd) { return tilesPicture(ts, w, h, tiles, hd); }
 
 }  // namespace stardraft

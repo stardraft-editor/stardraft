@@ -1,8 +1,8 @@
 # StarDraft's controls
 
-Every control has one look, from the kit in `apps/editor/ui_kit.inc`. A control takes what it needs to fit its
-place (a tone, an icon, a width), never its own colors: the colors are the tokens at the top of
-`apps/editor/main.cpp`. Native controls (push buttons, check boxes, radio buttons, edit boxes, list boxes) are
+Every control has one look, from the kit (the widgets in `apps/kit/`, the painted parts in
+`apps/editor/core/kit_paint.inc`). A control takes what it needs to fit its place (a tone, an icon, a width), never its
+own colors: the colors are the tokens in `apps/editor/core/colors.inc`. Native controls (push buttons, check boxes, radio buttons, edit boxes, list boxes) are
 painted to the same look by the dark-control subclass (`darkControl`), which calls the kit.
 
 The rules for the UI and its text are in PRINCIPLES.md. This file lists the controls and where each is used.
@@ -71,22 +71,26 @@ a title. Numbers in fields are right-aligned in the monospace font (the Data for
 | Button | `ui::button`, `ui::buttonFace`, `ui::buttonsRight` | Dialogs (Make this map a project, Unit properties, Location properties, rename), the map pages' Apply and Revert, the New page, the start page, pop-outs (value, button, block picker), the Project page, the triggers' empty category ("New trigger", ...), the Data list's Changed/All, the map's View. Tones: Normal; Primary for what a dialog or form is for (OK, Create, New trigger); Danger. Native push buttons: the default button is Primary. |
 | Segmented choice | `ui::buttonFace` (the chosen one Primary), 4 px apart | The map's modes in the top tool bar (Terrain, Units, Doodads, Sprites, Locations); Isometric and Rectangle at the top of the Terrain tool strip. |
 | Slider | `ui::sliderFace`, `ui::trackbarCustomDraw` | The New page's amounts and shape (Generate). |
-| Number box | `ui::fieldBox` and the chevrons (`numberArrows`, `ui::glyph` E70E and E70D) | The tool strip's Size and Density (Terrain, and the sprays of Units and Doodads): the name, then the value in a field with up and down arrows at its right. The arrows and the mouse wheel step through the values (Size: 1, 2, ... 16, then 18 to 32; Density: 1 to 50, in steps of 1); click the value to type a number (Enter or leaving the box sets it, into the range, Size to a whole number; Esc cancels; Up and Down step). Density is the number of things that one spray puts down in the brush (each spray of a held spray too): terrain dabs (Rectangle: tiles), units or doodads. Units and doodads go only where they fit, thus fewer can land; the status bar shows how many. The default value is 5 for Terrain and 10 for Units and Doodads. The Data form's numbers have the same arrows. |
+| Number box | `ui::fieldBox` and the chevrons (`numberArrows`, `ui::glyph` E70E and E70D) | The tool strip's Size and Density (Terrain, and the sprays of Units and Doodads): the name, then the value in a field with up and down arrows at its right. The arrows and the mouse wheel step through the values (Size: 1, 2, ... 16, then 18 to 32; Density: 1 to 100%, in steps of 5); click the value to type a number (Enter or leaving the box sets it, into the range, Size to a whole number; Esc cancels; Up and Down step). Density is how much of the brush one spray puts down, each spray of a held spray too: that part of the terrain corners, rects or tiles, or one unit, doodad or sprite for that part of its tiles. Units, doodads and sprites go only where they fit, thus fewer can land; the status bar shows how many. The default value is 25% for Terrain and 10% for the others. The Data form's numbers have the same arrows. The simulation bar's mining panel has the same number box (`SimNumberBox`, sdl_mining_panel.inc) for the workers and each boost search's search time. |
 | Link | `ui::link` (`linkButton`) | Only to another entity (PRINCIPLES.md, "Buttons for actions, links for entities"). To change: these are actions and become quiet buttons with sentence case. A command inside text or under a list: "+ action", "+ button", "+ file", "+ new script", "Reset", "Make a list", "Copy a button from a set...". Quiet tone (dim) for second commands ("Rename", "Remove the list") and the triggers' "+ condition" / "+ action". |
 | Icon button | `ui::iconButton` (Bare or Boxed), `ui::iconFace` | Boxed: players and tool bars (the image player, the sound player, briefing playback, damage steps). Bare: beside fields (open an entry, another string), in table rows (play). |
 | Row actions | `ui::rowActions`, `ui::rowActionRect` + `ui::iconFace` | On the row under the mouse (or the selected one), at its right edge: Classic triggers (a trigger: turn off, duplicate, delete; a condition or action: turn off, move out, move in, duplicate, delete; a block: edit the block), trigger blocks (turn off, duplicate, delete), briefing actions (the same), buttons of a set (earlier, later, remove), scripts (open in your editor, show in folder, earlier, later, remove; a linked file: Remove link), files in memory, requirements and map sounds (remove), game sounds (add), Classic triggers (triggers: duplicate, delete; conditions and actions: turn off, duplicate, delete). Each has a tooltip. |
 | List row | `ui::listRow`, `ui::ownerRow`, `ui::rowText`, `ui::changedDot` | Every list: Data entries, the map palette, the quick picker, the list picker, the block picker, value suggestions, the image player's animations, briefing owners, buttons of a set, sound tables, scripts, the Map data lists, the Classic triggers lists. Selected: `kSel` and a 2 px accent bar; under the mouse: `kRowHot`. |
-| Table | `ui::Column`, `ui::tableHeader`, `ui::tableRow`, `ui::tableCell`, `ui::tableText`, `ui::tableFrame` | The Files workspace's sound tables. A header (names dim), rows with hairlines, a frame; columns are fixed widths or share what is left. |
+| Table | `ui::Column`, `ui::tableHeader`, `ui::tableRow`, `ui::tableCell`, `ui::tableText`, `ui::tableFrame` | The Files workspace's tables (map sounds, music tracks, dot images, game sounds). A header (names dim), rows with hairlines, a frame; columns are fixed widths or share what is left. |
 | List that can be reordered | `ui::reorderRow`, `ui::reorderDropLine`; `ui::grip`, `ui::dropLine` | Drag a row by its grip (shown on the row under the mouse); the taken row is tinted and a line shows where it goes. Buttons of a set, scripts on the Project page, Classic triggers (triggers, conditions, actions). Trigger blocks and briefing actions (they move groups and nest) keep their own drag, with the kit's grip and line. Earlier and Later row actions move a row too. |
 | Multi-pick list | `showListPickerMulti` (the list picker in multi mode): the searchable list with check marks; OK and Cancel under it | Classic triggers: the values of a block (its dialog: Add values), the forces of a trigger (Forces). A click or Space checks a row and the list stays open; Enter or OK keeps the checks; Esc, Cancel and a click outside keep the old ones; Tab does nothing (the keys in the search box). |
 | Check box | `ui::check`, `ui::checkMark`, `ui::radioMark` | Painted: .dat flags, Build options on the Project page. Native (painted by the kit): Players' force flags, Map data (use default, players), Classic triggers (players, Turn off, Always show), Unit properties' states, Location properties' elevations. Radio marks: the New page's Type and Start. |
 | Field | `ui::fieldBox` (Normal, Hot, Focus, Changed, ReadOnly) | Painted values in the Data form, the Project page's paths; native edit boxes get the same frame. |
 | Game text editor | `gameTextCreate` (`game_text.inc`) | Every text with the game's color codes: the map's title and description, briefing texts, Data > Strings, classic trigger texts. Preview (the text in its colors, lines aligned as the game aligns them) and Raw (codes as `<XX>`); under the box the palette's swatches (in-game, or briefing and scenario), the align buttons and Preview \| Raw. A text that is not changed keeps its bytes. The trigger text pop-out (Display text, objectives, transmissions, leaderboard labels, player names, unit names, button tooltips) has the same swatches, align buttons and Preview \| Raw. |
-| Dropdown | `ui::pickBox`, `ui::pickFace` | Data form references and choices (units.dat Rank/Sublabel: the title from stat_txt.tbl, "Private" to "Admiral"; the Display section's Status panel: the kind of panel), the Buttons tab, the button pop-out, briefing fields, background music. The arrow is a chevron glyph; an entry that can be opened has the open icon beside it. |
+| Dropdown | `ui::pickBox`, `ui::pickFace` | Data form references and choices (units.dat Rank/Sublabel: the title from stat_txt.tbl, "Private" to "Admiral"; the Display section's Status panel: the kind of panel), the Buttons tab, the button pop-out, briefing fields, background music. The arrow is a chevron glyph; an entry that can be opened has the open icon beside it. A list with a search row and `onNumber` (Map properties: each player's Type, Race and Color) also takes a number from 0 to 255: type it in the open list, then press Enter. A number that no item has is a row of its own, Unknown, with the number at its right; the field then shows that row. |
 | Wireframe preview | `paintWireframePreviews` (data_extras.inc); `Wireframes` (src/wireframes.cpp) | The Units form's Display section: to the right of the three wireframe rows (under them when the form is narrow), three black boxes with a name under each: Wireframe, Group, Transport. Each box shows the picture of the wireframe that its row selects, as the status panel shows it at full health (and full shields when the unit has shields), in the art that View selects (SD, HD or Carbot). When you change the row, the picture changes. A dash: the game has no such wireframe for this unit. The tooltip gives the frame and the file. |
 | Section box | A native drop-down list (`gPal.sectionBox`; the Tiles grid's own `gTiles.filterBox`); the mouse wheel over the closed box goes to the next or the previous entry | Above the map palette's search box. Units, Doodads, Sprites: "All units" (doodads, sprites), then the palette's sections. Terrain in Rectangle mode: "All tiles", then the tileset's terrain types (the names of Isometric mode; the terrain types of a tile group come from the tile rules), "Doodad tiles" and "Null tiles". The grid shows only the tiles of that choice, still in one grid with no headings; the search box works together with it. |
 | Add row | `ui::addRow` (with `enabled`) | Under a list: Add a trigger, Add a condition, Add an action (the actions; the blocks first only when new blocks are on, `kClassicBatchesOffered`), Add values. At the limit it is gray, with no click; its tooltip gives the reason. |
 | Value chip | `ui::chipFace` | Values in a sentence: trigger blocks, briefing actions, Classic triggers' conditions and actions (a batch's variable: `variable "unit"`). Dim when the block is off; red when the value must be fixed; a 2 px accent line when Tab moved to it. Rich-text chips in the text pop-out are drawn by the rich text field (they hold a color and dashes for a player's color). |
+| Badge | `kit::Badge` (apps/kit/badge.h) | A state in a small box, kRadius corners, as wide as its text, at the left or the right of its frame: Neutral (kChipDim, kBorder, kDim), Good (kGoodFill, kGoodLine, kGood), Warn (kChipDim, kWarn), Bad (kBadFill, kBad). The text says the state; the tone repeats it. File > Import a project: Found, Not found, Included, From the build folder, Not imported: no build folder, Left out, Not supported. Not a value chip: it takes no input. |
+| Card | `kit::Card` (apps/kit/card.h) | A box in kPanel with a 1 px kBorder and kRadius corners, under a group of controls that belong together (its children, or views at its place added after it). File > Import a project: the step rail, the file, the new project, the map, the build folder, each part, the summary's counts. |
+| Step box | `optionsview::StepBox`, `optionsview::paintStepBox` (core/views_options.inc) | A number with a - button at the box's left end and a + button at its right end (the signs as the simulation bar's speed has them); a click on one, or the mouse wheel on the box, steps the value by 1 within its range; a sign at its end of the range is faint. Program options > Simulation. |
+| Stepper | `kit::Stepper` (apps/kit/stepper.h) | The steps of a dialog that goes step by step, one under the other (`kit::kStepH`, 60 px): a 26 px circle, the name, a dim note. Done: a check mark (the check box's mark) on kAccentFill; the step that shows: its number on kAccentFill with a kAccent line; later: its number in kDim in a kBorderStrong circle; kAccentFill or kBorder lines join them. A click on a done step goes back to it (onSelect); it takes no keys (the dialog's Back and Next do). File > Import a project. |
 | Title | `ui::title` (`formTitle`) | Data entries, the Strings and Buttons tabs, the Project page, the block help page (F1 in the Triggers workspace). Icon, name, and a dim line under it with "changed · Reset". |
 | Section heading | `ui::sectionHeader` | Data form sections, Buttons, Files, Project page sections, the block help page. |
 | Field label | `ui::fieldLabel` | Every form row: dim; green when the value is changed; faint when it cannot be changed. |
@@ -136,6 +140,22 @@ another edit). On a page, Tab moves between the fields; the shortcuts that are n
 
 The `mappages:` test run captures each page of the tab's mode (`mappage_<page>.png`, and `_changed` with a change not
 applied; `_light` in the light theme) and checks Apply, Revert and leaving the page with changes (mappages.txt).
+
+## The Assets workspace's music tracks and dot images
+
+In an EUD project, the Assets workspace (`core/views_files.inc`) has two more tables between Map sounds and Game sounds,
+each under its section heading. Their lists are the project's (`media.json`, `core/media_model.inc`), and the blocks
+Play music track and Draw dot image select from them.
+
+- *Music*: the same columns as the sound tables (Play, name, kind, length, size); the remove cross on the row under the
+  mouse. Under the table: Add music… (Normal) and, with a track selected, Rename (Quiet). File > Project > Add music…
+  runs the same command.
+- *Dot images*: a taller row with a preview of the picture in EUD Editor 3's 21 dot colors (white is the background:
+  the row shows through), the name, the size (16 x 12) and the remove cross. Under the table: Add dot images… and
+  Rename. File > Project > Add dot images… runs the same command.
+- An empty table shows None. F2 renames the selected item, Del removes it, Space plays the selected track, a double
+  click plays a track or renames a dot image. Each edit is one undo step of the lists: in the Assets workspace, Undo
+  takes the newest step, the lists' or the map's.
 
 ## The Project page's scripts
 
@@ -195,6 +215,33 @@ these tabs. The tab holds a small blank map until it becomes a document.
 The `new:` (the cards), `new:map`, `new:project`, `new:generate`, `start:` and `start:empty` test runs capture them
 (with the theme in the name).
 
+## Import a project
+
+File > Import a project… (`core/views_import_project.inc`, over `stardraft/project_import.h`): a kit Dialog, 880 x 584,
+that makes a new EUD project from an EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project.
+
+- *The rail* at the left: a `kit::Card` with a `kit::Stepper` of the four steps (Project, Map, Parts, Summary); a click
+  on a done step goes back to it.
+- *The step*: its title (bold, 20 px) and a dim line under it, then `kit::Card`s. Project: the
+  file's card (its name, its editor and version in kGood or why it does not read in kBad, its folder in kFaint;
+  Select… or Change…) and the New project card (name, location). Map: the map's card (a Found or Not found badge, and why Next is off;
+  the output map as two radio buttons) and, only when a part of the file needs it, the old editor's build folder.
+  Parts: a scrolled list with a card per part: its icon, a check box (Clear it to leave the part out), what it holds
+  (dim) and a `kit::Badge` at the right (Included, From the build folder, Not imported: no build folder, Left out, Not supported);
+  under Scripts, when there is a build folder, "Scripts from" as two radio buttons. Summary: three counts in cards
+  (parts to import, parts not imported, things to do), "Select the build folder…" (back to step 2) when a part needs
+  it, then the lists under their headings (To import, Not imported, To do), each line a `kit::Label` with an icon
+  (`Check`, `Remove`, `Warning`); the new project's name and folder come first.
+- The keyboard: each step puts the focus on its first control (a field of a hidden step takes no keys).
+- The dialog's buttons: Back (left), Next (Import on the last step; off until the step is complete: a file that reads
+  and a free project name, then a map) and Cancel. Back and Next are step buttons: they do not close the dialog
+  (`kit::DialogButton::step`, `Dialog::stepped`).
+- Import makes the project, opens it, writes `notes/Import report.txt` (what came in and what did not), and the status
+  bar says so.
+
+The `dialog-import-1` to `-4` and `import-project` snapshot cases capture it (`--dialog import:<file>|<step>[|<build
+folder>]`, `--importproject <file>|<folder>`).
+
 ## The map's right-click menu and Location properties
 
 Only the middle button moves the map: it scrolls it (the farther the mouse from where you pressed, the faster) or, with
@@ -231,10 +278,10 @@ theme's colors, with transparency (`apps/editor/path_overlay.inc`).
 
 | View menu item | What shows |
 |---|---|
-| Show town areas | For each start location and each expansion: the buildable tiles near its town hall (green), its resources (orange boxes), and a label with the counts ("P1  392 buildable, 7 minerals, 1 gas"). |
+| Show town areas | Each resource area in its own color: the buildable tiles near its town hall, its resources (boxes, with a line from the area's position to each), the area's position (a square), and a label with the name and the counts ("P1, area 1" and "7 minerals, 1 gas, 392 tiles"). |
 
-- **The legend** in the view's bottom-left corner tells what each color is, for the overlays that show. The map's
-  labels do not show through it.
+- **The status bar** tells what each color is, for the overlays that show (there is no legend on the map). The
+  labels are in the UI font (dark boxes, the same size at each zoom).
 - **The status bar:** when the overlay goes on, it tells what the colors mean. On a base's box it tells the base's
   counts, with the amounts of minerals and gas.
 - **The data** comes from the library (`stardraft/pathing.h`, `analyzePathing`): the walk grid has one cell for each
@@ -242,16 +289,26 @@ theme's colors, with transparency (`apps/editor/path_overlay.inc`).
   resources on the map (UNIT, and the units of THG2) block the cells under their collision box; the start location
   markers and mobile units do not. The paths are A* over the grid (8 directions, no cut corners) for a square of
   the unit's size. A town area is the buildable tiles (CV5) that join the town hall's tiles through buildable tiles
-  that no building or resource covers, at most 12 tiles from the town hall. Resources are the units of StarEdit's
-  Resources group with 64 or more in them (less: a wall, not a resource) and at most 12 tiles from a start location
-  (each goes to the nearest). An expansion is a group of the other resources (each within 7 tiles of the next; a
-  geyser by itself joins a mineral line at most 12 tiles from it) with 3 or more mineral fields or a geyser, and a
-  place where a town hall can go (4x3 buildable tiles, 3 tiles from every resource) near them.
+  that no building or resource covers, at most 12 tiles from the town hall. The bases are the game's resource areas
+  (the areas that a computer player makes its towns at), each with its number. The start locations of players 1 to 8
+  are areas 1 and up: a resource goes to the first of them that is at most 640 px away (a geyser: 896 px), on the
+  same ground level and a ground walk of at most 20 tiles away (a geyser: 28). Then the other geysers, then the
+  other mineral fields, make areas: the one with the most resources near it (by their amounts) makes an area round
+  the mineral field nearest the middle of those resources; the area takes all the resources near that field that
+  have no area, and its position is the middle of the box round them. Each area shows (there is no minimum of
+  resources). The town hall of such an area is the place where one can go (4x3 buildable tiles, 3 tiles from every
+  resource) nearest its resources; an area with no such place shows at its position. The ground walk is by the walk
+  grid (the terrain only), not by the game's path regions: a resource at the limit of the walk can be in another
+  area than in the game. A Cosmonarchy BW map then sets areas itself (only when the rule above made an area): a
+  resource of Player 12 with the Burrowed state goes to the area whose number is in its Hit points field (0: no area;
+  249 or more: no change), there are as many areas as the largest of these numbers (at most 249), a start location
+  of player 9 and up gives its position to the area with the player's number, and the last areas with no resources
+  and no start location are not areas.
 - **Speed:** the analysis runs on a worker thread on copies of the map's data each time the map changes (the editor's
   revision); the map shows the last result until the new one is ready, so edits do not wait. `tools/tests/pathing_test`
-  measures each map of the game's Maps folder: 1 to 25 ms on the 128x128 maps (8 starts: 28 paths), at most about
-  85 ms on the 256x256 maps. The labels go on by priority (the one under the mouse, the start locations, the
-  counts, the expansions, the path lengths); a label that would cover one before it does not show.
+  measures each map of the game's Maps folder: less than 50 ms on the 128x128 maps (8 starts: 28 paths), at most
+  about 120 ms on the 256x256 maps. The labels go on by priority (the one under the mouse, the start locations, the
+  expansions, the path lengths); a label that would cover one before it does not show.
 - **Tests:** `pathing_test <install> <maps dir>` checks a ground path on (2)Bottleneck.scm, none on (5)Island Hop.scm,
   the town area counts and the time (`--dump <dir>` writes a picture of each map with the overlays). The snapshot case
   map-view-towns turns the town areas on and captures them. `<map> --pathshots <dir>` captures the three overlays together
@@ -270,7 +327,7 @@ the mouse.
 
 | Item | Units | Doodads | Sprites | Locations |
 |---|---|---|---|---|
-| Do not snap; Snap to tiles (32 px); Snap to half tiles (16 px); Snap to quarter tiles (8 px) | Choice (default: Do not snap) | Always tiles: a doodad is made of tiles | Choice (default: Do not snap) | Choice (default: tiles) |
+| Snap to the grid (the grid of View > Grid) | On or off (default: off) | Always tiles: a doodad is made of tiles | On or off (default: off) | On or off (default: on) |
 | Place only where it fits; Move to the nearest place where it fits; Place anywhere | Choice (default: Place only where it fits) | Choice (default: Place only where it fits). Place anywhere does not check the terrain; a doodad stays on the map | Always Place anywhere (on the map) | Always Place anywhere |
 | Can be on top of others | On or off (default: off) | Never: a doodad replaces the tiles under it | Always | Always |
 | Dragged units go back to the last place where they fit | On or off (default: on; grayed with Place anywhere) | — | — | — |
@@ -285,16 +342,23 @@ doodads applies to placing, paste, drag, spray and Replace with. The options are
 padding, rows 32 apart, fields 24 high, dim labels, the system scroll bar in the theme when it scrolls, and Close
 (Primary) at the bottom right.
 
-| Section | Options | Component |
+The window has seven tabs (`optionsview::kTabs`, core/views_options.inc), each with its sections:
+
+| Tab | Sections | Components |
 |---|---|---|
-| Appearance | Theme (dark, light); accent color | Segmented choice; color swatches (a ring on the selected one, the name as a tooltip); `ui::check` |
-| Start | Open the last project; look for updates (and "Check now") | `ui::check`; `ui::link` |
-| StarCraft folder | The folder in use, Browse… | A read-only `ui::fieldBox`; `ui::button` |
+| General | Start; Language and sound; Reset | Check boxes; a drop-down; a button |
+| Appearance | Appearance (theme, accent color, unit icons, Show key hints); Graphics and diagnostics | Segmented choice; color swatches (a ring on the selected one, the name as a tooltip); radio rows |
+| Mouse and keyboard | Mouse; Keyboard | Drop-downs and check boxes |
+| Map | Unit names; Map unit limit; Saving maps | Radio rows; a number field (right-aligned, the heading names the unit); check boxes |
+| Plugins | Plugins (not in release builds) | A list with check boxes |
+| Folders | Working folder; StarCraft folder | A read-only field and Browse… (a button) for each folder |
+| Updates | Updates and crash reports | Check boxes, radio rows and "Check now" (a button) |
 
 A change applies at once, through the same command as the menu (`command(ID_OPT_...)`, `ID_SNAP_...`,
 `ID_DOODAD_...`, `ID_THEME_...`), so a shortcut and the tests get the same result. `updateMenus()` sets the marks in
 the Options menu and paints the window again after each command, and a theme change paints it in the new theme. The
-snapshot cases dialog-options and dialog-options-light capture the window in both themes.
+snapshot cases dialog-options and dialog-options-light capture the window in both themes, and dialog-options-tab-<name>
+captures each tab.
 
 ## The gallery
 

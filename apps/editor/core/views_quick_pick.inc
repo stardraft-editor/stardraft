@@ -226,9 +226,7 @@ void quickPickRun(QuickPickKind kind, bool replace, int v) {
         app.ed->selectLocation(v);
         setListSel(int(std::find(app.items.begin(), app.items.end(), v) - app.items.begin()));
         const Rect r = app.ed->locationRect(v);
-        int vw = 0, vh = 0;
-        shellViewSize(vw, vh);
-        app.camX = (r.left + r.right) / 2.0f - vw / 2.0f / app.zoom, app.camY = (r.top + r.bottom) / 2.0f - vh / 2.0f / app.zoom;
+        mapViewGlideTo(app, app.zoom, (r.left + r.right) / 2.0f, (r.top + r.bottom) / 2.0f);
         setMessage(L"Location " + widen(app.ed->locationName(v)));
         app.dirty = true;
         return;
@@ -270,10 +268,21 @@ public:
     virtual void closed(int v) = 0;
 };
 
+// The search field: in the grid of pictures, Left and Right move the choice (onArrow takes them), not the caret.
+class QuickPickField final : public stardraft::kit::TextField {
+public:
+    std::function<bool(const draw::KeyEvent&)> onArrow;
+    bool key(const draw::KeyEvent& e) override {
+        if (e.down && !e.mods && (e.key == draw::Key::Left || e.key == draw::Key::Right) && onArrow && onArrow(e)) return true;
+        return TextField::key(e);
+    }
+};
+
 class QuickPickView final : public draw::View {
 public:
     QuickPickView() : bar_(stardraft::kit::Axis::Vertical) {
         field_.setPlain(true);
+        field_.onArrow = [this](const draw::KeyEvent& e) { return gridShown() && key(e); };
         field_.onChange = [this] { fill(); };
         field_.onEnter = [this] { choose(); };
         field_.onEscape = [this] { finish(-1); };
@@ -341,7 +350,8 @@ public:
     // The window's size at the display scale (the view is this less the frame on each side when the host draws it).
     static draw::Point windowSize() { return {scale(quickPickLayout::kW), scale(quickPickLayout::kH)}; }
 
-    // Up and Down move the choice by one, Page Up and Page Down by 8 (the field does not take them).
+    // Up and Down move the choice by one, Page Up and Page Down by 8 (the field does not take them); in the grid of
+    // pictures Up and Down move it by a line, Left and Right by one.
     bool key(const draw::KeyEvent& e) override {
         if (!e.down) return false;
         if (pictures() && e.mods == draw::kCtrl) {  // (the view: Ctrl+L list, Ctrl+G grid; the size: Ctrl+wheel or the S / M / L button)
@@ -353,6 +363,11 @@ public:
         switch (e.key) {
         case draw::Key::Down: step = cols(); break;
         case draw::Key::Up: step = -cols(); break;
+        case draw::Key::Right:
+        case draw::Key::Left:
+            if (!gridShown()) return false;
+            step = e.key == draw::Key::Right ? 1 : -1;
+            break;
         case draw::Key::PageDown: step = std::max(cols(), visibleRows() - cols()); break;
         case draw::Key::PageUp: step = -std::max(cols(), visibleRows() - cols()); break;
         case draw::Key::Enter: return choose(), true;
@@ -404,6 +419,15 @@ public:
         place();
     }
 
+    // The view buttons' tips: List, Grid, the size.
+    std::wstring tip(draw::Point p) override {
+        if (!pictures()) return {};
+        static const wchar_t* const kSizeNames[3] = {L"Size: small (Ctrl+wheel changes it)", L"Size: medium (Ctrl+wheel changes it)", L"Size: large (Ctrl+wheel changes it)"};
+        for (int b = 0; b < 3; ++b)
+            if (viewButton(b).contains(p)) return std::wstring(tr(b == 0 ? L"List (Ctrl+L)" : b == 1 ? L"Grid (Ctrl+G)" : kSizeNames[size_]));
+        return {};
+    }
+
     void paint(draw::Canvas& c) override {
         using namespace quickPickLayout;
         if (focusText_ && !focused_ && host()) focused_ = true, field_.focus();
@@ -413,8 +437,8 @@ public:
         // The search row: the icon, the count of results at the right, the line under it.
         const int is = scale(kIcon);
         c.icon({sr_.left, (sr_.top + sr_.bottom - is) / 2, sr_.left + is, (sr_.top + sr_.bottom + is) / 2}, int(UiIcon::Search), kDim, is);
-        const draw::Font of = c.setFont(smallFont(c));
-        const std::wstring count = std::to_wstring(shown_.size()) + (shown_.size() >= 400 ? L"+" : L"");
+        const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
+        const std::wstring count = std::to_wstring(shown_.size()) + (shown_.size() >= 400 ? L"+" : L"") + std::wstring(tr(shown_.size() == 1 ? L" item" : L" items"));
         c.text({sr_.right - scale(80), sr_.top, sr_.right, sr_.bottom}, count, kDim, draw::kRight | draw::kMiddle);
         if (pictures()) {  // (the view: List, Grid, the size)
             static const wchar_t* const kSizes[3] = {L"S", L"M", L"L"};
@@ -449,7 +473,6 @@ public:
     }
 
 private:
-    static draw::Font smallFont(draw::Canvas& c) { return c.font({draw::Face::Ui, -(shellUiFontLfHeight() * 5 / 6)}); }
     // The rows' and the field's font: the UI font, a quarter larger.
     static int quickFontPx() { return -(shellUiFontLfHeight() * 5 / 4); }
 
@@ -473,11 +496,14 @@ private:
         if (!pictures()) return scale(quickPickLayout::kItemH);
         return grid_ ? scale(kCell[size_] + 18) : scale(kListH[size_]);
     }
-    int cellW() const {
+    // (a grid: as many cells of the size as fit, made wider to fill the line: no gap at its right)
+    int gridW() const { return std::max(1, listRect().width() - scale(quickPickLayout::kScrollW)); }
+    int cols() const {
         static const int kCell[3] = {64, 88, 120};
-        return pictures() && grid_ ? scale(kCell[size_]) : listRect().width();
+        return pictures() && grid_ ? std::max(1, gridW() / std::max(1, scale(kCell[size_]))) : 1;
     }
-    int cols() const { return pictures() && grid_ ? std::max(1, (listRect().width() - scale(quickPickLayout::kScrollW)) / std::max(1, cellW())) : 1; }
+    int cellW() const { return pictures() && grid_ ? gridW() / cols() : listRect().width(); }
+    bool gridShown() const { return pictures() && grid_; }
     int lines(int n) const { return (n + cols() - 1) / cols(); }
     int visibleLines() const { return std::max(1, listRect().height() / std::max(1, itemH())); }
     int visibleRows() const { return visibleLines() * cols(); }  // (the things that show whole: a grid's lines of them)
@@ -499,11 +525,11 @@ private:
     void paintCell(draw::Canvas& c, const PaletteUnit& u, bool sel, draw::Rect r) {
         c.fill(r, kBg);
         if (sel) c.roundBox({r.left + scale(2), r.top + scale(2), r.right - scale(2), r.bottom - scale(2)}, kSel, kSel, float(scale(6)));
-        const int pic = r.width() - scale(12);
-        const draw::Rect box{r.left + scale(6), r.top + scale(4), r.left + scale(6) + pic, r.top + scale(4) + pic};
+        const int pic = std::min(r.width(), r.height() - scale(18)) - scale(12), px = r.left + (r.width() - pic) / 2;  // (a wider cell: in its middle)
+        const draw::Rect box{px, r.top + scale(4), px + pic, r.top + scale(4) + pic};
         if (!(mode_ != Mode::Locations && host_->drawPicture(c, kind_, mode_, u, box)))
             c.icon(box, int(mode_ == Mode::Locations ? UiIcon::Locations : UiIcon::Units), kFaint, scale(20));
-        const draw::Font of = c.setFont(smallFont(c));
+        const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
         c.text({r.left + scale(3), box.bottom + scale(2), r.right - scale(3), r.bottom - scale(2)}, u.label, u.mark & kQuickMarkGray ? kFaint : kText,
                draw::kCenter | draw::kMiddle | draw::kEllipsis);
         c.setFont(of);
@@ -537,6 +563,14 @@ private:
                                          : kind_ == QuickPickKind::Open || kind_ == QuickPickKind::Custom ? openRows_
                                                                                                           : quickPickItems();
         shown_ = quickPickFilter(std::move(items), words_, kind_ == QuickPickKind::Open, kind_ == QuickPickKind::Custom && gQuickCustom.exact);
+        // (nothing typed: the mode's last picks first; not the tile groups, the custom terrain or the locations)
+        if (kind_ == QuickPickKind::Map && words_.empty() && mode_ != Mode::Locations && !tilesOn()) recentPicksFirst(appState(), shown_);
+        if (pictures() && mode_ != Mode::Locations) {  // (items of one name: their number after it, as the palettes show them; core/palette_view.inc; a location's section has its number)
+            std::map<std::wstring, std::set<int>> values;
+            for (const PaletteUnit& u : shown_) values[u.label].insert(u.value);
+            for (PaletteUnit& u : shown_)
+                if (values[u.label].size() > 1) u.label += L"  #" + std::to_wstring(u.value);
+        }
         sel_ = shown_.empty() ? -1 : 0;
         top_ = 0;
         place();
@@ -591,7 +625,7 @@ private:
         if (nameH != lineHeight_) lineHeight_ = nameH, layoutField();  // (the field's height follows the font)
         textRuns(c, u.label, x, mid - nameH + scale(2), u.mark & kQuickMarkGray ? kFaint : kText);  // (gray: it cannot run now)
         // The group, under the name (the typed words found in it in the accent too: "zerg spec").
-        c.setFont(smallFont(c));
+        c.setFont(c.font(kitpaint::smallFontDesc()));
         textRuns(c, u.section, x, mid + scale(2), kDim);
         c.setFont(of);
         c.popClip();
@@ -637,6 +671,6 @@ private:
     float wheelCarry_ = 0;  // an exact scroll's part of a row (draw::exactSteps)
     int lineHeight_ = 0;  // the rows' font's line height, from the last paint
     draw::Rect sr_;       // the search row: the icon, the field, the count
-    stardraft::kit::TextField field_;
+    QuickPickField field_;
     stardraft::kit::ScrollBar bar_;
 };

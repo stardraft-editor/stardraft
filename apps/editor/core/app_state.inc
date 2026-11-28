@@ -1,6 +1,6 @@
 // The editor's state (what struct App held apart from its windows): portable (core.inc).
 struct AppState {
-    std::wstring statusText[6];
+    std::wstring statusText[7];
     std::vector<uint32_t> megatileColor;  // average color per megatile (0x00RRGGBB)
     const Tileset* megatileColorsFor = nullptr;
     int megatileColorsEra = -1;  // the tileset object is loaded again in place when the map's tileset changes
@@ -20,15 +20,15 @@ struct AppState {
     float brushSize = 2;  // diamonds, whole numbers 1 to 32
     float brushHeight = 0;  // terrain: the brush's height, 1 to 32; 0: the same as its size (GitHub #113)
     // Terrain: the brush size and height of the other terrain tools (Rectangle's while Isometric is on, and the
-    // reverse). Each keeps its own (GitHub #155).
-    float otherBrushSize = 2, otherBrushHeight = 0;
+    // reverse). Each keeps its own (GitHub #155). Rectangle's: 2 x 1 tiles (the map's diamonds are 2 to 1).
+    float otherBrushSize = 2, otherBrushHeight = 1;
     Brush::Shape brushShape = Brush::Diamond;
-    Brush::Shape selectShape = Brush::Square;
-    bool terrainSelFlip = false;  // the diamond selection's drag went between the box's top right and bottom left (IsoRectFlip)  // the terrain Select tool's shape: its own, not the brushes' (shapeOf)
+    Brush::Shape otherBrushShape = Brush::Square;  // the other terrain tools' (Isometric or Rectangle) shape, GitHub #236
+    Brush::Shape selectShapes[2] = {Brush::Square, Brush::Square};  // the terrain Select tool's shape: Isometric's, Rectangle's
     int toolByMode[kModeCount] = {};
-    int lastInGroup[3] = {0, TSpray, TLine};  // the tool strip's groups (1 Spray, Jumble; 2 Line, Contour, Polygon): the tool used last
+    int lastInGroup[7] = {0, TSpray, TLine, TBridge, TSelect, TBrush, TFog};  // the tool strip's groups (1 Spray, Jumble; 2 Line, Contour, Polygon; 3 Bridge, Ramp; 4 Select; 5 Brush, Erase; 6 Paint fog, Erase fog): the tool used last
     int fillMix = 5;  // Fill with several picks (Terrain): how fine their patches are, 1 (large) to 10 (each diamond or tile)
-    int sprayDensity = 10;  // the active panel's: how many things one spray puts down (kDensityMax at most)
+    int sprayDensity = 10;  // the active panel's: how much of the brush one spray puts down, 1 to 100%
     uint32_t spraySeed = 1;
     int lastSprayX = -100000, lastSprayY = -100000;
     double sprayHeld = 0, sprayCredit = 0;  // a held spray: the seconds it is held, and the sprays due
@@ -48,6 +48,7 @@ struct AppState {
     // Each mode's own copy buffer (units and terrain are the Editor's): Ctrl+C, Ctrl+X and Ctrl+V act on the active mode's.
     // Doodads and sprites: the copied ones, each from the middle of the group; a paste follows the mouse.
     std::vector<Editor::ItemAt> doodadClip, spriteClip;
+    uint16_t doodadClipEra = 0;  // the tileset of the copied doodads (a doodad is its tileset's: other tilesets cannot paste them)
     bool pastingItems = false;                 // Doodads or Sprites: the copy follows the mouse; a click places it
     // The copied locations: each one's edges, inverted axes (1 left/right, 2 top/bottom), name and the elevations it
     // leaves out (MRGN flags).
@@ -60,16 +61,26 @@ struct AppState {
     std::vector<LocationCopy> locationClip;
     bool allowStacking = false;     // Options: units may overlap
     bool resourceDistance = true;   // Options: town halls and resources keep 3 tiles apart
-    bool snapBuildings = true;      // Options > Units: buildings snap to tile edges (on every path; other units: unitGrid)
+    bool snapBuildings = true;      // Options > Units: buildings snap to tile edges (on every path; other units: snapUnits)
     bool animate = true;             // Options: units play their idle animations
     bool dragSnapBack = true;        // Options: dragged units go back to the last position where they fit
+    bool dragObjects = true;         // Options: a drag moves units, doodads, sprites and locations (off: a click only selects)
+    bool funMode = false;            // Immersive mode (Program options): edits make sounds, particles and pops (core/fun_mode.inc)
+    bool funUnlocked = false;        // ... its option is unlocked (a hidden extra: views_about.inc)
+    bool immersiveUnlocked() const { return funUnlocked || funMode; }  // (a mode that is on from before the lock: unlocked)
     bool randomFacing = true;        // Options > Units: units with a random units.dat facing each face their own way
     float lastValidDX = 0, lastValidDY = 0;  // offset of that spot from where the drag started
     bool correction = false, doodadCheck = true, showLocations = false;  // units: Place only where it fits (the default)
     bool doodadNearest = false;  // Options > Doodads > Move to the nearest place where it fits (with doodadCheck)
     bool showGrid = false;
-    // Options > Units, Sprites, Locations: the snap grid in px (0: no snap; 32 a tile, 16 a half tile, 8 a quarter tile).
-    int unitGrid = 0, spriteGrid = 0, locationGrid = 32;
+    // View > In-game view (experimental): the part of the map that the game shows at one time (640 x 480 pixels with SD graphics, 853 x 480 with HD) at the
+    // view's middle; the rest of the view is black (GitHub feedback #264). Not saved.
+    bool gameView = false;
+    bool keyHints = false;  // Program options > Appearance > Show key hints: the tool's keys in the status bar (core/tool_hints.inc)
+    bool smoothZoom = true;  // Program options > Map > Smooth zoom: the wheel and the zoom keys glide to the new zoom (core/map_input.inc)
+    bool smoothPan = true;   // Program options > Map > Smooth pan: a jump to a place glides there (core/map_input.inc)
+    // Options > Units, Sprites, Locations > Snap to the grid: they go on the lines of the grid of View > Grid.
+    bool snapUnits = false, snapSprites = false, snapLocations = true;
     bool carbot = false;  // Cartooned (Carbot) graphics
     float lastPlaceX = 0, lastPlaceY = 0;  // where the last unit of a placing drag went (cursor)
     int placedInStroke = 0;

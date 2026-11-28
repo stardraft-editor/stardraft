@@ -46,7 +46,7 @@ std::vector<std::unique_ptr<DatTable>> loadProjectTables(const GameData& data, c
 }
 
 // The triggers as the build has them: the editor's (when given and loaded), else the file's (`report.triggersFromFile`).
-bool writeTriggerCode(EudProject& pr, const Editor& ed, const TriggerSet* inMemory, BuildReport& report, std::string& err) {
+bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& media, const TriggerSet* inMemory, BuildReport& report, std::string& err) {
     // The set lives in the report: the code's lines point into its nodes, so it is generated from here and never copied
     // afterwards (the editor's code map reads those pointers, with this set).
     TriggerSet& set = report.triggerSet;
@@ -75,7 +75,7 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const TriggerSet* inMemo
     if (!any) return pr.writeGeneratedScript("triggers.eps", "", err) && setInputs("");
     std::vector<TriggerIssue> issues;
     std::vector<TriggerCodeLine> lines;
-    const std::string code = set.generate(triggerMapInfo(ed), issues, TriggerBuildOptions{pr.debugBuild()}, &lines);
+    const std::string code = set.generate(triggerMapInfo(ed, media), issues, TriggerBuildOptions{pr.debugBuild()}, &lines);
     report.codeGenerated = true;
     report.triggerLines = lines;  // (the caller keeps the code map: a euddraft error in a line selects its block)
     int errors = 0;
@@ -198,6 +198,28 @@ bool writeRemakeCode(EudProject& pr, Editor& ed, const GameData& data, const Bui
 
 }  // namespace
 
+const std::vector<std::string>& gameSoundFiles(const GameData& data) {
+    static std::map<const GameData*, std::vector<std::string>> lists;  // (each game data's: a mod's map has the mod's)
+    auto [found, fresh] = lists.try_emplace(&data);
+    std::vector<std::string>& out = found->second;
+    if (fresh) {
+        for (const auto& n : data.listFiles()) {
+            std::string lower = n;
+            std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+            if (lower.size() > 10 && lower.rfind("sound\\", 0) == 0 && (lower.ends_with(".wav") || lower.ends_with(".ogg"))) out.push_back(n);
+        }
+        std::sort(out.begin(), out.end(), [](const std::string& a, const std::string& b) {
+            return std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(), [](unsigned char x, unsigned char y) { return std::tolower(x) < std::tolower(y); });
+        });
+    }
+    if (out.empty()) {  // (no game data yet: look again next time)
+        lists.erase(found);
+        static const std::vector<std::string> none;
+        return none;
+    }
+    return out;
+}
+
 TriggerMapInfo triggerMapInfo(const Editor& ed) {
     TriggerMapInfo m;
     if (!ed.isOpen()) return m;
@@ -210,6 +232,7 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
         std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
         if (lower.size() > 4 && (lower.ends_with(".wav") || lower.ends_with(".ogg"))) m.sounds.push_back(f.name);
     }
+    m.gameSounds = &gameSoundFiles(ed.gameData());
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNames.push_back(ed.unitTypes()[i].name);
     for (const auto& u : ed.units()) m.units.push_back({u.serial, u.type, u.owner, u.x, u.y});
     for (int p = 0; p < 8; ++p) {
@@ -217,6 +240,13 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
         m.playerForce[p] = pl.force;
         m.playerActive[p] = pl.controller == Editor::Controller::Human || pl.controller == Editor::Controller::Computer;
     }
+    return m;
+}
+
+TriggerMapInfo triggerMapInfo(const Editor& ed, const ProjectMedia& media) {
+    TriggerMapInfo m = triggerMapInfo(ed);
+    for (const MusicTrack& t : media.tracks) m.musicTracks.push_back(t.name);
+    for (const DotImage& d : media.images) m.dotImages.push_back(d.name);
     return m;
 }
 
@@ -274,10 +304,13 @@ std::vector<uint16_t> projectRemakeUnitTypes(const GameData& data, const BuildOp
 
 bool prepareBuild(EudProject& pr, Editor& ed, const GameData& data, const BuildOpen& open, BuildReport& report, std::string& error) {
     report = BuildReport{};
-    if (!writeTriggerCode(pr, ed, open.triggers, report, error)) return report.failedStep = "triggers", false;
+    if (ed.isProtectedMap()) return error = "The project's map is protected: StarDraft does not build it", report.failedStep = "map", false;
+    ProjectMedia media;
+    if (!media.load(mediaFileOf(pr), error) || !writeMediaCode(pr, media, report.media, error)) return report.failedStep = "media", false;
+    if (!writeTriggerCode(pr, ed, media, open.triggers, report, error)) return report.failedStep = "triggers", false;
     if (!writeDatEdits(pr, data, open, report, error)) return report.failedStep = "dat", false;
     if (!writeRemakeCode(pr, ed, data, open, report, error)) return report.failedStep = "remake", false;
-    if ((ed.modified() || ed.path() != pr.inputMap()) && !ed.save(pr.inputMap(), error)) return report.failedStep = "save", false;
+    if ((ed.modified() || ed.path() != pr.inputMap() || !ed.slotsSaved()) && !ed.save(pr.inputMap(), error)) return report.failedStep = "save", false;
     // The map that euddraft gets: the project's map without the units that the remake code makes.
     if (!pr.writeBuildMap(report.leaveOut, error)) return report.failedStep = "map", false;
     return true;

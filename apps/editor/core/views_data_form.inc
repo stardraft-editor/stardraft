@@ -302,7 +302,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
     } else if (!tp) {
         c.text({x0, scale(40), rc.right - x0, rc.bottom},
                host_.projectOpen() ? L"Could not read the .dat file of the game" :
-                                     L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > New project makes one from the open map. "
+                                     L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Make this map a project makes one. "
                                      L"File > Project > Open project opens one.",
                kDim, draw::kWrap);
     } else {
@@ -410,8 +410,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                 kitpaint::drawFieldBox(c, vb,
                                        !has || ro ? kitpaint::Field::ReadOnly : mod ? kitpaint::Field::Changed : host_.hot(vb) ? kitpaint::Field::Hot : kitpaint::Field::Normal);
                 const bool number = has && !ro && fieldIsNumber(dat, f);
-                c.setFont(c.font({draw::Face::Mono}));
-                draw::Rect vt = dataValueText(fr.box, s);
+                draw::Rect vt = dataValueText(fr.box, s);  // (the UI font: a form's number fields, as the other forms')
                 if (number) vt.right = kitpaint::numberArrowsRect(vb).left;
                 c.text(vt, has ? fieldValueText(f, v) : L"\x2014", !has || ro ? kFaint : mod ? kGood : kText, draw::kMiddle | draw::kRight);
                 c.setFont(uiFont);
@@ -633,17 +632,8 @@ inline bool DataFormView::vscroll(int code, int pos, int track, int page) {
     host_.commitEdit();
     // The window's bar (the SB_* requests): a line is a row, a page is the visible height.
     int s = host_.scroll();
-    switch (code) {
-    case 0: s -= scale(26); break;  // SB_LINEUP
-    case 1: s += scale(26); break;  // SB_LINEDOWN
-    case 2: s -= page; break;       // SB_PAGEUP
-    case 3: s += page; break;       // SB_PAGEDOWN
-    case 4:                         // SB_THUMBPOSITION
-    case 5: s = track; break;       // SB_THUMBTRACK
-    case 6: s = 0; break;           // SB_TOP
-    case 7: s = 1 << 30; break;     // SB_BOTTOM
-    default: (void)pos; break;
-    }
+    kitpaint::scrollRequest(code, s, scale(26), page, track);
+    (void)pos;
     scrollTo(s);
     return true;
 }

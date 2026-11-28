@@ -19,6 +19,7 @@ struct Hit {
     std::wstring tip;
     draw::Cursor cursor = draw::Cursor::Hand;
     std::function<void()> release;  // after a drag, when the mouse goes up
+    std::wstring name;              // what Report feedback names here, when it is not the tip
 };
 
 // A list being reordered (reorderRow): which list, the row taken and where it goes now.
@@ -117,7 +118,7 @@ public:
         case draw::MouseKind::DoubleClick: {
             if (e.button != 0) return false;
             mouse_ = e.pt, in_ = true;
-            v.focus();
+            if (v.focusable()) v.focus();
             const Hit* h = at(e.pt);
             focus.pressed();  // (no outline after a click; Tab goes on from the part clicked)
             const auto s = stops();
@@ -156,6 +157,14 @@ public:
         for (const Hit& h : hits)
             if (!h.tip.empty() && h.r.contains(pt)) return h.tip;
         return {};
+    }
+    // Whether two points are on the same part that acts (a view's sameItem: a quick press on another part is a new press).
+    bool sameItem(draw::Point a, draw::Point b) const { return at(a) == at(b); }
+    // What Report feedback names at `pt`: the part's name, else its tip.
+    std::wstring feedbackName(draw::Point pt) const {
+        for (auto it = hits.rbegin(); it != hits.rend(); ++it)
+            if (it->r.contains(pt) && !it->name.empty()) return it->name;
+        return tip(pt);
     }
 
 private:
@@ -245,7 +254,7 @@ inline void iconButton(draw::Canvas& c, Surface& s, draw::Rect r, Ico g, std::fu
 
 // The actions at a row's right edge, shown on the row under the mouse (or when `show`). Returns their left edge.
 struct RowAction {
-    Ico glyph = L"";
+    Ico glyph{};
     std::wstring tip;
     std::function<void()> click;
     Tone tone = Tone::Normal;
@@ -272,6 +281,60 @@ inline void removeCross(draw::Canvas& c, Surface& s, draw::Rect row, draw::Rect 
     iconButton(c, s, at, UiIcon::Close, std::move(click), tip, Icon::Bare, false, true, Tone::Danger);
 }
 
+// The drag of an item in a view (docs/dev/PATTERNS.md, "Drag and drop"): a press arms it and captures the mouse (press:
+// the release comes to the view, also outside it), a move of 4 px starts it (move: true while it drags), the release
+// ends it and gives the mouse back (release: the item dragged, or -1 for a click or a release outside the view); a lost
+// capture or Esc (escape, from the key filter) cancels it (cancel). The view paints the grip and the drop
+// line (kitpaint::drawGrip, drawDropLine) while dragging() is on.
+struct ItemDrag {
+    int item = -1;
+    draw::Point at{};
+    bool on = false;
+    void press(draw::View& v, int i, draw::Point p) {
+        item = i, at = p, on = false;
+        if (draw::Host* h = v.host()) h->capture(v, true);
+    }
+    bool armed() const { return item >= 0; }  // (a press that is not released yet: a drag or a click)
+    bool dragging() const { return on; }
+    bool move(draw::View& v, draw::Point p) {
+        if (item < 0) return false;
+        if (!on && std::abs(p.x - at.x) + std::abs(p.y - at.y) > scale(4)) on = true, sActive = this, sView = &v;
+        return on;
+    }
+    int release(draw::View& v, draw::Point p) {
+        const int i = std::exchange(item, -1);
+        const bool was = std::exchange(on, false);
+        if (sActive == this) sActive = nullptr, sView = nullptr;
+        if (i >= 0)
+            if (draw::Host* h = v.host()) h->capture(v, false);
+        if (!was) return -1;
+        return p.x < 0 || p.y < 0 || p.x >= v.width() || p.y >= v.height() ? -1 : i;
+    }
+    void cancel(draw::View& v) {
+        const bool held = item >= 0;
+        item = -1, on = false;
+        if (sActive == this) sActive = nullptr, sView = nullptr;
+        if (held)
+            if (draw::Host* h = v.host()) h->capture(v, false);
+    }
+    // Esc while a drag is on (the program's key filter: the dragging view has no keyboard): the view ends what the drag
+    // was for (its captureLost), and the drag ends. True: a drag was cancelled.
+    static bool escape() {
+        if (!sActive || !sView) return false;
+        ItemDrag* d = sActive;
+        draw::View* v = sView;
+        v->captureLost();
+        d->cancel(*v);
+        v->invalidate();
+        return true;
+    }
+    ~ItemDrag() {
+        if (sActive == this) sActive = nullptr, sView = nullptr;
+    }
+    inline static ItemDrag* sActive = nullptr;  // the drag that is on, and its view
+    inline static draw::View* sView = nullptr;
+};
+
 // A row of a list that can be reordered (`index` from 0, in order): its grip at the left, shown on the row under the
 // mouse; dragging the grip moves the row, and `moved(from, to)` gets where it was and where it goes (an index in the
 // list without it). The caller paints the row first.
@@ -288,16 +351,7 @@ inline void reorderRow(draw::Canvas& c, Surface& s, const std::string& list, dra
     if (!can) return;
     Surface* sp = &s;
     s.add({g,
-           [sp, list, index](draw::Point pt) {
-               const auto& rs = sp->reorderRows[list];
-               int to = int(rs.size());
-               for (size_t i = 0; i < rs.size(); ++i)
-                   if (pt.y < (rs[i].top + rs[i].bottom) / 2) {
-                       to = int(i);
-                       break;
-                   }
-               sp->reorder = {list, index, to};
-           },
+           [sp, list, index](draw::Point pt) { sp->reorder = {list, index, kitpaint::dropIndex(sp->reorderRows[list], pt.y)}; },
            nullptr, L"Drag to move", draw::Cursor::SizeAll,
            [sp, moved] {
                const Reorder r = std::exchange(sp->reorder, {});

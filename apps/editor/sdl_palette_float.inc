@@ -20,6 +20,7 @@ bool gFloatPalClosing = false;   // the program closes the window (another mode)
 bool gFloatPalLines = false;     // a snapshot's input lines have the palette's line (sdlFloatPaletteLine)
 draw::Rect gFloatPalShotAt;      // where the window opened, in the main window's pixels (a snapshot shows it there)
 Uint64 gFloatPalSaveAt = 0;      // the moved or resized window's place is saved then (0: nothing to save)
+std::optional<draw::Rect> gFloatDropAt;  // a tab dropped off the side bars: the window opens there (the main window's pixels)
 
 // The short name of a mode's palette (the end of its command's name: terrain, units, ...).
 std::string floatPaletteShort(Mode m) {
@@ -30,6 +31,10 @@ std::string floatPaletteShort(Mode m) {
 // The side bar's views of the palette of `m`, as the window holds them (from the top).
 FloatPaletteParts floatPaletteParts(Mode m) {
     FloatPaletteParts p;
+    if (m == Mode::Layers) {
+        p.list = &gLayersPanel;
+        return p;
+    }
     if (m == Mode::Locations) {
         p.rows = {{&gFilterSdl, nullptr, &gLocSortBtnSdl}};
         p.list = &gLocList;
@@ -46,8 +51,8 @@ std::vector<draw::View*> floatPaletteViews(const FloatPaletteParts& p) {
     std::vector<draw::View*> out;
     for (auto [fill, button, sort] : p.rows) {
         if (fill) out.push_back(fill);
+        if (sort) out.push_back(sort);  // (Tab as the screen has them: Sort, then View)
         if (button) out.push_back(button);
-        if (sort) out.push_back(sort);
     }
     if (p.list) out.push_back(p.list);
     if (p.alt) out.push_back(p.alt);
@@ -64,7 +69,7 @@ std::optional<Mode> floatPaletteDockedAt(const draw::View* v) {
         if (std::find(views.begin(), views.end(), v) != views.end()) return v->shown() ? std::optional<Mode>(m) : std::nullopt;
     return std::nullopt;
 }
-void shellFloatPalette(Mode m, bool on);
+void shellFloatPalette(Mode m, bool on);  // (Map Layers: the Layer list instead, core/views_layers.inc)
 std::wstring accessFree(std::wstring s);  // (sdl_menus.inc)
 // The context menus' item that floats the palette of `m` (or docks it while it floats).
 kit::MenuItem sdlPaletteFloatItem(Mode m) {
@@ -98,6 +103,7 @@ bool sdlPanelKeepOnScreen(SDL_Window* w, int* x = nullptr, int* y = nullptr) {
 }
 
 void sdlPanelCollapse(PanelStripView& v, bool on, int& fullH);  // (sdl_palette_panels.inc)
+void sdlPanelDragNoSnap(SDL_Window* w);  // (shell_sdl_win.inc)
 
 // The height of a palette window's strip (core/views_palette_float.inc: PanelStripView): 32 px and its line.
 int panelStripH() { return scale(32) + 1; }
@@ -138,6 +144,7 @@ void sdlPanelWindowSetup(PanelStripView& v) {
         v.drawFrame = true;
     }
     SDL_SetWindowHitTest(sw, sdlPanelHitTest, &v);
+    sdlPanelDragNoSnap(sw);  // (Windows: the strip's drag does not snap the window to half of the screen)
 }
 // After a drag (no mouse button down): the window back on its screen.
 void sdlPanelKeepOnScreenAfterDrag(SDL_Window* w) {
@@ -169,6 +176,7 @@ void floatPaletteViewsBack() {
     for (draw::View* v : views) gRoot->add(*v, draw::Rect(0, 0, 0, 0));
     gRoot->add(gLoadingView, gLoadingView.frame());  // (over them: the loading view, then the pie)
     gRoot->add(gRoot->pie, gRoot->pie.frame());
+    gRoot->add(gRoot->pickPie, gRoot->pickPie.frame());
 }
 
 // The window closes (not by the user: the palette stays floating) and its views go back.
@@ -198,16 +206,16 @@ bool floatPaletteSync(Mode m, bool shown, bool alt, draw::Rect slot) {
     const bool others = floatPalettesSync(m, shown, alt, slot);
     busy = false;
     const bool loc = locationListSync(shown, slot);
-    return m == Mode::Locations ? loc : others;
+    return m == Mode::Locations || m == Mode::Layers ? loc && gFloatPalMode == m : others;
 }
 
 // The location list's window (gFloatPalView, with the side bar's location views) while the list floats.
 bool locationListSync(bool shown, draw::Rect slot) {
-    const Mode m = Mode::Locations;
+    const Mode m = gFloatPal[int(Mode::Layers)].floating ? Mode::Layers : Mode::Locations;  // (the Layer List uses this window too)
     static bool busy = false;
     if (busy) return gFloatPalOpen;
     const bool want = gFloatPal[int(m)].floating && shown && gHost && gRoot;
-    if (gFloatPalOpen && !want) {
+    if (gFloatPalOpen && (!want || gFloatPalMode != m)) {
         busy = true;
         floatPaletteClose();
         busy = false;
@@ -221,8 +229,8 @@ bool locationListSync(bool shown, draw::Rect slot) {
     gFloatPalView.dock.setTip(kFloatPalNames[int(m)].tip);
     gFloatPalView.altShown = false;
     gFloatPalView.collapsed = false;  // (a window opens whole)
-    gFloatPalView.toolsMode = Mode::Locations;  // (its whole panel: Locations' tools over the filter and the list)
-    gFloatPalView.toolsState = &dockedPanel(Mode::Locations);
+    gFloatPalView.toolsMode = m;  // (its whole panel: the mode's tools over the list)
+    gFloatPalView.toolsState = &dockedPanel(m);
     gFloatPalView.hold(floatPaletteParts(m));
     // The first place: over the map, at the side bar's edge, as wide as the side bar or more; the size that the settings
     // keep (points; a snapshot's window has one pixel to a point).
@@ -231,7 +239,7 @@ bool locationListSync(bool shown, draw::Rect slot) {
     if (kept.w > 0 && kept.h > 0) w = kept.w, h = kept.h;
     const bool right = slot.left >= map.right;  // (the palette's side bar is on the right of the map)
     const int x = right ? std::max(map.left, map.right - scale(16) - w) : std::max(slot.right, map.left) + scale(16), y = map.top + scale(16);
-    gFloatPalShotAt = draw::Rect(x, y, x + w, y + h);
+    gFloatPalShotAt = gFloatDropAt ? *gFloatDropAt : draw::Rect(x, y, x + w, y + h);
     gHost->openWindow(*gRoot, gFloatPalView, draw::WindowSpec{draw::WindowKind::Tool, gFloatPalShotAt, kModeNames[int(m)]}, [] {
         if (!gFloatPalClosing) floatPaletteClosedByUser();
     });
@@ -258,7 +266,7 @@ bool floatingPanelSet(Mode m, bool on);  // (sdl_palette_panels.inc: the active 
 void shellFloatPalette(Mode m, bool on) {
     gFloatPalLines = true;
     FloatPalette& p = gFloatPal[int(m)];
-    if (m != Mode::Locations) {  // (a palette window of the active tab: each map's own, kept with the map's panels)
+    if (m != Mode::Locations && m != Mode::Layers) {  // (a palette window of the active tab: each map's own, kept with the map's panels)
         if (!floatingPanelSet(m, on)) return;
         if (gRoot) gRoot->relayout();
         shellMenusChanged();
@@ -267,6 +275,7 @@ void shellFloatPalette(Mode m, bool on) {
     }
     if (p.floating == on) return;
     p.floating = on;
+    if (on) gFloatPal[int(m == Mode::Layers ? Mode::Locations : Mode::Layers)].floating = false;  // (one window for the two)
     saveDock();
     if (gRoot) gRoot->relayout();
     shellMenusChanged();
@@ -347,7 +356,7 @@ void sdlFloatPaletteLine() {
                                 inSide ? "in the side bar" : "not in the side bar (WRONG)", narrow(gSearchSdl.text()).c_str(), narrow(gPalSection).c_str(),
                                 gState.palette, floating.c_str()));
     }
-    if (a != Mode::Locations) return void(std::printf("  palette: floating %s, %s; pick=%d; floating=%s\n", name.c_str(), floatingPanelLine(a).c_str(), gState.palette, floating.c_str()));
+    if (a != Mode::Locations && a != Mode::Layers) return void(std::printf("  palette: floating %s, %s; pick=%d; floating=%s\n", name.c_str(), floatingPanelLine(a).c_str(), gState.palette, floating.c_str()));
     if (!gFloatPalOpen) return void(std::printf("  palette: floating %s, no window; pick=%d; floating=%s\n", name.c_str(), gState.palette, floating.c_str()));
     int x = gFloatPalShotAt.left, y = gFloatPalShotAt.top;
     if (SDL_Window* w = gHost ? gHost->sdlWindow(gFloatPalView) : nullptr) SDL_GetWindowPosition(w, &x, &y);

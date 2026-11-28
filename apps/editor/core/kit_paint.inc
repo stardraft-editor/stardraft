@@ -12,9 +12,8 @@ enum class Field { Normal, Hot, Focus, Changed, ReadOnly };
 // An icon: one of the UI icons (tools/icongen; apps/editor/res/ui_icons.h), or a Segoe MDL2 glyph where the icon set
 // has none yet.
 struct Ico {
-    const wchar_t* glyph = nullptr;
     int icon = -1;
-    Ico(const wchar_t* g) : glyph(g) {}
+    Ico() = default;  // (no icon)
     Ico(UiIcon i) : icon(int(i)) {}
 };
 
@@ -26,6 +25,20 @@ inline draw::Rect square(draw::Rect r) {
     const int w = r.width(), h = r.height(), s = std::min(w, h);
     const int x = r.left + (w - s) / 2, y = r.top + (h - s) / 2;
     return {x, y, x + s, y + s};
+}
+
+// --- Small text and titles ----------------------------------------------------------------------------------------
+// The small font: the UI font at 5/6 of its height (captions, table headers, the side bar's groups).
+inline draw::FontDesc smallFontDesc() {
+    draw::FontDesc d;
+    d.px = -(shellUiFontLfHeight() * 5 / 6);
+    return d;
+}
+// The title font: the UI font at 3/2 of its height (a page's or a form's title).
+inline draw::FontDesc titleFontDesc() {
+    draw::FontDesc d;
+    d.px = -(shellUiFontLfHeight() * 3 / 2);
+    return d;
 }
 
 // --- Buttons ------------------------------------------------------------------------------------------------------
@@ -56,29 +69,11 @@ inline void drawFieldBox(draw::Canvas& c, draw::Rect r, Field f) {
     c.roundBox(r, fill, line, float(scale(stardraft::kit::kRadius)));
 }
 
-// The UI icon of each glyph that the views draw (Segoe MDL2 Assets, and the pencil U+270E of the UI face): the SDL
-// canvas draws these icons in place of the glyphs (setGlyphIcons), so that each system shows them (macOS and Linux
-// have no Segoe MDL2 Assets). -1: no icon. Add a glyph here when a view starts to use it.
-inline int glyphIcon(wchar_t g) {
-    struct Pair { wchar_t glyph; UiIcon icon; };
-    static constexpr Pair kGlyphIcons[] = {
-        {L'\xE70E', UiIcon::ChevronUp},   {L'\xE70D', UiIcon::ChevronDown}, {L'\xE76C', UiIcon::ChevronRight},
-        {L'\xE710', UiIcon::Add},         {L'\xE738', UiIcon::Remove},      {L'\xE71B', UiIcon::Link},
-        {L'\xE718', UiIcon::Pin},         {L'\xE7E8', UiIcon::Power},       {L'\xE946', UiIcon::Info},
-        {L'\xE8E4', UiIcon::AlignLeft},   {L'\xE8E3', UiIcon::AlignCenter}, {L'\xE8E2', UiIcon::AlignRight},
-        {L'\xE945', UiIcon::Attack},      {L'\x270E', UiIcon::Edit},
-    };
-    for (const Pair& p : kGlyphIcons)
-        if (p.glyph == g) return int(p.icon);
-    return -1;
-}
-
-// The glyph of a Segoe MDL2 face (or a UI icon), centered in `r`, at `size` (96-dpi pixels).
+// A UI icon, centered in `r` (a symbol is always an icon, never a font's glyph: docs/dev/PATTERNS.md). `size`: kept for
+// the callers, the icon is the 16 px one at the display's scale.
 inline void drawGlyph(draw::Canvas& c, draw::Rect r, Ico g, draw::Color col, int size = stardraft::kit::kGlyph) {
-    if (g.icon >= 0) return c.icon(r, g.icon, col, scale(16));
-    const draw::Font of = c.setFont(c.font({draw::Face::Glyphs, scale(size)}));
-    c.text(r, std::wstring_view(g.glyph, 1), col, draw::kMiddle | draw::kCenter);
-    c.setFont(of);
+    (void)size;
+    if (g.icon >= 0) c.icon(r, g.icon, col, scale(16));
 }
 
 // The two halves of a number field's arrows: the right end of the box, up above down.
@@ -93,8 +88,8 @@ inline void drawNumberArrows(draw::Canvas& c, draw::Rect vb, bool hotBox, bool u
     if (!hotBox) return;
     draw::Rect up, down;
     numberArrowHalves(vb, up, down);
-    drawGlyph(c, up, L"\xE70E", upHot ? kText : kDim, 7);    // chevron up
-    drawGlyph(c, down, L"\xE70D", downHot ? kText : kDim, 7);  // chevron down
+    drawGlyph(c, up, UiIcon::ChevronUp, upHot ? kText : kDim, 7);
+    drawGlyph(c, down, UiIcon::ChevronDown, downHot ? kText : kDim, 7);
 }
 
 // A dropdown's face: icon, name, the number on the right, the chevron. Changed, read-only and hot take their own field
@@ -200,7 +195,7 @@ inline TitleLayout drawTitle(draw::Canvas& c, int x, int y, int right, draw::Ima
         c.icon({x, y, x + scale(40), y + scale(40)}, int(kind), kDim, scale(32));
         tx += scale(52);
     }
-    const draw::Font of = c.setFont(c.font({draw::Face::Ui, -(shellUiFontLfHeight() * 3 / 2)}));
+    const draw::Font of = c.setFont(c.font(titleFontDesc()));
     c.text({tx, y, right, y + scale(26)}, text.empty() ? L"(empty)" : text, kText, draw::kMiddle | draw::kEllipsis);
     c.setFont(of);
     TitleLayout t;
@@ -214,14 +209,6 @@ inline TitleLayout drawTitle(draw::Canvas& c, int x, int y, int right, draw::Ima
     c.text(t.line, t.lineText, kDim, draw::kMiddle);
     t.next = y + scale(56);
     return t;
-}
-
-// --- Small text ---------------------------------------------------------------------------------------------------
-// The small font: the UI font at 5/6 of its height (captions, table headers, the side bar's groups).
-inline draw::FontDesc smallFontDesc() {
-    draw::FontDesc d;
-    d.px = -(shellUiFontLfHeight() * 5 / 6);
-    return d;
 }
 
 // --- Buttons, chips and rows (the trigger pane, the briefing; ui_kit.inc's faces call these) ----------------------
@@ -290,6 +277,22 @@ inline void drawScrollFace(draw::Canvas& c, draw::Rect track, draw::Rect thumb, 
     if (lit) c.fill(track, kPanel);
     else thumb.left = thumb.right - std::max(2, int(thumb.right - thumb.left) / 2);
     c.roundBox(thumb, lit ? kThumbHot : kThumb, draw::kNone, float(scale(3)));
+}
+// A scroll bar's request (Win32's SB_* codes, which the hosts send to View::vscroll and hscroll): moves `pos` a line
+// (`line` px), a page (`page` px), to the thumb (`track`), to the top or to the bottom (a large value: the view clamps
+// it). Returns false for a code that does not scroll (`pos` stays).
+inline bool scrollRequest(int code, int& pos, int line, int page, int track) {
+    switch (code) {
+    case 0: pos -= line; return true;     // SB_LINEUP
+    case 1: pos += line; return true;     // SB_LINEDOWN
+    case 2: pos -= page; return true;     // SB_PAGEUP
+    case 3: pos += page; return true;     // SB_PAGEDOWN
+    case 4:                               // SB_THUMBPOSITION
+    case 5: pos = track; return true;     // SB_THUMBTRACK
+    case 6: pos = 0; return true;         // SB_TOP
+    case 7: pos = 1 << 30; return true;   // SB_BOTTOM
+    default: return false;
+    }
 }
 
 // --- Tables ---------------------------------------------------------------------------------------------------------
@@ -367,7 +370,7 @@ inline int drawSideHeader(draw::Canvas& c, int x, int y, int w, const std::wstri
     c.text(h, std::to_wstring(count), kDim, draw::kMiddle | draw::kRight);
     y += scale(30);
     if (!count) {
-        c.text({x, y, x + w, y + scale(20)}, L"No other data uses this entry", kDim, draw::kMiddle | draw::kEllipsis);
+        c.text({x, y, x + w, y + scale(20)}, L"None", kDim, draw::kMiddle | draw::kEllipsis);
         y += scale(22);
     }
     return y;
@@ -411,6 +414,12 @@ inline void drawGrip(draw::Canvas& c, int x, int y, bool on) {
         }
 }
 inline void drawDropLine(draw::Canvas& c, int x0, int x1, int y) { c.fill({x0, y - scale(1), x1, y + scale(1)}, kAccent); }
+// Where a dragged row goes for the mouse at `y`: the first row whose middle is below it (else after the last row).
+inline int dropIndex(const std::vector<draw::Rect>& rows, int y) {
+    for (size_t i = 0; i < rows.size(); ++i)
+        if (y < (rows[i].top + rows[i].bottom) / 2) return int(i);
+    return int(rows.size());
+}
 
 // A slider: the track from x0 to x1 at cy, lit to `frac` (0..1), and its knob (ui_kit.inc's sliderFace).
 inline void drawSliderFace(draw::Canvas& c, int x0, int x1, int cy, float frac, bool over, bool enabled = true) {

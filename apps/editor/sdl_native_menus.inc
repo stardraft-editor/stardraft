@@ -68,7 +68,7 @@ MacMenuItem macSeparator() {
 std::vector<MacMenuItem> macRecent(bool projects) {
     const std::vector<std::wstring>& list = projects ? gRecentProjects : gRecentMaps;
     std::vector<MacMenuItem> out;
-    for (size_t i = 0; i < list.size() && i < size_t(kRecentMax); ++i) {
+    for (size_t i = 0; i < list.size() && i < size_t(kRecentMenu); ++i) {
         MacMenuItem m;
         m.title = narrow(list[i]), m.tag = (projects ? ID_RECENT_PROJECT : ID_RECENT_MAP) + int(i);
         out.push_back(std::move(m));
@@ -249,6 +249,7 @@ void sdlMenuCheckLines(const std::vector<kit::MenuItem>& items, const std::strin
         if (it.separator) continue;
         const std::string at = path + " > " + narrow(it.label);
         if (!it.sub.empty()) {
+            if (!it.enabled) std::printf("menubar: %s (gray)\n", at.c_str());
             sdlMenuCheckLines(it.sub, at);
             continue;
         }

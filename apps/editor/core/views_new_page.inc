@@ -248,13 +248,6 @@ public:
     // What the last paint showed (the self-tests read these).
     bool genShown = false, projectShown = false, createEnabled = true;
     std::string startOffered;  // the Start choices shown (blank, generate, import, terrain), joined with commas
-    bool fieldShown(const char* which) const {
-        if (!std::strcmp(which, "name")) return name_.visible();
-        if (!std::strcmp(which, "location")) return location_.visible();
-        if (!std::strcmp(which, "output")) return output_.visible();
-        if (!std::strcmp(which, "seed")) return seed_.visible();
-        return fromMap_.visible();
-    }
     draw::Rect terrainBox{}, footer{};  // the Blank row's terrain box; the Create and Cancel row (in the page's area)
     draw::Rect previewRect{}, genRect{};  // the preview; the generator's settings (empty when they do not show)
     int sizeX0 = 0, sizeX1 = 0, sizeY[2] = {0, 0};  // the Width and Height sliders: the track's ends and the middle of each
@@ -471,7 +464,7 @@ public:
     void showLargePreview();
     int largePreviews = 0;  // (the self-tests read it)
     // The HD2 tiles of the tileset for the larger preview (loaded the first time it opens, for its era and skin).
-    HdTiles hdTiles;
+    std::shared_ptr<const HdTiles> hdTiles;  // (sharedHdTiles)
     int hdFor = -1;  // era * 2 + carbot of hdTiles; -1: none
 
     // The page was shown again: it starts at the top.
@@ -515,6 +508,7 @@ public:
         std::function<void()> click;            // a press that acts once
         std::function<void(draw::Point)> press;  // a press at a point, and the drag after it (a slider)
         std::function<void(int)> wheel;         // a notch of the wheel over it (up: 1)
+        std::function<void()> twice;            // a double click, after its click (a tileset: Create)
         std::wstring tip, name;
         draw::Cursor cursor = draw::Cursor::Arrow;
     };
@@ -525,15 +519,10 @@ public:
     // bar). A field that goes from view lets the keyboard go too (the keys do not change a field that is not shown).
     void placeField(draw::View& f, draw::Rect r, bool show, int clipTop, int clipBottom) {
         show = show && r.top >= clipTop && r.bottom <= clipBottom;
-        if (show && !sameRect(f.frame(), r)) f.setFrame(r);
+        if (show) f.setFrame(r);
         if (!show && f.hasFocus())
             if (draw::Host* h = f.host()) h->focus(*this);  // (the page: its keys, then its parents')
         if (f.visible() != show) f.setVisible(show);
-    }
-    // The fields are hidden (the page is not shown: the start page's).
-    void hideFields() {
-        for (stardraft::kit::TextField* f : {&name_, &location_, &output_, &seed_, &fromMap_}) placeField(*f, {}, false, 0, 0);
-        placeField(symmetry_, {}, false, 0, 0);
     }
 
 private:
@@ -554,21 +543,10 @@ private:
         hits.push_back(std::move(h));
     }
     int dragging_ = -1;  // the hit with a press at a point (a slider) that the mouse holds
-    static bool sameRect(draw::Rect a, draw::Rect b) { return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom; }
-    // The kit's button face (Normal, Primary; the states as the page had them).
-    enum class BtnState { Normal, Hot, Down, Disabled };
-    void buttonFace(draw::Canvas& c, draw::Rect r, const std::wstring& text, bool primary, BtnState s);
-    int buttonWidth(draw::Canvas& c, const std::wstring& text) { return std::max(scale(stardraft::kit::kButtonMinW), c.measure(text) + scale(28)); }
     void button(draw::Canvas& c, draw::Rect r, const std::wstring& text, bool primary, std::function<void()> click, const std::wstring& tip = L"", bool enabled = true);
     int smallButton(draw::Canvas& c, int x, int y, int h, const std::wstring& text, std::function<void()> click, const std::wstring& tip = L"");
     int labelAt(draw::Canvas& c, int x, int yy, int w, const wchar_t* t, bool enabled = true);
     int paragraph(draw::Canvas& c, draw::Rect r, const std::wstring& text, draw::Color color);
-    int titleBlock(draw::Canvas& c, int x, int y, int right, const std::wstring& text, const std::wstring& sub, UiIcon icon);
-    int sectionHeader(draw::Canvas& c, int x0, int colRight, int y, int rowH, const wchar_t* name);
-    void pickBoxFace(draw::Canvas& c, draw::Rect r, const std::wstring& text, bool changed, bool over, bool enabled = true);
-    void sliderFace(draw::Canvas& c, int x0, int x1, int cy, float frac, bool over, bool enabled = true);
-    void radioMark(draw::Canvas& c, draw::Rect b, bool on, bool over);
-    void listRowFace(draw::Canvas& c, draw::Rect r, bool selected, bool over);
     void paintPreview(draw::Canvas& c, draw::Rect pv);
     void paintSizeRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* name, uint16_t& value, int which);
     void paintSliderRow(draw::Canvas& c, int x, int y, int labelW, int right, NewSlider& sl, bool percent);
@@ -592,6 +570,8 @@ uint16_t NewPageView::terrainId() {
 
 // Makes the view's preview picture from its tiles (at the size it has on the page).
 void NewPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
+    // (the first paint: a blank map's picture at once, not a black box until the timer; a generated one takes longer)
+    if (tilesW <= 0 && !generate && !importing()) regenerate();
     c.fill(pv, RGB(0, 0, 0));  // a picture of the game: dark in both themes
     // The last picture stays until the new one is made (a change makes it again a moment later; no black frames).
     if (tilesW > 0 && tilesH > 0) {
@@ -627,7 +607,7 @@ void NewPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
     const std::wstring label = L"Larger preview";
     const int bw = c.measure(label) + scale(20), bh = scale(24);
     const draw::Rect br{pv.right - bw - scale(8), pv.top + scale(8), pv.right - scale(8), pv.top + scale(8) + bh};
-    buttonFace(c, br, label, false, hot(br) ? BtnState::Hot : BtnState::Normal);
+    kitpaint::drawButtonFace(c, br, label, kitpaint::Tone::Normal, hot(br) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
     hitAdd(br, [this] { shellPost([this] { showLargePreview(); }); }, L"Show the map larger, as it looks in the game");
 }
 
@@ -641,11 +621,10 @@ void NewPageView::showLargePreview() {
         const int want = era * 2 + (app.carbot ? 1 : 0);
         if (hdFor != want) {
             std::string err;
-            hdTiles = HdTiles{};
-            if (!loadHdTiles(app.data, era, GraphicsQuality::HD2, hdTiles, err, app.carbot)) hdTiles = HdTiles{};
+            hdTiles = sharedHdTiles(app.data, era, GraphicsQuality::HD2, app.carbot, &err);
             hdFor = want;
         }
-        if (!hdTiles.tiles.empty()) hd = &hdTiles;
+        if (hdTiles && !hdTiles->tiles.empty()) hd = hdTiles.get();
     }
     TerrainLayer t;
     t.width = uint16_t(tilesW), t.height = uint16_t(tilesH), t.tiles = tiles;

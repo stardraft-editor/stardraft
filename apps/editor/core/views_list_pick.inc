@@ -87,19 +87,6 @@ inline ListPickRows listPickRows(const std::vector<ListPickItem>& items, const s
     return out;
 }
 
-// The mouse wheel over a dropdown: the item next to the current one (step 1) or the one before (-1), with no list. False
-// when there is none (the end of the list, or no items).
-inline bool listPickWheelStep(const std::vector<ListPickItem>& items, const std::string& current, int step, std::string& out) {
-    if (items.empty()) return false;
-    int k = -1;
-    for (int i = 0; i < int(items.size()); ++i)
-        if (items[size_t(i)].value == current) k = i;
-    const int next = k < 0 ? 0 : std::clamp(k + step, 0, int(items.size()) - 1);
-    if (next == k) return false;
-    out = items[size_t(next)].value;
-    return true;
-}
-
 // The layout is the native picker's, in pixels at 100 % (scaled), from the window's outer top left corner (the window
 // has a 1 px border: the view's coordinates are the client area's, 1 px in, as the native child windows' were).
 namespace listPickLayout {
@@ -136,8 +123,8 @@ public:
         ok_.onClick = [this] { finish(true); };
         cancel_.setText(tr(L"Cancel"));
         cancel_.onClick = [this] { finish(false); };
-        add(cancel_, {0, 0, 0, 0});
         add(ok_, {0, 0, 0, 0});
+        add(cancel_, {0, 0, 0, 0});
     }
     // The multi-pick that acts at each click: `toggle` gets the row's value and its new check, and can change the checks
     // (rows that act on others). Its one button closes it (`doneText`); Esc and Enter close it too, as each click has
@@ -324,8 +311,10 @@ private:
         list_ = {scale(kListInset), listTop, w - scale(kListInset), h - scale(kListInset) - footerH()};
         if (multi_) {
             const int bw = scale(kButtonW), bh = scale(kButtonH), by = h - footerH() + (footerH() - bh) / 2 - scale(4);
-            cancel_.setFrame({w - pad - 2 * bw - scale(8), by, w - pad - bw - scale(8), by + bh});
-            ok_.setFrame({w - pad - bw, by, w - pad, by + bh});
+            // A live pick has one button: it is at the right edge.
+            const int okRight = toggle_ ? w - pad : w - pad - bw - scale(8);
+            ok_.setFrame({okRight - bw, by, okRight, by + bh});
+            cancel_.setFrame({w - pad - bw, by, w - pad, by + bh});
         }
         setSel(sel_);
         syncBar();
@@ -394,7 +383,7 @@ private:
             return;
         }
         if (idx < 0) {
-            const draw::Font of = c.setFont(c.font({draw::Face::Ui, -(shellUiFontLfHeight() * 5 / 6)}));  // (ui::smallFont)
+            const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));  // (ui::smallFont)
             c.text({r.left + scale(10), r.top + scale(6), r.right - scale(10), r.bottom}, rows_.headings[size_t(-idx - 1)], kDim, draw::kMiddle | draw::kEllipsis);
             c.setFont(of);
             return;

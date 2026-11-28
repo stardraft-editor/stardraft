@@ -67,7 +67,7 @@ std::wstring docTitle(int i, bool withMode) {
     // A project's map is shown by the project's name.
     const auto& pr = gDocs[size_t(i)].project;
     if (pr) name = widen(pr->name());
-    if (withMode) name += pr ? L" (project)" : L" (map)";
+    if (withMode) name += pr ? L" (project)" : ed->isProtectedMap() ? L" (protected map, view only)" : L" (map)";  // (map_protection.h)
     return (ed->modified() ? L"* " : L"") + name;
 }
 int tabStripHeight() { return scale(30); }
@@ -78,13 +78,16 @@ void stashActive() {
     mapPageClose();
     Doc& d = gDocs[size_t(gActive)];
     d.workspace = gWorkspace;
+    mapPeekCancel(app);  // (the overview: the tab keeps the view from before it)
     d.camX = app.camX, d.camY = app.camY, d.zoom = app.zoom;
     d.hasTerrainSel = app.hasTerrainSel, d.terrainSel = app.terrainSel, d.terrainSelMask = app.terrainSelMask;
     d.pasting = app.pasting, d.terrainPasting = app.terrainPasting;
     panelsStash();  // (its active panel keeps its state for when the tab is back: panel_state.inc)
+    mapStrokeEnd(app);  // (a press under way: its undo step ends here, in this tab's editor)
+    app.drag = Drag::None;
     d.ed = std::move(app.ed);
 }
-// Program options > Placing units > Many start locations for each player (ManyStartLocations; off: a player's new start
+// Options > Units > Many start locations for each player (ManyStartLocations; off: a player's new start
 // location moves the one that the player has).
 bool manyStartLocations() {
     bool many = false;
@@ -99,9 +102,11 @@ void applyManyStartLocations() {
     if (shellState().ed) shellState().ed->setManyStartLocations(many);
 }
 
+void mapLayersDragStop();  // (core/map_layers.inc)
 // Shows the active editor: renderer sources, palette (the tileset may differ), title and tabs.
 void showActive() {
     AppState& app = shellState();
+    mapLayersDragStop();  // (core/map_layers.inc)
     app.drag = Drag::None;
     app.ed->setAllowIllegalUnits(app.allowIllegalUnits);
     app.ed->setAllowStacking(app.allowStacking);
@@ -117,6 +122,7 @@ void showActive() {
     pageSync();  // a page tab shows its page over the map
 }
 bool takeTerrainCopy(Editor& ed);  // (map_edit_commands.inc)
+void takeUnitCopy(Editor& ed);
 
 void activateDoc(int i) {
     AppState& app = shellState();
@@ -126,7 +132,8 @@ void activateDoc(int i) {
     gActive = i;
     Doc& d = gDocs[size_t(i)];
     app.ed = std::move(d.ed);
-    if (app.ed) takeTerrainCopy(*app.ed);  // the terrain copied last, in another map too (GitHub #146)
+    if (app.ed) takeTerrainCopy(*app.ed), takeUnitCopy(*app.ed);  // the terrain and units copied last, in another map too (GitHub #146)
+    app.pastingItems = false;  // (a doodad, sprite or location paste under way: the other map's; Ctrl+V starts it here)
     app.camX = d.camX, app.camY = d.camY, app.zoom = d.zoom;
     shellRelayout();  // the minimap takes this map's shape
     app.hasTerrainSel = d.hasTerrainSel, app.terrainSel = d.terrainSel, app.terrainSelMask = d.terrainSelMask;
@@ -148,6 +155,7 @@ bool closeDoc(int i) {
     protectedTerrainSync();  // (its protected terrain kept when its question saved it: core/protected_layer.inc)
     const std::wstring closed = docTitle(i);
     mapPageClose();
+    mapLayersDragStop();  // (before its editor goes)
     app.ed.reset();
     shellForgetAnims();  // they held that editor's sprites (a new editor can get the same address)
     const auto pr = gDocs[size_t(i)].project;
@@ -223,6 +231,10 @@ void swipeTabs(int dir) {
     activateDoc(((gActive + (dir < 0 ? 1 : -1)) % n + n) % n);
 }
 
+// Collaborative editing (sdl_collab.inc): 0 the tab's map is in no session, 1 in a session with no one else yet, 2 live
+// with others. A live tab has a dot before its title (green: live; gray: waiting).
+int collabTabState(int doc);
+
 struct TabsView final : stardraft::draw::View {
     void paint(stardraft::draw::Canvas& c) override {
         const unsigned center = stardraft::draw::kCenter | stardraft::draw::kMiddle;
@@ -230,22 +242,64 @@ struct TabsView final : stardraft::draw::View {
         const int h = height();
         c.fill({0, 0, width(), h}, kBg);
         gTabHits.clear();
-        int x = 0, pad = scale(10), closeW = scale(16);
+        int pad = scale(10), closeW = scale(16);
         const wchar_t* page = shellPageTab();
         gPageTabHit = {};
         if ((page != nullptr) != hadPage_) gTabHot = gTabHotClose = -1, hadPage_ = page != nullptr;  // (the tabs moved)
-        for (int i = 0; i <= int(gDocs.size()); ++i) {
-            if (i == int(gDocs.size()) && !page) break;
+        // The tabs' titles and widths first: wider than the strip, the tabs scroll sideways (the wheel: scrollBy), and
+        // a newly active tab comes into view.
+        const int tabs = int(gDocs.size()) + (page ? 1 : 0);
+        std::vector<std::wstring> tabTitles(static_cast<size_t>(tabs));
+        std::vector<int> tabWidths(static_cast<size_t>(tabs));
+        int total = scale(30);  // (the +)
+        for (int i = 0; i < tabs; ++i) {
+            tabTitles[size_t(i)] = i == int(gDocs.size()) ? std::wstring(page) : docTitle(i);
+            const std::wstring& t = tabTitles[size_t(i)];
+            const int mark = i < int(gDocs.size()) && collabTabState(i) ? scale(12) : 0;  // (the session's dot)
+            tabWidths[size_t(i)] = std::clamp(c.measure(t.rfind(L"* ", 0) == 0 ? t.substr(2) : t) + pad * 3 + closeW + mark, scale(90), scale(260));
+            total += tabWidths[size_t(i)] + 1;
+        }
+        // The span from `left` for `w` px comes into view.
+        auto bringIntoView = [&](int left, int w) {
+            if (left < scroll_) scroll_ = left;
+            else if (left + w > scroll_ + width()) scroll_ = left + w - width();
+        };
+        auto leftOf = [&](int tab) {
+            int left = 0;
+            for (int i = 0; i < tab; ++i) left += tabWidths[size_t(i)] + 1;
+            return left;
+        };
+        const int shown = page ? int(gDocs.size()) : gActive;
+        // (the active tab changed, also another document at the same place after a close: it comes into view)
+        if (shown >= 0 && shown < tabs && (shown != shownActive_ || tabTitles[size_t(shown)] != shownTitle_)) {
+            shownActive_ = shown, shownTitle_ = tabTitles[size_t(shown)];
+            bringIntoView(leftOf(shown), tabWidths[size_t(shown)]);
+        }
+        // (the keyboard's tab or + changed: it comes into view)
+        if (keys.shows(*this, int(gDocs.size()) * 2 + 1) && keys.at != shownKey_) {
+            shownKey_ = keys.at;
+            const int k = std::min(keys.at / 2, int(gDocs.size()));
+            bringIntoView(leftOf(k), k < int(gDocs.size()) ? tabWidths[size_t(k)] : scale(30));
+        }
+        scroll_ = std::clamp(scroll_, 0, std::max(0, total - width()));
+        int x = -scroll_;
+        for (int i = 0; i < tabs; ++i) {
             const bool pageTab = i == int(gDocs.size());  // (the page's tab is the last, and the active one)
-            std::wstring t = pageTab ? std::wstring(page) : docTitle(i);
+            std::wstring t = tabTitles[size_t(i)];
             const bool unsaved = t.rfind(L"* ", 0) == 0;  // unsaved: a dot where the close button is (the x under the mouse)
             if (unsaved) t.erase(0, 2);
-            const int w = std::clamp(c.measure(t) + pad * 3 + closeW, scale(90), scale(260));
+            const int w = tabWidths[size_t(i)];
             const RECT r{x, 0, x + w, h};
             const bool active = page ? pageTab : i == gActive;
             c.fill(r, active ? kCtl : (i == gTabHot ? kHot : kBg));
             if (active) c.fill({r.left, 0, r.right, scale(2)}, kAccent);
-            c.text({r.left + pad, 0, r.right - pad - closeW, h}, t, active ? kText : kDim, ellipsis);
+            int textLeft = r.left + pad;
+            if (const int live = pageTab ? 0 : collabTabState(i)) {  // (a session: a dot, green while others are in it)
+                const int d = scale(7), cy = h / 2;
+                c.ellipse({textLeft, cy - d / 2, textLeft + d + 1, cy - d / 2 + d + 1}, live == 2 ? kGood : kDim, stardraft::draw::kNone);
+                textLeft += scale(12);
+            }
+            c.text({textLeft, 0, r.right - pad - closeW, h}, t, active ? kText : kDim, ellipsis);
             const RECT cr{r.right - pad / 2 - closeW, (h - closeW) / 2, r.right - pad / 2, (h + closeW) / 2};
             if (i == gTabHotClose) c.fill(cr, kHot);
             if (pageTab && !shellPageTabClosable()) {
@@ -310,7 +364,7 @@ struct TabsView final : stardraft::draw::View {
         switch (e.kind) {
         case MouseKind::Move: {
             if (gTabDrag >= 0) {  // a tab is dragged: past the middle of another tab, it takes that place
-                if (!gTabDragging && std::abs(pt.x - gTabDragX) > scale(6)) gTabDragging = true;
+                if (!gTabDragging && std::abs(pt.x - gTabDragX) > scale(4)) gTabDragging = true;  // (4 px: as every drag)
                 if (gTabDragging)
                     for (int i = 0; i < int(gTabHits.size()); ++i) {
                         const RECT& r = gTabHits[size_t(i)].tab;
@@ -338,7 +392,8 @@ struct TabsView final : stardraft::draw::View {
             invalidate();
             return true;
         case MouseKind::Wheel:  // macOS's trackpad: a swipe of two fingers to the left or right on the strip changes the tab
-            return e.exact && swipeStep(e);
+            if (e.exact) return swipeStep(e);
+            return scrollBy(int(std::lround((e.horizontal ? e.wheel : -e.wheel) * float(scale(60)))));  // the wheel: the tabs scroll sideways (a tilt: positive is right)
         case MouseKind::Down:
         case MouseKind::DoubleClick:  // (the old tab strip had no double clicks: a second press is a press)
             if (e.button == 2) {  // the middle button closes the tab under the mouse (a map page's tab too)
@@ -378,6 +433,18 @@ struct TabsView final : stardraft::draw::View {
 
 private:
     bool hadPage_ = false;  // the last paint had the page's tab
+    int scroll_ = 0;        // the tabs' sideways scroll, px (when they are wider than the strip)
+    int shownActive_ = -1;  // the active tab the scroll last brought into view, and its title
+    std::wstring shownTitle_;
+    int shownKey_ = -1;  // the keyboard's item the scroll last brought into view
+    // The wheel over the strip: the tabs move sideways by `dx` (paint keeps the scroll in bounds). False: no wheel.
+    bool scrollBy(int dx) {
+        if (dx == 0) return false;
+        scroll_ += dx;
+        gTabHot = gTabHotClose = -1;  // (the tabs moved under the mouse)
+        invalidate();
+        return true;
+    }
     // A two-finger scroll on the strip (its exact distance: MouseEvent::exact): once it went 50 px sideways (more than
     // up or down), one tab to that side (swipeTabs). The rest of that scroll and its momentum change no more tabs: a
     // new swipe starts after a pause of 0.3 s.

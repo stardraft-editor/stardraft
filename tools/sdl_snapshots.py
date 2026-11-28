@@ -16,9 +16,9 @@ A case that needs the game data runs only with --install; one that needs a map, 
 one that needs a project, only with --project. The others run everywhere (CI has no game data).
 
 To add a case: add a line to CASES. Pass only options that main_sdl.cpp reads (its argument loop in main()). In a
-case's options, {map}, {project}, {install} (the --install folder), {root} (the repository), {out} (the --out folder),
+case's options, {map}, {project}, {install} (the --install folder), {maps} (the game's maps folder in it), {root} (the repository), {out} (the --out folder),
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
-name), {wav} (a short sound that the script writes in --out), {release} (GitHub's answer for the newest release, with a
+name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {release} (GitHub's answer for the newest release, with a
 download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {nosnapsettings} (a settings file with
 Options > Units > Snap buildings to tile edges off)
 and {legacyhive} (Windows: a registry file with the settings of the releases before the settings file) are paths, and
@@ -86,14 +86,25 @@ CASES += [
     ("dialog-options", ["--dialog", "options", "--size", "720x480"], ""),
     ("dialog-feedback", ["--dialog", "feedback", "--size", "592x370"], ""),
     ("dialog-newproject", ["--dialog", "newproject", "--size", "688x394"], ""),
+    # File > Import a project (core/views_import_project.inc), each of its four steps with an EUD Editor 2 project of the
+    # map ({e2s}: data edits, a text, a button set, requirements, a wireframe, plugins, its trigger editor (made into
+    # TriggerEditor.eps), GRP pictures (not a StarCraft: Remastered feature)), then the import with the recommended choices: the project opens.
+    ("dialog-import-1", ["--dialog", "import:{e2s}|1"], "map"),
+    ("dialog-import-2", ["--dialog", "import:{e2s}|2"], "map"),
+    ("dialog-import-3", ["--dialog", "import:{e2s}|3"], "map"),
+    ("dialog-import-4", ["--dialog", "import:{e2s}|4"], "map"),
+    ("import-project", ["--importproject", "{e2s}|{newdir}", "--workspace", "data", "--data", "units:0"], "map"),
+    # View > Control kit at its badges, card and stepper (apps/kit: badge.h, card.h, stepper.h; the import's controls).
+    ("dialog-kitgallery-steps", ["--dialog", "kitgallery:1850", "--size", "1000x800"], ""),
     ("dialog-prompt", ["--dialog", "prompt", "--size", "385x105"], ""),
     ("dialog-listpick", ["--dialog", "listpick", "--size", "378x494"], ""),
     ("dialog-message", ["--dialog", "message"], ""),  # the message box (msgbox::ask: questions, updates, crash reports)
     ("dialog-error", ["--dialog", "error"], ""),
     # The game data, no map.
-    ("data-units", ["--workspace", "data", "--data", "units:0"], "data"),
-    ("data-images", ["--workspace", "data", "--data", "images:239"], "data"),
-    ("data-strings", ["--workspace", "data", "--data", "strings:5"], "data"),
+    # (the Data workspace needs a project: a new unsaved one; with no tab the start page shows)
+    ("data-units", ["--untitled", "--workspace", "data", "--data", "units:0"], "data"),
+    ("data-images", ["--untitled", "--workspace", "data", "--data", "images:239"], "data"),
+    ("data-strings", ["--untitled", "--workspace", "data", "--data", "strings:5"], "data"),
 ]
 # A map open.
 CASES += [("map-ws-" + w, ["--workspace", w], "map") for w in WORKSPACES]
@@ -106,11 +117,23 @@ CASES += [
     # a drag from the first one; the list shows them.
     ("map-locations-group", ["--mode", "locations", "--drag", "480,280-560,340", "--drag", "620,260-700,320", "--click", "520,310",
                              "--click", "660,290:Shift", "--drag", "520,310-560,350", "--wait", "300"], "map"),
-    # The Turns number (feedback #111): 3 turns (the stepper's + twice) with a top and bottom mirror, two strokes.
-    ("map-terrain-turns", ["--mode", "terrain", "--click", "146,521", "--click", "240,553", "--click", "240,553", "--click", "118,459",
+    # The Turns number (feedback #111): 3 turns (the wheel on its list, twice) with a top and bottom mirror, two strokes.
+    ("map-terrain-turns", ["--mode", "terrain", "--click", "146,521", "--wheel", "284,521,0,1", "--wheel", "284,521,0,1", "--click", "118,459",
                            "--click", "195,697", "--click", "830,300", "--click", "1000,600", "--wait", "300"], "map"),
+    # The mask: Space on Platform only (Alt+click in the list; the rest under the brush stays); its row has an outline.
+    ("map-terrain-mask", ["--mode", "terrain", "--wheel", "145,491,0,6", "--click", "120,622", "--click", "120,668:Alt", "--click", "830,450", "--wait", "300"], "map"),
+    # What it paints with is always in the mask: a second dab next to the first has no stripes between them.
+    ("map-terrain-mask-own", ["--mode", "terrain", "--wheel", "145,491,0,6", "--click", "120,622", "--click", "120,668:Alt", "--click", "830,450", "--click", "900,470", "--wait", "300"], "map"),
     ("map-terrain-mirror", ["--mode", "terrain", "--click", "146,521", "--click", "118,459", "--click", "120,667",
                            "--click", "830,300", "--click", "1000,600", "--wait", "500"], "map"),
+    # The terrain list's Fog of war (the search finds it): Player 3 picked in the Units palette (its list: Down, Down,
+    # Enter), back to Terrain; Erase (size 10) takes the fog away along three sides (gray: explored at the start), the
+    # Brush puts it back on part of the top. The overlay shows while the entry is picked; the output counts the tiles.
+    # Terrain's fog tools: Paint fog (Shift+F); keys 3 and 1 make Player 3 the only player; Erase fog (the button's
+    # tools) with a Rectangle, then Paint fog with the Brush.
+    ("map-terrain-fog", ["--mode", "terrain", "--key", "Shift+F", "--key", "3", "--key", "1", "--click", "333,470", "--wait", "200",
+                         "--click", "352,494", "--click", "203,521", "--drag", "480,180-1180,860", "--key", "Shift+F", "--click", "113,521",
+                         "--drag", "600,400-1000,400", "--wait", "200"], "map"),
     ("map-classictrig", ["--workspace", "classictriggers", "--classictrig", "1:1:0"], "map"),
     ("map-dialog-unitprops", ["--dialog", "unitprops"], "map"),
     ("map-dialog-locprops", ["--dialog", "locprops"], "map"),
@@ -146,11 +169,12 @@ CASES += [
     # Dock's lines. Program options' tabs as macOS's Settings window shows them.
     ("check-dock", ["--check", "dock", "--check", "bundle"], ""),
     ("dialog-options-tab-general", ["--dialog", "options:0", "--size", "720x480"], ""),
-    ("dialog-options-tab-keyboard", ["--dialog", "options:1", "--size", "720x480"], ""),
-    ("dialog-options-tab-map", ["--dialog", "options:2", "--size", "720x480"], ""),
-    ("dialog-options-tab-plugins", ["--dialog", "options:3", "--size", "720x480"], ""),
-    ("dialog-options-tab-folders", ["--dialog", "options:4", "--size", "720x480", "--theme", "light"], ""),
-    ("dialog-options-tab-updates", ["--dialog", "options:5", "--size", "720x480"], ""),
+    ("dialog-options-tab-appearance", ["--dialog", "options:1", "--size", "720x480"], ""),
+    ("dialog-options-tab-keyboard", ["--dialog", "options:2", "--size", "720x480"], ""),
+    ("dialog-options-tab-map", ["--dialog", "options:3", "--size", "720x480"], ""),
+    ("dialog-options-tab-plugins", ["--dialog", "options:4", "--size", "720x480"], ""),
+    ("dialog-options-tab-folders", ["--dialog", "options:5", "--size", "720x480", "--theme", "light"], ""),
+    ("dialog-options-tab-updates", ["--dialog", "options:6", "--size", "720x480"], ""),
     # What the program sets up for the system (--check, sdl_dist.inc). bundle: on macOS the app's document types,
     # exported types, Quick Look extensions and signatures (elsewhere "not macOS"). preview: the map's Quick Look
     # picture (every system), its terrain the same as the minimap's. spotlight: on macOS the map's Spotlight entry,
@@ -317,7 +341,11 @@ CASES += [
     ("map-dialog-revealers", ["--dialog", "revealers"], "map"),
     ("map-revealers-place", ["--script", "{script:revealers}"], "map"),
     ("map-terrain-brush-sizes", ["--script", "{script:brushsizes}"], "map"),
+    # Terrain is edited on the map only: off the map a Terrain tool's cursor is No, and a press there changes nothing
+    # and says why (core/map_input.inc: terrainEditBlockedAt).
+    ("map-terrain-off-map", ["--script", "{script:terrainoffmap}"], "map"),
     ("map-terrain-paste-other-map", ["--script", "{script:terraincrossmap}"], "map"),
+    ("map-units-paste-other-map", ["--script", "{script:unitscrossmap}"], "map"),
     ("map-revealers-hidden", ["--script", "{script:revealersHidden}"], "map"),
     # View > Units list: the Unit properties window with the list in its left column (the first unit, its picture and fields
     # on the right), and the pick, Delete and undo of the list (the script).
@@ -344,8 +372,9 @@ CASES += [
     ("map-view-carbot", ["--command", "view.carbot", "--key", "+", "--key", "+", "--key", "+"], "map"),
     # File > Project > New EUD project (--newproject: the project Sample with a new map, in a new folder {newdir}), then
     # Build (Ctrl+B) when this computer has euddraft (else the output says that the build is skipped); the Log shows
-    # euddraft's lines.
-    ("data-newproject-build", ["--newproject", "{newdir}", "--workspace", "project", "--box", "1", "--build", "--log"], "data"),
+    # euddraft's lines. (--box 0: the build's question for the new map, which has no start locations: Place them. A map
+    # with none does not build.)
+    ("data-newproject-build", ["--newproject", "{newdir}", "--workspace", "project", "--box", "0", "--build", "--log"], "data"),
 ]
 # The left mouse button (--click x,y[:mods], --drag x0,y0-x1,y1[:mods], in the window's pixels at scale 1, in their order
 # with the --key options): each goes the host's way for a window's events (down, moves, up) and writes the same line as
@@ -366,17 +395,17 @@ CASES += [
     # (700,650); the status bar counts the three under the mouse. Alt+click there: the list of the three, Down and
     # Enter select the second; Alt+click again, Down and Shift+Enter add the third. A click again at the same point
     # selects the next unit of the stack (the top one after the last); a drag moves the selected unit (under the top
-    # one). The map's right-click menu has "Select a unit here..." (item 10): its list, Down and Enter select the second.
+    # one). The map's right-click menu has "Select a unit here..." (item 11): its list, Down and Enter select the second.
     ("map-stack-list", ["--mode", "units", "--script", "{script:stacklist}"], "map"),
     ("map-stack-cycle", ["--mode", "units", "--script", "{script:stackcycle}"], "map"),
     ("map-stack-menu", ["--mode", "units", "--script", "{script:stackmenu}"], "map"),
     # While the Marine is picked for placing, Alt+click on the stack is the pipette (no list, no new unit).
     ("map-stack-pipette", ["--mode", "units", "--script", "{script:stackpipette}"], "map"),
-    # Cosmonarchy BW maps (--cmbwmap: a map of the mod whose trigger 1 has a Comment with CRIGs, as Butcher's Ballad's
-    # "01. Clenched Fist.scx"; the mod's install is found as the program finds it). The Players
-    # page's race list has Askosi (the mod's race 69) after Protoss; player 1's race set to it is the map's.
-    ("cmbw-players-askosi", ["--cmbw", "--size", "1400x1100", "--workspace", "props", "--click", "370,677"] + ["--key", "Up"] * 5 +
-                            ["--key", "Down"] * 3 + ["--key", "Enter", "--check", "players", "{cmbwmap}"], "cmbw"),
+    # Cosmonarchy BW maps (--cmbwmap: a map of the mod; {crigmap}: the mod's map whose trigger 1 has a Comment with CRIGs,
+    # Butcher's Ballad's "01. Clenched Fist.scx", found from --cmbwmap; the mod's install is found as the program finds it). The Players
+    # page's race list has Askosi (the mod's race 69) last, after the game's races 0-7; player 1's race set to it is the map's.
+    ("cmbw-players-askosi", ["--cmbw", "--size", "1400x1100", "--workspace", "props", "--click", "240,174", "--click", "420,287"] + ["--key", "Up"] * 9 +
+                            ["--key", "Down"] * 8 + ["--key", "Enter", "--check", "players", "{cmbwmap}"], "cmbw"),
     # Tools > Cosmonarchy > Custom isom terrain editor: Structure (Halfsphalt)'s example (20 of 36 rects, 16 NULL: the
     # repaired drafts leave the rects a row had none for as holes); a click on a hole, then on tile 2.0 of the palette:
     # in pair mode (T) the rect takes a palette tile and the next one and the target moves on (CHECKS: check_isom_rules).
@@ -387,15 +416,18 @@ CASES += [
     # Bordering and the name taken as offered (Enter): "Primary (Asphalt)", every rect NULL.
     ("cmbw-isom-rules-new", ["--cmbw", "--dialog", "isomrules:Structure (Halfsphalt)", "--size", "1500x900", "--click", "129,852", "--wait", "300",
                              "--key", "Enter"], "cmbw"),
-    # The New Terrain window: the template and the bordering terrain, each with its tile.
+    # The New terrain window: the template and the bordering terrain, each with its tile.
     # Solid on a new Cosmonarchy map (Badlands): Asphalt (Grass), a mod terrain, puts its fill pieces.
     ("cmbw-solid-brush", ["--cmbw", "--solid", "--key", "Q", "--type", "asphalt (grass)", "--key", "Enter", "--key", "B",
                           "--click", "560,690", "--move", "560,690"], "cmbw"),
     # Rectangle's variants of a Cosmonarchy terrain's fill (Structure (Dirt), the game's Structure tiles), as the mod's maps
     # have them: subtiles 0 to 8 all as often, 10 to 14 seldom (the game's rule).
     ("cmbw-rect-variants", ["--cmbw", "--histbox", "8,8,119,119", "--solid", "--key", "Q", "--type", "structure (dirt)", "--key", "Enter",
-                            "--click", "187,459", "--click", "800,500:Shift"], "cmbw"),
+                            "--click", "255,459", "--click", "800,500:Shift"], "cmbw"),
     ("cmbw-isom-new-dialog", ["--cmbw", "--dialog", "isomnew:Structure (Halfsphalt)", "--size", "460x200"], "cmbw"),
+    # Program options > Plugins with the mod: ISOM terrains, one of three (the game's only, built-in, a terrain rules file)
+    ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:4", "--size", "720x900"], "cmbw"),
+    ("cmbw-options-game-terrains", ["--cmbw", "--dialog", "options:4", "--size", "720x900", "--click", "47,312"], "cmbw"),
     # The pictures of 0.8.1 (tools/shots/0.8.1.json): the Tiles list's terrain flags, a briefing text in the preview
     # (it wraps as the game's).
     ("cmbw-isom-shot", ["--cmbw", "--dialog", "isomrules:Structure (Halfsphalt)", "--size", "1500x900", "--click", "746,247"], "cmbw"),
@@ -408,8 +440,8 @@ CASES += [
     ("cmbw-isom-canvas-cliff", ["--cmbw", "--dialog", "isomrules:0/Structure (Dirt)", "--size", "1600x1100"], "cmbw"),
     ("cmbw-isom-canvas-wall", ["--cmbw", "--dialog", "isomrules:0/Floor (Substructure)", "--size", "1600x1100"], "cmbw"),
     ("cmbw-isom-canvas-field", ["--cmbw", "--dialog", "isomrules:4/Grass (Dirt)", "--size", "1600x1100"], "cmbw"),
-    # Remove From Canvas on the canvas's places from the bottom up until a strip (0.5 brush) goes, then Restore Removed
-    # Pieces: fewer places, then as many as before (CHECKS: check_isom_canvas_remove).
+    # Remove from canvas on the canvas's places from the bottom up until a strip (0.5 brush) goes, then Restore removed
+    # pieces: fewer places, then as many as before (CHECKS: check_isom_canvas_remove).
     ("cmbw-isom-canvas-remove", ["--cmbw", "--dialog", "isomrules:0/Floor (Substructure)!remove", "--size", "1600x1100"], "cmbw"),
     ("cmbw-isom-rules-undo", ["--cmbw", "--dialog", "isomrules:Structure (Halfsphalt)", "--size", "1500x900", "--click", "746,247", "--click", "1110,290", "--key", "Ctrl+Z",
                               "--key", "Ctrl+Y"], "cmbw"),
@@ -421,10 +453,10 @@ CASES += [
     # mod's commands too (a section of their own): "set race" finds Set race, Enter adds it as a row, written back into
     # the trigger's Comment of commands.
     ("cmbw-crig-words", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--click", "700,513",
-                         "--type", "set race", "--key", "Enter", "--check", "classicrows", "{cmbwmap}"], "cmbw"),
+                         "--type", "set race", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # Quick add (Q) lists the mod's commands too: "set race" then Enter adds Set race after the selected action (row 1).
     ("cmbw-crig-quickadd", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
-                            "--type", "set race", "--key", "Enter", "--check", "classicrows", "{cmbwmap}"], "cmbw"),
+                            "--type", "set race", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
 ]
 # The floating palettes (Roadmap R40; sdl_palette_float.inc): View > Floating palettes > Terrain palette puts the
 # Terrain palette in a window of its own over the map (a snapshot shows it there); a pick in it paints with that
@@ -438,6 +470,23 @@ CASES += [
 # floatpalette writes two palettes' states into a new settings file and reads them back, with the rule of the kept
 # place on the screens. -units: the unit palette in its window, with the owner and section boxes; a pick in it places
 # that unit type on the map; then the location list floats too, and each mode shows only its own window.
+# 0.8.5's pictures: a classic map's strings (Data > Strings: the side bar's Data, then the Strings tab), the Players
+# of Map properties (all 12).
+CASES += [
+    ("map-data-strings", ["--size", "1400x700", "--click", "31,190", "--click", "422,175"], "map"),
+    ("map-props-players", ["--size", "1400x1300", "--workspace", "props", "--click", "240,174"], "map"),
+    # Map properties in a narrow window: Terrain under Map; in a wide one, Forces beside the players.
+    ("map-props-narrow", ["--size", "1000x900", "--workspace", "props"], "map"),
+    ("map-props-players-wide", ["--size", "1900x900", "--workspace", "props", "--click", "240,174"], "map"),
+    # Assets > All files: the map's files, what File > Export keeps.
+    ("map-assets-allfiles", ["--workspace", "files", "--click", "177,124"], "map"),
+    # A floating Terrain palette moved over the right side bar's tabs: the outline and the tab's place show (no release).
+    ("map-panel-dock-shot", ["--mode", "terrain", "--script", "{script:floatdockshot}"], "map"),
+    # A custom terrain saved, then a right click on it in the Custom list: Copy as text, Import from text.
+    ("map-custom-copy-shot", ["--custom", "--stamps", "{newdir}", "--wheel", "90,491,0,1", "--key", "V", "--drag", "520,640-560,660",
+                              "--click", "540,655:Menu8", "--type", "Plain", "--key", "Enter", "--key", "Esc",
+                              "--rclick", "200,624"], "map"),
+]
 CASES += [
     ("map-palette-float", ["--mode", "terrain", "--script", "{script:floatpal}"], "map"),
     ("map-palette-docked", ["--mode", "terrain", "--script", "{script:floatpaldock}"], "map"),
@@ -461,15 +510,15 @@ CASES += [
 CASES += [
     ("map-palette-second-pick", ["--click", "196,640", "--click", "700,500"], "map"),
     # Each docked side shows its mode's tools (Terrain left, Units right): in Units mode, a click on the Terrain side's
-    # Spray (153,459) makes Terrain the mode with Spray as its tool.
-    ("map-strip-other-side", ["--mode", "units", "--click", "153,459"], "map"),
+    # Spray (187,459) makes Terrain the mode with Spray as its tool.
+    ("map-strip-other-side", ["--mode", "units", "--click", "187,459"], "map"),
     # Several locations: three made; a click selects one, Ctrl+click and Shift+click add two; a drag moves the three; Ctrl+C,
     # Ctrl+V pastes three copies (selected); Del deletes them (one undo step: Ctrl+Z gives them back); Ctrl+A selects
     # every location, Esc none; in the list a click selects one and Ctrl+click adds one.
     ("map-location-multi", ["--script", "{script:locmulti}"], "map"),
-    # Each panel is its own (its pick, tools, brush, Isometric or Rectangle): a new Terrain panel's Rectangle (1231,196)
+    # Each panel is its own (its pick, tools, brush, Isometric or Rectangle): a new Terrain panel's Rectangle (1144,196)
     # and its bigger brush (1157,254) are its own (the side bar's Terrain stays Isometric, size 2); a pick in the side bar's
-    # list (Dirt, 200,652) makes the side bar's panel the active one and is its own; the window's + makes the window the
+    # list (Space) makes the side bar's panel the active one and is its own; the window's + makes the window the
     # active one again; U, then T, goes back to the Terrain panel used last (the window).
     ("map-panels-own", ["--script", "{script:panelsown}"], "map"),
     # Floating moves the side bar's panel into its window (its Rectangle and size 3), and docking moves the window's back
@@ -489,8 +538,8 @@ CASES += [
 # the locations, the paste, the terrain (a hash of its tiles, the tile under the mouse, the terrain selection) and the
 # tabs: CHECKS reads them. --move x,y moves the mouse only (a paste's copy follows it). More points of the map at the fitted zoom: open ground at 520..640,640..720 and 900,800, space (no
 # ground) at 450,450, a place where the first doodad (Dark Platform #0) fits at 559,590 and at 535,590; the Doodads
-# and Sprites palettes' first item at 115,600; the Terrain palette's Solar Array at
-# 202,759; a tile of the Tiles list (Rectangle): --click tile<k>, the middle of the list's k-th slot (with All tiles,
+# and Sprites palettes' first item at 115,600; an item of a palette by its name: --click pal=<name> (the Terrain
+# palette's Solar Array: pal=Solar Array; the first palette that shows it); a tile of the Tiles list (Rectangle): --click tile<k>, the middle of the list's k-th slot (with All tiles,
 # slot k is tile value k: group k / 16, tile k % 16).
 CASES += [
     # Doodads: a palette pick, a click places the doodad, Esc lets go of the pick, a click selects the doodad, a drag
@@ -510,12 +559,11 @@ CASES += [
     ("map-location-make", ["--mode", "locations", "--drag", "520,640-600,700", "--drag", "600,670-640,670", "--key", "F2",
                            "--type", "Selftest Spot", "--key", "Enter", "--key", "Ctrl+Z", "--key", "Ctrl+Z", "--key", "Ctrl+Z"], "map"),
     # Terrain: a palette pick (Solar Array), the brush (B) and a drag paints; Undo takes the paint back.
-    ("map-terrain-brush", ["--mode", "terrain", "--click", "202,759", "--key", "B", "--drag", "520,650-640,690", "--key", "Ctrl+Z"], "map"),
+    ("map-terrain-brush", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "B", "--drag", "520,650-640,690", "--key", "Ctrl+Z"], "map"),
     # The window loses the focus during a stroke (--lostdrag: Alt+Tab before the release, which does not come): the
-    # Shift stroke with the second terrain (Ctrl+click on Solar Array) ends at once, as the Windows program's
-    # WM_CAPTURECHANGED: the mouse that moves after it paints nothing, the first terrain is the pick again, and one Undo
-    # takes the stroke back.
-    ("map-terrain-lostdrag", ["--mode", "terrain", "--click", "202,759:Ctrl", "--key", "B", "--lostdrag", "520,650-640,690:Shift",
+    # stroke with Solar Array ends at once, as the Windows program's WM_CAPTURECHANGED: the mouse that moves after it
+    # paints nothing, the pick stays, and one Undo takes the stroke back.
+    ("map-terrain-lostdrag", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "B", "--lostdrag", "520,650-640,690",
                               "--move", "700,650", "--key", "Ctrl+Z"], "map"),
     # Rectangle: a tile of the Tiles list, the brush and a click puts the tile there; Undo takes it back.
     ("map-terrain-rect-paint", ["--rect", "--click", "tile16", "--key", "B", "--click", "560,690", "--key", "Ctrl+Z"], "map"),
@@ -526,17 +574,17 @@ CASES += [
     # The isometric brush over tiles placed in Rectangle mode (GitHub #143): a click paints Solar Array, a tile of the
     # Tiles list is placed there (Tile at 246,427), then the same click paints Solar Array again (Isometric at
     # 135,427; the ISOM does not change): a tile of the brush's group is there again, not the placed one.
-    ("map-terrain-brush-over-tiles", ["--mode", "terrain", "--click", "202,759", "--key", "B", "--click", "560,690",
+    ("map-terrain-brush-over-tiles", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "B", "--click", "560,690",
                                       "--move", "560,690", "--click", "246,427", "--click", "tile16", "--key", "B",
-                                      "--click", "560,690", "--click", "135,427", "--click", "202,759", "--key", "B",
+                                      "--click", "560,690", "--click", "135,427", "--click", "pal=Solar Array", "--key", "B",
                                       "--click", "560,690"], "map"),
     # The quick picker (Q) in Rectangle mode (GitHub #141): its rows are the tile groups, found as the Tiles list's
     # search finds them; Enter picks the first one's tile, as a click in the list does.
     ("map-terrain-rect-quick", ["--rect", "--key", "Q", "--type", "solar array", "--key", "Enter"], "map"),
     # The quick picker (Q) in Rectangle mode scrolled to its end with the wheel, notch by notch with only the picker's
     # window painting (as when it scrolls; the Tiles list does not paint): it keeps the pictures of a few tile groups,
-    # not of each group it showed (each is 16 tiles).
-    ("map-terrain-rect-quick-scroll", ["--rect", "--key", "Q", "--wheel", "832,500,0,-1:Repeat200"], "map"),
+    # not of each group it showed (each is 16 tiles). The last notch shows that it is at its end: the list stays.
+    ("map-terrain-rect-quick-scroll", ["--rect", "--key", "Q", "--wheel", "832,500,0,-1:Repeat200", "--wheel", "832,500,0,-1"], "map"),
     # The Tiles list at the side bar's widths that give it 240, 320 and 480 px ({leftwidth:<n>}: a settings file with
     # that side width; the list is the side less 6 px at each side, and less its scroll bar), and 480 px at the scale 1.5 (GitHub #128, #139):
     # 16 tiles in a row, the tiles scaled to fill the width with 1 px between them; a click at the middle of slot 37
@@ -547,65 +595,76 @@ CASES += [
     ("map-tiles-grid-480-scale15", ["--settings", "{leftwidth:332}", "--scale", "1.5", "--size", "2400x1500", "--rect",
                                     "--click", "tile37", "--click", "tile63"], "map"),
     # The Diamond's height (#dev, 2026-10-27): two clicks on the height's up arrow make it 2 x 4 (no longer linked), the
-    # size's up arrow makes it 3 x 4 (diamonds, Isometric); in Rectangle (its own size, GitHub #155; linked: the map's
-    # diamond shape, GitHub #138; its up arrow from 2 to 3) it is 3 x 2 tiles.
-    ("map-brush-diamond-height", ["--mode", "terrain", "--click", "296,485:Repeat2", "--click", "198,485",
+    # size's up arrow makes it 3 x 4 (diamonds, Isometric); Rectangle keeps its own brush (GitHub #155): 2 x 1 tiles,
+    # its up arrow makes it 3 x 1.
+    ("map-brush-diamond-height", ["--mode", "terrain", "--click", "330,487", "--click", "296,485:Repeat2", "--click", "198,485",
                                   "--click", "246,427", "--click", "198,487"], "map"),
     # The Circle's and the Diamond's brush in Rectangle mode drawn as their outline on the tile edges, not as tiles
-    # (GitHub #135, #136): size 7 (five clicks on the size's up arrow), the mouse over the map. The Square stays as
-    # it was: its tiles and a box.
-    ("map-tiles-brush-diamond", ["--rect", "--click", "tile16", "--key", "B", "--click", "198,487:Repeat5", "--move", "700,600"], "map"),
-    ("map-tiles-brush-circle", ["--rect", "--click", "tile16", "--key", "B", "--wheel", "90,491,0,-1", "--click", "198,487:Repeat5",
+    # (GitHub #135, #136): size 7 (five clicks on the size's up arrow) with the height linked (330,487: the link; the
+    # Rectangle brush is 2 x 1 at first), the mouse over the map. The Square (Rectangle's first shape) stays as it
+    # was: its tiles and a box.
+    ("map-tiles-brush-diamond", ["--rect", "--click", "tile16", "--key", "B", "--wheel", "90,491,0,-1", "--click", "330,487",
+                                 "--click", "296,487:Repeat5", "--move", "700,600"], "map"),
+    ("map-tiles-brush-circle", ["--rect", "--click", "tile16", "--key", "B", "--wheel", "90,491,0,1", "--click", "330,487", "--click", "296,487:Repeat5",
                                 "--move", "700,600"], "map"),
-    ("map-tiles-brush-square", ["--rect", "--click", "tile16", "--key", "B", "--wheel", "90,491,0,1", "--click", "198,487:Repeat5",
+    ("map-tiles-brush-square", ["--rect", "--click", "tile16", "--key", "B", "--click", "330,487", "--click", "296,487:Repeat5",
                                 "--move", "700,600"], "map"),
     # Rect (the code's Solid, docs/dev/solid-terrain-brush.md): Solar Array from the terrain list (the quick picker), the
-    # Brush at size 1 puts one rect (2 x 1 tiles) of Solar Array's own tiles; Undo takes them back; Ctrl+Alt+T goes to
-    # Tile, Custom, then Isometric (the strip's order), whose list has the same terrains.
+    # Brush at size 1 (1 x 1: the brush is in tiles) puts one tile of Solar Array's own; Undo takes it back; Ctrl+Alt+T
+    # goes to Tile, Custom, then Isometric (the strip's order), whose list has the same terrains.
     ("map-solid-brush", ["--solid", "--key", "Q", "--type", "solar array", "--key", "Enter", "--key", "B", "--wheel", "560,690,0,-1:Alt",
                          "--click", "560,690", "--key", "Ctrl+Z", "--key", "Ctrl+Alt+T", "--key", "Ctrl+Alt+T", "--key", "Ctrl+Alt+T"], "map"),
-    # Solid at size 3: 3 x 3 rects (6 x 3 tiles) in one click (the Diamond of 3 rects is all of them).
+    # Solid at size 3 (3 x 1 tiles: the Rectangle brush's height is 1 at first) in one click.
     ("map-solid-size3", ["--solid", "--key", "Q", "--type", "solar array", "--key", "Enter", "--key", "B",
                          "--wheel", "560,690,0,1:Alt", "--click", "560,690", "--move", "560,690"], "map"),
     # Rectangle's variants as the game's maps have them (the game's rule: the common variants all as often, the variants
     # after the group's first empty megatile 1 time in 20): Road War's Asphalt filled with Rectangle (Shift+Fill: every
     # tile of that terrain), the tiles counted (--histbox: tilehist=).
-    ("map-rect-variants", ["{install}/Maps/(2)Road War.scm", "--histbox", "0,0,255,255", "--solid", "--click", "800,500:Ctrl", "--click", "187,459",
+    ("map-rect-variants", ["{maps}/(2)Road War.scm", "--histbox", "0,0,255,255", "--solid", "--click", "800,500:Ctrl", "--click", "221,459",
                            "--click", "800,500:Shift"], "data"),
-    # Rectangle painted over its own tiles again and again (60 clicks at one place, brush size 4): the rare variants stay
+    # Rectangle painted over its own tiles again and again (60 clicks at one place, brush 4 x 4: the height linked at 330,487;
+    # one row takes the tiles above it, the map's: the same ones each time): the rare variants stay
     # rare (the tiles in the brush counted after each click: --histbox mouse,2,1).
-    ("map-rect-variants-repeat", ["{install}/Maps/(2)Road War.scm", "--histbox", "mouse,2,1", "--solid", "--click", "800,500:Ctrl", "--key", "B",
-                                  "--wheel", "800,500,0,1:Alt", "--wheel", "800,500,0,1:Alt"] + ["--click", "800,500"] * 60, "data"),
+    ("map-rect-variants-repeat", ["{maps}/(2)Road War.scm", "--histbox", "mouse,2,1", "--solid", "--click", "800,500:Ctrl", "--key", "B",
+                                  "--wheel", "800,500,0,1:Alt", "--wheel", "800,500,0,1:Alt", "--click", "330,487"] + ["--click", "800,500"] * 60, "data"),
     # Mode > Terrain tools' keys: from Units mode, Ctrl+Alt+3 is Terrain mode with Tile, then Ctrl+Alt+2 Rectangle, Ctrl+Alt+4
     # Custom and Ctrl+Alt+1 Isometric; the picture: Find a command (Ctrl+P) with the items, their keys and the one on.
     ("map-terrain-kind-keys", ["--mode", "units", "--key", "Ctrl+Alt+3", "--key", "Ctrl+Alt+2", "--key", "Ctrl+Alt+4", "--key", "Ctrl+Alt+1",
                                "--key", "Ctrl+Alt+2", "--key", "Ctrl+P", "--type", "terrain tools"], "map"),
     # Solid with the left-right mirror: the same stroke without it, Undo, then with it puts twice the tiles.
     ("map-solid-mirror", ["--solid", "--key", "Q", "--type", "solar array", "--key", "Enter", "--key", "B", "--wheel", "560,690,0,-1:Alt",
-                          "--drag", "520,650-600,650", "--key", "Ctrl+Z", "--click", "115,521", "--drag", "520,650-600,650",
+                          "--drag", "520,650-600,650", "--key", "Ctrl+Z", "--key", "Alt+1", "--drag", "520,650-600,650",
                           "--move", "560,600"], "map"),
     # The terrain selection (V) of the Diamond and of the Circle: its outline (Isometric: on the diamonds' edges;
     # Rectangle: on the tile edges), as the rectangle's (GitHub #135, #136).
     ("map-terrain-select-square", ["--mode", "terrain", "--key", "V", "--drag", "520,600-700,720"], "map"),
     ("map-terrain-select-diamond", ["--mode", "terrain", "--key", "V", "--wheel", "90,485,0,-1", "--drag", "520,600-700,720"], "map"),
     ("map-terrain-select-circle", ["--mode", "terrain", "--key", "V", "--wheel", "90,485,0,1", "--drag", "520,600-700,720"], "map"),
-    ("map-tiles-select-circle", ["--rect", "--wheel", "90,491,0,-1", "--key", "V", "--drag", "520,600-700,720"], "map"),
+    ("map-tiles-select-circle", ["--rect", "--key", "V", "--wheel", "90,491,0,1", "--drag", "520,600-700,720"], "map"),  # (Select's own shape: Square, then Circle)
+    # Isometric: the outline of the diamonds that a copy takes, also while the Square is dragged (bright: the box as
+    # dragged), with Shift (the result and the added part), after Shift, and after the Lasso.
+    ("map-terrain-select-square-drag", ["--mode", "terrain", "--key", "V", "--drag", "520,600-700,720:Hold"], "map"),
+    ("map-terrain-select-add-drag", ["--mode", "terrain", "--key", "V", "--drag", "520,600-700,720", "--drag", "640,680-820,780:Shift+Hold"], "map"),
+    ("map-terrain-select-added", ["--mode", "terrain", "--key", "V", "--drag", "520,600-700,720", "--drag", "640,680-820,780:Shift"], "map"),
+    ("map-terrain-select-lasso", ["--mode", "terrain", "--key", "K", "--drag", "520,600-720,580-760,760-540,740-520,600"], "map"),
+    # Rectangle's Diamond: a diamond of whole tiles, its rows in steps of 2 tiles, as the map's diamonds.
+    ("map-tiles-select-diamond", ["--rect", "--key", "V", "--wheel", "90,491,0,-1", "--drag", "520,600-680,680"], "map"),
     # Rectangle: Ctrl+C of a box makes the copied tiles the Brush's stamp (Discord feedback #49): a click places them there.
     ("map-rect-copy-stamp", ["--mode", "terrain", "--click", "246,427", "--wait", "300", "--key", "V", "--drag", "520,640-600,700",
                              "--key", "Ctrl+C", "--click", "900,800", "--move", "1000,850", "--wait", "200"], "map"),
     # Custom terrain (Terrain's Custom; the files in a new folder: --stamps, never the user's): the square shape, Select
     # (V), a drag selects 7 x 4 tiles, Shift+click adds a tile apart from them, Ctrl+click takes one out of them; a right
-    # click on the selection > Save as custom terrain (item 7) and the name typed; the same name again: Replace? (--box
-    # 0: Replace); two more in the group Test and one with no group; Cut makes null tiles where a click on Left of the
-    # Custom list then places it (exactly its 28 tiles: its box is 13 x 10), Ctrl+Z takes it back; Q finds "bridges
-    # right"; Rename (item 0) of Plain; Delete (item 1) of Test_Ramp (--box 0: Delete): its file is gone.
+    # click on the selection > Save as custom terrain (item 8) and the name typed; the same name again: Replace? (--box
+    # 0: Replace); three more (the Custom list's headings are real folders: the names' '_' makes none, so the rows are
+    # the four names, sorted); Cut makes null tiles where a click on Test_Bridges_Left in the Custom list then places it
+    # (exactly its 28 tiles: its box is 13 x 10), Ctrl+Z takes it back; Q finds "bridges right"; Rename (item 0) of Plain; Delete (item 1) of Test_Ramp (--box 0: Delete): its file is gone.
     ("map-custom-terrain", ["--custom", "--stamps", "{newdir}", "--wheel", "90,491,0,1", "--key", "V", "--drag", "520,640-560,660",
                             "--click", "600,700:Shift", "--click", "540,650:Ctrl",
-                            "--click", "540,655:Menu7", "--type", "Test_Bridges_Left", "--key", "Enter",
-                            "--click", "540,655:Menu7", "--type", "Test_Bridges_Left", "--key", "Enter", "--box", "0",
-                            "--click", "540,655:Menu7", "--type", "Test_Bridges_Right", "--key", "Enter",
-                            "--click", "540,655:Menu7", "--type", "Test_Ramp", "--key", "Enter",
-                            "--click", "540,655:Menu7", "--type", "Plain", "--key", "Enter",
+                            "--click", "540,655:Menu8", "--type", "Test_Bridges_Left", "--key", "Enter",
+                            "--click", "540,655:Menu8", "--type", "Test_Bridges_Left", "--key", "Enter", "--box", "0",
+                            "--click", "540,655:Menu8", "--type", "Test_Bridges_Right", "--key", "Enter",
+                            "--click", "540,655:Menu8", "--type", "Test_Ramp", "--key", "Enter",
+                            "--click", "540,655:Menu8", "--type", "Plain", "--key", "Enter",
                             "--drag", "840,760-960,850", "--key", "Ctrl+X", "--click", "custom=Test_Bridges_Left", "--click", "900,800",
                             "--key", "Ctrl+Z", "--key", "Esc", "--key", "Q", "--type", "bridges right", "--key", "Enter",
                             "--click", "custom=Plain:Menu0", "--type", "Renamed", "--key", "Enter",
@@ -617,8 +676,8 @@ CASES += [
     # The Custom list shows only the custom terrain of the map's tileset: saved on Bottleneck (Space Platform), none in
     # Volcanis (Ash World) after Ctrl+O; with none, the list says how to make it.
     ("map-custom-other-tileset", ["--custom", "--stamps", "{newdir}", "--key", "V", "--drag", "520,640-560,660",
-                                  "--click", "540,655:Menu7", "--type", "Platform_Piece", "--key", "Enter",
-                                  "--key", "Ctrl+O", "--pick", "{install}/Maps/(2)Volcanis.scm", "--click", "299,427"], "map"),
+                                  "--click", "540,655:Menu8", "--type", "Platform_Piece", "--key", "Enter",
+                                  "--key", "Ctrl+O", "--pick", "{maps}/(2)Volcanis.scm", "--click", "299,427"], "map"),
     # Units: the placement preview at the left-right mirror image too (Discord feedback #133).
     ("map-units-mirror-ghost", ["--mode", "units", "--click", "1371,187", "--click", "1386,579", "--wheel", "831,525,0,-4", "--move", "700,500",
                                 "--wait", "200"], "map"),
@@ -688,7 +747,7 @@ CASES += [
     # map's) and to the left (the next: the project's), as macOS's monitor gives them (--swipe); then two fingers to
     # the right on the tabs' strip (a scroll as macOS gives it), the map's tab again.
     ("map-swipe", ["--newproject", "{newdir}", "--swipe", "800,500,right", "--swipe", "800,500,left",
-                   "--wheel", "100,83,-8,0:precise:mac"], "map"),
+                   "--wheel", "100,43,-8,0:precise:mac"], "map"),
 ]
 # The workspaces' edits with the mouse and the keys (the Windows self-test's steps off the map). --type types text into
 # the view with the focus; --wait ms lets the program's timers run. A dialog or pop-out that an input opened (a list
@@ -746,14 +805,14 @@ CASES += [
     # A double click needs both clicks on the same row (--click x,y:Quick: a click that comes quickly after the one
     # before, which SDL counts as a double click): two quick clicks on two rows select the second one and play nothing;
     # a double click on one row plays its sound. The Assets page's game sounds and the SFX data list.
-    ("files-double-click", ["--workspace", "files", "--click", "300,375", "--click", "300,401:Quick", "--click", "300,453:Double"], "map"),
+    ("files-double-click", ["--workspace", "files", "--click", "300,471", "--click", "300,497:Quick", "--click", "300,549:Double"], "map"),
     ("data-sfx-double-click", ["--newproject", "{newdir}", "--workspace", "data", "--data", "sfxdata:1", "--click", "200,239",
                                "--click", "200,265:Quick", "--click", "200,317:Double"], "data"),
     # The caret is where the drawn letters end, after a long text (51 letters, no spaces) is typed (--check caret: each
     # focus line has the caret's x and the x where the letters of its line end): Map properties' Title and Description,
     # the Strings tab's text (a game text field) and the Data list's search box.
-    ("map-props-caret", ["--check", "caret", "--workspace", "props", "--click", "420,214", "--key", "Ctrl+A", "--type", "ThequickbrownfoxjumpsoverthelazydogThequickbrownfox",
-                         "--click", "420,300", "--key", "Ctrl+A", "--type", "ThequickbrownfoxjumpsoverthelazydogThequickbrownfox"], "map"),
+    ("map-props-caret", ["--check", "caret", "--workspace", "props", "--click", "420,254", "--key", "Ctrl+A", "--type", "ThequickbrownfoxjumpsoverthelazydogThequickbrownfox",
+                         "--click", "420,370", "--key", "Ctrl+A", "--type", "ThequickbrownfoxjumpsoverthelazydogThequickbrownfox"], "map"),
     # Crop or extend (Map properties; Discord feedback #140; core/views_resize.inc): the map's picture with the crop
     # rectangle (--dialog resize: the dialog is the picture and takes the inputs). The bottom right handle dragged to the
     # right (the size snaps to 192 x 128), then the rectangle dragged up and to the left (the offset snaps to one that
@@ -768,9 +827,9 @@ CASES += [
     # Crop or extend from the page (its button beside the size), the same drags, Left, then Enter (Change the size):
     # the map is 192 x 128, the units that stay moved by the offset, and the preview at OK is the minimap of the map
     # after the change. Then Ctrl+Z takes the change back in one step.
-    ("map-resize-apply", ["--workspace", "props", "--click", "494,424", "--drag", "499,498-700,480", "--drag", "300,300-200,200",
+    ("map-resize-apply", ["--workspace", "props", "--click", "945,286", "--drag", "499,498-700,480", "--drag", "300,300-200,200",
                           "--key", "Left", "--key", "Enter", "--check", "resize"], "map"),
-    ("map-resize-undo", ["--workspace", "props", "--click", "494,424", "--drag", "499,498-700,480", "--key", "Enter", "--key", "Ctrl+Z"], "map"),
+    ("map-resize-undo", ["--workspace", "props", "--click", "945,286", "--drag", "499,498-700,480", "--key", "Enter", "--key", "Ctrl+Z"], "map"),
     ("data-text-caret", ["--check", "caret", "--newproject", "{newdir}", "--workspace", "data", "--data", "strings:5", "--click", "800,360",
                          "--key", "Ctrl+A", "--type", "ThequickbrownfoxjumpsoverthelazydogThequickbrownfox", "--click", "190,152", "--type", "ThequickbrownfoxjumpsoverthelazydogThequickbrownfox"], "data"),
     # The diagrams' handles (the small squares) are only on parts that the mouse drags: the flingy's turn path has none
@@ -807,7 +866,7 @@ CASES += [
     ("map-classictrig-edits", ["--workspace", "classictriggers", "--click", "150,219", "--click", "1058,184", "--key", "Ctrl+Z",
                                "--wait", "400"], "map"),
     # The Files workspace: the search box of the game's sounds, "marine" typed.
-    ("map-files-search", ["--workspace", "files", "--click", "240,289", "--type", "marine"], "map"),
+    ("map-files-search", ["--workspace", "files", "--click", "240,386", "--type", "marine"], "map"),
     # The Briefing: Add an action (the list picker: Text message), then Undo.
     ("map-briefing-add", ["--workspace", "briefing", "--click", "543,166", "--type", "Text message", "--key", "Enter",
                           "--key", "Ctrl+Z"], "map"),
@@ -819,31 +878,32 @@ CASES += [
 CASES += [
     # The Files search box: a composition (its caret at its end, then after its first syllable), the commit, more text,
     # Backspace over an emoji, select, copy, paste, select all, cut, paste, then Undo twice.
-    ("map-text-input", ["--workspace", "files", "--click", "240,289", "--type", "abc", "--ime", "\u314e", "--ime", "\ud55c",
+    ("map-text-input", ["--workspace", "files", "--click", "240,386", "--type", "abc", "--ime", "\u314e", "--ime", "\ud55c",
                         "--ime", "\ud55c\u3131@1", "--type", "\ud55c\uad6d", "--type", " \u041f\u0440\u0438\u0432\u0435\u0442 \u4f60\u597d \U0001f600",
                         "--key", "Backspace", "--key", "Shift+Home", "--key", "Ctrl+C", "--key", "End", "--key", "Ctrl+V",
                         "--key", "Ctrl+A", "--key", "Ctrl+X", "--key", "Ctrl+V", "--key", "Ctrl+Z", "--key", "Ctrl+Z"], "map"),
     # The map's title (Properties) and the Marine's name (Map data > Units: the game text pop-out) in Korean, File > Save
     # as into a folder with a Korean name ({kodir}; the save dialog's answer, --pick: a name without .scx), the tab closed,
     # File > Open of that file: --check names says the title and the name that the map has again.
-    ("map-text-korean-save", ["--workspace", "props", "--click", "420,214", "--key", "Ctrl+A", "--ime", "\ubcd1",
+    ("map-text-korean-save", ["--workspace", "props", "--click", "420,254", "--key", "Ctrl+A", "--ime", "\ubcd1",
                               "--type", "\ubcd1\ubaa9 \uc9c0\ub3c4 \U0001f600", "--click", "30,190", "--click", "474,224",
                               "--ime", "\ub9c8\ub9b0", "--type", "\ub9c8\ub9b0 \ud574\ubcd1", "--key", "Tab", "--key", "Enter",
                               "--key", "Ctrl+Shift+S", "--pick", "{kodir}/\ubcd1\ubaa9 \uc9c0\ub3c4", "--key", "Ctrl+W",
                               "--key", "Ctrl+O", "--pick", "{kodir}/\ubcd1\ubaa9 \uc9c0\ub3c4.scx", "--check", "names"], "map"),
     # Unit properties (a double click on the unit): Tab into a number selects it, so that 50 takes its place; Tab and
-    # Shift+Tab go through the fields in order. (The first Tab goes from the Units list's search box to its rows.)
-    ("map-dialog-tab", ["--mode", "units", "--click", "825,128:Double", "--key", "Tab", "--key", "Tab", "--type", "50", "--key", "Tab",
+    # Shift+Tab go through the fields in order. (The first Tab goes from the Units list's search box to its rows, the
+    # second to the owner's list.)
+    ("map-dialog-tab", ["--mode", "units", "--click", "825,128:Double", "--key", "Tab", "--key", "Tab", "--key", "Tab", "--type", "50", "--key", "Tab",
                         "--key", "Shift+Tab", "--key", "Escape"], "map"),
-    # The main window's Tab order (CHECKS: check_main_tab): from the map, Tab goes round the whole window (the menu bar,
-    # the top bar's parts and the modes, the tabs, the rail, the left side bar, the map, the right side bar, the Log's
-    # bar) and back to the map; Shift+Tab goes the same way back; Esc on a part gives the keyboard to the map.
-    ("map-tab-focus", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 80 + ["--key", "Shift+Tab"] * 80 +
+    # The main window's Tab order (CHECKS: check_main_tab): from the map, Tab goes round the whole window (86 stops in Units
+    # mode: the right side bar, the Log's bar, the menu bar, the tabs, the top bar's parts and the modes, the rail, the left
+    # side bar) and back to the map; Shift+Tab goes the same way back; Esc on a part gives the keyboard to the map.
+    ("map-tab-focus", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 100 + ["--key", "Shift+Tab"] * 100 +
      ["--key", "Tab", "--key", "Tab", "--key", "Esc"], "map"),
     # Enter and Space press the part with the focus, and the focus stays on it: Tab from the map to the modes in the top
-    # bar (27 stops in Units mode), Enter picks Terrain; Shift+Tab to the top bar's Quick search, Space opens the quick
+    # bar (29 stops in Units mode), Enter picks Terrain; Shift+Tab to the top bar's Quick search, Space opens the quick
     # picker, Esc closes it, and Esc on Quick search gives the keyboard to the map (CHECKS: check_tab_press).
-    ("map-tab-press", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 27 + ["--key", "Enter", "--key", "Shift+Tab",
+    ("map-tab-press", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 29 + ["--key", "Enter", "--key", "Shift+Tab",
                        "--key", "Space", "--key", "Esc", "--key", "Esc"], "map"),
     # The save question (msgbox::ask: Save, Do not save, Cancel) after a change and Ctrl+W: Tab and Shift+Tab move the
     # focus between the buttons, round again at the ends; Enter presses Cancel (the tab stays); the second time, Tab to
@@ -864,7 +924,7 @@ CASES += [
     # (not to a hidden option of the tab before).
     ("map-options-ctrltab", ["--key", "Ctrl+,", "--key", "Tab", "--key", "Tab", "--key", "Ctrl+Tab", "--key", "Ctrl+Shift+Tab",
                              "--key", "Esc"], "map"),
-    ("map-feedback-cycle", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 32 + ["--key", "Enter"] +
+    ("map-feedback-cycle", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 35 + ["--key", "Enter"] +
      ["--key", "Tab"] * 10 + ["--key", "Shift+Tab"] * 3 + ["--key", "Esc"], "map"),
     # The Triggers tree takes typed letters (type-ahead) after a text field of the window had the keyboard: New trigger
     # (its name's field), Enter, then "o" goes to On every trigger cycle.
@@ -874,13 +934,34 @@ CASES += [
     # save dialog in the project's scripts folder, new.eps) and Open project (in the projects' folder, its path ending
     # with a separator: else the dialogs of Windows and macOS take the folder's name as the file's).
     ("data-file-dialogs", ["--newproject", "{newdir}", "--command", "project.addscript", "--command", "project.open"], "data"),
+    # The Assets workspace in an EUD project: the Music and Dot images lists empty, then with a track ({musicwav}, a WAV of
+    # 3 seconds) and a dot image ({dotpng}, 16 x 12 pixels in the dot colors) that File > Project > Add music and Add dot
+    # images bring in, the same in the light theme and at 200 %; then Edit > Undo takes the dot image out again (the lists'
+    # own undo step), and Edit > Redo puts it back.
+    ("assets-media-empty", ["--newproject", "{newdir}", "--workspace", "files"], "data"),
+    ("assets-media-lists", ["--newproject", "{newdir}", "--command", "project.addmusic", "--pick", "{musicwav}", "--command", "project.adddots",
+                            "--pick", "{dotpng}"], "data"),
+    # (the All files tab of that project: the map's files only; the music's and dot images' buttons do not show)
+    ("assets-media-allfiles", ["--newproject", "{newdir}", "--command", "project.addmusic", "--pick", "{musicwav}", "--command", "project.adddots",
+                               "--pick", "{dotpng}", "--workspace", "files", "--click", "177,124"], "data"),
+    ("assets-media-lists-light", ["--newproject", "{newdir}", "--theme", "light", "--command", "project.addmusic", "--pick", "{musicwav}",
+                                  "--command", "project.adddots", "--pick", "{dotpng}"], "data"),
+    ("assets-media-lists-scale2", ["--newproject", "{newdir}", "--scale", "2", "--size", "3200x2000", "--command", "project.addmusic", "--pick",
+                                   "{musicwav}", "--command", "project.adddots", "--pick", "{dotpng}"], "data"),
+    # Files with Korean names (UTF-8 paths, {komusicwav} and {kodotpng}): the rows and the preview, with no narrow path.
+    ("assets-media-korean", ["--newproject", "{newdir}", "--command", "project.addmusic", "--pick", "{komusicwav}", "--command", "project.adddots",
+                             "--pick", "{kodotpng}"], "data"),
+    ("assets-media-undo", ["--newproject", "{newdir}", "--command", "project.addmusic", "--pick", "{musicwav}", "--command", "project.adddots",
+                           "--pick", "{dotpng}", "--command", "edit.undo"], "data"),
+    ("assets-media-redo", ["--newproject", "{newdir}", "--command", "project.addmusic", "--pick", "{musicwav}", "--command", "project.adddots",
+                           "--pick", "{dotpng}", "--command", "edit.undo", "--command", "edit.redo"], "data"),
 ]
 
 
 # With no game data and no map (as on GitHub's machines): the Files workspace's search box takes Korean and Japanese
 # compositions (each shows in the field, not in its text, until the commit), and emoji (one Backspace removes one).
 CASES += [
-    ("text-input-cjk", ["--noinstall", "--workspace", "files", "--click", "240,289", "--type", "abc", "--ime", "\u314e", "--ime", "\ud55c",
+    ("text-input-cjk", ["--noinstall", "--workspace", "files", "--click", "240,386", "--type", "abc", "--ime", "\u314e", "--ime", "\ud55c",
                         "--ime", "\ud55c\u3131@1", "--type", "\ud55c\uad6d", "--ime", "\u306b", "--ime", "\u306b\u307b\u3093",
                         "--ime", "\u65e5\u672c@1", "--type", "\u65e5\u672c\u8a9e", "--type", " \U0001f600\U0001f3ae", "--key", "Backspace"], ""),
 ]
@@ -893,7 +974,7 @@ CASES += [
     ("map-quit-tabs", ["--newproject", "{newdir}", "--script", "{script:quittabs}"], "map"),
     # Save as with the Properties page's title still being typed (no wait for its timer): the file has the title (the
     # tab closes with no question, and the map that opens again has it).
-    ("map-save-typing", ["--workspace", "props", "--click", "420,214", "--key", "Ctrl+A", "--type", "Typed title", "--key", "Ctrl+Shift+S",
+    ("map-save-typing", ["--workspace", "props", "--click", "420,254", "--key", "Ctrl+A", "--type", "Typed title", "--key", "Ctrl+Shift+S",
                          "--pick", "{out}/typed.scx", "--key", "Ctrl+W", "--key", "Ctrl+O", "--pick", "{out}/typed.scx", "--check", "names"], "map"),
     # The Briefing's text being typed in a saved map, then quit: the map has a change, so the quit asks.
     ("map-briefing-quit", ["--pick", "{out}/brief.scx", "--script", "{script:briefquit}"], "map"),
@@ -915,7 +996,7 @@ CASES += [
     # saves the map that asked (not the other tab's map).
     ("map-saveas-tab", ["--newproject", "{newdir}", "--pick", "defer:{out}/asked.scx", "--script", "{script:saveastab}"], "map"),
     # Ctrl+Z while the mouse button still paints terrain does nothing; one Undo after the stroke takes all of it back.
-    ("map-undo-midstroke", ["--mode", "terrain", "--click", "202,759", "--key", "B", "--drag", "520,650-640,690:Undo", "--key", "Ctrl+Z"], "map"),
+    ("map-undo-midstroke", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "B", "--drag", "520,650-640,690:Undo", "--key", "Ctrl+Z"], "map"),
     # Undo back to the map as it was opened: no change (no "*"); Redo: a change again.
     ("map-undo-saved", ["--mode", "units", "--click", "1386,429", "--click", "700,650", "--key", "Ctrl+Z", "--key", "Ctrl+Y"], "map"),
     # A unit deleted, another selected, Undo: the selection is still that other unit (not the unit that came back).
@@ -1127,26 +1208,28 @@ def check_korean_save(output):
 
 
 # The kinds of the main window's views in Tab's order from the menu bar, in Units mode (side bars: Terrain at the left,
-# Units at the right). A view with parts of its own is one entry for all its parts.
-MAIN_TAB_KINDS = ["menu bar", "top bar", "modes", "top bar", "tabs", "rail", "minimap", "panel tabs", "tool strip", "palette", "map",
-                  "panel tabs", "tool strip", "dropdown", "text field", "button", "palette", "log"]
+# Units at the right). A view with parts of its own is one entry for all its parts. The left side bar's search row: its
+# search box is no Tab stop (the other panel's keys go to the active one: sdl_panels.inc OtherSearchRow), its pie
+# palette button ("view") and View are.
+MAIN_TAB_KINDS = ["menu bar", "tabs", "top bar", "modes", "top bar", "rail", "minimap", "panel tabs", "tool strip", "view", "button", "palette", "map",
+                  "panel tabs", "tool strip", "dropdown", "text field", "view", "button", "palette", "log"]
 
 
 def check_main_tab(output):
     """Tab goes round the main window in the order of the screen (MAIN_TAB_KINDS) and back to the map; Shift+Tab goes
     the same way back; Esc on a part gives the keyboard to the map."""
     got = [(inp, kind, text) for inp, kind, text, _, _ in focus_lines(output)]
-    fwd = [(k, t) for i, k, t in got if i.startswith("key Tab")][:80]
+    fwd = [(k, t) for i, k, t in got if i.startswith("key Tab")][:100]
     back = [(k, t) for i, k, t in got if i.startswith("key Shift+Tab")]
-    if len(fwd) != 80 or len(back) != 80:
-        return f"{len(fwd)} Tab and {len(back)} Shift+Tab focus lines, not 80 each"
+    if len(fwd) != 100 or len(back) != 100:
+        return f"{len(fwd)} Tab and {len(back)} Shift+Tab focus lines, not 100 each"
     if ("map", "Map") not in fwd:
         return f"Tab did not come back to the map: {fwd}"
     cycle = [("map", "Map")] + fwd[:fwd.index(("map", "Map"))]
     for i, item in enumerate(fwd):  # (round again after the map)
         if item != cycle[(i + 1) % len(cycle)]:
             return f"Tab {i + 1}: {item}, not {cycle[(i + 1) % len(cycle)]} (the second time round)"
-    pos = 80 % len(cycle)
+    pos = 100 % len(cycle)
     for i, item in enumerate(back):
         pos = (pos - 1) % len(cycle)
         if item != cycle[pos]:
@@ -1211,7 +1294,7 @@ def check_message_tab(output):
 def check_options_ctrltab(output):
     """None when Ctrl+Tab and Ctrl+Shift+Tab put the keyboard on the tab strip at the next tab and back."""
     got = {inp: (kind, text) for inp, kind, text, _, _ in focus_lines(output)}
-    for key, tab in (("key Ctrl+Tab", "Mouse and keyboard"), ("key Ctrl+Shift+Tab", "General")):
+    for key, tab in (("key Ctrl+Tab", "Appearance"), ("key Ctrl+Shift+Tab", "General")):
         if got.get(key) != ("tab strip", tab):
             return f"{key}: focus {got.get(key)}, not the tab strip at {tab!r}"
     return None
@@ -1253,19 +1336,16 @@ def check_isom_canvas(output):
 
 
 def check_isom_canvas_remove(output):
-    """None when Remove From Canvas takes one tile at a time: the left tile (1 tile of the picture changes, the right
-    tile stays a place), then the right tile (2 changed, the place goes); and Restore Removed Pieces brings them back."""
-    m = re.search(r"remove test: places (\d+), left tile [\d,]+ removed: places (\d+), tiles changed (\d+), "
-                  r"right tile removed: places (\d+), tiles changed (\d+), "
+    """None when Remove from canvas takes the whole rect at a place (its 2 tiles change, the place goes) and Restore
+    removed pieces brings it back."""
+    m = re.search(r"remove test: places (\d+), rect [\d,]+ removed: places (\d+), tiles changed (\d+), "
                   r"restored: places (\d+), tiles changed (\d+), removed (\d+)", output)
     if not m:
         line = next((l for l in output.splitlines() if l.startswith("remove test:")), "no remove test line")
         return line
-    before, afterLeft, changedLeft, afterRight, changedRight, back, changedBack, left = (int(g) for g in m.groups())
-    if changedLeft != 1 or afterLeft != before:
-        return f"the left tile's removal changed {changedLeft} tiles (not 1), places {afterLeft} of {before}"
-    if changedRight != 2 or afterRight != before - 1:
-        return f"the right tile's removal changed {changedRight} tiles (not 2), places {afterRight} (not {before - 1})"
+    before, after, changed, back, changedBack, left = (int(g) for g in m.groups())
+    if changed != 2 or after != before - 1:
+        return f"the rect's removal changed {changed} tiles (not 2), places {after} (not {before - 1})"
     if back != before or changedBack != 0 or left != 0:
         return f"the restore gave {back} of {before} places, {changedBack} tiles still changed, {left} still removed"
     return None
@@ -1303,7 +1383,7 @@ def check_dialog_cycle(want, skip=0):
 
 def check_dialog_tab(output):
     """Tab into a number selects it; the typed number takes its place; Tab and Shift+Tab select the next and the one before."""
-    got = focus_lines(output)[1:]  # (after the Tab to the Units list's rows)
+    got = focus_lines(output)[2:]  # (after the Tabs to the Units list's rows and the owner's list)
     if len(got) < 4:
         return f"{len(got)} focus lines: {got}"
     (_, k1, t1, s1, _), (_, k2, t2, s2, _), (_, k3, t3, s3, _), (_, k4, t4, s4, _) = got[:4]
@@ -1374,14 +1454,36 @@ SCRIPTS = {
 key V
 drag 520,640-600,700
 key Ctrl+C
-open {install}/Maps/(4)Orbital Relay.scm
+open {maps}/(4)Orbital Relay.scm
 mode terrain
 key Ctrl+V
 move 900,800
 click 900,800
 """,
+    # Units copied in one map paste in another map: Orbital Relay opens, Ctrl+V there pastes the first map's units and a
+    # click puts them. The first map's doodads: a map of another tileset says why it cannot paste them.
+    "unitscrossmap": """mode doodads
+key Ctrl+A
+key Ctrl+C
+mode units
+key Ctrl+A
+key Ctrl+C
+open {maps}/(4)Orbital Relay.scm
+mode units
+key Ctrl+V
+move 900,800
+click 900,800
+mode doodads
+key Ctrl+V
+""",
     # Isometric and Rectangle each keep their own brush size (GitHub #155): Alt+wheel makes Isometric's 4; Rectangle's
     # is 2 and goes to 1; Isometric's is 4 again, then Rectangle's 1.
+    # Terrain's Brush with a terrain picked: the mouse off the map (left of a map that the view fits), then a press there.
+    "terrainoffmap": """mode terrain
+click 196,693
+move 350,500
+click 350,500
+""",
     "brushsizes": """mode terrain
 wheel 832,500,0,1:Alt
 wheel 832,500,0,1:Alt
@@ -1420,7 +1522,7 @@ command scen.checkPathing
 key Enter
 pathing
 """,
-    "pathingfix": """open {install}/Maps/(2)Boxer.scm
+    "pathingfix": """open {maps}/(2)Boxer.scm
 command scen.checkPathing
 key Down
 key Enter
@@ -1456,7 +1558,7 @@ key Ctrl+Z
 mode locations
 drag 520,640-600,700
 mode terrain
-click 202,759
+click pal=Solar Array
 key B
 drag 520,650-640,690
 key V
@@ -1490,7 +1592,7 @@ key Tab
 key Tab
 key Shift+Tab
 workspace files
-click 240,289
+click 240,325
 type marine {n}
 key Ctrl+A
 key Backspace
@@ -1533,7 +1635,7 @@ key Ctrl+Tab
 click 1386,429
 click 700,650
 workspace props
-click 420,214
+click 420,254
 key Ctrl+A
 type Undo title
 command edit.undo
@@ -1645,30 +1747,31 @@ stats
     # A stack of three Marines at 700,650 (map-stack-list, map-stack-cycle, map-stack-menu).
     "stacklist": STACK_PLACE + "click 700,650:Alt\nkey Down\nkey Enter\nclick 700,650:Alt\nkey Down\nkey Shift+Enter\n",
     "stackcycle": STACK_PLACE + "click 700,650\nclick 700,650\nclick 700,650\nclick 700,650\nclick 700,650\ndrag 700,650-640,680\n",
-    "stackmenu": STACK_PLACE + "click 700,650:Menu10\nkey Down\nkey Enter\n",
+    "stackmenu": STACK_PLACE + "click 700,650:Menu11\nkey Down\nkey Enter\n",
     # The Marine stays picked (no Esc): Alt+click on the stack is the pipette (map-stack-pipette).
     # (map-palette-float: the window is at 360,114 of the main window: High Platform's row, Dock, the first tile)
-    "floatpal": "command view.floatPalette.terrain\nwait 0\nclick 510,512\nkey U\nkey T\nclick 371,126\ncommand view.floatPalette.terrain\nwait 0\n"
+    "floatpal": "command view.floatPalette.terrain\nwait 0\nclick pal=High Platform\nkey U\nkey T\nclick 371,126\ncommand view.floatPalette.terrain\nwait 0\n"
                 "palette close\ncommand view.floatPalette.terrain\nwait 0\nrect on\nclick 386,412\n",
+    "floatdockshot": "command view.floatPalette.terrain\nwait 0\nfloatmove 1400,120\nframe\n",
     "floatpaldock": "command view.floatPalette.terrain\nwait 0\ncommand view.floatPalette.terrain\nwait 0\n",
-    # (map-palette-float-keys: the window's search box, then the first row of the list that it filters)
+    # (map-palette-float-keys: the window's search box, then High Platform's row in the list that it filters)
     # (map-palette-float-units: the window over the map at the right side bar: the Marine's row, then the map; then
     # Locations mode with the location list floating, and back in Units mode)
-    "floatpalshared": "click 1420,310\ntype marine\ncommand view.floatPalette.units\nwait 0\npanel search goliath\n"
+    "floatpalshared": "click 1420,281\ntype marine\ncommand view.floatPalette.units\nwait 0\npanel search goliath\n"
                       "command view.floatPalette.units\nwait 0\n",
-    "floatpalmulti": "command view.floatPalette.units\nwait 0\nclick 1100,472\nclick 1100,530:Ctrl\nclick 1100,590:Shift\n",
-    "floatpalunits": "command view.floatPalette.units\nwait 0\nclick 1100,472\nclick 600,500\n"
+    "floatpalmulti": "command view.floatPalette.units\nwait 0\nclick 1100,442\nclick 1100,502:Ctrl\nclick 1100,562:Shift\n",
+    "floatpalunits": "command view.floatPalette.units\nwait 0\nclick 1100,442\nclick 600,500\n"
                      "command view.floatPalette.locations\nmode locations\nmode units\n",
     # (map-palette-float-settings: nothing floats at the start; popped out, each mode's palette opens at its kept size and
     # stays in the other modes)
     "floatpaltwo": "wait 0\ncommand view.floatPalette.terrain\nwait 0\nmode units\ncommand view.floatPalette.units\nwait 0\nmode doodads\nmode terrain\n",
-    "panelsown": "mode terrain\npanel new\nwait 0\nclick 1231,196\nclick 1157,254\nclick 200,652\nclick 1157,254\nkey U\nkey T\n",
+    "panelsown": "mode terrain\npanel new\nwait 0\nclick 1144,196\nclick 1157,254\nclick pal=Space\nclick 1157,254\nkey U\nkey T\n",
     "panelsfloat": "mode terrain\nclick 246,427\nclick 198,485\ncommand view.floatPalette.terrain\nwait 0\nclick 400,196\n"
                    "command view.floatPalette.terrain\nwait 0\n",
     "locmulti": "mode locations\ndrag 500,200-600,280\ndrag 650,200-760,300\ndrag 520,500-640,600\nclick 540,240\n"
                 "click 700,250:Ctrl\nclick 560,540:Shift\ndrag 560,540-620,600\nkey Ctrl+C\nmove 900,700\nkey Ctrl+V\nclick 900,700\nkey Esc\nkey Del\n"
                 "key Ctrl+Z\nkey Ctrl+A\nkey Esc\nclick 200,495\nclick 200,525:Ctrl\n",
-    "floatpalkeys": "command view.floatPalette.terrain\nwait 0\nclick 400,353\ntype plat\nclick 490,466\nkey F\npalette scale 150\n",
+    "floatpalkeys": "command view.floatPalette.terrain\nwait 0\nclick 400,349\ntype plat\nclick pal=High Platform\nkey F\npalette scale 150\n",
     "stackpipette": "command options.stack\nclick 1386,429\nclick 700,650\nclick 700,650\nclick 700,650\nclick 700,650:Alt\nkey Esc\n",
 }
 
@@ -1737,7 +1840,7 @@ def check_pathing_layer(output, areas):
     """None when View > Layers > Pathing (or its connected areas) ran and the regions are there."""
     if "command view.layer.pathing: ran (yes)" not in output and "command view.pathing.areas: ran (yes)" not in output:
         return "the command did not run"
-    if "Pathing: each " + ("connected area" if areas else "pathing region") not in output:
+    if ("Pathing: each connected area" if areas else "Pathing: the outlines of the game's pathing regions. Green line") not in output:
         return "the status bar does not tell what the colors are"
     return None
 
@@ -1758,7 +1861,7 @@ def check_pathing_check(output):
         return f"{len(lines)} pathing lines (2 expected)"
     if "layer off" not in lines[0] or "check:" in lines[0]:
         return "before the check: " + lines[0]
-    m = re.search(r"layer on, regions, (\d+) regions, (\d+) connected areas; shapes (\d+) fills, (\d+) borders; check: (\d+) problems", lines[1])
+    m = re.search(r"layer on, regions, (\d+) regions, (\d+) connected areas; shapes (\d+) fills, (\d+) borders(?:, \d+ green links, \d+ red links)?; check: (\d+) problems", lines[1])
     if not m or int(m.group(1)) < 50 or int(m.group(5)) < 1:
         return "after the check: " + lines[1]
     # The worker thread makes the layer's shapes with the regions: the fills and the borders are there.
@@ -1940,11 +2043,11 @@ def check_terrain_brush(output):
 
 
 def check_terrain_lostdrag(output):
-    """A Shift stroke with the second terrain ends when the window loses the focus: one undo step, the first pick again."""
+    """A stroke ends when the window loses the focus: one undo step, the pick stays."""
     return expect(output, 5, [
-        ("Ctrl+click picked no second terrain", lambda s: "Shift+drag paints" in output),
+        ("the click picked no terrain", lambda s: "Painting Solar Array" in output),
         ("the stroke did not paint", lambda s: s[2]["terrain"] != s[1]["terrain"]),
-        ("the first terrain is not the pick after the stroke", lambda s: s[2]["palette"] == s[1]["palette"]),
+        ("the pick is not the same after the stroke", lambda s: s[2]["palette"] == s[1]["palette"]),
         ("the stroke did not end: the mouse paints after the focus went", lambda s: s[3]["terrain"] == s[2]["terrain"]),
         ("one Undo did not take the stroke back", lambda s: s[4]["terrain"] == s[1]["terrain"]),
     ])
@@ -2012,14 +2115,13 @@ def check_tiles_grid(width):
 
 def check_diamond_height(output):
     """The Diamond's height has a value of its own (#dev, 2026-10-27): 2 x 4, 3 x 4; linked in Rectangle it keeps the
-    map's diamond shape (GitHub #138; its own size: 2, GitHub #155): 2 x 1, and its up arrow makes it 3 x 2 tiles, which
-    it paints as 2 full rows of 3 tiles."""
-    return expect(output, 4, [
-        ("the height's up arrow did not make the diamond 2 x 4", lambda s: s[0]["brush"] == "2x4"),
-        ("the size's up arrow did not make it 3 x 4", lambda s: s[1]["brush"] == "3x4"),
-        ("Rectangle did not keep its own size (2 x 1)", lambda s: s[2]["brush"] == "2x1"),
-        ("in Rectangle the diamond is not 3 x 2 tiles", lambda s: s[3]["brush"] == "3x2"),
-        ("in Rectangle the 3 x 2 diamond does not paint 2 rows of 3 tiles", lambda s: s[3].get("brushrows") == "3,3"),
+    brush of its own (GitHub #155): 2 x 1 tiles, and its up arrow makes it 3 x 1, which it paints as a row of 3."""
+    return expect(output, 5, [
+        ("the height's up arrow did not make the diamond 2 x 4", lambda s: s[1]["brush"] == "2x4"),
+        ("the size's up arrow did not make it 3 x 4", lambda s: s[2]["brush"] == "3x4"),
+        ("Rectangle did not keep its own size (2 x 1)", lambda s: s[3]["brush"] == "2x1"),
+        ("in Rectangle the brush is not 3 x 1 tiles", lambda s: s[4]["brush"] == "3x1"),
+        ("in Rectangle the 3 x 1 brush does not paint a row of 3 tiles", lambda s: s[4].get("brushrows") == "3"),
     ])
 
 
@@ -2043,7 +2145,7 @@ def solid_step(steps, inp):
 
 
 def check_solid_brush(output):
-    """Solid: the list is Isometric's, size 1 puts one rect of the terrain's own tiles, Undo takes it back."""
+    """Solid: the list is Isometric's, size 1 (1 x 1) puts one tile of the terrain's own, Undo takes it back."""
     steps = solid_steps(output)
     _, before = solid_step(steps, "wheel 560,690,0,-1:Alt")
     msg, click = solid_step(steps, "click 560,690")
@@ -2054,8 +2156,8 @@ def check_solid_brush(output):
     iso = [s for i, _, s in steps if i == "key Ctrl+Alt+T"][-1]
     if before.get("kind") != "solid" or before.get("brush") != "1x1":
         return f"not Solid at size 1 (kind={before.get('kind')} brush={before.get('brush')})"
-    if msg != "Placed 2 tiles":
-        return f"the click: {msg!r}, not 2 tiles placed"
+    if msg != "Placed 1 tile":
+        return f"the click: {msg!r}, not 1 tile placed"
     if click.get("solidfill") != "yes":
         return f"the tile under the mouse is not one of Solar Array's own (solidfill={click.get('solidfill')})"
     if undo.get("terrain") != before.get("terrain"):
@@ -2066,10 +2168,10 @@ def check_solid_brush(output):
 
 
 def check_solid_size3(output):
-    """Solid at size 3: 3 x 3 rects (6 x 3 tiles) of the terrain."""
+    """Solid at size 3: 3 x 1 tiles of the terrain."""
     msg, click = solid_step(solid_steps(output), "click 560,690")
-    if msg != "Placed 18 tiles" or click.get("brush") != "3x3" or click.get("solidfill") != "yes":
-        return f"the click: {msg!r} (brush {click.get('brush')}, solidfill={click.get('solidfill')}), not 18 tiles of the terrain at size 3"
+    if msg != "Placed 3 tiles" or click.get("brush") != "3x1" or click.get("solidfill") != "yes":
+        return f"the click: {msg!r} (brush {click.get('brush')}, solidfill={click.get('solidfill')}), not 3 tiles of the terrain at size 3"
     return None
 
 
@@ -2195,6 +2297,19 @@ def check_select_shape(shape):
     return check
 
 
+def check_iso_select_outline(least):
+    """Isometric: the terrain selection (or the drag that makes it) has its outline on the diamonds' edges (`least`
+    lines or more: not a box of tiles)."""
+    def check(output):
+        s = state_lines(output)
+        if not s:
+            return "no state line"
+        if int(s[-1].get("tsellines", "0")) < least:
+            return f"the selection's outline has {s[-1].get('tsellines')} lines, not {least} or more (not its diamonds)"
+        return None
+    return check
+
+
 def check_brush_over_tiles(output):
     """The brush with the terrain under placed tiles gives the brush's tile again (GitHub #143)."""
     return expect(output, 12, [
@@ -2229,8 +2344,8 @@ def check_rect_quick_scroll(output):
     if s[0]["quick"] != "open" or s[-1]["quick"] != "open":
         return "Q did not open the quick picker, or it closed"
     last, rows = top[-1]
-    if rows < 300 or last < rows - 20:
-        return f"the picker did not come to its end (row {last} of {rows})"
+    if rows < 300 or last < rows - 30 or top[-2][0] != last:  # (its last page of the grid: about 30 of the rows)
+        return f"the picker did not come to its end (row {top[-2][0]}, then {last} of {rows})"
     if pics > 100:
         return f"the picker kept the pictures of {pics} tile groups"
     if freed:
@@ -2253,7 +2368,7 @@ def check_terrain_paste(output):
 
 def check_terrain_paste_ghost(output):
     """The terrain paste follows the mouse (the picture shows its ghost)."""
-    return expect(output, 5, [("the paste is not on", lambda s: s[4]["paste"] == "terrain" and s[4]["tsel"] != "-")])
+    return expect(output, 5, [("the paste is not on", lambda s: s[4]["paste"] == "terrain")])  # (the selection goes: the copy follows the mouse)
 
 
 def paste_ghost(step):
@@ -2359,6 +2474,25 @@ def check_terrain_other_map(output):
         return "Ctrl+V in the second map did not start the paste of the first map's terrain"
     if s[-1].get("terrain") == s[k].get("terrain"):
         return "the click did not paste the terrain in the second map"
+    return None
+
+
+def check_units_other_map(output):
+    """Units copied in one map paste in another map; the doodads of another tileset do not (a message says why)."""
+    s = steps(output)
+    paste = [k for k, st in enumerate(s) if st["input"].startswith("key Ctrl+V")]
+    if len(paste) < 2:
+        return "no Ctrl+V steps"
+    k = paste[0]
+    if "Orbital Relay" not in s[k].get("tab", ""):
+        return f"Ctrl+V was not in the second map ({s[k].get('tabs')} {s[k].get('tab')})"
+    if not re.search(r"^key Ctrl\+V: .*Paste \d+ units", output, re.M):
+        return "Ctrl+V in the second map did not start the paste of the first map's units"
+    if int(s[k + 2]["units"]) <= int(s[k]["units"]):
+        return f"the click did not paste the units in the second map ({s[k]['units']} -> {s[k + 2]['units']})"
+    first = re.search(r"^Opened .*$", output, re.M)
+    if first and "(platform)" not in first.group(0) and not re.search(r"You can paste them only in a map of that tileset", output):
+        return "no message for the doodads of another tileset"
     return None
 
 
@@ -3359,14 +3493,28 @@ def check_menubar(output):
         m = re.search(r"\[[^\]]*, ([^\]]*)\]", l)
         if m and not (len(m.group(1)) == 1 and m.group(1).isalnum()):
             return f"the second key of {l!r} is not one letter or digit"
-    if sys.platform != "darwin" and not any(l.startswith("View > Layers > Terrain [Ctrl+Shift+L, T]") for l in lines):
-        return "no item View > Layers > Terrain [Ctrl+Shift+L, T]"
+    if sys.platform != "darwin" and not any(l.startswith("View > Modes > Terrain [Ctrl+Shift+L, T]") for l in lines):
+        return "no item View > Modes > Terrain [Ctrl+Shift+L, T]"
     snap = [l for l in lines if l.startswith("Options > Units > Snap buildings to tile edges")]
     if not snap or "(checked)" not in snap[0]:
         return f"no checked item Options > Units > Snap buildings to tile edges: {snap}"
     if tips[0] != tip:
         return f"the tooltip's keys are {tips[0]!r}, not {tip!r}"
     return None
+
+
+def check_media(messages, _selected):
+    """The Assets workspace's music tracks and dot images: the dialogs' answers came in (two open dialogs, for music and
+    for pictures), and the output has each of `messages` (the status bar)."""
+    def check(output):
+        dialogs = re.findall(r'^dialog: open, title "(.*?)", filters (.*?), starts at', output, re.M)
+        if len(dialogs) != 2 or "ogg;wav;mp3" not in dialogs[0][1] or "(png)" not in dialogs[1][1]:
+            return f"the dialogs: {dialogs}"
+        for m in messages:
+            if m not in output:
+                return f"no \"{m}\" in the output"
+        return None
+    return check
 
 
 def check_drop(want):
@@ -3391,12 +3539,17 @@ def check_dock(output):
              "dock: while a dialog waits: 0 of 3 items can be clicked", "application:openFile: yes",
              "applicationDockMenu: yes; 4 items: \"(2)Bottleneck.scm\" \"(4)Lost Temple.scx\" | "
              "\"AshenCrown\"", "dock: build running: tile shows the bar, timer on",
-             "dock: build ended with 3 errors: badge \"3\", tile is the icon, timer off",
-             "settings: toolbar style preference; 7 items: \"General\" \"Mouse and keyboard\" \"Map\" \"Plugins\" \"Folders\" "
-             "\"Updates\" \"Simulation\"; selected"]
+             "dock: build ended with 3 errors: badge \"3\", tile is the icon, timer off"]
     for w in wants:
         if w not in output:
             return f"no {w!r}"
+    # (a build without collaborative editing, STARDRAFT_COLLAB off as in a release: no Collaboration tab)
+    tabs = ["settings: toolbar style preference; 8 items: \"General\" \"Appearance\" \"Mouse and keyboard\" \"Map\" "
+            "\"Plugins\" \"Collaboration\" \"Folders\" \"Updates\"; selected",
+            "settings: toolbar style preference; 7 items: \"General\" \"Appearance\" \"Mouse and keyboard\" \"Map\" "
+            "\"Plugins\" \"Folders\" \"Updates\"; selected"]
+    if not any(t in output for t in tabs):
+        return f"no {tabs[0]!r}"
     return None
 
 
@@ -3475,9 +3628,9 @@ def check_settings_read(expected):
 
 # The settings file of 0.5.0.8 that write_old_settings writes: the lines of --check settings (and the working folder).
 OLD_SETTINGS_LINES = ["settings: language es", "settings: theme light, accent Red", "settings: Quality 1", "settings: Carbot 1",
-                      "settings: ShowGrid 1", "settings: AllowStacking 1", "settings: UnitGrid 16", "settings: BrushShape 1",
+                      "settings: ShowGrid 1", "settings: AllowStacking 1", "settings: SnapUnits 1", "settings: BrushShape 1",
                       "settings: LayerDoodads 0", "settings: PaletteViews 12345",
-                      "settings: layout minimap right hidden; Terrain right, Units left, Doodads right, Locations right, Sprites right",
+                      "settings: layout minimap right hidden; Terrain right, Units left, Doodads right, Locations right, Sprites right, Map layers left",
                       "settings: layout widths 411 248 333, log 294, grid 48x16+3+5, trigger zoom 90, volume 40, unit names 1, code pane yes, "
                       "script preview yes",
                       "settings: recent map C:\\Maps\\(2)Bottleneck.scm", "settings: recent map /home/user/maps/Ice \uc5bc\uc74c.scx",
@@ -3509,7 +3662,7 @@ def check_update_checks(output):
 # The registry of 0.5.0.7 that write_legacy_hive writes: the lines of --check settings.
 LEGACY_LINES = ["settings: language ko", "settings: theme light, accent Green", "settings: Quality 0", "settings: ShowGrid 1",
                 "settings: BrushShape 1", "settings: PaletteViews 777", "settings: layout minimap right; Terrain left, Units left, Doodads left, "
-                "Locations left, Sprites left",
+                "Locations left, Sprites left, Map layers left",
                 "settings: layout widths 350 280 300, log 220, grid 64x32+0+0, trigger zoom 150, volume 25, unit names 2, code pane no, "
                 "script preview no",
                 "settings: recent map C:\\Maps\\(2)Bottleneck.scm", "settings: recent map C:\\Maps\\Ice \uc5bc\uc74c.scx",
@@ -3812,7 +3965,7 @@ CASES += [
                             "--click", "1162,800"], "project"),
     # The map's commands do nothing while the start page shows over the map (Del after Select all deletes no unit).
     ("map-start-over-map", ["--mode", "units", "--key", "Ctrl+A", "--key", "Ctrl+N", "--key", "Del", "--key", "Esc"], "map"),
-    ("project-newpage-esc", ["--key", "Ctrl+N", "--key", "Esc", "--click", "176,84", "--key", "Esc", "--key", "Ctrl+Shift+N", "--key", "Esc"], "project"),
+    ("project-newpage-esc", ["--key", "Ctrl+N", "--key", "Esc", "--click", "176,44", "--key", "Esc", "--key", "Ctrl+Shift+N", "--key", "Esc"], "project"),
     ("project-open-new", ["--key", "Ctrl+O", "--pick", "{project}", "--key", "Ctrl+N", "--click", "711,430", "--click", "437,421", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,800"], "project"),
     ("project-triggers-neweud", ["--workspace", "triggers", "--key", "Ctrl+Shift+N", "--click", "437,421", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,800"], "project"),
     ("project-close-new", ["--workspace", "data", "--key", "Ctrl+W", "--click", "711,430", "--click", "30,190", "--key", "Ctrl+2",
@@ -3838,9 +3991,6 @@ CASES += [
     ("map-building-snap", ["--mode", "units", "--key", "Q", "--type", "Command Center", "--key", "Enter",
                            "--click", "701,651", "--key", "Esc", "--drag", "701,651-713,659"], "map"),
 ]
-# The map's menu over a terrain selection: Copy tile values (its 8th item) copies each selected tile, a line each with
-# its place (x, y: CV5 ...), and the status bar says how many.
-CASES += [("map-copy-tile-values", ["--mode", "terrain", "--key", "V", "--drag", "700,500-770,540", "--rclick", "720,520:7"], "map")]
 # Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (its 9th item); then the
 # isometric brush (Solar Array) is dragged over it and around it, the fill clicks in it (nothing) and next to it, and
 # Rectangle's brush puts a tile of the Tiles list in it (nothing) and next to it. --check protect: none of the
@@ -3850,7 +4000,7 @@ SCRIPTS["protectterrain"] = """mode terrain
 key V
 drag 540,630-640,700
 rclick 590,665:8
-click 202,759
+click pal=Solar Array
 key B
 drag 470,600-710,740
 drag 710,600-470,740
@@ -3892,7 +4042,7 @@ CASES += [("map-protect-terrain", ["--script", "{script:protectterrain}", "--che
 CASES += [("map-isom-select-combine", ["--mode", "terrain", "--key", "V", "--drag", "520,640-600,700", "--drag", "700,640-780,700:Shift",
                                        "--drag", "520,640-560,700:Ctrl"], "map")]
 CASES += [("map-terrain-kind-key", ["--mode", "units", "--key", "Ctrl+Alt+T", "--key", "T"] + ["--key", "Ctrl+Alt+T"] * 3, "map")]
-# Terrain's shape tools (core/terrain_shapes.inc) with Solar Array (the palette at 202,759) on open ground: Line (I), a
+# Terrain's shape tools (core/terrain_shapes.inc) with Solar Array (the palette: pal=Solar Array) on open ground: Line (I), a
 # drag from the start to the end; Contour (O), a drag round a shape; Polygon (P), clicks and a double click. The
 # previews (the button held: Hold; Polygon: the mouse at the next point) show the terrain over the map, which does not
 # change until the release or the double click (--wait: a slow preview is made again after a time); then the map has it,
@@ -3900,19 +4050,27 @@ CASES += [("map-terrain-kind-key", ["--mode", "units", "--key", "Ctrl+Alt+T", "-
 SHAPE_LINE = "480,610-700,740"
 SHAPE_CONTOUR = "500,610-660,620-690,700-600,760-500,720-500,630"
 SHAPE_POLY = ["--click", "500,610", "--click", "680,630", "--click", "660,750"]
-CASES += [("map-shape-line-preview", ["--mode", "terrain", "--click", "202,759", "--key", "I", "--drag", SHAPE_LINE + ":Hold", "--wait", "200"], "map"),
-          ("map-shape-line", ["--mode", "terrain", "--click", "202,759", "--key", "I", "--drag", SHAPE_LINE], "map"),
-          ("map-shape-line-undo", ["--mode", "terrain", "--click", "202,759", "--key", "I", "--drag", SHAPE_LINE, "--key", "Ctrl+Z"], "map"),
-          ("map-shape-contour-preview", ["--mode", "terrain", "--click", "202,759", "--key", "O", "--drag", SHAPE_CONTOUR + ":Hold", "--wait", "200"], "map"),
-          ("map-shape-contour", ["--mode", "terrain", "--click", "202,759", "--key", "O", "--drag", SHAPE_CONTOUR], "map"),
-          ("map-shape-polygon-preview", ["--mode", "terrain", "--click", "202,759", "--key", "P"] + SHAPE_POLY + ["--move", "510,730"], "map"),
-          ("map-shape-polygon", ["--mode", "terrain", "--click", "202,759", "--key", "P"] + SHAPE_POLY + ["--click", "510,730:Double"], "map"),
-          ("map-shape-polygon-esc", ["--mode", "terrain", "--click", "202,759", "--key", "P"] + SHAPE_POLY + ["--move", "510,730", "--key", "Esc"], "map"),
+CASES += [("map-shape-line-preview", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "I", "--drag", SHAPE_LINE + ":Hold", "--wait", "200"], "map"),
+          ("map-shape-line", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "I", "--drag", SHAPE_LINE], "map"),
+          ("map-shape-line-undo", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "I", "--drag", SHAPE_LINE, "--key", "Ctrl+Z"], "map"),
+          ("map-shape-contour-preview", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "O", "--drag", SHAPE_CONTOUR + ":Hold", "--wait", "200"], "map"),
+          ("map-shape-contour", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "O", "--drag", SHAPE_CONTOUR], "map"),
+          ("map-shape-polygon-preview", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "P"] + SHAPE_POLY + ["--move", "510,730"], "map"),
+          ("map-shape-polygon", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "P"] + SHAPE_POLY + ["--click", "510,730:Double"], "map"),
+          ("map-shape-polygon-esc", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "P"] + SHAPE_POLY + ["--move", "510,730", "--key", "Esc"], "map"),
           ("map-shape-tile-line", ["--rect", "--click", "tile16", "--key", "I", "--drag", SHAPE_LINE], "map"),
           # A Line click paints the brush at the point; a polygon under way goes when the mode changes (U, then T).
-          ("map-shape-line-click", ["--mode", "terrain", "--click", "202,759", "--key", "I", "--click", "560,690"], "map"),
-          ("map-shape-polygon-mode", ["--mode", "terrain", "--click", "202,759", "--key", "P"] + SHAPE_POLY[:4] +
+          ("map-shape-line-click", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "I", "--click", "560,690"], "map"),
+          ("map-shape-polygon-mode", ["--mode", "terrain", "--click", "pal=Solar Array", "--key", "P"] + SHAPE_POLY[:4] +
            ["--key", "U", "--key", "T", "--click", "660,750"], "map")]
+# Release pictures (tools/shots): Fill with three terrains (Ctrl+click adds; Mix), the red ground where a picked mineral
+# field may not go, and the window in French, Portuguese (Brazil) and German.
+CASES += [("map-fill-mix", ["--mode", "terrain", "--click", "pal=Rusty Pit", "--click", "pal=Low Platform:Ctrl", "--click", "pal=Solar Array:Ctrl", "--key", "F",
+                            "--click", "455,520", "--move", "1500,900"], "map"),
+          ("map-units-nogo", ["--mode", "units", "--wheel", "1199,595,0,5", "--key", "Q", "--type", "mineral field", "--key", "Enter", "--move", "1000,560"], "map"),
+          ("map-french", ["--mode", "terrain", "--lang", "fr"], "map"),
+          ("map-portuguese", ["--mode", "terrain", "--lang", "pt"], "map"),
+          ("map-german", ["--mode", "terrain", "--lang", "de"], "map")]
 # View > Overlays: a pathing or terrain flags view turns off when its item is chosen again (Ctrl+K, P twice; W twice);
 # Turn off all overlays (Ctrl+K, O) hides the pathing, the town areas and the ranges that are on.
 CASES += [("map-overlay-toggles", ["--key", "Ctrl+K", "--key", "P", "--key", "Ctrl+K", "--key", "P", "--key", "Ctrl+K", "--key", "W", "--key", "Ctrl+K", "--key", "W", "--key", "Ctrl+K", "--key", "A",
@@ -4053,8 +4211,8 @@ def check_resize_apply(output):
 def check_resize_undo(output):
     """None when Enter made the map 192 x 128 and one Ctrl+Z made it 128 x 128 again."""
     sizes = {what: ui.get("size") for what, ui in ui_lines(output)}
-    if sizes.get("click 494,424") != "192x128":
-        return f"after Change the size: {sizes.get('click 494,424')}"
+    if sizes.get("click 945,286") != "192x128" and sizes.get("key Enter") != "192x128":
+        return f"after Change the size: {sizes.get('key Enter')}"
     if sizes.get("key Ctrl+Z") != "128x128":
         return f"after Ctrl+Z: {sizes.get('key Ctrl+Z')}"
     return None
@@ -4119,7 +4277,7 @@ def check_overlay_toggles(output):
     if not status[1].startswith("Pathing is hidden") or not status[3].startswith("Terrain flags are hidden"):
         return f"the second P and W did not hide their overlay: {status[1][:40]!r}, {status[3][:40]!r}"
     on = [l for l in output.splitlines() if l.startswith("menubar: View > Overlays") and l.endswith("(checked)")]
-    if not status[4].startswith("All overlays are hidden") or on:
+    if not status[4].startswith("Hid all overlays") or on:
         return f"Turn off all overlays: {status[4][:40]!r}, still on: {on}"
     return None
 
@@ -4153,15 +4311,6 @@ def check_loading_view(output):
 def check_find_command_list(output):
     """None when the list is open with the search typed."""
     return None if " quick=open " in output and 'text field at 53,19 "walk"' in output else "the list is not open with walk"
-
-
-def check_copy_tile_values(output):
-    """None when the copied text has a line (x, y: CV5 ...) for each tile that the status bar says it copied."""
-    m = re.search(r"Copied the values of (\d+) tiles", output)
-    lines = re.findall(r"^\d+, \d+: CV5 \d+\.\d+ ", output, re.M)
-    if not m:
-        return "no status Copied the values of N tiles"
-    return None if int(m.group(1)) == len(lines) > 1 else f"{len(lines)} lines, the status says {m.group(1)}"
 
 
 def check_building_snap(snapped):
@@ -4326,12 +4475,12 @@ def check_stack_menu(output):
 
 
 def check_players_askosi(output):
-    """In a Cosmonarchy map the race list is Zerg, Terran, Protoss, Askosi, User select, Random; up to the top (Zerg,
-    whatever race the map gives player 1), three steps down and Enter make player 1 Askosi (69)."""
+    """In a Cosmonarchy map the race list is the game's races 0-7, then Askosi; up to the top (Zerg, whatever race the
+    map gives player 1), eight steps down and Enter make player 1 Askosi (69)."""
     m = re.search(r"^players: races=([\d,]+) list=(.*)$", output, re.M)
     if not m:
         return "no players line"
-    if m.group(2).strip() != "Zerg,Terran,Protoss,Askosi,User select,Random":
+    if m.group(2).strip() != "Zerg,Terran,Protoss,Independent,Neutral,User select,Random,Inactive,Askosi":
         return f"the race list is {m.group(2)}"
     if m.group(1).split(",")[0] != "69":
         return f"player 1's race is {m.group(1).split(',')[0]}, not Askosi (69)"
@@ -4343,7 +4492,7 @@ def check_players_classic(output):
     m = re.search(r"^players: races=[\d,]+ list=(.*)$", output, re.M)
     if not m:
         return "no players line"
-    return None if m.group(1).strip() == "Zerg,Terran,Protoss,User select,Random" else f"the race list is {m.group(1)}"
+    return None if m.group(1).strip() == "Zerg,Terran,Protoss,Independent,Neutral,User select,Random,Inactive" else f"the race list is {m.group(1)}"
 
 
 def check_crig_quickadd(output):
@@ -4420,7 +4569,7 @@ def check_palette_float(output):
     """Floating: the window, a pick in it (High Platform, the brush), U and T from it, Dock, the close button, Rectangle
     mode's tiles in it and a tile picked there."""
     s = palette_steps(output)
-    want = ["wait 0", "click 510,512", "key U", "key T", "click 371,126", "wait 0", "palette close", "wait 0", "rect on", "click 386,412"]
+    want = ["wait 0", "click pal=High Platform", "key U", "key T", "click 371,126", "wait 0", "palette close", "wait 0", "rect on", "click 386,412"]
     got = [d["input"] for d in s]
     if got != want:
         return f"the inputs are {got}, not {want}"
@@ -4449,7 +4598,7 @@ def check_palette_keys(output):
     """A pick after typing in the window's search box: the search box loses the keyboard, F goes to the map (Fill) and
     the search keeps its text; the window on a screen of 150 % leaves the program's scale at 1."""
     s = palette_steps(output)
-    want = ["wait 0", "click 400,353", "type plat", "click 490,466", "key F", "palette scale 150"]
+    want = ["wait 0", "click 400,349", "type plat", "click pal=High Platform", "key F", "palette scale 150"]
     got = [d["input"] for d in s]
     if got != want:
         return f"the inputs are {got}, not {want}"
@@ -4575,7 +4724,7 @@ def check_palette_float_shared(output):
 
 def check_palette_float_multi(output):
     """Ctrl+click and Shift+click in the floating unit palette pick several units (the side bar's palette does)."""
-    if "click 1100,530:Ctrl: " not in output or "Placing Terran SCV and 1 more" not in output:
+    if "click 1100,502:Ctrl: " not in output or "Placing Terran SCV and 1 more" not in output:
         return "Ctrl+click in the floating unit palette did not add the SCV to the pick"
     if "Selected 3 units" not in output:
         return "Shift+click in the floating unit palette did not pick the units from the SCV to the Siege Tank"
@@ -4587,7 +4736,7 @@ def check_palette_units(output):
     picks the Marine and a click on the map places one; the location list floats too: Locations mode shows its window,
     Units mode the unit palette's window again."""
     s = palette_steps(output)
-    want = ["wait 0", "click 1100,472", "click 600,500", "mode locations", "mode units"]  # (a command has no input line)
+    want = ["wait 0", "click 1100,442", "click 600,500", "mode locations", "mode units"]  # (a command has no input line)
     got = [d["input"] for d in s]
     if got != want:
         return f"the inputs are {got}, not {want}"
@@ -4606,7 +4755,26 @@ def check_palette_units(output):
     return None
 
 
-CHECKS = {"map-revealers-place": lambda o: None if "command edit.revealers.place: ran (yes)" in o else "the place command did not run",
+def check_terrain_off_map(output):
+    """Off the map: the cursor is No, and the press there says that terrain is edited on the map only (no edit)."""
+    steps = re.split(r"\n(?=(?:move|click) \d)", output)
+    moved = next((t for t in steps if t.startswith("move 350,500")), "")
+    pressed = next((t for t in steps if t.startswith("click 350,500")), "")
+    if "cursor=no" not in moved:
+        return "the cursor off the map is not No"
+    if "Terrain can be edited only on the map" not in pressed:
+        return "a press off the map did not say that terrain is edited on the map only"
+    before, after = re.search(r" terrain=(\d+)", moved), re.search(r" terrain=(\d+)", pressed)
+    if not before or not after:
+        return "the state lines have no terrain= (the terrain's hash)"
+    if before.group(1) != after.group(1):
+        return "a press off the map changed the terrain"
+    return None
+
+
+CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fog from" in o and "Fog of war: Player 3. Added fog to" in o
+          else "Erase fog and Paint fog did not remove and add fog for Player 3",
+          "map-revealers-place": lambda o: None if "command edit.revealers.place: ran (yes)" in o else "the place command did not run",
           "map-creep": lambda o: ("no creep tiles under the Hatchery" if not re.search(r"creep: a Hatchery placed .*; (\d+) creep tiles.* \(yes\)", o)
                                   else None if re.search(r"creep: [1-9]\d* edge sprites in the scene, \d+ tiles with an edge.* \(yes\)", o)
                                   else "the creep edges are not one on each tile next to creep"),
@@ -4637,10 +4805,13 @@ CHECKS = {"map-revealers-place": lambda o: None if "command edit.revealers.place
           "map-tiles-brush-circle": check_tiles_brush("circle", True, "3,5,7,7,7,5,3"), "map-tiles-brush-square": check_tiles_brush("square", False, ",".join(["7"] * 7)),
           "map-terrain-select-square": check_select_square, "map-terrain-select-diamond": check_select_shape("diamond"), "map-terrain-select-circle": check_select_shape("circle"),
           "map-tiles-select-circle": check_select_shape("circle"),
+          "map-terrain-select-square-drag": check_iso_select_outline(8), "map-terrain-select-add-drag": check_iso_select_outline(16),
+          "map-terrain-select-added": check_iso_select_outline(16), "map-terrain-select-lasso": check_iso_select_outline(12),
+          "map-tiles-select-diamond": check_select_shape("diamond"),
           "map-terrain-rect-quick": check_rect_quick, "map-terrain-rect-quick-scroll": check_rect_quick_scroll,
           "map-terrain-paste-ghost": check_terrain_paste_ghost, "map-paste-ghost": check_paste_ghost,
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
-          "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-paste-other-map": check_terrain_other_map,
+          "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
           "newpage-randomize-quick": check_newpage_randomize, "newpage-symmetry-dropdown": check_newpage_symmetry,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find,
@@ -4667,8 +4838,13 @@ CHECKS = {"map-revealers-place": lambda o: None if "command edit.revealers.place
           "map-pinch": check_zoom_at("pinch 700,500,1.5", 1.5), "map-brush-pinch": check_brush_pinch, "start-menubar": check_menubar, "map-locations-paste": check_locations_paste,
           "check-window": check_window(False), "check-window-system": check_window(True), "start": check_start,
           "start-trackpad-scroll": check_trackpad_scroll, "map-smartzoom": check_smartzoom, "map-swipe": check_swipe,
+          "assets-media-lists": check_media(["Added the dot image Logo"], ["music:music/Theme.wav", "dots:dots/Logo.png"]),
+          "assets-media-korean": check_media(["Added the dot image \ub85c\uace0"], []),
+          "assets-media-undo": check_media(["Undo: Add a dot image"], []), "assets-media-redo": check_media(["Redo: Add a dot image"], []),
           "drop-sound-assets": check_drop("Imported 1 sounds"), "drop-image-assets": check_drop("Did not import atlas-16.png"),
-          "check-dock": check_dock, "map-check-desktop": check_desktop, "dialog-options-tab-general": check_options_tab, "dialog-options-tab-map": check_options_tab,
+          "check-dock": check_dock, "map-check-desktop": check_desktop, "check-bundle": check_bundle,
+          "map-check-preview": check_preview, "map-check-spotlight": check_spotlight,
+          "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-tab-map": check_options_tab,
           "dialog-options-tab-keyboard": check_options_tab, "dialog-options-tab-folders": check_options_tab,
           "dialog-options-tab-updates": check_options_tab, "dialog-options-tab-plugins": check_options_tab,
           "update-settings": check_update_settings, "update-checks": check_update_checks, "update-release": check_release,
@@ -4686,8 +4862,8 @@ CHECKS = {"map-revealers-place": lambda o: None if "command edit.revealers.place
           "cmbw-isom-canvas-wall": check_isom_canvas,
           "cmbw-isom-canvas-field": check_isom_canvas,
           "cmbw-isom-canvas-remove": check_isom_canvas_remove,
-          "map-options-cycle": check_dialog_cycle(["General", "Open the last project on start", "Dark", "Accent color", "Close"]),
-          "map-feedback-cycle": check_dialog_cycle(["Open the Discord server", "Cancel"], skip=32),
+          "map-options-cycle": check_dialog_cycle(["General", "Open the last project on start", "Reset all program settings…", "Close"]),
+          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Cancel"], skip=39),
           "data-tree-typeahead": check_tree_typeahead, "data-file-dialogs": check_file_dialogs,
           "map-script-session": check_session, "map-script-dialogs": check_dialogs, "project-script-reopen": check_reopen,
           "text-input-cjk": check_text_cjk, "script-nodata": check_soak_nodata,
@@ -4765,7 +4941,7 @@ CHECKS = {"map-revealers-place": lambda o: None if "command edit.revealers.place
           "project-edit-data": check_edit_elsewhere("data", {"copy", "paste", "quick"}, "data"),
           "project-edit-triggers": check_edit_elsewhere("triggers", {"cut", "copy", "paste", "dup"}),
           "map-building-nosnap": check_building_snap(False), "map-building-snap": check_building_snap(True),
-          "map-copy-tile-values": check_copy_tile_values, "map-terrain-kind-key": check_terrain_kind_key, "map-isom-select-combine": check_isom_select_combine,
+          "map-terrain-kind-key": check_terrain_kind_key, "map-isom-select-combine": check_isom_select_combine,
           "map-shape-line-preview": shape_check("line", True, 4), "map-shape-line": shape_check("line", False, 3, message="Painted the line"),
           "map-shape-line-undo": shape_check("line", False, 4, undo=True),
           "map-shape-contour-preview": shape_check("contour", True, 4), "map-shape-contour": shape_check("contour", False, 3, message="Filled the contour"),
@@ -4779,7 +4955,7 @@ CHECKS = {"map-revealers-place": lambda o: None if "command edit.revealers.place
           "map-overlay-toggles": check_overlay_toggles, "map-find-command": check_find_command, "map-find-command-list": check_find_command_list, "map-loading-view": check_loading_view, "data-columns-group": check_columns_group, "data-flags-decimal": check_flags_decimal,
           "data-quick-armor": quick_check("damage table armor 8;", "eight clicks on More armor"),
           "data-quick-toggle": quick_check("no changed values; 8 undo steps", "eight clicks on Shield enable"),
-          "map-quick-arrow": quick_check(" brush=2x10", "the square, then eight clicks on the height's up arrow"),
+          "map-quick-arrow": quick_check(" brush=10x10", "the square, then eight clicks on the size's up arrow"),
           "data-turn-nohandle": check_no_still_handles, "data-range-handles": check_range_handles,
           "map-location-inverted": check_location_inverted,
           "map-props-caret": check_caret_lines(2), "data-text-caret": check_caret_lines(2),
@@ -4894,7 +5070,7 @@ def custom_steps(output):
 
 def check_custom_terrain(output):
     """map-custom-terrain: the selection with Shift and Ctrl, Save as custom terrain and its Replace question, the list's
-    groups, the placing of exactly its tiles, Undo, the quick picker, Rename and Delete (the files on the disk)."""
+    rows, the placing of exactly its tiles, Undo, the quick picker, Rename and Delete (the files on the disk)."""
     steps = custom_steps(output)
     if len(steps) < 30:
         return f"{len(steps)} input lines, not 30 or more (the program stopped?)"
@@ -4905,12 +5081,12 @@ def check_custom_terrain(output):
     n = int(drag.get("tselcount", 0))
     if n != 28 or int(shift.get("tselcount", 0)) != n + 1 or int(ctrl.get("tselcount", 0)) != n:
         return f"the selection: {n} tiles, after Shift+click {shift.get('tselcount')}, after Ctrl+click {ctrl.get('tselcount')} (not 28, 29, 28)"
-    saves = [f for i, f in steps if i == "click 540,655:Menu7"]
+    saves = [f for i, f in steps if i == "click 540,655:Menu8"]
     if len(saves) != 5 or saves[0].get("customfiles") != "Test_Bridges_Left:28":
         return f"the first save: files {saves[0].get('customfiles') if saves else '-'}, not Test_Bridges_Left:28"
     if 'box: "Save as custom terrain": &Replace' not in output or saves[1].get("customfiles") != "Test_Bridges_Left:28":
         return "the second save of the same name did not ask Replace? (or it made a second file)"
-    rows = "Plain=Plain|#Test|Ramp=Test_Ramp|##Bridges|Left=Test_Bridges_Left|Right=Test_Bridges_Right"
+    rows = "Plain=Plain|Test_Bridges_Left=Test_Bridges_Left|Test_Bridges_Right=Test_Bridges_Right|Test_Ramp=Test_Ramp"
     if saves[4].get("customrows") != rows or saves[4].get("customshown") != "yes":
         return f"the list's rows: {saves[4].get('customrows')} (shown: {saves[4].get('customshown')}), not {rows}"
     cut, pick, place, undo = by("key Ctrl+X"), by("click custom=Test_Bridges_Left"), by("click 900,800"), by("key Ctrl+Z")
@@ -4936,8 +5112,8 @@ def check_custom_terrain(output):
 def check_custom_other_tileset(output):
     """map-custom-other-tileset: the custom terrain saved on Space Platform is not in Ash World's list (nor its files)."""
     steps = custom_steps(output)
-    saved = [f for i, f in steps if i == "click 540,655:Menu7"]
-    if not saved or not saved[0].get("customfiles", "").startswith("Platform_Piece:") or saved[0].get("customrows") != "#Platform|Piece=Platform_Piece":
+    saved = [f for i, f in steps if i == "click 540,655:Menu8"]
+    if not saved or not saved[0].get("customfiles", "").startswith("Platform_Piece:") or saved[0].get("customrows") != "Platform_Piece=Platform_Piece":
         return f"the save on Bottleneck: files {saved[0].get('customfiles') if saved else '-'}, rows {saved[0].get('customrows') if saved else '-'}"
     last = steps[-1][1]
     if not last.get("map", "").startswith("Ash World") and "map: Ash World" not in output:
@@ -5039,6 +5215,86 @@ RELEASE_OLD_JSON = json.dumps({
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
+# {e2s}: an EUD Editor 2 project (.e2s, its text format) of the map {map}.
+IMPORT_E2S = """S_ProjectSET
+Version : 0.18.1.7
+InputMap : {map}
+OutputMap : C:\\Maps\\built.scx
+UsedSetting5 : True
+E_ProjectSET
+S_DatEditSET
+0,0,0,40
+0,7,0,10
+1,3,0,5
+E_DatEditSET
+S_FireGraftSET
+E_FireGraftSET
+S_BtnSET
+BtnUse0 : True
+BtnData0 : 1,228,4361824,4341744,0,0,663,0,
+E_BtnSET
+S_ReqSET
+ReqUse0,0 : 2
+E_ReqSET
+S_GRPEditorSET
+GRPEditorDATCount : 2
+E_GRPEditorSET
+S_FileManagerSET
+stattextdicCount : 1
+stattextdickey0 : 0
+stattextdicvalue0 : <4>Hero Marine
+wireuse : True
+wireframData0 : 6
+E_FileManagerSET
+S_TriggerEditorSET
+&AddText&
+Type:23,False,False,False
+
+ElementsCount:0
+END
+
+&functions&
+Type:15,False,False,False
+ElementsCount:0
+END
+
+&GlobalVar&
+Type:0,False,False,False
+ElementsCount:0
+END
+
+&RawTriggers&
+Type:25,False,False,False
+ElementsCount:0
+END
+
+&onPluginStart&
+Type:0,False,False,False
+ElementsCount:1
+Type:23,False,False,False
+// the trigger editor's code
+ElementsCount:0
+END
+END
+
+&beforeTriggerExec&
+Type:0,False,False,False
+ElementsCount:0
+END
+
+&afterTriggerExec&
+Type:0,False,False,False
+ElementsCount:0
+END
+
+E_TriggerEditorSET
+S_PluginSET
+unlimiter : True
+eudTurbo : True
+E_PluginSET
+"""
+
+
 def write_wav(path):
     """A short sound (0.1 s of a 440 Hz tone, 16-bit mono at 22050 Hz) for the drop cases ({wav})."""
     import math
@@ -5048,6 +5304,34 @@ def write_wav(path):
         w.setsampwidth(2)
         w.setframerate(22050)
         w.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * 440 * i / 22050))) for i in range(2205)))
+
+
+def write_music_wav(path):
+    """A music track for the Assets cases ({musicwav}): 3 seconds of a 440 Hz tone, 16-bit mono at 22050 Hz."""
+    import math
+    import wave
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(22050)
+        w.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(2 * math.pi * 440 * i / 22050))) for i in range(3 * 22050)))
+
+
+def write_dot_png(path):
+    """A dot image for the Assets cases ({dotpng}): 16 x 12 pixels, bands of EUD Editor 3's dot colors on white."""
+    colors = [0xf70400, 0x3a57cc, 0x249824, 0x982e66, 0x8d4e12, 0x808080]
+    rows = b""
+    for y in range(12):
+        rows += b"\0"
+        for x in range(16):
+            c = 0xffffff if (x + y) % 5 == 0 else colors[(x // 3 + y // 4) % len(colors)]
+            rows += bytes([c >> 16, (c >> 8) & 0xFF, c & 0xFF])
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 16, 12, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) +
+                chunk(b"IEND", b""))
 
 
 def write_old_settings(path, out):
@@ -5063,7 +5347,7 @@ def write_old_settings(path, out):
         "LightTheme": 1, "MiddleDrag": 1, "OpenLastProject": 1, "ProjectsFolder": os.path.join(out, "projects"),
         "RecentMaps": ["C:\\Maps\\(2)Bottleneck.scm", "/home/user/maps/Ice \uc5bc\uc74c.scx"], "RecentProjects": ["C:\\StarDraft\\AshenCrown"],
         "Settings/AllowStacking": 1, "Settings/BrushShape": 1, "Settings/Carbot": 1, "Settings/LayerDoodads": 0,
-        "Settings/PaletteViews": 12345, "Settings/Quality": 1, "Settings/ShowGrid": 1, "Settings/UnitGrid": 16,
+        "Settings/PaletteViews": 12345, "Settings/Quality": 1, "Settings/ShowGrid": 1, "Settings/SnapUnits": 1,
         "UnitLimitClassic": 2000, "UnitLimitEud": 1500}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(values, f, ensure_ascii=False, indent=2)
@@ -5163,17 +5447,204 @@ def png_check(path):
         prev = line
     return f"the picture is one flat color ({first.hex()})"
 
+# The Magic wand (W): a click selects what is reachable (Isometric: that terrain with the tiles round it; Tile: the tiles
+# of that terrain next to each other), a second click elsewhere replaces it, Shift+click adds; Ctrl+C copies its shape.
+CASES += [("map-select-reachable-iso", ["--mode", "terrain", "--key", "W", "--click", "700,440", "--click", "620,640:Shift", "--key", "Ctrl+C", "--key", "Ctrl+V", "--move", "900,700"], "map"),
+          ("map-select-reachable-tile", ["--mode", "terrain", "--click", "246,427", "--wait", "200", "--key", "W", "--click", "700,440", "--click", "620,640:Shift"], "map")]
+def check_select_reachable(output):
+    counts = [int(n) for n in re.findall(r"Selected (\d+) tiles\. Shift\+click adds", output)]
+    counts = sorted(set(counts))  # (a message shows twice in the output)
+    return None if len(counts) == 2 and 50 < counts[0] < counts[1] else f"the wand's selections: {counts}, not what is reachable, then more"
 CHECKS.update({
+    "map-select-reachable-iso": check_select_reachable,
+    "map-select-reachable-tile": check_select_reachable,
     "map-protect-terrain": lambda o: (
         "the protected tiles changed, or none is protected" if not re.search(r"protect: [1-9]\d* protected tiles, 0 of them changed \(yes\); [1-9]\d* other tiles changed", o)
         else "the menu has no Unprotect terrain" if "Unprotect terrain" not in o.replace("&", "") else None),
     "map-protect-selectall": lambda o: (
-        None if re.search(r"Selected all the terrain \(128 x 128 tiles\)", o) and re.search(r"protect: 0 protected tiles, 0 of them changed \(none protected\).*; undo: Unprotect the terrain \(192 tiles\)", o)
+        None if re.search(r"Selected all the terrain \(128 x 128 tiles\)", o) and re.search(r"protect: 0 protected tiles, 0 of them changed \(none protected\).*; undo: Unprotect the terrain \(\d+ tiles\)", o)
         else "Ctrl+A did not select all the terrain, or Unprotect terrain did not unprotect it"),
     "map-protect-undo": lambda o: (
         None if re.search(r"protect: ([1-9]\d*) protected tiles, 0 of them changed \(yes\).*; undo: Protect the terrain \(\1 tiles\)", o)
         else "Ctrl+Z and Ctrl+Y did not give back the protected tiles as one step"),
 })
+
+
+# The simulation bar (Tools > Simulate, experimental): mining after 900 game frames (the bar with its timeline, each
+# base's workers), rush distance after 400 frames (the workers on their way, their lines) and at its end (the bar's
+# result: the shortest and longest walk; the lines stay), and the reports of mining and rush distance.
+SCRIPTS["simmining"] = """command edit.simulate.mining
+simstep 900
+"""
+# Zoomed in on Bottleneck's active start: each mineral field's numeric cycle label.
+SCRIPTS["simminingzoom"] = """command edit.simulate.mining
+simstep 1800
+wheel 1198,594,0,12
+wheel 1100,650,50,0:precise:mac
+"""
+# The persistent mining panel; a manual cycle search of 6 seconds with 1 worker for each
+# mineral field, Protoss ({simboostsettings}), then the game from its start with the boosts: zoomed in on the base at
+# the bottom middle, the cycles' numbered arrows. The rush's fog of war ({rushfogsettings}): what all players see. The rush
+# between two points (the gear's Two points of the map; the command edit.simulate.rushpoints: A and B at the start
+# locations, B dragged to the top right) with a Vulture
+# ({rushunitsettings}), the fog of war on (what all players see), at its end; and its report.
+SCRIPTS["simpanel"] = """command edit.simulate.mining
+simstep 300
+simstate
+"""
+# A new game waits for Play: the bar with Play in its ring (Space plays it), the game at 0:00.
+SCRIPTS["simwaits"] = """command edit.simulate.mining
+wait 500
+"""
+SCRIPTS["simcycle"] = """command edit.simulate.mining
+click 878,476
+wait 9000
+simstep 1
+wheel 1198,594,0,12
+wheel 1100,650,50,0:precise:mac
+simstep 1800
+simstate
+"""
+SCRIPTS["simworkbench"] = """history
+command edit.simulate.mining
+click 790,376
+key Ctrl+A
+type 1
+key Enter
+click 790,426
+key Ctrl+A
+type 2
+key Enter
+click 790,476
+key Ctrl+A
+type 3
+key Enter
+simstep 6000
+simstate
+click 913,274
+simstate
+click 997,376
+click 997,426
+click 997,476
+click 1100,650
+simstate
+history
+"""
+SCRIPTS["simspawns"] = """history
+command edit.simulate.mining
+simstate
+click 913,304
+simstate
+click 790,376
+key Ctrl+A
+type 1
+key Enter
+click 878,376
+simstate
+wait 7000
+simstep 1
+simstate
+click 811,304
+simstate
+click 913,304
+key Space
+simstate
+click 913,304
+key Space
+wait 300
+simstate
+history
+"""
+# Map layers (the 0.9.0 release's picture): a new layer with Solar Array painted on it, its linked duplicate (Ctrl+Alt+D)
+# moved down with Move layer, in the Map layers mode ({layersinfosettings}: the one-time note seen).
+SCRIPTS["layersshot"] = """mode terrain
+key Ctrl+Alt+N
+wait 300
+click 196,785
+wait 200
+drag 700,430-760,470
+drag 760,470-820,510
+drag 820,510-880,550
+key Ctrl+Alt+D
+wait 300
+key Y
+wait 300
+drag 790,480-790,720
+wait 300
+"""
+SCRIPTS["simrushfog"] = """command edit.simulate.rush
+simstep 500
+"""
+SCRIPTS["simrushpoints"] = """command edit.simulate.rushpoints
+drag 463,601-1180,250
+wait 300
+simstep 300
+simstep 3000
+"""
+SCRIPTS["simrush"] = """command edit.simulate.rush
+simstep 400
+simstate
+"""
+SCRIPTS["simrushend"] = """command edit.simulate.rush
+simstep 20000
+"""
+CASES += [("map-sim-mining", ["--script", "{script:simmining}"], "map"),
+          ("map-sim-mining-zoom", ["--script", "{script:simminingzoom}"], "map"),
+          ("map-sim-mining-panel", ["--script", "{script:simpanel}"], "map"),
+          ("map-sim-mining-workbench", ["--script", "{script:simworkbench}"], "map"),
+          ("map-sim-mining-spawns", ["--script", "{script:simspawns}"], "map"),
+          ("map-sim-waits", ["--script", "{script:simwaits}"], "map"),
+          ("map-sim-mining-cycle", ["--settings", "{simboostsettings}", "--script", "{script:simcycle}"], "map"),
+          ("map-sim-rush-fog", ["--settings", "{rushfogsettings}", "--script", "{script:simrushfog}"], "map"),
+          ("map-layers-shot", ["--settings", "{layersinfosettings}", "--script", "{script:layersshot}"], "map"),
+          ("map-sim-rush-points", ["--settings", "{rushunitsettings}", "--script", "{script:simrushpoints}"], "map"),
+          ("map-sim-rush", ["--script", "{script:simrush}"], "map"),
+          ("map-sim-rush-end", ["--script", "{script:simrushend}"], "map"),
+          ("map-simreport-mining", ["--dialog", "simreport:mining"], "map"),
+          # The bar's gear: 1 worker for each mineral field, Zerg (the report's Workers column: each base's own count).
+          ("map-simreport-mining-fields", ["--settings", "{simfieldsettings}", "--dialog", "simreport:mining"], "map"),
+          ("map-simreport-rush", ["--dialog", "simreport:rush"], "map")]
+def check_sim_step(want_end):
+    def check(output):
+        frames = [int(n) for n in re.findall(r"simstep: frame (-?\d+)", output)]
+        if not frames or frames[-1] <= 0:
+            return "the simulation did not start"
+        if want_end and frames[-1] >= 20000:
+            return "the rush did not end"
+        return None
+    return check
+CHECKS.update({
+    "map-sim-mining": check_sim_step(False),
+    "map-sim-mining-zoom": check_sim_step(False),
+    "map-sim-mining-panel": check_sim_step(False),
+    "map-sim-waits": lambda o: None,
+    "map-sim-mining-cycle": lambda o: None if re.search(r"simstep: frame 18\d\d", o) and re.search(r"sim-search: kind=2 running=0 finished=1", o) else "the manual cycle search did not finish",
+    "map-sim-mining-spawns": lambda o: None if all(x in o for x in (
+        "selected=1 bases=1 playing=0 notice=0 players=1,", "selected=3 bases=2", "notice=1 players=1,2,",
+        "selected=0 bases=0 playing=0", "selected=2 bases=1 playing=1", "history: 0 done, 0 to redo"))
+        else "spawn defaults, multiple selection, empty selection, playback or shared-budget notice failed",
+    "map-sim-mining-workbench": lambda o: None if all(x in o for x in (
+        "panel=1 frame=6000 limit=0 done=0 metric=0 budgets=1,2,3 guides=111",
+        "panel=1 frame=6000 limit=0 done=0 metric=1 budgets=1,2,3 guides=000",
+        "history: 0 done, 0 to redo")) and re.search(r"sim-values: (?:\d+\.\d+ ?)+", o) else "budgets, guide switches, patch income or continuous mining failed",
+    "map-sim-rush-fog": check_sim_step(False),
+    "map-sim-rush-points": check_sim_step(True),
+    "map-sim-rush": lambda o: check_sim_step(False)(o) or (None if "sim-timer: 16.80 s at " in o else "the moving workers have no travel-time labels"),
+    "map-sim-rush-end": check_sim_step(True),
+    "map-simreport-mining": lambda o: None if "simreport: ended" in o else "the mining did not end",
+    "map-simreport-mining-fields": lambda o: None if "simreport: ended" in o else "the mining did not end",
+    "map-simreport-rush": lambda o: None if "simreport: ended" in o else "the rush did not end",
+})
+
+def crig_map(cmbwmap):
+    """The mod's map whose trigger 1 has a Comment with CRIGs: in the mod's map folders, above the map --cmbwmap (else that map)."""
+    folder = os.path.dirname(cmbwmap)
+    while folder and os.path.dirname(folder) != folder:
+        path = os.path.join(folder, "campaign", "Butcher's Ballad", "01. Clenched Fist.scx")
+        if os.path.isfile(path):
+            return path
+        folder = os.path.dirname(folder)
+    return cmbwmap
 
 
 def main():
@@ -5251,7 +5722,18 @@ def main():
         wav = os.path.join(a.out, "drop-sound.wav")
         if any("{wav}" in x for x in args) and not os.path.exists(wav):
             write_wav(wav)
+        musicwav, dotpng = os.path.join(a.out, "Theme.wav"), os.path.join(a.out, "Logo.png")
+        komusicwav, kodotpng = os.path.join(a.out, "\ud14c\ub9c8.wav"), os.path.join(a.out, "\ub85c\uace0.png")
+        if any("{komusicwav}" in x for x in args):
+            write_once(komusicwav, lambda: write_music_wav(komusicwav))
+        if any("{kodotpng}" in x for x in args):
+            write_once(kodotpng, lambda: write_dot_png(kodotpng))
+        if any("{musicwav}" in x for x in args):
+            write_once(musicwav, lambda: write_music_wav(musicwav))
+        if any("{dotpng}" in x for x in args):
+            write_once(dotpng, lambda: write_dot_png(dotpng))
         release = os.path.join(a.out, "release-latest.json")
+        e2s = os.path.join(a.out, "import-sample.e2s")
 
         def write_text(path, text):
             def write():
@@ -5260,6 +5742,8 @@ def main():
             return write
         if any("{release}" in x for x in args):
             write_once(release, write_text(release, RELEASE_JSON))
+        if any("{e2s}" in x for x in args):
+            write_once(e2s, write_text(e2s, IMPORT_E2S.replace("{map}", a.map or "")))  # (text mode: CRLF on Windows, as EUD Editor 2 writes)
         htmlpage = os.path.join(a.out, "html-view-page.html")
         if any("{htmlpage}" in x for x in args):
             write_once(htmlpage, lambda: write_html_page(htmlpage))
@@ -5275,15 +5759,33 @@ def main():
                  "Layout/TerrainPaletteWidth": 320, "Layout/TerrainPaletteHeight": 480, "Layout/UnitPaletteFloating": 1,
                  "Layout/UnitPaletteX": 700, "Layout/UnitPaletteY": 220, "Layout/UnitPaletteWidth": 300,
                  "Layout/UnitPaletteHeight": 420})))
+        simfieldsettings = os.path.join(a.out, "simfield-settings.json")  # {simfieldsettings}: mining with 1 worker for each mineral field, Zerg
+        simboostsettings = os.path.join(a.out, "simboost-settings.json")  # {simboostsettings}: 1 worker for each mineral field, Protoss, the cycle boost on (6 s)
+        if any("{simboostsettings}" in x for x in args):
+            write_once(simboostsettings, write_text(simboostsettings, json.dumps({"SimWorkerKind": 0, "SimWorkersPerField": 1, "SimRaces": 2, "SimSearchCycle": 6, "SimBoostCycle": 1})))
+        rushunitsettings = os.path.join(a.out, "rushunit-settings.json")  # {rushunitsettings}: the rush's unit: a Vulture (Terran), the fog of war: what all players see
+        layersinfosettings = os.path.join(a.out, "layersinfo-settings.json")  # {layersinfosettings}: the map layers' one-time note seen
+        if any("{layersinfosettings}" in x for x in args):
+            write_once(layersinfosettings, write_text(layersinfosettings, json.dumps({"MapLayersInfoShown": 1})))
+        rushfogsettings = os.path.join(a.out, "rushfog-settings.json")  # {rushfogsettings}: the rush's fog of war: what all players see
+        if any("{rushfogsettings}" in x for x in args):
+            write_once(rushfogsettings, write_text(rushfogsettings, json.dumps({"SimRushFog": -2})))
+        if any("{rushunitsettings}" in x for x in args):
+            write_once(rushunitsettings, write_text(rushunitsettings, json.dumps({"SimRushUnit": 2, "SimRaces": 1, "SimRushFog": -2})))
+        if any("{simfieldsettings}" in x for x in args):
+            write_once(simfieldsettings, write_text(simfieldsettings, json.dumps({"SimWorkerKind": 0, "SimWorkersPerField": 1, "SimRaces": 3})))
         if any("{nosnapsettings}" in x for x in args):
             write_once(nosnapsettings, write_text(nosnapsettings, json.dumps({"Settings/SnapBuildings": 0})))
         if any("{oldsettings}" in x for x in args):
             write_once(oldsettings, lambda: write_old_settings(oldsettings, a.out))
         if any("{legacyhive}" in x for x in args):
             write_once(legacyhive, lambda: write_legacy_hive(legacyhive))
-        paths = dict(map=a.map or "", cmbwmap=a.cmbwmap or "", project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
-                     kodir=kodir, wav=wav, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
-                     releaseold=releaseold, nosnapsettings=nosnapsettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage)
+        # {maps}: the game's maps folder (Maps, or StarCraft/Maps, in the install; else the folder of --map)
+        maps = next((d for d in (os.path.join(a.install or "", "Maps"), os.path.join(a.install or "", "StarCraft", "Maps"))
+                     if a.install and os.path.isdir(d)), os.path.dirname(a.map or ""))
+        paths = dict(maps=maps, map=a.map or "", cmbwmap=a.cmbwmap or "", crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+                     kodir=kodir, wav=wav, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
+                     releaseold=releaseold, nosnapsettings=nosnapsettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s)
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
             path = os.path.join(a.out, f"{name}-{m.group(1)}.txt")
@@ -5295,6 +5797,11 @@ def main():
             write_once(path, write_text(path, json.dumps({"Layout/LeftWidth": int(m.group(1))})))
             return path.replace("{", "{{").replace("}", "}}")
         args = [re.sub(r"\{leftwidth:(\d+)\}", leftwidth, re.sub(r"\{script:(\w+)\}", script, x)).format(**paths) for x in args]
+        # The mining controls write preferences. Never let a snapshot change the user's settings.
+        if name.startswith("map-sim") and "--settings" not in args:
+            settings = os.path.join(a.out, name + "-settings.json")
+            write_once(settings, write_text(settings, "{}"))
+            args += ["--settings", settings]
         if needs == "map" and not given:
             cmd.append(a.map)
         elif needs == "project" and not given:

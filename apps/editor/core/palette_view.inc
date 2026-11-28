@@ -8,7 +8,26 @@
 struct PaletteView {
     bool grid = false, sprites = false, large = false;
     bool xl = false;  // Extra large (with large): twice the normal size, to tell pictures such as ramps apart
+    int pct = 0;      // a size of its own (Ctrl+wheel over the palette): percent of Normal, 50 to 400; 0: Normal, Large or Extra large
 };
+// The palette's size as a part of Normal (1: Normal, 1.5 Large, 2 Extra large, or the Ctrl+wheel size).
+float paletteScale(const PaletteView& v) { return v.pct ? float(v.pct) / 100.0f : v.xl ? 2.0f : v.large ? 1.5f : 1.0f; }
+// Ctrl+wheel: the steps of one wheel event (a mouse's notch is a step; a trackpad's fractions add up to one first).
+int ctrlWheelSteps(float notches) {
+    static float sum = 0;
+    sum += notches;
+    const int n = int(sum);
+    sum -= float(n);
+    return n;
+}
+// Ctrl+wheel over a palette: its size a step (10 % of Normal) bigger (dir > 0) or smaller. True: it changed.
+bool paletteZoomStep(PaletteView& v, int dir) {
+    const int now = int(std::lround(paletteScale(v) * 10.0f)) * 10;
+    const int next = std::clamp(now + (dir > 0 ? 10 : -10), 50, 400);
+    if (next == now && v.pct) return false;
+    v.pct = next;
+    return true;
+}
 // List or grid (units: icons or sprites) and size, per mode: terrain a large list (its swatches show more), doodads and
 // sprites a large grid (their pictures say more than their names).
 PaletteView gViewByMode[kModeCount] = {{false, false, true}, {}, {true, false, true}, {}, {true, false, true}};
@@ -43,7 +62,21 @@ int paletteViewBits() {
 void setPaletteViewBits(int v) {
     for (int m = 0; m < kModeCount; ++m) {
         const int b = v >> (m * 3);
-        gViewByMode[m] = {(b & 1) != 0, (b & 2) != 0, (b & 4) != 0, (b & 4) != 0 && (v >> (15 + m) & 1) != 0};
+        gViewByMode[m] = {(b & 1) != 0, (b & 2) != 0, (b & 4) != 0, (b & 4) != 0 && (v >> (15 + m) & 1) != 0, gViewByMode[m].pct};
+    }
+}
+// The Ctrl+wheel sizes, 3 modes in each number (6 bits a mode: 0 none, else 1 + (percent - 50) / 10), as the settings
+// file keeps them (PaletteSizes: modes 0-2, PaletteSizes2: 3-5).
+int paletteSizeBits(int first) {
+    int bits = 0;
+    for (int m = first; m < std::min(first + 3, kModeCount); ++m)
+        if (gViewByMode[m].pct) bits |= (1 + (std::clamp(gViewByMode[m].pct, 50, 400) - 50) / 10) << ((m - first) * 6);
+    return bits;
+}
+void setPaletteSizeBits(int first, int v) {
+    for (int m = first; m < std::min(first + 3, kModeCount); ++m) {
+        const int k = (v >> ((m - first) * 6)) & 63;
+        gViewByMode[m].pct = k ? std::clamp(50 + (k - 1) * 10, 50, 400) : 0;
     }
 }
 
@@ -51,9 +84,10 @@ void setPaletteViewBits(int v) {
 // units have sprites: a grid of another mode is a grid of pictures. False: not a view item.
 bool applyPaletteViewCommand(Mode mode, int id, PaletteView& v, PaletteSort& sort) {
     if (id == ID_PAL_LIST) v.grid = v.sprites = false;
+    else if (id == ID_PAL_LIST_SPRITES) v.grid = false, v.sprites = true;
     else if (id == ID_PAL_ICONS) v.grid = true, v.sprites = false;
     else if (id == ID_PAL_SPRITES) v.grid = v.sprites = true;
-    else if (id == ID_PAL_NORMAL || id == ID_PAL_LARGE || id == ID_PAL_XLARGE) v.large = id != ID_PAL_NORMAL, v.xl = id == ID_PAL_XLARGE;
+    else if (id == ID_PAL_NORMAL || id == ID_PAL_LARGE || id == ID_PAL_XLARGE) v.large = id != ID_PAL_NORMAL, v.xl = id == ID_PAL_XLARGE, v.pct = 0;
     else if (id >= ID_PAL_SORT_CATEGORY && id <= ID_PAL_SORT_NUMBER) sort = PaletteSort(id - ID_PAL_SORT_CATEGORY);
     else if (id == ID_PAL_SORT_TIER) sort = PaletteSort::Tier;
     else if (id == ID_PAL_SORT_NAME_DOWN) sort = PaletteSort::NameDown;
@@ -66,6 +100,7 @@ bool applyPaletteViewCommand(Mode mode, int id) { return applyPaletteViewCommand
 
 constexpr int kPalPin = 0xDF00;  // the View menu's Pin / Unpin item
 constexpr int kPalPinUp = 0xDF01, kPalPinDown = 0xDF02;  // ... a pinned doodad's Move up and Move down
+constexpr int kPalMask = 0xDF03;  // ... a terrain's Add to the mask / Remove from the mask (as Alt+click)
 
 // The orders of the palette in `mode` (the Sort button's menu, and in the View menu): `sort` checked; `tiers`: the units
 // have tech tiers (a mod's), so Sort by tier is there. Locations have no categories: by number is their first order.
@@ -132,8 +167,13 @@ void sortLocationItems(const AppState& app, std::vector<int>& all) {
 // Large, the order, and the panel's items. (The palette's section dropdown goes to a section.) `sort`: the order shown
 // checked; `panel`: the menu of a palette panel (Close panel in place of the floating palette's item); `tiers`: the
 // units have tech tiers (a mod's), so Sort by tier is there.
-MenuModel paletteMenuModel(Mode mode, const PaletteView& v, int pin, PaletteSort sort, bool panel, bool tiers = false, int pinMoves = 0) {
+MenuModel paletteMenuModel(Mode mode, const PaletteView& v, int pin, PaletteSort sort, bool panel, bool tiers = false, int pinMoves = 0,
+                           int mask = -1) {
     MenuModel m;
+    if (mask >= 0) {  // (a terrain's row: its mask item, as Alt+click; mask 1: it is in the mask)
+        m.push_back(menuItem(kPalMask, mask ? L"Remove from the &mask" : L"Add to the &mask", L"Alt+click"));
+        m.push_back(menuSeparator());
+    }
     if (pin >= 0) {
         m.push_back(menuItem(kPalPin, pin ? L"Un&pin" : L"&Pin to the top"));
         if (pin) {  // (a pinned doodad: its place in the pinned doodads; pinMove: up -1, down 1)
@@ -142,11 +182,13 @@ MenuModel paletteMenuModel(Mode mode, const PaletteView& v, int pin, PaletteSort
         }
         m.push_back(menuSeparator());
     }
-    m.push_back(menuItem(ID_PAL_LIST, L"&List", {}, false, !v.grid));
-    if (mode == Mode::Units) {
+    if (mode == Mode::Units) {  // (icons or sprites, in a list or a grid)
+        m.push_back(menuItem(ID_PAL_LIST, L"&List: icons", {}, false, !v.grid && !v.sprites));
+        m.push_back(menuItem(ID_PAL_LIST_SPRITES, L"List: s&prites", {}, false, !v.grid && v.sprites));
         m.push_back(menuItem(ID_PAL_ICONS, L"&Grid: icons", {}, false, v.grid && !v.sprites));
         m.push_back(menuItem(ID_PAL_SPRITES, L"Grid: &sprites", {}, false, v.grid && v.sprites));
     } else {
+        m.push_back(menuItem(ID_PAL_LIST, L"&List", {}, false, !v.grid));
         m.push_back(menuItem(ID_PAL_ICONS, L"&Grid", {}, false, v.grid));
     }
     m.push_back(menuSeparator());
@@ -174,8 +216,8 @@ struct PaletteRow {
 // with a heading at each section's start; the search's words first, the fuzzy match when no item has them. Doodads in a
 // project: the pinned ones first, under "Pinned", in the order they were pinned (each stays in its place below too);
 // `pinned` is how many (they are rows 1 to pinned).
-std::vector<PaletteRow> paletteRows(const std::vector<PaletteUnit>& units, Mode mode, const std::wstring& filter, const std::wstring& section,
-                                    int& pinned, PaletteSort sort = PaletteSort::Category) {
+std::vector<PaletteRow> paletteRowsOf(const std::vector<PaletteUnit>& units, Mode mode, const std::wstring& filter, const std::wstring& section,
+                                      int& pinned, PaletteSort sort) {
     if (mode == Mode::Terrain) sort = PaletteSort::Category;  // (terrains: in their own order; Terrain has no Sort)
     std::vector<PaletteRow> rows;
     const bool literal = paletteLiteralSearch(units, filter);
@@ -242,6 +284,18 @@ std::vector<PaletteRow> paletteRows(const std::vector<PaletteUnit>& units, Mode 
     }
     return rows;
 }
+// The rows (paletteRowsOf); items of one name that are there more than once get their number after it ("Duke Turret  #19"),
+// so that the user can tell them apart.
+std::vector<PaletteRow> paletteRows(const std::vector<PaletteUnit>& units, Mode mode, const std::wstring& filter, const std::wstring& section,
+                                    int& pinned, PaletteSort sort = PaletteSort::Category) {
+    std::vector<PaletteRow> rows = paletteRowsOf(units, mode, filter, section, pinned, sort);
+    std::map<std::wstring, std::set<int>> values;
+    for (const PaletteRow& r : rows)
+        if (r.value >= 0) values[r.label].insert(r.value);
+    for (PaletteRow& r : rows)
+        if (r.value >= 0 && values[r.label].size() > 1) r.label += L"  #" + std::to_wstring(r.value);
+    return rows;
+}
 
 // The View menu's pin state for the item `value` of `mode`: -1 no pin item (not a doodad, or no place to keep pins: a map
 // not saved yet), 0 Pin, 1 Unpin.
@@ -304,6 +358,19 @@ int doodadPinMovesOff(int value, const std::vector<uint16_t>& shown) {
     const std::vector<uint16_t> pins = doodadPinsNow();
     return (pinCanMove(pins, uint16_t(value), -1, shown) ? 0 : 1) | (pinCanMove(pins, uint16_t(value), 1, shown) ? 0 : 2);
 }
+// Moves a pinned doodad `steps` places up (less than 0) or down among the pinned doodads that the palette shows (a drag
+// of its row), saved once.
+void doodadPinMoveBy(int value, int steps, const std::vector<uint16_t>& shown) {
+    if (value < 0 || !steps || !canPinDoodads()) return;
+    std::vector<uint16_t> pins = doodadPinsNow();
+    bool moved = false;
+    for (int k = 0; k < std::abs(steps); ++k) moved |= pinMove(pins, uint16_t(value), steps > 0 ? 1 : -1, shown);
+    if (!moved) return;
+    std::string err;
+    if (!setDoodadPinsNow(pins, err)) shellErrorBox(widen(err), shellTr(activeProject() ? L"Could not save the project" : L"Could not save the map's settings"));
+    shellPaletteRebuilt();
+    shellPaletteChanged();
+}
 // Moves a pinned doodad one place up (dir -1) or down (1) among the pinned doodads that the palette shows; kept as its
 // pin is.
 void doodadPinMove(int value, int dir, const std::vector<uint16_t>& shown) {
@@ -320,8 +387,11 @@ void doodadPinMove(int value, int dir, const std::vector<uint16_t>& shown) {
 // is a row in a list, or a cell in a grid (as many columns as fit; the cells share the width, so a resize moves them at
 // once, not a column at a time). Returns the content's height.
 int paletteLayout(const std::vector<PaletteRow>& rows, const PaletteView& v, int width, std::vector<stardraft::draw::Rect>& out) {
-    const int w = width, pad = scale(4), headerH = scale(26), rowH = v.xl ? scale(62) : v.large ? scale(46) : scale(30);
-    const int cell = scale((v.sprites ? 56 : 44) * (v.xl ? 4 : v.large ? 3 : 2) / 2), cols = std::max(1, (w - 2 * pad) / cell);
+    const float f = paletteScale(v);  // (Normal, Large, Extra large or the Ctrl+wheel size)
+    const int w = width, pad = scale(4), headerH = scale(26);
+    const int rowH = v.pct ? scale(int(std::lround(30 * f))) : v.xl ? scale(62) : v.large ? scale(46) : scale(30);
+    const int cell = std::max(1, v.pct ? scale(int(std::lround((v.sprites ? 56 : 44) * f))) : scale((v.sprites ? 56 : 44) * (v.xl ? 4 : v.large ? 3 : 2) / 2));
+    const int cols = std::max(1, (w - 2 * pad) / cell);
     const int cw = std::max(cell, (w - 2 * pad) / cols);
     out.assign(rows.size(), {});
     int y = 0, col = 0;
@@ -363,6 +433,19 @@ bool paletteShiftPick(AppState& app, const std::vector<PaletteRow>& rows, int ro
     app.dirty = true;
     shellPaletteChanged();
     return true;
+}
+
+// Alt+click in Terrain's list: the terrain goes into the mask (painting changes only the masked terrains) or out of it.
+void paletteMaskToggle(AppState& app, int value) {
+    if (!app.ed || value < 0) return;
+
+    std::vector<uint16_t> mask = app.ed->terrainMask();
+    if (const auto it = std::find(mask.begin(), mask.end(), uint16_t(value)); it != mask.end()) mask.erase(it);
+    else mask.push_back(uint16_t(value));
+    setMessage(mask.empty() ? L"No mask: painting changes all terrains" : L"Mask: painting changes only the terrains with an outline. Alt+click takes one out.");
+    app.ed->setTerrainMask(std::move(mask));
+    app.dirty = true;
+    masksChanged();
 }
 
 // --- The pie palette (roadmap 1.9) ---------------------------------------------------------------------------------

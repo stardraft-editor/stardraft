@@ -60,6 +60,7 @@
 #include <optional>
 #include <random>
 #include <set>
+#include <span>  // (core/views_map_props.inc: mapSizes)
 #include <sstream>
 #include <string>
 #include <thread>
@@ -84,11 +85,14 @@
 #include "http.h"  // apps/common: the GitHub requests (core/releases.inc)
 #include "update.h"  // apps/common: the self-update's file steps (core/releases.inc, sdl_updates.inc)
 #include "crash_report.h"  // apps/common: the crash handler and sending reports (core/releases.inc, shell_sdl_win.inc)
+#include "websocket.h"  // apps/common: the shared maps' connection (sdl_collab.inc)
+#include "stardraft/collab.h"
 #include "instance.h"  // apps/common: one program for all maps (shell_sdl_win.inc, sdl_xdg.inc)
 #ifdef _WIN32
 #include "file_types.h"  // apps/common: the files that open with StarDraft 2 (shell_sdl_win.inc)
 #include <dwmapi.h>      // the dark title bar (shell_sdl_win.inc)
 #include <shellapi.h>    // the elevated start (shell_sdl_win.inc)
+#include <commctrl.h>    // SetWindowSubclass: a palette window's drag (shell_sdl_win.inc)
 #include <psapi.h>       // the working set (sdl_soak.inc: --script stats)
 #include <dxgi1_4.h>     // the GPU memory (sdl_soak.inc: --script stats)
 #else
@@ -111,12 +115,16 @@
 #include "button.h"  // apps/kit: the View button (sdl_panels.inc)
 #include "tree_view.h"  // apps/kit: the Triggers workspace's tree (core/views_triggers_tree.inc)
 #include "scroll_view.h"  // apps/kit: the release notes' scrolling (core/views_changelog.inc)
+#include "badge.h"    // apps/kit: File > Import a project (core/views_import_project.inc)
+#include "card.h"
+#include "stepper.h"
 #include "core/html_view.h"  // the HTML view: the release notes (core/views_changelog.inc)
 #include "res/ui_icons.h"
 #include "stardraft/commands.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/dat_units.h"  // the converted values on the Data form (core/data_model.inc)
+#include "stardraft/new_map.h"  // (core/map_layers.inc: the scratch map of the layers' terrain outside of the map)
 #include "stardraft/help.h"  // the help pages (core/views_help.inc)
 #include "stardraft/campaign.h"
 #include "stardraft/project_import.h"
@@ -126,7 +134,10 @@
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
 #include "stardraft/game_data.h"
 #include "stardraft/mods/cmbw.h"
+#include "stardraft/process.h"  // runProcess (core/hyperion.inc: Hyperion's map check)
+#include "stardraft/mods/hyperion.h"  // Hyperion's player colors (core/views_players.inc)
 #include "stardraft/mods/terrain_rules.h"
+#include "stardraft/mods/tile_match.h"
 #include "stardraft/hd_assets.h"
 #include "stardraft/msqc.h"  // the triggers' keys and buttons (core/project_build.inc)
 #include "stardraft/pathing.h"
@@ -142,6 +153,9 @@
 #include "stardraft/creep.h"
 #include "stardraft/terrain_gen.h"  // the generator's settings (core/views_new_page.inc, sdl_new_page.inc)
 #include "stardraft/terrain_stamp.h"  // the user's terrain stamps (core/stamps.inc)
+#include "stardraft/bridges.h"  // the Terrain tool strip's Bridge (core/terrain_shapes.inc)
+#include "stardraft/passages.h"  // Tools > Cosmonarchy > Ramp and bridge mapper (core/views_passages.inc)
+#include "stardraft/ramps.h"    // and its Ramp
 #include "stardraft/tileset.h"
 #include "stardraft/triggers.h"  // the Triggers workspace's model (core/views_triggers_tree.inc)
 #include "stardraft/units.h"
@@ -194,6 +208,7 @@ bool gKeysFromOpener = false;
 #include "sdl_build.inc"  // Build's parts of this system (core/project_build.inc)
 #include "sdl_triggers.inc"  // the Triggers workspace (the tree, the pane and the block picker are core/views_triggers_*.inc; the model core/triggers_model.inc)
 #include "sdl_history.inc"  // Undo, Redo and Edit > Undo history (the model is core/undo_history.inc)
+#include "sdl_collab.inc"  // File > Shared map: shared maps (include/stardraft/collab.h)
 #include "sdl_shot_state.inc"  // a snapshot's input lines: what the workspace holds after each input
 #include "sdl_updates.inc"  // Help > Check for updates, the crash reports' choice (core/releases.inc)
 #include "sdl_help.inc"  // Help > Documentation and F1: the help window (core/views_help.inc)
@@ -203,6 +218,7 @@ bool gKeysFromOpener = false;
 #include "sdl_dist.inc"  // what a map that opens gives the system (macOS: Quick Look, Spotlight), and --check
 #include "sdl_xdg.inc"  // Linux and the BSDs: the recently used files, Build's notification and progress, --check desktop
 #include "shell_sdl_win.inc"  // the Windows parts: the crash handler, the map files, one program for all maps
+#include "sdl_scmscx.inc"  // File > Import from SCMSCX: search and download maps from scmscx.com
 
 namespace {
 
@@ -293,6 +309,8 @@ void ensureGameData() {
 // save question for the open map (SDL has one tab).
 // In the Assets workspace a sound imports into the map (sdl_dock.inc).
 void dropFile(const std::string& utf8) {
+    // A stardraft:// invite link that macOS gives (SDL's URL handler sends it as a drop): it is not a file.
+    if (utf8.rfind("stardraft:", 0) == 0) return openAny(fs::path(widen(utf8)));
     if (sdlAssetsDrop(fs::path(widen(utf8)))) return;
     openDropped({fs::path(widen(utf8))}, [](const fs::path& f) { openAny(f); });
 }
@@ -307,6 +325,14 @@ void fitMainWindow(int w, int h) {
     SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED_DISPLAY(SDL_GetDisplayForWindow(win)), SDL_WINDOWPOS_CENTERED_DISPLAY(SDL_GetDisplayForWindow(win)));
 }
 
+// The game's own data when it is not open (Cosmonarchy mode opens only the mod's): the Ramp and bridge mapper's tileset
+// outside Cosmonarchy mode.
+bool openGameDataNow() {
+    if (gState.data.isOpen()) return true;
+    std::string err;
+    return openInstall("", err);
+}
+
 bool useInstallFolder(const std::string& picked) {
     if (picked.empty()) return false;
     std::string err;
@@ -319,7 +345,7 @@ bool useInstallFolder(const std::string& picked) {
             gStartView.dataError.clear(), gStartView.installMissing = false, gStartView.installNote.clear();
             if (gRoot) gRoot->relayout(), gRoot->invalidate(), gRoot->map.invalidate();
             gStartView.invalidate();
-            setMessage(L"The StarCraft folder is set");
+            setMessage(L"Set the StarCraft folder");
             return true;
         }
     return false;
@@ -358,12 +384,256 @@ bool writeSnapshot(SDL_GPUDevice* device, SDL_GPUTexture* tex, int w, int h, con
 }
 
 }  // namespace
+bool shellOpenGameData() { return openGameDataNow(); }  // (core/views_passages.inc)
 
 void sdlEnsureGameData() { ensureGameData(); }  // (sdl_options.inc)
 
+// The graphics driver and the video card in use, for the Log and Program options > Graphics ("Vulkan, NVIDIA GeForce
+// GTX 770"; "" before the device).
+std::wstring sdlGraphicsInUse() {
+    if (!gRenderer || !gRenderer->device()) return L"";
+    const std::string d = gRenderer->driverTried();
+    std::wstring out = d == "vulkan" ? L"Vulkan" : d == "direct3d12" ? L"Direct3D 12" : d == "warp" ? L"software (WARP)" : d == "metal" ? L"Metal" : widen(d);
+    const char* name = SDL_GetStringProperty(SDL_GetGPUDeviceProperties(gRenderer->device()), SDL_PROP_GPU_DEVICE_NAME_STRING, nullptr);
+    if (name && *name) out += L", " + widen(name);
+    return out;
+}
+
+// Windows: a start whose window did not show (a video card's driver that stopped: an old GeForce's Direct3D 12 stopped
+// the whole computer, 0.8.5): the next starts do not try its driver. gpu-start.txt (next to the crashes folder) names
+// the driver while the start tries it (each try, written to the disk first) and while the window shows its first
+// frames; not while the map loads between them (a long load that the user ends is not the driver's). It goes when the
+// frames show, the program ends, or a crash report is written after the device was made (a crash in a try keeps it:
+// the next start does not try that driver). gpu-skip.txt keeps the drivers left out, one a line (Program options >
+// Graphics takes the chosen one out, Automatic all). Not for test runs, nor when STARDRAFT_GPU_DRIVER asks for one.
+// gpu-cards.txt keeps the video cards that all have Direct3D 12 at feature level 12_0 (Renderer::d3d12Cards) after a
+// start that made the Direct3D 12 device: the next start does not ask the same cards again, nor make a device only to
+// see that it can. A start that made another driver's device removes it. Also for --kpi (tools/kpi.py gives it a
+// LOCALAPPDATA of its own).
+#ifdef _WIN32
+fs::path sdlCrashFolder();  // (shell_sdl_win.inc)
+extern bool gKpi;           // (--kpi, below)
+namespace gpustart {
+bool on = false;
+std::wstring note;   // (the Log's line about a driver left out)
+Uint64 madeAt = 0;
+std::string driver;  // the driver of the device (made)
+HANDLE owner = nullptr;  // the start's mutex while its mark is on (before)
+fs::path folder() {
+    const fs::path c = sdlCrashFolder();
+    return c.empty() ? fs::path() : c.parent_path();
+}
+bool known(const std::string& d) { return d == "direct3d12" || d == "vulkan" || d == "warp"; }
+// (on the disk at once: a computer that stops right after and is reset keeps it)
+void writeNow(const wchar_t* name, const std::string& text) {
+    std::error_code ec;
+    fs::create_directories(folder(), ec);
+    HANDLE f = CreateFileW((folder() / name).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return;
+    DWORD wrote = 0;
+    WriteFile(f, text.data(), DWORD(text.size()), &wrote, nullptr);
+    FlushFileBuffers(f);
+    CloseHandle(f);
+}
+void mark(const char* d) {
+    if (on) writeNow(L"gpu-start.txt", std::string(d) + "\n");
+}
+void removeMark() {
+    std::error_code ec;
+    fs::remove(folder() / "gpu-start.txt", ec);
+}
+std::vector<std::string> skipList() {
+    std::vector<std::string> out;
+    std::ifstream in(folder() / "gpu-skip.txt");
+    for (std::string line; std::getline(in, line);) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (known(line) && std::find(out.begin(), out.end(), line) == out.end()) out.push_back(line);
+    }
+    return out;
+}
+void writeSkips(const std::vector<std::string>& list) {
+    if (list.empty()) {
+        std::error_code ec;
+        fs::remove(folder() / "gpu-skip.txt", ec);
+        return;
+    }
+    std::string text;
+    for (const std::string& d : list) text += d + "\n";
+    writeNow(L"gpu-skip.txt", text);
+}
+std::string cardsRead;  // (gpu-cards.txt at the start)
+void readCards(render::Renderer& r) {
+    std::ifstream in(folder() / "gpu-cards.txt");
+    std::getline(in, cardsRead);
+    if (!cardsRead.empty() && cardsRead.back() == '\r') cardsRead.pop_back();
+    r.setKnownD3d12Cards(cardsRead);
+}
+void before(render::Renderer& r) {
+    if (gKpi && gSilent && !folder().empty() && !std::getenv("STARDRAFT_GPU_DRIVER")) readCards(r);
+    // (STARDRAFT_GPU_START_TEST: a --noactivate test of this, with its own LOCALAPPDATA)
+    if ((gSilent && !(gNoActivate && std::getenv("STARDRAFT_GPU_START_TEST"))) || std::getenv("STARDRAFT_GPU_DRIVER") || folder().empty()) return;
+    // (one start at a time: a second one while the first starts (a double click again) leaves its mark as it is)
+    owner = CreateMutexW(nullptr, TRUE, L"Local\\StarDraftGpuStart");
+    if (!owner || GetLastError() == ERROR_ALREADY_EXISTS) {
+        if (owner) CloseHandle(owner), owner = nullptr;
+        return;
+    }
+    on = true;
+    std::vector<std::string> skips = skipList();
+    std::string last;
+    {
+        std::ifstream in(folder() / "gpu-start.txt");
+        std::getline(in, last);
+    }
+    if (!last.empty() && last.back() == '\r') last.pop_back();
+    if (known(last) && std::find(skips.begin(), skips.end(), last) == skips.end()) {
+        skips.push_back(last);
+        writeSkips(skips);
+        note = L"The last start with " + widen(last) + L" did not show its window: that driver is not used now (Program options > Graphics)";
+    }
+    std::string skip;
+    for (const std::string& d : skips) skip += (skip.empty() ? "" : ",") + d;
+    r.setSkippedDrivers(skip);
+    r.setTryHook(mark);
+    readCards(r);
+}
+void made(const render::Renderer& r) {  // (the device works: the map loads with no mark)
+    madeAt = SDL_GetTicks(), driver = r.driverTried();
+    // (the cards as they are now, when createDevice asked them and it is not what the file has)
+    if (on || (gKpi && gSilent && !folder().empty())) {
+        if (driver != "direct3d12") {
+            std::error_code ec;
+            if (!cardsRead.empty()) std::filesystem::remove(folder() / "gpu-cards.txt", ec);
+        } else if (!r.d3d12Cards().empty() && r.d3d12Cards() != cardsRead)
+            writeNow(L"gpu-cards.txt", r.d3d12Cards() + "\n");
+    }
+    if (on) removeMark();
+}
+void presentingNow() {  // (just before the window shows: its first frames)
+    if (on && !driver.empty()) mark(driver.c_str());
+}
+void ended() {  // (the program ends as it should: its driver did not stop the computer)
+    if (!on) return;
+    on = false;
+    removeMark();
+    if (owner) ReleaseMutex(owner), CloseHandle(owner), owner = nullptr;
+}
+void crashed() {  // (a crash report: in a driver's try the mark stays, so the next start does not try that driver)
+    if (on && madeAt != 0) ended();
+}
+void shown(long long frames) {  // (each turn: 60 frames, or 10 and 5 seconds (a start page that waits for events))
+    if (!on || (frames < 60 && (frames < 10 || SDL_GetTicks() - madeAt < 5000))) return;
+    ended();
+    if (!note.empty()) shellLogLine(note);
+}
+}  // namespace gpustart
+void sdlGpuStartCrashed() { gpustart::crashed(); }  // (shell_sdl_win.inc: crashWritten)
+// Program options > Graphics: the chosen driver ("": Automatic, all of them) is no longer left out.
+void sdlGpuUnskip(const std::string& d) {
+    if (gpustart::folder().empty()) return;
+    std::vector<std::string> list = gpustart::skipList();
+    std::erase_if(list, [&](const std::string& s) { return d.empty() || s == d; });
+    gpustart::writeSkips(list);
+}
+#else
+namespace gpustart {
+void before(render::Renderer&) {}
+void made(const render::Renderer&) {}
+void presentingNow() {}
+void shown(long long) {}
+void ended() {}
+}  // namespace gpustart
+void sdlGpuUnskip(const std::string&) {}
+#endif
+
 #include "sdl_window_test.inc"  // --noactivate, --frames, --wintest: tests of the real window
 
+// The window's frames (SdlHost::setFrameClock): after an event, a timer or posted work the windows paint as before; when
+// nothing happens, only what moves by itself gets frames. 0: every window each frame (a press or a drag on the map, a
+// pan, the spray, a live game, the map loading, its images or pathing still coming, a build, a sound that plays, the
+// Data pictures that move; the window tests count frames); else the units' idle animations paint the map view at the
+// game's speed; -1: nothing moves (the program draws nothing until the next event).
+int sdlFrameClockOwn();
+// Program options > Appearance > Show system diagnostics (the setting ShowDiagnostics; not saved in a test): the status
+// bar's frames a second (the frames that went to the window in the last second: the program paints only when something
+// changes, so few while nothing moves) and the memory in use (the working set). Made again once a second.
+bool& diagnosticsFlag() {
+    static bool v = [] {
+        bool on = false;
+        if (!gSelfTest && !gSettingsOff) prefs::flag(L"ShowDiagnostics", on);
+        return on;
+    }();
+    return v;
+}
+bool diagnosticsOn() { return diagnosticsFlag(); }
+uint64_t gDiagnosticsMs = 0;  // (the last text's time; 0: none yet since the option went on)
+void setDiagnostics(bool on) {
+    diagnosticsFlag() = on;
+    if (!gSelfTest && !gSettingsOff) prefs::setNumber(L"ShowDiagnostics", on ? 1 : 0);
+    gDiagnosticsText.clear(), gDiagnosticsMs = 0;
+}
+// The diagnostics' text, made again when a second has gone since the last one (the frames since then; the first one has
+// no frames a second yet); the milliseconds until the next one (-1: off).
+int sdlDiagnosticsClock() {
+    static long long lastFrames = 0;
+    uint64_t& lastMs = gDiagnosticsMs;
+    if (!diagnosticsOn() || !gHost || !gRoot) return -1;
+    const uint64_t now = SDL_GetTicks();
+    if (lastMs && now - lastMs < 1000) return int(1000 - (now - lastMs));
+    const long long frames = gHost->presentedFrames();
+    const double fps = lastMs ? double(frames - lastFrames) * 1000.0 / double(now - lastMs) : -1;
+    const double mb = sdlWorkingSetMb();
+    wchar_t t[96];
+    if (fps >= 0 && mb >= 0) std::swprintf(t, 96, L"%.0f FPS  \x00b7  %.0f MB", fps, mb);
+    else if (fps >= 0) std::swprintf(t, 96, L"%.0f FPS", fps);
+    else if (mb >= 0) std::swprintf(t, 96, L"%.0f MB", mb);
+    else t[0] = 0;
+    if (gDiagnosticsText != t) gDiagnosticsText = t, gRoot->status.invalidate();
+    lastMs = now, lastFrames = frames;
+    return 1000;
+}
+void diagnosticsRefresh() { sdlDiagnosticsClock(); }
+int sdlFrameClock() {
+    const int own = sdlFrameClockOwn(), diag = sdlDiagnosticsClock();
+    return own == 0 || diag < 0 ? own : own < 0 ? diag : std::min(own, diag);
+}
+int sdlFrameClockOwn() {
+    if (gFramesArg > 0 || !gWinTestMap.empty()) return 0;
+    if (gState.dirty || gState.drag != Drag::None || gSprayOn || simBarShown() || gLoading.on || gBuilding) return 0;
+    if (gRoot && gRoot->map.panning) return 0;
+    const bool mapShown = gRoot && gWorkspace == Workspace::Map && gState.ed && gState.ed->isOpen();
+    if (mapShown && ((gRenderer && gRenderer->stats().imagesPending > 0) || pathOverlayBusy() || (pathingLayerOn() && gPathing.job.valid())))
+        return 0;
+    if (gSdlPreview.stream && SDL_GetTicks() - gSdlPreview.started < gSdlPreview.ms + 500) return 0;  // (its button: Stop, then Play)
+    if ((gSdlSfx.stream && !gSdlSfx.paused && gWorkspace == Workspace::Data) || gSdlDataMoving) return 0;  // (a sound's bar)
+    // (Options > Fun mode: particles and pops; only while the map view has a size: it is what moves them on)
+    if (mapShown && funModeBusy() && gRoot->map.width() > 0 && gRoot->map.height() > 0) return gRoot->map.invalidate(), 16;
+    if (mapShown && gState.animate && !gAnims.empty()) {  // (one game tick each 42 ms: only the map view paints)
+        const uint64_t gone = animNowMs() - gAnimLast;
+        if (gone < kTickMs) return int(kTickMs - gone);
+        gRoot->map.invalidate();
+        return int(kTickMs);
+    }
+    return -1;
+}
+
 // STARDRAFT_START_TIME=1 prints how long each stage of the start took (for speed work).
+// --kpi (tools/kpi.py): "kpi: startup <ms>" when the first frame is there (from the process's start), and after each
+// input of a script "kpi: <verb> input <ms> frame <ms>" (the input's time without its input lines, then the frame's).
+bool gKpi = false;
+double processAgeMs() {
+#ifdef _WIN32
+    FILETIME created{}, exited{}, kernel{}, user{}, now{};
+    if (GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user)) {
+        GetSystemTimePreciseAsFileTime(&now);
+        const auto ticks = [](const FILETIME& f) { return (uint64_t(f.dwHighDateTime) << 32) | f.dwLowDateTime; };
+        return double(ticks(now) - ticks(created)) / 10000.0;  // (100 ns ticks)
+    }
+#endif
+    static const auto start = std::chrono::steady_clock::now();  // (else: since the first call, early in main)
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+}
+
 void startLap(const char* stage) {
     static const bool on = std::getenv("STARDRAFT_START_TIME") != nullptr;
     static auto last = std::chrono::steady_clock::now();
@@ -375,10 +645,13 @@ void startLap(const char* stage) {
 
 int main(int argc, char** argv) {
     startLap("before main");
+    processAgeMs();  // (its clock's start, where the system does not say when the process started: --kpi)
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     // --update-test <zip> [options]: the update's install with a zip on this computer (sdl_updates.inc), then the end.
     if (argc > 2 && std::string(argv[1]) == "--update-test")
         return sdlUpdateTest(fs::path(widen(argv[2])), std::vector<std::string>(argv + 3, argv + argc));
+    std::string passagesArg;  // --passages: a passages file the tools use, for a snapshot (Program options' Ramp and bridge mappings)
+    std::string driverArg;  // --driver
     std::string mapArg, snapshot, installArg, modeArg, workspaceArg, newPageArg, dialogArg, dataArg, ctArg, themeArg, langArg, trigArg, trigSelArg, briefArg, dropArg;
     int accentArg = -1;
     gSelfPath = argc > 0 ? argv[0] : "";  // (Restart now starts it again, sdl_options.inc)
@@ -408,6 +681,7 @@ int main(int argc, char** argv) {
     std::vector<std::string> rclickArgs;  // --rclick: right clicks before the snapshot (sdl_menus.inc: sdlRightClickShot)
     std::vector<std::string> commandArgs;  // --command: menu commands run before the snapshot (sdl_menus.inc: sdlCommandShot)
     std::string saveAsArg;  // --saveas: the save round-trip (core/map_commands.inc: mapSaveRoundTrip)
+    std::string importArg;      // --importproject <file>|<folder>: File > Import a project with the recommended choices (core/views_import_project.inc)
     std::string newProjectArg;  // --newproject: a new project in that folder (core/project_page.inc: createProject)
     int width = 1600, height = 1000;
     bool sizeArg = false;
@@ -421,6 +695,10 @@ int main(int argc, char** argv) {
         else if (a == "--size") std::sscanf(next().c_str(), "%dx%d", &width, &height), sizeArg = true;
         else if (a == "--scale") scaleArg = float(std::atof(next().c_str()));
         else if (a == "--install") installArg = next();
+        else if (a == "--clipboard") {  // a file: the clipboard's text in a test (shell_sdl.inc shellClipboardText)
+            std::ifstream in(fs::u8path(next()), std::ios::binary);
+            gClipboardArg.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+        }
         else if (a == "--noinstall") noInstallArg = true;  // no StarCraft install is searched for (the start page's banner asks for it), for a snapshot
         else if (a == "--pickinstall") pickInstallArg = next();  // a folder: the start page's Browse picks it (the folder dialog's answer), for a snapshot; "found": the folder that the search finds
         else if (a == "--mode") modeArg = next();  // a mode's name (units, terrain, doodads, sprites, locations), for a snapshot
@@ -437,8 +715,9 @@ int main(int argc, char** argv) {
         else if (a == "--classictrig") ctArg = next();  // trigger:kind:entry[:value] (2:1:0): the Classic triggers page selects it (and shows the value's pop-out), for a snapshot
         else if (a == "--briefing") briefArg = next();  // row[:ms]: the Briefing page selects that row of the first briefing, the preview at that time, for a snapshot
         else if (a == "--newpage") newPageArg = next();  // classic or eud: the New page's choices, for a snapshot
-        else if (a == "--dialog") dialogArg = next();  // options, feedback, newproject, prompt or listpick (--size its size), or blockpick, blockhelp:<block id>, unitprops, locprops, quick, valuepop[:number|:colors|:text], about, message, message:build, message:delete, error or tip: that view is the snapshot
+        else if (a == "--dialog") dialogArg = next();  // options, feedback, newproject, prompt or listpick (--size its size), or blockpick, blockhelp:<block id>, unitprops, locprops, quick, valuepop[:number|:colors|:text|:code|:code:put|:sound], about, message, message:build, message:delete, error or tip: that view is the snapshot
         else if (a == "--rect") rectArg = true;  // Terrain mode's Rectangle (the Tiles panel), for a snapshot
+        else if (a == "--kpi") gKpi = true;  // the startup's and each scripted input's times (tools/kpi.py)
         else if (a == "--custom") customArg = true;  // Terrain mode's Custom (the Custom list), for a snapshot
         else if (a == "--histbox") {  // tiles (or mouse,rx,ry): the state line's tilehist=, for a test
             const std::string v = next();
@@ -449,6 +728,7 @@ int main(int argc, char** argv) {
         else if (a == "--scriptpreview") previewArg = true;  // the Project page's script preview on (not saved), for a snapshot
         else if (a == "--log") logArg = true;  // the Log open (View > Log), for a snapshot
         else if (a == "--build") buildArg = true;  // Build (Ctrl+B) runs first: its lines go to the Log; a snapshot waits for its end
+        else if (a == "--importproject") importArg = next();
         else if (a == "--newproject") newProjectArg = next();  // a folder: File > Project > New EUD project makes the project Sample (a new map) in it, for a snapshot
         else if (a == "--saveas") saveAsArg = next();  // a file: File > Save as saves the map there, then it is compared with the map that opens from it, for a snapshot
         else if (a == "--command") commandArgs.push_back(next());  // a command by name (view.towns, view.grid...) as its menu item runs it, for a snapshot
@@ -457,7 +737,7 @@ int main(int argc, char** argv) {
             const std::string n = next();
             accentArg = n == "system" ? -2 : std::atoi(n.c_str());
         }
-        else if (a == "--lang") langArg = next();  // en, ko, es, ru, zh or fr: the language for this run (not saved), for a snapshot
+        else if (a == "--lang") langArg = next();  // en, ko, es, ru, zh, fr, pt or de: the language for this run (not saved), for a snapshot
         else if (a == "--drop") dropArg = next();  // a file dropped on the window (as from Finder on macOS), for a snapshot
         else if (a == "--silent") gSilent = true;
         else if (a == "--fail-device") gFailDeviceArg = true;  // the graphics device is not made, as on a computer without one (a test)
@@ -468,19 +748,26 @@ int main(int argc, char** argv) {
         else if (a == "--noactivate") gNoActivate = true;  // a real window that never takes the focus (a test: sdl_window_test.inc)
         else if (a == "--frames") gFramesArg = std::atoll(next().c_str());  // with --noactivate: the program ends after that many frames
         else if (a == "--wintest") gWinTestMap = next(), gNoActivate = true;  // a map: the real window's checks (sdl_window_test.inc)
+        else if (a == "--hovertest") gHoverTest = true, gNoActivate = true;  // with a map: the frames while the mouse moves over it (sdl_window_test.inc)
+        else if (a == "--rowkeytest") gRowKeyTest = true, gNoActivate = true;  // with a map: the number row's keys of an AZERTY keyboard pick the players (sdl_window_test.inc)
         else if (a == "--wintest-fullscreen") gWinTestFull = true;  // with --wintest: full screen on and off too (sdl_window_test.inc)
         else if (a == "--palview") palViewArg = next();  // list, icons, sprites, normal, large (comma separated): the palette's view of the mode, for a snapshot
         else if (a == "--loading") loadingArg = true;  // the loading view of the map that opened, with its steps, for a snapshot
         else if (a == "--pie") pieArg = true;  // the pie palette (hold Space in Terrain mode) open, the mouse at a slice, for a snapshot
         else if (a == "--restart") restartPid = std::uint32_t(std::strtoul(next().c_str(), nullptr, 10));  // the old program's process id (sdl_options.inc)
-        else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
+        else if (a == "--passages") passagesArg = next();  // a passages file (.scpass) for the Ramp brush and the Bridge tool, for a snapshot
+        else if (a == "--recolor") {  // a recolor line the map shows (Tools > Cosmonarchy > Recolor preview with Keep on), for a snapshot
+            stardraft::cmbw::parseRecolorLine(next(), recolorPreview().value);
+            recolorPreview().keep = true;
+        } else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
+        else if (a == "--hyperion") gHyperionForced = true;  // the Hyperion plugin loaded for the run (core/hyperion.inc), for a snapshot
         else if (a == "--untitled") untitledArg = true;  // a new project that is not saved yet (core/documents.inc), for a snapshot
         else if (a == "--midpan") midPanArg = true;  // the middle button's pan and drag of the map as text, after the snapshot
         else if (a == "--cursors") cursorsArg = true;  // the map view's and a text field's cursors as text, after the snapshot
         else if (a == "--check") checkArgs.push_back(next());  // a check's name (checkArgs): its lines after the snapshot
         else if (a == "--release") sdlSetReleaseFixture(next());  // GitHub's answer for the newest release in a file, in place of GitHub's (sdl_updates.inc)
         else if (a == "--key") inputArgs.emplace_back('k', next());  // a key (Ctrl+A, 5, Ctrl+2: Ctrl is Cmd on macOS) pressed in the window, for a snapshot
-        else if (a == "--click") inputArgs.emplace_back('c', next());  // x,y[:mods]: a left click there (window pixels; mods Shift+Ctrl+Alt; tile<k>: the middle of the Tiles list's k-th slot; custom=<name>: the Custom list's row of that name), for a snapshot
+        else if (a == "--click") inputArgs.emplace_back('c', next());  // x,y[:mods]: a left click there (window pixels; mods Shift+Ctrl+Alt; tile<k>: the middle of the Tiles list's k-th slot; custom=<name>: the Custom list's row of that name; pal=<name>: that item of a palette), for a snapshot
         else if (a == "--drag") inputArgs.emplace_back('d', next());  // x0,y0-x1,y1[:mods]: a left drag from the first point to the second, for a snapshot
         else if (a == "--lostdrag") inputArgs.emplace_back('l', next());  // x0,y0-x1,y1[:mods]: a left drag, then the window loses the focus before the release (Alt+Tab), for a snapshot
         else if (a == "--move") inputArgs.emplace_back('m', next());  // x,y: the mouse moves there (no button), for a snapshot
@@ -494,15 +781,31 @@ int main(int argc, char** argv) {
         else if (a == "--smartzoom") inputArgs.emplace_back('z', next());  // x,y: a trackpad's smart zoom (macOS: a double tap with two fingers) there, for a snapshot
         else if (a == "--swipe") inputArgs.emplace_back('g', next());  // x,y,left|right: a swipe of three fingers there (macOS's Swipe between pages), for a snapshot
         else if (a == "--wait") inputArgs.emplace_back('w', next());  // ms: the time passes for the program's timers (in order with the inputs), for a snapshot
+        else if (a == "--driver") driverArg = next();  // the GPU driver tried first (direct3d12, vulkan, warp), for a test: memory per driver
         else if (a == "--script") { if (!sdlReadScript(next(), inputArgs)) return 1; }  // file[:times]: inputs from a file, times over (sdl_soak.inc), for a snapshot
         else if (a == "--rclick") rclickArgs.push_back(next());  // x,y[:n]: a right click there; the menu's items go to the output, item n runs, for a snapshot
         else if (!a.empty() && a[0] != '-') mapArg = a;
     }
+    // An invite link from the system (stardraft://): the link only. The other arguments may be the link's own text
+    // (a launcher that did not quote it), so none of them is an option.
+    for (int i = 1; i < argc; ++i)
+        if (std::string(argv[i]).rfind("stardraft:", 0) == 0) {
+            const std::string link = argv[i];
+            if (!snapshot.empty()) break;  // (a test run: its options stay)
+            for (int k = 1; k < argc; ++k)
+                if (k != i) std::fprintf(stderr, "stardraft: an invite link is given: the argument %d is ignored\n", k);
+            if (argc > 2) return 2;  // (an invite link comes alone: anything more is not from the link handler)
+            mapArg = link;
+            break;
+        }
     if (!snapshot.empty()) gSilent = true, gNoBoxes = true, gShotDialogs = true;  // (a snapshot shows no file dialog: --pick answers)
     if (!gShotBoxes.empty()) msgbox::hostBox() = sdlShotBox;
+    if (gNoBoxes || gNoActivate || gKpi) gMapMotion = false;  // (a snapshot or a test: the zoom is at its goal at once)
     if (gNoActivate) gSilent = true, gNoBoxes = true;  // (a test: no sound, the default settings, no question waits)
-    // A test run (a snapshot, --silent) asks nothing, sends nothing and leaves the user's file types.
+    // A test run (a snapshot, --silent) asks nothing, sends nothing and leaves the user's file types; with no settings file
+    // of its own (--settings) it has the default settings: set before anything reads them (core/prefs.inc).
     const bool testRun = gSilent;
+    gSettingsOff = gSilent && !settingsArg;
     // Windows: a crash's sender ends here, the crash handler goes in, and a map for the open program goes to it.
     if (const int sent = sdlWindowsFirst(argc, argv, testRun); sent >= 0) return sent;
     if (restartPid) restartWaitFor(restartPid);  // (before the pipe: the old program still listens; core/documents.inc)
@@ -543,7 +846,6 @@ int main(int argc, char** argv) {
     prefs::text(L"StarCraftFolder", settingsRead);
     // (the Cosmonarchy BW plugin loaded: its maps use the mod's files, so no StarCraft install is looked for; it is when
     // the plugin is unloaded, sdlEnsureGameData)
-    gSettingsOff = gSilent && !settingsArg;  // (as the start reads the settings below: a snapshot's run has the defaults)
     const bool modOnly = cmbwMode();
     std::future<bool> dataOpening = std::async(std::launch::async, [&] { return !noInstallArg && !modOnly && openInstall(installArg, dataErr); });
 
@@ -551,10 +853,21 @@ int main(int argc, char** argv) {
     render::Renderer renderer;
     std::string err;
     if (gFailDeviceArg) err = "a test: no graphics device";  // (--fail-device: as a computer without Direct3D 12 or Vulkan)
+    gpustart::before(renderer);
+#ifdef _WIN32
+    {  // (Program options > Graphics: the driver tried first)
+        int pick = 0;
+        prefs::number(L"GraphicsDriver", pick, 0, 3);
+        static const char* const drivers[] = {"", "direct3d12", "warp", "vulkan"};
+        renderer.setPreferredDriver(drivers[pick]);
+    }
+#endif
+    if (!driverArg.empty()) renderer.setPreferredDriver(driverArg);
     if (gFailDeviceArg || !renderer.createDevice(err)) {
         // The window cannot show: a message box says why (the program has no console). After an update, the program
         // before it goes back in its place and starts (core/releases.inc: rollBackUpdate).
         std::fprintf(stderr, "%s\n", err.c_str());
+        gpustart::ended();  // (no driver stopped the computer: the box says why)
         std::vector<std::string> args;
         for (int i = 1; i < argc; ++i)
             if (std::string(argv[i]) != "--fail-device") args.push_back(argv[i]);
@@ -566,12 +879,13 @@ int main(int argc, char** argv) {
 #else
         const wchar_t* needs = L"Vulkan";
 #endif
-        if (said.empty()) said = L"StarDraft 2 cannot start: it could not use the video card (" + widen(err) + L"). It needs " + needs + L".";
+        if (said.empty()) said = L"Could not start: the video card is not usable (" + widen(err) + L"). " + needs + L" is necessary.";
         std::printf("graphics: %s\n", narrow(said).c_str());
         if (!gNoBoxes) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "StarDraft 2", narrow(said).c_str(), nullptr);
         return 1;
     }
     startLap("graphics device");
+    gpustart::made(renderer);
     sdlRemoveOldProgram();  // (an update's old program file: the new program works here; sdl_updates.inc)
     SDL_GPUDevice* device = renderer.device();
     gRenderer = &renderer;
@@ -593,6 +907,7 @@ int main(int argc, char** argv) {
         // Order matters: the host (which makes the ImGui context the fonts go into) outlives the root view.
         kit_sdl::SdlHost host(device);
         gHost = &host;
+        if (gSilent) host.privateClipboard = &gClipboardArg;  // (a test or a demo: text fields and Copy share the test's clipboard)
         host.setScale(scaleArg);  // (0: the display's scale; the views lay out at it)
         host.setNoActivate(gNoActivate);
         host.setSnapshotKeysFromOpener(gKeysFromOpener);
@@ -611,10 +926,14 @@ int main(int argc, char** argv) {
         // 32 px atlas, and the Start page's 32 px card icon 64 px from the 64 px atlas, sharp on a Retina display).
         std::printf("stardraft_editor: icons %d px from the %d px atlas, card icons %d px from the %d px atlas\n", kit::px(16),
                     kit_sdl::iconAtlasCell(0, kit::px(16)), kit::px(32), kit_sdl::iconAtlasCell(0, kit::px(32)));
-        kit_sdl::setGlyphIcons(kitpaint::glyphIcon);  // the glyphs as UI icons (no system has to have Segoe MDL2 Assets)
         if (!kit_sdl::loadResourceIcon(1, base + "res/stardraft.ico")) std::printf("stardraft_editor: no app icon in res/\n");  // (About's)
         host.setHoverHook(sdlHover);  // the views' tooltips (sdl_tips.inc)
         host.setKeyFilter(sequenceKey);  // the second key of a two-key shortcut (Ctrl+K, G: sdl_menus.inc)
+        host.setModifierHook([] {  // the modifier key's mark at the mouse (core/map_mod_mark.inc), with no move of the mouse
+            if (gRoot && gState.mouseIn) ++gRoot->map.modRepaints, gRoot->map.invalidate();
+            if (gRoot && gState.keyHints) gRoot->status.invalidate();  // (the held key's hint is bright: core/tool_hints.inc)
+            terrainMapperModifiers();  // (Rectangle match: the Ctrl+click block's shape in Mod tiles)
+        });
         host.setRightClickHook(sdlWindowRightClick);  // Report feedback in the dialogs and pop-outs (sdl_menus.inc)
 #ifdef __APPLE__
         if (snapshot.empty()) {  // a trackpad's scroll moves the map, a wheel zooms it: macOS tells them apart (mac_input.mm)
@@ -655,7 +974,18 @@ int main(int argc, char** argv) {
         gSettingsOff = gSilent && !settingsArg;
         if (loadSettingsTable()) shellRendererGraphics(gState.quality, gState.carbot);  // the menus' options (core/app_settings.inc)
         cmbwKeepSd();  // (Cosmonarchy: SD art only)
-        cmbwUseFolderSetting(), cmbwUseTerrainOverrideSetting();  // (Program options' Cosmonarchy folder: core/cmbw.inc)
+        cmbwUseFolderSetting(), cmbwUseTerrainOverrideSetting(), cmbwUsePassagesSetting();
+        hyperionUseFolderSetting();  // (Program options > Plugins > Hyperion folder: core/hyperion.inc)
+        stardraft::rampRefitOn() = kRampBridgeTools;  // (the ramps hidden: a terrain edit leaves them as they are)
+        if (!passagesArg.empty()) {  // (--passages: as Program options' Ramp and bridge mappings with that file)
+            stardraft::passages::Passages p;
+            std::string err;
+            if (stardraft::passages::load(fs::u8path(passagesArg), p, err)) {
+                stardraft::passages::use(p), PassagesView::inUseFile() = fs::u8path(passagesArg), PassagesView::inUseOn() = true;
+                std::printf("passages: %zu ramps, %zu bridges\n", p.ramps.size(), p.bridges.size());
+            }
+            else std::printf("passages: %s\n", err.c_str());
+        }  // (Program options' Cosmonarchy folder: core/cmbw.inc)
         gSettingsOff = gSilent;  // (snapshots and tests: the defaults, and nothing saved)
         gMapPrefsOn = !gSilent || settingsArg;  // (the maps' own files: a snapshot's next to its --settings file, core/map_prefs.inc)
         // A settings file that is not JSON (a hand edit): the Log says so; its first save keeps a copy of it.
@@ -692,12 +1022,19 @@ int main(int argc, char** argv) {
             sdlDockWatchBuild();  // (macOS: Build's bar and badge on the Dock icon)
             sdlXdgFrame();  // (Linux: the recently used files, Build's notification and progress: sdl_xdg.inc)
             sdlWinTestPump();  // (--frames, --wintest: sdl_window_test.inc)
+            gpustart::shown(gHost ? gHost->presentedFrames() : 0);  // (the driver showed the window)
             sdlFloatPaletteFrame();  // (the floating palette's place as the user moves it: sdl_palette_float.inc)
             sdlIsomRulesFrame();  // (the Custom isom terrain editor's place and size: sdl_options.inc)
+            sdlTerrainMapperFrame();  // (the Mod terrain mapper's)
+            sdlPassagesFrame();   // (the Ramp and bridge mapper's window place)
+            sdlRecolorFrame();    // (the Recolor preview's window place)
             sdlPalettePanelsFrame();  // (the palette panels of the active tab show, and their places: sdl_palette_panels.inc)
+            mapLayersFrame();  // (the map's layers: core/map_layers.inc)
             protectedTerrainSync();  // (the active tab's protected terrain kept in its project: core/protected_layer.inc)
+            sdlFollowSystemLook();  // (macOS, Linux: the system's look changed; also while no frame comes: sdl_window.inc)
         });
         host.setFrameHook([](SDL_GPUCommandBuffer* cmd) {
+            gSdlDataMoving = false;  // (this frame's paint says it again: sdl_data.inc)
             drawMapOfRoot(cmd);
             sdlWindowFrame();  // (the title bar's file and edited dot, the system's look: sdl_window.inc)
         });
@@ -710,7 +1047,9 @@ int main(int argc, char** argv) {
         if (!mapArg.empty()) openAny(widen(mapArg));  // a map, or a project (.eds, .stardraft, its folder): as File > Open does
         bool openLast = false;  // Program options > Open the last project on start (as the Win32 program)
         if (restartPid) restartReopen();  // what the old program had open (the setting Reopen: core/documents.inc)
-        else if (mapArg.empty() && dropArg.empty() && !gSilent && prefs::flag(L"OpenLastProject", openLast) && openLast && !gRecentProjects.empty()) {
+        else if (mapArg.empty() && dropArg.empty() && !gSilent && sdlSessionReopen()) {
+            // (Program options > Open the last session's tabs on start: they are open)
+        } else if (mapArg.empty() && dropArg.empty() && !gSilent && prefs::flag(L"OpenLastProject", openLast) && openLast && !gRecentProjects.empty()) {
             std::error_code ec;
             if (fs::exists(gRecentProjects.front(), ec)) openAny(gRecentProjects.front());
         }
@@ -721,6 +1060,16 @@ int main(int argc, char** argv) {
             const bool made = gDataOk && createProject(fs::path(widen(newProjectArg)), "Sample", false, err, {});
             gSelfTest = was;
             std::printf("new project: %s %s\n", made && activeProject() ? "made (yes)" : "not made (WRONG)", err.c_str());
+        }
+        if (!importArg.empty()) {  // the wizard's steps with the recommended choices, then Import
+            const size_t bar = importArg.find('|');
+            ImportWizardView v(fs::path(widen(importArg.substr(bar + 1))).wstring());
+            const bool was = std::exchange(gSelfTest, true);
+            const bool read = gDataOk && bar != std::string::npos && v.setFile(fs::path(widen(importArg.substr(0, bar))));
+            for (int k = 0; read && k < 4; ++k) v.stepped(kImportNext);
+            const bool made = read && v.step() == 3 && importFromWizard(v);
+            gSelfTest = was;
+            std::printf("import: %s, %s\n", made && activeProject() ? "the project is made and open (yes)" : "no project (WRONG)", narrow(gState.message).c_str());
         }
         for (int m = 0; !modeArg.empty() && m < kModeCount; ++m) {
             std::string name = narrow(kModeNames[m]);
@@ -749,13 +1098,14 @@ int main(int argc, char** argv) {
         if (logArg) gLogPane.setExpanded(true);
         if (!gDataOk) setMessage(widen(gDataError));
         std::printf("stardraft_editor: GPU %s, %s\n", renderer.driver(), gDataOk ? "game data" : gDataError.c_str());
+        shellLogLine(L"Graphics: " + sdlGraphicsInUse());  // (a report's Log says which driver and video card)
         // --check: one list for all the checks. Each part of the program takes its own values (false: not its value);
         // a value that no part takes is WRONG. (A new check: one more "||" here, not one more --check option.) The
         // window's, the menu bar's and the Dock's lines come after the snapshot (hasCheck).
         sdlApplyReleaseFixture();  // (--release: the top bar's Update)
         for (const std::string& c : checkArgs) {
             std::string out;
-            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "players" || c == "classicrows" || c == "protect" || c.rfind("drawfuncs:", 0) == 0;
+            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "recolor" || c == "players" || c == "classicrows" || c == "protect" || c.rfind("drawfuncs:", 0) == 0;
             if (!(sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";
             std::printf("%s", out.c_str());
         }
@@ -777,11 +1127,29 @@ int main(int argc, char** argv) {
                     spec.initial = "\x13\x04" "Destroy\x01 the \x06" "enemy base\x01.\nKeep {your} hero alive.";
                 } else if (kind == "text") {
                     spec.type = "Text", spec.title = L"Output file", spec.initial = "build/bneck.scx";
+                } else if (kind == "code" || kind == "code:put") {  // epScript, the caret in a sound's name (code:put: the first sound put in)
+                    spec.type = "Code", spec.code = true, spec.title = L"epScript";
+                    spec.initial = "// Warn all players\nPlayWAV(\"misc\\\\b\");";
+                } else if (kind == "sound") {  // a sound's path, typed
+                    spec.type = "Sound", spec.title = L"Sound file", spec.initial = "buzz";
                 } else {
                     spec.type = "Text", spec.insertValues = true, spec.title = L"Text";
                     spec.initial = "\x03Welcome\x01, {name(current player):s}! You have {gold} minerals{{!}}\n\x13{P2:c}Blue team: {kills:x}";
                 }
                 valueShot = std::make_unique<ValuePopView>(spec);
+                if (spec.code) {
+                    ValuePopField& f = valueShot->field();
+                    f.model().setCaret(f.text().find(L"\")"));
+                    f.afterInput();
+                    const auto& rows = valueShot->suggestions();
+                    for (size_t i = 0; kind == "code:put" && i < rows.size(); ++i)
+                        if (rows[i].kind == ValueSuggestion::Kind::Item) {
+                            valueShot->putIn(int(i));
+                            break;
+                        }
+                    for (const auto& r : valueShot->suggestions()) std::printf("sound row: %s\n", narrow(r.name + r.about).c_str());
+                    std::printf("code: %s\n", narrow(f.text()).c_str());
+                }
                 const draw::Point sz = valueShot->outerSize();
                 width = sz.x, height = sz.y;
             }
@@ -795,6 +1163,8 @@ int main(int argc, char** argv) {
             if (docOpen()) projectStart.openMap = docTitle(gActive, false);
             NewProjectView projectShot(projectStart);
             TextPromptView promptShot(L"0x", false);
+            std::vector<NumberAsk> numberAsks{{L"Width", L"pixels", 64, 1, 8192}, {L"Height", L"pixels", 32, 1, 8192}, {L"X offset", L"pixels", 0, 0, 8191}, {L"Y offset", L"pixels", 0, 0, 8191}};
+            NumberPromptView numbersShot(numberAsks);  // numbers: the number form (View > Grid > Custom; --size 385x205)
             // listpick: the list picker as a multi-pick of unit types (classictrig:values on Windows; --size 378x494).
             std::vector<ListPickItem> pickItems;
             for (int u = 0; u <= 227; ++u) pickItems.push_back(ListPickItem{unitDisplayName(u), L"", std::to_string(u), "", -1});
@@ -831,8 +1201,102 @@ int main(int argc, char** argv) {
                 if (name == "*") std::printf("%s", gIsomRulesView.terrainNames().c_str());  // (<era>/*: the list)
                 if (removeTest) std::printf("%s\n", gIsomRulesView.removeStripTest().c_str());
                 std::printf("%s\n", gIsomRulesView.state().c_str());
+            } else if (dialogArg.rfind("terrainmapper", 0) == 0) {  // terrainmapper[:<era>[/<row>]]: the Mod terrain mapper on that tileset (--cmbw); its list printed
+                shown = &gTerrainMapperView;
+                gTerrainMapperView.setAsync(false);
+                std::string name = dialogArg.size() > 14 ? dialogArg.substr(14) : std::string();  // (after "terrainmapper:")
+                if (const size_t at = name.find('@'); at != std::string::npos) {  // (...@<file>: those rules)
+                    gTerrainMapperView.useFile(std::filesystem::u8path(name.substr(at + 1)));
+                    name.resize(at);
+                }
+                int era = -1;
+                if (!name.empty() && std::isdigit(static_cast<unsigned char>(name[0]))) era = name[0] - '0', name = name.size() > 2 ? name.substr(2) : std::string();
+                int newArch = 0;  // (<era>/+<archetype>: a new terrain of that archetype, as New terrain makes it)
+                if (name.size() > 1 && name[0] == '+') newArch = std::atoi(name.c_str() + 1), name.clear();
+                // (<era>/new[:<archetype>:<tileset>]: the New terrain page, that tileset's border of that archetype picked)
+                int pageArch = -1, pageEra = -1;
+                std::wstring matchName, matchLast;  // (<era>/match:<tileset>:<template terrain>:<tile>: a terrain of it, its first rect that tile pair, then Match by offset)
+                int matchEra = -1, matchTile = 0;
+                if (name.rfind("match:", 0) == 0) {
+                    const size_t a = name.find(':', 6), b = a != std::string::npos ? name.rfind(':') : a;
+                    if (a != std::string::npos && b > a)
+                        matchEra = std::atoi(name.c_str() + 6), matchName = widen(name.substr(a + 1, b - a - 1)), matchTile = std::atoi(name.c_str() + b + 1),
+                        matchLast = widen(name.substr(b + 1));
+                    name.clear();
+                }
+                if (name.rfind("new", 0) == 0) {
+                    pageArch = 0;
+                    if (const size_t c = name.find(':', 4); name.size() > 4) pageArch = std::atoi(name.c_str() + 4), pageEra = c != std::string::npos ? std::atoi(name.c_str() + c + 1) : -1;
+                    name.clear();
+                }
+                int dupStep = -1;  // (<name>!dup<step>: the Duplicate with offset wizard for it, at that step (0 to 2))
+                if (const size_t d = name.find("!dup"); d != std::string::npos) dupStep = std::atoi(name.c_str() + d + 4), name.resize(d);
+                gTerrainMapperView.showFirst(era, name);
+                gTerrainMapperView.open();
+                if (newArch && !gTerrainMapperView.newTerrainTest(newArch)) std::printf("no game border of archetype %d\n", newArch);
+                if (matchEra >= 0 && matchName.rfind(L"ref=", 0) == 0) {  // (match:<tileset>:ref=<template>:<border>... as refcheck)
+                    const std::wstring rest = matchName.substr(4);
+                    int gridFrom = -1, gridTo = -1;
+                    if (const size_t bar = matchLast.find(L'|'); bar != std::wstring::npos) {  // (...|rm: then Rectangle match; |grid:<from>:<to>: a grid match too)
+                        const std::wstring opt = matchLast.substr(bar + 1);
+                        matchLast.resize(bar);
+                        gTerrainMapperView.setMatchModeTest(true);
+                        if (opt.rfind(L"grid=", 0) == 0 && opt.find(L'-', 5) != std::wstring::npos)  // (|grid=<from>-<to>)
+                            gridFrom = std::stoi(opt.substr(5)), gridTo = std::stoi(opt.substr(opt.find(L'-', 5) + 1));
+                    }
+                    if (gridFrom >= 0) {
+                        std::printf("%s\n", gTerrainMapperView.refCheckOf(matchEra, rest, matchLast).c_str());
+                        std::printf("%s\n", gTerrainMapperView.matchGridTest(gridFrom, gridTo).c_str());
+                    } else
+                    std::printf("%s\n", gTerrainMapperView.refCheckOf(matchEra, rest, matchLast).c_str());
+                } else if (matchEra >= 0) std::printf("match: %s\n", narrow(gTerrainMapperView.matchTestOf(matchEra, matchName, uint16_t(matchTile))).c_str());
+                if (pageArch == 0) gTerrainMapperView.showNewPage();
+                else if (pageArch > 0 && !gTerrainMapperView.newPageTest(pageArch, pageEra, dialogArg.find('!') != std::string::npos)) std::printf("no border of archetype %d in tileset %d\n", pageArch, pageEra);
+                else if (pageArch > 0 && dialogArg.size() > 2 && dialogArg.compare(dialogArg.size() - 2, 2, "!m") == 0)  // (...!m: then Match by offset from the first rect)
+                    std::printf("match: %s\n", narrow(gTerrainMapperView.matchTest()).c_str());
+                gTerrainMapperView.useDefaultLayout();
+                std::printf("%s", gTerrainMapperView.sideText().c_str());
+                std::printf("%s\n", gTerrainMapperView.state().c_str());
+                static std::unique_ptr<isomrules::DuplicateDialog> dupShot;  // (now: the file's rules are in)
+                if (dupStep >= 0 && !name.empty()) {  // (its terrain: the name after the tileset's "<era>/")
+                    const std::string t = name.find('/') != std::string::npos ? name.substr(name.find('/') + 1) : name;
+                    if (!gTerrainMapperView.selectByName(t)) std::printf("no terrain named %s\n", t.c_str());
+                }
+                if (dupStep >= 0 && (dupShot = gTerrainMapperView.dupDialogShot(dupStep))) shown = dupShot.get();
+            } else if (dialogArg.rfind("passages:", 0) == 0) {  // passages:<file>[|<row>]: the Ramp and bridge mapper with that file, on the tileset of its first mapping (--cmbw: the mod's)
+                std::string f = dialogArg.substr(9);
+                int row = 0;
+                if (const size_t bar = f.rfind('|'); bar != std::string::npos) row = std::atoi(f.c_str() + bar + 1), f.resize(bar);
+                gPassagesView.openForShot(std::filesystem::u8path(f), row);
+                shown = &gPassagesView;
             } else if (dialogArg == "newproject") shown = &projectShot;
+            else if (dialogArg.rfind("kitgallery", 0) == 0) {  // kitgallery[:<scroll>]: View > Control kit, scrolled down that far (px)
+                shown = &gKitView;
+                gKitView.scroll = dialogArg.size() > 11 ? std::max(0, std::atoi(dialogArg.c_str() + 11)) : 0;
+            }
+            else if (dialogArg.rfind("import:", 0) == 0) {  // import:<file>|<step 1 to 4>[|<build folder>]: File > Import a project at that step
+                static ImportWizardView importShot(defaultProjectsFolder().make_preferred().wstring());
+                static stardraft::kit::Dialog importDlg;
+                const draw::Point sz = importWizardSetup(importDlg, importShot);
+                std::vector<std::string> parts;
+                for (size_t at = 7;;) {
+                    const size_t bar = dialogArg.find('|', at);
+                    parts.push_back(dialogArg.substr(at, bar == std::string::npos ? std::string::npos : bar - at));
+                    if (bar == std::string::npos) break;
+                    at = bar + 1;
+                }
+                if (!parts[0].empty()) importShot.setFile(fs::path(widen(parts[0])));
+                if (parts.size() > 2 && !parts[2].empty()) importShot.setBuildFolder(fs::path(widen(parts[2])));
+                const int step = parts.size() > 1 ? std::atoi(parts[1].c_str()) : 1;
+                for (int k = 1; k < step; ++k) importShot.stepped(kImportNext);
+                std::printf("import: step %d of 4\n", importShot.step() + 1);
+                for (int k = 0; k < 3 && importShot.step() == 3; ++k) std::printf("summary %d:\n%s\n", k + 1, narrow(importShot.summaryText(k)).c_str());
+                shown = &importDlg, width = sz.x, height = sz.y;
+            }
+            else if (dialogArg == "scmscx" || dialogArg.rfind("scmscx:", 0) == 0)  // scmscx[:<query>[|<row>]]: File > Import from SCMSCX, searched (and that row downloaded and opened: sdl_scmscx.inc)
+                shown = scmscxShot(dialogArg.size() > 7 ? dialogArg.substr(7) : std::string(), width, height);
             else if (dialogArg == "prompt") shown = &promptShot;
+            else if (dialogArg == "numbers") shown = &numbersShot;
             else if (dialogArg == "listpick") shown = &pickShot;
             else if (dialogArg == "toolpopout") shown = toolPopoutShot();  // (core/views_toolstrip.inc)
             else if (dialogArg == "blockpick") shown = &blockShot;
@@ -895,6 +1359,7 @@ int main(int argc, char** argv) {
                 if (problems.empty()) problems = {"Player 1 owns units but has no start location"};  // (a map that has them: a sample)
                 messageShot.b = msgbox::makeBox(startLocationsQuestion(problems),
                                                 {shellTr(L"&Place them"), shellTr(L"&Save anyway"), shellTr(L"Cancel")}, msgbox::Icon::Question);
+                messageShot.b.check = shellTr(L"Do not &ask again");
                 const draw::Point sz = messageShot.layout(kit_sdl::measuringCanvas());
                 width = sz.x, height = sz.y;
             } else if (dialogArg == "error") {  // an error box (shellErrorBox: the error icon and OK)
@@ -947,19 +1412,24 @@ int main(int argc, char** argv) {
                 // A second frame first: a view that places its parts from the last paint's size (the New page's block)
                 // is where the user sees it, as a window has painted more than once before a user's first input.
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+                if (gKpi) std::printf("kpi: startup %.1f\n", processAgeMs());
                 gShotInputs.assign(inputArgs.begin(), inputArgs.end());
                 host.setSnapshotModalHook([](draw::View&) { return sdlShotInputNext(); });
                 for (;;) {
                     // (each input's time without its input lines, for --script's stats)
                     const double linesBefore = gInputLineMs;
+                    const char kind = gShotInputs.empty() ? '-' : gShotInputs.front().first;
                     const auto i0 = std::chrono::steady_clock::now();
                     if (!sdlShotInputNext()) break;
-                    sdlSoakInput(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - i0).count() - (gInputLineMs - linesBefore));
+                    const double inputMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - i0).count() - (gInputLineMs - linesBefore);
+                    sdlSoakInput(inputMs);
                     // (a frame after each: the views lay out and the map's scene takes the change, as between a user's inputs)
                     host.snapshotTimers(20);
                     const auto t0 = std::chrono::steady_clock::now();
                     host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
-                    sdlSoakFrame(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());  // (--script stats)
+                    const double frameMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+                    sdlSoakFrame(frameMs);  // (--script stats)
+                    if (gKpi) std::printf("kpi: %c input %.2f frame %.2f\n", kind, inputMs, frameMs);
                     if (!gShotFrameFile.empty()) {  // (--script's frame <file>: this frame's picture)
                         if (!writeSnapshot(device, tex, width, height, gShotFrameFile)) std::printf("frame: could not write %s\n", gShotFrameFile.c_str());
                         gShotFrameFile.clear();
@@ -967,9 +1437,10 @@ int main(int argc, char** argv) {
                 }
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
                 host.setSnapshotModalHook(nullptr);
-                const bool quick = sdlQuickPickTyping();
+                const bool quick = sdlQuickPickTyping(), collabPop = sdlCollabPopoverOpen();
                 sdlFloatPaletteInputEnd(host, root);  // (host.snapshotInputEnd; the floating palette's window stays in the picture)
                 sdlQuickPickInputEnd(host, root, quick);  // (and the quick picker's)
+                sdlCollabPopoverInputEnd(host, root, collabPop);  // (and the collaborative editing session's pop-out)
             }
             if (!commandArgs.empty()) {  // the menu commands after the first frame, then a frame more
                 for (const std::string& c : commandArgs) sdlCommandShot(c);
@@ -991,10 +1462,15 @@ int main(int argc, char** argv) {
                 for (const std::string& r : rclickArgs) sdlRightClickShot(r, shown == &root ? nullptr : shown, title);
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             }
-            // The map's sprites load over a few frames: frames until they are all there (as the Windows program paints
-            // while images are pending).
-            for (int k = 0; k < 100 && renderer.stats().imagesPending > 0; ++k)
-                host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+            // The map's sprites and the palettes' pictures load over a few frames: frames until they are all there (as
+            // the Windows program paints while images are pending).
+            extern int gPaletteArtLeft;  // (sdl_pictures.inc)
+            // (100 frames, and at least 3 s: the HD tiles read on a worker, whatever a frame takes)
+            const auto waitStart = std::chrono::steady_clock::now();
+            for (int k = 0; (k < 100 || std::chrono::steady_clock::now() - waitStart < std::chrono::seconds(3)) &&
+                            (renderer.stats().imagesPending > 0 || gPaletteArtLeft > 0);
+                 ++k)
+                gPaletteArtLeft = 0, host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             const bool ok = writeSnapshot(device, tex, width, height, snapshot);
             std::printf("%s %s\n", ok ? "wrote" : "could not write", snapshot.c_str());
@@ -1015,6 +1491,7 @@ int main(int argc, char** argv) {
             if (hasCheck("dataform")) sdlDataFormCheck();  // (the last paint's parts)
             if (hasCheck("datatable")) sdlDataTableCheck();
             if (hasCheck("resize")) sdlResizeCheck();  // (Crop or extend: its dialog, or the change its OK made)
+            if (hasCheck("recolor")) sdlRecolorCheck();  // (Tools > Cosmonarchy > Recolor preview: its line and its preview)
             if (std::string out; hasCheck("protect") && protectCheck("protect", out)) std::printf("%s", out.c_str());  // (after the inputs: core/protected_layer.inc)
             if (hasCheck("classicrows")) sdlClassicRowsCheck();  // (the selected trigger's rows and the Comments they write)
             if (hasCheck("players") && appState().ed && appState().ed->isOpen()) {  // (the map's races and the Players page's race list)
@@ -1042,6 +1519,7 @@ int main(int argc, char** argv) {
             int showW = width, showH = height;
             if (SDL_Rect area{}; !sizeArg && SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &area) && area.w > 0 && area.h > 0)
                 showW = std::min(width, area.w * 9 / 10), showH = std::min(height, area.h * 9 / 10);
+            gpustart::presentingNow();  // (the first frames: the driver may stop there)
             if (!host.show(root, L"StarDraft", showW, showH)) return std::fprintf(stderr, "could not open a window\n"), 1;
             updateTitle();  // (the window exists now: its title is the open map's)
             if (!sizeArg) fitMainWindow(width, height);
@@ -1052,7 +1530,8 @@ int main(int argc, char** argv) {
             if (!testRun) sdlHelpOnlineStart();  // (sdl_help.inc: the help pages from the web)
             if (!testRun) sdlUpdatesAtStart();  // (a release build: a newer release says so in the status bar)
             sendPendingFeedback();  // feedback that could not go before (core/feedback_send.inc)
-            host.setAnimating(true);  // (the map and the posted work need frames; see shellPost)
+            host.setAnimating(true);  // (the frames while something changes or moves: sdlFrameClock)
+            host.setFrameClock(sdlFrameClock);
             host.run();
             if (gWinTestWrong) status = 1;
         }
@@ -1071,6 +1550,7 @@ int main(int argc, char** argv) {
     gRenderer = nullptr;
     gDevice = nullptr;
     renderer.shutdown();
+    gpustart::ended();
     SDL_Quit();
     return status;
 }

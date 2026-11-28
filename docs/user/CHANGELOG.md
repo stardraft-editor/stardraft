@@ -2,6 +2,311 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
+## 0.9.2
+
+[Video: the new features of 0.9.2](images/0.9.2/whats-new.mp4)
+
+### New
+
+- File > Import from SCMSCX: search scmscx.com, then download and open a map in one step.
+- Fog of war tool (Shift+F): paint and erase the fog of one or more players.
+- Edit > Resize map (Ctrl+Shift+R): drag the map's edges on the map. The new ground is the terrain picked in the
+  Terrain palette.
+- Map sizes of your own: type the width and the height.
+- Pathing overlay: each region has an outline, and lines show where ground units can go between regions.
+- Palettes: Ctrl+wheel makes the items bigger or smaller.
+- View > Overlays > Psi power: which Protoss buildings have power from a Pylon.
+- Stars in space: the game's moving stars over Space Platform maps.
+- Protected maps open as view only. StarDraft does not save, export or copy from them.
+
+### Map
+
+- The arrow keys move the selected sprites and doodads.
+- Town areas show the total minerals and gas of each town.
+- Terrain select: Isometric shows the diamonds that each shape copies.
+
+### Triggers
+
+- New blocks from EUD Editor 3's TETools: build, morph and train units, control groups, and more.
+- Easier to read helper code: unit fields have names, not memory offsets.
+
+### CMBW mod
+
+- Recolor preview: see the mod's recolors on the map.
+- Recolor action: paste the line that Recolor preview copies.
+
+### Fixes
+
+- SC:R's newer doodads (Space Platform, Desert, Twilight) show and can be placed.
+- The end piece of a ramp is no longer marked invalid.
+- Submenus stay on the screen.
+- Briefing: Space in the text box no longer plays or pauses the preview.
+- Map data > Technologies: the Changed filter shows techs that are set for all players.
+- Unit properties: a click in the list keeps the search.
+- Korean: locations are 로케이션.
+
+## 0.9.1.1
+
+### Fixes
+
+- Cosmonarchy BW: maps save in the format the mod opens. Maps made with File > New could not be played in the mod.
+- Downloads for macOS and Linux are back (0.9.1 had only Windows).
+- Town areas: an area's town hall place can be over the mod's markers and over the map's own town halls.
+
+## 0.9.1
+
+[Video: the new features of 0.9.1](images/0.9.1/whats-new.mp4)
+
+### New
+
+- New language support: Portuguese (Brazil) and German.
+- Copy and paste units between maps. Doodads paste only in a map of the same tileset.
+- Tile variations: select up to 2 x 3 tiles, and the side bar shows their variations. Point to one to see it on the
+  map, click to use it. Alt + wheel steps a tile through its variations.
+- Pie palette for Units, Doodads and Sprites: hold Space and pick from rings at the mouse. Custom terrain has rings
+  too.
+- Edit > Arrange: align, spread, row, column, grid or circle for the selected units.
+- View > In-game view (experimental): the map at the game's screen size (Ctrl+Shift+G).
+- Plugins: Hyperion (experimental), with up to 64 players. Program options > Plugins is a choice of No plugin,
+  Cosmonarchy BW or Hyperion.
+- Mod terrain mapper (experimental): make a mod's isometric terrain tile by tile, with match suggestions.
+
+### Map
+
+- Terrain: Copy as text, and Ctrl+V of custom terrain text makes it the Brush.
+- Symmetry: one button for all mirrors; up to 32 anchors and 64 brushes.
+- Units: drag while pasting to paste copies along the way.
+- Locations: right-click lists the locations under the pointer, to select one under others.
+- Town areas use the game's resource area rule, each area in its own color.
+- Zoom in to 1600%.
+- Map title colors, an owner for many units at once, and a better Custom terrain list order.
+
+### Triggers
+
+- New action: Shift a location in a direction.
+- A player from a variable or a value in more places. New values: Game time in seconds, The number of players, and
+  more.
+- For each unit accepts Men, Buildings and Factories.
+- Sound files in epScript: a list of the files as you type a sound name.
+
+### CMBW mod
+
+- ISOM terrains is one choice of three: game terrains only, built-in mod terrains (deprecated), or a
+  terrain rules file.
+- The Units palette shows a mod's own unit icons.
+
+### The program
+
+- Open the last session's tabs on start (Program options).
+- Faster start: 257 ms (was 475 ms).
+- 50 recent maps and projects.
+- Report feedback sends in the background.
+
+### Fixes
+
+- Installation doors and traps show and place correctly.
+- The SD selection circle is as bright as HD's.
+- Map layers stay after a save, a tab switch or a CLI save.
+- Mining Lab: maps with no start location mine again.
+
+## 0.9.0
+
+Video: https://www.youtube.com/watch?v=abPD14vdoU8
+
+### New
+
+- Map layers (experimental): a Layers mode with a list of layers over the Background. Paint, move, hide, lock,
+  duplicate (also linked copies that follow their original) and see-through opacity. A layer can sit outside of the
+  map, as a place to try things out.
+
+  ![Map layers: a layer with Solar Array painted on it, and its linked duplicate moved down the map](images/0.9.0/map-layers.png)
+- File > Import a project (experimental): EUD Editor 3, EUD Editor 2 and euddraft projects become a new EUD project,
+  step by step, with a report of what came in.
+
+  ![File > Import a project: the parts of an EUD Editor 2 project, each with what it holds](images/0.9.0/import-project.png)
+- Assets: Music and Dot images for EUD projects, with trigger blocks to play music tracks and draw dot images.
+
+  ![Assets: the Music and Dot images lists of an EUD project](images/0.9.0/music-dot-images.png)
+- Tools > Simulation (experimental): mining at each base (minerals a minute, round trips, boost searches) and rush
+  distance between start locations or two points you drag on the map, with any unit and the fog of war.
+
+  ![Tools > Simulation: mining with each mineral field's round trip, the cycle boost's numbered commands and the settings](images/0.9.0/simulation-mining.png)
+  ![Rush distance between the start locations: each player's way and its time](images/0.9.0/simulation-rush.png)
+
+### Map
+
+- Terrain: Lasso (K) and a Move tool; tool keys M, N, C, Z (Shift for the filled shapes).
+- A modifier key held on the map shows what it does next to the mouse.
+- Several symmetry anchors, with a right-click menu: the brighter one is the main one, and the others repeat its
+  pattern.
+- The terrain mask works the same in every list and shows on the map, with a button to clear it.
+
+  ![The terrain mask on the map: a chip names the masked terrain, with a button that clears it](images/0.9.0/terrain-mask.png)
+- Custom terrain in folders.
+- A 64 x 32 grid preset.
+- Units with no icon show their sprite in the palettes; Units palette > View has List: icons and List: sprites.
+
+### The program
+
+- Program options by topic: General, Appearance, Mouse and keyboard, Map, Simulation, Plugins, Folders, Updates.
+- Unit icons in the accent color (Program options > Appearance).
+- Show system diagnostics: frames a second and memory in the status bar (Program options > Appearance).
+
+  ![Program options by topic: Appearance with unit icons in the accent color and Show system diagnostics](images/0.9.0/options-appearance.png)
+- Faster: a large map's first frame from 293 to 97 ms, and less memory with no map open.
+- Windows: Automatic graphics tries Direct3D 12 first on video cards that support it.
+
+### Fixes
+
+- A click on a menu item with a submenu opens the submenu.
+- Many small layout and wording fixes across the program.
+
+## 0.8.7
+
+[Video: the new features of 0.8.7](images/0.8.7/whats-new.mp4)
+
+### Map
+
+- One grid for the whole map: View > Grid has sizes from 2 to 256 pixels. Options > Units, Sprites and Locations each
+  have Snap to the grid, on or off.
+- Snap to the grid in the Edit menu and the right-click menu, for selected units, doodads and sprites.
+- Magic wand (W), under Select: a click selects connected terrain, Shift+click adds, Ctrl+click removes.
+- Terrain mask (experimental): Alt+click terrains or tiles, then painting changes only those.
+- Turn and mirror what is on the cursor: R, M and top bar buttons, for terrain, units, doodads and sprites. Turning
+  is experimental.
+- Symmetry: a movable center, and Turns from 1 to 8.
+- Spray density from 1 to 100%.
+- Isometric: the Square and Circle brushes show their own shape, and Select keeps its own shape.
+- Rectangle: the brush is in tiles, from 1 x 1.
+- Ctrl+V makes custom terrain text on the clipboard the brush.
+
+### Data
+
+- Map properties > Players: a save keeps each player's type. The Custom (RGB) color is gone from the color list.
+
+### Triggers
+
+- Classic triggers: all the game's AI scripts are in the list, with Turn ON and Turn OFF Shared Vision by name.
+- Classic triggers: a scroll past a value no longer changes it.
+
+### Fixes
+
+- Selected doodads and sprites keep their boxes when the mouse leaves the map.
+- Windows: a drag of a palette window to a screen's edge no longer snaps it to half of the screen.
+
+## 0.8.6
+
+A stability release for Windows.
+
+### Fixes
+
+- Starting no longer stops the whole computer on older video cards (for example the GeForce GTX 770): drawing now
+  uses Vulkan first, then Direct3D 12, then software drawing.
+- When a start does not show its window, the next start uses another graphics driver.
+- Too much memory use now ends StarDraft 2 with a crash report; the computer keeps working.
+
+### The program
+
+- Program options > General > Graphics: Automatic, Direct3D 12 or Software. The driver and video card in use show there
+  and in the Log.
+
+  ![Program options > General > Graphics: Automatic, Direct3D 12 or Software, with the driver and video card in use](images/0.8.6/graphics.png)
+
+## 0.8.5
+
+### Map
+
+- Drag a side bar tab out to float it, or onto a side bar to dock it; a blue outline shows where it goes.
+
+  ![A floating palette dragged over the right side bar: the blue outline shows where it docks](images/0.8.5/panel-dock.png)
+- The status bar shows the mode's count: units and start locations, doodads, sprites, locations used of the slots.
+- Terrain selections show their size; the Isometric paste preview shows the pasted terrain.
+- Rectangle mode: drag copied tiles to paste them along the way.
+- Isometric and Rectangle each keep their own brush shape.
+- Custom list: Copy as text and Import from text, to share custom terrain.
+
+  ![Custom list: Copy as text and Import from text in the right-click menu](images/0.8.5/custom-copy.png)
+- The number row picks players 1 to 12 on any keyboard layout; zoom is Ctrl++ and Ctrl+-.
+
+### Data
+
+- Data > Strings for classic maps: edit, add, delete unused strings and change their order; every use follows.
+
+  ![Data > Strings of a classic map: each string with its uses, New string, Delete, Move up and Move down](images/0.8.5/map-strings.png)
+- Map properties > Players: every player type and race, Type and Race for players 9 to 12, extended colors. Type a
+  number for a value with no name.
+
+  ![Map properties > Players: Type and Race for all 12 players](images/0.8.5/players.png)
+- Assets: search the map's sounds.
+
+### Fixes
+
+- Maps with Computer players that have no start location now start in StarCraft.
+- Walkable black tiles no longer show as Zerg creep.
+- Scrolling past a dropdown no longer changes it (rest the mouse on it to use the wheel).
+- Less CPU and GPU use while the mouse moves.
+- Check for updates works with user names in other alphabets and on older Windows 10.
+- A held isometric brush no longer paints the same place again and again.
+- Arrow keys move buildings up and left; the trigger type list's scroll bar works.
+- Requirements with many "Always" entries fit in the map.
+
+## 0.8.4
+
+### The program
+
+- Faster on big maps: scrolling, zooming, placing and dragging units stay smooth with thousands of units.
+- Much less CPU and GPU use when idle: the window paints again only when something changes.
+- Faster status bar, palette search, minimap, locations and overlays (unit ranges up to 6 times faster).
+- Clearer texts in all five languages; dialog buttons name their action (for example Apply).
+
+### Triggers
+
+- New EUD conditions: "A unit's order is on a unit" and "A unit was killed by a player".
+- New EUD action: "Set a unit variable to a unit's order target".
+
+### Fixes
+
+- A quick double-click on a recent map or a trigger command acts once.
+
+## 0.8.3
+
+### Map
+
+- New shape tools: Line, Contour, Polygon, Rectangle, Ellipse and Diamond, outline or filled. Shift locks the angle or
+  makes a square, circle or map-shaped diamond. Video: https://www.youtube.com/watch?v=rWf2oNXWwzk
+- New Jumble tool (X): mixes the terrains under the brush.
+- Erase (E) in every mode: Dirt on Terrain; deletes units, doodads, sprites and locations.
+- Select several terrains or tiles (Ctrl+click): Spray and Fill use them all; Fill puts them in patches (Mix).
+
+  ![Fill with three terrains selected (Ctrl+click) and Mix: the ground gets patches of each](images/0.8.3/fill-mix.png)
+- Placing a resource, town hall or start location shows the red ground where it may not go.
+
+  ![Placing a mineral field: the red ground round the start location where it may not go](images/0.8.3/resource-no-go.png)
+- Isometric Select: Shift+drag adds, Ctrl+drag takes out.
+- Tiles list: Shift adds to the selection, Ctrl takes out.
+- Fill shows a paint bucket pointer; Fill of units and doodads is much faster.
+- Tool strip: Spray/Jumble and the shapes share buttons; a click shows the group's tools.
+- Pasted terrain can hang over any map edge.
+- Protected terrain shows only in Terrain mode.
+- Invalid resource depot and node: overlapping zones show as one area.
+- An expansion's town preview stays on the ground level of its resources.
+- Quick picker: Left and Right move through the grid.
+
+### The program
+
+- New language: French.
+
+  ![StarDraft in French](images/0.8.3/french.png)
+- Windows: starts on video cards without Direct3D 12 (Vulkan or software).
+- About shows the right version.
+- Map tabs scroll with the mouse wheel when they don't fit.
+
+### CMBW mod
+
+- The mod team's terrain fixes for every tileset but Installation: 821 black pieces get tiles.
+- Units can belong to players above 12.
+- Custom isom terrain editor: Ctrl+E works while the search box is in use.
+
 ## 0.8.2
 
 ### Map

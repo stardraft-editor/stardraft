@@ -16,12 +16,12 @@ const wchar_t* const kUnitStateNames[5] = {L"Cloaked", L"Burrowed", L"Lifted", L
 const wchar_t* const kModStateNames[5] = {L"AI layout", L"Resource area", L"Only for its race", L"Layout only (AI)", L"Main town (AI)"};
 const wchar_t* const kModStateTips[5] = {
     L"Cloaked: the computer player uses the unit as a layout (where to build or guard); the unit is not made",
-    L"Burrowed: on a resource of player 12, the Hit points field is the number of its resource area",
+    L"Burrowed: on a resource of Player 12, the Hit points field is the number of its resource area",
     L"Lifted: the unit is made only when its owner plays its race",
     L"Hallucinated: the computer player keeps the layout but does not ask for the unit",
     L"Invincible: the computer player's layout belongs to its main town"};
 
-// What the fields hold when OK is clicked (the values as typed, before the limits).
+// What the fields hold when Apply is clicked (the values as typed, before the limits).
 struct UnitPropsValues {
     uint32_t owner = 0, hp = 0, shields = 0, energy = 0, resources = 0, hangar = 0, x = 0, y = 0;
     uint32_t unitType = 0;  // the unit ID (the type): the units become this type when it differs from the shown one
@@ -31,9 +31,11 @@ struct UnitPropsValues {
 // Puts the values into `units`: only what changed from the shown values (`was`, the double-clicked unit) goes to the
 // units, so with several units selected the other values stay. The position changes only for one unit.
 // `mod`: a Cosmonarchy map's flags (any unit can have them; a flag that is turned on is made valid too).
-inline void unitPropsApply(Editor& ed, const std::vector<int>& units, const Unit& was, const UnitPropsValues& v, bool mod = false) {
+// `position`: false when the selection changed while the window was open (X and Y show the first unit's place then).
+inline void unitPropsApply(Editor& ed, const std::vector<int>& units, const Unit& was, const UnitPropsValues& v, bool mod = false,
+                           bool position = true) {
     const uint32_t hp = std::min(v.hp, 100u), sh = std::min(v.shields, 100u), en = std::min(v.energy, 100u), hang = std::min(v.hangar, 65535u);
-    const bool single = units.size() == 1;
+    const bool single = units.size() == 1 && position;
     ed.beginStroke();  // (the type, then the values: one undo step)
     if (v.unitType != was.type && v.unitType < ed.unitTypes().size()) {  // the units of each type they have now become the new type
         std::vector<uint16_t> from;
@@ -67,12 +69,12 @@ constexpr int kIcon = 40;                                   // the picture's box
 constexpr int kTextX = kIcon + 12;                          // the name and the line under it (from the content's left)
 constexpr int kNameY = kPad - 2, kNameB = kPad + 24, kSubY = kPad + 22, kSubB = kPad + 42;
 constexpr int kStatesY = kTop + 4 * (kRowH + kGap) + kRowH + kGap + 6;  // the state check boxes, 3 to a row
-constexpr int kStateStepX = 150, kStateColX = 232, kStateW = 200, kStateStepY = kRowH + 2;
+constexpr int kStateStepX = 150, kStateColX = kColW, kStateW = 200, kStateStepY = kRowH + 2;
 constexpr int kContentW = kColW + kLabelW + kBoxW;          // 464: the window is 496 px wide inside
-constexpr int kListW = 300, kListGap = 16;                  // the Units list: the left column; the fields start after it
+constexpr int kListW = 380, kListGap = 16;                  // the Units list: the left column (a long unit type shows whole); the fields start after it
 constexpr int kRightX = kListW + kListGap;                  // the fields' column (and the picture, the name) from the left
-constexpr int kButtonH = 28;                                // ui::kButtonH: Edit unit type, OK and Cancel
-constexpr int kButtonsGap = 24;                             // Edit unit type to OK and Cancel
+constexpr int kButtonH = 28;                                // ui::kButtonH: Edit unit type, Apply and Cancel
+constexpr int kButtonsGap = 24;                             // Edit unit type to Apply and Cancel
 }  // namespace unitPropsLayout
 
 // The Units list's rows (Discord feedback #126): a plain click or Enter picks a row (the window shows that unit next),
@@ -93,26 +95,24 @@ struct UnitRowsView final : stardraft::kit::ListView {
         }
         if (draggable && e.kind == draw::MouseKind::Down && e.button == 0 && !(e.mods & (draw::kCtrl | draw::kShift))) {
             const int r = rowAt(e.pt);
-            if (r >= 0 && isSelected(r)) return pressed_ = true, dragging_ = false, down_ = e, true;
+            if (r >= 0 && isSelected(r)) return drag_.press(*this, r, e.pt), down_ = e, true;
         }
-        if (pressed_ && e.kind == draw::MouseKind::Move) {
-            const int dx = e.pt.x - down_.pt.x, dy = e.pt.y - down_.pt.y;
-            if (!dragging_ && (dx * dx + dy * dy > 16)) dragging_ = true;
-            if (dragging_) {
+        if (drag_.item >= 0 && e.kind == draw::MouseKind::Move) {
+            if (drag_.move(*this, e.pt)) {
                 dropAt_ = dropRowAt(e.pt);
                 invalidate();
             }
             return true;
         }
-        if (pressed_ && e.kind == draw::MouseKind::Up && e.button == 0) {
-            pressed_ = false;
-            if (dragging_) {
+        if (drag_.item >= 0 && e.kind == draw::MouseKind::Up && e.button == 0) {
+            if (drag_.dragging()) {
                 const int at = dropAt_;
-                dragging_ = false, dropAt_ = -1;
+                dropAt_ = -1;
                 invalidate();
-                if (onDrop) onDrop(at);
+                if (drag_.release(*this, e.pt) >= 0 && onDrop) onDrop(at);  // (released outside the list: no move)
                 return true;
             }
+            drag_.cancel(*this);
             stardraft::kit::ListView::mouse(down_);  // (a click: the press, then the release, as the list gets them)
             return stardraft::kit::ListView::mouse(e);
         }
@@ -132,12 +132,15 @@ struct UnitRowsView final : stardraft::kit::ListView {
     }
     void paint(draw::Canvas& c) override {
         stardraft::kit::ListView::paint(c);
-        if (dragging_ && dropAt_ >= 0) {  // the line where the rows go
+        if (drag_.dragging() && dropAt_ >= 0) {  // the line where the rows go
             const int y = dropAt_ < count() ? rowRect(dropAt_).top : rowRect(count() - 1).bottom;
-            c.fill({0, y - 1, width(), y + 1}, stardraft::kit::theme().accent);
+            kitpaint::drawDropLine(c, 0, width(), y);
         }
     }
-    bool pressed_ = false, dragging_ = false;
+    void captureLost() override {
+        if (drag_.armed()) drag_.cancel(*this), dropAt_ = -1, invalidate();
+    }
+    kitui::ItemDrag drag_;  // (the selected rows' drag: the row pressed)
     int dropAt_ = -1;
     draw::MouseEvent down_{};
     bool key(const draw::KeyEvent& e) override {
@@ -147,6 +150,15 @@ struct UnitRowsView final : stardraft::kit::ListView {
     }
 };
 
+// A pick in the Units list opens the window again on the picked unit: its search and its place in the list stay
+// (GitHub #261, #262).
+struct UnitPropsListKeep {
+    bool on = false;
+    std::wstring search;
+    int scrollTop = 0;
+};
+inline UnitPropsListKeep gUnitPropsListKeep;
+
 class UnitPropsView final : public draw::View {
 public:
     UnitPropsView(Editor& ed, const Unit& first, const std::vector<int>& units, draw::Image icon, bool project) : first_(first), count_(units.size()), icon_(icon) {
@@ -154,8 +166,16 @@ public:
         ed_ = &ed;
         const Unit& u = first;
         // The Units list (the left column): the search box over the rows, a row for each unit of the map.
-        search_.setPlaceholder(std::wstring(tr(L"Search the units")));
-        search_.onChange = [this] { rebuild(); };
+        search_.setPlaceholder(std::wstring(tr(L"Search units")));
+        search_.onChange = [this] {
+            rebuild();
+            if (search_.text().empty())  // (the search gone: the list shows the selected unit where it is)
+                for (int r = 0; r < int(rows_.size()); ++r)
+                    if (list_.isSelected(r)) {
+                        list_.ensureVisible(r);
+                        break;
+                    }
+        };
         list_.setMode(stardraft::kit::SelectMode::Multiple);
         setHeaders();
         list_.cell = [this](int row, size_t k) {
@@ -172,6 +192,11 @@ public:
             pickAt(row);
         };
         list_.keyHook = [this](const draw::KeyEvent& e) { return listKey(e); };
+        if (gUnitPropsListKeep.on) {  // (opened again by a pick: the search and the list's place as they were)
+            gUnitPropsListKeep.on = false;
+            search_.setText(gUnitPropsListKeep.search);
+            restoreTop_ = gUnitPropsListKeep.scrollTop;
+        }
         add(search_, {0, 0, 0, 0});
         add(list_, {0, 0, 0, 0});
         auto label = [&](stardraft::kit::Label& l, const wchar_t* t) {
@@ -180,7 +205,7 @@ public:
         };
         auto number = [&](stardraft::kit::TextField& f, uint32_t v, bool on) {
             f.setText(std::to_wstring(v));
-            f.setFont({draw::Face::Mono, 0}), f.setAlignRight(true);
+            f.setAlignRight(true);
             f.setTrailing(scale(2));  // (the native edit's right margin: the digits end where they did)
             f.setFilter([](wchar_t c) { return c >= L'0' && c <= L'9'; });  // ES_NUMBER
             if (!on) {  // a disabled edit box: read only, not a Tab stop, its text faint
@@ -191,17 +216,20 @@ public:
         };
         label(labels_[0], L"Owner");
         std::vector<stardraft::kit::DropdownItem> players;
-        for (int i = 0; i < 12; ++i) players.push_back({tr(L"Player ") + std::to_wstring(i + 1) + (i == 11 ? tr(L" (neutral)") : L""), -1, -1});
+        // (the players units can be placed for, core/palette_tools.inc ownerChoices; and the unit's own player above them, so
+        // that Apply keeps it)
+        for (int i = 0, n = std::max(ownerChoices(), int(u.owner) + 1); i < n; ++i)
+            players.push_back({tr(L"Player ") + std::to_wstring(i + 1) + (i == 11 ? tr(L" (neutral)") : L""), -1, -1});
         owner_.setItems(players);
-        owner_.setValue(std::min<int>(u.owner, 11));
+        owner_.setValue(u.owner);
         owner_.setEnabled(true);  // (any unit can take a player, as in SCMDraft: a mod's unit types often lack StarEdit's Non-Neutral flag)
         add(owner_, {0, 0, 0, 0});
         const bool single = units.size() == 1;
-        label(labels_[1], L"Hit points %"), number(hp_, u.hitPoints, u.validProps & UnitProp::HitPoints);
+        label(labels_[1], L"Hit points (%)"), number(hp_, u.hitPoints, u.validProps & UnitProp::HitPoints);
         label(labels_[2], L"Resources"), number(resources_, u.resources, u.validProps & UnitProp::Resources);
-        label(labels_[3], L"Shields %"), number(shields_, u.shields, u.validProps & UnitProp::Shields);
+        label(labels_[3], L"Shields (%)"), number(shields_, u.shields, u.validProps & UnitProp::Shields);
         label(labels_[4], L"Hangar"), number(hangar_, u.hangar, u.validProps & UnitProp::Hangar);
-        label(labels_[5], L"Energy %"), number(energy_, u.energy, u.validProps & UnitProp::Energy);
+        label(labels_[5], L"Energy (%)"), number(energy_, u.energy, u.validProps & UnitProp::Energy);
         label(labels_[6], L"X (pixels)"), number(x_, u.x, single);
         label(labels_[7], L"Y (pixels)"), number(y_, u.y, single);
         label(labels_[8], L"Unit ID"), number(unitId_, u.type, true);
@@ -216,7 +244,7 @@ public:
         }
         // The unit's type: in a project, open it in the Data workspace; on a classic map, on the Map data page (its unit
         // settings: hit points, costs, names).
-        type_.setText((project ? tr(L"Edit unit type in Data (") : tr(L"Edit unit type in Map data (")) + unitDisplayName(u.type) + L")");
+        type_.setText(tr(project ? L"Edit unit type in Data" : L"Edit unit type in Map data"));  // (the header names the type)
         type_.onClick = [this] {
             if (dlg_) dlg_->close(kUnitPropsEditType);
         };
@@ -224,7 +252,7 @@ public:
         link_.setText(std::wstring(tr(L"Link selected units")));
         link_.onClick = [this] { linkSelected(); };
         add(link_, {0, 0, 0, 0});
-        jump_.setText(std::wstring(tr(L"Jump to linked unit")));
+        jump_.setText(std::wstring(tr(L"Go to the linked unit")));
         jump_.onClick = [this] { jumpToLinked(); };
         add(jump_, {0, 0, 0, 0});
         link_.setEnabled(false), jump_.setEnabled(false);  // (greyed until a link applies)
@@ -255,7 +283,7 @@ public:
     // host shows the next unit in the same window (no new window: no flicker).
     std::function<void(int)> onSwitch;
 
-    // What the fields hold (a call after OK).
+    // What the fields hold (a call after Apply).
     UnitPropsValues values() const {
         auto num = [](const stardraft::kit::TextField& f) { return uint32_t(std::wcstoul(f.text().c_str(), nullptr, 10)); };
         UnitPropsValues v;
@@ -327,17 +355,18 @@ public:
         c.fill({0, 0, width(), height()}, kBg);
         // The unit's picture and name over the fields.
         sync();
+        if (restoreTop_ >= 0 && list_.height() > 0) list_.setScrollTop(std::exchange(restoreTop_, -1));
         refreshLinks();
         if (focusSearch_ && !focused_ && host()) focused_ = true, search_.field().focus();  // the search has the keyboard: type to find a unit
         const int rightPx = width() - scale(kContentW);  // (the fields' column: at the right edge, as resized lays it out)
         const draw::Rect pic{rightPx, scale(kPad), rightPx + scale(kIcon), scale(kPad + kIcon)};
         if (icon_) c.fitted(icon_, pic);
         else if (paintIcon) paintIcon(c, pic);  // (a host whose pictures are its own pixels: the SDL program)
-        const draw::Font of = c.setFont(c.font({draw::Face::Ui, -(shellUiFontLfHeight() * 3 / 2)}));
+        const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
         c.text({rightPx + scale(kTextX), scale(kNameY), scale(2000), scale(kNameB)}, unitDisplayName(first_.type), kText, draw::kLeft);
         c.setFont(of);
         const std::wstring sub = count_ > 1 ? std::to_wstring(count_) + tr(L" units selected. Changes apply to all of them.")
-                                            : tr(L"Unit ") + std::to_wstring(first_.type) + tr(L"  \x00B7  serial ") + std::to_wstring(first_.serial);
+                                            : tr(L"Serial ") + std::to_wstring(first_.serial);  // (its type's number is the Unit ID field)
         c.text({rightPx + scale(kTextX), scale(kSubY), scale(2000), scale(kSubB)}, sub, kDim, draw::kLeft);
     }
 
@@ -379,7 +408,7 @@ private:
             if (list_.isSelected(r)) out.push_back(rows_[size_t(r)]);
         return out;
     }
-    // Link selected units is on for two selected units that can be linked; Jump to linked unit for a shown unit with a link.
+    // Link selected units is on for two selected units that can be linked; Go to the linked unit for a shown unit with a link.
     void refreshLinks() {
         const std::vector<int> sel = selectedUnits();
         const bool link = sel.size() == 2 && ed_->canLinkUnits(sel[0], sel[1]);
@@ -392,7 +421,7 @@ private:
         const std::vector<int> sel = selectedUnits();
         if (sel.size() == 2 && ed_->linkUnits(sel[0], sel[1])) rebuild();
     }
-    // Jump to linked unit: the window shows the linked unit next, and the view goes to it.
+    // Go to the linked unit: the window shows the linked unit next, and the view goes to it.
     void jumpToLinked() {
         const int other = ed_->linkedUnit(shownUnit());
         if (other < 0) return;
@@ -404,15 +433,13 @@ private:
     // The header: the five columns, the sorted one with its arrow. The list is in the index's order at first.
     void setHeaders() {
         static const wchar_t* const names[5] = {L"Unit type", L"Owner", L"X", L"Y", L"Index"};
-        static const int widths[5] = {0, 70, 52, 52, 46};
+        static const int widths[5] = {0, 62, 44, 44, 44};  // (the numbers narrow: the unit type gets the rest)
         static const stardraft::kit::ColAlign aligns[5] = {stardraft::kit::ColAlign::Left, stardraft::kit::ColAlign::Left,
                                                            stardraft::kit::ColAlign::Right, stardraft::kit::ColAlign::Right,
                                                            stardraft::kit::ColAlign::Right};
         std::vector<stardraft::kit::Column> cols;
         for (int k = 0; k < 5; ++k) {
-            std::wstring name(tr(names[k]));
-            if (k == sortCol_) name += sortDesc_ ? L" \u25BC" : L" \u25B2";
-            cols.push_back({name, widths[k], aligns[k]});
+            cols.push_back({std::wstring(tr(names[k])), widths[k], aligns[k], k == sortCol_ ? int(sortDesc_ ? UiIcon::ChevronDown : UiIcon::ChevronUp) : -1});
         }
         list_.setColumns(cols);
         list_.draggable = sortCol_ == 4 && !sortDesc_;  // (the rows move in the index's order only)
@@ -493,6 +520,7 @@ private:
     // A pick: the window shows the picked unit (its edits are not kept).
     void pickAt(int row) {
         next_ = rows_[size_t(row)];
+        gUnitPropsListKeep = {true, search_.text(), list_.scrollTop()};
         closeWith(kUnitPropsPick);
     }
     // A selection change in the list: the map's selection follows (the view stays where it is: a double click goes to the
@@ -559,6 +587,7 @@ private:
     uint64_t rev_ = ~uint64_t(0);       // the map's revision and units' count the rows are of
     size_t seen_ = 0;
     bool focusSearch_ = true, focused_ = false;
+    int restoreTop_ = -1;  // (opened again by a pick: the list's place to scroll to once it is laid out)
     int next_ = -1;                     // the unit a pick shows next
     int sortCol_ = 4;                   // the rows' order: the column (4: the index, the map's order), and descending
     bool sortDesc_ = false;
@@ -566,7 +595,7 @@ private:
 };
 
 // Runs Unit properties from `from` (the program's anchor view) for `units`, showing `first` (the double-clicked unit)
-// with its picture `icon`. OK and Edit unit type put the changed values into the units (one undo step); Cancel and the
+// with its picture `icon`. Apply and Edit unit type put the changed values into the units (one undo step); Cancel and the
 // window's close box change nothing. Returns the button that closed it. `shown` is the content while the dialog is
 // open, so the host can find its window.
 // The dialog around `view`: its buttons and insets. Returns the window's size (the snapshots show it without a window).
@@ -591,9 +620,15 @@ struct UnitPropsWindow {
     std::function<void()> closing;
 };
 
+void collabHold(bool on);  // (sdl_collab.inc: a collaborative editing session's others' edits wait while it is on)
 inline int runUnitPropsDialog(draw::View& from, Editor& ed, const std::vector<int>& units, const Unit& first, draw::Image icon, bool project,
                               UnitPropsView*& shown, std::function<void(draw::Canvas&, draw::Rect)> paintIcon = {}, int* next = nullptr,
                               const UnitPropsWindow* win = nullptr) {
+    // (the window holds the units by their places in the list: others' edits of a shared map wait until it closes)
+    struct Hold {
+        Hold() { collabHold(true); }
+        ~Hold() { collabHold(false); }
+    } hold;
     UnitPropsView view(ed, first, units, icon, project);
     view.paintIcon = std::move(paintIcon);
     stardraft::kit::Dialog dlg;
@@ -608,6 +643,9 @@ inline int runUnitPropsDialog(draw::View& from, Editor& ed, const std::vector<in
     const int r = dlg.run(from, tr(L"Unit properties"), size);
     shown = nullptr;
     if (r == kUnitPropsPick && next) *next = view.nextUnit();
-    if (r == kUnitPropsOk || r == kUnitPropsEditType) unitPropsApply(ed, units, first, view.values(), modTab());
+    if (r == kUnitPropsOk || r == kUnitPropsEditType) {  // (the units selected now: Ctrl+clicks in the Units list too)
+        const std::vector<int> now = ed.selection().empty() ? units : ed.selection();
+        unitPropsApply(ed, now, first, view.values(), modTab(), now == units);
+    }
     return r;
 }

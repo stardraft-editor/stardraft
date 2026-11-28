@@ -1,3 +1,6 @@
+std::wstring sdlGraphicsInUse();  // (main_sdl.cpp: Program options > Graphics, the driver in use)
+void sdlGpuUnskip(const std::string& driver);  // (main_sdl.cpp: a driver left out after a start is tried again; "": all)
+
 // Options > Program options and Options > Report feedback on this system: the views are the core's (core/views_options.inc,
 // core/views_feedback.inc); this file is their SDL host. Each opens as a dialog window over the root (the kit's windows, as
 // the Windows program's dialogs). The options keep their values in the settings file (prefs, the same names as the Windows
@@ -40,13 +43,15 @@ UiLang sdlSystemLanguage() {
             else if (l == "ru") lang = UiLang::Russian;
             else if (l == "zh" && (c.empty() || c == "CN" || c == "SG")) lang = UiLang::Chinese;  // simplified; traditional: English
             else if (l == "fr") lang = UiLang::French;
+            else if (l == "pt") lang = UiLang::Portuguese;  // Brazilian (also for Portugal: closer than English)
+            else if (l == "de") lang = UiLang::German;
         }
         SDL_free(locales);
     }
     return lang;
 }
 
-// The language to use: STARDRAFT_LANG (en, ko, es, ru, zh or fr, for test runs) wins, then the setting, and automatic is the
+// The language to use: STARDRAFT_LANG (en, ko, es, ru, zh, fr, pt or de, for test runs) wins, then the setting, and automatic is the
 // language of the system.
 UiLang sdlLanguageChosen(const std::wstring& setting) {
     std::wstring code = setting;
@@ -128,6 +133,25 @@ std::vector<std::wstring> sdlOpenFiles() {
     }
     return files;
 }
+// The quit keeps what is open (the setting LastSession), for Program options > Open the last session's tabs on start
+// (GitHub feedback #270). Not a test run: it has no session of the user.
+void sdlSessionWrite() {
+    if (!gSilent) prefs::setList(L"LastSession", sdlOpenFiles());
+}
+// The last session's maps and projects open again (the ones that are there still); false when the option is off or
+// nothing opened.
+bool sdlSessionReopen() {
+    bool on = false;
+    if (!prefs::flag(L"OpenLastSession", on) || !on) return false;
+    std::vector<std::wstring> files;
+    prefs::list(L"LastSession", files);
+    bool opened = false;
+    for (const std::wstring& f : files) {
+        std::error_code ec;
+        if (fs::exists(f, ec)) openAny(f), opened = true;
+    }
+    return opened;
+}
 void sdlEnsureGameData();  // (main_sdl.cpp: the StarCraft install looked for when the plugin is unloaded)
 // StarDraft 2 starts again (its open maps and projects open again) and this one ends; false when it could not start.
 bool restartProcessSdl() {
@@ -152,7 +176,7 @@ bool restartProcessSdl() {
 }
 void restartProgramSdl() {
     confirmQuit([] {
-        if (!restartProcessSdl()) setMessage(L"StarDraft 2 could not start again. Close it and start it to show the new language.");
+        if (!restartProcessSdl()) setMessage(L"Could not restart StarDraft 2. Close it and start it again to show the new language.");
     });
 }
 
@@ -162,7 +186,7 @@ void restartProgramSdl() {
 void resetSettingsSdl() {
     if (!gRoot || gNoBoxes) return;
     if (msgbox::ask(*gRoot, shellTr(L"Reset all program settings"),
-                    shellTr(L"Every program setting gets its default value, and StarDraft 2 starts again. Your maps, projects and recent lists stay as they are."),
+                    shellTr(L"Give every program setting its default value, then restart? Your maps, projects and recent lists stay as they are."),
                     {shellTr(L"&Reset and restart"), shellTr(L"Cancel")}, msgbox::Icon::Warning) != 0)
         return;
     confirmQuit([] {
@@ -170,6 +194,7 @@ void resetSettingsSdl() {
         s.reload();
         for (const std::string& name : s.names())
             if (name != "RecentMaps" && name != "RecentProjects") s.remove(name);
+        // (Graphics: the drivers that stopped a start stay left out, gpu-skip.txt: Automatic tries Direct3D 12 first)
         gSettingsOff = true;
         if (!restartProcessSdl()) setMessage(L"The program settings have their default values. Close StarDraft 2 and start it again to use them.");
     });
@@ -181,7 +206,7 @@ void showOptionsSdl();
 // The Program options commands this system runs (the menus and the keys ask sdlRuns).
 bool sdlOptionsRuns(int id) {
     return id == ID_THEME_DARK || id == ID_THEME_LIGHT || (id == ID_THEME_SYSTEM && kSystemLook) || (id >= ID_OPT_LANG && id < ID_OPT_LANG + kLanguageChoiceCount) || id == ID_OPT_RESTART || id == ID_OPT_RESETALL ||
-           id == ID_MIDDLE_MODE || id == ID_MIDDLE_MODE + 1 || id == ID_OPT_LASTPROJECT || id == ID_OPT_ASKSTARTLOC || id == ID_OPT_MANYSTARTS || id == ID_GAME_MODE || id == ID_GAME_MODE + 1;
+           id == ID_MIDDLE_MODE || id == ID_MIDDLE_MODE + 1 || id == ID_OPT_LASTPROJECT || id == ID_OPT_LASTSESSION || id == ID_OPT_TINTICONS || id == ID_OPT_DIAGNOSTICS || id == ID_OPT_ASKSTARTLOC || id == ID_OPT_MANYSTARTS || id == ID_GAME_MODE || id == ID_GAME_MODE + 1 || id == ID_GAME_MODE + 2;
     // (Look for updates on start and Crash reports are the update check's and the crash reports' commands, with them.)
 }
 // Runs one of them (the same settings and messages as the Windows program's); false: not one of them.
@@ -215,20 +240,38 @@ bool sdlOptionsCommand(int id) {
         applyManyStartLocations();
         setMessage(!flag ? L"A player can have many start locations" : L"A player has one start location: a new one moves it");
         break;
+    case ID_OPT_TINTICONS:
+        setTintIcons(!tintIconsOn());
+        setMessage(tintIconsOn() ? L"Unit icons: in the accent color" : L"Unit icons: in the game's yellow");
+        if (gRoot) gRoot->invalidate();  // (the palettes and the Data workspace: another window than Program options)
+        break;
+    case ID_OPT_DIAGNOSTICS:
+        setDiagnostics(!diagnosticsOn());
+        setMessage(diagnosticsOn() ? L"Status bar: frames a second and memory" : L"Status bar: no diagnostics");
+        if (gRoot) gRoot->invalidate();
+        break;
     case ID_OPT_LASTPROJECT:
         prefs::flag(L"OpenLastProject", flag);
         prefs::setNumber(L"OpenLastProject", flag ? 0 : 1);
-        setMessage(!flag ? L"The last project opens when StarDraft 2 starts" : L"StarDraft 2 starts with no project open");
+        setMessage(!flag ? L"At start: open the last project" : L"At start: open no project");
+        break;
+    case ID_OPT_LASTSESSION:
+        prefs::flag(L"OpenLastSession", flag);
+        prefs::setNumber(L"OpenLastSession", flag ? 0 : 1);
+        setMessage(!flag ? L"At start: open the last session's tabs" : L"At start: do not open the last session's tabs");
         break;
     case ID_GAME_MODE:
     case ID_GAME_MODE + 1:
+    case ID_GAME_MODE + 2:
         setGameMode(id - ID_GAME_MODE);
         if (!cmbwMode()) sdlEnsureGameData();  // (the start looked for no StarCraft while the plugin was loaded)
-        gStartView.cosmonarchyOnly = cmbwMode(), gStartView.modReady = cmbwMode() && !stardraft::cmbw::findInstall().empty();
+        gStartView.cosmonarchyOnly = cmbwMode() || hyperionMode(), gStartView.hyperionOnly = hyperionMode();
+        gStartView.modReady = cmbwMode() && !stardraft::cmbw::findInstall().empty();
         gStartView.invalidate();
         gMenusDirty = true;
-        setMessage(cmbwMode() ? L"Loaded the Cosmonarchy BW plugin: maps open and are made as Cosmonarchy BW maps (the open tabs stay as they are)"
-                              : L"Unloaded the Cosmonarchy BW plugin: maps open and are made as StarCraft: Brood War maps (the open tabs stay as they are)");
+        setMessage(cmbwMode()       ? L"Loaded the Cosmonarchy BW plugin: maps open and are made as Cosmonarchy BW maps (the open tabs stay as they are)"
+                   : hyperionMode() ? L"Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them"
+                                    : L"No plugin loaded: maps open and are made as StarCraft: Brood War maps (the open tabs stay as they are)");
         break;
     default:  // Language: it applies at the next start (the texts are made then): restart now, or later
         gLanguage = kLanguageChoices[id - ID_OPT_LANG].code;
@@ -237,10 +280,10 @@ bool sdlOptionsCommand(int id) {
         gOptionsView.invalidate();  // its Restart now button
         // (the core message box, as the Windows program's MB_YESNO | MB_ICONQUESTION: Yes has the focus)
         if (gRoot && !gNoBoxes &&
-            msgbox::ask(*gRoot, shellTr(L"Language"), shellTr(L"StarDraft 2 shows the new language after a restart. Restart now? Your open maps and projects open again."),
-                        {shellTr(L"&Yes"), shellTr(L"&No")}, msgbox::Icon::Question) == 0)
+            msgbox::ask(*gRoot, shellTr(L"Language"), shellTr(L"The new language shows after a restart. Restart now? Your open maps and projects open again."),
+                        {shellTr(L"&Restart now"), shellTr(L"Do &not restart")}, msgbox::Icon::Question) == 0)
             restartProgramSdl();
-        else setMessage(L"The language changes when StarDraft 2 starts again");
+        else setMessage(L"The new language shows after a restart");
         break;
     }
     gOptionsView.invalidate();
@@ -269,19 +312,33 @@ public:
         v.languages = languageChoicesOffered(L"Automatic (the language of the system)"), v.language = languageChoice();
         v.restartDue = sdlLanguageChosen(gLanguage) != gUiLang;  // another language than the one in use
         v.unitNames = gDock.unitNames;
+        prefs::text(L"CollabName", v.collabName), prefs::text(L"CollabServer", v.collabServer);
         v.unitLimit[0] = gUnitLimitClassic, v.unitLimit[1] = gUnitLimitEud;
+        v.detailedTiles = stardraft::detailedTilePercent();
         flag = false;
         prefs::flag(L"OpenLastProject", flag), v.openLast = flag;
+        flag = false;
+        prefs::flag(L"OpenLastSession", flag), v.openSession = flag;
+        v.tintIcons = tintIconsOn();
+        v.diagnostics = diagnosticsOn();
+        v.immersive = shellState().funMode, v.immersiveUnlocked = kImmersiveMode && shellState().immersiveUnlocked();
+        v.smoothZoom = shellState().smoothZoom, v.smoothPan = shellState().smoothPan, v.keyHints = shellState().keyHints;
         flag = true;
         prefs::flag(L"AskStartLocations", flag), v.askStartLocations = flag;
         flag = false;
         prefs::flag(L"ManyStartLocations", flag), v.manyStartLocations = flag;
-        v.gameMode = cmbwMode() ? 1 : 0;
+        v.gameMode = cmbwMode() ? 1 : hyperionMode() ? 2 : 0;
+        if (v.gameMode == 2) v.hyperionFolder = hyperionFolder().wstring();
         flag = true;
         prefs::flag(L"CheckUpdates", flag), v.checkUpdates = flag;
         v.previews = sdlUpdatePreviews();  // (sdl_updates.inc)
         int crash = 0;
         prefs::number(L"CrashReports", crash, 0, 2), v.crashReports = crash;
+#ifdef _WIN32
+        v.gpuRow = true;
+        prefs::number(L"GraphicsDriver", v.gpuDriver, 0, 3);
+        v.gpuInUse = sdlGraphicsInUse();  // (main_sdl.cpp)
+#endif
         v.installInUse = gInstallInUse.empty() ? std::wstring() : gInstallInUse.wstring();
         v.installNext = !gInstallNext.empty() && gInstallNext != gInstallInUse ? gInstallNext.wstring() : std::wstring();
         if (v.gameMode == 1) {  // (Mods: the Cosmonarchy folder, shown in that game only)
@@ -289,12 +346,11 @@ public:
             v.cmbwFolder = mod.empty() ? std::wstring() : mod.wstring();
             v.cmbwOpen = !inUse.empty();
             v.cmbwNext = !gCmbwNext.empty() && gCmbwNext != mod ? gCmbwNext.wstring() : std::wstring();
-            v.overrideOn = gTerrainOverrideOn, v.overrideFile = gTerrainOverride.wstring();
+            v.isomTerrains = cmbwIsomTerrains(), v.overrideFile = gTerrainOverride.wstring();
+            v.passagesOn = passagesOn(), v.passagesFile = passagesFile().wstring();
         }
         v.mapsWithSD2 = sdlMapsOpenWithUs();  // (Windows: .scm and .scx open with StarDraft 2; shell_sdl_win.inc)
         v.projectsFolder = defaultProjectsFolder().make_preferred().wstring();
-        prefs::number(L"SimWorkers", v.simWorkers, 1, 60), prefs::number(L"SimGasWorkers", v.simGas, 0, 3);
-        prefs::number(L"SimMinutes", v.simMinutes, 1, 60), prefs::number(L"SimRaces", v.simRace, 0, 3);
 #ifndef _WIN32
         v.mapsRow = false;  // (the file association is Windows only)
 #endif
@@ -307,8 +363,14 @@ public:
     }
     void setUnitNames(int i) override;
     void setUnitLimit(int k, int value) override;
+    void setDetailedTiles(int percent) override {
+        stardraft::setDetailedTilePercent(percent);
+        shellSettingsChanged();  // (the settings table: DetailedTiles)
+        gOptionsView.invalidate();
+    }
     void setVolume(int value) override;
-    void setSimulation(int which, int value) override;
+    void setCollabName(const std::wstring& name) override;      // (sdl_collab.inc)
+    std::wstring setCollabServer(const std::wstring& server) override;  // (sdl_collab.inc)
     void browseWorkingFolder() override;
     void useDefaultWorkingFolder() override;
     void themeShown(bool) override {}  // (the dialog's frame is the kit's: it paints with the tokens)
@@ -317,8 +379,37 @@ public:
 OptionsProgramSdl gOptionsProgram;
 OptionsView gOptionsView(gOptionsProgram);
 
+// Find command's rows of Program options (sdl_menus.inc): the options that are on or off, and the theme. Not the ones
+// that need a file or a folder, a number or a restart.
+std::vector<ProgramOptionRow> sdlProgramOptionRows() {
+    OptionsValues v;
+    gOptionsProgram.values(v);
+    std::vector<ProgramOptionRow> out = {
+        {ID_OPT_LASTPROJECT, L"Open the last project on start", L"General", v.openLast},
+        {ID_OPT_LASTSESSION, L"Open the last session's tabs on start", L"General", v.openSession},
+        {ID_THEME_DARK, L"Theme: Dark", L"Appearance", !v.light && !v.themeAuto},
+        {ID_THEME_LIGHT, L"Theme: Light", L"Appearance", v.light && !v.themeAuto},
+        {ID_OPT_TINTICONS, L"Unit icons in the accent color", L"Appearance", v.tintIcons},
+        {ID_VIEW_KEYHINTS, L"Show key hints", L"Appearance", v.keyHints},
+        {ID_OPT_DIAGNOSTICS, L"Show system diagnostics", L"Appearance", v.diagnostics},
+        {ID_VIEW_SMOOTHZOOM, L"Smooth zoom", L"Map", v.smoothZoom},
+        {ID_VIEW_SMOOTHPAN, L"Smooth pan", L"Map", v.smoothPan},
+        {ID_OPT_ASKSTARTLOC, L"Ask about missing start locations", L"Map", v.askStartLocations},
+        {ID_OPT_MANYSTARTS, L"Many start locations for each player", L"Map", v.manyStartLocations},
+        {ID_OPT_UPDATECHECK, L"Look for updates", L"Updates", v.checkUpdates},
+    };
+    if (v.systemTheme) out.insert(out.begin() + 4, {ID_THEME_SYSTEM, L"Theme: Automatic", L"Appearance", v.themeAuto});
+    if (v.immersiveUnlocked) out.insert(out.begin() + 2, {ID_OPT_FUNMODE, L"Immersive mode", L"Appearance", v.immersive});
+    return out;
+}
+
 void OptionsProgramSdl::close() {
     if (gOptionsOpen && gHost) gHost->closeWindow(gOptionsView);
+}
+
+// Program options shows the values again (a command of the core changed one of them).
+void sdlOptionsRefresh() {
+    if (gOptionsOpen) gOptionsView.invalidate();
 }
 
 void OptionsProgramSdl::setUnitNames(int i) {
@@ -330,13 +421,6 @@ void OptionsProgramSdl::setUnitLimit(int k, int value) {
     int& limit = k == 0 ? gUnitLimitClassic : gUnitLimitEud;
     limit = std::clamp(value, 1, 65535);
     prefs::setNumber(k == 0 ? L"UnitLimitClassic" : L"UnitLimitEud", limit);
-    gOptionsView.invalidate();
-}
-// Simulate mining's settings (Tools > Simulate mining reads them when it starts).
-void OptionsProgramSdl::setSimulation(int which, int value) {
-    static const wchar_t* const names[4] = {L"SimWorkers", L"SimGasWorkers", L"SimMinutes", L"SimRaces"};
-    if (which < 0 || which > 3) return;
-    prefs::setNumber(names[which], value);
     gOptionsView.invalidate();
 }
 void OptionsProgramSdl::setVolume(int value) {
@@ -444,6 +528,40 @@ void shellShowCampaignWindow() {
                       [] { gCampaignWindowOpen = false; });
 }
 
+// A tool window beside the map (the Custom isom terrain editor, the Ramp and bridge mapper): its place and size from the
+// last time (the settings <prefix>X, Y, W, H and Max), when that place is on a screen now; maximized: so again.
+void restoreWindowPlace(SDL_Window* win, const std::wstring& prefix) {
+    int64_t x = 0, y = 0, w = 0, h = 0, max = 0;
+    if (!win || gSilent || !prefs::number(prefix + L"X", x) || !prefs::number(prefix + L"Y", y) || !prefs::number(prefix + L"W", w) ||
+        !prefs::number(prefix + L"H", h) || w < 400 || h < 300)
+        return;
+    const SDL_Point mid{int(x + w / 2), int(y + 16)};
+    if (SDL_GetDisplayForPoint(&mid)) SDL_SetWindowSize(win, int(w), int(h)), SDL_SetWindowPosition(win, int(x), int(y));
+    if (prefs::number(prefix + L"Max", max) && max) SDL_MaximizeWindow(win);
+}
+// Each turn of the event loop: the window's place and size as the user moves it, saved half a second after the last
+// change (not at each step of a drag; maximized: the place and size before it stay).
+struct WindowPlace {
+    std::wstring prefix;
+    int lastX = 0, lastY = 0, lastW = 0, lastH = 0, lastMax = -1;
+    uint64_t saveAt = 0;
+};
+void keepWindowPlace(SDL_Window* win, WindowPlace& p) {
+    if (!win || gSilent) return;
+    const int max = (SDL_GetWindowFlags(win) & SDL_WINDOW_MAXIMIZED) ? 1 : 0;
+    int x = p.lastX, y = p.lastY, w = p.lastW, h = p.lastH;
+    if (!max && !(SDL_GetWindowFlags(win) & SDL_WINDOW_MINIMIZED)) SDL_GetWindowPosition(win, &x, &y), SDL_GetWindowSize(win, &w, &h);
+    if (x != p.lastX || y != p.lastY || w != p.lastW || h != p.lastH || max != p.lastMax) {
+        if (p.lastMax >= 0) p.saveAt = SDL_GetTicks() + 500;  // (not the first look: the window as it opened)
+        p.lastX = x, p.lastY = y, p.lastW = w, p.lastH = h, p.lastMax = max;
+    }
+    if (p.saveAt && SDL_GetTicks() >= p.saveAt) {
+        p.saveAt = 0;
+        prefs::setNumber(p.prefix + L"X", x), prefs::setNumber(p.prefix + L"Y", y);
+        prefs::setNumber(p.prefix + L"W", w), prefs::setNumber(p.prefix + L"H", h), prefs::setNumber(p.prefix + L"Max", max);
+    }
+}
+
 // Tools > Cosmonarchy > Custom isom terrain editor (core/views_isom_rules.inc; one window, beside the map). Its close
 // button asks about unsaved rules (IsomRulesView::closeRequested).
 bool gIsomRulesOpen = false;
@@ -456,43 +574,94 @@ void shellShowIsomRulesWindow() {
     gIsomRulesOpen = true;
     const draw::Point sz = IsomRulesView::size();
     draw::WindowSpec spec{draw::WindowKind::Dialog, draw::Rect(0, 0, std::min(sz.x, gRoot->width()), std::min(sz.y, gRoot->height())),
-                          L"Custom Isom Terrain Editor"};
+                          L"Custom isom terrain editor"};
     spec.resizable = true;
     gHost->openWindow(*gRoot, gIsomRulesView, spec, [] { gIsomRulesOpen = false; });
-    // (where it was last time and its size, when that place is on a screen now; maximized: so again)
-    int64_t x = 0, y = 0, w = 0, h = 0, max = 0;
     SDL_Window* win = gHost->sdlWindow(gIsomRulesView);
     if (win) sdlNoMinimizeButton(win);  // (a tool window beside the map: maximize and close only)
-    if (win && !gSilent && prefs::number(L"Layout/IsomWindowX", x) && prefs::number(L"Layout/IsomWindowY", y) && prefs::number(L"Layout/IsomWindowW", w) &&
-        prefs::number(L"Layout/IsomWindowH", h) && w >= 400 && h >= 300) {
-        const SDL_Point mid{int(x + w / 2), int(y + 16)};
-        if (SDL_GetDisplayForPoint(&mid)) SDL_SetWindowSize(win, int(w), int(h)), SDL_SetWindowPosition(win, int(x), int(y));
-        if (prefs::number(L"Layout/IsomWindowMax", max) && max) SDL_MaximizeWindow(win);
-    }
+    restoreWindowPlace(win, L"Layout/IsomWindow");
 }
-// Each turn of the event loop: the window's place and size as the user moves it, saved half a second after the last
-// change (not at each step of a drag; maximized: the place and size before it stay).
 void sdlIsomRulesFrame() {
-    static int lastX = 0, lastY = 0, lastW = 0, lastH = 0, lastMax = -1;
-    static uint64_t saveAt = 0;
-    SDL_Window* win = gIsomRulesOpen && gHost && !gSilent ? gHost->sdlWindow(gIsomRulesView) : nullptr;
-    if (!win) return;
-    const int max = (SDL_GetWindowFlags(win) & SDL_WINDOW_MAXIMIZED) ? 1 : 0;
-    int x = lastX, y = lastY, w = lastW, h = lastH;
-    if (!max && !(SDL_GetWindowFlags(win) & SDL_WINDOW_MINIMIZED)) SDL_GetWindowPosition(win, &x, &y), SDL_GetWindowSize(win, &w, &h);
-    if (x != lastX || y != lastY || w != lastW || h != lastH || max != lastMax) {
-        if (lastMax >= 0) saveAt = SDL_GetTicks() + 500;  // (not the first look: the window as it opened)
-        lastX = x, lastY = y, lastW = w, lastH = h, lastMax = max;
-    }
-    if (saveAt && SDL_GetTicks() >= saveAt) {
-        saveAt = 0;
-        prefs::setNumber(L"Layout/IsomWindowX", x), prefs::setNumber(L"Layout/IsomWindowY", y);
-        prefs::setNumber(L"Layout/IsomWindowW", w), prefs::setNumber(L"Layout/IsomWindowH", h), prefs::setNumber(L"Layout/IsomWindowMax", max);
-    }
+    static WindowPlace place{L"Layout/IsomWindow"};
+    if (gIsomRulesOpen && gHost) keepWindowPlace(gHost->sdlWindow(gIsomRulesView), place);
 }
+// Tools > Cosmonarchy > Recolor preview (core/views_recolor.inc; one window, beside the map). The map shows the recolor
+// while it is open (RecolorPreviewState::windowOpen).
+void shellShowRecolorWindow() {
+    if (!gRoot || !gHost) return;
+    RecolorView& v = recolorView();
+    if (recolorPreview().windowOpen) {
+        if (SDL_Window* w = gHost->sdlWindow(v)) SDL_RaiseWindow(w);
+        return;
+    }
+    recolorPreview().windowOpen = true;
+    const draw::Point sz = RecolorView::size();
+    draw::WindowSpec spec{draw::WindowKind::Dialog, draw::Rect(0, 0, sz.x, sz.y), std::wstring(tr(L"Recolor preview"))};
+    gHost->openWindow(*gRoot, v, spec, [] { recolorPreview().windowOpen = false, appState().dirty = true; });
+    SDL_Window* win = gHost->sdlWindow(v);
+    if (win) sdlNoMinimizeButton(win);
+    restoreWindowPlace(win, L"Layout/RecolorWindow");
+}
+void sdlRecolorFrame() {
+    static WindowPlace place{L"Layout/RecolorWindow"};
+    if (recolorPreview().windowOpen && gHost) keepWindowPlace(gHost->sdlWindow(recolorView()), place);
+}
+// Tools > Cosmonarchy > Ramp and bridge mapper (core/views_passages.inc; one window, beside the map). Its close button
+// asks about unsaved passages (PassagesView::closeRequested).
+bool gPassagesOpen = false;
+void shellShowPassagesWindow() {
+    if (!gRoot || !gHost) return;
+    if (gPassagesOpen) {
+        if (SDL_Window* w = gHost->sdlWindow(gPassagesView)) SDL_RaiseWindow(w);
+        return;
+    }
+    gPassagesOpen = true;
+    const draw::Point sz = PassagesView::size();
+    draw::WindowSpec spec{draw::WindowKind::Dialog, draw::Rect(0, 0, std::min(sz.x, gRoot->width()), std::min(sz.y, gRoot->height())), L"Ramp and bridge mapper"};
+    spec.resizable = true;
+    gHost->openWindow(*gRoot, gPassagesView, spec, [] { gPassagesOpen = false; });
+    SDL_Window* win = gHost->sdlWindow(gPassagesView);
+    if (win) sdlNoMinimizeButton(win);
+    restoreWindowPlace(win, L"Layout/PassagesWindow");
+}
+void shellSetPassagesTitle(const std::wstring& title) {
+    if (SDL_Window* w = gPassagesOpen && gHost ? gHost->sdlWindow(gPassagesView) : nullptr) SDL_SetWindowTitle(w, narrow(title).c_str());
+}
+// Each turn of the event loop: the mapper's window place (the mapper has a tileset of its own: it follows no map).
+void sdlPassagesFrame() {
+    static WindowPlace place{L"Layout/PassagesWindow"};
+    if (!gPassagesOpen || !gHost) return;
+    passagesFollow();
+    keepWindowPlace(gHost->sdlWindow(gPassagesView), place);
+}
+
 // The window's title ("*terrains.isom - Custom Isom Terrain Editor": the asterisk, unsaved changes).
 void shellSetIsomRulesTitle(const std::wstring& title) {
     if (SDL_Window* w = gHost ? gHost->sdlWindow(gIsomRulesView) : nullptr) SDL_SetWindowTitle(w, narrow(title).c_str());
+}
+// Tools > Cosmonarchy > Mod terrain mapper (the same view with rules of its own; one window, beside the map).
+bool gTerrainMapperOpen = false;
+void shellShowTerrainMapperWindow() {
+    if (!gRoot || !gHost) return;
+    if (gTerrainMapperOpen) {
+        if (SDL_Window* w = gHost->sdlWindow(gTerrainMapperView)) SDL_RaiseWindow(w);
+        return;
+    }
+    gTerrainMapperOpen = true;
+    const draw::Point sz = IsomRulesView::size();
+    draw::WindowSpec spec{draw::WindowKind::Dialog, draw::Rect(0, 0, std::min(sz.x, gRoot->width()), std::min(sz.y, gRoot->height())), L"Mod terrain mapper"};
+    spec.resizable = true;
+    gHost->openWindow(*gRoot, gTerrainMapperView, spec, [] { gTerrainMapperOpen = false; });
+    SDL_Window* win = gHost->sdlWindow(gTerrainMapperView);
+    if (win) sdlNoMinimizeButton(win);
+    restoreWindowPlace(win, L"Layout/TerrainMapperWindow");
+}
+void sdlTerrainMapperFrame() {
+    static WindowPlace place{L"Layout/TerrainMapperWindow"};
+    if (gTerrainMapperOpen && gHost) keepWindowPlace(gHost->sdlWindow(gTerrainMapperView), place);
+}
+void shellSetTerrainMapperTitle(const std::wstring& title) {
+    if (SDL_Window* w = gTerrainMapperOpen && gHost ? gHost->sdlWindow(gTerrainMapperView) : nullptr) SDL_SetWindowTitle(w, narrow(title).c_str());
 }
 
 void sdlCampaignFollow() {
@@ -546,19 +715,20 @@ public:
         const FeedbackView* sentFrom = &v;  // the dialog that sent it (and its open): the result goes only there
         const unsigned serial = gFbSerial;
         feedbackSend(v, file, [sentFrom, serial]() -> FeedbackView* { return gFbView && gFbView == sentFrom && gFbSerial == serial ? gFbView : nullptr; });
+        // The send goes on in the background: the dialog closes at once; the result is in the status bar, the issue's page in
+        // the log. (A build that cannot send keeps the dialog open: it says where the feedback is.)
+        if (!issueToken().empty()) close();
     }
     void openDiscord() override { shellOpenUrl(kDiscordInvite); }
     void openIssue(const std::wstring& page) override { SDL_OpenURL(narrow(page).c_str()); }
     void close() override {
         if (gFbView && gHost) gHost->closeWindow(*gFbView);
     }
-    int timer(int ms, std::function<void()> run) override {
-        draw::Host* h = gFbView ? gFbView->host() : nullptr;
-        return h ? h->timer(ms, std::move(run)) : -1;
-    }
+    // (the program's host, not the dialog's window's: Send closes the window before the dialog goes, and its timer must
+    // still be cancelled then, or it runs on the dialog after it is gone)
+    int timer(int ms, std::function<void()> run) override { return gHost && gFbView ? gHost->timer(ms, std::move(run)) : -1; }
     void cancelTimer(int id) override {
-        draw::Host* h = gFbView ? gFbView->host() : nullptr;
-        if (h && id >= 0) h->cancelTimer(id);
+        if (gHost && id >= 0) gHost->cancelTimer(id);
     }
 };
 FeedbackProgramSdl gFeedbackProgram;
@@ -575,13 +745,16 @@ void showFeedbackSdl(const std::wstring& on, draw::View* owner) {
     gFbView = nullptr;
 }
 void showFeedbackSdl(const std::wstring& on) { showFeedbackSdl(on, nullptr); }
-// The same, with a text already in the box (the simulation's short diagnostics; the user writes above them).
-void showFeedbackFilledSdl(const std::wstring& on, const std::wstring& text) {
+// The same, with a text already in the box (the simulation's short diagnostics; the user writes above them). owner: as
+// above (File > Import a project: its dialog).
+void showFeedbackFilledSdl(const std::wstring& on, const std::wstring& text, draw::View* owner) {
     if (!gRoot || gFbView) return;
     FeedbackView view(gFeedbackProgram, on);
     view.setTyped(text);
     gFbView = &view;
     ++gFbSerial;
-    gHost->runModal(*gRoot, view, draw::WindowSpec{draw::WindowKind::Dialog, draw::Rect(0, 0, scale(592), scale(370)), L"Report feedback"});
+    gHost->runModal(owner && owner->host() ? *owner : *gRoot, view,
+                    draw::WindowSpec{draw::WindowKind::Dialog, draw::Rect(0, 0, scale(592), scale(370)), L"Report feedback"});
     gFbView = nullptr;
 }
+void showFeedbackFilledSdl(const std::wstring& on, const std::wstring& text) { showFeedbackFilledSdl(on, text, nullptr); }

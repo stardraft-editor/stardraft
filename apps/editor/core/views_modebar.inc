@@ -3,6 +3,7 @@
 
 // Defined by the program (main_sdl.cpp and its sdl_*.inc files) until they move into the core.
 void setMode(Mode m);
+bool collabModeLocked(int mode);  // (sdl_collab.inc: a collaborative editing session's invited user has Terrain only)
 // The modes give the focus back to the top bar (sdl_main_view.inc): its first part after them (back: its last part
 // before them), else the view after the bar (back: before it).
 void topBarBesideModes(bool back);
@@ -32,8 +33,8 @@ struct ModeBarView final : stardraft::draw::View {
         return {k * bw, 0, k + 1 == kModeCount ? width() : (k + 1) * bw, height()};
     }
     void paint(Canvas& c) override {
-        const int w = width(), h = height(), bw = width() / kModeCount;
-        static const UiIcon icons[kModeCount] = {UiIcon::Terrain, UiIcon::Units, UiIcon::Doodads, UiIcon::Locations, UiIcon::DatSprites};
+        const int w = width(), h = height();
+        static const UiIcon icons[kModeCount] = {UiIcon::Terrain, UiIcon::Units, UiIcon::Doodads, UiIcon::Locations, UiIcon::DatSprites, UiIcon::Layers};
         c.fill({0, 0, w, h}, kPanel);  // they sit on the top tool bar
         const stardraft::draw::Font prev = c.setFont(c.font({stardraft::draw::Face::Ui, 0}));  // the UI font (the message font)
         const int is = scale(16), gap = scale(5), over = scale(8);
@@ -53,7 +54,7 @@ struct ModeBarView final : stardraft::draw::View {
             c.roundBox(seg, active ? kSel : down ? kCtlDown : kCtl, active ? kAccentLine : kBorder, float(scale(kModeBoxRadius)));
             if (k + 1 < kModeCount) c.fill({r.right - 1, r.top + 1, r.right, r.bottom - 1}, kBorder);  // the line to the next segment
             // The mode's icon, then its name; the icon alone when the name does not fit.
-            const stardraft::draw::Color col = active ? kAccent : kText;
+            const stardraft::draw::Color col = active ? kAccent : collabModeLocked(i) ? kFaint : kText;
             const int nameW = c.measure(kModeNames[i]);
             const bool showName = is + gap + widest + scale(10) <= r.right - r.left;
             const int x0 = showName ? r.left + (r.right - r.left - (is + gap + nameW)) / 2 : r.left + (r.right - r.left - is) / 2;
