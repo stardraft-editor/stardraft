@@ -1,17 +1,23 @@
 # Symmetry copies
 
-Use **Mode > Configure symmetry copies** to choose Mirrors, Rotations or Custom copies. The spatial preview and copy list show enabled and disabled copies. Click a copy to choose its terrain; double-click toggles it. Source is always placed. **Enable all** and **Source only** affect the complete set.
+Open **Mode > Show symmetry options** for one movable window that stays open
+while you edit the map. Select a copy from the colored list or use the previous
+and next buttons. Use the terrain preview grids for the default and the selected
+copy. **Place this copy** controls whether the selected copy appears. The source
+brush is always placed.
 
-Turn on **Mode > Show symmetry options** to keep a compact floating panel visible
-while editing. Select a copy from the colored list or use the previous/next buttons.
-Pick terrain directly from the compact thumbnail grids, or toggle **Place this copy**;
-the highlighted tile shows the selection, and hovering shows its full name. Changes
-apply immediately. **Configure copies** opens the full composer. Closing
-the panel turns the toggle off. The visibility choice is saved locally.
+Click **Copy geometry** to set mirrors and rotations in the same window. The
+diagram shows the resulting copies. **Place all** and **Source only** act on the
+whole pattern. Rotations support 2–64 copies and optional mirrored rotations.
+In Custom copies mode, **Include combinations** combines the selected mirrors
+and rotations. Clear it to use each selected transformation on its own.
+Click **Terrain options** to return to the grids. Geometry and terrain choices
+apply as you change them. Closing the window turns off the visibility toggle.
 
-Rotations support 2–16 copies and optional mirrored rotations. Custom copies combine rotations and selected mirrors; **Include combinations** adds their combinations. Turn it off for a direct union, including deliberately incomplete layouts. Existing combinations retain their behavior when the composer opens.
-
-Copies inherit **Default terrain**, or each can use a different ISOM terrain. **Raw tile IDs** expose optional overrides for Rectangle/custom tile brushes. The source brush wins at overlaps. Every placement remains one undo step. Erase uses the same ground at all enabled copies.
+For Rectangle and custom tile brushes, enter a default or per-copy raw tile ID
+and click **Apply tile IDs**. A blank field inherits its existing brush or default
+tile. At overlaps, the source brush takes priority. Each map placement is one
+undo step. Erase uses the same ground at all placed copies.
 
 Copy terrain and placement choices are remembered for each source terrain in the
 current map. For example, High Dirt can keep two different mirrored terrains;

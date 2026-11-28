@@ -1300,7 +1300,7 @@ int main(int argc, char** argv) {
             else if (dialogArg == "prompt") shown = &promptShot;
             else if (dialogArg == "numbers") shown = &numbersShot;
             else if (dialogArg == "listpick") shown = &pickShot;
-            else if (dialogArg == "symmetry-options") {gState.ed->setMirrors(1);gSymmetryOptions.refresh();shown=&gSymmetryOptions;}
+            else if (dialogArg == "symmetry-options") {gState.ed->setMirrors(1);gSymmetryOptions.setSize(::scale(420), ::scale(392));gSymmetryOptions.refresh();shown=&gSymmetryOptions;}
             else if (dialogArg == "toolpopout") shown = toolPopoutShot();  // (core/views_toolstrip.inc)
             else if (dialogArg == "blockpick") shown = &blockShot;
             else if (dialogArg.rfind("blockhelp:", 0) == 0) shown = &gSdlBlockHelp, gSdlBlockHelp.setBlock(dialogArg.substr(10));  // a block's help page (--size 460x600)

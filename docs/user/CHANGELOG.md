@@ -1143,6 +1143,5 @@ StarDraft 2 also opens and saves regular maps (.scm, .scx) without a project.
 
 ## Unreleased symmetry tools
 
-- Mode > Configure symmetry copies supports per-copy terrain and placement choices.
-- Mode > Show symmetry options keeps compact terrain preview grids available while editing.
+- Mode > Show symmetry options keeps copy geometry, terrain grids and placement choices in one movable window.
 - Each map remembers copy terrain and placement choices for each source terrain.

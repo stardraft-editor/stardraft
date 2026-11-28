@@ -546,7 +546,6 @@ bool commandMapEdit(AppState& app, int id) {
         setMessage(L"Grid: " + std::to_wstring(g.px) + (g.py ? L" x " + std::to_wstring(g.py) : std::wstring()) + L" pixels");
         return done();
     }
-    if (id == ID_SYMMETRY_COPIES) { void showSymmetryCopiesDialog(); showSymmetryCopiesDialog(); return true; }
     if (id == ID_SYMMETRY_OPTIONS) { toggleSymmetryOptions(); return true; }
     if (id >= ID_MIRROR_KEY && id < ID_MIRROR_KEY + 7) {  // (as the tool strip's mirror buttons: in the modes that have them)
         if (!app.ed || !app.ed->isOpen() || !stripHasMirrors()) return done();

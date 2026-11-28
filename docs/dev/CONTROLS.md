@@ -388,13 +388,13 @@ is kept in the settings.
 
 ## Symmetry options
 
-Mode > Show symmetry options toggles a modeless 420x344 tool window for per-copy
-terrain and placement. Two compact thumbnail grids reuse the palette's terrain
-pictures and support mouse, keyboard, tooltips and scrolling. Changes use the active document and palette immediately;
-the full symmetry composer remains under Configure copies. Terrain and copy
-placement profiles are shared by the map's palettes and keyed by tileset/source
-terrain; mirror generators remain palette settings. The visibility toggle
-is stored with application settings, and the panel follows document/tool changes.
+Mode > Show symmetry options toggles one modeless tool window. The terrain
+page uses the palette's thumbnails, keyboard navigation, tips and scrolling.
+The Copy geometry page sets the mirrors and rotations and previews the pattern.
+Both pages use the current document and palette. Terrain and placement profiles
+are shared by the map's palettes and keyed by tileset and source terrain.
+Mirror generators are palette settings, and the visibility toggle is an
+application setting.
 
 The `--check symmetry-source-profiles` snapshot check covers palette switching,
 profile encoding, map/tileset isolation and geometry preservation. The real-editor

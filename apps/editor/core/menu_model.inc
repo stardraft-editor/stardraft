@@ -367,7 +367,6 @@ MenuModel buildMenuModel() {
     mode.push_back(menuSeparator());
     mode.push_back(menuPopup(L"Te&rrain tools", terrainTools));
     mode.push_back(menuPopup(L"La&yer", layerCommands));
-    mode.push_back(menuItem(ID_SYMMETRY_COPIES, L"Configure symmetry copies"));
     mode.push_back(menuItem(ID_SYMMETRY_OPTIONS, L"Show symmetry options", {}, false, gSymmetryOptionsVisible));
     // (No Scenario menu: Map properties, Players and forces, Map data and Classic triggers are the side bar's items
     // (their keys: Ctrl+1 to Ctrl+9; Players and forces is part of Properties), and the checks are in Tools.)
