@@ -303,7 +303,7 @@ std::pair<int, int> gSymmetryFrom{-1, -1};                  // the center when i
 // The anchor whose handle is at this place of the window (Terrain's Select tool), or -1. The last one first: on top.
 int symmetryHandleIndex(const AppState& app, int sx, int sy) {
     if (!app.ed || !app.ed->isOpen() || app.mode != Mode::Terrain || currentTool(app) != TSelect || app.terrainPasting ||
-        (!app.ed->mirrors() && app.ed->turns() <= 1))
+        (!app.ed->mirrors() && app.ed->turns() <= 1 && !app.ed->copyOptions().opposite))
         return -1;
     float wx, wy;
     toWorld(app, sx, sy, wx, wy);
