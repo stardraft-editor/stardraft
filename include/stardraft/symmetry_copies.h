@@ -9,7 +9,7 @@ struct CopyTransform {
 };
 // Mirrors use the Editor's flags (1,2,4,8). Direct unions deliberately do not form a group.
 std::vector<CopyTransform> copyTransforms(int mirrors, int turns, bool direct = false, bool mirroredRotations = false,
-                                          bool opposite = false);
+                                          bool opposite = false, double aspect = 1.0, bool isoTurns = false);
 struct CopyChoice {
     std::string key;
     bool enabled = true;

@@ -165,7 +165,7 @@ public:
             controls(false);
             if(editor_){editor_=nullptr;signature_.clear();invalidate();}return;
         }
-        const auto signature=std::to_string(gState.mode==Mode::Terrain?gState.palette:-1)+":"+std::to_string(ed->mirrors())+":"+std::to_string(ed->turns())+":"+copyOptionsText(ed->copyOptions());
+        const auto signature=std::to_string(gState.mode==Mode::Terrain?gState.palette:-1)+":"+std::to_string(ed->mirrors())+":"+std::to_string(ed->turns())+":"+std::to_string(ed->isoTurns())+":"+copyOptionsText(ed->copyOptions());
         if(editor_==ed&&era_==ed->era()&&signature_==signature)return;
         controls(true);
         if(editor_!=ed||era_!=ed->era()) {

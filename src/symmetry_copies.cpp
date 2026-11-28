@@ -11,27 +11,32 @@ std::string CopyTransform::key() const {
     for (double v : {a, b, c, d}) s += (s.empty() ? "" : ",") + std::to_string(std::lround(v * 1000000));
     return s;
 }
-std::vector<CopyTransform> copyTransforms(int mirrors, int turns, bool direct, bool mirroredRotations, bool opposite) {
+std::vector<CopyTransform> copyTransforms(int mirrors, int turns, bool direct, bool mirroredRotations, bool opposite, double aspect, bool isoTurns) {
     turns = std::clamp(turns, 1, 64);
     std::vector<CopyTransform> out;
     std::set<std::string> seen;
     auto add = [&](CopyTransform t) {
+        // Mixing diagonals with different slopes can generate unbounded scales.
+        if (std::max({std::abs(t.a), std::abs(t.b), std::abs(t.c), std::abs(t.d)}) > 1024) return;
         if (out.size() < 128 && seen.insert(t.key()).second) out.push_back(t);
     };
     for (int k = 0; k < turns; ++k) {
         const double a = 6.283185307179586 * k / turns;
-        add({std::cos(a), -std::sin(a), std::sin(a), std::cos(a)});
+        const double r = isoTurns ? 2.0 / aspect : 1.0;
+        add({std::cos(a), -r * std::sin(a), std::sin(a) / r, std::cos(a)});
     }
     if (mirroredRotations && turns > 1) {
         const auto rotations = out;
         for (const auto t : rotations) add({-t.a, t.b, -t.c, t.d});
     }
-    const CopyTransform reflections[] = {{-1, 0, 0, 1}, {1, 0, 0, -1}, {0, 1, 1, 0}, {0, -1, -1, 0}, {-1, 0, 0, -1}};
+    const double slope = 2.0 / aspect;
+    const CopyTransform reflections[] = {{-1, 0, 0, 1}, {1, 0, 0, -1}, {0, 1, 1, 0}, {0, -1, -1, 0},
+                                         {0, slope, 1 / slope, 0}, {0, -slope, -1 / slope, 0}, {-1, 0, 0, -1}};
     for (size_t k = 0; k < out.size(); ++k) {
         if (direct && k) break;
         const auto t = out[k];
-        for (int m = 0; m < 5; ++m)
-            if (m == 4 ? opposite : (mirrors & (1 << m))) {
+        for (int m = 0; m < 7; ++m)
+            if (m == 6 ? opposite : (mirrors & (1 << m))) {
                 const auto r = reflections[m];
                 add({r.a * t.a + r.b * t.c, r.a * t.b + r.b * t.d, r.c * t.a + r.d * t.c, r.c * t.b + r.d * t.d});
             }

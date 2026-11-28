@@ -79,7 +79,7 @@ class SymmetryCopiesView final : public draw::View {
     };
 
 public:
-    explicit SymmetryCopiesView(Editor& ed) : options(ed.copyOptions()), tileset(ed.tileset()), diagram(*this), list(*this) {
+    explicit SymmetryCopiesView(Editor& ed) : options(ed.copyOptions()), tileset(ed.tileset()), aspect(ed.symmetryAspect()), isoTurns(ed.isoTurns()), diagram(*this), list(*this) {
         mode.setItems({{tr(L"Off")}, {tr(L"Mirrors")}, {tr(L"Rotations")}, {tr(L"Custom copies")}});
         mode.setValue(options.direct || (ed.turns() > 1 && (ed.mirrors() || options.opposite)) ? 3
                       : ed.turns() > 1                                                         ? 2
@@ -94,10 +94,10 @@ public:
         folds.setItems(std::move(counts)), folds.setValue((ed.turns() > 1 ? ed.turns() : 4) - 2);
         rotated.setLabel(tr(L"Include rotations")), rotated.setOn(!options.direct || ed.turns() > 1);
         reflected.setLabel(tr(L"Mirrored rotations")), reflected.setOn(options.mirroredRotations);
-        const wchar_t* mirrorNames[] = {L"Left / right", L"Top / bottom", L"Diagonal \\", L"Diagonal /", L"Opposite corners"};
-        for (int m = 0; m < 5; ++m) {
+        const wchar_t* mirrorNames[] = {L"Left / right", L"Top / bottom", L"Diagonal \\", L"Diagonal /", L"2:1 diagonal", L"2:1 other diagonal", L"Opposite corners"};
+        for (int m = 0; m < 7; ++m) {
             mirrors[m].setLabel(tr(mirrorNames[m]));
-            mirrors[m].setOn(m == 4 ? options.opposite : bool(ed.mirrors() & (1 << m)));
+            mirrors[m].setOn(m == 6 ? options.opposite : bool(ed.mirrors() & (1 << m)));
             mirrors[m].onChange = [this](bool) { rebuild(); };
             add(mirrors[m], {});
         }
@@ -171,11 +171,11 @@ public:
         setSize(preferredSize().x, preferredSize().y);
         rebuild();
     }
-    static draw::Point preferredSize() { return {scale(684), scale(424)}; }
+    static draw::Point preferredSize() { return {scale(684), scale(446)}; }
     int chosenMirrors() const {
         if (mode.value() == 0 || mode.value() == 2) return 0;
         int mask = 0;
-        for (int i = 0; i < 4; ++i)
+        for (int i = 0; i < 6; ++i)
             if (mirrors[i].on()) mask |= 1 << i;
         return mask;
     }
@@ -184,7 +184,7 @@ public:
         auto out = options;
         out.direct = mode.value() == 3 && !combinations.on();
         out.mirroredRotations = chosenTurns() > 1 && reflected.on();
-        out.opposite = (mode.value() == 1 || mode.value() == 3) && mirrors[4].on();
+        out.opposite = (mode.value() == 1 || mode.value() == 3) && mirrors[6].on();
         out.terrain = terrains[size_t(defaultTerrain.value())], out.rawTile = parse(defaultRaw);
         return out;
     }
@@ -214,7 +214,7 @@ public:
             SymmetryCopiesView view(ed);
             const auto chosen = view.chosen();
             const auto after =
-                copyTransforms(view.chosenMirrors(), view.chosenTurns(), chosen.direct, chosen.mirroredRotations, chosen.opposite);
+                copyTransforms(view.chosenMirrors(), view.chosenTurns(), chosen.direct, chosen.mirroredRotations, chosen.opposite, ed.symmetryAspect(), ed.isoTurns());
             check(after.size() == before.size(), "opening the composer changed the copy count");
             bool equal = before.size() == after.size();
             for (size_t i = 0; equal && i < before.size(); ++i) equal = before[i].key() == after[i].key();
@@ -298,6 +298,8 @@ private:
         if (key == CopyTransform{1, 0, 0, -1}.key()) return tr(L"Top / bottom");
         if (key == CopyTransform{0, 1, 1, 0}.key()) return tr(L"Diagonal \\");
         if (key == CopyTransform{0, -1, -1, 0}.key()) return tr(L"Diagonal /");
+        if (key == CopyTransform{0, 2 / aspect, aspect / 2, 0}.key()) return tr(L"2:1 diagonal");
+        if (key == CopyTransform{0, -2 / aspect, -aspect / 2, 0}.key()) return tr(L"2:1 other diagonal");
         const bool reflected = t.a * t.d - t.b * t.c < 0;
         double angle = std::atan2(reflected ? -t.c : t.c, reflected ? -t.a : t.a) * 180 / 3.141592653589793;
         if (angle < -.01) angle += 360;
@@ -306,7 +308,7 @@ private:
     void rebuild() {
         const auto old = transforms.empty() ? std::string{} : transforms[size_t(std::min(selected(), int(transforms.size()) - 1))].key();
         const auto setting = chosen();
-        transforms = copyTransforms(chosenMirrors(), chosenTurns(), setting.direct, setting.mirroredRotations, setting.opposite);
+        transforms = copyTransforms(chosenMirrors(), chosenTurns(), setting.direct, setting.mirroredRotations, setting.opposite, aspect, isoTurns);
         for (auto& m : mirrors) m.setEnabled(mode.value() == 1 || mode.value() == 3);
         rotated.setVisible(mode.value() == 3);
         combinations.setVisible(mode.value() == 3);
@@ -349,11 +351,11 @@ private:
         reflected.setFrame({scale(326), scale(28), right, scale(52)});
         rotated.setFrame({scale(220), scale(62), scale(450), scale(86)});
         combinations.setFrame({pad, scale(68), scale(206), scale(92)});
-        for (int i = 0; i < 5; ++i) mirrors[i].setFrame({pad, scale(100 + i * 28), scale(200), scale(124 + i * 28)});
+        for (int i = 0; i < 7; ++i) mirrors[i].setFrame({pad, scale(96 + i * 23), scale(205), scale(117 + i * 23)});
         diagram.setFrame({scale(220), scale(96), scale(418), scale(264)});
         list.setFrame({scale(434), scale(96), right, scale(264)});
-        all.setFrame({pad, scale(250), scale(104), scale(278)});
-        none.setFrame({scale(112), scale(250), scale(204), scale(278)});
+        all.setFrame({pad, scale(264), scale(104), scale(292)});
+        none.setFrame({scale(112), scale(264), scale(204), scale(292)});
         rawFields.setFrame({scale(450), scale(279), right, scale(303)});
         defaultTerrain.setFrame({scale(164), scale(312), rawFields.on() ? scale(444) : right, scale(336)});
         defaultRaw.setFrame({scale(456), scale(312), right, scale(336)});
@@ -383,10 +385,12 @@ private:
     }
     CopyOptions options;
     const Tileset& tileset;
+    const double aspect;
+    const bool isoTurns;
     std::vector<CopyTransform> transforms;
     std::vector<int> terrains;
     kit::Dropdown mode, folds, defaultTerrain, copyTerrain;
-    kit::CheckBox mirrors[5], rotated, reflected, copyOn, rawFields, combinations;
+    kit::CheckBox mirrors[7], rotated, reflected, copyOn, rawFields, combinations;
     kit::TextField defaultRaw, copyRaw;
     kit::Button all, none;
     Diagram diagram;
