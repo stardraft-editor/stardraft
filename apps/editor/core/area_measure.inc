@@ -201,7 +201,6 @@ bool areaMeasureKey(draw::Key key) {
     areaMeasureChanged();
     return true;
 }
-float mapTextScale();
 void areaMeasureScene(render::Scene& s) {
     if (!areaMeasureCurrent()) return;
     areaMeasureRecount();
@@ -261,15 +260,5 @@ void areaMeasureScene(render::Scene& s) {
         const int size = gAreaMeasure.brush, left = tile.first - (size - 1) / 2, top = tile.second - (size - 1) / 2;
         const uint32_t color = gAreaMeasure.tool == 1 ? 0x8CE7C9B0 : 0xEFA995B0;
         s.rects.push_back({float(left * 32), float(top * 32), float((left + size) * 32), float((top + size) * 32), color, false, 1.5f});
-    }
-    if (gAreaMeasure.closed) {
-        const auto& r = gAreaMeasure.result;
-        char text[240];
-        std::snprintf(text, sizeof(text),
-                      "Area (Nexus = 12 tiles)\nAll: %.2f  Walkable: %.2f  Buildable: %.2f\nTerrain only; objects are not subtracted",
-                      r.totalNexus(), r.walkableNexus(), r.buildableNexus());
-        const float scale = mapTextScale(), factor = scale / 1.5f;
-        s.rects.push_back({8 * factor, 8 * factor, 575 * factor, 72 * factor, 0x10232DE0, true, 1, false});
-        s.texts.push_back({16 * factor, 16 * factor, text, 0xD4EEE5FF, false, scale});
     }
 }

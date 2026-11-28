@@ -1,5 +1,12 @@
 // Small nonmodal controls for the read-only area mask. Closing the window retains the selection.
 namespace {
+std::wstring areaMeasureTotals(const MeasuredArea& area) {
+    wchar_t totals[160];
+    std::swprintf(totals, std::size(totals), tr(L"All %.2f  /  Walkable %.2f  /  Buildable %.2f"),
+                  area.totalNexus(), area.walkableNexus(), area.buildableNexus());
+    return totals;
+}
+
 class AreaMeasurePanel final : public draw::View {
 public:
     AreaMeasurePanel() {
@@ -93,10 +100,7 @@ private:
             return;
         }
         areaMeasureRecount();
-        const auto& r = gAreaMeasure.result;
-        wchar_t totals[160];
-        std::swprintf(totals, 160, L"All %.2f  /  Walkable %.2f  /  Buildable %.2f", r.totalNexus(), r.walkableNexus(), r.buildableNexus());
-        text(286, totals, kText);
+        text(286, areaMeasureTotals(gAreaMeasure.result), kText);
         text(310, tr(L"Nexus equivalents (12 tiles). Terrain only."));
     }
     kit::Dropdown method, metric;
@@ -124,6 +128,29 @@ struct AreaMeasureUiHooks {
     }
 } gAreaMeasureUiHooks;
 } // namespace
+
+void areaMeasurePaint(draw::Canvas& c, draw::Rect view) {
+    if (!areaMeasureCurrent() || !gAreaMeasure.closed) return;
+
+    const int margin = scale(8), pad = scale(10), gap = scale(2);
+    const int maxWidth = view.width() - 2 * (margin + pad);
+    if (maxWidth <= 0) return;
+
+    const std::wstring title = tr(L"Area (1 Nexus = 12 tiles)");
+    const std::wstring totals = areaMeasureTotals(gAreaMeasure.result);
+    const std::wstring note = tr(L"Terrain only. Objects are not subtracted.");
+    const int width = std::min(maxWidth, std::max({c.measure(title), c.measure(totals), c.measure(note)}));
+    const int x = view.left + margin + pad, y = view.top + margin + pad;
+    const unsigned flags = draw::kLeft | draw::kWrap;
+    const int titleHeight = c.measureBox(title, width, flags).y;
+    const int totalsHeight = c.measureBox(totals, width, flags).y;
+    const int noteHeight = c.measureBox(note, width, flags).y;
+    const int totalsY = y + titleHeight + gap, noteY = totalsY + totalsHeight + gap;
+    c.roundBox({x - pad, y - pad, x + width + pad, noteY + noteHeight + pad}, kPanel, kBorder, float(scale(4)));
+    c.text({x, y, x + width, y + titleHeight}, title, kDim, flags);
+    c.text({x, totalsY, x + width, totalsY + totalsHeight}, totals, kText, flags);
+    c.text({x, noteY, x + width, noteY + noteHeight}, note, kDim, flags);
+}
 
 draw::View* areaMeasureShot(draw::Point& size) {
     areaMeasureBegin();

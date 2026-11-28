@@ -269,6 +269,7 @@ void simFrame();
 
 // The map view: the texture of the map (drawn by the frame hook) and the core's map input.
 void collabCursorsPaint(draw::Canvas& c, draw::Rect view);  // (sdl_collab.inc)
+void areaMeasurePaint(draw::Canvas& c, draw::Rect view);    // (sdl_area_measure.inc)
 bool collabMapClick(int x, int y);                          // (sdl_collab.inc)
 bool collabChatKey(const draw::KeyEvent& e, bool typing);    // (sdl_collab.inc: cursor chat)
 bool collabChatText(const std::string& utf8);
@@ -297,6 +298,7 @@ struct MapView final : draw::View {
             collabCursorsPaint(c, all);  // (a shared map: the others' cursors, sdl_collab.inc)
             pathOverlayPaint(c, all);  // (the pathing overlays' labels: core/path_overlay.inc)
             if (simBarShown()) simPaintBar(c, all);
+            else areaMeasurePaint(c, all);
             return;
         }
         const std::wstring text = open() ? std::wstring(L"") : gDataOk ? shellTr(L"No map is open. Start with a map file: stardraft_editor <map>") : widen(gDataError);
