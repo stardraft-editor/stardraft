@@ -139,7 +139,7 @@ public:
         rawFields.setOn(options.rawTile >= 0 ||
                         std::any_of(options.choices.begin(), options.choices.end(), [](const auto& c) { return c.rawTile >= 0; }));
         rawFields.onChange = [this](bool) { resized(); };
-        all.setText(tr(L"Enable all")), none.setText(tr(L"Source only"));
+        all.setText(tr(L"Place all")), none.setText(tr(L"Source only"));
         all.onClick = [this] {
             for (size_t i = 1; i < transforms.size(); ++i) choice(i).enabled = true;
             selectCopy();
@@ -376,11 +376,11 @@ private:
         int count = 1;
         for (size_t i = 1; i < transforms.size(); ++i)
             if (copyEnabled(i)) ++count;
-        text(434, 72, 672, std::to_wstring(count) + L" / " + std::to_wstring(transforms.size()) + tr(L" copies enabled"), kDim);
+        text(434, 72, 672, std::to_wstring(count) + L" / " + std::to_wstring(transforms.size()) + tr(L" copies placed"), kDim);
         text(12, 312, 160, tr(L"Default terrain"), kDim);
         text(12, 280, 434, tr(L"Copy ") + std::to_wstring(selected()) + L" · " + name(size_t(selected())), kText);
         const auto note = valid() ? tr(L"Click a dot or row to edit a copy. Double-click to turn it on or off.")
-                                  : tr(L"Choose a raw tile ID that exists in this tileset, or leave it blank.");
+                                  : tr(L"Enter a raw tile ID from this tileset, or leave it blank.");
         text(12, 390, 672, note, valid() ? kDim : kit::theme().bad);
     }
     CopyOptions options;
