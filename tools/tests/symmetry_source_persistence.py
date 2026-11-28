@@ -26,7 +26,7 @@ def run(name,mapfile,script,settingsfile=settings):
  for line in text.splitlines():
   if 'symmetry-options: source=' in line:print(line,flush=True)
  return text
-setup='history\ncommand mode.terrain\nkey Alt+0\nkey Alt+3\nkey Alt+4\nkey 2\ncommand mode.symmetry.options\nwait 200\nclick 433,145\nclick 135,384\nclick 433,145\nclick 225,340\nkey 3\nwait 200\nclick 135,200\nclick 200,695\nwait 600\npanel save\nhistory\n'
+setup='history\ncommand mode.terrain\nkey Alt+0\nkey Alt+3\nkey Alt+4\nkey 2\ncommand mode.symmetry.options\nwait 200\nclick 433,145\nclick 135,384\nclick 433,145\nclick 225,340\nclick 200,740\nwait 200\nclick 135,200\nclick 200,695\nwait 600\npanel save\nhistory\n'
 t=run('configure',a,setup)
 assert re.search(r'source=3 saved=0 default=-1 choices=0',t), 'new source carried previous overrides'
 assert re.search(r'source=2 saved=1 default=-1 choices=2',t), 'first source was not restored'
