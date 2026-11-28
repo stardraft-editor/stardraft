@@ -277,6 +277,7 @@ public:
         const int imageH = scale(84), tileH = imageH + scale(68);
         recentVisible_ = columns;
         recentTotal_ = int(items.size());
+        if (recentFocus_ >= recentTotal_) recentFocus_ = -1;
         recentOffset_ = std::clamp(recentOffset_, 0, std::max(0, recentTotal_ - columns));
         recentActions_.clear();
         for (const auto& it : items) recentActions_.push_back([this, project = it.project, i = it.index] {
