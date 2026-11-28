@@ -20,6 +20,9 @@ const wchar_t* const kKindCards[] = {
 // The last card when Program options > Start > Show Cosmonarchy BW is on (core/cmbw.inc).
 const wchar_t* const kCosmonarchyName = L"Cosmonarchy map";
 const wchar_t* const kCosmonarchyCard = L"Make maps with the units of the Cosmonarchy BW mod.";
+// The one card while the Hyperion plugin is loaded (core/hyperion.inc).
+const wchar_t* const kHyperionName = L"Hyperion map";
+const wchar_t* const kHyperionCard = L"Make maps for Hyperion, up to 512 tiles a side, saved as .hxm.";
 
 // The banner when no StarCraft install was found (the start page's top).
 const wchar_t* const kNoInstallText = L"Could not find StarCraft on your system.";
@@ -56,7 +59,7 @@ public:
 class StartView final : public draw::View {
 public:
     StartView()
-        : open_(L"Open\x2026", stardraft::kit::Tone::Normal, nullptr), browse_(L"Browse\x2026", stardraft::kit::Tone::Primary, nullptr),
+        : open_(L"Open\x2026", stardraft::kit::Tone::Normal, nullptr), join_(L"Join session\x2026", stardraft::kit::Tone::Normal, nullptr), browse_(L"Browse\x2026", stardraft::kit::Tone::Primary, nullptr),
           loadMod_(L"Load mod\x2026", stardraft::kit::Tone::Normal, nullptr) {
         loadMod_.onClick = [this] {
             if (onLoadMod) onLoadMod();
@@ -68,6 +71,12 @@ public:
         };
         open_.setTip(L"A project or a map (Ctrl+O)");
         add(open_, {0, 0, 0, 0});
+        join_.onClick = [this] {
+            if (onJoin) onJoin();
+        };
+        join_.setTip(L"Join a collaborative editing session with an invite link (experimental)");
+        add(join_, {0, 0, 0, 0});
+        join_.setVisible(kCollab);  // (a build without collaborative editing: no Join session)
         browse_.onClick = [this] {
             if (onBrowseInstall) onBrowseInstall();
         };
@@ -80,11 +89,17 @@ public:
     // map) and its index in the recent list. dateOf: the date a file was last saved ("" when it is not there).
     std::function<void(int)> onCard;
     std::function<void(bool, size_t)> onOpenRecent, onRemoveRecent;
-    std::function<void()> onOpen;
+    std::function<void()> onOpen, onJoin;
     // Program options > Plugins > Cosmonarchy BW loaded: the Cosmonarchy map card alone (no classic map or projects).
     bool cosmonarchyOnly = false;
     std::function<void()> onCosmonarchy;
+    // Program options > Plugins > Hyperion loaded: with cosmonarchyOnly, the one card is the Hyperion map card (its
+    // onCosmonarchy opens the New map page).
+    bool hyperionOnly = false;
     std::function<std::wstring(const fs::path&)> dateOf;
+    // (the lists' dates as last read, and the lists they are of)
+    std::vector<std::wstring> datedProjects_, datedMaps_, projectDates_, mapDates_;
+    std::chrono::steady_clock::time_point datedAt_{};
     // The host's scroll bar for the page after a paint that changed it: the largest position, the page size, the position.
     std::function<void(int, int, int)> scrollInfo;
     // Why the game data is not open (the host sets it; empty when it is open): the page says so under the notice.
@@ -175,9 +190,9 @@ public:
         const int inPad = scale(16), iconS = scale(32);
         int textH = 0;  // all cards have the height of the longest text
         // The last card: Cosmonarchy map in place of Mod project, when Program options > Start > Show Cosmonarchy BW is on.
-        const bool cmbwCard = cosmonarchyOnly;
-        auto cardName = [cmbwCard](int k) { return k == 3 && cmbwCard ? kCosmonarchyName : kKindNames[k]; };
-        auto cardText = [cmbwCard](int k) { return k == 3 && cmbwCard ? kCosmonarchyCard : kKindCards[k]; };
+        const bool cmbwCard = cosmonarchyOnly, hypCard = hyperionOnly;
+        auto cardName = [cmbwCard, hypCard](int k) { return k == 3 && cmbwCard ? (hypCard ? kHyperionName : kCosmonarchyName) : kKindNames[k]; };
+        auto cardText = [cmbwCard, hypCard](int k) { return k == 3 && cmbwCard ? (hypCard ? kHyperionCard : kCosmonarchyCard) : kKindCards[k]; };
         for (int k = 0; k < 4; ++k) textH = std::max(textH, c.measureBox(cardText(k), cardW - 2 * inPad, kWrap).y);
         const int cardH = inPad + iconS + scale(12) + scale(26) + scale(6) + textH + inPad;
         const UiIcon icons[] = {UiIcon::Map, UiIcon::Project, UiIcon::Folder, UiIcon::Assets};
@@ -198,13 +213,11 @@ public:
                 c.text({card.left + inPad, ty, card.right - inPad, ty + scale(26)}, cardName(k), enabled ? kText : kFaint, kMiddle | kEllipsis);
                 c.setFont(of);
             }
-            if (soon) {  // the "Coming later" mark, at the top right
-                const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
+            if (soon) {  // the "Coming later" mark, at the top right (the UI font: as the card's text)
                 const int lw = c.measure(L"Coming later") + scale(16), lh = scale(20);
                 const Rect mark{card.right - inPad - lw, card.top + inPad, card.right - inPad, card.top + inPad + lh};
                 c.roundBox(mark, kChipDim, kReadOnlyLine, float(scale(stardraft::kit::kRadius)));
                 c.text(mark, L"Coming later", kDim, kMiddle | kCenter);
-                c.setFont(of);
             }
             ty += scale(26) + scale(6);
             c.text({card.left + inPad, ty, card.right - inPad, card.bottom - inPad}, cardText(k), enabled ? kDim : kFaint, kWrap | kLeft);
@@ -217,7 +230,7 @@ public:
                               }, L"", Cursor::Hand, nullptr, std::wstring(L"the ") + cardName(k) + L" card"});
             } else {
                 surface_.add({card, nullptr, nullptr,
-                                 !soon ? (cosmonarchyOnly ? L"Select the Cosmonarchy BW folder first (Options > Program options > Plugins)"
+                                 !soon ? (cosmonarchyOnly && !hyperionOnly ? L"Select the Cosmonarchy BW folder first (Options > Program options > Plugins)"
                                                           : L"Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files")
                                  : k == 2 ? L"Campaign projects come in a later version"
                                           : L"Mod projects come in a later version",
@@ -236,8 +249,17 @@ public:
             std::wstring date;
         };
         std::vector<Recent> items;
-        for (size_t i = 0; i < gRecentProjects.size(); ++i) items.push_back({true, i, fs::path(gRecentProjects[i]), dateOf ? dateOf(gRecentProjects[i]) : L""});
-        for (size_t i = 0; i < gRecentMaps.size(); ++i) items.push_back({false, i, fs::path(gRecentMaps[i]), dateOf ? dateOf(gRecentMaps[i]) : L""});
+        // The dates are read from the disk when the lists change and at most each 5 s (not at each paint: the lists
+        // are long, and a file on a drive that is gone is slow).
+        const auto nowT = std::chrono::steady_clock::now();
+        if (datedProjects_ != gRecentProjects || datedMaps_ != gRecentMaps || nowT - datedAt_ > std::chrono::seconds(5)) {
+            datedProjects_ = gRecentProjects, datedMaps_ = gRecentMaps, datedAt_ = nowT;
+            projectDates_.clear(), mapDates_.clear();
+            for (const std::wstring& p : gRecentProjects) projectDates_.push_back(dateOf ? dateOf(p) : L"");
+            for (const std::wstring& p : gRecentMaps) mapDates_.push_back(dateOf ? dateOf(p) : L"");
+        }
+        for (size_t i = 0; i < gRecentProjects.size(); ++i) items.push_back({true, i, fs::path(gRecentProjects[i]), projectDates_[i]});
+        for (size_t i = 0; i < gRecentMaps.size(); ++i) items.push_back({false, i, fs::path(gRecentMaps[i]), mapDates_[i]});
         std::stable_sort(items.begin(), items.end(), [](const Recent& a, const Recent& b) { return a.date > b.date; });
         startProjects_ = int(gRecentProjects.size()), startMaps_ = int(gRecentMaps.size());
         if (items.empty()) {
@@ -284,14 +306,14 @@ public:
         y += scale(12);
         const int ow = std::max(scale(stardraft::kit::kButtonMinW), c.measure(L"Open\x2026") + scale(28));
         open_.setFrame({x1, y, x1 + ow, y + bh});
+        const int jw = std::max(scale(stardraft::kit::kButtonMinW), c.measure(L"Join session\x2026") + scale(28));
+        if (kCollab) join_.setFrame({x1 + ow + scale(8), y, x1 + ow + scale(8) + jw, y + bh});
         y += bh;
 
         // The alpha notice: under the recent list and Open.
         const int ny = y + scale(24);
         {
-            const draw::Font of = c.setFont(c.font({Face::Glyphs, scale(14)}));
-            c.text({x1, ny + scale(2), x1 + scale(16), ny + scale(18)}, L"\xE946", kAccent, kMiddle | kCenter);
-            c.setFont(of);
+            c.icon({x1, ny + scale(2), x1 + scale(16), ny + scale(18)}, int(UiIcon::Info), kAccent, scale(16));
         }
         const Rect nr{x1 + scale(22), ny, x1 + cw, ny + scale(200)};
         c.text(nr, kStartNotice, kDim, kWrap | kLeft);
@@ -427,7 +449,7 @@ private:
     }
 
 
-    StartButton open_;              // (set up in the constructor; it never takes the keyboard)
+    StartButton open_, join_;              // (set up in the constructor; it never takes the keyboard)
     StartBrowse browse_;            // the banner's Browse (shown with the banner; a Tab stop)
     StartButton loadMod_;           // the banner's Load mod (shown with the banner, when the host gives onLoadMod)
     bool bannerShown_ = false;

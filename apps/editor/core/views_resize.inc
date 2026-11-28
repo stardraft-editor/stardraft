@@ -41,12 +41,12 @@ inline size_t resizePlainSprites(const Editor& ed) {
         auto it = overlayOf.find(d.id);
         if (it == overlayOf.end()) {
             const DoodadType* t = ed.doodadTypes().find(d.id);
-            it = overlayOf.emplace(d.id, t ? int(t->overlaySprite) : -1).first;
+            it = overlayOf.emplace(d.id, t && t->overlaySprite ? int(t->overlayKey()) : -1).first;
         }
         if (it->second >= 0) overlays.emplace(int(d.x), int(d.y), it->second);
     }
     size_t n = 0;
-    for (const MapSprite& s : ed.sprites()) n += !overlays.count({int(s.x), int(s.y), int(s.id)});
+    for (const MapSprite& s : ed.sprites()) n += !overlays.count({int(s.x), int(s.y), int(mapSpriteKey(s))});
     return n;
 }
 
@@ -68,6 +68,8 @@ inline uint64_t gResizeCopySerial = 0;  // the preview that the copy holds (0: n
 inline Editor& resizeCopy(const GameData& data) {
     static std::unique_ptr<Editor> copy;
     static const GameData* of = nullptr;
+    static const bool released = (mapCacheReleases().push_back(+[] { copy.reset(), of = nullptr, gResizeCopySerial = 0; }), true);
+    (void)released;
     if (!copy || of != &data) copy = std::make_unique<Editor>(data), of = &data;
     return *copy;
 }
@@ -177,7 +179,7 @@ public:
         // The sizes: StarEdit's (as Map properties' size fields), and the map's own size when it is not one of them.
         for (int* sizes : {&oldW_, &oldH_}) {
             std::vector<int>& out = sizes == &oldW_ ? sizesW_ : sizesH_;
-            for (uint16_t s : kMapSizes) out.push_back(s);
+            for (uint16_t s : mapSizes()) out.push_back(s);
             if (std::find(out.begin(), out.end(), *sizes) == out.end()) out.push_back(*sizes), std::sort(out.begin(), out.end());
         }
         const std::vector<uint32_t> colors = megatileColors(ed.tileset());
@@ -185,11 +187,14 @@ public:
         add(picture_, {0, 0, 0, 0});
 
         std::vector<stardraft::kit::DropdownItem> ws, hs, anchors, fills;
-        for (int s : sizesW_) ws.push_back({std::to_wstring(s), -1, -1});
-        for (int s : sizesH_) hs.push_back({std::to_wstring(s), -1, -1});
+        for (int s : sizesW_) ws.push_back(mapSizeItem(s));
+        for (int s : sizesH_) hs.push_back(mapSizeItem(s));
         wDrop_.setItems(ws), hDrop_.setItems(hs);
         wDrop_.onChange = [this](int i) { sizeTo(sizesW_[size_t(i)], v_.h); };
         hDrop_.onChange = [this](int i) { sizeTo(v_.w, sizesH_[size_t(i)]); };
+        // (a size of its own, typed in the open list: it becomes an item of the list)
+        mapSizeTyping(wDrop_, [this](int n) { addSize(wDrop_, sizesW_, n), sizeTo(n, v_.h); });
+        mapSizeTyping(hDrop_, [this](int n) { addSize(hDrop_, sizesH_, n), sizeTo(v_.w, n); });
         for (int k = 0; k < 9; ++k) anchors.push_back({kAnchorNames[k], -1, -1});
         anchor_.setItems(anchors);
         anchor_.onChange = [this](int k) { set(anchorValues(k, v_.w, v_.h), true); };
@@ -210,6 +215,7 @@ public:
         for (stardraft::kit::TextField* f : {&xField_, &yField_}) {
             f->setFilter([](wchar_t ch) { return (ch >= L'0' && ch <= L'9') || ch == L'-'; });
             f->setMaxLength(5);
+            f->setAlignRight(true);
             f->onFocusLost = [this] { syncFields(true); };
         }
         xField_.onChange = [this] { typed(true); };
@@ -423,6 +429,14 @@ private:
     std::vector<uint16_t> fillIds_;  // the terrain of each item of New ground
     ResizePicture picture_;
     stardraft::kit::Dropdown wDrop_, hDrop_, anchor_, fill_;
+    // A typed size into a size dropdown's items (in order), when it is not one of them.
+    static void addSize(stardraft::kit::Dropdown& d, std::vector<int>& sizes, int n) {
+        if (std::find(sizes.begin(), sizes.end(), n) != sizes.end()) return;
+        sizes.push_back(n), std::sort(sizes.begin(), sizes.end());
+        std::vector<stardraft::kit::DropdownItem> items;
+        for (int s : sizes) items.push_back(mapSizeItem(s));
+        d.setItems(items);
+    }
     stardraft::kit::TextField xField_, yField_;
     stardraft::kit::Dialog* dlg_ = nullptr;
     ResizePreview preview_;

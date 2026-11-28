@@ -44,6 +44,7 @@ std::wstring paletteItemNameOf(Mode mode, int v) {
     if (mode == Mode::Terrain) {
         return widen(app.ed->terrainName(uint16_t(v)));
     }
+
     if (mode == Mode::Doodads) {
         const DoodadType* d = app.ed->doodadTypes().find(uint16_t(v));
         return d ? widen(app.ed->unitTypes().statText(d->groupString - 1u)) + L"  #" + std::to_wstring(v) : L"";

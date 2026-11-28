@@ -86,7 +86,10 @@ void showUnitProperties(int index) {
     dlg.closing = [&] { unitWindowSaved(view.get()); };
     const int r = dlg.run(*gRoot, tr(L"Unit properties"), size);
     if (timer && host) host->cancelTimer(timer);
-    if (r == kUnitPropsOk || r == kUnitPropsEditType) unitPropsApply(*gState.ed, units, first, view->values(), modTab());
+    if (r == kUnitPropsOk || r == kUnitPropsEditType) {  // (the units selected now: Ctrl+clicks in the Units list too)
+        const std::vector<int> now = gState.ed->selection().empty() ? units : gState.ed->selection();
+        unitPropsApply(*gState.ed, now, first, view->values(), modTab(), now == units);
+    }
     if (r == kUnitPropsEditType) {  // Edit unit type: the type in Data (a project) or on the Map data page (a classic map)
         if (activeProject() != nullptr) setWorkspace(Workspace::Data), dataGoTo("units", first.type);
         else sdlMapDataShowUnit(first.type);
@@ -193,7 +196,9 @@ std::vector<kit::MenuItem> mapMenuKit(const MenuModel& items) {
         kit::MenuItem k;
         if (it.kind == MenuItem::Kind::Separator) k.separator = true;
         else {
-            k.label = accessFree(it.label), k.shortcut = it.shortcut, k.checked = it.checked, k.enabled = !it.grayed && it.id != 0;
+            k.label = accessFree(it.label), k.shortcut = it.shortcut, k.checked = it.checked;
+            if (it.kind == MenuItem::Kind::Popup) k.sub = mapMenuKit(it.items);  // (a popup: its items as a submenu)
+            k.enabled = !it.grayed && (it.id != 0 || !k.sub.empty());
             for (const auto& [id, icon] : icons)
                 if (id == it.id) k.icon = int(icon);
             if (it.id == ID_MAPMENU_FEEDBACKSEL) k.icon = int(kFeedbackIcon), k.iconColor = draw::Color(kFeedback);  // (as Report feedback)
@@ -210,19 +215,23 @@ std::vector<kit::MenuItem> mapMenuKit(const MenuModel& items) {
 }
 
 // The right button let go on the map (the Windows map's WM_RBUTTONUP): placing, pasting or painting stops (back to the
-// mode's selection); else the map's menu opens at the mouse for what is under it.
+// mode's selection); else the map's menu opens at the mouse for what is under it. On a symmetry anchor (Terrain, with
+// mirrors or turns): its menu, with each tool.
 void mapRightClickSdl(draw::View& map, draw::Point at) {
     if (!gState.ed || !gState.ed->isOpen() || gState.drag != Drag::None) return;
     if (trigUnitPickActive()) return trigCancelUnitPick();  // (cancelStep: a unit pick for a trigger stops first)
-    if (!inSelection()) {  // (the Windows program's cancelStep: no stroke is going on here)
+    float wx, wy;
+    toWorld(at.x, at.y, wx, wy);
+    const bool onAnchor = gState.mode == Mode::Terrain && !gState.terrainPasting && gTiles->stamp.empty() && (gState.ed->mirrors() || gState.ed->turns() > 1) &&
+                          symmetryAnchorNear(*gState.ed, wx, wy, gState.zoom) >= 0;
+    if (!inSelection() && !onAnchor) {  // (the Windows program's cancelStep: no stroke is going on here)
         enterSelection();
         setMessage(std::wstring(kModeNames[int(gState.mode)]) + L": select");
         gState.dirty = true;
         return;
     }
-    float wx, wy;
-    toWorld(at.x, at.y, wx, wy);
     const MenuModel model = mapMenuModel(wx, wy);
+    if (model.empty() && gState.mode == Mode::Layers) return;  // (no layers in the map: no menu)
     const std::vector<kit::MenuItem> items = mapMenuKit(model);
     gState.dirty = true;
     map.invalidate();
@@ -355,6 +364,8 @@ void showQuickPickerSdl(bool replace, bool open) {
 // A dialog's view as the snapshot shows it: the dialog (its content and its buttons) at its own size, without a window.
 // unitprops: the first unit of the map; locprops: the first location in use (else Anywhere); prompt: Rename location
 // with the location's name; quick: the quick picker of the mode (--mode); resize: Crop or extend at the map's size.
+class RecolorView;
+RecolorView* gRecolorShown = nullptr;  // (--check recolor: the Recolor preview's snapshot)
 struct MapDialogShot {
     std::unique_ptr<UnitPropsView> unit;
     std::unique_ptr<LocationPropsView> loc;
@@ -362,12 +373,14 @@ struct MapDialogShot {
     std::unique_ptr<MapImageView> image;  // mapimage: File > Export map image (core/map_image.inc)
     std::unique_ptr<MapImageProgressView> progress;  // mapimage-progress: its progress window, at part 3 of 16
     std::unique_ptr<RevealersView> revealers;        // revealers: Tools > Place map revealers
+    std::unique_ptr<RecolorView> recolor;            // recolor[:<line>[|stop]]: Tools > Cosmonarchy > Recolor preview (that line's values, a stop chosen)
     std::unique_ptr<ResizeView> resize;              // resize: Map properties > Crop or extend (the map's size, no offset)
     stardraft::kit::Dialog dlg;
     draw::View* view = nullptr;
     draw::Point size;
     ~MapDialogShot() {
         if (resize && gResizeShown == resize.get()) gResizeShown = nullptr;
+        if (recolor && gRecolorShown == recolor.get()) gRecolorShown = nullptr;
     }
 };
 extern std::deque<std::string> gShotMapImages;  // (sdl_map_image.inc: --mapimage)
@@ -444,6 +457,19 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
         s.size = revealersDialogSetup(s.dlg, *s.revealers), s.view = &s.dlg;
         return true;
     }
+    if (name == "recolor" || name.rfind("recolor:", 0) == 0) {
+        std::string line = name.size() > 8 ? name.substr(8) : std::string();
+        size_t stop = 0;
+        if (const size_t bar = line.find('|'); bar != std::string::npos) stop = size_t(std::atoi(line.c_str() + bar + 1)), line.resize(bar);
+        s.recolor = std::make_unique<RecolorView>();
+        s.recolor->startWith(line, stop);
+        recolorPreview().windowOpen = true;  // (the map would show it: the window is open)
+        gRecolorShown = s.recolor.get();  // (--check recolor)
+        s.size = RecolorView::size(), s.view = s.recolor.get();
+        (void)ed;
+        if (gSilent) std::printf("recolor: \"%s\" stop %zu of %zu\n", s.recolor->lineText().c_str(), s.recolor->selectedStop() + 1, s.recolor->value().stops.size());
+        return true;
+    }
     if (name == "resize") {
         ResizeValues v;
         v.w = ed.width(), v.h = ed.height(), v.fill = mapPropsFirstTerrain(ed.era());
@@ -478,6 +504,17 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
 // preview. After its OK (Map properties > Crop or extend, then the change): the map's size, whether the preview at OK
 // is the minimap of the map after the change (each tile's color), and whether the units that stay are the units from
 // before the change moved by the offset (and only those).
+// --check recolor (after the inputs): the Recolor preview's line, its chosen stop, what Copy put on the clipboard, and
+// whether the map shows it (cmbw mode and the window open or Keep on).
+void sdlRecolorCheck() {
+    RecolorView* v = gRecolorShown;
+    const RecolorPreviewState& rp = recolorPreview();
+    if (!v) return void(std::printf("recolor: map \"%s\" shown %s\n", stardraft::cmbw::recolorLineText(rp.value).c_str(), rp.shown() && cmbwMode() ? "yes" : "no"));
+    std::printf("recolor: \"%s\" stop %zu of %zu; clipboard \"%s\"; map %s%s\n", v->lineText().c_str(), v->selectedStop() + 1, v->value().stops.size(),
+                shellClipboardText().c_str(), stardraft::cmbw::recolorLineText(rp.value).c_str() == v->lineText() ? "the same" : "other (WRONG)",
+                rp.keep ? "; kept" : "");
+}
+
 void sdlResizeCheck() {
     if (const ResizeView* v = gResizeShown) {
         const ResizeValues& r = v->values();

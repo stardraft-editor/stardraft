@@ -142,6 +142,8 @@ bool keyOfChord(const std::string& name, draw::Key& out) {
     else if (name == "Right") out = draw::Key::Right;
     else if (name == "Up") out = draw::Key::Up;
     else if (name == "Down") out = draw::Key::Down;
+    else if (name == "PgUp") out = draw::Key::PageUp;
+    else if (name == "PgDn") out = draw::Key::PageDown;
     else if (name.size() >= 2 && name[0] == 'F' && std::isdigit(static_cast<unsigned char>(name[1]))) {
         const int n = std::atoi(name.c_str() + 1);
         if (n < 1 || n > 12) return false;
@@ -183,18 +185,24 @@ bool sdlOptionsCommand(int id);
 // Whether the SDL program runs the command now. The others are grayed, and their keys do nothing.
 bool sdlUpdatesRuns(int id);  // (sdl_updates.inc: Look for updates on start, Crash reports, Maps)
 bool sdlHelpRuns(int id);  // (sdl_help.inc: Help > Documentation, F1)
+void showScmscxSdl();  // (sdl_scmscx.inc: File > Import from SCMSCX)
 void sdlShowHelp(const std::string& topic);  // (sdl_help.inc: the Help workspace, or its window)
 void sdlDataTableCommand(int view = -1);  // (sdl_data.inc: View > Data: 0 the entry view, 1 the table view, -1 the other one)
 bool sdlDataTableTab(int tab);
 void sdlHelpQuick();  // (sdl_help.inc: Q in the Help workspace)
 void sdlClassicQuick();  // (sdl_map_pages.inc: Q on the Map data page)
+bool sdlCollabRuns(int id);  // (sdl_collab.inc: File > Collaborative editing)
+bool sdlCollabLocks(int id);  // (a participant's tab: terrain only)
+bool sdlCollabEnabled(int id);
+bool sdlCollabCommand(int id);
 bool sdlRuns(int id) {
-    if (sdlOptionsRuns(id) || sdlUpdatesRuns(id) || sdlHelpRuns(id)) return true;
+    if (sdlOptionsRuns(id) || sdlUpdatesRuns(id) || sdlHelpRuns(id) || sdlCollabRuns(id)) return true;
     switch (id) {
     case ID_FILE_OPEN:
     case ID_FILE_SAVE:
     case ID_FILE_SAVEAS:
     case ID_FILE_EXPORTIMAGE:  // (core/map_image.inc)
+    case ID_FILE_EXPORTMAP:
     case ID_FILE_EXIT:
     case ID_EDIT_UNDO:
     case ID_EDIT_REDO:
@@ -221,6 +229,8 @@ bool sdlRuns(int id) {
     case ID_PROJ_OPEN:  // the project commands (sdl_project.inc)
     case ID_PROJ_FROMMAP:
     case ID_PROJ_ADDSCRIPT:
+    case ID_PROJ_ADDMUSIC:
+    case ID_PROJ_ADDDOTS:
     case ID_PROJ_FOLDER:
     case ID_PROJ_SETTINGS:
     case ID_OPT_WINDOW:
@@ -234,6 +244,7 @@ bool sdlRuns(int id) {
     case ID_CAMPAIGN_OPEN:
     case ID_CAMPAIGN_SHOW:
     case ID_PROJ_IMPORT: return true;
+    case ID_FILE_SCMSCX: return true;  // (sdl_scmscx.inc)
     case ID_TRIG_FIND: return gWorkspace == Workspace::Triggers || gWorkspace == Workspace::ClassicTriggers;
     case ID_CT_ADD_TRIGGER:
     case ID_CT_ADD_CONDITION:
@@ -246,8 +257,11 @@ bool sdlRuns(int id) {
     case ID_VIEW_LOG:
     case ID_OPT_INSTALL:
     case ID_OPT_CMBWFOLDER:
+    case ID_OPT_HYPERIONFOLDER:
     case ID_OPT_TERRAINOVERRIDE:
     case ID_OPT_TERRAINOVERRIDEFILE:
+    case ID_OPT_BUILTINTERRAINS:
+    case ID_OPT_GAMETERRAINS:
     case ID_OPT_PASSAGES:
     case ID_OPT_PASSAGESFILE:
     case ID_SCEN_CHECK:
@@ -283,6 +297,9 @@ bool sdlRuns(int id) {
     case ID_OPT_RANDOMFACING:
     case ID_OPT_SNAPBUILDINGS:
     case ID_OPT_DRAGBACK:
+    case ID_OPT_DRAGOBJECTS:
+    case ID_OPT_FUNMODE:
+    case ID_OPT_MANYSTARTS:
     case ID_OPT_ANIMATE:
     case ID_DOODAD_FIT:
     case ID_DOODAD_NEAREST:
@@ -298,7 +315,7 @@ bool sdlRuns(int id) {
     }
     if (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) return true;  // the keys 1 to 0 and = (player 12)
     if (id >= ID_TOOL_KEY && id < ID_TOOL_KEY + 4) return true;   // V, B, A, F
-    if (id >= ID_SHAPE_KEY && id < ID_SHAPE_KEY + 8) return true;  // I, O, P, X, E, H, J, W
+    if (id >= ID_SHAPE_KEY && id < ID_SHAPE_KEY + 17) return true;  // I, O, P, X, E, H, J, W, K, M, N, C, Z (Shift: filled), Shift+F
     if (id == ID_TERRAIN_KIND_NEXT) return true;                   // Ctrl+Alt+T
     if (id >= ID_MIRROR_KEY && id < ID_MIRROR_KEY + 5) return true;  // Alt+0 to Alt+4: the symmetry
     if (id >= ID_RAIL_KEY && id < ID_RAIL_KEY + 9) return true;   // Ctrl+1 to Ctrl+9
@@ -313,38 +330,28 @@ bool sdlRuns(int id) {
 // While a simulation shows (Tools > Simulate), the commands that change the map, or what a click on it does, are gray:
 // the map shows the game, not the map. Saving, the view, the tabs and the other workspaces stay.
 bool simBarShown();  // (sdl_simulation.inc)
+bool simCommandEnabled(int id);  // (sdl_simulation.inc)
 bool simLocksCommand(int id) {
-    return (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE)
-        || id == ID_CREATE_MIRRORED
-        || id == ID_EDIT_HISTORY
-        || id == ID_EDIT_SNAPGRID
-        || id == ID_EDIT_TERRAINUNITS
-        || id == ID_EDIT_TERRAINDOODADS
-        || (id >= ID_MODE_TERRAIN && id <= ID_MODE_SPRITES)
-        || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12)
-        || id == ID_QUICKPICK
-        || (id >= ID_TOOL_KEY && id < ID_TOOL_KEY + 4)
-        || (id >= ID_SHAPE_KEY && id < ID_SHAPE_KEY + 8)
-        || id == ID_TERRAIN_KIND_NEXT
-        || (id >= ID_TERRAIN_KIND && id < ID_TERRAIN_KIND + kTerrainKinds)
-        || (id >= ID_MIRROR_KEY && id < ID_MIRROR_KEY + 5)
-        || id == ID_REVEAL_PLACE
-        || id == ID_REVEAL_REMOVE
-        || id == ID_SCEN_PLAYERS
-        || id == ID_SCEN_PROPS
-        || id == ID_SCEN_CLASSIC
-        || id == ID_SCEN_CLASSICTRIG
-        || id == ID_PROJ_FROMMAP;
+    return (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_CREATE_MIRRORED || id == ID_EDIT_HISTORY || id == ID_EDIT_SNAPGRID || (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12) || id == ID_EDIT_TERRAINUNITS || id == ID_EDIT_TERRAINDOODADS ||
+           (id >= ID_MODE_TERRAIN && id <= ID_MODE_SPRITES) || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) || id == ID_QUICKPICK ||
+           (id >= ID_TOOL_KEY && id < ID_TOOL_KEY + 4) || (id >= ID_SHAPE_KEY && id < ID_SHAPE_KEY + 17) || id == ID_TERRAIN_KIND_NEXT || (id >= ID_TERRAIN_KIND && id < ID_TERRAIN_KIND + kTerrainKinds) || (id >= ID_MIRROR_KEY && id < ID_MIRROR_KEY + 5) || id == ID_REVEAL_PLACE || id == ID_REVEAL_REMOVE || id == ID_SCEN_PLAYERS ||
+           id == ID_SCEN_PROPS || id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG || id == ID_PROJ_FROMMAP;
 }
 
 bool sdlEnabled(int id) {
     if (!sdlRuns(id)) return false;
+    if (sdlCollabRuns(id)) return sdlCollabEnabled(id);
+    if (sdlCollabLocks(id)) return false;
     if ((id == ID_CMBW_REPAIRISOM || id == ID_CMBW_CHECKCOMMENTS) && !modTab()) return false;  // (a Cosmonarchy map's tab only)
-    if ((id == ID_CMBW_ISOMRULES || id == ID_CMBW_PASSAGES) && !cmbwMode()) return false;  // (the mod loaded)
+    if ((id == ID_CMBW_ISOMRULES || id == ID_CMBW_TERRAINMAPPER || id == ID_CMBW_PASSAGES || id == ID_CMBW_RECOLOR) && !cmbwMode()) return false;  // (the mod loaded)
+    if (id >= ID_HYP_CHECK && id <= ID_HYP_TESTUMS && (!hyperionMode() || !docOpen())) return false;  // (the plugin loaded, a map open)
     if ((id == ID_VIEW_HD || id == ID_VIEW_HD2 || id == ID_VIEW_CARBOT) && cmbwMode()) return false;  // (SD art only: cmbwKeepSd)
     if (simBarShown() && simLocksCommand(id)) return false;
+    if (id >= ID_SIM_PLAY && id <= ID_SIM_CLOSE && !simCommandEnabled(id)) return false;  // (the bar's: while it shows)
     if (mapCommand(id) && !docOpen()) return false;
     if (id == ID_EDIT_SNAPGRID && (gWorkspace != Workspace::Map || !canSnapToGrid(gState))) return false;  // (a selection in the map)
+    if (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12 && (gWorkspace != Workspace::Map || !canArrange(gState))) return false;  // (units to arrange)
+    if (id == ID_CREATE_MIRRORED && gState.ed && gState.ed->isProtectedMap()) return false;
     if (!editInWorkspace(id)) return false;  // (the map's Edit commands in another workspace: core/commands_core.inc)
     // The start page or the New page over the open map (File > New, the tabs' +): the map's commands are gray, as on the
     // Windows program's page tabs (a Delete or Paste would change the map nobody sees).
@@ -458,7 +465,7 @@ std::vector<kit::MenuItem> recentItems(bool projects) {
     const std::vector<std::wstring>& list = projects ? gRecentProjects : gRecentMaps;
     const int base = projects ? ID_RECENT_PROJECT : ID_RECENT_MAP;
     std::vector<kit::MenuItem> out;
-    for (size_t i = 0; i < list.size() && i < size_t(kRecentMax); ++i) {
+    for (size_t i = 0; i < list.size() && i < size_t(kRecentMenu); ++i) {
         kit::MenuItem k;
         k.label = list[i];
         const int id = base + int(i);
@@ -508,12 +515,22 @@ std::vector<kit::MenuItem> toKit(const MenuModel& items) {
 // keys. Out of its menu a name can say too little: an item of a submenu ("Regions") or one whose name another item has
 // too ("Units": Mode, Layers, Workspaces) starts with its menu's name ("Pathing: Regions", "Mode: Units"), unless it has
 // it already ("Show grid"). Under it, the row's menus and keys; an option has a check box (on or off); an item that
-// cannot run now is gray (picked, it says so). Enter runs the item as its menu item does.
+// cannot run now is gray (picked, it says so). Enter runs the item as its menu item does. After them, the options of
+// Program options that are on or off or one of some (its check boxes and the theme), under "Options > Program options >
+// <tab>": Enter changes the option as its control does.
 struct FindCommandRow {
     int id;
     std::wstring name;
     bool enabled;
+    bool program = false;  // an option of Program options (it runs with no window, in each workspace)
 };
+struct ProgramOptionRow {
+    int id;
+    const wchar_t* name;  // (in the list; its control's label can say too little out of its row)
+    const wchar_t* tab;
+    bool on;
+};
+std::vector<ProgramOptionRow> sdlProgramOptionRows();  // (sdl_options.inc)
 std::vector<FindCommandRow> gFindCommandRows;
 void sdlFindCommand() {
     gQuickCustom.cue = tr(L"Find a command or an option");
@@ -570,12 +587,24 @@ void sdlFindCommand() {
                 out.push_back(std::move(u));
             }
         }
+        for (const ProgramOptionRow& o : sdlProgramOptionRows()) {
+            if (std::any_of(found.begin(), found.end(), [&](const Found& f) { return f.it->id == o.id; })) continue;  // (a menu has it)
+            PaletteUnit u;
+            u.value = int(gFindCommandRows.size());
+            u.label = tr(o.name);
+            u.section = std::wstring(tr(L"Options")) + L" > " + tr(L"Program options") + L" > " + tr(o.tab);
+            u.mark = uint8_t(kQuickMarkOption | (o.on ? kQuickMarkOn : 0));
+            u.hay = u.label + L" " + u.section;
+            std::transform(u.hay.begin(), u.hay.end(), u.hay.begin(), ::towlower);
+            gFindCommandRows.push_back({o.id, u.label, true, true});
+            out.push_back(std::move(u));
+        }
         return out;
     };
     gQuickCustom.run = [](int v) {
         if (v < 0 || v >= int(gFindCommandRows.size())) return;
         const FindCommandRow& r = gFindCommandRows[size_t(v)];
-        if (!r.enabled || !sdlEnabled(r.id)) return setMessage(tr(L"Not available now: ") + r.name);
+        if (!r.program && (!r.enabled || !sdlEnabled(r.id))) return setMessage(tr(L"Not available now: ") + r.name);
         command(r.id);
     };
     shellShowQuickPickerCustom();
@@ -662,6 +691,7 @@ bool shortcutRun(const draw::KeyEvent& e) {
 // The second key of a two-key shortcut, before any view takes the key (a search box would type it): its command, or
 // nothing (Esc, or a key that no shortcut has). True when the key was the second key.
 bool sequenceKey(const draw::KeyEvent& e) {
+    if (e.down && e.key == draw::Key::Escape && kitui::ItemDrag::escape()) return true;  // (Esc ends a list's drag)
     if (!gSequenceFirst) return false;
     if (e.key == draw::Key::None) return gSequenceFirst.reset(), setMessage(L""), false;  // (a press or a lost keyboard: SdlHost::setKeyFilter)
     if (!e.down) return false;
@@ -790,9 +820,12 @@ void sdlFocusLine() {
     std::printf("\n");
 }
 
-void sdlPressKey(const std::string& chord) {
+void sdlPressKey(const std::string& chordIn) {
+    const bool up = chordIn.size() > 3 && chordIn.compare(chordIn.size() - 3, 3, ":up") == 0;  // (<key>:up: the key's release, after a --key that holds it)
+    const std::string chord = up ? chordIn.substr(0, chordIn.size() - 3) : chordIn;
     const auto c = stardraft::parseShortcut(chord);
     draw::KeyEvent e;
+    e.down = !up;
     if (!gRoot || !gHost || !c || !keyOfChord(c->key, e.key)) return void(std::fprintf(stderr, "--key %s: no such key\n", chord.c_str()));
     e.mods = (c->ctrl ? kShortcutCtrl : 0) | (c->shift ? draw::kShift : 0) | (c->alt ? draw::kAlt : 0);
     if (const char ch = c->key.size() == 1 ? c->key[0] : 0; ch >= '0' && ch <= '9')  // (the keys' places on a US keyboard)
@@ -912,8 +945,11 @@ bool sdlShotInputNext() {
     else if (kind == 't') sdlTypeText(value);
     else if (kind == 'i') sdlImeText(value);
     else if (kind == 'w') {  // --wait ms: the program's timers that are due in that time run (a page that reads the map again)
+        bool sdlCollabWait(int ms);  // (sdl_collab.inc: a shared map's messages need the real time)
+        sdlCollabWait(std::atoi(value.c_str()));
         if (gHost) gHost->snapshotTimers(std::atoi(value.c_str()));
         advanceAnimsFor(std::atoi(value.c_str()));  // (Animate units: the units' ticks of that time)
+        funAdvanceFor(std::atoi(value.c_str()));  // (Options > Fun mode: core/fun_mode.inc)
         runPosted();
         sdlInputLine("wait " + value);
     }
@@ -922,6 +958,41 @@ bool sdlShotInputNext() {
     else if (kind == 'z' || kind == 'g') sdlGestureShot(value, kind == 'z');
     else sdlMouseShot(value, kind);  // 'c', 'd', 'l' or 'm'
     return true;
+}
+
+// A snapshot's click on a palette's item by its name (--click pal=<label>): the middle of that item, in the main
+// window's pixels. First the palettes of the main window (in the views' order; an item under a panel's window does not
+// count), then those of the open panels' windows (the last opened first). False: no palette shows the item.
+bool sdlPaletteItemAt(const std::wstring& label, int& x, int& y) {
+    auto underPanel = [](draw::Point pt) {
+        for (const auto& p : gPanels)
+            if (p->open && p->at.contains(pt)) return true;
+        return false;
+    };
+    std::function<bool(draw::View&, draw::View&, draw::Point, bool)> find = [&](draw::View& root, draw::View& v, draw::Point off, bool mainWindow) {
+        if (!v.visible()) return false;
+        if (const auto* pal = dynamic_cast<const PaletteGridView*>(&v)) {
+            draw::Point c, local;
+            if (pal->itemCenter(label, c)) {
+                const draw::Point o = pal->origin(), in{o.x + c.x, o.y + c.y}, onMain{off.x + in.x, off.y + in.y};
+                const draw::View* hit = root.viewAt(in, local);
+                if ((hit == pal || pal->isAncestorOf(*hit)) && !(mainWindow && underPanel(onMain))) return x = onMain.x, y = onMain.y, true;
+            }
+        }
+        for (draw::View* ch : v.children())
+            if (find(root, *ch, off, mainWindow)) return true;
+        return false;
+    };
+    draw::View& root = sdlShotRoot();
+    gHost->snapshotLayout(root);
+    if (find(root, root, {0, 0}, true)) return true;
+    for (auto it = gPanels.rbegin(); it != gPanels.rend(); ++it)
+        if ((*it)->open) {
+            draw::View& panel = *(*it)->view;
+            gHost->snapshotLayout(panel);
+            if (find(panel, panel, {(*it)->at.left, (*it)->at.top}, false)) return true;
+        }
+    return false;
 }
 
 // --click x,y[:mods] and --drag x0,y0-x1,y1[:mods] in a snapshot (main_sdl.cpp): the left button as a user's mouse
@@ -933,7 +1004,8 @@ bool sdlShotInputNext() {
 // odd one a click: SdlHost). Quick in a click's mods: the click comes quickly after the click before it (SDL's clicks 2, anywhere: the
 // system counts it as a double click when it is near the first). Undo in a drag's mods: Ctrl+Z is pressed halfway,
 // while the button is held. Right in a click's mods: the right button; Menu<n>: a right click, and the menu that opens
-// runs its item n (its items go to the output, as --rclick's: sdlMenuShot).
+// runs its item n (its items go to the output, as --rclick's: sdlMenuShot); Pick<n>: the same with a left click (a
+// button that opens a menu, as a panel's Settings).
 // The points are the main window's, as a user's mouse is on the screen: a pop-out that an input opened takes the
 // events when the first point is on it, and a press outside it closes it; a dialog takes them in its own pixels.
 // A drag can go on through more points: x0,y0-x1,y1-x2,y2... (the mouse moves to each in turn, in steps). Hold in a
@@ -971,6 +1043,10 @@ void sdlMouseShot(const std::string& spec, char kind) {
         if (gTilesPanel->stamps().itemCenter(widen(at.substr(7)), x0, y0)) got = 2;
         else return void(std::printf("%s%s: the Custom list does not show that row (WRONG)\n", name.c_str(), spec.c_str()));
     }
+    if (!drag && at.rfind("pal=", 0) == 0 && gRoot && gHost) {  // pal=<label>: the middle of that item in a palette (sdlPaletteItemAt)
+        if (sdlPaletteItemAt(widen(at.substr(4)), x0, y0)) got = 2;
+        else return void(std::printf("%s%s: no palette shows that item (WRONG)\n", name.c_str(), spec.c_str()));
+    }
     if (!gRoot || !gHost || got != (drag ? 4 : 2))
         return void(std::fprintf(stderr, "--%s%s: not %s[:mods]\n", name.c_str(), spec.c_str(), drag ? "x0,y0-x1,y1" : "x,y"));
     if (!drag) x1 = x0, y1 = y0;
@@ -995,7 +1071,8 @@ void sdlMouseShot(const std::string& spec, char kind) {
         else if (m == "Right" && !drag && !moveOnly) right = true;
         else if (m == "Middle" && !drag && !moveOnly) middle = true;
         else if (m.rfind("Menu", 0) == 0 && m.size() > 4 && !drag && !moveOnly) right = true, menuPick = std::atoi(m.c_str() + 4);
-        else return void(std::fprintf(stderr, "--%s%s: %s is not Shift, Ctrl, Alt, Double, Quick, Repeat<n>, Right, Middle, Menu<n>, Undo or Hold\n", name.c_str(), spec.c_str(), m.c_str()));
+        else if (m.rfind("Pick", 0) == 0 && m.size() > 4 && !drag && !moveOnly) menuPick = std::atoi(m.c_str() + 4);
+        else return void(std::fprintf(stderr, "--%s%s: %s is not Shift, Ctrl, Alt, Double, Quick, Repeat<n>, Right, Middle, Menu<n>, Pick<n>, Undo or Hold\n", name.c_str(), spec.c_str(), m.c_str()));
     }
     std::vector<SDL_Event> events;
     float px = float(x0), py = float(y0);
@@ -1200,12 +1277,15 @@ void sdlPinchShot(const std::string& spec) {
 // view.grid, view.ranges...) or one of the names below, as its menu item runs it. The output says whether the item is
 // enabled (a gray item: "(WRONG)").
 void sdlCommandShot(const std::string& name) {
-    static const std::pair<const char*, int> kNames[] = {{"view.towns", ID_VIEW_TOWNS}, {"view.animate", ID_OPT_ANIMATE}, {"view.log", ID_VIEW_LOG}, {"scen.check", ID_SCEN_CHECK},
+    static const std::pair<const char*, int> kNames[] = {{"view.towns", ID_VIEW_TOWNS}, {"view.animate", ID_OPT_ANIMATE}, {"options.dragobjects", ID_OPT_DRAGOBJECTS}, {"craftmode", ID_OPT_FUNMODE}, {"view.log", ID_VIEW_LOG}, {"scen.check", ID_SCEN_CHECK},
                                                          {"edit.undo", ID_EDIT_UNDO}, {"edit.redo", ID_EDIT_REDO}, {"edit.history", ID_EDIT_HISTORY},
-                                                         {"project.open", ID_PROJ_OPEN}, {"project.addscript", ID_PROJ_ADDSCRIPT},
-                                                         {"file.exit", ID_FILE_EXIT}, {"options.restart", ID_OPT_RESTART},
+                                                         {"project.open", ID_PROJ_OPEN}, {"project.addscript", ID_PROJ_ADDSCRIPT}, {"project.addmusic", ID_PROJ_ADDMUSIC}, {"project.adddots", ID_PROJ_ADDDOTS},
+                                                         {"file.exit", ID_FILE_EXIT}, {"file.scmscx", ID_FILE_SCMSCX},{"file.save", ID_FILE_SAVE}, {"tab.next", ID_TAB_NEXT}, {"options.restart", ID_OPT_RESTART},
                                                          {"options.unitsnap", ID_SNAP_UNITS},  // (Options > Units > Snap to the grid)
-                                                         {"options.stack", ID_OPT_STACK}};  // (Options > Units > Can be on top of others)
+                                                         {"options.stack", ID_OPT_STACK},  // (Options > Units > Can be on top of others)
+                                                         {"options.tinticons", ID_OPT_TINTICONS},
+                                                         {"options.diagnostics", ID_OPT_DIAGNOSTICS},  // (Program options > Appearance > Unit icons)
+                                                         {"view.pie", ID_PIE_PALETTE}};  // (View > Terrain pie palette)
     int id = -1;
     for (const auto& [native, cmd] : gCommandIds)
         if (cmd == name) id = native;
@@ -1355,6 +1435,16 @@ void showFileDialog(bool save, std::function<void(const fs::path&)> done) {
                                                  {"Scenario data", "chk"},
                                                  {"All files", "*"}};
     static const SDL_DialogFileFilter kSave[] = {{"StarCraft maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
+    // (the Hyperion plugin: its maps too, first in a save; core/hyperion.inc)
+    static const SDL_DialogFileFilter kOpenHyperion[] = {{"Maps and projects", "scx;scm;hxm;chk;stardraft;eds"},
+                                                         {"StarCraft maps", "scx;scm"},
+                                                         {"Hyperion maps", "hxm"},
+                                                         {"StarDraft 2 projects", "stardraft;eds"},
+                                                         {"Scenario data", "chk"},
+                                                         {"All files", "*"}};
+    static const SDL_DialogFileFilter kSaveHyperion[] = {{"Hyperion maps", "hxm"}, {"StarCraft maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
+    const bool hyp = hyperionMode();
+    const std::wstring untitled = hyp ? L"Untitled.hxm" : L"Untitled.scx";
     auto* call = new DialogCall{std::move(done)};
     // StarCraft's maps folder, where the game lists the maps (macOS: ~/Library/Application Support/Blizzard/StarCraft/
     // Maps), when it is there; else "" (the system chooses).
@@ -1371,12 +1461,12 @@ void showFileDialog(bool save, std::function<void(const fs::path&)> done) {
         const fs::path path = gState.ed ? gState.ed->path() : fs::path();
         const fs::path maps = mapsFolder();
         const std::string where = !path.empty() ? sdlDialogLocation(path.parent_path(), path.filename().wstring())
-                                  : maps.empty() ? std::string("Untitled.scx")
-                                                 : sdlDialogLocation(maps, L"Untitled.scx");
-        sdlFileDialog(SDL_FILEDIALOG_SAVEFILE, dialogDone, call, kSave, 3, where, "");
+                                  : maps.empty() ? narrow(untitled)
+                                                 : sdlDialogLocation(maps, untitled);
+        sdlFileDialog(SDL_FILEDIALOG_SAVEFILE, dialogDone, call, hyp ? kSaveHyperion : kSave, hyp ? 4 : 3, where, "");
     } else {
         const fs::path maps = mapsFolder();
-        sdlFileDialog(SDL_FILEDIALOG_OPENFILE, dialogDone, call, kOpen, 5, maps.empty() ? std::string() : sdlDialogLocation(maps), "");
+        sdlFileDialog(SDL_FILEDIALOG_OPENFILE, dialogDone, call, hyp ? kOpenHyperion : kOpen, hyp ? 6 : 5, maps.empty() ? std::string() : sdlDialogLocation(maps), "");
     }
 }
 
@@ -1415,18 +1505,20 @@ void saveOpenMap(bool as, std::function<void(bool)> done = {}) {
         if (done) done(ok);
         return;
     }
-    if (!as && !path.empty()) setMessage(L"Cannot write to the map's folder. Select another place for the map.");
+    if (!as && !path.empty()) setMessage(L"Could not write to the map's folder. Select another place for the map.");
     const Editor* asked = gState.ed.get();  // (the answer saves this map, not the tab that is active then)
     showFileDialog(true, [done, asked](const fs::path& picked) {
         fs::path p = picked;
-        if (!p.empty() && !p.has_extension()) p += ".scx";  // a name without an extension is a StarCraft map
+        if (!p.empty() && !p.has_extension()) p += hyperionMode() ? ".hxm" : ".scx";  // a name without an extension is a StarCraft map (Hyperion: a Hyperion map)
         const bool ok = !p.empty() && saveTo(p, asked);
         if (done) done(ok);
     });
 }
 
+void sdlSessionWrite();  // (sdl_options.inc)
 void quitNow() {
     if (gShotDialogs) std::printf("quit: StarDraft 2 ends\n");  // (a snapshot: the run goes on, the output says it)
+    sdlSessionWrite();
     if (gHost) gHost->quit();
 }
 
@@ -1445,7 +1537,9 @@ void confirmQuit(std::function<void()> then) {
     const bool ok = !gRoot || (isomRulesConfirmQuit() && passagesConfirmQuit() && confirmAllDocs());
     gQuitRetry = {};
     gQuitPrompt = false;
-    if (ok) then();
+    if (ok) return then();
+    void isomRulesQuitStopped();  // (core/views_isom_rules.inc)
+    isomRulesQuitStopped();
 }
 
 // Quit (File > Exit, the window's close, the system's quit).
@@ -1459,9 +1553,12 @@ bool sdlProjectCommand(int id);  // (sdl_project.inc: Open project, New EUD proj
 bool sdlUpdatesCommand(int id);  // (sdl_updates.inc: Check for updates, Look for updates on start, Crash reports, Maps)
 bool sdlHelpCommand(int id);  // (sdl_help.inc: Help > Documentation, F1)
 void commandSdl(int id);
+void sdlOptionsRefresh();  // (sdl_options.inc)
 void command(int id) {
     commandSdl(id);
     saveSettingsTable();  // an option the command changed stays for the next start (core/app_settings.inc)
+    // (Immersive mode: About's logo changes it too, with Program options open; the others: Find command)
+    if (id == ID_OPT_FUNMODE || id == ID_VIEW_SMOOTHZOOM || id == ID_VIEW_SMOOTHPAN || id == ID_VIEW_KEYHINTS) sdlOptionsRefresh();
 }
 void commandSdl(int id) {
     if ((id >= ID_RECENT_MAP && id < ID_RECENT_MAP + kRecentMax) || (id >= ID_RECENT_PROJECT && id < ID_RECENT_PROJECT + kRecentMax))
@@ -1472,6 +1569,8 @@ void commandSdl(int id) {
     if (sdlOptionsCommand(id)) return;  // (sdl_options.inc: the theme, the language, the program's options)
     if (sdlUpdatesCommand(id)) return;
     if (sdlHelpCommand(id)) return;
+    if (sdlCollabCommand(id)) return;
+    if (sdlCollabLocks(id)) return setMessage(L"Collaborative editing (experimental): invited users edit the map only");
     switch (id) {
     case ID_FILE_OPEN:  // (a map opens in a tab of its own: the open tabs keep their work, no save question)
         showFileDialog(false, [](const fs::path& p) {
@@ -1480,16 +1579,34 @@ void commandSdl(int id) {
         return;
     case ID_FILE_SAVE: saveOpenMap(false); return;
     case ID_FILE_SAVEAS: saveOpenMap(true); return;
+    case ID_FILE_EXPORTMAP:
+        showFileDialog(true, [](const fs::path& picked) {
+            fs::path p = picked;
+            if (!p.empty() && !p.has_extension()) p += ".scx";
+            if (!p.empty()) mapLayersExport(p);
+        });
+        return;
     case ID_FILE_EXPORTIMAGE:
         sdlExportMapImage();  // (sdl_map_image.inc; as Save as, its dialogs run here)
         return;
+    case ID_FILE_SCMSCX: showScmscxSdl(); return;  // File > Import from SCMSCX (sdl_scmscx.inc)
     case ID_FILE_EXIT: requestQuit(); return;
     case ID_EDIT_UNDO:
     case ID_EDIT_REDO: sdlUndoSteps(id == ID_EDIT_REDO, 1); return;  // (sdl_history.inc: the workspace's own steps)
     case ID_EDIT_HISTORY: sdlShowUndoHistory(); return;
     case ID_WS_ASSETS: setWorkspace(Workspace::Files); return;  // Assets is part of Files
     case ID_SCEN_PROPS: setWorkspace(Workspace::Properties); return;
-    case ID_SCEN_PLAYERS: setWorkspace(Workspace::Players); return;
+    case ID_SCEN_PLAYERS: {  // (Map properties at its Players and forces tab: one place for the page, the rail's Properties on)
+        extern int gSdlPropsTab;
+        void sdlPropsTabSync();
+        void gSdlMapPages_scrollTop();
+        const int was = gSdlPropsTab;
+        gSdlPropsTab = 1;
+        setWorkspace(Workspace::Properties);
+        if (gWorkspace != Workspace::Properties) gSdlPropsTab = was;  // (the page did not show: its tab as it was)
+        else sdlPropsTabSync(), gSdlMapPages_scrollTop();               // (open already: the tab's part shows)
+        return;
+    }
     case ID_SCEN_CLASSIC: setWorkspace(Workspace::ClassicSettings); return;
     case ID_SCEN_CLASSICTRIG: setWorkspace(Workspace::ClassicTriggers); return;
     // The keys of the pages: a project's Triggers and Data workspaces, a classic map's Classic triggers and Map data pages.
@@ -1498,7 +1615,7 @@ void commandSdl(int id) {
     case ID_GO_PROPS: return command(ID_SCEN_PROPS);
     case ID_GO_ASSETS: return command(ID_WS_ASSETS);
     case ID_GO_DATA: return command(activeProject() ? ID_WS_DATA : ID_SCEN_CLASSIC);
-    case ID_FILE_NEW: openNewPageSdl(cmbwMode() ? 2 : -1); return;  // the start page (Cosmonarchy: the New page of a Cosmonarchy map)
+    case ID_FILE_NEW: openNewPageSdl(cmbwMode() ? 2 : hyperionMode() ? 0 : -1); return;  // the start page (Cosmonarchy, Hyperion: the New page of such a map)
     case ID_PROJ_NEW: openNewPageSdl(1); return;   // the New page, an EUD project's choices
     case ID_OPT_WINDOW: showOptionsSdl(); return;
     case ID_HELP_FEEDBACK: showFeedbackSdl(L"StarDraft 2"); return;
@@ -1530,7 +1647,10 @@ void commandSdl(int id) {
     case ID_VIEW_LOG: gLogPane.setExpanded(!gLogPane.expanded()); return;
     case ID_OPT_INSTALL: shellChooseInstallFolder(); return;
     case ID_OPT_CMBWFOLDER: shellChooseCmbwFolder(); return;
-    case ID_OPT_TERRAINOVERRIDE: shellToggleTerrainOverride(); return;
+    case ID_OPT_HYPERIONFOLDER: shellChooseHyperionFolder(); return;
+    case ID_OPT_TERRAINOVERRIDE: shellUseTerrainOverride(); return;
+    case ID_OPT_BUILTINTERRAINS: cmbwSetIsomTerrains(1); return;  // (core/cmbw.inc; the options view shows the new choice)
+    case ID_OPT_GAMETERRAINS: cmbwSetIsomTerrains(0); return;
     case ID_OPT_TERRAINOVERRIDEFILE: shellChooseTerrainOverride(); return;
     case ID_OPT_PASSAGES: passagesToggle(); return;  // (core/views_passages.inc)
     case ID_OPT_PASSAGESFILE: passagesChoose(); return;

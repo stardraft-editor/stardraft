@@ -266,7 +266,7 @@ int mapSpriteAt(Editor& ed, int x, int y) {
         if (!r.contains(x, y)) continue;  // (first: the overlay test below goes through every doodad)
         bool overlay = false;
         for (const Doodad& d : ed.doodads())
-            if (const DoodadType* t = ed.doodadTypes().find(d.id); t && t->overlaySprite == m.id && d.x == m.x && d.y == m.y) overlay = true;
+            if (const DoodadType* t = ed.doodadTypes().find(d.id); t && t->overlayIs(m) && d.x == m.x && d.y == m.y) overlay = true;
         if (overlay) continue;
         const long long area = 1LL * (r.right - r.left) * (r.bottom - r.top);
         if (area < bestArea) best = int(i), bestArea = area;
@@ -275,17 +275,18 @@ int mapSpriteAt(Editor& ed, int x, int y) {
 }
 
 // The terrain selection being dragged from the press to (wx, wy). Rectangle: whole tiles, the tile of the press and the
-// tile under the mouse both in it (GitHub feedback #112); Isometric: as dragged.
+// tile under the mouse both in it (GitHub feedback #112); Isometric's square: each tile that the drag touches; the
+// diamond and the circle: as dragged.
 Rect terrainSelectRect(float wx, float wy) {
     Rect r = Rect{int(appState().dragWX), int(appState().dragWY), int(wx), int(wy)}.normalized();
-    appState().terrainSelFlip = (wx - appState().dragWX) * (wy - appState().dragWY) < 0;  // (the drag's corners: IsoRectFlip)
     // (Rectangle, and the square in Isometric: whole tiles; the diamond and the circle: as dragged)
     if ((!appState().terrainRect && selectShape() != Editor::SelectShape::Rect) || !appState().ed) return r;
     const int w = appState().ed->width(), h = appState().ed->height();
-    if (!appState().terrainRect) {  // Isometric's square: its sides on the tile lines nearest the press and the mouse (it
-                                    // starts where the press was, not a tile up and left of it)
-        auto line = [](float v, int most) { return std::clamp(int(std::lround(v / 32.0f)), 0, most) * 32; };
-        Rect q = Rect{line(appState().dragWX, w), line(appState().dragWY, h), line(wx, w), line(wy, h)}.normalized();
+    if (!appState().terrainRect) {  // Isometric's square: each tile that the drag touches, also a tile only a bit inside it
+        auto lo = [](float a, float b, int most) { return std::clamp(int(std::floor(std::min(a, b) / 32.0f)), 0, most) * 32; };
+        auto hi = [](float a, float b, int most) { return std::clamp(int(std::ceil(std::max(a, b) / 32.0f)), 0, most) * 32; };
+        const float px = appState().dragWX, py = appState().dragWY;
+        Rect q{lo(px, wx, w), lo(py, wy, h), hi(px, wx, w), hi(py, wy, h)};
         if (q.right == q.left) q.right = std::min(w * 32, q.left + 32), q.left = q.right - 32;  // (at least a tile)
         if (q.bottom == q.top) q.bottom = std::min(h * 32, q.top + 32), q.top = q.bottom - 32;
         return q;
@@ -318,6 +319,17 @@ std::vector<std::pair<int, int>> terrainSelTiles() {
             if (terrainSelHas(x, y)) out.push_back({x, y});
     return out;
 }
+void setTerrainSelTiles(const std::vector<std::pair<int, int>>& tiles);
+// A paste on a layer is one copy, and then it is the selection under Move: it shows what was placed, and a drag moves it.
+void terrainPastedOnLayer(const std::vector<std::pair<int, int>>& tiles) {
+    AppState& app = appState();
+    app.terrainPasting = false;
+    app.toolByMode[int(Mode::Terrain)] = TMoveSel;
+    fillToolCombo(app);
+    setTerrainSelTiles(tiles);
+    setMessage(app, L"Pasted on the layer. Drag to move it. Ctrl+V pastes again.");
+    app.dirty = true;
+}
 // The terrain selection becomes these tiles (a mask over their box; none: no selection).
 void setTerrainSelTiles(const std::vector<std::pair<int, int>>& tiles) {
     AppState& app = appState();
@@ -333,16 +345,37 @@ void setTerrainSelTiles(const std::vector<std::pair<int, int>>& tiles) {
 }
 // Shift (add) or Ctrl (take out) with the Select tool in Rectangle and Stamps: the tiles of the drag's rectangle `r`
 // (in its shape) go into the selection or out of it.
-void terrainSelCombine(const Rect& r, bool add) {
-    std::vector<std::pair<int, int>> tiles = terrainSelTiles();
-    std::set<std::pair<int, int>> in(tiles.begin(), tiles.end());
+// The tiles of the drag's rectangle `r` in the Select tool's shape (their middle in it).
+std::vector<std::pair<int, int>> terrainShapeTiles(const Rect& r) {
+    std::vector<std::pair<int, int>> out;
     for (int y = r.top / 32; y * 32 < r.bottom; ++y)
         for (int x = r.left / 32; x * 32 < r.right; ++x)
-            if (Editor::inSelectShape(r, selectShape(), x * 32 + 16, y * 32 + 16)) {
-                if (add) in.insert({x, y});
-                else in.erase({x, y});
-            }
-    setTerrainSelTiles(std::vector<std::pair<int, int>>(in.begin(), in.end()));
+            if (Editor::inSelectShape(r, selectShape(), x * 32 + 16, y * 32 + 16)) out.push_back({x, y});
+    return out;
+}
+// The selection's tiles with those of `r` added (add) or taken out: what terrainSelCombine makes.
+std::vector<std::pair<int, int>> terrainSelCombined(const Rect& r, bool add) {
+    std::vector<std::pair<int, int>> tiles = terrainSelTiles();
+    std::set<std::pair<int, int>> in(tiles.begin(), tiles.end());
+    for (const auto& t : terrainShapeTiles(r)) {
+        if (add) in.insert(t);
+        else in.erase(t);
+    }
+    return std::vector<std::pair<int, int>>(in.begin(), in.end());
+}
+void terrainSelCombine(const Rect& r, bool add) { setTerrainSelTiles(terrainSelCombined(r, add)); }
+// Isometric: the ISOM corners that a copy of these tiles copies (Editor::copyCorners: those whose tiles round them are
+// all in them), for the selection's outline.
+std::set<std::pair<int, int>> isomTileCorners(const Editor& ed, const std::vector<std::pair<int, int>>& tiles) {
+    if (tiles.empty()) return {};
+    int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
+    for (const auto& [x, y] : tiles) x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y);
+    const int w = x1 - x0 + 1;
+    std::vector<uint8_t> in(size_t(w) * size_t(y1 - y0 + 1), 0);
+    for (const auto& [x, y] : tiles) in[size_t(y - y0) * size_t(w) + size_t(x - x0)] = 1;
+    const auto has = [&](int x, int y) { return x >= x0 && x <= x1 && y >= y0 && y <= y1 && in[size_t(y - y0) * size_t(w) + size_t(x - x0)]; };
+    const auto cs = ed.copyCorners({x0 * 32, y0 * 32, (x1 + 1) * 32, (y1 + 1) * 32}, Editor::SelectShape::Rect, has);
+    return std::set<std::pair<int, int>>(cs.begin(), cs.end());
 }
 
 // Several locations selected (Editor::selectedLocations): they move, copy and delete together, each one undo step.
@@ -530,6 +563,11 @@ bool canSnapToGrid(const AppState& app) {
     if (!app.ed || !app.ed->isOpen() || app.pasting || app.pastingItems || modeLayerHidden()) return false;
     return (app.mode == Mode::Units && !app.ed->selection().empty()) || (app.mode == Mode::Doodads && !app.selDoodads.empty()) ||
            (app.mode == Mode::Sprites && !app.selSprites.empty());
+}
+
+// Edit > Arrange: two units or more are selected in Units mode, and the units show.
+bool canArrange(const AppState& app) {
+    return app.ed && app.ed->isOpen() && !app.pasting && !app.pastingItems && !modeLayerHidden() && app.mode == Mode::Units && app.ed->selection().size() >= 2;
 }
 
 // Distance between units placed while dragging: the unit's footprint; with a snap, the footprint in whole grid cells.
@@ -728,7 +766,7 @@ int sprayAt(float wx, float wy) {
     return 0;
 }
 
-// View > Layers: the active mode's layer is hidden. Its map edits are refused (nothing changes that does not show).
+// View > Modes: the active mode's layer is hidden. Its map edits are refused (nothing changes that does not show).
 bool modeLayerHidden() {
     switch (appState().mode) {
     case Mode::Terrain: return !gLayers.terrain;
@@ -741,21 +779,21 @@ bool modeLayerHidden() {
 }
 
 void modeLayerHiddenMessage() {
-    setMessage(std::wstring(kModeNames[int(appState().mode)]) + L": this layer is hidden. View > Layers shows it again (then you can edit it).");
+    setMessage(std::wstring(kModeNames[int(appState().mode)]) + L": this layer is hidden. View > Modes shows it again (then you can edit it).");
 }
 
 // A click on the map while the mode's layer is hidden (Discord feedback #88): the first time after the layer went
 // hidden, a question offers to show it; then the status bar's message only.
 bool shellAskYesNo(const std::wstring& text, const std::wstring& title, const std::wstring& yes, const std::wstring& no);
 void shellMenusChanged();
-int gLayerShows = 0;  // +1 each time a layer shows again (View > Layers): the question asks again after it
+int gLayerShows = 0;  // +1 each time a layer shows again (View > Modes): the question asks again after it
 void modeLayerHiddenClick() {
     AppState& app = appState();
-    static int asked[kModeCount] = {-1, -1, -1, -1, -1};  // the gLayerShows of each mode's last question
+    static int asked[kModeCount] = {-1, -1, -1, -1, -1, -1};  // the gLayerShows of each mode's last question
     if (asked[int(app.mode)] == gLayerShows || gSelfTest) return modeLayerHiddenMessage();
     asked[int(app.mode)] = gLayerShows;
     const std::wstring name = kModeNames[int(app.mode)];
-    if (!shellAskYesNo(name + L": this layer is hidden (View > Layers), so you cannot edit it. Show the layer?", L"Hidden layer", L"Show the layer", L"Cancel"))
+    if (!shellAskYesNo(name + L": this layer is hidden (View > Modes), so you cannot edit it. Show the layer?", L"Hidden layer", L"Show the layer", L"Cancel"))
         return modeLayerHiddenMessage();
     switch (app.mode) {
     case Mode::Terrain: gLayers.terrain = true; break;

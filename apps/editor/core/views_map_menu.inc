@@ -60,12 +60,40 @@ void locationMenuPick(int loc, int pick) {
 // buffer. Units add Properties; a location adds its own menu (rename, elevations).
 enum { ID_MAPMENU_PROPS = 9001, ID_MAPMENU_SELECT, ID_MAPMENU_REPLACE, ID_MAPMENU_SAMETYPE, ID_MAPMENU_SAMETYPE_PLAYER, ID_MAPMENU_TOTERRAIN,
        ID_MAPMENU_FILLSEL, ID_MAPMENU_STACK, ID_MAPMENU_SAVESTAMP, ID_MAPMENU_COPYTILE, ID_MAPMENU_FEEDBACKSEL,
-       ID_MAPMENU_PROTECT, ID_MAPMENU_UNPROTECT };
+       ID_MAPMENU_PROTECT, ID_MAPMENU_UNPROTECT, ID_MAPMENU_ADDANCHOR, ID_MAPMENU_REMOVEANCHOR, ID_MAPMENU_CENTERANCHOR, ID_MAPMENU_CLEARMASK, ID_MAPMENU_COPYTEXT,
+       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING };
+bool collabPing(int x, int y);  // (sdl_collab.inc: a ping at that map point; false: no session shows this map)
+bool collabPingable();
+constexpr int ID_MAPMENU_LOCROW = 9600;  // + a location: the locations under the click, to select one (GitHub feedback #265)
+constexpr int ID_MAPMENU_LAYERROW = 9300;  // + a layer's row + 1 (0: the Background), Map Layers' menu on the map
+
 int gMapMenuUnit = -1, gMapMenuLocation = -1, gMapMenuDoodad = -1, gMapMenuSprite = -1;
+int gMapMenuAnchor = -1;  // the symmetry anchor that the menu is on
 std::wstring tileValueText(const Editor& ed, float wx, float wy);  // (palette_tools.inc)
 void shellReportFeedback(const std::wstring& on, const std::wstring& text);
 int protectedInSelection(const Editor& ed);  // (core/protected_layer.inc)
+// The symmetry anchor at a map pixel, or -1.
+int symmetryAnchorNear(const Editor& ed, float wx, float wy, float zoom) {
+    const auto anchors = ed.symmetryAnchors();
+    for (int i = int(anchors.size()) - 1; i >= 0; --i)
+        if (std::hypot(wx - anchors[size_t(i)].first, wy - anchors[size_t(i)].second) * zoom <= float(scale(10))) return i;
+    return -1;
+}
+// A new symmetry anchor next to the anchor: down and to the right on the screen (up or left at the map's edge), far
+// enough that its handle is apart from the other's; further on when an anchor is there. False: no place for it.
+bool addAnchorNextTo(Editor& ed, int anchor, float zoom) {
+    const auto [ax, ay] = ed.symmetryAnchors()[size_t(anchor)];
+    const int W = ed.width() * 32, H = ed.height() * 32;
+    const float apart = float(scale(40)) / std::max(zoom, 0.01f);
+    const int dx = std::max(1, int(std::lround(apart / 64))) * 64, dy = std::max(1, int(std::lround(apart / 32))) * 32;
+    for (int k = 1; k <= Editor::kMaxSymmetryAnchors; ++k) {
+        const int x = ax + dx * k <= W ? ax + dx * k : ax - dx * k, y = ay + dy * k <= H ? ay + dy * k : ay - dy * k;
+        if (x >= 0 && y >= 0 && ed.addSymmetryAnchor(x, y) >= 0) return true;
+    }
+    return false;
+}
 void protectSelection(bool on);
+void tilesPanelRepaint();
 std::vector<std::pair<int, int>> terrainSelTiles();  // (map_edit.inc)
 
 // The selected terrain's tiles for a feedback report: each tile value once (as the status bar shows it) with the places
@@ -170,6 +198,41 @@ int selectSameType(bool forPlayer) {
     return n;
 }
 
+// Units, "Select more": the units in the map view (ID_MAPMENU_SELVIEW), every unit of the player of the unit that the
+// menu opened on (ID_MAPMENU_SELPLAYER), or each unit that is not selected in place of those that are
+// (ID_MAPMENU_SELINVERT). Returns how many are selected.
+int selectMoreUnits(int pick) {
+    AppState& app = appState();
+    if (!app.ed || app.zoom <= 0) return 0;
+    Editor& ed = *app.ed;
+    std::wstring what;
+    if (pick == ID_MAPMENU_SELVIEW) {
+        int w, h;
+        viewSize(w, h);
+        ed.selectRect({int(app.camX), int(app.camY), int(app.camX + w / app.zoom), int(app.camY + h / app.zoom)}, false);
+        what = L" in the view";
+    } else if (pick == ID_MAPMENU_SELPLAYER) {
+        if (gMapMenuUnit < 0 || gMapMenuUnit >= int(ed.units().size())) return 0;
+        const uint8_t owner = ed.units()[size_t(gMapMenuUnit)].owner;
+        ed.clearSelection();
+        for (int i = 0; i < int(ed.units().size()); ++i)
+            if (ed.units()[size_t(i)].owner == owner && ed.pickable(i)) ed.select(i, true);
+        what = L" of Player " + std::to_wstring(owner + 1);
+    } else {
+        const std::vector<int> was = ed.selection();
+        std::vector<char> in(ed.units().size(), 0);
+        for (int i : was)
+            if (i >= 0 && size_t(i) < in.size()) in[size_t(i)] = 1;
+        ed.clearSelection();
+        for (int i = 0; i < int(in.size()); ++i)
+            if (!in[size_t(i)] && ed.pickable(i)) ed.select(i, true);
+    }
+    const int n = int(ed.selection().size());
+    setMessage(L"Selected " + std::to_wstring(n) + (n == 1 ? L" unit" : L" units") + what);
+    app.dirty = true;
+    return n;
+}
+
 // The menu at the map point (wx, wy): what is under it is selected first.
 MenuModel mapMenuModel(float wx, float wy) {
     AppState& app = appState();
@@ -178,6 +241,18 @@ MenuModel mapMenuModel(float wx, float wy) {
     gMapMenuStack = 0;
     if (!app.ed || !app.ed->isOpen()) return m;
     Editor& ed = *app.ed;
+    if (app.mode == Mode::Layers) {  // The layers under the click, to select one (no layers in the map: no menu)
+        mapLayersSync();
+        const MapLayersState& s = gMapLayers;
+        if (!s.on || s.stack.layers.empty()) return m;
+        for (int r : mapLayersAt(int(wx), int(wy))) {
+            std::wstring name = widen(s.stack.layers[size_t(r)].name);
+            for (size_t at = name.find(L'&'); at != std::wstring::npos; at = name.find(L'&', at + 2)) name.insert(at, 1, L'&');
+            m.push_back(menuItem(ID_MAPMENU_LAYERROW + r + 1, name, {}, false, r == s.active));
+        }
+        m.push_back(menuItem(ID_MAPMENU_LAYERROW, tr(L"Background"), {}, false, s.active < 0));
+        return m;
+    }
     bool has = false, canPaste = false;
     switch (app.mode) {
     case Mode::Units: {
@@ -216,16 +291,31 @@ MenuModel mapMenuModel(float wx, float wy) {
     const bool terrain = app.mode == Mode::Terrain;
     item(ID_EDIT_CUT, L"Cu&t", L"Ctrl+X", has);  // terrain: null tiles in its place
     item(ID_EDIT_COPY, L"&Copy", L"Ctrl+C", has);
+    if (terrain) item(ID_MAPMENU_COPYTEXT, L"Copy as te&xt", L"", has);  // (custom terrain's text: Ctrl+V, or to give to other people)
     item(ID_EDIT_PASTE, L"&Paste", L"Ctrl+V", canPaste);
     item(ID_EDIT_DUPLICATE, L"D&uplicate", L"Ctrl+D", has && !terrain);
     item(ID_EDIT_DELETE, L"&Delete", L"Del", has && !terrain);
     item(ID_MAPMENU_REPLACE, L"&Replace with\x2026", L"", has && (app.mode == Mode::Units || app.mode == Mode::Doodads || app.mode == Mode::Sprites));
     if (app.mode == Mode::Doodads) item(ID_MAPMENU_TOTERRAIN, L"Convert to t&errain", L"", has);
     if (canSnapToGrid(app)) item(ID_EDIT_SNAPGRID, L"Snap to the &grid", L"", true);
+    if (canArrange(app)) m.push_back(menuPopup(L"&Arrange", arrangeMenuModel()));
     if (terrain && app.terrainRect)  // (#114; Solid: the tiles inside its terrain)
         item(ID_MAPMENU_FILLSEL, gTiles->solid ? L"&Fill selection with the selected terrain" : L"&Fill selection with the selected tiles", L"", has && tilesHavePick());
     if (terrain && has) item(ID_CREATE_MIRRORED, L"Create mirrored version", L"Ctrl+Shift+M", true);
     if (terrain) item(ID_MAPMENU_SAVESTAMP, L"Save as custom &terrain\x2026", L"", has);  // (core/stamps.inc)
+    // (while a mask is on: painting that changes nothing may be the mask's; GitHub #248)
+    if (terrain && (!ed.terrainMask().empty() || !ed.tileMask().empty())) item(ID_MAPMENU_CLEARMASK, L"Clear the mas&k", L"", true);
+    gMapMenuAnchor = -1;
+    if (terrain && (ed.mirrors() || ed.turns() > 1)) {  // (with mirrors or turns: more points they go round)
+        const int anchors = int(ed.symmetryAnchors().size());
+        gMapMenuAnchor = symmetryAnchorNear(ed, gMapMenuWX, gMapMenuWY, app.zoom);
+        if (gMapMenuAnchor < 0) item(ID_MAPMENU_ADDANCHOR, L"Add symmetry &anchor here", L"", anchors < Editor::kMaxSymmetryAnchors);
+        else {  // (on an anchor: its own items; a new one goes next to it; the last one stays)
+            item(ID_MAPMENU_ADDANCHOR, L"Add symmetry &anchor", L"", anchors < Editor::kMaxSymmetryAnchors);
+            item(ID_MAPMENU_CENTERANCHOR, L"Re&center this anchor", L"", ed.canCenterSymmetryAnchor(gMapMenuAnchor));
+            item(ID_MAPMENU_REMOVEANCHOR, L"Remove this symmetry anchor", L"", anchors > 1);
+        }
+    }
     // (the selection's tiles: no terrain edit changes them; core/protected_layer.inc)
     if (terrain && has) {
         const int protectedTiles = protectedInSelection(ed);
@@ -239,7 +329,34 @@ MenuModel mapMenuModel(float wx, float wy) {
     if (gMapMenuUnit >= 0)
         m.push_back(menuItem(ID_MAPMENU_SAMETYPE_PLAYER, L"Select all of this type for Player " + std::to_wstring(ed.units()[size_t(gMapMenuUnit)].owner + 1)));
     if (gMapMenuStack > 1) item(ID_MAPMENU_STACK, L"Select a unit &here\x2026", L"Alt+click", true);  // (a stack: the list of its units)
+    if (app.mode == Mode::Units && !ed.units().empty()) {  // (more ways to select; the usual ones stay above)
+        MenuModel more{menuItem(ID_MAPMENU_SELVIEW, L"Units in the &view")};
+        if (gMapMenuUnit >= 0) more.push_back(menuItem(ID_MAPMENU_SELPLAYER, L"All units of &Player " + std::to_wstring(ed.units()[size_t(gMapMenuUnit)].owner + 1)));
+        more.push_back(menuItem(ID_MAPMENU_SELINVERT, L"&Invert selection"));
+        m.push_back(menuPopup(L"Select &more", std::move(more)));
+    }
+    // Locations one over another: the ones under the click, the smallest first, to select the one that a click does
+    // not reach (a large location under small ones).
+    if (app.mode == Mode::Locations) {
+        const std::vector<int> under = ed.locationsAt(int(wx), int(wy));
+        MenuModel here;
+        for (int l : under) {
+            std::wstring name = widen(ed.locationName(l));
+            for (size_t at = name.find(L'&'); at != std::wstring::npos; at = name.find(L'&', at + 2)) name.insert(at, 1, L'&');
+            here.push_back(menuItem(ID_MAPMENU_LOCROW + l, name, {}, false, l == ed.selectedLocation()));
+        }
+        if (under.size() > 1) m.push_back(menuPopup(L"Select a location &here", std::move(here)));
+    }
     item(ID_MAPMENU_SELECT, L"&Select (no placing)", L"Esc", !inSelection());
+    // The selected units to another player (as the number keys do with a selection and no unit to place).
+    if (app.mode == Mode::Units && has && app.palette < 0 && !app.pasting) {
+        MenuModel give;
+        for (int k = 0; k < 12; ++k) {
+            if (k == 8) give.push_back(menuSeparator());
+            give.push_back(menuItem(ID_PLAYER_1 + k, L"Player " + std::to_wstring(k + 1), k < 9 ? std::to_wstring(k + 1) : std::wstring(k == 9 ? L"0" : k == 10 ? L"-" : L"=")));
+        }
+        m.push_back(menuPopup(L"Give to p&layer", std::move(give)));
+    }
     if (app.mode == Mode::Units) {  // the ranges of the selected units (as View > Unit vision and ranges)
         MenuModel ranges{menuItem(ID_VIEW_RANGES, L"&All ranges", {}, false, gRangeKinds == kRangeAll), menuSeparator()};
         for (int k = 0; k < kRangeKindCount; ++k) ranges.push_back(menuItem(ID_VIEW_RANGEKIND + k, kRangeKinds[k].menu, {}, false, rangeShown(k)));
@@ -257,6 +374,10 @@ MenuModel mapMenuModel(float wx, float wy) {
     }
     // A terrain selection: the menu's Report feedback is on it, its tiles in the box (in the place of "on the map": the
     // shell adds that one only when this is not here, mapRightClickSdl).
+    if (collabPingable()) {  // (collaborative editing: points at this place for the others)
+        m.push_back(menuSeparator());
+        item(ID_MAPMENU_PING, L"&Ping here", L"", true);
+    }
     if (terrain && has) {
         m.push_back(menuSeparator());
         item(ID_MAPMENU_FEEDBACKSEL, L"Report feedback on the selected terrain\x2026", L"", true);
@@ -267,15 +388,43 @@ MenuModel mapMenuModel(float wx, float wy) {
 // What a pick of the map's menu does (the id of its item).
 void mapMenuPick(int pick) {
     AppState& app = appState();
+    if (pick >= ID_MAPMENU_LAYERROW && pick <= ID_MAPMENU_LAYERROW + int(gMapLayers.stack.layers.size())) return mapLayersPick(pick - ID_MAPMENU_LAYERROW - 1, 0);
+    if (pick >= ID_MAPMENU_LOCROW && pick < ID_MAPMENU_LOCROW + 256) {  // (it alone, as a click on it)
+        const int l = pick - ID_MAPMENU_LOCROW;
+        if (!app.ed || !app.ed->locationUsed(l)) return;
+        app.ed->selectLocation(l);
+        setMessage(L"Selected " + widen(app.ed->locationName(l)));
+        app.dirty = true;
+        return;
+    }
+    if (pick == ID_MAPMENU_PING) return void(collabPing(int(gMapMenuWX), int(gMapMenuWY)));
     if (pick == ID_MAPMENU_PROPS && gMapMenuUnit >= 0) showUnitProperties(gMapMenuUnit);
     else if (pick == ID_MAPMENU_STACK) showUnitStack(gMapMenuWX, gMapMenuWY, app.mouseX, app.mouseY, false);
     else if (pick == ID_MAPMENU_SELECT) enterSelection(), setMessage(std::wstring(kModeNames[int(app.mode)]) + L": select");
     else if (pick == ID_MAPMENU_REPLACE) shellShowQuickPicker(true, false);
     else if (pick == ID_MAPMENU_FILLSEL) tilesFillSelection();
     else if (pick == ID_MAPMENU_SAVESTAMP) stampsSaveSelection();
+    else if (pick == ID_MAPMENU_COPYTEXT) stampsCopySelectionText();
+    else if (pick == ID_MAPMENU_ADDANCHOR && app.ed) {
+        if (gMapMenuAnchor < 0 ? app.ed->addSymmetryAnchor(int(gMapMenuWX), int(gMapMenuWY)) >= 0 : addAnchorNextTo(*app.ed, gMapMenuAnchor, app.zoom)) {
+            if (gMapMenuAnchor >= 0 && !inSelection()) enterSelection();  // (the Select tool: a drag moves the new one)
+            setMessage(L"Added a symmetry anchor. Select tool: drag it to move it, double-click it to remove it.");
+        }
+        app.dirty = true;
+    } else if (pick == ID_MAPMENU_REMOVEANCHOR && app.ed && app.ed->symmetryAnchors().size() > 1) {
+        app.ed->removeSymmetryAnchor(gMapMenuAnchor);
+        setMessage(L"Removed the symmetry anchor");
+        app.dirty = true;
+    } else if (pick == ID_MAPMENU_CENTERANCHOR && app.ed) {
+        if (app.ed->centerSymmetryAnchor(gMapMenuAnchor)) setMessage(L"Recentered the symmetry anchor");
+        app.dirty = true;
+    } else if (pick == ID_MAPMENU_CLEARMASK && app.ed) {  // (the terrains' mask and the tiles' mask)
+        masksClear();
+    }
     else if (pick == ID_MAPMENU_PROTECT || pick == ID_MAPMENU_UNPROTECT) protectSelection(pick == ID_MAPMENU_PROTECT);
     else if (pick == ID_MAPMENU_FEEDBACKSEL && app.ed) shellReportFeedback(L"the selected terrain", selectedTilesText(*app.ed));
     else if (pick == ID_MAPMENU_SAMETYPE || pick == ID_MAPMENU_SAMETYPE_PLAYER) selectSameType(pick == ID_MAPMENU_SAMETYPE_PLAYER);
+    else if (pick == ID_MAPMENU_SELVIEW || pick == ID_MAPMENU_SELPLAYER || pick == ID_MAPMENU_SELINVERT) selectMoreUnits(pick);
     else if (pick == ID_MAPMENU_TOTERRAIN && app.ed) {
         // The selected doodads (the one under the mouse is selected by the menu): their tiles stay as plain terrain.
         const int n = app.ed->convertDoodadsToTerrain(app.selDoodads);

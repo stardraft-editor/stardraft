@@ -38,7 +38,7 @@ struct MirrorSearchAtExit {
 void createMirroredVersion() {
     auto& app = appState();
     if (!app.ed || !app.hasTerrainSel || gMirroredCopyJob.valid()) return;
-    if (!copySelectedTiles(*app.ed)) return;
+    if (app.ed->isProtectedMap() || !copySelectedTiles(*app.ed)) return;
     auto copy = app.ed->terrainCopies();
     copy.terrain = {}; // This is deliberately a raw tile operation.
     gMirroredCopyFor = app.ed.get(), gMirroredCopyRevision = app.ed->revision(), gMirroredCopyCancelled = false;

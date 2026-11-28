@@ -3,6 +3,16 @@
 // (shellRecentMenu). Portable: included by core.inc and by main.cpp after ids.inc.
 
 bool gSelfTest = false;             // the self-test runs (its settings are not the user's)
+
+// The caches of the maps (copies of a map, scratch maps, decoded sprites): each adds its release the first time it
+// fills; releaseMapCaches runs them when the last map closes (sdl_main_view.inc), so their memory goes with the maps.
+inline std::vector<void (*)()>& mapCacheReleases() {
+    static std::vector<void (*)()> all;
+    return all;
+}
+inline void releaseMapCaches() {
+    for (void (*release)() : mapCacheReleases()) release();
+}
 bool gSettingsOff = false;          // tests and screenshot runs: the defaults, and nothing saved (the lists, the layout, the options)
 std::wstring gProjectsFolder;         // Program options > Projects folder
 
@@ -32,7 +42,8 @@ std::vector<std::wstring> recentLabels(const std::vector<std::wstring>& list) {
     std::vector<std::wstring> out;
     for (size_t i = 0; i < list.size(); ++i) {
         const fs::path p = list[i];
-        std::wstring label = (i < 9 ? L"&" + std::to_wstring(i + 1) : L"1&0") + L"  " + p.filename().wstring() + L"\t" +
+        // (the access keys: 1 to 9, then 0 for the 10th; the ones after it have none)
+        std::wstring label = (i < 9 ? L"&" + std::to_wstring(i + 1) : i == 9 ? std::wstring(L"1&0") : std::to_wstring(i + 1)) + L"  " + p.filename().wstring() + L"\t" +
                              fs::path(p.parent_path()).make_preferred().wstring();
         for (size_t at = 0; (at = label.find(L'&', at + 2)) != std::wstring::npos;) label.insert(at, L"&");  // literal & in names
         out.push_back(label);

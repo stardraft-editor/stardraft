@@ -456,7 +456,8 @@ int main(int argc, char** argv) {
         dx.args = {"64", "32"};
         setX.argBlocks.resize(setX.args.size());
         setX.argBlocks[1] = {dx};
-        t.actions = {local, ifChat, newUnits, group, humans, trains, block("act.dilateloc", {"1", "16", "16"}), block("act.srand", {"42"}), setX,
+        t.actions = {local, ifChat, newUnits, group, humans, trains, block("act.dilateloc", {"1", "16", "16"}), block("act.polarloc", {"1", "16", "64"}),
+                     block("act.srand", {"42"}), setX,
                      block("act.victory", {"P2"}), block("act.defeat", {"AllPlayers"}), make("act.ifthen")};
         t.actions.back().lists[1] = {block("act.srand", {"7"})};  // If (no Else): if (...) { ... }
         TriggerCall richest = make("act.ifthen");  // a condition and an action for another player than the current one
@@ -715,6 +716,24 @@ int main(int argc, char** argv) {
     more.actions.push_back(ifDead);
     more.actions.push_back(block("act.setunitvartarget", {"boss", "boss"}));
     set.roots[2].children.push_back(more);
+    {  // EUD Editor 3's TETools: build, morph, train, control groups, a location turned, a weapon fired, counts, distances, orders caught
+        TriggerNode te = TriggerSet::newTrigger("TETools");
+        TriggerCall eachT = make("act.foreachunit");
+        TriggerCall casts = make("act.if");
+        casts.lists[0] = {block("cond.unitcasts", {"the unit", "142", "320", "1", "64"}), block("cond.unitcastsunit", {"the unit", "113", "256", "1", "64"})};
+        casts.lists[1] = {block("act.unitbuild", {"the unit", "109", "64"}), block("act.unitmorph", {"the unit", "38"}),
+                          block("act.unittrain", {"the unit", "Terran Marine"}), block("act.unithotkey", {"the unit", "P2", "3", "4"})};
+        eachT.lists[0] = {casts};
+        te.actions = {eachT, block("act.rotateloc", {"1", "64", "8"}), block("act.attackfx", {"Terran Marine", "P8", "1", "Terran Marine", "64"})};
+        for (const auto& v : {valueOf("val.countat", {"Zerg Zergling", "P8", "64"}), valueOf("val.locdistance", {"1", "64"}),
+                              valueOf("val.pointdistance", {"0", "0", "96", "128"}), valueOf("val.locangle", {"1", "64"})}) {
+            TriggerCall s = make("act.setvar");
+            s.args[2] = "gold";
+            s.argBlocks[1] = {v};
+            te.actions.push_back(s);
+        }
+        set.roots[2].children.push_back(te);
+    }
 
     std::vector<TriggerIssue> issues;
     const std::string code = set.generate(map, issues);
@@ -865,12 +884,12 @@ int main(int argc, char** argv) {
               code.find("(TrgPlayer(getcurpl()).gas >= 100)") != std::string::npos,
           "a player's properties (supply as players see it), from a value and as a condition");
     check(code.find("addloc(1, -32, 64);") != std::string::npos && code.find("cu1.set_color(P2);") != std::string::npos &&
-              code.find("(cu1.posX >= dwread(sd_locAddr(1)) && ") != std::string::npos,
+              code.find("(sd_unitIn(cu1, 1) != 0)") != std::string::npos,
           "locations shifted (negative numbers), a unit colored, a unit in a location");
-    check(code.find("sqrt((cu1.posX - v_boss.posX) * (cu1.posX - v_boss.posX) + ") != std::string::npos &&
+    check(code.find("sd_distance(cu1, v_boss)") != std::string::npos &&
               code.find("v_gold = dwread_epd(EPD(0x582324) + 12 * $U(\"Terran Marine\") + 0);") != std::string::npos &&
               code.find("v_score[1] = dwread_epd(EPD(0x5878A4) + 12 * $U(\"Zerg Zergling\") + 1);") != std::string::npos &&
-              code.find("setloc(1, ((dwread(sd_locAddr(64)) + dwread(sd_locAddr(64) + 8)) / 2), ") != std::string::npos,
+              code.find("setloc(1, sd_locX(64), sd_locY(64));") != std::string::npos,
           "values: distance, unit count, kills, a location's center");
     check(code.find("if ((rand() % 100 < 25)) {") != std::string::npos && code.find("setcurpl(cp1);  // (as it was before For each player)") != std::string::npos &&
               code.find("printAt(2, \"Gold: {} of {}\", v_gold, v_MAX_WAVES);") != std::string::npos && code.find("eprintf(\"Hurry\");") != std::string::npos,
@@ -882,6 +901,35 @@ int main(int argc, char** argv) {
               code.find("sd_gameSpeed(200);") != std::string::npos && code.find("import .sdlib.f_sd_gameSpeed;") != std::string::npos &&
               code.find(".setloc(1);") != std::string::npos && TriggerSet::helperLibrary().find("function sd_scrollLock(mode)") != std::string::npos,
           "scroll lock, the game speed and the camera on a unit");
+    check(code.find("sd_polarLoc(1, 16, 64);") != std::string::npos && code.find("import .sdlib.f_sd_polarLoc;") != std::string::npos,
+          "shift a location in a direction (lengthdir_256)");
+    {  // EUD Editor 3's TETools
+        const std::string lib = TriggerSet::helperLibrary();
+        check(code.find("sd_unitBuild(cu1, $U(\"Terran Supply Depot\"), 64);") != std::string::npos &&
+                  code.find("sd_unitMorph(cu1, $U(\"Zerg Hydralisk\"));") != std::string::npos && code.find("sd_unitTrain(cu1, $U(\"Terran Marine\"));") != std::string::npos &&
+                  code.find("sd_unitHotkey(cu1, 1, 3, 4);") != std::string::npos && code.find("import .sdlib.f_sd_unitBuild;") != std::string::npos &&
+                  code.find("import .sdlib.f_sd_unitHotkey;") != std::string::npos && lib.find("function sd_unitBuild(u: CUnit, b, loc)") != std::string::npos &&
+                  lib.find("if (k == 41) o = 25;") != std::string::npos && lib.find("u.secondaryOrder = 38;") != std::string::npos,
+              "TETools: a worker builds (its race's order), a larva morphs, a unit trains, a unit goes in a control group");
+        check(code.find("sd_rotateLoc(1, 64, 8);") != std::string::npos && code.find("sd_attackFx($U(\"Terran Marine\"), 7, 1, $U(\"Terran Marine\"), 64);") != std::string::npos &&
+                  code.find("v_gold = sd_countAt(P8, $U(\"Zerg Zergling\"), 64);") != std::string::npos && code.find("v_gold = sd_locDistance(1, 64);") != std::string::npos &&
+                  code.find("v_gold = sd_pointDistance(0, 0, 96, 128);") != std::string::npos && code.find("v_gold = sd_locAngle(1, 64);") != std::string::npos &&
+                  code.find("import .sdlib.f_sd_locAngle;") != std::string::npos,
+              "TETools: a location turned around another, a weapon fired, units at a location, distances and a direction between locations");
+        check(code.find("(sd_castsOrder(cu1, EncodeUnitOrder(\"Cast Psionic Storm\"), 320, 1, 64, 0) != 0)") != std::string::npos &&
+                  code.find("(sd_castsOrder(cu1, EncodeUnitOrder(\"Cast Yamato Gun\"), 256, 1, 64, 1) != 0)") != std::string::npos &&
+                  code.find("import .sdlib.f_sd_castsOrder;") != std::string::npos,
+              "TETools: an order on a point and on a unit, caught (the locations put there, the unit stopped)");
+        TriggerSet one;
+        TriggerNode t = TriggerSet::newTrigger("not a worker");
+        t.actions = {block("act.unitbuild", {"@7", "109", "64"}), block("act.unitmorph", {"@7", "38"})};
+        one.roots[1].children.push_back(t);
+        std::vector<TriggerIssue> is;
+        one.generate(map, is);
+        int warn = 0;
+        for (const auto& i : is) warn += i.level == TriggerIssue::Level::Warning && (i.message.rfind("Only a Terran SCV", 0) == 0 || i.message.rfind("Only a Zerg Larva", 0) == 0);
+        check(warn == 2, "TETools: a Command Center on the map cannot build or morph: a warning for each (" + std::to_string(warn) + " of 2)");
+    }
     check(code.find("PVariable(list($U(\"Terran Marine\"), $U(\"Zerg Zergling\"), $U(\"Protoss Zealot\"), 228, 228, 228, 228, 228))") != std::string::npos &&
               code.find("PVariable(list(1, 1, 1, 1, 1, 1, 1, 1))") != std::string::npos && code.find("[getcurpl()], ") != std::string::npos,
           "per player: unit types and locations with a default value for each player; a block takes the current player's");

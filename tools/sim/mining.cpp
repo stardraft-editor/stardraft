@@ -71,18 +71,27 @@ bool clusterSpot(const Tables& t, const MapInfo& map, const std::vector<MapInfo:
 
 std::vector<MiningBase> miningBases(const Tables& t, const MapInfo& map, const MiningOptions& o) {
     std::vector<MiningBase> bases;
+    // (the bases that mine: those left out stay in the list until each mineral field has its base)
+    std::vector<bool> keep;
     auto baseNear = [&](int x, int y, double d) {
         for (auto& b : bases)
             if (dist(b.x, b.y, x, y) <= d) return true;
         return false;
     };
     for (auto& p : map.units)
-        if (o.startLocations && isStart(t, p.type)) bases.push_back({p.x, p.y, true, {}, {}});
+        if (o.startLocations && isStart(t, p.type)) {
+            bases.push_back({p.x, p.y, true, int(p.owner), {}, {}});
+            keep.push_back(p.owner < 8 ? ((o.startPlayers >> p.owner) & 1u) != 0 : o.startPlayers == 0xffu);
+        }
+    int depot = 0;  // (the placed depots' bits in placedDepotMask)
     for (auto& p : map.units)
         if (o.placedDepots && !isStart(t, p.type) && (t.units[p.type].flags & kDepot) &&
-            !baseNear(p.x, p.y, t.rules.depotNear))
-            bases.push_back({p.x, p.y, false, {}, {}});
-    for (auto& [x, y] : o.bases) bases.push_back({x, y, false, {}, {}});
+            !baseNear(p.x, p.y, t.rules.depotNear)) {
+            bases.push_back({p.x, p.y, false, -1, {}, {}});
+            keep.push_back(depot < 32 ? ((o.placedDepotMask >> depot) & 1u) != 0 : o.placedDepotMask == ~0u);
+            ++depot;
+        }
+    for (auto& [x, y] : o.bases) bases.push_back({x, y, false, -1, {}, {}}), keep.push_back(true);
     std::vector<MapInfo::Placed> fields;
     for (auto& p : map.units)
         if (isMinerals(t, p.type)) fields.push_back(p);
@@ -111,7 +120,7 @@ std::vector<MiningBase> miningBases(const Tables& t, const MapInfo& map, const M
             for (size_t i = 0; i < fields.size(); ++i)
                 if (group[i] == g) members.push_back(fields[i]);
             int x = 0, y = 0;
-            if (members.size() >= 3 && clusterSpot(t, map, members, x, y)) bases.push_back({x, y, false, {}, {}});
+            if (members.size() >= 3 && clusterSpot(t, map, members, x, y)) bases.push_back({x, y, false, -1, {}, {}}), keep.push_back(true);
         }
     }
     // Each field goes to its nearest base (within 12 tiles), nearest first.
@@ -129,7 +138,10 @@ std::vector<MiningBase> miningBases(const Tables& t, const MapInfo& map, const M
             return dist(dx, dy, p.first, p.second) < dist(dx, dy, q.first, q.second);
         });
     }
-    return bases;
+    std::vector<MiningBase> out;
+    for (size_t k = 0; k < bases.size(); ++k)
+        if (keep[k]) out.push_back(std::move(bases[k]));
+    return out;
 }
 
 // Each base's race (MiningOptions::mapRaces): a start location's base gets its player's race in the map (SIDE: 0 Zerg,
@@ -198,14 +210,17 @@ void setupMining(World& w, const std::vector<MiningBase>& bases, const std::vect
             }
         }
         int gasWorkers = refinery >= 0 ? std::clamp(o.gasWorkers, 1, t.rules.gasWorkersMax) : 0;
-        for (int n = 0; n < workers + gasWorkers; ++n) {
+        const int onMinerals = o.workersPerField > 0 ? o.workersPerField * int(b.fields.size())
+                               : workers > 0          ? workers
+                                                      : int(b.fields.size());  // (0: 1 for each mineral field)
+        for (int n = 0; n < onMinerals + gasWorkers; ++n) {
             int x = b.x, y = b.y;
             w.freeSpot(t.workerOf[race], x, y);
             int id = w.add(t.workerOf[race], owner, x, y);
             Unit& u = w.units[size_t(id)];
             u.base = owner;
             u.heading = u.velDir = direction(x - dx, y - dy);
-            if (n >= workers) {
+            if (n >= onMinerals) {
                 u.field = refinery;
                 w.setOrder(u, MoveToGas);
             } else {
@@ -222,7 +237,9 @@ void setupMining(World& w, const std::vector<MiningBase>& bases, const std::vect
 MiningRun miningRun(const World& w, int player, Race race, int workers, const MiningOptions& o) {
     MiningRun r;
     r.race = race;
-    r.workers = workers;
+    // (0: 1 for each mineral field of the base)
+    const int fields = size_t(player) < w.baseFields.size() ? int(w.baseFields[size_t(player)].size()) : 0;
+    r.workers = o.workersPerField > 0 ? o.workersPerField * fields : workers > 0 ? workers : fields;
     const World::Player& p = w.players[player];
     double minutes =
         (std::min(w.frame, o.warmupFrames + o.frames) - o.warmupFrames) * double(w.t.rules.frameMs) / 60000.0;

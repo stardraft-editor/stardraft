@@ -38,6 +38,7 @@ int main(int argc, char** argv) {
         TerrainStamp back;
         check(text.find("format") == std::string::npos && text.find("mask") == std::string::npos, "custom terrain text: no format, no mask when whole");
         check(parseTerrainStamp(text, back, err) && back.width == 2 && back.tiles == t.tiles && back.mask == t.mask, "custom terrain text reads back");
+        check(parseTerrainStamp("Here:\n```json\n" + text + "```\n", back, err) && back.tiles == t.tiles, "custom terrain text in a chat's code block reads");
         t.mask = {1, 0};
         check(terrainStampText(t).find("\"mask\": \"10\"") != std::string::npos, "custom terrain text: the mask with a hole");
         const std::string old = R"({"format": "StarCraft custom terrain", "version": 1, "name": "Old", "tileset": "platform", "era": 1, "width": 1, "height": 1, "tiles": [5], "mask": "1"})";
@@ -68,7 +69,7 @@ int main(int argc, char** argv) {
         size_t c = ed.brushCorners(4000, 2000, Brush{Brush::Circle, 3}).size();
         size_t q = ed.brushCorners(4000, 2000, Brush{Brush::Square, 3}).size();
         std::printf("      size-3 footprints: diamond %zu, circle %zu, square %zu corners\n", d, c, q);
-        check(d < c && c < q, "1.3 shapes: diamond < circle < square");
+        check(d <= c && c < q, "1.3 shapes: diamond <= circle < square");  // (size 3: StarEdit's diamond covers what the circle does)
         auto t0 = Clock::now();
         ed.paintBrush(4000, 2000, Water, Brush{Brush::Circle, 3});
         double paintMs = ms(t0);
@@ -159,6 +160,50 @@ int main(int argc, char** argv) {
         ed.undo();
         check(ed.units().size() == units0, "1.7 paste is one undo step");
         (void)same;
+    }
+
+    // Symmetry anchors: the first is the main one (the center: the mirrors go round it); each other one repeats that
+    // pattern, moved by its offset from the main one; on the grid.
+    {
+        Editor ed(data);
+        ed.newMap(128, 128, 0, Dirt, err);
+        ed.setMirrors(Mirror::LeftRight);
+        ed.setSymmetryCenter(1024, 1024);
+        check(ed.symmetricPoints(900, 500).size() == 2, "anchors: one, one mirror image");
+        check(ed.addSymmetryAnchor(2051, 1000) == 1 && ed.symmetryAnchors()[1] == std::pair(2048, 992), "anchors: a new one, on the grid");
+        check(ed.addSymmetryAnchor(2048, 992) == -1, "anchors: not two at one point");
+        const auto points = ed.symmetricPoints(900, 500);
+        auto has = [&](std::pair<int, int> p) { return std::find(points.begin(), points.end(), p) != points.end(); };
+        check(points.size() == 4, "anchors: the point and its mirror image, and both again at the other anchor");
+        check(has({1148, 500}) && has({1924, 468}) && has({2172, 468}), "anchors: the mirror round the main one; the pattern moved to the other");
+        ed.setMirrors(0);
+        check(ed.symmetricPoints(900, 500).size() == 1, "anchors: symmetry off, the point alone (no copies at the other anchors)");
+        ed.setMirrors(Mirror::LeftRight);
+        ed.setSymmetryAnchor(1, 1536, 992);
+        check(ed.symmetryAnchors()[1].first == 1536, "anchors: one moves");
+        ed.beginTerrainStroke();
+        ed.paintBrush(900, 496, Water, Brush{Brush::Diamond, 2});
+        ed.endTerrainStroke();
+        check(ed.terrainAt(1412, 464) == Water, "anchors: the brush paints the pattern at the other one");
+        check(ed.centerSymmetryAnchor(1) && ed.symmetryAnchors()[1] == std::pair(2048, 2048) && !ed.canCenterSymmetryAnchor(1), "anchors: one to the middle");
+        check(ed.centerSymmetryAnchor(0) && ed.symmetryAnchors().size() == 1 && ed.symmetryAnchors()[0] == std::pair(2048, 2048) && ed.symmetryCenterSet().first < 0,
+              "anchors: the center to the middle, as at first: the two at one point are one");
+        ed.addSymmetryAnchor(1536, 992);
+        ed.setSymmetryAnchor(1, 2048, 2048);
+        check(ed.symmetryAnchors().size() == 2 && ed.mergeSymmetryAnchors() == 1 && ed.symmetryAnchors().size() == 1, "anchors: one dragged onto another: merged");
+        ed.addSymmetryAnchor(1536, 992);
+        ed.removeSymmetryAnchor(0);
+        check(ed.symmetryAnchors().size() == 1 && ed.symmetryAnchors()[0] == std::pair(1536, 992), "anchors: the center goes, the next one is the center");
+        ed.removeSymmetryAnchor(0);
+        check(ed.symmetryAnchors().size() == 1, "anchors: the last one stays");
+        ed.setSymmetryCenter(1024, 1024);
+        ed.addSymmetryAnchor(2048, 992);
+        ed.removeSymmetryAnchor(1);
+        check(ed.symmetricPoints(900, 500).size() == 2, "anchors: removed");
+        for (int i = 0; i < 20; ++i) ed.addSymmetryAnchor(64 * i, 32 * i);
+        check(int(ed.symmetryAnchors().size()) == Editor::kMaxSymmetryAnchors, "anchors: at most the limit");
+        ed.setTurns(8);
+        check(ed.symmetricPoints(900, 500).size() <= kMaxSymmetricPlaces, "anchors: at most the places' limit");
     }
 
     // 1.8 symmetry: mirrored terrain is identical.

@@ -339,7 +339,7 @@ public:
         // The align buttons (Preview: the caret's line's alignment on)
         if (spec_.align && spec_.multiline) {
             const int now = rawMode_ ? -1 : caretAlign();
-            static const wchar_t* glyphs[3] = {L"\xE8E4", L"\xE8E3", L"\xE8E2"};
+            static const kitpaint::Ico glyphs[3] = {UiIcon::AlignLeft, UiIcon::AlignCenter, UiIcon::AlignRight};
             static const wchar_t* tips[3] = {L"Align left", L"Center the line (code 13)", L"Align right (code 12)"};
             for (int k = 0; k < 3; ++k) {
                 const bool over = hot(tools_.align[k]), on = k == now;
@@ -387,6 +387,8 @@ public:
         return {};
     }
     bool hoverTip() const override { return true; }
+    // The view's height for a text box of boxH at width w: the box and the tool row(s) under it (a page's layout).
+    int heightFor(int w, int boxH) const { return boxH + toolsHeight(w) + scale(4); }
 
 private:
     bool hot(draw::Rect r) const { return host() && r.contains(host()->mouse(*this)); }
@@ -407,13 +409,14 @@ private:
         raw_.setFrame({in.left + scale(4), in.top, in.right - scale(4), in.bottom - 1});  // (inside the Raw box's own line)
     }
     // The tool row's height for the width (as gameTextToolLayout measures it, with the last measured text widths).
-    int toolsHeight() const {
+    int toolsHeight() const { return toolsHeight(width()); }
+    int toolsHeight(int w) const {
         const int rowH = scale(kGameTextRowH), s = scale(kGameTextSwatch), gap = scale(kGameTextGap);
-        int right = width() - (measured_[0] + scale(18)) - (measured_[1] + scale(18)) - scale(10);
+        int right = w - (measured_[0] + scale(18)) - (measured_[1] + scale(18)) - scale(10);
         if (spec_.align && spec_.multiline) right -= 3 * scale(22) + scale(10);
         int x = 0, rows = 1, rowRight = right;
         for (size_t k = 0; k < gameTextSwatches(spec_).size(); ++k) {
-            if (x > 0 && x + s > rowRight) x = 0, ++rows, rowRight = width();
+            if (x > 0 && x + s > rowRight) x = 0, ++rows, rowRight = w;
             x += s + gap;
         }
         return rows * rowH;

@@ -20,6 +20,8 @@ struct MainView;
 MainView* gRoot = nullptr;
 LoadingView gLoadingView;  // the map's loading view (core/views_loading.inc): over the workspace while a map opens
 bool sdlPieClickAway();  // (the pie palette that shows: a click on the map closes it, below)
+bool sdlPieShown();
+void sdlVariationsSync();  // (the Variations strip after the mouse changed the selection or a tile: below)
 bool gTilesShown = false;  // the Tiles panel shows (Rectangle mode, in the Map workspace with a map: MainView::relayout)
 
 // The map's texture: the renderer draws the open map into it each frame, and the map view shows it.
@@ -57,6 +59,16 @@ void runPosted() {
 
 // The map into its texture (w x h pixels), in the command buffer the host submits before the windows are painted.
 void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
+    if (gRenderer && gMapEd && !gState.ed && gDocs.empty()) {  // (the last map closed: its GPU memory goes; the next map makes it again)
+        gRenderer->releaseMapData();
+        releaseMapTexture();
+        releaseMapCaches();   // (the map copies, the scratch maps, the game's sprites: core/recent.inc)
+        void releasePaletteArtData();
+        releasePaletteArtData();  // (the palette's and the Tiles grid's HD icons and tiles: sdl_pictures.inc)
+        // (the game data's handle for workers stays: opened and closed at each map it grew the memory by about 1.5 MB each time)
+        shellForgetAnims();   // (the units' idle animations)
+        gMapEd = nullptr;
+    }
     if (!gRenderer || !gState.ed || !gState.ed->isOpen() || w <= 0 || h <= 0) return;
     if (!gMapTex || gMapW != w || gMapH != h) {
         releaseMapTexture();
@@ -71,35 +83,73 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
     }
     Editor& ed = *gState.ed;
     clampCamera();
-    // The terrain when it changed, or a layer (View > Layers: no terrain, or no doodads' tiles) went on or off.
-    // (and the creep when it changed: View > Layers > Creep, core/creep_layer.inc)
+    // The terrain when it changed, or a layer (View > Modes: no terrain, or no doodads' tiles) went on or off.
+    // (and the creep when it changed: View > Modes > Creep, core/creep_layer.inc)
     static MapLayers uploaded;
-    static uint64_t uploadedCreep = 0;
+    static uint64_t uploadedCreep = 0, uploadedOutside = 0, uploadedClear = 0;
     const uint64_t creepRev = creepRevision(ed);
+    const LayersOutside& outside = mapLayersOutside(ed);  // (map layers' terrain outside of the map: core/map_layers.inc)
+    const LayersTranslucency& clear = mapLayersTranslucency(ed);  // (see-through map layers: the same)
     if (gMapEd != &ed || gTerrainRev != ed.terrainRevision() || uploaded.terrain != gLayers.terrain ||
-        uploaded.doodads != gLayers.doodads || uploaded.creep != gLayers.creep || uploadedCreep != creepRev) {
+        uploaded.doodads != gLayers.doodads || uploaded.creep != gLayers.creep || uploadedCreep != creepRev || uploadedOutside != outside.gen ||
+        uploadedClear != clear.gen) {
         gRenderer->setSources(&ed.gameData(), &ed.unitSprites(), &ed.tileset(), ed.era());
-        if (gLayers.terrain && gLayers.doodads && !gLayers.creep) gRenderer->updateTerrain(ed.terrain());
-        else gRenderer->updateTerrain(terrainWithLayers(ed));  // (core/map_scene.inc)
-        gMapEd = &ed, gTerrainRev = ed.terrainRevision(), uploaded = gLayers, uploadedCreep = creepRev;
+        const bool plain = gLayers.terrain && gLayers.doodads && !gLayers.creep;
+        const TerrainLayer map = plain ? ed.terrain() : terrainWithLayers(ed);  // (core/map_scene.inc)
+        // (see-through layers, with the terrain and the doodads' tiles shown: the map without them, with its creep, and the
+        // map over it on their tiles)
+        const bool see = clear.any && gLayers.terrain && gLayers.doodads && clear.without.width == map.width && clear.without.height == map.height;
+        TerrainLayer under;
+        if (see) {
+            under = clear.without;
+            if (gLayers.creep) addCreepTiles(ed, under);
+        }
+        // A grid larger than the map when the layers have terrain outside of it: the map, and the layers' tiles there
+        // (tile 0 elsewhere; the overlay's rects are of the map: the origin moves them).
+        const int ex0 = outside.any ? std::min(0, outside.x0) : 0, ey0 = outside.any ? std::min(0, outside.y0) : 0;
+        const int ex1 = outside.any ? std::max(int(map.width), outside.x0 + outside.w) : map.width;
+        const int ey1 = outside.any ? std::max(int(map.height), outside.y0 + outside.h) : map.height;
+        auto gridOf = [&](const TerrainLayer& m) {
+            if (!outside.any) return m;
+            TerrainLayer grid;
+            grid.width = uint16_t(ex1 - ex0), grid.height = uint16_t(ey1 - ey0);
+            grid.tiles.assign(size_t(grid.width) * grid.height, 0);
+            for (int y = 0; y < m.height; ++y)
+                std::copy_n(m.tiles.begin() + ptrdiff_t(y) * m.width, m.width, grid.tiles.begin() + ptrdiff_t(y - ey0) * grid.width - ex0);
+            for (int y = 0; y < outside.h; ++y)
+                for (int x = 0; x < outside.w; ++x)
+                    if (const uint16_t v = outside.tiles[size_t(y) * outside.w + x]; v != 0xFFFF)
+                        grid.tiles[size_t(outside.y0 + y - ey0) * grid.width + size_t(outside.x0 + x - ex0)] = v;
+            return grid;
+        };
+        gRenderer->updateTerrainExtended(gridOf(see ? under : map), -ex0, -ey0, map.width, map.height);
+        if (see) {
+            std::vector<render::Renderer::TerrainOverlayRect> rects;
+            for (const auto& r : clear.rects) rects.push_back({r.x0 - ex0, r.y0 - ey0, r.x1 - ex0, r.y1 - ey0, r.alpha});
+            gRenderer->setTerrainOverlay(gridOf(map), std::move(rects));
+        } else {
+            gRenderer->clearTerrainOverlay();
+        }
+        gMapEd = &ed, gTerrainRev = ed.terrainRevision(), uploaded = gLayers, uploadedCreep = creepRev, uploadedOutside = outside.gen, uploadedClear = clear.gen;
     }
-    // The players' colors: the map's own for players 1 to 8, the fixed ones for the rest (core/map_scene.inc: playerRgba).
-    uint32_t team[12];
-    for (int i = 0; i < 12; ++i) team[i] = playerRgba(i, 0) >> 8;
-    gRenderer->setPlayerColors(team);
+    // The players' colors: the map's own for players 1 to 8 (a Hyperion map's: all its players), the fixed ones for the
+    // rest (core/map_scene.inc: playerRgba).
+    uint32_t team[Editor::kMaxPlayerSlots];
+    for (int i = 0; i < Editor::kMaxPlayerSlots; ++i) team[i] = playerRgba(i, 0) >> 8;
+    gRenderer->setPlayerColors(team, Editor::kMaxPlayerSlots);
     {  // (the palette's player list: each player's color square)
         extern kit::Dropdown gOwnerBox;  // (sdl_panels.inc)
         void palettePanelsOwnerItems(const std::vector<kit::DropdownItem>& owners);  // (sdl_palette_panels.inc)
         // (a Cosmonarchy map: more players, core/palette_tools.inc ownerChoices; made again only when a color or the
         // number of players changed)
         static std::vector<kit::DropdownItem> owners;
-        static uint32_t ownersTeam[12] = {};
+        static uint32_t ownersTeam[Editor::kMaxPlayerSlots] = {};
         static int ownersCount = -1;
-        if (const int count = ownerChoices(); count != ownersCount || !std::equal(team, team + 12, ownersTeam)) {
-            ownersCount = count, std::copy(team, team + 12, ownersTeam);
+        if (const int count = ownerChoices(); count != ownersCount || !std::equal(team, team + Editor::kMaxPlayerSlots, ownersTeam)) {
+            ownersCount = count, std::copy(team, team + Editor::kMaxPlayerSlots, ownersTeam);
             owners.clear();
             for (int i = 0; i < count; ++i) {
-                const uint32_t c = team[std::min(i, 11)];
+                const uint32_t c = team[std::min(i, Editor::kMaxPlayerSlots - 1)];
                 owners.push_back({L"Player " + std::to_wstring(i + 1) + (i == 11 ? L" (neutral)" : L""), -1, -1,
                                   draw::rgb(int(c >> 16 & 255), int(c >> 8 & 255), int(c & 255))});
             }
@@ -114,6 +164,8 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
         if (!same) {  // (setItems closes an open list: only when a color changed)
             gOwnerBox.setItems(owners);
             gOwnerBox.setValue(gState.playerOwner);
+            void otherRowsOwnerItems(const std::vector<kit::DropdownItem>& owners);  // (sdl_panels.inc)
+            otherRowsOwnerItems(owners);
         }
     }
     // (a mod's colors: their own shades, Rainbow as the game shows it; a custom RGB color has no row: tinted)
@@ -129,11 +181,27 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
         exact = exactBits;
     }
     gRenderer->setExactTeamColors(exact);
+    // Tools > Cosmonarchy > Recolor preview (core/views_recolor.inc): the map in the recolor's colors, as the game's palette.
+    if (const RecolorPreviewState& rp = recolorPreview(); cmbwMode() && rp.shown()) {
+        stardraft::cmbw::RecolorValue colors;  // (the key: the stops only; the time and the command change no color)
+        colors.stops = rp.value.stops;
+        const std::string line = stardraft::cmbw::recolorLineText(colors);
+        std::vector<stardraft::cmbw::Recolor> stops = rp.value.stops;
+        std::vector<float> grade;  // (the GPU's pass: Direct3D 12; else the SD art's colors on the CPU)
+        for (const stardraft::cmbw::Recolor& s : stops) grade.insert(grade.end(), {s.r, s.g, s.b, s.gamma, s.saturation});
+        if (gRenderer->setColorGrade(grade.data(), int(stops.size()))) gRenderer->setColorMap(nullptr, 0);
+        else
+            gRenderer->setColorMap([stops](uint8_t& r, uint8_t& g, uint8_t& b) { stardraft::cmbw::recolorRgb(stops, r, g, b); },
+                                   std::hash<std::string>{}(line) | 1);
+    } else gRenderer->setColorGrade(nullptr, 0), gRenderer->setColorMap(nullptr, 0);
     // The scene (core/map_scene.inc), with the units' idle animations at the game's speed (View > Animate units).
     if (gState.animate) advanceAnims();
-    const render::Scene scene = buildScene();
+    render::Scene scene = buildScene();
+    gameViewScene(scene, w, h);  // (View > In-game view: core/map_scene.inc)
+    funModeScene(scene);  // (Options > Fun mode: core/fun_mode.inc)
     static const std::vector<std::pair<int, uint16_t>> kNoTiles;
-    gRenderer->setTerrainPreview(gState.mouseIn ? ghostTiles : kNoTiles);  // (both lists by reference: no copy each frame)
+    // (both lists by reference: no copy each frame; the mouse over a variation in the side bar: that preview)
+    gRenderer->setTerrainPreview(!gVarPreview.empty() ? gVarPreview : gState.mouseIn ? ghostTiles : kNoTiles);
     gRenderer->drawTo(cmd, gMapTex, uint32_t(w), uint32_t(h), scene);
     {  // (the map's frames of the last second: the debug build's status bar shows them as fps)
         const auto now = std::chrono::steady_clock::now();
@@ -141,6 +209,7 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
         while (now - gState.frameTimes.front() > std::chrono::seconds(1)) gState.frameTimes.pop_front();
     }
     mapFrameDone(gState);  // the title, the Locations list and the status bar (core/map_scene.inc)
+    sdlVariationsSync();   // the Variations strip after an undo or a new selection (it does nothing when they are as before)
 }
 
 // The start page and the Files page (sdl_start.inc, sdl_files.inc): defined after this file's root view is read.
@@ -181,11 +250,17 @@ kit::MenuItem sdlPaletteFloatItem(Mode m);
 // The map's dialogs and its menu (sdl_map_dialogs.inc): a double click, Enter and the right button.
 bool mapDoubleClickSdl(int x, int y);
 bool mapEnterSdl();
+bool mapResizeKey(bool enter, bool escape);  // (core/map_resize_mode.inc: Edit > Resize map)
+bool mapResizeOn();
+void mapResizePaint(draw::Canvas& c, draw::Rect view);
 void mapRightClickSdl(draw::View& map, draw::Point at);
 
 // A live game over the map (experimental: Tools > Simulate, sdl_simulation.inc): its bar at the top of the map
 // (what runs, the speed, Cancel), its keys (Esc), and a step of the game each frame.
 bool simBarShown();
+bool simRushPointCursor(int x, int y, draw::Rect r);  // (sdl_simulation.inc)
+bool simRushDragging();
+void simRushDragLost();
 void simPaintBar(draw::Canvas& c, draw::Rect r);
 bool simBarMouse(const draw::MouseEvent& e, draw::Rect r);
 std::wstring simBarTip(draw::Point pt, draw::Rect r);
@@ -193,11 +268,16 @@ bool simKey(const draw::KeyEvent& e);
 void simFrame();
 
 // The map view: the texture of the map (drawn by the frame hook) and the core's map input.
+void collabCursorsPaint(draw::Canvas& c, draw::Rect view);  // (sdl_collab.inc)
+bool collabMapClick(int x, int y);                          // (sdl_collab.inc)
+bool collabChatKey(const draw::KeyEvent& e, bool typing);    // (sdl_collab.inc: cursor chat)
+bool collabChatText(const std::string& utf8);
 struct MapView final : draw::View {
     bool rightDown = false;  // the right button went down on the map: its release opens the map's menu
     // The middle button held: Options > Middle mouse click and hold. Drag map: the map follows the mouse; Pan map (the
     // default): the map moves toward the mouse while the button is held (panStep, each frame), as the Win32 program.
     bool panning = false;
+    bool rushCaptured = false;  // the mouse is the map's while the rush's A or B moves (simRushDragging)
     bool panDrags = false;  // (this press: Drag map)
     bool leftUpInPan = false;  // the left button went up during the pan: its drag ends with the pan
     bool panMoved = false;     // (Pan map: the last step moved the map)
@@ -212,6 +292,10 @@ struct MapView final : draw::View {
         c.fill(all, kBg);
         if (open() && gMapTex && gMapW == width() && gMapH == height()) {
             c.externalImage(gMapTex, all);
+            mapTextPaint(c, all);      // (the locations' names: core/map_scene.inc)
+            mapResizePaint(c, all);    // (Edit > Resize map: the new size, core/map_resize_mode.inc)
+            collabCursorsPaint(c, all);  // (a shared map: the others' cursors, sdl_collab.inc)
+            pathOverlayPaint(c, all);  // (the pathing overlays' labels: core/path_overlay.inc)
             if (simBarShown()) simPaintBar(c, all);
             return;
         }
@@ -227,15 +311,83 @@ struct MapView final : draw::View {
         if (!has) tabbed = false;
         invalidate();
     }
+    // The modifier key's mark at the mouse (core/map_mod_mark.inc). None while a text field has the keyboard (Shift only
+    // types capital letters there), and where a press does not reach the map: a modal window, the pie palette.
+    int modRepaints = 0;  // (the modifier keys' changes that asked for a new paint; the script's hold reads it)
+    UiIcon modMark() const {
+        if (!open() || !gState.mouseIn || panning || rightDown || simBarShown() || sdlPieShown() || !host() || (gHost && (gHost->textInputOn() || gHost->modalOpen())))
+            return kNoModMark;
+        return mapModMark(gState, gState.mouseX, gState.mouseY, host()->modifiers());
+    }
+    // In the view's pixels at the UI's scale, so the map's zoom does not change its size: next to the system's cursor, on
+    // the other side at the view's edges.
+    void paintModMark(draw::Canvas& c) {
+        const UiIcon mark = modMark();
+        if (mark == kNoModMark) return;
+        const int size = scale(20), off = scale(14);
+        int x = gState.mouseX + off, y = gState.mouseY + off;
+        if (x + size > width()) x = gState.mouseX - off - size;
+        if (y + size > height()) y = gState.mouseY - off - size;
+        x = std::clamp(x, 0, std::max(0, width() - size)), y = std::clamp(y, 0, std::max(0, height() - size));
+        const draw::Rect r(x, y, x + size, y + size);
+        c.roundBox(r, kCtl, kBorderStrong, float(scale(4)));
+        c.icon(r, int(mark), kText, scale(16));
+    }
+    // The mask's chip (Terrain, a mask on: core/views_toolstrip.inc stripMaskShown) at the map's top left: what is in the
+    // mask, and a close button that clears it (masksClear). Drawn over the map, so that no list moves when a mask starts.
+    draw::Rect maskChip{}, maskClose{};
+    draw::Rect maskClosedAt{};  // (the chip's place after its close: the second press of a double-click stays off the map)
+    bool maskCloseHot = false, maskPressed = false;
+    void paintMaskChip(draw::Canvas& c) {
+        maskChip = maskClose = {};
+        if (!open() || !stripMaskShown()) return void(maskCloseHot = false);
+        const std::wstring text = stripMaskText();
+        const int h = scale(26), pad = scale(8), closeW = h;
+        const int w = std::min(width() - 2 * pad, c.measure(text) + scale(16) + closeW);
+        maskChip = {pad, pad, pad + w, pad + h}, maskClose = {maskChip.right - closeW, maskChip.top, maskChip.right, maskChip.bottom};
+        c.roundBox(maskChip, kSel, kAccentLine, float(scale(kModeBoxRadius)));
+        c.text({maskChip.left + scale(10), maskChip.top, maskClose.left, maskChip.bottom}, text, kAccent, draw::kMiddle | draw::kEllipsis);
+        if (maskCloseHot) c.roundBox({maskClose.left + scale(3), maskClose.top + scale(3), maskClose.right - scale(3), maskClose.bottom - scale(3)}, kCtlHot, draw::kNone, float(scale(3)));
+        c.icon(maskClose, int(UiIcon::Close), maskCloseHot ? kText : kAccent, scale(16));
+    }
     void paintOver(draw::Canvas& c) override {
         if (tabbed && hasFocus()) paintFocusOutline(c, {0, 0, width(), height()});
+        paintMaskChip(c);
+        paintMapPeek(c, gState, width(), height());  // (the overview's outline: core/tool_hints.inc)
+        paintModMark(c);
     }
     std::wstring focusedItem() const override { return L"Map"; }
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind == draw::MouseKind::Down && sdlPieClickAway()) return true;  // (a click away from the pie palette closes it)
+        {  // the mask's chip: a press on it stays off the map (its close button clears the mask), with its release
+            const bool shown = maskChip.right > maskChip.left, onChip = shown && maskChip.contains(e.pt), onClose = shown && maskClose.contains(e.pt);
+            if ((e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) && (onClose && e.kind == draw::MouseKind::Move) != maskCloseHot)
+                maskCloseHot = !maskCloseHot, invalidate();
+            if (e.kind == draw::MouseKind::Move && !maskClosedAt.contains(e.pt)) maskClosedAt = {};
+            const bool press = e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick;
+            if (press && gState.drag == Drag::None && (onChip || (e.kind == draw::MouseKind::DoubleClick && maskClosedAt.contains(e.pt)))) {
+                maskPressed = true;
+                if (e.kind == draw::MouseKind::Down && e.button == 0 && onClose)
+                    maskClosedAt = maskChip, masksClear(), maskCloseHot = false, invalidateMapView();
+                return true;
+            }
+            if (press) maskClosedAt = {};
+            if (e.kind == draw::MouseKind::Up && maskPressed) return maskPressed = false, true;
+        }
+        // A press on the map during the overview: the view goes to that place at once (letting go of Space does nothing more).
+        if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && mapPeekOn(gState))
+            return gState.mouseX = e.pt.x, gState.mouseY = e.pt.y, gState.mouseIn = true, mapPeekEnd(gState, true), invalidate(), true;
         // While a live game shows: its bar's buttons; on the map only the view moves (middle button, wheel, pinch).
         if (simBarShown()) {
-            if (simBarMouse(e, draw::Rect(0, 0, width(), height()))) return true;
+            if (simBarMouse(e, draw::Rect(0, 0, width(), height()))) {
+                // (a drag of the rush's A or B: the mouse stays with the map until the release)
+                if (simRushDragging() != rushCaptured)
+                    if (draw::Host* h = host()) {
+                        rushCaptured = !rushCaptured;
+                        if (rushCaptured || !panning) h->capture(*this, rushCaptured);
+                    }
+                return true;
+            }
             const bool press = e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick || e.kind == draw::MouseKind::Up;
             if (press && e.button != 2 && !(panning && e.kind == draw::MouseKind::Up)) return true;
             if (e.kind == draw::MouseKind::Move && !panning) {
@@ -262,13 +414,14 @@ struct MapView final : draw::View {
             // Another button while the middle button pans: nothing (its release is not sent on, so it must not start a drag)
             if (panning) return true;
             // A double click: a location's or a unit's properties (as the Windows map's).
-            if (e.kind == draw::MouseKind::DoubleClick && e.button == 0 && mapDoubleClickSdl(e.pt.x, e.pt.y)) return true;
+            if (e.kind == draw::MouseKind::DoubleClick && e.button == 0 && !mapResizeOn() && mapDoubleClickSdl(e.pt.x, e.pt.y)) return true;
             // The right button: its release opens the map's menu (or stops placing), as on Windows.
             if (e.button == 1 && open()) {
                 rightDown = gState.drag == Drag::None;
                 return true;
             }
             if (e.button == 1 || !open()) return false;
+            if (collabMapClick(e.pt.x, e.pt.y)) return true;  // (an arrow at the edge to another person: the view goes there)
             if (draw::Host* h = host()) h->capture(*this, true);
             gState.mouseX = e.pt.x, gState.mouseY = e.pt.y, gState.mouseIn = true;
             mapMouseDown(gState, e.pt.x, e.pt.y, e.mods);
@@ -289,6 +442,7 @@ struct MapView final : draw::View {
             }
             if (!open()) return false;
             mapMouseMove(gState, e.pt.x, e.pt.y, e.mods);
+            sdlVariationsSync();
             invalidate();
             return true;
         case draw::MouseKind::Up:
@@ -308,6 +462,7 @@ struct MapView final : draw::View {
             if (e.button == 1 || !open()) return false;
             mapMouseUp(gState, e.pt.x, e.pt.y, e.mods);
             if (draw::Host* h = host()) h->capture(*this, false);
+            sdlVariationsSync();
             invalidate();
             return true;
         case draw::MouseKind::Wheel:  // a wheel zooms at the mouse, a trackpad's scroll moves the map (core/map_input.inc: mapWheel)
@@ -316,6 +471,7 @@ struct MapView final : draw::View {
                           (e.mods & draw::kAlt) != 0))
                 return false;
             updateStatus();
+            sdlVariationsSync();
             invalidate();
             return true;
         case draw::MouseKind::Pinch:  // the zoom around the point between the fingers (core/map_input.inc: mapPinch)
@@ -346,6 +502,7 @@ struct MapView final : draw::View {
     draw::Cursor cursor(draw::Point pt) override {
         if (panning) return draw::Cursor::SizeAll;
         if (!open()) return draw::Cursor::Arrow;
+        if (simRushPointCursor(pt.x, pt.y, draw::Rect(0, 0, width(), height()))) return draw::Cursor::SizeAll;  // (the rush's A and B: a drag moves them)
         const draw::Cursor c = mapCursorAt(gState, pt.x, pt.y);
         return c == draw::Cursor::Fill && simBarShown() ? draw::Cursor::Arrow : c;  // (a live game: left clicks do not fill)
     }
@@ -355,6 +512,7 @@ struct MapView final : draw::View {
         const auto now = std::chrono::steady_clock::now();
         if (dt < 0) dt = std::chrono::duration<float>(now - panLast).count();
         panLast = now;
+        if (open() && (mapZoomGlideStep(gState, dt) | int(mapViewGlideStep(gState, dt)))) updateStatus(), invalidate();  // (the smooth zoom, a glide to a place: a frame's step, then the next frame)
         if (!panning || panDrags || !open()) return;
         // The first step after the map stood still: one frame's time at most (not the time since the last frame: the
         // map jumped when the pan began; GitHub #154).
@@ -367,6 +525,7 @@ struct MapView final : draw::View {
     // a Shift stroke. After a release (the view lets the capture go itself) there is nothing left to end.
     void captureLost() override {
         rightDown = false, leftUpInPan = false;
+        rushCaptured = false, simRushDragLost();
         if (panning) {
             panning = false;
             if (gState.drag == Drag::Pan || gState.drag == Drag::AutoPan) gState.drag = Drag::None;
@@ -386,6 +545,7 @@ struct MapView final : draw::View {
         if (gState.drag != Drag::None && !leftUpInPan) return;
         if (gState.drag != Drag::None) captureLost();  // (the left release of the pan: the drag ends where the mouse was last)
         leftUpInPan = false;
+        if (rushCaptured) return;  // (the rush's A or B still moves: its left release lets the mouse go)
         if (draw::Host* h = host()) h->capture(*this, false);
     }
 };
@@ -400,6 +560,8 @@ void command(int id);
 
 // The Log at the bottom of the window (core/views_log.inc; shell_sdl.inc adds the lines).
 LogPaneView gLogPane;
+draw::View& collabChatView();  // (sdl_collab.inc: the chat column right of the Log, in a session)
+bool collabChatShown();
 
 // The floating palettes (sdl_palette_float.inc): the active mode's palette window opens or closes for the state, and
 // the palette's views move into it or back (true: they are in its window; `slot` is their place in the side bar, in
@@ -422,6 +584,41 @@ struct MainView final : draw::View {
     ModeBarView modes;  // the modes' segmented control, at the top bar's right
     NotHereView notHere;  // the workspace area of a workspace with no view on this system
     PieView pie;  // the pie palette (core/views_palette.inc): over the map while Space is held in Terrain mode
+    PickPieView pickPie;  // the pie palette of the Units, Doodads and Sprites modes, and of Custom in Terrain mode (core/views_pick_pie.inc)
+    bool pickPieStamps = false;  // pickPie's items are the tileset's custom terrain (their indexes in stampsList())
+    // Terrain mode with Custom on: Space has the rings of the custom terrain, not the ring of terrains.
+    static bool pieOfStamps() { return gState.mode == Mode::Terrain && tilesOn() && gTiles->stamps; }
+    bool pieShown() const { return pie.shown() || pickPie.shown(); }
+    Mode pickPieMode = Mode::Units;  // the mode and the map of pickPie's items (another mode or map at the pick: no change)
+    const void* pickPieMap = nullptr;
+    std::map<int, int> pickPieGround;  // a doodad's terrain (pickPieGroundOf), for the pie that is open
+    // The terrain a doodad is on: the one most of the tile groups it needs are of (a group between two terrains: half
+    // for each); a doodad that needs none: the terrain with the name of its group. 0: none.
+    int pickPieGroundOf(int value) {
+        if (gState.mode != Mode::Doodads || gState.mode != pickPieMode || gState.ed.get() != pickPieMap) return 0;
+        if (const auto it = pickPieGround.find(value); it != pickPieGround.end()) return it->second;
+        int& out = pickPieGround[value];
+        const Editor& ed = *gState.ed;
+        const DoodadType* d = ed.doodadTypes().find(uint16_t(value));
+        if (!d) return 0;
+        const auto& groups = solidGroupTerrains();
+        std::map<uint16_t, int> votes;
+        for (const uint16_t g : d->required)
+            if (g && g < groups.size()) {
+                const auto [a, b] = groups[g];
+                if (a) votes[a] += b && b != a ? 1 : 2;
+                if (b && b != a) votes[b] += 1;
+            }
+        int best = 0;
+        for (const auto& [t, n] : votes)
+            if (n > best) best = n, out = t;
+        if (out || !d->groupString) return out;
+        const std::string name = ed.unitTypes().statText(d->groupString - 1u);
+        if (const IsomTerrainTable* table = IsomTerrainTable::forEra(ed.era()))
+            for (uint16_t t = 1; t <= table->terrainCount() && !out; ++t)
+                if (table->isTerrain(t) && !name.empty() && ed.terrainName(t) == name) out = t;
+        return out;
+    }
 
     MainView() {
         initPanels();
@@ -431,11 +628,13 @@ struct MainView final : draw::View {
         add(rail, draw::Rect(0, 0, 0, 0));
         add(status, draw::Rect(0, 0, 0, 0));
         add(gLogPane, draw::Rect(0, 0, 0, 0));
+        add(collabChatView(), draw::Rect(0, 0, 0, 0));
         add(map, draw::Rect(0, 0, 0, 0));
         add(minimap, draw::Rect(0, 0, 0, 0));
         add(gToolStripView, draw::Rect(0, 0, 0, 0));  // the tool strip (core/views_toolstrip.inc)
         add(gToolStripView2, draw::Rect(0, 0, 0, 0));  // the other side's mode's strip
         add(gToolStripView3, draw::Rect(0, 0, 0, 0));
+        add(gLayersPanel, draw::Rect(0, 0, 0, 0));  // (core/views_layers.inc)
         add(modes, draw::Rect(0, 0, 0, 0));
         add(gPanelTabsSdl[0], draw::Rect(0, 0, 0, 0));
         add(gPanelTabsSdl[1], draw::Rect(0, 0, 0, 0));
@@ -443,15 +642,27 @@ struct MainView final : draw::View {
         add(gFilterSdl, draw::Rect(0, 0, 0, 0));
         add(gSearchSdl, draw::Rect(0, 0, 0, 0));
         add(gSectionDropSdl, draw::Rect(0, 0, 0, 0));
+        add(gSortBtnSdl, draw::Rect(0, 0, 0, 0));  // (Tab goes in the order of the screen: Sort, then View)
+        add(gPieBtnSdl, draw::Rect(0, 0, 0, 0));
         add(gViewBtnSdl, draw::Rect(0, 0, 0, 0));
-        add(gSortBtnSdl, draw::Rect(0, 0, 0, 0));
         add(gLocSortBtnSdl, draw::Rect(0, 0, 0, 0));
         add(gPalList, draw::Rect(0, 0, 0, 0));
+        add(gVariationsView, draw::Rect(0, 0, 0, 0));  // (core/views_variations.inc: under the terrain list)
         gTilesDockPanel.holdGrid(gTilesDockGrid);  // the Tiles panel (core/views_tiles.inc): the grid is in the panel on this system
         add(gTilesDockPanel, draw::Rect(0, 0, 0, 0));
         add(gLocList, draw::Rect(0, 0, 0, 0));
         add(gPal2List, draw::Rect(0, 0, 0, 0));
         add(gPal3List, draw::Rect(0, 0, 0, 0));
+        for (OtherSearchRow* r : {&gSearchRow2, &gSearchRow3}) {
+            add(r->owner, draw::Rect(0, 0, 0, 0));
+            add(r->ownerCatch, draw::Rect(0, 0, 0, 0));
+            add(r->section, draw::Rect(0, 0, 0, 0));
+            add(r->sectionCatch, draw::Rect(0, 0, 0, 0));
+            add(r->box, draw::Rect(0, 0, 0, 0));
+            add(r->catcher, draw::Rect(0, 0, 0, 0));  // (over the box)
+            add(r->sort, draw::Rect(0, 0, 0, 0));
+            add(r->view, draw::Rect(0, 0, 0, 0));
+        }
         add(notHere, draw::Rect(0, 0, 0, 0));
         add(gStartView, draw::Rect(0, 0, 0, 0));  // the start page (sdl_start.inc): no map open
         add(gNewView, draw::Rect(0, 0, 0, 0));    // the New page (sdl_new_page.inc): File > New project, a card
@@ -461,6 +672,32 @@ struct MainView final : draw::View {
         pie.setVisible(false);
         pie.picture = [](uint16_t t, int tiles) { return pieBitmap(t, tiles); };
         pie.ground = [](uint16_t t) { return gState.ed ? terrainGround(*gState.ed, t) : uint16_t(0); };
+        add(pickPie, draw::Rect(0, 0, 0, 0));
+        pickPie.setVisible(false);
+        pickPie.art = [this](draw::Canvas& c, int value, draw::Rect box) {
+            if (gState.mode != pickPieMode || gState.ed.get() != pickPieMap) return;
+            if (pickPieStamps) {
+                if (const auto& list = stampsList(); pieOfStamps() && size_t(value) < list.size()) stampsDrawPicture(c, list[size_t(value)], box);
+                return;
+            }
+            // A unit: its sprite (as on the map), not its command icon. New pictures have the palette's time in a
+            // paint (kPaletteArtBudgetMs from the paint's first one); the others come in the next frames.
+            static std::chrono::steady_clock::time_point until{};
+            const auto now = std::chrono::steady_clock::now();
+            const auto budget = std::chrono::microseconds(int64_t(kPaletteArtBudgetMs * 1000));
+            if (now > until + budget) until = now + budget;  // (the paint before is over: this one's time starts)
+            const int left = gPaletteArtLeft;
+            gPaletteArtDeadline = until;
+            draw::Bitmap* b = paletteBitmap(gState.mode, value, gState.playerOwner, false, true);
+            gPaletteArtDeadline = {};
+            if (b) drawPaletteArt(c, *b, box);
+            else if (gPaletteArtLeft != left) pickPie.invalidate();
+        };
+        pickPie.groundOf = [this](int value) { return pickPieGroundOf(value); };
+        pickPie.groundPicture = [this](int terrain, int tiles) -> draw::Bitmap* {
+            if (gState.mode != pickPieMode || gState.ed.get() != pickPieMap) return nullptr;
+            return pieBitmap(uint16_t(terrain), tiles);
+        };
         relayout();
     }
     ~MainView() override {  // (the children go before the members do: their views unlink here)
@@ -470,7 +707,7 @@ struct MainView final : draw::View {
 
     void resized() override { relayout(); }
 
-    // Tab's order follows the screen: the menu bar, the top bar (with the modes in it: TopBarView), the document tabs,
+    // Tab's order follows the screen: the menu bar, the document tabs, the top bar (with the modes in it: TopBarView),
     // the workspace rail, the left side bar from the top down, the map (or the workspace's view), the right side bar from
     // the top down, then the Log's bar. (The status bar has nothing to click.)
     std::vector<View*> tabChildren() const override {
@@ -478,7 +715,7 @@ struct MainView final : draw::View {
                                  const_cast<RailView*>(&rail)};
         std::vector<View*> rest;
         for (View* c : children())
-            if (std::find(first.begin(), first.end(), c) == first.end() && c != &modes && c != &gLogPane && c != &status && c != &pie) rest.push_back(c);
+            if (std::find(first.begin(), first.end(), c) == first.end() && c != &modes && c != &gLogPane && c != &status && c != &pie && c != &pickPie) rest.push_back(c);
         // The middle: the views left of the map (the left side bar), the map's column, the views right of it.
         const draw::Rect m = map.shown() ? map.frame() : draw::Rect(0, 0, width(), height());
         auto column = [&](const View* v) {
@@ -511,6 +748,8 @@ struct MainView final : draw::View {
 
     // The menus' keys run when no view takes the key (the focused view first, then up to here). A search box takes the
     // letters and digits it types: the map's one-letter shortcuts (T, U, G, Q...) wait while it has the keyboard.
+    // Cursor chat (sdl_collab.inc) takes the typed text while it is open.
+    bool text(const draw::TextEvent& e) override { return collabChatText(e.utf8); }
     bool key(const draw::KeyEvent& e) override {
         if (simKey(e)) return true;  // (Esc ends a live game)
         if (simBarShown()) return shortcutRun(e);  // (a live game: the menus' keys only, not the map's)
@@ -521,15 +760,19 @@ struct MainView final : draw::View {
                             palettePanelsTyping();   // (a palette window's search box, as the side bar's)
         // The focused Triggers pane types too: a letter or a digit opens its block picker (from the text event), so the
         // map's keys (the player 1 to 0, the tools V B A F, Q) do not run (Windows: editFocus for the pane).
+        if (collabChatKey(e, typing || trigPaneFocused())) return true;  // (cursor chat: / opens it; while open it takes the keys)
         if ((typing || trigPaneFocused()) && typed && !(e.mods & (draw::kCtrl | draw::kAlt))) return false;
+        // During the overview only Space counts: no key opens a window or goes to another tab while it is held.
+        if (gMapPeek.on && e.key != draw::Key::Space) return true;
+        // Edit > Resize map: Enter makes the change, Esc leaves it (core/map_resize_mode.inc).
+        if (e.down && !e.repeat && !e.mods && !typing && (e.key == draw::Key::Enter || e.key == draw::Key::Escape) && map.shown() &&
+            gWorkspace == Workspace::Map && !pieShown() && !trigUnitPickActive() &&
+            mapResizeKey(e.key == draw::Key::Enter, e.key == draw::Key::Escape))
+            return true;
         // Enter on the map: the selected location's or unit's properties (the Windows map's key).
         if (e.down && !e.repeat && e.key == draw::Key::Enter && !e.mods && !typing && map.shown() && mapEnterSdl()) return true;
         // Esc with the pie palette open (from the menu): it closes with no change.
-        if (e.down && e.key == draw::Key::Escape && pie.shown()) {
-            pie.setVisible(false);
-            invalidate();
-            return true;
-        }
+        if (e.down && e.key == draw::Key::Escape && pieShown()) return pieClose(), true;
         // Esc while a trigger waits for a unit picked on the map: back to the triggers (the Windows cancelStep).
         if (e.down && e.key == draw::Key::Escape && trigUnitPickActive()) return trigCancelUnitPick(), true;
         // Esc with the New page (Cancel) or the start page over the open map (File > New): the page closes. (A field of the
@@ -541,20 +784,28 @@ struct MainView final : draw::View {
             map.focus();
             return true;
         }
-        // Space on the map in Terrain mode: the pie palette while it is held (the Windows map's VK_SPACE, also with Shift);
-        // its repeats do nothing more, and letting go paints with the slice's terrain, with any keys held. When the program
+        // The overview (core/map_input.inc: mapPeekStart) while Ctrl+Space is held on the map (Space alone is the pie
+        // palette's). Letting go goes to the place at the mouse; when the program lost the keyboard, the view from
+        // before comes back.
+        if (e.key == draw::Key::Space && !e.down && gMapPeek.on) return mapPeekEnd(gState, SDL_GetKeyboardFocus() != nullptr), map.invalidate(), true;
+        if (e.key == draw::Key::Space && e.down && !pieShown() && e.mods == draw::kCtrl && !typing && map.shown() &&
+            gState.ed && gState.ed->isOpen() && (map.hasFocus() || !hasFocusIn(*this))) {
+            if (!e.repeat) mapPeekStart(gState), map.invalidate();
+            return true;
+        }
+        // Space on the map: the pie palette while it is held (the Windows map's VK_SPACE, also with Shift): the terrains
+        // in Terrain mode, the palette's groups and items in Units, Doodads and Sprites mode. Its repeats do nothing
+        // more, and letting go paints with the slice's terrain (or picks its item), with any keys held. When the program
         // lost the keyboard (Alt+Tab: SDL lets go of the held keys), the ring closes with no change (the Windows
         // WM_KILLFOCUS).
-        if (e.key == draw::Key::Space && !e.down && pie.shown()) {
-            if (SDL_GetKeyboardFocus()) return pieRelease(), true;
-            pie.setVisible(false);
-            invalidate();
-            return true;
+        if (e.key == draw::Key::Space && !e.down && pieShown()) {
+            if (SDL_GetKeyboardFocus()) return pieRelease((e.mods & (draw::kShift | draw::kCtrl)) != 0), true;
+            return pieClose(), true;
         }
         if (e.key == draw::Key::Space && e.down && !(e.mods & ~unsigned(draw::kShift)) && !typing && map.shown() &&
             (map.hasFocus() || !hasFocusIn(*this))) {
             if (!e.repeat) pieOpen();
-            return pie.shown();
+            return pieShown();
         }
         // The number row in the Map workspace, by the key's place for any keyboard layout: 1 to 0 and the two keys
         // after 0 (- and = on a US keyboard) are the players 1 to 12 (also with Shift: AZERTY's digits), before the
@@ -610,7 +861,7 @@ struct MainView final : draw::View {
         }
         const bool right = mini ? gDock.minimapRight : gDock.toolsRight[int(gState.mode)];
         std::vector<kit::MenuItem> items = sdlModelItems(dockMenuModel(mini, right, gState.mode), [](int id) { command(id); });
-        if (!mini && gState.mode != Mode::Locations) {  // (the tool strip, the Isometric | Rectangle | Tile | Custom row, the modes: as a panel tab's menu)
+        if (!mini && gState.mode != Mode::Locations && gState.mode != Mode::Layers) {  // (the tool strip, the Isometric | Rectangle | Tile | Custom row, the modes: as a panel tab's menu)
             const Mode m = gState.mode;
             items.push_back(kit::MenuItem{}), items.back().separator = true;
             items.push_back(sdlPaletteFloatItem(m));
@@ -743,7 +994,11 @@ struct MainView final : draw::View {
     // The pie palette (core/palette_view.inc: pieTerrains): the ring in the middle of the map, its slice the one the
     // mouse points at. Nothing when the map has no terrain to paint (or the mode is not Terrain).
     void pieOpen() {
-        pie.onClick = [this] { pieRelease(); };  // (from the menu: a click picks; with Space held, a click picks too)
+        if (gState.mode != Mode::Terrain || pieOfStamps()) return pickPieOpen();
+        pie.onClick = [this] {  // (from the menu: a click picks; with Space held, a click picks too)
+            pieRelease(shellCtrlOrShiftDown());
+        };
+        pie.onCancel = [this] { pieClose(); };
         pie.items = pieTerrains(gState);
         if (pie.items.empty() || !map.shown()) return;
         const draw::Rect m = map.frame();
@@ -754,16 +1009,92 @@ struct MainView final : draw::View {
         const int s = pie.ringSize(), cx = (m.left + m.right) / 2, cy = (m.top + m.bottom) / 2;  // (the ring in the map's middle)
         pie.setFrame({cx - s / 2, cy - s / 2, cx - s / 2 + s, cy - s / 2 + s + PieView::labelHeight()});
         pie.setVisible(true);
+        if (host()) host()->capture(pie, true);  // (the mouse's direction picks the slice also far outside the ring)
         const draw::Point at = host() ? host()->mouse(pie) : pie.middle();
         pie.hot = pie.sliceAt(at);
         pie.invalidate();
     }
-    // Space is let go: the brush paints with the slice's terrain (none in the middle).
-    void pieRelease() {
-        const int h = pie.hot;
-        pie.setVisible(false);
+    // The Variations strip after the terrain selection or its tiles changed: laid out again when it needs another
+    // height (it shows or goes), else drawn again when its tiles changed (an edit, an undo).
+    // (varCanShow, varW, varCap: the room that the last layout had for it; varShownH: the height it got)
+    bool varCanShow = false;
+    int varShownH = 0, varW = 0, varCap = 0;
+    uint64_t varKey = 0;
+    void variationsSync() {
+        const int want = varCanShow ? std::min(gVariationsView.heightFor(varW), varCap) : 0;
+        if (want != varShownH) {
+            relayout();
+            invalidate();
+        }
+        if (varShownH == 0 && (!gVarPreview.empty() || gVarStripHover)) setVariationPreview({}), setVariationStripHover(false);  // (the strip went: its preview too)
+        const uint64_t key = gState.ed ? variationsKey() : 0;
+        if (key != varKey) varKey = key, gVariationsView.invalidate(), gVariationsView.refresh();  // (the preview of the tiles as they are now)
+    }
+    // The rings of the palette's groups and items (core/views_pick_pie.inc), as large as the map, round its middle.
+    // Nothing in a mode with no palette of items (Locations, Map layers).
+    void pickPieOpen() {
+        pickPie.onClick = [this] {  // (a click on an item picks it; on a group, the rings stay)
+            if (const PickPieNode* n = pickPie.hotNode(); n && n->value < 0) return;
+            pieRelease(shellCtrlOrShiftDown());
+        };
+        pickPie.onCancel = [this] { pieClose(); };
+        if (!map.shown() || pieShown() || !gState.ed || !gState.ed->isOpen()) return;
+        pickPieStamps = pieOfStamps();
+        PickPieView::cellSize = pickPieStamps ? 72 : gState.mode == Mode::Doodads ? 62 : gState.mode == Mode::Sprites ? 56 : 50;
+        pickPie.reset(pickPieStamps ? pickPieStampTree() : pickPieTree(gState));
+        pickPieMode = gState.mode, pickPieMap = gState.ed.get(), pickPieGround.clear();
+        // (custom terrain with no folders, one ring of items: the cells as wide as fills the turn, 56 to 110 px)
+        if (const double n = double(pickPie.root.kids.size()); pickPieStamps && n > 4 && pickPie.root.kids[0].value >= 0)
+            PickPieView::cellSize = std::clamp(int(PickPieView::kTurn * 72 / (n - PickPieView::kTurn / 2)), 56, 110);
+        if (pickPie.root.kids.empty()) {
+            if (pickPieStamps) setMessage(tr(L"This tileset has no custom terrain"));
+            return;
+        }
+        pickPie.moreText = tr(pickPieStamps ? L"more in the Custom list" : L"more in the palette");
+        pickPie.opened(gMapMotion);
+        pickPie.setFrame(map.frame());
+        pickPie.setVisible(true);
+        if (host()) host()->capture(pickPie, true);  // (the mouse picks the slice also outside the map)
+        pickPie.track(host() ? host()->mouse(pickPie) : pickPie.middle());
+        pickPie.invalidate();
+    }
+    // The ring goes away with no change, and gives back the mouse.
+    void pieClose() {
+        if (pie.shown()) {
+            pie.setVisible(false);
+            if (host()) host()->capture(pie, false);
+        }
+        if (pickPie.shown()) {
+            pickPie.setVisible(false);
+            if (host()) host()->capture(pickPie, false);
+        }
         invalidate();
-        if (h >= 0 && h < int(pie.items.size())) pickUnit(gState, pie.items[size_t(h)], false), invalidateMapView();
+    }
+    // Space is let go: the brush paints with the slice's terrain (none in the middle). `add` (Shift or Ctrl held, as a
+    // click in the palette): it goes into the picks that Spray and Fill use; the terrain in use stays a pick.
+    void pieRelease(bool add = false) {
+        if (pickPie.shown()) {  // (the rings of items: the hot item is the pick, as a click in the palette; a group: no change)
+            pickPie.settle();  // (the slice under the mouse, with no hold)
+            const PickPieNode* n = pickPie.hotNode();
+            const int v = n && n->kids.empty() ? n->value : -1;
+            const std::wstring name = v >= 0 ? n->label : std::wstring();
+            pieClose();
+            if (pickPieStamps) {  // (Custom: the custom terrain is the Brush's, as a click in the Custom list; not when the list changed)
+                const auto& list = stampsList();
+                if (v >= 0 && pieOfStamps() && gState.ed.get() == pickPieMap && size_t(v) < list.size() && widen(list[size_t(v)].name) == name)
+                    stampsUse(list[size_t(v)]), invalidateMapView();
+                return;
+            }
+            if (v >= 0 && gState.mode == pickPieMode && gState.ed.get() == pickPieMap) pickUnit(gState, v, add), invalidateMapView();
+            return;
+        }
+        const int h = pie.hot;
+        pieClose();
+        if (h < 0 || h >= int(pie.items.size())) return;
+        const bool picks = add && !gState.terrainRect;
+        if (picks && pie.items[size_t(h)] == gState.palette) return;  // (the terrain in use: it stays a pick, and the others too)
+        pickUnit(gState, pie.items[size_t(h)], picks);
+        invalidateMapView();
     }
 
     // The menu bar's height; the top tool bar is under it (as the Windows menu and its top bar).
@@ -856,7 +1187,16 @@ struct MainView final : draw::View {
         apply(topBar, barSlot, true);
         apply(rail, L.wsRail, shellHasRail());
         apply(status, L.status, true);
-        apply(gLogPane, L.log, true);
+        {  // the Log, and in a session the chat column right of it (its height)
+            PaneSlot logSlot = L.log, chatSlot = L.log;
+            const bool chat = collabChatShown();
+            if (chat) {
+                const int cw = std::min(int(scale(380)), int(L.log.rc.right - L.log.rc.left) / 2);
+                logSlot.rc.right -= cw, chatSlot.rc.left = logSlot.rc.right;
+            }
+            apply(gLogPane, logSlot, true);
+            apply(collabChatView(), chatSlot, chat);
+        }
         apply(map, L.view, mapWs);
         apply(minimap, L.minimap, L.minimap.visible && mapWs);
         apply(modes, L.modeBar, mapWs);
@@ -877,6 +1217,14 @@ struct MainView final : draw::View {
         noteSlot.rc.top = L.tool.rc.top;
         const bool floated = floatPaletteSync(m, mapWs && noteSlot.placed, tiles, draw::Rect(noteSlot.rc));
         palettePanelsSync();
+        if (gLayersPanel.parent() == this) {  // The Layer List: Map Layers' list in the side bar, also as the other side's list
+            PaneSlot slot = L.palette;
+            bool shown = false;
+            if (gState.mode == Mode::Layers && !floated) slot.rc.top = L.search.rc.top, shown = mapWs;
+            else if (L.palette2.visible && L.secondMode == Mode::Layers) slot = L.palette2, shown = mapWs;
+            else if (L.palette3.visible && L.thirdMode == Mode::Layers) slot = L.palette3, shown = mapWs;
+            apply(gLayersPanel, slot, shown);
+        }
         const bool here = mapWs && !floated;  // (the active mode's panel is in the side bar)
         apply(gToolStripView, L.tool, here);
         const auto side = [this](draw::View& v, const PaneSlot& s, bool shown) {
@@ -889,19 +1237,49 @@ struct MainView final : draw::View {
         const bool tiles2 = !tiles && rectT && L.palette2.visible && L.secondMode == Mode::Terrain;
         const bool tiles3 = !tiles && !tiles2 && rectT && L.palette3.visible && L.thirdMode == Mode::Terrain;
         if (tiles2 || tiles3) gTilesShown = true;
-        side(gTilesDockPanel, tiles2 ? L.palette2 : tiles3 ? L.palette3 : tilesSlot, (tiles && !floated) || tiles2 || tiles3);
-        side(gSearchSdl, L.search, !locs && here && !tiles);
-        side(gViewBtnSdl, L.viewBtn, !locs && here && !tiles);
+        // (the Tiles panel has its own search row: it takes the list's row too)
+        PaneSlot tilesSlot2 = L.palette2, tilesSlot3 = L.palette3;
+        tilesSlot2.rc.top = L.search2.rc.top, tilesSlot3.rc.top = L.search3.rc.top;
+        side(gTilesDockPanel, tiles2 ? tilesSlot2 : tiles3 ? tilesSlot3 : tilesSlot, (tiles && !floated) || tiles2 || tiles3);
+        const bool layersMode = m == Mode::Layers;  // (its list: the Layer List, above)
+        side(gSearchSdl, L.search, !locs && !layersMode && here && !tiles);
+        gSearchSdl.setPlaceholder(paletteSearchCue(m));  // (the mode's: "Search units")
+        side(gViewBtnSdl, L.viewBtn, !locs && !layersMode && here && !tiles);
         sortTipsSdl();
-        side(gSortBtnSdl, L.sortBtn, L.sortBtn.visible && !locs && here && !tiles);
+        side(gSortBtnSdl, L.sortBtn, L.sortBtn.visible && !locs && !layersMode && here && !tiles && m != Mode::Terrain);
+        side(gPieBtnSdl, L.sortBtn, here && !tiles && m == Mode::Terrain);
         side(gLocSortBtnSdl, L.sortBtn, locs && here);
-        side(gPalList, L.palette, !locs && here && !tiles);
+        // Terrain with a terrain selection: the Variations strip under the list (the list keeps at least 96 px).
+        PaneSlot palSlot = L.palette, varSlot = L.palette;
+        const bool listShown = !locs && !layersMode && here && !tiles;
+        const int varH = listShown && m == Mode::Terrain && L.palette.placed
+                             ? std::min(gVariationsView.heightFor(int(L.palette.rc.right - L.palette.rc.left)), std::max(VariationsView::titleH(), int(L.palette.rc.bottom - L.palette.rc.top) - scale(96)))
+                             : 0;
+        if (varH > 0) palSlot.rc.bottom -= varH, varSlot.rc.top = palSlot.rc.bottom;
+        varCanShow = listShown && m == Mode::Terrain && L.palette.placed, varShownH = varH;
+        varW = int(L.palette.rc.right - L.palette.rc.left), varCap = std::max(VariationsView::titleH(), int(L.palette.rc.bottom - L.palette.rc.top) - scale(96));
+        if (varCanShow) gVariationsView.capH = varCap;
+        side(gPalList, palSlot, listShown);
+        side(gVariationsView, varSlot, varH > 0);
         side(gFilterSdl, L.filter, locs && here);
         side(gLocList, L.list, locs && here);
-        apply(gPal2List, L.palette2, L.palette2.visible && mapWs && !tiles2);
+        apply(gPal2List, L.palette2, L.palette2.visible && mapWs && !tiles2 && L.secondMode != Mode::Layers);
+        const auto searchRow = [&](OtherSearchRow& r, const PaneSlot& owner, const PaneSlot& section, const PaneSlot& box, const PaneSlot& view, const PaneSlot& sort, bool shown) {
+            if (shown && owner.visible) r.owner.setValue(panelFresh(dockedPanel(r.mode)).owner);  // (the panel's player, as now)
+            apply(r.owner, owner, shown && owner.visible);
+            apply(r.ownerCatch, owner, shown && owner.visible);
+            apply(r.section, section, shown && section.visible);
+            apply(r.sectionCatch, section, shown && section.visible);
+            apply(r.box, box, shown && box.visible);
+            apply(r.catcher, box, shown && box.visible);
+            apply(r.view, view, shown && view.visible);
+            apply(r.sort, sort, shown && sort.visible);
+        };
+        searchRow(gSearchRow2, L.owner2, L.section2, L.search2, L.view2, L.sort2, mapWs && !tiles2);
+        searchRow(gSearchRow3, L.owner3, L.section3, L.search3, L.view3, L.sort3, mapWs && !tiles3);
         apply(gToolStripView2, L.tool2, L.tool2.visible && mapWs);
         apply(gToolStripView3, L.tool3, L.tool3.visible && mapWs);
-        apply(gPal3List, L.palette3, L.palette3.visible && mapWs && !tiles3);
+        apply(gPal3List, L.palette3, L.palette3.visible && mapWs && !tiles3 && L.thirdMode != Mode::Layers);
         // The workspace area: the registered view of the workspace shown, else the "Not on this system yet" view.
         const auto found = gWorkspaceViews.find(gWorkspace);
         draw::View* wsView = mapWs || found == gWorkspaceViews.end() ? nullptr : found->second;
@@ -959,7 +1337,7 @@ PanelState* sidePanelAt(draw::Point pt) {
     for (PaletteGridView* l : {static_cast<PaletteGridView*>(&gPalList), static_cast<PaletteGridView*>(&gPal2List), static_cast<PaletteGridView*>(&gPal3List)})
         if (in(*l)) return l->state;
     if (in(gTilesDockPanel)) return &dockedPanel(Mode::Terrain);
-    for (draw::View* v : std::initializer_list<draw::View*>{&gSearchSdl, &gViewBtnSdl, &gSortBtnSdl, &gSectionDropSdl, &gOwnerBox})
+    for (draw::View* v : std::initializer_list<draw::View*>{&gSearchSdl, &gViewBtnSdl, &gSortBtnSdl, &gPieBtnSdl, &gSectionDropSdl, &gOwnerBox})
         if (in(*v)) return &dockedPanel(gState.mode);
     if (in(gLocList) || in(gFilterSdl) || in(gLocSortBtnSdl)) return &dockedPanel(Mode::Locations);
     return nullptr;
@@ -1005,16 +1383,18 @@ void sdlPieShot() {
     for (const uint16_t t : p.items) names += (names.empty() ? "" : "; ") + narrow(p.terrainName(t));
     std::printf("pie: terrains %s\n", names.c_str());
 }
-// View > Terrain pie palette: the ring that Space held opens, in Terrain mode, open until a click (on a slice: its
-// terrain; elsewhere: no change) or Esc.
-void sdlPieFromMenu() {
+// View > Pie palette: the ring that Space held opens (Terrain mode's, from a mode with no pie), open until a click (the slice in the
+// mouse's direction, anywhere: its terrain; in the middle: no change), another button or Esc.
+static void sdlPieOpenIn(bool terrain) {
     if (!gRoot || !gState.ed || !gState.ed->isOpen()) return;
     setWorkspace(Workspace::Map);
-    if (gState.mode != Mode::Terrain) setMode(Mode::Terrain);
+    if (gState.mode != Mode::Terrain && (terrain || (gState.mode != Mode::Units && gState.mode != Mode::Doodads && gState.mode != Mode::Sprites))) setMode(Mode::Terrain);
     gRoot->relayout();
     gRoot->pieOpen();
-    if (!gRoot->pie.shown()) setMessage(tr(L"The pie palette has no terrains for this tileset"));
+    if (!gRoot->pieShown() && gState.mode == Mode::Terrain && !MainView::pieOfStamps()) setMessage(tr(L"The pie palette has no terrains for this tileset"));
 }
+void sdlPieFromMenu() { sdlPieOpenIn(false); }
+void sdlTerrainPie() { sdlPieOpenIn(true); }  // (the Terrain palette's pie button: Terrain mode's ring from each mode)
 // The loading view's frame: the window laid out (the view shows while gLoading.on) and painted now, once the work has
 // taken 150 ms (a quick open paints no frame: each waits for the screen).
 void shellLoadingFrame() {
@@ -1028,10 +1408,13 @@ void shellLoadingDone() {
     gRoot->relayout();
     gRoot->invalidate();
 }
+bool sdlPieShown() { return gRoot && gRoot->pieShown(); }
+void sdlVariationsSync() {
+    if (gRoot) gRoot->variationsSync();
+}
 bool sdlPieClickAway() {
-    if (!gRoot || !gRoot->pie.shown()) return false;
-    gRoot->pie.setVisible(false);
-    gRoot->invalidate();
+    if (!gRoot || !gRoot->pieShown()) return false;
+    gRoot->pieClose();
     return true;
 }
 void sdlPieShotRelease() {
@@ -1131,7 +1514,7 @@ void sdlMidPanCheck() {
 void sdlPaletteViewShot(const std::string& spec) {
     std::stringstream in(spec);
     for (std::string w; std::getline(in, w, ',');) {
-        const int id = w == "list" ? ID_PAL_LIST : w == "icons" ? ID_PAL_ICONS : w == "sprites" ? ID_PAL_SPRITES : w == "normal" ? ID_PAL_NORMAL
+        const int id = w == "list" ? ID_PAL_LIST : w == "listsprites" ? ID_PAL_LIST_SPRITES : w == "icons" ? ID_PAL_ICONS : w == "sprites" ? ID_PAL_SPRITES : w == "normal" ? ID_PAL_NORMAL
                                                                                                   : w == "large" ? ID_PAL_LARGE : w == "xlarge" ? ID_PAL_XLARGE
                        : w == "category" ? ID_PAL_SORT_CATEGORY : w == "name" ? ID_PAL_SORT_NAME : w == "number" ? ID_PAL_SORT_NUMBER
                        : w == "tier" ? ID_PAL_SORT_TIER : w == "name-down" ? ID_PAL_SORT_NAME_DOWN : w == "number-down" ? ID_PAL_SORT_NUMBER_DOWN : 0;
@@ -1160,6 +1543,9 @@ void drawMapOfRoot(SDL_GPUCommandBuffer* cmd) {
     if (gCenterUnitPending >= 0 && w > 0 && h > 0) unitsListCenter(gCenterUnitPending), gCenterUnitPending = -1;
     simFrame();  // (a live game: its frames for the time that went by)
     gRoot->map.panStep();  // (Options > Middle mouse click and hold > Pan map: the map moves toward the mouse)
+    if (gRoot->pickPie.shown() && gRoot->pickPie.openness() < 1) gRoot->pickPie.invalidate();  // (the rings come up: the next frame)
+    // (the mouse rests on another group: it takes over at the hold's end, and frames come until then)
+    if (gRoot->pickPie.shown() && gRoot->pickPie.holding()) gRoot->pickPie.rest(), gState.dirty = true;
     // (the other workspaces hide the map: no frame; nor when only other views paint, as a hover over the side bar or
     // a palette window: SdlHost::paintsNow)
     if (gWorkspace == Workspace::Map && (!gHost || gHost->paintsNow(gRoot->map))) drawMapFrame(cmd, w, h);
