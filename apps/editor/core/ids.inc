@@ -96,7 +96,7 @@ enum : int {
     ID_TERRAIN_KIND_NEXT = 977,  // Ctrl+Alt+T: Terrain mode's Isometric, Rectangle, Tile, Custom, each in turn
     ID_TERRAIN_KIND = 1130,  // + the place in the tool strip: Mode > Terrain tools > Isometric, Rectangle, Tile, Custom (Ctrl+Alt+1 to 4)
     ID_SHAPE_KEY = 1140,  // + the tool of the keys I, O, P, X, E, H, J, W, K, M, N, Shift+N, C, Shift+C, Z, Shift+Z, Shift+F: Line, Contour, Polygon (core/terrain_shapes.inc), Jumble; Erase (every mode); Bridge, Ramp; the Fog of war
-    ID_MIRROR_KEY = 1120,  // + n: the tool strip's symmetry: 0 none (Alt+0), 1 left and right (Alt+1), 2 top and bottom, 3 the line from top left to bottom right, 4 the line from top right to bottom left
+    ID_MIRROR_KEY = 1120,  // + n: the tool strip's symmetry: 0 none (Alt+0), 1 left and right (Alt+1), 2 top and bottom, 3 the line from top left to bottom right, 4 the line from top right to bottom left, 5 and 6 the 2:1 lines (Alt+5, Alt+6)
     ID_VIEW_RANGES = 975,  // View > Ranges > All ranges (of the selected units: GitHub feedback #109)
     ID_GO_TRIGGERS = 1100, ID_GO_BRIEFING, ID_GO_PROPS, ID_GO_ASSETS, ID_GO_DATA,  // Ctrl+Shift+T, B, Enter, A, D: the tab's page or workspace
     ID_VIEW_RANGEKIND = 1090,  // + the kind (modes.inc: kRangeKinds): View > Ranges > Sight, Target acquisition, ...
@@ -107,7 +107,7 @@ enum : int {
     ID_LAYER_CREEP = 989,  // View > Modes > Creep (the start creep of the map's Zerg buildings: core/creep_layer.inc)
     ID_LAYER_PROTECTED = 1048,  // View > Modes > Protected terrain (the tiles no terrain edit changes: core/protected_layer.inc)
     ID_LAYER_REVEALERS = 988,  // View > Modes > Map revealers (the map's Map Revealer units: drawn and picked, or not)
-    ID_MEASURE_AREA = 1400, ID_MEASURE_AREA_ALL, ID_MEASURE_AREA_WALK, ID_MEASURE_AREA_BUILD, ID_MEASURE_AREA_CLEAR,
+    ID_MEASURE_AREA = 1500, ID_MEASURE_AREA_ALL, ID_MEASURE_AREA_WALK, ID_MEASURE_AREA_BUILD, ID_MEASURE_AREA_CLEAR,
     ID_REVEAL_PLACE = 1050, ID_REVEAL_REMOVE,  // Tools > Place map revealers, Remove all map revealers (Discord feedback #125)
     ID_SIM_MINING = 1070, ID_SIM_COMBAT,  // Tools > Simulate mining, Simulate combat (experimental: STARDRAFT_SIMULATION)
     ID_SIM_RUSH = 1072,                   // Tools > Simulate rush distance (experimental: STARDRAFT_SIMULATION)
