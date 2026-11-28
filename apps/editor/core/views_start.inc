@@ -330,7 +330,7 @@ public:
             const int left = r.left + scale(12), right = r.right - scale(12), ty = r.top + imageH + scale(8);
             c.text({left, ty, right, ty + scale(20)}, it.path.filename().wstring(), kText, kMiddle | kEllipsis);
             const std::wstring details = it.project ? L"EUD project" : previewDetails ? previewDetails(it.path) : L"StarCraft map";
-            const draw::Font of = c.setFont(smallFont(c));
+            const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
             c.text({left, ty + scale(21), right, ty + scale(36)}, details, kDim, kMiddle | kEllipsis);
             c.text({left, ty + scale(37), right, ty + scale(52)}, it.date.empty() ? L"Not found" : it.date,
                    it.date.empty() ? kWarn : kDim, kMiddle | kEllipsis);
