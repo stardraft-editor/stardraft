@@ -107,7 +107,7 @@ bool areaMeasureCommand(int id) {
     else if (id == ID_MEASURE_AREA) {
         areaMeasureBegin();
         if (gShowAreaMeasurePanel) gShowAreaMeasurePanel();
-        setMessage(L"Area tool: click outline corners, then Finish. Mark or erase tiles with separate strokes.");
+        setMessage(L"Area tool: click outline corners, then Finish. Mark or remove tiles with separate strokes.");
     } else gAreaMeasure.mode = id - ID_MEASURE_AREA_ALL;
     areaMeasureChanged();
     return true;
