@@ -201,6 +201,7 @@ bool areaMeasureKey(draw::Key key) {
     areaMeasureChanged();
     return true;
 }
+float mapTextScale();
 void areaMeasureScene(render::Scene& s) {
     if (!areaMeasureCurrent()) return;
     areaMeasureRecount();
