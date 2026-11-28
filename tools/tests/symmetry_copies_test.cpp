@@ -8,6 +8,8 @@
 using namespace stardraft;
 int main() {
     assert(copyTransforms(0, 16, true, true).size() == 32);
+    assert(copyTransforms(0, 64).size() == 64);
+    assert(copyTransforms(0, 64, true, true).size() == 128);
     assert(copyTransforms(15, 15, true, true, true).size() == 34);
     assert(copyTransforms(0, 1, true, false, true).size() == 2);
     assert(copyTransforms(0, 3, false, false, true).size() == 6);
@@ -17,7 +19,7 @@ int main() {
             for (bool direct : {false, true})
                 for (bool reflected : {false, true}) {
                     const auto copies = copyTransforms(mirrors, turns, direct, reflected, true);
-                    assert(copies.front().key() == CopyTransform{}.key() && copies.size() <= 64);
+                    assert(copies.front().key() == CopyTransform{}.key() && copies.size() <= 128);
                     std::set<std::string> keys;
                     for (const auto& t : copies) {
                         assert(keys.insert(t.key()).second);
@@ -38,6 +40,6 @@ int main() {
     assert(old.choices.size() == 1 && !old.choices.front().enabled && old.choices.front().terrain == 7);
     assert(readCopyOptions("3;1;13;64;2;0").choices.empty());
     assert(readCopyOptions("3;1;13;64;1").choices.empty());
-    std::puts("Symmetry composer: 16 rotations, reflected rotations, opposite copies, direct unions, bounds, stable keys and v2/v3 "
+    std::puts("Symmetry composer: 64 rotations, reflected rotations, opposite copies, direct unions, bounds, stable keys and v2/v3 "
               "settings passed");
 }
