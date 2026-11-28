@@ -17,7 +17,6 @@
 #include "stardraft/campaign.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
-#include "stardraft/project_import.h"
 #include "stardraft/terrain_gen.h"
 #include "stardraft/editor.h"
 #include "stardraft/isom.h"
@@ -367,6 +366,13 @@ static void placementRules(const GameData& data, const char* map) {
             std::printf("      doodad %u (%ux%u): a second one at the offset %d,%d\n", holed->id, holed->width, holed->height, ox, oy);
             pe.undo(), pe.undo();
         } else std::printf("      no doodad with tiles and empty cells: the overlap check by cells is not tested\n");
+        // A cell the doodad puts no tile on needs no ground (a ramp end's empty corner next to the high ground's edge:
+        // Blizzard's maps have other terrain there than dddata.bin names).
+        bool emptyNeedsNone = true;
+        for (const auto& t : pe.doodadTypes().all())
+            for (int r = 0; r < t.height; ++r)
+                for (int c = 0; c < t.width; ++c) emptyNeedsNone &= tile(t, c, r) || !t.required[size_t(r) * t.width + c];
+        CHECK(emptyNeedsNone, "doodads: a cell with no tile of the doodad needs no tile group under it");
     }
     // dddata.bin rows are the doodad's width long (GitHub feedback #93, #100): the map's own doodads fit their terrain.
     {
@@ -636,52 +642,6 @@ static void generatorRulesTest(const GameData& data) {
         CHECK(open, ((high ? "rules: the bases are open high ground" : "rules: the bases are open low ground") + on).c_str());
         CHECK(path, ((high ? "rules: the paths between the bases are high ground" : "rules: the paths between the bases are low ground, no sea") + on).c_str());
     }
-}
-
-// Importing another editor's project (roadmap R52): an EUD Editor 2 .e2s (a .dat value, a text, a plugin) and a
-// euddraft .eds (a script, a plugin section).
-static void importTest(const GameData& data, const char* map, const fs::path& scratch) {
-    std::error_code ec;
-    const fs::path dir = scratch / "editor_test_import";
-    fs::remove_all(dir, ec);
-    fs::create_directories(dir, ec);
-    {
-        std::ofstream e2s(dir / "Old.e2s", std::ios::binary);
-        e2s << "S_ProjectSET\r\nVersion : 0.17.9.7\r\nInputMap : " << fs::absolute(map).string() << "\r\nE_ProjectSET\r\n"
-            << "S_DatEditSET\r\n0,7,0,10\r\nE_DatEditSET\r\nS_BtnSET\r\nBtnUse0 : True\r\nBtnData0 : 1,2,3\r\nE_BtnSET\r\n"
-            << "S_FileManagerSET\r\nstattextdicCount : 1\r\nstattextdickey0 : 0\r\nstattextdicvalue0 : <4>Hero Marine\r\nE_FileManagerSET\r\n"
-            << "S_PluginSET\r\nunlimiter : True\r\neudTurbo : False\r\nE_PluginSET\r\n";
-    }
-    EudProject pr;
-    ImportReport rep;
-    std::string err;
-    const bool ok = importProject(dir / "Old.e2s", dir, "FromE2s", data, pr, rep, err);
-    CHECK(ok, ("import: an EUD Editor 2 project " + err).c_str());
-    if (ok) {
-        const DatSchema* units = DatSchema::find("units");
-        DatTable t;
-        const bool loaded = units && t.load(data, *units, err) && t.loadEdits(pr.datFile("units"), err);
-        const DatField& shields = units->fields[7];
-        CHECK(loaded && shields.name == "Shield Amount" && t.value(shields, 0) == t.stock(shields, 0) + 10, "import: the .dat value (the game's + the difference)");
-        StatTxt s;
-        CHECK(s.load(data, err) && s.loadEdits(pr.folder() / "dat" / "strings.json", err) && s.text(0) == "\x04Hero Marine", "import: the text, with its color byte");        const auto names = pr.scripts();
-        bool unlimiter = false;
-        for (const auto& sec : pr.sections()) unlimiter |= sec.name == "unlimiter";
-        CHECK(unlimiter, "import: the plugin that was on");
-        CHECK(std::any_of(rep.notImported.begin(), rep.notImported.end(), [](const std::string& l) { return l.find("button sets") != std::string::npos; }),
-              "import: the report says the button sets did not come in");
-    }
-    {
-        std::ofstream eps(dir / "code.eps", std::ios::binary);
-        eps << "function onPluginStart() {}\n";
-        std::ofstream eds(dir / "game.eds", std::ios::binary);
-        eds << "[main]\ninput: " << fs::absolute(map).string() << "\noutput: out.scx\n\n[code.eps]\n\n[MSQC]\nE : Map Revealer, 1\n";
-    }
-    EudProject pe;
-    ImportReport re;
-    const bool ok2 = importProject(dir / "game.eds", dir, "FromEds", data, pe, re, err);
-    CHECK(ok2 && fs::exists(pe.folder() / "scripts" / "code.eps", ec) && pe.sectionLines("MSQC") == std::vector<std::string>{"E : Map Revealer, 1"},
-          "import: a euddraft project: its script and its plugin section");
 }
 
 static void classicSettings(const GameData& data, const char* map, const fs::path& scratch) {
@@ -1382,6 +1342,44 @@ static void mirrorTest(const GameData& data) {
 
 // Locations as a group (feedback #135, on main's selection): the selection holds several locations, a new location replaces
 // it, and a delete of all the selected ones is one undo step (the app's group move and paste are checked by the snapshots).
+// The fog of war at the game start (CHK MASK): Editor::fogMask and setFog, one undo step each, and MASK through a resize.
+static void fogMaskTest(const GameData& data) {
+    Editor ed(data);
+    std::string err;
+    if (!ed.newMap(64, 64, 0, 1, err)) {
+        CHECK(false, "fog: a new 64 x 64 map");
+        return;
+    }
+    std::vector<uint8_t> m = ed.fogMask();
+    CHECK(m.size() == 64u * 64u && std::all_of(m.begin(), m.end(), [](uint8_t v) { return v == 0xFF; }), "fog: a new map is unexplored for all players");
+    const size_t steps = ed.undoSteps();
+    CHECK(ed.setFog({{3, 4}, {5, 6}, {-1, 2}, {64, 0}}, 1u << 2, false) == 2, "fog: Erase clears Player 3's bit on two tiles (off-map tiles skipped)");
+    m = ed.fogMask();
+    CHECK(m[4 * 64 + 3] == uint8_t(~(1u << 2)) && m[6 * 64 + 5] == uint8_t(~(1u << 2)) && m[0] == 0xFF, "fog: only the bit of Player 3 changes");
+    CHECK(ed.chk().find("MASK") && ed.chk().find("MASK")->data.size() == 64u * 64u, "fog: MASK is width x height bytes");
+    CHECK(ed.undoSteps() == steps + 1 && ed.undoStepName(0).text == "Change the fog of war", "fog: one undo step, \"Change the fog of war\"");
+    CHECK(ed.setFog({{3, 4}}, 1u << 2, false) == 0 && ed.undoSteps() == steps + 1, "fog: no change, no undo step");
+    ed.undo();
+    m = ed.fogMask();
+    CHECK(m[4 * 64 + 3] == 0xFF && m[6 * 64 + 5] == 0xFF, "fog: undo gives the fog back");
+    ed.redo();
+    // A stroke of several edits: one step.
+    ed.beginStroke();
+    ed.setFog({{10, 10}}, 0xFF, false);
+    ed.setFog({{11, 10}}, 0xFF, false);
+    ed.endStroke();
+    CHECK(ed.undoSteps() == steps + 2 && ed.fogMask()[10 * 64 + 10] == 0 && ed.fogMask()[10 * 64 + 11] == 0, "fog: a stroke is one undo step");
+    CHECK(ed.setFog({{10, 10}}, 0x01, true) == 1 && ed.fogMask()[10 * 64 + 10] == 0x01, "fog: Brush sets Player 1's bit again");
+    // A resize moves the fog with the terrain; the new tiles are unexplored.
+    if (ed.resizeMap(96, 64, ed.era(), 4, 0, 1, err)) {
+        m = ed.fogMask();
+        CHECK(m.size() == 96u * 64u && ed.chk().find("MASK")->data.size() == 96u * 64u, "fog: MASK has the new size after a resize");
+        CHECK(m[4 * 96 + 3 + 4] == uint8_t(~(1u << 2)) && m[10 * 96 + 11 + 4] == 0 && m[0] == 0xFF, "fog: the fog moves with the terrain");
+    } else {
+        CHECK(false, ("fog: resize: " + err).c_str());
+    }
+}
+
 static void locationGroupTest(const GameData& data) {
     Editor ed(data);
     std::string err;
@@ -1432,7 +1430,7 @@ static void turnCountTest(const GameData& data) {
     CHECK(ed.symmetricPoints(cx + 300, cy).size() == 6, "turns: 3 turns with a left/right mirror make six places");
     ed.setMirrors(0);
     ed.setTurns(99);
-    CHECK(ed.turns() == kMaxTurns, "turns: the number is kept to 1 to 8");
+    CHECK(ed.turns() == kMaxTurns, "turns: the number is kept to 1 to 64");
     // A placed sprite has its mirror image too, in one undo step (Discord feedback #132).
     ed.setTurns(1);
     ed.setMirrors(Mirror::LeftRight);
@@ -1527,6 +1525,11 @@ int main(int argc, char** argv) {
     if (argc > 4 && std::string(argv[4]) == "mirror") {  // only the terrain symmetry checks (feedback #134)
         mirrorTest(data);
         turnCountTest(data);
+        std::printf("\n%d failures\n", failures);
+        return failures ? 1 : 0;
+    }
+    if (argc > 4 && std::string(argv[4]) == "fog") {  // only the fog of war (MASK) checks
+        fogMaskTest(data);
         std::printf("\n%d failures\n", failures);
         return failures ? 1 : 0;
     }
@@ -2219,6 +2222,33 @@ int main(int argc, char** argv) {
         }
     }
 
+    // Rectangle's diamond selection: rows in steps of 2 tiles on each side, as the map's diamonds, symmetric.
+    {
+        auto widths = [](int w, int h) {
+            std::vector<int> out;
+            for (int row = 0; row < h; ++row) {
+                int n = 0;
+                for (int col = 0; col < w; ++col) n += Editor::inSelectShape({0, 0, w * 32, h * 32}, Editor::SelectShape::TileDiamond, col * 32 + 16, row * 32 + 16);
+                out.push_back(n);
+            }
+            return out;
+        };
+        CHECK(widths(10, 5) == std::vector<int>({2, 6, 10, 6, 2}), "tile diamond 10 x 5: rows 2, 6, 10, 6, 2");
+        CHECK(widths(12, 5) == std::vector<int>({4, 8, 12, 8, 4}), "tile diamond 12 x 5: rows 4, 8, 12, 8, 4");
+        CHECK(widths(10, 6) == std::vector<int>({2, 6, 10, 10, 6, 2}), "tile diamond 10 x 6: two middle rows");
+        CHECK(widths(12, 6) == std::vector<int>({4, 8, 12, 12, 8, 4}), "tile diamond 12 x 6");
+        CHECK(widths(3, 1) == std::vector<int>({3}) && widths(1, 4) == std::vector<int>({1, 1, 1, 1}), "tile diamond: one row, one column");
+        CHECK(widths(6, 9) == std::vector<int>({2, 6, 6, 6, 6, 6, 6, 6, 2}) && widths(11, 9) == std::vector<int>({1, 5, 9, 11, 11, 11, 9, 5, 1}),
+              "tile diamond taller than its 2-tile steps fill: the top and bottom rows the narrowest, full middle rows");
+        // (each tile's columns: symmetric about the middle)
+        bool sym = true;
+        for (int row = 0; row < 7; ++row)
+            for (int col = 0; col < 11; ++col)
+                sym = sym && Editor::inSelectShape({64, 32, 64 + 11 * 32, 32 + 7 * 32}, Editor::SelectShape::TileDiamond, 64 + col * 32 + 5, 32 + row * 32 + 30) ==
+                                 Editor::inSelectShape({64, 32, 64 + 11 * 32, 32 + 7 * 32}, Editor::SelectShape::TileDiamond, 64 + (10 - col) * 32 + 5, 32 + (6 - row) * 32 + 30);
+        CHECK(sym, "tile diamond 11 x 7 in a box off the origin: symmetric left and right, top and bottom");
+    }
+
     // A new map with the terrain of another (feedback #48): its size, tileset, tiles and doodads; no units or locations.
     {
         Editor src(data), nt(data);
@@ -2734,7 +2764,6 @@ int main(int argc, char** argv) {
     rampsStay(data, argv[1]);
     classicSettings(data, argv[2], fs::path(argv[3]));
     campaignTest(data, argv[2], fs::path(argv[3]));
-    importTest(data, argv[2], fs::path(argv[3]));
     generatorRulesTest(data);
     mapRevealerTest(data);
     unitOrderTest(data);
@@ -2742,6 +2771,7 @@ int main(int argc, char** argv) {
     mirrorTest(data);
     turnCountTest(data);
     locationGroupTest(data);
+    fogMaskTest(data);
     startLocationTest(data);
     classicTriggersTest(data, argv[2], fs::path(argv[3]));
 

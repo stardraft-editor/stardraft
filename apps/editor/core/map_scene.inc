@@ -1,6 +1,6 @@
 // The map's scene (portable, core.inc; moved from main.cpp's buildScene and tiles_view.inc): what the renderer draws on
 // the terrain each frame. The grid (View > Show grid, Grid size), the pathing overlays, the doodads' overlays and the
-// sprites (View > Layers), the units with their overlays, shadows, add-on connectors, turrets and idle animations (the
+// sprites (View > Modes), the units with their overlays, shadows, add-on connectors, turrets and idle animations (the
 // game's ticks: advanceAnims), a moved selection in red where it does not fit, the locations with their names, the
 // selection circles, the terrain selection, the ranges (View > Show ranges), the symmetry axes, the paste ghosts, the
 // unit, sprite or doodad to place (the doodad's tiles: ghostTiles, the renderer's terrain preview), the Rectangle mode's
@@ -12,7 +12,7 @@ void dataLoadForProject();
 void applyProjectGraphics(UnitSprites& sp);  // the project's graphics edits on `sp` (core/project_build.inc)
 int gUnitGraphics = 0;  // changes when syncMapUnitGraphics gives the map other unit graphics
 
-// View > Layers: the terrain the renderer gets when a layer is off: no terrain (black), or the terrain without the
+// View > Modes: the terrain the renderer gets when a layer is off: no terrain (black), or the terrain without the
 // doodads' tiles (StarEdit's copy, TILE); with the start creep's tiles (Creep: core/creep_layer.inc).
 TerrainLayer terrainWithLayers(const Editor& ed) {
     TerrainLayer t = !gLayers.terrain || gLayers.doodads ? ed.terrain()
@@ -62,53 +62,72 @@ std::string wrapLocationName(const std::string& name, float w, float h) {
     return out;
 }
 
-// A location's name as the map shows it: in lines that fit in w x h screen pixels with Options > Locations > Wrap names
-// (wrapLocationName), and its size in screen pixels. Kept for each location until its name, its size or the map font's
-// size changes (the wrap measures each word).
-struct LocationLabel {
-    std::string raw;  // (the name as the map has it)
-    bool wrap = false;
-    float w = 0, h = 0, unit = 0;
-    std::string text;
-    float width = 0, height = 0;
+// A location's name on the map: its place (map pixels), and with Options > Locations > Wrap names the box (screen
+// pixels) its lines fit in. Made with the scene (buildScene), painted by mapTextPaint in the UI font, the same size at
+// each zoom.
+struct MapText {
+    float x = 0, y = 0;
+    int w = 0, h = 0;  // (0: one line, as long as the name)
+    std::wstring text;
+    bool dim = false;  // (not the Locations layer: less bright)
 };
-const LocationLabel& locationLabel(int i, const std::string& raw, bool wrap, float w, float h) {
-    static std::vector<LocationLabel> labels;
-    if (i < 0) i = 0;
-    if (labels.size() <= size_t(i)) labels.resize(size_t(i) + 1);
-    LocationLabel& l = labels[size_t(i)];
-    const float unit = mapTextScale();
-    if (!l.raw.empty() && l.raw == raw && l.wrap == wrap && l.unit == unit && (!wrap || (l.w == w && l.h == h))) return l;
-    l.raw = raw, l.wrap = wrap, l.w = w, l.h = h, l.unit = unit;
-    l.text = narrow(widen(raw));
-    if (wrap) l.text = wrapLocationName(l.text, w, h);
-    int widest = 0, lines = 0;
-    for (size_t from = 0;; ++lines) {
-        const size_t to = l.text.find('\n', from);
-        widest = std::max(widest, render::textWidth(l.text.substr(from, to == std::string::npos ? std::string::npos : to - from)));
-        if (to == std::string::npos) break;
-        from = to + 1;
+std::vector<MapText> gMapTexts;
+
+draw::Rect gameViewClip(draw::Rect view);  // (below)
+// The names on the map view `view`: white with a shadow. A wrapped name: words go to the next line, and the lines and
+// words that do not fit in the location are cut.
+void mapTextPaint(draw::Canvas& c, draw::Rect view) {
+    if (gMapTexts.empty()) return;
+    const AppState& app = shellState();
+    const draw::Rect clip = gameViewClip(view);  // (View > In-game view: no names on the black bars)
+    const auto old = c.setFont(c.font({draw::Face::Ui, scale(13)}));
+    const int lineH = c.metrics().height, in = scale(3);
+    c.pushClip(clip);
+    for (const MapText& t : gMapTexts) {
+        draw::Rect r;
+        r.left = view.left + int(std::lround((t.x - app.camX) * app.zoom)) + in;
+        r.top = view.top + int(std::lround((t.y - app.camY) * app.zoom)) + in;
+        const bool wrap = t.w > 0;
+        r.right = r.left + (wrap ? t.w : c.measure(t.text) + 1);
+        r.bottom = r.top + (wrap ? std::max(1, t.h / lineH) * lineH : lineH);
+        if (r.right + 1 <= clip.left || r.left >= clip.right || r.bottom + 1 <= clip.top || r.top >= clip.bottom) continue;
+        const unsigned flags = wrap ? unsigned(draw::kWrap) : 0u;
+        if (wrap) c.pushClip({r.left, r.top, r.right + 1, r.bottom + 1});
+        c.text({r.left + 1, r.top + 1, r.right + 1, r.bottom + 1}, t.text, draw::rgb(0, 0, 0), flags);  // the shadow
+        c.text(r, t.text, t.dim ? draw::rgb(205, 208, 212) : draw::rgb(255, 255, 255), flags);
+        if (wrap) c.popClip();
     }
-    l.width = float(widest) * unit, l.height = float(lines + 1) * 12 * unit;
-    return l;
+    c.popClip();
+    c.setFont(old);
 }
 
 uint32_t playerRgba(int owner, uint8_t alpha) {
     AppState& app = shellState();
-    // Players 1-8 in the map's own colors (Map properties > Players and forces).
-    if (app.ed && app.ed->isOpen() && owner >= 0 && owner < 8) {
+    // Players 1-8 in the map's own colors (Map properties > Players and forces), and on a Hyperion map all its players
+    // (but the neutral player).
+    if (app.ed && app.ed->isOpen() && owner >= 0 && owner < Editor::kMaxPlayerSlots && owner != 11) {
         static const void* cachedFor = nullptr;
         static uint64_t cachedRev = ~0ull;
-        static uint32_t cached[8] = {};
+        static uint32_t cached[Editor::kMaxPlayerSlots] = {};
+        static int cachedCount = 0;
         if (cachedFor != app.ed.get() || cachedRev != uint64_t(app.ed->revision())) {
-            for (int p = 0; p < 8; ++p) cached[p] = app.ed->playerRgb(p);
+            cachedCount = app.ed->hyperionPlayers() ? app.ed->playerSlots() : 8;
+            for (int p = 0; p < cachedCount; ++p) cached[p] = app.ed->playerRgb(p);
             cachedFor = app.ed.get(), cachedRev = uint64_t(app.ed->revision());
         }
-        return cached[owner] << 8 | alpha;
+        if (owner < cachedCount) return cached[owner] << 8 | alpha;
     }
     static const uint32_t rgb[12] = {0xF40404, 0x0C48CC, 0x2CB494, 0x88409C, 0xF88C14, 0x703014,
                                      0xCCE0D0, 0xFCFC38, 0x088008, 0xFCFC7C, 0xECC4B0, 0x4068D4};
     return (rgb[std::clamp(owner, 0, 11)] << 8) | alpha;
+}
+
+// The owner a picture is drawn for (its team color, playerRgba): a Hyperion map's player as it is; past the 12 players
+// of other maps (a Cosmonarchy map's owners to 249), the neutral player's.
+uint8_t drawOwner(int owner) {
+    const AppState& app = shellState();
+    if (owner > 11 && app.ed && app.ed->isOpen() && app.ed->hyperionPlayers() && owner < app.ed->playerSlots()) return uint8_t(owner);
+    return uint8_t(std::min(owner, 11));
 }
 
 // One image plus the overlays its iscript puts underneath it (shadows).
@@ -293,7 +312,7 @@ void addUnitSprites(render::Scene& s, const Unit& u, float dx, float dy, float a
         d.frame = std::min(f, n - 1), d.flip = false;
     }
     d.x = u.x + dx, d.y = u.y + dy;
-    d.owner = uint8_t(std::min<int>(u.owner, 11));
+    d.owner = drawOwner(u.owner);
     d.alpha = alpha;
     d.air = t.is(UnitFlag::Flyer) && !t.is(UnitFlag::Building);
     d.tintRed = red;
@@ -399,7 +418,9 @@ std::vector<std::pair<int, uint16_t>> ghostTiles;  // doodad preview tiles, set 
 void syncMapUnitGraphics();
 void rangesScene(render::Scene& s, float dx = 0, float dy = 0);
 void addFogLayer(render::Scene& s);
+void fogScene(render::Scene& s, float wx, float wy);  // (the Fog of war tool: its brush or box; core/fog_layer.inc)
 void addResourceZones(render::Scene& s);
+void addPsiPower(render::Scene& s);  // (core/psi_power.inc)
 void tilesScene(render::Scene& s, float wx, float wy);
 
 // The units' paste ghost with the mouse at (wx, wy) in the map: each copied unit (and its symmetric copies) where a click
@@ -423,59 +444,75 @@ std::vector<PasteGhostUnit> unitPasteGhost(float wx, float wy) {
 }
 
 // The terrain selection (the copy area; while it is made: to the mouse at wx, wy): its outline. Returns the number of
-// lines (the tests read it).
+// lines (the tests read it). Isometric: the outline of the diamonds that Ctrl+C copies, whatever made the selection
+// (Select in each shape, Shift and Ctrl, the Lasso, the Magic wand); Rectangle: the outline of the selected tiles.
 size_t terrainSelScene(render::Scene& s, float wx, float wy) {
     AppState& app = shellState();
     Editor& ed = *app.ed;
     const bool dragging = app.mode == Mode::Terrain && app.drag == Drag::TerrainSelect;
     const size_t from = s.rects.size();
+    if (app.drag == Drag::TerrainMove) return 0;  // (Move: its own outline, where the selection goes)
+    if (!gVarPreview.empty() || gVarStripHover) return 0;  // (the mouse over the side bar's Variations: the tiles show with no outline over them)
+    const bool iso = !app.terrainRect;
+    constexpr uint32_t kSelLine = 0xFFD040FFu, kSelLineFaint = 0xFFD04070u;
+    // Isometric while dragging: the shape exactly from the press to the mouse (bright), over what it selects (faint, as
+    // it is once the button is up)
+    auto exactShape = [&](uint32_t rgba) {
+        const float x0 = std::min(app.dragWX, wx), x1 = std::max(app.dragWX, wx), y0 = std::min(app.dragWY, wy), y1 = std::max(app.dragWY, wy);
+        const float mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+        auto line = [&](float ax, float ay, float bx, float by) {
+            render::RectDraw l;
+            l.x0 = ax, l.y0 = ay, l.x1 = bx, l.y1 = by, l.rgba = rgba, l.thickness = 2, l.line = true;
+            s.rects.push_back(l);
+        };
+        if (selectShape() == Editor::SelectShape::Rect) {
+            line(x0, y0, x1, y0), line(x1, y0, x1, y1), line(x1, y1, x0, y1), line(x0, y1, x0, y0);
+        } else if (selectShape() == Editor::SelectShape::Ellipse) {
+            const float rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;
+            const int n = std::clamp(int(6.2831853f * std::max(rx, ry) * app.zoom / 4), 24, 360);
+            for (int k = 0; k < n; ++k) {
+                const float a0 = k * 6.2831853f / n, a1 = (k + 1) * 6.2831853f / n;
+                line(mx + rx * std::cos(a0), my + ry * std::sin(a0), mx + rx * std::cos(a1), my + ry * std::sin(a1));
+            }
+        } else {  // the diamond in the box (its points at the middle of its sides)
+            line(mx, y0, x1, my), line(x1, my, mx, y1), line(mx, y1, x0, my), line(x0, my, mx, y0);
+        }
+    };
     const bool combining = dragging && app.terrainSelOp;  // Shift or Ctrl: the selection and the drag's box
-    if (app.mode == Mode::Terrain && app.hasTerrainSel && (combining || (!dragging && !app.terrainSelMask.empty()))) {
-        tileOutline(s, terrainSelTiles(), 0xFFD040FFu);  // the outline of the selected tiles (any shape, in parts)
-        if (!combining) return s.rects.size() - from;
-    }
-    if (combining) {  // the drag's box: green adds, red takes out
-        outline(s, terrainSelectRect(wx, wy), app.terrainSelOp == 1 ? 0x40FF40FFu : 0xFF5050FFu, 1.5f);
+    if (combining) {  // the drag's part: green adds, red takes out
+        const Rect r = terrainSelectRect(wx, wy);
+        const bool add = app.terrainSelOp == 1;
+        const uint32_t op = add ? 0x40FF40FFu : 0xFF5050FFu, opFaint = add ? 0x40FF4090u : 0xFF505090u;
+        if (iso) {  // the result as the release makes it, the diamonds of the part, and the part's shape as dragged
+            diamondOutline(s, isomTileCorners(ed, terrainSelCombined(r, add)), kSelLine);
+            diamondOutline(s, isomTileCorners(ed, terrainShapeTiles(r)), opFaint);
+            exactShape(op);
+        } else {
+            if (app.hasTerrainSel) tileOutline(s, terrainSelTiles(), kSelLine);  // the outline of the selected tiles (any shape, in parts)
+            if (selectShape() == Editor::SelectShape::Rect) outline(s, r, op, 1.5f);
+            else tileOutline(s, terrainShapeTiles(r), op);
+        }
         return s.rects.size() - from;
     }
-    if (dragging || (app.mode == Mode::Terrain && app.hasTerrainSel)) {
-        const Rect r = dragging ? terrainSelectRect(wx, wy) : app.terrainSel;
-        // Isometric while dragging: the shape exactly from the press to the mouse (bright), over what it selects (faint,
-        // as it is once the button is up)
-        const bool exact = dragging && !app.terrainRect;
-        const uint32_t col = exact ? 0xFFD04070u : 0xFFD040FFu;
-        if (exact) {
-            const float x0 = std::min(app.dragWX, wx), x1 = std::max(app.dragWX, wx), y0 = std::min(app.dragWY, wy), y1 = std::max(app.dragWY, wy);
-            const float mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-            auto line = [&](float ax, float ay, float bx, float by) {
-                render::RectDraw l;
-                l.x0 = ax, l.y0 = ay, l.x1 = bx, l.y1 = by, l.rgba = 0xFFD040FFu, l.thickness = 2, l.line = true;
-                s.rects.push_back(l);
-            };
-            if (selectShape() == Editor::SelectShape::Rect) {
-                line(x0, y0, x1, y0), line(x1, y0, x1, y1), line(x1, y1, x0, y1), line(x0, y1, x0, y0);
-            } else if (selectShape() == Editor::SelectShape::Ellipse) {
-                const float rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;
-                const int n = std::clamp(int(6.2831853f * std::max(rx, ry) * app.zoom / 4), 24, 360);
-                for (int k = 0; k < n; ++k) {
-                    const float a0 = k * 6.2831853f / n, a1 = (k + 1) * 6.2831853f / n;
-                    line(mx + rx * std::cos(a0), my + ry * std::sin(a0), mx + rx * std::cos(a1), my + ry * std::sin(a1));
-                }
-            } else {  // the diamond in the box (its points at the middle of its sides)
-                line(mx, y0, x1, my), line(x1, my, mx, y1), line(mx, y1, x0, my), line(x0, my, mx, y0);
-            }
+    if (app.mode != Mode::Terrain || !(dragging || app.hasTerrainSel)) return 0;
+    if (!dragging && !app.terrainSelMask.empty()) {  // a selection of any form (Shift, Ctrl, the Lasso, the Magic wand)
+        if (iso) {
+            const auto corners = ed.copyCorners(app.terrainSel, Editor::SelectShape::Rect, [](int x, int y) { return terrainSelHas(x, y); });
+            diamondOutline(s, std::set<std::pair<int, int>>(corners.begin(), corners.end()), kSelLine);
+        } else {
+            tileOutline(s, terrainSelTiles(), kSelLine);
         }
-        if (selectShape() == Editor::SelectShape::Rect) outline(s, r, col, 1.5f);
-        else if (app.terrainRect) {  // a diamond or an ellipse: the outline of the tiles in it (on the tile edges)
-            std::vector<std::pair<int, int>> tiles;
-            for (int y = r.top / 32; y * 32 < r.bottom; ++y)
-                for (int x = r.left / 32; x * 32 < r.right; ++x)
-                    if (Editor::inSelectShape(r, selectShape(), x * 32 + 16, y * 32 + 16)) tiles.push_back({x, y});
-            tileOutline(s, tiles, 0xFFD040FFu);
-        } else {  // the outline of the diamonds whose corners are in it (on the diamonds' edges)
-            const auto corners = ed.cornersInShape(r, selectShape());
-            diamondOutline(s, std::set<std::pair<int, int>>(corners.begin(), corners.end()), col);
-        }
+        return s.rects.size() - from;
+    }
+    const Rect r = dragging ? terrainSelectRect(wx, wy) : app.terrainSel;
+    if (iso) {  // the outline of the diamonds whose corners are in it (on the diamonds' edges)
+        if (dragging) exactShape(kSelLine);
+        const auto corners = ed.cornersInShape(r, selectShape());
+        diamondOutline(s, std::set<std::pair<int, int>>(corners.begin(), corners.end()), dragging ? kSelLineFaint : kSelLine);
+    } else if (selectShape() == Editor::SelectShape::Rect) {
+        outline(s, r, kSelLine, 1.5f);
+    } else {  // a diamond or an ellipse: the outline of the tiles in it (on the tile edges)
+        tileOutline(s, terrainShapeTiles(r), kSelLine);
     }
     return s.rects.size() - from;
 }
@@ -485,6 +522,56 @@ size_t terrainSelScene(render::Scene& s, float wx, float wy) {
 std::set<std::pair<int, int>> rampBrushCorners(std::pair<int, int> at) {
     const std::vector<std::pair<int, int>> c = appState().ed->brushCorners(at.first, at.second, currentBrush());
     return std::set<std::pair<int, int>>(c.begin(), c.end());
+}
+
+// Terrain's Move, under way: the map as the release would leave it (the move on a copy of the map, its changed tiles over
+// the terrain), and the outline of the selection there. Made again only when the place changes; a large map's at most
+// every 2 times its last time (as the paste's), the last one when the mouse rests.
+void terrainMoveScene(render::Scene& s) {
+    AppState& app = shellState();
+    Editor& ed = *app.ed;
+    const bool iso = !app.terrainRect;
+    int rx = 0, ry = 0, tileDx, tileDy;
+    if (iso) {
+        snapLayerMove(gTerrainMoveDX, gTerrainMoveDY, rx, ry);
+        tileDx = rx * 2, tileDy = ry;
+    } else {
+        tileDx = int(std::lround(gTerrainMoveDX / 32.0)), tileDy = int(std::lround(gTerrainMoveDY / 32.0));
+    }
+    const std::vector<std::pair<int, int>> cells = terrainSelTiles();
+    struct MoveGhost {
+        std::vector<int64_t> key;
+        std::vector<std::pair<int, uint16_t>> cells;
+        double cost = 0;
+        std::chrono::steady_clock::time_point last{};
+    };
+    static MoveGhost g;
+    const Rect& r = app.terrainSel;
+    std::vector<int64_t> key = {int64_t(reinterpret_cast<uintptr_t>(&ed)), int64_t(ed.revision()), int64_t(iso), int64_t(app.correction), tileDx, tileDy, r.left, r.top, r.right, r.bottom, int64_t(cells.size())};
+    const auto now = std::chrono::steady_clock::now();
+    const bool soon = g.cost > 12 && std::chrono::duration<double, std::milli>(now - g.last).count() < 2 * g.cost;
+    if (g.key != key && soon) app.dirty = true;  // (again on a later frame)
+    else if (g.key != key) {
+        g.key = std::move(key), g.cells.clear();
+        Editor& copy = shapeCopy(ed.gameData());
+        std::string error;
+        if ((tileDx || tileDy) && (!iso || ed.canPaintTerrain()) && copy.openChk(ed.chk(), error)) {
+            shapeCopySettings(copy, ed);
+            copy.setMirrors(0), copy.setTurns(1);
+            if (mapLayersHaveStack(ed)) mapLayersMovePreview(copy, ed, cells, iso, rx, ry, tileDx, tileDy);
+            else if (iso ? copySelectedTerrainOf(copy, app, r) : copySelectedTiles(copy)) terrainMoveApply(copy, cells, iso, rx, ry, r.left / 32 + tileDx, r.top / 32 + tileDy);
+            const std::vector<uint16_t>&a = ed.terrain().tiles, &c = copy.terrain().tiles;
+            if (a.size() == c.size())
+                for (size_t i = 0; i < a.size(); ++i)
+                    if (a[i] != c[i]) g.cells.push_back({int(i), c[i]});
+        }
+        g.last = std::chrono::steady_clock::now();
+        g.cost = std::chrono::duration<double, std::milli>(g.last - now).count();
+    }
+    ghostTiles = g.cells;
+    std::vector<std::pair<int, int>> moved;
+    for (const auto& [x, y] : cells) moved.push_back({x + tileDx, y + tileDy});
+    tileOutline(s, moved, 0xFFFFFFE0u);
 }
 
 // The shape under way (core/terrain_shapes.inc): its tiles over the terrain (ghostTiles), its lines between its points,
@@ -591,6 +678,7 @@ const PlaceGhost& placeGhost(const Unit& u, float gx, float gy) {
 }
 
 int cursorTurnable(const AppState& app);  // (map_input.inc)
+void funScaleUnit(render::Scene& s, const Unit& u, size_t from);  // (core/fun_mode.inc)
 render::Scene buildScene() {
     // (the top bar's turn and mirror buttons: as soon as something comes onto the cursor or goes)
     static int turnable = -1;
@@ -625,8 +713,12 @@ render::Scene buildScene() {
     addTerrainFlagsLayer(s);  // (View > Overlays > Terrain flags: core/terrain_flags_layer.inc)
     addPathingLayer(s);
     addPathOverlays(s);
-    addCreepEdges(ed, s);  // (View > Layers > Creep: core/creep_layer.inc)
-    addProtectedLayer(ed, s);  // (View > Layers > Protected terrain: core/protected_layer.inc)
+    addStarsLayer(ed, s);  // (the stars behind space: core/stars_layer.inc)
+    addCreepEdges(ed, s);  // (View > Modes > Creep: core/creep_layer.inc)
+    addMapLayersOverlay(ed, s);  // (core/map_layers.inc)
+    addProtectedLayer(ed, s);  // (View > Modes > Protected terrain: core/protected_layer.inc)
+    void addMapResizeOverlay(render::Scene & s);  // (Edit > Resize map: core/map_resize_mode.inc)
+    addMapResizeOverlay(s);
 
     // Only what can show in the view is drawn: the map's sprites and units whose point is in the view or less than
     // kSpriteReach map pixels out of it. (A picture reaches at most 256 pixels from its point: a GRP frame's place and
@@ -641,10 +733,10 @@ render::Scene buildScene() {
     const float viewLeft = app.camX, viewTop = app.camY, viewRight = app.camX + float(viewW) / viewZoom, viewBottom = app.camY + float(viewH) / viewZoom;
     auto inView = [&](float x, float y) { return x >= viewX0 && x <= viewX1 && y >= viewY0 && y <= viewY1; };
 
-    // Doodad overlays and other map sprites (THG2). View > Layers: a doodad's overlay goes with the doodads, the rest with
+    // Doodad overlays and other map sprites (THG2). View > Modes: a doodad's overlay goes with the doodads, the rest with
     // the sprites.
     // (x, y, sprite) of the doodads' overlays: made again when the map changes
-    static std::set<std::tuple<uint16_t, uint16_t, uint16_t>> overlays;
+    static std::set<std::tuple<uint16_t, uint16_t, uint32_t>> overlays;
     static std::tuple<const Editor*, uint64_t, const DoodadTypes*, size_t> overlaysFor{};
     if (gLayers.doodads != gLayers.sprites) {
         const std::tuple<const Editor*, uint64_t, const DoodadTypes*, size_t> key{&ed, ed.revision(), &ed.doodadTypes(), ed.doodadTypes().all().size()};
@@ -652,26 +744,20 @@ render::Scene buildScene() {
             overlaysFor = key;
             overlays.clear();
             for (const Doodad& dd : ed.doodads())
-                if (const DoodadType* t = ed.doodadTypes().find(dd.id); t && t->overlaySprite) overlays.insert({dd.x, dd.y, t->overlaySprite});
+                if (const DoodadType* t = ed.doodadTypes().find(dd.id); t && t->overlaySprite) overlays.insert({dd.x, dd.y, t->overlayKey()});
         }
     }
     for (const MapSprite& m : ed.sprites()) {
         if (gLiveScene) break;
         if (!inView(m.x, m.y)) continue;
         if (!gLayers.doodads || !gLayers.sprites) {
-            const bool overlay = (m.flags & SpriteFlag::DrawAsSprite) && overlays.count({m.x, m.y, m.id});
+            const bool overlay = overlays.count({m.x, m.y, mapSpriteKey(m)}) != 0;
             if (overlay ? !gLayers.doodads : !gLayers.sprites) continue;
         }
         render::SpriteDraw d;
-        if (m.flags & SpriteFlag::DrawAsSprite) {
-            d.image = sp.imageForSprite(m.id);
-            d.frame = sp.script(d.image).startFrameOn(ed.era());  // as the game starts it (playframtile: per tileset)
-        } else {
-            d.image = sp.imageFor(m.id);
-            d.frame = sp.defaultFrame(m.id, d.image, d.flip);
-        }
+        d.image = sp.mapSpriteImage(m.id, !(m.flags & SpriteFlag::DrawAsSprite), ed.era(), d.frame, d.flip);  // as the game starts it
         d.x = m.x, d.y = m.y;
-        d.owner = uint8_t(std::min<int>(m.owner, 11));
+        d.owner = drawOwner(m.owner);
         addImage(s, d);
     }
     // Units (selected ones follow the cursor while being dragged).
@@ -706,17 +792,20 @@ render::Scene buildScene() {
             keepAnim(units[i]);
             continue;
         }
-        addUnitSprites(s, units[i], 0, 0, 1, false, true);
+        const size_t first = s.sprites.size();
+        addUnitSprites(s, units[i], 0, 0, mapLayersUnitAlpha(ed, i), false, true);  // (a see-through layer's: core/map_layers.inc)
+        if (app.funMode) funScaleUnit(s, units[i], first);  // (Immersive mode: a placed unit's pop)
     }
     std::erase_if(gAnims, [](const auto& kv) { return kv.second.seen != gSceneNo; });
     if (gLiveScene) gLiveScene(s);  // (the live game's units and sprites)
 
     // Locations.
+    gMapTexts.clear();
     if (app.showLocations || app.mode == Mode::Locations) {
         bool active = app.mode == Mode::Locations;
         // A move: each selected location by the selected one's way; a resize: the selected one.
         int moveX = 0, moveY = 0;
-        if (app.drag == Drag::LocMove && ed.locationUsed(ed.selectedLocation())) {
+        if (app.drag == Drag::LocMove && app.dragMoved && ed.locationUsed(ed.selectedLocation())) {
             const Rect to = previewLocationRect(wx, wy);
             moveX = to.left - app.locStart.left, moveY = to.top - app.locStart.top;
         }
@@ -731,16 +820,19 @@ render::Scene buildScene() {
             const bool boxShows = float(r.right) + edge >= viewLeft && float(r.left) - edge <= viewRight && float(r.bottom) + edge >= viewTop &&
                                   float(r.top) - edge <= viewBottom;
             if (!boxShows && (float(r.left) > viewRight || float(r.top) > viewBottom)) continue;
-            const LocationLabel& label = locationLabel(i, ed.locationName(i), app.locationWrap, float(r.right - r.left) * app.zoom - 6, float(r.bottom - r.top) * app.zoom - 6);
-            const float textX = float(r.left) + 3 / app.zoom, textY = float(r.top) + 3 / app.zoom;
-            const bool textShows = textX + label.width / viewZoom >= viewLeft && textY + label.height / viewZoom >= viewTop;
-            if (!boxShows && !textShows) continue;
+            // (a name that is not in the view: mapTextPaint leaves it out)
             const bool inv = ed.locationInverted(i);  // inverted (holds air units only): red, not blue
             if (boxShows) {
                 s.rects.push_back({float(r.left), float(r.top), float(r.right), float(r.bottom), inv ? (active ? 0xFF404030u : 0xFF404018u) : active ? 0x2060FF30u : 0x2060FF18u, true});
                 outline(s, r, sel ? 0xFFD040FFu : inv ? (active ? 0xFF5050E0u : 0xFF505080u) : (active ? 0x5080FFE0u : 0x5080FF80u), sel ? 2.0f : 1.0f);
             }
-            if (textShows) s.texts.push_back({textX, textY, label.text, active ? 0xFFFFFFFFu : 0xFFFFFFA0u, true, mapTextScale()});
+            {
+                MapText t;
+                t.x = float(r.left), t.y = float(r.top), t.text = widen(ed.locationName(i)), t.dim = !active;
+                if (app.locationWrap)
+                    t.w = std::max(1, int(float(r.right - r.left) * app.zoom) - 2 * scale(3)), t.h = std::max(1, int(float(r.bottom - r.top) * app.zoom) - 2 * scale(3));
+                gMapTexts.push_back(std::move(t));
+            }
             if (main)  // (the edges of the selected one resize)
                 for (int c = 0; c < 4; ++c) {
                     float hx = (c & 1) ? float(r.right) : float(r.left), hy = (c & 2) ? float(r.bottom) : float(r.top);
@@ -787,6 +879,7 @@ render::Scene buildScene() {
 
     terrainSelScene(s, wx, wy);  // Terrain selection (copy area)
 
+    addPsiPower(s);  // View > Overlays > Psi power (core/psi_power.inc)
     addResourceZones(s);  // View > Overlays > Invalid resource depot, node (core/resource_zones.inc)
     addFogLayer(s);  // View > Overlays > Fog of war (core/fog_layer.inc)
     if (gRangeKinds && app.mode == Mode::Units) rangesScene(s, moveDX, moveDY);  // (they follow a unit being moved)
@@ -794,42 +887,71 @@ render::Scene buildScene() {
     // Symmetry axes.
     if (const int mm = ed.mirrors(); mm || ed.turns() > 1) {
         float W = ed.width() * 32.0f, H = ed.height() * 32.0f, t = 1.5f / app.zoom;
-        const float cx = float(ed.symmetryCenter().first), cy = float(ed.symmetryCenter().second);  // (through the center)
-        uint32_t c = 0x80C0FF70u;
-        auto vline = [&] { s.rects.push_back({cx - t, 0, cx + t, H, c, true}); };
-        auto hline = [&] { s.rects.push_back({0, cy - t, W, cy + t, c, true}); };
-        auto diag = [&](bool anti) {
-            for (int k = -200; k <= 200; ++k) {
-                const float f = k / 200.0f, x = cx + f * W, y = anti ? cy - f * H : cy + f * H;
-                if (x >= 0 && x <= W && y >= 0 && y <= H) s.rects.push_back({x - t * 2, y - t * 2, x + t * 2, y + t * 2, c, true});
-            }
-        };
-        if (mm & Mirror::LeftRight) vline();
-        if (mm & Mirror::TopBottom) hline();
-        if (mm & Mirror::Diagonal) diag(false);
-        if (mm & Mirror::AntiDiagonal) diag(true);
-        if (ed.turns() > 1) {  // a turn: a mark at the center
-            const float r = 10 / app.zoom;
-            s.rects.push_back({cx - r, cy - r, cx + r, cy + r, c, true});
-        }
-        // The center's handle: under the mouse (Terrain's Select tool) or while it is dragged: a ring and a cross.
-        if (app.drag == Drag::SymmetryCenter || (app.mouseIn && app.drag == Drag::None && symmetryHandleAt(app, app.mouseX, app.mouseY))) {
-            const float r = float(scale(10)) / app.zoom;
-            auto line = [&](float x0, float y0, float x1, float y1) {
+        const auto anchors = ed.symmetryAnchors();
+        const int hovered = app.drag == Drag::SymmetryCenter ? gSymmetryDragged
+                            : app.mouseIn && app.drag == Drag::None ? symmetryHandleIndex(app, app.mouseX, app.mouseY) : -1;
+        // A dragged anchor on another one: they merge when the mouse button is released (green: the handle shows it).
+        const bool merging = app.drag == Drag::SymmetryCenter && hovered >= 0 && hovered < int(anchors.size()) &&
+                             std::count(anchors.begin(), anchors.end(), anchors[size_t(hovered)]) > 1;
+        static const auto unit = [] {  // (the ring's points: once)
+            std::array<std::pair<float, float>, 25> p{};
+            for (int k = 0; k <= 24; ++k) p[size_t(k)] = {std::cos(k * 6.2831853f / 24), std::sin(k * 6.2831853f / 24)};
+            return p;
+        }();
+        for (int anchor = 0; anchor < int(anchors.size()); ++anchor) {
+            const float cx = float(anchors[size_t(anchor)].first), cy = float(anchors[size_t(anchor)].second);  // (through the anchor)
+            // The main anchor (0: the mouse is relative to it, the mirrors go round it): bright, with a filled center; the
+            // others (they repeat its pattern): dim.
+            const bool main = anchor == 0;
+            uint32_t c = main ? 0x80C0FF90u : 0x80C0FF40u;
+            auto vline = [&] { s.rects.push_back({cx - t, 0, cx + t, H, c, true}); };
+            auto hline = [&] { s.rects.push_back({0, cy - t, W, cy + t, c, true}); };
+            auto diag = [&](bool anti) {  // (one line, cut at the map's edges)
+                const float f0 = std::max(-cx / W, anti ? (cy - H) / H : -cy / H), f1 = std::min((W - cx) / W, anti ? cy / H : (H - cy) / H);
+                if (f0 >= f1) return;
                 render::RectDraw l;
-                l.x0 = x0, l.y0 = y0, l.x1 = x1, l.y1 = y1, l.rgba = 0xFFD040FFu, l.thickness = 2, l.line = true;
+                l.x0 = cx + f0 * W, l.y0 = anti ? cy - f0 * H : cy + f0 * H, l.x1 = cx + f1 * W, l.y1 = anti ? cy - f1 * H : cy + f1 * H;
+                l.rgba = c, l.thickness = 3, l.line = true;
                 s.rects.push_back(l);
             };
-            for (int k = 0; k < 32; ++k) {
-                const float a0 = k * 6.2831853f / 32, a1 = (k + 1) * 6.2831853f / 32;
-                line(cx + r * std::cos(a0), cy + r * std::sin(a0), cx + r * std::cos(a1), cy + r * std::sin(a1));
+            if (mm & Mirror::LeftRight) vline();
+            if (mm & Mirror::TopBottom) hline();
+            if (mm & Mirror::Diagonal) diag(false);
+            if (mm & Mirror::AntiDiagonal) diag(true);
+            auto line = [&](float x0, float y0, float x1, float y1, uint32_t rgba) {
+                render::RectDraw l;
+                l.x0 = x0, l.y0 = y0, l.x1 = x1, l.y1 = y1, l.rgba = rgba, l.thickness = 2, l.line = true;
+                s.rects.push_back(l);
+            };
+            auto ring = [&](float r, uint32_t rgba) {
+                for (size_t k = 0; k < 24; ++k)
+                    line(cx + r * unit[k].first, cy + r * unit[k].second, cx + r * unit[k + 1].first, cy + r * unit[k + 1].second, rgba);
+            };
+            const bool handle = anchor == hovered;
+            if (!handle) {  // each anchor: a cross with a small ring (with turns only, no axis shows where it is)
+                const float r = float(scale(main ? 6 : 5)) / app.zoom, arm = float(scale(main ? 14 : 12)) / app.zoom;
+                const uint32_t mark = main ? 0xD8EEFFFFu : 0x80C0FF90u;
+                ring(r, mark);
+                line(cx - arm, cy, cx - r, cy, mark), line(cx + r, cy, cx + arm, cy, mark);
+                line(cx, cy - arm, cx, cy - r, mark), line(cx, cy + r, cx, cy + arm, mark);
+                if (main) {  // (its filled center)
+                    const float d = float(scale(3)) / app.zoom;
+                    s.rects.push_back({cx - d, cy - d, cx + d, cy + d, mark, true});
+                }
             }
-            line(cx - r * 0.6f, cy, cx + r * 0.6f, cy), line(cx, cy - r * 0.6f, cx, cy + r * 0.6f);
+            // The center's handle: under the mouse (Terrain's Select tool) or while it is dragged: a ring and a cross.
+            if (handle) {
+                const float r = float(scale(10)) / app.zoom;
+                const uint32_t hc = merging ? 0x60E060FFu : 0xFFD040FFu;
+                ring(r, hc);
+                line(cx - r * 0.6f, cy, cx + r * 0.6f, cy, hc), line(cx, cy - r * 0.6f, cx, cy + r * 0.6f, hc);
+            }
         }
     }
 
     areaMeasureScene(s);
-    if (!app.mouseIn) {  // (on a menu or a panel: the selected sprites and doodads keep their boxes, as the units do)
+    bool mapResizeOn();  // (Edit > Resize map: a mode of its own, no brush or ghost of a mode's tool)
+    if (!app.mouseIn || mapResizeOn()) {  // (on a menu or a panel: the selected sprites and doodads keep their boxes, as the units do)
         if (app.mode == Mode::Sprites) {
             for (int i : app.selSprites)
                 if (i >= 0 && i < int(ed.sprites().size())) outline(s, mapSpriteBox(ed, ed.sprites()[size_t(i)]), 0x40FF40FFu, 2);
@@ -898,10 +1020,9 @@ render::Scene buildScene() {
         // A sprite's picture where it would go: the picked one at the mouse, the copy being pasted, a dragged selection.
         auto ghost = [&](uint16_t id, float x, float y, uint8_t owner) {
             render::SpriteDraw d;
-            d.image = ed.unitSprites().imageForSprite(id);
+            d.image = ed.unitSprites().mapSpriteImage(id, false, ed.era(), d.frame, d.flip);
             if (d.image < 0) return;
-            d.frame = ed.unitSprites().script(d.image).startFrameOn(ed.era());
-            d.x = x, d.y = y, d.owner = uint8_t(std::min<int>(owner, 11)), d.alpha = 0.6f, d.air = true;
+            d.x = x, d.y = y, d.owner = drawOwner(owner), d.alpha = 0.6f, d.air = true;
             addImage(s, d);
         };
         if (app.palette >= 0 && !app.pastingItems && !objectSprayOn() && !objectFillOn() && !objectEraseOn()) {
@@ -989,12 +1110,17 @@ render::Scene buildScene() {
             }
             if (d->overlaySprite) {
                 render::SpriteDraw g;
-                g.image = sp.imageForSprite(d->overlaySprite);
+                g.image = sp.mapSpriteImage(d->overlaySprite, d->overlayUnit, ed.era(), g.frame, g.flip);
                 g.x = r.left + d->width * 16.0f, g.y = r.top + d->height * 16.0f;
                 g.alpha = 0.6f;
                 s.sprites.push_back(g);
             }
         }
+    } else if (terrainEditBlockedAt(app, wx, wy)) {  // (off the map: no brush; the cursor says No: map_input.inc)
+    } else if (fogToolOn()) {  // (the Fog of war tool)
+        fogScene(s, wx, wy);
+    } else if (app.mode == Mode::Terrain && app.drag == Drag::TerrainMove && app.hasTerrainSel) {
+        terrainMoveScene(s);
     } else if (app.mode == Mode::Terrain && shapeOn()) {
         shapeScene(s);
     } else if (app.mode == Mode::Terrain && (currentTool() == TRamp || currentTool() == TBridge)) {  // Ramp, Bridge: the brush, a diamond (any kind of terrain)
@@ -1098,6 +1224,57 @@ render::Scene buildScene() {
             }
     }
     return s;
+}
+
+// View > In-game view: the game's screen at the middle of the view (vw x vh pixels), black bars on the rest (a
+// letterbox), and the game's console on its bottom part. The map's labels do not show on the bars.
+void gameViewScene(render::Scene& s, int vw, int vh) {
+    const AppState& app = shellState();
+    if (!app.gameView || vw <= 0 || vh <= 0 || app.zoom <= 0) return;
+    {
+        const float fw = gameViewW(app) * app.zoom, fh = kGameViewH * app.zoom;
+        const float fx0 = std::floor((vw - fw) / 2), fy0 = std::floor((vh - fh) / 2), fx1 = fx0 + fw, fy1 = fy0 + fh;
+        const float W = float(vw), H = float(vh);
+        if (fy0 > 0) s.rects.push_back({0, 0, W, fy0, 0x000000FFu, true, 1, false});
+        if (fy1 < H) s.rects.push_back({0, fy1, W, H, 0x000000FFu, true, 1, false});
+        if (fx0 > 0) s.rects.push_back({0, std::max(fy0, 0.0f), fx0, std::min(fy1, H), 0x000000FFu, true, 1, false});
+        if (fx1 < W) s.rects.push_back({fx1, std::max(fy0, 0.0f), W, std::min(fy1, H), 0x000000FFu, true, 1, false});
+        // The game's console, as three blocks on the bottom of the screen (game pixels of 640 x 480; with HD graphics
+        // the left and right blocks stay at the sides): the minimap, the unit's data, the command card. The same for
+        // the three races.
+        {
+            const float z = app.zoom, gw = gameViewW(app);
+            const float blocks[3][3] = {{0, 150, 316}, {150, gw - 170, 375}, {gw - 170, gw, 335}};  // x0, x1, top
+            for (const auto& b : blocks) {
+                const float x0 = std::floor(fx0 + b[0] * z), x1 = std::floor(fx0 + b[1] * z), y0 = std::floor(fy0 + b[2] * z);
+                s.rects.push_back({x0, y0, x1, fy1, 0x14161AF0u, true, 1, false});
+            }
+            const float xs[4] = {fx0, std::floor(fx0 + 150 * z), std::floor(fx0 + (gw - 170) * z), fx1};
+            const float ys[3] = {std::floor(fy0 + 316 * z), std::floor(fy0 + 375 * z), std::floor(fy0 + 335 * z)};
+            for (int i = 0; i < 3; ++i) s.rects.push_back({xs[i], ys[i], xs[i + 1], ys[i] + 1, 0xFFFFFF60u, true, 1, false});
+            for (int i = 1; i < 3; ++i) s.rects.push_back({xs[i], std::min(ys[i - 1], ys[i]), xs[i] + 1, std::max(ys[i - 1], ys[i]), 0xFFFFFF60u, true, 1, false});
+        }
+        s.rects.push_back({fx0, fy0, fx1, fy1, 0xFFFFFF60u, false, 1, false});
+        s.texts.erase(std::remove_if(s.texts.begin(), s.texts.end(),
+                                     [&](const render::TextDraw& t) {
+                                         const float tx = t.world ? (t.x - app.camX) * app.zoom : t.x, ty = t.world ? (t.y - app.camY) * app.zoom : t.y;
+                                         return tx < fx0 || tx > fx1 || ty < fy0 || ty > fy1;
+                                     }),
+                      s.texts.end());
+    }
+}
+
+// The part of the map view `view` that View > In-game view shows (the game's screen); all of it when the option is off.
+draw::Rect gameViewClip(draw::Rect view) {
+    const AppState& app = shellState();
+    const int vw = view.right - view.left, vh = view.bottom - view.top;
+    if (!app.gameView || vw <= 0 || vh <= 0 || app.zoom <= 0) return view;
+    const float fw = gameViewW(app) * app.zoom, fh = kGameViewH * app.zoom;
+    const int fx0 = int(std::floor((vw - fw) / 2)), fy0 = int(std::floor((vh - fh) / 2));
+    draw::Rect r = view;
+    r.left = std::max(view.left, view.left + fx0), r.top = std::max(view.top, view.top + fy0);
+    r.right = std::min(view.right, view.left + fx0 + int(fw)), r.bottom = std::min(view.bottom, view.top + fy0 + int(fh));
+    return r;
 }
 
 // View > Show ranges of the selected units (GitHub feedback #109): around each selected unit (Units mode), its sight
@@ -1427,6 +1604,8 @@ void syncMapUnitGraphics() {
     gGameUnitImage.clear(), gGameSubunitImage.clear();
     if (on) {
         static std::unique_ptr<UnitSprites> game;
+        static const bool released = (mapCacheReleases().push_back(+[] { game.reset(); }), true);
+        (void)released;
         std::string err;
         if (!game && !(game = std::make_unique<UnitSprites>())->load(app.data, err)) game.reset();
         for (uint16_t t = 0; game && t < app.ed->unitTypes().size(); ++t)
@@ -1472,19 +1651,35 @@ void tilesScene(render::Scene& s, float wx, float wy) {
             if (app.terrainPasting || tilesMaskLets(all[i].x, all[i].y, all[i].value)) cells.push_back({all[i].y * ed.width() + all[i].x, all[i].value});
     };
     const int tool = currentTool();
-    if (tool == TWand) return;  // (its selection only)
+    if (tool == TWand || tool == TLasso) return;  // (its selection only)
     if (tool == TSelect) {
         if (!app.terrainPasting || !ed.hasTileClipboard()) return;
         tilesPasteAt(wx, wy, cx, cy);  // (it may hang over the map's edge: the tiles on the map show)
         const int cw = ed.tileClipboardWidth();
         for (int y = 0; y < ed.tileClipboardHeight(); ++y)
-            for (int x = 0; x < cw; ++x) add(cx + x, cy + y, ed.tileClipboard()[size_t(y) * cw + x]);
+            for (int x = 0; x < cw; ++x) {
+                const uint16_t v = ed.tileClipboard()[size_t(y) * cw + x];
+                add(cx + x, cy + y, v);
+                const int tx = cx + x, ty = cy + y;  // (a null tile has no picture: black, as the paste makes it; GitHub #254)
+                if (v != 0xFFFF && tileIsNull(v) && tx >= 0 && ty >= 0 && tx < ed.width() && ty < ed.height())
+                    s.rects.push_back({float(tx * 32), float(ty * 32), float(tx * 32 + 32), float(ty * 32 + 32), 0x000000FFu, true});
+            }
     } else if (tool == TBrush && tilesStampOn() && !(appState().drag == Drag::Tiles && gTiles->scatter)) {  // the stamp at the mouse
         int sx, sy;
         tilesStampOrigin(cx, cy, sx, sy);
         const std::vector<Editor::TileAt> stamp = tilesStampCells(sx, sy);
         for (const auto& t : stamp) add(t.x, t.y, t.value);
         addMirrors(stamp);
+        if (gTiles->stampCopied)  // a copy's null tiles: holes (the map keeps its tiles there), each with a line across (GitHub #254)
+            for (int y = 0; y < gTiles->stampH; ++y)
+                for (int x = 0; x < gTiles->stampW; ++x)
+                    if (const int tx = sx + x, ty = sy + y; gTiles->stamp[size_t(y) * size_t(gTiles->stampW) + size_t(x)] == 0xFFFF && tx >= 0 &&
+                                                            ty >= 0 && tx < ed.width() && ty < ed.height()) {
+                        render::RectDraw l;
+                        l.x0 = float(tx * 32), l.y0 = float(ty * 32 + 32), l.x1 = float(tx * 32 + 32), l.y1 = float(ty * 32);
+                        l.rgba = 0xFFFFFF60u, l.thickness = 1, l.line = true;
+                        s.rects.push_back(l);
+                    }
     } else if (gTiles->solid && (tool == TBrush || tool == TSpray)) {  // Solid: the outline of the brush's rects (each rect at random)
         if (app.palette <= 0) return;
         std::vector<Editor::TileAt> foot;

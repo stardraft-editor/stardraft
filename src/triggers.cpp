@@ -4,6 +4,7 @@
 #include "stardraft/dat_extras.h"
 #include "file_write.h"
 #include "json.h"
+#include "stardraft/media.h"
 #include "stardraft/msqc.h"
 
 #include <algorithm>
@@ -127,6 +128,8 @@ std::map<std::string, TriggerType> makeTypes() {
     add("Text", "text", TriggerPicker::Text, {}, "Text shown in the game.");
     add("Code", "epScript", TriggerPicker::Code);
     add("Sound", "sound file", TriggerPicker::Sound, {}, "A sound file stored in the map.");
+    add("MusicTrack", "music track", TriggerPicker::MusicTrack, {}, "A music track of the project (Assets > Music).");
+    add("DotImage", "dot image", TriggerPicker::DotImage, {}, "A dot image of the project (Assets > Dot images).");
     add("Switch", "switch", TriggerPicker::Switch, {}, "One of the 256 switches.");
     add("Location", "location", TriggerPicker::Location, {}, "One of the map's locations.");
     add("UnitType", "unit type", TriggerPicker::UnitType, {}, "A kind of unit (Terran Marine), not one unit.");
@@ -279,6 +282,8 @@ std::string triggerTypeDefault(const std::string& name) {
     case TriggerPicker::Text:
     case TriggerPicker::Code:
     case TriggerPicker::Sound:
+    case TriggerPicker::MusicTrack:
+    case TriggerPicker::DotImage:
     case TriggerPicker::Trigger:
     case TriggerPicker::Variable: return "";
     default: return "0";
@@ -328,7 +333,7 @@ const TriggerProperty* triggerCallProperty(const TriggerDef& d, const std::vecto
     return nullptr;
 }
 
-bool triggerPlayerType(const std::string& name) { return name == "Player" || name == "PlayerGroup" || name == "PlayerId"; }
+bool triggerPlayerType(const std::string& name) { return name == "Player" || name == "PlayerGroup" || name == "PlayerId" || name == "DisplayTo"; }
 
 bool triggerTypeClear(const std::string& name) {
     const TriggerType* t = triggerType(name);
@@ -1488,6 +1493,8 @@ struct Gen {
     std::map<std::string, int> chatPatterns;  // chatEvent's patterns (^start.*middle.*end$), and the number each sets (R51)
     bool chatLine = false;                     // the chat line itself is read (the number after a text): chatEvent's pointer
     bool music = false;                        // Play music: the music's player in afterTriggerExec
+    bool musicTracks = false;                  // Play music track and the others: generated/sdmusic.eps (media.h)
+    bool dotImages = false;                    // Draw dot image: generated/sddots.eps
     int chatWords = 0, musics = 0;
     int shares = 0;                    // shared values (MSQC sends them): msqc_share<n>_...
     std::string perCycle;              // code for afterTriggerExec, every cycle
@@ -1545,8 +1552,43 @@ struct Gen {
             return "getcurpl()";
         }
         if (v.size() >= 2 && v[0] == 'P' && std::isdigit(static_cast<unsigned char>(v[1]))) return std::to_string(std::atoi(v.c_str() + 1) - 1);
+        // A value from the game, a variable or an expression (Player 1 is 0), as value() reads a player.
+        if (i >= 0 && i < int(c.argBlocks.size()) && !c.argBlocks[size_t(i)].empty()) return "(" + valueBlock(c.argBlocks[size_t(i)][0]) + ")";
+        if (!v.empty() && !playerGroupName(v))
+            if (const TriggerExprResult r = gx(v); r.ok) {
+                if (r.constant && (r.value < 0 || r.value > 11)) issue(TriggerIssue::Level::Error, &c, i, "Use a player number from 0 to 11 (Player 1 is 0)");
+                return r.constant ? r.code : "(" + r.code + ")";
+            }
         issue(TriggerIssue::Level::Error, &c, i, "Select a player");
         return "0";
+    }
+    // A group of players (not one player): a variable cannot have one of these names.
+    static bool playerGroupName(const std::string& v) {
+        return v == "AllPlayers" || v == "Foes" || v == "Allies" || v == "NeutralPlayers" || v == "NonAlliedVictoryPlayers" || (v.size() == 6 && v.rfind("Force", 0) == 0 && v[5] >= '1' && v[5] <= '4');
+    }
+    // The players of a force of the map as bits (Force1: the first force); 0 for no force.
+    unsigned forceMask(const std::string& group) const {
+        unsigned mask = 0;
+        if (playerGroupName(group) && group.rfind("Force", 0) == 0)
+            for (int pl = 0, f = std::atoi(group.c_str() + 5) - 1; pl < 8; ++pl)
+                if (map.playerForce[pl] == f) mask |= 1u << pl;
+        return mask;
+    }
+    // A unit loop's test of the owner of the unit `cu`: a player from 9, the current player, a force, a variable or a value.
+    std::string ownerFilter(const TriggerCall& c, const TriggerDef& d, const std::string& cu, const char* error) {
+        const std::string owner = raw(c, d, "player");
+        const int pi = d.param("player");
+        const bool block = pi >= 0 && pi < int(c.argBlocks.size()) && !c.argBlocks[size_t(pi)].empty();
+        if (!block && playerGroupName(owner)) {
+            if (const unsigned mask = forceMask(owner)) {
+                char m[16];
+                std::snprintf(m, sizeof m, "0x%02X", mask);
+                return "((" + std::string(m) + " >> " + cu + ".owner) & 1) != 0";
+            }
+            issue(TriggerIssue::Level::Error, &c, pi, error);
+            return {};
+        }
+        return cu + ".owner == " + playerNumber(c, pi, owner);
     }
 
     // A value block: a number read from the game.
@@ -1610,18 +1652,42 @@ struct Gen {
             helpers.insert(id == "val.max" ? "max" : "min");
             return std::string(id == "val.max" ? "sd_max(" : "sd_min(") + arg(c, *d, "a") + ", " + arg(c, *d, "b") + ")";
         }
+        if (id == "val.diff") {
+            helpers.insert("diff");
+            return "sd_diff(" + arg(c, *d, "a") + ", " + arg(c, *d, "b") + ")";
+        }
+        if (id == "val.clamp") {
+            helpers.insert("clamp");
+            return "sd_clamp(" + arg(c, *d, "a") + ", " + arg(c, *d, "low") + ", " + arg(c, *d, "high") + ")";
+        }
+        if (id == "val.playercount") {
+            helpers.insert("playercount");
+            return "sd_playerCount()";
+        }
         if (id == "val.upgrade") return "bread(" + upgradeAddr(playerNumber(c, d->param("player"), raw(c, *d, "player")), value(c, *d, d->param("upgrade"))) + ")";
         if (id == "val.unitcount" || id == "val.kills")
             return std::string("dwread_epd(EPD(") + (id == "val.kills" ? "0x5878A4" : "0x582324") + ") + 12 * " + value(c, *d, d->param("unit")) + " + " +
                    playerNumber(c, d->param("player"), raw(c, *d, "player")) + ")";
         if (id == "val.locx" || id == "val.locy") {
-            const std::string a = locAddr(value(c, *d, d->param("where")));
-            return id == "val.locx" ? "((dwread(" + a + ") + dwread(" + a + " + 8)) / 2)" : "((dwread(" + a + " + 4) + dwread(" + a + " + 12)) / 2)";
+            helpers.insert("locmid");
+            return std::string(id == "val.locx" ? "sd_locX(" : "sd_locY(") + value(c, *d, d->param("where")) + ")";
         }
         if (id == "val.distance") {
             const std::string a = value(c, *d, d->param("a")), b = value(c, *d, d->param("b"));
-            const std::string dx = "(" + a + ".posX - " + b + ".posX)", dy = "(" + a + ".posY - " + b + ".posY)";
-            return "sqrt(" + dx + " * " + dx + " + " + dy + " * " + dy + ")";
+            helpers.insert("distance");
+            return "sd_distance(" + a + ", " + b + ")";
+        }
+        if (id == "val.countat") {  // EUD Editor's CountAtLoc: Bring at most n, 11 times
+            helpers.insert("countat");
+            return "sd_countAt(" + arg(c, *d, "player") + ", " + arg(c, *d, "unit") + ", " + arg(c, *d, "where") + ")";
+        }
+        if (id == "val.locdistance" || id == "val.locangle") {
+            helpers.insert("locdist");
+            return std::string(id == "val.locangle" ? "sd_locAngle(" : "sd_locDistance(") + arg(c, *d, "a") + ", " + arg(c, *d, "b") + ")";
+        }
+        if (id == "val.pointdistance") {
+            helpers.insert("locdist");
+            return "sd_pointDistance(" + arg(c, *d, "x1") + ", " + arg(c, *d, "y1") + ", " + arg(c, *d, "x2") + ", " + arg(c, *d, "y2") + ")";
         }
         if (d->code.empty()) {
             issue(TriggerIssue::Level::Error, &c, -1, d->title + ": this block cannot be built yet");
@@ -1727,9 +1793,24 @@ struct Gen {
         }
         case TriggerPicker::Sound:
             if (v.empty()) issue(TriggerIssue::Level::Error, &c, i, "Select a sound");
-            else if (map.known && std::find(map.sounds.begin(), map.sounds.end(), v) == map.sounds.end())
+            else if (map.known && std::find(map.sounds.begin(), map.sounds.end(), v) == map.sounds.end() &&
+                     !(map.gameSounds && std::any_of(map.gameSounds->begin(), map.gameSounds->end(), [&](const std::string& g) {
+                         return std::equal(g.begin(), g.end(), v.begin(), v.end(), [](unsigned char x, unsigned char y) { return std::tolower(x) == std::tolower(y); });
+                     })))
                 issue(TriggerIssue::Level::Warning, &c, i, "The map has no sound " + v);
             return quote(v);
+        case TriggerPicker::MusicTrack:
+        case TriggerPicker::DotImage: {  // the item's place in the project's list (the generated modules list them in that order)
+            const bool track = t->picker == TriggerPicker::MusicTrack;
+            const std::vector<std::string>& names = track ? map.musicTracks : map.dotImages;
+            const auto it = std::find(names.begin(), names.end(), v);
+            if (v.empty()) issue(TriggerIssue::Level::Error, &c, i, track ? "Select a music track" : "Select a dot image");
+            else if (it == names.end())
+                issue(TriggerIssue::Level::Error, &c, i,
+                      std::string(track ? "The project has no music track \"" : "The project has no dot image \"") + v + "\". Add it in the Assets workspace");
+            else return std::to_string(it - names.begin());
+            return "0";
+        }
         case TriggerPicker::Trigger: {
             const auto it = definitions.find(v);
             if (v.empty()) issue(TriggerIssue::Level::Error, &c, i, "Select a trigger");
@@ -1953,7 +2034,11 @@ struct Gen {
                   d.title + " is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs");
         if (d.id == "cond.pname") {
             const std::string p = raw(c, d, "player");
-            if (!(p == "CurrentPlayer" || (p.size() == 2 && p[0] == 'P' && p[1] >= '1' && p[1] <= '8')))
+            const int pi = d.param("player");
+            const bool block = pi >= 0 && pi < int(c.argBlocks.size()) && !c.argBlocks[size_t(pi)].empty();
+            // (a variable or a value: one player, as a number)
+            const bool number = block || (!p.empty() && !playerGroupName(p) && !(p[0] == 'P' && p.size() >= 2 && std::isdigit(static_cast<unsigned char>(p[1]))));
+            if (!number && !(p == "CurrentPlayer" || (p.size() == 2 && p[0] == 'P' && p[1] >= '1' && p[1] <= '8')))
                 issue(TriggerIssue::Level::Error, &c, d.param("player"), "Use Player 1 to Player 8, or the current player");
         }
         if ((d.id == "cond.elapsed" || d.id == "cond.countdown") && raw(c, d, "cmp") == "Exactly")
@@ -2059,9 +2144,13 @@ struct Gen {
                    arg(c, *d, "n") + ")";
         if (d->id == "cond.tech") return "(bread(" + techAddr(playerNumber(c, d->param("player"), raw(c, *d, "player")), arg(c, *d, "tech")) + ") != 0)";
         if (d->id == "cond.unitin") {
-            const std::string u = arg(c, *d, "unit"), a = locAddr(arg(c, *d, "where"));
-            return "(" + u + ".posX >= dwread(" + a + ") && " + u + ".posX <= dwread(" + a + " + 8) && " + u + ".posY >= dwread(" + a + " + 4) && " + u +
-                   ".posY <= dwread(" + a + " + 12))";
+            helpers.insert("unitin");
+            return "(sd_unitIn(" + arg(c, *d, "unit") + ", " + arg(c, *d, "where") + ") != 0)";
+        }
+        if (d->id == "cond.unitcasts" || d->id == "cond.unitcastsunit") {  // EUD Editor's CheckNoneTargetSkill and CheckTargetSkill
+            helpers.insert("casts");
+            return "(sd_castsOrder(" + arg(c, *d, "unit") + ", " + arg(c, *d, "order") + ", " + arg(c, *d, "range") + ", " + arg(c, *d, "unitloc") + ", " +
+                   arg(c, *d, "pointloc") + ", " + (d->id == "cond.unitcastsunit" ? "1" : "0") + ") != 0)";
         }
         return fill(c, *d, d->code);
     }
@@ -2161,11 +2250,21 @@ struct Gen {
         }
         if (!d || d->condition || d->param("to") < 0 || out.empty()) return out;
         const std::string to = raw(c, *d, "to");
-        if (to.size() < 2 || to[0] != 'P' || !std::isdigit(static_cast<unsigned char>(to[1]))) return out;
-        const int pl = std::atoi(to.c_str() + 1) - 1;
-        if (pl < 0 || pl > 7) return out;
+        const int ti = d->param("to");
+        std::string player;
+        if (to.size() >= 2 && to[0] == 'P' && std::isdigit(static_cast<unsigned char>(to[1]))) {
+            const int pl = std::atoi(to.c_str() + 1) - 1;
+            if (pl < 0 || pl > 7) return out;
+            player = std::to_string(pl);
+        } else if ((ti < int(c.argBlocks.size()) && !c.argBlocks[size_t(ti)].empty()) || (to != "all" && to != "current" && !to.empty())) {
+            localDepth += shows;
+            player = value(c, *d, ti);  // one player from a variable or a value (Player 1 is 0)
+            localDepth -= shows;
+        } else {
+            return out;
+        }
         const std::string v = "cpTo" + std::to_string(++toPlayerBlocks);
-        return "{\n    const " + v + " = getcurpl();\n    setcurpl(" + std::to_string(pl) + ");\n" + indentLines(out, "    ") + "    setcurpl(" + v + ");\n}\n";
+        return "{\n    const " + v + " = getcurpl();\n    setcurpl(" + player + ");\n" + indentLines(out, "    ") + "    setcurpl(" + v + ");\n}\n";
     }
     std::string actionBody(const TriggerCall& c) {
         const TriggerDef* d = TriggerDef::find(c.def);
@@ -2188,6 +2287,38 @@ struct Gen {
                 return "sd_order(" + u + ", " + o + ", " + t + ".posX, " + t + ".posY, " + t + ".ptr);" + tag + "\n";
             }
             return "sd_order(" + u + ", " + o + ", " + u + ".posX, " + u + ".posY, 0);" + tag + "\n";
+        }
+        if (id == "act.unitbuild" || id == "act.unitmorph" || id == "act.unittrain" || id == "act.unithotkey") {  // EUD Editor's TETools
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            if (map.known && v.size() > 1 && v[0] == '@' && (id == "act.unitbuild" || id == "act.unitmorph")) {  // a unit on the map: its type is known
+                const uint32_t serial = uint32_t(std::strtoul(v.c_str() + 1, nullptr, 10));
+                const auto it = std::find_if(map.units.begin(), map.units.end(), [&](const auto& mu) { return mu.serial == serial; });
+                const bool build = id == "act.unitbuild";
+                if (it != map.units.end() && (build ? it->type != 7 && it->type != 41 && it->type != 64 : it->type != 35 && it->type != 36 && it->type != 59))
+                    issue(TriggerIssue::Level::Warning, &c, d->param("unit"),
+                          build ? "Only a Terran SCV, a Zerg Drone or a Protoss Probe builds with this block. For other units, it does nothing"
+                                : "Only a Zerg Larva, a Zerg Egg or a Zerg Cocoon morphs with this block. For other units, it does nothing");
+            }
+            if (id == "act.unitbuild") {
+                helpers.insert("unitbuild");
+                return "sd_unitBuild(" + u + ", " + arg(c, *d, "building") + ", " + arg(c, *d, "where") + ");" + tag + "\n";
+            }
+            if (id == "act.unithotkey") {
+                helpers.insert("unithotkey");
+                return "sd_unitHotkey(" + u + ", " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + arg(c, *d, "group") + ", " +
+                       arg(c, *d, "slot") + ");" + tag + "\n";
+            }
+            helpers.insert(id == "act.unitmorph" ? "unitmorph" : "unittrain");
+            return std::string(id == "act.unitmorph" ? "sd_unitMorph(" : "sd_unitTrain(") + u + ", " + arg(c, *d, "type") + ");" + tag + "\n";
+        }
+        if (id == "act.rotateloc") {
+            helpers.insert("rotateloc");
+            return "sd_rotateLoc(" + arg(c, *d, "where") + ", " + arg(c, *d, "center") + ", " + arg(c, *d, "a") + ");" + tag + "\n";
+        }
+        if (id == "act.attackfx") {
+            helpers.insert("attackfx");
+            return "sd_attackFx(" + arg(c, *d, "attacker") + ", " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + arg(c, *d, "src") + ", " +
+                   arg(c, *d, "target") + ", " + arg(c, *d, "dst") + ");" + tag + "\n";
         }
         if (id == "act.unitvital") {  // up to the unit's most; down to 0 (no hit points: the unit dies)
             helpers.insert("vital"), helpers.insert("upgrade");
@@ -2247,10 +2378,33 @@ struct Gen {
             }
             return "sd_bgm = 0;" + tag + "\n";
         }
+        // The project's music tracks (media.h: generated/sdmusic.eps): the players' values change on every computer; each
+        // computer plays only its own player's track, so the blocks are local (they change only what a player hears).
+        if (id == "act.trackplay" || id == "act.trackstop" || id == "act.trackpause" || id == "act.trackresume") {
+            musicTracks = true;
+            if (map.musicTracks.empty() && id != "act.trackplay")  // (Build makes the player only for a project with tracks)
+                issue(TriggerIssue::Level::Error, &c, -1, "The project has no music tracks. Add one in the Assets workspace, or remove this block");
+            const std::string mask = all ? "0xFF" : "(1 << getcurpl())";
+            if (id == "act.trackplay") {
+                const std::string n = arg(c, *d, "track");
+                return "sd_music.sd_musicPlay(" + n + ", " + ee3SoundIndex(std::atoi(n.c_str()), true) + ", " + mask + ");" + tag + "\n";
+            }
+            if (id == "act.trackstop") return "sd_music.sd_musicStop(" + mask + ");" + tag + "\n";
+            return "sd_music.sd_musicPause(" + mask + ", " + (id == "act.trackresume" ? "1" : "0") + ");" + tag + "\n";
+        }
+        if (id == "act.dotdraw") {  // the dots are units: every computer makes them (media.h: generated/sddots.eps)
+            dotImages = true;
+            return "sd_dots.sd_dotDraw(" + arg(c, *d, "image") + ", " + arg(c, *d, "unit") + ", " + arg(c, *d, "player") + ", " + arg(c, *d, "where") +
+                   ", " + arg(c, *d, "px") + ");" + tag + "\n";
+        }
         if (id == "act.scrolllock") {  // the scroll speeds of this computer (each computer keeps its own copy)
             helpers.insert("scroll");
             const std::string m = raw(c, *d, "mode"), mode = m == "Disable" ? "0" : m == "Toggle" ? "2" : "1";
             return all ? "sd_scrollLock(" + mode + ");" + tag + "\n" : "if (IsUserCP()) { sd_scrollLock(" + mode + "); }" + tag + "\n";
+        }
+        if (id == "act.polarloc") {  // eudplib's lengthdir_256 (0 is up), as A point at a direction (val.dirx, val.diry)
+            helpers.insert("polarloc");
+            return "sd_polarLoc(" + arg(c, *d, "where") + ", " + arg(c, *d, "d") + ", " + arg(c, *d, "a") + ");" + tag + "\n";
         }
         if (id == "act.gamespeed") {
             helpers.insert("speed");
@@ -2273,23 +2427,12 @@ struct Gen {
         // takes it away on the next frame. Its StarEdit availability flags (units.dat, 0x661518 + 2 * 94) allow it for
         // the CreateUnit and are put back after it (made or not). Nothing is made when every unit slot is used.
         if (id == "act.refreshbuttons") {
-            return std::string("if (Memory(0x628438, AtLeast, 0x59CCA8)) {") + tag + "\n"
-                   "    const checkCCMU = Memory(0x628438, Exactly, 0);\n"
-                   "    const restoreFlags = SetMemoryX(0x6615D4, SetTo, 0, 0xFFFF);\n"
-                   "    const setRemoveTimer = SetMemoryXEPD(0, SetTo, 1, 0xFFFF);\n"
-                   "    maskread_epd(EPD(0x6615D4), 0xFFFF, ret=list(EPD(restoreFlags) + 5));\n"
-                   "    cunitepdread_epd(EPD(0x628438), ret=list(EPD(checkCCMU) + 2, EPD(setRemoveTimer) + 4));\n"
-                   "    DoActions(list(SetMemoryX(0x6615D4, SetTo, 2, 0xFFFF), CreateUnit(1, 94, 64, 11), restoreFlags));\n"
-                   "    if (!checkCCMU) {\n"
-                   "        DoActions(list(SetMemory(setRemoveTimer + 16, Add, 0x110 / 4), setRemoveTimer));\n"
-                   "    }\n"
-                   "}\n";
+            helpers.insert("refresh");
+            return "sd_refreshButtons();" + tag + "\n";
         }
         if (id == "act.clearmessages") {  // an empty text on each of the 11 message lines (not the center line)
-            std::string out;
-            for (int line = 0; line < 11; ++line)
-                out += std::string(all ? "printAllAt(" : "printAt(") + std::to_string(line) + ", \"\");" + (line == 0 ? tag : "") + "\n";
-            return out;
+            helpers.insert("clearmsg");
+            return std::string(all ? "sd_clearMessagesAll();" : "sd_clearMessages();") + tag + "\n";
         }
         // A text with values, as eudplib's format text and its values (", a, b").
         auto formatText = [&](std::string& fmt, std::string& values) {
@@ -2386,7 +2529,8 @@ struct Gen {
             if (!race.empty() && race != "any") test += " && bread(0x57EEE9 + 36 * " + pl + ") == " + race;
             if (!force.empty() && force != "any") test += " && bread(0x57EEEA + 36 * " + pl + ") == " + force;
             return "{" + tag + "\n    const cp" + n + " = getcurpl();\n    for (var " + pl + " = 0; " + pl + " < 8; " + pl + "++) {\n        if (" + test +
-                   ") {\n            setcurpl(" + pl + ");\n" + indentLines(b, "        ") + "        }\n    }\n    setcurpl(cp" + n + ");\n}\n";
+                   ") {" + (test.find("bread(") != std::string::npos ? "  // the player's type, race and force: bytes 8, 9 and 10 of its slot (0x57EEE0, 36 bytes each)" : "") +
+                   "\n            setcurpl(" + pl + ");\n" + indentLines(b, "        ") + "        }\n    }\n    setcurpl(cp" + n + ");\n}\n";
         }
         if (id == "act.share") {  // this computer's value, sent to every computer by MSQC: arrives a few frames later
             const int k = ++shares;
@@ -2505,37 +2649,48 @@ struct Gen {
                 const int pn = std::atoi(group.c_str() + 1);
                 if (pn >= 1 && pn <= 8) mask = 1u << (pn - 1);
             } else if (group.rfind("Force", 0) == 0) {
-                const int f = std::atoi(group.c_str() + 5) - 1;
-                for (int pl = 0; pl < 8; ++pl)
-                    if (map.playerForce[pl] == f) mask |= 1u << pl;
+                mask = forceMask(group);
             }
-            if (!mask) issue(TriggerIssue::Level::Error, &c, d->param("players"), "For each player accepts all players, Player 1 to Player 8, or a force");
+            const int gi = d->param("players");
+            const bool block = gi < int(c.argBlocks.size()) && !c.argBlocks[size_t(gi)].empty();
+            std::string one;  // one player from a variable or a value
+            if (block || (!mask && !group.empty() && !playerGroupName(group) && group != "CurrentPlayer" &&
+                          !(group.size() >= 2 && group[0] == 'P' && std::isdigit(static_cast<unsigned char>(group[1])))))
+                one = value(c, *d, gi);
+            if (!mask && one.empty())
+                issue(TriggerIssue::Level::Error, &c, gi, "For each player accepts all players, Player 1 to Player 8, or a force");
             ++playerLoops, ++loops;
             const std::string n = std::to_string(playerLoops), b = body(c, 0);
             --playerLoops, --loops;
+            if (!one.empty())
+                return "{" + tag + "\n    const cp" + n + " = getcurpl();\n    for (var pl" + n + " = " + one + "; pl" + n + " < 8; pl" + n + " = 8) {  // one turn\n        if (playerexist(pl" + n +
+                       ")) {\n            setcurpl(pl" + n + ");\n" + indentLines(b, "        ") + "        }\n    }\n    setcurpl(cp" + n + ");\n}\n";
             char m[16];
             std::snprintf(m, sizeof m, "0x%02X", mask);
             return "{" + tag + "\n    const cp" + n + " = getcurpl();\n    for (var pl" + n + " = 0; pl" + n + " < 8; pl" + n + "++) {\n        if (((" + m + " >> pl" + n +
                    ") & 1) != 0 && playerexist(pl" + n + ")) {\n            setcurpl(pl" + n + ");\n" + indentLines(b, "        ") + "        }\n    }\n    setcurpl(cp" +
                    n + ");\n}\n";
         }
+        // A unit loop's test of the unit `cu`: one unit type, or a group (Men, Buildings, Factories: the bit of the unit
+        // type's Staredit Group Flags in units.dat, as the game's own triggers read a group); "" for Any unit.
+        auto unitFilter = [&](const std::string& cu) -> std::string {
+            const std::string unit = raw(c, *d, "unit");
+            if (unit == "Any unit" || unit == "229") return {};
+            const char* flag = unit == "Men" || unit == "230" ? "Men" : unit == "Buildings" || unit == "231" ? "Building" : unit == "Factories" || unit == "232" ? "Factory" : nullptr;
+            if (flag) return cu + ".unitType.groupFlags." + flag;  // units.dat's group flags
+            return cu + ".unitType == " + arg(c, *d, "unit");
+        };
         if (id == "act.foreachunit") {
-            const std::string unit = raw(c, *d, "unit"), owner = raw(c, *d, "player");
+            const std::string owner = raw(c, *d, "player");
             ++unitLoops;
             const std::string n = std::to_string(unitLoops);
-            std::string filter;
-            if (unit != "Any unit" && unit != "229") {
-                if (unit == "Men" || unit == "Buildings" || unit == "Factories" || unit == "230" || unit == "231" || unit == "232")
-                    issue(TriggerIssue::Level::Error, &c, d->param("unit"), "For each unit accepts one unit type or Any unit");
-                else filter = "cu" + n + ".unitType == " + arg(c, *d, "unit");
-            }
+            std::string filter = unitFilter("cu" + n);
             std::string loop = "EUDLoopCUnit()";
             if (owner != "AllPlayers") {
                 if (owner.size() >= 2 && owner[0] == 'P' && std::isdigit(static_cast<unsigned char>(owner[1])) && std::atoi(owner.c_str() + 1) <= 8)
                     loop = "EUDLoopPlayerCUnit(" + std::to_string(std::atoi(owner.c_str() + 1) - 1) + ")";  // only that player's units
-                else if (owner.size() >= 2 && owner[0] == 'P' && std::isdigit(static_cast<unsigned char>(owner[1])))
-                    filter += (filter.empty() ? "" : " && ") + std::string("cu") + n + ".owner == " + std::to_string(std::atoi(owner.c_str() + 1) - 1);
-                else issue(TriggerIssue::Level::Error, &c, d->param("player"), "For each unit accepts the units of one player or of all players");
+                else if (const std::string f = ownerFilter(c, *d, "cu" + n, "For each unit accepts the units of one player or of all players"); !f.empty())
+                    filter += (filter.empty() ? "" : " && ") + f;
             }
             ++loops;
             unitLoopOnePlayer.push_back(loop != "EUDLoopCUnit()");
@@ -2549,15 +2704,13 @@ struct Gen {
                    (filter.empty() ? b : "    if (" + filter + ") {\n" + indentLines(b, "    ") + "    }\n") + "}\n";
         }
         if (id == "act.foreachnewunit") {  // the units made since this loop last ran (EUDLoopNewCUnit)
-            const std::string unit = raw(c, *d, "unit"), owner = raw(c, *d, "player");
+            const std::string owner = raw(c, *d, "player");
             ++unitLoops;
             const std::string n = std::to_string(unitLoops);
-            std::string filter;
-            if (unit != "Any unit" && unit != "229") filter = "cu" + n + ".unitType == " + arg(c, *d, "unit");
+            std::string filter = unitFilter("cu" + n);
             if (owner != "AllPlayers") {
-                if (owner.size() >= 2 && owner[0] == 'P' && std::isdigit(static_cast<unsigned char>(owner[1])))
-                    filter += (filter.empty() ? "" : " && ") + std::string("cu") + n + ".owner == " + std::to_string(std::atoi(owner.c_str() + 1) - 1);
-                else issue(TriggerIssue::Level::Error, &c, d->param("player"), "For each new unit accepts the units of one player or of all players");
+                if (const std::string f = ownerFilter(c, *d, "cu" + n, "For each new unit accepts the units of one player or of all players"); !f.empty())
+                    filter += (filter.empty() ? "" : " && ") + f;
             }
             ++loops;
             const std::string b = body(c, 0);
@@ -2903,7 +3056,7 @@ std::string TriggerSet::helperLibrary() {
                "    return 0x58F140 + pl * 20 + (t - 24);\n}\n";
     out += "function sd_order(u: CUnit, order, x, y, t) {  // the unit's order now, with its place and its target unit (0: none)\n"
                "    u.orderID = order;\n    u.orderState = 0;\n    u.orderTargetX = x;\n    u.orderTargetY = y;\n    u.orderTarget = t;\n}\n"
-               "function sd_orderAt(u: CUnit, order, a) {  // at the middle of a location (its address)\n"
+               "function sd_orderAt(u: CUnit, order, a) {  // at the middle of a location (its address: left, top, right, bottom)\n"
                "    sd_order(u, order, (dwread(a) + dwread(a + 8)) / 2, (dwread(a + 4) + dwread(a + 12)) / 2, 0);\n}\n";
     out += "function sd_maxEnergy(u: CUnit) {  // as StarCraft: 250 for a hero or with the unit's energy upgrade, else 200\n"
                "    const t = u.unitType;\n    if (t.baseProperty.Hero) return 250 * 256;\n    var g = -1;\n"
@@ -2924,6 +3077,8 @@ std::string TriggerSet::helperLibrary() {
     out += "function sd_max(a, b) {\n    if (a > b) return a;\n    return b;\n}\n";
     out += "function sd_ldirX(d, a) {  // the x of a point d pixels away in direction a (0-255, 0 is up)\n    const x, y = lengthdir_256(d, a);\n    return x;\n}\n"
                "function sd_ldirY(d, a) {\n    const x, y = lengthdir_256(d, a);\n    return y;\n}\n";
+    out += "function sd_polarLoc(loc, d, a) {  // shift a location d pixels in direction a (one direction for x and y)\n"
+               "    const x, y = lengthdir_256(d, a);\n    addloc(loc, x, y);\n}\n";
     out += "const sd_selection = EUDArray(1);\nfunction sd_select(ptr) {  // one unit, as if the player clicked it\n    sd_selection[0] = ptr;\n"
                "    QueueGameCommand_Select(1, sd_selection);\n}\n";
     out += "function sd_groupAdd(g, room, u: CUnit) {  // a unit group: how many, then each unit's address and generation\n"
@@ -2950,7 +3105,7 @@ std::string TriggerSet::helperLibrary() {
                "    wwrite(b + 12, conditionValue);\n    wwrite(b + 14, actionValue);\n    wwrite(b + 16, tooltip);\n    wwrite(b + 18, tooltipNotUsable);\n"
                "}\n";
     out += "function sd_min(a, b) {\n    if (a < b) return a;\n    return b;\n}\n";
-    out += "function sd_locAddr(loc) {  // a location's left, top, right, bottom\n    return 0x58DC60 + 20 * (loc - 1);\n}\n";
+    out += "function sd_locAddr(loc) {  // a location's address: its left, top, right and bottom, 4 bytes each\n    return 0x58DC60 + 20 * (loc - 1);\n}\n";
     // The number after a word in the last chat line (roadmap R51): the line at `p` (`n` bytes, from chatEvent), the word at
     // `w` (`wl` bytes). The first place of the word, then the spaces, then the digits.
     out += "function sd_chatNumber(p, n, w, wl) {\n    if (p == 0 || n < wl) return 0;\n    for (var i = 0; i + wl <= n; i++) {\n        var k = 0;\n"
@@ -2966,23 +3121,23 @@ std::string TriggerSet::helperLibrary() {
            "    if (x >= 0x80000000) tx = 0;\n    if (y >= 0x80000000) ty = 0;\n"
            "    if (tx >= w) tx = w - 1;\n    if (ty >= h) ty = h - 1;\n    const v = wread(dwread(0x5993C4) + 2 * (ty * w + tx));\n"
            "    if (group) return v / 16;\n    return v;\n}\n"
-           "function sd_tileAtLoc(loc, group) {\n    const a = sd_locAddr(loc);\n"
+           "function sd_tileAtLoc(loc, group) {\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
            "    return sd_tileAt((dwread(a) + dwread(a + 8)) / 2, (dwread(a + 4) + dwread(a + 12)) / 2, group);\n}\n";
     // The camera's pan and shake: they move the location `where` (its four sides to one point), then the block centers
     // the view on it. The pan: t / n of the way from the center of `src` to the center of `dst` (no negative numbers:
     // the two ways apart). The shake: the center of `center` and an offset of `px` that changes with the cycle k.
     // (One name in each declaration, and no Python keywords as names: epScript's rules.)
-    out += "function sd_locPoint(where, x, y) {\n    const w = sd_locAddr(where);\n    dwwrite(w, x);\n    dwwrite(w + 4, y);\n    dwwrite(w + 8, x);\n"
+    out += "function sd_locPoint(where, x, y) {\n    const w = sd_locAddr(where);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    dwwrite(w, x);\n    dwwrite(w + 4, y);\n    dwwrite(w + 8, x);\n"
            "    dwwrite(w + 12, y);\n}\n"
            "function sd_camPan(src, dst, where, t, n) {\n    if (n == 0) {\n        t = 1;\n        n = 1;\n    }\n"
-           "    const la = sd_locAddr(src);\n    const lb = sd_locAddr(dst);\n"
+           "    const la = sd_locAddr(src);\n    const lb = sd_locAddr(dst);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
            "    const ax = (dwread(la) + dwread(la + 8)) / 2;\n    const ay = (dwread(la + 4) + dwread(la + 12)) / 2;\n"
            "    const bx = (dwread(lb) + dwread(lb + 8)) / 2;\n    const bz = (dwread(lb + 4) + dwread(lb + 12)) / 2;\n"
            "    var x = ax;\n    var y = ay;\n"
            "    if (bx >= ax) x = ax + (bx - ax) * t / n;\n    else x = ax - (ax - bx) * t / n;\n"
            "    if (bz >= ay) y = ay + (bz - ay) * t / n;\n    else y = ay - (ay - bz) * t / n;\n"
            "    sd_locPoint(where, x, y);\n}\n"
-           "function sd_camShake(center, where, px, k) {\n    const c = sd_locAddr(center);\n"
+           "function sd_camShake(center, where, px, k) {\n    const c = sd_locAddr(center);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
            "    var x = (dwread(c) + dwread(c + 8)) / 2;\n    var y = (dwread(c + 4) + dwread(c + 12)) / 2;\n"
            "    const m = k % 4;\n    const half = px / 2;\n"
            "    if (m == 0 || m == 2) x += px;\n    else if (x >= px) x -= px;\n    else x = 0;\n"
@@ -3008,6 +3163,87 @@ std::string TriggerSet::helperLibrary() {
            "    if (pct <= 0) pct = 100;\n"
            "    for (var i = 0; i < 7; i++) {\n        var ms = sd_speedBase[i] * 100 / pct;\n        if (ms < 1) ms = 1;\n"
            "        dwwrite(0x5124D8 + 4 * i, ms);\n    }\n}\n";
+    // Refresh buttons: a Scanner Sweep of Player 12 at the selected unit, gone at once: the game draws the buttons again.
+    out += "function sd_refreshButtons() {\n"
+           "    if (Memory(0x628438, AtLeast, 0x59CCA8)) {\n"
+           "        const checkCCMU = Memory(0x628438, Exactly, 0);\n"
+           "        const restoreFlags = SetMemoryX(0x6615D4, SetTo, 0, 0xFFFF);\n"
+           "        const setRemoveTimer = SetMemoryXEPD(0, SetTo, 1, 0xFFFF);\n"
+           "        maskread_epd(EPD(0x6615D4), 0xFFFF, ret=list(EPD(restoreFlags) + 5));\n"
+           "        cunitepdread_epd(EPD(0x628438), ret=list(EPD(checkCCMU) + 2, EPD(setRemoveTimer) + 4));\n"
+           "        DoActions(list(SetMemoryX(0x6615D4, SetTo, 2, 0xFFFF), CreateUnit(1, 94, 64, 11), restoreFlags));\n"
+           "        if (!checkCCMU) {\n"
+           "            DoActions(list(SetMemory(setRemoveTimer + 16, Add, 0x110 / 4), setRemoveTimer));\n"
+           "        }\n"
+           "    }\n}\n";
+    out += "function sd_diff(a, b) {  // the larger one minus the smaller one\n    if (a < b) return b - a;\n    return a - b;\n}\n"
+           "function sd_clamp(a, low, high) {\n    if (a < low) return low;\n    if (a > high) return high;\n    return a;\n}\n"
+           "function sd_playerCount() {  // Player 1 to Player 8 in the game\n    var n = 0;\n"
+           "    for (var pl = 0; pl < 8; pl++) {\n        if (playerexist(pl)) n += 1;\n    }\n    return n;\n}\n";
+    out += "function sd_clearMessages() {  // an empty text on each of the 11 message lines (not the center line)\n"
+           "    for (var line = 0; line < 11; line++) printAt(line, \"\");\n}\n"
+           "function sd_clearMessagesAll() {\n    for (var line = 0; line < 11; line++) printAllAt(line, \"\");\n}\n";
+    out += "function sd_locX(loc) {  // the middle of a location\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    return (dwread(a) + dwread(a + 8)) / 2;\n}\n"
+           "function sd_locY(loc) {\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    return (dwread(a + 4) + dwread(a + 12)) / 2;\n}\n";
+    out += "function sd_unitIn(u: CUnit, loc) {  // 1: the unit's middle is in the location\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    const x = u.posX;\n    const y = u.posY;\n"
+           "    if (x >= dwread(a) && x <= dwread(a + 8) && y >= dwread(a + 4) && y <= dwread(a + 12)) return 1;\n    return 0;\n}\n";
+    out += "function sd_distance(a: CUnit, b: CUnit) {  // pixels between the middles of two units\n"
+           "    var dx = a.posX - b.posX;\n    var dy = a.posY - b.posY;\n"
+           "    if (a.posX < b.posX) dx = b.posX - a.posX;\n    if (a.posY < b.posY) dy = b.posY - a.posY;\n    return sqrt(dx * dx + dy * dy);\n}\n";
+    // From EUD Editor 3's TETools (third_party/eud-editor-3/TriggerEditor/TETools.eps), with euddraft's CUnit names in place of
+    // its offsets. (A square of a negative difference is correct: the numbers wrap around at 2^32.)
+    out += "function sd_unitBuild(u: CUnit, b, loc) {  // BuildSCV, BuildDrone, BuildProbe: the worker's race gives the order\n"
+           "    const k = u.unitType;\n    var o = 0;\n"
+           "    if (k == 7) o = 30;  // Terran SCV: Build (Terran)\n    else if (k == 41) o = 25;  // Zerg Drone: Build (Zerg)\n"
+           "    else if (k == 64) o = 31;  // Protoss Probe: Build (Protoss)\n    else return;\n"
+           "    u.buildQueue1 = b;\n    sd_orderAt(u, o, sd_locAddr(loc));\n}\n"
+           "function sd_unitMorph(u: CUnit, t) {  // MorphLarva, SpawnEgg, SpawnCocoon: the order Unit Morph (42)\n"
+           "    const k = u.unitType;\n"
+           "    if (k == 35) {  // Zerg Larva\n        u.orderID = 42;\n        u.orderState = 0;\n"
+           "    } else if ((k == 36 || k == 59) && u.orderState == 0) {  // a Zerg Egg or a Zerg Cocoon that does not morph yet\n"
+           "        u.orderID = 42;\n        u.orderState = 1;\n"
+           "    } else return;\n    u.buildQueue1 = t;\n}\n"
+           "function sd_unitTrain(u: CUnit, t) {  // TrainUnit: the queue's current place, and the secondary order Train (38); no cost\n"
+           "    const s = u.buildQueueSlot;\n    if (s >= 5) return;\n"
+           "    wwrite(u.ptr + 0x98 + 2 * s, t);  // buildQueue1 to buildQueue5 (2 bytes each): the place s\n"
+           "    u.secondaryOrder = 38;\n}\n"
+           "function sd_unitHotkey(u: CUnit, pl, group, place) {  // hotkeyUnit: 18 groups of 12 for each player (0x57FE60)\n"
+           "    const index = (u.ptr - 0x59CCA8) / 336;  // the unit's place in the unit table (0 to 1699)\n"
+           "    dwwrite(0x57FE60 + 864 * pl + 48 * group + 4 * place, u.uniquenessIdentifier * 2048 + index + 1);\n}\n"
+           "function sd_rotateLoc(loc, center, a) {  // RotateLocation, in the game's directions (0 is up); two times the middles\n"
+           "    const t = sd_locAddr(loc);\n    const c = sd_locAddr(center);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
+           "    const tx = dwread(t) + dwread(t + 8);\n    const ty = dwread(t + 4) + dwread(t + 12);\n"
+           "    const cx = dwread(c) + dwread(c + 8);\n    const cy = dwread(c + 4) + dwread(c + 12);\n"
+           "    const dx = tx - cx;\n    const dy = ty - cy;\n"
+           "    const nx, ny = lengthdir_256(sqrt(dx * dx + dy * dy), (atan2_256(dx, dy) + a) % 256);\n"
+           "    addloc(loc, (cx + nx) / 2 - tx / 2, (cy + ny) / 2 - ty / 2);\n}\n"
+           "function sd_attackFx(au, pl, la, tu, lb) {  // AttackGround: a unit at la attacks a unit at lb; both go after 2 frames\n"
+           "    const ap = dwread(0x628438);  // the slot of the next unit (0: no slot)\n    if (ap == 0) return;\n"
+           "    CreateUnit(1, au, la, pl);\n    if (dwread(0x628438) == ap) return;  // not created\n"
+           "    const attacker = CUnit.from_ptr(ap);\n    attacker.removeTimer += 2;\n"
+           "    const tp = dwread(0x628438);\n    if (tp == 0) return;\n"
+           "    CreateUnit(1, tu, lb, pl);\n    if (dwread(0x628438) == tp) return;\n"
+           "    const target = CUnit.from_ptr(tp);\n    target.removeTimer += 2;\n"
+           "    attacker.orderTarget = target;\n    attacker.orderID = 10;  // Attack\n}\n"
+           "function sd_countAt(pl, u, loc) {  // CountAtLoc: the count from 11 checks of Bring at most (0 to 1700)\n"
+           "    var x = 1700;\n    foreach(i : py_range(10, -1, -1)) {\n        if (x >= py_pow(2, i)) {\n            x -= py_pow(2, i);\n"
+           "            if (!Bring(pl, AtMost, x, u, loc)) x += py_pow(2, i);\n        }\n    }\n    return x;\n}\n"
+           "function sd_locDistance(a, b) {  // LocationDistance: pixels between the middles of two locations\n"
+           "    const la = sd_locAddr(a);\n    const lb = sd_locAddr(b);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
+           "    const dx = dwread(lb) + dwread(lb + 8) - dwread(la) - dwread(la + 8);\n"
+           "    const dy = dwread(lb + 4) + dwread(lb + 12) - dwread(la + 4) - dwread(la + 12);\n    return sqrt(dx * dx + dy * dy) / 2;\n}\n"
+           "function sd_pointDistance(x1, y1, x2, y2) {  // Distance\n    const dx = x2 - x1;\n    const dy = y2 - y1;\n    return sqrt(dx * dx + dy * dy);\n}\n"
+           "function sd_locAngle(a, b) {  // LocationAngle, in the game's directions (0 to 255, 0 is up)\n"
+           "    const la = sd_locAddr(a);\n    const lb = sd_locAddr(b);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
+           "    const dx = dwread(lb) + dwread(lb + 8) - dwread(la) - dwread(la + 8);\n"
+           "    const dy = dwread(lb + 4) + dwread(lb + 12) - dwread(la + 4) - dwread(la + 12);\n    return atan2_256(dx, dy);\n}\n"
+           "// CheckNoneTargetSkill (unit 0) and CheckTargetSkill (unit 1): the order in range puts the two locations at the unit\n"
+           "// and the order's place, and stops the unit (order 1, the move target where it is).\n"
+           "function sd_castsOrder(u: CUnit, order, r, ul, pl, unit) {\n"
+           "    if (u.orderID != order) return 0;\n    if (unit && dwread(u.ptr + 0x5C) == 0) return 0;  // no orderTarget unit\n"
+           "    const x = u.posX;\n    const y = u.posY;\n    const tx = u.orderTargetX;\n    const ty = u.orderTargetY;\n"
+           "    const dx = tx - x;\n    const dy = ty - y;\n    if (dx * dx + dy * dy >= r * r) return 0;\n"
+           "    setloc(ul, x, y);\n    setloc(pl, tx, ty);\n    u.moveTargetX = x;\n    u.moveTargetY = y;\n    u.orderID = 1;  // Stop\n    return 1;\n}\n";
     return out;
 }
 
@@ -3291,15 +3527,33 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"vital", "sd_vital"},
             {"max", "sd_max"},
             {"ldir", "sd_ldirX sd_ldirY"},
+            {"polarloc", "sd_polarLoc"},
             {"select", "sd_select"},
             {"groups", "sd_groupAdd"},
             {"buttons", "sd_button sd_setButton"},
             {"min", "sd_min"},
+            {"diff", "sd_diff"},
+            {"clamp", "sd_clamp"},
+            {"playercount", "sd_playerCount"},
             {"loc", "sd_locAddr"},
             {"scroll", "sd_scrollLock"},
             {"camera", "sd_camPan sd_camShake"},
             {"tile", "sd_tileAt sd_tileAtLoc"},
             {"chatnum", "sd_chatNumber"},
+            {"refresh", "sd_refreshButtons"},
+            {"clearmsg", "sd_clearMessages sd_clearMessagesAll"},
+            {"locmid", "sd_locX sd_locY"},
+            {"unitin", "sd_unitIn"},
+            {"distance", "sd_distance"},
+            {"unitbuild", "sd_unitBuild"},
+            {"unitmorph", "sd_unitMorph"},
+            {"unittrain", "sd_unitTrain"},
+            {"unithotkey", "sd_unitHotkey"},
+            {"rotateloc", "sd_rotateLoc"},
+            {"attackfx", "sd_attackFx"},
+            {"countat", "sd_countAt"},
+            {"locdist", "sd_locDistance sd_pointDistance sd_locAngle"},
+            {"casts", "sd_castsOrder"},
             {"speed", "sd_gameSpeed"}};
         std::string imports;
         for (const auto& [key, list] : kNames)
@@ -3308,6 +3562,12 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 for (std::string n; in >> n;) imports += "import .sdlib.f_" + n + ";\n";  // a function of the file next to this one (epScript's name: f_ + its name)
             }
         if (!imports.empty()) out += "// Helpers (generated/sdlib.eps)\n" + imports + "\n";
+        if (g.musicTracks || g.dotImages) {  // the project's music tracks and dot images (Assets): Build makes their modules
+            out += "// Music tracks and dot images (the Assets workspace; generated/sdmusic.eps, generated/sddots.eps)\n";
+            if (g.musicTracks) out += "import .sdmusic as sd_music;\n";
+            if (g.dotImages) out += "import .sddots as sd_dots;\n";
+            out += "\n";
+        }
     }
     if (!constDecls.empty()) out += "// Constants\n" + constDecls + "\n";
     if (!decls.empty()) out += "// Variables\n" + decls + "\n";
@@ -3348,9 +3608,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!picked.empty()) out += "    foreach (cu : EUDLoopCUnit()) {\n" + picked + "    }\n";
     if (!textStarts.empty())  // StringBuffer changes only the current player's copy: as each player, on their own computer
         out += "    const sd_cp = getcurpl();\n    setcurpl(getuserplayerid());\n" + textStarts + "    setcurpl(sd_cp);\n";
-    out += unitStarts + calls[1] + "}\n\n";
+    out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + calls[1] + "}\n\n";
     const bool mouse = (functions + calls[1] + calls[2]).find("msqc_Mouse") != std::string::npos;
-    out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + g.perCycle + calls[2] + "}\n";
+    out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + g.perCycle +
+           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + calls[2] + "}\n";
     std::string code = stripMarks(out, g.marks, lines);
     unwrapNameCalls(code);
     return code;

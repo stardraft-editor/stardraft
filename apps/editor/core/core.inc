@@ -20,6 +20,7 @@
 #include "views_loading.inc"  // the map's loading view: the file, a progress bar and the steps (openMap)
 #include "documents.inc"
 #include "cmbw.inc"  // Cosmonarchy BW maps: tabs with the mod's data (src/mods/cmbw.cpp)
+#include "hyperion.inc"  // Hyperion maps: .hxm files, and the map tested in Hyperion (src/mods/hyperion.cpp)
 #include "layout.inc"
 #include "menu_model.inc"
 #include "commands_core.inc"
@@ -27,11 +28,14 @@
 #include "views_stub.inc"
 #include "map_edit.inc"
 #include "tiles_edit.inc"
+#include "tile_variations.inc"  // a tile's variations: the other megatiles of its group (Alt + wheel, the side bar's strip)
 #include "terrain_shapes.inc"  // Terrain's Line, Contour and Polygon: the shape, its preview and its end
 #include "panel_state.inc"  // each palette panel's own pick, tools, brush, player, mirrors, Isometric or Rectangle and tiles
 #include "path_overlay.inc"
 #include "area_measure.inc"
 #include "map_input.inc"
+#include "tool_hints.inc"  // the key hints at the bottom of the map: what the modifier keys do with the tool that is on
+#include "map_mod_mark.inc"  // the mark next to the mouse on the map while a modifier key changes what the tool does
 #include "views_rail.inc"
 #include "views_minimap.inc"
 #include "views_tabs.inc"
@@ -62,9 +66,13 @@
 #include "data_pictures.inc"  // the Data pictures' model: the game's images, the image player, the timeline, the portraits
 #include "pathing_layer.inc"  // View > Overlays > Pathing, Scenario > Check pathing (the game's regions, the nooks and crannies)
 #include "terrain_flags_layer.inc"  // View > Overlays > Terrain flags (walkable, height, blocks view, buildable)
-#include "creep_layer.inc"  // View > Layers > Creep: the start creep of the map's Zerg buildings
-#include "protected_layer.inc"  // Protected terrain: the menu, View > Layers > Protected terrain, kept in the project
+#include "creep_layer.inc"  // View > Modes > Creep: the start creep of the map's Zerg buildings
+#include "map_layers.inc"  // Map layers (a prototype): the active layer, flattening, the map's mouse
+#include "protected_layer.inc"  // Protected terrain: the menu, View > Modes > Protected terrain, kept in the project
+#include "stars_layer.inc"  // View > Graphics > Stars in space: the game's parallax stars behind space (Space Platform)
 #include "map_scene.inc"
+#include "fun_mode.inc"  // Immersive mode (a hidden extra): sounds, particles and pops when the map is edited
+#include "psi_power.inc"  // View > Overlays > Psi power: the buildings with and without power from Pylons
 #include "resource_zones.inc"  // View > Overlays > Invalid resource depot, Invalid resource node (GitHub feedback #181)
 #include "fog_layer.inc"  // View > Overlays > Fog of war of the selected player (roadmap R32)  // the map's scene: the grid, the sprites, the units and their animations, the locations, the selection, the ghosts (buildScene)
 #include "map_image.inc"  // File > Export map image and the New page's larger preview: the options, the dialog, the terrain pictures
@@ -77,7 +85,9 @@
 #include "views_tiles.inc"
 #include "views_data_entry.inc"
 #include "sound_lists.inc"
+#include "media_model.inc"  // the project's music tracks and dot images (the Assets workspace), with their undo steps
 #include "views_files.inc"
+#include "views_layers.inc"  // The Layers panel (a prototype)
 #include "views_data_refs.inc"
 #include "views_data_list.inc"
 #include "data_table.inc"  // the Data workspace's Table view: the columns, the cells, the selected cells, the clipboard and CSV text
@@ -88,6 +98,7 @@
 #include "views_map_props.inc"
 #include "views_est.inc"  // a Cosmonarchy map's establishing shot (Map properties' last part)
 #include "views_resize.inc"  // Map properties > Crop or extend: the new size and offset on a picture of the map (its preview)
+#include "map_resize_mode.inc"  // Edit > Resize map: the map's edges dragged on the map (after views_resize.inc: its rules)
 #include "views_players.inc"
 #include "views_classic_settings.inc"
 #include "classic_table.inc"  // the Map data page's Table view: a classic map's settings as the Data workspace's table
@@ -95,6 +106,9 @@
 #include "views_classic_batch.inc"
 #include "views_classic_value.inc"
 #include "views_list_pick.inc"
+#include "fog_players_pick.inc"  // the fog tools' players: the tool strip's multi-pick (core/fog_layer.inc)
+#include "views_variations.inc"  // the side bar's Variations strip (a selected tile's variations: core/tile_variations.inc)
+#include "views_pick_pie.inc"  // the pie palette of the Units, Doodads and Sprites modes (PickPieView)
 #include "views_palette.inc"  // the palette's list and grid (PaletteGridView) and the pie palette (PieView): the SDL program's
 #include "views_palette_float.inc"  // the floating palettes' window and its note in the side bar
 #include "views_classic_page.inc"
@@ -112,6 +126,7 @@
 #include "views_location_props.inc"
 #include "views_revealers_dialog.inc"  // Tools > Place map revealers: the players' dialog (Discord feedback #125)
 #include "views_text_prompt.inc"
+#include "views_number_prompt.inc"  // the number form: numbers with their ranges and units, OK and Cancel (shellAskNumbers)
 #include "views_map_menu.inc"
 #include "views_quick_pick.inc"
 #include "views_campaign.inc"  // File > Campaign: the campaign's maps (roadmap R25)
@@ -125,9 +140,11 @@
 #include "views_feedback.inc"
 #include "feedback_send.inc"  // the feedback's files and sending (both programs' Send)
 #include "views_new_project.inc"
+#include "views_import_project.inc"  // File > Import a project (EUD Editor 3 and 2, euddraft)
 #include "views_message_box.inc"
 #include "views_isom_rules.inc"  // Tools > Cosmonarchy > Custom isom terrain editor (the mod's terrain rules files)
 #include "views_passages.inc"    // Tools > Cosmonarchy > Ramp and bridge mapper (the mod's passages files)
+#include "views_recolor.inc"     // Tools > Cosmonarchy > Recolor preview (the recolor CRIG's values on a part of the map)
 #include "views_about.inc"
 #include "views_changelog.inc"  // the release notes window (the top bar's Update, Help > What is new): the HTML view (html_view.h)
 #include "views_help.inc"  // the help window (Help > Documentation, F1): the pages of docs/help in the HTML view

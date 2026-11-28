@@ -4,13 +4,14 @@
 
 // --- Drops in the Assets workspace ---------------------------------------------------------------------------------------
 
-std::vector<fs::path> gAssetDrops;  // the sounds of one drop (SDL gives each file as an event): one import, one undo step
+std::vector<fs::path> gAssetDrops;  // the files of one drop (SDL gives each file as an event): one import, one undo step
 
 void sdlFlushAssetDrops() {
     if (gAssetDrops.empty()) return;
     std::vector<fs::path> files;
     files.swap(gAssetDrops);
-    importSoundFilesSdl(files, gState.ed.get());  // (sdl_files.inc: the status bar says what came in)
+    if (gFilesPage.allFiles()) addMapFilesSdl(files, gState.ed.get());  // (any files: the All files tab)
+    else importSoundFilesSdl(files, gState.ed.get());  // (sdl_files.inc: the status bar says what came in)
 }
 
 // A file dropped while the Assets workspace shows: a sound (WAV, OGG) goes into the map with the other files of the
@@ -20,13 +21,13 @@ bool sdlAssetsDrop(const fs::path& f) {
     std::wstring ext = f.extension().wstring();
     std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
     std::error_code ec;
-    if (ext == L".scm" || ext == L".scx" || ext == L".chk" || ext == L".stardraft" || ext == L".eds" || fs::is_directory(f, ec)) return false;
-    if (ext == L".wav" || ext == L".ogg") {
+    if (ext == L".scm" || ext == L".scx" || ext == L".chk" || ext == L".hxm" || ext == L".stardraft" || ext == L".eds" || fs::is_directory(f, ec)) return false;
+    if (ext == L".wav" || ext == L".ogg" || gFilesPage.allFiles()) {
         if (gAssetDrops.empty()) shellPost(sdlFlushAssetDrops);  // (after the drop's other files)
         gAssetDrops.push_back(f);
         return true;
     }
-    setMessage(L"Did not import " + f.filename().wstring() + L": the Assets workspace imports only sounds (WAV, OGG)");
+    setMessage(L"Did not import " + f.filename().wstring() + L": the Sounds tab imports only sounds (WAV, OGG). The All files tab takes any file.");
     return true;
 }
 
@@ -41,9 +42,9 @@ bool sdlUiWaits() { return gHost && gHost->modalOpen(); }
 std::vector<MacDockItem> sdlDockItems() {
     std::vector<MacDockItem> items;
     const bool enabled = !sdlUiWaits();
-    for (size_t k = 0; k < gRecentMaps.size() && k < size_t(kRecentMax); ++k)
+    for (size_t k = 0; k < gRecentMaps.size() && k < size_t(kRecentMenu); ++k)
         items.push_back({narrow(fs::path(gRecentMaps[k]).filename().wstring()), narrow(gRecentMaps[k]), false, enabled});
-    for (size_t k = 0; k < gRecentProjects.size() && k < size_t(kRecentMax); ++k) {
+    for (size_t k = 0; k < gRecentProjects.size() && k < size_t(kRecentMenu); ++k) {
         fs::path p = fs::path(gRecentProjects[k]);
         if (!p.has_filename()) p = p.parent_path();  // (a folder with a slash at its end)
         items.push_back({narrow(p.filename().wstring()), narrow(gRecentProjects[k]), true, enabled});
@@ -69,7 +70,11 @@ void sdlDockWatchBuild() {
 
 // The Settings window's tabs (core/views_options.inc: optionsview::kTabs), with their toolbar icons (SF Symbols).
 std::vector<MacSettingsTab> sdlSettingsTabs() {
-    static const char* const kSymbols[] = {"gearshape", "keyboard", "map", "puzzlepiece.extension", "folder", "arrow.down.circle", "play.circle"};
+    static const char* const kSymbols[] = {"gearshape", "paintbrush", "keyboard", "map", "puzzlepiece.extension",
+#if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (Collaboration: not in a build without it, as kTabs)
+                                           "person.2",
+#endif
+                                           "folder", "arrow.down.circle"};
     static_assert(std::size(kSymbols) == size_t(optionsview::kTabCount), "an icon for each Settings tab");
     std::vector<MacSettingsTab> tabs;
     for (int i = 0; i < optionsview::kTabCount; ++i) tabs.push_back({narrow(shellTr(optionsview::kTabs[i].name)), kSymbols[i]});

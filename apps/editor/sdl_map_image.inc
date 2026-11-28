@@ -27,11 +27,14 @@ public:
     static constexpr int kPart = 1024;
 
     SdlMapImageJob(const MapImageOptions& o, const fs::path& file) : o_(o), file_(file), part_(file) {
+        recolorPreview().paused = true;  // (no Recolor preview in the picture: the map's own colors)
+        if (gRenderer) gRenderer->setColorMap(nullptr, 0), gRenderer->setColorGrade(nullptr, 0);
         part_ += ".part";
         area_ = mapImageRect(o), size_ = mapImageSize(o), zoom_ = float(o.px) / 32.0f;
         cols_ = (size_.x + kPart - 1) / kPart, rows_ = (size_.y + kPart - 1) / kPart;
     }
     ~SdlMapImageJob() override {
+        recolorPreview().paused = false;
         wait();
         png_.reset();  // (not finished: PngWriter removes the .part file)
         if (tb_) SDL_ReleaseGPUTransferBuffer(gDevice, tb_);
@@ -75,10 +78,11 @@ public:
         Editor& ed = *gState.ed;
         gRenderer->setSources(&ed.gameData(), &ed.unitSprites(), &ed.tileset(), ed.era());
         gRenderer->updateTerrain(terrain_);
+        gRenderer->clearTerrainOverlay();  // (see-through map layers: the view's only)
         gRenderer->setTerrainPreview({});
-        uint32_t team[12];
-        for (int i = 0; i < 12; ++i) team[i] = playerRgba(i, 0) >> 8;
-        gRenderer->setPlayerColors(team);
+        uint32_t team[Editor::kMaxPlayerSlots];
+        for (int i = 0; i < Editor::kMaxPlayerSlots; ++i) team[i] = playerRgba(i, 0) >> 8;
+        gRenderer->setPlayerColors(team, Editor::kMaxPlayerSlots);
         gRenderer->setLoadBudget(1e9);
         gMapEd = nullptr;  // (the map's next frame sets its own terrain again)
         const render::Scene scene = mapImageScene(o_, float(area_.left) + float(x0) / zoom_, float(area_.top) + float(y0) / zoom_, zoom_, kPart, kPart);
@@ -299,9 +303,9 @@ void sdlDrawFuncsCheck(const std::string& folder) {
         }
         return s;
     };
-    uint32_t team[12];
-    for (int i = 0; i < 12; ++i) team[i] = playerRgba(i, 0) >> 8;
-    gRenderer->setPlayerColors(team);
+    uint32_t team[Editor::kMaxPlayerSlots];
+    for (int i = 0; i < Editor::kMaxPlayerSlots; ++i) team[i] = playerRgba(i, 0) >> 8;
+    gRenderer->setPlayerColors(team, Editor::kMaxPlayerSlots);
     gRenderer->setTerrainPreview({});
     gRenderer->setLoadBudget(1e9);
     const GraphicsQuality qualities[3] = {GraphicsQuality::SD, GraphicsQuality::HD2, GraphicsQuality::HD};

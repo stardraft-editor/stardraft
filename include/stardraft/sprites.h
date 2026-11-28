@@ -37,6 +37,8 @@ struct ImageScript {
     int startFrame = 0;
     bool startFrameTile = false;
     int startFrameOn(int era) const { return startFrame + (startFrameTile ? (era & 7) : 0); }
+    // Init mirrors the image before it shows (setflipstate: Installation's right doors and traps use the left ones' art).
+    bool startFlipped = false;
     std::vector<Overlay> under, over;
     // The direction (0 to 31) Init turns its sprite to (setfldirect: the Archon's energy faces 15), or -1.
     int direction = -1;
@@ -247,16 +249,28 @@ public:
     // Picture of `unitType` owned by `owner` (0..11), facing down-right, including its subunit
     // (e.g. tank turret). Uses `tileset`'s palette. Cached; nullptr if the unit has no graphics.
     const Sprite* unitSprite(uint16_t unitType, uint8_t owner, const Tileset& tileset);
-    // The unit's command-card icon (unit\cmdicons\cmdicons.grp, frame = unit id), colored as an
-    // enabled button (game	icon.pcx row 0 with that file's palette). Cached; nullptr if none.
+    // The same in an RGB team color, 0xRRGGBB (a Hyperion map's player past the 12 color rows, or one with an RGB color):
+    // the player color pixels as that color's ramp, light to dark. Cached.
+    const Sprite* unitSpriteRgb(uint16_t unitType, uint32_t teamRgb, const Tileset& tileset);
+    // A command-card icon frame (unit\cmdicons\cmdicons.grp; unit\cmdbtns\ in a game of 1.16 MPQs), colored as an
+    // enabled button (ticon.pcx row 0 with that file's palette: game\ticon.pcx or unit\cmdbtns\ticon.pcx). The first
+    // 228 frames are the game's units. Cached; nullptr if none.
     const Sprite* commandIcon(uint16_t unitType);
-    // The game's placeholder icon ("BLANK"), which units without an icon of their own share (commandIcon gives it for them).
+    // The unit's icon: a mod's unit\cmdbtns\uniticons.grp (one frame for each unit id, past the game's 228) when the
+    // game data has it, else the game's icon (commandIcon) of the unit. Cached; nullptr if none.
+    const Sprite* unitIcon(uint16_t unitType);
+    // The game's placeholder icon ("BLANK"), which units without an icon of their own share (unitIcon gives it for them).
     const Sprite* blankIcon();
+    // The unit's icon is a placeholder (the unit has no icon of its own: its picture is its sprite).
+    bool hasBlankIcon(uint16_t unitType);
 
     // Image id (images.dat) used for a unit type, or -1.
     int imageFor(uint16_t unitType) const;
     // Image id of a sprites.dat sprite (THG2 doodad overlays), or -1.
     int imageForSprite(uint16_t sprite) const;
+    // A map sprite's (THG2) image as the game starts it, or -1: of a sprites.dat sprite, or of a unit (`asUnit`).
+    // Sets its frame (`era`: the tileset, for playframtile) and whether it is mirrored.
+    int mapSpriteImage(uint16_t id, bool asUnit, int era, int& frame, bool& flip) const;
     // The game's selection circle for a unit (sprites.dat): its image id and how far below the unit's
     // origin its center sits. False if the unit has none.
     bool selectionCircle(uint16_t unitType, int& image, int& offsetY) const;
@@ -399,12 +413,17 @@ private:
     std::map<int, std::unique_ptr<Grp>> grps_;
     std::vector<std::string> extraPaths_;  // extra images (extraImage), from kExtraImages
     std::map<std::pair<uint16_t, uint8_t>, std::unique_ptr<Sprite>> sprites_;  // (unit type, color row)
+    std::map<std::pair<uint16_t, uint32_t>, std::unique_ptr<Sprite>> rgbSprites_;  // (unit type, RGB team color)
+    int64_t teamRgb_ = -1;  // (while unitSpriteRgb draws: its color for the player color pixels)
+    std::unique_ptr<Sprite> makeUnitSprite(uint16_t unitType, uint8_t owner, const Tileset& tileset);
     std::unique_ptr<Grp> cmdIcons_;
     std::vector<uint8_t> iconRgb_;  // 16 colors (ticon.pcx row 0), RGB
     bool iconsTried_ = false;
-    const Sprite* iconFrame(uint16_t frame);  // cmdicons frame, colored
+    const Sprite* iconFrame(const Grp& set, std::map<uint16_t, std::unique_ptr<Sprite>>& cache, uint16_t frame);  // a frame, colored
     std::vector<uint16_t> iconBlank_;  // units whose icon is the placeholder
     std::map<uint16_t, std::unique_ptr<Sprite>> icons_;
+    std::unique_ptr<Grp> unitIcons_;  // a mod's uniticons.grp (frame = unit id); none in the game's data
+    std::map<uint16_t, std::unique_ptr<Sprite>> unitIconSprites_;
     const Tileset* spriteTileset_ = nullptr;
 };
 

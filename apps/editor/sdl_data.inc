@@ -175,6 +175,135 @@ void sfxPlayOnce(int sfx) {
     }
 }
 
+// Immersive mode's mixer: the sounds that play now, each from its start to its end, added together.
+struct FunMix {
+    struct Voice {
+        std::vector<float> s;
+        size_t at = 0;
+    };
+    static constexpr size_t kVoices = 12;
+    std::mutex lock;  // (the audio thread mixes them: funMixSdl)
+    std::vector<Voice> voices;
+} gFunMix;
+// The stream's callback (the audio thread): `additional` bytes more of the voices added together, through a soft limit
+// (tanh: many at once never clip). Silence when none plays.
+void SDLCALL funMixSdl(void*, SDL_AudioStream* stream, int additional, int) {
+    if (additional <= 0) return;
+    std::vector<float> out;
+    {
+        std::lock_guard<std::mutex> lock(gFunMix.lock);
+        if (gFunMix.voices.empty()) return;  // (none plays: the device plays silence)
+        out.assign(size_t(additional) / sizeof(float), 0.0f);
+        for (FunMix::Voice& v : gFunMix.voices)
+            for (size_t i = 0; i < out.size() && v.at < v.s.size(); ++i) out[i] += v.s[v.at++];
+        std::erase_if(gFunMix.voices, [](const FunMix::Voice& v) { return v.at >= v.s.size(); });
+    }
+    for (float& x : out) x = std::tanh(x);
+    SDL_PutAudioStreamData(stream, out.data(), int(out.size() * sizeof(float)));
+}
+
+// Immersive mode's sounds (core/fun_mode.inc): mono samples, into the mixer (gFunMix); a test run plays nothing.
+void funPlayPcm(const std::vector<float>& mono, int rate, const char* name) {
+    if (const char* dir = std::getenv("STARDRAFT_FUN_WAV"); dir && *dir && !mono.empty()) {  // (to listen to them: 16-bit mono WAV)
+        static int n = 0;
+        std::ofstream out(fs::path(widen(dir)) / (std::string(name) + "-" + std::to_string(++n) + ".wav"), std::ios::binary);
+        auto u32 = [&](uint32_t v) { out.write(reinterpret_cast<const char*>(&v), 4); };
+        auto u16 = [&](uint16_t v) { out.write(reinterpret_cast<const char*>(&v), 2); };
+        const uint32_t bytes = uint32_t(mono.size() * 2);
+        out.write("RIFF", 4), u32(36 + bytes), out.write("WAVEfmt ", 8), u32(16), u16(1), u16(1), u32(uint32_t(rate)), u32(uint32_t(rate) * 2), u16(2), u16(16);
+        out.write("data", 4), u32(bytes);
+        for (float s : mono) u16(uint16_t(int16_t(std::clamp(s, -1.0f, 1.0f) * 32767)));
+    }
+    if (mono.empty()) return;
+    // One stream for all of them, which mixes its voices as the device asks for more (funMixSdl): each sound plays to
+    // its end, at the same time as the others (no stream of its own that a new one stops).
+    SDL_AudioStream*& stream = gFunMixStream;  // (sdl_files.inc: the idle check does not count it)
+    static int streamRate = 0;
+    if (stream && streamRate != rate) closeStreamSdl(stream), stream = nullptr;
+    if (!stream) {
+        const SDL_AudioSpec spec{SDL_AUDIO_F32, 1, rate};
+        if (!(stream = openPlaybackSdl(&spec))) return;  // (a test run, or no device)
+        streamRate = rate;
+        SDL_SetAudioStreamGetCallback(stream, funMixSdl, nullptr);
+    }
+    if (!playbackDeviceSdl()) return;  // (the device again, after 20 seconds with no sound it closed)
+    SDL_SetAudioStreamGain(stream, float(gDock.volume) / 100.0f);
+    if (!SDL_GetAudioStreamDevice(stream)) playStreamSdl(stream);
+    std::lock_guard<std::mutex> lock(gFunMix.lock);
+    if (gFunMix.voices.size() >= FunMix::kVoices) {
+        // All voices busy: the one nearest its end takes the new sound, if it is in its fade-out (the last 30 ms: it
+        // stops at a low level, no click); else the new sound does not play.
+        auto least = std::min_element(gFunMix.voices.begin(), gFunMix.voices.end(),
+                                      [](const FunMix::Voice& a, const FunMix::Voice& b) { return a.s.size() - a.at < b.s.size() - b.at; });
+        if (least->s.size() - least->at > size_t(rate) * 30 / 1000) return;
+        gFunMix.voices.erase(least);
+    }
+    gFunMix.voices.push_back({mono, 0});
+}
+
+// Immersive mode: a unit's sound (its ready sound, a what sound, a death's sounds: core/fun_mode.inc), at half the
+// volume and at most kFunUnitSounds at a time (one more does not start); all of them softer when more play (1 / sqrt(n)), and
+// the same sound does not start again in 80 ms (many units that die in one tick say it once). Each sound decoded once
+// (by `key`). A test run plays nothing; STARDRAFT_FUN_WAV writes its key.
+constexpr size_t kFunUnitSounds = 16;
+void funPlayReady(const std::string& key, const std::function<bool(SDL_AudioSpec&, std::vector<Uint8>&)>& load) {
+    auto note = [&](const char* how) {  // (STARDRAFT_FUN_WAV: the sound's key and whether it was read)
+        if (const char* dir = std::getenv("STARDRAFT_FUN_WAV"); dir && *dir) {
+            static int n = 0;
+            std::ofstream(fs::path(widen(dir)) / ("ready-" + std::to_string(++n) + ".txt")) << key << " " << how << "\n";
+        }
+    };
+    struct Playing {
+        SDL_AudioStream* s;
+        std::string key;
+        Uint64 start;
+    };
+    static std::vector<Playing> playing;
+    for (auto it = playing.begin(); it != playing.end();)
+        if (SDL_GetAudioStreamQueued(it->s) <= 0) closeStreamSdl(it->s), it = playing.erase(it);
+        else ++it;
+    if (playing.size() >= kFunUnitSounds) return;
+    const Uint64 nowTicks = SDL_GetTicks();
+    for (const Playing& p : playing)
+        if (p.key == key && nowTicks - p.start < 80) return;
+    struct Decoded {
+        SDL_AudioSpec spec{};
+        std::vector<Uint8> pcm;
+    };
+    static std::map<std::string, Decoded> decoded;
+    auto it = decoded.find(key);
+    if (it == decoded.end()) {
+        Decoded d;
+        if (!load(d.spec, d.pcm)) return note("(not read)");
+        if (decoded.size() > 64) decoded.clear();
+        it = decoded.emplace(key, std::move(d)).first;
+    }
+    note("(read)");
+    if (SDL_AudioStream* s = openPlaybackSdl(&it->second.spec)) {
+        SDL_PutAudioStreamData(s, it->second.pcm.data(), int(it->second.pcm.size()));
+        SDL_FlushAudioStream(s);
+        playing.push_back({s, key, nowTicks});
+        // (the ones that play too: only the new one softer makes the sum of 16 more than 3 times one sound)
+        const float gain = float(gDock.volume) / 100.0f * 0.5f / std::sqrt(float(playing.size()));
+        for (const Playing& p : playing) SDL_SetAudioStreamGain(p.s, gain);
+        playStreamSdl(s);
+    }
+}
+void funPlaySfx(int sfx) {
+    funPlayReady("sfx " + std::to_string(sfx), [sfx](SDL_AudioSpec& spec, std::vector<Uint8>& pcm) { return sdlSfxLoad(sfx, spec, pcm); });
+}
+// A mod's ready sound: its file `path` in `data` (the mod's files: cmbw::unitReadySound).
+void funPlaySoundFile(const GameData& data, const std::string& path) {
+    funPlayReady(path, [&](SDL_AudioSpec& spec, std::vector<Uint8>& pcm) {
+        Bytes file;
+        std::string err;
+        SdlSound d;
+        if (!data.readFile(path, file, err) || !decodeSdlSound(file, d)) return false;
+        spec = d.spec, pcm = std::move(d.pcm);
+        return true;
+    });
+}
+
 // An SFX data entry's sound, as the Windows program's sfxLoad: its file under sound\ in the game's data, decoded
 // (Remastered's sounds are Ogg Vorbis under their .wav names; 1.16.1's are WAV).
 bool sdlSfxLoad(int sfx, SDL_AudioSpec& spec, std::vector<Uint8>& pcm) {

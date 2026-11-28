@@ -87,6 +87,8 @@ std::pair<int, int> shapeSquare(std::pair<int, int> a, std::pair<int, int> p, in
 Editor& shapeCopy(const GameData& data) {
     static std::unique_ptr<Editor> copy;
     static const GameData* of = nullptr;
+    static const bool released = (mapCacheReleases().push_back(+[] { copy.reset(), of = nullptr; }), true);
+    (void)released;
     if (!copy || of != &data) copy = std::make_unique<Editor>(data), of = &data;
     return *copy;
 }
@@ -585,8 +587,8 @@ void shapeMouseDown(float wx, float wy, bool snap) {
     if (tool != TPolygon) app.drag = Drag::Shape;
     setMessage(tool == TBridge    ? L"Bridge: drag from the ground across the water to the ground on the other side"
                : tool == TRamp    ? (snap ? L"Ramp with Shift: paint over a ramp to make it the cliff again" : L"Ramp: paint along a cliff edge")
-               : tool == TLine    ? L"Line: release the button at the end of the line. Hold Shift to lock the angle"
-               : isBoxTool(tool)  ? L"Release the button at the other corner. Hold Shift for a square, a circle or a diamond of the map's shape"
+               : tool == TLine    ? L"Line: release the button at the end of the line. Hold Shift to lock the angle."
+               : isBoxTool(tool)  ? L"Release the button at the other corner. Hold Shift for a square, a circle or a diamond of the map's shape."
                : tool == TContour ? L"Contour: draw the shape, then release the button"
                                   : L"Polygon: click to add points. Double-click to close the polygon and fill it. Hold Shift to lock the angle. Esc stops the polygon.");
     shapeUpdate();

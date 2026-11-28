@@ -23,8 +23,14 @@ void sdlUndoSteps(bool redo, size_t steps) {
         if (trigUndo(redo, steps)) setMessage(historyMessage(redo, std::min(steps, can), name));
         return;
     }
+    if (gWorkspace == Workspace::Files && mediaUndoFirst(redo)) {  // the music tracks' and dot images' steps (core/media_model.inc)
+        for (size_t k = 0; k < steps && mediaUndoFirst(redo); ++k) mediaUndo(redo);
+        gFilesPage.invalidate();
+        return;
+    }
     if (!gState.ed || !gState.ed->isOpen()) return;
     if (gState.ed->inStroke()) return setMessage(L"Release the mouse button to undo or redo");
+    mapLayersSync();  // (the last edit is in its layer, with its undo step: core/map_layers.inc)
     typingFlush();  // a text being typed on a map page is a step of its own first: Undo takes it back
     Editor& ed = *gState.ed;
     const size_t can = redo ? ed.redoSteps() : ed.undoSteps();
@@ -34,6 +40,9 @@ void sdlUndoSteps(bool redo, size_t steps) {
     const std::vector<MapSprite> sprites = ed.sprites();
     if (redo) ed.redo(steps);
     else ed.undo(steps);
+    void collabAfterUndo();  // (sdl_collab.inc: in a collaborative session, the others' terrain cells stay)
+    collabAfterUndo();
+    mapLayersSync();  // (the layers as the step left them)
     keepItemSelection(gState, doodads, sprites);
     gState.terrainRev = 0;
     rebuildList(gState);

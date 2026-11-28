@@ -5,10 +5,14 @@
 
 #include <algorithm>
 #include <chrono>
+#include <future>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <condition_variable>
 #include <deque>
+#include <mutex>
+#include <thread>
 #include <map>
 #include <tuple>
 #include <unordered_map>
@@ -27,6 +31,8 @@
 #ifdef STARDRAFT_SHADERS_DXIL
 #include "shaders/downsample_ps.h"
 #include "shaders/downsample_vs.h"
+#include "shaders/recolor_ps.h"
+#include "shaders/recolor_vs.h"
 #include "shaders/solid_ps.h"
 #include "shaders/solid_vs.h"
 #include "shaders/sprite_ps.h"
@@ -96,14 +102,17 @@ struct GpuRect {
     float rect[4], color[4], line[4];  // line[0]: thickness, 0 for a rectangle
 };
 
-// Player colours (StarCraft defaults, players 1-12); setPlayerColors gives a map's own.
-float kPlayerRgb[12][3] = {{0.957f, 0.016f, 0.016f}, {0.047f, 0.282f, 0.8f},   {0.173f, 0.706f, 0.58f},
+// Player colours (StarCraft defaults, players 1-12; past them, a Hyperion map's players to 65, and an owner past those
+// the last's); setPlayerColors gives a map's own.
+constexpr int kPlayerColors = 65;
+float kPlayerRgb[kPlayerColors][3] = {{0.957f, 0.016f, 0.016f}, {0.047f, 0.282f, 0.8f},   {0.173f, 0.706f, 0.58f},
                                  {0.533f, 0.251f, 0.612f}, {0.973f, 0.549f, 0.078f}, {0.439f, 0.188f, 0.078f},
                                  {0.8f, 0.878f, 0.816f},   {0.988f, 0.988f, 0.22f},  {0.031f, 0.502f, 0.031f},
                                  {0.988f, 0.988f, 0.486f}, {0.925f, 0.769f, 0.69f},  {0.251f, 0.408f, 0.831f}};
 
 struct ImageTex {
     bool loaded = false, failed = false;
+    bool queued = false;  // (its HD art is with the renderer's worker)
     bool team = false;  // (SD: it has player color pixels)
     SDL_GPUTexture* diffuse = nullptr;
     SDL_GPUTexture* mask = nullptr;
@@ -144,6 +153,7 @@ struct Renderer::Impl {
     SDL_Window* window = nullptr;
     SDL_GPUDevice* device = nullptr;
     std::string skipped;           // setSkippedDrivers
+    std::string knownCards, cards; // setKnownD3d12Cards, d3d12Cards
     const char* tried = "";        // driverTried
     std::string preferred;         // setPreferredDriver
     void (*tryHook)(const char*) = nullptr;  // setTryHook
@@ -160,10 +170,19 @@ struct Renderer::Impl {
     SDL_GPUTextureFormat backdropFormat = SDL_GPU_TEXTUREFORMAT_INVALID;
 
     SDL_GPUGraphicsPipeline* terrainPipe = nullptr;
+    SDL_GPUGraphicsPipeline* terrainBlendPipe = nullptr;  // the terrain at a constant alpha (setTerrainOverlay)
     SDL_GPUGraphicsPipeline* spritePipe = nullptr;
     SDL_GPUGraphicsPipeline* glowPipe = nullptr;  // sprites added onto what is drawn (glows)
     SDL_GPUGraphicsPipeline* solidPipe = nullptr;
     SDL_GPUGraphicsPipeline* downPipe = nullptr;  // RGBA8 target, no depth
+    SDL_GPUGraphicsPipeline* gradePipe = nullptr;  // setColorGrade (Direct3D 12 only): the target's format, no depth
+    SDL_GPUTexture* gradeSource = nullptr;         // (a copy of the target that the pass reads)
+    uint32_t gradeW = 0, gradeH = 0;
+    struct GradeUniforms {
+        float rgbGamma[16][4];
+        float sat[16];
+        float count, pad[3];
+    } grade{};
     SDL_GPUSampler* pointClamp = nullptr;
     SDL_GPUSampler* linearClamp = nullptr;
     SDL_GPUSampler* linearMip = nullptr;
@@ -171,7 +190,18 @@ struct Renderer::Impl {
 
     // Terrain
     SDL_GPUTexture* tileIndex = nullptr;
-    uint16_t mapW = 0, mapH = 0;
+    // The terrain over the terrain (setTerrainOverlay): its megatiles on the tile index's grid, its texture, its rects.
+    std::vector<uint16_t> overlayMegas;
+    std::vector<Renderer::TerrainOverlayRect> overlayRects;
+    SDL_GPUTexture* overlayIndex = nullptr;
+    uint16_t overlayW = 0, overlayH = 0;  // (the grid the megatiles are of)
+    uint16_t overlayIndexW = 0, overlayIndexH = 0;  // (the texture's size)
+    bool overlayDirty = false;
+    SDL_GPUTransferBuffer* overlayUpload = nullptr;
+    uint32_t overlayUploadCap = 0;
+    uint16_t mapW = 0, mapH = 0;  // the tile index's grid (the map, or a larger grid: updateTerrainExtended)
+    int originX = 0, originY = 0;  // ... the map's tile (0, 0) in it
+    uint16_t realW = 0, realH = 0;  // ... the map's own size (the previews' indices, the sprites' depth)
     uint16_t tileIndexW = 0, tileIndexH = 0;  // size the tile index texture was created at
     SDL_GPUTexture* hdAtlas = nullptr;
     SDL_GPUTexture* hdDown = nullptr;  // HD atlas box-filtered to 32 px tiles, mipmapped
@@ -218,6 +248,45 @@ struct Renderer::Impl {
         return list[at];
     }
     int imagesResident = 0;  // (the images with a texture or SD frames: Stats)
+    // The HD images are read and decoded on a worker (a big one, the creep edges, took 58 ms of a map's first frame):
+    // the frame asks for an image, it comes in a later frame (uploaded at the frame's start, takeImages). The images'
+    // generation: a change of the art (freeImages) drops what the worker made before it.
+    struct ImageJob {
+        int id = 0;
+        uint64_t generation = 0;
+        const GameData* data = nullptr;  // (the job's own: the renderer's may change while it runs)
+        GraphicsQuality quality = GraphicsQuality::HD2;
+        bool carbot = false;
+        std::string extraPath;  // (UnitSprites::extraImage: its GRP's path; its SD frames copied)
+        Grp extraSd;
+    };
+    struct ImageMade {
+        int id = 0;
+        uint64_t generation = 0;
+        bool hd = false;
+        AnimImage art;
+    };
+    std::thread imageWorker;
+    std::mutex imageJobsLock;
+    std::condition_variable imageJobsReady;
+    std::deque<ImageJob> imageJobs;
+    std::vector<ImageMade> imagesMade;
+    bool imageWorkerStop = false;
+    uint64_t imageGeneration = 1;
+    bool imagesOffThread() const { return loadBudgetMs < 1e6 && artQuality() != GraphicsQuality::SD && data; }
+    void queueImage(int id, ImageTex& t);
+    void takeImages(Clock::time_point frameStart);
+    void finishImage(ImageTex& t, bool hd, AnimImage& a, int id, int row);
+    void stopImageWorker() {
+        {
+            std::lock_guard<std::mutex> lock(imageJobsLock);
+            imageWorkerStop = true, imageJobs.clear();
+        }
+        imageJobsReady.notify_all();
+        if (imageWorker.joinable()) imageWorker.join();
+        imageWorkerStop = false, imagesMade.clear();
+    }
+    ~Impl() { stopImageWorker(); }
     // (setExactTeamColors: an image in a color row's shades; the key: the image's id << 16 | the row)
     std::unordered_map<uint64_t, ImageTex> teamImages;
     // The frame's lists, kept from frame to frame (their memory too).
@@ -232,23 +301,60 @@ struct Renderer::Impl {
     std::vector<Raw> raw;
     std::vector<uint32_t> rawOrder;  // (raw's indexes by batch)
     std::vector<Batch> batches;
-    std::vector<GpuRect> rects;
+    std::vector<GpuRect> rects, underRects;
     uint16_t exactTeam = 0;  // (a bit per owner)
+    // setColorMap: the change of the SD art's colors, and its key; colorDirty: the art's colors again (recolorArt). The SD
+    // art keeps each pixel's color as an id into srcColors (a few hundred: the palette's, the glows'), so a change only
+    // looks up outColors again and uploads the pixels: no picture is made again.
+    std::function<void(uint8_t&, uint8_t&, uint8_t&)> colorMap;
+    uint64_t colorKey = 0;
+    bool colorDirty = false;
+    std::vector<Rgb> srcColors, outColors;
+    std::unordered_map<uint32_t, uint16_t> srcIds;
+    static constexpr uint16_t kNoColor = 0xFFFF;  // (a transparent pixel)
+    uint16_t colorId(const Rgb& c) {
+        const uint32_t k = uint32_t(c.r) | uint32_t(c.g) << 8 | uint32_t(c.b) << 16;
+        auto it = srcIds.find(k);
+        if (it != srcIds.end()) return it->second;
+        if (srcColors.size() >= kNoColor) return 0;  // (never: SD art has a few hundred colors)
+        Rgb m = c;
+        if (colorMap) colorMap(m.r, m.g, m.b);
+        srcColors.push_back(c), outColors.push_back(m);
+        return srcIds.emplace(k, uint16_t(srcColors.size() - 1)).first->second;
+    }
+    void putColor(uint8_t* d, uint16_t id) const {
+        if (id == kNoColor) return void(d[0] = d[1] = d[2] = d[3] = 0);
+        const Rgb& c = outColors[id];
+        d[0] = c.r, d[1] = c.g, d[2] = c.b, d[3] = 255;
+    }
+    std::vector<uint16_t> sdIds;  // the SD atlas's pixels (sdAtlas's size)
+    uint32_t sdIdsW = 0, sdIdsH = 0;
+    void uploadSdAtlas() {
+        std::vector<uint8_t> px(size_t(sdIdsW) * sdIdsH * 4);
+        for (size_t i = 0; i < sdIds.size(); ++i) putColor(&px[i * 4], sdIds[i]);
+        uploadTexture(sdAtlas, sdIdsW, sdIdsH, px.data(), px.size(), true);
+    }
+    void recolorArt();
     std::vector<AtlasPage> pages;
     bool pagesFull = false;  // (the next frame starts them again)
     struct PageUpload {
         int page;
         uint32_t x, y, w, h;
         std::vector<uint8_t> rgba, mask;
+        std::vector<uint16_t> ids;  // (its pixels' colors: colorId)
     };
+    std::vector<std::vector<PageUpload>> placed;  // each page's frames (their ids and masks, no rgba): recolorArt uploads them again
     std::vector<PageUpload> pageUploads;  // (sent in the frame's own copy pass)
     double loadBudgetMs = 30;
+    double frameBudgetMs = 30;  // (this frame's: a map's first frame has less, its terrain shows at once)
 
     // Dynamic buffers
     SDL_GPUBuffer* instanceBuf = nullptr;
     uint32_t instanceCap = 0;
     SDL_GPUBuffer* rectBuf = nullptr;
     uint32_t rectCap = 0;
+    SDL_GPUBuffer* underBuf = nullptr;  // (Scene::underRects)
+    uint32_t underCap = 0;
     SDL_GPUTransferBuffer* uploadBuf = nullptr;
     uint32_t uploadCap = 0;
 
@@ -268,6 +374,12 @@ struct Renderer::Impl {
     void reloadTileset();
     void buildSdAtlas();
     bool buildHdAtlas();
+    // The HD megatiles are read on a worker (76 ms for a 256 x 256 map's tileset, in its first frame before): the SD
+    // atlas draws until they are there; then the HD atlas is made from them (finishHdAtlas, at the start of a frame).
+    std::future<std::shared_ptr<const HdTiles>> hdReading;
+    std::string hdReadError;
+    bool finishHdAtlas(const HdTiles& tiles);
+    void takeHdTiles(bool wait);
     void ensureDepth(uint32_t w, uint32_t h);
     bool ensureBackdrop(uint32_t w, uint32_t h);
     bool ensureBuffer(SDL_GPUBuffer*& buf, uint32_t& cap, uint32_t bytes);
@@ -299,12 +411,18 @@ static SDL_PropertiesID deviceProperties() {
     return props;
 }
 
+#ifdef STARDRAFT_SHADERS_DXIL
+bool allCardsHaveD3d12FeatureLevel12(const std::string& known, std::string& cards);  // (d3d12_probe.cpp)
+#endif
+
 bool Renderer::Impl::createDevice(std::string& err) {
-    // Windows: Vulkan, else Direct3D 12 on the video card, else Direct3D 12 on WARP (the software device of Windows:
-    // slow, but the program starts on video cards that have neither). Vulkan first: an old video card's Direct3D 12
-    // (feature level 11_0, as the GeForce GTX 770's) stopped the whole computer (0.8.5). setPreferredDriver (Program
-    // options) goes first; the skipped drivers go only when no other is left. STARDRAFT_GPU_DRIVER "direct3d12",
-    // "vulkan" or "warp" asks for only that one. Elsewhere SDL picks Metal or Vulkan.
+    // Windows: Direct3D 12 when every video card has it at feature level 12_0 (it uses about a third of Vulkan's video
+    // memory, and that memory does not grow as maps open and close), else Vulkan first: an old video card's Direct3D 12
+    // (feature level 11_0, as the GeForce GTX 770's) stopped the whole computer (0.8.5). Then the other, then Direct3D
+    // 12 on WARP (the software device of Windows: slow, but the program starts on video cards that have neither).
+    // setPreferredDriver (Program options) goes first; the skipped drivers go only when no other is left (a start that
+    // a driver stopped: main_sdl.cpp's gpu-skip.txt). STARDRAFT_GPU_DRIVER "direct3d12", "vulkan" or "warp" asks for
+    // only that one. Elsewhere SDL picks Metal or Vulkan.
 #ifdef STARDRAFT_SHADERS_DXIL
     const char* asked = std::getenv("STARDRAFT_GPU_DRIVER");
     std::string only = asked ? asked : "";
@@ -327,7 +445,14 @@ bool Renderer::Impl::createDevice(std::string& err) {
         &reasons);
     std::string errors;
     std::vector<const char*> order = {"vulkan", "direct3d12", "warp"};
-    for (size_t i = 1; i < order.size(); ++i)
+    // (the probe opens each card's Direct3D 12 driver: as a try, its start is marked first, so a start that it stops
+    // leaves Direct3D 12 out the next time; not at all when it is left out already)
+    const bool d3d12Skipped = ("," + skipped + ",").find(",direct3d12,") != std::string::npos;
+    if (preferred.empty() && only.empty() && !d3d12Skipped) {
+        if (tryHook) tryHook("direct3d12");
+        if (allCardsHaveD3d12FeatureLevel12(knownCards, cards)) std::swap(order[0], order[1]);
+    }
+    for (size_t i = 1; i < order.size(); ++i)  // (the chosen one first)
         if (preferred == order[i]) std::rotate(order.begin(), order.begin() + std::ptrdiff_t(i), order.begin() + std::ptrdiff_t(i + 1));
     std::vector<const char*> tries;
     for (const char* d : order)
@@ -338,6 +463,9 @@ bool Renderer::Impl::createDevice(std::string& err) {
         if (tryHook) tryHook(driver);
         const bool vulkan = std::string(driver) == "vulkan";
         SDL_SetHint("STARDRAFT_D3D12_WARP", std::string(driver) == "warp" ? "1" : "0");  // (cmake/patch_sdl.cmake)
+        // (an earlier start made the device on these cards and drivers: SDL does not make one only to see that it can)
+        const bool known = std::string(driver) == "direct3d12" && !knownCards.empty() && cards == knownCards;
+        SDL_SetHint("STARDRAFT_D3D12_KNOWN", known ? "1" : "0");
         SDL_PropertiesID props = deviceProperties();
         SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_DXIL_BOOLEAN, !vulkan);
         SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_SPIRV_BOOLEAN, vulkan);
@@ -354,6 +482,7 @@ bool Renderer::Impl::createDevice(std::string& err) {
     SDL_SetLogOutputFunction(reasons.next, reasons.nextData);
     SDL_SetLogPriority(SDL_LOG_CATEGORY_GPU, reasons.shown);
     SDL_ResetHint("STARDRAFT_D3D12_WARP");
+    SDL_ResetHint("STARDRAFT_D3D12_KNOWN");
     if (!device) {
         err = "SDL_CreateGPUDevice: " + errors;
         return false;
@@ -432,6 +561,19 @@ bool Renderer::Impl::createPipelines(std::string& err) {
     pi.vertex_shader = tvs;
     pi.fragment_shader = tps;
     terrainPipe = SDL_CreateGPUGraphicsPipeline(device, &pi);
+    {  // (the same shaders: the color times the blend constant, over what is there times one minus it)
+        SDL_GPUColorTargetDescription blended = color;
+        blended.blend_state.enable_blend = true;
+        blended.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_CONSTANT_COLOR;
+        blended.blend_state.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_CONSTANT_COLOR;
+        blended.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
+        blended.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+        blended.blend_state.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+        blended.blend_state.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+        SDL_GPUGraphicsPipelineCreateInfo bpi = pi;
+        bpi.target_info.color_target_descriptions = &blended;
+        terrainBlendPipe = SDL_CreateGPUGraphicsPipeline(device, &bpi);
+    }
 
     SDL_GPUColorTargetBlendState blend{};
     blend.enable_blend = true;
@@ -484,6 +626,20 @@ bool Renderer::Impl::createPipelines(std::string& err) {
     downPipe = dvs && dps ? SDL_CreateGPUGraphicsPipeline(device, &di) : nullptr;
     if (dvs) SDL_ReleaseGPUShader(device, dvs);
     if (dps) SDL_ReleaseGPUShader(device, dps);
+#ifdef STARDRAFT_SHADERS_DXIL
+    if (shaderFormat == SDL_GPU_SHADERFORMAT_DXIL) {  // (setColorGrade's pass: no SPIR-V or MSL of it)
+        SDL_GPUShader* gvs = shader(ShaderCode{g_recolor_vs, nullptr, nullptr, sizeof g_recolor_vs, 0, 0}, SDL_GPU_SHADERSTAGE_VERTEX, "VSMain", 0, 0, 0);
+        SDL_GPUShader* gps = shader(ShaderCode{g_recolor_ps, nullptr, nullptr, sizeof g_recolor_ps, 0, 0}, SDL_GPU_SHADERSTAGE_FRAGMENT, "PSMain", 1, 0, 1);
+        SDL_GPUColorTargetDescription gc{};
+        gc.format = colorFormat;
+        SDL_GPUGraphicsPipelineCreateInfo gi = di;
+        gi.target_info.color_target_descriptions = &gc;
+        gi.vertex_shader = gvs, gi.fragment_shader = gps;
+        gradePipe = gvs && gps ? SDL_CreateGPUGraphicsPipeline(device, &gi) : nullptr;  // (none: setColorGrade is false)
+        if (gvs) SDL_ReleaseGPUShader(device, gvs);
+        if (gps) SDL_ReleaseGPUShader(device, gps);
+    }
+#endif
     if (!terrainPipe || !spritePipe || !glowPipe || !solidPipe || !downPipe) {
         err = std::string("pipeline creation failed: ") + SDL_GetError();
         return false;
@@ -513,7 +669,7 @@ bool Renderer::attach(SDL_Window* window, std::string& error) {
     SDL_SetGPUSwapchainParameters(r.device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC);
     const SDL_GPUTextureFormat format = SDL_GetGPUSwapchainTextureFormat(r.device, window);
     if (r.pipelinesReady && format == r.colorFormat) return true;
-    for (SDL_GPUGraphicsPipeline*& p : {std::ref(r.terrainPipe), std::ref(r.spritePipe), std::ref(r.glowPipe), std::ref(r.solidPipe), std::ref(r.downPipe)})
+    for (SDL_GPUGraphicsPipeline*& p : {std::ref(r.terrainPipe), std::ref(r.terrainBlendPipe), std::ref(r.spritePipe), std::ref(r.glowPipe), std::ref(r.solidPipe), std::ref(r.downPipe), std::ref(r.gradePipe)})
         if (p) SDL_ReleaseGPUGraphicsPipeline(r.device, p), p = nullptr;
     r.colorFormat = format;
     return r.pipelinesReady = r.createPipelines(error);
@@ -538,6 +694,10 @@ void Renderer::Impl::freeImages() {
     for (auto& [key, t] : teamImages) release(t);
     images.clear(), extraImages.clear(), teamImages.clear();
     imagesResident = 0;
+    {  // (what the worker makes for the old art: dropped when it comes)
+        std::lock_guard<std::mutex> lock(imageJobsLock);
+        ++imageGeneration, imageJobs.clear(), imagesMade.clear();
+    }
     freePages();
 }
 
@@ -547,7 +707,7 @@ void Renderer::Impl::freePages() {
         if (pg.diffuse) SDL_ReleaseGPUTexture(device, pg.diffuse);
         if (pg.mask) SDL_ReleaseGPUTexture(device, pg.mask);
     }
-    pages.clear(), pageUploads.clear(), pagesFull = false;
+    pages.clear(), pageUploads.clear(), placed.clear(), pagesFull = false;
     for (auto* list : {&images, &extraImages})
         for (ImageTex& t : *list)
             for (ImageTex::Frame& f : t.frames) f.page = -1;
@@ -584,7 +744,8 @@ bool Renderer::Impl::atlasFrame(ImageTex& t, int id, size_t frame) {
         pages.push_back(pg);
     }
     AtlasPage& pg = pages.back();
-    PageUpload up{int(pages.size() - 1), pg.x, pg.y, w, h, std::vector<uint8_t>(size_t(w) * h * 4, 0), std::vector<uint8_t>(size_t(w) * h, 0)};
+    PageUpload up{int(pages.size() - 1), pg.x, pg.y, w, h, std::vector<uint8_t>(size_t(w) * h * 4, 0), std::vector<uint8_t>(size_t(w) * h, 0),
+                  std::vector<uint16_t>(size_t(w) * h, kNoColor)};
     pg.x += w, pg.shelf = std::max(pg.shelf, h);
     const std::string* extra = unitSprites->extraPath(id);
     for (int y = 0; y < fr.height; ++y)
@@ -598,13 +759,15 @@ bool Renderer::Impl::atlasFrame(ImageTex& t, int id, size_t frame) {
             const bool glowing = unitSprites->glowColor(id, idx, *tileset, glow);
             if (glowing) team = false;
             out.team = out.team || team;
-            const Rgb& c = glowing ? glow : tileset->palette[team ? unitSprites->remapRow(idx, t.row >= 0 ? t.row : 6) : idx];
             const size_t o = size_t(y + 1) * w + x + 1;
-            up.rgba[o * 4] = c.r, up.rgba[o * 4 + 1] = c.g, up.rgba[o * 4 + 2] = c.b, up.rgba[o * 4 + 3] = 255;
+            up.ids[o] = colorId(glowing ? glow : tileset->palette[team ? unitSprites->remapRow(idx, t.row >= 0 ? t.row : 6) : idx]);
+            putColor(&up.rgba[o * 4], up.ids[o]);
             if (team && t.row < 0) up.mask[o] = 255;  // (a row's own shades: nothing to tint)
         }
     out.u0 = float(up.x + 1), out.v0 = float(up.y + 1), out.u1 = out.u0 + fr.width, out.v1 = out.v0 + fr.height;
     out.page = up.page;
+    if (placed.size() < pages.size()) placed.resize(pages.size());
+    placed[size_t(up.page)].push_back({up.page, up.x, up.y, up.w, up.h, {}, up.mask, up.ids});
     pageUploads.push_back(std::move(up));
     return true;
 }
@@ -621,7 +784,7 @@ void Renderer::Impl::sendPageUploads(SDL_GPUCommandBuffer* cmd) {
     ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
     ti.size = uint32_t(total);
     SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(device, &ti);
-    if (!tb) return;
+    if (!tb) return pageUploads.clear(), void(pagesFull = true);  // (no room: the pages start again at the next frame)
     uint8_t* p = static_cast<uint8_t*>(SDL_MapGPUTransferBuffer(device, tb, false));
     size_t at = 0;
     for (const PageUpload& u : pageUploads) {
@@ -649,21 +812,27 @@ void Renderer::Impl::sendPageUploads(SDL_GPUCommandBuffer* cmd) {
 
 void Renderer::shutdown() {
     Impl& r = *impl_;
+    r.stopImageWorker();
     if (!r.device) return;
+    if (r.hdReading.valid()) r.hdReading.wait();
+    r.hdReading = {};
     SDL_WaitForGPUIdle(r.device);
     r.freeImages();
     for (SDL_GPUTexture* t : {r.offscreen, r.depth, r.backdrop, r.blackTex, r.tileIndex, r.hdAtlas, r.hdDown, r.sdAtlas})
         if (t) SDL_ReleaseGPUTexture(r.device, t);
-    for (SDL_GPUBuffer* b : {r.instanceBuf, r.rectBuf})
+    for (SDL_GPUBuffer* b : {r.instanceBuf, r.rectBuf, r.underBuf})
         if (b) SDL_ReleaseGPUBuffer(r.device, b);
     if (r.uploadBuf) SDL_ReleaseGPUTransferBuffer(r.device, r.uploadBuf);
     for (SDL_GPUSampler* s : {r.pointClamp, r.linearClamp, r.linearMip})
         if (s) SDL_ReleaseGPUSampler(r.device, s);
-    for (SDL_GPUGraphicsPipeline* p : {r.terrainPipe, r.spritePipe, r.glowPipe, r.solidPipe, r.downPipe})
+    if (r.gradeSource) SDL_ReleaseGPUTexture(r.device, r.gradeSource);
+    for (SDL_GPUGraphicsPipeline* p : {r.terrainPipe, r.terrainBlendPipe, r.spritePipe, r.glowPipe, r.solidPipe, r.downPipe, r.gradePipe})
         if (p) SDL_ReleaseGPUGraphicsPipeline(r.device, p);
+    if (r.overlayIndex) SDL_ReleaseGPUTexture(r.device, r.overlayIndex);
+    if (r.overlayUpload) SDL_ReleaseGPUTransferBuffer(r.device, r.overlayUpload);
     if (r.window) SDL_ReleaseWindowFromGPUDevice(r.device, r.window);
     SDL_DestroyGPUDevice(r.device);
-    r = Impl{};
+    impl_ = std::make_unique<Impl>();  // (all as new; a worker and its lock are not copied)
 }
 
 // --- Resources ---------------------------------------------------------------------------------
@@ -715,7 +884,7 @@ void Renderer::Impl::buildSdAtlas() {
     uint32_t cols = uint32_t(std::ceil(std::sqrt(double(n))));
     uint32_t rows = uint32_t((n + cols - 1) / cols);
     uint32_t w = cols * 32, h = rows * 32;
-    std::vector<uint8_t> px(size_t(w) * h * 4, 0);
+    sdIds.assign(size_t(w) * h, kNoColor), sdIdsW = w, sdIdsH = h;
     for (size_t m = 0; m < n; ++m) {
         uint32_t ox = uint32_t(m % cols) * 32, oy = uint32_t(m / cols) * 32;
         for (int k = 0; k < 16; ++k) {
@@ -725,28 +894,42 @@ void Renderer::Impl::buildSdAtlas() {
             if (mini >= ts.minitiles.size()) continue;
             for (int y = 0; y < 8; ++y)
                 for (int x = 0; x < 8; ++x) {
-                    const Rgb& c = ts.palette[ts.minitiles[mini][y * 8 + (flip ? 7 - x : x)]];
-                    uint8_t* d = &px[(size_t(oy + (k / 4) * 8 + y) * w + ox + (k % 4) * 8 + x) * 4];
-                    d[0] = c.r, d[1] = c.g, d[2] = c.b, d[3] = 255;
+                    sdIds[size_t(oy + (k / 4) * 8 + y) * w + ox + (k % 4) * 8 + x] = colorId(ts.palette[ts.minitiles[mini][y * 8 + (flip ? 7 - x : x)]]);
                 }
         }
     }
     sdAtlas = createTexture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, w, h, mipCount(w, h),
                             SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
-    uploadTexture(sdAtlas, w, h, px.data(), px.size(), true);
+    uploadSdAtlas();
     sdAtlasW = float(w), sdAtlasH = float(h), sdCols = float(cols);
 }
 
 bool Renderer::Impl::buildHdAtlas() {
     if (hdAtlas) SDL_ReleaseGPUTexture(device, hdAtlas), hdAtlas = nullptr;
     if (hdDown) SDL_ReleaseGPUTexture(device, hdDown), hdDown = nullptr;
+    if (hdReading.valid()) hdReading.wait();  // (another tileset's read that is still running: its result is not used)
+    hdReading = {};
     if (artQuality() == GraphicsQuality::SD) return true;
-    HdTiles tiles;
-    std::string err;
-    if (!loadHdTiles(*data, era, artQuality(), tiles, err, carbot)) {
-        error = err;
-        return false;
-    }
+    // (the game data reads under its own lock: a worker may read while the program reads its sprites)
+    const GameData* d = data;
+    const uint16_t e = era;
+    const GraphicsQuality q = artQuality();
+    const bool cb = carbot;
+    hdReading = std::async(std::launch::async, [this, d, e, q, cb] { return sharedHdTiles(*d, e, q, cb, &hdReadError, nullptr, true); });
+    takeHdTiles(loadBudgetMs >= 1e6);  // (a picture of the whole map, the map image: it waits for them)
+    return true;
+}
+
+// The worker's HD megatiles, when they are there (`wait`: until they are): the HD atlas from them.
+void Renderer::Impl::takeHdTiles(bool wait) {
+    if (!hdReading.valid()) return;
+    if (!wait && hdReading.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+    const std::shared_ptr<const HdTiles> held = hdReading.get();
+    if (!held) error = hdReadError;
+    else finishHdAtlas(*held);
+}
+
+bool Renderer::Impl::finishHdAtlas(const HdTiles& tiles) {
     // Lay megatiles out in a square grid; copy whole 4x4 blocks (no decoding).
     const uint32_t tile = uint32_t(tiles.tileSize), blocks = tile / 4, blockBytes = tiles.format == DdsTexture::BC1 ? 8 : 16;
     size_t n = tiles.tiles.size();
@@ -815,6 +998,8 @@ const char* Renderer::driver() const { return impl_->device ? SDL_GetGPUDeviceDr
 void Renderer::setSkippedDrivers(const std::string& drivers) { impl_->skipped = drivers; }
 const char* Renderer::driverTried() const { return impl_->tried; }
 void Renderer::setTryHook(void (*hook)(const char*)) { impl_->tryHook = hook; }
+void Renderer::setKnownD3d12Cards(const std::string& cards) { impl_->knownCards = cards; }
+const std::string& Renderer::d3d12Cards() const { return impl_->cards; }
 void Renderer::setPreferredDriver(const std::string& driver) { impl_->preferred = driver; }
 
 void Renderer::setCarbot(bool carbot) {
@@ -822,10 +1007,44 @@ void Renderer::setCarbot(bool carbot) {
 }
 void Renderer::setLoadBudget(double ms) { impl_->loadBudgetMs = ms; }
 void Renderer::setExactTeamColors(uint16_t owners) { impl_->exactTeam = owners; }
+void Renderer::setColorMap(std::function<void(uint8_t&, uint8_t&, uint8_t&)> map, uint64_t key) {
+    Impl& r = *impl_;
+    if (!map) key = 0;
+    if (key == r.colorKey && bool(map) == bool(r.colorMap)) return;
+    r.colorMap = std::move(map), r.colorKey = key, r.colorDirty = true;
+}
+bool Renderer::setColorGrade(const float* stops, int count) {
+    Impl& r = *impl_;
+    if (!r.gradePipe) return false;
+    count = stops ? std::clamp(count, 0, 16) : 0;
+    r.grade = {};
+    r.grade.count = float(count);
+    for (int i = 0; i < count; ++i) {
+        for (int c = 0; c < 4; ++c) r.grade.rgbGamma[i][c] = stops[i * 5 + c];
+        r.grade.sat[i] = stops[i * 5 + 4];
+    }
+    return true;
+}
+// The SD art in the colors of the color map now: each known color looked up again, the SD atlas and the frames on the
+// pages uploaded again (in this frame's copy pass: sendPageUploads).
+void Renderer::Impl::recolorArt() {
+    for (size_t i = 0; i < srcColors.size(); ++i) {
+        Rgb m = srcColors[i];
+        if (colorMap) colorMap(m.r, m.g, m.b);
+        outColors[i] = m;
+    }
+    if (sdAtlas && !sdIds.empty()) uploadSdAtlas();
+    for (const auto& list : placed)
+        for (const PageUpload& f : list) {
+            PageUpload up{f.page, f.x, f.y, f.w, f.h, std::vector<uint8_t>(f.ids.size() * 4), f.mask, {}};
+            for (size_t i = 0; i < f.ids.size(); ++i) putColor(&up.rgba[i * 4], f.ids[i]);
+            pageUploads.push_back(std::move(up));
+        }
+}
 Stats Renderer::stats() const { return impl_->stats; }
 
-void Renderer::setPlayerColors(const uint32_t rgb[12]) {
-    for (int i = 0; i < 12; ++i)
+void Renderer::setPlayerColors(const uint32_t* rgb, int count) {
+    for (int i = 0; i < std::min(count, kPlayerColors); ++i)
         for (int c = 0; c < 3; ++c) kPlayerRgb[i][c] = float((rgb[i] >> (16 - 8 * c)) & 255) / 255.0f;
 }
 
@@ -839,9 +1058,48 @@ void Renderer::setSources(const GameData* data, UnitSprites* sprites, const Tile
 
 void Renderer::reloadImages() { impl_->freeImages(); }
 
-void Renderer::updateTerrain(const TerrainLayer& mtxm) {
+void Renderer::releaseMapData() {
     Impl& r = *impl_;
+    if (!r.device) return;
+    if (r.hdReading.valid()) r.hdReading.wait();
+    r.hdReading = {};
+    r.freeImages();
+    for (SDL_GPUTexture** t : {&r.sdAtlas, &r.hdAtlas, &r.hdDown, &r.tileIndex, &r.overlayIndex, &r.gradeSource})
+        if (*t) SDL_ReleaseGPUTexture(r.device, *t), *t = nullptr;
+    r.gradeW = r.gradeH = 0, r.sdIds.clear(), r.sdIds.shrink_to_fit();
+    r.tileIndexW = r.tileIndexH = 0, r.overlayIndexW = r.overlayIndexH = 0;
+    r.data = nullptr, r.unitSprites = nullptr, r.tileset = nullptr, r.era = 0xFFFF;
+    r.loadedTileset = nullptr, r.loadedEra = 0xFFFF, r.loadedTilesetSize = 0, r.tilesetDirty = true;
+    r.baseTerrain.clear(), r.baseTerrain.shrink_to_fit(), r.pendingTerrain.clear(), r.pendingTerrain.shrink_to_fit();
+    r.terrainPreview.clear(), r.previewNext.clear(), r.terrainDirty = false;
+    r.overlayRects.clear(), r.overlayMegas.clear(), r.overlayMegas.shrink_to_fit(), r.overlayDirty = false;
+    r.mapW = r.mapH = 0, r.realW = r.realH = 0, r.originX = r.originY = 0;
+}
+
+void Renderer::updateTerrain(const TerrainLayer& mtxm) { updateTerrainExtended(mtxm, 0, 0, mtxm.width, mtxm.height); }
+
+void Renderer::setTerrainOverlay(const TerrainLayer& tiles, std::vector<TerrainOverlayRect> rects) {
+    Impl& r = *impl_;
+    r.overlayMegas.resize(tiles.tiles.size());
+    for (size_t i = 0; i < tiles.tiles.size(); ++i) {
+        const int mega = r.tileset ? r.tileset->megatileFor(tiles.tiles[i]) : -1;
+        r.overlayMegas[i] = mega < 0 ? 0 : uint16_t(mega);  // (no megatile: the first one, not the shader's purple)
+    }
+    r.overlayW = tiles.width, r.overlayH = tiles.height;
+    r.overlayRects = std::move(rects);
+    r.overlayDirty = true;
+}
+
+void Renderer::clearTerrainOverlay() {
+    Impl& r = *impl_;
+    r.overlayRects.clear(), r.overlayMegas.clear(), r.overlayMegas.shrink_to_fit();
+}
+
+void Renderer::updateTerrainExtended(const TerrainLayer& mtxm, int originX, int originY, int mapW, int mapH) {
+    Impl& r = *impl_;
+    if (r.originX != originX || r.originY != originY) r.terrainPreview.clear();  // (its indices are of the old grid)
     r.mapW = mtxm.width, r.mapH = mtxm.height;
+    r.originX = originX, r.originY = originY, r.realW = uint16_t(mapW), r.realH = uint16_t(mapH);
     r.baseTerrain.resize(mtxm.tiles.size());
     for (size_t i = 0; i < mtxm.tiles.size(); ++i) {
         int mega = r.tileset ? r.tileset->megatileFor(mtxm.tiles[i]) : -1;
@@ -863,9 +1121,15 @@ void Renderer::setTerrainPreview(const std::vector<std::pair<int, uint16_t>>& ce
     Impl& r = *impl_;
     std::vector<std::pair<int, uint16_t>>& megas = r.previewNext;
     megas.clear();
+    const bool shifted = r.originX || r.originY || r.realW != r.mapW;
     for (auto [i, tile] : cells) {
         const int mega = r.tileset ? r.tileset->megatileFor(tile) : -1;
-        if (mega > 0) megas.push_back({i, uint16_t(mega)});
+        if (mega <= 0) continue;
+        if (shifted) {  // (the map's index: the cell's index in the larger grid)
+            if (!r.realW || i < 0) continue;
+            i = (i / r.realW + r.originY) * r.mapW + i % r.realW + r.originX;
+        }
+        megas.push_back({i, uint16_t(mega)});
     }
     if (megas == r.terrainPreview) return;
     std::swap(r.terrainPreview, megas);
@@ -916,16 +1180,31 @@ bool Renderer::Impl::ensureUpload(uint32_t bytes) {
 
 // --- Sprite images -----------------------------------------------------------------------------
 
+// The stars behind space: the extra image "parallax\star#<layer>" (core/stars_layer.inc).
+constexpr const char* kStarImage = "parallax\\star#";
+
 void Renderer::Impl::loadImage(int id, ImageTex& t, int row) {
     t.loaded = true;
     std::string err;
     AnimImage a;
     // An extra image (UnitSprites::extraImage: the creep edges): its HD art from its .dds.grp, or its GRP in SD.
     const std::string* extra = unitSprites ? unitSprites->extraPath(id) : nullptr;
+    if (extra && extra->rfind(kStarImage, 0) == 0) {  // a layer of the stars behind space (its DDS, also in SD)
+        const bool ok = data && loadStarImage(*data, std::atoi(extra->c_str() + std::strlen(kStarImage)), artQuality(), carbot, a, err);
+        if (!ok) t.loaded = true, t.failed = true;
+        else finishImage(t, true, a, id, row);
+        return;
+    }
     const Grp* extraSd = extra ? unitSprites->grp(id) : nullptr;
     const bool hd = artQuality() != GraphicsQuality::SD && data &&
                     (extra ? extraSd && loadHdGrp(*data, *extra, *extraSd, artQuality(), a, err, carbot)
                            : loadAnimImage(*data, id, artQuality(), a, err, carbot));
+    finishImage(t, hd, a, id, row);
+}
+
+// An image's textures (HD) or its SD frames' places (the SD art, or no HD art for it).
+void Renderer::Impl::finishImage(ImageTex& t, bool hd, AnimImage& a, int id, int row) {
+    t.loaded = true;
     if (hd) {
         auto fmt = [](const DdsTexture& d) {
             return d.format == DdsTexture::BC1 ? SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM : SDL_GPU_TEXTUREFORMAT_BC3_RGBA_UNORM;
@@ -958,12 +1237,77 @@ void Renderer::Impl::loadImage(int id, ImageTex& t, int row) {
         t.frames.push_back({0, 0, 0, 0, float(fr.x), float(fr.y), float(fr.width), float(fr.height)});
 }
 
+// The worker's next image: the HD art read through the game data's own handle for workers.
+void Renderer::Impl::queueImage(int id, ImageTex& t) {
+    ImageJob job;
+    job.id = id, job.data = data, job.quality = artQuality(), job.carbot = carbot;
+    if (const std::string* extra = unitSprites ? unitSprites->extraPath(id) : nullptr) {
+        if (extra->rfind(kStarImage, 0) == 0) return loadImage(id, t);  // (small: read here)
+        const Grp* sd = unitSprites->grp(id);
+        if (!sd) return loadImage(id, t);  // (no SD frames: nothing to read)
+        job.extraPath = *extra, job.extraSd = *sd;
+    }
+    t.queued = true;
+    {
+        std::lock_guard<std::mutex> lock(imageJobsLock);
+        job.generation = imageGeneration;
+        imageJobs.push_back(std::move(job));
+    }
+    if (!imageWorker.joinable())
+        imageWorker = std::thread([this] {
+            for (;;) {
+                ImageJob job;
+                {
+                    std::unique_lock<std::mutex> lock(imageJobsLock);
+                    imageJobsReady.wait(lock, [&] { return imageWorkerStop || !imageJobs.empty(); });
+                    if (imageWorkerStop) return;
+                    job = std::move(imageJobs.front());
+                    imageJobs.pop_front();
+                }
+                const GameData* d = job.data;
+                ImageMade made;
+                made.id = job.id, made.generation = job.generation;
+                std::string err;
+                made.hd = d && (job.extraPath.empty() ? loadAnimImage(*d, job.id, job.quality, made.art, err, job.carbot, true)
+                                                      : loadHdGrp(*d, job.extraPath, job.extraSd, job.quality, made.art, err, job.carbot, true));
+                std::lock_guard<std::mutex> lock(imageJobsLock);
+                if (made.generation == imageGeneration) imagesMade.push_back(std::move(made));
+            }
+        });
+    imageJobsReady.notify_one();
+}
+
+// The worker's images of this art: their textures, while the frame has time (the rest at the next frame).
+void Renderer::Impl::takeImages(Clock::time_point frameStart) {
+    std::vector<ImageMade> made;
+    {
+        std::lock_guard<std::mutex> lock(imageJobsLock);
+        made.swap(imagesMade);
+    }
+    size_t i = 0;
+    for (; i < made.size() && (i == 0 || msSince(frameStart) < frameBudgetMs); ++i) {
+        if (made[i].generation != imageGeneration) continue;
+        ImageTex& t = imageSlot(made[i].id);
+        if (t.loaded) continue;
+        finishImage(t, made[i].hd, made[i].art, made[i].id, -1);
+        imagesResident += t.diffuse != nullptr || t.sd;
+    }
+    if (i < made.size()) {
+        std::lock_guard<std::mutex> lock(imageJobsLock);
+        imagesMade.insert(imagesMade.begin(), std::make_move_iterator(made.begin() + std::ptrdiff_t(i)), std::make_move_iterator(made.end()));
+    }
+}
+
 ImageTex* Renderer::Impl::image(int id, Clock::time_point frameStart, bool& pending) {
     pending = false;
     if (id < 0) return nullptr;
     ImageTex& t = imageSlot(id);
+    if (!t.loaded && imagesOffThread()) {  // (the worker reads it; a later frame shows it)
+        if (!t.queued) queueImage(id, t);
+        if (!t.loaded) return pending = true, nullptr;
+    }
     if (!t.loaded) {
-        if (msSince(frameStart) > loadBudgetMs) {
+        if (msSince(frameStart) > frameBudgetMs) {
             pending = true;
             return nullptr;
         }
@@ -979,10 +1323,18 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
     auto frameStart = Clock::now();
     stats = {};
     if (pagesFull) freePages();
-    if (tilesetDirty) reloadTileset();
+    frameBudgetMs = loadBudgetMs;
+    if (colorDirty) colorDirty = false, recolorArt();  // (setColorMap: the SD tiles and sprites in the new colors)
+    if (tilesetDirty) {  // (a map's first frame: the terrain at once, the sprites from the next frames)
+        reloadTileset();
+        if (loadBudgetMs < 1e6) frameStart = Clock::now(), frameBudgetMs = std::min(loadBudgetMs, 8.0);
+    }
+    takeHdTiles(loadBudgetMs >= 1e6);
+    takeImages(frameStart);
+    if (hdReading.valid()) ++stats.imagesPending;  // (the HD tiles still reading: the program paints again, as for the sprites)
     ensureDepth(w, h);
     const Camera& cam = scene.camera;
-    const float mapPxH = std::max<float>(mapH * 32.0f, 1);
+    const float mapPxH = std::max<float>((realH ? realH : mapH) * 32.0f, 1);
 
     // Build sprite instances bucketed by image (one draw per image; depth handles the order).
     raw.clear();
@@ -1005,7 +1357,7 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         size_t warpFrame = 0;  // (the Warp Texture's frame: the level)
         if (warp) {
             warpFrame = size_t(std::clamp(s.level, 0, int(warp->frames.size()) - 1));
-            if (warp->sd && warp->frames[warpFrame].page < 0 && (msSince(frameStart) > loadBudgetMs || !atlasFrame(*warp, 210, warpFrame))) {
+            if (warp->sd && warp->frames[warpFrame].page < 0 && (msSince(frameStart) > frameBudgetMs || !atlasFrame(*warp, 210, warpFrame))) {
                 ++stats.imagesPending;
                 continue;
             }
@@ -1022,7 +1374,7 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         // An SD frame on its page: within the frame's load budget, as image().
         auto onPage = [&](ImageTex& im, int id, size_t k) {
             if (im.frames[k].page >= 0) return true;
-            if (msSince(frameStart) > loadBudgetMs) return ++stats.imagesPending, false;
+            if (msSince(frameStart) > frameBudgetMs) return ++stats.imagesPending, false;
             return atlasFrame(im, id, k);
         };
         if (t->sd && !onPage(*t, s.image, fi)) continue;
@@ -1038,9 +1390,13 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         GpuInstance in{};
         in.pos[0] = left, in.pos[1] = top;
         in.size[0] = f.w, in.size[1] = f.h;
+        if (s.scaleX != 1 || s.scaleY != 1) {  // (a squash or stretch about the pivot)
+            in.pos[0] = s.pivotX + (left - s.pivotX) * s.scaleX, in.pos[1] = s.pivotY + (top - s.pivotY) * s.scaleY;
+            in.size[0] = f.w * s.scaleX, in.size[1] = f.h * s.scaleY;
+        }
         float u0 = uf.u0 / t->texW, u1 = uf.u1 / t->texW;
         in.uv[0] = s.flip ? u1 : u0, in.uv[1] = uf.v0 / t->texH, in.uv[2] = s.flip ? u0 : u1, in.uv[3] = uf.v1 / t->texH;
-        const float* rgb = kPlayerRgb[std::min<int>(s.owner, 11)];
+        const float* rgb = kPlayerRgb[std::clamp<int>(s.owner, 0, kPlayerColors - 1)];
         in.color[0] = rgb[0], in.color[1] = rgb[1], in.color[2] = rgb[2], in.color[3] = s.alpha;
         float yn = std::clamp((s.hasSortY ? s.sortY : s.y) / mapPxH, 0.0f, 1.0f);
         in.depth = std::clamp((s.air ? 0.2f - 0.15f * yn : 0.95f - 0.7f * yn) - s.depthBias, 0.0f, 1.0f);
@@ -1049,6 +1405,7 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         if (s.ground) {
             in.depth = 0.985f;  // over shadows, under every unit
             in.color[0] = 0.2f, in.color[1] = 1.0f, in.color[2] = 0.2f;  // the game's selection green
+            if (t->sd) in.level = 1.0f;  // an SD circle (also in HD, where an image has no HD art): each pixel the same green
         }
         if (s.terrain) in.depth = 0.995f;  // on the terrain, under shadows
         // The draw functions that change how it looks (as data_pictures.inc's compositeLookHd draws them).
@@ -1141,6 +1498,17 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
             pushRect(x1 - t, y0 + t, x1, y1 - t, rd.rgba);
         }
     }
+    underRects.clear();  // (fills only, in the view)
+    for (const RectDraw& rd : scene.underRects) {
+        float x0, y0, x1, y1;
+        toScreen(std::min(rd.x0, rd.x1), std::min(rd.y0, rd.y1), rd.world, x0, y0);
+        toScreen(std::max(rd.x0, rd.x1), std::max(rd.y0, rd.y1), rd.world, x1, y1);
+        if (x1 < 0 || y1 < 0 || x0 > w || y0 > h) continue;
+        GpuRect r{};
+        r.rect[0] = x0, r.rect[1] = y0, r.rect[2] = x1, r.rect[3] = y1;
+        color(rd.rgba, r.color);
+        underRects.push_back(r);
+    }
     static std::vector<char> glyphBuf(1 << 18);  // (textWidth: stb_easy_font_width)
     for (const TextDraw& td : scene.texts) {
         float sx, sy;
@@ -1162,7 +1530,7 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
 
     // Uploads: terrain indices (if changed), instances, rects.
     uint32_t instBytes = uint32_t(raw.size() * sizeof(GpuInstance));
-    uint32_t rectBytes = uint32_t(rects.size() * sizeof(GpuRect));
+    uint32_t rectBytes = uint32_t(rects.size() * sizeof(GpuRect)), underBytes = uint32_t(underRects.size() * sizeof(GpuRect));
     if (terrainDirty && (!tileIndex || tileIndexW != mapW || tileIndexH != mapH)) {  // the map's size changed
         if (tileIndex) SDL_ReleaseGPUTexture(device, tileIndex);
         tileIndex = createTexture(SDL_GPU_TEXTUREFORMAT_R16_UINT, mapW, mapH, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
@@ -1177,7 +1545,8 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
     if (terrainDirty && terrainBytes == 0) terrainDirty = false;  // (an empty box)
     if (instBytes) ensureBuffer(instanceBuf, instanceCap, instBytes);
     if (rectBytes) ensureBuffer(rectBuf, rectCap, rectBytes);
-    uint32_t total = instBytes + rectBytes + terrainBytes;
+    if (underBytes) ensureBuffer(underBuf, underCap, underBytes);
+    uint32_t total = instBytes + rectBytes + terrainBytes + underBytes;
     if (total && ensureUpload(total)) {
         uint8_t* p = static_cast<uint8_t*>(SDL_MapGPUTransferBuffer(device, uploadBuf, true));
         GpuInstance* inst = reinterpret_cast<GpuInstance*>(p);
@@ -1188,6 +1557,7 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
                 std::memcpy(p + instBytes + rectBytes + size_t(y) * tw * 2, pendingTerrain.data() + size_t(ty0 + y) * mapW + tx0, size_t(tw) * 2);
         else if (terrainBytes)
             std::memcpy(p + instBytes + rectBytes, pendingTerrain.data(), terrainBytes);
+        std::memcpy(p + instBytes + rectBytes + terrainBytes, underRects.data(), underBytes);  // (after the terrain: last)
         SDL_UnmapGPUTransferBuffer(device, uploadBuf);
         SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
         if (instBytes) {
@@ -1211,7 +1581,44 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
             SDL_UploadToGPUTexture(copy, &src, &dst, false);
             terrainDirty = false, terrainAll = false;
         }
+        if (underBytes) {
+            SDL_GPUTransferBufferLocation src{uploadBuf, instBytes + rectBytes + terrainBytes};
+            SDL_GPUBufferRegion dst{underBuf, 0, underBytes};
+            SDL_UploadToGPUBuffer(copy, &src, &dst, true);
+        }
         SDL_EndGPUCopyPass(copy);
+    }
+
+    // The terrain over the terrain (setTerrainOverlay): its tile index, when it changed.
+    const bool overlay = terrainBlendPipe && !overlayRects.empty() && overlayW == mapW && overlayH == mapH && overlayMegas.size() == size_t(mapW) * mapH;
+    if (overlay && overlayDirty) {
+        if (!overlayIndex || overlayIndexW != mapW || overlayIndexH != mapH) {
+            if (overlayIndex) SDL_ReleaseGPUTexture(device, overlayIndex);
+            overlayIndex = createTexture(SDL_GPU_TEXTUREFORMAT_R16_UINT, mapW, mapH, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+            overlayIndexW = mapW, overlayIndexH = mapH;
+        }
+        const uint32_t bytes = uint32_t(overlayMegas.size() * 2);
+        if (!overlayUpload || overlayUploadCap < bytes) {
+            if (overlayUpload) SDL_ReleaseGPUTransferBuffer(device, overlayUpload);
+            SDL_GPUTransferBufferCreateInfo ti{};
+            ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, ti.size = bytes;
+            overlayUpload = SDL_CreateGPUTransferBuffer(device, &ti);
+            overlayUploadCap = overlayUpload ? bytes : 0;
+        }
+        if (overlayIndex && overlayUpload) {
+            if (void* p = SDL_MapGPUTransferBuffer(device, overlayUpload, true)) {
+                std::memcpy(p, overlayMegas.data(), bytes);
+                SDL_UnmapGPUTransferBuffer(device, overlayUpload);
+                SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
+                SDL_GPUTextureTransferInfo src{};
+                src.transfer_buffer = overlayUpload, src.pixels_per_row = mapW, src.rows_per_layer = mapH;
+                SDL_GPUTextureRegion dst{};
+                dst.texture = overlayIndex, dst.w = mapW, dst.h = mapH, dst.d = 1;
+                SDL_UploadToGPUTexture(copy, &src, &dst, false);
+                SDL_EndGPUCopyPass(copy);
+                overlayDirty = false;
+            }
+        }
     }
 
     SDL_GPUColorTargetInfo ct{};
@@ -1238,7 +1645,7 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         bool hdSmall = !hdFull && hdDown;
         SDL_GPUTexture* atlasTex = hdFull ? hdAtlas : hdSmall ? hdDown : sdAtlas;
         TerrainUniforms u{};
-        u.camera[0] = cam.x, u.camera[1] = cam.y, u.zoom = cam.zoom;
+        u.camera[0] = cam.x + float(originX) * 32.0f, u.camera[1] = cam.y + float(originY) * 32.0f, u.zoom = cam.zoom;  // (a larger grid: the map at its origin)
         u.viewport[0] = float(w), u.viewport[1] = float(h);
         u.mapTiles[0] = mapW, u.mapTiles[1] = mapH;
         u.atlasSize[0] = hdFull ? hdAtlasW : hdSmall ? hdDownW : sdAtlasW;
@@ -1253,6 +1660,37 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         SDL_BindGPUFragmentSamplers(pass, 0, b, 2);
         SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
         SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+        ++stats.drawCalls;
+        // The terrain over it: each rect cut out of the screen (scissor), at its alpha (the blend constant).
+        if (overlay && overlayIndex && !overlayDirty && terrainPreview.empty()) {  // (a preview's tiles: not under it)
+            SDL_BindGPUGraphicsPipeline(pass, terrainBlendPipe);
+            SDL_GPUTextureSamplerBinding ob[2] = {{overlayIndex, pointClamp}, b[1]};
+            SDL_BindGPUFragmentSamplers(pass, 0, ob, 2);
+            SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
+            for (const TerrainOverlayRect& o : overlayRects) {
+                const float x0 = std::max(0.0f, ((o.x0 - originX) * 32.0f - cam.x) * cam.zoom), y0 = std::max(0.0f, ((o.y0 - originY) * 32.0f - cam.y) * cam.zoom);
+                const float x1 = std::min(float(w), ((o.x1 - originX) * 32.0f - cam.x) * cam.zoom), y1 = std::min(float(h), ((o.y1 - originY) * 32.0f - cam.y) * cam.zoom);
+                if (x1 <= x0 || y1 <= y0) continue;
+                const int ix0 = int(std::lround(x0)), iy0 = int(std::lround(y0)), ix1 = int(std::lround(x1)), iy1 = int(std::lround(y1));
+                if (ix1 <= ix0 || iy1 <= iy0) continue;
+                const SDL_Rect sc{ix0, iy0, ix1 - ix0, iy1 - iy0};  // (edges rounded alike: rects that meet share no pixel)
+                SDL_SetGPUScissor(pass, &sc);
+                SDL_SetGPUBlendConstants(pass, SDL_FColor{o.alpha, o.alpha, o.alpha, o.alpha});
+                SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+                ++stats.drawCalls;
+            }
+            const SDL_Rect all{0, 0, int(w), int(h)};
+            SDL_SetGPUScissor(pass, &all);
+        }
+    }
+
+    if (!underRects.empty() && underBuf) {  // (Scene::underRects: on the terrain, under the sprites)
+        SDL_BindGPUGraphicsPipeline(pass, solidPipe);
+        SDL_BindGPUVertexStorageBuffers(pass, 0, &underBuf, 1);
+        SolidUniforms su{};
+        su.viewport[0] = float(w), su.viewport[1] = float(h);
+        SDL_PushGPUVertexUniformData(cmd, 0, &su, sizeof su);
+        SDL_DrawGPUPrimitives(pass, 6, uint32_t(underRects.size()), 0, 0);
         ++stats.drawCalls;
     }
 
@@ -1302,6 +1740,37 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
     }
     drawSprites(3, 3, bends ? backdrop : nullptr);
     drawSprites(2, 2, nullptr);  // (the glows last: a cloak drawn after a glow in front of it would cover the glow)
+
+    if (gradePipe && grade.count >= 1) {  // setColorGrade: the picture so far, recolored (the rects after it stay as they are)
+        SDL_EndGPURenderPass(pass);
+        if (!gradeSource || gradeW != w || gradeH != h) {
+            if (gradeSource) SDL_ReleaseGPUTexture(device, gradeSource);
+            gradeSource = createTexture(colorFormat, w, h, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+            gradeW = w, gradeH = h;
+        }
+        if (gradeSource) {
+            SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
+            SDL_GPUTextureLocation from{};
+            from.texture = target;
+            SDL_GPUTextureLocation to{};
+            to.texture = gradeSource;
+            SDL_CopyGPUTextureToTexture(copy, &from, &to, w, h, 1, false);
+            SDL_EndGPUCopyPass(copy);
+            SDL_GPUColorTargetInfo gt{};
+            gt.texture = target, gt.load_op = SDL_GPU_LOADOP_DONT_CARE, gt.store_op = SDL_GPU_STOREOP_STORE;
+            SDL_GPURenderPass* gp = SDL_BeginGPURenderPass(cmd, &gt, 1, nullptr);
+            SDL_BindGPUGraphicsPipeline(gp, gradePipe);
+            SDL_GPUTextureSamplerBinding tb{gradeSource, pointClamp};
+            SDL_BindGPUFragmentSamplers(gp, 0, &tb, 1);
+            SDL_PushGPUFragmentUniformData(cmd, 0, &grade, sizeof grade);
+            SDL_DrawGPUPrimitives(gp, 3, 1, 0, 0);
+            SDL_EndGPURenderPass(gp);
+            ++stats.drawCalls;
+        }
+        ct.texture = target, ct.load_op = SDL_GPU_LOADOP_LOAD;
+        dt.load_op = SDL_GPU_LOADOP_CLEAR, dt.store_op = SDL_GPU_STOREOP_DONT_CARE;  // (the rects test no depth)
+        pass = SDL_BeginGPURenderPass(cmd, &ct, 1, &dt);
+    }
 
     if (!rects.empty()) {
         SDL_BindGPUGraphicsPipeline(pass, solidPipe);
