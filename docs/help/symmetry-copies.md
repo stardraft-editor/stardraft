@@ -11,8 +11,8 @@ diagram shows the resulting copies. **Place all** and **Source only** act on the
 whole pattern. Rotations support 2–64 copies and optional mirrored rotations.
 In Custom copies mode, **Include combinations** combines the selected mirrors
 and rotations. Clear it to use each selected transformation on its own.
-Geometry and terrain choices
-apply as you change them. Closing the window turns off the visibility toggle.
+Geometry and terrain choices apply as you change them. The window starts closed
+each time you launch StarDraft.
 
 For Rectangle and custom tile brushes, enter a default or per-copy raw tile ID
 and click **Apply tile IDs**. A blank field inherits its existing brush or default

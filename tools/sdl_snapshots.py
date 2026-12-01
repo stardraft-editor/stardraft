@@ -5129,9 +5129,11 @@ def check_panel(s):
  return None if 'symmetry-options: 17 checks, 0 failed' in s else 'quick controls failed'
 CHECKS['symmetry-options-panel']=check_panel
 SCRIPTS['symmetry_options_live']='history\nkey Alt+1\ncommand mode.symmetry.options\nwait 200\nclick 125,200\nclick 180,340\nclick 60,300\nclick 60,300\nclick 1000,800\nwait 200\nclick 77,200\ncommand mode.symmetry.options\nwait 200\ncommand mode.symmetry.options\nwait 200\nhistory\nclick 1000,800\nclick 160,43\nwait 200\n'
-CASES.append(('symmetry-options-live',['--script','{script:symmetry_options_live}','--check','menus'],'map'))
+CASES.append(('symmetry-options-live',['--settings','{symmetrystartsettings}','--script','{script:symmetry_options_live}','--check','menus'],'map'))
 def check_live(s):
  import re
+ before_command = s.split('command mode.symmetry.options:', 1)[0]
+ if 'symmetry-options: opened' in before_command:return 'a saved visibility flag opened Symmetry Options at startup'
  if s.count('symmetry-options: opened')!=2:return 'toggle did not reopen the nonmodal panel'
  if len(re.findall('symmetry-options: applied',s))<4:return 'live control changes did not apply'
  if 'enabled=0' not in s:return 'copy checkbox was not applied'
@@ -5789,6 +5791,9 @@ def main():
         layersinfosettings = os.path.join(a.out, "layersinfo-settings.json")  # {layersinfosettings}: the map layers' one-time note seen
         if any("{layersinfosettings}" in x for x in args):
             write_once(layersinfosettings, write_text(layersinfosettings, json.dumps({"MapLayersInfoShown": 1})))
+        symmetrystartsettings = os.path.join(a.out, "symmetry-start-settings.json")
+        if any("{symmetrystartsettings}" in x for x in args):
+            write_once(symmetrystartsettings, write_text(symmetrystartsettings, json.dumps({"Settings/SymmetryOptions": 1})))
         rushfogsettings = os.path.join(a.out, "rushfog-settings.json")  # {rushfogsettings}: the rush's fog of war: what all players see
         if any("{rushfogsettings}" in x for x in args):
             write_once(rushfogsettings, write_text(rushfogsettings, json.dumps({"SimRushFog": -2})))
@@ -5807,7 +5812,7 @@ def main():
                      if a.install and os.path.isdir(d)), os.path.dirname(a.map or ""))
         paths = dict(maps=maps, map=a.map or "", cmbwmap=a.cmbwmap or "", crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
-                     releaseold=releaseold, nosnapsettings=nosnapsettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s)
+                     releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s)
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
             path = os.path.join(a.out, f"{name}-{m.group(1)}.txt")

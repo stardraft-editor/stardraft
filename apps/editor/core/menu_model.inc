@@ -1,7 +1,7 @@
 // The menu bar as data (research/ports/MAC-BUILD-PLAN.md step 5): each menu's items in order, with their texts, ids and
 // flags. main.cpp's buildMenu makes the Win32 menu from it (toHmenu); the kit's MenuBar can show the same model.
 
-bool gSymmetryOptionsVisible = false;
+bool gSymmetryOptionsVisible = false;  // Window visibility is local to this editor session.
 void toggleSymmetryOptions();
 
 struct MenuItem {

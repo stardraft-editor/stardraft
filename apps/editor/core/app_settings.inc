@@ -40,7 +40,6 @@ const std::vector<AppSetting>& appSettings() {
         {L"DetailedTiles", [] { return stardraft::detailedTilePercent(); }, [](int v) { stardraft::setDetailedTilePercent(v); }},
         SD_SETTING("RandomFacing", shellState().randomFacing, bool),
         SD_SETTING("Animate", shellState().animate, bool),
-        SD_SETTING("SymmetryOptions", gSymmetryOptionsVisible, bool),
         SD_SETTING("DoodadCheck", shellState().doodadCheck, bool),
         SD_SETTING("DoodadNearest", shellState().doodadNearest, bool),
         SD_SETTING("SnapUnits", shellState().snapUnits, bool),
