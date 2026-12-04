@@ -47,6 +47,10 @@ struct SdlClassicCopy final : SdlCopy {
 struct SdlClassicTrigModel : CtModel {};
 struct SdlClassicTrigCopy final : SdlCopy {
     std::shared_ptr<SdlClassicTrigModel> d;
+    // The selected trigger of a copy that went (the map changed): the page read again selects the same trigger
+    // (sdlLoadKind).
+    int keepSel = -1, keepCount = 0;
+    std::optional<ClassicTrigger> keepTrig;
     bool has() const override { return d != nullptr; }
     bool differs() const override { return d && ctModelChanged(*d); }
     bool applyToMap() override {
@@ -538,7 +542,12 @@ void sdlDropKind(MapPageCopies& all, int kind) {
     case kSdlProps: sdlPropsCopy(all).d.reset(); break;
     case kSdlPlayers: sdlPlayersCopy(all).d.reset(); break;
     case kSdlClassic: sdlClassicCopy(all).d.reset(); break;
-    case kSdlClassicTrig: sdlClassicTrigCopy(all).d.reset(); break;
+    case kSdlClassicTrig: {
+        auto& k = sdlClassicTrigCopy(all);
+        if (const ClassicTrigger* t = k.d ? ctModelSelected(*k.d) : nullptr) k.keepSel = k.d->sel, k.keepCount = int(k.d->trig.triggers.size()), k.keepTrig = *t;
+        k.d.reset();
+        break;
+    }
     }
     all.kinds[kind]->revision = 0, all.kinds[kind]->changed = false;
 }
@@ -572,6 +581,20 @@ bool sdlLoadKind(int kind, MapPageCopies& c) {
         auto d = std::make_shared<SdlClassicTrigModel>();
         ctModelLoad(*d, *gState.ed);  // the map's triggers (a batch is its template in the list)
         d->ai = loadClassicAiScripts(gState.data);
+        // The same trigger stays selected (also when the page reads the map again while it is open: an undo, Revert).
+        // As many triggers as before: the trigger at its old place (an undo may have changed it). Else the triggers
+        // before it may have moved: the trigger equal to it nearest its old place; none equal: the one at its old place.
+        const ClassicTrigger* was = k.d ? ctModelSelected(*k.d) : k.keepTrig ? &*k.keepTrig : nullptr;
+        const int wasAt = k.d ? k.d->sel : k.keepSel;
+        const int n = int(d->trig.triggers.size()), wasCount = k.d ? int(k.d->trig.triggers.size()) : k.keepCount;
+        for (int step = 0; was && n != wasCount && step < n + wasAt + 1 && d->sel < 0; ++step)
+            for (const int i : {wasAt - step, wasAt + step})
+                if (i >= 0 && i < n && d->trig.triggers[size_t(i)] == *was) {
+                    d->sel = i;
+                    break;
+                }
+        if (was && d->sel < 0 && wasAt < n) d->sel = wasAt;
+        k.keepSel = -1, k.keepCount = 0, k.keepTrig.reset();
         k.d = d, k.revision = rev, k.changed = false;
         return true;
     }

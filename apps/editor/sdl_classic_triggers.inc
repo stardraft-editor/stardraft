@@ -165,9 +165,15 @@ public:
         add(head_, {0, 0, 0, 0});
         add(entriesFrame_, {0, 0, 0, 0});
         add(editor_, {0, 0, 0, 0});
+        const int wasSel = m.sel, wasKind = m.kind, wasEntry = m.entry;  // (the page opened again: the same trigger and row)
         m.query.clear(), m.filter = -1, m.marked.clear(), m.anchor = -1;  // the search and the filter start empty, as their boxes do
         ctModelFill(m, gSdlTrigHost);  // the rows of the list (the Windows page fills it in WM_CREATE too)
-        selectTrigger(m.shown.empty() ? -1 : m.shown[0]);
+        const bool keep = std::find(m.shown.begin(), m.shown.end(), wasSel) != m.shown.end();
+        selectTrigger(keep ? wasSel : m.shown.empty() ? -1 : m.shown[0]);
+        if (const ClassicTrigger* t = keep ? ctModelSelected(m) : nullptr;
+            t && wasEntry >= 0 && wasEntry < (wasKind == 0 ? t->conditionCount() : t->actionCount()))
+            selectEntry(wasKind, wasEntry);
+        revealSel_ = keep;  // (the list has no height yet: resized shows the row)
     }
     ~SdlClassicTrigPage() override {
         if (gSdlTrigPage == this) gSdlTrigPage = nullptr;
@@ -214,7 +220,15 @@ public:
     }
 
     // The page's parts at its size (core: ctPageLayout; the head's parts are in its coordinates, from 0).
-    void resized() override { place(); }
+    void resized() override {
+        place();
+        if (revealSel_ && triggers_.height() > 0) {
+            revealSel_ = false;
+            const auto at = std::find(m_.shown.begin(), m_.shown.end(), m_.sel);
+            if (at != m_.shown.end()) triggers_.revealShown(int(at - m_.shown.begin()));
+        }
+    }
+    bool revealSel_ = false;  // the page opened again with a trigger selected: its row comes into view at the first size
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, stardraft::kit::theme().bg);
         if (!menuW_) {  // the menus' width: their longest texts, measured once (a menu opens outside a paint)
