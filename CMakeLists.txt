@@ -713,7 +713,9 @@ endif()
 
 # The version name that the editors say: a release build gets it from its tag (-DSTARDRAFT_VERSION_NAME=0.5.0.1, see
 # .github/workflows/build.yml); other builds say the newest release tag before their commit (v0.8.2: "0.8.2"), or the
-# newest release tag of the checkout (a shallow one: CI's checkout gets the tags only), else "dev".
+# newest release tag of the checkout, else "dev". A CI build that is not a release's (GitHub Actions: master's builds,
+# the test and pre-release builds) says so: the newest release tag on GitHub, its branch and "ci" (0.9.2-master-ci);
+# CI's shallow checkout has no tags, so they come from GitHub (git ls-remote).
 # A public build: a release's (CI gives its version name, -DSTARDRAFT_VERSION_NAME); the others are not (built here,
 # master's builds, the hidden test build). The tools that wait for a review are only in the others (core/ids.inc).
 if(STARDRAFT_VERSION_NAME)
@@ -752,6 +754,33 @@ if(NOT STARDRAFT_VERSION_NAME)
             string(REGEX MATCH "^[^\n]+" versionTag "${versionTags}")
         endif()
         string(REGEX REPLACE "^v" "" STARDRAFT_VERSION_NAME "${versionTag}")
+    endif()
+    if(DEFINED ENV{GITHUB_ACTIONS} AND GIT_FOUND)
+        if(NOT STARDRAFT_VERSION_NAME)
+            execute_process(COMMAND ${GIT_EXECUTABLE} ls-remote --tags --refs origin "v*" WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                            OUTPUT_VARIABLE remoteTags OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET TIMEOUT 60)
+            string(REPLACE "\n" ";" remoteTags "${remoteTags}")
+            set(releaseVersions "")
+            foreach(line IN LISTS remoteTags)
+                if(line MATCHES "refs/tags/v([0-9]+(\\.[0-9]+)*)$")  # (releases, no previews)
+                    list(APPEND releaseVersions "${CMAKE_MATCH_1}")
+                endif()
+            endforeach()
+            list(LENGTH releaseVersions releaseCount)
+            if(releaseCount GREATER 0)
+                list(SORT releaseVersions COMPARE NATURAL ORDER DESCENDING)
+                list(GET releaseVersions 0 STARDRAFT_VERSION_NAME)
+            endif()
+        endif()
+        set(ciBranch "$ENV{GITHUB_HEAD_REF}")  # (a pull request's branch; else the pushed branch or tag)
+        if(NOT ciBranch)
+            set(ciBranch "$ENV{GITHUB_REF_NAME}")
+        endif()
+        string(REGEX REPLACE "[^A-Za-z0-9.]+" "-" ciBranch "${ciBranch}")
+        if(NOT STARDRAFT_VERSION_NAME)
+            set(STARDRAFT_VERSION_NAME "dev")
+        endif()
+        set(STARDRAFT_VERSION_NAME "${STARDRAFT_VERSION_NAME}-${ciBranch}-ci")
     endif()
     if(NOT STARDRAFT_VERSION_NAME)
         set(STARDRAFT_VERSION_NAME "dev")
