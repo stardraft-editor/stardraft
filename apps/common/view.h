@@ -149,6 +149,9 @@ struct WindowSpec {
     bool workArea = false;  // Dialog: centered on the work area of the screen (else on the window that opens it)
     bool resizable = false;  // Dialog: the window can be resized (its content is laid out again)
     bool placed = false;     // Dialog: at `at`'s left and top in screen points (else centered)
+    // Dialog: a window of its own, not owned by the window that opens it (its own task bar button; it minimizes and
+    // stays on its own, and the main window can come over it). For the large tool windows beside the map.
+    bool standalone = false;
     // Popup that is not modal: it takes the keys and the typed text that come to the window it is opened from (its
     // search field types; Windows can give a pop-out's keys to the window under it).
     bool takesKeys = false;

@@ -104,30 +104,25 @@ void mapTextPaint(draw::Canvas& c, draw::Rect view) {
 
 uint32_t playerRgba(int owner, uint8_t alpha) {
     AppState& app = shellState();
-    // Players 1-8 in the map's own colors (Map properties > Players and forces), and on a Hyperion map all its players
-    // (but the neutral player).
-    if (app.ed && app.ed->isOpen() && owner >= 0 && owner < Editor::kMaxPlayerSlots && owner != 11) {
+    // Players 1-8 in the map's own colors (Map properties > Players and forces).
+    if (app.ed && app.ed->isOpen() && owner >= 0 && owner < 8) {
         static const void* cachedFor = nullptr;
         static uint64_t cachedRev = ~0ull;
-        static uint32_t cached[Editor::kMaxPlayerSlots] = {};
-        static int cachedCount = 0;
+        static uint32_t cached[8] = {};
         if (cachedFor != app.ed.get() || cachedRev != uint64_t(app.ed->revision())) {
-            cachedCount = app.ed->hyperionPlayers() ? app.ed->playerSlots() : 8;
-            for (int p = 0; p < cachedCount; ++p) cached[p] = app.ed->playerRgb(p);
+            for (int p = 0; p < 8; ++p) cached[p] = app.ed->playerRgb(p);
             cachedFor = app.ed.get(), cachedRev = uint64_t(app.ed->revision());
         }
-        if (owner < cachedCount) return cached[owner] << 8 | alpha;
+        return cached[owner] << 8 | alpha;
     }
     static const uint32_t rgb[12] = {0xF40404, 0x0C48CC, 0x2CB494, 0x88409C, 0xF88C14, 0x703014,
                                      0xCCE0D0, 0xFCFC38, 0x088008, 0xFCFC7C, 0xECC4B0, 0x4068D4};
     return (rgb[std::clamp(owner, 0, 11)] << 8) | alpha;
 }
 
-// The owner a picture is drawn for (its team color, playerRgba): a Hyperion map's player as it is; past the 12 players
-// of other maps (a Cosmonarchy map's owners to 249), the neutral player's.
+// The owner a picture is drawn for (its team color, playerRgba): past the 12 players (a Cosmonarchy map's owners to
+// 249), the neutral player's.
 uint8_t drawOwner(int owner) {
-    const AppState& app = shellState();
-    if (owner > 11 && app.ed && app.ed->isOpen() && app.ed->hyperionPlayers() && owner < app.ed->playerSlots()) return uint8_t(owner);
     return uint8_t(std::min(owner, 11));
 }
 

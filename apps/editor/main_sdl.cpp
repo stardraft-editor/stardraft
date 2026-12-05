@@ -136,8 +136,6 @@
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
 #include "stardraft/game_data.h"
 #include "stardraft/mods/cmbw.h"
-#include "stardraft/process.h"  // runProcess (core/hyperion.inc: Hyperion's map check)
-#include "stardraft/mods/hyperion.h"  // Hyperion's player colors (core/views_players.inc)
 #include "stardraft/mods/terrain_rules.h"
 #include "stardraft/mods/tile_match.h"
 #include "stardraft/hd_assets.h"
@@ -773,7 +771,6 @@ int main(int argc, char** argv) {
             stardraft::cmbw::parseRecolorLine(next(), recolorPreview().value);
             recolorPreview().keep = true;
         } else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
-        else if (a == "--hyperion") gHyperionForced = true;  // the Hyperion plugin loaded for the run (core/hyperion.inc), for a snapshot
         else if (a == "--untitled") untitledArg = true;  // a new project that is not saved yet (core/documents.inc), for a snapshot
         else if (a == "--midpan") midPanArg = true;  // the middle button's pan and drag of the map as text, after the snapshot
         else if (a == "--cursors") cursorsArg = true;  // the map view's and a text field's cursors as text, after the snapshot
@@ -988,7 +985,6 @@ int main(int argc, char** argv) {
         if (loadSettingsTable()) shellRendererGraphics(gState.quality, gState.carbot);  // the menus' options (core/app_settings.inc)
         cmbwKeepSd();  // (Cosmonarchy: SD art only)
         cmbwUseFolderSetting(), cmbwUseTerrainOverrideSetting(), cmbwUsePassagesSetting();
-        hyperionUseFolderSetting();  // (Program options > Plugins > Hyperion folder: core/hyperion.inc)
         stardraft::rampRefitOn() = kRampBridgeTools;  // (the ramps hidden: a terrain edit leaves them as they are)
         if (!passagesArg.empty()) {  // (--passages: as Program options' Ramp and bridge mappings with that file)
             stardraft::passages::Passages p;

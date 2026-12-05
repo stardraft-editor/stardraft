@@ -102,9 +102,9 @@ struct GpuRect {
     float rect[4], color[4], line[4];  // line[0]: thickness, 0 for a rectangle
 };
 
-// Player colours (StarCraft defaults, players 1-12; past them, a Hyperion map's players to 65, and an owner past those
-// the last's); setPlayerColors gives a map's own.
-constexpr int kPlayerColors = 65;
+// Player colours (StarCraft defaults, players 1-12; an owner past them has the last's); setPlayerColors gives a map's
+// own.
+constexpr int kPlayerColors = 12;
 float kPlayerRgb[kPlayerColors][3] = {{0.957f, 0.016f, 0.016f}, {0.047f, 0.282f, 0.8f},   {0.173f, 0.706f, 0.58f},
                                  {0.533f, 0.251f, 0.612f}, {0.973f, 0.549f, 0.078f}, {0.439f, 0.188f, 0.078f},
                                  {0.8f, 0.878f, 0.816f},   {0.988f, 0.988f, 0.22f},  {0.031f, 0.502f, 0.031f},

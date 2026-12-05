@@ -883,7 +883,7 @@ void SdlHost::openWindow(draw::View& from, draw::View& content, const draw::Wind
                                                                                         (noActivate_ ? SDL_WINDOW_NOT_FOCUSABLE : 0));
         if (!sdl) return;
         sizeInPixels(sdl, width, height);
-        SDL_SetWindowParent(sdl, parent->sdl);
+        if (!spec.standalone) SDL_SetWindowParent(sdl, parent->sdl);  // (standalone: no owner, it minimizes on its own)
         if (spec.placed) {  // where it was last time (the host's own screen points)
             SDL_SetWindowPosition(sdl, spec.at.left, spec.at.top);
         } else {
@@ -1187,6 +1187,9 @@ void SdlHost::dispatch(const SDL_Event& e) {
             eatUp_ = e.button.button;
             return dismiss(modal_);
         }
+        // (a dialog of a standalone window: the system lets the other windows come over it; a click on one of them
+        // brings the dialog back to the front, so that the question that waits is seen)
+        if (const Win* m = findWin(modal_); m && m->sdl) SDL_RaiseWindow(m->sdl);
     }
     // (a pinch's start and end reset its scale even while a modal dialog takes the input: its next step is right)
     if (e.type == SDL_EVENT_PINCH_BEGIN || e.type == SDL_EVENT_PINCH_END) pinchLast_ = 1;

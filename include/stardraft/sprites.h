@@ -249,7 +249,7 @@ public:
     // Picture of `unitType` owned by `owner` (0..11), facing down-right, including its subunit
     // (e.g. tank turret). Uses `tileset`'s palette. Cached; nullptr if the unit has no graphics.
     const Sprite* unitSprite(uint16_t unitType, uint8_t owner, const Tileset& tileset);
-    // The same in an RGB team color, 0xRRGGBB (a Hyperion map's player past the 12 color rows, or one with an RGB color):
+    // The same in an RGB team color, 0xRRGGBB (a player whose color has no color row, as an RGB color):
     // the player color pixels as that color's ramp, light to dark. Cached.
     const Sprite* unitSpriteRgb(uint16_t unitType, uint32_t teamRgb, const Tileset& tileset);
     // A command-card icon frame (unit\cmdicons\cmdicons.grp; unit\cmdbtns\ in a game of 1.16 MPQs), colored as an

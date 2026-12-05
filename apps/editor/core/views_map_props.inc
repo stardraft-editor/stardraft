@@ -7,12 +7,8 @@
 
 // The sizes StarEdit offers (also New map) and the anchor names of "Map content at".
 const uint16_t kMapSizes[] = {64, 96, 128, 192, 256};
-const uint16_t kHyperionMapSizes[] = {64, 96, 128, 192, 256, 384, 512};  // (Hyperion's: up to 512 a side for now)
-// The sizes offered: StarEdit's, and with the Hyperion plugin 384 and 512 too (core/hyperion.inc); the largest side.
-std::span<const uint16_t> mapSizes() {
-    if (hyperionMode()) return kHyperionMapSizes;
-    return kMapSizes;
-}
+// The sizes offered (StarEdit's) and the largest side.
+std::span<const uint16_t> mapSizes() { return kMapSizes; }
 int maxMapSide() { return mapSizes().back(); }
 // A size dropdown's item (its number hidden: a typed size finds it) and the typing of a size: the open list's search
 // row takes a whole number, and one that is no item's gives a row of its own (16 to the largest side, as Crop or extend

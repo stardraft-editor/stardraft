@@ -100,8 +100,8 @@ public:
     // rects: `stops` count x (r, g, b, gamma, saturation), 1 to 16 stops; count 0: none. A pass of the GPU each frame, so a
     // change costs nothing. False when the driver has no such pass (Direct3D 12 only): use setColorMap then.
     bool setColorGrade(const float* stops, int count);
-    // Each owner's team color, 0xRRGGBB (the map's player colors): `count` of them from owner 0 (up to 65: a Hyperion
-    // map's players; an owner past them has the last's color).
+    // Each owner's team color, 0xRRGGBB (the map's player colors): `count` of them from owner 0 (up to 12; an owner
+    // past them has the last's color).
     void setPlayerColors(const uint32_t* rgb, int count);
     // Upload the terrain (MTXM values); call again whenever it changes.
     void updateTerrain(const TerrainLayer& mtxm);

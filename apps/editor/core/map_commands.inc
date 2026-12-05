@@ -538,9 +538,6 @@ void registerMapCommands() {
     addCommand(ID_CMBW_TERRAINMAPPER, "tools.cmbw.terrainMapper", L"&Mod terrain mapper\x2026", "Cosmonarchy", L"", [] { terrainMapperShow(); });
     addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", L"", [] { recolorShow(); });
     if (kRampBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", L"", [] { passagesShow(); });
-    addCommand(ID_HYP_CHECK, "tools.hyperion.check", L"&Check the map in Hyperion", "Hyperion", L"", [] { hyperionCheckCommand(); });
-    addCommand(ID_HYP_TEST, "tools.hyperion.test", L"&Test in Hyperion (melee)", "Hyperion", L"", [] { hyperionTestCommand(false); });
-    addCommand(ID_HYP_TESTUMS, "tools.hyperion.testUms", L"Test in Hyperion (&Use Map Settings)", "Hyperion", L"", [] { hyperionTestCommand(true); });
     addCommand(ID_SCEN_PATHCHECK, "scen.checkPathing", L"Check &pathing (nooks and crannies)", "Scenario", L"", [] { pathingCheckCommand(); });
     // View: the camera. Ctrl with + or - (the layout's keys), and the number pad's + and -, are the map view's own keys:
     // the number row's - is player 11 (sdl_main_view.inc).

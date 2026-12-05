@@ -12,7 +12,7 @@ void addUnitHitboxes(render::Scene& s) {
     for (const Unit& u : ed.units()) {
         if (u.type >= ed.unitTypes().size()) continue;
         const UnitType& t = ed.unitTypes()[u.type];
-        outline(s, Rect{u.x - t.sizeLeft, u.y - t.sizeUp, u.x + t.sizeRight + 1, u.y + t.sizeDown + 1}, col, 1.5f);
+        outline(s, Rect{u.x - t.sizeLeft, u.y - t.sizeUp, u.x + t.sizeRight + 1, u.y + t.sizeDown + 1}, col, 1.0f);  // (thin: #dev-contributors found 1.5 too thick)
     }
 }
 
