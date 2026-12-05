@@ -99,7 +99,40 @@ On the map, outside the area selection tools:
   rectangle) is only for a surface that the kit cannot make yet. Then it has the kit's hover, focus and tooltip.
 - **An action** is a button, **an entity** is a link (PRINCIPLES.md, "Buttons for actions, links for entities").
 - **A segmented choice** (a few values, one chosen) is joined: the segments touch, with a line between them
-  (kit::Button::setJoined; the tool strip's Isometric | Rectangle | Tile | Custom). Not buttons with gaps.
+  (kit::Button::setJoined; the tool strip's Isometric | Rectangle | Tile | Custom). Not buttons with gaps. Use it also
+  in place of a dropdown when the values are few and short (Measure area's Outline | Mark tiles | Remove tiles).
+- **Show or hide** (an overlay, a layer, a boost's guides) is the eye: UiIcon::Show in the accent when it shows,
+  UiIcon::ShowOff when it does not (the Layer List, the Overlays card, the Mining simulation). Not a check box and not a
+  switch: a switch looks like one system's control, and the eye is the same on each system.
+- **One job, one picture and one text.** When a choice is in two places, both use the same icon and the same tooltip
+  (the mirrors: the tool strip's pop-out and Symmetry options both use mirrorIcon and kMirrorKinds). Do not make a
+  second picture or a second name for the same thing.
+
+## Panels over the map
+
+A panel that the user keeps open while working on the map (Overlays, Symmetry options, the Mining simulation, Measure area)
+is a **floating card** (apps/editor/sdl_floating_card.inc), not a system window:
+
+- **A card in the main window**, over the map. It has no system title bar and no system close button. Its header has
+  the title and a quiet close button (UiIcon::Close, a round fill under the mouse). Esc closes it too.
+- **The header moves it.** The card stays in the map's area and keeps its place while the program runs. It does not
+  dock.
+- **A menu item and a tool bar button open it** (the Overlays card: View > Overlays > Show overlay options and the
+  eye). The menu keeps its items, so the keys and Find a command work as before.
+- **Groups by question.** The rows are in groups by what the user wants to know or do ("Ground", "Building",
+  "Select", "Area", "Setup", "Boost searches"), each with a section heading. Not one long list of options.
+- **The names say what the user gets**, in the user's words: "Worker start places", "Trip time", "Per base". Not the
+  names of the code ("Position boost", "Frames / cycle", "In all"). One short dim line can say what an item finds or
+  does while it has no result yet ("Finds where each worker turns back with its cargo").
+- **The mouse previews.** Where a choice changes what the map shows (an overlay, the area that Measure area shows),
+  the mouse on the choice shows it on the map at once; the map goes back when the mouse leaves; a click keeps it.
+- **Details only while they are in use.** Show a part only when it applies: an overlay's color dots only while the
+  overlay is on, the brush width only for the methods that paint tiles. Less on the screen, not more text.
+- **Fewer controls.** A control that does what another one does goes (the Mining simulation's Hide button: the close button
+  does it). A selection on a picture is better than a list and two arrows (Symmetry options: a click on a copy's dot
+  selects the copy).
+- **No Undo button of its own.** Edit > Undo (Ctrl+Z, the tool bar's Undo) takes back the panel's steps while it is in
+  use, as a text field's own steps while it is edited (Measure area: the selection's last step); else the map's.
 
 ## Pages and forms
 

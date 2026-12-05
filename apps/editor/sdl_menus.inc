@@ -260,7 +260,6 @@ bool sdlRuns(int id) {
     case ID_OPT_HYPERIONFOLDER:
     case ID_OPT_TERRAINOVERRIDE:
     case ID_OPT_TERRAINOVERRIDEFILE:
-    case ID_OPT_BUILTINTERRAINS:
     case ID_OPT_GAMETERRAINS:
     case ID_OPT_PASSAGES:
     case ID_OPT_PASSAGESFILE:
@@ -301,6 +300,7 @@ bool sdlRuns(int id) {
     case ID_OPT_FUNMODE:
     case ID_OPT_MANYSTARTS:
     case ID_OPT_ANIMATE:
+    case ID_OPT_ANIMATESPRITES:
     case ID_DOODAD_FIT:
     case ID_DOODAD_NEAREST:
     case ID_DOODAD_ANYWHERE:
@@ -1279,7 +1279,7 @@ void sdlPinchShot(const std::string& spec) {
 // view.grid, view.ranges...) or one of the names below, as its menu item runs it. The output says whether the item is
 // enabled (a gray item: "(WRONG)").
 void sdlCommandShot(const std::string& name) {
-    static const std::pair<const char*, int> kNames[] = {{"view.towns", ID_VIEW_TOWNS}, {"view.animate", ID_OPT_ANIMATE}, {"options.dragobjects", ID_OPT_DRAGOBJECTS}, {"craftmode", ID_OPT_FUNMODE}, {"view.log", ID_VIEW_LOG}, {"scen.check", ID_SCEN_CHECK},
+    static const std::pair<const char*, int> kNames[] = {{"view.towns", ID_VIEW_TOWNS}, {"view.animate", ID_OPT_ANIMATE}, {"view.animateSprites", ID_OPT_ANIMATESPRITES}, {"options.dragobjects", ID_OPT_DRAGOBJECTS}, {"craftmode", ID_OPT_FUNMODE}, {"view.log", ID_VIEW_LOG}, {"scen.check", ID_SCEN_CHECK},
                                                          {"edit.undo", ID_EDIT_UNDO}, {"edit.redo", ID_EDIT_REDO}, {"edit.history", ID_EDIT_HISTORY},
                                                          {"project.open", ID_PROJ_OPEN}, {"project.addscript", ID_PROJ_ADDSCRIPT}, {"project.addmusic", ID_PROJ_ADDMUSIC}, {"project.adddots", ID_PROJ_ADDDOTS},
                                                          {"file.exit", ID_FILE_EXIT}, {"file.scmscx", ID_FILE_SCMSCX},{"file.save", ID_FILE_SAVE}, {"tab.next", ID_TAB_NEXT}, {"options.restart", ID_OPT_RESTART},
@@ -1594,6 +1594,11 @@ void commandSdl(int id) {
     case ID_FILE_SCMSCX: showScmscxSdl(); return;  // File > Import from SCMSCX (sdl_scmscx.inc)
     case ID_FILE_EXIT: requestQuit(); return;
     case ID_EDIT_UNDO:
+        if (gWorkspace == Workspace::Map && areaMeasureCanUndo()) {  // (Measure area: its selection's last step)
+            areaMeasureUndo();
+            return;
+        }
+        [[fallthrough]];
     case ID_EDIT_REDO: sdlUndoSteps(id == ID_EDIT_REDO, 1); return;  // (sdl_history.inc: the workspace's own steps)
     case ID_EDIT_HISTORY: sdlShowUndoHistory(); return;
     case ID_WS_ASSETS: setWorkspace(Workspace::Files); return;  // Assets is part of Files
@@ -1651,8 +1656,7 @@ void commandSdl(int id) {
     case ID_OPT_CMBWFOLDER: shellChooseCmbwFolder(); return;
     case ID_OPT_HYPERIONFOLDER: shellChooseHyperionFolder(); return;
     case ID_OPT_TERRAINOVERRIDE: shellUseTerrainOverride(); return;
-    case ID_OPT_BUILTINTERRAINS: cmbwSetIsomTerrains(1); return;  // (core/cmbw.inc; the options view shows the new choice)
-    case ID_OPT_GAMETERRAINS: cmbwSetIsomTerrains(0); return;
+    case ID_OPT_GAMETERRAINS: cmbwSetIsomTerrains(0); return;  // (core/cmbw.inc: the override off; the options view shows it)
     case ID_OPT_TERRAINOVERRIDEFILE: shellChooseTerrainOverride(); return;
     case ID_OPT_PASSAGES: passagesToggle(); return;  // (core/views_passages.inc)
     case ID_OPT_PASSAGESFILE: passagesChoose(); return;

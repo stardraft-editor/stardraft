@@ -66,6 +66,7 @@
 #include "badge.h"
 #include "card.h"
 #include "stepper.h"
+#include "form.h"
 #include "html_view.h"
 #include "../shell.h"
 #include "../res/ui_icons.h"

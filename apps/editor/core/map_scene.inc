@@ -241,6 +241,23 @@ UnitAnim& unitAnim(const Unit& u) {
     return it->second;
 }
 
+// View > Animate sprites: a map sprite (THG2) plays its iscript as the game does from its start (Init, then its loop),
+// in the same ticks as the units' animations. Its key: bit 62, then its place and id (a moved sprite starts again).
+UnitAnim& mapSpriteAnim(const MapSprite& m) {
+    AppState& app = shellState();
+    UnitSprites& sp = app.ed->unitSprites();
+    const uint64_t key = uint64_t(1) << 62 | uint64_t(m.x) << 40 | uint64_t(m.y) << 24 | uint64_t(m.flags & SpriteFlag::DrawAsSprite ? 1 : 0) << 20 | m.id;
+    auto [it, fresh] = gAnims.try_emplace(key);
+    if (fresh) {
+        int frame = 0;
+        bool flip = false;
+        const int image = sp.mapSpriteImage(m.id, !(m.flags & SpriteFlag::DrawAsSprite), app.ed->era(), frame, flip);
+        it->second.main = SpriteSim(sp, image, 0, 0, uint32_t(m.x) * 31u + m.y, app.ed->tileset().era);
+    }
+    it->second.seen = gSceneNo;
+    return it->second;
+}
+
 // Runs the game ticks due since the last call; true if any frame changed.
 bool advanceAnims() {
     AppState& app = shellState();
@@ -422,6 +439,7 @@ void addFogLayer(render::Scene& s);
 void fogScene(render::Scene& s, float wx, float wy);  // (the Fog of war tool: its brush or box; core/fog_layer.inc)
 void addResourceZones(render::Scene& s);
 void addPsiPower(render::Scene& s);  // (core/psi_power.inc)
+void addUnitHitboxes(render::Scene& s);  // (core/unit_hitboxes.inc)
 void tilesScene(render::Scene& s, float wx, float wy);
 
 // The units' paste ghost with the mouse at (wx, wy) in the map: each copied unit (and its symmetric copies) where a click
@@ -759,6 +777,13 @@ render::Scene buildScene() {
         d.image = sp.mapSpriteImage(m.id, !(m.flags & SpriteFlag::DrawAsSprite), ed.era(), d.frame, d.flip);  // as the game starts it
         d.x = m.x, d.y = m.y;
         d.owner = drawOwner(m.owner);
+        if (app.animateSprites && d.image >= 0) {  // (View > Animate sprites: its script's frames)
+            UnitAnim& a = mapSpriteAnim(m);
+            if (a.main.running()) {
+                addSimSprites(s, a.main, d);
+                continue;
+            }
+        }
         addImage(s, d);
     }
     // Units (selected ones follow the cursor while being dragged).
@@ -881,6 +906,7 @@ render::Scene buildScene() {
     terrainSelScene(s, wx, wy);  // Terrain selection (copy area)
 
     addPsiPower(s);  // View > Overlays > Psi power (core/psi_power.inc)
+    addUnitHitboxes(s);  // View > Overlays > Unit collision boxes (core/unit_hitboxes.inc)
     addResourceZones(s);  // View > Overlays > Invalid resource depot, node (core/resource_zones.inc)
     addFogLayer(s);  // View > Overlays > Fog of war (core/fog_layer.inc)
     if (gRangeKinds && app.mode == Mode::Units) rangesScene(s, moveDX, moveDY);  // (they follow a unit being moved)

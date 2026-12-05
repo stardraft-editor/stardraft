@@ -3,6 +3,8 @@
 
 bool gSymmetryOptionsVisible = false;  // Window visibility is local to this editor session.
 void toggleSymmetryOptions();
+bool gOverlaysVisible = false;  // View > Overlays > Overlays window shows (sdl_overlays_panel.inc)
+void toggleOverlaysWindow();
 
 struct MenuItem {
     enum class Kind : uint8_t { Command, Separator, Popup };
@@ -99,11 +101,12 @@ void assignMenuSequences(MenuModel& items, const std::wstring& path = {}) {
         {L"View/Overlays/Town areas", L"Ctrl+K, T"},
         {L"View/Overlays/Pathing/Regions", L"Ctrl+K, P"},
         {L"View/Overlays/Pathing/Connected areas", L"Ctrl+K, A"},
-        {L"View/Overlays/Terrain flags/Walkable ground", L"Ctrl+K, W"},
-        {L"View/Overlays/Terrain flags/Ground height", L"Ctrl+K, H"},
-        {L"View/Overlays/Terrain flags/Ground that blocks the line of sight", L"Ctrl+K, B"},
-        {L"View/Overlays/Terrain flags/Buildable ground", L"Ctrl+K, G"},
-        {L"View/Overlays/Terrain flags/Isometric terrain", L"Ctrl+K, F"},
+        {L"View/Overlays/Walkable ground", L"Ctrl+K, W"},
+        {L"View/Overlays/Ground height", L"Ctrl+K, H"},
+        {L"View/Overlays/Ground that blocks the line of sight", L"Ctrl+K, B"},
+        {L"View/Overlays/Buildable ground", L"Ctrl+K, G"},
+        {L"View/Overlays/Isometric terrain", L"Ctrl+K, F"},
+        {L"View/Overlays/Show overlay options", L"Ctrl+K, Z"},
         {L"View/Overlays/Unit vision and ranges/All ranges", L"Ctrl+K, R"},
         {L"View/Overlays/Unit vision and ranges/Sight", L"Ctrl+K, V"},
         {L"View/Overlays/Unit vision and ranges/Target acquisition", L"Ctrl+K, Q"},
@@ -295,17 +298,18 @@ MenuModel buildMenuModel() {
        // (core/terrain_flags_layer.inc), the ranges of the selected units
         // (first the overlays that are on or off, then those with views: a submenu each, whose item that is on turns off
         // when it is clicked again; then Turn off all overlays)
+        // (in groups by what they answer, as the Overlays window has them: the ground, building, movement, the map, the
+        // terrain checks)
         MenuModel overlays;
-        overlays.push_back(menuItem(ID_VIEW_TOWNS, L"Town a&reas"));
-        menuCommands(overlays, "View/Fog");  // (core/fog_layer.inc)
-        menuCommands(overlays, "View/Resource distance");  // (core/resource_zones.inc)
-        menuCommands(overlays, "View/Psi power");  // (core/psi_power.inc)
+        menuCommand(overlays, "view.overlays.window");
         overlays.push_back(menuSeparator());
-        MenuModel pathing, flags;
+        for (const char* id : {"view.flags.walkable", "view.flags.height", "view.flags.blocksview", "view.flags.cover"}) menuCommand(overlays, id);
+        overlays.push_back(menuSeparator());
+        for (const char* id : {"view.flags.buildable", "view.flags.creep"}) menuCommand(overlays, id);
+        overlays.push_back(menuSeparator());
+        MenuModel pathing;
         menuCommands(pathing, "View/Pathing");
         overlays.push_back(menuPopup(L"&Pathing", pathing));
-        menuCommands(flags, "View/Terrain flags");
-        overlays.push_back(menuPopup(L"&Terrain flags", flags));
         {  // the sight and the weapon ranges of the selected units (Units mode), all or each kind (GitHub feedback #109)
             MenuModel ranges;
             menuCommand(ranges, "view.ranges");
@@ -313,6 +317,13 @@ MenuModel buildMenuModel() {
             menuCommands(ranges, "View/Unit vision and ranges");
             overlays.push_back(menuPopup(L"&Unit vision and ranges", ranges));
         }
+        menuCommands(overlays, "View/Psi power");  // (core/psi_power.inc)
+        overlays.push_back(menuSeparator());
+        overlays.push_back(menuItem(ID_VIEW_TOWNS, L"Town a&reas"));
+        menuCommands(overlays, "View/Fog");  // (core/fog_layer.inc)
+        menuCommands(overlays, "View/Resource distance");  // (core/resource_zones.inc)
+        overlays.push_back(menuSeparator());
+        for (const char* id : {"view.flags.doodads", "view.flags.isom"}) menuCommand(overlays, id);
         overlays.push_back(menuSeparator());
         menuCommand(overlays, "view.overlays.off");
         view.push_back(menuPopup(L"&Overlays", overlays));
@@ -324,6 +335,7 @@ MenuModel buildMenuModel() {
         view.push_back(menuPopup(L"&Modes", layers));
     }
     view.push_back(menuItem(ID_OPT_ANIMATE, L"A&nimate units"));  // (the units' idle animations on the map)
+    view.push_back(menuItem(ID_OPT_ANIMATESPRITES, L"Animate s&prites"));  // (the map's sprites play their iscript)
     view.push_back(menuSeparator());
     // (Smooth zoom and Smooth pan: Program options > Map; Show key hints: Program options > Appearance; set once and left)
     for (const char* id : {"view.zoomIn", "view.zoomOut", "view.actualSize", "view.fit", "view.gameView"}) menuCommand(view, id);

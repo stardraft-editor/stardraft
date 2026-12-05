@@ -1541,6 +1541,25 @@ bool Editor::deleteSprite(int index) {
     return true;
 }
 
+int Editor::updateSprites(const std::vector<std::pair<int, MapSprite>>& changes) {
+    const Chk before = chk_;
+    int n = 0;
+    for (const auto& [i, v] : changes) {
+        if (i < 0 || i >= int(sprites_.size())) continue;
+        MapSprite& s = sprites_[size_t(i)];
+        MapSprite next = v;
+        if (next.x >= width_ * 32 || next.y >= height_ * 32) next.x = s.x, next.y = s.y;  // (off the map: the place stays)
+        if (next.id == s.id && next.x == s.x && next.y == s.y && next.owner == s.owner && next.flags == s.flags) continue;
+        s = next, ++n;
+    }
+    if (!n) return 0;
+    writeSprites(chk_, sprites_);
+    pushUndo(before);
+    sprites_ = readSprites(chk_);
+    commit(false);
+    return n;
+}
+
 bool Editor::moveSprite(int index, int x, int y) {
     if (index < 0 || index >= int(sprites_.size()) || x < 0 || y < 0 || x >= int(width_) * 32 || y >= int(height_) * 32) return false;
     const Chk before = chk_;

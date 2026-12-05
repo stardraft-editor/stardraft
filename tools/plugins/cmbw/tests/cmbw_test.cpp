@@ -40,6 +40,11 @@ int main(int argc, char** argv) {
     std::string err;
     GameData data;
     if (!cmbw::open(data, argv[1], err)) return std::fprintf(stderr, "cannot open the Cosmonarchy data: %s\n", err.c_str()), 1;
+    {  // The program's ISOM terrains: the mod author's terrain rules (cmbw_mapper_rules.inc), with no override.
+        Tileset t;
+        CHECK(t.load(data, 0, err) && !t.modTerrains.empty(), "the mod author's terrain rules give the Badlands its mod terrains");
+    }
+    cmbw::useBuiltinTerrains(true);  // (the checks below are of the old rows, their repairs and files)
     {  // The recolor CRIG (src/mods/cmbw_recolor.cpp): its line both ways and the plugin's math (no map needed).
         cmbw::RecolorValue v;
         CHECK(cmbw::parseRecolorLine("recolor (1 0.8 0.8 1 0.5 ) +2s", v) && v.seconds == 2 &&

@@ -710,6 +710,12 @@ bool commandMapEdit(AppState& app, int id) {
         shellForgetAnims();
         app.dirty = true;
         break;
+    case ID_OPT_ANIMATESPRITES:  // (View > Animate sprites: core/map_scene.inc mapSpriteAnim)
+        app.animateSprites = !app.animateSprites;
+        shellForgetAnims();
+        setMessage(app.animateSprites ? L"Sprites: they play their animations" : L"Sprites: still, as the game starts them");
+        app.dirty = true;
+        break;
     case ID_OPT_SNAPVALID:
     case ID_OPT_STRICT:
     case ID_OPT_ILLEGAL:
@@ -820,6 +826,7 @@ int mapMenuCheck(int id) {
         return manyStartLocations();
     }
     case ID_OPT_ANIMATE: return app.animate;
+    case ID_OPT_ANIMATESPRITES: return app.animateSprites;
     case ID_OPT_SNAPBUILDINGS: return app.snapBuildings;
     case ID_OPT_DRAGBACK: return app.dragSnapBack && !app.allowIllegalUnits;
     case ID_OPT_DRAGOBJECTS: return app.dragObjects;
@@ -851,6 +858,7 @@ bool mapMenuGrayed(int id) {
         if (gWorkspace == Workspace::Triggers) return !trigCanUndo(redo);
         if (gWorkspace == Workspace::Data) return !dataCanUndo(redo);
         if (gWorkspace == Workspace::Files && mediaCanUndo(redo)) return false;  // (the music tracks' and dot images' steps)
+        if (!redo && gWorkspace == Workspace::Map && areaMeasureCanUndo()) return false;  // (Measure area's selection steps)
         return !(app.ed && app.ed->isOpen() && (redo ? app.ed->canRedo() : app.ed->canUndo()));
     }
     if (id == ID_EDIT_HISTORY) return mapMenuGrayed(ID_EDIT_UNDO) && mapMenuGrayed(ID_EDIT_REDO);  // (no step either way)

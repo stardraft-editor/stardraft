@@ -13,7 +13,7 @@ Tools > Simulate melee mining and Simulate rush distance open nonmodal `WindowKi
 existing control kit. Their native title bars move and resize them. Hide or the window close button leaves the
 measurement running and shows the compact simulation bar; Simulation settings reopens the window.
 
-- Mining Lab (`sdl_mining_panel.inc`): worker minus/plus and typed count, race dropdown, patch-label choice,
+- Mining simulation (`sdl_mining_panel.inc`): worker minus/plus and typed count, race dropdown, patch-label choice,
   player-colored base checkboxes, playback and report buttons. Each compact boost row has its own budget number
   box, Show guides checkbox, Search/Continue button, status and progress bar. A short window scrolls its content.
 - Rush distance (`sdl_rush_panel.inc`): A/B endpoint buttons, Set endpoints, Swap A / B, Player vision checkbox,
@@ -401,12 +401,13 @@ is kept in the settings.
 
 ## Symmetry options
 
-Mode > Show symmetry options toggles one modeless tool window. The terrain
-grids use the palette's thumbnails, keyboard navigation, tips and scrolling.
-The Copy geometry controls beside them set the mirrors and rotations and
-preview the pattern. Both sections use the current document and palette. Terrain and placement profiles
+Mode > Show symmetry options toggles a floating card over the map (PATTERNS.md, "Panels over the map"). Its left
+column, Copies, has the symmetry mode, the mirrors (the tool strip's mirror icons and tooltips, then Opposite
+corners) and the copies' diagram: a click on a copy's dot selects that copy. The right column has Selected copy
+(Place this copy, its terrain) and All copies (the default terrain), then the tile IDs. The terrain
+grids use the palette's thumbnails, keyboard navigation, tips and scrolling. Both sections use the current document and palette. Terrain and placement profiles
 are shared by the map's palettes and keyed by tileset and source terrain.
-Mirror generators are palette settings. The window opens only when requested
+Mirror generators are palette settings. The card opens only when requested
 and starts closed in each editor session.
 
 The `--check symmetry-source-profiles` snapshot check covers palette switching,

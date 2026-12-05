@@ -2030,8 +2030,8 @@ void simWorkbenchTrace() {
                 simEngine().frame(), simEngine().lastFrame(), int(gSim.done), settings.metric, settings.search[0], settings.search[1], settings.search[2],
                 int(settings.guides[0]), int(settings.guides[1]), int(settings.guides[2]), gSimGhostCount);
     if (gRoot && !gSim.combat && !gSim.rush && gSimMiningWindowOpen) {  // (the tool window's controls in a snapshot)
-        const auto pos = gSimMiningWindowAt;
-        const draw::Rect at{pos.x,pos.y,pos.x+gSimPanelView.width(),pos.y+gSimPanelView.height()};
+        const draw::Rect card = gSimMiningCard.frame(), in = gSimPanelView.frame();  // (the card over the map: its content's place)
+        const draw::Rect at{card.left + in.left, card.top + in.top, card.left + in.left + gSimPanelView.width(), card.top + in.top + gSimPanelView.height()};
         auto point = [&](const char* name, int k, const draw::View& v) {
             const draw::Rect r = v.frame();
             std::printf("sim-target: %s%d=%d,%d\n", name, k, at.left + (r.left + r.right) / 2, at.top + (r.top + r.bottom) / 2);
@@ -2048,7 +2048,6 @@ void simWorkbenchTrace() {
         point("workers", 0, gSimPanelView.workers);
         point("races", 0, gSimPanelView.races);
         point("play", 0, gSimPanelView.play);
-        point("hide", 0, gSimPanelView.hide);
         std::printf("sim-panel: %d,%d %dx%d\n", at.left, at.top, at.width(), at.height());
     }
     for (int k = 0; k < 3; ++k) {

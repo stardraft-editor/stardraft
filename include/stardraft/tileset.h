@@ -42,6 +42,7 @@ struct Tileset {
 
     // CV5 group flags (low byte of the field after the type).
     static constexpr uint8_t kUnbuildable = 0x80;
+    static constexpr uint8_t kProvidesCover = 0x10;  // units on the tile are harder to hit (trees and other doodads)
     // VF4 minitile flags.
     static constexpr uint16_t kWalkable = 0x1;
 

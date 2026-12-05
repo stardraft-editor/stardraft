@@ -31,14 +31,17 @@ int NewPageView::paragraph(draw::Canvas& c, draw::Rect r, const std::wstring& te
     return r.bottom;
 }
 
-void NewPageView::paintSizeRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* name, uint16_t& value, int which) {
+void NewPageView::paintSizeRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* name, uint16_t& value, int which, int footerTop) {
     const std::span<const uint16_t> sizes = mapSizes();
     const int n = int(sizes.size()), rowH = scale(stardraft::kit::kFormRowH), cy = y + rowH / 2;
     float at = 0;  // (the thumb: at a stop, or between two for a typed size)
     for (int i = 0; i + 1 < n; ++i)
         if (value >= sizes[i]) at = float(i) + std::min(1.0f, float(value - sizes[i]) / float(sizes[i + 1] - sizes[i]));
-    c.text({x, y, x + labelW - scale(48), y + rowH}, name, kDim, draw::kMiddle | draw::kEllipsis);
-    c.text({x + labelW - scale(56), y, x + labelW - scale(4), y + rowH}, std::to_wstring(value), kText, draw::kMiddle | draw::kRight);
+    c.text({x, y, x + labelW - scale(64), y + rowH}, name, kDim, draw::kMiddle | draw::kEllipsis);
+    stardraft::kit::TextField& box = sizeField_[which];  // (the number box: any size, 16 to the largest)
+    if (!box.hasFocus() && box.text() != std::to_wstring(value)) setFieldText(box, std::to_wstring(value));
+    const int fieldH = scale(stardraft::kit::kFieldH), fy = y + (rowH - fieldH) / 2;
+    placeField(box, {x + labelW - scale(60), fy, x + labelW - scale(4), fy + fieldH}, true, 0, footerTop);
     const int x0 = x + labelW + scale(8), x1 = right - scale(8);
     const int hw = std::max(1, scale(1));
     for (int i = 0; i < n; ++i) {  // the stops
@@ -49,23 +52,9 @@ void NewPageView::paintSizeRow(draw::Canvas& c, int x, int y, int labelW, int ri
     kitpaint::drawSliderFace(c, x0, x1, cy, at / float(n - 1), hot(area));
     sizeX0 = x0, sizeX1 = x1, sizeY[which] = cy;
     Hit label;
-    label.r = {x, y, area.left, y + rowH}, label.name = name;  // its name and value: feedback on it
+    label.r = {x, y, x + labelW - scale(64), y + rowH}, label.name = name;  // its name: feedback on it
     hits.push_back(label);
     uint16_t* p = &value;
-    Hit typed;  // (a click on the value: type any size, 16 to the largest, as Crop or extend takes)
-    typed.r = {x + labelW - scale(56), y, x + labelW - scale(4), y + rowH}, typed.name = name, typed.cursor = draw::Cursor::Hand;
-    typed.tip = L"Click to type a size: 16 to " + std::to_wstring(maxMapSide()) + L" tiles";
-    typed.click = [this, p, name] {
-        // (copies first: the prompt's loop paints the page again, which makes these hits again and ends this one)
-        uint16_t* const target = p;
-        const std::wstring what = name;
-        NewPageView* const self = this;
-        std::vector<NumberAsk> asks{{what, tr(L"tiles"), double(*target), 16, double(maxMapSide())}};
-        if (!shellAskNumbers(tr(L"Map size"), asks)) return;
-        const int v = int(asks[0].value);
-        if (v != *target) *target = uint16_t(v), self->changed();
-    };
-    hits.push_back(typed);
     Hit h;
     h.r = area, h.cursor = draw::Cursor::Hand;
     h.press = [this, p, x0, x1, n, sizes](draw::Point pt) {
@@ -239,6 +228,7 @@ void NewPageView::paint(draw::Canvas& c) {
     // Terrain: the tileset and the size (with Import an existing map, the map has them).
     y = kitpaint::drawSectionHeader(c, x2, x2 + w2, top, rowH, L"Terrain");
     if (imp) {
+        for (auto& f : sizeField_) placeField(f, {}, false, 0, 0);
         y = paragraph(c, {x2, y, x2 + w2, y + scale(200)}, L"The tileset, the size and the terrain come from the map.", kDim);
         bottom = std::max(bottom, y);
     } else {
@@ -269,9 +259,9 @@ void NewPageView::paint(draw::Canvas& c) {
             y = r.bottom;
         }
         y += scale(12);
-        paintSizeRow(c, x2, y, std::min(scale(120), w2 * 2 / 5), x2 + w2, L"Width", w, 0);
+        paintSizeRow(c, x2, y, std::min(scale(120), w2 * 2 / 5), x2 + w2, L"Width", w, 0, footerTop);
         y += scale(stardraft::kit::kFormRowH);
-        paintSizeRow(c, x2, y, std::min(scale(120), w2 * 2 / 5), x2 + w2, L"Height", h, 1);
+        paintSizeRow(c, x2, y, std::min(scale(120), w2 * 2 / 5), x2 + w2, L"Height", h, 1, footerTop);
         y += scale(stardraft::kit::kFormRowH);
         bottom = std::max(bottom, y);
     }

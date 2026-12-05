@@ -82,6 +82,11 @@ void areaMeasureClose() {
     areaMeasureChanged();
     setMessage(L"Area measured. Use the area tool to add or remove tiles. One Nexus is 12 tiles.");
 }
+// Edit > Undo (Ctrl+Z, the tool bar's Undo) takes back the selection's last step while a selection is made, as a text
+// field's own steps while it is edited; else the map's steps (the selection is not a change of the map).
+bool areaMeasureCanUndo() {
+    return areaMeasureCurrent() && gAreaMeasure.drawing && (!gAreaMeasure.points.empty() || !gAreaMeasure.history.empty());
+}
 void areaMeasureUndo() {
     if (!areaMeasureCurrent()) return;
     if (!gAreaMeasure.points.empty()) gAreaMeasure.points.pop_back();

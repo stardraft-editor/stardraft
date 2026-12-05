@@ -1,8 +1,104 @@
+// The mirrors of the geometry page: the tool strip's mirror icons in one row (the same pictures and tooltips as its
+// symmetry pop-out, core/views_toolstrip.inc kMirrorKinds), then Opposite corners. Each is on or off at a click; they
+// combine.
+class MirrorToggles final : public draw::View {
+public:
+    static constexpr int kCount = 7;  // the six mirrors (Mirror flags 1 << i), then Opposite corners
+    std::function<void()> onChange;
+    bool on(int i) const { return on_[size_t(i)]; }
+    void setOn(int i, bool v) {
+        if (on_[size_t(i)] != v) on_[size_t(i)] = v, invalidate();
+    }
+    void setEnabled(bool e) {
+        if (enabled_ != e) enabled_ = e, invalidate();
+    }
+    static int cell() { return scale(25); }
+    static int widthFor() { return cell() * kCount + scale(6); }
+    void paint(draw::Canvas& c) override {
+        using namespace stripLook;
+        for (int i = 0; i < kCount; ++i) {
+            const draw::Rect sq = square(cellRect(i));
+            const bool v = on_[size_t(i)] && enabled_, over = enabled_ && hot_ == i;
+            if (v) box(c, sq, kSel, kAccentLine);
+            else if (over) box(c, sq, kCtlHot, kNoLine);
+            const draw::Color col = !enabled_ ? kFaint : v ? kAccentBright : over ? kText : kDim;
+            if (i < kCount - 1) {
+                mirrorIcon(c, sq, 1 << i, col, kPanel);
+            } else {  // Opposite corners: the square and a dot in two opposite corners
+                mirrorIcon(c, sq, 0, col, kPanel);
+                const int s = scale(14), x0 = (sq.left + sq.right - s) / 2, y0 = (sq.top + sq.bottom - s) / 2, d = std::max(2, scale(4));
+                c.ellipse({x0 + 1, y0 + 1, x0 + 1 + d, y0 + 1 + d}, col, draw::kNone);
+                c.ellipse({x0 + s - 1 - d, y0 + s - 1 - d, x0 + s - 1, y0 + s - 1}, col, draw::kNone);
+            }
+            if (i == kCount - 2) c.fill({sq.right + scale(2), sq.top + scale(4), sq.right + scale(3), sq.bottom - scale(4)}, kBorder);
+        }
+    }
+    bool hoverTip() const override { return true; }
+    std::wstring tip(draw::Point p) override {
+        const int i = at(p);
+        if (i < 0) return {};
+        if (i == kCount - 1) return tr(L"Opposite corners: a copy turned 180 degrees round the center");
+        return tr(kMirrorKinds[size_t(i) + 1].tip);
+    }
+    bool mouse(const draw::MouseEvent& e) override {
+        const int i = enabled_ ? at(e.pt) : -1;
+        if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) {
+            const int h = e.kind == draw::MouseKind::Leave ? -1 : i;
+            if (h != hot_) hot_ = h, invalidate();
+            return true;
+        }
+        if (e.kind == draw::MouseKind::Down && e.button == 0 && i >= 0) {
+            on_[size_t(i)] = !on_[size_t(i)];
+            invalidate();
+            if (onChange) onChange();
+            return true;
+        }
+        return false;
+    }
+    draw::Cursor cursor(draw::Point p) override { return enabled_ && at(p) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
+
+private:
+    draw::Rect cellRect(int i) const {
+        const int x = i * cell() + (i == kCount - 1 ? scale(6) : 0);
+        return {x, 0, x + cell(), cell()};
+    }
+    int at(draw::Point p) const {
+        for (int i = 0; i < kCount; ++i)
+            if (cellRect(i).contains(p)) return i;
+        return -1;
+    }
+    std::array<bool, kCount> on_{};
+    bool enabled_ = true;
+    int hot_ = -1;
+};
+
 // The geometry page shares the same live options window as the terrain grids.
 class SymmetryGeometryView final : public draw::View {
     class Diagram final : public draw::View {
     public:
         explicit Diagram(SymmetryGeometryView& owner) : owner(owner) {}
+        // A click on a copy's dot selects that copy (the panel's Selected copy).
+        bool mouse(const draw::MouseEvent& e) override {
+            if (e.kind != draw::MouseKind::Down || e.button != 0) return false;
+            int best = -1;
+            long bestD = long(scale(12)) * scale(12);
+            for (size_t i = 0; i < owner.transforms.size(); ++i) {
+                const draw::Point d = dot(i);
+                const long dx = d.x - e.pt.x, dy = d.y - e.pt.y;
+                if (dx * dx + dy * dy <= bestD) bestD = dx * dx + dy * dy, best = int(i);
+            }
+            if (best >= 0 && owner.onPick) owner.onPick(best);
+            return best >= 0;
+        }
+        draw::Cursor cursor(draw::Point) override { return owner.transforms.size() > 1 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
+        draw::Point dot(size_t i) const {
+            const int x = width() / 2, y = height() / 2;
+            double reach = 0.5;
+            for (const auto& t : owner.transforms)
+                reach = std::max({reach, std::abs(t.a * .27 - t.b * .34), std::abs(t.c * .27 - t.d * .34)});
+            const auto& t = owner.transforms[i];
+            return {x + int((t.a * .27 - t.b * .34) / reach * (x - scale(16))), y + int((t.c * .27 - t.d * .34) / reach * (y - scale(16)))};
+        }
         void paint(draw::Canvas& c) override {
             const auto& theme = kit::theme();
             c.roundBox({0, 0, width(), height()}, theme.panel, theme.border, float(scale(4)));
@@ -21,6 +117,10 @@ class SymmetryGeometryView final : public draw::View {
                     [&](const auto& choice) { return choice.key == key && !choice.enabled; });
                 const auto color = !i ? theme.good : placed ? theme.accent : theme.faint;
                 const int radius = scale(owner.transforms.size() > 12 ? 3 : 5);
+                if (int(i) == owner.selected) {  // (the selected copy: a ring round its dot)
+                    const int ring = radius + scale(4);
+                    c.ellipse({px - ring, py - ring, px + ring, py + ring}, draw::kNone, theme.text);
+                }
                 c.ellipse({px - radius, py - radius, px + radius, py + radius}, placed ? color : theme.panel, color);
             }
         }
@@ -29,7 +129,7 @@ class SymmetryGeometryView final : public draw::View {
     };
     static constexpr int mirrorCount = 7;
     kit::Dropdown mode, folds;
-    std::array<kit::CheckBox, mirrorCount> mirrors;
+    MirrorToggles mirrors;
     kit::CheckBox rotated, reflected, combinations;
     kit::Button all, none;
     CopyOptions options;
@@ -42,7 +142,7 @@ class SymmetryGeometryView final : public draw::View {
         if (mode.value() != 1 && mode.value() != 3) return 0;
         int mask = 0;
         for (int i = 0; i < mirrorCount - 1; ++i)
-            if (mirrors[i].on()) mask |= 1 << i;
+            if (mirrors.on(i)) mask |= 1 << i;
         return mask;
     }
     int chosenTurns() const { return mode.value() == 2 || (mode.value() == 3 && rotated.on()) ? folds.value() + 2 : 1; }
@@ -50,14 +150,14 @@ class SymmetryGeometryView final : public draw::View {
         auto result = options;
         result.direct = mode.value() == 3 && !combinations.on();
         result.mirroredRotations = chosenTurns() > 1 && reflected.on();
-        result.opposite = (mode.value() == 1 || mode.value() == 3) && mirrors.back().on();
+        result.opposite = (mode.value() == 1 || mode.value() == 3) && mirrors.on(mirrorCount - 1);
         return result;
     }
     void rebuild() {
         const auto setting = chosen();
         transforms = copyTransforms(chosenMirrors(), chosenTurns(), setting.direct, setting.mirroredRotations, setting.opposite, aspect, isoTurns);
         const bool custom = mode.value() == 3;
-        for (auto& mirror : mirrors) mirror.setEnabled(mode.value() == 1 || custom);
+        mirrors.setEnabled(mode.value() == 1 || custom);
         rotated.setVisible(custom);
         combinations.setVisible(custom);
         const bool rotation = mode.value() == 2 || (custom && rotated.on());
@@ -92,11 +192,11 @@ class SymmetryGeometryView final : public draw::View {
         reflected.setFrame({scale(12), scale(63), scale(197), scale(87)});
         rotated.setFrame({scale(199), scale(63), right, scale(87)});
         combinations.setFrame({scale(199), scale(89), right, scale(113)});
-        for (int i = 0; i < mirrorCount; ++i)
-            mirrors[i].setFrame({scale(12), scale(107 + 23 * i), scale(191), scale(130 + 23 * i)});
-        diagram.setFrame({scale(199), scale(119), right, scale(266)});
-        all.setFrame({scale(199), scale(272), scale(296), scale(298)});
-        none.setFrame({scale(302), scale(272), right, scale(298)});
+        mirrors.setFrame({scale(12), scale(110), scale(12) + MirrorToggles::widthFor(), scale(110) + MirrorToggles::cell()});
+        const int bottom = height() - scale(4), mid = (scale(12) + right) / 2;
+        diagram.setFrame({scale(12), scale(146), right, bottom - scale(34)});
+        all.setFrame({scale(12), bottom - scale(26), mid - scale(3), bottom});
+        none.setFrame({mid + scale(3), bottom - scale(26), right, bottom});
     }
     void paint(draw::Canvas& c) override {
         c.text({scale(12), scale(9), scale(187), scale(31)}, tr(L"Symmetry mode"), kDim, draw::kMiddle);
@@ -105,6 +205,11 @@ class SymmetryGeometryView final : public draw::View {
     }
 public:
     std::function<void(int, int, CopyOptions)> onChange;
+    std::function<void(int)> onPick;  // a copy's dot was clicked: its index
+    int selected = -1;                // the copy the panel shows (its dot has a ring)
+    void setSelected(int i) {
+        if (selected != i) selected = i, diagram.invalidate();
+    }
     SymmetryGeometryView() {
         mode.setItems({{tr(L"Off")}, {tr(L"Mirrors")}, {tr(L"Rotations")}, {tr(L"Custom copies")}});
         std::vector<kit::DropdownItem> counts;
@@ -114,12 +219,8 @@ public:
         rotated.setLabel(tr(L"Include rotations"));
         combinations.setLabel(tr(L"Include combinations"));
         combinations.setTip(tr(L"Combine mirrors and rotations to generate more copies"));
-        const wchar_t* names[] = {L"Left / right", L"Top / bottom", L"Diagonal \\", L"Diagonal /", L"2:1 diagonal", L"2:1 other diagonal", L"Opposite corners"};
-        for (int i = 0; i < mirrorCount; ++i) {
-            mirrors[i].setLabel(tr(names[i]));
-            mirrors[i].onChange = [this](bool) { change(); };
-            add(mirrors[i], {});
-        }
+        mirrors.onChange = [this] { change(); };
+        add(mirrors, {});
         mode.onChange = folds.onChange = [this](int) { change(); };
         reflected.onChange = rotated.onChange = combinations.onChange = [this](bool) { change(); };
         all.setText(tr(L"Place all"));
@@ -140,8 +241,8 @@ public:
         folds.setValue((turns > 1 ? turns : 4) - 2);
         rotated.setOn(!options.direct || turns > 1);
         reflected.setOn(options.mirroredRotations);
-        for (int i = 0; i < mirrorCount - 1; ++i) mirrors[i].setOn(bool(ed.mirrors() & (1 << i)));
-        mirrors.back().setOn(options.opposite);
+        for (int i = 0; i < mirrorCount - 1; ++i) mirrors.setOn(i, bool(ed.mirrors() & (1 << i)));
+        mirrors.setOn(mirrorCount - 1, options.opposite);
         rebuild();
     }
     static bool controlsCheck(Editor& ed, std::string& out) {

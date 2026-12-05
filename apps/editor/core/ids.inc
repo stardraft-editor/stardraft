@@ -124,10 +124,9 @@ enum : int {
     ID_CMBW_REPAIRISOM = 1099,  // Tools > Cosmonarchy > Try to repair the ISOM (a Cosmonarchy map's tab only: core/cmbw.inc)
     ID_CMBW_PASSAGES = 1113, ID_OPT_PASSAGES, ID_OPT_PASSAGESFILE,  // Tools > Cosmonarchy > Ramp and bridge mapper (core/views_passages.inc); Program options > Plugins > Ramp and bridge mappings: on or off, Browse
     ID_CMBW_TERRAINMAPPER = 1128,  // Tools > Cosmonarchy > Mod terrain mapper (core/views_isom_rules.inc)
-    ID_OPT_BUILTINTERRAINS = 1129,  // Program options > Plugins > ISOM terrains > Built-in mod terrains (core/cmbw.inc)
-    ID_OPT_GAMETERRAINS = 1105,  // Program options > Plugins > ISOM terrains > Game terrains only (core/cmbw.inc)
+    ID_OPT_GAMETERRAINS = 1105,  // Program options > Plugins > Terrain rules override off: the mod's terrain rules (core/cmbw.inc)
     ID_CMBW_RECOLOR = 1106,  // Tools > Cosmonarchy > Recolor preview (core/views_recolor.inc)
-    ID_OPT_TERRAINOVERRIDE = 1110, ID_OPT_TERRAINOVERRIDEFILE, ID_CMBW_ISOMRULES,  // Program options > Plugins > ISOM terrains > Terrain rules file, and its Browse; Tools > Cosmonarchy > Custom isom terrain editor
+    ID_OPT_TERRAINOVERRIDE = 1110, ID_OPT_TERRAINOVERRIDEFILE, ID_CMBW_ISOMRULES,  // Program options > Plugins > Terrain rules override, and its Browse; Tools > Cosmonarchy > Custom isom terrain editor
     // Program options > Plugins > Hyperion folder's Browse; Tools > Hyperion > Check the map in Hyperion, Test in Hyperion
     // (melee), Test in Hyperion (Use Map Settings) (core/hyperion.inc)
     ID_OPT_HYPERIONFOLDER = 1116, ID_HYP_CHECK, ID_HYP_TEST, ID_HYP_TESTUMS,
@@ -160,6 +159,11 @@ enum : int {
     ID_EDIT_RESIZEMAP = 1420,  // Edit > Resize map (core/map_resize_mode.inc)
     ID_VIEW_STARS = 1421,  // View > Graphics > Stars in space (core/stars_layer.inc)
     ID_VIEW_PSI_POWER = 1422,  // View > Overlays > Psi power (core/psi_power.inc)
+    ID_TERRAIN_FLAGS_CREEP = 1600,  // View > Overlays > Creep: the tiles that can carry creep (core/terrain_flags_layer.inc)
+    ID_OVERLAYS_WINDOW = 1601,      // View > Overlays > Overlays window (sdl_overlays_panel.inc)
+    ID_TERRAIN_FLAGS_COVER = 1602, ID_TERRAIN_FLAGS_DOODADS = 1603,  // View > Overlays > Provides cover, Doodad tiles
+    ID_VIEW_HITBOXES = 1604,  // View > Overlays > Unit collision boxes (core/unit_hitboxes.inc)
+    ID_OPT_ANIMATESPRITES = 1605,  // View > Animate sprites (core/map_scene.inc)
 };
 // View > Grid: the sizes of the map grid (GitHub feedback #87), then Custom (width, height and offsets).
 struct GridPreset {

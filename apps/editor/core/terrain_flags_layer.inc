@@ -5,11 +5,14 @@
 //     see up, and their attacks up can miss.
 //   - Blocks view: the minitiles that block the line of sight (VF4 flag 0x8).
 //   - Buildable: the tiles (32 px) where buildings can go (green) and the others (red), from the CV5 group.
+//   - Creep: the tiles (32 px) that can carry Zerg creep (purple): stardraft/creep.h's creepCarriers.
+//   - Provides cover: the tiles (32 px) whose CV5 group gives cover (cyan): units on them are harder to hit.
+//   - Doodad tiles: the tiles (32 px) of a doodad's CV5 groups (type 1; yellow): placed with a doodad or alone.
 //   - Isometric terrain: the tiles that the ISOM does not give (orange): placed as they are (Rectangle, Tile, Custom,
 //     ramps of tiles), which a brush stroke near them can change.
 // The shapes are made again when the terrain changes (its revision), the tileset or the view changes.
 
-enum class TerrainFlagsView { Off, Walkable, Height, BlocksView, Buildable, Isom };
+enum class TerrainFlagsView { Off, Walkable, Height, BlocksView, Buildable, Isom, Creep, Cover, Doodads };
 
 struct TerrainFlagsLayer {
     TerrainFlagsView view = TerrainFlagsView::Off;
@@ -20,6 +23,58 @@ struct TerrainFlagsLayer {
     int era = -1, key = -1;
 };
 TerrainFlagsLayer gTerrainFlags;
+
+// The overlays' colors (Program options > Overlays): each has its default value, and the user's own color
+// in the setting OverlayColor<key> (0xRRGGBB). The overlays add their own opacity.
+enum OverlayColorId { kOcUnwalkable, kOcLow, kOcMiddle, kOcHigh, kOcBlocksView, kOcCover, kOcBuildable, kOcUnbuildable, kOcCreep, kOcDoodads,
+                      kOcIsom, kOcHitbox, kOcCount };
+struct OverlayColorDef {
+    const wchar_t* key;   // the setting's name after OverlayColor
+    const wchar_t* name;  // the options' label
+    uint32_t rgb;         // the default value, 0xRRGGBB
+};
+inline const OverlayColorDef kOverlayColors[kOcCount] = {
+    {L"Unwalkable", L"Not walkable", 0x000000}, {L"Low", L"Low ground", 0x4080FF},         {L"Middle", L"Middle ground", 0xE8C830},
+    {L"High", L"High ground", 0xF05028},       {L"BlocksView", L"Blocks vision", 0xE040F0}, {L"Cover", L"Provides cover", 0x30D8F0},
+    {L"Buildable", L"Buildable", 0x30D050},    {L"Unbuildable", L"Not buildable", 0xE03030}, {L"Creep", L"Creep", 0xA040D0},
+    {L"Doodads", L"Doodad tiles", 0xF0D030},   {L"Isom", L"Not isometric terrain", 0xF09010}, {L"Hitbox", L"Unit collision boxes", 0xF0F0F0},
+};
+struct OverlayColorCache {
+    bool loaded = false;
+    uint32_t rgb[kOcCount] = {};
+};
+OverlayColorCache gOverlayColors;
+int gOverlayColorRev = 0;  // (a change of a color: the palettes' pictures with the overlay are made again)
+// The color of overlay color k now (0xRRGGBB): the user's, else the default value.
+uint32_t overlayRgb(int k) {
+    if (!gOverlayColors.loaded) {
+        gOverlayColors.loaded = true;
+        for (int i = 0; i < kOcCount; ++i) {
+            int v = int(kOverlayColors[i].rgb);
+            prefs::number(std::wstring(L"OverlayColor") + kOverlayColors[i].key, v, 0, 0xFFFFFF);
+            gOverlayColors.rgb[i] = uint32_t(v);
+        }
+    }
+    return gOverlayColors.rgb[std::clamp(k, 0, kOcCount - 1)];
+}
+// The overlay's RGBA (0xRRGGBBAA) of color k with that opacity.
+uint32_t overlayRgba(int k, uint8_t alpha) { return (overlayRgb(k) << 8) | alpha; }
+void shellPaletteRebuilt();
+// A new color for k (the default value: the setting goes); the map and the Tiles list show it at once.
+void setOverlayRgb(int k, uint32_t rgb) {
+    if (k < 0 || k >= kOcCount) return;
+    const std::wstring key = std::wstring(L"OverlayColor") + kOverlayColors[k].key;
+    if (!gSettingsOff) {
+        if (rgb == kOverlayColors[k].rgb) prefs::remove(key);
+        else prefs::setNumber(key, int64_t(rgb));
+    }
+    overlayRgb(0);
+    gOverlayColors.rgb[k] = rgb & 0xFFFFFF;
+    ++gOverlayColorRev;
+    gTerrainFlags.key = -1;
+    appState().dirty = true;
+    shellPaletteRebuilt();
+}
 
 TerrainFlagsView terrainFlagsView() { return gTerrainFlags.view; }
 
@@ -70,12 +125,32 @@ void makeTerrainFlagsShapes(const Editor& ed) {
     const Tileset& ts = ed.tileset();
     const int tw = ter.width, th = ter.height;
     const uint8_t a = gLightTheme ? 0x70 : 0x60;
-    const uint32_t good = 0x30D05000u | a, bad = 0xE0303000u | a;
+    const uint32_t good = overlayRgba(kOcBuildable, a), bad = overlayRgba(kOcUnbuildable, a);
     if (gTerrainFlags.view == TerrainFlagsView::Isom) {
         const std::vector<uint8_t> not_ = ed.tilesNotFromIsom();
         std::vector<uint8_t> kind(size_t(tw) * th, 0);
         for (size_t i = 0; i < kind.size() && i < not_.size(); ++i) kind[i] = not_[i] ? 1 : 0;
-        const uint32_t colors[2] = {0, 0xF0901000u | uint8_t(a + 0x20)};
+        const uint32_t colors[2] = {0, overlayRgba(kOcIsom, uint8_t(a + 0x20))};
+        terrainFlagsFills(kind, tw, th, 32, colors);
+        return;
+    }
+    if (gTerrainFlags.view == TerrainFlagsView::Creep) {
+        const std::vector<uint8_t> carriers = creepCarriers(ts, ter);
+        std::vector<uint8_t> kind(size_t(tw) * th, 0);
+        for (size_t i = 0; i < kind.size() && i < carriers.size(); ++i) kind[i] = carriers[i] ? 1 : 0;
+        const uint32_t colors[2] = {0, overlayRgba(kOcCreep, uint8_t(a + 0x10))};
+        terrainFlagsFills(kind, tw, th, 32, colors);
+        return;
+    }
+    if (gTerrainFlags.view == TerrainFlagsView::Cover || gTerrainFlags.view == TerrainFlagsView::Doodads) {
+        const bool cover = gTerrainFlags.view == TerrainFlagsView::Cover;
+        std::vector<uint8_t> kind(size_t(tw) * th, 0);
+        for (int i = 0; i < tw * th; ++i) {
+            const uint16_t v = ter.tiles[size_t(i)];
+            const TileGroup* g = ts.groupFor(v);
+            if (g && ts.megatileFor(v) >= 0) kind[size_t(i)] = (cover ? (g->buildability & Tileset::kProvidesCover) != 0 : g->type == 1) ? 1 : 0;
+        }
+        const uint32_t colors[2] = {0, overlayRgba(cover ? kOcCover : kOcDoodads, uint8_t(a + 0x10))};
         terrainFlagsFills(kind, tw, th, 32, colors);
         return;
     }
@@ -109,13 +184,13 @@ void makeTerrainFlagsShapes(const Editor& ed) {
             }
         }
     if (gTerrainFlags.view == TerrainFlagsView::Height) {
-        const uint32_t colors[4] = {0, 0x4080FF00u | a, 0xE8C83000u | a, 0xF0502800u | a};
+        const uint32_t colors[4] = {0, overlayRgba(kOcLow, a), overlayRgba(kOcMiddle, a), overlayRgba(kOcHigh, a)};
         terrainFlagsFills(kind, w, h, 8, colors);
     } else if (gTerrainFlags.view == TerrainFlagsView::BlocksView) {
-        const uint32_t colors[2] = {0, 0xE040F000u | uint8_t(a + 0x30)};
+        const uint32_t colors[2] = {0, overlayRgba(kOcBlocksView, uint8_t(a + 0x30))};
         terrainFlagsFills(kind, w, h, 8, colors);
     } else {  // (Walkable: the ground units cannot walk on, dark)
-        const uint32_t colors[3] = {0, 0, 0x000000A8u};
+        const uint32_t colors[3] = {0, 0, overlayRgba(kOcUnwalkable, 0xA8)};
         terrainFlagsFills(kind, w, h, 8, colors);
     }
 }
@@ -129,14 +204,20 @@ bool terrainFlagsMinitile(const Tileset& ts, uint16_t v, int k, draw::Color& col
     const int mega = ts.megatileFor(v);
     if (gTerrainFlags.view == TerrainFlagsView::Buildable) {
         const TileGroup* g = ts.groupFor(v);
-        return rgb(g && mega >= 0 && !(g->buildability & Tileset::kUnbuildable) ? 0x30D05000u : 0xE0303000u, a);
+        return rgb(overlayRgba(g && mega >= 0 && !(g->buildability & Tileset::kUnbuildable) ? kOcBuildable : kOcUnbuildable, 0), a);
+    }
+    if (gTerrainFlags.view == TerrainFlagsView::Cover || gTerrainFlags.view == TerrainFlagsView::Doodads) {
+        const TileGroup* g = ts.groupFor(v);
+        if (!g || mega < 0) return false;
+        if (gTerrainFlags.view == TerrainFlagsView::Cover) return (g->buildability & Tileset::kProvidesCover) && rgb(overlayRgba(kOcCover, 0), uint8_t(a + 0x10));
+        return g->type == 1 && rgb(overlayRgba(kOcDoodads, 0), uint8_t(a + 0x10));
     }
     const bool known = mega >= 0 && size_t(mega) < ts.minitileFlags.size();
     const uint16_t f = known ? ts.minitileFlags[size_t(mega)][size_t(k)] : 0;
     switch (gTerrainFlags.view) {
-    case TerrainFlagsView::Walkable: return !(f & Tileset::kWalkable) && rgb(0x00000000u, 0xA8);
-    case TerrainFlagsView::Height: return known && rgb((f & 4) ? 0xF0502800u : (f & 2) ? 0xE8C83000u : 0x4080FF00u, a);
-    case TerrainFlagsView::BlocksView: return (f & 8) && rgb(0xE040F000u, uint8_t(a + 0x30));
+    case TerrainFlagsView::Walkable: return !(f & Tileset::kWalkable) && rgb(overlayRgba(kOcUnwalkable, 0), 0xA8);
+    case TerrainFlagsView::Height: return known && rgb(overlayRgba((f & 4) ? kOcHigh : (f & 2) ? kOcMiddle : kOcLow, 0), a);
+    case TerrainFlagsView::BlocksView: return (f & 8) && rgb(overlayRgba(kOcBlocksView, 0), uint8_t(a + 0x30));
     default: return false;
     }
 }
@@ -166,5 +247,8 @@ void terrainFlagsSet(TerrainFlagsView v) {
     case TerrainFlagsView::BlocksView: setMessage(tr(L"Terrain flags: the ground that blocks the line of sight (purple)")); break;
     case TerrainFlagsView::Buildable: setMessage(tr(L"Terrain flags: buildable (green), not buildable (red)")); break;
     case TerrainFlagsView::Isom: setMessage(tr(L"Terrain flags: the tiles that the isometric terrain does not give (orange)")); break;
+    case TerrainFlagsView::Creep: setMessage(tr(L"Terrain flags: the ground that can carry creep (purple)")); break;
+    case TerrainFlagsView::Cover: setMessage(tr(L"Terrain flags: the ground that provides cover (cyan): units on it are harder to hit")); break;
+    case TerrainFlagsView::Doodads: setMessage(tr(L"Terrain flags: the tiles of doodads (yellow)")); break;
     }
 }

@@ -56,7 +56,7 @@ struct OptionsValues {
     std::wstring cmbwFolder;      // Mods: the Cosmonarchy install in use, else the one it opens from
     std::wstring cmbwNext;        // ... the one used from the next start ("": the same)
     bool cmbwOpen = false;        // ... the mod's data is open (a new folder: from the next start; else at once)
-    int isomTerrains = 1;         // ... ISOM terrains: 0 the game's only, 1 the built-in mod terrains, 2 a terrain rules file's
+    int isomTerrains = 0;         // ... ISOM terrains: 0 the mod author's terrain rules (built in), 2 the terrain rules override's
     std::wstring overrideFile;    // ... its file ("": none chosen)
     bool passagesOn = false;      // ... Ramp and bridge mappings: a passages file (the Ramp and bridge mapper's) for the tools
     std::wstring passagesFile;    // ... its file ("": none chosen)
@@ -100,7 +100,8 @@ namespace optionsview {
 enum Section : unsigned {
     kStart = 1u << 0, kAppearance = 1u << 1, kMouse = 1u << 2, kUnitNames = 1u << 3, kUnitLimit = 1u << 4,
     kWorkingFolder = 1u << 5, kStarCraftFolder = 1u << 6, kUpdates = 1u << 7, kMapView = 1u << 8, kPlugins = 1u << 9,
-    kKeyboard = 1u << 10, kReset = 1u << 11, kLanguage = 1u << 12, kGraphics = 1u << 13, kCollab = 1u << 14, kAllSections = (1u << 15) - 1,
+    kKeyboard = 1u << 10, kReset = 1u << 11, kLanguage = 1u << 12, kGraphics = 1u << 13, kCollab = 1u << 14, kOverlayColors = 1u << 15,
+    kAllSections = (1u << 16) - 1,
 };
 struct Tab {
     const wchar_t* name;  // the tab's name (macOS: the toolbar item's label and the window's title)
@@ -113,6 +114,7 @@ inline const Tab kTabs[] = {
     {L"Appearance", kAppearance | kGraphics},
     {L"Mouse and keyboard", kMouse | kKeyboard},
     {L"Map", kMapView | kUnitNames | kUnitLimit},
+    {L"Overlays", kOverlayColors},
     {L"Plugins", kPlugins},
 #if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (a build without collaborative editing: no tab; ids.inc kCollab)
     {L"Collaboration", kCollab},
@@ -123,6 +125,13 @@ inline const Tab kTabs[] = {
 constexpr int kTabCount = int(sizeof kTabs / sizeof kTabs[0]);
 
 // The names of the unit name forms (the dropdown's items).
+// The colors that an overlay color can have (Program options > Overlays), after Default (0xRRGGBB).
+inline const std::pair<const wchar_t*, uint32_t> kOverlayPalette[] = {
+    {L"Black", 0x000000}, {L"White", 0xF0F0F0}, {L"Gray", 0x909090},   {L"Red", 0xE03030},    {L"Orange", 0xF09010}, {L"Yellow", 0xF0D030},
+    {L"Green", 0x30D050}, {L"Cyan", 0x30D8F0},  {L"Blue", 0x4080FF},   {L"Purple", 0xA040D0}, {L"Pink", 0xE040F0},   {L"Brown", 0x906030},
+};
+inline draw::Color overlaySwatch(uint32_t rgb) { return draw::Color(((rgb >> 16) & 0xFF) | (rgb & 0xFF00) | ((rgb & 0xFF) << 16)); }
+
 const wchar_t* const kUnitNameForms[4] = {L"Terran Marine", L"Terran Marine (Custom Name)", L"Custom Name (Terran Marine)", L"Custom Name"};
 
 // Simulate mining's numbers (its panel: sdl_mining_panel.inc): their ranges and default values (the settings
@@ -265,13 +274,11 @@ public:
         pluginGroup_.onChange = [this](stardraft::kit::RadioButton& b) {
             host_.command(ID_GAME_MODE + (&b == &cmbwPlugin_ ? 1 : &b == &hyperionPlugin_ ? 2 : 0));
         };
-        // ISOM terrains: one at a time (cmbwSetIsomTerrains; the maps opened from then on)
-        gameTerrains_.setTip(L"Only the isometric terrains of StarCraft. The mod's tiles are in the Tile and Custom tools.");
-        builtinTerrains_.setTip(L"The isometric terrains that come with the program and the mod. A later version removes them: use a terrain rules file.");
-        fileTerrains_.setTip(L"Only the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy)");
-        terrainGroup_.onChange = [this](stardraft::kit::RadioButton& b) {
-            host_.command(&b == &fileTerrains_ ? ID_OPT_TERRAINOVERRIDE : &b == &builtinTerrains_ ? ID_OPT_BUILTINTERRAINS : ID_OPT_GAMETERRAINS);
-        };
+        // The terrain rules override: on, the maps opened from then on use only its terrains, not the mod author's
+        // (cmbwSetIsomTerrains).
+        fileTerrains_.setLabel(L"Terrain rules override");
+        fileTerrains_.setTip(L"Use the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy), not the mod's own");
+        fileTerrains_.onChange = [this](bool on) { host_.command(on ? ID_OPT_TERRAINOVERRIDE : ID_OPT_GAMETERRAINS); };
         passages_.setLabel(L"Ramp and bridge mappings");
         passages_.setTip(L"The mod's ramps and bridges from a file (Tools > Cosmonarchy > Ramp and bridge mapper) for the Ramp brush and the Bridge tool");
         passages_.onChange = [this](bool) { host_.command(ID_OPT_PASSAGES); };
@@ -281,7 +288,7 @@ public:
         previews_.setLabel(L"Previews");
         previews_.setTip(L"Pre-releases too, not only the stable releases");
         previews_.onChange = [this](bool) { host_.command(ID_OPT_PREVIEWS); };
-        for (auto* c : {static_cast<draw::View*>(&lastProject_), static_cast<draw::View*>(&lastSession_), static_cast<draw::View*>(&tintIcons_), static_cast<draw::View*>(&diagnostics_), static_cast<draw::View*>(&immersive_), static_cast<draw::View*>(&askStart_), static_cast<draw::View*>(&manyStarts_), static_cast<draw::View*>(&noPlugin_), static_cast<draw::View*>(&cmbwPlugin_), static_cast<draw::View*>(&hyperionPlugin_), static_cast<draw::View*>(&gameTerrains_), static_cast<draw::View*>(&builtinTerrains_), static_cast<draw::View*>(&fileTerrains_), static_cast<draw::View*>(&passages_),
+        for (auto* c : {static_cast<draw::View*>(&lastProject_), static_cast<draw::View*>(&lastSession_), static_cast<draw::View*>(&tintIcons_), static_cast<draw::View*>(&diagnostics_), static_cast<draw::View*>(&immersive_), static_cast<draw::View*>(&askStart_), static_cast<draw::View*>(&manyStarts_), static_cast<draw::View*>(&noPlugin_), static_cast<draw::View*>(&cmbwPlugin_), static_cast<draw::View*>(&hyperionPlugin_), static_cast<draw::View*>(&fileTerrains_), static_cast<draw::View*>(&passages_),
                         static_cast<draw::View*>(&updates_), static_cast<draw::View*>(&previews_), static_cast<draw::View*>(&smoothZoom_), static_cast<draw::View*>(&smoothPan_),
                         static_cast<draw::View*>(&keyHints_)})
             add(*c, {0, 0, 0, 0}), c->setVisible(false);
@@ -291,6 +298,22 @@ public:
         unitNames_.onChange = [this](int i) { host_.setUnitNames(i); };
         add(language_, {0, 0, 0, 0}), language_.setVisible(false);
         add(unitNames_, {0, 0, 0, 0}), unitNames_.setVisible(false);
+        for (int k = 0; k < kOcCount; ++k) {  // (Overlay colors: Default, then the palette; a pick shows on the map at once)
+            std::vector<stardraft::kit::DropdownItem> items{{L"Default"}};
+            items[0].swatch = optionsview::overlaySwatch(kOverlayColors[k].rgb);
+            for (const auto& [name, rgb] : optionsview::kOverlayPalette) {
+                stardraft::kit::DropdownItem it{name};
+                it.swatch = optionsview::overlaySwatch(rgb);
+                items.push_back(it);
+            }
+            overlayColor_[k].setItems(items);
+            overlayColor_[k].onChange = [this, k](int i) {
+                if (i <= 0) setOverlayRgb(k, kOverlayColors[k].rgb);
+                else if (i <= int(std::size(optionsview::kOverlayPalette))) setOverlayRgb(k, optionsview::kOverlayPalette[size_t(i - 1)].second);
+                invalidate();
+            };
+            add(overlayColor_[k], {0, 0, 0, 0}), overlayColor_[k].setVisible(false);
+        }
         std::vector<stardraft::kit::DropdownItem> forms;
         for (const wchar_t* n : optionsview::kUnitNameForms) forms.push_back({n});
         unitNames_.setItems(forms);
@@ -552,12 +575,11 @@ private:
     stardraft::kit::RadioGroup pluginGroup_;
     stardraft::kit::RadioButton noPlugin_{L"No plugin", pluginGroup_, true}, cmbwPlugin_{L"Cosmonarchy BW (CMBW)", pluginGroup_},
         hyperionPlugin_{L"Hyperion", pluginGroup_};
-    // ISOM terrains (Cosmonarchy BW): one at a time
-    stardraft::kit::RadioGroup terrainGroup_;
-    stardraft::kit::RadioButton gameTerrains_{L"Game terrains only", terrainGroup_}, builtinTerrains_{L"Built-in mod terrains (deprecated)", terrainGroup_, true},
-        fileTerrains_{L"Terrain rules file", terrainGroup_};
+    // The terrain rules override (Cosmonarchy BW): on or off, its file under it
+    stardraft::kit::CheckBox fileTerrains_;
     stardraft::kit::TabStrip strip_;
     stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1};
+    stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, then kOverlayPalette
     stardraft::kit::Slider slider_;
     stardraft::kit::TextField limit_[2], detail_, folder_, install_, cmbw_, hyperion_, overrideFile_, passagesFile_, collabName_, collabServer_;
     std::wstring collabNameValue_, collabServerValue_;  // (the saved values: Escape gives them back)
@@ -612,8 +634,7 @@ void OptionsView::sync(const OptionsValues& v) {
         for (int i = 0; i < 4; ++i) gpuSeg_[i].setTone(kGpuValue[i] == v.gpuDriver ? stardraft::kit::Tone::Primary : stardraft::kit::Tone::Normal);
     }
     if (stardraft::kit::RadioButton& b = v.gameMode == 1 ? cmbwPlugin_ : v.gameMode == 2 ? hyperionPlugin_ : noPlugin_; !b.on()) pluginGroup_.select(b);
-    if (stardraft::kit::RadioButton& b = v.isomTerrains == 2 ? fileTerrains_ : v.isomTerrains == 1 ? builtinTerrains_ : gameTerrains_; !b.on())
-        terrainGroup_.select(b);
+    fileTerrains_.setOn(v.isomTerrains == 2);
     if (const std::wstring f = v.overrideFile.empty() ? std::wstring(L"\x2014") : v.overrideFile; overrideFile_.text() != f) overrideFile_.setText(f);
     passages_.setOn(v.passagesOn);
     if (const std::wstring f = v.passagesFile.empty() ? std::wstring(L"\x2014") : v.passagesFile; passagesFile_.text() != f) passagesFile_.setText(f);
@@ -640,6 +661,14 @@ void OptionsView::sync(const OptionsValues& v) {
         if (langChoices_[i] == v.language) lang = int(i);
     if (language_.value() != lang) language_.setValue(lang);
     if (unitNames_.value() != v.unitNames) unitNames_.setValue(v.unitNames);
+    for (int k = 0; k < kOcCount; ++k) {  // (Default: the default value, also when a palette color is the same)
+        const uint32_t rgb = overlayRgb(k);
+        int pick = 0;
+        if (rgb != kOverlayColors[k].rgb)
+            for (size_t i = 0; i < std::size(optionsview::kOverlayPalette); ++i)
+                if (optionsview::kOverlayPalette[i].second == rgb) pick = int(i) + 1;
+        if (overlayColor_[k].value() != pick) overlayColor_[k].setValue(pick);
+    }
     for (int k = 0; k < 2; ++k) {
         limitValue_[k] = v.unitLimit[k];
         if (!limit_[k].hasFocus() && limit_[k].text() != std::to_wstring(v.unitLimit[k])) limit_[k].setText(std::to_wstring(v.unitLimit[k]));
@@ -904,6 +933,19 @@ void OptionsView::paint(draw::Canvas& c) {
         y += pad;
     }
 
+    // Overlay colors: the colors of View > Overlays (the ground, building and tiles overlays), each its own.
+    if (shown & optionsview::kOverlayColors) {
+        header(L"Overlay colors");
+        for (int k = 0; k < kOcCount; ++k) {
+            label(kOverlayColors[k].name);
+            const draw::Rect box{fx, fieldTop(y), std::min<int>(colRight, fx + scale(200)), fieldTop(y) + fieldH};
+            place(overlayColor_[k], box, true);
+            parts_["overlaycolor." + narrow(kOverlayColors[k].key)] = box;
+            y += rowH;
+        }
+        y += pad;
+    }
+
     // Unit names: a unit with a custom name (the map's unit settings), in every list that names it.
     if (shown & optionsview::kUnitNames) {
         header(L"Unit names");
@@ -1010,14 +1052,8 @@ void OptionsView::paint(draw::Canvas& c) {
                  : v.cmbwOpen        ? std::wstring(L"The Prerelease or Release folder. A new folder is used after a restart.")
                                      : std::wstring(L"The Prerelease or Release folder"));
             y += scale(20);
-            // ISOM terrains: the game's only, the built-in mod terrains (deprecated) or a terrain rules file's, with its
-            // file and Browse under it (the maps opened from then on).
-            c.text({x0 + scale(24), y, colRight, y + rowH}, L"ISOM terrains", kDim, draw::kMiddle | draw::kEllipsis);
-            y += rowH;
-            checkRow(y, gameTerrains_, "plugin.gameterrains", scale(24));
-            y += rowH;
-            checkRow(y, builtinTerrains_, "plugin.builtin", scale(24));
-            y += rowH;
+            // ISOM terrains: the mod author's terrain rules (built in, the newest at each release); the override, with its
+            // file and Browse under it, replaces them (the maps opened from then on).
             checkRow(y, fileTerrains_, "plugin.override", scale(24));
             y += rowH;
             const int ow = overrideBrowse_.preferredWidth(c);
@@ -1027,7 +1063,7 @@ void OptionsView::paint(draw::Canvas& c) {
             place(overrideBrowse_, {colRight - ow, oy, colRight, oy + btnH}, true);
             parts_["overridefile"] = {colRight - ow, oy, colRight, oy + btnH};
             y += rowH;
-            note(x0 + scale(48), y - scale(4), L"Maps opened after a change use the selected terrains");
+            note(x0 + scale(48), y - scale(4), L"Maps opened after a change use it");
             y += scale(20);
             // Ramp and bridge mappings: a passages file for the Ramp brush and the Bridge tool (at once, in the open maps too;
             // hidden with the tools: ids.inc).

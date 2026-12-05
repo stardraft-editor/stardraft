@@ -165,6 +165,7 @@ public:
 
     explicit NewPageView(NewPageHost& host) : host_(host) {
         for (draw::View* f : {static_cast<draw::View*>(&name_), static_cast<draw::View*>(&location_), static_cast<draw::View*>(&output_),
+                              static_cast<draw::View*>(&sizeField_[0]), static_cast<draw::View*>(&sizeField_[1]),
                               static_cast<draw::View*>(&seed_), static_cast<draw::View*>(&fromMap_)})
             add(*f, {0, 0, 0, 0}), f->setVisible(false);
         add(symmetry_, {0, 0, 0, 0}), symmetry_.setVisible(false);
@@ -183,7 +184,28 @@ public:
         seed_.setFilter([](wchar_t c) { return c >= L'0' && c <= L'9'; });
         output_.setPlaceholder(L"MyMap_EUD.scx");
         fromMap_.setPlaceholder(L"The map to copy (.scm or .scx)");
-        for (auto* f : {&name_, &location_, &output_, &seed_, &fromMap_}) f->setTabStop(true);
+        for (auto* f : {&name_, &location_, &output_, &sizeField_[0], &sizeField_[1], &seed_, &fromMap_}) f->setTabStop(true);
+        // Width and Height: number boxes, 16 to the largest side (as Crop or extend takes). A typed size in the range
+        // changes the map at once; Enter or leaving the box puts a size out of the range back in it.
+        for (int k = 0; k < 2; ++k) {
+            stardraft::kit::TextField& f = sizeField_[k];
+            f.setFilter([](wchar_t c) { return c >= L'0' && c <= L'9'; });
+            f.setMaxLength(4), f.setAlignRight(true);
+            f.onChange = [this, k] {
+                const long n = std::wcstol(sizeField_[k].text().c_str(), nullptr, 10);
+                uint16_t& v = k ? h : w;
+                if (n >= 16 && n <= maxMapSide() && n != v) v = uint16_t(n), changed();
+            };
+            f.onEnter = f.onFocusLost = [this, k] {
+                stardraft::kit::TextField& e = sizeField_[k];
+                uint16_t& v = k ? h : w;
+                if (!e.text().empty()) {
+                    const int n = std::clamp(int(std::wcstol(e.text().c_str(), nullptr, 10)), 16, maxMapSide());
+                    if (n != v) v = uint16_t(n), changed();
+                }
+                setFieldText(e, std::to_wstring(v));
+            };
+        }
         seed_.setText(L"12345");
         shape = newpage::kShapeDefaults;
     }
@@ -548,12 +570,13 @@ private:
     int labelAt(draw::Canvas& c, int x, int yy, int w, const wchar_t* t, bool enabled = true);
     int paragraph(draw::Canvas& c, draw::Rect r, const std::wstring& text, draw::Color color);
     void paintPreview(draw::Canvas& c, draw::Rect pv);
-    void paintSizeRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* name, uint16_t& value, int which);
+    void paintSizeRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* name, uint16_t& value, int which, int footerTop);
     void paintSliderRow(draw::Canvas& c, int x, int y, int labelW, int right, NewSlider& sl, bool percent);
     void pickTerrain(draw::Rect b);
     int openEra_ = 0;
     NewPageHost& host_;
     stardraft::kit::TextField name_, location_, output_, seed_, fromMap_;
+    stardraft::kit::TextField sizeField_[2];  // the Width and Height number boxes
     NewPageDropdown symmetry_;  // the generator's Symmetry
     stardraft::kit::ScrollBar bar_;  // at the right edge, while the page is taller than its place
     uint64_t rng_ = 0x9E3779B97F4A7C15ull;

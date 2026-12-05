@@ -7,27 +7,32 @@ std::wstring areaMeasureTotals(const MeasuredArea& area) {
     return totals;
 }
 
+// The card's content (the Overlays card's patterns): Select (the method as joined buttons; the brush width only for the
+// methods that paint tiles; one line on what to do; the actions), then Area: the three results as tiles. The mouse on a
+// result shows that area on the map at once (a preview); a click keeps it.
 class AreaMeasurePanel final : public draw::View {
 public:
     AreaMeasurePanel() {
-        method.setItems({{tr(L"Outline")}, {tr(L"Mark tiles")}, {tr(L"Remove tiles")}});
-        metric.setItems({{tr(L"All area")}, {tr(L"Walkable")}, {tr(L"Buildable")}});
+        const wchar_t* const methods[3] = {L"Outline", L"Mark tiles", L"Remove tiles"};
+        for (int i = 0; i < 3; ++i) {
+            method[i].setText(tr(methods[i]));
+            method[i].setJoined(i > 0, i < 2);
+            method[i].onClick = [this, i] {
+                areaMeasureBegin();
+                gAreaMeasure.tool = i, gAreaMeasure.held = false;
+                gAreaMeasure.points.clear();
+                refresh();
+                shellFocusView();
+            };
+            add(method[i], {});
+        }
         brush.setRange(1, 16), brush.setValue(1);
-        method.onChange = [this](int value) {
-            areaMeasureBegin();
-            gAreaMeasure.tool = value, gAreaMeasure.held = false;
-            gAreaMeasure.points.clear();
-            refresh();
-        };
-        metric.onChange = [this](int value) {
-            gAreaMeasure.mode = value;
-            areaMeasureChanged();
-        };
         brush.onChange = [this](int value) {
             gAreaMeasure.brush = value;
             areaMeasureChanged();
         };
-        edit.setText(tr(L"Resume selection"));
+        edit.setText(tr(L"Start"));
+        edit.setTip(tr(L"Start a selection on the map"));
         edit.onClick = [this] {
             areaMeasureBegin();
             refresh();
@@ -39,87 +44,136 @@ public:
             refresh();
             shellFocusView();
         };
-        undo.setText(tr(L"Undo selection"));
-        undo.onClick = [this] {
-            areaMeasureUndo();
-            refresh();
-        };
         clear.setText(tr(L"Clear"));
         clear.onClick = [this] {
             areaMeasureClear();
             refresh();
         };
-        for (auto* v : std::vector<draw::View*>{&method, &metric, &brush, &edit, &finish, &undo, &clear}) add(*v, {});
+        for (auto* v : std::vector<draw::View*>{&brush, &edit, &finish, &clear}) add(*v, {});  // (no Undo: Edit > Undo takes back a step)
     }
     void refresh() {
         const bool active = areaMeasureCurrent();
         if (active) {
             areaMeasureRecount();
-            method.setValue(gAreaMeasure.tool), metric.setValue(gAreaMeasure.mode), brush.setValue(gAreaMeasure.brush);
+            brush.setValue(gAreaMeasure.brush);
         }
-        brush.setEnabled(active && gAreaMeasure.tool != 0);
+        for (int i = 0; i < 3; ++i) method[i].setTone(gAreaMeasure.tool == i ? kit::Tone::Primary : kit::Tone::Normal);
+        brush.setVisible(gAreaMeasure.tool != 0);  // (Outline has no brush)
         edit.setEnabled(gState.ed && gState.ed->isOpen() && (!active || !gAreaMeasure.drawing));
         finish.setEnabled(active && gAreaMeasure.drawing && (gAreaMeasure.tool != 0 || gAreaMeasure.points.size() >= 3));
-        undo.setEnabled(active && (!gAreaMeasure.points.empty() || !gAreaMeasure.history.empty()));
         clear.setEnabled(active && (!gAreaMeasure.points.empty() || gAreaMeasure.closed));
         invalidate();
     }
 
     bool key(const draw::KeyEvent& e) override {
-        // Tool windows receive their own keys, including snapshot inputs. Enter must
-        // finish here too, rather than depend on the main map retaining keyboard focus.
+        // The card receives its own keys, also the snapshots' input. Enter must finish here too, rather than depend on
+        // the main map keeping the keyboard focus.
         if (!e.down || e.repeat || e.mods) return false;
         if (!areaMeasureKey(e.key)) return false;
         refresh();
         return true;
     }
+    // The result tiles: the mouse on one shows that area on the map (a preview); a click keeps it.
+    bool mouse(const draw::MouseEvent& e) override {
+        const int at = resultAt(e.pt);
+        if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) {
+            const int h = e.kind == draw::MouseKind::Leave ? -1 : at;
+            if (h == hover_) return true;
+            hover_ = h;
+            if (h >= 0) {
+                if (kept_ < 0) kept_ = gAreaMeasure.mode;
+                if (gAreaMeasure.mode != h) gAreaMeasure.mode = h, areaMeasureChanged();
+            } else if (kept_ >= 0) {
+                if (gAreaMeasure.mode != kept_) gAreaMeasure.mode = kept_, areaMeasureChanged();
+                kept_ = -1;
+            }
+            invalidate();
+            return true;
+        }
+        if (e.kind == draw::MouseKind::Down && e.button == 0 && at >= 0) {
+            kept_ = -1;  // (the preview's area stays)
+            if (gAreaMeasure.mode != at) gAreaMeasure.mode = at, areaMeasureChanged();
+            invalidate();
+            return true;
+        }
+        return false;
+    }
+    draw::Cursor cursor(draw::Point pt) override { return resultAt(pt) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
 
 private:
+    static int pad() { return scale(14); }
+    int resultsTop() const { return scale(198); }
+    draw::Rect resultRect(int i) const {
+        const int w = (width() - 2 * pad() - 2 * scale(8)) / 3, x = pad() + i * (w + scale(8));
+        return {x, resultsTop(), x + w, resultsTop() + scale(68)};
+    }
+    int resultAt(draw::Point pt) const {
+        for (int i = 0; i < 3; ++i)
+            if (resultRect(i).contains(pt)) return i;
+        return -1;
+    }
     void resized() override {
-        method.setFrame({scale(16), scale(36), scale(204), scale(64)});
-        metric.setFrame({scale(216), scale(36), width() - scale(16), scale(64)});
-        brush.setFrame({scale(16), scale(102), width() - scale(16), scale(126)});
-        edit.setFrame({scale(16), scale(144), scale(204), scale(172)});
-        finish.setFrame({scale(216), scale(144), width() - scale(16), scale(172)});
-        undo.setFrame({scale(16), scale(184), scale(204), scale(212)});
-        clear.setFrame({scale(216), scale(184), width() - scale(16), scale(212)});
+        const int right = width() - pad(), bh = scale(28);
+        int x = pad();
+        for (int i = 0; i < 3; ++i) {
+            const int w = (right - pad()) / 3;
+            method[i].setFrame({x, scale(44), i == 2 ? right : x + w, scale(44) + bh});
+            x += w;
+        }
+        brush.setFrame({pad() + scale(150), scale(80), right, scale(104)});
+        const int w = (right - pad() - 2 * scale(8)) / 3;
+        edit.setFrame({pad(), scale(116), pad() + w, scale(116) + bh});
+        finish.setFrame({pad() + (w + scale(8)), scale(116), pad() + 2 * w + scale(8), scale(116) + bh});
+        clear.setFrame({pad() + 2 * (w + scale(8)), scale(116), right, scale(116) + bh});
     }
     void paint(draw::Canvas& c) override {
-        c.fill({0, 0, width(), height()}, kBg);
-        auto text = [&](int y, const std::wstring& t, draw::Color color = kDim) {
-            c.text({scale(16), scale(y), width() - scale(16), scale(y + 22)}, t, color);
-        };
-        text(8, tr(L"Selection method"));
-        c.text({scale(216), scale(8), width() - scale(16), scale(30)}, tr(L"Show"), kDim);
-        text(76, tr(L"Brush width ") + std::to_wstring(gAreaMeasure.brush) + (gAreaMeasure.brush == 1 ? tr(L" tile") : tr(L" tiles")));
-        text(228, tr(L"Outline: click corners across separate clicks or drags."));
-        text(250, tr(L"Finish closes the outline. Mark or remove tiles with strokes."));
-        if (!areaMeasureCurrent()) {
-            text(286, gState.ed && gState.ed->isOpen() ? tr(L"Resume selection to start a new area.")
-                                                       : tr(L"Open a map to measure its terrain."));
-            return;
+        c.fill({0, 0, width(), height()}, kPanel);
+        const int right = width() - pad();
+        kitpaint::drawSectionHeader(c, pad(), right, scale(8), scale(28), tr(L"Select"));
+        // (one line: what to do with the method in use; the brush's width only for the tile methods)
+        if (gAreaMeasure.tool == 0)
+            c.text({pad(), scale(80), right, scale(104)}, tr(L"Click the corners on the map, then Finish"), kDim, draw::kMiddle | draw::kEllipsis);
+        else
+            c.text({pad(), scale(80), pad() + scale(146), scale(104)},
+                   tr(L"Brush ") + std::to_wstring(gAreaMeasure.brush) + (gAreaMeasure.brush == 1 ? tr(L" tile") : tr(L" tiles")), kDim,
+                   draw::kMiddle);
+        kitpaint::drawSectionHeader(c, pad(), right, scale(160), scale(28), tr(L"Area"));
+        const bool active = areaMeasureCurrent();
+        if (active) areaMeasureRecount();
+        const double values[3] = {gAreaMeasure.result.totalNexus(), gAreaMeasure.result.walkableNexus(), gAreaMeasure.result.buildableNexus()};
+        const wchar_t* const names[3] = {L"All", L"Walkable", L"Buildable"};
+        for (int i = 0; i < 3; ++i) {
+            const draw::Rect r = resultRect(i);
+            const bool shown = gAreaMeasure.mode == i, over = hover_ == i;
+            c.roundBox(r, over ? kRowHot : kCtl, shown ? kAccent : kBorder, float(scale(8)));
+            wchar_t v[32];
+            std::swprintf(v, 32, L"%.2f", active ? values[i] : 0.0);
+            c.text({r.left + scale(12), r.top + scale(8), r.right - scale(8), r.top + scale(38)}, v, active ? kText : kFaint, draw::kMiddle);
+            c.text({r.left + scale(12), r.top + scale(38), r.right - scale(8), r.bottom - scale(8)}, tr(names[i]), shown ? kText : kDim, draw::kMiddle);
         }
-        areaMeasureRecount();
-        text(286, areaMeasureTotals(gAreaMeasure.result), kText);
-        text(310, tr(L"Nexus equivalents (12 tiles). Terrain only."));
+        const std::wstring note = !gState.ed || !gState.ed->isOpen() ? tr(L"Open a map to measure its terrain.")
+                                  : !active                        ? tr(L"Start, then select an area on the map.")
+                                                                   : tr(L"In Nexus areas (12 tiles). Terrain only.");
+        c.text({pad(), resultsTop() + scale(76), right, resultsTop() + scale(98)}, note, kDim, draw::kMiddle | draw::kEllipsis);
     }
-    kit::Dropdown method, metric;
+    kit::Button method[3];
     kit::Slider brush;
-    kit::Button edit, finish, undo, clear;
+    kit::Button edit, finish, clear;
+    int hover_ = -1, kept_ = -1;  // the result under the mouse; the area shown before its preview (-1: none)
 };
 AreaMeasurePanel gAreaPanel;
 bool gAreaPanelOpen = false;
+// A floating card over the map (sdl_floating_card.inc): its header moves it, its x or Esc close it.
+FloatingCard gAreaCard{L"Measure area", gAreaPanel, [] {
+    gAreaPanelOpen = false;
+    gAreaMeasure.drawing = false, gAreaMeasure.held = false;
+    areaMeasureChanged();
+}};
 void showAreaMeasurePanel() {
-    if (!gRoot || !gHost || gAreaPanelOpen) return;
-    gAreaPanel.setSize(scale(480), scale(346));
+    if (!gRoot || gAreaPanelOpen) return;
     gAreaPanel.refresh();
-    draw::WindowSpec spec{draw::WindowKind::Tool, {scale(60), scale(100), scale(540), scale(446)}, tr(L"Measure area")};
     gAreaPanelOpen = true;
-    gHost->openWindow(*gRoot, gAreaPanel, spec, [] {
-        gAreaPanelOpen = false;
-        gAreaMeasure.drawing = false, gAreaMeasure.held = false;
-        areaMeasureChanged();
-    });
+    gAreaCard.show({scale(480), scale(316)}, {scale(16), scale(16)});
 }
 struct AreaMeasureUiHooks {
     AreaMeasureUiHooks() {

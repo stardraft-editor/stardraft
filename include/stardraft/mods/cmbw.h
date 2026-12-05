@@ -41,7 +41,7 @@ void useInstall(const std::filesystem::path& install);
 void useTerrainOverride(const std::filesystem::path& file);
 // Off: the tilesets that load from now on have no built-in isometric terrains (the built-in rows, their repairs and the
 // mod's own terrains.isom): only the override's (Program options > Plugins > Built-in ISOM terrains). Default on.
-void useBuiltinTerrains(bool on);
+void useBuiltinTerrains(bool on);  // (on: the old terrain rows instead of the mod author's rules; only for the research tools and their test)
 // On: the tilesets this thread loads leave the override out (the default rules: the shipped file and the built-in ones).
 void skipTerrainOverride(bool on);
 // On: the tilesets this thread loads leave the built-in repaired rows out (the repair probe starts from the rows themselves).

@@ -38,6 +38,21 @@ void unitWindowSaved(const UnitPropsView* v) {
     saveDock();
 }
 
+// Sprites mode: right-click a sprite > Properties (core/views_sprite_props.inc): the clicked sprite first, then the
+// other selected ones (their owner and Disabled change too).
+void showSpriteProperties(int index) {
+    if (!gRoot || !gState.ed || index < 0 || index >= int(gState.ed->sprites().size())) return;
+    std::vector<int> indices{index};
+    for (int i : gState.selSprites)
+        if (i != index) indices.push_back(i);
+    if (spritePropsRun(*gRoot, *gState.ed, indices)) {
+        updateTitle();
+        gState.dirty = true;
+        invalidateMapView();
+        setMessage(indices.size() == 1 ? tr(L"Changed the sprite") : tr(L"Changed the selected sprites"));
+    }
+}
+
 void showUnitProperties(int index) {
     if (!gRoot || !gState.ed || index < 0 || index >= int(gState.ed->units().size())) return;
     // One window with the Units list (core/units_list.inc): a pick, Delete, undo or redo shows the picked unit (or else

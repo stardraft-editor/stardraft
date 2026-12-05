@@ -37,11 +37,12 @@ const TopItem kTopItems[] = {
     {UiIcon::Cut, ID_EDIT_CUT, L"Cut (Ctrl+X)"},             {UiIcon::Copy, ID_EDIT_COPY, L"Copy (Ctrl+C)"},
     {UiIcon::Paste, ID_EDIT_PASTE, L"Paste (Ctrl+V)"},       {UiIcon::Delete, ID_EDIT_DELETE, L"Delete (Del)"},
     {UiIcon::Search, ID_QUICKPICK, L"Quick search: find the mode's units, terrains, doodads, sprites or locations (Q)"},
+    {UiIcon::Show, ID_OVERLAYS_WINDOW, L"Overlays: show what the map's ground, tiles and units allow (View > Overlays)"},
 };
 // Where the icons end: the modes' control starts there.
 int topBarIconsWidth() {
     const int b = scale(32), gap = scale(2), group = scale(14);
-    return scale(8) + int(std::size(kTopItems)) * (b + gap) + 4 * group;
+    return scale(8) + int(std::size(kTopItems)) * (b + gap) + 5 * group;
 }
 // Where the modes' control is in the bar (the bar's coordinates): after the icons; Build goes after it, past a divider.
 RECT topBarModesRect() {
@@ -71,14 +72,14 @@ struct TopBarView final : stardraft::draw::View {
         int x = scale(8);
         const int y = (h - b) / 2;
         for (size_t i = 0; i < std::size(kTopItems); ++i) {
-            if (i == 3 || i == 5 || i == 8 || i == 9) {  // groups: file | undo redo | clipboard | delete | search
+            if (i == 3 || i == 5 || i == 8 || i == 9 || i == 10) {  // groups: file | undo redo | clipboard | delete | search | overlays
                 const int lx = x + group / 2 - gap;
                 c.fill({lx, y + scale(6), lx + 1, y + b - scale(6)}, kBorder);
                 x += group;
             }
             const TopItem& it = kTopItems[i];
             const int cmd = it.cmd;
-            kitui::iconButton(c, surface, {x, y, x + b, y + b}, it.icon, [cmd] { command(cmd); }, it.tip, kitui::Icon::Bare, false,
+            kitui::iconButton(c, surface, {x, y, x + b, y + b}, it.icon, [cmd] { command(cmd); }, it.tip, kitui::Icon::Bare, cmd == ID_OVERLAYS_WINDOW && gOverlaysVisible,
                               commandEnabled(cmd), kitui::Tone::Normal);
             x += b + gap;
         }

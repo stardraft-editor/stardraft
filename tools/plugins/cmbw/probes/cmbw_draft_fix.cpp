@@ -186,6 +186,7 @@ int main(int argc, char** argv) {
     std::string err;
     GameData data;
     if (!cmbw::open(data, argv[1], err)) return std::fprintf(stderr, "%s\n", err.c_str()), 1;
+    cmbw::useBuiltinTerrains(true);  // (the old rows: the mod author's rules are the default now)
     cmbw::skipRepairedRules(true);  // (from the rows themselves, not from the last repair)
     const std::string incPath = argc > 4 && std::string(argv[4]) != "-" ? argv[4] : "";
     const int only = argc > 5 ? std::atoi(argv[5]) : -1, passes = argc > 6 ? std::clamp(std::atoi(argv[6]), 1, 7) : 7;

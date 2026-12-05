@@ -145,6 +145,12 @@ View > Control kit) first, then into CONTROLS.md.
 **No labels that explain.** A tooltip says what a control does. Empty states stay empty: an empty list or value shows
 only "None" (dim, no full stop).
 
+**Modern means the same patterns everywhere.** To make a part of the UI better ("modern"), use the patterns that the
+user approved before (PATTERNS.md, "Panels over the map" and "Buttons and icons"): the program's own cards and icons,
+not the system's windows and controls; groups by question; names in the user's words; a preview under the mouse;
+details only while they are in use; fewer controls. Do not restyle one place in a new way: a new look is a new
+pattern, and it goes into PATTERNS.md first.
+
 **Buttons for actions, links for entities.**
 
 - An action is always a button: add, remove, reset, rename, open, build, copy. Also a small action under a list or in

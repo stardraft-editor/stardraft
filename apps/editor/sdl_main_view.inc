@@ -18,6 +18,8 @@ std::string gDataError;      // why it is not (shown in the map view)
 unsigned gDpi = 96;          // the window's dpi (scale() gives device pixels for it)
 struct MainView;
 MainView* gRoot = nullptr;
+void floatingCardsAdd(draw::View& root);  // the floating cards over the map (sdl_floating_card.inc)
+void floatingCardsPlace(draw::Rect mapArea);
 LoadingView gLoadingView;  // the map's loading view (core/views_loading.inc): over the workspace while a map opens
 bool sdlPieClickAway();  // (the pie palette that shows: a click on the map closes it, below)
 bool sdlPieShown();
@@ -195,7 +197,7 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
                                    std::hash<std::string>{}(line) | 1);
     } else gRenderer->setColorGrade(nullptr, 0), gRenderer->setColorMap(nullptr, 0);
     // The scene (core/map_scene.inc), with the units' idle animations at the game's speed (View > Animate units).
-    if (gState.animate) advanceAnims();
+    if (gState.animate || gState.animateSprites) advanceAnims();
     render::Scene scene = buildScene();
     gameViewScene(scene, w, h);  // (View > In-game view: core/map_scene.inc)
     funModeScene(scene);  // (Options > Fun mode: core/fun_mode.inc)
@@ -676,6 +678,7 @@ struct MainView final : draw::View {
         pie.ground = [](uint16_t t) { return gState.ed ? terrainGround(*gState.ed, t) : uint16_t(0); };
         add(pickPie, draw::Rect(0, 0, 0, 0));
         pickPie.setVisible(false);
+        floatingCardsAdd(*this);  // (the floating cards: over the map, the pies)
         pickPie.art = [this](draw::Canvas& c, int value, draw::Rect box) {
             if (gState.mode != pickPieMode || gState.ed.get() != pickPieMap) return;
             if (pickPieStamps) {
@@ -1298,6 +1301,7 @@ struct MainView final : draw::View {
         apply(gNewView, L.view, newShown);
         apply(notHere, L.workspace, !mapWs && !wsView && !startShown && !newShown);
         apply(gLoadingView, L.workspace, gLoading.on);
+        floatingCardsPlace(mapWs && L.view.placed ? draw::Rect(L.view.rc) : draw::Rect{});  // (the floating cards stay over the map)
         // A hidden pane keeps no keyboard: when a switch hid the focused one (a search box, the palette's list), the
         // window's root takes the focus, so the keys reach the menus and shortcuts, not a box nobody sees.
         for (View* c : children())
@@ -1543,10 +1547,12 @@ void registerWorkspaceView(Workspace w, draw::View& v) {
 
 // The frame hook's map work (the window's map view size, in pixels).
 void symmetryOptionsFrame();
+void overlaysWindowFrame();
 void drawMapOfRoot(SDL_GPUCommandBuffer* cmd) {
     gState.dirty = false;  // (a change that sets it gets this frame; one in this frame, the next: sdlFrameClock)
     if (!gRoot) return;
     symmetryOptionsFrame();
+    overlaysWindowFrame();
     menusIfDirty();
     const int w = gRoot->map.width(), h = gRoot->map.height();
     if (gFitPending && w > 0 && h > 0) fitMap(), updateStatus();  // (the map opened before the view had its size: the zoom it fit)

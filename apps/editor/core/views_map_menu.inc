@@ -5,6 +5,7 @@
 void command(int id);
 void showLocationEdit(int loc);
 void showUnitProperties(int index);
+void showSpriteProperties(int index);  // (sdl_map_dialogs.inc: Sprites mode, the clicked sprite and the selected ones)
 void setListSel(int i);
 // The text prompt (core/views_text_prompt.inc; each program's host): OK puts the typed text into `text` and returns true.
 bool prompt(const wchar_t* title, std::wstring& text);
@@ -363,7 +364,7 @@ MenuModel mapMenuModel(float wx, float wy) {
         m.push_back(menuSeparator());
         m.push_back(menuPopup(L"&Unit vision and ranges", std::move(ranges)));
     }
-    if (gMapMenuUnit >= 0) {
+    if (gMapMenuUnit >= 0 || gMapMenuSprite >= 0) {  // (a unit's, or a sprite's: its owner, place and Disabled)
         m.push_back(menuSeparator());
         item(ID_MAPMENU_PROPS, L"P&roperties\x2026", L"", true);
     }
@@ -399,6 +400,7 @@ void mapMenuPick(int pick) {
     }
     if (pick == ID_MAPMENU_PING) return void(collabPing(int(gMapMenuWX), int(gMapMenuWY)));
     if (pick == ID_MAPMENU_PROPS && gMapMenuUnit >= 0) showUnitProperties(gMapMenuUnit);
+    else if (pick == ID_MAPMENU_PROPS && gMapMenuSprite >= 0) showSpriteProperties(gMapMenuSprite);
     else if (pick == ID_MAPMENU_STACK) showUnitStack(gMapMenuWX, gMapMenuWY, app.mouseX, app.mouseY, false);
     else if (pick == ID_MAPMENU_SELECT) enterSelection(), setMessage(std::wstring(kModeNames[int(app.mode)]) + L": select");
     else if (pick == ID_MAPMENU_REPLACE) shellShowQuickPicker(true, false);

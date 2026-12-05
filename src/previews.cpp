@@ -52,7 +52,7 @@ Sprite tilesPicture(const Tileset& ts, int w, int h, const std::vector<uint16_t>
 
 }  // namespace
 
-Sprite terrainPicture(const Tileset& ts, uint16_t terrain, const HdTiles* hd, int w, int h) {
+Sprite terrainPicture(const Tileset& ts, uint16_t terrain, const HdTiles* hd, int w, int h, PictureTiles* shown) {
     w = std::max(2, w / 2 * 2), h = std::max(1, h);
     // A mod's terrain (Tileset::modTerrains): its pieces for its stand-in's solid rects (its fill); a terrain of edges only:
     // its first pieces (its edges).
@@ -63,13 +63,14 @@ Sprite terrainPicture(const Tileset& ts, uint16_t terrain, const HdTiles* hd, in
             if (m->foreign() ? i >= m->setPieces && i + m->gapPieces < m->pieces.size() : int(m->pieces[i][0]) == fill) use.push_back(m->pieces[i]);
         if (use.empty())
             for (size_t i = 0; i < m->pieces.size() && use.size() < 4; ++i) use.push_back(m->pieces[i]);
-        if (use.empty()) return terrainPicture(ts, m->standIn, hd, w, h);
+        if (use.empty()) return terrainPicture(ts, m->standIn, hd, w, h, shown);
         std::vector<uint16_t> tiles(size_t(w) * h);
         for (int ty = 0; ty < h; ++ty)
             for (int rx = 0; rx < w / 2; ++rx) {
                 const auto& p = use[size_t(rx + ty * 3) % use.size()];
                 tiles[size_t(ty) * w + 2 * rx] = p[1], tiles[size_t(ty) * w + 2 * rx + 1] = p[2];
             }
+        if (shown) *shown = {w, h, tiles};
         return tilesPicture(ts, w, h, tiles, hd);
     }
     // The solid group of each half of a rect (left, right), as the tile rules give them.
@@ -90,6 +91,7 @@ Sprite terrainPicture(const Tileset& ts, uint16_t terrain, const HdTiles* hd, in
                     }
             tiles[size_t(ty) * w + tx] = uint16_t(g << 4 | sub);
         }
+    if (shown) *shown = {w, h, tiles};
     return tilesPicture(ts, w, h, tiles, hd);
 }
 
@@ -103,7 +105,7 @@ Sprite mapTilesPicture(const Tileset& ts, const std::vector<uint16_t>& tiles, in
     return tilesPicture(ts, w, h, part, hd);
 }
 
-Sprite doodadPicture(const DoodadType& d, const Tileset& ts, UnitSprites& sprites, const HdTiles* hd) {
+Sprite doodadPicture(const DoodadType& d, const Tileset& ts, UnitSprites& sprites, const HdTiles* hd, PictureTiles* shown) {
     const int w = std::max<int>(1, d.width), h = std::max<int>(1, d.height);
     std::vector<uint16_t> tiles(size_t(w) * h, 0xFFFF);
     for (int r = 0; r < d.height; ++r) {
@@ -112,6 +114,7 @@ Sprite doodadPicture(const DoodadType& d, const Tileset& ts, UnitSprites& sprite
         for (int c = 0; c < d.width; ++c)
             if (ts.groups[g].megatiles[size_t(c)]) tiles[size_t(r) * w + c] = uint16_t(g << 4 | c);
     }
+    if (shown) *shown = {w, h, tiles};
     Sprite s = tilesPicture(ts, w, h, tiles, hd);
     // The overlay sprite sits at the doodad's center (SD art; scaled up for HD tiles).
     if (d.overlaySprite) {

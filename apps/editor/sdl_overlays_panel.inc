@@ -1,0 +1,226 @@
+// The Overlays card (View > Overlays > Show overlay options, the tool bar's eye): a floating card over the map
+// (sdl_floating_card.inc: its header moves it; its x, the eye again or Esc close it). Every overlay of the map is a row with an eye (open: on), in groups by what they answer: the ground (where units can
+// walk, its height, what blocks the line of sight, what gives cover), building (where buildings and creep can go),
+// movement (the pathing, the ranges of the selected units, the psi power), the map (the town areas, the fog of war, the
+// resource distance) and the tiles (doodads' tiles, tiles outside the isometric terrain). An overlay that is on has dots: the colors
+// that the overlay shows (Program options > Overlays). Each eye runs the overlay's own command, so the
+// card, the menu and the keys show the same state; the terrain views are one at a time (a new one replaces the one on).
+// The mouse on a row shows that overlay on the map at once (a preview, gone when the mouse leaves); a click keeps it.
+namespace {
+struct OverlayRow {
+    const wchar_t* label;
+    std::function<void()> run;
+    std::function<bool()> on;
+    std::vector<int> colors;  // the overlay colors (OverlayColorId) that it shows: its dots
+};
+struct OverlayGroup {
+    const wchar_t* name;
+    std::vector<OverlayRow> rows;
+};
+std::function<void()> overlayCommand(const char* id) {
+    return [id] { gCommands.run(id); };
+}
+std::function<bool()> overlayChecked(const char* id) {
+    return [id] {
+        const stardraft::Command* c = gCommands.find(id);
+        return c && c->isChecked();
+    };
+}
+// The ranges row (any kind of View > Overlays > Unit vision and ranges): off keeps the kinds that were on, and on gives
+// them back (else all), so that a preview leaves the user's own choice as it was.
+int gOverlayRangesKept = 0;
+std::vector<OverlayGroup> overlayGroups() {
+    auto cmd = [](const wchar_t* label, const char* id, std::vector<int> colors = {}) {
+        return OverlayRow{label, overlayCommand(id), overlayChecked(id), std::move(colors)};
+    };
+    return {
+        {L"Ground",
+         {cmd(L"Walkable", "view.flags.walkable", {kOcUnwalkable}), cmd(L"Height", "view.flags.height", {kOcLow, kOcMiddle, kOcHigh}),
+          cmd(L"Blocks vision", "view.flags.blocksview", {kOcBlocksView}), cmd(L"Provides cover", "view.flags.cover", {kOcCover})}},
+        {L"Building", {cmd(L"Buildable", "view.flags.buildable", {kOcBuildable, kOcUnbuildable}), cmd(L"Creep", "view.flags.creep", {kOcCreep})}},
+        {L"Movement",
+         {cmd(L"Pathing regions", "view.pathing.regions"), cmd(L"Connected areas", "view.pathing.areas"),
+          OverlayRow{L"Unit vision and ranges", [] { gRangeKinds = gRangeKinds ? (gOverlayRangesKept = gRangeKinds, 0) : (gOverlayRangesKept ? gOverlayRangesKept : kRangeAll);
+                                                      shellMenusChanged(), gState.dirty = true; },
+                     [] { return gRangeKinds != 0; }, {}}, cmd(L"Unit collision boxes", "view.hitboxes", {kOcHitbox}),
+          cmd(L"Psi power", "view.psiPower")}},
+        {L"Map",
+         {OverlayRow{L"Town areas", [] { pathOverlayToggle(ID_VIEW_TOWNS); shellMenusChanged(); }, [] { return gPath.towns; }, {}},
+          cmd(L"Fog of war", "view.fog"), cmd(L"Invalid resource depot", "view.resourceDepot"),
+          cmd(L"Invalid resource node", "view.resourceNode")}},
+        {L"Tiles", {cmd(L"Doodad tiles", "view.flags.doodads", {kOcDoodads}), cmd(L"Not isometric terrain", "view.flags.isom", {kOcIsom})}},
+    };
+}
+
+class OverlaysPanel final : public draw::View {
+    std::vector<OverlayGroup> groups_;
+    std::vector<OverlayRow*> rows_;  // the rows in the order they show
+    std::vector<draw::Rect> rects_;  // each row's place (at the last paint)
+    draw::Rect offRect_{};
+    int hover_ = -1;  // the row under the mouse (-1: none; rows_.size(): Turn off all)
+    // A preview: the row under the mouse shows its overlay on the map while the mouse is on it; the overlays as they
+    // were come back when it leaves. A click keeps the preview's state (the overlay stays on).
+    bool previewing_ = false;
+    std::vector<bool> before_;
+    std::vector<bool> shown_;
+    static int pad() { return scale(14); }
+    static int topPad() { return scale(4); }
+    static int headerH() { return scale(28); }
+    static int rowH() { return scale(30); }
+    std::vector<bool> states() const {
+        std::vector<bool> v;
+        for (const OverlayRow* r : rows_) v.push_back(r->on());
+        return v;
+    }
+    void endPreview() {
+        if (!previewing_) return;
+        previewing_ = false;
+        for (size_t i = 0; i < rows_.size(); ++i)
+            if (rows_[i]->on() != before_[i]) rows_[i]->run();
+        invalidate();
+    }
+    void startPreview(int row) {
+        endPreview();
+        if (row < 0 || row >= int(rows_.size()) || rows_[size_t(row)]->on()) return;  // (an overlay that is on: no change)
+        before_ = states();
+        previewing_ = true;
+        rows_[size_t(row)]->run();
+        invalidate();
+    }
+    int rowAt(draw::Point pt) const {
+        for (size_t i = 0; i < rects_.size(); ++i)
+            if (rects_[i].contains(pt)) return int(i);
+        return offRect_.contains(pt) ? int(rows_.size()) : -1;
+    }
+    // The row's eye (as the Layer List's): open in the accent when the overlay shows, closed when it does not.
+    static void drawEye(draw::Canvas& c, draw::Rect r, bool on, bool over) {
+        c.icon(r, int(on ? UiIcon::Show : UiIcon::ShowOff), on ? kAccent : over ? kText : kFaint, scale(16));
+    }
+
+public:
+    OverlaysPanel() {
+        groups_ = overlayGroups();
+        for (OverlayGroup& g : groups_)
+            for (OverlayRow& r : g.rows) rows_.push_back(&r);
+    }
+    static draw::Point preferredSize() {
+        int rows = 0, groups = 0;
+        for (const OverlayGroup& g : overlayGroups()) rows += int(g.rows.size()), ++groups;
+        return {scale(268), topPad() + groups * headerH() + rows * rowH() + scale(10) + scale(kit::kButtonH) + pad()};
+    }
+    // The rows follow the overlays (a change in the menu, a key, a terrain view that replaced another).
+    void refresh() {
+        std::vector<bool> now = states();
+        if (now != shown_) shown_ = std::move(now), invalidate();
+    }
+    // The card closes: a preview ends (the overlays as they were).
+    void closing() {
+        endPreview();
+        hover_ = -1;
+    }
+    bool mouse(const draw::MouseEvent& e) override;
+    draw::Cursor cursor(draw::Point pt) override { return rowAt(pt) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
+    void paint(draw::Canvas& c) override {
+        const int W = width(), H = height();
+        c.fill({0, 0, W, H}, kPanel);
+        rects_.clear();
+        int y = topPad();
+        size_t i = 0;
+        for (const OverlayGroup& g : groups_) {
+            c.text({pad(), y + scale(8), W - pad(), y + headerH()}, tr(g.name), kFaint, draw::kMiddle);
+            y += headerH();
+            for (const OverlayRow& r : g.rows) {
+                const draw::Rect rr{scale(6), y, W - scale(6), y + rowH()};
+                const bool over = hover_ == int(i);
+                if (over) c.roundBox(rr, kRowHot, kRowHot, float(scale(6)));
+                // (a preview: the eye shows the overlay as off; a click keeps it on)
+                const bool on = r.on() && !(over && previewing_);
+                const std::wstring label = tr(r.label);
+                c.text({pad(), y, W - scale(72), y + rowH()}, label, on || over ? kText : kDim, draw::kMiddle | draw::kEllipsis);
+                int dx = pad() + c.measure(label) + scale(8);
+                const int d = scale(8);
+                for (int k : r.colors) {  // (the dots: only while the overlay shows on the map, a preview too)
+                    if (!r.on() || dx + d > W - scale(72)) break;
+                    const uint32_t rgb = overlayRgb(k);
+                    const draw::Color col = draw::rgb(uint8_t(rgb >> 16), uint8_t(rgb >> 8), uint8_t(rgb));
+                    c.ellipse({dx, y + (rowH() - d) / 2, dx + d, y + (rowH() + d) / 2}, col, kBorderStrong);
+                    dx += d + scale(4);
+                }
+                const int es = scale(24);
+                drawEye(c, {W - pad() - es, y + (rowH() - es) / 2, W - pad(), y + (rowH() + es) / 2}, on, over);
+                rects_.push_back(rr);
+                y += rowH(), ++i;
+            }
+        }
+        y += scale(10);
+        offRect_ = {pad(), y, W - pad(), y + scale(kit::kButtonH)};
+        kitpaint::drawButtonFace(c, offRect_, tr(L"Turn off all"), kitpaint::Tone::Normal,
+                                 hover_ == int(rows_.size()) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+    }
+};
+OverlaysPanel gOverlays;
+// The card that holds it (sdl_floating_card.inc): its close button or Esc close it as View > Overlays does.
+FloatingCard gOverlaysCard{L"Overlays", gOverlays, [] {
+    gOverlays.closing();
+    gOverlaysVisible = false;
+    shellMenusChanged();
+    gState.dirty = true;
+}};
+
+bool OverlaysPanel::mouse(const draw::MouseEvent& e) {
+    if (e.kind == draw::MouseKind::Leave) {
+        hover_ = -1;
+        endPreview();
+        invalidate();
+        return true;
+    }
+    const int at = rowAt(e.pt);
+    if (e.kind == draw::MouseKind::Move) {
+        if (at != hover_) {
+            hover_ = at;
+            if (at >= 0 && at < int(rows_.size())) startPreview(at);
+            else endPreview();
+            invalidate();
+        }
+        return true;
+    }
+    if (e.kind == draw::MouseKind::Down && e.button == 0) {
+        if (at == int(rows_.size())) {
+            endPreview();
+            gCommands.run("view.overlays.off");
+        } else if (at >= 0) {
+            if (previewing_) previewing_ = false;  // (the preview's overlay stays on)
+            else rows_[size_t(at)]->run();         // (an overlay that was on: off)
+        }
+        invalidate();
+        return true;
+    }
+    return true;  // (the map under the card gets no clicks)
+}
+}  // namespace
+
+void toggleOverlaysWindow() {  // (gOverlaysVisible: core/menu_model.inc)
+    gOverlaysVisible = !gOverlaysVisible;
+    if (gOverlaysVisible) {
+        gOverlays.refresh();
+        gOverlaysCard.show(OverlaysPanel::preferredSize());
+        if (gNoBoxes) std::printf("overlays: opened\n");
+    } else {
+        gOverlays.closing();
+        gOverlaysCard.hide();
+    }
+    shellMenusChanged();
+    gState.dirty = true;
+}
+// Each frame: the switches follow the overlays.
+void overlaysWindowFrame() {
+    if (gOverlaysVisible) gOverlays.refresh();
+}
+// The snapshot harness's --dialog overlays: the card alone.
+draw::View* overlaysShot(int& width, int& height) {
+    const draw::Point size = OverlaysPanel::preferredSize();
+    width = size.x, height = size.y;
+    gOverlays.setSize(width, height);
+    gOverlays.refresh();
+    return &gOverlays;
+}

@@ -616,6 +616,9 @@ public:
     bool deleteSprite(int index);
     // Move a sprite to (x, y). One undo step.
     bool moveSprite(int index, int x, int y);
+    // Sprite properties: each (index, new values) pair, one undo step. Returns how many sprites changed (a place off the
+    // map is not taken: that sprite keeps its place).
+    int updateSprites(const std::vector<std::pair<int, MapSprite>>& changes);
     // Move a doodad (its tiles and its overlay) so it is centered near (x, y), with the rules placing has (dddata.bin
     // when `checkTerrain`, no overlap). One undo step; false (and nothing changed) when it does not fit there. The
     // doodad is the last one of doodads() after the move.

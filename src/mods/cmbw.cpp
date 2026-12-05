@@ -1812,7 +1812,7 @@ std::filesystem::path gTerrainOverride;
 std::mutex gTerrainOverrideLock;  // (a tileset can load on a worker thread)
 thread_local bool tSkipOverride = false;  // (skipTerrainOverride)
 thread_local bool tSkipRepaired = false;  // (skipRepairedRules)
-std::atomic<bool> gBuiltinTerrains{true};  // (useBuiltinTerrains)
+std::atomic<bool> gBuiltinTerrains{false};  // (useBuiltinTerrains: the old rows, for the research tools and their test)
 // `builtin` false (useBuiltinTerrains): the built-in terrains (the rows and the mod's own file, made first) are left
 // out (their ids are free for the override's terrains); only the override's terrains stay.
 void applyTerrainFiles(Tileset& t, bool builtin) {
@@ -1831,12 +1831,40 @@ void applyTerrainFiles(Tileset& t, bool builtin) {
     }
 }
 
+// The ISOM terrains of Cosmonarchy BW maps: the mod author's terrain rules (mapper_cm.isom, the Mod terrain mapper's;
+// cmbw_mapper_rules.inc, which tools/plugins/cmbw/fetch_mapper_rules.py makes again from the newest file at each
+// release), or only the terrain rules override's when one is set (useTerrainOverride). False: no rules could be read.
+bool applyMapperRules(Tileset& t) {
+    std::filesystem::path override;
+    if (!tSkipOverride) {
+        std::lock_guard<std::mutex> lock(gTerrainOverrideLock);
+        override = gTerrainOverride;
+    }
+    terrainrules::Rules r;
+    std::string err;
+    std::error_code ec;
+    if (!override.empty() && std::filesystem::exists(override, ec) && terrainrules::load(override, r, err) && terrainrules::apply(t, r)) return true;
+    static const uint8_t kMapper[] = {
+#include "cmbw_mapper_rules.inc"
+    };
+    r = {};
+    return terrainrules::read(std::vector<uint8_t>(kMapper, kMapper + sizeof kMapper), r, err) && terrainrules::apply(t, r);
+}
+
 void loadTileset(Tileset& t) {
     for (const GroupTerrain& g : kGroupTerrains)
         if (g.era == (t.era & 7)) t.groupTerrains.push_back({g.group, g.terrain, g.other});
     for (const GroupPiece& p : kGroupPieces)
         if (p.era == (t.era & 7) && t.megatileFor(p.left) >= 0 && t.megatileFor(p.right) >= 0) t.groupPieces.push_back({p.left, p.right, p.game});
-    const bool builtin = gBuiltinTerrains;  // (read once: off, the built-in terrains are made and then left out, applyTerrainFiles)
+    const bool builtin = gBuiltinTerrains;  // (read once: on only for the research tools: the old rows, their repairs and files)
+    if (!builtin) {  // (the program: the mod author's terrain rules, or the override's)
+        applyMapperRules(t);
+        forEachPieceNeighbor(t.era & 7, [&t](uint16_t a, uint16_t b, int place) {
+            t.pieceNeighbors.insert(Tileset::pieceNeighborKey(a, b, place));
+            t.pieceNeighborTiles.insert(a), t.pieceNeighborTiles.insert(b);
+        });
+        return;
+    }
     addModTerrains(t);
     if (!tSkipRepaired) {  // The rows repaired (tools/plugins/cmbw/probes/cmbw_draft_fix.cpp, cmbw_repaired_rules_*.inc: one file per
         // channel of the mod, their tilesets differ): every template rect present (the ones a row had none for NULL: no

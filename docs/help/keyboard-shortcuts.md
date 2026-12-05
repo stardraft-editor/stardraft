@@ -211,13 +211,14 @@ Cosmonarchy BW mode.)
 | Ctrl+K, 5 | View > Grid > 128 pixels (4 tiles) |
 | Ctrl+K, 0 | View > Grid > 256 pixels (8 tiles) |
 | Ctrl+K, 6 | View > Grid > Custom |
+| Ctrl+K, Z | View > Overlays > Show overlay options |
 | Ctrl+K, T | View > Overlays > Town areas |
 | Ctrl+K, P | View > Overlays > Pathing > Regions |
 | Ctrl+K, A | View > Overlays > Pathing > Connected areas |
-| Ctrl+K, W | View > Overlays > Terrain flags > Walkable ground |
-| Ctrl+K, H | View > Overlays > Terrain flags > Ground height |
-| Ctrl+K, B | View > Overlays > Terrain flags > Ground that blocks the line of sight |
-| Ctrl+K, G | View > Overlays > Terrain flags > Buildable ground |
+| Ctrl+K, W | View > Overlays > Walkable ground |
+| Ctrl+K, H | View > Overlays > Ground height |
+| Ctrl+K, B | View > Overlays > Ground that blocks the line of sight |
+| Ctrl+K, G | View > Overlays > Buildable ground |
 | Ctrl+K, R | View > Overlays > Unit vision and ranges > All ranges |
 | Ctrl+K, V | View > Overlays > Unit vision and ranges > Sight |
 | Ctrl+K, Q | View > Overlays > Unit vision and ranges > Target acquisition |

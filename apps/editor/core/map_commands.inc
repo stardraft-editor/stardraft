@@ -45,6 +45,8 @@ void pathingLayerMode(bool areas);
 void fogToggle();  // View > Overlays > Fog of war (core/fog_layer.inc)
 extern bool gPsiPower;  // View > Overlays > Psi power (core/psi_power.inc)
 void psiPowerToggle();
+extern bool gUnitHitboxes;  // View > Overlays > Unit collision boxes (core/unit_hitboxes.inc)
+void unitHitboxesToggle();
 extern bool gResourceZones[2];  // View > Overlays > Invalid resource depot, node (core/resource_zones.inc)
 void resourceZonesToggle(int k);
 const std::vector<int>& paletteChosen();
@@ -417,7 +419,16 @@ void registerMapCommands() {
             addCommand(ID_TERRAIN_FLAGS + k, flags[k].id, flags[k].label, "View/Terrain flags", L"", [v] { terrainFlagsSet(v); },
                        [v] { return terrainFlagsView() == v; });
         }
+        addCommand(ID_TERRAIN_FLAGS_CREEP, "view.flags.creep", L"&Creep ground", "View/Terrain flags", L"", [] { terrainFlagsSet(TerrainFlagsView(6)); },
+                   [] { return terrainFlagsView() == TerrainFlagsView(6); });
+        addCommand(ID_TERRAIN_FLAGS_COVER, "view.flags.cover", L"Ground that provides c&over", "View/Terrain flags", L"", [] { terrainFlagsSet(TerrainFlagsView(7)); },
+                   [] { return terrainFlagsView() == TerrainFlagsView(7); });
+        addCommand(ID_TERRAIN_FLAGS_DOODADS, "view.flags.doodads", L"&Doodad tiles", "View/Terrain flags", L"", [] { terrainFlagsSet(TerrainFlagsView(8)); },
+                   [] { return terrainFlagsView() == TerrainFlagsView(8); });
     }
+    // View > Overlays > Overlays window: all the overlays in a window that stays open (sdl_overlays_panel.inc).
+    addCommand(ID_OVERLAYS_WINDOW, "view.overlays.window", L"Show overlay &options", "View/Overlays window", L"", [] { toggleOverlaysWindow(); },
+               [] { return gOverlaysVisible; });
     addCommand(ID_FOG, "view.fog", L"&Fog of war of the selected player", "View/Fog", L"Ctrl+F", [] { fogToggle(); }, [] { return gShowFog; });
     addCommand(ID_LAYER + 6, "view.pathing.areas", L"Connected &areas", "View/Pathing", L"", [] {
         if (pathingLayerOn() && pathingLayerAreas()) pathingLayerToggle();
@@ -427,12 +438,14 @@ void registerMapCommands() {
     addCommand(ID_RESOURCE_ZONES, "view.resourceDepot", L"Invalid resource &depot", "View/Resource distance", L"", [] { resourceZonesToggle(0); }, [] { return gResourceZones[0]; });
     addCommand(ID_RESOURCE_ZONES + 1, "view.resourceNode", L"Invalid resource &node", "View/Resource distance", L"", [] { resourceZonesToggle(1); }, [] { return gResourceZones[1]; });
     addCommand(ID_VIEW_PSI_POWER, "view.psiPower", L"P&si power", "View/Psi power", L"", [] { psiPowerToggle(); }, [] { return gPsiPower; });
+    addCommand(ID_VIEW_HITBOXES, "view.hitboxes", L"Unit &collision boxes", "View/Psi power", L"", [] { unitHitboxesToggle(); }, [] { return gUnitHitboxes; });
     addCommand(ID_OVERLAYS_OFF, "view.overlays.off", L"Turn &off all overlays", "View/Overlays off", L"", [] {
         if (gPath.towns) pathOverlayToggle(ID_VIEW_TOWNS);
         if (gShowFog) fogToggle();
         for (int k = 0; k < 2; ++k)
             if (gResourceZones[k]) resourceZonesToggle(k);
         if (gPsiPower) psiPowerToggle();
+        if (gUnitHitboxes) unitHitboxesToggle();
         if (pathingLayerOn()) pathingLayerToggle();
         if (terrainFlagsView() != TerrainFlagsView(0)) terrainFlagsSet(terrainFlagsView());  // (the view again: off)
         gRangeKinds = 0;

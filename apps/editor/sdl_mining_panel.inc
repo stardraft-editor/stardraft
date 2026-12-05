@@ -1,7 +1,15 @@
-// Mining Lab's movable tool window (sdl_simulation.inc includes it). It groups playback, workers/races,
+// The Mining simulation card (sdl_simulation.inc includes it). It groups playback, workers/races,
 // numeric patch labels, player-colored base selection and three independent timed boost searches.
 // A Cosmonarchy BW map has no boost searches (its mining runs on StarDraft's own engine).
 void simulateMiningCommand();
+// A boost's guides on or off: the eye of the program's lists (the Layer List, the Overlays card), not a check box.
+struct SimEyeCheck final : kit::CheckBox {
+protected:
+    void drawMark(draw::Canvas& c, draw::Rect b, bool over, bool) const override {
+        const int cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2, h = scale(11);
+        c.icon({cx - h, cy - h, cx + h, cy + h}, int(on() ? UiIcon::Show : UiIcon::ShowOff), on() ? kAccent : over ? kText : kFaint, scale(16));
+    }
+};
 sim::MiningOptions simMiningOptions(uint32_t seed);
 
 // The map's bases that can mine (MiningOptions: the start locations, by player, then the placed depots that are not
@@ -140,7 +148,12 @@ struct SimSettings {
 };
 const wchar_t* const kSimBoostKeys[3] = {L"SimBoostPosition", L"SimBoostCargo", L"SimBoostCycle"};
 const wchar_t* const kSimGuideKeys[3] = {L"SimShowPosition", L"SimShowCargo", L"SimShowCycle"};
-const wchar_t* const kSimBoostNames[3] = {L"Position boost", L"Cargo boost", L"Cycle boost"};
+// (what each search finds, in plain words: the workers' start places, where a worker turns back with its cargo, two
+// commands for each trip)
+const wchar_t* const kSimBoostNames[3] = {L"Worker start places", L"Cargo return", L"Trip commands"};
+const wchar_t* const kSimBoostAbout[3] = {L"Finds start places that make the workers faster",
+                                          L"Finds where each worker turns back with its cargo",
+                                          L"Finds two commands for each trip that make it shorter"};
 SimSettings simSettings() {
     SimSettings s;
     prefs::number(L"SimWorkerKind", s.kind, 0, 1);
@@ -175,7 +188,7 @@ std::wstring simBoostState(int kind) {
     if (!simMiningHasBases()) return tr(L"Select a base");
     const sim::BoostStatus st = simEngine().boostStatus(kind);
     if (st.running) return tr(L"Searching\x2026");
-    if (!st.finished) return tr(L"Not searched");
+    if (!st.finished) return tr(kSimBoostAbout[kind]);  // (not searched yet: what it finds)
     if (st.failed && st.found == 0) return tr(L"Could not search");
     wchar_t text[128];
     if (st.found == 0) std::swprintf(text, 128, L"%ls", tr(L"None found"));
@@ -347,7 +360,8 @@ public:
     kit::Button kind[2], metric[2], search[3], play, slower, faster, restart, copy, hide;
     SimNumberBox workers, budget[3];
     kit::Dropdown races;
-    kit::CheckBox guides[3], bases[kSimBaseEntriesMax];
+    SimEyeCheck guides[3];
+    kit::CheckBox bases[kSimBaseEntriesMax];
     kit::ProgressBar progress[3];
 
     SimMiningPanelView() {
@@ -362,9 +376,9 @@ public:
         hide.setText(L"Hide"), hide.onClick = [] { gSimPanel.open = false; simRedraw(); };
         for (auto* b : {&play, &slower, &faster, &restart, &copy, &hide}) add(*b, {});
 
-        const wchar_t* const kinds[2] = {L"Each field", L"In all"};
+        const wchar_t* const kinds[2] = {L"Per field", L"Per base"};
         const wchar_t* const kindTips[2] = {L"A number of workers for each mineral field of a base", L"A number of workers for each base"};
-        const wchar_t* const metrics[2] = {L"Frames / cycle", L"Minerals / 60 s"};
+        const wchar_t* const metrics[2] = {L"Trip time", L"Minerals a minute"};
         const wchar_t* const metricTips[2] = {
             L"The last trip of a worker at each mineral field, delivery to delivery, in frames. Zoom in to see the labels.",
             L"The minerals that each mineral field gives in a game minute, after the first 30 game seconds. Zoom in to see the labels."};
@@ -417,7 +431,6 @@ public:
                 simBoostSearchNow(k);
                 if (gRoot) gRoot->map.focus();
             };
-            guides[k].setLabel(L"Show guides"), guides[k].setPlainLabel(true);
             guides[k].setTip(tr(L"Show or hide the guides of this boost. The boost stays in use."));
             guides[k].onChange = [k](bool on) {
                 prefs::setNumber(kSimGuideKeys[k], on ? 1 : 0);
@@ -435,7 +448,7 @@ public:
 
     // The panel's height for its rows (the bases' rows, the note on shared processor time).
     static int heightFor(int baseCount, bool shareNote, bool boosts) {
-        return scale(192 + 28 * std::max(1, (baseCount + 2) / 3) + (boosts ? 174 : 0));
+        return scale(226 + 28 * std::max(1, (baseCount + 2) / 3) + (boosts ? 208 : 0));  // (with the Setup and Boost searches headings)
     }
     // The content's height (heightFor) when it is taller than the panel: the wheel scrolls it.
     void setContentHeight(int h) {
@@ -589,7 +602,8 @@ private:
             return x;
         };
 
-        label(L"Workers on minerals", rowH);
+        heading(L"Setup");  // (the groups, as the other cards have them: Setup, then Boost searches)
+        label(L"Workers", rowH);
         {
             const int x = segmented(kind, fx) + scale(8);
             place(workers, {x, fieldTop(y), std::min(right, x + scale(100)), fieldTop(y) + fieldH});
@@ -598,7 +612,7 @@ private:
         label(L"Races", rowH);
         place(races, {fx, fieldTop(y), right, fieldTop(y) + fieldH});
         y += rowH;
-        label(L"Field labels", rowH);
+        label(L"Numbers on fields", rowH);
         segmented(metric, fx);
         y += rowH;
         // The bases: three in a row, each with its player's color before its check box.
@@ -613,7 +627,7 @@ private:
         y += scale(kBaseRowH) * std::max(1, (n + 2) / 3) + scale(8);
         const int footerY = y;
         place(copy, {x0,footerY,x0+scale(110),footerY+bh});
-        place(hide, {right-scale(76),footerY,right,footerY+bh});
+        if (hide.visible()) hide.setVisible(false);  // (the card's close button closes it: no Hide button)
         y += scale(38);
         if (modTab()) {  // (a Cosmonarchy BW map: no boost searches)
             for (int k = 0; k < 3; ++k) {
@@ -626,11 +640,12 @@ private:
             share_ = {};
             return;
         }
-        // The original Mining Lab's compact, color-coded cards, with independent search budgets.
+        // The compact, color-coded cards (as the pull request's Mining Lab had them), with independent search budgets.
+        heading(L"Boost searches");
         for (int k = 0; k < 3; ++k) {
             cards_[k] = {x0,y,right,y+scale(52)};
-            labels_.push_back({{x0+scale(12),y+scale(4),x0+scale(130),y+scale(30)},kSimBoostNames[k]});
-            place(guides[k], {x0+scale(134),y+scale(4),right-scale(188),y+scale(30)});
+            labels_.push_back({{x0+scale(12),y+scale(4),right-scale(220),y+scale(30)},kSimBoostNames[k]});
+            place(guides[k], {right-scale(214),y+scale(4),right-scale(188),y+scale(30)});  // (the guides' eye, before the time)
             place(budget[k], {right-scale(180),y+scale(4),right-scale(108),y+scale(30)});
             place(search[k], {right-scale(100),y+scale(4),right-scale(8),y+scale(30)});
             status_[k] = {x0+scale(12),y+scale(30),right-scale(8),y+scale(46)};
@@ -641,6 +656,12 @@ private:
     }
 } gSimPanelView;
 bool gSimMiningWindowOpen = false;
+// The card that holds the Mining simulation over the map: its close button or Esc close the panel (as its gear does).
+FloatingCard gSimMiningCard{L"Mining simulation", gSimPanelView, [] {
+    gSimMiningWindowOpen = false;
+    gSimPanel.open = false;
+    simRedraw();
+}};
 bool gSimRushWindowOpen = false;
 draw::Point gSimMiningWindowAt{}, gSimRushWindowAt{};
 void simRushControlsFrame();
@@ -653,16 +674,16 @@ void simHideMiningControls() {
     if (gSimPanelView.races.listOpen()) gSimPanelView.races.closeList();
     gSimPanelView.workers.dropFocus();
     for (auto& b : gSimPanelView.budget) b.dropFocus();
-    if (gSimMiningWindowOpen && gHost) gHost->closeWindow(gSimPanelView);
+    if (gSimMiningWindowOpen) gSimMiningCard.hide();
     gSimMiningWindowOpen = false;
     simHideRushControls();
 }
-// Tool windows are native, nonmodal utility windows: movable, resizable, and independent of the map view.
+// The Mining simulation is a floating card over the map (sdl_floating_card.inc): its header moves it, its x or Esc close it.
 void simMiningControlsFrame() {
     simRushControlsFrame();
     const bool show = gRoot && gHost && gSim.shown && !gSim.combat && !gSim.rush && gSimPanel.open;
     if (!show) {
-        if (gSimMiningWindowOpen && gHost) gHost->closeWindow(gSimPanelView);
+        if (gSimMiningWindowOpen) gSimMiningCard.hide();
         gSimMiningWindowOpen = false;
         return;
     }
@@ -670,11 +691,9 @@ void simMiningControlsFrame() {
     if (!gSimMiningWindowOpen) {
         gSimMiningWindowOpen = true;
         const auto map = gRoot->map.frame();
-        const int x = std::max(scale(16),map.left+scale(24)), y = map.top+scale(50);
-        gSimMiningWindowAt = {x,y};
-        gHost->openWindow(*gRoot, gSimPanelView,
-            {draw::WindowKind::Tool,{x,y,x+scale(540),y+std::min(full+scale(8),std::max(scale(280),gRoot->height()-y-scale(48)))},tr(L"Mining Lab")},
-            [] { gSimMiningWindowOpen = false; gSimPanel.open = false; simRedraw(); });
+        gSimMiningWindowAt = {map.left + scale(16), map.top + scale(16)};
+        const int room = std::max(scale(280), map.height() - FloatingCard::headerH() - scale(48));
+        gSimMiningCard.show({scale(540), std::min(full + scale(8), room)}, {scale(16), scale(16)});
     }
     gSimPanelView.setContentHeight(full);
     ImDrawList list(ImGui::GetDrawListSharedData());

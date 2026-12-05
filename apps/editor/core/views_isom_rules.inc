@@ -4084,7 +4084,7 @@ private:
                         {L"&Use this file", L"&Not now"}, msgbox::Icon::Question) == 0)
             shellSetTerrainOverride(f);
         if (!gSettingsOff) prefs::setText(fileKey(), f.wstring());  // (the next open opens it)
-        // (the file the maps use (ISOM terrains > Terrain rules file): the open map takes the new rules now)
+        // (the file the maps use (Program options > Plugins > Terrain rules override): the open map takes the new rules now)
         setMessage(L"Saved " + f.filename().wstring() + (!mapper_ && cmbwReloadTerrainRules(f) ? L"; the open map uses the new rules" : L""));
         invalidate();
         return true;

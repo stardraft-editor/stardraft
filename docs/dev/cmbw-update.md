@@ -3,6 +3,17 @@
 `<P>` = install's `Prerelease`; `<maps>` = `CMBW-maps`. Probes: `-Dcmbw_probes=ON`, `tools/plugins/cmbw/probes/`
 (usage in each header).
 
+## ISOM terrain rules
+
+Cosmonarchy BW maps use the mod author's terrain rules: `mapper_cm.isom` (the Mod terrain mapper's), on Google Drive
+(file `1dJeF4NT5SieYNO_re3OtwWhtLA9Mr9Nj`). The program has it as `src/mods/cmbw_mapper_rules.inc`; the author updates
+the file, so each release gets the newest: `tools/release.py check` runs
+`python -I tools/plugins/cmbw/fetch_mapper_rules.py` (it writes the `.inc` when the file is newer; publish commits it
+with the changelog). Run it by hand to take a new file between releases (`--check`: only tell). Program options >
+Plugins > Terrain rules override replaces these rules with a file of the user's. The old rows and their repairs (the
+tables below, `cmbw_repaired_rules_*.inc`, `cmbw_creator_rules.inc`) are only for the research tools and `cmbw_test`
+now (`cmbw::useBuiltinTerrains(true)`).
+
 ## Generated tables (`src/mods/`)
 
 | File | Command |

@@ -50,12 +50,14 @@ left of it). The editor and the command line use one engine for them, `maplab::c
   not restart the measurement. Endpoint, race and unit changes keep the explicit choice during that session.
 - **Boost searches** (mining; not for Cosmonarchy BW maps): the pull request's three searches, at each checked base at
   the same time (each base's search gets its share of the processor's threads; one thread stays for the game). The
-  Mining Lab opens in a movable, resizable, nonmodal tool window (`sdl_mining_panel.inc`, `SimMiningPanelView`). It
-  contains playback and speed controls, Workers on minerals, Races, Field labels, and the player-colored Bases
-  checkboxes. Each boost has a compact color-coded row with:
+  Mining simulation opens in a floating card over the map (`sdl_mining_panel.inc`, `SimMiningPanelView`;
+  `sdl_floating_card.inc`). It contains the playback and speed controls, then Setup (Workers: Per field or Per base,
+  Races, Numbers on fields: Trip time or Minerals a minute, and the player-colored Bases check boxes), then Boost
+  searches (Worker start places, Cargo return, Trip commands; before a search, each says what it finds). Each boost
+  has a compact color-coded row with:
   its search time (a number box as the tool strip's; SimSearchPosition, SimSearchCargo, SimSearchCycle; 1 to 600
   seconds, default value 15; the arrows and the wheel step 1 to 5 one at a time, then 5 at a time to 60, then 30 at a
-  time), Search, Show guides (SimShowPosition, SimShowCargo, SimShowCycle), and under it its progress bar and its
+  time), Search, the guides' eye (SimShowPosition, SimShowCargo, SimShowCycle), and under it its progress bar and its
   state. Budget, Show guides and Search share one row; its status and thin progress bar sit below. The window
   reserves no blank space below the boost rows. A Cosmonarchy BW map's panel has no Boost searches. When the window is too short for its content, the mouse
   wheel scrolls it. The right side bar stays as in the other simulations (dimmed under the shield). A search starts only from

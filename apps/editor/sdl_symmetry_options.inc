@@ -174,6 +174,7 @@ class SymmetryOptionsPanel final : public draw::View {
         if (!gState.ed || !gState.ed->isOpen() || gState.ed.get()!=editor_) { refresh(); return; }
         if (copies_.value() < 0 || copies_.value() >= int(transforms_.size())) return;
         selectedKey_ = transforms_[size_t(copies_.value())].key();
+        geometry_.setSelected(copies_.value());  // (its dot in the diagram has a ring)
         const auto& options = gState.ed->copyOptions();
         const auto at = std::find_if(options.choices.begin(),options.choices.end(),[&](const auto& c){return c.key==selectedKey_;});
         enabled_.setOn(!copies_.value() || at==options.choices.end() || at->enabled);
@@ -201,7 +202,8 @@ class SymmetryOptionsPanel final : public draw::View {
     }
 public:
     bool open=false;
-    static draw::Point preferredSize() { return {scale(840), scale(392)}; }
+    static draw::Point preferredSize() { return {scale(780), scale(430)}; }
+    static int split() { return scale(340); }  // the Copies column's width (the geometry); then Selected copy and All copies
     SymmetryOptionsPanel() {
         enabled_.setLabel(tr(L"Place this copy"));
         previous_.setText(L"\u2039");next_.setText(L"\u203a");
@@ -210,6 +212,7 @@ public:
         copies_.searchable=true;
         copies_.listInWindow=false;
         copies_.onChange=[this](int){selected();};
+        geometry_.onPick=[this](int i){copies_.setValue(i);selected();};
         previous_.onClick=[this]{copies_.setValue(std::max(0,copies_.value()-1));selected();};
         next_.onClick=[this]{copies_.setValue(std::min(int(transforms_.size())-1,copies_.value()+1));selected();};
         defaults_.onChange=[this](int){apply(true);};
@@ -267,43 +270,49 @@ public:
         }
         copies_.setItems(std::move(items));copies_.setValue(select);defaults_.setValue(terrainIndex(ed->copyOptions().terrain));selected();
     }
+    // Two columns, in the order of the choices: Copies (the geometry: the mode, the mirrors, the copies' diagram, whose
+    // dots select a copy), then Selected copy (placed or not, its terrain) and All copies (the default terrain, the
+    // copies placed); the tile IDs last.
     void resized() override {
-        const int p = scale(12), split = width() / 2, right = split - p;
-        copies_.setFrame({scale(132),p,right-scale(72),p+scale(26)});
-        previous_.setFrame({right-scale(64),p,right-scale(34),p+scale(26)});
-        next_.setFrame({right-scale(30),p,right,p+scale(26)});
-        defaults_.setFrame({p,scale(64),right,scale(160)});
-        enabled_.setFrame({p,scale(170),scale(142),scale(194)});
-        terrain_.setFrame({p,scale(196),right,scale(292)});
-        geometry_.setFrame({split + 1, scale(38), width(), scale(339)});
-        defaultRaw_.setFrame({p, scale(355), scale(140), scale(380)});
-        copyRaw_.setFrame({scale(148), scale(355), scale(276), scale(380)});
-        applyRaw_.setFrame({scale(284), scale(355), right, scale(380)});
+        const int x0 = split() + scale(13), right = width() - scale(12);
+        geometry_.setFrame({0, scale(38), split(), height() - scale(8)});
+        copies_.setFrame({x0, scale(44), right - scale(72), scale(70)});
+        previous_.setFrame({right - scale(64), scale(44), right - scale(34), scale(70)});
+        next_.setFrame({right - scale(30), scale(44), right, scale(70)});
+        enabled_.setFrame({x0, scale(78), x0 + scale(140), scale(102)});
+        terrain_.setFrame({x0, scale(104), right, scale(200)});
+        defaults_.setFrame({x0, scale(266), right, scale(362)});
+        const int third = (right - x0 - scale(16)) / 3;
+        defaultRaw_.setFrame({x0, scale(394), x0 + third, scale(419)});
+        copyRaw_.setFrame({x0 + third + scale(8), scale(394), x0 + 2 * third + scale(8), scale(419)});
+        applyRaw_.setFrame({x0 + 2 * third + scale(16), scale(394), right, scale(419)});
     }
     void paint(draw::Canvas& c) override {
         refresh();
         c.fill({0,0,width(),height()},kPanel);
-        const int split = width() / 2, right = split - scale(12);
-        c.line(split, scale(12), split, height() - scale(12), kBorder);
-        c.text({split + scale(13), scale(12), width() - scale(12), scale(38)}, tr(L"Copy geometry"), kText, draw::kMiddle);
-        c.text({scale(12), scale(334), scale(140), scale(355)}, tr(L"Default tile ID"), kDim, draw::kMiddle);
-        c.text({scale(148), scale(334), scale(276), scale(355)}, tr(L"Copy tile ID"), kDim, draw::kMiddle);
-        paintTerrain(c, right);
-        paintCopyCount(c, right);
+        const int x0 = split() + scale(13), right = width() - scale(12);
+        c.fill({split(), scale(12), split() + 1, height() - scale(12)}, kBorder);
+        c.text({scale(12), scale(12), split() - scale(12), scale(38)}, tr(L"Copies"), kText, draw::kMiddle);
+        const int third = (right - x0 - scale(16)) / 3;
+        c.text({x0, scale(372), x0 + third, scale(392)}, tr(L"Default tile ID"), kDim, draw::kMiddle);
+        c.text({x0 + third + scale(8), scale(372), x0 + 2 * third + scale(8), scale(392)}, tr(L"Copy tile ID"), kDim, draw::kMiddle);
+        paintTerrain(c, x0, right);
+        paintCopyCount(c, x0, right);
     }
-    void paintTerrain(draw::Canvas& c, int right) {
-        c.text({scale(12),scale(12),scale(128),scale(38)},tr(L"Copy"),kDim,draw::kMiddle);
-        c.text({scale(12),scale(40),scale(132),scale(62)},tr(L"Default terrain"),kDim,draw::kMiddle);
+    void paintTerrain(draw::Canvas& c, int x0, int right) {
+        c.text({x0,scale(12),right,scale(38)},tr(L"Selected copy"),kText,draw::kMiddle);
+        c.text({x0,scale(212),right,scale(238)},tr(L"All copies"),kText,draw::kMiddle);
+        c.text({x0,scale(242),x0+scale(140),scale(264)},tr(L"Default terrain"),kDim,draw::kMiddle);
         if(editor_){
-            c.text({scale(132),scale(40),right,scale(62)},defaults_.items()[size_t(defaults_.value())].label,kText,draw::kMiddle|draw::kRight|draw::kEllipsis);
-            c.text({scale(146),scale(170),right,scale(194)},terrain_.items()[size_t(terrain_.value())].label,kText,draw::kMiddle|draw::kRight|draw::kEllipsis);
+            c.text({x0+scale(140),scale(242),right,scale(264)},defaults_.items()[size_t(defaults_.value())].label,kText,draw::kMiddle|draw::kRight|draw::kEllipsis);
+            c.text({x0+scale(146),scale(78),right,scale(102)},terrain_.items()[size_t(terrain_.value())].label,kText,draw::kMiddle|draw::kRight|draw::kEllipsis);
         }
     }
-    void paintCopyCount(draw::Canvas& c, int right) {
+    void paintCopyCount(draw::Canvas& c, int x0, int right) {
         int enabled=0;
         if(editor_)for(const auto& t:transforms_){const auto& o=editor_->copyOptions();const auto at=std::find_if(o.choices.begin(),o.choices.end(),[&](const auto& c){return c.key==t.key();});enabled+=at==o.choices.end()||at->enabled;}
         const auto source=editor_&&gState.mode==Mode::Terrain&&gState.palette>0?widen(editor_->terrainName(uint16_t(gState.palette)))+L" \u00b7 ":std::wstring();
-        c.text({scale(12),scale(304),right,scale(332)},editor_?source+std::to_wstring(enabled)+L" / "+std::to_wstring(transforms_.size())+tr(L" copies placed"):tr(L"Open a map"),kDim,draw::kMiddle|draw::kRight|draw::kEllipsis);
+        c.text({x0+scale(90),scale(212),right,scale(238)},editor_?source+std::to_wstring(enabled)+L" / "+std::to_wstring(transforms_.size())+tr(L" copies placed"):tr(L"Open a map"),kDim,draw::kMiddle|draw::kRight|draw::kEllipsis);
     }
     static bool check(std::string& out) {
         if(!gState.ed||!gState.ed->isOpen()){out="symmetry-options: open a map (WRONG)\n";return true;}
@@ -337,6 +346,12 @@ public:
 };
 SymmetryOptionsPanel gSymmetryOptions;
 }
+// The card that holds the panel over the map (sdl_floating_card.inc): its close button or Esc close it as the menu does.
+FloatingCard gSymmetryCard{L"Symmetry options", gSymmetryOptions, [] {
+    gSymmetryOptions.open = false;
+    gSymmetryOptionsVisible = false;
+    shellMenusChanged();
+}};
 // The copy options changed (the symmetry options' menu): stored as the window stores them.
 void commitCopyOptions(CopyOptions o) {
     gState.ed->setCopyOptions(std::move(o));
@@ -349,21 +364,17 @@ void commitCopyOptions(CopyOptions o) {
 }
 void toggleSymmetryOptions() {
     gSymmetryOptionsVisible=!gSymmetryOptionsVisible;
-    if(!gSymmetryOptionsVisible&&gSymmetryOptions.open&&gHost){gHost->closeWindow(gSymmetryOptions);gSymmetryOptions.open=false;}
+    if(!gSymmetryOptionsVisible&&gSymmetryOptions.open){gSymmetryCard.hide();gSymmetryOptions.open=false;}
     shellMenusChanged();gState.dirty=true;
 }
 void symmetryOptionsFrame() {
     syncTerrainCopies();
     if(!gSymmetryOptionsVisible)return;
     gSymmetryOptions.refresh();
-    if(!gSymmetryOptions.open&&gHost&&gRoot){
+    if(!gSymmetryOptions.open&&gRoot){
         gSymmetryOptions.open = true;
         const auto size = SymmetryOptionsPanel::preferredSize();
-        const int x = scale(40), y = scale(120);
-        gSymmetryOptions.setSize(size.x, size.y);
-        draw::WindowSpec spec{draw::WindowKind::Tool, {x, y, x + size.x, y + size.y}, tr(L"Symmetry options")};
-        if(gNoBoxes)gHost->snapshotInput(*gRoot,gRoot->width(),gRoot->height(),{});
-        gHost->openWindow(*gRoot,gSymmetryOptions,spec,[]{gSymmetryOptions.open=false;gSymmetryOptionsVisible=false;shellMenusChanged();});
+        gSymmetryCard.show(size, {scale(16), scale(16)});  // (a card over the map, at its top left the first time)
         if(gNoBoxes)std::printf("symmetry-options: opened\n");
     }
 }

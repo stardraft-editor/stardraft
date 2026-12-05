@@ -8,7 +8,9 @@ the same way each time, after the owner approves the scope and the release notes
     shots <version> [--measure] The screenshots of tools/shots/<version>.json: snapshots of the testing build with
                                 no window (tools/sdl_snapshots.py), cropped into docs/user/images/<version>/.
                                 --measure: only the captures.
-    check <version>             All checks, without a change: the version, the push account, the working tree, the
+    check <version>             All checks: the version, the push account, the newest Cosmonarchy terrain rules
+                                (tools/plugins/cmbw/fetch_mapper_rules.py: the file changes when the mod author's is
+                                newer; publish commits it with the changelog), the working tree, the
                                 changelog section and its pictures, the UI text, the translation tables, the quality
                                 KPIs (tools/kpi.py gate: record <version> first; docs/dev/KPI.md), the build.
     publish <version> --yes     check, then commit the changelog and its pictures ("Changelog <version>"); the
@@ -500,6 +502,9 @@ def cmd_ci_check(args):
     print(f"{tag}: ready to release")
 
 
+MAPPER_RULES = "src/mods/cmbw_mapper_rules.inc"  # (the Cosmonarchy terrain rules: tools/plugins/cmbw/fetch_mapper_rules.py)
+
+
 def cmd_check(args, quiet_build=False):
     version = args[0]
     problems, warnings = [], []
@@ -519,10 +524,17 @@ def cmd_check(args, quiet_build=False):
             problems.append(f"the {PUSH_ACCOUNT} token answers as \"{login or 'nothing'}\"")
     except Fail as e:
         problems.append(str(e))
-    # The working tree: only the changelog and this version's pictures may be open (publish commits them)
+    # The Cosmonarchy mod author's terrain rules (mapper_cm.isom on Google Drive): the newest, each release (the author
+    # updates the file; publish commits it with the changelog). The build below has it.
+    mapper = subprocess.run([sys.executable, "-I", "tools/plugins/cmbw/fetch_mapper_rules.py"], cwd=ROOT, capture_output=True, text=True)
+    if mapper.returncode:
+        problems.append("the Cosmonarchy terrain rules: " + (mapper.stdout + mapper.stderr).strip().splitlines()[-1])
+    else:
+        print("Cosmonarchy terrain rules: " + mapper.stdout.strip())
+    # The working tree: only the changelog, this version's pictures and the terrain rules may be open (publish commits them)
     if git("rev-parse", "--abbrev-ref", "HEAD") != "master":
         problems.append("not on master")
-    allowed = ("docs/user/CHANGELOG.md", f"docs/user/images/{version}/", f"tools/shots/{version}.json")
+    allowed = ("docs/user/CHANGELOG.md", f"docs/user/images/{version}/", f"tools/shots/{version}.json", MAPPER_RULES)
     for line in git("status", "--porcelain").splitlines():
         path = line[3:].strip().strip('"')
         if not path.startswith(allowed) and not line.startswith("??"):
@@ -580,7 +592,7 @@ def cmd_publish(args):
     tag = f"v{version}"
     open_paths = [l[3:].strip().strip('"') for l in git("status", "--porcelain", "--", "docs/user/CHANGELOG.md",
                                                          f"docs/user/images/{version}", f"tools/shots/{version}.json",
-                                                         f"docs/dev/kpi/{version}.json", "docs/dev/KPI.md").splitlines()]
+                                                         f"docs/dev/kpi/{version}.json", "docs/dev/KPI.md", MAPPER_RULES).splitlines()]
     commit = []
     if open_paths:
         commit.append(["git", "add", "--", *open_paths])

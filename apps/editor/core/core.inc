@@ -73,6 +73,7 @@
 #include "map_scene.inc"
 #include "fun_mode.inc"  // Immersive mode (a hidden extra): sounds, particles and pops when the map is edited
 #include "psi_power.inc"  // View > Overlays > Psi power: the buildings with and without power from Pylons
+#include "unit_hitboxes.inc"  // View > Overlays > Unit collision boxes: each unit's collision box
 #include "resource_zones.inc"  // View > Overlays > Invalid resource depot, Invalid resource node (GitHub feedback #181)
 #include "fog_layer.inc"  // View > Overlays > Fog of war of the selected player (roadmap R32)  // the map's scene: the grid, the sprites, the units and their animations, the locations, the selection, the ghosts (buildScene)
 #include "map_image.inc"  // File > Export map image and the New page's larger preview: the options, the dialog, the terrain pictures
@@ -123,6 +124,7 @@
 #include "triggers_values.inc"  // the Triggers pane's values: which pop-out each one opens, Tab, the value block's menu
 #include "units_list.inc"  // View > Units list: the units of the map, in the left column of the Unit properties window (Discord feedback #126)
 #include "views_unit_props.inc"
+#include "views_sprite_props.inc"  // Sprites mode: right-click a sprite > Properties
 #include "views_location_props.inc"
 #include "views_symmetry_copies.inc"
 #include "views_revealers_dialog.inc"  // Tools > Place map revealers: the players' dialog (Discord feedback #125)

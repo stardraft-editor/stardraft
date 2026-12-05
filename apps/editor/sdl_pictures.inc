@@ -80,6 +80,33 @@ constexpr double kPaletteArtBudgetMs = 8;
 std::chrono::steady_clock::time_point gPaletteArtDeadline{};  // (set only while a palette paints)
 int gPaletteArtLeft = 0;                                       // pictures left for a next frame
 
+// The terrain overlay that the map shows (View > Overlays: Walkable, Height, Blocks vision, Provides cover, Buildable,
+// Doodad tiles), on the tiles of a terrain's or a doodad's picture too, as the Tiles list has it.
+void tintPicture(Sprite& art, const Tileset& ts, const PictureTiles& shown) {
+    if (terrainFlagsView() == TerrainFlagsView::Off || !art.width || shown.w <= 0 || shown.h <= 0) return;
+    const int px = art.width / shown.w, mini = std::max(1, px / 4);
+    if (px <= 0 || art.height < shown.h * px) return;
+    for (int ty = 0; ty < shown.h; ++ty)
+        for (int tx = 0; tx < shown.w; ++tx) {
+            const uint16_t v = shown.tiles[size_t(ty) * shown.w + tx];
+            if (v == 0xFFFF) continue;
+            for (int m = 0; m < 16; ++m) {
+                draw::Color tint;
+                uint8_t alpha = 0;
+                if (!terrainFlagsMinitile(ts, v, m, tint, alpha)) continue;
+                const int r = int(tint & 0xFF), g = int((tint >> 8) & 0xFF), b = int((tint >> 16) & 0xFF);
+                const int x0 = tx * px + (m % 4) * mini, y0 = ty * px + (m / 4) * mini;
+                for (int y = y0; y < y0 + mini && y < art.height; ++y)
+                    for (int x = x0; x < x0 + mini && x < art.width; ++x) {
+                        uint8_t* q = &art.rgba[(size_t(y) * art.width + x) * 4];
+                        if (!q[3]) continue;
+                        q[0] = uint8_t((q[0] * (255 - alpha) + r * alpha) / 255);
+                        q[1] = uint8_t((q[1] * (255 - alpha) + g * alpha) / 255);
+                        q[2] = uint8_t((q[2] * (255 - alpha) + b * alpha) / 255);
+                    }
+            }
+        }
+}
 // The picture of one item (value) of a palette mode, or nullptr when it has none (the Win32 palette's blank case: the
 // game's "BLANK" icon). Terrains and doodads: their tiles; units: the command icon (HD in the HD modes); sprites: their
 // image (SD art, as the Win32 palette's sprites when the HD art is not there).
@@ -143,7 +170,10 @@ draw::Bitmap* paletteBitmap(Mode what, int value, int owner, bool iconFrame = fa
     // (a unit's picture is its player's color: the key has it, so a color changed on the Players page shows; players 1
     // to 8: the colors kept for the map's revision, core/map_scene.inc playerRgba)
     const uint32_t ownerRgb = !unitKind ? 0 : owner >= 0 && owner < 8 ? playerRgba(owner, 0) >> 8 : ed.playerRgb(owner);
-    const auto key = std::make_tuple(iconFrame ? 100 : int(what), value, unitKind ? int(owner) << 24 | int(ownerRgb & 0xFFFFFF) : 0, sprite);
+    // (the terrains' and the doodads' pictures show the terrain overlay on their tiles: its view and colors are in the key)
+    const bool tinted = !unitKind && !iconFrame && (what == Mode::Terrain || what == Mode::Doodads);
+    const int overlayKey = tinted ? int(terrainFlagsView()) | (gOverlayColorRev << 8) : 0;
+    const auto key = std::make_tuple(iconFrame ? 100 : int(what), value, unitKind ? int(owner) << 24 | int(ownerRgb & 0xFFFFFF) : overlayKey, sprite);
     if (auto it = gPaletteArt.bitmaps.find(key); it != gPaletteArt.bitmaps.end()) return it->second.get();
     if (gPaletteArtDeadline != std::chrono::steady_clock::time_point{} && std::chrono::steady_clock::now() > gPaletteArtDeadline)
         return ++gPaletteArtLeft, nullptr;  // (the paint's time for new pictures is over: a next frame)
@@ -166,7 +196,9 @@ draw::Bitmap* paletteBitmap(Mode what, int value, int owner, bool iconFrame = fa
         }
         const HdTiles* hd = mode && gPaletteArt.hdTiles && !gPaletteArt.hdTiles->tiles.empty() ? gPaletteArt.hdTiles.get() : nullptr;
         if (what == Mode::Terrain) {
-            art = terrainPicture(ed.tileset(), uint16_t(value), hd);
+            PictureTiles shown;
+            art = terrainPicture(ed.tileset(), uint16_t(value), hd, 4, 2, &shown);
+            tintPicture(art, ed.tileset(), shown);
             // The terrain it stands on ("X (Y)": Y) as a small square at the bottom right, half the picture's height.
             const uint16_t ground = terrainGround(ed, uint16_t(value));
             if (ground && art.width && art.height >= 8) {
@@ -192,7 +224,11 @@ draw::Bitmap* paletteBitmap(Mode what, int value, int owner, bool iconFrame = fa
                 art.rgba.assign(size_t(art.width) * size_t(art.height) * 4, 0);
                 ed.unitSprites().drawImage(art, image, frame, flip, 0, ed.tileset());
             }
-        } else if (const DoodadType* d = ed.doodadTypes().find(uint16_t(value))) art = doodadPicture(*d, ed.tileset(), ed.unitSprites(), hd);
+        } else if (const DoodadType* d = ed.doodadTypes().find(uint16_t(value))) {
+            PictureTiles shown;
+            art = doodadPicture(*d, ed.tileset(), ed.unitSprites(), hd, &shown);
+            tintPicture(art, ed.tileset(), shown);
+        }
         if (art.width) s = &art;
     } else {
         if (!sprite && !ed.unitSprites().hasBlankIcon(uint16_t(value))) {  // the command icon (a sprite view, or the game's placeholder: the unit's picture below)

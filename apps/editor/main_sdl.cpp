@@ -118,6 +118,7 @@
 #include "badge.h"    // apps/kit: File > Import a project (core/views_import_project.inc)
 #include "card.h"
 #include "stepper.h"
+#include "form.h"  // apps/kit: Sprite properties (core/views_sprite_props.inc)
 #include "core/html_view.h"  // the HTML view: the release notes (core/views_changelog.inc)
 #include "res/ui_icons.h"
 #include "stardraft/commands.h"
@@ -201,7 +202,9 @@ bool gKeysFromOpener = false;
 #include "sdl_window.inc"  // the main window as the system's document window, the system's look (mac_window.h)
 #include "sdl_options.inc"  // Program options and Report feedback (core/views_options.inc, core/views_feedback.inc)
 #include "sdl_map_dialogs.inc"  // Unit and Location properties, the text prompt, the quick picker and the map's menu
+#include "sdl_floating_card.inc"  // (the panels over the map: Overlays, Symmetry options, Mining simulation, Measure area)
 #include "sdl_symmetry_options.inc"
+#include "sdl_overlays_panel.inc"  // (View > Overlays > Overlays window)
 #include "sdl_simulation.inc"  // Tools > Simulate mining and combat: a live game run by StarDraft's simulation (experimental)
 #include "sdl_area_measure.inc"  // Tools > Measure area: read-only local selection and totals
 #include "sdl_map_image.inc"  // File > Export map image: the picture drawn in parts with the map's renderer (core/map_image.inc)
@@ -618,7 +621,7 @@ int sdlFrameClockOwn() {
     if ((gSdlSfx.stream && !gSdlSfx.paused && gWorkspace == Workspace::Data) || gSdlDataMoving) return 0;  // (a sound's bar)
     // (Options > Fun mode: particles and pops; only while the map view has a size: it is what moves them on)
     if (mapShown && funModeBusy() && gRoot->map.width() > 0 && gRoot->map.height() > 0) return gRoot->map.invalidate(), 16;
-    if (mapShown && gState.animate && !gAnims.empty()) {  // (one game tick each 42 ms: only the map view paints)
+    if (mapShown && (gState.animate || gState.animateSprites) && !gAnims.empty()) {  // (one game tick each 42 ms: only the map view paints)
         const uint64_t gone = animNowMs() - gAnimLast;
         if (gone < kTickMs) return int(kTickMs - gone);
         gRoot->map.invalidate();
@@ -769,7 +772,8 @@ int main(int argc, char** argv) {
         else if (a == "--recolor") {  // a recolor line the map shows (Tools > Cosmonarchy > Recolor preview with Keep on), for a snapshot
             stardraft::cmbw::parseRecolorLine(next(), recolorPreview().value);
             recolorPreview().keep = true;
-        } else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
+        } else if (a == "--cmbw-old-rows") stardraft::cmbw::useBuiltinTerrains(true);  // (the old terrain rows, not the mod author's rules: the Custom isom terrain editor's snapshots)
+        else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
         else if (a == "--hyperion") gHyperionForced = true;  // the Hyperion plugin loaded for the run (core/hyperion.inc), for a snapshot
         else if (a == "--untitled") untitledArg = true;  // a new project that is not saved yet (core/documents.inc), for a snapshot
         else if (a == "--midpan") midPanArg = true;  // the middle button's pan and drag of the map as text, after the snapshot
@@ -1319,6 +1323,7 @@ int main(int argc, char** argv) {
                 gSymmetryOptions.refresh();
                 shown = &gSymmetryOptions;
             }
+            else if (dialogArg == "overlays") shown = overlaysShot(width, height);  // the Overlays window (sdl_overlays_panel.inc)
             else if (dialogArg == "toolpopout") shown = toolPopoutShot();  // (core/views_toolstrip.inc)
             else if (dialogArg == "blockpick") shown = &blockShot;
             else if (dialogArg.rfind("blockhelp:", 0) == 0) shown = &gSdlBlockHelp, gSdlBlockHelp.setBlock(dialogArg.substr(10));  // a block's help page (--size 460x600)

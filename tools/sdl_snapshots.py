@@ -59,7 +59,7 @@ CASES += [
     # The banner's Browse is a Tab stop: Tab comes to the page after the window's bars (the menu bar, the top bar, the
     # tabs, the rail), goes through Browse and the cards and on to the Log's bar; Shift+Tab back; Left and Right from
     # Browse go to a card (each --key line says where the page's keys are).
-    ("start-noinstall-keys", ["--noinstall"] + [a for k in ["Tab"] * 10 + ["Shift+Tab"] * 4 + ["Tab", "Right", "Shift+Tab", "Left"]
+    ("start-noinstall-keys", ["--noinstall"] + [a for k in ["Tab"] * 11 + ["Shift+Tab"] * 4 + ["Tab", "Right", "Shift+Tab", "Left"]
                                                 for a in ("--key", k)], ""),
     # Scale 2 (a Retina display of macOS, or 200 % on Windows): the small text (the rail's labels, captions, table
     # headers) is two thirds of the UI text, as at scale 1.
@@ -172,9 +172,10 @@ CASES += [
     ("dialog-options-tab-appearance", ["--dialog", "options:1", "--size", "720x480"], ""),
     ("dialog-options-tab-keyboard", ["--dialog", "options:2", "--size", "720x480"], ""),
     ("dialog-options-tab-map", ["--dialog", "options:3", "--size", "720x480"], ""),
-    ("dialog-options-tab-plugins", ["--dialog", "options:4", "--size", "720x480"], ""),
-    ("dialog-options-tab-folders", ["--dialog", "options:5", "--size", "720x480", "--theme", "light"], ""),
-    ("dialog-options-tab-updates", ["--dialog", "options:6", "--size", "720x480"], ""),
+    ("dialog-options-tab-overlays", ["--dialog", "options:4", "--size", "720x480"], ""),
+    ("dialog-options-tab-plugins", ["--dialog", "options:5", "--size", "720x480"], ""),
+    ("dialog-options-tab-folders", ["--dialog", "options:6", "--size", "720x480", "--theme", "light"], ""),
+    ("dialog-options-tab-updates", ["--dialog", "options:7", "--size", "720x480"], ""),
     # What the program sets up for the system (--check, sdl_dist.inc). bundle: on macOS the app's document types,
     # exported types, Quick Look extensions and signatures (elsewhere "not macOS"). preview: the map's Quick Look
     # picture (every system), its terrain the same as the minimap's. spotlight: on macOS the map's Spotlight entry,
@@ -409,7 +410,8 @@ CASES += [
     # Tools > Cosmonarchy > Custom isom terrain editor: Structure (Halfsphalt)'s example (20 of 36 rects, 16 NULL: the
     # repaired drafts leave the rects a row had none for as holes); a click on a hole, then on tile 2.0 of the palette:
     # in pair mode (T) the rect takes a palette tile and the next one and the target moves on (CHECKS: check_isom_rules).
-    ("cmbw-isom-rules", ["--cmbw", "--dialog", "isomrules:Structure (Halfsphalt)", "--size", "1500x900", "--click", "746,247", "--click", "1110,290"], "cmbw"),
+    # (--cmbw-old-rows: the Custom isom terrain editor's cases work on the old terrain rows, not the mod author's rules)
+    ("cmbw-isom-rules", ["--cmbw-old-rows", "--cmbw", "--dialog", "isomrules:Structure (Halfsphalt)", "--size", "1500x900", "--click", "746,247", "--click", "1110,290"], "cmbw"),
     # Clear all (in the strip under the example) makes every rect NULL (36), Ctrl+Z brings the 16 back, Ctrl+Y clears again; a filled rect hands the
     # target to the next rect with no tile (three clicks on the same tile fill three rects).
     # New terrain… (the Terrains column's bottom): the template list picked by its text (wall · Structure (Asphalt)),
@@ -425,9 +427,8 @@ CASES += [
     ("cmbw-rect-variants", ["--cmbw", "--histbox", "8,8,119,119", "--solid", "--key", "Q", "--type", "structure (dirt)", "--key", "Enter",
                             "--click", "255,459", "--click", "800,500:Shift"], "cmbw"),
     ("cmbw-isom-new-dialog", ["--cmbw", "--dialog", "isomnew:Structure (Halfsphalt)", "--size", "460x200"], "cmbw"),
-    # Program options > Plugins with the mod: ISOM terrains, one of three (the game's only, built-in, a terrain rules file)
-    ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:4", "--size", "720x900"], "cmbw"),
-    ("cmbw-options-game-terrains", ["--cmbw", "--dialog", "options:4", "--size", "720x900", "--click", "47,312"], "cmbw"),
+    # Program options > Plugins with the mod: the Terrain rules override (on or off, its file under it)
+    ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:5", "--size", "720x900"], "cmbw"),
     # The pictures of 0.8.1 (tools/shots/0.8.1.json): the Tiles list's terrain flags, a briefing text in the preview
     # (it wraps as the game's).
     ("cmbw-isom-shot", ["--cmbw", "--dialog", "isomrules:Structure (Halfsphalt)", "--size", "1500x900", "--click", "746,247"], "cmbw"),
@@ -437,13 +438,13 @@ CASES += [
                                 "--click", "1400,600"], "map"),
     # The terrain canvas of a cliff, a wall and a field (each a tileset of its own era): every rect with tiles on it, no
     # piece alone on the ground, every variant with a place of its own (CHECKS: check_isom_canvas).
-    ("cmbw-isom-canvas-cliff", ["--cmbw", "--dialog", "isomrules:0/Structure (Dirt)", "--size", "1600x1100"], "cmbw"),
-    ("cmbw-isom-canvas-wall", ["--cmbw", "--dialog", "isomrules:0/Floor (Substructure)", "--size", "1600x1100"], "cmbw"),
-    ("cmbw-isom-canvas-field", ["--cmbw", "--dialog", "isomrules:4/Grass (Dirt)", "--size", "1600x1100"], "cmbw"),
+    ("cmbw-isom-canvas-cliff", ["--cmbw-old-rows", "--cmbw", "--dialog", "isomrules:0/Structure (Dirt)", "--size", "1600x1100"], "cmbw"),
+    ("cmbw-isom-canvas-wall", ["--cmbw-old-rows", "--cmbw", "--dialog", "isomrules:0/Floor (Substructure)", "--size", "1600x1100"], "cmbw"),
+    ("cmbw-isom-canvas-field", ["--cmbw-old-rows", "--cmbw", "--dialog", "isomrules:4/Grass (Dirt)", "--size", "1600x1100"], "cmbw"),
     # Remove from canvas on the canvas's places from the bottom up until a strip (0.5 brush) goes, then Restore removed
     # pieces: fewer places, then as many as before (CHECKS: check_isom_canvas_remove).
     ("cmbw-isom-canvas-remove", ["--cmbw", "--dialog", "isomrules:0/Floor (Substructure)!remove", "--size", "1600x1100"], "cmbw"),
-    ("cmbw-isom-rules-undo", ["--cmbw", "--dialog", "isomrules:Structure (Halfsphalt)", "--size", "1500x900", "--click", "746,247", "--click", "1110,290", "--key", "Ctrl+Z",
+    ("cmbw-isom-rules-undo", ["--cmbw-old-rows", "--cmbw", "--dialog", "isomrules:Structure (Halfsphalt)", "--size", "1500x900", "--click", "746,247", "--click", "1110,290", "--key", "Ctrl+Z",
                               "--key", "Ctrl+Y"], "cmbw"),
     # A classic map's race list is the game's (no Askosi).
     ("map-players-races", ["--workspace", "props", "--check", "players"], "map"),
@@ -901,9 +902,9 @@ CASES += [
     ("map-tab-focus", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 100 + ["--key", "Shift+Tab"] * 100 +
      ["--key", "Tab", "--key", "Tab", "--key", "Esc"], "map"),
     # Enter and Space press the part with the focus, and the focus stays on it: Tab from the map to the modes in the top
-    # bar (31 stops in Units mode), Enter picks Terrain; Shift+Tab to the top bar's Quick search, Space opens the quick
+    # bar (32 stops in Units mode), Enter picks Terrain; Shift+Tab twice (past the Overlays eye) to the top bar's Quick search, Space opens the quick
     # picker, Esc closes it, and Esc on Quick search gives the keyboard to the map (CHECKS: check_tab_press).
-    ("map-tab-press", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 31 + ["--key", "Enter", "--key", "Shift+Tab",
+    ("map-tab-press", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 32 + ["--key", "Enter", "--key", "Shift+Tab", "--key", "Shift+Tab",
                        "--key", "Space", "--key", "Esc", "--key", "Esc"], "map"),
     # The save question (msgbox::ask: Save, Do not save, Cancel) after a change and Ctrl+W: Tab and Shift+Tab move the
     # focus between the buttons, round again at the ends; Enter presses Cancel (the tab stays); the second time, Tab to
@@ -924,7 +925,7 @@ CASES += [
     # (not to a hidden option of the tab before).
     ("map-options-ctrltab", ["--key", "Ctrl+,", "--key", "Tab", "--key", "Tab", "--key", "Ctrl+Tab", "--key", "Ctrl+Shift+Tab",
                              "--key", "Esc"], "map"),
-    ("map-feedback-cycle", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 37 + ["--key", "Enter"] +
+    ("map-feedback-cycle", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 38 + ["--key", "Enter"] +
      ["--key", "Tab"] * 10 + ["--key", "Shift+Tab"] * 3 + ["--key", "Esc"], "map"),
     # The Triggers tree takes typed letters (type-ahead) after a text field of the window had the keyboard: New trigger
     # (its name's field), Enter, then "o" goes to On every trigger cycle.
@@ -1257,7 +1258,8 @@ def check_tab_press(output):
         return f"Enter: {enter} (not on the mode Terrain)"
     if not re.search(r"^key Enter:.*\n  state: [^\n]*mode=Terrain", output, re.M):
         return "Enter on Terrain did not pick Terrain mode"
-    back = next((g for g in got if g[0] == "key Shift+Tab"), None)
+    backs = [g for g in got if g[0] == "key Shift+Tab"]  # (the last: past the Overlays eye)
+    back = backs[-1] if backs else None
     if not back or back[1] != "top bar" or not back[2].startswith("Quick search"):
         return f"Shift+Tab: {back} (not on Quick search)"
     space = next((g for g in got if g[0] == "key Space"), None)
@@ -3249,7 +3251,7 @@ def check_start_keys(output):
     bar, the top bar's three parts, the tabs' +, the rail's Help), goes through the cards and leaves the page after the
     second card; Shift+Tab comes back to the second card and leaves the page after Browse; Left and Right go to a card."""
     steps = re.findall(r"^key (\S+): start page: keys on (.+?)\r?$", output, re.M)
-    want = ["none"] * 6 + ["Browse", "card 0", "card 1", "none", "card 1", "card 0", "Browse", "none", "Browse", "card 1", "card 0", "card 0"]
+    want = ["none"] * 7 + ["Browse", "card 0", "card 1", "none", "card 1", "card 0", "Browse", "none", "Browse", "card 1", "card 0", "card 0"]
     got = [now for _, now in steps]
     if got != want:
         return f"the page's keys went to {got}, not {want}"
@@ -4844,7 +4846,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "drop-sound-assets": check_drop("Imported 1 sounds"), "drop-image-assets": check_drop("Did not import atlas-16.png"),
           "check-dock": check_dock, "map-check-desktop": check_desktop, "check-bundle": check_bundle,
           "map-check-preview": check_preview, "map-check-spotlight": check_spotlight,
-          "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-tab-map": check_options_tab,
+          "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
           "dialog-options-tab-keyboard": check_options_tab, "dialog-options-tab-folders": check_options_tab,
           "dialog-options-tab-updates": check_options_tab, "dialog-options-tab-plugins": check_options_tab,
           "update-settings": check_update_settings, "update-checks": check_update_checks, "update-release": check_release,
@@ -4863,7 +4865,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-isom-canvas-field": check_isom_canvas,
           "cmbw-isom-canvas-remove": check_isom_canvas_remove,
           "map-options-cycle": check_dialog_cycle(["General", "Open the last project on start", "Reset all program settings…", "Close"]),
-          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Cancel"], skip=41),
+          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Cancel"], skip=42),
           "data-tree-typeahead": check_tree_typeahead, "data-file-dialogs": check_file_dialogs,
           "map-script-session": check_session, "map-script-dialogs": check_dialogs, "project-script-reopen": check_reopen,
           "text-input-cjk": check_text_cjk, "script-nodata": check_soak_nodata,
@@ -5129,7 +5131,8 @@ CASES.append(('symmetry-options-panel',['--dialog','symmetry-options','--check',
 def check_panel(s):
  return None if 'symmetry-options: 17 checks, 0 failed' in s else 'quick controls failed'
 CHECKS['symmetry-options-panel']=check_panel
-SCRIPTS['symmetry_options_live']='history\nkey Alt+1\ncommand mode.symmetry.options\nwait 200\nclick 125,200\nclick 180,340\nclick 60,300\nclick 60,300\nclick 1000,800\nwait 200\nclick 77,200\ncommand mode.symmetry.options\nwait 200\ncommand mode.symmetry.options\nwait 200\nhistory\nclick 1000,800\nclick 160,43\nwait 200\n'
+# (the Symmetry options card over the map: All copies' Default terrain grid, Selected copy's terrain grid and Place this copy)
+SCRIPTS['symmetry_options_live']='history\nkey Alt+1\ncommand mode.symmetry.options\nwait 200\nclick 788,437\nclick 843,283\nclick 723,245\nclick 723,245\nclick 1000,800\nwait 200\nclick 740,437\ncommand mode.symmetry.options\nwait 200\ncommand mode.symmetry.options\nwait 200\nhistory\nclick 1000,800\nclick 160,43\nwait 200\n'
 CASES.append(('symmetry-options-live',['--settings','{symmetrystartsettings}','--script','{script:symmetry_options_live}','--check','menus'],'map'))
 def check_live(s):
  import re
@@ -5522,7 +5525,7 @@ SCRIPTS["simwaits"] = """command edit.simulate.mining
 wait 500
 """
 SCRIPTS["simcycle"] = """command edit.simulate.mining
-click 842,501
+click 835,575
 wait 9000
 simstep 1
 wheel 1198,594,0,12
@@ -5532,24 +5535,24 @@ simstate
 """
 SCRIPTS["simworkbench"] = """history
 command edit.simulate.mining
-click 752,385
+click 745,459
 key Ctrl+A
 type 1
 key Enter
-click 752,443
+click 745,517
 key Ctrl+A
 type 2
 key Enter
-click 752,501
+click 745,575
 key Ctrl+A
 type 3
 key Enter
 simstep 6000
 simstate
-click 689,278
-click 611,385
-click 611,443
-click 611,501
+click 673,318
+click 688,459
+click 688,517
+click 688,575
 click 1100,650
 simstate
 history
@@ -5557,23 +5560,23 @@ history
 SCRIPTS["simspawns"] = """history
 command edit.simulate.mining
 simstate
-click 719,308
+click 712,348
 simstate
-click 752,385
+click 745,459
 key Ctrl+A
 type 1
 key Enter
-click 842,385
+click 835,459
 simstate
 wait 7000
 simstep 1
 simstate
-click 597,308
-click 719,308
-click 435,173
+click 590,348
+click 712,348
+click 428,179
 simstate
-click 719,308
-click 435,173
+click 712,348
+click 428,179
 simstate
 history
 """
@@ -5624,7 +5627,7 @@ SCRIPTS["simfloating"] = """history
 command edit.simulate.mining
 simstep 900
 simstate
-click 858,343
+click 880,134
 simstate
 command sim.settings
 simstate
@@ -5670,7 +5673,7 @@ CHECKS.update({
     "map-sim-waits": lambda o: None,
     "map-sim-floating-windows": lambda o: None if all(x in o for x in (
         "panel=1 frame=900", "panel=0 frame=900", "panel=1 frame=400", "panel=0 frame=400",
-        "sim-panel: 368,148 540x402", "history: 0 done, 0 to redo")) else "hiding or reopening a tool lost its simulation",
+        "sim-panel: 361,154 540x470", "history: 0 done, 0 to redo")) else "hiding or reopening a tool lost its simulation",
 
     "map-sim-mining-cycle": lambda o: None if re.search(r"simstep: frame 18\d\d", o) and re.search(r"sim-search: kind=2 running=0 finished=1", o) else "the manual cycle search did not finish",
     "map-sim-mining-spawns": lambda o: None if all(x in o for x in (
