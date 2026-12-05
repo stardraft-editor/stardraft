@@ -10,6 +10,7 @@ void setMode(Mode m);
 // on, with the palette's view of the mode, and the windows that the mode shows (the Map workspace's).
 void shellModeSide(Mode m);
 void shellModeWindows(Mode m);
+void syncTerrainCopies(bool force);
 std::wstring paletteItemNameOf(Mode mode, int v);
 std::wstring paletteItemName(int v);  // (main.cpp: the palette entry's name; entryName is in the Win32 TU)
 
@@ -461,10 +462,12 @@ bool placePaletteDoodad(AppState& app, float wx, float wy, std::string& why) {
 const std::vector<int>& paletteChosen() { return shellPaletteChosen(); }
 
 int selectPalette(AppState& app, int value) {
+    syncTerrainCopies(false);
     if (app.mode != Mode::Locations) {
         shellPaletteChosen().clear();
         if (value >= 0) shellPaletteChosen().push_back(value);
         app.palette = value;
+        syncTerrainCopies(false);
         shellPaletteChanged();
         return value;
     }
@@ -497,6 +500,7 @@ void pickUnit(AppState& app, int v, bool add) {
             app.palette = v;
         }
         app.terrainPasting = false;
+        syncTerrainCopies(false);
         // (Select, Erase, and the tools that change the terrain there without the pick: Bridge, Ramp, Jumble: the Brush paints it)
         if (app.mode == Mode::Terrain && (currentTool(app) == TSelect || currentTool(app) == TErase || terrainToolIgnoresPick(currentTool(app)))) {
             app.toolByMode[int(Mode::Terrain)] = TBrush;

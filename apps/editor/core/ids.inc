@@ -99,7 +99,8 @@ enum : int {
     ID_TERRAIN_KIND_NEXT = 977,  // Ctrl+Alt+T: Terrain mode's Isometric, Rectangle, Tile, Custom, each in turn
     ID_TERRAIN_KIND = 1130,  // + the place in the tool strip: Mode > Terrain tools > Isometric, Rectangle, Tile, Custom (Ctrl+Alt+1 to 4)
     ID_SHAPE_KEY = 1140,  // + the tool of the keys I, O, P, X, E, H, J, W, K, M, N, Shift+N, C, Shift+C, Z, Shift+Z, Shift+F: Line, Contour, Polygon (core/terrain_shapes.inc), Jumble; Erase (every mode); Bridge, Ramp; the Fog of war
-    ID_MIRROR_KEY = 1120,  // + n: the tool strip's symmetry: 0 none (Alt+0), 1 left and right (Alt+1), 2 top and bottom, 3 the line from top left to bottom right, 4 the line from top right to bottom left
+    ID_MIRROR_KEY = 1120,  // + n: the tool strip's symmetry: 0 none (Alt+0), 1 left and right (Alt+1), 2 top and bottom, 3 the line from top left to bottom right, 4 the line from top right to bottom left, 5 and 6 the 2:1 lines (Alt+5, Alt+6)
+    ID_SYMMETRY_OPTIONS = 1506,
     ID_VIEW_RANGES = 975,  // View > Ranges > All ranges (of the selected units: GitHub feedback #109)
     ID_GO_TRIGGERS = 1100, ID_GO_BRIEFING, ID_GO_PROPS, ID_GO_ASSETS, ID_GO_DATA,  // Ctrl+Shift+T, B, Enter, A, D: the tab's page or workspace
     ID_VIEW_RANGEKIND = 1090,  // + the kind (modes.inc: kRangeKinds): View > Ranges > Sight, Target acquisition, ...
@@ -153,9 +154,9 @@ enum : int {
     // File > Collaborative editing (sdl_collab.inc): invite, the invite links, the session window, end, leave, join, the server
     ID_COLLAB_SHARE = 1400, ID_COLLAB_COPYEDIT, ID_COLLAB_COPYVIEW, ID_COLLAB_PEOPLE, ID_COLLAB_NEWLINKS, ID_COLLAB_STOP, ID_COLLAB_LEAVE,
     ID_COLLAB_JOIN, ID_COLLAB_SERVER, ID_COLLAB_MINIMAP,
-    ID_EDIT_RESIZEMAP = 1420,
-    ID_VIEW_STARS = 1421,
-    ID_VIEW_PSI_POWER = 1422,  // View > Overlays > Psi power (core/psi_power.inc)  // View > Graphics > Stars in space (core/stars_layer.inc)  // Edit > Resize map: the map's edges dragged on the map (core/map_resize_mode.inc)
+    ID_EDIT_RESIZEMAP = 1420,  // Edit > Resize map (core/map_resize_mode.inc)
+    ID_VIEW_STARS = 1421,  // View > Graphics > Stars in space (core/stars_layer.inc)
+    ID_VIEW_PSI_POWER = 1422,  // View > Overlays > Psi power (core/psi_power.inc)
 };
 // View > Grid: the sizes of the map grid (GitHub feedback #87), then Custom (width, height and offsets).
 struct GridPreset {

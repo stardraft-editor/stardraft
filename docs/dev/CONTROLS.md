@@ -385,3 +385,21 @@ is kept in the settings.
   and weapon previews, the button card.
 - Every text token has a contrast of at least 4.5:1 to the grounds it is drawn on, in both themes and with every
   accent.
+
+## Symmetry options
+
+Mode > Show symmetry options toggles one modeless tool window. The terrain
+grids use the palette's thumbnails, keyboard navigation, tips and scrolling.
+The Copy geometry controls beside them set the mirrors and rotations and
+preview the pattern. Both sections use the current document and palette. Terrain and placement profiles
+are shared by the map's palettes and keyed by tileset and source terrain.
+Mirror generators are palette settings. The window opens only when requested
+and starts closed in each editor session.
+
+The `--check symmetry-source-profiles` snapshot check covers palette switching,
+profile encoding, map/tileset isolation and geometry preservation. The real-editor
+restart test uses an empty output directory and locally supplied Twilight map:
+
+```
+python -I tools/tests/symmetry_source_persistence.py --exe <editor> --install <game> --map <Twilight.scx> --out <empty-directory>
+```

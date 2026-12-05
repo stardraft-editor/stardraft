@@ -217,6 +217,7 @@ add_library(stardraft
     src/wireframes.cpp
     src/triggers.cpp
     src/editor.cpp
+    src/symmetry_copies.cpp
     src/editor_history.cpp
     src/collab.cpp
     src/editor_selection.cpp
@@ -308,6 +309,11 @@ target_link_libraries(import_ee3_media_test PRIVATE stardraft)
 add_executable(media_test tools/tests/media_test.cpp)  # the project's music tracks and dot images (media.h)
 target_link_libraries(media_test PRIVATE stardraft)
 target_compile_definitions(media_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+add_executable(symmetry_copies_test tools/tests/symmetry_copies_test.cpp)
+target_link_libraries(symmetry_copies_test PRIVATE stardraft)
+add_executable(symmetry_editor_test tools/tests/symmetry_editor_test.cpp)
+target_link_libraries(symmetry_editor_test PRIVATE stardraft)
 add_executable(cmbw_test tools/plugins/cmbw/tests/cmbw_test.cpp)  # Cosmonarchy maps: learned tile terrains, the brush, CRIG words, races
 target_link_libraries(cmbw_test PRIVATE stardraft)
 add_executable(hyperion_test tools/plugins/hyperion/tests/hyperion_test.cpp)  # Hyperion maps (.hxm): the compile against Hyperion's, round trips
