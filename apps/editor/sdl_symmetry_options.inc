@@ -108,7 +108,7 @@ class SymmetryOptionsPanel final : public draw::View {
     }
     void commitOptions(CopyOptions options) {
         gState.ed->setCopyOptions(std::move(options));
-        rememberTerrainCopies();
+        chooseTerrainCopies();
         if (gActivePanel) panelStore(*gActivePanel);
         gPanelsSaveAt = 0;
         palettePanelsSave();
@@ -340,7 +340,7 @@ SymmetryOptionsPanel gSymmetryOptions;
 // The copy options changed (the symmetry options' menu): stored as the window stores them.
 void commitCopyOptions(CopyOptions o) {
     gState.ed->setCopyOptions(std::move(o));
-    rememberTerrainCopies();
+    chooseTerrainCopies();
     if (gActivePanel) panelStore(*gActivePanel);
     gPanelsSaveAt = 0;
     palettePanelsSave();
@@ -481,6 +481,20 @@ bool symmetrySourceProfilesCheck(const std::string& name,std::string& out) {
     int count=0,failures=0;auto check=[&](bool yes,const char* reason){++count;if(!yes){++failures;out+=std::string("symmetry-source-profiles: ")+reason+" (WRONG)\n";}};
     panels.terrainCopies.values.clear();panels.terrainCopySource=-1;panels.terrainCopyEra=-1;
     gState.mode=Mode::Terrain;gState.palette=-1;ed.setMirrors(Mirror::Diagonal|Mirror::AntiDiagonal);ed.setTurns(1);ed.setCopyOptions({});
+    {  // (copy choices made with no brush terrain yet: the brush terrain chosen next keeps them; the menu's order)
+        const auto first=ed.availableCopies();auto early=ed.copyOptions();early.choices={{first[1].key(),true,4}};
+        ed.setCopyOptions(early);chooseTerrainCopies();selectPalette(gState,5);
+        check(ed.copyOptions().choices.size()==1&&ed.copyOptions().choices[0].terrain==4,"choices made before a brush terrain must stay");
+        selectPalette(gState,6);selectPalette(gState,5);
+        check(ed.copyOptions().choices.size()==1&&ed.copyOptions().choices[0].terrain==4,"they must belong to the brush terrain chosen next");
+        gState.palette=-1;auto later=ed.copyOptions();later.choices={{first[1].key(),true,8}};  // (the brush pick removed)
+        ed.setCopyOptions(later);chooseTerrainCopies();selectPalette(gState,6);
+        check(ed.copyOptions().choices.size()==1&&ed.copyOptions().choices[0].terrain==8,"choices made after the brush pick was removed must stay");
+        selectPalette(gState,5);
+        check(ed.copyOptions().choices.size()==1&&ed.copyOptions().choices[0].terrain==4,"the earlier brush terrain must keep its own choices");
+        panels.terrainCopies.values.clear();panels.terrainCopySource=-1;panels.terrainCopyEra=-1;panels.terrainCopyPending=false;
+        gState.palette=-1;ed.setCopyOptions({});
+    }
     selectPalette(gState,2);
     check(ed.availableCopies().size()==4,"both diagonal mirrors must retain four copies");
     check(ed.copyOptions().terrain==-1&&ed.copyOptions().choices.empty(),"first source must inherit");
@@ -515,7 +529,7 @@ bool symmetrySourceProfilesCheck(const std::string& name,std::string& out) {
     check(restored.text()==beforeBad,"invalid records must not change valid profiles");
     restored.remember(ed.era(),2,{});check(restored.select(ed.era(),2,{}).choices.empty(),"inherit must reset a stored setup");
     check(ed.chk().serialize()==bytes&&ed.revision()==revision,"profile edits must leave map and undo revision unchanged");
-    panels.terrainCopies=oldProfiles;panels.terrainCopySource=oldSource;panels.terrainCopyEra=oldEra;
+    panels.terrainCopies=oldProfiles;panels.terrainCopySource=oldSource;panels.terrainCopyEra=oldEra;panels.terrainCopyPending=false;
     gState.mode=oldMode;gState.palette=oldPalette;shellPaletteChosen()=oldChosen;
     ed.setMirrors(oldMirrors);ed.setTurns(oldTurns);ed.setCopyOptions(oldOptions);gState.dirty=true;
     out+="symmetry-source-profiles: "+std::to_string(count)+" checks, "+std::to_string(failures)+" failed\n";return true;

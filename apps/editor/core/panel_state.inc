@@ -152,6 +152,7 @@ struct DockedPanels {
     bool made = false;
     TerrainCopyProfiles terrainCopies;
     int terrainCopySource=-1,terrainCopyEra=-1;
+    bool terrainCopyPending=false;  // (copy choices made before a brush terrain was chosen: the next one takes them)
 };
 std::map<int, DockedPanels> gDockedPanels;  // (by the tab's key: Doc::key)
 int activeDocKey();
@@ -170,12 +171,23 @@ void rememberTerrainCopies() {
     auto& d=dockedPanelsOf(activeDocKey());
     if(d.terrainCopySource>0)d.terrainCopies.remember(d.terrainCopyEra,d.terrainCopySource,app.ed->copyOptions());
 }
+// The user changed the copy choices (the symmetry options' menu or window). With no brush terrain chosen yet, they are
+// kept for the brush terrain chosen next (else that terrain's own choices, none, replaced them).
+void chooseTerrainCopies() {
+    auto& app=appState();
+    if(app.mode!=Mode::Terrain||!app.ed||!app.ed->isOpen()||!activeDocKey())return;
+    auto& d=dockedPanelsOf(activeDocKey());
+    if(app.palette<=0)d.terrainCopyPending=true;  // (not the last brush terrain's: it is no longer chosen)
+    else d.terrainCopyPending=false,rememberTerrainCopies();
+}
 void syncTerrainCopies(bool force=false) {
     auto& app=appState();
     if(app.mode!=Mode::Terrain||app.palette<=0||!app.ed||!app.ed->isOpen()||!activeDocKey())return;
     auto& d=dockedPanelsOf(activeDocKey());
     if(!force&&d.terrainCopySource==app.palette&&d.terrainCopyEra==app.ed->era())return;
-    if(!force)rememberTerrainCopies();
+    // (pending: a brush terrain picked takes the choices; another panel shown (force) keeps them for its own next pick)
+    if(!force&&d.terrainCopyPending)d.terrainCopies.remember(app.ed->era(),app.palette,app.ed->copyOptions()),d.terrainCopyPending=false;
+    else if(!force)rememberTerrainCopies();
     app.ed->setCopyOptions(d.terrainCopies.select(app.ed->era(),app.palette,app.ed->copyOptions()));
     d.terrainCopySource=app.palette;d.terrainCopyEra=app.ed->era();
     app.dirty=true;
