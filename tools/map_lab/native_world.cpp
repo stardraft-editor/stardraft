@@ -29,14 +29,24 @@ loadNativeWorld(std::shared_ptr<const mapeditor::simulation::Definitions> defini
       world->addSprite(sprite.type, {sprite.x, sprite.y}, sprite.owner);
       continue;
     }
+    // Beacon markers are visual map annotations, without a blocking body.
+    if (sprite.type >= 194 && sprite.type <= 199) {
+      const auto &type = definitions->units[sprite.type];
+      world->addSprite(definitions->flingies[type.graphics].sprite,
+                       {sprite.x, sprite.y}, sprite.owner);
+      continue;
+    }
     int owner = sprite.type >= 205 && sprite.type <= 208 ? 11 : sprite.owner;
     if (owner != 11)
       continue;
     auto handle = world->createFinished(sprite.type, {sprite.x, sprite.y},
                                         owner, true, true);
-    if (auto *unit = world->get(handle))
-      unit->order = owner < 8 ? 22 : definitions->units[sprite.type].humanIdle;
-    else
+    if (auto *unit = world->get(handle)) {
+      unit->order = definitions->units[sprite.type].humanIdle;
+      // Neutral Arbiter scenery has no player army to cloak.
+      if (unit->order == 130)
+        unit->order = 23; // Passive guard, preserving the unit body and sprite.
+    } else
       throw std::runtime_error("Cannot import map sprite-unit");
   }
   for (const auto &source : document.units()) {
@@ -64,6 +74,10 @@ loadNativeWorld(std::shared_ptr<const mapeditor::simulation::Definitions> defini
           " at " + std::to_string(source.x) + "," + std::to_string(source.y));
     unit->order =
         source.owner < 8 ? 22 : definitions->units[source.type].humanIdle;
+    // Neutral Arbiters placed as map scenery have no player army to cloak.
+    // Keep their body and sprite, using the passive guard order for melee analysis.
+    if (source.owner == 11 && unit->order == 130)
+      unit->order = 23;
     if (source.validProperties & 0x10)
       world->setResources(handle, int(source.resources));
     if ((source.validState & source.state & 8) != 0)

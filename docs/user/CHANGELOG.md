@@ -21,6 +21,9 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Map
 
+- Mining Lab and Rush distance open in movable, resizable tool windows. Hide leaves the measurement running.
+- Mining Lab: compact boost rows keep each search budget, helper toggle and Search/Continue button visible.
+- Rush distance: measure one A-to-B route, pick or swap its endpoints, and toggle Player vision (off on opening).
 - The arrow keys move the selected sprites and doodads.
 - Town areas show the total minerals and gas of each town.
 - Terrain select: Isometric shows the diamonds that each shape copies.

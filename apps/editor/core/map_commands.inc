@@ -455,7 +455,7 @@ void registerMapCommands() {
 #ifdef STARDRAFT_SIMULATION  // (experimental: sdl_simulation.inc)
     addCommand(ID_SIM_MINING, "edit.simulate.mining", L"Simulate melee &mining (experimental)", "Edit/Tools", L"Ctrl+Alt+M", [] { simulateMiningCommand(); });
     addCommand(ID_SIM_RUSH, "edit.simulate.rush", L"Simulate r&ush distance (experimental)", "Edit/Tools", L"Ctrl+Alt+R", [] { simulateRushCommand(); });
-    addCommand(ID_SIM_RUSHPOINTS, "edit.simulate.rushpoints", L"Simulate rush distance between &two points\x2026 (experimental)", "Edit/Tools", L"",
+    addCommand(ID_SIM_RUSHPOINTS, "edit.simulate.rushpoints", L"Simulate rush distance between &two points\x2026 (experimental)", "", L"",
                [] { simulateRushPointsCommand(); });
     // The bar's commands (Tools > Simulation; no key of their own in the map: the bar's keys are Space and Esc)
     const std::tuple<int, const char*, const wchar_t*, const wchar_t*> bar[] = {

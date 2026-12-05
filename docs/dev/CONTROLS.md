@@ -7,6 +7,19 @@ painted to the same look by the dark-control subclass (`darkControl`), which cal
 
 The rules for the UI and its text are in PRINCIPLES.md. This file lists the controls and where each is used.
 
+## Measurement windows
+
+Tools > Simulate melee mining and Simulate rush distance open nonmodal `WindowKind::Tool` windows, using the
+existing control kit. Their native title bars move and resize them. Hide or the window close button leaves the
+measurement running and shows the compact simulation bar; Simulation settings reopens the window.
+
+- Mining Lab (`sdl_mining_panel.inc`): worker minus/plus and typed count, race dropdown, patch-label choice,
+  player-colored base checkboxes, playback and report buttons. Each compact boost row has its own budget number
+  box, Show guides checkbox, Search/Continue button, status and progress bar. A short window scrolls its content.
+- Rush distance (`sdl_rush_panel.inc`): A/B endpoint buttons, Set endpoints, Swap A / B, Player vision checkbox,
+  race dropdown, searchable unit picker, playback speed, measurement summary and report/playback buttons.
+  Player vision starts off in a fresh session; its toggle changes the view without restarting the route.
+
 ## Colors
 
 | Token | Use |

@@ -1452,10 +1452,11 @@ int main(int argc, char** argv) {
                 }
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
                 host.setSnapshotModalHook(nullptr);
-                const bool quick = sdlQuickPickTyping(), collabPop = sdlCollabPopoverOpen();
+                const bool quick = sdlQuickPickTyping(), collabPop = sdlCollabPopoverOpen(), measurement = simMeasurementWindowShown();
                 sdlFloatPaletteInputEnd(host, root);  // (host.snapshotInputEnd; the floating palette's window stays in the picture)
                 sdlQuickPickInputEnd(host, root, quick);  // (and the quick picker's)
                 sdlCollabPopoverInputEnd(host, root, collabPop);  // (and the collaborative editing session's pop-out)
+                simMeasurementInputEnd(measurement);  // (and the movable measurement windows)
             }
             if (!commandArgs.empty()) {  // the menu commands after the first frame, then a frame more
                 for (const std::string& c : commandArgs) sdlCommandShot(c);
