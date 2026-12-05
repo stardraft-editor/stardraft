@@ -414,6 +414,10 @@ CASES += [
     # have them: subtiles 0 to 8 all as often, 10 to 14 seldom (the game's rule).
     ("cmbw-rect-variants", ["--cmbw", "--histbox", "8,8,119,119", "--solid", "--key", "Q", "--type", "structure (dirt)", "--key", "Enter",
                             "--click", "255,459", "--click", "800,500:Shift"], "cmbw"),
+    # Tools > Cosmonarchy > Mod terrain mapper: a new terrain of archetype 1 on Badlands, and the mod author's terrain rules
+    # (the program's, as a file): each opens with its terrain and its canvas (CHECKS: the "isom rules:" line).
+    ("cmbw-terrain-mapper-new", ["--cmbw", "--dialog", "terrainmapper:0/+1", "--size", "1500x900"], "cmbw"),
+    ("cmbw-terrain-mapper-file", ["--cmbw", "--dialog", "terrainmapper:0@{mapperfile}", "--size", "1500x900"], "cmbw"),
     # Program options > Plugins with the mod: the Terrain rules override (on or off, its file under it)
     ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:5", "--size", "720x900"], "cmbw"),
     # The pictures of 0.8.1 (tools/shots/0.8.1.json): the Tiles list's terrain flags, a briefing text in the preview
@@ -4822,6 +4826,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "drop-sound-assets": check_drop("Imported 1 sounds"), "drop-image-assets": check_drop("Did not import atlas-16.png"),
           "check-dock": check_dock, "map-check-desktop": check_desktop, "check-bundle": check_bundle,
           "map-check-preview": check_preview, "map-check-spotlight": check_spotlight,
+          "cmbw-terrain-mapper-new": lambda o: None if re.search(r"^isom rules: Test, ", o, re.M) else "the mapper did not open the new terrain",
+          "cmbw-terrain-mapper-file": lambda o: None if re.search(r"^isom rules: (?!no terrain)[^,]+, ", o, re.M) else "the mapper did not open the mod author's rules",
           "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
           "dialog-options-tab-keyboard": check_options_tab, "dialog-options-tab-folders": check_options_tab,
           "dialog-options-tab-updates": check_options_tab, "dialog-options-tab-plugins": check_options_tab,
@@ -5814,7 +5820,16 @@ def main():
         # {maps}: the game's maps folder (Maps, or StarCraft/Maps, in the install; else the folder of --map)
         maps = next((d for d in (os.path.join(a.install or "", "Maps"), os.path.join(a.install or "", "StarCraft", "Maps"))
                      if a.install and os.path.isdir(d)), os.path.dirname(a.map or ""))
-        paths = dict(maps=maps, map=a.map or "", cmbwmap=a.cmbwmap or "", crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        # {mapperfile}: the mod author's terrain rules (src/mods/cmbw_mapper_rules.inc) as a .isom file in --out
+        mapperfile = os.path.join(a.out, "mapper_cm.isom")
+        if any("{mapperfile}" in x for x in args):
+            def write_mapper():
+                text = open(os.path.join(ROOT, "src", "mods", "cmbw_mapper_rules.inc"), encoding="ascii").read()
+                body = "".join(l for l in text.splitlines() if not l.startswith("//"))
+                with open(mapperfile, "wb") as f:
+                    f.write(bytes(int(x) for x in re.findall(r"(\d+),", body)))
+            write_once(mapperfile, write_mapper)
+        paths = dict(maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s)
 
