@@ -4970,7 +4970,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "project-form-1600-scale2": check_data_form("one column")}
 
 
-HELP_PAGES = ["index", "getting-started", "values-and-units", "keyboard-shortcuts", "trigger-checks", "units-dat", "weapons-dat", "flingy-dat",
+HELP_PAGES = ["index", "getting-started", "symmetry-copies", "values-and-units", "terrain-mirror", "area-measurement",
+              "keyboard-shortcuts", "trigger-checks", "units-dat", "weapons-dat", "flingy-dat",
               "sprites-dat", "images-dat", "upgrades-dat", "techdata-dat", "orders-dat", "sfxdata-dat", "portdata-dat", "credits"]  # (docs/help/index.md's order)
 
 

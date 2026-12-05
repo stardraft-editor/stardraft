@@ -9,6 +9,7 @@ The same pages are in the program (Help > Documentation, or F1) and on the web.
 - [Symmetry copies](symmetry-copies.md): choose copies and terrain for symmetric editing.
 - [Values and units](values-and-units.md): frames, pixels, tiles and the other units of the game's data.
 - [Create a mirrored terrain version](terrain-mirror.md): reflect selected tile artwork into the paste clipboard.
+- [Measure terrain area](area-measurement.md): the size of a part of the map, in tiles, with no change to the map.
 - [Keyboard shortcuts](keyboard-shortcuts.md): the keys of the menus, the map, the trigger editors and the lists.
 
 ## Triggers
@@ -38,5 +39,3 @@ Each page has "Send feedback about this page". Tell us when a page is not correc
 ## Credits
 
 - [Credits](credits.md): the people and the communities whose work these pages draw on, and the sources.
-
-- [Measure terrain area](area-measurement.md)
