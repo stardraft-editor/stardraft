@@ -6,6 +6,7 @@
 
 void tilesSync();  // (tiles_view.inc: the Win32 TU until it moves into the core)
 void setMode(Mode m);
+void cancelMirroredCopy();
 // setMode's host parts (shell_win32.inc; the SDL host has no docked palettes yet): the side the mode's tools are docked
 // on, with the palette's view of the mode, and the windows that the mode shows (the Map workspace's).
 void shellModeSide(Mode m);
@@ -485,6 +486,7 @@ int selectPalette(AppState& app, int value) {
 void recentPickAdd(const AppState& app, int v);  // (core/palette_items.inc: the quick picker's recent picks)
 inline bool gRecentPickHold = false;  // (a step through the palette's list, shellPaletteStep: not a pick to keep)
 void pickUnit(AppState& app, int v, bool add) {
+    cancelMirroredCopy();
     if (!app.ed || v < 0) return;
     if (!add && !gRecentPickHold) recentPickAdd(app, v);
     if (app.mode == Mode::Terrain || app.mode == Mode::Doodads || app.mode == Mode::Sprites) {
@@ -725,6 +727,7 @@ bool inSelection() {
 // To the active mode's selection: its Select tool, nothing picked, no paste following the mouse (Esc, the Select
 // button, entering a mode).
 void enterSelection() {
+    cancelMirroredCopy();
     AppState& app = appState();
     for (const StripItem& it : stripTools(app.mode)) {
         if (it.select) app.toolByMode[int(app.mode)] = it.tool;
@@ -749,6 +752,7 @@ bool collabModeLocked(int mode);  // (sdl_collab.inc)
 void setMessage(const std::wstring& m);
 void setMode(Mode m) {
     if (collabModeLocked(int(m))) return setMessage(tr(L"Collaborative editing (experimental): Map layers are not shared"));
+    cancelMirroredCopy();
     activatePanel(panelHomeOf(m));
 }
 
