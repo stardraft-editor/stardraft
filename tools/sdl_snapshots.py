@@ -1750,7 +1750,7 @@ stats
     "stackmenu": STACK_PLACE + "click 700,650:Menu11\nkey Down\nkey Enter\n",
     # The Marine stays picked (no Esc): Alt+click on the stack is the pipette (map-stack-pipette).
     # (map-palette-float: the window is at 360,114 of the main window: High Platform's row, Dock, the first tile)
-    "floatpal": "command view.floatPalette.terrain\nwait 0\nclick pal=High Platform\nkey U\nkey T\nclick 371,126\ncommand view.floatPalette.terrain\nwait 0\n"
+    "floatpal": "command view.floatPalette.terrain\nwait 0\nclick pal=High Platform\nkey U\nkey T\nclick 627,126\ncommand view.floatPalette.terrain\nwait 0\n"
                 "palette close\ncommand view.floatPalette.terrain\nwait 0\nrect on\nclick 386,412\n",
     "floatdockshot": "command view.floatPalette.terrain\nwait 0\nfloatmove 1400,120\nframe\n",
     "floatpaldock": "command view.floatPalette.terrain\nwait 0\ncommand view.floatPalette.terrain\nwait 0\n",
@@ -4569,7 +4569,7 @@ def check_palette_float(output):
     """Floating: the window, a pick in it (High Platform, the brush), U and T from it, Dock, the close button, Rectangle
     mode's tiles in it and a tile picked there."""
     s = palette_steps(output)
-    want = ["wait 0", "click pal=High Platform", "key U", "key T", "click 371,126", "wait 0", "palette close", "wait 0", "rect on", "click 386,412"]
+    want = ["wait 0", "click pal=High Platform", "key U", "key T", "click 627,126", "wait 0", "palette close", "wait 0", "rect on", "click 386,412"]
     got = [d["input"] for d in s]
     if got != want:
         return f"the inputs are {got}, not {want}"
