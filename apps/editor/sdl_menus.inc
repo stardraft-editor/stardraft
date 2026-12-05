@@ -304,6 +304,7 @@ bool sdlRuns(int id) {
     case ID_DOODAD_FIT:
     case ID_DOODAD_NEAREST:
     case ID_DOODAD_ANYWHERE:
+    case ID_DOODAD_KEEP:
     case ID_GRID_CUSTOM:
     case ID_VIEW_TOWNS:  // View > Show town areas, and the other pathing overlays (core/path_overlay.inc)
     case ID_VIEW_WALK:

@@ -1029,11 +1029,11 @@ static void rampsStay(const GameData& data, const fs::path& install) {
     }
     std::printf("      %d strokes next to doodads: %d doodads went (%d with the ISOM of their tiles as before), %d stayed (%d "
                 "with another terrain at their tiles' corners)\n", tries, went, wentSame, stayed, stayedChanged);
-    CHECK(tries > 100 && went > 0 && wentSame == 0, "ramps: a stroke near doodads removes only those whose terrain it changed");
-    CHECK(stayedChanged == 0, "ramps: a stroke that changes the terrain type at a doodad's tiles removes it");
-    // Over it, with another terrain: the ramp goes, its tiles too.
+    // Doodads have priority over terrain edits: none goes, also where the stroke changed the terrain at its tiles.
+    CHECK(tries > 100 && went == 0, "ramps: a stroke near doodads removes none of them");
+    // Over it, with another terrain: the ramp and its tiles stay (the new terrain goes under them).
     e.paintBrush(ramp.x, ramp.y, side != center ? side : uint16_t(center == 1 ? 2 : 1), Brush{Brush::Diamond, 2.0f});
-    CHECK(!has(), "ramps: another terrain painted over a ramp removes it");
+    CHECK(has() && shown(), "ramps: another terrain painted over a ramp keeps it and its tiles");
 }
 
 // An ellipse's outline (180 lines, as Terrain's Ellipse tool gives them): paintTerrainPath paints it in one pass, with
@@ -1823,16 +1823,39 @@ int main(int argc, char** argv) {
         CHECK(ed.terrain().tiles[k] == under.tiles[k], "its tiles give way to the terrain beneath");
         ed.undo();
         CHECK(ed.doodads().size() == dd && ed.sprites().size() == sp && ed.doodadAt(hx, hy) == int(dd) - 1, "undo brings it back");
+        {  // A map whose TILE has the doodads' tiles too (another editor's): a deleted doodad's place gets the ISOM's tiles.
+            Chk other = ed.chk();
+            if (const Section* m = other.find("MTXM")) other.set("TILE", m->data);
+            Editor o(data);
+            std::string oerr;
+            if (o.openChk(other, oerr) && o.canPaintTerrain()) {
+                const int i = o.doodadAt(hx, hy);
+                const uint16_t was = o.terrain().tiles[k];
+                CHECK(i >= 0 && o.deleteDoodad(i) && o.terrain().tiles[k] != was && o.terrain().tiles[k] != 0 &&
+                          (o.terrain().tiles[k] >> 4) != (was >> 4) && readTerrain(o.chk(), "TILE").tiles[k] == o.terrain().tiles[k],
+                      "a doodad deleted where TILE has its tiles too: the ISOM's terrain there (no doodad tiles, no null tiles)");
+            }
+        }
         if (ed.canPaintTerrain()) {
             const IsomTerrainTable* table = IsomTerrainTable::forEra(ed.era());
             uint16_t other = 1;
             while (other < 64 && (!table->isTerrain(other) || other == ed.terrainAt(hx, hy))) ++other;
             ed.takeDoodadsRemovedByTerrain();
+            const uint16_t mtxmBefore = ed.terrain().tiles[k];
             ed.paintTerrain(hx, hy, other, 3);
-            // (The brush may cover the map's own doodads nearby too: each one painted over goes.)
-            const int removed = ed.takeDoodadsRemovedByTerrain();
-            CHECK(removed >= 1 && ed.doodads().size() == dd - size_t(removed) && ed.doodadAt(hx, hy) < 0, "painting terrain over a doodad removes it");
+            // Doodads have priority over terrain edits: the doodad and its tiles stay, the new terrain goes under it.
+            CHECK(ed.takeDoodadsRemovedByTerrain() == 0 && ed.doodads().size() == dd && ed.doodadAt(hx, hy) == int(dd) - 1 &&
+                      ed.terrain().tiles[k] == mtxmBefore,
+                  "painting terrain over a doodad keeps it and its tiles");
             ed.undo();
+            CHECK(ed.doodads().size() == dd, "and undo keeps it");
+            ed.setKeepDoodads(false);  // (Options > Doodads > Keep doodads under painted terrain: off)
+            ed.paintTerrain(hx, hy, other, 3);
+            const int removed = ed.takeDoodadsRemovedByTerrain();
+            CHECK(removed >= 1 && ed.doodads().size() == dd - size_t(removed) && ed.doodadAt(hx, hy) < 0,
+                  "with Keep doodads off, painting terrain over a doodad removes it");
+            ed.undo();
+            ed.setKeepDoodads(true);
             CHECK(ed.doodads().size() == dd, "and undo restores it");
         }
     }

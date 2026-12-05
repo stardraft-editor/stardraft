@@ -351,7 +351,7 @@ public:
     };
     // modTiles: on a mod's tileset, the mod's pieces of a border go in as the isometric brush puts them
     // (sprinkleModTiles; tiles of one terrain alone stay the game's), for a brush of a terrain's tiles (Terrain's Rectangle).
-    int placeTileValues(const std::vector<TileAt>& cells, bool modTiles = false);
+    int placeTileValues(const std::vector<TileAt>& cells, bool modTiles = false, bool keepDoodads = false);
     // The tile clipboard (Rectangle mode): the tiles of a rectangle (inclusive, in tiles) as they are.
     // (shape: the tiles whose middle is in it; the others are not pasted)
     bool copyTiles(int tx0, int ty0, int tx1, int ty1, SelectShape shape = SelectShape::Rect);
@@ -457,6 +457,10 @@ public:
     bool resourceDistance() const { return resourceDistance_; }
     // More than one start location for each player (the default value; the editor's Program options set it, off there).
     // Off: placing a start location for a player that has one moves that one to the new spot, as StarEdit does.
+    // Options > Doodads > Keep doodads under painted terrain: a terrain brush (Isometric, Rectangle) keeps the doodads
+    // it paints over, with their tiles (off: it removes them, as StarEdit does).
+    void setKeepDoodads(bool keep) { keepDoodads_ = keep; }
+    bool keepDoodads() const { return keepDoodads_; }
     void setManyStartLocations(bool many) { manyStartLocations_ = many; }
     bool manyStartLocations() const { return manyStartLocations_; }
     bool allowIllegalUnits() const { return allowIllegalUnits_; }
@@ -651,10 +655,6 @@ public:
     bool deleteDoodad(int index);
     // Doodads removed because terrain was painted over them, since the last call.
     int takeDoodadsRemovedByTerrain() { return std::exchange(doodadsRemovedByTerrain_, 0); }
-    // Does the terrain under doodad `d` (TILE, else MTXM: `now`) still fit it? Where it needs a tile group (dddata.bin),
-    // that group or another variant of the same piece; where it needs none, the piece that was there `before`. A
-    // terrain edit removes a doodad only when this is false after it (as StarEdit does).
-    bool doodadTerrainHolds(const Doodad& d, const TerrainLayer& now, const TerrainLayer& before) const;
     // Does a doodad at this origin overlap an existing doodad's footprint?
     bool doodadOverlaps(const DoodadType& t, int tileX, int tileY) const;
     // Scattered doodads (Spray, Decorate) only where they belong: besides doodadFits, the cells that need no tile group
@@ -1191,13 +1191,15 @@ private:
     bool allowStacking_ = false;
     bool resourceDistance_ = true;
     bool manyStartLocations_ = true;
+    bool keepDoodads_ = true;
     int doodadsRemovedByTerrain_ = 0;
     // Per doodad: are all its tiles still in MTXM?
     std::vector<uint8_t> doodadsIntact() const;
-    // Doodads intact before an edit whose tiles it replaced are removed (as StarEdit does). With `tileBefore` (an
-    // edit of the isometric terrain: TILE, else MTXM, before it): a doodad stays, with its tiles, while the terrain
-    // under it still fits it (doodadTerrainHolds); only a doodad whose terrain the edit changed goes.
-    int pruneDoodads(const std::vector<uint8_t>& intactBefore, const TerrainLayer* tileBefore = nullptr);
+    // Doodads intact before an edit whose tiles it replaced: with `keep` (a terrain brush: Isometric, Rectangle, and
+    // keepDoodads) each stays and its tiles go back over the new terrain (TILE keeps the new terrain under it: deleting
+    // the doodad shows it; feedback: doodads have priority over terrain edits); else (a tile placed: Tile, Custom) it is
+    // removed.
+    int pruneDoodads(const std::vector<uint8_t>& intactBefore, bool keep);
     // The tiles of rects that the corners touch and that the ISOM does not give (tiles placed in Rectangle mode, null
     // tiles) are made again from the ISOM on the next store (GitHub #143).
     void markPlacedTilesDirty(const std::vector<CornerValue>& corners);

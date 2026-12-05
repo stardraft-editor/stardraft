@@ -111,6 +111,7 @@ void showActive() {
     app.ed->setAllowIllegalUnits(app.allowIllegalUnits);
     app.ed->setAllowStacking(app.allowStacking);
     app.ed->setResourceDistance(app.resourceDistance);
+    app.ed->setKeepDoodads(app.keepDoodads);
     app.ed->setManyStartLocations(manyStartLocations());
     setBuildingSnap(app.snapBuildings);  // Options > Units > Snap buildings to tile edges
     app.terrainRev = 0;

@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <memory>
 #include <vector>
 
@@ -79,6 +80,11 @@ struct Doodad {
     uint8_t disabled = 0;
     bool noOverlay = false;  // (not in DD2; map layers, Editor::layerDoodads: its overlay sprite was removed, and stays out)
 };
+// The tile of a doodad's top left tile, for a doodad of `width` x `height` tiles: where its tiles are in MTXM. A doodad
+// off the tile grid (another editor's) has its box there too, on the grid, as its tiles are.
+inline std::pair<int, int> doodadTileOrigin(const Doodad& d, int width, int height) {
+    return {(int(d.x) - width * 16) / 32, (int(d.y) - height * 16) / 32};
+}
 
 // A map sprite's id and kind as one number (a unit's: + 0x10000).
 inline uint32_t mapSpriteKey(const MapSprite& s) { return s.id | ((s.flags & SpriteFlag::DrawAsSprite) ? 0u : 0x10000u); }

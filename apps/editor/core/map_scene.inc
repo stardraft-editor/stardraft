@@ -971,8 +971,10 @@ render::Scene buildScene() {
             for (int i : app.selDoodads)
                 if (i >= 0 && i < int(ed.doodads().size())) {
                     const Doodad& sd = ed.doodads()[size_t(i)];
-                    if (const DoodadType* t = ed.doodadTypes().find(sd.id))
-                        outline(s, {sd.x - t->width * 16, sd.y - t->height * 16, sd.x + t->width * 16, sd.y + t->height * 16}, 0x40FF40FFu, 2);
+                    if (const DoodadType* t = ed.doodadTypes().find(sd.id)) {
+                        const auto [tx, ty] = doodadTileOrigin(sd, t->width, t->height);  // (on the tile grid, as its tiles)
+                        outline(s, {tx * 32, ty * 32, (tx + t->width) * 32, (ty + t->height) * 32}, 0x40FF40FFu, 2);
+                    }
                 }
         }
         return s;
@@ -1084,8 +1086,10 @@ render::Scene buildScene() {
         for (int i : app.selDoodads)
             if (i >= 0 && i < int(ed.doodads().size())) {
                 const Doodad& sd = ed.doodads()[size_t(i)];
-                if (const DoodadType* t = ed.doodadTypes().find(sd.id))
-                    outline(s, {sd.x - t->width * 16, sd.y - t->height * 16, sd.x + t->width * 16, sd.y + t->height * 16}, 0x40FF40FFu, 2);
+                if (const DoodadType* t = ed.doodadTypes().find(sd.id)) {
+                    const auto [tx, ty] = doodadTileOrigin(sd, t->width, t->height);  // (on the tile grid, as its tiles)
+                    outline(s, {tx * 32, ty * 32, (tx + t->width) * 32, (ty + t->height) * 32}, 0x40FF40FFu, 2);
+                }
                 if (app.drag == Drag::MoveDoodad && app.dragMoved) ghost(sd.id, int(sd.x) + int(wx - app.dragWX), int(sd.y) + int(wy - app.dragWY), true);
             }
         if (app.pastingItems)

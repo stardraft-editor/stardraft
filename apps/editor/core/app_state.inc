@@ -73,6 +73,7 @@ struct AppState {
     float lastValidDX = 0, lastValidDY = 0;  // offset of that spot from where the drag started
     bool correction = false, doodadCheck = true, showLocations = false;  // units: Place only where it fits (the default)
     bool doodadNearest = false;  // Options > Doodads > Move to the nearest place where it fits (with doodadCheck)
+    bool keepDoodads = true;  // Options > Doodads > Keep doodads under painted terrain (Editor::setKeepDoodads)
     bool showGrid = false;
     // View > In-game view (experimental): the part of the map that the game shows at one time (640 x 480 pixels with SD graphics, 853 x 480 with HD) at the
     // view's middle; the rest of the view is black (GitHub feedback #264). Not saved.

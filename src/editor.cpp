@@ -952,7 +952,7 @@ void Editor::paintTerrain(int px, int py, uint16_t terrain, int brushSize) {
         isom_.store(chk_, err);
         if (!tileset_.groupTerrains.empty()) sprinkleModTiles(before);
         commit(true);
-        pruneDoodads(intact, &before);
+        pruneDoodads(intact, true);
         pruneUnits(watch);
     }
     if (own) endTerrainStroke();
@@ -1349,6 +1349,8 @@ void Editor::pruneUnits(const std::vector<int>& wasPlaceable) {
 void Editor::removeDoodads(const std::vector<int>& indices) {
     if (indices.empty()) return;
     TerrainLayer mtxm = readTerrain(chk_, "MTXM"), tile = readTerrain(chk_, "TILE");
+    const bool hasTile = chk_.has("TILE");
+    std::vector<size_t> fromIsom;  // (tiles with no terrain of their own under the doodad: the ISOM's)
     std::vector<int> order = indices;
     std::sort(order.rbegin(), order.rend());
     for (int i : order) {
@@ -1356,13 +1358,17 @@ void Editor::removeDoodads(const std::vector<int>& indices) {
         const Doodad d = doodads_[size_t(i)];
         if (const DoodadType* t = doodadTypes_.find(d.id)) {
             const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
-            // Its tiles give way to the terrain underneath (TILE keeps it).
+            // Its tiles give way to the terrain underneath (TILE keeps it). A map whose TILE has the doodad's tiles too
+            // (another editor wrote them there) or has no TILE: the ISOM's tiles (feedback: a deleted doodad left its
+            // tiles, or null tiles, and other editors showed them).
             for (int r = 0; r < t->height; ++r)
                 for (int c = 0; c < t->width; ++c) {
                     const int x = tx + c, y = ty + r;
                     if (x < 0 || y < 0 || x >= width_ || y >= height_) continue;
                     const size_t k = size_t(y) * width_ + x;
-                    if ((mtxm.tiles[k] >> 4) == t->firstGroup + r && k < tile.tiles.size()) mtxm.tiles[k] = tile.tiles[k];
+                    if ((mtxm.tiles[k] >> 4) != t->firstGroup + r || k >= tile.tiles.size()) continue;
+                    if (hasTile && (tile.tiles[k] >> 4) != t->firstGroup + r) mtxm.tiles[k] = tile.tiles[k];
+                    else fromIsom.push_back(k);
                 }
             // Its overlay sprite: same sprite at the same spot.
             if (t->overlaySprite)
@@ -1373,6 +1379,25 @@ void Editor::removeDoodads(const std::vector<int>& indices) {
                     }
         }
         doodads_.erase(doodads_.begin() + i);
+    }
+    if (!fromIsom.empty() && isomOk_) {  // (on a copy: the map's ISOM and its other tiles stay as they are)
+        Chk scratch = chk_;
+        IsomGrid grid = isom_;
+        for (size_t k : fromIsom) grid.markRectDirty(int(k % size_t(width_)) / 2, int(k / size_t(width_)));
+        std::string err;
+        if (grid.store(scratch, err)) {
+            const TerrainLayer made = readTerrain(scratch, "TILE");
+            for (size_t k : fromIsom)
+                if (k < made.tiles.size() && made.tiles[k]) {
+                    mtxm.tiles[k] = made.tiles[k];
+                    if (hasTile) tile.tiles[k] = made.tiles[k];
+                }
+            if (hasTile) {
+                Bytes t;
+                for (uint16_t v : tile.tiles) appendU16(t, v);
+                chk_.set("TILE", std::move(t));
+            }
+        }
     }
     Bytes packed;
     for (uint16_t v : mtxm.tiles) appendU16(packed, v);
@@ -1403,38 +1428,13 @@ std::vector<uint8_t> Editor::doodadsIntact() const {
     return out;
 }
 
-bool Editor::doodadTerrainHolds(const Doodad& d, const TerrainLayer& now, const TerrainLayer& before) const {
-    const DoodadType* t = doodadTypes_.find(d.id);
-    if (!t) return true;
-    const DoodadGroundInfo* gi = t->ground.get();
-    auto samePiece = [&](size_t a, size_t b) { return a == b || (gi && a < gi->piece.size() && b < gi->piece.size() && gi->piece[a] == gi->piece[b]); };
-    const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
-    for (int r = 0; r < t->height; ++r) {
-        const size_t g = size_t(t->firstGroup) + r;
-        if (g >= tileset_.groups.size()) break;
-        for (int c = 0; c < t->width; ++c) {
-            const int x = tx + c, y = ty + r;
-            if (!tileset_.groups[g].megatiles[size_t(c)] || x < 0 || y < 0 || x >= width_ || y >= height_) continue;
-            const size_t k = size_t(y) * width_ + x;
-            if (k >= now.tiles.size() || k >= before.tiles.size()) continue;
-            const size_t cell = size_t(r) * t->width + c;
-            // (the top row of a taller doodad: as a cell that needs nothing, as doodadFits does not check it)
-            const uint16_t need = cell < t->required.size() && (r > 0 || t->height == 1) ? t->required[cell] : 0;
-            const size_t under = now.tiles[k] >> 4;
-            if (need ? !samePiece(under, need) : !samePiece(under, size_t(before.tiles[k] >> 4))) return false;
-        }
-    }
-    return true;
-}
-
-int Editor::pruneDoodads(const std::vector<uint8_t>& intactBefore, const TerrainLayer* tileBefore) {
+int Editor::pruneDoodads(const std::vector<uint8_t>& intactBefore, bool keep) {
     const std::vector<uint8_t> now = doodadsIntact();
     std::vector<int> gone, back;
-    const TerrainLayer tileNow = tileBefore ? readTerrain(chk_, chk_.has("TILE") ? "TILE" : "MTXM") : TerrainLayer{};
     for (size_t i = 0; i < now.size() && i < intactBefore.size(); ++i)
-        if (intactBefore[i] && !now[i]) (tileBefore && doodadTerrainHolds(doodads_[i], tileNow, *tileBefore) ? back : gone).push_back(int(i));
+        if (intactBefore[i] && !now[i]) (keep && keepDoodads_ ? back : gone).push_back(int(i));
     if (gone.empty() && back.empty()) return 0;
-    if (!back.empty()) {  // the terrain under them still fits: their tiles go back over the new terrain
+    if (!back.empty()) {  // their tiles go back over the new terrain
         TerrainLayer mtxm = readTerrain(chk_, "MTXM");
         for (int i : back) {
             const Doodad& d = doodads_[size_t(i)];
@@ -1465,7 +1465,8 @@ int Editor::doodadAt(int x, int y) const {
         const Doodad& d = doodads_[size_t(i)];
         const DoodadType* t = doodadTypes_.find(d.id);
         if (!t) continue;
-        const int left = int(d.x) - t->width * 16, top = int(d.y) - t->height * 16;
+        const auto [tx, ty] = doodadTileOrigin(d, t->width, t->height);
+        const int left = tx * 32, top = ty * 32;
         if (x < left || y < top || x >= left + t->width * 32 || y >= top + t->height * 32) continue;
         // Only where the doodad has a tile (big doodads have holes).
         const size_t g = size_t(t->firstGroup) + size_t((y - top) / 32);
@@ -1868,8 +1869,8 @@ bool Editor::applyCore(const std::function<bool()>& paint, const std::function<b
     restoreProtected(kept);
     if (!isom_.load(chk_, err)) isomOk_ = false;  // (the core writes a full ISOM: this does not fail)
     commit(true);
-    // The core does not check doodads: a doodad stays, with its tiles, while the terrain under it still fits it.
-    pruneDoodads(intact, &before);
+    // The core does not check doodads: a doodad stays, with its tiles, over the new terrain.
+    pruneDoodads(intact, true);
     pruneUnits(watch);
     return true;
 }
@@ -1901,15 +1902,12 @@ void Editor::sprinkleModTiles(const TerrainLayer& before) {
     const auto& pieces = tables.pieces;
     if (pieces.empty()) return;
     TerrainLayer tile = readTerrain(chk_, "TILE"), mtxm = readTerrain(chk_, "MTXM");
-    // The doodads' tiles stay as they are (the core writes MTXM too: a mod tile there would take the doodad away). A
-    // doodad that the edit takes away (pruneDoodads: the terrain under it no longer fits) leaves its place to the mod's
-    // tiles as any other.
+    // The doodads' tiles stay as they are (the core writes MTXM too: a mod tile there would take the doodad away).
     std::vector<uint8_t> underDoodad(size_t(width_) * height_, 0);
     for (const Doodad& d : doodads_)
         if (const DoodadType* t = doodadTypes_.find(d.id)) {
             const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
-            const bool kept = doodadTerrainHolds(d, tile, before);
-            for (int r = 0; r < t->height && kept; ++r)
+            for (int r = 0; r < t->height; ++r)
                 for (int c = 0; c < t->width; ++c)
                     if (tx + c >= 0 && ty + r >= 0 && tx + c < width_ && ty + r < height_) underDoodad[size_t(ty + r) * width_ + tx + c] = 1;
         }
@@ -2129,7 +2127,7 @@ bool Editor::applyOld(const std::vector<CornerValue>& corners, int x0, int y0, i
     if (!tileset_.groupTerrains.empty()) sprinkleModTiles(before);
     restoreProtected(kept);
     commit(true);
-    pruneDoodads(intact, &before);
+    pruneDoodads(intact, true);
     pruneUnits(watch);
     return true;
 }
@@ -2502,7 +2500,7 @@ int Editor::placeTileCells(const std::vector<std::pair<int, int>>& cells, uint16
     return placeTileValues(v);
 }
 
-int Editor::placeTileValues(const std::vector<TileAt>& cells, bool modTiles) {
+int Editor::placeTileValues(const std::vector<TileAt>& cells, bool modTiles, bool keepDoodads) {
     if (!open_) return 0;
     TerrainLayer mtxm = readTerrain(chk_, "MTXM"), tile = readTerrain(chk_, "TILE");
     if (!chk_.has("TILE")) tile = mtxm;  // a map without StarEdit's copy gets one
@@ -2539,7 +2537,7 @@ int Editor::placeTileValues(const std::vector<TileAt>& cells, bool modTiles) {
     chk_.set("TILE", pack(tile));
     if (modTiles && !tileset_.groupTerrains.empty()) sprinkleModTiles(before);
     commit(true);
-    pruneDoodads(intact);
+    pruneDoodads(intact, keepDoodads);
     pruneUnits(watch);
     return changed;
 }
@@ -2820,7 +2818,7 @@ int Editor::applyDabs(const std::vector<std::vector<CornerValue>>& dabs) {
     if (!tileset_.groupTerrains.empty()) sprinkleModTiles(before);
     restoreProtected(kept);
     commit(true);
-    pruneDoodads(intact, &before);
+    pruneDoodads(intact, true);
     pruneUnits(watch);
     return changed;
 }

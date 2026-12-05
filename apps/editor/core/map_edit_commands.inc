@@ -684,6 +684,13 @@ bool commandMapEdit(AppState& app, int id) {
         shellForgetAnims();  // (the animations keep the direction they started with)
         setMessage(app.randomFacing ? L"Units get a random direction when placed" : L"Units face down and right");
         break;
+    case ID_DOODAD_KEEP:
+        app.keepDoodads = !app.keepDoodads;
+        for (auto& d : gDocs)
+            if (d.ed) d.ed->setKeepDoodads(app.keepDoodads);
+        if (app.ed) app.ed->setKeepDoodads(app.keepDoodads);
+        setMessage(app.keepDoodads ? L"Doodads stay when you paint terrain over them" : L"Terrain painted over doodads removes them");
+        break;
     case ID_OPT_RESDIST:
         app.resourceDistance = !app.resourceDistance;
         for (auto& d : gDocs)
@@ -806,6 +813,7 @@ int mapMenuCheck(int id) {
     case ID_DOODAD_ANYWHERE: return !app.doodadCheck;
     case ID_OPT_STACK: return app.allowStacking;
     case ID_OPT_RESDIST: return app.resourceDistance;
+    case ID_DOODAD_KEEP: return app.keepDoodads;
     case ID_OPT_RANDOMFACING: return app.randomFacing;
     case ID_OPT_MANYSTARTS: {
         bool manyStartLocations();  // (views_tabs.inc)

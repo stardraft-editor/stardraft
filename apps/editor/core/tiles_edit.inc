@@ -300,7 +300,16 @@ std::vector<Editor::TileAt> tilesMirrored(const std::vector<Editor::TileAt>& cel
     out.insert(out.end(), more.begin(), more.end());
     return out;
 }
-// Rectangle's mirrors and turns: the same with rects of 2 x 1 tiles as the cells; a rect keeps its two tiles in their order.
+const std::vector<std::array<uint16_t, 2>>& solidGroupTerrains();
+// The terrain of a Rectangle tile (its group's; none: the one selected in the list), for a copy that goes to the other
+// side of its rect: that side's tile of the same terrain (Fill with several terrains: each tile's own).
+int solidTerrainOf(uint16_t value) {
+    const auto& gt = solidGroupTerrains();
+    const size_t g = value >> 4;
+    return g < gt.size() && gt[g][0] ? int(gt[g][0]) : appState().palette;
+}
+// Rectangle's mirrors and turns: the same with rects of 2 x 1 tiles as the cells; a rect keeps its two tiles in their order
+// (a rect with one tile in the stroke: that tile as Tile's cells).
 std::vector<Editor::TileAt> solidMirrored(const std::vector<Editor::TileAt>& cells) {
     const Editor& ed = *appState().ed;
     if (!ed.mirrors() && ed.turns() == 1 && !ed.copyOptions().opposite) return cells;
@@ -322,10 +331,13 @@ std::vector<Editor::TileAt> solidMirrored(const std::vector<Editor::TileAt>& cel
         };
         std::map<std::pair<int, int>, Target> targets; // y/x order keeps the tile above ready for solid stacking.
         for (const auto& c : cells)
-            for (const auto& p : ed.symmetryTargets((c.x & ~1) * 32 + 32, c.y * 32 + 16)) {
-                const int x = 2 * int(std::floor(p.x / 64.0)) + (c.x & 1), y = int(std::floor(p.y / 32.0));
+            for (const auto& p : ed.symmetryTargets(c.x * 32 + 16, c.y * 32 + 16)) {
+                // (the tile's own mirror image: a tile that goes to the other side of its rect takes that side's tile of
+                // the selected terrain)
+                const int x = int(std::floor(p.x / 32.0)), y = int(std::floor(p.y / 32.0));
+                const int terrain = p.terrain < 0 && (x & 1) != (c.x & 1) ? solidTerrainOf(c.value) : p.terrain;
                 if (x >= 0 && y >= 0 && x < ed.width() && y < ed.height() && taken.insert({x, y}).second)
-                    targets[{y, x}] = {p.terrain, c.value};
+                    targets[{y, x}] = {terrain, c.value};
             }
         std::map<std::tuple<int, int, int>, std::array<uint16_t, 2>> rects;
         for (const auto& [position, target] : targets) {
@@ -355,10 +367,37 @@ std::vector<Editor::TileAt> solidMirrored(const std::vector<Editor::TileAt>& cel
         if (added) pairValue.push_back({-1, -1}), rects.push_back({c.x >> 1, c.y, uint16_t(it->second)});
         pairValue[it->second][size_t(c.x & 1)] = c.value;
     }
+    // A rect with only one of its tiles in the stroke (a brush of an odd width): that tile's copies go where its mirror
+    // images are (as Tile's cells), each its terrain's tile for its side of its rect. As a rect, a mirror's copy
+    // was a tile off (feedback: Rectangle, width 1, left and right).
+    std::vector<Editor::TileAt> halves;
+    std::erase_if(rects, [&](const Editor::TileAt& r) {
+        const auto& v = pairValue[r.value];
+        if (v[0] >= 0 && v[1] >= 0) return false;
+        const int b = v[0] >= 0 ? 0 : 1;
+        halves.push_back({2 * r.x + b, r.y, uint16_t(v[size_t(b)])});
+        return true;
+    });
     std::vector<Editor::TileAt> out = cells;
+    std::set<std::pair<int, int>> taken;
+    for (const auto& c : cells) taken.insert({c.x, c.y});
     for (const auto& r : ed.symmetryCells(rects, 64, 32, (ed.width() + 1) / 2, ed.height(), rotateBrushOn(), Editor::SymmetryCell::TilePair))
         for (int b = 0; b < 2; ++b)
-            if (const int v = pairValue[r.value][size_t(b)]; v >= 0 && 2 * r.x + b < ed.width()) out.push_back({2 * r.x + b, r.y, uint16_t(v)});
+            if (const int v = pairValue[r.value][size_t(b)]; v >= 0 && 2 * r.x + b < ed.width() && taken.insert({2 * r.x + b, r.y}).second)
+                out.push_back({2 * r.x + b, r.y, uint16_t(v)});
+    if (!halves.empty()) {
+        TerrainLayer work = ed.terrain();
+        for (const auto& c : out) work.tiles[size_t(c.y) * work.width + c.x] = c.value;
+        for (const auto& c : ed.symmetryCells(halves, 32, 32, ed.width(), ed.height(), rotateBrushOn(), Editor::SymmetryCell::Tile)) {
+            if (!taken.insert({c.x, c.y}).second) continue;
+            uint16_t value = c.value, left = 0, right = 0;
+            const auto seed = uint32_t(c.x / 2 * 73856093u) ^ uint32_t(c.y * 19349663u);
+            if (const int terrain = solidTerrainOf(c.value); terrain > 0 && solidRectTiles(ed.tileset(), uint16_t(terrain), work, c.x / 2, c.y, seed, left, right))
+                value = c.x & 1 ? right : left;
+            work.tiles[size_t(c.y) * work.width + c.x] = value;
+            out.push_back({c.x, c.y, value});
+        }
+    }
     return out;
 }
 // (Rectangle with a game terrain: on a mod's tileset, the mod's own tiles of that terrain too, as the isometric brush puts
@@ -390,7 +429,8 @@ int tilesPut(const std::vector<Editor::TileAt>& cells) {
     Editor& ed = *appState().ed;
     if (!gTiles->solid) return ed.placeTileValues(tilesMasked(tilesMirrored(cells)));
     const Tileset::ModTerrain* m = ed.tileset().modTerrain(uint16_t(std::max(0, appState().palette)));
-    return ed.placeTileValues(tilesMasked(solidMirrored(cells)), !m || !m->fill);  // (no fill of its own: its stand-in's tiles, as a game terrain's)
+    // (no fill of its own: its stand-in's tiles, as a game terrain's; the doodads stay over the terrain, as Isometric's)
+    return ed.placeTileValues(tilesMasked(solidMirrored(cells)), !m || !m->fill, true);
 }
 int tilesPutCells(const std::vector<std::pair<int, int>>& cells, uint16_t value) {
     std::vector<Editor::TileAt> v;
