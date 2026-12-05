@@ -235,6 +235,96 @@ static void paintedPlateaus(const GameData& data, const char* shots) {
     }
 }
 
+// The blocks of the borders that map makers asked for, as the Ramp brush paints them (planRamps): Twilight's Cliff (Dirt
+// / High Dirt) and High Basilica (High Crushed Rock / High Basilica), and Ice's Snow and Ice passages (the doodads of its
+// group Ice: Snow and Ice are one level, their border has no way over it), round Ice in Snow and round Snow in Ice. On a
+// plateau of the second ground on the first (a square and a diamond), a stroke along each edge gives a ramp of that
+// block in the edge's facing, 1 and 2 slopes wide, with a way over it from the first ground onto the second. shots: the
+// maps (before the ramps and with the ramps of 2 slopes), for pictures.
+static void askedBorders(const GameData& data, const char* shots) {
+    struct Set {
+        uint16_t era;
+        const char *tileset, *tag, *block;
+        const char *low, *high;
+    };
+    for (const Set& set : {Set{7, "twilight", "cliff", "Cliff", "Dirt", "High Dirt"},
+                           Set{7, "twilight", "high_basilica", "High Basilica", "High Crushed Rock", "High Basilica"},
+                           Set{6, "ice", "ice_in_snow", "Ice", "Snow", "Ice"}, Set{6, "ice", "snow_in_ice", "Ice", "Ice", "Snow"}}) {
+        std::map<int, int> kits;  // facing: the block's kit
+        for (const int k : rampKitsOf(set.era))
+            if (std::string(rampKitGroup(k)) == set.block) kits[rampKitFacing(k)] = k;
+        const std::string name = std::string(set.tileset) + " " + set.block + " (" + set.low + " / " + set.high + ")";
+        check(kits.size() == size_t(kRampFacings), name + ": the brush has its ramps in all facings (" + std::to_string(kits.size()) + ")");
+        for (const Brush::Shape shape : {Brush::Square, Brush::Diamond})
+            for (int slopes = 1; slopes <= 2; ++slopes) {
+                Editor all(data);  // (the picture: every edge's ramp)
+                std::string err;
+                std::set<int> done;
+                for (const auto& [f, k] : kits) {
+                    if ((f % 2 == 0) != (shape == Brush::Square)) continue;
+                    Editor ed(data);
+                    if (!ed.newMap(96, 96, set.era, 1, err)) {
+                        check(false, "new map: " + err);
+                        return;
+                    }
+                    uint16_t lo = 0, hi = 0;
+                    for (uint16_t id = 1; id < 64; ++id) {
+                        if (ed.terrainName(id) == set.low) lo = id;
+                        if (ed.terrainName(id) == set.high) hi = id;
+                    }
+                    Brush b;
+                    b.shape = shape, b.size = shape == Brush::Square ? 14 : 16;
+                    ed.newMap(96, 96, set.era, lo, err);
+                    ed.paintBrush(48 * 32, 48 * 32, hi, b);
+                    if (all.width() == 0) {
+                        all.newMap(96, 96, set.era, lo, err), all.paintBrush(48 * 32, 48 * 32, hi, b);
+                        if (shots && slopes == 2)  // (the plateau with no ramps)
+                            all.save(std::filesystem::path(shots) / (std::string(set.tileset) + "_" + set.tag + (shape == Brush::Square ? "_square" : "_diamond") + "_before.scm"),
+                                     err);
+                    }
+                    // the place of the block's ramp nearest the middle of the plateau's edge
+                    const std::pair<int, int> top{48 * 32, 48 * 32};
+                    int bx = -1, by = 0;
+                    double bd = 1e18;
+                    for (int ay = 0; ay < ed.height(); ++ay)
+                        for (int ax = 0; ax < ed.width(); ++ax)
+                            if (rampKitFits(ed, k, slopes, ax, ay)) {
+                                const auto m = middleOf(rampKitTiles(k, slopes, ax, ay));
+                                if (const double d = std::hypot(m.first - top.first, m.second - top.second); d < bd) bd = d, bx = ax, by = ay;
+                            }
+                    const std::string what = name + (shape == Brush::Square ? " square" : " diamond") + " plateau " +
+                                             rampFacingName(f) + " ramp of " + std::to_string(slopes) + " slopes";
+                    if (bx < 0) {
+                        check(false, what + ": a place on the edge");
+                        continue;
+                    }
+                    // a stroke of the brush (size 1) along the pieces' middles
+                    std::vector<std::pair<int, int>> stroke;
+                    for (const RampPiece& p : rampKitPieces(k, slopes, bx, by)) {
+                        const auto [w, h] = rampKitPieceSize(k, p.kind);
+                        stroke.push_back({p.x * 32 + w * 16, p.y * 32 + h * 16});
+                    }
+                    const std::vector<RampPlan> ramps = planRamps(ed, rampBrushStroke(stroke, 1.0f));
+                    const bool one = ramps.size() == 1;
+                    check(one && std::string(rampKitGroup(ramps[0].kit)) == set.block && ramps[0].facing == f && ramps[0].slopes == slopes,
+                          what + ": the stroke's ramp (got " + std::to_string(ramps.size()) + (one ? std::string(", ") + rampKitGroup(ramps[0].kit) + " " + rampFacingName(ramps[0].facing) + " " + std::to_string(ramps[0].slopes) : std::string()) + ")");
+                    if (!one) continue;
+                    const auto m = middleOf(ramps[0].tiles);
+                    const double dx = m.first - top.first, dy = m.second - top.second, dl = std::hypot(dx, dy);
+                    const std::pair<int, int> out{int(m.first + dx / dl * 160), int(m.second + dy / dl * 160)};
+                    const bool before = walks(ed, out, top);
+                    ed.placeTileValues(ramps[0].tiles);
+                    all.placeTileValues(ramps[0].tiles);
+                    check(!before && walks(ed, out, top), what + ": a way from " + set.low + " onto " + set.high + " over it");
+                    done.insert(f);
+                }
+                if (shots && slopes == 2 && all.width())
+                    all.save(std::filesystem::path(shots) / (std::string(set.tileset) + "_" + set.tag + (shape == Brush::Square ? "_square" : "_diamond") + ".scm"),
+                             err);
+            }
+    }
+}
+
 // The corpus (the game's maps and the example maps): every pair of tiles side by side and one above the other where one
 // of the two is a ramp piece's tile (a terrain group's tile, below 1024, as all of its group's tiles), per tileset.
 static void dumpNeighbors(const GameData& data, const std::filesystem::path& maps, const char* examples, const char* out) {
@@ -542,6 +632,13 @@ static void dumpBlocks(const GameData& data, const char* out) {
                                        {2, 5}, {4, 5}, {6, 5}, {6, 5}, {4, 5}, {6, 5}, {6, 5}, {8, 3}, {8, 5}, {8, 3}};
     // facing (N, NE, E, SE, S, SW, W, NW): the offsets of wall A, the slope, wall B in the block
     static const int place[8][3] = {{13, 12, 11}, {14, 15, 16}, {8, 9, 10}, {23, 24, 25}, {20, 21, 22}, {26, 27, 28}, {29, 30, 31}, {17, 18, 19}};
+    // The other order (Ice's Snow and Ice passages, doodads 204 to 235): the facings one after the other, each a piece
+    // of its own (4x5, 6x6 or 8x5) and wall A, the slope, wall B (the same pieces as the cliffs' of that facing: their
+    // empty cells are the same). Wall A of N and S: the piece on the left in the maps' passages (Optimizer).
+    static const int pattern2[32][2] = {{4, 5}, {2, 5}, {4, 5}, {2, 5}, {6, 6}, {4, 5}, {6, 5}, {6, 5}, {8, 5}, {8, 3}, {8, 5},
+                                        {8, 3}, {6, 6}, {4, 5}, {6, 5}, {6, 5}, {4, 5}, {2, 5}, {4, 5}, {2, 5}, {6, 6}, {4, 5},
+                                        {6, 5}, {6, 5}, {8, 5}, {8, 3}, {8, 5}, {8, 3}, {6, 6}, {4, 5}, {6, 5}, {6, 5}};
+    static const int place2[8][3] = {{3, 2, 1}, {5, 6, 7}, {9, 10, 11}, {13, 14, 15}, {19, 18, 17}, {21, 22, 23}, {25, 26, 27}, {29, 30, 31}};
     std::FILE* f = std::fopen(out, "w");
     for (int era = 0; era < 8; ++era) {
         Editor ed(data);
@@ -549,16 +646,19 @@ static void dumpBlocks(const GameData& data, const char* out) {
         if (!ed.newMap(64, 64, uint16_t(era), 1, err)) continue;
         const DoodadTypes& types = ed.doodadTypes();
         for (const DoodadType& first : types.all()) {
-            bool block = true;
-            for (int i = 0; i < 32 && block; ++i) {
-                const DoodadType* t = types.find(uint16_t(first.id + i));
-                block = t && t->inPalette && t->width == pattern[i][0] && t->height == pattern[i][1] && t->groupString == first.groupString;
-            }
-            if (!block) continue;
+            const auto isBlock = [&](const int (&sizes)[32][2]) {
+                for (int i = 0; i < 32; ++i) {
+                    const DoodadType* t = types.find(uint16_t(first.id + i));
+                    if (!t || !t->inPalette || t->width != sizes[i][0] || t->height != sizes[i][1] || t->groupString != first.groupString) return false;
+                }
+                return true;
+            };
+            const int (*at)[3] = isBlock(pattern) ? place : isBlock(pattern2) ? place2 : nullptr;
+            if (!at) continue;
             std::fprintf(f, "block %d %d %s\n", era, first.id, ed.unitTypes().statText(first.groupString - 1u).c_str());
             for (int facing = 0; facing < 8; ++facing)
                 for (int kind = 0; kind < 3; ++kind) {
-                    const DoodadType* t = types.find(uint16_t(first.id + place[facing][kind]));
+                    const DoodadType* t = types.find(uint16_t(first.id + at[facing][kind]));
                     // (the doodad's cells that have a megatile: its empty cells keep the tile under them; -1 here)
                     std::fprintf(f, "piece %d %d %s %d %d %d %d", era, first.id, rampFacingName(facing), kind, t->id, t->width, t->height);
                     for (int r = 0; r < t->height; ++r)
@@ -1373,6 +1473,11 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
+    if (std::getenv("RAMP_ASKED_ONLY")) {  // (only the borders map makers asked for; RAMP_SHOTS: their maps)
+        askedBorders(data, std::getenv("RAMP_SHOTS"));
+        std::printf("\n%d failures\n", failures);
+        return failures ? 1 : 0;
+    }
     if (std::getenv("RAMP_BLOCKS_ONLY")) {  // (only the every-block check)
         everyBlock(data, std::getenv("RAMP_SHOTS"));
         std::printf("\n%d failures\n", failures);
@@ -1401,6 +1506,7 @@ int main(int argc, char** argv) {
     backToCliff(data);
     brushOverRamp(data);
     everyBlock(data, nullptr);
+    askedBorders(data, nullptr);
     if (argc > 2) examples(data, argv[2]);
     std::printf("\n%d failures\n", failures);
     return failures ? 1 : 0;

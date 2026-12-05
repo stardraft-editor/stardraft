@@ -74,8 +74,9 @@ Measuring:
 ## Tilesets
 
 Jungle is the default. For another tileset, find its terrains, which edges take a ramp (try `place_ramp` in `apply --dry-run`
-on a scratch map with a blob), its sprites and its small doodads (`get <map> doodad-types`). Twilight: ramps only on
-lower diagonal edges (doodads 0 south-west, 1 south-east), so P2's ramp cannot be an exact image.
+on a scratch map with a blob), its sprites and its small doodads (`get <map> doodad-types`). Twilight: High Dirt ramps
+(the Cliff block, doodads 311 to 342) and High Basilica ramps go on edges of all 8 facings. Ice: Snow and Ice are one
+level; the Ice passages (doodads 204 to 235) make a way over their border.
 
 ## Report
 
