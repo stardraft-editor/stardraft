@@ -20,6 +20,10 @@
 
 namespace stardraft::kit_sdl {
 
+// The host draws the windows' frames now (SdlHost::renderDirty): a crash now is most likely the video card's device
+// that stopped (SDL's GPU calls then fail and give null).
+bool drawingFrame();
+
 class SdlHost final : public draw::Host {
 public:
     // `device`: the GPU device every window is claimed for. Makes the ImGui context and keeps it until destruction.

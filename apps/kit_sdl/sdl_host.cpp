@@ -18,6 +18,9 @@
 
 namespace stardraft::kit_sdl {
 
+bool gDrawingFrame = false;  // (drawingFrame)
+bool drawingFrame() { return gDrawingFrame; }
+
 using draw::Cursor;
 using draw::KeyEvent;
 using draw::Key;
@@ -1106,6 +1109,10 @@ void SdlHost::paintNow() {
 }
 
 void SdlHost::renderDirty() {
+    struct Drawing {
+        Drawing() { gDrawingFrame = true; }
+        ~Drawing() { gDrawingFrame = false; }
+    } drawing;
     std::vector<Win*> todo;
     for (const auto& w : wins_)
         if (w->dirty && w->sdl && !unseen(w->sdl)) todo.push_back(w.get());  // (a snapshot's windows have none: snapshot() paints them)

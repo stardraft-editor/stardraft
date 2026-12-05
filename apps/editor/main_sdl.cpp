@@ -523,6 +523,12 @@ void ended() {  // (the program ends as it should: its driver did not stop the c
     if (owner) ReleaseMutex(owner), CloseHandle(owner), owner = nullptr;
 }
 void crashed() {  // (a crash report: in a driver's try the mark stays, so the next start does not try that driver)
+    // A crash while the frames are drawn: the driver's device stopped (a video card whose Direct3D 12 stops on some
+    // frames: SDL's GPU calls then fail), so the next starts do not use that driver (Program options > Graphics).
+    if (madeAt != 0 && !gSilent && known(driver) && !std::getenv("STARDRAFT_GPU_DRIVER") && !folder().empty() && kit_sdl::drawingFrame()) {
+        std::vector<std::string> skips = skipList();
+        if (std::find(skips.begin(), skips.end(), driver) == skips.end()) skips.push_back(driver), writeSkips(skips);
+    }
     if (on && madeAt != 0) ended();
 }
 void shown(long long frames) {  // (each turn: 60 frames, or 10 and 5 seconds (a start page that waits for events))
