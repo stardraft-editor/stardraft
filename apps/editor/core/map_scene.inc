@@ -1070,6 +1070,14 @@ render::Scene buildScene() {
                 int tx, ty;
                 ed.doodadOrigin(*t, x, y, tx, ty);
                 const bool ok = !fitTint || doodadFits(ed.chk(), *t, tx, ty, app.doodadCheck);
+                // (the doodad's own tiles where it goes, as the doodad palette's preview shows them)
+                for (int r0 = 0; r0 < t->height; ++r0) {
+                    const size_t g = size_t(t->firstGroup) + r0;
+                    if (g >= ed.tileset().groups.size()) break;
+                    for (int c = 0; c < t->width; ++c)
+                        if (ed.tileset().groups[g].megatiles[size_t(c)] && tx + c >= 0 && ty + r0 >= 0 && tx + c < ed.width() && ty + r0 < ed.height())
+                            ghostTiles.push_back({(ty + r0) * ed.width() + tx + c, uint16_t(g << 4 | c)});
+                }
                 outline(s, {tx * 32, ty * 32, (tx + t->width) * 32, (ty + t->height) * 32}, ok ? 0x40FF40FFu : 0xFF4040FFu, 2);
             }
         };
