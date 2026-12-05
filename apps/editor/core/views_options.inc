@@ -1041,8 +1041,8 @@ void OptionsView::paint(draw::Canvas& c) {
             y += rowH;
             note(fx, y - scale(4),
                  !v.cmbwNext.empty() ? L"After a restart: " + v.cmbwNext
-                 : v.cmbwOpen        ? std::wstring(L"The Prerelease or Release folder. A new folder is used after a restart.")
-                                     : std::wstring(L"The Prerelease or Release folder"));
+                 : v.cmbwOpen        ? std::wstring(L"Crown Launcher's Cosmonarchy folder, or Prerelease or Release. A new folder is used after a restart.")
+                                     : std::wstring(L"Crown Launcher's Cosmonarchy folder, or Prerelease or Release"));
             y += scale(20);
             // ISOM terrains: the mod author's terrain rules (built in, the newest at each release); the override, with its
             // file and Browse under it, replaces them (the maps opened from then on).

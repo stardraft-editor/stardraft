@@ -2141,12 +2141,13 @@ std::vector<TerrainStamp> parseBrushes(const Bytes& d, uint16_t era) {
 
 }  // namespace
 
+fs::path gameFolderOf(const fs::path& install);  // (below: the StarCraft folder of an install)
 const std::vector<TerrainStamp>& brushStamps(const fs::path& install, uint16_t era) {
     thread_local std::map<uint16_t, std::vector<TerrainStamp>> cache;  // (each thread its own)
     auto [it, fresh] = cache.try_emplace(uint16_t(era & 7));
     if (fresh && !install.empty()) {
         static const char* kFiles[8] = {"badlands", "platform", "install", "ashworld", "jungle", "desert", "ice", "twilight"};
-        const fs::path file = install.parent_path() / "Starcraft" / "Maps" / "CMBW-Root" / "CMBW-editor" / "brush" /
+        const fs::path file = gameFolderOf(install) / "Maps" / "CMBW-Root" / "CMBW-editor" / "brush" /
                               (std::string("Cosmonarchy-") + kFiles[era & 7] + ".scmdbrh");
         Bytes d;
         if (readBrushArchive(file, d)) it->second = parseBrushes(d, uint16_t(era & 7));
@@ -2971,6 +2972,56 @@ std::vector<uint8_t> encodePcx8(const std::vector<uint8_t>& rgba, int width, int
     return out;
 }
 
+// The StarCraft 1.16.1 folder of an install (its MPQs and Maps): the install itself in Crown Launcher's layout
+// (<launcher>\Cosmonarchy has the mod's mpq folder and the game's MPQs together), else the Starcraft folder beside it
+// (the Fraud Launcher's layout: Cosmonarchy\Prerelease or Release, and Cosmonarchy\Starcraft).
+fs::path gameFolderOf(const fs::path& install) {
+    std::error_code ec;
+    if (fs::is_regular_file(install / "StarCraft.mpq", ec) || fs::is_regular_file(install / "BrooDat.mpq", ec)) return install;
+    return install.parent_path() / "Starcraft";
+}
+
+std::wstring registryText(bool user, const wchar_t* key, const wchar_t* value);  // (cmbw_registry.cpp: Windows only)
+
+// Crown Launcher's Cosmonarchy folder: its Data\location.json names it ("game_dir", relative to Data or a full path;
+// the launcher's Settings > Cosmonarchy folder). The launcher's folder: where its setup put it (the uninstall entry's
+// InstallLocation), else C:\CrownLauncher (its setup's default), under the user's programs or the program folders.
+fs::path crownLauncherInstall() {
+    std::vector<fs::path> launchers;
+#ifdef _WIN32
+    if (const std::wstring at = registryText(true, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{dc9d9d84-06ff-4389-b946-8a3857d4fa2a}_is1",
+                                             L"InstallLocation");
+        !at.empty())
+        launchers.push_back(fs::path(at));
+    launchers.push_back("C:\\CrownLauncher");
+    for (const char* v : {"LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"})
+        if (const char* p = std::getenv(v)) {
+            launchers.push_back(fs::path(p) / "CrownLauncher");
+            if (std::string(v) == "LOCALAPPDATA") launchers.push_back(fs::path(p) / "Programs" / "CrownLauncher");
+        }
+#endif
+    for (const fs::path& l : launchers) {
+        fs::path game = l / "Cosmonarchy";
+        std::ifstream in(l / "Data" / "location.json", std::ios::binary);
+        if (in) {
+            const std::string t((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            if (const size_t k = t.find("\"game_dir\""); k != std::string::npos)
+                if (const size_t a = t.find('"', t.find(':', k) + 1); a != std::string::npos)
+                    if (const size_t b = t.find('"', a + 1); b != std::string::npos) {
+                        std::string dir;
+                        for (size_t i = a + 1; i < b; ++i) {  // (JSON: \\ is one backslash)
+                            if (t[i] == '\\' && i + 1 < b) ++i;
+                            dir += t[i];
+                        }
+                        const fs::path d = fs::u8path(dir);
+                        game = d.is_absolute() ? d : (l / "Data" / d).lexically_normal();
+                    }
+        }
+        if (fs::path found = installIn(game); !found.empty()) return found;
+    }
+    return {};
+}
+
 fs::path gChosenInstall;  // (useInstall)
 std::mutex gChosenInstallLock;  // (a worker thread can open the mod's data)
 
@@ -2993,6 +3044,7 @@ fs::path findInstall() {
         std::lock_guard<std::mutex> lock(gChosenInstallLock);
         if (!gChosenInstall.empty()) return gChosenInstall;
     }
+    if (fs::path in = crownLauncherInstall(); !in.empty()) return in;  // (Crown Launcher's, the mod's launcher now)
     for (const char* v : {"ProgramFiles(x86)", "ProgramFiles"})
         if (const char* p = std::getenv(v))
             if (fs::path in = installIn(fs::path(p) / "Cosmonarchy"); !in.empty()) return in;
@@ -3044,7 +3096,7 @@ bool open(GameData& data, const fs::path& install, std::string& error) {
     std::error_code ec;
     const fs::path loose = install / "mpq";
     if (!fs::is_regular_file(loose / "arr" / "units.datex", ec)) return error = "no Cosmonarchy data in " + install.string(), false;
-    const fs::path sc = install.parent_path() / "Starcraft";
+    const fs::path sc = gameFolderOf(install);
     std::vector<fs::path> mpqs;
     // (the game's files, then its CD archives last: the music, the briefing music among it, is only in those)
     for (const char* m : {"patch_rt.mpq", "BrooDat.mpq", "StarDat.mpq", "BroodWar.mpq", "StarCraft.mpq"})
@@ -3058,7 +3110,7 @@ bool open(GameData& data, const fs::path& install, std::string& error) {
 
 bool openGame(GameData& data, const fs::path& install, std::string& error) {
     std::error_code ec;
-    const fs::path sc = install.parent_path() / "Starcraft";
+    const fs::path sc = gameFolderOf(install);
     std::vector<fs::path> mpqs;
     for (const char* m : {"patch_rt.mpq", "BrooDat.mpq", "StarDat.mpq", "BroodWar.mpq", "StarCraft.mpq"})
         if (fs::is_regular_file(sc / m, ec)) mpqs.push_back(sc / m);
@@ -3076,7 +3128,7 @@ size_t gameTileGroups(int era) {
     size_t n = 0;
     std::error_code ec;
     if (const fs::path install = findInstall(); !install.empty()) {
-        const fs::path sc = install.parent_path() / "Starcraft";
+        const fs::path sc = gameFolderOf(install);
         std::vector<fs::path> mpqs;
         for (const char* f : {"patch_rt.mpq", "BrooDat.mpq", "StarDat.mpq"})
             if (fs::is_regular_file(sc / f, ec)) mpqs.push_back(sc / f);
