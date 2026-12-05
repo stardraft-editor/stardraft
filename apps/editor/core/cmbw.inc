@@ -56,7 +56,6 @@ void setMessage(const std::wstring& m);
 // mistyped: cmbw::crigProblems) and the values that the Classic triggers page marks (cmbw::crigValueProblems), all in
 // one list.
 void shellWarningBox(const std::wstring& text, const std::wstring& title);
-void isomRulesShow();  // (core/views_isom_rules.inc: Tools > Cosmonarchy > Custom isom terrain editor)
 void terrainMapperShow();  // (core/views_isom_rules.inc: Tools > Cosmonarchy > Mod terrain mapper)
 void passagesShow();   // (core/views_passages.inc: Tools > Cosmonarchy > Ramp and bridge mapper)
 void recolorShow();    // (sdl_map_dialogs.inc: Tools > Cosmonarchy > Recolor preview, core/views_recolor.inc)
@@ -126,7 +125,7 @@ bool cmbwIsTerrainOverride(const fs::path& f) {
     gOverrideAsked = {f, gTerrainOverride, fs::equivalent(f, gTerrainOverride, ec)};
     return gOverrideAsked.same;
 }
-// The Custom isom terrain editor saved `f`: when it is the override in use, the open map loads its terrain rules again
+// The Mod terrain mapper saved `f`: when it is the override in use, the open map loads its terrain rules again
 // (its terrains and its brushes; the map's tiles stay). False: not the override, or no map open.
 int gTerrainRulesRev = 0;  // (one more each time: the palette's terrain pictures are made again)
 const GameData* cmbwGameData(std::string& err);

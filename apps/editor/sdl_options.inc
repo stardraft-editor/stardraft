@@ -528,7 +528,7 @@ void shellShowCampaignWindow() {
                       [] { gCampaignWindowOpen = false; });
 }
 
-// A tool window beside the map (the Custom isom terrain editor, the Ramp and bridge mapper): its place and size from the
+// A tool window beside the map (the Mod terrain mapper, the Ramp and bridge mapper): its place and size from the
 // last time (the settings <prefix>X, Y, W, H and Max), when that place is on a screen now; maximized: so again.
 void restoreWindowPlace(SDL_Window* win, const std::wstring& prefix) {
     int64_t x = 0, y = 0, w = 0, h = 0, max = 0;
@@ -562,29 +562,6 @@ void keepWindowPlace(SDL_Window* win, WindowPlace& p) {
     }
 }
 
-// Tools > Cosmonarchy > Custom isom terrain editor (core/views_isom_rules.inc; one window, beside the map). Its close
-// button asks about unsaved rules (IsomRulesView::closeRequested).
-bool gIsomRulesOpen = false;
-void shellShowIsomRulesWindow() {
-    if (!gRoot || !gHost) return;
-    if (gIsomRulesOpen) {
-        if (SDL_Window* w = gHost->sdlWindow(gIsomRulesView)) SDL_RaiseWindow(w);
-        return;
-    }
-    gIsomRulesOpen = true;
-    const draw::Point sz = IsomRulesView::size();
-    draw::WindowSpec spec{draw::WindowKind::Dialog, draw::Rect(0, 0, std::min(sz.x, gRoot->width()), std::min(sz.y, gRoot->height())),
-                          L"Custom isom terrain editor"};
-    spec.resizable = true;
-    gHost->openWindow(*gRoot, gIsomRulesView, spec, [] { gIsomRulesOpen = false; });
-    SDL_Window* win = gHost->sdlWindow(gIsomRulesView);
-    if (win) sdlNoMinimizeButton(win);  // (a tool window beside the map: maximize and close only)
-    restoreWindowPlace(win, L"Layout/IsomWindow");
-}
-void sdlIsomRulesFrame() {
-    static WindowPlace place{L"Layout/IsomWindow"};
-    if (gIsomRulesOpen && gHost) keepWindowPlace(gHost->sdlWindow(gIsomRulesView), place);
-}
 // Tools > Cosmonarchy > Recolor preview (core/views_recolor.inc; one window, beside the map). The map shows the recolor
 // while it is open (RecolorPreviewState::windowOpen).
 void shellShowRecolorWindow() {
@@ -635,10 +612,6 @@ void sdlPassagesFrame() {
     keepWindowPlace(gHost->sdlWindow(gPassagesView), place);
 }
 
-// The window's title ("*terrains.isom - Custom Isom Terrain Editor": the asterisk, unsaved changes).
-void shellSetIsomRulesTitle(const std::wstring& title) {
-    if (SDL_Window* w = gHost ? gHost->sdlWindow(gIsomRulesView) : nullptr) SDL_SetWindowTitle(w, narrow(title).c_str());
-}
 // Tools > Cosmonarchy > Mod terrain mapper (the same view with rules of its own; one window, beside the map).
 bool gTerrainMapperOpen = false;
 void shellShowTerrainMapperWindow() {

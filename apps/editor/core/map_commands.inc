@@ -535,7 +535,6 @@ void registerMapCommands() {
     addCommand(ID_REVEAL_REMOVE, "edit.revealers.removeAll", L"&Remove all map revealers", "Edit/Tools", L"", [] { removeMapRevealersCommand(); });
     addCommand(ID_CMBW_REPAIRISOM, "edit.cmbw.repairIsom", L"Try to repair the &ISOM", "Cosmonarchy", L"", [] { cmbwRepairIsomCommand(); });
     addCommand(ID_CMBW_CHECKCOMMENTS, "scen.cmbw.checkComments", L"&Check the CRIG commands", "Cosmonarchy", L"", [] { cmbwCheckCommentsCommand(); });
-    addCommand(ID_CMBW_ISOMRULES, "tools.cmbw.isomRules", L"Custom isom &terrain editor\x2026", "Cosmonarchy", L"", [] { isomRulesShow(); });
     addCommand(ID_CMBW_TERRAINMAPPER, "tools.cmbw.terrainMapper", L"&Mod terrain mapper\x2026", "Cosmonarchy", L"", [] { terrainMapperShow(); });
     addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", L"", [] { recolorShow(); });
     if (kRampBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", L"", [] { passagesShow(); });

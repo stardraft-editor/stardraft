@@ -142,7 +142,6 @@ void assignMenuSequences(MenuModel& items, const std::wstring& path = {}) {
         {L"Tools/Remove all map revealers", L"Ctrl+Shift+K, E"},
         {L"Tools/Cosmonarchy/Try to repair the ISOM", L"Ctrl+Shift+K, Y"},
         {L"Tools/Cosmonarchy/Check the CRIG commands", L"Ctrl+Shift+K, K"},
-        {L"Tools/Cosmonarchy/Custom isom terrain editor", L"Ctrl+Shift+K, T"},
         {L"Options/Units/Snap to the grid", L"Ctrl+J, 1"},
         {L"Options/Units/Snap buildings to tile edges", L"Ctrl+J, B"},
         {L"Options/Units/Place only where it fits", L"Ctrl+J, F"},
@@ -447,7 +446,6 @@ MenuModel buildMenuModel() {
         MenuModel cosmonarchy;
         menuCommand(cosmonarchy, "edit.cmbw.repairIsom");
         menuCommand(cosmonarchy, "scen.cmbw.checkComments");
-        menuCommand(cosmonarchy, "tools.cmbw.isomRules");
         menuCommand(cosmonarchy, "tools.cmbw.terrainMapper");
         menuCommand(cosmonarchy, "tools.cmbw.recolor");
         if (kRampBridgeTools) menuCommand(cosmonarchy, "tools.cmbw.passages");

@@ -145,7 +145,7 @@
 #include "views_new_project.inc"
 #include "views_import_project.inc"  // File > Import a project (EUD Editor 3 and 2, euddraft)
 #include "views_message_box.inc"
-#include "views_isom_rules.inc"  // Tools > Cosmonarchy > Custom isom terrain editor (the mod's terrain rules files)
+#include "views_isom_rules.inc"  // Tools > Cosmonarchy > Mod terrain mapper (the mod's terrain rules files)
 #include "views_passages.inc"    // Tools > Cosmonarchy > Ramp and bridge mapper (the mod's passages files)
 #include "views_recolor.inc"     // Tools > Cosmonarchy > Recolor preview (the recolor CRIG's values on a part of the map)
 #include "views_about.inc"

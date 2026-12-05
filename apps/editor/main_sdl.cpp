@@ -772,8 +772,7 @@ int main(int argc, char** argv) {
         else if (a == "--recolor") {  // a recolor line the map shows (Tools > Cosmonarchy > Recolor preview with Keep on), for a snapshot
             stardraft::cmbw::parseRecolorLine(next(), recolorPreview().value);
             recolorPreview().keep = true;
-        } else if (a == "--cmbw-old-rows") stardraft::cmbw::useBuiltinTerrains(true);  // (the old terrain rows, not the mod author's rules: the Custom isom terrain editor's snapshots)
-        else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
+        } else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
         else if (a == "--hyperion") gHyperionForced = true;  // the Hyperion plugin loaded for the run (core/hyperion.inc), for a snapshot
         else if (a == "--untitled") untitledArg = true;  // a new project that is not saved yet (core/documents.inc), for a snapshot
         else if (a == "--midpan") midPanArg = true;  // the middle button's pan and drag of the map as text, after the snapshot
@@ -1038,7 +1037,6 @@ int main(int argc, char** argv) {
             sdlWinTestPump();  // (--frames, --wintest: sdl_window_test.inc)
             gpustart::shown(gHost ? gHost->presentedFrames() : 0);  // (the driver showed the window)
             sdlFloatPaletteFrame();  // (the floating palette's place as the user moves it: sdl_palette_float.inc)
-            sdlIsomRulesFrame();  // (the Custom isom terrain editor's place and size: sdl_options.inc)
             sdlTerrainMapperFrame();  // (the Mod terrain mapper's)
             sdlPassagesFrame();   // (the Ramp and bridge mapper's window place)
             sdlRecolorFrame();    // (the Recolor preview's window place)
@@ -1197,28 +1195,7 @@ int main(int argc, char** argv) {
                 gOptionsView.showTabStrip(true);  // (macOS: a Settings window, its tabs in the toolbar)
 #endif
             } else if (dialogArg == "feedback") shown = &feedbackShot;
-            else if (dialogArg.rfind("isomnew", 0) == 0) {  // isomnew[:<terrain>]: the Custom isom terrain editor's New Terrain window, from that terrain
-                gIsomRulesView.setAsync(false);
-                gIsomRulesView.open();
-                if (dialogArg.size() > 8) gIsomRulesView.selectByName(dialogArg.substr(8));
-                static std::unique_ptr<isomrules::NewTerrainDialog> newShot;
-                if ((newShot = gIsomRulesView.newDialogShot())) shown = newShot.get();
-            } else if (dialogArg.rfind("isomrules", 0) == 0) {  // isomrules[:[<era>/]<terrain>]: the Custom isom terrain editor (a Cosmonarchy run: --cmbw)
-                shown = &gIsomRulesView;
-                gIsomRulesView.setAsync(false);  // (the snapshot: at once)
-                // (<terrain>, or <era>/<terrain>: another tileset's; the window opens on it, with no other terrain's canvas first)
-                std::string name = dialogArg.size() > 10 ? dialogArg.substr(10) : std::string();
-                const bool removeTest = name.size() > 7 && name.compare(name.size() - 7, 7, "!remove") == 0;  // (<terrain>!remove: Remove From Canvas, then Restore)
-                if (removeTest) name.resize(name.size() - 7);
-                int era = -1;
-                if (name.size() > 2 && std::isdigit(static_cast<unsigned char>(name[0])) && name[1] == '/') era = name[0] - '0', name = name.substr(2);
-                gIsomRulesView.showFirst(era, name == "*" ? std::string() : name);
-                gIsomRulesView.open();
-                gIsomRulesView.useDefaultLayout();  // (the snapshot's coordinates: not the user's saved columns)
-                if (name == "*") std::printf("%s", gIsomRulesView.terrainNames().c_str());  // (<era>/*: the list)
-                if (removeTest) std::printf("%s\n", gIsomRulesView.removeStripTest().c_str());
-                std::printf("%s\n", gIsomRulesView.state().c_str());
-            } else if (dialogArg.rfind("terrainmapper", 0) == 0) {  // terrainmapper[:<era>[/<row>]]: the Mod terrain mapper on that tileset (--cmbw); its list printed
+            else if (dialogArg.rfind("terrainmapper", 0) == 0) {  // terrainmapper[:<era>[/<row>]]: the Mod terrain mapper on that tileset (--cmbw); its list printed
                 shown = &gTerrainMapperView;
                 gTerrainMapperView.setAsync(false);
                 std::string name = dialogArg.size() > 14 ? dialogArg.substr(14) : std::string();  // (after "terrainmapper:")

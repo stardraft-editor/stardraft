@@ -238,7 +238,7 @@ Places that do not follow a pattern yet. Each has a reason, or it is work to do.
 
 **Messages**
 
-- Direct msgbox::ask in two core views: the Custom isom terrain editor and the Ramp and bridge mapper (kept: mod
+- Direct msgbox::ask in two core views: the Mod terrain mapper and the Ramp and bridge mapper (kept: mod
   tools for the mod team, terse on purpose).
 
 **Drag and drop**

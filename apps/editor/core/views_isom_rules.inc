@@ -1,4 +1,5 @@
-// Tools > Cosmonarchy > Custom isom terrain editor (portable, core.inc; research/terrain-builder/STATUS.md). The mod's
+// Tools > Cosmonarchy > Mod terrain mapper (portable, core.inc; research/terrain-builder/STATUS.md; the Custom isom terrain
+// editor that used the same view is gone: Cosmonarchy maps use the mod author's terrain rules). The mod's
 // isometric terrain rules (stardraft/mods/terrain_rules.h): each mod terrain is a game border (its template: a stand-in
 // terrain on a ground) with the mod's tiles in the template's rects. Left: the tileset's terrains (search; New terrain
 // from a template, with the game's tiles or empty). Middle: the example, the terrain painted by the real brush on its
@@ -18,8 +19,6 @@ const GameData* cmbwGameData(std::string& err);  // (core/cmbw.inc)
 void cmbwApplyTerrainOverride();
 bool cmbwIsTerrainOverride(const std::filesystem::path& f);   // (core/cmbw.inc: f is the ISOM terrain rules override in use)
 bool cmbwReloadTerrainRules(const std::filesystem::path& f);  // (f is the override in use: the open map loads its rules again)
-void shellShowIsomRulesWindow();  // (the host: the window, once)
-void shellSetIsomRulesTitle(const std::wstring& title);  // (the host: the window's title)
 void shellShowTerrainMapperWindow();  // (the host: the Mod terrain mapper's window, once)
 void shellSetTerrainMapperTitle(const std::wstring& title);
 void setMessage(const std::wstring& m);  // (the program's status bar)
@@ -6485,7 +6484,7 @@ void IsomRulesView::paintBody(draw::Canvas& c) {
         if (const std::wstring title = (dirty_ ? L"*" : L"") + file + L" - " + windowName() + L" - " + widen(STARDRAFT_VERSION_NAME) + L" (" +
                                        widen(stardraft::buildCommit()) + L")";
             title != title_)
-            title_ = title, mapper_ ? shellSetTerrainMapperTitle(title) : shellSetIsomRulesTitle(title);
+            title_ = title, shellSetTerrainMapperTitle(title);
         c.text({pad, sb.top, sb.right - fw - pad, sb.bottom}, status_.empty() ? std::wstring(L"Ready") : status_, kDim, draw::kMiddle | draw::kEllipsis);
     }
     const auto* t = terrain();
@@ -7358,26 +7357,17 @@ std::wstring IsomRulesView::tip(draw::Point p) {
     return {};
 }
 
-IsomRulesView gIsomRulesView;
 IsomRulesView gTerrainMapperView(true);
 void terrainMapperModifiers() { gTerrainMapperView.modifiersChanged(); }  // (main_sdl.cpp: the host's modifier hook)
 
-// Tools > Cosmonarchy > Custom isom terrain editor.
-void isomRulesShow() {
-    gIsomRulesView.open();
-    shellShowIsomRulesWindow();
-}
 // Tools > Cosmonarchy > Mod terrain mapper: the same editor with rules of its own, its list by archetype.
 void terrainMapperShow() {
     gTerrainMapperView.open();
     shellShowTerrainMapperWindow();
 }
 // The program's end: the window's worker stops (before the windows and the game data go).
-void isomRulesShutdown() {
-    gTerrainMapperView.shutdown();
-    gIsomRulesView.shutdown();
-}
+void isomRulesShutdown() { gTerrainMapperView.shutdown(); }
 // Quit: the editors' unsaved rules ask first (false: the quit stops).
-bool isomRulesConfirmQuit() { return gIsomRulesView.confirmClose() && gTerrainMapperView.confirmClose(); }
+bool isomRulesConfirmQuit() { return gTerrainMapperView.confirmClose(); }
 // The quit stopped after all (a later question's Cancel): the edits not saved go now, as Do not save said.
-void isomRulesQuitStopped() { gIsomRulesView.dropDiscarded(), gTerrainMapperView.dropDiscarded(); }
+void isomRulesQuitStopped() { gTerrainMapperView.dropDiscarded(); }

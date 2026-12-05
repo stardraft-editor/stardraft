@@ -407,18 +407,6 @@ CASES += [
     # page's race list has Askosi (the mod's race 69) last, after the game's races 0-7; player 1's race set to it is the map's.
     ("cmbw-players-askosi", ["--cmbw", "--size", "1400x1100", "--workspace", "props", "--click", "240,174", "--click", "420,287"] + ["--key", "Up"] * 9 +
                             ["--key", "Down"] * 8 + ["--key", "Enter", "--check", "players", "{cmbwmap}"], "cmbw"),
-    # Tools > Cosmonarchy > Custom isom terrain editor: Structure (Halfsphalt)'s example (20 of 36 rects, 16 NULL: the
-    # repaired drafts leave the rects a row had none for as holes); a click on a hole, then on tile 2.0 of the palette:
-    # in pair mode (T) the rect takes a palette tile and the next one and the target moves on (CHECKS: check_isom_rules).
-    # (--cmbw-old-rows: the Custom isom terrain editor's cases work on the old terrain rows, not the mod author's rules)
-    ("cmbw-isom-rules", ["--cmbw-old-rows", "--cmbw", "--dialog", "isomrules:Structure (Halfsphalt)", "--size", "1500x900", "--click", "746,247", "--click", "1110,290"], "cmbw"),
-    # Clear all (in the strip under the example) makes every rect NULL (36), Ctrl+Z brings the 16 back, Ctrl+Y clears again; a filled rect hands the
-    # target to the next rect with no tile (three clicks on the same tile fill three rects).
-    # New terrain… (the Terrains column's bottom): the template list picked by its text (wall · Structure (Asphalt)),
-    # Bordering and the name taken as offered (Enter): "Primary (Asphalt)", every rect NULL.
-    ("cmbw-isom-rules-new", ["--cmbw", "--dialog", "isomrules:Structure (Halfsphalt)", "--size", "1500x900", "--click", "129,852", "--wait", "300",
-                             "--key", "Enter"], "cmbw"),
-    # The New terrain window: the template and the bordering terrain, each with its tile.
     # Solid on a new Cosmonarchy map (Badlands): Asphalt (Grass), a mod terrain, puts its fill pieces.
     ("cmbw-solid-brush", ["--cmbw", "--solid", "--key", "Q", "--type", "asphalt (grass)", "--key", "Enter", "--key", "B",
                           "--click", "560,690", "--move", "560,690"], "cmbw"),
@@ -426,26 +414,14 @@ CASES += [
     # have them: subtiles 0 to 8 all as often, 10 to 14 seldom (the game's rule).
     ("cmbw-rect-variants", ["--cmbw", "--histbox", "8,8,119,119", "--solid", "--key", "Q", "--type", "structure (dirt)", "--key", "Enter",
                             "--click", "255,459", "--click", "800,500:Shift"], "cmbw"),
-    ("cmbw-isom-new-dialog", ["--cmbw", "--dialog", "isomnew:Structure (Halfsphalt)", "--size", "460x200"], "cmbw"),
     # Program options > Plugins with the mod: the Terrain rules override (on or off, its file under it)
     ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:5", "--size", "720x900"], "cmbw"),
     # The pictures of 0.8.1 (tools/shots/0.8.1.json): the Tiles list's terrain flags, a briefing text in the preview
     # (it wraps as the game's).
-    ("cmbw-isom-shot", ["--cmbw", "--dialog", "isomrules:Structure (Halfsphalt)", "--size", "1500x900", "--click", "746,247"], "cmbw"),
     ("map-tiles-flags-shot", ["--mode", "terrain", "--click", "246,427", "--command", "view.flags.height"], "map"),
     ("map-briefing-text-shot", ["--workspace", "briefing", "--size", "1600x1000", "--click", "543,166", "--type", "Text message", "--key", "Enter",
                                 "--click", "510,830", "--type", "Welcome to Mar Sara, Magistrate. The equipment demonstration you requested is prepared-",
                                 "--click", "1400,600"], "map"),
-    # The terrain canvas of a cliff, a wall and a field (each a tileset of its own era): every rect with tiles on it, no
-    # piece alone on the ground, every variant with a place of its own (CHECKS: check_isom_canvas).
-    ("cmbw-isom-canvas-cliff", ["--cmbw-old-rows", "--cmbw", "--dialog", "isomrules:0/Structure (Dirt)", "--size", "1600x1100"], "cmbw"),
-    ("cmbw-isom-canvas-wall", ["--cmbw-old-rows", "--cmbw", "--dialog", "isomrules:0/Floor (Substructure)", "--size", "1600x1100"], "cmbw"),
-    ("cmbw-isom-canvas-field", ["--cmbw-old-rows", "--cmbw", "--dialog", "isomrules:4/Grass (Dirt)", "--size", "1600x1100"], "cmbw"),
-    # Remove from canvas on the canvas's places from the bottom up until a strip (0.5 brush) goes, then Restore removed
-    # pieces: fewer places, then as many as before (CHECKS: check_isom_canvas_remove).
-    ("cmbw-isom-canvas-remove", ["--cmbw", "--dialog", "isomrules:0/Floor (Substructure)!remove", "--size", "1600x1100"], "cmbw"),
-    ("cmbw-isom-rules-undo", ["--cmbw-old-rows", "--cmbw", "--dialog", "isomrules:Structure (Halfsphalt)", "--size", "1500x900", "--click", "746,247", "--click", "1110,290", "--key", "Ctrl+Z",
-                              "--key", "Ctrl+Y"], "cmbw"),
     # A classic map's race list is the game's (no Askosi).
     ("map-players-races", ["--workspace", "props", "--check", "players"], "map"),
     # The CRIG editor: the Add a command search for "set_race" (a command with a word value, its race) finds it first,
@@ -4857,13 +4833,6 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-locprops-cycle": check_dialog_cycle(["Location 2", "Low ground", "High air", "OK", "Cancel"]),
           "map-prompt-cycle": check_dialog_cycle(["Location 2", "OK", "Cancel"]),
           "map-options-ctrltab": check_options_ctrltab,
-          "cmbw-isom-rules": check_isom_rules,
-          "cmbw-isom-rules-undo": check_isom_rules_undo,
-          "cmbw-isom-rules-new": check_isom_rules_new,
-          "cmbw-isom-canvas-cliff": check_isom_canvas,
-          "cmbw-isom-canvas-wall": check_isom_canvas,
-          "cmbw-isom-canvas-field": check_isom_canvas,
-          "cmbw-isom-canvas-remove": check_isom_canvas_remove,
           "map-options-cycle": check_dialog_cycle(["General", "Open the last project on start", "Reset all program settings…", "Close"]),
           "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Cancel"], skip=42),
           "data-tree-typeahead": check_tree_typeahead, "data-file-dialogs": check_file_dialogs,
