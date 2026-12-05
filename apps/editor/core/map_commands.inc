@@ -305,7 +305,7 @@ void registerMapCommands() {
         addCommand(c.id, c.name, c.text, "Tools/Measure area", L"", [id=c.id] { areaMeasureCommand(id); });
 
     // Mode
-    addCommand(ID_SYMMETRY_OPTIONS, "mode.symmetry.options", L"Show symmetry options", "Mode", L"", [] { toggleSymmetryOptions(); }, [] { return gSymmetryOptionsVisible; });
+    addCommand(ID_SYMMETRY_OPTIONS, "mode.symmetry.options", L"More symmetry options", "Mode/Symmetry", L"", [] { toggleSymmetryOptions(); }, [] { return gSymmetryOptionsVisible; });
     addCommand(ID_MODE_TERRAIN, "mode.terrain", L"&Terrain", "Mode", L"T", [] { setMode(Mode::Terrain); });
     addCommand(ID_MODE_UNITS, "mode.units", L"&Units", "Mode", L"U", [] { setMode(Mode::Units); });
     addCommand(ID_MODE_DOODADS, "mode.doodads", L"&Doodads", "Mode", L"D", [] { setMode(Mode::Doodads); });

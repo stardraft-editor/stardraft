@@ -337,6 +337,16 @@ public:
 };
 SymmetryOptionsPanel gSymmetryOptions;
 }
+// The copy options changed (the symmetry options' menu): stored as the window stores them.
+void commitCopyOptions(CopyOptions o) {
+    gState.ed->setCopyOptions(std::move(o));
+    rememberTerrainCopies();
+    if (gActivePanel) panelStore(*gActivePanel);
+    gPanelsSaveAt = 0;
+    palettePanelsSave();
+    gState.dirty = true;
+    shellToolsChanged();
+}
 void toggleSymmetryOptions() {
     gSymmetryOptionsVisible=!gSymmetryOptionsVisible;
     if(!gSymmetryOptionsVisible&&gSymmetryOptions.open&&gHost){gHost->closeWindow(gSymmetryOptions);gSymmetryOptions.open=false;}
@@ -356,6 +366,108 @@ void symmetryOptionsFrame() {
         gHost->openWindow(*gRoot,gSymmetryOptions,spec,[]{gSymmetryOptions.open=false;gSymmetryOptionsVisible=false;shellMenusChanged();});
         if(gNoBoxes)std::printf("symmetry-options: opened\n");
     }
+}
+// The symmetry options' menu (the tool strip's ... button after the symmetry row): each copy's placement and
+// terrain, the default terrain of the copies, Place all copies / Source only, and the window with the rest.
+void symmetryOptionsMenu(draw::View& from, draw::Point at) {
+    syncTerrainCopies();
+    Editor* ed = gState.ed.get();
+    if (!ed || !ed->isOpen()) return;
+    using Item = kit::MenuItem;
+    // The terrains: the tileset's, then the mod's (as the window lists them).
+    std::vector<std::pair<int, std::wstring>> terrains;
+    for (int t = 1; t < 512; ++t)
+        if (const auto name = ed->terrainName(uint16_t(t)); !name.empty()) terrains.push_back({t, widen(name)});
+    for (const auto& t : ed->tileset().modTerrains)
+        if (!t.variantOf && std::none_of(terrains.begin(), terrains.end(), [&](const auto& x) { return x.first == t.id; })) terrains.push_back({t.id, widen(t.name)});
+    auto terrainItems = [&](int chosen, const wchar_t* inherit, std::function<void(CopyOptions&, int)> set) {
+        std::vector<Item> items;
+        auto one = [&](int id, std::wstring label) {
+            Item it;
+            it.label = std::move(label), it.radio = true, it.checked = chosen == id;
+            it.run = [id, set] { auto o = gState.ed->copyOptions(); set(o, id); commitCopyOptions(std::move(o)); };
+            items.push_back(std::move(it));
+        };
+        one(-1, tr(inherit));
+        items.push_back(Item{.separator = true});
+        for (const auto& [id, name] : terrains) one(id, name);
+        return items;
+    };
+    const CopyOptions& options = ed->copyOptions();
+    const auto copies = ed->availableCopies();
+    auto choiceOf = [&](const std::string& key) {
+        return std::find_if(options.choices.begin(), options.choices.end(), [&](const auto& c) { return c.key == key; });
+    };
+    auto copyName = [](const CopyTransform& t) -> std::wstring {
+        const auto key = t.key();
+        if (key == CopyTransform{-1, 0, 0, 1}.key()) return tr(L"Left / right");
+        if (key == CopyTransform{1, 0, 0, -1}.key()) return tr(L"Top / bottom");
+        if (key == CopyTransform{0, 1, 1, 0}.key()) return tr(L"Diagonal \\");
+        if (key == CopyTransform{0, -1, -1, 0}.key()) return tr(L"Diagonal /");
+        const int angle = (int(std::lround(std::atan2(t.c, t.a) * 180 / 3.141592653589793)) + 360) % 360;
+        return tr(t.a * t.d - t.b * t.c < 0 ? L"Mirror + rotate " : L"Rotate ") + std::to_wstring(angle) + L"°";
+    };
+    std::vector<Item> items;
+    for (size_t i = 1; i < copies.size(); ++i) {
+        const std::string key = copies[i].key();
+        const auto at = choiceOf(key);
+        const bool placed = at == options.choices.end() || at->enabled;
+        Item copy;
+        copy.label = std::to_wstring(i) + L" · " + copyName(copies[i]);
+        copy.checked = placed;
+        Item place;
+        place.label = tr(L"Place this copy"), place.checked = placed;
+        place.run = [key, placed] {
+            auto o = gState.ed->copyOptions();
+            auto c = std::find_if(o.choices.begin(), o.choices.end(), [&](const auto& x) { return x.key == key; });
+            if (c == o.choices.end()) o.choices.push_back({key}), c = o.choices.end() - 1;
+            c->enabled = !placed;
+            commitCopyOptions(std::move(o));
+        };
+        copy.sub.push_back(std::move(place));
+        copy.sub.push_back(Item{.separator = true});
+        for (auto& t : terrainItems(at == options.choices.end() ? -1 : at->terrain, L"Default terrain", [key](CopyOptions& o, int id) {
+                 auto c = std::find_if(o.choices.begin(), o.choices.end(), [&](const auto& x) { return x.key == key; });
+                 if (c == o.choices.end()) o.choices.push_back({key}), c = o.choices.end() - 1;
+                 c->terrain = id;
+             }))
+            copy.sub.push_back(std::move(t));
+        items.push_back(std::move(copy));
+    }
+    if (copies.size() <= 1) {
+        Item none;
+        none.label = tr(L"No copies: select the mirrors first"), none.enabled = false;
+        items.push_back(std::move(none));
+    }
+    items.push_back(Item{.separator = true});
+    Item defaults;
+    defaults.label = tr(L"Default terrain of the copies");
+    defaults.enabled = copies.size() > 1;
+    defaults.sub = terrainItems(options.terrain, L"Same as the brush", [](CopyOptions& o, int id) { o.terrain = id; });
+    items.push_back(std::move(defaults));
+    auto placeAll = [](bool placed) {
+        auto o = gState.ed->copyOptions();
+        const auto all = gState.ed->availableCopies();
+        for (size_t i = 1; i < all.size(); ++i) {
+            const auto key = all[i].key();
+            auto c = std::find_if(o.choices.begin(), o.choices.end(), [&](const auto& x) { return x.key == key; });
+            if (c == o.choices.end()) {
+                if (!placed) o.choices.push_back({key, false});
+            } else c->enabled = placed;
+        }
+        commitCopyOptions(std::move(o));
+    };
+    Item all, source;
+    all.label = tr(L"Place all copies"), all.enabled = copies.size() > 1, all.run = [placeAll] { placeAll(true); };
+    source.label = tr(L"Source only"), source.enabled = copies.size() > 1, source.run = [placeAll] { placeAll(false); };
+    items.push_back(std::move(all));
+    items.push_back(std::move(source));
+    items.push_back(Item{.separator = true});
+    Item more;
+    more.label = tr(L"More symmetry options…"), more.checked = gSymmetryOptionsVisible;
+    more.run = [] { toggleSymmetryOptions(); };
+    items.push_back(std::move(more));
+    shellPopupMenuAt(from, at, std::move(items), L"the symmetry options", {});
 }
 bool symmetryOptionsCheck(const std::string& name,std::string& out){return name=="symmetry-options"&&SymmetryOptionsPanel::check(out);}
 bool symmetrySourceProfilesCheck(const std::string& name,std::string& out) {

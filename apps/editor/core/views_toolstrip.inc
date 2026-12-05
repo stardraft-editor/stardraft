@@ -339,10 +339,12 @@ std::wstring stripMaskText() {
 }
 
 // The rotation buttons after the symmetry row's Brushes field (Isometric / Tile rotation, Stable / Precise rotation, and
-// Rotate brush for Tile, Custom and Rectangle): in that row when they fit in `width`, else in a row of their own.
+// Rotate brush for Tile, Custom and Rectangle), then the symmetry options' button (...): in that row when they fit in
+// `width`, else in a row of their own.
+void symmetryOptionsMenu(draw::View& from, draw::Point at);  // (sdl_symmetry_options.inc)
 int stripRotationButtons() {
     const AppState& a = appState();
-    return a.mode == Mode::Terrain && a.terrainRect ? 3 : 2;
+    return (a.mode == Mode::Terrain && a.terrainRect ? 3 : 2) + (a.mode == Mode::Terrain ? 1 : 0);
 }
 bool stripRotationWraps(int width) {
     const int mb = scale(28), og = scale(4), right = std::min(width, mb + scale(2) + scale(68));  // (the symmetry control's right edge, as paint has it)
@@ -966,7 +968,7 @@ public:
             // (docs/superpowers/specs/2026-11-23-symmetry-rotation-design.md).
             {
                 using P = Canvas::PointF;
-                const bool brushOpt = stripRotationButtons() == 3;
+                const bool brushOpt = app.mode == Mode::Terrain && app.terrainRect;
                 const int og = scale(4);
                 int ox = joined.right + og, oy = y;
                 if (stripRotationWraps(W)) ox = 0, oy = y + mb + gap;
@@ -1020,6 +1022,17 @@ public:
                                appState().rotateBrush ^= rotateBrushBit();
                                setMessage(rotateBrushOn() ? L"Rotate brush: on" : L"Rotate brush: off");
                            });
+                }
+                // The symmetry options' menu (sdl_symmetry_options.inc: symmetryOptionsMenu): which copies to place, and
+                // the terrain of each copy. Terrain only (the copies of units are not changed).
+                if (app.mode == Mode::Terrain) {
+                    const int i = brushOpt ? 3 : 2;
+                    const draw::Rect r{ox + i * (mb + og), oy, ox + i * (mb + og) + mb, oy + mb};
+                    const bool over = hot(r);
+                    c.roundBox(r, over ? kCtlHot : kCtl, kBorder, float(scale(kModeBoxRadius)));
+                    const float s = float(scale(14)), x0 = (r.left + r.right - s) / 2.0f, y0 = (r.top + r.bottom - s) / 2.0f, d = s / 6;
+                    for (int k = 0; k < 3; ++k) c.smoothEllipse(P{x0 + s / 2 - d / 2 + (k - 1) * s / 3, y0 + s / 2 - d / 2}, d, d, over ? kText : kDim);
+                    addHit(r, [this, r] { symmetryOptionsMenu(*this, {r.left, r.bottom}); }, tr(L"Symmetry options: the copies to place and the terrain of each copy"));
                 }
                 if (oy != y) y += mb + gap;  // (the buttons' own row)
             }
