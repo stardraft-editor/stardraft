@@ -558,6 +558,14 @@ inline void ctSetCrigLine(CtPageHost& h, const std::string& line) {
 }
 // A Cosmonarchy command's value chip (core/views_crigs.inc): its list or its typed value.
 inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::Rect r);
+// Edit as text (an entry's menu): the selected Cosmonarchy command's whole line, typed as the comment has it (also a
+// command that StarDraft 2 does not know yet; GitHub #316).
+inline void ctCrigEditText(CtPageHost& h) {
+    const ClassicCrig* row = ctModelCrig(h.model());
+    if (!row) return;
+    std::string v = row->line;
+    if (h.editText(tr(L"Line of the comment"), tr(L"Line of the comment"), v)) ctSetCrigLine(h, v);
+}
 
 inline void ctValueClick(CtPageHost& h, int pi, const draw::View& from, draw::Rect r) {
     if (ctModelCrig(h.model())) return ctCrigArgClick(h, pi, from, r);
@@ -809,8 +817,10 @@ inline void ctEntryMenu(CtPageHost& h, int kind, int i, const draw::View& from, 
     st.isAction = kind != 0, st.block = block, st.off = off;
     st.canMoveOut = kind && ctCanMove(m, i, false), st.canMoveIn = kind && ctCanMove(m, i, true);
     st.canPaste = gCtClip.kind == (kind ? 1 : 0);
+    st.crig = ctModelCrig(m) != nullptr;
     h.menu(from, at, ctEntryMenuItems(st), [&h, kind, i](int pick) {
         switch (pick) {
+        case kCtmCrigText: return ctCrigEditText(h);
         case kCtmBlock: return ctBatchClick(h, ClassicBatchKind::Unit, i);
         case kCtmToggle: return ctToggleEntry(h, kind, i);
         case kCtmOut: return ctMoveRow(h, i, false);

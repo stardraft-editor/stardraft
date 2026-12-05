@@ -135,7 +135,7 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
 
 // The right-click menus of the page (classic_triggers.inc builds them with the program's menu and runs the command of the
 // pick; the same commands as the rows' buttons and the keys). A text's tab is its shortcut. An item with id 0 is a separator.
-enum : int { kCtmToggle = 1, kCtmDuplicate, kCtmDelete, kCtmCopy, kCtmPaste, kCtmIn, kCtmOut, kCtmBlock, kCtmHeading };
+enum : int { kCtmToggle = 1, kCtmDuplicate, kCtmDelete, kCtmCopy, kCtmPaste, kCtmIn, kCtmOut, kCtmBlock, kCtmHeading, kCtmCrigText };
 struct CtMenuItem {
     int id = 0;
     std::wstring text;
@@ -154,7 +154,8 @@ inline std::vector<CtMenuItem> ctTriggerMenuItems(bool off, bool canPaste) {
             {kCtmHeading, L"Add a heading\x2026"}};
 }
 // What an entry's menu depends on: a condition or an action, a block (its edit replaces the turn off), the turn off state,
-// the moves (actions only), and whether the clipboard holds this kind of entry.
+// a Cosmonarchy command (CRIG: Edit as text, its line as typed text), the moves (actions only), and whether the clipboard
+// holds this kind of entry.
 struct CtEntryMenuState {
     bool isAction = false;
     bool block = false;
@@ -162,11 +163,13 @@ struct CtEntryMenuState {
     bool canMoveOut = false;
     bool canMoveIn = false;
     bool canPaste = false;
+    bool crig = false;
 };
 inline std::vector<CtMenuItem> ctEntryMenuItems(const CtEntryMenuState& s) {
     std::vector<CtMenuItem> items;
     if (s.block) items.push_back({kCtmBlock, L"Edit the block\x2026"});
     else items.push_back({kCtmToggle, s.off ? L"Turn on" : L"Turn off"});
+    if (s.crig) items.push_back({kCtmCrigText, L"Edit as text\x2026"});
     if (s.isAction) {
         items.push_back({kCtmOut, L"Move out\tCtrl+Left", s.canMoveOut});
         items.push_back({kCtmIn, L"Move in\tCtrl+Right", s.canMoveIn});
