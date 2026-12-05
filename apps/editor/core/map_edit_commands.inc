@@ -463,6 +463,7 @@ void moveSelectedTerrain(AppState& app, int dx, int dy) {
 
 // The commands above. True when `id` is one of them (it ran); the menus follow and the map is drawn again then.
 bool commandMapEdit(AppState& app, int id) {
+    if (areaMeasureCommand(id)) return true;
     const bool open = app.ed && app.ed->isOpen();
     mapLayersSync();  // (the last edit is in its layer before the next one: core/map_layers.inc)
     if (app.mode == Mode::Layers && id == ID_EDIT_DUPLICATE) return mapLayersCurrentDuplicate(), true;

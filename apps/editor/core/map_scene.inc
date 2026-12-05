@@ -961,6 +961,7 @@ render::Scene buildScene() {
         }
     }
 
+    areaMeasureScene(s);
     bool mapResizeOn();  // (Edit > Resize map: a mode of its own, no brush or ghost of a mode's tool)
     if (!app.mouseIn || mapResizeOn()) {  // (on a menu or a panel: the selected sprites and doodads keep their boxes, as the units do)
         if (app.mode == Mode::Sprites) {
