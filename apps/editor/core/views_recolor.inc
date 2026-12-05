@@ -189,9 +189,11 @@ private:
         f.setMaxLength(8);
         f.setAlignRight(true);
         auto commit = [this, &f, set] {
-            float v = 0;
+            // (strtof, not from_chars: the macOS library has no from_chars for float)
             const std::string s = narrow(f.text());
-            if (!s.empty() && std::from_chars(s.data(), s.data() + s.size(), v).ec == std::errc{}) set(std::max(0.0f, v));
+            char* end = nullptr;
+            const float v = s.empty() ? 0.0f : std::strtof(s.c_str(), &end);
+            if (!s.empty() && end == s.c_str() + s.size()) set(std::max(0.0f, v));
             else sync();  // (not a number: the value as it was)
         };
         f.onEnter = commit;

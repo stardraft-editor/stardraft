@@ -12,6 +12,7 @@
 #include <set>
 #include <span>
 #include <tuple>
+#include <utility>
 
 #include "byteio.h"
 #include "stardraft/terrain.h"
