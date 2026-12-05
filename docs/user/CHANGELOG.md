@@ -2,6 +2,43 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
+## 0.9.3
+
+[Video: the new features of 0.9.3](images/0.9.3/whats-new.mp4)
+
+### New
+
+- Symmetry copies: choose which copies to place and the terrain of each, from the ... button after the symmetry row.
+- More symmetry options: the copies, their terrain and the mirrors in one window.
+- Symmetry rotation: Isometric or Tile rotation, Stable or Precise rotation, Rotate brush, and mirrors along the 2:1
+  diagonals.
+- Create mirrored version (Ctrl+Shift+M): a mirrored copy of the selected terrain, ready to paste.
+- Tools > Measure area: the size of a part of the map in tiles, with its walkable and buildable parts.
+- Start page: recent maps as cards with a preview.
+- Rush distance: the time and the way from point A to point B, in a window of its own.
+- Mining Lab: its playback and settings in a window of its own.
+- Options > Doodads > Keep doodads under painted terrain: painting terrain no longer removes doodads (on by default).
+- Cosmonarchy maps: Edit as text in a trigger command's right-click menu.
+
+### Map
+
+- Doodads: a paste or a move shows the doodads' tiles where they go.
+- Floating panels: the close button is at the top right.
+- Classic triggers: the selected trigger stays selected when you come back from another workspace.
+
+### Fixes
+
+- Rectangle brush with a mirror: the copy of a 1-tile brush is in the right place.
+- Deleting a doodad on a map made in another editor leaves the terrain, not the doodad's tiles or empty tiles.
+- Doodads that are not on the tile grid are selected where their tiles are.
+- Rectangle brush: each size follows the mouse tile by tile.
+- Brush size and height: type any value up to 999.
+- A very large brush no longer makes the editor stop responding.
+- Windows: after the graphics driver stops while drawing, StarDraft starts with another driver.
+- Custom terrain can hold null tiles (space), for blends with Space Platform's space.
+- Mod terrain mapper: Ctrl+A accepts the matches also after you type a group number; Rectangle match suggests the
+  right tiles more often.
+
 ## 0.9.2
 
 [Video: the new features of 0.9.2](images/0.9.2/whats-new.mp4)
