@@ -753,6 +753,11 @@ struct MainView final : draw::View {
     // Cursor chat (sdl_collab.inc) takes the typed text while it is open.
     bool text(const draw::TextEvent& e) override { return collabChatText(e.utf8); }
     bool key(const draw::KeyEvent& e) override {
+        // With no focused control, Down enters the recent-map shelf directly.
+        if (gStartView.visible() && !gStartView.hasFocus() && e.down && e.key == draw::Key::Down && !e.mods) {
+            gStartView.focus();
+            if (gStartView.key(e)) return true;
+        }
         if (simKey(e)) return true;  // (Esc ends a live game)
         if (simBarShown()) return shortcutRun(e);  // (a live game: the menus' keys only, not the map's)
         const int k = int(e.key);
