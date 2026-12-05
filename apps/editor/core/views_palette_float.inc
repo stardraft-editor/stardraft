@@ -40,20 +40,20 @@ struct PanelStripView : draw::View {
     // they work while the window has the keyboard (as ScmDraft 2's shortcuts work from its terrain window).
     std::function<bool(const draw::KeyEvent&)> keys;
 
-    // The strip less its bottom line, less 6 px on each side: the close box at the left as far from the edge as from the
-    // top; the duplicate box the same at the right, the collapse box left of it (2 px between).
+    // The strip less its bottom line, less 6 px on each side: the close box at the right (where windows have it) as far
+    // from the edge as from the top, the collapse box left of it (2 px between); the duplicate box the same at the left.
     int boxMargin() const { return scale(6); }
     draw::Rect closeBox() const {
         const int m = boxMargin(), s = titleH - 1 - 2 * m;
-        return {m, m, m + s, m + s};
+        return {width() - m - s, m, width() - m, m + s};
     }
     draw::Rect duplicateBox() const {
         const int m = boxMargin(), s = titleH - 1 - 2 * m;
-        return {width() - m - s, m, width() - m, m + s};
+        return {m, m, m + s, m + s};
     }
     draw::Rect collapseBox() const {
         const int m = boxMargin(), s = titleH - 1 - 2 * m;
-        const int right = onDuplicate ? duplicateBox().left - scale(2) : width() - m;
+        const int right = closeBox().left - scale(2);
         return {right - s, m, right, m + s};
     }
     // The part of the strip that moves the window (not its boxes).
@@ -104,7 +104,7 @@ struct PanelStripView : draw::View {
         // The name (the UI's text size) in the middle of the window, as far from the boxes on each side (the wider side's);
         // its capitals in the middle of the strip (kMiddle centers the font's whole line: half a point low; measured at
         // 100% and 200%).
-        const int inset = std::max(x.right, width() - (onCollapse ? collapseBox().left : onDuplicate ? duplicateBox().left : width() - x.right)) + scale(6);
+        const int inset = std::max(onDuplicate ? duplicateBox().right : 0, width() - (onCollapse ? collapseBox().left : x.left)) + scale(6);
         const int up = scale(1) / 2;
         c.text({inset, -up, std::max(inset, width() - inset), titleH - 1 - up}, shellTr(name.c_str()), kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
     }
