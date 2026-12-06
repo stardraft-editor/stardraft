@@ -421,6 +421,8 @@ CASES += [
     # Program options > Plugins with the mod: the Terrain rules override (on or off, its file under it)
     ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:5", "--size", "720x900"], "cmbw"),
     # The mod installed: the start page's first card is Cosmonarchy map, then the projects (core/views_start.inc).
+    # A side panel too narrow for all the modes' names: the chosen tab has its name, the others their icons.
+    ("map-panel-tabs-narrow", ["--size", "1400x900"], "map"),
     ("cmbw-start-card", ["--cmbwstart", "--size", "1400x900"], "cmbw"),
     # The mod installed: File's first item is New Cosmonarchy map.
     ("cmbw-file-menu", ["--cmbwstart", "--size", "1400x900", "--click", "18,14"], "cmbw"),
