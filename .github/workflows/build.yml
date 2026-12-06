@@ -944,9 +944,9 @@ jobs:
   # signature, map types and Quick Look extensions; the snapshots with no game data, a session of 10 minutes (the memory
   # flat), the real window (it never takes the focus: Metal, the Retina scale, resize, minimize, full screen), text
   # input in Korean and Japanese, the crash reports and Check for updates. Only for pushes to port/kit and the port/t-*
-  # branches, and by hand (not on master).
+  # branches, and by hand (not on master, nor a tag's: a daily alpha's release run, alpha.yml, is started by hand).
   release-test-macos:
-    if: github.ref != 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/port/kit' || startsWith(github.ref, 'refs/heads/port/t-'))))
+    if: github.ref != 'refs/heads/master' && !startsWith(github.ref, 'refs/tags/') && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/port/kit' || startsWith(github.ref, 'refs/heads/port/t-'))))
     needs: macos
     runs-on: macos-15
     timeout-minutes: 90

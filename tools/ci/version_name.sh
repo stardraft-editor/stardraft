@@ -14,9 +14,9 @@ esac
 [ "${GITHUB_EVENT_NAME:-}" = push ] || exit 0
 # The tags of this commit (an annotated tag's line ends in ^{}: its commit), release tags only.
 tags=$(git ls-remote --tags origin 'v*' | awk -v sha="$GITHUB_SHA" '$1 == sha { t = $2; sub("^refs/tags/", "", t); sub("\\^\\{\\}$", "", t); print t }' |
-       grep -E '^v[0-9]+(\.[0-9]+){1,3}(-preview\.[0-9]+)?$' | sort -u || true)
+       grep -E '^v[0-9]+(\.[0-9]+){1,3}(-(preview|alpha)\.[0-9]+)?$' | sort -u || true)
 [ -n "$tags" ] || exit 0
-# Two tags on one commit (a preview and then the release): the release's.
-tag=$(echo "$tags" | grep -v -- '-preview' | tail -n 1 || true)
+# Two tags on one commit (a preview or a daily alpha, and then the release): the release's.
+tag=$(echo "$tags" | grep -v -E -- '-(preview|alpha)\.' | tail -n 1 || true)
 [ -n "$tag" ] || tag=$(echo "$tags" | sort -V | tail -n 1)
 echo "${tag#v}"

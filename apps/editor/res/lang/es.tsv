@@ -2139,10 +2139,10 @@ GitHub cannot be reached: this is the copy from before	No se puede conectar con 
 Open the release page on GitHub to read the release notes.	Abra la página de la versión en GitHub para leer las notas.
 Look for updates	Buscar actualizaciones
 At start and one time each hour (release builds only)	Al iniciar y una vez cada hora (solo versiones publicadas)
-Previews	Versiones preliminares
-Pre-releases too, not only the stable releases	También versiones preliminares, no solo las estables
+Daily alpha builds	Compilaciones alfa diarias
+The daily alpha builds too, not only the stable releases. They have the newest changes and can have more errors.	También las compilaciones alfa diarias, no solo las versiones estables. Tienen los cambios más recientes y pueden tener más errores.
 Updates	Actualizaciones
-Updates: offer pre-releases too	Actualizaciones: ofrecer también versiones preliminares
+Updates: offer the daily alpha builds too	Actualizaciones: ofrecer también las compilaciones alfa diarias
 Updates: offer the stable releases only	Actualizaciones: ofrecer solo las versiones estables
 Updates: look for a newer release at start and each hour	Actualizaciones: buscar una versión más reciente al iniciar y cada hora
 Updates: do not look for newer releases	Actualizaciones: no buscar versiones más recientes

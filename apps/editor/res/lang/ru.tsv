@@ -2139,10 +2139,10 @@ GitHub cannot be reached: this is the copy from before	GitHub недоступе
 Open the release page on GitHub to read the release notes.	Откройте страницу выпуска на GitHub, чтобы прочитать примечания.
 Look for updates	Проверять обновления
 At start and one time each hour (release builds only)	При запуске и раз в час (только релизные сборки)
-Previews	Предварительные версии
-Pre-releases too, not only the stable releases	Также предварительные выпуски, а не только стабильные
+Daily alpha builds	Ежедневные альфа-сборки
+The daily alpha builds too, not only the stable releases. They have the newest changes and can have more errors.	Также ежедневные альфа-сборки, а не только стабильные выпуски. В них самые новые изменения, и в них может быть больше ошибок.
 Updates	Обновления
-Updates: offer pre-releases too	Обновления: предлагать и предварительные выпуски
+Updates: offer the daily alpha builds too	Обновления: предлагать и ежедневные альфа-сборки
 Updates: offer the stable releases only	Обновления: предлагать только стабильные выпуски
 Updates: look for a newer release at start and each hour	Обновления: искать новую версию при запуске и каждый час
 Updates: do not look for newer releases	Обновления: не искать новые версии

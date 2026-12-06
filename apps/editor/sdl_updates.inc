@@ -339,7 +339,7 @@ bool sdlUpdatesCommand(int id) {
     case ID_OPT_PREVIEWS: {
         const bool on = !sdlUpdatePreviews();
         if (!gSilent) prefs::setNumber(L"UpdatePreviews", on ? 1 : 0);  // (tests never change the user's settings)
-        setMessage(on ? L"Updates: offer pre-releases too" : L"Updates: offer the stable releases only");
+        setMessage(on ? L"Updates: offer the daily alpha builds too" : L"Updates: offer the stable releases only");
         gOptionsView.invalidate();
         sdlLookForUpdate();  // (the newest release of the track now)
         return true;

@@ -2139,10 +2139,10 @@ GitHub cannot be reached: this is the copy from before	Não foi possível acessa
 Open the release page on GitHub to read the release notes.	Abra a página da versão no GitHub para ler as notas da versão.
 Look for updates	Procurar atualizações
 At start and one time each hour (release builds only)	Ao iniciar e uma vez por hora (somente versões de lançamento)
-Previews	Prévias
-Pre-releases too, not only the stable releases	Também pré-lançamentos, não só os lançamentos estáveis
+Daily alpha builds	Builds alfa diárias
+The daily alpha builds too, not only the stable releases. They have the newest changes and can have more errors.	Também as builds alfa diárias, não só os lançamentos estáveis. Elas têm as mudanças mais recentes e podem ter mais erros.
 Updates	Atualizações
-Updates: offer pre-releases too	Atualizações: oferecer também pré-lançamentos
+Updates: offer the daily alpha builds too	Atualizações: oferecer também as builds alfa diárias
 Updates: offer the stable releases only	Atualizações: oferecer somente os lançamentos estáveis
 Updates: look for a newer release at start and each hour	Atualizações: procurar uma versão mais recente ao iniciar e a cada hora
 Updates: do not look for newer releases	Atualizações: não procurar versões mais recentes

@@ -820,7 +820,9 @@ endif()
 # A Windows program's version resource (Explorer: Properties > Details): apps/editor/res/version.rc.in, with the
 # numbers of the version name ("0.5 Alpha" is 0.5.0.0, "0.5.0.1" is 0.5.0.1).
 function(stardraft_version_rc target fileName description)
-    string(REGEX MATCHALL "[0-9]+" nums "${STARDRAFT_VERSION_NAME}")
+    # (the leading numbers only: a daily alpha's date, 0.9.4-alpha.20261207, is not a version part, each at most 65535)
+    string(REGEX MATCH "^[0-9]+(\\.[0-9]+)*" lead "${STARDRAFT_VERSION_NAME}")
+    string(REGEX MATCHALL "[0-9]+" nums "${lead}")
     list(APPEND nums 0 0 0 0)
     list(SUBLIST nums 0 4 nums)
     list(JOIN nums "," STARDRAFT_RC_VERSION)

@@ -3,6 +3,9 @@
 # reads the changelog there).
 #   v<version>:                 the release "StarDraft 2 - v<version> (build <commit>)", marked Latest, and its Discord post.
 #   v<version>-preview.<n>:     a pre-release for early testers (Windows, macOS and Linux), never Latest, no Discord post.
+#   v<version>-alpha.<date>:    the daily alpha (.github/workflows/alpha.yml): as a preview, its title "StarDraft 2 -
+#                               <tag> (build <commit>)" (so Check for updates offers it on the alpha track), its text the
+#                               commits since the alpha before it.
 #   ci-test-<n>[-preview]:      a test of this script: the same release as a DRAFT (only the repository's members see it;
 #                               the version is the changelog's newest), the macOS and Linux files always, no Discord
 #                               post. Delete it after the check: gh release delete <tag> --yes --cleanup-tag (and
@@ -12,7 +15,8 @@
 $ErrorActionPreference = 'Stop'
 $tag = $env:GITHUB_REF_NAME
 $test = $tag -like 'ci-test-*'
-$preview = $tag -like '*-preview*'
+$alpha = $tag -like 'v*-alpha.*'
+$preview = ($tag -like '*-preview*') -or $alpha
 if ($test) {
   $newest = Select-String -Path docs/user/CHANGELOG.md -Pattern '^## (\d+(\.\d+)+)' | Select-Object -First 1
   $version = $newest.Matches[0].Groups[1].Value
@@ -26,8 +30,26 @@ Compress-Archive -Force -Path 'dl/StarDraft 2.exe', dl/stardraft-cli.exe -Destin
 # The text: what is new in this version (its changelog section), then the base changelog (what StarDraft is and does,
 # how to start) for new visitors; picture paths become addresses at this tag. tools/release.py makes it, the same text
 # that `release.py notes <version>` shows before a release.
-# A preview: its text is tools/preview_notes.md.
-if ($preview) {
+# A preview: its text is tools/preview_notes.md. A daily alpha: the first line of each commit since the alpha before it
+# (or since the newest release).
+if ($alpha) {
+  $short = $env:GITHUB_SHA.Substring(0, 7)
+  $title = "StarDraft 2 - $tag (build $short)"
+  $prev = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=50" --jq "[.[] | select(.draft | not) | select(.tag_name != `"$tag`") | select((.tag_name | test(`"-alpha[.]`")) or (.prerelease | not))][0].tag_name"
+  $lines = @("A daily alpha build: the newest changes on master, not yet in a release. It can have more errors than a release.", "")
+  if ($prev) {
+    $msgs = @(gh api "repos/$env:GITHUB_REPOSITORY/compare/$prev...$env:GITHUB_SHA" --jq '.commits | reverse | .[].commit.message | split("\n")[0]')
+    $lines += "Changes since ${prev}:"
+    $lines += ""
+    foreach ($m in $msgs) {
+      if ($m -match '^Merge ') { continue }
+      if ($m.Length -gt 300) { $m = $m.Substring(0, 297) + '...' }
+      $lines += "- $m"
+    }
+  }
+  $global:LASTEXITCODE = 0
+  Set-Content -Path notes.md -Value $lines -Encoding utf8
+} elseif ($preview) {
   Copy-Item tools/preview_notes.md notes.md
   $title = "StarDraft 2 $version"
 } else {

@@ -2139,10 +2139,10 @@ GitHub cannot be reached: this is the copy from before	GitHub에 연결할 수 �
 Open the release page on GitHub to read the release notes.	GitHub에서 릴리스 페이지를 열어 릴리스 노트를 읽으십시오.
 Look for updates	업데이트 확인
 At start and one time each hour (release builds only)	시작할 때와 매시간 한 번 (릴리스 빌드만)
-Previews	미리 보기 릴리스
-Pre-releases too, not only the stable releases	안정 릴리스뿐 아니라 시험판도
+Daily alpha builds	일일 알파 빌드
+The daily alpha builds too, not only the stable releases. They have the newest changes and can have more errors.	안정 릴리스뿐 아니라 매일 나오는 알파 빌드도 받습니다. 최신 변경 사항이 들어 있으며 오류가 더 있을 수 있습니다.
 Updates	업데이트
-Updates: offer pre-releases too	업데이트: 시험판도 제공
+Updates: offer the daily alpha builds too	업데이트: 일일 알파 빌드도 제공
 Updates: offer the stable releases only	업데이트: 안정 릴리스만 제공
 Updates: look for a newer release at start and each hour	업데이트: 시작할 때와 매시간 새 릴리스 확인
 Updates: do not look for newer releases	업데이트: 새 릴리스 확인 안 함

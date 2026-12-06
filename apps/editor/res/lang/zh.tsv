@@ -2139,10 +2139,10 @@ GitHub cannot be reached: this is the copy from before	无法连接到 GitHub：
 Open the release page on GitHub to read the release notes.	在 GitHub 上打开发布页面以阅读发行说明。
 Look for updates	检查更新
 At start and one time each hour (release builds only)	启动时以及每小时一次（仅限发布版本）
-Previews	预览版
-Pre-releases too, not only the stable releases	也包括预发行版，而不仅是稳定版
+Daily alpha builds	每日 Alpha 版本
+The daily alpha builds too, not only the stable releases. They have the newest changes and can have more errors.	也包括每日 Alpha 版本，而不仅是稳定版。它们包含最新的更改，可能有更多错误。
 Updates	更新
-Updates: offer pre-releases too	更新：也提供预发行版
+Updates: offer the daily alpha builds too	更新：也提供每日 Alpha 版本
 Updates: offer the stable releases only	更新：仅提供稳定版
 Updates: look for a newer release at start and each hour	更新：在启动时和每小时检查较新版本
 Updates: do not look for newer releases	更新：不检查较新版本

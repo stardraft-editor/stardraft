@@ -270,8 +270,11 @@ inline bool newer(const Release& r) { return newerThan(r, STARDRAFT_VERSION_NAME
 // GitHub's Accept type that gives a release's notes as HTML too (body_html).
 inline const char* const kReleaseHtml = "application/vnd.github.html+json";
 
-// The newest release of a track: the stable one (GitHub's latest release, the default), or with previews also the
-// newest pre-release. `json`: GitHub's answer for that release (for the cache). False when GitHub cannot be reached.
+// The newest release of a track: the stable one (GitHub's latest release, the default), or with previews (Program
+// options > Updates > Daily alpha builds) also the newest daily alpha (a pre-release "StarDraft 2 - v0.9.4-alpha.20261207
+// (build <commit>)": .github/workflows/alpha.yml). A release with no "(build" in its title (a test build for a few
+// people, a preview of a branch) is not of a track. `json`: GitHub's answer for that release (for the cache). False
+// when GitHub cannot be reached.
 inline bool newest(Release& r, bool previews, std::string* json = nullptr) {
     std::string j;
     const std::string repo = "https://api.github.com/repos/" + narrow(kIssueRepo);
@@ -282,7 +285,7 @@ inline bool newest(Release& r, bool previews, std::string* json = nullptr) {
     }
     if (!get(repo + "/releases?per_page=10", &j, nullptr, kReleaseHtml)) return false;
     for (const std::string& o : jsonObjects(j)) {  // (newest first; a draft is not a release)
-        if (compactJson(o).find("\"draft\":true") != std::string::npos || !parseRelease(o, r)) continue;
+        if (compactJson(o).find("\"draft\":true") != std::string::npos || !parseRelease(o, r) || r.commit.empty()) continue;
         if (json) *json = o;
         return true;
     }

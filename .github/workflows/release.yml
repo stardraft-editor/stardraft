@@ -10,6 +10,10 @@
 #     variables > Actions > Variables; not set: off).
 #   v<version>-preview.<n> (from port/kit): a pre-release for early testers with the files of all three systems, never
 #     Latest, its text tools/preview_notes.md, no Discord post.
+#   v<version>-alpha.<yyyymmdd> (each day: .github/workflows/alpha.yml makes the tag and starts this workflow on it, by
+#     hand, as a tag that GITHUB_TOKEN pushes starts no workflow): a pre-release "StarDraft 2 - <tag> (build <commit>)"
+#     with the files of all three systems, never Latest, its text the commits since the last alpha, no Discord post.
+#     Program options > Updates > Daily alpha builds offers it (core/releases.inc newest).
 #   ci-test-<n>, ci-test-<n>-preview: a test of this workflow: the same release as a DRAFT (tools/ci/release_make.ps1),
 #     no Discord post. Delete it after the check (gh release delete ci-test-<n> --yes --cleanup-tag, and its
 #     symbols-ci-test-<n>).
@@ -27,6 +31,7 @@ name: Release
 on:
   push:
     tags: ['v[0-9]*', 'ci-test-[0-9]*']
+  workflow_dispatch:  # (on a tag: alpha.yml)
 
 permissions:
   contents: write  # to make a release
@@ -48,12 +53,18 @@ jobs:
 
       # A release tag: the tag is a version, its changelog section and pictures are good, and the commit is on master.
       # Checked first, so a bad tag stops in seconds. (A preview tag, v<version>-preview.<n>, is made from port/kit
-      # and has no changelog section: not checked here; a ci-test tag is a test.)
+      # and has no changelog section: not checked here, nor a daily alpha; a ci-test tag is a test.) A run by hand on a
+      # branch: nothing to release.
       - name: Check the release tag
-        if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-preview')
+        if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-preview') && !contains(github.ref_name, '-alpha.')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 -I tools/release.py ci-check "$GITHUB_REF_NAME"
+      - name: Only a tag
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          echo "Release runs on a tag (here: $GITHUB_REF)"
+          exit 1
 
       - name: Find the tested build of this commit
         id: find
