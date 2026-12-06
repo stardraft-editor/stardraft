@@ -190,9 +190,12 @@ MenuModel buildMenuModel() {
                       menuItem(ID_PROJ_FOLDER, L"Open project &folder"),
                       menuSeparator(),
                       menuItem(ID_PROJ_SETTINGS, L"Project &settings")};
-    MenuModel file{menuItem(ID_FILE_NEW, L"&New project", L"Ctrl+N"),
+    // (the start page's cards, in their order: New Cosmonarchy map first when the mod is installed, below)
+    MenuModel file{menuItem(ID_FILE_NEWCLASSIC, L"New classic projec&t"),
+                   menuItem(ID_PROJ_NEW, L"New E&UD project"),
+                   menuItem(ID_FILE_NEW, L"&New\x2026", L"Ctrl+N"),
                    menuItem(ID_FILE_OPEN, L"&Open\x2026", L"Ctrl+O"),
-                   menuItem(ID_CMBW_OPEN, cmbwMode() ? L"Reopen as StarCraft ma&p" : L"Reopen as Cos&monarchy map"),  // (the mod installed: removed below)
+                   menuItem(ID_CMBW_OPEN, cmbwMode() ? L"&Reopen as StarCraft map" : L"&Reopen as Cosmonarchy map"),  // (the mod installed: removed below)
                    menuItem(ID_QUICKOPEN, L"&Quick open\x2026", L"Ctrl+Shift+O"),
                    menuPopup(L"Recent &maps", {}, "maps"),  // (the lists are filled by refreshRecentMenus)
                    menuPopup(L"Recent pro&jects", {}, "projects"),
@@ -217,7 +220,7 @@ MenuModel buildMenuModel() {
                    menuSeparator(),
                    menuItem(ID_FILE_EXIT, L"E&xit")};
     if (!cmbwInstalled()) std::erase_if(file, [](const MenuItem& it) { return it.id == ID_CMBW_OPEN; });
-    else file.insert(file.begin(), menuItem(ID_CMBW_NEW, L"New &Cosmonarchy map"));  // (first: the mod found)
+    else file.insert(file.begin(), menuItem(ID_CMBW_NEW, L"New Cosmonarc&hy map"));  // (first: the mod found)
     MenuModel edit{menuItem(ID_EDIT_UNDO, L"&Undo", L"Ctrl+Z"),
                    menuItem(ID_EDIT_REDO, L"&Redo", L"Ctrl+Y"),
                    menuItem(ID_EDIT_HISTORY, L"Undo &history\x2026", L"Ctrl+Shift+H"),
