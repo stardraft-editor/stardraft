@@ -209,7 +209,7 @@ MenuModel buildMenuModel() {
                    menuItem(ID_FILE_SAVEAS, L"Save &as\x2026", L"Ctrl+Shift+S"),
                    menuItem(ID_FILE_EXPORTMAP, L"E&xport map\x2026"),
                    menuItem(ID_FILE_EXPORTIMAGE, L"&Export map image\x2026", L"Ctrl+Shift+E"),
-#if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (kCollab: ids.inc)
+#if (!defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB) && (!defined(STARDRAFT_PUBLIC_BUILD) || !STARDRAFT_PUBLIC_BUILD)  // (kCollabUi: ids.inc)
                    menuSeparator(),
                    menuPopup(L"Co&llaborative editing (experimental)", {menuItem(ID_COLLAB_SHARE, L"&Invite\x2026"),
                                                          menuItem(ID_COLLAB_JOIN, L"&Join session\x2026")}),
@@ -339,7 +339,8 @@ MenuModel buildMenuModel() {
     view.push_back(menuItem(ID_COMMANDS, L"Find a &command\x2026", L"Ctrl+P"));  // (each menu item, on or off: sdl_menus.inc)
     view.push_back(menuSeparator());
     menuCommand(view, "view.minimap");
-    if (kCollab) view.push_back(menuItem(ID_COLLAB_MINIMAP, L"Colla&borators on the minimap"));  // (collaborative editing: their views)
+    bool collabMapShared();  // (sdl_collab.inc: in a session; a release has the item only then, kCollabUi)
+    if (kCollabUi || (kCollab && collabMapShared())) view.push_back(menuItem(ID_COLLAB_MINIMAP, L"Colla&borators on the minimap"));  // (collaborative editing: their views)
     {  // each mode's palette in a window of its own (Roadmap R40: core/dock_prefs.inc, kFloatPalNames)
         MenuModel floating;
         menuCommands(floating, "View/Floating palettes");

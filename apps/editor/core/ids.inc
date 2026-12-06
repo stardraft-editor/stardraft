@@ -18,12 +18,18 @@ constexpr bool kImmersiveMode = false;
 constexpr bool kImmersiveMode = true;
 #endif
 
-// Collaborative editing (sdl_collab.inc): off in a build with -DSTARDRAFT_COLLAB=OFF (the default value of all
-// builds for now, CMakeLists.txt): no menu items, no Invite button, no Join session, no Collaboration tab, no stardraft:// links.
+// Collaborative editing (sdl_collab.inc): off in a build with -DSTARDRAFT_COLLAB=OFF: no stardraft:// links, nothing
+// of it. kCollabUi: its entry points (menu items, the Invite button, Join session, the Collaboration tab): not in a
+// public build (a release's) for now: invite links only, no hosting; a guest gets the session's controls while in it.
 #if defined(STARDRAFT_COLLAB) && !STARDRAFT_COLLAB
 constexpr bool kCollab = false;
 #else
 constexpr bool kCollab = true;
+#endif
+#if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
+constexpr bool kCollabUi = false;
+#else
+constexpr bool kCollabUi = kCollab;
 #endif
 
 // The largest brush size and height that can be typed (the tool strip; the wheel and the arrows stop at 32: GitHub #299).

@@ -1255,14 +1255,14 @@ bool sdlCollabEnabled(int id) {
     if (!kCollab) return false;  // (a build without collaborative editing: ids.inc)
     const bool on = gSession && !gEnded, host = on && gSession->isHost();
     switch (id) {
-    case ID_COLLAB_SHARE: return on || docOpen();
+    case ID_COLLAB_SHARE: return on || (kCollabUi && docOpen());  // (no entry points: no hosting, kCollabUi)
     case ID_COLLAB_COPYEDIT:
     case ID_COLLAB_COPYVIEW:
     case ID_COLLAB_NEWLINKS: return host && !gSession->link(stardraft::collab::Role::Edit).empty();
     case ID_COLLAB_PEOPLE: return on;
     case ID_COLLAB_STOP: return host;
     case ID_COLLAB_LEAVE: return on && !host;
-    case ID_COLLAB_JOIN: return !on;
+    case ID_COLLAB_JOIN: return !on && kCollabUi;  // (an invite link joins without it: collabOpenLink)
     case ID_COLLAB_SERVER:
     case ID_COLLAB_MINIMAP: return true;
     default: return false;

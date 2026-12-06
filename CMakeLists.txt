@@ -734,11 +734,13 @@ if(STARDRAFT_VERSION_NAME)
 else()
     set(publicBuild 0)
 endif()
-# Collaborative editing (File > Collaborative editing, sdl_collab.inc): a feature flag, so a release can ship without it
-# while it is made right. The default value: off in all builds for now (-DSTARDRAFT_COLLAB=ON to work on it). Off: no
-# menu items, no Invite button, no Join session on the Start page, no Collaboration tab in Program options, and no
-# stardraft:// invite links (Windows does not register them; macOS's Info.plist has no URL type).
-option(STARDRAFT_COLLAB "Collaborative editing (off: the feature is not in the program)" OFF)
+# Collaborative editing (File > Collaborative editing, sdl_collab.inc): two feature flags, so a release can ship it
+# before it is offered. STARDRAFT_COLLAB (on): the feature is in the program: stardraft:// invite links are registered
+# (Windows; macOS's Info.plist URL type) and open the session, so a user of the build can be invited. Off: none of it.
+# Its entry points (the File menu's items, the Invite button, Join session on the Start page, the Collaboration tab in
+# Program options, View > Collaborators on the minimap) are only in the builds that are not public (core/ids.inc
+# kCollabUi): a release's user cannot host, and a guest gets the session's controls while in it.
+option(STARDRAFT_COLLAB "Collaborative editing (off: the feature is not in the program)" ON)
 if(STARDRAFT_COLLAB)
     set(STARDRAFT_PLIST_URL_TYPES "<key>CFBundleURLTypes</key>
     <array>
