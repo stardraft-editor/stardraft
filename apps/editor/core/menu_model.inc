@@ -79,7 +79,7 @@ void assignMenuSequences(MenuModel& items, const std::wstring& path = {}) {
     static const std::map<std::wstring, std::wstring> kKeys = {
         {L"File/Project/Open project", L"Ctrl+Shift+K, O"},
         {L"File/Project/Make this map a project", L"Ctrl+Shift+K, M"},
-        {L"File/Import a project (experimental)", L"Ctrl+Shift+K, I"},
+        {L"File/Import/EUD project (experimental)", L"Ctrl+Shift+K, I"},
         {L"File/Project/Add a script", L"Ctrl+Shift+K, S"},
         {L"File/Project/Open project folder", L"Ctrl+Shift+K, F"},
         {L"File/Project/Project settings", L"Ctrl+Shift+K, P"},
@@ -190,10 +190,14 @@ MenuModel buildMenuModel() {
                       menuItem(ID_PROJ_FOLDER, L"Open project &folder"),
                       menuSeparator(),
                       menuItem(ID_PROJ_SETTINGS, L"Project &settings")};
-    // (the start page's cards, in their order: New Cosmonarchy map first when the mod is installed, below)
-    MenuModel file{menuItem(ID_FILE_NEWCLASSIC, L"New classic ma&p"),
-                   menuItem(ID_PROJ_NEW, L"New E&UD project"),
-                   menuItem(ID_FILE_NEW, L"&New\x2026", L"Ctrl+N"),
+    // File > New: the start page's cards, in their order (Cosmonarchy map first when the mod is installed), then the
+    // start page itself.
+    MenuModel newItems{menuItem(ID_FILE_NEWCLASSIC, L"C&lassic map"),
+                       menuItem(ID_PROJ_NEW, L"&EUD project"),
+                       menuSeparator(),
+                       menuItem(ID_FILE_NEW, L"Start &page", L"Ctrl+N")};
+    if (cmbwInstalled()) newItems.insert(newItems.begin(), menuItem(ID_CMBW_NEW, L"&Cosmonarchy map"));
+    MenuModel file{menuPopup(L"&New", newItems),
                    menuItem(ID_FILE_OPEN, L"&Open\x2026", L"Ctrl+O"),
                    menuPopup(L"&Reopen as", {menuItem(ID_CMBW_OPEN, L"&Cosmonarchy map"), menuItem(ID_CMBW_OPEN_CLASSIC, L"C&lassic map")}),  // (the mod installed: removed below)
                    menuItem(ID_QUICKOPEN, L"&Quick open\x2026", L"Ctrl+Shift+O"),
@@ -201,8 +205,8 @@ MenuModel buildMenuModel() {
                    menuPopup(L"Recent pro&jects", {}, "projects"),
                    menuSeparator(),
                    menuPopup(L"&Project", project),  // EUD projects: new, open, build, settings
-                   menuItem(ID_PROJ_IMPORT, L"&Import a project (experimental)\x2026"),  // EUD Editor 3 and 2, euddraft (core/views_import_project.inc)
-                   menuItem(ID_FILE_SCMSCX, L"Import &from SCMSCX\x2026"),  // maps from scmscx.com (sdl_scmscx.inc)
+                   menuPopup(L"&Import", {menuItem(ID_PROJ_IMPORT, L"&EUD project (experimental)\x2026"),  // EUD Editor 3 and 2, euddraft (core/views_import_project.inc)
+                                          menuItem(ID_FILE_SCMSCX, L"&Map from SCMSCX\x2026")}),  // maps from scmscx.com (sdl_scmscx.inc)
                    // (File > Campaign, roadmap R25: not offered until the campaign editor is ready; core/views_campaign.inc)
                    menuSeparator(),
                    menuItem(ID_FILE_SAVE, L"&Save", L"Ctrl+S"),
@@ -228,7 +232,6 @@ MenuModel buildMenuModel() {
                 if (i > 0 && file[i - 1].kind == MenuItem::Kind::Separator) file.erase(file.begin() + std::ptrdiff_t(i - 1));
                 break;
             }
-    else file.insert(file.begin(), menuItem(ID_CMBW_NEW, L"New Cosmonarc&hy map"));  // (first: the mod found)
     MenuModel edit{menuItem(ID_EDIT_UNDO, L"&Undo", L"Ctrl+Z"),
                    menuItem(ID_EDIT_REDO, L"&Redo", L"Ctrl+Y"),
                    menuItem(ID_EDIT_HISTORY, L"Undo &history\x2026", L"Ctrl+Shift+H"),
