@@ -1235,6 +1235,15 @@ stardraft::draw::Cursor mapCursorAt(AppState& app, int x, int y) {
 void enterSelection();
 void trigCancelUnitPick();
 
+// Whether Esc has nothing to do on the map (no stroke, shape, paste or other tool; nothing selected): View > Map only
+// then takes it (sdl_main_view.inc).
+bool shapeOn();
+bool mapEscIdle(const AppState& app) {
+    if (app.drag != Drag::None || shapeOn() || !inSelection()) return false;
+    if (app.hasTerrainSel || !app.selDoodads.empty() || !app.selSprites.empty()) return false;
+    return !app.ed || (app.ed->selection().empty() && (app.mode != Mode::Locations || app.ed->selectedLocation() < 0));
+}
+
 // Esc on the map: a trigger's unit pick stops; a stroke (place, spray, paste, paint) ends as one undo step; then back
 // to the mode's selection (Select, nothing picked, no paste), and in it already, the selection goes. Returns true when
 // a stroke ended (the host lets the mouse go).

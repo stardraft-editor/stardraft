@@ -3932,3 +3932,19 @@ Waiting for the host…	Ожидание хоста…
 scmscx.com does not have this map file ready. Try again later.	На scmscx.com этот файл карты ещё не готов. Попробуйте позже.
 scmscx.com sent an answer that StarDraft cannot read.	scmscx.com прислал ответ, который StarDraft не может прочитать.
 scmscx.com sent an error (HTTP 	scmscx.com прислал ошибку (HTTP 
+&New	&Создать
+C&lassic map	&Классическая карта
+&EUD project	Проект &EUD
+Start &page\tCtrl+N	&Начальная страница\tCtrl+N
+&Cosmonarchy map	Карта &Cosmonarchy
+&Import	&Импорт
+&EUD project (experimental)…	Проект &EUD (экспериментально)…
+&Map from SCMSCX…	&Карта с SCMSCX…
+&Reopen as	&Открыть заново как
+Map &only\tF11	&Только карта\tF11
+Reopen as Cosmonarchy map	Открыть заново как карту Cosmonarchy
+Reopen as classic map	Открыть заново как классическую карту
+Invalid area for town halls	Недопустимая зона для главных зданий
+Invalid area for resources	Недопустимая зона для ресурсов
+Selected unit vision and ranges	Обзор и дальность выбранных юнитов
+List	Список

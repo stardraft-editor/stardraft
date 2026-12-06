@@ -133,6 +133,11 @@ private:
 void floatingCardsAdd(draw::View& root) {
     for (FloatingCard* c : floatingCards()) root.add(*c, {0, 0, 0, 0}), c->setVisible(false);
 }
+bool isFloatingCard(const draw::View* v) {
+    for (const FloatingCard* c : floatingCards())
+        if (c == v) return true;
+    return false;
+}
 void floatingCardsPlace(draw::Rect mapArea) {
     gFloatingArea = mapArea;
     for (FloatingCard* c : floatingCards()) c->place();

@@ -3959,6 +3959,22 @@ constexpr UiText kRows[] = {
     {L"scmscx.com does not have this map file ready. Try again later.", L"scmscx.com\uC5D0 \uC774 \uB9F5 \uD30C\uC77C\uC774 \uC544\uC9C1 \uC900\uBE44\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uB098\uC911\uC5D0 \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uC2ED\uC2DC\uC624."},
     {L"scmscx.com sent an answer that StarDraft cannot read.", L"scmscx.com\uC774 StarDraft\uAC00 \uC77D\uC744 \uC218 \uC5C6\uB294 \uC751\uB2F5\uC744 \uBCF4\uB0C8\uC2B5\uB2C8\uB2E4."},
     {L"scmscx.com sent an error (HTTP ", L"scmscx.com\uC774 \uC624\uB958\uB97C \uBCF4\uB0C8\uC2B5\uB2C8\uB2E4 (HTTP "},
+    {L"&New", L"\uC0C8\uB85C \uB9CC\uB4E4\uAE30(&N)"},
+    {L"C&lassic map", L"\uD074\uB798\uC2DD \uB9F5(&L)"},
+    {L"&EUD project", L"EUD \uD504\uB85C\uC81D\uD2B8(&E)"},
+    {L"Start &page\tCtrl+N", L"\uC2DC\uC791 \uD398\uC774\uC9C0(&P)\tCtrl+N"},
+    {L"&Cosmonarchy map", L"Cosmonarchy \uB9F5(&C)"},
+    {L"&Import", L"\uAC00\uC838\uC624\uAE30(&I)"},
+    {L"&EUD project (experimental)\u2026", L"EUD \uD504\uB85C\uC81D\uD2B8(\uC2E4\uD5D8 \uB2E8\uACC4)(&E)\u2026"},
+    {L"&Map from SCMSCX\u2026", L"SCMSCX\uC758 \uB9F5(&M)\u2026"},
+    {L"&Reopen as", L"\uB2E4\uC2DC \uC5F4\uAE30 \uD615\uC2DD(&R)"},
+    {L"Map &only\tF11", L"\uB9F5\uB9CC \uBCF4\uAE30(&O)\tF11"},
+    {L"Reopen as Cosmonarchy map", L"Cosmonarchy \uB9F5\uC73C\uB85C \uB2E4\uC2DC \uC5F4\uAE30"},
+    {L"Reopen as classic map", L"\uD074\uB798\uC2DD \uB9F5\uC73C\uB85C \uB2E4\uC2DC \uC5F4\uAE30"},
+    {L"Invalid area for town halls", L"\uBCF8\uC9C4 \uAC74\uBB3C \uBD88\uAC00 \uC9C0\uC5ED"},
+    {L"Invalid area for resources", L"\uC790\uC6D0 \uBD88\uAC00 \uC9C0\uC5ED"},
+    {L"Selected unit vision and ranges", L"\uC120\uD0DD\uD55C \uC720\uB2DB\uC758 \uC2DC\uC57C\uC640 \uC0AC\uAC70\uB9AC"},
+    {L"List", L"\uBAA9\uB85D"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

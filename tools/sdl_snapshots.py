@@ -428,10 +428,10 @@ CASES += [
     # Its menu with two brushes: the rotation first (Isometric or Tile, around the cell or the pointer), then the copies.
     ("map-symmetry-menu", ["--size", "1400x900", "--mode", "terrain", "--key", "Alt+1", "--click", "159,516", "--click", "186,521"], "map"),
     ("cmbw-start-card", ["--cmbwstart", "--size", "1400x900"], "cmbw"),
-    # The mod installed: File's first item is New Cosmonarchy map.
+    # The mod installed: File > New has Cosmonarchy map first.
     ("cmbw-file-menu", ["--cmbwstart", "--size", "1400x900", "--click", "18,14"], "cmbw"),
-    # File > Reopen as StarCraft map: the Cosmonarchy map's tab opens again with the game's data (its palette, no mod units).
-    ("cmbw-reopen-starcraft", ["--cmbwstart", "--command", "file.cmbw.reopen", "--size", "1400x900", "{cmbwmap}"], "cmbw"),
+    # File > Reopen as > Classic map: the Cosmonarchy map's tab opens again with the game's data (its palette, no mod units).
+    ("cmbw-reopen-starcraft", ["--cmbwstart", "--command", "file.cmbw.reopenClassic", "--size", "1400x900", "{cmbwmap}"], "cmbw"),
     # The pictures of 0.8.1 (tools/shots/0.8.1.json): the Tiles list's terrain flags, a briefing text in the preview
     # (it wraps as the game's).
     ("map-tiles-flags-shot", ["--mode", "terrain", "--click", "246,427", "--command", "view.flags.height"], "map"),

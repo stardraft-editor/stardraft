@@ -3931,6 +3931,22 @@ constexpr UiText kRows[] = {
     {L"scmscx.com does not have this map file ready. Try again later.", L"scmscx.com \u5C1A\u672A\u51C6\u5907\u597D\u6B64\u5730\u56FE\u6587\u4EF6\u3002\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002"},
     {L"scmscx.com sent an answer that StarDraft cannot read.", L"scmscx.com \u53D1\u9001\u4E86 StarDraft \u65E0\u6CD5\u8BFB\u53D6\u7684\u54CD\u5E94\u3002"},
     {L"scmscx.com sent an error (HTTP ", L"scmscx.com \u8FD4\u56DE\u4E86\u9519\u8BEF (HTTP "},
+    {L"&New", L"\u65B0\u5EFA(&N)"},
+    {L"C&lassic map", L"\u7ECF\u5178\u5730\u56FE(&L)"},
+    {L"&EUD project", L"EUD \u9879\u76EE(&E)"},
+    {L"Start &page\tCtrl+N", L"\u8D77\u59CB\u9875(&P)\tCtrl+N"},
+    {L"&Cosmonarchy map", L"Cosmonarchy \u5730\u56FE(&C)"},
+    {L"&Import", L"\u5BFC\u5165(&I)"},
+    {L"&EUD project (experimental)\u2026", L"EUD \u9879\u76EE(\u5B9E\u9A8C\u6027)(&E)\u2026"},
+    {L"&Map from SCMSCX\u2026", L"\u6765\u81EA SCMSCX \u7684\u5730\u56FE(&M)\u2026"},
+    {L"&Reopen as", L"\u91CD\u65B0\u6253\u5F00\u4E3A(&R)"},
+    {L"Map &only\tF11", L"\u4EC5\u5730\u56FE(&O)\tF11"},
+    {L"Reopen as Cosmonarchy map", L"\u91CD\u65B0\u6253\u5F00\u4E3A Cosmonarchy \u5730\u56FE"},
+    {L"Reopen as classic map", L"\u91CD\u65B0\u6253\u5F00\u4E3A\u7ECF\u5178\u5730\u56FE"},
+    {L"Invalid area for town halls", L"\u4E3B\u57FA\u5730\u65E0\u6548\u533A\u57DF"},
+    {L"Invalid area for resources", L"\u8D44\u6E90\u65E0\u6548\u533A\u57DF"},
+    {L"Selected unit vision and ranges", L"\u6240\u9009\u5355\u4F4D\u7684\u89C6\u91CE\u548C\u5C04\u7A0B"},
+    {L"List", L"\u5217\u8868"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

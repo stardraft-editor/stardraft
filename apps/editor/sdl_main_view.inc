@@ -20,6 +20,7 @@ struct MainView;
 MainView* gRoot = nullptr;
 void floatingCardsAdd(draw::View& root);  // the floating cards over the map (sdl_floating_card.inc)
 void floatingCardsPlace(draw::Rect mapArea);
+bool isFloatingCard(const draw::View* v);  // (sdl_floating_card.inc)
 LoadingView gLoadingView;  // the map's loading view (core/views_loading.inc): over the workspace while a map opens
 bool sdlPieClickAway();  // (the pie palette that shows: a click on the map closes it, below)
 bool sdlPieShown();
@@ -756,12 +757,6 @@ struct MainView final : draw::View {
     // Cursor chat (sdl_collab.inc) takes the typed text while it is open.
     bool text(const draw::TextEvent& e) override { return collabChatText(e.utf8); }
     bool key(const draw::KeyEvent& e) override {
-        // View > Map only: Esc shows the rest again.
-        if (gMapOnly && e.down && e.key == draw::Key::Escape && !e.mods) {
-            gMapOnly = false;
-            shellRelayout(), shellMenusChanged();
-            return true;
-        }
         // With no focused control, Down enters the recent-map shelf directly.
         if (gStartView.visible() && !gStartView.hasFocus() && e.down && e.key == draw::Key::Down && !e.mods) {
             gStartView.focus();
@@ -842,6 +837,14 @@ struct MainView final : draw::View {
         if (shortcutRun(e)) return true;  // (the menus' keys first, as the Windows accelerators run before the map's keys)
         // The map's keys (Esc, R, the arrows) run only when the map has the keyboard, or no view has it (as the Windows
         // map window's WM_KEYDOWN): Left or Right in a list does not move the selected units.
+        // View > Map only: an Esc that the map has nothing to do for (a paste, a shape, a tool, the selection go first)
+        // shows the rest again.
+        bool mapEscIdle(const AppState& app);  // (core/map_input.inc)
+        if (gMapOnly && e.down && e.key == draw::Key::Escape && !e.mods && mapEscIdle(gState)) {
+            gMapOnly = false;
+            shellRelayout(), shellMenusChanged();
+            return true;
+        }
         return e.down && !typing && map.shown() && (map.hasFocus() || !hasFocusIn(*this)) && mapKey(e);
     }
 
@@ -897,6 +900,7 @@ struct MainView final : draw::View {
     // under it, or a bigger minimap); a double click gives it the map's shape again.
     draw::Rect splitters[3] = {};
     bool mapOnlyBefore = false;  // (View > Map only at the last layout)
+    const void* mapOnlyTab = nullptr;  // (the tab's editor at the last layout)
     draw::Rect docks[2], mapAt;  // the side bars' columns (empty: the side takes no room) and the map, in the Map workspace
     void paintOver(draw::Canvas& c) override { paintTabDrag(c); }  // (a tab's drag: its drop target and its ghost)
     int splitDrag = -1, splitGrab = 0;
@@ -1312,16 +1316,20 @@ struct MainView final : draw::View {
         floatingCardsPlace(mapWs && L.view.placed ? draw::Rect(L.view.rc) : draw::Rect{});  // (the floating cards stay over the map)
         // View > Map only: the map in the whole window, every other pane hidden (the menus too; Esc or F11 ends it). Not
         // in another workspace or page: it ends there.
-        if (gMapOnly && !mapWs) gMapOnly = false, shellMenusChanged();
+        // Another tab (or another workspace or page) ends it: the other tab's camera is the normal view's.
+        const bool sameTab = gState.ed.get() == mapOnlyTab;
+        mapOnlyTab = gState.ed.get();
+        if (gMapOnly && (!mapWs || !sameTab)) gMapOnly = false, shellMenusChanged();
         if (gMapOnly) {
-            for (View* c : children())
-                if (c != &map && c->visible()) c->setVisible(false);
+            for (View* c : children())  // (the floating cards stay: over the whole map)
+                if (c != &map && c->visible() && !isFloatingCard(c)) c->setVisible(false);
             map.setFrame({0, 0, width(), height()});
             mapAt = map.frame();
             for (draw::Rect& s : splitters) s = {};
             for (draw::Rect& d : docks) d = {};
+            floatingCardsPlace(map.frame());
         }
-        if (gMapOnly != mapOnlyBefore && gState.zoom > 0) {  // (the map's middle stays where it was in the view)
+        if (gMapOnly != mapOnlyBefore && sameTab && gState.zoom > 0) {  // (the map's middle stays where it was in the view)
             const draw::Rect now = map.frame();
             gState.camX += (mapBefore.width() - now.width()) / 2.0f / gState.zoom;
             gState.camY += (mapBefore.height() - now.height()) / 2.0f / gState.zoom;
