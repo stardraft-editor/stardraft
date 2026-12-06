@@ -422,6 +422,8 @@ CASES += [
     ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:5", "--size", "720x900"], "cmbw"),
     # The mod installed: the start page's first card is Cosmonarchy map, then the projects (core/views_start.inc).
     ("cmbw-start-card", ["--cmbwstart", "--size", "1400x900"], "cmbw"),
+    # The mod installed: File's first item is New Cosmonarchy map.
+    ("cmbw-file-menu", ["--cmbwstart", "--size", "1400x900", "--click", "18,14"], "cmbw"),
     # File > Reopen as StarCraft map: the Cosmonarchy map's tab opens again with the game's data (its palette, no mod units).
     ("cmbw-reopen-starcraft", ["--cmbwstart", "--command", "file.cmbw.reopen", "--size", "1400x900", "{cmbwmap}"], "cmbw"),
     # The pictures of 0.8.1 (tools/shots/0.8.1.json): the Tiles list's terrain flags, a briefing text in the preview

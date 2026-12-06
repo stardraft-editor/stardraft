@@ -217,6 +217,7 @@ MenuModel buildMenuModel() {
                    menuSeparator(),
                    menuItem(ID_FILE_EXIT, L"E&xit")};
     if (!cmbwInstalled()) std::erase_if(file, [](const MenuItem& it) { return it.id == ID_CMBW_OPEN; });
+    else file.insert(file.begin(), menuItem(ID_CMBW_NEW, L"New &Cosmonarchy map"));  // (first: the mod found)
     MenuModel edit{menuItem(ID_EDIT_UNDO, L"&Undo", L"Ctrl+Z"),
                    menuItem(ID_EDIT_REDO, L"&Redo", L"Ctrl+Y"),
                    menuItem(ID_EDIT_HISTORY, L"Undo &history\x2026", L"Ctrl+Shift+H"),
