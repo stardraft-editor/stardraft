@@ -86,6 +86,8 @@ public:
     // map) and its index in the recent list. dateOf: the date a file was last saved ("" when it is not there).
     std::function<void(int)> onCard;
     std::function<void(bool, size_t)> onOpenRecent, onRemoveRecent;
+    // A right-click on a recent map or project (project, its index in its list, the point): its menu (sdl_start.inc).
+    std::function<void(bool, size_t, draw::Point)> onRecentMenu;
     std::function<void()> onOpen, onJoin;
     std::function<void()> onCosmonarchy;
     std::function<std::wstring(const fs::path&)> dateOf;
@@ -271,7 +273,7 @@ public:
         recentTotal_ = int(items.size());
         if (recentFocus_ >= recentTotal_) recentFocus_ = -1;
         recentOffset_ = std::clamp(recentOffset_, 0, std::max(0, recentTotal_ - columns));
-        recentActions_.clear();
+        recentActions_.clear(), recentCards_.clear();
         for (const auto& it : items) recentActions_.push_back([this, project = it.project, i = it.index] {
             if (onOpenRecent) onOpenRecent(project, i);
         });
@@ -300,6 +302,7 @@ public:
             const bool over = hot(r), focused = recentFocus_ == position && hasFocus();
             c.roundBox(r, over ? kCtlHot : kCtl, focused ? kAccent : over ? kBorderHot : kBorder, float(scale(6)));
             surface_.add({r, nullptr, recentActions_[size_t(position)], fs::path(it.path).make_preferred().wstring(), Cursor::Hand});
+            recentCards_.push_back({r, it.project, it.index});
             const Rect picture{r.left + scale(8), r.top + scale(8), r.right - scale(8), r.top + imageH};
             c.fill(picture, kBg);
             draw::Bitmap* image = previewOf ? previewOf(it.path) : nullptr;
@@ -380,6 +383,14 @@ public:
             scrollBy(-int(draw::wheelDistance(e, float(scale(32) * 3))));
             return true;
         case draw::MouseKind::DoubleClick: return true;  // (a card or a row opens once; a quick press on another part is a new press: sameItem)
+        case draw::MouseKind::Up:
+            if (e.button == 1)  // a right-click on a recent map or project: its menu (Open, Show in folder, Remove from the list)
+                for (const RecentCard& k : recentCards_)
+                    if (k.r.contains(e.pt)) {
+                        if (onRecentMenu) onRecentMenu(k.project, k.index, e.pt);
+                        return true;
+                    }
+            return surface_.mouse(*this, e);
         default: return surface_.mouse(*this, e);  // a row or a card under the mouse is painted again
         }
     }
@@ -513,6 +524,12 @@ private:
     int recentOffset_ = 0, recentVisible_ = 1, recentTotal_ = 0, recentFocus_ = -1;
     float recentWheel_ = 0;
     std::vector<std::function<void()>> recentActions_;
+    struct RecentCard {
+        draw::Rect r;
+        bool project;
+        size_t index;
+    };
+    std::vector<RecentCard> recentCards_;  // (the cards shown: their right-click menu)
     void shiftRecent(int delta) {
         recentOffset_ = std::clamp(recentOffset_ + delta, 0, std::max(0, recentTotal_ - recentVisible_));
         recentFocus_ = -1;

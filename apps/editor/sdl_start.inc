@@ -54,6 +54,20 @@ void initStartPage() {
         gStartView.invalidate();
         gMenusDirty = true;
     };
+    gStartView.onRecentMenu = [](bool project, size_t i, draw::Point at) {
+        const auto& list = project ? gRecentProjects : gRecentMaps;
+        if (i >= list.size()) return;
+        const fs::path path(list[i]);
+        std::vector<kit::MenuItem> items;
+        kit::MenuItem open, show, remove;
+        open.label = shellTr(L"Open"), open.run = [project, i] { gStartView.onOpenRecent(project, i); };
+        show.label = shellTr(L"Show in folder");
+        show.enabled = std::filesystem::exists(path);
+        show.run = [path, project] { project ? shellOpenFolder(path) : shellRevealFile(path); };
+        remove.label = shellTr(L"Remove from the list"), remove.run = [project, i] { gStartView.onRemoveRecent(project, i); };
+        items.push_back(std::move(open)), items.push_back(std::move(show)), items.push_back(kit::MenuItem{.separator = true}), items.push_back(std::move(remove));
+        shellPopupMenuAt(gStartView, at, std::move(items), project ? L"the recent project" : L"the recent map", {});
+    };
     gStartView.onOpen = [] { command(ID_FILE_OPEN); };
     gStartView.onJoin = [] { command(ID_COLLAB_JOIN); };  // (an invite link: sdl_collab.inc)
     gStartView.onCosmonarchy = [] { openNewPageSdl(2); };  // (the New page: the tileset, the size, the terrain)
