@@ -134,7 +134,8 @@ enum : int {
     ID_CMBW_RECOLOR = 1106,  // Tools > Cosmonarchy > Recolor preview (core/views_recolor.inc)
     ID_FILE_NEWCLASSIC = 1109,  // File > New classic map (the New page of a classic map, as the start page's card)
     ID_CMBW_NEW = 1108,  // File > New Cosmonarchy map (the mod installed: the New page of such a map, sdl_new_page.inc)
-    ID_CMBW_OPEN = 1107,  // File > Reopen as Cosmonarchy map, or as StarCraft map (the mod installed: core/cmbw.inc cmbwReopenActive)
+    ID_CMBW_OPEN = 1107,  // File > Reopen as > Cosmonarchy map (the mod installed: core/cmbw.inc cmbwReopenActive)
+    ID_CMBW_OPEN_CLASSIC = 1129,  // File > Reopen as > Classic map
     ID_OPT_TERRAINOVERRIDE = 1110, ID_OPT_TERRAINOVERRIDEFILE,  // Program options > Plugins > Terrain rules override, and its Browse
     ID_OPT_CMBWFOLDER = 1097,  // Program options > Cosmonarchy folder's Browse (Cosmonarchy only: shell_sdl.inc)
     ID_CMBW_CHECKCOMMENTS = 1098,  // Tools > Cosmonarchy > Check the CRIG commands (a Cosmonarchy map's tab only: core/cmbw.inc)

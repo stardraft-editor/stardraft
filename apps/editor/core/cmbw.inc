@@ -162,11 +162,10 @@ bool cmbwCanReopen() {
     const AppState& app = shellState();
     return cmbwInstalled() && app.ed && app.ed->isOpen() && !app.ed->path().empty() && !activeProject();
 }
-void cmbwReopenActive() {
-    if (!cmbwCanReopen() || !confirmDiscard()) return;
+void cmbwReopenActive(bool toCmbw) {
+    if (!cmbwCanReopen() || modTab() == toCmbw || !confirmDiscard()) return;
     AppState& app = shellState();
     const fs::path path = app.ed->path();  // (a save under the question may have given it a new name)
-    const bool toCmbw = !modTab();
     const int old = gActive;
     const Editor* was = app.ed.get();
     gCmbwOpenAs = toCmbw ? 1 : 0;
