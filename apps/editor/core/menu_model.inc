@@ -191,7 +191,7 @@ MenuModel buildMenuModel() {
                       menuSeparator(),
                       menuItem(ID_PROJ_SETTINGS, L"Project &settings")};
     // (the start page's cards, in their order: New Cosmonarchy map first when the mod is installed, below)
-    MenuModel file{menuItem(ID_FILE_NEWCLASSIC, L"New classic projec&t"),
+    MenuModel file{menuItem(ID_FILE_NEWCLASSIC, L"New classic ma&p"),
                    menuItem(ID_PROJ_NEW, L"New E&UD project"),
                    menuItem(ID_FILE_NEW, L"&New\x2026", L"Ctrl+N"),
                    menuItem(ID_FILE_OPEN, L"&Open\x2026", L"Ctrl+O"),

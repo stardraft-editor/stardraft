@@ -4,7 +4,7 @@
 // (Browse). A view: it paints on a Canvas, and its Open button and remove buttons are kit
 // widgets. The host (new_page.inc on Windows) says what a card and a row do, and gives the date of a file.
 
-const wchar_t* kKindNames[] = {L"Classic project", L"EUD project", L"Campaign project", L"Mod project"};
+const wchar_t* kKindNames[] = {L"Classic map", L"EUD project", L"Campaign project", L"Mod project"};
 
 // The cards: two sentences on what each kind lets you make.
 const wchar_t* const kKindCards[] = {

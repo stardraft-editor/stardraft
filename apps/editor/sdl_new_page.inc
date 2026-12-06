@@ -189,5 +189,5 @@ void shellPageTabClose() {
 
 // The tab's name: the kind (the document tabs name a page with it).
 const wchar_t* gNewTitle() {
-    return gNewView.cosmonarchy ? L"New Cosmonarchy map" : gNewView.project ? L"New EUD project" : L"New classic project";
+    return gNewView.cosmonarchy ? L"New Cosmonarchy map" : gNewView.project ? L"New EUD project" : L"New classic map";
 }
