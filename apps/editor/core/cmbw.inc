@@ -89,7 +89,8 @@ void cmbwRememberMap(const fs::path& path, bool cmbw) {
 int gCmbwOpenAs = -1;  // (File > Reopen as: the next map that opens is a Cosmonarchy map, 1, or a StarCraft map, 0)
 // Whether the map at `path` opens as a Cosmonarchy map (with the mod installed): File > Reopen as; as known before (a
 // save, or that command, kept it); in the mod's own folder; the map shows it (stardraft::cmbw::mapSigns: the mod's
-// units, sprites, tiles or commands). Else a StarCraft map.
+// units, sprites, tiles or commands). Else a StarCraft map. (Only a choice is kept, not what the map shows: that is
+// looked at again each time, so a better look gets a map right that an older one took for the other kind.)
 bool openAsCmbw(const fs::path& path) {
     if (gCmbwOpenAs >= 0) return std::exchange(gCmbwOpenAs, -1) == 1;  // (kept once it opened: cmbwReopenActive)
     if (gCmbwForced) return true;
@@ -99,7 +100,7 @@ bool openAsCmbw(const fs::path& path) {
     const std::wstring key = cmbwMapKey(path);
     for (const fs::path& f : {install, install.parent_path() / "Starcraft" / "Maps"})
         if (const std::wstring fk = cmbwMapKey(f) + wchar_t(fs::path::preferred_separator); !f.empty() && key.rfind(fk, 0) == 0)
-            return cmbwRememberMap(path, true), true;
+            return true;
     Bytes raw;
     std::string err;
     if (stardraft::readMapChk(path, raw, err)) {
@@ -108,7 +109,7 @@ bool openAsCmbw(const fs::path& path) {
         Bytes cv5;
         if (const stardraft::Section* era = chk.find("ERA "); era && era->data.size() >= 2 && shellState().data.isOpen())
             shellState().data.readFile(std::string("TileSet\\") + stardraft::tilesetName(uint16_t(era->data[0] & 7)) + ".cv5", cv5, err);
-        if (stardraft::cmbw::mapSigns(chk, cv5.empty() ? nullptr : &cv5).any()) return cmbwRememberMap(path, true), true;
+        if (stardraft::cmbw::mapSigns(chk, cv5.empty() ? nullptr : &cv5).any()) return true;
     }
     return false;
 }
