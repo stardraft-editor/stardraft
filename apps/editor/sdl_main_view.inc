@@ -756,6 +756,12 @@ struct MainView final : draw::View {
     // Cursor chat (sdl_collab.inc) takes the typed text while it is open.
     bool text(const draw::TextEvent& e) override { return collabChatText(e.utf8); }
     bool key(const draw::KeyEvent& e) override {
+        // View > Map only: Esc shows the rest again.
+        if (gMapOnly && e.down && e.key == draw::Key::Escape && !e.mods) {
+            gMapOnly = false;
+            shellRelayout(), shellMenusChanged();
+            return true;
+        }
         // With no focused control, Down enters the recent-map shelf directly.
         if (gStartView.visible() && !gStartView.hasFocus() && e.down && e.key == draw::Key::Down && !e.mods) {
             gStartView.focus();
@@ -890,6 +896,7 @@ struct MainView final : draw::View {
     // The minimap's bottom edge (splitter 2): the height cursor; a drag changes its height (more room for the panel
     // under it, or a bigger minimap); a double click gives it the map's shape again.
     draw::Rect splitters[3] = {};
+    bool mapOnlyBefore = false;  // (View > Map only at the last layout)
     draw::Rect docks[2], mapAt;  // the side bars' columns (empty: the side takes no room) and the map, in the Map workspace
     void paintOver(draw::Canvas& c) override { paintTabDrag(c); }  // (a tab's drag: its drop target and its ghost)
     int splitDrag = -1, splitGrab = 0;
@@ -1121,6 +1128,7 @@ struct MainView final : draw::View {
 
     // Places the panes for the window's size and the state (computeLayout; the same rules as the Windows layout).
     void relayout() {
+        const draw::Rect mapBefore = map.frame();  // (View > Map only on or off: the view keeps its middle, below)
         if (draw::Host* h = host()) gDpi = unsigned(std::lround(96.0 * double(h->scale())));
         syncKitThemeTokens(int(gDpi));
         LayoutInput in;
@@ -1302,6 +1310,23 @@ struct MainView final : draw::View {
         apply(notHere, L.workspace, !mapWs && !wsView && !startShown && !newShown);
         apply(gLoadingView, L.workspace, gLoading.on);
         floatingCardsPlace(mapWs && L.view.placed ? draw::Rect(L.view.rc) : draw::Rect{});  // (the floating cards stay over the map)
+        // View > Map only: the map in the whole window, every other pane hidden (the menus too; Esc or F11 ends it). Not
+        // in another workspace or page: it ends there.
+        if (gMapOnly && !mapWs) gMapOnly = false, shellMenusChanged();
+        if (gMapOnly) {
+            for (View* c : children())
+                if (c != &map && c->visible()) c->setVisible(false);
+            map.setFrame({0, 0, width(), height()});
+            mapAt = map.frame();
+            for (draw::Rect& s : splitters) s = {};
+            for (draw::Rect& d : docks) d = {};
+        }
+        if (gMapOnly != mapOnlyBefore && gState.zoom > 0) {  // (the map's middle stays where it was in the view)
+            const draw::Rect now = map.frame();
+            gState.camX += (mapBefore.width() - now.width()) / 2.0f / gState.zoom;
+            gState.camY += (mapBefore.height() - now.height()) / 2.0f / gState.zoom;
+        }
+        mapOnlyBefore = gMapOnly;
         // A hidden pane keeps no keyboard: when a switch hid the focused one (a search box, the palette's list), the
         // window's root takes the focus, so the keys reach the menus and shortcuts, not a box nobody sees.
         for (View* c : children())

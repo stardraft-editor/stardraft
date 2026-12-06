@@ -33,6 +33,7 @@ constexpr bool kCollabPublic = true;
 #else
 constexpr bool kCollabPublic = false;
 #endif
+inline bool gMapOnly = false;  // View > Map only (F11): the map in the whole window; Esc (or F11) shows the rest again
 bool collabUi();  // (core/fun_mode.inc)
 
 // The largest brush size and height that can be typed (the tool strip; the wheel and the arrows stop at 32: GitHub #299).
@@ -117,6 +118,7 @@ enum : int {
     ID_VIEW_RANGEKIND = 1090,  // + the kind (modes.inc: kRangeKinds): View > Ranges > Sight, Target acquisition, ...
     ID_VIEW_MINIMAP = 976,  // View > Show minimap (GitHub feedback #127)
     ID_VIEW_FLOATPAL = 1020,  // + int(Mode): View > Floating palettes (Roadmap R40: a mode's palette in a window of its own)
+    ID_VIEW_MAPONLY = 1185,  // View > Map only: the map in the whole window, nothing else (Esc ends it: sdl_main_view.inc)
     ID_LAYER = 990,         // + View > Modes: 0 terrain, 1 doodads, 2 sprites, 3 units, 4 pathing; 5, 6 pathing shows the regions, the connected areas
     ID_DECORATE = 1040,  // + Edit > Decorate the terrain: 0 a few, 1 some, 2 many doodads (roadmap R37)
     ID_LAYER_CREEP = 989,  // View > Modes > Creep (the start creep of the map's Zerg buildings: core/creep_layer.inc)

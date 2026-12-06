@@ -350,6 +350,7 @@ MenuModel buildMenuModel() {
     view.push_back(menuItem(ID_COMMANDS, L"Find a &command\x2026", L"Ctrl+P"));  // (each menu item, on or off: sdl_menus.inc)
     view.push_back(menuSeparator());
     menuCommand(view, "view.minimap");
+    menuCommand(view, "view.mapOnly");
     bool collabMapShared();  // (sdl_collab.inc: in a session; without the entry points (collabUi), the item only then)
     if (collabUi() || (kCollab && collabMapShared())) view.push_back(menuItem(ID_COLLAB_MINIMAP, L"Colla&borators on the minimap"));  // (collaborative editing: their views)
     {  // each mode's palette in a window of its own (Roadmap R40: core/dock_prefs.inc, kFloatPalNames)

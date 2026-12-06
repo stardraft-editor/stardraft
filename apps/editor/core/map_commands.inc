@@ -390,6 +390,10 @@ void registerMapCommands() {
         saveDock(), shellRelayout(), shellMenusChanged();
         setMessage(gDock.minimapHidden ? L"The minimap is hidden (View > Show minimap shows it again)" : L"The minimap shows");
     }, [] { return !gDock.minimapHidden; });
+    addCommand(ID_VIEW_MAPONLY, "view.mapOnly", L"Map &only", "View", L"F11", [] {
+        gMapOnly = !gMapOnly;
+        shellRelayout(), shellMenusChanged();
+    }, [] { return gMapOnly; });
     addCommand(ID_VIEW_UNITLIST, "view.unitsList", L"&Units list", "View", L"", [] { showUnitsList(); });
     for (const Mode m : kModeOrder)  // View > Floating palettes: an item for each mode's palette
         addCommand(ID_VIEW_FLOATPAL + int(m), kFloatPalNames[int(m)].command, kFloatPalNames[int(m)].menu, "View/Floating palettes", L"",
