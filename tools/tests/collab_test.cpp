@@ -539,7 +539,7 @@ int main(int argc, char** argv) {
     host.s = cb::Session::host(*hostEd, server, "Host", host, host.events(), err);
     CHECK(host.s != nullptr, "the host starts sharing");
     if (!host.s) return 1;
-    host.s->setClock(seconds), host.connect(cb::relayUrl(server));
+    host.s->setClock(seconds), host.s->setMod("cmbw"), host.connect(cb::relayUrl(server));
     CHECK(waitFor([&] { return !host.s->link(cb::Role::Edit).empty() || !host.ended.empty(); }), "the relay makes the room");
     const std::string editLink = host.s->link(cb::Role::Edit), viewLink = host.s->link(cb::Role::View);
     std::printf("     edit link: %s\n", editLink.substr(0, editLink.find('#')).c_str());
@@ -564,6 +564,7 @@ int main(int argc, char** argv) {
         host.s->approve(r.id, true);
     }
     CHECK(waitFor([&] { return a.ed && b.ed; }), "both get the map");
+    CHECK(a.s->mod() == "cmbw" && b.s->mod() == "cmbw", "the members get the map's mod (the host's setMod: they open it with that mod's data)");
     CHECK(a.ed && b.ed && sameTerrain(*hostEd, *a.ed) && sameTerrain(*hostEd, *b.ed), "their terrain is the host's");
     if (!a.ed || !b.ed) return 1;
     CHECK(waitFor([&] { return a.s->peers().size() == 2 && b.s->peers().size() == 2; }), "each sees the two others");

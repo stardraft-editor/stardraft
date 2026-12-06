@@ -205,6 +205,10 @@ public:
     // Guest: the safety code of the connection to the host ("" until the keys are made); whether the server took the join.
     std::string safetyCode() const;
     const std::string& hostName() const { return hostName_; }
+    // The mod of the shared map ("": the game's; "cmbw": Cosmonarchy BW): the host sets it (setMod, before anyone joins)
+    // and WELCOME gives it to each member, who opens the map with that mod's data.
+    void setMod(const std::string& mod) { mod_ = mod; }
+    const std::string& mod() const { return mod_; }
 
     // Host.
     void approve(uint32_t id, bool allow);
@@ -296,6 +300,7 @@ private:
     double lastFlush_ = -1, cursorsSent_ = 0;
     bool cursorsDirty_ = false;
     size_t tileGroups_ = 0;                    // guest: the host's tileset's group count (WELCOME)
+    std::string mod_;                          // the shared map's mod (setMod; a guest: WELCOME's)
     std::map<uint32_t, double> linkTime_;      // host: when each connection came (one with no keys in 10 s goes)
     int cursorX_ = 0, cursorY_ = 0;
     bool cursorOn_ = false, cursorDirty_ = false;

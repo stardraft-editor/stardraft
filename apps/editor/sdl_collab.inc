@@ -303,7 +303,24 @@ cb::Session::Events events() {
         });
     };
     ev.welcome = [](const cb::Terrain& t, const std::string& hostName, cb::Role) {
-        auto ed = std::make_unique<Editor>(gState.data);
+        // The game data of the host's map, by its mod (set when the host shares its tab): the game's, or Cosmonarchy BW's
+        // (core/cmbw.inc). A mod this program does not have: it says so.
+        const std::string mod = gSession ? gSession->mod() : std::string();
+        auto refuse = [](const std::wstring& why) {
+            shellPost([why] { shellErrorBox(why, shellTr(L"Could not join the session")); });
+            return false;
+        };
+        const GameData* data = &gState.data;
+        if (mod == "cmbw") {
+            std::string err;
+            if (!cmbwInstalled() || !(data = cmbwGameData(err)))
+                return refuse(shellTr(L"The shared map is a Cosmonarchy BW map. Install Cosmonarchy BW, or select its folder in Options > Program options > Plugins."));
+        } else if (!mod.empty()) {
+            return refuse(shellTr(L"The shared map is of a mod that this version of StarDraft does not have. Update StarDraft."));
+        } else if (!gDataOk) {
+            return refuse(shellTr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."));
+        }
+        auto ed = std::make_unique<Editor>(*data);
         std::string err;
         if (!ed->newMap(t.width, t.height, uint16_t(t.era & 7), 1, err)) return false;
         if (!t.hasTile) ed->editTerrainSections([](Chk& c) { c.remove("TILE"); });
@@ -366,6 +383,7 @@ void invite() {
     if (!cb::normalizeServer(narrow(server), normalized, err)) return shellErrorBox(widen(err), shellTr(L"Could not start the session"));
     auto conn = std::make_unique<Conn>();
     auto s = cb::Session::host(*gState.ed, normalized, narrow(savedName()), *conn, events(), err);
+    if (s) s->setMod(cmbwMode() ? "cmbw" : "");  // (the members open the map with its mod's data)
     if (!s) return shellErrorBox(widen(err), shellTr(L"Could not start the session"));
     s->setClock(clockNow);
     gConn = std::move(conn);

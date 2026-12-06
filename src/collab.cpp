@@ -1224,7 +1224,9 @@ void Session::guestMessage(const Bytes& m) {
         const uint32_t id = r.u32();
         const std::string hostName = cleanName(r.str());
         const uint32_t groups = r.u32();
+        const std::string mod = r.str();  // (the map's mod: "" the game's, "cmbw")
         const std::string ticket = r.str(), members = r.str();
+        if (mod.size() > 16) return bad();
         const uint32_t ack = r.u32();
         Terrain t;
         if (!readTerrainFrom(r, t) || (role != uint8_t(Role::View) && role != uint8_t(Role::Edit)) || ticket.size() != 16 || members.size() != 16) return bad();
@@ -1241,12 +1243,12 @@ void Session::guestMessage(const Bytes& m) {
         std::memcpy(secrets_[0].data(), members.data(), 16);  // (from now on this program comes back with the members' secret)
         role_ = Role(role);
         if (ed_) {  // (back after a lost connection, or with a new host: the map in its tab is the host's again)
-            if (groups != tileGroups_) return bad();
+            if (groups != tileGroups_ || mod != mod_) return bad();
             welcomeTerrain_ = std::move(t), welcomeAck_ = ack, welcomeWaiting_ = true;  // (tick: not in a stroke or a hold)
             for (uint8_t s = 0; s < kObjSections; ++s) welcomeObjs_[s] = std::move(objs[s]);
             return;
         }
-        tileGroups_ = groups;
+        tileGroups_ = groups, mod_ = mod;
         for (uint8_t s = 0; s < kObjSections; ++s) objBase_[s] = std::move(objs[s]);
         base_ = t;
         for (int s = 0; s < kSections; ++s) writer_[s].assign(base_.cells[s].size(), 0);
@@ -2165,7 +2167,7 @@ void Session::setEditor(Editor* ed) {
     if (!ed_) return;
     if (tileGroups_ && ed_->tileset().groups.size() != tileGroups_) {  // (the host's map uses another tileset: a mod's, or the game's)
         ed_ = nullptr;
-        return end("The host's map uses another tileset (a mod or the base game) than this program. Open StarDraft in the same mode as the host.");
+        return end("The host's map uses another tileset than this program's: the host's map is of a mod, or of another version of it.");
     }
     // The map that welcome made has the host's terrain: what it has now is the start.
     Terrain cur;
@@ -2376,7 +2378,7 @@ void Session::approve(uint32_t id, bool allow) {
     tickets_[ticket] = {p->name, p->color, p->role, resumeAck_.count(id) ? resumeAck_[id] : 0};
     ticketOf_[id] = ticket;
     Writer w;
-    w.u8(mWelcome), w.u8(uint8_t(p->role)), w.u32(id), w.str(name_), w.u32(uint32_t(ed_ ? ed_->tileset().groups.size() : 0)), w.str(ticket);
+    w.u8(mWelcome), w.u8(uint8_t(p->role)), w.u32(id), w.str(name_), w.u32(uint32_t(ed_ ? ed_->tileset().groups.size() : 0)), w.str(mod_), w.str(ticket);
     w.str(std::string(reinterpret_cast<const char*>(memberSecret_.data()), memberSecret_.size()));
     uint32_t lastSeq = 0;
     if (auto a = resumeAck_.find(id); a != resumeAck_.end()) lastSeq = a->second, resumeAck_.erase(a);
