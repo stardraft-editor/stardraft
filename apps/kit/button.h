@@ -35,13 +35,18 @@ public:
     }
     bool enabled() const { return enabled_; }
     void setTip(std::wstring t) { tip_ = std::move(t); }
+    // A UI icon (apps/editor/res/ui_icons.h) before the text, in the text's color; -1: none (the default).
+    void setIcon(int icon) {
+        icon_ = icon;
+        invalidate();
+    }
     // A segment of a segmented choice: square on the sides that touch the next button (a line between them), as the
     // tool strip's Isometric | Rectangle | Tile | Custom.
     void setJoined(bool left, bool right) {
         joinLeft_ = left, joinRight_ = right;
         invalidate();
     }
-    // The width the text needs (at least kButtonMinW).
+    // The width the icon and the text need (at least kButtonMinW).
     int preferredWidth(draw::Canvas& c) const;
 
     void paint(draw::Canvas& c) override;
@@ -54,6 +59,7 @@ public:
 private:
     std::wstring text_, tip_;
     Tone tone_ = Tone::Normal;
+    int icon_ = -1;
     bool enabled_ = true, hot_ = false, down_ = false;
     bool joinLeft_ = false, joinRight_ = false;
 };

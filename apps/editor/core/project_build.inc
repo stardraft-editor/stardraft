@@ -15,6 +15,7 @@ void projectFormRefresh();
 
 bool gBuilding = false;  // a build runs (Build grays, and the top bar's Build says "Building")
 int gBuildResult = -1;   // the last build: 1 built, 0 failed, -1 none yet (the snapshots' --build reads it)
+std::function<void(bool)> gAfterBuild;  // what waits for the build that runs (SC:R Enhanced's Run and Export): true, built
 // The first line of the build's output that names a line of the triggers' code (it selects the block when the build fails).
 std::string gTrigBuildError;
 
@@ -156,7 +157,9 @@ void buildFinished(euddraft::BuildResult* r) {
             trigShowBuildError(gTrigBuildError);
         }
     }
+    const bool ok = r->ok;
     delete r;
+    if (std::function<void(bool)> after = std::move(gAfterBuild)) gAfterBuild = nullptr, after(ok);
 }
 
 // The remake code's notes for the Log: how many units the code makes, how many keep the old graphics and why, and how many

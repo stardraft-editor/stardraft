@@ -335,6 +335,11 @@ public:
             v.isomTerrains = cmbwIsomTerrains(), v.overrideFile = gTerrainOverride.wstring();
             v.passagesOn = passagesOn(), v.passagesFile = passagesFile().wstring();
         }
+        {  // (Plugins: SC:R Enhanced, core/scr_enhanced.inc)
+            v.scrEnhancedOn = scrEnhancedOn(), v.scrEnhancedFolder = scrEnhancedSc4jFolder().wstring();
+            v.scrEnhancedState = gScrEnhancedState, v.scrEnhancedStateText = gScrEnhancedStateText;
+            v.scrEnhancedBrowser = scrEnhancedBrowser(), v.scrEnhancedPort = scrEnhancedPort();
+        }
         v.mapsWithSD2 = sdlMapsOpenWithUs();  // (Windows: .scm and .scx open with StarDraft 2; shell_sdl_win.inc)
         v.projectsFolder = defaultProjectsFolder().make_preferred().wstring();
 #ifndef _WIN32
@@ -355,6 +360,7 @@ public:
         gOptionsView.invalidate();
     }
     void setVolume(int value) override;
+    void setScrEnhancedPort(int port) override { scrEnhancedSetPort(port); }  // (core/scr_enhanced.inc)
     void setCollabName(const std::wstring& name) override;      // (sdl_collab.inc)
     std::wstring setCollabServer(const std::wstring& server) override;  // (sdl_collab.inc)
     void browseWorkingFolder() override;
@@ -383,6 +389,7 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
         {ID_OPT_ASKSTARTLOC, L"Ask about missing start locations", L"Map", v.askStartLocations},
         {ID_OPT_MANYSTARTS, L"Many start locations for each player", L"Map", v.manyStartLocations},
         {ID_OPT_UPDATECHECK, L"Look for updates", L"Updates", v.checkUpdates},
+        {ID_OPT_SCRENHANCED, L"SC:R Enhanced", L"Plugins", v.scrEnhancedOn},
     };
     if (v.systemTheme) out.insert(out.begin() + 4, {ID_THEME_SYSTEM, L"Theme: Automatic", L"Appearance", v.themeAuto});
     if (v.immersiveUnlocked) out.insert(out.begin() + 2, {ID_OPT_FUNMODE, L"Immersive mode", L"Appearance", v.immersive});

@@ -18,7 +18,7 @@ struct HttpReply {
 };
 
 struct HttpRequest {
-    std::string url;                       // https://...
+    std::string url;                       // https://..., or http://127.0.0.1:<port>/... (a server on this computer, no proxy)
     std::string method = "GET";
     std::string accept = "application/json";
     std::string token;                     // sent to api.github.com only (as "Authorization: Bearer"), when not empty
@@ -36,5 +36,9 @@ struct HttpRequest {
 // `file`: the body of a 200 reply is written there; else the body (of any status) goes into `text`, when it is not
 // null. A failed query, read or file write makes the reply incomplete, never a silent success.
 HttpReply httpRequest(const HttpRequest& request, std::string* text, const std::filesystem::path* file = nullptr);
+
+// Whether the address is of a server on this computer (http://127.0.0.1:...): plain HTTP, no proxy, a short wait. Only
+// such an address is not HTTPS (the DevTools server of a game that SC:R Enhanced runs).
+inline bool httpLoopback(const std::string& url) { return url.rfind("http://127.0.0.1:", 0) == 0 || url.rfind("http://127.0.0.1/", 0) == 0; }
 
 }  // namespace stardraft::platform

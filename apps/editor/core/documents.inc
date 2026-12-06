@@ -85,7 +85,9 @@ bool projectOnlyCommand(int id) {
 bool classicOnlyCommand(int id) { return id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG; }
 
 // True when the command is there in the mode of the active tab.
+bool scrEnhancedPageOn();  // (core/scr_enhanced.inc: the plugin on, and a map open)
 bool commandInMode(int id) {
+    if (id == ID_SCRENHANCED_PAGE) return scrEnhancedPageOn();
     if (projectOnlyCommand(id)) return projectMode();
     // Map data (the unit, upgrade and tech settings) is for classic maps only; a project's map keeps those sections.
     if (id == ID_SCEN_CLASSIC) return classicMode();
@@ -161,16 +163,16 @@ void openAny(const std::filesystem::path& path) {
     if (app.ed && fs::equivalent(app.ed->path(), path, ec)) shellMapFileOpened(path);  // a map file by itself: ask once if maps open with StarDraft 2
 }
 
-// Files dropped on the window (and, on macOS, the files that Finder opens with StarDraft): maps (.scm, .scx, .chk),
-// project files (.stardraft, .eds) and project folders go to `open` (openAny, or the host's step before it); the status
-// bar names each other file.
+// Files dropped on the window (and, on macOS, the files that Finder opens with StarDraft): maps (.scm, .scx, .chk, and
+// .sce: an SC:R Enhanced map, the same archive), project files (.stardraft, .eds) and project folders go to `open`
+// (openAny, or the host's step before it); the status bar names each other file.
 void openDropped(const std::vector<std::filesystem::path>& files, const std::function<void(const std::filesystem::path&)>& open) {
     for (const fs::path& f : files) {
         std::wstring ext = f.extension().wstring();
         std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
         std::error_code ec;
-        if (ext == L".scm" || ext == L".scx" || ext == L".chk" || ext == L".stardraft" || ext == L".eds" || fs::is_directory(f, ec)) open(f);
-        else setMessage(L"Did not open " + f.filename().wstring() + L": the file is not a map (.scm, .scx, .chk) or a project");
+        if (ext == L".scm" || ext == L".scx" || ext == L".sce" || ext == L".chk" || ext == L".stardraft" || ext == L".eds" || fs::is_directory(f, ec)) open(f);
+        else setMessage(L"Did not open " + f.filename().wstring() + L": the file is not a map (.scm, .scx, .sce, .chk) or a project");
     }
 }
 
@@ -255,6 +257,16 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project) {
         setMessage(tr(L"The map is protected: it is view only, and it cannot be saved, exported or copied from"));
         shellLogLine(std::wstring(tr(L"The map is protected: it is view only, and it cannot be saved, exported or copied from")) + L" (" +
                      widen(app.ed->mapProtection()) + L")");
+    }
+    // An SC:R Enhanced script package after the archive (stardraft/mods/scr_enhanced.h): a save keeps it; a damaged one
+    // stops a save, so that the file stays as it is.
+    if (!app.ed->scrEnhancedError().empty()) {
+        setMessage(tr(L"The map has an SC:R Enhanced script package that StarDraft cannot read. The map cannot be saved over it."));
+        shellLogError(std::wstring(tr(L"The map has an SC:R Enhanced script package that StarDraft cannot read. The map cannot be saved over it.")) + L" (" +
+                      widen(app.ed->scrEnhancedError()) + L")");
+    } else if (app.ed->hasScrEnhancedPackage()) {
+        shellLogLine(L"The map has an SC:R Enhanced script package (" + std::to_wstring(app.ed->scrEnhancedFileCount()) +
+                     (app.ed->scrEnhancedProtected() ? L" files, protected). A save keeps it." : L" files). A save keeps it."));
     }
     if (app.ed->isomRebuilt())  // a map made by a tool that writes only the tiles (or protected)
         shellLogLine(L"The map had no isometric terrain data (ISOM). Made the ISOM data from the tiles, so the isometric tools work. Saving the map keeps it.");

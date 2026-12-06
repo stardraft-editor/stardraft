@@ -196,7 +196,7 @@ bool readMapFiles(const std::filesystem::path& mapPath, std::vector<ArchiveFile>
 }
 
 bool writeMap(const std::filesystem::path& dstPath, const Bytes& chk, const std::vector<ArchiveFile>& otherFiles,
-              std::string& error) {
+              std::string& error, const MapWriteFinish& finish) {
     std::filesystem::path tmp = dstPath;
     tmp += ".tmp";
     std::error_code ec;
@@ -227,6 +227,10 @@ bool writeMap(const std::filesystem::path& dstPath, const Bytes& chk, const std:
             std::filesystem::remove(tmp, ec);
             return false;
         }
+    }
+    if (finish && !finish(tmp, error)) {
+        std::filesystem::remove(tmp, ec);
+        return false;
     }
 
     std::filesystem::rename(tmp, dstPath, ec);

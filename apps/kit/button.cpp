@@ -9,7 +9,8 @@ Color toneText(Tone t) {
     return t == Tone::Primary ? th.accent : t == Tone::Danger ? th.bad : t == Tone::Quiet ? th.dim : th.text;
 }
 
-int Button::preferredWidth(draw::Canvas& c) const { return std::max(px(kButtonMinW), c.measure(text_) + px(28)); }
+// (an icon: 16 px and a gap of 6 before the text)
+int Button::preferredWidth(draw::Canvas& c) const { return std::max(px(kButtonMinW), c.measure(text_) + px(28) + (icon_ >= 0 ? px(22) : 0)); }
 
 void Button::paint(draw::Canvas& c) {
     const Theme& th = theme();
@@ -29,7 +30,13 @@ void Button::paint(draw::Canvas& c) {
     } else {
         c.roundBox(r, fill, line, px(kRadius));
     }
-    c.text(r, text_, !enabled_ ? th.faint : toneText(tone_ == Tone::Quiet ? Tone::Normal : tone_), draw::kMiddle | draw::kCenter | draw::kEllipsis);
+    const Color fg = !enabled_ ? th.faint : toneText(tone_ == Tone::Quiet ? Tone::Normal : tone_);
+    if (icon_ < 0) return c.text(r, text_, fg, draw::kMiddle | draw::kCenter | draw::kEllipsis);
+    // The icon and the text, centered together.
+    const int iw = px(16), gap = px(6), tw = std::min(c.measure(text_), std::max(0, int(r.right) - px(14) * 2 - iw - gap));
+    const int x = std::max(int(r.left) + px(14), (int(r.right) - iw - gap - tw) / 2);
+    c.icon({x, r.top, x + iw, r.bottom}, icon_, fg, px(16));
+    c.text({x + iw + gap, r.top, x + iw + gap + tw, r.bottom}, text_, fg, draw::kMiddle | draw::kEllipsis);
 }
 
 bool Button::mouse(const draw::MouseEvent& e) {

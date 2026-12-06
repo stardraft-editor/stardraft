@@ -31,6 +31,7 @@
 #include "stardraft/layers.h"
 #include "stardraft/locations.h"
 #include "stardraft/map_file.h"
+#include "stardraft/mods/scr_enhanced.h"
 #include "stardraft/sprites.h"
 #include "stardraft/strings.h"
 #include "stardraft/terrain.h"
@@ -113,8 +114,18 @@ public:
     bool newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terrain, std::string& error);
     // New badlands map with generated terrain (see terrain_gen.h).
     bool generateMap(const struct TerrainGenParams& params, std::string& error);
-    // Writes a .scm/.scx archive (keeping the other archive files) or a raw .chk.
+    // Writes a .scm/.scx/.sce archive (keeping the other archive files and the script package) or a raw .chk.
     bool save(const std::filesystem::path& path, std::string& error);
+    // Writes the map as it is now to `path` as an archive, with its script package; the document stays as it is (its
+    // path, its saved state). SC:R Enhanced's Run and Export read this copy.
+    bool writeCopy(const std::filesystem::path& path, std::string& error) const;
+    // The SC:R Enhanced script package after the map's archive (stardraft/mods/scr_enhanced.h), found at the open of
+    // any .scm, .scx or .sce: a save keeps its bytes (with the padding that the new archive needs) and its protection.
+    // scrEnhancedError: the file ends with a package that is not valid; save refuses then, so that the file stays.
+    bool hasScrEnhancedPackage() const { return scrEnhancedPackage_.has_value(); }
+    bool scrEnhancedProtected() const { return scrEnhancedPackage_ && scrEnhancedPackage_->isProtected(); }
+    uint32_t scrEnhancedFileCount() const { return scrEnhancedPackage_ ? scrEnhancedPackage_->fileCount : 0; }
+    const std::string& scrEnhancedError() const { return scrEnhancedError_; }
     const std::filesystem::path& path() const { return path_; }
     // The map archive's files besides the scenario (sounds and the like), as loaded.
     // The archive's other files (sounds, ...): read on a thread after open; these wait for it.
@@ -1171,6 +1182,9 @@ private:
     bool isomOk_ = false;
     bool isomRebuilt_ = false;  // the map had no ISOM: reload() made it from the tiles
     std::string mapProtection_;  // (mapProtection())
+    std::optional<screnhanced::ScriptTrailer> scrEnhancedPackage_;  // (hasScrEnhancedPackage())
+    std::string scrEnhancedError_;                                  // (scrEnhancedError())
+    MapWriteFinish scrEnhancedFinish() const;                       // (the package after a written archive, or none)
     std::vector<Unit> units_;
     std::vector<Location> locations_;
     std::vector<Doodad> doodads_;

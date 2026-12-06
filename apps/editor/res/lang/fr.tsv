@@ -1836,7 +1836,7 @@ Un&pin	&Désépingler
 &Project page	&Page du projet
 . At the next start, StarDraft 2 asks if it can send it.	. Au prochain démarrage, StarDraft 2 vous demandera s'il peut l'envoyer.
 . The Favorites filter shows them.	. Le filtre Favoris les affiche.
-: the file is not a map (.scm, .scx, .chk) or a project	: le fichier n'est ni une carte (.scm, .scx, .chk) ni un projet
+: the file is not a map (.scm, .scx, .sce, .chk) or a project	: le fichier n'est ni une carte (.scm, .scx, .sce, .chk) ni un projet
 : this block cannot be built yet	: ce bloc ne peut pas encore être compilé
 : this layer is hidden. View > Layers shows it again (then you can edit it).	: ce calque est masqué. Affichage > Calques l'affiche à nouveau (vous pourrez alors le modifier).
 Add a script	Ajouter un script

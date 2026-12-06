@@ -1836,7 +1836,7 @@ Un&pin	&Desafixar
 &Project page	&Página do projeto
 . At the next start, StarDraft 2 asks if it can send it.	. Na próxima inicialização, o StarDraft 2 pergunta se pode enviá-lo.
 . The Favorites filter shows them.	. O filtro Favoritos os mostra.
-: the file is not a map (.scm, .scx, .chk) or a project	: o arquivo não é um mapa (.scm, .scx, .chk) nem um projeto
+: the file is not a map (.scm, .scx, .sce, .chk) or a project	: o arquivo não é um mapa (.scm, .scx, .sce, .chk) nem um projeto
 : this block cannot be built yet	: este bloco ainda não pode ser compilado
 : this layer is hidden. View > Layers shows it again (then you can edit it).	: esta camada está oculta. Exibir > Camadas a mostra de novo (assim você pode editá-la).
 Add a script	Adicionar um script

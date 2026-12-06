@@ -1840,7 +1840,7 @@ constexpr UiText kRows[] = {
     {L"&Project page", L"&P\u00E1gina del proyecto"},
     {L". At the next start, StarDraft 2 asks if it can send it.", L". En el pr\u00F3ximo inicio, StarDraft 2 pregunta si puede enviarlo."},
     {L". The Favorites filter shows them.", L". El filtro Favoritos los muestra."},
-    {L": the file is not a map (.scm, .scx, .chk) or a project", L": el archivo no es un mapa (.scm, .scx, .chk) ni un proyecto"},
+    {L": the file is not a map (.scm, .scx, .sce, .chk) or a project", L": el archivo no es un mapa (.scm, .scx, .sce, .chk) ni un proyecto"},
     {L": this block cannot be built yet", L": este bloque a\u00FAn no se puede compilar"},
     {L": this layer is hidden. View > Layers shows it again (then you can edit it).", L": esta capa est\u00E1 oculta. Ver > Capas la muestra otra vez (as\u00ED puede editarla)."},
     {L"Add a script", L"A\u00F1adir un script"},

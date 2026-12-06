@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -41,8 +42,11 @@ bool readMapFiles(const std::filesystem::path& mapPath, std::vector<ArchiveFile>
 
 // Write a map archive at `dstPath` holding `chk` plus `otherFiles`. The archive is
 // always rebuilt from scratch (MPQ v1, PKWARE implode) into a temporary file that
-// then replaces `dstPath`, so `dstPath` may be the map the files were read from.
+// then replaces `dstPath`, so `dstPath` may be the map the files were read from. `finish`, when given, runs on the
+// temporary file before it replaces `dstPath` (an SC:R Enhanced script package goes after the archive there); when it
+// returns false (with `error`), the temporary file goes and `dstPath` stays as it was.
+using MapWriteFinish = std::function<bool(const std::filesystem::path& written, std::string& error)>;
 bool writeMap(const std::filesystem::path& dstPath, const Bytes& chk,
-              const std::vector<ArchiveFile>& otherFiles, std::string& error);
+              const std::vector<ArchiveFile>& otherFiles, std::string& error, const MapWriteFinish& finish = {});
 
 }  // namespace stardraft

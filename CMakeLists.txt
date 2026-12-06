@@ -192,6 +192,7 @@ add_library(stardraft
     src/mods/cmbw_registry.cpp
     src/mods/cmbw_registry.cpp
     src/mods/cmbw_recolor.cpp
+    src/mods/scr_enhanced.cpp
     src/mods/terrain_rules.cpp
     src/mods/tile_match.cpp
     src/tileset.cpp
@@ -323,6 +324,8 @@ add_executable(symmetry_editor_test tools/tests/symmetry_editor_test.cpp)
 target_link_libraries(symmetry_editor_test PRIVATE stardraft)
 add_executable(cmbw_test tools/plugins/cmbw/tests/cmbw_test.cpp)  # Cosmonarchy maps: learned tile terrains, the brush, CRIG words, races
 target_link_libraries(cmbw_test PRIVATE stardraft)
+add_executable(scr_enhanced_test tools/plugins/scr-enhanced/tests/scr_enhanced_test.cpp)  # SC:R Enhanced: the script package after a map, the install, the tool's output
+target_link_libraries(scr_enhanced_test PRIVATE stardraft)
 
 add_executable(strings_test tools/tests/strings_test.cpp)  # the map string table's editor: moves renumber every use
 target_link_libraries(strings_test PRIVATE stardraft)

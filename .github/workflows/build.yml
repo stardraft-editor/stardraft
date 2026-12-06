@@ -418,6 +418,7 @@ jobs:
           build-gcc/import_ee3_classic_test
           build-gcc/import_ee3_blocks_test
           build-gcc/media_test "$RUNNER_TEMP/media_test"
+          build-gcc/scr_enhanced_test "$RUNNER_TEMP/scr_enhanced_test"
 
       # stardraft-next (the new shell's spike) with no window: a snapshot of each workspace, Korean and Chinese typed
       # into a field. The pictures are kept with the run.
@@ -836,6 +837,7 @@ jobs:
           build/import_ee3_classic_test
           build/import_ee3_blocks_test
           build/media_test "$RUNNER_TEMP/media_test"
+          build/scr_enhanced_test "$RUNNER_TEMP/scr_enhanced_test"
 
       # The renderer on Metal. GitHub's macOS machines may have no Metal device: a failure here does not stop the run.
       - name: Run the renderer on Metal

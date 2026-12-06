@@ -1837,7 +1837,7 @@ Un&pin	고정 해제(&P)
 &Project page	프로젝트 페이지(&P)
 . At the next start, StarDraft 2 asks if it can send it.	. 다음 시작 때 StarDraft 2가 보내도 되는지 묻습니다.
 . The Favorites filter shows them.	. 즐겨찾기 필터에 표시됩니다.
-: the file is not a map (.scm, .scx, .chk) or a project	: 이 파일은 맵(.scm, .scx, .chk)이나 프로젝트가 아닙니다
+: the file is not a map (.scm, .scx, .sce, .chk) or a project	: 이 파일은 맵(.scm, .scx, .sce, .chk)이나 프로젝트가 아닙니다
 : this block cannot be built yet	: 이 블록은 아직 빌드할 수 없습니다
 : this layer is hidden. View > Layers shows it again (then you can edit it).	: 이 레이어는 숨겨져 있습니다. 보기 > 레이어에서 다시 표시하면 편집할 수 있습니다.
 Add a script	스크립트 추가
@@ -2847,6 +2847,8 @@ EUD Editor and euddraft projects (*.e3s, *.e2s, *.eds)	EUD Editor 및 euddraft �
 Output map	출력 맵
 Select the map	맵을 선택하십시오
 StarCraft maps (*.scx, *.scm)	StarCraft 맵 (*.scx, *.scm)
+SC:R Enhanced maps (*.sce)	SC:R Enhanced 맵 (*.sce)
+Maps (*.sce, *.scx, *.scm)	맵 (*.sce, *.scx, *.scm)
 Select the build folder of the old editor	이전 에디터의 빌드 폴더를 선택하십시오
 Scripts from	스크립트 출처
 1 value: %s	값 1개: %s
@@ -3960,3 +3962,109 @@ Waiting for the host…	호스트를 기다리는 중…
 scmscx.com does not have this map file ready. Try again later.	scmscx.com에 이 맵 파일이 아직 준비되지 않았습니다. 나중에 다시 시도하십시오.
 scmscx.com sent an answer that StarDraft cannot read.	scmscx.com이 StarDraft가 읽을 수 없는 응답을 보냈습니다.
 scmscx.com sent an error (HTTP 	scmscx.com이 오류를 보냈습니다 (HTTP 
+# SC:R Enhanced (core/scr_enhanced.inc): Program options > Plugins, the rail's SC:R Enhanced page
+Link a script folder	스크립트 폴더 연결
+New JavaScript project	새 JavaScript 프로젝트
+New TypeScript project	새 TypeScript 프로젝트
+Open the script folder	스크립트 폴더 열기
+Open the main script	메인 스크립트 열기
+Check the script	스크립트 검사
+Run	실행
+Run with DevTools	DevTools와 함께 실행
+Export an Enhanced map	Enhanced 맵 내보내기
+Open the inspect page	inspect 페이지 열기
+SC4J folder	SC4J 폴더
+DevTools browser	DevTools 브라우저
+DevTools port	DevTools 포트
+Check	검사
+Select the SC4J folder	SC4J 폴더 선택
+Select the script folder or the TypeScript project	스크립트 폴더 또는 TypeScript 프로젝트 선택
+Select an empty folder for the JavaScript project	새 JavaScript 프로젝트를 만들 빈 폴더 선택
+JavaScript project	JavaScript 프로젝트
+TypeScript project	TypeScript 프로젝트
+Select an empty folder for the TypeScript project	TypeScript 프로젝트를 만들 빈 폴더 선택
+Select the folder of the SC4J launcher	SC4J 런처가 있는 폴더를 선택하세요
+Not checked	검사하지 않음
+Checking the installation…	설치를 검사하는 중…
+# The SC:R Enhanced page (core/views_scr_enhanced.inc): the rail's SC:R Enhanced item
+SC:R Enhanced	SC:R Enhanced
+SC:R Enhanced: the map's script folder	SC:R Enhanced: 맵의 스크립트 폴더
+Open the folder	폴더 열기
+The script folder in the system's file manager	시스템 파일 관리자에서 스크립트 폴더 열기
+The main script in the system's program for it	시스템 기본 프로그램에서 메인 스크립트 열기
+Check the scripts (the Log shows the problems)	스크립트 검사 (문제는 로그에 표시됩니다)
+The map as it is now in SC:R Enhanced, with these scripts	현재 맵을 이 스크립트와 함께 SC:R Enhanced에서 실행
+The same, with DevTools open on the scripts	같은 실행에 스크립트용 DevTools를 엽니다
+Link a script folder…	스크립트 폴더 연결…
+Link the map to another script folder	맵을 다른 스크립트 폴더에 연결
+The script folder has no files	스크립트 폴더에 파일이 없습니다
+The map has no script folder.	맵에 연결된 스크립트 폴더가 없습니다.
+The file is not there: 	파일이 없습니다:
+The TypeScript project is not built. Build it with tsc in the project folder, then try again.	TypeScript 프로젝트가 빌드되지 않았습니다. 프로젝트 폴더에서 tsc로 빌드한 다음 다시 시도하세요.
+A TypeScript file changed after the last build. Build the project with tsc to use the change.	마지막 빌드 뒤에 TypeScript 파일이 바뀌었습니다. 바뀐 내용을 쓰려면 tsc로 프로젝트를 빌드하세요.
+Use the last build	마지막 빌드 사용
+Not built: build it with tsc	빌드되지 않음: tsc로 빌드하세요
+Changed after the last build	마지막 빌드 뒤에 바뀜
+The map has no script folder. Link one on the SC:R Enhanced page.	맵에 연결된 스크립트 폴더가 없습니다. SC:R Enhanced 페이지에서 연결하세요.
+On: the rail's SC:R Enhanced page links the map to its scripts, checks, runs and exports them	켜짐: 왼쪽의 SC:R Enhanced 페이지에서 맵에 스크립트를 연결하고 검사, 실행, 내보내기를 합니다
+Map scripts of the SC4J mod SC:R Enhanced: the rail's SC:R Enhanced page links, checks, runs and exports them	SC4J 모드 SC:R Enhanced의 맵 스크립트: 왼쪽의 SC:R Enhanced 페이지에서 연결, 검사, 실행, 내보내기를 합니다
+SC:R Enhanced: the map's scripts, run and export	SC:R Enhanced: 맵의 스크립트, 실행, 내보내기
+Turn on the SC:R Enhanced plugin in Program options > Plugins	프로그램 옵션 > 플러그인에서 SC:R Enhanced 플러그인을 켜세요
+Script folder	스크립트 폴더
+Run configuration	실행 설정
+Export	내보내기
+Use Map Settings	유즈맵 (Use Map Settings)
+Melee	밀리
+New JavaScript project…	새 JavaScript 프로젝트…
+New TypeScript project…	새 TypeScript 프로젝트…
+Link the map to a script folder or a TypeScript project	맵을 스크립트 폴더나 TypeScript 프로젝트에 연결
+Make a JavaScript project in an empty folder, and link the map to it	빈 폴더에 JavaScript 프로젝트를 만들고 맵을 연결
+Make a TypeScript project in an empty folder, and link the map to it	빈 폴더에 TypeScript 프로젝트를 만들고 맵을 연결
+The map as it is now in SC:R Enhanced, with its scripts	현재 맵을 스크립트와 함께 SC:R Enhanced에서 실행
+The browser's inspect page, when DevTools did not open	DevTools가 열리지 않았을 때 브라우저의 inspect 페이지
+Copy the DevTools address	DevTools 주소 복사
+Paste it into the address bar of your browser	브라우저 주소 표시줄에 붙여 넣으세요
+Remove the link	연결 해제
+The map has no script folder after this (the folder stays)	맵에서 스크립트 폴더 연결만 없앱니다 (폴더는 그대로)
+How Run starts the map: a Use Map Settings game, or a melee game against a computer	실행 방식: 유즈맵 게임, 또는 컴퓨터와 밀리 게임
+Enhanced only (.sce)	Enhanced 전용 (.sce)
+Compatible (.scx, .scm)	호환 (.scx, .scm)
+Automatic: the tool selects .sce for a map that plays only in SC:R Enhanced, else the map's own kind	자동: SC:R Enhanced에서만 돌아가는 맵은 .sce, 아니면 맵의 원래 형식
+The map with its scripts, in a file that you select	맵과 스크립트를 고른 파일로 내보냅니다
+&Link a script folder…	스크립트 폴더 연결(&L)…
+&New JavaScript project…	새 JavaScript 프로젝트(&N)…
+New &TypeScript project…	새 TypeScript 프로젝트(&T)…
+Open the script &folder	스크립트 폴더 열기(&F)
+Open the &main script	메인 스크립트 열기(&M)
+&Check the script	스크립트 검사(&C)
+&Run	실행(&R)
+Run with &DevTools	DevTools와 함께 실행(&D)
+&Automatic…	자동(&A)…
+&Enhanced only (.sce)…	Enhanced 전용 (.sce)(&E)…
+&Compatible (.scx, .scm)…	호환 (.scx, .scm)(&C)…
+Open the &inspect page	inspect 페이지 열기(&I)
+Cop&y the DevTools address	DevTools 주소 복사(&Y)
+No script folder	스크립트 폴더 없음
+The script folder has a problem	스크립트 폴더에 문제가 있습니다
+not built	빌드 안 됨
+changed after the last build	마지막 빌드 후 변경됨
+built	빌드됨
+Changed after the last build: build it again with tsc	마지막 빌드 후 변경됨: tsc로 다시 빌드하세요
+Main script	메인 스크립트
+Problem	문제
+Open	열기
+Ready: SC:R Enhanced and its script tool	준비됨: SC:R Enhanced와 스크립트 도구
+SC:R Enhanced cannot run.	SC:R Enhanced를 실행할 수 없습니다.
+SC:R Enhanced is not installed. Install it from the Mods of the SC4J launcher.	SC:R Enhanced가 설치되어 있지 않습니다. SC4J 런처의 Mods에서 SC:R Enhanced를 설치하세요.
+SC:R Enhanced is not installed in this SC4J. Install it from the Mods of the SC4J launcher.	이 SC4J에 SC:R Enhanced가 설치되어 있지 않습니다. SC4J 런처의 Mods에서 SC:R Enhanced를 설치하세요.
+The SC4J launcher does not list SC:R Enhanced. Install it from the Mods of the SC4J launcher.	SC4J 런처에 SC:R Enhanced가 없습니다. SC4J 런처의 Mods에서 SC:R Enhanced를 설치하세요.
+SC:R Enhanced has no script tool. Update SC:R Enhanced in the SC4J launcher.	SC:R Enhanced에 스크립트 도구가 없습니다. SC4J 런처에서 SC:R Enhanced를 업데이트하세요.
+Could not start the SC4J launcher.	SC4J 런처를 시작할 수 없습니다.
+Select the SC4J folder in Program options > Plugins > SC:R Enhanced.	프로그램 옵션 > 플러그인 > SC:R Enhanced에서 SC4J 폴더를 선택하세요.
+Save the map first (File > Save as).	먼저 맵을 저장하세요 (파일 > 다른 이름으로 저장).
+The folder is not empty. Select an empty folder, or link this folder with Link a script folder.	폴더가 비어 있지 않습니다. 빈 폴더를 선택하거나 스크립트 폴더 연결로 이 폴더를 연결하세요.
+Export to another file than the open map. A save of the map keeps its own file.	열린 맵과 다른 파일로 내보내세요. 맵 저장은 맵 자체 파일에 합니다.
+Export to another file than the map that Build writes.	Build가 쓰는 맵과 다른 파일로 내보내세요.
+Could not write a copy of the map.	맵 사본을 쓸 수 없습니다.
+Run with DevTools uses this port. The default value is 9339.	DevTools와 함께 실행할 때 이 포트를 씁니다. 기본값은 9339입니다.
+Off: maps with scripts keep them when StarDraft saves them	꺼짐: 스크립트가 있는 맵은 StarDraft가 저장해도 스크립트를 유지합니다

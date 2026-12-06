@@ -136,6 +136,8 @@
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
 #include "stardraft/game_data.h"
 #include "stardraft/mods/cmbw.h"
+#include "stardraft/process.h"  // runProcess (core/scr_enhanced.inc: the SC4J launcher and the script tool)
+#include "stardraft/mods/scr_enhanced.h"  // SC:R Enhanced's script package and tool (core/scr_enhanced.inc)
 #include "stardraft/mods/terrain_rules.h"
 #include "stardraft/mods/tile_match.h"
 #include "stardraft/hd_assets.h"
@@ -772,6 +774,7 @@ int main(int argc, char** argv) {
             recolorPreview().keep = true;
         } else if (a == "--cmbwstart") gCmbwForced = true;  // the mod installed, the start page (its Cosmonarchy map card), for a snapshot
         else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
+        else if (a == "--scr-enhanced") gScrEnhancedForced = true;  // the SC:R Enhanced plugin on for the run (core/scr_enhanced.inc), for a snapshot
         else if (a == "--untitled") untitledArg = true;  // a new project that is not saved yet (core/documents.inc), for a snapshot
         else if (a == "--midpan") midPanArg = true;  // the middle button's pan and drag of the map as text, after the snapshot
         else if (a == "--cursors") cursorsArg = true;  // the map view's and a text field's cursors as text, after the snapshot
@@ -1010,6 +1013,7 @@ int main(int argc, char** argv) {
         registerWorkspaceView(Workspace::Project, gSdlProject);  // the Project workspace (sdl_project.inc)
         registerWorkspaceView(Workspace::Triggers, gSdlTriggers);  // the Triggers workspace (sdl_triggers.inc)
         registerWorkspaceView(Workspace::Help, gHelpWsView);  // the Help workspace (sdl_help.inc)
+        registerWorkspaceView(Workspace::ScrEnhanced, gScrEnhancedPage);  // the SC:R Enhanced page (core/views_scr_enhanced.inc)
         initStartPage();  // the start page's callbacks (sdl_start.inc)
         MainView root;
         gRoot = &root;

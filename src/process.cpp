@@ -1,6 +1,7 @@
 #include "stardraft/process.h"
 
 #include <cerrno>
+#include <cwctype>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -56,9 +57,13 @@ struct LineSplitter {
 int runProcess(const std::vector<std::string>& args, const fs::path& workDir, const std::function<void(const std::string&)>& onLine) {
 #ifdef _WIN32
     std::wstring cmd;
+    // (cmd.exe reads its own line, not as CommandLineToArgvW: its arguments go as they are, its switches unquoted)
+    std::wstring first = args.empty() ? std::wstring() : fs::path(widen(args[0])).filename().wstring();
+    for (wchar_t& c : first) c = wchar_t(std::towlower(c));
+    const bool shell = first == L"cmd.exe" || first == L"cmd";
     for (const auto& a : args) {
         if (!cmd.empty()) cmd += L' ';
-        cmd += L'"' + widen(a) + L'"';
+        cmd += shell && &a != &args[0] ? widen(a) : L'"' + widen(a) + L'"';
     }
     SECURITY_ATTRIBUTES sa{sizeof sa, nullptr, TRUE};
     HANDLE readEnd = nullptr, writeEnd = nullptr;

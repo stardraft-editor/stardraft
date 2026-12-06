@@ -20,6 +20,7 @@
 #include "views_loading.inc"  // the map's loading view: the file, a progress bar and the steps (openMap)
 #include "documents.inc"
 #include "cmbw.inc"  // Cosmonarchy BW maps: tabs with the mod's data (src/mods/cmbw.cpp)
+#include "scr_enhanced.inc"  // SC:R Enhanced: map scripts, their test and export (src/mods/scr_enhanced.cpp)
 #include "layout.inc"
 #include "menu_model.inc"
 #include "commands_core.inc"
@@ -139,6 +140,7 @@
 #include "views_new_page.inc"
 #include "views_new_page_paint.inc"
 #include "views_options.inc"
+#include "views_scr_enhanced.inc"  // SC:R Enhanced: the rail's page of a map with scripts (core/scr_enhanced.inc)
 #include "views_feedback.inc"
 #include "feedback_send.inc"  // the feedback's files and sending (both programs' Send)
 #include "views_new_project.inc"

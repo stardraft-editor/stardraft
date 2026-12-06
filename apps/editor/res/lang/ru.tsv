@@ -1722,7 +1722,7 @@ Text color	Цвет текста
 &Project page	&Страница проекта
 . At the next start, StarDraft 2 asks if it can send it.	. При следующем запуске StarDraft 2 спросит, можно ли его отправить.
 . The Favorites filter shows them.	. Фильтр «Избранное» их показывает.
-: the file is not a map (.scm, .scx, .chk) or a project	: файл не является картой (.scm, .scx, .chk) или проектом
+: the file is not a map (.scm, .scx, .sce, .chk) or a project	: файл не является картой (.scm, .scx, .sce, .chk) или проектом
 : this block cannot be built yet	: этот блок пока нельзя собрать
 : this layer is hidden. View > Layers shows it again (then you can edit it).	: этот слой скрыт. Вид > Слои снова его показывает (тогда его можно редактировать).
 Add a script	Добавить скрипт
