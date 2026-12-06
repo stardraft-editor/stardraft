@@ -14,17 +14,20 @@ namespace stardraft::platform {
 
 namespace {
 
-// A value under HKCU\Software\Classes\<key>: the key's default value, or the named one. Written only when it changes;
-// true then.
-bool putClassesValue(const std::wstring& key, const std::wstring& value, const wchar_t* name = nullptr, DWORD type = REG_SZ) {
+// A value under HKCU\<key>: the key's default value, or the named one. Written only when it changes; true then.
+bool putUserValue(const std::wstring& key, const std::wstring& value, const wchar_t* name = nullptr, DWORD type = REG_SZ) {
     HKEY k;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, (L"Software\\Classes\\" + key).c_str(), 0, nullptr, 0, KEY_READ | KEY_WRITE, nullptr, &k, nullptr)) return false;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, key.c_str(), 0, nullptr, 0, KEY_READ | KEY_WRITE, nullptr, &k, nullptr)) return false;
     wchar_t now[1024] = L"";
     DWORD size = sizeof now, had = 0;
     const bool same = !RegQueryValueExW(k, name, nullptr, &had, reinterpret_cast<BYTE*>(now), &size) && had == type && value == now;
     if (!same) RegSetValueExW(k, name, 0, type, reinterpret_cast<const BYTE*>(value.c_str()), type == REG_NONE ? 0 : DWORD((value.size() + 1) * sizeof(wchar_t)));
     RegCloseKey(k);
     return !same;
+}
+// A value under HKCU\Software\Classes\<key> (putUserValue).
+bool putClassesValue(const std::wstring& key, const std::wstring& value, const wchar_t* name = nullptr, DWORD type = REG_SZ) {
+    return putUserValue(L"Software\\Classes\\" + key, value, name, type);
 }
 
 const wchar_t* const kMapExtensions[] = {L".scm", L".scx"};
@@ -85,6 +88,16 @@ std::wstring associationExe() {
     std::error_code ec;
     if (GetEnvironmentVariableW(L"STARDRAFT_LAUNCHER", launcher, MAX_PATH) && fs::exists(launcher, ec)) return launcher;
     return self;
+}
+
+void registerInstall(const std::wstring& exe, bool keepOther) {
+    const std::wstring key = L"Software\\StarDraft";
+    wchar_t now[1024] = L"";
+    DWORD size = sizeof now;
+    if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), L"Program", RRF_RT_REG_SZ, nullptr, now, &size)) now[0] = 0;
+    if (keepOther && keepRegisteredProgram(now[0] ? L"\"" + std::wstring(now) + L"\"" : std::wstring(), exe)) return;
+    putUserValue(key, exe, L"Program");
+    putUserValue(key, fs::path(exe).parent_path().wstring(), L"InstallPath");
 }
 
 bool mapsOpenWithStarDraft() {

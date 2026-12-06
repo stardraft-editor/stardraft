@@ -180,6 +180,7 @@ void fileTypesAtStart() {
         stardraft::platform::registerProjectFiles(stardraft::platform::programFile().wstring(), true);
     if (kCollab) stardraft::platform::registerInviteLinks(stardraft::platform::associationExe(), true);  // (stardraft:// invite links: shared maps)
     stardraft::platform::registerMapFiles(stardraft::platform::associationExe(), false, true);  // in Explorer's Open with list for maps
+    stardraft::platform::registerInstall(stardraft::platform::associationExe(), true);  // where the program is, for other programs
 }
 
 // --- The window -----------------------------------------------------------------------------------------------------

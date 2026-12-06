@@ -57,6 +57,9 @@ bool mapsOpenWithStarDraft();
 // stardraft:// links (a shared map's invite: the program asks before it joins) open with `exe`. keepOther: a command
 // that opens another copy of StarDraft 2 that is still there stays.
 void registerInviteLinks(const std::wstring& exe, bool keepOther);
+// Where StarDraft 2 is, for other programs (a mod's launcher, for example): HKCU\Software\StarDraft, InstallPath (the
+// folder) and Program (`exe`). keepOther: as registerProjectFiles (another copy that is still there stays).
+void registerInstall(const std::wstring& exe, bool keepOther);
 bool registerMapFiles(const std::wstring& exe, bool makeDefault, bool keepOther = false);
 
 }  // namespace stardraft::platform
