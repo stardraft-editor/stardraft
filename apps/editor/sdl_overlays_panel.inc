@@ -42,7 +42,7 @@ std::vector<OverlayGroup> overlayGroups() {
         {L"Movement",
          {cmd(L"Pathing regions", "view.pathing.regions", {}, {0x46D25A, 0xF0505A}),  // (pathing_layer.inc: its lines)
           cmd(L"Connected areas", "view.pathing.areas", {}, {0xD08060, 0x60B890, 0x9070D0}),  // (its tints: some of the hues)
-          OverlayRow{L"Unit vision and ranges", [] { gRangeKinds = gRangeKinds ? (gOverlayRangesKept = gRangeKinds, 0) : (gOverlayRangesKept ? gOverlayRangesKept : kRangeAll);
+          OverlayRow{L"Selected unit vision and ranges", [] { gRangeKinds = gRangeKinds ? (gOverlayRangesKept = gRangeKinds, 0) : (gOverlayRangesKept ? gOverlayRangesKept : kRangeAll);
                                                       shellMenusChanged(), gState.dirty = true; },
                      [] { return gRangeKinds != 0; }, {}, {0xF0D040, 0xF09030, 0xF04040, 0x4080F0, 0x40C060, 0xB060E0}},  // (modes.inc kRangeKinds)
           cmd(L"Unit collision boxes", "view.hitboxes", {kOcHitbox}), cmd(L"Psi power", "view.psiPower", {}, {0x60D0FF, 0xF04040})}},
