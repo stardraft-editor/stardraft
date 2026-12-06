@@ -596,11 +596,18 @@ jobs:
           key: ccache-appimage-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-appimage-
 
+      # A release's commit: the AppImage says that version (as the Windows and macOS releases); the issues token, as there.
       - name: Build
+        env:
+          STARDRAFT_ISSUES_TOKEN: ${{ secrets.STARDRAFT_ISSUES_TOKEN }}
         run: |
+          version_name=$(bash tools/ci/version_name.sh)
+          echo "Version name: ${version_name:-(CMakeLists.txt)}"
+          version=()
+          [ -n "$version_name" ] && version=("-DSTARDRAFT_VERSION_NAME=$version_name")
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-12 -DCMAKE_C_COMPILER=gcc-12 \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DSTARDRAFT_STATIC_LIBSTDCXX=ON -DSTARDRAFT_REQUIRE_DBUS=ON -DSTARDRAFT_NEXT=OFF
+            -DSTARDRAFT_STATIC_LIBSTDCXX=ON -DSTARDRAFT_REQUIRE_DBUS=ON -DSTARDRAFT_NEXT=OFF "${version[@]}"
           cmake --build build --parallel --target stardraft_editor stardraft_thumbnailer -- -k 0  # (all the errors at once)
 
       - name: Make the AppImage
