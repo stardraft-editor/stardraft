@@ -68,6 +68,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}  # (the commit: a run by hand on a tag (a daily alpha) cannot fetch the tag)
           fetch-tags: true  # (the version name: the newest release tag, CMakeLists.txt)
 
       - name: The compiler cache's folder
@@ -253,6 +254,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}  # (the commit: a run by hand on a tag (a daily alpha) cannot fetch the tag)
           fetch-tags: true  # (the version name: the same defines as the job windows, for the compiler cache)
 
       - name: The compiler cache's folder
@@ -337,6 +339,8 @@ jobs:
       CCACHE_MAXSIZE: 2G
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}  # (the commit: a run by hand on a tag (a daily alpha) cannot fetch the tag)
 
       - name: The compiler cache's folder
         run: echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
@@ -508,6 +512,8 @@ jobs:
       CCACHE_MAXSIZE: 2G
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}  # (the commit: a run by hand on a tag (a daily alpha) cannot fetch the tag)
 
       - name: The compiler cache's folder
         run: echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
@@ -570,6 +576,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}  # (the commit: a run by hand on a tag (a daily alpha) cannot fetch the tag)
           fetch-tags: true  # (the version name: the newest release tag, CMakeLists.txt)
 
       - name: The compiler cache's folder
@@ -642,6 +649,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        with:
+          ref: ${{ github.sha }}  # (the commit: a run by hand on a tag (a daily alpha) cannot fetch the tag)
 
       - name: Run the extras?
         id: which
@@ -731,6 +740,8 @@ jobs:
       options: --privileged
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}  # (the commit: a run by hand on a tag (a daily alpha) cannot fetch the tag)
 
       - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
         with:
@@ -747,6 +758,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}  # (the commit: a run by hand on a tag (a daily alpha) cannot fetch the tag)
           fetch-tags: true  # (the version name: the newest release tag, CMakeLists.txt)
 
       - name: The compiler cache's folder
@@ -952,6 +964,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}  # (the commit: a run by hand on a tag (a daily alpha) cannot fetch the tag)
 
       - uses: actions/download-artifact@v4
         with:

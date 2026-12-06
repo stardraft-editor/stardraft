@@ -50,6 +50,8 @@ jobs:
       run_id: ${{ steps.find.outputs.run_id }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}  # (the commit: a run by hand on a tag (a daily alpha) cannot fetch the tag)
 
       # A release tag: the tag is a version, its changelog section and pictures are good, and the commit is on master.
       # Checked first, so a bad tag stops in seconds. (A preview tag, v<version>-preview.<n>, is made from port/kit
@@ -98,6 +100,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4  # (tools/release.py: the changelog and its pictures at the tag)
+        with:
+          ref: ${{ github.sha }}  # (the commit: a run by hand on a tag (a daily alpha) cannot fetch the tag)
 
       # The files of the tested run (another run), or of this run's build.
       - name: Download the tested files
