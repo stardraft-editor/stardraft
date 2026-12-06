@@ -772,6 +772,12 @@ render::Scene buildScene() {
         d.image = sp.mapSpriteImage(m.id, !(m.flags & SpriteFlag::DrawAsSprite), ed.era(), d.frame, d.flip);  // as the game starts it
         d.x = m.x, d.y = m.y;
         d.owner = drawOwner(m.owner);
+        // A unit's sprite (not DrawAsSprite) of a flying unit: above the ground sprites, as that unit (a hero on a
+        // beacon: the beacon is under it).
+        if (!(m.flags & SpriteFlag::DrawAsSprite) && m.id < ed.unitTypes().size()) {
+            const UnitType& ut = ed.unitTypes()[m.id];
+            d.air = ut.is(UnitFlag::Flyer) && !ut.is(UnitFlag::Building);
+        }
         if (app.animateSprites && d.image >= 0) {  // (View > Animate sprites: its script's frames)
             UnitAnim& a = mapSpriteAnim(m);
             if (a.main.running()) {

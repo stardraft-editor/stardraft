@@ -220,6 +220,12 @@ inline render::Scene mapImageScene(const MapImageOptions& o, float x, float y, f
         d.image = sp.mapSpriteImage(m.id, !(m.flags & SpriteFlag::DrawAsSprite), ed.era(), d.frame, d.flip);
         d.x = m.x, d.y = m.y;
         d.owner = uint8_t(std::min<int>(m.owner, 11));
+        // A unit's sprite (not DrawAsSprite) of a flying unit: above the ground sprites, as that unit (a hero on a
+        // beacon: the beacon is under it).
+        if (!(m.flags & SpriteFlag::DrawAsSprite) && m.id < ed.unitTypes().size()) {
+            const UnitType& ut = ed.unitTypes()[m.id];
+            d.air = ut.is(UnitFlag::Flyer) && !ut.is(UnitFlag::Building);
+        }
         addImage(s, d);
     }
     for (const Unit& u : ed.units())
