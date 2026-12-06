@@ -56,12 +56,14 @@ bool openGame(GameData& data, const std::filesystem::path& install, std::string&
 // What in a map shows that it is a Cosmonarchy BW map (the game's own maps have none of it): units past the game's 228
 // (UNIT, THG2), sprites past its 517 (THG2), tiles of tile groups past the game's tileset (MTXM in the map's size, DIM:
 // gameTileGroups; only with the mod installed) and trigger Comments that are on with CRIG command lines (a command's name has "_").
+// `gameCv5`: the map's tileset in StarCraft: Remastered (its .cv5), when known: a tile that it has is not the mod's (its
+// newer tile groups are past 1.16.1's too: Twilight's and the other tilesets' Remastered doodads).
 struct MapSigns {
     size_t modUnits = 0, modSprites = 0, modTiles = 0, crigLines = 0;
     // (tiles: 16 or more, as a few bad tile values are not the mod's art)
     bool any() const { return modUnits || modSprites || modTiles >= 16 || crigLines; }
 };
-MapSigns mapSigns(const Chk& chk);
+MapSigns mapSigns(const Chk& chk, const Bytes* gameCv5 = nullptr);
 
 // The game's own tile groups of a tileset (era 0-7): its .cv5 in the StarCraft MPQs beside the install, without the
 // mod's (the mod's tileset adds groups past them, some with the game's edge codes). 0: not known.

@@ -102,8 +102,14 @@ bool openAsCmbw(const fs::path& path) {
             return cmbwRememberMap(path, true), true;
     Bytes raw;
     std::string err;
-    if (stardraft::readMapChk(path, raw, err) && stardraft::cmbw::mapSigns(stardraft::Chk::parse(raw)).any())
-        return cmbwRememberMap(path, true), true;
+    if (stardraft::readMapChk(path, raw, err)) {
+        const stardraft::Chk chk = stardraft::Chk::parse(raw);
+        // (the map's tileset in Remastered: its newer tiles are not the mod's)
+        Bytes cv5;
+        if (const stardraft::Section* era = chk.find("ERA "); era && era->data.size() >= 2 && shellState().data.isOpen())
+            shellState().data.readFile(std::string("TileSet\\") + stardraft::tilesetName(uint16_t(era->data[0] & 7)) + ".cv5", cv5, err);
+        if (stardraft::cmbw::mapSigns(chk, cv5.empty() ? nullptr : &cv5).any()) return cmbwRememberMap(path, true), true;
+    }
     return false;
 }
 

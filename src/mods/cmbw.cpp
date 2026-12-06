@@ -3177,7 +3177,7 @@ void useTerrainOverride(const std::filesystem::path& file) {
     std::lock_guard<std::mutex> lock(gTerrainOverrideLock);
     gTerrainOverride = file;
 }
-MapSigns mapSigns(const Chk& chk) {
+MapSigns mapSigns(const Chk& chk, const Bytes* gameCv5) {
     MapSigns m;
     auto u16 = [](const Bytes& d, size_t at) { return uint16_t(d[at] | d[at + 1] << 8); };
     constexpr uint16_t kGameUnits = 228, kGameSprites = 517;
@@ -3197,8 +3197,14 @@ MapSigns mapSigns(const Chk& chk) {
     if (const Section* era = chk.find("ERA "); era && era->data.size() >= 2)
         if (const size_t groups = gameTileGroups(u16(era->data, 0) & 7))
             if (const Section* mtxm = chk.find("MTXM"); mtxm && dim && dim->data.size() >= 4)
-                for (size_t i = 0, n = size_t(u16(dim->data, 0)) * u16(dim->data, 2) * 2; i + 2 <= std::min(mtxm->data.size(), n); i += 2)
-                    if (size_t(u16(mtxm->data, i) >> 4) >= groups) ++m.modTiles;
+                for (size_t i = 0, n = size_t(u16(dim->data, 0)) * u16(dim->data, 2) * 2; i + 2 <= std::min(mtxm->data.size(), n); i += 2) {
+                    const uint16_t tile = u16(mtxm->data, i);
+                    if (size_t(tile >> 4) < groups) continue;
+                    // (Remastered has it: a megatile at the tile's place in its group, 52 bytes a group, the megatiles at 20)
+                    const size_t at = size_t(tile >> 4) * 52 + 20 + size_t(tile & 15) * 2;
+                    if (gameCv5 && at + 2 <= gameCv5->size() && u16(*gameCv5, at)) continue;
+                    ++m.modTiles;
+                }
     const ClassicTriggers t = readClassicTriggers(chk);
     const StringTable strings = StringTable::read(chk);
     for (const ClassicTrigger& tr : t.triggers)
