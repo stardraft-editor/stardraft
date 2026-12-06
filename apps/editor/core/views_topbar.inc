@@ -37,7 +37,7 @@ const TopItem kTopItems[] = {
     {UiIcon::Cut, ID_EDIT_CUT, L"Cut (Ctrl+X)"},             {UiIcon::Copy, ID_EDIT_COPY, L"Copy (Ctrl+C)"},
     {UiIcon::Paste, ID_EDIT_PASTE, L"Paste (Ctrl+V)"},       {UiIcon::Delete, ID_EDIT_DELETE, L"Delete (Del)"},
     {UiIcon::Search, ID_QUICKPICK, L"Quick search: find the mode's units, terrains, doodads, sprites or locations (Q)"},
-    {UiIcon::Show, ID_OVERLAYS_WINDOW, L"Overlays: show what the map's ground, tiles and units allow (View > Overlays)"},
+    {UiIcon::Show, ID_OVERLAYS_WINDOW, L"Overlays: show the map's ground, tiles and units in colors (View > Overlays)"},
 };
 // Where the icons end: the modes' control starts there.
 int topBarIconsWidth() {

@@ -46,8 +46,8 @@ std::vector<OverlayGroup> overlayGroups() {
           cmd(L"Psi power", "view.psiPower")}},
         {L"Map",
          {OverlayRow{L"Town areas", [] { pathOverlayToggle(ID_VIEW_TOWNS); shellMenusChanged(); }, [] { return gPath.towns; }, {}},
-          cmd(L"Fog of war", "view.fog"), cmd(L"Invalid resource depot", "view.resourceDepot"),
-          cmd(L"Invalid resource node", "view.resourceNode")}},
+          cmd(L"Fog of war", "view.fog"), cmd(L"Where town halls cannot go", "view.resourceDepot"),
+          cmd(L"Where resources cannot go", "view.resourceNode")}},
         {L"Tiles", {cmd(L"Doodad tiles", "view.flags.doodads", {kOcDoodads}), cmd(L"Not isometric terrain", "view.flags.isom", {kOcIsom})}},
     };
 }
