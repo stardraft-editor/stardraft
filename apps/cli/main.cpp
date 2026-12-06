@@ -1936,15 +1936,12 @@ static std::string feedbackPluginsLine() {
     else if (const char* x = std::getenv("XDG_CONFIG_HOME"); x && *x) file = fs::u8path(x) / "StarDraft" / "settings.json";
     else if (const char* h = std::getenv("HOME"); h && *h) file = fs::u8path(h) / ".config" / "StarDraft" / "settings.json";
 #endif
-    if (file.empty()) return "Plugins: not known (no settings file)";
-    const stardraft::Settings set(file);
-    const int64_t mode = set.number("GameMode").value_or(set.number("CosmonarchyMode").value_or(0));
-    if (mode != 1) return "Plugins: none loaded in the editor";
-    std::string line = "Plugins: Cosmonarchy BW (CMBW) loaded in the editor";
-    const std::string chosen = set.text("CosmonarchyFolder").value_or("");
-    const fs::path folder = !chosen.empty() ? fs::u8path(chosen) : stardraft::cmbw::findInstall();
-    if (!folder.empty()) line += ", its folder " + std::string(reinterpret_cast<const char*>(folder.filename().u8string().c_str()));
-    return line;
+    // (the editor's line: core/cmbw.inc reportPluginsLine; the folder the user chose, else the one found)
+    const std::string chosen = file.empty() ? std::string() : stardraft::Settings(file).text("CosmonarchyFolder").value_or("");
+    fs::path folder = !chosen.empty() ? stardraft::cmbw::installIn(fs::u8path(chosen)) : fs::path();
+    if (folder.empty()) folder = stardraft::cmbw::findInstall();
+    if (folder.empty()) return "Mods: Cosmonarchy BW not installed";
+    return "Mods: Cosmonarchy BW (CMBW) installed, its folder " + std::string(reinterpret_cast<const char*>(folder.filename().u8string().c_str()));
 }
 
 // feedback "<text>" [--file f] [--dry-run]: files the text as a GitHub issue (label "feedback"), as the editor's

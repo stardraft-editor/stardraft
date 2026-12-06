@@ -206,7 +206,8 @@ int findOpenMap(const fs::path& path) {
 
 // Opens a map file in a tab (or the tab that has it open). Defined here so the open is the core's; the native parts are the host's.
 void activateDoc(int i);
-const GameData& gameDataForMap(const fs::path& path);  // (cmbw.inc)
+const GameData& gameDataForMap(bool cmbw);  // (cmbw.inc)
+bool openAsCmbw(const fs::path& path);   // (cmbw.inc: a Cosmonarchy map; may ask)
 void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank);
 void setMessage(const std::wstring& m);
 // `project`: the map of a project, which always has the game's data (a Cosmonarchy map is never a project).
@@ -224,10 +225,17 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project) {
         setMessage(fs::path(path).filename().wstring() + L" is open already");
         return;
     }
+    const bool cmbw = !project && openAsCmbw(fs::path(path));
+    bool shellGameDataOk();  // (sdl_start.inc)
+    if (!cmbw && !shellGameDataOk()) {  // (only the mod's files: a StarCraft map cannot open)
+        shellErrorBox(tr(L"No StarCraft game files found. Select the StarCraft folder on the start page (Browse)."),
+                      tr(L"Could not open the map"));
+        return;
+    }
     // (the loading view over the workspace: each step with its time, as it is done)
     loadingStart(tr(L"Opening the map\x2026"), fs::path(path).filename().wstring());
     shellWaitCursor();
-    const GameData& data = *loadingTimed(tr(L"Loading game data (CASC/MPQ)\x2026"), 0.15f, [&]() -> const GameData* { return project ? &app.data : &gameDataForMap(fs::path(path)); });
+    const GameData& data = *loadingTimed(tr(L"Loading game data (CASC/MPQ)\x2026"), 0.15f, [&]() -> const GameData* { return project ? &app.data : &gameDataForMap(cmbw); });
     auto ed = std::make_unique<Editor>(data);
     loadingSteps(*ed, 0.15f, 0.85f);
     std::string err;

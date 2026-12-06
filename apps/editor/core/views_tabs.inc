@@ -103,10 +103,12 @@ void applyManyStartLocations() {
 }
 
 void mapLayersDragStop();  // (core/map_layers.inc)
+void cmbwKeepSd();         // (core/cmbw.inc: a Cosmonarchy map shows in SD)
 // Shows the active editor: renderer sources, palette (the tileset may differ), title and tabs.
 void showActive() {
     AppState& app = shellState();
     mapLayersDragStop();  // (core/map_layers.inc)
+    cmbwKeepSd();
     app.drag = Drag::None;
     app.ed->setAllowIllegalUnits(app.allowIllegalUnits);
     app.ed->setAllowStacking(app.allowStacking);
@@ -147,12 +149,19 @@ void activateDoc(int i) {
     setMessage(L"Switched to " + docTitle(i));
 }
 void protectedTerrainSync();  // (core/protected_layer.inc)
+bool closeDocAsked(int i);
 // Closes tab i (asking to save it if modified). Returns false if the user canceled.
 bool closeDoc(int i) {
-    AppState& app = shellState();
     if (i < 0 || i >= int(gDocs.size())) return true;
     activateDoc(i);
     if (!confirmDiscard()) return setWorkspace(gWorkspace), false;  // (canceled: the map page its question closed opens again)
+    return closeDocAsked(i);
+}
+// The same once the save question was answered (or not asked): no question.
+bool closeDocAsked(int i) {
+    AppState& app = shellState();
+    if (i < 0 || i >= int(gDocs.size())) return true;
+    activateDoc(i);
     protectedTerrainSync();  // (its protected terrain kept when its question saved it: core/protected_layer.inc)
     const std::wstring closed = docTitle(i);
     mapPageClose();

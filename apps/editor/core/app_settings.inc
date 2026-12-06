@@ -5,6 +5,8 @@ extern bool gShowStars;  // (core/stars_layer.inc: View > Graphics > Stars in sp
 // each mode are in the table too (PaletteViews: core/palette_view.inc). Both programs save the table (the Windows
 // main.cpp: saveAppSettings; shell_sdl.inc: shellSettingsChanged).
 
+extern int gCmbwKeptQuality;  // (core/cmbw.inc: the user's graphics while a Cosmonarchy tab shows in SD)
+extern bool gCmbwKeptCarbot;
 int paletteViewBits();  // (core/palette_view.inc)
 void setPaletteViewBits(int v);
 int paletteSizeBits(int first);
@@ -20,8 +22,10 @@ struct AppSetting {
 const std::vector<AppSetting>& appSettings() {
 #define SD_SETTING(key, expr, type) {L"" key, [] { return int(expr); }, [](int v) { expr = type(v); }}
     static const std::vector<AppSetting> all = {
-        SD_SETTING("Quality", shellState().quality, GraphicsQuality),
-        SD_SETTING("Carbot", shellState().carbot, bool),
+        // (a Cosmonarchy tab shows in SD: the user's own graphics are kept, core/cmbw.inc)
+        {L"Quality", [] { return gCmbwKeptQuality >= 0 ? gCmbwKeptQuality : int(shellState().quality); },
+         [](int v) { shellState().quality = GraphicsQuality(v); }},
+        {L"Carbot", [] { return int(gCmbwKeptQuality >= 0 ? gCmbwKeptCarbot : shellState().carbot); }, [](int v) { shellState().carbot = v != 0; }},
         SD_SETTING("ShowLocationsInAllModes", shellState().showLocations, bool),
         SD_SETTING("ShowGrid", shellState().showGrid, bool),
         SD_SETTING("ShowStars", gShowStars, bool),

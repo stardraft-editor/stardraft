@@ -30,13 +30,15 @@ std::wstring startDateSdl(const fs::path& p) {
     return buf;
 }
 
-// The game's files for maps are there: a StarCraft folder whose data opened, or the Cosmonarchy BW plugin loaded with
-// the mod's folder found (its maps need no Remastered).
-bool shellMapsReady() { return gDataOk || (cmbwMode() && !stardraft::cmbw::findInstall().empty()); }
+// The game's files for maps are there: a StarCraft folder whose data opened, or the Cosmonarchy BW mod installed (its
+// maps need no Remastered).
+bool shellMapsReady() { return gDataOk || cmbwInstalled(); }
+// The game's own data opened (a StarCraft map needs it; a Cosmonarchy map does not).
+bool shellGameDataOk() { return gDataOk; }
 
 // Makes the page's callbacks (the host's part of StartView). Called once, when the root view is made.
 void initStartPage() {
-    gStartView.mapsReady = [] { return gDataOk || gStartView.modReady; };
+    gStartView.mapsReady = [] { return gDataOk; };
     gStartView.onCard = [](int kind) {
         if (kind == 2) return command(ID_CAMPAIGN_NEW);  // the Campaign card: a new campaign (core/views_campaign.inc)
         openNewPageSdl(kind);
@@ -55,8 +57,7 @@ void initStartPage() {
     gStartView.onOpen = [] { command(ID_FILE_OPEN); };
     gStartView.onJoin = [] { command(ID_COLLAB_JOIN); };  // (an invite link: sdl_collab.inc)
     gStartView.onCosmonarchy = [] { openNewPageSdl(2); };  // (the New page: the tileset, the size, the terrain)
-    gStartView.cosmonarchyOnly = cmbwMode();
-    gStartView.modReady = cmbwMode() && !stardraft::cmbw::findInstall().empty();
+    gStartView.modReady = cmbwInstalled();  // (the Cosmonarchy map card first)
     gStartView.previewOf = [](const fs::path& p) { return recentPreviews().picture(p); };
     gStartView.previewDetails = [](const fs::path& p) { return recentPreviews().details(p); };
     gStartView.dateOf = [](const fs::path& p) { return startDateSdl(p); };

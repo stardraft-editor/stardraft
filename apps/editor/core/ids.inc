@@ -126,6 +126,7 @@ enum : int {
     ID_CMBW_TERRAINMAPPER = 1128,  // Tools > Cosmonarchy > Mod terrain mapper (core/views_isom_rules.inc)
     ID_OPT_GAMETERRAINS = 1105,  // Program options > Plugins > Terrain rules override off: the mod's terrain rules (core/cmbw.inc)
     ID_CMBW_RECOLOR = 1106,  // Tools > Cosmonarchy > Recolor preview (core/views_recolor.inc)
+    ID_CMBW_OPEN = 1107,  // File > Reopen as Cosmonarchy map, or as StarCraft map (the mod installed: core/cmbw.inc cmbwReopenActive)
     ID_OPT_TERRAINOVERRIDE = 1110, ID_OPT_TERRAINOVERRIDEFILE,  // Program options > Plugins > Terrain rules override, and its Browse
     ID_OPT_CMBWFOLDER = 1097,  // Program options > Cosmonarchy folder's Browse (Cosmonarchy only: shell_sdl.inc)
     ID_CMBW_CHECKCOMMENTS = 1098,  // Tools > Cosmonarchy > Check the CRIG commands (a Cosmonarchy map's tab only: core/cmbw.inc)

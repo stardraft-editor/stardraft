@@ -40,7 +40,7 @@ struct OptionsValues {
     bool askStartLocations = true;  // Saving maps: a save asks when the map has no start locations (AskStartLocations)
     bool manyStartLocations = false;  // Placing units: more than one start location for each player (ManyStartLocations)
     int detailedTiles = 5;    // Painting terrain: the chance (0 to 100%) of a detailed tile variant (stardraft/isom.h)
-    int gameMode = 0;         // Plugins: 0 none, 1 Cosmonarchy BW (core/cmbw.inc gameMode)
+    bool cmbwFound = false;   // Plugins: Cosmonarchy BW is installed (core/cmbw.inc cmbwInstalled)
     bool checkUpdates = false;
     bool previews = false;    // Updates > Previews: the pre-releases too (else the stable releases only)
     int crashReports = 0;     // 0 ask, 1 send, 2 do not send
@@ -266,12 +266,6 @@ public:
         manyStarts_.setLabel(L"Many start locations for each player");
         manyStarts_.setTip(L"Off: a new start location for a player moves the start location that the player has");
         manyStarts_.onChange = [this](bool) { host_.command(ID_OPT_MANYSTARTS); };
-        // Plugins: Cosmonarchy BW or none (ID_GAME_MODE + 1 or 0, core/cmbw.inc gameMode)
-        noPlugin_.setTip(L"Maps open and are made as StarCraft: Brood War maps");
-        cmbwPlugin_.setTip(L"Maps open with the Cosmonarchy BW data, and new maps are CMBW maps");
-        pluginGroup_.onChange = [this](stardraft::kit::RadioButton& b) {
-            host_.command(ID_GAME_MODE + (&b == &cmbwPlugin_ ? 1 : 0));
-        };
         // The terrain rules override: on, the maps opened from then on use only its terrains, not the mod author's
         // (cmbwSetIsomTerrains).
         fileTerrains_.setLabel(L"Terrain rules override");
@@ -286,7 +280,7 @@ public:
         previews_.setLabel(L"Previews");
         previews_.setTip(L"Pre-releases too, not only the stable releases");
         previews_.onChange = [this](bool) { host_.command(ID_OPT_PREVIEWS); };
-        for (auto* c : {static_cast<draw::View*>(&lastProject_), static_cast<draw::View*>(&lastSession_), static_cast<draw::View*>(&tintIcons_), static_cast<draw::View*>(&diagnostics_), static_cast<draw::View*>(&immersive_), static_cast<draw::View*>(&askStart_), static_cast<draw::View*>(&manyStarts_), static_cast<draw::View*>(&noPlugin_), static_cast<draw::View*>(&cmbwPlugin_), static_cast<draw::View*>(&fileTerrains_), static_cast<draw::View*>(&passages_),
+        for (auto* c : {static_cast<draw::View*>(&lastProject_), static_cast<draw::View*>(&lastSession_), static_cast<draw::View*>(&tintIcons_), static_cast<draw::View*>(&diagnostics_), static_cast<draw::View*>(&immersive_), static_cast<draw::View*>(&askStart_), static_cast<draw::View*>(&manyStarts_), static_cast<draw::View*>(&fileTerrains_), static_cast<draw::View*>(&passages_),
                         static_cast<draw::View*>(&updates_), static_cast<draw::View*>(&previews_), static_cast<draw::View*>(&smoothZoom_), static_cast<draw::View*>(&smoothPan_),
                         static_cast<draw::View*>(&keyHints_)})
             add(*c, {0, 0, 0, 0}), c->setVisible(false);
@@ -566,9 +560,6 @@ private:
     stardraft::kit::Button browse_, defaultFolder_, installBrowse_, cmbwBrowse_, overrideBrowse_, passagesBrowse_, check_, restart_, reset_, maps_, close_;
     stardraft::kit::ScrollBar bar_;  // at the content's right when it is taller than its room
     stardraft::kit::CheckBox lastProject_, lastSession_, tintIcons_, diagnostics_, immersive_, askStart_, manyStarts_, passages_, updates_, previews_, smoothZoom_, smoothPan_, keyHints_;
-    // Plugins: one at a time (made in this order: the arrow keys go through them so)
-    stardraft::kit::RadioGroup pluginGroup_;
-    stardraft::kit::RadioButton noPlugin_{L"No plugin", pluginGroup_, true}, cmbwPlugin_{L"Cosmonarchy BW (CMBW)", pluginGroup_};
     // The terrain rules override (Cosmonarchy BW): on or off, its file under it
     stardraft::kit::CheckBox fileTerrains_;
     stardraft::kit::TabStrip strip_;
@@ -627,7 +618,6 @@ void OptionsView::sync(const OptionsValues& v) {
         gpuChosen_ = v.gpuDriver;
         for (int i = 0; i < 4; ++i) gpuSeg_[i].setTone(kGpuValue[i] == v.gpuDriver ? stardraft::kit::Tone::Primary : stardraft::kit::Tone::Normal);
     }
-    if (stardraft::kit::RadioButton& b = v.gameMode == 1 ? cmbwPlugin_ : noPlugin_; !b.on()) pluginGroup_.select(b);
     fileTerrains_.setOn(v.isomTerrains == 2);
     if (const std::wstring f = v.overrideFile.empty() ? std::wstring(L"\x2014") : v.overrideFile; overrideFile_.text() != f) overrideFile_.setText(f);
     passages_.setOn(v.passagesOn);
@@ -1017,20 +1007,18 @@ void OptionsView::paint(draw::Canvas& c) {
         y += pad;
     }
 
-    // Plugins: an early preview (a line says so), one loaded at a time or none (radio buttons), what each does under it,
-    // and the loaded one's settings. Cosmonarchy BW (the only switch for the mod's parts: maps open and are made as the
-    // mod's) and the mod's folder (core/cmbw.inc).
+    // Plugins: an early preview (a line says so); Cosmonarchy BW, found or not, and its settings: the mod's folder
+    // (core/cmbw.inc; found: the start page makes its maps, and its maps open with its data).
     if (shown & optionsview::kPlugins) {
         header(L"Plugins");
         c.text({x0, y, colRight, y + scale(20)}, L"Early feature preview: report the issues that you find", kText, draw::kMiddle | draw::kEllipsis);
         y += scale(20) + scale(6);
-        checkRow(y, noPlugin_, "plugin.none");
+        c.text({x0, y, colRight, y + rowH}, L"Cosmonarchy BW (CMBW)", kText, draw::kMiddle | draw::kEllipsis);
         y += rowH;
-        checkRow(y, cmbwPlugin_, "plugin.cmbw");
-        y += rowH;
-        note(x0 + scale(24), y - scale(4), L"Maps open with the CMBW data, and new maps are CMBW maps");
+        note(x0 + scale(24), y - scale(4), v.cmbwFound ? L"Found: the start page makes CMBW maps, and CMBW maps open with its data"
+                                                       : L"Not found: select its folder to make and open CMBW maps");
         y += scale(20);
-        if (v.gameMode == 1) {  // (the mod's settings, under it: only while it is loaded)
+        {  // (the mod's settings)
             c.text({x0 + scale(24), y, x0 + labelW, y + rowH}, L"Cosmonarchy folder", kDim, draw::kMiddle | draw::kEllipsis);
             const int cw = cmbwBrowse_.preferredWidth(c);
             const draw::Rect cf{fx, fieldTop(y), colRight - cw - gap, fieldTop(y) + fieldH};

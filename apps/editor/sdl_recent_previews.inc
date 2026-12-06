@@ -39,7 +39,7 @@ public:
         if (!e.pending && now - e.checked > std::chrono::seconds(2)) {
             e.pending = true, e.checked = now;
             std::lock_guard<std::mutex> lock(mutex_);
-            jobs_.push_back({path, cmbwMode() ? fs::path() : gInstallInUse, shellCacheFolder(), key});
+            jobs_.push_back({path, cmbwMapKnown(path) == 1 ? fs::path() : gInstallInUse, shellCacheFolder(), key});
             wake_.notify_one();
         }
         return e.bitmap.width() ? &e.bitmap : nullptr;

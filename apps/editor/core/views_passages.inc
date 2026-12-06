@@ -55,7 +55,7 @@ inline draw::Color markColor(bool bridge, uint8_t mark) {
 // The tileset a mapping is made on, opened on the worker: a blank map of it (its tiles and its terrains' names, as the
 // tools see them on a map).
 inline const GameData* mapperData(std::string& err) {
-    if (cmbwMode()) return cmbwGameData(err);
+    if (cmbwInstalled()) return cmbwGameData(err);
     if (!shellState().data.isOpen()) shellOpenGameData();
     if (!shellState().data.isOpen()) return err = "no game data", nullptr;
     return &shellState().data;
@@ -259,11 +259,11 @@ private:
         std::shared_ptr<bool> alive = alive_;
         // (the game's data: the mod's opens on the worker, as the Custom isom terrain editor's; the game's own here)
         std::string firstErr;
-        const GameData* own = cmbwMode() ? nullptr : passagemap::mapperData(firstErr);
+        const GameData* own = cmbwInstalled() ? nullptr : passagemap::mapperData(firstErr);
         auto job = [this, gen, e, alive, own, firstErr] {
             std::string err = firstErr;
             auto ed = std::make_shared<std::unique_ptr<Editor>>();
-            if (const GameData* data = own ? own : cmbwMode() ? passagemap::mapperData(err) : nullptr) {
+            if (const GameData* data = own ? own : cmbwInstalled() ? passagemap::mapperData(err) : nullptr) {
                 *ed = std::make_unique<Editor>(*data);
                 (*ed)->setUndoLimit(1), (*ed)->setTerrainOnly(true);
                 if (!(*ed)->newMap(16, 16, uint16_t(e), 1, err)) ed->reset();
@@ -1446,7 +1446,7 @@ void passagesFollow() { gPassagesView.follow(); }
 void cmbwUsePassagesSetting() {
     std::wstring saved;
     int64_t on = 1;
-    if (gSettingsOff || !cmbwMode() || !prefs::text(L"PassagesFile", saved) || saved.empty()) return;  // (the mod's tilesets only)
+    if (gSettingsOff || !cmbwInstalled() || !prefs::text(L"PassagesFile", saved) || saved.empty()) return;  // (the mod's tilesets only)
     prefs::number(L"PassagesOn", on);
     PassagesView::inUseFile() = std::filesystem::path(saved), PassagesView::inUseOn() = on != 0;
     if (!on) return;

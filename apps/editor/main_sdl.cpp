@@ -770,7 +770,8 @@ int main(int argc, char** argv) {
         else if (a == "--recolor") {  // a recolor line the map shows (Tools > Cosmonarchy > Recolor preview with Keep on), for a snapshot
             stardraft::cmbw::parseRecolorLine(next(), recolorPreview().value);
             recolorPreview().keep = true;
-        } else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
+        } else if (a == "--cmbwstart") gCmbwForced = true;  // the mod installed, the start page (its Cosmonarchy map card), for a snapshot
+        else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
         else if (a == "--untitled") untitledArg = true;  // a new project that is not saved yet (core/documents.inc), for a snapshot
         else if (a == "--midpan") midPanArg = true;  // the middle button's pan and drag of the map as text, after the snapshot
         else if (a == "--cursors") cursorsArg = true;  // the map view's and a text field's cursors as text, after the snapshot
@@ -854,10 +855,7 @@ int main(int argc, char** argv) {
     std::string dataErr;
     std::wstring settingsRead;
     prefs::text(L"StarCraftFolder", settingsRead);
-    // (the Cosmonarchy BW plugin loaded: its maps use the mod's files, so no StarCraft install is looked for; it is when
-    // the plugin is unloaded, sdlEnsureGameData)
-    const bool modOnly = cmbwMode();
-    std::future<bool> dataOpening = std::async(std::launch::async, [&] { return !noInstallArg && !modOnly && openInstall(installArg, dataErr); });
+    std::future<bool> dataOpening = std::async(std::launch::async, [&] { return !noInstallArg && openInstall(installArg, dataErr); });
 
     // The device first (the renderer makes it with its shader formats), then the host on it.
     render::Renderer renderer;
@@ -962,7 +960,7 @@ int main(int argc, char** argv) {
         const bool dataOpened = dataOpening.get();
         startLap("game data (the rest)");
         if (dataOpened) gDataOk = true;
-        else if (!modOnly) {
+        else {
             gDataError = "No StarCraft install found: choose the StarCraft folder, or start with --install <folder>, or STARDRAFT_INSTALL";
             if (!dataErr.empty()) gDataError += ". Game data: " + dataErr;
             // The start page's banner asks for the folder (Browse); under the notice, the game data's own reason when

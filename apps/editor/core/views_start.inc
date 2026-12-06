@@ -87,8 +87,6 @@ public:
     std::function<void(int)> onCard;
     std::function<void(bool, size_t)> onOpenRecent, onRemoveRecent;
     std::function<void()> onOpen, onJoin;
-    // Program options > Plugins > Cosmonarchy BW loaded: the Cosmonarchy map card alone (no classic map or projects).
-    bool cosmonarchyOnly = false;
     std::function<void()> onCosmonarchy;
     std::function<std::wstring(const fs::path&)> dateOf;
     // (the lists' dates as last read, and the lists they are of)
@@ -104,7 +102,8 @@ public:
     // onBrowseInstall (the host's folder dialog). installNote: the banner's second line (a picked folder with no game
     // data); empty: none.
     bool installMissing = false;
-    // The Cosmonarchy BW plugin is loaded and the mod's folder is found: its maps need no Remastered install (no banner).
+    // Cosmonarchy BW is installed: the Cosmonarchy map card first, in Mod project's place (its maps need no Remastered
+    // install: no banner).
     bool modReady = false;
     // The game's files are there (the host's: a StarCraft folder, or the plugin's): else the cards that make maps are off,
     // with the reason in their tips (a new map needs the game's files). Empty: on.
@@ -163,18 +162,18 @@ public:
         const int w = width(), h = height();
         c.fill({0, 0, w, h}, kBg);
         surface_.begin();
-        const bool banner = installMissing && !modReady;
+        const bool banner = installMissing;  // (also with the mod installed: StarCraft maps and projects need the game)
         if (!banner && browse_.visible()) {
             if (browse_.hasFocus()) focus();  // (the keys go to the cards again)
             browse_.setVisible(false), loadMod_.setVisible(false);
         }
         const int pad = scale(stardraft::kit::kDialogPad), rowH = scale(stardraft::kit::kRowH), bh = scale(stardraft::kit::kButtonH), gap = scale(16);
         const int avail = w - 2 * pad;
-        // (the cards shown: all four, or the Cosmonarchy map card alone in Cosmonarchy BW mode)
-        const std::vector<int> kinds = cosmonarchyOnly ? std::vector<int>{3} : std::vector<int>{0, 1, 2, 3};
+        // (the cards shown: Cosmonarchy map first when the mod is installed, then the projects)
+        const std::vector<int> kinds = modReady ? std::vector<int>{3, 0, 1, 2} : std::vector<int>{0, 1, 2, 3};
         const int n = int(kinds.size());
         const int cardW = std::clamp((avail - 3 * gap) / 4, scale(180), scale(320));
-        const int cw = cosmonarchyOnly ? 4 * cardW + 3 * gap : n * cardW + (n - 1) * gap;
+        const int cw = n * cardW + (n - 1) * gap;
         const int cardsW = n * cardW + (n - 1) * gap;
         const int x1 = std::max(pad, (w - cw) / 2);
         // The banner (no StarCraft install found): at the top of the page, as wide as the cards; the block is under it.
@@ -187,8 +186,8 @@ public:
         // The cards: the kinds side by side. Click a card (or Enter on it) to go to its settings.
         const int inPad = scale(16), iconS = scale(32);
         int textH = 0;  // all cards have the height of the longest text
-        // The last card: Cosmonarchy map in place of Mod project, when Program options > Start > Show Cosmonarchy BW is on.
-        const bool cmbwCard = cosmonarchyOnly;
+        // Cosmonarchy map in place of Mod project, when the mod is installed.
+        const bool cmbwCard = modReady;
         auto cardName = [cmbwCard](int k) { return k == 3 && cmbwCard ? kCosmonarchyName : kKindNames[k]; };
         auto cardText = [cmbwCard](int k) { return k == 3 && cmbwCard ? kCosmonarchyCard : kKindCards[k]; };
         for (int k = 0; k < 4; ++k) textH = std::max(textH, c.measureBox(cardText(k), cardW - 2 * inPad, kWrap).y);
@@ -198,8 +197,8 @@ public:
         const int cx1 = x1 + (cw - cardsW) / 2;  // (the cards in the middle of the page's column)
         for (int slot = 0; slot < n; ++slot) {
             const int k = kinds[size_t(slot)];
-            const bool soon = !(k < 2 || (k == 3 && cosmonarchyOnly));  // Campaign project (roadmap R25, not ready) and Mod project: later
-            const bool enabled = !soon && (!mapsReady || mapsReady());  // (no game files: no map can be made yet)
+            const bool soon = !(k < 2 || (k == 3 && cmbwCard));  // Campaign project (roadmap R25, not ready) and Mod project: later
+            const bool enabled = !soon && (k == 3 || !mapsReady || mapsReady());  // (no game files: no map can be made yet)
             const Rect card{cx1 + slot * (cardW + gap), y, cx1 + slot * (cardW + gap) + cardW, y + cardH};
             const bool over = enabled && hot(card), focused = enabled && recentFocus_ < 0 && card_ == k && hasFocus();
             if (!enabled) c.roundBox(card, kReadOnly, kReadOnlyLine, float(scale(stardraft::kit::kRadius)));
@@ -228,8 +227,7 @@ public:
                               }, L"", Cursor::Hand, nullptr, std::wstring(L"the ") + cardName(k) + L" card"});
             } else {
                 surface_.add({card, nullptr, nullptr,
-                                 !soon ? (cosmonarchyOnly ? L"Select the Cosmonarchy BW folder first (Options > Program options > Plugins)"
-                                                          : L"Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files")
+                                 !soon ? std::wstring(L"Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files")
                                  : k == 2 ? L"Campaign projects come in a later version"
                                           : L"Mod projects come in a later version",
                                  Cursor::No});
@@ -422,7 +420,7 @@ public:
                 browse_.focus();
             } else card_ = nextCard(card_, back);
         } else if (e.key == draw::Key::Enter || e.key == draw::Key::Space) {
-            if (mapsReady && !mapsReady()) return true;  // (no game files: the cards are off)
+            if (card_ != 3 && mapsReady && !mapsReady()) return true;  // (no game files: the cards are off)
             if (card_ == 3) {
                 if (onCosmonarchy) onCosmonarchy();
             } else if (onCard) onCard(card_);
@@ -521,13 +519,12 @@ private:
         invalidate();
     }
     int card_ = 0;
-    // The cards the keys reach: the two projects, and Cosmonarchy map (the fourth) when it shows.
-    int firstCard() const { return cosmonarchyOnly ? 3 : 0; }
-    int lastCard() const { return cosmonarchyOnly ? 3 : 1; }
+    // The cards the keys reach: Cosmonarchy map (first, when it shows), then the two projects.
+    int firstCard() const { return modReady ? 3 : 0; }
+    int lastCard() const { return 1; }
     int nextCard(int k, bool back) const {
-        if (cosmonarchyOnly) return 3;
-        if (back) return k == 3 ? 1 : 0;
-        return k == 0 ? 1 : lastCard();
+        if (back) return k == 1 ? 0 : firstCard();
+        return k == 3 ? 0 : 1;
     }
     int scroll_ = 0, height_ = 0, blockH_ = 0;
     int shownHeight_ = -1, shownPage_ = -1, shownPos_ = -1;

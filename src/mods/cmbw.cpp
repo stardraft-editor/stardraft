@@ -3173,6 +3173,46 @@ void useTerrainOverride(const std::filesystem::path& file) {
     std::lock_guard<std::mutex> lock(gTerrainOverrideLock);
     gTerrainOverride = file;
 }
+MapSigns mapSigns(const Chk& chk) {
+    MapSigns m;
+    auto u16 = [](const Bytes& d, size_t at) { return uint16_t(d[at] | d[at + 1] << 8); };
+    constexpr uint16_t kGameUnits = 228, kGameSprites = 517;
+    {
+        const Bytes units = chk.effective("UNIT");  // (36 bytes each, the unit's id at 8)
+        for (size_t i = 0; i + 36 <= units.size(); i += 36)
+            if (u16(units, i + 8) >= kGameUnits) ++m.modUnits;
+    }
+    {
+        const Bytes thg2 = chk.effective("THG2");  // (10 bytes each: the id at 0, the flags at 8; 0x1000: a sprite)
+        for (size_t i = 0; i + 10 <= thg2.size(); i += 10) {
+            const bool sprite = (u16(thg2, i + 8) & 0x1000) != 0;
+            if (u16(thg2, i) >= (sprite ? kGameSprites : kGameUnits)) ++(sprite ? m.modSprites : m.modUnits);
+        }
+    }
+    const Section* dim = chk.find("DIM ");  // (the map's tiles: the rest of MTXM is not shown)
+    if (const Section* era = chk.find("ERA "); era && era->data.size() >= 2)
+        if (const size_t groups = gameTileGroups(u16(era->data, 0) & 7))
+            if (const Section* mtxm = chk.find("MTXM"); mtxm && dim && dim->data.size() >= 4)
+                for (size_t i = 0, n = size_t(u16(dim->data, 0)) * u16(dim->data, 2) * 2; i + 2 <= std::min(mtxm->data.size(), n); i += 2)
+                    if (size_t(u16(mtxm->data, i) >> 4) >= groups) ++m.modTiles;
+    const ClassicTriggers t = readClassicTriggers(chk);
+    const StringTable strings = StringTable::read(chk);
+    for (const ClassicTrigger& tr : t.triggers)
+        for (const ClassicAction& a : tr.actions) {
+            if (a.type != 47 || !a.text || (a.flags & 2) || a.text > strings.size()) continue;  // (Comments that are on)
+            const std::string& text = strings.get(a.text);
+            size_t start = 0;
+            while (start < text.size()) {
+                size_t end = start;
+                while (end < text.size() && text[end] != char(10) && text[end] != char(13)) ++end;
+                const CrigLine l = parseCrigLine(text.substr(start, end - start));
+                start = end + 1;
+                if (l.command && l.command->names.front().find('_') != std::string::npos) ++m.crigLines;
+            }
+        }
+    return m;
+}
+
 void useBuiltinTerrains(bool on) { gBuiltinTerrains = on; }
 void skipTerrainOverride(bool on) { tSkipOverride = on; }
 void skipRepairedRules(bool on) { tSkipRepaired = on; }

@@ -4,7 +4,7 @@
 // tiles round the Pylon's center, with the corners cut (the mask that the Psi field range also draws, map_scene.inc).
 
 bool gPsiPower = false;
-bool cmbwMode();  // (core/cmbw.inc: in Mod support mode other units give power too: no marks there)
+bool cmbwMode();  // (core/cmbw.inc: on a Cosmonarchy BW map other units give power too: no marks there)
 
 namespace psipower {
 constexpr uint32_t kRequiresPsi = 0x80000;  // (units.dat special ability flags)
@@ -80,6 +80,6 @@ void psiPowerToggle() {
     shellMenusChanged();
     appState().dirty = true;
     setMessage(std::wstring(tr(!gPsiPower   ? L"Psi power is hidden"
-                               : cmbwMode() ? L"Psi power shows the game's rule only: in Mod support mode other units give power too, so it shows nothing"
+                               : cmbwMode() ? L"Psi power shows the game's rule only: on a Cosmonarchy BW map other units give power too, so it shows nothing"
                                             : L"Psi power: light blue buildings have power from a Pylon of their owner, red buildings have no power")));
 }

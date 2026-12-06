@@ -1051,6 +1051,39 @@ int main(int argc, char** argv) {
                   "Rename location leaves the CRIG lines when another location has the old name (either could be the one)");
         }
     }
+    {  // A map that opens shows that it is a Cosmonarchy map (cmbw::mapSigns): the mod's maps, and none of the game's.
+        namespace fs = std::filesystem;
+        auto scan = [](const fs::path& folder, bool mod, size_t& maps, size_t& wrong) {
+            std::error_code ec;
+            for (auto it = fs::recursive_directory_iterator(folder, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+                const fs::path p = it->path();
+                if (p.extension() != ".scx" && p.extension() != ".scm") continue;
+                // (the mod's maps copied there, and downloaded maps: the game's own folders only)
+                if (!mod && (p.string().find("CMBW") != std::string::npos || p.string().find("download") != std::string::npos)) continue;
+                Bytes raw;
+                std::string e;
+                if (!readMapChk(p, raw, e)) continue;
+                const cmbw::MapSigns s = cmbw::mapSigns(Chk::parse(raw));
+                ++maps;
+                if (s.any() != mod) {
+                    if (++wrong <= 8)
+                        std::printf("  %s %s: units %zu, sprites %zu, tiles %zu, CRIG lines %zu\n", mod ? "missed" : "wrongly found", p.lexically_relative(folder).string().c_str(),
+                                    s.modUnits, s.modSprites, s.modTiles, s.crigLines);
+                }
+            }
+        };
+        size_t maps = 0, missed = 0;
+        const fs::path install(argv[1]);
+        for (const fs::path& f : {install / "Maps", install.parent_path() / "Starcraft" / "Maps"}) scan(f, true, maps, missed);
+        std::printf("mapSigns: %zu of %zu Cosmonarchy maps found\n", maps - missed, maps);
+        CHECK(maps && missed * 50 <= maps, "at least 98% of the mod's maps show that they are Cosmonarchy maps");
+        if (argc > 4) {
+            size_t game = 0, wrong = 0;
+            scan(fs::path(argv[4]) / "Maps", false, game, wrong);
+            std::printf("mapSigns: %zu of %zu game maps wrongly found\n", wrong, game);
+            CHECK(game && !wrong, "none of the game's own maps looks like a Cosmonarchy map");
+        }
+    }
     std::printf("%s\n", failures ? "FAILED" : "all passed");
     return failures ? 1 : 0;
 }

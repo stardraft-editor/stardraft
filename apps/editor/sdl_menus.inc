@@ -343,7 +343,9 @@ bool sdlEnabled(int id) {
     if (sdlCollabRuns(id)) return sdlCollabEnabled(id);
     if (sdlCollabLocks(id)) return false;
     if ((id == ID_CMBW_REPAIRISOM || id == ID_CMBW_CHECKCOMMENTS) && !modTab()) return false;  // (a Cosmonarchy map's tab only)
-    if ((id == ID_CMBW_TERRAINMAPPER || id == ID_CMBW_PASSAGES || id == ID_CMBW_RECOLOR) && !cmbwMode()) return false;  // (the mod loaded)
+    if ((id == ID_CMBW_TERRAINMAPPER || id == ID_CMBW_PASSAGES) && !cmbwInstalled()) return false;  // (the mod installed)
+    if (id == ID_CMBW_RECOLOR && !cmbwMode()) return false;  // (a Cosmonarchy map's tab)
+    if (id == ID_CMBW_OPEN && !cmbwCanReopen()) return false;  // (a map with a file, not a project's)
     if ((id == ID_VIEW_HD || id == ID_VIEW_HD2 || id == ID_VIEW_CARBOT) && cmbwMode()) return false;  // (SD art only: cmbwKeepSd)
     if (simBarShown() && simLocksCommand(id)) return false;
     if (simBarShown() && id == ID_SYMMETRY_OPTIONS) return false;
@@ -655,7 +657,8 @@ void menusIfDirty() {
     // Undo, Redo and Paste follow the edits (an edit does not say that the menus changed): the menus are made again
     // when one of them goes gray or comes back.
     static int grayed = -1;
-    const int now = int(mapMenuGrayed(ID_EDIT_UNDO)) | int(mapMenuGrayed(ID_EDIT_REDO)) << 1 | int(mapMenuGrayed(ID_EDIT_PASTE)) << 2;
+    // (and File > Reopen as: its name follows the tab's kind of map)
+    const int now = int(mapMenuGrayed(ID_EDIT_UNDO)) | int(mapMenuGrayed(ID_EDIT_REDO)) << 1 | int(mapMenuGrayed(ID_EDIT_PASTE)) << 2 | int(cmbwMode()) << 3;
     if (now != grayed) grayed = now, gMenusDirty = true;
     sdlNativeMenusPoll();  // (the Window menu's tabs)
     if (gMenusDirty && gRoot && gRoot->menus.openIndex() < 0) rebuildMenus();
@@ -1475,6 +1478,15 @@ bool saveTo(const fs::path& path, const Editor* asked = nullptr) {
 // File > Save (the map's own file, or a new one when it has none) and Save as (always asks). `done` gets whether the map
 // was saved; it runs later when a dialog answers.
 bool sdlSaveUnsavedProject();  // (shell_sdl.inc: Save for an unsaved project, as on Windows)
+// A map's file name as typed in a save dialog, with a map's extension: .scx added unless it ends in .scx, .scm or .chk
+// (any case). "Map v1.2" is "Map v1.2.scx": the part after the last dot is not a map's extension.
+fs::path withMapExtension(fs::path p) {
+    if (p.empty()) return p;
+    std::wstring ext = p.extension().wstring();
+    for (wchar_t& c : ext) c = wchar_t(std::towlower(c));
+    if (ext != L".scx" && ext != L".scm" && ext != L".chk") p += ".scx";
+    return p;
+}
 void saveOpenMap(bool as, std::function<void(bool)> done = {}) {
     if (!gState.ed || !gState.ed->isOpen()) {
         if (done) done(false);
@@ -1499,8 +1511,7 @@ void saveOpenMap(bool as, std::function<void(bool)> done = {}) {
     if (!as && !path.empty()) setMessage(L"Could not write to the map's folder. Select another place for the map.");
     const Editor* asked = gState.ed.get();  // (the answer saves this map, not the tab that is active then)
     showFileDialog(true, [done, asked](const fs::path& picked) {
-        fs::path p = picked;
-        if (!p.empty() && !p.has_extension()) p += ".scx";  // a name without an extension is a StarCraft map
+        const fs::path p = withMapExtension(picked);  // (a name without a map's extension is a StarCraft map)
         const bool ok = !p.empty() && saveTo(p, asked);
         if (done) done(ok);
     });
@@ -1572,9 +1583,7 @@ void commandSdl(int id) {
     case ID_FILE_SAVEAS: saveOpenMap(true); return;
     case ID_FILE_EXPORTMAP:
         showFileDialog(true, [](const fs::path& picked) {
-            fs::path p = picked;
-            if (!p.empty() && !p.has_extension()) p += ".scx";
-            if (!p.empty()) mapLayersExport(p);
+            if (const fs::path p = withMapExtension(picked); !p.empty()) mapLayersExport(p);
         });
         return;
     case ID_FILE_EXPORTIMAGE:
@@ -1611,7 +1620,7 @@ void commandSdl(int id) {
     case ID_GO_PROPS: return command(ID_SCEN_PROPS);
     case ID_GO_ASSETS: return command(ID_WS_ASSETS);
     case ID_GO_DATA: return command(activeProject() ? ID_WS_DATA : ID_SCEN_CLASSIC);
-    case ID_FILE_NEW: openNewPageSdl(cmbwMode() ? 2 : -1); return;  // the start page (Cosmonarchy: the New page of such a map)
+    case ID_FILE_NEW: openNewPageSdl(-1); return;  // the start page (its cards: the kinds of maps and projects)
     case ID_PROJ_NEW: openNewPageSdl(1); return;   // the New page, an EUD project's choices
     case ID_OPT_WINDOW: showOptionsSdl(); return;
     case ID_HELP_FEEDBACK: showFeedbackSdl(L"StarDraft 2"); return;

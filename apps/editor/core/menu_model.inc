@@ -192,6 +192,7 @@ MenuModel buildMenuModel() {
                       menuItem(ID_PROJ_SETTINGS, L"Project &settings")};
     MenuModel file{menuItem(ID_FILE_NEW, L"&New project", L"Ctrl+N"),
                    menuItem(ID_FILE_OPEN, L"&Open\x2026", L"Ctrl+O"),
+                   menuItem(ID_CMBW_OPEN, cmbwMode() ? L"Reopen as StarCraft ma&p" : L"Reopen as Cos&monarchy map"),  // (the mod installed: removed below)
                    menuItem(ID_QUICKOPEN, L"&Quick open\x2026", L"Ctrl+Shift+O"),
                    menuPopup(L"Recent &maps", {}, "maps"),  // (the lists are filled by refreshRecentMenus)
                    menuPopup(L"Recent pro&jects", {}, "projects"),
@@ -215,12 +216,7 @@ MenuModel buildMenuModel() {
                    menuItem(ID_FILE_CLOSEALL, L"Close a&ll", L"Ctrl+Shift+W"),
                    menuSeparator(),
                    menuItem(ID_FILE_EXIT, L"E&xit")};
-    if (cmbwMode()) {  // (Cosmonarchy BW mode: maps only; File > New makes a Cosmonarchy map, no projects)
-        std::erase_if(file, [&project](const MenuItem& it) {
-            return (it.kind == MenuItem::Kind::Popup && (it.recent == "projects" || it.items.size() == project.size())) || it.id == ID_PROJ_IMPORT;
-        });
-        if (!file.empty()) file.front().label = L"&New Cosmonarchy map";
-    }
+    if (!cmbwInstalled()) std::erase_if(file, [](const MenuItem& it) { return it.id == ID_CMBW_OPEN; });
     MenuModel edit{menuItem(ID_EDIT_UNDO, L"&Undo", L"Ctrl+Z"),
                    menuItem(ID_EDIT_REDO, L"&Redo", L"Ctrl+Y"),
                    menuItem(ID_EDIT_HISTORY, L"Undo &history\x2026", L"Ctrl+Shift+H"),
@@ -436,7 +432,7 @@ MenuModel buildMenuModel() {
                    menuItem(ID_HELP_UPDATES, L"Check for &updates"),
                    menuItem(ID_HELP_CREDITS, L"&Credits"),
                    menuItem(ID_HELP_ABOUT, L"&About StarDraft 2")};
-    if (cmbwMode()) {  // (Cosmonarchy BW mode: its own tools, a submenu at the end of Tools)
+    if (cmbwInstalled()) {  // (the mod installed: its own tools, a submenu at the end of Tools)
         MenuModel cosmonarchy;
         menuCommand(cosmonarchy, "edit.cmbw.repairIsom");
         menuCommand(cosmonarchy, "scen.cmbw.checkComments");

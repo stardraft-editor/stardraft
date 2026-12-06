@@ -624,6 +624,9 @@ void shellChooseCmbwFolder() {
     gOptionsView.invalidate();
     if (!gCmbwOpening) {  // (the mod's data is not open or opening yet: it opens from this folder)
         stardraft::cmbw::useInstall(in);
+        cmbwInstallChanged();
+        gStartView.modReady = cmbwInstalled(), gStartView.invalidate();
+        gMenusDirty = true;
         gCmbwNext.clear();
         setMessage(L"Set the Cosmonarchy folder");
         return;
@@ -716,7 +719,26 @@ std::filesystem::path shellPickFile(const ShellFilePick& pick) {
         sdlFileDialog(pick.save ? SDL_FILEDIALOG_SAVEFILE : SDL_FILEDIALOG_OPENFILE, sdlPickAnswered, st, filters.data(), int(filters.size()),
                       where, narrow(shellTr(pick.title.c_str())));
     });
-    if (pick.save && !picked.empty() && picked.extension().empty() && !pick.defaultExtension.empty()) picked += L"." + pick.defaultExtension;
+    // A save: the default extension added unless the name ends in one of the filters' (any case): "Map v1.2" is not a
+    // name with an extension ".2".
+    if (pick.save && !picked.empty() && !pick.defaultExtension.empty()) {
+        auto lower = [](std::wstring s) {
+            for (wchar_t& c : s) c = wchar_t(std::towlower(c));
+            return s;
+        };
+        const std::wstring ext = lower(picked.extension().wstring());
+        bool known = ext == L"." + lower(pick.defaultExtension);
+        for (const auto& [name, pat] : pick.filters)
+            for (const std::string& one : {sdlPatterns(pat)}) {
+                size_t start = 0;
+                while (start <= one.size()) {
+                    const size_t end = std::min(one.find(';', start), one.size());
+                    if (const std::string e = one.substr(start, end - start); e != "*" && !e.empty() && ext == lower(L"." + widen(e))) known = true;
+                    start = end + 1;
+                }
+            }
+        if (!known) picked += L"." + pick.defaultExtension;
+    }
     return picked;
 }
 // Save for an unsaved project (as the Windows program's saveUnsavedProject): where it goes (a folder of its name is
