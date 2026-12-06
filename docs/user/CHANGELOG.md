@@ -2,6 +2,41 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
+## 0.9.4
+
+[Video: the new features of 0.9.4](images/0.9.4/whats-new.mp4)
+
+### New
+
+- Overlays: the eye button in the tool bar lists every overlay, with a preview when you point at one.
+- New overlays: Creep, Provides cover, Doodad tiles and Unit collision boxes.
+- Overlays, Symmetry options, Mining simulation and Measure area are cards over the map.
+- View > Map only (F11): only the map. Esc shows the rest again.
+- Heroes placed as sprites are in the Sprites palette.
+- Sprite properties: right-click a sprite. View > Animate sprites.
+- Ramp brush: Twilight High Dirt and High Basilica ramps, and Ice passages.
+- Start page: recent maps as a grid or a list, and a right-click menu on each.
+- Program options > Updates > Daily alpha builds.
+
+### CMBW mod
+
+- Each tab is a Cosmonarchy map or a StarCraft map. File > Reopen as changes it.
+- Cosmonarchy maps use the mod author's terrain rules.
+- The mod is found where Crown Launcher installed it.
+
+### The program
+
+- File menu: New and Import are submenus.
+- Symmetry: one button in the tool strip.
+- New map: type the width and the height.
+
+### Fixes
+
+- Heroes placed as sprites show above other sprites and stay heroes when copied.
+- Maps with Remastered tiles no longer open as Cosmonarchy maps.
+- Save as adds .scx to a name without an extension.
+- Help opens from the start page.
+
 ## 0.9.3
 
 [Video: the new features of 0.9.3](images/0.9.3/whats-new.mp4)
