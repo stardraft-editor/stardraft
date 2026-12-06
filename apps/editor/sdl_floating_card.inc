@@ -103,8 +103,9 @@ public:
     }
     void paint(draw::Canvas& c) override {
         const int W = width(), H = height();
-        c.fill({0, 0, W, H}, kBg);  // (the corners round the card)
-        c.roundBox({0, 0, W, H}, kPanel, kBorderStrong, float(scale(10)));
+        // Square: a view is opaque, so round corners would show the window's background over the map, not the map.
+        c.fill({0, 0, W, H}, kPanel);
+        c.frame({0, 0, W, H}, kBorderStrong);
         c.text({scale(14), 0, W - scale(52), headerH()}, tr(title_.c_str()), kText, draw::kMiddle | draw::kEllipsis);
         const draw::Rect cr = closeRect();
         if (closeHot_) c.roundBox(cr, kRowHot, kRowHot, float(cr.height()) / 2);

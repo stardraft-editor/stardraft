@@ -3,7 +3,7 @@
 // walk, its height, what blocks the line of sight, what gives cover), building (where buildings and creep can go),
 // movement (the pathing, the ranges of the selected units, the psi power), the map (the town areas, the fog of war, the
 // resource distance) and the tiles (doodads' tiles, tiles outside the isometric terrain). An overlay that is on has dots: the colors
-// that the overlay shows (Program options > Overlays). Each eye runs the overlay's own command, so the
+// that the overlay shows (Program options > Overlays, or its own fixed colors). Each eye runs the overlay's own command, so the
 // card, the menu and the keys show the same state; the terrain views are one at a time (a new one replaces the one on).
 // The mouse on a row shows that overlay on the map at once (a preview, gone when the mouse leaves); a click keeps it.
 namespace {
@@ -12,6 +12,7 @@ struct OverlayRow {
     std::function<void()> run;
     std::function<bool()> on;
     std::vector<int> colors;  // the overlay colors (OverlayColorId) that it shows: its dots
+    std::vector<uint32_t> fixed = {};  // the colors it draws with that are not settings (0xRRGGBB): its dots too
 };
 struct OverlayGroup {
     const wchar_t* name;
@@ -30,8 +31,8 @@ std::function<bool()> overlayChecked(const char* id) {
 // them back (else all), so that a preview leaves the user's own choice as it was.
 int gOverlayRangesKept = 0;
 std::vector<OverlayGroup> overlayGroups() {
-    auto cmd = [](const wchar_t* label, const char* id, std::vector<int> colors = {}) {
-        return OverlayRow{label, overlayCommand(id), overlayChecked(id), std::move(colors)};
+    auto cmd = [](const wchar_t* label, const char* id, std::vector<int> colors = {}, std::vector<uint32_t> fixed = {}) {
+        return OverlayRow{label, overlayCommand(id), overlayChecked(id), std::move(colors), std::move(fixed)};
     };
     return {
         {L"Ground",
@@ -39,15 +40,16 @@ std::vector<OverlayGroup> overlayGroups() {
           cmd(L"Blocks vision", "view.flags.blocksview", {kOcBlocksView}), cmd(L"Provides cover", "view.flags.cover", {kOcCover})}},
         {L"Building", {cmd(L"Buildable", "view.flags.buildable", {kOcBuildable, kOcUnbuildable}), cmd(L"Creep", "view.flags.creep", {kOcCreep})}},
         {L"Movement",
-         {cmd(L"Pathing regions", "view.pathing.regions"), cmd(L"Connected areas", "view.pathing.areas"),
+         {cmd(L"Pathing regions", "view.pathing.regions", {}, {0x46D25A, 0xF0505A}),  // (pathing_layer.inc: its lines)
+          cmd(L"Connected areas", "view.pathing.areas", {}, {0xD08060, 0x60B890, 0x9070D0}),  // (its tints: some of the hues)
           OverlayRow{L"Unit vision and ranges", [] { gRangeKinds = gRangeKinds ? (gOverlayRangesKept = gRangeKinds, 0) : (gOverlayRangesKept ? gOverlayRangesKept : kRangeAll);
                                                       shellMenusChanged(), gState.dirty = true; },
-                     [] { return gRangeKinds != 0; }, {}}, cmd(L"Unit collision boxes", "view.hitboxes", {kOcHitbox}),
-          cmd(L"Psi power", "view.psiPower")}},
+                     [] { return gRangeKinds != 0; }, {}, {0xF0D040, 0xF09030, 0xF04040, 0x4080F0, 0x40C060, 0xB060E0}},  // (modes.inc kRangeKinds)
+          cmd(L"Unit collision boxes", "view.hitboxes", {kOcHitbox}), cmd(L"Psi power", "view.psiPower", {}, {0x60D0FF, 0xF04040})}},
         {L"Map",
-         {OverlayRow{L"Town areas", [] { pathOverlayToggle(ID_VIEW_TOWNS); shellMenusChanged(); }, [] { return gPath.towns; }, {}},
-          cmd(L"Fog of war", "view.fog"), cmd(L"Where town halls cannot go", "view.resourceDepot"),
-          cmd(L"Where resources cannot go", "view.resourceNode")}},
+         {OverlayRow{L"Town areas", [] { pathOverlayToggle(ID_VIEW_TOWNS); shellMenusChanged(); }, [] { return gPath.towns; }, {}, {0xFFD040}},
+          cmd(L"Fog of war", "view.fog", {}, {0x101010}), cmd(L"Invalid area for town halls", "view.resourceDepot", {}, {0xE04030}),
+          cmd(L"Invalid area for resources", "view.resourceNode", {}, {0xE0A020})}},
         {L"Tiles", {cmd(L"Doodad tiles", "view.flags.doodads", {kOcDoodads}), cmd(L"Not isometric terrain", "view.flags.isom", {kOcIsom})}},
     };
 }
@@ -139,9 +141,11 @@ public:
                 c.text({pad(), y, W - scale(72), y + rowH()}, label, on || over ? kText : kDim, draw::kMiddle | draw::kEllipsis);
                 int dx = pad() + c.measure(label) + scale(8);
                 const int d = scale(8);
-                for (int k : r.colors) {  // (the dots: only while the overlay shows on the map, a preview too)
+                std::vector<uint32_t> dots;  // (the dots: only while the overlay shows on the map, a preview too)
+                for (int k : r.colors) dots.push_back(overlayRgb(k));
+                dots.insert(dots.end(), r.fixed.begin(), r.fixed.end());
+                for (uint32_t rgb : dots) {
                     if (!r.on() || dx + d > W - scale(72)) break;
-                    const uint32_t rgb = overlayRgb(k);
                     const draw::Color col = draw::rgb(uint8_t(rgb >> 16), uint8_t(rgb >> 8), uint8_t(rgb));
                     c.ellipse({dx, y + (rowH() - d) / 2, dx + d, y + (rowH() + d) / 2}, col, kBorderStrong);
                     dx += d + scale(4);
