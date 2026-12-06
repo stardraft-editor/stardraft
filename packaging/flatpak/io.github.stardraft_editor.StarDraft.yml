@@ -32,7 +32,7 @@ modules:
         -DFETCHCONTENT_SOURCE_DIR_LIBVPX=$PWD/deps/libvpx -DFETCHCONTENT_SOURCE_DIR_IMGUI=$PWD/deps/imgui
         -DFETCHCONTENT_SOURCE_DIR_LITEHTML=$PWD/deps/litehtml -DFETCHCONTENT_SOURCE_DIR_LUA=$PWD/deps/lua
         -DFETCHCONTENT_SOURCE_DIR_LIBOGG=$PWD/deps/libogg -DFETCHCONTENT_SOURCE_DIR_LIBVORBIS=$PWD/deps/libvorbis
-        -DFETCHCONTENT_SOURCE_DIR_DR_LIBS=$PWD/deps/dr_libs
+        -DFETCHCONTENT_SOURCE_DIR_DR_LIBS=$PWD/deps/dr_libs -DFETCHCONTENT_SOURCE_DIR_MONOCYPHER=$PWD/deps/monocypher
       - cmake --build _flatpak_build --target stardraft_editor stardraft_thumbnailer
       - cmake --install _flatpak_build --component stardraft
     sources:
@@ -60,6 +60,11 @@ modules:
         url: https://github.com/nothings/stb.git
         commit: 2c980bb59875b0d32144a71867fbdebb2f77cd20
         dest: deps/stb
+      - type: git
+        url: https://github.com/LoupVaillant/Monocypher.git
+        tag: 4.0.2
+        commit: 0d85f98c9d9b0227e42cf795cb527dff372b40a4
+        dest: deps/monocypher
       - type: archive
         url: https://github.com/webmproject/libvpx/archive/refs/tags/v1.14.1.tar.gz
         sha256: 901747254d80a7937c933d03bd7c5d41e8e6c883e0665fadcb172542167c7977
