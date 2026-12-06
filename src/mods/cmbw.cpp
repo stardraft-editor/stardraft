@@ -2983,12 +2983,16 @@ fs::path gameFolderOf(const fs::path& install) {
 
 std::wstring registryText(bool user, const wchar_t* key, const wchar_t* value);  // (cmbw_registry.cpp: Windows only)
 
-// Crown Launcher's Cosmonarchy folder: its Data\location.json names it ("game_dir", relative to Data or a full path;
-// the launcher's Settings > Cosmonarchy folder). The launcher's folder: where its setup put it (the uninstall entry's
-// InstallLocation), else C:\CrownLauncher (its setup's default), under the user's programs or the program folders.
+// Crown Launcher's Cosmonarchy folder (<folder>\mpq: the mod's data; <folder>\Maps\CMBW-Root: its maps and editor
+// files): the one the launcher writes in HKCU\Software\The No-Frauds Club\Cosmonarchy, RootPath (kept up to date with
+// its Settings > Cosmonarchy folder), else its Data\location.json's ("game_dir", relative to Data or a full path). The
+// launcher's folder: where its setup put it (the uninstall entry's InstallLocation), else C:\CrownLauncher (its setup's
+// default), under the user's programs or the program folders.
 fs::path crownLauncherInstall() {
     std::vector<fs::path> launchers;
 #ifdef _WIN32
+    if (const std::wstring root = registryText(true, L"Software\\The No-Frauds Club\\Cosmonarchy", L"RootPath"); !root.empty())
+        if (fs::path in = installIn(fs::path(root)); !in.empty()) return in;
     if (const std::wstring at = registryText(true, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{dc9d9d84-06ff-4389-b946-8a3857d4fa2a}_is1",
                                              L"InstallLocation");
         !at.empty())
