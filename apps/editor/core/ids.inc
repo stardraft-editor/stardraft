@@ -19,18 +19,21 @@ constexpr bool kImmersiveMode = true;
 #endif
 
 // Collaborative editing (sdl_collab.inc): off in a build with -DSTARDRAFT_COLLAB=OFF: no stardraft:// links, nothing
-// of it. kCollabUi: its entry points (menu items, the Invite button, Join session, the Collaboration tab): not in a
-// public build (a release's) for now: invite links only, no hosting; a guest gets the session's controls while in it.
+// of it. collabUi(): its entry points (the File menu's items, the Invite button, Join session, View > Collaborators on
+// the minimap) show; a public build (a release's) hides them until the About window's hidden extra is unlocked (as
+// Immersive mode: core/fun_mode.inc), and has no Collaboration tab in Program options. An invite link opens the session
+// in every build; a guest gets the session's controls while in it.
 #if defined(STARDRAFT_COLLAB) && !STARDRAFT_COLLAB
 constexpr bool kCollab = false;
 #else
 constexpr bool kCollab = true;
 #endif
 #if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
-constexpr bool kCollabUi = false;
+constexpr bool kCollabPublic = true;
 #else
-constexpr bool kCollabUi = kCollab;
+constexpr bool kCollabPublic = false;
 #endif
+bool collabUi();  // (core/fun_mode.inc)
 
 // The largest brush size and height that can be typed (the tool strip; the wheel and the arrows stop at 32: GitHub #299).
 constexpr int kBrushTypedMax = 999;
