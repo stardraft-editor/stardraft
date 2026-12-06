@@ -423,6 +423,10 @@ CASES += [
     # The mod installed: the start page's first card is Cosmonarchy map, then the projects (core/views_start.inc).
     # A side panel too narrow for all the modes' names: the chosen tab has its name, the others their icons.
     ("map-panel-tabs-narrow", ["--size", "1400x900"], "map"),
+    # The symmetry in the Terrain tool strip: with a mirror on, the ... button after the brushes (the rotation and the copies).
+    ("map-symmetry-strip", ["--size", "1400x900", "--mode", "terrain", "--key", "Alt+1"], "map"),
+    # Its menu with two brushes: the rotation first (Isometric or Tile, around the cell or the pointer), then the copies.
+    ("map-symmetry-menu", ["--size", "1400x900", "--mode", "terrain", "--key", "Alt+1", "--click", "159,516", "--click", "186,521"], "map"),
     ("cmbw-start-card", ["--cmbwstart", "--size", "1400x900"], "cmbw"),
     # The mod installed: File's first item is New Cosmonarchy map.
     ("cmbw-file-menu", ["--cmbwstart", "--size", "1400x900", "--click", "18,14"], "cmbw"),
@@ -3534,10 +3538,10 @@ def check_dock(output):
         if w not in output:
             return f"no {w!r}"
     # (a build without collaborative editing, STARDRAFT_COLLAB off as in a release: no Collaboration tab)
-    tabs = ["settings: toolbar style preference; 8 items: \"General\" \"Appearance\" \"Mouse and keyboard\" \"Map\" "
-            "\"Plugins\" \"Collaboration\" \"Folders\" \"Updates\"; selected",
-            "settings: toolbar style preference; 7 items: \"General\" \"Appearance\" \"Mouse and keyboard\" \"Map\" "
-            "\"Plugins\" \"Folders\" \"Updates\"; selected"]
+    tabs = ["settings: toolbar style preference; 9 items: \"General\" \"Appearance\" \"Mouse and keyboard\" \"Map\" "
+            "\"Overlays\" \"Plugins\" \"Collaboration\" \"Folders\" \"Updates\"; selected",
+            "settings: toolbar style preference; 8 items: \"General\" \"Appearance\" \"Mouse and keyboard\" \"Map\" "
+            "\"Overlays\" \"Plugins\" \"Folders\" \"Updates\"; selected"]
     if not any(t in output for t in tabs):
         return f"no {tabs[0]!r}"
     return None

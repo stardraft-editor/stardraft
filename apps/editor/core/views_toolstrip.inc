@@ -342,10 +342,13 @@ std::wstring stripMaskText() {
 // Rotate brush for Tile, Custom and Rectangle), then the symmetry options' button (...): in that row when they fit in
 // `width`, else in a row of their own.
 void symmetryOptionsMenu(draw::View& from, draw::Point at);  // (sdl_symmetry_options.inc)
-int stripRotationButtons() {
+// The symmetry's ... button (its options' menu: the rotation, and in Terrain the copies): only while the symmetry is in
+// use (more than one brush; Terrain: a mirror too).
+bool stripSymmetryMore() {
     const AppState& a = appState();
-    return (a.mode == Mode::Terrain && a.terrainRect ? 3 : 2) + (a.mode == Mode::Terrain ? 1 : 0);
+    return a.ed && (a.ed->turns() > 1 || (a.mode == Mode::Terrain && a.ed->mirrors() != 0));
 }
+int stripRotationButtons() { return stripSymmetryMore() ? 1 : 0; }
 bool stripRotationWraps(int width) {
     const int mb = scale(28), og = scale(4), right = std::min(width, mb + scale(2) + scale(68));  // (the symmetry control's right edge, as paint has it)
     return right + og + stripRotationButtons() * (mb + og) > width;
@@ -963,78 +966,24 @@ public:
             mirrorIcon(c, square(br), mask, on ? kAccentBright : over2 ? kText : kDim, on ? kSel : over2 ? kCtlHot : kCtl);
             addHit(br, [this, br] { stripMirrorPopout(*this, br); }, tr(L"Symmetry: click to select the mirrors (Alt+0 to Alt+6)"));
             spinner(kNumTurns, {br.right + 1, y, joined.right, y + mb}, L"Brushes", L"", kTurnsTip, false);
-            // Isometric / Tile rotation, Stable / Precise rotation, and Rotate brush (Tile, Custom, Rectangle): square
-            // buttons after the brushes, in the row when there is space, else in the next row
-            // (docs/superpowers/specs/2026-11-23-symmetry-rotation-design.md).
-            {
+            // The symmetry's options (sdl_symmetry_options.inc: symmetryOptionsMenu): the rotation (Isometric or Tile,
+            // around the cell or the pointer, the brush's tiles turned) and, in Terrain, the copies to place and their
+            // terrain. A ... button after the brushes, only while the symmetry is in use; in the next row when there is
+            // no space.
+            if (stripSymmetryMore()) {
                 using P = Canvas::PointF;
-                const bool brushOpt = app.mode == Mode::Terrain && app.terrainRect;
                 const int og = scale(4);
                 int ox = joined.right + og, oy = y;
                 if (stripRotationWraps(W)) ox = 0, oy = y + mb + gap;
-                const float lw = float(std::max(1, scale(2))) * 0.75f;
-                auto button = [&](int i, bool on, const auto& icon, const wchar_t* tip, void (*act)()) {
-                    const draw::Rect r{ox + i * (mb + og), oy, ox + i * (mb + og) + mb, oy + mb};
-                    const bool over = hot(r);
-                    c.roundBox(r, on ? kSel : over ? kCtlHot : kCtl, on ? kAccentLine : kBorder, float(scale(kModeBoxRadius)));
-                    const float s = float(scale(14)), x0 = (r.left + r.right - s) / 2.0f, y0 = (r.top + r.bottom - s) / 2.0f;
-                    icon(x0, y0, s, on ? kAccentBright : over ? kText : kDim);
-                    addHit(r, [act] {
-                        act();
-                        shellToolsChanged();
-                        appState().dirty = true;
-                    }, tip);
-                };
-                auto diamond = [&](float x0, float y0, float s, float h, auto col) {  // (h: its height, s its width)
-                    const P l{x0, y0 + s / 2}, t{x0 + s / 2, y0 + s / 2 - h / 2}, r{x0 + s, y0 + s / 2}, b{x0 + s / 2, y0 + s / 2 + h / 2};
-                    c.smoothLine(l, t, col, lw), c.smoothLine(t, r, col, lw), c.smoothLine(r, b, col, lw), c.smoothLine(b, l, col, lw);
-                };
-                auto cellBox = [&](float x0, float y0, float s, auto col) { c.smoothFrame(P{x0 + s / 8, y0 + s / 8}, s * 3 / 4, s * 3 / 4, col, 1.0f, 110); };
-                const bool iso = app.ed->isoTurns(), stable = app.ed->stableTurns();
-                button(0, false, [&](float x0, float y0, float s, auto col) { iso ? diamond(x0, y0, s, s / 2, col) : cellBox(x0, y0, s, col); },
-                       tr(iso ? L"Isometric rotation: the copies turn as the diamonds do (2:1). Click for Tile rotation."
-                              : L"Tile rotation: the copies turn in the proportions of the map. Click for Isometric rotation."),
-                       [] {
-                           Editor& e = *appState().ed;
-                           e.setIsoTurns(!e.isoTurns());
-                           setMessage(e.isoTurns() ? L"Isometric rotation" : L"Tile rotation");
-                       });
-                button(1, false, [&](float x0, float y0, float s, auto col) {
-                    if (stable) {  // a cell with a dot in its middle
-                        cellBox(x0, y0, s, col);
-                        c.smoothEllipse(P{x0 + s / 2 - s / 8, y0 + s / 2 - s / 8}, s / 4, s / 4, col);
-                    } else {  // the pointer's cross
-                        c.smoothLine(P{x0 + s / 2, y0}, P{x0 + s / 2, y0 + s}, col, lw), c.smoothLine(P{x0, y0 + s / 2}, P{x0 + s, y0 + s / 2}, col, lw);
-                    }
-                }, tr(stable ? L"Stable rotation: the middle of the cell under the pointer turns. Click for Precise rotation."
-                             : L"Precise rotation: the exact position of the pointer turns. Click for Stable rotation."),
-                       [] {
-                           Editor& e = *appState().ed;
-                           e.setStableTurns(!e.stableTurns());
-                           setMessage(e.stableTurns() ? L"Stable rotation" : L"Precise rotation");
-                       });
-                if (brushOpt) {
-                    const bool rot = rotateBrushOn();
-                    button(2, rot, [&](float x0, float y0, float s, auto col) { rot ? diamond(x0, y0, s, s, col) : cellBox(x0, y0, s, col); },
-                           tr(rot ? L"Rotate brush: on. The turned copies turn their tiles. Click to keep the tiles as they are."
-                                  : L"Rotate brush: off. The turned copies move and keep their tiles as they are. Click to turn them."),
-                           [] {
-                               appState().rotateBrush ^= rotateBrushBit();
-                               setMessage(rotateBrushOn() ? L"Rotate brush: on" : L"Rotate brush: off");
-                           });
-                }
-                // The symmetry options' menu (sdl_symmetry_options.inc: symmetryOptionsMenu): which copies to place, and
-                // the terrain of each copy. Terrain only (the copies of units are not changed).
-                if (app.mode == Mode::Terrain) {
-                    const int i = brushOpt ? 3 : 2;
-                    const draw::Rect r{ox + i * (mb + og), oy, ox + i * (mb + og) + mb, oy + mb};
-                    const bool over = hot(r);
-                    c.roundBox(r, over ? kCtlHot : kCtl, kBorder, float(scale(kModeBoxRadius)));
-                    const float s = float(scale(14)), x0 = (r.left + r.right - s) / 2.0f, y0 = (r.top + r.bottom - s) / 2.0f, d = s / 6;
-                    for (int k = 0; k < 3; ++k) c.smoothEllipse(P{x0 + s / 2 - d / 2 + (k - 1) * s / 3, y0 + s / 2 - d / 2}, d, d, over ? kText : kDim);
-                    addHit(r, [this, r] { symmetryOptionsMenu(*this, {r.left, r.bottom}); }, tr(L"Symmetry options: the copies to place and the terrain of each copy"));
-                }
-                if (oy != y) y += mb + gap;  // (the buttons' own row)
+                const draw::Rect r{ox, oy, ox + mb, oy + mb};
+                const bool over = hot(r);
+                c.roundBox(r, over ? kCtlHot : kCtl, kBorder, float(scale(kModeBoxRadius)));
+                const float s = float(scale(14)), x0 = (r.left + r.right - s) / 2.0f, y0 = (r.top + r.bottom - s) / 2.0f, d = s / 6;
+                for (int k = 0; k < 3; ++k) c.smoothEllipse(P{x0 + s / 2 - d / 2 + (k - 1) * s / 3, y0 + s / 2 - d / 2}, d, d, over ? kText : kDim);
+                addHit(r, [this, r] { symmetryOptionsMenu(*this, {r.left, r.bottom}); },
+                       tr(app.mode == Mode::Terrain ? L"Symmetry options: the rotation, the copies to place and the terrain of each copy"
+                                                    : L"Symmetry options: the rotation"));
+                if (oy != y) y += mb + gap;  // (the button's own row)
             }
             y += mb + gap;
         }

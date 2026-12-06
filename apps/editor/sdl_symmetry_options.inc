@@ -419,6 +419,42 @@ void symmetryOptionsMenu(draw::View& from, draw::Point at) {
         return tr(t.a * t.d - t.b * t.c < 0 ? L"Mirror + rotate " : L"Rotate ") + std::to_wstring(angle) + L"°";
     };
     std::vector<Item> items;
+    // The rotation (the brushes that go round the center): how the copies turn. Only with more than one brush.
+    if (ed->turns() > 1) {
+        auto choice = [&](const wchar_t* label, bool on, std::function<void()> run) {
+            Item it;
+            it.label = tr(label), it.radio = true, it.checked = on;
+            it.run = [run] {
+                run();
+                shellToolsChanged();
+                gState.dirty = true;
+            };
+            items.push_back(std::move(it));
+        };
+        const bool iso = ed->isoTurns(), stable = ed->stableTurns();
+        choice(L"Isometric rotation", iso, [] { gState.ed->setIsoTurns(true), setMessage(L"Isometric rotation"); });
+        choice(L"Tile rotation", !iso, [] { gState.ed->setIsoTurns(false), setMessage(L"Tile rotation"); });
+        items.push_back(Item{.separator = true});
+        choice(L"Rotate around the cell's middle", stable, [] { gState.ed->setStableTurns(true), setMessage(L"Rotate around the cell's middle"); });
+        choice(L"Rotate around the pointer", !stable, [] { gState.ed->setStableTurns(false), setMessage(L"Rotate around the pointer"); });
+        if (gState.mode == Mode::Terrain && gState.terrainRect) {  // (Tile, Custom and Rectangle)
+            items.push_back(Item{.separator = true});
+            Item turn;
+            turn.label = tr(L"Rotate the brush's tiles"), turn.checked = rotateBrushOn();
+            turn.run = [] {
+                gState.rotateBrush ^= rotateBrushBit();
+                setMessage(rotateBrushOn() ? L"Rotate the brush's tiles: on" : L"Rotate the brush's tiles: off");
+                shellToolsChanged();
+                gState.dirty = true;
+            };
+            items.push_back(std::move(turn));
+        }
+        if (gState.mode == Mode::Terrain) items.push_back(Item{.separator = true});
+    }
+    if (gState.mode != Mode::Terrain) {  // (the copies' choices are the terrain's)
+        if (!items.empty()) shellPopupMenuAt(from, at, std::move(items), L"the symmetry options", {});
+        return;
+    }
     for (size_t i = 1; i < copies.size(); ++i) {
         const std::string key = copies[i].key();
         const auto at = choiceOf(key);
