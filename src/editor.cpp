@@ -1457,13 +1457,13 @@ int Editor::doodadAt(int x, int y) const {
     return -1;
 }
 
-bool Editor::placeSprite(uint16_t id, int x, int y, uint8_t owner) {
+bool Editor::placeSprite(uint16_t id, int x, int y, uint8_t owner, uint16_t flags) {
     if (x < 0 || y < 0 || x >= int(width_) * 32 || y >= int(height_) * 32) return false;
     beginEdit();  // one undo step (or part of a stroke: a drag that places many)
     // The sprite and its mirror images and turned copies (as units and doodads: the point itself first).
     for (auto [px, py] : symmetricPoints(x, y))
         if (px >= 0 && py >= 0 && px < int(width_) * 32 && py < int(height_) * 32)
-            sprites_.push_back({id, uint16_t(px), uint16_t(py), owner, 0, SpriteFlag::DrawAsSprite});
+            sprites_.push_back({id, uint16_t(px), uint16_t(py), owner, 0, flags});
     writeSprites(chk_, sprites_);
     sprites_ = readSprites(chk_);
     commit(false);
@@ -1745,11 +1745,15 @@ int Editor::replaceDoodads(const std::vector<int>& indices, uint16_t id, bool ch
     return n;
 }
 
-int Editor::replaceSprites(const std::vector<int>& indices, uint16_t id) {
+int Editor::replaceSprites(const std::vector<int>& indices, uint16_t id, int flags) {
     const Chk before = chk_;
     int n = 0;
-    for (int i : indices)
-        if (i >= 0 && i < int(sprites_.size()) && sprites_[size_t(i)].id != id) sprites_[size_t(i)].id = id, ++n;
+    for (int i : indices) {
+        if (i < 0 || i >= int(sprites_.size())) continue;
+        MapSprite& s = sprites_[size_t(i)];
+        const uint16_t f = flags < 0 ? s.flags : uint16_t((s.flags & ~SpriteFlag::DrawAsSprite) | (flags & SpriteFlag::DrawAsSprite));
+        if (s.id != id || s.flags != f) s.id = id, s.flags = f, ++n;
+    }
     if (!n) return 0;
     writeSprites(chk_, sprites_);
     pushUndo(before);
@@ -1813,7 +1817,7 @@ int Editor::placeSprites(const std::vector<ItemAt>& items) {
     int n = 0;
     for (const ItemAt& it : items)
         if (it.x >= 0 && it.y >= 0 && it.x < int(width_) * 32 && it.y < int(height_) * 32)
-            sprites_.push_back({it.id, uint16_t(it.x), uint16_t(it.y), it.owner, 0, SpriteFlag::DrawAsSprite}), ++n;
+            sprites_.push_back({it.id, uint16_t(it.x), uint16_t(it.y), it.owner, 0, it.flags}), ++n;
     if (!n) return 0;
     writeSprites(chk_, sprites_);
     pushUndo(before);
@@ -3478,7 +3482,8 @@ int Editor::replaceUnits(uint16_t from, uint16_t to, bool selectionOnly) {
     return int(targets.size());
 }
 
-int Editor::spraySprites(const std::vector<uint16_t>& ids, uint8_t owner, float x, float y, int radius, int count, uint32_t seed, int gw, int gh, int ox, int oy) {
+int Editor::spraySprites(const std::vector<uint16_t>& ids, uint8_t owner, float x, float y, int radius, int count, uint32_t seed, int gw, int gh, int ox, int oy,
+                          const std::vector<uint16_t>& flags) {
     if (ids.empty() || count <= 0) return 0;
     std::mt19937 rng(seed);
     std::uniform_real_distribution<float> unit(0.0f, 1.0f);
@@ -3486,9 +3491,10 @@ int Editor::spraySprites(const std::vector<uint16_t>& ids, uint8_t owner, float 
     std::vector<ItemAt> items;  // (one write of the list for the spray: a large brush places hundreds)
     for (int k = 0; k < count; ++k) {
         const float a = unit(rng) * 6.2831853f, d = r * std::sqrt(unit(rng));
-        const uint16_t id = ids[size_t(rng() % ids.size())];
+        const size_t pick = size_t(rng() % ids.size());
+        const uint16_t id = ids[pick], f = pick < flags.size() ? flags[pick] : SpriteFlag::DrawAsSprite;
         for (auto [px, py] : symmetricPoints(snapOnMap(x + d * std::cos(a), gw, ox, width_ * 32), snapOnMap(y + d * std::sin(a), gh, oy, height_ * 32)))
-            items.push_back({id, px, py, owner});
+            items.push_back({id, px, py, owner, f});
     }
     return placeSprites(items);
 }

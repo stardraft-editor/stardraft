@@ -217,7 +217,7 @@ draw::Bitmap* paletteBitmap(Mode what, int value, int owner, bool iconFrame = fa
         else if (what == Mode::Sprites) {
             int frame = 0;
             bool flip = false;
-            const int image = ed.unitSprites().mapSpriteImage(uint16_t(value), false, ed.era(), frame, flip);
+            const int image = ed.unitSprites().mapSpriteImage(spriteValueId(value), isUnitSpriteValue(value), ed.era(), frame, flip);
             const Grp* g = image >= 0 ? ed.unitSprites().grp(image) : nullptr;
             if (g && g->width) {  // the sprite as on the map, in the tileset's palette (as the Win32 palette's)
                 art.width = g->width, art.height = g->height, art.originX = g->width / 2, art.originY = g->height / 2;

@@ -321,7 +321,7 @@ void copyMapSelection(AppState& app) {
                 items.push_back({d.id, d.x, d.y, d.owner});
             } else if (!dd && i >= 0 && i < int(app.ed->sprites().size())) {
                 const MapSprite& sp = app.ed->sprites()[size_t(i)];
-                items.push_back({sp.id, sp.x, sp.y, sp.owner});
+                items.push_back({sp.id, sp.x, sp.y, sp.owner, uint16_t(sp.flags & SpriteFlag::DrawAsSprite)});
             }
         }
         if (items.empty()) return setMessage(dd ? L"Select doodads first" : L"Select sprites first");

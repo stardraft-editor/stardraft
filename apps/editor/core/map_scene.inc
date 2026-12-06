@@ -1059,19 +1059,19 @@ render::Scene buildScene() {
                 outline(s, {b.left + ddx, b.top + ddy, b.right + ddx, b.bottom + ddy}, 0x40FF40FFu, 2);
             }
         // A sprite's picture where it would go: the picked one at the mouse, the copy being pasted, a dragged selection.
-        auto ghost = [&](uint16_t id, float x, float y, uint8_t owner) {
+        auto ghost = [&](uint16_t id, bool asUnit, float x, float y, uint8_t owner) {  // (asUnit: a unit's sprite)
             render::SpriteDraw d;
-            d.image = ed.unitSprites().mapSpriteImage(id, false, ed.era(), d.frame, d.flip);
+            d.image = ed.unitSprites().mapSpriteImage(id, asUnit, ed.era(), d.frame, d.flip);
             if (d.image < 0) return;
             d.x = x, d.y = y, d.owner = drawOwner(owner), d.alpha = 0.6f, d.air = true;
             addImage(s, d);
         };
         if (app.palette >= 0 && !app.pastingItems && !objectSprayOn() && !objectFillOn() && !objectEraseOn()) {
-            ghost(uint16_t(app.palette), cx, cy, uint8_t(app.playerOwner));
+            ghost(spriteValueId(app.palette), isUnitSpriteValue(app.palette), cx, cy, uint8_t(app.playerOwner));
             // The mirror images and turned copies, where a click would put them too.
             const auto copies = ed.symmetricPoints(int(cx), int(cy));
             for (size_t k = 1; k < copies.size(); ++k) {
-                ghost(uint16_t(app.palette), float(copies[k].first), float(copies[k].second), uint8_t(app.playerOwner));
+                ghost(spriteValueId(app.palette), isUnitSpriteValue(app.palette), float(copies[k].first), float(copies[k].second), uint8_t(app.playerOwner));
                 outline(s, {copies[k].first - 12, copies[k].second - 12, copies[k].first + 12, copies[k].second + 12}, 0x40FF40C0u, 1);
             }
         }
@@ -1079,11 +1079,11 @@ render::Scene buildScene() {
             for (int i : app.selSprites)
                 if (i >= 0 && i < int(ed.sprites().size())) {
                     const MapSprite& sp = ed.sprites()[size_t(i)];
-                    ghost(sp.id, float(sp.x + ddx), float(sp.y + ddy), sp.owner);
+                    ghost(sp.id, !(sp.flags & SpriteFlag::DrawAsSprite), float(sp.x + ddx), float(sp.y + ddy), sp.owner);
                 }
         if (app.pastingItems)
             for (const auto& it : app.spriteClip) {
-                ghost(it.id, cx + it.x, cy + it.y, it.owner);
+                ghost(it.id, !(it.flags & SpriteFlag::DrawAsSprite), cx + it.x, cy + it.y, it.owner);
                 outline(s, {int(cx) + it.x - 12, int(cy) + it.y - 12, int(cx) + it.x + 12, int(cy) + it.y + 12}, 0x40FF40C0u, 1);
             }
         if (app.drag == Drag::BoxSelect)

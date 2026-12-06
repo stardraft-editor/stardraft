@@ -50,7 +50,7 @@ void replaceSelectionWith(int v) {
         app.selDoodads.clear();
         setMessage(L"Replaced " + std::to_wstring(n) + L" of " + std::to_wstring(asked) + L" doodads (the others: the new one does not fit there)");
     } else if (app.mode == Mode::Sprites) {
-        n = ed.replaceSprites(app.selSprites, uint16_t(v));
+        n = ed.replaceSprites(app.selSprites, spriteValueId(v), spriteValueFlags(v));  // (a unit's sprite: no DrawAsSprite)
         setMessage(L"Replaced " + std::to_wstring(n) + L" sprites with " + paletteItemName(v));
     }
     app.dirty = true;

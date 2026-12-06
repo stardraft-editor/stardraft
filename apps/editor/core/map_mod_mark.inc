@@ -18,8 +18,7 @@ bool pipetteFinds(AppState& app, float wx, float wy) {
     case Mode::Units: return ed.unitAt(int(wx), int(wy)) >= 0;
     case Mode::Doodads: return ed.doodadAt(int(wx), int(wy)) >= 0;
     case Mode::Sprites: {
-        const int i = mapSpriteAt(ed, int(wx), int(wy));
-        return i >= 0 && (ed.sprites()[size_t(i)].flags & SpriteFlag::DrawAsSprite);
+        return mapSpriteAt(ed, int(wx), int(wy)) >= 0;  // (a sprite or a unit's sprite)
     }
     case Mode::Locations: return ed.locationAt(int(wx), int(wy)) >= 0;
     default: return false;

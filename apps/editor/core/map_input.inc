@@ -255,10 +255,10 @@ bool pipette(AppState& app, float wx, float wy) {
         if (const int d = ed.doodadAt(int(wx), int(wy)); d >= 0) return pickUnit(app, ed.doodads()[size_t(d)].id, false), true;
         return false;
     case Mode::Sprites:
-        if (const int i = mapSpriteAt(ed, int(wx), int(wy)); i >= 0 && (ed.sprites()[size_t(i)].flags & SpriteFlag::DrawAsSprite)) {
+        if (const int i = mapSpriteAt(ed, int(wx), int(wy)); i >= 0) {
             const MapSprite& m = ed.sprites()[size_t(i)];
             if (m.owner < ownerChoices()) setPlayer(app, m.owner);
-            pickUnit(app, m.id, false);
+            pickUnit(app, (m.flags & SpriteFlag::DrawAsSprite) ? int(m.id) : kUnitSpriteValue + m.id, false);  // (a unit's sprite: its palette entry)
             return true;
         }
         return false;
@@ -637,7 +637,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             app.placedInStroke = 0;
             if (strokePlace(wx, wy)) {
                 app.placedInStroke = 1;
-                setMessage(app, L"Placed sprite " + entryName("sprites", app.palette));
+                setMessage(app, L"Placed sprite " + paletteItemName(app.palette));  // (a unit's sprite: the unit's name)
             } else setMessage(app, L"Did not place the sprite: it is outside the map");
             app.lastPlaceX = wx, app.lastPlaceY = wy;
             app.drag = Drag::PlaceStroke;

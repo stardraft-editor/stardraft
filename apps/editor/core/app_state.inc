@@ -1,3 +1,10 @@
+// The Sprites palette's values: a sprites.dat sprite (its id), or a unit's sprite: kUnitSpriteValue + its unit type (THG2
+// without DrawAsSprite: a hero placed as a sprite, as the game makes it a unit).
+constexpr int kUnitSpriteValue = 0x10000;
+inline bool isUnitSpriteValue(int v) { return v >= kUnitSpriteValue; }
+inline uint16_t spriteValueId(int v) { return uint16_t(v >= kUnitSpriteValue ? v - kUnitSpriteValue : v); }
+inline uint16_t spriteValueFlags(int v) { return v >= kUnitSpriteValue ? uint16_t(0) : SpriteFlag::DrawAsSprite; }
+
 // The editor's state (what struct App held apart from its windows): portable (core.inc).
 struct AppState {
     std::wstring statusText[7];
@@ -48,7 +55,7 @@ struct AppState {
     std::vector<int> selDoodads, selSprites;  // the selected doodads and sprites (indexes into the Editor's lists)
     // Each mode's own copy buffer (units and terrain are the Editor's): Ctrl+C, Ctrl+X and Ctrl+V act on the active mode's.
     // Doodads and sprites: the copied ones, each from the middle of the group; a paste follows the mouse.
-    std::vector<Editor::ItemAt> doodadClip, spriteClip;
+    std::vector<Editor::ItemAt> doodadClip, spriteClip;  // (a sprite's flags with it: a unit's sprite stays one)
     uint16_t doodadClipEra = 0;  // the tileset of the copied doodads (a doodad is its tileset's: other tilesets cannot paste them)
     bool pastingItems = false;                 // Doodads or Sprites: the copy follows the mouse; a click places it
     // The copied locations: each one's edges, inverted axes (1 left/right, 2 top/bottom), name and the elevations it

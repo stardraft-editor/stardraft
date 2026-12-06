@@ -492,7 +492,9 @@ public:
     // Spray `count` sprites of the given kinds (random pick) at random points within `radius` px of (x, y), each point
     // on a line of a grid of gw x gh px at offset (ox, oy); gw or gh 0: not on that grid. Only spots where the sprite can go
     // are used. Returns sprites placed.
-    int spraySprites(const std::vector<uint16_t>& ids, uint8_t owner, float x, float y, int radius, int count, uint32_t seed, int gw, int gh, int ox, int oy);
+    // `flags`: each id's THG2 flags (empty: DrawAsSprite; 0: a unit's sprite).
+    int spraySprites(const std::vector<uint16_t>& ids, uint8_t owner, float x, float y, int radius, int count, uint32_t seed, int gw, int gh, int ox, int oy,
+                     const std::vector<uint16_t>& flags = {});
 
     // --- Selection ------------------------------------------------------------------------------
     const std::vector<int>& selection() const { return selection_; }
@@ -601,7 +603,8 @@ public:
     std::vector<int> doodadsOfType(uint16_t id) const;
     // --- Sprites (THG2, drawn as sprites: sprites.dat ids) -----------------------------------------
     // Place sprite `id` at pixel (x, y) for `owner`, as StarEdit does (THG2 with the draw-as-sprite flag). One undo step.
-    bool placeSprite(uint16_t id, int x, int y, uint8_t owner);
+    // `flags` 0: a unit's sprite (`id` a unit type: a hero placed as a sprite).
+    bool placeSprite(uint16_t id, int x, int y, uint8_t owner, uint16_t flags = SpriteFlag::DrawAsSprite);
     // The sprite nearest (x, y) within `radius` px that is not a doodad's own overlay (index into sprites()), or -1.
     int spriteAt(int x, int y, int radius = 24) const;
     // Is sprite `index` a doodad's own overlay (it goes with its doodad: not a sprite of its own)?
@@ -634,6 +637,7 @@ public:
         uint16_t id = 0;
         int x = 0, y = 0;
         uint8_t owner = 0;
+        uint16_t flags = SpriteFlag::DrawAsSprite;  // a sprite's THG2 flags (placeSprites; 0: a unit's sprite, `id` a unit type)
     };
     // With `nearest`, one that does not fit where it is goes to the nearest place where it fits (nearestDoodadFit).
     int placeDoodads(const std::vector<ItemAt>& items, bool checkTerrain, bool nearest = false);
@@ -648,7 +652,8 @@ public:
     // Replace with another type (Replace with...), one undo step each. Doodads: each where it was, when the new one
     // fits there (else it stays as it was); returns how many changed. Sprites: the same places.
     int replaceDoodads(const std::vector<int>& indices, uint16_t id, bool checkTerrain);
-    int replaceSprites(const std::vector<int>& indices, uint16_t id);
+    // `flags` >= 0: the THG2 flags too (a sprite or a unit's sprite); -1: as they are.
+    int replaceSprites(const std::vector<int>& indices, uint16_t id, int flags = -1);
     int placeSprites(const std::vector<ItemAt>& items);
     // Remove a doodad: its tiles give way to the terrain under it (TILE), its overlay sprite goes too.
     // One undo step.

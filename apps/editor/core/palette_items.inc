@@ -193,6 +193,21 @@ std::vector<PaletteUnit> paletteItems(AppState& app) {
             u.hay = lower(u.section + L" " + u.label);
             out.push_back(std::move(u));
         }
+        // Unit sprites (THG2 without DrawAsSprite: the game makes them units, as heroes on beacons): every unit with a
+        // picture, in the Units palette's sections, after the sprites.
+        for (PaletteUnit u : paletteUnits(app)) {
+            int frame = 0;
+            bool flip = false;
+            const int image = sp.mapSpriteImage(uint16_t(u.value), true, ed.era(), frame, flip);
+            if (image < 0 || !sp.grp(image) || !sp.grp(image)->width) continue;
+            u.section = u.section + L" " + tr(L"(unit sprites)");
+            u.group.clear(), u.groupSection.clear();
+            u.order = 1000 + u.order;
+            u.label = u.label + L"  #" + std::to_wstring(u.value);
+            u.value += kUnitSpriteValue;
+            u.hay = lower(u.section + L" " + u.label);
+            out.push_back(std::move(u));
+        }
         std::stable_sort(out.begin(), out.end(), [](const PaletteUnit& a, const PaletteUnit& b) { return a.order < b.order; });
         return out;
     }

@@ -49,6 +49,10 @@ std::wstring paletteItemNameOf(Mode mode, int v) {
         const DoodadType* d = app.ed->doodadTypes().find(uint16_t(v));
         return d ? widen(app.ed->unitTypes().statText(d->groupString - 1u)) + L"  #" + std::to_wstring(v) : L"";
     }
+    if (mode == Mode::Sprites && isUnitSpriteValue(v)) {  // a unit's sprite: the unit's name
+        const uint16_t u = spriteValueId(v);
+        return u < app.ed->unitTypes().size() ? widen(app.ed->unitTypes()[u].name) + L"  #" + std::to_wstring(u) : L"";
+    }
     if (mode == Mode::Sprites) return entryName("sprites", v) + L"  #" + std::to_wstring(v);
     if (mode == Mode::Locations || v >= int(app.ed->unitTypes().size())) return L"";
     const UnitType& t = app.ed->unitTypes()[uint16_t(v)];

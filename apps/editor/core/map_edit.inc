@@ -480,7 +480,9 @@ RECT strokeBox(float x, float y) {
     if (appState().mode == Mode::Doodads) {
         if (const DoodadType* d = appState().ed->doodadTypes().find(uint16_t(appState().palette))) w = std::max(1, int(d->width)) * 32, h = std::max(1, int(d->height)) * 32;
     } else if (appState().mode == Mode::Sprites) {
-        const int image = appState().ed->unitSprites().imageForSprite(uint16_t(appState().palette));
+        int frame = 0;
+        bool flip = false;
+        const int image = appState().ed->unitSprites().mapSpriteImage(spriteValueId(appState().palette), isUnitSpriteValue(appState().palette), appState().ed->era(), frame, flip);
         if (const Grp* g = image >= 0 ? appState().ed->unitSprites().grp(image) : nullptr; g && g->width) w = std::max(16, int(g->width) / 2), h = std::max(16, int(g->height) / 2);
     }
     return {LONG(x) - w / 2, LONG(y) - h / 2, LONG(x) + (w + 1) / 2, LONG(y) + (h + 1) / 2};
@@ -495,7 +497,7 @@ bool strokePlace(float x, float y) {
     if (appState().mode == Mode::Sprites) {  // sprites: one at each new place of the mouse (feedback #54, #78), with no gaps
         const int px = spriteSnapX(x), py = spriteSnapY(y);
         if (appState().placedInStroke && px == appState().lastPlacedBox.left && py == appState().lastPlacedBox.top) return false;  // the same place again
-        const bool placed = ed.placeSprite(uint16_t(appState().palette), px, py, uint8_t(appState().playerOwner));
+        const bool placed = ed.placeSprite(spriteValueId(appState().palette), px, py, uint8_t(appState().playerOwner), spriteValueFlags(appState().palette));
         if (placed) {
             appState().lastPlacedBox = {px, py, px, py};
             if (paletteChosen().size() > 1) {  // several picked: the next one is one of them, at random
@@ -514,7 +516,7 @@ bool strokePlace(float x, float y) {
             appState().palette = paletteChosen()[std::uniform_int_distribution<size_t>(0, paletteChosen().size() - 1)(rng)];
         }
     } else if (appState().mode == Mode::Sprites) {
-        placed = ed.placeSprite(uint16_t(appState().palette), spriteSnapX(x), spriteSnapY(y), uint8_t(appState().playerOwner));
+        placed = ed.placeSprite(spriteValueId(appState().palette), spriteSnapX(x), spriteSnapY(y), uint8_t(appState().playerOwner), spriteValueFlags(appState().palette));
     }
     if (placed) appState().lastPlacedBox = box;
     return placed;
@@ -760,9 +762,12 @@ int sprayAt(float wx, float wy) {
         return n;
     }
     if (appState().mode == Mode::Doodads) return ed.sprayDoodads(picks, int(wx), int(wy), sprayRadius(), sprayCount(), appState().spraySeed++, appState().doodadCheck);
-    if (appState().mode == Mode::Sprites && !picks.empty())  // random sprites of the selected kinds in the circle
-        return ed.spraySprites(picks, uint8_t(appState().playerOwner), wx, wy, sprayRadius(), sprayCount(), appState().spraySeed++, appState().snapSprites ? gDock.gridW : 0,
-                               appState().snapSprites ? gDock.gridH : 0, gDock.gridX, gDock.gridY);
+    if (appState().mode == Mode::Sprites && !picks.empty()) {  // random sprites of the selected kinds in the circle
+        std::vector<uint16_t> ids, flags;  // (a unit's sprite: its unit type, no DrawAsSprite)
+        for (int v : selectedPalette()) ids.push_back(spriteValueId(v)), flags.push_back(spriteValueFlags(v));
+        return ed.spraySprites(ids, uint8_t(appState().playerOwner), wx, wy, sprayRadius(), sprayCount(), appState().spraySeed++, appState().snapSprites ? gDock.gridW : 0,
+                               appState().snapSprites ? gDock.gridH : 0, gDock.gridX, gDock.gridY, flags);
+    }
     return 0;
 }
 
