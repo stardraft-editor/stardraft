@@ -2,6 +2,8 @@
 
 Status: research, 2026-12-08. No code changed. Any change of behavior in this note needs the owner's decision.
 
+Not planned (owner decision, 2026-12-08): this item is off the 1.0 list; copy and paste keep their behavior. The note stays as a reference.
+
 ## 1. Summary
 
 - Today Terrain mode has two separate clipboards: an **ISOM copy** (Isometric) and a **tile copy** (Tile, Rectangle,
