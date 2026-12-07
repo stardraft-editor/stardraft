@@ -163,7 +163,9 @@ public:
         const int w = width(), h = height();
         c.fill({0, 0, w, h}, kBg);
         surface_.begin();
-        const bool banner = installMissing;  // (also with the mod installed: StarCraft maps and projects need the game)
+        // (not with Cosmonarchy BW set up: its maps open with the mod's own game files, so the StarCraft folder is not
+        // missing for that user; the StarCraft cards stay gray)
+        const bool banner = installMissing && !cmbwInstalled();
         if (!banner && browse_.visible()) {
             if (browse_.hasFocus()) focus();  // (the keys go to the cards again)
             browse_.setVisible(false), loadMod_.setVisible(false);

@@ -238,7 +238,7 @@ first and takes the place of Mod project.
 
 SHL-66: Without the game's files, the cards that make maps are gray, and their tooltip says to select the StarCraft
 folder first. A banner at the top says that StarCraft was not found, with Browse (the folder picker) and, when the host
-gives it, Load mod.
+gives it, Load mod. When Cosmonarchy BW is set up (its folder is found), the banner does not show.
 
 SHL-67: "Recent" is one list of the recent projects and maps, sorted by the file's date, newest first. An entry whose file
 is not there shows "Not found" in the warning color and sorts last. The dates are read when the lists change and at most
