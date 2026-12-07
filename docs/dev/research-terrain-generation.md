@@ -21,6 +21,10 @@ at bases, ramps between levels, and a seed that gives the same map again.
 - New controls (section 6b): 6 to 8 named steps per template (Players, Bases per player, Rush distance, Openness,
   Height, Water, Doodads), each mapped to corpus percentiles; the seed stays visible with Copy, Generate again, Back and
   Forward. Distances are in tiles; ramps are in (owner decisions, 2026-12-07).
+- **Order (owner decision, 2026-12-08): Melee first.** Melee is where symmetry and balance matter, and success is
+  measurable (the corpus numbers in sections 3 and 3c). Campaign scenario maps (for campaigns) come later: it is not
+  clear yet what a good one looks like. RPG maps come after that; they have many kinds of traversable areas (fields,
+  caves, islands, marshes, shores, canyons and more).
 
 ## 2. What exists
 
@@ -600,12 +604,14 @@ RPG:
 
 ## 9. Plan in phases
 
-1. **Phase 1 (first version for 1.0): Melee and Campaign scenario.** Layout graph, level field, ramps by kits,
+1. **Phase 1 (first version for 1.0): Melee only** (owner decision, 2026-12-08). Layout graph, level field, ramps by kits,
    resources with 2 or 3 layouts, start locations, the pathing check with sub-seed retry, preview numbers (rush tiles,
    natural distance). The new control set of section 6b with the seed row (Copy, Generate again, Back, Forward);
    the per-type data table of section 3c as generated data. Advanced: main size, ramp width, natural choke width,
    fields and geysers per base.
-2. **Phase 2: RPG.** Voronoi regions, caves (cellular automata), towns, coasts, bridges; fill unreachable areas.
+2. **Phase 2: Campaign scenario, then RPG.** Campaign scenario first needs a definition of success (what a good
+   scenario map is). RPG: Voronoi regions with area kinds (fields, caves by cellular automata, islands, marshes, shores,
+   canyons), towns, coasts, bridges; fill unreachable areas.
 3. **Phase 3: balance tools.** Mining efficiency from Simulate mining (outside the controls); mineral layout helper
    as an editor brush. (The seed history is in phase 1, with the new controls.)
 4. **Later:** Maze, Islands, pattern generator, image-to-map (an image's colors as the level field: it plugs in at
