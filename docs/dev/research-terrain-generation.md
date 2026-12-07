@@ -514,6 +514,34 @@ RPG:
 - "Advanced" (closed): the terrain mix (0 to 100% each, a Rest line), Smallest feature, the resource counts.
 - Create at the bottom, as today.
 
+## 6c. The generator page and its feature widgets (owner decision, 2026-12-08)
+
+The generator gets a full page of its own, not a part of the New map dialog. With the room of a page it shows more
+controls than the 6 to 8 of section 6b: the named controls stay first, and the Advanced controls are on the same page
+(in a closed section), not in a second window.
+
+The preview is not only a picture: it has interactive widgets for the large terrain features. Each widget is a node or
+an edge of the layout graph (section 5), so the mapper edits the graph in broad strokes and the generator fills in the
+rest around it.
+
+- Melee: a start location / main base (drag it; its size handle), the natural and other bases (drag, add, remove),
+  chokes and ramps on the links between bases (drag along the link; width handle), the symmetry axes or center (the
+  widgets of one base are mirrored or turned to the other players at once), the water and high-ground areas as
+  shapes to paint or drag.
+- RPG (later): area widgets of a kind (cave area, field, town, coast, island, marsh, shore, canyon) with a size and a
+  shape handle, and the links between them (paths, bridges, cave mouths).
+- Campaign scenario (later): bases with plenty of room between them, the player's start and the enemy towns.
+
+Rules for the widgets:
+- A widget that the mapper moved or set is pinned: Generate again and a new seed keep it and change only the rest.
+  A pinned widget shows a pin; Unpin gives it back to the seed.
+- A control change (for example Bases per player) adds or removes unpinned widgets only.
+- The widgets keep the rules of the template: symmetry, base spacing, the resource rule; a drag to a place that
+  breaks a rule shows why and snaps to the nearest valid place.
+- The pinned widgets are stored with the seed, so the same seed and pins give the same map again.
+- The preview with its widgets updates live (section 8, speed targets); the numbers (rush distance, natural distance)
+  follow the widgets.
+
 ## 7. Resources
 
 ### Rules in Brood War
