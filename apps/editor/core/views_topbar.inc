@@ -58,6 +58,8 @@ inline std::wstring topBarUpdateTip(const releases::Release& r) {
     return std::wstring(tr(L"Show the release notes of the newer release")) + L" (" + widen(r.tag.empty() ? r.title : r.tag) + L")";
 }
 
+bool anyOverlayOn();  // (core/map_commands.inc)
+
 struct TopBarView final : stardraft::draw::View {
     kitui::Surface surface;
     RECT updateRc{};  // the Update button at the last paint (empty: not shown)
@@ -81,6 +83,10 @@ struct TopBarView final : stardraft::draw::View {
             const int cmd = it.cmd;
             kitui::iconButton(c, surface, {x, y, x + b, y + b}, it.icon, [cmd] { command(cmd); }, it.tip, kitui::Icon::Bare, cmd == ID_OVERLAYS_WINDOW && gOverlaysVisible,
                               commandEnabled(cmd), kitui::Tone::Normal);
+            if (cmd == ID_OVERLAYS_WINDOW && anyOverlayOn()) {  // a dot at the top right: an overlay is on (core/map_commands.inc)
+                const int d = scale(7), o = scale(3);
+                c.ellipse({x + b - o - d, y + o, x + b - o, y + o + d}, kAccent, kPanel);
+            }
             x += b + gap;
         }
         // After the modes: turn and mirror what is on the cursor to place (the terrain, tiles, units, doodads or sprites to

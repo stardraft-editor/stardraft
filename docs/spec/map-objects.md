@@ -215,6 +215,8 @@ except that layers are flattened into the sections.
 - OBJ-77: The Overlays card (View > Overlays > Show overlay options, the eye in the tool bar) lists every overlay as a row
   with an eye, in groups. An overlay that is on shows dots with its colors. The mouse over a row shows the overlay
   at once; a click keeps it. Each eye runs the overlay's own command, so the card, the menu and the keys agree.
+  While an overlay is on, the eye in the tool bar has a dot, so that a map that looks wrong (all dark under the fog of
+  war) shows the cause (`anyOverlayOn`).
 - OBJ-78: The terrain views (walkable, height, blocks view, buildable, creep, cover, doodad tiles, tiles outside the
   isometric terrain) show one at a time; a new one replaces the one on.
 - OBJ-79: View > Overlays > Turn off all overlays turns off the town areas, fog of war, resource zones, psi power, unit

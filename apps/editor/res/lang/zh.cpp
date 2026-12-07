@@ -3950,6 +3950,7 @@ constexpr UiText kRows[] = {
     {L"Join Discord", L"\u52A0\u5165 Discord"},
     {L"Open the StarDraft website", L"\u6253\u5F00 StarDraft \u7F51\u7AD9"},
     {L"Join the StarDraft Discord server: news, help and feedback", L"\u52A0\u5165 StarDraft \u7684 Discord \u670D\u52A1\u5668\uFF1A\u65B0\u95FB\u3001\u5E2E\u52A9\u548C\u53CD\u9988"},
+    {L"What did you do before the crash? (optional)", L"\u5D29\u6E83\u524D\u60A8\u505A\u4E86\u4EC0\u4E48\uFF1F\uFF08\u53EF\u9009\uFF09"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

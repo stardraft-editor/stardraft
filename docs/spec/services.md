@@ -146,6 +146,11 @@ the place of the crash without the address that changes each time.
 SVC-35: A report goes to a public issue. The user's folder in the log lines is "~" and the account's name is "<user>". The
 report has no map.
 
+SVC-100: The question at the next start has a text box: "What did you do before the crash? (optional)". With Send or
+Always send, a text that is not empty goes into `note.txt` of the newest report folder. The sender puts the note, quoted,
+before the report in the issue or the comment (at most 4000 bytes, cut at a whole character). The note is the user's
+text as typed: the "~" and "<user>" changes of SVC-35 are not made in it.
+
 SVC-36: A sender marks a report folder "sending" before it sends, so that only one program sends it. A mark that is older
 than 10 minutes is of a sender that stopped, and it is taken again. A sent report folder is marked "sent".
 

@@ -3950,6 +3950,7 @@ constexpr UiText kRows[] = {
     {L"Join Discord", L"Rejoindre Discord"},
     {L"Open the StarDraft website", L"Ouvrir le site web de StarDraft"},
     {L"Join the StarDraft Discord server: news, help and feedback", L"Rejoindre le serveur Discord de StarDraft : nouvelles, aide et retours"},
+    {L"What did you do before the crash? (optional)", L"Qu'avez-vous fait avant le plantage ? (facultatif)"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

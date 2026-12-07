@@ -585,3 +585,9 @@ void registerMapCommands() {
     }, [] { return shellState().gameView; });
     addCommand(ID_VIEW_KEYHINTS, "view.keyHints", L"Show &key hints", "View", L"", [] { shellState().keyHints = !shellState().keyHints, shellState().dirty = true, shellStatusChanged(); }, [] { return shellState().keyHints; });
 }
+// An overlay of View > Overlays is on: the tool bar's Overlays eye has a dot then, so that a map that looks wrong (all dark
+// under the fog of war, in colors) shows why, and the eye opens the card that turns it off.
+bool anyOverlayOn() {
+    return gPath.towns || gShowFog || gResourceZones[0] || gResourceZones[1] || gPsiPower || gUnitHitboxes || pathingLayerOn() ||
+           terrainFlagsView() != TerrainFlagsView(0) || gRangeKinds != 0;
+}

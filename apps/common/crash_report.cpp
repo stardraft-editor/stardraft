@@ -95,8 +95,29 @@ bool sendClaimed(const fs::path& dir, const std::string& repo, const std::string
     std::ifstream in(dir / "report.txt", std::ios::binary);
     std::string report((std::istreambuf_iterator<char>(in)), {});
     if (report.empty()) return false;
-    if (report.size() > 60000) report.resize(60000);
-    const std::string t = crashTitle(report), body = "```\n" + report + "```\n";
+    // (a cut keeps whole UTF-8 characters: half of one makes the request's JSON invalid, and GitHub refuses it)
+    auto cut = [](std::string& s, size_t n) {
+        if (s.size() <= n) return;
+        s.resize(n);
+        while (!s.empty() && (static_cast<unsigned char>(s.back()) & 0xC0) == 0x80) s.pop_back();  // continuation bytes
+        if (!s.empty() && (static_cast<unsigned char>(s.back()) & 0x80)) s.pop_back();               // their lead byte
+    };
+    cut(report, 60000);
+    // The user's note (the crash question's text box, note.txt): quoted before the report, at most 4000 bytes.
+    std::string note;
+    if (std::ifstream nf(dir / "note.txt", std::ios::binary); nf) note.assign((std::istreambuf_iterator<char>(nf)), {});
+    cut(note, 4000);
+    std::string quoted;
+    for (size_t at = 0; at < note.size();) {
+        size_t end = note.find('\n', at);
+        if (end == std::string::npos) end = note.size();
+        std::string line = note.substr(at, end - at);
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        quoted += "> " + line + "\n";
+        at = end + 1;
+    }
+    const std::string t = crashTitle(report),
+                      body = (quoted.empty() ? "" : "What the user did before the crash:\n\n" + quoted + "\n") + "```\n" + report + "```\n";
     // The same crash: a comment on its open issue; a new one: a new issue.
     std::string found;
     const HttpReply search = github("https://api.github.com/search/issues?q=" + urlEncode("repo:" + repo + " is:issue is:open in:title \"" + t + "\""),
