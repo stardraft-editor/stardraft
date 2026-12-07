@@ -47,10 +47,10 @@ def main():
             n += 1
             return n - 1
 
-        # the title card: a slow push in, fading from black
+        # the title card: there from the first frame (a video's preview is its first frame), with a slow push in
         i = add_input(["-loop", "1", "-t", f"{TITLE_S}", "-i", title])
         chains.append(f"[{i}:v]scale={W * 2}:{H * 2},zoompan=z='1+0.035*on/({TITLE_S}*{FPS})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-                      f":d=1:s={W}x{H}:fps={FPS},fade=t=in:d={FADE},fade=t=out:st={TITLE_S - FADE}:d={FADE},setsar=1[s0]")
+                      f":d=1:s={W}x{H}:fps={FPS},fade=t=out:st={TITLE_S - FADE}:d={FADE},setsar=1[s0]")
         labels.append("[s0]")
         for k, clip in enumerate(a.clips, 1):
             caps = captions(clip)
