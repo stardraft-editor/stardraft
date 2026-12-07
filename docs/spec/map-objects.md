@@ -1,0 +1,329 @@
+# Map objects
+
+Units, doodads, sprites and locations of a map: how they are placed, picked, moved, copied and deleted, plus map
+layers, the overlays panel, pathing and map protection. The terrain is in [terrain.md](terrain.md). The camera, the
+mouse and undo are in [map-view.md](map-view.md).
+
+## Purpose and users
+
+The objects are what turns terrain into a playable map. Classic mappers (no EUD) use them all the time and they are
+first-class users of this area: placement must be as safe as StarEdit's, and as fast as any editor they know. EUD
+mappers use the same tools, and also need to bend the rules (units anywhere, stacked units, linked units, unit order).
+Modders need the rules to follow the game data (units.dat, the tileset, a mod's unit table) and not fixed numbers.
+
+The editor keeps every object in the map's own sections (UNIT, DD2, THG2, MRGN), so that StarCraft and other editors
+read the same map. Layers, protected tiles and overlays are StarDraft's own and never change what the game reads,
+except that layers are flattened into the sections.
+
+## Behavior
+
+### Units: defaults and data
+
+- OBJ-1: A new unit gets the StarEdit defaults from units.dat: hit points, shields and energy 100 percent. A resource
+  (minerals, a geyser) gets 1500 if its placement box is 32 pixels high or less, else 5000.
+- OBJ-2: The valid-property bits of a new unit come from its type: Owner if the type is Non-Neutral, Shields if it
+  has shields, Energy for a spellcaster, Resources for a resource container, Hangar for a Carrier or Reaver attack
+  order. Hit points are always valid. A type that is not in the editor palette (Start Location) gets no valid bits.
+- OBJ-3: The valid-state bits come from the flags: Invincible always, Hallucinated for non-buildings, Cloaked for
+  cloakable, Burrowed for burrowable, In transit (lifted) for flying buildings.
+- OBJ-4: A unit gets the smallest serial that no unit has, counting from 0. Many new units in one edit (paste, spray)
+  never give one serial twice (`SerialCounter`).
+- OBJ-5: A unit's place is its center in pixels, clamped to the map (0 to size minus 1).
+- OBJ-6: While Options > Units > Snap buildings to tile edges is on (the default value), a building snaps so that its
+  placement box lies on the 32-pixel tile grid. Other units, and buildings with it off, keep their place. The snap
+  applies to placing, pasting, moving and replacing.
+
+### Units: placement rules
+
+- OBJ-7: A placement check names its problems: out of bounds, bad type, unwalkable, unbuildable, overlaps a
+  building, near resources, overlaps a unit, unit limit. The status bar shows the reason when a click places nothing.
+- OBJ-8: A building uses its units.dat placement box. Every other unit uses its collision box. A box that leaves the
+  map is out of bounds.
+- OBJ-9: A ground unit must stand on walkable minitiles (VF4 flag). A building must stand on tiles whose CV5 group is
+  buildable. Air units skip the terrain checks. A Terran building that is lifted off (flying building in transit) is
+  an air unit.
+- OBJ-10: Air units and ground units never block each other. Two air units block each other unless stacking is on.
+- OBJ-11: A building may not overlap another building's placement box, also with stacking on. A building may not
+  overlap a ground unit's collision box. A ground unit may not overlap another ground unit or a building.
+- OBJ-12: Options > Units > Can be on top of others (stacking) is off by default. With it on, only the rule that two
+  buildings may not overlap stays.
+- OBJ-13: Town halls (resource depots, and start locations) and resources keep 3 tiles (96 pixels) between their
+  boxes, both ways. Options > Units > Keep resources 3 tiles from town halls turns it off; it is on by default. The
+  rule is between buildings only.
+- OBJ-14: A start location blocks no unit and no unit blocks it. Two start locations keep out of each other. A mod's
+  marker unit type (`blocksNothing`) blocks nothing and nothing blocks it.
+- OBJ-15: With "Place only where it fits" (the default value), a click on a place that fails the check places
+  nothing. With "Move to the nearest place where it fits", the unit goes to the nearest valid place within 320
+  pixels (steps of 8 pixels, buildings 32 pixels, rings of growing distance, nearest first), else it is refused. With
+  "Place anywhere", no check runs and terrain edits leave units alone.
+- OBJ-16: With "Place anywhere" off, a terrain edit removes the units that it made unplaceable (units that were
+  placeable before it). The status bar says how many.
+- OBJ-17: The map's unit limit (Program options > Map: 3400 for standard maps and 1700 for EUD projects by default, 0 for none; Cosmonarchy BW sets its own) stops placing,
+  spraying, pasting and Place map revealers when the map has that many units. The status bar names the limit.
+- OBJ-18: By default (Program options: many start locations off) a player has one start location. Placing another for
+  the same player moves the old one. A start location gets no symmetric copies in that case.
+- OBJ-19: With symmetry on, placing a unit also places it at each symmetric place. Each copy is corrected or skipped
+  by the same rules. The new units are selected.
+- OBJ-20: A Terran add-on placed within 3 tiles of a free building of the same player (not lifted) goes on that
+  building's add-on spot and is linked to it. An add-on that is moved off the spot is not linked.
+
+### Units: selection, move and edit
+
+- OBJ-21: A click on a unit selects it. Shift adds, Ctrl toggles. A drag on empty ground selects every unit whose box
+  touches the rectangle.
+- OBJ-22: With a unit type picked in the palette, a click always places (an air unit goes over a ground unit), and a
+  drag keeps placing along the way as one undo step. Esc or the Select tool goes back to selecting.
+- OBJ-23: Units on top of each other are a stack. A click picks the top one: the smallest box, then the unit placed
+  last. A click again within 4 pixels on the selected unit of a stack selects the next one when the button comes up
+  with no drag. Alt+click on two or more units opens the list of the stack.
+- OBJ-24: Map revealers are not picked while View > Layers > Map revealers is off: not by a click, a box, Select all or
+  the list. They leave the selection. The map keeps them.
+- OBJ-25: Arrow keys move the selected units (Units mode, not while pasting) by 1 pixel, Shift by 8, Ctrl by 16. With
+  Options > Units > Snap to the grid on, a step is a grid cell. A building that snaps to tiles moves at least one
+  tile. A move that does not fit is refused as a whole, unless "Place anywhere" is on; the status bar says so.
+- OBJ-26: Arrow keys move selected sprites by 1 pixel (Shift: 8) and selected doodads by 1 tile (Shift: 4 tiles).
+  With nothing selected, an arrow scrolls the map.
+- OBJ-27: A move of selected units keeps their places relative to each other when all of them fit. Otherwise, with
+  correction, each unit goes to the nearest valid place and a unit with none stays. A move is one undo step. A
+  building's linked add-on moves with it.
+- OBJ-28: When a move leaves an add-on off its building's add-on spot, the link is removed on both units.
+- OBJ-29: Options > Drag objects to move them is on by default. Off, a press selects and a drag moves nothing.
+  Options > Units > Dragged units go back to the last place where they fit is on by default.
+- OBJ-30: The number keys give the selected units to that player (1 to 0 are Players 1 to 10, - and = are 11 and 12;
+  the keys go by their place on the keyboard). Resources and critters (`staysNeutral`) keep their owner. The owner
+  becomes valid. It is one undo step. With nothing selected, the key picks the player for the next placement.
+- OBJ-31: Unit properties (double click, Enter) edits owner, hit points, shields, energy (percent), resources, hangar,
+  position and the state flags. A field is on only where the unit's type allows it. With several units selected,
+  only the values that the user changed go to all of them; the position changes only with one unit. It is one undo
+  step.
+- OBJ-32: Replace (the Replace tool, or Replace with in the menu) keeps serial, hit points, shields, energy and the
+  state that stays valid, and keeps the resources of a resource. The owner stays if the new type is Non-Neutral, else
+  it is Player 12 (neutral). A replaced unit that no longer fits is corrected. The whole replace is one undo step.
+  With a click on one of several selected units, only the selected units change.
+- OBJ-33: Link selected units joins two free units: a Terran add-on and a building of its type for the same owner, or
+  two Nydus Canals. Both units point at each other by serial. It is one undo step.
+- OBJ-34: The Units list shows the units in the map's UNIT order, with a search by the words of type and owner. The
+  index column skips start locations (the game makes no unit for them). Dragging rows changes the UNIT order as one
+  undo step; the selection stays on the same units.
+- OBJ-35: Tools > Place map revealers puts one Map Revealer (unit 101) for each chosen player (Player 1 to 8) at the
+  middle of each square of 8 tiles. A player that has a revealer at that place already is skipped. Revealers follow no
+  placement rule except the unit limit. It is one undo step. Remove all map revealers removes those of every player.
+
+### Copy, paste and delete
+
+- OBJ-36: Copy stores the units as offsets from the group's average center. It clears links and related serials.
+  The copy is one for all open maps, and a paste in another map skips unit types that map does not have.
+- OBJ-37: After Paste, the copy follows the mouse. A click pastes it, another click pastes again, a drag pastes again
+  each time the mouse is a whole copy away. A right click or Esc stops. One press with its drag is one undo step.
+- OBJ-38: A pasted unit goes as it is if it fits (or with "Place anywhere"), else to the nearest valid place with
+  correction, else it is not pasted. The unit limit stops a paste. Symmetry pastes the copy at each symmetric place.
+- OBJ-39: While a copy is on the cursor, R and Shift+R turn it a quarter turn, M and Shift+M mirror it, and the player
+  keys give it to a player (units). R and M also act on a doodad or sprite copy on the cursor (`cursorTurnable`).
+- OBJ-40: Cut copies the selection and deletes it. In Terrain mode, Cut puts null tiles in place and deletes the copied
+  units too when Terrain copy includes units is on; this is one undo step.
+- OBJ-41: Duplicate (Ctrl+D) is a copy followed by a paste. In Units and Terrain mode it needs selected units and
+  switches to Units mode. In the other modes it copies the mode's selection.
+- OBJ-42: Delete removes the selection of the active mode as one undo step. Deleting a unit removes the link of its
+  partner.
+- OBJ-43: Select all (Ctrl+A) selects every pickable unit, every doodad, every sprite that is not a doodad's overlay,
+  every location except Anywhere, or every tile of the map, by mode.
+- OBJ-44: Select all of this type (the right-click menu, also for one player's units) selects in the whole map, in place
+  of the selection, and the status bar says how many.
+- OBJ-45: In a protected map, Copy, Cut and Duplicate give the status message that the map cannot be copied from.
+
+### Doodads
+
+- OBJ-46: A doodad is a group of tiles in MTXM, an entry in DD2, and when its type has one, an overlay sprite in THG2.
+  A doodad is placed centered near the click, snapped to tiles.
+- OBJ-47: A doodad is refused when its type is unknown, it is off the map, it overlaps another doodad's footprint, or
+  (with the terrain check on) the terrain under it is not the terrain dddata.bin asks for. The status bar gives the
+  reason.
+- OBJ-48: A doodad cell that puts no tile on the map needs nothing under it. A cell that needs a tile group also fits
+  on another variant of the same piece. The top row of a doodad taller than one row is not checked.
+- OBJ-49: Options > Doodads has three modes: Place only where it fits (the default value), Move to the nearest place
+  where it fits (within 8 tiles), Place anywhere. Place anywhere skips the terrain check only: the map edge and the
+  overlap check stay.
+- OBJ-50: A click places one doodad; a drag keeps placing as one undo step. With several doodads picked in the palette
+  (Ctrl or Shift), each placed one is a random pick of them. Symmetric copies go where they fit.
+- OBJ-51: Spray and Decorate put a doodad only where its tiles fit, its own terrain is under it, and it overlaps no
+  doodad. Decorate puts at most one in each square of the chosen spacing. It is one undo step.
+- OBJ-52: A doodad is picked by the tile under the pixel, and only where the doodad has a tile.
+- OBJ-53: Delete removes a doodad's entry and overlay sprite; its tiles give way to the terrain under it (TILE).
+  Convert to terrain keeps the tiles as placed tiles and removes the entries; the overlay sprites stay as sprites.
+- OBJ-54: Moving doodads is all or none: each moves by the same step, with the same rules as placing. After a move
+  the moved doodads are the last ones of the list.
+- OBJ-55: Painting terrain over doodads keeps them by default (Options > Doodads > Keep doodads under painted
+  terrain): their tiles go back over the new terrain. Off, they are removed. A tile placed over a doodad (Tile,
+  Custom) removes it.
+- OBJ-56: A doodad cannot be turned or mirrored (its tiles face one way). R and M on a doodad or sprite copy on the cursor
+  move the places of the copied items only. Turning or mirroring a terrain copy drops its doodads.
+- OBJ-57: Replace with puts the new doodad where the old one was when it fits there. Else the old one stays.
+
+### Sprites
+
+- OBJ-58: A map sprite is a THG2 entry: a sprites.dat sprite (draw as sprite) or a unit's sprite (flags 0). A place off
+  the map is refused. Symmetry places copies.
+- OBJ-59: A sprite is picked as the nearest within 24 pixels. A doodad's own overlay is not a sprite of its own here:
+  it is not picked, not selected by Select all, and not in Select all of this type.
+- OBJ-60: Sprite properties edit owner (player color), X, Y and Disabled. The type stays (use Replace with). With
+  several sprites selected, owner and Disabled go to all and the place only to a single sprite. A place off the map is
+  not taken. It is one undo step.
+- OBJ-61: Sprites play their animations only while View > Animate sprites is on (the default value is off).
+
+### Locations
+
+- OBJ-62: A map has as many location slots as its MRGN section has entries: 255 in a new map (64 in a classic map). Location 64
+  (slot 63) is Anywhere: it is not in the list, always covers the whole map, and keeps its edges.
+- OBJ-63: A drag in empty ground makes a location of at least 8 by 8 pixels in the first free slot, named "Location
+  <n>". With no free slot, the status bar says so. With Options > Locations > Snap to the grid on (the default value),
+  edges go to the grid.
+- OBJ-64: Ctrl or Shift while drawing makes an inverted location: right left of left, or bottom above top. It holds air
+  units only and is drawn red. A move or a resize keeps it inverted on the same axes.
+- OBJ-65: Location properties takes the edges as typed: left more than right, or top more than bottom, makes the
+  location inverted on that axis (the Type list sets it too). An edge below 0 is refused. Without typed edges (an edit
+  by a rectangle), right must be more than left and bottom more than top, and edges are clamped to the map. Name, edges
+  and elevations are one undo step.
+- OBJ-66: The six elevations are checks. A checked elevation is in the location. In the file, a set bit excludes the
+  elevation; bits 6 to 15 stay as they are.
+- OBJ-67: A click picks the smallest location that holds the point (never Anywhere). Ctrl or Shift on a location toggles
+  it in the selection, Alt and a drag selects by a box. The selected locations move, copy and delete together; the
+  selected one resizes.
+- OBJ-68: Renaming a location changes its name string; in a Cosmonarchy map it also changes the old name in trigger
+  comments, in the same undo step. Delete empties the name string and clears the slot.
+- OBJ-69: A pasted location is whole (size, inversion, elevations). Its name is the old name with " copy" and the lowest
+  number no location has. The pasted locations are selected; the paste is one undo step.
+
+### Layers
+
+- OBJ-70: The map's sections are always the flattened Background and layers. The layers are two files in the map's
+  archive (`stardraft\layers.bin`, `stardraft\layers-base.bin`). They are saved with the map and each undo step holds
+  them.
+- OBJ-71: The active layer takes what the map's tools do: after each edit, the changed corners, placed tiles and objects
+  go into it, and the map is flattened again with the terrain fitted to the layers.
+- OBJ-72: A layer has no size: its terrain and objects can be outside the map. They are not in the sections, and the
+  camera can go to them. An object outside the map stays in its layer.
+- OBJ-73: A locked layer is not changed: the edit is taken back and Redo does not give it. A linked duplicate is always
+  locked. The Background cannot be renamed, moved or deleted.
+- OBJ-74: A new layer is named "Layer <n>" with the lowest free number. Merge down puts a layer into the one under it.
+  Each change of the layers is one undo step.
+- OBJ-75: A layer's opacity changes only the view; the map does not change. File > Export flattens the layers and
+  leaves out the files that "keep in export" turned off.
+
+### Overlays
+
+- OBJ-76: Overlays are views only. No overlay changes the map or adds an undo step.
+- OBJ-77: The Overlays card (View > Overlays > Show overlay options, the eye in the tool bar) lists every overlay as a row
+  with an eye, in groups. An overlay that is on shows dots with its colors. The mouse over a row shows the overlay
+  at once; a click keeps it. Each eye runs the overlay's own command, so the card, the menu and the keys agree.
+- OBJ-78: The terrain views (walkable, height, blocks view, buildable, creep, cover, doodad tiles, tiles outside the
+  isometric terrain) show one at a time; a new one replaces the one on.
+- OBJ-79: View > Overlays > Turn off all overlays turns off the town areas, fog of war, resource zones, psi power, unit
+  collision boxes, pathing, terrain flags and ranges.
+- OBJ-80: The ranges of the selected units (sight, target acquisition, ground weapon, air weapon, detection, psi field)
+  are one check each, in Units mode.
+- OBJ-81: Invalid resource depot and Invalid resource node show the OBJ-13 zones: the box of each resource grown by 3
+  tiles, and the box of each town hall and start location grown by 3 tiles.
+- OBJ-82: Psi power draws a dashed ellipse round each building that needs power: light blue when a Pylon of the same
+  player powers it, red when none does. A Pylon's field is 16 by 10 tiles with cut corners. Cosmonarchy BW maps have
+  no marks.
+- OBJ-83: Unit collision boxes draws each unit's units.dat box. It is off by default.
+- OBJ-84: Stars in space (View > Graphics) is on by default and draws the game's parallax stars over tiles that are all space.
+- OBJ-85: The area measure tool is read only: its outlines and marked tiles are not in the undo.
+
+### Pathing
+
+- OBJ-86: The walk grid has one cell for each 8 by 8 minitile. A cell is walkable when the tileset's VF4 flag says so
+  and no ground building or resource covers the cell's middle. Start locations and mobile units are not obstacles.
+- OBJ-87: Path unit size is Small (2 cells, 16 pixels), Medium (4 cells, the default) or Large (5 cells). A path goes
+  only where a square of that size is walkable. Paths are A* on 8 directions with no cut corners.
+- OBJ-88: A town area is the buildable tiles that join the town hall's tiles and that no building or resource covers, at
+  most 12 tiles from the town hall.
+- OBJ-89: The pathing analysis runs on a worker thread on copies of the map's data when the map's revision changes.
+  The map shows the last result until the new one is ready.
+- OBJ-90: Pathing regions and connected areas follow the game's regions. Scenario > Check pathing lists nooks and
+  crannies; a pick marks the place; "Apply the fix" for a one-tile pocket is one undo step.
+
+### Map protection
+
+- OBJ-91: A map that uses the protection tricks of Chkdraft's rules opens as view only. It cannot be saved, exported or
+  copied from, in the program and in stardraft-cli. The log and status bar give the first rule it breaks.
+- OBJ-92: Protected terrain (View > Modes > Protected terrain) is a set of tiles that no terrain edit changes. It is
+  not in the map file: the project or the map's own settings keep it. It has undo steps.
+
+## Invariants
+
+- The UNIT section is a whole number of 36-byte entries, MRGN entries are 20 bytes, and every serial is unique.
+- Every edit goes through the Editor and the sections stay valid, so that StarCraft and other editors read the map.
+- Add-on and Nydus links are symmetric: both units point at each other, or neither does.
+- A selection holds only valid indices. An undo or redo keeps the selection on the same objects where it can.
+- A location's edges are on the map and its slot is used only when it has edges or a name.
+- A layer, an overlay, a pathing analysis or a hidden revealer never changes UNIT, DD2, THG2 or MRGN by itself.
+- A protected map is never written to disk.
+
+## Deliberate tradeoffs
+
+- Placement is strict by default (Place only where it fits), as StarEdit is: a refused click with a reason is better than a
+  unit in a bad place. EUD mappers can switch to nearest or anywhere in Options.
+- The arrow keys refuse a whole move that does not fit, in place of moving each unit to a free place: a one-pixel step
+  must not scatter units.
+- The top row of a tall doodad is not checked against dddata.bin. With it, 95 percent of Blizzard's doodads fit,
+  against 73 percent when it is checked.
+- A start location blocks nothing and nothing blocks it, as StarEdit.
+- Layers are a prototype: the map's sections are the flattened result, so other editors work, at the cost of
+  flattening after each edit.
+- Protected terrain is not in the map file, so another editor does not see it.
+
+## Non-goals
+
+- No terrain rules here (terrain.md) and no trigger logic (triggers.md).
+- No simulation of units; the pathing overlay is an analysis for the map maker, not the game's pathfinder.
+- No editing of a protected map.
+
+## Code map
+
+- Units: `include/stardraft/units.h`, `src/units.cpp` (types, defaults, placement checks), `src/editor.cpp` (placeUnit,
+  findValidPosition, replaceUnits, setSelectionOwner, updateUnits, sprayUnits, placeMapRevealers, linkUnits,
+  moveUnits), `src/editor_selection.cpp` (selection, move, snap, arrange, copy, paste).
+- Unit UI: `apps/editor/core/views_unit_props.inc`, `units_list.inc`, `unit_hitboxes.inc`, `views_revealers_dialog.inc`,
+  `map_edit.inc`.
+- Doodads: `include/stardraft/doodads.h`, `src/doodads.cpp`, `src/editor.cpp` (placeDoodad, moveDoodads, pruneDoodads).
+- Sprites: `include/stardraft/sprites.h`, `src/sprites.cpp`, `apps/editor/core/views_sprite_props.inc`.
+- Locations: `include/stardraft/locations.h`, `src/locations.cpp`, `src/editor.cpp` (createLocation, editLocation),
+  `apps/editor/core/views_location_props.inc`.
+- Mouse and keys: `apps/editor/core/map_input.inc`, `map_edit_commands.inc`.
+- Layers: `include/stardraft/layers.h`, `src/layers.cpp`, `apps/editor/core/map_layers.inc`, `views_layers.inc`.
+- Overlays: `apps/editor/sdl_overlays_panel.inc`, `core/path_overlay.inc`, `pathing_layer.inc`, `resource_zones.inc`,
+  `psi_power.inc`, `stars_layer.inc`, `terrain_flags_layer.inc`, `area_measure.inc`, `protected_layer.inc`.
+- Pathing: `include/stardraft/pathing.h`, `pathing_regions.h`, `src/pathing.cpp`, `pathing_regions.cpp`,
+  `pathing_check.cpp`, `src/passages.cpp`, `apps/editor/core/views_passages.inc`.
+- Protection: `include/stardraft/map_protection.h`, `src/map_protection.cpp`.
+
+Other files of this area:
+
+- `src/area_measurement.cpp`: the area measurement: a tile mask, its totals (Tools > Measure area).
+- `apps/editor/sdl_area_measure.inc`: the area measurement's window on this system.
+- `apps/editor/core/path_overlay.inc`: the Paths and Town areas overlays (View menu).
+- `apps/editor/core/views_map_menu.inc`: the map's right-click menu and a location's menu.
+- `apps/editor/sdl_map_dialogs.inc`: Unit properties, Location properties and the text prompt on this system.
+- `apps/editor/core/fog_players_pick.inc`: the fog tools' players box.
+
+## Tests
+
+- `tools/tests/editor_test.cpp`: `townHallDistance`, `placementOptions`, `placementRules`, `linkTest`,
+  `mapRevealerTest`, `locationGroupTest`, `startLocationTest`, `doodadBackOnUndo`.
+- `tools/tests/unit_test.cpp`, `layers_test.cpp`, `pathing_test.cpp`, `pathing_regions_test.cpp`,
+  `area_measurement_test.cpp`.
+- Snapshot cases (`tools/sdl_snapshots.py`): `map-click-place`, `map-drag-select`, `map-drag-unit`, `map-stack-list`,
+  `map-stack-cycle`, `map-stack-menu`, `map-stack-pipette`, `map-dialog-unitprops`, `map-units-list`,
+  `map-units-list-drag`, `map-units-nogo`, `map-paste-ghost`, `map-paste-ghost-red`, `map-paste-owner`,
+  `map-building-snap`, `map-building-nosnap`, `map-revealers-place`, `map-revealers-hidden`, `map-doodad-place`,
+  `map-doodad-ghost`, `map-sprite-place`, `map-location-make`, `map-location-inverted`, `map-location-multi`,
+  `map-locations-paste`, `map-dialog-locprops`, `map-layers-shot`, `map-overlay-toggles`, `map-pathing-layer`,
+  `map-pathing-areas`, `map-pathing-check`, `map-pathing-fix`, `map-view-towns`, `map-protect-terrain`,
+  `map-protect-undo`.
+
+## Open questions
+
+- Terrain flags has eight views in code (`TerrainFlagsView`); the header comment of `terrain_flags_layer.inc` says "four
+  views" and is stale. The code is the source for OBJ-78.
+- Whether Place anywhere should also skip the doodad overlap check is a product decision. The code keeps the check (OBJ-49).

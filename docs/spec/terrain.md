@@ -1,0 +1,379 @@
+# Terrain
+
+Area spec for terrain editing in StarDraft 2: the ISOM terrain engine, tiles and tilesets, brushes and shape tools,
+generation, symmetry and mirror, custom terrain, ramps and bridges, creep, fog and the terrain overlays. Rule prefix:
+TER. How a spec is used: [README.md](README.md).
+
+## 1. Purpose and users
+
+Terrain is the ground of a StarCraft map. A map stores it twice: the ISOM section (isometric terrain: the terrain at
+the corners of diamonds) and the tiles (TILE and MTXM: one tileset tile for each 32 x 32 pixel place). StarDraft edits
+both so that they always agree, and it gives the user tools that need no knowledge of either.
+
+Users (STRATEGY.md, "Users"):
+
+- Classic mappers (no EUD) paint terrain every day. For them terrain painting is a first-class job: it must give
+  StarEdit's results, but fast and with better tools (shapes, symmetry, fill, custom terrain).
+- EUD mappers need the same, and also exact tile control (Rectangle, Tile and Custom tools, protected terrain).
+- Modders (later) need the mod's own terrains, ramps and bridges to work like the game's (see
+  [mods.md](mods.md); only the part that touches terrain is here).
+
+## 2. Behavior
+
+### The model
+
+- TER-1: The ISOM is a grid of rects 2 x 1 tiles in size, (width / 2 + 1) x (height + 1) of them, 4 u16 slots each.
+  Each rect is cut in two diamonds. Diamond centers are on rect-grid points with x + y even. The terrain corners are on
+  points with x + y odd and are shared by neighboring diamonds.
+- TER-2: A diamond has a shape: the terrain at its four corners (left, top, right, bottom). Shapes below
+  `firstTransition` are solid terrains. Above it, each linked terrain pair has 14 consecutive shapes for the corner
+  patterns that mix the two. A diamond can mix only two linked terrains. Linked terrains form a tree
+  (`IsomTerrainTable`).
+- TER-3: Each tileset (all eight: Badlands, Space Platform, Installation, Ash World, Jungle, Desert, Ice, Twilight)
+  has a terrain table. A terrain is a brush only if its id has a name (`isTerrain`). Names are StarEdit's.
+- TER-4: Every terrain tool ends as "these corners must have these terrains". `IsomGrid::apply` sets them (locked),
+  then corrects the corners around them, outward along the terrain tree, so that each diamond is a valid shape. It
+  makes transitions wider where the tileset has no tiles for a combination.
+- TER-5: `IsomGrid::store` writes the ISOM and makes TILE and MTXM again for the changed rects only (dirty rects). It
+  also fixes cliff stacks (a cliff piece must be able to stack under the piece above it).
+- TER-6: The tiles of an ISOM rect come from the tileset's CV5 through the terrain core (`IsomTiles`): the tile groups
+  StarEdit picks for a rect of two diamond shapes, the stack connections of groups, and which rects can sit side by
+  side. No learned tables exist. A rect that no tile group fits keeps its tiles.
+- TER-7: A tile value is `group << 4 | index`. The tile list shows 16 tiles in a row, one group for each row. A tile
+  can be a terrain's, a doodad's (CV5 type 1) or a null tile (megatile 0).
+- TER-8: A map with no ISOM section (or a short one) gets one made from its tiles when it opens
+  (`IsomGrid::rebuildFromTiles`; each tile votes for the shapes Blizzard's maps use with it). The tiles stay as they
+  are. `Editor::isomRebuilt()` tells that it happened. Tools > Try to repair ISOM makes the ISOM again from the tiles
+  as one undo step.
+- TER-9: When the ISOM cannot load, the isometric tools do not paint: the status bar says the map has no isometric
+  terrain data. The Rectangle, Tile and Custom tools still work.
+- TER-10: A protected map (`isProtectedMap`) is view only: no terrain edit, save or copy.
+
+### The terrain core and the old engine
+
+- TER-11: StarEdit's brush is a diamond of whole diamonds, as wide as high. The terrain core (IsomTerrain, MIT, in
+  `third_party/IsomTerrain`, not edited) paints it. An even size grows down and left, as StarEdit's does. An odd size
+  is centered on the nearest diamond, an even size on the nearest corner, so the brush moves in half-diamond steps.
+- TER-12: The core also paints the square and circle brushes, other heights, fill and replace, when the corners they
+  set are whole diamonds of one terrain (`paintDiamonds`).
+- TER-13: The old engine (`IsomGrid`'s own corner correction) makes the edit when: the brush is size 0.5 (one corner),
+  paste, the terrain mask is not empty, protected tiles are within `kProtectMargin` (12 grid steps) of the edit, the
+  terrain generator, a resize to another tileset, or the core leaves a rect with no tile group (`untileable`).
+- TER-14: In the last case the core's attempt is dropped and the old engine makes the edit. StarEdit's null tiles
+  there are glitches. This repair is always on.
+- TER-15: The variant (subtile) of a tile is the core's: StarEdit's rule. A common variant (the megatiles before the
+  first empty one) is the default, and a rare one (after the gap) comes with a chance of 5 percent (`detailedTilePercent`,
+  0 to 100; 1 in 20 is the game's). The right tile of a rect has the variant of the left one. A cliff stack repeats the
+  variant above it.
+- TER-16: `STARDRAFT_TERRAIN_CORE=0` makes the old engine paint everything. This is for comparing only.
+
+### Brushes and tools (Isometric)
+
+- TER-17: Terrain mode has four kinds of terrain tools: Isometric, Rectangle, Tile and Custom. Mode > Terrain tools
+  selects them: Ctrl+Alt+1 to Ctrl+Alt+4. Ctrl+Alt+T goes through them in turn. The tool strip shows them in that
+  order. In code the Rectangle kind is "Solid" (`TilesView::solid`).
+- TER-18: Tool keys in Terrain mode: V Select, B Brush, A Spray, F Fill, I Line, O Contour, P Polygon, X Jumble
+  (Isometric only), E Erase, N Rectangle, C Ellipse, Z Diamond (Shift: filled), K Lasso, W Magic wand, M Move, H Bridge,
+  J Ramp, Shift+F Paint fog.
+- TER-19: The brush shapes are Diamond, Square and Circle. The size is in diamonds: 0.5, 1 to 16, then every other
+  size up to 32. A typed size above the list is kept. The Rectangle, Tile and Custom tools have no 0.5. Alt + wheel
+  changes the size one step.
+- TER-20: The brush has a height that can differ from its width (GitHub #113). When it is linked, a Diamond brush keeps
+  the 2 : 1 shape of the map's diamonds: the height in diamonds is the size; in the tile tools it is half the size,
+  rounded up.
+- TER-21: A brush stroke is one undo step, with every symmetric copy of it. A press that paints nothing leaves no step.
+- TER-22: While a stroke goes on, painting over terrain that is already the brush's terrain gives new variants of the
+  tiles (`rerollTerrain`), when the mouse moves at least 16 map pixels or the brush's extent times 32 pixels, whichever is more. The terrain
+  mask must be empty.
+- TER-23: Erase (E) paints Dirt with the brush, and where the tileset has no Dirt, its first terrain. It paints the
+  same ground at every symmetric copy and ignores per-copy terrains.
+- TER-24: Spray puts down a share of the brush's corners at random, each once. The density is 1 to 100 percent; the
+  default value for terrain is 25 percent. With several terrains selected (Ctrl+click in the list), each corner gets
+  one of them in turn.
+- TER-25: Jumble gives each corner under the brush one of the terrains under the brush at random, and fits the terrain
+  around each dab. With fewer than two terrains under the brush it does nothing.
+- TER-26: Fill changes the connected area of one terrain. Shift+click changes every place of that terrain (inside the
+  selection, when there is one). With several terrains selected, Fill puts them in patches (Mix). A patch is a diamond
+  of 1 to 10 diamonds across (the Mix setting, 1 to 10: Mix 1 gives the largest patches; default value 5).
+- TER-27: Ctrl+click on the map picks the terrain under the mouse (the eyedropper). Alt+click is the pipette (units,
+  doodads and tiles too). Selecting a terrain from Select or Erase switches to the Brush.
+- TER-28: A pick hidden by the palette filter clears the filter and shows the terrain.
+- TER-29: The terrain mask (Alt+click in the terrain list) limits painting to the corners of the masked terrains. The
+  tile mask does the same for tile values. An empty mask means all. The mask is not saved in the map.
+- TER-30: Select makes a selection in the shape of the Select tool (diamond, square or circle; Isometric and Rectangle
+  keep their own shape). Shift adds, Ctrl removes. Lasso and Magic wand select too. Move moves the selection: in
+  Isometric with its edges fitted, in the other kinds the tiles as they are, with null tiles where they were.
+- TER-31: Terrain copy (Ctrl+C) copies the ISOM corners of the selection, and units and doodads when Options > Terrain
+  copy includes them. Paste is corrected terrain, one undo step. R and Shift+R turn what is on the cursor; M mirrors
+  it. Isometric terrain makes its edges again after a turn. Tiles keep their pictures.
+
+### Shape tools
+
+- TER-32: Line, Contour, Polygon, Rectangle, Ellipse and Diamond (each with a filled form) are shape tools. The map
+  changes only at the end, as one undo step. Before that the map view shows a ghost of the result.
+- TER-33: Line paints along the straight line from the press to the release, with the brush's size and shape. Contour
+  fills the shape of a drag (the release joins last point and first point); its points are 6 screen pixels or more
+  apart. Polygon fills the polygon of the clicked points: a double click closes it, Esc stops it without a change.
+- TER-34: Shift makes the box tools a square, a circle, or a diamond twice as wide as high. Shift with Line or Polygon
+  moves the point to the nearest direction: horizontal, vertical, 45 degrees or the 2 : 1 diamond edge. An ellipse's
+  outline has 12 to 180 points, at least 4 map pixels apart.
+- TER-35: In Isometric the shape paints on a copy of the map, so the edges are corrected, and the end takes the copy
+  as it was previewed. In Rectangle, Tile and Custom the shape gives the tiles (Rectangle: the rects) whose middle is
+  in it.
+
+### Rectangle, Tile and Custom tools
+
+- TER-36: Tile places tiles as they are (no ISOM change, no correction). The Tiles list picks one tile or several (box,
+  Shift adds, Ctrl removes). Several tiles are placed as a pattern (Brush), at random (Spray, or Shift with the Brush).
+  Fill repeats the pattern.
+- TER-37: Rectangle places the tiles that the isometric brush puts inside a terrain (its solid rects), in rects of 2 x 1
+  tiles, as tiles: the ISOM does not change. It uses the terrain list, not the Tiles list. The brush size is a count of
+  rects (2n tiles wide).
+- TER-38: The tiles of a Rectangle rect are the core's for a rect with two diamonds of that terrain: a group whose top
+  stack connection meets the tile above (else the first), a variant by TER-15, and a stack repeats the variant above. The
+  rects of one dab are made from the top row down. Each rect gets its own random number.
+- TER-39: A tile placed as it is stays through later isometric edits unless the edit changes the ISOM of its own rect
+  (`tileFromIsom`). A brush stroke over placed tiles replaces them where it paints (GitHub #143).
+- TER-40: Custom places custom terrain (TER-60 to TER-66) as the Brush's stamp: tiles as they are, null tiles too; tiles
+  not in the stamp keep the map's tile. A drag repeats it along the way, as one undo step. Esc or a right click stops.
+- TER-41: Tile edits never run the ISOM correction. `Editor::tilesNotFromIsom` finds the tiles the ISOM does not give.
+  The Isometric terrain overlay shows them in orange.
+
+### Protected terrain and objects on terrain
+
+- TER-42: Protected tiles keep their tiles through every terrain edit (brush, spray, fill, replace, paste, the tile
+  tools, reroll, copy terrain). An ISOM edit keeps the corners of the protected rects as they are and fits the terrain
+  around them.
+- TER-43: Protecting and unprotecting (right click on a terrain selection) is one undo step. The mask is not in the map
+  file. It is in the map's project (`protectedterrain`) or in the map's own settings, and comes back when the map
+  opens. A mask of another size is not used. A resize moves the mask; a new tileset unprotects all.
+- TER-44: Doodads stay when terrain is painted over them (the default value): the doodad's tiles go back over the new
+  terrain, and TILE keeps the new terrain under it. With the option off, a painted doodad is removed. A tile placed in
+  the Tile or Custom tools over a doodad removes it.
+- TER-45: A terrain edit removes the units that were placeable before and are not after it (`pruneUnits`). The status
+  bar says how many units and doodads an edit removed.
+- TER-46: A terrain edit near a mod's tiles puts the mod's pieces where the mod has them (`sprinkleModTiles`). A doodad's
+  tiles stay.
+
+### Tile variations
+
+- TER-47: A tile's variations are the other megatiles of its CV5 group. Alt + wheel on a tile (Terrain mode, no brush
+  active) steps through them. The Terrain side bar shows the variations of the selected tiles (up to
+  `kVariationTiles` = 6 tiles).
+- TER-48: A variation goes to the tile, the other half of its rect, and the stack above and under them (StarEdit gives a
+  stack one variation). Tiles under a doodad and protected tiles do not change. It is one undo step.
+
+### New map, generation and resize
+
+- TER-49: A new map is StarEdit's: all sections, 8 human players and neutral, 255 locations and Anywhere, unit,
+  upgrade and tech defaults from the game's .dat files, MASK all 0xFF, and the whole map filled with the chosen terrain
+  (`IsomCore::fill`).
+- TER-50: The map sizes of the dropdowns are 64, 96, 128, 192 and 256. The New page also takes a typed size from 16 to
+  256 (a size outside is put back in range).
+- TER-51: The generator (`generateTerrain`) makes a map from layered simplex noise, cut at quantiles into terrain
+  shares, for every tileset. The tileset's tree gives the terrains: the base ground, the sea (unwalkable beside the base,
+  largest share), the high ground, and patches in a parent. Walkability, height and default shares come from data (VF4
+  flags and Blizzard's maps).
+- TER-52: The same seed and settings give the same map. The default seed is 12345. Parameters: land, coastline and detail
+  scales, roughness (0 to 1), a share for each terrain, smallest feature (1 or 0.5 brush), symmetry (None, Left-right,
+  Top-bottom, Both, Rotate 180), and rules: 0 to 8 bases (each on open ground), paths between them, bases high or low.
+- TER-53: Built terrain (structure, plating, temples) is placed in blocks. Natural terrain has rims of one diamond.
+  Smallest feature 1 builds from whole diamonds as StarEdit's smallest brush; 0.5 allows single corners.
+- TER-54: Generated terrain goes through the ISOM engine, so it has valid shapes, transitions and cliff stacks. A mirror
+  symmetry is repaired by alternating store and mirror, up to 12 passes. For an exact symmetry the map's width / 2 and
+  height must be even.
+- TER-55: Resize (`resizeMap`) with the same tileset uses ScmDraft's resize through the core: the shift is made even (x)
+  and the diamonds' parity is kept; new ground is filled with the fill terrain; the tiles that stay keep theirs. A new
+  tileset gives each terrain the one of the same name, else the one of the same role, else the fill terrain. Doodads the new tileset does not have go.
+
+### Symmetry and the mirrored copy
+
+- TER-56: Mirror flags are Left-right 1, Top-bottom 2, Diagonal 4, Anti-diagonal 8, and the 2 : 1 mirrors Iso-diagonal 16
+  and Iso-anti-diagonal 32 (the lines of the diamond edges: a diamond mirrors to a diamond). The turns are a number of
+  positions, 1 to 64 (1: none). Mirrors and turns combine as a group.
+- TER-57: Each edit is repeated at every copy: at most 1024 places in all (`kMaxSymmetricPlaces`). More anchors repeat
+  the whole pattern at an offset; at most 32 anchors. The center is the map's middle by default and snaps to the diamond
+  grid (64 pixels across, 32 down). A copy that is off the map is not painted.
+- TER-58: Isometric turn: the offset turns with its height counted twice, so a diamond goes to a diamond. Tile turn
+  uses the map's proportions. The default value is Tile. Stable turn moves the point to the middle of its cell before it
+  turns (diamond, tile or 2-tile pair); Precise (the default value) turns the exact point. The first place is never
+  moved.
+- TER-59: The Symmetry copies window (Mode > Show symmetry options) gives each copy its own terrain (or tile id in the
+  tile tools) and on/off. The source is always placed. At overlaps the source wins. Choices are kept for each source
+  terrain and each tileset in the map's local editor settings, never in the map file. The window starts closed.
+
+### Custom terrain (stamps)
+
+- TER-60: Custom terrain is a set of tiles with a name, in one file `<folder>/<tileset>/<folders>/<name>.scterrain`, in
+  the user's folder, not in a map. It places on any map of the same tileset.
+- TER-61: The file is JSON, `"version": 1`, with no "format" field. Fields: name, tileset, era, created,
+  width, height, tiles (MTXM values row by row), mask (one character for each tile: 1 in the stamp, 0 not; it is written only when some tiles are not in the stamp). A reader takes a
+  newer version when the fields are there. Files of 0.8 and before (`.sdstamp`) are read and moved.
+- TER-62: A name is 1 to 64 characters: letters, digits, spaces, `_` and `-`, no space at the start or the end. A stamp
+  is at most 256 x 256 tiles. The file name keeps ASCII letters, digits, `_` and `-`; each other byte is `%XX`. The file name is at most 120 characters (`kTerrainStampFileNameMax`). Windows
+  device names (CON, NUL, COM1...) get their first letter as `%XX`. Names that differ only in case are the same.
+- TER-63: A stamp name is there once for a tileset (in any folder). Saving a name that exists asks Replace?
+- TER-64: A stamp is made from a terrain selection (any shape): right click > Save as custom terrain, Copy as text, or
+  Import from clipboard. Ctrl+V pastes text of custom terrain as the Brush's stamp.
+- TER-65: Folders group custom terrain (New folder, drag into a folder). The name parts between `_` are groups
+  (`Jungle_Bridges_Left`). A folder is deleted only when empty. Deleting a stamp is not undone.
+- TER-66: The list orders by name or by newest first, and shows a list or a grid of pictures. The quick picker (Q) lists the
+  custom terrain by name.
+
+### Mirrored terrain version
+
+- TER-67: Select terrain, then right click > Create mirrored version, or Ctrl+Shift+M (Cmd+Shift+M on macOS). It puts a
+  left-right reflection into the raw tile clipboard; the paste preview follows the mouse; a click places it as one undo
+  step. The source is not changed. The selection's shape and holes stay.
+- TER-68: The mirror is direct tile mapping (`TileMirrorMatcher`): for each tile, the tile of the same tileset whose
+  artwork is the reflection. Exact artwork is first. Else the nearest of the best 24 candidates by pixel distance is used
+  (approximate). It does not run the ISOM and does not check CV5 or VF4 flags. Terrain is never replaced by doodad
+  artwork. A tile with no artwork stays as it is (unmatched).
+- TER-69: The search runs on a background thread. Esc, a new copy or paste, a changed selection or tool, a map edit or
+  a map switch drops an old result. Panning does not. The status bar tells how many tiles are approximate and
+  unmatched.
+
+### Ramps and bridges
+
+- TER-70: The Bridge (H) and Ramp (J) tools are on the tool strip only where the map's tileset has kits (the game's or a
+  mod's passages). Public builds (`STARDRAFT_PUBLIC_BUILD`) hide both until they are reviewed.
+- TER-71: A bridge is a drag from land over water to land on the other side, along one of the map's two 2 : 1 diagonals.
+  It is as long as the water is wide. The Size is its width in middle pieces (0.5: the two end pieces only). The shore
+  (river rows straight under it, a bank at each side) is painted first, then the tiles. The preview shows why there is
+  no bridge (short, ends on water, starts on water, too narrow, off the map).
+- TER-72: A bridge's tile variants are chosen so that its tiles meet the tiles around best (a pair the game's maps
+  have, else the least pixel difference at the edge).
+- TER-73: A ramp is cut into a cliff edge that faces one of 8 ways (N to NW). The width is a count of slopes (0: the two
+  walls only). A stroke along an edge gives the ramps of the kit that fit: where a piece fits is learned from the game's
+  maps. A stroke round a plateau's corner gives several ramps; one that overlaps an earlier one is left out.
+- TER-74: Where the stroke has no ramp, the cliff changes a little (at most 4 corners) so that a ramp fits. Never on
+  protected tiles and never by other ramps.
+- TER-75: After a terrain edit, each ramp whose tiles the edit changed, or whose ground no longer fits, is fitted again
+  to the cliffs (`refitRamps`), as part of the edit's undo step. It works while `rampRefitOn` is true (the default value).
+  Shift with the Ramp brush makes the ramp the cliff again.
+- TER-76: A mod's ramps and bridges come from `.scpass` files (Tools > Cosmonarchy > Ramp and bridge mapper): JSON
+  version 2; a canvas of 64 x 48 cells; each cell has a tile, a role (ramp: wall A, slope, wall B; bridge: start,
+  deck, end) and a mark (ramp: cliff or ground; bridge: water or coast).
+
+### Creep and fog
+
+- TER-77: Creep (View > Modes > Creep) shows the creep at the start of a game. Makers are Hatchery, Lair, Hive, Creep
+  Colony, Sunken Colony and Spore Colony (by type); a Hatchery and a Creep Colony make creep only when complete. A maker's
+  area has half axes 320 x 200 pixels. A tile can carry creep when it is not unbuildable, not partly walkable, and the
+  tile south of it is not unbuildable. The bottom row and five tiles at each end of the row above are unbuildable.
+- TER-78: Start creep is each maker's footprint plus the tiles of its area that 8-neighbor steps reach over carriers that no
+  other building stands on. A building that requires creep gets its footprint's carrier tiles. Creep tiles the map's
+  terrain has are kept.
+- TER-79: A creep tile is a tile of CV5 group 1 (the creep group), variant 0 to 5, with a chance of 4 percent for 6 to
+  12, drawn once for each session. A tile with no creep next to creep gets an edge frame (37 frames, the tileset's creep
+  GRP) from its neighbors. A creep-group tile the map has in its own terrain keeps its picture. A live game shows its
+  own creep.
+- TER-80: Fog at the start is the CHK MASK section: one byte for each tile, bit p set means unexplored (black) for player
+  p + 1. Tiles that MASK does not have are 0xFF.
+- TER-81: Paint fog and Erase fog (Shift+F; tool group 6) change MASK for the players selected under the tools (1 to 8; at
+  least one), with the brush, a rectangle or a fill. One edit is one undo step, "Change the fog of war". While a fog tool
+  is on, the overlay shows the MASK of those players only: dark where all have fog, gray where some have it.
+- TER-82: View > Overlays > Fog of war of the selected player shows what that player sees at the start: units' sight (the
+  project's units.dat Sight Range, else the game's), shared vision of the force, a ground unit does not see higher ground,
+  a flying unit sees all, start locations see nothing. Players 9 to 12 are unexplored where one of players 1 to 8 is.
+
+### Terrain overlays
+
+- TER-83: View > Overlays > Terrain flags has these views: Walkable, Height, Blocks view, Buildable, Creep, Provides cover,
+  Doodad tiles, Isometric terrain. They come from the tileset (VF4 and CV5 flags) and the map's tiles. The colors are in
+  Program options > Overlays. The shapes are made again when the terrain, tileset or view changes.
+
+### Mod terrains
+
+- TER-84: A mod's terrains (`Tileset::modTerrains`) have ids from 64. The ISOM keeps the shapes of a stand-in game terrain
+  with the same border to the ground; the brush puts the mod's pieces in place of the stand-in's tiles. Variants of a mod
+  terrain are not in the terrain list. The Rectangle tools use a mod terrain's fill pieces. See [mods.md](mods.md).
+
+## 3. Invariants
+
+- TER-I1: After every terrain edit the ISOM has no invalid diamond (`invalidDiamonds() == 0`; border diamonds are
+  skipped, as StarEdit does not keep them consistent).
+- TER-I2: ISOM, TILE and MTXM change together in one edit and one undo step. A stroke with symmetry is one step.
+- TER-I3: Protected tiles never change by a terrain edit (TER-42).
+- TER-I4: Doodads keep their tiles under a terrain edit when `keepDoodads` is on.
+- TER-I5: The same seed and settings give the same generated terrain (TER-52).
+- TER-I6: The core's tiles match StarEdit's: the 10 reference brush tests are exact, and a map's tiles made again from
+  its ISOM match the original on Blizzard's maps (isom_test fails below 0.99 for a tileset).
+- TER-I7: The core in `third_party/IsomTerrain` is not edited. A fix goes in the adapter (`isom_core.cpp`) or is offered
+  upstream.
+- TER-I8: A mirrored version and a custom terrain never change the source map or the map file. The tiles of a stamp are in
+  the user's folder only.
+
+## 4. Deliberate tradeoffs
+
+- The core stays as StarEdit makes it (exact reference results, 4 to 8 times faster) and StarDraft's own features are
+  on top of it (repair, 0.5 brush, shapes). Where the core would give StarEdit's null tile on a map StarEdit would not
+  make, the repair step wins over exactness (TER-14).
+- The tile variants are StarEdit's random rule, not a learned choice (the learned one only imitated it). The learned
+  tables are gone; every answer comes from the CV5.
+- Rectangle (Solid) and Tile do not change the ISOM. A hand-placed tile is a "tile not from ISOM", and a later isometric
+  stroke may replace it (TER-39). This keeps tile control exact and the ISOM valid.
+- The mirrored version is direct artwork mapping, not ISOM mirroring: reflected cliffs are not always valid terrain
+  (TER-68), so the user checks the joins.
+- Doodads have priority over terrain edits (TER-44); a terrain edit can remove units (TER-45) and says so.
+- Ramps and bridges are learned from the game's maps and approved examples, not drawn by a general rule; they are hidden
+  in public builds until reviewed (TER-70).
+- Custom terrain files have an open name and format so other editors can read them, and they live outside the map (TER-60).
+- Symmetry choices live in local editor settings and not in the map file (TER-59).
+- The generator uses data derived from Blizzard's maps and the tileset (shares, walkability, height), never hand-set per
+  tileset rules.
+
+## 5. Non-goals
+
+- No editing of tileset art or flags (CV5, VF4, VX4 are read only).
+- No terrain outside the eight Blizzard tilesets and a mod's terrains.
+- No raw ISOM editing in the terrain tools (a mod's rules have their own tool: [mods.md](mods.md)).
+- No StarEdit-compatible doodad checks inside the ISOM core (the editor does them).
+- No exact StarEdit reproduction of the glitches on maps whose ISOM StarEdit would not make.
+
+## 6. Code map
+
+- ISOM and tiles: `include/stardraft/isom.h`, `isom_core.h`, `src/isom.cpp`, `src/isom_core.cpp`,
+  `third_party/IsomTerrain/`, `tileset.h`, `src/tileset.cpp`, `terrain.h`, `src/terrain.cpp`.
+- Editor terrain edits: `src/editor.cpp` (`paintBrush`, `applyCore`, `applyTerrain`, `resizeMap`, protected tiles,
+  symmetry), `include/stardraft/editor.h`.
+- Tools and input: `apps/editor/core/palette_tools.inc`, `map_input.inc`, `map_edit.inc`, `map_edit_commands.inc`,
+  `terrain_shapes.inc`, `tiles_edit.inc`, `tile_variations.inc`, `views_tiles.inc`, `views_toolstrip.inc`.
+- Generation and new map: `src/terrain_gen.cpp`, `src/new_map.cpp`, `apps/editor/core/views_new_page.inc`.
+- Mirror: `src/terrain_mirror.cpp`, `apps/editor/core/mirrored_copy.inc`, `docs/help/terrain-mirror.md`.
+- Custom terrain: `src/terrain_stamp.cpp`, `apps/editor/core/stamps.inc`, `views_stamps.inc`.
+- Symmetry copies: `src/symmetry_copies.cpp`, `apps/editor/core/views_symmetry_copies.inc`,
+  `docs/help/symmetry-copies.md`, `docs/superpowers/specs/2026-11-23-symmetry-rotation-design.md`.
+- Ramps and bridges: `src/ramps.cpp`, `src/bridges.cpp`, `src/passages.cpp`, `src/data/ramp_kits.inc`,
+  `src/data/bridge_kits.inc`, `apps/editor/core/views_passages.inc`.
+- Creep, fog and overlays: `src/creep.cpp`, `apps/editor/core/creep_layer.inc`, `fog_layer.inc`,
+  `terrain_flags_layer.inc`, `protected_layer.inc`.
+- Older docs: `docs/dev/isom-terrain-plan.md`, `docs/dev/solid-terrain-brush.md`.
+
+Other files of this area:
+
+- `src/data/terrain_shares.inc`: the average share of each ISOM terrain in Blizzard maps, for the generator (generated).
+
+## 7. Tests
+
+- `tools/tests/isomterrain_test.cpp` (10 StarEdit reference brush and resize tests), `isom_test.cpp` (all maps: store
+  without edits keeps data, valid diamonds, tiles made again from the ISOM, random paints), `editor_test.cpp`.
+- `tools/tests/gen_test.cpp`: valid ISOM for every tileset, 256 x 256 in under 1.5 s, non-square maps, 0.5 features,
+  determinism, shares, exact symmetry, `Editor::generateMap`. `new_map_test.cpp`: the new map's sections and sizes.
+- `tools/tests/ramp_test.cpp`, `bridge_test.cpp`: example ramps and bridges are found again.
+- `tools/tests/creep_test.cpp` (Hatchery 200 tiles, Colony 196, carriers, edge frames, variants about 4 percent),
+  `terrain_mirror_test.cpp`, `symmetry_copies_test.cpp`, `symmetry_editor_test.cpp`, `terrain_render_test.cpp`.
+- Snapshot cases (`tools/sdl_snapshots.py`): `map-terrain-brush`, `map-terrain-brush-sizes`, `map-brush-diamond-height`,
+  `map-terrain-select-*`, `map-terrain-paste*`, `map-terrain-mask*`, `map-protect-terrain`, `map-terrain-rect*`,
+  `map-solid-brush`, `map-solid-size3`, `map-solid-mirror`, `map-rect-variants*`, `map-terrain-kind-keys`,
+  `map-custom-terrain`, `map-rect-copy-stamp`, `map-terrain-mirror`, `map-terrain-turns`, `map-symmetry-menu`,
+  `map-symmetry-strip`, `map-creep`, `map-terrain-fog`, `map-view-fog`, `map-terrain-flags-*`, `map-terrain-off-map`,
+  `cmbw-solid-brush`, `cmbw-rect-variants`.
+
+## 8. Open questions
+
+- The Alt+click pipette and the Ctrl+click eyedropper both pick the terrain under the mouse in `map_input.inc`. Both
+  work in the code. Whether Ctrl+click stays is a product decision.
+- The Replace tool (`TReplace`) is in the tool enum and `Editor::replaceTerrain` exists, but no strip button uses it.
+  Whether it is a user feature is not clear.
+- `docs/dev/isom-terrain-plan.md` still has measured numbers from 2026-10-17. They are history, not rules.

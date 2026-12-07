@@ -265,6 +265,12 @@ EUD Editor 2 and 3 are MIT licensed (LeeJungHun); `NOTICE.md` has the credits.
 The principles for the product, the UI and the text (game data, no desync, speed, undo, the control kit, ASD-STE100)
 are in `docs/dev/PRINCIPLES.md`. Read them before a change. The rules here are for the code only.
 
+**Specs.** `docs/spec/` has a spec for each area of the program, with numbered rules and a code map. Check a
+change against the specs of the files that it touches. A change that breaks a rule fixes the change or changes the
+rule in the same commit, with the reason. `python -I tools/spec_check.py --changed` lists the specs for the files of a
+change; with no argument it checks that each rule number is used once and that each source file is in a spec's code
+map (CI runs it). A new source file goes into the code map of its area.
+
 **Triggers.** The block library is data (`src/data/trigger_blocks.inc`); a block's code is generated in
 `src/triggers.cpp`.
 
@@ -295,8 +301,9 @@ token starts. The environment variable `STARDRAFT_ISSUES_TOKEN` also gives one, 
 
 - **Crash reports** (`apps/editor/shell_sdl_win.inc` and `core/releases.inc`; the crash handler and the sending in `apps/common/crash_report.h`): a crash writes `crash.dmp` and `report.txt` (version, commit, Windows,
   video card, the exception, the stack, the last log lines) into `%LOCALAPPDATA%\StarDraft\crashes\<time>\` and
-  sends the report at once, with no user action: an issue with the label `crash`, or a comment on the open issue for
-  the same place. Reports that could not go are sent at the next start. `StarDraft 2.exe --crash-test` crashes on
+  sends it as Program options > Updates > Crash reports says: Ask (the default value) asks at the next start, Send
+  sends it at once (an issue with the label `crash`, or a comment on the open issue for the same place), and Do not
+  send keeps it on disk only. Reports that could not go are sent at the next start. `StarDraft 2.exe --crash-test` crashes on
   purpose (a test run: the report stays on disk; `--crash-test stack`: with a stack overflow, the report is written by
   a thread of its own); `--check crashes` prints the reports and what the next start does
   with them. On macOS, Linux and the BSDs a signal handler (`apps/common/crash_posix.cpp`) writes `report.txt` only (no

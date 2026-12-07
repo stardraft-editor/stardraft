@@ -1,0 +1,576 @@
+# Shell: the program's frame
+
+The shell is everything around the map and the editors: the window layout, the rail, the menus, the commands, the
+document tabs, the top bar, the start page and the New page, Program options, themes, languages, help, tips, the status
+bar, the Log, message boxes, keyboard focus, the About window and the start. The rule prefix is SHL.
+
+Related documents: `docs/dev/PRINCIPLES.md` (UI and Text), `docs/dev/PATTERNS.md`, `docs/dev/CONTROLS.md`,
+`docs/dev/DEVELOPING.md` (Settings). Where this spec and CONTROLS.md do not agree, the code decided (see Open
+questions).
+
+## Purpose and users
+
+The shell lets a user reach every part of StarDraft 2 in the same way: one window, one menu bar, one rail, one set of
+keys. A user who knows one workspace knows how to move to the others.
+
+- **Melee mappers and UMS scenario mappers** need a frame that stays out of their way: a classic map has only the
+  workspaces that it needs, and no EUD controls.
+- **EUD mappers** need the project workspaces (Data, Triggers, Assets, Project, AI Scripts) one step away, and Build in
+  the top bar.
+- **New users** need a start page that says what to do first, and help in its place.
+- **Users of other languages** need the program in their language (seven translations).
+- **Developers and testers** need the frame to run with no window, no sound and no change to the user's settings.
+
+## Behavior
+
+### Window layout
+
+SHL-1: The main window has these parts from top to bottom: the menu bar, the top bar, the document tabs, the work area
+(the rail at the left and the workspace), the Log, and the status bar.
+
+SHL-2: The top bar is 40 px high and the document tabs are 30 px high, at 100 % scale. The rail is 64 px wide.
+
+SHL-3: `computeLayout` (`apps/editor/core/layout.inc`) gives the place and the visible state of each pane. It is a pure
+function of the window size, the dock state and the sizes that the host measured. It makes no window call.
+
+SHL-4: In the Map workspace, the map is between two side columns. Each mode's panel is docked to the left or to the
+right. Panels on the same side are tabs. The minimap is at the top of its column. A side with nothing on it takes no
+room.
+
+SHL-5: A mode's panel can be in a window of its own (View > Floating palettes). Its side then shows another of its
+tabs' lists, or takes no room when no tab is left.
+
+SHL-6: A side column is from 200 to 640 px wide (96-dpi pixels). The left edge, the right edge and the minimap's bottom
+edge are splitters that the user drags.
+
+SHL-7: The minimap is as high as the map's shape asks, at most half of the column. A dragged height is from 40 px to
+three quarters of the column. The minimap letterboxes the map.
+
+SHL-8: The closed Log is a 24 px bar. The open Log has the height that the user dragged (80 to 1200 px, 96-dpi); the
+workspace keeps at least 200 px.
+
+SHL-9: The widths of the sides, the minimap, the Log, the dock sides and the tab order are kept in the settings file
+(`Layout/...`, `apps/editor/core/dock_prefs.inc`) and read at the start.
+
+SHL-10: View > Map only (F11) shows only the map in the whole window, with the menus hidden. Esc or F11 shows the rest
+again. It ends when the user goes to another workspace or tab.
+
+### The rail
+
+SHL-11: The rail shows the workspaces of the active tab, top down, in one fixed order: Map, Data (the classic map's
+unit, upgrade and tech settings), Data (the project's workspace), Triggers, Classic (the map's own triggers, when a
+project's map has them), Briefing, Assets, Properties, Project, AI Scripts. Help is the last item, at the bottom.
+
+SHL-12: An item that the tab's mode does not have is left out (`railItems`, `apps/editor/core/views_rail.inc`). A
+classic map has no Data workspace, no Project and no AI Scripts. Map data is for a classic map only, also when a
+project's map has these settings.
+
+SHL-13: With no map open, or while the start page or the New page covers the Map workspace, the rail has only Help.
+
+SHL-14: Ctrl+1 to Ctrl+9 open the first nine items of the rail in their order. The item's tooltip and View >
+Workspaces show the key. AI Scripts is the last item, so that the other items keep their numbers.
+
+SHL-15: The item of the page that shows is on: `kSel`, the accent, and a 3 px accent bar at the left. The Players page
+shows Properties as on. A map page's item has a changed dot while its page has changes that are not applied.
+
+SHL-16: A click on an item runs its command. A click does not give the item the keyboard focus.
+
+SHL-17: Tab goes through the items top down. Up and Down move between them, Enter and Space open the item.
+
+### Commands and modes
+
+SHL-18: Each action has a command id (`apps/editor/core/ids.inc`). The menu, the shortcut, the top bar and the rail run
+the same id through `command()`, and the core's path (`commandPortable`) runs first.
+
+SHL-19: The commands that are data (the Map workspace's: `gCommands`) run through the command table. The menu bar
+takes their labels and shortcuts from the table.
+
+SHL-20: A map opened by itself is a classic map. A project is in project mode. Build, the project's folder, scripts,
+music, dot images, project settings, the Data, Triggers, Project and AI Scripts workspaces, the trigger code pane and
+the Data views are project commands: they are gray in a classic map.
+
+SHL-21: Map data is a classic-map command. The classic triggers page is there in a classic map, and in a project only
+when its map has classic triggers.
+
+SHL-22: A shortcut for a command that is not in the tab's mode gives a status message that says what to do: in a
+classic map, "File > Project > Make this map a project makes one".
+
+SHL-23: A command that cannot run now is gray, not hidden. Hidden items are only those that a build, an installed mod
+or an unlocked extra gives (SHL-31, SHL-79).
+
+SHL-24: A command that acts on a map does nothing when no map is open (a page tab), also from a shortcut or from the top
+bar.
+
+SHL-25: Cut, Copy, Paste, Duplicate, Delete, Select all, Rename location, the quick picker and the player keys act on
+the map only in the Map workspace. Data, Map data, Triggers, AI Scripts and Briefing each take the subset that they
+have; elsewhere these commands are gray.
+
+SHL-26: While the active mode's layer is hidden (View > Modes), the Edit commands of the map are refused with a
+message.
+
+SHL-27: While a build runs, Build is gray. While a simulation bar shows, the commands that change the map are gray
+(`simLocksCommand`, `apps/editor/sdl_menus.inc`).
+
+SHL-28: A command in a recent list whose file is not there gives the message "<path> is gone; removed from the list" and
+removes the entry.
+
+### Menus
+
+SHL-29: The menu bar is the menu model (`buildMenuModel`, `apps/editor/core/menu_model.inc`), shown by the kit's menu
+bar. On macOS it is the system's menu bar (`apps/editor/sdl_native_menus.inc`, `apps/editor/mac_menus.mm`).
+
+SHL-30: The menus are File, Edit, View, Mode, Tools, Options and Help, in this order. There is no Scenario menu: the map
+pages are rail items.
+
+SHL-31: These items are in the menu only when their condition holds: the Cosmonarchy items when the mod is installed;
+File > Collaborative editing when `collabUi()` is true (SHL-79); Tools > Simulation in a build with
+`STARDRAFT_SIMULATION`; View > Control kit in a debug build; the Ramp and bridge tools not in a public build.
+
+SHL-32: Every menu item has an access key (`&`), and its shortcut after a tab. A menu item whose command has no key of
+its own gets a two-key shortcut when it is in the table of `assignMenuSequences`: Ctrl+K for View, Ctrl+J for Options,
+Ctrl+Shift+K for File, Tools and Help, Ctrl+Shift+L for View > Modes and View > Floating palettes.
+
+SHL-33: After the first key of a two-key shortcut, the status message says "press the second key (Esc: none)". Esc ends
+the wait. A key with no command gives the message "no command has that second key".
+
+SHL-34: On macOS, Ctrl in a shortcut is Cmd, and the shortcut texts show the Mac symbols. View > Log has no key there
+(Cmd+M is the system's).
+
+SHL-35: Options > Program options is Ctrl+, and is the last item of the Options menu.
+
+SHL-36: File > New has Classic map, EUD project, Start page (Ctrl+N) and, when the mod is installed, Cosmonarchy map
+first. Ctrl+N shows the start page. Ctrl+Shift+N (File > Project > New EUD project) opens the settings of a new EUD
+project.
+
+SHL-37: File > Recent maps and Recent projects show the newest 15 entries, with the keys 1 to 9 and 0. The program keeps
+50 of each. An empty list shows "None".
+
+SHL-38: The menus are made again after a state change, only when no menu is open. Undo, Redo and Paste follow the
+edits: their gray state changes the menus.
+
+SHL-39: A context menu is a popup of kit items made through `sdlPopupMenu`. It ends with "Report feedback on <the
+thing>…". A right click that no view takes, in a dialog or a pop-out, opens a menu with only that item. A text field has
+its own menu and gets none.
+
+SHL-40: View > Find a command (Ctrl+P) lists each item of the menu bar and the on-or-off options of Program options.
+It finds by name, by menu or by key. Enter runs the item as its menu item does. An item that cannot run is gray.
+
+SHL-41: The Options menu has one submenu for each kind (Units, Doodads, Sprites, Locations) with the same items in the
+same words. A rule that does not change for a kind is a gray item that shows its value and the reason.
+
+### Document tabs
+
+SHL-42: Each open map or project is a tab with its own editor, undo history, camera, selection and palette state. The
+tab remembers its workspace and comes back to it.
+
+SHL-43: A tab title is the file name, "Untitled" or "Untitled N", or the project's name. A project has "(project)" after
+it, a classic map "(map)", a protected map "(protected map, view only)". An unsaved tab shows a dot in place of its x.
+
+SHL-44: A tab is from 90 to 260 px wide. Tabs that are wider than the strip scroll sideways with the wheel. A newly
+active tab and a tab that the keyboard reached scroll into view.
+
+SHL-45: The + after the last tab runs File > New (the start page). The x or the middle button closes a tab.
+
+SHL-46: A press on a tab activates it. A drag of more than 4 px moves the tab, and it takes the place of each tab that it
+passes. The status message says "Moved the tab …".
+
+SHL-47: Ctrl+Tab and Ctrl+Shift+Tab go to the next tab and to the one before, round at the ends. On macOS, a swipe of two
+fingers on the strip does the same (Cmd+` too).
+
+SHL-48: A map or a project that is open already opens no second tab. Its tab is activated, and the status message says
+that it is open already.
+
+SHL-49: A project opens in a tab of its own, also when its map is open by itself.
+
+SHL-50: A file that opens from the start page, or while the active tab is an untouched blank map or a project that
+nobody worked in, takes the place of that tab. A file that opens in other cases gets a new tab.
+
+SHL-51: Files dropped on the window open when they are maps (.scm, .scx, .chk), project files (.stardraft, .eds) or
+folders. For any other file the status bar says "Did not open <name>: the file is not a map (.scm, .scx, .chk) or a
+project".
+
+SHL-52: Closing a tab that holds work asks "Save", "Do not save" or "Cancel". Work is a changed map, an unsaved project
+with a changed map, triggers, data or more than one script, or a map page with changes that are not applied. A page tab
+holds no work.
+
+SHL-53: Ending the program asks the save question of each tab with work, the active tab first. Cancel in any question
+cancels the end and closes no tab.
+
+SHL-54: When the last tab closes, the start page shows and the closed map's status text goes.
+
+SHL-55: A new project that is not saved yet has its folder under the unsaved root, in a folder named `<process
+id>-<time>`. Closing it with no work deletes the folder. The folders of programs that no longer run go when `newUntitledProject` runs
+(only the start option `--untitled` runs it). A test run leaves them.
+
+SHL-56: A tab of a collaborative session has a dot before its title: green while others are in the session, gray while
+none is.
+
+### Top bar
+
+SHL-57: The top bar has these icon buttons, in groups: New project, Open, Save | Undo, Redo | Cut, Copy, Paste | Delete |
+Quick search | Overlays. Each has a tooltip with its key. An icon is gray when its menu item is gray.
+
+SHL-58: The modes' control (Terrain, Units, Doodads, Sprites, Locations) is in the top bar only in the Map workspace.
+The turn and mirror buttons show after it only while something is on the cursor to place, and when there is room.
+
+SHL-59: In a project, Build (icon and name) follows the modes after a divider. While a build runs it says "Building" and
+is gray.
+
+SHL-60: Debug mode is a toggle beside Build. It turns the Debug build and the Trace build of the project on or off
+together, and saves the project.
+
+SHL-61: Report feedback is always at the right end. Update shows before it only while a release that is newer than this
+build is known. Invite (or Session, in a session) shows before Update when `collabUi()` is true or a session is open.
+
+SHL-62: Tab goes through the top bar in this order: the icons, the modes, Build, Debug mode, Update, Report feedback.
+
+SHL-63: In a session, the others show as colored circles with their initials (at most 5, then "+N"). A click follows
+that person's view; a second click stops it.
+
+### Start page and New page
+
+SHL-64: The start page shows in the Map workspace while no map is open. File > New and the + show it over an open map
+until a card, Esc, another tab, or an open that replaces it.
+
+SHL-65: The start page has these cards: Classic map, EUD project, Campaign project and Mod project. Campaign project and
+Mod project are gray with the mark "Coming later". When the Cosmonarchy BW mod is installed, the Cosmonarchy map card is
+first and takes the place of Mod project.
+
+SHL-66: Without the game's files, the cards that make maps are gray, and their tooltip says to select the StarCraft
+folder first. A banner at the top says that StarCraft was not found, with Browse (the folder picker) and, when the host
+gives it, Load mod.
+
+SHL-67: "Recent" is one list of the recent projects and maps, sorted by the file's date, newest first. An entry whose file
+is not there shows "Not found" in the warning color and sorts last. The dates are read when the lists change and at most
+each 5 s.
+
+SHL-68: The list has two views, List and Grid, with the choice kept in the settings. The grid shows a picture of each map
+(made on a worker thread, kept on disk) or its icon. A row's tooltip gives its path.
+
+SHL-69: A click on a recent row opens it. Its right-click menu has Open, Show in folder and Remove from the list. A remove
+button shows on the row under the mouse, and always on a row that is not found.
+
+SHL-70: The page has Open… for a file that is not in the list, and Join session… only when `collabUi()` is true.
+
+SHL-71: Under the list the page shows the alpha notice (back up your maps and projects; right-click anything to report
+feedback). At the bottom it has Join Discord (a button in Discord's color), a stardraft.app link and a Report feedback
+link.
+
+SHL-72: Left and Right move between the cards, and Enter and Space open the card. Tab goes through Browse (when shown),
+the cards and the list. Down and Up move in the list.
+
+SHL-73: A card opens the New page for its kind. The New page shows in the Map workspace until Create or Cancel (or Esc).
+Its tab is "New classic map", "New EUD project" or "New Cosmonarchy map".
+
+SHL-74: The New page has the columns Project (an EUD project only: name, location, output file), Terrain (tileset, size,
+start terrain) and Start (Blank, Generate, and for an EUD project Import an existing map). A footer that does not scroll
+has Create and Cancel.
+
+SHL-75: Create is off while the choices have a problem. The problem shows under the fields, and the tooltip of Create
+gives it. Create makes the map, or the project folder around it, in the same tab.
+
+SHL-76: While the New page or the start page over a map covers the Map workspace, the rail's workspace items and the map
+commands are gray.
+
+SHL-77: The recent lists (`RecentMaps`, `RecentProjects`) and the working folder are kept in the settings file. Test
+runs read and write none of them.
+
+### Public builds and hidden extras
+
+SHL-78: A build is public when CI gives it a version name (`STARDRAFT_PUBLIC_BUILD`). Public builds hide the tools that
+wait for a review (the ramp and bridge tools), and have no Collaboration tab in Program options.
+
+SHL-79: Immersive mode and the entry points of collaborative editing are hidden in a public build until the About
+window's extra is unlocked (`collabUi()`, `apps/editor/core/fun_mode.inc`). An invite link opens a session in every
+build.
+
+### About window
+
+SHL-80: Help > About StarDraft 2 opens a window of 600 x 668 px (100 %) with the logo, the version, the build time and
+kind (release or debug), the thanks (with links to the projects and people), the Blizzard notice, the GitHub and Discord
+links, and Close. Close, Esc and Enter close it.
+
+SHL-81: The 20th click on the logo while Immersive mode is locked unlocks Immersive mode and turns it on. The logo
+squashes and springs back, bits fly out with a sound, and "Immersive mode unlocked" shows for 2 s. The clicks count
+only while the mode is locked, and the unlock is kept in the settings.
+
+SHL-82: Program options > Appearance > Immersive mode is disabled and says "Locked" before the unlock. A build with
+`STARDRAFT_IMMERSIVE` off has no such option.
+
+### Program options
+
+SHL-83: The Program options window shows one tab at a time, in this order: General, Appearance, Mouse and keyboard, Map,
+Overlays, Plugins, Collaboration (not in a public build), Folders, Updates. The Plugins tab is in every build (there is no
+`STARDRAFT_PLUGINS` option in the code). On macOS it is a Settings window with toolbar
+tabs and no footer.
+
+SHL-84: A change applies at once, through the command that the menu uses. The window has no OK and no Cancel. Close
+(Primary), Esc and Enter close it. Ctrl+Tab and Ctrl+Shift+Tab change the tab.
+
+SHL-85: General has Start (Open the last project on start, Open the last session's tabs on start; both off by default),
+Maps (the system's default program for .scm and .scx), Language and sound, and Reset.
+
+SHL-86: A language choice applies at the next start. The program asks "Restart now" or "Do not restart"; Restart now
+writes the open maps and projects to the setting `Reopen` and starts again with `--restart <process id>`. The new
+program waits up to 15 s for the old one to end, then opens them.
+
+SHL-87: The language list is Automatic, English, 한국어, Español, Русский, 简体中文, Français, Português (Brasil) and
+Deutsch, each in its own language. A language with no translation table is not offered.
+
+SHL-88: Volume is a slider from 0 to 100 %. It applies to every sound that StarDraft plays.
+
+SHL-89: Reset asks first. It removes every setting but `RecentMaps` and `RecentProjects`, makes this run save nothing
+more, and restarts with the default values. Maps and projects stay.
+
+SHL-90: Appearance has Theme (Dark | Light; with Automatic on macOS and Linux), Accent color (eight swatches, and
+Automatic on macOS and Linux), Unit icons, Immersive mode, Status bar (key hints), Graphics (the driver: Automatic,
+Direct3D 12, Vulkan, Software; Windows) and Diagnostics (frames a second and memory in the status bar).
+
+SHL-91: Mouse has the choice of what holding the middle button does (scroll, or drag the map). Keyboard says that the
+shortcuts cannot be changed yet.
+
+SHL-92: Map has Smooth zoom and Smooth pan, Unit names, Map unit limit (one number for standard maps and one for EUD
+projects) and Ask about missing start locations.
+
+SHL-93: Folders has the working folder (where new projects go; default `Documents/StarDraft`; Browse and Default) and
+the StarCraft folder. A new StarCraft folder is used after a restart.
+
+SHL-94: Updates has Look for updates, Daily alpha builds, Check now and Crash reports (Ask, Send, Do not send).
+
+### Settings
+
+SHL-95: The settings are in one file (`stardraft::Settings`, JSON). `STARDRAFT_SETTINGS` or `--settings` gives another
+file. On Windows a value that the file does not have is read from the registry (read only).
+
+SHL-96: The menu options are kept as `Settings/<name>` and saved after each command, only the values that changed
+(`apps/editor/core/app_settings.inc`). The table is read at the start.
+
+SHL-97: A new setting has a default value that gives the old behavior.
+
+### Themes and colors
+
+SHL-98: The theme is Dark (default on Windows) or Light, with one of eight accent colors. On macOS and Linux the system's
+theme and accent are the default, except in a test run.
+
+SHL-99: All colors come from the tokens (`apps/editor/core/colors.inc`). `setThemeColors` (`apps/editor/theme.inc`) gives
+each token a value for the theme and the accent. A color that is not a token has a value for each theme, or is a picture
+of the game.
+
+SHL-100: Every accent has the lightness of the default blue (OKLCH). The accent tokens, the selection, the chips and the
+text on the accent come from the accent's hue. The default blue keeps its own values.
+
+SHL-101: A theme or accent change paints every window again, the kit's tokens and the Windows controls' themes too.
+The choice is kept in the settings (`LightTheme`, `Accent`, and the Automatic flags).
+
+SHL-102: A panel that does not have the focus paints gray for the accent (`MutedAccent`): only the panel with the focus
+has the accent.
+
+SHL-103: Pictures of the game (the briefing preview, game text with its color codes, image and weapon previews, the
+button card) stay dark in both themes.
+
+### Languages and texts
+
+SHL-104: `tr()` returns the translation of an English text in the language in use, or the text itself when the language is
+English or the text is not in the table. A file name or a map's name is never translated.
+
+SHL-105: The program has seven translations: Korean, Spanish, Russian, Chinese (simplified), French, Portuguese (Brazil)
+and German. English is the source language.
+
+SHL-106: A translation is a line `ENGLISH<TAB>TRANSLATION` in `apps/editor/res/lang/<code>.tsv`. The English column is the
+exact text of the call site. `tools/ui_lang_gen.py` makes `apps/editor/res/lang/<code>.cpp` from it, and the .cpp files are
+in the repository.
+
+SHL-107: CI runs `tools/ui_lang_gen.py` and fails when the generated files differ from the committed ones, and runs
+`tools/ui_text_lint.py`. An accepted exception of the lint is a line with its reason in
+`tools/ui_text_lint_baseline.txt`.
+
+SHL-108: A text that users see follows the rules of PRINCIPLES.md, "Text". The lint reads `apps/editor/main_sdl.cpp`,
+the editor's `.inc` files, the checker messages, the block texts, `README.md` and `docs/user/CHANGELOG.md`. It does not
+read the kit gallery, the mod tools, log lines and the theme names.
+
+### Help
+
+SHL-109: The help pages are `docs/help/*.md`. `tools/help_build.py` checks them and builds them into the program, so that
+help works with no network. The same pages are on GitHub Pages. A broken link stops the build.
+
+SHL-110: Each page but the index ends with "Sources and credits". Each field of the eight .dat files has a heading with
+the id that F1 opens.
+
+SHL-111: Help > Documentation opens the index. F1 opens the page of what has the focus (in the Data workspace, the field).
+With a tab open, the pages show in the Help workspace. Without a tab, they show in the help window.
+
+SHL-112: The help view has a search box (it finds sections), a list of pages, Back and Forward (Alt+Left, Alt+Right),
+Send feedback about this page, Open in the browser and Close. A link to a help page opens in the view. Any other link
+opens in the browser.
+
+SHL-113: "Send feedback about this page" opens Report feedback with the page named ("Help page: <title>"). A build with no
+help pages opens the page on the web.
+
+### Tooltips, status bar and Log
+
+SHL-114: A tooltip shows after 500 ms with the mouse on a part that has one. When a tooltip was shown less than 500 ms
+before, the next one shows after a tenth of the wait. It stays while the text under the mouse is the same, and goes when
+the text changes, on a press, a wheel turn or a key, and when the mouse leaves. It goes after ten times the wait.
+
+SHL-115: A tooltip wraps at 360 px. Shortcuts in it show as the system shows them.
+
+SHL-116: The status bar is flat (`kPanel`, a hairline on top and between the parts). The map's parts (mode and tool, mouse
+place, zoom, selection, count) show only in the Map workspace with a map shown. Key hints show in the room that is left,
+when Program options > Status bar is on. The corner has 16 px for the size grip.
+
+SHL-117: The latest message shows in the Log's bar. The status bar does not repeat it while the Log's bar is in the window.
+A collaborative session has a part at the right of the status bar, green while others are in it.
+
+SHL-118: The Log shows each status message and each build output line with its time, newest last. A message equal to the
+one before is not added again, but an error always is. The Log opens by itself on an error and counts the errors in its
+bar. At 400 000 characters the newest half stays.
+
+SHL-119: A click on the Log's bar opens or closes the Log. View > Log is Ctrl+M (not on macOS). The top edge of the open
+Log changes its height.
+
+### Message boxes, floating cards and keyboard
+
+SHL-120: A message box has an icon at the left (Error, Warning, Question, Info), the text wrapped at 420 px, and buttons at
+the bottom right named by their actions. Enter and Space press the button with the focus (first: the default), Escape
+presses the cancel button, and the letter after "&" presses a button.
+
+SHL-121: A core view asks through `shellAskYesNo`, `shellErrorBox` and `shellAskSaveChanges`. Only the host calls
+`msgbox::ask`.
+
+SHL-122: A floating card (Overlays, Symmetry options, Mining simulation, Measure area) is a child of the main window over
+the map. Its header has the title and a close button, and moves the card inside the map's area. Esc closes it. It does not
+dock and keeps its place while the program runs.
+
+SHL-123: Tab and Shift+Tab go through each part that a click uses, in the order of the screen: the menu bar, the top bar,
+the document tabs, the rail, the left side bar from the top down, the map, the right side bar, the Log's bar. Enter and
+Space press the part. The arrow keys move in a strip or a list. Esc gives the keyboard back to the map.
+
+SHL-124: A part that a view paints itself shows the keyboard focus with a 2 px accent outline. The outline shows only after
+a key moved the focus, not after a click (`apps/editor/core/item_focus.inc`).
+
+### Start of the program
+
+SHL-125: At the start, the program opens in this order: an invite link or a file from the command line; after an update or a
+restart, the files of `Reopen`; the last session's tabs (when on); the last project (when on). Otherwise the start page
+shows.
+
+SHL-126: A second program with a map or project gives it to the first one through the single-instance channel and ends. An
+invite link comes alone: any other argument with it ends the program with code 2.
+
+SHL-127: The start steps record their time (`startMark`) for the `perf:` output. Only the start records them.
+
+## Invariants
+
+- SHL-I1: Each size comes from the kit's scale and each color from a token. No fixed pixels and no fixed color in a control.
+- SHL-I2: Every command is in the menu bar, also when a button or a shortcut runs it (PRINCIPLES.md).
+- SHL-I3: A command that cannot run is gray with a reason, not hidden (the exceptions are in SHL-23).
+- SHL-I4: The core (`apps/editor/core`) has no Win32 header. `editor_core_check` compiles it without one.
+- SHL-I5: A test run never takes the focus, never plays sound, and never reads or writes the user's settings, recent files
+  or panes (SVC section "Harness").
+- SHL-I6: The English text of a call site is the key of its translation. A changed English text needs a changed row in each
+  .tsv, or the text shows in English.
+- SHL-I7: A text that users see follows ASD-STE100 and the rules of PRINCIPLES.md; a new violation fails CI.
+- SHL-I8: Closing, ending and replacing a tab never loses work without the save question, except an unsaved project with no
+  work.
+- SHL-I9: A setting has one place only (menu or Program options, not both), and its default value keeps the old behavior.
+- SHL-I10: Every text token has a contrast of at least 4.5:1 to its ground in both themes and with every accent
+  (CONTROLS.md; `contrast()` in `apps/editor/theme.inc`).
+
+## Deliberate tradeoffs
+
+- **One fixed rail order.** The order is the same for classic maps and projects, so that each item keeps its Ctrl+number.
+  AI Scripts is the last item so that it takes no number from the others.
+- **A language applies after a restart.** The texts are made at the start. The cost is one restart. The program asks and
+  reopens the open files.
+- **Program options apply at once.** There is no OK and no Cancel. This differs from the value pop-outs (PRINCIPLES.md,
+  "Edit values in pop-outs"), because each option has its own command, and the command table and the tests need the same
+  path.
+- **Shortcuts cannot be changed yet.** The window says so. The two-key shortcuts of the menus (Ctrl+K and others) give a
+  key to every item without a key of its own.
+- **The cards are on the start page.** The New page has only the settings of one kind. This saves a screen between "New"
+  and the settings.
+- **Hidden extras.** Immersive mode and collaborative editing show only after the About window's 20 clicks in a public
+  build. This keeps the program simple for all other users and lets a tester use them.
+- **A review gate for new tools.** The ramp and bridge tools are only in builds that are not public, until they are
+  reviewed.
+- **The Log's bar shows the status message.** The status bar does not repeat it. The Log is the one place for messages.
+- **One translation unit.** `apps/editor/main_sdl.cpp` includes the editor's `.inc` files into one unit. It is not split,
+  because the parts share internal functions and state (DEVELOPING.md, "CI").
+
+## Non-goals
+
+- Shortcuts that the user changes (a note says "Soon").
+- More themes than Dark and Light, or colors that the user picks outside the eight accents and the system's.
+- A live change of language with no restart.
+- A plugin system with its own interface (the plugin system is parked; the Plugins tab is for mods that are built in).
+- Window layouts that the user names and saves.
+
+## Code map
+
+| Part | Files |
+| --- | --- |
+| Layout, docks | `apps/editor/core/layout.inc`, `apps/editor/core/dock_prefs.inc`, `apps/editor/sdl_dock.inc`, `apps/editor/sdl_main_view.inc` |
+| Rail | `apps/editor/core/views_rail.inc` |
+| Commands, ids, modes | `apps/editor/core/ids.inc`, `apps/editor/core/commands_core.inc`, `apps/editor/core/documents.inc`, `apps/editor/core/map_edit_commands.inc` (the keys), `include/stardraft/commands.h` |
+| Menus | `apps/editor/core/menu_model.inc`, `apps/editor/sdl_menus.inc`, `apps/editor/sdl_native_menus.inc`, `apps/editor/mac_menus.mm` |
+| Document tabs | `apps/editor/core/views_tabs.inc`, `apps/editor/core/documents.inc` |
+| Top bar | `apps/editor/core/views_topbar.inc` |
+| Start page | `apps/editor/core/views_start.inc`, `apps/editor/sdl_start.inc`, `apps/editor/core/recent.inc`, `apps/editor/sdl_recent_previews.inc` |
+| New page | `apps/editor/core/views_new_page.inc`, `apps/editor/core/views_new_page_paint.inc`, `apps/editor/sdl_new_page.inc` |
+| Program options | `apps/editor/core/views_options.inc`, `apps/editor/sdl_options.inc`, `apps/editor/core/app_settings.inc`, `apps/editor/core/prefs.inc`, `include/stardraft/settings.h` |
+| Themes, colors | `apps/editor/theme.inc`, `apps/editor/core/colors.inc` |
+| Languages, text rules | `apps/editor/core/tr.h`, `apps/editor/ui_lang.h`, `apps/editor/res/lang/*.tsv`, `tools/ui_lang_gen.py`, `tools/ui_text_lint.py` |
+| Help | `apps/editor/core/views_help.inc`, `apps/editor/sdl_help.inc`, `include/stardraft/help.h`, `tools/help_build.py`, `docs/help/` |
+| Tips, status, Log, boxes, cards, focus | `apps/editor/core/views_tip.inc`, `apps/editor/sdl_tips.inc`, `apps/editor/core/views_status.inc`, `apps/editor/core/views_log.inc`, `apps/editor/core/views_message_box.inc`, `apps/editor/sdl_floating_card.inc`, `apps/editor/core/item_focus.inc` |
+| About | `apps/editor/core/views_about.inc`, `apps/editor/core/fun_mode.inc` |
+| Start | `apps/editor/core/startup.inc`, `apps/editor/main_sdl.cpp` |
+
+Other files of this area:
+
+- `apps/editor/core/core.inc`: the portable core: includes every core file in order.
+- `apps/editor/core/title.inc`: the window's title and the rail's state for the open tab.
+- `apps/editor/core/views_changelog.inc`: the release notes window.
+- `apps/editor/core/views_kit_gallery.inc`: View > Control kit, the gallery of every control.
+- `apps/editor/core/views_list_pick.inc`: the searchable list picker.
+- `apps/editor/core/views_number_prompt.inc`: the number form.
+- `apps/editor/core/views_text_prompt.inc`: the text prompt.
+- `apps/editor/core/views_stub.inc`: the placeholder pages for the Triggers, Assets and Project windows.
+- `apps/editor/core/html_view.cpp`: the HTML view (litehtml on the program's Canvas): help and release notes.
+- `apps/editor/core/html_view.h`: its header.
+- `apps/editor/shell.h`: the host seam: what the editor's code asks of the window system.
+- `apps/editor/sdl_bar_frame.inc`: a view with a kit scroll bar.
+- `apps/editor/sdl_pending.inc`: the core's functions whose surface is still Win32 only.
+- `apps/editor/sdl_window.inc`: the main window as a document window of the system.
+- `apps/editor/sdl_dist.inc`: what an opened map gives the system (recent documents, Quick Look).
+- `src/commands.cpp`: the program's commands as data: id, label, menu place, shortcut, enabled and checked state.
+- `apps/common/file_types.h`: the file types that open with the program.
+- `apps/common/instance.h`: one program for all maps (a named pipe or a socket file).
+- `apps/common/build_stamp.cpp`: the build's commit.
+- `apps/editor/build_time.cpp`: when the editor was built (title, About, reports).
+
+## Tests
+
+- Without game data: `commands_test` (the command table), `settings_test` (the settings file), `help_test` (the help pages),
+  `platform_test` (the self-update parts), `tools/ui_text_lint.py`, `tools/ui_lang_gen.py` (CI checks that its output is
+  committed), `tools/help_build.py`.
+- Snapshot cases (`tools/sdl_snapshots.py`): `start`, `start-noinstall`, `start-noinstall-nodata`,
+  `start-noinstall-pick`, `start-noinstall-keys`, `start-scale2`, `start-trackpad-scroll`, `start-menubar`,
+  `cmbw-start-card`, `map-start-over-map`, `newpage-classic`, `newpage-eud`, `newpage-create`, `newpage-noback`,
+  `project-newpage-esc`, `project-newpage-locked`, `dialog-options`, `dialog-options-light`,
+  `dialog-options-tab-<name>`, `map-options-cycle`, `map-options-ctrltab`, `dialog-about`, `dialog-tip`,
+  `dialog-message`, `dialog-error`, `dialog-prompt`, `dialog-listpick`, `map-tabs`, `map-tab-focus`, `map-tab-press`,
+  `map-message-tab`, `map-key-rail`, `map-find-command`, `map-find-command-list`, `map-log`, `map-quit-tabs`,
+  `project-close-*`, `help-index`, `help-page`, `help-search`, `help-links`, `help-f1-start`, `map-help-quick`.
+- `--check menus` (`start-menubar`) prints the menu bar's items and keys.
+- The window test (`tools/sdl_window_test.py`) checks a real window that never takes the focus.
+
+## Open questions
+
+- CONTROLS.md ("New page and start page", "The Options menu and the Program options window") describes a New page with
+  two screens (cards, then settings), seven options tabs and "Properties (Ctrl+M)". The code has the cards on the start
+  page, nine tabs, and Ctrl+M for View > Log. Which text should change?
+- The 4.5:1 contrast rule has a function (`contrast()`) but the code does not show a test that checks every accent.
+- The status messages "Sent the feedback. Thank you." and "Thank you" in the feedback dialog may conflict with the "no
+  praise" rule of PRINCIPLES.md. It is not clear whether the lint baseline accepts them.
+- `kRecentMenu` (15) is the menu's length. The start page and the quick open show all 50. The code does not say whether
+  50 is a limit by design.

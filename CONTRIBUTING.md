@@ -16,9 +16,11 @@ Say what you did, what you saw and what you expected. Attach the map if the prob
 1. Build StarDraft: see [docs/dev/DEVELOPING.md](docs/dev/DEVELOPING.md), "Build and run".
 2. Read [docs/dev/PRINCIPLES.md](docs/dev/PRINCIPLES.md). Every change follows it: rules from the game's data, one
    undo step for each edit, the speed limits, the control kit, and the text rules (ASD-STE100).
-3. Run the tests for what you changed (DEVELOPING.md, "Tests"). `python -I tools/ui_text_lint.py` checks the UI
+3. Find the specs of the area that you change in [docs/spec/](docs/spec/README.md). Keep their rules, or change a
+   rule in the same pull request and say why.
+4. Run the tests for what you changed (DEVELOPING.md, "Tests"). `python -I tools/ui_text_lint.py` checks the UI
    texts; the build stops on a new violation.
-4. Keep each pull request to one change. Say what changes for the user.
+5. Keep each pull request to one change. Say what changes for the user.
 
 Do not add files of the game (maps, graphics, sounds) or copies of other projects' files: link to them
 (see [NOTICE.md](NOTICE.md)).

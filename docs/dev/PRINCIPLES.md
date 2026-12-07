@@ -5,6 +5,9 @@ details: PATTERNS.md (one pattern for each job that comes back: lists, settings,
 CONTROLS.md (the control kit),
 DEVELOPING.md (build and tests), FEEDBACK.md (what to do with feedback), ROADMAP.md (what comes next).
 
+The specs in `docs/spec/` say what each area of the program does, with numbered rules. Check each change against the
+specs of its area (docs/spec/README.md, "Checking a change against the specs").
+
 ## Product
 
 **The map editor that StarCraft never had.** Classic editing and EUD editing in one program. EUD triggers are the
@@ -57,7 +60,7 @@ Discord feedback and GitHub issues feed ROADMAP.md. FEEDBACK.md tells how to col
 
 1. **Need.** What does the user try to do, and what stops them now? A user's solution is a hint, not a
    specification.
-2. **Who.** Which user groups have this need (ROADMAP.md, "Who StarDraft is for")? How many people asked? Count
+2. **Who.** Which user groups have this need (docs/spec/STRATEGY.md, "Users")? How many people asked? Count
    people, not messages.
 3. **Better.** How does the experience get better for them? Say it as a result that you can see: a task that was not
    possible, fewer steps, fewer errors, less waiting, or a result that agrees with the game.

@@ -5,7 +5,9 @@ Every control has one look, from the kit (the widgets in `apps/kit/`, the painte
 own colors: the colors are the tokens in `apps/editor/core/colors.inc`. Native controls (push buttons, check boxes, radio buttons, edit boxes, list boxes) are
 painted to the same look by the dark-control subclass (`darkControl`), which calls the kit.
 
-The rules for the UI and its text are in PRINCIPLES.md. This file lists the controls and where each is used.
+The rules for the UI and its text are in PRINCIPLES.md. This file lists the controls and where each is used. The
+specs in `docs/spec/` (shell.md, map-view.md and the others) are checked against the code: where this file and a
+spec do not agree, the spec gives the current behavior.
 
 ## Measurement windows
 
@@ -125,7 +127,7 @@ of its own does the same: `View::tabbedTo`, `tabWithin`, `focusOnClick` (`apps/c
 
 The rail (`paintWsBar`) is down the left edge, under the tabs. At the top: the workspaces of the tab's mode (a
 project: Map, Data, Triggers, Briefing, Assets, Project; a classic map: Map, Briefing, Assets). Under a hairline: the
-map's pages: Properties (Ctrl+M) and Players (Ctrl+P) in every mode; Classic triggers for a classic map, or a project
+map's pages: Properties (with Players and forces in it) in every mode; Classic triggers for a classic map, or a project
 whose map has them; Map data (the unit, upgrade and tech settings) for a classic map only (never in a project, also
 when its map has these settings: the built map keeps them, and the Data workspace is the project's editor). Each item is an icon over its label. The item of the page that shows is
 on (`kSel`, the accent, a 3 px accent bar at the left edge); under the mouse: `kHot`. A `ui::changedDot` at the top
@@ -133,7 +135,7 @@ right of an item: its page has changes that are not applied.
 
 The map pages (`apps/editor/map_pages.inc`) are workspaces (`Workspace::Properties`, `Players`, `ClassicTriggers`,
 `ClassicSettings`) in the main area, as the other workspaces are. No popup windows. The Scenario menu's items and
-Ctrl+M and Ctrl+P open them too. A page has three parts:
+the rail's keys (Ctrl+1 to Ctrl+9) open them too. A page has three parts:
 
 - *The header*: the page's title in the title font; for Map data the Units, Upgrades and Tech tabs under it
   (icon and name; the tab that shows: `kSel` and a 2 px accent line). A hairline under the header.
@@ -192,8 +194,8 @@ these tabs. The tab holds a small blank map until it becomes a document.
   wizard. File > New and the + show the cards first; New project and the start page's buttons go to the settings of
   their kind.
   - *The cards*: the title "New project" and the four kinds side by side as large cards, in the middle of the page
-    (across, and up and down above the footer). All three are projects, one for each audience (docs/project/ROADMAP.md,
-    "Who StarDraft is for"): **Classic project** (a map without EUDs), **EUD project** (data, block triggers, euddraft) and
+    (across, and up and down above the footer). All three are projects, one for each audience (docs/spec/STRATEGY.md,
+    "Users"): **Classic project** (a map without EUDs), **EUD project** (data, block triggers, euddraft) and
     **Campaign project** and **Mod project** (gray, kReadOnly and kFaint, with a "Coming later" mark at the top right; they cannot
     be selected). Cards are
     `ui::box` (kCtl, kBorder; under the mouse kCtlHot and kBorderHot; the keyboard's card has a kAccent line). Each card
@@ -355,7 +357,7 @@ doodads applies to placing, paste, drag, spray and Replace with. The options are
 padding, rows 32 apart, fields 24 high, dim labels, the system scroll bar in the theme when it scrolls, and Close
 (Primary) at the bottom right.
 
-The window has seven tabs (`optionsview::kTabs`, core/views_options.inc), each with its sections:
+The window has nine tabs (`optionsview::kTabs`, core/views_options.inc; eight in a public build), each with its sections:
 
 | Tab | Sections | Components |
 |---|---|---|
@@ -363,7 +365,9 @@ The window has seven tabs (`optionsview::kTabs`, core/views_options.inc), each w
 | Appearance | Appearance (theme, accent color, unit icons, Show key hints); Graphics and diagnostics | Segmented choice; color swatches (a ring on the selected one, the name as a tooltip); radio rows |
 | Mouse and keyboard | Mouse; Keyboard | Drop-downs and check boxes |
 | Map | Unit names; Map unit limit; Saving maps | Radio rows; a number field (right-aligned, the heading names the unit); check boxes |
-| Plugins | Plugins (not in release builds) | A list with check boxes |
+| Overlays | Overlay colors | Color swatches |
+| Plugins | Plugins | A list with check boxes |
+| Collaboration | Collaborative editing (not in a public build) | Fields and check boxes |
 | Folders | Working folder; StarCraft folder | A read-only field and Browse… (a button) for each folder |
 | Updates | Updates and crash reports | Check boxes, radio rows and "Check now" (a button) |
 
