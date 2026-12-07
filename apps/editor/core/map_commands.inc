@@ -392,6 +392,10 @@ void registerMapCommands() {
         saveDock(), shellRelayout(), shellMenusChanged();
         setMessage(gDock.minimapHidden ? L"The minimap is hidden (View > Show minimap shows it again)" : L"The minimap shows");
     }, [] { return !gDock.minimapHidden; });
+    addCommand(ID_VIEW_MAPONLY, "view.mapOnly", L"Map &only", "View", L"F11", [] {
+        gMapOnly = !gMapOnly;
+        shellRelayout(), shellMenusChanged();
+    }, [] { return gMapOnly; });
     addCommand(ID_VIEW_UNITLIST, "view.unitsList", L"&Units list", "View", L"", [] { showUnitsList(); });
     for (const Mode m : kModeOrder)  // View > Floating palettes: an item for each mode's palette
         addCommand(ID_VIEW_FLOATPAL + int(m), kFloatPalNames[int(m)].command, kFloatPalNames[int(m)].menu, "View/Floating palettes", L"",
@@ -541,11 +545,12 @@ void registerMapCommands() {
     addCommand(ID_CMBW_REPAIRISOM, "edit.cmbw.repairIsom", L"Try to repair the &ISOM", "Cosmonarchy", L"", [] { cmbwRepairIsomCommand(); });
     addCommand(ID_CMBW_CHECKCOMMENTS, "scen.cmbw.checkComments", L"&Check the CRIG commands", "Cosmonarchy", L"", [] { cmbwCheckCommentsCommand(); });
     addCommand(ID_CMBW_TERRAINMAPPER, "tools.cmbw.terrainMapper", L"&Mod terrain mapper\x2026", "Cosmonarchy", L"", [] { terrainMapperShow(); });
-    void cmbwReopenActive();  // (core/cmbw.inc: File > Reopen as Cosmonarchy map, or as StarCraft map)
+    void cmbwReopenActive(bool cmbw);  // (core/cmbw.inc: File > Reopen as > Cosmonarchy map, or Classic map)
     void openNewPageSdl(int kind);  // (sdl_new_page.inc: 2, the New page of a Cosmonarchy map)
     addCommand(ID_CMBW_NEW, "file.cmbw.new", L"New &Cosmonarchy map", "File", L"", [] { openNewPageSdl(2); });
     addCommand(ID_FILE_NEWCLASSIC, "file.newClassic", L"New classic ma&p", "File", L"", [] { openNewPageSdl(0); });
-    addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy or StarCraft map", "File", L"", [] { cmbwReopenActive(); });
+    addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy map", "File", L"", [] { cmbwReopenActive(true); });
+    addCommand(ID_CMBW_OPEN_CLASSIC, "file.cmbw.reopenClassic", L"Reopen as classic map", "File", L"", [] { cmbwReopenActive(false); });
     addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", L"", [] { recolorShow(); });
     if (kRampBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", L"", [] { passagesShow(); });
     // The SC:R Enhanced page's commands (core/views_scr_enhanced.inc, core/scr_enhanced.inc): in no menu; --command runs them

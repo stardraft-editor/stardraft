@@ -18,13 +18,23 @@ constexpr bool kImmersiveMode = false;
 constexpr bool kImmersiveMode = true;
 #endif
 
-// Collaborative editing (sdl_collab.inc): off in a build with -DSTARDRAFT_COLLAB=OFF (the default value of all
-// builds for now, CMakeLists.txt): no menu items, no Invite button, no Join session, no Collaboration tab, no stardraft:// links.
+// Collaborative editing (sdl_collab.inc): off in a build with -DSTARDRAFT_COLLAB=OFF: no stardraft:// links, nothing
+// of it. collabUi(): its entry points (the File menu's items, the Invite button, Join session, View > Collaborators on
+// the minimap) show; a public build (a release's) hides them until the About window's hidden extra is unlocked (as
+// Immersive mode: core/fun_mode.inc), and has no Collaboration tab in Program options. An invite link opens the session
+// in every build; a guest gets the session's controls while in it.
 #if defined(STARDRAFT_COLLAB) && !STARDRAFT_COLLAB
 constexpr bool kCollab = false;
 #else
 constexpr bool kCollab = true;
 #endif
+#if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
+constexpr bool kCollabPublic = true;
+#else
+constexpr bool kCollabPublic = false;
+#endif
+inline bool gMapOnly = false;  // View > Map only (F11): the map in the whole window; Esc (or F11) shows the rest again
+bool collabUi();  // (core/fun_mode.inc)
 
 // The largest brush size and height that can be typed (the tool strip; the wheel and the arrows stop at 32: GitHub #299).
 constexpr int kBrushTypedMax = 999;
@@ -108,6 +118,7 @@ enum : int {
     ID_VIEW_RANGEKIND = 1090,  // + the kind (modes.inc: kRangeKinds): View > Ranges > Sight, Target acquisition, ...
     ID_VIEW_MINIMAP = 976,  // View > Show minimap (GitHub feedback #127)
     ID_VIEW_FLOATPAL = 1020,  // + int(Mode): View > Floating palettes (Roadmap R40: a mode's palette in a window of its own)
+    ID_VIEW_MAPONLY = 1185,  // View > Map only: the map in the whole window, nothing else (Esc ends it: sdl_main_view.inc)
     ID_LAYER = 990,         // + View > Modes: 0 terrain, 1 doodads, 2 sprites, 3 units, 4 pathing; 5, 6 pathing shows the regions, the connected areas
     ID_DECORATE = 1040,  // + Edit > Decorate the terrain: 0 a few, 1 some, 2 many doodads (roadmap R37)
     ID_LAYER_CREEP = 989,  // View > Modes > Creep (the start creep of the map's Zerg buildings: core/creep_layer.inc)
@@ -128,7 +139,8 @@ enum : int {
     ID_CMBW_RECOLOR = 1106,  // Tools > Cosmonarchy > Recolor preview (core/views_recolor.inc)
     ID_FILE_NEWCLASSIC = 1109,  // File > New classic map (the New page of a classic map, as the start page's card)
     ID_CMBW_NEW = 1108,  // File > New Cosmonarchy map (the mod installed: the New page of such a map, sdl_new_page.inc)
-    ID_CMBW_OPEN = 1107,  // File > Reopen as Cosmonarchy map, or as StarCraft map (the mod installed: core/cmbw.inc cmbwReopenActive)
+    ID_CMBW_OPEN = 1107,  // File > Reopen as > Cosmonarchy map (the mod installed: core/cmbw.inc cmbwReopenActive)
+    ID_CMBW_OPEN_CLASSIC = 1129,  // File > Reopen as > Classic map
     ID_OPT_TERRAINOVERRIDE = 1110, ID_OPT_TERRAINOVERRIDEFILE,  // Program options > Plugins > Terrain rules override, and its Browse
     ID_OPT_CMBWFOLDER = 1097,  // Program options > Cosmonarchy folder's Browse (Cosmonarchy only: shell_sdl.inc)
     ID_CMBW_CHECKCOMMENTS = 1098,  // Tools > Cosmonarchy > Check the CRIG commands (a Cosmonarchy map's tab only: core/cmbw.inc)
@@ -208,6 +220,7 @@ struct Dock {
     bool triggerCode = false;                          // the Triggers workspace's code pane is shown
     bool scriptPreview = false;                        // the Project page's preview of the selected script is shown
     int triggerZoom = 100;                             // the trigger pane's size, percent (Ctrl+mouse wheel)
+    bool recentList = false;                           // the Start page lists the recent maps and projects as rows (else a grid of cards)
     int unitWinX = 0, unitWinY = 0, unitWinW = 0, unitWinH = 0;  // the Unit properties window: its place (screen points) and size (pixels); W 0: none kept
     int volume = 100;                                  // every sound StarDraft plays, percent (Program options, an SFX entry)
     int unitNames = 2;  // how lists name a unit with a custom name: 0 game, 1 game (custom), 2 custom (game), 3 custom

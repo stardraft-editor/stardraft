@@ -123,7 +123,7 @@ inline const Tab kTabs[] = {
     {L"Map", kMapView | kUnitNames | kUnitLimit},
     {L"Overlays", kOverlayColors},
     {L"Plugins", kPlugins},
-#if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (a build without collaborative editing: no tab; ids.inc kCollab)
+#if (!defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB) && (!defined(STARDRAFT_PUBLIC_BUILD) || !STARDRAFT_PUBLIC_BUILD)  // (no tab: ids.inc kCollabUi)
     {L"Collaboration", kCollab},
 #endif
     {L"Folders", kWorkingFolder | kStarCraftFolder},

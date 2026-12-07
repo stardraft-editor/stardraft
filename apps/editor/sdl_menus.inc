@@ -354,7 +354,8 @@ bool sdlEnabled(int id) {
     if ((id == ID_FILE_NEWCLASSIC || id == ID_PROJ_NEW) && !gDataOk) return false;  // (the game's files: the start page says why)
     if (id == ID_CMBW_RECOLOR && !cmbwMode()) return false;  // (a Cosmonarchy map's tab)
     if (id >= ID_SCRENHANCED_LINK && id <= ID_SCRENHANCED_COPYURL && !scrEnhancedEnabled(id)) return false;  // (the plugin on: core/scr_enhanced.inc)
-    if (id == ID_CMBW_OPEN && !cmbwCanReopen()) return false;  // (a map with a file, not a project's)
+    if ((id == ID_CMBW_OPEN || id == ID_CMBW_OPEN_CLASSIC) && (!cmbwCanReopen() || cmbwMode() == (id == ID_CMBW_OPEN)))
+        return false;  // (a map with a file, not a project's; the other kind than the tab's)
     if ((id == ID_VIEW_HD || id == ID_VIEW_HD2 || id == ID_VIEW_CARBOT) && cmbwMode()) return false;  // (SD art only: cmbwKeepSd)
     if (simBarShown() && simLocksCommand(id)) return false;
     if (simBarShown() && id == ID_SYMMETRY_OPTIONS) return false;

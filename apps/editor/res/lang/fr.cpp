@@ -3931,6 +3931,22 @@ constexpr UiText kRows[] = {
     {L"scmscx.com does not have this map file ready. Try again later.", L"scmscx.com n'a pas encore ce fichier de carte pr\u00EAt. R\u00E9essayez plus tard."},
     {L"scmscx.com sent an answer that StarDraft cannot read.", L"scmscx.com a envoy\u00E9 une r\u00E9ponse que StarDraft ne peut pas lire."},
     {L"scmscx.com sent an error (HTTP ", L"scmscx.com a envoy\u00E9 une erreur (HTTP "},
+    {L"&New", L"&Nouveau"},
+    {L"C&lassic map", L"Carte c&lassique"},
+    {L"&EUD project", L"Projet &EUD"},
+    {L"Start &page\tCtrl+N", L"&Page d\u2019accueil\tCtrl+N"},
+    {L"&Cosmonarchy map", L"Carte &Cosmonarchy"},
+    {L"&Import", L"&Importer"},
+    {L"&EUD project (experimental)\u2026", L"Projet &EUD (exp\u00E9rimental)\u2026"},
+    {L"&Map from SCMSCX\u2026", L"&Carte de SCMSCX\u2026"},
+    {L"&Reopen as", L"&Rouvrir comme"},
+    {L"Map &only\tF11", L"Carte &seule\tF11"},
+    {L"Reopen as Cosmonarchy map", L"Rouvrir comme carte Cosmonarchy"},
+    {L"Reopen as classic map", L"Rouvrir comme carte classique"},
+    {L"Invalid area for town halls", L"Zone invalide pour les centres"},
+    {L"Invalid area for resources", L"Zone invalide pour les ressources"},
+    {L"Selected unit vision and ranges", L"Vision et port\u00E9es des unit\u00E9s s\u00E9lectionn\u00E9es"},
+    {L"List", L"Liste"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

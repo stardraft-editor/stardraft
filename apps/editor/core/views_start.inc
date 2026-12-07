@@ -73,7 +73,6 @@ public:
         };
         join_.setTip(L"Join a collaborative editing session with an invite link (experimental)");
         add(join_, {0, 0, 0, 0});
-        join_.setVisible(kCollab);  // (a build without collaborative editing: no Join session)
         browse_.onClick = [this] {
             if (onBrowseInstall) onBrowseInstall();
         };
@@ -240,6 +239,8 @@ public:
 
         // The recent projects and maps: a heading, then one row each (projects and maps together, the newest first).
         y = kitpaint::drawSectionHeader(c, x1, x1 + cw, y, rowH, L"Recent");
+        // (the heading's buttons stand above its line: hdrTop to hdrBottom)
+        const int hdrTop = y - rowH - scale(6), hdrBottom = hdrTop + rowH - scale(5);
         struct Recent {
             bool project;
             size_t index;
@@ -265,81 +266,142 @@ public:
             y += rowH;
         }
         const int galleryW = std::max(scale(140), std::min(cw, avail));
-        const int galleryGap = scale(10);
-        const int columns = std::max(1, (galleryW + galleryGap) / scale(140));
-        const int thumbW = (galleryW - (columns - 1) * galleryGap) / columns;
-        const int imageH = scale(84), tileH = imageH + scale(68);
-        recentVisible_ = columns;
-        recentTotal_ = int(items.size());
-        if (recentFocus_ >= recentTotal_) recentFocus_ = -1;
-        recentOffset_ = std::clamp(recentOffset_, 0, std::max(0, recentTotal_ - columns));
-        recentActions_.clear(), recentCards_.clear();
-        for (const auto& it : items) recentActions_.push_back([this, project = it.project, i = it.index] {
-            if (onOpenRecent) onOpenRecent(project, i);
-        });
-        if (recentTotal_ > columns) {
-            const Rect prev{x1 + galleryW - scale(64), y - rowH, x1 + galleryW - scale(34), y - scale(2)};
-            const Rect next{x1 + galleryW - scale(30), y - rowH, x1 + galleryW, y - scale(2)};
-            c.text({prev.left - scale(120), prev.top, prev.left - scale(8), prev.bottom},
-                   std::to_wstring(recentOffset_ + 1) + L"\x2013" + std::to_wstring(std::min(recentOffset_ + columns, recentTotal_)) +
-                   L" / " + std::to_wstring(recentTotal_), kDim, kMiddle | kRight);
-            for (int direction : {-1, 1}) {
-                const Rect button = direction < 0 ? prev : next;
-                const bool enabled = direction < 0 ? recentOffset_ > 0 : recentOffset_ + columns < recentTotal_;
-                c.roundBox(button, hot(button) && enabled ? kCtlHot : kCtl, kBorder, float(scale(4)));
-                c.text(button, direction < 0 ? L"\x2039" : L"\x203A", enabled ? kText : kFaint, kMiddle | kCenter);
-                if (enabled) surface_.add({button, nullptr, [this, direction] { shiftRecent(direction * recentVisible_); },
-                                             direction < 0 ? L"Previous maps" : L"Next maps", Cursor::Hand});
+        // List or Grid: the two buttons at the right of the heading (gDock.recentList, kept in the settings).
+        const int toggleB = rowH - scale(4), toggleW = items.empty() ? 0 : 2 * toggleB + scale(12);
+        if (!items.empty()) {
+            void saveDock();  // (dock_prefs.inc)
+            for (int k = 0; k < 2; ++k) {
+                const bool list = k == 0, on = gDock.recentList == list;
+                const int right = x1 + galleryW - (list ? toggleB + scale(4) : 0);
+                const Rect button{right - toggleB, hdrTop, right, hdrBottom};
+                if (on || hot(button)) c.roundBox(button, on ? kCtlHot : kCtl, on ? kBorderHot : kBorder, float(scale(4)));
+                const int is = scale(16), cx = (button.left + button.right) / 2, cy = (button.top + button.bottom) / 2;
+                c.icon({cx - is / 2, cy - is / 2, cx + is / 2, cy + is / 2}, int(list ? UiIcon::AlignLeft : UiIcon::Grid), on ? kText : kDim, is);
+                surface_.add({button, nullptr, [this, list] {
+                                  if (gDock.recentList == list) return;
+                                  gDock.recentList = list, recentOffset_ = 0;
+                                  saveDock();
+                                  scrollTo(0);  // (the page's height changes: from its top again)
+                                  invalidate();
+                              },
+                              list ? L"List" : L"Grid", Cursor::Hand});
             }
         }
-        y += scale(10);
-        recentBounds_ = {x1, y, x1 + galleryW, y + tileH};
-        size_t row = 0;
-        for (int slot = 0; slot < columns && recentOffset_ + slot < recentTotal_; ++slot) {
-            const int position = recentOffset_ + slot;
-            const Recent& it = items[size_t(position)];
-            const Rect r{x1 + slot * (thumbW + galleryGap), y, x1 + slot * (thumbW + galleryGap) + thumbW, y + tileH};
-            const bool over = hot(r), focused = recentFocus_ == position && hasFocus();
-            c.roundBox(r, over ? kCtlHot : kCtl, focused ? kAccent : over ? kBorderHot : kBorder, float(scale(6)));
-            surface_.add({r, nullptr, recentActions_[size_t(position)], fs::path(it.path).make_preferred().wstring(), Cursor::Hand});
-            recentCards_.push_back({r, it.project, it.index});
-            const Rect picture{r.left + scale(8), r.top + scale(8), r.right - scale(8), r.top + imageH};
-            c.fill(picture, kBg);
-            draw::Bitmap* image = previewOf ? previewOf(it.path) : nullptr;
-            if (image && image->width() > 0 && image->height() > 0) {
-                const double fit = std::min(double(picture.width()) / image->width(), double(picture.height()) / image->height());
-                const int iw = std::max(1, int(image->width() * fit)), ih = std::max(1, int(image->height() * fit));
-                const int ix = picture.left + (picture.width() - iw) / 2, iy = picture.top + (picture.height() - ih) / 2;
-                c.bitmap(*image, {0, 0, image->width(), image->height()}, {ix, iy, ix + iw, iy + ih}, true);
-            } else {
-                const int side = scale(32), cx = (picture.left + picture.right) / 2, cy = (picture.top + picture.bottom) / 2;
-                c.icon({cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2},
-                       int(it.project ? UiIcon::Project : UiIcon::Map), kFaint, side);
+        if (gDock.recentList) {
+            // The list: a row each, its name, its folder and its date (a click opens it, a right-click its menu).
+            recentVisible_ = recentTotal_ = int(items.size());
+            recentOffset_ = 0;
+            if (recentFocus_ >= recentTotal_) recentFocus_ = -1;
+            recentActions_.clear(), recentCards_.clear();
+            for (const auto& it : items) recentActions_.push_back([this, project = it.project, i = it.index] {
+                if (onOpenRecent) onOpenRecent(project, i);
+            });
+            for (auto& rm : removes_) rm->setVisible(false);
+            const int lineH = scale(30);
+            y += scale(4);
+            recentBounds_ = {x1, y, x1 + galleryW, y + lineH * int(items.size())};
+            for (int position = 0; position < recentTotal_; ++position) {
+                const Recent& it = items[size_t(position)];
+                const Rect r{x1, y, x1 + galleryW, y + lineH};
+                const bool over = hot(r), focused = recentFocus_ == position && hasFocus();
+                if (over || focused) c.roundBox(r, over ? kCtlHot : kCtl, focused ? kAccent : kBorderHot, float(scale(4)));
+                surface_.add({r, nullptr, recentActions_[size_t(position)], fs::path(it.path).make_preferred().wstring(), Cursor::Hand});
+                recentCards_.push_back({r, it.project, it.index});
+                const int is = scale(16), iy = (r.top + r.bottom - is) / 2;
+                c.icon({r.left + scale(8), iy, r.left + scale(8) + is, iy + is}, int(it.project ? UiIcon::Project : UiIcon::Map), kDim, is);
+                const std::wstring name = it.path.filename().wstring();
+                const int nameL = r.left + scale(32), nameW = std::min(c.measure(name), galleryW / 2);
+                c.text({nameL, r.top, nameL + nameW, r.bottom}, name, kText, kMiddle | kEllipsis);
+                const std::wstring date = it.date.empty() ? std::wstring(L"Not found") : it.date;
+                const int dateW = c.measure(date) + scale(12);
+                c.text({r.right - dateW - scale(8), r.top, r.right - scale(8), r.bottom}, date, it.date.empty() ? kWarn : kDim, kMiddle | kRight);
+                c.text({nameL + nameW + scale(16), r.top, r.right - dateW - scale(16), r.bottom},
+                       fs::path(it.path).parent_path().make_preferred().wstring(), kDim, kMiddle | kEllipsis);
+                y += lineH;
             }
-            StartRemove& rm = removeAt(row++);
-            const int bw = scale(stardraft::kit::kIconBox);
-            const Rect rmR{r.right - bw - scale(4), r.top + scale(4), r.right - scale(4), r.top + bw + scale(4)};
-            rm.setFrame(rmR);
-            rm.setVisible(it.date.empty() || over);
-            rm.onClick = [this, project = it.project, i = it.index] { if (onRemoveRecent) onRemoveRecent(project, i); };
-            const int left = r.left + scale(12), right = r.right - scale(12), ty = r.top + imageH + scale(8);
-            c.text({left, ty, right, ty + scale(20)}, it.path.filename().wstring(), kText, kMiddle | kEllipsis);
-            const std::wstring details = it.project ? L"EUD project" : previewDetails ? previewDetails(it.path) : L"StarCraft map";
-            const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
-            c.text({left, ty + scale(21), right, ty + scale(36)}, details, kDim, kMiddle | kEllipsis);
-            c.text({left, ty + scale(37), right, ty + scale(52)}, it.date.empty() ? L"Not found" : it.date,
-                   it.date.empty() ? kWarn : kDim, kMiddle | kEllipsis);
-            c.setFont(of);
+        } else {
+            const int galleryW = std::max(scale(140), std::min(cw, avail));
+            const int galleryGap = scale(10);
+            const int columns = std::max(1, (galleryW + galleryGap) / scale(140));
+            const int thumbW = (galleryW - (columns - 1) * galleryGap) / columns;
+            // (the picture square, as wide as the card: most maps are square)
+            const int imageH = thumbW - scale(8), tileH = imageH + scale(84);
+            recentVisible_ = columns;
+            recentTotal_ = int(items.size());
+            if (recentFocus_ >= recentTotal_) recentFocus_ = -1;
+            recentOffset_ = std::clamp(recentOffset_, 0, std::max(0, recentTotal_ - columns));
+            recentActions_.clear(), recentCards_.clear();
+            for (const auto& it : items) recentActions_.push_back([this, project = it.project, i = it.index] {
+                if (onOpenRecent) onOpenRecent(project, i);
+            });
+            if (recentTotal_ > columns) {
+                const Rect prev{x1 + galleryW - toggleW - scale(64), hdrTop, x1 + galleryW - toggleW - scale(34), hdrBottom};
+                const Rect next{x1 + galleryW - toggleW - scale(30), hdrTop, x1 + galleryW - toggleW, hdrBottom};
+                c.text({prev.left - scale(120), prev.top, prev.left - scale(8), prev.bottom},
+                       std::to_wstring(recentOffset_ + 1) + L"\x2013" + std::to_wstring(std::min(recentOffset_ + columns, recentTotal_)) +
+                       L" / " + std::to_wstring(recentTotal_), kDim, kMiddle | kRight);
+                for (int direction : {-1, 1}) {
+                    const Rect button = direction < 0 ? prev : next;
+                    const bool enabled = direction < 0 ? recentOffset_ > 0 : recentOffset_ + columns < recentTotal_;
+                    c.roundBox(button, hot(button) && enabled ? kCtlHot : kCtl, kBorder, float(scale(4)));
+                    c.text(button, direction < 0 ? L"\x2039" : L"\x203A", enabled ? kText : kFaint, kMiddle | kCenter);
+                    if (enabled) surface_.add({button, nullptr, [this, direction] { shiftRecent(direction * recentVisible_); },
+                                                 direction < 0 ? L"Previous maps" : L"Next maps", Cursor::Hand});
+                }
+            }
+            y += scale(10);
+            recentBounds_ = {x1, y, x1 + galleryW, y + tileH};
+            size_t row = 0;
+            for (int slot = 0; slot < columns && recentOffset_ + slot < recentTotal_; ++slot) {
+                const int position = recentOffset_ + slot;
+                const Recent& it = items[size_t(position)];
+                const Rect r{x1 + slot * (thumbW + galleryGap), y, x1 + slot * (thumbW + galleryGap) + thumbW, y + tileH};
+                const bool over = hot(r), focused = recentFocus_ == position && hasFocus();
+                c.roundBox(r, over ? kCtlHot : kCtl, focused ? kAccent : over ? kBorderHot : kBorder, float(scale(6)));
+                surface_.add({r, nullptr, recentActions_[size_t(position)], fs::path(it.path).make_preferred().wstring(), Cursor::Hand});
+                recentCards_.push_back({r, it.project, it.index});
+                const Rect picture{r.left + scale(8), r.top + scale(8), r.right - scale(8), r.top + imageH};
+                c.fill(picture, kBg);
+                draw::Bitmap* image = previewOf ? previewOf(it.path) : nullptr;
+                if (image && image->width() > 0 && image->height() > 0) {
+                    const double fit = std::min(double(picture.width()) / image->width(), double(picture.height()) / image->height());
+                    const int iw = std::max(1, int(image->width() * fit)), ih = std::max(1, int(image->height() * fit));
+                    const int ix = picture.left + (picture.width() - iw) / 2, iy = picture.top + (picture.height() - ih) / 2;
+                    c.bitmap(*image, {0, 0, image->width(), image->height()}, {ix, iy, ix + iw, iy + ih}, true);
+                } else {
+                    const int side = scale(32), cx = (picture.left + picture.right) / 2, cy = (picture.top + picture.bottom) / 2;
+                    c.icon({cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2},
+                           int(it.project ? UiIcon::Project : UiIcon::Map), kFaint, side);
+                }
+                StartRemove& rm = removeAt(row++);
+                const int bw = scale(stardraft::kit::kIconBox);
+                const Rect rmR{r.right - bw - scale(4), r.top + scale(4), r.right - scale(4), r.top + bw + scale(4)};
+                rm.setFrame(rmR);
+                rm.setVisible(it.date.empty() || over);
+                rm.onClick = [this, project = it.project, i = it.index] { if (onRemoveRecent) onRemoveRecent(project, i); };
+                // (the name larger than the UI font, the details and the date at the UI font)
+                const int left = r.left + scale(12), right = r.right - scale(12), ty = r.top + imageH + scale(8);
+                draw::FontDesc nameFont;
+                nameFont.px = -(shellUiFontLfHeight() * 4 / 3);
+                const draw::Font of = c.setFont(c.font(nameFont));
+                c.text({left, ty, right, ty + scale(24)}, it.path.filename().wstring(), kText, kMiddle | kEllipsis);
+                c.setFont(of);
+                const std::wstring details = it.project ? L"EUD project" : previewDetails ? previewDetails(it.path) : L"StarCraft map";
+                c.text({left, ty + scale(26), right, ty + scale(46)}, details, kDim, kMiddle | kEllipsis);
+                c.text({left, ty + scale(48), right, ty + scale(68)}, it.date.empty() ? L"Not found" : it.date,
+                       it.date.empty() ? kWarn : kDim, kMiddle | kEllipsis);
+            }
+            for (size_t k = row; k < removes_.size(); ++k) removes_[k]->setVisible(false);
+            if (!items.empty()) y += tileH;
         }
-        for (size_t k = row; k < removes_.size(); ++k) removes_[k]->setVisible(false);
-        if (!items.empty()) y += tileH;
 
         // Open: a project or a map that is not in the list.
         y += scale(12);
         const int ow = std::max(scale(stardraft::kit::kButtonMinW), c.measure(L"Open\x2026") + scale(28));
         open_.setFrame({x1, y, x1 + ow, y + bh});
         const int jw = std::max(scale(stardraft::kit::kButtonMinW), c.measure(L"Join session\x2026") + scale(28));
-        if (kCollab) join_.setFrame({x1 + ow + scale(8), y, x1 + ow + scale(8) + jw, y + bh});
+        join_.setVisible(collabUi());  // (without collaborative editing's entry points: no Join session)
+        if (collabUi()) join_.setFrame({x1 + ow + scale(8), y, x1 + ow + scale(8) + jw, y + bh});
         y += bh;
 
         // The alpha notice: under the recent list and Open.
@@ -401,6 +463,17 @@ public:
     bool key(const draw::KeyEvent& e) override {
         if (!e.down) return false;
         const bool banner = browse_.visible(), onBrowse = banner && browse_.hasFocus();
+        if (gDock.recentList && recentTotal_ && (e.key == draw::Key::Down || (e.key == draw::Key::Up && recentFocus_ > 0))) {
+            // The list: Down and Up move a row (Up from the first row leaves the list, below), and the row is scrolled
+            // into view (the rects are the last paint's).
+            recentFocus_ = recentFocus_ < 0 ? 0 : std::clamp(recentFocus_ + (e.key == draw::Key::Up ? -1 : 1), 0, recentTotal_ - 1);
+            if (size_t(recentFocus_) < recentCards_.size()) {
+                const draw::Rect r = recentCards_[size_t(recentFocus_)].r;
+                if (r.top < scale(8)) scrollBy(r.top - scale(8));
+                else if (r.bottom > height() - scale(8)) scrollBy(r.bottom - height() + scale(8));
+            }
+            focus(); invalidate(); return true;
+        }
         if (e.key == draw::Key::Down && recentTotal_) {
             recentFocus_ = recentOffset_;
             focus(); invalidate(); return true;

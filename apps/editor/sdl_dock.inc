@@ -71,7 +71,7 @@ void sdlDockWatchBuild() {
 // The Settings window's tabs (core/views_options.inc: optionsview::kTabs), with their toolbar icons (SF Symbols).
 std::vector<MacSettingsTab> sdlSettingsTabs() {
     static const char* const kSymbols[] = {"gearshape", "paintbrush", "keyboard", "map", "square.3.layers.3d", "puzzlepiece.extension",
-#if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (Collaboration: not in a build without it, as kTabs)
+#if (!defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB) && (!defined(STARDRAFT_PUBLIC_BUILD) || !STARDRAFT_PUBLIC_BUILD)  // (Collaboration: as kTabs)
                                            "person.2",
 #endif
                                            "folder", "arrow.down.circle"};

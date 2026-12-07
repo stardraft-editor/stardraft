@@ -1052,8 +1052,12 @@ int main(int argc, char** argv) {
         }
     }
     {  // A map that opens shows that it is a Cosmonarchy map (cmbw::mapSigns): the mod's maps, and none of the game's.
+        // With the Remastered install: as the editor asks, with the map's tileset in Remastered (its newer tiles are not
+        // the mod's).
         namespace fs = std::filesystem;
-        auto scan = [](const fs::path& folder, bool mod, size_t& maps, size_t& wrong) {
+        GameData remastered;
+        const bool withRemastered = argc > 4 && remastered.open(argv[4], err);
+        auto scan = [&](const fs::path& folder, bool mod, size_t& maps, size_t& wrong) {
             std::error_code ec;
             for (auto it = fs::recursive_directory_iterator(folder, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
                 const fs::path p = it->path();
@@ -1063,7 +1067,11 @@ int main(int argc, char** argv) {
                 Bytes raw;
                 std::string e;
                 if (!readMapChk(p, raw, e)) continue;
-                const cmbw::MapSigns s = cmbw::mapSigns(Chk::parse(raw));
+                const Chk chk = Chk::parse(raw);
+                Bytes cv5;
+                if (const Section* era = chk.find("ERA "); withRemastered && era && era->data.size() >= 2)
+                    remastered.readFile(std::string("TileSet\\") + tilesetName(uint16_t(era->data[0] & 7)) + ".cv5", cv5, e);
+                const cmbw::MapSigns s = cmbw::mapSigns(chk, cv5.empty() ? nullptr : &cv5);
                 ++maps;
                 if (s.any() != mod) {
                     if (++wrong <= 8)

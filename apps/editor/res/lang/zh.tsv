@@ -3932,3 +3932,19 @@ Waiting for the host…	正在等待房主…
 scmscx.com does not have this map file ready. Try again later.	scmscx.com 尚未准备好此地图文件。请稍后重试。
 scmscx.com sent an answer that StarDraft cannot read.	scmscx.com 发送了 StarDraft 无法读取的响应。
 scmscx.com sent an error (HTTP 	scmscx.com 返回了错误 (HTTP 
+&New	新建(&N)
+C&lassic map	经典地图(&L)
+&EUD project	EUD 项目(&E)
+Start &page\tCtrl+N	起始页(&P)\tCtrl+N
+&Cosmonarchy map	Cosmonarchy 地图(&C)
+&Import	导入(&I)
+&EUD project (experimental)…	EUD 项目(实验性)(&E)…
+&Map from SCMSCX…	来自 SCMSCX 的地图(&M)…
+&Reopen as	重新打开为(&R)
+Map &only\tF11	仅地图(&O)\tF11
+Reopen as Cosmonarchy map	重新打开为 Cosmonarchy 地图
+Reopen as classic map	重新打开为经典地图
+Invalid area for town halls	主基地无效区域
+Invalid area for resources	资源无效区域
+Selected unit vision and ranges	所选单位的视野和射程
+List	列表

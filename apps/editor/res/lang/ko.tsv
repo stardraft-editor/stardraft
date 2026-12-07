@@ -3962,6 +3962,22 @@ Waiting for the host…	호스트를 기다리는 중…
 scmscx.com does not have this map file ready. Try again later.	scmscx.com에 이 맵 파일이 아직 준비되지 않았습니다. 나중에 다시 시도하십시오.
 scmscx.com sent an answer that StarDraft cannot read.	scmscx.com이 StarDraft가 읽을 수 없는 응답을 보냈습니다.
 scmscx.com sent an error (HTTP 	scmscx.com이 오류를 보냈습니다 (HTTP 
+&New	새로 만들기(&N)
+C&lassic map	클래식 맵(&L)
+&EUD project	EUD 프로젝트(&E)
+Start &page\tCtrl+N	시작 페이지(&P)\tCtrl+N
+&Cosmonarchy map	Cosmonarchy 맵(&C)
+&Import	가져오기(&I)
+&EUD project (experimental)…	EUD 프로젝트(실험 단계)(&E)…
+&Map from SCMSCX…	SCMSCX의 맵(&M)…
+&Reopen as	다시 열기 형식(&R)
+Map &only\tF11	맵만 보기(&O)\tF11
+Reopen as Cosmonarchy map	Cosmonarchy 맵으로 다시 열기
+Reopen as classic map	클래식 맵으로 다시 열기
+Invalid area for town halls	본진 건물 불가 지역
+Invalid area for resources	자원 불가 지역
+Selected unit vision and ranges	선택한 유닛의 시야와 사거리
+List	목록
 # SC:R Enhanced (core/scr_enhanced.inc): Program options > Plugins, the rail's SC:R Enhanced page
 Link a script folder	스크립트 폴더 연결
 New JavaScript project	새 JavaScript 프로젝트

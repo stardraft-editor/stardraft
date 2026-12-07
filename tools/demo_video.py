@@ -8,7 +8,7 @@ of the map with a settings file of its own, and ends only that program.
 
 A demo is a JSON file. Places are in the window's client area:
 
-    {"map": "<map file>", "size": [1600, 1000], "steps": [
+    {"map": "<map file, or none: the start page>", "size": [1600, 1000], "steps": [
         {"text": "Pick a Marine", "click": [1386, 429]},
         {"rclick": [700, 650]}, {"altclick": [120, 668]}, {"shiftclick": [700, 650]}, {"ctrlclick": [700, 650]}, {"move": [700, 650]},
         {"drag": [640, 560, 820, 700]}, {"wheel": [145, 491, 3]}, {"key": "^a"}, {"wait": 500}]}
@@ -146,13 +146,17 @@ def main():
     w, h = demo.get("size", [1600, 1000])
     code = 1
     with tempfile.TemporaryDirectory() as folder:
-        map_copy = os.path.join(folder, "demo" + os.path.splitext(demo["map"])[1])
-        shutil.copy(demo["map"], map_copy)
+        # (no "map": the program starts on its start page. "copy": false opens the map where it is, not a copy in a
+        # temporary folder: a path the video shows, as the start page's recent list does)
+        map_copy = None
+        if demo.get("map"):
+            map_copy = demo["map"] if demo.get("copy") is False else os.path.join(folder, "demo" + os.path.splitext(demo["map"])[1])
+            if map_copy != demo["map"]: shutil.copy(demo["map"], map_copy)
         settings = os.path.join(folder, "settings.json")
         with open(settings, "w", encoding="utf-8") as f:
             json.dump(demo.get("settings", {}), f)
         rect, go = os.path.join(folder, "rect.txt"), os.path.join(folder, "go")
-        program = subprocess.Popen([exe, map_copy, "--settings", settings, "--silent"], cwd=folder)
+        program = subprocess.Popen([exe, *([map_copy] if map_copy else []), "--settings", settings, "--silent"], cwd=folder)
         script = os.path.join(folder, "demo.ahk")
         with open(script, "w", encoding="utf-8") as f:
             capx, capy, capw = demo.get("caption_at", [w // 2, h - 120, 1200])  # the caption box's middle and top, in the client area

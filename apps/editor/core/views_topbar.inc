@@ -197,13 +197,14 @@ struct TopBarView final : stardraft::draw::View {
             std::swap(surface.hits[surface.hits.size() - 2], surface.hits.back());  // (Tab: Update, then Report feedback)
         }
         // Invite (File > Collaborative editing): before Update and Report feedback. In a session: its state, green while
-        // others are in it; a click shows the session window. (Not in a build without the feature: kCollab.)
-        if (kCollab) {
-            std::wstring collabStatusText(bool& live);  // (sdl_collab.inc)
+        // others are in it; a click shows the session window. (Not in a build without the feature: kCollab. A build
+        // without its entry points, collabUi: only while in a session, joined by an invite link.)
+        std::wstring collabStatusText(bool& live);  // (sdl_collab.inc)
+        bool live = false;
+        const std::wstring state = kCollab ? collabStatusText(live) : std::wstring();
+        if (collabUi() || !state.empty()) {
             std::vector<CollabAvatar> collabAvatars();
             void collabFollowToggle(uint32_t id);
-            bool live = false;
-            const std::wstring state = collabStatusText(live);
             const std::wstring label = state.empty() ? std::wstring(tr(L"Invite")) : live ? state : std::wstring(tr(L"Session"));
             const Font ofi = c.setFont(ui);
             const int bh = scale(stardraft::kit::kButtonH), iy = (h - bh) / 2;
