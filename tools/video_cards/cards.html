@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- The release video's cards (tools/video_cards/make_cards.py renders them with headless Chrome): the title card, a
+     caption bar over a clip, and the end card. The look is the website's (stardraft-editor.github.io): its colors, its
+     fonts (Chakra Petch for titles, IBM Plex Sans for text, IBM Plex Mono for keys) and the app's logo.
+     The page's query string picks the card and its texts: ?card=title&version=0.9.4&items=Overlays|Map only|Start page,
+     ?card=caption&label=New&text=...&keys=F11, ?card=end&version=0.9.4. -->
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=block" rel="stylesheet">
+<style>
+:root { --bg: #0c0e11; --raise: #13161a; --line: #252a31; --text: #e9e5dc; --muted: #8e939b; --accent: #5ce096; --on-accent: #04130a; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1600px; height: 1016px; overflow: hidden; background: transparent; font-family: "IBM Plex Sans", sans-serif; color: var(--text); }
+.full { position: absolute; inset: 0; background: var(--bg); overflow: hidden; }
+/* the map grid: isometric diamonds fading out from the middle */
+.grid { position: absolute; inset: -200px; opacity: .55;
+  background-image: linear-gradient(30deg, transparent 49.4%, rgba(92,224,150,.10) 49.6%, rgba(92,224,150,.10) 50.4%, transparent 50.6%),
+                    linear-gradient(-30deg, transparent 49.4%, rgba(92,224,150,.10) 49.6%, rgba(92,224,150,.10) 50.4%, transparent 50.6%);
+  background-size: 64px 37px;
+  -webkit-mask-image: radial-gradient(ellipse 55% 60% at 50% 50%, #000 0%, transparent 75%); }
+.glow { position: absolute; width: 900px; height: 900px; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(92,224,150,.20) 0%, rgba(92,224,150,.06) 35%, transparent 65%); }
+.vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); }
+.title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+.logo { width: 168px; height: 168px; filter: drop-shadow(0 0 40px rgba(92,224,150,.45)); }
+.name { font-family: "Chakra Petch"; font-weight: 600; font-size: 34px; letter-spacing: .32em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+.version { font-family: "Chakra Petch"; font-weight: 700; font-size: 132px; line-height: 1; letter-spacing: .02em;
+  background: linear-gradient(180deg, #e9fff2 0%, var(--accent) 100%); -webkit-background-clip: text; color: transparent; }
+.sub { font-family: "Chakra Petch"; font-weight: 500; font-size: 30px; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+.items { display: flex; gap: 14px; margin-top: 18px; flex-wrap: wrap; justify-content: center; max-width: 1200px; }
+.chip { font-size: 22px; font-weight: 500; padding: 10px 20px; border: 1px solid var(--line); background: rgba(19,22,26,.85); border-radius: 999px; color: var(--text); }
+.chip b { color: var(--accent); font-weight: 600; margin-right: 10px; font-family: "IBM Plex Mono"; }
+/* the caption bar: bottom left, over the clip */
+.caption { position: absolute; left: 48px; bottom: 54px; max-width: 1180px; display: flex; align-items: stretch;
+  background: rgba(12,14,17,.92); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(92,224,150,.06); backdrop-filter: blur(6px); }
+.caption .bar { width: 6px; background: var(--accent); box-shadow: 0 0 18px rgba(92,224,150,.7); }
+.caption .body { padding: 18px 26px 20px 22px; display: flex; flex-direction: column; gap: 6px; }
+.caption .label { font-family: "Chakra Petch"; font-weight: 600; font-size: 18px; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+.caption .text { font-size: 32px; font-weight: 500; line-height: 1.25; }
+kbd { font-family: "IBM Plex Mono"; font-weight: 500; font-size: .78em; padding: .12em .5em; margin: 0 .12em; border-radius: 7px;
+  background: #1c2026; border: 1px solid #343b44; border-bottom-width: 3px; color: var(--text); vertical-align: .08em; }
+.caption .corner { position: absolute; right: 18px; top: 16px; }
+/* the end card */
+.end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
+.end .logo { width: 120px; height: 120px; }
+.end h1 { font-family: "Chakra Petch"; font-weight: 700; font-size: 72px; letter-spacing: .02em; }
+.end h1 span { color: var(--accent); }
+.end .how { font-size: 28px; color: var(--muted); }
+.end .how kbd { font-size: 24px; color: var(--text); }
+.end .url { font-family: "IBM Plex Mono"; font-size: 26px; color: var(--accent); padding: 12px 26px; border: 1px solid rgba(92,224,150,.35); border-radius: 12px; background: rgba(92,224,150,.06); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const card = q.get("card") || "title";
+const esc = s => s.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+// [F11] in a text becomes a key cap
+const keys = s => esc(s).replace(/\[([^\]]+)\]/g, "<kbd>$1</kbd>");
+const root = document.getElementById("root");
+if (card === "title") {
+  const items = (q.get("items") || "").split("|").filter(Boolean);
+  root.innerHTML = `<div class="full"><div class="grid"></div><div class="glow"></div><div class="vignette"></div>
+    <div class="title"><img class="logo" src="logo.png"><div class="name">StarDraft 2</div>
+    <div class="version">${esc(q.get("version") || "")}</div><div class="sub">What's new</div>
+    <div class="items">${items.map((t, i) => `<div class="chip"><b>${String(i + 1).padStart(2, "0")}</b>${esc(t)}</div>`).join("")}</div></div></div>`;
+} else if (card === "caption") {
+  const label = q.get("label");
+  root.innerHTML = `<div class="caption"><div class="bar"></div><div class="body">
+    ${label ? `<div class="label">${esc(label)}</div>` : ""}<div class="text">${keys(q.get("text") || "")}</div></div></div>`;
+} else {
+  root.innerHTML = `<div class="full"><div class="grid"></div><div class="glow"></div><div class="vignette"></div>
+    <div class="end"><img class="logo" src="logo.png"><h1>StarDraft 2 <span>${esc(q.get("version") || "")}</span></h1>
+    <div class="how">Get it with <kbd>Help</kbd> › <kbd>Check for updates</kbd></div>
+    <div class="url">github.com/stardraft-editor/stardraft/releases</div></div></div>`;
+}
+document.fonts.ready.then(() => document.body.setAttribute("data-ready", "1"));
+</script>
+</body>
+</html>

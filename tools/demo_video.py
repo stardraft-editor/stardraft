@@ -14,7 +14,10 @@ A demo is a JSON file. Places are in the window's client area:
         {"drag": [640, 560, 820, 700]}, {"wheel": [145, 491, 3]}, {"key": "^a"}, {"wait": 500}]}
 
 "altwheel": [x, y, n] turns the wheel n notches with Alt held ("ctrlwheel": with Ctrl held). "caption_at": [x, top, width] places the caption
-box. A step's "text" is the caption from that step on; "hold" is how long the step stays, in ms (default 900).
+box. A step's "text" is the caption from that step on ("label": a word over it, as New, for the video tools' captions);
+"hold" is how long the step stays, in ms (default 900). Each caption's time (ms from the recording's start), label and
+text go to <out>.captions.tsv; "draw_captions": false leaves them off the recording, for tools/video_cards/stitch.py to
+draw them.
 
     python -I tools/demo_video.py <exe> <demo.json> <out.mp4>
 """
@@ -66,6 +69,7 @@ WinGetClientPos &cx, &cy, &cw, &ch, win
 FileAppend cx " " cy " " cw " " ch, "{rect}"
 while !FileExist("{go}")
     Sleep 50
+started := A_TickCount  ; (the recording's start: the captions' times are from it)
 MouseGetPos &homeX, &homeY
 caption := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x20")
 caption.BackColor := "101010"
@@ -80,7 +84,10 @@ Guard() {{
     if WinGetPID("A") != pid
         ExitApp 4
 }}
-Say(text) {{
+Say(text, tag := "") {{
+    FileAppend (A_TickCount - started) "`t" tag "`t" text "`n", "{captions}", "UTF-8"  ; (the captions' timeline: the video tools draw them)
+    if !{draw}
+        return
     label.Value := text
     if text = ""
         caption.Hide()
@@ -98,7 +105,7 @@ def quoted(text):
 def step_code(step):
     lines = ["Guard()"]
     if "text" in step:
-        lines.append(f"Say({quoted(step['text'])})")
+        lines.append(f"Say({quoted(step['text'])}, {quoted(step.get('label', ''))})")
     if "move" in step:
         lines.append("MouseMove {}, {}".format(*step["move"]))
     for name, button, mods in (("click", "Left", ""), ("rclick", "Right", ""), ("altclick", "Left", "Alt"), ("shiftclick", "Left", "Shift"), ("ctrlclick", "Left", "Ctrl")):
@@ -160,7 +167,10 @@ def main():
         script = os.path.join(folder, "demo.ahk")
         with open(script, "w", encoding="utf-8") as f:
             capx, capy, capw = demo.get("caption_at", [w // 2, h - 120, 1200])  # the caption box's middle and top, in the client area
+            captions = os.path.splitext(out)[0] + ".captions.tsv"
+            if os.path.exists(captions): os.remove(captions)
             f.write(HEADER.format(pid=program.pid, w=w, h=h, rect=rect, go=go, capx=capx, capy=capy, capw=capw,
+                                  captions=captions, draw="true" if demo.get("draw_captions", True) else "false",
                                   font=os.path.join(os.path.dirname(exe), "fonts", "NotoSans-Regular.ttf")))
             for step in demo["steps"]:
                 f.write(step_code(step))
