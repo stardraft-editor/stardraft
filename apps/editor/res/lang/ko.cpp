@@ -3975,6 +3975,9 @@ constexpr UiText kRows[] = {
     {L"Invalid area for resources", L"\uC790\uC6D0 \uBD88\uAC00 \uC9C0\uC5ED"},
     {L"Selected unit vision and ranges", L"\uC120\uD0DD\uD55C \uC720\uB2DB\uC758 \uC2DC\uC57C\uC640 \uC0AC\uAC70\uB9AC"},
     {L"List", L"\uBAA9\uB85D"},
+    {L"Join Discord", L"Discord \uCC38\uC5EC"},
+    {L"Open the StarDraft website", L"StarDraft \uC6F9\uC0AC\uC774\uD2B8 \uC5F4\uAE30"},
+    {L"Join the StarDraft Discord server: news, help and feedback", L"StarDraft Discord \uC11C\uBC84\uC5D0 \uCC38\uC5EC\uD558\uC138\uC694: \uC18C\uC2DD, \uB3C4\uC6C0\uB9D0, \uD53C\uB4DC\uBC31"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

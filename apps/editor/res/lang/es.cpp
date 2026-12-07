@@ -3947,6 +3947,9 @@ constexpr UiText kRows[] = {
     {L"Invalid area for resources", L"Zona no v\u00E1lida para recursos"},
     {L"Selected unit vision and ranges", L"Visi\u00F3n y alcances de las unidades seleccionadas"},
     {L"List", L"Lista"},
+    {L"Join Discord", L"Unirse a Discord"},
+    {L"Open the StarDraft website", L"Abrir el sitio web de StarDraft"},
+    {L"Join the StarDraft Discord server: news, help and feedback", L"\u00DAnete al servidor de Discord de StarDraft: novedades, ayuda y comentarios"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

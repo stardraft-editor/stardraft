@@ -3947,6 +3947,9 @@ constexpr UiText kRows[] = {
     {L"Invalid area for resources", L"\u8D44\u6E90\u65E0\u6548\u533A\u57DF"},
     {L"Selected unit vision and ranges", L"\u6240\u9009\u5355\u4F4D\u7684\u89C6\u91CE\u548C\u5C04\u7A0B"},
     {L"List", L"\u5217\u8868"},
+    {L"Join Discord", L"\u52A0\u5165 Discord"},
+    {L"Open the StarDraft website", L"\u6253\u5F00 StarDraft \u7F51\u7AD9"},
+    {L"Join the StarDraft Discord server: news, help and feedback", L"\u52A0\u5165 StarDraft \u7684 Discord \u670D\u52A1\u5668\uFF1A\u65B0\u95FB\u3001\u5E2E\u52A9\u548C\u53CD\u9988"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

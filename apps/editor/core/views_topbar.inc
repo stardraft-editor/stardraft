@@ -172,21 +172,26 @@ struct TopBarView final : stardraft::draw::View {
         const std::wstring fbText = L"Report feedback";
         const int fbw = b + c.measure(fbText) + scale(12);
         const RECT fb{rx - fbw, y, rx, y + b};
-        const bool fhot = surface.hot(fb);
-        if (fhot) kitpaint::drawBox(c, fb, kCtlHot, draw::kNone);
-        c.icon({fb.left + scale(4), y, fb.left + scale(4) + b - scale(8), y + b}, int(UiIcon::Feedback), fhot ? kFeedback : kDim, scale(16));  // quiet; its color under the mouse
-        c.text({fb.left + b - scale(2), y, fb.right - scale(6), y + b}, fbText, fhot ? kText : kDim, kMiddle);
+        // On the start page, before Report feedback: the website (a quiet link, as Report feedback) and Join Discord (a
+        // button in the Discord color, so that new users see where the community is).
+        bool startPageShown();  // (sdl_new_page.inc)
+        const bool start = startPageShown();
+        const std::wstring discordText = tr(L"Join Discord"), siteText = L"stardraft.app";
+        const int bh0 = scale(stardraft::kit::kButtonH), by0 = (h - bh0) / 2;
+        const RECT dc = start ? RECT{fb.left - scale(8) - (scale(10) + scale(16) + scale(8) + c.measure(discordText) + scale(14)), by0, fb.left - scale(8), by0 + bh0}
+                              : RECT{fb.left, y, fb.left, y + b};
+        const RECT ws = start ? RECT{dc.left - scale(6) - (b + c.measure(siteText) + scale(12)), y, dc.left - scale(6), y + b} : dc;
+        const int rightItemsLeft = int(ws.left);
         c.setFont(ofb);
-        surface.add({fb, nullptr, [] { command(ID_HELP_FEEDBACK); }, L"Report feedback: what works, what does not, ideas", draw::Cursor::Hand});
-        // Update, before it: a newer release is out (the update check at start and each hour found it). Tinted with the
-        // accent; a click shows its release notes, with Install.
+        // Update, before them: a newer release is out (the update check at start and each hour found it). Tinted with the
+        // accent; a click shows its release notes, with Install. (Tab: Update, the website, Discord, Report feedback.)
         updateRc = {};
         if (const std::optional<releases::Release>& up = releases::available()) {
             const Font ofu = c.setFont(ui);
             const std::wstring label = topBarUpdateLabel();
             const int bh = scale(stardraft::kit::kButtonH), uy = (h - bh) / 2;
             const int uw = scale(12) + scale(16) + scale(8) + c.measure(label) + scale(14);
-            const RECT ub{fb.left - scale(8) - uw, uy, fb.left - scale(8), uy + bh};
+            const RECT ub{rightItemsLeft - scale(8) - uw, uy, rightItemsLeft - scale(8), uy + bh};
             const bool uhot = surface.hot(ub);
             kitpaint::drawBox(c, ub, uhot ? kSelHot : kSel, kAccentLine);
             c.icon({ub.left + scale(12), ub.top, ub.left + scale(12) + scale(16), ub.bottom}, int(UiIcon::Update), kAccentBright, scale(16));
@@ -194,8 +199,29 @@ struct TopBarView final : stardraft::draw::View {
             c.setFont(ofu);
             surface.add({ub, nullptr, [] { command(ID_UPDATE_NOTES); }, topBarUpdateTip(*up), draw::Cursor::Hand});
             updateRc = ub;
-            std::swap(surface.hits[surface.hits.size() - 2], surface.hits.back());  // (Tab: Update, then Report feedback)
         }
+        if (start) {
+            const Font ofs = c.setFont(ui);
+            const bool shot = surface.hot(ws);
+            if (shot) kitpaint::drawBox(c, ws, kCtlHot, draw::kNone);
+            c.icon({ws.left + scale(4), y, ws.left + scale(4) + b - scale(8), y + b}, int(UiIcon::Link), shot ? kAccentBright : kDim, scale(16));
+            c.text({ws.left + b - scale(2), y, ws.right - scale(6), y + b}, siteText, shot ? kText : kDim, kMiddle);
+            surface.add({ws, nullptr, [] { shellOpenUrl(L"https://stardraft.app/"); }, L"Open the StarDraft website", draw::Cursor::Hand});
+            const bool dhot = surface.hot(dc);
+            const draw::Color blurple = dhot ? draw::rgb(112, 125, 245) : draw::rgb(88, 101, 242);  // (Discord's color)
+            kitpaint::drawBox(c, dc, blurple, blurple);
+            c.icon({dc.left + scale(10), dc.top, dc.left + scale(10) + scale(16), dc.bottom}, int(UiIcon::Units), draw::rgb(255, 255, 255), scale(16));
+            c.text({dc.left + scale(10) + scale(16) + scale(8), dc.top, dc.right, dc.bottom}, discordText, draw::rgb(255, 255, 255), kMiddle);
+            surface.add({dc, nullptr, [] { command(ID_HELP_DISCORD); }, L"Join the StarDraft Discord server: news, help and feedback", draw::Cursor::Hand});
+            c.setFont(ofs);
+        }
+        c.setFont(ui);
+        const bool fhot = surface.hot(fb);
+        if (fhot) kitpaint::drawBox(c, fb, kCtlHot, draw::kNone);
+        c.icon({fb.left + scale(4), y, fb.left + scale(4) + b - scale(8), y + b}, int(UiIcon::Feedback), fhot ? kFeedback : kDim, scale(16));  // quiet; its color under the mouse
+        c.text({fb.left + b - scale(2), y, fb.right - scale(6), y + b}, fbText, fhot ? kText : kDim, kMiddle);
+        c.setFont(ofb);
+        surface.add({fb, nullptr, [] { command(ID_HELP_FEEDBACK); }, L"Report feedback: what works, what does not, ideas", draw::Cursor::Hand});
         // Invite (File > Collaborative editing): before Update and Report feedback. In a session: its state, green while
         // others are in it; a click shows the session window. (Not in a build without the feature: kCollab. A build
         // without its entry points, collabUi: only while in a session, joined by an invite link.)
@@ -209,7 +235,7 @@ struct TopBarView final : stardraft::draw::View {
             const Font ofi = c.setFont(ui);
             const int bh = scale(stardraft::kit::kButtonH), iy = (h - bh) / 2;
             const int iw = scale(10) + scale(16) + scale(8) + c.measure(label) + scale(12);
-            const int ir = (updateRc.right > updateRc.left ? updateRc.left : fb.left) - scale(8);
+            const int ir = (updateRc.right > updateRc.left ? int(updateRc.left) : rightItemsLeft) - scale(8);
             const RECT ib{ir - iw, iy, ir, iy + bh};
             const bool on = commandEnabled(ID_COLLAB_SHARE), ihot = on && surface.hot(ib);
             kitpaint::drawBox(c, ib, live ? kGoodFill : ihot ? kCtlHot : kCtl, live ? kGoodLine : kBorder);
