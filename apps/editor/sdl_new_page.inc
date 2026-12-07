@@ -10,9 +10,6 @@ bool gNewOpen = false;
 // File > New (and the tabs' +) with a map open: the start page shows in the Map workspace in place of the map, as the
 // Windows program's start page tab did, until a card, Esc, another tab or a map or project that opens.
 bool gStartOpen = false;
-// The start page shows: the Map workspace with no map open (or File > New over a map), and not the New page. The top
-// bar then has the website and Join Discord (core/views_topbar.inc).
-bool startPageShown() { return gWorkspace == Workspace::Map && !gNewOpen && (!(gState.ed && gState.ed->isOpen()) || gStartOpen); }
 
 // The New page's host on this system: the folders and files, the list pickers, the making of the map, and Cancel.
 class NewHostSdl final : public NewPageHost {

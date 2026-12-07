@@ -418,6 +418,35 @@ public:
             y = er.top + c.measureBox(dataError, er.width(), kWrap).y;
         }
 
+        // The community, at the bottom: Join Discord (a button in the Discord color, so that new users see it), the
+        // website and Report feedback (quiet links).
+        {
+            y += scale(20);
+            const std::wstring discord = tr(L"Join Discord"), site = L"stardraft.app", feedback = tr(L"Report feedback");
+            const Rect dr{x1, y, x1 + scale(12) + scale(16) + scale(8) + c.measure(discord) + scale(16), y + bh};
+            const bool dhot = hot(dr);
+            const draw::Color blurple = dhot ? draw::rgb(112, 125, 245) : draw::rgb(88, 101, 242);  // (Discord's color)
+            kitpaint::drawBox(c, dr, blurple, blurple);
+            c.icon({dr.left + scale(12), dr.top, dr.left + scale(12) + scale(16), dr.bottom}, int(UiIcon::Discord), draw::rgb(255, 255, 255), scale(16));
+            c.text({dr.left + scale(12) + scale(16) + scale(8), dr.top, dr.right, dr.bottom}, discord, draw::rgb(255, 255, 255), kMiddle);
+            surface_.add({dr, nullptr, [] { command(ID_HELP_DISCORD); }, L"Join the StarDraft Discord server: news, help and feedback", Cursor::Hand});
+            // (a quiet link: its icon and text, a box under the mouse)
+            auto link = [&](int left, const std::wstring& text, UiIcon icon, draw::Color iconHot, std::function<void()> run, const wchar_t* tip) {
+                const Rect r{left, y, left + scale(10) + scale(16) + scale(8) + c.measure(text) + scale(12), y + bh};
+                const bool over = hot(r);
+                if (over) kitpaint::drawBox(c, r, kCtlHot, draw::kNone);
+                c.icon({r.left + scale(10), r.top, r.left + scale(10) + scale(16), r.bottom}, int(icon), over ? iconHot : kDim, scale(16));
+                c.text({r.left + scale(10) + scale(16) + scale(8), r.top, r.right, r.bottom}, text, over ? kText : kDim, kMiddle);
+                surface_.add({r, nullptr, std::move(run), tip, Cursor::Hand});
+                return int(r.right);
+            };
+            int lx = link(int(dr.right) + scale(8), site, UiIcon::Link, kAccentBright, [] { shellOpenUrl(L"https://stardraft.app/"); },
+                          L"Open the StarDraft website");
+            link(lx + scale(4), feedback, UiIcon::Feedback, kFeedback, [] { command(ID_HELP_FEEDBACK); },
+                 L"Report feedback: what works, what does not, ideas");
+            y += bh;
+        }
+
         const int bh2 = y - startY;
         if (bh2 != blockH_) {  // the height changed (a row came or went): paint again, in the middle
             blockH_ = bh2;
