@@ -4430,3 +4430,22 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Make this map a project	Converter este mapa em projeto
 Move the values	Mover os valores
 Keep them in the map	Mantê-los no mapa
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview	0 nenhum, 67 cerca de 1 doodad a cada 100 quadrados (a maioria dos mapas de ladder), 100 cerca de 2. Os doodads vão no mapa que Criar faz, não na prévia
+How much the patches' outlines bend	Quanto os contornos das manchas se curvam
+How small the patches of the other terrains are	Quão pequenas são as manchas dos outros terrenos
+How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	Quão irregulares são as bordas dos planaltos e da costa (as bases mantêm as suas)
+Lakes away from the bases	Lagos longe das bases
+Land shape	Forma do terreno
+Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100	Largura do caminho: 6 quadrados em 0, 8 em 50 (a maioria dos mapas de ladder), 10 em 100
+Start to start by ground, close positions	De início a início por terra, posições próximas
+The map's side: 128 as most ladder maps	O lado do mapa: 128 como a maioria dos mapas de ladder
+The share of the map that is water	A parte do mapa que é água
+The share of the walkable ground that is high ground; 42% as most ladder maps	A parte do chão caminhável que é terreno alto; 42% como a maioria dos mapas de ladder
+The size of the high ground's plateaus and of the lakes	O tamanho dos planaltos de terreno alto e dos lagos
+Tiles of the main's high ground; 800 as most ladder maps	Quadrados do terreno alto da base principal; 800 como a maioria dos mapas de ladder
+Type a number from 	Digite um número de 
+Uneven edges	Bordas irregulares
+Water along the map's edge	Água na borda do mapa
+Water place	Lugar da água
+With the main and the natural; most ladder maps have 4 or 5	Com a base principal e a natural; a maioria dos mapas de ladder tem 4 ou 5
+slopes	rampas

@@ -800,12 +800,16 @@ CASES += [
     # The New page: the tileset Ice, then Create makes the map (128 x 128).
     ("newpage-create", ["--newpage", "classic", "--click", "450,492", "--click", "1163,922"], "data"),
     # The New page's Generate a map card: the Generate map page shows; Cancel goes back to the New page.
-    ("newpage-generate-card", ["--newpage", "classic", "--click", "986,851", "--wait", "3000", "--click", "1258,816"], "data"),
+    ("newpage-generate-card", ["--newpage", "classic", "--click", "986,851", "--wait", "3000", "--click", "1258,918"], "data"),
     # The Generate map page (TER-85 to TER-95): the first preview; a drag of player 1's natural pins it (the seed code has
     # it); Generate again keeps the pin with a new seed; Back gives the first seed with the pin; Copy puts the code on the
     # clipboard.
     ("genpage-pin", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--drag", "515,336-530,351", "--wait", "3000",
-                     "--click", "1163,555", "--wait", "3000", "--click", "1232,555", "--wait", "3000"], "data"),
+                     "--click", "1163,796", "--wait", "3000", "--click", "1232,796", "--wait", "3000"], "data"),
+    # The Generate map page (TER-85, TER-97): 2 players, then the up arrow of Bases per player 4 times (8 bases): the
+    # bases that no player owns have the neutral color.
+    ("genpage-neutral", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1110,226", "--click", "1135,355",
+                         "--click", "1135,355", "--click", "1135,355", "--click", "1135,355", "--wait", "4000"], "data"),
     # The Data form of the Marine in a new project: Hit points typed (50, Enter), Shield enable clicked, Unit size picked
     # (Medium in the list picker), then three Undo steps.
     ("data-form-edits", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,259", "--type", "50",
@@ -2777,6 +2781,20 @@ def check_genpage_pin(output):
         return f"the natural moved with the new seed ({after[8]} to {again_w[8]}), or the preview is not for the choices"
     if back[1] != drag[1] or back[2] != drag[2] or back[7] != 1:
         return f"Back: seed {back[1]} pins '{back[2]}' at {back[7]} (not the first seed with the pin)"
+    return None
+
+
+def check_genpage_neutral(output):
+    """None when the last state has 2 players, 8 bases a player and a base in the neutral color."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    if " players 2 " not in last or " bases 8 " not in last:
+        return f"the last state is not 2 players with 8 bases: {last[:160]}"
+    m = re.search(r"; neutral (\d+)", last)
+    if not m or int(m.group(1)) < 1:
+        return f"no base in the neutral color ({m.group(0) if m else 'no neutral count'})"
     return None
 
 
@@ -5041,7 +5059,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
-          "genpage-pin": check_genpage_pin, "newpage-generate-card": check_newpage_generate_card,
+          "genpage-pin": check_genpage_pin, "genpage-neutral": check_genpage_neutral, "newpage-generate-card": check_newpage_generate_card,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
           "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",
           "map-dyntrig-units": lambda o: None if "1 generated triggers, 8 generated actions" in o else "For each over unit types does not give 8 actions",

@@ -4458,3 +4458,22 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Make this map a project	이 맵을 프로젝트로 만들기
 Move the values	값 옮기기
 Keep them in the map	맵에 그대로 두기
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview	0 없음, 67 타일 100개마다 장식물 약 1개(대부분의 래더 맵), 100 약 2개. 장식물은 미리 보기가 아니라 만들기로 만든 맵에 들어갑니다
+How much the patches' outlines bend	패치 윤곽이 휘는 정도
+How small the patches of the other terrains are	다른 지형 패치의 크기
+How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	고지대와 해안 가장자리가 고르지 않은 정도(기지는 자기 가장자리를 유지)
+Lakes away from the bases	기지에서 떨어진 호수
+Land shape	지형 모양
+Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100	길 너비: 0에서 6타일, 50에서 8타일(대부분의 래더 맵), 100에서 10타일
+Start to start by ground, close positions	가까운 위치의 시작 지점 간 지상 거리
+The map's side: 128 as most ladder maps	맵의 한 변: 대부분의 래더 맵처럼 128
+The share of the map that is water	물이 차지하는 맵의 비율
+The share of the walkable ground that is high ground; 42% as most ladder maps	걸을 수 있는 땅 중 고지대의 비율; 대부분의 래더 맵처럼 42%
+The size of the high ground's plateaus and of the lakes	고지대 고원과 호수의 크기
+Tiles of the main's high ground; 800 as most ladder maps	본진 고지대의 타일 수; 대부분의 래더 맵처럼 800
+Type a number from 	숫자 입력 범위: 
+Uneven edges	고르지 않은 가장자리
+Water along the map's edge	맵 가장자리를 따라 있는 물
+Water place	물 위치
+With the main and the natural; most ladder maps have 4 or 5	본진과 앞마당 포함; 대부분의 래더 맵은 4 또는 5
+slopes	경사

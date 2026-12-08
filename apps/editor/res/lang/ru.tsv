@@ -4430,3 +4430,22 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Make this map a project	Сделать эту карту проектом
 Move the values	Перенести значения
 Keep them in the map	Оставить в карте
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview	0 нет, 67 около 1 декорации на 100 клеток (большинство ладдерных карт), 100 около 2. Декорации ставятся на карту, которую делает «Создать», а не на предпросмотр
+How much the patches' outlines bend	Насколько изгибаются контуры пятен
+How small the patches of the other terrains are	Насколько малы пятна других видов местности
+How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	Насколько неровны края плато и побережья (базы сохраняют свои)
+Lakes away from the bases	Озёра вдали от баз
+Land shape	Форма местности
+Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100	Ширина путей: 6 клеток при 0, 8 при 50 (большинство ладдерных карт), 10 при 100
+Start to start by ground, close positions	От старта до старта по земле, близкие позиции
+The map's side: 128 as most ladder maps	Сторона карты: 128, как у большинства ладдерных карт
+The share of the map that is water	Доля карты, занятая водой
+The share of the walkable ground that is high ground; 42% as most ladder maps	Доля проходимой земли на возвышенности; 42%, как у большинства ладдерных карт
+The size of the high ground's plateaus and of the lakes	Размер плато возвышенности и озёр
+Tiles of the main's high ground; 800 as most ladder maps	Клетки возвышенности главной базы; 800, как у большинства ладдерных карт
+Type a number from 	Введите число от 
+Uneven edges	Неровные края
+Water along the map's edge	Вода у края карты
+Water place	Место воды
+With the main and the natural; most ladder maps have 4 or 5	Вместе с главной базой и натуралом; у большинства ладдерных карт 4 или 5
+slopes	склонов

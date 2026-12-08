@@ -4429,3 +4429,22 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Make this map a project	Convertir cette carte en projet
 Move the values	Déplacer les valeurs
 Keep them in the map	Les garder dans la carte
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview	0 aucun, 67 environ 1 doodad pour 100 cases (la plupart des cartes de ladder), 100 environ 2. Les doodads vont sur la carte que Créer fait, pas sur l'aperçu
+How much the patches' outlines bend	À quel point les contours des taches se courbent
+How small the patches of the other terrains are	À quel point les taches des autres terrains sont petites
+How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	À quel point les bords des plateaux et de la côte sont irréguliers (les bases gardent les leurs)
+Lakes away from the bases	Lacs loin des bases
+Land shape	Forme du terrain
+Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100	Largeur des chemins : 6 cases à 0, 8 à 50 (la plupart des cartes de ladder), 10 à 100
+Start to start by ground, close positions	De départ à départ par le sol, positions proches
+The map's side: 128 as most ladder maps	Le côté de la carte : 128 comme la plupart des cartes de ladder
+The share of the map that is water	La part de la carte qui est de l'eau
+The share of the walkable ground that is high ground; 42% as most ladder maps	La part du sol praticable qui est en hauteur ; 42 % comme la plupart des cartes de ladder
+The size of the high ground's plateaus and of the lakes	La taille des plateaux en hauteur et des lacs
+Tiles of the main's high ground; 800 as most ladder maps	Cases de la hauteur de la base principale ; 800 comme la plupart des cartes de ladder
+Type a number from 	Tapez un nombre de 
+Uneven edges	Bords irréguliers
+Water along the map's edge	Eau au bord de la carte
+Water place	Place de l'eau
+With the main and the natural; most ladder maps have 4 or 5	Avec la base principale et la naturelle ; la plupart des cartes de ladder en ont 4 ou 5
+slopes	pentes

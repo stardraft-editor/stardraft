@@ -183,7 +183,7 @@ struct Args {
 
 // The options that take no value.
 bool isFlag(const std::string& name) {
-    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "gas", "text", "runner-only"})
+    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "gas", "text", "runner-only", "coast"})
         if (name == f) return true;
     return false;
 }
@@ -1277,8 +1277,9 @@ Json cmdOpen(Session& s) {
 }
 
 // A new map file: the size, the tileset and the terrain it is filled with; or (--generate <seed or seed code>) a Melee
-// map from the generator (map_gen.h): --players 2-4, --bases <per player>, --rush, --openness, --height (0-2), --water
-// (0-2), --doodads (0-3), --symmetry (a name of meleeSymmetryName), --size <side>. It does not open it.
+// map from the generator (map_gen.h): --players 2-4, --bases <per player>, --rush, --openness, --height (0-100), --water
+// (0-25, percent of the map), --coast (the water along the edge), --doodads (0-100), --land-scale (50-200), --edges,
+// --detail, --roughness (0-100), --symmetry (a name of meleeSymmetryName), --size <side>. It does not open it.
 Json cmdNew(Session& s) {
     const fs::path path = fs::absolute(upath(s.args.positional.at(0)));
     std::error_code ec;
@@ -1309,11 +1310,16 @@ Json cmdNew(Session& s) {
         m.era = era, m.size = int(size[0]);
         m.players = std::clamp(std::stoi(s.args.get("players", "4")), 2, kMeleeMaxPlayers);
         m.basesPerPlayer = std::clamp(std::stoi(s.args.get("bases", "4")), 2, 8);
-        m.rush = std::clamp(std::stoi(s.args.get("rush", "1")), 0, 2);
-        m.openness = std::clamp(std::stoi(s.args.get("openness", "1")), 0, 2);
-        m.height = std::clamp(std::stoi(s.args.get("height", "1")), 0, 2);
-        m.water = std::clamp(std::stoi(s.args.get("water", "0")), 0, 2);
-        m.doodads = std::clamp(std::stoi(s.args.get("doodads", "2")), 0, 3);
+        m.rush = std::clamp(std::stoi(s.args.get("rush", "50")), 0, 100);
+        m.openness = std::clamp(std::stoi(s.args.get("openness", "50")), 0, 100);
+        m.height = std::clamp(std::stoi(s.args.get("height", "50")), 0, 100);
+        m.water = std::clamp(std::stoi(s.args.get("water", "0")), 0, 25);
+        m.waterCoast = s.args.has("coast");
+        m.doodads = std::clamp(std::stoi(s.args.get("doodads", "67")), 0, 100);
+        m.landScale = std::clamp(std::stoi(s.args.get("land-scale", "100")), 50, 200);
+        m.edges = std::clamp(std::stoi(s.args.get("edges", "35")), 0, 100);
+        m.detail = std::clamp(std::stoi(s.args.get("detail", "50")), 0, 100);
+        m.roughness = std::clamp(std::stoi(s.args.get("roughness", "35")), 0, 100);
         m.symmetry = meleeSymmetries(m.players).front();
         for (MeleeSymmetry k : meleeSymmetries(m.players))
             if (lower(s.args.get("symmetry")) == lower(meleeSymmetryName(k))) m.symmetry = k;
@@ -1821,8 +1827,9 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
 
   stardraft-cli new <map> [--size w,h] [--tileset name] [--terrain name] [--force]
                                             a new map file (default 128x128 badlands, the first terrain)
-  stardraft-cli new <map> --generate <seed> [--players 2-4] [--bases n] [--rush|--openness|--height 0-2] [--water 0-2]
-                       [--doodads 0-3] [--symmetry name] [--size n]   a generated Melee map (JSON: its numbers)
+  stardraft-cli new <map> --generate <seed> [--players 2-4] [--bases n] [--rush|--openness|--height 0-100] [--water 0-25]
+                       [--coast] [--doodads 0-100] [--land-scale 50-200] [--edges|--detail|--roughness 0-100]
+                       [--symmetry name] [--size n]   a generated Melee map (JSON: its numbers)
   stardraft-cli open <map>                  make the working folder <map>.work (the map file does not change)
   stardraft-cli status <map>                the working folder: change number, undo and redo steps, history
   stardraft-cli get <map> [part...]         JSON: summary (default), units, doodads, sprites, locations, players,

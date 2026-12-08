@@ -8,6 +8,7 @@
 // every pair of bases (analyzePathing). A candidate that fails the check is made again with the next sub-seed (at most
 // kMeleeTries). The same settings, seed and pins give the same map.
 
+#include <atomic>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -25,17 +26,22 @@ const char* meleeSymmetryName(MeleeSymmetry s);  // Turn 180 degrees, Mirror bot
 // The symmetries that keep `players` players the same (the first is the default).
 std::vector<MeleeSymmetry> meleeSymmetries(int players);
 
-// The Melee template's settings (the controls of the generator's page). The named steps are corpus percentiles.
+// The Melee template's settings (the controls of the generator's page). Rush, openness and height go from 0 to 100:
+// 0, 50 and 100 are the corpus percentiles of the research (short / medium / long ...), the values between are between.
 struct MeleeSettings {
     uint16_t era = 0;               // tileset
     int players = 4;                // 2 to 4 (more players later)
-    int size = 128;                 // map side in tiles: 96, 128, 160 or 192 (a multiple of 4: exact mirrors)
+    int size = 128;                 // map side in tiles: 96 to 256, a multiple of 4 (exact mirrors)
     int basesPerPlayer = 4;         // with the main and the natural: 2 to 8
-    int rush = 1;                   // 0 short, 1 medium, 2 long: the ground distance between close starts
-    int openness = 1;               // 0 tight, 1 normal, 2 open: path width and filler
-    int height = 1;                 // 0 little, 1 some, 2 lots: high ground share of the walkable ground
-    int water = 0;                  // 0 none, 1 lakes, 2 coast
-    int doodads = 2;                // 0 none, 1 few, 2 normal, 3 many
+    int rush = 50;                  // 0 short, 50 medium, 100 long: the ground distance between close starts
+    int openness = 50;              // 0 tight, 50 normal, 100 open: path width and filler
+    int height = 50;                // 0 little, 50 some, 100 lots: high ground share of the walkable ground
+    int water = 0;                  // percent of the map (0 to 25)
+    bool waterCoast = false;        // the water along the map's edge (else lakes)
+    int doodads = 67;               // 0 none, 33 few, 67 normal, 100 many
+    // The land's shape (the old generator's controls): the size of the high ground's plateaus and of the lakes (50 to
+    // 200 percent), how uneven their edges are (0 to 100), and the patch terrains' detail and roughness (0 to 100).
+    int landScale = 100, edges = 35, detail = 50, roughness = 35;
     MeleeSymmetry symmetry = MeleeSymmetry::MirrorBoth;  // one of meleeSymmetries(players), else its default
     // Advanced.
     int mainSize = 800;             // tiles of the main's plateau (500 to 1200)
@@ -46,6 +52,11 @@ struct MeleeSettings {
     float rampTurn = 0;             // (the generator's tries: the mains' ramps turned round their edge, -1 to 1, where not pinned)
 };
 constexpr int kMeleeTries = 6;
+// A 0 to 100 control between its three anchors (at 0, 50 and 100).
+inline float meleeLerp3(const float (&k)[3], int v) {
+    const float f = float(v < 0 ? 0 : v > 100 ? 100 : v);
+    return f <= 50 ? k[0] + (k[1] - k[0]) * f / 50 : k[1] + (k[2] - k[1]) * (f - 50) / 50;
+}
 constexpr int kMeleeMaxPlayers = 4;  // (5 to 8 players later: research section 6)
 // The step's target numbers (the corpus' percentiles, research section 6b).
 int meleeRushTarget(int players, int rush);     // close starts, by ground, in tiles
@@ -190,7 +201,9 @@ struct MeleeResult {
 };
 
 // Makes the Melee map in `ed` (a new map: the old one goes). `preview`: no doodads (faster; the rest is the same).
+// `cancel`: when it becomes true, the work stops soon (false, error kMeleeCancelled; `ed` then has a part-made map).
+inline constexpr const char* kMeleeCancelled = "cancelled";
 bool generateMelee(Editor& ed, const MeleeSettings& s, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error,
-                   bool preview = false);
+                   bool preview = false, const std::atomic<bool>* cancel = nullptr);
 
 }  // namespace stardraft

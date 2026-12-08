@@ -4430,3 +4430,22 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Make this map a project	Convertir este mapa en proyecto
 Move the values	Mover los valores
 Keep them in the map	Dejarlos en el mapa
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview	0 ninguno, 67 cerca de 1 doodad por cada 100 casillas (la mayoría de mapas de ladder), 100 cerca de 2. Los doodads van en el mapa que hace Crear, no en la vista previa
+How much the patches' outlines bend	Cuánto se curvan los contornos de los parches
+How small the patches of the other terrains are	Qué tan pequeños son los parches de los otros terrenos
+How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	Qué tan irregulares son los bordes de las mesetas y de la costa (las bases conservan los suyos)
+Lakes away from the bases	Lagos lejos de las bases
+Land shape	Forma del terreno
+Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100	Ancho de camino: 6 casillas en 0, 8 en 50 (la mayoría de mapas de ladder), 10 en 100
+Start to start by ground, close positions	De inicio a inicio por tierra, posiciones cercanas
+The map's side: 128 as most ladder maps	El lado del mapa: 128 como la mayoría de mapas de ladder
+The share of the map that is water	La parte del mapa que es agua
+The share of the walkable ground that is high ground; 42% as most ladder maps	La parte del suelo transitable que es terreno alto; 42% como la mayoría de mapas de ladder
+The size of the high ground's plateaus and of the lakes	El tamaño de las mesetas de terreno alto y de los lagos
+Tiles of the main's high ground; 800 as most ladder maps	Casillas del terreno alto de la base principal; 800 como la mayoría de mapas de ladder
+Type a number from 	Escriba un número de 
+Uneven edges	Bordes irregulares
+Water along the map's edge	Agua en el borde del mapa
+Water place	Lugar del agua
+With the main and the natural; most ladder maps have 4 or 5	Con la base principal y la natural; la mayoría de mapas de ladder tienen 4 o 5
+slopes	pendientes

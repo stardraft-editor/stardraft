@@ -95,26 +95,33 @@ std::vector<MeleeSymmetry> meleeSymmetries(int players) {
 }
 
 int meleeRushTarget(int players, int rush) {
-    static const int k2[3] = {144, 162, 179}, k3[3] = {124, 151, 160}, k4[3] = {130, 140, 146};
-    rush = std::clamp(rush, 0, 2);
-    return players == 2 ? k2[rush] : players == 3 ? k3[rush] : k4[rush];
+    static const float k2[3] = {144, 162, 179}, k3[3] = {124, 151, 160}, k4[3] = {130, 140, 146};
+    return int(std::lround(meleeLerp3(players == 2 ? k2 : players == 3 ? k3 : k4, rush)));
 }
 int meleeNaturalTarget(int rush) {
-    static const int k[3] = {29, 35, 38};
-    return k[std::clamp(rush, 0, 2)];
+    static const float k[3] = {29, 35, 38};
+    return int(std::lround(meleeLerp3(k, rush)));
 }
 int meleeDoodadSpacing(int doodads) {
-    static const int k[4] = {0, 14, 9, 7};
-    return k[std::clamp(doodads, 0, 3)];
+    // (0 none; 33 few, 67 normal, 100 many: 14, 9 and 7 tiles; 1 is 18 tiles)
+    if (doodads <= 0) return 0;
+    const float d = float(std::min(doodads, 100));
+    const float v = d <= 33 ? 18 - 4 * (d - 1) / 32 : d <= 67 ? 14 - 5 * (d - 33) / 34 : 9 - 2 * (d - 67) / 33;
+    return std::max(6, int(std::lround(v)));
 }
 float meleeHighShare(int height) {
     static const float k[3] = {0.20f, 0.42f, 0.55f};
-    return k[std::clamp(height, 0, 2)];
+    return meleeLerp3(k, height);
 }
 int meleeCorridorWidth(int openness) {
-    static const int k[3] = {6, 8, 10};
-    return k[std::clamp(openness, 0, 2)];
+    static const float k[3] = {6, 8, 10};
+    return int(std::lround(meleeLerp3(k, openness)));
 }
+namespace {
+float waterShareOf(const MeleeSettings& s) { return std::clamp(s.water, 0, 25) / 100.0f; }
+float landScaleOf(const MeleeSettings& s) { return std::clamp(s.landScale, 50, 200) / 100.0f; }
+float edgesOf(const MeleeSettings& s) { return std::clamp(s.edges, 0, 100) / 100.0f; }
+}  // namespace
 
 // --- Pins --------------------------------------------------------------------------------------------
 
@@ -348,10 +355,11 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
     const float chord = float(2 * std::sin(kPi / n)) * (half - rMain0 - 4);
     const float rMain = std::clamp(std::min(rMain0, (chord - 10) / 2), 9.0f, rMain0);
     const float rush[3] = {0.84f, n == 3 ? 1.0f : 0.92f, 1.0f};  // (3 players: their mains turn on the square, the full ring keeps them apart)
+    const float rushScale = meleeLerp3(rush, s.rush);
     {
         // (a square ring: the turns keep it, and the corners are on it)
         const double c = std::cos(theta), sn = std::sin(theta), m = std::max(std::fabs(c), std::fabs(sn));
-        const float ring = (half - mainEdge(rMain) - 1) * rush[std::clamp(s.rush, 0, 2)];
+        const float ring = (half - mainEdge(rMain) - 1) * rushScale;
         MeleeNode mn;
         mn.kind = MeleeNode::Main, mn.slot = 0, mn.radius = rMain, mn.high = true;
         mn.x = float(L.cx + c / m * ring), mn.y = float(L.cy + sn / m * ring);
@@ -376,7 +384,7 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
         // east or west cliff is a zigzag that they rarely fit)
         if (std::fabs(dy) < 0.6) dy = dy < 0 ? -0.6 : 0.6, dx = dx < 0 ? -0.8 : 0.8;
         const float extra[3] = {4, 5, 5};  // (room below the ramp for its slopes)
-        const float dn = main0.radius + kNaturalRadius + extra[std::clamp(s.rush, 0, 2)];
+        const float dn = main0.radius + kNaturalRadius + meleeLerp3(extra, s.rush);
         MeleeNode nn;
         nn.kind = MeleeNode::Natural, nn.slot = 1, nn.radius = kNaturalRadius;
         nn.x = float(main0.x + dx * dn), nn.y = float(main0.y + dy * dn);
@@ -562,12 +570,12 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
     }
     // Bases on high ground (research section 6: bases high or low): Some, every second other base; Lots, all of them;
     // each where its plateau keeps 4 tiles of low ground from the mains' plateaus and the naturals' arcs.
-    if (s.height > 0) {
+    if (s.height >= 25) {
         int k = 0;
         for (size_t i = 0; i < L.nodes.size(); ++i) {
             const MeleeNode& b = L.nodes[i];
             if (b.player != 0 || b.kind != MeleeNode::Base) continue;
-            if (s.height == 1 && (k++ % 2)) continue;
+            if (s.height < 75 && (k++ % 2)) continue;
             const float pr = (b.radius + 2) * 1.12f;
             bool ok = true;
             for (int c = 0; c < n && ok; ++c) {
@@ -588,8 +596,9 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
     // ways out, each other and the map's edge, each with its ramp toward the nearest base.
     {
         const float rp[3] = {7, 8, 9};
-        float pr = rp[std::clamp(s.openness, 0, 2)];
-        const float waterShare = s.water == 1 ? 0.05f : s.water == 2 ? 0.12f : 0.0f;
+        const float prDefault = std::clamp(meleeLerp3(rp, s.openness) * landScaleOf(s), 5.0f, 18.0f);
+        float pr = prDefault;
+        const float waterShare = waterShareOf(s);
         const double area = double(L.width) * L.height;
         double highBases = 0;
         for (const MeleeNode& m : L.nodes)
@@ -651,7 +660,7 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
             }
             if (!found) break;
             const float placed = pr;
-            pr = rp[std::clamp(s.openness, 0, 2)];
+            pr = prDefault;
             // (its ramp: toward the nearest base, natural or main's middle)
             float tx = L.cx, ty = L.cy, td = 1e9f;
             for (const MeleeNode& m : L.nodes)
@@ -688,11 +697,11 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
     std::vector<uint8_t> excl(N, 0), mainMask(N, 0);
     std::vector<int8_t> owner(N, -1);  // (the player whose main's plateau a point is)
     const float margins[3] = {3, 4, 6};
-    const int open = std::clamp(s.openness, 0, 2);
-    LayeredNoise lakes({{0.05f, mix(subSeed, 3), 1.0f}, {0.12f, mix(subSeed, 4), 0.3f}});
+    const float lakeScale = 1 / landScaleOf(s);
+    LayeredNoise lakes({{0.05f * lakeScale, mix(subSeed, 3), 1.0f}, {0.12f * lakeScale, mix(subSeed, 4), 0.3f}});
     SimplexNoise edge(mix(subSeed, 5));
     const float corridor = float(meleeCorridorWidth(s.openness));
-    const float margin = margins[open];
+    const float margin = meleeLerp3(margins, s.openness);
 
     // The main's plateau and the arc round its natural (the natural's walls, with the choke's gap and the ramp's landing).
     for (const MeleeLink& r : L.links) {
@@ -807,17 +816,19 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
                 if (dist(float(x), float(y), b.x, b.y) <= rr) level[at(x, y)] = kGenHigh;
             });
     // The plateaus of the layout: round, their edge a little uneven (noise).
-    const float waterShare = s.water == 1 ? 0.05f : s.water == 2 ? 0.12f : 0.0f;
+    const float waterShare = waterShareOf(s);
+    const float edgeAmp = 0.12f * edgesOf(s) / 0.35f;  // (35: 0.12, as before)
     for (const MeleePlateau& q : L.plateaus)
-        disc(q.x, q.y, q.radius * 1.15f, [&](int x, int y) {
+        disc(q.x, q.y, q.radius * (1 + edgeAmp + 0.03f), [&](int x, int y) {
             const float a = std::atan2(float(y) - q.y, float(x) - q.x);
-            const float rr = q.radius * (1 + 0.12f * edge.at(std::cos(a) * 1.3f + q.x * 0.1f, std::sin(a) * 1.3f + q.y * 0.1f));
+            const float rr = q.radius * (1 + edgeAmp * edge.at(std::cos(a) * 1.3f + q.x * 0.1f, std::sin(a) * 1.3f + q.y * 0.1f));
             if (dist(float(x), float(y), q.x, q.y) <= rr) level[at(x, y)] = kGenHigh;
         });
     for (size_t i = 0; i < N; ++i)
         if (mainMask[i]) level[i] = kGenHigh;
     // Water: lakes off the kept places (a point from them); or a coast at the map's edge.
-    if (s.water == 1) {
+    const float coastWob = 1.5f * edgesOf(s) / 0.35f;
+    if (waterShare > 0 && !s.waterCoast) {
         std::vector<std::pair<float, size_t>> cand;
         for (int y = 1; y < H; ++y)
             for (int x = 1; x < W; ++x) {
@@ -834,20 +845,20 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
             std::nth_element(cand.begin(), cand.begin() + long(k - 1), cand.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
             for (size_t j = 0; j < k; ++j) level[cand[j].second] = kGenWater;
         }
-    } else if (s.water == 2) {
+    } else if (waterShare > 0) {
         for (int band = 1; band < W / 4; ++band) {
             size_t count = 0;
             for (int y = 0; y <= H; ++y)
                 for (int x = 0; x <= W; ++x) {
                     const int e = std::min({x, y, W - x, H - y});
-                    const float wob = 1.5f * edge.at(x * 0.08f, y * 0.08f);
+                    const float wob = coastWob * edge.at(x * 0.08f, y * 0.08f);
                     if (e + wob < band && !excl[at(x, y)] && !mainMask[at(x, y)]) ++count;
                 }
             if (count < size_t(waterShare * N) && band + 1 < W / 4) continue;
             for (int y = 0; y <= H; ++y)
                 for (int x = 0; x <= W; ++x) {
                     const int e = std::min({x, y, W - x, H - y});
-                    const float wob = 1.5f * edge.at(x * 0.08f, y * 0.08f);
+                    const float wob = coastWob * edge.at(x * 0.08f, y * 0.08f);
                     if (e + wob < band && !excl[at(x, y)] && !mainMask[at(x, y)]) level[at(x, y)] = kGenWater;
                 }
             break;
@@ -1268,7 +1279,9 @@ float distanceAt(const std::vector<float>& d, int cw, int ch, float px, float py
 
 }  // namespace
 
-bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error, bool preview) {
+bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error, bool preview,
+                   const std::atomic<bool>* cancel) {
+    auto cancelled = [&] { return cancel && cancel->load() ? (error = kMeleeCancelled, true) : false; };
     const auto t0 = std::chrono::steady_clock::now();
     MeleeSettings s = s0;
     s.players = std::clamp(s.players, 2, kMeleeMaxPlayers);
@@ -1281,11 +1294,16 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
     std::vector<std::pair<int, int>> drop, lower;
     int attempt = 0, pass = 0, lowerPass = 0;
     while (attempt < kMeleeTries) {
+        if (cancelled()) return false;
         const uint32_t sub = attempt ? mix(seed, uint32_t(attempt)) : seed;
         const MeleeField F = meleeField(s, L, sub, drop, lower);
         TerrainGenParams p;
         p.width = p.height = uint16_t(s.size), p.era = s.era, p.seed = sub ? sub : 1;
         p.shares = s.shares;
+        {  // (the patch terrains' outlines: Detail 0, 50 and 100 are 60, 180 and 400; Roughness 0 to 100 is 0 to 1)
+            static const float kDetail[3] = {60, 180, 400};
+            p.detail = int(std::lround(meleeLerp3(kDetail, s.detail))), p.roughness = std::clamp(s.roughness, 0, 100) / 100.0f;
+        }
         p.symmetry = s.symmetry == MeleeSymmetry::Rotate180         ? GenSymmetry::Rotate180
                      : s.symmetry == MeleeSymmetry::MirrorBoth      ? GenSymmetry::Both
                      : s.symmetry == MeleeSymmetry::MirrorLeftRight ? GenSymmetry::LeftRight
@@ -1295,6 +1313,7 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
         // (the ISOM core picks tile variants with std::rand, as StarEdit: seeded here, the same seed gives the same tiles)
         std::srand(sub);
         if (!ed.generateMap(p, error)) return false;
+        if (cancelled()) return false;
         // STARDRAFT_MELEE_TRACE=1 prints a hash of the field and of the tiles after each stage, and the stages' times.
         const bool trace = std::getenv("STARDRAFT_MELEE_TRACE") != nullptr;
         auto hash = [](const auto& v) {
@@ -1317,6 +1336,7 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
         // (the ramp planner's caches stay as this thread leaves them between its calls: the reshaper's replay below)
         std::unique_lock<std::recursive_mutex> rampLock(rampsMutex());
         for (size_t si = 0; si < F.ramps.size(); ++si) {
+            if (cancelled()) return false;
             const MeleeRampSite& r = F.ramps[si];
             const auto rt0 = std::chrono::steady_clock::now();
             // (each site's tile variants from its own seed: the reshaper keeps answers between calls, so the calls of
@@ -1572,6 +1592,7 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
         }
         for (size_t i = 0; i < units.size(); ++i) units[i].serial = uint32_t(i + 1);
         ed.finishGenerated(units);
+        if (cancelled()) return false;
         // The check: every base joined by ground, the numbers.
         PathingInput in;
         in.terrain = &ed.terrain(), in.tileset = &ed.tileset(), in.types = &ed.unitTypes(), in.units = &ed.units(), in.sprites = &ed.sprites();

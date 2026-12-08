@@ -261,32 +261,40 @@ Users (STRATEGY.md, "Users"):
 ### Melee generator
 
 - TER-85: The Generate map page (File > New > Generated map, and the New page's Generate a map card) makes a Melee map for
-  2 to 4 players. Named steps: Tileset, Players (2, 3, 4), Symmetry, Map size (96, 128, 160, 192), Bases per player (2 to
-  8, with the main and the natural), Rush distance (Short, Medium, Long), Openness (Tight, Normal, Open), Height (Little,
-  Some, Lots), Water (None, Lakes, Coast), Doodads (None, Few, Normal, Many). Advanced (closed by default): Main size (600
-  to 1200 tiles), Ramp width (1 to 4 slopes), Choke width (2 to 8 tiles), fields (5 to 10) and geysers (0 or 1) for the
-  main, the natural and the other bases, and the terrain mix (each patch terrain 0 to 100% of the map; the Rest line).
-  Default values: 4 players, Mirror both, 128, 4 bases, Medium, Normal, Some, None, Normal; main 800 tiles, ramp 2 slopes,
-  choke 4 tiles, main 9 fields and 1 geyser, natural and other bases 7 and 1.
+  2 to 4 players. Tileset (a dropdown); Players and Symmetry (joined segmented choices); each other value is a row with a
+  number box (type a number: Enter or leaving the box sets it, a number out of the range is refused; the arrows and the
+  mouse wheel step it), its unit and a slider (a click, a drag or the wheel). Map size (96 to 256 tiles, steps of 16).
+  Bases: Bases per player (2 to 8, with the main and the natural), Rush distance (0 to 100; the box shows the target in
+  tiles, and a typed number of tiles takes the nearest value). Terrain: Openness (0 to 100), High ground (0 to 100; the
+  box shows the share in percent), Water (0 to 25% of the map; above 0, Lakes or Coast), Doodads (0 to 100). Land shape:
+  Land scale (50 to 200%), Uneven edges, Detail, Roughness (0 to 100). For rush, openness and high ground, 0, 50 and 100
+  are the corpus' Short, Medium and Long (Tight, Normal, Open; Little, Some, Lots), and a value between is between them.
+  Advanced (closed by default): Main size (500 to 1200 tiles, steps of 50), Ramp width (1 to 4 slopes), Choke width (2 to
+  8 tiles), fields (5 to 10) and geysers (0 or 1) for the main, the natural and the other bases, and the terrain mix
+  (each patch terrain 0 to 100% of the map; the Rest line). Default values: 4 players, Mirror both, 128, 4 bases, rush 50,
+  openness 50, high ground 50 (42%), water 0, doodads 67, land scale 100%, uneven edges 35, detail 50, roughness 35; main
+  800 tiles, ramp 2 slopes, choke 4 tiles, main 9 fields and 1 geyser, natural and other bases 7 and 1.
 - TER-86: Symmetry: 2 players Turn 180 degrees (default), Mirror left and right, Mirror top and bottom; 3 players Turn; 4
   players Mirror both (default), Turn (Turn 180 degrees would make only opposite players the same). Mirrors and the half turn are exact (the map's side is a
   multiple of 4). Turn turns on the map's square (a place keeps its distance from the middle, measured as the larger of
   across and down): the layout is turned, the terrain is not exactly the same for each player.
 - TER-87: The layout: player 0's part, copied to each player by the symmetry. The mains are on a square ring round the
-  middle (the corners first; Short, Medium and Long take 84, 92 (3 players 100) and 100% of the ring); the natural is beside its main
-  (4 or 5 tiles more than their two radii apart), toward the middle, at least 37 degrees off the
+  middle (the corners first; rush 0, 50 and 100 take 84, 92 (3 players 100) and 100% of the ring); the natural is beside its main
+  (4 to 5 tiles more than their two radii apart), toward the middle, at least 37 degrees off the
   row (the main's cliff toward it is then a diagonal: the ramp kits fit diagonal cliffs; an east or west cliff is a
   zigzag). With Turn, each natural keeps player 0's distance from its own main. The other bases are placed by
   best-candidate sampling in the player's part, spaced by 0.87 x sqrt(map area / bases). A base keeps 5 tiles (2 from a
   main) more than the two radii from every other base, 4 tiles more than twice its radius (at least 9) from its own copies, and every
   copy is on the map. Where no place is left, a base is smaller (radius 7), else there is one base fewer.
 - TER-88: High ground: each main's plateau, with an arc round its natural (open at the choke and at the ramp's landing);
-  with Height Some every second other base, with Lots all of them, on a plateau of their own where it keeps 4 tiles of
-  low ground from the mains' plateaus and the naturals' arcs; and round plateaus (radius 7 to 9 by Openness) placed like
-  the bases, off the bases, the paths, the chokes' ways out, each other and 6 tiles of the map's edge, as many as the
-  Height step's share asks for (20, 42 or 55% of the walkable ground) where they fit. Everything else is low ground.
-  Low ground that no base reaches becomes high ground; a base that plateaus cut off gets a path. Lakes (5% of the map)
-  or a coast (12%) are water. Bases, paths, chokes and the ground round each ramp have no patches; the rest has only
+  with high ground 25 to 74 every second other base, with 75 and more all of them, on a plateau of their own where it
+  keeps 4 tiles of low ground from the mains' plateaus and the naturals' arcs; and round plateaus (radius 7 to 9 by
+  Openness, times Land scale, 5 to 18) placed like the bases, off the bases, the paths, the chokes' ways out, each other
+  and 6 tiles of the map's edge, as many as the high ground's share asks for (20, 42 or 55% of the walkable ground at 0,
+  50 and 100) where they fit. Uneven edges sets how much noise bends the plateaus' edges and the coast (the bases'
+  plateaus keep theirs). Everything else is low ground. Low ground that no base reaches becomes high ground; a base that
+  plateaus cut off gets a path. Water is lakes (their size by Land scale) or a coast, the Water share of the map. Detail
+  and Roughness shape the patches of the other terrains. Bases, paths, chokes and the ground round each ramp have no patches; the rest has only
   natural patches that can be walked.
 - TER-89: Ramps: each main gets one toward its natural, from the game's ramp kits (planRamps, then reshapeForRamps): the
   stretches of its edge near its site first (a ramp with slopes, then one of the two walls only), then the stretches 15
@@ -317,8 +325,13 @@ Users (STRATEGY.md, "Users"):
   seed (the settings and the pins stay); Back and Forward go through the page's last 20 seeds with their pins.
 - TER-95: The read-out under the preview: the rush distance (each start's nearest other start by ground, the median), the
   natural distance, the bases, the ramps and the water, in tiles and percent. The preview is made on a worker thread, one
-  at a time; a change while one is made asks for one more after it.
-- TER-96: Distances are ground distances in tiles (not seconds). The steps stand for the corpus' percentiles (docs/dev/
+  at a time; a change while one is made stops it and asks for one for the new choices (none when the last preview is
+  for them already). The layout (the bases, ramps and chokes) shows at once after each change and while a widget is
+  dragged: the copies of the other players follow, and the snap's reason shows. 150 ms after the drag stops moving, a
+  preview of the drag's place is made; a preview that comes during a drag does not end it.
+- TER-97: A base that no player owns (its nearest other player's main is less than 1.15 times as far as its own player's
+  main) has the neutral color (gray) on the preview; the mains, naturals and the other bases have their player's color.
+- TER-96: Distances are ground distances in tiles (not seconds). The values 0, 50 and 100 stand for the corpus' percentiles (docs/dev/
   research-terrain-generation.md, sections 3, 3b, 6b); `melee_gen_test` checks presets against them.
 
 ### Creep and fog

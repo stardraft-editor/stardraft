@@ -134,9 +134,11 @@ int main(int argc, char** argv) {
     add("4p normal", [](MeleeSettings&) {});
     add("2p normal", [](MeleeSettings& s) { s.players = 2; });
     add("3p normal", [](MeleeSettings& s) { s.players = 3; });
-    add("4p short tight lots", [](MeleeSettings& s) { s.rush = 0, s.openness = 0, s.height = 2; });
-    add("2p long open little lakes", [](MeleeSettings& s) { s.players = 2, s.rush = 2, s.openness = 2, s.height = 0, s.water = 1; });
-    add("4p coast 5 bases", [](MeleeSettings& s) { s.water = 2, s.basesPerPlayer = 5; });
+    add("4p short tight lots", [](MeleeSettings& s) { s.rush = 0, s.openness = 0, s.height = 100; });
+    add("2p long open little lakes", [](MeleeSettings& s) { s.players = 2, s.rush = 100, s.openness = 100, s.height = 0, s.water = 5; });
+    add("4p coast 5 bases", [](MeleeSettings& s) { s.water = 12, s.waterCoast = true, s.basesPerPlayer = 5; });
+    add("4p between steps, rough large land", [](MeleeSettings& s) { s.rush = 30, s.openness = 70, s.height = 65, s.landScale = 160, s.edges = 80; });
+    add("4p 256 tiles", [](MeleeSettings& s) { s.size = 256, s.basesPerPlayer = 6; });
     add("4p huge", [](MeleeSettings& s) { s.size = 192, s.basesPerPlayer = 6; });
 
     for (uint16_t era : eras)

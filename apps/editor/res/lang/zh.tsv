@@ -4430,3 +4430,22 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Make this map a project	将此地图转为项目
 Move the values	移动数值
 Keep them in the map	保留在地图中
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview	0 无，67 约每 100 格 1 个装饰物（大多数天梯地图），100 约 2 个。装饰物放在“创建”生成的地图上，而不是预览上
+How much the patches' outlines bend	斑块轮廓的弯曲程度
+How small the patches of the other terrains are	其他地形斑块的大小
+How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	高地台地与海岸边缘的不平整程度（基地保持自己的边缘）
+Lakes away from the bases	远离基地的湖泊
+Land shape	地形形状
+Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100	路径宽度：0 时 6 格，50 时 8 格（大多数天梯地图），100 时 10 格
+Start to start by ground, close positions	近位出生点之间的地面距离
+The map's side: 128 as most ladder maps	地图边长：128，与大多数天梯地图相同
+The share of the map that is water	地图中水域的比例
+The share of the walkable ground that is high ground; 42% as most ladder maps	可行走地面中高地的比例；42%，与大多数天梯地图相同
+The size of the high ground's plateaus and of the lakes	高地台地和湖泊的大小
+Tiles of the main's high ground; 800 as most ladder maps	主基地高地的格数；800，与大多数天梯地图相同
+Type a number from 	请输入一个数字，范围 
+Uneven edges	不平整边缘
+Water along the map's edge	沿地图边缘的水域
+Water place	水域位置
+With the main and the natural; most ladder maps have 4 or 5	含主基地和分矿；大多数天梯地图有 4 或 5 个
+slopes	坡道

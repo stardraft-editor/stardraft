@@ -1,5 +1,6 @@
 // The Generate map page (portable, core.inc; docs/spec/terrain.md TER-85 to TER-96; research section 6c): the Melee
-// template's controls (named steps, each a corpus percentile), the seed row (the seed code, Copy, Generate again, Back,
+// template's controls in groups (each value a slider with a number box: type it, or the wheel or the arrows step it;
+// 0, 50 and 100 of rush, openness and height are the corpus percentiles), the land's shape, the seed row (the seed code, Copy, Generate again, Back,
 // Forward), the Advanced settings (closed), and a large live preview with widgets for the layout's large features: each
 // player's main (drag; its size handle), the natural and the other bases (drag; double-click on the preview adds one,
 // right-click removes one), the main's ramp and the natural's choke (drag round their edge; the wheel sets their width),
@@ -9,7 +10,10 @@
 // The host (sdl_new_page.inc) makes the map and switches the page.
 
 #include <atomic>
+#include <climits>
+#include <map>
 #include <mutex>
+#include <set>
 #include <thread>
 
 // The program's part of the Generate map page.
@@ -36,32 +40,29 @@ struct Step {
     const wchar_t* tip;
 };
 const Step kPlayers[] = {{L"2", 2, L"Two players"}, {L"3", 3, L"Three players"}, {L"4", 4, L"Four players"}};
-const Step kSizes[] = {{L"Small", 96, L"96 x 96 tiles"}, {L"Normal", 128, L"128 x 128 tiles, as most ladder maps"},
-                       {L"Large", 160, L"160 x 160 tiles"}, {L"Huge", 192, L"192 x 192 tiles"}};
-const Step kBases[] = {{L"2", 2, L"The main and the natural"}, {L"3", 3, L""}, {L"4", 4, L"Most ladder maps have 4 or 5 bases for each player"},
-                       {L"5", 5, L""}, {L"6", 6, L""}, {L"8", 8, L""}};
-const Step kRush[] = {{L"Short", 0, L"Start to start by ground, close positions: about 130 tiles (4 players)"},
-                      {L"Medium", 1, L"Start to start by ground, close positions: about 140 tiles (4 players), as most ladder maps"},
-                      {L"Long", 2, L"Start to start by ground, close positions: about 146 tiles (4 players)"}};
-const Step kOpenness[] = {{L"Tight", 0, L"Paths about 6 tiles wide; more, smaller areas"},
-                          {L"Normal", 1, L"Paths about 8 tiles wide, as most ladder maps"},
-                          {L"Open", 2, L"Paths about 10 tiles wide; fewer, larger areas"}};
-const Step kHeight[] = {{L"Little", 0, L"About 20% of the ground is high ground"}, {L"Some", 1, L"About 42% of the ground is high ground, as most ladder maps"},
-                        {L"Lots", 2, L"About 55% of the ground is high ground"}};
-const Step kWater[] = {{L"None", 0, L"No water"}, {L"Lakes", 1, L"Lakes: about 5% of the map"}, {L"Coast", 2, L"Water along the map's edge: about 12% of the map"}};
-const Step kDoodads[] = {{L"None", 0, L"No doodads"}, {L"Few", 1, L"About 0.5 doodads for each 100 tiles"},
-                         {L"Normal", 2, L"About 1 doodad for each 100 tiles, as most ladder maps"}, {L"Many", 3, L"About 2 doodads for each 100 tiles"}};
-const Step kMainSize[] = {{L"600", 600, L"Tiles of the main's high ground"}, {L"800", 800, L"Tiles of the main's high ground, as most ladder maps"},
-                          {L"1000", 1000, L"Tiles of the main's high ground"}, {L"1200", 1200, L"Tiles of the main's high ground"}};
-const Step kRampWidth[] = {{L"1", 1, L"Slopes of the main's ramp"}, {L"2", 2, L"Slopes of the main's ramp, as most ladder maps"}, {L"3", 3, L""}, {L"4", 4, L""}};
-const Step kChokeWidth[] = {{L"2", 2, L"Tiles across the natural's way out"}, {L"3", 3, L""}, {L"4", 4, L"Tiles across the natural's way out, as most ladder maps"},
-                            {L"6", 6, L""}, {L"8", 8, L""}};
-const Step kFields[] = {{L"5", 5, L""}, {L"6", 6, L""}, {L"7", 7, L""}, {L"8", 8, L""}, {L"9", 9, L""}, {L"10", 10, L""}};
+const Step kWaterPlace[] = {{L"Lakes", 0, L"Lakes away from the bases"}, {L"Coast", 1, L"Water along the map's edge"}};
 const Step kGeysers[] = {{L"0", 0, L""}, {L"1", 1, L""}};
 
 // The players' colors (the preview's starts and widgets).
 const COLORREF kPlayerColor[8] = {RGB(244, 4, 4),   RGB(12, 72, 204),  RGB(44, 180, 148), RGB(136, 64, 156),
                                   RGB(248, 140, 20), RGB(112, 48, 20), RGB(204, 224, 208), RGB(252, 252, 56)};
+
+// A base that no player owns (about as near another player's main as its own): the neutral color.
+const COLORREF kNeutralColor = RGB(170, 170, 170);
+inline bool neutralBase(const MeleeLayout& L, const MeleeNode& n) {
+    if (n.kind != MeleeNode::Base) return false;
+    float own = 1e9f, other = 1e9f;
+    for (const MeleeNode& m : L.nodes)
+        if (m.kind == MeleeNode::Main) {
+            const float d = genpageDist(n.x, n.y, m.x, m.y);
+            float& to = m.player == n.player ? own : other;
+            to = std::min(to, d);
+        }
+    return other < own * 1.15f;
+}
+inline COLORREF nodeColor(const MeleeLayout& L, const MeleeNode& n) {
+    return neutralBase(L, n) ? kNeutralColor : kPlayerColor[std::clamp(n.player, 0, 7)];
+}
 
 }  // namespace genpage
 
@@ -89,7 +90,10 @@ public:
         reset(0);
     }
     ~GenPageView() override {
+        cancel_ = true;
         if (worker_.joinable()) worker_.join();
+        if (timer_)
+            if (draw::Host* h = host()) h->cancelTimer(timer_);
     }
 
     // The page's choices (the host reads them to make the map; the self-tests read them).
@@ -135,7 +139,8 @@ public:
         const MeleeSettings& s = settings;
         return "era " + std::to_string(s.era) + " players " + std::to_string(s.players) + " size " + std::to_string(s.size) + " bases " +
                std::to_string(s.basesPerPlayer) + " rush " + std::to_string(s.rush) + " openness " + std::to_string(s.openness) + " height " +
-               std::to_string(s.height) + " water " + std::to_string(s.water) + " doodads " + std::to_string(s.doodads) + " symmetry " +
+               std::to_string(s.height) + " water " + std::to_string(s.water) + (s.waterCoast ? " coast" : "") + " doodads " + std::to_string(s.doodads) + " land " + std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," +
+               std::to_string(s.roughness) + " symmetry " +
                meleeSymmetryName(s.symmetry) + " seed " + meleeSeedCode(seed, pins);
     }
     std::string stateText() const {
@@ -143,22 +148,42 @@ public:
         std::snprintf(buf, sizeof buf, "; %d previews, %s; ok %d try %d rush %.0f natural %.0f bases %d ramps %d; history %d of %zu; %s", previews,
                       resultFor ? "for these choices" : "for other choices", result.ok ? 1 : 0, result.tries, result.rushTiles, result.naturalTiles, result.bases,
                       result.ramps, historyAt + 1, history.size(), busy() ? "busy" : "idle");
-        return choicesText() + buf + (snapMessage.empty() ? "" : "; snapped: " + narrow(snapMessage));
+        int neutral = 0;  // (the bases in the neutral color)
+        for (const MeleeNode& n : shownLayout().nodes) neutral += genpage::neutralBase(shownLayout(), n);
+        return choicesText() + buf + "; neutral " + std::to_string(neutral) + (snapMessage.empty() ? "" : "; snapped: " + narrow(snapMessage));
     }
     bool busy() const { return running_; }
     // The page closes or Create makes the map: the preview being made ends first (no other preview after it), so no
     // two threads plan ramps at once.
     void stopPreview() {
-        stopped_ = true, hasPending_ = false;
+        stopped_ = true, hasPending_ = false, cancel_ = true;
         if (worker_.joinable()) worker_.join();
     }
 
-    // A choice changed: a new preview (after the one being made).
+    // A choice changed: the layout at once (about 1 ms: the bases, ramps and chokes move now), then a new preview (the
+    // one being made stops).
     void changed() {
         resultFor = false;
+        live_ = liveLayout(pins), liveOn_ = true;
         request();
         invalidate();
     }
+    // The layout for pins `p` (about 1 ms). Where the bases are where the last preview has them, its ramps and chokes
+    // not pinned too (a try of the generator may have turned the ramps): a change of the terrain only does not move them.
+    MeleeLayout liveLayout(const MeleePins& p) const {
+        MeleeLayout L = meleeLayout(settings, seed, p);
+        const MeleeLayout& R = result.layout;
+        bool same = R.width == L.width && R.nodes.size() == L.nodes.size() && R.links.size() == L.links.size();
+        for (size_t i = 0; same && i < L.nodes.size(); ++i)
+            same = std::fabs(L.nodes[i].x - R.nodes[i].x) < 0.01f && std::fabs(L.nodes[i].y - R.nodes[i].y) < 0.01f &&
+                   std::fabs(L.nodes[i].radius - R.nodes[i].radius) < 0.01f;
+        for (size_t i = 0; same && i < L.links.size(); ++i) same = L.links[i].kind == R.links[i].kind && L.links[i].width == R.links[i].width;
+        for (size_t i = 0; same && i < L.links.size(); ++i)  // (a pinned one is where its pin says)
+            if (!L.links[i].pinned) L.links[i] = R.links[i];
+        return L;
+    }
+    // The layout that the preview shows: the live one while the preview is not for the choices (or a drag is open).
+    const MeleeLayout& shownLayout() const { return liveOn_ ? live_ : result.layout; }
     // A new seed for the same settings and pins (Generate again).
     void generateAgain() {
         rng_ = rng_ * 6364136223846793005ull + 1442695040888963407ull + uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
@@ -239,7 +264,14 @@ public:
     }
     bool focusable() const override { return false; }
     void captureLost() override {
-        if (drag_.on) drag_ = {}, invalidate();
+        if (drag_.on) {
+            drag_ = {};
+            if (timer_)
+                if (draw::Host* h = host()) h->cancelTimer(timer_), timer_ = 0;
+            live_ = liveLayout(pins), liveOn_ = true;
+            request();  // (the preview of the pins without the drag)
+            invalidate();
+        }
         dragging_ = -1;
     }
 
@@ -270,6 +302,7 @@ private:
         Widget w;
         float x = 0, y = 0;
         draw::Point from{};
+        MeleeLayout base;  // the layout when the drag began (w.index is its node or link)
     };
 
     void setSeedField() {
@@ -307,12 +340,35 @@ private:
         uint32_t seed = 0;
         MeleePins pins;
         int id = 0;
+        std::string key;  // the choices it is for (jobKey)
     };
-    void request() {
+    static std::string jobKey(const MeleeSettings& s, uint32_t seed, const MeleePins& pins) {
+        std::string k = std::to_string(s.era) + "," + std::to_string(s.players) + "," + std::to_string(s.size) + "," + std::to_string(s.basesPerPlayer) + "," +
+                        std::to_string(s.rush) + "," + std::to_string(s.openness) + "," + std::to_string(s.height) + "," + std::to_string(s.water) + "," +
+                        std::to_string(int(s.symmetry)) + "," + std::to_string(s.mainSize) + "," + std::to_string(s.rampWidth) + "," +
+                        std::to_string(s.chokeWidth) + "," + std::to_string(s.mainFields) + "," + std::to_string(s.mainGeysers) + "," +
+                        std::to_string(s.naturalFields) + "," + std::to_string(s.naturalGeysers) + "," + std::to_string(s.otherFields) + "," +
+                        std::to_string(s.otherGeysers) + "," + std::to_string(s.doodads) + "," + std::to_string(int(s.waterCoast)) + "," +
+                        std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," + std::to_string(s.roughness);
+        for (float f : s.shares) k += "," + std::to_string(int(std::lround(f * 1000)));
+        return k + " " + meleeSeedCode(seed, pins);
+    }
+    // A preview of the choices (or of `p`, the pins of an open drag): the one being made stops, unless it is for them.
+    void request() { request(pins); }
+    void request(const MeleePins& p) {
         stopped_ = false;
-        Job j{settings, seed, pins, ++jobId_};
+        Job j{settings, seed, p, ++jobId_, jobKey(settings, seed, p)};
         if (running_) {
-            pending_ = j, hasPending_ = true;
+            if (j.key == runningKey_) {  // (back to the choices being made: it goes on)
+                hasPending_ = false, cancel_ = false;
+                return;
+            }
+            pending_ = j, hasPending_ = true, cancel_ = true;
+            return;
+        }
+        if (j.key == resultKey_ && previews > 0) {  // (the last preview is for these choices)
+            resultFor = j.key == jobKey(settings, seed, pins);
+            if (resultFor && !drag_.on) liveOn_ = false;
             return;
         }
         start(j);
@@ -323,31 +379,31 @@ private:
         if (!previewEd_) previewEd_ = std::make_unique<Editor>(appState().data);
         std::string err;
         if (previewEd_->era() != j.s.era || !previewEd_->isOpen()) previewEd_->newMap(16, 16, j.s.era, 1, err);
-        running_ = true;
+        running_ = true, runningKey_ = j.key, cancel_ = false;
         worker_ = std::thread([this, j] {
             MeleeResult r;
             std::string err;
-            const bool ok = generateMelee(*previewEd_, j.s, j.seed, j.pins, r, err, true);
+            const bool ok = generateMelee(*previewEd_, j.s, j.seed, j.pins, r, err, true, &cancel_);
             std::vector<uint16_t> t = ok ? previewEd_->terrain().tiles : std::vector<uint16_t>{};
             const int w = previewEd_->width(), h = previewEd_->height();
             shellPost([this, j, ok, r = std::move(r), t = std::move(t), w, h, err]() mutable { done(j, ok, std::move(r), std::move(t), w, h, err); });
         });
     }
     void done(const Job& j, bool ok, MeleeResult r, std::vector<uint16_t> t, int w, int h, std::string err) {
-        running_ = false;
+        running_ = false, runningKey_.clear();
         if (worker_.joinable()) worker_.join();
-        ++previews;  // (a failed one too: the page does not ask again and again)
+        const bool cancelled = !ok && err == kMeleeCancelled;
+        if (!cancelled) ++previews;  // (a failed one too: the page does not ask again and again)
         if (ok) {
-            // (a drag that is open goes: its widget is the old layout's)
-            if (drag_.on) {
-                drag_ = {};
-                if (host()) host()->capture(*this, false);
-            }
+            // (an open drag goes on: it works on the layout of its start, and the live layout shows it)
             tiles = std::move(t), tilesW = w, tilesH = h, ++tilesVersion;
             result = std::move(r);
-            resultFor = j.id == jobId_;
+            resultKey_ = j.key;
+            resultFor = j.key == jobKey(settings, seed, pins);
+            if (resultFor && !drag_.on) liveOn_ = false;
             rebuildWidgets();  // (the new layout's widgets: a press before the next paint finds them)
-        } else {
+        } else if (!cancelled) {
+            resultKey_.clear();
             host_.message(tr(L"Could not generate the preview. ") + widen(err));
         }
         if (hasPending_ && !stopped_) {
@@ -387,10 +443,49 @@ private:
     template <size_t N>
     int stepsRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* label, const genpage::Step (&steps)[N], int value,
                  std::function<void(int)> set, const wchar_t* tip = L"");
+    // A value with a number box (type it; the arrows and the wheel step it), its unit and a slider (lo to hi by step).
+    // `shown`: the number that the box shows for a value (null: the value), for the rush distance in tiles; a typed
+    // number takes the value that shows nearest to it. Returns the row's bottom.
+    struct NumberRow {
+        int lo = 0, hi = 0, step = 1, value = 0;
+        std::function<int(int)> shown;
+        std::function<void(int)> set;
+        std::wstring label;
+    };
+    int numberRow(draw::Canvas& c, int x, int y, int labelW, int right, const char* id, const wchar_t* label, int value, int lo, int hi, int step,
+                  std::function<int(int)> shown, std::function<void(int)> set, const wchar_t* unit, const wchar_t* tip);
+    void commitBox(const std::string& id);
+    std::map<std::string, std::unique_ptr<stardraft::kit::TextField>> boxes_;
+    std::map<std::string, NumberRow> rows_;
+    std::set<std::string> placed_;  // the boxes that the last paint placed (the others hide)
+    int sectionRow(draw::Canvas& c, int x, int right, int y, const wchar_t* title) {
+        return kitpaint::drawSectionHeader(c, x, right, y + scale(6), scale(stardraft::kit::kRowH), title);
+    }
     void paintPreview(draw::Canvas& c, draw::Rect pv);
     void rebuildWidgets();
     void dropWidget();
+    // The pins with the open drag's place (snapped to the rules); `why`: the snap's reason ("" none).
+    MeleePins dragPins(std::wstring* why) const;
+    // A drag moved: the live layout with its pins at once, and their preview after a short pause.
+    void dragMoved() {
+        std::wstring why;
+        const MeleePins p = dragPins(&why);
+        live_ = liveLayout(p), liveOn_ = true;
+        snapMessage = why;
+        draw::Host* h = host();
+        if (!h) return;
+        if (timer_) h->cancelTimer(timer_);
+        timer_ = h->timer(150, [this] {
+            timer_ = 0;
+            if (drag_.on) request(dragPins(nullptr));
+        });
+    }
     int widgetsFor_ = -1;  // the preview (tilesVersion) that the widgets are made for
+    MeleeLayout live_;     // the layout of the choices (or of an open drag), made at once
+    bool liveOn_ = false;  // the preview shows live_ (the tiles are of an earlier preview)
+    std::string resultKey_, runningKey_;  // the choices of `result` and of the preview being made
+    std::atomic<bool> cancel_{false};
+    int timer_ = 0;
 
     GenPageHost& host_;
     stardraft::kit::TextField seed_;
@@ -421,9 +516,9 @@ int GenPageView::stepsRow(draw::Canvas& c, int x, int y, int labelW, int right, 
     Hit name;
     name.r = {x, y, x + labelW, y + rowH}, name.name = label, name.tip = tip;
     hits_.push_back(name);
-    const int x0 = x + labelW, w = right - x0, gap = scale(4);
-    for (size_t k = 0; k < N; ++k) {
-        const int sx = x0 + int(w * k / N), ex = x0 + int(w * (k + 1) / N) - (k + 1 < N ? gap : 0);
+    const int x0 = x + labelW, w = right - x0;
+    for (size_t k = 0; k < N; ++k) {  // (joined segments: each touches the next)
+        const int sx = x0 + int(w * k / N) - (k ? 1 : 0), ex = x0 + int(w * (k + 1) / N);
         const draw::Rect r{sx, by, ex, by + bh};
         const bool on = steps[k].value == value;
         kitpaint::drawButtonFace(c, r, steps[k].label, on ? kitpaint::Tone::Primary : kitpaint::Tone::Normal,
@@ -436,12 +531,98 @@ int GenPageView::stepsRow(draw::Canvas& c, int x, int y, int labelW, int right, 
     return y + rowH;
 }
 
+int GenPageView::numberRow(draw::Canvas& c, int x, int y, int labelW, int right, const char* id, const wchar_t* label, int value, int lo, int hi,
+                           int step, std::function<int(int)> shown, std::function<void(int)> set, const wchar_t* unit, const wchar_t* tip) {
+    const int rowH = scale(stardraft::kit::kFormRowH), fieldH = scale(stardraft::kit::kFieldH), cy = y + rowH / 2;
+    const int H = height();
+    auto show = [shown](int v) { return shown ? shown(v) : v; };
+    const auto old = rows_.find(id);
+    const bool moved = old != rows_.end() && old->second.value != value;  // (the arrows, the slider or the wheel set it)
+    rows_[id] = {lo, hi, step, value, shown, set, label};
+    c.text({x, y, x + labelW - scale(8), y + rowH}, label, kDim, draw::kMiddle | draw::kEllipsis);
+    Hit name;
+    name.r = {x, y, x + labelW, y + rowH}, name.name = label, name.tip = tip;
+    hits_.push_back(name);
+    // The number box and its arrows.
+    std::unique_ptr<stardraft::kit::TextField>& box = boxes_[id];
+    if (!box) {
+        box = std::make_unique<stardraft::kit::TextField>();
+        add(*box, {0, 0, 0, 0});
+        box->setVisible(false), box->setTabStop(true), box->setMaxLength(6);
+        const std::string key = id;
+        box->onEnter = box->onFocusLost = [this, key] { commitBox(key); };
+    }
+    const int bx0 = x + labelW, bw = scale(52), aw = scale(16), fy = y + (rowH - fieldH) / 2;
+    const draw::Rect fr{bx0, fy, bx0 + bw, fy + fieldH};
+    const std::wstring text = std::to_wstring(show(value));
+    if ((!box->hasFocus() || moved) && box->text() != text) box->setText(text);
+    const bool on = fr.top >= 0 && fr.bottom <= H;
+    if (on) box->setFrame(fr), placed_.insert(id);
+    const draw::Rect ar{fr.right + scale(2), fy, fr.right + scale(2) + aw, fy + fieldH};
+    draw::Rect up{ar.left, ar.top, ar.right, (ar.top + ar.bottom) / 2}, down{ar.left, up.bottom, ar.right, ar.bottom};
+    const bool overArrows = hot(ar);
+    kitpaint::drawGlyph(c, up, UiIcon::ChevronUp, overArrows && hot(up) ? kText : kDim, 7);
+    kitpaint::drawGlyph(c, down, UiIcon::ChevronDown, overArrows && hot(down) ? kText : kDim, 7);
+    const int v0 = value;
+    auto stepTo = [lo, hi, step, set, v0](int dir) {
+        const int nv = std::clamp((v0 / step + dir) * step, lo, hi);
+        if (nv != v0) set(nv);
+    };
+    hitAdd(up, [stepTo] { stepTo(1); }, L"");
+    hits_.back().wheel = [stepTo](int dir) { stepTo(dir); };
+    hitAdd(down, [stepTo] { stepTo(-1); }, L"");
+    hits_.back().wheel = [stepTo](int dir) { stepTo(dir); };
+    // The unit, then the slider.
+    const int ux = ar.right + scale(6), uw = scale(44);
+    c.text({ux, y, ux + uw, y + rowH}, unit ? unit : L"", kFaint, draw::kMiddle | draw::kEllipsis);
+    const int sx0 = ux + uw + scale(8), sx1 = right - scale(8);
+    if (sx1 > sx0) {
+        const draw::Rect area{sx0 - scale(8), y, right, y + rowH};
+        kitpaint::drawSliderFace(c, sx0, sx1, cy, hi > lo ? float(value - lo) / float(hi - lo) : 0.0f, hot(area));
+        Hit h;
+        h.r = area, h.cursor = draw::Cursor::Hand, h.name = label, h.tip = tip;
+        h.press = [lo, hi, step, set, sx0, sx1, v0](draw::Point pt) {
+            const float f = std::clamp(float(pt.x - sx0) / float(std::max(1, sx1 - sx0)), 0.0f, 1.0f);
+            const int nv = std::clamp(lo + int(std::lround(f * float(hi - lo) / float(step))) * step, lo, hi);
+            if (nv != v0) set(nv);
+        };
+        h.wheel = [stepTo](int dir) { stepTo(dir); };
+        hits_.push_back(h);
+    }
+    return y + rowH;
+}
+
+// A typed number: the value that shows nearest to it (a number out of the range is refused).
+void GenPageView::commitBox(const std::string& id) {
+    auto r = rows_.find(id);
+    auto b = boxes_.find(id);
+    if (r == rows_.end() || b == boxes_.end() || !b->second) return;
+    const NumberRow& row = r->second;
+    auto show = [&row](int v) { return row.shown ? row.shown(v) : v; };
+    const std::wstring t = b->second->text();
+    if (t == std::to_wstring(show(row.value))) return;  // (not changed: the value stays, also where values show the same)
+    wchar_t* endp = nullptr;
+    const long n = std::wcstol(t.c_str(), &endp, 10);
+    const int a = show(row.lo), z = show(row.hi), mn = std::min(a, z), mx = std::max(a, z);
+    if (t.empty() || !endp || *endp || n < mn || n > mx) {
+        host_.message(tr(L"Type a number from ") + std::to_wstring(mn) + tr(L" to ") + std::to_wstring(mx) + L" (" + row.label + L")");
+        b->second->setText(L"");  // (the paint puts the value back)
+        invalidate();
+        return;
+    }
+    int best = row.lo, bd = INT_MAX;
+    for (int v = row.lo; v <= row.hi; v += row.step)
+        if (const int d = std::abs(show(v) - int(n)); d < bd) bd = d, best = v;
+    row.set(best);
+    invalidate();
+}
+
 // The widgets of the layout on the preview (their places, sizes and tips): made from the last preview's layout, not by
 // the paint, so that a press finds them before the next paint.
 void GenPageView::rebuildWidgets() {
     widgets_.clear();
     shownWidgets.clear();
-    const MeleeLayout& L = result.layout;
+    const MeleeLayout& L = shownLayout();
     const draw::Rect pv = previewRect;
     if (L.width <= 0 || pv.width() <= 0) return;
     const float k = float(std::min(pv.width(), pv.height())) / float(L.width);
@@ -496,7 +677,7 @@ void GenPageView::rebuildWidgets() {
 void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
     c.fill(pv, RGB(0, 0, 0));  // (a picture of the game: dark in both themes)
     rebuildWidgets();
-    const MeleeLayout& L = result.layout;
+    const MeleeLayout& L = shownLayout();
     if (tilesW > 0 && tilesH > 0) {
         const int side = std::min(pv.width(), pv.height());
         if (bitmapVersion_ != tilesVersion || bitmapW_ != side) {
@@ -513,8 +694,16 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
     }
     const float k = float(std::min(pv.width(), pv.height())) / float(L.width);
     auto toScreen = [&](float x, float y) { return draw::Point{pv.left + int(std::lround(x * k)), pv.top + int(std::lround(y * k))}; };
-    // The resources and the starts (from the last preview).
-    for (const MeleeResult::Dot& d : result.dots) {
+    // The resources and the starts (from the last preview; while the live layout shows, the starts at the mains).
+    if (liveOn_) {
+        for (const MeleeNode& n : L.nodes)
+            if (n.kind == MeleeNode::Main) {
+                const draw::Point p = toScreen(n.x, n.y);
+                const int r = std::max(2, int(k * 1.6f));
+                c.ellipse({p.x - r, p.y - r, p.x + r, p.y + r}, genpage::kPlayerColor[std::clamp(n.player, 0, 7)], RGB(255, 255, 255));
+            }
+    }
+    for (const MeleeResult::Dot& d : liveOn_ ? std::vector<MeleeResult::Dot>{} : result.dots) {
         const draw::Point p = toScreen(d.x / 32, d.y / 32);
         const int r = std::max(2, int(k * (d.kind == 2 ? 1.6f : 0.6f)));
         if (d.kind == 2) c.ellipse({p.x - r, p.y - r, p.x + r, p.y + r}, genpage::kPlayerColor[std::clamp(d.player, 0, 7)], RGB(255, 255, 255));
@@ -532,9 +721,7 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
     for (size_t i = 0; i < L.links.size(); ++i) {
         const MeleeLink& l = L.links[i];
         if (l.kind == MeleeLink::Path) continue;
-        float lx = l.x, ly = l.y;
-        if (drag_.on && (drag_.w.kind == Widget::Ramp || drag_.w.kind == Widget::Choke) && drag_.w.index == int(i)) lx = drag_.x, ly = drag_.y;
-        const draw::Point p = toScreen(lx, ly);
+        const draw::Point p = toScreen(l.x, l.y);
         const int r = scale(7);
         const COLORREF col = genpage::kPlayerColor[std::clamp(l.player, 0, 7)];
         if (l.kind == MeleeLink::Ramp) {
@@ -551,12 +738,9 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
     // The bases: a ring as large as their open ground, in the player's color; a main has a size handle.
     for (size_t i = 0; i < L.nodes.size(); ++i) {
         const MeleeNode& n = L.nodes[i];
-        float nx = n.x, ny = n.y, nr = n.radius;
-        if (drag_.on && drag_.w.index == int(i) && drag_.w.kind == Widget::Node) nx = drag_.x, ny = drag_.y;
-        if (drag_.on && drag_.w.index == int(i) && drag_.w.kind == Widget::Size) nr = std::max(9.0f, genpageDist(drag_.x, drag_.y, n.x, n.y));
-        const draw::Point p = toScreen(nx, ny);
-        const int r = std::max(scale(6), int(nr * k));
-        const COLORREF col = genpage::kPlayerColor[std::clamp(n.player, 0, 7)];
+        const draw::Point p = toScreen(n.x, n.y);
+        const int r = std::max(scale(6), int(n.radius * k));
+        const COLORREF col = genpage::nodeColor(L, n);
         c.ring({p.x - r, p.y - r, p.x + r, p.y + r}, col, std::max(1, scale(2)), n.kind == MeleeNode::Base ? draw::LineStyle::Dash : draw::LineStyle::Solid);
         if (n.pinned) c.icon({p.x - scale(6), p.y - scale(6), p.x + scale(6), p.y + scale(6)}, int(UiIcon::Pin), RGB(255, 255, 255), scale(12));
         if (n.kind == MeleeNode::Main) {  // (the size handle: on the ring at the right)
@@ -625,6 +809,8 @@ void GenPageView::paint(draw::Canvas& c) {
         cy += rowH;
     }
     MeleeSettings& s = settings;
+    placed_.clear();
+    auto setter = [this](int MeleeSettings::*m) { return [this, m](int v) { settings.*m = v, changed(); }; };
     cy = stepsRow(c, cx, cy, labelW, cr, L"Players", genpage::kPlayers, s.players, [this](int v) {
         settings.players = v;
         settings.symmetry = meleeSymmetries(v).front();
@@ -633,9 +819,9 @@ void GenPageView::paint(draw::Canvas& c) {
     {  // the symmetry: the choices for the players
         const std::vector<MeleeSymmetry> syms = meleeSymmetries(s.players);
         c.text({cx, cy, cx + labelW, cy + rowH}, L"Symmetry", kDim, draw::kMiddle);
-        const int x1 = cx + labelW, w = cr - x1, n = int(syms.size()), bgap = scale(4), by = cy + (rowH - bh) / 2;
-        for (int k = 0; k < n; ++k) {
-            const draw::Rect r{x1 + w * k / n, by, x1 + w * (k + 1) / n - (k + 1 < n ? bgap : 0), by + bh};
+        const int x1 = cx + labelW, w = cr - x1, n = int(syms.size()), by = cy + (rowH - bh) / 2;
+        for (int k = 0; k < n; ++k) {  // (joined segments)
+            const draw::Rect r{x1 + w * k / n - (k ? 1 : 0), by, x1 + w * (k + 1) / n, by + bh};
             const bool on = syms[size_t(k)] == s.symmetry;
             const std::wstring label = syms[size_t(k)] == MeleeSymmetry::Rotate180         ? L"Turn 180\x00B0"
                                        : syms[size_t(k)] == MeleeSymmetry::MirrorBoth      ? L"Mirror both"
@@ -652,16 +838,36 @@ void GenPageView::paint(draw::Canvas& c) {
         }
         cy += rowH;
     }
-    cy = stepsRow(c, cx, cy, labelW, cr, L"Map size", genpage::kSizes, s.size, [this](int v) { settings.size = v, changed(); });
-    cy = stepsRow(c, cx, cy, labelW, cr, L"Bases per player", genpage::kBases, s.basesPerPlayer, [this](int v) { settings.basesPerPlayer = v, changed(); },
-                  L"With the main and the natural");
-    cy = stepsRow(c, cx, cy, labelW, cr, L"Rush distance", genpage::kRush, s.rush, [this](int v) { settings.rush = v, changed(); },
-                  L"Start to start by ground, in tiles");
-    cy = stepsRow(c, cx, cy, labelW, cr, L"Openness", genpage::kOpenness, s.openness, [this](int v) { settings.openness = v, changed(); });
-    cy = stepsRow(c, cx, cy, labelW, cr, L"Height", genpage::kHeight, s.height, [this](int v) { settings.height = v, changed(); });
-    cy = stepsRow(c, cx, cy, labelW, cr, L"Water", genpage::kWater, s.water, [this](int v) { settings.water = v, changed(); });
-    cy = stepsRow(c, cx, cy, labelW, cr, L"Doodads", genpage::kDoodads, s.doodads, [this](int v) { settings.doodads = v, changed(); },
-                  L"Doodads go on the map that Create makes, not on the preview");
+    cy = numberRow(c, cx, cy, labelW, cr, "size", L"Map size", s.size, 96, 256, 16, nullptr, setter(&MeleeSettings::size), L"tiles",
+                   L"The map's side: 128 as most ladder maps");
+    cy = sectionRow(c, cx, cr, cy, L"Bases");
+    cy = numberRow(c, cx, cy, labelW, cr, "bases", L"Bases per player", s.basesPerPlayer, 2, 8, 1, nullptr, setter(&MeleeSettings::basesPerPlayer),
+                   L"", L"With the main and the natural; most ladder maps have 4 or 5");
+    cy = numberRow(c, cx, cy, labelW, cr, "rush", L"Rush distance", s.rush, 0, 100, 1,
+                   [this](int v) { return meleeRushTarget(settings.players, v) * settings.size / 128; }, setter(&MeleeSettings::rush), L"tiles",
+                   L"Start to start by ground, close positions");
+    cy = sectionRow(c, cx, cr, cy, L"Terrain");
+    cy = numberRow(c, cx, cy, labelW, cr, "open", L"Openness", s.openness, 0, 100, 1, nullptr, setter(&MeleeSettings::openness), L"",
+                   L"Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100");
+    cy = numberRow(c, cx, cy, labelW, cr, "height", L"High ground", s.height, 0, 100, 1,
+                   [](int v) { return int(std::lround(meleeHighShare(v) * 100)); }, setter(&MeleeSettings::height), L"%",
+                   L"The share of the walkable ground that is high ground; 42% as most ladder maps");
+    cy = numberRow(c, cx, cy, labelW, cr, "water", L"Water", s.water, 0, 25, 1, nullptr, setter(&MeleeSettings::water), L"%",
+                   L"The share of the map that is water");
+    if (s.water > 0)
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Water place", genpage::kWaterPlace, s.waterCoast ? 1 : 0,
+                      [this](int v) { settings.waterCoast = v == 1, changed(); });
+    cy = numberRow(c, cx, cy, labelW, cr, "doodads", L"Doodads", s.doodads, 0, 100, 1, nullptr, setter(&MeleeSettings::doodads), L"",
+                   L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview");
+    cy = sectionRow(c, cx, cr, cy, L"Land shape");
+    cy = numberRow(c, cx, cy, labelW, cr, "scale", L"Land scale", s.landScale, 50, 200, 5, nullptr, setter(&MeleeSettings::landScale), L"%",
+                   L"The size of the high ground's plateaus and of the lakes");
+    cy = numberRow(c, cx, cy, labelW, cr, "edges", L"Uneven edges", s.edges, 0, 100, 1, nullptr, setter(&MeleeSettings::edges), L"",
+                   L"How uneven the edges of the plateaus and of the coast are (the bases keep theirs)");
+    cy = numberRow(c, cx, cy, labelW, cr, "detail", L"Detail", s.detail, 0, 100, 1, nullptr, setter(&MeleeSettings::detail), L"",
+                   L"How small the patches of the other terrains are");
+    cy = numberRow(c, cx, cy, labelW, cr, "rough", L"Roughness", s.roughness, 0, 100, 1, nullptr, setter(&MeleeSettings::roughness), L"",
+                   L"How much the patches' outlines bend");
     cy += scale(8);
     {  // the seed row: the code, Copy, Generate again, Back, Forward
         c.text({cx, cy, cx + labelW, cy + rowH}, L"Seed", kDim, draw::kMiddle);
@@ -713,18 +919,19 @@ void GenPageView::paint(draw::Canvas& c) {
         hitAdd(hr, [this] { advancedOpen = !advancedOpen, invalidate(); }, advancedOpen ? L"Hide the advanced settings" : L"Show the advanced settings");
         cy += rowH;
         if (advancedOpen) {
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Main size", genpage::kMainSize, s.mainSize, [this](int v) { settings.mainSize = v, changed(); },
-                          L"Tiles of the main's high ground");
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Ramp width", genpage::kRampWidth, s.rampWidth, [this](int v) { settings.rampWidth = v, changed(); },
-                          L"Slopes of the main's ramp, where the cliff takes them");
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Choke width", genpage::kChokeWidth, s.chokeWidth, [this](int v) { settings.chokeWidth = v, changed(); },
-                          L"Tiles across the natural's way out");
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Main fields", genpage::kFields, s.mainFields, [this](int v) { settings.mainFields = v, changed(); });
+            cy = numberRow(c, cx, cy, labelW, cr, "mainsize", L"Main size", s.mainSize, 500, 1200, 50, nullptr, setter(&MeleeSettings::mainSize),
+                           L"tiles", L"Tiles of the main's high ground; 800 as most ladder maps");
+            cy = numberRow(c, cx, cy, labelW, cr, "ramp", L"Ramp width", s.rampWidth, 1, 4, 1, nullptr, setter(&MeleeSettings::rampWidth), L"slopes",
+                           L"Slopes of the main's ramp, where the cliff takes them");
+            cy = numberRow(c, cx, cy, labelW, cr, "choke", L"Choke width", s.chokeWidth, 2, 8, 1, nullptr, setter(&MeleeSettings::chokeWidth), L"tiles",
+                           L"Tiles across the natural's way out");
+            cy = numberRow(c, cx, cy, labelW, cr, "mainf", L"Main fields", s.mainFields, 5, 10, 1, nullptr, setter(&MeleeSettings::mainFields), L"", L"");
             cy = stepsRow(c, cx, cy, labelW, cr, L"Main geysers", genpage::kGeysers, s.mainGeysers, [this](int v) { settings.mainGeysers = v, changed(); });
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Natural fields", genpage::kFields, s.naturalFields, [this](int v) { settings.naturalFields = v, changed(); });
+            cy = numberRow(c, cx, cy, labelW, cr, "natf", L"Natural fields", s.naturalFields, 5, 10, 1, nullptr, setter(&MeleeSettings::naturalFields), L"",
+                           L"");
             cy = stepsRow(c, cx, cy, labelW, cr, L"Natural geysers", genpage::kGeysers, s.naturalGeysers,
                           [this](int v) { settings.naturalGeysers = v, changed(); });
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Other fields", genpage::kFields, s.otherFields, [this](int v) { settings.otherFields = v, changed(); });
+            cy = numberRow(c, cx, cy, labelW, cr, "othf", L"Other fields", s.otherFields, 5, 10, 1, nullptr, setter(&MeleeSettings::otherFields), L"", L"");
             cy = stepsRow(c, cx, cy, labelW, cr, L"Other geysers", genpage::kGeysers, s.otherGeysers, [this](int v) { settings.otherGeysers = v, changed(); });
             // The terrain mix: each patch terrain's share of the map, 0 to 100%; the rest is the ground and the high ground.
             cy += scale(4);
@@ -768,6 +975,12 @@ void GenPageView::paint(draw::Canvas& c) {
             cy += sRow;
         }
     }
+    for (auto& [id, box] : boxes_) {  // (the boxes of rows not shown now: hidden)
+        const bool show = placed_.count(id) > 0;
+        if (!show && box->hasFocus())
+            if (draw::Host* h = box->host()) h->focus(*this);
+        if (box->visible() != show) box->setVisible(show);
+    }
     // Create and Cancel: under the higher of the two columns, at the right.
     const int bottom = std::max(ly, cy) + scale(16);
     const int cw = kitpaint::buttonWidth(c, L"Cancel"), crw = kitpaint::buttonWidth(c, L"Create"), bgap = scale(stardraft::kit::kButtonGap);
@@ -786,13 +999,18 @@ void GenPageView::paint(draw::Canvas& c) {
     if (bar_.visible() != bar) bar_.setVisible(bar), invalidate();
 }
 
-// The end of a widget's drag: its pin (in player 0's part), snapped to the rules.
-void GenPageView::dropWidget() {
-    const MeleeLayout& L = result.layout;
+// The pins with the open drag's widget at its place (in player 0's part), snapped to the rules.
+MeleePins GenPageView::dragPins(std::wstring* why) const {
+    MeleePins pins = this->pins;
+    std::wstring snapMessage;
+    const MeleeLayout& L = drag_.base;
     const Widget& w = drag_.w;
-    snapMessage.clear();
+    auto finish = [&] {
+        if (why) *why = snapMessage;
+        return pins;
+    };
     if (w.kind == Widget::Node || w.kind == Widget::Size) {
-        if (w.index < 0 || size_t(w.index) >= L.nodes.size()) return;
+        if (w.index < 0 || size_t(w.index) >= L.nodes.size()) return finish();
         const MeleeNode& n = L.nodes[size_t(w.index)];
         float x0, y0;
         L.fromPlayer(n.player, n.x, n.y, x0, y0);  // (player 0's place of the node)
@@ -815,7 +1033,7 @@ void GenPageView::dropWidget() {
                 if (const int at = after.nodeOf(0, n.slot); at >= 0) pins.node(n.slot)->x = after.nodes[size_t(at)].x, pins.node(n.slot)->y = after.nodes[size_t(at)].y;
             }
     } else if (w.kind == Widget::Ramp || w.kind == Widget::Choke) {
-        if (w.index < 0 || size_t(w.index) >= L.links.size()) return;
+        if (w.index < 0 || size_t(w.index) >= L.links.size()) return finish();
         const MeleeLink& l = L.links[size_t(w.index)];
         // (the place round the main's edge or round the natural, in player 0's part: the angle from the default way)
         const int p0 = l.player;
@@ -825,7 +1043,7 @@ void GenPageView::dropWidget() {
         int src = -1;
         for (size_t i = 0; i < L.links.size(); ++i)
             if (L.links[i].player == 0 && L.links[i].kind == l.kind) src = int(i);
-        if (a0 < 0 || n0 < 0 || src < 0) return;
+        if (a0 < 0 || n0 < 0 || src < 0) return finish();
         const MeleeNode& a = L.nodes[size_t(a0)];
         const MeleeLink& s0 = L.links[size_t(src)];
         const double cur = std::atan2(s0.dy, s0.dx), want = std::atan2(my - a.y, mx - a.x);
@@ -841,12 +1059,20 @@ void GenPageView::dropWidget() {
         if (!pins.link(p.slot)) pins.links.push_back(p);
         else *pins.link(p.slot) = p;
     }
+    return finish();
+}
+
+// The end of a widget's drag: its pin, snapped to the rules.
+void GenPageView::dropWidget() {
+    std::wstring why;
+    pins = dragPins(&why);
+    snapMessage = why;
     pinsChanged();
 }
 
 bool GenPageView::mouse(const draw::MouseEvent& e) {
-    if (widgetsFor_ != tilesVersion && !drag_.on) rebuildWidgets();  // (a preview that came after the last paint)
-    const MeleeLayout& L = result.layout;
+    if (!drag_.on) rebuildWidgets();  // (a preview or a live layout that came after the last paint)
+    const MeleeLayout& L = shownLayout();
     const float k = previewRect.width() > 0 && L.width > 0 ? float(std::min(previewRect.width(), previewRect.height())) / float(L.width) : 1.0f;
     auto toTiles = [&](draw::Point p, float& x, float& y) { x = float(p.x - previewRect.left) / k, y = float(p.y - previewRect.top) / k; };
     switch (e.kind) {
@@ -855,6 +1081,7 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
         if (drag_.on && e.kind == draw::MouseKind::Move) {
             toTiles(e.pt, drag_.x, drag_.y);
             drag_.moved |= std::abs(e.pt.x - drag_.from.x) + std::abs(e.pt.y - drag_.from.y) > scale(3);
+            if (drag_.moved) dragMoved();
             invalidate();
             return true;
         }
@@ -906,7 +1133,7 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
                 return true;
             }
             drag_ = {};
-            drag_.on = true, drag_.w = w, drag_.from = e.pt;
+            drag_.on = true, drag_.w = w, drag_.from = e.pt, drag_.base = L;
             toTiles(e.pt, drag_.x, drag_.y);
             if (host()) host()->capture(*this, true);
             return true;
@@ -937,6 +1164,12 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
         }
         const int hi = hitAt(e.pt);
         if (hi < 0) return false;
+        for (auto& [id, box] : boxes_)  // (a box being typed in: its number first, then the arrows, the slider ... set theirs)
+            if (box->hasFocus())
+                if (draw::Host* fh = box->host()) {
+                    fh->focus(*this);
+                    if (box->hasFocus()) commitBox(id);
+                }
         Hit& h = hits_[size_t(hi)];
         if (h.press) {
             dragging_ = hi;
@@ -955,8 +1188,11 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
     case draw::MouseKind::Up:
         if (drag_.on) {
             const bool moved = drag_.moved;
+            if (timer_)
+                if (draw::Host* h = host()) h->cancelTimer(timer_), timer_ = 0;
             if (moved) dropWidget();  // (before the capture goes: captureLost ends the drag)
             drag_ = {};
+            if (resultFor) liveOn_ = false;  // (the drag's preview came already: it is for the pins)
             if (host()) host()->capture(*this, false);
             invalidate();
             return true;
