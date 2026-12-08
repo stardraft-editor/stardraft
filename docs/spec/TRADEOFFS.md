@@ -114,3 +114,6 @@ on more than one area.
 - TRD-46: **One shader source.** HLSL is the source; the other shader languages are generated, committed and checked
   in CI. Storage buffers are read as `ByteAddressBuffer` only, because some drivers fail with `StructuredBuffer`
   (rendering.md).
+- TRD-47: **The preview shows the edits, not the first frame of the game.** View > Edited graphics draws every unit with
+  the project's .dat edits; a unit that keeps the old graphics in the game gets a marker. The marker is the cost: a user
+  who misses it can think that the game shows the new graphics at the start (map-view.md).

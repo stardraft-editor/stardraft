@@ -359,6 +359,20 @@ inline void DataFormView::paint(draw::Canvas& c) {
             const int fieldsTop = y;
             c.setFont(uiFont);
             auto& hotFields = host_.hotFields();
+            // A changed value that the map view does not show (DAT-109: GRP File, the sizes, the overlays): a dim
+            // chip at the end of its row. Returns the right edge that is left for the row's note.
+            // `minLeft`: where the chip may start at the most (a dropdown keeps its least width); no room: no chip.
+            auto notOnMap = [&](const DatField& f, bool mod, int rowY, int minLeft = 0) {
+                if (!mod || stardraft::datFieldMapLook(dat, f.name) != stardraft::DatMapLook::NotShown) return colRight;
+                const std::wstring text = tr(L"Not shown on the map");
+                const int cw = c.measure(text) + scale(16);
+                if (colRight - cw < minLeft) return colRight;
+                const draw::Rect r{colRight - cw, rowY + scale(4), colRight, rowY + rowH - scale(4)};
+                kitpaint::drawChipFace(c, r, false, true);
+                c.text(r, text, kFaint, draw::kMiddle | draw::kCenter);
+                host_.area(r, nullptr, tr(L"The map view does not show this value. The game uses it."), draw::Cursor::Arrow);
+                return int(r.left) - scale(8);
+            };
             for (const DatField* fp : fields) {
                 const DatField& f = *fp;
                 const bool has = f.covers(u), mod = has && t.changed(f, u);
@@ -382,6 +396,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                 if (!ro) hits_.push_back({fr.label, f.index, -3});
                 // A yes/no value: a checkbox (click: 0 or 1).
                 if (has && fieldIsBool(dat, f)) {
+                    notOnMap(f, mod, y);
                     paintDataBool(c, fr, v, ro, mod, hotRect);
                     if (!ro) hits_.push_back({fr.boolCell, f.index, -5});
                     y += rowH;
@@ -390,8 +405,12 @@ inline void DataFormView::paint(draw::Canvas& c) {
                 // A reference or a choice: a dropdown (icon, name, number, the chevron). Anything else: a number to type.
                 if (has && fieldIsDropdown(f)) {
                     const std::string refDat = fieldRefDat(f);
-                    const draw::Rect vb = fr.dropBox;
+                    draw::Rect vb = fr.dropBox;
                     const std::wstring note = host_.fieldNote(f, v);
+                    // (the chip at the row's end: the box and its open button end before it)
+                    const int gap = scale(8 + stardraft::kit::kIconBox);  // (the open button between the box and the chip)
+                    if (const int chipLeft = notOnMap(f, mod, y, vb.left + scale(60) + gap); chipLeft < colRight)
+                        vb.right = std::min(vb.right, chipLeft - gap);
                     kitpaint::drawPickFace(c, vb, note.empty() ? L"#" + std::to_wstring(v) : note, mod, !ro && host_.hot(vb),
                                            refDat.empty() ? draw::Image{} : host_.refIcon(refDat, v), int(v), !ro);
                     if (!ro) hits_.push_back({vb, f.index, -4});
@@ -423,9 +442,11 @@ inline void DataFormView::paint(draw::Canvas& c) {
                 }
                 if (has && !ro) hits_.push_back({vb, f.index, -1});
                 const std::wstring note = has ? host_.fieldNote(f, v) : L"not used by this entry";
+                const int noteRight = notOnMap(f, mod, y);
                 if (!note.empty()) {
                     notes_.push_back({f.name, note});
-                    const draw::Rect nt = fr.note;
+                    const draw::Rect nt{fr.note.left, fr.note.top, std::max(fr.note.left, noteRight), fr.note.bottom};
+
                     const DatSchema* target = f.ref.empty() ? nullptr : DatSchema::find(f.ref);
                     const bool isLink = has && target && v < uint32_t(target->entries);
                     c.text(nt, note, isLink ? kAccent : mod ? kGood : kDim, draw::kMiddle | draw::kEllipsis);

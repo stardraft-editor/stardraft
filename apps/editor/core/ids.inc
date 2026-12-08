@@ -176,6 +176,7 @@ enum : int {
     ID_TERRAIN_FLAGS_COVER = 1602, ID_TERRAIN_FLAGS_DOODADS = 1603,  // View > Overlays > Provides cover, Doodad tiles
     ID_VIEW_HITBOXES = 1604,  // View > Overlays > Unit collision boxes (core/unit_hitboxes.inc)
     ID_OPT_ANIMATESPRITES = 1605,  // View > Animate sprites (core/map_scene.inc)
+    ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
 };
 // View > Grid: the sizes of the map grid (GitHub feedback #87), then Custom (width, height and offsets).
 struct GridPreset {

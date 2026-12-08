@@ -317,6 +317,13 @@ public:
     // (ofire/gfire/bfire/bexpl.pcx, images.dat remapping); the game blends it additively. False for
     // other images.
     bool glowColor(int image, uint8_t index, const Tileset& tileset, Rgb& out) const;
+    // The same for a remapping table (1 ofire, 2 gfire, 3 bfire, 4 bexpl), whatever the image's own values are.
+    bool glowColorOf(int remap, uint8_t index, const Tileset& tileset, Rgb& out) const;
+    // The glow that the SD art of an image bakes in: its remapping (1 to 4) with draw function 9, else 0.
+    int glowLook(int image) const {
+        const int r = image >= 0 && size_t(image) < imageRemap_.size() ? imageRemap_[size_t(image)] : 0;
+        return drawFunction(image) == 9 && r >= 1 && r <= 4 ? r : 0;
+    }
     // A color table of the tileset ("TileSet\<tileset>\<name>.pcx": trans50, dark, ofire, ...), 256 columns (the
     // color under it) per row; empty if the game has none. Cached.
     const std::vector<uint8_t>& tilesetTable(const Tileset& tileset, const std::string& name) const;
@@ -361,14 +368,16 @@ private:
     void loadScripts(const GameData& data, const std::vector<int>& scriptIds);
 public:
     // A project's edited sprites.dat and images.dat (whole files), as far as a map can change them in the game:
-    // the image of each sprite, and each image's Iscript ID, Gfx Turns, Draw Function and Remapping. The GRP and
+    // the image and selection circle (image, offset) of each sprite, and each image's Iscript ID, Gfx Turns, Draw
+    // Function and Remapping. The GRP and
     // overlay files stay the game's (StarCraft: Remastered does not take changes to them).
     void applyEdits(const Bytes& sprites, const Bytes& images);
-    // A project's edited units.dat and flingy.dat (whole files): each unit type's flingy and subunit, and each flingy's
+    // A project's edited units.dat and flingy.dat (whole files): each unit type's flingy, subunit and Unit Direction, and each flingy's
     // sprite. With applyEdits too, a unit type shows as a unit that the game makes after the map's edits run.
     void applyUnitEdits(const Bytes& units, const Bytes& flingy);
     // The unit types that look different in `edited` than in `game`: another image, or another Iscript ID, Gfx Turns,
-    // Draw Function or Remapping of the image, for the unit or its subunit. Subunits (turrets) are not in the list:
+    // Draw Function or Remapping of the image, for the unit or its subunit, or another Unit Direction or selection
+    // circle. Subunits (turrets) are not in the list:
     // the game makes them again with their base unit.
     static std::vector<uint16_t> changedUnitGraphics(const UnitSprites& game, const UnitSprites& edited);
 private:

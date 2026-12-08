@@ -388,7 +388,7 @@ int ProjectPageView::paintBuild(draw::Canvas& c, int y, int x0, int labelW, int 
         {BO::RemakeUnits, L"New graphics for preplaced units",
          L"The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes "
          L"each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its "
-         L"place and with its values. The project's map does not change. The map view shows these units with the new graphics. A "
+         L"place and with its values. The project's map does not change. A "
          L"unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or "
          L"the game does not make it."},
         {BO::DebugBuild, L"Debug build",

@@ -198,6 +198,13 @@ std::vector<IscriptLine> disassembleIscript(const Bytes& d, size_t start, size_t
 void UnitSprites::applyEdits(const Bytes& sprites, const Bytes& images) {
     if (sprites.size() >= kSprites * 2 && spriteImage_.size() >= kSprites)
         for (size_t i = 0; i < kSprites; ++i) spriteImage_[i] = readU16(sprites, 2 * i);
+    {  // the selection circle's image and offset (sprites 130 to 516, as load reads them)
+        const size_t n = kSprites - 130, circle = kSprites * 2 + n + kSprites * 2, offset = circle + n;
+        if (sprites.size() >= offset + n && spriteSelCircle_.size() >= kSprites && spriteSelOffset_.size() >= kSprites) {
+            std::copy(sprites.begin() + long(circle), sprites.begin() + long(circle + n), spriteSelCircle_.begin() + 130);
+            std::copy(sprites.begin() + long(offset), sprites.begin() + long(offset + n), spriteSelOffset_.begin() + 130);
+        }
+    }
     if (imageGrp_.size() != kImages) return;  // the edits are classic .dat files
     if (images.size() >= 3996 + kImages) imageTurns_.assign(images.begin() + 3996, images.begin() + 3996 + kImages);
     if (images.size() >= 7992 + kImages) imageDrawFn_.assign(images.begin() + 7992, images.begin() + 7992 + kImages);
@@ -214,6 +221,7 @@ void UnitSprites::applyUnitEdits(const Bytes& units, const Bytes& flingy) {
         unitFlingy_.assign(units.begin(), units.begin() + kUnits);
         for (size_t i = 0; i < kUnits; ++i) unitSubunit_[i] = readU16(units, 228 + 2 * i);
     }
+    if (units.size() >= 2244 + kUnits && unitDirection_.size() == kUnits) unitDirection_.assign(units.begin() + 2244, units.begin() + 2244 + kUnits);
     if (flingy.size() >= kFlingies * 2 && flingySprite_.size() >= kFlingies)
         for (size_t i = 0; i < kFlingies; ++i) flingySprite_[i] = readU16(flingy, 2 * i);
     sprites_.clear(), rgbSprites_.clear();  // the pictures of the unit types
@@ -233,8 +241,14 @@ std::vector<uint16_t> UnitSprites::changedUnitGraphics(const UnitSprites& game, 
     const size_t units = std::min(game.unitFlingy_.size(), edited.unitFlingy_.size());
     for (uint16_t t = 0; t < units; ++t) {
         if (subunits.count(t)) continue;
+        // (the facing and the selection circle too: the map shows them from the edited tables, VIEW-72)
+        auto extra = [t](const UnitSprites& s) {
+            int img = -1, off = 0;
+            const bool circle = s.selectionCircle(t, img, off);
+            return std::array<int, 3>{t < s.unitDirection_.size() ? s.unitDirection_[t] : -1, circle ? img : -1, circle ? off : 0};
+        };
         if (look(game, game.imageFor(t)) != look(edited, edited.imageFor(t)) ||
-            look(game, game.subunitImage(t)) != look(edited, edited.subunitImage(t)))
+            look(game, game.subunitImage(t)) != look(edited, edited.subunitImage(t)) || extra(game) != extra(edited))
             out.push_back(t);
     }
     return out;
@@ -1184,9 +1198,12 @@ const std::vector<uint8_t>& UnitSprites::tilesetTable(const Tileset& ts, const s
 
 bool UnitSprites::glowColor(int image, uint8_t index, const Tileset& ts, Rgb& out) const {
     if (drawFunction(image) != 9 || size_t(image) >= imageRemap_.size() || !data_) return false;
-    const int remap = imageRemap_[size_t(image)];
+    return glowColorOf(imageRemap_[size_t(image)], index, ts, out);
+}
+
+bool UnitSprites::glowColorOf(int remap, uint8_t index, const Tileset& ts, Rgb& out) const {
     static const char* names[] = {nullptr, "ofire", "gfire", "bfire", "bexpl"};
-    if (remap < 1 || remap > 4) return false;
+    if (remap < 1 || remap > 4 || !data_) return false;
     auto [it, fresh] = remapTables_.try_emplace({ts.era, remap});
     if (fresh) {
         Bytes pcx;

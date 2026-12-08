@@ -11,6 +11,8 @@
 
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
+#include "stardraft/dat_preview.h"
+#include "stardraft/sprites.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_data.h"
 #include "stardraft/map_file.h"
@@ -459,6 +461,47 @@ int main(int argc, char** argv) {
     check(units.saveEdits(again.datFile("units"), err) && again.writeGenerated({&units}, err) &&
               !fs::exists(again.folder() / "generated" / "units.eps"),
           "no edits: no generated code");
+
+    // View > Edited graphics (VIEW-72): the selection circle and the Unit Direction come from the edited tables, and a
+    // change of them is a change of the unit's look (the remake plan and the "old graphics" marker). A change of hit
+    // points keeps the graphics key (VIEW-76).
+    {
+        const DatSchema &ss = *DatSchema::find("sprites"), &is = *DatSchema::find("images"), &fs_ = *DatSchema::find("flingy");
+        DatTable spr, img, fl, un;
+        spr.load(data, ss, err), img.load(data, is, err), fl.load(data, fs_, err), un.load(data, us, err);
+        UnitSprites game, edited;
+        check(game.load(data, err) && edited.load(data, err), "the game's graphics load twice");
+        int gImg = -1, gOff = 0;
+        game.selectionCircle(0, gImg, gOff);
+        const int marineSprite = int(fl.value(*fl.field("Sprite"), un.value(*un.field("Graphics"), 0)));
+        const uint64_t k0 = datGraphicsKey(&un, &fl, &spr, &img);
+        spr.set(*spr.field("Sel.Circle Image"), marineSprite, 5);
+        spr.set(*spr.field("Sel.Circle Offset"), marineSprite, 20);
+        un.set(*un.field("Unit Direction"), 0, 8);
+        edited.applyEdits(spr.bytes(), img.bytes());
+        edited.applyUnitEdits(un.bytes(), fl.bytes());
+        int eImg = -1, eOff = 0;
+        check(edited.selectionCircle(0, eImg, eOff) && eImg == 561 + 5 && eOff == 20,
+              "applyEdits: the Marine's edited selection circle (image " + std::to_string(eImg) + ", offset " + std::to_string(eOff) + "; the game's " +
+                  std::to_string(gImg) + ", " + std::to_string(gOff) + ")");
+        check(!edited.randomDirection(0) && edited.facingDirection(0) == 8 && game.randomDirection(0), "applyUnitEdits: the Marine's Unit Direction 8 (right)");
+        const std::vector<uint16_t> changed = UnitSprites::changedUnitGraphics(game, edited);
+        check(std::find(changed.begin(), changed.end(), uint16_t(0)) != changed.end(), "changedUnitGraphics: the Marine (circle and facing)");
+        check(std::find(changed.begin(), changed.end(), uint16_t(7)) == changed.end(), "changedUnitGraphics: not the SCV");
+        check(datGraphicsKey(&un, &fl, &spr, &img) != k0 && datGraphicsEdited(&un, &fl, &spr, &img), "the graphics key changes; graphics edits");
+        const uint64_t k1 = datGraphicsKey(&un, &fl, &spr, &img);
+        un.set(*un.field("Hit Points"), 0, 12345 * 256);
+        check(datGraphicsKey(&un, &fl, &spr, &img) == k1, "a hit point edit keeps the graphics key");
+        // A unit that the edits leave as it was, after a load of the game's tables again: the same as the game's.
+        UnitSprites again;
+        again.load(data, err);
+        again.applyEdits(DatTable(spr).bytes(), img.bytes());
+        int aImg = -1, aOff = 0;
+        again.selectionCircle(7, aImg, aOff);
+        int sImg = -1, sOff = 0;
+        game.selectionCircle(7, sImg, sOff);
+        check(aImg == sImg && aOff == sOff, "the SCV's selection circle stays the game's");
+    }
 
     std::printf("\n%d failures\n", failures);
     return failures ? 1 : 0;

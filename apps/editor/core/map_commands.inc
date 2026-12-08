@@ -49,6 +49,8 @@ extern bool gUnitHitboxes;  // View > Overlays > Unit collision boxes (core/unit
 void unitHitboxesToggle();
 extern bool gResourceZones[2];  // View > Overlays > Invalid resource depot, node (core/resource_zones.inc)
 void resourceZonesToggle(int k);
+bool editedGraphicsOn();  // View > Edited graphics (core/map_scene.inc)
+void editedGraphicsToggle();
 const std::vector<int>& paletteChosen();
 
 // Edit > Decorate the terrain (roadmap R37): doodads in the terrain selection (else the whole map), one in each
@@ -390,6 +392,9 @@ void registerMapCommands() {
         saveDock(), shellRelayout(), shellMenusChanged();
         setMessage(gDock.minimapHidden ? L"The minimap is hidden (View > Show minimap shows it again)" : L"The minimap shows");
     }, [] { return !gDock.minimapHidden; });
+    // View > Edited graphics (an EUD project): the units with the project's .dat edits (core/map_scene.inc).
+    addCommand(ID_VIEW_EDITED_GRAPHICS, "view.editedGraphics", L"&Edited graphics", "View/Edited graphics", L"", [] { editedGraphicsToggle(); },
+               [] { return editedGraphicsOn(); });
     addCommand(ID_VIEW_MAPONLY, "view.mapOnly", L"Map &only", "View", L"F11", [] {
         gMapOnly = !gMapOnly;
         shellRelayout(), shellMenusChanged();

@@ -166,7 +166,7 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
         // A cloak or an EMP shockwave shows what is under it: the map's terrain then stays under the sprite.
         for (const auto& d : gImagePlayer.run.draws()) gImagePlayer.ground |= drawFunctionBends(d.drawFunction);
         static Sprite picture;
-        const int k = spriteSimPicture(gImagePlayer.run, 0, gImagePlayer.ground, picture);
+        const int k = spriteSimPicture(gImagePlayer.run, gImagePlayer.owner, gImagePlayer.ground || gImagePlayer.groundOn, picture);
         if (k > 0 && picture.width > 0) {
             spriteToBitmap(picture, gStage);
             const int sw = int(picture.width * zoom / k), sh = int(picture.height * zoom / k);
@@ -198,7 +198,7 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
     const int rowH = scale(28);
     const int barTop = narrow ? int(st.bottom) : std::max(int(st.bottom), y + scale(8) + anims * rowH);
     const int barRight = narrow ? x + w : st.right + scale(12) + listW, by = barTop + scale(8);
-    const int bs = std::max(scale(12), std::min(barH - scale(8), (barRight - x - scale(52)) / 7));
+    const int bs = std::max(scale(12), std::min(barH - scale(8), (barRight - x - scale(64)) / 9));
     int bx = x;
     auto next = [&] { bx += bs + scale(6); };
     glyphButton(c, host, {bx, by, bx + bs, by + bs}, UiIcon::ToStart, false, [image, &host] { imagePlayerStart(image, gImagePlayer.anim), host.pictureRepaint(); },
@@ -218,6 +218,21 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
     next();
     glyphButton(c, host, {bx, by, bx + bs, by + bs}, UiIcon::Code, gImagePlayer.showCode,
                 [&host] { gImagePlayer.showCode = !gImagePlayer.showCode, host.pictureRepaint(); }, L"The code of the script: show or hide");
+    next();
+    // The player color (DAT-108): a swatch of it; a click gives the next player's (12, then player 1 again).
+    {
+        const draw::Rect r = kitpaint::square({bx, by, bx + bs, by + bs});
+        const uint32_t rgb = playerRgba(gImagePlayer.owner, 255) >> 8;
+        const int in = scale(5);
+        if (over(host, r)) kitpaint::drawBox(c, r, kCtlHot, draw::kNone);
+        c.roundBox({r.left + in, r.top + in, r.right - in, r.bottom - in}, draw::rgb(uint8_t(rgb >> 16), uint8_t(rgb >> 8), uint8_t(rgb)), kDim,
+                   float(scale(2)));
+        host.pictureArea(r, [&host] { gImagePlayer.owner = (gImagePlayer.owner + 1) % 12, host.pictureRepaint(); }, nullptr,
+                         L"Show the next player's color", draw::Cursor::Hand);
+    }
+    next();
+    glyphButton(c, host, {bx, by, bx + bs, by + bs}, UiIcon::Grid, gImagePlayer.groundOn,
+                [&host] { gImagePlayer.groundOn = !gImagePlayer.groundOn, host.pictureRepaint(); }, L"The map's ground under the image: show or hide");
     bx += bs + scale(14);
     wchar_t b[96];
     std::swprintf(b, 96, L"frame %d  \x00B7  tick %d%ls", gImagePlayer.run.mainFrame(), gImagePlayer.ticks, gImagePlayer.run.running() ? L"" : L"  \x00B7  end");

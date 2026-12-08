@@ -2004,7 +2004,7 @@ The text with its codes as <XX> ("<<" is a "<")	O texto com seus códigos como <
 New graphics for preplaced units	Gráficos novos para unidades pré-colocadas
 New graphics for preplaced units off	Gráficos novos para unidades pré-colocadas desativados
 New graphics for preplaced units on	Gráficos novos para unidades pré-colocadas ativados
-The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. The map view shows these units with the new graphics. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	O jogo cria as unidades pré-colocadas antes das edições de .dat, então elas mantêm os gráficos antigos. Com esta opção, Compilar tira do mapa compilado cada unidade pré-colocada que as edições dão outros gráficos, e o mapa a cria no início, no seu lugar e com seus valores. O mapa do projeto não muda. A visão do mapa mostra essas unidades com os gráficos novos. Uma unidade em um ponto onde o jogo não pode colocar uma unidade (sobre outras unidades ou em terreno onde ela não pode ficar) vai para perto do seu lugar, ou o jogo não a cria.
+The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	O jogo cria as unidades pré-colocadas antes das edições de .dat, então elas mantêm os gráficos antigos. Com esta opção, Compilar tira do mapa compilado cada unidade pré-colocada que as edições dão outros gráficos, e o mapa a cria no início, no seu lugar e com seus valores. O mapa do projeto não muda. Uma unidade em um ponto onde o jogo não pode colocar uma unidade (sobre outras unidades ou em terreno onde ela não pode ficar) vai para perto do seu lugar, ou o jogo não a cria.
 StarDraft 2 map	Mapa do StarDraft 2
 . The old program is 	. O programa antigo é 
 ). Type it as a number	). Digite como um número
@@ -3952,3 +3952,12 @@ Join Discord	Entrar no Discord
 Open the StarDraft website	Abrir o site do StarDraft
 Join the StarDraft Discord server: news, help and feedback	Entre no servidor do Discord do StarDraft: novidades, ajuda e feedback
 What did you do before the crash? (optional)	O que você fez antes da falha? (opcional)
+&Edited graphics	Gráficos &editados
+Turned on Edited graphics	Gráficos editados ativados
+Turned off Edited graphics	Gráficos editados desativados
+In the game, this unit keeps the old graphics. The Build log gives the reason.	No jogo, esta unidade mantém os gráficos antigos. O registro de Compilar dá o motivo.
+In the game, this unit keeps the old graphics. Turn on New graphics for preplaced units on the Project page.	No jogo, esta unidade mantém os gráficos antigos. Ative Gráficos novos para unidades pré-colocadas na página do projeto.
+Not shown on the map	Não mostrado no mapa
+The map view does not show this value. The game uses it.	A visão do mapa não mostra este valor. O jogo o usa.
+Show the next player's color	Mostrar a cor do próximo jogador
+The map's ground under the image: show or hide	O chão do mapa sob a imagem: mostrar ou ocultar

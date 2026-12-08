@@ -2004,7 +2004,7 @@ The text with its codes as <XX> ("<<" is a "<")	코드를 <XX>로 표시한 텍�
 New graphics for preplaced units	배치된 유닛의 새 그래픽
 New graphics for preplaced units off	배치된 유닛의 새 그래픽 끔
 New graphics for preplaced units on	배치된 유닛의 새 그래픽 켬
-The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. The map view shows these units with the new graphics. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	게임은 .dat 편집보다 먼저 배치된 유닛을 만들므로, 그 유닛은 이전 그래픽을 유지합니다. 이 옵션을 켜면 빌드는 편집으로 그래픽이 바뀐 배치된 유닛을 빌드된 맵에서 빼고, 맵은 시작할 때 그 유닛을 같은 자리에 같은 값으로 만듭니다. 프로젝트의 맵은 바뀌지 않습니다. 맵 보기는 이 유닛을 새 그래픽으로 표시합니다. 게임이 유닛을 놓을 수 없는 곳(다른 유닛 위나 설 수 없는 땅)에 있는 유닛은 근처로 옮겨지거나, 게임이 만들지 않습니다.
+The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	게임은 .dat 편집보다 먼저 배치된 유닛을 만들므로, 그 유닛은 이전 그래픽을 유지합니다. 이 옵션을 켜면 빌드는 편집으로 그래픽이 바뀐 배치된 유닛을 빌드된 맵에서 빼고, 맵은 시작할 때 그 유닛을 같은 자리에 같은 값으로 만듭니다. 프로젝트의 맵은 바뀌지 않습니다. 게임이 유닛을 놓을 수 없는 곳(다른 유닛 위나 설 수 없는 땅)에 있는 유닛은 근처로 옮겨지거나, 게임이 만들지 않습니다.
 StarDraft 2 map	StarDraft 2 맵
 . The old program is 	. 이전 프로그램: 
 ). Type it as a number	). 숫자로 입력하십시오
@@ -3980,3 +3980,12 @@ Join Discord	Discord 참여
 Open the StarDraft website	StarDraft 웹사이트 열기
 Join the StarDraft Discord server: news, help and feedback	StarDraft Discord 서버에 참여하세요: 소식, 도움말, 피드백
 What did you do before the crash? (optional)	충돌 전에 무엇을 했나요? (선택 사항)
+&Edited graphics	편집된 그래픽(&E)
+Turned on Edited graphics	편집된 그래픽을 켰습니다
+Turned off Edited graphics	편집된 그래픽을 껐습니다
+In the game, this unit keeps the old graphics. The Build log gives the reason.	게임에서 이 유닛은 이전 그래픽을 유지합니다. 빌드 로그에 이유가 있습니다.
+In the game, this unit keeps the old graphics. Turn on New graphics for preplaced units on the Project page.	게임에서 이 유닛은 이전 그래픽을 유지합니다. 프로젝트 페이지에서 배치된 유닛의 새 그래픽을 켜십시오.
+Not shown on the map	맵에 표시되지 않음
+The map view does not show this value. The game uses it.	맵 보기는 이 값을 표시하지 않습니다. 게임은 이 값을 사용합니다.
+Show the next player's color	다음 플레이어의 색 표시
+The map's ground under the image: show or hide	이미지 아래의 맵 지면: 표시 또는 숨기기

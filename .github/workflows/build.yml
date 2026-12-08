@@ -418,6 +418,7 @@ jobs:
           build-gcc/kit_test
           build-gcc/pathing_regions_test
           build-gcc/creep_test
+          build-gcc/dat_preview_test
           build-gcc/import_ee2_test
           build-gcc/import_ee3_classic_test
           build-gcc/import_ee3_blocks_test
@@ -836,6 +837,7 @@ jobs:
           build/pathing_regions_test
           build/map_preview_test "$RUNNER_TEMP/map_preview_test"
           build/creep_test
+          build/dat_preview_test
           build/import_ee2_test
           build/import_ee3_classic_test
           build/import_ee3_blocks_test

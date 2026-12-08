@@ -340,6 +340,7 @@ MenuModel buildMenuModel() {
     }
     view.push_back(menuItem(ID_OPT_ANIMATE, L"A&nimate units"));  // (the units' idle animations on the map)
     view.push_back(menuItem(ID_OPT_ANIMATESPRITES, L"Animate s&prites"));  // (the map's sprites play their iscript)
+    if (activeProject()) menuCommands(view, "View/Edited graphics");  // (an EUD project's .dat edits on the map: core/map_scene.inc)
     view.push_back(menuSeparator());
     // (Smooth zoom and Smooth pan: Program options > Map; Show key hints: Program options > Appearance; set once and left)
     for (const char* id : {"view.zoomIn", "view.zoomOut", "view.actualSize", "view.fit", "view.gameView"}) menuCommand(view, id);

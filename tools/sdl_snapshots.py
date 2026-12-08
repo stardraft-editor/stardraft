@@ -793,6 +793,20 @@ CASES += [
     # armor 8), a check box of the Data form (Shield enable: eight changes, eight undo steps, off again) and the brush
     # height's up arrow (Terrain: 2 to 10).
     ("data-quick-armor", ["--newproject", "{newdir}", "--workspace", "data", "--data", "weapons:0", "--click", "1084,404:Repeat8"], "data"),
+    # View > Edited graphics (VIEW-72 to VIEW-76; --check editedgraphics, core/map_scene.inc): a new project whose Marine
+    # has the Firebat's graphics, two Marines in the view. On by default: the Marines keep the game's graphics (the Build
+    # option is off) and have the "old graphics" marker. Off (the View item): no marker. Remake (the Build option on):
+    # the Firebat's graphics, no marker. Each run also edits hit points: no graphics load again. The wheel then zooms in
+    # on the Marines (the map fits the view after a new project; below 50% there are no markers).
+    ("map-edited-graphics-on", ["--newproject", "{newdir}", "--check", "editedgraphics", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
+    ("map-edited-graphics-off", ["--newproject", "{newdir}", "--check", "editedgraphics:off", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
+    # The Marine's Elevation level typed (12, Enter): the field shows the dim "Not shown on the map" chip (DAT-109).
+    ("data-form-not-on-map", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,623", "--type", "12",
+                              "--key", "Enter"], "data"),
+    # The image player's player color (two clicks: Player 3's teal) and Ground (the map's terrain under the Marine): DAT-108.
+    ("data-images-owner-ground", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:239", "--click", "1157,746",
+                                  "--click", "1157,746", "--click", "1195,746", "--wait", "300"], "data"),
+    ("map-edited-graphics-remake", ["--newproject", "{newdir}", "--check", "editedgraphics:remake", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
     ("data-quick-toggle", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "554,285:Repeat8"], "data"),
     ("map-quick-arrow", ["--mode", "terrain", "--wheel", "90,485,0,1", "--click", "296,485:Repeat8"], "map"),
     # A double click needs both clicks on the same row (--click x,y:Quick: a click that comes quickly after the one

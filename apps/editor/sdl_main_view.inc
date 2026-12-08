@@ -297,6 +297,7 @@ struct MapView final : draw::View {
         if (open() && gMapTex && gMapW == width() && gMapH == height()) {
             c.externalImage(gMapTex, all);
             mapTextPaint(c, all);      // (the locations' names: core/map_scene.inc)
+            mapOldGraphicsPaint(c, all);  // (View > Edited graphics: the units that keep the old graphics, core/map_scene.inc)
             mapResizePaint(c, all);    // (Edit > Resize map: the new size, core/map_resize_mode.inc)
             collabCursorsPaint(c, all);  // (a shared map: the others' cursors, sdl_collab.inc)
             pathOverlayPaint(c, all);  // (the pathing overlays' labels: core/path_overlay.inc)
