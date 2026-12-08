@@ -110,7 +110,7 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
         });
     asArchive_ = archive;
     path_ = path;
-    dyn_ = {};
+    dyn_ = {}, staleCount_ = 0;
     if (archive && protection.empty()) dynamicOpen(path);  // (the generated triggers go out of the map in memory)
     undo_.clear();
     redo_.clear();
@@ -149,7 +149,7 @@ bool Editor::openChk(const Chk& chk, std::string& error) {
     filesError_.clear();
     asArchive_ = true;
     path_.clear();
-    dyn_ = {};
+    dyn_ = {}, staleCount_ = 0;
     undo_.clear();
     redo_.clear();
     protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
@@ -211,7 +211,7 @@ bool Editor::newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terr
     files_.clear();
     asArchive_ = true;
     path_.clear();
-    dyn_ = {};
+    dyn_ = {}, staleCount_ = 0;
     undo_.clear();
     redo_.clear();
     protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
@@ -5413,7 +5413,14 @@ void Editor::dynamicOpen(const std::filesystem::path& path) {
         dyn_.textChanged = true;
         return;
     }
-    if (!removeDynamicTriggers(chk_, out, err)) dyn_.stale = true;  // (never removes what it cannot prove it made)
+    if (!removeDynamicTriggers(chk_, out, err)) {  // (never removes what it cannot prove it made)
+        dyn_.stale = true;
+        // What is at the fingerprint's place now (another program's changed triggers): Build again waits until it goes.
+        const Bytes trig = chk_.effective("TRIG");
+        const size_t at = size_t(out.first) * 2400, len = size_t(out.count) * 2400;
+        if (out.count && at + len <= trig.size())
+            staleCount_ = out.count, staleCrc_ = dynamicBytesCrc(trig.data() + at, len), staleHead_ = dynamicBytesCrc(trig.data() + at, 2400);
+    }
 }
 
 bool Editor::dynamicProgram(DynProgram& out, std::string& error) const {
@@ -5454,14 +5461,30 @@ bool Editor::dynamicBuildAgain() {
         chk_ = std::move(work);
         reload();
         commit(false);
-    } else if ((dyn_.stale || dyn_.noSource) &&
-               (!fingerprint || dynamicTriggersInMap(true) || classicTriggers().triggers.size() >= size_t(out.first) + out.count)) {
-        // (the generated triggers are still in the map, found by their CRC or by the count of triggers (another program
-        // changed them): a build would add a second copy; a fingerprint that does not read cannot say which they are)
+    } else if ((dyn_.stale || dyn_.noSource) && (!fingerprint || dynamicTriggersInMap(true) || staleInMap())) {
+        // (the generated triggers are still in the map, as the fingerprint says or as the open found them (another
+        // program changed them): a build would add a second copy; a fingerprint that does not read cannot say which)
         return false;
     }
     dyn_.stale = dyn_.textChanged = dyn_.noSource = false;
     return true;
+}
+
+// Is a run of `count` 2400-byte records with this CRC in TRIG (from record `from`; `head`: the first record's CRC, 0:
+// not known)?
+static bool trigHasRun(const Bytes& trig, size_t from, size_t count, uint32_t crc, uint32_t head) {
+    constexpr size_t kRecord = 2400;
+    const size_t n = trig.size() / kRecord;
+    for (size_t i = from; count && i + count <= n; ++i) {
+        const uint8_t* at = trig.data() + i * kRecord;
+        if (head && dynamicBytesCrc(at, kRecord) != head) continue;
+        if (dynamicBytesCrc(at, count * kRecord) == crc) return true;
+    }
+    return false;
+}
+
+bool Editor::staleInMap() const {
+    return staleCount_ && trigHasRun(chk_.effective("TRIG"), 0, staleCount_, staleCrc_, staleHead_);
 }
 
 bool Editor::dynamicTriggersInMap(bool anywhere) const {
@@ -5473,18 +5496,9 @@ bool Editor::dynamicTriggersInMap(bool anywhere) const {
     const std::string key = std::to_string(revision_) + " " + std::to_string(dynamicTextCrc(text)) + (anywhere ? " a" : "");
     if (key == inMapKey_) return inMap_;
     inMapKey_ = key, inMap_ = false;
-    const Bytes trig = chk_.effective("TRIG");
-    constexpr size_t kRecord = 2400;
-    const size_t n = trig.size() / kRecord, len = size_t(out.count) * kRecord;
-    const uint32_t head = dynamicFingerprintHead(text);
-    // At the fingerprint's place and after it (the map's own triggers before it do not count: no full scan on each
-    // edit); anywhere: from the start, a window only where its first record is the block's first (when known).
-    for (size_t i = anywhere ? 0 : out.first; i + out.count <= n; ++i) {
-        const uint8_t* at = trig.data() + i * kRecord;
-        if (anywhere && head && dynamicBytesCrc(at, kRecord) != head) continue;
-        if (dynamicBytesCrc(at, len) == out.crc) return inMap_ = true;
-    }
-    return false;
+    // At the fingerprint's place and after it; anywhere: from the start (a deleted trigger before them moves them), a
+    // window only where its first record is the block's first (when the fingerprint has it).
+    return inMap_ = trigHasRun(chk_.effective("TRIG"), anywhere ? 0 : out.first, out.count, out.crc, anywhere ? dynamicFingerprintHead(text) : 0);
 }
 
 uint32_t Editor::dynamicSoundLength(const std::string& name) const {
@@ -5510,7 +5524,7 @@ void Editor::dynamicSave(Bytes& raw, const std::vector<ArchiveFile>& from, std::
     const ArchiveFile* lastText = fileIn(from, kDynamicTriggersSourceFile);
     if (!json && !lastText && !fileIn(from, kDynamicTriggersFile)) return;  // no dynamic triggers: the map as it is
     // The last generated triggers are still in the map (an undo brought them back): a build would add a second copy.
-    if (dynamicTriggersInMap()) {
+    if (dynamicTriggersInMap(true)) {  // (anywhere: a trigger deleted before them moved them)
         state.inMap = true;
         return;
     }

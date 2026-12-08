@@ -932,6 +932,22 @@ static void dynamicTriggersTest(const GameData& data, const char* map, const fs:
     CHECK(stale.setClassicTriggers(kept) && stale.dynamicBuildAgain() && stale.save(other, err) && stale.dynamicState().built &&
               readMapChk(other, saved6, err) && readClassicTriggers(Chk::parse(saved6)).triggers.size() == classic.triggers.size() + 3,
           "dynamic triggers: Build again after the changed triggers were deleted builds them once");
+    // Another program put 3 triggers after the generated ones and changed one of them: Build again waits until the user
+    // deletes the changed ones, then works (the triggers after them do not count).
+    {
+        Chk both = Chk::parse(saved);
+        ClassicTriggers bt = readClassicTriggers(both);
+        for (int k = 0; k < 3; ++k) bt.triggers.push_back(ClassicTrigger::make());
+        bt.triggers[classic.triggers.size() + 2].actions[0].number = 55;
+        writeClassicTriggers(both, bt);
+        const fs::path bothMap = scratch / ("editor_test_dynamic6" + ext);
+        Editor bm(data);
+        const bool ok = writeMap(bothMap, both.serialize(), files, err) && bm.open(bothMap, err) && bm.dynamicState().stale;
+        CHECK(ok && !bm.dynamicBuildAgain(), "dynamic triggers: Build again is refused while the changed triggers are there (triggers after them too)");
+        ClassicTriggers left = bm.classicTriggers();
+        left.triggers.erase(left.triggers.begin() + long(classic.triggers.size()), left.triggers.begin() + long(classic.triggers.size() + 3));
+        CHECK(ok && bm.setClassicTriggers(left) && bm.dynamicBuildAgain(), "dynamic triggers: after the user deleted them, Build again works");
+    }
     // Another program put a classic trigger after the generated ones: they stay; Build again is refused while they are in
     // the map (found by their CRC, also when they are not the last triggers).
     {
@@ -968,6 +984,13 @@ static void dynamicTriggersTest(const GameData& data, const char* map, const fs:
               readClassicTriggers(Chk::parse(saved5)).triggers.size() == classic.triggers.size() + 3,
           "dynamic triggers: after an undo the triggers are back, and the save does not add a second copy");
     CHECK(fromCli.dynamicState().inMap && fromCli.dynamicState().error.empty(), "dynamic triggers: that save says why (the triggers are in the map again), not an error");
+    // Then a classic trigger before them is deleted: they move before the fingerprint's place, and still no second copy.
+    if (!classic.triggers.empty()) {
+        Bytes saved7;
+        CHECK(fromCli.removeClassicTrigger(0) && fromCli.dynamicTriggersInMap(true) && fromCli.save(cliMap, err) && fromCli.dynamicState().inMap &&
+                  readMapChk(cliMap, saved7, err) && readClassicTriggers(Chk::parse(saved7)).triggers.size() == classic.triggers.size() - 1 + 3,
+              "dynamic triggers: a classic trigger deleted before them: the save still finds them and adds no second copy");
+    }
 
     // A project made from the open map: the generated triggers that the open took out go into the project's map as
     // classic triggers (once; a save again does not add more), and the save says so.

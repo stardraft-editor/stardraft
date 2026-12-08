@@ -916,6 +916,7 @@ public:
     // or another program's triggers stay. A save does not build then (it would add a second copy). They are looked for
     // at the fingerprint's place and after it (classic triggers that came after them); `anywhere`: also before it.
     bool dynamicTriggersInMap(bool anywhere = false) const;
+    bool staleInMap() const;  // the changed triggers that the open found at the fingerprint's place are in TRIG still
     // A sound file's length in milliseconds (a WAV in the map: staredit\wav\<name>; 0: not known), as a build uses it.
     uint32_t dynamicSoundLength(const std::string& name) const;
     // The map with its generated triggers as a save writes them (a copy; the map in memory does not change), with what
@@ -1206,6 +1207,10 @@ private:
     bool open_ = false, modified_ = false, asArchive_ = false;
     DynamicState dyn_;
     mutable std::string inMapKey_;  // (dynamicTriggersInMap: the revision and fingerprint its answer is for)
+    // The open found the generated triggers changed (stale): the records at the fingerprint's place as they were then
+    // (their count, the CRC of all, the CRC of the first). Build again is refused while they are in TRIG unchanged.
+    size_t staleCount_ = 0;
+    uint32_t staleCrc_ = 0, staleHead_ = 0;
     mutable bool inMap_ = false;
     void dynamicOpen(const std::filesystem::path& path);
     // Builds the dynamic triggers into `raw` (the saved scenario); the files from `from` (the map's), the new text and
