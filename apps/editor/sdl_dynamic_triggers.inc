@@ -1299,6 +1299,8 @@ private:
         commit(tr(L"Set the list"));
     }
     // The values that a list of a kind can hold, in the game's order (not Number and Text: these are typed).
+    // A list item of a kind with numbers (unit types, locations, switches): "12 • Name".
+    static std::wstring numbered(int n, const std::wstring& name) { return std::to_wstring(n) + L" \x2022 " + name; }
     std::vector<ListPickItem> listChoices(DynType t) const {
         std::vector<ListPickItem> out;
         switch (t) {
@@ -1306,14 +1308,14 @@ private:
                 for (const DynChoice& c : dynamicPlayers()) out.push_back({tr(widen(c.text)), L"", c.value});
                 break;
             case DynType::Unit:
-                for (int u = 0; u < 228; ++u) out.push_back({unitDisplayName(u), L"", std::to_string(u)});
+                for (int u = 0; u < 228; ++u) out.push_back({numbered(u, unitDisplayName(u)), L"", std::to_string(u)});
                 break;
             case DynType::Location:
                 for (int i = 0; gState.ed && i < gState.ed->locationCount(); ++i)
-                    if (gState.ed->locationUsed(i) && i != kAnywhereLocation) out.push_back({widen(gState.ed->locationName(i)), L"", std::to_string(i + 1)});
+                    if (gState.ed->locationUsed(i) && i != kAnywhereLocation) out.push_back({numbered(i + 1, widen(gState.ed->locationName(i))), L"", std::to_string(i + 1)});
                 break;
             case DynType::Switch:
-                for (int s = 0; s < 256; ++s) out.push_back({valueText(t, {std::to_string(s + 1), false}), L"", std::to_string(s + 1)});
+                for (int s = 0; s < 256; ++s) out.push_back({numbered(s + 1, valueText(t, {std::to_string(s + 1), false})), L"", std::to_string(s + 1)});
                 break;
             case DynType::Sound:
                 for (const ArchiveFile& f : gState.ed ? gState.ed->archiveFiles() : std::vector<ArchiveFile>{})

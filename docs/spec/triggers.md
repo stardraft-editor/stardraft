@@ -347,7 +347,8 @@ Users:
   can be an expression of them (`20 + 5 * i`). A name is used once in a repeat and the repeats around it. A new list's
   loop variable is a word for its kind (player, location, unitType, number, text, resource, scoreType, comparison,
   unitOrder, switchId, alliance, script, unitValue, sound, properties; LangUMS's own words such as unit, order, score,
-  switch and value cannot be names), with 2, 3... when the names in reach have it; a new index is i, then j, k. The build
+  switch and value cannot be names), with 2, 3... when the names in reach have it; a new index is i, then j, k. The
+  list of a list's items shows unit types, locations and switches as "number • name" (`0 • Terran Marine`). The build
   puts its actions into the trigger once for each item; more than a trigger holds go on in the next trigger (TRG-116).
 - TRG-126: The text keeps each block's place. LangUMS's error goes on the block that has its place, a "line n" warning
   on its trigger; the generator's issues (a location that the map does not have, two locations with one name, a name
