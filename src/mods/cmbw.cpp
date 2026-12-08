@@ -2401,7 +2401,10 @@ std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map
     if (kind == "order" && digits && map.orders && std::stoll(v) >= (long long)map.orders) return "no order has the id " + v;
     if (kind == "flag" && low != "0" && low != "1" && low != "true" && low != "false") return "\"" + v + "\" is not 0 or 1";
     // (an enum of the plugin: one of its names, as written or in snake_case, any case; or a number or a $variable)
-    if (a.kind == "word" && !v.empty() && !digits && v.front() != '$') {
+    // (and what get_enum also reads as a number: 0x.., a sign, true or false)
+    const bool number = digits || low.rfind("0x", 0) == 0 || low == "true" || low == "false" ||
+                        (v.size() > 1 && (v[0] == '-' || v[0] == '+') && std::all_of(v.begin() + 1, v.end(), [](char c) { return c >= '0' && c <= '9'; }));
+    if (a.kind == "word" && !v.empty() && !number && v.front() != '$') {
         const std::vector<std::string>& words = crigWordChoices(l.command->names.front(), a.name);
         if (!words.empty()) {
             auto flat = [](std::string s) {
@@ -2805,7 +2808,7 @@ namespace {
 struct CrigWordRow {
     const char* key;  // "command.argument"
     const char* type;
-    const char* words;  // "|" between them
+    const char* words;  // a space between them
 };
 const CrigWordRow kCrigWords[] = {
 #include "cmbw_crig_words.inc"
@@ -2817,7 +2820,7 @@ const std::map<std::string, std::vector<std::string>>& crigWordTable() {
             std::vector<std::string>& v = t[r.key];
             std::string w;
             for (const char* p = r.words;; ++p) {
-                if (*p == '|' || !*p) {
+                if (*p == ' ' || !*p) {
                     if (!w.empty()) v.push_back(w);
                     w.clear();
                     if (!*p) break;

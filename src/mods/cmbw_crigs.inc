@@ -6,7 +6,7 @@
 {"condition", "unit_count", "area area,players players,units unit_ids,quota quota,player? scouting_player,timequota scouting_time_quota,bool completed", false},
 {"condition", "camera|local_camera", "area area,word? min_visibility,player? player", true},
 {"condition", "var", "text name,quota quota", false},
-{"condition", "timer", "text name,quota quota", false},
+{"condition", "timer", "text name,timequota quota", false},
 {"condition", "unit_color", "area area,players players,units unit_ids,quota quota,number color_id", false},
 {"condition", "player_race", "player player,equality op,word race", false},
 {"condition", "player_type", "player player,equality op,word type", false},
