@@ -129,6 +129,7 @@
 #include "stardraft/new_map.h"  // (core/map_layers.inc: the scratch map of the layers' terrain outside of the map)
 #include "stardraft/help.h"  // the help pages (core/views_help.inc)
 #include "stardraft/campaign.h"
+#include "stardraft/campaign_build.h"
 #include "stardraft/project_import.h"
 #include "stardraft/editor.h"
 #include "stardraft/area_measurement.h"
@@ -666,6 +667,7 @@ int main(int argc, char** argv) {
         return sdlUpdateTest(fs::path(widen(argv[2])), std::vector<std::string>(argv + 3, argv + argc));
     std::string passagesArg;  // --passages: a passages file the tools use, for a snapshot (Program options' Ramp and bridge mappings)
     std::string driverArg;  // --driver
+    std::string campaignArg;
     std::string mapArg, snapshot, installArg, modeArg, workspaceArg, newPageArg, dialogArg, dataArg, ctArg, themeArg, langArg, trigArg, trigSelArg, briefArg, dropArg;
     int accentArg = -1;
     gSelfPath = argc > 0 ? argv[0] : "";  // (Restart now starts it again, sdl_options.inc)
@@ -726,6 +728,7 @@ int main(int argc, char** argv) {
         }
         else if (a == "--textpop") textPopArg = next();  // rename, tooltip or unitname: that game text pop-out shows (sdl_data.inc), for a snapshot
         else if (a == "--trigcode") trigCodeArg = true;  // the Triggers workspace's code pane on (not saved), for a snapshot
+        else if (a == "--campaign") campaignArg = next();  // a campaign's folder: it is open (its maps' outcome rows show by name), for a snapshot
         else if (a == "--classictrig") ctArg = next();  // trigger:kind:entry[:value] (2:1:0): the Classic triggers page selects it (and shows the value's pop-out), for a snapshot
         else if (a == "--briefing") briefArg = next();  // row[:ms]: the Briefing page selects that row of the first briefing, the preview at that time, for a snapshot
         else if (a == "--newpage") newPageArg = next();  // classic or eud: the New page's choices; generate: the Generate map page, for a snapshot
@@ -1060,7 +1063,14 @@ int main(int argc, char** argv) {
         if (!snapshot.empty() && !inputArgs.empty()) host.snapshotInput(root, width, height, {});
         if (!snapshot.empty()) sdlFloatPaletteSetup();  // (a snapshot with input: the floating palette's window shows over the root)
         if (cmbwArg && mapArg.empty()) newCmbwMap();  // (with a map: it opens as a Cosmonarchy map, if it is one)
+        if (!campaignArg.empty()) {
+            std::string cerr;
+            gCampaignOpen = gCampaign.load(fs::path(widen(campaignArg)), cerr);
+            std::printf("campaign: %s%s\n", gCampaignOpen ? "opened" : "not opened", cerr.empty() ? "" : (" (" + cerr + ")").c_str());
+        }
         if (!mapArg.empty()) openAny(widen(mapArg));  // a map, or a project (.eds, .stardraft, its folder): as File > Open does
+        if (gCampaignOpen && !campaignArg.empty())
+            std::printf("campaign: the open map is %s\n", campaignHere().map >= 0 ? ("map " + std::to_string(campaignHere().map + 1)).c_str() : "not in it");
         bool openLast = false;  // Program options > Open the last project on start (as the Win32 program)
         if (restartPid) restartReopen();  // what the old program had open (the setting Reopen: core/documents.inc)
         else if (mapArg.empty() && dropArg.empty() && !gSilent && sdlSessionReopen()) {
@@ -1315,11 +1325,21 @@ int main(int argc, char** argv) {
             else if (draw::View* notes = sdlChangelogShot(dialogArg, width, height)) shown = notes;  // html:<file>, changelog, changelog:offline (sdl_updates.inc)
             else if (draw::View* help = sdlHelpShot(dialogArg, width, height)) shown = help;  // help[:<topic>], help:search:<words> (sdl_help.inc)
             else if (draw::View* report = sdlSimReportShot(dialogArg, width, height)) shown = report;  // simreport:mining|combat (sdl_simulation.inc)
-            else if (dialogArg.rfind("campaign:", 0) == 0) {  // campaign:<folder>: the Campaign window of that campaign (core/views_campaign.inc)
-                std::string cerr;
-                gCampaignOpen = gCampaign.load(fs::path(widen(dialogArg.substr(9))), cerr);
-                std::printf("campaign: %s, %zu maps%s\n", gCampaignOpen ? "opened" : "not opened", gCampaign.maps.size(), cerr.empty() ? "" : (" (" + cerr + ")").c_str());
+            else if (dialogArg.rfind("campaign:", 0) == 0) {  // campaign:<folder>[|check]: the Campaign window of that campaign (core/views_campaign.inc), after Check the campaign
+                std::string cerr, folder = dialogArg.substr(9);
+                const bool runChecks = folder.size() > 6 && folder.ends_with("|check");
+                if (runChecks) folder.resize(folder.size() - 6);
+                gCampaignOpen = gCampaign.load(fs::path(widen(folder)), cerr);
+                std::printf("campaign: %s, %zu maps, target %s%s\n", gCampaignOpen ? "opened" : "not opened", gCampaign.maps.size(),
+                            stardraft::campaignTargetKey(gCampaign.target), cerr.empty() ? "" : (" (" + cerr + ")").c_str());
                 gCampaignView.refresh();
+                if (runChecks) {
+                    gCampaignView.checkAll();
+                    const auto results = gCampaignView.results();
+                    const auto stops = std::count_if(results.begin(), results.end(), [](const auto& r) { return r.first; });
+                    std::printf("campaign check: %d stop the build, %d warnings\n", int(stops), int(results.size()) - int(stops));
+                    for (const auto& [stop, text] : results) std::printf("  %s: %s\n", stop ? "stops" : "warning", narrow(text).c_str());
+                }
                 const draw::Point sz = CampaignView::size();
                 width = sz.x, height = sz.y;
                 gCampaignView.setFrame({0, 0, width, height});

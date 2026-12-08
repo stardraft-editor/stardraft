@@ -28,15 +28,26 @@ and in Cosmonarchy BW (CMBW, a 1.16.1 mod).
 6. **EUD maps**: in Remastered an EUD map ends in Defeat on the score screen, so Set next scenario does not continue
    (forum report, secondhand). Keep the rule "outcomes are for classic maps only".
 
+## Decisions (the owner, 2026-12-08)
+
+- Targets for 1.0: **Remastered** and **Classic** (1.16.1 and Remastered). One target for each campaign.
+- Branches: one copy of a map for each outcome, with Set next scenario pointed at the correct copy (as Blizzard did).
+- **No Cosmonarchy campaign support yet**: no `manifest.yml`, no bank variables, no CMBW target. A Cosmonarchy map
+  stops the build, so a mod's unit type is never a counter. The Cosmonarchy mission list that shows the branches that
+  the player did not take is not an issue.
+
+Built on branch `dev/campaign-projects` (the old branch's 5 commits, then the targets and the checks): see
+`docs/spec/projects.md` PRJ-87 and PRJ-105 to PRJ-112.
+
 ## What exists now
 
 | Part | Where | State |
 |---|---|---|
-| Campaign file | `include/stardraft/campaign.h`, `src/campaign.cpp` (master) | `campaign.json` version 1: name, ordered map list. |
-| Campaign window | `apps/editor/core/views_campaign.inc` | Add, move, take out, open, copy data or terrain. Menu hidden. |
-| CLI | `apps/cli/tools.inc` | `campaign-new`, `campaign`, `campaign-apply`. |
-| Spec | `docs/spec/projects.md` PRJ-87 to PRJ-94 | Says "No campaign build or campaign-wide data". |
-| Outcomes design and build | branch `dev/kind-allen-9d893a` (5 commits, not merged, 156 commits behind master) | `docs/dev/campaign-outcomes.md`, `src/campaign_build.cpp`, `include/stardraft/campaign_build.h`, `tools/tests/campaign_test.cpp`, CLI `campaign-build`, outcome rows on the Classic triggers page. |
+| Campaign file | `include/stardraft/campaign.h`, `src/campaign.cpp` | `campaign.json` version 2: name, target, source and output folders, ordered map list, decisions. Version 1 files open. |
+| Campaign window | `apps/editor/core/views_campaign.inc` | Target dropdown; add, move, take out, open, copy data or terrain; decisions; Check the campaign, Build the campaign, the list of the checks' results. Menu hidden. |
+| CLI | `apps/cli/tools.inc`, `apps/cli/main.cpp` | `campaign-new`, `campaign`, `campaign-apply` (`set_target`, decisions), `campaign-build [--check]`. |
+| Spec | `docs/spec/projects.md` PRJ-87 to PRJ-94, PRJ-105 to PRJ-112 | The targets, the build, the checks. |
+| Outcomes and build | `docs/dev/campaign-outcomes.md`, `src/campaign_build.cpp`, `include/stardraft/campaign_build.h`, `tools/tests/campaign_test.cpp` | Copies for each outcome, both targets, the checks; outcome rows on the Classic triggers page. |
 | CMBW CRIG commands | `src/mods/cmbw_crigs.inc`, `cmbw_crig_docs.inc` | Already knows `var`, `bank_link_var`, `bank_clear`, `complete_mission`, `campaign_link_var`, `campaign_clear`. |
 | 1.16.1 save rule | `docs/spec/formats.md` FMT-25, `docs/spec/mods.md` MOD-17 | A Remastered map is written as VER 205 in Cosmonarchy mode only. |
 
@@ -166,7 +177,7 @@ Vanilla StarCraft has no memory between maps. The known methods:
   "name": "Rebellion",
   "author": "...",
   "description": "...",
-  "target": "remastered | classic | cmbw",
+  "target": "remastered | classic",
   "source": "source",
   "output": "output",
   "maps": [
@@ -254,8 +265,8 @@ B shows a text message "B loaded". Single player, Use map settings.
 | T10 | Counter value | both | A sets nothing; B: "Deaths: Player 8 has exactly 0 of Cantina → text". Copy B_B with first trigger "Set deaths Cantina P8 to 2" and a condition on 2. | The right text shows; the first trigger runs before others. |
 | T11 | Multiplayer > Local PC | SC:R | Start A as a 1-player game from Local PC. | Records if B loads (expected: no). |
 | T12 | EUD map | SC:R | Add one EUD condition to A. | Records if B loads (expected: no). |
-| T13 | CMBW campaign | CMBW | Build A and B with the CMBW target into `campaign\Test\`. Campaigns > Test > A. | B loads; `banks\campaign_progress\test.bank` has the var after A. |
-| T14 | CMBW var round trip | CMBW | A: `campaign_link_var weapon 0`, `var weapon = 2`; B: `campaign_link_var weapon 0`, condition `var weapon` exactly 2 → text. | The text shows in B. |
+| T13 | CMBW campaign (later: no CMBW target in 1.0) | CMBW | Build A and B with the CMBW target into `campaign\Test\`. Campaigns > Test > A. | B loads; `banks\campaign_progress\test.bank` has the var after A. |
+| T14 | CMBW var round trip (later: no CMBW target in 1.0) | CMBW | A: `campaign_link_var weapon 0`, `var weapon = 2`; B: `campaign_link_var weapon 0`, condition `var weapon` exactly 2 → text. | The text shows in B. |
 | T15 | Cheat victory | both | In A type `there is no cow level`. | Records if B loads. |
 
 Other risks:

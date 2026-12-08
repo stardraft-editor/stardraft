@@ -2377,6 +2377,27 @@ Copy its terrain into the open map	Copiar seu terreno para o mapa aberto
 No maps yet: add the open map, or a map file	Ainda não há mapas: adicione o mapa aberto ou um arquivo de mapa
 Select or make a folder for the campaign	Selecione ou crie uma pasta para a campanha
 Select the campaign's folder	Selecione a pasta da campanha
+Add a decision…	Adicionar uma decisão…
+Add a decision	Adicionar uma decisão
+Remove the decision	Remover a decisão
+Decisions	Decisões
+Decision name	Nome da decisão
+Outcomes (separated by commas)	Resultados (separados por vírgulas)
+No decisions: select the map that sets one, then Add a decision	Nenhuma decisão: selecione o mapa que define uma e depois Adicionar uma decisão
+Change the output folder…	Alterar a pasta de saída…
+Select the output folder	Selecione a pasta de saída
+Check the campaign	Verificar a campanha
+Checking the campaign…	Verificando a campanha…
+Build the campaign	Compilar a campanha
+Building the campaign…	Compilando a campanha…
+Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	Não foi possível compilar a campanha. O mapa aberto tem alterações não salvas. Salve-o e compile novamente.
+Target	Alvo
+Classic: 1.16.1 and Remastered	Clássico: 1.16.1 e Remastered
+Checks	Verificações
+Not checked yet	Ainda não verificada
+The checks found no problems	As verificações não encontraram problemas
+Stops the build: 	Para a compilação: 
+Warning: 	Aviso: 
 Import a project	Importar um projeto
 Imported:	Importado:
 Not imported (do these again in StarDraft):	Não importado (faça isto de novo no StarDraft):

@@ -870,6 +870,9 @@ public:
     // files set not to go (keepInExport) stay out: `leftOut`, and of them `leftOutInUse`, those the map names.
     bool exportFlattened(const std::filesystem::path& path, std::string& error, std::vector<std::string>* leftOut = nullptr,
                          std::vector<std::string>* leftOutInUse = nullptr);
+    // What exportFlattened writes, without writing it: the scenario and the other files.
+    bool exportContent(Bytes& chk, std::vector<ArchiveFile>& files, std::string& error, std::vector<std::string>* leftOut = nullptr,
+                       std::vector<std::string>* leftOutInUse = nullptr);
     // Does File > Export keep this file? By default yes, but not StarDraft's own files. The layers and the list itself
     // never go (canKeepInExport). The setting is a file of the map; one undo step.
     bool keepInExport(const std::string& name) const;

@@ -249,6 +249,7 @@ add_library(stardraft
     src/editor_selection.cpp
     src/new_map.cpp
     src/campaign.cpp
+    src/campaign_build.cpp
     src/project_import.cpp
     src/nrbf.cpp
     src/import_ee2_triggers.cpp
@@ -379,6 +380,9 @@ target_link_libraries(ramp_test PRIVATE stardraft)
 
 add_executable(layers_test tools/tests/layers_test.cpp)  # map layers: the file, moves, merges, flattening
 target_link_libraries(layers_test PRIVATE stardraft)
+
+add_executable(campaign_test tools/tests/campaign_test.cpp)  # campaign outcomes: the copies of the maps, their first trigger, the next map rows
+target_link_libraries(campaign_test PRIVATE stardraft)
 
 add_executable(tools_test tools/tests/tools_test.cpp)
 target_link_libraries(tools_test PRIVATE stardraft)

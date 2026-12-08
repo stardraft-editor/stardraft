@@ -65,7 +65,8 @@ Background, a linked duplicate), the layers are flattened into the map as the op
 | `project-data-apply <project> <ops>` | Field and string edits of the Data workspace: all of them, or none. |
 | `project-build <project>` | The Build: the generated files, the map, then euddraft. See [EUD projects](#eud-projects). |
 | `project-triggers <project> [--path p]` / `project-triggers-apply <project> <ops>` | The EUD triggers as JSON, and their edits. See [EUD triggers](#eud-triggers). |
-| `campaign-new <folder> <name>` / `campaign <folder>` / `campaign-apply <folder> <ops>` | A campaign: its maps, their order and its name. |
+| `campaign-new <folder> <name>` / `campaign <folder>` / `campaign-apply <folder> <ops>` | A campaign: its maps, their order, its name, its target (`set_target`: `remastered` or `classic`) and its decisions. |
+| `campaign-build <folder> [--map <file> --outcomes <A,B>] [--check]` | The build of a campaign for its target, or only its checks (`errors` stop the build, `warnings` do not). |
 | `serve` | Requests on stdin, one JSON answer per line. See [serve](#serve). |
 
 `<map>` is the map file or its working folder. Positions are map pixels (a tile is 32 px). Players are 1-12 (12:
@@ -300,7 +301,8 @@ commands `core/map_commands.inc`, the pages `sdl_map_pages.inc`, `sdl_briefing.i
 | Pathing check (nooks and crannies) | report, fix one pocket tile | Yes (`get pathing`: the problems, their boxes and the pocket fixes; `fix_pockets`: all the pockets; the editor's list is the editor's) |
 | Ground distances (start locations, bases) | none | Yes (`get distances`: from each start location to the others and to each group of resources, along the walkable ground) |
 | Simulate mining, combat (experimental) | tools | Part: `simulate-mining`, `simulate-combat` (when built with STARDRAFT_SIMULATION) |
-| Campaign: new, open, show, add a map | File menu | Yes (`campaign-new`, `campaign`, `campaign-apply`: `add_map`, `set_name`); remove a map: No (the library has no remove) |
+| Campaign: new, open, show, add a map | File menu | Yes (`campaign-new`, `campaign`, `campaign-apply`: `add_map`, `set_name`, `set_output`, `set_target`, `add_decision`, `remove_decision`); remove a map: No (the library has no remove) |
+| Campaign: target, Check the campaign, Build the campaign | Campaign window | Yes (`campaign-apply` `set_target`; `campaign-build --check`; `campaign-build`) |
 | EUD projects: new, open, import, make from map | File and Project menus | Yes (`project-new`, `project`, `import`); "make a project from a map": `project-new` copies the map |
 | Project scripts: add, link, remove, move, plugins, flags | Project page | Yes (`project-apply`) |
 | Project build | Build (Ctrl+B) | Yes (`project-build`: the same steps as the editor, then euddraft; the answer has the log). The editor's questions (start locations, the playability) are the editor's; the CLI reports the playability as warnings |
