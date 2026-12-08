@@ -4215,3 +4215,53 @@ No trigger uses 	Kein Auslöser verwendet
 Copy p&osition	P&osition kopieren
 Copy &edges	&Ränder kopieren
 Triggers are read-only while this map is shared	Auslöser sind schreibgeschützt, solange diese Karte geteilt wird
+Keyboard shortcuts	Tastenkürzel
+Search by name, menu or key	Nach Name, Menü oder Taste suchen
+Reset all…	Alle zurücksetzen…
+Give every command its default keys (a question first)	Jedem Befehl seine Standardtasten geben (zuerst eine Frage)
+Give every command its default keys?	Jedem Befehl seine Standardtasten geben?
+Reset all	Alle zurücksetzen
+Use here	Hier verwenden
+Press the new key. Esc: no change.	Drücken Sie die neue Taste. Esc: keine Änderung.
+a fixed key	eine feste Taste
+also the key of	auch die Taste von
+Give the default keys	Standardtasten wiederherstellen
+A fixed key	Eine feste Taste
+Add a key	Taste hinzufügen
+Change the key	Taste ändern
+Remove the key	Taste entfernen
+Press a key	Taste drücken
+A fixed key does not change	Eine feste Taste ändert sich nicht
+Right Alt (AltGr) types characters on many keyboards. Use the left Alt key.	Die rechte Alt-Taste (AltGr) tippt auf vielen Tastaturen Zeichen. Verwenden Sie die linke Alt-Taste.
+The Control key cannot be in a shortcut. Use Command.	Die Control-Taste kann nicht in einem Tastenkürzel sein. Verwenden Sie Befehl.
+This key cannot be in a shortcut	Diese Taste kann nicht in einem Tastenkürzel sein
+Pages of the tab	Seiten der Registerkarte
+Create mirrored version	Gespiegelte Version erstellen
+Modes	Modi
+Tools	Werkzeuge
+Workspaces	Arbeitsbereiche
+Pie palette (held)	Kreispalette (gehalten)
+Overview (held)	Übersicht (gehalten)
+Turn and mirror	Drehen und spiegeln
+Move the selection	Auswahl verschieben
+Keys of the window	Tasten des Fensters
+Keys of the system	Tasten des Systems
+No key	Keine Taste
+Your changed keys	Ihre geänderten Tasten
+Options > Program options > Keyboard shortcuts	Optionen > Programmoptionen > Tastenkürzel
+Key	Taste
+Quick search: find the mode's units, terrains, doodads, sprites or locations	Schnellsuche: Einheiten, Gelände, Doodads, Sprites oder Orte des Modus finden
+Build the map of the project with euddraft	Karte des Projekts mit euddraft erstellen
+Show or hide	Anzeigen oder ausblenden
+With nothing showing, the map is black.	Wenn nichts angezeigt wird, ist die Karte schwarz.
+Lock or unlock: a locked layer does not change	Sperren oder entsperren: Eine gesperrte Ebene ändert sich nicht
+Entry: the form of the open entry	Eintrag: das Formular des offenen Eintrags
+Table: the entries as rows and their values as columns	Tabelle: die Einträge als Zeilen und ihre Werte als Spalten
+Form: the selected entry's values	Formular: die Werte des gewählten Eintrags
+Table: every entry of the tab, a value a column	Tabelle: jeder Eintrag der Registerkarte, ein Wert je Spalte
+A project or a map	Ein Projekt oder eine Karte
+paint terrains, with the edges corrected.	Gelände malen, mit korrigierten Kanten.
+place tiles as they are, with no terrain correction.	Felder unverändert setzen, ohne Geländekorrektur.
+place your custom terrain, tiles that you saved from a map.	setzt Ihr eigenes Gelände, Felder, die Sie aus einer Karte gespeichert haben.
+place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	Felder im Inneren eines Geländes ohne Ränder in Rechtecken von 2 x 1 Feldern platzieren.
+Next choice	Nächste Option

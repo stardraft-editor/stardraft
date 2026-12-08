@@ -4216,3 +4216,53 @@ Copy p&osition	Copiar p&osição
 Copy &edges	Copiar &bordas
 Variable	Variável
 Triggers are read-only while this map is shared	Os gatilhos são somente leitura enquanto este mapa está compartilhado
+Keyboard shortcuts	Atalhos de teclado
+Search by name, menu or key	Pesquisar por nome, menu ou tecla
+Reset all…	Redefinir tudo…
+Give every command its default keys (a question first)	Dar a cada comando suas teclas padrão (com uma pergunta antes)
+Give every command its default keys?	Dar a cada comando suas teclas padrão?
+Reset all	Redefinir tudo
+Use here	Usar aqui
+Press the new key. Esc: no change.	Pressione a nova tecla. Esc: sem alteração.
+a fixed key	uma tecla fixa
+also the key of	também é a tecla de
+Give the default keys	Voltar às teclas padrão
+A fixed key	Uma tecla fixa
+Add a key	Adicionar uma tecla
+Change the key	Alterar a tecla
+Remove the key	Remover a tecla
+Press a key	Pressione uma tecla
+A fixed key does not change	Uma tecla fixa não muda
+Right Alt (AltGr) types characters on many keyboards. Use the left Alt key.	Alt direito (AltGr) digita caracteres em muitos teclados. Use a tecla Alt esquerda.
+The Control key cannot be in a shortcut. Use Command.	A tecla Control não pode estar em um atalho. Use Command.
+This key cannot be in a shortcut	Esta tecla não pode estar em um atalho
+Pages of the tab	Páginas da aba
+Create mirrored version	Criar versão espelhada
+Modes	Modos
+Tools	Ferramentas
+Workspaces	Áreas de trabalho
+Pie palette (held)	Paleta circular (segurada)
+Overview (held)	Visão geral (segurada)
+Turn and mirror	Girar e espelhar
+Move the selection	Mover a seleção
+Keys of the window	Teclas da janela
+Keys of the system	Teclas do sistema
+No key	Sem tecla
+Your changed keys	Suas teclas alteradas
+Options > Program options > Keyboard shortcuts	Opções > Opções do programa > Atalhos de teclado
+Key	Tecla
+Quick search: find the mode's units, terrains, doodads, sprites or locations	Busca rápida: encontre as unidades, terrenos, adornos, sprites ou locais do modo
+Build the map of the project with euddraft	Compilar o mapa do projeto com o euddraft
+Show or hide	Mostrar ou ocultar
+With nothing showing, the map is black.	Sem nada visível, o mapa fica preto.
+Lock or unlock: a locked layer does not change	Bloquear ou desbloquear: uma camada bloqueada não muda
+Entry: the form of the open entry	Entrada: o formulário da entrada aberta
+Table: the entries as rows and their values as columns	Tabela: as entradas como linhas e seus valores como colunas
+Form: the selected entry's values	Formulário: os valores da entrada selecionada
+Table: every entry of the tab, a value a column	Tabela: cada entrada da aba, um valor por coluna
+A project or a map	Um projeto ou um mapa
+paint terrains, with the edges corrected.	pinta terrenos, com as bordas corrigidas.
+place tiles as they are, with no terrain correction.	coloca os blocos como são, sem correção de terreno.
+place your custom terrain, tiles that you saved from a map.	coloca seu terreno personalizado, blocos que você salvou de um mapa.
+place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	coloca os blocos do interior de um terreno, sem bordas, em retângulos de 2 x 1 blocos.
+Next choice	Próxima opção

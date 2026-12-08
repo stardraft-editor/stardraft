@@ -233,7 +233,8 @@ translates events and shows windows.
 
 ## Non-goals
 
-- No custom keyboard layout editor for the map keys here (the key table is in `map_edit_commands.inc`).
+- No changes to the map keys (the number row, the mode and tool letters, R, M, the arrows): they are fixed keys
+  (`core/keymap.inc`, SHL-129). The menu commands' keys change in Program options > Keyboard shortcuts.
 - No undo across workspaces: each workspace has its own history.
 - No 3D or tilted view.
 
@@ -295,6 +296,4 @@ Other files of this area:
 
 ## Open questions
 
-- The help page lists the letters T, U, D, S, L and Y as mode keys. The key table (`kProgramKeys`) says Ctrl+G is
-  Doodads and has "the letters alone too". Which letter keys are active was not read in this pass.
 - The page limit of 256 in the size field is lower than the 1024 that `resizeMap` accepts. The code does not say why.

@@ -6,7 +6,7 @@
 bool mapBrushActive(const AppState& app);  // (core/map_input.inc)
 
 struct KeyHint {
-    const wchar_t* keys;  // the key or the keys with the mouse ("Shift+drag")
+    std::wstring keys;    // the key or the keys with the mouse ("Shift+drag")
     const wchar_t* what;  // what they do, in a few words
     unsigned mod = 0;     // the modifier of the keys (draw::kShift, kCtrl, kAlt): the hint is bright while it is down
 };
@@ -17,8 +17,8 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
     if (!app.ed || !app.ed->isOpen() || app.mode == Mode::Layers) return out;
     if (mapPeekOn(app)) return {{L"Release", L"Go to the place at the mouse"}};  // (the overview: core/map_input.inc)
     const int tool = currentTool(app);
-    auto add = [&](const wchar_t* keys, const wchar_t* what, unsigned mod = 0) {
-        if (out.size() < 5) out.push_back({keys, what, mod});
+    auto add = [&](const std::wstring& keys, const wchar_t* what, unsigned mod = 0) {
+        if (out.size() < 5 && !keys.empty()) out.push_back({keys, what, mod});
     };
     switch (app.mode) {
     case Mode::Terrain: {
@@ -78,7 +78,7 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
         break;
     default: break;
     }
-    add(L"Q", L"Quick picker");
+    add(keymapMenuText(ID_QUICKPICK), L"Quick picker");  // (the keymap's key: core/keymap.inc)
     if (app.mode == Mode::Units || app.mode == Mode::Doodads || app.mode == Mode::Sprites) add(L"Space", L"Pie palette");  // (held)
     add(L"Ctrl+Space", L"Overview");  // (held: mapPeekStart)
     add(L"Right-click", inSelection() ? L"Menu" : L"Stop");  // (mapRightClickSdl: placing or painting stops first)
@@ -128,8 +128,8 @@ void paintKeyHints(draw::Canvas& c, const AppState& app, draw::Rect room, unsign
 
 // The hints that the status bar shows are not the ones of the call before (or they went on or off): the bar is drawn again.
 bool keyHintsChanged(const AppState& app) {
-    static std::vector<const wchar_t*> last;
-    std::vector<const wchar_t*> now;
+    static std::vector<std::wstring> last;
+    std::vector<std::wstring> now;
     if (app.keyHints)
         for (const KeyHint& h : mapKeyHints(app)) now.push_back(h.keys), now.push_back(h.what);
     if (now == last) return false;

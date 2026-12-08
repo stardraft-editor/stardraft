@@ -129,7 +129,7 @@ struct RailView final : stardraft::draw::View {
                 if (PtInRect(&h.r, pt)) hot = h.id;
             if (hot != gWsHot) {
                 gWsHot = hot, invalidate();
-                if (hot == ID_PROJ_COMPILE) setHint(L"Build the map of the project with euddraft (Ctrl+B)");
+                if (hot == ID_PROJ_COMPILE) setHint(tipKey(L"Build the map of the project with euddraft", ID_PROJ_COMPILE));
             }
             return true;
         }

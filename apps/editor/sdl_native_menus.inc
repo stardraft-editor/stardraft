@@ -100,7 +100,9 @@ std::vector<MacMenuItem> macItems(const MenuModel& model) {
             const stardraft::Command* tc = tableCommand(it.id);
             m.checked = it.checked || (tc && tc->isChecked()) || mapMenuCheck(it.id) == 1;
             m.enabled = !it.grayed && sdlEnabled(it.id);
-            if (!macKeyOf(platformShortcut(it.id, it.shortcut), m.key, m.mods)) m.key.clear(), m.mods = 0;
+            // (Help > Documentation's key is the window's: F1 opens the help of what has the keyboard first, shortcutRun)
+            // (and none while a key is recorded: Program options > Keyboard shortcuts gets it, gKeyRecording)
+            if (gKeyRecording || it.id == ID_HELP_DOCS || !macKeyOf(it.shortcut, m.key, m.mods)) m.key.clear(), m.mods = 0;
             // A key with no modifier (S: Sprites mode, V B A F, Q, Del) is not the system menu's: the menu bar takes it
             // before the window, also while a text field or the quick picker types. The window's keys run it
             // (shortcutRun), only when nothing types. (The F keys stay.)
@@ -187,6 +189,7 @@ bool sdlNativeMenusRebuild(const MenuModel& model) {
 #ifdef __APPLE__
     if (!gNativeMenuBar) return true;
     if (macMenuOpen()) return false;
+    macSystemKeys(!gKeyRecording);  // (a key recorded in Program options: the application and Window menus take none)
     std::vector<MacMenuItem> menus;
     for (const MenuItem& top : model) {
         MacMenuItem m;
@@ -279,4 +282,40 @@ void sdlMenuCheck() {
         std::printf("menubar: the window's menu bar shows too (WRONG)\n");
     }
     std::printf("tip: %s\n", narrow(shellKeysText(L"Zoom in (Ctrl+Plus); Ctrl+Shift+S; Ctrl+click; Alt+drag; Del")).c_str());
+}
+
+// --check keymap (after a snapshot): the keymap's own rules (core/keymap.inc). Each default key's command is a menu
+// command and its keys are keys of the keyboard; no two default keys conflict and none is a fixed key's; each menu
+// item has a string id, and no id is two commands'. A problem's line ends with (WRONG).
+void sdlKeymapCheck() {
+    int problems = 0;
+    auto wrong = [&](const std::string& what) { std::printf("keymap: %s (WRONG)\n", what.c_str()), ++problems; };
+    stardraft::Keymap& map = keymap();
+    for (const DefaultKey& d : kDefaultKeys) {
+        if (!nativeOfKeyId(d.id) || !map.command(d.id)) wrong(std::string("no command ") + d.id);
+        for (const char* t : d.keys)
+            if (t) {
+                const auto k = stardraft::parseKeys(t);
+                if (!k || !keyChordValid(k->first) || (k->second && !keyChordValid(*k->second))) wrong(std::string(d.id) + ": no key " + t);
+            }
+    }
+    for (const ProgramKey& p : kFixedKeys)
+        if (!stardraft::parseKeys(p.chord) || !keyChordValid(stardraft::parseKeys(p.chord)->first)) wrong(std::string("fixed: no key ") + p.chord);
+    for (const stardraft::KeyCommand& c : map.commands())
+        for (const stardraft::KeySeq& k : c.defaults)
+            for (const auto& clash : map.clashes(k, c.scope, c.id))
+                wrong(c.id + ": " + stardraft::keysText(k) + " is also " + (clash.fixed ? "a fixed key (" + clash.fixed->what + ")" : clash.command));
+    std::map<std::string, int> ids;
+    for (const auto& [native, id] : gCommandIds) ++ids[id];
+    for (const MenuKeyId& m : kMenuKeyIds)
+        if (++ids[m.id] > 1 || gCommandIds.count(m.native)) wrong(std::string("two commands have the id ") + m.id);
+    std::function<void(const MenuModel&)> walk = [&](const MenuModel& items) {
+        for (const MenuItem& it : items) {
+            if (it.kind == MenuItem::Kind::Popup && it.recent.empty()) walk(it.items);
+            else if (it.kind == MenuItem::Kind::Command && it.id && !it.reason && keyIdOf(it.id).empty())
+                wrong("the menu item " + narrow(accessFree(it.label)) + " has no id");
+        }
+    };
+    walk(buildMenuModel());
+    std::printf("keymap: %zu commands, %zu fixed keys, %d problems\n", map.commands().size(), map.fixed().size(), problems);
 }

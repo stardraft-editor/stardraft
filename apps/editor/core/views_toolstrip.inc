@@ -693,13 +693,20 @@ public:
         // core/views_modebar.inc). Each segment is its name's width and an equal part of the space that is left.
         if (app.mode == Mode::Terrain) {
             const int sh = scale(26), over = scale(8);
+            // (each tip: the choice with its key, what it does, and the key of the next choice: core/keymap.inc)
             static const struct {
                 const wchar_t* name;
                 const wchar_t* tip;
-            } segs[kTerrainKinds] = {{L"Isometric", L"Isometric (Ctrl+Alt+1): paint terrains, with the edges corrected. Ctrl+Alt+T selects the next choice."},
-                                     {L"Tile", L"Tile (Ctrl+Alt+3): place tiles as they are, with no terrain correction. Ctrl+Alt+T selects the next choice."},
-                                     {L"Custom", L"Custom (Ctrl+Alt+4): place your custom terrain, tiles that you saved from a map. Ctrl+Alt+T selects the next choice."},
-                                     {L"Rectangle", L"Rectangle (Ctrl+Alt+2): place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles. Ctrl+Alt+T selects the next choice."}};
+                const char* command;
+            } segs[kTerrainKinds] = {{L"Isometric", L"paint terrains, with the edges corrected.", "mode.terrain.isometric"},
+                                     {L"Tile", L"place tiles as they are, with no terrain correction.", "mode.terrain.tile"},
+                                     {L"Custom", L"place your custom terrain, tiles that you saved from a map.", "mode.terrain.custom"},
+                                     {L"Rectangle", L"place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.", "mode.terrain.rectangle"}};
+            auto segTip = [](int k) {
+                std::wstring t = tipKey(segs[k].name, nativeOfKeyId(segs[k].command)) + L": " + tr(segs[k].tip);
+                if (!keymapMenuText(ID_TERRAIN_KIND_NEXT).empty()) t += L" " + tipKey(L"Next choice", ID_TERRAIN_KIND_NEXT);
+                return t;
+            };
             const int kind = terrainKind();
             int edge[kTerrainKinds + 1] = {0}, names = 0;
             for (int k = 0; k < kTerrainKinds; ++k) names += c.measure(tr(segs[k].name));
@@ -720,7 +727,7 @@ public:
                 addHit(r, [k] {
                     setTerrainKind(k);
                     shellFocusView();
-                }, segs[k].tip);
+                }, segTip(k));
                 kinds_.push_back({r, k});
             }
             y += sh + gap;

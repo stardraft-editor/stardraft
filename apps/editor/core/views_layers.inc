@@ -149,16 +149,16 @@ public:
         return draw::Cursor::Arrow;
     }
     std::wstring tip(draw::Point p) override {
-        if (newRect().contains(p)) return L"New layer (Ctrl+Alt+N)";
+        if (newRect().contains(p)) return tipKey(L"New layer", nativeOfKeyId("layer.new"));
         if (deleteRect().contains(p)) return L"Delete the selected layers (Del in Map layers)";
         if (helpRect().contains(p)) return L"How layers get into the map that you play";
         if (settingsRect().contains(p)) return L"Settings of the layers";
         for (const Row& rw : rows_)
             if (rw.r.contains(p)) {
-                if (eyeRect(rw.r.top).contains(p)) return L"Show or hide (Ctrl+Alt+H). With nothing showing, the map is black.";
+                if (eyeRect(rw.r.top).contains(p)) return tipKey(L"Show or hide", nativeOfKeyId("layer.hide")) + L". " + tr(L"With nothing showing, the map is black.");
                 if (lockRect(rw.r.top).contains(p) &&
                     !(rw.index >= 0 && rw.index < int(gMapLayers.stack.layers.size()) && gMapLayers.stack.layers[size_t(rw.index)].linkedTo))
-                    return L"Lock or unlock: a locked layer does not change (Ctrl+Alt+L)";
+                    return tipKey(L"Lock or unlock: a locked layer does not change", nativeOfKeyId("layer.lock"));
                 if (rw.index >= 0 && gripRect(rw.r.top).contains(p)) return L"Drag to move the layer in the list";
                 if (rw.index >= 0 && rw.index < int(gMapLayers.stack.layers.size()))
                     if (const MapLayer& l = gMapLayers.stack.layers[size_t(rw.index)]; l.linkedTo)

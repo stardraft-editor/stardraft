@@ -83,7 +83,7 @@ SHL-18: Each action has a command id (`apps/editor/core/ids.inc`). The menu, the
 the same id through `command()`, and the core's path (`commandPortable`) runs first.
 
 SHL-19: The commands that are data (the Map workspace's: `gCommands`) run through the command table. The menu bar
-takes their labels and shortcuts from the table.
+takes their labels from the table, and the shortcut of each item from the keymap (SHL-128).
 
 SHL-20: A map opened by itself is a classic map. A project is in project mode. Build, the project's folder, scripts,
 music, dot images, project settings, the Data, Triggers, Project and AI Scripts workspaces, the trigger code pane and
@@ -126,15 +126,16 @@ SHL-31: These items are in the menu only when their condition holds: the Cosmona
 File > Collaborative editing when `collabUi()` is true (SHL-79); Tools > Simulation in a build with
 `STARDRAFT_SIMULATION`; View > Control kit in a debug build; the Ramp and bridge tools not in a public build.
 
-SHL-32: Every menu item has an access key (`&`), and its shortcut after a tab. A menu item whose command has no key of
-its own gets a two-key shortcut when it is in the table of `assignMenuSequences`: Ctrl+K for View, Ctrl+J for Options,
-Ctrl+Shift+K for File, Tools and Help, Ctrl+Shift+L for View > Modes and View > Floating palettes.
+SHL-32: Every menu item has an access key (`&`), and its shortcut after a tab. A menu command with no single key of
+its own has a default two-key shortcut in the keymap (`kDefaultKeys`, by its command id): Ctrl+K for View, Ctrl+J for
+Options, Ctrl+Shift+K for File, Tools and Help, Ctrl+Shift+L for View > Modes and View > Floating palettes.
 
 SHL-33: After the first key of a two-key shortcut, the status message says "press the second key (Esc: none)". Esc ends
 the wait. A key with no command gives the message "no command has that second key".
 
-SHL-34: On macOS, Ctrl in a shortcut is Cmd, and the shortcut texts show the Mac symbols. View > Log has no key there
-(Cmd+M is the system's).
+SHL-34: On macOS, Ctrl in a shortcut is Cmd, and the shortcut texts show the Mac symbols. View > Log has no default
+key there (Cmd+M is the system's). Redo is Cmd+Shift+Z first, and Delete is also Cmd+Delete. The system's menu bar does
+not take F1 (SHL-137).
 
 SHL-35: Options > Program options is Ctrl+, and is the last item of the Options menu.
 
@@ -299,8 +300,8 @@ SHL-82: Program options > Appearance > Immersive mode is disabled and says "Lock
 
 ### Program options
 
-SHL-83: The Program options window shows one tab at a time, in this order: General, Appearance, Mouse and keyboard, Map,
-Overlays, Plugins, Collaboration (not in a public build), Folders, Updates. The Plugins tab is in every build (there is no
+SHL-83: The Program options window shows one tab at a time, in this order: General, Appearance, Mouse, Keyboard
+shortcuts, Map, Overlays, Plugins, Collaboration (not in a public build), Folders, Updates. The Plugins tab is in every build (there is no
 `STARDRAFT_PLUGINS` option in the code). On macOS it is a Settings window with toolbar
 tabs and no footer.
 
@@ -326,8 +327,8 @@ SHL-90: Appearance has Theme (Dark | Light; with Automatic on macOS and Linux), 
 Automatic on macOS and Linux), Unit icons, Immersive mode, Status bar (key hints), Graphics (the driver: Automatic,
 Direct3D 12, Vulkan, Software; Windows) and Diagnostics (frames a second and memory in the status bar).
 
-SHL-91: Mouse has the choice of what holding the middle button does (scroll, or drag the map). Keyboard says that the
-shortcuts cannot be changed yet.
+SHL-91: Mouse has the choice of what holding the middle button does (scroll, or drag the map). Keyboard shortcuts is
+one view that fills the tab (SHL-131).
 
 SHL-92: Map has Smooth zoom and Smooth pan, Unit names, Map unit limit (one number for standard maps and one for EUD
 projects) and Ask about missing start locations.
@@ -412,7 +413,8 @@ SHL-114: A tooltip shows after 500 ms with the mouse on a part that has one. Whe
 before, the next one shows after a tenth of the wait. It stays while the text under the mouse is the same, and goes when
 the text changes, on a press, a wheel turn or a key, and when the mouse leaves. It goes after ten times the wait.
 
-SHL-115: A tooltip wraps at 360 px. Shortcuts in it show as the system shows them.
+SHL-115: A tooltip wraps at 360 px. Shortcuts in it show as the system shows them. A tooltip that names a menu
+command's key takes the key from the keymap (`tipKey`): the user's key, or no key when the command has none.
 
 SHL-116: The status bar is flat (`kPanel`, a hairline on top and between the parts). The map's parts (mode and tool, mouse
 place, zoom, selection, count) show only in the Map workspace with a map shown. Key hints show in the room that is left,
@@ -459,6 +461,55 @@ invite link comes alone: any other argument with it ends the program with code 2
 
 SHL-127: The start steps record their time (`startMark`) for the `perf:` output. Only the start records them.
 
+### Keyboard shortcuts
+
+SHL-128: One keymap (`apps/editor/core/keymap.inc`, `stardraft::Keymap`) is the only source of the menu commands' keys.
+The menus, the keys (`shortcutRun`), the two-key shortcuts, Find a command, the tooltips (`tipKey`), the status bar's key
+hints and the help page read it. Each menu item has a string id (the command table's, or `kMenuKeyIds`) that does not
+change when its label changes.
+
+SHL-129: The fixed keys do not change: the mode letters (T, U, D, S, L, Y), the tool and shape letters, the number row
+and the player keys, Ctrl+1 to Ctrl+9, Alt+0 to Alt+6, the zoom keys, Ctrl+Tab, Ctrl+Shift+T, B, Enter, A and D,
+Ctrl+Shift+M, the Classic triggers page's T, C and A, the held keys (Space, Ctrl+Space) and the map's keys (R, M, the
+arrows). A key press runs the first fixed key that matches and is enabled; then a keymap command of that key whose scope
+is on and that is enabled; then it starts a two-key shortcut.
+
+SHL-130: A command's keys have a scope: Everywhere, or Map (the Map workspace only: Ctrl+T, G, L, U, R and Ctrl+Alt+T).
+Two keys conflict when they are the same key, or one is the first key of the other, in scopes that overlap.
+
+SHL-131: Program options > Keyboard shortcuts shows the menu commands under the names of their menus, with a search
+(by name, by menu, or by key: "ctrl+d") and Reset all. Each command shows its keys as chips: a fixed key dim, its own
+keys after it. A click on a chip records a new key for it; + adds a key (two at most); x removes one; Esc stops the
+recording with no change. While a key records, Esc and Enter do not close the window. A change applies and is saved at
+once.
+
+SHL-132: A recorded key that another command has shows "<key>: also the key of <command> (<menus>)" with Use here (the other
+command loses the key) and Cancel. A fixed key, Esc, Tab, Enter, F10 and Alt+F4, and on macOS Cmd+Q, Cmd+M and the
+Control key, Cmd+H, Cmd+Option+H and Cmd+, (the application menu's), are refused with the reason, and the recording goes
+on. While a key records, the macOS application and Window menus take no keys; the recording stops when its window
+loses the keyboard.
+
+SHL-133: The first key of a two-key shortcut that the keymap has (Ctrl+K, Ctrl+J, Ctrl+Shift+K, Ctrl+Shift+L) waits for
+a second key: the recorded key is a two-key shortcut. A single key that is the first key of a two-key shortcut cannot be
+recorded.
+
+SHL-134: A changed command has a dot and Reset (its default keys). Reset all asks first, then gives every command its
+default keys.
+
+SHL-135: The user's changes are in the settings as differences from the defaults: `Keys/Version` (1) and
+`Keys/<command id>` (a list of key texts; an empty list: no key). A command with no change gets the default keys of a new
+release, but not a key that a changed command has. An unknown id is kept and has no effect. A key text that does not
+parse, whose key no keyboard key gives, or that a fixed key has (SHL-129, in a scope that overlaps), is left out with a
+Log line. Tests use the default keys; `--bind <id>=<keys>`
+gives a test run its keys.
+
+SHL-136: The right Alt key (AltGr) with a key runs no shortcut, and the recorder refuses it: on many layouts it types a
+character, and Windows gives it as Ctrl+Alt. The default keys stay. A text field with the keyboard gets the Ctrl+Alt keys
+first: no shortcut runs (Polish Ctrl+Alt+L types ł). Not on macOS, where Option is Alt.
+
+SHL-137: F1, the default key of Help > Documentation, opens the help of what has the keyboard when there is one (a Data
+field's page, a trigger check's part), else the contents.
+
 ## Invariants
 
 - SHL-I1: Each size comes from the kit's scale and each color from a token. No fixed pixels and no fixed color in a control.
@@ -485,8 +536,9 @@ SHL-127: The start steps record their time (`startMark`) for the `perf:` output.
 - **Program options apply at once.** There is no OK and no Cancel. This differs from the value pop-outs (PRINCIPLES.md,
   "Edit values in pop-outs"), because each option has its own command, and the command table and the tests need the same
   path.
-- **Shortcuts cannot be changed yet.** The window says so. The two-key shortcuts of the menus (Ctrl+K and others) give a
-  key to every item without a key of its own.
+- **Menu commands only.** Only the menu commands' keys can change (SHL-128). The fixed keys (SHL-129), the page keys
+  of each view and the mouse's modifier keys stay: they go by the key's place, are held, or mean the same in each tool
+  (UX-53). The two-key shortcuts of the menus (Ctrl+K and others) give a key to every item without a key of its own.
 - **The cards are on the start page.** The New page has only the settings of one kind. This saves a screen between "New"
   and the settings.
 - **Hidden extras.** Immersive mode and collaborative editing show only after the About window's 20 clicks in a public
@@ -499,7 +551,6 @@ SHL-127: The start steps record their time (`startMark`) for the `perf:` output.
 
 ## Non-goals
 
-- Shortcuts that the user changes (a note says "Soon").
 - More themes than Dark and Light, or colors that the user picks outside the eight accents and the system's.
 - A live change of language with no restart.
 - A plugin system with its own interface (the plugin system is parked; the Plugins tab is for mods that are built in).
@@ -511,7 +562,8 @@ SHL-127: The start steps record their time (`startMark`) for the `perf:` output.
 | --- | --- |
 | Layout, docks | `apps/editor/core/layout.inc`, `apps/editor/core/dock_prefs.inc`, `apps/editor/sdl_dock.inc`, `apps/editor/sdl_main_view.inc` |
 | Rail | `apps/editor/core/views_rail.inc` |
-| Commands, ids, modes | `apps/editor/core/ids.inc`, `apps/editor/core/commands_core.inc`, `apps/editor/core/documents.inc`, `apps/editor/core/map_edit_commands.inc` (the keys), `include/stardraft/commands.h` |
+| Commands, ids, modes | `apps/editor/core/ids.inc`, `apps/editor/core/commands_core.inc`, `apps/editor/core/documents.inc`, `apps/editor/core/map_edit_commands.inc`, `include/stardraft/commands.h` |
+| Keyboard shortcuts | `apps/editor/core/keymap.inc` (the defaults, the fixed keys, the ids, the settings), `apps/editor/core/views_shortcuts.inc` (the tab), `apps/editor/sdl_menus.inc` (`shortcutRun`, `sequenceKey`), `src/commands.cpp` (`Keymap`) |
 | Menus | `apps/editor/core/menu_model.inc`, `apps/editor/sdl_menus.inc`, `apps/editor/sdl_native_menus.inc`, `apps/editor/mac_menus.mm` |
 | Document tabs | `apps/editor/core/views_tabs.inc`, `apps/editor/core/documents.inc` |
 | Top bar | `apps/editor/core/views_topbar.inc` |
@@ -542,7 +594,8 @@ Other files of this area:
 - `apps/editor/sdl_pending.inc`: the core's functions whose surface is still Win32 only.
 - `apps/editor/sdl_window.inc`: the main window as a document window of the system.
 - `apps/editor/sdl_dist.inc`: what an opened map gives the system (recent documents, Quick Look).
-- `src/commands.cpp`: the program's commands as data: id, label, menu place, shortcut, enabled and checked state.
+- `src/commands.cpp`: the program's commands as data (id, label, menu place, enabled and checked state), the key texts
+  and the keymap (`Keymap`: the default keys, the user's changes, the conflicts).
 - `apps/common/file_types.h`: the file types that open with the program.
 - `apps/common/instance.h`: one program for all maps (a named pipe or a socket file).
 - `apps/common/build_stamp.cpp`: the build's commit.
@@ -550,7 +603,7 @@ Other files of this area:
 
 ## Tests
 
-- Without game data: `commands_test` (the command table), `settings_test` (the settings file), `help_test` (the help pages),
+- Without game data: `commands_test` (the command table, the key texts, the keymap), `settings_test` (the settings file), `help_test` (the help pages),
   `platform_test` (the self-update parts), `tools/ui_text_lint.py`, `tools/ui_lang_gen.py` (CI checks that its output is
   committed), `tools/help_build.py`.
 - Snapshot cases (`tools/sdl_snapshots.py`): `start`, `start-noinstall`, `start-noinstall-nodata`,
@@ -561,7 +614,11 @@ Other files of this area:
   `dialog-message`, `dialog-error`, `dialog-prompt`, `dialog-listpick`, `map-tabs`, `map-tab-focus`, `map-tab-press`,
   `map-message-tab`, `map-key-rail`, `map-find-command`, `map-find-command-list`, `map-log`, `map-quit-tabs`,
   `project-close-*`, `help-index`, `help-page`, `help-search`, `help-links`, `help-f1-start`, `map-help-quick`.
-- `--check menus` (`start-menubar`) prints the menu bar's items and keys.
+- `--check menus` (`start-menubar`) prints the menu bar's items and keys. `--check keymap` (`start-keymap`) checks the
+  default keys (SHL-128 to SHL-130). The Keyboard shortcuts tab: `dialog-options-tab-shortcuts` (and `-light`),
+  `dialog-options-shortcuts-<case>` (search, searchkey, record, conflict, usehere, fixed, reserved, altgr, twokey, remove,
+  reset); the keymap in the window: `map-keys-bind`, `map-keys-altgr`, `map-keys-field`, `map-keys-sequence`,
+  `map-keys-unbound`.
 - The window test (`tools/sdl_window_test.py`) checks a real window that never takes the focus.
 
 ## Open questions
@@ -572,5 +629,7 @@ Other files of this area:
 - The 4.5:1 contrast rule has a function (`contrast()`) but the code does not show a test that checks every accent.
 - The status messages "Sent the feedback. Thank you." and "Thank you" in the feedback dialog may conflict with the "no
   praise" rule of PRINCIPLES.md. It is not clear whether the lint baseline accepts them.
+- macOS: Cmd+H is the system's Hide, which takes it before the window, so View > Fit map (Ctrl+H elsewhere) has no
+  default key there. Should Fit map get another key on macOS? (Not checked on a Mac.)
 - `kRecentMenu` (15) is the menu's length. The start page and the quick open show all 50. The code does not say whether
   50 is a limit by design.

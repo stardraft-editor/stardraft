@@ -180,7 +180,7 @@ Give each test a new, empty scratch folder.
 | `portrait_test`, `hd_test`, `new_map_test` | `<install> ...` (see the usage line in each) | Portrait videos, HD graphics, new maps. |
 | `paint_stress` | | Terrain correction: no cliff-stack breaks. |
 | `terrain_check` | `terrain_check <install> <maps folder>...` | Without the GPU: the HD, HD2 and Carbot tiles of each tileset against the SD megatiles; each map's MTXM tiles resolve; each map sprite (THG2) has graphics and the frame and images the game starts it with. |
-| `commands_test` | `commands_test` | Without game data: the command table (shortcuts, run by id, enabled, checked, menus). |
+| `commands_test` | `commands_test` | Without game data: the command table (shortcuts, run by id, enabled, checked, menus), the key texts and the keymap (two-key shortcuts, the user's changes, conflicts, fixed keys). |
 | `help_test` | `help_test` | Without game data: the help pages built into the program (`stardraft/help.h`), their links, the place of each .dat field (F1), the search, and the converted values of the Data form (`stardraft/dat_units.h`). |
 | `sim_test` | `sim_test [<install>]` (build with `-DSTARDRAFT_RENDERER=OFF` if you have no SDL) | The simulation (`tools/sim`, see `SIMULATION.md`): mining and three fights on `(2)Bottleneck.scm`, beside the reference results. |
 | `mining_workbench_test` | `mining_workbench_test <install> <map> [--finite-only]` | The mining adapter: all races, finite state/income/image fingerprints, delivered per-field income totals, continuous runs, independent searches and ghost identity. |

@@ -175,7 +175,7 @@ public:
     bool hoverTip() const override { return true; }
     std::wstring tip(draw::Point pt) override {
         const int k = kindAt(pt);
-        return k == 0 ? L"Form: the selected entry's values (Ctrl+E)" : k == 1 ? L"Table: every entry of the tab, a value a column (Ctrl+E)" : L"";
+        return k == 0 ? tipKey(L"Form: the selected entry's values", ID_DATA_TABLE) : k == 1 ? tipKey(L"Table: every entry of the tab, a value a column", ID_DATA_TABLE) : L"";
     }
 
 private:

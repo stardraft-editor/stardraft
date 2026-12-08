@@ -19,7 +19,7 @@ To add a case: add a line to CASES. Pass only options that main_sdl.cpp reads (i
 case's options, {map}, {project}, {install} (the --install folder), {maps} (the game's maps folder in it), {root} (the repository), {out} (the --out folder),
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
 name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {release} (GitHub's answer for the newest release, with a
-download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {nosnapsettings} (a settings file with
+download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {keyssettings} (saved keys, two of them fixed keys), {nosnapsettings} (a settings file with
 Options > Units > Snap buildings to tile edges off)
 and {legacyhive} (Windows: a registry file with the settings of the releases before the settings file) are paths, and
 {script:<name>} is the path of the input script SCRIPTS[name] (main_sdl.cpp's --script), written into --out with the
@@ -171,12 +171,13 @@ CASES += [
     ("check-dock", ["--check", "dock", "--check", "bundle"], ""),
     ("dialog-options-tab-general", ["--dialog", "options:0", "--size", "720x480"], ""),
     ("dialog-options-tab-appearance", ["--dialog", "options:1", "--size", "720x480"], ""),
-    ("dialog-options-tab-keyboard", ["--dialog", "options:2", "--size", "720x480"], ""),
-    ("dialog-options-tab-map", ["--dialog", "options:3", "--size", "720x480"], ""),
-    ("dialog-options-tab-overlays", ["--dialog", "options:4", "--size", "720x480"], ""),
-    ("dialog-options-tab-plugins", ["--dialog", "options:5", "--size", "720x480"], ""),
-    ("dialog-options-tab-folders", ["--dialog", "options:6", "--size", "720x480", "--theme", "light"], ""),
-    ("dialog-options-tab-updates", ["--dialog", "options:7", "--size", "720x480"], ""),
+    ("dialog-options-tab-mouse", ["--dialog", "options:2", "--size", "720x480"], ""),
+    ("dialog-options-tab-shortcuts", ["--dialog", "options:3", "--size", "720x480"], ""),
+    ("dialog-options-tab-map", ["--dialog", "options:4", "--size", "720x480"], ""),
+    ("dialog-options-tab-overlays", ["--dialog", "options:5", "--size", "720x480"], ""),
+    ("dialog-options-tab-plugins", ["--dialog", "options:6", "--size", "720x480"], ""),
+    ("dialog-options-tab-folders", ["--dialog", "options:7", "--size", "720x480", "--theme", "light"], ""),
+    ("dialog-options-tab-updates", ["--dialog", "options:8", "--size", "720x480"], ""),
     # What the program sets up for the system (--check, sdl_dist.inc). bundle: on macOS the app's document types,
     # exported types, Quick Look extensions and signatures (elsewhere "not macOS"). preview: the map's Quick Look
     # picture (every system), its terrain the same as the minimap's. spotlight: on macOS the map's Spotlight entry,
@@ -428,7 +429,7 @@ CASES += [
     ("cmbw-terrain-mapper-new", ["--cmbw", "--dialog", "terrainmapper:0/+1", "--size", "1500x900"], "cmbw"),
     ("cmbw-terrain-mapper-file", ["--cmbw", "--dialog", "terrainmapper:0@{mapperfile}", "--size", "1500x900"], "cmbw"),
     # Program options > Plugins with the mod: the Terrain rules override (on or off, its file under it)
-    ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:5", "--size", "720x900"], "cmbw"),
+    ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:6", "--size", "720x900"], "cmbw"),
     # The mod installed: the start page's first card is Cosmonarchy map, then the projects (core/views_start.inc).
     # A side panel too narrow for all the modes' names: the chosen tab has its name, the others their icons.
     ("map-panel-tabs-narrow", ["--size", "1400x900"], "map"),
@@ -4996,7 +4997,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-terrain-mapper-new": lambda o: None if re.search(r"^isom rules: Test, ", o, re.M) else "the mapper did not open the new terrain",
           "cmbw-terrain-mapper-file": lambda o: None if re.search(r"^isom rules: (?!no terrain)[^,]+, ", o, re.M) else "the mapper did not open the mod author's rules",
           "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
-          "dialog-options-tab-keyboard": check_options_tab, "dialog-options-tab-folders": check_options_tab,
+          "dialog-options-tab-mouse": check_options_tab, "dialog-options-tab-shortcuts": check_options_tab, "dialog-options-tab-folders": check_options_tab,
           "dialog-options-tab-updates": check_options_tab, "dialog-options-tab-plugins": check_options_tab,
           "update-settings": check_update_settings, "update-checks": check_update_checks, "update-release": check_release,
           "update-registry": check_settings_read(LEGACY_LINES),
@@ -5935,6 +5936,77 @@ def crig_map(cmbwmap):
     return cmbwmap
 
 
+
+# Keyboard shortcuts (roadmap R57, core/keymap.inc, core/views_shortcuts.inc; docs/spec/shell.md SHL-128 to SHL-137).
+# The tab at 720 x 480 with "save" in its search: Save's key chip is at 620,149, its x at 653,149, its + at 679,149; a
+# conflict's Use here at 564,384; after the x, Reset at 671,149 (--check shortcuts prints the parts' places). Each run prints the commands that show
+# ("shortcuts: Save [Ctrl+S]") and the line under the list ("shortcuts: notice: ...").
+SHORTCUTS_SAVE = ["--dialog", "options:3", "--size", "720x480", "--click", "300,78", "--type", "save"]
+
+
+def check_shortcuts(want, never=()):
+    """None when the output has each line of `want` and none of `never` (the tab's "shortcuts: " lines)."""
+    def check(output):
+        lines = [l.rstrip("\r") for l in output.splitlines()]
+        for w in want:
+            if w not in lines:
+                return f"no line {w!r}"
+        for n in never:
+            if n in lines:
+                return f"a line {n!r}"
+        return None
+    return check
+
+
+CASES += [
+    ("dialog-options-tab-shortcuts-light", ["--dialog", "options:3", "--size", "720x480", "--theme", "light"], ""),
+    ("dialog-options-shortcuts-search", SHORTCUTS_SAVE, ""),
+    ("dialog-options-shortcuts-searchkey", ["--dialog", "options:3", "--size", "720x480", "--click", "300,78", "--type", "ctrl+d"], ""),
+    ("dialog-options-shortcuts-record", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "Ctrl+Shift+Q"], ""),
+    ("dialog-options-shortcuts-conflict", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "Ctrl+D"], ""),
+    ("dialog-options-shortcuts-usehere", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "Ctrl+D", "--click", "564,384"], ""),
+    ("dialog-options-shortcuts-fixed", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "T"], ""),
+    ("dialog-options-shortcuts-reserved", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "Tab"], ""),
+    ("dialog-options-shortcuts-altgr", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "RAlt+L"], ""),
+    ("dialog-options-shortcuts-twokey", SHORTCUTS_SAVE + ["--click", "679,149", "--key", "Ctrl+J", "--key", "Q"], ""),
+    ("dialog-options-shortcuts-remove", SHORTCUTS_SAVE + ["--click", "653,149"], ""),
+    ("dialog-options-shortcuts-reset", SHORTCUTS_SAVE + ["--click", "653,149", "--click", "671,149"], ""),
+    # The keymap's own rules (no conflict among the default keys, each menu item has an id).
+    ("start-keymap", ["--check", "keymap"], ""),
+    # The keymap in the window: a key that --bind gives runs and shows in the menu; right Alt (AltGr) with it runs
+    # nothing; a text field with the keyboard gets Ctrl+Alt first; a two-key shortcut that --bind gives runs.
+    ("map-keys-bind", ["--bind", "view.grid=Ctrl+Alt+G", "--key", "Ctrl+Alt+G", "--check", "menus"], "map"),
+    ("map-keys-altgr", ["--bind", "view.grid=Ctrl+Alt+G", "--key", "RAlt+G", "--check", "menus"], "map"),
+    ("map-keys-field", ["--bind", "view.grid=Ctrl+Alt+G", "--click", "1410,280", "--key", "Ctrl+Alt+G", "--check", "menus"], "map"),
+    ("map-keys-sequence", ["--bind", "view.grid=Ctrl+J, Q", "--key", "Ctrl+J", "--key", "Q", "--check", "menus"], "map"),
+    ("map-keys-unbound", ["--bind", "view.grid=", "--key", "G", "--check", "menus"], "map"),
+    # Saved keys that are fixed keys are left out (a Log line names them): R still turns, Save has no key.
+    ("map-keys-saved-fixed", ["--settings", "{keyssettings}", "--key", "R", "--check", "menus"], "map"),
+]
+CHECKS.update({
+    "dialog-options-shortcuts-search": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: Save as\u2026 [Ctrl+Shift+S]"]),
+    "dialog-options-shortcuts-searchkey": check_shortcuts(["shortcuts: Duplicate [Ctrl+D]"], ["shortcuts: Save [Ctrl+S]"]),
+    "dialog-options-shortcuts-record": check_shortcuts(["shortcuts: Save [Ctrl+Shift+Q] (changed)"]),
+    "dialog-options-shortcuts-conflict": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: notice: Ctrl+D: also the key of Duplicate (Edit)"]),
+    "dialog-options-shortcuts-usehere": check_shortcuts(["shortcuts: Save [Ctrl+D] (changed)"]),
+    "dialog-options-shortcuts-fixed": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: notice: T: a fixed key (Classic triggers, Modes)"]),
+    "dialog-options-shortcuts-reserved": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: notice: Tab: a fixed key (Keys of the window)"]),
+    "dialog-options-shortcuts-altgr": check_shortcuts(["shortcuts: Save [Ctrl+S]",
+                                                       "shortcuts: notice: Right Alt (AltGr) types characters on many keyboards. Use the left Alt key."]),
+    "dialog-options-shortcuts-twokey": check_shortcuts(["shortcuts: Save [Ctrl+S | Ctrl+J, Q] (changed)"]),
+    "dialog-options-shortcuts-remove": check_shortcuts(["shortcuts: Save [] (changed)"]),
+    "dialog-options-shortcuts-reset": check_shortcuts(["shortcuts: Save [Ctrl+S]"], ["shortcuts: Save [] (changed)"]),
+    "start-keymap": lambda o: None if re.search(r"^keymap: \d+ commands, \d+ fixed keys, 0 problems\r?$", o, re.M) else "the keymap has problems",
+    "map-keys-bind": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+Alt+G] (checked)"]),
+    "map-keys-altgr": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+Alt+G]"]),
+    "map-keys-field": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+Alt+G]"]),
+    "map-keys-sequence": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+J, Q] (checked)"]),
+    "map-keys-unbound": check_shortcuts(["menubar: View > Grid > Show grid"]),
+    "map-keys-saved-fixed": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+Alt+G]", "menubar: File > Save"]),
+})
+
+
+
 def main():
     # (the cases' text is not all ASCII: Korean, Chinese, emoji; a Windows console's code page cannot show it all)
     for stream in (sys.stdout, sys.stderr):
@@ -6065,6 +6137,9 @@ def main():
             write_once(rushunitsettings, write_text(rushunitsettings, json.dumps({"SimRushUnit": 2, "SimRaces": 1, "SimRushFog": -2})))
         if any("{simfieldsettings}" in x for x in args):
             write_once(simfieldsettings, write_text(simfieldsettings, json.dumps({"SimWorkerKind": 0, "SimWorkersPerField": 1, "SimRaces": 3})))
+        keyssettings = os.path.join(a.out, "keys-settings.json")  # {keyssettings}: saved keys, two of them fixed keys (R, Esc)
+        if any("{keyssettings}" in x for x in args):
+            write_once(keyssettings, write_text(keyssettings, json.dumps({"Keys/Version": 1, "Keys/view.grid": ["R", "Ctrl+Alt+G"], "Keys/file.save": ["Esc"]})))
         if any("{nosnapsettings}" in x for x in args):
             write_once(nosnapsettings, write_text(nosnapsettings, json.dumps({"Settings/SnapBuildings": 0})))
         if any("{oldsettings}" in x for x in args):
@@ -6085,7 +6160,7 @@ def main():
             write_once(mapperfile, write_mapper)
         paths = dict(maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
-                     releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s)
+                     releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s)
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
             path = os.path.join(a.out, f"{name}-{m.group(1)}.txt")

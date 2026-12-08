@@ -66,7 +66,6 @@ public:
         open_.onClick = [this] {
             if (onOpen) onOpen();
         };
-        open_.setTip(L"A project or a map (Ctrl+O)");
         add(open_, {0, 0, 0, 0});
         join_.onClick = [this] {
             if (onJoin) onJoin();
@@ -149,6 +148,7 @@ public:
     void resetCards() { cardsShown_ = false; }
 
     void paint(draw::Canvas& c) override {
+        open_.setTip(tipKey(L"A project or a map", ID_FILE_OPEN));  // (the key can change: core/keymap.inc)
         using draw::Rect;
         using draw::Font;
         using draw::Cursor;

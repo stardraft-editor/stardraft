@@ -31,6 +31,9 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - A refused join says why: the map is too large, or the session is full.
 - A quiet session no longer drops.
 - While a map is shared, its triggers are read-only, and each triggers page says so.
+- Program options > Keyboard shortcuts: change the keys of the menu commands, with a search by name, menu or key.
+  Program options > Mouse and keyboard is now Mouse.
+- Right Alt (AltGr) with a key types its character and runs no shortcut. In a text field, Ctrl+Alt keys type too.
 
 ## 0.9.4
 
