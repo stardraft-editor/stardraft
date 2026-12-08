@@ -4072,6 +4072,7 @@ constexpr UiText kRows[] = {
     {L"Saved the map with no new dynamic triggers. The last generated triggers are in the map again.", L"\u5DF2\u4FDD\u5B58\u5730\u56FE\uFF0C\u6CA1\u6709\u65B0\u7684\u52A8\u6001\u89E6\u53D1\u5668\u3002\u4E0A\u6B21\u751F\u6210\u7684\u89E6\u53D1\u5668\u53C8\u5728\u5730\u56FE\u4E2D\u4E86\u3002"},
     {L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.", L"\u4E0A\u6B21\u751F\u6210\u7684\u89E6\u53D1\u5668\u53C8\u5728\u5730\u56FE\u4E2D\u4E86\uFF0C\u4FDD\u5B58\u65F6\u4E0D\u4F1A\u6784\u5EFA\u8FD9\u4E9B\u5757\u3002\u8BF7\u91CD\u505A\uFF0C\u6216\u5728\u7ECF\u5178\u89E6\u53D1\u5668\u9875\u9762\u5220\u9664\u5B83\u4EEC\u3002"},
     {L"Saved the map. Its former dynamic triggers are not in it: an undo took them out.", L"\u5DF2\u4FDD\u5B58\u5730\u56FE\u3002\u5176\u4EE5\u524D\u7684\u52A8\u6001\u89E6\u53D1\u5668\u4E0D\u5728\u5730\u56FE\u4E2D\uFF1A\u64A4\u9500\u64CD\u4F5C\u79FB\u9664\u4E86\u5B83\u4EEC\u3002"},
+    {L"Triggers are read-only while this map is shared", L"\u5171\u4EAB\u6B64\u5730\u56FE\u65F6\uFF0C\u89E6\u53D1\u5668\u4E3A\u53EA\u8BFB"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

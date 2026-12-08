@@ -4072,6 +4072,7 @@ constexpr UiText kRows[] = {
     {L"Saved the map with no new dynamic triggers. The last generated triggers are in the map again.", L"Mapa salvo sem novos gatilhos din\u00E2micos. Os \u00FAltimos gatilhos gerados est\u00E3o de novo no mapa."},
     {L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.", L"Os \u00FAltimos gatilhos gerados est\u00E3o de novo no mapa, e salvar n\u00E3o compila os blocos. Refa\u00E7a, ou exclua-os na p\u00E1gina Gatilhos cl\u00E1ssicos."},
     {L"Saved the map. Its former dynamic triggers are not in it: an undo took them out.", L"Mapa salvo. Seus antigos gatilhos din\u00E2micos n\u00E3o est\u00E3o nele: um desfazer os removeu."},
+    {L"Triggers are read-only while this map is shared", L"Os gatilhos s\u00E3o somente leitura enquanto este mapa est\u00E1 compartilhado"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

@@ -127,7 +127,7 @@ public:
             c.text({r.left + scale(32), r.top, r.right, r.bottom}, text, kAccent, draw::kMiddle);
             x = r.right + scale(4);
         };
-        const bool canEdit = readError_.empty();
+        const bool canEdit = readError_.empty() && !collabTriggersLocked();  // (a shared map's: read-only, the frame says why)
         if (canEdit) {
             command(UiIcon::Add, tr(L"Add a trigger"), [this] { addTrigger(); }, tr(L"Add a trigger after the selected block"));
             command(UiIcon::Loop, tr(L"Add a repeat"), [this] { addRepeat(); }, tr(L"Add triggers that repeat for each item of one or more lists"));
@@ -181,6 +181,7 @@ public:
     bool key(const draw::KeyEvent& e) override {
         if (!e.down) return false;
         if (e.key == draw::Key::Delete) {
+            if (collabTriggersLocked()) return setMessage(collabTriggersNotice()), true;
             if (entry_.top >= 0) removeEntry(entry_);
             else if (sel_.top >= 0) removeBlock(sel_);
             return true;
@@ -249,6 +250,13 @@ private:
     // The blocks into the map (one undo step), then the build again.
     void commit(const std::wstring& message) {
         if (!gState.ed) return;
+        if (collabTriggersLocked()) {  // (a shared map's triggers are read-only: the page shows the map's blocks again)
+            setMessage(collabTriggersNotice());
+            shellPost([] {
+                if (DynamicView* v = gView) v->reload(), v->invalidate();
+            });
+            return;
+        }
         const uint64_t before = gState.ed->revision();
         gState.ed->setDynamicProgram(prog_);
         revision_ = gState.ed->revision();
@@ -758,6 +766,7 @@ private:
             text = tr(L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.");
         }
         if (text.empty()) return y;
+        if (collabTriggersLocked()) button.clear(), second.clear();  // (read-only while the map is shared)
         const draw::Rect box{pad, y, width() - pad, y + scale(64)};
         c.roundBox(box, kCtl, kWarn, float(scale(stardraft::kit::kRadius)));
         c.icon({box.left + scale(10), box.top + scale(8), box.left + scale(26), box.top + scale(24)}, int(UiIcon::Warning), kWarn, scale(16));
@@ -1170,6 +1179,7 @@ private:
             addHit({x0, y, x1, y + scale(28)}, nullptr, message);
             y += scale(32);
         }
+        if (const bool locked = collabTriggersLocked(); code_.readOnly() != locked) code_.setReadOnly(locked);
         const int h = scale(360);
         code_.setFrame({x0, y, x1, y + h});
         return y + h;

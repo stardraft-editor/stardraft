@@ -360,6 +360,14 @@ Users:
   what a save makes, the issues on their blocks, and Generated triggers and LangUMS text, read-only (each folds).
 - TRG-133: Import a .l file adds the file's text as one LangUMS code block.
 
+### In a collaborative session
+
+- TRG-134: While the open map is shared (SVC-50), its triggers are read-only for the host and the guests: Classic
+  triggers, Dynamic triggers and the Triggers workspace show "Triggers are read-only while this map is shared" in one
+  line (a lock before it). Dynamic triggers has no commands then, and its code field is read-only. An edit that gets
+  through does not go into the map or into triggers.json: the page shows the triggers as they were, and the status bar
+  gives the same line. The Triggers workspace's Undo and Redo do nothing then (TRD-13).
+
 ## 3. Invariants
 
 - TRG-I1: The same triggers always generate byte-identical epScript.
@@ -503,7 +511,8 @@ Other files of this area:
   `data-triggers-check-help`, `data-triggers-not`, `data-triggers-undo-history`, `data-value-insert`,
   `data-tree-typeahead`, `map-briefing-add`, `map-briefing-text-shot`, `project-briefing`, `map-briefing-quit`,
   `cmbw-crig-words`, `cmbw-crig-quickadd`, `map-dyntrig` (a repeat built on Save as, the map opened again),
-  `map-dyntrig-import` (TRG-132, TRG-133).
+  `map-dyntrig-import` (TRG-132, TRG-133), `map-classictrig-shared`, `map-dyntrig-shared`, `project-trig-shared`
+  (TRG-134: `--collablock` locks the triggers as a session does).
 
 ## 8. Open questions
 

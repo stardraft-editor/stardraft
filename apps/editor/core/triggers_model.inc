@@ -58,7 +58,19 @@ TriggerMapInfo trigMapInfo() {
 
 void trigRecheck() { gTE.issues = gTE.set.check(trigMapInfo()); }
 
+bool collabTriggersLocked();          // (sdl_collab.inc: the open map is shared: its triggers are read-only)
+std::wstring collabTriggersNotice();  // (the reason, in one line)
+void trigLockedRevert();              // (below: the set as it was saved last)
+bool gTrigRevertPosted = false;
+
 void trigSave() {
+    // A shared map's triggers are read-only (SVC-50): an edit that got through is not saved and goes back. (After the
+    // caller's own steps: they can hold the nodes of the set.)
+    if (collabTriggersLocked() && gTE.project && !gTrigHist.steps.empty() && gTE.set.text() != gTrigHist.last) {
+        setMessage(collabTriggersNotice());
+        if (!gTrigRevertPosted) gTrigRevertPosted = true, shellPost([] { trigLockedRevert(); });
+        return;
+    }
     trigRecheck();
     trigHistoryRecord();
     if (!gTE.project) return;
@@ -310,6 +322,7 @@ bool trigRenameNode(std::vector<int> path, const std::string& name) {
 // The step itself is trigHistoryStep (core/views_triggers_pane.inc); this saves the file and shows it. `steps`: that
 // many steps at once (the undo history's jump), with one save at the end.
 bool trigUndo(bool redo, size_t steps = 1) {
+    if (collabTriggersLocked()) return setMessage(collabTriggersNotice()), false;  // (read-only: trigSave)
     std::vector<int> sel;
     if (!trigHistoryStep(redo, sel)) return false;
     for (size_t done = 1; done < steps && trigHistoryStep(redo, sel);) ++done;
@@ -321,6 +334,18 @@ bool trigUndo(bool redo, size_t steps = 1) {
     trigCodeRefresh();
     setMessage(redo ? L"Redo" : L"Undo");
     return true;
+}
+
+// A shared map's triggers: the set goes back to the one saved last (trigSave refused the edit), with its tree.
+void trigLockedRevert() {
+    gTrigRevertPosted = false;
+    if (gTrigHist.steps.empty() || gTE.set.text() == gTrigHist.last) return;
+    gTE.set = gTrigHist.steps[gTrigHist.at].first;
+    gTP.sel = {}, gTP.focus = {}, gTP.focus.ref.index = -1;
+    trigRecheck();
+    trigRefreshTree(gTE.set.at(gTE.sel) ? gTE.sel : std::vector<int>{1});
+    trigPaneRepaint();
+    trigCodeRefresh();
 }
 
 // --- The pane's changes -------------------------------------------------------------------------------------------------

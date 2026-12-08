@@ -10,6 +10,16 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
   unit type, number or text, with the item and its index (from 1) in the values and in expressions such as 20 + 5 * N.
   A save puts the triggers after the map's classic triggers; Generated triggers shows them. Import a .l file for
   LangUMS code.
+- Collaborative editing: Invite and Join session are in the File menu and the top bar for all users.
+- Collaborative editing on Linux.
+- Collaborative editing: large maps can be shared.
+
+### Collaborative editing
+
+- A program of another version is told which program to update.
+- A refused join says why: the map is too large, or the session is full.
+- A quiet session no longer drops.
+- While a map is shared, its triggers are read-only, and each triggers page says so.
 
 ## 0.9.4
 

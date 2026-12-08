@@ -55,6 +55,8 @@ struct SdlClassicTrigCopy final : SdlCopy {
     bool differs() const override { return d && ctModelChanged(*d); }
     bool applyToMap() override {
         if (!d || !gState.ed) return false;
+        bool collabTriggersLocked();  // (sdl_collab.inc: a shared map's triggers are read-only; sdlMapPageCommit says so)
+        if (collabTriggersLocked()) return false;
         std::wstring message;
         const int r = ctModelApply(*d, *gState.ed, message);
         if (r == kCtApplySet) updateTitle();
@@ -106,6 +108,8 @@ void sdlPropsInvalidate();  // (the Map properties view is painted again: below,
 // (the page's own flow, below: the hosts and the frame call them)
 void sdlPageRelayoutParts();
 void sdlMapPageChanged();
+bool collabTriggersLocked();          // (sdl_collab.inc: the open map is shared: its triggers are read-only)
+std::wstring collabTriggersNotice();  // (the reason, in one line; "" when they are not)
 void sdlMapPageTyped();
 void sdlMapPageApply();
 void sdlMapPageApplyTerrain();
@@ -687,6 +691,7 @@ public:
         return {tr(L"Classic triggers"), tr(L"Dynamic triggers")};
     }
     int titleTab() override { return sdldyn::gTab; }
+    std::wstring notice() override { return gSdlPage.kind == kSdlClassicTrig ? collabTriggersNotice() : std::wstring(); }
     void showTitleTab(int k) override {
         sdldyn::gTab = k == 1 ? 1 : 0;
         sdlDynamicTabSync();
@@ -901,6 +906,10 @@ void sdlMapPageCommit() {
     SdlCopy& c = *all->kinds[gSdlPage.kind];
     if (!c.differs()) return;
     if (c.revision != gState.ed->revision()) return sdlMapPageReload();  // the map changed (an undo): the page shows it
+    if (gSdlPage.kind == kSdlClassicTrig && collabTriggersLocked()) {  // (a shared map's triggers are read-only: the map's again)
+        setMessage(collabTriggersNotice());
+        return shellPost([] { sdlMapPageReload(); });
+    }
     if (c.applyToMap()) {
         c.rebase();
         c.revision = gState.ed->revision();

@@ -4073,3 +4073,4 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Karte ohne neue dynamische Trigger gespeichert. Die zuletzt erzeugten Trigger sind wieder in der Karte.
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Die zuletzt erzeugten Trigger sind wieder in der Karte, und beim Speichern werden die Blöcke nicht erstellt. Wiederhole den Schritt oder lösche sie auf der Seite Klassische Trigger.
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Karte gespeichert. Ihre früheren dynamischen Trigger sind nicht darin: Ein Rückgängig hat sie entfernt.
+Triggers are read-only while this map is shared	Auslöser sind schreibgeschützt, solange diese Karte geteilt wird

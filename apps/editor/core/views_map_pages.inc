@@ -32,6 +32,8 @@ public:
     virtual std::vector<std::wstring> titleTabs() { return {}; }
     virtual int titleTab() { return 0; }
     virtual void showTitleTab(int) {}
+    // A line at the title's right (a lock before it): why the page is read-only now ("" none).
+    virtual std::wstring notice() { return {}; }
 };
 
 // The page's frame: the title and the tabs at the top, the bar at the bottom. The scroll view below it is another window.
@@ -79,6 +81,11 @@ public:
             const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
             c.text({pad, 0, width() - pad, scale(56)}, title, kText, draw::kMiddle | draw::kEllipsis);
             c.setFont(of);
+        }
+        if (const std::wstring notice = host_.notice(); !notice.empty()) {
+            const int tw = std::min(c.measure(notice), width() / 2), right = width() - pad;
+            c.text({right - tw, 0, right, scale(56)}, notice, kDim, draw::kMiddle | draw::kEllipsis);
+            c.icon({right - tw - scale(24), 0, right - tw - scale(8), scale(56)}, int(UiIcon::Lock), kDim, scale(16));
         }
         tabRects_.clear();
         const std::vector<MapPagesHost::Tab> tabs = host_.tabs();
