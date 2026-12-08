@@ -1366,5 +1366,47 @@ ClassicTriggers classicExpandBatches(const ClassicTriggers& in, StringTable& str
     return out;
 }
 
+// --- The uses of a location (TRG-139) ----------------------------------------------------------------------------
+
+bool classicConditionUsesLocation(const ClassicCondition& c, int loc, const std::function<bool(const std::string&)>& crigUses) {
+    if (c.type == kClassicCrigType) return c.crig && crigUses && crigUses(c.crig->line);
+    const ClassicDef* d = classicConditionDef(c.type);
+    if (!d || loc < 0) return false;
+    for (const ClassicParam& p : d->params)
+        if (p.kind == ClassicKind::Location && classicValue(c, p.field) == uint32_t(loc + 1)) return true;
+    return false;
+}
+
+bool classicActionUsesLocation(const ClassicAction& a, int loc, const std::function<bool(const std::string&)>& crigUses) {
+    if (a.type == kClassicCrigType) return a.crig && crigUses && crigUses(a.crig->line);
+    if (loc < 0) return false;
+    if (a.type == kClassicBlockType)  // (a For each location block: its values)
+        return a.batch && a.batch->kind == ClassicBatchKind::Location &&
+               std::find(a.batch->values.begin(), a.batch->values.end(), uint32_t(loc + 1)) != a.batch->values.end();
+    const ClassicDef* d = classicActionDef(a.type);
+    if (!d) return false;
+    for (const ClassicParam& p : d->params) {
+        if (p.kind != ClassicKind::Location) continue;
+        bool variable = false;  // (the field holds a block's variable, not a location)
+        for (int k = 0; k < kClassicVarFields; ++k)
+            if (classicVarField(k) == p.field && a.var[size_t(k)]) variable = true;
+        if (!variable && classicValue(a, p.field) == uint32_t(loc + 1)) return true;
+    }
+    return false;
+}
+
+std::vector<ClassicUse> classicUsesOfLocation(const std::vector<ClassicTrigger>& triggers, int loc,
+                                              const std::function<bool(const std::string&)>& crigUses) {
+    std::vector<ClassicUse> out;
+    for (int i = 0; i < int(triggers.size()); ++i) {
+        const ClassicTrigger& t = triggers[size_t(i)];
+        for (int j = 0; j < t.conditionCount(); ++j)
+            if (classicConditionUsesLocation(t.conditions[size_t(j)], loc, crigUses)) out.push_back({i, 0, j});
+        for (int j = 0; j < t.actionCount(); ++j)
+            if (classicActionUsesLocation(t.actions[size_t(j)], loc, crigUses)) out.push_back({i, 1, j});
+    }
+    return out;
+}
+
 
 }  // namespace stardraft

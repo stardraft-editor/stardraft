@@ -192,6 +192,10 @@ except that layers are flattened into the sections.
   comments, in the same undo step. Delete empties the name string and clears the slot.
 - OBJ-69: A pasted location is whole (size, inversion, elevations). Its name is the old name with " copy" and the lowest
   number no location has. The pasted locations are selected; the paste is one undo step.
+- OBJ-100: The location's menu has Find in triggers, and a unit's menu has it in an EUD project. It opens Find in
+  triggers on the map's trigger page (the Classic triggers page in a classic map, the Triggers workspace in a project)
+  with only the triggers that use the location or the unit (TRG-139).
+- OBJ-101: The location's menu has Copy edges: "left, top, right, bottom" in pixels.
 
 ### Layers
 
@@ -321,7 +325,8 @@ Other files of this area:
 - `src/area_measurement.cpp`: the area measurement: a tile mask, its totals (Tools > Measure area).
 - `apps/editor/sdl_area_measure.inc`: the area measurement's window on this system.
 - `apps/editor/core/path_overlay.inc`: the Paths and Town areas overlays (View menu).
-- `apps/editor/core/views_map_menu.inc`: the map's right-click menu and a location's menu.
+- `apps/editor/core/views_map_menu.inc`: the map's right-click menu and a location's menu (Copy position, Copy edges,
+  Find in triggers: `shellFindInTriggers` in `apps/editor/sdl_classic_triggers.inc`).
 - `apps/editor/sdl_map_dialogs.inc`: Unit properties, Location properties and the text prompt on this system.
 - `apps/editor/core/fog_players_pick.inc`: the fog tools' players box.
 
@@ -339,7 +344,7 @@ Other files of this area:
   `map-locations-paste`, `map-dialog-locprops`, `map-layers-shot`, `map-overlay-toggles`, `map-pathing-layer`,
   `map-pathing-areas`, `map-pathing-check`, `map-pathing-fix`, `map-pathing-problems`, `map-pathing-problems-select`,
   `map-pathing-problems-card`, `map-view-towns`, `map-protect-terrain`,
-  `map-protect-undo`.
+  `map-protect-undo`, `map-locmenu-find` (OBJ-100, OBJ-101).
 
 ## Open questions
 

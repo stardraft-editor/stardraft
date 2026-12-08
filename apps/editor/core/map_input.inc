@@ -9,7 +9,12 @@ void snapUnitPoint(float& x, float& y);
 int applyUnitLimit(Editor& ed);
 bool atUnitLimit(const Editor& ed);
 std::wstring unitLimitText(const Editor& ed);
-bool trigUnitPickClick(float wx, float wy);
+// Select on the map (core/map_pick.inc, after this file): a trigger value's pick takes the click and the cursor first.
+bool mapPickClick(float wx, float wy, unsigned mods);
+bool mapPickActive();
+void mapPickHover(float wx, float wy, unsigned mods);
+bool mapPickCursor(const AppState& app, float wx, float wy, stardraft::draw::Cursor& out);
+void mapPickCancel(bool back);
 int sprayAt(float wx, float wy);
 void tilesMouseMove(float wx, float wy);
 bool mapLayersEraseOn(AppState& app);  // (core/map_layers.inc)
@@ -321,6 +326,9 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
     mapLayersSync();  // (the last edit is in its layer before the next one)
     float wx, wy;
     toWorld(app, sx, sy, wx, wy);
+    // A trigger value's pick takes the click before everything else: the stack list, the pipette, a hidden layer
+    // (TRG-135).
+    if (mapPickClick(wx, wy, mods)) return;
     if (areaMeasureDown(wx, wy)) return;
     gStackNext = -1;
     // Alt+click (macOS: Option+click) on two or more units: the list of the units there (on one unit, or while a unit
@@ -338,7 +346,6 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
     }
     if (modeLayerHidden()) return modeLayerHiddenClick();  // (core/map_edit.inc)
     if (terrainEditBlockedAt(app, wx, wy)) return terrainEditBlockedMessage();  // (Terrain: on the map only)
-    if (trigUnitPickClick(wx, wy)) return;
     if (mapLayersEraseOn(app) && !(mods & draw::kCtrl)) return mapLayersEraseDown(app, wx, wy);  // (Ctrl+click: picks the terrain, below)
     if (app.mode == Mode::Layers) return mapLayersMoveDown(app, wx, wy);
     if (app.pasting) {
@@ -741,6 +748,11 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
         shellTrackMouseLeave();
     }
     if (mapResizeMouse(app, 1, sx, sy)) return;
+    if (mapPickActive()) {  // (what a click would select gets its outline)
+        float hx, hy;
+        toWorld(app, sx, sy, hx, hy);
+        mapPickHover(hx, hy, mods);
+    }
     if (std::abs(sx - app.dragSX) + std::abs(sy - app.dragSY) > 4) {
         // (Options > Drag objects to move them off: a press on an object selects it and a drag does not move it)
         const bool objectMove = app.drag == Drag::MoveUnits || app.drag == Drag::MoveDoodad || app.drag == Drag::MoveSprite || app.drag == Drag::LocMove;
@@ -1157,12 +1169,11 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
 // The map view's cursor at a point of the view (both programs): the resize cursors on the selected location's edges and
 // corners (GitHub feedback #76), the move cursor while the camera moves and over a selected unit, doodad or sprite that
 // a press would move (and during that move), the paint bucket while a click would fill (fillClickFills), else the arrow.
-bool trigUnitPickActive();
 // A Fill tool is on and a click on the map fills: Units' and Doodads' with a pick in the list (or Ctrl+click picks),
 // Terrain's with a pick (Rectangle: the list's; Isometric: a terrain, and the map has isometric data); the mode's layer
 // shown; nothing pasting or picking.
 bool fillClickFills(AppState& app) {
-    if (app.drag != Drag::None || !app.ed || !app.ed->isOpen() || app.pasting || app.pastingItems || trigUnitPickActive() ||
+    if (app.drag != Drag::None || !app.ed || !app.ed->isOpen() || app.pasting || app.pastingItems || mapPickActive() ||
         modeLayerHidden())
         return false;
     if (app.mode == Mode::Units) return currentTool() == UFill && !selectedPalette().empty();
@@ -1190,6 +1201,11 @@ stardraft::draw::Cursor mapResizeCursor(AppState& app, int x, int y);  // (core/
 stardraft::draw::Cursor mapCursorAt(AppState& app, int x, int y) {
     using stardraft::draw::Cursor;
     if (mapResizeCameraBox_on()) return mapResizeCursor(app, x, y);  // (Edit > Resize map: its handles' cursors)
+    if (mapPickActive() && app.drag != Drag::Pan && app.drag != Drag::AutoPan) {  // (a trigger value's pick: the hand over what a click selects)
+        float wx, wy;
+        toWorld(app, x, y, wx, wy);
+        if (Cursor c; mapPickCursor(app, wx, wy, c)) return c;
+    }
     if (float wx, wy; toWorld(app, x, y, wx, wy), terrainEditBlockedAt(app, wx, wy)) return Cursor::No;  // (off the map)
     // (a locked layer, or a linked duplicate, which is always locked: no terrain tool paints on it)
     if (app.mode == Mode::Terrain && app.drag == Drag::None && mapLayersActiveLocked() && terrainEditBlockedAt(app, -1, -1)) return Cursor::No;
@@ -1202,7 +1218,7 @@ stardraft::draw::Cursor mapCursorAt(AppState& app, int x, int y) {
         // Over one that is not selected: the arrow (a click selects it).
         if (app.drag == Drag::MoveUnits || app.drag == Drag::MoveDoodad || app.drag == Drag::MoveSprite) return Cursor::SizeAll;
         if (app.drag != Drag::None || !app.ed || !app.ed->isOpen() || modeLayerHidden() || app.pasting || app.pastingItems ||
-            app.palette >= 0 || trigUnitPickActive())
+            app.palette >= 0 || mapPickActive())
             return Cursor::Arrow;
         Editor& ed = *app.ed;
         float wx, wy;
@@ -1233,8 +1249,6 @@ stardraft::draw::Cursor mapCursorAt(AppState& app, int x, int y) {
 // --- The map's keys (both programs: the Windows map's WM_KEYDOWN and WM_MOUSEWHEEL, the SDL map view's key()) -----
 
 void enterSelection();
-void trigCancelUnitPick();
-
 // Whether Esc has nothing to do on the map (no stroke, shape, paste or other tool; nothing selected): View > Map only
 // then takes it (sdl_main_view.inc).
 bool shapeOn();
@@ -1244,11 +1258,11 @@ bool mapEscIdle(const AppState& app) {
     return !app.ed || (app.ed->selection().empty() && (app.mode != Mode::Locations || app.ed->selectedLocation() < 0));
 }
 
-// Esc on the map: a trigger's unit pick stops; a stroke (place, spray, paste, paint) ends as one undo step; then back
+// Esc on the map: a trigger value's pick stops (and nothing else); a stroke (place, spray, paste, paint) ends as one undo step; then back
 // to the mode's selection (Select, nothing picked, no paste), and in it already, the selection goes. Returns true when
 // a stroke ended (the host lets the mouse go).
 bool mapCancelStep(AppState& app) {
-    trigCancelUnitPick();
+    if (mapPickActive()) return mapPickCancel(true), false;
     if (app.drag == Drag::LayerTool) return mapLayersDragCancel(app), true;
     if (app.drag == Drag::TerrainMove) return app.drag = Drag::None, app.dirty = true, true;
     if (app.drag == Drag::TerrainLasso) return gLassoPoints.clear(), app.drag = Drag::None, app.dirty = true, true;

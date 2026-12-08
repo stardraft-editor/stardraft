@@ -4196,3 +4196,21 @@ Type a seed: a number, or a seed code that Copy gave	Einen Seed eingeben: eine Z
 seed	Seed
 Generating terrain, ramps and resources…	Gelände, Rampen und Ressourcen werden erzeugt…
 Could not generate the preview. 	Die Vorschau konnte nicht erzeugt werden. 
+# Select on the map
+Click a unit. Esc cancels.	Auf eine Einheit klicken. Esc bricht ab.
+Click a location. Esc cancels.	Auf einen Ort klicken. Esc bricht ab.
+Click a point. Alt+click: the middle of a location. Esc cancels.	Auf einen Punkt klicken. Alt+Klick: die Mitte eines Orts. Esc bricht ab.
+Click a point on the map, or press Esc	Auf einen Punkt der Karte klicken oder Esc drücken
+There is no unit there. Click a unit, or press Esc.	Dort ist keine Einheit. Auf eine Einheit klicken oder Esc drücken.
+There is no location there that this value can use. Click a location, or press Esc.	Dort ist kein Ort, den dieser Wert verwenden kann. Auf einen Ort klicken oder Esc drücken.
+The value did not change	Der Wert hat sich nicht geändert
+The value did not change: its block is not there now	Der Wert hat sich nicht geändert: sein Block ist nicht mehr da
+The value did not change: its command is not there now	Der Wert hat sich nicht geändert: sein Befehl ist nicht mehr da
+The value did not change: its condition or action is not there now	Der Wert hat sich nicht geändert: seine Bedingung oder Aktion ist nicht mehr da
+Sets x and y	Setzt x und y
+Point	Punkt
+Selected the point 	Punkt ausgewählt: 
+Triggers that use 	Auslöser mit: 
+No trigger uses 	Kein Auslöser verwendet 
+Copy p&osition	P&osition kopieren
+Copy &edges	&Ränder kopieren

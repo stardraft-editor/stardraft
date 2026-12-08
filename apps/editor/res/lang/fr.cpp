@@ -4194,6 +4194,22 @@ constexpr UiText kRows[] = {
     {L"seed", L"graine"},
     {L"Generating terrain, ramps and resources\u2026", L"G\u00E9n\u00E9ration du terrain, des rampes et des ressources\u2026"},
     {L"Could not generate the preview. ", L"Impossible de g\u00E9n\u00E9rer l'aper\u00E7u. "},
+    {L"Click a unit. Esc cancels.", L"Cliquez sur une unit\u00E9. \u00C9chap annule."},
+    {L"Click a location. Esc cancels.", L"Cliquez sur un emplacement. \u00C9chap annule."},
+    {L"Click a point. Alt+click: the middle of a location. Esc cancels.", L"Cliquez sur un point. Alt+clic: le centre d'un emplacement. \u00C9chap annule."},
+    {L"Click a point on the map, or press Esc", L"Cliquez sur un point de la carte ou appuyez sur \u00C9chap"},
+    {L"There is no unit there. Click a unit, or press Esc.", L"Il n'y a pas d'unit\u00E9 ici. Cliquez sur une unit\u00E9 ou appuyez sur \u00C9chap."},
+    {L"There is no location there that this value can use. Click a location, or press Esc.", L"Il n'y a ici aucun emplacement que cette valeur peut utiliser. Cliquez sur un emplacement ou appuyez sur \u00C9chap."},
+    {L"The value did not change", L"La valeur n'a pas chang\u00E9"},
+    {L"The value did not change: its block is not there now", L"La valeur n'a pas chang\u00E9: son bloc n'est plus l\u00E0"},
+    {L"The value did not change: its command is not there now", L"La valeur n'a pas chang\u00E9: sa commande n'est plus l\u00E0"},
+    {L"The value did not change: its condition or action is not there now", L"La valeur n'a pas chang\u00E9: sa condition ou son action n'est plus l\u00E0"},
+    {L"Sets x and y", L"D\u00E9finit x et y"},
+    {L"Selected the point ", L"Point s\u00E9lectionn\u00E9: "},
+    {L"Triggers that use ", L"D\u00E9clencheurs qui utilisent: "},
+    {L"No trigger uses ", L"Aucun d\u00E9clencheur n'utilise "},
+    {L"Copy p&osition", L"Copier la p&osition"},
+    {L"Copy &edges", L"Copier les &bords"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

@@ -280,12 +280,19 @@ the thing under the mouse is selected first when it is not selected.
 
 | Mode | The thing under the mouse adds |
 |---|---|
-| Units | Select all of this type; Select all of this type for Player N (its owner); Properties… (Unit properties) |
+| Units | Select all of this type; Select all of this type for Player N (its owner); Find in triggers… (a project: the blocks that name this unit); Properties… (Unit properties) |
 | Doodads | Select all of this type; Convert to terrain (the selected doodads: their tiles stay as placed tiles, their doodad entries and overlay sprites go; one undo step) |
 | Sprites | Select all of this type (the same id, drawn the same way; not the doodads' overlays) |
-| Locations | Properties… (Enter), Rename (F2), the six elevations as check items |
+| Locations | Properties… (Enter), Rename (F2), Copy edges, Find in triggers…, the six elevations as check items |
 
-Cut, Copy, Paste, Duplicate, Delete, Replace with… and Select all are in every mode's menu. "Select all of this
+Cut, Copy, Copy position, Paste, Duplicate, Delete, Replace with… and Select all are in every mode's menu. Copy
+position copies the menu's map point as "x, y" (on a unit: its place).
+
+*Select on the map* (a trigger value's "Select on the map…", `core/map_pick.inc`): the Map workspace with the mode the
+value needs and a card at the top of the map (`sdl_map_pick.inc`: the value and its block as the title, Cancel). The
+mouse over what a click selects: the hand and a yellow outline; elsewhere the No cursor. A click sets the value and
+goes back; Esc, Cancel, the card's close button or a right click go back with no change. Only the camera works
+(wheel, middle button, minimap, arrows, the zoom keys); the other keys and the map's edit commands do nothing. "Select all of this
 type" selects in the whole map, in place of the selection, and the status bar says how many it selected
 (`Editor::selectUnitsOfType`, `doodadsOfType`, `spritesOfType`).
 

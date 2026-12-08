@@ -42,9 +42,44 @@ inline std::wstring ctCrigValueText(const std::string& kind, const std::string& 
     return widen(v);
 }
 
+// "Select on the map..." for a Cosmonarchy area or position (TRG-138): only a location with a name that the mod reads
+// can be selected; it gives its name (quoted when it has a space). A position takes a point too: "(x y)" (Alt+click: the
+// location there). `set` gets the value when the page is back.
+inline void crigStartMapPick(bool position, const std::string& current, const std::wstring& what, std::function<void(const std::string&)> set) {
+    const Editor* ed = appState().ed.get();
+    if (!ed) return;
+    const auto named = std::make_shared<std::set<std::string>>(stardraft::cmbw::crigMapInfo(ed->chk(), 0).locations);  // (lower case)
+    auto lower = [](std::string s) {
+        for (char& ch : s) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+        return s;
+    };
+    MapPickRequest r;
+    r.kind = position ? MapPickKind::Point : MapPickKind::Location;
+    r.what = what;
+    r.locationOk = [named, lower](int loc) {
+        const Editor* e = appState().ed.get();
+        return e && named->count(lower(e->locationName(loc))) != 0;
+    };
+    const std::string cur = lower(current.size() >= 2 && current.front() == '"' && current.back() == '"' ? current.substr(1, current.size() - 2) : current);
+    for (int li = 0; li < ed->locationCount(); ++li)
+        if (ed->locationUsed(li) && li != kAnywhereLocation && lower(ed->locationName(li)) == cur) r.currentLocation = li;
+    if (int x, y; position && parseMapPoint(current, x, y)) r.currentX = x, r.currentY = y;
+    r.done = [set](const MapPickResult& m) {
+        const Editor* e = appState().ed.get();
+        if (!e) return;
+        if (m.location < 0) return set("(" + std::to_string(m.x) + " " + std::to_string(m.y) + ")");
+        std::string n = e->locationName(m.location);
+        if (n.find_first_of(" \t") != std::string::npos) n = "\"" + n + "\"";
+        set(n);
+    };
+    mapPickStart(std::move(r));
+}
+
 // Argument k of a command's line, from its list (units, players, locations, the mod's words) or typed; a bool toggles.
-// The pickers open at `at` under `from`. False when nothing was picked.
-inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at, stardraft::cmbw::CrigLine& l, int k) {
+// The pickers open at `at` under `from`. False when nothing was picked. `mapSet` (an area or a position): its list has
+// Select on the map..., and the value selected there goes to `mapSet` later (this returns false).
+inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at, stardraft::cmbw::CrigLine& l, int k,
+                          std::function<void(const std::string&)> mapSet = {}) {
     if (!l.command || k < 0 || k >= int(l.command->args.size())) return false;
     const auto& arg = l.command->args[size_t(k)];
     while (int(l.values.size()) <= k) l.values.push_back(stardraft::cmbw::crigDefaultValue(l.command->args[l.values.size()].kind));
@@ -57,10 +92,18 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         return shellEditValueBelow(const_cast<draw::View&>(from), field, title, v);
     };
     // A choice from a list, with Type a value... first (its value: "\x01").
+    const bool onMap = mapSet && (arg.kind == "area" || arg.kind == "position");
     auto pick = [&](std::vector<ListPickItem> items) {
         items.insert(items.begin(), {tr(L"Type a value\x2026"), L"", "\x01"});
+        if (onMap) items.insert(items.begin() + 1, {tr(L"Select on the map\x2026"), L"", "\x01map"});  // (TRG-138)
         std::string got;
         if (!h.pickOne(title, std::move(items), v, from, at, got)) return false;
+        if (got == "\x01map") {
+            std::wstring what = widen(arg.name);
+            if (!what.empty()) what[0] = wchar_t(towupper(what[0]));
+            crigStartMapPick(arg.kind == "position", v, what + L": " + widen(stardraft::cmbw::crigTitle(*l.command)), mapSet);
+            return false;
+        }
         if (got == "\x01") return typed();
         v = got;
         return true;
@@ -176,7 +219,22 @@ inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::R
         l.rest = v;
         return ctSetCrigLine(h, stardraft::cmbw::crigLineText(l));
     }
-    if (!crigEditValue(h, from, {r.left, r.bottom + scale(2)}, l, k)) return;
+    // (Select on the map: the value goes into the same row when the page is back, if its line is the same)
+    CtPageHost* hp = &h;
+    const int sel = h.model().sel, kind = h.model().kind, entry = h.model().entry;
+    const std::string old = row->line;
+    auto mapSet = [hp, sel, kind, entry, old, k](const std::string& v) {
+        const ClassicCrig* now = ctReselect(*hp, sel, kind, entry) ? ctModelCrig(hp->model()) : nullptr;
+        if (!now || now->line != old) return setMessage(tr(L"The value did not change: its command is not there now"));
+        auto nl = stardraft::cmbw::parseCrigLine(now->line);
+        if (!nl.command || k >= int(nl.command->args.size())) return;
+        while (int(nl.values.size()) <= k) nl.values.push_back(stardraft::cmbw::crigDefaultValue(nl.command->args[nl.values.size()].kind));
+        nl.values[size_t(k)] = v;
+        ctSetCrigLine(*hp, stardraft::cmbw::crigLineText(nl));
+        hp->buildEditor();
+        setMessage(tr(L"Selected ") + widen(v));
+    };
+    if (!crigEditValue(h, from, {r.left, r.bottom + scale(2)}, l, k, mapSet)) return;
     // A whole recolor line pasted into a value (Tools > Cosmonarchy > Recolor preview's Copy: "recolor (1 0.8 0.8 1 1) 2"):
     // the action is that line.
     stardraft::cmbw::RecolorValue rv;
@@ -362,7 +420,42 @@ private:
     }
     void editArg(int i, int k) {
         auto l = stardraft::cmbw::parseCrigLine(lines_[size_t(i)]);
-        if (!host_ || !crigEditValue(*host_, *this, {lastChip_.left, lastChip_.bottom + scale(2)}, l, k)) return;
+        if (!host_) return;
+        // (Select on the map: the value goes into the same line of the same Comment when the page is back; this view is
+        // made again by then, so the change goes through the page's model)
+        CtPageHost* hp = host_;
+        const int sel = hp->model().sel, kind = hp->model().kind, entry = hp->model().entry;
+        const std::string old = lines_[size_t(i)];
+        const bool single = single_;  // (a command's own row: its line; else a line of the Comment action's text)
+        auto mapSet = [hp, sel, kind, entry, i, k, old, single](const std::string& v) {
+            CtModel& m = hp->model();
+            const bool there = ctReselect(*hp, sel, kind, entry);
+            const ClassicCrig* row = there && single ? ctModelCrig(m) : nullptr;
+            const ClassicAction* a = there && !single ? ctModelAction(m) : nullptr;
+            std::vector<std::string> lines = row ? std::vector<std::string>{row->line}
+                                             : a && a->text ? crigSplitLines(m.strings.get(a->text)) : std::vector<std::string>{};
+            if (i >= int(lines.size()) || lines[size_t(i)] != old) return setMessage(tr(L"The value did not change: its command is not there now"));
+            auto nl = stardraft::cmbw::parseCrigLine(old);
+            if (!nl.command || k >= int(nl.command->args.size())) return;
+            while (int(nl.values.size()) <= k) nl.values.push_back(stardraft::cmbw::crigDefaultValue(nl.command->args[nl.values.size()].kind));
+            nl.values[size_t(k)] = v;
+            if (single) {
+                ctSetCrigLine(*hp, stardraft::cmbw::crigLineText(nl));
+                hp->buildEditor();
+                return setMessage(tr(L"Selected ") + widen(v));
+            }
+            lines[size_t(i)] = stardraft::cmbw::crigLineText(nl);
+            std::string text;
+            for (size_t n = 0; n < lines.size(); ++n) text += (n ? "\r\n" : "") + lines[n];
+            m.hold++;
+            ctSetText(*hp, 0, text);
+            m.hold--;
+            hp->changed();
+            hp->buildEditor();
+            hp->entriesLaid();
+            setMessage(tr(L"Selected ") + widen(v));
+        };
+        if (!crigEditValue(*host_, *this, {lastChip_.left, lastChip_.bottom + scale(2)}, l, k, mapSet)) return;
         lines_[size_t(i)] = stardraft::cmbw::crigLineText(l);
         store();
     }

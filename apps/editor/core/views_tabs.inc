@@ -127,9 +127,11 @@ void showActive() {
 bool takeTerrainCopy(Editor& ed);  // (map_edit_commands.inc)
 void takeUnitCopy(Editor& ed);
 
+void mapPickCancel(bool back);  // (core/map_pick.inc)
 void activateDoc(int i) {
     AppState& app = shellState();
     if (i < 0 || i >= int(gDocs.size()) || (i == gActive && app.ed)) return;
+    mapPickCancel(true);  // (a trigger value's pick on the map stops: its tab keeps the workspace it came from)
     stashActive();
     shapeReset();  // (Terrain's shape under way is the other map's)
     gActive = i;
@@ -159,6 +161,7 @@ bool closeDoc(int i) {
 }
 // The same once the save question was answered (or not asked): no question.
 bool closeDocAsked(int i) {
+    mapPickCancel(true);  // (a trigger value's pick on the map stops first)
     AppState& app = shellState();
     if (i < 0 || i >= int(gDocs.size())) return true;
     activateDoc(i);

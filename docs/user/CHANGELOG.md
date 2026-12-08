@@ -10,6 +10,17 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
   unit type, number or text, with the item and its index (from 1) in the values and in expressions such as 20 + 5 * N.
   A save puts the triggers after the map's classic triggers; Generated triggers shows them. Import a .l file for
   LangUMS code.
+- Select on the map: a trigger's location, unit or point comes from a click on the map ("Select on the map..." in the
+  value's list or pop-out). This works on Classic triggers, Dynamic triggers, in the Triggers workspace and for
+  Cosmonarchy BW areas and positions. A point sets x and y together.
+- The map's right-click menu: Copy position ("x, y" in pixels). A location's menu: Copy edges and Find in triggers
+  (the triggers that use it); a unit's menu in a project: Find in triggers.
+
+### Fixed
+
+- Select a unit on the map for a trigger: it works when Units is hidden, on a stack of units and with a unit on the
+  cursor. The keys do not change the map during it, and the mode, the tool and the unit on the cursor come back after
+  it.
 
 ## 0.9.4
 

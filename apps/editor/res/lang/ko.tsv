@@ -4224,3 +4224,22 @@ Type a seed: a number, or a seed code that Copy gave	시드를 입력하세요: 
 seed	시드
 Generating terrain, ramps and resources…	지형, 경사로, 자원 생성 중…
 Could not generate the preview. 	미리 보기를 생성할 수 없습니다. 
+# Select on the map
+Click a unit. Esc cancels.	유닛을 클릭하십시오. Esc: 취소
+Click a location. Esc cancels.	로케이션을 클릭하십시오. Esc: 취소
+Click a point. Alt+click: the middle of a location. Esc cancels.	지점을 클릭하십시오. Alt+클릭: 로케이션의 중앙. Esc: 취소
+Click a point on the map, or press Esc	맵의 지점을 클릭하거나 Esc를 누르십시오
+There is no unit there. Click a unit, or press Esc.	그곳에 유닛이 없습니다. 유닛을 클릭하거나 Esc를 누르십시오.
+There is no location there that this value can use. Click a location, or press Esc.	그곳에 이 값이 쓸 수 있는 로케이션이 없습니다. 로케이션을 클릭하거나 Esc를 누르십시오.
+The value did not change	값이 바뀌지 않았습니다
+The value did not change: its block is not there now	값이 바뀌지 않았습니다: 그 블록이 이제 없습니다
+The value did not change: its command is not there now	값이 바뀌지 않았습니다: 그 명령이 이제 없습니다
+The value did not change: its condition or action is not there now	값이 바뀌지 않았습니다: 그 조건이나 액션이 이제 없습니다
+Sets x and y	x와 y를 설정함
+Point	지점
+Selected the point 	지점 선택함: 
+Triggers that use 	사용하는 트리거: 
+No trigger uses 	사용하는 트리거 없음: 
+Copy p&osition	위치 복사(&O)
+Copy &edges	가장자리 복사(&E)
+Variable	변수

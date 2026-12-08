@@ -53,8 +53,9 @@ translates events and shows windows.
   (speed is 6 times the distance beyond that, in screen pixels a second). With Drag map (the default value), the map follows the mouse.
 - VIEW-14: Alt+click is the pipette: the item under the mouse becomes the pick (terrain, tile, unit kind and player,
   doodad; in Locations mode a copy to paste). On two or more units it opens the stack list.
-- VIEW-15: Esc works in steps. First it stops a trigger's unit pick, then a stroke or a shape, then it goes back to Select
-  with nothing picked, and in Select it clears the selection. A stroke ended by Esc is one undo step.
+- VIEW-15: Esc works in steps. First it stops a trigger value's selection on the map (TRG-135), then a stroke or a
+  shape, then it goes back to Select with nothing picked, and in Select it clears the selection. A stroke ended by Esc
+  is one undo step.
 - VIEW-16: A held Spray tool sprays once on the click, then 4 times a second, then faster, up to 20 times a second after 1.5
   seconds. The press and hold is one undo step.
 - VIEW-17: The cursor shows resize arrows on the edges and corners of the selected location, the move cursor over a
@@ -65,6 +66,13 @@ translates events and shows windows.
 - VIEW-19: Alt+wheel changes the active brush by one size (the sizes of the size list). With a doodad picked and no spray,
   it picks the next or previous doodad. In Terrain mode with no brush, it gives the tile under the mouse its next or
   previous variation. Otherwise it does nothing; Alt+wheel never zooms.
+- VIEW-77: While a trigger's value is selected on the map (TRG-135), a card at the top of the map names the value and
+  its block, with Cancel. Only the camera works: the wheel, the middle button, the minimap, the arrows (they move the
+  view) and the zoom keys. The tools, the edit keys and the mode, player and tool keys do nothing; the map's edit, mode
+  and player commands are gray. The cursor is the hand over what a click selects, else No. A right click stops the
+  pick, as Esc.
+- VIEW-78: The map's menu has Copy position in every mode (not Map layers): the menu's map point in pixels as "x, y"
+  (on a unit: the unit's place). The status bar says what was copied.
 
 ### Camera and zoom
 
@@ -233,6 +241,8 @@ translates events and shows windows.
 
 - Input and camera: `apps/editor/core/map_input.inc`, `map_commands.inc`, `map_edit_commands.inc`, `map_scene.inc`,
   `map_image.inc`, `apps/editor/sdl_main_view.inc`, `core/map_mod_mark.inc`.
+- Select on the map (VIEW-77): `apps/editor/core/map_pick.inc`, `apps/editor/sdl_map_pick.inc` (the card),
+  `sdl_main_view.inc` (its keys), `sdl_menus.inc` (`mapPickBlocks`: the gray commands).
 - Modes and tools: `core/modes.inc`, `views_modebar.inc`, `views_toolstrip.inc`, `views_palette.inc`, `palette_view.inc`,
   `palette_tools.inc`, `views_pick_pie.inc`, `views_quick_pick.inc`, `views_search.inc`.
 - Minimap: `core/views_minimap.inc`.
@@ -280,7 +290,8 @@ Other files of this area:
   `map-props-typing-undo`, `map-player-keys`, `map-rclick-map`, `map-rclick-minimap`, `map-minimap-taller`,
   `map-dialog-resize`, `map-dialog-resize-drag`, `map-dialog-resize-keys`, `map-resize-apply`, `map-resize-undo`,
   `map-props-players`, `map-players-races`, `map-data-strings`, `map-save-start-dialog`, `map-save-start-place`,
-  `map-save-start-anyway`, `map-save-start-cancel`, `map-mode-unselect`, `map-terrain-off-map`.
+  `map-save-start-anyway`, `map-save-start-cancel`, `map-mode-unselect`, `map-terrain-off-map`, `map-menu-copypos`
+  (VIEW-78), `data-trig-pickunit-hidden` and `map-classictrig-pickloc-esc` (VIEW-15, VIEW-77).
 
 ## Open questions
 

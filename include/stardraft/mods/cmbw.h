@@ -153,6 +153,8 @@ CrigLine parseCrigLine(const std::string& line);
 // A Comment's text with a location's name changed in the command lines that use it as a location (an area argument,
 // any case; a name with a space quoted); the other lines stay as they are.
 std::string crigRenameLocation(const std::string& text, const std::string& from, const std::string& to);
+// The line's command names the location (any case; quoted or not) as an area or as a position (TRG-139).
+bool crigLineUsesLocation(const std::string& line, const std::string& name);
 std::string crigLineText(const CrigLine& l);
 // The words an argument of kind "word" takes, as the mod's documentation lists them (spawn types, factions, races, ...);
 // empty: any word (typed).

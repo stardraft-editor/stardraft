@@ -4196,3 +4196,20 @@ Type a seed: a number, or a seed code that Copy gave	Tapez une graine : un nombr
 seed	graine
 Generating terrain, ramps and resources…	Génération du terrain, des rampes et des ressources…
 Could not generate the preview. 	Impossible de générer l'aperçu. 
+# Select on the map
+Click a unit. Esc cancels.	Cliquez sur une unité. Échap annule.
+Click a location. Esc cancels.	Cliquez sur un emplacement. Échap annule.
+Click a point. Alt+click: the middle of a location. Esc cancels.	Cliquez sur un point. Alt+clic: le centre d'un emplacement. Échap annule.
+Click a point on the map, or press Esc	Cliquez sur un point de la carte ou appuyez sur Échap
+There is no unit there. Click a unit, or press Esc.	Il n'y a pas d'unité ici. Cliquez sur une unité ou appuyez sur Échap.
+There is no location there that this value can use. Click a location, or press Esc.	Il n'y a ici aucun emplacement que cette valeur peut utiliser. Cliquez sur un emplacement ou appuyez sur Échap.
+The value did not change	La valeur n'a pas changé
+The value did not change: its block is not there now	La valeur n'a pas changé: son bloc n'est plus là
+The value did not change: its command is not there now	La valeur n'a pas changé: sa commande n'est plus là
+The value did not change: its condition or action is not there now	La valeur n'a pas changé: sa condition ou son action n'est plus là
+Sets x and y	Définit x et y
+Selected the point 	Point sélectionné: 
+Triggers that use 	Déclencheurs qui utilisent: 
+No trigger uses 	Aucun déclencheur n'utilise 
+Copy p&osition	Copier la p&osition
+Copy &edges	Copier les &bords

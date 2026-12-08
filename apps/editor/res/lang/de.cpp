@@ -4194,6 +4194,23 @@ constexpr UiText kRows[] = {
     {L"seed", L"Seed"},
     {L"Generating terrain, ramps and resources\u2026", L"Gel\u00E4nde, Rampen und Ressourcen werden erzeugt\u2026"},
     {L"Could not generate the preview. ", L"Die Vorschau konnte nicht erzeugt werden. "},
+    {L"Click a unit. Esc cancels.", L"Auf eine Einheit klicken. Esc bricht ab."},
+    {L"Click a location. Esc cancels.", L"Auf einen Ort klicken. Esc bricht ab."},
+    {L"Click a point. Alt+click: the middle of a location. Esc cancels.", L"Auf einen Punkt klicken. Alt+Klick: die Mitte eines Orts. Esc bricht ab."},
+    {L"Click a point on the map, or press Esc", L"Auf einen Punkt der Karte klicken oder Esc dr\u00FCcken"},
+    {L"There is no unit there. Click a unit, or press Esc.", L"Dort ist keine Einheit. Auf eine Einheit klicken oder Esc dr\u00FCcken."},
+    {L"There is no location there that this value can use. Click a location, or press Esc.", L"Dort ist kein Ort, den dieser Wert verwenden kann. Auf einen Ort klicken oder Esc dr\u00FCcken."},
+    {L"The value did not change", L"Der Wert hat sich nicht ge\u00E4ndert"},
+    {L"The value did not change: its block is not there now", L"Der Wert hat sich nicht ge\u00E4ndert: sein Block ist nicht mehr da"},
+    {L"The value did not change: its command is not there now", L"Der Wert hat sich nicht ge\u00E4ndert: sein Befehl ist nicht mehr da"},
+    {L"The value did not change: its condition or action is not there now", L"Der Wert hat sich nicht ge\u00E4ndert: seine Bedingung oder Aktion ist nicht mehr da"},
+    {L"Sets x and y", L"Setzt x und y"},
+    {L"Point", L"Punkt"},
+    {L"Selected the point ", L"Punkt ausgew\u00E4hlt: "},
+    {L"Triggers that use ", L"Ausl\u00F6ser mit: "},
+    {L"No trigger uses ", L"Kein Ausl\u00F6ser verwendet "},
+    {L"Copy p&osition", L"P&osition kopieren"},
+    {L"Copy &edges", L"&R\u00E4nder kopieren"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

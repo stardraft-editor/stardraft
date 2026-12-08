@@ -4196,3 +4196,22 @@ Type a seed: a number, or a seed code that Copy gave	Введите зерно: 
 seed	зерно
 Generating terrain, ramps and resources…	Создание местности, подъёмов и ресурсов…
 Could not generate the preview. 	Не удалось создать предпросмотр. 
+# Select on the map
+Click a unit. Esc cancels.	Щёлкните юнит. Esc — отмена.
+Click a location. Esc cancels.	Щёлкните локацию. Esc — отмена.
+Click a point. Alt+click: the middle of a location. Esc cancels.	Щёлкните точку. Alt+щелчок: центр локации. Esc — отмена.
+Click a point on the map, or press Esc	Щёлкните точку на карте или нажмите Esc
+There is no unit there. Click a unit, or press Esc.	Там нет юнита. Щёлкните юнит или нажмите Esc.
+There is no location there that this value can use. Click a location, or press Esc.	Там нет локации, которую может использовать это значение. Щёлкните локацию или нажмите Esc.
+The value did not change	Значение не изменилось
+The value did not change: its block is not there now	Значение не изменилось: его блока больше нет
+The value did not change: its command is not there now	Значение не изменилось: его команды больше нет
+The value did not change: its condition or action is not there now	Значение не изменилось: его условия или действия больше нет
+Sets x and y	Задаёт x и y
+Point	Точка
+Selected the point 	Выбрана точка 
+Triggers that use 	Триггеры, которые используют 
+No trigger uses 	Ни один триггер не использует 
+Copy p&osition	Копировать п&озицию
+Copy &edges	Копировать &края
+Variable	Переменная

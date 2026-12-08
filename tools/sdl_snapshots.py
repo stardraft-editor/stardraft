@@ -457,6 +457,11 @@ CASES += [
     # Quick add (Q) lists the mod's commands too: "set race" then Enter adds Set race after the selected action (row 1).
     ("cmbw-crig-quickadd", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
                             "--type", "set race", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+    # Select on the map for a Cosmonarchy area (TRG-138): Layouts assign (Quick add), its area's list, Select on the map...,
+    # a click on the named location Enemy Terran: the line has its name, quoted (it has a space).
+    ("cmbw-crig-pickarea", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
+                            "--type", "layouts assign", "--key", "Enter", "--click", "1219,294", "--type", "select on", "--key", "Enter",
+                            "--move", "688,902", "--click", "688,902", "{crigmap}"], "cmbw"),
 ]
 # The floating palettes (Roadmap R40; sdl_palette_float.inc): View > Floating palettes > Terrain palette puts the
 # Terrain palette in a window of its own over the map (a snapshot shows it there); a pick in it paints with that
@@ -892,6 +897,46 @@ CASES += [
     # The Briefing: Add an action (the list picker: Text message), then Undo.
     ("map-briefing-add", ["--workspace", "briefing", "--click", "543,166", "--type", "Text message", "--key", "Enter",
                           "--key", "Ctrl+Z"], "map"),
+]
+# Select on the map (core/map_pick.inc; TRG-134 to TRG-139, VIEW-77, VIEW-78, OBJ-100, OBJ-101). PICK_CLASSIC: a new
+# location (Location 2), the Classic triggers page (Ctrl+3), Quick add's Create unit, its Location list, "Select on
+# the map..." (the Map workspace, the card); then a click on Location 2 sets it (the page and the mode come back), or
+# Esc leaves it.
+PICK_CLASSIC = ["--mode", "locations", "--drag", "480,280-560,340", "--key", "Ctrl+3", "--key", "Q", "--type", "create unit", "--key", "Enter",
+                "--click", "1385,318", "--type", "select on", "--key", "Enter", "--move", "520,310"]
+# The same in a new project's Triggers workspace (Ctrl+3): two new locations, a new trigger in On map start, Quick add's
+# Move a location to a point (act.setloc: a location, and x and y).
+PICK_EUD = ["--newproject", "{newdir}", "--mode", "locations", "--workspace", "triggers", "--trig", "1", "--key", "Ctrl+1",
+            "--drag", "480,280-560,340", "--drag", "700,500-780,560", "--key", "Ctrl+3", "--click", "433,169", "--key", "Enter",
+            "--click", "900,700", "--type", "q", "--type", "move a location to a point", "--key", "Enter"]
+CASES += [
+    ("map-classictrig-pickloc", PICK_CLASSIC + ["--click", "520,310"], "map"),
+    ("map-classictrig-pickloc-esc", PICK_CLASSIC + ["--key", "Esc"], "map"),
+    # The location's menu on the map: Copy edges (item 13), then Find in triggers (item 14): the Classic triggers page
+    # with Find in triggers that lists only the trigger and the action that use Location 2.
+    ("map-locmenu-find", PICK_CLASSIC + ["--click", "520,310", "--key", "Ctrl+1", "--rclick", "520,310:13", "--rclick", "520,310:14",
+                                         "--check", "clipboard", "--check", "ui"], "map"),
+    # Dynamic triggers: a repeat's trigger, Add an action (Create units), its location's list, Select on the map..., a
+    # click on the map's location testend: the value is testend, back on the Dynamic triggers page.
+    ("map-dyntrig-pickloc", ["--workspace", "classictriggers", "--click", "240,127", "--click", "250,176", "--click", "250,329",
+                             "--click", "517,480", "--type", "Create units", "--key", "Enter", "--click", "687,482", "--type", "select on",
+                             "--key", "Enter", "--move", "898,703", "--click", "898,703", "--check", "dynamic"], "map"),
+    # The map's menu: Copy position (item 2) puts "x, y" of the click's map point on the clipboard.
+    ("map-menu-copypos", ["--mode", "units", "--rclick", "800,400:2", "--check", "clipboard"], "map"),
+    # The Triggers workspace: the location of Move a location to a point (Location 1) selected on the map (Location 2;
+    # the camera at Location 1 first); its x (the value pop-out's Select on the map...) then a point; Ctrl+Z: one undo step
+    # gives the old x and y back.
+    ("data-trig-pickloc", PICK_EUD + ["--click", "481,377", "--type", "select on", "--key", "Enter", "--move", "1052,745", "--click", "1052,745"], "data"),
+    ("data-trig-pickpoint", PICK_EUD + ["--click", "553,377", "--click", "790,572", "--click", "1100,650", "--key", "Ctrl+Z"], "data"),
+    # The unit pick's defects: a Marine placed and selected, the Units layer hidden (Ctrl+Shift+L, U), Order one unit to a point's
+    # unit selected on the map: the pick shows the units and takes the click (the hidden layer, the unit on the palette);
+    # Delete and D (a mode's key) do nothing during it; after it the layer is hidden again and the palette's unit is
+    # back.
+    ("data-trig-pickunit-hidden", ["--newproject", "{newdir}", "--mode", "units", "--workspace", "triggers", "--trig", "1", "--key", "Ctrl+1",
+                                   "--click", "1386,429", "--click", "900,600", "--key", "Ctrl+A", "--key", "Ctrl+Shift+L",
+                                   "--key", "U", "--key", "Ctrl+3", "--click", "433,169", "--key", "Enter", "--click", "900,700", "--type", "q",
+                                   "--type", "order one unit to a point", "--key", "Enter", "--click", "475,377", "--type", "select on",
+                                   "--key", "Enter", "--key", "Del", "--key", "D", "--click", "900,600"], "data"),
 ]
 # Typed text as SDL gives it (--type: SDL_EVENT_TEXT_INPUT; --ime: an input method's composition, SDL_EVENT_TEXT_EDITING)
 # in English, Korean, Russian, Chinese and emoji. After each input a "focus:" line says the view with the keyboard, a
@@ -5774,6 +5819,93 @@ CHECKS.update({
     "map-simreport-mining-fields": lambda o: None if "simreport: ended" in o else "the mining did not end",
     "map-simreport-rush": lambda o: None if "simreport: ended" in o else "the rush did not end",
 })
+
+def pick_lines(output):
+    """The input lines with the state line and the ui line after each: [(input, state, {name: value})]."""
+    states_ = dict(states(output))
+    return [(inp, states_.get(inp, ""), ui) for inp, ui in ui_lines(output)]
+
+
+def check_pick_classic(output, esc=False):
+    """None when "Select on the map..." showed the Map workspace with the card and the locations (Locations mode), and
+    then a click set Location 2 (esc: Esc left Anywhere) and the Classic triggers page and the mode came back."""
+    s = pick_lines(output)
+    picking = [ui for _, _, ui in s if ui.get("pick") == "location"]
+    if not picking:
+        return "no input line during the pick"
+    p = picking[-1]
+    if p.get("ws") != "map" or p.get("showlocs") != "1" or "Location: Create unit" not in output:
+        return f"during the pick: {p}"
+    _, last, ui = s[-1]
+    want = "location 64" if esc else "location 2 "
+    if "entry action 1 type 44 " + want not in last:
+        return f"after the pick: {last} (not {want.strip()})"
+    if ui.get("pick") != "none" or ui.get("ws") != "classictriggers" or ui.get("showlocs") != "0" or ui.get("uimode") != "Locations":
+        return f"after the pick: {ui}"
+    return None
+
+
+def check_locmenu_find(output):
+    """None when Copy edges put the location's edges on the clipboard and Find in triggers opened the Classic triggers
+    page's Find with only the trigger and its action that use Location 2."""
+    if not re.search(r'^clipboard: "\d+, \d+, \d+, \d+"', output, re.M):
+        return "no edges on the clipboard"
+    ui = re.search(r"^ui after: (.*)$", output, re.M)
+    if not ui:
+        return "no ui line"
+    u = ui.group(1)
+    if "ws=classictriggers" not in u or "quickrows=2" not in u or 'quickcue="Triggers that use Location 2"' not in u:
+        return "after Find in triggers: " + u
+    return None
+
+
+def check_trig_pick(output, want, undone=None):
+    """None when the block's values match `want` after the pick (and `undone` after Ctrl+Z), back in the Triggers
+    workspace."""
+    s = pick_lines(output)
+    vals = [(st, ui) for _, st, ui in s if st.startswith("triggers:")]
+    if not vals:
+        return "no trigger states"
+    after = vals[-2] if undone else vals[-1]
+    if not re.search(want, after[0]):
+        return "after the pick: " + after[0]
+    if undone and undone not in vals[-1][0]:
+        return "after Ctrl+Z: " + vals[-1][0]
+    if after[1].get("pick") != "none" or after[1].get("ws") != "triggers":
+        return f"not back in the Triggers workspace: {after[1]}"
+    return None
+
+
+def check_pickunit_hidden(output):
+    """None when the pick took the click on the hidden layer's unit (@serial), Delete removed no unit, and the layer and
+    the palette's unit came back."""
+    s = pick_lines(output)
+    during = [ui for _, _, ui in s if ui.get("pick") == "unit"]
+    if not during or during[0].get("unitslayer") != "1" or during[0].get("uipalette") != "-1":
+        return f"during the pick: {during[0] if during else 'none'}"
+    if s[-1][2].get("units") != "1":
+        return "the unit is not there: " + s[-1][2].get("units", "-")
+    _, last, ui = s[-1]
+    if not re.search(r"act\.unitorderxy\(@\d+,", last):
+        return "the unit was not set: " + last
+    if ui.get("unitslayer") != "0" or ui.get("uipalette") != "0" or ui.get("uimode") != "Units":
+        return f"after the pick: {ui}"
+    return None
+
+
+CHECKS.update({
+    "map-classictrig-pickloc": check_pick_classic,
+    "map-classictrig-pickloc-esc": lambda o: check_pick_classic(o, True),
+    "map-locmenu-find": check_locmenu_find,
+    "map-menu-copypos": lambda o: None if re.search(r'^clipboard: "\d+, \d+"', o, re.M) else "no position on the clipboard",
+    "data-trig-pickloc": lambda o: check_trig_pick(o, r"act\.setloc\(2,0,0\)"),
+    "data-trig-pickpoint": lambda o: check_trig_pick(o, r"act\.setloc\(1,[1-9]\d*,[1-9]\d*\)", "act.setloc(1,0,0)"),
+    "data-trig-pickunit-hidden": check_pickunit_hidden,
+    "map-dyntrig-pickloc": lambda o: None if "Selected testend" in o and "dynamic: tab 1; blocks 1" in o and (ui_lines(o) or [("", {})])[-1][1].get("ws") == "classictriggers"
+    else "the location was not set on the Dynamic triggers page",
+    "cmbw-crig-pickarea": lambda o: None if 'line "layouts_assign "Enemy Terran" 1 *"' in ((states(o) or [("", "")])[-1][1]) else "the area is not Enemy Terran",
+})
+
 
 def crig_map(cmbwmap):
     """The mod's map whose trigger 1 has a Comment with CRIGs: in the mod's map folders, above the map --cmbwmap (else that map)."""

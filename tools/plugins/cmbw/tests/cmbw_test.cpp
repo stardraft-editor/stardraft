@@ -1029,6 +1029,10 @@ int main(int argc, char** argv) {
         CHECK(cmbw::crigRenameLocation("kill Base 1 men 5 false", "Base", "Gate \"A\"") == "kill Base 1 men 5 false" &&
                   cmbw::crigRenameLocation("kill Base 1 men 5 false", "Base", "North\tGate") == "kill \"North\tGate\" 1 men 5 false",
               "a renamed location: a new name with a quote leaves the lines; one with a tab is quoted");
+        CHECK(cmbw::crigLineUsesLocation("kill \"Old Zone\" 1 men 5 false", "old zone") && cmbw::crigLineUsesLocation("exit_if camera Base", "Base") &&
+                  cmbw::crigLineUsesLocation("set_start_location 1 Base", "base") && !cmbw::crigLineUsesLocation("set_start_location 1 (32 64)", "Base") &&
+                  !cmbw::crigLineUsesLocation("The Base is safe", "Base") && !cmbw::crigLineUsesLocation("kill Base 1 men 5 false", "Gate"),
+              "a CRIG line uses a location as an area or a position (any case, quoted), not in a note (TRG-139)");
         Editor ed(data);
         std::string e;
         if (ed.open(argv[2], e)) {

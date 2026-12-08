@@ -20,6 +20,16 @@ A tile of the map is 32 by 32 pixels.
 - Weapon ranges are in pixels. The form shows them in tiles too (raw / 32). Example: a range of 128 pixels is 4 tiles.
 - Sight ranges and target acquisition ranges are in tiles. The form shows them in pixels too (raw x 32).
 
+## Select on the map {#select-on-map}
+
+A trigger's location, one unit, or point (x and y in pixels) can come from the map. In the value's list or pop-out,
+click "Select on the map...". The map shows. Click the location, the unit or the point. Esc or Cancel keeps the value.
+Alt+click on a location gives the middle of the location for a point.
+
+- Right-click the map, then Copy position: the point as "x, y". Paste it into the x or y of a point to set both.
+- Right-click a location, then Copy edges: "left, top, right, bottom".
+- Right-click a location (or a unit, in a project), then Find in triggers: the triggers that use it.
+
 ## 1/256 parts {#fractions}
 
 Some values have more precision than a whole number. The game keeps them in 1/256 parts.

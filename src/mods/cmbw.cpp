@@ -2663,8 +2663,9 @@ std::vector<std::pair<size_t, size_t>> crigWordSpans(const std::string& line) {
 }
 
 // The words (their indexes in `w`) that a line's command takes as a location, from word k on; `condition`: the words are
-// a condition's with no "condition" before them (the rest of exit_if, wait_until and the like).
-void crigAreaWords(const std::vector<std::string>& w, size_t k, bool condition, std::vector<size_t>& out) {
+// a condition's with no "condition" before them (the rest of exit_if, wait_until and the like). `positions`: also the
+// words that the command takes as a position (a location's name there is its middle).
+void crigAreaWords(const std::vector<std::string>& w, size_t k, bool condition, std::vector<size_t>& out, bool positions = false) {
     auto lower = [](std::string s) {
         for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
         return s;
@@ -2680,13 +2681,29 @@ void crigAreaWords(const std::vector<std::string>& w, size_t k, bool condition, 
         if (k >= w.size()) return;
         const size_t at = k++;
         if ((a.kind == "quota" || a.kind == "timequota") && isQuotaOp(w[at]) && k < w.size()) ++k;  // (">= 5": two words)
-        if (a.kind == "area") out.push_back(at);
+        if (a.kind == "area" || (positions && a.kind == "position")) out.push_back(at);
     }
     // (a command that reads a condition after it: its locations too)
     static const std::set<std::string> kConditionAfter = {"wait_if", "wait_until", "exit_if", "exit_unless", "exit_preserve_if", "exit_preserve_unless"};
-    if (command->readsMore && kConditionAfter.count(command->names.front())) crigAreaWords(w, k, true, out);
+    if (command->readsMore && kConditionAfter.count(command->names.front())) crigAreaWords(w, k, true, out, positions);
 }
 }  // namespace
+
+bool crigLineUsesLocation(const std::string& line, const std::string& name) {
+    auto lower = [](std::string s) {
+        for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+        return s;
+    };
+    auto unquote = [](const std::string& s) { return s.size() >= 2 && s.front() == '"' && s.back() == '"' ? s.substr(1, s.size() - 2) : s; };
+    if (name.empty() || crigLooksLikeNote(line)) return false;
+    const std::vector<std::string> w = crigWords(line);
+    std::vector<size_t> at;
+    crigAreaWords(w, 0, false, at, true);
+    const std::string want = lower(name);
+    for (size_t i : at)
+        if (lower(unquote(w[i])) == want) return true;
+    return false;
+}
 
 std::string crigRenameLocation(const std::string& text, const std::string& from, const std::string& to) {
     auto lower = [](std::string s) {

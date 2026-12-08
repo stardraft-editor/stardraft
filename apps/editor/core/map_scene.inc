@@ -946,6 +946,7 @@ render::Scene buildScene() {
     }
 
     terrainSelScene(s, wx, wy);  // Terrain selection (copy area)
+    mapPickScene(s);  // a trigger value's pick: what a click selects, and the value now (core/map_pick.inc)
 
     addPsiPower(s);  // View > Overlays > Psi power (core/psi_power.inc)
     addUnitHitboxes(s);  // View > Overlays > Unit collision boxes (core/unit_hitboxes.inc)
