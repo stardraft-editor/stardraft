@@ -275,6 +275,14 @@ bool Editor::generateMap(const TerrainGenParams& params, std::string& error) {
     return true;
 }
 
+void Editor::finishGenerated(const std::vector<Unit>& units) {
+    writeUnits(chk_, units);
+    reload();
+    undo_.clear(), redo_.clear();
+    modified_ = true;
+    state_ = nextRevision();
+}
+
 // The slots the Players page shows: the ones the game reads (OWNR), with a start location or not (the checks warn about
 // a player with units and no start location); IOWN's when the map has no OWNR.
 // A slot that OWNR has as Inactive and IOWN as a type (StarEdit's way for a player with no start location) has IOWN's

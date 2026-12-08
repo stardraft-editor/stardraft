@@ -42,6 +42,7 @@
 #include "stardraft/map_file.h"
 #include "stardraft/map_protection.h"
 #include "stardraft/project_import.h"
+#include "stardraft/map_gen.h"
 #include "stardraft/terrain_gen.h"
 #include "stardraft/settings.h"
 #include "stardraft/mods/cmbw.h"  // (feedback: the plugin's install folder)
@@ -180,7 +181,7 @@ struct Args {
 
 // The options that take no value.
 bool isFlag(const std::string& name) {
-    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "high-bases", "no-paths", "gas"})
+    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "gas"})
         if (name == f) return true;
     return false;
 }
@@ -1273,9 +1274,9 @@ Json cmdOpen(Session& s) {
     return Obj().add("map", ustr(t.map)).add("work", ustr(w.dir)).add("change", 1).add("summary", summary(ed));
 }
 
-// A new map file: the size, the tileset and the terrain it is filled with; or (--generate <seed>) generated terrain,
-// with the rules --bases <n> (a Start Location on each), --high-bases, --no-paths and --symmetry <0-4>. It does not
-// open it.
+// A new map file: the size, the tileset and the terrain it is filled with; or (--generate <seed or seed code>) a Melee
+// map from the generator (map_gen.h): --players 2-8, --bases <per player>, --rush, --openness, --height (0-2), --water
+// (0-2), --doodads (0-3), --symmetry (a name of meleeSymmetryName), --size <side>. It does not open it.
 Json cmdNew(Session& s) {
     const fs::path path = fs::absolute(upath(s.args.positional.at(0)));
     std::error_code ec;
@@ -1300,20 +1301,48 @@ Json cmdNew(Session& s) {
     }
     Editor ed(s.data);
     std::string err;
+    Json generated;
     if (s.args.has("generate")) {
-        TerrainGenParams p;
-        p.width = uint16_t(size[0]), p.height = uint16_t(size[1]), p.era = era;
-        p.seed = uint32_t(std::stoul(s.args.get("generate", "12345")));
-        p.symmetry = GenSymmetry(std::clamp(std::stoi(s.args.get("symmetry", "0")), 0, 4));
-        p.bases = std::stoi(s.args.get("bases", "0")), p.basesHigh = s.args.has("high-bases"), p.paths = !s.args.has("no-paths");
-        if (!ed.generateMap(p, err)) fail(err);
-        const std::vector<GenBase> bases = generatorBases(p);
-        for (size_t k = 0; k < bases.size() && k < 8; ++k) ed.placeUnit(214, uint8_t(k), bases[k].x * 32, bases[k].y * 32 + 16);
+        MeleeSettings m;
+        m.era = era, m.size = int(size[0]);
+        m.players = std::clamp(std::stoi(s.args.get("players", "4")), 2, 8);
+        m.basesPerPlayer = std::clamp(std::stoi(s.args.get("bases", "4")), 2, 8);
+        m.rush = std::clamp(std::stoi(s.args.get("rush", "1")), 0, 2);
+        m.openness = std::clamp(std::stoi(s.args.get("openness", "1")), 0, 2);
+        m.height = std::clamp(std::stoi(s.args.get("height", "1")), 0, 2);
+        m.water = std::clamp(std::stoi(s.args.get("water", "0")), 0, 2);
+        m.doodads = std::clamp(std::stoi(s.args.get("doodads", "2")), 0, 3);
+        m.symmetry = meleeSymmetries(m.players).front();
+        for (MeleeSymmetry k : meleeSymmetries(m.players))
+            if (lower(s.args.get("symmetry")) == lower(meleeSymmetryName(k))) m.symmetry = k;
+        uint32_t seed = 12345;
+        MeleePins pins;
+        if (!parseMeleeSeedCode(s.args.get("generate", "12345"), seed, pins)) fail("--generate takes a seed (a number) or a seed code");
+        MeleeResult r;
+        if (!generateMelee(ed, m, seed, pins, r, err)) fail(err);
+        generated = Obj()
+                        .add("seed", meleeSeedCode(seed, pins))
+                        .add("ok", r.ok)
+                        .add("problem", r.problem)
+                        .add("try", r.tries)
+                        .add("rush_tiles", r.rushTiles)
+                        .add("natural_tiles", r.naturalTiles)
+                        .add("bases", r.bases)
+                        .add("ramps", r.ramps)
+                        .add("ramps_missed", r.rampsMissed)
+                        .add("ground_areas", r.groundAreas)
+                        .add("largest_area", double(r.largestArea))
+                        .add("water", double(r.water))
+                        .add("high", double(r.high))
+                        .add("ms", r.ms);
     } else if (!ed.newMap(uint16_t(size[0]), uint16_t(size[1]), era, terrain, err)) {
         fail(err);
     }
     if (!ed.save(path, err)) fail(err);
-    return Obj().add("map", ustr(path)).add("summary", summary(ed));
+    Obj out;
+    out.add("map", ustr(path)).add("summary", summary(ed));
+    if (s.args.has("generate")) out.add("generated", generated);
+    return out;
 }
 
 Json cmdStatus(Session& s) {
@@ -1753,6 +1782,8 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
 
   stardraft-cli new <map> [--size w,h] [--tileset name] [--terrain name] [--force]
                                             a new map file (default 128x128 badlands, the first terrain)
+  stardraft-cli new <map> --generate <seed> [--players 2-8] [--bases n] [--rush|--openness|--height 0-2] [--water 0-2]
+                       [--doodads 0-3] [--symmetry name] [--size n]   a generated Melee map (JSON: its numbers)
   stardraft-cli open <map>                  make the working folder <map>.work (the map file does not change)
   stardraft-cli status <map>                the working folder: change number, undo and redo steps, history
   stardraft-cli get <map> [part...]         JSON: summary (default), units, doodads, sprites, locations, players,
