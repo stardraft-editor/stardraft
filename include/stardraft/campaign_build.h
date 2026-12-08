@@ -52,8 +52,9 @@ bool campaignCarried(const GameData& data, const Campaign& c, std::vector<std::v
 std::string campaignVariantName(const Campaign& c, const CampaignVariant& v);
 
 // Builds the campaign into its output folder for its target, or only the copy `only` (then only the checks of its map).
-// False with `error` when a map does not open, a map needs more than Campaign::kMaxVariants copies, a check stops the
-// build (report.errors; no file is written), or a file cannot be written.
+// False with `error` when a map does not open, a map needs more than Campaign::kMaxVariants copies, a decision has fewer
+// than 2 or more than Campaign::kMaxOutcomes outcomes, two decisions have one counter, two files of the build have one
+// name, a check stops the build (report.errors; no file is written), or a file cannot be written.
 bool buildCampaign(const GameData& data, const Campaign& c, CampaignBuildReport& report, std::string& error,
                    const CampaignVariant* only = nullptr);
 

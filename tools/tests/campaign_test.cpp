@@ -245,7 +245,7 @@ int main(int argc, char** argv) {
         return std::vector<ClassicTrigger>{trigger({outcomeIs(weapon, 1), outcomeIs(ally, 3), baseCond}, {say(s, "x")})};
     });
     CampaignBuildReport over;
-    check(!buildCampaign(data, big, over, err) && err.find("needs 18 variants") != std::string::npos, "more than 8 copies of a map: the build stops");
+    check(!buildCampaign(data, big, over, err) && err.find("needs 18 copies") != std::string::npos, "more than 8 copies of a map: the build stops");
     std::printf("      (%s)\n", err.c_str());
     check(c.nextMap("", letters) == -1 && c.nextMap(".scx", letters) == -1 && c.nextMap("_", letters) == -1, "an empty next map text names no map");
 
@@ -315,8 +315,8 @@ int main(int argc, char** argv) {
           "B with a Remastered color and a random color");
     Campaign colors = fresh("out-colors");
     CampaignBuildReport rcol;
-    check(!buildCampaign(data, colors, rcol, err) && hasMessage(rcol.errors, "B: Player 1 has the color") && rcol.errors.size() == 1 &&
-              hasMessage(rcol.warnings, "B: Player 2 has a random") && rcol.written.empty() && !fs::exists(colors.outputFolder() / "A.scx"),
+    check(!buildCampaign(data, colors, rcol, err) && hasMessage(rcol.errors, "Player 1 in B has the color") && rcol.errors.size() == 1 &&
+              hasMessage(rcol.warnings, "Player 2 in B has a random") && rcol.written.empty() && !fs::exists(colors.outputFolder() / "A.scx"),
           "Classic: a color of 12 or more stops the build (no file); a random color is a warning");
     show(rcol);
     colors.target = CampaignTarget::Remastered;
@@ -332,7 +332,7 @@ int main(int argc, char** argv) {
           "B with 80000 bytes of text");
     Campaign big2 = fresh("out-strings");
     CampaignBuildReport rs;
-    check(!buildCampaign(data, big2, rs, err) && hasMessage(rs.errors, "B.scx: the strings need") && rs.written.empty(), "Classic: strings past 65535 bytes stop the build");
+    check(!buildCampaign(data, big2, rs, err) && hasMessage(rs.errors, "B.scx needs more than 65535 bytes of strings") && rs.written.empty(), "Classic: strings past 65535 bytes stop the build");
     show(rs);
     big2.target = CampaignTarget::Remastered;
     CampaignBuildReport rs2;
@@ -352,7 +352,7 @@ int main(int argc, char** argv) {
         bad.target = target;
         CampaignBuildReport rb;
         const bool built = buildCampaign(data, bad, rb, err);
-        check(!built && hasMessage(rb.errors, "A: the next map \"Nowhere.scx\" is not a map of the campaign") &&
+        check(!built && hasMessage(rb.errors, "In A, the next map \"Nowhere.scx\" is not a map of the campaign") &&
                   hasMessage(rb.errors, "A has EUD conditions or actions") && rb.errors.size() == 2 && !fs::exists(bad.outputFolder() / "A.scx") &&
                   err == "2 problems stop the build",
               (std::string(tn) + ": a next map outside the campaign and EUD stop the build").c_str());
@@ -376,10 +376,39 @@ int main(int argc, char** argv) {
     for (const CampaignTarget target : {CampaignTarget::Remastered, CampaignTarget::Classic}) {
         l.target = target;
         CampaignBuildReport rl;
-        check(!buildCampaign(data, l, rl, err) && hasMessage(rl.errors, "\"The second mission of Long_B.scx\" has 32 characters") && rl.written.empty(),
+        check(!buildCampaign(data, l, rl, err) && hasMessage(rl.errors, "\"The second mission of Long_B.scx\" has 32 bytes") && rl.written.empty(),
               target == CampaignTarget::Classic ? "Classic: a next map name of 32 characters stops the build" : "Remastered: a next map name of 32 characters stops the build");
         show(rl);
     }
+
+    // A map named as a copy of another map ("M2_A" and copy A of "M2"): the build stops before it writes.
+    const fs::path ndir = fs::path(argv[2]) / "Names";
+    Campaign n;
+    check(n.create(ndir, "Names", err), "a fourth campaign");
+    const fs::path n1 = ndir / "source" / "M1.scx", n2 = ndir / "source" / "M2.scx", n3 = ndir / "source" / "M2_A.scx";
+    n.add(n1), n.add(n2), n.add(n3);
+    check(n.addDecision("Path", n1, {"Left", "Right"}, err), "a decision in M1");
+    const CampaignDecision path = n.decisions[0];
+    check(makeMap(data, n1, [&](StringTable& s) { return std::vector<ClassicTrigger>{trigger({makeClassicCondition(22)}, {nextMap(s, "M2_B.scx")})}; }) &&
+              makeMap(data, n2, [&](StringTable& s) { return std::vector<ClassicTrigger>{trigger({outcomeIs(path, 1)}, {nextMap(s, "M2_A.scx")})}; }) &&
+              makeMap(data, n3, [&](StringTable& s) { return std::vector<ClassicTrigger>{trigger({makeClassicCondition(22)}, {say(s, "end")})}; }),
+          "M1, M2 and M2_A");
+    CampaignBuildReport rn;
+    check(!buildCampaign(data, n, rn, err) && err.find("Two files of the build are named \"M2_A.scx\"") != std::string::npos &&
+              !fs::exists(ndir / "output" / "M1.scx"),
+          "a map named as another map's copy: the build stops");
+    std::printf("      (%s)\n", err.c_str());
+
+    // Decisions from a hand-edited file: one outcome, or two decisions on one counter.
+    Campaign h = n;
+    h.maps.pop_back();
+    h.decisions[0].outcomes = {"Only"};
+    CampaignBuildReport rh;
+    check(!checkCampaign(data, h, rh, err) && err.find("has 1 outcome.") != std::string::npos, "a decision with 1 outcome: the check stops");
+    h.decisions[0].outcomes = {"Left", "Right"};
+    h.decisions.push_back(h.decisions[0]);
+    h.decisions[1].name = "Copy";
+    check(!checkCampaign(data, h, rh, err) && err.find("use the same counter") != std::string::npos, "two decisions on one counter: the check stops");
 
     std::printf("%s: %d failed\n", gFailed ? "FAILED" : "passed", gFailed);
     return gFailed ? 1 : 0;

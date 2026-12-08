@@ -192,14 +192,14 @@ Bytes makeVariant(const Campaign& c, const Plan& p, const CampaignVariant& v, Ca
                     const size_t li = size_t(at - mine.begin());
                     const int o = li < letters.size() ? letters[li] - 'A' : -1;
                     if (o < 0 || o >= int(c.decisions[size_t(d)].outcomes.size())) {
-                        addOnce(report.warnings, label + ": the next map \"" + text + "\" gives no outcome of \"" + c.decisions[size_t(d)].name + "\"");
+                        addOnce(report.warnings, "In " + label + ", the next map \"" + text + "\" gives no outcome of \"" + c.decisions[size_t(d)].name + "\"");
                         continue;
                     }
                     target.outcomes[size_t(d)] = o;
                 } else if (size_t(d) < v.outcomes.size() && v.outcomes[size_t(d)] >= 0) {
                     target.outcomes[size_t(d)] = v.outcomes[size_t(d)];
                 } else {  // (the next map reads a decision that is set after this map)
-                    addOnce(report.warnings, label + ": the next map \"" + text + "\" reads \"" + c.decisions[size_t(d)].name +
+                    addOnce(report.warnings, "In " + label + ", the next map \"" + text + "\" reads \"" + c.decisions[size_t(d)].name +
                                                  "\", which is not set before it");
                 }
             }
@@ -207,16 +207,15 @@ Bytes makeVariant(const Campaign& c, const Plan& p, const CampaignVariant& v, Ca
                                             [&](int d) { return target.outcomes[size_t(d)] < 0; });
             const std::string name = whole ? campaignVariantName(c, target) : text;  // (not whole: a warning above; the text stays)
             if (name.size() > Campaign::kMaxNextName)
-                addOnce(report.errors, label + ": the next map name \"" + name + "\" has " + std::to_string(name.size()) +
-                                           " characters. The game reads at most " + std::to_string(Campaign::kMaxNextName));
+                addOnce(report.errors, "In " + label + ", the next map name \"" + name + "\" has " + std::to_string(name.size()) +
+                                           " bytes. The game reads at most " + std::to_string(Campaign::kMaxNextName) + " bytes");
             if (name != text) a.text = classicStringId(strings, name);
         }
     if (!p.carried[k].empty()) t.triggers.insert(t.triggers.begin(), firstTrigger(c, v));
     if (c.target == CampaignTarget::Classic) {
         strings.setExtended(false);
         if (strings.strBytes() > kStrMax) {
-            addOnce(report.errors, label + ": the strings need " + std::to_string(strings.strBytes()) +
-                                       " bytes. The 1.16.1 game reads at most 65535. Make the texts shorter");
+            addOnce(report.errors, label + " needs more than 65535 bytes of strings in STR. The 1.16.1 game reads no more. Make the texts shorter");
             return {};
         }
         classicVersion(chk);
@@ -239,7 +238,7 @@ void checkSource(const Campaign& c, const Plan& p, size_t k, CampaignBuildReport
             eud |= classicEud(a);
             std::string letters;
             if (a.type == kNextScenarioAction && c.nextMap(strings.get(a.text), letters) < 0)
-                addOnce(report.errors, label + ": the next map \"" + strings.get(a.text) + "\" is not a map of the campaign");
+                addOnce(report.errors, "In " + label + ", the next map \"" + strings.get(a.text) + "\" is not a map of the campaign");
         }
     }
     if (eud) addOnce(report.errors, label + " has EUD conditions or actions. The game does not go on to the next map after an EUD map");
@@ -252,7 +251,7 @@ void checkSource(const Campaign& c, const Plan& p, size_t k, CampaignBuildReport
     if (const Section* crgb = src.chk.find("CRGB"); crgb && crgb->data.size() >= 32)
         for (int pl = 0; pl < 8; ++pl) {
             const uint8_t kind = crgb->data[24 + size_t(pl)], id = crgb->data[3 * size_t(pl) + 2];
-            const std::string who = label + ": Player " + std::to_string(pl + 1);
+            const std::string who = "Player " + std::to_string(pl + 1) + " in " + label;
             if (kind == 3 && id >= kClassicColors && id < Editor::kColorIds) {
                 addOnce(report.errors, who + " has the color " + Editor::colorIdName(id) + ". Only Remastered has this color");
             } else if (kind != 3) {  // (the 1.16.1 game reads COLR only)
@@ -263,7 +262,7 @@ void checkSource(const Campaign& c, const Plan& p, size_t k, CampaignBuildReport
         }
     for (const ArchiveFile& f : src.files)
         if (f.data.size() >= 4 && std::equal(f.data.begin(), f.data.begin() + 4, "OggS"))
-            addOnce(report.warnings, label + ": the sound " + f.name + " is Ogg Vorbis. The 1.16.1 game plays only WAV sounds");
+            addOnce(report.warnings, "The sound " + f.name + " in " + label + " is Ogg Vorbis. The 1.16.1 game plays only WAV sounds");
 }
 
 // The checker messages of the whole campaign.
@@ -304,15 +303,35 @@ void check(const Campaign& c, const Plan& p, CampaignBuildReport& report) {
 // The plan and the limit of copies: false with `error` when the build cannot start.
 bool prepare(const GameData& data, const Campaign& c, Plan& p, std::string& error) {
     if (c.maps.empty()) return error = "The campaign has no maps", false;
+    // (a campaign.json from another program or edited by hand: addDecision does not let these in)
+    for (size_t d = 0; d < c.decisions.size(); ++d) {
+        const CampaignDecision& dec = c.decisions[d];
+        if (dec.outcomes.size() < 2 || dec.outcomes.size() > size_t(Campaign::kMaxOutcomes))
+            return error = "The decision \"" + dec.name + "\" has " + std::to_string(dec.outcomes.size()) + (dec.outcomes.size() == 1 ? " outcome" : " outcomes") + ". A decision has 2 to " +
+                           std::to_string(Campaign::kMaxOutcomes),
+                   false;
+        for (size_t e = 0; e < d; ++e)
+            if (c.decisions[e].unit == dec.unit && c.decisions[e].player == dec.player)
+                return error = "The decisions \"" + c.decisions[e].name + "\" and \"" + dec.name + "\" use the same counter. Give each its own counter", false;
+    }
     if (!makePlan(data, c, p, error)) return false;
     for (size_t k = 0; k < c.maps.size(); ++k) {
         size_t n = 1;
         for (int d : p.carried[k]) n *= c.decisions[size_t(d)].outcomes.size();
         if (n > size_t(Campaign::kMaxVariants))
-            return error = mapLabel(c, k) + " needs " + std::to_string(n) + " variants. A map has at most " +
+            return error = mapLabel(c, k) + " needs " + std::to_string(n) + " copies. A map has at most " +
                            std::to_string(Campaign::kMaxVariants) + ". Read fewer decisions in this map or the maps after it",
                    false;
     }
+    // Each file of the build has its own name: a copy's name must not be another map's ("M2_A.scx" as a map and as
+    // copy A of M2), else one file replaces the other and a next map name is not clear.
+    std::set<std::string> names;
+    for (size_t k = 0; k < c.maps.size(); ++k)
+        for (const CampaignVariant& v : variantsOf(c, p, k)) {
+            const std::string name = campaignVariantName(c, v);
+            if (!names.insert(lower(utf8(fs::u8path(name).stem()))).second)  // (by the name without its extension, as nextMap)
+                return error = "Two files of the build are named \"" + name + "\". Give each map its own name", false;
+        }
     return true;
 }
 

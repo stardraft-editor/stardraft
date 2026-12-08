@@ -239,7 +239,9 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   lists the results of the last check or build: first the problems that stop the build, then the warnings. A changed
   campaign clears the list.
 - PRJ-111: A map needs at most 8 copies; a map that needs more stops the build with the count. A map that does not open
-  stops the check and the build with its name.
+  stops the check and the build with its name. These also stop them: a decision with fewer than 2 or more than 8
+  outcomes, two decisions on one counter (a hand-edited `campaign.json`), and two files of the build with the same
+  name without the extension (a map named as a copy of another map, such as `M2_A` and copy A of `M2`).
 - PRJ-112: Campaigns are for StarCraft maps only: there is no Cosmonarchy BW target (no manifest, no bank variables), and
   a decision's counter is never a unit type of a mod.
 
