@@ -425,7 +425,8 @@ A collaborative session has a part at the right of the status bar, green while o
 
 SHL-118: The Log shows each status message and each build output line with its time, newest last. A message equal to the
 one before is not added again, but an error always is. The Log opens by itself on an error and counts the errors in its
-bar. At 400 000 characters the newest half stays.
+bar. At 400 000 characters the newest half stays. A fact for reports (the graphics driver and video card at the start)
+goes only into the open Log, not onto its bar.
 
 SHL-119: A click on the Log's bar opens or closes the Log. View > Log is Ctrl+M (not on macOS). The top edge of the open
 Log changes its height.

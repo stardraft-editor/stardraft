@@ -1125,7 +1125,8 @@ int main(int argc, char** argv) {
         if (logArg) gLogPane.setExpanded(true);
         if (!gDataOk) setMessage(widen(gDataError));
         std::printf("stardraft_editor: GPU %s, %s\n", renderer.driver(), gDataOk ? "game data" : gDataError.c_str());
-        shellLogLine(L"Graphics: " + sdlGraphicsInUse());  // (a report's Log says which driver and video card)
+        // (a report's Log says which driver and video card; not on the Log's bar: Program options shows it)
+        sdlLogQuiet(L"Graphics: " + sdlGraphicsInUse());
         // --check: one list for all the checks. Each part of the program takes its own values (false: not its value);
         // a value that no part takes is WRONG. (A new check: one more "||" here, not one more --check option.) The
         // window's, the menu bar's and the Dock's lines come after the snapshot (hasCheck).
