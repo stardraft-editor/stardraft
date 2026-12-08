@@ -3952,3 +3952,22 @@ Join Discord	加入 Discord
 Open the StarDraft website	打开 StarDraft 网站
 Join the StarDraft Discord server: news, help and feedback	加入 StarDraft 的 Discord 服务器：新闻、帮助和反馈
 What did you do before the crash? (optional)	崩溃前您做了什么？（可选）
+Pathing problems	寻路问题
+Pathing &problems	寻路问题(&P)
+All unit sizes	所有单位尺寸
+Show low-risk nodes	显示低风险节点
+Pathing node of region %d. Units that do not fit: %ls.	区域 %d 的寻路节点。放不下的单位：%ls。
+Pathing node of region %d: %ls fits, but larger units do not	区域 %d 的寻路节点：%ls 放得下，但更大的单位放不下
+Pathing node of region %d is not on the walkable ground of its region. Units can get stuck here.	区域 %d 的寻路节点不在其区域的可行走地面上。单位可能会卡在这里。
+Pathing node of region %d: %ls does not fit (1 unwalkable minitile in its box).	区域 %d 的寻路节点：%ls 放不下（其碰撞框内有 1 个不可行走的小格）。
+Pathing node of region %d: %ls does not fit (%d unwalkable minitiles in its box).	区域 %d 的寻路节点：%ls 放不下（其碰撞框内有 %d 个不可行走的小格）。
+It does not fit within %d pixels.	在 %d 像素内都放不下。
+It fits less than 8 pixels away.	在不到 8 像素外放得下。
+It fits %d pixels away.	在 %d 像素外放得下。
+Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	寻路问题显示单位放不下的寻路节点。单位可能会卡在红色节点处。
+Pathing problems are hidden (View > Overlays)	寻路问题已隐藏（视图 > 叠加层）
+Pathing problems for %ls	%ls 的寻路问题
+Select the &tiles at this pathing node	选择此寻路节点的图块(&T)
+Selected 1 tile at the pathing node of region %d	已选择区域 %d 寻路节点处的 1 个图块
+Selected %d tiles at the pathing node of region %d	已选择 %d 个图块（区域 %d 的寻路节点处）
+The pathing node is not there now: the map changed	寻路节点已不在那里：地图已更改

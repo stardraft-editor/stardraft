@@ -3952,3 +3952,22 @@ Join Discord	Discord beitreten
 Open the StarDraft website	StarDraft-Website öffnen
 Join the StarDraft Discord server: news, help and feedback	Dem StarDraft-Discord-Server beitreten: Neuigkeiten, Hilfe und Feedback
 What did you do before the crash? (optional)	Was haben Sie vor dem Absturz getan? (optional)
+Pathing problems	Wegfindungsprobleme
+Pathing &problems	Wegfindungs&probleme
+All unit sizes	Alle Einheitengrößen
+Show low-risk nodes	Knoten mit geringem Risiko zeigen
+Pathing node of region %d. Units that do not fit: %ls.	Wegfindungsknoten von Region %d. Einheiten, die nicht passen: %ls.
+Pathing node of region %d: %ls fits, but larger units do not	Wegfindungsknoten von Region %d: %ls passt, größere Einheiten nicht
+Pathing node of region %d is not on the walkable ground of its region. Units can get stuck here.	Der Wegfindungsknoten von Region %d liegt nicht auf dem begehbaren Boden seiner Region. Einheiten können hier hängen bleiben.
+Pathing node of region %d: %ls does not fit (1 unwalkable minitile in its box).	Wegfindungsknoten von Region %d: %ls passt nicht (1 nicht begehbares Minifeld in der Box).
+Pathing node of region %d: %ls does not fit (%d unwalkable minitiles in its box).	Wegfindungsknoten von Region %d: %ls passt nicht (%d nicht begehbare Minifelder in der Box).
+It does not fit within %d pixels.	Sie passt in %d Pixeln Umkreis nirgends.
+It fits less than 8 pixels away.	Sie passt weniger als 8 Pixel entfernt.
+It fits %d pixels away.	Sie passt %d Pixel entfernt.
+Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	Wegfindungsprobleme zeigen die Wegfindungsknoten, an denen die Einheit nicht passt. An einem roten Knoten können Einheiten hängen bleiben.
+Pathing problems are hidden (View > Overlays)	Wegfindungsprobleme sind ausgeblendet (Ansicht > Überlagerungen)
+Pathing problems for %ls	Wegfindungsprobleme für %ls
+Select the &tiles at this pathing node	&Felder an diesem Wegfindungsknoten auswählen
+Selected 1 tile at the pathing node of region %d	1 Feld am Wegfindungsknoten von Region %d ausgewählt
+Selected %d tiles at the pathing node of region %d	%d Felder am Wegfindungsknoten von Region %d ausgewählt
+The pathing node is not there now: the map changed	Der Wegfindungsknoten ist nicht mehr da: die Karte hat sich geändert

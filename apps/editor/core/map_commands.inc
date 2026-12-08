@@ -39,6 +39,8 @@ void addCommand(int nativeId, const char* id, const wchar_t* label, const char* 
 
 // View > Overlays > Pathing and Scenario > Check pathing (core/pathing_layer.inc).
 bool pathingLayerOn();
+bool pathingProblemsOn();
+void pathingProblemsToggle();
 bool pathingLayerAreas();
 void pathingLayerToggle();
 void pathingLayerMode(bool areas);
@@ -441,7 +443,12 @@ void registerMapCommands() {
         if (pathingLayerOn() && pathingLayerAreas()) pathingLayerToggle();
         else pathingLayerMode(true);
     }, [] { return pathingLayerOn() && pathingLayerAreas(); });
-    // View > Overlays > Turn off all overlays: the town areas, the fog of war, the pathing, the terrain flags and the ranges.
+    // View > Overlays > Pathing > Pathing problems: the pathing nodes where a unit's box does not fit (on or off, with
+    // the regions or the connected areas or alone).
+    addCommand(ID_PATHING_PROBLEMS, "view.pathing.problems", L"Pathing &problems", "View/Pathing", L"", [] { pathingProblemsToggle(); },
+               [] { return pathingProblemsOn(); });
+    // View > Overlays > Turn off all overlays: the town areas, the fog of war, the pathing (and its problems), the terrain flags
+    // and the ranges.
     addCommand(ID_RESOURCE_ZONES, "view.resourceDepot", L"Invalid resource &depot", "View/Resource distance", L"", [] { resourceZonesToggle(0); }, [] { return gResourceZones[0]; });
     addCommand(ID_RESOURCE_ZONES + 1, "view.resourceNode", L"Invalid resource &node", "View/Resource distance", L"", [] { resourceZonesToggle(1); }, [] { return gResourceZones[1]; });
     addCommand(ID_VIEW_PSI_POWER, "view.psiPower", L"P&si power", "View/Psi power", L"", [] { psiPowerToggle(); }, [] { return gPsiPower; });
@@ -454,6 +461,7 @@ void registerMapCommands() {
         if (gPsiPower) psiPowerToggle();
         if (gUnitHitboxes) unitHitboxesToggle();
         if (pathingLayerOn()) pathingLayerToggle();
+        if (pathingProblemsOn()) pathingProblemsToggle();
         if (terrainFlagsView() != TerrainFlagsView(0)) terrainFlagsSet(terrainFlagsView());  // (the view again: off)
         gRangeKinds = 0;
         setMessage(L"Hid all overlays");
@@ -588,6 +596,6 @@ void registerMapCommands() {
 // An overlay of View > Overlays is on: the tool bar's Overlays eye has a dot then, so that a map that looks wrong (all dark
 // under the fog of war, in colors) shows why, and the eye opens the card that turns it off.
 bool anyOverlayOn() {
-    return gPath.towns || gShowFog || gResourceZones[0] || gResourceZones[1] || gPsiPower || gUnitHitboxes || pathingLayerOn() ||
+    return gPath.towns || gShowFog || gResourceZones[0] || gResourceZones[1] || gPsiPower || gUnitHitboxes || pathingLayerOn() || pathingProblemsOn() ||
            terrainFlagsView() != TerrainFlagsView(0) || gRangeKinds != 0;
 }

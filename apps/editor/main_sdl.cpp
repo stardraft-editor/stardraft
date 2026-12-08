@@ -613,7 +613,7 @@ int sdlFrameClockOwn() {
     if (gState.dirty || gState.drag != Drag::None || gSprayOn || simBarShown() || gLoading.on || gBuilding) return 0;
     if (gRoot && gRoot->map.panning) return 0;
     const bool mapShown = gRoot && gWorkspace == Workspace::Map && gState.ed && gState.ed->isOpen();
-    if (mapShown && ((gRenderer && gRenderer->stats().imagesPending > 0) || pathOverlayBusy() || (pathingLayerOn() && gPathing.job.valid())))
+    if (mapShown && ((gRenderer && gRenderer->stats().imagesPending > 0) || pathOverlayBusy() || (pathingAnyOn() && gPathing.job.valid())))
         return 0;
     if (gSdlPreview.stream && SDL_GetTicks() - gSdlPreview.started < gSdlPreview.ms + 500) return 0;  // (its button: Stop, then Play)
     if ((gSdlSfx.stream && !gSdlSfx.paused && gWorkspace == Workspace::Data) || gSdlDataMoving) return 0;  // (a sound's bar)

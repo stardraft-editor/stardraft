@@ -3980,3 +3980,22 @@ Join Discord	Discord 참여
 Open the StarDraft website	StarDraft 웹사이트 열기
 Join the StarDraft Discord server: news, help and feedback	StarDraft Discord 서버에 참여하세요: 소식, 도움말, 피드백
 What did you do before the crash? (optional)	충돌 전에 무엇을 했나요? (선택 사항)
+Pathing problems	경로 문제
+Pathing &problems	경로 문제(&P)
+All unit sizes	모든 유닛 크기
+Show low-risk nodes	위험이 낮은 노드 표시
+Pathing node of region %d. Units that do not fit: %ls.	지역 %d의 경로 노드. 맞지 않는 유닛: %ls.
+Pathing node of region %d: %ls fits, but larger units do not	지역 %d의 경로 노드: %ls은(는) 맞지만 더 큰 유닛은 맞지 않음
+Pathing node of region %d is not on the walkable ground of its region. Units can get stuck here.	지역 %d의 경로 노드가 그 지역의 걸을 수 있는 땅 위에 없습니다. 유닛이 여기서 갇힐 수 있습니다.
+Pathing node of region %d: %ls does not fit (1 unwalkable minitile in its box).	지역 %d의 경로 노드: %ls이(가) 맞지 않음 (상자 안에 걸을 수 없는 미니타일 1개).
+Pathing node of region %d: %ls does not fit (%d unwalkable minitiles in its box).	지역 %d의 경로 노드: %ls이(가) 맞지 않음 (상자 안에 걸을 수 없는 미니타일 %d개).
+It does not fit within %d pixels.	%d 픽셀 이내에는 맞는 곳이 없습니다.
+It fits less than 8 pixels away.	8 픽셀 미만 떨어진 곳에 맞습니다.
+It fits %d pixels away.	%d 픽셀 떨어진 곳에 맞습니다.
+Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	경로 문제는 유닛이 맞지 않는 경로 노드를 표시합니다. 빨간 노드에서 유닛이 갇힐 수 있습니다.
+Pathing problems are hidden (View > Overlays)	경로 문제가 숨겨짐 (보기 > 오버레이)
+Pathing problems for %ls	%ls의 경로 문제
+Select the &tiles at this pathing node	이 경로 노드의 타일 선택(&T)
+Selected 1 tile at the pathing node of region %d	지역 %d의 경로 노드에서 타일 1개를 선택함
+Selected %d tiles at the pathing node of region %d	타일 %d개를 지역 %d의 경로 노드에서 선택함
+The pathing node is not there now: the map changed	경로 노드가 이제 없습니다: 맵이 바뀌었습니다

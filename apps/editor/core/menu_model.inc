@@ -73,8 +73,8 @@ std::vector<std::pair<int, std::wstring>> railMenuItems();  // (core/views_rail.
 
 // The two-key shortcuts of the menu items that have no key of their own (sdl_menus.inc: the first key, then the
 // second: always one letter or digit, with no Shift), by the item's menu path in English: Ctrl+K the View menu's (but
-// View > Modes and View > Floating palettes: Ctrl+Shift+L), Ctrl+J the Options menu's, Ctrl+Shift+K the others' (File,
-// Tools, Help).
+// View > Modes and View > Floating palettes: Ctrl+Shift+L; Ctrl+K has no letter or digit left, so new View items take
+// Ctrl+Shift+L too), Ctrl+J the Options menu's, Ctrl+Shift+K the others' (File, Tools, Help).
 void assignMenuSequences(MenuModel& items, const std::wstring& path = {}) {
     static const std::map<std::wstring, std::wstring> kKeys = {
         {L"File/Project/Open project", L"Ctrl+Shift+K, O"},
@@ -101,6 +101,7 @@ void assignMenuSequences(MenuModel& items, const std::wstring& path = {}) {
         {L"View/Overlays/Town areas", L"Ctrl+K, T"},
         {L"View/Overlays/Pathing/Regions", L"Ctrl+K, P"},
         {L"View/Overlays/Pathing/Connected areas", L"Ctrl+K, A"},
+        {L"View/Overlays/Pathing/Pathing problems", L"Ctrl+Shift+L, V"},
         {L"View/Overlays/Walkable ground", L"Ctrl+K, W"},
         {L"View/Overlays/Ground height", L"Ctrl+K, H"},
         {L"View/Overlays/Ground that blocks the line of sight", L"Ctrl+K, B"},

@@ -1,6 +1,6 @@
 # Research: the Pathing problems overlay (1.0)
 
-Status: research, 2026-12-08. No code is changed. Nothing here is tested in a game. "Verified" means: seen in this
+Status: research, 2026-12-08; Phase 1 is built (section 9). Phase 0 is not done (section 10). Nothing here is tested in a game. "Verified" means: seen in this
 repository's code, measured with this repository's library, or read on a primary page. "Unverified" means: a forum
 report, a search-result summary, a third-party reimplementation, or a conclusion of this report.
 
@@ -352,3 +352,59 @@ Two small costs to watch:
    that a player can build, at most 6.)
 6. The Roadmap: Now post asks for "automatic correction". Is "Find a fix" with a preview (Phase 3) enough, or does the
    owner want "Fix all" in the editor in 1.0?
+
+## 9. Phase 1 as built (2026-12-08)
+
+- Library: `checkPathingNodes`, `pathingNodeGrade`, `pathingUnitBoxes` (`include/stardraft/pathing_regions.h`,
+  `src/pathing_nodes.cpp`). The search for the nearest fit tries each pixel of each minitile (8 px steps alone miss
+  the Dragoon's 1 px offset). Spec: OBJ-96 to OBJ-99.
+- Measured with `pathing_regions_test` on 141 maps of a Remastered install (all 15 unit boxes of units.dat at once):
+  the nodes take at most 5.9 ms on a map; 54246 walkable nodes; the Zerg Ultralisk does not fit at 5381 (9.9%):
+  3410 High, 1971 Low. The map's outside does not block a box (the game keeps units on the map); with it as
+  unwalkable, nodes at the map's edges were red with no unwalkable minitile in the box.
+- The boxes that cover the whole center tile (SCV, Probe, Drone, Hydralisk, High Templar, Broodling: the box reaches
+  pixel 5 to 27 of the tile) all fail at the same 3127 nodes: walkable tiles (more than 12 walkable minitiles) with
+  1 to 3 unwalkable minitiles. All of them are High (the box fits 1 step away). Phase 0 says if these are real.
+- The path overlay's Large size (5 cells, `pathing.h`) is correct: 5 minitiles is the smallest square that the
+  Ultralisk's 38 x 32 box fits in. Only its comment changed; `pathing_regions_test` checks the three sizes against
+  units.dat.
+
+## 10. Phase 0: the steps in the game
+
+Not done. They need StarCraft: Remastered and move the mouse; run them only when the owner says so.
+
+**(b) The vortex.** One map, three places, about 15 minutes.
+
+1. In StarDraft 2, open `(4)Lost Civilization.scm` of the install. Turn on View > Overlays > Pathing > Pathing
+   problems (Ctrl+Shift+L, V). Unit size: Zerg Ultralisk. Zoom in (a minitile 3 screen pixels or more).
+2. Put the mouse on a red node near the middle of the map. Write down its region and its pixel (the status bar
+   gives the region; the box's middle is the node; the status bar's place gives the pixel). This is place A.
+3. Find a node with no mark in open ground: place B (the control). Turn on Pathing regions (Ctrl+K, P) to see its
+   node: the green lines meet at it.
+4. Options > Units: Place anywhere (Ctrl+J, A) and Can be on top of others (Ctrl+J, T).
+5. Units mode, Player 1, Zerg Ultralisk. Place 6 Ultralisks on the node pixel of place A (one click each, at the same
+   place). Do the same at place B.
+6. Scenario > Players: Player 1 and Player 2 Human; no other players. Save as `vortex-test.scx` in the game's maps
+   folder.
+7. In the game: Single player, Custom game, `vortex-test.scx`, Use map settings. Do not give orders.
+8. Look at each place for 60 seconds (a screenshot each 10 seconds):
+   - Expected at B: the Ultralisks move apart and stop in less than 10 seconds.
+   - Expected at A (the vortex): the Ultralisks do not stop; they keep moving in a small loop near the node. A
+     Zergling that walks near them (order one there) goes into the loop too.
+9. The fix: in StarDraft, right-click the node of place A, Select the tiles at this pathing node, and change those
+   tiles to a variation whose blocking minitiles are walkable (Variations side bar). The red mark goes. Save, and do
+   steps 7 and 8 again: A now acts as B.
+
+Result: a line here ("the vortex is seen at A / is not seen") and, when it is seen, a spec rule.
+
+**(a) The node's pixel.** Do it at place A of (b), with 1 Zergling and 1 Ultralisk.
+
+1. Place one Zerg Ultralisk at the node pixel of place A, and one Zergling 64 pixels away from it.
+2. In the game, order the Zergling to move onto the Ultralisk's place (it collides and decollides).
+3. Pause the game (F10, Pause) when the Zergling stops. Take a screenshot at 100% (no zoom).
+4. In the screenshot, measure the Zergling's center against the tile grid (the terrain tiles' edges are visible).
+   Expected: the Zergling stops at a pixel near the node (tile middle: tile * 32 + 16), less than 8 pixels from it.
+   A stop near another point of the region (for example the middle of its tiles) says that the game moves the node.
+
+If BWAPI is at hand, its region dump (`Region::getCenter` for each region) gives the pixels directly; compare them
+with the nodes of `checkPathingNodes` on the same map. Reading its output copies no engine code (TRD-12).

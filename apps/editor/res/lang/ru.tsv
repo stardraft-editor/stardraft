@@ -3952,3 +3952,22 @@ Join Discord	Присоединиться к Discord
 Open the StarDraft website	Открыть сайт StarDraft
 Join the StarDraft Discord server: news, help and feedback	Присоединиться к серверу StarDraft в Discord: новости, помощь и отзывы
 What did you do before the crash? (optional)	Что вы делали перед сбоем? (необязательно)
+Pathing problems	Проблемы поиска пути
+Pathing &problems	&Проблемы поиска пути
+All unit sizes	Все размеры юнитов
+Show low-risk nodes	Показать узлы с низким риском
+Pathing node of region %d. Units that do not fit: %ls.	Узел пути региона %d. Юниты, которые не помещаются: %ls.
+Pathing node of region %d: %ls fits, but larger units do not	Узел пути региона %d: %ls помещается, а более крупные юниты нет
+Pathing node of region %d is not on the walkable ground of its region. Units can get stuck here.	Узел пути региона %d не на проходимой земле своего региона. Юниты могут здесь застрять.
+Pathing node of region %d: %ls does not fit (1 unwalkable minitile in its box).	Узел пути региона %d: %ls не помещается (1 непроходимый минитайл в его рамке).
+Pathing node of region %d: %ls does not fit (%d unwalkable minitiles in its box).	Узел пути региона %d: %ls не помещается (непроходимых минитайлов в его рамке: %d).
+It does not fit within %d pixels.	В пределах %d пикселей она нигде не помещается.
+It fits less than 8 pixels away.	Она помещается ближе чем в 8 пикселях.
+It fits %d pixels away.	Она помещается в %d пикселях.
+Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	Проблемы поиска пути показывают узлы пути, где юнит не помещается. На красном узле юниты могут застрять.
+Pathing problems are hidden (View > Overlays)	Проблемы поиска пути скрыты (Вид > Наложения)
+Pathing problems for %ls	Проблемы поиска пути для %ls
+Select the &tiles at this pathing node	Выбрать &тайлы у этого узла пути
+Selected 1 tile at the pathing node of region %d	Выбран 1 тайл у узла пути региона %d
+Selected %d tiles at the pathing node of region %d	Выбрано %d тайлов у узла пути региона %d
+The pathing node is not there now: the map changed	Узла пути там больше нет: карта изменилась

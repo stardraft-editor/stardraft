@@ -3952,3 +3952,22 @@ Join Discord	Entrar no Discord
 Open the StarDraft website	Abrir o site do StarDraft
 Join the StarDraft Discord server: news, help and feedback	Entre no servidor do Discord do StarDraft: novidades, ajuda e feedback
 What did you do before the crash? (optional)	O que você fez antes da falha? (opcional)
+Pathing problems	Problemas de pathing
+Pathing &problems	&Problemas de pathing
+All unit sizes	Todos os tamanhos de unidade
+Show low-risk nodes	Mostrar nós de baixo risco
+Pathing node of region %d. Units that do not fit: %ls.	Nó de pathing da região %d. Unidades que não cabem: %ls.
+Pathing node of region %d: %ls fits, but larger units do not	Nó de pathing da região %d: %ls cabe, mas unidades maiores não
+Pathing node of region %d is not on the walkable ground of its region. Units can get stuck here.	O nó de pathing da região %d não está no chão caminhável da sua região. Unidades podem ficar presas aqui.
+Pathing node of region %d: %ls does not fit (1 unwalkable minitile in its box).	Nó de pathing da região %d: %ls não cabe (1 minitile não caminhável na sua caixa).
+Pathing node of region %d: %ls does not fit (%d unwalkable minitiles in its box).	Nó de pathing da região %d: %ls não cabe (%d minitiles não caminháveis na sua caixa).
+It does not fit within %d pixels.	Não cabe em nenhum lugar a %d pixels.
+It fits less than 8 pixels away.	Cabe a menos de 8 pixels.
+It fits %d pixels away.	Cabe a %d pixels.
+Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	Os problemas de pathing mostram os nós onde a unidade não cabe. Unidades podem ficar presas num nó vermelho.
+Pathing problems are hidden (View > Overlays)	Os problemas de pathing estão ocultos (Exibir > Sobreposições)
+Pathing problems for %ls	Problemas de pathing para %ls
+Select the &tiles at this pathing node	Selecionar os &tiles deste nó de pathing
+Selected 1 tile at the pathing node of region %d	1 tile selecionado no nó de pathing da região %d
+Selected %d tiles at the pathing node of region %d	%d tiles selecionados no nó de pathing da região %d
+The pathing node is not there now: the map changed	O nó de pathing não está mais lá: o mapa mudou

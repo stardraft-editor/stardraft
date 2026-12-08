@@ -128,4 +128,66 @@ bool findUnwalkableTile(const TerrainLayer& terrain, const Tileset& tileset, int
 
 const char* pathingProblemName(PathingProblemKind kind);
 
+// --- The pathing nodes (the Pathing problems overlay) ----------------------------------------------------------------
+//
+// A unit that is in collision moves to the nearest pathing node (a region's center) over walkable ground. When its
+// collision box does not fit at that node, it stays in collision there, and other units that come near it can be held
+// too (a "vortex"). This is a model from user reports (docs/dev/research-pathing-overlay.md), not a test in the game.
+// checkPathingNodes puts each unit box at the node of each walkable region and finds the unwalkable minitiles under it.
+
+// A unit's collision box (units.dat): pixels from its center. The box is the pixels x - left .. x + right and
+// y - up .. y + down (both ends in it).
+struct UnitBox {
+    int left = 0, up = 0, right = 0, down = 0;
+    int width() const { return left + right + 1; }
+    int height() const { return up + down + 1; }
+    bool operator==(const UnitBox&) const = default;
+};
+UnitBox unitBox(const UnitType& type);
+
+// The grades of a node for a box, from the least to the most risk.
+//   Fits: the box fits.
+//   Info: the box fits, but a larger box of the list does not (pathingNodeGrade only).
+//   Low:  the box does not fit, and it fits nowhere near the node (a strip that units of that size do not walk into).
+//   High: the box does not fit, but it fits near the node (units of that size walk past it); also a node whose
+//         minitile is not walkable or is in another region.
+enum class NodeGrade : uint8_t { Fits, Info, Low, High };
+
+struct PathingNodeFit {
+    NodeGrade grade = NodeGrade::Fits;  // Fits, Low or High
+    // (does not fit) the steps (minitiles) to the nearest minitile with a pixel where it fits: 0 another pixel of the
+    // node's own minitile; -1 none within `searchMinitiles`.
+    int nearest = -1;
+    std::vector<int> blocking;          // the minitiles under the box that are not walkable (y * walkW + x)
+};
+
+struct PathingNode {
+    int region = 0;
+    int x = 0, y = 0;        // the node (map pixels): the middle of the region's center tile
+    bool offGround = false;  // the node's minitile is not walkable or is in another region
+    std::vector<PathingNodeFit> fits;  // one for each box
+};
+
+struct PathingNodeOptions {
+    int nearMinitiles = 4;     // High: the box fits this many steps (minitiles) from the node, or nearer
+    int searchMinitiles = 12;  // the search for the nearest place where it fits stops after this many steps
+};
+
+// The nodes of the walkable regions (not the console's), in the regions' order. The search for the nearest place
+// where a box fits goes in steps of a minitile (8 directions) over the walkable minitiles of the node's region and tries
+// each pixel of each minitile.
+std::vector<PathingNode> checkPathingNodes(const PathingRegions& regions, const std::vector<UnitBox>& boxes, const PathingNodeOptions& options = {});
+
+// The grade of node `n` for box `box` of `boxes` (with Info), or with `box` -1 the highest grade of all the boxes.
+NodeGrade pathingNodeGrade(const PathingNode& n, const std::vector<UnitBox>& boxes, int box);
+
+// The unit boxes to check, from units.dat: one for each different box of the ground units that players have (Zerg,
+// Terran or Protoss men that are not buildings, heroes, flyers or subunits), from the largest to the smallest (by area).
+// `unit`: the unit with the lowest id that has the box (its name names the box).
+struct PathingUnitBox {
+    uint16_t unit = 0;
+    UnitBox box;
+};
+std::vector<PathingUnitBox> pathingUnitBoxes(const UnitTypes& types);
+
 }  // namespace stardraft

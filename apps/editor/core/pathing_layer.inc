@@ -27,6 +27,11 @@ struct PathingLayerResult {
     PathingRegions regions;
     PathingCheck check;
     PathingShapes shapes[2];  // [0] the regions, [1] the connected areas (made on the worker thread)
+    // The Pathing problems overlay: the unit boxes of the map's units.dat (largest first) and each region's node with
+    // the fit of each box (checkPathingNodes).
+    std::vector<PathingUnitBox> boxes;
+    std::vector<UnitBox> boxValues;
+    std::vector<PathingNode> nodes;
 };
 
 PathingShapes makePathingShapes(const PathingRegions& r, bool areas);
@@ -52,10 +57,17 @@ struct PathingLayer {
     // The map that Scenario > Check pathing ran for (its problems show then); the problem picked (-1 none).
     const Editor* checkFor = nullptr;
     int shown = -1;
+    // View > Overlays > Pathing > Pathing problems: the nodes where the unit's box does not fit. `unit`: the unit whose
+    // box it checks (default the Zerg Ultralisk; -1 all unit sizes); `lowToo`: the Low and Info grades show too.
+    bool problems = false;
+    int unit = 39;
+    bool lowToo = false;
 };
 PathingLayer gPathing;
 
 bool pathingLayerOn() { return gPathing.on; }
+bool pathingProblemsOn() { return gPathing.problems; }
+bool pathingAnyOn() { return gPathing.on || gPathing.problems; }
 bool pathingLayerAreas() { return gPathing.areas; }
 
 // Is the result for the map that shows (and its size)?
@@ -93,11 +105,15 @@ void pathingLayerPoll(bool wait = false) {
             gPathing.tileset = slim, gPathing.tilesetOf = &ts, gPathing.tilesetEra = ed.era();
         }
         gPathing.jobFor = &ed, gPathing.jobRev = ed.revision();
-        gPathing.job = std::async(std::launch::async, [terrain = ed.terrain(), units = ed.units(), tileset = gPathing.tileset] {
+        gPathing.job = std::async(std::launch::async, [terrain = ed.terrain(), units = ed.units(), tileset = gPathing.tileset,
+                                                       boxes = pathingUnitBoxes(ed.unitTypes())] {
             auto r = std::make_shared<PathingLayerResult>();
             r->regions = computePathingRegions(terrain, *tileset);
             r->check = checkPathing(r->regions, terrain, *tileset, units);
             r->shapes[0] = makePathingShapes(r->regions, false), r->shapes[1] = makePathingShapes(r->regions, true);
+            r->boxes = boxes;
+            for (const PathingUnitBox& b : boxes) r->boxValues.push_back(b.box);
+            r->nodes = checkPathingNodes(r->regions, r->boxValues);
             return r;
         });
         if (!wait) return;
@@ -311,11 +327,11 @@ const wchar_t* pathingSection(PathingProblemKind k) {
 
 // --- The map ---------------------------------------------------------------------------------------------------------
 
-void addPathingLayer(render::Scene& s) {
-    if (!gPathing.on) return;
-    pathingLayerPoll();
-    const PathingLayerResult* res = pathingResult();
-    if (!res) return;
+void addPathingProblems(render::Scene& s, const PathingLayerResult& res);
+
+// The regions or the connected areas, and the problems of Scenario > Check pathing.
+void addPathingRegionsLayer(render::Scene& s, const PathingLayerResult& result) {
+    const PathingLayerResult* res = &result;
     const PathingRegions* r = &res->regions;
     colorPathingShapes(*res);
     const AppState& app = appState();
@@ -359,6 +375,254 @@ void addPathingLayer(render::Scene& s) {
     }
 }
 
+// --- The Pathing problems overlay -----------------------------------------------------------------------------------
+// The nodes (each walkable region's center) where the chosen unit's collision box does not fit: units can get stuck
+// there (docs/dev/research-pathing-overlay.md). High: red; with "Show low-risk nodes" also Low (orange) and Info (gray:
+// the unit fits, a larger one does not). At high zoom (a minitile 3 screen pixels or more) the box at each node, with
+// its unwalkable minitiles filled; else a dot. The data is the worker thread's (PathingLayerResult::nodes).
+
+// The box (of res.boxes) that the overlay checks; -1: all unit sizes. A unit with no box of its own in the list (a
+// mod's): the box of the same size, else the largest.
+int pathingProblemsBox(const PathingLayerResult& res) {
+    if (gPathing.unit < 0 || res.boxes.empty()) return -1;
+    for (size_t k = 0; k < res.boxes.size(); ++k)
+        if (res.boxes[k].unit == gPathing.unit) return int(k);
+    const AppState& app = appState();
+    if (app.ed && size_t(gPathing.unit) < app.ed->unitTypes().size()) {
+        const UnitBox b = unitBox(app.ed->unitTypes()[uint16_t(gPathing.unit)]);
+        for (size_t k = 0; k < res.boxes.size(); ++k)
+            if (res.boxes[k].box == b) return int(k);
+    }
+    return 0;
+}
+
+// The grade that shows for node n (Fits: no mark).
+NodeGrade pathingShownGrade(const PathingLayerResult& res, const PathingNode& n, int box) {
+    const NodeGrade g = pathingNodeGrade(n, res.boxValues, box);
+    return g == NodeGrade::High || gPathing.lowToo ? g : NodeGrade::Fits;
+}
+
+// The box that the mark of node n shows: the box checked; with all unit sizes, the largest box with the node's grade;
+// Info: the largest box that does not fit.
+int pathingMarkBox(const PathingNode& n, int box) {
+    if (box >= 0 && size_t(box) < n.fits.size() && n.fits[size_t(box)].grade != NodeGrade::Fits) return box;
+    NodeGrade worst = NodeGrade::Fits;
+    for (const PathingNodeFit& f : n.fits) worst = std::max(worst, f.grade);
+    for (size_t k = 0; k < n.fits.size(); ++k)
+        if (n.fits[k].grade != NodeGrade::Fits && (box >= 0 || n.fits[k].grade == worst)) return int(k);
+    return box;
+}
+
+std::wstring pathingUnitName(uint16_t unit) {
+    const AppState& app = appState();
+    if (!app.ed || unit >= app.ed->unitTypes().size()) return {};
+    return widen(app.ed->unitTypes()[unit].name);
+}
+
+// The drop-down's text: the unit and its box's size, or All unit sizes.
+std::wstring pathingBoxLabel(const PathingUnitBox& b) {
+    wchar_t buf[200];
+    std::swprintf(buf, 200, L"%ls (%d x %d)", pathingUnitName(b.unit).c_str(), b.box.width(), b.box.height());
+    return buf;
+}
+std::wstring pathingProblemsUnitText() {
+    const PathingLayerResult* res = pathingResult();
+    if (gPathing.unit < 0) return tr(L"All unit sizes");
+    if (!res || res->boxes.empty()) return pathingUnitName(uint16_t(gPathing.unit));
+    return pathingBoxLabel(res->boxes[size_t(std::max(0, pathingProblemsBox(*res)))]);
+}
+
+void addPathingProblems(render::Scene& s, const PathingLayerResult& res) {
+    const AppState& app = appState();
+    int vw, vh;
+    viewSize(vw, vh);
+    const float vx0 = app.camX, vy0 = app.camY, vx1 = app.camX + vw / app.zoom, vy1 = app.camY + vh / app.zoom;
+    const float px = 1 / app.zoom;
+    const bool boxes = app.zoom * 8 >= 3;
+    const int box = pathingProblemsBox(res);
+    const int w = res.regions.walkW();
+    for (const PathingNode& n : res.nodes) {
+        const NodeGrade g = pathingShownGrade(res, n, box);
+        if (g == NodeGrade::Fits) continue;
+        if (n.x + 48 < vx0 || n.x - 48 > vx1 || n.y + 48 < vy0 || n.y - 48 > vy1) continue;
+        const COLORREF col = g == NodeGrade::High ? kBad : g == NodeGrade::Low ? kWarn : kDim;
+        const int k = pathingMarkBox(n, box);
+        if (!boxes || k < 0) {  // a dot (8 screen pixels)
+            render::RectDraw d;
+            d.x0 = n.x - 4 * px, d.y0 = n.y - 4 * px, d.x1 = n.x + 4 * px, d.y1 = n.y + 4 * px;
+            d.rgba = rgbaOf(col, g == NodeGrade::High ? 0xFF : 0xC0), d.fill = true;
+            s.rects.push_back(d);
+            continue;
+        }
+        const UnitBox& b = res.boxValues[size_t(k)];
+        if (g != NodeGrade::Info)  // the unwalkable minitiles under the box
+            for (int c : n.fits[size_t(k)].blocking) {
+                render::RectDraw f;
+                f.x0 = (c % w) * 8.0f, f.y0 = (c / w) * 8.0f, f.x1 = f.x0 + 8, f.y1 = f.y0 + 8;
+                f.rgba = rgbaOf(col, g == NodeGrade::High ? 0x90 : 0x60), f.fill = true;
+                s.rects.push_back(f);
+            }
+        render::RectDraw d;  // the box: the pixels x - left .. x + right (both in it)
+        d.x0 = float(n.x - b.left), d.y0 = float(n.y - b.up), d.x1 = float(n.x + b.right + 1), d.y1 = float(n.y + b.down + 1);
+        d.rgba = rgbaOf(col, g == NodeGrade::High ? 0xFF : 0xC0), d.thickness = 2;
+        s.rects.push_back(d);
+        render::RectDraw m;  // the node
+        m.x0 = n.x - 1.5f * px, m.y0 = n.y - 1.5f * px, m.x1 = n.x + 1.5f * px, m.y1 = n.y + 1.5f * px;
+        m.rgba = d.rgba, m.fill = true;
+        s.rects.push_back(m);
+    }
+}
+
+// The node with a mark under the map point (wx, wy): its box at high zoom, else its dot; the nearest. -1: none.
+int pathingProblemNodeAt(const PathingLayerResult& res, float wx, float wy) {
+    const AppState& app = appState();
+    const bool boxes = app.zoom * 8 >= 3;
+    const float reach = 6 / app.zoom;
+    const int box = pathingProblemsBox(res);
+    int best = -1;
+    float bestD = 0;
+    for (size_t i = 0; i < res.nodes.size(); ++i) {
+        const PathingNode& n = res.nodes[i];
+        if (pathingShownGrade(res, n, box) == NodeGrade::Fits) continue;
+        const int k = pathingMarkBox(n, box);
+        bool in;
+        if (boxes && k >= 0) {
+            const UnitBox& b = res.boxValues[size_t(k)];
+            in = wx >= n.x - b.left - 2 && wx <= n.x + b.right + 3 && wy >= n.y - b.up - 2 && wy <= n.y + b.down + 3;
+        } else {
+            in = std::abs(wx - n.x) <= reach && std::abs(wy - n.y) <= reach;
+        }
+        const float d = (wx - n.x) * (wx - n.x) + (wy - n.y) * (wy - n.y);
+        if (in && (best < 0 || d < bestD)) best = int(i), bestD = d;
+    }
+    return best;
+}
+
+// The status bar's text for a node with a mark.
+std::wstring pathingNodeText(const PathingLayerResult& res, const PathingNode& n) {
+    const int box = pathingProblemsBox(res);
+    wchar_t buf[600];
+    if (box < 0) {  // all unit sizes: the units that do not fit
+        std::wstring names;
+        for (size_t k = 0; k < n.fits.size() && k < res.boxes.size(); ++k)
+            if (n.fits[k].grade != NodeGrade::Fits) names += (names.empty() ? L"" : L", ") + pathingUnitName(res.boxes[k].unit);
+        std::swprintf(buf, 600, tr(L"Pathing node of region %d. Units that do not fit: %ls."), n.region, names.c_str());
+        return buf;
+    }
+    const PathingNodeFit& f = n.fits[size_t(box)];
+    const std::wstring unit = pathingUnitName(res.boxes[size_t(box)].unit);
+    if (f.grade == NodeGrade::Fits) {  // Info
+        std::swprintf(buf, 600, tr(L"Pathing node of region %d: %ls fits, but larger units do not"), n.region, unit.c_str());
+        return buf;
+    }
+    if (n.offGround) {
+        std::swprintf(buf, 600, tr(L"Pathing node of region %d is not on the walkable ground of its region. Units can get stuck here."), n.region);
+        return buf;
+    }
+    const int blocked = int(f.blocking.size());
+    std::swprintf(buf, 600, blocked == 1 ? tr(L"Pathing node of region %d: %ls does not fit (1 unwalkable minitile in its box).")
+                                         : tr(L"Pathing node of region %d: %ls does not fit (%d unwalkable minitiles in its box)."),
+                  n.region, unit.c_str(), blocked);
+    std::wstring s = buf;
+    if (f.nearest < 0) std::swprintf(buf, 600, tr(L"It does not fit within %d pixels."), PathingNodeOptions{}.searchMinitiles * 8);
+    else if (f.nearest == 0) std::swprintf(buf, 600, tr(L"It fits less than 8 pixels away."));
+    else std::swprintf(buf, 600, tr(L"It fits %d pixels away."), f.nearest * 8);
+    return s + L" " + buf;
+}
+
+std::wstring pathingProblemsLegendText() {
+    return tr(L"Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.");
+}
+
+void pathingProblemsToggle() {
+    gPathing.problems = !gPathing.problems;
+    pathingLayerPoll();
+    shellMenusChanged();
+    appState().dirty = true;
+    setMessage(gPathing.problems ? pathingProblemsLegendText() : tr(L"Pathing problems are hidden (View > Overlays)"));
+}
+
+// The unit whose box the overlay checks (-1: all unit sizes).
+void pathingProblemsSetUnit(int unit) {
+    gPathing.unit = unit;
+    shellMenusChanged();
+    appState().dirty = true;
+    wchar_t buf[300];
+    std::swprintf(buf, 300, tr(L"Pathing problems for %ls"), pathingProblemsUnitText().c_str());
+    setMessage(buf);
+}
+
+void pathingProblemsSetLowToo(bool on) {
+    gPathing.lowToo = on;
+    shellMenusChanged();
+    appState().dirty = true;
+}
+
+// The marked node under the map point, for the map's menu: its place (map pixels); false: none. (A place, not an index:
+// a new result can come while the menu is open, with other regions.)
+bool pathingProblemsMenuNode(float wx, float wy, int& nx, int& ny) {
+    if (!gPathing.problems) return false;
+    const PathingLayerResult* res = pathingResult();
+    const int i = res ? pathingProblemNodeAt(*res, wx, wy) : -1;
+    if (i < 0) return false;
+    nx = res->nodes[size_t(i)].x, ny = res->nodes[size_t(i)].y;
+    return true;
+}
+
+// For the snapshots' scripts (sdl_menus.inc: "pathnode"): the first node with a High mark goes to the middle of the
+// view; (wx, wy) its place. False: none.
+bool pathingProblemsShotNode(float& wx, float& wy) {
+    pathingLayerPoll(true);
+    const PathingLayerResult* res = gPathing.problems ? pathingResult() : nullptr;
+    if (!res) return false;
+    const int box = pathingProblemsBox(*res);
+    for (const PathingNode& n : res->nodes) {
+        if (pathingShownGrade(*res, n, box) != NodeGrade::High) continue;
+        AppState& app = appState();
+        int vw = 0, vh = 0;
+        shellViewSize(vw, vh);
+        app.camX = n.x - vw / 2.0f / app.zoom, app.camY = n.y - vh / 2.0f / app.zoom;
+        app.dirty = true;
+        wx = float(n.x), wy = float(n.y);
+        return true;
+    }
+    return false;
+}
+
+// Select the tiles: the tiles under the unwalkable minitiles of node i's box (else the node's own tile) become the
+// terrain selection (Terrain mode, the Select tool), so that the Variations side bar and the brushes work on them.
+void pathingSelectNodeTiles(int nx, int ny) {
+    const PathingLayerResult* res = pathingResult();
+    AppState& app = appState();
+    if (!res || !app.ed) return;
+    const auto it = std::find_if(res->nodes.begin(), res->nodes.end(), [&](const PathingNode& n) { return n.x == nx && n.y == ny; });
+    if (it == res->nodes.end() || pathingShownGrade(*res, *it, pathingProblemsBox(*res)) == NodeGrade::Fits)
+        return setMessage(tr(L"The pathing node is not there now: the map changed"));
+    const PathingNode& n = *it;
+    const int k = pathingMarkBox(n, pathingProblemsBox(*res));
+    const int w = res->regions.walkW();
+    std::set<std::pair<int, int>> tiles;
+    if (k >= 0)
+        for (int c : n.fits[size_t(k)].blocking) tiles.insert({(c % w) / 4, (c / w) / 4});
+    if (tiles.empty()) tiles.insert({n.x / 32, n.y / 32});
+    if (app.mode != Mode::Terrain) setMode(Mode::Terrain);
+    enterSelection();
+    setTerrainSelTiles(std::vector<std::pair<int, int>>(tiles.begin(), tiles.end()));
+    app.dirty = true;
+    std::wstring text = tiles.size() == 1 ? pathingFormat(L"Selected 1 tile at the pathing node of region %d", n.region)
+                                          : pathingFormat(L"Selected %d tiles at the pathing node of region %d", int(tiles.size()), n.region);
+    setMessage(text);
+}
+
+void addPathingLayer(render::Scene& s) {
+    if (!pathingAnyOn()) return;
+    pathingLayerPoll();
+    const PathingLayerResult* res = pathingResult();
+    if (!res) return;
+    if (gPathing.on) addPathingRegionsLayer(s, *res);
+    if (gPathing.problems) addPathingProblems(s, *res);  // (over the regions)
+}
+
 // The status bar's text for the place under the mouse (map pixels): a problem, else the region.
 std::wstring pathingHover(float wx, float wy) {
     const PathingRegions* r = gPathing.on ? pathingRegions() : nullptr;
@@ -381,6 +645,9 @@ std::wstring pathingHover(float wx, float wy) {
 }
 
 void pathingLayerMouseMove(float wx, float wy) {
+    if (gPathing.problems)  // (a marked node first: it is on top)
+        if (const PathingLayerResult* res = pathingResult())
+            if (const int i = pathingProblemNodeAt(*res, wx, wy); i >= 0) return setHint(pathingNodeText(*res, res->nodes[size_t(i)]));
     if (!gPathing.on) return;
     const std::wstring text = pathingHover(wx, wy);
     if (!text.empty()) setHint(text);
@@ -480,7 +747,7 @@ void pathingCheckCommand() {
 
 // For the snapshots' scripts (sdl_soak.inc: "pathing"): the layer, the regions and the check.
 std::string pathingStateLine() {
-    pathingLayerPoll(true);
+    pathingLayerPoll(true);  // (any time: a script asks)
     const PathingRegions* r = pathingRegions();
     std::string s = std::string("pathing: layer ") + (gPathing.on ? "on" : "off") + (gPathing.areas ? ", connected areas" : ", regions");
     if (!r) return s + ", no regions";
@@ -503,6 +770,15 @@ std::string pathingStateLine() {
             s += "; shown: " + std::string(pathingProblemName(p.kind)) + " at tile " + std::to_string(p.x / 32) + "," + std::to_string(p.y / 32);
         }
     }
+    if (const PathingLayerResult* res = pathingResult(); res && gPathing.problems) {  // the Pathing problems overlay: the marks of each grade
+        const int box = pathingProblemsBox(*res);
+        int grades[4] = {};
+        for (const PathingNode& n : res->nodes) ++grades[int(pathingShownGrade(*res, n, box))];
+        s += "; problems on, " + narrow(pathingProblemsUnitText()) + (gPathing.lowToo ? ", all grades" : ", high only") + ", " +
+             std::to_string(res->nodes.size()) + " nodes: high " + std::to_string(grades[3]) + ", low " + std::to_string(grades[2]) + ", info " +
+             std::to_string(grades[1]) + ", " + std::to_string(res->boxes.size()) + " unit sizes";
+    }
+    if (appState().hasTerrainSel) s += "; terrain selection " + std::to_string(terrainSelTiles().size()) + " tiles";
     if (appState().ed) {
         char cam[64];
         std::snprintf(cam, sizeof cam, "; camera %.0f,%.0f; undo steps %zu", appState().camX, appState().camY, appState().ed->undoSteps());

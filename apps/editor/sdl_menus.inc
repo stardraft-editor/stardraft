@@ -740,6 +740,17 @@ void sdlRightClickShot(const std::string& spec, draw::View* in, const std::wstri
 
 void sdlInputLine(const std::string& what);
 
+// "pathnode" at the start of a mouse input's place (move, click, rclick: "pathnode:0"): the place of the first marked
+// node of the Pathing problems overlay, in the middle of the view (pathingProblemsShotNode), as window pixels.
+std::string sdlShotPathNode(char kind, const std::string& value) {
+    if ((kind != 'm' && kind != 'c' && kind != 'r') || value.rfind("pathnode", 0) != 0) return value;
+    float wx = 0, wy = 0;
+    if (!gRoot || !pathingProblemsShotNode(wx, wy)) return std::printf("%c %s: no marked pathing node (WRONG)\n", kind, value.c_str()), "0,0";
+    const draw::Point o = gRoot->map.origin();
+    const int x = o.x + int(std::lround((wx - gState.camX) * gState.zoom)), y = o.y + int(std::lround((wy - gState.camY) * gState.zoom));
+    return std::to_string(x) + "," + std::to_string(y) + value.substr(8);
+}
+
 // The window that takes a snapshot's keys and text now (SdlHost::snapshotTop): a dialog or pop-out that an input
 // opened, else the main window. (The mouse: SdlHost::snapshotMouse finds the window under the point.)
 // A dialog's view that is the picture (--dialog: main_sdl.cpp sets it): the snapshot's inputs go to it, not to the
@@ -942,9 +953,10 @@ bool sdlShotInputNext() {
         return true;
     }
     if (gShotInputs.empty()) return false;
-    const auto [kind, value] = gShotInputs.front();
+    const auto [kind, spec] = gShotInputs.front();
     gShotInputs.pop_front();
     ++gShotInputCount;
+    const std::string value = sdlShotPathNode(kind, spec);
     if (sdlScriptStep(kind, value)) return true;
     if (kind == 'k') sdlPressKey(value);
     else if (kind == 't') sdlTypeText(value);
@@ -1301,7 +1313,7 @@ void sdlCommandShot(const std::string& name) {
     command(id);
     runPosted();
     pathOverlayPoll(true);  // (a pathing overlay: its analysis is done before the picture)
-    if (pathingLayerOn()) pathingLayerPoll(true);  // (View > Overlays > Pathing: its regions too)
+    if (pathingAnyOn()) pathingLayerPoll(true);  // (View > Overlays > Pathing: its regions too, and its problems)
     std::printf("command %s: ran (yes): %s\n", name.c_str(), narrow(gState.message).c_str());
 }
 

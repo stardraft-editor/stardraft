@@ -368,6 +368,14 @@ CASES += [
     # (2)Boxer of the install has one pocket with a fix: the list's second row is its "Apply the fix"; the pick changes
     # the tile (one undo step, no pocket left), Ctrl+Z gives the pocket back.
     ("map-pathing-fix", ["--script", "{script:pathingfix}"], "map"),
+    # View > Overlays > Pathing > Pathing problems (core/pathing_layer.inc): the pathing nodes where the Zerg Ultralisk's
+    # box does not fit (High only), zoomed in (each box with its unwalkable minitiles); the mouse on the first one gives
+    # its text in the status bar. The card shows the row's drop-down (the unit) while the overlay is on.
+    ("map-pathing-problems", ["--script", "{script:pathingproblems}"], "map"),
+    # The map's menu on a marked node: Select the tiles (the terrain selection); Ctrl+Shift+L, V turns the overlay off and
+    # on; Turn off all overlays turns it off.
+    ("map-pathing-problems-select", ["--script", "{script:pathingselect}"], "map"),
+    ("map-pathing-problems-card", ["--command", "view.pathing.problems", "--dialog", "overlays"], "map"),
     # The graphics (View > Standard definition, Carbot), zoomed in on the units.
     ("map-view-sd", ["--command", "view.sd", "--key", "+", "--key", "+", "--key", "+"], "map"),
     ("map-view-carbot", ["--command", "view.carbot", "--key", "+", "--key", "+", "--key", "+"], "map"),
@@ -1516,6 +1524,30 @@ command scen.checkPathing
 key Enter
 pathing
 """,
+    "pathingproblems": """command view.pathing.problems
+pathing
+key +
+key +
+key +
+key +
+key +
+move pathnode
+pathing
+""",
+    "pathingselect": """command view.pathing.problems
+key +
+key +
+key +
+rclick pathnode:0
+pathing
+key Ctrl+Shift+L
+key V
+pathing
+key Ctrl+Shift+L
+key V
+command view.overlays.off
+pathing
+""",
     "pathingfix": """open {maps}/(2)Boxer.scm
 command scen.checkPathing
 key Down
@@ -1876,6 +1908,35 @@ def check_pathing_fix(output):
         return "after the fix: " + fixed
     if "(pockets 1," not in undone or "undo steps 0" not in undone:
         return "after Ctrl+Z: " + undone
+    return None
+
+
+def check_pathing_problems(output):
+    """None when the Pathing problems overlay marked High nodes for the Zerg Ultralisk and the mouse on one told it."""
+    lines = pathing_lines(output)
+    if len(lines) != 2:
+        return f"{len(lines)} pathing lines (2 expected)"
+    m = re.search(r"; problems on, Zerg Ultralisk \(38 x 32\), high only, (\d+) nodes: high (\d+), low 0, info 0, (\d+) unit sizes", lines[0])
+    if not m or int(m.group(1)) < 50 or int(m.group(2)) < 1 or int(m.group(3)) < 5:
+        return "the overlay: " + lines[0]
+    if not re.search(r"^move \d+,\d+: .*: Pathing node of region \d+: Zerg Ultralisk does not fit", output, re.M):
+        return "the mouse on a marked node did not tell it"
+    return None
+
+
+def check_pathing_select(output):
+    """None when Select the tiles put the node's tiles into the terrain selection, and the key and Turn off all hid the overlay."""
+    if "menu: Select the tiles at this pathing node" not in output:
+        return "the map's menu has no Select the tiles"
+    lines = pathing_lines(output)
+    if len(lines) != 3:
+        return f"{len(lines)} pathing lines (3 expected)"
+    if "; problems on" not in lines[0] or not re.search(r"; terrain selection [1-9]\d* tiles", lines[0]):
+        return "after Select the tiles: " + lines[0]
+    if "; problems on" in lines[1]:
+        return "Ctrl+Shift+L, V did not hide the overlay: " + lines[1]
+    if "; problems on" in lines[2]:
+        return "Turn off all overlays did not hide the overlay: " + lines[2]
     return None
 
 
@@ -4781,6 +4842,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           **{"map-terrain-flags-" + v: (lambda o, v=v: check_terrain_flags(o, v)) for v in ("walkable", "height", "blocksview", "buildable")},
           "map-pathing-layer": lambda o: check_pathing_layer(o, False), "map-pathing-areas": lambda o: check_pathing_layer(o, True),
           "map-pathing-check": check_pathing_check, "map-pathing-fix": check_pathing_fix,
+          "map-pathing-problems": check_pathing_problems, "map-pathing-problems-select": check_pathing_select,
           "map-palette-float": check_palette_float, "map-palette-docked": check_palette_docked,
           "map-palette-float-settings": check_palette_settings, "map-palette-float-units": check_palette_units, "map-palette-second-pick": check_palette_second_pick, "map-strip-other-side": check_strip_other_side, "map-palette-float-multi": check_palette_float_multi, "map-palette-float-shared": check_palette_float_shared, "map-location-multi": check_location_multi, "map-panels-own": check_panels_own, "map-panels-float": check_panels_float, "map-palette-float-keys": check_palette_keys,
           "map-stack-list": check_stack_list, "map-stack-cycle": check_stack_cycle, "map-stack-menu": check_stack_menu,

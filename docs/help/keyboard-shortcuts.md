@@ -233,7 +233,7 @@ Cosmonarchy BW mode.)
 | Ctrl+K, L | View > Data > Entry view |
 | Ctrl+K, X | View > Triggers > Trigger code pane |
 
-### Ctrl+Shift+L: View > Modes and View > Floating palettes
+### Ctrl+Shift+L: View > Modes, View > Floating palettes and Pathing problems
 
 | Keys | Menu command |
 |---|---|
@@ -250,6 +250,7 @@ Cosmonarchy BW mode.)
 | Ctrl+Shift+L, 3 | View > Floating palettes > Doodad palette |
 | Ctrl+Shift+L, 4 | View > Floating palettes > Sprite palette |
 | Ctrl+Shift+L, 5 | View > Floating palettes > Location list |
+| Ctrl+Shift+L, V | View > Overlays > Pathing > Pathing problems |
 
 ### Ctrl+J: the Options menu
 
