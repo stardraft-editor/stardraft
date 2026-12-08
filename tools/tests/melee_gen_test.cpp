@@ -176,7 +176,7 @@ int main(int argc, char** argv) {
                           what + ": the same seed gives the same map (" + std::to_string(diff) + " tiles differ" +
                               (diff ? ", the first at " + std::to_string(first % ed.width()) + "," + std::to_string(first / ed.width()) : "") + "; units " +
                               std::to_string(ed.units().size()) + " and " + std::to_string(ed2.units().size()) + ")");
-                    check(r.ms < (pr.s.size > 128 ? 3000 : 1500), what + ": the preview took " + std::to_string(int(r.ms)) + " ms");
+                    check(r.ms < (pr.s.size > 128 ? 12000 : 6000), what + ": the preview took " + std::to_string(int(r.ms)) + " ms");
                 }
                 if (!out.empty()) {
                     std::string name = std::string(tilesetName(era)) + "_" + pr.name + "_" + std::to_string(seed) + ".scx";

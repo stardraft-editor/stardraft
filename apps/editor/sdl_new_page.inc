@@ -7,6 +7,8 @@
 
 // The New page is open in the Map workspace (File > New closes it: the start page shows).
 bool gNewOpen = false;
+// The Generate map page shows in place of the New page (its card, or File > New > Generated map).
+bool gGenOpen = false;
 // File > New (and the tabs' +) with a map open: the start page shows in the Map workspace in place of the map, as the
 // Windows program's start page tab did, until a card, Esc, another tab or a map or project that opens.
 bool gStartOpen = false;
@@ -22,6 +24,7 @@ public:
                   const std::function<void(const std::string&)>& picked) override;
     void cancel() override;
     bool make() override;
+    void generate() override;
     void message(const std::wstring& text) override { setMessage(text); }
     void pageChanged() override {
         if (gRoot) gRoot->invalidate();
@@ -29,6 +32,22 @@ public:
 };
 NewHostSdl gNewHost;
 NewPageView gNewView(gNewHost);  // (declared extern in sdl_main_view.inc: the root view shows it in the Map workspace)
+
+// The Generate map page's host on this system: the map it makes, Cancel, the clipboard.
+class GenHostSdl final : public GenPageHost {
+public:
+    void cancel() override;
+    bool make() override;
+    void message(const std::wstring& text) override { setMessage(text); }
+    void copyText(const std::wstring& text) override {
+        if (gHost) gHost->setClipboardText(narrow(text));
+    }
+    void pageChanged() override {
+        if (gRoot) gRoot->invalidate();
+    }
+};
+GenHostSdl gGenHost;
+GenPageView gGenView(gGenHost);  // (declared extern in sdl_main_view.inc: it shows in place of the New page)
 
 // The folders and files: the system's dialogs (shell_sdl.inc).
 std::wstring NewHostSdl::pickFolder() { return shellPickFolder(L"Select the folder for the project"); }
@@ -58,8 +77,70 @@ void NewHostSdl::pickList(const std::wstring& title, const std::vector<NewListIt
 
 // Leaves the page: the map shows again (the start page, when no map is open).
 void NewHostSdl::cancel() {
-    gNewOpen = false, gStartOpen = false;
+    gNewOpen = false, gStartOpen = false, gGenOpen = false;
     shellRelayout(), shellMenusChanged();
+}
+
+// The Generate map card: the generator's page with the New page's tileset (its settings stay from the last time).
+bool gGenStarted = false;
+void NewHostSdl::generate() {
+    if (!gGenStarted) gGenView.reset(gNewView.era), gGenStarted = true;
+    else if (gGenView.settings.era != gNewView.era) gGenView.settings.era = gNewView.era, gGenView.changed();
+    gGenView.kind = gNewView.project ? 1 : 0, gGenView.fromMenu = false, gGenView.scroll = 0;
+    gGenOpen = true;
+    shellRelayout(), shellMenusChanged();
+}
+
+// Cancel on the Generate map page: back to the New page, or (from the menu) the page closes.
+void GenHostSdl::cancel() {
+    gGenOpen = false;
+    if (gGenView.fromMenu) gNewOpen = false, gStartOpen = false;
+    shellRelayout(), shellMenusChanged();
+}
+
+// File > New > Generated map: the Generate map page of a classic map.
+void openNewPageSdl(int kind);
+void openGenPageSdl() {
+    openNewPageSdl(0);
+    if (!gNewOpen) return;  // (no game files: the start page says why)
+    if (!gGenStarted) gGenView.reset(gNewView.era), gGenStarted = true;
+    gGenView.kind = 0, gGenView.fromMenu = true, gGenView.scroll = 0;
+    gGenOpen = true;
+    shellRelayout(), shellMenusChanged();
+}
+
+// A made map in a tab of its own (an EUD project: the project folder around it, as the Windows program's); the pages close.
+bool newPageFinish(std::unique_ptr<Editor> ed, const std::wstring& message, bool project) {
+    const std::wstring name = gNewView.nameText(), location = gNewView.locationText(), output = gNewView.outputText();
+    std::string err;
+    loadingTimed(tr(L"Creating tab and minimap\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });  // (a tab of its own)
+    loadingEnd();
+    gNewOpen = false, gGenOpen = false;
+    shellRelayout(), shellMenusChanged();
+    if (!project) return setMessage(message), true;
+    if (!createProject(fs::path(location), narrow(name), true, err, projectOutputFile(location, name, output))) {
+        shellErrorBox(widen(err), shellTr(L"Could not create the project"));
+        return false;
+    }
+    return true;
+}
+
+// Create on the Generate map page: the Melee map of the page's settings, seed and pins (the preview's map, with doodads).
+bool GenHostSdl::make() {
+    std::string err;
+    loadingStart(tr(L"Generating the map\x2026"), std::wstring());
+    auto ed = std::make_unique<Editor>(gState.data);
+    MeleeResult r;
+    const bool ok = loadingTimed(tr(L"Generating terrain, ramps and resources\x2026"), 0.8f,
+                                 [&] { return generateMelee(*ed, gGenView.settings, gGenView.seed, gGenView.pins, r, err); });
+    if (!ok) {
+        loadingEnd();
+        shellErrorBox(widen(err), shellTr(L"Could not generate the map"));
+        return false;
+    }
+    const std::wstring what = std::wstring(kTilesetNames[ed->era() & 7]) + L" " + std::to_wstring(ed->width()) + L" x " + std::to_wstring(ed->height());
+    const std::wstring message = tr(L"Generated a map: ") + what + L" (" + tr(L"seed") + L" " + widen(meleeSeedCode(gGenView.seed, gGenView.pins)) + L")";
+    return newPageFinish(std::move(ed), message, gGenView.kind == 1);
 }
 
 // Makes the map with the page's choices, in a tab of its own (an EUD project: the project folder around it, as the
@@ -69,54 +150,26 @@ bool NewHostSdl::make() {
     const GameData* data = &gState.data;
     const bool copy = gNewView.project && gNewView.copyMap;  // Import an existing map: the project's map is a copy of it (the file stays as it is)
     // (the loading view while the map is made: what, each step, the bar)
-    loadingStart(copy ? tr(L"Opening the map\x2026") : gNewView.generate ? tr(L"Generating the map\x2026") : tr(L"Creating the map\x2026"),
-                 copy ? fs::path(gNewView.fromMapText()).filename().wstring() : std::wstring());
+    loadingStart(copy ? tr(L"Opening the map\x2026") : tr(L"Creating the map\x2026"), copy ? fs::path(gNewView.fromMapText()).filename().wstring() : std::wstring());
     if (gNewView.cosmonarchy && !(data = loadingTimed(tr(L"Loading game data (CASC/MPQ)\x2026"), 0.2f, [&] { return cmbwGameData(err); }))) {  // (the mod's units and tiles)
         loadingEnd();
         shellErrorBox(widen(err), shellTr(L"Could not create the Cosmonarchy map"));
         return false;
     }
     auto ed = std::make_unique<Editor>(*data);
-    const TerrainGenParams p = gNewView.params();
     if (copy) loadingSteps(*ed, 0.2f, 0.8f);
     const bool ok = copy                   ? ed->open(fs::path(gNewView.fromMapText()), err)
                     : gNewView.terrainOnly ? loadingTimed(tr(L"Copying MTXM and ISOM from the source map\x2026"), 0.8f, [&] { return ed->newMapFromTerrain(fs::path(gNewView.fromMapText()), err); })
-                    : gNewView.generate  ? loadingTimed(tr(L"Generating terrain (ISOM, MTXM)\x2026"), 0.8f, [&] { return ed->generateMap(p, err); })
-                                         : loadingTimed(tr(L"Creating MTXM and ISOM\x2026"), 0.8f, [&] { return ed->newMap(gNewView.w, gNewView.h, gNewView.era, gNewView.terrainId(), err); });
+                                           : loadingTimed(tr(L"Creating MTXM and ISOM\x2026"), 0.8f, [&] { return ed->newMap(gNewView.w, gNewView.h, gNewView.era, gNewView.terrainId(), err); });
     ed->onOpenStep = nullptr;
     if (!ok) {
         loadingEnd();
-        shellErrorBox(widen(err), shellTr(copy ? L"Could not open the map" : gNewView.generate ? L"Could not generate the map" : L"Could not create the map"));
+        shellErrorBox(widen(err), shellTr(copy ? L"Could not open the map" : L"Could not create the map"));
         return false;
     }
-    if (!copy && !gNewView.terrainOnly && gNewView.generate) {  // the rules' bases (roadmap R49): a Start Location on each, player 1 on the first
-        const std::vector<GenBase> bases = generatorBases(p);
-        for (size_t k = 0; k < bases.size() && k < 8; ++k) ed->placeUnit(214, uint8_t(k), bases[k].x * 32, bases[k].y * 32 + 16);
-    }
-    if (!copy && !gNewView.terrainOnly && gNewView.generate && gNewView.doodads.value > 0) {  // Doodads (roadmap R37)
-        std::vector<uint16_t> ids;
-        for (const DoodadType& t : ed->doodadTypes().all())
-            if (t.inPalette && t.needsTiles()) ids.push_back(t.id);
-        std::vector<Rect> bases;  // (the rules' open ground stays open, roadmap R49)
-        const int r = generatorBaseRadius(p) * 32;
-        for (const GenBase& b : generatorBases(p)) bases.push_back({b.x * 32 - r, b.y * 32 - r, b.x * 32 + r, b.y * 32 + r});
-        ed->decorate(ids, Rect{0, 0, ed->width() * 32, ed->height() * 32}, gNewView.doodadSpacing(), p.seed, bases);
-    }
-    const bool project = gNewView.project;
-    const std::wstring name = gNewView.nameText(), location = gNewView.locationText(), output = gNewView.outputText();
     // What it is: the tileset and the size (as the Windows program's message says).
     const std::wstring what = std::wstring(kTilesetNames[ed->era() & 7]) + L" " + std::to_wstring(ed->width()) + L" x " + std::to_wstring(ed->height());
-    const std::wstring message = gNewView.generate ? L"Generated a map: " + what + L" (seed " + std::to_wstring(p.seed) + L")" : L"Created a map: " + what;
-    loadingTimed(tr(L"Creating tab and minimap\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });  // (a tab of its own)
-    loadingEnd();
-    gNewOpen = false;
-    shellRelayout(), shellMenusChanged();
-    if (!project) return setMessage(message), true;
-    if (!createProject(fs::path(location), narrow(name), true, err, projectOutputFile(location, name, output))) {
-        shellErrorBox(widen(err), shellTr(L"Could not create the project"));
-        return false;
-    }
-    return true;
+    return newPageFinish(std::move(ed), L"Created a map: " + what, gNewView.project);
 }
 
 // File > New (-1) shows the start page (in place of the open map too); a card or Project > New EUD project (0 classic, 1
@@ -135,7 +188,7 @@ void openNewPageSdl(int kind) {
         shellRelayout(), shellMenusChanged();
         return;
     }
-    gStartOpen = false;
+    gStartOpen = false, gGenOpen = false;
     if (!gNewOpen) {
         gNewView.setOpenEra(gState.ed && gState.ed->isOpen() ? uint16_t(gState.ed->era() & 7) : uint16_t(0));
         gNewView.reset(kind);
@@ -162,6 +215,7 @@ bool newPageCovers() { return gNewOpen || (gStartOpen && gState.ed && gState.ed-
 
 // Esc: the New page closes (as Cancel), or the start page that File > New showed over the open map. False: neither shows.
 bool newPageEscape() {
+    if (gNewOpen && gGenOpen && gGenView.shown()) return gGenView.cancelPage(), true;
     if (gNewOpen && gNewView.shown()) return gNewView.cancelPage(), true;
     if (gStartOpen && gStartView.shown() && gState.ed && gState.ed->isOpen()) {
         gStartOpen = false;
@@ -184,10 +238,12 @@ const wchar_t* shellPageTab() {
 // Its x: the New page goes (as Cancel), or the start page over a map. With no map, the start page stays (no x).
 bool shellPageTabClosable() { return gNewOpen || (gState.ed && gState.ed->isOpen()); }
 void shellPageTabClose() {
+    if (gGenOpen) gGenOpen = false, gGenView.fromMenu = true;  // (the tab's x closes both pages)
     if (!newPageEscape() && gNewOpen) gNewView.cancelPage();
 }
 
 // The tab's name: the kind (the document tabs name a page with it).
 const wchar_t* gNewTitle() {
+    if (gGenOpen) return L"Generate map";
     return gNewView.cosmonarchy ? L"New Cosmonarchy map" : gNewView.project ? L"New EUD project" : L"New classic map";
 }

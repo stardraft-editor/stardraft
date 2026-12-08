@@ -219,6 +219,8 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
 extern StartView gStartView;
 extern FilesPage gFilesPage;  // (core/views_files.inc)
 extern NewPageView gNewView;  // the New page (sdl_new_page.inc)
+extern GenPageView gGenView;  // the Generate map page (sdl_new_page.inc): in place of the New page
+extern bool gGenOpen;
 extern bool gNewOpen;         // the New page is open in the Map workspace (it shows in place of the start page)
 extern bool gStartOpen;       // File > New with a map open: the start page shows in place of the map
 bool newPageEscape();         // (sdl_new_page.inc: Esc closes the New page or that start page)
@@ -670,6 +672,7 @@ struct MainView final : draw::View {
         }
         add(notHere, draw::Rect(0, 0, 0, 0));
         add(gStartView, draw::Rect(0, 0, 0, 0));  // the start page (sdl_start.inc): no map open
+        add(gGenView, draw::Rect(0, 0, 0, 0));  // the Generate map page (sdl_new_page.inc): the New page's card, File > New > Generated map
         add(gNewView, draw::Rect(0, 0, 0, 0));    // the New page (sdl_new_page.inc): File > New project, a card
         for (auto& [w, v] : gWorkspaceViews) add(*v, draw::Rect(0, 0, 0, 0));
         add(gLoadingView, draw::Rect(0, 0, 0, 0));  // (over the workspace's views)
@@ -1310,7 +1313,8 @@ struct MainView final : draw::View {
         // The start page and "Not on this system yet" take the whole workspace too: the map's side columns are not
         // shown with them (L.view keeps their room, so a narrow window cut the start page's cards off).
         apply(gStartView, L.workspace, startShown);
-        apply(gNewView, L.view, newShown);
+        apply(gNewView, L.view, newShown && !gGenOpen);
+        apply(gGenView, L.view, newShown && gGenOpen);
         apply(notHere, L.workspace, !mapWs && !wsView && !startShown && !newShown);
         apply(gLoadingView, L.workspace, gLoading.on);
         floatingCardsPlace(mapWs && L.view.placed ? draw::Rect(L.view.rc) : draw::Rect{});  // (the floating cards stay over the map)

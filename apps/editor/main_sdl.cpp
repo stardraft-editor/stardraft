@@ -152,7 +152,8 @@
 #include "stardraft/terrain.h"
 #include "stardraft/terrain_mirror.h"
 #include "stardraft/creep.h"
-#include "stardraft/terrain_gen.h"  // the generator's settings (core/views_new_page.inc, sdl_new_page.inc)
+#include "stardraft/map_gen.h"  // the Melee generator (core/views_gen_page.inc, sdl_new_page.inc)
+#include "stardraft/terrain_gen.h"  // the New page's previews (core/views_new_page.inc)
 #include "stardraft/terrain_stamp.h"  // the user's terrain stamps (core/stamps.inc)
 #include "stardraft/bridges.h"  // the Terrain tool strip's Bridge (core/terrain_shapes.inc)
 #include "stardraft/passages.h"  // Tools > Cosmonarchy > Ramp and bridge mapper (core/views_passages.inc)
@@ -725,7 +726,7 @@ int main(int argc, char** argv) {
         else if (a == "--trigcode") trigCodeArg = true;  // the Triggers workspace's code pane on (not saved), for a snapshot
         else if (a == "--classictrig") ctArg = next();  // trigger:kind:entry[:value] (2:1:0): the Classic triggers page selects it (and shows the value's pop-out), for a snapshot
         else if (a == "--briefing") briefArg = next();  // row[:ms]: the Briefing page selects that row of the first briefing, the preview at that time, for a snapshot
-        else if (a == "--newpage") newPageArg = next();  // classic or eud: the New page's choices, for a snapshot
+        else if (a == "--newpage") newPageArg = next();  // classic or eud: the New page's choices; generate: the Generate map page, for a snapshot
         else if (a == "--dialog") dialogArg = next();  // options, feedback, newproject, prompt or listpick (--size its size), or blockpick, blockhelp:<block id>, unitprops, locprops, quick, valuepop[:number|:colors|:text|:code|:code:put|:sound], about, message, message:build, message:delete, error or tip: that view is the snapshot
         else if (a == "--rect") rectArg = true;  // Terrain mode's Rectangle (the Tiles panel), for a snapshot
         else if (a == "--kpi") gKpi = true;  // the startup's and each scripted input's times (tools/kpi.py)
@@ -1100,6 +1101,7 @@ int main(int argc, char** argv) {
         if (trigCodeArg) trigCodeRefresh(true);
         if (!briefArg.empty()) sdlBriefingSelect(briefArg);
         if (newPageArg == "classic" || newPageArg == "eud") openNewPageSdl(newPageArg == "eud" ? 1 : 0);
+        if (newPageArg == "generate") openGenPageSdl();
         if (buildArg) snapshot.empty() ? command(ID_PROJ_COMPILE) : sdlBuildShot();  // (a snapshot: until the build ends, sdl_build.inc)
         if (logArg) gLogPane.setExpanded(true);
         if (!gDataOk) setMessage(widen(gDataError));
@@ -1313,12 +1315,11 @@ int main(int argc, char** argv) {
                 gCampaignView.setFrame({0, 0, width, height});
                 shown = &gCampaignView;
             }
-            // newpreview: the New page's larger preview of a generated map (the default choices, Generate) at 1200 x 900.
+            // newpreview: the New page's larger preview of a blank map (the default choices) at 1200 x 900.
             std::unique_ptr<NewPreviewView> previewShot;
             stardraft::kit::Dialog previewDlg;
             if (dialogArg == "newpreview") {
                 gNewView.reset(0);
-                gNewView.generate = true;
                 gNewView.regenerate();
                 TerrainLayer t;
                 t.width = uint16_t(gNewView.tilesW), t.height = uint16_t(gNewView.tilesH), t.tiles = gNewView.tiles;

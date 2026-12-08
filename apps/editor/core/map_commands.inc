@@ -547,6 +547,8 @@ void registerMapCommands() {
     void openNewPageSdl(int kind);  // (sdl_new_page.inc: 2, the New page of a Cosmonarchy map)
     addCommand(ID_CMBW_NEW, "file.cmbw.new", L"New &Cosmonarchy map", "File", L"", [] { openNewPageSdl(2); });
     addCommand(ID_FILE_NEWCLASSIC, "file.newClassic", L"New classic ma&p", "File", L"", [] { openNewPageSdl(0); });
+    void openGenPageSdl();  // (sdl_new_page.inc: the Generate map page)
+    addCommand(ID_FILE_GENERATE, "file.generate", L"New &generated map\x2026", "File", L"", [] { openGenPageSdl(); });
     addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy map", "File", L"", [] { cmbwReopenActive(true); });
     addCommand(ID_CMBW_OPEN_CLASSIC, "file.cmbw.reopenClassic", L"Reopen as classic map", "File", L"", [] { cmbwReopenActive(false); });
     addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", L"", [] { recolorShow(); });

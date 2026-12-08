@@ -664,7 +664,8 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
         std::vector<std::pair<float, size_t>> cand;
         for (int y = 0; y <= H; ++y)
             for (int x = 0; x <= W; ++x)
-                if (!excl[at(x, y)] && !mainMask[at(x, y)]) cand.push_back({filler.at(float(x), float(y)), at(x, y)});
+                if (!excl[at(x, y)] && !mainMask[at(x, y)] && std::min({x, y, W - x, H - y}) >= 8)  // (off the edge: room for a ramp all round)
+                    cand.push_back({filler.at(float(x), float(y)), at(x, y)});
         const size_t k = std::min(cand.size(), size_t(std::max(0.0, wantHigh)));
         if (k) {
             std::nth_element(cand.begin(), cand.begin() + long(k - 1), cand.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
@@ -1166,6 +1167,7 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
         // changes a little (reshapeForRamps), then places along the edge.
         std::vector<Rect> keep;  // (no doodads on the ramps)
         std::set<int> plateauRamped;
+        std::set<int> rampTiles;  // (y * size + x: the ramps' own tiles)
         for (size_t si = 0; si < F.ramps.size(); ++si) {
             const MeleeRampSite& r = F.ramps[si];
             const auto rt0 = std::chrono::steady_clock::now();
@@ -1249,6 +1251,7 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
                 int x0 = 1 << 30, y0 = 1 << 30, x1 = -1, y1 = -1;
                 for (const Editor::TileAt& t : rp.tiles) x0 = std::min(x0, t.x), y0 = std::min(y0, t.y), x1 = std::max(x1, t.x), y1 = std::max(y1, t.y);
                 if (x1 >= 0) keep.push_back({(x0 - 2) * 32, (y0 - 2) * 32, (x1 + 3) * 32, (y1 + 3) * 32});
+                for (const Editor::TileAt& t : rp.tiles) rampTiles.insert(t.y * s.size + t.x);
                 break;
             }
             if (placed) ++result.ramps;
@@ -1272,6 +1275,26 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
         if (trace)
             std::fprintf(stderr, "  ramps %d (%d missed): tiles %016llx, %.0f ms\n", result.ramps, result.rampsMissed, (unsigned long long)hash(ed.terrain().tiles),
                          std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+        // The tiles' variants from the seed and their places (not from std::rand: the ISOM core's picks depend on the calls
+        // before them, which the ramp planner's kept answers change): the same seed, the same tiles. A ramp keeps its own.
+        {
+            const Tileset& ts = ed.tileset();
+            const std::vector<uint16_t>& cur = ed.terrain().tiles;
+            std::vector<Editor::TileAt> fix;
+            for (int ty = 0; ty < s.size; ++ty)
+                for (int tx = 0; tx < s.size; ++tx) {
+                    const size_t i = size_t(ty) * size_t(s.size) + size_t(tx);
+                    if (i >= cur.size() || rampTiles.count(int(i))) continue;
+                    const uint16_t g = cur[i] >> 4;
+                    if (g >= ts.groups.size()) continue;
+                    int common = 0;  // (the common variants: before the group's first empty megatile)
+                    while (common < 16 && ts.groups[g].megatiles[size_t(common)] != 0) ++common;
+                    if (common < 2) continue;
+                    const uint16_t v = uint16_t(g << 4 | (mix(sub, uint32_t(i) * 2654435761u + 77u) % uint32_t(common)));
+                    if (v != cur[i]) fix.push_back({tx, ty, v});
+                }
+            if (!fix.empty()) ed.placeTileValues(fix);
+        }
         // Resources and start locations: each base's town hall place, the layout facing away from its way out.
         const UnitTypes& types = ed.unitTypes();
         std::vector<Unit> units;
