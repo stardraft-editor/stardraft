@@ -4315,3 +4315,20 @@ place tiles as they are, with no terrain correction.	타일을 그대로 배치�
 place your custom terrain, tiles that you saved from a map.	맵에서 저장한 타일인 사용자 지정 지형을 배치합니다.
 place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	지형 안쪽의 타일을 가장자리 없이 2 x 1 타일 사각형 단위로 배치합니다.
 Next choice	다음 선택
+Delete list	목록 삭제
+Duplicated the action	동작을 복제함
+Duplicated the block	블록을 복제함
+Duplicated the condition	조건을 복제함
+Force 3	포스 3
+Force 4	포스 4
+Hide the LangUMS text	LangUMS 텍스트 숨기기
+Show the LangUMS text	LangUMS 텍스트 보기
+Rename (F2)	이름 바꾸기 (F2)
+Renamed the block	블록 이름을 바꿈
+Set the players	플레이어를 설정함
+The classic triggers that a save puts into the map (read-only)	저장할 때 맵에 들어가는 클래식 트리거 (읽기 전용)
+The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.	트리거를 실행하는 플레이어. 자동: 조건이나 동작의 플레이어, 없으면 플레이어 8.
+The text that StarDraft makes from the blocks (read-only)	StarDraft가 블록으로 만드는 텍스트 (읽기 전용)
+in	목록
+index	인덱스
+to	~

@@ -4284,6 +4284,23 @@ constexpr UiText kRows[] = {
     {L"place your custom terrain, tiles that you saved from a map.", L"coloca seu terreno personalizado, blocos que voc\u00EA salvou de um mapa."},
     {L"place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.", L"coloca os blocos do interior de um terreno, sem bordas, em ret\u00E2ngulos de 2 x 1 blocos."},
     {L"Next choice", L"Pr\u00F3xima op\u00E7\u00E3o"},
+    {L"Delete list", L"Excluir a lista"},
+    {L"Duplicated the action", L"A\u00E7\u00E3o duplicada"},
+    {L"Duplicated the block", L"Bloco duplicado"},
+    {L"Duplicated the condition", L"Condi\u00E7\u00E3o duplicada"},
+    {L"Force 3", L"For\u00E7a 3"},
+    {L"Force 4", L"For\u00E7a 4"},
+    {L"Hide the LangUMS text", L"Ocultar o texto LangUMS"},
+    {L"Show the LangUMS text", L"Mostrar o texto LangUMS"},
+    {L"Rename (F2)", L"Renomear (F2)"},
+    {L"Renamed the block", L"Bloco renomeado"},
+    {L"Set the players", L"Jogadores definidos"},
+    {L"The classic triggers that a save puts into the map (read-only)", L"Os gatilhos cl\u00E1ssicos que um salvamento coloca no mapa (somente leitura)"},
+    {L"The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.", L"Os jogadores que executam o gatilho. Autom\u00E1tico: o jogador das suas condi\u00E7\u00F5es ou a\u00E7\u00F5es; sen\u00E3o, Jogador 8."},
+    {L"The text that StarDraft makes from the blocks (read-only)", L"O texto que o StarDraft faz a partir dos blocos (somente leitura)"},
+    {L"in", L"em"},
+    {L"index", L"\u00EDndice"},
+    {L"to", L"a"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

@@ -72,22 +72,30 @@ static DynBlock trigger(std::vector<DynCall> conds, std::vector<DynCall> acts, b
     return b;
 }
 
-// The test program: a trigger at the beacon (Run again), a repeat over two players and two locations with the index in
-// an expression, and a code block.
+// A Repeat for each with its lists, its index and its actions.
+static DynCall repeat(std::vector<DynList> lists, std::string index, std::vector<DynCall> acts) {
+    DynCall r;
+    r.id = kDynRepeatId;
+    r.lists = std::move(lists);
+    r.index = std::move(index);
+    r.actions = std::move(acts);
+    return r;
+}
+
+// The test program: a trigger at the beacon (its name, Run again, Player 1 runs it), a trigger with a repeat over two
+// players and two locations with the index in an expression, and a code block.
 static DynProgram program() {
     DynProgram p;
     DynBlock beacon = trigger({call("cond.bring", {val("Player1"), val("AtLeast"), val("1"), val("230"), val("1")})},
                               {call("act.addres", {val("Player1"), val("Minerals"), val("50")}), call("act.move", {val("230"), val("Player1"), val("1"), val("1"), val("2")})},
                               true);
+    beacon.name = "Beacon";
     beacon.comment = "The beacon gives minerals";
+    beacon.players = {"Player1"};
     p.blocks.push_back(beacon);
-    DynBlock rep;
-    rep.kind = DynBlock::Kind::Repeat;
-    rep.index = "N";
-    rep.lists.push_back({"P", DynType::Player, {"Player1", "Player2"}});
-    rep.lists.push_back({"Loc", DynType::Location, {"3", "4"}});
-    rep.children.push_back(trigger({call("cond.always", {})}, {call("act.spawn", {val("0"), var("P"), val("20 + 5 * N"), var("Loc")})}));
-    p.blocks.push_back(rep);
+    p.blocks.push_back(trigger({call("cond.always", {})},
+                               {repeat({{"P", DynType::Player, {"Player1", "Player2"}}, {"Loc", DynType::Location, {"3", "4"}}}, "N",
+                                       {call("act.spawn", {val("0"), var("P"), val("20 + 5 * N"), var("Loc")})})}));
     p.blocks.push_back(dynamicCodeBlock("// hand-written\r\nelapsed_time(AtLeast, 5) => {\r\n  print(\"code\", Player1);\r\n}\r\n"));
     return p;
 }
@@ -115,7 +123,17 @@ static void fileRoundTrip() {
               missing.blocks[0].conditions[0].args.size() == 2 && missing.blocks[0].conditions[0].args[1].v == "0",
           "file: a missing value takes its default");
     DynProgram n;
-    CHECK(!parseDynamicProgram("{\"version\": 2, \"blocks\": []}", n, err) && err.find("newer") != std::string::npos, "file: a newer version is refused");
+    CHECK(!parseDynamicProgram("{\"version\": 3, \"blocks\": []}", n, err) && err.find("newer") != std::string::npos, "file: a newer version is refused");
+    // Version 1: a repeat of triggers is read as triggers with a repeat around their actions.
+    DynProgram v1;
+    const bool read1 = parseDynamicProgram(
+        "{\"version\": 1, \"blocks\": [{\"kind\": \"repeat\", \"index\": \"N\", \"lists\": [{\"name\": \"P\", \"type\": \"player\", \"items\": [\"Player1\", \"Player2\"]}], "
+        "\"triggers\": [{\"kind\": \"trigger\", \"conditions\": [{\"id\": \"cond.always\"}], \"actions\": [{\"id\": \"act.addres\", \"player\": {\"var\": \"P\"}}]}]}]}",
+        v1, err);
+    CHECK(read1 && v1.blocks.size() == 1 && v1.blocks[0].actions.size() == 1 && v1.blocks[0].actions[0].repeat() &&
+              v1.blocks[0].actions[0].lists.size() == 1 && v1.blocks[0].actions[0].index == "N" && v1.blocks[0].actions[0].actions.size() == 1 &&
+              v1.blocks[0].actions[0].actions[0].args[0] == var("P"),
+          "file: version 1's repeat of triggers becomes a trigger with a repeat around its actions");
     CHECK(!parseDynamicProgram("not json", n, err), "file: not JSON is refused");
 }
 
@@ -125,30 +143,33 @@ static void textAndBuild() {
     const DynText t = generateDynamicText(p, map);
     CHECK(!t.hasErrors(), "text: no errors");
     CHECK(t.text.find("fn main() {\n  while (true) {\n    poll_events();\n  }\n}") != std::string::npos, "text: the main loop");
-    CHECK(t.text.find("// The beacon gives minerals\nbring(Player1, AtLeast, 1, Men, \"Beacon\") => {\n  preserve();\n  add_resource(Player1, Minerals, 50);\n"
-                      "  move(Men, Player1, 1, \"Beacon\", \"Arena\");\n}") != std::string::npos,
-          "text: a trigger with its comment, Run again and its actions");
-    CHECK(t.text.find("for <P, Loc, N> in (Player1, Player2), (\"Spawn 1\", \"Spawn 2\"), (1..2) {\n  elapsed_time(AtLeast, 0) => {\n"
-                      "    spawn(TerranMarine, P, 20 + 5 * N, Loc);") != std::string::npos,
-          "text: a repeat with its lists and the index from 1");
+    CHECK(t.text.find("// Beacon\n// The beacon gives minerals\nbring(Player1, AtLeast, 1, Men, \"Beacon\") => {\n  preserve();\n  players(Player1);\n"
+                      "  add_resource(Player1, Minerals, 50);\n  move(Men, Player1, 1, \"Beacon\", \"Arena\");\n}") != std::string::npos,
+          "text: a trigger with its name, its comment, Run again, its players and its actions");
+    CHECK(t.text.find("elapsed_time(AtLeast, 0) => {\n  for <P, Loc, N> in (Player1, Player2), (\"Spawn 1\", \"Spawn 2\"), (1..2) {\n"
+                      "    spawn(TerranMarine, P, 20 + 5 * N, Loc);\n  }\n}") != std::string::npos,
+          "text: a repeat in the actions with its lists and the index from 1");
     CHECK(t.text.find("// hand-written\nelapsed_time(AtLeast, 5)") != std::string::npos, "text: the code block as it is");
     CHECK(generateDynamicText(p, map).text == t.text, "text: the same blocks give the same text");
 
     Chk built = map;
     const DynBuild b = buildDynamicProgram(built, p, {});
-    CHECK(b.built && b.result.directTriggers == 4 && b.result.runnerTriggers == 0, "build: 4 direct triggers (1 + 2 copies + the code's), no runner");
+    CHECK(b.built && b.result.directTriggers == 3 && b.result.runnerTriggers == 0, "build: 3 direct triggers, no runner");
     const auto trig = readClassicTriggers(built).triggers;
-    CHECK(trig.size() == 5 && trig[0] == readClassicTriggers(map).triggers[0], "build: the classic trigger first and unchanged");
-    // The repeat's copies: 25 Marines for Player 1 at Spawn 1, 30 for Player 2 at Spawn 2 (20 + 5 * N, N from 1).
-    bool copies = trig.size() == 5;
+    CHECK(trig.size() == 4 && trig[0] == readClassicTriggers(map).triggers[0], "build: the classic trigger first and unchanged");
+    // The repeat's actions: 25 Marines for Player 1 at Spawn 1, 30 for Player 2 at Spawn 2 (20 + 5 * N, N from 1).
+    bool copies = trig.size() == 4 && trig[2].actionCount() == 2;
     for (int k = 0; copies && k < 2; ++k) {
-        const ClassicAction& a = trig[size_t(2 + k)].actions[0];
+        const ClassicAction& a = trig[2].actions[size_t(k)];
         copies = a.type == 44 && a.player == uint32_t(k) && a.modifier == uint32_t(25 + 5 * k) && a.location == uint32_t(3 + k) && a.unit == 0;
     }
-    CHECK(copies, "build: each copy has its item, its location and 20 + 5 * N");
+    CHECK(copies, "build: the repeat puts an action for each item into the trigger, with its location and 20 + 5 * N");
     if (!copies) std::printf("%s", dynamicTriggersText(built, 1, trig.size() - 1).c_str());
-    CHECK(trig.size() == 5 && trig[1].actionCount() == 3 && (trig[1].actions[0].type == 3) && trig[2].actionCount() == 1,
+    CHECK(trig.size() == 4 && trig[1].actionCount() == 3 && (trig[1].actions[0].type == 3) && trig[2].actions[0].type != 3,
           "build: Run again gives Preserve trigger; a trigger with no Run again runs once");
+    bool onlyPlayer1 = trig.size() == 4;
+    for (int g = 0; onlyPlayer1 && g < kClassicGroups; ++g) onlyPlayer1 = trig[1].runsFor(g) == (g == 0);
+    CHECK(onlyPlayer1, "build: the trigger's players (Player 1) run it");
 }
 
 static void issues() {
@@ -157,7 +178,7 @@ static void issues() {
     DynProgram p;
     p.blocks.push_back(trigger({call("cond.always", {})}, {call("act.spawn", {val("0"), val("Player1"), val("1"), val("200")})}));
     DynText t = generateDynamicText(p, map);
-    CHECK(t.hasErrors() && t.issues[0].path == (DynPath{0, -1, 2, 0}), "issues: a location that the map does not have is on its action");
+    CHECK(t.hasErrors() && t.issues[0].path == (DynPath{0, 2, {0}, -1}), "issues: a location that the map does not have is on its action");
     // Two locations with one name: a warning.
     p.blocks[0].actions[0].args[3] = val("5");
     t = generateDynamicText(p, map);
@@ -165,35 +186,35 @@ static void issues() {
           "issues: two locations with one name give a warning");
     // A name that the repeat does not have, a list of another kind, lists of two lengths.
     DynProgram q;
-    DynBlock rep;
-    rep.kind = DynBlock::Kind::Repeat;
-    rep.lists.push_back({"P", DynType::Player, {"Player1", "Player2"}});
-    rep.lists.push_back({"U", DynType::Unit, {"0", "37", "38"}});
-    rep.children.push_back(trigger({call("cond.always", {})}, {call("act.spawn", {var("P"), var("Q"), val("X + 1"), val("64")})}));
-    q.blocks.push_back(rep);
+    q.blocks.push_back(trigger({call("cond.always", {})},
+                               {repeat({{"P", DynType::Player, {"Player1", "Player2"}}, {"U", DynType::Unit, {"0", "37", "38"}}}, "",
+                                       {call("act.spawn", {var("P"), var("Q"), val("X + 1"), val("64")}),
+                                        repeat({{"P", DynType::Number, {"1"}}}, "", {call("act.addres", {})})})}));
     t = generateDynamicText(q, map);
-    int lengths = 0, kind = 0, name = 0, expr = 0;
+    int lengths = 0, kind = 0, name = 0, expr = 0, inner = 0;
     for (const DynIssue& i : t.issues) {
-        lengths += i.path == DynPath{0, -1, 3, 1} && i.message.find("different lengths") != std::string::npos;
-        kind += i.path == DynPath{0, 0, 2, 0} && i.message.find("another kind") != std::string::npos;
-        name += i.path == DynPath{0, 0, 2, 0} && i.message.find("\"Q\"") != std::string::npos;
-        expr += i.path == DynPath{0, 0, 2, 0} && i.message.find("\"X\"") != std::string::npos;
+        lengths += i.path == DynPath{0, 3, {0}, 1} && i.message.find("different lengths") != std::string::npos;
+        kind += i.path == DynPath{0, 2, {0, 0}, -1} && i.message.find("another kind") != std::string::npos;
+        name += i.path == DynPath{0, 2, {0, 0}, -1} && i.message.find("\"Q\"") != std::string::npos;
+        expr += i.path == DynPath{0, 2, {0, 0}, -1} && i.message.find("\"X\"") != std::string::npos;
+        inner += i.path == DynPath{0, 3, {0, 1}, 0} && i.message.find("around this one") != std::string::npos;
     }
     CHECK(lengths == 1 && kind == 1 && name == 1 && expr == 1, "issues: lists of two lengths, a list of another kind, names that the repeat does not have");
+    CHECK(inner == 1, "issues: a repeat in a repeat cannot use a name of the repeat around it");
     // LangUMS's error in a code block: on that block.
     DynProgram c;
     c.blocks.push_back(trigger({call("cond.always", {})}, {call("act.addres", {})}));
     c.blocks.push_back(dynamicCodeBlock("elapsed_time(AtLeast, 1) => {\n  no_such_action(1);\n}\n"));
     Chk m = map;
     DynBuild b = buildDynamicProgram(m, c, {});
-    CHECK(!b.built && !b.issues.empty() && b.issues.back().path == (DynPath{1, -1, 0, -1}) && readClassicTriggers(m).triggers.size() == 1,
+    CHECK(!b.built && !b.issues.empty() && b.issues.back().path == (DynPath{1, 0, {}, -1}) && readClassicTriggers(m).triggers.size() == 1,
           "issues: LangUMS's error is on the code block, and the map does not change");
     // Wait needs the program runner: a warning on its trigger, and the Player 8 warning.
     DynProgram w;
     w.blocks.push_back(trigger({call("cond.always", {})}, {call("act.addres", {}), call("act.wait", {val("500")})}));
     m = map;
     b = buildDynamicProgram(m, w, {});
-    bool runner = b.built && b.result.runnerTriggers > 0 && !b.runner.empty() && b.runner[0] == (DynPath{0, -1, 0, -1});
+    bool runner = b.built && b.result.runnerTriggers > 0 && !b.runner.empty() && b.runner[0] == (DynPath{0, 0, {}, -1});
     bool player8 = false;
     for (const DynIssue& i : b.issues) player8 = player8 || i.message.find("Player 8") != std::string::npos;
     CHECK(runner && player8, "issues: Wait goes through the program runner (on its trigger), with the Player 8 warning");
@@ -201,7 +222,7 @@ static void issues() {
     DynProgram e;
     e.blocks.push_back(trigger({}, {call("act.addres", {})}));
     t = generateDynamicText(e, map);
-    CHECK(t.hasErrors() && t.issues[0].path == (DynPath{0, -1, 0, -1}), "issues: a trigger needs a condition");
+    CHECK(t.hasErrors() && t.issues[0].path == (DynPath{0, 0, {}, -1}), "issues: a trigger needs a condition");
     CHECK(dynamicPathAt(t.spans, t.text.size()).top == -1, "issues: a place after the blocks has no block");
 }
 
@@ -251,6 +272,79 @@ static void valuesAndActions() {
           "values: a switch in the program runner is an error on its trigger");
 }
 
+// Repeats in repeats, the 64-action split of a repeat's actions, the trigger's players.
+static void repeatsAndPlayers() {
+    const Chk map = makeMap();
+    // A repeat of 3 numbers around a repeat of 2 unit types: 6 actions, X and U in each.
+    DynProgram p;
+    p.blocks.push_back(trigger({call("cond.always", {})},
+                               {repeat({{"X", DynType::Number, {"1..3"}}}, "",
+                                       {repeat({{"U", DynType::Unit, {"0", "37"}}}, "I", {call("act.adddeaths", {val("Player1"), var("U"), val("X * 10 + I")})})})}));
+    Chk m = map;
+    DynBuild b = buildDynamicProgram(m, p, {});
+    auto t = readClassicTriggers(m).triggers;
+    bool six = b.built && t.size() == 2 && t[1].actionCount() == 6;
+    for (int k = 0; six && k < 6; ++k) {
+        const ClassicAction& a = t[1].actions[size_t(k)];
+        six = a.type == 45 && a.unit == uint32_t(k % 2 ? 37 : 0) && a.modifier == 8 && a.number == uint32_t((k / 2 + 1) * 10 + k % 2 + 1);
+    }
+    if (!six && t.size() > 1) std::printf("%s", dynamicTriggersText(m, 1, t.size() - 1).c_str());
+    CHECK(six, "repeats: a repeat in a repeat gives an action for each pair, with both items and the inner index");
+    // Too many copies: 100 x 100 numbers is an error on the inner repeat, and nothing builds.
+    DynProgram big;
+    big.blocks.push_back(trigger({call("cond.always", {})},
+                                 {repeat({{"X", DynType::Number, {"1..100"}}}, "",
+                                         {repeat({{"Y", DynType::Number, {"1..100"}}}, "", {call("act.addres", {val("Player1"), val("Minerals"), val("Y")})})})}));
+    const DynText bigText = generateDynamicText(big, map);
+    CHECK(bigText.hasErrors() && bigText.issues[0].path == (DynPath{0, 2, {0, 0}, -1}) && bigText.issues[0].message.find("4096") != std::string::npos,
+          "repeats: more than 4096 copies of an action is an error on the repeat that makes them");
+    // A hand-written repeat in a repeat that uses the outer item in its list.
+    DynProgram hand;
+    hand.blocks.push_back(dynamicCodeBlock("elapsed_time(AtLeast, 0) => {\n  for <P> in (Player1, Player2) {\n    for <Q> in (P, Player3) {\n"
+                                           "      add_resource(Q, Minerals, 1);\n    }\n  }\n}\n"));
+    m = map;
+    b = buildDynamicProgram(m, hand, {});
+    t = readClassicTriggers(m).triggers;
+    bool outer = b.built && t.size() == 2 && t[1].actionCount() == 4;
+    for (int k = 0; outer && k < 4; ++k) outer = t[1].actions[size_t(k)].player == uint32_t(k % 2 ? 2 : k / 2);
+    CHECK(outer, "repeats: an inner repeat's list can hold the outer repeat's item (LangUMS)");
+    // 70 actions: two triggers, linked by a switch.
+    DynProgram q;
+    q.blocks.push_back(trigger({call("cond.always", {})}, {repeat({{"X", DynType::Number, {"1..70"}}}, "", {call("act.addres", {val("Player1"), val("Minerals"), val("X")})})}));
+    m = map;
+    b = buildDynamicProgram(m, q, {});
+    t = readClassicTriggers(m).triggers;
+    CHECK(b.built && b.result.directTriggers == 2 && t.size() == 3, "repeats: 70 actions go on in a second trigger");
+    // The players: Player 2 and Force 1 run it; a current-player action for another player goes to the runner.
+    DynProgram r;
+    DynBlock owned = trigger({call("cond.always", {})}, {call("act.addres", {})});
+    owned.players = {"Force1", "Player2", "Player2"};
+    r.blocks.push_back(owned);
+    m = map;
+    b = buildDynamicProgram(m, r, {});
+    t = readClassicTriggers(m).triggers;
+    bool players = b.built && t.size() == 2;
+    for (int g = 0; players && g < kClassicGroups; ++g) players = t[1].runsFor(g) == (g == 1 || g == 18);
+    bool player8 = false;
+    for (const DynIssue& i : b.issues) player8 = player8 || i.message.find("Player 8") != std::string::npos;
+    CHECK(players && !player8, "players: Player 2 and Force 1 run the trigger, and no Player 8 warning");
+    DynProgram s1;
+    DynBlock shown = trigger({call("cond.always", {})}, {call("act.print", {val("hi"), val("AllPlayers")})});
+    shown.players = {"AllPlayers"};
+    s1.blocks.push_back(shown);
+    shown.players = {"Player2"};
+    s1.blocks.push_back(shown);
+    m = map;
+    b = buildDynamicProgram(m, s1, {});
+    CHECK(b.built && b.result.directHandlers == 1 && b.runner.size() == 1 && b.runner[0] == (DynPath{1, 0, {}, -1}),
+          "players: show text to all players with all players is direct; for another player than the trigger's, the runner");
+    DynProgram bad;
+    DynBlock wrong = trigger({call("cond.always", {})}, {});
+    wrong.players = {"Player9"};
+    bad.blocks.push_back(wrong);
+    CHECK(generateDynamicText(bad, map).hasErrors(), "players: Player 9 cannot run a trigger");
+}
+
 static void helpers() {
     CHECK(dynamicNameOk("P") && dynamicNameOk("Wave_2") && !dynamicNameOk("2x") && !dynamicNameOk("Player1") && !dynamicNameOk("for") &&
               !dynamicNameOk("TerranMarine") && !dynamicNameOk(""),
@@ -276,6 +370,7 @@ int main() {
     textAndBuild();
     issues();
     valuesAndActions();
+    repeatsAndPlayers();
     helpers();
     std::printf("\n%d failures\n", failures);
     return failures ? 1 : 0;

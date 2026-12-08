@@ -178,6 +178,7 @@ private:
         int count = 0;
     };
 
+public:  // (also the Dynamic triggers list, sdl_dynamic_triggers.inc)
     // The Explorer tree's selection box (as the system drew it): a gray box with soft corners; the tree without the
     // focus. With the focus a lighter (light theme: blue) box; under the mouse a quieter one.
     static void paintSelectionBox(draw::Canvas& c, draw::Rect b, bool selected, bool focused) {
@@ -237,6 +238,7 @@ private:
             }
     }
 
+private:
     // A kind's icon as the native tree's image list drew it: the icon tinted with its color, then blended with its
     // coverage once more (the image list took the tinted pixels as not yet multiplied by their coverage), so the
     // smoothed edges are darker than an icon drawn in the color. nullptr when the atlas cannot be read here.

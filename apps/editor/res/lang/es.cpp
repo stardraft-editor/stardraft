@@ -4283,6 +4283,23 @@ constexpr UiText kRows[] = {
     {L"place your custom terrain, tiles that you saved from a map.", L"coloca tu terreno personalizado, tiles que guardaste de un mapa."},
     {L"place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.", L"coloca los tiles del interior de un terreno, sin bordes, en rect\u00E1ngulos de 2 x 1 tiles."},
     {L"Next choice", L"Siguiente opci\u00F3n"},
+    {L"Delete list", L"Eliminar la lista"},
+    {L"Duplicated the action", L"Acci\u00F3n duplicada"},
+    {L"Duplicated the block", L"Bloque duplicado"},
+    {L"Duplicated the condition", L"Condici\u00F3n duplicada"},
+    {L"Force 3", L"Fuerza 3"},
+    {L"Force 4", L"Fuerza 4"},
+    {L"Hide the LangUMS text", L"Ocultar el texto LangUMS"},
+    {L"Show the LangUMS text", L"Mostrar el texto LangUMS"},
+    {L"Rename (F2)", L"Cambiar nombre (F2)"},
+    {L"Renamed the block", L"Bloque renombrado"},
+    {L"Set the players", L"Jugadores establecidos"},
+    {L"The classic triggers that a save puts into the map (read-only)", L"Los disparadores cl\u00E1sicos que un guardado pone en el mapa (solo lectura)"},
+    {L"The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.", L"Los jugadores que ejecutan el disparador. Autom\u00E1tico: el jugador de sus condiciones o acciones; si no, Jugador 8."},
+    {L"The text that StarDraft makes from the blocks (read-only)", L"El texto que StarDraft hace con los bloques (solo lectura)"},
+    {L"in", L"en"},
+    {L"index", L"\u00EDndice"},
+    {L"to", L"a"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

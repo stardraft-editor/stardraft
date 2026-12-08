@@ -4286,3 +4286,20 @@ place tiles as they are, with no terrain correction.	Felder unverändert setzen,
 place your custom terrain, tiles that you saved from a map.	setzt Ihr eigenes Gelände, Felder, die Sie aus einer Karte gespeichert haben.
 place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	Felder im Inneren eines Geländes ohne Ränder in Rechtecken von 2 x 1 Feldern platzieren.
 Next choice	Nächste Option
+Delete list	Liste löschen
+Duplicated the action	Aktion dupliziert
+Duplicated the block	Block dupliziert
+Duplicated the condition	Bedingung dupliziert
+Force 3	Bündnis 3
+Force 4	Bündnis 4
+Hide the LangUMS text	LangUMS-Text ausblenden
+Show the LangUMS text	LangUMS-Text anzeigen
+Rename (F2)	Umbenennen (F2)
+Renamed the block	Block umbenannt
+Set the players	Spieler gesetzt
+The classic triggers that a save puts into the map (read-only)	Die klassischen Trigger, die ein Speichern in die Karte schreibt (schreibgeschützt)
+The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.	Die Spieler, die den Trigger ausführen. Automatisch: der Spieler seiner Bedingungen oder Aktionen, sonst Spieler 8.
+The text that StarDraft makes from the blocks (read-only)	Der Text, den StarDraft aus den Blöcken macht (schreibgeschützt)
+in	in
+index	Index
+to	bis

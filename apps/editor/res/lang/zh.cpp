@@ -4284,6 +4284,23 @@ constexpr UiText kRows[] = {
     {L"place your custom terrain, tiles that you saved from a map.", L"\u653E\u7F6E\u4F60\u7684\u81EA\u5B9A\u4E49\u5730\u5F62\uFF0C\u5373\u4F60\u4ECE\u5730\u56FE\u4E2D\u4FDD\u5B58\u7684\u56FE\u5757\u3002"},
     {L"place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.", L"\u4EE5 2 x 1 \u56FE\u5757\u7684\u77E9\u5F62\u653E\u7F6E\u5730\u5F62\u5185\u90E8\u7684\u56FE\u5757\uFF0C\u4E0D\u5E26\u8FB9\u7F18\u3002"},
     {L"Next choice", L"\u4E0B\u4E00\u4E2A\u9009\u9879"},
+    {L"Delete list", L"\u5220\u9664\u5217\u8868"},
+    {L"Duplicated the action", L"\u5DF2\u590D\u5236\u52A8\u4F5C"},
+    {L"Duplicated the block", L"\u5DF2\u590D\u5236\u5757"},
+    {L"Duplicated the condition", L"\u5DF2\u590D\u5236\u6761\u4EF6"},
+    {L"Force 3", L"\u52BF\u529B 3"},
+    {L"Force 4", L"\u52BF\u529B 4"},
+    {L"Hide the LangUMS text", L"\u9690\u85CF LangUMS \u6587\u672C"},
+    {L"Show the LangUMS text", L"\u663E\u793A LangUMS \u6587\u672C"},
+    {L"Rename (F2)", L"\u91CD\u547D\u540D (F2)"},
+    {L"Renamed the block", L"\u5DF2\u91CD\u547D\u540D\u5757"},
+    {L"Set the players", L"\u5DF2\u8BBE\u7F6E\u73A9\u5BB6"},
+    {L"The classic triggers that a save puts into the map (read-only)", L"\u4FDD\u5B58\u65F6\u5199\u5165\u5730\u56FE\u7684\u7ECF\u5178\u89E6\u53D1\u5668\uFF08\u53EA\u8BFB\uFF09"},
+    {L"The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.", L"\u8FD0\u884C\u8BE5\u89E6\u53D1\u5668\u7684\u73A9\u5BB6\u3002\u81EA\u52A8\uFF1A\u5176\u6761\u4EF6\u6216\u52A8\u4F5C\u7684\u73A9\u5BB6\uFF0C\u5426\u5219\u4E3A\u73A9\u5BB6 8\u3002"},
+    {L"The text that StarDraft makes from the blocks (read-only)", L"StarDraft \u6839\u636E\u5757\u751F\u6210\u7684\u6587\u672C\uFF08\u53EA\u8BFB\uFF09"},
+    {L"in", L"\u5728"},
+    {L"index", L"\u7D22\u5F15"},
+    {L"to", L"\u81F3"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

@@ -758,7 +758,7 @@ public:
             for (auto& v : gSdlPage.classic)
                 if (v) v->invalidate();
         }
-        if (sdlDynamicShown()) return gSdlPage.dynamic->setSize(w, std::max(h, gSdlPage.dynamic->contentHeight()));
+        if (sdlDynamicShown()) return gSdlPage.dynamic->setSize(w, h);  // (it fills the view: its parts scroll)
         if (gSdlPage.kind != kSdlClassicTrig || !gSdlPage.classicTrig) return;
         // (the scroll view places the parts after this: a relayout here would call this again, without end)
         gSdlPage.classicTrig->setSize(std::max(w, gSdlPage.classicTrig->preferredWidth()), std::max(h, gSdlPage.classicTrig->preferredHeight()));
@@ -1100,7 +1100,6 @@ void sdlMakeContent() {
         if (!projectMode()) {  // Dynamic triggers: classic maps only (TRG-112)
             gSdlPage.dynamic = std::make_unique<sdldyn::DynamicView>();
             sdldyn::DynamicView::gView = gSdlPage.dynamic.get();
-            gSdlPage.dynamic->onHeight = [] { sdlPageRelayoutParts(); };
             gSdlPage.dynamic->onCommitted = [](uint64_t before) {  // (the classic triggers did not change: no read again)
                 if (MapPageCopies* c = sdlOpenCopies(); c && c->kinds[kSdlClassicTrig]->revision == before)
                     c->kinds[kSdlClassicTrig]->revision = gState.ed->revision();

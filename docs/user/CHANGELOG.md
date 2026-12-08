@@ -6,10 +6,12 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### New
 
-- Dynamic triggers (classic maps): a second page beside Classic triggers. Repeat triggers for each player, location,
-  unit type, number or text, with the item and its index (from 1) in the values and in expressions such as 20 + 5 * N.
-  A save puts the triggers after the map's classic triggers; Generated triggers shows them. Import a .l file for
-  LangUMS code.
+- Dynamic triggers (classic maps): a second page beside Classic triggers, with the layout of the Triggers workspace:
+  the triggers at the left, the selected trigger's conditions and actions in the middle, and the LangUMS text or the
+  generated triggers at the right. Each trigger has its players. Repeat for each puts actions into a trigger for each
+  player, location, unit type, number or text, with the item and its index (from 1) in the values and in expressions
+  such as 20 + 5 * N; a repeat can hold repeats. A save puts the triggers after the map's classic triggers. Import a .l
+  file for LangUMS code.
 - Select on the map: a trigger's location, unit or point comes from a click on the map ("Select on the map..." in the
   value's list or pop-out). This works on Classic triggers, Dynamic triggers, in the Triggers workspace and for
   Cosmonarchy BW areas and positions. A point sets x and y together.

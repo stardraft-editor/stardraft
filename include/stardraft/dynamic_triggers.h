@@ -14,9 +14,11 @@
 //  - Direct triggers: an event handler (`a() => { ... }`) whose actions all have values known when it compiles (no
 //    variables, no Wait, no calls of the program's functions) becomes plain classic triggers: one per handler (one per
 //    copy of a repeat template), its conditions and actions as written. It runs once, as a classic trigger does;
-//    `preserve();` in the handler (StarDraft's word) gives it Preserve trigger. Its owner: the player of a condition
-//    that names the current player (Bring, Accumulate, Command, Opponents), else the player of its current-player
-//    actions (print, center view, ...; all the same player), else Player 8. More actions than a trigger holds go on in
+//    `preserve();` in the handler (StarDraft's word) gives it Preserve trigger. `players(Player1, Force2);` (StarDraft's
+//    word) gives its players, as a classic trigger's (an action for the current player must then name exactly those
+//    players). Without it, its owner: the player of a condition that names the current player (Bring, Accumulate,
+//    Command, Opponents), else the player of its current-player actions (print, center view, ...; all the same
+//    player), else Player 8. More actions than a trigger holds go on in
 //    the next trigger, linked by a switch that the map does not use (Set at the end; its condition and Clear first).
 //    A handler that is not direct goes to the runner, and a warning says why.
 //  - The program runner (LangUMS's own code generation): everything else (main(), functions, variables, while, Wait).

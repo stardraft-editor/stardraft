@@ -4285,3 +4285,20 @@ place tiles as they are, with no terrain correction.	placer les tuiles telles qu
 place your custom terrain, tiles that you saved from a map.	placer votre terrain personnalisé, des tuiles que vous avez enregistrées depuis une carte.
 place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	place les tuiles de l'intérieur d'un terrain, sans bords, en rectangles de 2 x 1 tuiles.
 Next choice	Choix suivant
+Delete list	Supprimer la liste
+Duplicated the action	Action dupliquée
+Duplicated the block	Bloc dupliqué
+Duplicated the condition	Condition dupliquée
+Force 3	Force 3
+Force 4	Force 4
+Hide the LangUMS text	Masquer le texte LangUMS
+Show the LangUMS text	Afficher le texte LangUMS
+Rename (F2)	Renommer (F2)
+Renamed the block	Bloc renommé
+Set the players	Joueurs définis
+The classic triggers that a save puts into the map (read-only)	Les déclencheurs classiques qu'un enregistrement met dans la carte (lecture seule)
+The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.	Les joueurs qui exécutent le déclencheur. Automatique : le joueur de ses conditions ou actions, sinon Joueur 8.
+The text that StarDraft makes from the blocks (read-only)	Le texte que StarDraft fait à partir des blocs (lecture seule)
+in	dans
+index	index
+to	à
