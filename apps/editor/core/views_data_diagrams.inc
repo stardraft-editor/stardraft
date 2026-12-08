@@ -260,7 +260,6 @@ inline int direction(draw::Canvas& c, DataPicturesHost& host, int u, int x, int 
         c.line(cx, cy, e.x, e.y, col, scale(2));
         handle(c, e.x, e.y, col);
     }
-    needsVerification(c, host, {x, y, x + size, y + size}, L"Not checked against OpenBW: that 0 is up and the values go clockwise.");
     DataPicturesHost* hp = &host;
     host.pictureEdit({x, y, x + size, y + size}, [hp, u, cx, cy](draw::Point p) { setLive(*hp, "units", "Unit Direction", u, std::lround(dialTurns(cx, cy, p) * 32) % 32); },
                      nullptr, L"Drag to change the direction", draw::Cursor::Hand, {"Unit Direction"});
@@ -298,8 +297,6 @@ inline int pathing(draw::Canvas& c, DataPicturesHost& host, int u, int x, int y,
     wchar_t b[96];
     std::swprintf(b, 96, L"gap: %d x %d walk tiles", nw, nh);
     c.text({cr.left + scale(8), cr.bottom - scale(26), cr.right - scale(8), cr.bottom - scale(6)}, b, kDim, draw::kMiddle | draw::kCenter);
-    needsVerification(c, host, {cr.left, cr.top, cr.right, cr.bottom - scale(22)},
-                      L"Not checked against OpenBW: that a unit needs a gap as wide as its size, rounded up to walk tiles. Pathing can be stricter.");
     wchar_t tip[220];
     std::swprintf(tip, 220,
                   L"The unit size is rounded up to walk tiles (8 pixels each). Going up or down, the unit needs a gap of %d walk tiles (%d pixels). Going left or right, it needs a gap of %d walk tiles (%d pixels).",
@@ -498,7 +495,6 @@ inline int weaponDial(draw::Canvas& c, DataPicturesHost& host, int wpn, int x, i
     c.line(cx, cy, rr.x, rr.y, spinC, scale(2));
     handle(c, rr.x, rr.y, spinC);
     c.line(cx, cy - r - scale(6), cx, cy - r + scale(2), draw::rgb(200, 200, 205), scale(2));  // the unit faces up (the small mark)
-    needsVerification(c, host, {x, y, x + size, y + size}, L"Not checked against OpenBW: that the attack angle and the launch spin go to each side of the front.");
     const int g = scale(9);
     auto toValue = [cx, cy](draw::Point p) {
         double t = dialTurns(cx, cy, p);
@@ -542,7 +538,6 @@ inline int weaponOffsets(draw::Canvas& c, DataPicturesHost& host, int wpn, int x
                          setLive(*hp, "weapons", "Upward Offset", wpn, std::lround((cy - p.y) / zoom));
                      },
                      nullptr, L"Drag to move the point where the graphic starts", draw::Cursor::SizeAll, {"Forward Offset", "Upward Offset"});
-    needsVerification(c, host, cr, L"Not checked against OpenBW: how the game uses the forward and upward offsets.");
     return ch;
 }
 
@@ -677,7 +672,6 @@ inline int sprite(draw::Canvas& c, DataPicturesHost& host, int s, int x, int y, 
         }
     }
     c.popClip();
-    needsVerification(c, host, cr, L"Not checked against OpenBW: the selection circle image (the value plus 561), its offset, and the health bar boxes of 3 pixels.");
     return size;
 }
 

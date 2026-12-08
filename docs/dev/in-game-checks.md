@@ -61,6 +61,21 @@ Steps: `docs/dev/research-dat-preview.md`, open questions.
 | R1 | Remastered takes images.dat Remapping from an EUD write (a source says no; the view shows it now) | open |
 | R2 | A preplaced unit with the remake option off keeps the old graphics in the game (the "old graphics" marker) | open |
 
+## Data pictures
+
+The rules of the Data workspace's pictures that are not compared with the game (or OpenBW) yet. Until 2026-12-08 a
+"Needs verification" label on each picture said so (`docs/dev/ui-smells-audit.md`, fix 3).
+
+| Check | What it answers | Status |
+| --- | --- | --- |
+| V1 | Unit direction: 0 is up and the values go clockwise | open |
+| V2 | Unit size: a unit needs a gap as wide as its size, rounded up to walk tiles (pathing can be stricter) | open |
+| V3 | Attack angle and launch spin go to each side of the front | open |
+| V4 | How the game uses a weapon's forward and upward offsets | open |
+| V5 | Sprite selection circle: the image (the value plus 561), its offset, and the health bar boxes of 3 pixels | open |
+| V6 | Image player: images and overlays, shadows, glows, cloaks, flips, turning to the target, move steps and weapon cooldowns (other parts of the orders do not run) | open |
+| V7 | Image timeline: the waits and the order of the script | open |
+
 ## Collaborative editing (not in the game: other systems and the deployed relay)
 
 Steps: `docs/dev/research-collaborative-editing.md` and the merge notes of `dev/collab-1-0`.

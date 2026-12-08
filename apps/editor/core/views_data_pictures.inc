@@ -58,17 +58,6 @@ inline bool over(DataPicturesHost& host, draw::Rect r) {
     return host.pictureMouse(p) && r.contains(p);
 }
 
-// "* Needs verification" at the bottom left of a picture whose rule is not yet checked against OpenBW; its tip says what.
-inline void needsVerification(draw::Canvas& c, DataPicturesHost& host, draw::Rect picture, const wchar_t* tip) {
-    const draw::Font of = c.setFont(c.font({draw::Face::Ui, -(shellUiFontLfHeight() * 4 / 5)}));
-    const wchar_t* text = L"* Needs verification";
-    const int w = c.measure(text), h = c.metrics().height;
-    const draw::Rect r{picture.left + scale(6), picture.bottom - h - scale(5), picture.left + scale(6) + w, picture.bottom - scale(5)};
-    c.text(r, text, draw::rgb(180, 140, 255), draw::kLeft);
-    c.setFont(of);
-    host.pictureArea(r, nullptr, nullptr, tip, draw::Cursor::Arrow);
-}
-
 // A square button with an icon: on (the accent's box), or a box under the mouse.
 inline void glyphButton(draw::Canvas& c, DataPicturesHost& host, draw::Rect r, UiIcon icon, bool on, std::function<void()> click, const std::wstring& tip) {
     r = kitpaint::square(r);
@@ -188,8 +177,6 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
                              host.pictureRepaint();
                          },
                          L"Drag to put a target. The image turns to it at the turn rate of its unit, as a turret does.", draw::Cursor::Hand);
-    needsVerification(c, host, st,
-                      L"Ported from OpenBW, not yet compared with the game: images and overlays, shadows, glows, cloaks, flips, turning to the target, move steps and weapon cooldowns. Other parts of the orders do not run.");
     // The transport bar under the stage and the list: restart, play / pause, one tick, loop, sounds, code; the frame;
     // the facing at its right end. In a narrow player the buttons are smaller, so that the six and the dial fit.
     // (The list of the animations beside the stage can be longer than the stage is high: the bar goes under both.)
@@ -317,8 +304,6 @@ int paintTimeline(draw::Canvas& c, DataPicturesHost& host, int image, int x, int
         c.text({X(t) + scale(2), by + bh + scale(2), X(t) + scale(40), cr.bottom - scale(2)}, std::to_wstring(t / 24) + L" s", kDim, draw::kMiddle);
     }
     if (!ends) c.text({x1 - scale(60), by + bh + scale(2), x1, cr.bottom - scale(2)}, L"\x2192 loops", kDim, draw::kMiddle | draw::kRight);
-    needsVerification(c, host, {cr.right - scale(140), cr.top, cr.right, cr.top + scale(20)},
-                      L"Not checked against OpenBW: the waits and the order of the script in this player");
     const int px = X(std::min(gImagePlayer.ticks, n - 1));
     c.line(px, cr.top + scale(4), px, by + bh + scale(2), draw::rgb(255, 255, 255), scale(2));
     host.pictureArea({x0, cr.top, x1, cr.bottom}, nullptr,
