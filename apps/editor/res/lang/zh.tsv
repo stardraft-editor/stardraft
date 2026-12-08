@@ -3980,3 +3980,96 @@ Not shown on the map	地图上不显示
 The map view does not show this value. The game uses it.	地图视图不显示此值。游戏会使用它。
 Show the next player's color	显示下一个玩家的颜色
 The map's ground under the image: show or hide	图像下方的地图地面：显示或隐藏
+Add a trigger after the selected block	在所选块之后添加触发器
+Add a repeat	添加重复
+Add triggers that repeat for each item of one or more lists	添加对一个或多个列表的每一项重复的触发器
+Add LangUMS code	添加 LangUMS 代码
+Add a block of LangUMS text	添加 LangUMS 文本块
+Import a .l file…	导入 .l 文件…
+Add a LangUMS file as a code block	将 LangUMS 文件添加为代码块
+Generated triggers	生成的触发器
+LangUMS text	LangUMS 文本
+Added a trigger	已添加触发器
+Added a repeat	已添加重复
+Added a code block	已添加代码块
+Imported the LangUMS file	已导入 LangUMS 文件
+Deleted the block	已删除块
+Moved the block	已移动块
+Deleted the list	已删除列表
+Deleted the condition	已删除条件
+Deleted the action	已删除动作
+Moved the condition	已移动条件
+Moved the action	已移动动作
+Added a condition	已添加条件
+Added an action	已添加动作
+Anywhere	任意位置
+Could not set the number: 	无法设置数字：
+Set the value	已设置值
+Repeat	重复
+A text of its own…	自定义文本…
+The map has no sounds. Add them in the Assets workspace.	地图没有声音。请在资源工作区中添加。
+List name	列表名称
+Could not set the name: use letters, digits and _, not a word of LangUMS	无法设置名称：请使用字母、数字和 _，不能是 LangUMS 的关键字
+Renamed the list	已重命名列表
+Index name	索引名称
+Name (empty: no index)	名称（留空：无索引）
+Renamed the index	已重命名索引
+Numbers and ranges (1..8, 10)	数字和范围（1..8, 10）
+Could not set the numbers: 	无法设置数字：
+ is not a number or a range	 不是数字或范围
+Could not set the numbers: a list has at most 4096 numbers	无法设置数字：一个列表最多有 4096 个数字
+One text on each line	每行一个文本
+Set the list	已设置列表
+Add a list	添加列表
+Added a list	已添加列表
+The blocks file could not be read. StarDraft does not save over it: 	无法读取块文件。StarDraft 不会覆盖它：
+Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	另一个程序更改了生成的触发器。它们显示为经典触发器，保存时不会构建这些块。请在经典触发器页面删除它们，然后选择重新构建。
+Build again	重新构建
+Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	另一个程序更改了地图中的 LangUMS 文本。其触发器保留，保存时不会构建这些块。
+Use the blocks	使用块
+Use the text	使用文本
+The map has generated triggers with no blocks. They show as classic triggers.	地图中有没有块的生成触发器。它们显示为经典触发器。
+Could not build again: delete the generated triggers on the Classic triggers page first	无法重新构建：请先在经典触发器页面删除生成的触发器
+The next save builds the dynamic triggers	下次保存时构建动态触发器
+A save builds the blocks again and replaces the LangUMS text	保存时重新构建这些块并替换 LangUMS 文本
+Could not use the text: the map changed	无法使用该文本：地图已更改
+The LangUMS text is the code block now	LangUMS 文本现在是代码块
+Replace the blocks with the other program's text as one code block	用另一个程序的文本替换这些块，作为一个代码块
+On save	保存时
+ of them for the program runner	 个用于程序运行器
+The blocks do not build. A save keeps the last triggers that built.	这些块无法构建。保存时保留上次构建的触发器。
+The blocks do not build. A save puts no dynamic triggers into the map.	这些块无法构建。保存时不会向地图写入动态触发器。
+Repeat for each	对每项重复
+LangUMS code	LangUMS 代码
+No condition	无条件
+ time	 次
+ times	 次
+Runs again	再次运行
+Runs once	运行一次
+Program runner	程序运行器
+Delete the block (Del)	删除块 (Del)
+A block of a newer StarDraft (kept as it is)	较新版本 StarDraft 的块（保持原样）
+Set the comment	已设置注释
+The trigger's comment (a // line in the LangUMS text)	触发器的注释（LangUMS 文本中的 // 行）
+Run again	再次运行
+The trigger runs each time its conditions are true (Preserve trigger)	每当条件为真时触发器都会运行（保留触发器）
+The trigger runs once, as a classic trigger	触发器运行一次，与经典触发器相同
+The trigger runs again	触发器会再次运行
+The trigger runs once	触发器运行一次
+Run the trigger again each time its conditions are true (Preserve trigger)	每当条件为真时再次运行触发器（保留触发器）
+Lists	列表
+The item's name	项的名称
+The list's items	列表的项
+Add a list…	添加列表…
+The index's name: 1 for the first item, 2 for the next	索引的名称：第一项为 1，下一项为 2
+From 1 to	从 1 到
+Add a trigger to the repeat	向重复添加触发器
+Fold	折叠
+Show (read-only)	显示（只读）
+Dynamic triggers	动态触发器
+Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	已保存地图。动态触发器有错误：地图保留上次构建的触发器。
+Saved the map with no dynamic triggers. The blocks have an error: 	已保存地图，但没有动态触发器。这些块有错误：
+Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	已保存地图。其动态触发器现在是经典触发器：项目的地图没有动态触发器。
+Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	已保存地图，没有新的动态触发器。上次生成的触发器又在地图中了。
+The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	上次生成的触发器又在地图中了，保存时不会构建这些块。请重做，或在经典触发器页面删除它们。
+Saved the map. Its former dynamic triggers are not in it: an undo took them out.	已保存地图。其以前的动态触发器不在地图中：撤销操作移除了它们。

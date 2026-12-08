@@ -316,6 +316,50 @@ Users:
 - TRG-122: `stardraft-cli dynamic-compile` keeps the fingerprint (`stardraft\dynamic-triggers.txt`) and the source
   (`stardraft\dynamic-triggers.l`) in the new map's archive, and replaces the last output when the map has them.
 
+### Dynamic triggers (step 2: the blocks and the page)
+
+- TRG-123: The blocks are the source of a map's dynamic triggers: `stardraft\dynamic-triggers.json` (version 1) in the
+  map's archive. A block is a trigger (conditions and actions), a Repeat for each (lists and the triggers in it) or a
+  LangUMS code block (text as it is). Values are saved by name; a missing value takes its default; a condition or
+  action that this StarDraft does not know is kept and written back; a newer version is not read and not saved over.
+- TRG-124: The LangUMS text is made from the blocks (`generateDynamicText`), the same text for the same blocks on the
+  same map. A location is written by its name (Anywhere: `AnyLocation`); a unit type by LangUMS's name. A text is one
+  line; a control code, `"`, `<` and `/` are `<XX>` codes. The text starts with `fn main()` and its
+  `poll_events()` loop, unless a code block has a `main`.
+- TRG-125: A Repeat for each is a repeat template: its lists in order, then its index from 1 to the count of items.
+  Its lists have the same count of items (a number item can be a range `2..25`). A value of a trigger in it can be a
+  list's item (of the same kind) or the index, and a number can be an expression of them (`20 + 5 * N`).
+- TRG-126: The text keeps each block's place. LangUMS's error goes on the block that has its place, a "line n" warning
+  on its trigger; the generator's issues (a location that the map does not have, two locations with one name, a name
+  that the repeat does not have, lists of two counts, a trigger with no condition) on their block.
+- TRG-127: A trigger runs once, as a classic trigger does; Run again gives it Preserve trigger (`preserve();`). The
+  page shows "Runs once" or "Runs again" on each trigger, and "Program runner" on a trigger that goes through the
+  runner (with LangUMS's reason).
+- TRG-128: `switch(n, Set | Cleared)` and `set_switch(n, Set | Clear | Toggle | Random)` (n from 1 to 256) use the map's
+  own switches, only in a direct trigger (the runner refuses them). The runner does not take a switch that a direct
+  trigger uses. A direct trigger also plays a sound (`play_sound`, its owner the player) and shows a leaderboard.
+- TRG-129: When StarDraft opens a classic map whose last triggers are those of its fingerprint, it takes them out of
+  the map in memory: the Classic triggers page never lists them. When they are not (another program changed them),
+  the text changed after the last build here and the map has blocks (also a text with no source CRC, as
+  `stardraft-cli` writes it), or the map has no blocks and no text, they stay as classic triggers and a save does not
+  build. The page says so; Build again (refused while the generated triggers are found in TRIG by their CRC, while the
+  changed triggers that the open found at the fingerprint's place are in TRIG unchanged, or when the fingerprint does
+  not read), Use the blocks or Use the text decide.
+- TRG-130: Each save (and File > Export) builds the blocks into the saved map, after the classic triggers, and keeps the
+  text (`stardraft\dynamic-triggers.l`) and the fingerprint with the text's CRC (`source <crc>`) as files of no undo
+  step. Blocks that do not build: the save builds the last text that built, else no dynamic triggers, and says why.
+  The map in memory does not change. A save does not build while the last generated triggers are in the map again (an
+  undo: found anywhere in TRIG by their CRC); it says so, and the page shows it. The fingerprint
+  keeps the CRC of the first generated trigger (`head <crc>`). A save into an EUD project's map (a project made from
+  the open map) puts the generated triggers into the map as classic triggers (one undo step, built once more, the
+  fingerprint updated), says so, and never builds again, also when the write fails; when they do not build, the save is
+  refused with the reason. A later save into that map that does not find them (an undo) says so and adds nothing.
+- TRG-131: File > Export keeps the three dynamic triggers files by default ("keep in export").
+- TRG-132: The page is Classic triggers | Dynamic triggers in the Classic triggers page's title, for a classic map
+  only. Each edit of the blocks is one undo step. The page builds the blocks on a copy of the map after each change:
+  what a save makes, the issues on their blocks, and Generated triggers and LangUMS text, read-only (each folds).
+- TRG-133: Import a .l file adds the file's text as one LangUMS code block.
+
 ## 3. Invariants
 
 - TRG-I1: The same triggers always generate byte-identical epScript.
@@ -411,6 +455,12 @@ Dynamic triggers:
 - `third_party/langums/`: LangUMS's parser and compiler, StarDraft's stand-in for libchk (`chk/`), its README with
   every change.
 - `apps/cli/dynamic.inc`: `stardraft-cli dynamic-compile` and `dynamic-text`.
+- `include/stardraft/dynamic_blocks.h`, `src/dynamic_blocks.cpp`: the blocks, their file, their LangUMS text with each
+  block's place, the build with the issues on their blocks.
+- `src/editor.cpp` (`dynamicOpen`, `dynamicSave`, `dynamicBuildAgain`): the open and the save of a map's dynamic
+  triggers.
+- `apps/editor/sdl_dynamic_triggers.inc`: the Dynamic triggers page; `apps/editor/sdl_map_pages.inc` and
+  `core/views_map_pages.inc`: Classic triggers | Dynamic triggers in the page's title.
 
 Help pages: `docs/help/trigger-checks.md`, `docs/help/values-and-units.md`.
 
@@ -437,6 +487,11 @@ Other files of this area:
 - `tools/tests/dynamic_triggers_test.cpp`: LangUMS's test programs (`tools/tests/data/langums`) with LangUMS's IR,
   the same bytes twice, a compile again, the classic triggers kept, the map's switches and death counters avoided,
   direct handlers, ranges, the examples of `docs/dev/dynamic-triggers-examples.md`, errors (TRG-112 to TRG-122).
+- `tools/tests/dynamic_blocks_test.cpp`: blocks to JSON and back, the LangUMS text, the build (repeat items, index,
+  expressions, switches, sounds, texts), the issues on their blocks (TRG-123 to TRG-128).
+- `tools/tests/editor_test.cpp` (`dynamic`): a save builds, the map opened again has its blocks and no generated
+  triggers in memory, a save again gives the same bytes, the last text that built, changed triggers and texts stay,
+  undo, export (TRG-129 to TRG-131).
 - `tools/tests/briefing_test.cpp`: round trip and timeline of a campaign briefing.
 - `tools/tests/import_ee2_test.cpp`, `import_ee3_classic_test.cpp`, `import_ee3_blocks_test.cpp`,
   `import_ee3_macros_test.cpp`, `import_ee3_media_test.cpp`, `import_test.cpp`: the importers.
@@ -447,15 +502,20 @@ Other files of this area:
   `project-varpop-player`, `project-rclick-code`, `data-triggers-edits`, `data-triggers-quickadd`,
   `data-triggers-check-help`, `data-triggers-not`, `data-triggers-undo-history`, `data-value-insert`,
   `data-tree-typeahead`, `map-briefing-add`, `map-briefing-text-shot`, `project-briefing`, `map-briefing-quit`,
-  `cmbw-crig-words`, `cmbw-crig-quickadd`.
+  `cmbw-crig-words`, `cmbw-crig-quickadd`, `map-dyntrig` (a repeat built on Save as, the map opened again),
+  `map-dyntrig-import` (TRG-132, TRG-133).
 
 ## 8. Open questions
 
 - Dynamic triggers (TRG-112 to TRG-122), step 1: the runner's owner is always Player 8 (LangUMS's
   `--triggers-owner` never worked); the 5 hyper triggers stay; the fingerprint lives in the map's archive only for
-  the CLI (the editor does not keep it yet); a sound's file must be in the archive (the compile adds only its WAV
-  entry); the campaign town AI scripts have no four letters yet; whether direct handlers should be preserved by
-  default (now: run once, `preserve();` to repeat).
+  the CLI and the editor; a sound's file must be in the archive (the compile adds only its WAV entry); the campaign
+  town AI scripts have no four letters yet; whether direct handlers should be preserved by default (now: run once,
+  Run again or `preserve();` to repeat; LangUMS's own handlers run again while their conditions are true).
+- Dynamic triggers, step 2: a direct trigger whose conditions name no current player (Always) is Player 8's, also when
+  its actions are for the repeat's players; the page warns when Player 8 is not a computer with a unit. The page's
+  commands are not in the menu bar yet (UX-12). Variables, if, while and the runner's owner have no blocks yet
+  (LangUMS code and Wait do them). A project's map keeps its dynamic triggers files, and a save into it does not build.
 - In-progress work by another session (uncommitted at the time of writing): `TriggerMapInfo::aiScripts`, the AIScript
   picker that lists the project's AI scripts first, the check "The project has no AI script with the ID", and the
   `aiscripts.json` read in `writeTriggerCode` (TRG-76). The format of this part may change.

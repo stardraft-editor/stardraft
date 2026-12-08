@@ -4008,3 +4008,96 @@ Not shown on the map	맵에 표시되지 않음
 The map view does not show this value. The game uses it.	맵 보기는 이 값을 표시하지 않습니다. 게임은 이 값을 사용합니다.
 Show the next player's color	다음 플레이어의 색 표시
 The map's ground under the image: show or hide	이미지 아래의 맵 지면: 표시 또는 숨기기
+Add a trigger after the selected block	선택한 블록 뒤에 트리거 추가
+Add a repeat	반복 추가
+Add triggers that repeat for each item of one or more lists	하나 이상의 목록의 각 항목마다 반복되는 트리거 추가
+Add LangUMS code	LangUMS 코드 추가
+Add a block of LangUMS text	LangUMS 텍스트 블록 추가
+Import a .l file…	.l 파일 가져오기…
+Add a LangUMS file as a code block	LangUMS 파일을 코드 블록으로 추가
+Generated triggers	생성된 트리거
+LangUMS text	LangUMS 텍스트
+Added a trigger	트리거를 추가했습니다
+Added a repeat	반복을 추가했습니다
+Added a code block	코드 블록을 추가했습니다
+Imported the LangUMS file	LangUMS 파일을 가져왔습니다
+Deleted the block	블록을 삭제했습니다
+Moved the block	블록을 옮겼습니다
+Deleted the list	목록을 삭제했습니다
+Deleted the condition	조건을 삭제했습니다
+Deleted the action	동작을 삭제했습니다
+Moved the condition	조건을 옮겼습니다
+Moved the action	동작을 옮겼습니다
+Added a condition	조건을 추가했습니다
+Added an action	동작을 추가했습니다
+Anywhere	어디서나
+Could not set the number: 	숫자를 설정할 수 없습니다: 
+Set the value	값을 설정했습니다
+Repeat	반복
+A text of its own…	직접 입력한 텍스트…
+The map has no sounds. Add them in the Assets workspace.	맵에 소리가 없습니다. 에셋 작업 공간에서 추가하세요.
+List name	목록 이름
+Could not set the name: use letters, digits and _, not a word of LangUMS	이름을 설정할 수 없습니다: 글자, 숫자, _를 사용하고 LangUMS 단어는 쓰지 마세요
+Renamed the list	목록 이름을 바꿨습니다
+Index name	인덱스 이름
+Name (empty: no index)	이름 (비우면 인덱스 없음)
+Renamed the index	인덱스 이름을 바꿨습니다
+Numbers and ranges (1..8, 10)	숫자와 범위 (1..8, 10)
+Could not set the numbers: 	숫자를 설정할 수 없습니다: 
+ is not a number or a range	은(는) 숫자나 범위가 아닙니다
+Could not set the numbers: a list has at most 4096 numbers	숫자를 설정할 수 없습니다: 목록에는 최대 4096개의 숫자가 있습니다
+One text on each line	한 줄에 텍스트 하나
+Set the list	목록을 설정했습니다
+Add a list	목록 추가
+Added a list	목록을 추가했습니다
+The blocks file could not be read. StarDraft does not save over it: 	블록 파일을 읽을 수 없습니다. StarDraft는 그 위에 저장하지 않습니다: 
+Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	다른 프로그램이 생성된 트리거를 바꿨습니다. 클래식 트리거로 표시되며, 저장해도 블록을 빌드하지 않습니다. 클래식 트리거 페이지에서 삭제한 다음 다시 빌드를 선택하세요.
+Build again	다시 빌드
+Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	다른 프로그램이 맵의 LangUMS 텍스트를 바꿨습니다. 그 트리거는 남고, 저장해도 블록을 빌드하지 않습니다.
+Use the blocks	블록 사용
+Use the text	텍스트 사용
+The map has generated triggers with no blocks. They show as classic triggers.	맵에 블록 없이 생성된 트리거가 있습니다. 클래식 트리거로 표시됩니다.
+Could not build again: delete the generated triggers on the Classic triggers page first	다시 빌드할 수 없습니다: 먼저 클래식 트리거 페이지에서 생성된 트리거를 삭제하세요
+The next save builds the dynamic triggers	다음 저장 때 동적 트리거를 빌드합니다
+A save builds the blocks again and replaces the LangUMS text	저장하면 블록을 다시 빌드하고 LangUMS 텍스트를 바꿉니다
+Could not use the text: the map changed	텍스트를 사용할 수 없습니다: 맵이 바뀌었습니다
+The LangUMS text is the code block now	이제 LangUMS 텍스트가 코드 블록입니다
+Replace the blocks with the other program's text as one code block	블록을 다른 프로그램의 텍스트로 된 코드 블록 하나로 바꾸기
+On save	저장 시
+ of them for the program runner	개는 프로그램 실행기용
+The blocks do not build. A save keeps the last triggers that built.	블록을 빌드할 수 없습니다. 저장하면 마지막으로 빌드된 트리거를 유지합니다.
+The blocks do not build. A save puts no dynamic triggers into the map.	블록을 빌드할 수 없습니다. 저장해도 맵에 동적 트리거가 들어가지 않습니다.
+Repeat for each	각각 반복
+LangUMS code	LangUMS 코드
+No condition	조건 없음
+ time	회
+ times	회
+Runs again	다시 실행
+Runs once	한 번 실행
+Program runner	프로그램 실행기
+Delete the block (Del)	블록 삭제 (Del)
+A block of a newer StarDraft (kept as it is)	더 새 StarDraft의 블록 (그대로 유지)
+Set the comment	주석을 설정했습니다
+The trigger's comment (a // line in the LangUMS text)	트리거 주석 (LangUMS 텍스트의 // 줄)
+Run again	다시 실행
+The trigger runs each time its conditions are true (Preserve trigger)	조건이 참일 때마다 트리거가 실행됩니다 (트리거 유지)
+The trigger runs once, as a classic trigger	트리거는 클래식 트리거처럼 한 번 실행됩니다
+The trigger runs again	트리거가 다시 실행됩니다
+The trigger runs once	트리거가 한 번 실행됩니다
+Run the trigger again each time its conditions are true (Preserve trigger)	조건이 참일 때마다 트리거를 다시 실행 (트리거 유지)
+Lists	목록
+The item's name	항목 이름
+The list's items	목록 항목
+Add a list…	목록 추가…
+The index's name: 1 for the first item, 2 for the next	인덱스 이름: 첫 항목은 1, 다음은 2
+From 1 to	1부터
+Add a trigger to the repeat	반복에 트리거 추가
+Fold	접기
+Show (read-only)	표시 (읽기 전용)
+Dynamic triggers	동적 트리거
+Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	맵을 저장했습니다. 동적 트리거에 오류가 있어 마지막으로 빌드된 트리거를 유지합니다.
+Saved the map with no dynamic triggers. The blocks have an error: 	동적 트리거 없이 맵을 저장했습니다. 블록 오류: 
+Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	맵을 저장했습니다. 동적 트리거는 이제 클래식 트리거입니다. 프로젝트의 맵에는 동적 트리거가 없습니다.
+Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	새 동적 트리거 없이 맵을 저장했습니다. 마지막으로 생성된 트리거가 다시 맵에 있습니다.
+The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	마지막으로 생성된 트리거가 다시 맵에 있어, 저장해도 블록을 빌드하지 않습니다. 다시 실행하거나 클래식 트리거 페이지에서 삭제하세요.
+Saved the map. Its former dynamic triggers are not in it: an undo took them out.	맵을 저장했습니다. 이전 동적 트리거가 맵에 없습니다. 실행 취소로 빠졌습니다.

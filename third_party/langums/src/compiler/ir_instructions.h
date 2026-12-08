@@ -99,7 +99,11 @@ namespace LangUMS
         OpponentsCond,  // Opponents condition
 
         Unit,           // unit properties
-        UnitProp
+        UnitProp,
+
+        // StarDraft: the map's own switches (a direct handler only; the program runner refuses them)
+        UserSwitchCond, // switch(n, Set) condition: switch n (1-256) is set or cleared
+        SetUserSw       // set_switch(n, Set) action: set, clear, toggle or randomize switch n (1-256)
     };
 
     struct StackFrame
@@ -3314,6 +3318,62 @@ namespace LangUMS
         uint8_t m_PlayerId;
         ConditionComparison m_Comparison;
         uint32_t m_Quantity;
+    };
+
+    // StarDraft: a condition on one of the map's switches (0-based id; the text has 1-256).
+    class IRUserSwitchCondInstruction : public IIRInstruction
+    {
+        public:
+        IRUserSwitchCondInstruction (unsigned int switchId, bool isSet) :
+            m_SwitchId (switchId), m_IsSet (isSet), IIRInstruction (IRInstructionType::UserSwitchCond)
+        {}
+
+        std::string DebugDump () const
+        {
+            return SafePrintf ("USERSW % %", (int)m_SwitchId, m_IsSet);
+        }
+
+        unsigned int GetSwitchId () const
+        {
+            return m_SwitchId;
+        }
+
+        bool IsSet () const
+        {
+            return m_IsSet;
+        }
+
+        private:
+        unsigned int m_SwitchId;
+        bool m_IsSet;
+    };
+
+    // StarDraft: sets, clears, toggles or randomizes one of the map's switches (0-based id).
+    class IRSetUserSwInstruction : public IIRInstruction
+    {
+        public:
+        IRSetUserSwInstruction (unsigned int switchId, CHK::TriggerActionState state) :
+            m_SwitchId (switchId), m_State (state), IIRInstruction (IRInstructionType::SetUserSw)
+        {}
+
+        std::string DebugDump () const
+        {
+            return SafePrintf ("SETUSERSW % %", (int)m_SwitchId, (int)m_State);
+        }
+
+        unsigned int GetSwitchId () const
+        {
+            return m_SwitchId;
+        }
+
+        CHK::TriggerActionState GetState () const
+        {
+            return m_State;
+        }
+
+        private:
+        unsigned int m_SwitchId;
+        CHK::TriggerActionState m_State;
     };
 
     class IRUnitInstruction : public IIRInstruction

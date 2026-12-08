@@ -19,6 +19,8 @@
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/terrain_gen.h"
+#include "stardraft/dynamic_blocks.h"
+#include "stardraft/eud_project.h"
 #include "stardraft/editor.h"
 #include "stardraft/isom.h"
 #include "stardraft/terrain.h"
@@ -836,6 +838,189 @@ static void classicTriggersTest(const GameData& data, const char* map, const fs:
     const ClassicTriggers b = back.classicTriggers();
     for (size_t i = 1; kept && i < t0.triggers.size(); ++i) kept = b.triggers[i - 1] == t0.triggers[i];
     CHECK(kept, "classic triggers: every trigger not edited keeps its bytes");
+}
+
+// Dynamic triggers (TRG-123 to TRG-133): the blocks in the map's file; a save builds them after the classic triggers
+// and keeps the text and the fingerprint; the map opened again has its blocks, and its generated triggers go out of
+// the map in memory; a save again gives the same scenario; blocks with an error keep the last triggers that built;
+// generated triggers that another program changed stay as classic triggers, and a save does not build; an export keeps
+// the source; undo.
+static void dynamicTriggersTest(const GameData& data, const char* map, const fs::path& scratch) {
+    std::string err;
+    Editor ed(data);
+    if (!ed.open(map, err)) {
+        CHECK(false, "dynamic triggers: the map opens");
+        return;
+    }
+    const ClassicTriggers classic = ed.classicTriggers();
+    const Bytes trigBefore = ed.chk().effective("TRIG");
+    const auto call = [](const char* id, std::vector<std::string> values) {
+        DynCall c = dynamicNewCall(*dynamicDef(id));
+        for (size_t i = 0; i < values.size() && i < c.args.size(); ++i)
+            if (!values[i].empty()) c.args[i] = {values[i], values[i].size() == 1 && std::isupper(static_cast<unsigned char>(values[i][0]))};
+        return c;
+    };
+    DynProgram prog;
+    DynBlock t;
+    t.conditions.push_back(call("cond.always", {}));
+    t.actions.push_back(call("act.addres", {"Player1", "Minerals", "50"}));
+    prog.blocks.push_back(t);
+    DynBlock rep;
+    rep.kind = DynBlock::Kind::Repeat;
+    rep.lists.push_back({"P", DynType::Player, {"Player1", "Player2"}});
+    DynBlock s;
+    s.conditions.push_back(call("cond.always", {}));
+    s.actions.push_back(call("act.spawn", {"0", "P", "N", "64"}));
+    rep.children.push_back(s);
+    prog.blocks.push_back(rep);
+
+    CHECK(ed.setDynamicProgram(prog) && ed.canUndo() && ed.archiveFile(kDynamicBlocksFile), "dynamic triggers: the blocks go into the map's file, one undo step");
+    DynProgram read;
+    CHECK(ed.dynamicProgram(read, err) && read == prog, "dynamic triggers: the map's file gives the blocks back");
+    CHECK(ed.chk().effective("TRIG") == trigBefore, "dynamic triggers: the map in memory has no generated triggers");
+
+    const std::string ext = fs::path(map).extension().string();
+    const fs::path first = scratch / ("editor_test_dynamic" + ext), second = scratch / ("editor_test_dynamic2" + ext);
+    CHECK(ed.save(first, err) && ed.dynamicState().built && ed.dynamicState().triggers == 3 && ed.chk().effective("TRIG") == trigBefore,
+          "dynamic triggers: a save builds 3 triggers; the map in memory stays as it was");
+    Bytes saved;
+    CHECK(readMapChk(first, saved, err) && readClassicTriggers(Chk::parse(saved)).triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: the saved map has them after its classic triggers");
+    Editor back(data);
+    const bool opened = back.open(first, err);
+    DynProgram again;
+    CHECK(opened && back.dynamicProgram(again, err) && again == prog && back.classicTriggers().triggers == classic.triggers &&
+              back.archiveFile(kDynamicTriggersSourceFile) && back.archiveFile(kDynamicTriggersFile) && back.dynamicBuilds(),
+          "dynamic triggers: opened again, the blocks are there and the generated triggers are not in the map in memory");
+    Bytes saved2;
+    CHECK(opened && back.save(second, err) && readMapChk(second, saved2, err) && saved2 == saved,
+          "dynamic triggers: a save again gives the same scenario");
+
+    // Blocks with an error: the last text that built (the saved map keeps its 3 triggers).
+    DynProgram broken = prog;
+    broken.blocks[0].actions.push_back(call("act.spawn", {"0", "Player1", "1", "200"}));
+    back.setDynamicProgram(broken);
+    Bytes saved3;
+    CHECK(back.save(second, err) && back.dynamicState().usedLast && back.dynamicState().triggers == 3 && !back.dynamicState().error.empty() &&
+              readMapChk(second, saved3, err) && saved3 == saved,
+          "dynamic triggers: blocks with an error keep the last triggers that built, and say why");
+    back.undo();
+    DynProgram undone;
+    CHECK(back.dynamicProgram(undone, err) && undone == prog, "dynamic triggers: undo gives the blocks back");
+
+    // Another program changed a generated trigger: the triggers stay as classic triggers, and a save does not build.
+    Chk changed = Chk::parse(saved);
+    ClassicTriggers ct = readClassicTriggers(changed);
+    ct.triggers.back().actions[0].number = 77;
+    writeClassicTriggers(changed, ct);
+    std::vector<ArchiveFile> files;
+    const fs::path other = scratch / ("editor_test_dynamic3" + ext);
+    CHECK(readMapFiles(first, files, err) && writeMap(other, changed.serialize(), files, err), "dynamic triggers: another program's save");
+    Editor stale(data);
+    CHECK(stale.open(other, err) && stale.dynamicState().stale && stale.classicTriggers().triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: changed generated triggers stay as classic triggers");
+    Bytes saved4;
+    CHECK(stale.save(other, err) && !stale.dynamicState().built && readMapChk(other, saved4, err) &&
+              readClassicTriggers(Chk::parse(saved4)).triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: a save does not build while they stay (nothing is deleted)");
+
+    CHECK(!stale.dynamicBuildAgain() && stale.dynamicState().stale, "dynamic triggers: Build again is refused while the changed triggers are in the map");
+    // The user deletes the changed triggers, then Build again: the save builds them once.
+    ClassicTriggers kept = stale.classicTriggers();
+    kept.triggers.resize(classic.triggers.size());
+    Bytes saved6;
+    CHECK(stale.setClassicTriggers(kept) && stale.dynamicBuildAgain() && stale.save(other, err) && stale.dynamicState().built &&
+              readMapChk(other, saved6, err) && readClassicTriggers(Chk::parse(saved6)).triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: Build again after the changed triggers were deleted builds them once");
+    // Another program put 3 triggers after the generated ones and changed one of them: Build again waits until the user
+    // deletes the changed ones, then works (the triggers after them do not count).
+    {
+        Chk both = Chk::parse(saved);
+        ClassicTriggers bt = readClassicTriggers(both);
+        for (int k = 0; k < 3; ++k) bt.triggers.push_back(ClassicTrigger::make());
+        bt.triggers[classic.triggers.size() + 2].actions[0].number = 55;
+        writeClassicTriggers(both, bt);
+        const fs::path bothMap = scratch / ("editor_test_dynamic6" + ext);
+        Editor bm(data);
+        const bool ok = writeMap(bothMap, both.serialize(), files, err) && bm.open(bothMap, err) && bm.dynamicState().stale;
+        CHECK(ok && !bm.dynamicBuildAgain(), "dynamic triggers: Build again is refused while the changed triggers are there (triggers after them too)");
+        ClassicTriggers left = bm.classicTriggers();
+        left.triggers.erase(left.triggers.begin() + long(classic.triggers.size()), left.triggers.begin() + long(classic.triggers.size() + 3));
+        CHECK(ok && bm.setClassicTriggers(left) && bm.dynamicBuildAgain(), "dynamic triggers: after the user deleted them, Build again works");
+    }
+    // Another program put a classic trigger after the generated ones: they stay; Build again is refused while they are in
+    // the map (found by their CRC, also when they are not the last triggers).
+    {
+        Chk moved = Chk::parse(saved);
+        ClassicTriggers mt = readClassicTriggers(moved);
+        mt.triggers.push_back(classic.triggers.empty() ? ClassicTrigger::make() : classic.triggers[0]);
+        writeClassicTriggers(moved, mt);
+        const fs::path movedMap = scratch / ("editor_test_dynamic5" + ext);
+        Editor mv(data);
+        CHECK(writeMap(movedMap, moved.serialize(), files, err) && mv.open(movedMap, err) && mv.dynamicState().stale && mv.dynamicTriggersInMap() &&
+                  !mv.dynamicBuildAgain(),
+              "dynamic triggers: Build again is refused while the generated triggers are in the map (not last)");
+    }
+
+    // stardraft-cli's text (a fingerprint with no source CRC) on a map with blocks: kept, not built over; Use the blocks,
+    // then Undo: the save does not add a second copy.
+    std::vector<ArchiveFile> cli = files;
+    for (ArchiveFile& f : cli)
+        if (f.name == kDynamicTriggersFile) {
+            DynamicTriggerOutput o;
+            DynamicTriggerOutput::parse(std::string(f.data.begin(), f.data.end()), o);
+            const std::string t = o.text();
+            f.data = Bytes(t.begin(), t.end());
+        }
+    const fs::path cliMap = scratch / ("editor_test_dynamic4" + ext);
+    Editor fromCli(data);
+    CHECK(writeMap(cliMap, saved, cli, err) && fromCli.open(cliMap, err) && fromCli.dynamicState().textChanged &&
+              fromCli.classicTriggers().triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: a text with no source CRC beside blocks stays (its triggers too)");
+    Bytes saved5;
+    CHECK(fromCli.dynamicBuildAgain() && fromCli.classicTriggers().triggers == classic.triggers, "dynamic triggers: Use the blocks takes the text's triggers out");
+    fromCli.undo();
+    CHECK(fromCli.save(cliMap, err) && !fromCli.dynamicState().built && readMapChk(cliMap, saved5, err) &&
+              readClassicTriggers(Chk::parse(saved5)).triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: after an undo the triggers are back, and the save does not add a second copy");
+    CHECK(fromCli.dynamicState().inMap && fromCli.dynamicState().error.empty(), "dynamic triggers: that save says why (the triggers are in the map again), not an error");
+    // Then a classic trigger before them is deleted: they move before the fingerprint's place, and still no second copy.
+    if (!classic.triggers.empty()) {
+        Bytes saved7;
+        CHECK(fromCli.removeClassicTrigger(0) && fromCli.dynamicTriggersInMap(true) && fromCli.save(cliMap, err) && fromCli.dynamicState().inMap &&
+                  readMapChk(cliMap, saved7, err) && readClassicTriggers(Chk::parse(saved7)).triggers.size() == classic.triggers.size() - 1 + 3,
+              "dynamic triggers: a classic trigger deleted before them: the save still finds them and adds no second copy");
+    }
+
+    // A project made from the open map: the generated triggers that the open took out go into the project's map as
+    // classic triggers (once; a save again does not add more), and the save says so.
+    {
+        Editor pm(data);
+        EudProject pr;
+        Bytes p1, p2;
+        const bool made = pm.open(first, err) && EudProject::create(scratch / "editor_test_dynamic_project", "P", {}, pr, err);
+        CHECK(made && pm.save(pr.inputMap(), err) && pm.dynamicState().madeClassic && pm.classicTriggers().triggers.size() == classic.triggers.size() + 3 &&
+                  readMapChk(pr.inputMap(), p1, err) && readClassicTriggers(Chk::parse(p1)).triggers.size() == classic.triggers.size() + 3,
+              "dynamic triggers: a project made from the map keeps the generated triggers as classic triggers");
+        CHECK(made && pm.save(pr.inputMap(), err) && readMapChk(pr.inputMap(), p2, err) && readClassicTriggers(Chk::parse(p2)).triggers.size() == classic.triggers.size() + 3 &&
+                  !pm.dynamicState().missing,
+              "dynamic triggers: a save again into the project's map adds no more");
+        pm.undo();  // (the step that made them classic triggers)
+        CHECK(pm.classicTriggers().triggers.size() == classic.triggers.size() && pm.save(pr.inputMap(), err) && pm.dynamicState().missing,
+              "dynamic triggers: an undo takes them out of the project's map, and the save says so (it adds nothing)");
+    }
+
+    // Export: the source goes with the map (keep in export, default on).
+    const fs::path exported = scratch / ("editor_test_dynamic_export" + ext);
+    Editor ex(data);
+    CHECK(ed.keepInExport(kDynamicBlocksFile) && ed.keepInExport(kDynamicTriggersSourceFile) && ed.exportFlattened(exported, err) &&
+              ex.open(exported, err) && ex.dynamicProgram(again, err) && again == prog && ex.classicTriggers().triggers == classic.triggers,
+          "dynamic triggers: an export keeps the blocks and plays the triggers");
+
+    // No blocks: no files and no generated triggers.
+    CHECK(ed.setDynamicProgram({}) && !ed.archiveFile(kDynamicBlocksFile) && ed.save(first, err) && readMapChk(first, saved, err) &&
+              Chk::parse(saved).effective("TRIG") == trigBefore && !ed.archiveFile(kDynamicTriggersFile),
+          "dynamic triggers: with no blocks, a save writes the classic triggers only");
 }
 
 // The isometric brush over tiles placed in Rectangle mode (GitHub #143): where it paints, they give way to the
@@ -1660,6 +1845,11 @@ int main(int argc, char** argv) {
         turnCountTest(data);
         symmetryRotationTest(data);
         symmetryCellsTest(data);
+        std::printf("\n%d failures\n", failures);
+        return failures ? 1 : 0;
+    }
+    if (argc > 4 && std::string(argv[4]) == "dynamic") {  // only the dynamic triggers' checks
+        dynamicTriggersTest(data, argv[2], argv[3]);
         std::printf("\n%d failures\n", failures);
         return failures ? 1 : 0;
     }
@@ -2934,6 +3124,7 @@ int main(int argc, char** argv) {
     fogMaskTest(data);
     startLocationTest(data);
     classicTriggersTest(data, argv[2], fs::path(argv[3]));
+    dynamicTriggersTest(data, argv[2], fs::path(argv[3]));
 
     std::printf("\n%d failures\n", failures);
     return failures ? 1 : 0;

@@ -1410,9 +1410,18 @@ namespace LangUMS
         for (auto i = 0u; i < value.length(); i++)
         {
             auto c = value[i];
+            if (inHexValue && c != '>' && !IsXDigit(c))
+            {
+                // StarDraft: a '<' that does not start a code (<3 , <b>) is text, as is what came after it.
+                processed.push_back('<');
+                processed.append(hexValue);
+                inHexValue = false;
+            }
+
             if (c == '<')
             {
                 inHexValue = true;
+                hexValue.clear();  // StarDraft: each code on its own (the second of two codes read both)
             }
             else if (inHexValue && c == '>')
             {
@@ -1440,6 +1449,12 @@ namespace LangUMS
             {
                 processed.push_back(c);
             }
+        }
+
+        if (inHexValue)  // StarDraft: a '<' with no '>' at the end is text
+        {
+            processed.push_back('<');
+            processed.append(hexValue);
         }
 
         Whitespace();

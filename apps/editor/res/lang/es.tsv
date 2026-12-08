@@ -3980,3 +3980,96 @@ Not shown on the map	No se muestra en el mapa
 The map view does not show this value. The game uses it.	La vista del mapa no muestra este valor. El juego lo usa.
 Show the next player's color	Mostrar el color del siguiente jugador
 The map's ground under the image: show or hide	El suelo del mapa bajo la imagen: mostrar u ocultar
+Add a trigger after the selected block	Añadir un disparador tras el bloque seleccionado
+Add a repeat	Añadir una repetición
+Add triggers that repeat for each item of one or more lists	Añadir disparadores que se repiten para cada elemento de una o más listas
+Add LangUMS code	Añadir código LangUMS
+Add a block of LangUMS text	Añadir un bloque de texto LangUMS
+Import a .l file…	Importar un archivo .l…
+Add a LangUMS file as a code block	Añadir un archivo LangUMS como bloque de código
+Generated triggers	Disparadores generados
+LangUMS text	Texto LangUMS
+Added a trigger	Disparador añadido
+Added a repeat	Repetición añadida
+Added a code block	Bloque de código añadido
+Imported the LangUMS file	Archivo LangUMS importado
+Deleted the block	Bloque eliminado
+Moved the block	Bloque movido
+Deleted the list	Lista eliminada
+Deleted the condition	Condición eliminada
+Deleted the action	Acción eliminada
+Moved the condition	Condición movida
+Moved the action	Acción movida
+Added a condition	Condición añadida
+Added an action	Acción añadida
+Anywhere	Cualquier lugar
+Could not set the number: 	No se pudo establecer el número: 
+Set the value	Valor establecido
+Repeat	Repetición
+A text of its own…	Un texto propio…
+The map has no sounds. Add them in the Assets workspace.	El mapa no tiene sonidos. Añádelos en el espacio de trabajo Recursos.
+List name	Nombre de la lista
+Could not set the name: use letters, digits and _, not a word of LangUMS	No se pudo establecer el nombre: usa letras, dígitos y _, no una palabra de LangUMS
+Renamed the list	Lista renombrada
+Index name	Nombre del índice
+Name (empty: no index)	Nombre (vacío: sin índice)
+Renamed the index	Índice renombrado
+Numbers and ranges (1..8, 10)	Números y rangos (1..8, 10)
+Could not set the numbers: 	No se pudieron establecer los números: 
+ is not a number or a range	 no es un número ni un rango
+Could not set the numbers: a list has at most 4096 numbers	No se pudieron establecer los números: una lista tiene como máximo 4096 números
+One text on each line	Un texto por línea
+Set the list	Lista establecida
+Add a list	Añadir una lista
+Added a list	Lista añadida
+The blocks file could not be read. StarDraft does not save over it: 	No se pudo leer el archivo de bloques. StarDraft no lo sobrescribe: 
+Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	Otro programa cambió los disparadores generados. Se muestran como disparadores clásicos y al guardar no se compilan los bloques. Elimínalos en la página Disparadores clásicos y luego selecciona Compilar de nuevo.
+Build again	Compilar de nuevo
+Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	Otro programa cambió el texto LangUMS del mapa. Sus disparadores se mantienen y al guardar no se compilan los bloques.
+Use the blocks	Usar los bloques
+Use the text	Usar el texto
+The map has generated triggers with no blocks. They show as classic triggers.	El mapa tiene disparadores generados sin bloques. Se muestran como disparadores clásicos.
+Could not build again: delete the generated triggers on the Classic triggers page first	No se pudo compilar de nuevo: elimina primero los disparadores generados en la página Disparadores clásicos
+The next save builds the dynamic triggers	El próximo guardado compila los disparadores dinámicos
+A save builds the blocks again and replaces the LangUMS text	Al guardar se compilan de nuevo los bloques y se reemplaza el texto LangUMS
+Could not use the text: the map changed	No se pudo usar el texto: el mapa cambió
+The LangUMS text is the code block now	El texto LangUMS es ahora el bloque de código
+Replace the blocks with the other program's text as one code block	Reemplazar los bloques por el texto del otro programa como un bloque de código
+On save	Al guardar
+ of them for the program runner	 de ellos para el ejecutor del programa
+The blocks do not build. A save keeps the last triggers that built.	Los bloques no se compilan. Al guardar se mantienen los últimos disparadores compilados.
+The blocks do not build. A save puts no dynamic triggers into the map.	Los bloques no se compilan. Al guardar no se ponen disparadores dinámicos en el mapa.
+Repeat for each	Repetir para cada
+LangUMS code	Código LangUMS
+No condition	Sin condición
+ time	 vez
+ times	 veces
+Runs again	Se ejecuta de nuevo
+Runs once	Se ejecuta una vez
+Program runner	Ejecutor del programa
+Delete the block (Del)	Eliminar el bloque (Supr)
+A block of a newer StarDraft (kept as it is)	Un bloque de un StarDraft más reciente (se mantiene tal cual)
+Set the comment	Comentario establecido
+The trigger's comment (a // line in the LangUMS text)	El comentario del disparador (una línea // en el texto LangUMS)
+Run again	Ejecutar de nuevo
+The trigger runs each time its conditions are true (Preserve trigger)	El disparador se ejecuta cada vez que sus condiciones son verdaderas (Conservar disparador)
+The trigger runs once, as a classic trigger	El disparador se ejecuta una vez, como un disparador clásico
+The trigger runs again	El disparador se ejecuta de nuevo
+The trigger runs once	El disparador se ejecuta una vez
+Run the trigger again each time its conditions are true (Preserve trigger)	Ejecutar el disparador cada vez que sus condiciones sean verdaderas (Conservar disparador)
+Lists	Listas
+The item's name	El nombre del elemento
+The list's items	Los elementos de la lista
+Add a list…	Añadir una lista…
+The index's name: 1 for the first item, 2 for the next	El nombre del índice: 1 para el primer elemento, 2 para el siguiente
+From 1 to	De 1 a
+Add a trigger to the repeat	Añadir un disparador a la repetición
+Fold	Plegar
+Show (read-only)	Mostrar (solo lectura)
+Dynamic triggers	Disparadores dinámicos
+Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Mapa guardado. Los disparadores dinámicos tienen un error: el mapa mantiene los últimos disparadores compilados.
+Saved the map with no dynamic triggers. The blocks have an error: 	Mapa guardado sin disparadores dinámicos. Los bloques tienen un error: 
+Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	Mapa guardado. Sus disparadores dinámicos son ahora disparadores clásicos: el mapa de un proyecto no tiene disparadores dinámicos.
+Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Mapa guardado sin nuevos disparadores dinámicos. Los últimos disparadores generados están de nuevo en el mapa.
+The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Los últimos disparadores generados están de nuevo en el mapa y al guardar no se compilan los bloques. Rehaz, o elimínalos en la página Disparadores clásicos.
+Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Mapa guardado. Sus antiguos disparadores dinámicos no están en él: un deshacer los quitó.

@@ -10,6 +10,7 @@
 // The menus are made again on the UI thread when the state changed (shellMenusChanged) and no menu is open.
 bool gMenusDirty = true;
 void sdlClassicSetTable(bool on);
+bool sdlDynamicShown();  // (sdl_map_pages.inc: the Dynamic triggers page shows, not the Classic triggers page)
 // The shortcuts of the menu items (the menu model's keys), each with its command.
 struct Shortcut {
     stardraft::KeyChord chord;
@@ -245,10 +246,10 @@ bool sdlRuns(int id) {
     case ID_CAMPAIGN_SHOW:
     case ID_PROJ_IMPORT: return true;
     case ID_FILE_SCMSCX: return true;  // (sdl_scmscx.inc)
-    case ID_TRIG_FIND: return gWorkspace == Workspace::Triggers || gWorkspace == Workspace::ClassicTriggers;
+    case ID_TRIG_FIND: return gWorkspace == Workspace::Triggers || (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown());
     case ID_CT_ADD_TRIGGER:
     case ID_CT_ADD_CONDITION:
-    case ID_CT_ADD_ACTION: return gWorkspace == Workspace::ClassicTriggers;
+    case ID_CT_ADD_ACTION: return gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown();  // (not on the Dynamic triggers page)
     case ID_HELP_ABOUT:  // (sdl_options.inc) and the links
     case ID_VIEW_KIT:
     case ID_HELP_DISCORD:
@@ -1642,18 +1643,18 @@ void commandSdl(int id) {
         if (gState.ed && gState.ed->isOpen()) renameSelectedLocation();
         return;
     case ID_TRIG_FIND:  // the Classic triggers page (the Triggers workspace's: core/commands_core.inc)
-        if (gWorkspace == Workspace::ClassicTriggers) sdlClassicFind();
+        if (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown()) sdlClassicFind();
         return;
     case ID_CT_ADD_TRIGGER:  // T, C, A on the Classic triggers page (sdl_classic_triggers.inc)
     case ID_CT_ADD_CONDITION:
     case ID_CT_ADD_ACTION:
-        if (gWorkspace == Workspace::ClassicTriggers) sdlClassicAdd(id - ID_CT_ADD_TRIGGER);
+        if (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown()) sdlClassicAdd(id - ID_CT_ADD_TRIGGER);
         return;
     case ID_COMMANDS: return sdlFindCommand();
     case ID_PIE_PALETTE: return sdlPieFromMenu();
     case ID_QUICKPICK:  // in the trigger editors: Quick add (core/views_trigger_quick.inc)
         if (gWorkspace == Workspace::Triggers) return trigQuickAdd();
-        if (gWorkspace == Workspace::ClassicTriggers) return sdlClassicQuickAdd();
+        if (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown()) return sdlClassicQuickAdd();
         if (gWorkspace == Workspace::Help) return sdlHelpQuick();
         if (gWorkspace == Workspace::ClassicSettings) return sdlClassicQuick();  // (sdl_map_pages.inc)
         shellShowQuickPicker(false, false);

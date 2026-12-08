@@ -3980,3 +3980,96 @@ Not shown on the map	Не показано на карте
 The map view does not show this value. The game uses it.	Вид карты не показывает это значение. Игра его использует.
 Show the next player's color	Показать цвет следующего игрока
 The map's ground under the image: show or hide	Земля карты под изображением: показать или скрыть
+Add a trigger after the selected block	Добавить триггер после выбранного блока
+Add a repeat	Добавить повтор
+Add triggers that repeat for each item of one or more lists	Добавить триггеры, которые повторяются для каждого элемента одного или нескольких списков
+Add LangUMS code	Добавить код LangUMS
+Add a block of LangUMS text	Добавить блок текста LangUMS
+Import a .l file…	Импортировать файл .l…
+Add a LangUMS file as a code block	Добавить файл LangUMS как блок кода
+Generated triggers	Созданные триггеры
+LangUMS text	Текст LangUMS
+Added a trigger	Триггер добавлен
+Added a repeat	Повтор добавлен
+Added a code block	Блок кода добавлен
+Imported the LangUMS file	Файл LangUMS импортирован
+Deleted the block	Блок удалён
+Moved the block	Блок перемещён
+Deleted the list	Список удалён
+Deleted the condition	Условие удалено
+Deleted the action	Действие удалено
+Moved the condition	Условие перемещено
+Moved the action	Действие перемещено
+Added a condition	Условие добавлено
+Added an action	Действие добавлено
+Anywhere	Где угодно
+Could not set the number: 	Не удалось задать число: 
+Set the value	Значение задано
+Repeat	Повтор
+A text of its own…	Собственный текст…
+The map has no sounds. Add them in the Assets workspace.	В карте нет звуков. Добавьте их в рабочей области «Ресурсы».
+List name	Имя списка
+Could not set the name: use letters, digits and _, not a word of LangUMS	Не удалось задать имя: используйте буквы, цифры и _, не слово LangUMS
+Renamed the list	Список переименован
+Index name	Имя индекса
+Name (empty: no index)	Имя (пусто: без индекса)
+Renamed the index	Индекс переименован
+Numbers and ranges (1..8, 10)	Числа и диапазоны (1..8, 10)
+Could not set the numbers: 	Не удалось задать числа: 
+ is not a number or a range	 — не число и не диапазон
+Could not set the numbers: a list has at most 4096 numbers	Не удалось задать числа: в списке не больше 4096 чисел
+One text on each line	Один текст на строку
+Set the list	Список задан
+Add a list	Добавить список
+Added a list	Список добавлен
+The blocks file could not be read. StarDraft does not save over it: 	Не удалось прочитать файл блоков. StarDraft не перезаписывает его: 
+Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	Другая программа изменила созданные триггеры. Они показаны как классические триггеры, и сохранение не собирает блоки. Удалите их на странице «Классические триггеры», затем выберите «Собрать снова».
+Build again	Собрать снова
+Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	Другая программа изменила текст LangUMS в карте. Его триггеры остаются, и сохранение не собирает блоки.
+Use the blocks	Использовать блоки
+Use the text	Использовать текст
+The map has generated triggers with no blocks. They show as classic triggers.	В карте есть созданные триггеры без блоков. Они показаны как классические триггеры.
+Could not build again: delete the generated triggers on the Classic triggers page first	Не удалось собрать снова: сначала удалите созданные триггеры на странице «Классические триггеры»
+The next save builds the dynamic triggers	Следующее сохранение соберёт динамические триггеры
+A save builds the blocks again and replaces the LangUMS text	Сохранение снова соберёт блоки и заменит текст LangUMS
+Could not use the text: the map changed	Не удалось использовать текст: карта изменилась
+The LangUMS text is the code block now	Теперь текст LangUMS — это блок кода
+Replace the blocks with the other program's text as one code block	Заменить блоки текстом другой программы в одном блоке кода
+On save	При сохранении
+ of them for the program runner	 из них для исполнителя программы
+The blocks do not build. A save keeps the last triggers that built.	Блоки не собираются. Сохранение оставит последние собранные триггеры.
+The blocks do not build. A save puts no dynamic triggers into the map.	Блоки не собираются. Сохранение не добавит в карту динамические триггеры.
+Repeat for each	Повторить для каждого
+LangUMS code	Код LangUMS
+No condition	Нет условия
+ time	 раз
+ times	 раз
+Runs again	Выполняется снова
+Runs once	Выполняется один раз
+Program runner	Исполнитель программы
+Delete the block (Del)	Удалить блок (Del)
+A block of a newer StarDraft (kept as it is)	Блок более новой версии StarDraft (сохраняется как есть)
+Set the comment	Комментарий задан
+The trigger's comment (a // line in the LangUMS text)	Комментарий триггера (строка // в тексте LangUMS)
+Run again	Выполнять снова
+The trigger runs each time its conditions are true (Preserve trigger)	Триггер выполняется каждый раз, когда его условия истинны (Сохранить триггер)
+The trigger runs once, as a classic trigger	Триггер выполняется один раз, как классический триггер
+The trigger runs again	Триггер выполняется снова
+The trigger runs once	Триггер выполняется один раз
+Run the trigger again each time its conditions are true (Preserve trigger)	Выполнять триггер каждый раз, когда его условия истинны (Сохранить триггер)
+Lists	Списки
+The item's name	Имя элемента
+The list's items	Элементы списка
+Add a list…	Добавить список…
+The index's name: 1 for the first item, 2 for the next	Имя индекса: 1 для первого элемента, 2 для следующего
+From 1 to	От 1 до
+Add a trigger to the repeat	Добавить триггер в повтор
+Fold	Свернуть
+Show (read-only)	Показать (только чтение)
+Dynamic triggers	Динамические триггеры
+Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Карта сохранена. В динамических триггерах ошибка: в карте остались последние собранные триггеры.
+Saved the map with no dynamic triggers. The blocks have an error: 	Карта сохранена без динамических триггеров. В блоках ошибка: 
+Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	Карта сохранена. Её динамические триггеры теперь классические: в карте проекта нет динамических триггеров.
+Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Карта сохранена без новых динамических триггеров. Последние созданные триггеры снова в карте.
+The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Последние созданные триггеры снова в карте, и сохранение не собирает блоки. Повторите действие или удалите их на странице «Классические триггеры».
+Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Карта сохранена. Её прежних динамических триггеров в ней нет: их убрала отмена.

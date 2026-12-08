@@ -153,6 +153,19 @@ changes that are not applied, and they are there when you come back; the rail's 
 StarDraft, asks to apply them (Yes, No, Cancel). A copy with no changes reads the map again when the map changes (undo,
 another edit). On a page, Tab moves between the fields; the shortcuts that are not the page's own keys still work.
 
+Classic triggers has a second page, Dynamic triggers (a classic map only): the two names are in the title's place
+(the title font; the page that shows in `kText` with a 2 px accent line, the other `kDim`), so the Classic triggers
+page does not move. Dynamic triggers (`sdl_dynamic_triggers.inc`): at the top Add a trigger, Add a repeat, Add LangUMS
+code and Import a .l file (accent links with icons); a notice card (`kWarn` line) when the generated triggers stay as
+classic triggers, with its buttons; the status (what a save makes, or why it does not build, `kBad`; warnings of no
+block in `kWarn`). Then the blocks at the left (rows of two lines: the block's title, and Runs once, Runs again,
+Program runner, the repeat's count or the code's first line; an error or warning icon; Delete under the mouse; the
+right-click menu Move up, Move down, Delete) and the selected block at the right: a trigger's comment, Run again (a
+check box with what it means now), its conditions and actions as sentences with value chips (a chip opens its list or
+its pop-out; a red or amber icon on a row with an issue); a repeat's lists (name chip, kind, items chip, count), its
+index chip and Add a trigger to the repeat; a code block's text field (mono). At the bottom Generated triggers and
+LangUMS text fold open, read-only (mono; the selected block's lines with `kSel`).
+
 The `mappages:` test run captures each page of the tab's mode (`mappage_<page>.png`, and `_changed` with a change not
 applied; `_light` in the light theme) and checks Apply, Revert and leaving the page with changes (mappages.txt).
 

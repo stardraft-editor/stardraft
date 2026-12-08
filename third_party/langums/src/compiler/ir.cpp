@@ -313,6 +313,33 @@ namespace LangUMS
 
                         EmitInstruction(new IROpponentsCondInstruction(playerId, comparison, quantity), m_Instructions, condition, aliases);
                     }
+                    else if (name == "switch")  // StarDraft: switch(n, Set) or switch(n, Cleared), n from 1 to 256
+                    {
+                        if (condition->GetChildCount() != 2)
+                        {
+                            throw IRCompilerException("switch() takes exactly two arguments", condition);
+                        }
+
+                        auto switchNumber = ParseQuantityArgument(condition->GetArgument(0), name, 0);
+                        if (switchNumber < 1 || switchNumber > 256)
+                        {
+                            throw IRCompilerException("A switch number is from 1 to 256", condition);
+                        }
+
+                        auto state = condition->GetArgument(1);
+                        std::string stateName;
+                        if (state->GetType() == ASTNodeType::Identifier)
+                        {
+                            stateName = ((ASTIdentifier*)state.get())->GetName();
+                        }
+
+                        if (stateName != "Set" && stateName != "Cleared")
+                        {
+                            throw IRCompilerException("Invalid argument value for argument 1 in call to \"switch\", expected Set or Cleared", condition);
+                        }
+
+                        EmitInstruction(new IRUserSwitchCondInstruction(unsigned(switchNumber - 1), stateName == "Set"), m_Instructions, condition, aliases);
+                    }
                     else
                     {
                         throw IRCompilerException(SafePrintf("Unknown condition type \"%\"", name), condition);
@@ -1307,10 +1334,42 @@ namespace LangUMS
             auto playerId = -1;
             if (fnCall->GetChildCount() > 1)
             {
-                playerId = ParsePlayerIdArgument(fnCall->GetArgument(0), fnName, 0);
+                playerId = ParsePlayerIdArgument(fnCall->GetArgument(1), fnName, 1);  // StarDraft: the player is argument 1
             }
 
             EmitInstruction(new IRPlayWAVInstruction(playerId, wavFilename, 0), instructions, fnCall, aliases);
+        }
+        else if (fnName == "set_switch")  // StarDraft: set_switch(n, Set | Clear | Toggle | Random), n from 1 to 256
+        {
+            if (fnCall->GetChildCount() != 2)
+            {
+                throw IRCompilerException("set_switch() takes exactly two arguments", fnCall);
+            }
+
+            auto switchNumber = ParseQuantityArgument(fnCall->GetArgument(0), fnName, 0);
+            if (switchNumber < 1 || switchNumber > 256)
+            {
+                throw IRCompilerException("A switch number is from 1 to 256", fnCall);
+            }
+
+            auto stateArg = fnCall->GetArgument(1);
+            std::string stateName;
+            if (stateArg->GetType() == ASTNodeType::Identifier)
+            {
+                stateName = ((ASTIdentifier*)stateArg.get())->GetName();
+            }
+
+            CHK::TriggerActionState state;
+            if (stateName == "Set") state = CHK::TriggerActionState::SetSwitch;
+            else if (stateName == "Clear") state = CHK::TriggerActionState::ClearSwitch;
+            else if (stateName == "Toggle") state = CHK::TriggerActionState::ToggleSwitch;
+            else if (stateName == "Random") state = CHK::TriggerActionState::RandomizeSwitch;
+            else
+            {
+                throw IRCompilerException("Invalid argument value for argument 1 in call to \"set_switch\", expected Set, Clear, Toggle or Random", fnCall);
+            }
+
+            EmitInstruction(new IRSetUserSwInstruction(unsigned(switchNumber - 1), state), instructions, fnCall, aliases);
         }
         else if (m_FunctionDeclarations.find(fnName) != m_FunctionDeclarations.end())
         {
