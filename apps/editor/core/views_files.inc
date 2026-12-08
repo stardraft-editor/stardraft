@@ -85,7 +85,7 @@ public:
         add(renameBtn_, {0, 0, 0, 0});
         importBtn_.setVisible(false);
         renameBtn_.setVisible(false);
-        addMusicBtn_.setTip(L"OGG, WAV or MP3 files. They go into the project (music\\). Build makes Ogg Vorbis parts of 2.28 seconds.");
+        addMusicBtn_.setTip(L"OGG, WAV or MP3 files. They go into the project (music\\).");
         renameMusicBtn_.setTip(L"Rename the music track (F2). The blocks that play it also use the new name.");
         addDotBtn_.setTip(L"Pictures of fewer than 1000 pixels. They go into the project (dots\\) and show in EUD Editor 3's 21 dot colors.");
         renameDotBtn_.setTip(L"Rename the dot image (F2). The blocks that draw it also use the new name.");

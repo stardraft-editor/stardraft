@@ -400,7 +400,6 @@ Location properties	Orteigenschaften
 Read-only. A change to this value has no effect in StarCraft: Remastered.	Schreibgeschützt. Eine Änderung dieses Werts hat in StarCraft: Remastered keine Wirkung.
 Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	Für diesen Sound schreibgeschützt. Das Spiel lädt Sounds mit der Markierung Preload, bevor der Code der Karte läuft; eine Änderung der Datei hat daher keine Wirkung.
 Read-only. The address of this value in the game memory is not known.	Schreibgeschützt. Die Adresse dieses Werts im Spielspeicher ist nicht bekannt.
-* Needs verification	* Muss überprüft werden
 1 tile: 32 x 32 px	1 Feld: 32 x 32 px
 Drag to move the addon	Ziehen, um den Anbau zu verschieben
 Drag to change the width. Hold Shift for single pixels.	Ziehen, um die Breite zu ändern. Umschalt für einzelne Pixel halten.
@@ -542,7 +541,7 @@ Triggers are in the Triggers workspace of a project.	Die Auslöser befinden sich
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	Noch nicht verfügbar: Grafiken, Sounds, Porträts und Schriftarten, die in die Karte importiert werden.
 Project: 	Projekt:
 No project is open. File > Project > Make this map a project makes one. File > Project > Open project opens one.	Kein Projekt geöffnet. Datei > Projekt > Diese Karte zum Projekt machen erstellt eines. Datei > Projekt > Projekt öffnen öffnet eines.
-Did not save the triggers: triggers.json is from a newer version	Auslöser nicht gespeichert: triggers.json stammt aus einer neueren Version
+Did not save the triggers: a newer version of StarDraft saved them	Auslöser nicht gespeichert: Eine neuere Version von StarDraft hat sie gespeichert
   (off)	  (aus)
 Added a variable. Press F2 to rename it.	Variable hinzugefügt. F2 zum Umbenennen drücken.
 Added from a template: 	Aus Vorlage hinzugefügt:
@@ -624,7 +623,6 @@ From a template…	Aus Vorlage…
 New folder	Neuer Ordner
 New variable	Neue Variable
 Triggers belong to an EUD project	Auslöser gehören zu einem EUD-Projekt
-⏱ about 	⏱ etwa
  actions each run	 Aktionen pro Durchlauf
 Conditions	Bedingungen
 Actions	Aktionen
@@ -1011,7 +1009,6 @@ const a = 1;\r\nconst b = a + 2;\r\nsimpleprint(b);	const a = 1;\r\nconst b = a 
 mouse move	Mausbewegung
 the map's frame	der Frame der Karte
 Slow frame: 	Langsamer Frame:
-A map creation tool for EUD-powered maps for StarCraft: Remastered	Ein Werkzeug zum Erstellen von Karten mit EUD für StarCraft: Remastered
 GitHub: github.com/stardraft-editor/stardraft	GitHub: github.com/stardraft-editor/stardraft
 Join the Discord server	Dem Discord-Server beitreten
 Close	Schließen
@@ -1782,7 +1779,6 @@ Loops	Schleifen
 If	Wenn
 Thanks	Danksagungen
 Camelot Systems, for the original StarDraft (1998), which started the StarCraft modding scene.	Camelot Systems für das ursprüngliche StarDraft (1998), das die StarCraft-Modding-Szene begründet hat.
-StarDraft 2 aims to be its spiritual successor.	StarDraft 2 will sein geistiger Nachfolger sein.
 Justin F, for IsomTerrain, the isometric terrain	Justin F für IsomTerrain, das isometrische Gelände
 Armoha, for euddraft and eudplib, which power the EUD maps	Armoha für euddraft und eudplib, die die EUD-Karten antreiben
 Buizz, for EUD Editor 3 and its EUD logic	Buizz für EUD Editor 3 und seine EUD-Logik
@@ -2610,7 +2606,6 @@ more	mehr
 The rest of the command	Der Rest des Befehls
 the values after these, as the command reads them	die Werte danach, wie der Befehl sie liest
 Plugins	Plugins
-Early feature preview: report the issues that you find	Frühe Vorschau einer Funktion: Melden Sie gefundene Probleme
 When loaded, maps open with the CMBW data, and new maps are CMBW maps	Wenn geladen, öffnen sich Karten mit den CMBW-Daten, und neue Karten sind CMBW-Karten
 Loaded the Cosmonarchy BW plugin: maps open and are made as Cosmonarchy BW maps (the open tabs stay as they are)	Plugin Cosmonarchy BW geladen: Karten werden als Cosmonarchy-BW-Karten geöffnet und erstellt (die geöffneten Registerkarten bleiben unverändert)
 Unloaded the Cosmonarchy BW plugin: maps open and are made as StarCraft: Brood War maps (the open tabs stay as they are)	Plugin Cosmonarchy BW entladen: Karten werden als StarCraft: Brood War-Karten geöffnet und erstellt (die geöffneten Registerkarten bleiben unverändert)
@@ -2619,15 +2614,15 @@ Opening the map…	Karte wird geöffnet…
 Creating the map…	Karte wird erstellt…
 Generating the map…	Karte wird generiert…
 Creating Cosmonarchy map…	Cosmonarchy-Karte wird erstellt…
-Loading game data (CASC/MPQ)…	Spieldaten werden geladen (CASC/MPQ)…
-Extracting scenario.chk from the MPQ…	scenario.chk wird aus dem MPQ extrahiert…
-Parsing CHK sections…	CHK-Abschnitte werden analysiert…
-Loading units.dat, flingy.dat, sprites.dat, images.dat…	units.dat, flingy.dat, sprites.dat, images.dat werden geladen…
-Loading tileset (CV5, VX4, VR4) and terrain (MTXM, ISOM, UNIT, DD2)…	Tileset (CV5, VX4, VR4) und Gelände (MTXM, ISOM, UNIT, DD2) werden geladen…
-Creating tab and minimap…	Registerkarte und Minikarte werden erstellt…
-Creating MTXM and ISOM…	MTXM und ISOM werden erstellt…
+Loading the game data…	Spieldaten werden geladen…
+Opening the map file…	Kartendatei wird geöffnet…
+Reading the map…	Karte wird gelesen…
+Loading the units and sprites…	Einheiten und Sprites werden geladen…
+Loading the terrain…	Gelände wird geladen…
+Showing the map…	Karte wird angezeigt…
+Making the terrain…	Gelände wird erstellt…
 Generating terrain (ISOM, MTXM)…	Gelände (ISOM, MTXM) wird generiert…
-Copying MTXM and ISOM from the source map…	MTXM und ISOM werden aus der Quellkarte kopiert…
+Copying the terrain…	Gelände wird kopiert…
 Map loading	Karte laden
 Find a &command…	&Befehl suchen…
 Find a command or an option	Befehl oder Option suchen
@@ -2950,7 +2945,7 @@ things to do	Aufgaben
 # The project's music tracks and dot images (the Assets workspace)
 Add music…	Musik hinzufügen…
 Add dot images…	Punktbilder hinzufügen…
-OGG, WAV or MP3 files. They go into the project (music\\). Build makes Ogg Vorbis parts of 2.28 seconds.	OGG-, WAV- oder MP3-Dateien. Sie kommen ins Projekt (music\\). Build erzeugt Ogg-Vorbis-Teile von 2,28 Sekunden.
+OGG, WAV or MP3 files. They go into the project (music\\).	OGG-, WAV- oder MP3-Dateien. Sie kommen ins Projekt (music\\).
 Rename the music track (F2). The blocks that play it also use the new name.	Musikstück umbenennen (F2). Die Blöcke, die es abspielen, verwenden ebenfalls den neuen Namen.
 Pictures of fewer than 1000 pixels. They go into the project (dots\\) and show in EUD Editor 3's 21 dot colors.	Bilder mit weniger als 1000 Pixeln. Sie kommen ins Projekt (dots\\) und werden in den 21 Punktfarben von EUD Editor 3 angezeigt.
 Rename the dot image (F2). The blocks that draw it also use the new name.	Punktbild umbenennen (F2). Die Blöcke, die es zeichnen, verwenden ebenfalls den neuen Namen.
@@ -3503,7 +3498,7 @@ Select a base in the panel to play	Wählen Sie im Panel eine Basis zum Spielen a
 (older lines dropped)\n	(ältere Zeilen entfernt)\n
 ).\n\nThe release before the update is in its place again	).\n\nDie Version vor dem Update ist wieder an ihrem Platz
 . Its window shows the samples and the lines that run; close it to write the report.	. Sein Fenster zeigt die Proben und die Zeilen, die laufen; zum Schreiben des Berichts schließen.
-. The strings are more than 65535 bytes: the map keeps them in STRx (StarCraft: Remastered only).	. Die Texte sind größer als 65535 Bytes: Die Karte speichert sie in STRx (nur StarCraft: Remastered).
+. The texts are more than 65535 bytes: only StarCraft: Remastered can open the map.	. Die Texte sind größer als 65535 Bytes: Nur StarCraft: Remastered kann die Karte öffnen.
 : the file is not a map (.scm, .scx, .chk, .hxm) or a project	: Die Datei ist keine Karte (.scm, .scx, .chk, .hxm) und kein Projekt
 ; no place for a town hall	; kein Platz für ein Hauptgebäude
 A jump to a place on the map glides there	Ein Sprung zu einer Stelle der Karte gleitet dorthin
@@ -4161,8 +4156,7 @@ A new seed: the settings and the pins stay	Ein neuer Seed: Einstellungen und Pin
 The seed before	Der Seed davor
 The seed after	Der Seed danach
 Unpin all	Alle lösen
-Nothing is pinned	Nichts ist fixiert
-The widgets that you moved or set go back to the seed	Die verschobenen oder gesetzten Widgets gehen an den Seed zurück
+The bases, ramps and chokes that you moved or set go back to the seed	Die verschobenen oder gesetzten Basen, Rampen und Engstellen gehen an den Seed zurück
 Advanced	Erweitert
 Show the advanced settings	Erweiterte Einstellungen zeigen
 Hide the advanced settings	Erweiterte Einstellungen ausblenden
@@ -4196,7 +4190,7 @@ Generating…	Wird erzeugt…
 Generating the preview…	Vorschau wird erzeugt…
 Seed 	Seed 
 try 	Versuch 
-The check found a problem in every try. Generate again or move a widget.	Die Prüfung fand in jedem Versuch ein Problem. Neu erzeugen oder ein Widget verschieben.
+The check found a problem in every try. Generate again, or move a base, a ramp or a choke.	Die Prüfung fand in jedem Versuch ein Problem. Neu erzeugen oder eine Basis, eine Rampe oder eine Engstelle verschieben.
 Moved: too near the map's edge (or its copy is)	Verschoben: zu nah am Kartenrand (oder seine Kopie)
 Moved: too near its own copy across the symmetry	Verschoben: zu nah an seiner Kopie jenseits der Symmetrie
 Moved: a natural stays next to its main	Verschoben: eine Natural bleibt neben ihrer Hauptbasis
@@ -4303,3 +4297,7 @@ The text that StarDraft makes from the blocks (read-only)	Der Text, den StarDraf
 in	in
 index	Index
 to	bis
+A newer version of StarDraft saved these triggers. The parts that this version can read show here. Saves do not change them, so nothing is lost.	Eine neuere Version von StarDraft hat diese Auslöser gespeichert. Hier zeigen sich die Teile, die diese Version lesen kann. Speichern ändert sie nicht, also geht nichts verloren.
+ error)	 Fehler)
+ errors)	 Fehler)
+  (slow)	  (langsam)

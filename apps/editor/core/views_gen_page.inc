@@ -603,7 +603,7 @@ void GenPageView::paint(draw::Canvas& c) {
         c.text({x0, ly, x0 + side, ly + rowH}, line, kText, draw::kMiddle | draw::kEllipsis);
         ly += rowH;
         std::wstring warn;
-        if (result.layout.width > 0 && !result.ok) warn = tr(L"The check found a problem in every try. Generate again or move a widget.");
+        if (result.layout.width > 0 && !result.ok) warn = tr(L"The check found a problem in every try. Generate again, or move a base, a ramp or a choke.");
         else if (result.tries > 0) warn = tr(L"Seed ") + std::to_wstring(seed) + L", " + tr(L"try ") + std::to_wstring(result.tries + 1);
         if (!snapMessage.empty()) warn = snapMessage;
         if (!warn.empty()) {
@@ -694,15 +694,13 @@ void GenPageView::paint(draw::Canvas& c) {
         cy += rowH;
     }
     cy += scale(4);
-    {  // Unpin all (when something is pinned)
+    {  // Unpin all, only when something is pinned (its row stays, so that Advanced does not move when a pin comes)
         const int n = int(pins.nodes.size() + pins.links.size());
-        const std::wstring t = n ? tr(L"Unpin all") + std::wstring(L" (") + std::to_wstring(n) + L")" : std::wstring(tr(L"Nothing is pinned"));
-        const draw::Rect r = kitpaint::smallButtonRect(c, cx + labelW, cy, rowH, t);
         if (n) {
+            const std::wstring t = tr(L"Unpin all") + std::wstring(L" (") + std::to_wstring(n) + L")";
+            const draw::Rect r = kitpaint::smallButtonRect(c, cx + labelW, cy, rowH, t);
             kitpaint::drawButtonFace(c, r, t, kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-            hitAdd(r, [this] { unpinAll(); }, L"The widgets that you moved or set go back to the seed");
-        } else {
-            c.text({cx + labelW, cy, cr, cy + rowH}, t, kFaint, draw::kMiddle);
+            hitAdd(r, [this] { unpinAll(); }, L"The bases, ramps and chokes that you moved or set go back to the seed");
         }
         cy += rowH;
     }

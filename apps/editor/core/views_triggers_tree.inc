@@ -17,10 +17,11 @@ inline int trigIssueCount(const TriggerNode& n, TriggerIssue::Level level, const
 inline std::wstring trigTreeLabel(const TriggerNode& n, const std::vector<TriggerIssue>& issues) {
     std::wstring s = widen(n.name);
     if (n.kind == TriggerNode::Kind::Variable) s += L"  (" + widen(TriggerVariable::kindLabel(n.variable.kind)) + L")";
-    if (n.kind == TriggerNode::Kind::Trigger && !n.enabled) s += L"  (off)";
+    if (n.kind == TriggerNode::Kind::Trigger && !n.enabled) s += tr(L"  (off)");
     if (n.kind == TriggerNode::Kind::Trigger || n.kind == TriggerNode::Kind::Variable) {
-        if (const int e = trigIssueCount(n, TriggerIssue::Level::Error, issues)) s += L"  \x26A0 " + std::to_wstring(e);
-        if (n.kind == TriggerNode::Kind::Trigger && TriggerSet::cost(n) > TriggerSet::kHeavy) s += L"  \x23F1";
+        // (words, not symbol characters of the font: PATTERNS.md, "Buttons and icons")
+        if (const int e = trigIssueCount(n, TriggerIssue::Level::Error, issues)) s += L"  (" + std::to_wstring(e) + tr(e == 1 ? L" error)" : L" errors)");
+        if (n.kind == TriggerNode::Kind::Trigger && TriggerSet::cost(n) > TriggerSet::kHeavy) s += tr(L"  (slow)");
     }
     return s;
 }

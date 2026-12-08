@@ -221,7 +221,7 @@ Users:
 - TRG-90: For each unit whose actions cost more than 20 gives a "Slow" warning. Kill, remove or give units in a For each unit loop,
   and a unit that changes owner in a loop over one player's units, give a warning.
 - TRG-91: A trigger costs `TriggerSet::cost` triggers each run (a loop multiplies what it holds). Above `kHeavy`
-  (500) the tree shows a clock mark and the pane shows the cost and the cost fixes.
+  (500) the tree shows "(slow)" after the name and the pane shows the cost (with the Warning icon) and the cost fixes.
 - TRG-92: A cost fix keeps what the trigger does. "Filter in the loop" moves an If on the unit's type or owner into the
   For each unit block. Apply changes the set and records an undo step. The Every-second fix is switched off for now.
 - TRG-93: The checker knows blocks from a newer StarDraft as "Unknown action" or "Unknown condition" (an error), and a

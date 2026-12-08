@@ -297,14 +297,14 @@ void newCmbwMap() {
     std::string err;
     loadingStart(tr(L"Creating Cosmonarchy map\x2026"));
     shellWaitCursor();
-    const GameData* data = loadingTimed(tr(L"Loading game data (CASC/MPQ)\x2026"), 0.4f, [&] { return cmbwGameData(err); });
+    const GameData* data = loadingTimed(tr(L"Loading the game data\x2026"), 0.4f, [&] { return cmbwGameData(err); });
     auto ed = data ? std::make_unique<Editor>(*data) : nullptr;
-    if (!ed || !loadingTimed(tr(L"Creating MTXM and ISOM\x2026"), 0.85f, [&] { return ed->newMap(128, 128, 0, 2, err); })) {  // (Badlands dirt, the New page's first terrain)
+    if (!ed || !loadingTimed(tr(L"Making the terrain\x2026"), 0.85f, [&] { return ed->newMap(128, 128, 0, 2, err); })) {  // (Badlands dirt, the New page's first terrain)
         loadingEnd();
         shellErrorBox(widen(err), L"Could not create the Cosmonarchy map");
         return;
     }
-    loadingTimed(tr(L"Creating tab and minimap\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });
+    loadingTimed(tr(L"Showing the map\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });
     loadingEnd();
     setMessage(L"Created a Cosmonarchy BW map: Badlands 128 x 128 (" + std::to_wstring(shellState().ed->unitTypes().size()) + L" unit types)");
 }

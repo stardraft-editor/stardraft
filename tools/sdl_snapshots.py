@@ -4468,8 +4468,8 @@ def check_columns_group(output):
 def check_loading_view(output):
     """None when the loading view lists the open's steps, from reading the scenario to the tab."""
     steps = re.findall(r"^loading: (.+?)   \d+ ms\r?$", output, re.M)
-    want = ["Extracting scenario.chk from the MPQ\u2026", "Parsing CHK sections\u2026", "Loading units.dat, flingy.dat, sprites.dat, images.dat\u2026",
-            "Loading tileset (CV5, VX4, VR4) and terrain (MTXM, ISOM, UNIT, DD2)\u2026", "Creating tab and minimap\u2026"]
+    want = ["Opening the map file\u2026", "Reading the map\u2026", "Loading the units and sprites\u2026", "Loading the terrain\u2026",
+            "Showing the map\u2026"]
     return None if all(w in steps for w in want) else f"the steps: {steps}"
 
 

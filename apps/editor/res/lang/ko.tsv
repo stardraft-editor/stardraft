@@ -400,7 +400,6 @@ Location properties	로케이션 속성
 Read-only. A change to this value has no effect in StarCraft: Remastered.	읽기 전용입니다. 이 값을 바꿔도 StarCraft: Remastered에는 효과가 없습니다.
 Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	이 사운드는 읽기 전용입니다. 게임은 맵의 코드가 실행되기 전에 Preload 플래그가 있는 사운드를 불러오므로, 파일을 변경해도 효과가 없습니다.
 Read-only. The address of this value in the game memory is not known.	읽기 전용입니다. 게임 메모리에서 이 값의 주소를 알 수 없습니다.
-* Needs verification	* 확인 필요
 1 tile: 32 x 32 px	1 타일: 32 x 32 px
 Drag to move the addon	끌어서 애드온을 이동합니다
 Drag to change the width. Hold Shift for single pixels.	끌어서 너비를 변경합니다. Shift를 누르면 픽셀 단위로 변경합니다.
@@ -542,7 +541,7 @@ Triggers are in the Triggers workspace of a project.	트리거는 프로젝트�
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	아직 사용할 수 없음: 맵으로 가져오는 그래픽, 사운드, 초상화, 글꼴.
 Project: 	프로젝트: 
 No project is open. File > Project > Make this map a project makes one. File > Project > Open project opens one.	열린 프로젝트가 없습니다. 파일 > 프로젝트 > 이 맵을 프로젝트로 만들기로 프로젝트를 만듭니다. 파일 > 프로젝트 > 프로젝트 열기로 프로젝트를 엽니다.
-Did not save the triggers: triggers.json is from a newer version	트리거를 저장하지 않았습니다: triggers.json은 더 새로운 버전의 파일입니다
+Did not save the triggers: a newer version of StarDraft saved them	트리거를 저장하지 않았습니다: 더 새로운 버전의 StarDraft가 저장한 트리거입니다
   (off)	  (꺼짐)
 Added a variable. Press F2 to rename it.	변수를 추가했습니다. F2를 눌러 이름을 바꿉니다.
 Added from a template: 	템플릿에서 추가함: 
@@ -624,7 +623,6 @@ From a template…	템플릿에서…
 New folder	새 폴더
 New variable	새 변수
 Triggers belong to an EUD project	트리거는 EUD 프로젝트에 속합니다
-⏱ about 	⏱ 약 
  actions each run	 액션을 매번 실행
 Conditions	조건
 Actions	액션
@@ -1011,7 +1009,6 @@ const a = 1;\r\nconst b = a + 2;\r\nsimpleprint(b);	const a = 1;\r\nconst b = a 
 mouse move	마우스 이동
 the map's frame	맵의 프레임
 Slow frame: 	느린 프레임: 
-A map creation tool for EUD-powered maps for StarCraft: Remastered	스타크래프트 리마스터용 EUD 맵을 만드는 맵 제작 도구
 GitHub: github.com/stardraft-editor/stardraft	GitHub: github.com/stardraft-editor/stardraft
 Join the Discord server	Discord 서버 참여
 Close	닫기
@@ -1783,7 +1780,6 @@ Loops	반복
 If	If
 Thanks	감사의 말
 Camelot Systems, for the original StarDraft (1998), which started the StarCraft modding scene.	스타크래프트 모딩의 시작이 된 원조 StarDraft(1998)를 만든 Camelot Systems
-StarDraft 2 aims to be its spiritual successor.	StarDraft 2는 그 정신적 후속작을 목표로 합니다.
 Justin F, for IsomTerrain, the isometric terrain	아이소메트릭 지형 IsomTerrain을 만든 Justin F
 Armoha, for euddraft and eudplib, which power the EUD maps	EUD 맵을 움직이는 euddraft와 eudplib를 만든 Armoha
 Buizz, for EUD Editor 3 and its EUD logic	EUD Editor 3와 그 EUD 로직을 만든 Buizz
@@ -2610,7 +2606,6 @@ more	나머지
 The rest of the command	명령의 나머지
 the values after these, as the command reads them	이 값들 뒤의 값 (명령이 읽는 대로)
 Plugins	플러그인
-Early feature preview: report the issues that you find	초기 기능 미리 보기: 발견한 문제를 알려 주세요
 When loaded, maps open with the CMBW data, and new maps are CMBW maps	로드되면 맵은 CMBW 데이터로 열리고, 새 맵은 CMBW 맵이 됩니다
 Loaded the Cosmonarchy BW plugin: maps open and are made as Cosmonarchy BW maps (the open tabs stay as they are)	Cosmonarchy BW 플러그인을 로드했습니다: 맵은 Cosmonarchy BW 맵으로 열리고 만들어집니다 (열린 탭은 그대로입니다)
 Unloaded the Cosmonarchy BW plugin: maps open and are made as StarCraft: Brood War maps (the open tabs stay as they are)	Cosmonarchy BW 플러그인을 내렸습니다: 맵은 StarCraft: Brood War 맵으로 열리고 만들어집니다 (열린 탭은 그대로입니다)
@@ -2619,15 +2614,15 @@ Opening the map…	맵 여는 중…
 Creating the map…	맵 생성 중…
 Generating the map…	맵 생성(제너레이터) 중…
 Creating Cosmonarchy map…	Cosmonarchy 맵 생성 중…
-Loading game data (CASC/MPQ)…	게임 데이터 로드 중 (CASC/MPQ)…
-Extracting scenario.chk from the MPQ…	MPQ에서 scenario.chk 추출 중…
-Parsing CHK sections…	CHK 섹션 파싱 중…
-Loading units.dat, flingy.dat, sprites.dat, images.dat…	units.dat, flingy.dat, sprites.dat, images.dat 로드 중…
-Loading tileset (CV5, VX4, VR4) and terrain (MTXM, ISOM, UNIT, DD2)…	타일셋(CV5, VX4, VR4) 및 지형(MTXM, ISOM, UNIT, DD2) 로드 중…
-Creating tab and minimap…	탭 및 미니맵 생성 중…
-Creating MTXM and ISOM…	MTXM 및 ISOM 생성 중…
+Loading the game data…	게임 데이터 로드 중…
+Opening the map file…	맵 파일 여는 중…
+Reading the map…	맵 읽는 중…
+Loading the units and sprites…	유닛과 스프라이트 로드 중…
+Loading the terrain…	지형 로드 중…
+Showing the map…	맵 표시 중…
+Making the terrain…	지형 만드는 중…
 Generating terrain (ISOM, MTXM)…	지형 생성 중 (ISOM, MTXM)…
-Copying MTXM and ISOM from the source map…	원본 맵에서 MTXM 및 ISOM 복사 중…
+Copying the terrain…	지형 복사 중…
 Map loading	맵 불러오기
 Find a &command…	명령 찾기(&C)…
 Find a command or an option	명령 또는 옵션 찾기
@@ -2980,7 +2975,7 @@ things to do	할 일
 # The project's music tracks and dot images (the Assets workspace)
 Add music…	음악 추가…
 Add dot images…	도트 이미지 추가…
-OGG, WAV or MP3 files. They go into the project (music\\). Build makes Ogg Vorbis parts of 2.28 seconds.	OGG, WAV 또는 MP3 파일. 프로젝트(music\\)에 들어갑니다. 빌드는 2.28초 길이의 Ogg Vorbis 조각을 만듭니다.
+OGG, WAV or MP3 files. They go into the project (music\\).	OGG, WAV 또는 MP3 파일. 프로젝트(music\\)에 들어갑니다.
 Rename the music track (F2). The blocks that play it also use the new name.	음악 트랙 이름 바꾸기 (F2). 이 트랙을 재생하는 블록도 새 이름을 씁니다.
 Pictures of fewer than 1000 pixels. They go into the project (dots\\) and show in EUD Editor 3's 21 dot colors.	1000픽셀 미만의 그림. 프로젝트(dots\\)에 들어가고 EUD Editor 3의 도트 색 21가지로 보입니다.
 Rename the dot image (F2). The blocks that draw it also use the new name.	도트 이미지 이름 바꾸기 (F2). 이 이미지를 그리는 블록도 새 이름을 씁니다.
@@ -3533,7 +3528,7 @@ Select a base in the panel to play	재생하려면 패널에서 기지를 선택
 (older lines dropped)\n	(이전 줄은 삭제됨)\n
 ).\n\nThe release before the update is in its place again	).\n\n업데이트 전의 릴리스가 다시 설치됩니다
 . Its window shows the samples and the lines that run; close it to write the report.	. 창에 샘플과 실행 중인 줄이 표시됩니다. 보고서를 작성하려면 창을 닫으세요.
-. The strings are more than 65535 bytes: the map keeps them in STRx (StarCraft: Remastered only).	. 문자열이 65535바이트를 넘습니다. 맵은 문자열을 STRx에 저장합니다 (StarCraft: Remastered 전용).
+. The texts are more than 65535 bytes: only StarCraft: Remastered can open the map.	. 텍스트가 65535바이트를 넘습니다. StarCraft: Remastered에서만 이 맵을 열 수 있습니다.
 : the file is not a map (.scm, .scx, .chk, .hxm) or a project	: 이 파일은 맵(.scm, .scx, .chk, .hxm)도 프로젝트도 아닙니다
 ; no place for a town hall	; 타운 홀을 지을 자리가 없음
 A jump to a place on the map glides there	맵의 한 위치로 이동하면 부드럽게 이동합니다
@@ -4189,8 +4184,7 @@ A new seed: the settings and the pins stay	새 시드: 설정과 고정 항목�
 The seed before	이전 시드
 The seed after	다음 시드
 Unpin all	모두 고정 해제
-Nothing is pinned	고정된 항목 없음
-The widgets that you moved or set go back to the seed	옮기거나 설정한 위젯을 시드 값으로 되돌립니다
+The bases, ramps and chokes that you moved or set go back to the seed	옮기거나 설정한 기지, 경사로, 길목을 시드 값으로 되돌립니다
 Advanced	고급
 Show the advanced settings	고급 설정 표시
 Hide the advanced settings	고급 설정 숨기기
@@ -4224,7 +4218,7 @@ Generating…	생성 중…
 Generating the preview…	미리 보기 생성 중…
 Seed 	시드 
 try 	시도 
-The check found a problem in every try. Generate again or move a widget.	모든 시도에서 검사가 문제를 찾았습니다. 다시 생성하거나 위젯을 옮기세요.
+The check found a problem in every try. Generate again, or move a base, a ramp or a choke.	모든 시도에서 검사가 문제를 찾았습니다. 다시 생성하거나 기지, 경사로 또는 길목을 옮기세요.
 Moved: too near the map's edge (or its copy is)	이동함: 맵 가장자리에 너무 가까움(또는 복사본이)
 Moved: too near its own copy across the symmetry	이동함: 대칭 반대편의 자기 복사본에 너무 가까움
 Moved: a natural stays next to its main	이동함: 앞마당은 본진 옆에 있어야 함
@@ -4332,3 +4326,7 @@ The text that StarDraft makes from the blocks (read-only)	StarDraft가 블록으
 in	목록
 index	인덱스
 to	~
+A newer version of StarDraft saved these triggers. The parts that this version can read show here. Saves do not change them, so nothing is lost.	더 새로운 버전의 StarDraft가 이 트리거를 저장했습니다. 이 버전이 읽을 수 있는 부분이 여기에 표시됩니다. 저장해도 바뀌지 않으므로 잃는 것은 없습니다.
+ error)	개 오류)
+ errors)	개 오류)
+  (slow)	  (느림)

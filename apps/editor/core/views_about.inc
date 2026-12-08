@@ -97,7 +97,7 @@ public:
         centered(L"StarDraft 2", c.font(title), kText, scale(40));
         const Font smallText = c.font({});
         centered(L"v" + shellVersion() + L"  (" + (shellBuildStamp().empty() ? L"" : shellBuildStamp() + L", ") + buildKind() + L")", smallText, kDim, scale(22));
-        centered(L"A map creation tool for EUD-powered maps for StarCraft: Remastered", smallText, kDim, scale(22));
+        centered(L"Edit StarCraft maps and EUD projects", smallText, kDim, scale(22));
         // The thanks: the program StarDraft 2 is named after, and the projects it is built on. A line's names are links
         // (underlined when the mouse is on them); a translation without the names shows the text only.
         links.clear();
@@ -164,7 +164,6 @@ public:
         heading.weight = 600;
         centered(L"Thanks", c.font(heading), kText, scale(26));
         centered(L"Camelot Systems, for the original StarDraft (1998), which started the StarCraft modding scene.", smallText, kDim, scale(22));
-        centered(L"StarDraft 2 aims to be its spiritual successor.", smallText, kDim, scale(22));
         y += scale(10);  // (each thanks is a paragraph; a person's name links to their GitHub profile)
         linkLine(L"Justin F, for IsomTerrain, the isometric terrain",
                  {{L"Justin F", L"https://github.com/TheNitesWhoSay"}, {L"IsomTerrain", L"https://github.com/TheNitesWhoSay/IsomTerrain"}});

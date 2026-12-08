@@ -594,12 +594,12 @@ void newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terrain) {
     std::string err;
     loadingStart(tr(L"Creating the map\x2026"));
     shellWaitCursor();
-    if (!loadingTimed(tr(L"Creating MTXM and ISOM\x2026"), 0.8f, [&] { return ed->newMap(width, height, era, terrain, err); })) {
+    if (!loadingTimed(tr(L"Making the terrain\x2026"), 0.8f, [&] { return ed->newMap(width, height, era, terrain, err); })) {
         loadingEnd();
         shellErrorBox(widen(err), L"Could not create the map");
         return;
     }
-    loadingTimed(tr(L"Creating tab and minimap\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });
+    loadingTimed(tr(L"Showing the map\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });
     loadingEnd();
     const IsomTerrainTable* table = IsomTerrainTable::forEra(era);
     setMessage(L"Created a new " + std::wstring(kTilesetNames[era & 7]) + L" map (" + std::to_wstring(width) + L"x" + std::to_wstring(height) + L", " +

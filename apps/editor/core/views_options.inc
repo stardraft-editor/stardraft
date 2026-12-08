@@ -1017,12 +1017,10 @@ void OptionsView::paint(draw::Canvas& c) {
         y += pad;
     }
 
-    // Plugins: an early preview (a line says so); Cosmonarchy BW, found or not, and its settings: the mod's folder
-    // (core/cmbw.inc; found: the start page makes its maps, and its maps open with its data).
+    // Plugins: Cosmonarchy BW, found or not, and its settings: the mod's folder (core/cmbw.inc; found: the start page
+    // makes its maps, and its maps open with its data).
     if (shown & optionsview::kPlugins) {
         header(L"Plugins");
-        c.text({x0, y, colRight, y + scale(20)}, L"Early feature preview: report the issues that you find", kText, draw::kMiddle | draw::kEllipsis);
-        y += scale(20) + scale(6);
         c.text({x0, y, colRight, y + rowH}, L"Cosmonarchy BW (CMBW)", kText, draw::kMiddle | draw::kEllipsis);
         y += rowH;
         note(x0 + scale(24), y - scale(4), v.cmbwFound ? L"Found: the start page makes CMBW maps, and CMBW maps open with its data"

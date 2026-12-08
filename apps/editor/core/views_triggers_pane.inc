@@ -575,7 +575,10 @@ void drawBlockDocs(draw::Canvas& c, const TriggerDef* d, draw::Rect r) {
     const draw::Point sz = c.measureBox(text, r.width(), draw::kWrap);
     c.text({r.left, r.top, r.right, r.top + sz.y}, text, kText, draw::kWrap);
     r.top += sz.y + scale(6);
-    if (!d->pitfalls.empty()) c.text(r, L"\x26A0 " + widen(d->pitfalls), kWarn, draw::kWrap);
+    if (!d->pitfalls.empty()) {  // (the Warning icon at the left of the first line, from the atlas)
+        c.icon({r.left, r.top + scale(2), r.left + scale(16), r.top + scale(18)}, int(UiIcon::Warning), kWarn, scale(16));
+        c.text({r.left + scale(22), r.top, r.right, r.bottom}, widen(d->pitfalls), kWarn, draw::kWrap);
+    }
     c.setFont(of);
 }
 
@@ -1378,7 +1381,8 @@ private:
             drawComment(c, *t, x0, w, y);
             // A heavy trigger says so; so do problems with the trigger as a whole.
             if (const int cost = TriggerSet::cost(*t); cost > TriggerSet::kHeavy) {
-                text(c, {x0, y, x0 + w, y + scale(20)}, L"\x23F1 about " + std::to_wstring(cost) + L" actions each run", kTrigAmber, draw::kMiddle);
+                glyph(c, {x0, y, x0 + scale(16), y + scale(20)}, kitpaint::Ico(UiIcon::Warning), kTrigAmber, 16);
+                text(c, {x0 + scale(22), y, x0 + w, y + scale(20)}, L"About " + std::to_wstring(cost) + L" actions each run", kTrigAmber, draw::kMiddle);
                 y += scale(22);
                 y = drawCostFixes(c, *t, x0, w, y);  // what makes it cheaper, with Apply
             }

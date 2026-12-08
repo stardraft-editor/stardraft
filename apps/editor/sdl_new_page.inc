@@ -115,7 +115,7 @@ void openGenPageSdl() {
 bool newPageFinish(std::unique_ptr<Editor> ed, const std::wstring& message, bool project) {
     const std::wstring name = gNewView.nameText(), location = gNewView.locationText(), output = gNewView.outputText();
     std::string err;
-    loadingTimed(tr(L"Creating tab and minimap\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });  // (a tab of its own)
+    loadingTimed(tr(L"Showing the map\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });  // (a tab of its own)
     loadingEnd();
     gNewOpen = false, gGenOpen = false;
     shellRelayout(), shellMenusChanged();
@@ -156,7 +156,7 @@ bool NewHostSdl::make() {
     const bool copy = gNewView.project && gNewView.copyMap;  // Import an existing map: the project's map is a copy of it (the file stays as it is)
     // (the loading view while the map is made: what, each step, the bar)
     loadingStart(copy ? tr(L"Opening the map\x2026") : tr(L"Creating the map\x2026"), copy ? fs::path(gNewView.fromMapText()).filename().wstring() : std::wstring());
-    if (gNewView.cosmonarchy && !(data = loadingTimed(tr(L"Loading game data (CASC/MPQ)\x2026"), 0.2f, [&] { return cmbwGameData(err); }))) {  // (the mod's units and tiles)
+    if (gNewView.cosmonarchy && !(data = loadingTimed(tr(L"Loading the game data\x2026"), 0.2f, [&] { return cmbwGameData(err); }))) {  // (the mod's units and tiles)
         loadingEnd();
         shellErrorBox(widen(err), shellTr(L"Could not create the Cosmonarchy map"));
         return false;
@@ -164,8 +164,8 @@ bool NewHostSdl::make() {
     auto ed = std::make_unique<Editor>(*data);
     if (copy) loadingSteps(*ed, 0.2f, 0.8f);
     const bool ok = copy                   ? ed->open(fs::path(gNewView.fromMapText()), err)
-                    : gNewView.terrainOnly ? loadingTimed(tr(L"Copying MTXM and ISOM from the source map\x2026"), 0.8f, [&] { return ed->newMapFromTerrain(fs::path(gNewView.fromMapText()), err); })
-                                           : loadingTimed(tr(L"Creating MTXM and ISOM\x2026"), 0.8f, [&] { return ed->newMap(gNewView.w, gNewView.h, gNewView.era, gNewView.terrainId(), err); });
+                    : gNewView.terrainOnly ? loadingTimed(tr(L"Copying the terrain\x2026"), 0.8f, [&] { return ed->newMapFromTerrain(fs::path(gNewView.fromMapText()), err); })
+                                           : loadingTimed(tr(L"Making the terrain\x2026"), 0.8f, [&] { return ed->newMap(gNewView.w, gNewView.h, gNewView.era, gNewView.terrainId(), err); });
     ed->onOpenStep = nullptr;
     if (!ok) {
         loadingEnd();

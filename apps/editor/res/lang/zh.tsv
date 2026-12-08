@@ -382,7 +382,6 @@ Could not change the location: 	无法更改位置:
 Location properties	位置属性
 Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	此声音为只读。游戏会在地图代码运行前加载带有 Preload 标志的声音，因此更改文件不起作用。
 Read-only. The address of this value in the game memory is not known.	只读。此值在游戏内存中的地址未知。
-* Needs verification	* 需要验证
 1 tile: 32 x 32 px	1 瓦片: 32 x 32 像素
 Drag to move the addon	拖动以移动附加组件
 Drag to change the width. Hold Shift for single pixels.	拖动以更改宽度。按住 Shift 可逐像素调整。
@@ -521,7 +520,7 @@ Triggers are in the Triggers workspace of a project.	触发器位于项目的触
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	暂不可用：导入到地图中的图形、声音、头像和字体。
 Project: 	项目: 
 No project is open. File > Project > Make this map a project makes one. File > Project > Open project opens one.	没有打开的项目。文件 > 项目 > 将此地图设为项目 会创建项目。文件 > 项目 > 打开项目 会打开一个项目。
-Did not save the triggers: triggers.json is from a newer version	未保存触发器：triggers.json 来自更新的版本
+Did not save the triggers: a newer version of StarDraft saved them	未保存触发器：它们由更新版本的 StarDraft 保存
   (off)	  (关闭)
 Added a variable. Press F2 to rename it.	已添加变量。按 F2 重命名。
 Added from a template: 	从模板添加: 
@@ -602,7 +601,6 @@ From a template…	从模板…
 New folder	新建文件夹
 New variable	新建变量
 Triggers belong to an EUD project	触发器属于 EUD 项目
-⏱ about 	⏱ 约 
  actions each run	 个动作每次运行
 Conditions	条件
 Actions	动作
@@ -962,7 +960,6 @@ Force 1	势力 1
 Force 2	势力 2
 Player	玩家
 Icon	图标
-A map creation tool for EUD-powered maps for StarCraft: Remastered	用于为 StarCraft: Remastered 制作 EUD 地图的地图编辑工具
 GitHub: github.com/stardraft-editor/stardraft	GitHub: github.com/stardraft-editor/stardraft
 Join the Discord server	加入 Discord 服务器
 Close	关闭
@@ -1673,7 +1670,6 @@ Loops	循环
 If	如果
 Thanks	致谢
 Camelot Systems, for the original StarDraft (1998), which started the StarCraft modding scene.	Camelot Systems：原版 StarDraft（1998）的作者，它开启了 StarCraft 模组圈。
-StarDraft 2 aims to be its spiritual successor.	StarDraft 2 旨在成为它的精神续作。
 Justin F, for IsomTerrain, the isometric terrain	Justin F：等距地形库 IsomTerrain 的作者
 Armoha, for euddraft and eudplib, which power the EUD maps	Armoha：euddraft 和 eudplib 的作者，它们驱动 EUD 地图
 Buizz, for EUD Editor 3 and its EUD logic	Buizz：EUD Editor 3 及其 EUD 逻辑的作者
@@ -2610,7 +2606,6 @@ more	更多
 The rest of the command	命令的其余部分
 the values after these, as the command reads them	这些值之后的值，按命令读取的方式
 Plugins	插件
-Early feature preview: report the issues that you find	早期功能预览：报告您发现的问题
 When loaded, maps open with the CMBW data, and new maps are CMBW maps	加载后，地图使用 CMBW 数据打开，新地图为 CMBW 地图
 Loaded the Cosmonarchy BW plugin: maps open and are made as Cosmonarchy BW maps (the open tabs stay as they are)	已加载 Cosmonarchy BW 插件：地图以 Cosmonarchy BW 地图打开和创建（已打开的标签页不变）
 Unloaded the Cosmonarchy BW plugin: maps open and are made as StarCraft: Brood War maps (the open tabs stay as they are)	已卸载 Cosmonarchy BW 插件：地图以 StarCraft: Brood War 地图打开和创建（已打开的标签页不变）
@@ -2619,15 +2614,15 @@ Opening the map…	正在打开地图…
 Creating the map…	正在创建地图…
 Generating the map…	正在生成地图…
 Creating Cosmonarchy map…	正在创建 Cosmonarchy 地图…
-Loading game data (CASC/MPQ)…	正在加载游戏数据 (CASC/MPQ)…
-Extracting scenario.chk from the MPQ…	正在从 MPQ 提取 scenario.chk…
-Parsing CHK sections…	正在解析 CHK 段…
-Loading units.dat, flingy.dat, sprites.dat, images.dat…	正在加载 units.dat、flingy.dat、sprites.dat、images.dat…
-Loading tileset (CV5, VX4, VR4) and terrain (MTXM, ISOM, UNIT, DD2)…	正在加载图块集 (CV5, VX4, VR4) 和地形 (MTXM, ISOM, UNIT, DD2)…
-Creating tab and minimap…	正在创建标签页和小地图…
-Creating MTXM and ISOM…	正在创建 MTXM 和 ISOM…
+Loading the game data…	正在加载游戏数据…
+Opening the map file…	正在打开地图文件…
+Reading the map…	正在读取地图…
+Loading the units and sprites…	正在加载单位和精灵…
+Loading the terrain…	正在加载地形…
+Showing the map…	正在显示地图…
+Making the terrain…	正在生成地形…
 Generating terrain (ISOM, MTXM)…	正在生成地形 (ISOM, MTXM)…
-Copying MTXM and ISOM from the source map…	正在从源地图复制 MTXM 和 ISOM…
+Copying the terrain…	正在复制地形…
 Map loading	地图加载
 Find a &command…	查找命令(&C)…
 Find a command or an option	查找命令或选项
@@ -2950,7 +2945,7 @@ things to do	项待办
 # The project's music tracks and dot images (the Assets workspace)
 Add music…	添加音乐…
 Add dot images…	添加点阵图像…
-OGG, WAV or MP3 files. They go into the project (music\\). Build makes Ogg Vorbis parts of 2.28 seconds.	OGG、WAV 或 MP3 文件。它们放入项目 (music\\)。构建时会做成每段 2.28 秒的 Ogg Vorbis。
+OGG, WAV or MP3 files. They go into the project (music\\).	OGG、WAV 或 MP3 文件。它们放入项目 (music\\)。
 Rename the music track (F2). The blocks that play it also use the new name.	重命名音乐曲目 (F2)。播放它的积木也使用新名称。
 Pictures of fewer than 1000 pixels. They go into the project (dots\\) and show in EUD Editor 3's 21 dot colors.	少于 1000 像素的图片。它们放入项目 (dots\\)，以 EUD Editor 3 的 21 种点颜色显示。
 Rename the dot image (F2). The blocks that draw it also use the new name.	重命名点阵图像 (F2)。绘制它的积木也使用新名称。
@@ -3503,7 +3498,7 @@ Select a base in the panel to play	在面板中选择一个基地以播放
 (older lines dropped)\n	（较早的行已丢弃）\n
 ).\n\nThe release before the update is in its place again	）。\n\n更新前的版本已恢复
 . Its window shows the samples and the lines that run; close it to write the report.	。其窗口显示样本和正在运行的行；关闭窗口即可写入报告。
-. The strings are more than 65535 bytes: the map keeps them in STRx (StarCraft: Remastered only).	。字符串超过 65535 字节：地图将其保存在 STRx 中（仅限 StarCraft: Remastered）。
+. The texts are more than 65535 bytes: only StarCraft: Remastered can open the map.	。文本超过 65535 字节：只有 StarCraft: Remastered 能打开此地图。
 : the file is not a map (.scm, .scx, .chk, .hxm) or a project	：该文件不是地图（.scm、.scx、.chk、.hxm）或项目
 ; no place for a town hall	；没有主基地的位置
 A jump to a place on the map glides there	跳转到地图上的某处时平滑滑动
@@ -4161,8 +4156,7 @@ A new seed: the settings and the pins stay	新种子：设置和固定项保持�
 The seed before	上一个种子
 The seed after	下一个种子
 Unpin all	全部取消固定
-Nothing is pinned	没有固定项
-The widgets that you moved or set go back to the seed	你移动或设置的控件回到种子的值
+The bases, ramps and chokes that you moved or set go back to the seed	你移动或设置的基地、坡道和隘口回到种子的值
 Advanced	高级
 Show the advanced settings	显示高级设置
 Hide the advanced settings	隐藏高级设置
@@ -4196,7 +4190,7 @@ Generating…	正在生成…
 Generating the preview…	正在生成预览…
 Seed 	种子 
 try 	尝试 
-The check found a problem in every try. Generate again or move a widget.	每次尝试的检查都发现问题。请重新生成或移动控件。
+The check found a problem in every try. Generate again, or move a base, a ramp or a choke.	每次尝试的检查都发现问题。请重新生成，或移动基地、坡道或隘口。
 Moved: too near the map's edge (or its copy is)	已移动：离地图边缘太近（或其副本太近）
 Moved: too near its own copy across the symmetry	已移动：离对称另一侧的副本太近
 Moved: a natural stays next to its main	已移动：二矿要在主基地旁边
@@ -4304,3 +4298,7 @@ The text that StarDraft makes from the blocks (read-only)	StarDraft 根据块生
 in	在
 index	索引
 to	至
+A newer version of StarDraft saved these triggers. The parts that this version can read show here. Saves do not change them, so nothing is lost.	这些触发器由更新版本的 StarDraft 保存。这里显示此版本能读取的部分。保存不会更改它们，因此不会丢失任何内容。
+ error)	 个错误)
+ errors)	 个错误)
+  (slow)	  (慢)
