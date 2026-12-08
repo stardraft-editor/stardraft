@@ -70,5 +70,10 @@ Each change is small; the files are otherwise as upstream (CRLF line ends as in 
      `Parser::ConditionValue`, `ConditionTerm`, `ConditionAtom`.
 8. `compiler/compiler.cpp`: the event condition `highest_score` made a "lowest score" condition; it makes a "highest
    score" condition now.
+9. `compiler/triggerbuilder.cpp`: `set_invincibility` wrote the player as `playerId + 1` (the next player; LangUMS's
+   player ids are 0-based, as every other action writes them). It writes `playerId` now.
+10. The `<cctype>` tests got a plain `char` (undefined for the bytes of UTF-8 text, as in `print("안녕")`): they go
+    through `IsSpace`, `IsDigit` and `IsXDigit` (`stringutil.h`), which take the byte as an `unsigned char`
+    (`parser/parser.cpp`, `parser/parser.h`, `compiler/ir.cpp`).
 
 Not changed (known): `#define` replaces text also inside longer words; `//` starts a comment also inside a string.

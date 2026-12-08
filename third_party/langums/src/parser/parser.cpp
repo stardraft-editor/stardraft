@@ -56,7 +56,7 @@ namespace LangUMS
             return token;
         }
 
-        if (std::isdigit(c) || (c == '-' && std::isdigit(Peek(1))) || PeekKeyword("0x"))
+        if (IsDigit(c) || (c == '-' && IsDigit(Peek(1))) || PeekKeyword("0x"))
         {
             ExpressionToken token;
             token.m_Type = TokenType::NumberLiteral;
@@ -377,7 +377,7 @@ namespace LangUMS
                 auto identifier = output.back();
                 output.pop_back();
 
-                if (std::isdigit(Peek()))
+                if (IsDigit(Peek()))
                 {
                     auto arrayIndex = NumberLiteral();
                     if (arrayIndex < 0)
@@ -532,7 +532,7 @@ namespace LangUMS
         {
             Symbol('[');
 
-            if (std::isdigit(Peek()))
+            if (IsDigit(Peek()))
             {
                 arrayIndex = std::unique_ptr<IASTNode>(new ASTNumberLiteral(NumberLiteral(), m_CurrentChar));
             }
@@ -595,7 +595,7 @@ namespace LangUMS
 
             auto arrayExpression = new ASTArrayExpression(identifier, m_CurrentChar);
 
-            if (std::isdigit(Peek()))
+            if (IsDigit(Peek()))
             {
                 arrayExpression->AddChild(std::unique_ptr<IASTNode>(new ASTNumberLiteral(NumberLiteral(), m_CurrentChar)));
             }
@@ -1005,7 +1005,7 @@ namespace LangUMS
             return node;
         }
 
-        if (std::isdigit(c))
+        if (IsDigit(c))
         {
             if (PeekKeyword("0x"))
             {
@@ -1015,7 +1015,7 @@ namespace LangUMS
             // (digits only: NumberLiteral reads a '-' after spaces as part of the number)
             Whitespace();
             std::string digits;
-            while (!EndOfStream() && std::isdigit(Peek(0, false)))
+            while (!EndOfStream() && IsDigit(Peek(0, false)))
             {
                 digits.push_back(Next(false));
             }
@@ -1091,7 +1091,7 @@ namespace LangUMS
             auto c = Peek();
             while (c != ')')
             {
-                if (std::isdigit(c))
+                if (IsDigit(c))
                 {
                     RepeatListNumber(repeatTemplate, iterators[i]);
                 }
@@ -1169,7 +1169,7 @@ namespace LangUMS
             auto c = Peek();
             while (c != ')')
             {
-                if (std::isdigit(c))
+                if (IsDigit(c))
                 {
                     RepeatListNumber(repeatTemplate, iterators[i]);
                 }
@@ -1303,7 +1303,7 @@ namespace LangUMS
             throw ParserException(m_CurrentChar, "Syntax error");
         }
 
-        if (std::isdigit(identifier[0]))
+        if (IsDigit(identifier[0]))
         {
             throw ParserException(m_CurrentChar, SafePrintf("Invalid identifier \"%\"", identifier));
         }
@@ -1333,7 +1333,7 @@ namespace LangUMS
                 c = std::tolower(c);
             }
 
-            if ((!isHex && (!std::isdigit(c) && c != '-')) || (isHex && !std::isxdigit(c)))
+            if ((!isHex && (!IsDigit(c) && c != '-')) || (isHex && !IsXDigit(c)))
             {
                 break;
             }

@@ -5,6 +5,7 @@
 #include <sstream>
 #include <vector>
 #include <algorithm>
+#include <cctype>
 #include <stdexcept>
 
 #undef min
@@ -12,6 +13,12 @@
 
 namespace LangUMS
 {
+
+    // StarDraft: the <cctype> tests take an unsigned char (a byte of UTF-8 text is negative as a char).
+    inline bool IsSpace(char c) { return std::isspace((unsigned char)c) != 0; }
+    inline bool IsDigit(char c) { return std::isdigit((unsigned char)c) != 0; }
+    inline bool IsXDigit(char c) { return std::isxdigit((unsigned char)c) != 0; }
+
 
     inline std::vector<std::string> Split(const std::string& src)
     {

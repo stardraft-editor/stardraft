@@ -293,16 +293,20 @@ Users:
   triggers, one for each copy of a repeat template, with its conditions and actions as written, and no program
   runner. It runs once, as a classic trigger does; `preserve();` in the handler gives it Preserve trigger. Its owner
   is the player of a condition that names the current player, else the player of its current-player actions (all
-  the same player), else Player 8. Actions that do not fit go on in the next trigger, linked by a switch that the
-  map does not use. A handler that is not direct goes to the runner, and a warning says why.
+  the same player; an action for all players needs the runner), else Player 8 (with the warning of TRG-117). It has
+  at most 16 conditions. Actions that do not fit go on in the next trigger, linked by a switch that the map does not
+  use. A handler that is not direct goes to the runner, and a warning says why.
 - TRG-117: The rest of the program (main, functions, variables, while, Wait) goes through LangUMS's program runner.
   Player 8 owns its triggers, and it adds 5 hyper triggers (Always, Preserve trigger, 63 x Wait 0). A program with
   only direct handlers (and a main that only calls `poll_events()`) has no runner. When Player 8 is not a computer
   with a unit on the map, the compile warns that the runner does not run.
 - TRG-118: The runner's switches move to switches that the map's classic triggers do not use (Switch conditions, Set
   switch actions) and that have no name. Its registers are death counters of LangUMS's unused unit types for
-  players 1-8, without the pairs (player, unit type) that the map uses: Deaths, Command, Bring and Kill conditions;
-  Set deaths, Create, Kill, Remove and Give actions; placed units. Not enough switches: an error, and nothing changes.
+  players 1-8, without the pairs (player, unit type) that the map uses (Deaths, Command, Bring and Kill conditions;
+  Set deaths, Create, Kill, Remove and Give actions; placed units) and those that the program itself uses (its deaths
+  conditions, set, add and remove deaths, units it makes, kills, removes or gives). Not enough switches, more than
+  237 runner handlers (one switch each), or a runner handler with more than 15 conditions: an error, and nothing
+  changes.
 - TRG-119: A repeat template takes ranges: `for <I> in (2..25)` is 2, 3, ..., 25 (both ends; downward when the end is
   smaller), mixed with single values and with parallel lists. An event condition's value can be a constant
   expression (`20 + 5 * N`).

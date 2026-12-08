@@ -2727,7 +2727,7 @@ namespace LangUMS
 
             for (auto i = 1u; i < name.length(); i++)
             {
-                if (!std::isdigit(name[i]))
+                if (!IsDigit(name[i]))
                 {
                     return false;
                 }

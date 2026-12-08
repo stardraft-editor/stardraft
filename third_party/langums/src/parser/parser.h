@@ -170,7 +170,7 @@ namespace LangUMS
                 return;
             }
 
-            while (std::isspace(Peek(0, false)))
+            while (IsSpace(Peek(0, false)))
             {
                 Next(false);
 
@@ -184,7 +184,7 @@ namespace LangUMS
         inline char Peek(int chars = 0, bool ignoreWhitespace = true)
         {
             auto index = m_CurrentChar;
-            while (ignoreWhitespace && std::isspace(m_Buffer[index]))
+            while (ignoreWhitespace && IsSpace(m_Buffer[index]))
             {
                 index++;
             }
@@ -204,7 +204,7 @@ namespace LangUMS
                 throw ParserException(m_CurrentChar, "Unexpected end of input");
             }
 
-            while (ignoreWhitespace && std::isspace(m_Buffer[m_CurrentChar])) 
+            while (ignoreWhitespace && IsSpace(m_Buffer[m_CurrentChar])) 
             {
                 m_CurrentChar++;
             }

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <map>
@@ -70,8 +71,9 @@ struct MapStrings : CHK::STRChunk {
     std::vector<uint32_t> added;
     MapStrings(StringTable& t, const std::vector<Location>& l) : table(t), locations(l) {}
     int InsertString(const std::string& text) override {
+        if (text.empty()) return -1;  // no string (an empty slot would be the next text's slot too)
         for (uint32_t id = 1; id <= table.size(); ++id)
-            if (!text.empty() && table.get(id) == text) return int(id) - 1;
+            if (table.get(id) == text) return int(id) - 1;
         const uint32_t id = table.add(text);
         added.push_back(id);
         return int(id) - 1;
@@ -169,7 +171,11 @@ struct DirectBuild {
 // The conditions of a handler on `t` (the owner follows LangUMS: the player of a condition that names the current
 // player). False when a condition needs the runner.
 bool directConditions(const std::vector<const IIRInstruction*>& conds, DirectBuild& b, TriggerBuilder& t, int& owner) {
-    auto loc = [&](const std::string& name, int& id) {
+    if (conds.size() > size_t(kClassicConditions)) {
+        b.failure = "a trigger has at most 16 conditions";
+        return false;
+    }
+    auto loc =[&](const std::string& name, int& id) {
         id = name.empty() ? -1 : locationId(b.strings, b.locations, name);
         if (!name.empty() && id < 0) b.failure = "location \"" + name + "\" not found";
         return name.empty() || id >= 0;
@@ -239,7 +245,8 @@ bool directConditions(const std::vector<const IIRInstruction*>& conds, DirectBui
     return true;
 }
 
-// One action of a direct handler. `target`: the player that a current-player action shows to (-1: none).
+// One action of a direct handler. `target`: the player that a current-player action is for (-1: all players; kNoTarget:
+// not such an action).
 using DirectAction = std::function<void(TriggerBuilder&)>;
 
 // An action with a number (a modifier and a literal amount).
@@ -253,8 +260,10 @@ bool number(const X* x, CHK::TriggerActionState mod, DirectAction& out, DirectBu
     return true;
 }
 
+constexpr int kNoTarget = -100;  // not an action for the current player
+
 bool directAction(const IIRInstruction* in, DirectBuild& b, DirectAction& out, int& target) {
-    target = -1;
+    target = kNoTarget;
     std::string missing;
     auto loc = [&](const std::string& name, bool optional) {
         if (optional && name.empty()) return -1;
@@ -707,6 +716,7 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
     std::vector<CHK::Trigger> direct;
     std::vector<std::pair<size_t, size_t>> links;  // (trigger, action) of the link switches to give numbers
     std::vector<std::shared_ptr<IASTNode>> keep;
+    bool directForOwner = false;  // a direct trigger that Player 8 owns
     DirectBuild build{strings, locations, {}};
     for (const auto& node : ast->GetChildren()) {
         // preserve() (StarDraft's word): the handler's trigger has Preserve trigger. Only for a direct handler; the
@@ -737,10 +747,10 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
         if (ok) ok = directConditions(h.conditions, build, conditions, owner);
         for (size_t i = 0; ok && i < h.actions.size(); ++i) {
             DirectAction a;
-            int t = -1;
+            int t = kNoTarget;
             ok = directAction(h.actions[i], build, a, t);
             if (!ok) break;
-            if (t != -1 || h.actions[i]->GetType() == IRInstructionType::DisplayMsg) {
+            if (t != kNoTarget) {
                 // A current-player action: one player for the whole handler, and the owner's when it has one.
                 if (t < 0 || t >= kPlayersWithCounters || (target != -2 && target != t) || (owner > 0 && owner != t + 1)) {
                     build.failure = "an action for the current player names another player than the trigger's";
@@ -762,6 +772,7 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
             continue;
         }
         if (owner < 0) owner = target >= 0 ? target + 1 : kTriggerOwner;
+        directForOwner = directForOwner || owner == kTriggerOwner;
         // A trigger holds 63 actions here (LangUMS's builder keeps the last slot free): Preserve, then the actions. More
         // go on in the next part, linked by a switch (Set at the end of a part; its condition and Clear at the start of
         // the next).
@@ -820,14 +831,23 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
     if (runner) {
         ast->RemoveChildren();
         for (const auto& node : keep) ast->AddChild(node);
-        // Registers: LangUMS's unused unit types for players 1-8, without the pairs that the map uses.
-        std::vector<uint8_t> units;
-        for (CHK::UnitType u : CHK::UnusedUnitTypes) units.push_back(uint8_t(u));
-        std::sort(units.begin(), units.end());
-        std::vector<RegisterDef> pool;
-        for (int p = 0; p < kPlayersWithCounters; ++p)
-            for (uint8_t u : units)
-                if (!use.counters.count({p, int(u)})) pool.push_back(RegisterDef{uint8_t(p), u});
+        // The runner's handlers: each has a switch of its own after LangUMS's reserved ones (a switch is a byte), and its
+        // trigger adds the events condition to the handler's (16 at most).
+        int events = 0;
+        for (const auto& node : keep) {
+            if (node->GetType() != ASTNodeType::EventDeclaration) continue;
+            ++events;
+            if (((ASTEventDeclaration*)node.get())->GetConditionsCount() >= unsigned(kClassicConditions)) {
+                error.message = "an event handler of the program runner has at most 15 conditions";
+                place(buffer, node->GetCharIndex(), error);
+                return false;
+            }
+        }
+        if (int(Switch_ReservedEnd) + events > 256) {
+            error.message = "the program runner has room for " + std::to_string(256 - int(Switch_ReservedEnd)) + " event handlers, not " +
+                            std::to_string(events);
+            return false;
+        }
         IRCompiler ir;
         CHK::TRIGChunk trig;
         CHK::File file;
@@ -849,6 +869,67 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
                     x->SetWavTime(options.soundLength(x->GetWavName()));
                 }
             }
+            // Registers: LangUMS's unused unit types for players 1-8, without the pairs that the map uses and those
+            // that the program itself reads or changes (its deaths conditions and set/add/remove deaths; units it
+            // makes, kills, removes or gives), also in its direct triggers.
+            MapUse taken = use;
+            for (const auto& in : ir.GetInstructions()) {
+                switch (in->GetType()) {
+                    case IRInstructionType::DeathCond: {
+                        auto x = (const IRDeathCondInstruction*)in.get();
+                        useCounter(taken, x->GetPlayerId(), x->GetUnitId());
+                        break;
+                    }
+                    case IRInstructionType::SetDeaths: {
+                        auto x = (const IRSetDeathsInstruction*)in.get();
+                        useCounter(taken, x->GetPlayerId(), x->GetUnitId());
+                        break;
+                    }
+                    case IRInstructionType::IncDeaths: {
+                        auto x = (const IRIncDeathsInstruction*)in.get();
+                        useCounter(taken, x->GetPlayerId(), x->GetUnitId());
+                        break;
+                    }
+                    case IRInstructionType::DecDeaths: {
+                        auto x = (const IRDecDeathsInstruction*)in.get();
+                        useCounter(taken, x->GetPlayerId(), x->GetUnitId());
+                        break;
+                    }
+                    case IRInstructionType::Spawn: {
+                        auto x = (const IRSpawnInstruction*)in.get();
+                        useCounter(taken, x->GetPlayerId(), x->GetUnitId());
+                        break;
+                    }
+                    case IRInstructionType::Kill: {
+                        auto x = (const IRKillInstruction*)in.get();
+                        useCounter(taken, x->GetPlayerId(), x->GetUnitId());
+                        break;
+                    }
+                    case IRInstructionType::Remove: {
+                        auto x = (const IRRemoveInstruction*)in.get();
+                        useCounter(taken, x->GetPlayerId(), x->GetUnitId());
+                        break;
+                    }
+                    case IRInstructionType::Give: {
+                        auto x = (const IRGiveInstruction*)in.get();
+                        useCounter(taken, x->GetSrcPlayerId(), x->GetUnitId());
+                        useCounter(taken, x->GetDstPlayerId(), x->GetUnitId());
+                        break;
+                    }
+                    default: break;
+                }
+            }
+            for (const ClassicTrigger& t : decode(triggerBytes(direct))) {
+                MapUse d = mapUse(Chk{}, {t});
+                taken.counters.insert(d.counters.begin(), d.counters.end());
+            }
+            std::vector<uint8_t> units;
+            for (CHK::UnitType u : CHK::UnusedUnitTypes) units.push_back(uint8_t(u));
+            std::sort(units.begin(), units.end());
+            std::vector<RegisterDef> pool;
+            for (int p = 0; p < kPlayersWithCounters; ++p)
+                for (uint8_t u : units)
+                    if (!taken.counters.count({p, int(u)})) pool.push_back(RegisterDef{uint8_t(p), u});
             Compiler compiler(false);
             compiler.SetCustomRegisterDefinitions(pool);
             compiler.SetTriggersOwner(kTriggerOwner);
@@ -874,14 +955,16 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
         generated.resize(b.size() / sizeof(CHK::Trigger));
         if (!generated.empty()) std::memcpy(generated.data(), b.data(), generated.size() * sizeof(CHK::Trigger));
         out.runnerTriggers = int(generated.size());
-        // The game leaves out a computer slot with no units (Editor::gameSlots): its triggers do not run.
+    }
+    // The game leaves out a computer slot with no units (Editor::gameSlots): its triggers do not run.
+    if (runner || directForOwner) {
         const Section* ownr = work.find("OWNR");
         const bool computer = ownr && ownr->data.size() >= size_t(kTriggerOwner) && ownr->data[size_t(kTriggerOwner - 1)] == kOwnrComputer;
         bool ownerUnits = false;
         for (const Unit& u : readUnits(work)) ownerUnits = ownerUnits || u.owner == kTriggerOwner - 1;
         if (!computer || !ownerUnits)
-            out.warnings.push_back("Player 8 runs the program runner's triggers: make Player 8 a computer player with a unit "
-                                   "on the map, or the program does not run");
+            out.warnings.push_back(std::string("Player 8 runs ") + (runner ? "the program runner's triggers" : "triggers that no player owns") +
+                                   ": make Player 8 a computer player with a unit on the map, or they do not run");
     }
 
     // Switches: LangUMS's numbers to the switches that the map does not use or name.
@@ -890,8 +973,9 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
         if (!use.switches[size_t(s)]) freeSwitches.push_back(s);
     std::set<uint8_t> runnerSwitches;
     forEachSwitch(generated, [&](uint8_t& s) { runnerSwitches.insert(s); });
-    if (runnerSwitches.size() + links.size() > freeSwitches.size()) {
-        error.message = "the program needs " + std::to_string(runnerSwitches.size() + links.size()) + " switches and the map has " +
+    const size_t linkSwitches = size_t(std::count_if(links.begin(), links.end(), [](const auto& l) { return l.second != size_t(-1); }));
+    if (runnerSwitches.size() + linkSwitches > freeSwitches.size()) {
+        error.message = "the program needs " + std::to_string(runnerSwitches.size() + linkSwitches) + " switches and the map has " +
                         std::to_string(freeSwitches.size()) + " that its triggers do not use";
         return false;
     }

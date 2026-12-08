@@ -266,6 +266,56 @@ static void directTests() {
     }
 }
 
+// Limits and uses that the compile must respect.
+static void limitTests() {
+    const std::vector<std::string> names = {"Goal"};
+    DynamicTriggerResult r;
+    DynamicTriggerError e;
+    {
+        Chk chk = makeMap(names);
+        const bool ok = compileDynamicTriggers(chk, "fn main() { }\nelapsed_time(AtLeast, 1) => { set_mission_objectives(\"Kill the boss\"); }\n",
+                                               nullptr, {}, r, e);
+        CHECK(ok && r.directHandlers == 0 && r.runnerTriggers > 0, "set_mission_objectives for all players is not a one-player direct trigger");
+    }
+    {
+        std::string src = "fn main() { while (true) { poll_events(); } }\n";
+        for (int i = 0; i < 17; ++i) src += std::string(i ? ", " : "") + "elapsed_time(AtLeast, " + std::to_string(i) + ")";
+        src += " => { spawn(TerranMarine, Player1, 1, \"Goal\"); }\n";
+        Chk chk = makeMap(names);
+        const Bytes before = chk.serialize();
+        CHECK(!compileDynamicTriggers(chk, src, nullptr, {}, r, e) && chk.serialize() == before,
+              ("17 conditions are refused: " + e.message).c_str());
+    }
+    {
+        Chk chk = makeMap(names);
+        const bool ok = compileDynamicTriggers(chk, "global n = 0;\nfn main() { while (true) { poll_events(); } }\nfor <I> in (1..240) {\n"
+                                                    "  elapsed_time(AtLeast, I) => { n++; }\n}\n",
+                                               nullptr, {}, r, e);
+        CHECK(!ok && e.message.find("room for") != std::string::npos, ("240 runner handlers are refused (switches): " + e.message).c_str());
+    }
+    {
+        // The program's own death counter (Goliath Turret of Player 1, in LangUMS's register list) is not a register.
+        Chk chk = makeMap(names);
+        writeClassicTriggers(chk, ClassicTriggers{});
+        const bool ok = compileDynamicTriggers(chk, "global n = 0;\nfn main() {\n  set_deaths(Player1, TerranGoliathTurret, 1);\n"
+                                                    "  while (true) { poll_events(); }\n}\n"
+                                                    "deaths(Player1, AtLeast, 1, TerranGoliathTurret) => { n++; }\n",
+                                               nullptr, {}, r, e);
+        bool clean = ok;
+        if (ok)
+            for (const ClassicTrigger& t : readClassicTriggers(chk).triggers) {
+                const ClassicCondition& c = t.conditions[0];  // the runner's address test: register 0
+                if (c.type == 15 && c.comparison == 10 && c.player == 0 && c.unit == 4) clean = false;
+            }
+        CHECK(clean, ("the program's own death counter is not one of the runner's registers: " + e.message).c_str());
+    }
+    {
+        Chk chk = makeMap(names);
+        const bool ok = compileDynamicTriggers(chk, "fn main() { print(\"\"); print(\"Hi\"); }\n", nullptr, {}, r, e);
+        CHECK(ok && r.output.strings.size() == 1, "print(\"\") has no string; \"Hi\" has its own");
+    }
+}
+
 // The owner's examples (docs/dev/dynamic-triggers-examples.md): the triggers they make.
 static void exampleTests(const fs::path& dir) {
     struct Want {
@@ -327,6 +377,7 @@ int main(int argc, char** argv) {
     programTests(dir);
     directTests();
     exampleTests(dir);
+    limitTests();
     errorTests();
     std::printf("%d failed\n", failures);
     return failures ? 1 : 0;
