@@ -165,14 +165,16 @@ the left in three bold categories with the Triggers tree's look (Definitions, On
 error or warning icon; drag to move in its category, F2, Delete, the right-click menu Rename, Duplicate, Delete). A
 category with no block shows its title and its New buttons (the first primary), as the Triggers workspace's
 categories. The selected block in the middle in a kit scroll view: the name large with a pencil, the comment; a
-trigger: Players as a chip (Automatic dim), Run again as a check box and Repeat for each as a dim link with the Loop
+trigger: Players as a chip (Automatic dim), Preserve trigger as a check box and For each as a dim link with the Loop
 glyph (its own repeat then shows as a row of chips with Add a list and Delete row buttons); a function: Parameters as
 chips (`name: kind`, a click or the right button opens Rename, Kind, Delete) and an Add row button; a global variable,
 a constant: a label and a value chip (Default value, Size; Value); unit properties: a label and a chip for each number
 (Default dim) and a check box for each flag. Conditions and Actions with fold chevrons (On map start and a function:
 Actions only); each condition or action a block as in the Triggers pane: its sentence with value chips, its issue
-badge, the grip, Duplicate and Delete under the mouse, drag to move; Repeat for each, If and While are container blocks
-with their actions indented under them with the container line (Repeat for each: Add a list as a row button; If: its
+badge, the grip, Duplicate and Delete under the mouse, drag to move; For each, If and While are container blocks
+with their actions indented under them with the container line (For each: "For each" with a chip for each list's loop
+variable and items and the index variable, Add a list as a row button, a list's items in the multi-select list of its
+kind, a location list's menu with Select on the map; If: its
 Else as a dim label and Else's actions under it, Add Else / Delete Else in its menu), and they fold. New variable, Set a
 variable, Run a function and Return are sentences with chips: a name, an operator (a list), a value (the free value
 pop-out, checked against the names of its place), a function (a list) and a chip for each of its parameters. A code

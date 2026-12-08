@@ -324,12 +324,12 @@ Users:
 ### Dynamic triggers (step 2: the blocks and the page)
 
 - TRG-123: The blocks are the source of a map's dynamic triggers: `stardraft\dynamic-triggers.json` (version 3) in the
-  map's archive. A block is a trigger (its name, comment, players, Run again, its own repeat, conditions and actions),
+  map's archive. A block is a trigger (its name, comment, players, Preserve trigger, its own For each, conditions and actions),
   On map start, a function, a global variable, a constant, unit properties (TRG-141) or a LangUMS code block (its name
-  and its text as it is). An action can be a Repeat for each (its lists, its index and its actions), an If (with Else)
+  and its text as it is). An action can be a For each (its lists, its index and its actions), an If (with Else)
   or a While (its condition and its actions), TRG-142. Values are saved by name; a missing value takes its default; a condition or action that this
   StarDraft does not know is kept and written back; a newer version is not read and not saved over. Version 1 is read:
-  each trigger of its Repeat for each becomes a trigger with a repeat of the same lists around its actions (a condition
+  each trigger of its For each becomes a trigger with a repeat of the same lists around its actions (a condition
   that uses a list's item has an issue then); version 2 is read as it is. An action is in at most 16 repeats, Ifs and
   Whiles, and the repeats around an action make at most 4096 copies of it.
 - TRG-124: The LangUMS text is made from the blocks (`generateDynamicText`), the same text for the same blocks on the
@@ -338,16 +338,20 @@ Users:
   written by its name (Anywhere: `AnyLocation`); a unit type by LangUMS's name. A text is one line; a control code,
   `"`, `<` and `/` are `<XX>` codes (also the line ends of a text of more than one line). With no On map start (and no
   `main` in a code block) the text has `fn main()` with its `poll_events()` loop.
-- TRG-125: A Repeat for each is a repeat template in the handler's body (TRG-119): its lists in order, then its index
-  from 1 to the count of items. Its lists have the same count of items (a number item can be a range `2..25`). A value
-  of an action in it can be an item of its lists or of a repeat around it (of the same kind) or an index, and a number
+- TRG-125: A For each is a repeat template in the handler's body (TRG-119): its lists in order, then its index
+  from 1 to the count of items. Each list has a loop variable and a kind: players (also the forces), locations, unit
+  types, numbers, texts, resources, score types, comparisons, orders, switches, alliance states, AI scripts, unit values
+  (of Modify units), sounds or unit properties (TRG-141). Its lists have the same count of items (a number item can be a
+  range `2..25`). A value of an action in it can be a loop variable of its lists or of a repeat around it (of the
+  value's kind; a loop variable of numbers is also a switch, one of texts also a sound) or an index, and a number
   can be an expression of them (`20 + 5 * N`). A name is used once in a repeat and the repeats around it. The build
   puts its actions into the trigger once for each item; more than a trigger holds go on in the next trigger (TRG-116).
 - TRG-126: The text keeps each block's place. LangUMS's error goes on the block that has its place, a "line n" warning
   on its trigger; the generator's issues (a location that the map does not have, two locations with one name, a name
   that no repeat around the value has, lists of two counts, a trigger with no condition, a player that cannot run a
   trigger) on their block, condition, action or list.
-- TRG-127: A trigger runs once, as a classic trigger does; Run again gives it Preserve trigger (`preserve();`). Its
+- TRG-127: A trigger runs once, as a classic trigger does; the Preserve trigger check box gives it Preserve trigger
+  (`preserve();`). Its
   players (Player 1 to Player 8, all players, the forces; none: Automatic) are `players(...)` in its text (TRG-116). A
   trigger that goes through the runner shows LangUMS's reason under its name.
 - TRG-128: `switch(n, Set | Cleared)` and `set_switch(n, Set | Clear | Toggle | Random)` (n from 1 to 256) use the map's
@@ -372,11 +376,14 @@ Users:
 - TRG-131: File > Export keeps the three dynamic triggers files by default ("keep in export").
 - TRG-132: The page is Classic triggers | Dynamic triggers in the Classic triggers page's title, for a classic map
   only. It has the layout of the Triggers workspace: the blocks as a list at the left in categories (TRG-149; drag to
-  move, F2 renames, Delete), the selected block in the middle (a trigger's conditions and actions as blocks; a Repeat for each holds its
+  move, F2 renames, Delete), the selected block in the middle (a trigger's conditions and actions as blocks; a For each holds its
   actions under it, folds, and takes actions dragged into it or out of it), and `</>` shows the code pane at the right:
   the LangUMS text with the selected block's lines marked, or Generated triggers (n), read-only. Each edit of the
   blocks is one undo step. The page builds the blocks on a copy of the map after each change: what a save makes, and
-  the issues on their blocks.
+  the issues on their blocks. A For each reads "For each P in Player 1, Player 2, index N"; a click on a list's items
+  opens the picker of its kind (the values of the action fields; numbers and texts are typed), and a list of locations
+  has Select on the map (TRG-134) in its menu, which adds the location to the list. A new list has the first values of
+  its kind, as many as the first list has.
 - TRG-133: Import a .l file adds the file's parts as blocks after the selected block (TRG-148).
 
 ### Dynamic triggers (step 3: LangUMS's language as blocks)
@@ -396,7 +403,7 @@ Users:
   `x++;`, minus 1 `x--;`), Run a function (the function, then a value for each parameter, of the parameter's kind; a
   change of the function's parameters changes each Run a function of it), Return (`return;` or `return value;`), Wait
   (`sleep`), Run the waiting triggers (`poll_events()`) and Clear the waiting triggers (`clear_buffered_events()`).
-  If, While and Repeat for each hold actions; an action is dragged into them and out of them; they fold.
+  If, While and For each hold actions; an action is dragged into them and out of them; they fold.
 - TRG-143: A value can use the names of its place: the constants, the global variables, the function's parameters,
   the local variables before it in its list and the lists around it, and the items and indexes of the repeats around
   it. A number of a condition, of Wait, of a talking portrait, of a leaderboard's goal, of Modify units' percent and of a template
@@ -406,7 +413,7 @@ Users:
   `==`, `!=`, `>=`, `>`, `&&`, `||`, `!` and `is_present(players)`. A repeat's list of numbers takes numbers and
   ranges only. A value that does not fit is refused with the reason; in the file, it is an issue on its block. A
   function that runs itself (also through another function) is an error on it, and nothing builds.
-- TRG-144: A trigger can have a repeat of its own (Repeat for each next to Run again): a repeat template around the
+- TRG-144: A trigger can have a For each of its own (next to Preserve trigger): a repeat template around the
   handler, one trigger for each item, with its lists and index as in TRG-125. Its conditions, actions and players can
   use its items (`players(P)`).
 - TRG-145: Each built-in function and event condition of LangUMS is a block: also the units' Modify, Move a location,
@@ -648,7 +655,7 @@ Other files of this area:
   `--triggers-owner` never worked); the 5 hyper triggers stay; the fingerprint lives in the map's archive only for
   the CLI and the editor; a sound's file must be in the archive (the compile adds only its WAV entry); the campaign
   town AI scripts have no four letters yet; whether direct handlers should be preserved by default (now: run once,
-  Run again or `preserve();` to repeat; LangUMS's own handlers run again while their conditions are true).
+  Preserve trigger or `preserve();` to repeat; LangUMS's own handlers run again while their conditions are true).
 - Dynamic triggers, step 2: a direct trigger with Automatic players whose conditions name no current player (Always)
   is Player 8's; the page warns when Player 8 is not a computer with a unit. A trigger's players do not go to the
   runner (its triggers are Player 8's). An action for the current player in a repeat of players names a different

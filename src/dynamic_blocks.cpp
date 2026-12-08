@@ -32,13 +32,32 @@ const char* typeName(DynType t) {
         case DynType::Location: return "location";
         case DynType::Number: return "number";
         case DynType::Text: return "text";
+        case DynType::Resource: return "resource";
+        case DynType::Score: return "score";
+        case DynType::Comparison: return "comparison";
+        case DynType::Order: return "order";
+        case DynType::Switch: return "switch";
+        case DynType::Alliance: return "alliance";
+        case DynType::AIScript: return "ai-script";
+        case DynType::UnitMod: return "unit-stat";
+        case DynType::Sound: return "sound";
+        case DynType::UnitProps: return "unit-properties";
         default: return "";
     }
 }
 bool typeOf(const std::string& name, DynType& t) {
-    for (DynType k : {DynType::Player, DynType::Unit, DynType::Location, DynType::Number, DynType::Text})
+    for (DynType k : dynamicListKinds())
         if (name == typeName(k)) return t = k, true;
     return false;
+}
+
+// LangUMS's other names of a resource or a comparison (Ore, Vespene, Equals, ...): the blocks' value; else `v`.
+std::string choiceAlias(DynType t, const std::string& v) {
+    static const std::map<std::string, std::string> aliases = {
+        {"Ore", "Minerals"}, {"Vespene", "Gas"}, {"Both", "OreAndGas"}, {"All", "OreAndGas"}, {"GreaterOrEquals", "AtLeast"},
+        {"LessOrEquals", "AtMost"}, {"Equals", "Exactly"}};
+    const auto it = aliases.find(v);
+    return it != aliases.end() && (t == DynType::Resource || t == DynType::Comparison) ? it->second : v;
 }
 
 bool isNumber(const std::string& s) {
@@ -330,6 +349,17 @@ const std::vector<DynChoice>& dynamicChoices(DynType t) {
         case DynType::AIScript: return scripts;
         default: return none;
     }
+}
+
+bool dynamicNameFits(DynType name, DynType value) {
+    return name == value || (value == DynType::Switch && name == DynType::Number) || (value == DynType::Sound && name == DynType::Text);
+}
+
+const std::vector<DynType>& dynamicListKinds() {
+    static const std::vector<DynType> k = {DynType::Player,     DynType::Location, DynType::Unit,   DynType::Number, DynType::Text,
+                                           DynType::Resource,   DynType::Score,    DynType::Comparison, DynType::Order, DynType::Switch,
+                                           DynType::Alliance,   DynType::AIScript, DynType::UnitMod, DynType::Sound,  DynType::UnitProps};
+    return k;
 }
 
 std::string dynamicChoiceText(DynType t, const std::string& value) {
@@ -624,7 +654,8 @@ bool blocksOf(const Json& j, std::vector<DynBlock>& out, std::string& error, int
                 p.name = x.str("name");
                 const std::string t = x.str("type");
                 if (t == "variable") p.variable = true, p.type = DynType::Number;
-                else if (!typeOf(t, p.type)) return error = "a parameter has a type that is not known: " + t, false;
+                else if (!typeOf(t, p.type) || int(p.type) > int(DynType::Text))
+                    return error = "a parameter has a type that is not known: " + t, false;
                 b.params.push_back(std::move(p));
             }
         if (!callsOf(j, "actions", b.actions, error, 0)) return false;
@@ -1263,7 +1294,7 @@ struct Generator {
             issue(p, true, "\"" + v.v + "\" is not a name here");
             return {};
         }
-        if (n->type != t) {
+        if (!dynamicNameFits(n->type, t)) {
             issue(p, true, "\"" + v.v + "\" is a name of another kind");
             return {};
         }
@@ -1437,7 +1468,7 @@ struct Generator {
         return count;
     }
 
-    // A Repeat for each: a repeat template in the body (LangUMS puts its actions in once for each item).
+    // A For each: a repeat template in the body (LangUMS puts its actions in once for each item).
     void repeat(const DynCall& r, const DynPath& at, const Scope& outer, const std::string& pad) {
         const size_t start = out.text.size();
         Scope scope = outer;
@@ -1964,7 +1995,7 @@ struct Importer {
         const Tok& x = toks[a];
         if (one && x.k == Tok::Ident && t != DynType::Number && t != DynType::Fixed) {
             const auto s = scope.find(x.s);
-            if (s != scope.end() && s->second == t) return {x.s, true};
+            if (s != scope.end() && dynamicNameFits(s->second, t)) return {x.s, true};
         }
         switch (t) {
             case DynType::Number: {
@@ -2004,12 +2035,8 @@ struct Importer {
                 if (one && (x.s == "false" || x.s == "0")) return {"false", false};
                 fail("not true or false");
             default: {
-                static const std::map<std::string, std::string> aliases = {
-                    {"Ore", "Minerals"}, {"Vespene", "Gas"}, {"Both", "OreAndGas"}, {"All", "OreAndGas"}, {"GreaterOrEquals", "AtLeast"},
-                    {"LessOrEquals", "AtMost"}, {"Equals", "Exactly"}};
                 if (one && x.k == Tok::Ident) {
-                    std::string v = x.s;
-                    if (const auto it = aliases.find(v); it != aliases.end() && (t == DynType::Resource || t == DynType::Comparison)) v = it->second;
+                    const std::string v = choiceAlias(t, x.s);
                     for (const DynChoice& c : dynamicChoices(t))
                         if (v == c.value) return {v, false};
                 }
@@ -2092,8 +2119,9 @@ struct Importer {
             expect("(");
             DynList l;
             l.name = names[n];
-            std::vector<Tok> items;
-            bool numbers = true, players = true, unitTypes = true, places = true, texts = true;
+            bool numbers = true, players = true, unitTypes = true, places = true, texts = true, props = true;
+            std::vector<DynType> kinds = {DynType::Resource, DynType::Score, DynType::Comparison, DynType::Order, DynType::Alliance,
+                                          DynType::AIScript, DynType::UnitMod};
             while (!is(")")) {
                 if (!l.items.empty()) expect(",");
                 const Tok& t = next();
@@ -2102,7 +2130,8 @@ struct Importer {
                     const Tok& z = next();
                     if (z.k != Tok::Num) fail("a range needs two numbers");
                     l.items.push_back(t.s + ".." + z.s);
-                    players = unitTypes = places = texts = false;
+                    players = unitTypes = places = texts = props = false;
+                    kinds.clear();
                     continue;
                 }
                 if (t.k != Tok::Num && t.k != Tok::Ident && t.k != Tok::Str) fail("a list item is a number, a name or a text");
@@ -2113,6 +2142,12 @@ struct Importer {
                             std::any_of(std::begin(CHK::UnitsByName), std::end(CHK::UnitsByName), [&](const std::string& u) { return u == t.s; });
                 places = places && (t.k == Tok::Ident || t.k == Tok::Str) && locationNumber(t.s) != 0;
                 texts = texts && t.k == Tok::Str;
+                props = props && t.k == Tok::Ident && units.count(t.s);
+                std::erase_if(kinds, [&](DynType k) {
+                    return t.k != Tok::Ident || std::none_of(dynamicChoices(k).begin(), dynamicChoices(k).end(), [&](const DynChoice& c) {
+                               return t.s == c.value || choiceAlias(k, t.s) == c.value;
+                           });
+                });
             }
             ++i;
             if (l.items.empty()) fail("an empty list");
@@ -2127,6 +2162,11 @@ struct Importer {
                 l.type = DynType::Location;
                 for (std::string& it : l.items) it = std::to_string(locationNumber(it));
             } else if (texts) l.type = DynType::Text;
+            else if (!kinds.empty()) {
+                l.type = kinds[0];
+                for (std::string& it : l.items) it = choiceAlias(l.type, it);
+            }
+            else if (props) l.type = DynType::UnitProps;
             else fail("a list of items of different kinds");
             lists.push_back(std::move(l));
         }

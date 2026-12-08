@@ -34,7 +34,7 @@ Steps: `docs/dev/research-dynamic-triggers.md`, section 6.2. These replace the i
 
 | Check | What it answers | Status |
 | --- | --- | --- |
-| G1 | A direct-mode repeat for 8 players makes 8 triggers; each player gets the right count once (again only with Run again) | open |
+| G1 | A direct-mode repeat for 8 players makes 8 triggers; each player gets the right count once (again only with Preserve trigger) | open |
 | G2 | A program-runner program (`while`, `sleep`) runs to the end with a Computer owner | open |
 | G3 | The timing change from the 5 hyper triggers on a classic map | open |
 | G4 | A split direct trigger (over 64 actions) owned by a force, with a Wait in part 2: no leak between players | open |

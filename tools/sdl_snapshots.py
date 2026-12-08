@@ -893,22 +893,35 @@ CASES += [
     # The Classic triggers page: Add a trigger, Turn off, Undo (the page reads the map again after a moment).
     ("map-classictrig-edits", ["--workspace", "classictriggers", "--click", "150,219", "--click", "1058,184", "--key", "Ctrl+Z",
                                "--wait", "400"], "map"),
-    # Dynamic triggers (the title Dynamic triggers on the Classic triggers page): Add a trigger, Add an action (Repeat for
+    # Dynamic triggers (the title Dynamic triggers on the Classic triggers page): Add a trigger, Add an action (For
     # each: Player 1 to 8, index N), in it Add an action (Create units), its player the repeat's P, its amount 20 + 5 * N;
     # Save as into a new folder (the save builds the blocks); </> shows the code pane. --check dynamic: the page builds 1
     # trigger with 8 actions, the save built it, and the saved map opened again has the same blocks, its classic triggers
     # in memory and 1 more in the file.
     ("map-dyntrig", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
-                     "--type", "Repeat for each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
+                     "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
                      "--click", "722,592", "--type", "names", "--key", "Enter", "--click", "489,592", "--key", "Ctrl+A",
                      "--type", "20 + 5 * N", "--key", "Enter", "--key", "Ctrl+Shift+S", "--pick", "{newdir}/dyntrig",
                      "--click", "1558,259", "--check", "dynamic"], "map"),
-    # Dynamic triggers, a repeat's actions: Add a trigger, a Repeat for each with Create units in it, then Show text after
+    # Dynamic triggers, a repeat's actions: Add a trigger, a For each with Create units in it, then Show text after
     # the repeat, dragged by its grip into the repeat (before Create units). --check dynamic: 8 x 2 generated actions.
     ("map-dyntrig-repeat", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
-                            "--type", "Repeat for each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
+                            "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
                             "--click", "460,680", "--type", "Show text", "--key", "Enter", "--drag", "399,681-440,575", "--wait", "200",
                             "--check", "dynamic"], "map"),
+    # Dynamic triggers, For each over unit types: Add a trigger, a For each (P in Player 1 to 8), Create units in it, Add
+    # a list (the row button of the selected For each) of Unit types (U: the first 8 unit types), and the unit of Create
+    # units the loop variable U. </> shows the code pane. --check dynamic: 8 generated actions. map-dyntrig-units-list:
+    # then a click on U's items opens the list of unit types with the 8 checked; map-dyntrig-units-kinds: Add a list shows
+    # the kinds of a list.
+] + [
+    (name, ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
+            "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
+            "--click", "1000,547", "--click", "1499,547", "--type", "Unit types", "--key", "Enter", "--click", "545,592", "--type", "names", "--key", "Enter",
+            "--wait", "200"] + extra, "map")
+    for name, extra in (("map-dyntrig-units", ["--click", "1558,259", "--check", "dynamic"]), ("map-dyntrig-units-list", ["--popclick", "900,547"]),
+                        ("map-dyntrig-units-kinds", ["--click", "1300,547", "--popclick", "1499,547"]))
+] + [
     # Dynamic triggers: Import a .l file (the file dialog's answer: an example whose locations the map does not have): one
     # LangUMS code block, its text in the field, and LangUMS's error on that block; the page does not build.
     ("map-dyntrig-import", ["--workspace", "classictriggers", "--click", "240,127", "--click", "400,176",
@@ -963,7 +976,7 @@ CASES += [
     # Dynamic triggers: a trigger's repeat, Add an action in it (Create units), its location's list, Select on the map...,
     # a click on the map's location testend: the value is testend, back on the Dynamic triggers page.
     ("map-dyntrig-pickloc", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
-                             "--type", "Repeat for each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
+                             "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
                              "--click", "640,592", "--type", "select on", "--key", "Enter", "--move", "898,703", "--click", "898,703",
                              "--check", "dynamic"], "map"),
     # The map's menu: Copy position (item 2) puts "x, y" of the click's map point on the clipboard.
@@ -5021,6 +5034,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "genpage-pin": check_genpage_pin, "newpage-generate-card": check_newpage_generate_card,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
           "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",
+          "map-dyntrig-units": lambda o: None if "1 generated triggers, 8 generated actions" in o else "For each over unit types does not give 8 actions",
           "map-classictrig-shared": check_triggers_locked, "map-dyntrig-shared": check_triggers_locked, "project-trig-shared": check_triggers_locked,
           "map-dyntrig-tour-trigger": check_dynamic_tour, "map-dyntrig-tour-function": check_dynamic_tour, "map-dyntrig-tour-main": check_dynamic_tour,
           "map-dyntrig-tour-units": check_dynamic_tour,

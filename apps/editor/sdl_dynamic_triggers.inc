@@ -9,10 +9,10 @@
 // status line (what a save makes). Under them the blocks as a list at the left in three categories (Definitions: the
 // functions, global variables, constants and unit properties; On map start; Triggers: the triggers and code blocks; a
 // kit tree: drag to move in a category, F2, Delete, the right button's menu), the selected block in the middle (a
-// trigger: its name, comment, players, Run again and its own repeat, then its conditions and actions as blocks; a
+// trigger: its name, comment, players, Preserve trigger and its own For each, then its conditions and actions as blocks; a
 // function: its parameters and actions; On map start: its actions; a variable, a constant or unit properties: their
 // values), and the code pane at the right (</>: the LangUMS text with the selected block's lines, or the generated
-// triggers). Repeat for each, If (with Else) and While are blocks with their actions inside them, as EUD loops.
+// triggers). For each, If (with Else) and While are blocks with their actions inside them, as EUD loops.
 // Included by sdl_map_pages.inc after sdl_classic_triggers.inc (its host gives the pickers, the pop-outs and the menus).
 
 namespace sdldyn {
@@ -79,7 +79,37 @@ const wchar_t* kindName(DynType t) {
         case DynType::Location: return L"Locations";
         case DynType::Unit: return L"Unit types";
         case DynType::Number: return L"Numbers";
+        case DynType::Resource: return L"Resources";
+        case DynType::Score: return L"Score types";
+        case DynType::Comparison: return L"Comparisons";
+        case DynType::Order: return L"Orders";
+        case DynType::Switch: return L"Switches";
+        case DynType::Alliance: return L"Alliance states";
+        case DynType::AIScript: return L"AI scripts";
+        case DynType::UnitMod: return L"Unit values";
+        case DynType::Sound: return L"Sounds";
+        case DynType::UnitProps: return L"Unit properties";
         default: return L"Texts";
+    }
+}
+// The first letter of a new list's loop variable.
+const char* kindLetter(DynType t) {
+    switch (t) {
+        case DynType::Player: return "P";
+        case DynType::Location: return "L";
+        case DynType::Unit: return "U";
+        case DynType::Number: return "X";
+        case DynType::Resource: return "R";
+        case DynType::Score: return "S";
+        case DynType::Comparison: return "C";
+        case DynType::Order: return "O";
+        case DynType::Switch: return "W";
+        case DynType::Alliance: return "A";
+        case DynType::AIScript: return "AI";
+        case DynType::UnitMod: return "M";
+        case DynType::Sound: return "Snd";
+        case DynType::UnitProps: return "Props";
+        default: return "T";
     }
 }
 // The name of a function parameter's kind.
@@ -740,7 +770,7 @@ private:
         std::vector<ListPickItem> items;
         if (!condition) {
             const std::wstring prog = tr(L"Program");
-            items.push_back({tr(L"Repeat for each"), prog, kDynRepeatId});
+            items.push_back({tr(L"For each"), prog, kDynRepeatId});
             items.push_back({tr(L"If"), prog, kDynIfId});
             items.push_back({tr(L"While"), prog, kDynWhileId});
             items.push_back({tr(L"New variable"), prog, kDynVarId});
@@ -813,7 +843,7 @@ private:
         std::vector<std::string> out;
         if (!block(p)) return out;
         for (const DynName& n : namesAt(p))
-            if (n.type == t && !n.runtime && !n.name.empty() && std::find(out.begin(), out.end(), n.name) == out.end()) out.push_back(n.name);
+            if (dynamicNameFits(n.type, t) && !n.runtime && !n.name.empty() && std::find(out.begin(), out.end(), n.name) == out.end()) out.push_back(n.name);
         return out;
     }
 
@@ -1087,31 +1117,31 @@ private:
         commit(tr(L"The trigger repeats for each item"));
     }
 
-    // A repeat's list: its name, its items; the index's name.
+    // A For each's list: its loop variable, its items; the index variable.
     void editListName(const DynPath& p) {
         DynCall* r = callAt(p);
         if (!r || p.list < 0 || p.list >= int(r->lists.size())) return;
         DynList& l = r->lists[size_t(p.list)];
         std::wstring out;
-        if (!editFree(tr(L"List name"), tr(L"Name"), widen(l.name), out)) return;
+        if (!editFree(tr(L"Loop variable"), tr(L"Name"), widen(l.name), out)) return;
         const std::string n = narrow(out);
         if (!dynamicNameOk(n)) return setMessage(tr(L"Could not set the name: use letters, digits and _, not a word of LangUMS"));
         if (n == l.name) return;
         renameUses(p, *r, l.name, n);
         l.name = n;
-        commit(tr(L"Renamed the list"));
+        commit(tr(L"Renamed the loop variable"));
     }
     void editIndex(const DynPath& p) {
         DynCall* r = callAt(p);
         if (!r || !r->repeat()) return;
         std::wstring out;
-        if (!editFree(tr(L"Index name"), tr(L"Name (empty: no index)"), widen(r->index), out)) return;
+        if (!editFree(tr(L"Index variable"), tr(L"Name (empty: no index)"), widen(r->index), out)) return;
         const std::string n = narrow(out);
         if (!n.empty() && !dynamicNameOk(n)) return setMessage(tr(L"Could not set the name: use letters, digits and _, not a word of LangUMS"));
         if (n == r->index) return;
         if (!n.empty()) renameUses(p, *r, r->index, n);
         r->index = n;
-        commit(tr(L"Renamed the index"));
+        commit(tr(L"Renamed the index variable"));
     }
     // A rename of a repeat's name changes each use in the repeat's actions (also in the containers inside it); the
     // trigger's own repeat: in its conditions, actions and players.
@@ -1173,45 +1203,106 @@ private:
                 while (!items.empty() && items.back().empty()) items.pop_back();
             }
         } else {
-            std::vector<ListPickItem> choices;
-            if (l.type == DynType::Player) {
-                for (const DynChoice& c : dynamicPlayers()) choices.push_back({tr(widen(c.text)), L"", c.value});
-            } else if (l.type == DynType::Unit) {
-                for (int u = 0; u < 228; ++u) choices.push_back({unitDisplayName(u), L"", std::to_string(u)});
-            } else {
-                for (int i = 0; gState.ed && i < gState.ed->locationCount(); ++i)
-                    if (gState.ed->locationUsed(i) && i != kAnywhereLocation) choices.push_back({widen(gState.ed->locationName(i)), L"", std::to_string(i + 1)});
-            }
+            std::vector<ListPickItem> choices = listChoices(l.type);
+            if (choices.empty()) return setMessage(noChoices(l.type));
             std::set<std::string> checked(l.items.begin(), l.items.end());
             if (!gSdlTrigHost.pickMany(std::wstring(tr(kindName(l.type))), choices, checked, tr(L"Set"), flow_, at)) return;
-            for (const ListPickItem& c : choices)  // (in the list's order: the game's)
-                if (checked.count(c.value)) items.push_back(c.value);
+            // The items that stay keep their order (also two of one value, and a value that the list does not show:
+            // Anywhere from the map); the new ones go after them, in the game's order.
+            const auto shown = [&](const std::string& v) { return std::any_of(choices.begin(), choices.end(), [&](const ListPickItem& c) { return c.value == v; }); };
+            for (const std::string& it : l.items)
+                if (checked.count(it) || !shown(it)) items.push_back(it);
+            for (const ListPickItem& c : choices)
+                if (checked.count(c.value) && std::find(l.items.begin(), l.items.end(), c.value) == l.items.end()) items.push_back(c.value);
         }
         if (items == l.items) return;
         l.items = std::move(items);
         commit(tr(L"Set the list"));
     }
-    // A list for the repeat at `p` (an action's place; part 3 with no rows: the trigger's own repeat).
+    // The values that a list of a kind can hold, in the game's order (not Number and Text: these are typed).
+    std::vector<ListPickItem> listChoices(DynType t) const {
+        std::vector<ListPickItem> out;
+        switch (t) {
+            case DynType::Player:
+                for (const DynChoice& c : dynamicPlayers()) out.push_back({tr(widen(c.text)), L"", c.value});
+                break;
+            case DynType::Unit:
+                for (int u = 0; u < 228; ++u) out.push_back({unitDisplayName(u), L"", std::to_string(u)});
+                break;
+            case DynType::Location:
+                for (int i = 0; gState.ed && i < gState.ed->locationCount(); ++i)
+                    if (gState.ed->locationUsed(i) && i != kAnywhereLocation) out.push_back({widen(gState.ed->locationName(i)), L"", std::to_string(i + 1)});
+                break;
+            case DynType::Switch:
+                for (int s = 0; s < 256; ++s) out.push_back({valueText(t, {std::to_string(s + 1), false}), L"", std::to_string(s + 1)});
+                break;
+            case DynType::Sound:
+                for (const ArchiveFile& f : gState.ed ? gState.ed->archiveFiles() : std::vector<ArchiveFile>{})
+                    if (f.name.rfind("staredit\\wav\\", 0) == 0) out.push_back({widen(f.name.substr(13)), L"", f.name.substr(13)});
+                break;
+            case DynType::UnitProps:
+                for (const DynBlock& b : prog_.blocks)
+                    if (b.kind == DynBlock::Kind::Units) out.push_back({widen(b.name), L"", b.name});
+                break;
+            default:
+                for (const DynChoice& ch : dynamicChoices(t)) {
+                    std::wstring s = tr(widen(ch.text));
+                    if (!s.empty()) s[0] = towupper(s[0]);
+                    out.push_back({s, L"", ch.value});
+                }
+        }
+        return out;
+    }
+    // Why a list of a kind has nothing to select.
+    std::wstring noChoices(DynType t) const {
+        if (t == DynType::Sound) return tr(L"The map has no sounds. Add them in the Assets workspace.");
+        if (t == DynType::UnitProps) return tr(L"The program has no unit properties. Add them with Add a definition.");
+        return tr(L"The map has no locations");
+    }
+    // Select on the map (TRG-134) for a list of locations: the location goes to the end of the list.
+    static void startListLocationPick(const DynPath& p) {
+        MapPickRequest r;
+        r.kind = MapPickKind::Location;
+        r.what = std::wstring(tr(L"Location")) + L": " + tr(L"For each");
+        r.done = [p](const MapPickResult& m) {
+            DynamicView* v = gTab == 1 ? gView : nullptr;
+            if (v) v->reload();
+            DynCall* c = v ? v->callAt(p) : nullptr;
+            if (!c || !c->repeat() || p.list < 0 || p.list >= int(c->lists.size()) || c->lists[size_t(p.list)].type != DynType::Location)
+                return setMessage(tr(L"The value did not change: its condition or action is not there now"));
+            c->lists[size_t(p.list)].items.push_back(std::to_string(m.location + 1));
+            v->commit(tr(L"Set the list"));
+            if (gState.ed) setMessage(tr(L"Selected ") + widen(gState.ed->locationName(m.location)));
+        };
+        mapPickStart(std::move(r));
+    }
+    // A list for the For each at `p` (an action's place; part 3 with no rows: the trigger's own For each). Its items
+    // are the first values of its kind, as many as the first list has (Numbers: 1 to that count).
     void addList(const DynPath& p, draw::Point at) {
         DynCall* r = callAt(p);
         if (!block(p) || !r || !r->repeat()) return;
         std::vector<ListPickItem> kinds;
-        for (DynType t : {DynType::Player, DynType::Location, DynType::Unit, DynType::Number, DynType::Text})
-            kinds.push_back({tr(kindName(t)), L"", std::to_string(int(t))});
+        for (DynType t : dynamicListKinds()) kinds.push_back({tr(kindName(t)), L"", std::to_string(int(t))});
         std::string picked;
         if (!gSdlTrigHost.pickOne(tr(L"Add a list"), std::move(kinds), "", flow_, at, picked) || picked.empty()) return;
         DynList l;
         l.type = DynType(std::atoi(picked.c_str()));
-        const char* base = l.type == DynType::Player ? "P" : l.type == DynType::Location ? "L" : l.type == DynType::Unit ? "U" : l.type == DynType::Number ? "X" : "T";
+        const char* base = kindLetter(l.type);
         const auto names = dynamicNamesAt(prog_, p.top, 3, p.rows);  // (the repeats around it and its own)
         const auto taken = [&](const std::string& n) { return std::any_of(names.begin(), names.end(), [&](const DynName& o) { return o.name == n; }); };
         std::string name = base;
         for (int k = 2; taken(name); ++k) name = base + std::to_string(k);
         l.name = name;
         const size_t count = r->lists.empty() ? 1 : dynamicListValues(r->lists[0]).size();
+        // (unit types: units that a trigger can make, not the turrets of the first ids)
+        static const int kUnits[] = {0, 1, 2, 3, 5, 7, 8, 9, 11, 12, 32, 34, 58, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 103,
+                                     60, 61, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 83};
         if (l.type == DynType::Number) l.items = {"1.." + std::to_string(std::max<size_t>(count, 1))};
-        if (l.type == DynType::Player)
-            for (size_t i = 0; i < count && i < 12; ++i) l.items.push_back("Player" + std::to_string(i + 1));
+        else if (l.type == DynType::Unit)
+            for (size_t i = 0; i < count && i < std::size(kUnits); ++i) l.items.push_back(std::to_string(kUnits[i]));
+        else if (l.type != DynType::Text)
+            for (const ListPickItem& c : listChoices(l.type))
+                if (l.items.size() < count) l.items.push_back(c.value);
         r->lists.push_back(std::move(l));
         entry_ = p.rows.empty() ? DynPath{} : DynPath{p.top, 2, p.rows, -1};
         commit(tr(L"Added a list"));
@@ -1715,7 +1806,7 @@ private:
         }
         y += scale(stardraft::kit::kButtonH) + scale(12);
     }
-    // A trigger's players, Run again and its own repeat (Repeat for each: one trigger for each item).
+    // A trigger's players, Preserve trigger and its own For each (one trigger for each item).
     void paintTriggerHead(draw::Canvas& c, DynBlock& b, int top, int x0, int w, int& y, bool edit) {
         std::wstring players;
         for (const std::string& p : b.players) players += (players.empty() ? L"" : L", ") + tr(widen(dynamicChoiceText(DynType::Player, p)));
@@ -1730,10 +1821,10 @@ private:
         if (edit)
             addHit(flowHits_, chip, [this, top, chip](draw::Point) { editPlayers(top, {chip.left, chip.bottom}); },
                    tr(L"The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8."));
-        // Run again: a check box.
+        // Preserve trigger: a check box.
         const int rx = chip.right + scale(24);
         const draw::Rect box{rx, y + scale(5), rx + scale(16), y + scale(21)};
-        const std::wstring again = tr(L"Run again");
+        const std::wstring again = tr(L"Preserve trigger");
         const draw::Rect r{rx, y, rx + scale(24) + c.measure(again), y + scale(26)};
         kitpaint::drawCheckMark(c, box, b.preserve, flowHot(r) && edit, edit);
         c.text({rx + scale(24), y, r.right, r.bottom}, again, kText, draw::kMiddle);
@@ -1743,17 +1834,17 @@ private:
                 if (!t) return;
                 t->preserve = !t->preserve;
                 commit(t->preserve ? tr(L"The trigger runs again") : tr(L"The trigger runs once"));
-            }, b.preserve ? tr(L"The trigger runs each time its conditions are true (Preserve trigger)") : tr(L"The trigger runs once, as a classic trigger"));
+            }, b.preserve ? tr(L"The trigger runs each time its conditions are true") : tr(L"The trigger runs once, as a classic trigger"));
         // Its own repeat: a command while it has none.
         if (!b.each.repeat() && edit) {
-            const std::wstring each = tr(L"Repeat for each");
+            const std::wstring each = tr(L"For each");
             const int ex = r.right + scale(24);
             const draw::Rect er{ex, y, ex + scale(22) + c.measure(each), y + scale(26)};
             const bool over = flowHot(er);
             kitpaint::drawGlyph(c, {er.left, y + scale(5), er.left + scale(16), y + scale(21)}, UiIcon::Loop, over ? kAccent : kDim);
             c.text({er.left + scale(22), y, er.right, er.bottom}, each, over ? kAccent : kDim, draw::kMiddle);
             addHit(flowHits_, er, [this, top](draw::Point) { addTriggerRepeat(top); },
-                   tr(L"One trigger for each item of a list: its conditions and actions can use the item"));
+                   tr(L"One trigger for each item of a list: its conditions and actions can use the loop variable"));
         }
         y += scale(34);
         if (b.each.repeat()) {  // the trigger's repeat as a row: its lists and index, Add a list and Delete
@@ -1928,7 +2019,7 @@ private:
             };
         };
         if (call.repeat()) {
-            words(tr(L"Repeat for each") + std::wstring(L" "), false);
+            words(tr(L"For each") + std::wstring(L" "), false);
             for (size_t i = 0; i < call.lists.size(); ++i) {
                 const DynList& l = call.lists[i];
                 const DynPath lp{p.top, 3, p.rows, int(i)};
@@ -1936,7 +2027,7 @@ private:
                 std::wstring m;
                 const bool badName = issueAt(lp, false, &m) == 2 && !dynamicNameOk(l.name);
                 const auto listMenu = [this, lp](draw::Point pt) { entryMenu(lp, pt); };
-                chip(widen(l.name), badName, [this, lp](draw::Point) { editListName(lp); }, tr(L"The item's name"), listMenu);
+                chip(widen(l.name), badName, [this, lp](draw::Point) { editListName(lp); }, tr(L"Loop variable"), listMenu);
                 words(L" " + std::wstring(tr(L"in")) + L" ", false);
                 std::wstring items;
                 for (size_t k = 0; k < l.items.size() && items.size() < 40; ++k)
@@ -1949,7 +2040,7 @@ private:
             }
             words(L", " + std::wstring(tr(L"index")) + L" ", false);
             chip(call.index.empty() ? tr(L"None") : widen(call.index), false, [this, p](draw::Point) { editIndex(p); },
-                 tr(L"The index's name: 1 for the first item, 2 for the next"));
+                 tr(L"Index variable: 1 for the first item, 2 for the next"));
             if (!call.index.empty() && !call.lists.empty())
                 words(L" (1 " + std::wstring(tr(L"to")) + L" " + std::to_wstring(dynamicListValues(call.lists[0]).size()) + L")", false);
             return out;
@@ -2178,6 +2269,9 @@ private:
         const bool edit = canEdit();
         std::vector<CtMenuItem> items;
         if (p.part == 3) {
+            const DynCall* r = callAt(p);
+            if (r && p.list >= 0 && p.list < int(r->lists.size()) && r->lists[size_t(p.list)].type == DynType::Location)
+                items.push_back({8, tr(L"Select on the map\x2026"), edit}), items.push_back({0, L"", true});
             items.push_back({5, tr(L"Delete list"), edit});
         } else {
             DynCall* c = callAt(p);
@@ -2194,6 +2288,7 @@ private:
             if (id == 2) moveBy(p, 1);
             if (id == 3 || id == 5) removeEntry(p);
             if (id == 4) addList(p, at);
+            if (id == 8) startListLocationPick(p);
             if (id == 6) duplicateEntry(p);
             if (id == 7)
                 if (DynCall* c = callAt(p); c && c->id == kDynIfId) {

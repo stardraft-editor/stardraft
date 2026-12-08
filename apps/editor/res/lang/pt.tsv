@@ -4020,12 +4020,8 @@ Set the value	Valor definido
 Repeat	Repetição
 A text of its own…	Um texto próprio…
 The map has no sounds. Add them in the Assets workspace.	O mapa não tem sons. Adicione-os no espaço de trabalho Recursos.
-List name	Nome da lista
 Could not set the name: use letters, digits and _, not a word of LangUMS	Não foi possível definir o nome: use letras, dígitos e _, não uma palavra do LangUMS
-Renamed the list	Lista renomeada
-Index name	Nome do índice
 Name (empty: no index)	Nome (vazio: sem índice)
-Renamed the index	Índice renomeado
 Numbers and ranges (1..8, 10)	Números e intervalos (1..8, 10)
 Could not set the numbers: 	Não foi possível definir os números: 
  is not a number or a range	 não é um número nem um intervalo
@@ -4049,21 +4045,16 @@ On save	Ao salvar
  of them for the program runner	 deles para o executor do programa
 The blocks do not build. A save keeps the last triggers that built.	Os blocos não compilam. Salvar mantém os últimos gatilhos compilados.
 The blocks do not build. A save puts no dynamic triggers into the map.	Os blocos não compilam. Salvar não coloca gatilhos dinâmicos no mapa.
-Repeat for each	Repetir para cada
 LangUMS code	Código LangUMS
 No condition	Sem condição
  time	 vez
  times	 vezes
 A block of a newer StarDraft (kept as it is)	Um bloco de um StarDraft mais novo (mantido como está)
 Set the comment	Comentário definido
-Run again	Executar de novo
-The trigger runs each time its conditions are true (Preserve trigger)	O gatilho executa sempre que suas condições são verdadeiras (Preservar gatilho)
 The trigger runs once, as a classic trigger	O gatilho executa uma vez, como um gatilho clássico
 The trigger runs again	O gatilho executa de novo
 The trigger runs once	O gatilho executa uma vez
-The item's name	O nome do item
 Add a list…	Adicionar uma lista…
-The index's name: 1 for the first item, 2 for the next	O nome do índice: 1 para o primeiro item, 2 para o próximo
 Fold	Recolher
 Dynamic triggers	Gatilhos dinâmicos
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Mapa salvo. Os gatilhos dinâmicos têm um erro: o mapa mantém os últimos gatilhos compilados.
@@ -4330,7 +4321,6 @@ New global variable	Nova variável global
 New unit properties	Novas propriedades de unidade
 No value	Sem valor
 On map start	Ao iniciar o mapa
-One trigger for each item of a list: its conditions and actions can use the item	Um gatilho para cada item de uma lista: suas condições e ações podem usar o item
 One value	Um valor
 Operator	Operador
 Parameter name	Nome do parâmetro
@@ -4410,3 +4400,19 @@ player	jogador
 text	texto
 unit type	tipo de unidade
 variable	variável
+For each	Para cada
+Preserve trigger	Preservar gatilho
+Loop variable	Variável do laço
+Index variable	Variável de índice
+Renamed the loop variable	Variável do laço renomeada
+Renamed the index variable	Variável de índice renomeada
+Index variable: 1 for the first item, 2 for the next	Variável de índice: 1 para o primeiro item, 2 para o próximo
+The trigger runs each time its conditions are true	O gatilho executa sempre que suas condições são verdadeiras
+One trigger for each item of a list: its conditions and actions can use the loop variable	Um gatilho para cada item de uma lista: suas condições e ações podem usar a variável do laço
+Score types	Tipos de pontuação
+Comparisons	Comparações
+Switches	Interruptores
+Alliance states	Estados de aliança
+AI scripts	Scripts de IA
+Unit values	Valores da unidade
+The map has no locations	O mapa não tem locais

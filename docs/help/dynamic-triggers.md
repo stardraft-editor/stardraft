@@ -18,21 +18,26 @@ see its New buttons. Drag a block to move it in its part. F2 renames the selecte
 
 ## Triggers {#triggers}
 
-A trigger has conditions and actions. It runs one time, as a classic trigger does; select **Run again** to run it each
-time its conditions are true. **Players** sets the players that run it.
+A trigger has conditions and actions. It runs one time, as a classic trigger does; select **Preserve trigger** to run
+it each time its conditions are true. **Players** sets the players that run it.
 
-**Repeat for each**, next to Run again, makes one trigger for each item of a list (for example, each player from Player
-1 to Player 6). The conditions, the actions and the players of the trigger can use the item.
+**For each**, next to Preserve trigger, makes one trigger for each item of a list (for example, each player from Player
+1 to Player 6). The conditions, the actions and the players of the trigger can use the loop variable.
 
 ## Actions that hold actions {#containers}
 
-- **Repeat for each** puts its actions into the trigger one time for each item of its lists. The index counts the items
-  from 1.
+- **For each** puts its actions into the trigger one time for each item of its lists. Each list has a loop variable,
+  for example `U` in "For each U in Terran Marine, Zerg Zergling". The index variable counts the items from 1.
 - **If** runs its actions when its condition is true. Add Else (right-click the If) for the actions when the condition
   is not true.
 - **While** runs its actions again while its condition is true.
 
 Drag an action into these blocks or out of them. Click the arrow to fold them.
+
+A list of For each has one kind: players (also the forces), locations, unit types, numbers, texts, resources, score
+types, comparisons, orders, switches, alliance states, AI scripts, unit values, sounds or unit properties. Click the
+items to select them. A loop variable goes into the values of its kind: `U` into a unit type, `R` of a list of resources
+into a resource. Right-click a list of locations and select **Select on the map...** to add a location.
 
 ## Variables and values {#values}
 
@@ -46,7 +51,7 @@ A number can be a calculation with names: `count + WAVE_SIZE`, `waves * 2`, `ran
 While can compare values: `n < 128 && waves < 10`. `is_present(Player1)` is true when Player 1 is in the game.
 
 Some numbers must be known when the map is built: the numbers of conditions, Wait, a talking portrait's time, a
-leaderboard's goal and Modify units' percent. They can use constants and the items and indexes of repeats, but not
+leaderboard's goal and Modify units' percent. They can use constants and the loop and index variables of For each, but not
 variables.
 
 ## Functions {#functions}

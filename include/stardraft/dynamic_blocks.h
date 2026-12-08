@@ -9,8 +9,8 @@
 //
 // A program is a list of blocks, each one of LangUMS's parts:
 //  - Trigger: its name, the players that run it, conditions and actions (a LangUMS event handler,
-//    `conditions => { actions }`). It runs once, as a classic trigger does; "Run again" (preserve) gives it Preserve
-//    trigger. A trigger can have a repeat of its own (`each`: a repeat template around the handler): one trigger for
+//    `conditions => { actions }`). It runs once, as a classic trigger does; "Preserve trigger" (`preserve();`) gives
+//    it Preserve trigger. A trigger can have a For each of its own (`each`: a repeat template around the handler): one trigger for
 //    each item, and its conditions can use the items.
 //  - On map start (Main): `fn main()`. Its actions run once when the map starts; then the program checks the triggers
 //    again and again (`while (true) { poll_events(); }`), unless its actions run the waiting triggers themselves.
@@ -21,7 +21,7 @@
 //    properties (`unit Name { Health = 50, ... }`, for Create units with properties).
 //  - LangUMS code: text as it is, for what the blocks do not have.
 //
-// An action can be a container: Repeat for each (lists of the same length and the index; a repeat template in the
+// An action can be a container: For each (lists of the same length, each with its loop variable, and the index; a repeat template in the
 // body), If (a condition, its actions, and Else's actions), While (a condition and its actions). The other actions are
 // LangUMS's built-in functions (dynamicDefs), New variable (`var`), Set a variable (`=`, `++`, `--`), Run a function and
 // Return.
@@ -102,16 +102,23 @@ struct DynValue {
     friend bool operator==(const DynValue&, const DynValue&) = default;
 };
 
-// A list of a Repeat for each.
+// A list of a For each.
 struct DynList {
-    std::string name;            // the item's name (an identifier)
-    DynType type = DynType::Player;  // Player, Location, Unit, Number or Text
+    std::string name;            // the loop variable (an identifier)
+    DynType type = DynType::Player;  // one of dynamicListKinds()
     std::vector<std::string> items;  // values in the file's form; a number item may be a range "2..25"
     friend bool operator==(const DynList&, const DynList&) = default;
 };
+// The kinds of a For each's list, in the add list's order: Player (also the forces), Location, Unit, Number, Text,
+// Resource, Score, Comparison, Order, Switch, Alliance, AIScript, UnitMod, Sound, UnitProps. A loop variable of a kind
+// goes into the values of that kind (LangUMS puts each item into a copy of the actions).
+const std::vector<DynType>& dynamicListKinds();
+// Can a name of kind `name` be a value of kind `value`? The same kind; also a number's name for a switch and a text's
+// name for a sound.
+bool dynamicNameFits(DynType name, DynType value);
 
 // The ids of the actions that are not built-in functions.
-inline constexpr const char* kDynRepeatId = "act.repeat";  // Repeat for each (lists, index, actions)
+inline constexpr const char* kDynRepeatId = "act.repeat";  // For each (lists, index, actions)
 inline constexpr const char* kDynIfId = "act.if";          // If (expr, actions, Else: alt)
 inline constexpr const char* kDynWhileId = "act.while";    // While (expr, actions)
 inline constexpr const char* kDynVarId = "act.var";        // New variable (name, expr)
@@ -126,7 +133,7 @@ struct DynCall {
     std::string id;
     std::vector<DynValue> args;  // in the order of the definition's params, or of the function's (Run a function)
     std::string raw;             // an unknown block from a newer StarDraft: its JSON, kept as it was
-    // A Repeat for each (id kDynRepeatId): its lists, its index's name (from 1; empty: none) and its actions.
+    // A For each (id kDynRepeatId): its lists, its index variable's name (from 1; empty: none) and its actions.
     std::vector<DynList> lists;
     std::string index;
     std::vector<DynCall> actions;  // also If's and While's actions
@@ -141,7 +148,7 @@ struct DynCall {
 };
 // A call with the definition's default values.
 DynCall dynamicNewCall(const DynDef& def);
-// A new Repeat for each: P in Player 1 to Player 8, the index N.
+// A new For each: P in Player 1 to Player 8, the index N.
 DynCall dynamicNewRepeat();
 
 // The players that can run a trigger (its owners): Player 1 to Player 8, all players, the forces.

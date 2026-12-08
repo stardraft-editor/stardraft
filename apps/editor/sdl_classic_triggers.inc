@@ -126,9 +126,16 @@ public:
     }
     bool pickMany(const std::wstring& title, std::vector<ListPickItem> items, std::set<std::string>& checked, const std::wstring& okText,
                   const draw::View& from, draw::Point at) override {
+        const draw::Point o = from.origin();
+        if (gPopShot.wanted) {  // (a snapshot: the picker shows in the picture, sdl_popshot.inc)
+            auto v = std::make_unique<ListPickView>(title, std::move(items), "");
+            v->setMulti(checked, okText);
+            const draw::Point size = v->outerSize();
+            popShotTake(std::move(v), {o.x + at.x, o.y + at.y}, size);
+            return false;
+        }
         ListPickView v(title, std::move(items), "");
         v.setMulti(checked, okText);
-        const draw::Point o = from.origin();
         if (!runListPick(v, {o.x + at.x, o.y + at.y})) return false;
         checked = v.checked();
         return true;

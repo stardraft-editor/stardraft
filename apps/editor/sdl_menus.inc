@@ -873,6 +873,7 @@ void sdlInputLine(const std::string& what) {
 }
 
 void sdlMouseShot(const std::string& spec, char kind);
+bool popShotOpen(const std::function<void()>& open);  // (sdl_popshot.inc)
 bool tilesSlotCenter(int k, int& x, int& y);  // (core/views_tiles.inc)
 void sdlWheelShot(const std::string& spec);
 void sdlPinchShot(const std::string& spec);
@@ -913,6 +914,7 @@ bool sdlShotInputNext() {
         runPosted();
         sdlInputLine("wait " + value);
     }
+    else if (kind == 'o') popShotOpen([value] { sdlMouseShot(value, 'c'); });  // (--popclick: the pop-out goes into the picture)
     else if (kind == 'h') sdlWheelShot(value);
     else if (kind == 'p') sdlPinchShot(value);
     else if (kind == 'z' || kind == 'g') sdlGestureShot(value, kind == 'z');

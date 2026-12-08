@@ -4020,12 +4020,8 @@ Set the value	Valeur définie
 Repeat	Répétition
 A text of its own…	Un texte propre…
 The map has no sounds. Add them in the Assets workspace.	La carte n'a pas de sons. Ajoutez-les dans l'espace de travail Ressources.
-List name	Nom de la liste
 Could not set the name: use letters, digits and _, not a word of LangUMS	Impossible de définir le nom : utilisez des lettres, des chiffres et _, pas un mot de LangUMS
-Renamed the list	Liste renommée
-Index name	Nom de l'index
 Name (empty: no index)	Nom (vide : pas d'index)
-Renamed the index	Index renommé
 Numbers and ranges (1..8, 10)	Nombres et plages (1..8, 10)
 Could not set the numbers: 	Impossible de définir les nombres : 
  is not a number or a range	 n'est pas un nombre ni une plage
@@ -4049,21 +4045,16 @@ On save	À l'enregistrement
  of them for the program runner	 d'entre eux pour l'exécuteur du programme
 The blocks do not build. A save keeps the last triggers that built.	Les blocs ne se construisent pas. L'enregistrement garde les derniers déclencheurs construits.
 The blocks do not build. A save puts no dynamic triggers into the map.	Les blocs ne se construisent pas. L'enregistrement ne met aucun déclencheur dynamique dans la carte.
-Repeat for each	Répéter pour chaque
 LangUMS code	Code LangUMS
 No condition	Aucune condition
  time	 fois
  times	 fois
 A block of a newer StarDraft (kept as it is)	Un bloc d'un StarDraft plus récent (conservé tel quel)
 Set the comment	Commentaire défini
-Run again	Exécuter à nouveau
-The trigger runs each time its conditions are true (Preserve trigger)	Le déclencheur s'exécute chaque fois que ses conditions sont vraies (Conserver le déclencheur)
 The trigger runs once, as a classic trigger	Le déclencheur s'exécute une fois, comme un déclencheur classique
 The trigger runs again	Le déclencheur s'exécute à nouveau
 The trigger runs once	Le déclencheur s'exécute une fois
-The item's name	Le nom de l'élément
 Add a list…	Ajouter une liste…
-The index's name: 1 for the first item, 2 for the next	Le nom de l'index : 1 pour le premier élément, 2 pour le suivant
 Fold	Replier
 Dynamic triggers	Déclencheurs dynamiques
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Carte enregistrée. Les déclencheurs dynamiques ont une erreur : la carte garde les derniers déclencheurs construits.
@@ -4328,7 +4319,6 @@ New global variable	Nouvelle variable globale
 New unit properties	Nouvelles propriétés d'unité
 No value	Aucune valeur
 On map start	Au début de la carte
-One trigger for each item of a list: its conditions and actions can use the item	Un déclencheur pour chaque élément d'une liste : ses conditions et actions peuvent utiliser l'élément
 One value	Une valeur
 Operator	Opérateur
 Parameter name	Nom du paramètre
@@ -4409,3 +4399,19 @@ text	texte
 unit type	type d'unité
 variable	variable
 Variable	Variable
+For each	Pour chaque
+Preserve trigger	Conserver le déclencheur
+Loop variable	Variable de boucle
+Index variable	Variable d'index
+Renamed the loop variable	Variable de boucle renommée
+Renamed the index variable	Variable d'index renommée
+Index variable: 1 for the first item, 2 for the next	Variable d'index : 1 pour le premier élément, 2 pour le suivant
+The trigger runs each time its conditions are true	Le déclencheur s'exécute chaque fois que ses conditions sont vraies
+One trigger for each item of a list: its conditions and actions can use the loop variable	Un déclencheur pour chaque élément d'une liste : ses conditions et actions peuvent utiliser la variable de boucle
+Score types	Types de score
+Comparisons	Comparaisons
+Switches	Interrupteurs
+Alliance states	États d'alliance
+AI scripts	Scripts d'IA
+Unit values	Valeurs d'unité
+The map has no locations	La carte n'a pas d'emplacements

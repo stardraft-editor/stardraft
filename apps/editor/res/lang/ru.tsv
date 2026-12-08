@@ -4020,12 +4020,8 @@ Set the value	Значение задано
 Repeat	Повтор
 A text of its own…	Собственный текст…
 The map has no sounds. Add them in the Assets workspace.	В карте нет звуков. Добавьте их в рабочей области «Ресурсы».
-List name	Имя списка
 Could not set the name: use letters, digits and _, not a word of LangUMS	Не удалось задать имя: используйте буквы, цифры и _, не слово LangUMS
-Renamed the list	Список переименован
-Index name	Имя индекса
 Name (empty: no index)	Имя (пусто: без индекса)
-Renamed the index	Индекс переименован
 Numbers and ranges (1..8, 10)	Числа и диапазоны (1..8, 10)
 Could not set the numbers: 	Не удалось задать числа: 
  is not a number or a range	 — не число и не диапазон
@@ -4049,21 +4045,16 @@ On save	При сохранении
  of them for the program runner	 из них для исполнителя программы
 The blocks do not build. A save keeps the last triggers that built.	Блоки не собираются. Сохранение оставит последние собранные триггеры.
 The blocks do not build. A save puts no dynamic triggers into the map.	Блоки не собираются. Сохранение не добавит в карту динамические триггеры.
-Repeat for each	Повторить для каждого
 LangUMS code	Код LangUMS
 No condition	Нет условия
  time	 раз
  times	 раз
 A block of a newer StarDraft (kept as it is)	Блок более новой версии StarDraft (сохраняется как есть)
 Set the comment	Комментарий задан
-Run again	Выполнять снова
-The trigger runs each time its conditions are true (Preserve trigger)	Триггер выполняется каждый раз, когда его условия истинны (Сохранить триггер)
 The trigger runs once, as a classic trigger	Триггер выполняется один раз, как классический триггер
 The trigger runs again	Триггер выполняется снова
 The trigger runs once	Триггер выполняется один раз
-The item's name	Имя элемента
 Add a list…	Добавить список…
-The index's name: 1 for the first item, 2 for the next	Имя индекса: 1 для первого элемента, 2 для следующего
 Fold	Свернуть
 Dynamic triggers	Динамические триггеры
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Карта сохранена. В динамических триггерах ошибка: в карте остались последние собранные триггеры.
@@ -4330,7 +4321,6 @@ New global variable	Новая глобальная переменная
 New unit properties	Новые свойства юнита
 No value	Без значения
 On map start	При запуске карты
-One trigger for each item of a list: its conditions and actions can use the item	Один триггер на каждый элемент списка: его условия и действия могут использовать элемент
 One value	Одно значение
 Operator	Оператор
 Parameter name	Имя параметра
@@ -4410,3 +4400,19 @@ player	игрок
 text	текст
 unit type	тип юнита
 variable	переменная
+For each	Для каждого
+Preserve trigger	Сохранить триггер
+Loop variable	Переменная цикла
+Index variable	Переменная индекса
+Renamed the loop variable	Переменная цикла переименована
+Renamed the index variable	Переменная индекса переименована
+Index variable: 1 for the first item, 2 for the next	Переменная индекса: 1 для первого элемента, 2 для следующего
+The trigger runs each time its conditions are true	Триггер выполняется каждый раз, когда его условия истинны
+One trigger for each item of a list: its conditions and actions can use the loop variable	Один триггер на каждый элемент списка: его условия и действия могут использовать переменную цикла
+Score types	Типы счёта
+Comparisons	Сравнения
+Switches	Переключатели
+Alliance states	Состояния союза
+AI scripts	Скрипты ИИ
+Unit values	Значения юнита
+The map has no locations	На карте нет локаций

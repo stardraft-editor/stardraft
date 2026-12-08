@@ -8,14 +8,15 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 - Dynamic triggers (classic maps): a second page beside Classic triggers, with the layout of the Triggers workspace:
   the triggers at the left, the selected trigger's conditions and actions in the middle, and the LangUMS text or the
-  generated triggers at the right. Each trigger has its players. Repeat for each puts actions into a trigger for each
-  player, location, unit type, number or text, with the item and its index (from 1) in the values and in expressions
-  such as 20 + 5 * N; a repeat can hold repeats. A save puts the triggers after the map's classic triggers. Import a .l
+  generated triggers at the right. Each trigger has its players and Preserve trigger. For each puts actions into a
+  trigger for each player, location, unit type, number, text, resource, score type, comparison, order, switch, alliance
+  state, AI script, unit value, sound or unit properties, with the loop variable and its index (from 1) in the values
+  and in expressions such as 20 + 5 * N; a repeat can hold repeats. A save puts the triggers after the map's classic triggers. Import a .l
   file for LangUMS code.
 - Dynamic triggers: all of LangUMS as blocks. Definitions in the list (functions with parameters, global variables
   and arrays, constants, unit properties), On map start, and actions for If and Else, While, New variable, Set a
   variable, Run a function and Return. Values can calculate with variables, random() and comparisons. A trigger can
-  repeat for each player or other item, with the item in its conditions. All LangUMS actions and conditions are blocks,
+  have its own For each over players or other items, with the loop variable in its conditions. All LangUMS actions and conditions are blocks,
   also the countdown timer, alliances, shared vision, AI scripts, leaderboards with a goal and units with properties.
   Import a .l file makes blocks from the file (Defend the Probe imports with no code block). Triggers and functions
   with known values, and On map start with known values, stay plain classic triggers.

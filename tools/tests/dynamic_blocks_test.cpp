@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -76,7 +77,7 @@ static DynBlock trigger(std::vector<DynCall> conds, std::vector<DynCall> acts, b
     return b;
 }
 
-// A Repeat for each with its lists, its index and its actions.
+// A For each with its lists, its index and its actions.
 static DynCall repeat(std::vector<DynList> lists, std::string index, std::vector<DynCall> acts) {
     DynCall r;
     r.id = kDynRepeatId;
@@ -86,7 +87,7 @@ static DynCall repeat(std::vector<DynList> lists, std::string index, std::vector
     return r;
 }
 
-// The test program: a trigger at the beacon (its name, Run again, Player 1 runs it), a trigger with a repeat over two
+// The test program: a trigger at the beacon (its name, Preserve trigger, Player 1 runs it), a trigger with a repeat over two
 // players and two locations with the index in an expression, and a code block.
 static DynProgram program() {
     DynProgram p;
@@ -149,7 +150,7 @@ static void textAndBuild() {
     CHECK(t.text.find("fn main() {\n  while (true) {\n    poll_events();\n  }\n}") != std::string::npos, "text: the main loop");
     CHECK(t.text.find("// Beacon\n// The beacon gives minerals\nbring(Player1, AtLeast, 1, Men, \"Beacon\") => {\n  preserve();\n  players(Player1);\n"
                       "  add_resource(Player1, Minerals, 50);\n  move(Men, Player1, 1, \"Beacon\", \"Arena\");\n}") != std::string::npos,
-          "text: a trigger with its name, its comment, Run again, its players and its actions");
+          "text: a trigger with its name, its comment, Preserve trigger, its players and its actions");
     CHECK(t.text.find("elapsed_time(AtLeast, 0) => {\n  for <P, Loc, N> in (Player1, Player2), (\"Spawn 1\", \"Spawn 2\"), (1..2) {\n"
                       "    spawn(TerranMarine, P, 20 + 5 * N, Loc);\n  }\n}") != std::string::npos,
           "text: a repeat in the actions with its lists and the index from 1");
@@ -170,7 +171,7 @@ static void textAndBuild() {
     CHECK(copies, "build: the repeat puts an action for each item into the trigger, with its location and 20 + 5 * N");
     if (!copies) std::printf("%s", dynamicTriggersText(built, 1, trig.size() - 1).c_str());
     CHECK(trig.size() == 4 && trig[1].actionCount() == 3 && (trig[1].actions[0].type == 3) && trig[2].actions[0].type != 3,
-          "build: Run again gives Preserve trigger; a trigger with no Run again runs once");
+          "build: the Preserve trigger box gives Preserve trigger; a trigger without it runs once");
     bool onlyPlayer1 = trig.size() == 4;
     for (int g = 0; onlyPlayer1 && g < kClassicGroups; ++g) onlyPlayer1 = trig[1].runsFor(g) == (g == 0);
     CHECK(onlyPlayer1, "build: the trigger's players (Player 1) run it");
@@ -347,6 +348,129 @@ static void repeatsAndPlayers() {
     wrong.players = {"Player9"};
     bad.blocks.push_back(wrong);
     CHECK(generateDynamicText(bad, map).hasErrors(), "players: Player 9 cannot run a trigger");
+}
+
+// For each over each list kind (dynamicListKinds): the text has the items as LangUMS values, the build puts each item
+// into its copy of the action, and the file keeps the kind.
+static DynBlock definition(DynBlock::Kind k, std::string name, std::string value);
+static void listKinds() {
+    const Chk map = makeMap();
+    // One trigger with a For each of two items for each kind that an action takes; `check` reads the two actions.
+    struct Case {
+        const char* what;
+        DynList list;
+        DynCall action;
+        const char* text;  // the list in the LangUMS text
+        std::function<bool(const ClassicAction&, const ClassicAction&, const StringTable&)> check;
+    };
+    const std::vector<Case> cases = {
+        {"unit types", {"U", DynType::Unit, {"0", "37"}}, call("act.spawn", {var("U"), val("Player1"), val("1"), val("1")}), "(TerranMarine, ZergZergling)",
+         [](const ClassicAction& a, const ClassicAction& z, const StringTable&) { return a.type == 44 && a.unit == 0 && z.unit == 37; }},
+        {"resources", {"R", DynType::Resource, {"Minerals", "Gas"}}, call("act.addres", {val("Player1"), var("R"), val("5")}), "(Minerals, Gas)",
+         [](const ClassicAction& a, const ClassicAction& z, const StringTable&) { return a.type == 26 && a.unit == 0 && z.unit == 1; }},
+        {"score types", {"S", DynType::Score, {"Total", "Kills"}}, call("act.addscore", {val("Player1"), var("S"), val("1")}), "(Total, Kills)",
+         [](const ClassicAction& a, const ClassicAction& z, const StringTable&) { return a.type == 27 && a.unit == 0 && z.unit == 4; }},
+        {"orders", {"O", DynType::Order, {"Move", "Attack"}}, call("act.order", {val("229"), val("Player1"), var("O"), val("1"), val("2")}), "(Move, Attack)",
+         [](const ClassicAction& a, const ClassicAction& z, const StringTable&) { return a.type == 46 && a.modifier == 0 && z.modifier == 2; }},
+        {"switches", {"W", DynType::Switch, {"4", "5"}}, call("act.setswitch", {var("W"), val("Set")}), "(4, 5)",
+         [](const ClassicAction& a, const ClassicAction& z, const StringTable&) { return a.type == 13 && a.number == 3 && z.number == 4; }},
+        {"alliance states", {"A", DynType::Alliance, {"Ally", "Enemy"}}, call("act.alliance", {val("Player1"), val("Player2"), var("A")}), "(Ally, Enemy)",
+         [](const ClassicAction& a, const ClassicAction& z, const StringTable&) { return a.type == 57 && a.unit == 1 && z.unit == 0; }},
+        {"AI scripts", {"AI", DynType::AIScript, {"TerranCustomLevel", "ZergCustomLevel"}}, call("act.ai", {val("Player1"), var("AI")}),
+         "(TerranCustomLevel, ZergCustomLevel)",
+         [](const ClassicAction& a, const ClassicAction& z, const StringTable&) { return a.type == 15 && a.number != 0 && z.number != 0 && a.number != z.number; }},
+        {"unit values", {"M", DynType::UnitMod, {"Health", "Shields"}}, call("act.modify", {val("229"), val("Player1"), val("1"), var("M"), val("100"), val("1")}),
+         "(Health, Shields)", [](const ClassicAction& a, const ClassicAction& z, const StringTable&) { return a.type == 49 && z.type == 51; }},
+        {"sounds", {"Snd", DynType::Sound, {"a.wav", "b.wav"}}, call("act.sound", {var("Snd"), val("Player1")}), "(\"a.wav\", \"b.wav\")",
+         [](const ClassicAction& a, const ClassicAction& z, const StringTable& s) {
+             return a.type == 8 && s.get(a.wav) == "staredit\\wav\\a.wav" && s.get(z.wav) == "staredit\\wav\\b.wav";
+         }},
+        {"unit properties", {"Props", DynType::UnitProps, {"Half", "Hidden"}}, call("act.spawnprops", {val("0"), val("Player1"), val("1"), val("1"), var("Props")}),
+         "(Half, Hidden)", nullptr},  // (Create units with properties goes through the program runner)
+        {"texts", {"T", DynType::Text, {"one", "two"}}, call("act.print", {var("T"), val("Player1")}), "(\"one\", \"two\")",
+         [](const ClassicAction& a, const ClassicAction& z, const StringTable& s) { return a.type == 9 && s.get(a.text) == "one" && s.get(z.text) == "two"; }},
+    };
+    for (const Case& k : cases) {
+        DynProgram p;
+        DynBlock half = definition(DynBlock::Kind::Units, "Half", "");
+        half.props = {{"HitPoints", "50"}};
+        DynBlock cloaked = definition(DynBlock::Kind::Units, "Hidden", "");
+        cloaked.props = {{"Cloaked", "true"}};
+        p.blocks = {half, cloaked};
+        DynBlock t = trigger({call("cond.always", {})}, {repeat({k.list}, "", {k.action})});
+        t.players = {"Player1"};
+        p.blocks.push_back(t);
+        const DynText text = generateDynamicText(p, map);
+        Chk m = map;
+        const DynBuild b = buildDynamicProgram(m, p, {});
+        const auto tr = readClassicTriggers(m).triggers;
+        const StringTable s = StringTable::read(m);
+        const bool ok = !text.hasErrors() && text.text.find(std::string("> in ") + k.text) != std::string::npos && b.built &&
+                        (!k.check || (tr.size() == 2 && tr[1].actionCount() >= 2 && k.check(tr[1].actions[0], tr[1].actions[1], s)));
+        if (!ok) {
+            std::printf("%s\n%s\n", text.text.c_str(), b.error.message.c_str());
+            for (const DynIssue& i : b.issues) std::printf("  issue: %s\n", i.message.c_str());
+            if (tr.size() > 1) std::printf("%s", dynamicTriggersText(m, 1, tr.size() - 1).c_str());
+        }
+        CHECK(ok, (std::string("list kinds: For each over ") + k.what + " gives one action for each item").c_str());
+        // The file keeps the kind.
+        DynProgram back;
+        std::string error;
+        CHECK(parseDynamicProgram(dynamicProgramJson(p), back, error) && back == p, (std::string("list kinds: the file keeps a list of ") + k.what).c_str());
+    }
+    // Comparisons: the trigger's own For each, the loop variable in a condition (one trigger for each item).
+    {
+        DynProgram p;
+        DynBlock t = trigger({call("cond.bring", {val("Player1"), var("C"), val("3"), val("0"), val("1")})}, {call("act.addres", {})});
+        t.each.id = kDynRepeatId;
+        t.each.lists = {{"C", DynType::Comparison, {"AtLeast", "AtMost"}}};
+        t.players = {"Player1"};
+        p.blocks.push_back(t);
+        Chk m = map;
+        const DynBuild b = buildDynamicProgram(m, p, {});
+        const auto tr = readClassicTriggers(m).triggers;
+        CHECK(b.built && tr.size() == 3 && tr[1].conditions[0].comparison == 0 && tr[2].conditions[0].comparison == 1,
+              "list kinds: a trigger's For each over comparisons gives a trigger for each comparison");
+    }
+    // A loop variable of one kind is not a value of another kind.
+    {
+        DynProgram p;
+        p.blocks.push_back(trigger({call("cond.always", {})},
+                                   {repeat({{"R", DynType::Resource, {"Minerals"}}}, "", {call("act.addscore", {val("Player1"), var("R"), val("1")})})}));
+        CHECK(generateDynamicText(p, map).hasErrors(), "list kinds: a resource's loop variable is not a score type");
+        const std::vector<DynName> names = dynamicNamesAt(p, 0, 2, {0, 0});
+        CHECK(std::any_of(names.begin(), names.end(), [](const DynName& n) { return n.name == "R" && n.type == DynType::Resource; }),
+              "list kinds: the loop variable has the list's kind");
+    }
+    // Import: a list of resources, of score types and of orders keeps its kind.
+    {
+        const DynProgram p = dynamicImport("elapsed_time(AtLeast, 0) => {\n  for <R, S> in (Minerals, Gas), (Kills, Razings) {\n"
+                                           "    add_resource(Player1, R, 1);\n    add_score(Player1, S, 1);\n  }\n}\n",
+                                           map);
+        const bool ok = p.blocks.size() == 1 && p.blocks[0].kind == DynBlock::Kind::Trigger && p.blocks[0].actions.size() == 1 &&
+                        p.blocks[0].actions[0].lists.size() == 2 && p.blocks[0].actions[0].lists[0].type == DynType::Resource &&
+                        p.blocks[0].actions[0].lists[1].type == DynType::Score && p.blocks[0].actions[0].actions[0].args[1].var;
+        CHECK(ok, "list kinds: Import gives a list of resources and a list of score types");
+    }
+    // Import reads the text that a For each over switches and sounds makes (a list of numbers, a list of texts), and
+    // LangUMS's other names of resources.
+    {
+        const DynProgram p = dynamicImport("elapsed_time(AtLeast, 0) => {\n  for <W, S, R> in (4, 5), (\"a.wav\", \"b.wav\"), (Ore, Vespene) {\n"
+                                           "    set_switch(W, Set);\n    play_sound(S, Player1);\n    add_resource(Player1, R, 1);\n  }\n}\n",
+                                           map);
+        const bool blocks = p.blocks.size() == 1 && p.blocks[0].kind == DynBlock::Kind::Trigger && p.blocks[0].actions.size() == 1 &&
+                            p.blocks[0].actions[0].lists.size() == 3 && p.blocks[0].actions[0].lists[2].type == DynType::Resource &&
+                            p.blocks[0].actions[0].lists[2].items == std::vector<std::string>{"Minerals", "Gas"};
+        Chk m = map;
+        const DynBuild b = buildDynamicProgram(m, p, {});
+        CHECK(blocks && b.built && !b.text.hasErrors(), "list kinds: Import reads For each over switches, sounds and Ore, Vespene");
+    }
+    {
+        DynProgram p;
+        p.blocks.push_back(trigger({call("cond.always", {})}, {repeat({{"X", DynType::Number, {"4", "5"}}}, "", {call("act.setswitch", {var("X"), val("Set")})})}));
+        CHECK(!generateDynamicText(p, map).hasErrors(), "list kinds: a number's loop variable is a switch");
+    }
+    CHECK(dynamicListKinds().size() == 15, "list kinds: 15 kinds");
 }
 
 static void helpers() {
@@ -750,6 +874,7 @@ int main() {
     issues();
     valuesAndActions();
     repeatsAndPlayers();
+    listKinds();
     helpers();
     languageTests();
     std::printf("\n%d failures\n", failures);

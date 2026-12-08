@@ -4020,12 +4020,8 @@ Set the value	Valor establecido
 Repeat	Repetición
 A text of its own…	Un texto propio…
 The map has no sounds. Add them in the Assets workspace.	El mapa no tiene sonidos. Añádelos en el espacio de trabajo Recursos.
-List name	Nombre de la lista
 Could not set the name: use letters, digits and _, not a word of LangUMS	No se pudo establecer el nombre: usa letras, dígitos y _, no una palabra de LangUMS
-Renamed the list	Lista renombrada
-Index name	Nombre del índice
 Name (empty: no index)	Nombre (vacío: sin índice)
-Renamed the index	Índice renombrado
 Numbers and ranges (1..8, 10)	Números y rangos (1..8, 10)
 Could not set the numbers: 	No se pudieron establecer los números: 
  is not a number or a range	 no es un número ni un rango
@@ -4049,21 +4045,16 @@ On save	Al guardar
  of them for the program runner	 de ellos para el ejecutor del programa
 The blocks do not build. A save keeps the last triggers that built.	Los bloques no se compilan. Al guardar se mantienen los últimos disparadores compilados.
 The blocks do not build. A save puts no dynamic triggers into the map.	Los bloques no se compilan. Al guardar no se ponen disparadores dinámicos en el mapa.
-Repeat for each	Repetir para cada
 LangUMS code	Código LangUMS
 No condition	Sin condición
  time	 vez
  times	 veces
 A block of a newer StarDraft (kept as it is)	Un bloque de un StarDraft más reciente (se mantiene tal cual)
 Set the comment	Comentario establecido
-Run again	Ejecutar de nuevo
-The trigger runs each time its conditions are true (Preserve trigger)	El disparador se ejecuta cada vez que sus condiciones son verdaderas (Conservar disparador)
 The trigger runs once, as a classic trigger	El disparador se ejecuta una vez, como un disparador clásico
 The trigger runs again	El disparador se ejecuta de nuevo
 The trigger runs once	El disparador se ejecuta una vez
-The item's name	El nombre del elemento
 Add a list…	Añadir una lista…
-The index's name: 1 for the first item, 2 for the next	El nombre del índice: 1 para el primer elemento, 2 para el siguiente
 Fold	Plegar
 Dynamic triggers	Disparadores dinámicos
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Mapa guardado. Los disparadores dinámicos tienen un error: el mapa mantiene los últimos disparadores compilados.
@@ -4329,7 +4320,6 @@ New global variable	Nueva variable global
 New unit properties	Nuevas propiedades de unidad
 No value	Sin valor
 On map start	Al iniciar el mapa
-One trigger for each item of a list: its conditions and actions can use the item	Un disparador por cada elemento de una lista: sus condiciones y acciones pueden usar el elemento
 One value	Un valor
 Operator	Operador
 Parameter name	Nombre del parámetro
@@ -4410,3 +4400,19 @@ text	texto
 unit type	tipo de unidad
 variable	variable
 Variable	Variable
+For each	Para cada
+Preserve trigger	Conservar disparador
+Loop variable	Variable del bucle
+Index variable	Variable de índice
+Renamed the loop variable	Variable del bucle renombrada
+Renamed the index variable	Variable de índice renombrada
+Index variable: 1 for the first item, 2 for the next	Variable de índice: 1 para el primer elemento, 2 para el siguiente
+The trigger runs each time its conditions are true	El disparador se ejecuta cada vez que sus condiciones son verdaderas
+One trigger for each item of a list: its conditions and actions can use the loop variable	Un disparador por cada elemento de una lista: sus condiciones y acciones pueden usar la variable del bucle
+Score types	Tipos de puntuación
+Comparisons	Comparaciones
+Switches	Interruptores
+Alliance states	Estados de alianza
+AI scripts	Scripts de IA
+Unit values	Valores de unidad
+The map has no locations	El mapa no tiene ubicaciones

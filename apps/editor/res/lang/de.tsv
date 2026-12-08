@@ -4020,12 +4020,8 @@ Set the value	Wert gesetzt
 Repeat	Wiederholung
 A text of its own…	Ein eigener Text…
 The map has no sounds. Add them in the Assets workspace.	Die Karte hat keine Sounds. Füge sie im Arbeitsbereich Assets hinzu.
-List name	Listenname
 Could not set the name: use letters, digits and _, not a word of LangUMS	Der Name konnte nicht gesetzt werden: Buchstaben, Ziffern und _ verwenden, kein Wort von LangUMS
-Renamed the list	Liste umbenannt
-Index name	Indexname
 Name (empty: no index)	Name (leer: kein Index)
-Renamed the index	Index umbenannt
 Numbers and ranges (1..8, 10)	Zahlen und Bereiche (1..8, 10)
 Could not set the numbers: 	Die Zahlen konnten nicht gesetzt werden: 
  is not a number or a range	 ist keine Zahl und kein Bereich
@@ -4049,21 +4045,16 @@ On save	Beim Speichern
  of them for the program runner	 davon für den Programmausführer
 The blocks do not build. A save keeps the last triggers that built.	Die Blöcke lassen sich nicht erstellen. Beim Speichern bleiben die zuletzt erstellten Trigger.
 The blocks do not build. A save puts no dynamic triggers into the map.	Die Blöcke lassen sich nicht erstellen. Beim Speichern kommen keine dynamischen Trigger in die Karte.
-Repeat for each	Wiederholen für jedes
 LangUMS code	LangUMS-Code
 No condition	Keine Bedingung
  time	 Mal
  times	 Mal
 A block of a newer StarDraft (kept as it is)	Ein Block eines neueren StarDraft (bleibt, wie er ist)
 Set the comment	Kommentar gesetzt
-Run again	Erneut ausführen
-The trigger runs each time its conditions are true (Preserve trigger)	Der Trigger läuft jedes Mal, wenn seine Bedingungen wahr sind (Trigger beibehalten)
 The trigger runs once, as a classic trigger	Der Trigger läuft einmal, wie ein klassischer Trigger
 The trigger runs again	Der Trigger läuft erneut
 The trigger runs once	Der Trigger läuft einmal
-The item's name	Name des Elements
 Add a list…	Liste hinzufügen…
-The index's name: 1 for the first item, 2 for the next	Name des Index: 1 für das erste Element, 2 für das nächste
 Fold	Einklappen
 Dynamic triggers	Dynamische Trigger
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Karte gespeichert. Die dynamischen Trigger haben einen Fehler: Die Karte behält die zuletzt erstellten Trigger.
@@ -4329,7 +4320,6 @@ New global variable	Neue globale Variable
 New unit properties	Neue Einheiteneigenschaften
 No value	Kein Wert
 On map start	Beim Kartenstart
-One trigger for each item of a list: its conditions and actions can use the item	Ein Auslöser für jedes Element einer Liste: Seine Bedingungen und Aktionen können das Element verwenden
 One value	Ein Wert
 Operator	Operator
 Parameter name	Parametername
@@ -4410,3 +4400,19 @@ text	Text
 unit type	Einheitentyp
 variable	Variable
 Variable	Variable
+For each	Für jedes
+Preserve trigger	Trigger beibehalten
+Loop variable	Schleifenvariable
+Index variable	Indexvariable
+Renamed the loop variable	Schleifenvariable umbenannt
+Renamed the index variable	Indexvariable umbenannt
+Index variable: 1 for the first item, 2 for the next	Indexvariable: 1 für das erste Element, 2 für das nächste
+The trigger runs each time its conditions are true	Der Trigger läuft jedes Mal, wenn seine Bedingungen wahr sind
+One trigger for each item of a list: its conditions and actions can use the loop variable	Ein Auslöser für jedes Element einer Liste: Seine Bedingungen und Aktionen können die Schleifenvariable verwenden
+Score types	Punktzahltypen
+Comparisons	Vergleiche
+Switches	Schalter
+Alliance states	Allianzstatus
+AI scripts	KI-Skripte
+Unit values	Einheitenwerte
+The map has no locations	Die Karte hat keine Orte
