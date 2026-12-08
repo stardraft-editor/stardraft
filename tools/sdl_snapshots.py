@@ -890,17 +890,25 @@ CASES += [
     # The Classic triggers page: Add a trigger, Turn off, Undo (the page reads the map again after a moment).
     ("map-classictrig-edits", ["--workspace", "classictriggers", "--click", "150,219", "--click", "1058,184", "--key", "Ctrl+Z",
                                "--wait", "400"], "map"),
-    # Dynamic triggers (the title Dynamic triggers on the Classic triggers page): Add a repeat (Player 1 to 8, index N),
-    # its trigger, Add an action (Create units), its player the repeat's P, its amount 20 + 5 * N; Save as into a new
-    # folder (the save builds the blocks); the LangUMS text shown. --check dynamic: the page builds 8 triggers, the save
-    # built them, and the saved map opened again has the same blocks, its classic triggers in memory and 8 more in the file.
-    ("map-dyntrig", ["--workspace", "classictriggers", "--click", "240,127", "--click", "250,176", "--click", "250,329",
-                     "--click", "517,480", "--type", "Create units", "--key", "Enter", "--click", "777,482", "--type", "repeat",
-                     "--key", "Enter", "--click", "521,482", "--key", "Ctrl+A", "--type", "20 + 5 * N", "--key", "Enter",
-                     "--key", "Ctrl+Shift+S", "--pick", "{newdir}/dyntrig", "--click", "160,595", "--check", "dynamic"], "map"),
+    # Dynamic triggers (the title Dynamic triggers on the Classic triggers page): Add a trigger, Add an action (Repeat for
+    # each: Player 1 to 8, index N), in it Add an action (Create units), its player the repeat's P, its amount 20 + 5 * N;
+    # Save as into a new folder (the save builds the blocks); </> shows the code pane. --check dynamic: the page builds 1
+    # trigger with 8 actions, the save built it, and the saved map opened again has the same blocks, its classic triggers
+    # in memory and 1 more in the file.
+    ("map-dyntrig", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
+                     "--type", "Repeat for each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
+                     "--click", "722,592", "--type", "repeat", "--key", "Enter", "--click", "489,592", "--key", "Ctrl+A",
+                     "--type", "20 + 5 * N", "--key", "Enter", "--key", "Ctrl+Shift+S", "--pick", "{newdir}/dyntrig",
+                     "--click", "1558,259", "--check", "dynamic"], "map"),
+    # Dynamic triggers, a repeat's actions: Add a trigger, a Repeat for each with Create units in it, then Show text after
+    # the repeat, dragged by its grip into the repeat (before Create units). --check dynamic: 8 x 2 generated actions.
+    ("map-dyntrig-repeat", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
+                            "--type", "Repeat for each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
+                            "--click", "460,680", "--type", "Show text", "--key", "Enter", "--drag", "399,681-440,575", "--wait", "200",
+                            "--check", "dynamic"], "map"),
     # Dynamic triggers: Import a .l file (the file dialog's answer: an example whose locations the map does not have): one
     # LangUMS code block, its text in the field, and LangUMS's error on that block; the page does not build.
-    ("map-dyntrig-import", ["--workspace", "classictriggers", "--click", "240,127", "--click", "515,176",
+    ("map-dyntrig-import", ["--workspace", "classictriggers", "--click", "240,127", "--click", "400,176",
                             "--pick", "{root}/tools/tests/data/langums/examples/d_beacon_minerals.l", "--wait", "300", "--check", "dynamic"], "map"),
     # A shared map's triggers (--collablock: the lock of a collaborative session, TRG-140): read-only, with the reason at
     # the title's right. Classic triggers: Add a trigger goes back (the map has no undo step); Dynamic triggers: no
@@ -933,11 +941,12 @@ CASES += [
     # with Find in triggers that lists only the trigger and the action that use Location 2.
     ("map-locmenu-find", PICK_CLASSIC + ["--click", "520,310", "--key", "Ctrl+1", "--rclick", "520,310:13", "--rclick", "520,310:14",
                                          "--check", "clipboard", "--check", "ui"], "map"),
-    # Dynamic triggers: a repeat's trigger, Add an action (Create units), its location's list, Select on the map..., a
-    # click on the map's location testend: the value is testend, back on the Dynamic triggers page.
-    ("map-dyntrig-pickloc", ["--workspace", "classictriggers", "--click", "240,127", "--click", "250,176", "--click", "250,329",
-                             "--click", "517,480", "--type", "Create units", "--key", "Enter", "--click", "687,482", "--type", "select on",
-                             "--key", "Enter", "--move", "898,703", "--click", "898,703", "--check", "dynamic"], "map"),
+    # Dynamic triggers: a trigger's repeat, Add an action in it (Create units), its location's list, Select on the map...,
+    # a click on the map's location testend: the value is testend, back on the Dynamic triggers page.
+    ("map-dyntrig-pickloc", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
+                             "--type", "Repeat for each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
+                             "--click", "640,592", "--type", "select on", "--key", "Enter", "--move", "898,703", "--click", "898,703",
+                             "--check", "dynamic"], "map"),
     # The map's menu: Copy position (item 2) puts "x, y" of the click's map point on the clipboard.
     ("map-menu-copypos", ["--mode", "units", "--rclick", "800,400:2", "--check", "clipboard"], "map"),
     # The Triggers workspace: the location of Move a location to a point (Location 1) selected on the map (Location 2;
@@ -3098,19 +3107,22 @@ def check_triggers_locked(output):
 
 
 def check_dynamic_triggers(output):
-    """None when the Dynamic triggers page built 8 triggers from the repeat, the save built them, and the saved map opened
-    again has the same blocks with 8 generated triggers in the file after its classic triggers (not in memory)."""
-    if "dynamic: tab 1; blocks 1 (read yes), triggers 1, conditions 1, actions 1" not in output:
-        return "the page does not have the repeat with its trigger and action"
-    if "dynamic: page builds yes, 8 generated triggers" not in output:
-        return "the page does not build 8 triggers"
-    if "dynamic: last save built yes, 8 triggers" not in output:
-        return "the save did not build the 8 triggers"
+    """None when the Dynamic triggers page built 1 trigger with 8 actions from the trigger's repeat, the code pane shows,
+    the save built it, and the saved map opened again has the same blocks with the generated trigger in the file after its
+    classic triggers (not in memory)."""
+    if "dynamic: tab 1; blocks 1 (read yes), triggers 1, conditions 1, actions 2, repeats 1" not in output:
+        return "the page does not have the trigger with its repeat and the action in it"
+    if "dynamic: page builds yes, 1 generated triggers, 8 generated actions" not in output:
+        return "the page does not build 1 trigger with 8 actions"
+    if "dynamic: code pane shown" not in output:
+        return "the code pane does not show"
+    if "dynamic: last save built yes, 1 triggers" not in output:
+        return "the save did not build the trigger"
     m = re.search(r"dynamic: saved map: blocks the same, (\d+) triggers in the file, (\d+) classic triggers when open, text yes, fingerprint yes", output)
     if not m:
         return "the saved map does not have the same blocks, the text and the fingerprint"
-    if int(m.group(1)) != int(m.group(2)) + 8:
-        return f"{m.group(1)} triggers in the file, {m.group(2)} classic triggers when open (8 more expected in the file)"
+    if int(m.group(1)) != int(m.group(2)) + 1:
+        return f"{m.group(1)} triggers in the file, {m.group(2)} classic triggers when open (1 more expected in the file)"
     return None
 
 
@@ -4975,9 +4987,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
           "genpage-pin": check_genpage_pin, "newpage-generate-card": check_newpage_generate_card,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
+          "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",
           "map-classictrig-shared": check_triggers_locked, "map-dyntrig-shared": check_triggers_locked, "project-trig-shared": check_triggers_locked,
           "map-dyntrig-import": lambda o: None if "dynamic: tab 1; blocks 1 (read yes), triggers 0" in o and "dynamic: page builds no" in o
-          and 'dynamic: error at 0.-1.0.-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find,
+          and 'dynamic: error at 0.0.[].-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find,
           "map-classictrig-comment": lambda o: None if "0 conditions, 1 actions" in (states(o) or [("", "")])[-1][1] else "no Comment action", "data-triggers-check-help": lambda o: None if 'page trigger-checks, place "scope"' in o else "F1 did not open Trigger checks at scope",
           "data-triggers-quickadd": lambda o: None if "1 actions: act.gamespeed" in o else "no Set the game speed in the actions",
           "map-mapdata-edits": check_mapdata_edits,

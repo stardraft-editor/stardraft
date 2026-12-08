@@ -787,17 +787,42 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
     for (const auto& node : ast->GetChildren()) {
         // preserve() (StarDraft's word): the handler's trigger has Preserve trigger. Only for a direct handler; the
         // runner's handlers run each time their conditions are true.
+        // players(...) (StarDraft's word too): the players that run the handler's triggers, as a classic trigger's
+        // players (game ids: Player1 to Player8 0-7, AllPlayers 17, Force1 to Force4 18-21); none: chosen as above.
         bool preserve = false;
+        std::vector<int> owners;
         if (node->GetType() == ASTNodeType::EventDeclaration) {
             const auto& body = std::static_pointer_cast<ASTEventDeclaration>(node)->GetBody();
             for (size_t i = body->GetChildCount(); i-- > 0;) {
                 const auto& st = body->GetChild(i);
-                if (st->GetType() == ASTNodeType::FunctionCall && ((ASTFunctionCall*)st.get())->GetFunctionName() == "preserve" &&
-                    st->GetChildCount() == 0) {
+                if (st->GetType() != ASTNodeType::FunctionCall) continue;
+                const std::string& fn = ((ASTFunctionCall*)st.get())->GetFunctionName();
+                if (fn == "preserve" && st->GetChildCount() == 0) {
                     body->RemoveChild(i);
                     preserve = true;
+                } else if (fn == "players") {
+                    for (const auto& arg : st->GetChildren()) {
+                        int id = -1;
+                        if (arg->GetType() == ASTNodeType::Identifier)
+                            for (int k = 0; k < int(std::size(CHK::PlayersByName)); ++k)
+                                if ((k < kPlayersWithCounters || (k >= 17 && k <= 21)) && CHK::PlayersByName[k] == ((ASTIdentifier*)arg.get())->GetName()) id = k;
+                        if (id < 0) {
+                            error.message = "players() takes Player1 to Player8, AllPlayers and Force1 to Force4";
+                            place(buffer, st->GetCharIndex(), error);
+                            return false;
+                        }
+                        owners.push_back(id);
+                    }
+                    if (st->GetChildCount() == 0) {
+                        error.message = "players() needs a player";
+                        place(buffer, st->GetCharIndex(), error);
+                        return false;
+                    }
+                    body->RemoveChild(i);
                 }
             }
+            std::sort(owners.begin(), owners.end());
+            owners.erase(std::unique(owners.begin(), owners.end()), owners.end());
         }
         if (!options.direct || node->GetType() != ASTNodeType::EventDeclaration) {
             keep.push_back(node);
@@ -817,7 +842,15 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
             int t = kNoTarget;
             ok = directAction(h.actions[i], build, a, t);
             if (!ok) break;
-            if (t != kNoTarget) {
+            if (t != kNoTarget && !owners.empty()) {
+                // A current-player action with the handler's players: only for exactly those players (one player or
+                // one group), as a classic trigger's action for the current player.
+                if (owners.size() != 1 || owners[0] != t) {
+                    build.failure = "an action for the current player names another player than the trigger's players";
+                    ok = false;
+                    break;
+                }
+            } else if (t != kNoTarget) {
                 // A current-player action: one player for the whole handler, and the owner's when it has one.
                 if (t < 0 || t >= kPlayersWithCounters || (target != -2 && target != t) || (owner > 0 && owner != t + 1)) {
                     build.failure = "an action for the current player names another player than the trigger's";
@@ -840,8 +873,9 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
         }
         userSwitches.insert(build.switches.begin(), build.switches.end());
         directWavs.insert(build.wavs.begin(), build.wavs.end());
-        if (owner < 0) owner = target >= 0 ? target + 1 : kTriggerOwner;
-        directForOwner = directForOwner || owner == kTriggerOwner;
+        if (!owners.empty()) owner = owners[0] < kPlayersWithCounters ? owners[0] + 1 : kTriggerOwner;  // (the mask follows below)
+        else if (owner < 0) owner = target >= 0 ? target + 1 : kTriggerOwner;
+        directForOwner = directForOwner || (owners.empty() && owner == kTriggerOwner);
         // A trigger holds 63 actions here (LangUMS's builder keeps the last slot free): Preserve, then the actions. More
         // go on in the next part, linked by a switch (Set at the end of a part; its condition and Clear at the start of
         // the next).
@@ -871,6 +905,10 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
                 if (!preserve) {
                     std::memmove(&t.m_Actions[0], &t.m_Actions[1], sizeof(t.m_Actions) - sizeof(t.m_Actions[0]));
                     t.m_Actions[63] = {};
+                }
+                if (!owners.empty()) {
+                    std::fill(std::begin(t.m_ExecutionMask), std::end(t.m_ExecutionMask), uint8_t(0));
+                    for (int o : owners) t.m_ExecutionMask[o] = 1;
                 }
                 direct.push_back(t);
             }

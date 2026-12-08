@@ -1,6 +1,8 @@
 #include <set>
 
 #include "template_instantiator.h"
+
+#include <functional>
 #include "parser.h"
 
 namespace LangUMS
@@ -44,7 +46,9 @@ namespace LangUMS
 
         std::vector<std::shared_ptr<IASTNode>> newChildren;
 
-        for (auto& child : children)
+        // StarDraft: a repeat template in a repeat template's statements is instantiated too (each copy of the outer one
+        // has the inner one, with the outer one's items in its statements).
+        std::function<void(const std::shared_ptr<IASTNode>&)> expand = [&](const std::shared_ptr<IASTNode>& child)
         {
             if (child->GetType() == ASTNodeType::RepeatTemplate)
             {
@@ -53,13 +57,17 @@ namespace LangUMS
                 auto statements = InstantiateRepeatTemplate(repeatTemplate);
                 for (auto& statement : statements)
                 {
-                    newChildren.push_back(std::move(statement));
+                    expand(std::shared_ptr<IASTNode>(std::move(statement)));
                 }
             }
             else
             {
                 newChildren.push_back(child);
             }
+        };
+        for (auto& child : children)
+        {
+            expand(child);
         }
 
         for (auto& child : newChildren)
@@ -247,6 +255,11 @@ namespace LangUMS
 
     void TemplateInstantiator::ReplaceIdentifier(IASTNode* node, const std::string& identifierName, const std::shared_ptr<IASTNode>& replaceWith)
     {
+        if (node->GetType() == ASTNodeType::RepeatTemplate)  // StarDraft: an inner repeat template's lists too
+        {
+            ((ASTRepeatTemplate*)node)->ReplaceListItem(identifierName, replaceWith);
+        }
+
         auto children = node->GetChildren();
         node->RemoveChildren();
 
@@ -332,6 +345,9 @@ namespace LangUMS
             break;
         case ASTNodeType::ArrayExpression:
             newNode = new ASTArrayExpression(*(ASTArrayExpression*)node);
+            break;
+        case ASTNodeType::RepeatTemplate:  // StarDraft: a repeat template in a repeat template's statements
+            newNode = new ASTRepeatTemplate(*(ASTRepeatTemplate*)node);
             break;
         default:
             throw TemplateInstantiatorException("Unsupported AST node type", node);

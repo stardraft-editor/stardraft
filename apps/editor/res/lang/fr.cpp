@@ -4282,6 +4282,23 @@ constexpr UiText kRows[] = {
     {L"place your custom terrain, tiles that you saved from a map.", L"placer votre terrain personnalis\u00E9, des tuiles que vous avez enregistr\u00E9es depuis une carte."},
     {L"place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.", L"place les tuiles de l'int\u00E9rieur d'un terrain, sans bords, en rectangles de 2 x 1 tuiles."},
     {L"Next choice", L"Choix suivant"},
+    {L"Delete list", L"Supprimer la liste"},
+    {L"Duplicated the action", L"Action dupliqu\u00E9e"},
+    {L"Duplicated the block", L"Bloc dupliqu\u00E9"},
+    {L"Duplicated the condition", L"Condition dupliqu\u00E9e"},
+    {L"Force 3", L"Force 3"},
+    {L"Force 4", L"Force 4"},
+    {L"Hide the LangUMS text", L"Masquer le texte LangUMS"},
+    {L"Show the LangUMS text", L"Afficher le texte LangUMS"},
+    {L"Rename (F2)", L"Renommer (F2)"},
+    {L"Renamed the block", L"Bloc renomm\u00E9"},
+    {L"Set the players", L"Joueurs d\u00E9finis"},
+    {L"The classic triggers that a save puts into the map (read-only)", L"Les d\u00E9clencheurs classiques qu'un enregistrement met dans la carte (lecture seule)"},
+    {L"The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.", L"Les joueurs qui ex\u00E9cutent le d\u00E9clencheur. Automatique : le joueur de ses conditions ou actions, sinon Joueur 8."},
+    {L"The text that StarDraft makes from the blocks (read-only)", L"Le texte que StarDraft fait \u00E0 partir des blocs (lecture seule)"},
+    {L"in", L"dans"},
+    {L"index", L"index"},
+    {L"to", L"\u00E0"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

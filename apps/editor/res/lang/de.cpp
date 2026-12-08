@@ -4283,6 +4283,23 @@ constexpr UiText kRows[] = {
     {L"place your custom terrain, tiles that you saved from a map.", L"setzt Ihr eigenes Gel\u00E4nde, Felder, die Sie aus einer Karte gespeichert haben."},
     {L"place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.", L"Felder im Inneren eines Gel\u00E4ndes ohne R\u00E4nder in Rechtecken von 2 x 1 Feldern platzieren."},
     {L"Next choice", L"N\u00E4chste Option"},
+    {L"Delete list", L"Liste l\u00F6schen"},
+    {L"Duplicated the action", L"Aktion dupliziert"},
+    {L"Duplicated the block", L"Block dupliziert"},
+    {L"Duplicated the condition", L"Bedingung dupliziert"},
+    {L"Force 3", L"B\u00FCndnis 3"},
+    {L"Force 4", L"B\u00FCndnis 4"},
+    {L"Hide the LangUMS text", L"LangUMS-Text ausblenden"},
+    {L"Show the LangUMS text", L"LangUMS-Text anzeigen"},
+    {L"Rename (F2)", L"Umbenennen (F2)"},
+    {L"Renamed the block", L"Block umbenannt"},
+    {L"Set the players", L"Spieler gesetzt"},
+    {L"The classic triggers that a save puts into the map (read-only)", L"Die klassischen Trigger, die ein Speichern in die Karte schreibt (schreibgesch\u00FCtzt)"},
+    {L"The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.", L"Die Spieler, die den Trigger ausf\u00FChren. Automatisch: der Spieler seiner Bedingungen oder Aktionen, sonst Spieler 8."},
+    {L"The text that StarDraft makes from the blocks (read-only)", L"Der Text, den StarDraft aus den Bl\u00F6cken macht (schreibgesch\u00FCtzt)"},
+    {L"in", L"in"},
+    {L"index", L"Index"},
+    {L"to", L"bis"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

@@ -83,5 +83,9 @@ Each change is small; the files are otherwise as upstream (CRLF line ends as in 
 12. `parser/parser.cpp`, string literals: each `<XX>` code is read on its own (the second of two codes read both
     codes' digits), and a `<` that starts no code (`<3`) is text, also at the end of the string. The expected IR of
     `comparison_ops.l` (`tools/tests/data/langums/comparison_ops.ir`) has the whole texts now (`"6 < 2"`, not `"6 "`).
+13. `parser/template_instantiator.cpp`: a repeat template inside a repeat template's statements (in a function or an
+    event handler) is instantiated too: each copy of the outer one has the inner one with the outer one's items, also in
+    the inner one's lists (`for <Q> in (P, Player8)`; `ast/ast.h`: `ASTRepeatTemplate::ReplaceListItem`). Before, the
+    copy failed ("Unsupported AST node type").
 
 Not changed (known): `#define` replaces text also inside longer words; `//` starts a comment also inside a string.

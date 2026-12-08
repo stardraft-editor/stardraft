@@ -821,14 +821,21 @@ static void dynamicTriggersTest(const GameData& data, const char* map, const fs:
     t.conditions.push_back(call("cond.always", {}));
     t.actions.push_back(call("act.addres", {"Player1", "Minerals", "50"}));
     prog.blocks.push_back(t);
-    DynBlock rep;
-    rep.kind = DynBlock::Kind::Repeat;
+    DynCall rep;  // a repeat in the actions of the second trigger
+    rep.id = kDynRepeatId;
+    rep.index = "N";
     rep.lists.push_back({"P", DynType::Player, {"Player1", "Player2"}});
+    rep.actions.push_back(call("act.spawn", {"0", "P", "N", "64"}));
     DynBlock s;
+    s.name = "Spawn";
     s.conditions.push_back(call("cond.always", {}));
-    s.actions.push_back(call("act.spawn", {"0", "P", "N", "64"}));
-    rep.children.push_back(s);
-    prog.blocks.push_back(rep);
+    s.actions.push_back(rep);
+    prog.blocks.push_back(s);
+    DynBlock third;
+    third.players = {"Player2"};
+    third.conditions.push_back(call("cond.always", {}));
+    third.actions.push_back(call("act.addres", {"Player2", "Gas", "5"}));
+    prog.blocks.push_back(third);
 
     CHECK(ed.setDynamicProgram(prog) && ed.canUndo() && ed.archiveFile(kDynamicBlocksFile), "dynamic triggers: the blocks go into the map's file, one undo step");
     DynProgram read;

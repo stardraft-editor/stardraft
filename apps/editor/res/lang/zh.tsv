@@ -4287,3 +4287,20 @@ place tiles as they are, with no terrain correction.	按原样放置图块，不
 place your custom terrain, tiles that you saved from a map.	放置你的自定义地形，即你从地图中保存的图块。
 place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	以 2 x 1 图块的矩形放置地形内部的图块，不带边缘。
 Next choice	下一个选项
+Delete list	删除列表
+Duplicated the action	已复制动作
+Duplicated the block	已复制块
+Duplicated the condition	已复制条件
+Force 3	势力 3
+Force 4	势力 4
+Hide the LangUMS text	隐藏 LangUMS 文本
+Show the LangUMS text	显示 LangUMS 文本
+Rename (F2)	重命名 (F2)
+Renamed the block	已重命名块
+Set the players	已设置玩家
+The classic triggers that a save puts into the map (read-only)	保存时写入地图的经典触发器（只读）
+The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.	运行该触发器的玩家。自动：其条件或动作的玩家，否则为玩家 8。
+The text that StarDraft makes from the blocks (read-only)	StarDraft 根据块生成的文本（只读）
+in	在
+index	索引
+to	至

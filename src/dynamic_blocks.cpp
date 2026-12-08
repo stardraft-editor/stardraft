@@ -21,7 +21,7 @@ namespace stardraft {
 
 namespace {
 
-constexpr int kFileVersion = 1;
+constexpr int kFileVersion = 2;
 
 const char* typeName(DynType t) {
     switch (t) {
@@ -243,18 +243,60 @@ DynCall dynamicNewCall(const DynDef& def) {
     return c;
 }
 
+DynCall dynamicNewRepeat() {
+    DynCall c;
+    c.id = kDynRepeatId;
+    c.index = "N";
+    c.lists.push_back({"P", DynType::Player, {"Player1", "Player2", "Player3", "Player4", "Player5", "Player6", "Player7", "Player8"}});
+    return c;
+}
+
+const std::vector<DynChoice>& dynamicOwners() {
+    static const std::vector<DynChoice> o = {
+        {"Player1", "Player 1"}, {"Player2", "Player 2"}, {"Player3", "Player 3"}, {"Player4", "Player 4"},
+        {"Player5", "Player 5"}, {"Player6", "Player 6"}, {"Player7", "Player 7"}, {"Player8", "Player 8"},
+        {"AllPlayers", "All players"}, {"Force1", "Force 1"}, {"Force2", "Force 2"}, {"Force3", "Force 3"}, {"Force4", "Force 4"}};
+    return o;
+}
+
 // --- The file ----------------------------------------------------------------------------------------------------
 
 namespace {
 
+constexpr int kMaxDepth = 16;  // repeats in repeats (the generator refuses more; a file with 4 times as many is not read)
+
 std::string valueJson(const DynValue& v) { return v.var ? "{\"var\": " + quote(v.v) + "}" : quote(v.v); }
 
-void callJson(std::string& o, const DynCall& c) {
+void callJson(std::string& o, const DynCall& c, const std::string& pad);
+
+void callsJson(std::string& o, const char* key, const std::vector<DynCall>& calls, const std::string& pad) {
+    o += pad + quote(key) + ": [";
+    for (size_t i = 0; i < calls.size(); ++i) {
+        o += (i ? ",\n" : "\n") + pad + "  ";
+        callJson(o, calls[i], pad + "  ");
+    }
+    o += calls.empty() ? "]" : "\n" + pad + "]";
+}
+
+void callJson(std::string& o, const DynCall& c, const std::string& pad) {
     if (!c.raw.empty()) {
         o += c.raw;
         return;
     }
     o += "{\"id\": " + quote(c.id);
+    if (c.repeat()) {
+        o += ", \"index\": " + quote(c.index) + ", \"lists\": [";
+        for (size_t i = 0; i < c.lists.size(); ++i) {
+            const DynList& l = c.lists[i];
+            o += std::string(i ? ", " : "") + "{\"name\": " + quote(l.name) + ", \"type\": " + quote(typeName(l.type)) + ", \"items\": [";
+            for (size_t k = 0; k < l.items.size(); ++k) o += (k ? ", " : "") + quote(l.items[k]);
+            o += "]}";
+        }
+        o += "],\n";
+        callsJson(o, "actions", c.actions, pad + "  ");
+        o += "}";
+        return;
+    }
     if (const DynDef* d = dynamicDef(c.id))
         for (size_t i = 0; i < d->params.size() && i < c.args.size(); ++i) {
             if (d->params[i].type == DynType::Fixed) continue;
@@ -263,54 +305,64 @@ void callJson(std::string& o, const DynCall& c) {
     o += "}";
 }
 
-void callsJson(std::string& o, const char* key, const std::vector<DynCall>& calls, const std::string& pad) {
-    o += pad + quote(key) + ": [";
-    for (size_t i = 0; i < calls.size(); ++i) {
-        o += (i ? ",\n" : "\n") + pad + "  ";
-        callJson(o, calls[i]);
-    }
-    o += calls.empty() ? "]" : "\n" + pad + "]";
-}
-
 void blockJson(std::string& o, const DynBlock& b, const std::string& pad) {
     const std::string in = pad + "  ";
     o += pad + "{\n";
     switch (b.kind) {
         case DynBlock::Kind::Trigger:
             o += in + "\"kind\": \"trigger\",\n";
+            if (!b.name.empty()) o += in + "\"name\": " + quote(b.name) + ",\n";
             if (!b.comment.empty()) o += in + "\"comment\": " + quote(b.comment) + ",\n";
             o += in + "\"preserve\": " + (b.preserve ? "true" : "false") + ",\n";
+            if (!b.players.empty()) {
+                o += in + "\"players\": [";
+                for (size_t i = 0; i < b.players.size(); ++i) o += (i ? ", " : "") + quote(b.players[i]);
+                o += "],\n";
+            }
             callsJson(o, "conditions", b.conditions, in);
             o += ",\n";
             callsJson(o, "actions", b.actions, in);
             o += "\n";
             break;
-        case DynBlock::Kind::Repeat: {
-            o += in + "\"kind\": \"repeat\",\n" + in + "\"index\": " + quote(b.index) + ",\n" + in + "\"lists\": [";
-            for (size_t i = 0; i < b.lists.size(); ++i) {
-                const DynList& l = b.lists[i];
-                o += (i ? ",\n" : "\n") + in + "  {\"name\": " + quote(l.name) + ", \"type\": " + quote(typeName(l.type)) + ", \"items\": [";
-                for (size_t k = 0; k < l.items.size(); ++k) o += (k ? ", " : "") + quote(l.items[k]);
-                o += "]}";
-            }
-            o += b.lists.empty() ? "],\n" : "\n" + in + "],\n";
-            o += in + "\"triggers\": [";
-            for (size_t i = 0; i < b.children.size(); ++i) {
-                o += i ? ",\n" : "\n";
-                blockJson(o, b.children[i], in + "  ");
-            }
-            o += b.children.empty() ? "]\n" : "\n" + in + "]\n";
+        case DynBlock::Kind::Code:
+            o += in + "\"kind\": \"code\",\n";
+            if (!b.name.empty()) o += in + "\"name\": " + quote(b.name) + ",\n";
+            o += in + "\"text\": " + quote(b.code) + "\n";
             break;
-        }
-        case DynBlock::Kind::Code: o += in + "\"kind\": \"code\",\n" + in + "\"text\": " + quote(b.code) + "\n"; break;
     }
     o += pad + "}";
 }
 
-bool callOf(const Json& j, DynCall& c, std::string& error) {
+bool listsOf(const Json& j, std::vector<DynList>& out, std::string& error) {
+    if (const Json* a = j.get("lists"); a && a->type == Json::Type::Array)
+        for (const Json& x : a->items) {
+            DynList l;
+            l.name = x.str("name");
+            if (!typeOf(x.str("type"), l.type)) return error = "a list has a type that is not known: " + x.str("type"), false;
+            if (const Json* items = x.get("items"); items && items->type == Json::Type::Array)
+                for (const Json& it : items->items)
+                    if (it.type == Json::Type::String) l.items.push_back(it.s);
+            out.push_back(std::move(l));
+        }
+    return true;
+}
+
+bool callOf(const Json& j, DynCall& c, std::string& error, int depth) {
     c = {};
     if (j.type != Json::Type::Object) return error = "a condition or action is not an object", false;
     c.id = j.str("id");
+    if (c.repeat()) {
+        if (depth >= 4 * kMaxDepth) return error = "the repeats go more than " + std::to_string(4 * kMaxDepth) + " levels deep", false;
+        c.index = j.str("index");
+        if (!listsOf(j, c.lists, error)) return false;
+        if (const Json* a = j.get("actions"); a && a->type == Json::Type::Array)
+            for (const Json& x : a->items) {
+                DynCall inner;
+                if (!callOf(x, inner, error, depth + 1)) return false;
+                c.actions.push_back(std::move(inner));
+            }
+        return true;
+    }
     const DynDef* d = dynamicDef(c.id);
     if (!d) {  // (a block of a newer StarDraft: kept as it was, TRG-50)
         c.raw = jsonText(j);
@@ -327,47 +379,57 @@ bool callOf(const Json& j, DynCall& c, std::string& error) {
     return true;
 }
 
-bool blockOf(const Json& j, DynBlock& b, std::string& error, bool inRepeat) {
-    b = {};
+bool triggerOf(const Json& j, DynBlock& b, std::string& error) {
+    b.kind = DynBlock::Kind::Trigger;
+    b.name = j.str("name");
+    b.comment = j.str("comment");
+    b.preserve = j.boolean("preserve", false);
+    if (const Json* a = j.get("players"); a && a->type == Json::Type::Array)
+        for (const Json& x : a->items)
+            if (x.type == Json::Type::String) b.players.push_back(x.s);
+    for (const char* key : {"conditions", "actions"})
+        if (const Json* a = j.get(key); a && a->type == Json::Type::Array)
+            for (const Json& x : a->items) {
+                DynCall c;
+                if (!callOf(x, c, error, 0)) return false;
+                (key[0] == 'c' ? b.conditions : b.actions).push_back(std::move(c));
+            }
+    return true;
+}
+
+// A block; `out` gets one block, or (version 1's repeat of triggers) a trigger for each trigger of the repeat, with a
+// repeat of the same lists around its actions.
+bool blocksOf(const Json& j, std::vector<DynBlock>& out, std::string& error, int version) {
     if (j.type != Json::Type::Object) return error = "a block is not an object", false;
     const std::string kind = j.str("kind");
+    DynBlock b;
     if (kind == "trigger") {
-        b.kind = DynBlock::Kind::Trigger;
-        b.comment = j.str("comment");
-        b.preserve = j.boolean("preserve", false);
-        for (const char* key : {"conditions", "actions"})
-            if (const Json* a = j.get(key); a && a->type == Json::Type::Array)
-                for (const Json& x : a->items) {
-                    DynCall c;
-                    if (!callOf(x, c, error)) return false;
-                    (key[0] == 'c' ? b.conditions : b.actions).push_back(std::move(c));
-                }
-        return true;
-    }
-    if (kind == "repeat" && !inRepeat) {
-        b.kind = DynBlock::Kind::Repeat;
-        b.index = j.str("index");
-        if (const Json* a = j.get("lists"); a && a->type == Json::Type::Array)
-            for (const Json& x : a->items) {
-                DynList l;
-                l.name = x.str("name");
-                if (!typeOf(x.str("type"), l.type)) return error = "a list has a type that is not known: " + x.str("type"), false;
-                if (const Json* items = x.get("items"); items && items->type == Json::Type::Array)
-                    for (const Json& it : items->items)
-                        if (it.type == Json::Type::String) l.items.push_back(it.s);
-                b.lists.push_back(std::move(l));
-            }
-        if (const Json* a = j.get("triggers"); a && a->type == Json::Type::Array)
-            for (const Json& x : a->items) {
-                DynBlock c;
-                if (!blockOf(x, c, error, true)) return false;
-                b.children.push_back(std::move(c));
-            }
+        if (!triggerOf(j, b, error)) return false;
+        out.push_back(std::move(b));
         return true;
     }
     if (kind == "code") {
         b.kind = DynBlock::Kind::Code;
+        b.name = j.str("name");
         b.code = j.str("text");
+        out.push_back(std::move(b));
+        return true;
+    }
+    if (kind == "repeat" && version == 1) {
+        DynCall rep;
+        rep.id = kDynRepeatId;
+        rep.index = j.str("index");
+        if (!listsOf(j, rep.lists, error)) return false;
+        if (const Json* a = j.get("triggers"); a && a->type == Json::Type::Array)
+            for (const Json& x : a->items) {
+                DynBlock t;
+                if (x.type != Json::Type::Object || x.str("kind") != "trigger") return error = "a repeat holds a block that is not a trigger", false;
+                if (!triggerOf(x, t, error)) return false;
+                DynCall r = rep;
+                r.actions = std::move(t.actions);
+                t.actions = {std::move(r)};
+                out.push_back(std::move(t));
+            }
         return true;
     }
     error = "a block of a kind that is not known: " + kind;
@@ -395,12 +457,39 @@ bool parseDynamicProgram(const std::string& json, DynProgram& out, std::string& 
     if (version < 1) return error = "the file has no version", false;
     if (version > kFileVersion) return error = "the file is from a newer StarDraft (version " + std::to_string(version) + ")", false;
     if (const Json* a = root.get("blocks"); a && a->type == Json::Type::Array)
-        for (const Json& x : a->items) {
-            DynBlock b;
-            if (!blockOf(x, b, error, false)) return false;
-            out.blocks.push_back(std::move(b));
-        }
+        for (const Json& x : a->items)
+            if (!blocksOf(x, out.blocks, error, version)) return false;
     return true;
+}
+
+// --- Places ----------------------------------------------------------------------------------------------------------
+
+std::vector<DynCall>* dynamicActionList(DynBlock& b, const std::vector<int>& rows) {
+    if (rows.empty()) return nullptr;
+    std::vector<DynCall>* list = &b.actions;
+    for (size_t i = 0; i + 1 < rows.size(); ++i) {
+        if (rows[i] < 0 || rows[i] >= int(list->size()) || !(*list)[size_t(rows[i])].repeat()) return nullptr;
+        list = &(*list)[size_t(rows[i])].actions;
+    }
+    return list;
+}
+
+DynCall* dynamicActionAt(DynBlock& b, const std::vector<int>& rows) {
+    std::vector<DynCall>* list = dynamicActionList(b, rows);
+    return list && rows.back() >= 0 && rows.back() < int(list->size()) ? &(*list)[size_t(rows.back())] : nullptr;
+}
+
+std::vector<std::pair<std::string, DynType>> dynamicNamesAt(const DynBlock& b, const std::vector<int>& rows) {
+    std::vector<std::pair<std::string, DynType>> out;
+    const std::vector<DynCall>* list = &b.actions;
+    for (size_t i = 0; i + 1 < rows.size(); ++i) {
+        if (rows[i] < 0 || rows[i] >= int(list->size()) || !(*list)[size_t(rows[i])].repeat()) break;
+        const DynCall& r = (*list)[size_t(rows[i])];
+        for (const DynList& l : r.lists) out.push_back({l.name, l.type});
+        if (!r.index.empty()) out.push_back({r.index, DynType::Number});
+        list = &r.actions;
+    }
+    return out;
 }
 
 // --- Names, lists, expressions -------------------------------------------------------------------------------------
@@ -487,7 +576,7 @@ bool DynText::hasErrors() const {
 namespace {
 
 struct Scope {
-    std::map<std::string, DynType> names;  // the repeat's lists and its index
+    std::map<std::string, DynType> names;  // the lists and indexes of the repeats around a value
     std::vector<std::string> numberNames() const {
         std::vector<std::string> out;
         for (const auto& [n, t] : names)
@@ -496,8 +585,20 @@ struct Scope {
     }
 };
 
+// A name, a comment's line: one line.
+std::string oneLine(std::string s) {
+    for (char& c : s)
+        if (c == '\n' || c == '\r') c = ' ';
+    return s;
+}
+
+// The most copies of an action that the repeats around it make, and the most repeats around an action (the file's
+// limit, kMaxDepth).
+constexpr size_t kMaxCopies = 4096;
+
 struct Generator {
     const Chk& chk;
+    size_t copies = 1;  // the copies of the actions now (the product of the counts of the repeats around them)
     StringTable strings;
     std::vector<Location> locations;
     DynText out;
@@ -583,7 +684,7 @@ struct Generator {
         if (!v.var) return constant(t, v.v, p, scope.numberNames());
         const auto it = scope.names.find(v.v);
         if (it == scope.names.end()) {
-            issue(p, true, "\"" + v.v + "\" is not a name of the repeat around this trigger");
+            issue(p, true, "\"" + v.v + "\" is not a name of a repeat around this action");
             return {};
         }
         if (it->second != t) {
@@ -610,50 +711,32 @@ struct Generator {
         out.spans.push_back({p, start, out.text.size()});
     }
 
-    void trigger(const DynBlock& b, DynPath at, const Scope& scope, const std::string& pad) {
-        const size_t start = out.text.size();
-        if (!b.comment.empty()) {
-            size_t from = 0;
-            while (from <= b.comment.size()) {
-                const size_t nl = b.comment.find('\n', from);
-                std::string line = b.comment.substr(from, nl == std::string::npos ? std::string::npos : nl - from);
-                if (!line.empty() && line.back() == '\r') line.pop_back();
-                out.text += pad + "// " + line + "\n";
-                if (nl == std::string::npos) break;
-                from = nl + 1;
-            }
-        }
-        if (b.conditions.empty()) issue(at, true, "A trigger needs a condition");
-        if (b.conditions.size() > 16) issue(at, true, "A trigger has at most 16 conditions");
-        for (size_t i = 0; i < b.conditions.size(); ++i) {
-            if (i) out.text += ",\n";
-            call(b.conditions[i], {at.top, at.child, 1, int(i)}, scope, pad, true);
-        }
-        if (b.conditions.empty()) out.text += pad + "elapsed_time(AtLeast, 0)";
-        out.text += " => {\n";
-        if (b.preserve) out.text += pad + "  preserve();\n";
-        for (size_t i = 0; i < b.actions.size(); ++i) {
-            call(b.actions[i], {at.top, at.child, 2, int(i)}, scope, pad + "  ", false);
-            out.text += ";\n";
-        }
-        out.text += pad + "}\n";
-        out.spans.push_back({at, start, out.text.size()});
+    void action(const DynCall& c, const DynPath& p, const Scope& scope, const std::string& pad) {
+        if (c.repeat()) return repeat(c, p, scope, pad);
+        call(c, p, scope, pad, false);
+        out.text += ";\n";
     }
 
-    void repeat(const DynBlock& b, int top) {
+    // A Repeat for each: a repeat template in the handler's body (LangUMS puts its actions in once for each item).
+    void repeat(const DynCall& r, const DynPath& at, const Scope& outer, const std::string& pad) {
         const size_t start = out.text.size();
-        const DynPath at{top, -1, 0, -1};
-        Scope scope;
+        Scope scope = outer;
         std::vector<std::string> names, lists;
+        std::set<std::string> own;
         size_t count = 0;
         bool sized = false;
-        if (b.lists.empty()) issue(at, true, "A repeat needs a list");
-        for (size_t i = 0; i < b.lists.size(); ++i) {
-            const DynList& l = b.lists[i];
-            const DynPath lp{top, -1, 3, int(i)};
-            if (!dynamicNameOk(l.name)) issue(lp, true, "\"" + l.name + "\" cannot be a name: use letters, digits and _, not a word of LangUMS");
-            else if (scope.names.count(l.name)) issue(lp, true, "Two lists have the name \"" + l.name + "\"");
-            scope.names[l.name] = l.type;
+        if (r.lists.empty()) issue(at, true, "A repeat needs a list");
+        const auto name = [&](const std::string& n, const DynPath& p, DynType t) {
+            if (!dynamicNameOk(n)) issue(p, true, "\"" + n + "\" cannot be a name: use letters, digits and _, not a word of LangUMS");
+            else if (outer.names.count(n)) issue(p, true, "\"" + n + "\" is a name of a repeat around this one");
+            else if (own.count(n)) issue(p, true, "Two names of the repeat are \"" + n + "\"");
+            own.insert(n);
+            scope.names[n] = t;
+        };
+        for (size_t i = 0; i < r.lists.size(); ++i) {
+            const DynList& l = r.lists[i];
+            const DynPath lp{at.top, 3, at.rows, int(i)};
+            name(l.name, lp, l.type);
             const std::vector<std::string> values = dynamicListValues(l);
             if (values.empty()) issue(lp, true, "The list is empty");
             if (sized && values.size() != count) issue(lp, true, "The lists have different lengths (" + std::to_string(count) + " and " + std::to_string(values.size()) + ")");
@@ -668,28 +751,74 @@ struct Generator {
             names.push_back(l.name);
             lists.push_back("(" + text + ")");
         }
-        if (!b.index.empty()) {
-            if (!dynamicNameOk(b.index)) issue(at, true, "\"" + b.index + "\" cannot be a name: use letters, digits and _, not a word of LangUMS");
-            else if (scope.names.count(b.index)) issue(at, true, "The index has the name of a list");
-            scope.names[b.index] = DynType::Number;
-            names.push_back(b.index);
+        if (!r.index.empty()) {
+            name(r.index, at, DynType::Number);
+            names.push_back(r.index);
             lists.push_back("(1.." + std::to_string(std::max<size_t>(count, 1)) + ")");
         }
-        out.text += "for <";
+        out.text += pad + "for <";
         for (size_t i = 0; i < names.size(); ++i) out.text += (i ? ", " : "") + names[i];
         out.text += "> in ";
         for (size_t i = 0; i < lists.size(); ++i) {
             if (i) out.text += ", ";
             const size_t ls = out.text.size();
             out.text += lists[i];
-            if (i < b.lists.size()) out.spans.push_back({{top, -1, 3, int(i)}, ls, out.text.size()});
+            if (i < r.lists.size()) out.spans.push_back({{at.top, 3, at.rows, int(i)}, ls, out.text.size()});
         }
         out.text += " {\n";
-        if (b.children.empty()) issue(at, true, "A repeat needs a trigger inside it");
-        for (size_t i = 0; i < b.children.size(); ++i) {
-            if (i) out.text += "\n";
-            trigger(b.children[i], {top, int(i), 0, -1}, scope, "  ");
+        if (at.rows.size() > size_t(kMaxDepth)) issue(at, true, "A repeat can be in at most " + std::to_string(kMaxDepth) + " repeats");
+        const size_t before = copies;
+        copies = std::min(kMaxCopies + 1, copies * std::max<size_t>(count, 1));
+        if (copies > kMaxCopies && before <= kMaxCopies)
+            issue(at, true, "The repeats make more than " + std::to_string(kMaxCopies) + " copies of an action");
+        for (size_t i = 0; i < r.actions.size(); ++i) {
+            std::vector<int> rows = at.rows;
+            rows.push_back(int(i));
+            action(r.actions[i], {at.top, 2, rows, -1}, scope, pad + "  ");
         }
+        copies = before;
+        out.text += pad + "}\n";
+        out.spans.push_back({at, start, out.text.size()});
+    }
+
+    void trigger(const DynBlock& b, int top) {
+        const DynPath at{top, 0, {}, -1};
+        const size_t start = out.text.size();
+        if (!b.name.empty()) out.text += "// " + oneLine(b.name) + "\n";
+        if (!b.comment.empty()) {
+            size_t from = 0;
+            while (from <= b.comment.size()) {
+                const size_t nl = b.comment.find('\n', from);
+                std::string line = b.comment.substr(from, nl == std::string::npos ? std::string::npos : nl - from);
+                if (!line.empty() && line.back() == '\r') line.pop_back();
+                out.text += "// " + line + "\n";
+                if (nl == std::string::npos) break;
+                from = nl + 1;
+            }
+        }
+        if (b.conditions.empty()) issue(at, true, "A trigger needs a condition");
+        if (b.conditions.size() > 16) issue(at, true, "A trigger has at most 16 conditions");
+        for (size_t i = 0; i < b.conditions.size(); ++i) {
+            if (i) out.text += ",\n";
+            call(b.conditions[i], {top, 1, {int(i)}, -1}, {}, "", true);
+        }
+        if (b.conditions.empty()) out.text += "elapsed_time(AtLeast, 0)";
+        out.text += " => {\n";
+        if (b.preserve) out.text += "  preserve();\n";
+        if (!b.players.empty()) {
+            std::string list;
+            std::set<std::string> seen;
+            for (const std::string& pl : b.players) {
+                const bool known = std::any_of(dynamicOwners().begin(), dynamicOwners().end(), [&](const DynChoice& c) { return pl == c.value; });
+                if (!known) {
+                    issue(at, true, "\"" + pl + "\" cannot run a trigger: select Player 1 to Player 8, all players or a force");
+                    continue;
+                }
+                if (seen.insert(pl).second) list += (list.empty() ? "" : ", ") + pl;
+            }
+            if (!list.empty()) out.text += "  players(" + list + ");\n";
+        }
+        for (size_t i = 0; i < b.actions.size(); ++i) action(b.actions[i], {top, 2, {int(i)}, -1}, {}, "  ");
         out.text += "}\n";
         out.spans.push_back({at, start, out.text.size()});
     }
@@ -721,13 +850,13 @@ DynText generateDynamicText(const DynProgram& p, const Chk& chk) {
         const DynBlock& b = p.blocks[i];
         g.out.text += "\n";
         switch (b.kind) {
-            case DynBlock::Kind::Trigger: g.trigger(b, {int(i), -1, 0, -1}, {}, ""); break;
-            case DynBlock::Kind::Repeat: g.repeat(b, int(i)); break;
+            case DynBlock::Kind::Trigger: g.trigger(b, int(i)); break;
             case DynBlock::Kind::Code: {
                 const size_t start = g.out.text.size();
+                if (!b.name.empty()) g.out.text += "// " + oneLine(b.name) + "\n";
                 g.out.text += b.code;
                 if (!b.code.empty() && b.code.back() != '\n') g.out.text += "\n";
-                g.out.spans.push_back({{int(i), -1, 0, -1}, start, g.out.text.size()});
+                g.out.spans.push_back({{int(i), 0, {}, -1}, start, g.out.text.size()});
                 break;
             }
         }
@@ -758,7 +887,7 @@ DynBuild buildDynamicProgram(Chk& map, const DynProgram& p, const DynamicTrigger
     if (!compileDynamicTriggers(work, b.text.text, nullptr, options, b.result, b.error)) {
         DynPath at;
         if (b.error.line > 0) at = dynamicPathAt(b.text.spans, dynamicTextIndex(b.text.text, b.error.line, b.error.column));
-        if (at.top < 0 && !p.blocks.empty()) at = {0, -1, 0, -1};  // (no place: the first block shows it)
+        if (at.top < 0 && !p.blocks.empty()) at = {0, 0, {}, -1};  // (no place: the first block shows it)
         b.issues.push_back({at, true, b.error.message});
         return b;
     }

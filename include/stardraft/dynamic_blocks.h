@@ -8,15 +8,18 @@
 // the generated triggers from the map when it opens it, and builds them again on each save (Editor::save).
 //
 // A program is a list of blocks:
-//  - Trigger: conditions and actions (a LangUMS event handler, `conditions => { actions }`). It runs once, as a classic
-//    trigger does; "Run again" (preserve) gives it Preserve trigger.
-//  - Repeat for each: one or more lists of the same length (players, locations, unit types, numbers with ranges, texts)
-//    and the triggers inside it; each list has a name (the item), and the index (from 1) has a name too. A value of a
-//    trigger inside can be an item, and a number can be an expression with them (20 + 5 * N). It is a repeat template.
+//  - Trigger: its name, the players that run it, conditions and actions (a LangUMS event handler,
+//    `conditions => { actions }`). It runs once, as a classic trigger does; "Run again" (preserve) gives it Preserve
+//    trigger. An action can be a Repeat for each: one or more lists of the same length (players, locations, unit
+//    types, numbers with ranges, texts) and the actions inside it; each list has a name (the item), and the index (from
+//    1) has a name too. A value of an action inside it can be an item, and a number can be an expression with them
+//    (20 + 5 * N). A repeat can hold repeats. The text has it as a repeat template in the handler's body; the build
+//    puts its actions into the trigger once for each item.
 //  - LangUMS code: text as it is, for what the blocks do not have.
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "stardraft/chk.h"
@@ -80,16 +83,7 @@ struct DynValue {
     friend bool operator==(const DynValue&, const DynValue&) = default;
 };
 
-struct DynCall {
-    std::string id;
-    std::vector<DynValue> args;  // in the order of the definition's params (a call of an unknown id keeps `raw`)
-    std::string raw;             // an unknown block from a newer StarDraft: its JSON, kept as it was
-    friend bool operator==(const DynCall&, const DynCall&) = default;
-};
-// A call with the definition's default values.
-DynCall dynamicNewCall(const DynDef& def);
-
-// A list of a Repeat for each block.
+// A list of a Repeat for each.
 struct DynList {
     std::string name;            // the item's name (an identifier)
     DynType type = DynType::Player;  // Player, Location, Unit, Number or Text
@@ -97,15 +91,36 @@ struct DynList {
     friend bool operator==(const DynList&, const DynList&) = default;
 };
 
+// The id of a Repeat for each action.
+inline constexpr const char* kDynRepeatId = "act.repeat";
+
+struct DynCall {
+    std::string id;
+    std::vector<DynValue> args;  // in the order of the definition's params (a call of an unknown id keeps `raw`)
+    std::string raw;             // an unknown block from a newer StarDraft: its JSON, kept as it was
+    // A Repeat for each (id kDynRepeatId): its lists, its index's name (from 1; empty: none) and its actions.
+    std::vector<DynList> lists;
+    std::string index;
+    std::vector<DynCall> actions;
+    bool repeat() const { return id == kDynRepeatId; }
+    friend bool operator==(const DynCall&, const DynCall&) = default;
+};
+// A call with the definition's default values.
+DynCall dynamicNewCall(const DynDef& def);
+// A new Repeat for each: P in Player 1 to Player 8, the index N.
+DynCall dynamicNewRepeat();
+
+// The players that can run a trigger (its owners): Player 1 to Player 8, all players, the forces.
+const std::vector<DynChoice>& dynamicOwners();
+
 struct DynBlock {
-    enum class Kind { Trigger, Repeat, Code };
+    enum class Kind { Trigger, Code };
     Kind kind = Kind::Trigger;
-    std::string comment;                     // a trigger's comment (a // line in the text)
+    std::string name;                        // the name in the list (a // line in the text)
+    std::string comment;                     // a trigger's comment (// lines in the text)
     bool preserve = false;                   // Trigger: runs again each time its conditions are true
+    std::vector<std::string> players;        // Trigger: the players that run it (dynamicOwners); empty: automatic
     std::vector<DynCall> conditions, actions;  // Trigger
-    std::vector<DynList> lists;              // Repeat
-    std::string index = "N";                 // Repeat: the index's name (from 1); empty: none
-    std::vector<DynBlock> children;          // Repeat: its triggers
     std::string code;                        // Code: LangUMS text
     friend bool operator==(const DynBlock&, const DynBlock&) = default;
 };
@@ -115,19 +130,29 @@ struct DynProgram {
     friend bool operator==(const DynProgram&, const DynProgram&) = default;
 };
 
-// The file (JSON, version 1). Values by name; a missing value takes its default (TRG-41). False: not a blocks file
-// (or a newer version): `error` says why, and the caller must not save over it.
+// The file (JSON, version 2). Values by name; a missing value takes its default (TRG-41). Version 1 (repeats of
+// triggers) is read as triggers with a repeat around their actions. False: not a blocks file (or a newer version):
+// `error` says why, and the caller must not save over it.
 std::string dynamicProgramJson(const DynProgram& p);
 bool parseDynamicProgram(const std::string& json, DynProgram& out, std::string& error);
 
-// Where a block is: the top block, the trigger in a Repeat (-1: the top block itself), then the part (0 the block,
-// 1 a condition, 2 an action, 3 a list) and the row (-1: none).
+// Where a block is: the top block, then the part (0 the block, 1 a condition, 2 an action, 3 a list of a repeat).
+// `rows`: a condition's place ({row}); an action's place from the trigger's actions in ({2, 0}: the first action in the
+// repeat that is the trigger's third action); a list's repeat. `list`: the list of the repeat (part 3).
 struct DynPath {
-    int top = -1, child = -1, part = 0, row = -1;
+    int top = -1, part = 0;
+    std::vector<int> rows;
+    int list = -1;
     friend bool operator==(const DynPath&, const DynPath&) = default;
-    // The trigger that holds the place (part 0, row -1).
-    DynPath block() const { return {top, child, 0, -1}; }
+    // The trigger that holds the place (part 0).
+    DynPath block() const { return {top, 0, {}, -1}; }
 };
+
+// The action at `rows` of a trigger (nullptr: none), and the list of actions that holds it.
+DynCall* dynamicActionAt(DynBlock& b, const std::vector<int>& rows);
+std::vector<DynCall>* dynamicActionList(DynBlock& b, const std::vector<int>& rows);
+// The names of the repeats around the action at `rows` (lists and indexes), with their kinds, outer first.
+std::vector<std::pair<std::string, DynType>> dynamicNamesAt(const DynBlock& b, const std::vector<int>& rows);
 
 struct DynIssue {
     DynPath path;

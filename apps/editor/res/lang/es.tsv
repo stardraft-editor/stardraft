@@ -4286,3 +4286,20 @@ place tiles as they are, with no terrain correction.	coloca los tiles tal cual, 
 place your custom terrain, tiles that you saved from a map.	coloca tu terreno personalizado, tiles que guardaste de un mapa.
 place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	coloca los tiles del interior de un terreno, sin bordes, en rectángulos de 2 x 1 tiles.
 Next choice	Siguiente opción
+Delete list	Eliminar la lista
+Duplicated the action	Acción duplicada
+Duplicated the block	Bloque duplicado
+Duplicated the condition	Condición duplicada
+Force 3	Fuerza 3
+Force 4	Fuerza 4
+Hide the LangUMS text	Ocultar el texto LangUMS
+Show the LangUMS text	Mostrar el texto LangUMS
+Rename (F2)	Cambiar nombre (F2)
+Renamed the block	Bloque renombrado
+Set the players	Jugadores establecidos
+The classic triggers that a save puts into the map (read-only)	Los disparadores clásicos que un guardado pone en el mapa (solo lectura)
+The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.	Los jugadores que ejecutan el disparador. Automático: el jugador de sus condiciones o acciones; si no, Jugador 8.
+The text that StarDraft makes from the blocks (read-only)	El texto que StarDraft hace con los bloques (solo lectura)
+in	en
+index	índice
+to	a

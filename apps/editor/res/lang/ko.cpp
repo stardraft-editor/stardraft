@@ -4312,6 +4312,23 @@ constexpr UiText kRows[] = {
     {L"place your custom terrain, tiles that you saved from a map.", L"\uB9F5\uC5D0\uC11C \uC800\uC7A5\uD55C \uD0C0\uC77C\uC778 \uC0AC\uC6A9\uC790 \uC9C0\uC815 \uC9C0\uD615\uC744 \uBC30\uCE58\uD569\uB2C8\uB2E4."},
     {L"place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.", L"\uC9C0\uD615 \uC548\uCABD\uC758 \uD0C0\uC77C\uC744 \uAC00\uC7A5\uC790\uB9AC \uC5C6\uC774 2 x 1 \uD0C0\uC77C \uC0AC\uAC01\uD615 \uB2E8\uC704\uB85C \uBC30\uCE58\uD569\uB2C8\uB2E4."},
     {L"Next choice", L"\uB2E4\uC74C \uC120\uD0DD"},
+    {L"Delete list", L"\uBAA9\uB85D \uC0AD\uC81C"},
+    {L"Duplicated the action", L"\uB3D9\uC791\uC744 \uBCF5\uC81C\uD568"},
+    {L"Duplicated the block", L"\uBE14\uB85D\uC744 \uBCF5\uC81C\uD568"},
+    {L"Duplicated the condition", L"\uC870\uAC74\uC744 \uBCF5\uC81C\uD568"},
+    {L"Force 3", L"\uD3EC\uC2A4 3"},
+    {L"Force 4", L"\uD3EC\uC2A4 4"},
+    {L"Hide the LangUMS text", L"LangUMS \uD14D\uC2A4\uD2B8 \uC228\uAE30\uAE30"},
+    {L"Show the LangUMS text", L"LangUMS \uD14D\uC2A4\uD2B8 \uBCF4\uAE30"},
+    {L"Rename (F2)", L"\uC774\uB984 \uBC14\uAFB8\uAE30 (F2)"},
+    {L"Renamed the block", L"\uBE14\uB85D \uC774\uB984\uC744 \uBC14\uAFC8"},
+    {L"Set the players", L"\uD50C\uB808\uC774\uC5B4\uB97C \uC124\uC815\uD568"},
+    {L"The classic triggers that a save puts into the map (read-only)", L"\uC800\uC7A5\uD560 \uB54C \uB9F5\uC5D0 \uB4E4\uC5B4\uAC00\uB294 \uD074\uB798\uC2DD \uD2B8\uB9AC\uAC70 (\uC77D\uAE30 \uC804\uC6A9)"},
+    {L"The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.", L"\uD2B8\uB9AC\uAC70\uB97C \uC2E4\uD589\uD558\uB294 \uD50C\uB808\uC774\uC5B4. \uC790\uB3D9: \uC870\uAC74\uC774\uB098 \uB3D9\uC791\uC758 \uD50C\uB808\uC774\uC5B4, \uC5C6\uC73C\uBA74 \uD50C\uB808\uC774\uC5B4 8."},
+    {L"The text that StarDraft makes from the blocks (read-only)", L"StarDraft\uAC00 \uBE14\uB85D\uC73C\uB85C \uB9CC\uB4DC\uB294 \uD14D\uC2A4\uD2B8 (\uC77D\uAE30 \uC804\uC6A9)"},
+    {L"in", L"\uBAA9\uB85D"},
+    {L"index", L"\uC778\uB371\uC2A4"},
+    {L"to", L"~"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

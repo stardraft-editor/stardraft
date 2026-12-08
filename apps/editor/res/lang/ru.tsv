@@ -4287,3 +4287,20 @@ place tiles as they are, with no terrain correction.	ставит тайлы к�
 place your custom terrain, tiles that you saved from a map.	ставит ваш собственный рельеф, тайлы, сохранённые из карты.
 place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	ставит тайлы внутренней части местности, без краёв, прямоугольниками 2 x 1 тайла.
 Next choice	Следующий вариант
+Delete list	Удалить список
+Duplicated the action	Действие продублировано
+Duplicated the block	Блок продублирован
+Duplicated the condition	Условие продублировано
+Force 3	Группа 3
+Force 4	Группа 4
+Hide the LangUMS text	Скрыть текст LangUMS
+Show the LangUMS text	Показать текст LangUMS
+Rename (F2)	Переименовать (F2)
+Renamed the block	Блок переименован
+Set the players	Игроки заданы
+The classic triggers that a save puts into the map (read-only)	Классические триггеры, которые сохранение записывает в карту (только чтение)
+The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.	Игроки, которые выполняют триггер. Автоматически: игрок его условий или действий, иначе Игрок 8.
+The text that StarDraft makes from the blocks (read-only)	Текст, который StarDraft делает из блоков (только чтение)
+in	в
+index	индекс
+to	до
