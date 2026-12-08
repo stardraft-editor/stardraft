@@ -150,13 +150,13 @@ void forEachCall(std::vector<DynCall>& list, const std::function<void(DynCall&)>
 }
 
 // Renames a name in some actions (whole words in values, the names of variables): through a program of one block.
-void renameIn(std::vector<DynCall>& actions, const std::string& from, const std::string& to) {
+void renameIn(std::vector<DynCall>& actions, const std::string& from, const std::string& to, const DynProgram& program) {
     DynProgram tmp;
     DynBlock b;
     b.kind = DynBlock::Kind::Main;
     b.actions = std::move(actions);
     tmp.blocks.push_back(std::move(b));
-    dynamicRename(tmp, from, to);
+    dynamicRename(tmp, from, to, &program);
     actions = std::move(tmp.blocks[0].actions);
 }
 
@@ -997,7 +997,7 @@ private:
         c->name = n;
         std::vector<DynCall> after(std::make_move_iterator(list->begin() + p.rows.back() + 1), std::make_move_iterator(list->end()));
         list->erase(list->begin() + p.rows.back() + 1, list->end());
-        renameIn(after, old, n);
+        renameIn(after, old, n, prog_);
         for (DynCall& x : after) list->push_back(std::move(x));
         commit(tr(L"Renamed the variable"));
     }
@@ -1079,9 +1079,9 @@ private:
     void addTriggerRepeat(int top) {
         DynBlock* b = trigger({top, 0, {}, -1});
         if (!b || b->each.repeat()) return;
+        const std::vector<DynName> names = dynamicNamesAt(prog_, top, 1, {});  // (before its own names)
         b->each = dynamicNewRepeat();
         b->each.index.clear();
-        const std::vector<DynName> names = dynamicNamesAt(prog_, top, 1, {});
         for (int k = 2; std::any_of(names.begin(), names.end(), [&](const DynName& n) { return n.name == b->each.lists[0].name; }); ++k)
             b->each.lists[0].name = "P" + std::to_string(k);
         commit(tr(L"The trigger repeats for each item"));
@@ -1121,14 +1121,14 @@ private:
         if (p.part == 3 && p.rows.empty() && b) {
             DynProgram tmp;
             tmp.blocks.push_back(*b);
-            dynamicRename(tmp, from, to);
+            dynamicRename(tmp, from, to, &prog_);
             b->conditions = std::move(tmp.blocks[0].conditions);
             b->actions = std::move(tmp.blocks[0].actions);
             for (std::string& pl : b->players)
                 if (pl == from) pl = to;
             return;
         }
-        renameIn(r.actions, from, to);
+        renameIn(r.actions, from, to, prog_);
     }
     void editItems(const DynPath& p, draw::Point at) {
         DynCall* r = callAt(p);
@@ -1253,7 +1253,7 @@ private:
                 const std::string n = narrow(out);
                 if (!dynamicNameOk(n)) return setMessage(tr(L"Could not set the name: use letters, digits and _, not a word of LangUMS"));
                 if (n == f->params[size_t(i)].name) return;
-                renameIn(f->actions, f->params[size_t(i)].name, n);
+                renameIn(f->actions, f->params[size_t(i)].name, n, prog_);
                 f->params[size_t(i)].name = n;
                 return commit(tr(L"Renamed the parameter"));
             }

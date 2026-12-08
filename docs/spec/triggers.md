@@ -399,12 +399,13 @@ Users:
   If, While and Repeat for each hold actions; an action is dragged into them and out of them; they fold.
 - TRG-143: A value can use the names of its place: the constants, the global variables, the function's parameters,
   the local variables before it in its list and the lists around it, and the items and indexes of the repeats around
-  it. A number of a condition, of Wait, of a talking portrait, of a leaderboard's goal, of Modify units' percent, of a
-  repeat's list and of a template parameter takes only the names that are known when the map is built (constants,
+  it. A number of a condition, of Wait, of a talking portrait, of a leaderboard's goal, of Modify units' percent and of a template
+  parameter takes only the names that are known when the map is built (constants,
   repeat items and indexes, template parameters); a number of the other actions also takes variables, `random()`
   and the program's functions. If's and While's conditions, a variable's value and Return's value also take `<`, `<=`,
-  `==`, `!=`, `>=`, `>`, `&&`, `||`, `!` and `is_present(players)`. A value that does not fit is refused with the
-  reason; in the file, it is an issue on its block.
+  `==`, `!=`, `>=`, `>`, `&&`, `||`, `!` and `is_present(players)`. A repeat's list of numbers takes numbers and
+  ranges only. A value that does not fit is refused with the reason; in the file, it is an issue on its block. A
+  function that runs itself (also through another function) is an error on it, and nothing builds.
 - TRG-144: A trigger can have a repeat of its own (Repeat for each next to Run again): a repeat template around the
   handler, one trigger for each item, with its lists and index as in TRG-125. Its conditions, actions and players can
   use its items (`players(P)`).

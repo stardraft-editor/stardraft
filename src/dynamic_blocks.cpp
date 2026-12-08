@@ -885,6 +885,7 @@ struct ValueCheck {
             ++i;
             return unary();
         }
+        if (i + 1 < s.size() && s[i] == '-' && std::isdigit(static_cast<unsigned char>(s[i + 1]))) ++i;  // (a negative number)
         return primary();
     }
     std::string ident() {
@@ -1068,17 +1069,23 @@ std::string dynamicValueProblem(const std::string& expr, const std::vector<DynNa
 
 namespace {
 
-int renameIn(std::vector<DynCall>& list, const std::string& from, const std::string& to);
+int renameIn(std::vector<DynCall>& list, const std::string& from, const std::string& to, const DynProgram* fns);
 
-int renameCall(DynCall& c, const std::string& from, const std::string& to) {
+int renameCall(DynCall& c, const std::string& from, const std::string& to, const DynProgram* fns) {
     int n = 0;
+    // (Run a function: the kinds of its values from the function's parameters; a text is not renamed in)
+    const DynBlock* f = nullptr;
+    if (c.id == kDynCallId && fns)
+        for (const DynBlock& b : fns->blocks)
+            if (b.kind == DynBlock::Kind::Function && b.name == c.name) f = &b;
     if (c.name == from) c.name = to, ++n;
     else if (c.id == kDynSetId) n += renameWords(c.name, from, to);
     n += renameWords(c.expr, from, to);
     const DynDef* d = dynamicDef(c.id);
     for (size_t i = 0; i < c.args.size(); ++i) {
         DynValue& v = c.args[i];
-        const DynType t = d && i < d->params.size() ? d->params[i].type : DynType::Number;
+        DynType t = d && i < d->params.size() ? d->params[i].type : DynType::Number;
+        if (f && i < f->params.size() && !f->params[i].variable) t = f->params[i].type;
         if (v.var) {
             if (v.v == from) v.v = to, ++n;
         } else if (t == DynType::Number) {
@@ -1090,24 +1097,25 @@ int renameCall(DynCall& c, const std::string& from, const std::string& to) {
     for (DynList& l : c.lists)
         for (std::string& it : l.items)
             if (l.type == DynType::Number) n += renameWords(it, from, to);
-    return n + renameIn(c.actions, from, to) + renameIn(c.alt, from, to);
+    return n + renameIn(c.actions, from, to, fns) + renameIn(c.alt, from, to, fns);
 }
 
-int renameIn(std::vector<DynCall>& list, const std::string& from, const std::string& to) {
+int renameIn(std::vector<DynCall>& list, const std::string& from, const std::string& to, const DynProgram* fns) {
     int n = 0;
-    for (DynCall& c : list) n += renameCall(c, from, to);
+    for (DynCall& c : list) n += renameCall(c, from, to, fns);
     return n;
 }
 
 }  // namespace
 
-int dynamicRename(DynProgram& p, const std::string& from, const std::string& to) {
+int dynamicRename(DynProgram& p, const std::string& from, const std::string& to, const DynProgram* functions) {
     if (from.empty() || from == to) return 0;
+    const DynProgram* fns = functions ? functions : &p;
     int n = 0;
     for (DynBlock& b : p.blocks) {
         if (b.definition() && b.name == from) b.name = to;
         if (b.kind == DynBlock::Kind::Global || b.kind == DynBlock::Kind::Constant) n += renameWords(b.value, from, to);
-        n += renameIn(b.conditions, from, to) + renameIn(b.actions, from, to);
+        n += renameIn(b.conditions, from, to, fns) + renameIn(b.actions, from, to, fns);
     }
     return n;
 }
@@ -1472,9 +1480,13 @@ struct Generator {
         comment(b);
         Scope scope = programScope(top);
         std::string pad;
+        const size_t before = copies;
         if (b.each.repeat()) {
             const Scope outer = scope;
-            repeatHead(b.each, {top, 3, {}, -1}, at, scope, outer, "");
+            const size_t count = repeatHead(b.each, {top, 3, {}, -1}, at, scope, outer, "");
+            copies = std::min(kMaxCopies + 1, std::max<size_t>(count, 1));
+            if (copies > kMaxCopies) issue(at, true, "The repeats make more than " + std::to_string(kMaxCopies) + " copies of an action");
+            ++depth;
             pad = "  ";
         }
         if (b.conditions.empty()) issue(at, true, "A trigger needs a condition");
@@ -1501,6 +1513,8 @@ struct Generator {
             if (!list.empty()) out.text += pad + "  players(" + list + ");\n";
         }
         list(b.actions, top, {}, scope, pad + "  ");
+        if (b.each.repeat()) --depth;
+        copies = before;
         out.text += pad + "}\n";
         if (b.each.repeat()) out.text += "}\n";
         out.spans.push_back({at, start, out.text.size()});
@@ -1612,8 +1626,60 @@ bool codeHasMain(const DynBlock& b) {
 
 }  // namespace
 
+namespace {
+
+// The functions that a list of actions runs (Run a function, and calls in values).
+void callsOf(const std::vector<DynCall>& list, const std::set<std::string>& names, std::set<std::string>& out) {
+    const auto inText = [&](const std::string& e) {
+        for (size_t i = 0; i < e.size();) {
+            if (identStart(e[i]) && (i == 0 || !identChar(e[i - 1]))) {
+                size_t j = i;
+                while (j < e.size() && identChar(e[j])) ++j;
+                size_t k = j;
+                while (k < e.size() && std::isspace(static_cast<unsigned char>(e[k]))) ++k;
+                if (k < e.size() && e[k] == '(' && names.count(e.substr(i, j - i))) out.insert(e.substr(i, j - i));
+                i = j;
+            } else {
+                ++i;
+            }
+        }
+    };
+    for (const DynCall& c : list) {
+        if (c.id == kDynCallId) out.insert(c.name);
+        inText(c.expr);
+        for (const DynValue& v : c.args)
+            if (!v.var) inText(v.v);
+        callsOf(c.actions, names, out);
+        callsOf(c.alt, names, out);
+    }
+}
+
+// An error on each function that runs itself (also through other functions).
+void functionCycles(const DynProgram& p, std::vector<DynIssue>& issues) {
+    std::set<std::string> names;
+    std::map<std::string, int> top;
+    for (size_t i = 0; i < p.blocks.size(); ++i)
+        if (p.blocks[i].kind == DynBlock::Kind::Function) names.insert(p.blocks[i].name), top[p.blocks[i].name] = int(i);
+    std::map<std::string, std::set<std::string>> calls;
+    for (const auto& [n, i] : top) callsOf(p.blocks[size_t(i)].actions, names, calls[n]);
+    for (const auto& [n, i] : top) {
+        std::set<std::string> seen;
+        std::vector<std::string> stack(calls[n].begin(), calls[n].end());
+        while (!stack.empty()) {
+            const std::string f = stack.back();
+            stack.pop_back();
+            if (!seen.insert(f).second) continue;
+            for (const std::string& g : calls[f]) stack.push_back(g);
+        }
+        if (seen.count(n)) issues.push_back({{i, 0, {}, -1}, true, "The function runs itself (also through another function): LangUMS cannot build that"});
+    }
+}
+
+}  // namespace
+
 DynText generateDynamicText(const DynProgram& p, const Chk& chk) {
     Generator g(p, chk);
+    functionCycles(p, g.out.issues);
     g.out.text = "// Dynamic triggers: StarDraft makes this text from the blocks (stardraft\\dynamic-triggers.json).\n"
                  "// Change the blocks, not this text.\n";
     // The definitions first (a constant before its uses), then the other blocks in their order.
@@ -2414,11 +2480,17 @@ struct Importer {
                 b.name = name;
                 if (is("<")) {
                     ++i;
-                    while (!is(">")) next();
+                    while (!is(">")) {
+                        if (peek().k == Tok::End) fail("a function's template parameters have no end");
+                        next();
+                    }
                     ++i;
                 }
                 expect("(");
-                while (!is(")")) next();
+                while (!is(")")) {
+                    if (peek().k == Tok::End) fail("a function's parameters have no end");
+                    next();
+                }
                 ++i;
                 b.params = functions[name].params;
                 for (const DynParam& p : b.params) scope[p.name] = p.variable ? DynType::Number : p.type;

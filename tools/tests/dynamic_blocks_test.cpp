@@ -687,6 +687,53 @@ static void languageTests() {
               mixed.blocks[1].code.find("// odd\nelapsed_time(AtLeast, 1) => { no_such(1); }") != std::string::npos &&
               mixed.blocks[2].kind == DynBlock::Kind::Global && mixed.blocks[2].value == "A",
           "import: a part with a call that the blocks do not have is a code block with its comment");
+    // A file that ends inside a function's head: a code block, and the import ends.
+    {
+        const DynProgram cut = dynamicImport("global g = 1;\nfn f(a, b", dmap);
+        const DynProgram cut2 = dynamicImport("fn f<T", dmap);
+        CHECK(cut.blocks.size() == 2 && cut.blocks[1].kind == DynBlock::Kind::Code && cut2.blocks.size() == 1 && cut2.blocks[0].kind == DynBlock::Kind::Code,
+              "import: a file that ends in a function's head is a code block");
+    }
+    // A negative number is a value.
+    {
+        const DynProgram neg = dynamicImport("fn main() {\n  var x = -1;\n  set_countdown(x + 5);\n}\n", dmap);
+        CHECK(neg.blocks.size() == 1 && !generateDynamicText(neg, dmap).hasErrors(), "import: a negative number is a value");
+    }
+    // A function that runs itself (through another one): an error on both, and no build.
+    {
+        DynProgram r;
+        DynBlock f = definition(DynBlock::Kind::Function, "f");
+        f.actions = {runBlock("g", {})};
+        DynBlock g2 = definition(DynBlock::Kind::Function, "g");
+        g2.actions = {varBlock("x", "f() + 1")};
+        r.blocks = {f, g2, trigger({call("cond.always", {})}, {runBlock("f", {})})};
+        const DynText rt = generateDynamicText(r, map);
+        int cycles = 0;
+        for (const DynIssue& i : rt.issues) cycles += i.error && i.message.find("runs itself") != std::string::npos;
+        Chk m = map;
+        CHECK(cycles == 2 && !buildDynamicProgram(m, r, {}).built, "language: a function that runs itself is an error, and nothing builds");
+    }
+    // A rename does not change a text value of Run a function.
+    {
+        DynProgram r;
+        DynBlock f = definition(DynBlock::Kind::Function, "say");
+        f.params = {{"Message", DynType::Text, false}};
+        f.actions = {call("act.print", {var("Message"), val("AllPlayers")})};
+        r.blocks = {definition(DynBlock::Kind::Constant, "x", "1"), f, trigger({call("cond.always", {})}, {runBlock("say", {val("Press x to start")})})};
+        dynamicRename(r, "x", "count");
+        CHECK(r.blocks[2].actions[0].args[0].v == "Press x to start" && r.blocks[0].name == "count", "language: a rename does not change a text");
+    }
+    // A trigger's own repeat counts in the copies of an action.
+    {
+        DynProgram big;
+        DynBlock t = trigger({call("cond.always", {})}, {repeat({{"Y", DynType::Number, {"1..100"}}}, "", {call("act.addres", {})})});
+        t.each.id = kDynRepeatId;
+        t.each.lists = {{"X", DynType::Number, {"1..100"}}};
+        big.blocks.push_back(t);
+        const DynText bt = generateDynamicText(big, map);
+        CHECK(bt.hasErrors() && std::any_of(bt.issues.begin(), bt.issues.end(), [](const DynIssue& i) { return i.message.find("4096") != std::string::npos; }),
+              "language: the trigger's own repeat counts in the 4096 copies");
+    }
     // The program's own #define of a short name does not change longer words (LangUMS's preprocessor, whole words).
     {
         Chk m = map;

@@ -290,7 +290,8 @@ std::string dynamicValueProblem(const std::string& expr, const std::vector<DynNa
                                 bool runtime, bool logic);
 // Renames a name in the whole program (whole words in expressions, values, Run a function, Set a variable, Unit
 // properties in Create units): a function, a global variable, a constant, unit properties. The count of uses changed.
-int dynamicRename(DynProgram& p, const std::string& from, const std::string& to);
+// `functions`: the program whose functions give the kinds of Run a function's values (nullptr: `p`).
+int dynamicRename(DynProgram& p, const std::string& from, const std::string& to, const DynProgram* functions = nullptr);
 
 // The fingerprint file's text with the CRC-32 of the source that it was built from ("source <crc>"), and that CRC.
 // `head`: the CRC-32 of the first generated trigger's record ("head <crc>"; 0: none), to find the block in TRIG fast.
