@@ -4069,3 +4069,6 @@ Show (read-only)	표시 (읽기 전용)
 Dynamic triggers	동적 트리거
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	맵을 저장했습니다. 동적 트리거에 오류가 있어 마지막으로 빌드된 트리거를 유지합니다.
 Saved the map with no dynamic triggers. The blocks have an error: 	동적 트리거 없이 맵을 저장했습니다. 블록 오류: 
+Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	맵을 저장했습니다. 동적 트리거는 이제 클래식 트리거입니다. 프로젝트의 맵에는 동적 트리거가 없습니다.
+Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	새 동적 트리거 없이 맵을 저장했습니다. 마지막으로 생성된 트리거가 다시 맵에 있습니다.
+The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	마지막으로 생성된 트리거가 다시 맵에 있어, 저장해도 블록을 빌드하지 않습니다. 다시 실행하거나 클래식 트리거 페이지에서 삭제하세요.

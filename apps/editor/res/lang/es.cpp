@@ -4040,6 +4040,9 @@ constexpr UiText kRows[] = {
     {L"Dynamic triggers", L"Disparadores din\u00E1micos"},
     {L"Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.", L"Mapa guardado. Los disparadores din\u00E1micos tienen un error: el mapa mantiene los \u00FAltimos disparadores compilados."},
     {L"Saved the map with no dynamic triggers. The blocks have an error: ", L"Mapa guardado sin disparadores din\u00E1micos. Los bloques tienen un error: "},
+    {L"Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.", L"Mapa guardado. Sus disparadores din\u00E1micos son ahora disparadores cl\u00E1sicos: el mapa de un proyecto no tiene disparadores din\u00E1micos."},
+    {L"Saved the map with no new dynamic triggers. The last generated triggers are in the map again.", L"Mapa guardado sin nuevos disparadores din\u00E1micos. Los \u00FAltimos disparadores generados est\u00E1n de nuevo en el mapa."},
+    {L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.", L"Los \u00FAltimos disparadores generados est\u00E1n de nuevo en el mapa y al guardar no se compilan los bloques. Rehaz, o elim\u00EDnalos en la p\u00E1gina Disparadores cl\u00E1sicos."},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

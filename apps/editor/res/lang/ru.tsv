@@ -4041,3 +4041,6 @@ Show (read-only)	Показать (только чтение)
 Dynamic triggers	Динамические триггеры
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Карта сохранена. В динамических триггерах ошибка: в карте остались последние собранные триггеры.
 Saved the map with no dynamic triggers. The blocks have an error: 	Карта сохранена без динамических триггеров. В блоках ошибка: 
+Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	Карта сохранена. Её динамические триггеры теперь классические: в карте проекта нет динамических триггеров.
+Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Карта сохранена без новых динамических триггеров. Последние созданные триггеры снова в карте.
+The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Последние созданные триггеры снова в карте, и сохранение не собирает блоки. Повторите действие или удалите их на странице «Классические триггеры».

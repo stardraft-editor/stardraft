@@ -343,6 +343,27 @@ Bytes Editor::savedChk() const {
 
 bool Editor::save(const std::filesystem::path& path, std::string& error) {
     if (isProtectedMap()) return error = "The map is protected: StarDraft does not save it", false;
+    finishFiles();
+    // An EUD project's map has no dynamic triggers (TRG-112). A map that becomes one now (a project made from the open
+    // map) keeps the generated triggers that the open took out: they go into the map as classic triggers (one undo
+    // step), built once more from the blocks or the last text that built. When they do not build, the save is refused.
+    const bool dynamicFiles = archiveFile(kDynamicBlocksFile) || archiveFile(kDynamicTriggersSourceFile) || archiveFile(kDynamicTriggersFile);
+    bool madeClassic = false;
+    if (dynamicFiles && dynamicBuilds() && dynamicTriggersEudProjectMap(path)) {
+        Bytes r = chk_.serialize();
+        std::vector<ArchiveFile> tmp = files_;
+        DynamicState s = dyn_;
+        dynamicSave(r, files_, tmp, true, false, s);
+        if (!s.built && !s.inMap && !s.error.empty())
+            return error = "The dynamic triggers could not be kept as classic triggers in the project's map: " + s.error, false;
+        if (s.built) {
+            beginEdit();
+            chk_ = Chk::parse(r);
+            reload();
+            commit(false);
+            madeClassic = true;
+        }
+    }
     Bytes raw = savedChk();
     const Bytes slots = gameSlots();
     bool archive = lower(path.extension().string()) != ".chk";
@@ -359,11 +380,13 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
     // The dynamic triggers: built after the classic triggers; the text and the fingerprint into the map's files. Not into
     // an EUD project's map (TRG-112), also when the map becomes one now (a project made from the open map).
     DynamicState state = dyn_;
-    const bool dynamic = archiveFile(kDynamicBlocksFile) || archiveFile(kDynamicTriggersSourceFile) || archiveFile(kDynamicTriggersFile);
+    state.saved = state.built = state.usedLast = state.inMap = false, state.triggers = 0, state.error.clear();
+    state.madeClassic = madeClassic;
+    const bool dynamic = dynamicFiles;
     std::vector<ArchiveFile> files;
     if (dynamic) {
         files = files_;  // (a copy only then: a map's sounds can be large)
-        if (dynamicTriggersEudProjectMap(path)) state.eudProject = true, state.saved = true, state.built = false;
+        if (madeClassic || dynamicTriggersEudProjectMap(path)) state.eudProject = true, state.saved = true;
         else dynamicSave(raw, files_, files, archive, false, state);
     }
     if (archive) {
@@ -5422,11 +5445,29 @@ bool Editor::dynamicBuildAgain() {
         chk_ = std::move(work);
         reload();
         commit(false);
-    } else if ((dyn_.stale || dyn_.noSource) && fingerprint && classicTriggers().triggers.size() > out.first) {
-        return false;  // (the triggers after the classic ones are still there: a build would add a second copy)
+    } else if ((dyn_.stale || dyn_.noSource) && (!fingerprint || dynamicTriggersInMap())) {
+        // (the generated triggers are still in the map: a build would add a second copy; a fingerprint that does not
+        // read cannot say which they are)
+        return false;
     }
     dyn_.stale = dyn_.textChanged = dyn_.noSource = false;
     return true;
+}
+
+bool Editor::dynamicTriggersInMap() const {
+    DynamicTriggerOutput out;
+    const ArchiveFile* f = archiveFile(kDynamicTriggersFile);
+    if (!f || !DynamicTriggerOutput::parse(fileText(f), out) || !out.count) return false;
+    // (the page asks at each paint: the answer is kept until the map or the fingerprint changes)
+    const std::string key = std::to_string(revision_) + " " + std::to_string(dynamicTextCrc(fileText(f)));
+    if (key == inMapKey_) return inMap_;
+    inMapKey_ = key, inMap_ = false;
+    const Bytes trig = chk_.effective("TRIG");
+    constexpr size_t kRecord = 2400;
+    const size_t n = trig.size() / kRecord, len = size_t(out.count) * kRecord;
+    for (size_t i = 0; i + out.count <= n; ++i)  // (anywhere: classic triggers may have come after them)
+        if (dynamicTextCrc(std::string(reinterpret_cast<const char*>(trig.data()) + i * kRecord, len)) == out.crc) return inMap_ = true;
+    return false;
 }
 
 uint32_t Editor::dynamicSoundLength(const std::string& name) const {
@@ -5452,13 +5493,9 @@ void Editor::dynamicSave(Bytes& raw, const std::vector<ArchiveFile>& from, std::
     const ArchiveFile* lastText = fileIn(from, kDynamicTriggersSourceFile);
     if (!json && !lastText && !fileIn(from, kDynamicTriggersFile)) return;  // no dynamic triggers: the map as it is
     // The last generated triggers are still in the map (an undo brought them back): a build would add a second copy.
-    if (DynamicTriggerOutput last; fileIn(from, kDynamicTriggersFile) && DynamicTriggerOutput::parse(fileText(fileIn(from, kDynamicTriggersFile)), last)) {
-        Chk test = Chk::parse(raw);
-        std::string err;
-        if (last.count && removeDynamicTriggers(test, last, err)) {
-            state.error = "the map still has the generated triggers of the last save";
-            return;
-        }
+    if (dynamicTriggersInMap()) {
+        state.inMap = true;
+        return;
     }
     const auto put = [&](const char* name, const std::string& text) {
         if (!archive || (exporting && !keepInExport(name))) return;

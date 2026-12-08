@@ -4041,3 +4041,6 @@ Show (read-only)	Mostrar (solo lectura)
 Dynamic triggers	Disparadores dinámicos
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Mapa guardado. Los disparadores dinámicos tienen un error: el mapa mantiene los últimos disparadores compilados.
 Saved the map with no dynamic triggers. The blocks have an error: 	Mapa guardado sin disparadores dinámicos. Los bloques tienen un error: 
+Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	Mapa guardado. Sus disparadores dinámicos son ahora disparadores clásicos: el mapa de un proyecto no tiene disparadores dinámicos.
+Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Mapa guardado sin nuevos disparadores dinámicos. Los últimos disparadores generados están de nuevo en el mapa.
+The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Los últimos disparadores generados están de nuevo en el mapa y al guardar no se compilan los bloques. Rehaz, o elimínalos en la página Disparadores clásicos.

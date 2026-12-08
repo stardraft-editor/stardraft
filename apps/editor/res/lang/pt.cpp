@@ -4040,6 +4040,9 @@ constexpr UiText kRows[] = {
     {L"Dynamic triggers", L"Gatilhos din\u00E2micos"},
     {L"Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.", L"Mapa salvo. Os gatilhos din\u00E2micos t\u00EAm um erro: o mapa mant\u00E9m os \u00FAltimos gatilhos compilados."},
     {L"Saved the map with no dynamic triggers. The blocks have an error: ", L"Mapa salvo sem gatilhos din\u00E2micos. Os blocos t\u00EAm um erro: "},
+    {L"Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.", L"Mapa salvo. Seus gatilhos din\u00E2micos agora s\u00E3o gatilhos cl\u00E1ssicos: o mapa de um projeto n\u00E3o tem gatilhos din\u00E2micos."},
+    {L"Saved the map with no new dynamic triggers. The last generated triggers are in the map again.", L"Mapa salvo sem novos gatilhos din\u00E2micos. Os \u00FAltimos gatilhos gerados est\u00E3o de novo no mapa."},
+    {L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.", L"Os \u00FAltimos gatilhos gerados est\u00E3o de novo no mapa, e salvar n\u00E3o compila os blocos. Refa\u00E7a, ou exclua-os na p\u00E1gina Gatilhos cl\u00E1ssicos."},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

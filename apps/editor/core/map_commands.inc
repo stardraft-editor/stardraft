@@ -169,6 +169,9 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     if (!activeProject()) addRecent(gRecentMaps, path);
     // The dynamic triggers that the save built (or why it kept the last ones), when the map has them.
     const Editor::DynamicState& dyn = app.ed->dynamicState();
+    if (dyn.madeClassic) return setMessage(std::wstring(tr(L"Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers."))), true;
+    if (dyn.saved && dyn.inMap)
+        return setMessage(std::wstring(tr(L"Saved the map with no new dynamic triggers. The last generated triggers are in the map again."))), true;
     if (dyn.saved && dyn.usedLast)
         return setMessage(std::wstring(tr(L"Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built."))), true;
     if (dyn.saved && !dyn.built && !dyn.error.empty())

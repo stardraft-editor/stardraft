@@ -754,6 +754,8 @@ private:
         } else if (st.noSource) {
             text = tr(L"The map has generated triggers with no blocks. They show as classic triggers.");
             button = tr(L"Build again");
+        } else if (gState.ed->dynamicTriggersInMap()) {  // (an undo brought them back: a save does not build)
+            text = tr(L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.");
         }
         if (text.empty()) return y;
         const draw::Rect box{pad, y, width() - pad, y + scale(64)};

@@ -4041,3 +4041,6 @@ Show (read-only)	显示（只读）
 Dynamic triggers	动态触发器
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	已保存地图。动态触发器有错误：地图保留上次构建的触发器。
 Saved the map with no dynamic triggers. The blocks have an error: 	已保存地图，但没有动态触发器。这些块有错误：
+Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	已保存地图。其动态触发器现在是经典触发器：项目的地图没有动态触发器。
+Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	已保存地图，没有新的动态触发器。上次生成的触发器又在地图中了。
+The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	上次生成的触发器又在地图中了，保存时不会构建这些块。请重做，或在经典触发器页面删除它们。

@@ -4041,3 +4041,6 @@ Show (read-only)	Anzeigen (schreibgeschützt)
 Dynamic triggers	Dynamische Trigger
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Karte gespeichert. Die dynamischen Trigger haben einen Fehler: Die Karte behält die zuletzt erstellten Trigger.
 Saved the map with no dynamic triggers. The blocks have an error: 	Karte ohne dynamische Trigger gespeichert. Die Blöcke haben einen Fehler: 
+Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	Karte gespeichert. Ihre dynamischen Trigger sind jetzt klassische Trigger: Die Karte eines Projekts hat keine dynamischen Trigger.
+Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Karte ohne neue dynamische Trigger gespeichert. Die zuletzt erzeugten Trigger sind wieder in der Karte.
+The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Die zuletzt erzeugten Trigger sind wieder in der Karte, und beim Speichern werden die Blöcke nicht erstellt. Wiederhole den Schritt oder lösche sie auf der Seite Klassische Trigger.

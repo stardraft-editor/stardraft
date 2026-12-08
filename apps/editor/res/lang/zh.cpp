@@ -4040,6 +4040,9 @@ constexpr UiText kRows[] = {
     {L"Dynamic triggers", L"\u52A8\u6001\u89E6\u53D1\u5668"},
     {L"Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.", L"\u5DF2\u4FDD\u5B58\u5730\u56FE\u3002\u52A8\u6001\u89E6\u53D1\u5668\u6709\u9519\u8BEF\uFF1A\u5730\u56FE\u4FDD\u7559\u4E0A\u6B21\u6784\u5EFA\u7684\u89E6\u53D1\u5668\u3002"},
     {L"Saved the map with no dynamic triggers. The blocks have an error: ", L"\u5DF2\u4FDD\u5B58\u5730\u56FE\uFF0C\u4F46\u6CA1\u6709\u52A8\u6001\u89E6\u53D1\u5668\u3002\u8FD9\u4E9B\u5757\u6709\u9519\u8BEF\uFF1A"},
+    {L"Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.", L"\u5DF2\u4FDD\u5B58\u5730\u56FE\u3002\u5176\u52A8\u6001\u89E6\u53D1\u5668\u73B0\u5728\u662F\u7ECF\u5178\u89E6\u53D1\u5668\uFF1A\u9879\u76EE\u7684\u5730\u56FE\u6CA1\u6709\u52A8\u6001\u89E6\u53D1\u5668\u3002"},
+    {L"Saved the map with no new dynamic triggers. The last generated triggers are in the map again.", L"\u5DF2\u4FDD\u5B58\u5730\u56FE\uFF0C\u6CA1\u6709\u65B0\u7684\u52A8\u6001\u89E6\u53D1\u5668\u3002\u4E0A\u6B21\u751F\u6210\u7684\u89E6\u53D1\u5668\u53C8\u5728\u5730\u56FE\u4E2D\u4E86\u3002"},
+    {L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.", L"\u4E0A\u6B21\u751F\u6210\u7684\u89E6\u53D1\u5668\u53C8\u5728\u5730\u56FE\u4E2D\u4E86\uFF0C\u4FDD\u5B58\u65F6\u4E0D\u4F1A\u6784\u5EFA\u8FD9\u4E9B\u5757\u3002\u8BF7\u91CD\u505A\uFF0C\u6216\u5728\u7ECF\u5178\u89E6\u53D1\u5668\u9875\u9762\u5220\u9664\u5B83\u4EEC\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

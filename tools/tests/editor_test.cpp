@@ -20,6 +20,7 @@
 #include "stardraft/dat_extras.h"
 #include "stardraft/terrain_gen.h"
 #include "stardraft/dynamic_blocks.h"
+#include "stardraft/eud_project.h"
 #include "stardraft/editor.h"
 #include "stardraft/isom.h"
 #include "stardraft/terrain.h"
@@ -923,7 +924,26 @@ static void dynamicTriggersTest(const GameData& data, const char* map, const fs:
               readClassicTriggers(Chk::parse(saved4)).triggers.size() == classic.triggers.size() + 3,
           "dynamic triggers: a save does not build while they stay (nothing is deleted)");
 
-    CHECK(!stale.dynamicBuildAgain() && stale.dynamicState().stale, "dynamic triggers: Build again is refused while the changed triggers are in the map");
+    // The user deletes the changed triggers, then Build again: the save builds them once.
+    ClassicTriggers kept = stale.classicTriggers();
+    kept.triggers.resize(classic.triggers.size());
+    Bytes saved6;
+    CHECK(stale.setClassicTriggers(kept) && stale.dynamicBuildAgain() && stale.save(other, err) && stale.dynamicState().built &&
+              readMapChk(other, saved6, err) && readClassicTriggers(Chk::parse(saved6)).triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: Build again after the changed triggers were deleted builds them once");
+    // Another program put a classic trigger after the generated ones: they stay; Build again is refused while they are in
+    // the map (found by their CRC, also when they are not the last triggers).
+    {
+        Chk moved = Chk::parse(saved);
+        ClassicTriggers mt = readClassicTriggers(moved);
+        mt.triggers.push_back(classic.triggers.empty() ? ClassicTrigger::make() : classic.triggers[0]);
+        writeClassicTriggers(moved, mt);
+        const fs::path movedMap = scratch / ("editor_test_dynamic5" + ext);
+        Editor mv(data);
+        CHECK(writeMap(movedMap, moved.serialize(), files, err) && mv.open(movedMap, err) && mv.dynamicState().stale && mv.dynamicTriggersInMap() &&
+                  !mv.dynamicBuildAgain(),
+              "dynamic triggers: Build again is refused while the generated triggers are in the map (not last)");
+    }
 
     // stardraft-cli's text (a fingerprint with no source CRC) on a map with blocks: kept, not built over; Use the blocks,
     // then Undo: the save does not add a second copy.
@@ -946,6 +966,21 @@ static void dynamicTriggersTest(const GameData& data, const char* map, const fs:
     CHECK(fromCli.save(cliMap, err) && !fromCli.dynamicState().built && readMapChk(cliMap, saved5, err) &&
               readClassicTriggers(Chk::parse(saved5)).triggers.size() == classic.triggers.size() + 3,
           "dynamic triggers: after an undo the triggers are back, and the save does not add a second copy");
+    CHECK(fromCli.dynamicState().inMap && fromCli.dynamicState().error.empty(), "dynamic triggers: that save says why (the triggers are in the map again), not an error");
+
+    // A project made from the open map: the generated triggers that the open took out go into the project's map as
+    // classic triggers (once; a save again does not add more), and the save says so.
+    {
+        Editor pm(data);
+        EudProject pr;
+        Bytes p1, p2;
+        const bool made = pm.open(first, err) && EudProject::create(scratch / "editor_test_dynamic_project", "P", {}, pr, err);
+        CHECK(made && pm.save(pr.inputMap(), err) && pm.dynamicState().madeClassic && pm.classicTriggers().triggers.size() == classic.triggers.size() + 3 &&
+                  readMapChk(pr.inputMap(), p1, err) && readClassicTriggers(Chk::parse(p1)).triggers.size() == classic.triggers.size() + 3,
+              "dynamic triggers: a project made from the map keeps the generated triggers as classic triggers");
+        CHECK(made && pm.save(pr.inputMap(), err) && readMapChk(pr.inputMap(), p2, err) && readClassicTriggers(Chk::parse(p2)).triggers.size() == classic.triggers.size() + 3,
+              "dynamic triggers: a save again into the project's map adds no more");
+    }
 
     // Export: the source goes with the map (keep in export, default on).
     const fs::path exported = scratch / ("editor_test_dynamic_export" + ext);
