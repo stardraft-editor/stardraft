@@ -94,6 +94,7 @@ std::wstring issueNewUrl();  // core/feedback_send.inc: the repository's new iss
 // file, as it is after its save question (an untitled map saved then has its new name). False: canceled.
 bool closeAllDocs(std::vector<std::wstring>* reopen = nullptr) {
     AppState& app = shellState();
+    mapPickCancel(true);  // (a trigger value's pick on the map stops first: its mode, layers and workspace come back)
     while (!gDocs.empty()) {
         int i = gActive >= 0 ? gActive : 0;
         activateDoc(i);
