@@ -137,6 +137,16 @@ int main() {
         commands.push_back({"view.late", KeyScope::Everywhere, {}});
         map.setCommands(commands);
         check(map.changed("view.late") && map.keys("view.late") == keys({"F7"}), "the command that comes later gets its keys (the valid ones)");
+        // A saved key that a fixed key has is left out and named (T is fixed everywhere; Alt+1 only in the Map scope).
+        problems.clear();
+        map.loadOverrides({{"file.save", {"T", "F12", "Alt+1"}}, {"mode.doodads", {"Alt+1", "T, X"}}, {"view.later", {"T"}}}, {}, &problems);
+        check(map.keys("file.save") == keys({"F12"}) && map.keys("mode.doodads").empty() && problems.size() == 4,
+              "a fixed key (or one that starts with it) is left out of the saved keys");
+        commands = map.commands();
+        commands.push_back({"view.later", KeyScope::Everywhere, {}});
+        problems.clear();
+        map.setCommands(commands, &problems);
+        check(map.keys("view.later").empty() && map.changed("view.later") && problems.size() == 1, "... also for a command that comes later");
     }
 
     std::printf("%d failures\n", failures);

@@ -287,6 +287,13 @@ void macSetMenuBar(const MacMenuTexts& t, int aboutTag, int settingsTag, int nex
 
 bool macMenuOpen() { return gOpen > 0 || gPopupOpen; }
 
+void macSystemKeys(bool on) {
+    @autoreleasepool {
+        makeObjects();
+        gKeysOn.keysOff = on ? NO : YES;
+    }
+}
+
 bool macDialogOpen() {
     @autoreleasepool {
         if ([NSApp modalWindow]) return true;

@@ -485,7 +485,9 @@ once.
 
 SHL-132: A recorded key that another command has shows "<key>: also the key of <command> (<menus>)" with Use here (the other
 command loses the key) and Cancel. A fixed key, Esc, Tab, Enter, F10 and Alt+F4, and on macOS Cmd+Q, Cmd+M and the
-Control key, are refused with the reason, and the recording goes on.
+Control key, Cmd+H, Cmd+Option+H and Cmd+, (the application menu's), are refused with the reason, and the recording goes
+on. While a key records, the macOS application and Window menus take no keys; the recording stops when its window
+loses the keyboard.
 
 SHL-133: The first key of a two-key shortcut that the keymap has (Ctrl+K, Ctrl+J, Ctrl+Shift+K, Ctrl+Shift+L) waits for
 a second key: the recorded key is a two-key shortcut. A single key that is the first key of a two-key shortcut cannot be
@@ -497,7 +499,8 @@ default keys.
 SHL-135: The user's changes are in the settings as differences from the defaults: `Keys/Version` (1) and
 `Keys/<command id>` (a list of key texts; an empty list: no key). A command with no change gets the default keys of a new
 release, but not a key that a changed command has. An unknown id is kept and has no effect. A key text that does not
-parse, or whose key no keyboard key gives, is left out with a Log line. Tests use the default keys; `--bind <id>=<keys>`
+parse, whose key no keyboard key gives, or that a fixed key has (SHL-129, in a scope that overlaps), is left out with a
+Log line. Tests use the default keys; `--bind <id>=<keys>`
 gives a test run its keys.
 
 SHL-136: The right Alt key (AltGr) with a key runs no shortcut, and the recorder refuses it: on many layouts it types a
@@ -626,5 +629,7 @@ Other files of this area:
 - The 4.5:1 contrast rule has a function (`contrast()`) but the code does not show a test that checks every accent.
 - The status messages "Sent the feedback. Thank you." and "Thank you" in the feedback dialog may conflict with the "no
   praise" rule of PRINCIPLES.md. It is not clear whether the lint baseline accepts them.
+- macOS: Cmd+H is the system's Hide, which takes it before the window, so View > Fit map (Ctrl+H elsewhere) has no
+  default key there. Should Fit map get another key on macOS? (Not checked on a Mac.)
 - `kRecentMenu` (15) is the menu's length. The start page and the quick open show all 50. The code does not say whether
   50 is a limit by design.

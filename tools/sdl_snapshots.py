@@ -19,7 +19,7 @@ To add a case: add a line to CASES. Pass only options that main_sdl.cpp reads (i
 case's options, {map}, {project}, {install} (the --install folder), {maps} (the game's maps folder in it), {root} (the repository), {out} (the --out folder),
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
 name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {release} (GitHub's answer for the newest release, with a
-download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {nosnapsettings} (a settings file with
+download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {keyssettings} (saved keys, two of them fixed keys), {nosnapsettings} (a settings file with
 Options > Units > Snap buildings to tile edges off)
 and {legacyhive} (Windows: a registry file with the settings of the releases before the settings file) are paths, and
 {script:<name>} is the path of the input script SCRIPTS[name] (main_sdl.cpp's --script), written into --out with the
@@ -5845,6 +5845,8 @@ CASES += [
     ("map-keys-field", ["--bind", "view.grid=Ctrl+Alt+G", "--click", "1410,280", "--key", "Ctrl+Alt+G", "--check", "menus"], "map"),
     ("map-keys-sequence", ["--bind", "view.grid=Ctrl+J, Q", "--key", "Ctrl+J", "--key", "Q", "--check", "menus"], "map"),
     ("map-keys-unbound", ["--bind", "view.grid=", "--key", "G", "--check", "menus"], "map"),
+    # Saved keys that are fixed keys are left out (a Log line names them): R still turns, Save has no key.
+    ("map-keys-saved-fixed", ["--settings", "{keyssettings}", "--key", "R", "--check", "menus"], "map"),
 ]
 CHECKS.update({
     "dialog-options-shortcuts-search": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: Save as\u2026 [Ctrl+Shift+S]"]),
@@ -5865,6 +5867,7 @@ CHECKS.update({
     "map-keys-field": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+Alt+G]"]),
     "map-keys-sequence": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+J, Q] (checked)"]),
     "map-keys-unbound": check_shortcuts(["menubar: View > Grid > Show grid"]),
+    "map-keys-saved-fixed": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+Alt+G]", "menubar: File > Save"]),
 })
 
 
@@ -5999,6 +6002,9 @@ def main():
             write_once(rushunitsettings, write_text(rushunitsettings, json.dumps({"SimRushUnit": 2, "SimRaces": 1, "SimRushFog": -2})))
         if any("{simfieldsettings}" in x for x in args):
             write_once(simfieldsettings, write_text(simfieldsettings, json.dumps({"SimWorkerKind": 0, "SimWorkersPerField": 1, "SimRaces": 3})))
+        keyssettings = os.path.join(a.out, "keys-settings.json")  # {keyssettings}: saved keys, two of them fixed keys (R, Esc)
+        if any("{keyssettings}" in x for x in args):
+            write_once(keyssettings, write_text(keyssettings, json.dumps({"Keys/Version": 1, "Keys/view.grid": ["R", "Ctrl+Alt+G"], "Keys/file.save": ["Esc"]})))
         if any("{nosnapsettings}" in x for x in args):
             write_once(nosnapsettings, write_text(nosnapsettings, json.dumps({"Settings/SnapBuildings": 0})))
         if any("{oldsettings}" in x for x in args):
@@ -6019,7 +6025,7 @@ def main():
             write_once(mapperfile, write_mapper)
         paths = dict(maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
-                     releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s)
+                     releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s)
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
             path = os.path.join(a.out, f"{name}-{m.group(1)}.txt")

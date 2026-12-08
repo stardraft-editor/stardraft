@@ -40,8 +40,9 @@ constexpr ProgramKey kFixedKeys[] = {
     {"Alt+0", ID_MIRROR_KEY, true, L"Symmetry"}, {"Alt+1", ID_MIRROR_KEY + 1, true, L"Symmetry"}, {"Alt+2", ID_MIRROR_KEY + 2, true, L"Symmetry"},
     {"Alt+3", ID_MIRROR_KEY + 3, true, L"Symmetry"}, {"Alt+4", ID_MIRROR_KEY + 4, true, L"Symmetry"}, {"Alt+5", ID_MIRROR_KEY + 5, true, L"Symmetry"},
     {"Alt+6", ID_MIRROR_KEY + 6, true, L"Symmetry"},
-#ifdef __APPLE__  // macOS: Cmd+` (with Shift: back) is the next tab
+#ifdef __APPLE__  // macOS: Cmd+` (with Shift: back) is the next tab; Cmd+, is the application menu's Settings
     {"Ctrl+`", ID_TAB_NEXT, false, L"Next tab"}, {"Ctrl+Shift+`", ID_TAB_PREV, false, L"Next tab"},
+    {"Ctrl+,", ID_OPT_WINDOW, false, L"Keys of the system"},
 #endif
     // The zoom (sdl_main_view.inc: MainView::key takes Ctrl with - + = in the Map workspace first)
     {"Ctrl++", ID_VIEW_ZOOMIN, false, L"Zoom"}, {"Ctrl+=", ID_VIEW_ZOOMIN, false, L"Zoom"}, {"Ctrl+-", ID_VIEW_ZOOMOUT, false, L"Zoom"},
@@ -75,8 +76,9 @@ constexpr OtherFixedKey kOtherFixedKeys[] = {
     {"Ctrl+Up", L"Move the selection"}, {"Ctrl+Down", L"Move the selection"},
     {"Esc", L"Keys of the window"}, {"Tab", L"Keys of the window"}, {"Shift+Tab", L"Keys of the window"}, {"Enter", L"Keys of the window"},
     {"F10", L"Keys of the window"}, {"Alt+F4", L"Keys of the window"},
-#ifdef __APPLE__
-    {"Ctrl+Q", L"Keys of the system"}, {"Ctrl+M", L"Keys of the system"},
+#ifdef __APPLE__  // (the application menu's and the Window menu's keys: macOS takes them first)
+    {"Ctrl+Q", L"Keys of the system"}, {"Ctrl+M", L"Keys of the system"}, {"Ctrl+H", L"Keys of the system"},
+    {"Ctrl+Alt+H", L"Keys of the system"},
 #endif
 };
 
@@ -130,7 +132,10 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"file.startPage", kAll, {"Ctrl+N"}}, {"project.new", kAll, {"Ctrl+Shift+N"}}, {"file.open", kAll, {"Ctrl+O"}},
     {"file.quickOpen", kAll, {"Ctrl+Shift+O"}}, {"file.save", kAll, {"Ctrl+S"}}, {"file.saveAs", kAll, {"Ctrl+Shift+S"}},
     {"file.exportImage", kAll, {"Ctrl+Shift+E"}}, {"file.close", kAll, {"Ctrl+W"}}, {"file.closeAll", kAll, {"Ctrl+Shift+W"}},
-    {"project.build", kAll, {"Ctrl+B"}}, {"options.program", kAll, {"Ctrl+,"}},
+    {"project.build", kAll, {"Ctrl+B"}},
+#ifndef __APPLE__  // (macOS: Cmd+, is a fixed key, the application menu's)
+    {"options.program", kAll, {"Ctrl+,"}},
+#endif
     {"edit.undo", kAll, {"Ctrl+Z"}},
 #ifdef __APPLE__  // (macOS: Redo is Cmd+Shift+Z first; Delete is Cmd+Delete too, the Delete key of a Mac keyboard is Backspace)
     {"edit.redo", kAll, {"Ctrl+Shift+Z", "Ctrl+Y"}}, {"edit.delete", kAll, {"Ctrl+Backspace", "Del"}},
@@ -152,7 +157,10 @@ constexpr DefaultKey kDefaultKeys[] = {
 #ifdef STARDRAFT_SIMULATION
     {"edit.simulate.mining", kAll, {"Ctrl+Alt+M"}}, {"edit.simulate.rush", kAll, {"Ctrl+Alt+R"}}, {"edit.simulate.combat", kAll, {"Ctrl+Alt+C"}},
 #endif
-    {"view.grid", kAll, {"G"}}, {"view.fog", kAll, {"Ctrl+F"}}, {"view.fit", kAll, {"Ctrl+H"}}, {"view.gameView", kAll, {"Ctrl+Shift+G"}},
+    {"view.grid", kAll, {"G"}}, {"view.fog", kAll, {"Ctrl+F"}}, {"view.gameView", kAll, {"Ctrl+Shift+G"}},
+#ifndef __APPLE__  // (macOS: Cmd+H is the system's Hide, which takes it first: Fit map has no default key there)
+    {"view.fit", kAll, {"Ctrl+H"}},
+#endif
     {"view.quickPicker", kAll, {"Q"}}, {"view.findCommand", kAll, {"Ctrl+P"}}, {"view.mapOnly", kAll, {"F11"}},
 #ifndef __APPLE__  // (macOS: Cmd+M is the system's Window > Minimize; View > Log has no key there)
     {"view.log", kAll, {"Ctrl+M"}},

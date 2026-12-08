@@ -189,6 +189,7 @@ bool sdlNativeMenusRebuild(const MenuModel& model) {
 #ifdef __APPLE__
     if (!gNativeMenuBar) return true;
     if (macMenuOpen()) return false;
+    macSystemKeys(!gKeyRecording);  // (a key recorded in Program options: the application and Window menus take none)
     std::vector<MacMenuItem> menus;
     for (const MenuItem& top : model) {
         MacMenuItem m;

@@ -59,6 +59,19 @@ std::string keysText(const KeySeq& k) { return chordText(k.first) + (k.second ? 
 
 namespace {
 
+bool keysClash(const KeySeq& a, const KeySeq& b);
+
+}  // namespace
+
+// A fixed key has `k` (or k's first key, or k is its first key) in a scope that overlaps `scope`.
+bool Keymap::fixedClash(const KeySeq& k, KeyScope scope) const {
+    for (const FixedKey& f : fixed_)
+        if (scopesOverlap(f.scope, scope) && keysClash(f.keys, k)) return true;
+    return false;
+}
+
+namespace {
+
 // Two shortcuts are one key with two meanings: the same keys, or a single key that is the first key of the other.
 bool keysClash(const KeySeq& a, const KeySeq& b) {
     if (!(a.first == b.first)) return false;
@@ -78,7 +91,7 @@ void Keymap::setCommands(std::vector<KeyCommand> commands, std::vector<std::stri
             std::vector<KeySeq> keys;
             for (const std::string& t : it->second) {
                 const auto k = parseKeys(t);
-                if (!k || (valid_ && (!valid_(k->first) || (k->second && !valid_(*k->second))))) {
+                if (!k || (valid_ && (!valid_(k->first) || (k->second && !valid_(*k->second)))) || fixedClash(*k, command(it->first)->scope)) {
                     if (problems) problems->push_back(it->first + ": " + t);
                     continue;
                 }
@@ -208,14 +221,15 @@ void Keymap::loadOverrides(const std::map<std::string, std::vector<std::string>>
     overrides_.clear();
     unknown_.clear();
     for (const auto& [id, texts] : changes) {
-        if (!command(id)) {
+        const KeyCommand* cmd = command(id);
+        if (!cmd) {
             unknown_[id] = texts;
             continue;
         }
         std::vector<KeySeq> keys;
         for (const std::string& t : texts) {
             const auto k = parseKeys(t);
-            if (!k || (valid && (!valid(k->first) || (k->second && !valid(*k->second))))) {
+            if (!k || (valid && (!valid(k->first) || (k->second && !valid(*k->second)))) || fixedClash(*k, cmd->scope)) {
                 if (problems) problems->push_back(id + ": " + t);
                 continue;
             }

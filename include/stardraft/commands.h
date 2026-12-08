@@ -91,7 +91,8 @@ public:
     // The user's changes as texts by command id (also those of ids that this program does not know: they are kept as
     // they were read). For the settings file.
     std::map<std::string, std::vector<std::string>> overrides() const;
-    // Reads the user's changes. A key text that does not parse, or whose key `valid` refuses, is left out and named in
+    // Reads the user's changes (setFixed first). A key text that does not parse, whose key `valid` refuses, or that a
+    // fixed key has (in a scope that overlaps the command's), is left out and named in
     // `problems`. An unknown command id is kept (overrides gives it back) and has no effect, until setCommands gives a
     // command with that id: then its keys are that command's (those that parse and that `valid` takes).
     void loadOverrides(const std::map<std::string, std::vector<std::string>>& changes, const std::function<bool(const KeyChord&)>& valid = {},
@@ -99,6 +100,7 @@ public:
 
 private:
     void rebuild();
+    bool fixedClash(const KeySeq& k, KeyScope scope) const;
     std::vector<KeyCommand> commands_;
     std::vector<FixedKey> fixed_;
     std::map<std::string, std::vector<KeySeq>> overrides_;       // the user's keys, by id

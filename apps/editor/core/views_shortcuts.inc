@@ -111,6 +111,10 @@ public:
         return false;
     }
     bool recording() const { return recording_.has_value(); }
+    // Stops a recording with no change (its window lost the keyboard: sdl_options.inc).
+    void cancelRecording() {
+        if (recording_) stopRecording();
+    }
     // The parts' places at the last paint, offset by (dx, dy): the snapshot's --check shortcuts (its clicks use them).
     void printParts(int dx, int dy) const {
         for (const Hit& h : hits_)
