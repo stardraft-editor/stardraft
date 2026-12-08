@@ -274,7 +274,7 @@ Users (STRATEGY.md, "Users"):
   across and down): the layout is turned, the terrain is not exactly the same for each player.
 - TER-87: The layout: player 0's part, copied to each player by the symmetry. The mains are on a square ring round the
   middle (the corners first; Short, Medium and Long take 84, 92 (3 players 100) and 100% of the ring); the natural is beside its main
-  (4 to 6 tiles more than their two radii apart, at most 5 when pinned), toward the middle, at least 37 degrees off the
+  (4 or 5 tiles more than their two radii apart), toward the middle, at least 37 degrees off the
   row (the main's cliff toward it is then a diagonal: the ramp kits fit diagonal cliffs; an east or west cliff is a
   zigzag). With Turn, each natural keeps player 0's distance from its own main. The other bases are placed by
   best-candidate sampling in the player's part, spaced by 0.87 x sqrt(map area / bases). A base keeps 5 tiles (2 from a
@@ -291,8 +291,8 @@ Users (STRATEGY.md, "Users"):
 - TER-89: Ramps: each main gets one toward its natural, from the game's ramp kits (planRamps, then reshapeForRamps): the
   stretches of its edge near its site first (a ramp with slopes, then one of the two walls only), then the stretches 15
   to 45 degrees round. A main's ramp is on the main's own edge, inside the natural's arc, and joins the main to its
-  natural; else it is taken back and the next stretch is tried. A plateau and a base on high ground get one ramp toward
-  their nearest base, or 45 or 90 degrees round; a plateau that gets none is low ground in another pass of the same try
+  natural; else it is taken back and the next stretch is tried. A plateau gets one ramp toward its nearest base, a base on
+  high ground toward the place its path joins, or 45 or 90 degrees round; a plateau that gets none is low ground in another pass of the same try
   (two more passes at most).
 - TER-90: Resources: each base has a town hall place (a main's is its start location, a little back from its ramp)
   with a column or a row of fields (1500 each) and a geyser (5000) on the side away from its way out (a main's ramp, a

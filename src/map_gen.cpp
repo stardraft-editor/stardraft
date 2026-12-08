@@ -375,7 +375,7 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
         // (at least 37 degrees off the row: the main's cliff toward it is then a diagonal, which the ramp kits fit; an
         // east or west cliff is a zigzag that they rarely fit)
         if (std::fabs(dy) < 0.6) dy = dy < 0 ? -0.6 : 0.6, dx = dx < 0 ? -0.8 : 0.8;
-        const float extra[3] = {4, 5, 6};  // (room below the ramp for its slopes)
+        const float extra[3] = {4, 5, 5};  // (room below the ramp for its slopes)
         const float dn = main0.radius + kNaturalRadius + extra[std::clamp(s.rush, 0, 2)];
         MeleeNode nn;
         nn.kind = MeleeNode::Natural, nn.slot = 1, nn.radius = kNaturalRadius;
@@ -529,6 +529,12 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
         c.dx = float(std::cos(a)), c.dy = float(std::sin(a));
         c.x = nn.x + c.dx * (nn.radius + 1 + kArc / 2), c.y = nn.y + c.dy * (nn.radius + 1 + kArc / 2);
         addLink(c);
+        // (each player's at its own natural: with Turn a natural keeps player 0's distance from its main, not the copy's place)
+        for (size_t i = L.links.size() - size_t(n); i < L.links.size(); ++i) {
+            MeleeLink& l = L.links[i];
+            const MeleeNode& nat = L.nodes[size_t(l.a)];
+            l.x = nat.x + l.dx * (nat.radius + 1 + kArc / 2), l.y = nat.y + l.dy * (nat.radius + 1 + kArc / 2);
+        }
     }
     {  // the paths: the natural's choke to the middle; each other base to the nearest of the natural and the bases before it
         const MeleeLink& choke = L.links[L.links.size() - size_t(n)];  // (player 0's: the first of the copies)
@@ -536,6 +542,11 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
         MeleeLink p;
         p.kind = MeleeLink::Path, p.a = natI, p.b = -2, p.x = outX, p.y = outY;  // (b -2: the middle of the map)
         addLink(p);
+        for (size_t i = L.links.size() - size_t(n); i < L.links.size(); ++i) {  // (from each player's own choke)
+            MeleeLink& l = L.links[i];
+            for (const MeleeLink& c : L.links)
+                if (c.kind == MeleeLink::Choke && c.player == l.player) l.x = c.x + c.dx * 6, l.y = c.y + c.dy * 6;
+        }
         std::vector<std::pair<float, float>> ends{{outX, outY}};
         for (size_t i = 0; i < L.nodes.size(); ++i) {
             const MeleeNode& b = L.nodes[i];
@@ -1425,12 +1436,12 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
                              placed ? "placed" : "missed", planCalls, reshapes,
                              std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - rt0).count());
             if (!placed && r.link >= 0 && problem.empty()) problem = "no ramp fits a main's cliff";
-            if (!placed && r.link >= 0) break;  // (this try fails: no time for the other ramps)
+            if (!placed && r.link >= 0 && attempt + 1 < kMeleeTries) break;  // (this try fails: no time for the other ramps; the last try's map stays, so it gets them)
         }
         rampLock.unlock();
         // A plateau that no ramp joins: low ground, in another pass of this try (two more at most: a plateau that had a
         // ramp in the first pass can miss in the second, as the sites move).
-        if (pass < 2 && problem.empty()) {
+        if (pass < 2 && (problem.empty() || attempt + 1 == kMeleeTries)) {
             const size_t dropped = drop.size();  // (the points of the passes before stay: their plateaus stay low)
             for (const MeleeRampSite& r : F.ramps)
                 if (r.plateau >= 0 && !plateauRamped.count(r.plateau)) drop.push_back({r.px, r.py});
