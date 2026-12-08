@@ -936,6 +936,10 @@ CASES += [
     for name, row in (("map-dyntrig-tour-trigger", 438), ("map-dyntrig-tour-function", 366), ("map-dyntrig-tour-main", 390),
                       ("map-dyntrig-tour-units", 342))
 ] + [
+    # Dynamic triggers: the tour example needs the program runner, and Player 8 of the map is not in the game: Fix in the
+    # status line (TRG-151) makes Player 8 a computer player with a start location. --check dynamic: no Player 8 warning.
+    ("map-dyntrig-fixrunner", DYN_TOUR + ["--click", "150,390", "--click", "727,211", "--check", "dynamic"], "map"),
+] + [
     # Dynamic triggers: the Definitions category in the list, its New function, then in the function Add an action (Show
     # text); Add a trigger, its Add an action: Run a function (the new function). --check dynamic: a function, and a
     # trigger that runs it, direct (no runner triggers).
@@ -5038,6 +5042,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-classictrig-shared": check_triggers_locked, "map-dyntrig-shared": check_triggers_locked, "project-trig-shared": check_triggers_locked,
           "map-dyntrig-tour-trigger": check_dynamic_tour, "map-dyntrig-tour-function": check_dynamic_tour, "map-dyntrig-tour-main": check_dynamic_tour,
           "map-dyntrig-tour-units": check_dynamic_tour,
+          "map-dyntrig-fixrunner": lambda o: None if "dynamic: page builds yes" in o and "Player 8 runs" not in o and "warning at -1" not in o
+          else "Fix did not make Player 8 run the triggers",
           "map-dyntrig-adddef": lambda o: None if "dynamic: functions 1," in o and "triggers 1, conditions 1, actions 2" in o and ", 0 runner triggers" in o
           and "dynamic: page builds yes" in o else "no function with Show text and a trigger that runs it, direct",
           "map-dyntrig-import": lambda o: None if "dynamic: tab 1; blocks 1 (read yes), triggers 0" in o and "dynamic: page builds no" in o

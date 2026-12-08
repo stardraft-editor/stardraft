@@ -74,8 +74,9 @@ this loop.
 
 A trigger whose values are all known when the map is built becomes plain classic triggers. Its functions can be in it
 too, when they use only known values. Variables, Wait, If, While and Return need LangUMS's program runner: a warning on
-the trigger tells why. The runner adds triggers that Player 8 owns, so make Player 8 a computer player with a unit on
-the map.
+the trigger tells why. The runner adds triggers that Player 8 owns, so Player 8 must be a computer player with a unit on
+the map: when it is not, click **Fix** next to the warning at the top of the page. The line there always shows how many
+triggers a save puts into the map.
 
 ## Import a .l file {#import}
 

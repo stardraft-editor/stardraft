@@ -1158,9 +1158,12 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
         const bool computer = ownr && ownr->data.size() >= size_t(kTriggerOwner) && ownr->data[size_t(kTriggerOwner - 1)] == kOwnrComputer;
         bool ownerUnits = false;
         for (const Unit& u : readUnits(work)) ownerUnits = ownerUnits || u.owner == kTriggerOwner - 1;
-        if (!computer || !ownerUnits)
+        if (!computer || !ownerUnits) {
+            out.idleOwnerWarning = int(out.warnings.size());
             out.warnings.push_back(std::string("Player 8 runs ") + (runner ? "the program runner's triggers" : "triggers that no player owns") +
                                    ": make Player 8 a computer player with a unit on the map, or they do not run");
+            out.idleOwner = kTriggerOwner - 1;
+        }
     }
 
     wavNames.insert(directWavs.begin(), directWavs.end());

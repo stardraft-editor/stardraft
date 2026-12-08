@@ -958,6 +958,9 @@ public:
     // for the next player in the game without one (humans first) at the spot farthest from the start locations.
     // Returns how many were placed.
     int placeStartLocations();
+    // Player p (0-7) runs triggers in the game, one undo step: a Computer player, with a start location when it owns no
+    // unit (the game leaves out a computer slot with no units: gameSlots). False: no spot fits a start location.
+    bool makeTriggerRunner(int p);
 
     // --- Classic settings (roadmap L.3) ---------------------------------------------------------------------
     // Unit settings (UNIx and UNIS, PUNI), upgrade settings (UPGx and UPGS, PUPx and UPGR) and tech settings (TECx and

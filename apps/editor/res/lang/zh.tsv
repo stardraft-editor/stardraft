@@ -4416,3 +4416,9 @@ Alliance states	同盟状态
 AI scripts	AI 脚本
 Unit values	单位数值
 The map has no locations	地图中没有位置
+ (the last ones that built)	（上次成功生成的）
+The blocks do not build.	这些块无法生成。
+Player 8 is not in the game: its triggers do not run	玩家 8 不在游戏中：其触发器不会运行
+Fix	修复
+Make Player 8 a computer player. When it has no units, it also gets a start location.	将玩家 8 设为电脑玩家。如果它没有单位，还会获得一个起始位置。
+Player 8 is a computer player now: it runs the triggers	玩家 8 现在是电脑玩家：它会运行触发器

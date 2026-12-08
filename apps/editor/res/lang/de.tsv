@@ -4416,3 +4416,9 @@ Alliance states	Allianzstatus
 AI scripts	KI-Skripte
 Unit values	Einheitenwerte
 The map has no locations	Die Karte hat keine Orte
+ (the last ones that built)	 (die zuletzt erstellten)
+The blocks do not build.	Die Blöcke lassen sich nicht erstellen.
+Player 8 is not in the game: its triggers do not run	Spieler 8 ist nicht im Spiel: Seine Auslöser laufen nicht
+Fix	Beheben
+Make Player 8 a computer player. When it has no units, it also gets a start location.	Spieler 8 wird ein Computerspieler. Hat er keine Einheiten, bekommt er auch einen Startpunkt.
+Player 8 is a computer player now: it runs the triggers	Spieler 8 ist jetzt ein Computerspieler: Er führt die Auslöser aus

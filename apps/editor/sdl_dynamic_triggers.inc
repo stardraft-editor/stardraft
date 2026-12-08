@@ -437,6 +437,20 @@ private:
         return nullptr;
     }
 
+    // The status's Fix: player p runs the triggers in the game (a computer player with a unit), one undo step.
+    void makeRunner(int p) {
+        if (!gState.ed || !canEdit()) return;
+        const uint64_t before = gState.ed->revision();
+        bool ok = false;
+        mapLayersOnBackground([&] { ok = gState.ed->makeTriggerRunner(p); });  // (the start location: on the Background)
+        if (!ok) return setMessage(tr(L"No start location fits the map"));
+        shellState().dirty = true;
+        if (onCommitted) onCommitted(before);
+        updateTitle();
+        reload();
+        setMessage(tr(L"Player 8 is a computer player now: it runs the triggers"));
+    }
+
     // The blocks into the map (one undo step), then the build again.
     void commit(const std::wstring& message) {
         if (!gState.ed || !readError_.empty()) return;  // (StarDraft does not save over a file that it cannot read)
@@ -464,6 +478,15 @@ private:
         issues_.clear(), runner_.clear(), spans_.clear(), text_.clear(), generated_.clear();
         built_ = false, count_ = 0, runnerCount_ = 0, actions_ = 0;
         buildError_.clear();
+        saveCount_ = 0, saveLast_ = false;
+        // What a save does when the blocks give no triggers (a file that does not read, blocks that do not build): it
+        // compiles the last text that built against the map, as Editor::dynamicSave does (the status shows its count).
+        const auto asSave = [this] {
+            Editor::DynamicState s;
+            gState.ed->dynamicSavedChk(&s);
+            saveCount_ = s.built ? s.triggers : 0, saveLast_ = s.built && s.usedLast;
+        };
+        if (gState.ed && !readError_.empty()) asSave();
         if (!gState.ed || prog_.blocks.empty()) return;
         Chk copy = gState.ed->chk();
         DynamicTriggerOptions options;
@@ -474,6 +497,12 @@ private:
         spans_ = b.text.spans;
         text_ = b.text.text;
         built_ = b.built;
+        idleOwner_ = built_ ? b.result.idleOwner : -1;
+        idleOwnerWarning_.clear();
+        if (const int w = b.result.idleOwnerWarning; idleOwner_ >= 0 && w >= 0 && w < int(b.result.warnings.size())) {
+            idleOwnerWarning_ = b.result.warnings[size_t(w)];  // (as the issue has it: buildDynamicProgram capitalizes)
+            if (!idleOwnerWarning_.empty()) idleOwnerWarning_[0] = char(std::toupper(static_cast<unsigned char>(idleOwnerWarning_[0])));
+        }
         if (built_) {
             count_ = int(b.result.output.count);
             runnerCount_ = b.result.runnerTriggers;
@@ -487,6 +516,7 @@ private:
                     buildError_ = i.message;
                     break;
                 }
+            asSave();
         }
     }
     // The lines of the LangUMS text that a place makes (first to last, from 0; -1: none).
@@ -1546,29 +1576,56 @@ private:
         return box.bottom + scale(10);
     }
 
-    // The status: what a save makes, then the warnings of no block (the Player 8 warning) on the same line.
+    // The status: how many triggers a save makes (always, also with no blocks or blocks that do not build), why the
+    // blocks do not build, then the warnings of no block on the same line. The warning that the owner of the triggers
+    // is not in the game has a Fix button (Editor::makeTriggerRunner).
     int paintStatus(draw::Canvas& c, int pad, int y) {
-        if (prog_.blocks.empty()) return y + scale(36);  // (an empty page stays empty: the list is empty)
-        std::wstring s;
-        draw::Color col = kDim;
-        if (built_) {
-            s = std::wstring(tr(L"On save")) + L": " + std::to_wstring(count_) + (count_ == 1 ? tr(L" trigger") : tr(L" triggers"));
-            if (runnerCount_) s += L", " + std::to_wstring(runnerCount_) + tr(L" of them for the program runner");
-        } else {
-            col = kBad;
-            const bool last = gState.ed && gState.ed->archiveFile(kDynamicTriggersSourceFile);  // (the text of the last build that worked)
-            s = last ? tr(L"The blocks do not build. A save keeps the last triggers that built.")
-                     : tr(L"The blocks do not build. A save puts no dynamic triggers into the map.");
-            if (!buildError_.empty()) s += L" " + widen(buildError_);
-        }
         const int right = width() - pad;
-        const int sw = std::min(c.measure(s), right - pad);
-        draw::Rect r{pad, y, pad + sw, y + scale(24)};
-        c.text(r, s, col, draw::kMiddle | draw::kEllipsis);
-        addHit(hits_, r, nullptr, s);
-        int x = r.right + scale(20);
+        int x = pad;
+        const auto segment = [&](const std::wstring& s, draw::Color col) {
+            if (x + scale(40) > right) return;
+            const draw::Rect r{x, y, std::min(right, x + c.measure(s)), y + scale(24)};
+            c.text(r, s, col, draw::kMiddle | draw::kEllipsis);
+            addHit(hits_, r, nullptr, s);
+            x = r.right + scale(20);
+        };
+        const auto onSave = [](int n) {
+            return std::wstring(tr(L"On save")) + L": " + std::to_wstring(n) + (n == 1 ? tr(L" trigger") : tr(L" triggers"));
+        };
+        const std::wstring last = saveLast_ ? tr(L" (the last ones that built)") : L"";
+        if (!readError_.empty()) {  // (the notice above says why)
+            segment(onSave(saveCount_) + last, kDim);
+        } else if (built_ || prog_.blocks.empty()) {  // (no blocks: a save removes the generated triggers)
+            std::wstring s = onSave(count_);
+            if (runnerCount_) s += L", " + std::to_wstring(runnerCount_) + tr(L" of them for the program runner");
+            segment(s, kDim);
+        } else {
+            segment(onSave(saveCount_) + last, kDim);  // (a save compiles the last text that built: rebuild)
+            std::wstring e = tr(L"The blocks do not build.");
+            if (!buildError_.empty()) e += L" " + widen(buildError_);
+            segment(e, kBad);
+        }
         for (const DynIssue& i : issues_) {
             if (i.path.top >= 0 || i.error || x + scale(40) > right) continue;
+            if (idleOwner_ >= 0 && i.message == idleOwnerWarning_) {  // the warning with its fix: a button
+                const std::wstring m = tr(L"Player 8 is not in the game: its triggers do not run");
+                const std::wstring fix = tr(L"Fix");
+                const int fw = scale(16) + c.measure(fix) + scale(16);
+                const draw::Rect w{x, y, std::min(right - fw - scale(8), x + scale(24) + c.measure(m)), y + scale(24)};
+                if (w.right <= w.left + scale(24)) continue;
+                c.icon({w.left, w.top + scale(4), w.left + scale(16), w.top + scale(20)}, int(UiIcon::Warning), kWarn, scale(16));
+                c.text({w.left + scale(24), w.top, w.right, w.bottom}, m, kWarn, draw::kMiddle | draw::kEllipsis);
+                addHit(hits_, w, nullptr, widen(i.message));
+                const draw::Rect b{w.right + scale(8), y, w.right + scale(8) + fw, y + scale(24)};
+                if (canEdit()) {
+                    c.roundBox(b, hot(b) ? kCtlHot : kCtl, kBorder, float(scale(stardraft::kit::kRadius)));
+                    c.text(b, fix, kText, draw::kMiddle | draw::kCenter);
+                    addHit(hits_, b, [this, p = idleOwner_](draw::Point) { makeRunner(p); },
+                           tr(L"Make Player 8 a computer player. When it has no units, it also gets a start location."));
+                }
+                x = b.right + scale(20);
+                continue;
+            }
             const std::wstring m = widen(i.message);
             const draw::Rect w{x, y, std::min(right, x + scale(24) + c.measure(m)), y + scale(24)};
             c.icon({w.left, w.top + scale(4), w.left + scale(16), w.top + scale(20)}, int(UiIcon::Warning), kWarn, scale(16));
@@ -2398,6 +2455,10 @@ private:
     std::string text_, generated_, buildError_;
     bool built_ = false;
     int count_ = 0, runnerCount_ = 0, actions_ = 0;
+    int saveCount_ = 0;               // with no blocks that build: the triggers that a save puts into the map
+    bool saveLast_ = false;           // they are those of the last text that built
+    int idleOwner_ = -1;              // the owner of the triggers that is not in the game (-1: none), its warning
+    std::string idleOwnerWarning_;
     // The views.
     DynTree tree_;
     stardraft::kit::ScrollView scroll_;

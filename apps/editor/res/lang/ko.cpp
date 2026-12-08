@@ -4441,6 +4441,12 @@ constexpr UiText kRows[] = {
     {L"AI scripts", L"AI \uC2A4\uD06C\uB9BD\uD2B8"},
     {L"Unit values", L"\uC720\uB2DB \uAC12"},
     {L"The map has no locations", L"\uB9F5\uC5D0 \uB85C\uCF00\uC774\uC158\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"},
+    {L" (the last ones that built)", L" (\uB9C8\uC9C0\uB9C9\uC73C\uB85C \uBE4C\uB4DC\uB41C \uD2B8\uB9AC\uAC70)"},
+    {L"The blocks do not build.", L"\uBE14\uB85D\uC744 \uBE4C\uB4DC\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."},
+    {L"Player 8 is not in the game: its triggers do not run", L"\uD50C\uB808\uC774\uC5B4 8\uC774 \uAC8C\uC784\uC5D0 \uC5C6\uC2B5\uB2C8\uB2E4: \uD2B8\uB9AC\uAC70\uAC00 \uC2E4\uD589\uB418\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4"},
+    {L"Fix", L"\uC218\uC815"},
+    {L"Make Player 8 a computer player. When it has no units, it also gets a start location.", L"\uD50C\uB808\uC774\uC5B4 8\uC744 \uCEF4\uD4E8\uD130 \uD50C\uB808\uC774\uC5B4\uB85C \uB9CC\uB4ED\uB2C8\uB2E4. \uC720\uB2DB\uC774 \uC5C6\uC73C\uBA74 \uC2DC\uC791 \uC704\uCE58\uB3C4 \uCD94\uAC00\uD569\uB2C8\uB2E4."},
+    {L"Player 8 is a computer player now: it runs the triggers", L"\uD50C\uB808\uC774\uC5B4 8\uC774 \uC774\uC81C \uCEF4\uD4E8\uD130 \uD50C\uB808\uC774\uC5B4\uC785\uB2C8\uB2E4: \uD2B8\uB9AC\uAC70\uB97C \uC2E4\uD589\uD569\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

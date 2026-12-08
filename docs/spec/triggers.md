@@ -303,7 +303,7 @@ Users:
   LangUMS's program runner. Player 8 owns its triggers, and it adds 5 hyper triggers (Always, Preserve trigger, 63 x
   Wait 0). A program with only direct handlers (and a main that only calls `poll_events()`, TRG-147) has no runner;
   functions alone do not need it. When Player 8 is not a computer
-  with a unit on the map, the compile warns that the runner does not run.
+  with a unit on the map, the compile warns that the runner does not run (the page's Fix: TRG-151).
 - TRG-118: The runner's switches move to switches that the map's classic triggers do not use (Switch conditions, Set
   switch actions) and that have no name. Its registers are death counters of LangUMS's unused unit types for
   players 1-8, without the pairs (player, unit type) that the map uses (Deaths, Command, Bring and Kill conditions;
@@ -451,6 +451,12 @@ Users:
 - TRG-150: LangUMS's preprocessor replaces a `#define` name as a whole word, not in a string (a constant `P` does not
   change `Player1`); `pause_countdown`, `unpause_countdown`, `mute_unit_speech` and `unmute_unit_speech` are known
   (upstream compared them with `()` in the name). `third_party/langums/README.md` lists the changes.
+- TRG-151: The page's status line always shows how many triggers a save puts into the map ("On save: N triggers"):
+  also with no blocks (0), and when the blocks do not build or their file does not read: then a save compiles the last
+  text that built against the map (Editor::dynamicSave), and the line shows that count ("the last ones that built")
+  or 0, then why the blocks do not build. The warning that Player 8 runs triggers but is not in the game (TRG-117)
+  has a Fix button: Player 8 becomes a Computer player and, when it owns no unit, gets a start location near the top
+  left corner (Editor::makeTriggerRunner), one undo step. Snapshot case `map-dyntrig-fixrunner`.
 
 ### Select on the map
 

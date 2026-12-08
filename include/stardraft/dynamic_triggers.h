@@ -74,6 +74,8 @@ struct DynamicTriggerResult {
     int directHandlers = 0;   // handlers compiled directly
     std::string ir;           // LangUMS's IR of the runner part (empty without a runner)
     std::vector<std::string> warnings;
+    int idleOwner = -1;         // the player (0-7) that owns triggers but is not in the game; -1: none
+    int idleOwnerWarning = -1;  // the index in warnings of the warning that says so
 };
 
 struct DynamicTriggerError {

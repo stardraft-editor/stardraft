@@ -4413,6 +4413,12 @@ constexpr UiText kRows[] = {
     {L"AI scripts", L"Scripts de IA"},
     {L"Unit values", L"Valores da unidade"},
     {L"The map has no locations", L"O mapa n\u00E3o tem locais"},
+    {L" (the last ones that built)", L" (os \u00FAltimos que foram gerados)"},
+    {L"The blocks do not build.", L"Os blocos n\u00E3o podem ser gerados."},
+    {L"Player 8 is not in the game: its triggers do not run", L"O jogador 8 n\u00E3o est\u00E1 na partida: os gatilhos dele n\u00E3o s\u00E3o executados"},
+    {L"Fix", L"Corrigir"},
+    {L"Make Player 8 a computer player. When it has no units, it also gets a start location.", L"O jogador 8 passa a ser um jogador controlado pelo computador. Se n\u00E3o tiver unidades, tamb\u00E9m recebe um local inicial."},
+    {L"Player 8 is a computer player now: it runs the triggers", L"O jogador 8 agora \u00E9 um jogador do computador: ele executa os gatilhos"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

@@ -4415,3 +4415,9 @@ Alliance states	États d'alliance
 AI scripts	Scripts d'IA
 Unit values	Valeurs d'unité
 The map has no locations	La carte n'a pas d'emplacements
+ (the last ones that built)	 (les derniers générés)
+The blocks do not build.	Les blocs ne se génèrent pas.
+Player 8 is not in the game: its triggers do not run	Le joueur 8 n'est pas dans la partie : ses déclencheurs ne s'exécutent pas
+Fix	Corriger
+Make Player 8 a computer player. When it has no units, it also gets a start location.	Le joueur 8 devient un joueur ordinateur. S'il n'a pas d'unités, il reçoit aussi un point de départ.
+Player 8 is a computer player now: it runs the triggers	Le joueur 8 est maintenant un joueur ordinateur : il exécute les déclencheurs

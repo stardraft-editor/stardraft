@@ -4413,6 +4413,12 @@ constexpr UiText kRows[] = {
     {L"AI scripts", L"AI \u811A\u672C"},
     {L"Unit values", L"\u5355\u4F4D\u6570\u503C"},
     {L"The map has no locations", L"\u5730\u56FE\u4E2D\u6CA1\u6709\u4F4D\u7F6E"},
+    {L" (the last ones that built)", L"\uFF08\u4E0A\u6B21\u6210\u529F\u751F\u6210\u7684\uFF09"},
+    {L"The blocks do not build.", L"\u8FD9\u4E9B\u5757\u65E0\u6CD5\u751F\u6210\u3002"},
+    {L"Player 8 is not in the game: its triggers do not run", L"\u73A9\u5BB6 8 \u4E0D\u5728\u6E38\u620F\u4E2D\uFF1A\u5176\u89E6\u53D1\u5668\u4E0D\u4F1A\u8FD0\u884C"},
+    {L"Fix", L"\u4FEE\u590D"},
+    {L"Make Player 8 a computer player. When it has no units, it also gets a start location.", L"\u5C06\u73A9\u5BB6 8 \u8BBE\u4E3A\u7535\u8111\u73A9\u5BB6\u3002\u5982\u679C\u5B83\u6CA1\u6709\u5355\u4F4D\uFF0C\u8FD8\u4F1A\u83B7\u5F97\u4E00\u4E2A\u8D77\u59CB\u4F4D\u7F6E\u3002"},
+    {L"Player 8 is a computer player now: it runs the triggers", L"\u73A9\u5BB6 8 \u73B0\u5728\u662F\u7535\u8111\u73A9\u5BB6\uFF1A\u5B83\u4F1A\u8FD0\u884C\u89E6\u53D1\u5668"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

@@ -4416,3 +4416,9 @@ Alliance states	Estados de aliança
 AI scripts	Scripts de IA
 Unit values	Valores da unidade
 The map has no locations	O mapa não tem locais
+ (the last ones that built)	 (os últimos que foram gerados)
+The blocks do not build.	Os blocos não podem ser gerados.
+Player 8 is not in the game: its triggers do not run	O jogador 8 não está na partida: os gatilhos dele não são executados
+Fix	Corrigir
+Make Player 8 a computer player. When it has no units, it also gets a start location.	O jogador 8 passa a ser um jogador controlado pelo computador. Se não tiver unidades, também recebe um local inicial.
+Player 8 is a computer player now: it runs the triggers	O jogador 8 agora é um jogador do computador: ele executa os gatilhos

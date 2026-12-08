@@ -5842,6 +5842,33 @@ int Editor::placeStartLocations() {
     return placed;
 }
 
+bool Editor::makeTriggerRunner(int p) {
+    if (!isOpen() || p < 0 || p >= 8 || kStartLocationUnit >= types_.size()) return false;
+    const bool owns = std::any_of(units_.begin(), units_.end(), [p](const Unit& u) { return u.owner == p; });
+    std::optional<std::pair<uint16_t, uint16_t>> spot;
+    if (!owns) {  // (near the top left corner: out of the way of the map's own start locations)
+        if (unitLimit_ > 0 && int(units_.size()) >= unitLimit_) return false;
+        spot = findValidPosition(makeUnit(types_[kStartLocationUnit], uint8_t(p), 64, 48), std::max(width_, height_) * 32);
+        if (!spot) return false;
+    }
+    const bool own = !inStroke_;
+    if (own) beginStroke();
+    Player pl = player(p);
+    if (pl.controller != Controller::Computer) {
+        pl.controller = Controller::Computer;
+        setPlayer(p, pl);
+    }
+    if (spot) {
+        Unit u = makeUnit(types_[kStartLocationUnit], uint8_t(p), spot->first, spot->second);
+        u.serial = nextFreeSerial(units_);
+        units_.push_back(u);
+        writeUnits(chk_, units_);
+        commit(false);
+    }
+    if (own) endStroke();
+    return true;
+}
+
 void Editor::renameInComments(int location, const std::string& from, const std::string& to) {
     const UnitDataLoader* mod = data_.unitDataLoader();
     if (!mod || !mod->renameInComment || from.empty() || from == to) return;
