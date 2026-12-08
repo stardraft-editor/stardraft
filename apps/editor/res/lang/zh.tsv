@@ -4464,3 +4464,18 @@ No symmetry: start locations and bases spread over the map, paths with chokes, h
 The players' start locations: the bases farthest apart	玩家的出生点：彼此最远的基地
 All the bases, with the start locations	所有基地，包括出生点
 Tiles between the two plateaus that make a choke on a long path	在长道路上形成隘口的两个台地之间的格数
+Islands	岛屿
+Areas	区域
+Towns	城镇
+Corridor width	走廊宽度
+World	世界
+Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together	由走廊相连的区域（平原、高地、湖泊或岛屿），带城镇；玩家一起出生
+Land areas with water between them	陆地区域，之间有水
+Each area an island in the sea, joined by causeways	每个区域是海中的岛屿，由堤道相连
+No minerals and gas	没有矿物和气体
+Each town has minerals and gas	每个城镇有矿物和气体
+An area's middle: drag it; right-click removes it	区域的中心：拖动它；右键单击删除
+The players' start locations, together in the first town	玩家的出生点，一起在第一个城镇
+Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	平原、高地和湖泊（平原）或岛屿（岛屿），各有中心
+Areas with a town's flat ground, the farthest apart	带城镇平地的区域，彼此最远
+Tiles across the ways between the areas	区域之间道路的横向格数

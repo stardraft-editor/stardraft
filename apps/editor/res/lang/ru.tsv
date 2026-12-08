@@ -4464,3 +4464,18 @@ No symmetry: start locations and bases spread over the map, paths with chokes, h
 The players' start locations: the bases farthest apart	Стартовые позиции игроков: самые удалённые друг от друга базы
 All the bases, with the start locations	Все базы, вместе со стартовыми позициями
 Tiles between the two plateaus that make a choke on a long path	Клетки между двумя плато, образующими узкий проход на длинном пути
+Islands	Острова
+Areas	Области
+Towns	Города
+Corridor width	Ширина коридоров
+World	Мир
+Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together	Области, соединённые коридорами (поля, возвышенности, озёра или острова), с городами; игроки начинают вместе
+Land areas with water between them	Области суши с водой между ними
+Each area an island in the sea, joined by causeways	Каждая область — остров в море, соединённые дамбами
+No minerals and gas	Без минералов и газа
+Each town has minerals and gas	В каждом городе есть минералы и газ
+An area's middle: drag it; right-click removes it	Центр области: перетащите; правый щелчок удаляет
+The players' start locations, together in the first town	Стартовые позиции игроков, вместе в первом городе
+Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	Поля, возвышенности и озёра (Поля) или острова (Острова), у каждой свой центр
+Areas with a town's flat ground, the farthest apart	Области с ровной землёй города, самые удалённые
+Tiles across the ways between the areas	Клетки поперёк путей между областями

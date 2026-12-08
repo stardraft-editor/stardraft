@@ -4461,6 +4461,21 @@ constexpr UiText kRows[] = {
     {L"The players' start locations: the bases farthest apart", L"Die Startorte der Spieler: die Basen, die am weitesten auseinander liegen"},
     {L"All the bases, with the start locations", L"Alle Basen, mit den Startorten"},
     {L"Tiles between the two plateaus that make a choke on a long path", L"Felder zwischen den zwei Plateaus, die auf einem langen Weg einen Engpass bilden"},
+    {L"Islands", L"Inseln"},
+    {L"Areas", L"Gebiete"},
+    {L"Towns", L"St\u00E4dte"},
+    {L"Corridor width", L"Korridorbreite"},
+    {L"World", L"Welt"},
+    {L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together", L"Gebiete, durch Korridore verbunden (Felder, Hochland, Seen oder Inseln), mit St\u00E4dten; die Spieler starten zusammen"},
+    {L"Land areas with water between them", L"Landgebiete mit Wasser dazwischen"},
+    {L"Each area an island in the sea, joined by causeways", L"Jedes Gebiet eine Insel im Meer, durch D\u00E4mme verbunden"},
+    {L"No minerals and gas", L"Keine Mineralien und kein Gas"},
+    {L"Each town has minerals and gas", L"Jede Stadt hat Mineralien und Gas"},
+    {L"An area's middle: drag it; right-click removes it", L"Die Mitte eines Gebiets: ziehen; Rechtsklick entfernt sie"},
+    {L"The players' start locations, together in the first town", L"Die Startorte der Spieler, zusammen in der ersten Stadt"},
+    {L"Fields, highlands and lakes (Fields) or islands (Islands), each with its middle", L"Felder, Hochland und Seen (Felder) oder Inseln (Inseln), jedes mit seiner Mitte"},
+    {L"Areas with a town's flat ground, the farthest apart", L"Gebiete mit dem flachen Boden einer Stadt, am weitesten auseinander"},
+    {L"Tiles across the ways between the areas", L"Felder quer \u00FCber die Wege zwischen den Gebieten"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

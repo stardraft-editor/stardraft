@@ -4492,3 +4492,18 @@ No symmetry: start locations and bases spread over the map, paths with chokes, h
 The players' start locations: the bases farthest apart	플레이어의 시작 위치: 서로 가장 먼 기지
 All the bases, with the start locations	시작 위치를 포함한 모든 기지
 Tiles between the two plateaus that make a choke on a long path	긴 길에서 길목을 만드는 두 고원 사이의 타일 수
+Islands	섬
+Areas	지역
+Towns	마을
+Corridor width	통로 너비
+World	세계
+Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together	통로로 이어진 지역(들판, 고지대, 호수 또는 섬)과 마을; 플레이어는 함께 시작
+Land areas with water between them	사이에 물이 있는 육지 지역
+Each area an island in the sea, joined by causeways	각 지역이 바다의 섬, 둑길로 연결
+No minerals and gas	미네랄과 가스 없음
+Each town has minerals and gas	각 마을에 미네랄과 가스
+An area's middle: drag it; right-click removes it	지역의 중심: 끌어서 옮기고 오른쪽 클릭으로 제거
+The players' start locations, together in the first town	플레이어의 시작 위치, 첫 마을에 함께
+Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	들판, 고지대, 호수(들판) 또는 섬(섬), 각각 중심이 있음
+Areas with a town's flat ground, the farthest apart	마을의 평지가 있는 지역, 서로 가장 먼 곳
+Tiles across the ways between the areas	지역 사이 길을 가로지르는 타일 수

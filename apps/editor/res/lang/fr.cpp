@@ -4460,6 +4460,21 @@ constexpr UiText kRows[] = {
     {L"The players' start locations: the bases farthest apart", L"Les points de d\u00E9part des joueurs : les bases les plus \u00E9loign\u00E9es"},
     {L"All the bases, with the start locations", L"Toutes les bases, avec les points de d\u00E9part"},
     {L"Tiles between the two plateaus that make a choke on a long path", L"Cases entre les deux plateaux qui forment un goulet sur un long chemin"},
+    {L"Islands", L"\u00CEles"},
+    {L"Areas", L"Zones"},
+    {L"Towns", L"Villes"},
+    {L"Corridor width", L"Largeur des couloirs"},
+    {L"World", L"Monde"},
+    {L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together", L"Zones reli\u00E9es par des couloirs (champs, hauteurs, lacs ou \u00EEles), avec des villes ; les joueurs commencent ensemble"},
+    {L"Land areas with water between them", L"Zones de terre avec de l'eau entre elles"},
+    {L"Each area an island in the sea, joined by causeways", L"Chaque zone une \u00EEle dans la mer, reli\u00E9es par des chauss\u00E9es"},
+    {L"No minerals and gas", L"Pas de minerais ni de gaz"},
+    {L"Each town has minerals and gas", L"Chaque ville a des minerais et du gaz"},
+    {L"An area's middle: drag it; right-click removes it", L"Le centre d'une zone : glissez-le ; un clic droit l'enl\u00E8ve"},
+    {L"The players' start locations, together in the first town", L"Les points de d\u00E9part des joueurs, ensemble dans la premi\u00E8re ville"},
+    {L"Fields, highlands and lakes (Fields) or islands (Islands), each with its middle", L"Champs, hauteurs et lacs (Champs) ou \u00EEles (\u00CEles), chacun avec son centre"},
+    {L"Areas with a town's flat ground, the farthest apart", L"Zones avec le sol plat d'une ville, les plus \u00E9loign\u00E9es"},
+    {L"Tiles across the ways between the areas", L"Cases en travers des chemins entre les zones"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

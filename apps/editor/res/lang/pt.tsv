@@ -4464,3 +4464,18 @@ No symmetry: start locations and bases spread over the map, paths with chokes, h
 The players' start locations: the bases farthest apart	Os locais iniciais dos jogadores: as bases mais distantes entre si
 All the bases, with the start locations	Todas as bases, com os locais iniciais
 Tiles between the two plateaus that make a choke on a long path	Quadrados entre os dois planaltos que formam um gargalo num caminho longo
+Islands	Ilhas
+Areas	Áreas
+Towns	Cidades
+Corridor width	Largura do corredor
+World	Mundo
+Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together	Áreas ligadas por corredores (campos, terras altas, lagos ou ilhas), com cidades; os jogadores começam juntos
+Land areas with water between them	Áreas de terra com água entre elas
+Each area an island in the sea, joined by causeways	Cada área uma ilha no mar, ligadas por calçadas
+No minerals and gas	Sem minerais nem gás
+Each town has minerals and gas	Cada cidade tem minerais e gás
+An area's middle: drag it; right-click removes it	O centro de uma área: arraste-o; o clique direito o remove
+The players' start locations, together in the first town	Os locais iniciais dos jogadores, juntos na primeira cidade
+Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	Campos, terras altas e lagos (Campos) ou ilhas (Ilhas), cada uma com seu centro
+Areas with a town's flat ground, the farthest apart	Áreas com o chão plano de uma cidade, as mais distantes
+Tiles across the ways between the areas	Quadrados de largura dos caminhos entre as áreas

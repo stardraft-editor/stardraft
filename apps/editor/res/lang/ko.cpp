@@ -4489,6 +4489,21 @@ constexpr UiText kRows[] = {
     {L"The players' start locations: the bases farthest apart", L"\uD50C\uB808\uC774\uC5B4\uC758 \uC2DC\uC791 \uC704\uCE58: \uC11C\uB85C \uAC00\uC7A5 \uBA3C \uAE30\uC9C0"},
     {L"All the bases, with the start locations", L"\uC2DC\uC791 \uC704\uCE58\uB97C \uD3EC\uD568\uD55C \uBAA8\uB4E0 \uAE30\uC9C0"},
     {L"Tiles between the two plateaus that make a choke on a long path", L"\uAE34 \uAE38\uC5D0\uC11C \uAE38\uBAA9\uC744 \uB9CC\uB4DC\uB294 \uB450 \uACE0\uC6D0 \uC0AC\uC774\uC758 \uD0C0\uC77C \uC218"},
+    {L"Islands", L"\uC12C"},
+    {L"Areas", L"\uC9C0\uC5ED"},
+    {L"Towns", L"\uB9C8\uC744"},
+    {L"Corridor width", L"\uD1B5\uB85C \uB108\uBE44"},
+    {L"World", L"\uC138\uACC4"},
+    {L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together", L"\uD1B5\uB85C\uB85C \uC774\uC5B4\uC9C4 \uC9C0\uC5ED(\uB4E4\uD310, \uACE0\uC9C0\uB300, \uD638\uC218 \uB610\uB294 \uC12C)\uACFC \uB9C8\uC744; \uD50C\uB808\uC774\uC5B4\uB294 \uD568\uAED8 \uC2DC\uC791"},
+    {L"Land areas with water between them", L"\uC0AC\uC774\uC5D0 \uBB3C\uC774 \uC788\uB294 \uC721\uC9C0 \uC9C0\uC5ED"},
+    {L"Each area an island in the sea, joined by causeways", L"\uAC01 \uC9C0\uC5ED\uC774 \uBC14\uB2E4\uC758 \uC12C, \uB451\uAE38\uB85C \uC5F0\uACB0"},
+    {L"No minerals and gas", L"\uBBF8\uB124\uB784\uACFC \uAC00\uC2A4 \uC5C6\uC74C"},
+    {L"Each town has minerals and gas", L"\uAC01 \uB9C8\uC744\uC5D0 \uBBF8\uB124\uB784\uACFC \uAC00\uC2A4"},
+    {L"An area's middle: drag it; right-click removes it", L"\uC9C0\uC5ED\uC758 \uC911\uC2EC: \uB04C\uC5B4\uC11C \uC62E\uAE30\uACE0 \uC624\uB978\uCABD \uD074\uB9AD\uC73C\uB85C \uC81C\uAC70"},
+    {L"The players' start locations, together in the first town", L"\uD50C\uB808\uC774\uC5B4\uC758 \uC2DC\uC791 \uC704\uCE58, \uCCAB \uB9C8\uC744\uC5D0 \uD568\uAED8"},
+    {L"Fields, highlands and lakes (Fields) or islands (Islands), each with its middle", L"\uB4E4\uD310, \uACE0\uC9C0\uB300, \uD638\uC218(\uB4E4\uD310) \uB610\uB294 \uC12C(\uC12C), \uAC01\uAC01 \uC911\uC2EC\uC774 \uC788\uC74C"},
+    {L"Areas with a town's flat ground, the farthest apart", L"\uB9C8\uC744\uC758 \uD3C9\uC9C0\uAC00 \uC788\uB294 \uC9C0\uC5ED, \uC11C\uB85C \uAC00\uC7A5 \uBA3C \uACF3"},
+    {L"Tiles across the ways between the areas", L"\uC9C0\uC5ED \uC0AC\uC774 \uAE38\uC744 \uAC00\uB85C\uC9C0\uB974\uB294 \uD0C0\uC77C \uC218"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

@@ -4461,6 +4461,21 @@ constexpr UiText kRows[] = {
     {L"The players' start locations: the bases farthest apart", L"\u73A9\u5BB6\u7684\u51FA\u751F\u70B9\uFF1A\u5F7C\u6B64\u6700\u8FDC\u7684\u57FA\u5730"},
     {L"All the bases, with the start locations", L"\u6240\u6709\u57FA\u5730\uFF0C\u5305\u62EC\u51FA\u751F\u70B9"},
     {L"Tiles between the two plateaus that make a choke on a long path", L"\u5728\u957F\u9053\u8DEF\u4E0A\u5F62\u6210\u9698\u53E3\u7684\u4E24\u4E2A\u53F0\u5730\u4E4B\u95F4\u7684\u683C\u6570"},
+    {L"Islands", L"\u5C9B\u5C7F"},
+    {L"Areas", L"\u533A\u57DF"},
+    {L"Towns", L"\u57CE\u9547"},
+    {L"Corridor width", L"\u8D70\u5ECA\u5BBD\u5EA6"},
+    {L"World", L"\u4E16\u754C"},
+    {L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together", L"\u7531\u8D70\u5ECA\u76F8\u8FDE\u7684\u533A\u57DF\uFF08\u5E73\u539F\u3001\u9AD8\u5730\u3001\u6E56\u6CCA\u6216\u5C9B\u5C7F\uFF09\uFF0C\u5E26\u57CE\u9547\uFF1B\u73A9\u5BB6\u4E00\u8D77\u51FA\u751F"},
+    {L"Land areas with water between them", L"\u9646\u5730\u533A\u57DF\uFF0C\u4E4B\u95F4\u6709\u6C34"},
+    {L"Each area an island in the sea, joined by causeways", L"\u6BCF\u4E2A\u533A\u57DF\u662F\u6D77\u4E2D\u7684\u5C9B\u5C7F\uFF0C\u7531\u5824\u9053\u76F8\u8FDE"},
+    {L"No minerals and gas", L"\u6CA1\u6709\u77FF\u7269\u548C\u6C14\u4F53"},
+    {L"Each town has minerals and gas", L"\u6BCF\u4E2A\u57CE\u9547\u6709\u77FF\u7269\u548C\u6C14\u4F53"},
+    {L"An area's middle: drag it; right-click removes it", L"\u533A\u57DF\u7684\u4E2D\u5FC3\uFF1A\u62D6\u52A8\u5B83\uFF1B\u53F3\u952E\u5355\u51FB\u5220\u9664"},
+    {L"The players' start locations, together in the first town", L"\u73A9\u5BB6\u7684\u51FA\u751F\u70B9\uFF0C\u4E00\u8D77\u5728\u7B2C\u4E00\u4E2A\u57CE\u9547"},
+    {L"Fields, highlands and lakes (Fields) or islands (Islands), each with its middle", L"\u5E73\u539F\u3001\u9AD8\u5730\u548C\u6E56\u6CCA\uFF08\u5E73\u539F\uFF09\u6216\u5C9B\u5C7F\uFF08\u5C9B\u5C7F\uFF09\uFF0C\u5404\u6709\u4E2D\u5FC3"},
+    {L"Areas with a town's flat ground, the farthest apart", L"\u5E26\u57CE\u9547\u5E73\u5730\u7684\u533A\u57DF\uFF0C\u5F7C\u6B64\u6700\u8FDC"},
+    {L"Tiles across the ways between the areas", L"\u533A\u57DF\u4E4B\u95F4\u9053\u8DEF\u7684\u6A2A\u5411\u683C\u6570"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

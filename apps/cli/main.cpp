@@ -183,7 +183,7 @@ struct Args {
 
 // The options that take no value.
 bool isFlag(const std::string& name) {
-    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "gas", "text", "runner-only", "coast"})
+    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "gas", "text", "runner-only", "coast", "resources"})
         if (name == f) return true;
     return false;
 }
@@ -1309,8 +1309,13 @@ Json cmdNew(Session& s) {
         MeleeSettings m;
         m.era = era, m.size = int(size[0]);
         const std::string tmpl = lower(s.args.get("template", "melee"));
-        if (tmpl != "melee" && tmpl != "scenario") fail("--template must be melee or scenario");
-        m.kind = tmpl == "scenario" ? 1 : 0;
+        if (tmpl != "melee" && tmpl != "scenario" && tmpl != "rpg") fail("--template must be melee, scenario or rpg");
+        m.kind = tmpl == "rpg" ? 2 : tmpl == "scenario" ? 1 : 0;
+        m.world = lower(s.args.get("world", "fields")) == "islands" ? 1 : 0;  // (an RPG)
+        m.areas = std::clamp(std::stoi(s.args.get("areas", "10")), 3, 24);
+        m.towns = std::clamp(std::stoi(s.args.get("towns", "3")), 1, 8);
+        m.corridor = std::clamp(std::stoi(s.args.get("corridor", "4")), 3, 8);
+        m.resources = s.args.has("resources");
         m.players = std::clamp(std::stoi(s.args.get("players", "4")), 2, kMeleeMaxPlayers);
         m.basesPerPlayer = std::clamp(std::stoi(s.args.get("bases", "4")), 2, 8);
         m.starts = std::clamp(std::stoi(s.args.get("starts", "2")), 1, kScenarioMaxStarts);  // (a scenario)
@@ -1835,7 +1840,8 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
                                             a new map file (default 128x128 badlands, the first terrain)
   stardraft-cli new <map> --generate <seed> [--players 2-4] [--bases n] [--rush|--openness|--height 0-100] [--water 0-25]
                        [--coast] [--doodads 0-100] [--land-scale 50-200] [--edges|--detail|--roughness 0-100]
-                       [--template melee|scenario] [--starts 1-8] [--choke 2-8] (a scenario: --bases 2-16 in all)
+                       [--template melee|scenario|rpg] [--starts 1-8] [--choke 2-8] (a scenario: --bases 2-16 in all)
+                       (an RPG: [--world fields|islands] [--areas 3-24] [--towns 1-8] [--corridor 3-8] [--resources])
                        [--symmetry name] [--size n]   a generated Melee map (JSON: its numbers)
   stardraft-cli open <map>                  make the working folder <map>.work (the map file does not change)
   stardraft-cli status <map>                the working folder: change number, undo and redo steps, history

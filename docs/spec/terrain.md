@@ -356,6 +356,26 @@ Users (STRATEGY.md, "Users"):
   width plus the noise of their edges and a tile and a half. The read-out has no natural distance. Changing the map
   type unpins everything and starts the seeds' list again. Random settings in a scenario: Start locations 1 to 4, Bases
   the larger of 4 and the starts plus 2 to 12, Choke width 3 to 6.
+- TER-99: Map type RPG: no symmetry. Controls: World (Fields: water between the areas; Islands: each area land in the
+  sea), Start locations (1 to 8, default 2), Areas (3 to 24, default 10), Towns (1 to 8, default 3), Corridor width (3 to
+  8 tiles, default 4), Resources (None, the default value, or Some: each town's minerals and gas), and Map size, High
+  ground, Water, Doodads and Land shape as Melee. The areas' middles are spread by best-candidate sampling; the towns
+  are the areas farthest apart, from the one nearest the map's edge (the start town: player 1's start location, the
+  others beside it). Each area's room is half the
+  way to its nearest other area; an area that is not a town is a highland (a plateau of 0.7 of its room, 5 to 16 tiles,
+  its ramp toward its first corridor) with 0.6 times the high ground's share as chance, else (Fields) a lake (water in
+  0.75 of its room, a causeway on each corridor) with Water / 50 as chance, else a field. Corridors join the areas: the
+  shortest tree, then loops (a quarter of the areas, no longer than 1.4 times its longest edge, passing no other area's
+  0.8 room). The water: between two areas where the second nearest middle is less than 5 + 2 x Uneven edges / 100
+  tiles farther than the nearest (Islands: also past 1.25 times the nearest area's room), the places bent by noise; not
+  on the corridors, the towns or the areas' middles. An area's middle is a widget (drag it; right-click removes it) in
+  the neutral color; the general water share does not apply (Water is the lakes' chance; with Islands it does not
+  show, nor Water place in an RPG). Only an area at a dead end (one corridor) is a highland; the water keeps off the
+  towns (the start town too), not off the areas' middles. The other start locations go in 3 rows of 6 round the first
+  (5 tiles by 4 apart); where they do not all fit, the try fails ("no room for the start locations beside the
+  first"). The read-out has no rush distance; the other towns are in the neutral color. Random settings in an RPG:
+  Start locations 1 to 6, Areas 6 to 16, Towns 1 to 4, Corridor width 3 to 7, Islands 1 time in 4. CLI: --template
+  rpg, --world, --areas, --towns, --corridor, --resources.
 - TER-97: A base that no player owns (its nearest other player's main is less than 1.15 times as far as its own player's
   main) has the neutral color (gray) on the preview; the mains, naturals and the other bases have their player's color.
 - TER-96: Distances are ground distances in tiles (not seconds). The values 0, 50 and 100 stand for the corpus' percentiles (docs/dev/

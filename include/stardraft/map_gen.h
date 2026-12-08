@@ -32,8 +32,14 @@ std::vector<MeleeSymmetry> meleeSymmetries(int players);
 // 0, 50 and 100 are the corpus percentiles of the research (short / medium / long ...), the values between are between.
 struct MeleeSettings {
     // The template: 0 Melee (players' parts copied by the symmetry), 1 Scenario (no symmetry: start locations and
-    // bases spread over the map, joined by paths with chokes and high ground beside them).
+    // bases spread over the map, joined by paths with chokes and high ground beside them), 2 RPG (areas of kinds joined
+    // by corridors, with towns; the start locations together in the first town).
     int kind = 0;
+    int world = 0;                  // RPG: 0 fields (water between the areas), 1 islands (each area land in the sea)
+    int areas = 10;                 // RPG: areas (3 to 24)
+    int towns = 3;                  // RPG: towns (1 to 8), each in an area
+    int corridor = 4;               // RPG: corridor width, tiles (3 to 8)
+    bool resources = false;         // RPG: the towns have minerals and gas
     int starts = 2;                 // Scenario: start locations (1 to 8)
     int bases = 8;                  // Scenario: bases with the start locations (2 to 16)
     uint16_t era = 0;               // tileset
@@ -75,7 +81,7 @@ int meleeCorridorWidth(int openness);           // tiles
 
 // A node of the layout: a base. Player 0's nodes are the source; the others are their copies by the symmetry.
 struct MeleeNode {
-    enum Kind : uint8_t { Main, Natural, Base };
+    enum Kind : uint8_t { Main, Natural, Base, Area };  // (Area: an RPG area's middle, not a base: no resources)
     Kind kind = Base;
     int player = 0;     // the player whose part it is
     int slot = 0;       // its place in the player's part: 0 main, 1 natural, 2... other bases, 100... added bases
@@ -134,8 +140,15 @@ struct MeleePlateau {
     float dx = 0, dy = 0;            // the way to its ramp (unit)
 };
 
+// An RPG area (TER-99): its middle, its room (half the way to the nearest other area), and its kind.
+struct MeleeRegion {
+    enum Kind : uint8_t { Field, Highland, Lake };
+    float x = 0, y = 0, radius = 10;
+    Kind kind = Field;
+};
 struct MeleeLayout {
     int width = 0, height = 0;
+    std::vector<MeleeRegion> regions;  // (RPG)
     int players = 0;
     MeleeSymmetry symmetry = MeleeSymmetry::Rotate180;
     float cx = 0, cy = 0;  // the symmetry's middle (tiles)

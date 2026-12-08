@@ -4461,6 +4461,21 @@ constexpr UiText kRows[] = {
     {L"The players' start locations: the bases farthest apart", L"Las ubicaciones iniciales de los jugadores: las bases m\u00E1s alejadas entre s\u00ED"},
     {L"All the bases, with the start locations", L"Todas las bases, con las ubicaciones iniciales"},
     {L"Tiles between the two plateaus that make a choke on a long path", L"Casillas entre las dos mesetas que forman un paso estrecho en un camino largo"},
+    {L"Islands", L"Islas"},
+    {L"Areas", L"Zonas"},
+    {L"Towns", L"Pueblos"},
+    {L"Corridor width", L"Ancho de pasillo"},
+    {L"World", L"Mundo"},
+    {L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together", L"Zonas unidas por pasillos (campos, tierras altas, lagos o islas), con pueblos; los jugadores empiezan juntos"},
+    {L"Land areas with water between them", L"Zonas de tierra con agua entre ellas"},
+    {L"Each area an island in the sea, joined by causeways", L"Cada zona una isla en el mar, unidas por calzadas"},
+    {L"No minerals and gas", L"Sin minerales ni gas"},
+    {L"Each town has minerals and gas", L"Cada pueblo tiene minerales y gas"},
+    {L"An area's middle: drag it; right-click removes it", L"El centro de una zona: arr\u00E1strelo; el clic derecho lo quita"},
+    {L"The players' start locations, together in the first town", L"Las ubicaciones iniciales de los jugadores, juntas en el primer pueblo"},
+    {L"Fields, highlands and lakes (Fields) or islands (Islands), each with its middle", L"Campos, tierras altas y lagos (Campos) o islas (Islas), cada una con su centro"},
+    {L"Areas with a town's flat ground, the farthest apart", L"Zonas con el suelo llano de un pueblo, las m\u00E1s alejadas"},
+    {L"Tiles across the ways between the areas", L"Casillas a lo ancho de los caminos entre las zonas"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

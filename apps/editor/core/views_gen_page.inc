@@ -50,7 +50,10 @@ const Step kPlayers[] = {{L"2", 2, L"Two players"}, {L"3", 3, L"Three players"},
 const Step kWaterPlace[] = {{L"Lakes", 0, L"Lakes away from the bases"}, {L"Coast", 1, L"Water along the map's edge"}};
 const Step kGeysers[] = {{L"0", 0, L""}, {L"1", 1, L""}};
 const Step kKinds[] = {{L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"},
-                       {L"Scenario", 1, L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them"}};
+                       {L"Scenario", 1, L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them"},
+                       {L"RPG", 2, L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together"}};
+const Step kWorlds[] = {{L"Fields", 0, L"Land areas with water between them"}, {L"Islands", 1, L"Each area an island in the sea, joined by causeways"}};
+const Step kResources[] = {{L"None", 0, L"No minerals and gas"}, {L"Some", 1, L"Each town has minerals and gas"}};
 
 // The players' colors (the preview's starts and widgets).
 const COLORREF kPlayerColor[8] = {RGB(244, 4, 4),   RGB(12, 72, 204),  RGB(44, 180, 148), RGB(136, 64, 156),
@@ -70,7 +73,8 @@ inline bool neutralBase(const MeleeLayout& L, const MeleeNode& n) {
     return other < own * 1.15f;
 }
 inline COLORREF nodeColor(const MeleeLayout& L, const MeleeNode& n) {
-    return neutralBase(L, n) ? kNeutralColor : kPlayerColor[std::clamp(n.player, 0, 7)];
+    // (an RPG's area middles and its other towns: no player's)
+    return n.kind == MeleeNode::Area || (!L.regions.empty() && n.kind == MeleeNode::Base) || neutralBase(L, n) ? kNeutralColor : kPlayerColor[std::clamp(n.player, 0, 7)];
 }
 
 }  // namespace genpage
@@ -146,7 +150,9 @@ public:
     // The choices as text (the self-tests compare them).
     std::string choicesText() const {
         const MeleeSettings& s = settings;
-        return std::string(s.kind ? "scenario starts " + std::to_string(s.starts) + " total " + std::to_string(s.bases) + " choke " + std::to_string(s.chokeWidth) + " " : "") +
+        return std::string(s.kind == 2 ? "rpg world " + std::to_string(s.world) + " areas " + std::to_string(s.areas) + " towns " + std::to_string(s.towns) +
+                                             " corridor " + std::to_string(s.corridor) + " resources " + std::to_string(int(s.resources)) + " " : "") +
+               std::string(s.kind ? "scenario starts " + std::to_string(s.starts) + " total " + std::to_string(s.bases) + " choke " + std::to_string(s.chokeWidth) + " " : "") +
                "era " + std::to_string(s.era) + " players " + std::to_string(s.players) + " size " + std::to_string(s.size) + " bases " +
                std::to_string(s.basesPerPlayer) + " rush " + std::to_string(s.rush) + " openness " + std::to_string(s.openness) + " height " +
                std::to_string(s.height) + " water " + std::to_string(s.water) + (s.waterCoast ? " coast" : "") + " doodads " + std::to_string(s.doodads) + " land " + std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," +
@@ -235,7 +241,8 @@ public:
             return lo + int((r >> 33) % uint64_t(hi - lo + 1));
         };
         MeleeSettings& s = settings;
-        if (s.kind != 0) s.starts = next(1, 4), s.bases = next(std::max(4, s.starts + 2), 12), s.chokeWidth = next(3, 6);
+        if (s.kind == 1) s.starts = next(1, 4), s.bases = next(std::max(4, s.starts + 2), 12), s.chokeWidth = next(3, 6);
+        if (s.kind == 2) s.starts = next(1, 6), s.areas = next(6, 16), s.towns = next(1, 4), s.corridor = next(3, 7), s.world = next(0, 3) == 0 ? 1 : 0;
         s.players = next(2, 4);
         const std::vector<MeleeSymmetry> syms = meleeSymmetries(s.players);
         s.symmetry = syms[size_t(next(0, int(syms.size()) - 1))];
@@ -381,7 +388,8 @@ private:
                         std::to_string(s.naturalFields) + "," + std::to_string(s.naturalGeysers) + "," + std::to_string(s.otherFields) + "," +
                         std::to_string(s.otherGeysers) + "," + std::to_string(s.doodads) + "," + std::to_string(int(s.waterCoast)) + "," +
                         std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," + std::to_string(s.roughness) + "," +
-                        std::to_string(s.kind) + "," + std::to_string(s.starts) + "," + std::to_string(s.bases);
+                        std::to_string(s.kind) + "," + std::to_string(s.starts) + "," + std::to_string(s.bases) + "," + std::to_string(s.world) + "," +
+                        std::to_string(s.areas) + "," + std::to_string(s.towns) + "," + std::to_string(s.corridor) + "," + std::to_string(int(s.resources));
         for (float f : s.shares) k += "," + std::to_string(int(std::lround(f * 1000)));
         return k + " " + meleeSeedCode(seed, pins);
     }
@@ -703,6 +711,7 @@ void GenPageView::rebuildWidgets() {
         w.kind = Widget::Node, w.index = int(i), w.at = p, w.r = std::max(scale(8), r / 2);
         w.tip = n.kind == MeleeNode::Main      ? tr(L"A main and its start location: drag it; the handle sets its size")
                 : n.kind == MeleeNode::Natural ? tr(L"A natural: drag it")
+                : n.kind == MeleeNode::Area    ? tr(L"An area's middle: drag it; right-click removes it")
                                                : tr(L"A base: drag it; right-click removes it");
         if (n.pinned) w.tip += pinned;
         widgets_.push_back(w);
@@ -827,7 +836,7 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
         const draw::Point p = toScreen(n.x, n.y);
         const int r = std::max(scale(6), int(n.radius * k));
         const COLORREF col = genpage::nodeColor(L, n);
-        c.ring({p.x - r, p.y - r, p.x + r, p.y + r}, col, std::max(1, scale(2)), n.kind == MeleeNode::Base ? draw::LineStyle::Dash : draw::LineStyle::Solid);
+        c.ring({p.x - r, p.y - r, p.x + r, p.y + r}, col, std::max(1, scale(2)), n.kind == MeleeNode::Base || n.kind == MeleeNode::Area ? draw::LineStyle::Dash : draw::LineStyle::Solid);
         if (n.pinned) c.icon({p.x - scale(6), p.y - scale(6), p.x + scale(6), p.y + scale(6)}, int(UiIcon::Pin), RGB(255, 255, 255), scale(12));
         if (n.kind == MeleeNode::Main) {  // (the size handle: on the ring at the right)
             const draw::Point h{p.x + r, p.y};
@@ -850,7 +859,7 @@ void GenPageView::paint(draw::Canvas& c) {
     const int x0 = pad, right = W - pad - (bar_.visible() ? scale(stardraft::kit::kScrollBarW) : 0);
     {
         const std::wstring sub = std::wstring(tr(kTilesetNames[settings.era & 7])) + L"  \x00B7  " + std::to_wstring(settings.size) + L" x " +
-                                 std::to_wstring(settings.size) + L"  \x00B7  " + tr(settings.kind ? L"Scenario" : L"Melee");
+                                 std::to_wstring(settings.size) + L"  \x00B7  " + tr(settings.kind == 2 ? L"RPG" : settings.kind ? L"Scenario" : L"Melee");
         y = kitpaint::drawTitle(c, x0, y, right, {}, true, UiIcon::Map, L"Generate map", sub, false).next + scale(8);
     }
     const int top = y;
@@ -864,7 +873,9 @@ void GenPageView::paint(draw::Canvas& c) {
     {
         std::wstring line;
         if (result.layout.width > 0) {
-            line = std::wstring(tr(L"Rush")) + L" " + std::to_wstring(int(std::lround(result.rushTiles))) + L" " + tr(L"tiles") + L"  \x00B7  " +
+            // (an RPG: no rush distance, the players start together)
+            line = (settings.kind == 2 ? std::wstring()
+                                       : std::wstring(tr(L"Rush")) + L" " + std::to_wstring(int(std::lround(result.rushTiles))) + L" " + tr(L"tiles") + L"  \x00B7  ") +
                    (result.naturalTiles > 0 ? std::wstring(tr(L"Natural")) + L" " + std::to_wstring(int(std::lround(result.naturalTiles))) + L" " + tr(L"tiles") +
                                                   L"  \x00B7  "
                                             : std::wstring()) +
@@ -943,8 +954,21 @@ void GenPageView::paint(draw::Canvas& c) {
     }
     cy = numberRow(c, cx, cy, labelW, cr, "size", L"Map size", s.size, 96, 256, 16, nullptr, setter(&MeleeSettings::size), L"tiles",
                    L"The map's side: 128 as most ladder maps");
-    cy = sectionRow(c, cx, cr, cy, L"Bases");
-    if (scen) {
+    cy = sectionRow(c, cx, cr, cy, s.kind == 2 ? L"Areas" : L"Bases");
+    if (s.kind == 2) {
+        cy = stepsRow(c, cx, cy, labelW, cr, L"World", genpage::kWorlds, s.world, [this](int v) { settings.world = v, changed(); });
+        cy = numberRow(c, cx, cy, labelW, cr, "rstarts", L"Start locations", s.starts, 1, kScenarioMaxStarts, 1, nullptr, setter(&MeleeSettings::starts), L"",
+                       L"The players' start locations, together in the first town");
+        cy = numberRow(c, cx, cy, labelW, cr, "areas", L"Areas", s.areas, 3, 24, 1, nullptr,
+                       [this](int v) { settings.areas = v, settings.towns = std::min(settings.towns, std::min(8, v)), changed(); }, L"",
+                       L"Fields, highlands and lakes (Fields) or islands (Islands), each with its middle");
+        cy = numberRow(c, cx, cy, labelW, cr, "towns", L"Towns", s.towns, 1, 8, 1, nullptr,
+                       [this](int v) { settings.towns = std::min(v, settings.areas), changed(); }, L"", L"Areas with a town's flat ground, the farthest apart");
+        cy = numberRow(c, cx, cy, labelW, cr, "corr", L"Corridor width", s.corridor, 3, 8, 1, nullptr, setter(&MeleeSettings::corridor), L"tiles",
+                       L"Tiles across the ways between the areas");
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Resources", genpage::kResources, s.resources ? 1 : 0,
+                      [this](int v) { settings.resources = v == 1, changed(); });
+    } else if (scen) {
         cy = numberRow(c, cx, cy, labelW, cr, "starts", L"Start locations", s.starts, 1, kScenarioMaxStarts, 1, nullptr,
                        [this](int v) { settings.starts = v, settings.bases = std::max(settings.bases, v), changed(); }, L"",
                        L"The players' start locations: the bases farthest apart");
@@ -966,9 +990,10 @@ void GenPageView::paint(draw::Canvas& c) {
     cy = numberRow(c, cx, cy, labelW, cr, "height", L"High ground", s.height, 0, 100, 1,
                    [](int v) { return int(std::lround(meleeHighShare(v) * 100)); }, setter(&MeleeSettings::height), L"%",
                    L"The share of the walkable ground that is high ground; 42% as most ladder maps");
+    if (!(s.kind == 2 && s.world == 1))  // (an RPG of islands: the sea is the World's)
     cy = numberRow(c, cx, cy, labelW, cr, "water", L"Water", s.water, 0, 25, 1, nullptr, setter(&MeleeSettings::water), L"%",
                    L"The share of the map that is water");
-    if (s.water > 0)
+    if (s.water > 0 && s.kind != 2)
         cy = stepsRow(c, cx, cy, labelW, cr, L"Water place", genpage::kWaterPlace, s.waterCoast ? 1 : 0,
                       [this](int v) { settings.waterCoast = v == 1, changed(); });
     cy = numberRow(c, cx, cy, labelW, cr, "doodads", L"Doodads", s.doodads, 0, 100, 1, nullptr, setter(&MeleeSettings::doodads), L"",
