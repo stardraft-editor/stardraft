@@ -858,6 +858,18 @@ CASES += [
     # The Classic triggers page: Add a trigger, Turn off, Undo (the page reads the map again after a moment).
     ("map-classictrig-edits", ["--workspace", "classictriggers", "--click", "150,219", "--click", "1058,184", "--key", "Ctrl+Z",
                                "--wait", "400"], "map"),
+    # Dynamic triggers (the title Dynamic triggers on the Classic triggers page): Add a repeat (Player 1 to 8, index N),
+    # its trigger, Add an action (Create units), its player the repeat's P, its amount 20 + 5 * N; Save as into a new
+    # folder (the save builds the blocks); the LangUMS text shown. --check dynamic: the page builds 8 triggers, the save
+    # built them, and the saved map opened again has the same blocks, its classic triggers in memory and 8 more in the file.
+    ("map-dyntrig", ["--workspace", "classictriggers", "--click", "240,127", "--click", "250,176", "--click", "250,329",
+                     "--click", "517,480", "--type", "Create units", "--key", "Enter", "--click", "777,482", "--type", "repeat",
+                     "--key", "Enter", "--click", "521,482", "--key", "Ctrl+A", "--type", "20 + 5 * N", "--key", "Enter",
+                     "--key", "Ctrl+Shift+S", "--pick", "{newdir}/dyntrig", "--click", "160,595", "--check", "dynamic"], "map"),
+    # Dynamic triggers: Import a .l file (the file dialog's answer: an example whose locations the map does not have): one
+    # LangUMS code block, its text in the field, and LangUMS's error on that block; the page does not build.
+    ("map-dyntrig-import", ["--workspace", "classictriggers", "--click", "240,127", "--click", "515,176",
+                            "--pick", "{root}/tools/tests/data/langums/examples/d_beacon_minerals.l", "--wait", "300", "--check", "dynamic"], "map"),
     # The Files workspace: the search box of the game's sounds, "marine" typed.
     ("map-files-search", ["--workspace", "files", "--click", "240,386", "--type", "marine"], "map"),
     # The Briefing: Add an action (the list picker: Text message), then Undo.
@@ -2955,6 +2967,23 @@ def check_classic_quickadd(output):
     return None
 
 
+def check_dynamic_triggers(output):
+    """None when the Dynamic triggers page built 8 triggers from the repeat, the save built them, and the saved map opened
+    again has the same blocks with 8 generated triggers in the file after its classic triggers (not in memory)."""
+    if "dynamic: tab 1; blocks 1 (read yes), triggers 1, conditions 1, actions 1" not in output:
+        return "the page does not have the repeat with its trigger and action"
+    if "dynamic: page builds yes, 8 generated triggers" not in output:
+        return "the page does not build 8 triggers"
+    if "dynamic: last save built yes, 8 triggers" not in output:
+        return "the save did not build the 8 triggers"
+    m = re.search(r"dynamic: saved map: blocks the same, (\d+) triggers in the file, (\d+) classic triggers when open, text yes, fingerprint yes", output)
+    if not m:
+        return "the saved map does not have the same blocks, the text and the fingerprint"
+    if int(m.group(1)) != int(m.group(2)) + 8:
+        return f"{m.group(1)} triggers in the file, {m.group(2)} classic triggers when open (8 more expected in the file)"
+    return None
+
+
 def check_classic_edits(output):
     """None when the trigger was added and turned off (on the page and in the map), and Undo turned it on in both."""
     s = states(output)
@@ -4808,7 +4837,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
           "newpage-randomize-quick": check_newpage_randomize, "newpage-symmetry-dropdown": check_newpage_symmetry,
-          "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find,
+          "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
+          "map-dyntrig-import": lambda o: None if "dynamic: tab 1; blocks 1 (read yes), triggers 0" in o and "dynamic: page builds no" in o
+          and 'dynamic: error at 0.-1.0.-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find,
           "map-classictrig-comment": lambda o: None if "0 conditions, 1 actions" in (states(o) or [("", "")])[-1][1] else "no Comment action", "data-triggers-check-help": lambda o: None if 'page trigger-checks, place "scope"' in o else "F1 did not open Trigger checks at scope",
           "data-triggers-quickadd": lambda o: None if "1 actions: act.gamespeed" in o else "no Set the game speed in the actions",
           "map-mapdata-edits": check_mapdata_edits,

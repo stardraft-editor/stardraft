@@ -167,6 +167,12 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     protectedTerrainSync();  // (the protected terrain of the saved map: core/protected_layer.inc)
     updateTitle();
     if (!activeProject()) addRecent(gRecentMaps, path);
+    // The dynamic triggers that the save built (or why it kept the last ones), when the map has them.
+    const Editor::DynamicState& dyn = app.ed->dynamicState();
+    if (dyn.saved && dyn.usedLast)
+        return setMessage(std::wstring(tr(L"Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built."))), true;
+    if (dyn.saved && !dyn.built && !dyn.error.empty())
+        return setMessage(std::wstring(tr(L"Saved the map with no dynamic triggers. The blocks have an error: ")) + widen(dyn.error)), true;
     setMessage(L"Saved " + path.filename().wstring());
     return true;
 }
