@@ -699,6 +699,7 @@ int main(int argc, char** argv) {
     std::string saveAsArg;  // --saveas: the save round-trip (core/map_commands.inc: mapSaveRoundTrip)
     std::string importArg;      // --importproject <file>|<folder>: File > Import a project with the recommended choices (core/views_import_project.inc)
     std::string newProjectArg;  // --newproject: a new project in that folder (core/project_page.inc: createProject)
+    std::string newProjectMapArg;  // --newprojectmap: the open map becomes a project in that folder (its values move)
     int width = 1600, height = 1000;
     bool sizeArg = false;
     float scaleArg = 0;
@@ -746,6 +747,7 @@ int main(int argc, char** argv) {
         else if (a == "--log") logArg = true;  // the Log open (View > Log), for a snapshot
         else if (a == "--build") buildArg = true;  // Build (Ctrl+B) runs first: its lines go to the Log; a snapshot waits for its end
         else if (a == "--importproject") importArg = next();
+        else if (a == "--newprojectmap") newProjectMapArg = next();  // a folder: File > Project > Make this map a project makes the project Sample from the open map in it, and its unit values move (PRJ-85), for a snapshot
         else if (a == "--newproject") newProjectArg = next();  // a folder: File > Project > New EUD project makes the project Sample (a new map) in it, for a snapshot
         else if (a == "--saveas") saveAsArg = next();  // a file: File > Save as saves the map there, then it is compared with the map that opens from it, for a snapshot
         else if (a == "--command") commandArgs.push_back(next());  // a command by name (view.towns, view.grid...) as its menu item runs it, for a snapshot
@@ -1088,6 +1090,13 @@ int main(int argc, char** argv) {
             gSelfTest = was;
             std::printf("new project: %s %s\n", made && activeProject() ? "made (yes)" : "not made (WRONG)", err.c_str());
         }
+        if (!newProjectMapArg.empty()) {
+            std::string err;
+            const bool was = std::exchange(gSelfTest, true);  // (the user's recent lists stay as they are)
+            const bool made = gDataOk && createProject(fs::path(widen(newProjectMapArg)), "Sample", true, err, {}, 1);
+            gSelfTest = was;
+            std::printf("new project from the map: %s %s\n", made && activeProject() ? "made (yes)" : "not made (WRONG)", err.c_str());
+        }
         if (!importArg.empty()) {  // the wizard's steps with the recommended choices, then Import
             const size_t bar = importArg.find('|');
             ImportWizardView v(fs::path(widen(importArg.substr(bar + 1))).wstring());
@@ -1371,6 +1380,11 @@ int main(int argc, char** argv) {
                 messageShot.b.icon = msgbox::Icon::Question;
                 messageShot.b.buttons = {{L"&Save", 0}, {L"Do &not save", 1}, {L"Cancel", 2}};
                 messageShot.b.cancel = 2;
+                const draw::Point sz = messageShot.layout(kit_sdl::measuringCanvas());
+                width = sz.x, height = sz.y;
+            } else if (dialogArg == "message:projectvalues") {  // Make this map a project, for a map with its own unit values (createProject)
+                shown = &messageShot;
+                messageShot.b = sdlYesNoBox(projectValuesQuestion(), shellTr(L"Move the values"), shellTr(L"Keep them in the map"));
                 const draw::Point sz = messageShot.layout(kit_sdl::measuringCanvas());
                 width = sz.x, height = sz.y;
             } else if (dialogArg == "message:build" || dialogArg == "message:delete") {

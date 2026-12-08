@@ -103,6 +103,8 @@ CASES += [
     ("dialog-prompt", ["--dialog", "prompt", "--size", "385x105"], ""),
     ("dialog-listpick", ["--dialog", "listpick", "--size", "378x494"], ""),
     ("dialog-message", ["--dialog", "message"], ""),  # the message box (msgbox::ask: questions, updates, crash reports)
+    # Make this map a project, for a map with its own unit values: move them to the Data workspace? (PRJ-85)
+    ("dialog-message-projectvalues", ["--dialog", "message:projectvalues"], ""),
     ("dialog-error", ["--dialog", "error"], ""),
     # The Campaign window ({campaign}: a campaign of two copies of --map with the Classic target and a decision): the
     # target and the maps, not checked yet; then after Check the campaign (no next map in Mission 1, no map reads the

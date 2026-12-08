@@ -618,9 +618,16 @@ fs::path projectOutputFile(const std::wstring& location, const std::wstring& nam
     return out;
 }
 
+// The question before a map with its own unit values becomes a project (PRJ-85).
+std::wstring projectValuesQuestion() {
+    return shellTr(L"The map has its own unit, weapon, upgrade and technology values. A project uses the values of the "
+                   L"Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?");
+}
+
 // Makes the project folder and moves the map into it (the open map, or a new blank one); the tab
-// becomes the project's. `outputFile`: the map Build writes (empty: the project's default).
-bool createProject(const fs::path& parent, const std::string& name, bool fromOpenMap, std::string& err, const fs::path& outputFile) {
+// becomes the project's. `outputFile`: the map Build writes (empty: the project's default). `moveValues`: the answer
+// to projectValuesQuestion (-1: ask it).
+bool createProject(const fs::path& parent, const std::string& name, bool fromOpenMap, std::string& err, const fs::path& outputFile, int moveValues = -1) {
     AppState& app = shellState();
     if (fromOpenMap && (!app.ed || !app.ed->isOpen())) fromOpenMap = false;
     if (fromOpenMap && !app.ed->chk().find("UNIx")) {
@@ -640,9 +647,9 @@ bool createProject(const fs::path& parent, const std::string& name, bool fromOpe
         const bool own = std::any_of(u.units.begin(), u.units.end(), [](const auto& x) { return !x.useDefault; }) ||
                          std::any_of(g.upgrades.begin(), g.upgrades.end(), [](const auto& x) { return !x.useDefault; }) ||
                          std::any_of(t.techs.begin(), t.techs.end(), [](const auto& x) { return !x.useDefault; });
-        move = own && shellAskYesNo(shellTr(L"The map has its own unit, weapon, upgrade and technology values. A project uses the values of the "
-                                            L"Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?"),
-                                    shellTr(L"Make this map a project"), shellTr(L"Move the values"), shellTr(L"Keep them in the map"));
+        move = own && (moveValues >= 0 ? moveValues == 1
+                                       : shellAskYesNo(projectValuesQuestion(), shellTr(L"Make this map a project"), shellTr(L"Move the values"),
+                                                       shellTr(L"Keep them in the map")));
     }
     EudProject pr;
     std::error_code ec;
@@ -676,7 +683,9 @@ bool createProject(const fs::path& parent, const std::string& name, bool fromOpe
     setMessage(L"Created the project " + widen(name) + L" in " + pr.folder().wstring() + L" (Build: Ctrl+B)" +
                (moved ? L". The Data workspace has the map's values of " + std::to_wstring(moved) + (moved == 1 ? L" unit, weapon, upgrade or technology" : L" units, weapons, upgrades and technologies") : L"") +
                (moveError.empty() ? L"" : L". Could not move the map's unit values: " + widen(moveError) + L". The map keeps them") +
-               (classic ? L". The project's map keeps its classic triggers, unit, upgrade and technology settings, and briefings. The side bar's Classic shows the triggers." : L""));
+               (classic ? (moved ? L". The project's map keeps its classic triggers and briefings. The side bar's Classic shows the triggers."
+                                 : L". The project's map keeps its classic triggers, unit, upgrade and technology settings, and briefings. The side bar's Classic shows the triggers.")
+                        : L""));
     return true;
 }
 
