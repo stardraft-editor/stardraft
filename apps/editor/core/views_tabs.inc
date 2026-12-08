@@ -161,6 +161,7 @@ bool closeDoc(int i) {
 }
 // The same once the save question was answered (or not asked): no question.
 bool closeDocAsked(int i) {
+    mapPickCancel(true);  // (a trigger value's pick on the map stops first)
     AppState& app = shellState();
     if (i < 0 || i >= int(gDocs.size())) return true;
     activateDoc(i);

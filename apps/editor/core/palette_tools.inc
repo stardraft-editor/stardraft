@@ -749,7 +749,9 @@ PanelState* panelHomeOf(Mode m);
 void activatePanel(PanelState* p);
 bool collabModeLocked(int mode);  // (sdl_collab.inc)
 void setMessage(const std::wstring& m);
+bool mapPickActive();  // (core/map_pick.inc)
 void setMode(Mode m) {
+    if (mapPickActive()) return;  // (a trigger value's pick on the map: the mode stays until it ends, VIEW-77)
     if (collabModeLocked(int(m))) return setMessage(tr(L"Collaborative editing (experimental): Map layers are not shared"));
     cancelMirroredCopy();
     activatePanel(panelHomeOf(m));

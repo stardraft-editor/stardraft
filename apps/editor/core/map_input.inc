@@ -12,7 +12,7 @@ std::wstring unitLimitText(const Editor& ed);
 // Select on the map (core/map_pick.inc, after this file): a trigger value's pick takes the click and the cursor first.
 bool mapPickClick(float wx, float wy, unsigned mods);
 bool mapPickActive();
-void mapPickHover(float wx, float wy);
+void mapPickHover(float wx, float wy, unsigned mods);
 bool mapPickCursor(const AppState& app, float wx, float wy, stardraft::draw::Cursor& out);
 void mapPickCancel(bool back);
 int sprayAt(float wx, float wy);
@@ -751,7 +751,7 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
     if (mapPickActive()) {  // (what a click would select gets its outline)
         float hx, hy;
         toWorld(app, sx, sy, hx, hy);
-        mapPickHover(hx, hy);
+        mapPickHover(hx, hy, mods);
     }
     if (std::abs(sx - app.dragSX) + std::abs(sy - app.dragSY) > 4) {
         // (Options > Drag objects to move them off: a press on an object selects it and a drag does not move it)

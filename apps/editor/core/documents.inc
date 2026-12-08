@@ -359,8 +359,10 @@ bool gReplacePage = false;  // addDocument puts the map in the active tab (the N
 
 // Opens `ed` in a new tab. Opening a file (`replaceBlank`) instead takes the place of the active tab
 // when that is the untouched blank map the editor starts with.
+void mapPickCancel(bool back);  // (core/map_pick.inc)
 void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     AppState& app = appState();
+    mapPickCancel(true);  // (a trigger value's pick on the map stops first: its tab gets its workspace and mode back)
     mapPageClose();  // a map page shows the new map's values only after it opens again
     // The untouched start: a blank map, or the new project nobody worked in yet (its folder goes).
     const EudProject* activePr = gActive >= 0 && gActive < int(gDocs.size()) ? gDocs[size_t(gActive)].project.get() : nullptr;

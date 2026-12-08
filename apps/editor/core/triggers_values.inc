@@ -462,8 +462,11 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
         TriggerCall* c = trigHitCall(h);
         if (!c || d->pointX >= int(c->args.size()) || d->pointY >= int(c->args.size())) return;
         const std::string xs = std::to_string(px), ys = std::to_string(py);
-        if (c->args[size_t(d->pointX)] == xs && c->args[size_t(d->pointY)] == ys) return;
+        const auto block = [&](int i) { return i < int(c->argBlocks.size()) && !c->argBlocks[size_t(i)].empty(); };
+        if (c->args[size_t(d->pointX)] == xs && c->args[size_t(d->pointY)] == ys && !block(d->pointX) && !block(d->pointY)) return;
         c->args[size_t(d->pointX)] = xs, c->args[size_t(d->pointY)] = ys;
+        for (int i : {d->pointX, d->pointY})  // (a value block in x or y: the number takes its place)
+            if (i < int(c->argBlocks.size())) c->argBlocks[size_t(i)].clear();
         return trigChanged();
     }
     if (TriggerCall* c = trigHitCall(h); c && hp < int(c->args.size()) && c->args[size_t(hp)] != out) c->args[size_t(hp)] = out, trigChanged();

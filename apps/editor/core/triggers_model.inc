@@ -703,8 +703,10 @@ void trigSetMapValues(const TrigMapTarget& t, const std::vector<std::pair<int, s
             if (to && *to != v) *to = v, changed = true;
         }
     } else if (TriggerCall* c = trigMapTargetCall(t)) {
-        for (const auto& [i, v] : values)
+        for (const auto& [i, v] : values) {
             if (i >= 0 && i < int(c->args.size()) && c->args[size_t(i)] != v) c->args[size_t(i)] = v, changed = true;
+            if (i >= 0 && i < int(c->argBlocks.size()) && !c->argBlocks[size_t(i)].empty()) c->argBlocks[size_t(i)].clear(), changed = true;  // (a value block there: the value takes its place)
+        }
     } else {
         return setMessage(tr(L"The value did not change: its block is not there now"));
     }

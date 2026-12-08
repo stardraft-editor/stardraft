@@ -420,7 +420,8 @@ struct MapView final : draw::View {
             // Another button while the middle button pans: nothing (its release is not sent on, so it must not start a drag)
             if (panning) return true;
             // A double click: a location's or a unit's properties (as the Windows map's).
-            if (e.kind == draw::MouseKind::DoubleClick && e.button == 0 && !mapResizeOn() && mapDoubleClickSdl(e.pt.x, e.pt.y)) return true;
+            // (during a trigger value's pick the second press is a click of the pick: VIEW-77)
+            if (e.kind == draw::MouseKind::DoubleClick && e.button == 0 && !mapResizeOn() && !mapPickActive() && mapDoubleClickSdl(e.pt.x, e.pt.y)) return true;
             // The right button: its release opens the map's menu (or stops placing), as on Windows.
             if (e.button == 1 && open()) {
                 rightDown = gState.drag == Drag::None;
