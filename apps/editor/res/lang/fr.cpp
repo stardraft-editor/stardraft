@@ -4475,6 +4475,18 @@ constexpr UiText kRows[] = {
     {L"Fields, highlands and lakes (Fields) or islands (Islands), each with its middle", L"Champs, hauteurs et lacs (Champs) ou \u00EEles (\u00CEles), chacun avec son centre"},
     {L"Areas with a town's flat ground, the farthest apart", L"Zones avec le sol plat d'une ville, les plus \u00E9loign\u00E9es"},
     {L"Tiles across the ways between the areas", L"Cases en travers des chemins entre les zones"},
+    {L"Town", L"Ville"},
+    {L"Lake", L"Lac"},
+    {L"Add a town: click the place on the preview", L"Ajouter une ville : cliquez sur l'endroit dans l'aper\u00E7u"},
+    {L"Add a base: click the place on the preview (each player gets one)", L"Ajouter une base : cliquez sur l'endroit dans l'aper\u00E7u (chaque joueur en re\u00E7oit une)"},
+    {L"Add high ground with a ramp: click the place on the preview", L"Ajouter une hauteur avec rampe : cliquez sur l'endroit dans l'aper\u00E7u"},
+    {L"Add a lake: click the place on the preview", L"Ajouter un lac : cliquez sur l'endroit dans l'aper\u00E7u"},
+    {L"Add an area (a field): click the place on the preview", L"Ajouter une zone (un champ) : cliquez sur l'endroit dans l'aper\u00E7u"},
+    {L"Click the place on the preview (Esc: none)", L"Cliquez sur l'endroit dans l'aper\u00E7u (\u00C9chap : aucun)"},
+    {L"A lake: drag it; the wheel sets its size; right-click removes it", L"Un lac : glissez-le ; la molette r\u00E8gle sa taille ; un clic droit l'enl\u00E8ve"},
+    {L"High ground: drag it; the wheel sets its size; right-click removes it", L"Hauteur : glissez-la ; la molette r\u00E8gle sa taille ; un clic droit l'enl\u00E8ve"},
+    {L"At most 32 added features", L"Au plus 32 \u00E9l\u00E9ments ajout\u00E9s"},
+    {L"Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.", L"La hauteur ajout\u00E9e a \u00E9t\u00E9 omise : elle couvre une base, un chemin ou un goulet, ou aucune rampe ne convient. Glissez-la sur un terrain libre."},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

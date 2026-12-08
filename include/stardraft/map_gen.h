@@ -110,14 +110,22 @@ struct MeleePins {
         float x = 0, y = 0;
         float radius = 0;      // 0: from the settings
         bool removed = false;  // a base the user removed (slot 2 and up)
+        bool area = false;     // an RPG area's middle that the user added (slot 100 and up), not a town
     };
+    // High ground or a lake that the user added (TER-100), in player 0's part: copied to each player by the symmetry.
+    struct Feature {
+        enum Kind : uint8_t { HighGround, Lake };
+        Kind kind = HighGround;
+        float x = 0, y = 0, radius = 8;
+    };
+    std::vector<Feature> features;
     struct Link {
         int slot = 0;          // 0 the main's ramp, 1 the natural's choke
         float at = 0, width = 0;  // width 0: from the settings
     };
     std::vector<Node> nodes;
     std::vector<Link> links;
-    bool empty() const { return nodes.empty() && links.empty(); }
+    bool empty() const { return nodes.empty() && links.empty() && features.empty(); }
     Node* node(int slot);
     Link* link(int slot);
     const Node* node(int slot) const;
@@ -138,6 +146,7 @@ struct MeleePlateau {
     int player = 0;
     float x = 0, y = 0, radius = 9;  // tiles
     float dx = 0, dy = 0;            // the way to its ramp (unit)
+    int feature = -1;                // the pins' feature it is a copy of (-1: the generator's own)
 };
 
 // An RPG area (TER-99): its middle, its room (half the way to the nearest other area), and its kind.
@@ -155,6 +164,7 @@ struct MeleeLayout {
     std::vector<MeleeNode> nodes;
     std::vector<MeleeLink> links;
     std::vector<MeleePlateau> plateaus;
+    std::vector<MeleePlateau> lakes;  // the lakes that the user added (MeleePins::features), each player's copy
     // Map a point of player 0's part to player k's (tiles), and back.
     void toPlayer(int k, float x, float y, float& ox, float& oy) const;
     void fromPlayer(int k, float x, float y, float& ox, float& oy) const;
@@ -219,6 +229,7 @@ struct MeleeResult {
     };
     std::vector<Dot> dots;
     double ms = 0;
+    std::vector<int> featuresLost;  // the added high ground (MeleePins::features) that got no high ground (TER-100)
 };
 
 // Makes the Melee map in `ed` (a new map: the old one goes). `preview`: no doodads (faster; the rest is the same).

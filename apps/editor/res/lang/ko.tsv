@@ -4507,3 +4507,15 @@ The players' start locations, together in the first town	플레이어의 시작 
 Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	들판, 고지대, 호수(들판) 또는 섬(섬), 각각 중심이 있음
 Areas with a town's flat ground, the farthest apart	마을의 평지가 있는 지역, 서로 가장 먼 곳
 Tiles across the ways between the areas	지역 사이 길을 가로지르는 타일 수
+Town	마을
+Lake	호수
+Add a town: click the place on the preview	마을 추가: 미리 보기에서 위치를 클릭
+Add a base: click the place on the preview (each player gets one)	기지 추가: 미리 보기에서 위치를 클릭(각 플레이어가 하나씩)
+Add high ground with a ramp: click the place on the preview	경사로가 있는 고지대 추가: 미리 보기에서 위치를 클릭
+Add a lake: click the place on the preview	호수 추가: 미리 보기에서 위치를 클릭
+Add an area (a field): click the place on the preview	지역(들판) 추가: 미리 보기에서 위치를 클릭
+Click the place on the preview (Esc: none)	미리 보기에서 위치를 클릭(Esc: 취소)
+A lake: drag it; the wheel sets its size; right-click removes it	호수: 끌어서 옮기고, 휠로 크기를 정하고, 오른쪽 클릭으로 제거
+High ground: drag it; the wheel sets its size; right-click removes it	고지대: 끌어서 옮기고, 휠로 크기를 정하고, 오른쪽 클릭으로 제거
+At most 32 added features	추가한 지형은 최대 32개
+Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	추가한 고지대가 빠졌습니다: 기지, 길 또는 길목을 덮거나 맞는 경사로가 없습니다. 빈 땅으로 끌어 옮기세요.

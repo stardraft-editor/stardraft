@@ -4479,3 +4479,15 @@ The players' start locations, together in the first town	玩家的出生点，�
 Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	平原、高地和湖泊（平原）或岛屿（岛屿），各有中心
 Areas with a town's flat ground, the farthest apart	带城镇平地的区域，彼此最远
 Tiles across the ways between the areas	区域之间道路的横向格数
+Town	城镇
+Lake	湖泊
+Add a town: click the place on the preview	添加城镇：在预览上单击位置
+Add a base: click the place on the preview (each player gets one)	添加基地：在预览上单击位置（每个玩家各得一个）
+Add high ground with a ramp: click the place on the preview	添加带坡道的高地：在预览上单击位置
+Add a lake: click the place on the preview	添加湖泊：在预览上单击位置
+Add an area (a field): click the place on the preview	添加区域（平原）：在预览上单击位置
+Click the place on the preview (Esc: none)	在预览上单击位置（Esc：取消）
+A lake: drag it; the wheel sets its size; right-click removes it	湖泊：拖动；滚轮设置大小；右键单击删除
+High ground: drag it; the wheel sets its size; right-click removes it	高地：拖动；滚轮设置大小；右键单击删除
+At most 32 added features	最多 32 个添加的地形
+Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	添加的高地被省略：它覆盖了基地、道路或隘口，或没有合适的坡道。请把它拖到空地。

@@ -150,7 +150,12 @@ std::string MeleePins::text() const {
     char buf[96];
     for (const Node& n : ns) {
         if (n.removed) std::snprintf(buf, sizeof buf, "x%d", n.slot);
-        else std::snprintf(buf, sizeof buf, "n%d=%.1f,%.1f,%.1f", n.slot, n.x, n.y, n.radius);
+        else std::snprintf(buf, sizeof buf, "%c%d=%.1f,%.1f,%.1f", n.area ? 'a' : 'n', n.slot, n.x, n.y, n.radius);
+        out += (out.empty() ? "" : " ") + std::string(buf);
+    }
+    for (size_t i = 0; i < features.size(); ++i) {  // (h: high ground, w: a lake; in the order added)
+        const Feature& f = features[i];
+        std::snprintf(buf, sizeof buf, "%c%zu=%.1f,%.1f,%.1f", f.kind == Feature::Lake ? 'w' : 'h', i, f.x, f.y, f.radius);
         out += (out.empty() ? "" : " ") + std::string(buf);
     }
     for (const Link& l : ls) {
@@ -186,7 +191,9 @@ bool MeleePins::parse(const std::string& s, MeleePins& out) {
             if (part.empty() || *e2 || !std::isfinite(f)) return false;
             v.push_back(f);
         }
-        if (kind == 'n' && v.size() == 3) out.nodes.push_back({int(slot), v[0], v[1], v[2], false});
+        if ((kind == 'n' || kind == 'a') && v.size() == 3) out.nodes.push_back({int(slot), v[0], v[1], v[2], false, kind == 'a'});
+        else if ((kind == 'h' || kind == 'w') && v.size() == 3 && slot < 64 && out.features.size() < 32)
+            out.features.push_back({kind == 'w' ? Feature::Lake : Feature::HighGround, v[0], v[1], std::clamp(v[2], 4.0f, 24.0f)});
         else if (kind == 'l' && v.size() == 2) out.links.push_back({int(slot), std::clamp(v[0], -1.0f, 1.0f), v[1]});
         else return false;
     }
@@ -620,10 +627,11 @@ MeleeLayout rpgLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& pi
         }
         L.nodes.push_back(n);
     }
-    for (const MeleePins::Node& p : pins.nodes) {  // (the towns added on the preview)
+    for (const MeleePins::Node& p : pins.nodes) {  // (the towns and the areas added on the preview)
         if (p.slot < 100 || p.removed) continue;
         MeleeNode n;
-        n.kind = MeleeNode::Base, n.slot = p.slot, n.x = p.x, n.y = p.y, n.radius = p.radius > 0 ? std::clamp(p.radius, 7.0f, 16.0f) : kBaseRadius;
+        n.kind = p.area ? MeleeNode::Area : MeleeNode::Base, n.slot = p.slot, n.x = p.x, n.y = p.y;
+        n.radius = p.area ? 4.0f : p.radius > 0 ? std::clamp(p.radius, 7.0f, 16.0f) : kBaseRadius;
         n.pinned = true;
         L.nodes.push_back(n);
     }
@@ -725,9 +733,38 @@ MeleeSnap meleeSnapNode(const MeleeSettings& s, const MeleeLayout& layout, int s
     return snapPlace(layout, slot, radius, x, y);
 }
 
+namespace {
+MeleeLayout meleeOwnLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& pins, std::vector<std::pair<int, MeleeSnap>>* snaps);
+}  // namespace
+
 MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& pins, std::vector<std::pair<int, MeleeSnap>>* snaps) {
-    if (s.kind == 2) return rpgLayout(s, seed, pins, snaps);
-    if (s.kind != 0) return scenarioLayout(s, seed, pins, snaps);
+    MeleeLayout L = s.kind == 2 ? rpgLayout(s, seed, pins, snaps) : s.kind != 0 ? scenarioLayout(s, seed, pins, snaps) : meleeOwnLayout(s, seed, pins, snaps);
+    // The features that the user added (TER-100): each copied to every player's part; high ground's ramp toward its
+    // nearest base in player 0's part.
+    const int parts = L.symmetry == MeleeSymmetry::None ? 1 : L.players;
+    for (size_t i = 0; i < pins.features.size(); ++i) {
+        const MeleePins::Feature& f = pins.features[i];
+        float tx = L.cx, ty = L.cy, td = 1e9f;
+        for (const MeleeNode& m : L.nodes)
+            if ((m.player == 0 || parts == 1) && m.kind != MeleeNode::Main && dist(f.x, f.y, m.x, m.y) < td) td = dist(f.x, f.y, m.x, m.y), tx = m.x, ty = m.y;
+        const float dl = std::max(1e-3f, dist(tx, ty, f.x, f.y));
+        const float ux = (tx - f.x) / dl, uy = (ty - f.y) / dl;
+        for (int k = 0; k < parts; ++k) {
+            MeleePlateau q;
+            q.player = k, q.radius = std::clamp(f.radius, 4.0f, 24.0f), q.feature = int(i);
+            L.toPlayer(k, f.x, f.y, q.x, q.y);
+            float ex, ey;
+            L.toPlayer(k, f.x + ux, f.y + uy, ex, ey);
+            const float el = std::max(1e-4f, dist(ex, ey, q.x, q.y));
+            q.dx = (ex - q.x) / el, q.dy = (ey - q.y) / el;
+            (f.kind == MeleePins::Feature::Lake ? L.lakes : L.plateaus).push_back(q);
+        }
+    }
+    return L;
+}
+
+namespace {
+MeleeLayout meleeOwnLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& pins, std::vector<std::pair<int, MeleeSnap>>* snaps) {
     MeleeLayout L;
     L.width = L.height = s.size;
     L.players = std::clamp(s.players, 2, kMeleeMaxPlayers);
@@ -1080,6 +1117,7 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
     }
     return L;
 }
+}  // namespace
 
 // --- Level field -------------------------------------------------------------------------------------
 
@@ -1225,7 +1263,8 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
         disc(q.x, q.y, q.radius * (1 + edgeAmp + 0.03f), [&](int x, int y) {
             const float a = std::atan2(float(y) - q.y, float(x) - q.x);
             const float rr = q.radius * (1 + edgeAmp * edge.at(std::cos(a) * 1.3f + q.x * 0.1f, std::sin(a) * 1.3f + q.y * 0.1f));
-            if (dist(float(x), float(y), q.x, q.y) <= rr) level[at(x, y)] = kGenHigh;
+            // (an added one keeps off the kept places and the ring round the mains: no back door, no covered base)
+            if (dist(float(x), float(y), q.x, q.y) <= rr && (q.feature < 0 || !excl[at(x, y)])) level[at(x, y)] = kGenHigh;
         });
     for (size_t i = 0; i < N; ++i)
         if (mainMask[i]) level[i] = kGenHigh;
@@ -1289,6 +1328,14 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
             break;
         }
     }
+    // The lakes that the user added (TER-100): water in each, its edge a little uneven, off the kept places and the
+    // mains' plateaus.
+    for (const MeleePlateau& q : L.lakes)
+        disc(q.x, q.y, q.radius * 1.2f, [&](int x, int y) {
+            const float a = std::atan2(float(y) - q.y, float(x) - q.x);
+            const float rr = q.radius * (1 + 0.12f * edge.at(std::cos(a) * 1.3f + q.x * 0.1f, std::sin(a) * 1.3f + q.y * 0.1f));
+            if (dist(float(x), float(y), q.x, q.y) <= rr && !excl[at(x, y)] && !mainMask[at(x, y)]) level[at(x, y)] = kGenWater;
+        });
     // The high ground asked for (TER-88): where the plateaus are not enough, each main's plateau grows into the free low
     // ground round it, a layer of points at a time, until the high ground is the share asked for. It does not grow
     // into the kept places (bases, paths, chokes' ways out), near its ramp (the ramp is planned on its edge there), near
@@ -1725,7 +1772,7 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
             r.plateau = c, r.px = cx, r.py = cy, r.slopes = 1 + int(mix(subSeed, uint32_t(cx * 977 + cy)) % 2);
             // (a scenario's plateaus: all eight ways round, as nothing else decides where their ramp goes)
             static const double kTurns5[] = {0.0, 0.79, -0.79, 1.57, -1.57}, kTurns8[] = {0.0, 0.79, -0.79, 1.57, -1.57, 2.36, -2.36, 3.14};
-            const bool all8 = L.symmetry == MeleeSymmetry::None;
+            const bool all8 = L.symmetry == MeleeSymmetry::None || q.feature >= 0;  // (and added high ground: its place is the user's)
             for (const double turn : all8 ? std::vector<double>(std::begin(kTurns8), std::end(kTurns8)) : std::vector<double>(std::begin(kTurns5), std::end(kTurns5))) {
                 const float dx = float(q.dx * std::cos(turn) - q.dy * std::sin(turn)), dy = float(q.dx * std::sin(turn) + q.dy * std::cos(turn));
                 float x = q.x, y = q.y;
@@ -1898,6 +1945,12 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
                          (unsigned long long)hash(F.locks), F.ramps.size(), (unsigned long long)hash(ed.terrain().tiles),
                          std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
         result.tries = attempt, result.water = F.water, result.high = F.high;
+        result.featuresLost.clear();  // (added high ground whose middle is not high ground: kept places, or no ramp)
+        for (const MeleePlateau& q : L.plateaus) {
+            if (q.feature < 0 || q.player != 0) continue;
+            const int px = std::clamp(int(std::lround(q.x)), 0, L.width), py = std::clamp(int(std::lround(q.y)), 0, L.height);
+            if (F.levels[size_t(py) * size_t(L.width + 1) + size_t(px)] != kGenHigh) result.featuresLost.push_back(q.feature);
+        }
         result.ramps = result.rampsMissed = 0;
         std::string problem;
         // Ramps: a short stroke along the cliff edge at each site (across the way down); where no kit fits, the cliff

@@ -350,7 +350,7 @@ Users (STRATEGY.md, "Users"):
   plateaus beside its middle make a choke the Choke width wide, their ramps beside the choke; then more plateaus, as
   many as the high ground's share asks for (0.85 of it), each the farthest from the other high ground, its ramp toward
   the nearest path; a base is on high ground with 0.7 times the high ground's share as chance. A plateau's ramp is
-  tried in eight ways round it (Melee: five). A base is of its nearest start's player (its color); a start location
+  tried in eight ways round it (Melee: five; added high ground: eight). A base is of its nearest start's player (its color); a start location
   is not removed by a right-click; its size handle sets its open ground (9 to 22 tiles; a base's 7 to 16). The pinned
   places snap among all the bases (TER-93), then the others keep off them. A choke's plateaus are apart by the Choke
   width plus the noise of their edges and a tile and a half. The read-out has no natural distance. Changing the map
@@ -376,6 +376,19 @@ Users (STRATEGY.md, "Users"):
   first"). The read-out has no rush distance; the other towns are in the neutral color. Random settings in an RPG:
   Start locations 1 to 6, Areas 6 to 16, Towns 1 to 4, Corridor width 3 to 7, Islands 1 time in 4. CLI: --template
   rpg, --world, --areas, --towns, --corridor, --resources.
+- TER-100: Under the preview, a button for each feature to add (each with its own icon): Base (an RPG: Town), High
+  ground, Lake, and in an RPG Area. A click on a button waits for a click on the preview (the button is lit; Esc or
+  the button again: none); the feature goes there, in player 0's part of the player whose main is nearest, and each
+  player gets a copy by the symmetry. A base, a town or an area is a pinned node (TER-93; an area's pin is `a`). High
+  ground (radius 8) and a lake (radius 7) are features of the pins, in the seed code as `h<i>=x,y,r` and `w<i>=x,y,r`
+  (at most 32, also from a seed code; radius 4 to 24): high ground is a plateau with its ramp toward the nearest base
+  that is not a main (dropped like the others when no ramp fits), off the kept places (bases, paths, chokes' ways out)
+  and the 4 points round the mains' plateaus; a lake is water in its circle, its edge a little uneven, off the kept places and the mains'
+  plateaus. On the preview each is a ring with its icon: drag it by its middle, the wheel sets its size, right-click
+  removes it (the other widgets win a click where they meet). Added high ground whose middle got no high ground (it
+  covers a kept place, or no ramp fit) is named under the preview, with a hint to drag it to open ground. Esc, a change of the map type, Random settings and Unpin
+  all end the wait for a place; a click on the preview while waiting places the feature even on a widget.
+  A double-click on the preview adds a base, as before.
 - TER-97: A base that no player owns (its nearest other player's main is less than 1.15 times as far as its own player's
   main) has the neutral color (gray) on the preview; the mains, naturals and the other bases have their player's color.
 - TER-96: Distances are ground distances in tiles (not seconds). The values 0, 50 and 100 stand for the corpus' percentiles (docs/dev/

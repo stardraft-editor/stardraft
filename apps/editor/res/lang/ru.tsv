@@ -4479,3 +4479,15 @@ The players' start locations, together in the first town	Стартовые по
 Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	Поля, возвышенности и озёра (Поля) или острова (Острова), у каждой свой центр
 Areas with a town's flat ground, the farthest apart	Области с ровной землёй города, самые удалённые
 Tiles across the ways between the areas	Клетки поперёк путей между областями
+Town	Город
+Lake	Озеро
+Add a town: click the place on the preview	Добавить город: щёлкните место на предпросмотре
+Add a base: click the place on the preview (each player gets one)	Добавить базу: щёлкните место на предпросмотре (каждый игрок получит по одной)
+Add high ground with a ramp: click the place on the preview	Добавить возвышенность с пандусом: щёлкните место на предпросмотре
+Add a lake: click the place on the preview	Добавить озеро: щёлкните место на предпросмотре
+Add an area (a field): click the place on the preview	Добавить область (поле): щёлкните место на предпросмотре
+Click the place on the preview (Esc: none)	Щёлкните место на предпросмотре (Esc: отмена)
+A lake: drag it; the wheel sets its size; right-click removes it	Озеро: перетащите; колесо задаёт размер; правый щелчок удаляет
+High ground: drag it; the wheel sets its size; right-click removes it	Возвышенность: перетащите; колесо задаёт размер; правый щелчок удаляет
+At most 32 added features	Не больше 32 добавленных элементов
+Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	Добавленная возвышенность пропущена: она закрывает базу, путь или узкий проход, или не подходит пандус. Перетащите её на свободное место.

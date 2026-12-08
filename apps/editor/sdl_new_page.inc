@@ -221,7 +221,7 @@ bool newPageCovers() { return gNewOpen || (gStartOpen && gState.ed && gState.ed-
 
 // Esc: the New page closes (as Cancel), or the start page that File > New showed over the open map. False: neither shows.
 bool newPageEscape() {
-    if (gNewOpen && gGenOpen && gGenView.shown()) return gGenView.cancelPage(), true;
+    if (gNewOpen && gGenOpen && gGenView.shown()) return gGenView.cancelPlacing() || (gGenView.cancelPage(), true);
     if (gNewOpen && gNewView.shown()) return gNewView.cancelPage(), true;
     if (gStartOpen && gStartView.shown() && gState.ed && gState.ed->isOpen()) {
         gStartOpen = false;

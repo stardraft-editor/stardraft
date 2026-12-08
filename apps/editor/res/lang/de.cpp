@@ -4476,6 +4476,18 @@ constexpr UiText kRows[] = {
     {L"Fields, highlands and lakes (Fields) or islands (Islands), each with its middle", L"Felder, Hochland und Seen (Felder) oder Inseln (Inseln), jedes mit seiner Mitte"},
     {L"Areas with a town's flat ground, the farthest apart", L"Gebiete mit dem flachen Boden einer Stadt, am weitesten auseinander"},
     {L"Tiles across the ways between the areas", L"Felder quer \u00FCber die Wege zwischen den Gebieten"},
+    {L"Town", L"Stadt"},
+    {L"Lake", L"See"},
+    {L"Add a town: click the place on the preview", L"Eine Stadt hinzuf\u00FCgen: auf die Stelle in der Vorschau klicken"},
+    {L"Add a base: click the place on the preview (each player gets one)", L"Eine Basis hinzuf\u00FCgen: auf die Stelle in der Vorschau klicken (jeder Spieler bekommt eine)"},
+    {L"Add high ground with a ramp: click the place on the preview", L"Hochland mit Rampe hinzuf\u00FCgen: auf die Stelle in der Vorschau klicken"},
+    {L"Add a lake: click the place on the preview", L"Einen See hinzuf\u00FCgen: auf die Stelle in der Vorschau klicken"},
+    {L"Add an area (a field): click the place on the preview", L"Ein Gebiet (ein Feld) hinzuf\u00FCgen: auf die Stelle in der Vorschau klicken"},
+    {L"Click the place on the preview (Esc: none)", L"Auf die Stelle in der Vorschau klicken (Esc: keine)"},
+    {L"A lake: drag it; the wheel sets its size; right-click removes it", L"Ein See: ziehen; das Mausrad stellt die Gr\u00F6\u00DFe ein; Rechtsklick entfernt ihn"},
+    {L"High ground: drag it; the wheel sets its size; right-click removes it", L"Hochland: ziehen; das Mausrad stellt die Gr\u00F6\u00DFe ein; Rechtsklick entfernt es"},
+    {L"At most 32 added features", L"H\u00F6chstens 32 hinzugef\u00FCgte Elemente"},
+    {L"Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.", L"Hinzugef\u00FCgtes Hochland wurde weggelassen: es liegt auf einer Basis, einem Weg oder einem Engpass, oder keine Rampe passt. Ziehen Sie es auf freien Boden."},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

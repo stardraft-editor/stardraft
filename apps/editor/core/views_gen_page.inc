@@ -251,10 +251,11 @@ public:
         s.water = next(0, 2) == 0 ? next(4, 15) : 0, s.waterCoast = next(0, 1) == 1;
         s.doodads = next(40, 90);
         s.landScale = next(14, 30) * 5, s.edges = next(15, 70), s.detail = next(20, 80), s.roughness = next(15, 65);
-        pins = {}, snapMessage.clear();
+        pins = {}, snapMessage.clear(), placing_ = -1;
         setSeed(uint32_t(next(1, 999999)), pins);
     }
     void unpinAll() {
+        placing_ = -1;
         if (pins.empty()) return;
         pins = {};
         snapMessage.clear();
@@ -263,10 +264,17 @@ public:
 
     bool create() { return host_.make(); }
     void cancelPage() { host_.cancel(); }
+    // Esc: a feature that waits for its place does not (true), else false.
+    bool cancelPlacing() {
+        if (placing_ < 0) return false;
+        placing_ = -1, invalidate();
+        return true;
+    }
 
     void paint(draw::Canvas& c) override;
     bool mouse(const draw::MouseEvent& e) override;
     bool key(const draw::KeyEvent& e) override {
+        if (e.down && e.key == draw::Key::Escape && placing_ >= 0) return placing_ = -1, invalidate(), true;
         if (e.down && e.key == draw::Key::Escape) return cancelPage(), true;
         return false;
     }
@@ -328,8 +336,9 @@ private:
     };
     // A widget on the preview: a base (node), the size handle of a main, a ramp or a choke (link), the symmetry's middle.
     struct Widget {
-        enum Kind { Node, Size, Ramp, Choke, Center } kind = Node;
-        int index = -1;  // the layout's node or link
+        enum Kind { Node, Size, Ramp, Choke, Center, Feature } kind = Node;
+        int index = -1;  // the layout's node or link; a feature: the pins' feature
+        int player = 0;  // a feature: the player whose copy it is
         draw::Point at{};
         int r = 0;
         std::wstring tip;
@@ -513,6 +522,10 @@ private:
     void paintPreview(draw::Canvas& c, draw::Rect pv);
     void rebuildWidgets();
     void dropWidget();
+    // Adding a feature (the buttons under the preview): which one waits for its place on the preview (-1 none):
+    // 0 a base (an RPG: a town), 1 high ground, 2 a lake, 3 an RPG area.
+    int placing_ = -1;
+    void placeAt(int what, float x, float y);
     // The pins with the open drag's place (snapped to the rules); `why`: the snap's reason ("" none).
     MeleePins dragPins(std::wstring* why) const;
     // A drag moved: the live layout with its pins at once, and their preview after a short pause.
@@ -683,6 +696,18 @@ void GenPageView::rebuildWidgets() {
     const float k = float(std::min(pv.width(), pv.height())) / float(L.width);
     auto toScreen = [&](float x, float y) { return draw::Point{pv.left + int(std::lround(x * k)), pv.top + int(std::lround(y * k))}; };
     const std::wstring pinned = std::wstring(L"  \x00B7  ") + tr(L"Pinned (a right-click unpins it)");
+    // (first: a widget added later wins a click where they meet)
+    for (int lake = 0; lake < 2; ++lake)  // (the features that the user added: high ground, lakes)
+        for (const MeleePlateau& q : lake ? L.lakes : L.plateaus) {
+            if (q.feature < 0) continue;
+            Widget w;
+            w.kind = Widget::Feature, w.index = q.feature, w.player = q.player, w.at = toScreen(q.x, q.y), w.r = scale(9);  // (its middle: the bases, ramps and the middle mark keep theirs)
+            w.tip = lake ? tr(L"A lake: drag it; the wheel sets its size; right-click removes it")
+                         : tr(L"High ground: drag it; the wheel sets its size; right-click removes it");
+            widgets_.push_back(w);
+            shownWidgets.push_back({(lake ? "lake" : "high") + std::to_string(q.feature) + "_" + std::to_string(q.player),
+                                    {w.at.x - w.r, w.at.y - w.r, w.at.x + w.r, w.at.y + w.r}});
+        }
     if (L.symmetry != MeleeSymmetry::None) {
         Widget w;
         w.kind = Widget::Center, w.at = toScreen(L.cx, L.cy), w.r = scale(9);
@@ -830,6 +855,16 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
         }
         if (l.pinned) c.icon({p.x + r - scale(2), p.y - r - scale(10), p.x + r + scale(10), p.y - r + scale(2)}, int(UiIcon::Pin), RGB(255, 255, 255), scale(12));
     }
+    // The features that the user added: a ring as large as each, with its picture.
+    for (int lake = 0; lake < 2; ++lake)
+        for (const MeleePlateau& q : lake ? L.lakes : L.plateaus) {
+            if (q.feature < 0) continue;
+            const draw::Point p = toScreen(q.x, q.y);
+            const int r = std::max(scale(6), int(q.radius * k));
+            const COLORREF col = lake ? RGB(110, 180, 255) : RGB(225, 190, 120);
+            c.ring({p.x - r, p.y - r, p.x + r, p.y + r}, col, std::max(1, scale(2)), draw::LineStyle::Solid);
+            c.icon({p.x - scale(8), p.y - scale(8), p.x + scale(8), p.y + scale(8)}, int(lake ? UiIcon::GenLake : UiIcon::GenPlateau), col, scale(16));
+        }
     // The bases: a ring as large as their open ground, in the player's color; a main has a size handle.
     for (size_t i = 0; i < L.nodes.size(); ++i) {
         const MeleeNode& n = L.nodes[i];
@@ -869,6 +904,39 @@ void GenPageView::paint(draw::Canvas& c) {
     previewRect = pv;
     paintPreview(c, pv);
     int ly = pv.bottom + scale(8);
+    {  // Add a feature: a button for each, then a click on the preview places it (Esc: none)
+        struct AddButton {
+            int what;
+            UiIcon icon;
+            const wchar_t* label;
+            const wchar_t* tip;
+        };
+        std::vector<AddButton> adds = {
+            {0, UiIcon::GenBase, settings.kind == 2 ? L"Town" : L"Base",
+             settings.kind == 2 ? L"Add a town: click the place on the preview" : L"Add a base: click the place on the preview (each player gets one)"},
+            {1, UiIcon::GenPlateau, L"High ground", L"Add high ground with a ramp: click the place on the preview"},
+            {2, UiIcon::GenLake, L"Lake", L"Add a lake: click the place on the preview"}};
+        if (settings.kind == 2) adds.push_back({3, UiIcon::GenArea, L"Area", L"Add an area (a field): click the place on the preview"});
+        int bx = x0;
+        for (const AddButton& a : adds) {
+            const std::wstring label = tr(a.label);
+            const int w = scale(34) + c.measure(label);
+            const draw::Rect r{bx, ly, bx + w, ly + bh};
+            const bool on = placing_ == a.what;
+            kitpaint::drawButtonFace(c, r, L"", on ? kitpaint::Tone::Primary : kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            if (on) c.roundBox(r, draw::kNone, kAccent, float(scale(stardraft::kit::kRadius)), std::max(1, scale(2)));
+            c.icon({r.left + scale(8), r.top + (bh - scale(16)) / 2, r.left + scale(24), r.top + (bh + scale(16)) / 2}, int(a.icon), on ? kAccent : kText, scale(16));
+            c.text({r.left + scale(28), r.top, r.right - scale(6), r.bottom}, label, kText, draw::kMiddle);
+            const int what = a.what;
+            hitAdd(r, [this, what] { placing_ = placing_ == what ? -1 : what, invalidate(); }, a.tip);
+            hits_.back().name = std::wstring(L"Add: ") + a.label;
+            shownWidgets.push_back({"add" + std::to_string(what), r});
+            bx = r.right + scale(6);
+        }
+        if (placing_ >= 0)
+            c.text({bx + scale(6), ly, x0 + side, ly + bh}, tr(L"Click the place on the preview (Esc: none)"), kDim, draw::kMiddle | draw::kEllipsis);
+        ly += bh + scale(8);
+    }
     // The numbers under the preview (in tiles) and the check's problem.
     {
         std::wstring line;
@@ -889,6 +957,8 @@ void GenPageView::paint(draw::Canvas& c) {
         std::wstring warn;
         if (result.layout.width > 0 && !result.ok) warn = tr(L"The check found a problem in every try. Generate again, or move a base, a ramp or a choke.");
         else if (result.tries > 0) warn = tr(L"Seed ") + std::to_wstring(seed) + L", " + tr(L"try ") + std::to_wstring(result.tries + 1);
+        if (resultFor && !result.featuresLost.empty() && result.ok)
+            warn = tr(L"Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.");
         if (!snapMessage.empty()) warn = snapMessage;
         if (!warn.empty()) {
             c.icon({x0, ly + scale(2), x0 + scale(16), ly + scale(18)}, int(UiIcon::Warning), kWarn, scale(16));
@@ -915,7 +985,7 @@ void GenPageView::paint(draw::Canvas& c) {
         const int ty = top - scale(8) - rowH - scale(4);
         stepsRow(c, cx, ty, labelW, cr, L"Map type", genpage::kKinds, s.kind, [this](int v) {
             if (settings.kind == v) return;
-            settings.kind = v, pins = {}, snapMessage.clear();  // (the pins and the seeds' list are of the other template's places)
+            settings.kind = v, pins = {}, snapMessage.clear(), placing_ = -1;  // (the pins and the seeds' list are of the other template's places)
             history = {{seed, pins}}, historyAt = 0;
             setSeedField();
             changed();
@@ -1181,6 +1251,12 @@ MeleePins GenPageView::dragPins(std::wstring* why) const {
                                                     : tr(L"Moved: too near another base");
                 if (const int at = slotNode(after, n.slot); at >= 0) pins.node(n.slot)->x = after.nodes[size_t(at)].x, pins.node(n.slot)->y = after.nodes[size_t(at)].y;
             }
+    } else if (w.kind == Widget::Feature) {
+        if (w.index < 0 || size_t(w.index) >= pins.features.size()) return finish();
+        float x0, y0;
+        L.fromPlayer(w.player, drag_.x, drag_.y, x0, y0);  // (player 0's place of the copy)
+        MeleePins::Feature& f = pins.features[size_t(w.index)];
+        f.x = std::clamp(x0, 0.0f, float(L.width)), f.y = std::clamp(y0, 0.0f, float(L.height));
     } else if (w.kind == Widget::Ramp || w.kind == Widget::Choke) {
         if (w.index < 0 || size_t(w.index) >= L.links.size()) return finish();
         const MeleeLink& l = L.links[size_t(w.index)];
@@ -1209,6 +1285,38 @@ MeleePins GenPageView::dragPins(std::wstring* why) const {
         else *pins.link(p.slot) = p;
     }
     return finish();
+}
+
+// A feature at (x, y) (tiles, any player's part): a base, a town or an area (pinned, snapped to the rules), or high
+// ground or a lake (in player 0's part: each player gets one).
+void GenPageView::placeAt(int what, float x, float y) {
+    const MeleeLayout& L = shownLayout();
+    float x0, y0;
+    int best = 0;  // (the player whose part it is: the nearest main)
+    float bd = 1e9f;
+    for (const MeleeNode& n : L.nodes)
+        if (n.kind == MeleeNode::Main && genpageDist(x, y, n.x, n.y) < bd) bd = genpageDist(x, y, n.x, n.y), best = n.player;
+    L.fromPlayer(best, x, y, x0, y0);
+    snapMessage.clear();
+    if (what == 1 || what == 2) {
+        if (pins.features.size() >= 32) return host_.message(tr(L"At most 32 added features"));
+        pins.features.push_back({what == 2 ? MeleePins::Feature::Lake : MeleePins::Feature::HighGround, x0, y0, what == 2 ? 7.0f : 8.0f});
+        pinsChanged();
+        return;
+    }
+    int slot = 100;
+    for (const MeleePins::Node& p : pins.nodes) slot = std::max(slot, p.slot + 1);
+    MeleePins::Node pn{slot, x0, y0, 0, false};
+    pn.area = what == 3;
+    pins.nodes.push_back(pn);
+    std::vector<std::pair<int, MeleeSnap>> snaps;
+    const MeleeLayout after = meleeLayout(settings, seed, pins, &snaps);
+    for (const auto& [sl, sn] : snaps)
+        if (sl == slot && sn.moved) {
+            snapMessage = tr(L"Moved: the new base went to the nearest free place");
+            if (const int at = slotNode(after, slot); at >= 0) pins.node(slot)->x = after.nodes[size_t(at)].x, pins.node(slot)->y = after.nodes[size_t(at)].y;
+        }
+    pinsChanged();
 }
 
 // The end of a widget's drag: its pin, snapped to the rules.
@@ -1243,6 +1351,7 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
         return false;
     case draw::MouseKind::Down:
     case draw::MouseKind::DoubleClick: {
+        if (e.button == 1 && drag_.on) return true;  // (not while a drag is open: its widget's index stays)
         if (e.button == 1) {  // right: unpin a pinned widget, else remove a base
             const int wi = widgetAt(e.pt);
             if (wi < 0) return false;
@@ -1268,9 +1377,24 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
                 if (MeleePins::Link* p = pins.link(slot)) pins.links.erase(pins.links.begin() + (p - pins.links.data())), pinsChanged();
                 return true;
             }
+            if (w.kind == Widget::Feature && w.index >= 0 && size_t(w.index) < pins.features.size()) {
+                pins.features.erase(pins.features.begin() + w.index);
+                snapMessage.clear();
+                pinsChanged();
+                return true;
+            }
             return false;
         }
         if (e.button != 0) return false;
+        // A feature waiting for its place: here.
+        if (placing_ >= 0 && previewRect.contains(e.pt) && L.width > 0) {
+            float x, y;
+            toTiles(e.pt, x, y);
+            const int what = placing_;
+            placing_ = -1;
+            placeAt(what, x, y);
+            return true;
+        }
         const int wi = widgetAt(e.pt);
         if (wi >= 0) {
             const Widget& w = widgets_[size_t(wi)];
@@ -1289,26 +1413,9 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
         }
         // A double click on the preview's ground: a base there (pinned).
         if (e.kind == draw::MouseKind::DoubleClick && previewRect.contains(e.pt) && L.width > 0) {
-            float x, y, x0, y0;
+            float x, y;
             toTiles(e.pt, x, y);
-            // (the player whose part it is: the nearest main)
-            int best = 0;
-            float bd = 1e9f;
-            for (const MeleeNode& n : L.nodes)
-                if (n.kind == MeleeNode::Main && genpageDist(x, y, n.x, n.y) < bd) bd = genpageDist(x, y, n.x, n.y), best = n.player;
-            L.fromPlayer(best, x, y, x0, y0);
-            int slot = 100;
-            for (const MeleePins::Node& p : pins.nodes) slot = std::max(slot, p.slot + 1);
-            pins.nodes.push_back({slot, x0, y0, 0, false});
-            snapMessage.clear();
-            std::vector<std::pair<int, MeleeSnap>> snaps;
-            const MeleeLayout after = meleeLayout(settings, seed, pins, &snaps);
-            for (const auto& [sl, sn] : snaps)
-                if (sl == slot && sn.moved) {
-                    snapMessage = tr(L"Moved: the new base went to the nearest free place");
-                    if (const int at = slotNode(after, slot); at >= 0) pins.node(slot)->x = after.nodes[size_t(at)].x, pins.node(slot)->y = after.nodes[size_t(at)].y;
-                }
-            pinsChanged();
+            placeAt(0, x, y);
             return true;
         }
         const int hi = hitAt(e.pt);
@@ -1355,8 +1462,14 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
         return false;
     case draw::MouseKind::Wheel: {
         const int notches = e.wheel > 0 ? 1 : -1;
-        if (const int wi = widgetAt(e.pt); wi >= 0 && !e.exact) {  // the width of a ramp or a choke
+        if (const int wi = widgetAt(e.pt); wi >= 0 && !e.exact) {  // the width of a ramp or a choke; a feature's size
             const Widget& w = widgets_[size_t(wi)];
+            if (w.kind == Widget::Feature && w.index >= 0 && size_t(w.index) < pins.features.size()) {
+                float& r = pins.features[size_t(w.index)].radius;
+                r = std::clamp(r + float(notches), 4.0f, 24.0f);
+                pinsChanged();
+                return true;
+            }
             if (w.kind == Widget::Ramp || w.kind == Widget::Choke) {
                 const MeleeLink& l = L.links[size_t(w.index)];
                 MeleePins::Link p;

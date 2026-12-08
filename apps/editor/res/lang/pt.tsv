@@ -4479,3 +4479,15 @@ The players' start locations, together in the first town	Os locais iniciais dos 
 Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	Campos, terras altas e lagos (Campos) ou ilhas (Ilhas), cada uma com seu centro
 Areas with a town's flat ground, the farthest apart	Áreas com o chão plano de uma cidade, as mais distantes
 Tiles across the ways between the areas	Quadrados de largura dos caminhos entre as áreas
+Town	Cidade
+Lake	Lago
+Add a town: click the place on the preview	Adicionar uma cidade: clique no lugar da prévia
+Add a base: click the place on the preview (each player gets one)	Adicionar uma base: clique no lugar da prévia (cada jogador recebe uma)
+Add high ground with a ramp: click the place on the preview	Adicionar terreno alto com rampa: clique no lugar da prévia
+Add a lake: click the place on the preview	Adicionar um lago: clique no lugar da prévia
+Add an area (a field): click the place on the preview	Adicionar uma área (um campo): clique no lugar da prévia
+Click the place on the preview (Esc: none)	Clique no lugar da prévia (Esc: nenhum)
+A lake: drag it; the wheel sets its size; right-click removes it	Um lago: arraste-o; a roda define o tamanho; o clique direito o remove
+High ground: drag it; the wheel sets its size; right-click removes it	Terreno alto: arraste-o; a roda define o tamanho; o clique direito o remove
+At most 32 added features	No máximo 32 elementos adicionados
+Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	O terreno alto adicionado foi omitido: cobre uma base, um caminho ou um gargalo, ou nenhuma rampa cabe. Arraste-o para terreno livre.

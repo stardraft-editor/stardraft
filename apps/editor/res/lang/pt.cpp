@@ -4476,6 +4476,18 @@ constexpr UiText kRows[] = {
     {L"Fields, highlands and lakes (Fields) or islands (Islands), each with its middle", L"Campos, terras altas e lagos (Campos) ou ilhas (Ilhas), cada uma com seu centro"},
     {L"Areas with a town's flat ground, the farthest apart", L"\u00C1reas com o ch\u00E3o plano de uma cidade, as mais distantes"},
     {L"Tiles across the ways between the areas", L"Quadrados de largura dos caminhos entre as \u00E1reas"},
+    {L"Town", L"Cidade"},
+    {L"Lake", L"Lago"},
+    {L"Add a town: click the place on the preview", L"Adicionar uma cidade: clique no lugar da pr\u00E9via"},
+    {L"Add a base: click the place on the preview (each player gets one)", L"Adicionar uma base: clique no lugar da pr\u00E9via (cada jogador recebe uma)"},
+    {L"Add high ground with a ramp: click the place on the preview", L"Adicionar terreno alto com rampa: clique no lugar da pr\u00E9via"},
+    {L"Add a lake: click the place on the preview", L"Adicionar um lago: clique no lugar da pr\u00E9via"},
+    {L"Add an area (a field): click the place on the preview", L"Adicionar uma \u00E1rea (um campo): clique no lugar da pr\u00E9via"},
+    {L"Click the place on the preview (Esc: none)", L"Clique no lugar da pr\u00E9via (Esc: nenhum)"},
+    {L"A lake: drag it; the wheel sets its size; right-click removes it", L"Um lago: arraste-o; a roda define o tamanho; o clique direito o remove"},
+    {L"High ground: drag it; the wheel sets its size; right-click removes it", L"Terreno alto: arraste-o; a roda define o tamanho; o clique direito o remove"},
+    {L"At most 32 added features", L"No m\u00E1ximo 32 elementos adicionados"},
+    {L"Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.", L"O terreno alto adicionado foi omitido: cobre uma base, um caminho ou um gargalo, ou nenhuma rampa cabe. Arraste-o para terreno livre."},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

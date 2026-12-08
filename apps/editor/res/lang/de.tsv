@@ -4479,3 +4479,15 @@ The players' start locations, together in the first town	Die Startorte der Spiel
 Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	Felder, Hochland und Seen (Felder) oder Inseln (Inseln), jedes mit seiner Mitte
 Areas with a town's flat ground, the farthest apart	Gebiete mit dem flachen Boden einer Stadt, am weitesten auseinander
 Tiles across the ways between the areas	Felder quer über die Wege zwischen den Gebieten
+Town	Stadt
+Lake	See
+Add a town: click the place on the preview	Eine Stadt hinzufügen: auf die Stelle in der Vorschau klicken
+Add a base: click the place on the preview (each player gets one)	Eine Basis hinzufügen: auf die Stelle in der Vorschau klicken (jeder Spieler bekommt eine)
+Add high ground with a ramp: click the place on the preview	Hochland mit Rampe hinzufügen: auf die Stelle in der Vorschau klicken
+Add a lake: click the place on the preview	Einen See hinzufügen: auf die Stelle in der Vorschau klicken
+Add an area (a field): click the place on the preview	Ein Gebiet (ein Feld) hinzufügen: auf die Stelle in der Vorschau klicken
+Click the place on the preview (Esc: none)	Auf die Stelle in der Vorschau klicken (Esc: keine)
+A lake: drag it; the wheel sets its size; right-click removes it	Ein See: ziehen; das Mausrad stellt die Größe ein; Rechtsklick entfernt ihn
+High ground: drag it; the wheel sets its size; right-click removes it	Hochland: ziehen; das Mausrad stellt die Größe ein; Rechtsklick entfernt es
+At most 32 added features	Höchstens 32 hinzugefügte Elemente
+Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	Hinzugefügtes Hochland wurde weggelassen: es liegt auf einer Basis, einem Weg oder einem Engpass, oder keine Rampe passt. Ziehen Sie es auf freien Boden.

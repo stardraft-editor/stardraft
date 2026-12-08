@@ -4504,6 +4504,18 @@ constexpr UiText kRows[] = {
     {L"Fields, highlands and lakes (Fields) or islands (Islands), each with its middle", L"\uB4E4\uD310, \uACE0\uC9C0\uB300, \uD638\uC218(\uB4E4\uD310) \uB610\uB294 \uC12C(\uC12C), \uAC01\uAC01 \uC911\uC2EC\uC774 \uC788\uC74C"},
     {L"Areas with a town's flat ground, the farthest apart", L"\uB9C8\uC744\uC758 \uD3C9\uC9C0\uAC00 \uC788\uB294 \uC9C0\uC5ED, \uC11C\uB85C \uAC00\uC7A5 \uBA3C \uACF3"},
     {L"Tiles across the ways between the areas", L"\uC9C0\uC5ED \uC0AC\uC774 \uAE38\uC744 \uAC00\uB85C\uC9C0\uB974\uB294 \uD0C0\uC77C \uC218"},
+    {L"Town", L"\uB9C8\uC744"},
+    {L"Lake", L"\uD638\uC218"},
+    {L"Add a town: click the place on the preview", L"\uB9C8\uC744 \uCD94\uAC00: \uBBF8\uB9AC \uBCF4\uAE30\uC5D0\uC11C \uC704\uCE58\uB97C \uD074\uB9AD"},
+    {L"Add a base: click the place on the preview (each player gets one)", L"\uAE30\uC9C0 \uCD94\uAC00: \uBBF8\uB9AC \uBCF4\uAE30\uC5D0\uC11C \uC704\uCE58\uB97C \uD074\uB9AD(\uAC01 \uD50C\uB808\uC774\uC5B4\uAC00 \uD558\uB098\uC529)"},
+    {L"Add high ground with a ramp: click the place on the preview", L"\uACBD\uC0AC\uB85C\uAC00 \uC788\uB294 \uACE0\uC9C0\uB300 \uCD94\uAC00: \uBBF8\uB9AC \uBCF4\uAE30\uC5D0\uC11C \uC704\uCE58\uB97C \uD074\uB9AD"},
+    {L"Add a lake: click the place on the preview", L"\uD638\uC218 \uCD94\uAC00: \uBBF8\uB9AC \uBCF4\uAE30\uC5D0\uC11C \uC704\uCE58\uB97C \uD074\uB9AD"},
+    {L"Add an area (a field): click the place on the preview", L"\uC9C0\uC5ED(\uB4E4\uD310) \uCD94\uAC00: \uBBF8\uB9AC \uBCF4\uAE30\uC5D0\uC11C \uC704\uCE58\uB97C \uD074\uB9AD"},
+    {L"Click the place on the preview (Esc: none)", L"\uBBF8\uB9AC \uBCF4\uAE30\uC5D0\uC11C \uC704\uCE58\uB97C \uD074\uB9AD(Esc: \uCDE8\uC18C)"},
+    {L"A lake: drag it; the wheel sets its size; right-click removes it", L"\uD638\uC218: \uB04C\uC5B4\uC11C \uC62E\uAE30\uACE0, \uD720\uB85C \uD06C\uAE30\uB97C \uC815\uD558\uACE0, \uC624\uB978\uCABD \uD074\uB9AD\uC73C\uB85C \uC81C\uAC70"},
+    {L"High ground: drag it; the wheel sets its size; right-click removes it", L"\uACE0\uC9C0\uB300: \uB04C\uC5B4\uC11C \uC62E\uAE30\uACE0, \uD720\uB85C \uD06C\uAE30\uB97C \uC815\uD558\uACE0, \uC624\uB978\uCABD \uD074\uB9AD\uC73C\uB85C \uC81C\uAC70"},
+    {L"At most 32 added features", L"\uCD94\uAC00\uD55C \uC9C0\uD615\uC740 \uCD5C\uB300 32\uAC1C"},
+    {L"Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.", L"\uCD94\uAC00\uD55C \uACE0\uC9C0\uB300\uAC00 \uBE60\uC84C\uC2B5\uB2C8\uB2E4: \uAE30\uC9C0, \uAE38 \uB610\uB294 \uAE38\uBAA9\uC744 \uB36E\uAC70\uB098 \uB9DE\uB294 \uACBD\uC0AC\uB85C\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4. \uBE48 \uB545\uC73C\uB85C \uB04C\uC5B4 \uC62E\uAE30\uC138\uC694."},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

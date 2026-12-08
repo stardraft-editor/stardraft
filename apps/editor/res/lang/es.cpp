@@ -4476,6 +4476,18 @@ constexpr UiText kRows[] = {
     {L"Fields, highlands and lakes (Fields) or islands (Islands), each with its middle", L"Campos, tierras altas y lagos (Campos) o islas (Islas), cada una con su centro"},
     {L"Areas with a town's flat ground, the farthest apart", L"Zonas con el suelo llano de un pueblo, las m\u00E1s alejadas"},
     {L"Tiles across the ways between the areas", L"Casillas a lo ancho de los caminos entre las zonas"},
+    {L"Town", L"Pueblo"},
+    {L"Lake", L"Lago"},
+    {L"Add a town: click the place on the preview", L"A\u00F1adir un pueblo: haga clic en el lugar de la vista previa"},
+    {L"Add a base: click the place on the preview (each player gets one)", L"A\u00F1adir una base: haga clic en el lugar de la vista previa (cada jugador recibe una)"},
+    {L"Add high ground with a ramp: click the place on the preview", L"A\u00F1adir terreno alto con rampa: haga clic en el lugar de la vista previa"},
+    {L"Add a lake: click the place on the preview", L"A\u00F1adir un lago: haga clic en el lugar de la vista previa"},
+    {L"Add an area (a field): click the place on the preview", L"A\u00F1adir una zona (un campo): haga clic en el lugar de la vista previa"},
+    {L"Click the place on the preview (Esc: none)", L"Haga clic en el lugar de la vista previa (Esc: ninguno)"},
+    {L"A lake: drag it; the wheel sets its size; right-click removes it", L"Un lago: arr\u00E1strelo; la rueda fija su tama\u00F1o; el clic derecho lo quita"},
+    {L"High ground: drag it; the wheel sets its size; right-click removes it", L"Terreno alto: arr\u00E1strelo; la rueda fija su tama\u00F1o; el clic derecho lo quita"},
+    {L"At most 32 added features", L"Como m\u00E1ximo 32 elementos a\u00F1adidos"},
+    {L"Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.", L"Se omiti\u00F3 el terreno alto a\u00F1adido: cubre una base, un camino o un paso estrecho, o no cabe ninguna rampa. Arr\u00E1strelo a terreno libre."},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

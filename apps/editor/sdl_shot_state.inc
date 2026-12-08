@@ -339,7 +339,8 @@ std::string shotNewPageState() {
     if (gGenOpen) {
         std::string s = "gen page: " + gGenView.stateText() + "; widgets";
         for (const auto& [name, r] : gGenView.shownWidgets)
-            if (name.find("main") == 0 || name.find("natural") == 0 || name.find("ramp") == 0 || name.find("choke") == 0 || name == "center")
+            if (name.find("main") == 0 || name.find("natural") == 0 || name.find("ramp") == 0 || name.find("choke") == 0 || name == "center" || name.find("high") == 0 ||
+                name.find("lake") == 0)
                 s += " " + name + "@" + std::to_string((r.left + r.right) / 2) + "," + std::to_string((r.top + r.bottom) / 2);
         return s;
     }
