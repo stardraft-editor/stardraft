@@ -1575,6 +1575,7 @@ int main(int argc, char** argv) {
         }
         // The map view's texture and the scene's state go before the device; the views before the host.
         isomRulesShutdown();  // (the isom terrain editor's worker: before the views and the game data go)
+        gGenView.stopPreview();  // (the Generate map page's preview worker: before the ramp planner's caches go at exit)
         releaseMapTexture();
         gRoot = nullptr;
         gHost = nullptr;
