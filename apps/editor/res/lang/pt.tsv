@@ -4426,3 +4426,7 @@ Timers	Temporizadores
 Timer	Temporizador
 A new timer…	Um temporizador novo…
 The timer's name	O nome do temporizador
+The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?	O mapa tem os seus próprios valores de unidades, armas, melhorias e tecnologias. Um projeto usa os valores da área de trabalho Dados e não estes valores.\r\n\r\nMover os valores do mapa para a área de trabalho Dados?
+Make this map a project	Converter este mapa em projeto
+Move the values	Mover os valores
+Keep them in the map	Mantê-los no mapa

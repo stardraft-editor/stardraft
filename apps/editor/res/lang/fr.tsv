@@ -4425,3 +4425,7 @@ Timers	Minuteurs
 Timer	Minuteur
 A new timer…	Un nouveau minuteur…
 The timer's name	Le nom du minuteur
+The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?	La carte a ses propres valeurs d'unités, d'armes, d'améliorations et de technologies. Un projet utilise les valeurs de l'espace de travail Données et non ces valeurs.\r\n\r\nDéplacer les valeurs de la carte vers l'espace de travail Données ?
+Make this map a project	Convertir cette carte en projet
+Move the values	Déplacer les valeurs
+Keep them in the map	Les garder dans la carte

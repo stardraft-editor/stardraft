@@ -201,7 +201,13 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-84: File > New EUD project takes the name, the location, the output file and "Start from" (the open map or a new blank
   map, 128 x 128 Badlands). A project from the open map moves that map into the project.
 - PRJ-85: The open map must be a Brood War map (it must have UNIx) to become a project, and it must not be protected. The
-  map's classic triggers, settings and briefings stay in the project's map.
+  map's classic triggers, settings and briefings stay in the project's map. A map of a mod is refused (MOD-15). When
+  the map has its own unit, weapon, upgrade and technology values (entries that do not use the defaults), a question
+  asks whether they move to the Data workspace. Move: the values of those entries, and of the weapons of those units
+  when they differ from the defaults, go into the project's .dat values (classicSettingsToDat), and the map's
+  settings get the default values in their place (a unit keeps its own settings for its name; upgrades and
+  technologies use the defaults). A move that fails does not stop the project: the map keeps its values and the
+  message says so. Unit test `dat_test` (settings to .dat).
 - PRJ-86: The dialog shows the folder that the project will make, with each file and what it is.
 
 ### Campaigns

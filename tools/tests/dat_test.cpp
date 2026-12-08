@@ -9,6 +9,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "stardraft/classic_settings.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/dat_preview.h"
@@ -501,6 +502,54 @@ int main(int argc, char** argv) {
         int sImg = -1, sOff = 0;
         game.selectionCircle(7, sImg, sOff);
         check(aImg == sImg && aOff == sOff, "the SCV's selection circle stays the game's");
+    }
+
+    // A map that becomes a project: its own unit settings go into the project's .dat values (PRJ-85, feedback #341).
+    {
+        SettingDefaults def;
+        check(def.load(data, err), "setting defaults load" + err);
+        UnitSettings us = def.units;
+        UpgradeSettings ug = def.upgrades;
+        TechSettings te = def.techs;
+        UnitSettings::Unit& it = us.units[50];  // Infested Terran
+        it.useDefault = false, it.hitPoints = 3 * 256, it.armor = 200, it.buildTime = 600, it.minerals = 100, it.gas = 50;
+        us.units[51].hitPoints = 999 * 256;  // (uses the defaults: not copied)
+        const int iw = def.unitWeapons[50][0];  // its weapon
+        us.weapons[size_t(iw)].damage = 200, us.weapons[size_t(iw)].bonus = 4;
+        us.weapons[0].damage = 1;  // the Marine's (uses the defaults: not copied)
+        ug.upgrades[0].useDefault = false, ug.upgrades[0].minerals = 123;
+        te.techs[0].useDefault = false, te.techs[0].energy = 77;
+        const fs::path dir = scratch / "settings_to_dat";
+        fs::create_directories(dir, ec);
+        auto file = [&](const std::string& dat) { return dir / (dat + ".dat"); };
+        int moved = 0;
+        check(classicSettingsToDat(us, ug, te, def, data, file, moved, err) && moved == 4, "settings to .dat: 4 entries" + err);
+        auto value = [&](const char* dat, const char* name, int e) {
+            DatTable t;
+            std::string e2;
+            t.load(data, *DatSchema::find(dat), e2), t.loadEdits(file(dat), e2);
+            const DatField* f = t.field(name);
+            return f ? t.value(*f, e) : 0xFFFFFFFFu;
+        };
+        check(value("units", "Hit Points", 50) == 3 * 256 && value("units", "Armor", 50) == 200 && value("units", "Build Time", 50) == 600 &&
+                  value("units", "Mineral Cost", 50) == 100 && value("units", "Vespene Cost", 50) == 50,
+              "the Infested Terran's values");
+        check(value("units", "Hit Points", 51) == def.units.units[51].hitPoints, "a unit that uses the defaults keeps the game's values");
+        check(value("weapons", "Damage Amount", iw) == 200 && value("weapons", "Damage Bonus", iw) == 4 &&
+                  value("weapons", "Damage Amount", 0) == def.units.weapons[0].damage,
+              "a changed weapon of a unit with its own settings, not of a unit with the defaults");
+        check(!us.units[50].useDefault && us.units[50].hitPoints == def.units.units[50].hitPoints && us.weapons[size_t(iw)] == def.units.weapons[size_t(iw)] &&
+                  ug.upgrades[0] == def.upgrades.upgrades[0] && te.techs[0] == def.techs.techs[0],
+              "the map's settings get the default values (the unit keeps its own settings for its name)");
+        check(value("upgrades", "Mineral Cost Base", 0) == 123 && value("techdata", "Energy Required", 0) == 77, "an upgrade and a technology");
+        int none = -1;
+        UnitSettings du = def.units;
+        UpgradeSettings dg = def.upgrades;
+        TechSettings dt = def.techs;
+        const fs::path dir2 = scratch / "settings_to_dat_none";
+        check(classicSettingsToDat(du, dg, dt, def, data, [&](const std::string& d) { return dir2 / (d + ".dat"); }, none, err) &&
+                  none == 0 && !fs::exists(dir2 / "units.dat"),
+              "a map with the defaults: no .dat values");
     }
 
     std::printf("\n%d failures\n", failures);

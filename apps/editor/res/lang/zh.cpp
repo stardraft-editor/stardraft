@@ -4423,6 +4423,10 @@ constexpr UiText kRows[] = {
     {L"Timer", L"\u8BA1\u65F6\u5668"},
     {L"A new timer\u2026", L"\u65B0\u8BA1\u65F6\u5668\u2026"},
     {L"The timer's name", L"\u8BA1\u65F6\u5668\u540D\u79F0"},
+    {L"The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?", L"\u6B64\u5730\u56FE\u6709\u81EA\u5DF1\u7684\u5355\u4F4D\u3001\u6B66\u5668\u3001\u5347\u7EA7\u548C\u79D1\u6280\u6570\u503C\u3002\u9879\u76EE\u4F7F\u7528\u201C\u6570\u636E\u201D\u5DE5\u4F5C\u533A\u7684\u6570\u503C\uFF0C\u800C\u4E0D\u662F\u8FD9\u4E9B\u6570\u503C\u3002\r\n\r\n\u5C06\u5730\u56FE\u7684\u6570\u503C\u79FB\u5230\u201C\u6570\u636E\u201D\u5DE5\u4F5C\u533A\uFF1F"},
+    {L"Make this map a project", L"\u5C06\u6B64\u5730\u56FE\u8F6C\u4E3A\u9879\u76EE"},
+    {L"Move the values", L"\u79FB\u52A8\u6570\u503C"},
+    {L"Keep them in the map", L"\u4FDD\u7559\u5728\u5730\u56FE\u4E2D"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

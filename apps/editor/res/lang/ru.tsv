@@ -4426,3 +4426,7 @@ Timers	Таймеры
 Timer	Таймер
 A new timer…	Новый таймер…
 The timer's name	Имя таймера
+The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?	У карты есть собственные значения юнитов, оружия, улучшений и технологий. Проект использует значения рабочей области «Данные», а не эти значения.\r\n\r\nПеренести значения карты в рабочую область «Данные»?
+Make this map a project	Сделать эту карту проектом
+Move the values	Перенести значения
+Keep them in the map	Оставить в карте

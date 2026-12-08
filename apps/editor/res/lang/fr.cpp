@@ -4422,6 +4422,10 @@ constexpr UiText kRows[] = {
     {L"Timer", L"Minuteur"},
     {L"A new timer\u2026", L"Un nouveau minuteur\u2026"},
     {L"The timer's name", L"Le nom du minuteur"},
+    {L"The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?", L"La carte a ses propres valeurs d'unit\u00E9s, d'armes, d'am\u00E9liorations et de technologies. Un projet utilise les valeurs de l'espace de travail Donn\u00E9es et non ces valeurs.\r\n\r\nD\u00E9placer les valeurs de la carte vers l'espace de travail Donn\u00E9es ?"},
+    {L"Make this map a project", L"Convertir cette carte en projet"},
+    {L"Move the values", L"D\u00E9placer les valeurs"},
+    {L"Keep them in the map", L"Les garder dans la carte"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

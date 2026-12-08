@@ -4454,3 +4454,7 @@ Timers	타이머
 Timer	타이머
 A new timer…	새 타이머…
 The timer's name	타이머 이름
+The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?	이 맵에는 자체 유닛, 무기, 업그레이드, 기술 값이 있습니다. 프로젝트는 이 값이 아니라 데이터 작업 공간의 값을 사용합니다.\r\n\r\n맵의 값을 데이터 작업 공간으로 옮길까요?
+Make this map a project	이 맵을 프로젝트로 만들기
+Move the values	값 옮기기
+Keep them in the map	맵에 그대로 두기

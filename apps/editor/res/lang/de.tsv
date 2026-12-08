@@ -4426,3 +4426,7 @@ Timers	Timer
 Timer	Timer
 A new timer…	Neuer Timer…
 The timer's name	Der Name des Timers
+The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?	Die Karte hat eigene Werte für Einheiten, Waffen, Upgrades und Technologien. Ein Projekt verwendet die Werte des Arbeitsbereichs Daten und nicht diese Werte.\r\n\r\nDie Werte der Karte in den Arbeitsbereich Daten verschieben?
+Make this map a project	Diese Karte zum Projekt machen
+Move the values	Werte verschieben
+Keep them in the map	In der Karte lassen

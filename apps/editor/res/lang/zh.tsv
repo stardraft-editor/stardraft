@@ -4426,3 +4426,7 @@ Timers	计时器
 Timer	计时器
 A new timer…	新计时器…
 The timer's name	计时器名称
+The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?	此地图有自己的单位、武器、升级和科技数值。项目使用“数据”工作区的数值，而不是这些数值。\r\n\r\n将地图的数值移到“数据”工作区？
+Make this map a project	将此地图转为项目
+Move the values	移动数值
+Keep them in the map	保留在地图中

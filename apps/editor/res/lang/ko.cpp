@@ -4451,6 +4451,10 @@ constexpr UiText kRows[] = {
     {L"Timer", L"\uD0C0\uC774\uBA38"},
     {L"A new timer\u2026", L"\uC0C8 \uD0C0\uC774\uBA38\u2026"},
     {L"The timer's name", L"\uD0C0\uC774\uBA38 \uC774\uB984"},
+    {L"The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?", L"\uC774 \uB9F5\uC5D0\uB294 \uC790\uCCB4 \uC720\uB2DB, \uBB34\uAE30, \uC5C5\uADF8\uB808\uC774\uB4DC, \uAE30\uC220 \uAC12\uC774 \uC788\uC2B5\uB2C8\uB2E4. \uD504\uB85C\uC81D\uD2B8\uB294 \uC774 \uAC12\uC774 \uC544\uB2C8\uB77C \uB370\uC774\uD130 \uC791\uC5C5 \uACF5\uAC04\uC758 \uAC12\uC744 \uC0AC\uC6A9\uD569\uB2C8\uB2E4.\r\n\r\n\uB9F5\uC758 \uAC12\uC744 \uB370\uC774\uD130 \uC791\uC5C5 \uACF5\uAC04\uC73C\uB85C \uC62E\uAE38\uAE4C\uC694?"},
+    {L"Make this map a project", L"\uC774 \uB9F5\uC744 \uD504\uB85C\uC81D\uD2B8\uB85C \uB9CC\uB4E4\uAE30"},
+    {L"Move the values", L"\uAC12 \uC62E\uAE30\uAE30"},
+    {L"Keep them in the map", L"\uB9F5\uC5D0 \uADF8\uB300\uB85C \uB450\uAE30"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

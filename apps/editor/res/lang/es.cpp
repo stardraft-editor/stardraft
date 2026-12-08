@@ -4423,6 +4423,10 @@ constexpr UiText kRows[] = {
     {L"Timer", L"Temporizador"},
     {L"A new timer\u2026", L"Un temporizador nuevo\u2026"},
     {L"The timer's name", L"El nombre del temporizador"},
+    {L"The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?", L"El mapa tiene sus propios valores de unidades, armas, mejoras y tecnolog\u00EDas. Un proyecto usa los valores del espacio de trabajo Datos y no estos valores.\r\n\r\n\u00BFMover los valores del mapa al espacio de trabajo Datos?"},
+    {L"Make this map a project", L"Convertir este mapa en proyecto"},
+    {L"Move the values", L"Mover los valores"},
+    {L"Keep them in the map", L"Dejarlos en el mapa"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }
