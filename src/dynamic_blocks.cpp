@@ -796,9 +796,16 @@ DynBlock dynamicCodeBlock(const std::string& text) {
 
 uint32_t dynamicTextCrc(const std::string& text) { return crc32(text); }
 
-std::string dynamicFingerprintText(const DynamicTriggerOutput& out, const std::string& source) {
-    return out.text() + "source " + std::to_string(crc32(source)) + "\n";
+std::string dynamicFingerprintText(const DynamicTriggerOutput& out, const std::string& source, uint32_t head) {
+    return out.text() + "source " + std::to_string(crc32(source)) + "\n" + (head ? "head " + std::to_string(head) + "\n" : std::string());
 }
+
+uint32_t dynamicFingerprintHead(const std::string& text) {
+    const size_t at = text.find("\nhead ");
+    return at == std::string::npos ? 0 : uint32_t(std::strtoul(text.c_str() + at + 6, nullptr, 10));
+}
+
+uint32_t dynamicBytesCrc(const uint8_t* data, size_t size) { return crc32(std::string(reinterpret_cast<const char*>(data), size)); }
 
 uint32_t dynamicFingerprintSource(const std::string& text) {
     const size_t at = text.find("\nsource ");

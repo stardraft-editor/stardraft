@@ -924,6 +924,7 @@ static void dynamicTriggersTest(const GameData& data, const char* map, const fs:
               readClassicTriggers(Chk::parse(saved4)).triggers.size() == classic.triggers.size() + 3,
           "dynamic triggers: a save does not build while they stay (nothing is deleted)");
 
+    CHECK(!stale.dynamicBuildAgain() && stale.dynamicState().stale, "dynamic triggers: Build again is refused while the changed triggers are in the map");
     // The user deletes the changed triggers, then Build again: the save builds them once.
     ClassicTriggers kept = stale.classicTriggers();
     kept.triggers.resize(classic.triggers.size());
@@ -978,8 +979,12 @@ static void dynamicTriggersTest(const GameData& data, const char* map, const fs:
         CHECK(made && pm.save(pr.inputMap(), err) && pm.dynamicState().madeClassic && pm.classicTriggers().triggers.size() == classic.triggers.size() + 3 &&
                   readMapChk(pr.inputMap(), p1, err) && readClassicTriggers(Chk::parse(p1)).triggers.size() == classic.triggers.size() + 3,
               "dynamic triggers: a project made from the map keeps the generated triggers as classic triggers");
-        CHECK(made && pm.save(pr.inputMap(), err) && readMapChk(pr.inputMap(), p2, err) && readClassicTriggers(Chk::parse(p2)).triggers.size() == classic.triggers.size() + 3,
+        CHECK(made && pm.save(pr.inputMap(), err) && readMapChk(pr.inputMap(), p2, err) && readClassicTriggers(Chk::parse(p2)).triggers.size() == classic.triggers.size() + 3 &&
+                  !pm.dynamicState().missing,
               "dynamic triggers: a save again into the project's map adds no more");
+        pm.undo();  // (the step that made them classic triggers)
+        CHECK(pm.classicTriggers().triggers.size() == classic.triggers.size() && pm.save(pr.inputMap(), err) && pm.dynamicState().missing,
+              "dynamic triggers: an undo takes them out of the project's map, and the save says so (it adds nothing)");
     }
 
     // Export: the source goes with the map (keep in export, default on).

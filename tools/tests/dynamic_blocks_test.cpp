@@ -266,6 +266,9 @@ static void helpers() {
     DynamicTriggerOutput back;
     CHECK(DynamicTriggerOutput::parse(fp, back) && back == o && dynamicFingerprintSource(fp) == dynamicTextCrc("abc") && dynamicFingerprintSource(o.text()) == 0,
           "fingerprint: the source's CRC goes with it, and the step 1 reader reads it");
+    CHECK(dynamicFingerprintHead(dynamicFingerprintText(o, "abc", 1234)) == 1234 && dynamicFingerprintHead(fp) == 0 &&
+              dynamicFingerprintSource(dynamicFingerprintText(o, "abc", 1234)) == dynamicTextCrc("abc"),
+          "fingerprint: the first trigger's CRC (head) goes with it");
 }
 
 int main() {

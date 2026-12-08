@@ -4044,3 +4044,4 @@ Saved the map with no dynamic triggers. The blocks have an error: 	Карта с
 Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	Карта сохранена. Её динамические триггеры теперь классические: в карте проекта нет динамических триггеров.
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Карта сохранена без новых динамических триггеров. Последние созданные триггеры снова в карте.
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Последние созданные триггеры снова в карте, и сохранение не собирает блоки. Повторите действие или удалите их на странице «Классические триггеры».
+Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Карта сохранена. Её прежних динамических триггеров в ней нет: их убрала отмена.

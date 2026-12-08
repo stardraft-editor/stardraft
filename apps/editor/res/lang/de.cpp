@@ -4043,6 +4043,7 @@ constexpr UiText kRows[] = {
     {L"Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.", L"Karte gespeichert. Ihre dynamischen Trigger sind jetzt klassische Trigger: Die Karte eines Projekts hat keine dynamischen Trigger."},
     {L"Saved the map with no new dynamic triggers. The last generated triggers are in the map again.", L"Karte ohne neue dynamische Trigger gespeichert. Die zuletzt erzeugten Trigger sind wieder in der Karte."},
     {L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.", L"Die zuletzt erzeugten Trigger sind wieder in der Karte, und beim Speichern werden die Bl\u00F6cke nicht erstellt. Wiederhole den Schritt oder l\u00F6sche sie auf der Seite Klassische Trigger."},
+    {L"Saved the map. Its former dynamic triggers are not in it: an undo took them out.", L"Karte gespeichert. Ihre fr\u00FCheren dynamischen Trigger sind nicht darin: Ein R\u00FCckg\u00E4ngig hat sie entfernt."},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

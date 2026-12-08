@@ -899,6 +899,7 @@ public:
         std::string error;
         bool inMap = false;        // the last save did not build: the last generated triggers are in the map again (an undo)
         bool madeClassic = false;  // the last save went into an EUD project's map: the generated triggers are classic triggers now
+        bool missing = false;      // a save into that project's map: those triggers are not in the map (an undo took them out)
     };
     const DynamicState& dynamicState() const { return dyn_; }
     // Does a save build (no stale or changed generated triggers, not an EUD project's map)?
@@ -911,9 +912,10 @@ public:
     // deleted them, so that the map has no more triggers than before them), or the changed text goes (textChanged: its
     // generated triggers go out of the map, one undo step); the next save builds again. False: nothing changed.
     bool dynamicBuildAgain();
-    // The generated triggers of the fingerprint are in the map in memory (anywhere in TRIG, found by their CRC): an undo
-    // brought them back, or another program's triggers stay. A save does not build then (it would add a second copy).
-    bool dynamicTriggersInMap() const;
+    // The generated triggers of the fingerprint are in the map in memory, found by their CRC: an undo brought them back,
+    // or another program's triggers stay. A save does not build then (it would add a second copy). They are looked for
+    // at the fingerprint's place and after it (classic triggers that came after them); `anywhere`: also before it.
+    bool dynamicTriggersInMap(bool anywhere = false) const;
     // A sound file's length in milliseconds (a WAV in the map: staredit\wav\<name>; 0: not known), as a build uses it.
     uint32_t dynamicSoundLength(const std::string& name) const;
     // The map with its generated triggers as a save writes them (a copy; the map in memory does not change), with what

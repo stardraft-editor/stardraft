@@ -180,8 +180,11 @@ std::vector<std::string> dynamicListValues(const DynList& l);
 std::string dynamicExpressionProblem(const std::string& expr, const std::vector<std::string>& names);
 
 // The fingerprint file's text with the CRC-32 of the source that it was built from ("source <crc>"), and that CRC.
-std::string dynamicFingerprintText(const DynamicTriggerOutput& out, const std::string& source);
+// `head`: the CRC-32 of the first generated trigger's record ("head <crc>"; 0: none), to find the block in TRIG fast.
+std::string dynamicFingerprintText(const DynamicTriggerOutput& out, const std::string& source, uint32_t head = 0);
 uint32_t dynamicFingerprintSource(const std::string& fingerprintText);  // 0: none
+uint32_t dynamicFingerprintHead(const std::string& fingerprintText);    // 0: none
+uint32_t dynamicBytesCrc(const uint8_t* data, size_t size);
 uint32_t dynamicTextCrc(const std::string& text);
 
 }  // namespace stardraft

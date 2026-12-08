@@ -348,8 +348,9 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
     // map) keeps the generated triggers that the open took out: they go into the map as classic triggers (one undo
     // step), built once more from the blocks or the last text that built. When they do not build, the save is refused.
     const bool dynamicFiles = archiveFile(kDynamicBlocksFile) || archiveFile(kDynamicTriggersSourceFile) || archiveFile(kDynamicTriggersFile);
-    bool madeClassic = false;
-    if (dynamicFiles && dynamicBuilds() && dynamicTriggersEudProjectMap(path)) {
+    bool madeClassic = false, missing = false;
+    const bool toProject = dynamicFiles && dynamicTriggersEudProjectMap(path);
+    if (toProject && dynamicBuilds()) {
         Bytes r = chk_.serialize();
         std::vector<ArchiveFile> tmp = files_;
         DynamicState s = dyn_;
@@ -361,8 +362,16 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
             chk_ = Chk::parse(r);
             reload();
             commit(false);
+            // The fingerprint of the triggers as they are now in the map (quiet), and no more builds into it, also when the
+            // write below fails (a second try must not add them again).
+            for (const char* n : {kDynamicTriggersFile, kDynamicTriggersSourceFile})
+                for (const ArchiveFile& f : tmp)
+                    if (f.name == n) setQuietArchiveFile(n, f.data);
             madeClassic = true;
         }
+        dyn_.eudProject = true;
+    } else if (toProject && dyn_.eudProject && archiveFile(kDynamicTriggersFile)) {
+        missing = !dynamicTriggersInMap(true);  // (an undo took the triggers that became classic out: say so)
     }
     Bytes raw = savedChk();
     const Bytes slots = gameSlots();
@@ -381,12 +390,12 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
     // an EUD project's map (TRG-112), also when the map becomes one now (a project made from the open map).
     DynamicState state = dyn_;
     state.saved = state.built = state.usedLast = state.inMap = false, state.triggers = 0, state.error.clear();
-    state.madeClassic = madeClassic;
+    state.madeClassic = madeClassic, state.missing = missing;
     const bool dynamic = dynamicFiles;
     std::vector<ArchiveFile> files;
     if (dynamic) {
         files = files_;  // (a copy only then: a map's sounds can be large)
-        if (madeClassic || dynamicTriggersEudProjectMap(path)) state.eudProject = true, state.saved = true;
+        if (toProject) state.eudProject = true, state.saved = true;
         else dynamicSave(raw, files_, files, archive, false, state);
     }
     if (archive) {
@@ -5445,28 +5454,36 @@ bool Editor::dynamicBuildAgain() {
         chk_ = std::move(work);
         reload();
         commit(false);
-    } else if ((dyn_.stale || dyn_.noSource) && (!fingerprint || dynamicTriggersInMap())) {
-        // (the generated triggers are still in the map: a build would add a second copy; a fingerprint that does not
-        // read cannot say which they are)
+    } else if ((dyn_.stale || dyn_.noSource) &&
+               (!fingerprint || dynamicTriggersInMap(true) || classicTriggers().triggers.size() >= size_t(out.first) + out.count)) {
+        // (the generated triggers are still in the map, found by their CRC or by the count of triggers (another program
+        // changed them): a build would add a second copy; a fingerprint that does not read cannot say which they are)
         return false;
     }
     dyn_.stale = dyn_.textChanged = dyn_.noSource = false;
     return true;
 }
 
-bool Editor::dynamicTriggersInMap() const {
+bool Editor::dynamicTriggersInMap(bool anywhere) const {
     DynamicTriggerOutput out;
     const ArchiveFile* f = archiveFile(kDynamicTriggersFile);
-    if (!f || !DynamicTriggerOutput::parse(fileText(f), out) || !out.count) return false;
+    const std::string text = fileText(f);
+    if (!f || !DynamicTriggerOutput::parse(text, out) || !out.count) return false;
     // (the page asks at each paint: the answer is kept until the map or the fingerprint changes)
-    const std::string key = std::to_string(revision_) + " " + std::to_string(dynamicTextCrc(fileText(f)));
+    const std::string key = std::to_string(revision_) + " " + std::to_string(dynamicTextCrc(text)) + (anywhere ? " a" : "");
     if (key == inMapKey_) return inMap_;
     inMapKey_ = key, inMap_ = false;
     const Bytes trig = chk_.effective("TRIG");
     constexpr size_t kRecord = 2400;
     const size_t n = trig.size() / kRecord, len = size_t(out.count) * kRecord;
-    for (size_t i = 0; i + out.count <= n; ++i)  // (anywhere: classic triggers may have come after them)
-        if (dynamicTextCrc(std::string(reinterpret_cast<const char*>(trig.data()) + i * kRecord, len)) == out.crc) return inMap_ = true;
+    const uint32_t head = dynamicFingerprintHead(text);
+    // At the fingerprint's place and after it (the map's own triggers before it do not count: no full scan on each
+    // edit); anywhere: from the start, a window only where its first record is the block's first (when known).
+    for (size_t i = anywhere ? 0 : out.first; i + out.count <= n; ++i) {
+        const uint8_t* at = trig.data() + i * kRecord;
+        if (anywhere && head && dynamicBytesCrc(at, kRecord) != head) continue;
+        if (dynamicBytesCrc(at, len) == out.crc) return inMap_ = true;
+    }
     return false;
 }
 
@@ -5545,7 +5562,10 @@ void Editor::dynamicSave(Bytes& raw, const std::vector<ArchiveFile>& from, std::
     if (!ok) return drop(kDynamicTriggersFile);  // (no generated triggers in the saved map; the text stays)
     raw = work.serialize();
     put(kDynamicTriggersSourceFile, text);
-    put(kDynamicTriggersFile, dynamicFingerprintText(result.output, text));
+    uint32_t head = 0;  // (the first generated trigger's record: dynamicTriggersInMap finds the block fast with it)
+    if (const Section* t = work.find("TRIG"); t && result.output.count && (size_t(result.output.first) + 1) * 2400 <= t->data.size())
+        head = dynamicBytesCrc(t->data.data() + size_t(result.output.first) * 2400, 2400);
+    put(kDynamicTriggersFile, dynamicFingerprintText(result.output, text, head));
     state.built = true;
     state.triggers = int(result.output.count);
 }

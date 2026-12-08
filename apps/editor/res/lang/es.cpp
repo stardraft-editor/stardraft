@@ -4043,6 +4043,7 @@ constexpr UiText kRows[] = {
     {L"Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.", L"Mapa guardado. Sus disparadores din\u00E1micos son ahora disparadores cl\u00E1sicos: el mapa de un proyecto no tiene disparadores din\u00E1micos."},
     {L"Saved the map with no new dynamic triggers. The last generated triggers are in the map again.", L"Mapa guardado sin nuevos disparadores din\u00E1micos. Los \u00FAltimos disparadores generados est\u00E1n de nuevo en el mapa."},
     {L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.", L"Los \u00FAltimos disparadores generados est\u00E1n de nuevo en el mapa y al guardar no se compilan los bloques. Rehaz, o elim\u00EDnalos en la p\u00E1gina Disparadores cl\u00E1sicos."},
+    {L"Saved the map. Its former dynamic triggers are not in it: an undo took them out.", L"Mapa guardado. Sus antiguos disparadores din\u00E1micos no est\u00E1n en \u00E9l: un deshacer los quit\u00F3."},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

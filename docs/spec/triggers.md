@@ -342,15 +342,18 @@ Users:
   the map in memory: the Classic triggers page never lists them. When they are not (another program changed them),
   the text changed after the last build here and the map has blocks (also a text with no source CRC, as
   `stardraft-cli` writes it), or the map has no blocks and no text, they stay as classic triggers and a save does not
-  build. The page says so; Build again (refused while the generated triggers are found in TRIG by their CRC, or the
-  fingerprint does not read), Use the blocks or Use the text decide.
+  build. The page says so; Build again (refused while the generated triggers are found in TRIG by their CRC, while TRIG
+  has as many triggers as the fingerprint's place and count, or when the fingerprint does not read), Use the blocks or
+  Use the text decide.
 - TRG-130: Each save (and File > Export) builds the blocks into the saved map, after the classic triggers, and keeps the
   text (`stardraft\dynamic-triggers.l`) and the fingerprint with the text's CRC (`source <crc>`) as files of no undo
   step. Blocks that do not build: the save builds the last text that built, else no dynamic triggers, and says why.
   The map in memory does not change. A save does not build while the last generated triggers are in the map again (an
-  undo: found by their CRC); it says so, and the page shows it. A save into an EUD project's map (a project made from
-  the open map) puts the generated triggers into the map as classic triggers (one undo step, built once more), says so,
-  and never builds again; when they do not build, the save is refused with the reason.
+  undo: found by their CRC at the fingerprint's place or after it); it says so, and the page shows it. The fingerprint
+  keeps the CRC of the first generated trigger (`head <crc>`). A save into an EUD project's map (a project made from
+  the open map) puts the generated triggers into the map as classic triggers (one undo step, built once more, the
+  fingerprint updated), says so, and never builds again, also when the write fails; when they do not build, the save is
+  refused with the reason. A later save into that map that does not find them (an undo) says so and adds nothing.
 - TRG-131: File > Export keeps the three dynamic triggers files by default ("keep in export").
 - TRG-132: The page is Classic triggers | Dynamic triggers in the Classic triggers page's title, for a classic map
   only. Each edit of the blocks is one undo step. The page builds the blocks on a copy of the map after each change:
