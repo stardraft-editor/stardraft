@@ -1386,9 +1386,10 @@ std::vector<ArchiveFile> mapFiles(const Work& w) {
 // sound logic sees them: the imported sounds are files of the map, not game sounds.
 void loadMapFiles(Editor& ed, const Work& w) { ed.setArchiveFiles(mapFiles(w)); }
 
-// campaign-build <folder> [--map <file> --outcomes <letters>]: the maps (or one copy) into the output folder.
+// campaign-build <folder> [--map <file> --outcomes <letters>] [--check]: the maps (or one copy) into the output folder,
+// or only the checks.
 Json cmdCampaignBuild(Session& s) {
-    if (s.args.positional.empty()) fail("usage: stardraft-cli campaign-build <folder> [--map <file> --outcomes <A,B>]");
+    if (s.args.positional.empty()) fail("usage: stardraft-cli campaign-build <folder> [--map <file> --outcomes <A,B>] [--check]");
     Campaign c;
     std::string err;
     if (!c.load(upath(s.args.positional[0]), err)) fail(err);
@@ -1410,11 +1411,16 @@ Json cmdCampaignBuild(Session& s) {
         for (size_t i = 0; i < car.size(); ++i) only.outcomes[size_t(car[i])] = letters[i] - 'A';
     }
     CampaignBuildReport report;
-    if (!buildCampaign(s.data, c, report, err, one ? &only : nullptr)) fail(err);
-    Json written = jarr(), warnings = jarr();
+    const bool checkOnly = s.args.has("check");
+    if (checkOnly && one) fail("--check takes no --map: it checks the whole campaign");
+    const bool ok = checkOnly ? checkCampaign(s.data, c, report, err) : buildCampaign(s.data, c, report, err, one ? &only : nullptr);
+    if (!ok && report.errors.empty()) fail(err);
+    Json written = jarr(), errors = jarr(), warnings = jarr();
     for (const fs::path& f : report.written) written.items.push_back(jstr(ustr(f)));
+    for (const std::string& e : report.errors) errors.items.push_back(jstr(e));
     for (const std::string& w : report.warnings) warnings.items.push_back(jstr(w));
-    return Obj().add("output", ustr(c.outputFolder())).add("written", written).add("warnings", warnings);
+    return Obj().add("output", ustr(c.outputFolder())).add("target", std::string(campaignTargetKey(c.target)))
+        .add("built", !checkOnly && ok).add("written", written).add("errors", errors).add("warnings", warnings);
 }
 
 // import <project file> <parent folder> <name>: an EUD Editor 2 (.e2s) or euddraft (.eds, .edd) project into a new

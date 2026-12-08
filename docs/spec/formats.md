@@ -102,7 +102,8 @@ units and no start location is Inactive there), and IOWN keeps the type that the
 already right, the scenario is written as it is.
 
 FMT-25: For a game on the 1.16.1 engine (Cosmonarchy mode), a Remastered map (VER 206) is written as a Brood War map
-(VER 205; see MOD-17). Other versions stay as they are.
+(VER 205; see MOD-17). Other versions stay as they are. The campaign build for the Classic target also writes VER 206 maps
+the same way (PRJ-107).
 
 FMT-26: A protected map (the rules of `mapProtection`: scenario only in another locale, a jump to before the start,
 a loop, a cut-off header, a fixed-size section that is too large, an MRGN that is not whole locations, a later MTXM

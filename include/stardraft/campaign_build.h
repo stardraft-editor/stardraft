@@ -23,9 +23,18 @@ namespace stardraft {
 
 class GameData;
 
+// The checks (before a file is written; each message once):
+//   errors, for every target: a Set next scenario that names no map of the campaign, a next map name of more than
+//     Campaign::kMaxNextName bytes, EUD conditions or actions (the game does not go on after an EUD map), the map of an
+//     EUD project, a Cosmonarchy BW map (no mod campaigns yet);
+//   errors, Classic: strings that do not fit STR (65535 bytes), a player color that only Remastered has (CRGB ids 12-21);
+//   warnings: a map before the last with no Set next scenario, a decision that no map reads or an outcome that no map
+//     goes to, a map that sets a decision's counter itself; Classic: a CRGB color that is random, the player's choice or
+//     an RGB value (1.16.1 shows the COLR color), an Ogg Vorbis sound (1.16.1 plays WAV only).
 struct CampaignBuildReport {
     std::vector<std::filesystem::path> written;  // the files in the output folder, in the order of the build
-    std::vector<std::string> warnings;           // checker messages: the build went on
+    std::vector<std::string> errors;             // the checks that stop the build: no file is written
+    std::vector<std::string> warnings;           // checker messages: the build goes on
 };
 
 // One copy: the map (index in Campaign::maps) and, for each decision (index in Campaign::decisions), its outcome
@@ -42,9 +51,14 @@ bool campaignCarried(const GameData& data, const Campaign& c, std::vector<std::v
 // The file name of a copy ("Mission 3_B_A.scx").
 std::string campaignVariantName(const Campaign& c, const CampaignVariant& v);
 
-// Builds the campaign into its output folder, or only the copy `only`. False with `error` when a map does not open, a
-// map needs more than Campaign::kMaxVariants copies, or a file cannot be written.
+// Builds the campaign into its output folder for its target, or only the copy `only` (then only the checks of its map).
+// False with `error` when a map does not open, a map needs more than Campaign::kMaxVariants copies, a check stops the
+// build (report.errors; no file is written), or a file cannot be written.
 bool buildCampaign(const GameData& data, const Campaign& c, CampaignBuildReport& report, std::string& error,
                    const CampaignVariant* only = nullptr);
+
+// The checks of the build only: report.errors and report.warnings, no file written. False with `error` only when the
+// build cannot start (a map does not open, the limit of copies, the output folder).
+bool checkCampaign(const GameData& data, const Campaign& c, CampaignBuildReport& report, std::string& error);
 
 }  // namespace stardraft

@@ -32,6 +32,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -100,6 +101,12 @@ CASES += [
     ("dialog-listpick", ["--dialog", "listpick", "--size", "378x494"], ""),
     ("dialog-message", ["--dialog", "message"], ""),  # the message box (msgbox::ask: questions, updates, crash reports)
     ("dialog-error", ["--dialog", "error"], ""),
+    # The Campaign window ({campaign}: a campaign of two copies of --map with the Classic target and a decision): the
+    # target and the maps, not checked yet; then after Check the campaign (no next map in Mission 1, no map reads the
+    # decision: two warnings); then a campaign with a map file that is not there (the check stops: one row).
+    ("dialog-campaign", ["--dialog", "campaign:{campaign}"], "map"),
+    ("dialog-campaign-check", ["--dialog", "campaign:{campaign}|check"], "map"),
+    ("dialog-campaign-check-missing", ["--dialog", "campaign:{campaignmissing}|check"], "map"),
     # The game data, no map.
     # (the Data workspace needs a project: a new unsaved one; with no tab the start page shows)
     ("data-units", ["--untitled", "--workspace", "data", "--data", "units:0"], "data"),
@@ -5786,6 +5793,36 @@ def crig_map(cmbwmap):
     return cmbwmap
 
 
+CHECKS.update({
+    "dialog-campaign": lambda o: None if "campaign: opened, 2 maps, target classic" in o else "the campaign did not open with the Classic target",
+    "dialog-campaign-check": lambda o: (None if "campaign check: 0 stop the build, 2 warnings" in o and "warning: Mission 1 has no next map" in o
+                                        and 'warning: No map reads the decision "Weapon"' in o else "the checks did not give the two warnings"),
+    "dialog-campaign-check-missing": lambda o: (None if "campaign check: 1 stop the build, 0 warnings" in o and "stops: Could not open Mission 3. The file is not there" in o
+                                                else "the check of a missing map did not stop"),
+})
+
+
+def write_campaign(folder, map_path, missing):
+    """A campaign folder (campaign.json, version 2) with the Classic target: Mission 1 and Mission 2 are copies of the
+    map in "source", and Mission 1 sets the decision "Weapon". `missing`: a third map whose file is not there. Never
+    written over: a run that finds the folder uses it as it is."""
+    if os.path.exists(os.path.join(folder, "campaign.json")):
+        return
+    ext = os.path.splitext(map_path)[1] or ".scx"
+    os.makedirs(os.path.join(folder, "source"), exist_ok=True)
+    os.makedirs(os.path.join(folder, "output"), exist_ok=True)
+    maps = [f"source/Mission {n}{ext}" for n in (1, 2)]
+    for m in maps:
+        shutil.copyfile(map_path, os.path.join(folder, m))
+    if missing:
+        maps.append(f"source/Mission 3{ext}")
+    doc = {"version": 2, "name": "Rebellion", "target": "classic", "source": "source", "output": "output", "maps": maps,
+           "decisions": [{"name": "Weapon", "map": maps[0], "outcomes": ["Battlecruiser", "Nuke"],
+                          "counter": {"unit": 181, "player": 8}}]}
+    with open(os.path.join(folder, "campaign.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=2)
+
+
 def main():
     # (the cases' text is not all ASCII: Korean, Chinese, emoji; a Windows console's code page cannot show it all)
     for stream in (sys.stdout, sys.stderr):
@@ -5883,6 +5920,11 @@ def main():
             write_once(release, write_text(release, RELEASE_JSON))
         if any("{e2s}" in x for x in args):
             write_once(e2s, write_text(e2s, IMPORT_E2S.replace("{map}", a.map or "")))  # (text mode: CRLF on Windows, as EUD Editor 2 writes)
+        campaign, campaignmissing = os.path.join(a.out, "campaign-classic"), os.path.join(a.out, "campaign-missing")
+        if any("{campaign}" in x for x in args):
+            write_once(campaign, lambda: write_campaign(campaign, a.map, False))
+        if any("{campaignmissing}" in x for x in args):
+            write_once(campaignmissing, lambda: write_campaign(campaignmissing, a.map, True))
         htmlpage = os.path.join(a.out, "html-view-page.html")
         if any("{htmlpage}" in x for x in args):
             write_once(htmlpage, lambda: write_html_page(htmlpage))
@@ -5936,6 +5978,7 @@ def main():
             write_once(mapperfile, write_mapper)
         paths = dict(maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
+                     campaign=campaign, campaignmissing=campaignmissing,
                      releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s)
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out

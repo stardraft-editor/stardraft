@@ -3,7 +3,8 @@
 // them; the buttons add the open map or a map file, move a map up or down, take it out of the list (the file stays),
 // open it in a tab, and copy its data (unit, upgrade and technology settings) or its terrain into the open map (one
 // undo step in the open map). Under the maps: the decisions (docs/dev/campaign-outcomes.md), and the build of the
-// campaign into its output folder (stardraft/campaign_build.h).
+// campaign into its output folder (stardraft/campaign_build.h). The target (Remastered or Classic) is at the top; the
+// list at the bottom shows the results of the checks (Check the campaign, or the last build).
 
 stardraft::Campaign gCampaign;
 bool gCampaignOpen = false;  // a campaign is open (gCampaign holds it)
@@ -61,10 +62,21 @@ public:
           addDecision_(L"Add a decision\x2026", stardraft::kit::Tone::Normal, [this] { addDecision(); }),
           removeDecision_(L"Remove the decision", stardraft::kit::Tone::Normal, [this] { removeDecision(); }),
           output_(L"Change the output folder\x2026", stardraft::kit::Tone::Normal, [this] { changeOutput(); }),
+          check_(L"Check the campaign", stardraft::kit::Tone::Normal, [this] { checkAll(); }),
           build_(L"Build the campaign", stardraft::kit::Tone::Primary, [this] { buildAll(); }) {
         title_.setFont(kitpaint::titleFontDesc());
         note_.setTone(stardraft::kit::LabelTone::Dim);
         note_.setWrap(true);
+        targetLabel_.setText(L"Target");
+        target_.setItems({{tr(L"StarCraft: Remastered"), -1, -1}, {tr(L"Classic: 1.16.1 and Remastered"), -1, -1}});
+        target_.wheelSteps = false;  // (a change of the target clears the checks: only the list or the keys change it)
+        target_.onChange = [this](int i) { setTarget(i == 1 ? stardraft::CampaignTarget::Classic : stardraft::CampaignTarget::Remastered); };
+        checksTitle_.setText(L"Checks");
+        checks_.label = [this](int i) {
+            const auto& [stops, text] = results_[size_t(i)];
+            return (stops ? tr(L"Stops the build: ") : tr(L"Warning: ")) + text;
+        };
+        checks_.setEmptyHint(L"Not checked yet");
         list_.label = [](int i) {
             return std::to_wstring(i + 1) + L". " + gCampaign.maps[size_t(i)].filename().wstring() +
                    (campaignOutside(size_t(i)) ? L"   (" + gCampaign.mapFile(size_t(i)).parent_path().wstring() + L")" : L"");
@@ -88,28 +100,52 @@ public:
         add(list_, {0, 0, 0, 0});
         add(decisionsTitle_, {0, 0, 0, 0});
         add(decisions_, {0, 0, 0, 0});
+        add(targetLabel_, {0, 0, 0, 0});
+        add(target_, {0, 0, 0, 0});
+        add(checksTitle_, {0, 0, 0, 0});
+        add(checks_, {0, 0, 0, 0});
         for (stardraft::kit::Button* b : buttons()) add(*b, {0, 0, 0, 0});
     }
-    static draw::Point size() { return {scale(820), scale(640)}; }
+    static draw::Point size() { return {scale(820), scale(760)}; }
 
     // The campaign again (another one opened, or its list changed).
     void refresh() {
         title_.setText(gCampaign.name.empty() ? std::wstring(L"Campaign") : widen(gCampaign.name));
         note_.setText(L"Source maps in \"" + gCampaign.source.wstring() + L"\", output maps in \"" + gCampaign.output.wstring() + L"\"");
+        target_.setValue(gCampaign.target == stardraft::CampaignTarget::Classic ? 1 : 0);
         list_.setCount(int(gCampaign.maps.size()));
         decisions_.setCount(int(gCampaign.decisions.size()));
+        if (gCampaign.folder != resultsOf_) clearResults();  // (another campaign: its checks are not run yet)
         enable();
         invalidate();
     }
+    // Check the campaign: the checks of the build, no file written (also for a snapshot).
+    void checkAll() {
+        AppState& app = shellState();
+        stardraft::CampaignBuildReport report;
+        std::string err;
+        setMessage(L"Checking the campaign\x2026");
+        const bool ok = stardraft::checkCampaign(app.data, gCampaign, report, err);
+        showResults(report, ok ? std::string() : err);
+        setMessage(results_.empty() ? std::wstring(L"The checks found no problems") : std::to_wstring(results_.size()) + (results_.size() == 1 ? L" result of the checks" : L" results of the checks"));
+    }
+    // The results of the checks as text (a snapshot prints them).
+    std::vector<std::pair<bool, std::wstring>> results() const { return results_; }
 
     void resized() override {
         const int pad = scale(16), bw = scale(250), bh = scale(stardraft::kit::kButtonH), gap = scale(8);
+        const int right = width() - pad - bw - gap * 2;
         title_.setFrame({pad, pad, width() - pad, pad + scale(30)});
         note_.setFrame({pad, pad + scale(32), width() - pad, pad + scale(52)});
-        const int top = pad + scale(60), split = top + (height() - top - pad) * 11 / 20;
-        list_.setFrame({pad, top, width() - pad - bw - gap * 2, split});
-        decisionsTitle_.setFrame({pad, split + gap, width() - pad - bw - gap * 2, split + gap + scale(22)});
-        decisions_.setFrame({pad, split + gap + scale(24), width() - pad - bw - gap * 2, height() - pad});
+        targetLabel_.setFrame({pad, pad + scale(58), pad + scale(70), pad + scale(58) + bh});
+        target_.setFrame({pad + scale(74), pad + scale(58), pad + scale(74) + scale(300), pad + scale(58) + bh});
+        const int top = pad + scale(66) + bh, rest = height() - top - pad;
+        const int split = top + rest * 9 / 20, split2 = top + rest * 14 / 20;
+        list_.setFrame({pad, top, right, split});
+        decisionsTitle_.setFrame({pad, split + gap, right, split + gap + scale(22)});
+        decisions_.setFrame({pad, split + gap + scale(24), right, split2});
+        checksTitle_.setFrame({pad, split2 + gap, right, split2 + gap + scale(22)});
+        checks_.setFrame({pad, split2 + gap + scale(24), right, height() - pad});
         int y = top;
         for (stardraft::kit::Button* b : buttons()) {
             if (b == &addDecision_) y = std::max(y, split + gap + scale(24));
@@ -130,12 +166,35 @@ public:
         set(up_, i > 0), set(down_, i >= 0 && i + 1 < int(gCampaign.maps.size()));
         set(remove_, i >= 0), set(open_, i >= 0);
         set(copyData_, i >= 0 && mapOpen), set(copyTerrain_, i >= 0 && mapOpen);
-        set(addDecision_, i >= 0), set(removeDecision_, selectedDecision() >= 0), set(build_, !gCampaign.maps.empty());
+        set(addDecision_, i >= 0), set(removeDecision_, selectedDecision() >= 0), set(check_, !gCampaign.maps.empty()),
+            set(build_, !gCampaign.maps.empty());
     }
 
 private:
     std::vector<stardraft::kit::Button*> buttons() {
-        return {&addOpen_, &addFile_, &up_, &down_, &remove_, &open_, &copyData_, &copyTerrain_, &addDecision_, &removeDecision_, &output_, &build_};
+        return {&addOpen_, &addFile_, &up_, &down_, &remove_, &open_, &copyData_, &copyTerrain_, &addDecision_, &removeDecision_, &output_, &check_, &build_};
+    }
+    void clearResults() {
+        results_.clear(), resultsOf_ = gCampaign.folder;
+        checks_.setEmptyHint(L"Not checked yet");
+        checks_.setCount(0);
+    }
+    // The checks' results in the list: the problems that stop the build first, then the warnings. `failed`: the cause
+    // when the checks could not run (a map that does not open, too many copies).
+    void showResults(const stardraft::CampaignBuildReport& report, const std::string& failed) {
+        results_.clear(), resultsOf_ = gCampaign.folder;
+        if (!failed.empty()) results_.push_back({true, widen(failed)});
+        for (const std::string& e : report.errors) results_.push_back({true, widen(e)});
+        for (const std::string& w : report.warnings) results_.push_back({false, widen(w)});
+        checks_.setEmptyHint(L"The checks found no problems");
+        checks_.setCount(int(results_.size()));
+        invalidate();
+    }
+    void setTarget(stardraft::CampaignTarget t) {
+        if (gCampaign.target == t) return;
+        gCampaign.target = t;
+        clearResults();  // (the checks of the other target)
+        saved();
     }
     int selectedDecision() const {
         const int i = decisions_.cursor();
@@ -188,19 +247,22 @@ private:
             return shellErrorBox(L"Could not build the campaign. The open map has changes that are not saved. Save it, then build again.",
                                  L"Build the campaign");
         setMessage(L"Building the campaign\x2026");
-        if (!stardraft::buildCampaign(app.data, gCampaign, report, err)) return shellErrorBox(L"Could not build the campaign. " + widen(err) + L".", L"Build the campaign");
-        const std::wstring done = L"Built " + std::to_wstring(report.written.size()) + (report.written.size() == 1 ? L" map" : L" maps") + L" of the campaign";
-        setMessage(done);
-        if (report.warnings.empty()) return;
-        std::wstring text = done + L".\n";
-        for (const std::string& w : report.warnings) text += L"\n" + widen(w);
-        shellInfoBox(text, L"Build the campaign");
+        const bool ok = stardraft::buildCampaign(app.data, gCampaign, report, err);
+        // (a check that stops the build: its results are in the list; else the cause in a box)
+        showResults(report, ok || !report.errors.empty() ? std::string() : err);
+        if (!ok) {
+            setMessage(L"Could not build the campaign. " + widen(err));
+            if (report.errors.empty()) shellErrorBox(L"Could not build the campaign. " + widen(err) + L".", L"Build the campaign");
+            return;
+        }
+        setMessage(L"Built " + std::to_wstring(report.written.size()) + (report.written.size() == 1 ? L" map" : L" maps") + L" of the campaign");
     }
     int selected() const {
         const int i = list_.cursor();
         return i >= 0 && i < int(gCampaign.maps.size()) ? i : -1;
     }
     void saved() {
+        clearResults();  // (a changed campaign: the checks are not run for it)
         std::string err;
         if (!gCampaign.save(err)) shellErrorBox(widen(err), L"Campaign");
         refresh();
@@ -258,9 +320,13 @@ private:
         setMessage((terrain ? L"Copied the terrain of " : L"Copied the data of ") + gCampaign.maps[size_t(i)].filename().wstring() + L" into the open map");
     }
 
-    stardraft::kit::Label title_, note_, decisionsTitle_;
-    stardraft::kit::ListView list_, decisions_;
-    stardraft::kit::Button addOpen_, addFile_, up_, down_, remove_, open_, copyData_, copyTerrain_, addDecision_, removeDecision_, output_, build_;
+    stardraft::kit::Label title_, note_, decisionsTitle_, targetLabel_, checksTitle_;
+    stardraft::kit::Dropdown target_;
+    stardraft::kit::ListView list_, decisions_, checks_;
+    stardraft::kit::Button addOpen_, addFile_, up_, down_, remove_, open_, copyData_, copyTerrain_, addDecision_, removeDecision_, output_, check_,
+        build_;
+    std::vector<std::pair<bool, std::wstring>> results_;  // (stops the build, text)
+    std::filesystem::path resultsOf_;                     // the campaign of results_
 };
 CampaignView gCampaignView;
 

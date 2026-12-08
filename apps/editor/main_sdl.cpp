@@ -1317,11 +1317,21 @@ int main(int argc, char** argv) {
             else if (draw::View* notes = sdlChangelogShot(dialogArg, width, height)) shown = notes;  // html:<file>, changelog, changelog:offline (sdl_updates.inc)
             else if (draw::View* help = sdlHelpShot(dialogArg, width, height)) shown = help;  // help[:<topic>], help:search:<words> (sdl_help.inc)
             else if (draw::View* report = sdlSimReportShot(dialogArg, width, height)) shown = report;  // simreport:mining|combat (sdl_simulation.inc)
-            else if (dialogArg.rfind("campaign:", 0) == 0) {  // campaign:<folder>: the Campaign window of that campaign (core/views_campaign.inc)
-                std::string cerr;
-                gCampaignOpen = gCampaign.load(fs::path(widen(dialogArg.substr(9))), cerr);
-                std::printf("campaign: %s, %zu maps%s\n", gCampaignOpen ? "opened" : "not opened", gCampaign.maps.size(), cerr.empty() ? "" : (" (" + cerr + ")").c_str());
+            else if (dialogArg.rfind("campaign:", 0) == 0) {  // campaign:<folder>[|check]: the Campaign window of that campaign (core/views_campaign.inc), after Check the campaign
+                std::string cerr, folder = dialogArg.substr(9);
+                const bool runChecks = folder.size() > 6 && folder.ends_with("|check");
+                if (runChecks) folder.resize(folder.size() - 6);
+                gCampaignOpen = gCampaign.load(fs::path(widen(folder)), cerr);
+                std::printf("campaign: %s, %zu maps, target %s%s\n", gCampaignOpen ? "opened" : "not opened", gCampaign.maps.size(),
+                            stardraft::campaignTargetKey(gCampaign.target), cerr.empty() ? "" : (" (" + cerr + ")").c_str());
                 gCampaignView.refresh();
+                if (runChecks) {
+                    gCampaignView.checkAll();
+                    const auto results = gCampaignView.results();
+                    const auto stops = std::count_if(results.begin(), results.end(), [](const auto& r) { return r.first; });
+                    std::printf("campaign check: %d stop the build, %d warnings\n", int(stops), int(results.size()) - int(stops));
+                    for (const auto& [stop, text] : results) std::printf("  %s: %s\n", stop ? "stops" : "warning", narrow(text).c_str());
+                }
                 const draw::Point sz = CampaignView::size();
                 width = sz.x, height = sz.y;
                 gCampaignView.setFrame({0, 0, width, height});

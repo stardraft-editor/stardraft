@@ -2377,6 +2377,27 @@ Copy its terrain into the open map	Скопировать её местност�
 No maps yet: add the open map, or a map file	Карт пока нет: добавьте открытую карту или файл карты
 Select or make a folder for the campaign	Выберите или создайте папку для кампании
 Select the campaign's folder	Выберите папку кампании
+Add a decision…	Добавить решение…
+Add a decision	Добавить решение
+Remove the decision	Удалить решение
+Decisions	Решения
+Decision name	Название решения
+Outcomes (separated by commas)	Исходы (через запятую)
+No decisions: select the map that sets one, then Add a decision	Решений нет: выберите карту, которая задаёт решение, затем «Добавить решение»
+Change the output folder…	Изменить папку вывода…
+Select the output folder	Выберите папку вывода
+Check the campaign	Проверить кампанию
+Checking the campaign…	Проверка кампании…
+Build the campaign	Собрать кампанию
+Building the campaign…	Сборка кампании…
+Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	Не удалось собрать кампанию. В открытой карте есть несохранённые изменения. Сохраните её и соберите снова.
+Target	Цель
+Classic: 1.16.1 and Remastered	Классика: 1.16.1 и Remastered
+Checks	Проверки
+Not checked yet	Ещё не проверено
+The checks found no problems	Проверки не нашли проблем
+Stops the build: 	Останавливает сборку: 
+Warning: 	Предупреждение: 
 Import a project	Импортировать проект
 Imported:	Импортировано:
 Not imported (do these again in StarDraft):	Не импортировано (сделайте это снова в StarDraft):

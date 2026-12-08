@@ -10,6 +10,9 @@
 //   map that sets it:  Set next scenario "Mission 2_B.scx" (the next map's name plus the outcome's letter)
 //   map that reads it: Deaths: Player 8 has exactly 2 deaths of Cantina
 // The build gives each copy a first trigger that sets the counter, and points each Set next scenario at the correct copy.
+//
+// The target (docs/dev/research-campaign-projects.md) is the game that plays the built maps: StarCraft: Remastered, or
+// Classic (the 1.16.1 game and Remastered: Brood War maps with STR strings and no Remastered-only data).
 
 #include <cstdint>
 #include <filesystem>
@@ -26,12 +29,20 @@ struct CampaignDecision {
     uint8_t player = 7;                 // ... of a player (0-based; default Player 8)
 };
 
+// The game that plays the built maps. Remastered: the maps keep their version. Classic: VER 205 (63 for a StarCraft map
+// of Remastered), STR strings, and the build stops on data that only Remastered reads.
+enum class CampaignTarget : uint8_t { Remastered = 0, Classic = 1 };
+const char* campaignTargetKey(CampaignTarget t);  // "remastered", "classic" (the value in campaign.json)
+
 struct Campaign {
     static constexpr const char* kFileName = "campaign.json";
+    static constexpr int kVersion = 2;      // the version that save writes; a file with a higher version does not load
     static constexpr int kMaxOutcomes = 8;
     static constexpr int kMaxVariants = 8;  // the copies of one map
+    static constexpr size_t kMaxNextName = 31;  // the game keeps the Set next scenario name in 32 bytes (with its end)
     std::filesystem::path folder;              // the campaign's folder (campaign.json is in it)
     std::string name;
+    CampaignTarget target = CampaignTarget::Remastered;  // (a file with no target, or an unknown one: Remastered)
     std::vector<std::filesystem::path> maps;   // in the campaign's order; relative to `folder` when inside it
     std::filesystem::path source = "source";   // the source maps (relative to `folder` when inside it)
     std::filesystem::path output = "output";   // the maps that the build writes (relative to `folder` when inside it)

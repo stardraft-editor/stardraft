@@ -2,7 +2,8 @@
 
 Status: a first version is built: the campaign file (folders, decisions), the build (`src/campaign_build.cpp`), the
 CLI (`campaign-build`), the outcome rows by name on the Classic triggers page, and the Campaign window's decisions and
-Build the campaign. Tested by `campaign_test`. Not built yet: Build the variant… in the window, the pickers for the
+Build the campaign; the targets (Remastered, Classic) and the checks before a build (docs/spec/projects.md PRJ-105 to
+PRJ-112). Tested by `campaign_test`. Not built yet: Build the variant… in the window, the pickers for the
 two rows, the rename tool, reachable variants only. Not tested in the game yet. Roadmap R25 (Campaign project; the Start page shows it as "Coming
 later").
 

@@ -8,11 +8,14 @@
 //   campaign-new <folder> <name> [--source <folder>] [--output <folder>]
 //                                          a campaign (campaign.json in the folder), with its source and output folders
 //   campaign <folder>                      its name, folders, maps and decisions
-//   campaign-apply <folder> <ops>          add_map (file), set_name (name), set_output (folder), add_decision (name, map,
-//                                          outcomes: [names]), remove_decision (name); saved when all of them work
-//   campaign-build <folder> [--map <file> --outcomes <A,B>]
-//                                          the maps into the output folder (docs/dev/campaign-outcomes.md); with --map,
-//                                          only that map's copy for the outcomes (one letter for each decision it carries)
+//   campaign-apply <folder> <ops>          add_map (file), set_name (name), set_output (folder), set_target (target:
+//                                          "remastered" or "classic"), add_decision (name, map, outcomes: [names]),
+//                                          remove_decision (name); saved when all of them work
+//   campaign-build <folder> [--map <file> --outcomes <A,B>] [--check]
+//                                          the maps into the output folder for the target (docs/dev/campaign-outcomes.md);
+//                                          with --map, only that map's copy for the outcomes (one letter for each decision
+//                                          it carries); --check: only the checks, no file written. A check that stops the
+//                                          build gives "built": false and its "errors"
 
 const char* pathingKindName(PathingProblemKind k) {
     switch (k) {
@@ -205,7 +208,8 @@ Json campaignJson(const Campaign& c) {
         decisions.items.push_back(Obj().add("name", d.name).add("map", ustr(d.map)).add("outcomes", outcomes)
                                       .add("counter", Obj().add("unit", int(d.unit)).add("player", int(d.player) + 1)));
     }
-    return Obj().add("folder", ustr(c.folder)).add("name", c.name).add("source", ustr(c.sourceFolder())).add("output", ustr(c.outputFolder()))
+    return Obj().add("folder", ustr(c.folder)).add("name", c.name).add("target", std::string(campaignTargetKey(c.target)))
+        .add("source", ustr(c.sourceFolder())).add("output", ustr(c.outputFolder()))
         .add("maps", maps).add("decisions", decisions);
 }
 
@@ -253,6 +257,11 @@ Json cmdCampaignApply(const Args& args) {
                 if (!c.add(file)) fail("the map is in the campaign already");
             } else if (name == "set_name") {
                 c.name = textOf(op, "name");
+            } else if (name == "set_target") {
+                const std::string t = op.str("target");
+                if (t != campaignTargetKey(CampaignTarget::Remastered) && t != campaignTargetKey(CampaignTarget::Classic))
+                    fail("\"target\" must be \"remastered\" or \"classic\"");
+                c.target = t == campaignTargetKey(CampaignTarget::Classic) ? CampaignTarget::Classic : CampaignTarget::Remastered;
             } else if (name == "set_output") {
                 if (op.str("folder").empty()) fail("missing \"folder\"");
                 c.output = upath(op.str("folder"));
@@ -269,7 +278,7 @@ Json cmdCampaignApply(const Args& args) {
                 const std::string n = op.str("name");
                 if (std::erase_if(c.decisions, [&](const CampaignDecision& d) { return d.name == n; }) == 0) fail("no decision \"" + n + "\"");
             } else {
-                fail("unknown campaign op \"" + name + "\": add_map, set_name, set_output, add_decision, remove_decision");
+                fail("unknown campaign op \"" + name + "\": add_map, set_name, set_output, set_target, add_decision, remove_decision");
             }
         } catch (const std::exception& e) {
             fail("op " + std::to_string(i) + " (" + op.str("op", "?") + "): " + e.what() + "; the campaign is not changed");

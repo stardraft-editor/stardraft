@@ -206,8 +206,10 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 
 ### Campaigns
 
-- PRJ-87: A campaign is a folder with `campaign.json`: `version` (1), `name` and `maps`, the maps in the campaign's order.
-  A campaign file with a higher version does not load.
+- PRJ-87: A campaign is a folder with `campaign.json`: `version` (2), `name`, `target`, `source`, `output`, `maps` (the
+  maps in the campaign's order) and `decisions`. A campaign file with a higher version does not load. A file of
+  version 1, a file with no target or an unknown target, and fields of the wrong type load (the default values:
+  Remastered, the folders "source" and "output", no decisions); a damaged file does not load and nothing crashes.
 - PRJ-88: A map in the campaign folder is kept by its path relative to the folder; any other map keeps its full path.
 - PRJ-89: A map is in a campaign once. Adding the same file again does nothing; the status bar says it is in the campaign.
 - PRJ-90: A new campaign needs a folder with no `campaign.json`. The folder is made when it does not exist, and the name is the folder's name.
@@ -217,6 +219,29 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-93: Copy its data and Copy its terrain put the selected map's unit, upgrade and technology settings, or its
   terrain, into the open map. Each is one undo step in the open map. A protected source map is refused.
 - PRJ-94: One campaign is open at a time.
+- PRJ-105: A campaign has one target: StarCraft: Remastered (the default value) or Classic (the 1.16.1 game and
+  Remastered). The Campaign window shows it in a dropdown at the top; a change is saved at once and clears the checks.
+- PRJ-106: Build the campaign (CLI `campaign-build`) writes into the output folder each map, and one copy of a map for
+  each outcome that it carries (docs/dev/campaign-outcomes.md): a first trigger sets the decisions' death counters, and
+  each Set next scenario gets the name of the correct copy. The source maps do not change. The output folder must not
+  hold a source map, and two maps must not have the same name (in any case).
+- PRJ-107: For the Remastered target the built maps keep their version and their strings (STR or STRx). For the Classic
+  target a VER 206 map is written as 205, a VER 64 map as 63, and the strings as STR.
+- PRJ-108: Before the build writes a file, it runs the checks. These stop the build, for each target: a Set next
+  scenario that names no map of the campaign; a next map name of more than 31 bytes (the game keeps it in 32 bytes);
+  EUD conditions or actions (the game does not go on after an EUD map); the map of an EUD project; a Cosmonarchy BW map
+  (its units, sprites or CRIG lines). For Classic also: strings that need more than 65535 bytes in STR, and a player
+  color of Remastered only (CRGB colors 12 to 21). When a check stops the build, no file is written.
+- PRJ-109: Warnings do not stop the build: a map before the last with no Set next scenario, a decision that no map reads,
+  an outcome that no map goes to, a map that sets a decision's counter itself. For Classic also: a CRGB color that is
+  random, the player's choice or an RGB value (1.16.1 shows the COLR color), and an Ogg Vorbis sound (1.16.1 plays WAV only).
+- PRJ-110: Check the campaign (CLI `campaign-build --check`) runs the same checks and writes nothing. The Campaign window
+  lists the results of the last check or build: first the problems that stop the build, then the warnings. A changed
+  campaign clears the list.
+- PRJ-111: A map needs at most 8 copies; a map that needs more stops the build with the count. A map that does not open
+  stops the check and the build with its name.
+- PRJ-112: Campaigns are for StarCraft maps only: there is no Cosmonarchy BW target (no manifest, no bank variables), and
+  a decision's counter is never a unit type of a mod.
 
 ### Project import
 
@@ -276,7 +301,8 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - No change of a file that the user linked or imported from.
 - No own build system: euddraft builds. StarDraft makes its input.
 - No import into an existing project, and no export back to EUD Editor.
-- No campaign build or campaign-wide data: a campaign is a list of maps with copy commands.
+- No Cosmonarchy BW campaigns (its `manifest.yml` and bank variables) yet, and no in-game proof of the folder that Set
+  next scenario reads (docs/dev/research-campaign-projects.md, tests T1 to T15).
 
 ## Code map
 
@@ -286,6 +312,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - `include/stardraft/eptrace.h`, `src/eptrace.cpp`: epTrace's report.
 - `include/stardraft/process.h`, `src/process.cpp`: `runProcess`.
 - `include/stardraft/campaign.h`, `src/campaign.cpp`, `apps/editor/core/views_campaign.inc`.
+- `include/stardraft/campaign_build.h`, `src/campaign_build.cpp`: the build of a campaign for its target and its checks.
 - `include/stardraft/project_import.h`, `src/project_import.cpp`, `src/nrbf.cpp`, `src/import_ee2_triggers.cpp`, `src/import_ee3_*.cpp`,
   `apps/editor/core/views_import_project.inc`.
 - `apps/editor/core/project_build.inc`, `apps/editor/sdl_build.inc`: the editor's Build (questions, thread, Log).
@@ -301,10 +328,13 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - `tools/tests/dat_test.cpp`: a project with .dat edits compiled by euddraft, the remake plan and its cases, reopening a project.
 - `tools/tests/import_test.cpp`, `import_ee2_test.cpp`, `import_ee3_*_test.cpp`: the import of each kind.
 - `tools/tests/editor_test.cpp`: the campaign file, Copy data and Copy terrain.
+- `tools/tests/campaign_test.cpp`: the campaign file (version, target, old and damaged files), the copies for the
+  outcomes, both targets (VER, STR and STRx) and each check that stops the build or warns.
 - `tools/tests/platform_test.cpp`: the Log's text with the user's name made generic.
 - Snapshot cases (`tools/sdl_snapshots.py`): `dialog-newproject`, `dialog-import-1` to `dialog-import-4`, `import-project`,
   `project-scriptpreview`, `project-topbar`, `untitled-project`, `data-newproject-build`, `map-tabs`, `drop-project`,
-  `project-script-reopen`, `map-dialog-message-build`.
+  `project-script-reopen`, `map-dialog-message-build`, `dialog-campaign`, `dialog-campaign-check`,
+  `dialog-campaign-check-missing`.
 
 ## Open questions
 

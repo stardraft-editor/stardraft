@@ -1,11 +1,14 @@
 // Campaign outcomes (docs/dev/campaign-outcomes.md): the campaign file with its folders and decisions, and the build of
 // a campaign of three maps: one copy of a map for each outcome that it reads, the first trigger of each copy, and each
-// Set next scenario pointed at the correct copy.
+// Set next scenario pointed at the correct copy. The targets (Remastered, Classic) and the checks of the build; old and
+// damaged campaign files.
 //
 // usage: campaign_test <install> <empty scratch folder>
 
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
+#include <functional>
 #include <string>
 
 #include "stardraft/campaign.h"
@@ -54,8 +57,9 @@ ClassicCondition outcomeIs(const CampaignDecision& d, int value) {
     return c;
 }
 
-// A new map with these triggers, saved at `file`.
-bool makeMap(const GameData& data, const fs::path& file, const std::function<std::vector<ClassicTrigger>(StringTable&)>& make) {
+// A new map with these triggers, saved at `file`; `more` changes the map before the save.
+bool makeMap(const GameData& data, const fs::path& file, const std::function<std::vector<ClassicTrigger>(StringTable&)>& make,
+             const std::function<void(Editor&)>& more = nullptr) {
     Editor ed(data);
     std::string err;
     if (!ed.newMap(64, 64, 0, 1, err)) return std::printf("new map: %s\n", err.c_str()), false;
@@ -63,6 +67,7 @@ bool makeMap(const GameData& data, const fs::path& file, const std::function<std
     ClassicTriggers t;
     t.triggers = make(strings);
     ed.setClassicTriggers(t, &strings);
+    if (more) more(ed);
     if (!ed.save(file, err)) return std::printf("save: %s\n", err.c_str()), false;
     return true;
 }
@@ -81,6 +86,44 @@ Built readBuilt(const fs::path& file) {
     b.triggers = readClassicTriggers(chk), b.strings = StringTable::read(chk), b.ok = true;
     return b;
 }
+// The VER of a map file (0: none).
+int versionOf(const fs::path& file) {
+    Bytes bytes;
+    std::string err;
+    if (!readMapChk(file, bytes, err)) return 0;
+    const Chk chk = Chk::parse(bytes);
+    const Section* v = chk.find("VER ");
+    return v && v->data.size() >= 2 ? v->data[0] | (v->data[1] << 8) : 0;
+}
+bool hasSection(const fs::path& file, const char (&name)[5]) {
+    Bytes bytes;
+    std::string err;
+    return readMapChk(file, bytes, err) && Chk::parse(bytes).has(SectionName(name));
+}
+// The map's strings as STRx (a map that Remastered wrote).
+bool toStrx(const fs::path& file) {
+    Bytes bytes;
+    std::string err;
+    if (!readMapChk(file, bytes, err)) return false;
+    Chk chk = Chk::parse(bytes);
+    StringTable s = StringTable::read(chk);
+    s.setExtended(true);
+    s.write(chk);
+    return writeMap(file, chk.serialize(), {}, err);
+}
+bool writeText(const fs::path& file, const std::string& text) {
+    std::ofstream out(file, std::ios::binary);
+    out << text;
+    return bool(out);
+}
+bool hasMessage(const std::vector<std::string>& list, const std::string& part) {
+    return std::any_of(list.begin(), list.end(), [&](const std::string& s) { return s.find(part) != std::string::npos; });
+}
+void show(const CampaignBuildReport& r) {
+    for (const std::string& e : r.errors) std::printf("      error: %s\n", e.c_str());
+    for (const std::string& w : r.warnings) std::printf("      warning: %s\n", w.c_str());
+}
+
 // The texts of the Set next scenario actions of a built map, in order.
 std::vector<std::string> nextTexts(const Built& b) {
     std::vector<std::string> out;
@@ -204,6 +247,139 @@ int main(int argc, char** argv) {
     CampaignBuildReport over;
     check(!buildCampaign(data, big, over, err) && err.find("needs 18 variants") != std::string::npos, "more than 8 copies of a map: the build stops");
     std::printf("      (%s)\n", err.c_str());
+    check(c.nextMap("", letters) == -1 && c.nextMap(".scx", letters) == -1 && c.nextMap("_", letters) == -1, "an empty next map text names no map");
+
+    // --- The campaign file: the version, the target, old and damaged files --------------------------------------------
+    check(c.target == CampaignTarget::Remastered, "the default target is Remastered");
+    {
+        std::ifstream in(dir / Campaign::kFileName, std::ios::binary);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        check(text.find("\"version\": 2") != std::string::npos && text.find("\"target\": \"remastered\"") != std::string::npos,
+              "campaign.json has the version and the target");
+    }
+    const fs::path old = fs::path(argv[2]) / "Old";
+    fs::create_directories(old, ec);
+    Campaign o;
+    check(writeText(old / Campaign::kFileName, "{\"version\": 1, \"name\": \"Old\", \"maps\": [\"a.scx\", \"b.scx\"]}") && o.load(old, err) &&
+              o.maps.size() == 2 && o.target == CampaignTarget::Remastered && o.decisions.empty() && o.source == fs::path("source"),
+          "a version 1 file opens: Remastered, no decisions, the default folders");
+    check(writeText(old / Campaign::kFileName, "{\"version\": 2, \"name\": \"Old\", \"target\": \"classic\", \"maps\": []}") && o.load(old, err) &&
+              o.target == CampaignTarget::Classic,
+          "the Classic target reads");
+    check(writeText(old / Campaign::kFileName, "{\"version\": 2, \"target\": \"cmbw\", \"maps\": 5, \"decisions\": [1, {\"name\": \"X\", \"outcomes\": 3, \"counter\": []}]}") &&
+              o.load(old, err) && o.target == CampaignTarget::Remastered && o.maps.empty() && o.decisions.size() == 1,
+          "an unknown target and fields of the wrong type: the file opens, Remastered");
+    check(writeText(old / Campaign::kFileName, "{\"version\": 3, \"maps\": []}") && !o.load(old, err) && err.find("newer version") != std::string::npos,
+          "a file of a newer version does not open");
+    check(writeText(old / Campaign::kFileName, "[1, 2") && !o.load(old, err) && writeText(old / Campaign::kFileName, "") && !o.load(old, err),
+          "a damaged or empty file does not open");
+
+    // --- The targets ---------------------------------------------------------------------------------------------------
+    // Two maps: A goes to B. B's strings are STRx (as Remastered writes them).
+    const fs::path tdir = fs::path(argv[2]) / "Targets";
+    Campaign t;
+    check(t.create(tdir, "Targets", err), "a second campaign");
+    const fs::path ta = tdir / "source" / "A.scx", tb = tdir / "source" / "B.scx";
+    t.add(ta), t.add(tb);
+    check(makeMap(data, ta, [&](StringTable& s) {
+              return std::vector<ClassicTrigger>{trigger({makeClassicCondition(22)}, {nextMap(s, "B.scx"), makeClassicAction(kVictory)})};
+          }) && makeMap(data, tb, [&](StringTable& s) { return std::vector<ClassicTrigger>{trigger({makeClassicCondition(22)}, {say(s, "B loaded")})}; }) &&
+              toStrx(tb),
+          "maps A and B (B with STRx)");
+    CampaignBuildReport rr;
+    check(buildCampaign(data, t, rr, err) && rr.errors.empty() && rr.warnings.empty() && versionOf(tdir / "output" / "A.scx") == 206 &&
+              hasSection(tdir / "output" / "B.scx", "STRx"),
+          "Remastered: the maps keep VER 206 and STRx");
+    show(rr);
+    t.target = CampaignTarget::Classic;
+    CampaignBuildReport rc;
+    check(buildCampaign(data, t, rc, err) && rc.errors.empty() && versionOf(tdir / "output" / "A.scx") == 205 && versionOf(tdir / "output" / "B.scx") == 205 &&
+              hasSection(tdir / "output" / "B.scx", "STR ") && !hasSection(tdir / "output" / "B.scx", "STRx"),
+          "Classic: VER 205 and STR");
+    show(rc);
+    check(t.save(err) && o.load(tdir, err) && o.target == CampaignTarget::Classic, "the target is saved");
+
+    // Checks that stop the build: nothing is written.
+    const auto fresh = [&](const char* name) {
+        Campaign x = t;
+        x.output = fs::path(name);
+        return x;
+    };
+    // Remastered-only colors: Player 1 has color 13 (CRGB); Player 2 a random color.
+    check(makeMap(data, tb, [&](StringTable& s) { return std::vector<ClassicTrigger>{trigger({makeClassicCondition(22)}, {say(s, "B loaded")})}; },
+                  [](Editor& ed) {
+                      Editor::Player p1 = ed.player(0), p2 = ed.player(1);
+                      p1.color = {Editor::PlayerColor::Id, 13, 0}, p2.color = {Editor::PlayerColor::Random, 0, 0};
+                      ed.setPlayer(0, p1), ed.setPlayer(1, p2);
+                  }),
+          "B with a Remastered color and a random color");
+    Campaign colors = fresh("out-colors");
+    CampaignBuildReport rcol;
+    check(!buildCampaign(data, colors, rcol, err) && hasMessage(rcol.errors, "B: Player 1 has the color") && rcol.errors.size() == 1 &&
+              hasMessage(rcol.warnings, "B: Player 2 has a random") && rcol.written.empty() && !fs::exists(colors.outputFolder() / "A.scx"),
+          "Classic: a color of 12 or more stops the build (no file); a random color is a warning");
+    show(rcol);
+    colors.target = CampaignTarget::Remastered;
+    CampaignBuildReport rcol2;
+    check(buildCampaign(data, colors, rcol2, err) && rcol2.errors.empty() && rcol2.warnings.empty(), "Remastered: the same colors build");
+
+    // Strings that do not fit STR: Classic stops, Remastered builds.
+    check(makeMap(data, tb, [&](StringTable& s) {
+              std::vector<ClassicTrigger> out;
+              for (int i = 0; i < 40; ++i) out.push_back(trigger({makeClassicCondition(22)}, {say(s, std::to_string(i) + std::string(2000, 'x'))}));
+              return out;
+          }),
+          "B with 80000 bytes of text");
+    Campaign big2 = fresh("out-strings");
+    CampaignBuildReport rs;
+    check(!buildCampaign(data, big2, rs, err) && hasMessage(rs.errors, "B.scx: the strings need") && rs.written.empty(), "Classic: strings past 65535 bytes stop the build");
+    show(rs);
+    big2.target = CampaignTarget::Remastered;
+    CampaignBuildReport rs2;
+    check(buildCampaign(data, big2, rs2, err) && rs2.errors.empty() && hasSection(big2.outputFolder() / "B.scx", "STRx"), "Remastered: the same strings build (STRx)");
+
+    // For every target: a next map that is not in the campaign, an EUD condition, a name of more than 31 characters.
+    for (const CampaignTarget target : {CampaignTarget::Remastered, CampaignTarget::Classic}) {
+        const char* tn = target == CampaignTarget::Classic ? "Classic" : "Remastered";
+        check(makeMap(data, ta, [&](StringTable& s) {
+                  ClassicCondition eud = makeClassicCondition(kDeaths);
+                  eud.player = 1000, eud.comparison = 10;
+                  return std::vector<ClassicTrigger>{trigger({makeClassicCondition(22)}, {nextMap(s, "Nowhere.scx"), makeClassicAction(kVictory)}),
+                                                     trigger({eud}, {say(s, "EUD")})};
+              }) && makeMap(data, tb, [&](StringTable& s) { return std::vector<ClassicTrigger>{trigger({makeClassicCondition(22)}, {say(s, "B")})}; }),
+              "A with a next map outside the campaign and an EUD condition");
+        Campaign bad = fresh(target == CampaignTarget::Classic ? "out-bad-classic" : "out-bad-remastered");
+        bad.target = target;
+        CampaignBuildReport rb;
+        const bool built = buildCampaign(data, bad, rb, err);
+        check(!built && hasMessage(rb.errors, "A: the next map \"Nowhere.scx\" is not a map of the campaign") &&
+                  hasMessage(rb.errors, "A has EUD conditions or actions") && rb.errors.size() == 2 && !fs::exists(bad.outputFolder() / "A.scx") &&
+                  err == "2 problems stop the build",
+              (std::string(tn) + ": a next map outside the campaign and EUD stop the build").c_str());
+        show(rb);
+        CampaignBuildReport rk;
+        check(checkCampaign(data, bad, rk, err) && rk.errors == rb.errors && rk.written.empty(), (std::string(tn) + ": the checks only give the same errors").c_str());
+    }
+
+    // A next map name of more than 31 characters (a copy's name with its letter).
+    const fs::path ldir = fs::path(argv[2]) / "Long";
+    Campaign l;
+    check(l.create(ldir, "Long", err), "a third campaign");
+    const fs::path la = ldir / "source" / "A.scx", lb = ldir / "source" / "The second mission of Long.scx";  // (30 characters)
+    l.add(la), l.add(lb);
+    check(l.addDecision("Way", la, {"Left", "Right"}, err), "a decision in A");
+    const CampaignDecision way = l.decisions[0];
+    check(makeMap(data, la, [&](StringTable& s) {
+              return std::vector<ClassicTrigger>{trigger({makeClassicCondition(22)}, {nextMap(s, "The second mission of Long_B.scx"), makeClassicAction(kVictory)})};
+          }) && makeMap(data, lb, [&](StringTable& s) { return std::vector<ClassicTrigger>{trigger({outcomeIs(way, 2)}, {say(s, "Right")})}; }),
+          "A goes to a copy of a map with a long name");
+    for (const CampaignTarget target : {CampaignTarget::Remastered, CampaignTarget::Classic}) {
+        l.target = target;
+        CampaignBuildReport rl;
+        check(!buildCampaign(data, l, rl, err) && hasMessage(rl.errors, "\"The second mission of Long_B.scx\" has 32 characters") && rl.written.empty(),
+              target == CampaignTarget::Classic ? "Classic: a next map name of 32 characters stops the build" : "Remastered: a next map name of 32 characters stops the build");
+        show(rl);
+    }
 
     std::printf("%s: %d failed\n", gFailed ? "FAILED" : "passed", gFailed);
     return gFailed ? 1 : 0;

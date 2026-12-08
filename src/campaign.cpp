@@ -31,6 +31,8 @@ fs::path inside(const fs::path& folder, const fs::path& p) {
 }
 }  // namespace
 
+const char* campaignTargetKey(CampaignTarget t) { return t == CampaignTarget::Classic ? "classic" : "remastered"; }
+
 const std::vector<uint16_t>& campaignCounterUnits() {
     static const std::vector<uint16_t> units = {181, 91, 119, 121, 145, 153, 158, 161};  // Cantina, then the Unused types
     return units;
@@ -41,7 +43,7 @@ bool Campaign::create(const fs::path& dir, const std::string& campaignName, std:
     std::error_code ec;
     fs::create_directories(dir, ec);
     if (fs::exists(dir / kFileName, ec)) return error = (dir / kFileName).string() + " is there already", false;
-    folder = dir, name = campaignName, maps.clear(), decisions.clear();
+    folder = dir, name = campaignName, maps.clear(), decisions.clear(), target = CampaignTarget::Remastered;
     source = inside(dir, sourceDir.empty() ? fs::path("source") : sourceDir);
     output = inside(dir, outputDir.empty() ? fs::path("output") : outputDir);
     fs::create_directories(sourceFolder(), ec);
@@ -57,8 +59,9 @@ bool Campaign::load(const fs::path& folderOrFile, std::string& error) {
     JsonParser p{text};
     const Json j = p.value();
     if (!p.ok || j.type != Json::Type::Object) return error = file.string() + " is not a campaign", false;
-    if (j.integer("version", 1) > 2) return error = file.string() + " is from a newer version", false;
+    if (j.integer("version", 1) > kVersion) return error = file.string() + " is from a newer version", false;
     folder = file.parent_path(), name = j.str("name"), maps.clear(), decisions.clear();
+    target = j.str("target") == campaignTargetKey(CampaignTarget::Classic) ? CampaignTarget::Classic : CampaignTarget::Remastered;
     source = fs::u8path(j.str("source", "source")), output = fs::u8path(j.str("output", "output"));
     if (const Json* m = j.get("maps"); m && m->type == Json::Type::Array)
         for (const Json& item : m->items)
@@ -81,7 +84,8 @@ bool Campaign::load(const fs::path& folderOrFile, std::string& error) {
 }
 
 bool Campaign::save(std::string& error) const {
-    std::string text = "{\n  \"version\": 2,\n  \"name\": " + quote(name) + ",\n  \"source\": " + quote(utf8(source)) +
+    std::string text = "{\n  \"version\": " + std::to_string(kVersion) + ",\n  \"name\": " + quote(name) + ",\n  \"target\": " +
+                       quote(campaignTargetKey(target)) + ",\n  \"source\": " + quote(utf8(source)) +
                        ",\n  \"output\": " + quote(utf8(output)) + ",\n  \"maps\": [";
     for (size_t i = 0; i < maps.size(); ++i) text += std::string(i ? ",\n" : "\n") + "    " + quote(utf8(maps[i]));
     text += maps.empty() ? "],\n" : "\n  ],\n";
@@ -166,6 +170,7 @@ int Campaign::nextMap(const std::string& text, std::string& letters) const {
             if (lower(std::string(u8.begin(), u8.end())) == lower(name)) return int(j);
         }
         const size_t n = name.size();
+        if (n < 3) return -1;  // (an empty text, or no "_X" at the end)
         const char letter = char(std::toupper(static_cast<unsigned char>(name[n - 1])));  // (the game's file names: any case)
         if (n < 3 || name[n - 2] != '_' || letter < 'A' || letter > 'Z') return -1;
         letters.insert(letters.begin(), letter);

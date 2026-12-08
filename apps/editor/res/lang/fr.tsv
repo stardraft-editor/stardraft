@@ -2377,6 +2377,27 @@ Copy its terrain into the open map	Copier son terrain dans la carte ouverte
 No maps yet: add the open map, or a map file	Aucune carte pour l'instant: ajoutez la carte ouverte ou un fichier de carte
 Select or make a folder for the campaign	Sélectionnez ou créez un dossier pour la campagne
 Select the campaign's folder	Sélectionnez le dossier de la campagne
+Add a decision…	Ajouter une décision…
+Add a decision	Ajouter une décision
+Remove the decision	Supprimer la décision
+Decisions	Décisions
+Decision name	Nom de la décision
+Outcomes (separated by commas)	Issues (séparées par des virgules)
+No decisions: select the map that sets one, then Add a decision	Aucune décision: sélectionnez la carte qui en définit une, puis Ajouter une décision
+Change the output folder…	Changer le dossier de sortie…
+Select the output folder	Sélectionnez le dossier de sortie
+Check the campaign	Vérifier la campagne
+Checking the campaign…	Vérification de la campagne…
+Build the campaign	Compiler la campagne
+Building the campaign…	Compilation de la campagne…
+Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	Impossible de compiler la campagne. La carte ouverte a des modifications non enregistrées. Enregistrez-la, puis compilez à nouveau.
+Target	Cible
+Classic: 1.16.1 and Remastered	Classique: 1.16.1 et Remastered
+Checks	Vérifications
+Not checked yet	Pas encore vérifiée
+The checks found no problems	Les vérifications n'ont trouvé aucun problème
+Stops the build: 	Arrête la compilation: 
+Warning: 	Avertissement: 
 Import a project	Importer un projet
 Imported:	Importé:
 Not imported (do these again in StarDraft):	Non importé (à refaire dans StarDraft):
