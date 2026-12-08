@@ -334,6 +334,7 @@ private:
             result = std::move(r);
             resultFor = j.id == jobId_;
             ++previews;
+            rebuildWidgets();  // (the new layout's widgets: a press before the next paint finds them)
         }
         if (hasPending_) {
             hasPending_ = false;
@@ -373,7 +374,9 @@ private:
     int stepsRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* label, const genpage::Step (&steps)[N], int value,
                  std::function<void(int)> set, const wchar_t* tip = L"");
     void paintPreview(draw::Canvas& c, draw::Rect pv);
+    void rebuildWidgets();
     void dropWidget();
+    int widgetsFor_ = -1;  // the preview (tilesVersion) that the widgets are made for
 
     GenPageHost& host_;
     stardraft::kit::TextField seed_;
@@ -419,11 +422,66 @@ int GenPageView::stepsRow(draw::Canvas& c, int x, int y, int labelW, int right, 
     return y + rowH;
 }
 
+// The widgets of the layout on the preview (their places, sizes and tips): made from the last preview's layout, not by
+// the paint, so that a press finds them before the next paint.
+void GenPageView::rebuildWidgets() {
+    widgets_.clear();
+    shownWidgets.clear();
+    const MeleeLayout& L = result.layout;
+    const draw::Rect pv = previewRect;
+    if (L.width <= 0 || pv.width() <= 0) return;
+    const float k = float(std::min(pv.width(), pv.height())) / float(L.width);
+    auto toScreen = [&](float x, float y) { return draw::Point{pv.left + int(std::lround(x * k)), pv.top + int(std::lround(y * k))}; };
+    const std::wstring pinned = std::wstring(L"  \x00B7  ") + tr(L"Pinned (a right-click unpins it)");
+    {
+        Widget w;
+        w.kind = Widget::Center, w.at = toScreen(L.cx, L.cy), w.r = scale(9);
+        w.tip = tr(L"Symmetry: ") + std::wstring(tr(widen(meleeSymmetryName(L.symmetry)))) + L". " + tr(L"A click selects the next symmetry");
+        widgets_.push_back(w);
+        shownWidgets.push_back({"center", {w.at.x - w.r, w.at.y - w.r, w.at.x + w.r, w.at.y + w.r}});
+    }
+    for (size_t i = 0; i < L.links.size(); ++i) {
+        const MeleeLink& l = L.links[i];
+        if (l.kind == MeleeLink::Path) continue;
+        Widget w;
+        w.kind = l.kind == MeleeLink::Ramp ? Widget::Ramp : Widget::Choke, w.index = int(i), w.at = toScreen(l.x, l.y), w.r = scale(10);
+        w.tip = l.kind == MeleeLink::Ramp ? tr(L"The main's ramp: drag it along the main's edge; the wheel sets its width (") + std::to_wstring(int(l.width)) +
+                                                tr(L" slopes)")
+                                          : tr(L"The natural's way out: drag it round the natural; the wheel sets its width (") + std::to_wstring(int(l.width)) +
+                                                tr(L" tiles)");
+        if (l.pinned) w.tip += pinned;
+        widgets_.push_back(w);
+        shownWidgets.push_back({(l.kind == MeleeLink::Ramp ? "ramp" : "choke") + std::to_string(l.player), {w.at.x - w.r, w.at.y - w.r, w.at.x + w.r, w.at.y + w.r}});
+    }
+    for (size_t i = 0; i < L.nodes.size(); ++i) {
+        const MeleeNode& n = L.nodes[i];
+        const draw::Point p = toScreen(n.x, n.y);
+        const int r = std::max(scale(6), int(n.radius * k));
+        Widget w;
+        w.kind = Widget::Node, w.index = int(i), w.at = p, w.r = std::max(scale(8), r / 2);
+        w.tip = n.kind == MeleeNode::Main      ? tr(L"A main and its start location: drag it; the handle sets its size")
+                : n.kind == MeleeNode::Natural ? tr(L"A natural: drag it")
+                                               : tr(L"A base: drag it; right-click removes it");
+        if (n.pinned) w.tip += pinned;
+        widgets_.push_back(w);
+        shownWidgets.push_back({(n.kind == MeleeNode::Main ? "main" : n.kind == MeleeNode::Natural ? "natural" : "base" + std::to_string(n.slot) + "_") +
+                                    std::to_string(n.player),
+                                {p.x - w.r, p.y - w.r, p.x + w.r, p.y + w.r}});
+        if (n.kind == MeleeNode::Main) {  // (the size handle: on the ring at the right)
+            Widget sw;
+            sw.kind = Widget::Size, sw.index = int(i), sw.at = {p.x + r, p.y}, sw.r = scale(7);
+            sw.tip = tr(L"The main's size: drag it");
+            widgets_.push_back(sw);
+            shownWidgets.push_back({"size" + std::to_string(n.player), {sw.at.x - sw.r, sw.at.y - sw.r, sw.at.x + sw.r, sw.at.y + sw.r}});
+        }
+    }
+    widgetsFor_ = tilesVersion;
+}
+
 // The preview: the map's tiles fitted into `pv`, the resources and starts, the widgets of the layout.
 void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
     c.fill(pv, RGB(0, 0, 0));  // (a picture of the game: dark in both themes)
-    widgets_.clear();
-    shownWidgets.clear();
+    rebuildWidgets();
     const MeleeLayout& L = result.layout;
     if (tilesW > 0 && tilesH > 0) {
         const int side = std::min(pv.width(), pv.height());
@@ -455,14 +513,7 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
         c.line(mid.x, pv.top, mid.x, pv.bottom, axis, 1, draw::LineStyle::Dash);
     if (L.symmetry == MeleeSymmetry::MirrorTopBottom || L.symmetry == MeleeSymmetry::MirrorBoth)
         c.line(pv.left, mid.y, pv.right, mid.y, axis, 1, draw::LineStyle::Dash);
-    {
-        Widget w;
-        w.kind = Widget::Center, w.at = mid, w.r = scale(9);
-        w.tip = tr(L"Symmetry: ") + std::wstring(tr(widen(meleeSymmetryName(L.symmetry)))) + L". " + tr(L"Click for the next symmetry");
-        c.ellipse({mid.x - scale(6), mid.y - scale(6), mid.x + scale(6), mid.y + scale(6)}, RGB(30, 30, 30), axis);
-        widgets_.push_back(w);
-        shownWidgets.push_back({"center", {mid.x - w.r, mid.y - w.r, mid.x + w.r, mid.y + w.r}});
-    }
+    c.ellipse({mid.x - scale(6), mid.y - scale(6), mid.x + scale(6), mid.y + scale(6)}, RGB(30, 30, 30), axis);
     // The links: the main's ramp and the natural's choke (a diamond and a bar), with their width.
     for (size_t i = 0; i < L.links.size(); ++i) {
         const MeleeLink& l = L.links[i];
@@ -482,15 +533,6 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
             c.line(a.x, a.y, b.x, b.y, col, std::max(1, scale(2)));
         }
         if (l.pinned) c.icon({p.x + r - scale(2), p.y - r - scale(10), p.x + r + scale(10), p.y - r + scale(2)}, int(UiIcon::Pin), RGB(255, 255, 255), scale(12));
-        Widget w;
-        w.kind = l.kind == MeleeLink::Ramp ? Widget::Ramp : Widget::Choke, w.index = int(i), w.at = p, w.r = r + scale(3);
-        w.tip = l.kind == MeleeLink::Ramp ? tr(L"The main's ramp: drag it along the main's edge; the wheel sets its width (") + std::to_wstring(int(l.width)) +
-                                                tr(L" slopes)")
-                                          : tr(L"The natural's way out: drag it round the natural; the wheel sets its width (") + std::to_wstring(int(l.width)) +
-                                                tr(L" tiles)");
-        if (l.pinned) w.tip += L". " + std::wstring(tr(L"Pinned: right-click to unpin"));
-        widgets_.push_back(w);
-        shownWidgets.push_back({(l.kind == MeleeLink::Ramp ? "ramp" : "choke") + std::to_string(l.player), {p.x - w.r, p.y - w.r, p.x + w.r, p.y + w.r}});
     }
     // The bases: a ring as large as their open ground, in the player's color; a main has a size handle.
     for (size_t i = 0; i < L.nodes.size(); ++i) {
@@ -503,25 +545,10 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
         const COLORREF col = genpage::kPlayerColor[std::clamp(n.player, 0, 7)];
         c.ring({p.x - r, p.y - r, p.x + r, p.y + r}, col, std::max(1, scale(2)), n.kind == MeleeNode::Base ? draw::LineStyle::Dash : draw::LineStyle::Solid);
         if (n.pinned) c.icon({p.x - scale(6), p.y - scale(6), p.x + scale(6), p.y + scale(6)}, int(UiIcon::Pin), RGB(255, 255, 255), scale(12));
-        Widget w;
-        w.kind = Widget::Node, w.index = int(i), w.at = p, w.r = std::max(scale(8), r / 2);
-        w.tip = n.kind == MeleeNode::Main      ? tr(L"A main and its start location: drag it; the handle sets its size")
-                : n.kind == MeleeNode::Natural ? tr(L"A natural: drag it")
-                                               : tr(L"A base: drag it; right-click removes it");
-        if (n.pinned) w.tip += L". " + std::wstring(tr(L"Pinned: right-click to unpin"));
-        widgets_.push_back(w);
-        shownWidgets.push_back({(n.kind == MeleeNode::Main ? "main" : n.kind == MeleeNode::Natural ? "natural" : "base" + std::to_string(n.slot) + "_") +
-                                    std::to_string(n.player),
-                                {p.x - w.r, p.y - w.r, p.x + w.r, p.y + w.r}});
         if (n.kind == MeleeNode::Main) {  // (the size handle: on the ring at the right)
             const draw::Point h{p.x + r, p.y};
             c.fill({h.x - scale(4), h.y - scale(4), h.x + scale(4), h.y + scale(4)}, RGB(255, 255, 255));
             c.frame({h.x - scale(4), h.y - scale(4), h.x + scale(4), h.y + scale(4)}, col, 1);
-            Widget sw;
-            sw.kind = Widget::Size, sw.index = int(i), sw.at = h, sw.r = scale(7);
-            sw.tip = tr(L"The main's size: drag it");
-            widgets_.push_back(sw);
-            shownWidgets.push_back({"size" + std::to_string(n.player), {h.x - sw.r, h.y - sw.r, h.x + sw.r, h.y + sw.r}});
         }
     }
 }
@@ -804,6 +831,7 @@ void GenPageView::dropWidget() {
 }
 
 bool GenPageView::mouse(const draw::MouseEvent& e) {
+    if (widgetsFor_ != tilesVersion && !drag_.on) rebuildWidgets();  // (a preview that came after the last paint)
     const MeleeLayout& L = result.layout;
     const float k = previewRect.width() > 0 && L.width > 0 ? float(std::min(previewRect.width(), previewRect.height())) / float(L.width) : 1.0f;
     auto toTiles = [&](draw::Point p, float& x, float& y) { x = float(p.x - previewRect.left) / k, y = float(p.y - previewRect.top) / k; };
@@ -912,10 +940,10 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
     }
     case draw::MouseKind::Up:
         if (drag_.on) {
-            if (host()) host()->capture(*this, false);
             const bool moved = drag_.moved;
-            if (moved) dropWidget();
+            if (moved) dropWidget();  // (before the capture goes: captureLost ends the drag)
             drag_ = {};
+            if (host()) host()->capture(*this, false);
             invalidate();
             return true;
         }

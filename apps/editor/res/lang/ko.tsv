@@ -3980,3 +3980,125 @@ Join Discord	Discord 참여
 Open the StarDraft website	StarDraft 웹사이트 열기
 Join the StarDraft Discord server: news, help and feedback	StarDraft Discord 서버에 참여하세요: 소식, 도움말, 피드백
 What did you do before the crash? (optional)	충돌 전에 무엇을 했나요? (선택 사항)
+# The Generate map page (core/views_gen_page.inc)
+Generate map	맵 생성
+Generate a map	맵 생성하기
+A Melee map from a seed: bases, ramps and resources	시드로 만드는 근접전 맵: 기지, 경사로, 자원
+Open the Generate map page: its settings, its seed and a large preview	맵 생성 페이지 열기: 설정, 시드, 큰 미리 보기
+&Generated map	생성된 맵(&G)
+New &generated map	새 생성 맵(&G)
+the Generate map page	맵 생성 페이지
+Melee	근접전
+Two players	플레이어 2명
+Three players	플레이어 3명
+Four players	플레이어 4명
+Symmetry: 	대칭: 
+Mirror both	양쪽 대칭
+Turn 180 degrees	180도 회전
+Turn	회전
+Turn 180°	180° 회전
+Mirror left-right	좌우 대칭
+Mirror top-bottom	상하 대칭
+The players' parts are turned round the middle (the terrain is not exactly the same)	플레이어 구역을 중앙을 기준으로 회전합니다(지형이 완전히 같지는 않음)
+Each player's part is the same, exactly	각 플레이어 구역이 정확히 같습니다
+96 x 96 tiles	96 x 96 타일
+128 x 128 tiles, as most ladder maps	128 x 128 타일, 대부분의 래더 맵과 같음
+160 x 160 tiles	160 x 160 타일
+192 x 192 tiles	192 x 192 타일
+Bases per player	플레이어당 기지
+With the main and the natural	본진과 앞마당 포함
+The main and the natural	본진과 앞마당
+Most ladder maps have 4 or 5 bases for each player	대부분의 래더 맵은 플레이어당 기지가 4~5개입니다
+Short	짧게
+Long	길게
+Start to start by ground, in tiles	지상 기준 시작 위치 간 거리(타일)
+Start to start by ground, close positions: about 130 tiles (4 players)	가까운 위치의 지상 시작 위치 간 거리: 약 130타일(4인)
+Start to start by ground, close positions: about 140 tiles (4 players), as most ladder maps	가까운 위치의 지상 시작 위치 간 거리: 약 140타일(4인), 대부분의 래더 맵과 같음
+Start to start by ground, close positions: about 146 tiles (4 players)	가까운 위치의 지상 시작 위치 간 거리: 약 146타일(4인)
+Openness	개방도
+Tight	좁게
+Open	넓게
+Paths about 6 tiles wide; more, smaller areas	길 너비 약 6타일, 더 많고 작은 지역
+Paths about 8 tiles wide, as most ladder maps	길 너비 약 8타일, 대부분의 래더 맵과 같음
+Paths about 10 tiles wide; fewer, larger areas	길 너비 약 10타일, 더 적고 큰 지역
+Little	적게
+Some	보통
+Lots	많이
+About 20% of the ground is high ground	지면의 약 20%가 고지대
+About 42% of the ground is high ground, as most ladder maps	지면의 약 42%가 고지대, 대부분의 래더 맵과 같음
+About 55% of the ground is high ground	지면의 약 55%가 고지대
+Water	물
+Lakes	호수
+Coast	해안
+No water	물 없음
+Lakes: about 5% of the map	호수: 맵의 약 5%
+Water along the map's edge: about 12% of the map	맵 가장자리의 물: 맵의 약 12%
+Few	적게
+Many	많이
+No doodads	두대드 없음
+About 0.5 doodads for each 100 tiles	100타일당 두대드 약 0.5개
+About 1 doodad for each 100 tiles, as most ladder maps	100타일당 두대드 약 1개, 대부분의 래더 맵과 같음
+About 2 doodads for each 100 tiles	100타일당 두대드 약 2개
+Doodads go on the map that Create makes, not on the preview	두대드는 만들기로 생성되는 맵에만 놓이며 미리 보기에는 없습니다
+Generate again	다시 생성
+Forward	앞으로
+Copy the seed code: the seed and the pins	시드 코드 복사: 시드와 고정 항목
+A new seed: the settings and the pins stay	새 시드: 설정과 고정 항목은 유지
+The seed before	이전 시드
+The seed after	다음 시드
+Unpin all	모두 고정 해제
+Nothing is pinned	고정된 항목 없음
+The widgets that you moved or set go back to the seed	옮기거나 설정한 위젯을 시드 값으로 되돌립니다
+Advanced	고급
+Show the advanced settings	고급 설정 표시
+Hide the advanced settings	고급 설정 숨기기
+Main size	본진 크기
+Ramp width	경사로 너비
+Choke width	길목 너비
+Main fields	본진 광물
+Main geysers	본진 가스
+Natural fields	앞마당 광물
+Natural geysers	앞마당 가스
+Other fields	기타 광물
+Other geysers	기타 가스
+Tiles of the main's high ground	본진 고지대 타일 수
+Tiles of the main's high ground, as most ladder maps	본진 고지대 타일 수, 대부분의 래더 맵과 같음
+Slopes of the main's ramp	본진 경사로의 경사 수
+Slopes of the main's ramp, as most ladder maps	본진 경사로의 경사 수, 대부분의 래더 맵과 같음
+Slopes of the main's ramp, where the cliff takes them	본진 경사로의 경사 수(절벽이 허용하는 만큼)
+Tiles across the natural's way out	앞마당 출구의 폭(타일)
+Tiles across the natural's way out, as most ladder maps	앞마당 출구의 폭(타일), 대부분의 래더 맵과 같음
+Terrain mix	지형 비율
+Rest	나머지
+The ground, the high ground and the water	지면, 고지대, 물
+Back to the New page	새로 만들기 페이지로 돌아가기
+Close the page	페이지 닫기
+Make this map in a tab of its own, with its doodads	두대드를 포함해 이 맵을 새 탭에 만듭니다
+Rush	러시
+Natural	앞마당
+bases	기지
+ramps	경사로
+Generating…	생성 중…
+Generating the preview…	미리 보기 생성 중…
+Seed 	시드 
+try 	시도 
+The check found a problem in every try. Generate again or move a widget.	모든 시도에서 검사가 문제를 찾았습니다. 다시 생성하거나 위젯을 옮기세요.
+Moved: too near the map's edge (or its copy is)	이동함: 맵 가장자리에 너무 가까움(또는 복사본이)
+Moved: too near its own copy across the symmetry	이동함: 대칭 반대편의 자기 복사본에 너무 가까움
+Moved: a natural stays next to its main	이동함: 앞마당은 본진 옆에 있어야 함
+Moved: too near another base	이동함: 다른 기지에 너무 가까움
+Moved: as far round as the layout lets it go	이동함: 배치가 허용하는 최대 위치
+Moved: the new base went to the nearest free place	이동함: 새 기지를 가장 가까운 빈 곳에 놓음
+A click selects the next symmetry	클릭하면 다음 대칭을 선택합니다
+Pinned (a right-click unpins it)	고정됨(오른쪽 클릭으로 해제)
+The main's ramp: drag it along the main's edge; the wheel sets its width (	본진 경사로: 본진 가장자리를 따라 끕니다. 휠로 너비 설정(
+ slopes)	 경사)
+The natural's way out: drag it round the natural; the wheel sets its width (	앞마당 출구: 앞마당 둘레로 끕니다. 휠로 너비 설정(
+A main and its start location: drag it; the handle sets its size	본진과 시작 위치: 끌어서 옮깁니다. 핸들로 크기 설정
+A natural: drag it	앞마당: 끌어서 옮기기
+A base: drag it; right-click removes it	기지: 끌어서 옮기기. 오른쪽 클릭으로 제거
+The main's size: drag it	본진 크기: 끌어서 조절
+Copied the seed: 	시드를 복사함: 
+Type a seed: a number, or a seed code that Copy gave	시드를 입력하세요: 숫자 또는 복사로 얻은 시드 코드
+seed	시드
+Generating terrain, ramps and resources…	지형, 경사로, 자원 생성 중…

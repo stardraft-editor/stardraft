@@ -3952,3 +3952,125 @@ Join Discord	加入 Discord
 Open the StarDraft website	打开 StarDraft 网站
 Join the StarDraft Discord server: news, help and feedback	加入 StarDraft 的 Discord 服务器：新闻、帮助和反馈
 What did you do before the crash? (optional)	崩溃前您做了什么？（可选）
+# The Generate map page (core/views_gen_page.inc)
+Generate map	生成地图
+Generate a map	生成一张地图
+A Melee map from a seed: bases, ramps and resources	由种子生成的混战地图：基地、坡道和资源
+Open the Generate map page: its settings, its seed and a large preview	打开“生成地图”页面：设置、种子和大预览
+&Generated map	生成的地图(&G)
+New &generated map	新建生成的地图(&G)
+the Generate map page	“生成地图”页面
+Melee	混战
+Two players	两名玩家
+Three players	三名玩家
+Four players	四名玩家
+Symmetry: 	对称：
+Mirror both	双向镜像
+Turn 180 degrees	旋转 180 度
+Turn	旋转
+Turn 180°	旋转 180°
+Mirror left-right	左右镜像
+Mirror top-bottom	上下镜像
+The players' parts are turned round the middle (the terrain is not exactly the same)	玩家区域绕中心旋转（地形不完全相同）
+Each player's part is the same, exactly	每个玩家的区域完全相同
+96 x 96 tiles	96 x 96 格
+128 x 128 tiles, as most ladder maps	128 x 128 格，与大多数天梯地图相同
+160 x 160 tiles	160 x 160 格
+192 x 192 tiles	192 x 192 格
+Bases per player	每名玩家的基地
+With the main and the natural	包括主基地和二矿
+The main and the natural	主基地和二矿
+Most ladder maps have 4 or 5 bases for each player	大多数天梯地图每名玩家有 4 或 5 个基地
+Short	短
+Long	长
+Start to start by ground, in tiles	地面上起点到起点的距离（格）
+Start to start by ground, close positions: about 130 tiles (4 players)	近点位地面起点间距离：约 130 格（4 人）
+Start to start by ground, close positions: about 140 tiles (4 players), as most ladder maps	近点位地面起点间距离：约 140 格（4 人），与大多数天梯地图相同
+Start to start by ground, close positions: about 146 tiles (4 players)	近点位地面起点间距离：约 146 格（4 人）
+Openness	开阔度
+Tight	狭窄
+Open	开阔
+Paths about 6 tiles wide; more, smaller areas	道路约 6 格宽；区域更多更小
+Paths about 8 tiles wide, as most ladder maps	道路约 8 格宽，与大多数天梯地图相同
+Paths about 10 tiles wide; fewer, larger areas	道路约 10 格宽；区域更少更大
+Little	少
+Some	一些
+Lots	多
+About 20% of the ground is high ground	约 20% 的地面是高地
+About 42% of the ground is high ground, as most ladder maps	约 42% 的地面是高地，与大多数天梯地图相同
+About 55% of the ground is high ground	约 55% 的地面是高地
+Water	水
+Lakes	湖泊
+Coast	海岸
+No water	无水
+Lakes: about 5% of the map	湖泊：约占地图的 5%
+Water along the map's edge: about 12% of the map	地图边缘的水：约占地图的 12%
+Few	少
+Many	多
+No doodads	无装饰物
+About 0.5 doodads for each 100 tiles	每 100 格约 0.5 个装饰物
+About 1 doodad for each 100 tiles, as most ladder maps	每 100 格约 1 个装饰物，与大多数天梯地图相同
+About 2 doodads for each 100 tiles	每 100 格约 2 个装饰物
+Doodads go on the map that Create makes, not on the preview	装饰物放在“创建”生成的地图上，不在预览中
+Generate again	重新生成
+Forward	前进
+Copy the seed code: the seed and the pins	复制种子代码：种子和固定项
+A new seed: the settings and the pins stay	新种子：设置和固定项保持不变
+The seed before	上一个种子
+The seed after	下一个种子
+Unpin all	全部取消固定
+Nothing is pinned	没有固定项
+The widgets that you moved or set go back to the seed	你移动或设置的控件回到种子的值
+Advanced	高级
+Show the advanced settings	显示高级设置
+Hide the advanced settings	隐藏高级设置
+Main size	主基地大小
+Ramp width	坡道宽度
+Choke width	隘口宽度
+Main fields	主基地矿
+Main geysers	主基地气矿
+Natural fields	二矿矿
+Natural geysers	二矿气矿
+Other fields	其他矿
+Other geysers	其他气矿
+Tiles of the main's high ground	主基地高地的格数
+Tiles of the main's high ground, as most ladder maps	主基地高地的格数，与大多数天梯地图相同
+Slopes of the main's ramp	主基地坡道的坡段数
+Slopes of the main's ramp, as most ladder maps	主基地坡道的坡段数，与大多数天梯地图相同
+Slopes of the main's ramp, where the cliff takes them	主基地坡道的坡段数（在悬崖容许处）
+Tiles across the natural's way out	二矿出口的宽度（格）
+Tiles across the natural's way out, as most ladder maps	二矿出口的宽度（格），与大多数天梯地图相同
+Terrain mix	地形构成
+Rest	其余
+The ground, the high ground and the water	地面、高地和水
+Back to the New page	返回“新建”页面
+Close the page	关闭页面
+Make this map in a tab of its own, with its doodads	在单独的标签页中创建此地图（含装饰物）
+Rush	Rush
+Natural	二矿
+bases	个基地
+ramps	个坡道
+Generating…	正在生成…
+Generating the preview…	正在生成预览…
+Seed 	种子 
+try 	尝试 
+The check found a problem in every try. Generate again or move a widget.	每次尝试的检查都发现问题。请重新生成或移动控件。
+Moved: too near the map's edge (or its copy is)	已移动：离地图边缘太近（或其副本太近）
+Moved: too near its own copy across the symmetry	已移动：离对称另一侧的副本太近
+Moved: a natural stays next to its main	已移动：二矿要在主基地旁边
+Moved: too near another base	已移动：离另一个基地太近
+Moved: as far round as the layout lets it go	已移动：到布局允许的最远处
+Moved: the new base went to the nearest free place	已移动：新基地放到最近的空位
+A click selects the next symmetry	单击选择下一个对称方式
+Pinned (a right-click unpins it)	已固定（右键单击取消固定）
+The main's ramp: drag it along the main's edge; the wheel sets its width (	主基地坡道：沿主基地边缘拖动；滚轮设置宽度（
+ slopes)	 个坡段）
+The natural's way out: drag it round the natural; the wheel sets its width (	二矿出口：绕二矿拖动；滚轮设置宽度（
+A main and its start location: drag it; the handle sets its size	主基地及其起始位置：拖动；手柄设置大小
+A natural: drag it	二矿：拖动
+A base: drag it; right-click removes it	基地：拖动；右键单击移除
+The main's size: drag it	主基地大小：拖动
+Copied the seed: 	已复制种子：
+Type a seed: a number, or a seed code that Copy gave	输入种子：数字或“复制”得到的种子代码
+seed	种子
+Generating terrain, ramps and resources…	正在生成地形、坡道和资源…

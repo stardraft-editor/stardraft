@@ -3952,3 +3952,125 @@ Join Discord	Присоединиться к Discord
 Open the StarDraft website	Открыть сайт StarDraft
 Join the StarDraft Discord server: news, help and feedback	Присоединиться к серверу StarDraft в Discord: новости, помощь и отзывы
 What did you do before the crash? (optional)	Что вы делали перед сбоем? (необязательно)
+# The Generate map page (core/views_gen_page.inc)
+Generate map	Создание карты
+Generate a map	Создать карту
+A Melee map from a seed: bases, ramps and resources	Карта Melee по зерну: базы, подъёмы и ресурсы
+Open the Generate map page: its settings, its seed and a large preview	Открыть страницу создания карты: настройки, зерно и большой предпросмотр
+&Generated map	&Созданная карта
+New &generated map	Новая &созданная карта
+the Generate map page	страница создания карты
+Melee	Melee
+Two players	Два игрока
+Three players	Три игрока
+Four players	Четыре игрока
+Symmetry: 	Симметрия: 
+Mirror both	Отразить оба
+Turn 180 degrees	Поворот на 180 градусов
+Turn	Поворот
+Turn 180°	Поворот 180°
+Mirror left-right	Отразить лево-право
+Mirror top-bottom	Отразить верх-низ
+The players' parts are turned round the middle (the terrain is not exactly the same)	Части игроков повёрнуты вокруг центра (местность не совсем одинакова)
+Each player's part is the same, exactly	Часть каждого игрока точно одинакова
+96 x 96 tiles	96 x 96 клеток
+128 x 128 tiles, as most ladder maps	128 x 128 клеток, как у большинства ладдерных карт
+160 x 160 tiles	160 x 160 клеток
+192 x 192 tiles	192 x 192 клеток
+Bases per player	Баз на игрока
+With the main and the natural	Вместе с основной и естественной
+The main and the natural	Основная и естественная
+Most ladder maps have 4 or 5 bases for each player	На большинстве ладдерных карт 4 или 5 баз на игрока
+Short	Короткая
+Long	Длинная
+Start to start by ground, in tiles	От старта до старта по земле, в клетках
+Start to start by ground, close positions: about 130 tiles (4 players)	От старта до старта по земле, близкие позиции: около 130 клеток (4 игрока)
+Start to start by ground, close positions: about 140 tiles (4 players), as most ladder maps	От старта до старта по земле, близкие позиции: около 140 клеток (4 игрока), как у большинства ладдерных карт
+Start to start by ground, close positions: about 146 tiles (4 players)	От старта до старта по земле, близкие позиции: около 146 клеток (4 игрока)
+Openness	Открытость
+Tight	Тесно
+Open	Открыто
+Paths about 6 tiles wide; more, smaller areas	Проходы шириной около 6 клеток; больше мелких областей
+Paths about 8 tiles wide, as most ladder maps	Проходы шириной около 8 клеток, как у большинства ладдерных карт
+Paths about 10 tiles wide; fewer, larger areas	Проходы шириной около 10 клеток; меньше крупных областей
+Little	Мало
+Some	Немного
+Lots	Много
+About 20% of the ground is high ground	Около 20% земли — возвышенность
+About 42% of the ground is high ground, as most ladder maps	Около 42% земли — возвышенность, как у большинства ладдерных карт
+About 55% of the ground is high ground	Около 55% земли — возвышенность
+Water	Вода
+Lakes	Озёра
+Coast	Побережье
+No water	Без воды
+Lakes: about 5% of the map	Озёра: около 5% карты
+Water along the map's edge: about 12% of the map	Вода вдоль края карты: около 12% карты
+Few	Мало
+Many	Много
+No doodads	Без дудадов
+About 0.5 doodads for each 100 tiles	Около 0,5 дудада на 100 клеток
+About 1 doodad for each 100 tiles, as most ladder maps	Около 1 дудада на 100 клеток, как у большинства ладдерных карт
+About 2 doodads for each 100 tiles	Около 2 дудадов на 100 клеток
+Doodads go on the map that Create makes, not on the preview	Дудады ставятся на карту, которую делает Создать, а не в предпросмотр
+Generate again	Создать снова
+Forward	Вперёд
+Copy the seed code: the seed and the pins	Копировать код зерна: зерно и закрепления
+A new seed: the settings and the pins stay	Новое зерно: настройки и закрепления остаются
+The seed before	Предыдущее зерно
+The seed after	Следующее зерно
+Unpin all	Открепить всё
+Nothing is pinned	Ничего не закреплено
+The widgets that you moved or set go back to the seed	Перемещённые или настроенные элементы возвращаются к зерну
+Advanced	Дополнительно
+Show the advanced settings	Показать дополнительные настройки
+Hide the advanced settings	Скрыть дополнительные настройки
+Main size	Размер основной
+Ramp width	Ширина подъёма
+Choke width	Ширина прохода
+Main fields	Минералы основной
+Main geysers	Гейзеры основной
+Natural fields	Минералы естественной
+Natural geysers	Гейзеры естественной
+Other fields	Прочие минералы
+Other geysers	Прочие гейзеры
+Tiles of the main's high ground	Клетки возвышенности основной
+Tiles of the main's high ground, as most ladder maps	Клетки возвышенности основной, как у большинства ладдерных карт
+Slopes of the main's ramp	Склоны подъёма основной
+Slopes of the main's ramp, as most ladder maps	Склоны подъёма основной, как у большинства ладдерных карт
+Slopes of the main's ramp, where the cliff takes them	Склоны подъёма основной, где их допускает обрыв
+Tiles across the natural's way out	Ширина выхода естественной в клетках
+Tiles across the natural's way out, as most ladder maps	Ширина выхода естественной в клетках, как у большинства ладдерных карт
+Terrain mix	Состав местности
+Rest	Остальное
+The ground, the high ground and the water	Земля, возвышенность и вода
+Back to the New page	Назад на страницу создания
+Close the page	Закрыть страницу
+Make this map in a tab of its own, with its doodads	Создать эту карту в отдельной вкладке, с дудадами
+Rush	Раш
+Natural	Естественная
+bases	баз
+ramps	подъёмов
+Generating…	Создание…
+Generating the preview…	Создание предпросмотра…
+Seed 	Зерно 
+try 	попытка 
+The check found a problem in every try. Generate again or move a widget.	Проверка нашла проблему в каждой попытке. Создайте снова или переместите элемент.
+Moved: too near the map's edge (or its copy is)	Перемещено: слишком близко к краю карты (или его копия)
+Moved: too near its own copy across the symmetry	Перемещено: слишком близко к своей копии по симметрии
+Moved: a natural stays next to its main	Перемещено: естественная база остаётся рядом с основной
+Moved: too near another base	Перемещено: слишком близко к другой базе
+Moved: as far round as the layout lets it go	Перемещено: настолько, насколько позволяет схема
+Moved: the new base went to the nearest free place	Перемещено: новая база поставлена в ближайшее свободное место
+A click selects the next symmetry	Щелчок выбирает следующую симметрию
+Pinned (a right-click unpins it)	Закреплено (правый щелчок открепляет)
+The main's ramp: drag it along the main's edge; the wheel sets its width (	Подъём основной: перетащите вдоль края основной; колесо задаёт ширину (
+ slopes)	 склонов)
+The natural's way out: drag it round the natural; the wheel sets its width (	Выход естественной: перетащите вокруг неё; колесо задаёт ширину (
+A main and its start location: drag it; the handle sets its size	Основная база и её стартовая позиция: перетащите; маркер задаёт размер
+A natural: drag it	Естественная база: перетащите её
+A base: drag it; right-click removes it	База: перетащите; правый щелчок удаляет
+The main's size: drag it	Размер основной: перетащите
+Copied the seed: 	Зерно скопировано: 
+Type a seed: a number, or a seed code that Copy gave	Введите зерно: число или код зерна из Копировать
+seed	зерно
+Generating terrain, ramps and resources…	Создание местности, подъёмов и ресурсов…

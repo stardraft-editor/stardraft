@@ -3952,3 +3952,125 @@ Join Discord	Entrar no Discord
 Open the StarDraft website	Abrir o site do StarDraft
 Join the StarDraft Discord server: news, help and feedback	Entre no servidor do Discord do StarDraft: novidades, ajuda e feedback
 What did you do before the crash? (optional)	O que você fez antes da falha? (opcional)
+# The Generate map page (core/views_gen_page.inc)
+Generate map	Gerar mapa
+Generate a map	Gerar um mapa
+A Melee map from a seed: bases, ramps and resources	Um mapa Melee a partir de uma semente: bases, rampas e recursos
+Open the Generate map page: its settings, its seed and a large preview	Abrir a página Gerar mapa: configurações, semente e uma pré-visualização grande
+&Generated map	Mapa &gerado
+New &generated map	Novo mapa &gerado
+the Generate map page	a página Gerar mapa
+Melee	Melee
+Two players	Dois jogadores
+Three players	Três jogadores
+Four players	Quatro jogadores
+Symmetry: 	Simetria: 
+Mirror both	Espelhar ambos
+Turn 180 degrees	Girar 180 graus
+Turn	Girar
+Turn 180°	Girar 180°
+Mirror left-right	Espelhar esq.-dir.
+Mirror top-bottom	Espelhar cima-baixo
+The players' parts are turned round the middle (the terrain is not exactly the same)	As partes dos jogadores giram em torno do centro (o terreno não é exatamente igual)
+Each player's part is the same, exactly	A parte de cada jogador é exatamente igual
+96 x 96 tiles	96 x 96 blocos
+128 x 128 tiles, as most ladder maps	128 x 128 blocos, como a maioria dos mapas de ladder
+160 x 160 tiles	160 x 160 blocos
+192 x 192 tiles	192 x 192 blocos
+Bases per player	Bases por jogador
+With the main and the natural	Com a principal e a natural
+The main and the natural	A principal e a natural
+Most ladder maps have 4 or 5 bases for each player	A maioria dos mapas de ladder tem 4 ou 5 bases por jogador
+Short	Curta
+Long	Longa
+Start to start by ground, in tiles	De início a início por terra, em blocos
+Start to start by ground, close positions: about 130 tiles (4 players)	De início a início por terra, posições próximas: cerca de 130 blocos (4 jogadores)
+Start to start by ground, close positions: about 140 tiles (4 players), as most ladder maps	De início a início por terra, posições próximas: cerca de 140 blocos (4 jogadores), como a maioria dos mapas de ladder
+Start to start by ground, close positions: about 146 tiles (4 players)	De início a início por terra, posições próximas: cerca de 146 blocos (4 jogadores)
+Openness	Abertura
+Tight	Fechado
+Open	Aberto
+Paths about 6 tiles wide; more, smaller areas	Caminhos com cerca de 6 blocos de largura; mais áreas, menores
+Paths about 8 tiles wide, as most ladder maps	Caminhos com cerca de 8 blocos de largura, como a maioria dos mapas de ladder
+Paths about 10 tiles wide; fewer, larger areas	Caminhos com cerca de 10 blocos de largura; menos áreas, maiores
+Little	Pouca
+Some	Alguma
+Lots	Muita
+About 20% of the ground is high ground	Cerca de 20% do chão é terreno alto
+About 42% of the ground is high ground, as most ladder maps	Cerca de 42% do chão é terreno alto, como a maioria dos mapas de ladder
+About 55% of the ground is high ground	Cerca de 55% do chão é terreno alto
+Water	Água
+Lakes	Lagos
+Coast	Costa
+No water	Sem água
+Lakes: about 5% of the map	Lagos: cerca de 5% do mapa
+Water along the map's edge: about 12% of the map	Água ao longo da borda do mapa: cerca de 12% do mapa
+Few	Poucos
+Many	Muitos
+No doodads	Sem doodads
+About 0.5 doodads for each 100 tiles	Cerca de 0,5 doodad a cada 100 blocos
+About 1 doodad for each 100 tiles, as most ladder maps	Cerca de 1 doodad a cada 100 blocos, como a maioria dos mapas de ladder
+About 2 doodads for each 100 tiles	Cerca de 2 doodads a cada 100 blocos
+Doodads go on the map that Create makes, not on the preview	Os doodads vão no mapa que Criar faz, não na pré-visualização
+Generate again	Gerar de novo
+Forward	Avançar
+Copy the seed code: the seed and the pins	Copiar o código da semente: a semente e os fixados
+A new seed: the settings and the pins stay	Uma nova semente: as configurações e os fixados ficam
+The seed before	A semente anterior
+The seed after	A semente seguinte
+Unpin all	Desafixar tudo
+Nothing is pinned	Nada está fixado
+The widgets that you moved or set go back to the seed	Os widgets que você moveu ou ajustou voltam à semente
+Advanced	Avançado
+Show the advanced settings	Mostrar as configurações avançadas
+Hide the advanced settings	Ocultar as configurações avançadas
+Main size	Tamanho da principal
+Ramp width	Largura da rampa
+Choke width	Largura da passagem
+Main fields	Minerais da principal
+Main geysers	Gêiseres da principal
+Natural fields	Minerais da natural
+Natural geysers	Gêiseres da natural
+Other fields	Outros minerais
+Other geysers	Outros gêiseres
+Tiles of the main's high ground	Blocos do terreno alto da principal
+Tiles of the main's high ground, as most ladder maps	Blocos do terreno alto da principal, como a maioria dos mapas de ladder
+Slopes of the main's ramp	Declives da rampa da principal
+Slopes of the main's ramp, as most ladder maps	Declives da rampa da principal, como a maioria dos mapas de ladder
+Slopes of the main's ramp, where the cliff takes them	Declives da rampa da principal, onde o penhasco os aceita
+Tiles across the natural's way out	Blocos de largura da saída da natural
+Tiles across the natural's way out, as most ladder maps	Blocos de largura da saída da natural, como a maioria dos mapas de ladder
+Terrain mix	Mistura de terreno
+Rest	Resto
+The ground, the high ground and the water	O chão, o terreno alto e a água
+Back to the New page	Voltar à página Novo
+Close the page	Fechar a página
+Make this map in a tab of its own, with its doodads	Criar este mapa em uma aba própria, com os doodads
+Rush	Rush
+Natural	Natural
+bases	bases
+ramps	rampas
+Generating…	Gerando…
+Generating the preview…	Gerando a pré-visualização…
+Seed 	Semente 
+try 	tentativa 
+The check found a problem in every try. Generate again or move a widget.	A verificação encontrou um problema em cada tentativa. Gere de novo ou mova um widget.
+Moved: too near the map's edge (or its copy is)	Movido: perto demais da borda do mapa (ou sua cópia está)
+Moved: too near its own copy across the symmetry	Movido: perto demais da própria cópia do outro lado da simetria
+Moved: a natural stays next to its main	Movido: uma natural fica ao lado da principal
+Moved: too near another base	Movido: perto demais de outra base
+Moved: as far round as the layout lets it go	Movido: até onde o layout permite
+Moved: the new base went to the nearest free place	Movido: a nova base foi para o lugar livre mais próximo
+A click selects the next symmetry	Um clique seleciona a próxima simetria
+Pinned (a right-click unpins it)	Fixado (um clique direito o desafixa)
+The main's ramp: drag it along the main's edge; the wheel sets its width (	A rampa da principal: arraste-a pela borda da principal; a roda define a largura (
+ slopes)	 declives)
+The natural's way out: drag it round the natural; the wheel sets its width (	A saída da natural: arraste-a ao redor da natural; a roda define a largura (
+A main and its start location: drag it; the handle sets its size	Uma principal e o local inicial: arraste-a; a alça define o tamanho
+A natural: drag it	Uma natural: arraste-a
+A base: drag it; right-click removes it	Uma base: arraste-a; o clique direito a remove
+The main's size: drag it	O tamanho da principal: arraste
+Copied the seed: 	Semente copiada: 
+Type a seed: a number, or a seed code that Copy gave	Digite uma semente: um número ou um código de semente de Copiar
+seed	semente
+Generating terrain, ramps and resources…	Gerando terreno, rampas e recursos…

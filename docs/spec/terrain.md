@@ -176,7 +176,9 @@ Users (STRATEGY.md, "Users"):
   flags and Blizzard's maps).
 - TER-52: The same seed and settings give the same map. The default seed is 12345. Parameters: land, coastline and detail
   scales, roughness (0 to 1), a share for each terrain, smallest feature (1 or 0.5 brush), symmetry (None, Left-right,
-  Top-bottom, Both, Rotate 180), and rules: 0 to 8 bases (each on open ground), paths between them, bases high or low.
+  Top-bottom, Both, Rotate 180), and a level field (the Melee generator's, TER-88): a level for each ISOM corner (low,
+  high, water) that takes the place of the noise's sea and high ground, and a lock (no patches; only natural patches
+  that can be walked). The New page has no generator settings: its Generate a map card opens the Generate map page.
 - TER-53: Built terrain (structure, plating, temples) is placed in blocks. Natural terrain has rims of one diamond.
   Smallest feature 1 builds from whole diamonds as StarEdit's smallest brush; 0.5 allows single corners.
 - TER-54: Generated terrain goes through the ISOM engine, so it has valid shapes, transitions and cliff stacks. A mirror
@@ -236,7 +238,8 @@ Users (STRATEGY.md, "Users"):
 ### Ramps and bridges
 
 - TER-70: The Bridge (H) and Ramp (J) tools are on the tool strip only where the map's tileset has kits (the game's or a
-  mod's passages). Public builds (`STARDRAFT_PUBLIC_BUILD`) hide both until they are reviewed.
+  mod's passages). The Ramp tool is in every build (1.0: the Melee generator cuts ramps too). Public builds
+  (`STARDRAFT_PUBLIC_BUILD`) hide the Bridge tool and the Ramp and bridge mapper until they are reviewed.
 - TER-71: A bridge is a drag from land over water to land on the other side, along one of the map's two 2 : 1 diagonals.
   It is as long as the water is wide. The Size is its width in middle pieces (0.5: the two end pieces only). The shore
   (river rows straight under it, a bank at each side) is painted first, then the tiles. The preview shows why there is
@@ -254,6 +257,60 @@ Users (STRATEGY.md, "Users"):
 - TER-76: A mod's ramps and bridges come from `.scpass` files (Tools > Cosmonarchy > Ramp and bridge mapper): JSON
   version 2; a canvas of 64 x 48 cells; each cell has a tile, a role (ramp: wall A, slope, wall B; bridge: start,
   deck, end) and a mark (ramp: cliff or ground; bridge: water or coast).
+
+### Melee generator
+
+- TER-85: The Generate map page (File > New > Generated map, and the New page's Generate a map card) makes a Melee map for
+  2 to 4 players. Named steps: Tileset, Players (2, 3, 4), Symmetry, Map size (96, 128, 160, 192), Bases per player (2 to
+  8, with the main and the natural), Rush distance (Short, Medium, Long), Openness (Tight, Normal, Open), Height (Little,
+  Some, Lots), Water (None, Lakes, Coast), Doodads (None, Few, Normal, Many). Advanced (closed by default): Main size (600
+  to 1200 tiles), Ramp width (1 to 4 slopes), Choke width (2 to 8 tiles), fields (5 to 10) and geysers (0 or 1) for the
+  main, the natural and the other bases, and the terrain mix (each patch terrain 0 to 100% of the map; the Rest line).
+  Default values: 4 players, Mirror both, 128, 4 bases, Medium, Normal, Some, None, Normal; main 800 tiles, ramp 2 slopes,
+  choke 4 tiles, main 9 fields and 1 geyser, natural and other bases 7 and 1.
+- TER-86: Symmetry: 2 players Turn 180 degrees (default), Mirror left and right, Mirror top and bottom; 3 players Turn; 4
+  players Mirror both (default), Turn 180 degrees, Turn. Mirrors and the half turn are exact (the map's side is a
+  multiple of 4). Turn turns on the map's square (a place keeps its distance from the middle, measured as the larger of
+  across and down): the layout is turned, the terrain is not exactly the same for each player.
+- TER-87: The layout: player 0's part, copied to each player by the symmetry. The mains are on a square ring round the
+  middle (the corners first; Short, Medium and Long take 84, 92 and 100% of the ring); the natural is beside its main
+  (1 to 5 tiles more than their two radii apart), toward the middle; the other bases are placed by best-candidate
+  sampling in the player's part, spaced by 0.87 x sqrt(map area / bases). A base keeps 4 tiles (2 from a main) more than
+  the two radii from every other base, 4 tiles more than twice its radius from its own copies, and every copy is on the
+  map. Where no place is left, a base is smaller (radius 7), else there is one base fewer.
+- TER-88: The level field: low ground; each main's plateau is high ground, with an arc of high ground round its
+  natural (open at the choke and at the ramp's landing); filler high ground from noise up to the Height step's share,
+  off the bases, the paths, the chokes' way out, 8 tiles of the map's edge and 4 tiles round the mains' plateaus (two
+  players' plateaus keep 3 tiles apart). Low ground that no base reaches becomes high ground; a base that plateaus cut
+  off gets a path. Plateaus under 80 points, and those past the largest (10 for each 128 x 128), are low ground. Lakes
+  (5% of the map) or a coast (12%) are water. Bases are open ground (no patches); the rest has only natural patches that
+  can be walked.
+- TER-89: Ramps: each main gets one toward its natural, from the game's ramp kits (planRamps, then reshapeForRamps),
+  that joins the main to its natural (else it is taken back and the next stretch of the edge is tried). Each filler
+  plateau gets 1 to 3 ramps along its edge; a plateau that gets none is low ground in a second pass of the same try.
+- TER-90: Resources: each base has a town hall place (a main's is its start location, a little back from its ramp)
+  with a column or a row of fields (1500 each) and a geyser (5000) on the side away from its way out (a main's ramp, a
+  natural's choke, else the middle of the map). Each resource passes the game's placement rule, and the hall keeps 3
+  tiles from each resource (NearResources).
+- TER-91: The check after each try: every base in one ground area, a path wide enough for a dragoon between every two
+  starts, each natural at most twice the Rush step's natural distance from its main by ground, and as many bases as the
+  layout has. A failed check takes the next sub-seed (at most `kMeleeTries`, 6); after the last, the map of the last try
+  stays and the page says that the check found a problem.
+- TER-92: The same settings, seed and pins give the same map bytes: the tile variants come from the seed and the tile's
+  place, not from the ISOM core's random picks. The preview has no doodads; Create adds them after the check, away from
+  the bases, ramps and chokes, and takes them away when they part two bases or two starts.
+- TER-93: Pins: a widget that is moved or set (a base, a main's size, a ramp or a choke and their width) is pinned, in
+  player 0's part, and kept across seeds and control changes. Right-click unpins it (a base that is not pinned: removes
+  it; a base added by a double-click goes when it is unpinned); Unpin all unpins every widget. A pin that breaks a rule
+  of TER-87 snaps to the nearest valid place and the page says why (the map's edge, another base, its own copy, its main).
+- TER-94: The seed code is the seed and the pins as text (for example `12345 n1=40.0,30.0,0.0 l0=0.50,2.0`). Copy puts it
+  on the clipboard; a code typed in the seed field is used at Enter or when the field is left. Generate again takes a new
+  seed (the settings and the pins stay); Back and Forward go through the page's last 20 seeds with their pins.
+- TER-95: The read-out under the preview: the rush distance (each start's nearest other start by ground, the median), the
+  natural distance, the bases, the ramps and the water, in tiles and percent. The preview is made on a worker thread, one
+  at a time; a change while one is made asks for one more after it.
+- TER-96: Distances are ground distances in tiles (not seconds). The steps stand for the corpus' percentiles (docs/dev/
+  research-terrain-generation.md, sections 3, 3b, 6b); `melee_gen_test` checks presets against them.
 
 ### Creep and fog
 
@@ -296,7 +353,8 @@ Users (STRATEGY.md, "Users"):
 - TER-I2: ISOM, TILE and MTXM change together in one edit and one undo step. A stroke with symmetry is one step.
 - TER-I3: Protected tiles never change by a terrain edit (TER-42).
 - TER-I4: Doodads keep their tiles under a terrain edit when `keepDoodads` is on.
-- TER-I5: The same seed and settings give the same generated terrain (TER-52).
+- TER-I5: The same seed and settings give the same generated terrain (TER-52); the Melee generator gives the same map
+  bytes for the same settings, seed and pins (TER-92).
 - TER-I6: The core's tiles match StarEdit's: the 10 reference brush tests are exact, and a map's tiles made again from
   its ISOM match the original on Blizzard's maps (isom_test fails below 0.99 for a tileset).
 - TER-I7: The core in `third_party/IsomTerrain` is not edited. A fix goes in the adapter (`isom_core.cpp`) or is offered
@@ -316,8 +374,11 @@ Users (STRATEGY.md, "Users"):
 - The mirrored version is direct artwork mapping, not ISOM mirroring: reflected cliffs are not always valid terrain
   (TER-68), so the user checks the joins.
 - Doodads have priority over terrain edits (TER-44); a terrain edit can remove units (TER-45) and says so.
-- Ramps and bridges are learned from the game's maps and approved examples, not drawn by a general rule; they are hidden
-  in public builds until reviewed (TER-70).
+- Ramps and bridges are learned from the game's maps and approved examples, not drawn by a general rule; the Bridge tool
+  is hidden in public builds until reviewed (TER-70).
+- The Melee generator makes a filler plateau that no ramp fits low ground rather than leave it cut off (TER-89): a map
+  can have less high ground than its Height step asks. Ramps are as wide as the cliff takes (the Ramp width is asked for,
+  not promised).
 - Custom terrain files have an open name and format so other editors can read them, and they live outside the map (TER-60).
 - Symmetry choices live in local editor settings and not in the map file (TER-59).
 - The generator uses data derived from Blizzard's maps and the tileset (shares, walkability, height), never hand-set per
@@ -340,6 +401,8 @@ Users (STRATEGY.md, "Users"):
 - Tools and input: `apps/editor/core/palette_tools.inc`, `map_input.inc`, `map_edit.inc`, `map_edit_commands.inc`,
   `terrain_shapes.inc`, `tiles_edit.inc`, `tile_variations.inc`, `views_tiles.inc`, `views_toolstrip.inc`.
 - Generation and new map: `src/terrain_gen.cpp`, `src/new_map.cpp`, `apps/editor/core/views_new_page.inc`.
+- Melee generator: `src/map_gen.cpp`, `include/stardraft/map_gen.h`, `apps/editor/core/views_gen_page.inc`,
+  `apps/editor/sdl_new_page.inc`, `tools/tests/melee_gen_test.cpp`.
 - Mirror: `src/terrain_mirror.cpp`, `apps/editor/core/mirrored_copy.inc`, `docs/help/terrain-mirror.md`.
 - Custom terrain: `src/terrain_stamp.cpp`, `apps/editor/core/stamps.inc`, `views_stamps.inc`.
 - Symmetry copies: `src/symmetry_copies.cpp`, `apps/editor/core/views_symmetry_copies.inc`,

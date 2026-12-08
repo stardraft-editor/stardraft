@@ -319,7 +319,7 @@ void NewPageView::paint(draw::Canvas& c) {
         c.text({card.left + scale(60), card.top + scale(32), card.right - scale(12), card.bottom - scale(8)}, L"A Melee map from a seed: bases, ramps and resources",
                kDim, draw::kMiddle | draw::kEllipsis);
         c.setFont(of);
-        hitAdd(card, [this] { host_.generate(); }, L"Open the generator's page: its settings, its seed and a large preview");
+        hitAdd(card, [this] { host_.generate(); }, L"Open the Generate map page: its settings, its seed and a large preview");
         hits.back().name = L"Generate a map";
         genCard = card;
         y = card.bottom;

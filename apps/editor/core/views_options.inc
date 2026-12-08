@@ -1047,7 +1047,7 @@ void OptionsView::paint(draw::Canvas& c) {
             y += scale(20);
             // Ramp and bridge mappings: a passages file for the Ramp brush and the Bridge tool (at once, in the open maps too;
             // hidden with the tools: ids.inc).
-            if (kRampBridgeTools) {
+            if (kBridgeTools) {
                 checkRow(y, passages_, "plugin.passages", scale(24));
                 y += rowH;
                 const int pw = passagesBrowse_.preferredWidth(c);

@@ -382,7 +382,7 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
             if (p->radius > 0) nn.radius = std::clamp(p->radius, 7.0f, 16.0f);
         }
         // (the natural stays next to its main: the main's arc closes round it)
-        const float dm = dist(nn.x, nn.y, main0.x, main0.y), lo = main0.radius + nn.radius + 1, hi = main0.radius + nn.radius + 8;
+        const float dm = dist(nn.x, nn.y, main0.x, main0.y), lo = main0.radius + nn.radius + 1, hi = main0.radius + nn.radius + 5;
         MeleeSnap sn2;
         if (dm < lo || dm > hi) {
             const float k = std::clamp(dm, lo, hi) / std::max(1e-3f, dm);
