@@ -3952,3 +3952,22 @@ Join Discord	Unirse a Discord
 Open the StarDraft website	Abrir el sitio web de StarDraft
 Join the StarDraft Discord server: news, help and feedback	Únete al servidor de Discord de StarDraft: novedades, ayuda y comentarios
 What did you do before the crash? (optional)	¿Qué hizo antes del fallo? (opcional)
+Pathing problems	Problemas de búsqueda de rutas
+Pathing &problems	&Problemas de búsqueda de rutas
+All unit sizes	Todos los tamaños de unidad
+Show low-risk nodes	Mostrar nodos de riesgo bajo
+Pathing node of region %d. Units that do not fit: %ls.	Nodo de ruta de la región %d. Unidades que no caben: %ls.
+Pathing node of region %d: %ls fits, but larger units do not	Nodo de ruta de la región %d: %ls cabe, pero las unidades más grandes no
+Pathing node of region %d is not on the walkable ground of its region. Units can get stuck here.	El nodo de ruta de la región %d no está en el suelo transitable de su región. Las unidades pueden quedarse atascadas aquí.
+Pathing node of region %d: %ls does not fit (1 unwalkable minitile in its box).	Nodo de ruta de la región %d: %ls no cabe (1 minicasilla no transitable en su caja).
+Pathing node of region %d: %ls does not fit (%d unwalkable minitiles in its box).	Nodo de ruta de la región %d: %ls no cabe (%d minicasillas no transitables en su caja).
+It does not fit within %d pixels.	No cabe en %d píxeles a la redonda.
+It fits less than 8 pixels away.	Cabe a menos de 8 píxeles.
+It fits %d pixels away.	Cabe a %d píxeles.
+Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	Los problemas de búsqueda de rutas muestran los nodos de ruta donde la unidad no cabe. Las unidades pueden quedarse atascadas en un nodo rojo.
+Pathing problems are hidden (View > Overlays)	Los problemas de búsqueda de rutas están ocultos (Ver > Superposiciones)
+Pathing problems for %ls	Problemas de búsqueda de rutas para %ls
+Select the &tiles at this pathing node	Seleccionar las &casillas de este nodo de ruta
+Selected 1 tile at the pathing node of region %d	Seleccionada 1 casilla en el nodo de ruta de la región %d
+Selected %d tiles at the pathing node of region %d	Seleccionadas %d casillas en el nodo de ruta de la región %d
+The pathing node is not there now: the map changed	El nodo de ruta ya no está ahí: el mapa cambió

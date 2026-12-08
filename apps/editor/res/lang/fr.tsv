@@ -3952,3 +3952,22 @@ Join Discord	Rejoindre Discord
 Open the StarDraft website	Ouvrir le site web de StarDraft
 Join the StarDraft Discord server: news, help and feedback	Rejoindre le serveur Discord de StarDraft : nouvelles, aide et retours
 What did you do before the crash? (optional)	Qu'avez-vous fait avant le plantage ? (facultatif)
+Pathing problems	Problèmes de pathfinding
+Pathing &problems	&Problèmes de pathfinding
+All unit sizes	Toutes les tailles d'unité
+Show low-risk nodes	Afficher les nœuds à faible risque
+Pathing node of region %d. Units that do not fit: %ls.	Nœud de pathfinding de la région %d. Unités qui ne tiennent pas : %ls.
+Pathing node of region %d: %ls fits, but larger units do not	Nœud de pathfinding de la région %d : %ls tient, mais pas les unités plus grandes
+Pathing node of region %d is not on the walkable ground of its region. Units can get stuck here.	Le nœud de pathfinding de la région %d n'est pas sur le sol praticable de sa région. Les unités peuvent rester bloquées ici.
+Pathing node of region %d: %ls does not fit (1 unwalkable minitile in its box).	Nœud de pathfinding de la région %d : %ls ne tient pas (1 minituile non praticable dans sa boîte).
+Pathing node of region %d: %ls does not fit (%d unwalkable minitiles in its box).	Nœud de pathfinding de la région %d : %ls ne tient pas (%d minituiles non praticables dans sa boîte).
+It does not fit within %d pixels.	Elle ne tient nulle part à moins de %d pixels.
+It fits less than 8 pixels away.	Elle tient à moins de 8 pixels.
+It fits %d pixels away.	Elle tient à %d pixels.
+Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	Les problèmes de pathfinding montrent les nœuds où l'unité ne tient pas. Les unités peuvent rester bloquées sur un nœud rouge.
+Pathing problems are hidden (View > Overlays)	Les problèmes de pathfinding sont masqués (Affichage > Superpositions)
+Pathing problems for %ls	Problèmes de pathfinding pour %ls
+Select the &tiles at this pathing node	Sélectionner les &tuiles de ce nœud de pathfinding
+Selected 1 tile at the pathing node of region %d	1 tuile sélectionnée au nœud de pathfinding de la région %d
+Selected %d tiles at the pathing node of region %d	%d tuiles sélectionnées au nœud de pathfinding de la région %d
+The pathing node is not there now: the map changed	Le nœud de pathfinding n'est plus là : la carte a changé

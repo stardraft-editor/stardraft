@@ -220,7 +220,7 @@ except that layers are flattened into the sections.
 - OBJ-78: The terrain views (walkable, height, blocks view, buildable, creep, cover, doodad tiles, tiles outside the
   isometric terrain) show one at a time; a new one replaces the one on.
 - OBJ-79: View > Overlays > Turn off all overlays turns off the town areas, fog of war, resource zones, psi power, unit
-  collision boxes, pathing, terrain flags and ranges.
+  collision boxes, pathing, pathing problems, terrain flags and ranges.
 - OBJ-80: The ranges of the selected units (sight, target acquisition, ground weapon, air weapon, detection, psi field)
   are one check each, in Units mode.
 - OBJ-81: Invalid resource depot and Invalid resource node show the OBJ-13 zones: the box of each resource grown by 3
@@ -236,7 +236,8 @@ except that layers are flattened into the sections.
 
 - OBJ-86: The walk grid has one cell for each 8 by 8 minitile. A cell is walkable when the tileset's VF4 flag says so
   and no ground building or resource covers the cell's middle. Start locations and mobile units are not obstacles.
-- OBJ-87: Path unit size is Small (2 cells, 16 pixels), Medium (4 cells, the default) or Large (5 cells). A path goes
+- OBJ-87: Path unit size is Small (2 cells, 16 pixels: the Zergling's box), Medium (4 cells, the default: the Dragoon's
+  and the Siege Tank's box) or Large (5 cells: the Zerg Ultralisk's box is 38 by 32 pixels). A path goes
   only where a square of that size is walkable. Paths are A* on 8 directions with no cut corners.
 - OBJ-88: A town area is the buildable tiles that join the town hall's tiles and that no building or resource covers, at
   most 12 tiles from the town hall.
@@ -244,6 +245,20 @@ except that layers are flattened into the sections.
   The map shows the last result until the new one is ready.
 - OBJ-90: Pathing regions and connected areas follow the game's regions. Scenario > Check pathing lists nooks and
   crannies; a pick marks the place; "Apply the fix" for a one-tile pocket is one undo step.
+- OBJ-96: Pathing problems (View > Overlays > Pathing, Ctrl+Shift+L, V) marks the pathing nodes where a unit's units.dat
+  collision box does not fit. A node is the middle pixel of its region's center tile. The box at pixel x covers the
+  pixels x - left to x + right; it fits when each minitile under it on the map is walkable. It is a model of the "vortex" (units
+  in collision that loop at a node), not a test in the game.
+- OBJ-97: A node that the box does not fit is High when the box fits within 4 minitiles of it in its region (or the
+  node is not on its region's walkable ground), else Low. Info: the box fits, but a larger box does not. The overlay
+  shows High only by default; "Show low-risk nodes" shows Low and Info too.
+- OBJ-98: The unit sizes come from units.dat: one entry for each different box of the ground men of a race (not
+  buildings, heroes or flyers), largest first, named by the unit with the lowest id. The default is the Zerg
+  Ultralisk; "All unit sizes" marks a node by the highest grade of all the boxes. The choice is in the overlay's row of
+  the Overlays card while the overlay is on. It is a view setting, not in the map.
+- OBJ-99: The nodes are made with the regions on the worker thread (OBJ-89), for all the unit sizes at once. On the
+  map's right-click menu, "Select the tiles at this pathing node" puts the tiles under the unwalkable minitiles of the
+  node's box into the terrain selection (Terrain mode). It changes no tile.
 
 ### Map protection
 
@@ -297,7 +312,8 @@ except that layers are flattened into the sections.
 - Overlays: `apps/editor/sdl_overlays_panel.inc`, `core/path_overlay.inc`, `pathing_layer.inc`, `resource_zones.inc`,
   `psi_power.inc`, `stars_layer.inc`, `terrain_flags_layer.inc`, `area_measure.inc`, `protected_layer.inc`.
 - Pathing: `include/stardraft/pathing.h`, `pathing_regions.h`, `src/pathing.cpp`, `pathing_regions.cpp`,
-  `pathing_check.cpp`, `src/passages.cpp`, `apps/editor/core/views_passages.inc`.
+  `pathing_check.cpp`, `pathing_nodes.cpp` (the Pathing problems nodes), `src/passages.cpp`,
+  `apps/editor/core/views_passages.inc`.
 - Protection: `include/stardraft/map_protection.h`, `src/map_protection.cpp`.
 
 Other files of this area:
@@ -321,7 +337,8 @@ Other files of this area:
   `map-building-snap`, `map-building-nosnap`, `map-revealers-place`, `map-revealers-hidden`, `map-doodad-place`,
   `map-doodad-ghost`, `map-sprite-place`, `map-location-make`, `map-location-inverted`, `map-location-multi`,
   `map-locations-paste`, `map-dialog-locprops`, `map-layers-shot`, `map-overlay-toggles`, `map-pathing-layer`,
-  `map-pathing-areas`, `map-pathing-check`, `map-pathing-fix`, `map-view-towns`, `map-protect-terrain`,
+  `map-pathing-areas`, `map-pathing-check`, `map-pathing-fix`, `map-pathing-problems`, `map-pathing-problems-select`,
+  `map-pathing-problems-card`, `map-view-towns`, `map-protect-terrain`,
   `map-protect-undo`.
 
 ## Open questions
@@ -329,3 +346,5 @@ Other files of this area:
 - Terrain flags has eight views in code (`TerrainFlagsView`); the header comment of `terrain_flags_layer.inc` says "four
   views" and is stale. The code is the source for OBJ-78.
 - Whether Place anywhere should also skip the doodad overlap check is a product decision. The code keeps the check (OBJ-49).
+- OBJ-96 is not checked in the game: the node's exact pixel and the vortex model need the Phase 0 checks of
+  `docs/dev/research-pathing-overlay.md`.

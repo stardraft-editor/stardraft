@@ -234,6 +234,7 @@ int selectMoreUnits(int pick) {
     return n;
 }
 
+int gMapMenuPathX = -1, gMapMenuPathY = -1;  // (the marked pathing node under the menu: pathingProblemsMenuNode)
 // The menu at the map point (wx, wy): what is under it is selected first.
 MenuModel mapMenuModel(float wx, float wy) {
     AppState& app = appState();
@@ -253,6 +254,12 @@ MenuModel mapMenuModel(float wx, float wy) {
         }
         m.push_back(menuItem(ID_MAPMENU_LAYERROW, tr(L"Background"), {}, false, s.active < 0));
         return m;
+    }
+    // On a marked node of View > Overlays > Pathing > Pathing problems: Select the tiles first (its tiles into the
+    // terrain selection, in Terrain mode; core/pathing_layer.inc).
+    if (pathingProblemsMenuNode(wx, wy, gMapMenuPathX, gMapMenuPathY)) {
+        m.push_back(menuItem(ID_MAPMENU_PATHNODE, L"Select the &tiles at this pathing node"));
+        m.push_back(menuSeparator());
     }
     bool has = false, canPaste = false;
     switch (app.mode) {
@@ -399,6 +406,7 @@ void mapMenuPick(int pick) {
         return;
     }
     if (pick == ID_MAPMENU_PING) return void(collabPing(int(gMapMenuWX), int(gMapMenuWY)));
+    if (pick == ID_MAPMENU_PATHNODE) return pathingSelectNodeTiles(gMapMenuPathX, gMapMenuPathY);
     if (pick == ID_MAPMENU_PROPS && gMapMenuUnit >= 0) showUnitProperties(gMapMenuUnit);
     else if (pick == ID_MAPMENU_PROPS && gMapMenuSprite >= 0) showSpriteProperties(gMapMenuSprite);
     else if (pick == ID_MAPMENU_STACK) showUnitStack(gMapMenuWX, gMapMenuWY, app.mouseX, app.mouseY, false);

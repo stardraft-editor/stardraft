@@ -6,6 +6,36 @@
 // that the overlay shows (Program options > Overlays, or its own fixed colors). Each eye runs the overlay's own command, so the
 // card, the menu and the keys show the same state; the terrain views are one at a time (a new one replaces the one on).
 // The mouse on a row shows that overlay on the map at once (a preview, gone when the mouse leaves); a click keeps it.
+// A row with a detail (Pathing problems: the unit) shows it under its label only while the overlay is on: a drop-down
+// whose menu sets it (the "detail only when active" pattern).
+// The drop-down's items: each unit box, All unit sizes, then Show low-risk nodes.
+std::vector<kit::MenuItem> pathingProblemsMenu() {
+    std::vector<kit::MenuItem> items;
+    pathingLayerPoll(true);
+    const PathingLayerResult* res = pathingResult();
+    const int box = res ? pathingProblemsBox(*res) : -1;
+    if (res)
+        for (size_t k = 0; k < res->boxes.size(); ++k) {
+            kit::MenuItem it;
+            it.label = pathingBoxLabel(res->boxes[k]);
+            it.radio = true, it.checked = int(k) == box;
+            it.run = [unit = int(res->boxes[k].unit)] { pathingProblemsSetUnit(unit); };
+            items.push_back(std::move(it));
+        }
+    kit::MenuItem all;
+    all.label = tr(L"All unit sizes");
+    all.radio = true, all.checked = gPathing.unit < 0;
+    all.run = [] { pathingProblemsSetUnit(-1); };
+    items.push_back(std::move(all));
+    items.push_back(kit::MenuItem{}), items.back().separator = true;
+    kit::MenuItem low;
+    low.label = tr(L"Show low-risk nodes");
+    low.checked = gPathing.lowToo;
+    low.run = [] { pathingProblemsSetLowToo(!gPathing.lowToo); };
+    items.push_back(std::move(low));
+    return items;
+}
+
 namespace {
 struct OverlayRow {
     const wchar_t* label;
@@ -13,6 +43,11 @@ struct OverlayRow {
     std::function<bool()> on;
     std::vector<int> colors;  // the overlay colors (OverlayColorId) that it shows: its dots
     std::vector<uint32_t> fixed = {};  // the colors it draws with that are not settings (0xRRGGBB): its dots too
+    std::function<std::wstring()> detail = {};  // the drop-down's text while the overlay is on (none: no drop-down)
+    std::function<std::vector<kit::MenuItem>()> detailMenu = {};  // its menu
+    static int detailH() { return scale(34); }
+    bool showsDetail(bool preview) const { return detail && on() && !preview; }  // (a preview: none, the card keeps its height)
+    int height(int rowH, bool preview = false) const { return rowH + (showsDetail(preview) ? detailH() : 0); }
 };
 struct OverlayGroup {
     const wchar_t* name;
@@ -42,6 +77,8 @@ std::vector<OverlayGroup> overlayGroups() {
         {L"Movement",
          {cmd(L"Pathing regions", "view.pathing.regions", {}, {0x46D25A, 0xF0505A}),  // (pathing_layer.inc: its lines)
           cmd(L"Connected areas", "view.pathing.areas", {}, {0xD08060, 0x60B890, 0x9070D0}),  // (its tints: some of the hues)
+          OverlayRow{L"Pathing problems", overlayCommand("view.pathing.problems"), overlayChecked("view.pathing.problems"), {}, {0xF0505A, 0xE0A020},
+                     [] { return pathingProblemsUnitText(); }, [] { return pathingProblemsMenu(); }},  // (pathing_layer.inc: red High, orange Low)
           OverlayRow{L"Selected unit vision and ranges", [] { gRangeKinds = gRangeKinds ? (gOverlayRangesKept = gRangeKinds, 0) : (gOverlayRangesKept ? gOverlayRangesKept : kRangeAll);
                                                       shellMenusChanged(), gState.dirty = true; },
                      [] { return gRangeKinds != 0; }, {}, {0xF0D040, 0xF09030, 0xF04040, 0x4080F0, 0x40C060, 0xB060E0}},  // (modes.inc kRangeKinds)
@@ -58,6 +95,8 @@ class OverlaysPanel final : public draw::View {
     std::vector<OverlayGroup> groups_;
     std::vector<OverlayRow*> rows_;  // the rows in the order they show
     std::vector<draw::Rect> rects_;  // each row's place (at the last paint)
+    std::vector<draw::Rect> details_;  // each row's drop-down (empty: none)
+    std::vector<std::wstring> detailTexts_;  // the drop-downs' texts that show
     draw::Rect offRect_{};
     int hover_ = -1;  // the row under the mouse (-1: none; rows_.size(): Turn off all)
     // A preview: the row under the mouse shows its overlay on the map while the mouse is on it; the overlays as they
@@ -69,6 +108,11 @@ class OverlaysPanel final : public draw::View {
     static int topPad() { return scale(4); }
     static int headerH() { return scale(28); }
     static int rowH() { return scale(30); }
+    std::vector<std::wstring> detailTexts() const {
+        std::vector<std::wstring> v;
+        for (const OverlayRow* r : rows_) v.push_back(r->detail && r->on() ? r->detail() : std::wstring());
+        return v;
+    }
     std::vector<bool> states() const {
         std::vector<bool> v;
         for (const OverlayRow* r : rows_) v.push_back(r->on());
@@ -89,6 +133,7 @@ class OverlaysPanel final : public draw::View {
         rows_[size_t(row)]->run();
         invalidate();
     }
+    draw::Point mouse_{-1, -1};
     int rowAt(draw::Point pt) const {
         for (size_t i = 0; i < rects_.size(); ++i)
             if (rects_[i].contains(pt)) return int(i);
@@ -105,15 +150,25 @@ public:
         for (OverlayGroup& g : groups_)
             for (OverlayRow& r : g.rows) rows_.push_back(&r);
     }
+    // The size with a preview (the row previewed shows no drop-down).
+    draw::Point currentSize() const {
+        draw::Point s = preferredSize();
+        if (previewing_ && hover_ >= 0 && hover_ < int(rows_.size())) s.y -= rows_[size_t(hover_)]->height(rowH()) - rows_[size_t(hover_)]->height(rowH(), true);
+        return s;
+    }
     static draw::Point preferredSize() {
         int rows = 0, groups = 0;
-        for (const OverlayGroup& g : overlayGroups()) rows += int(g.rows.size()), ++groups;
-        return {scale(268), topPad() + groups * headerH() + rows * rowH() + scale(10) + scale(kit::kButtonH) + pad()};
+        for (const OverlayGroup& g : overlayGroups()) {
+            for (const OverlayRow& r : g.rows) rows += r.height(rowH());
+            ++groups;
+        }
+        return {scale(268), topPad() + groups * headerH() + rows + scale(10) + scale(kit::kButtonH) + pad()};
     }
     // The rows follow the overlays (a change in the menu, a key, a terrain view that replaced another).
     void refresh() {
         std::vector<bool> now = states();
-        if (now != shown_) shown_ = std::move(now), invalidate();
+        std::vector<std::wstring> texts = detailTexts();
+        if (now != shown_ || texts != detailTexts_) shown_ = std::move(now), detailTexts_ = std::move(texts), invalidate();
     }
     // The card closes: a preview ends (the overlays as they were).
     void closing() {
@@ -125,14 +180,15 @@ public:
     void paint(draw::Canvas& c) override {
         const int W = width(), H = height();
         c.fill({0, 0, W, H}, kPanel);
-        rects_.clear();
+        rects_.clear(), details_.clear();
         int y = topPad();
         size_t i = 0;
         for (const OverlayGroup& g : groups_) {
             c.text({pad(), y + scale(8), W - pad(), y + headerH()}, tr(g.name), kFaint, draw::kMiddle);
             y += headerH();
             for (const OverlayRow& r : g.rows) {
-                const draw::Rect rr{scale(6), y, W - scale(6), y + rowH()};
+                const bool preview = hover_ == int(i) && previewing_;
+                const draw::Rect rr{scale(6), y, W - scale(6), y + r.height(rowH(), preview)};
                 const bool over = hover_ == int(i);
                 if (over) c.roundBox(rr, kRowHot, kRowHot, float(scale(6)));
                 // (a preview: the eye shows the overlay as off; a click keeps it on)
@@ -153,7 +209,12 @@ public:
                 const int es = scale(24);
                 drawEye(c, {W - pad() - es, y + (rowH() - es) / 2, W - pad(), y + (rowH() + es) / 2}, on, over);
                 rects_.push_back(rr);
-                y += rowH(), ++i;
+                details_.push_back({});
+                if (r.showsDetail(preview)) {  // the drop-down under the label
+                    details_.back() = {pad(), y + rowH() - scale(2), W - pad() - es - scale(8), y + rowH() + scale(26)};
+                    kitpaint::drawPickFace(c, details_.back(), r.detail(), false, over && details_.back().contains(mouse_));
+                }
+                y += r.height(rowH(), preview), ++i;
             }
         }
         y += scale(10);
@@ -180,6 +241,13 @@ bool OverlaysPanel::mouse(const draw::MouseEvent& e) {
     }
     const int at = rowAt(e.pt);
     if (e.kind == draw::MouseKind::Move) {
+        const bool onDetail = [&] {
+            for (const draw::Rect& d : details_)
+                if (d.contains(e.pt) != d.contains(mouse_)) return true;
+            return false;
+        }();
+        mouse_ = e.pt;
+        if (onDetail) invalidate();
         if (at != hover_) {
             hover_ = at;
             if (at >= 0 && at < int(rows_.size())) startPreview(at);
@@ -192,6 +260,10 @@ bool OverlaysPanel::mouse(const draw::MouseEvent& e) {
         if (at == int(rows_.size())) {
             endPreview();
             gCommands.run("view.overlays.off");
+        } else if (at >= 0 && size_t(at) < details_.size() && details_[size_t(at)].contains(e.pt) && rows_[size_t(at)]->detailMenu) {
+            previewing_ = false;  // (the drop-down of an overlay that is on: its menu; the overlay stays on)
+            const draw::Rect d = details_[size_t(at)];
+            sdlPopupMenu(*this, {d.left, d.bottom}, rows_[size_t(at)]->detailMenu(), tr(rows_[size_t(at)]->label));
         } else if (at >= 0) {
             if (previewing_) previewing_ = false;  // (the preview's overlay stays on)
             else rows_[size_t(at)]->run();         // (an overlay that was on: off)
@@ -218,7 +290,9 @@ void toggleOverlaysWindow() {  // (gOverlaysVisible: core/menu_model.inc)
 }
 // Each frame: the switches follow the overlays.
 void overlaysWindowFrame() {
-    if (gOverlaysVisible) gOverlays.refresh();
+    if (!gOverlaysVisible) return;
+    gOverlays.refresh();
+    gOverlaysCard.resize(gOverlays.currentSize());  // (a row's drop-down shows or goes: the card's height)
 }
 // The snapshot harness's --dialog overlays: the card alone.
 draw::View* overlaysShot(int& width, int& height) {

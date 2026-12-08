@@ -240,6 +240,7 @@ add_library(stardraft
     src/pathing.cpp
     src/pathing_regions.cpp
     src/pathing_check.cpp
+    src/pathing_nodes.cpp
     src/settings.cpp
     src/commands.cpp
     src/process.cpp)
