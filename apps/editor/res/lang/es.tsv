@@ -4073,3 +4073,54 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Mapa guardado sin nuevos disparadores dinámicos. Los últimos disparadores generados están de nuevo en el mapa.
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Los últimos disparadores generados están de nuevo en el mapa y al guardar no se compilan los bloques. Rehaz, o elimínalos en la página Disparadores clásicos.
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Mapa guardado. Sus antiguos disparadores dinámicos no están en él: un deshacer los quitó.
+Keyboard shortcuts	Atajos de teclado
+Search by name, menu or key	Buscar por nombre, menú o tecla
+Reset all…	Restablecer todo…
+Give every command its default keys (a question first)	Dar a cada comando sus teclas predeterminadas (primero se pregunta)
+Give every command its default keys?	¿Dar a cada comando sus teclas predeterminadas?
+Reset all	Restablecer todo
+Use here	Usar aquí
+Press the new key. Esc: no change.	Pulse la nueva tecla. Esc: sin cambios.
+a fixed key	una tecla fija
+also the key of	también es la tecla de
+Give the default keys	Volver a las teclas predeterminadas
+A fixed key	Una tecla fija
+Add a key	Añadir una tecla
+Change the key	Cambiar la tecla
+Remove the key	Quitar la tecla
+Press a key	Pulse una tecla
+A fixed key does not change	Una tecla fija no cambia
+Right Alt (AltGr) types characters on many keyboards. Use the left Alt key.	Alt derecha (AltGr) escribe caracteres en muchos teclados. Use la tecla Alt izquierda.
+The Control key cannot be in a shortcut. Use Command.	La tecla Control no puede estar en un atajo. Use Comando.
+This key cannot be in a shortcut	Esta tecla no puede estar en un atajo
+Pages of the tab	Páginas de la pestaña
+Create mirrored version	Crear versión reflejada
+Modes	Modos
+Tools	Herramientas
+Workspaces	Espacios de trabajo
+Pie palette (held)	Paleta circular (mantenida)
+Overview (held)	Vista general (mantenida)
+Turn and mirror	Girar y reflejar
+Move the selection	Mover la selección
+Keys of the window	Teclas de la ventana
+Keys of the system	Teclas del sistema
+No key	Sin tecla
+Your changed keys	Sus teclas cambiadas
+Options > Program options > Keyboard shortcuts	Opciones > Opciones del programa > Atajos de teclado
+Key	Tecla
+Open	Abrir
+Quick search: find the mode's units, terrains, doodads, sprites or locations	Búsqueda rápida: encuentre las unidades, terrenos, decorados, sprites o ubicaciones del modo
+Build the map of the project with euddraft	Compilar el mapa del proyecto con euddraft
+Show or hide	Mostrar u ocultar
+With nothing showing, the map is black.	Si no se muestra nada, el mapa se ve negro.
+Lock or unlock: a locked layer does not change	Bloquear o desbloquear: una capa bloqueada no cambia
+Entry: the form of the open entry	Entrada: el formulario de la entrada abierta
+Table: the entries as rows and their values as columns	Tabla: las entradas como filas y sus valores como columnas
+Form: the selected entry's values	Formulario: los valores de la entrada seleccionada
+Table: every entry of the tab, a value a column	Tabla: cada entrada de la pestaña, un valor por columna
+A project or a map	Un proyecto o un mapa
+paint terrains, with the edges corrected.	pinta terrenos, con los bordes corregidos.
+place tiles as they are, with no terrain correction.	coloca los tiles tal cual, sin corrección de terreno.
+place your custom terrain, tiles that you saved from a map.	coloca tu terreno personalizado, tiles que guardaste de un mapa.
+place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	coloca los tiles del interior de un terreno, sin bordes, en rectángulos de 2 x 1 tiles.
+Next choice	Siguiente opción

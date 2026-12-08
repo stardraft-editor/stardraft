@@ -19,6 +19,7 @@
 #include "kit_surface.inc"  // the kit's controls painted on a view, with their click areas (kitui::Surface)
 #include "views_loading.inc"  // the map's loading view: the file, a progress bar and the steps (openMap)
 #include "documents.inc"
+#include "keymap.inc"  // the menu commands' keys: the defaults, the user's changes, the fixed keys (roadmap R57)
 #include "cmbw.inc"  // Cosmonarchy BW maps: tabs with the mod's data (src/mods/cmbw.cpp)
 #include "layout.inc"
 #include "menu_model.inc"
@@ -42,7 +43,7 @@
 #include "views_modebar.inc"
 #include "views_toolstrip.inc"
 #include "views_panel_tabs.inc"
-#include "map_edit_commands.inc"  // the Map's Edit and Options commands, the player and tool keys, Close (commandMapEdit, kProgramKeys)
+#include "map_edit_commands.inc"  // the Map's Edit and Options commands, the player and tool keys, Close (commandMapEdit)
 #include "app_settings.inc"  // the menus' options in the settings file (appSettings, saveSettingsTable, loadSettingsTable)
 #include "startup.inc"
 #include "names.inc"
@@ -138,6 +139,7 @@
 #include "views_start.inc"
 #include "views_new_page.inc"
 #include "views_new_page_paint.inc"
+#include "views_shortcuts.inc"  // Program options > Keyboard shortcuts (core/keymap.inc)
 #include "views_options.inc"
 #include "views_feedback.inc"
 #include "feedback_send.inc"  // the feedback's files and sending (both programs' Send)

@@ -4073,3 +4073,54 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Карта сохранена без новых динамических триггеров. Последние созданные триггеры снова в карте.
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Последние созданные триггеры снова в карте, и сохранение не собирает блоки. Повторите действие или удалите их на странице «Классические триггеры».
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Карта сохранена. Её прежних динамических триггеров в ней нет: их убрала отмена.
+Keyboard shortcuts	Сочетания клавиш
+Search by name, menu or key	Поиск по имени, меню или клавише
+Reset all…	Сбросить всё…
+Give every command its default keys (a question first)	Вернуть всем командам клавиши по умолчанию (сначала вопрос)
+Give every command its default keys?	Вернуть всем командам клавиши по умолчанию?
+Reset all	Сбросить всё
+Use here	Использовать здесь
+Press the new key. Esc: no change.	Нажмите новую клавишу. Esc: без изменений.
+a fixed key	фиксированная клавиша
+also the key of	также клавиша команды
+Give the default keys	Вернуть клавиши по умолчанию
+A fixed key	Фиксированная клавиша
+Add a key	Добавить клавишу
+Change the key	Изменить клавишу
+Remove the key	Удалить клавишу
+Press a key	Нажмите клавишу
+A fixed key does not change	Фиксированная клавиша не меняется
+Right Alt (AltGr) types characters on many keyboards. Use the left Alt key.	Правый Alt (AltGr) на многих клавиатурах вводит символы. Используйте левый Alt.
+The Control key cannot be in a shortcut. Use Command.	Клавиша Control не может быть в сочетании. Используйте Command.
+This key cannot be in a shortcut	Эта клавиша не может быть в сочетании
+Pages of the tab	Страницы вкладки
+Create mirrored version	Создать зеркальную версию
+Modes	Режимы
+Tools	Инструменты
+Workspaces	Рабочие области
+Pie palette (held)	Круговая палитра (удерживать)
+Overview (held)	Обзор (удерживать)
+Turn and mirror	Поворот и отражение
+Move the selection	Переместить выделение
+Keys of the window	Клавиши окна
+Keys of the system	Клавиши системы
+No key	Нет клавиши
+Your changed keys	Ваши изменённые клавиши
+Options > Program options > Keyboard shortcuts	Параметры > Параметры программы > Сочетания клавиш
+Key	Клавиша
+Open	Открыть
+Quick search: find the mode's units, terrains, doodads, sprites or locations	Быстрый поиск: найти юниты, местность, декорации, спрайты или локации этого режима
+Build the map of the project with euddraft	Собрать карту проекта с помощью euddraft
+Show or hide	Показать или скрыть
+With nothing showing, the map is black.	Если ничего не показано, карта чёрная.
+Lock or unlock: a locked layer does not change	Заблокировать или разблокировать: заблокированный слой не изменяется
+Entry: the form of the open entry	Запись: форма открытой записи
+Table: the entries as rows and their values as columns	Таблица: записи в строках, их значения в столбцах
+Form: the selected entry's values	Форма: значения выбранной записи
+Table: every entry of the tab, a value a column	Таблица: все записи вкладки, по столбцу на значение
+A project or a map	Проект или карта
+paint terrains, with the edges corrected.	рисует местность с исправленными краями.
+place tiles as they are, with no terrain correction.	ставит тайлы как есть, без коррекции местности.
+place your custom terrain, tiles that you saved from a map.	ставит ваш собственный рельеф, тайлы, сохранённые из карты.
+place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	ставит тайлы внутренней части местности, без краёв, прямоугольниками 2 x 1 тайла.
+Next choice	Следующий вариант

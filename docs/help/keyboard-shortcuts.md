@@ -3,6 +3,10 @@
 The keys of StarDraft 2. On macOS, Ctrl is Command (⌘) and Alt is Option (⌥). A key with no Ctrl or Alt (a letter, a
 digit, Space) does its work only when no text field has the keyboard: in a text field it types.
 
+This page names the default keys. To change the key of a menu command, use Options > Program options > Keyboard
+shortcuts. In the program, this page then lists your changed keys first. The keys of the map (the mode and tool letters,
+the number row, the zoom, Space) and the keys of each page do not change.
+
 ## Files and tabs
 
 | Key | What it does |

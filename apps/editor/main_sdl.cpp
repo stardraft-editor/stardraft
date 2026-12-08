@@ -777,6 +777,11 @@ int main(int argc, char** argv) {
         else if (a == "--midpan") midPanArg = true;  // the middle button's pan and drag of the map as text, after the snapshot
         else if (a == "--cursors") cursorsArg = true;  // the map view's and a text field's cursors as text, after the snapshot
         else if (a == "--check") checkArgs.push_back(next());  // a check's name (checkArgs): its lines after the snapshot
+        else if (a == "--bind") {  // --bind <command id>=<keys>: the command's keys for this run ("file.save=F12"; empty: no key), as Program options > Keyboard shortcuts gives them (core/keymap.inc)
+            const std::string v = next();
+            const size_t eq = v.find('=');
+            if (eq != std::string::npos) gKeyBindArgs.push_back({v.substr(0, eq), v.substr(eq + 1)});
+        }
         else if (a == "--release") sdlSetReleaseFixture(next());  // GitHub's answer for the newest release in a file, in place of GitHub's (sdl_updates.inc)
         else if (a == "--key") inputArgs.emplace_back('k', next());  // a key (Ctrl+A, 5, Ctrl+2: Ctrl is Cmd on macOS) pressed in the window, for a snapshot
         else if (a == "--click") inputArgs.emplace_back('c', next());  // x,y[:mods]: a left click there (window pixels; mods Shift+Ctrl+Alt; tile<k>: the middle of the Tiles list's k-th slot; custom=<name>: the Custom list's row of that name; pal=<name>: that item of a palette), for a snapshot
@@ -982,6 +987,7 @@ int main(int argc, char** argv) {
         if (!gSilent || settingsArg) loadDock(), loadRecentLists(), loadUnitLimits();
         gSettingsOff = gSilent && !settingsArg;
         if (loadSettingsTable()) shellRendererGraphics(gState.quality, gState.carbot);  // the menus' options (core/app_settings.inc)
+        keymapLoad();  // the keys that the user changed (core/keymap.inc; a test: the defaults and --bind's)
         cmbwKeepSd();  // (Cosmonarchy: SD art only)
         cmbwUseFolderSetting(), cmbwUseTerrainOverrideSetting(), cmbwUsePassagesSetting();
         stardraft::rampRefitOn() = kRampBridgeTools;  // (the ramps hidden: a terrain edit leaves them as they are)
@@ -1114,7 +1120,7 @@ int main(int argc, char** argv) {
             std::string out;
             if(areaMeasureControlsCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (editedGraphicsCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
-            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "recolor" || c == "players" || c == "classicrows" || c == "protect" || c == "dynamic" || c.rfind("drawfuncs:", 0) == 0;
+            const bool afterSnapshot = c == "window" || c == "menus" || c == "keymap" || c == "shortcuts" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "recolor" || c == "players" || c == "classicrows" || c == "protect" || c == "dynamic" || c.rfind("drawfuncs:", 0) == 0;
             if(symmetryCopiesCheck(c,out)||symmetryOptionsCheck(c,out)||symmetrySourceProfilesCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (!(sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";
             {std::string mirrored;if(mirroredCopyCheck(c,mirrored))out=std::move(mirrored);}
@@ -1482,11 +1488,16 @@ int main(int argc, char** argv) {
             sdlChangelogShotLines(dialogArg, shown == &root);  // (the HTML view's layout, the release notes, the top bar's Update)
             sdlHelpShotLines(shown == &gHelpView);  // (the help window: its page, its place, its list)
             if (gOptionsView.tab() >= 0) std::printf("options tab %d: content %d px high\n", gOptionsView.tab(), gOptionsView.contentHeight());
+            if (shown == &gOptionsView && gOptionsView.shortcuts().visible()) {  // (Keyboard shortcuts: the commands that show, and the parts' places)
+                for (const std::string& l : gOptionsView.shortcuts().lines()) std::printf("shortcuts: %s\n", l.c_str());
+                if (hasCheck("shortcuts")) gOptionsView.shortcuts().printParts(gOptionsView.shortcuts().frame().left, gOptionsView.shortcuts().frame().top);
+            }
             if (hasCheck("dock")) sdlDockCheck("dock");
             if (midPanArg) sdlMidPanCheck();  // (after the picture: it moves the camera)
             if (hasCheck("window")) sdlWindowCheck(mapArg.empty() ? snapshot : mapArg);  // (no map: the picture is the file)
             if (cursorsArg) sdlCursorChecks();  // (after the picture: it changes the mode and the camera)
             if (hasCheck("menus")) sdlMenuCheck();
+            if (hasCheck("keymap")) sdlKeymapCheck();  // (core/keymap.inc: the default keys' rules)
             if (hasCheck("names")) sdlNamesCheck();  // (after the inputs: a map saved and opened again)
             if (hasCheck("dynamic")) sdlDynamicCheck();  // (after the inputs: the Dynamic triggers page, the map saved and opened again)
             if (hasCheck("dataform")) sdlDataFormCheck();  // (the last paint's parts)

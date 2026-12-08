@@ -4073,3 +4073,54 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Carte enregistrée sans nouveaux déclencheurs dynamiques. Les derniers déclencheurs générés sont de nouveau dans la carte.
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Les derniers déclencheurs générés sont de nouveau dans la carte, et l'enregistrement ne construit pas les blocs. Rétablissez, ou supprimez-les dans la page Déclencheurs classiques.
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Carte enregistrée. Ses anciens déclencheurs dynamiques n'y sont pas : une annulation les a retirés.
+Keyboard shortcuts	Raccourcis clavier
+Search by name, menu or key	Rechercher par nom, menu ou touche
+Reset all…	Tout réinitialiser…
+Give every command its default keys (a question first)	Rendre à chaque commande ses touches par défaut (une question d'abord)
+Give every command its default keys?	Rendre à chaque commande ses touches par défaut ?
+Reset all	Tout réinitialiser
+Use here	Utiliser ici
+Press the new key. Esc: no change.	Appuyez sur la nouvelle touche. Échap : aucun changement.
+a fixed key	une touche fixe
+also the key of	aussi la touche de
+Give the default keys	Revenir aux touches par défaut
+A fixed key	Une touche fixe
+Add a key	Ajouter une touche
+Change the key	Changer la touche
+Remove the key	Retirer la touche
+Press a key	Appuyez sur une touche
+A fixed key does not change	Une touche fixe ne change pas
+Right Alt (AltGr) types characters on many keyboards. Use the left Alt key.	Alt droite (AltGr) tape des caractères sur de nombreux claviers. Utilisez la touche Alt gauche.
+The Control key cannot be in a shortcut. Use Command.	La touche Contrôle ne peut pas être dans un raccourci. Utilisez Commande.
+This key cannot be in a shortcut	Cette touche ne peut pas être dans un raccourci
+Pages of the tab	Pages de l'onglet
+Create mirrored version	Créer une version en miroir
+Modes	Modes
+Tools	Outils
+Workspaces	Espaces de travail
+Pie palette (held)	Palette circulaire (maintenue)
+Overview (held)	Vue d'ensemble (maintenue)
+Turn and mirror	Tourner et refléter
+Move the selection	Déplacer la sélection
+Keys of the window	Touches de la fenêtre
+Keys of the system	Touches du système
+No key	Aucune touche
+Your changed keys	Vos touches modifiées
+Options > Program options > Keyboard shortcuts	Options > Options du programme > Raccourcis clavier
+Key	Touche
+Open	Ouvrir
+Quick search: find the mode's units, terrains, doodads, sprites or locations	Recherche rapide: trouver les unités, terrains, décors, sprites ou emplacements du mode
+Build the map of the project with euddraft	Compiler la carte du projet avec euddraft
+Show or hide	Afficher ou masquer
+With nothing showing, the map is black.	Sans rien d'affiché, la carte est noire.
+Lock or unlock: a locked layer does not change	Verrouiller ou déverrouiller: un calque verrouillé ne change pas
+Entry: the form of the open entry	Entrée : le formulaire de l'entrée ouverte
+Table: the entries as rows and their values as columns	Tableau : les entrées en lignes et leurs valeurs en colonnes
+Form: the selected entry's values	Formulaire : les valeurs de l'entrée sélectionnée
+Table: every entry of the tab, a value a column	Tableau : chaque entrée de l'onglet, une valeur par colonne
+A project or a map	Un projet ou une carte
+paint terrains, with the edges corrected.	peindre les terrains, avec bords corrigés.
+place tiles as they are, with no terrain correction.	placer les tuiles telles quelles, sans correction du terrain.
+place your custom terrain, tiles that you saved from a map.	placer votre terrain personnalisé, des tuiles que vous avez enregistrées depuis une carte.
+place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	place les tuiles de l'intérieur d'un terrain, sans bords, en rectangles de 2 x 1 tuiles.
+Next choice	Choix suivant

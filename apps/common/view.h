@@ -118,6 +118,9 @@ struct KeyEvent {
     // The key's place on the number row over the letters, for any keyboard layout (the system's scan code): 1 to 10
     // the keys 1 to 0, 11 and 12 the two keys after 0 (- and = on a US keyboard); 0 another key (the number pad's too).
     int numberRow = 0;
+    // The right Alt key is down (with mods' kAlt). On many layouts it is AltGr (Windows gives it as Ctrl and Alt): its
+    // keys type characters (Polish AltGr+L is ł), so a shortcut does not run with it. (Not on macOS: Option is Alt there.)
+    bool rightAlt = false;
 };
 // Text from the keyboard or the input method, committed.
 struct TextEvent {

@@ -28,15 +28,15 @@ int topBarHeight() { return scale(40); }
 struct TopItem {
     UiIcon icon;
     int cmd;
-    const wchar_t* tip;
+    const wchar_t* tip;  // (with the command's key after it: tipKey)
 };
 const TopItem kTopItems[] = {
-    {UiIcon::New, ID_FILE_NEW, L"New project (Ctrl+N)"},       {UiIcon::Open, ID_FILE_OPEN, L"Open (Ctrl+O)"},
-    {UiIcon::Save, ID_FILE_SAVE, L"Save (Ctrl+S)"},  // (Save as: in the File menu, Ctrl+Shift+S)
-    {UiIcon::Undo, ID_EDIT_UNDO, L"Undo (Ctrl+Z)"},          {UiIcon::Redo, ID_EDIT_REDO, L"Redo (Ctrl+Y)"},
-    {UiIcon::Cut, ID_EDIT_CUT, L"Cut (Ctrl+X)"},             {UiIcon::Copy, ID_EDIT_COPY, L"Copy (Ctrl+C)"},
-    {UiIcon::Paste, ID_EDIT_PASTE, L"Paste (Ctrl+V)"},       {UiIcon::Delete, ID_EDIT_DELETE, L"Delete (Del)"},
-    {UiIcon::Search, ID_QUICKPICK, L"Quick search: find the mode's units, terrains, doodads, sprites or locations (Q)"},
+    {UiIcon::New, ID_FILE_NEW, L"New project"},       {UiIcon::Open, ID_FILE_OPEN, L"Open"},
+    {UiIcon::Save, ID_FILE_SAVE, L"Save"},  // (Save as: in the File menu)
+    {UiIcon::Undo, ID_EDIT_UNDO, L"Undo"},          {UiIcon::Redo, ID_EDIT_REDO, L"Redo"},
+    {UiIcon::Cut, ID_EDIT_CUT, L"Cut"},             {UiIcon::Copy, ID_EDIT_COPY, L"Copy"},
+    {UiIcon::Paste, ID_EDIT_PASTE, L"Paste"},       {UiIcon::Delete, ID_EDIT_DELETE, L"Delete"},
+    {UiIcon::Search, ID_QUICKPICK, L"Quick search: find the mode's units, terrains, doodads, sprites or locations"},
     {UiIcon::Show, ID_OVERLAYS_WINDOW, L"Overlays: show the map's ground, tiles and units in colors (View > Overlays)"},
 };
 // Where the icons end: the modes' control starts there.
@@ -81,7 +81,7 @@ struct TopBarView final : stardraft::draw::View {
             }
             const TopItem& it = kTopItems[i];
             const int cmd = it.cmd;
-            kitui::iconButton(c, surface, {x, y, x + b, y + b}, it.icon, [cmd] { command(cmd); }, it.tip, kitui::Icon::Bare, cmd == ID_OVERLAYS_WINDOW && gOverlaysVisible,
+            kitui::iconButton(c, surface, {x, y, x + b, y + b}, it.icon, [cmd] { command(cmd); }, cmd == ID_OVERLAYS_WINDOW ? std::wstring(it.tip) : tipKey(it.tip, cmd), kitui::Icon::Bare, cmd == ID_OVERLAYS_WINDOW && gOverlaysVisible,
                               commandEnabled(cmd), kitui::Tone::Normal);
             if (cmd == ID_OVERLAYS_WINDOW && anyOverlayOn()) {  // a dot at the top right: an overlay is on (core/map_commands.inc)
                 const int d = scale(7), o = scale(3);

@@ -10,6 +10,9 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
   unit type, number or text, with the item and its index (from 1) in the values and in expressions such as 20 + 5 * N.
   A save puts the triggers after the map's classic triggers; Generated triggers shows them. Import a .l file for
   LangUMS code.
+- Program options > Keyboard shortcuts: change the keys of the menu commands, with a search by name, menu or key.
+  Program options > Mouse and keyboard is now Mouse.
+- Right Alt (AltGr) with a key types its character and runs no shortcut. In a text field, Ctrl+Alt keys type too.
 
 ## 0.9.4
 

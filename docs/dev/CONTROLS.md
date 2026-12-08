@@ -370,13 +370,14 @@ doodads applies to placing, paste, drag, spray and Replace with. The options are
 padding, rows 32 apart, fields 24 high, dim labels, the system scroll bar in the theme when it scrolls, and Close
 (Primary) at the bottom right.
 
-The window has nine tabs (`optionsview::kTabs`, core/views_options.inc; eight in a public build), each with its sections:
+The window has ten tabs (`optionsview::kTabs`, core/views_options.inc; nine in a public build), each with its sections:
 
 | Tab | Sections | Components |
 |---|---|---|
 | General | Start; Language and sound; Reset | Check boxes; a drop-down; a button |
 | Appearance | Appearance (theme, accent color, unit icons, Show key hints); Graphics and diagnostics | Segmented choice; color swatches (a ring on the selected one, the name as a tooltip); radio rows |
-| Mouse and keyboard | Mouse; Keyboard | Drop-downs and check boxes |
+| Mouse | Mouse | A segmented choice |
+| Keyboard shortcuts | One view that fills the tab (core/views_shortcuts.inc) | A search field and Reset all; the menu commands under their menus' names, each with its keys as chips (a fixed key dim; + adds a key, x removes one, a click records a new key: "Press a key" in the accent); a changed command has the changed dot and Reset; a line under the list says why a key is refused, or asks Use here (Primary) or Cancel for a key that another command has |
 | Map | Unit names; Map unit limit; Saving maps | Radio rows; a number field (right-aligned, the heading names the unit); check boxes |
 | Overlays | Overlay colors | Color swatches |
 | Plugins | Plugins | A list with check boxes |

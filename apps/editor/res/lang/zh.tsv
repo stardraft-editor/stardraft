@@ -4073,3 +4073,54 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	已保存地图，没有新的动态触发器。上次生成的触发器又在地图中了。
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	上次生成的触发器又在地图中了，保存时不会构建这些块。请重做，或在经典触发器页面删除它们。
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	已保存地图。其以前的动态触发器不在地图中：撤销操作移除了它们。
+Keyboard shortcuts	键盘快捷键
+Search by name, menu or key	按名称、菜单或按键搜索
+Reset all…	全部重置…
+Give every command its default keys (a question first)	为每个命令恢复默认按键（先询问）
+Give every command its default keys?	为每个命令恢复默认按键？
+Reset all	全部重置
+Use here	在此使用
+Press the new key. Esc: no change.	按下新按键。Esc：不更改。
+a fixed key	固定按键
+also the key of	也是以下命令的按键：
+Give the default keys	恢复默认按键
+A fixed key	固定按键
+Add a key	添加按键
+Change the key	更改按键
+Remove the key	移除按键
+Press a key	按下按键
+A fixed key does not change	固定按键不能更改
+Right Alt (AltGr) types characters on many keyboards. Use the left Alt key.	在许多键盘上，右 Alt（AltGr）会输入字符。请使用左 Alt 键。
+The Control key cannot be in a shortcut. Use Command.	快捷键中不能使用 Control 键。请使用 Command。
+This key cannot be in a shortcut	此按键不能用于快捷键
+Pages of the tab	标签页的页面
+Create mirrored version	创建镜像版本
+Modes	模式
+Tools	工具
+Workspaces	工作区
+Pie palette (held)	饼形调色板（按住）
+Overview (held)	概览（按住）
+Turn and mirror	旋转和镜像
+Move the selection	移动所选内容
+Keys of the window	窗口按键
+Keys of the system	系统按键
+No key	无按键
+Your changed keys	您更改的按键
+Options > Program options > Keyboard shortcuts	选项 > 程序选项 > 键盘快捷键
+Key	按键
+Open	打开
+Quick search: find the mode's units, terrains, doodads, sprites or locations	快速搜索：查找此模式中的单位、地形、装饰物、精灵或位置
+Build the map of the project with euddraft	使用 euddraft 编译项目的地图
+Show or hide	显示或隐藏
+With nothing showing, the map is black.	没有任何显示时，地图为黑色。
+Lock or unlock: a locked layer does not change	锁定或解锁: 已锁定的图层不会更改
+Entry: the form of the open entry	条目：打开的条目的表单
+Table: the entries as rows and their values as columns	表格：条目为行，其值为列
+Form: the selected entry's values	表单：所选条目的值
+Table: every entry of the tab, a value a column	表格：标签页的每个条目，每个值一列
+A project or a map	项目或地图
+paint terrains, with the edges corrected.	绘制地形，并修正边缘。
+place tiles as they are, with no terrain correction.	按原样放置图块，不修正地形。
+place your custom terrain, tiles that you saved from a map.	放置你的自定义地形，即你从地图中保存的图块。
+place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	以 2 x 1 图块的矩形放置地形内部的图块，不带边缘。
+Next choice	下一个选项

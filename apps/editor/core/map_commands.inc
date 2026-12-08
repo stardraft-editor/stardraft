@@ -27,12 +27,13 @@ void setGraphics(GraphicsQuality q, bool carbot) {
     app.dirty = true;
 }
 
-// A command with its Win32 id. Labels and shortcuts are the menu's English texts (translated where the menu is made).
-void addCommand(int nativeId, const char* id, const wchar_t* label, const char* menu, const wchar_t* shortcut, std::function<void()> run,
-                std::function<bool()> checked = {}, bool radio = false, bool accelerator = true) {
+// A command with its Win32 id. Labels are the menu's English texts (translated where the menu is made). Its keys are in
+// the keymap (core/keymap.inc), by its id.
+void addCommand(int nativeId, const char* id, const wchar_t* label, const char* menu, std::function<void()> run,
+                std::function<bool()> checked = {}, bool radio = false) {
     stardraft::Command c;
-    c.id = id, c.label = narrow(label), c.menu = menu, c.shortcut = narrow(shortcut);
-    c.run = std::move(run), c.checked = std::move(checked), c.radio = radio, c.accelerator = accelerator;
+    c.id = id, c.label = narrow(label), c.menu = menu;
+    c.run = std::move(run), c.checked = std::move(checked), c.radio = radio;
     gCommandIds[nativeId] = c.id;
     gCommands.add(std::move(c));
 }
@@ -322,69 +323,66 @@ void registerMapCommands() {
         {ID_MEASURE_AREA_BUILD, "area.buildable", L"Show buildable area"},
         {ID_MEASURE_AREA_CLEAR, "area.clear", L"Clear measured area"}};
     for (const auto& c : areaCommands)
-        addCommand(c.id, c.name, c.text, "Tools/Measure area", L"", [id=c.id] { areaMeasureCommand(id); });
+        addCommand(c.id, c.name, c.text, "Tools/Measure area", [id=c.id] { areaMeasureCommand(id); });
 
     // Mode
-    addCommand(ID_SYMMETRY_OPTIONS, "mode.symmetry.options", L"More symmetry options", "Mode/Symmetry", L"", [] { toggleSymmetryOptions(); }, [] { return gSymmetryOptionsVisible; });
-    addCommand(ID_MODE_TERRAIN, "mode.terrain", L"&Terrain", "Mode", L"T", [] { setMode(Mode::Terrain); });
-    addCommand(ID_MODE_UNITS, "mode.units", L"&Units", "Mode", L"U", [] { setMode(Mode::Units); });
-    addCommand(ID_MODE_DOODADS, "mode.doodads", L"&Doodads", "Mode", L"D", [] { setMode(Mode::Doodads); });
-    addCommand(ID_MODE_SPRITES, "mode.sprites", L"&Sprites", "Mode", L"S", [] { setMode(Mode::Sprites); });
-    addCommand(ID_MODE_LOCATIONS, "mode.locations", L"&Locations", "Mode", L"L", [] { setMode(Mode::Locations); });
-    addCommand(ID_MODE_LAYERS, "mode.layers", L"&Map layers", "Mode", L"Y", [] { setMode(Mode::Layers); });
-    addCommand(ID_LAYER_CMD, "layer.new", L"&New layer", "Mode/Layer", L"Ctrl+Alt+N", [] { mapLayersNew(); });
-    addCommand(ID_LAYER_CMD + 1, "layer.hide", L"&Hide or show", "Mode/Layer", L"Ctrl+Alt+H", [] { mapLayersCurrentHide(); });
-    addCommand(ID_LAYER_CMD + 2, "layer.lock", L"&Lock or unlock", "Mode/Layer", L"Ctrl+Alt+L", [] { mapLayersCurrentLock(); });
-    addCommand(ID_LAYER_CMD + 3, "layer.merge", L"&Merge down", "Mode/Layer", L"Ctrl+Alt+E", [] { mapLayersCurrentMergeDown(); });
-    addCommand(ID_LAYER_CMD + 9, "layer.duplicatelinked", L"Duplicate &linked", "Mode/Layer", L"Ctrl+Alt+D", [] { mapLayersCurrentDuplicateLinked(); });
-    addCommand(ID_LAYER_CMD + 8, "layer.selectall", L"&Select all layers", "Mode/Layer", L"Ctrl+Alt+A", [] { mapLayersSelectAll(); });
-    addCommand(ID_LAYER_CMD + 4, "layer.up", L"The layer &above", "Mode/Layer", L"Alt+PgUp", [] { mapLayersSelectStep(1); });
-    addCommand(ID_LAYER_CMD + 5, "layer.down", L"The layer &below", "Mode/Layer", L"Alt+PgDn", [] { mapLayersSelectStep(-1); });
-    addCommand(ID_LAYER_CMD + 6, "layer.moveup", L"Move &up", "Mode/Layer", L"Alt+Shift+PgUp", [] { mapLayersMoveStep(1); });
-    addCommand(ID_LAYER_CMD + 7, "layer.movedown", L"Move &down", "Mode/Layer", L"Alt+Shift+PgDn", [] { mapLayersMoveStep(-1); });
-    // Mode > Terrain tools: the Terrain tool strip's choices, each with its key (Terrain mode first), and the next one
-    // (Ctrl+Alt+T: kProgramKeys runs it, as before)
+    addCommand(ID_SYMMETRY_OPTIONS, "mode.symmetry.options", L"More symmetry options", "Mode/Symmetry", [] { toggleSymmetryOptions(); }, [] { return gSymmetryOptionsVisible; });
+    addCommand(ID_MODE_TERRAIN, "mode.terrain", L"&Terrain", "Mode", [] { setMode(Mode::Terrain); });
+    addCommand(ID_MODE_UNITS, "mode.units", L"&Units", "Mode", [] { setMode(Mode::Units); });
+    addCommand(ID_MODE_DOODADS, "mode.doodads", L"&Doodads", "Mode", [] { setMode(Mode::Doodads); });
+    addCommand(ID_MODE_SPRITES, "mode.sprites", L"&Sprites", "Mode", [] { setMode(Mode::Sprites); });
+    addCommand(ID_MODE_LOCATIONS, "mode.locations", L"&Locations", "Mode", [] { setMode(Mode::Locations); });
+    addCommand(ID_MODE_LAYERS, "mode.layers", L"&Map layers", "Mode", [] { setMode(Mode::Layers); });
+    addCommand(ID_LAYER_CMD, "layer.new", L"&New layer", "Mode/Layer", [] { mapLayersNew(); });
+    addCommand(ID_LAYER_CMD + 1, "layer.hide", L"&Hide or show", "Mode/Layer", [] { mapLayersCurrentHide(); });
+    addCommand(ID_LAYER_CMD + 2, "layer.lock", L"&Lock or unlock", "Mode/Layer", [] { mapLayersCurrentLock(); });
+    addCommand(ID_LAYER_CMD + 3, "layer.merge", L"&Merge down", "Mode/Layer", [] { mapLayersCurrentMergeDown(); });
+    addCommand(ID_LAYER_CMD + 9, "layer.duplicatelinked", L"Duplicate &linked", "Mode/Layer", [] { mapLayersCurrentDuplicateLinked(); });
+    addCommand(ID_LAYER_CMD + 8, "layer.selectall", L"&Select all layers", "Mode/Layer", [] { mapLayersSelectAll(); });
+    addCommand(ID_LAYER_CMD + 4, "layer.up", L"The layer &above", "Mode/Layer", [] { mapLayersSelectStep(1); });
+    addCommand(ID_LAYER_CMD + 5, "layer.down", L"The layer &below", "Mode/Layer", [] { mapLayersSelectStep(-1); });
+    addCommand(ID_LAYER_CMD + 6, "layer.moveup", L"Move &up", "Mode/Layer", [] { mapLayersMoveStep(1); });
+    addCommand(ID_LAYER_CMD + 7, "layer.movedown", L"Move &down", "Mode/Layer", [] { mapLayersMoveStep(-1); });
+    // Mode > Terrain tools: the Terrain tool strip's choices (Terrain mode first), and the next one
     static const struct {
         const char* id;
-        const wchar_t *label, *key;
-    } kKinds[kTerrainKinds] = {{"mode.terrain.isometric", L"&Isometric", L"Ctrl+Alt+1"},
-                               {"mode.terrain.rectangle", L"&Rectangle", L"Ctrl+Alt+2"},
-                               {"mode.terrain.tile", L"&Tile", L"Ctrl+Alt+3"},
-                               {"mode.terrain.custom", L"&Custom", L"Ctrl+Alt+4"}};
+        const wchar_t* label;
+    } kKinds[kTerrainKinds] = {{"mode.terrain.isometric", L"&Isometric"}, {"mode.terrain.rectangle", L"&Rectangle"},
+                               {"mode.terrain.tile", L"&Tile"}, {"mode.terrain.custom", L"&Custom"}};
     for (int i = 0; i < kTerrainKinds; ++i)
-        addCommand(ID_TERRAIN_KIND + i, kKinds[i].id, kKinds[i].label, "Mode/Terrain tools", kKinds[i].key, [i] {
+        addCommand(ID_TERRAIN_KIND + i, kKinds[i].id, kKinds[i].label, "Mode/Terrain tools", [i] {
                 if (gWorkspace != Workspace::Map || !shellState().ed) return;
                 if (shellState().mode != Mode::Terrain) setMode(Mode::Terrain);
                 setTerrainKind(kTerrainKindOrder[i]);
             }, [i] { return shellState().mode == Mode::Terrain && terrainKind() == kTerrainKindOrder[i]; }, true);
-    addCommand(ID_TERRAIN_KIND_NEXT, "mode.terrain.next", L"&Next", "Mode/Terrain tools", L"Ctrl+Alt+T", [] {
+    addCommand(ID_TERRAIN_KIND_NEXT, "mode.terrain.next", L"&Next", "Mode/Terrain tools", [] {
             if (gWorkspace == Workspace::Map && shellState().ed && shellState().mode == Mode::Terrain) setTerrainKind(nextTerrainKind(terrainKind()));
-        }, {}, false, false);
+        });
     // View: the graphics (one of four)
-    addCommand(ID_CREATE_MIRRORED, "edit.terrain.mirrored", L"Create mirrored version", "Edit/Terrain", L"Ctrl+Shift+M",
+    addCommand(ID_CREATE_MIRRORED, "edit.terrain.mirrored", L"Create mirrored version", "Edit/Terrain",
                [] { commandMapEdit(appState(), ID_CREATE_MIRRORED); });
-    addCommand(ID_VIEW_HD2, "view.hd2", L"&High definition (2x, default)", "View", L"", [] { setGraphics(GraphicsQuality::HD2, false); },
+    addCommand(ID_VIEW_HD2, "view.hd2", L"&High definition (2x, default)", "View", [] { setGraphics(GraphicsQuality::HD2, false); },
                [] { return !shellState().carbot && shellState().quality == GraphicsQuality::HD2; }, true);
-    addCommand(ID_VIEW_HD, "view.hd", L"High definition (&4x)", "View", L"", [] { setGraphics(GraphicsQuality::HD, false); },
+    addCommand(ID_VIEW_HD, "view.hd", L"High definition (&4x)", "View", [] { setGraphics(GraphicsQuality::HD, false); },
                [] { return !shellState().carbot && shellState().quality == GraphicsQuality::HD; }, true);
-    addCommand(ID_VIEW_SD, "view.sd", L"&Standard definition", "View", L"", [] { setGraphics(GraphicsQuality::SD, false); },
+    addCommand(ID_VIEW_SD, "view.sd", L"&Standard definition", "View", [] { setGraphics(GraphicsQuality::SD, false); },
                [] { return !shellState().carbot && shellState().quality == GraphicsQuality::SD; }, true);
     // A graphics mode like the others: the Cartooned skin, at full (4x) resolution.
-    addCommand(ID_VIEW_CARBOT, "view.carbot", L"&Carbot (cartooned)", "View", L"", [] { setGraphics(GraphicsQuality::HD, true); }, [] { return shellState().carbot; },
+    addCommand(ID_VIEW_CARBOT, "view.carbot", L"&Carbot (cartooned)", "View", [] { setGraphics(GraphicsQuality::HD, true); }, [] { return shellState().carbot; },
                true);
     // View: what shows
-    addCommand(ID_VIEW_LOCATIONS, "view.locations", L"Show &locations in all modes", "View", L"", [] {
+    addCommand(ID_VIEW_LOCATIONS, "view.locations", L"Show &locations in all modes", "View", [] {
         extern int gLayerShows;
         shellState().showLocations = !shellState().showLocations;
         if (shellState().showLocations) ++gLayerShows;
     },
                [] { return shellState().showLocations; });
-    addCommand(ID_VIEW_STARS, "view.stars", L"S&tars in space", "View", L"", [] { gShowStars = !gShowStars, shellState().dirty = true; },
+    addCommand(ID_VIEW_STARS, "view.stars", L"S&tars in space", "View", [] { gShowStars = !gShowStars, shellState().dirty = true; },
                [] { return gShowStars; });
-    addCommand(ID_VIEW_GRID, "view.grid", L"Show &grid", "View", L"G", [] { shellState().showGrid = !shellState().showGrid, shellState().dirty = true; }, [] { return shellState().showGrid; });
+    addCommand(ID_VIEW_GRID, "view.grid", L"Show &grid", "View", [] { shellState().showGrid = !shellState().showGrid, shellState().dirty = true; }, [] { return shellState().showGrid; });
     // View > Overlays > Unit vision and ranges: the ranges of the selected units in the Units mode, each kind on or off, or
     // all of them.
-    addCommand(ID_VIEW_RANGES, "view.ranges", L"&All ranges", "View/Unit vision and ranges/All", L"", [] {
+    addCommand(ID_VIEW_RANGES, "view.ranges", L"&All ranges", "View/Unit vision and ranges/All", [] {
         gRangeKinds = gRangeKinds == kRangeAll ? 0 : kRangeAll;
         setMessage(gRangeKinds ? L"Ranges of the selected units: sight (yellow), target acquisition (orange), ground weapon (red), air weapon (blue), detection (green), psi field (purple)"
                                : L"Hid the ranges");
@@ -394,39 +392,39 @@ void registerMapCommands() {
     static const char* const kRangeCommands[] = {"view.ranges.sight", "view.ranges.acquisition", "view.ranges.ground", "view.ranges.air",
                                                  "view.ranges.detection", "view.ranges.psi"};
     for (int k = 0; k < kRangeKindCount; ++k)
-        addCommand(ID_VIEW_RANGEKIND + k, kRangeCommands[k], kRangeKinds[k].menu, "View/Unit vision and ranges", L"", [k] {
+        addCommand(ID_VIEW_RANGEKIND + k, kRangeCommands[k], kRangeKinds[k].menu, "View/Unit vision and ranges", [k] {
             gRangeKinds ^= 1 << k;
             setMessage(std::wstring(L"Range of the selected units: ") + kRangeKinds[k].named + (rangeShown(k) ? L" shows" : L" is hidden"));
             shellMenusChanged();
             shellState().dirty = true;
         }, [k] { return rangeShown(k); });
-    addCommand(ID_VIEW_MINIMAP, "view.minimap", L"Show &minimap", "View", L"", [] {
+    addCommand(ID_VIEW_MINIMAP, "view.minimap", L"Show &minimap", "View", [] {
         gDock.minimapHidden = !gDock.minimapHidden;
         saveDock(), shellRelayout(), shellMenusChanged();
         setMessage(gDock.minimapHidden ? L"The minimap is hidden (View > Show minimap shows it again)" : L"The minimap shows");
     }, [] { return !gDock.minimapHidden; });
     // View > Edited graphics (an EUD project): the units with the project's .dat edits (core/map_scene.inc).
-    addCommand(ID_VIEW_EDITED_GRAPHICS, "view.editedGraphics", L"&Edited graphics", "View/Edited graphics", L"", [] { editedGraphicsToggle(); },
+    addCommand(ID_VIEW_EDITED_GRAPHICS, "view.editedGraphics", L"&Edited graphics", "View/Edited graphics", [] { editedGraphicsToggle(); },
                [] { return editedGraphicsOn(); });
-    addCommand(ID_VIEW_MAPONLY, "view.mapOnly", L"Map &only", "View", L"F11", [] {
+    addCommand(ID_VIEW_MAPONLY, "view.mapOnly", L"Map &only", "View", [] {
         gMapOnly = !gMapOnly;
         shellRelayout(), shellMenusChanged();
     }, [] { return gMapOnly; });
-    addCommand(ID_VIEW_UNITLIST, "view.unitsList", L"&Units list", "View", L"", [] { showUnitsList(); });
+    addCommand(ID_VIEW_UNITLIST, "view.unitsList", L"&Units list", "View", [] { showUnitsList(); });
     for (const Mode m : kModeOrder)  // View > Floating palettes: an item for each mode's palette
-        addCommand(ID_VIEW_FLOATPAL + int(m), kFloatPalNames[int(m)].command, kFloatPalNames[int(m)].menu, "View/Floating palettes", L"",
+        addCommand(ID_VIEW_FLOATPAL + int(m), kFloatPalNames[int(m)].command, kFloatPalNames[int(m)].menu, "View/Floating palettes",
                    [m] { shellFloatPalette(m, !paletteFloats(m)); }, [m] { return paletteFloats(m); });
-    addCommand(ID_LAYER, "view.layer.terrain", L"&Terrain", "View/Layers", L"", [] { toggleLayer(0); }, [] { return gLayers.terrain; });
-    addCommand(ID_LAYER + 1, "view.layer.doodads", L"&Doodads", "View/Layers", L"", [] { toggleLayer(1); }, [] { return gLayers.doodads; });
-    addCommand(ID_LAYER + 2, "view.layer.sprites", L"&Sprites", "View/Layers", L"", [] { toggleLayer(2); }, [] { return gLayers.sprites; });
-    addCommand(ID_LAYER + 3, "view.layer.units", L"&Units", "View/Layers", L"", [] { toggleLayer(3); }, [] { return gLayers.units; });
-    addCommand(ID_LAYER_REVEALERS, "view.layer.revealers", L"Map &revealers", "View/Layers", L"", [] { toggleRevealers(); }, [] { return gLayers.revealers; });
-    addCommand(ID_LAYER_CREEP, "view.layer.creep", L"&Creep", "View/Layers", L"", [] { toggleCreep(); }, [] { return gLayers.creep; });
-    addCommand(ID_LAYER_PROTECTED, "view.layer.protected", L"&Protected terrain", "View/Layers", L"", [] { toggleProtectedLayer(); },
+    addCommand(ID_LAYER, "view.layer.terrain", L"&Terrain", "View/Layers", [] { toggleLayer(0); }, [] { return gLayers.terrain; });
+    addCommand(ID_LAYER + 1, "view.layer.doodads", L"&Doodads", "View/Layers", [] { toggleLayer(1); }, [] { return gLayers.doodads; });
+    addCommand(ID_LAYER + 2, "view.layer.sprites", L"&Sprites", "View/Layers", [] { toggleLayer(2); }, [] { return gLayers.sprites; });
+    addCommand(ID_LAYER + 3, "view.layer.units", L"&Units", "View/Layers", [] { toggleLayer(3); }, [] { return gLayers.units; });
+    addCommand(ID_LAYER_REVEALERS, "view.layer.revealers", L"Map &revealers", "View/Layers", [] { toggleRevealers(); }, [] { return gLayers.revealers; });
+    addCommand(ID_LAYER_CREEP, "view.layer.creep", L"&Creep", "View/Layers", [] { toggleCreep(); }, [] { return gLayers.creep; });
+    addCommand(ID_LAYER_PROTECTED, "view.layer.protected", L"&Protected terrain", "View/Layers", [] { toggleProtectedLayer(); },
                [] { return gLayers.protectedTerrain; });
     // View > Overlays > Pathing: the regions or the connected areas (one of them; the one that shows, clicked again: off).
-    addCommand(ID_LAYER + 4, "view.layer.pathing", L"&Pathing", "View/Pathing (toggle)", L"", [] { pathingLayerToggle(); }, [] { return pathingLayerOn(); });
-    addCommand(ID_LAYER + 5, "view.pathing.regions", L"&Regions", "View/Pathing", L"", [] {
+    addCommand(ID_LAYER + 4, "view.layer.pathing", L"&Pathing", "View/Pathing (toggle)", [] { pathingLayerToggle(); }, [] { return pathingLayerOn(); });
+    addCommand(ID_LAYER + 5, "view.pathing.regions", L"&Regions", "View/Pathing", [] {
         if (pathingLayerOn() && !pathingLayerAreas()) pathingLayerToggle();
         else pathingLayerMode(false);
     }, [] { return pathingLayerOn() && !pathingLayerAreas(); });
@@ -441,35 +439,35 @@ void registerMapCommands() {
         // View > Overlays > Terrain flags: one of the five views (the one that shows, clicked again: off).
         for (int k = 0; k < 5; ++k) {
             const auto v = TerrainFlagsView(flags[k].view);
-            addCommand(ID_TERRAIN_FLAGS + k, flags[k].id, flags[k].label, "View/Terrain flags", L"", [v] { terrainFlagsSet(v); },
+            addCommand(ID_TERRAIN_FLAGS + k, flags[k].id, flags[k].label, "View/Terrain flags", [v] { terrainFlagsSet(v); },
                        [v] { return terrainFlagsView() == v; });
         }
-        addCommand(ID_TERRAIN_FLAGS_CREEP, "view.flags.creep", L"&Creep ground", "View/Terrain flags", L"", [] { terrainFlagsSet(TerrainFlagsView(6)); },
+        addCommand(ID_TERRAIN_FLAGS_CREEP, "view.flags.creep", L"&Creep ground", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(6)); },
                    [] { return terrainFlagsView() == TerrainFlagsView(6); });
-        addCommand(ID_TERRAIN_FLAGS_COVER, "view.flags.cover", L"Ground that provides c&over", "View/Terrain flags", L"", [] { terrainFlagsSet(TerrainFlagsView(7)); },
+        addCommand(ID_TERRAIN_FLAGS_COVER, "view.flags.cover", L"Ground that provides c&over", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(7)); },
                    [] { return terrainFlagsView() == TerrainFlagsView(7); });
-        addCommand(ID_TERRAIN_FLAGS_DOODADS, "view.flags.doodads", L"&Doodad tiles", "View/Terrain flags", L"", [] { terrainFlagsSet(TerrainFlagsView(8)); },
+        addCommand(ID_TERRAIN_FLAGS_DOODADS, "view.flags.doodads", L"&Doodad tiles", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(8)); },
                    [] { return terrainFlagsView() == TerrainFlagsView(8); });
     }
     // View > Overlays > Overlays window: all the overlays in a window that stays open (sdl_overlays_panel.inc).
-    addCommand(ID_OVERLAYS_WINDOW, "view.overlays.window", L"Show overlay &options", "View/Overlays window", L"", [] { toggleOverlaysWindow(); },
+    addCommand(ID_OVERLAYS_WINDOW, "view.overlays.window", L"Show overlay &options", "View/Overlays window", [] { toggleOverlaysWindow(); },
                [] { return gOverlaysVisible; });
-    addCommand(ID_FOG, "view.fog", L"&Fog of war of the selected player", "View/Fog", L"Ctrl+F", [] { fogToggle(); }, [] { return gShowFog; });
-    addCommand(ID_LAYER + 6, "view.pathing.areas", L"Connected &areas", "View/Pathing", L"", [] {
+    addCommand(ID_FOG, "view.fog", L"&Fog of war of the selected player", "View/Fog", [] { fogToggle(); }, [] { return gShowFog; });
+    addCommand(ID_LAYER + 6, "view.pathing.areas", L"Connected &areas", "View/Pathing", [] {
         if (pathingLayerOn() && pathingLayerAreas()) pathingLayerToggle();
         else pathingLayerMode(true);
     }, [] { return pathingLayerOn() && pathingLayerAreas(); });
     // View > Overlays > Pathing > Pathing problems: the pathing nodes where a unit's box does not fit (on or off, with
     // the regions or the connected areas or alone).
-    addCommand(ID_PATHING_PROBLEMS, "view.pathing.problems", L"Pathing &problems", "View/Pathing", L"", [] { pathingProblemsToggle(); },
+    addCommand(ID_PATHING_PROBLEMS, "view.pathing.problems", L"Pathing &problems", "View/Pathing", [] { pathingProblemsToggle(); },
                [] { return pathingProblemsOn(); });
     // View > Overlays > Turn off all overlays: the town areas, the fog of war, the pathing (and its problems), the terrain flags
     // and the ranges.
-    addCommand(ID_RESOURCE_ZONES, "view.resourceDepot", L"Invalid resource &depot", "View/Resource distance", L"", [] { resourceZonesToggle(0); }, [] { return gResourceZones[0]; });
-    addCommand(ID_RESOURCE_ZONES + 1, "view.resourceNode", L"Invalid resource &node", "View/Resource distance", L"", [] { resourceZonesToggle(1); }, [] { return gResourceZones[1]; });
-    addCommand(ID_VIEW_PSI_POWER, "view.psiPower", L"P&si power", "View/Psi power", L"", [] { psiPowerToggle(); }, [] { return gPsiPower; });
-    addCommand(ID_VIEW_HITBOXES, "view.hitboxes", L"Unit &collision boxes", "View/Psi power", L"", [] { unitHitboxesToggle(); }, [] { return gUnitHitboxes; });
-    addCommand(ID_OVERLAYS_OFF, "view.overlays.off", L"Turn &off all overlays", "View/Overlays off", L"", [] {
+    addCommand(ID_RESOURCE_ZONES, "view.resourceDepot", L"Invalid resource &depot", "View/Resource distance", [] { resourceZonesToggle(0); }, [] { return gResourceZones[0]; });
+    addCommand(ID_RESOURCE_ZONES + 1, "view.resourceNode", L"Invalid resource &node", "View/Resource distance", [] { resourceZonesToggle(1); }, [] { return gResourceZones[1]; });
+    addCommand(ID_VIEW_PSI_POWER, "view.psiPower", L"P&si power", "View/Psi power", [] { psiPowerToggle(); }, [] { return gPsiPower; });
+    addCommand(ID_VIEW_HITBOXES, "view.hitboxes", L"Unit &collision boxes", "View/Psi power", [] { unitHitboxesToggle(); }, [] { return gUnitHitboxes; });
+    addCommand(ID_OVERLAYS_OFF, "view.overlays.off", L"Turn &off all overlays", "View/Overlays off", [] {
         if (gPath.towns) pathOverlayToggle(ID_VIEW_TOWNS);
         if (gShowFog) fogToggle();
         for (int k = 0; k < 2; ++k)
@@ -492,31 +490,31 @@ void registerMapCommands() {
         } levels[] = {{"edit.decorate.few", L"A &few doodads", 9}, {"edit.decorate.some", L"&Some doodads", 6}, {"edit.decorate.many", L"&Many doodads", 3}};
         for (int k = 0; k < 3; ++k) {
             const int spacing = levels[k].spacing;
-            addCommand(ID_DECORATE + k, levels[k].id, levels[k].label, "Edit/Decorate", L"", [spacing] { decorateTerrain(spacing); });
+            addCommand(ID_DECORATE + k, levels[k].id, levels[k].label, "Edit/Decorate", [spacing] { decorateTerrain(spacing); });
         }
     }
-    addCommand(ID_REVEAL_PLACE, "edit.revealers.place", L"Place &map revealers\x2026", "Edit/Tools", L"", [] { placeMapRevealersCommand(); });
+    addCommand(ID_REVEAL_PLACE, "edit.revealers.place", L"Place &map revealers\x2026", "Edit/Tools", [] { placeMapRevealersCommand(); });
 #ifdef STARDRAFT_SIMULATION  // (experimental: sdl_simulation.inc)
-    addCommand(ID_SIM_MINING, "edit.simulate.mining", L"Simulate melee &mining (experimental)", "Edit/Tools", L"Ctrl+Alt+M", [] { simulateMiningCommand(); });
-    addCommand(ID_SIM_RUSH, "edit.simulate.rush", L"Simulate r&ush distance (experimental)", "Edit/Tools", L"Ctrl+Alt+R", [] { simulateRushCommand(); });
-    addCommand(ID_SIM_RUSHPOINTS, "edit.simulate.rushpoints", L"Simulate rush distance between &two points\x2026 (experimental)", "", L"",
+    addCommand(ID_SIM_MINING, "edit.simulate.mining", L"Simulate melee &mining (experimental)", "Edit/Tools", [] { simulateMiningCommand(); });
+    addCommand(ID_SIM_RUSH, "edit.simulate.rush", L"Simulate r&ush distance (experimental)", "Edit/Tools", [] { simulateRushCommand(); });
+    addCommand(ID_SIM_RUSHPOINTS, "edit.simulate.rushpoints", L"Simulate rush distance between &two points\x2026 (experimental)", "",
                [] { simulateRushPointsCommand(); });
     // The bar's commands (Tools > Simulation; no key of their own in the map: the bar's keys are Space and Esc)
-    const std::tuple<int, const char*, const wchar_t*, const wchar_t*> bar[] = {
-        {ID_SIM_PLAY, "sim.play", L"&Play or pause", L""}, {ID_SIM_RESTART, "sim.restart", L"&Restart", L""},
-        {ID_SIM_SKIP, "sim.skip", L"S&kip to the end", L""}, {ID_SIM_SLOWER, "sim.slower", L"S&lower", L""},
-        {ID_SIM_FASTER, "sim.faster", L"&Faster", L""}, {ID_SIM_SETTINGS, "sim.settings", L"Simulation &settings", L""},
-        {ID_SIM_CLOSE, "sim.close", L"&Close the simulation", L""}};
-    for (const auto& [native, id, label, key] : bar) addCommand(native, id, label, "Edit/Simulation", key, [n = native] { simCommand(n); });
-    addCommand(ID_SIM_COMBAT, "edit.simulate.combat", L"Simulate com&bat of the selected units (experimental)", "Edit/Tools", L"Ctrl+Alt+C", [] { simulateCombatCommand(); });
+    const std::tuple<int, const char*, const wchar_t*> bar[] = {
+        {ID_SIM_PLAY, "sim.play", L"&Play or pause"}, {ID_SIM_RESTART, "sim.restart", L"&Restart"},
+        {ID_SIM_SKIP, "sim.skip", L"S&kip to the end"}, {ID_SIM_SLOWER, "sim.slower", L"S&lower"},
+        {ID_SIM_FASTER, "sim.faster", L"&Faster"}, {ID_SIM_SETTINGS, "sim.settings", L"Simulation &settings"},
+        {ID_SIM_CLOSE, "sim.close", L"&Close the simulation"}};
+    for (const auto& [native, id, label] : bar) addCommand(native, id, label, "Edit/Simulation", [n = native] { simCommand(n); });
+    addCommand(ID_SIM_COMBAT, "edit.simulate.combat", L"Simulate com&bat of the selected units (experimental)", "Edit/Tools", [] { simulateCombatCommand(); });
 #endif
-    addCommand(ID_EDIT_RESIZEMAP, "edit.resizeMap", L"Resi&ze map", "Edit/Tools", L"Ctrl+Shift+R", [] {
+    addCommand(ID_EDIT_RESIZEMAP, "edit.resizeMap", L"Resi&ze map", "Edit/Tools", [] {
         void mapResizeStart();  // (core/map_resize_mode.inc)
         if (!shellState().ed || !shellState().ed->isOpen()) return;
         if (gWorkspace != Workspace::Map) setWorkspace(Workspace::Map);
         mapResizeStart();
     });
-    addCommand(ID_EDIT_SNAPGRID, "edit.snapToGrid", L"&Snap to the grid", "Edit/Tools", L"", [] {
+    addCommand(ID_EDIT_SNAPGRID, "edit.snapToGrid", L"&Snap to the grid", "Edit/Tools", [] {
         AppState& app = shellState();
         if (!canSnapToGrid(app)) return;
         Editor& ed = *app.ed;
@@ -552,7 +550,7 @@ void registerMapCommands() {
             {"edit.arrange.row", L"Arrange in a ro&w"},   {"edit.arrange.column", L"Arrange in a colum&n"},
             {"edit.arrange.grid", L"Arrange in a &grid"}, {"edit.arrange.circle", L"Arrange in a c&ircle"}};
         for (int k = 0; k < 12; ++k)
-            addCommand(ID_EDIT_ARRANGE + k, arrange[k].id, arrange[k].label, "Edit/Arrange", L"", [k] {
+            addCommand(ID_EDIT_ARRANGE + k, arrange[k].id, arrange[k].label, "Edit/Arrange", [k] {
                 AppState& app = shellState();
                 if (!canArrange(app)) return;
                 const bool spread = k == int(Arrange::SpreadH) || k == int(Arrange::SpreadV);
@@ -563,51 +561,51 @@ void registerMapCommands() {
                 app.dirty = true;
             });
     }
-    addCommand(ID_REVEAL_REMOVE, "edit.revealers.removeAll", L"&Remove all map revealers", "Edit/Tools", L"", [] { removeMapRevealersCommand(); });
-    addCommand(ID_CMBW_REPAIRISOM, "edit.cmbw.repairIsom", L"Try to repair the &ISOM", "Cosmonarchy", L"", [] { cmbwRepairIsomCommand(); });
-    addCommand(ID_CMBW_CHECKCOMMENTS, "scen.cmbw.checkComments", L"&Check the CRIG commands", "Cosmonarchy", L"", [] { cmbwCheckCommentsCommand(); });
-    addCommand(ID_CMBW_TERRAINMAPPER, "tools.cmbw.terrainMapper", L"&Mod terrain mapper\x2026", "Cosmonarchy", L"", [] { terrainMapperShow(); });
+    addCommand(ID_REVEAL_REMOVE, "edit.revealers.removeAll", L"&Remove all map revealers", "Edit/Tools", [] { removeMapRevealersCommand(); });
+    addCommand(ID_CMBW_REPAIRISOM, "edit.cmbw.repairIsom", L"Try to repair the &ISOM", "Cosmonarchy", [] { cmbwRepairIsomCommand(); });
+    addCommand(ID_CMBW_CHECKCOMMENTS, "scen.cmbw.checkComments", L"&Check the CRIG commands", "Cosmonarchy", [] { cmbwCheckCommentsCommand(); });
+    addCommand(ID_CMBW_TERRAINMAPPER, "tools.cmbw.terrainMapper", L"&Mod terrain mapper\x2026", "Cosmonarchy", [] { terrainMapperShow(); });
     void cmbwReopenActive(bool cmbw);  // (core/cmbw.inc: File > Reopen as > Cosmonarchy map, or Classic map)
     void openNewPageSdl(int kind);  // (sdl_new_page.inc: 2, the New page of a Cosmonarchy map)
-    addCommand(ID_CMBW_NEW, "file.cmbw.new", L"New &Cosmonarchy map", "File", L"", [] { openNewPageSdl(2); });
-    addCommand(ID_FILE_NEWCLASSIC, "file.newClassic", L"New classic ma&p", "File", L"", [] { openNewPageSdl(0); });
-    addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy map", "File", L"", [] { cmbwReopenActive(true); });
-    addCommand(ID_CMBW_OPEN_CLASSIC, "file.cmbw.reopenClassic", L"Reopen as classic map", "File", L"", [] { cmbwReopenActive(false); });
-    addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", L"", [] { recolorShow(); });
-    if (kRampBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", L"", [] { passagesShow(); });
-    addCommand(ID_SCEN_PATHCHECK, "scen.checkPathing", L"Check &pathing (nooks and crannies)", "Scenario", L"", [] { pathingCheckCommand(); });
+    addCommand(ID_CMBW_NEW, "file.cmbw.new", L"New &Cosmonarchy map", "File", [] { openNewPageSdl(2); });
+    addCommand(ID_FILE_NEWCLASSIC, "file.newClassic", L"New classic ma&p", "File", [] { openNewPageSdl(0); });
+    addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy map", "File", [] { cmbwReopenActive(true); });
+    addCommand(ID_CMBW_OPEN_CLASSIC, "file.cmbw.reopenClassic", L"Reopen as classic map", "File", [] { cmbwReopenActive(false); });
+    addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", [] { recolorShow(); });
+    if (kRampBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", [] { passagesShow(); });
+    addCommand(ID_SCEN_PATHCHECK, "scen.checkPathing", L"Check &pathing (nooks and crannies)", "Scenario", [] { pathingCheckCommand(); });
     // View: the camera. Ctrl with + or - (the layout's keys), and the number pad's + and -, are the map view's own keys:
     // the number row's - is player 11 (sdl_main_view.inc).
-    addCommand(ID_VIEW_ZOOMIN, "view.zoomIn", L"Zoom &in", "View", L"Ctrl++", [] {
+    addCommand(ID_VIEW_ZOOMIN, "view.zoomIn", L"Zoom &in", "View", [] {
         int w, h;
         viewSize(w, h);
         mapZoomGlideTo(shellState(), w / 2.0f, h / 2.0f, 1.25f, 16.0f);
-    }, {}, false, false);
-    addCommand(ID_VIEW_ZOOMOUT, "view.zoomOut", L"Zoom &out", "View", L"Ctrl+-", [] {
+    });
+    addCommand(ID_VIEW_ZOOMOUT, "view.zoomOut", L"Zoom &out", "View", [] {
         int w, h;
         viewSize(w, h);
         mapZoomGlideTo(shellState(), w / 2.0f, h / 2.0f, 0.8f, 16.0f);
-    }, {}, false, false);
-    addCommand(ID_VIEW_ZOOM100, "view.actualSize", L"&Actual size", "View", L"Ctrl+0", [] {
+    });
+    addCommand(ID_VIEW_ZOOM100, "view.actualSize", L"&Actual size", "View", [] {
         if (gWorkspace == Workspace::Triggers) return trigZoomReset();  // the trigger pane back to its normal size
         AppState& app = shellState();
         int w, h;
         viewSize(w, h);
         if (app.zoom > 0) mapViewGlideTo(app, 1.0f, app.camX + w / 2.0f / app.zoom, app.camY + h / 2.0f / app.zoom);
     });
-    addCommand(ID_VIEW_FIT, "view.fit", L"&Fit map", "View", L"Ctrl+H", [] { fitMapGlide(); });
+    addCommand(ID_VIEW_FIT, "view.fit", L"&Fit map", "View", [] { fitMapGlide(); });
     // (off: the zoom, or a jump to a place, is there at once; a glide that is on stops)
-    addCommand(ID_VIEW_SMOOTHZOOM, "view.smoothZoom", L"S&mooth zoom", "View", L"", [] { shellState().smoothZoom = !shellState().smoothZoom, mapZoomGlideStop(), shellState().dirty = true; }, [] { return shellState().smoothZoom; });
-    addCommand(ID_VIEW_SMOOTHPAN, "view.smoothPan", L"Smooth &pan", "View", L"", [] { shellState().smoothPan = !shellState().smoothPan, mapZoomGlideStop(), shellState().dirty = true; }, [] { return shellState().smoothPan; });
+    addCommand(ID_VIEW_SMOOTHZOOM, "view.smoothZoom", L"S&mooth zoom", "View", [] { shellState().smoothZoom = !shellState().smoothZoom, mapZoomGlideStop(), shellState().dirty = true; }, [] { return shellState().smoothZoom; });
+    addCommand(ID_VIEW_SMOOTHPAN, "view.smoothPan", L"Smooth &pan", "View", [] { shellState().smoothPan = !shellState().smoothPan, mapZoomGlideStop(), shellState().dirty = true; }, [] { return shellState().smoothPan; });
     // (on: the zoom at which the game's screen fills the view, the view's middle stays; a zoom after that sets
     // it off: the wheel, a pinch, the zoom commands, Fit map)
-    addCommand(ID_VIEW_GAMEVIEW, "view.gameView", L"In-&game view (experimental)", "View", L"Ctrl+Shift+G", [] {
+    addCommand(ID_VIEW_GAMEVIEW, "view.gameView", L"In-&game view (experimental)", "View", [] {
         AppState& app = shellState();
         if (app.gameView) app.gameView = false;
         else gameViewFit(app);
         app.dirty = true;
     }, [] { return shellState().gameView; });
-    addCommand(ID_VIEW_KEYHINTS, "view.keyHints", L"Show &key hints", "View", L"", [] { shellState().keyHints = !shellState().keyHints, shellState().dirty = true, shellStatusChanged(); }, [] { return shellState().keyHints; });
+    addCommand(ID_VIEW_KEYHINTS, "view.keyHints", L"Show &key hints", "View", [] { shellState().keyHints = !shellState().keyHints, shellState().dirty = true, shellStatusChanged(); }, [] { return shellState().keyHints; });
 }
 // An overlay of View > Overlays is on: the tool bar's Overlays eye has a dot then, so that a map that looks wrong (all dark
 // under the fog of war, in colors) shows why, and the eye opens the card that turns it off.

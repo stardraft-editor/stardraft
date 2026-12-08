@@ -111,7 +111,8 @@ struct Tab {
 inline const Tab kTabs[] = {
     {L"General", kStart | kLanguage | kReset},
     {L"Appearance", kAppearance | kGraphics},
-    {L"Mouse and keyboard", kMouse | kKeyboard},
+    {L"Mouse", kMouse},
+    {L"Keyboard shortcuts", kKeyboard},  // (one view that fills the tab: core/views_shortcuts.inc)
     {L"Map", kMapView | kUnitNames | kUnitLimit},
     {L"Overlays", kOverlayColors},
     {L"Plugins", kPlugins},
@@ -394,6 +395,7 @@ public:
         strip_.movable = false, strip_.fitText = true;
         strip_.onSelect = [this](int i) { setTab(i); };
         add(strip_, {0, 0, 0, 0}), strip_.setVisible(false);
+        add(shortcuts_, {0, 0, 0, 0}), shortcuts_.setVisible(false);
     }
 
     // The window's size (the host asks): the content's height and what the footer takes.
@@ -406,8 +408,11 @@ public:
         if (t >= 0) strip_.select(t);
         if (t == tab_) return;
         tab_ = t, scroll_ = 0, tabHeight_ = 0;
+        if (t < 0 || (optionsview::kTabs[t].sections & optionsview::kKeyboard)) shortcuts_.refresh();  // (the menus' commands now)
         invalidate();
     }
+    // The Keyboard shortcuts tab's view (the tests type into its search and click its parts).
+    ShortcutsView& shortcuts() { return shortcuts_; }
     int tab() const { return tab_; }
     // Windows and Linux: the tabs in a strip at the top, above the tab's sections, with Close in the footer (a tab is
     // shown: setTab). Ctrl+Tab and Ctrl+Shift+Tab go to the next tab and the one before.
@@ -563,6 +568,7 @@ private:
     // The terrain rules override (Cosmonarchy BW): on or off, its file under it
     stardraft::kit::CheckBox fileTerrains_;
     stardraft::kit::TabStrip strip_;
+    ShortcutsView shortcuts_;  // Keyboard shortcuts: the whole tab
     stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1};
     stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, then kOverlayPalette
     stardraft::kit::Slider slider_;
@@ -895,11 +901,15 @@ void OptionsView::paint(draw::Canvas& c) {
         y += rowH + pad;
     }
 
-    // Keyboard: the shortcuts cannot change yet (a note that they can soon).
+    // Keyboard shortcuts: one view with its own search and list. Its tab: the view fills the content (a Settings window,
+    // macOS: a fixed height); with every section (the tests' whole page): under its header.
     if (shown & optionsview::kKeyboard) {
-        header(L"Keyboard");
-        note(x0, y, L"Soon you can change the shortcuts here");
-        y += scale(20) + pad;
+        if (shortcuts_.empty()) shortcuts_.refresh();
+        if (!tabbed) header(L"Keyboard shortcuts");
+        const int h = tabbed && !settings ? std::max(scale(160), contentBottom_ - pad - y) : scale(440);
+        place(shortcuts_, {x0, y, colRight, y + h}, true);
+        parts_["shortcuts"] = {x0, y, colRight, y + h};
+        y += h + pad;
     }
 
     // Map view: the zoom and the jumps glide (they were in the View menu; set once and left).

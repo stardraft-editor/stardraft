@@ -774,6 +774,9 @@ struct MainView final : draw::View {
         // map's keys (the player 1 to 0, the tools V B A F, Q) do not run (Windows: editFocus for the pane).
         if (collabChatKey(e, typing || trigPaneFocused())) return true;  // (cursor chat: / opens it; while open it takes the keys)
         if ((typing || trigPaneFocused()) && typed && !(e.mods & (draw::kCtrl | draw::kAlt))) return false;
+        // A text field with the keyboard gets the Ctrl+Alt keys first: on many layouts they type a character (AltGr is
+        // Ctrl+Alt on Windows: Polish Ctrl+Alt+L is ł), so no shortcut runs (the layer keys, the terrain kinds).
+        if (typing && (e.mods & draw::kCtrl) && (e.mods & draw::kAlt)) return false;
         // During the overview only Space counts: no key opens a window or goes to another tab while it is held.
         if (gMapPeek.on && e.key != draw::Key::Space) return true;
         // Edit > Resize map: Enter makes the change, Esc leaves it (core/map_resize_mode.inc).

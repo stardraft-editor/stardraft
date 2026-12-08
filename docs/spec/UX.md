@@ -30,7 +30,8 @@ list is shorter than those documents, they give the details; where they do not a
 - UX-13: An expert's way is one step behind the simple way, never in its place: the typed control, then the raw
   value; the blocks, then the generated epScript beside them.
 - UX-14: A new feature does not move existing controls, change existing shortcuts, change what existing maps and
-  projects do, or add a step to a task that does not use it.
+  projects do, or add a step to a task that does not use it. Only the user changes a default key (Program options >
+  Keyboard shortcuts).
 - UX-15: The default value of a new setting gives the old behavior, unless the old behavior was a defect. A setting
   exists only when users really need both ways.
 - UX-16: Lists of what uses an entry ("Used by", references) show only in the Data workspace's References sidebar,
@@ -42,7 +43,8 @@ list is shorter than those documents, they give the details; where they do not a
   add hint lines, descriptions in menu items or labels that explain. Users explore and click; they do not read.
 - UX-21: If a text must explain how to use a control, change the control.
 - UX-22: Empty states stay empty: an empty list or value shows "None" (dim, no full stop).
-- UX-23: A tooltip says what a control does, with its shortcut at the end in parentheses. The first tooltip in a row
+- UX-23: A tooltip says what a control does, with its shortcut at the end in parentheses (the user's key: `tipKey`,
+  SHL-115). The first tooltip in a row
   shows after a short delay; while one is open, the next one shows at once.
 - UX-24: A gesture that the user cannot see (the wheel, a drag, a double-click, a modifier key) has a visible sign
   too: a handle, a hover state, a cursor shape, or a menu command that does the same.
