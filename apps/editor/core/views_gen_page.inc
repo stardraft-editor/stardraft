@@ -30,6 +30,13 @@ public:
 };
 
 inline float genpageDist(float ax, float ay, float bx, float by) { return std::hypot(ax - bx, ay - by); }
+// Player 0's node of `slot` (a scenario: the node of `slot`, whoever's it is; -1 none).
+inline int slotNode(const MeleeLayout& L, int slot) {
+    if (L.symmetry != MeleeSymmetry::None) return L.nodeOf(0, slot);
+    for (size_t i = 0; i < L.nodes.size(); ++i)
+        if (L.nodes[i].slot == slot) return int(i);
+    return -1;
+}
 
 namespace genpage {
 
@@ -42,6 +49,8 @@ struct Step {
 const Step kPlayers[] = {{L"2", 2, L"Two players"}, {L"3", 3, L"Three players"}, {L"4", 4, L"Four players"}};
 const Step kWaterPlace[] = {{L"Lakes", 0, L"Lakes away from the bases"}, {L"Coast", 1, L"Water along the map's edge"}};
 const Step kGeysers[] = {{L"0", 0, L""}, {L"1", 1, L""}};
+const Step kKinds[] = {{L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"},
+                       {L"Scenario", 1, L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them"}};
 
 // The players' colors (the preview's starts and widgets).
 const COLORREF kPlayerColor[8] = {RGB(244, 4, 4),   RGB(12, 72, 204),  RGB(44, 180, 148), RGB(136, 64, 156),
@@ -137,7 +146,8 @@ public:
     // The choices as text (the self-tests compare them).
     std::string choicesText() const {
         const MeleeSettings& s = settings;
-        return "era " + std::to_string(s.era) + " players " + std::to_string(s.players) + " size " + std::to_string(s.size) + " bases " +
+        return std::string(s.kind ? "scenario starts " + std::to_string(s.starts) + " total " + std::to_string(s.bases) + " choke " + std::to_string(s.chokeWidth) + " " : "") +
+               "era " + std::to_string(s.era) + " players " + std::to_string(s.players) + " size " + std::to_string(s.size) + " bases " +
                std::to_string(s.basesPerPlayer) + " rush " + std::to_string(s.rush) + " openness " + std::to_string(s.openness) + " height " +
                std::to_string(s.height) + " water " + std::to_string(s.water) + (s.waterCoast ? " coast" : "") + " doodads " + std::to_string(s.doodads) + " land " + std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," +
                std::to_string(s.roughness) + " symmetry " +
@@ -225,6 +235,7 @@ public:
             return lo + int((r >> 33) % uint64_t(hi - lo + 1));
         };
         MeleeSettings& s = settings;
+        if (s.kind != 0) s.starts = next(1, 4), s.bases = next(std::max(4, s.starts + 2), 12), s.chokeWidth = next(3, 6);
         s.players = next(2, 4);
         const std::vector<MeleeSymmetry> syms = meleeSymmetries(s.players);
         s.symmetry = syms[size_t(next(0, int(syms.size()) - 1))];
@@ -369,7 +380,8 @@ private:
                         std::to_string(s.chokeWidth) + "," + std::to_string(s.mainFields) + "," + std::to_string(s.mainGeysers) + "," +
                         std::to_string(s.naturalFields) + "," + std::to_string(s.naturalGeysers) + "," + std::to_string(s.otherFields) + "," +
                         std::to_string(s.otherGeysers) + "," + std::to_string(s.doodads) + "," + std::to_string(int(s.waterCoast)) + "," +
-                        std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," + std::to_string(s.roughness);
+                        std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," + std::to_string(s.roughness) + "," +
+                        std::to_string(s.kind) + "," + std::to_string(s.starts) + "," + std::to_string(s.bases);
         for (float f : s.shares) k += "," + std::to_string(int(std::lround(f * 1000)));
         return k + " " + meleeSeedCode(seed, pins);
     }
@@ -663,7 +675,7 @@ void GenPageView::rebuildWidgets() {
     const float k = float(std::min(pv.width(), pv.height())) / float(L.width);
     auto toScreen = [&](float x, float y) { return draw::Point{pv.left + int(std::lround(x * k)), pv.top + int(std::lround(y * k))}; };
     const std::wstring pinned = std::wstring(L"  \x00B7  ") + tr(L"Pinned (a right-click unpins it)");
-    {
+    if (L.symmetry != MeleeSymmetry::None) {
         Widget w;
         w.kind = Widget::Center, w.at = toScreen(L.cx, L.cy), w.r = scale(9);
         w.tip = tr(L"Symmetry: ") + std::wstring(tr(widen(meleeSymmetryName(L.symmetry)))) + L". " + tr(L"A click selects the next symmetry");
@@ -790,7 +802,7 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
         c.line(mid.x, pv.top, mid.x, pv.bottom, axis, 1, draw::LineStyle::Dash);
     if (L.symmetry == MeleeSymmetry::MirrorTopBottom || L.symmetry == MeleeSymmetry::MirrorBoth)
         c.line(pv.left, mid.y, pv.right, mid.y, axis, 1, draw::LineStyle::Dash);
-    c.ellipse({mid.x - scale(6), mid.y - scale(6), mid.x + scale(6), mid.y + scale(6)}, RGB(30, 30, 30), axis);
+    if (L.symmetry != MeleeSymmetry::None) c.ellipse({mid.x - scale(6), mid.y - scale(6), mid.x + scale(6), mid.y + scale(6)}, RGB(30, 30, 30), axis);
     // The links: the main's ramp and the natural's choke (a diamond and a bar), with their width.
     for (size_t i = 0; i < L.links.size(); ++i) {
         const MeleeLink& l = L.links[i];
@@ -838,7 +850,7 @@ void GenPageView::paint(draw::Canvas& c) {
     const int x0 = pad, right = W - pad - (bar_.visible() ? scale(stardraft::kit::kScrollBarW) : 0);
     {
         const std::wstring sub = std::wstring(tr(kTilesetNames[settings.era & 7])) + L"  \x00B7  " + std::to_wstring(settings.size) + L" x " +
-                                 std::to_wstring(settings.size) + L"  \x00B7  " + tr(L"Melee");
+                                 std::to_wstring(settings.size) + L"  \x00B7  " + tr(settings.kind ? L"Scenario" : L"Melee");
         y = kitpaint::drawTitle(c, x0, y, right, {}, true, UiIcon::Map, L"Generate map", sub, false).next + scale(8);
     }
     const int top = y;
@@ -852,8 +864,11 @@ void GenPageView::paint(draw::Canvas& c) {
     {
         std::wstring line;
         if (result.layout.width > 0) {
-            line = std::wstring(tr(L"Rush")) + L" " + std::to_wstring(int(std::lround(result.rushTiles))) + L" " + tr(L"tiles") + L"  \x00B7  " + tr(L"Natural") + L" " +
-                   std::to_wstring(int(std::lround(result.naturalTiles))) + L" " + tr(L"tiles") + L"  \x00B7  " + std::to_wstring(result.bases) + L" " +
+            line = std::wstring(tr(L"Rush")) + L" " + std::to_wstring(int(std::lround(result.rushTiles))) + L" " + tr(L"tiles") + L"  \x00B7  " +
+                   (result.naturalTiles > 0 ? std::wstring(tr(L"Natural")) + L" " + std::to_wstring(int(std::lround(result.naturalTiles))) + L" " + tr(L"tiles") +
+                                                  L"  \x00B7  "
+                                            : std::wstring()) +
+                   std::to_wstring(result.bases) + L" " +
                    tr(L"bases") + L"  \x00B7  " + std::to_wstring(result.ramps) + L" " + tr(L"ramps") + L"  \x00B7  " + tr(L"Water") + L" " +
                    std::to_wstring(int(std::lround(result.water * 100))) + L"%";
             if (running_) line += L"  \x00B7  " + std::wstring(tr(L"Generating\x2026"));
@@ -885,12 +900,24 @@ void GenPageView::paint(draw::Canvas& c) {
     MeleeSettings& s = settings;
     placed_.clear();
     auto setter = [this](int MeleeSettings::*m) { return [this, m](int v) { settings.*m = v, changed(); }; };
+    {  // the map type, beside the title (Melee, Scenario)
+        const int ty = top - scale(8) - rowH - scale(4);
+        stepsRow(c, cx, ty, labelW, cr, L"Map type", genpage::kKinds, s.kind, [this](int v) {
+            if (settings.kind == v) return;
+            settings.kind = v, pins = {}, snapMessage.clear();  // (the pins and the seeds' list are of the other template's places)
+            history = {{seed, pins}}, historyAt = 0;
+            setSeedField();
+            changed();
+        });
+    }
+    const bool scen = s.kind != 0;
+    if (!scen)
     cy = stepsRow(c, cx, cy, labelW, cr, L"Players", genpage::kPlayers, s.players, [this](int v) {
         settings.players = v;
         settings.symmetry = meleeSymmetries(v).front();
         changed();
     });
-    {  // the symmetry: the choices for the players
+    if (!scen) {  // the symmetry: the choices for the players
         const std::vector<MeleeSymmetry> syms = meleeSymmetries(s.players);
         c.text({cx, cy, cx + labelW, cy + rowH}, L"Symmetry", kDim, draw::kMiddle);
         const int x1 = cx + labelW, w = cr - x1, n = int(syms.size()), by = cy + (rowH - bh) / 2;
@@ -917,11 +944,22 @@ void GenPageView::paint(draw::Canvas& c) {
     cy = numberRow(c, cx, cy, labelW, cr, "size", L"Map size", s.size, 96, 256, 16, nullptr, setter(&MeleeSettings::size), L"tiles",
                    L"The map's side: 128 as most ladder maps");
     cy = sectionRow(c, cx, cr, cy, L"Bases");
-    cy = numberRow(c, cx, cy, labelW, cr, "bases", L"Bases per player", s.basesPerPlayer, 2, 8, 1, nullptr, setter(&MeleeSettings::basesPerPlayer),
-                   L"", L"With the main and the natural; most ladder maps have 4 or 5");
-    cy = numberRow(c, cx, cy, labelW, cr, "rush", L"Rush distance", s.rush, 0, 100, 1,
-                   [this](int v) { return meleeRushTarget(settings.players, v) * settings.size / 128; }, setter(&MeleeSettings::rush), L"tiles",
-                   L"Start to start by ground, close positions");
+    if (scen) {
+        cy = numberRow(c, cx, cy, labelW, cr, "starts", L"Start locations", s.starts, 1, kScenarioMaxStarts, 1, nullptr,
+                       [this](int v) { settings.starts = v, settings.bases = std::max(settings.bases, v), changed(); }, L"",
+                       L"The players' start locations: the bases farthest apart");
+        cy = numberRow(c, cx, cy, labelW, cr, "total", L"Bases", s.bases, 2, kScenarioMaxBases, 1, nullptr,
+                       [this](int v) { settings.bases = v, settings.starts = std::min(settings.starts, v), changed(); }, L"",
+                       L"All the bases, with the start locations");
+        cy = numberRow(c, cx, cy, labelW, cr, "schoke", L"Choke width", s.chokeWidth, 2, 8, 1, nullptr, setter(&MeleeSettings::chokeWidth), L"tiles",
+                       L"Tiles between the two plateaus that make a choke on a long path");
+    } else {
+        cy = numberRow(c, cx, cy, labelW, cr, "bases", L"Bases per player", s.basesPerPlayer, 2, 8, 1, nullptr, setter(&MeleeSettings::basesPerPlayer),
+                       L"", L"With the main and the natural; most ladder maps have 4 or 5");
+        cy = numberRow(c, cx, cy, labelW, cr, "rush", L"Rush distance", s.rush, 0, 100, 1,
+                       [this](int v) { return meleeRushTarget(settings.players, v) * settings.size / 128; }, setter(&MeleeSettings::rush), L"tiles",
+                       L"Start to start by ground, close positions");
+    }
     cy = sectionRow(c, cx, cr, cy, L"Terrain");
     cy = numberRow(c, cx, cy, labelW, cr, "open", L"Openness", s.openness, 0, 100, 1, nullptr, setter(&MeleeSettings::openness), L"",
                    L"Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100");
@@ -999,18 +1037,24 @@ void GenPageView::paint(draw::Canvas& c) {
         hitAdd(hr, [this] { advancedOpen = !advancedOpen, invalidate(); }, advancedOpen ? L"Hide the advanced settings" : L"Show the advanced settings");
         cy += rowH;
         if (advancedOpen) {
-            cy = numberRow(c, cx, cy, labelW, cr, "mainsize", L"Main size", s.mainSize, 500, 1200, 50, nullptr, setter(&MeleeSettings::mainSize),
-                           L"tiles", L"Tiles of the main's high ground; 800 as most ladder maps");
-            cy = numberRow(c, cx, cy, labelW, cr, "ramp", L"Ramp width", s.rampWidth, 1, 4, 1, nullptr, setter(&MeleeSettings::rampWidth), L"slopes",
-                           L"Slopes of the main's ramp, where the cliff takes them");
-            cy = numberRow(c, cx, cy, labelW, cr, "choke", L"Choke width", s.chokeWidth, 2, 8, 1, nullptr, setter(&MeleeSettings::chokeWidth), L"tiles",
-                           L"Tiles across the natural's way out");
-            cy = numberRow(c, cx, cy, labelW, cr, "mainf", L"Main fields", s.mainFields, 5, 10, 1, nullptr, setter(&MeleeSettings::mainFields), L"", L"");
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Main geysers", genpage::kGeysers, s.mainGeysers, [this](int v) { settings.mainGeysers = v, changed(); });
-            cy = numberRow(c, cx, cy, labelW, cr, "natf", L"Natural fields", s.naturalFields, 5, 10, 1, nullptr, setter(&MeleeSettings::naturalFields), L"",
-                           L"");
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Natural geysers", genpage::kGeysers, s.naturalGeysers,
-                          [this](int v) { settings.naturalGeysers = v, changed(); });
+            if (!scen) {
+                cy = numberRow(c, cx, cy, labelW, cr, "mainsize", L"Main size", s.mainSize, 500, 1200, 50, nullptr, setter(&MeleeSettings::mainSize),
+                               L"tiles", L"Tiles of the main's high ground; 800 as most ladder maps");
+                cy = numberRow(c, cx, cy, labelW, cr, "ramp", L"Ramp width", s.rampWidth, 1, 4, 1, nullptr, setter(&MeleeSettings::rampWidth), L"slopes",
+                               L"Slopes of the main's ramp, where the cliff takes them");
+                cy = numberRow(c, cx, cy, labelW, cr, "choke", L"Choke width", s.chokeWidth, 2, 8, 1, nullptr, setter(&MeleeSettings::chokeWidth), L"tiles",
+                               L"Tiles across the natural's way out");
+            }
+            cy = numberRow(c, cx, cy, labelW, cr, "mainf", scen ? L"Start fields" : L"Main fields", s.mainFields, 5, 10, 1, nullptr,
+                           setter(&MeleeSettings::mainFields), L"", L"");
+            cy = stepsRow(c, cx, cy, labelW, cr, scen ? L"Start geysers" : L"Main geysers", genpage::kGeysers, s.mainGeysers,
+                          [this](int v) { settings.mainGeysers = v, changed(); });
+            if (!scen) {
+                cy = numberRow(c, cx, cy, labelW, cr, "natf", L"Natural fields", s.naturalFields, 5, 10, 1, nullptr, setter(&MeleeSettings::naturalFields),
+                               L"", L"");
+                cy = stepsRow(c, cx, cy, labelW, cr, L"Natural geysers", genpage::kGeysers, s.naturalGeysers,
+                              [this](int v) { settings.naturalGeysers = v, changed(); });
+            }
             cy = numberRow(c, cx, cy, labelW, cr, "othf", L"Other fields", s.otherFields, 5, 10, 1, nullptr, setter(&MeleeSettings::otherFields), L"", L"");
             cy = stepsRow(c, cx, cy, labelW, cr, L"Other geysers", genpage::kGeysers, s.otherGeysers, [this](int v) { settings.otherGeysers = v, changed(); });
             // The terrain mix: each patch terrain's share of the map, 0 to 100%; the rest is the ground and the high ground.
@@ -1110,7 +1154,7 @@ MeleePins GenPageView::dragPins(std::wstring* why) const {
                               : sn.reason == "copy" ? tr(L"Moved: too near its own copy across the symmetry")
                               : sn.reason == "main" ? tr(L"Moved: a natural stays next to its main")
                                                     : tr(L"Moved: too near another base");
-                if (const int at = after.nodeOf(0, n.slot); at >= 0) pins.node(n.slot)->x = after.nodes[size_t(at)].x, pins.node(n.slot)->y = after.nodes[size_t(at)].y;
+                if (const int at = slotNode(after, n.slot); at >= 0) pins.node(n.slot)->x = after.nodes[size_t(at)].x, pins.node(n.slot)->y = after.nodes[size_t(at)].y;
             }
     } else if (w.kind == Widget::Ramp || w.kind == Widget::Choke) {
         if (w.index < 0 || size_t(w.index) >= L.links.size()) return finish();
@@ -1185,7 +1229,7 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
                     pins.nodes.erase(pins.nodes.begin() + (p - pins.nodes.data()));
                     if (n.slot >= 100) {  // (an added base: unpinned, it goes)
                     }
-                } else if (n.slot >= 2) {
+                } else if (n.slot >= 2 && n.kind != MeleeNode::Main) {
                     pins.nodes.push_back({n.slot, 0, 0, 0, true});
                 } else {
                     return true;
@@ -1237,7 +1281,7 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
             for (const auto& [sl, sn] : snaps)
                 if (sl == slot && sn.moved) {
                     snapMessage = tr(L"Moved: the new base went to the nearest free place");
-                    if (const int at = after.nodeOf(0, slot); at >= 0) pins.node(slot)->x = after.nodes[size_t(at)].x, pins.node(slot)->y = after.nodes[size_t(at)].y;
+                    if (const int at = slotNode(after, slot); at >= 0) pins.node(slot)->x = after.nodes[size_t(at)].x, pins.node(slot)->y = after.nodes[size_t(at)].y;
                 }
             pinsChanged();
             return true;

@@ -4455,3 +4455,12 @@ Left-right	Слева-справа
 Top-bottom	Сверху-снизу
 Mirror left and right: each player's part is the same, exactly	Зеркально слева и справа: часть каждого игрока точно такая же
 Mirror top and bottom: each player's part is the same, exactly	Зеркально сверху и снизу: часть каждого игрока точно такая же
+Map type	Тип карты
+Scenario	Сценарий
+Start fields	Поля старта
+Start geysers	Гейзеры старта
+Start locations in parts that are the same for each player (a symmetry), each with a main and a natural	Стартовые позиции в одинаковых для каждого игрока частях (симметрия), у каждой главная база и натурал
+No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them	Без симметрии: стартовые позиции и базы по всей карте, пути с узкими проходами, возвышенности рядом
+The players' start locations: the bases farthest apart	Стартовые позиции игроков: самые удалённые друг от друга базы
+All the bases, with the start locations	Все базы, вместе со стартовыми позициями
+Tiles between the two plateaus that make a choke on a long path	Клетки между двумя плато, образующими узкий проход на длинном пути

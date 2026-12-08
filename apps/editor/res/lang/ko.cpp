@@ -4480,6 +4480,15 @@ constexpr UiText kRows[] = {
     {L"Top-bottom", L"\uC0C1\uD558"},
     {L"Mirror left and right: each player's part is the same, exactly", L"\uC88C\uC6B0 \uB300\uCE6D: \uAC01 \uD50C\uB808\uC774\uC5B4\uC758 \uAD6C\uC5ED\uC774 \uC815\uD655\uD788 \uAC19\uC2B5\uB2C8\uB2E4"},
     {L"Mirror top and bottom: each player's part is the same, exactly", L"\uC0C1\uD558 \uB300\uCE6D: \uAC01 \uD50C\uB808\uC774\uC5B4\uC758 \uAD6C\uC5ED\uC774 \uC815\uD655\uD788 \uAC19\uC2B5\uB2C8\uB2E4"},
+    {L"Map type", L"\uB9F5 \uC885\uB958"},
+    {L"Scenario", L"\uC2DC\uB098\uB9AC\uC624"},
+    {L"Start fields", L"\uC2DC\uC791 \uC9C0\uC810 \uBBF8\uB124\uB784"},
+    {L"Start geysers", L"\uC2DC\uC791 \uC9C0\uC810 \uAC00\uC2A4"},
+    {L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural", L"\uD50C\uB808\uC774\uC5B4\uB9C8\uB2E4 \uAC19\uC740 \uAD6C\uC5ED(\uB300\uCE6D)\uC5D0 \uC2DC\uC791 \uC704\uCE58, \uAC01\uAC01 \uBCF8\uC9C4\uACFC \uC55E\uB9C8\uB2F9 \uD3EC\uD568"},
+    {L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them", L"\uB300\uCE6D \uC5C6\uC74C: \uC2DC\uC791 \uC704\uCE58\uC640 \uAE30\uC9C0\uAC00 \uB9F5\uC5D0 \uD769\uC5B4\uC9C0\uACE0, \uAE38\uBAA9\uC774 \uC788\uB294 \uAE38\uACFC \uADF8 \uC606\uC758 \uACE0\uC9C0\uB300"},
+    {L"The players' start locations: the bases farthest apart", L"\uD50C\uB808\uC774\uC5B4\uC758 \uC2DC\uC791 \uC704\uCE58: \uC11C\uB85C \uAC00\uC7A5 \uBA3C \uAE30\uC9C0"},
+    {L"All the bases, with the start locations", L"\uC2DC\uC791 \uC704\uCE58\uB97C \uD3EC\uD568\uD55C \uBAA8\uB4E0 \uAE30\uC9C0"},
+    {L"Tiles between the two plateaus that make a choke on a long path", L"\uAE34 \uAE38\uC5D0\uC11C \uAE38\uBAA9\uC744 \uB9CC\uB4DC\uB294 \uB450 \uACE0\uC6D0 \uC0AC\uC774\uC758 \uD0C0\uC77C \uC218"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

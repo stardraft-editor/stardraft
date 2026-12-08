@@ -4454,3 +4454,12 @@ Left-right	Gauche-droite
 Top-bottom	Haut-bas
 Mirror left and right: each player's part is the same, exactly	Miroir gauche et droite : la partie de chaque joueur est exactement la même
 Mirror top and bottom: each player's part is the same, exactly	Miroir haut et bas : la partie de chaque joueur est exactement la même
+Map type	Type de carte
+Scenario	Scénario
+Start fields	Champs du départ
+Start geysers	Geysers du départ
+Start locations in parts that are the same for each player (a symmetry), each with a main and a natural	Points de départ dans des parties identiques pour chaque joueur (une symétrie), chacun avec une base principale et une naturelle
+No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them	Pas de symétrie : points de départ et bases répartis sur la carte, chemins avec goulets, hauteurs à côté
+The players' start locations: the bases farthest apart	Les points de départ des joueurs : les bases les plus éloignées
+All the bases, with the start locations	Toutes les bases, avec les points de départ
+Tiles between the two plateaus that make a choke on a long path	Cases entre les deux plateaux qui forment un goulet sur un long chemin

@@ -4452,6 +4452,15 @@ constexpr UiText kRows[] = {
     {L"Top-bottom", L"\u4E0A\u4E0B"},
     {L"Mirror left and right: each player's part is the same, exactly", L"\u5DE6\u53F3\u955C\u50CF\uFF1A\u6BCF\u4E2A\u73A9\u5BB6\u7684\u533A\u57DF\u5B8C\u5168\u76F8\u540C"},
     {L"Mirror top and bottom: each player's part is the same, exactly", L"\u4E0A\u4E0B\u955C\u50CF\uFF1A\u6BCF\u4E2A\u73A9\u5BB6\u7684\u533A\u57DF\u5B8C\u5168\u76F8\u540C"},
+    {L"Map type", L"\u5730\u56FE\u7C7B\u578B"},
+    {L"Scenario", L"\u5267\u672C"},
+    {L"Start fields", L"\u51FA\u751F\u70B9\u77FF\u533A"},
+    {L"Start geysers", L"\u51FA\u751F\u70B9\u6C14\u77FF"},
+    {L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural", L"\u51FA\u751F\u70B9\u4F4D\u4E8E\u6BCF\u4E2A\u73A9\u5BB6\u76F8\u540C\u7684\u533A\u57DF\uFF08\u5BF9\u79F0\uFF09\uFF0C\u5404\u6709\u4E3B\u57FA\u5730\u548C\u5206\u77FF"},
+    {L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them", L"\u65E0\u5BF9\u79F0\uFF1A\u51FA\u751F\u70B9\u548C\u57FA\u5730\u5206\u5E03\u5728\u5730\u56FE\u5404\u5904\uFF0C\u9053\u8DEF\u6709\u9698\u53E3\uFF0C\u65C1\u8FB9\u662F\u9AD8\u5730"},
+    {L"The players' start locations: the bases farthest apart", L"\u73A9\u5BB6\u7684\u51FA\u751F\u70B9\uFF1A\u5F7C\u6B64\u6700\u8FDC\u7684\u57FA\u5730"},
+    {L"All the bases, with the start locations", L"\u6240\u6709\u57FA\u5730\uFF0C\u5305\u62EC\u51FA\u751F\u70B9"},
+    {L"Tiles between the two plateaus that make a choke on a long path", L"\u5728\u957F\u9053\u8DEF\u4E0A\u5F62\u6210\u9698\u53E3\u7684\u4E24\u4E2A\u53F0\u5730\u4E4B\u95F4\u7684\u683C\u6570"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

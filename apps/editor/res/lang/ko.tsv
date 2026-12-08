@@ -4483,3 +4483,12 @@ Left-right	좌우
 Top-bottom	상하
 Mirror left and right: each player's part is the same, exactly	좌우 대칭: 각 플레이어의 구역이 정확히 같습니다
 Mirror top and bottom: each player's part is the same, exactly	상하 대칭: 각 플레이어의 구역이 정확히 같습니다
+Map type	맵 종류
+Scenario	시나리오
+Start fields	시작 지점 미네랄
+Start geysers	시작 지점 가스
+Start locations in parts that are the same for each player (a symmetry), each with a main and a natural	플레이어마다 같은 구역(대칭)에 시작 위치, 각각 본진과 앞마당 포함
+No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them	대칭 없음: 시작 위치와 기지가 맵에 흩어지고, 길목이 있는 길과 그 옆의 고지대
+The players' start locations: the bases farthest apart	플레이어의 시작 위치: 서로 가장 먼 기지
+All the bases, with the start locations	시작 위치를 포함한 모든 기지
+Tiles between the two plateaus that make a choke on a long path	긴 길에서 길목을 만드는 두 고원 사이의 타일 수

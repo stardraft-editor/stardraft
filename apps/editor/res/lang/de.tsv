@@ -4455,3 +4455,12 @@ Left-right	Links-rechts
 Top-bottom	Oben-unten
 Mirror left and right: each player's part is the same, exactly	Links und rechts spiegeln: der Teil jedes Spielers ist genau gleich
 Mirror top and bottom: each player's part is the same, exactly	Oben und unten spiegeln: der Teil jedes Spielers ist genau gleich
+Map type	Kartentyp
+Scenario	Szenario
+Start fields	Startfelder
+Start geysers	Start-Geysire
+Start locations in parts that are the same for each player (a symmetry), each with a main and a natural	Startorte in Teilen, die für jeden Spieler gleich sind (eine Symmetrie), jeder mit Hauptbasis und Natural
+No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them	Keine Symmetrie: Startorte und Basen über die Karte verteilt, Wege mit Engpässen, Hochland daneben
+The players' start locations: the bases farthest apart	Die Startorte der Spieler: die Basen, die am weitesten auseinander liegen
+All the bases, with the start locations	Alle Basen, mit den Startorten
+Tiles between the two plateaus that make a choke on a long path	Felder zwischen den zwei Plateaus, die auf einem langen Weg einen Engpass bilden

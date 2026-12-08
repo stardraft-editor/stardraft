@@ -4455,3 +4455,12 @@ Left-right	左右
 Top-bottom	上下
 Mirror left and right: each player's part is the same, exactly	左右镜像：每个玩家的区域完全相同
 Mirror top and bottom: each player's part is the same, exactly	上下镜像：每个玩家的区域完全相同
+Map type	地图类型
+Scenario	剧本
+Start fields	出生点矿区
+Start geysers	出生点气矿
+Start locations in parts that are the same for each player (a symmetry), each with a main and a natural	出生点位于每个玩家相同的区域（对称），各有主基地和分矿
+No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them	无对称：出生点和基地分布在地图各处，道路有隘口，旁边是高地
+The players' start locations: the bases farthest apart	玩家的出生点：彼此最远的基地
+All the bases, with the start locations	所有基地，包括出生点
+Tiles between the two plateaus that make a choke on a long path	在长道路上形成隘口的两个台地之间的格数

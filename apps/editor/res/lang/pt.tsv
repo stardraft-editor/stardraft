@@ -4455,3 +4455,12 @@ Left-right	Esquerda-direita
 Top-bottom	Cima-baixo
 Mirror left and right: each player's part is the same, exactly	Espelhar esquerda e direita: a parte de cada jogador é exatamente igual
 Mirror top and bottom: each player's part is the same, exactly	Espelhar cima e baixo: a parte de cada jogador é exatamente igual
+Map type	Tipo de mapa
+Scenario	Cenário
+Start fields	Campos do início
+Start geysers	Gêiseres do início
+Start locations in parts that are the same for each player (a symmetry), each with a main and a natural	Locais iniciais em partes iguais para cada jogador (uma simetria), cada um com base principal e natural
+No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them	Sem simetria: locais iniciais e bases espalhados pelo mapa, caminhos com gargalos, terreno alto ao lado
+The players' start locations: the bases farthest apart	Os locais iniciais dos jogadores: as bases mais distantes entre si
+All the bases, with the start locations	Todas as bases, com os locais iniciais
+Tiles between the two plateaus that make a choke on a long path	Quadrados entre os dois planaltos que formam um gargalo num caminho longo

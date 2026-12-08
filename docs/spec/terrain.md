@@ -340,6 +340,22 @@ Users (STRATEGY.md, "Users"):
   preview of the drag's place is made; a preview that comes during a drag does not end it. While a preview is made, its
   level field shows first as a sketch (low ground, high ground and water in the tiles' mean colors, their edges darker),
   until its tiles come.
+- TER-98: Map type Scenario (beside the page's title; Melee is the default value): no symmetry. Controls: Start
+  locations (1 to 8, default 2), Bases (2 to 16 with the start locations, default 8), Choke width (2 to 8 tiles,
+  default 4), and Map size, Openness, High ground, Water, Doodads and Land shape as Melee; Advanced: Start fields and
+  geysers, Other fields and geysers, the terrain mix. The bases are spread over the map by best-candidate sampling; the
+  start locations are the bases farthest apart, from the one nearest the map's edge. Paths join the bases: the shortest
+  tree, then loops (up to a third of the bases) no longer than 1.5 times its longest edge that pass no other base;
+  corridors 1 tile narrower than Melee's (4 at least). On a path 2 plateau radii plus 24 tiles long or more, two
+  plateaus beside its middle make a choke the Choke width wide, their ramps beside the choke; then more plateaus, as
+  many as the high ground's share asks for (0.85 of it), each the farthest from the other high ground, its ramp toward
+  the nearest path; a base is on high ground with 0.7 times the high ground's share as chance. A plateau's ramp is
+  tried in eight ways round it (Melee: five). A base is of its nearest start's player (its color); a start location
+  is not removed by a right-click; its size handle sets its open ground (9 to 22 tiles; a base's 7 to 16). The pinned
+  places snap among all the bases (TER-93), then the others keep off them. A choke's plateaus are apart by the Choke
+  width plus the noise of their edges and a tile and a half. The read-out has no natural distance. Changing the map
+  type unpins everything and starts the seeds' list again. Random settings in a scenario: Start locations 1 to 4, Bases
+  the larger of 4 and the starts plus 2 to 12, Choke width 3 to 6.
 - TER-97: A base that no player owns (its nearest other player's main is less than 1.15 times as far as its own player's
   main) has the neutral color (gray) on the preview; the mains, naturals and the other bases have their player's color.
 - TER-96: Distances are ground distances in tiles (not seconds). The values 0, 50 and 100 stand for the corpus' percentiles (docs/dev/

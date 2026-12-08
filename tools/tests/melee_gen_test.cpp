@@ -140,6 +140,11 @@ int main(int argc, char** argv) {
     add("4p between steps, rough large land", [](MeleeSettings& s) { s.rush = 30, s.openness = 70, s.height = 65, s.landScale = 160, s.edges = 80; });
     add("4p 256 tiles", [](MeleeSettings& s) { s.size = 256, s.basesPerPlayer = 6; });
     add("4p huge", [](MeleeSettings& s) { s.size = 192, s.basesPerPlayer = 6; });
+    // The Scenario template (TER-98): no symmetry, start locations and bases spread over the map.
+    add("scenario 2 starts 8 bases", [](MeleeSettings& s) { s.kind = 1, s.starts = 2, s.bases = 8; });
+    add("scenario 4 starts 12 bases large", [](MeleeSettings& s) { s.kind = 1, s.starts = 4, s.bases = 12, s.size = 160; });
+    add("scenario 1 start lakes lots", [](MeleeSettings& s) { s.kind = 1, s.starts = 1, s.bases = 6, s.water = 8, s.height = 90, s.chokeWidth = 3; });
+    add("scenario 3 starts narrow chokes rough", [](MeleeSettings& s) { s.kind = 1, s.starts = 3, s.bases = 9, s.chokeWidth = 2, s.edges = 80; });
 
     for (uint16_t era : eras)
         for (Preset pr : presets) {
@@ -161,20 +166,31 @@ int main(int argc, char** argv) {
                 const MeleeLayout& L = r.layout;
                 check(r.ok && r.connected, what + ": every base joined by ground (" + (r.problem.empty() ? "ok" : r.problem) + ")");
                 check(r.largestArea >= 0.9f, what + ": one ground area holds 90% of the walkable ground or more");
+                const bool scenario = pr.s.kind != 0;
+                const int players = scenario ? pr.s.starts : pr.s.players;
+                if (scenario) {  // (every base asked for; a choke or more; no copies: the layout has no symmetry)
+                    check(r.bases == pr.s.bases && int(L.nodes.size()) == pr.s.bases,
+                          what + ": " + std::to_string(pr.s.bases) + " bases (" + std::to_string(r.bases) + " found)");
+                    check(L.symmetry == MeleeSymmetry::None, what + ": no symmetry");
+                    check(r.ramps >= 1 || pr.s.height < 30, what + ": high ground with a ramp");
+                }
                 // (as many as the layout has room for: all asked for up to 4 a player on 128 x 128)
                 const int room = pr.s.size >= 160 ? pr.s.basesPerPlayer : std::min(pr.s.basesPerPlayer, 4);
+                if (!scenario)
                 check(r.bases == int(L.nodes.size()) && int(L.nodes.size()) >= pr.s.players * room,
                       what + ": " + std::to_string(pr.s.basesPerPlayer) + " bases a player (" + std::to_string(r.bases) + " found, " +
                           std::to_string(L.nodes.size()) + " in the layout)");
                 // (the steps' targets are for 128 x 128: a larger map, longer)
                 const int target = meleeRushTarget(pr.s.players, pr.s.rush) * pr.s.size / 128;
-                check(r.rushTiles >= target * 0.7 && r.rushTiles <= target * 1.35,
-                      what + ": rush " + std::to_string(int(r.rushTiles)) + " tiles, near " + std::to_string(target));
-                check(r.naturalTiles >= 18 && r.naturalTiles <= 50, what + ": natural " + std::to_string(int(r.naturalTiles)) + " tiles (18 to 50)");
-                check(r.ramps >= pr.s.players, what + ": a ramp for each main at least");
+                if (!scenario) {
+                    check(r.rushTiles >= target * 0.7 && r.rushTiles <= target * 1.35,
+                          what + ": rush " + std::to_string(int(r.rushTiles)) + " tiles, near " + std::to_string(target));
+                    check(r.naturalTiles >= 18 && r.naturalTiles <= 50, what + ": natural " + std::to_string(int(r.naturalTiles)) + " tiles (18 to 50)");
+                    check(r.ramps >= pr.s.players, what + ": a ramp for each main at least");
+                }
                 int starts = 0;
                 for (const MeleeResult::Dot& d : r.dots) starts += d.kind == 2;
-                check(starts == pr.s.players, what + ": a start location for each player");
+                check(starts == players, what + ": a start location for each player");
                 if (k == 0) {  // the same seed: the same map
                     Editor ed2(data);
                     MeleeResult r2;

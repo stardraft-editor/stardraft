@@ -22,7 +22,8 @@ class Editor;
 
 // The symmetry of the layout. Turn: the players' parts are turned round the middle (not exact on the 2:1 grid: the
 // terrain is not symmetric); the others are exact (mirrors and the half turn).
-enum class MeleeSymmetry : uint8_t { Rotate180, MirrorBoth, MirrorLeftRight, MirrorTopBottom, Turn };
+// None: no symmetry (the Scenario template: each place is its own).
+enum class MeleeSymmetry : uint8_t { Rotate180, MirrorBoth, MirrorLeftRight, MirrorTopBottom, Turn, None };
 const char* meleeSymmetryName(MeleeSymmetry s);  // Turn 180 degrees, Mirror both, ...
 // The symmetries that keep `players` players the same (the first is the default).
 std::vector<MeleeSymmetry> meleeSymmetries(int players);
@@ -30,6 +31,11 @@ std::vector<MeleeSymmetry> meleeSymmetries(int players);
 // The Melee template's settings (the controls of the generator's page). Rush, openness and height go from 0 to 100:
 // 0, 50 and 100 are the corpus percentiles of the research (short / medium / long ...), the values between are between.
 struct MeleeSettings {
+    // The template: 0 Melee (players' parts copied by the symmetry), 1 Scenario (no symmetry: start locations and
+    // bases spread over the map, joined by paths with chokes and high ground beside them).
+    int kind = 0;
+    int starts = 2;                 // Scenario: start locations (1 to 8)
+    int bases = 8;                  // Scenario: bases with the start locations (2 to 16)
     uint16_t era = 0;               // tileset
     int players = 4;                // 2 to 4 (more players later)
     int size = 128;                 // map side in tiles: 96 to 256, a multiple of 4 (exact mirrors)
@@ -59,6 +65,7 @@ inline float meleeLerp3(const float (&k)[3], int v) {
     return f <= 50 ? k[0] + (k[1] - k[0]) * f / 50 : k[1] + (k[2] - k[1]) * (f - 50) / 50;
 }
 constexpr int kMeleeMaxPlayers = 4;  // (5 to 8 players later: research section 6)
+constexpr int kScenarioMaxStarts = 8, kScenarioMaxBases = 16;
 // The step's target numbers (the corpus' percentiles, research section 6b).
 int meleeRushTarget(int players, int rush);     // close starts, by ground, in tiles
 int meleeNaturalTarget(int rush);               // start to natural, by ground, in tiles

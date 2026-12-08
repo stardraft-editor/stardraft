@@ -1308,8 +1308,14 @@ Json cmdNew(Session& s) {
     if (s.args.has("generate")) {
         MeleeSettings m;
         m.era = era, m.size = int(size[0]);
+        const std::string tmpl = lower(s.args.get("template", "melee"));
+        if (tmpl != "melee" && tmpl != "scenario") fail("--template must be melee or scenario");
+        m.kind = tmpl == "scenario" ? 1 : 0;
         m.players = std::clamp(std::stoi(s.args.get("players", "4")), 2, kMeleeMaxPlayers);
         m.basesPerPlayer = std::clamp(std::stoi(s.args.get("bases", "4")), 2, 8);
+        m.starts = std::clamp(std::stoi(s.args.get("starts", "2")), 1, kScenarioMaxStarts);  // (a scenario)
+        m.bases = std::clamp(std::stoi(s.args.get("bases", "8")), 2, kScenarioMaxBases);
+        m.chokeWidth = std::clamp(std::stoi(s.args.get("choke", "4")), 2, 8);
         m.rush = std::clamp(std::stoi(s.args.get("rush", "50")), 0, 100);
         m.openness = std::clamp(std::stoi(s.args.get("openness", "50")), 0, 100);
         m.height = std::clamp(std::stoi(s.args.get("height", "50")), 0, 100);
@@ -1829,6 +1835,7 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
                                             a new map file (default 128x128 badlands, the first terrain)
   stardraft-cli new <map> --generate <seed> [--players 2-4] [--bases n] [--rush|--openness|--height 0-100] [--water 0-25]
                        [--coast] [--doodads 0-100] [--land-scale 50-200] [--edges|--detail|--roughness 0-100]
+                       [--template melee|scenario] [--starts 1-8] [--choke 2-8] (a scenario: --bases 2-16 in all)
                        [--symmetry name] [--size n]   a generated Melee map (JSON: its numbers)
   stardraft-cli open <map>                  make the working folder <map>.work (the map file does not change)
   stardraft-cli status <map>                the working folder: change number, undo and redo steps, history

@@ -4451,6 +4451,15 @@ constexpr UiText kRows[] = {
     {L"Top-bottom", L"Haut-bas"},
     {L"Mirror left and right: each player's part is the same, exactly", L"Miroir gauche et droite : la partie de chaque joueur est exactement la m\u00EAme"},
     {L"Mirror top and bottom: each player's part is the same, exactly", L"Miroir haut et bas : la partie de chaque joueur est exactement la m\u00EAme"},
+    {L"Map type", L"Type de carte"},
+    {L"Scenario", L"Sc\u00E9nario"},
+    {L"Start fields", L"Champs du d\u00E9part"},
+    {L"Start geysers", L"Geysers du d\u00E9part"},
+    {L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural", L"Points de d\u00E9part dans des parties identiques pour chaque joueur (une sym\u00E9trie), chacun avec une base principale et une naturelle"},
+    {L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them", L"Pas de sym\u00E9trie : points de d\u00E9part et bases r\u00E9partis sur la carte, chemins avec goulets, hauteurs \u00E0 c\u00F4t\u00E9"},
+    {L"The players' start locations: the bases farthest apart", L"Les points de d\u00E9part des joueurs : les bases les plus \u00E9loign\u00E9es"},
+    {L"All the bases, with the start locations", L"Toutes les bases, avec les points de d\u00E9part"},
+    {L"Tiles between the two plateaus that make a choke on a long path", L"Cases entre les deux plateaux qui forment un goulet sur un long chemin"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

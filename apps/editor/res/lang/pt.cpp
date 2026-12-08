@@ -4452,6 +4452,15 @@ constexpr UiText kRows[] = {
     {L"Top-bottom", L"Cima-baixo"},
     {L"Mirror left and right: each player's part is the same, exactly", L"Espelhar esquerda e direita: a parte de cada jogador \u00E9 exatamente igual"},
     {L"Mirror top and bottom: each player's part is the same, exactly", L"Espelhar cima e baixo: a parte de cada jogador \u00E9 exatamente igual"},
+    {L"Map type", L"Tipo de mapa"},
+    {L"Scenario", L"Cen\u00E1rio"},
+    {L"Start fields", L"Campos do in\u00EDcio"},
+    {L"Start geysers", L"G\u00EAiseres do in\u00EDcio"},
+    {L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural", L"Locais iniciais em partes iguais para cada jogador (uma simetria), cada um com base principal e natural"},
+    {L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them", L"Sem simetria: locais iniciais e bases espalhados pelo mapa, caminhos com gargalos, terreno alto ao lado"},
+    {L"The players' start locations: the bases farthest apart", L"Os locais iniciais dos jogadores: as bases mais distantes entre si"},
+    {L"All the bases, with the start locations", L"Todas as bases, com os locais iniciais"},
+    {L"Tiles between the two plateaus that make a choke on a long path", L"Quadrados entre os dois planaltos que formam um gargalo num caminho longo"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }
