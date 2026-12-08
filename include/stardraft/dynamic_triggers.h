@@ -1,0 +1,89 @@
+#pragma once
+
+// Dynamic triggers (step 1): a program in the LangUMS language (third_party/langums, MIT) compiled into classic
+// triggers of the map, appended after the map's own classic triggers. For classic maps only, never an EUD project's map.
+//
+// The generated block: the last `count` triggers of TRIG, right after the classic triggers. StarDraft does not mark the
+// triggers themselves (no action slot, no string): the compile returns a fingerprint (DynamicTriggerOutput) that the
+// caller keeps with the map (stardraft-cli: the map's archive file kDynamicTriggersFile). The next compile gets that
+// fingerprint and removes the previous block first, and frees what only it used (its strings, unit property slots and
+// sound entries). When the last triggers do not match the fingerprint (another editor changed or moved them), nothing
+// is removed and the compile fails: StarDraft never deletes triggers that it cannot prove it made.
+//
+// Two kinds of output:
+//  - Direct triggers: an event handler (`a() => { ... }`) whose actions all have values known when it compiles (no
+//    variables, no Wait, no calls of the program's functions) becomes plain classic triggers: one per handler (one per
+//    copy of a repeat template), its conditions and actions as written, Preserve trigger, owned by the player of its
+//    conditions (Player 8 when no condition names one). More than 63 actions go on in the next triggers.
+//  - The program runner (LangUMS's own code generation): everything else (main(), functions, variables, while, Wait).
+//    Player 8 owns its triggers; it adds 5 "hyper triggers" (Always, Preserve, 63 Waits). Its registers are death
+//    counters of unit types that a normal game does not make (LangUMS's list), without the pairs (player, unit type)
+//    that the map uses; its switches are moved to switches that the map does not use or name.
+
+#include <cstdint>
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "stardraft/chk.h"
+
+namespace stardraft {
+
+// The archive file that keeps the fingerprint and the source with the map (stardraft-cli dynamic-compile).
+inline constexpr const char* kDynamicTriggersFile = "stardraft\\dynamic-triggers.txt";
+
+// What a compile added to the map: enough to find and remove it again.
+struct DynamicTriggerOutput {
+    uint32_t first = 0;   // index of the first generated trigger in TRIG (= the count of classic triggers)
+    uint32_t count = 0;   // generated triggers
+    uint32_t crc = 0;     // CRC-32 (zlib) of their 2400-byte records
+    std::vector<uint32_t> strings;    // map string ids that the compile added (not those it reused)
+    std::vector<int> cuwpSlots;       // unit property slots (UPRP/UPUS, 0-63) that it took
+    std::vector<int> wavSlots;        // WAV entries (0-511) that it took
+    std::vector<int> switches;        // the map's switches (0-255) that the triggers use
+    std::vector<std::pair<int, int>> deathCounters;  // (player 0-7, unit type) that the triggers read or write
+    friend bool operator==(const DynamicTriggerOutput&, const DynamicTriggerOutput&) = default;
+
+    // A text form: "key value..." lines (the first line "dynamic-triggers 1").
+    std::string text() const;
+    static bool parse(const std::string& text, DynamicTriggerOutput& out);
+};
+
+struct DynamicTriggerOptions {
+    bool eudProject = false;  // the map is an EUD project's map: refused
+    bool direct = true;       // event handlers with known values become plain triggers (false: all through the runner)
+    // The length in milliseconds of a sound file of play_sound() (its name, as in the program); none: 0.
+    std::function<uint32_t(const std::string&)> soundLength;
+};
+
+struct DynamicTriggerResult {
+    DynamicTriggerOutput output;
+    int classicTriggers = 0;  // the map's own triggers, before the block
+    int directTriggers = 0;   // triggers from direct handlers
+    int runnerTriggers = 0;   // triggers of the program runner (0: the program needs no runner)
+    int directHandlers = 0;   // handlers compiled directly
+    std::string ir;           // LangUMS's IR of the runner part (empty without a runner)
+    std::vector<std::string> warnings;
+};
+
+struct DynamicTriggerError {
+    std::string message;
+    int line = 0, column = 0;  // 1-based place in the source; 0: none
+};
+
+// Compiles `source` against the map and writes the generated block after the classic triggers (TRIG, strings, UPRP,
+// UPUS, WAV). `previous`: the fingerprint of the last compile (nullptr: the map has no generated block). On an error
+// the map does not change.
+bool compileDynamicTriggers(Chk& chk, const std::string& source, const DynamicTriggerOutput* previous,
+                            const DynamicTriggerOptions& options, DynamicTriggerResult& out, DynamicTriggerError& error);
+
+// Removes a generated block (as the next compile does first). False, with nothing changed, when TRIG does not end with
+// it.
+bool removeDynamicTriggers(Chk& chk, const DynamicTriggerOutput& previous, std::string& error);
+
+// Is the map file an EUD project's map (a project.stardraft in its folder or a folder above names it as its input)?
+bool dynamicTriggersEudProjectMap(const std::filesystem::path& map);
+
+}  // namespace stardraft

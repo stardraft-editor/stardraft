@@ -172,6 +172,27 @@ else()
     file(WRITE ${STARDRAFT_HELP_CPP} "#include \"stardraft/help.h\"\nnamespace stardraft::help_data {\nconst Page kPages[1] = {};\nconst int kPageCount = 0;\nconst long long kPagesStamp = 0;\n}\n")
 endif()
 
+# LangUMS (third_party/langums, MIT, Copyright 2017 Alexander Dzhoganov): the compiler of the dynamic triggers' language
+# (src/dynamic_triggers.cpp). Its parser and compiler with small changes (third_party/langums/README.md) and StarDraft's
+# own stand-in for libchk (third_party/langums/chk). Warnings off, as for the other third-party code.
+add_library(langums STATIC
+    third_party/langums/src/parser/parser.cpp
+    third_party/langums/src/parser/preprocessor.cpp
+    third_party/langums/src/parser/ast_optimizer.cpp
+    third_party/langums/src/parser/template_instantiator.cpp
+    third_party/langums/src/compiler/compiler.cpp
+    third_party/langums/src/compiler/ir.cpp
+    third_party/langums/src/compiler/ir_optimizer.cpp
+    third_party/langums/src/compiler/register_aliases.cpp
+    third_party/langums/src/compiler/registermap_parser.cpp
+    third_party/langums/src/compiler/triggerbuilder.cpp)
+target_include_directories(langums SYSTEM PUBLIC third_party/langums)  # SYSTEM: no warnings from its headers in StarDraft
+if(MSVC)
+    target_compile_options(langums PRIVATE /W0 /utf-8 /bigobj)
+else()
+    target_compile_options(langums PRIVATE -w)
+endif()
+
 add_library(stardraft
     ${STARDRAFT_HELP_CPP}
     src/help.cpp
@@ -179,6 +200,7 @@ add_library(stardraft
     src/chk.cpp
     src/classic_settings.cpp
     src/classic_triggers.cpp
+    src/dynamic_triggers.cpp
     src/portraits.cpp
     src/smacker.cpp
     src/briefing.cpp
@@ -248,7 +270,7 @@ target_include_directories(stardraft PUBLIC include PRIVATE src ${stb_SOURCE_DIR
 # (src/isom_core.cpp); its includes find StarDraft's stand-ins for Chkdraft's headers beside it.
 target_include_directories(stardraft PRIVATE third_party/IsomTerrain/IsomTerrain)
 find_package(Threads REQUIRED)  # std::async; older glibc needs -pthread for it
-target_link_libraries(stardraft PRIVATE storm casc_static vpx ogg_vorbis lua51 monocypher PUBLIC Threads::Threads)
+target_link_libraries(stardraft PRIVATE storm casc_static vpx ogg_vorbis lua51 monocypher langums PUBLIC Threads::Threads)
 if(WIN32)
     target_link_libraries(stardraft PRIVATE bcrypt)  # (src/collab.cpp: BCryptGenRandom)
 endif()
@@ -329,6 +351,10 @@ target_link_libraries(strings_test PRIVATE stardraft)
 
 add_executable(classic_trigger_test tools/tests/classic_trigger_test.cpp)
 target_link_libraries(classic_trigger_test PRIVATE stardraft storm)  # storm: reading the protected maps euddraft writes
+
+add_executable(dynamic_triggers_test tools/tests/dynamic_triggers_test.cpp)  # dynamic triggers: LangUMS programs against a map
+target_link_libraries(dynamic_triggers_test PRIVATE stardraft)
+target_compile_definitions(dynamic_triggers_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 add_executable(new_map_test tools/tests/new_map_test.cpp)
 target_link_libraries(new_map_test PRIVATE stardraft)
