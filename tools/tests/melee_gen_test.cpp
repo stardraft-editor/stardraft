@@ -58,6 +58,14 @@ static void unitChecks() {
                 const int src = a.nodeOf(0, n.slot);
                 float x, y;
                 a.toPlayer(n.player, a.nodes[size_t(src)].x, a.nodes[size_t(src)].y, x, y);
+                // (Turn: a natural keeps player 0's distance from its own main, not the turned copy's place)
+                if (n.kind == MeleeNode::Natural && sym == MeleeSymmetry::Turn) {
+                    const MeleeNode& m0 = a.nodes[size_t(a.nodeOf(0, 0))];
+                    const MeleeNode& mk = a.nodes[size_t(a.nodeOf(n.player, 0))];
+                    const MeleeNode& n0 = a.nodes[size_t(src)];
+                    mapped &= std::fabs(std::hypot(n.x - mk.x, n.y - mk.y) - std::hypot(n0.x - m0.x, n0.y - m0.y)) < 0.01f;
+                    continue;
+                }
                 mapped &= std::fabs(x - n.x) < 0.01f && std::fabs(y - n.y) < 0.01f;
                 float bx, by;
                 a.fromPlayer(n.player, n.x, n.y, bx, by);
@@ -68,7 +76,9 @@ static void unitChecks() {
             bool apart = true;
             for (size_t i = 0; i < a.nodes.size(); ++i) {
                 const MeleeNode& n = a.nodes[i];
-                apart &= n.x >= n.radius && n.y >= n.radius && n.x <= a.width - n.radius && n.y <= a.height - n.radius;
+                // (a main's plateau may reach past the map's edge: its middle keeps 0.6 x its radius + 2 tiles, TER-87)
+                const float e = n.kind == MeleeNode::Main ? n.radius * 0.6f + 2 - 0.01f : n.radius;
+                apart &= n.x >= e && n.y >= e && n.x <= a.width - e && n.y <= a.height - e;
                 for (size_t j = i + 1; j < a.nodes.size(); ++j)
                     apart &= std::hypot(n.x - a.nodes[j].x, n.y - a.nodes[j].y) >= n.radius + a.nodes[j].radius;
             }

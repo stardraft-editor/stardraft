@@ -273,30 +273,38 @@ Users (STRATEGY.md, "Users"):
   multiple of 4). Turn turns on the map's square (a place keeps its distance from the middle, measured as the larger of
   across and down): the layout is turned, the terrain is not exactly the same for each player.
 - TER-87: The layout: player 0's part, copied to each player by the symmetry. The mains are on a square ring round the
-  middle (the corners first; Short, Medium and Long take 84, 92 and 100% of the ring); the natural is beside its main
-  (1 to 5 tiles more than their two radii apart), toward the middle; the other bases are placed by best-candidate
-  sampling in the player's part, spaced by 0.87 x sqrt(map area / bases). A base keeps 4 tiles (2 from a main) more than
-  the two radii from every other base, 4 tiles more than twice its radius from its own copies, and every copy is on the
-  map. Where no place is left, a base is smaller (radius 7), else there is one base fewer.
-- TER-88: The level field: low ground; each main's plateau is high ground, with an arc of high ground round its
-  natural (open at the choke and at the ramp's landing); filler high ground from noise up to the Height step's share,
-  off the bases, the paths, the chokes' way out, 8 tiles of the map's edge and 4 tiles round the mains' plateaus (two
-  players' plateaus keep 3 tiles apart). Low ground that no base reaches becomes high ground; a base that plateaus cut
-  off gets a path. Plateaus under 80 points, and those past the largest (10 for each 128 x 128), are low ground. Lakes
-  (5% of the map) or a coast (12%) are water. Bases are open ground (no patches); the rest has only natural patches that
-  can be walked.
-- TER-89: Ramps: each main gets one toward its natural, from the game's ramp kits (planRamps, then reshapeForRamps),
-  that joins the main to its natural (else it is taken back and the next stretch of the edge is tried). Each filler
-  plateau gets 1 to 3 ramps along its edge; a plateau that gets none is low ground in another pass of the same try (two
-  more passes at most).
+  middle (the corners first; Short, Medium and Long take 84, 92 (3 players 100) and 100% of the ring); the natural is beside its main
+  (4 to 6 tiles more than their two radii apart, at most 5 when pinned), toward the middle, at least 37 degrees off the
+  row (the main's cliff toward it is then a diagonal: the ramp kits fit diagonal cliffs; an east or west cliff is a
+  zigzag). With Turn, each natural keeps player 0's distance from its own main. The other bases are placed by
+  best-candidate sampling in the player's part, spaced by 0.87 x sqrt(map area / bases). A base keeps 5 tiles (2 from a
+  main) more than the two radii from every other base, 4 tiles more than twice its radius (at least 9) from its own copies, and every
+  copy is on the map. Where no place is left, a base is smaller (radius 7), else there is one base fewer.
+- TER-88: High ground: each main's plateau, with an arc round its natural (open at the choke and at the ramp's landing);
+  with Height Some every second other base, with Lots all of them, on a plateau of their own where it keeps 4 tiles of
+  low ground from the mains' plateaus and the naturals' arcs; and round plateaus (radius 7 to 9 by Openness) placed like
+  the bases, off the bases, the paths, the chokes' ways out, each other and 6 tiles of the map's edge, as many as the
+  Height step's share asks for (20, 42 or 55% of the walkable ground) where they fit. Everything else is low ground.
+  Low ground that no base reaches becomes high ground; a base that plateaus cut off gets a path. Lakes (5% of the map)
+  or a coast (12%) are water. Bases, paths, chokes and the ground round each ramp have no patches; the rest has only
+  natural patches that can be walked.
+- TER-89: Ramps: each main gets one toward its natural, from the game's ramp kits (planRamps, then reshapeForRamps): the
+  stretches of its edge near its site first (a ramp with slopes, then one of the two walls only), then the stretches 15
+  to 45 degrees round. A main's ramp is on the main's own edge, inside the natural's arc, and joins the main to its
+  natural; else it is taken back and the next stretch is tried. A plateau and a base on high ground get one ramp toward
+  their nearest base, or 45 or 90 degrees round; a plateau that gets none is low ground in another pass of the same try
+  (two more passes at most).
 - TER-90: Resources: each base has a town hall place (a main's is its start location, a little back from its ramp)
   with a column or a row of fields (1500 each) and a geyser (5000) on the side away from its way out (a main's ramp, a
   natural's choke, else the middle of the map). Each resource passes the game's placement rule, and the hall keeps 3
   tiles from each resource (NearResources).
 - TER-91: The check after each try: every base in one ground area, a path wide enough for a dragoon between every two
-  starts, each natural at most twice the Rush step's natural distance from its main by ground, and as many bases as the
-  layout has. A failed check takes the next sub-seed (at most `kMeleeTries`, 6); after the last, the map of the last try
-  stays and the page says that the check found a problem.
+  starts, each natural at most twice the Rush step's natural distance from its main by ground, and every base of the
+  layout with its town hall place and resources. A walkable area of 64 tiles or more with no base (ground that the
+  cliffs closed in) changes in another pass of the same try (two at most): its high ground becomes low ground, its low
+  ground high ground (a main's plateau stays). A failed check takes the next sub-seed (at most `kMeleeTries`, 6); where a
+  main's ramp did not fit, the next try turns the mains' ramps a little round their edge (where not pinned). After the
+  last try, its map stays and the page says that the check found a problem.
 - TER-92: The same settings, seed and pins give the same map bytes: the tile variants come from the seed and the tile's
   place, not from the ISOM core's random picks. The preview has no doodads; Create adds them after the check, away from
   the bases, ramps and chokes, and takes them away when they part two bases or two starts.
@@ -377,8 +385,9 @@ Users (STRATEGY.md, "Users"):
 - Doodads have priority over terrain edits (TER-44); a terrain edit can remove units (TER-45) and says so.
 - Ramps and bridges are learned from the game's maps and approved examples, not drawn by a general rule; the Bridge tool
   is hidden in public builds until reviewed (TER-70).
-- The Melee generator makes a filler plateau that no ramp fits low ground rather than leave it cut off (TER-89): a map
-  can have less high ground than its Height step asks. Ramps are as wide as the cliff takes (the Ramp width is asked for,
+- The Melee generator makes a plateau that no ramp fits low ground rather than leave it cut off (TER-89), and places
+  plateaus only where they keep away from the bases and paths (TER-88): a map can have less high ground than its Height
+  step asks. Ramps are as wide as the cliff takes (the Ramp width is asked for,
   not promised).
 - Custom terrain files have an open name and format so other editors can read them, and they live outside the map (TER-60).
 - Symmetry choices live in local editor settings and not in the map file (TER-59).

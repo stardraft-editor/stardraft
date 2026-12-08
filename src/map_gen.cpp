@@ -270,7 +270,7 @@ std::string placeProblem(const MeleeLayout& L, int slot, float radius, float x, 
     for (int k = 0; k < L.players; ++k) L.toPlayer(k, x, y, copies[size_t(k)].first, copies[size_t(k)].second);
     for (int a = 0; a < L.players; ++a)
         for (int b = a + 1; b < L.players; ++b)
-            if (dist(copies[size_t(a)].first, copies[size_t(a)].second, copies[size_t(b)].first, copies[size_t(b)].second) < 2 * radius + 4) return "copy";
+            if (dist(copies[size_t(a)].first, copies[size_t(a)].second, copies[size_t(b)].first, copies[size_t(b)].second) < 2 * std::max(radius, kBaseRadius) + 4) return "copy";  // (as two bases: their resource areas apart)
     for (const MeleeNode& n : L.nodes) {
         if (n.player == 0 && n.slot == slot) continue;
         // (the node's copies are checked against each other node too: the same as this check from the other side)
@@ -278,9 +278,9 @@ std::string placeProblem(const MeleeLayout& L, int slot, float radius, float x, 
             float ox, oy;
             L.toPlayer(k, x, y, ox, oy);
             if (n.player == k && n.slot == slot) continue;
-            float need = radius + n.radius + 4;
+            float need = radius + n.radius + 5;  // (resource areas apart: the game and the pathing see two bases)
             if (n.kind == MeleeNode::Main && slot == 1 && n.player == k) need = radius + n.radius + 1;  // (a natural beside its main)
-            else if (n.kind == MeleeNode::Main) need -= 2;  // (the main's plateau is a little smaller than its circle at the far side)
+            else if (n.kind == MeleeNode::Main) need -= 3;  // (the main's plateau is a little smaller than its circle at the far side)
             if (dist(ox, oy, n.x, n.y) < need) return "base";
         }
     }
@@ -347,7 +347,7 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
     const float half = L.width / 2.0f;
     const float chord = float(2 * std::sin(kPi / n)) * (half - rMain0 - 4);
     const float rMain = std::clamp(std::min(rMain0, (chord - 10) / 2), 9.0f, rMain0);
-    const float rush[3] = {0.84f, 0.92f, 1.0f};
+    const float rush[3] = {0.84f, n == 3 ? 1.0f : 0.92f, 1.0f};  // (3 players: their mains turn on the square, the full ring keeps them apart)
     {
         // (a square ring: the turns keep it, and the corners are on it)
         const double c = std::cos(theta), sn = std::sin(theta), m = std::max(std::fabs(c), std::fabs(sn));
@@ -371,8 +371,11 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
         const double al = std::max(1e-6, std::hypot(ax, ay));
         ax /= al, ay /= al;
         const double c = std::cos(turn), sn = std::sin(turn);
-        const double dx = ax * c - ay * sn, dy = ax * sn + ay * c;
-        const float extra[3] = {1, 3, 5};
+        double dx = ax * c - ay * sn, dy = ax * sn + ay * c;
+        // (at least 37 degrees off the row: the main's cliff toward it is then a diagonal, which the ramp kits fit; an
+        // east or west cliff is a zigzag that they rarely fit)
+        if (std::fabs(dy) < 0.6) dy = dy < 0 ? -0.6 : 0.6, dx = dx < 0 ? -0.8 : 0.8;
+        const float extra[3] = {4, 5, 6};  // (room below the ramp for its slopes)
         const float dn = main0.radius + kNaturalRadius + extra[std::clamp(s.rush, 0, 2)];
         MeleeNode nn;
         nn.kind = MeleeNode::Natural, nn.slot = 1, nn.radius = kNaturalRadius;
@@ -392,7 +395,15 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
         const MeleeSnap sn3 = snapPlace(L, 1, nn.radius, nn.x, nn.y);
         if (sn3.moved) sn2 = sn3;
         if (snaps && sn2.moved && nn.pinned) snaps->push_back({1, sn2});
-        addNode(L, nn);
+        const int first = addNode(L, nn);
+        // (a turn on the square stretches distances: each copy keeps player 0's distance from its own main)
+        const float dn0 = dist(nn.x, nn.y, main0.x, main0.y);
+        for (int k = 1; k < n; ++k) {
+            MeleeNode& c = L.nodes[size_t(first + k)];
+            const int mk = L.nodeOf(k, 0);
+            const float dl = std::max(1e-3f, dist(c.x, c.y, L.nodes[size_t(mk)].x, L.nodes[size_t(mk)].y));
+            c.x = L.nodes[size_t(mk)].x + (c.x - L.nodes[size_t(mk)].x) / dl * dn0, c.y = L.nodes[size_t(mk)].y + (c.y - L.nodes[size_t(mk)].y) / dl * dn0;
+        }
     }
     // The other bases: by best-candidate sampling (the place farthest from every base among a few random ones) in player
     // 0's part of the map (nearer its main than any other main), spaced by the corpus' rule (k sqrt(area / bases)).
@@ -482,11 +493,24 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
         if (const MeleePins::Link* p = pins.link(0)) {
             r.at = p->at, r.pinned = true;
             if (p->width > 0) r.width = std::clamp(std::round(p->width), 1.0f, 4.0f);
+        } else {
+            r.at = std::clamp(s.rampTurn, -1.0f, 1.0f);
         }
         const double base = std::atan2(nn.y - mn.y, nn.x - mn.x), a = base + r.at * 0.61;
         r.dx = float(std::cos(a)), r.dy = float(std::sin(a));
         r.x = mn.x + r.dx * mn.radius, r.y = mn.y + r.dy * mn.radius;
         addLink(r);
+        // (each player's from its own main and natural: the same as the copy for a mirror or the half turn; for a turn on
+        // the square, the ramp keeps its place on its main's edge, toward its natural)
+        for (size_t i = L.links.size() - size_t(n); i < L.links.size(); ++i) {
+            MeleeLink& l = L.links[i];
+            const MeleeNode& m = L.nodes[size_t(l.a)];
+            const MeleeNode& nat = L.nodes[size_t(l.b)];
+            const float mirror = (l.dx * (nat.y - m.y) - l.dy * (nat.x - m.x)) * (r.dx * (nn.y - mn.y) - r.dy * (nn.x - mn.x)) < 0 ? -1.0f : 1.0f;
+            const double b2 = std::atan2(nat.y - m.y, nat.x - m.x), a2 = b2 + mirror * r.at * 0.61;
+            l.dx = float(std::cos(a2)), l.dy = float(std::sin(a2));
+            l.x = m.x + l.dx * m.radius, l.y = m.y + l.dy * m.radius;
+        }
     }
     {  // the choke: out of the natural, away from the main (toward the middle where that is away), `at` turns it (60 degrees)
         MeleeLink c;
@@ -525,12 +549,123 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
             ends.push_back({b.x, b.y});
         }
     }
+    // Bases on high ground (research section 6: bases high or low): Some, every second other base; Lots, all of them;
+    // each where its plateau keeps 4 tiles of low ground from the mains' plateaus and the naturals' arcs.
+    if (s.height > 0) {
+        int k = 0;
+        for (size_t i = 0; i < L.nodes.size(); ++i) {
+            const MeleeNode& b = L.nodes[i];
+            if (b.player != 0 || b.kind != MeleeNode::Base) continue;
+            if (s.height == 1 && (k++ % 2)) continue;
+            const float pr = (b.radius + 2) * 1.12f;
+            bool ok = true;
+            for (int c = 0; c < n && ok; ++c) {
+                float cx, cy;
+                L.toPlayer(c, b.x, b.y, cx, cy);
+                for (const MeleeNode& m : L.nodes) {
+                    const float need = m.kind == MeleeNode::Main ? pr + 1.1f * m.radius + 4 : m.kind == MeleeNode::Natural ? pr + m.radius + 1 + kArc + 3 : 0;
+                    if (need > 0 && dist(cx, cy, m.x, m.y) < need) ok = false;
+                }
+            }
+            if (!ok) continue;
+            for (MeleeNode& m : L.nodes)
+                if (m.slot == b.slot) m.high = true;
+        }
+    }
+    // The plateaus: as many as the Height step's high ground asks for beside the mains' (a main's plateau and its arc are
+    // about 1.6 times its circle), round, placed like the bases in player 0's part, off the bases, the paths, the chokes'
+    // ways out, each other and the map's edge, each with its ramp toward the nearest base.
+    {
+        const float rp[3] = {7, 8, 9};
+        float pr = rp[std::clamp(s.openness, 0, 2)];
+        const float waterShare = s.water == 1 ? 0.05f : s.water == 2 ? 0.12f : 0.0f;
+        const double area = double(L.width) * L.height;
+        double highBases = 0;
+        for (const MeleeNode& m : L.nodes)
+            if (m.high && m.kind == MeleeNode::Base) highBases += kPi * (m.radius + 2) * (m.radius + 2);
+        const double want = meleeHighShare(s.height) * area * (1 - waterShare) - n * 1.6 * kPi * rMain * rMain - highBases;
+        const int each = std::clamp(int(std::lround(want / (n * kPi * pr * pr))), 0, 8);
+        const float corridor = float(meleeCorridorWidth(s.openness));
+        // (the ways a plateau stays off: the paths and the chokes' ways out, as segments with their half width)
+        struct Seg {
+            float ax, ay, bx, by, r;
+        };
+        std::vector<Seg> segs;
+        for (const MeleeLink& l : L.links) {
+            if (l.kind == MeleeLink::Path) {
+                const MeleeNode& a = L.nodes[size_t(l.a)];
+                if (l.b == -2) segs.push_back({l.x, l.y, L.cx, L.cy, corridor / 2 + 1});
+                else segs.push_back({a.x, a.y, l.x, l.y, corridor / 2 + 1});
+            } else if (l.kind == MeleeLink::Choke) {
+                segs.push_back({l.x, l.y, l.x + l.dx * 9, l.y + l.dy * 9, l.width / 2 + 3});
+            }
+        }
+        auto fits = [&](float x, float y) {
+            std::vector<std::pair<float, float>> copies(static_cast<size_t>(n));
+            for (int k = 0; k < n; ++k) L.toPlayer(k, x, y, copies[size_t(k)].first, copies[size_t(k)].second);
+            for (int a = 0; a < n; ++a) {
+                const float cx = copies[size_t(a)].first, cy = copies[size_t(a)].second;
+                if (cx < pr + 6 || cy < pr + 6 || cx > L.width - pr - 6 || cy > L.height - pr - 6) return false;
+                for (int b = a + 1; b < n; ++b)
+                    if (dist(cx, cy, copies[size_t(b)].first, copies[size_t(b)].second) < 2 * pr + 5) return false;
+                for (const MeleeNode& m : L.nodes) {
+                    // (a main's plateau and a natural's arc keep 4 tiles of low ground from it: no high way between them)
+                    const float need = 1.15f * pr + (m.kind == MeleeNode::Main ? 1.1f * m.radius + 5 : m.kind == MeleeNode::Natural ? m.radius + 1 + kArc + 4 : m.radius + (m.high ? 7 : 4));
+                    if (dist(cx, cy, m.x, m.y) < need) return false;
+                }
+                for (const MeleePlateau& q : L.plateaus)
+                    if (dist(cx, cy, q.x, q.y) < pr + q.radius + 5) return false;
+                for (const Seg& g : segs)
+                    if (segDist(cx, cy, g.ax, g.ay, g.bx, g.by) < pr + g.r) return false;
+            }
+            return true;
+        };
+        Rng prng(mix(seed, 0x504C4154u));  // "PLAT"
+        for (int k = 0; k < each; ++k) {
+            float best = -1e9f, bx = 0, by = 0;
+            bool found = false;
+            for (int t = 0; t < 400 && !(t >= 160 && found); ++t) {
+                if (t == 240 && !found && pr > 6) pr -= 2;  // (a smaller plateau where a normal one finds no room)
+                const float x = prng.range(pr + 6, L.width - pr - 6), y = prng.range(pr + 6, L.height - pr - 6);
+                const float own = dist(x, y, main0.x, main0.y);
+                bool mine = true;
+                for (const MeleeNode& m : L.nodes)
+                    if (m.kind == MeleeNode::Main && m.player != 0 && dist(x, y, m.x, m.y) < own) mine = false;
+                if (!mine || !fits(x, y)) continue;
+                float near = 1e9f;  // (spread out: far from the other high ground)
+                for (const MeleePlateau& q : L.plateaus) near = std::min(near, dist(x, y, q.x, q.y));
+                for (const MeleeNode& m : L.nodes)
+                    if (m.kind == MeleeNode::Main) near = std::min(near, dist(x, y, m.x, m.y));
+                if (near > best) best = near, bx = x, by = y, found = true;
+            }
+            if (!found) break;
+            const float placed = pr;
+            pr = rp[std::clamp(s.openness, 0, 2)];
+            // (its ramp: toward the nearest base, natural or main's middle)
+            float tx = L.cx, ty = L.cy, td = 1e9f;
+            for (const MeleeNode& m : L.nodes)
+                if (m.player == 0 && m.kind != MeleeNode::Main && dist(bx, by, m.x, m.y) < td) td = dist(bx, by, m.x, m.y), tx = m.x, ty = m.y;
+            const float dl = std::max(1e-3f, dist(tx, ty, bx, by));
+            const float ux = (tx - bx) / dl, uy = (ty - by) / dl;
+            for (int c = 0; c < n; ++c) {
+                MeleePlateau q;
+                q.player = c, q.radius = placed;
+                L.toPlayer(c, bx, by, q.x, q.y);
+                float ex, ey;
+                L.toPlayer(c, bx + ux, by + uy, ex, ey);
+                const float el = std::max(1e-4f, dist(ex, ey, q.x, q.y));
+                q.dx = (ex - q.x) / el, q.dy = (ey - q.y) / el;
+                L.plateaus.push_back(q);
+            }
+        }
+    }
     return L;
 }
 
 // --- Level field -------------------------------------------------------------------------------------
 
-MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t subSeed, const std::vector<std::pair<int, int>>& drop) {
+MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t subSeed, const std::vector<std::pair<int, int>>& drop,
+                      const std::vector<std::pair<int, int>>& lower) {
     MeleeField F;
     const int W = L.width, H = L.height, PW = W + 1, PH = H + 1;
     F.width = W, F.height = H;
@@ -541,10 +676,8 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
     level.assign(N, kGenLow), lock.assign(N, kGenFree);
     std::vector<uint8_t> excl(N, 0), mainMask(N, 0);
     std::vector<int8_t> owner(N, -1);  // (the player whose main's plateau a point is)
-    const float scales[3] = {0.060f, 0.045f, 0.035f};
     const float margins[3] = {3, 4, 6};
     const int open = std::clamp(s.openness, 0, 2);
-    LayeredNoise filler({{scales[open], mix(subSeed, 1), 1.0f}, {scales[open] * 2.6f, mix(subSeed, 2), 0.35f}});
     LayeredNoise lakes({{0.05f, mix(subSeed, 3), 1.0f}, {0.12f, mix(subSeed, 4), 0.3f}});
     SimplexNoise edge(mix(subSeed, 5));
     const float corridor = float(meleeCorridorWidth(s.openness));
@@ -601,7 +734,7 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
                 }
             mainMask[at(x, y)] = !near;
         }
-    // What the filler keeps off: the bases and a margin, the paths, the choke's way out, and round the mains' plateaus.
+    // What the water keeps off: the bases and a margin, the paths, the choke's way out, and round the mains' plateaus.
     auto disc = [&](float cx, float cy, float r, auto&& f) {
         for (int y = std::max(0, int(cy - r) - 1); y <= std::min(H, int(cy + r) + 1); ++y)
             for (int x = std::max(0, int(cx - r) - 1); x <= std::min(W, int(cx + r) + 1); ++x)
@@ -654,27 +787,25 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
         for (size_t i = 0; i < N; ++i)
             if (d[i] > 0 && d[i] <= 4) excl[i] = 1;
     }
-    // The filler's high ground: the strongest points of its noise off the kept places, as much as the Height step asks
-    // (less the mains' plateaus).
-    size_t mainCount = 0;
-    for (uint8_t v : mainMask) mainCount += v;
+    // The bases on high ground: their plateau, a little larger than their open ground.
+    for (const MeleeNode& b : L.nodes)
+        if (b.kind == MeleeNode::Base && b.high)
+            disc(b.x, b.y, (b.radius + 2) * 1.15f, [&](int x, int y) {
+                const float a = std::atan2(float(y) - b.y, float(x) - b.x);
+                const float rr = (b.radius + 2) * (1 + 0.1f * edge.at(std::cos(a) * 1.3f + b.x * 0.1f, std::sin(a) * 1.3f + b.y * 0.1f));
+                if (dist(float(x), float(y), b.x, b.y) <= rr) level[at(x, y)] = kGenHigh;
+            });
+    // The plateaus of the layout: round, their edge a little uneven (noise).
     const float waterShare = s.water == 1 ? 0.05f : s.water == 2 ? 0.12f : 0.0f;
-    const double wantHigh = meleeHighShare(s.height) * double(N) * (1 - waterShare) - double(mainCount);
-    {
-        std::vector<std::pair<float, size_t>> cand;
-        for (int y = 0; y <= H; ++y)
-            for (int x = 0; x <= W; ++x)
-                if (!excl[at(x, y)] && !mainMask[at(x, y)] && std::min({x, y, W - x, H - y}) >= 8)  // (off the edge: room for a ramp all round)
-                    cand.push_back({filler.at(float(x), float(y)), at(x, y)});
-        const size_t k = std::min(cand.size(), size_t(std::max(0.0, wantHigh)));
-        if (k) {
-            std::nth_element(cand.begin(), cand.begin() + long(k - 1), cand.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
-            for (size_t j = 0; j < k; ++j) level[cand[j].second] = kGenHigh;
-        }
-    }
+    for (const MeleePlateau& q : L.plateaus)
+        disc(q.x, q.y, q.radius * 1.15f, [&](int x, int y) {
+            const float a = std::atan2(float(y) - q.y, float(x) - q.x);
+            const float rr = q.radius * (1 + 0.12f * edge.at(std::cos(a) * 1.3f + q.x * 0.1f, std::sin(a) * 1.3f + q.y * 0.1f));
+            if (dist(float(x), float(y), q.x, q.y) <= rr) level[at(x, y)] = kGenHigh;
+        });
     for (size_t i = 0; i < N; ++i)
         if (mainMask[i]) level[i] = kGenHigh;
-    // Water: lakes in the places the filler may take (off the kept places, a point from them); or a coast at the map's edge.
+    // Water: lakes off the kept places (a point from them); or a coast at the map's edge.
     if (s.water == 1) {
         std::vector<std::pair<float, size_t>> cand;
         for (int y = 1; y < H; ++y)
@@ -733,7 +864,8 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
             }
     };
     symmetrize(level);
-    // Small filler plateaus go (under 80 points), then low ground that no base reaches becomes high ground (no pockets).
+    // Small plateaus go (under 80 points) and the ones an earlier pass gave no ramp, then low ground that no base reaches
+    // becomes high ground (no pockets).
     auto components = [&](uint8_t which, std::vector<int>& comp) {
         comp.assign(N, -1);
         std::vector<int> sizes;
@@ -775,7 +907,7 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
         std::vector<std::pair<int, int>> bySize;
         for (int c = 0; c < int(sizes.size()); ++c) bySize.push_back({sizes[size_t(c)], c});
         std::sort(bySize.begin(), bySize.end(), [](const auto& a, const auto& b) { return a.first > b.first || (a.first == b.first && a.second < b.second); });
-        const size_t keepCount = size_t(std::max(4, int(10.0 * double(W) * H / (128.0 * 128.0)))) + size_t(L.players);  // (the mains' plateaus too)
+        const size_t keepCount = sizes.size();
         std::set<int> kept;
         for (size_t k = 0; k < bySize.size() && k < keepCount; ++k) kept.insert(bySize[k].second);
         for (size_t i = 0; i < N; ++i)
@@ -835,6 +967,34 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
             }
         }
     }
+    // The points of high ground that an earlier pass found cut off (a neck that the cliffs closed), with their copies:
+    // low ground.
+    for (const auto& [x, y] : lower)
+        for (int e = 0; e < (sym ? groupSize(L.symmetry) : 1); ++e) {
+            int ox = x, oy = y < 0 ? -1 - y : y;
+            if (e) orbit(x, y, e, ox, oy);
+            if (y < 0) continue;  // (low ground: the locks, below)
+            for (int dy = 0; dy <= 1; ++dy)
+                for (int dx = 0; dx <= 1; ++dx) {
+                    const int px = ox + dx, py = oy + dy;
+                    if (px >= 0 && py >= 0 && px <= W && py <= H && level[at(px, py)] == kGenHigh && !mainMask[at(px, py)]) level[at(px, py)] = kGenLow;
+                }
+        }
+    // High ground with no way up: neither a main's plateau, a plateau of the layout nor a base's on high ground (they get
+    // the ramps), for example a piece of a natural's arc that does not reach its main: low ground.
+    {
+        components(kGenHigh, comp);
+        std::set<int> ramped;
+        auto keep = [&](float x, float y) {
+            const int px = std::clamp(int(std::lround(x)), 0, W), py = std::clamp(int(std::lround(y)), 0, H);
+            if (comp[at(px, py)] >= 0) ramped.insert(comp[at(px, py)]);
+        };
+        for (const MeleeNode& m : L.nodes)
+            if (m.kind == MeleeNode::Main || m.high) keep(m.x, m.y);
+        for (const MeleePlateau& q : L.plateaus) keep(q.x, q.y);
+        for (size_t i = 0; i < N; ++i)
+            if (comp[i] >= 0 && !ramped.count(comp[i])) level[i] = kGenLow;
+    }
     // The locks: the bases are open ground (no patches); everywhere else only patches that can be walked (an unwalkable
     // patch can close the way to a base).
     for (size_t i = 0; i < N; ++i)
@@ -844,8 +1004,8 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
             if (level[at(x, y)] != kGenWater) lock[at(x, y)] = kGenOpen;
         });
     for (const MeleeLink& l : L.links) {
-        auto walk = [&](int x, int y) {
-            if (lock[at(x, y)] == kGenFree && level[at(x, y)] != kGenWater) lock[at(x, y)] = kGenWalk;
+        auto walk = [&](int x, int y) {  // (no patches on the ways between the bases: a patch's edge can narrow them)
+            if (level[at(x, y)] != kGenWater) lock[at(x, y)] = kGenOpen;
         };
         if (l.kind == MeleeLink::Path) {
             float ax, ay, bx, by;
@@ -857,6 +1017,19 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
             capsule(l.x, l.y, L.nodes[size_t(l.b)].x, L.nodes[size_t(l.b)].y, l.width * 1.5f + 1, walk);
         }
     }
+    // (low ground that an earlier pass found closed in by cliffs: high ground, a part of the plateau round it, as the
+    // pockets above)
+    for (const auto& [x, y] : lower)
+        if (y < 0)
+            for (int e = 0; e < (sym ? groupSize(L.symmetry) : 1); ++e) {
+                int ox = x, oy = -1 - y;
+                if (e) orbit(x, -1 - y, e, ox, oy);
+                for (int dy = 0; dy <= 1; ++dy)
+                    for (int dx = 0; dx <= 1; ++dx) {
+                        const int px = ox + dx, py = oy + dy;
+                        if (px >= 0 && py >= 0 && px <= W && py <= H && level[at(px, py)] == kGenLow && lock[at(px, py)] != kGenOpen) level[at(px, py)] = kGenHigh;
+                    }
+            }
     symmetrize(level), symmetrize(lock);
 
     // A ramp's stroke: the rim points (high, beside low ground that is not a base's) within `reach` of the site, in their
@@ -882,7 +1055,7 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
         for (const auto& p : pts) out.push_back(p.second);
         return out;
     };
-    // Ramps: each main's ramp where its link leaves the plateau; the filler's plateaus 1 to 3 each (by size), spread out.
+    // Ramps: each main's ramp where its link leaves the plateau; then the plateaus' and the high bases' (below).
     for (size_t li = 0; li < L.links.size(); ++li) {
         const MeleeLink& l = L.links[li];
         if (l.kind != MeleeLink::Ramp) continue;
@@ -899,6 +1072,24 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
         r.strokes.emplace_back();
         for (int k = -2; k <= 2; ++k) r.strokes.back().push_back({r.x + tx * half * k / 2, r.y + ty * half * k / 2});
         r.strokes.push_back(rimStroke(r, l.width * 1.5f + 4, [&](int px, int py) { return mainMask[at(px, py)] != 0; }));
+        // (short strokes 2 and 4 tiles along the edge each side of the site)
+        for (const float shift : {2.0f, -2.0f, 4.0f, -4.0f}) {
+            r.strokes.emplace_back();
+            for (int k = -2; k <= 2; ++k) r.strokes.back().push_back({r.x + tx * (shift + half * k / 2), r.y + ty * (shift + half * k / 2)});
+        }
+        // (then short strokes where the ways 15, 30 and 45 degrees each side leave the plateau)
+        r.nearStrokes = r.strokes.size();
+        for (const double turn : {0.26, -0.26, 0.52, -0.52, 0.79, -0.79}) {
+            const float dx = float(l.dx * std::cos(turn) - l.dy * std::sin(turn)), dy = float(l.dx * std::sin(turn) + l.dy * std::cos(turn));
+            float ex = m.x, ey = m.y;
+            for (float t = 0; t < m.radius * 2; t += 0.5f) {
+                const int px = std::clamp(int(std::lround(m.x + dx * t)), 0, W), py = std::clamp(int(std::lround(m.y + dy * t)), 0, H);
+                if (level[at(px, py)] != kGenHigh) break;
+                ex = m.x + dx * t, ey = m.y + dy * t;
+            }
+            r.strokes.emplace_back();
+            for (int k = -2; k <= 2; ++k) r.strokes.back().push_back({ex - dy * half * k / 2, ey + dx * half * k / 2});
+        }
         // (then farther along the main's edge inside the natural: the rim that faces the natural's ground)
         {
             const MeleeNode& nat = L.nodes[size_t(l.b)];
@@ -920,114 +1111,57 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
         }
         F.ramps.push_back(r);
     }
+    // Each plateau's ramp: where the way to its nearest base leaves it; then a few other ways round it (45 and 90 degrees
+    // each side), in case no kit fits there.
     {
-        const std::vector<int> sizes = components(kGenHigh, comp);
-        std::vector<int> lowComp;
-        components(kGenLow, lowComp);
-        std::map<int, std::vector<MeleeRampSite>> sites;
-        std::vector<bool> isMain(sizes.size(), false);
-        for (size_t i = 0; i < N; ++i)
-            if (comp[i] >= 0 && mainMask[i]) isMain[size_t(comp[i])] = true;
-        Rng rr(mix(subSeed, 6));
-        for (int c = 0; c < int(sizes.size()); ++c) {
-            if (isMain[size_t(c)] || sites.count(c)) continue;
-            // (a copy of a plateau whose ramps are made: its ramps are theirs, copied)
-            size_t first = N;
-            for (size_t i = 0; i < N && first == N; ++i)
-                if (comp[i] == c) first = i;
-            bool copied = false;
-            if (sym)
-                for (int e = 1; e < groupSize(L.symmetry) && !copied; ++e) {
-                    int ox, oy;
-                    orbit(int(first % PW), int(first / PW), e, ox, oy);
-                    const int c2 = comp[at(ox, oy)];
-                    if (c2 >= 0 && c2 != c && sites.count(c2)) {
-                        std::vector<MeleeRampSite> mine;
-                        for (MeleeRampSite r : sites[c2]) {
-                            float fx, fy, gx, gy;
-                            groupMap(L.symmetry, e, W / 2.0f, H / 2.0f, r.x, r.y, fx, fy);
-                            groupMap(L.symmetry, e, W / 2.0f, H / 2.0f, r.x + r.dx, r.y + r.dy, gx, gy);
-                            r.x = fx, r.y = fy, r.dx = gx - fx, r.dy = gy - fy, r.plateau = c;
-                            r.px = int(std::lround(fx)), r.py = int(std::lround(fy));
-                            for (auto& st : r.strokes)
-                                for (auto& q : st) {
-                                    float qx, qy;
-                                    groupMap(L.symmetry, e, W / 2.0f, H / 2.0f, q.first, q.second, qx, qy);
-                                    q = {qx, qy};
-                                }
-                            mine.push_back(r);
-                        }
-                        sites[c] = mine, copied = true;
-                    }
-                }
-            if (copied) continue;
-            // (its edge: high points beside low ground that the bases reach, 4 points or more from the map's edge)
-            std::vector<std::pair<int, int>> rim;
-            for (size_t i = 0; i < N; ++i) {
-                if (comp[i] != c) continue;
-                const int x = int(i % PW), y = int(i / PW);
-                if (x < 10 || y < 10 || x > W - 10 || y > H - 10) continue;  // (a ramp's pieces stay on the map)
-                bool low = false;
-                const int nb[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-                for (const auto& d : nb) {
-                    const size_t j = at(x + d[0], y + d[1]);
-                    low |= level[j] == kGenLow && lock[j] != kGenOpen;
-                }
-                if (low) rim.push_back({x, y});
-            }
-            if (rim.empty()) continue;
-            const int want = std::clamp(sizes[size_t(c)] / 350 + 1, 1, 3);
-            // (the rim in its order round the plateau: by the angle from its middle)
-            {
-                double mx = 0, my = 0;
-                for (const auto& [x, y] : rim) mx += x, my += y;
-                mx /= double(rim.size()), my /= double(rim.size());
-                std::sort(rim.begin(), rim.end(), [&](const auto& a, const auto& b) {
-                    return std::atan2(a.second - my, a.first - mx) < std::atan2(b.second - my, b.first - mx);
-                });
-            }
-            std::vector<std::pair<int, int>> picks{rim[rr.next() % rim.size()]};
-            while (int(picks.size()) < want) {  // (farthest from the ramps so far)
-                float best = -1;
-                std::pair<int, int> bp = rim[0];
-                for (const auto& p : rim) {
-                    float d = 1e9f;
-                    for (const auto& q : picks) d = std::min(d, dist(float(p.first), float(p.second), float(q.first), float(q.second)));
-                    if (d > best) best = d, bp = p;
-                }
-                if (best < 10) break;
-                picks.push_back(bp);
-            }
-            std::vector<MeleeRampSite> mine;
-            for (const auto& [x, y] : picks) {
-                float gx = 0, gy = 0;  // (the way down: toward the low points round it)
-                for (int dy = -2; dy <= 2; ++dy)
-                    for (int dx = -2; dx <= 2; ++dx) {
-                        const int nx = std::clamp(x + dx, 0, W), ny = std::clamp(y + dy, 0, H);
-                        if (level[at(nx, ny)] == kGenLow) gx += float(dx), gy += float(dy);
-                    }
-                const float gl = std::max(1e-3f, std::hypot(gx, gy));
-                MeleeRampSite r;
-                r.x = float(x), r.y = float(y), r.dx = gx / gl, r.dy = gy / gl, r.slopes = 1 + int(rr.next() % 2), r.plateau = c;
-                r.px = x, r.py = y;
-                // (strokes along the rim: the site's stretch first, then the stretches next to it, both ways round)
-                const size_t n = rim.size(), at0 = size_t(std::find(rim.begin(), rim.end(), std::pair<int, int>{x, y}) - rim.begin());
-                const size_t win = 5;
-                for (size_t k = 0; k < 4 && k * win / 2 < n; ++k) {
-                    const long off = (k % 2 ? -1L : 1L) * long((k + 1) / 2 * win);
-                    std::vector<std::pair<float, float>> st;
-                    for (size_t q = 0; q < win; ++q) {
-                        const size_t i = size_t((long(at0) + off + long(q) - long(win / 2) + long(n) * 4) % long(n));
-                        st.push_back({float(rim[i].first), float(rim[i].second)});
-                    }
-                    r.strokes.push_back(st);
-                }
-                mine.push_back(r);
-            }
-            sites[c] = mine;
+        components(kGenHigh, comp);
+        std::vector<MeleePlateau> tops = L.plateaus;
+        for (size_t i = 0; i < L.nodes.size(); ++i) {  // (a base on high ground: its ramp toward the place its path joins)
+            const MeleeNode& b = L.nodes[i];
+            if (b.kind != MeleeNode::Base || !b.high) continue;
+            float tx = L.cx, ty = L.cy;
+            for (const MeleeLink& l : L.links)
+                if (l.kind == MeleeLink::Path && l.a == int(i) && l.b == -3) tx = l.x, ty = l.y;
+            const float dl = std::max(1e-3f, dist(tx, ty, b.x, b.y));
+            MeleePlateau q;
+            q.player = b.player, q.x = b.x, q.y = b.y, q.radius = b.radius + 2, q.dx = (tx - b.x) / dl, q.dy = (ty - b.y) / dl;
+            tops.push_back(q);
         }
-        for (const auto& [c, v] : sites) F.ramps.insert(F.ramps.end(), v.begin(), v.end());
+        for (const MeleePlateau& q : tops) {
+            const int cx = std::clamp(int(std::lround(q.x)), 0, W), cy = std::clamp(int(std::lround(q.y)), 0, H);
+            const int c = comp[at(cx, cy)];
+            if (c < 0 || mainMask[at(cx, cy)]) continue;
+            MeleeRampSite r;
+            r.plateau = c, r.px = cx, r.py = cy, r.slopes = 1 + int(mix(subSeed, uint32_t(cx * 977 + cy)) % 2);
+            for (const double turn : {0.0, 0.79, -0.79, 1.57, -1.57}) {
+                const float dx = float(q.dx * std::cos(turn) - q.dy * std::sin(turn)), dy = float(q.dx * std::sin(turn) + q.dy * std::cos(turn));
+                float x = q.x, y = q.y;
+                for (float t = 0; t < q.radius * 2; t += 0.5f) {
+                    const int px = std::clamp(int(std::lround(q.x + dx * t)), 0, W), py = std::clamp(int(std::lround(q.y + dy * t)), 0, H);
+                    if (level[at(px, py)] != kGenHigh) break;
+                    x = q.x + dx * t, y = q.y + dy * t;
+                }
+                if (turn == 0.0) r.x = x, r.y = y, r.dx = dx, r.dy = dy;
+                const float tx = -dy, ty = dx, half = 0.9f + 0.8f * float(r.slopes);
+                r.strokes.emplace_back();
+                for (int k = -2; k <= 2; ++k) r.strokes.back().push_back({x + tx * half * k / 2, y + ty * half * k / 2});
+            }
+            F.ramps.push_back(r);
+        }
     }
+    // Round each ramp's site and its strokes: plain ground, no patches (a kit's pieces fit the corners of the plain
+    // terrains of its ground below and above).
+    for (const MeleeRampSite& r : F.ramps) {
+        auto plain = [&](float cx, float cy) {
+            disc(cx, cy, 4, [&](int x, int y) {
+                if (level[at(x, y)] != kGenWater) lock[at(x, y)] = kGenOpen;
+            });
+        };
+        plain(r.x, r.y);
+        for (const auto& st : r.strokes)
+            for (const auto& [x, y] : st) plain(x, y);
+    }
+    F.mains = mainMask;
     size_t water = 0, high = 0;
     for (uint8_t v : level) water += v == kGenWater, high += v == kGenHigh;
     F.water = float(water) / float(N);
@@ -1132,11 +1266,12 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
     result = {};
     result.layout = meleeLayout(s, seed, pins);
     const MeleeLayout& L = result.layout;
-    std::vector<std::pair<int, int>> drop;  // (plateaus with no ramp: low ground in the second pass of a try)
-    int attempt = 0, pass = 0;
+    // (drop: plateaus with no ramp, low ground in the next pass; lower: points of cut-off ground, the next pass changes them)
+    std::vector<std::pair<int, int>> drop, lower;
+    int attempt = 0, pass = 0, lowerPass = 0;
     while (attempt < kMeleeTries) {
         const uint32_t sub = attempt ? mix(seed, uint32_t(attempt)) : seed;
-        const MeleeField F = meleeField(s, L, sub, drop);
+        const MeleeField F = meleeField(s, L, sub, drop, lower);
         TerrainGenParams p;
         p.width = p.height = uint16_t(s.size), p.era = s.era, p.seed = sub ? sub : 1;
         p.shares = s.shares;
@@ -1192,7 +1327,11 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
             }
             // (a plateau that has a ramp already: its other sites try their own stretch only)
             const size_t tries = r.plateau >= 0 && plateauRamped.count(r.plateau) ? std::min<size_t>(1, strokes.size()) : strokes.size();
-            for (size_t wi = 0; wi < tries; ++wi) {
+            // (a main: the strokes near its site first, with slopes and then any; then the others the same way)
+            const size_t split = r.nearStrokes > 0 && r.nearStrokes < tries ? r.nearStrokes : tries;
+            for (int tier = 0; tier < 2 && !placed; ++tier)
+            for (int narrow = 0; narrow < (r.link >= 0 ? 2 : 1) && !placed; ++narrow)
+            for (size_t wi = tier ? split : 0; wi < (tier ? tries : split); ++wi) {
                 const auto& stroke = strokes[wi];
                 std::vector<RampPlan> plans = planRamps(ed, stroke);
                 ++planCalls;
@@ -1221,30 +1360,52 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
                     if (cost < bestCost) bestCost = cost, best = i;
                 }
                 const RampPlan& rp = plans[best];
+                // (a main's ramp of the two walls only is too narrow for large units: only when no stretch has a wider one)
+                if (r.link >= 0 && rp.slopes == 0 && rp.doodad < 0 && !narrow) continue;
                 const size_t before = ed.undoSteps();
                 if (rp.doodad >= 0) placed = ed.placeDoodad(uint16_t(rp.doodad), rp.x, rp.y, true);
                 else placed = ed.placeTileValues(rp.tiles) > 0;
                 if (!placed) continue;
-                // (a main's ramp must join the main to its natural: else it is taken back and the next stretch tried)
-                if (r.link >= 0) {
-                    const MeleeLink& l = L.links[size_t(r.link)];
-                    const MeleeNode& m = L.nodes[size_t(l.a)];
-                    const MeleeNode& nat = L.nodes[size_t(l.b)];
-                    PathingInput pin;
-                    const std::vector<Unit> none;
-                    pin.terrain = &ed.terrain(), pin.tileset = &ed.tileset(), pin.types = &ed.unitTypes(), pin.units = &none;
-                    const WalkGrid g = buildWalkGrid(pin);
-                    const GroundRegions gr = findRegions(g);
-                    auto regionAt = [&](float tx, float ty) {  // (the region of the nearest walkable cell)
-                        const int cx = int(tx * 4), cy = int(ty * 4);
-                        for (int d = 0; d < 24; ++d)
-                            for (int yy = cy - d; yy <= cy + d; ++yy)
-                                for (int xx = cx - d; xx <= cx + d; ++xx)
-                                    if (g.inside(xx, yy) && gr.id[size_t(yy) * g.width + xx] >= 0) return gr.id[size_t(yy) * g.width + xx];
-                        return -1;
-                    };
-                    const int a = regionAt(m.x, m.y), b = regionAt(nat.x, nat.y);
-                    if (a < 0 || a != b) {
+                // (a ramp must join its high ground to the low ground of the bases: a main's to its natural, and on the natural's
+                // side of the arc; a plateau's to the nearest natural's ground. Else it is taken back and the next stretch tried.)
+                {
+                    float ix = float(r.px), iy = float(r.py), ox = 0, oy = 0;
+                    const MeleeNode* nat = nullptr;
+                    if (r.link >= 0) {
+                        const MeleeLink& l = L.links[size_t(r.link)];
+                        ix = L.nodes[size_t(l.a)].x, iy = L.nodes[size_t(l.a)].y;
+                        nat = &L.nodes[size_t(l.b)];
+                    } else {
+                        for (const MeleeNode& m : L.nodes)
+                            if (m.kind == MeleeNode::Natural && (!nat || dist(ix, iy, m.x, m.y) < dist(ix, iy, nat->x, nat->y))) nat = &m;
+                    }
+                    if (nat) ox = nat->x, oy = nat->y;
+                    bool joins = nat != nullptr;
+                    if (joins && r.link >= 0 && !rp.tiles.empty()) {  // (a main's: inside the natural's arc)
+                        double mx = 0, my = 0;
+                        for (const Editor::TileAt& t : rp.tiles) mx += t.x + 0.5, my += t.y + 0.5;
+                        mx /= double(rp.tiles.size()), my /= double(rp.tiles.size());
+                        joins = std::hypot(mx - nat->x, my - nat->y) <= nat->radius + 1 + kArc + 2 &&
+                                std::hypot(mx - ix, my - iy) <= L.nodes[size_t(L.links[size_t(r.link)].a)].radius * 1.15f + 3;  // (on the main's own edge, not its arc)
+                    }
+                    if (joins) {
+                        PathingInput pin;
+                        const std::vector<Unit> none;
+                        pin.terrain = &ed.terrain(), pin.tileset = &ed.tileset(), pin.types = &ed.unitTypes(), pin.units = &none;
+                        const WalkGrid g = buildWalkGrid(pin);
+                        const GroundRegions gr = findRegions(g);
+                        auto regionAt = [&](float tx, float ty) {  // (the region of the nearest walkable cell)
+                            const int cx = int(tx * 4), cy = int(ty * 4);
+                            for (int d = 0; d < 24; ++d)
+                                for (int yy = cy - d; yy <= cy + d; ++yy)
+                                    for (int xx = cx - d; xx <= cx + d; ++xx)
+                                        if (g.inside(xx, yy) && gr.id[size_t(yy) * g.width + xx] >= 0) return gr.id[size_t(yy) * g.width + xx];
+                            return -1;
+                        };
+                        const int ra = regionAt(ix, iy), rb = regionAt(ox, oy);
+                        joins = ra >= 0 && ra == rb;
+                    }
+                    if (!joins) {
                         if (ed.undoSteps() > before) ed.undo(ed.undoSteps() - before);
                         placed = false;
                         continue;
@@ -1264,11 +1425,12 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
                              placed ? "placed" : "missed", planCalls, reshapes,
                              std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - rt0).count());
             if (!placed && r.link >= 0 && problem.empty()) problem = "no ramp fits a main's cliff";
+            if (!placed && r.link >= 0) break;  // (this try fails: no time for the other ramps)
         }
         rampLock.unlock();
         // A plateau that no ramp joins: low ground, in another pass of this try (two more at most: a plateau that had a
         // ramp in the first pass can miss in the second, as the sites move).
-        if (pass < 2) {
+        if (pass < 2 && problem.empty()) {
             const size_t dropped = drop.size();  // (the points of the passes before stay: their plateaus stay low)
             for (const MeleeRampSite& r : F.ramps)
                 if (r.plateau >= 0 && !plateauRamped.count(r.plateau)) drop.push_back({r.px, r.py});
@@ -1328,10 +1490,18 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
             }
             const float el = std::max(1e-3f, std::hypot(ex, ey));
             ex /= el, ey /= el;
+            // (and away from the nearest other base: two bases' fields side by side are one resource area)
+            float nbX = 0, nbY = 0, nbD = 1e9f;
+            for (const MeleeNode& o : L.nodes)
+                if (&o != &n && o.kind != MeleeNode::Main && dist(o.x, o.y, n.x, n.y) < nbD) nbD = dist(o.x, o.y, n.x, n.y), nbX = o.x - n.x, nbY = o.y - n.y;
+            const float nbW = nbD < 40 ? 0.8f : 0.0f;
+            if (nbD < 1e8f) nbX /= std::max(1e-3f, nbD), nbY /= std::max(1e-3f, nbD);
             const float dirs[4][2] = {{1, 0}, {-1, 0}, {0, -1}, {0, 1}};
             std::vector<std::pair<float, int>> order;
             for (int d = 0; d < 4; ++d)
-                order.push_back({-(dirs[d][0] * ex + dirs[d][1] * ey) - 0.6f * (dirs[d][0] * toMainX + dirs[d][1] * toMainY) + (d >= 2 ? -0.05f : 0.0f), d});
+                order.push_back({-(dirs[d][0] * ex + dirs[d][1] * ey) - 0.6f * (dirs[d][0] * toMainX + dirs[d][1] * toMainY) -
+                                     nbW * (dirs[d][0] * nbX + dirs[d][1] * nbY) + (d >= 2 ? -0.05f : 0.0f),
+                                 d});
             std::sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
             const int fields = n.kind == MeleeNode::Main ? s.mainFields : n.kind == MeleeNode::Natural ? s.naturalFields : s.otherFields;
             const int geysers = n.kind == MeleeNode::Main ? s.mainGeysers : n.kind == MeleeNode::Natural ? s.naturalGeysers : s.otherGeysers;
@@ -1406,10 +1576,16 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
                 result.connected = false, where = " (" + std::to_string(int(b.x / 32)) + ", " + std::to_string(int(b.y / 32)) + ")";
         }
         if (trace && !result.connected) std::fprintf(stderr, "  a base apart at%s\n", where.c_str());
-        result.bases = int(pa.bases.size());
+        // (the bases: the layout's that got a town hall place and their resources; the pathing's resource areas can take two
+        // near bases as one)
+        result.bases = int(std::count_if(halls.begin(), halls.end(), [](const auto& h) { return h.first >= 0; }));
         // (the bases the layout asked for, all with resources)
         const int wanted = int(L.nodes.size());
         if (result.bases < wanted && problem.empty()) problem = "fewer bases than the layout has";
+        if (trace && result.bases < wanted) {
+            for (const MeleeNode& nd : L.nodes) std::fprintf(stderr, "  node p%d s%d at %.0f,%.0f\n", nd.player, nd.slot, nd.x, nd.y);
+            for (const Base& b : pa.bases) std::fprintf(stderr, "  found base at %.0f,%.0f (%d minerals)\n", b.x / 32, b.y / 32, b.minerals);
+        }
         if (!result.connected && problem.empty()) problem = "a base is not joined to the others by ground";
         // Ground areas (64 tiles or more) and the largest's share.
         {
@@ -1418,6 +1594,43 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
             result.groundAreas = 0, result.largestArea = 0;
             for (int sz : pa.regions.size) walk += sz, result.groundAreas += sz >= big;
             if (!pa.regions.size.empty() && walk) result.largestArea = float(pa.regions.size[0]) / float(walk);
+            // (a walkable area of 64 tiles or more with no base, off the mains: cut-off ground; its high points are low
+            // ground in another pass of this try)
+            if (lowerPass < 2 && problem.empty()) {
+                std::set<int> withBase;
+                for (const Base& b : pa.bases) withBase.insert(b.region);
+                std::set<std::pair<int, int>> pts;
+                const WalkGrid& g = pa.grid;
+                for (int y = 0; y < g.height; y += 2)
+                    for (int x = 0; x < g.width; x += 2) {
+                        const int rg = pa.regions.id[size_t(y) * g.width + x];
+                        // (high ground: x, y, low ground in the next pass; low ground: marked -1 - y, high ground then)
+                        if (rg < 0 || pa.regions.size[size_t(rg)] < big || withBase.count(rg)) continue;
+                        const int tx = std::min(x / 4, s.size), ty = std::min(y / 4, s.size);
+                        const size_t fi = size_t(ty) * size_t(s.size + 1) + size_t(tx);
+                        if (g.elevation(x, y) > 0) {
+                            if (fi < F.mains.size() && !F.mains[fi]) pts.insert({tx, ty});  // (a main's plateau stays: the pass could not change it)
+                        } else {
+                            pts.insert({tx, -1 - ty});
+                        }
+                    }
+                if (trace)
+                    for (size_t rg = 0; rg < pa.regions.size.size(); ++rg)
+                        if (pa.regions.size[rg] >= big && !withBase.count(int(rg))) {
+                            for (size_t i = 0; i < pa.regions.id.size(); ++i)
+                                if (pa.regions.id[i] == int(rg)) {
+                                    const int cx = int(i % size_t(g.width)), cy = int(i / size_t(g.width));
+                                    std::fprintf(stderr, "  cut-off area %zu: %d cells, at %d,%d, elevation %d\n", rg, pa.regions.size[rg], cx / 4, cy / 4,
+                                                 g.elevation(cx, cy));
+                                    break;
+                                }
+                        }
+                if (!pts.empty()) {
+                    lower.insert(lower.end(), pts.begin(), pts.end());
+                    ++lowerPass;
+                    continue;
+                }
+            }
         }
         // Rush: each start's nearest other start by ground (the median); natural: each start to its natural's hall.
         std::vector<double> rush;
@@ -1483,7 +1696,13 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
             }
             break;
         }
-        ++attempt, pass = 0, drop.clear();
+        // (a main that no ramp fits: the next try turns the mains' ramps a little round their edge, where they are not pinned)
+        if (result.problem == "no ramp fits a main's cliff") {
+            static const float kTurns[kMeleeTries] = {0, 0.35f, -0.35f, 0.7f, -0.7f, 0.15f};
+            s.rampTurn = kTurns[std::min(attempt + 1, kMeleeTries - 1)];
+            result.layout = meleeLayout(s, seed, pins);
+        }
+        ++attempt, pass = 0, lowerPass = 0, drop.clear(), lower.clear();
     }
     result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     return true;

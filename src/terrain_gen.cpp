@@ -213,6 +213,14 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
     // The level field (map_gen.h): the level and the lock of each point of the tile grid.
     const bool field = p.levels.size() == size_t(w + 1) * size_t(h + 1);
     const bool fieldLocks = field && p.locks.size() == p.levels.size();
+    // A patch that a walk lock lets on: walkable, not built blocks (their walls can close a way), and at the height of
+    // the terrain it sits on (a height change has a cliff round it).
+    auto walkPatch = [&](const GenTerrain& g) {
+        const GenTerrain* par = nullptr;
+        for (const auto& o : terr)
+            if (o.id == (g.parent ? g.parent : base)) par = &o;
+        return g.walkable && !g.blocky && (!par || par->level == g.level);
+    };
     struct Corner {
         int x, y;
         float land, massif;
@@ -239,7 +247,7 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
             c.rule = fieldLocks ? p.locks[i] : 0;
             if (c.rule == kGenWalk)
                 for (const auto& g : terr)
-                    if ((!g.walkable || g.blocky) && g.id < nT) c.f[g.id] = -3.0f;
+                    if (!walkPatch(g) && g.id < nT) c.f[g.id] = -3.0f;
             if (c.rule == kGenOpen)
                 for (size_t t = 0; t < nT; ++t) c.f[t] = -3.0f;
         }
@@ -658,7 +666,7 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
                 if (c.rule == kGenOpen) t = level;
                 if (c.rule != kGenWalk) continue;
                 if (!inSubtree(t, level) || (level == base && high && inSubtree(t, high))) t = level;
-                while (t != level && (!info(t).walkable || info(t).blocky)) t = info(t).parent;
+                while (t != level && !walkPatch(info(t))) t = info(t).parent;
             }
         }
         stage("patches", want);

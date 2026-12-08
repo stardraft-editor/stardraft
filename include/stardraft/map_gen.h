@@ -43,6 +43,7 @@ struct MeleeSettings {
     int chokeWidth = 4;             // tiles of the natural's choke (2 to 8)
     int mainFields = 9, mainGeysers = 1, naturalFields = 7, naturalGeysers = 1, otherFields = 7, otherGeysers = 1;
     std::vector<float> shares;      // the terrain mix of the patches (index: terrain id; negative: the tileset's)
+    float rampTurn = 0;             // (the generator's tries: the mains' ramps turned round their edge, -1 to 1, where not pinned)
 };
 constexpr int kMeleeTries = 6;
 constexpr int kMeleeMaxPlayers = 4;  // (5 to 8 players later: research section 6)
@@ -106,6 +107,14 @@ struct MeleePins {
 std::string meleeSeedCode(uint32_t seed, const MeleePins& pins);
 bool parseMeleeSeedCode(const std::string& text, uint32_t& seed, MeleePins& pins);
 
+// A plateau of high ground away from the bases (the Height step's high ground beside the mains'): round, with its ramp
+// facing the nearest base. Player 0's are the source; the others are their copies by the symmetry.
+struct MeleePlateau {
+    int player = 0;
+    float x = 0, y = 0, radius = 9;  // tiles
+    float dx = 0, dy = 0;            // the way to its ramp (unit)
+};
+
 struct MeleeLayout {
     int width = 0, height = 0;
     int players = 0;
@@ -113,6 +122,7 @@ struct MeleeLayout {
     float cx = 0, cy = 0;  // the symmetry's middle (tiles)
     std::vector<MeleeNode> nodes;
     std::vector<MeleeLink> links;
+    std::vector<MeleePlateau> plateaus;
     // Map a point of player 0's part to player k's (tiles), and back.
     void toPlayer(int k, float x, float y, float& ox, float& oy) const;
     void fromPlayer(int k, float x, float y, float& ox, float& oy) const;
@@ -143,15 +153,19 @@ struct MeleeRampSite {
     int px = 0, py = 0;    // a point of that area (the grid's)
     // Strokes to plan the ramp on, in order (tiles, each along the cliff edge): the site's stretch first, then the rim near it.
     std::vector<std::vector<std::pair<float, float>>> strokes;
+    size_t nearStrokes = 0;  // the strokes before this one are tried first, with a wider ramp and then any (0: all at once)
 };
 struct MeleeField {
     int width = 0, height = 0;
     std::vector<uint8_t> levels, locks;
+    std::vector<uint8_t> mains;  // the points of the mains' plateaus (with the naturals' arcs)
     std::vector<MeleeRampSite> ramps;
     float water = 0, high = 0;  // shares of the map / of the walkable ground
 };
 // `drop`: points of the filler's plateaus to make low ground (with their copies): those that got no ramp before.
-MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& layout, uint32_t subSeed, const std::vector<std::pair<int, int>>& drop = {});
+// `lower`: points of high ground that a check found cut off: low ground (with their copies).
+MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& layout, uint32_t subSeed, const std::vector<std::pair<int, int>>& drop = {},
+                      const std::vector<std::pair<int, int>>& lower = {});
 
 // The made map's numbers and the places of what was put on it (for the preview and the read-out).
 struct MeleeResult {
