@@ -4072,6 +4072,23 @@ constexpr UiText kRows[] = {
     {L"Saved the map with no new dynamic triggers. The last generated triggers are in the map again.", L"Karte ohne neue dynamische Trigger gespeichert. Die zuletzt erzeugten Trigger sind wieder in der Karte."},
     {L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.", L"Die zuletzt erzeugten Trigger sind wieder in der Karte, und beim Speichern werden die Bl\u00F6cke nicht erstellt. Wiederhole den Schritt oder l\u00F6sche sie auf der Seite Klassische Trigger."},
     {L"Saved the map. Its former dynamic triggers are not in it: an undo took them out.", L"Karte gespeichert. Ihre fr\u00FCheren dynamischen Trigger sind nicht darin: Ein R\u00FCckg\u00E4ngig hat sie entfernt."},
+    {L"Click a unit. Esc cancels.", L"Auf eine Einheit klicken. Esc bricht ab."},
+    {L"Click a location. Esc cancels.", L"Auf einen Ort klicken. Esc bricht ab."},
+    {L"Click a point. Alt+click: the middle of a location. Esc cancels.", L"Auf einen Punkt klicken. Alt+Klick: die Mitte eines Orts. Esc bricht ab."},
+    {L"Click a point on the map, or press Esc", L"Auf einen Punkt der Karte klicken oder Esc dr\u00FCcken"},
+    {L"There is no unit there. Click a unit, or press Esc.", L"Dort ist keine Einheit. Auf eine Einheit klicken oder Esc dr\u00FCcken."},
+    {L"There is no location there that this value can use. Click a location, or press Esc.", L"Dort ist kein Ort, den dieser Wert verwenden kann. Auf einen Ort klicken oder Esc dr\u00FCcken."},
+    {L"The value did not change", L"Der Wert hat sich nicht ge\u00E4ndert"},
+    {L"The value did not change: its block is not there now", L"Der Wert hat sich nicht ge\u00E4ndert: sein Block ist nicht mehr da"},
+    {L"The value did not change: its command is not there now", L"Der Wert hat sich nicht ge\u00E4ndert: sein Befehl ist nicht mehr da"},
+    {L"The value did not change: its condition or action is not there now", L"Der Wert hat sich nicht ge\u00E4ndert: seine Bedingung oder Aktion ist nicht mehr da"},
+    {L"Sets x and y", L"Setzt x und y"},
+    {L"Point", L"Punkt"},
+    {L"Selected the point ", L"Punkt ausgew\u00E4hlt: "},
+    {L"Triggers that use ", L"Ausl\u00F6ser mit: "},
+    {L"No trigger uses ", L"Kein Ausl\u00F6ser verwendet "},
+    {L"Copy p&osition", L"P&osition kopieren"},
+    {L"Copy &edges", L"&R\u00E4nder kopieren"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

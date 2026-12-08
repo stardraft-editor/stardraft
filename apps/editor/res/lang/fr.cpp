@@ -4072,6 +4072,22 @@ constexpr UiText kRows[] = {
     {L"Saved the map with no new dynamic triggers. The last generated triggers are in the map again.", L"Carte enregistr\u00E9e sans nouveaux d\u00E9clencheurs dynamiques. Les derniers d\u00E9clencheurs g\u00E9n\u00E9r\u00E9s sont de nouveau dans la carte."},
     {L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.", L"Les derniers d\u00E9clencheurs g\u00E9n\u00E9r\u00E9s sont de nouveau dans la carte, et l'enregistrement ne construit pas les blocs. R\u00E9tablissez, ou supprimez-les dans la page D\u00E9clencheurs classiques."},
     {L"Saved the map. Its former dynamic triggers are not in it: an undo took them out.", L"Carte enregistr\u00E9e. Ses anciens d\u00E9clencheurs dynamiques n'y sont pas : une annulation les a retir\u00E9s."},
+    {L"Click a unit. Esc cancels.", L"Cliquez sur une unit\u00E9. \u00C9chap annule."},
+    {L"Click a location. Esc cancels.", L"Cliquez sur un emplacement. \u00C9chap annule."},
+    {L"Click a point. Alt+click: the middle of a location. Esc cancels.", L"Cliquez sur un point. Alt+clic: le centre d'un emplacement. \u00C9chap annule."},
+    {L"Click a point on the map, or press Esc", L"Cliquez sur un point de la carte ou appuyez sur \u00C9chap"},
+    {L"There is no unit there. Click a unit, or press Esc.", L"Il n'y a pas d'unit\u00E9 ici. Cliquez sur une unit\u00E9 ou appuyez sur \u00C9chap."},
+    {L"There is no location there that this value can use. Click a location, or press Esc.", L"Il n'y a ici aucun emplacement que cette valeur peut utiliser. Cliquez sur un emplacement ou appuyez sur \u00C9chap."},
+    {L"The value did not change", L"La valeur n'a pas chang\u00E9"},
+    {L"The value did not change: its block is not there now", L"La valeur n'a pas chang\u00E9: son bloc n'est plus l\u00E0"},
+    {L"The value did not change: its command is not there now", L"La valeur n'a pas chang\u00E9: sa commande n'est plus l\u00E0"},
+    {L"The value did not change: its condition or action is not there now", L"La valeur n'a pas chang\u00E9: sa condition ou son action n'est plus l\u00E0"},
+    {L"Sets x and y", L"D\u00E9finit x et y"},
+    {L"Selected the point ", L"Point s\u00E9lectionn\u00E9: "},
+    {L"Triggers that use ", L"D\u00E9clencheurs qui utilisent: "},
+    {L"No trigger uses ", L"Aucun d\u00E9clencheur n'utilise "},
+    {L"Copy p&osition", L"Copier la p&osition"},
+    {L"Copy &edges", L"Copier les &bords"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

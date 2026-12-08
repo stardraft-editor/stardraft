@@ -765,6 +765,28 @@ struct MainView final : draw::View {
         }
         if (simKey(e)) return true;  // (Esc ends a live game)
         if (simBarShown()) return shortcutRun(e);  // (a live game: the menus' keys only, not the map's)
+        // A trigger value's pick on the map (core/map_pick.inc, VIEW-77): Esc stops it; only the camera's keys work (the
+        // arrows move the view, the zoom keys zoom), the others do nothing.
+        if (mapPickActive()) {
+            if (!e.down) return true;
+            if (e.key == draw::Key::Escape) return mapPickCancel(true), true;
+            const bool arrow = e.key == draw::Key::Left || e.key == draw::Key::Right || e.key == draw::Key::Up || e.key == draw::Key::Down;
+            if (arrow && !(e.mods & (draw::kCtrl | draw::kAlt))) {
+                const float step = 64 / std::max(gState.zoom, 0.01f);
+                gState.camX += (e.key == draw::Key::Left ? -step : e.key == draw::Key::Right ? step : 0);
+                gState.camY += (e.key == draw::Key::Up ? -step : e.key == draw::Key::Down ? step : 0);
+                clampCamera();
+                gState.dirty = true;
+                map.invalidate();
+                return true;
+            }
+            const bool cmd = (e.mods & (draw::kCtrl | draw::kSuper)) != 0;
+            const bool zoom = (!e.numberRow && !cmd && (e.key == draw::Key::Minus || e.key == draw::Key::Plus)) ||
+                              (cmd && (e.key == draw::Key::Minus || e.key == draw::Key::Plus || e.key == draw::Key::Equals));
+            if (!zoom) return true;
+            if (!e.repeat) command(e.key == draw::Key::Minus ? ID_VIEW_ZOOMOUT : ID_VIEW_ZOOMIN);
+            return true;
+        }
         const int k = int(e.key);
         const bool typed = (k >= 'A' && k <= 'Z') || (k >= '0' && k <= '9');
         const bool typing = gSearchSdl.field().hasFocus() || gFilterSdl.field().hasFocus() || gFilesPage.typing() || sdlMapPageTyping() || sdlQuickPickTyping() ||
@@ -778,15 +800,13 @@ struct MainView final : draw::View {
         if (gMapPeek.on && e.key != draw::Key::Space) return true;
         // Edit > Resize map: Enter makes the change, Esc leaves it (core/map_resize_mode.inc).
         if (e.down && !e.repeat && !e.mods && !typing && (e.key == draw::Key::Enter || e.key == draw::Key::Escape) && map.shown() &&
-            gWorkspace == Workspace::Map && !pieShown() && !trigUnitPickActive() &&
+            gWorkspace == Workspace::Map && !pieShown() && !mapPickActive() &&
             mapResizeKey(e.key == draw::Key::Enter, e.key == draw::Key::Escape))
             return true;
         // Enter on the map: the selected location's or unit's properties (the Windows map's key).
         if (e.down && !e.repeat && e.key == draw::Key::Enter && !e.mods && !typing && map.shown() && mapEnterSdl()) return true;
         // Esc with the pie palette open (from the menu): it closes with no change.
         if (e.down && e.key == draw::Key::Escape && pieShown()) return pieClose(), true;
-        // Esc while a trigger waits for a unit picked on the map: back to the triggers (the Windows cancelStep).
-        if (e.down && e.key == draw::Key::Escape && trigUnitPickActive()) return trigCancelUnitPick(), true;
         // Esc with the New page (Cancel) or the start page over the open map (File > New): the page closes. (A field of the
         // New page that has the keyboard gives Esc to the page: core/views_new_page.inc.)
         if (e.down && !e.repeat && e.key == draw::Key::Escape && !e.mods && newPageEscape()) return true;

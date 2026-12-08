@@ -26,11 +26,19 @@ void renameSelectedLocation() {
 
 // A location's right-click menu (Locations tool): rename, delete, and the elevations that are in the location
 // (MRGN elevation flags; triggers see units only at the elevations that are checked).
-enum { ID_LOCMENU_RENAME = 1, ID_LOCMENU_DELETE, ID_LOCMENU_ALL, ID_LOCMENU_PROPS, ID_LOCMENU_ELEV = 10 /* + the bit */ };
+enum { ID_LOCMENU_RENAME = 1, ID_LOCMENU_DELETE, ID_LOCMENU_ALL, ID_LOCMENU_PROPS, ID_LOCMENU_COPYEDGES, ID_LOCMENU_FIND, ID_LOCMENU_ELEV = 10 /* + the bit */ };
+
+void shellSetClipboardText(const std::string& utf8);  // (shell_sdl.inc)
+// Find in triggers with only the triggers that use a location or a unit (OBJ-100): the map's trigger page (Classic
+// triggers in a classic map, the Triggers workspace in a project). sdl_classic_triggers.inc.
+void shellFindInTriggers(const TriggerObjectRef& o, const std::wstring& name);
+// A placed unit's Find in triggers: only an EUD project's blocks can name one unit.
+bool unitFindInTriggers() { return projectMode(); }
 
 MenuModel locationMenuModel(int loc) {
     MenuModel m{menuItem(ID_LOCMENU_PROPS, L"P&roperties\x2026", L"Enter"), menuItem(ID_LOCMENU_RENAME, L"Re&name", L"F2"),
-                menuItem(ID_LOCMENU_DELETE, L"&Delete", L"Del"), menuSeparator(), menuItem(0, L"Elevations in the location", {}, true)};
+                menuItem(ID_LOCMENU_DELETE, L"&Delete", L"Del"), menuItem(ID_LOCMENU_COPYEDGES, L"Copy &edges"),
+                menuItem(ID_LOCMENU_FIND, L"&Find in triggers\x2026"), menuSeparator(), menuItem(0, L"Elevations in the location", {}, true)};
     const uint16_t excluded = appState().ed->locationElevation(loc);
     for (int k = 0; k < 6; ++k) m.push_back(menuItem(ID_LOCMENU_ELEV + k, kElevationNames[k], {}, false, !(excluded & (1 << k))));
     m.push_back(menuItem(ID_LOCMENU_ALL, L"&All elevations", {}, !excluded));
@@ -43,7 +51,16 @@ void locationMenuPick(int loc, int pick) {
     if (!ed.locationUsed(loc)) return;
     if (ed.locationSelected(loc)) ed.addLocationSelection(loc);  // (Delete: the selected locations, as Del)
     else ed.selectLocation(loc);
-    if (pick == ID_LOCMENU_PROPS) showLocationEdit(loc);
+    if (pick == ID_LOCMENU_COPYEDGES) {  // (OBJ-101: left, top, right, bottom in pixels)
+        const Rect r = ed.locationRect(loc);
+        const std::string text = std::to_string(r.left) + ", " + std::to_string(r.top) + ", " + std::to_string(r.right) + ", " + std::to_string(r.bottom);
+        shellSetClipboardText(text);
+        setMessage(tr(L"Copied ") + widen(text));
+    } else if (pick == ID_LOCMENU_FIND) {
+        TriggerObjectRef o;
+        o.kind = TriggerObjectRef::Kind::Location, o.location = loc;
+        shellFindInTriggers(o, widen(ed.locationName(loc)));
+    } else if (pick == ID_LOCMENU_PROPS) showLocationEdit(loc);
     else if (pick == ID_LOCMENU_RENAME) renameSelectedLocation();
     else if (pick == ID_LOCMENU_DELETE) command(ID_EDIT_DELETE);
     else if (pick == ID_LOCMENU_ALL && ed.setLocationElevation(loc, 0)) setMessage(widen(ed.locationName(loc)) + L": all elevations are in the location");
@@ -62,7 +79,7 @@ void locationMenuPick(int loc, int pick) {
 enum { ID_MAPMENU_PROPS = 9001, ID_MAPMENU_SELECT, ID_MAPMENU_REPLACE, ID_MAPMENU_SAMETYPE, ID_MAPMENU_SAMETYPE_PLAYER, ID_MAPMENU_TOTERRAIN,
        ID_MAPMENU_FILLSEL, ID_MAPMENU_STACK, ID_MAPMENU_SAVESTAMP, ID_MAPMENU_COPYTILE, ID_MAPMENU_FEEDBACKSEL,
        ID_MAPMENU_PROTECT, ID_MAPMENU_UNPROTECT, ID_MAPMENU_ADDANCHOR, ID_MAPMENU_REMOVEANCHOR, ID_MAPMENU_CENTERANCHOR, ID_MAPMENU_CLEARMASK, ID_MAPMENU_COPYTEXT,
-       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING };
+       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT };
 bool collabPing(int x, int y);  // (sdl_collab.inc: a ping at that map point; false: no session shows this map)
 bool collabPingable();
 constexpr int ID_MAPMENU_LOCROW = 9600;  // + a location: the locations under the click, to select one (GitHub feedback #265)
@@ -261,6 +278,7 @@ MenuModel mapMenuModel(float wx, float wy) {
         m.push_back(menuItem(ID_MAPMENU_PATHNODE, L"Select the &tiles at this pathing node"));
         m.push_back(menuSeparator());
     }
+    gMapMenuWX = wx, gMapMenuWY = wy;  // (Copy position, in every mode)
     bool has = false, canPaste = false;
     switch (app.mode) {
     case Mode::Units: {
@@ -299,6 +317,7 @@ MenuModel mapMenuModel(float wx, float wy) {
     const bool terrain = app.mode == Mode::Terrain;
     item(ID_EDIT_CUT, L"Cu&t", L"Ctrl+X", has);  // terrain: null tiles in its place
     item(ID_EDIT_COPY, L"&Copy", L"Ctrl+C", has);
+    item(ID_MAPMENU_COPYPOS, L"Copy p&osition", L"", true);  // (VIEW-78: "x, y" in pixels; on a unit, its middle)
     if (terrain) item(ID_MAPMENU_COPYTEXT, L"Copy as te&xt", L"", has);  // (custom terrain's text: Ctrl+V, or to give to other people)
     item(ID_EDIT_PASTE, L"&Paste", L"Ctrl+V", canPaste);
     item(ID_EDIT_DUPLICATE, L"D&uplicate", L"Ctrl+D", has && !terrain);
@@ -373,6 +392,7 @@ MenuModel mapMenuModel(float wx, float wy) {
     }
     if (gMapMenuUnit >= 0 || gMapMenuSprite >= 0) {  // (a unit's, or a sprite's: its owner, place and Disabled)
         m.push_back(menuSeparator());
+        if (gMapMenuUnit >= 0 && unitFindInTriggers()) item(ID_MAPMENU_FINDUNIT, L"&Find in triggers\x2026", L"", true);  // (OBJ-100)
         item(ID_MAPMENU_PROPS, L"P&roperties\x2026", L"", true);
     }
     if (gMapMenuLocation >= 0) {  // the location's own menu after these
@@ -406,6 +426,19 @@ void mapMenuPick(int pick) {
         return;
     }
     if (pick == ID_MAPMENU_PING) return void(collabPing(int(gMapMenuWX), int(gMapMenuWY)));
+    if (pick == ID_MAPMENU_COPYPOS && app.ed) {  // (VIEW-78)
+        int x = std::max(0, int(gMapMenuWX)), y = std::max(0, int(gMapMenuWY));
+        if (gMapMenuUnit >= 0 && gMapMenuUnit < int(app.ed->units().size())) x = app.ed->units()[size_t(gMapMenuUnit)].x, y = app.ed->units()[size_t(gMapMenuUnit)].y;
+        const std::string text = mapPointText(x, y);
+        shellSetClipboardText(text);
+        return setMessage(tr(L"Copied ") + widen(text));
+    }
+    if (pick == ID_MAPMENU_FINDUNIT && app.ed && gMapMenuUnit >= 0 && gMapMenuUnit < int(app.ed->units().size())) {  // (OBJ-100)
+        const Unit& u = app.ed->units()[size_t(gMapMenuUnit)];
+        TriggerObjectRef o;
+        o.kind = TriggerObjectRef::Kind::Unit, o.serial = u.serial;
+        return shellFindInTriggers(o, unitDisplayName(u.type) + L" (" + std::wstring(tr(L"Player ")) + std::to_wstring(u.owner + 1) + L")");
+    }
     if (pick == ID_MAPMENU_PATHNODE) return pathingSelectNodeTiles(gMapMenuPathX, gMapMenuPathY);
     if (pick == ID_MAPMENU_PROPS && gMapMenuUnit >= 0) showUnitProperties(gMapMenuUnit);
     else if (pick == ID_MAPMENU_PROPS && gMapMenuSprite >= 0) showSpriteProperties(gMapMenuSprite);

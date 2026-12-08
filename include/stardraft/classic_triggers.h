@@ -288,4 +288,15 @@ ClassicTriggers classicExpandBatches(const ClassicTriggers& t, StringTable& stri
 // written then; the editor says so).
 bool classicCanExpand(const ClassicTriggers& t);
 
+// The uses of a location (slot `loc`, 0-based; TRG-139): a value of kind Location with the number loc + 1 (not a
+// field that holds a block's variable), a For each location block's values, and a mod's command row for which
+// `crigUses(line)` is true (a Cosmonarchy map: cmbw::crigLineUsesLocation with the location's name).
+struct ClassicUse {
+    int trigger = 0, kind = 0, entry = 0;  // kind 0: a condition, 1: an action
+};
+bool classicConditionUsesLocation(const ClassicCondition& c, int loc, const std::function<bool(const std::string&)>& crigUses = {});
+bool classicActionUsesLocation(const ClassicAction& a, int loc, const std::function<bool(const std::string&)>& crigUses = {});
+std::vector<ClassicUse> classicUsesOfLocation(const std::vector<ClassicTrigger>& triggers, int loc,
+                                              const std::function<bool(const std::string&)>& crigUses = {});
+
 }  // namespace stardraft

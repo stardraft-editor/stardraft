@@ -532,6 +532,7 @@ private:
                 items.push_back({tr(L"Factories"), L"", "232"});
                 break;
             case DynType::Location:
+                items.insert(items.begin(), {tr(L"Select on the map\x2026"), L"", "\x01map"});  // (TRG-134)
                 for (int i = 0; gState.ed && i < gState.ed->locationCount(); ++i)
                     if (gState.ed->locationUsed(i) || i == kAnywhereLocation)
                         items.push_back({i == kAnywhereLocation ? tr(L"Anywhere") : widen(gState.ed->locationName(i)), L"", std::to_string(i + 1)});
@@ -558,8 +559,32 @@ private:
         std::string picked;
         const std::string current = val.var ? "$" + val.v : val.v;
         if (!gSdlTrigHost.pickOne(title, std::move(items), current, *this, at, picked) || picked.empty() || picked == current) return;
+        if (picked == "\x01map") return startLocationPick(p, param, call, title);
         val = picked[0] == '$' ? DynValue{picked.substr(1), true} : DynValue{picked, false};
         commit(tr(L"Set the value"));
+    }
+
+    // Select on the map (core/map_pick.inc, TRG-134): a location value by a click on the map. The page is made again
+    // when the workspace is back; the value goes into the same row if the row has the same block.
+    static void startLocationPick(const DynPath& p, int param, const DynCall& call, const std::wstring& title) {
+        MapPickRequest r;
+        r.kind = MapPickKind::Location;
+        const DynValue& now = call.args[size_t(param)];
+        if (!now.var && !now.v.empty() && std::all_of(now.v.begin(), now.v.end(), [](char ch) { return ch >= '0' && ch <= '9'; }) && now.v.size() < 6)
+            r.currentLocation = std::atoi(now.v.c_str()) - 1;
+        r.what = std::wstring(tr(L"Location")) + L": " + title;
+        const std::string id = call.id;
+        r.done = [p, param, id](const MapPickResult& m) {
+            DynamicView* v = gTab == 1 ? gView : nullptr;
+            if (v) v->reload();
+            std::vector<DynCall>* calls = v ? v->callsOf(p) : nullptr;
+            if (!calls || p.row < 0 || p.row >= int(calls->size()) || (*calls)[size_t(p.row)].id != id || param >= int((*calls)[size_t(p.row)].args.size()))
+                return setMessage(tr(L"The value did not change: its condition or action is not there now"));
+            (*calls)[size_t(p.row)].args[size_t(param)] = DynValue{std::to_string(m.location + 1), false};
+            v->commit(tr(L"Set the value"));
+            if (gState.ed) setMessage(tr(L"Selected ") + widen(gState.ed->locationName(m.location)));
+        };
+        mapPickStart(std::move(r));
     }
 
     // The repeat's list: its name, its kind, its items.

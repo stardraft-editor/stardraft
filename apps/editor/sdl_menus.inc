@@ -341,6 +341,7 @@ bool simLocksCommand(int id) {
 
 bool sdlEnabled(int id) {
     if (!sdlRuns(id)) return false;
+    if (mapPickBlocks(id)) return false;  // (a trigger value's pick on the map: no edit, mode or tool, VIEW-77)
     if (sdlCollabRuns(id)) return sdlCollabEnabled(id);
     if (sdlCollabLocks(id)) return false;
     if ((id == ID_CMBW_REPAIRISOM || id == ID_CMBW_CHECKCOMMENTS) && !modTab()) return false;  // (a Cosmonarchy map's tab only)
@@ -1578,6 +1579,7 @@ void command(int id) {
     if (id == ID_OPT_FUNMODE || id == ID_VIEW_SMOOTHZOOM || id == ID_VIEW_SMOOTHPAN || id == ID_VIEW_KEYHINTS) sdlOptionsRefresh();
 }
 void commandSdl(int id) {
+    if (mapPickBlocks(id)) return;  // (a trigger value's pick on the map: VIEW-77)
     if ((id >= ID_RECENT_MAP && id < ID_RECENT_MAP + kRecentMax) || (id >= ID_RECENT_PROJECT && id < ID_RECENT_PROJECT + kRecentMax))
         return void(commandPortable(gState, id));  // (a map opens in a tab of its own: the open tabs keep their work)
     if (commandPortable(gState, id)) return;

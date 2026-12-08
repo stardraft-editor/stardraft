@@ -83,6 +83,13 @@ std::string shotClassicState() {
         s += " (players" + players(t) + "; " + std::to_string(t.conditionCount()) + " conditions, " + std::to_string(t.actionCount()) + " actions" +
              (t.disabled() ? "; off)" : ")");
     }
+    // The selected condition or action and its values (as the file has them).
+    if (const ClassicCondition* c = m.kind == 0 ? ctModelCondition(const_cast<CtModel&>(m)) : nullptr)
+        s += "; entry condition " + std::to_string(m.entry + 1) + " type " + std::to_string(c->type) + " location " + std::to_string(c->location) +
+             " unit " + std::to_string(c->unit) + " amount " + std::to_string(c->amount);
+    else if (const ClassicAction* a = m.kind == 1 ? ctModelAction(const_cast<CtModel&>(m)) : nullptr)
+        s += "; entry action " + std::to_string(m.entry + 1) + " type " + std::to_string(a->type) + " location " + std::to_string(a->location) +
+             " number " + std::to_string(a->number) + " unit " + std::to_string(a->unit) + (a->crig ? " line \"" + a->crig->line + "\"" : std::string());
     const ClassicTriggers inMap = gState.ed->classicTriggers();
     s += "; the map has " + std::to_string(inMap.triggers.size()) + ":";
     for (const ClassicTrigger& t : inMap.triggers) s += " [players" + players(t) + (t.disabled() ? "; off]" : "]");
@@ -375,6 +382,15 @@ std::string sdlShotUi() {
                                        : gQuickViewSdl.kind() == QuickPickKind::Data ? "data"
                                        : gQuickViewSdl.kind() == QuickPickKind::Open ? "open"
                                                                                      : "map");
+    if (gQuickHostSdl.open) s += " quickrows=" + std::to_string(gQuickViewSdl.shownCount()) + " quickcue=\"" + narrow(gQuickCustom.cue) + "\"";
+    // A trigger value's pick on the map (core/map_pick.inc): its kind and card; what shows on the map during it.
+    s += std::string(" pick=") + (!mapPickActive()                                   ? "none"
+                                  : gMapPick.req.kind == MapPickKind::Unit     ? "unit"
+                                  : gMapPick.req.kind == MapPickKind::Location ? "location"
+                                                                               : "point");
+    if (mapPickActive()) s += " pickcard=\"" + narrow(gMapPick.req.what) + "\"";
+    s += std::string(" showlocs=") + (gState.showLocations ? "1" : "0") + " unitslayer=" + (gLayers.units ? "1" : "0") +
+         " uimode=" + narrow(kModeNames[int(gState.mode)]) + " uipalette=" + std::to_string(gState.palette);
     if (gNewView.shown()) {
         const char* start = gNewView.copyMap ? "import" : gNewView.terrainOnly ? "terrain" : gNewView.generate ? "generate" : "blank";
         s += std::string(" new=") + (gNewView.project ? "eud" : "classic") + " start=" + start + " offered=" + gNewView.startOffered;

@@ -4101,3 +4101,22 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	새 동적 트리거 없이 맵을 저장했습니다. 마지막으로 생성된 트리거가 다시 맵에 있습니다.
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	마지막으로 생성된 트리거가 다시 맵에 있어, 저장해도 블록을 빌드하지 않습니다. 다시 실행하거나 클래식 트리거 페이지에서 삭제하세요.
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	맵을 저장했습니다. 이전 동적 트리거가 맵에 없습니다. 실행 취소로 빠졌습니다.
+# Select on the map
+Click a unit. Esc cancels.	유닛을 클릭하십시오. Esc: 취소
+Click a location. Esc cancels.	로케이션을 클릭하십시오. Esc: 취소
+Click a point. Alt+click: the middle of a location. Esc cancels.	지점을 클릭하십시오. Alt+클릭: 로케이션의 중앙. Esc: 취소
+Click a point on the map, or press Esc	맵의 지점을 클릭하거나 Esc를 누르십시오
+There is no unit there. Click a unit, or press Esc.	그곳에 유닛이 없습니다. 유닛을 클릭하거나 Esc를 누르십시오.
+There is no location there that this value can use. Click a location, or press Esc.	그곳에 이 값이 쓸 수 있는 로케이션이 없습니다. 로케이션을 클릭하거나 Esc를 누르십시오.
+The value did not change	값이 바뀌지 않았습니다
+The value did not change: its block is not there now	값이 바뀌지 않았습니다: 그 블록이 이제 없습니다
+The value did not change: its command is not there now	값이 바뀌지 않았습니다: 그 명령이 이제 없습니다
+The value did not change: its condition or action is not there now	값이 바뀌지 않았습니다: 그 조건이나 액션이 이제 없습니다
+Sets x and y	x와 y를 설정함
+Point	지점
+Selected the point 	지점 선택함: 
+Triggers that use 	사용하는 트리거: 
+No trigger uses 	사용하는 트리거 없음: 
+Copy p&osition	위치 복사(&O)
+Copy &edges	가장자리 복사(&E)
+Variable	변수

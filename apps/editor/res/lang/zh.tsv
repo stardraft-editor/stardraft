@@ -4073,3 +4073,22 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	已保存地图，没有新的动态触发器。上次生成的触发器又在地图中了。
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	上次生成的触发器又在地图中了，保存时不会构建这些块。请重做，或在经典触发器页面删除它们。
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	已保存地图。其以前的动态触发器不在地图中：撤销操作移除了它们。
+# Select on the map
+Click a unit. Esc cancels.	点击一个单位。Esc 取消。
+Click a location. Esc cancels.	点击一个位置。Esc 取消。
+Click a point. Alt+click: the middle of a location. Esc cancels.	点击一个点。Alt+点击：位置的中心。Esc 取消。
+Click a point on the map, or press Esc	点击地图上的一个点，或按 Esc
+There is no unit there. Click a unit, or press Esc.	那里没有单位。点击一个单位，或按 Esc。
+There is no location there that this value can use. Click a location, or press Esc.	那里没有此值可用的位置。点击一个位置，或按 Esc。
+The value did not change	值未更改
+The value did not change: its block is not there now	值未更改：其块已不存在
+The value did not change: its command is not there now	值未更改：其命令已不存在
+The value did not change: its condition or action is not there now	值未更改：其条件或动作已不存在
+Sets x and y	设置 x 和 y
+Point	点
+Selected the point 	已选择点 
+Triggers that use 	使用以下项的触发器：
+No trigger uses 	没有触发器使用 
+Copy p&osition	复制位置(&O)
+Copy &edges	复制边缘(&E)
+Variable	变量

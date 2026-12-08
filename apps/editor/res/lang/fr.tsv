@@ -4073,3 +4073,20 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Carte enregistrée sans nouveaux déclencheurs dynamiques. Les derniers déclencheurs générés sont de nouveau dans la carte.
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Les derniers déclencheurs générés sont de nouveau dans la carte, et l'enregistrement ne construit pas les blocs. Rétablissez, ou supprimez-les dans la page Déclencheurs classiques.
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Carte enregistrée. Ses anciens déclencheurs dynamiques n'y sont pas : une annulation les a retirés.
+# Select on the map
+Click a unit. Esc cancels.	Cliquez sur une unité. Échap annule.
+Click a location. Esc cancels.	Cliquez sur un emplacement. Échap annule.
+Click a point. Alt+click: the middle of a location. Esc cancels.	Cliquez sur un point. Alt+clic: le centre d'un emplacement. Échap annule.
+Click a point on the map, or press Esc	Cliquez sur un point de la carte ou appuyez sur Échap
+There is no unit there. Click a unit, or press Esc.	Il n'y a pas d'unité ici. Cliquez sur une unité ou appuyez sur Échap.
+There is no location there that this value can use. Click a location, or press Esc.	Il n'y a ici aucun emplacement que cette valeur peut utiliser. Cliquez sur un emplacement ou appuyez sur Échap.
+The value did not change	La valeur n'a pas changé
+The value did not change: its block is not there now	La valeur n'a pas changé: son bloc n'est plus là
+The value did not change: its command is not there now	La valeur n'a pas changé: sa commande n'est plus là
+The value did not change: its condition or action is not there now	La valeur n'a pas changé: sa condition ou son action n'est plus là
+Sets x and y	Définit x et y
+Selected the point 	Point sélectionné: 
+Triggers that use 	Déclencheurs qui utilisent: 
+No trigger uses 	Aucun déclencheur n'utilise 
+Copy p&osition	Copier la p&osition
+Copy &edges	Copier les &bords

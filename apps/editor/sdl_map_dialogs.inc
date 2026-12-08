@@ -237,7 +237,7 @@ std::vector<kit::MenuItem> mapMenuKit(const MenuModel& items) {
 void mapRightClickSdl(draw::View& map, draw::Point at) {
     if (areaMeasureRight()) return;
     if (!gState.ed || !gState.ed->isOpen() || gState.drag != Drag::None) return;
-    if (trigUnitPickActive()) return trigCancelUnitPick();  // (cancelStep: a unit pick for a trigger stops first)
+    if (mapPickActive()) return mapPickCancel(true);  // (a trigger value's pick: no menu; a right click stops it, as Esc)
     float wx, wy;
     toWorld(at.x, at.y, wx, wy);
     const bool onAnchor = gState.mode == Mode::Terrain && !gState.terrainPasting && gTiles->stamp.empty() && (gState.ed->mirrors() || gState.ed->turns() > 1) &&

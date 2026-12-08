@@ -66,6 +66,7 @@ public:
     void selectTrigger(int i) override;
     void updateHeader() override;
     void queryCleared() override;
+    bool pageShown() override;
     void changed() override;
     void invalidate() override;
     void message(const std::wstring& text) override { setMessage(text); }
@@ -324,6 +325,7 @@ private:
 
 ClassicNames SdlCtPageHost::names() { return gSdlTrigPage ? sdlTrigNames(gSdlTrigPage->model()) : ClassicNames{}; }
 CtModel& SdlCtPageHost::model() { return gSdlTrigPage->model(); }
+bool SdlCtPageHost::pageShown() { return gSdlTrigPage != nullptr; }
 void SdlCtPageHost::filled() {
     if (!gSdlTrigPage) return;
     const CtModel& m = gSdlTrigPage->model();
@@ -397,6 +399,23 @@ void sdlClassicQuickAdd() {
 }
 void sdlClassicFind() {  // Edit > Find in triggers (core/views_trigger_quick.inc)
     if (gSdlTrigPage) ctFind(gSdlTrigHost);
+}
+// A location's or a unit's Find in triggers (core/views_map_menu.inc, OBJ-100): the map's trigger page with only the
+// triggers that use it (a project: the Triggers workspace; a classic map: the Classic triggers page, not Dynamic triggers).
+namespace sdldyn {
+extern int gTab;
+}
+void shellFindInTriggers(const TriggerObjectRef& o, const std::wstring& name) {
+    if (projectMode()) {
+        setWorkspace(Workspace::Triggers);
+        if (gWorkspace == Workspace::Triggers) trigFind(o, name);
+        return;
+    }
+    if (o.kind != TriggerObjectRef::Kind::Location) return;
+    sdldyn::gTab = 0;  // (the classic triggers' page: Dynamic triggers has no Find)
+    setWorkspace(Workspace::ClassicTriggers);
+    if (gWorkspace == Workspace::ClassicTriggers) sdlDynamicTabSync();
+    if (gWorkspace == Workspace::ClassicTriggers && gSdlTrigPage) ctFind(gSdlTrigHost, o.location);
 }
 // T, C or A on the page (`what` 0, 1, 2): Add a trigger, or the Add a condition or action link's picker.
 void sdlClassicAdd(int what) {

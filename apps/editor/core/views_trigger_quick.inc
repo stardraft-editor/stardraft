@@ -156,13 +156,27 @@ struct TrigFindTarget {
     TrigBlockRef ref;       // the block (index -1: the trigger itself)
 };
 inline std::vector<TrigFindTarget> gTrigFindTargets;
+// Find in triggers from a location's or a unit's menu (OBJ-100, TRG-139): only the triggers, blocks and variables that
+// use the object.
+inline std::optional<TriggerObjectRef> gTrigFindObject;
 
 inline std::vector<PaletteUnit> trigFindRows() {
     std::vector<PaletteUnit> out;
     gTrigFindTargets.clear();
+    const std::optional<TriggerObjectRef> only = gTrigFindObject;
+    // (a trigger with a use: its row and the rows of the blocks that use the object)
+    std::function<bool(const std::vector<TriggerCall>&)> anyUse = [&](const std::vector<TriggerCall>& list) {
+        for (const TriggerCall& c : list) {
+            if (triggerCallUses(c, *only)) return true;
+            for (const auto& l : c.lists)
+                if (anyUse(l)) return true;
+        }
+        return false;
+    };
     std::function<void(const TriggerNode&, std::vector<int>&, const std::wstring&)> walk = [&](const TriggerNode& n, std::vector<int>& path,
                                                                                                  const std::wstring& where) {
         if (n.kind == TriggerNode::Kind::Trigger) {
+            if (only && !anyUse(n.conditions) && !anyUse(n.actions)) return;
             const std::wstring name = widen(n.name);
             gTrigFindTargets.push_back({path, {{{}, 1}, -1}});
             out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, name, std::wstring(tr(L"Trigger")) + (where.empty() ? L"" : L"  \x00B7  " + where), widen(n.comment)));
@@ -172,6 +186,10 @@ inline std::vector<PaletteUnit> trigFindRows() {
                     const TriggerDef* d = TriggerDef::find(c.def);
                     if (!d) continue;
                     const TrigBlockRef b{ref, int(i)};
+                    if (only && !triggerCallUses(c, *only)) {  // (not a use: only the blocks in its lists can be)
+                        for (size_t k = 0; k < c.lists.size(); ++k) calls(c.lists[k], trigInside(b, int(k)));
+                        continue;
+                    }
                     gTrigFindTargets.push_back({path, b});
                     out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, trigCallSentence(*d, c),
                                            name + L"  \x00B7  " + tr(d->condition ? L"Condition" : L"Action") + L"  \x00B7  " + widen(d->title)));
@@ -182,7 +200,13 @@ inline std::vector<PaletteUnit> trigFindRows() {
             calls(n.actions, {{}, 1});
             return;
         }
-        if (n.kind == TriggerNode::Kind::Variable) return;
+        if (n.kind == TriggerNode::Kind::Variable) {
+            if (only && triggerVariableUses(n.variable, *only)) {  // (a per-player location, a unit variable)
+                gTrigFindTargets.push_back({path, {{{}, 1}, -1}});
+                out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, widen(n.name), std::wstring(tr(L"Variable")) + (where.empty() ? L"" : L"  \x00B7  " + where)));
+            }
+            return;
+        }
         const std::wstring here = where.empty() ? widen(n.name) : where + L" / " + widen(n.name);
         for (size_t i = 0; i < n.children.size(); ++i) {
             path.push_back(int(i));
@@ -197,8 +221,11 @@ inline std::vector<PaletteUnit> trigFindRows() {
     return out;
 }
 
-void trigFind() {
-    gQuickCustom.cue = tr(L"Find a trigger, a condition, an action or a block");
+// `only`: the uses of a location or a unit (TRG-139); none: a message, and no list.
+void trigFind(std::optional<TriggerObjectRef> only, const std::wstring& name) {
+    gTrigFindObject = only;
+    if (only && trigFindRows().empty()) return setMessage(tr(L"No trigger uses ") + name);
+    gQuickCustom.cue = only ? std::wstring(tr(L"Triggers that use ")) + name : std::wstring(tr(L"Find a trigger, a condition, an action or a block"));
     gQuickCustom.exact = false;
     gQuickCustom.icon = UiIcon::Search;
     gQuickCustom.rows = trigFindRows;
@@ -222,24 +249,36 @@ struct CtFindTarget {
 };
 inline std::vector<CtFindTarget> gCtFindTargets;
 
-inline void ctFind(CtPageHost& h) {
-    gQuickCustom.cue = tr(L"Find a trigger, a condition or an action");
+// `location` (0-based, -1: all): only the triggers, conditions and actions that use the location (TRG-139); none: a
+// message, and no list.
+inline void ctFind(CtPageHost& h, int location = -1) {
+    std::function<bool(const std::string&)> crigUses;
+    std::wstring name;
+    if (location >= 0 && appState().ed) {
+        const std::string n = appState().ed->locationName(location);
+        name = widen(n);
+        if (modTab()) crigUses = [n](const std::string& line) { return stardraft::cmbw::crigLineUsesLocation(line, n); };
+        if (classicUsesOfLocation(h.model().trig.triggers, location, crigUses).empty()) return h.message(tr(L"No trigger uses ") + name);
+    }
+    gQuickCustom.cue = location >= 0 ? std::wstring(tr(L"Triggers that use ")) + name : std::wstring(tr(L"Find a trigger, a condition or an action"));
     gQuickCustom.exact = false;
     gQuickCustom.icon = UiIcon::Search;
-    gQuickCustom.rows = [&h] {
+    gQuickCustom.rows = [&h, location, crigUses] {
         std::vector<PaletteUnit> out;
         gCtFindTargets.clear();
         const CtModel& m = h.model();
         const ClassicNames n = h.names();
         for (int i = 0; i < int(m.trig.triggers.size()); ++i) {
             const ClassicTrigger& t = m.trig.triggers[size_t(i)];
+            if (location >= 0 && classicUsesOfLocation({t}, location, crigUses).empty()) continue;
             const std::wstring title = std::wstring(tr(L"Trigger")) + L" " + std::to_wstring(i + 1);
             gCtFindTargets.push_back({i, -1, -1});
             const std::wstring conditions = t.conditionCount() ? ctTriggerLineOf(t, false, n) : std::wstring(tr(L"Always"));  // (as the list shows it)
             out.push_back(quickRow(int(gCtFindTargets.size()) - 1, title + L": " + conditions, ctTriggerLineOf(t, true, n), ctSearchTextOf(t, n)));
             for (int j = 0; j < t.conditionCount(); ++j) {
-                gCtFindTargets.push_back({i, 0, j});
                 const ClassicCondition& c = t.conditions[size_t(j)];
+                if (location >= 0 && !classicConditionUsesLocation(c, location, crigUses)) continue;
+                gCtFindTargets.push_back({i, 0, j});
                 if (c.crig) {  // a Cosmonarchy command: its sentence, found by its line too
                     out.push_back(quickRow(int(gCtFindTargets.size()) - 1, ctCrigReadable(*c.crig.p), title + L"  \x00B7  " + tr(L"Condition"),
                                            widen(c.crig->line)));
@@ -249,6 +288,7 @@ inline void ctFind(CtPageHost& h) {
             }
             for (int j = 0; j < t.actionCount(); ++j) {
                 const ClassicAction& a = t.actions[size_t(j)];
+                if (location >= 0 && !classicActionUsesLocation(a, location, crigUses)) continue;
                 const std::vector<const ClassicBatch*> scope = ctScopeOf(t, j);
                 const std::string text = a.type == kClassicBlockType ? classicBatchText(*a.batch, n) : classicActionText(a, n, &scope);
                 gCtFindTargets.push_back({i, 1, j});

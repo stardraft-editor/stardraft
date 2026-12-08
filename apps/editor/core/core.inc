@@ -33,6 +33,7 @@
 #include "path_overlay.inc"
 #include "area_measure.inc"
 #include "map_input.inc"
+#include "map_pick.inc"  // Select on the map: a trigger value's location, unit or point by a click on the map (TRG-135)
 #include "tool_hints.inc"  // the key hints at the bottom of the map: what the modifier keys do with the tool that is on
 #include "map_mod_mark.inc"  // the mark next to the mouse on the map while a modifier key changes what the tool does
 #include "views_rail.inc"

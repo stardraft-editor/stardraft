@@ -4072,6 +4072,23 @@ constexpr UiText kRows[] = {
     {L"Saved the map with no new dynamic triggers. The last generated triggers are in the map again.", L"Mapa guardado sin nuevos disparadores din\u00E1micos. Los \u00FAltimos disparadores generados est\u00E1n de nuevo en el mapa."},
     {L"The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.", L"Los \u00FAltimos disparadores generados est\u00E1n de nuevo en el mapa y al guardar no se compilan los bloques. Rehaz, o elim\u00EDnalos en la p\u00E1gina Disparadores cl\u00E1sicos."},
     {L"Saved the map. Its former dynamic triggers are not in it: an undo took them out.", L"Mapa guardado. Sus antiguos disparadores din\u00E1micos no est\u00E1n en \u00E9l: un deshacer los quit\u00F3."},
+    {L"Click a unit. Esc cancels.", L"Haga clic en una unidad. Esc cancela."},
+    {L"Click a location. Esc cancels.", L"Haga clic en una ubicaci\u00F3n. Esc cancela."},
+    {L"Click a point. Alt+click: the middle of a location. Esc cancels.", L"Haga clic en un punto. Alt+clic: el centro de una ubicaci\u00F3n. Esc cancela."},
+    {L"Click a point on the map, or press Esc", L"Haga clic en un punto del mapa o pulse Esc"},
+    {L"There is no unit there. Click a unit, or press Esc.", L"No hay ninguna unidad ah\u00ED. Haga clic en una unidad o pulse Esc."},
+    {L"There is no location there that this value can use. Click a location, or press Esc.", L"Ah\u00ED no hay ninguna ubicaci\u00F3n que este valor pueda usar. Haga clic en una ubicaci\u00F3n o pulse Esc."},
+    {L"The value did not change", L"El valor no cambi\u00F3"},
+    {L"The value did not change: its block is not there now", L"El valor no cambi\u00F3: su bloque ya no est\u00E1"},
+    {L"The value did not change: its command is not there now", L"El valor no cambi\u00F3: su comando ya no est\u00E1"},
+    {L"The value did not change: its condition or action is not there now", L"El valor no cambi\u00F3: su condici\u00F3n o acci\u00F3n ya no est\u00E1"},
+    {L"Sets x and y", L"Establece x e y"},
+    {L"Point", L"Punto"},
+    {L"Selected the point ", L"Punto seleccionado: "},
+    {L"Triggers that use ", L"Disparadores que usan: "},
+    {L"No trigger uses ", L"Ning\u00FAn disparador usa "},
+    {L"Copy p&osition", L"Copiar p&osici\u00F3n"},
+    {L"Copy &edges", L"Copiar &bordes"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

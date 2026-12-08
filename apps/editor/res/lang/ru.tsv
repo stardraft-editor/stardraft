@@ -4073,3 +4073,22 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Карта сохранена без новых динамических триггеров. Последние созданные триггеры снова в карте.
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Последние созданные триггеры снова в карте, и сохранение не собирает блоки. Повторите действие или удалите их на странице «Классические триггеры».
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Карта сохранена. Её прежних динамических триггеров в ней нет: их убрала отмена.
+# Select on the map
+Click a unit. Esc cancels.	Щёлкните юнит. Esc — отмена.
+Click a location. Esc cancels.	Щёлкните локацию. Esc — отмена.
+Click a point. Alt+click: the middle of a location. Esc cancels.	Щёлкните точку. Alt+щелчок: центр локации. Esc — отмена.
+Click a point on the map, or press Esc	Щёлкните точку на карте или нажмите Esc
+There is no unit there. Click a unit, or press Esc.	Там нет юнита. Щёлкните юнит или нажмите Esc.
+There is no location there that this value can use. Click a location, or press Esc.	Там нет локации, которую может использовать это значение. Щёлкните локацию или нажмите Esc.
+The value did not change	Значение не изменилось
+The value did not change: its block is not there now	Значение не изменилось: его блока больше нет
+The value did not change: its command is not there now	Значение не изменилось: его команды больше нет
+The value did not change: its condition or action is not there now	Значение не изменилось: его условия или действия больше нет
+Sets x and y	Задаёт x и y
+Point	Точка
+Selected the point 	Выбрана точка 
+Triggers that use 	Триггеры, которые используют 
+No trigger uses 	Ни один триггер не использует 
+Copy p&osition	Копировать п&озицию
+Copy &edges	Копировать &края
+Variable	Переменная

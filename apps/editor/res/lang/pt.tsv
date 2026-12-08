@@ -4073,3 +4073,22 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Mapa salvo sem novos gatilhos dinâmicos. Os últimos gatilhos gerados estão de novo no mapa.
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Os últimos gatilhos gerados estão de novo no mapa, e salvar não compila os blocos. Refaça, ou exclua-os na página Gatilhos clássicos.
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Mapa salvo. Seus antigos gatilhos dinâmicos não estão nele: um desfazer os removeu.
+# Select on the map
+Click a unit. Esc cancels.	Clique em uma unidade. Esc cancela.
+Click a location. Esc cancels.	Clique em um local. Esc cancela.
+Click a point. Alt+click: the middle of a location. Esc cancels.	Clique em um ponto. Alt+clique: o centro de um local. Esc cancela.
+Click a point on the map, or press Esc	Clique em um ponto do mapa ou pressione Esc
+There is no unit there. Click a unit, or press Esc.	Não há unidade ali. Clique em uma unidade ou pressione Esc.
+There is no location there that this value can use. Click a location, or press Esc.	Não há ali um local que este valor possa usar. Clique em um local ou pressione Esc.
+The value did not change	O valor não mudou
+The value did not change: its block is not there now	O valor não mudou: o bloco dele não está mais lá
+The value did not change: its command is not there now	O valor não mudou: o comando dele não está mais lá
+The value did not change: its condition or action is not there now	O valor não mudou: a condição ou ação dele não está mais lá
+Sets x and y	Define x e y
+Point	Ponto
+Selected the point 	Ponto selecionado: 
+Triggers that use 	Gatilhos que usam: 
+No trigger uses 	Nenhum gatilho usa 
+Copy p&osition	Copiar p&osição
+Copy &edges	Copiar &bordas
+Variable	Variável

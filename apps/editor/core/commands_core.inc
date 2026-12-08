@@ -48,7 +48,7 @@ void trigQuickAdd();
 void campaignNew();
 void campaignOpen();
 void campaignShow();
-void trigFind();
+void trigFind(std::optional<TriggerObjectRef> only = std::nullopt, const std::wstring& name = L"");  // (core/views_trigger_quick.inc; `only`: TRG-139)
 
 bool commandPortable(AppState& app, int id) {
     // The active mode's layer is hidden (View > Modes): the edits of the map are refused.

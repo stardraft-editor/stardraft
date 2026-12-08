@@ -1712,6 +1712,66 @@ H1: 00
             }
         }
     }
+
+    // Select on the map (TRG-137, TRG-139): the blocks' points, the uses of a location or a unit, the point's text.
+    {
+        int points = 0;
+        for (const TriggerDef& d : TriggerDef::all()) {
+            const bool has = d.pointX >= 0 || d.pointY >= 0;
+            points += has;
+            if (has)
+                check(d.pointX >= 0 && d.pointY >= 0 && d.params[size_t(d.pointX)].name == "x" && d.params[size_t(d.pointY)].name == "y",
+                      d.id + ": a point has its x and its y");
+        }
+        for (const char* id : {"act.unitorderxy", "act.setloc", "act.qgc.rightclick", "act.qgc.ping", "val.tileatxy"})
+            check(TriggerDef::find(id) && TriggerDef::find(id)->pointX >= 0, std::string(id) + " has a point");
+        for (const char* id : {"act.addloc", "act.dilateloc"})  // (distances, not points)
+            check(TriggerDef::find(id) && TriggerDef::find(id)->pointX < 0, std::string(id) + " has no point");
+        check(points == 5, "five blocks have a point (" + std::to_string(points) + ")");
+
+        TriggerSet set;
+        TriggerNode t = TriggerSet::newTrigger("Uses");
+        TriggerCall setloc = TriggerCall::make(*TriggerDef::find("act.setloc"));
+        setloc.args = {"3", "10", "20"};
+        TriggerCall order = TriggerCall::make(*TriggerDef::find("act.unitorderxy"));
+        order.args[0] = "@7";
+        TriggerCall other = TriggerCall::make(*TriggerDef::find("act.setloc"));
+        other.args = {"4", "3", "3"};  // (the number 3 in x and y: not a location)
+        t.actions = {setloc, order, other};
+        set.roots[1].children.push_back(t);
+        TriggerNode pp = TriggerSet::newVariable("bases", TriggerVariable::Kind::PerPlayer);
+        pp.variable.holds = "Location", pp.variable.playerValues = {"1", "3", "", "", "", "", "", ""};
+        TriggerNode hero = TriggerSet::newVariable("hero", TriggerVariable::Kind::Unit);
+        hero.variable.initial = "@7";
+        set.roots[0].children.push_back(pp);
+        set.roots[0].children.push_back(hero);
+        TriggerObjectRef loc;
+        loc.kind = TriggerObjectRef::Kind::Location, loc.location = 2;  // (location number 3)
+        TriggerObjectRef unit;
+        unit.kind = TriggerObjectRef::Kind::Unit, unit.serial = 7;
+        check(triggerCallUses(setloc, loc) && !triggerCallUses(other, loc) && !triggerCallUses(order, loc), "a location value with its number is a use; a number is not");
+        check(triggerCallUses(order, unit) && !triggerCallUses(setloc, unit), "a one-unit value @7 is a use of unit 7");
+        check(triggerVariableUses(pp.variable, loc) && triggerVariableUses(hero.variable, unit) && !triggerVariableUses(hero.variable, loc),
+              "a per-player location's values and a unit variable's default value are uses");
+        const auto locUses = triggerUsesOf(set, loc), unitUses = triggerUsesOf(set, unit);
+        check(locUses.size() == 2 && unitUses.size() == 2, "the uses of location 3 and unit 7: " + std::to_string(locUses.size()) + ", " + std::to_string(unitUses.size()));
+        check(!locUses.empty() && locUses[0].path == std::vector<int>{0, 0} && !locUses[0].call, "the variable is found in Definitions first");
+        // A value block in the value's place: its own values count.
+        TriggerCall withBlock = TriggerCall::make(*TriggerDef::find("act.setloc"));
+        withBlock.args[0] = "9";
+        if (withBlock.argBlocks.size() < 2) withBlock.argBlocks.resize(3);
+        TriggerCall tile = TriggerCall::make(*TriggerDef::find("val.tileatxy"));
+        withBlock.argBlocks[1] = {tile};
+        check(!triggerCallUses(withBlock, loc), "a value block with no location is not a use");
+
+        int x = -1, y = -1;
+        check(parseMapPoint("1024, 512", x, y) && x == 1024 && y == 512, "\"1024, 512\" is a point");
+        check(parseMapPoint("  (32 64) ", x, y) && x == 32 && y == 64, "\"(32 64)\" is a point");
+        check(parseMapPoint("7 8", x, y) && x == 7 && y == 8, "\"7 8\" is a point");
+        for (const char* bad : {"", "12", "-1, 5", "1, 2, 3", "1,,2", "a, b", "70000, 1", "1, 2,"})
+            check(!parseMapPoint(bad, x, y), std::string("\"") + bad + "\" is not a point");
+        check(mapPointText(5, 6) == "5, 6", "a point's text is \"x, y\"");
+    }
     std::printf("%d failures\n", failures);
     return failures ? 1 : 0;
 }
