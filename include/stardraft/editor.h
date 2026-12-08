@@ -905,9 +905,12 @@ public:
     bool dynamicProgram(DynProgram& out, std::string& error) const;
     // The blocks into the map's file: one undo step (an empty program removes the file). False: no change.
     bool setDynamicProgram(const DynProgram& p);
-    // The user decided: the generated triggers that stay as classic triggers stay (stale, noSource), or the changed
-    // text goes (textChanged: the generated triggers go out of the map, one undo step); the next save builds again.
-    void dynamicBuildAgain();
+    // The user decided: the generated triggers that stay as classic triggers stay (stale, noSource: only after the user
+    // deleted them, so that the map has no more triggers than before them), or the changed text goes (textChanged: its
+    // generated triggers go out of the map, one undo step); the next save builds again. False: nothing changed.
+    bool dynamicBuildAgain();
+    // A sound file's length in milliseconds (a WAV in the map: staredit\wav\<name>; 0: not known), as a build uses it.
+    uint32_t dynamicSoundLength(const std::string& name) const;
     // The map with its generated triggers as a save writes them (a copy; the map in memory does not change), with what
     // the build did in `state` (as dynamicState after a save).
     Chk dynamicSavedChk(DynamicState* state = nullptr) const;

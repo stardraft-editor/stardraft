@@ -923,6 +923,30 @@ static void dynamicTriggersTest(const GameData& data, const char* map, const fs:
               readClassicTriggers(Chk::parse(saved4)).triggers.size() == classic.triggers.size() + 3,
           "dynamic triggers: a save does not build while they stay (nothing is deleted)");
 
+    CHECK(!stale.dynamicBuildAgain() && stale.dynamicState().stale, "dynamic triggers: Build again is refused while the changed triggers are in the map");
+
+    // stardraft-cli's text (a fingerprint with no source CRC) on a map with blocks: kept, not built over; Use the blocks,
+    // then Undo: the save does not add a second copy.
+    std::vector<ArchiveFile> cli = files;
+    for (ArchiveFile& f : cli)
+        if (f.name == kDynamicTriggersFile) {
+            DynamicTriggerOutput o;
+            DynamicTriggerOutput::parse(std::string(f.data.begin(), f.data.end()), o);
+            const std::string t = o.text();
+            f.data = Bytes(t.begin(), t.end());
+        }
+    const fs::path cliMap = scratch / ("editor_test_dynamic4" + ext);
+    Editor fromCli(data);
+    CHECK(writeMap(cliMap, saved, cli, err) && fromCli.open(cliMap, err) && fromCli.dynamicState().textChanged &&
+              fromCli.classicTriggers().triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: a text with no source CRC beside blocks stays (its triggers too)");
+    Bytes saved5;
+    CHECK(fromCli.dynamicBuildAgain() && fromCli.classicTriggers().triggers == classic.triggers, "dynamic triggers: Use the blocks takes the text's triggers out");
+    fromCli.undo();
+    CHECK(fromCli.save(cliMap, err) && !fromCli.dynamicState().built && readMapChk(cliMap, saved5, err) &&
+              readClassicTriggers(Chk::parse(saved5)).triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: after an undo the triggers are back, and the save does not add a second copy");
+
     // Export: the source goes with the map (keep in export, default on).
     const fs::path exported = scratch / ("editor_test_dynamic_export" + ext);
     Editor ex(data);

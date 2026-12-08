@@ -96,6 +96,7 @@ public:
         if (!gState.ed->dynamicProgram(p, err)) readError_ = err;
         prog_ = std::move(p);
         revision_ = gState.ed->revision();
+        codeAt_ = {};  // (the code field shows the map's text again: an undo)
         if (!valid(sel_)) sel_ = prog_.blocks.empty() ? DynPath{} : DynPath{0, -1, 0, -1};
         if (!valid(entry_)) entry_ = {};
         rebuild();
@@ -266,10 +267,7 @@ private:
         if (!gState.ed || prog_.blocks.empty()) return;
         Chk copy = gState.ed->chk();
         DynamicTriggerOptions options;
-        options.soundLength = [](const std::string& name) -> uint32_t {
-            const SdlSound* d = sdlSound("staredit\\wav\\" + name);
-            return d ? d->ms : 0;
-        };
+        options.soundLength = [](const std::string& name) { return gState.ed->dynamicSoundLength(name); };  // (as a save)
         DynBuild b = buildDynamicProgram(copy, prog_, options);
         issues_ = std::move(b.issues);
         runner_ = std::move(b.runner);
@@ -752,7 +750,7 @@ private:
         } else if (st.textChanged) {
             text = tr(L"Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.");
             button = tr(L"Use the blocks");
-            second = tr(L"Add the text as a code block");
+            second = tr(L"Use the text");
         } else if (st.noSource) {
             text = tr(L"The map has generated triggers with no blocks. They show as classic triggers.");
             button = tr(L"Build again");
@@ -768,7 +766,8 @@ private:
             c.roundBox(b, hot(b) ? kCtlHot : kCtl, kBorder, float(scale(stardraft::kit::kRadius)));
             c.text(b, button, kText, draw::kMiddle | draw::kCenter);
             addHit(b, [this] {
-                gState.ed->dynamicBuildAgain();
+                if (!gState.ed->dynamicBuildAgain())
+                    return setMessage(tr(L"Could not build again: delete the generated triggers on the Classic triggers page first"));
                 updateTitle();
                 reload();
                 setMessage(tr(L"The next save builds the dynamic triggers"));
@@ -778,16 +777,19 @@ private:
                 const draw::Rect b2{b.right + scale(8), b.top, b.right + scale(8) + w2, b.bottom};
                 c.roundBox(b2, hot(b2) ? kCtlHot : kCtl, kBorder, float(scale(stardraft::kit::kRadius)));
                 c.text(b2, second, kText, draw::kMiddle | draw::kCenter);
-                addHit(b2, [this] {
-                    if (const ArchiveFile* f = gState.ed->archiveFile(kDynamicTriggersSourceFile)) {
-                        prog_.blocks.push_back(dynamicCodeBlock(std::string(f->data.begin(), f->data.end())));
-                        gState.ed->setDynamicProgram(prog_);
-                    }
-                    gState.ed->dynamicBuildAgain();
+                addHit(b2, [this] {  // the other program's text becomes the program: one code block in place of the blocks
+                    const ArchiveFile* f = gState.ed->archiveFile(kDynamicTriggersSourceFile);
+                    if (!f) return;
+                    const std::string text(f->data.begin(), f->data.end());
+                    if (!gState.ed->dynamicBuildAgain()) return setMessage(tr(L"Could not use the text: the map changed"));
+                    DynProgram p;
+                    p.blocks.push_back(dynamicCodeBlock(text));
+                    gState.ed->setDynamicProgram(p);
+                    sel_ = {0, -1, 0, -1}, entry_ = {};
                     updateTitle();
                     reload();
-                    setMessage(tr(L"Added the text as a code block"));
-                }, tr(L"Keep the other program's text as a code block, then build"));
+                    setMessage(tr(L"The LangUMS text is the code block now"));
+                }, tr(L"Replace the blocks with the other program's text as one code block"));
             }
         }
         addHit(box, nullptr, text);

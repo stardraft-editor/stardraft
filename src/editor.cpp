@@ -356,16 +356,22 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
         setQuietArchiveFile(kLayersCheckFile, Bytes(check.begin(), check.end()));
         openCheck_ = check;  // (the map as this save left it: the layers' check compares with it from now on)
     }
-    // The dynamic triggers: built after the classic triggers; the text and the fingerprint into the map's files.
+    // The dynamic triggers: built after the classic triggers; the text and the fingerprint into the map's files. Not into
+    // an EUD project's map (TRG-112), also when the map becomes one now (a project made from the open map).
     DynamicState state = dyn_;
-    std::vector<ArchiveFile> files = files_;
-    dynamicSave(raw, files_, files, archive, false, state);
+    const bool dynamic = archiveFile(kDynamicBlocksFile) || archiveFile(kDynamicTriggersSourceFile) || archiveFile(kDynamicTriggersFile);
+    std::vector<ArchiveFile> files;
+    if (dynamic) {
+        files = files_;  // (a copy only then: a map's sounds can be large)
+        if (dynamicTriggersEudProjectMap(path)) state.eudProject = true, state.saved = true, state.built = false;
+        else dynamicSave(raw, files_, files, archive, false, state);
+    }
     if (archive) {
-        if (!writeMap(path, raw, files, error)) return false;
+        if (!writeMap(path, raw, dynamic ? files : files_, error)) return false;
     } else if (!writeFile(path, std::string_view(reinterpret_cast<const char*>(raw.data()), raw.size()), error)) {
         return false;
     }
-    if (archive) files_ = std::move(files);  // (quiet: the text and the fingerprint are no edit)
+    if (archive && dynamic) files_ = std::move(files);  // (quiet: the text and the fingerprint are no edit)
     dyn_ = state;
     path_ = path;
     modified_ = false;
@@ -5370,7 +5376,8 @@ void Editor::dynamicOpen(const std::filesystem::path& path) {
     }
     const uint32_t built = dynamicFingerprintSource(text);
     // (a changed text with no blocks is the source: it builds; with blocks, the blocks would replace it)
-    if (hasSource && hasBlocks && built && dynamicTextCrc(std::string(source.begin(), source.end())) != built) {
+    // (no CRC: stardraft-cli wrote the text, not a build of these blocks)
+    if (hasSource && hasBlocks && (!built || dynamicTextCrc(std::string(source.begin(), source.end())) != built)) {
         dyn_.textChanged = true;
         return;
     }
@@ -5402,22 +5409,39 @@ bool Editor::setDynamicProgram(const DynProgram& p) {
     return true;
 }
 
-void Editor::dynamicBuildAgain() {
+bool Editor::dynamicBuildAgain() {
+    DynamicTriggerOutput out;
+    std::string err;
+    const ArchiveFile* f = archiveFile(kDynamicTriggersFile);
+    const bool fingerprint = f && DynamicTriggerOutput::parse(fileText(f), out);
     if (dyn_.textChanged) {
         // The generated triggers of the changed text go out of the map (one undo step): the blocks build them again.
-        DynamicTriggerOutput out;
-        std::string err;
-        if (const ArchiveFile* f = archiveFile(kDynamicTriggersFile); f && DynamicTriggerOutput::parse(fileText(f), out)) {
-            Chk work = chk_;
-            if (removeDynamicTriggers(work, out, err)) {
-                beginEdit();
-                chk_ = std::move(work);
-                reload();
-                commit(false);
-            }
-        }
+        Chk work = chk_;
+        if (!fingerprint || !removeDynamicTriggers(work, out, err)) return false;
+        beginEdit();
+        chk_ = std::move(work);
+        reload();
+        commit(false);
+    } else if ((dyn_.stale || dyn_.noSource) && fingerprint && classicTriggers().triggers.size() > out.first) {
+        return false;  // (the triggers after the classic ones are still there: a build would add a second copy)
     }
     dyn_.stale = dyn_.textChanged = dyn_.noSource = false;
+    return true;
+}
+
+uint32_t Editor::dynamicSoundLength(const std::string& name) const {
+    const ArchiveFile* f = archiveFile("staredit\\wav\\" + name);
+    if (!f || f->data.size() < 12 || std::memcmp(f->data.data(), "RIFF", 4) || std::memcmp(f->data.data() + 8, "WAVE", 4)) return 0;
+    uint32_t byteRate = 0, dataSize = 0;
+    for (size_t at = 12; at + 8 <= f->data.size();) {  // (the chunks: fmt has the bytes a second, data the samples)
+        uint32_t size;
+        std::memcpy(&size, f->data.data() + at + 4, 4);
+        if (!std::memcmp(f->data.data() + at, "fmt ", 4) && at + 20 <= f->data.size()) std::memcpy(&byteRate, f->data.data() + at + 16, 4);
+        if (!std::memcmp(f->data.data() + at, "data", 4)) dataSize = size;
+        if (size > f->data.size()) break;
+        at += 8 + size + (size & 1);
+    }
+    return byteRate ? uint32_t(uint64_t(dataSize) * 1000 / byteRate) : 0;
 }
 
 void Editor::dynamicSave(Bytes& raw, const std::vector<ArchiveFile>& from, std::vector<ArchiveFile>& to, bool archive, bool exporting,
@@ -5426,6 +5450,16 @@ void Editor::dynamicSave(Bytes& raw, const std::vector<ArchiveFile>& from, std::
     if (!dynamicBuilds()) return;  // (the generated triggers, if any, are in the map as classic triggers)
     const ArchiveFile* json = fileIn(from, kDynamicBlocksFile);
     const ArchiveFile* lastText = fileIn(from, kDynamicTriggersSourceFile);
+    if (!json && !lastText && !fileIn(from, kDynamicTriggersFile)) return;  // no dynamic triggers: the map as it is
+    // The last generated triggers are still in the map (an undo brought them back): a build would add a second copy.
+    if (DynamicTriggerOutput last; fileIn(from, kDynamicTriggersFile) && DynamicTriggerOutput::parse(fileText(fileIn(from, kDynamicTriggersFile)), last)) {
+        Chk test = Chk::parse(raw);
+        std::string err;
+        if (last.count && removeDynamicTriggers(test, last, err)) {
+            state.error = "the map still has the generated triggers of the last save";
+            return;
+        }
+    }
     const auto put = [&](const char* name, const std::string& text) {
         if (!archive || (exporting && !keepInExport(name))) return;
         for (ArchiveFile& f : to)
@@ -5460,6 +5494,7 @@ void Editor::dynamicSave(Bytes& raw, const std::vector<ArchiveFile>& from, std::
         text = fileText(lastText);
     }
     DynamicTriggerOptions options;
+    options.soundLength = [this](const std::string& name) { return dynamicSoundLength(name); };
     DynamicTriggerResult result;
     DynamicTriggerError error;
     bool ok = !text.empty() && compileDynamicTriggers(work, text, nullptr, options, result, error);
