@@ -3997,16 +3997,12 @@ The map view does not show this value. The game uses it.	A visão do mapa não m
 Show the next player's color	Mostrar a cor do próximo jogador
 The map's ground under the image: show or hide	O chão do mapa sob a imagem: mostrar ou ocultar
 Add a trigger after the selected block	Adicionar um gatilho após o bloco selecionado
-Add a repeat	Adicionar uma repetição
-Add triggers that repeat for each item of one or more lists	Adicionar gatilhos que se repetem para cada item de uma ou mais listas
 Add LangUMS code	Adicionar código LangUMS
 Add a block of LangUMS text	Adicionar um bloco de texto LangUMS
 Import a .l file…	Importar um arquivo .l…
-Add a LangUMS file as a code block	Adicionar um arquivo LangUMS como bloco de código
 Generated triggers	Gatilhos gerados
 LangUMS text	Texto LangUMS
 Added a trigger	Gatilho adicionado
-Added a repeat	Repetição adicionada
 Added a code block	Bloco de código adicionado
 Imported the LangUMS file	Arquivo LangUMS importado
 Deleted the block	Bloco excluído
@@ -4049,8 +4045,6 @@ Could not build again: delete the generated triggers on the Classic triggers pag
 The next save builds the dynamic triggers	O próximo salvamento compila os gatilhos dinâmicos
 A save builds the blocks again and replaces the LangUMS text	Salvar compila os blocos de novo e substitui o texto LangUMS
 Could not use the text: the map changed	Não foi possível usar o texto: o mapa mudou
-The LangUMS text is the code block now	O texto LangUMS agora é o bloco de código
-Replace the blocks with the other program's text as one code block	Substituir os blocos pelo texto do outro programa como um bloco de código
 On save	Ao salvar
  of them for the program runner	 deles para o executor do programa
 The blocks do not build. A save keeps the last triggers that built.	Os blocos não compilam. Salvar mantém os últimos gatilhos compilados.
@@ -4060,28 +4054,17 @@ LangUMS code	Código LangUMS
 No condition	Sem condição
  time	 vez
  times	 vezes
-Runs again	Executa de novo
-Runs once	Executa uma vez
-Program runner	Executor do programa
-Delete the block (Del)	Excluir o bloco (Del)
 A block of a newer StarDraft (kept as it is)	Um bloco de um StarDraft mais novo (mantido como está)
 Set the comment	Comentário definido
-The trigger's comment (a // line in the LangUMS text)	O comentário do gatilho (uma linha // no texto LangUMS)
 Run again	Executar de novo
 The trigger runs each time its conditions are true (Preserve trigger)	O gatilho executa sempre que suas condições são verdadeiras (Preservar gatilho)
 The trigger runs once, as a classic trigger	O gatilho executa uma vez, como um gatilho clássico
 The trigger runs again	O gatilho executa de novo
 The trigger runs once	O gatilho executa uma vez
-Run the trigger again each time its conditions are true (Preserve trigger)	Executar o gatilho de novo sempre que suas condições forem verdadeiras (Preservar gatilho)
-Lists	Listas
 The item's name	O nome do item
-The list's items	Os itens da lista
 Add a list…	Adicionar uma lista…
 The index's name: 1 for the first item, 2 for the next	O nome do índice: 1 para o primeiro item, 2 para o próximo
-From 1 to	De 1 a
-Add a trigger to the repeat	Adicionar um gatilho à repetição
 Fold	Recolher
-Show (read-only)	Mostrar (somente leitura)
 Dynamic triggers	Gatilhos dinâmicos
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Mapa salvo. Os gatilhos dinâmicos têm um erro: o mapa mantém os últimos gatilhos compilados.
 Saved the map with no dynamic triggers. The blocks have an error: 	Mapa salvo sem gatilhos dinâmicos. Os blocos têm um erro: 
@@ -4302,3 +4285,128 @@ A newer version of StarDraft saved these triggers. The parts that this version c
  error)	 erro)
  errors)	 erros)
   (slow)	  (lento)
+A function, a global variable, a constant or unit properties	Uma função, uma variável global, uma constante ou propriedades de unidade
+A number, true, false or a constant	Um número, true, false ou uma constante
+A value of an array…	Um valor de uma matriz…
+A value of the game: the function can change it	Um valor do jogo: a função pode mudá-lo
+Add Else	Adicionar Senão
+Add a definition…	Adicionar uma definição…
+Add a parameter	Adicionar um parâmetro
+Add the parts of a LangUMS file as blocks	Adicionar as partes de um arquivo LangUMS como blocos
+Added Else	Senão adicionado
+Added On map start	Ao iniciar o mapa adicionado
+Added a definition	Definição adicionada
+Added a parameter	Parâmetro adicionado
+An array: the count of its values (its index from 0)	Uma matriz: o número dos seus valores (índice a partir de 0)
+Clear	Limpar
+Condition (x > 3 && y == 0)	Condição (x > 3 && y == 0)
+Constant	Constante
+Could not set the name: a definition has it	Não foi possível definir o nome: uma definição o tem
+Could not set the size: a number from 1 to 1024	Não foi possível definir o tamanho: um número de 1 a 1024
+Could not set the value: 	Não foi possível definir o valor: 
+Could not set the value: a whole number	Não foi possível definir o valor: um número inteiro
+Could not set the variable: it is not a variable here	Não foi possível definir a variável: aqui não é uma variável
+Count of values (1: one value)	Número de valores (1: um valor)
+Delete Else	Excluir Senão
+Delete the repeat	Excluir a repetição
+Deleted Else	Senão excluído
+Deleted the parameter	Parâmetro excluído
+Else	Senão
+Energy (percent)	Energia (porcentagem)
+Function	Função
+Global variable	Variável global
+Hit points (percent)	Pontos de vida (porcentagem)
+Imported the LangUMS file. Its parts that the blocks do not have are code blocks.	Arquivo LangUMS importado. As partes que os blocos não têm são blocos de código.
+Its value at the start	Seu valor no início
+Kind…	Tipo…
+Known when the map is built	Conhecido quando o mapa é criado
+Leaderboard	Placar
+Name and index (kills[Player1])	Nome e índice (kills[Player1])
+Names	Nomes
+New LangUMS code	Novo código LangUMS
+New constant	Nova constante
+New function	Nova função
+New global variable	Nova variável global
+New unit properties	Novas propriedades de unidade
+No value	Sem valor
+On map start	Ao iniciar o mapa
+One trigger for each item of a list: its conditions and actions can use the item	Um gatilho para cada item de uma lista: suas condições e ações podem usar o item
+One value	Um valor
+Operator	Operador
+Parameter name	Nome do parâmetro
+Parameters	Parâmetros
+Program	Programa
+Renamed the definition	Definição renomeada
+Renamed the definition and its uses	Definição e seus usos renomeados
+Renamed the parameter	Parâmetro renomeado
+Renamed the variable	Variável renomeada
+Replace the blocks with the other program's text	Substituir os blocos pelo texto do outro programa
+Return	Retornar
+Run	Executar
+Run a function	Executar uma função
+Set a variable	Definir uma variável
+Set the function	Função definida
+Set the kind of the parameter	Tipo do parâmetro definido
+Set the operator	Operador definido
+Set the size	Tamanho definido
+Set the variable	Variável definida
+Shields (percent)	Escudos (porcentagem)
+The LangUMS text is the blocks now	O texto LangUMS agora são os blocos
+The actions when the condition is not true	As ações quando a condição não é verdadeira
+The comment (// lines in the LangUMS text)	O comentário (linhas // no texto LangUMS)
+The condition	A condição
+The file has no LangUMS parts	O arquivo não tem partes LangUMS
+The function	A função
+The operator	O operador
+The program has no functions. Add one with Add a definition.	O programa não tem funções. Adicione uma com Adicionar uma definição.
+The program has no global variables. Add one with Add a definition.	O programa não tem variáveis globais. Adicione uma com Adicionar uma definição.
+The program has no unit properties. Add them with Add a definition.	O programa não tem propriedades de unidade. Adicione-as com Adicionar uma definição.
+The text that replaces the name in the program	O texto que substitui o nome no programa
+The trigger does not repeat	O gatilho não se repete
+The trigger repeats for each item	O gatilho se repete para cada item
+The value	O valor
+The value that the function gives (none: no value)	O valor que a função retorna (nenhum: sem valor)
+The variable	A variável
+The variable's name	O nome da variável
+Toggle	Alternar
+Value (empty: default)	Valor (vazio: padrão)
+Value (x + 1, random())	Valor (x + 1, random())
+While	Enquanto
+allied victory	vitória aliada
+ally	aliado
+enemy	inimigo
+at least	pelo menos
+at most	no máximo
+exactly	exatamente
+attack	atacar
+move	mover
+patrol	patrulhar
+buildings	edifícios
+units	unidades
+units and buildings	unidades e edifícios
+kills	abates
+razings	demolições
+kills and razings	abates e demolições
+custom	personalizado
+total	total
+cleared	limpo
+set	definido
+divided by	dividido por
+minus	menos
+minus 1	menos 1
+plus	mais
+plus 1	mais 1
+times	vezes
+energy	energia
+hangar	hangar
+hit points	pontos de vida
+shields	escudos
+gas	gás
+minerals	minerais
+minerals and gas	minerais e gás
+location	local
+number	número
+player	jogador
+text	texto
+unit type	tipo de unidade
+variable	variável

@@ -156,15 +156,27 @@ another edit). On a page, Tab moves between the fields; the shortcuts that are n
 Classic triggers has a second page, Dynamic triggers (a classic map only): the two names are in the title's place
 (the title font; the page that shows in `kText` with a 2 px accent line, the other `kDim`), so the Classic triggers
 page does not move. Dynamic triggers (`sdl_dynamic_triggers.inc`) has the Triggers workspace's layout: at the top
-Add a trigger, Add LangUMS code and Import a .l file (accent links with icons); a notice card (`kWarn` line) when the
-generated triggers stay as classic triggers, with its buttons; one status line (what a save makes, or why it does not
-build, `kBad`; then the warnings of no block in `kWarn`). Under it the blocks as a kit tree at the left (the Triggers
-tree's rows: icon, name, an error or warning icon; drag to move, F2, Delete, the right-click menu Rename, Duplicate,
-Delete), the selected block in the middle in a kit scroll view (the name large with a pencil, the comment, Players as a
-chip (Automatic dim) and Run again as a check box; Conditions and Actions with fold chevrons; each condition or action
-a block as in the Triggers pane: its sentence with value chips, its issue badge, the grip, Duplicate and Delete under
-the mouse, drag to move; a Repeat for each is a container block with its lists as chips and its actions indented
-under it with the container line, Add a list as a row button, and it folds), and a code block's text field (mono). `</>`
+Add a trigger, Add LangUMS code, Import a .l file and Add a definition... (accent links with icons; the last opens a
+kit menu: Function, Global variable, Constant, Unit properties, and On map start when there is none); a notice card
+(`kWarn` line) when the generated triggers stay as classic triggers, with its buttons; one status line (what a save
+makes, or why it does not build, `kBad`; then the warnings of no block in `kWarn`). Under it the blocks as a kit tree at
+the left in three bold categories with the Triggers tree's look (Definitions, On map start, Triggers; the rows: icon
+(a function Flow, a variable or constant Tag, unit properties Units, a trigger Triggers, a code block Code), name, an
+error or warning icon; drag to move in its category, F2, Delete, the right-click menu Rename, Duplicate, Delete). A
+category with no block shows its title and its New buttons (the first primary), as the Triggers workspace's
+categories. The selected block in the middle in a kit scroll view: the name large with a pencil, the comment; a
+trigger: Players as a chip (Automatic dim), Run again as a check box and Repeat for each as a dim link with the Loop
+glyph (its own repeat then shows as a row of chips with Add a list and Delete row buttons); a function: Parameters as
+chips (`name: kind`, a click or the right button opens Rename, Kind, Delete) and an Add row button; a global variable,
+a constant: a label and a value chip (Default value, Size; Value); unit properties: a label and a chip for each number
+(Default dim) and a check box for each flag. Conditions and Actions with fold chevrons (On map start and a function:
+Actions only); each condition or action a block as in the Triggers pane: its sentence with value chips, its issue
+badge, the grip, Duplicate and Delete under the mouse, drag to move; Repeat for each, If and While are container blocks
+with their actions indented under them with the container line (Repeat for each: Add a list as a row button; If: its
+Else as a dim label and Else's actions under it, Add Else / Delete Else in its menu), and they fold. New variable, Set a
+variable, Run a function and Return are sentences with chips: a name, an operator (a list), a value (the free value
+pop-out, checked against the names of its place), a function (a list) and a chip for each of its parameters. A code
+block's text field (mono). `</>`
 at the flow's top right shows the code pane (the Triggers workspace's `TrigCodeView`): LangUMS text (the selected
 block's lines marked) | Generated triggers (n), read-only.
 

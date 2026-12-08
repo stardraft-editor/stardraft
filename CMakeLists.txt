@@ -364,6 +364,7 @@ target_link_libraries(dynamic_triggers_test PRIVATE stardraft)
 target_compile_definitions(dynamic_triggers_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_executable(dynamic_blocks_test tools/tests/dynamic_blocks_test.cpp)  # dynamic triggers' blocks: file, text, build, errors on blocks
 target_link_libraries(dynamic_blocks_test PRIVATE stardraft)
+target_compile_definitions(dynamic_blocks_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 add_executable(new_map_test tools/tests/new_map_test.cpp)
 target_link_libraries(new_map_test PRIVATE stardraft)

@@ -87,5 +87,11 @@ Each change is small; the files are otherwise as upstream (CRLF line ends as in 
     event handler) is instantiated too: each copy of the outer one has the inner one with the outer one's items, also in
     the inner one's lists (`for <Q> in (P, Player8)`; `ast/ast.h`: `ASTRepeatTemplate::ReplaceListItem`). Before, the
     copy failed ("Unsupported AST node type").
+14. Dynamic triggers, step 3 (`parser/preprocessor.cpp`): `#define` replaces its name only as a whole word and not in a
+    string on the line (`#define P 3` does not change `Player1` or `"P"`); before, it replaced the text also inside
+    longer words, and StarDraft's constants broke the program's other names.
+15. `compiler/ir.cpp`: `pause_countdown`, `unpause_countdown`, `mute_unit_speech` and `unmute_unit_speech` were compared
+    with `()` in the name (`"pause_countdown()"`), so no call found them ("Invalid function name"). They are compared
+    without it now.
 
-Not changed (known): `#define` replaces text also inside longer words; `//` starts a comment also inside a string.
+Not changed (known): `//` starts a comment also inside a string (StarDraft writes `/` in a text as `<2F>`).

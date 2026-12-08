@@ -392,6 +392,26 @@ bool directAction(const IIRInstruction* in, DirectBuild& b, DirectAction& out, i
             out = [=](TriggerBuilder& t) { t.Action_SetMissionObjectives(s); };
             break;
         }
+        case IRInstructionType::PauseCountdown: {
+            const bool unpause = ((const IRPauseCountdownInstruction*)in)->IsUnpause();
+            out = [=](TriggerBuilder& t) { unpause ? t.Action_UnpauseCountdown() : t.Action_PauseCountdown(); };
+            break;
+        }
+        case IRInstructionType::MuteUnitSpeech: {
+            const bool unmute = ((const IRMuteUnitSpeechInstruction*)in)->IsUnmute();
+            out = [=](TriggerBuilder& t) { unmute ? t.Action_UnmuteUnitSpeech() : t.Action_MuteUnitSpeech(); };
+            break;
+        }
+        case IRInstructionType::PauseGame: {
+            const bool unpause = ((const IRPauseGameInstruction*)in)->IsUnpause();
+            out = [=](TriggerBuilder& t) { unpause ? t.Action_UnpauseGame() : t.Action_PauseGame(); };
+            break;
+        }
+        case IRInstructionType::NextScen: {
+            const unsigned s = unsigned(b.strings.InsertString(((const IRNextScenInstruction*)in)->GetName()));
+            out = [=](TriggerBuilder& t) { t.Action_SetNextScenario(s); };
+            break;
+        }
         case IRInstructionType::EndGame: {
             auto x = (const IREndGameInstruction*)in;
             target = x->GetPlayerId();
@@ -512,8 +532,10 @@ std::shared_ptr<IASTNode> mainFunction(unsigned at, const std::shared_ptr<IASTNo
     return fn;
 }
 
-// The handler's IR, or false (with the reason) when it needs the runner.
-bool directHandler(const std::shared_ptr<IASTNode>& node, DirectHandler& h, std::string& why) {
+// The handler's IR, or false (with the reason) when it needs the runner. `functions`: the program's functions (not
+// main), which the handler can run; `program` their parent, as before.
+bool directHandler(const std::shared_ptr<IASTNode>& node, const std::vector<std::shared_ptr<IASTNode>>& functions, IASTNode* program,
+                   DirectHandler& h, std::string& why) {
     auto decl = std::static_pointer_cast<ASTEventDeclaration>(node);
     const unsigned at = decl->GetCharIndex();
     bool ok = true;
@@ -528,6 +550,7 @@ bool directHandler(const std::shared_ptr<IASTNode>& node, DirectHandler& h, std:
         h.conds->Compile(unit);
         auto bodyUnit = std::make_shared<IASTNode>(at, ASTNodeType::Unit);
         bodyUnit->AddChild(mainFunction(at, decl->GetBody()));
+        for (const auto& f : functions) bodyUnit->AddChild(f);
         h.body = std::make_unique<IRCompiler>();
         h.body->Compile(bodyUnit);
         h.body->Optimize();
@@ -538,8 +561,9 @@ bool directHandler(const std::shared_ptr<IASTNode>& node, DirectHandler& h, std:
         why = "the handler does not compile on its own";
         ok = false;
     }
-    // The children's parent is the handler again (the small programs borrowed them).
+    // The children's parent is the handler again, and the functions' the program (the small programs borrowed them).
     for (size_t i = 0; i < decl->GetChildCount(); ++i) decl->SetChild(i, decl->GetChild(i));
+    for (size_t i = 0; program && i < program->GetChildCount(); ++i) program->SetChild(i, program->GetChild(i));
     if (!ok) return false;
     const auto& ci = h.conds->GetInstructions();
     for (size_t i = 0; i < ci.size(); ++i)
@@ -559,18 +583,20 @@ bool directHandler(const std::shared_ptr<IASTNode>& node, DirectHandler& h, std:
 }
 
 // Is main() only `poll_events()` (in `while (true)` loops)? Then the runner is not needed when every handler is direct.
+bool trivialStatements(const std::shared_ptr<IASTNode>& block);
+bool trivialStatement(const std::shared_ptr<IASTNode>& s) {
+    if (s->GetType() == ASTNodeType::FunctionCall && ((ASTFunctionCall*)s.get())->GetFunctionName() == "poll_events") return true;
+    if (s->GetType() == ASTNodeType::WhileStatement) {
+        auto w = (ASTWhileStatement*)s.get();
+        const auto& e = w->GetExpression();
+        return e && e->GetType() == ASTNodeType::NumberLiteral && ((ASTNumberLiteral*)e.get())->GetValue() != 0 && trivialStatements(w->GetBody());
+    }
+    return false;
+}
 bool trivialStatements(const std::shared_ptr<IASTNode>& block) {
     if (!block) return true;
-    for (const auto& s : block->GetChildren()) {
-        if (s->GetType() == ASTNodeType::FunctionCall && ((ASTFunctionCall*)s.get())->GetFunctionName() == "poll_events") continue;
-        if (s->GetType() == ASTNodeType::WhileStatement) {
-            auto w = (ASTWhileStatement*)s.get();
-            const auto& e = w->GetExpression();
-            if (e && e->GetType() == ASTNodeType::NumberLiteral && ((ASTNumberLiteral*)e.get())->GetValue() != 0 && trivialStatements(w->GetBody()))
-                continue;
-        }
-        return false;
-    }
+    for (const auto& s : block->GetChildren())
+        if (!trivialStatement(s)) return false;
     return true;
 }
 
@@ -784,62 +810,31 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
     build.soundLength = &options.soundLength;
     std::set<int> userSwitches;        // the map's switches that the direct triggers use (not for the runner)
     std::set<std::string> directWavs;  // sound files that the direct triggers play
-    for (const auto& node : ast->GetChildren()) {
-        // preserve() (StarDraft's word): the handler's trigger has Preserve trigger. Only for a direct handler; the
-        // runner's handlers run each time their conditions are true.
-        // players(...) (StarDraft's word too): the players that run the handler's triggers, as a classic trigger's
-        // players (game ids: Player1 to Player8 0-7, AllPlayers 17, Force1 to Force4 18-21); none: chosen as above.
-        bool preserve = false;
-        std::vector<int> owners;
-        if (node->GetType() == ASTNodeType::EventDeclaration) {
-            const auto& body = std::static_pointer_cast<ASTEventDeclaration>(node)->GetBody();
-            for (size_t i = body->GetChildCount(); i-- > 0;) {
-                const auto& st = body->GetChild(i);
-                if (st->GetType() != ASTNodeType::FunctionCall) continue;
-                const std::string& fn = ((ASTFunctionCall*)st.get())->GetFunctionName();
-                if (fn == "preserve" && st->GetChildCount() == 0) {
-                    body->RemoveChild(i);
-                    preserve = true;
-                } else if (fn == "players") {
-                    for (const auto& arg : st->GetChildren()) {
-                        int id = -1;
-                        if (arg->GetType() == ASTNodeType::Identifier)
-                            for (int k = 0; k < int(std::size(CHK::PlayersByName)); ++k)
-                                if ((k < kPlayersWithCounters || (k >= 17 && k <= 21)) && CHK::PlayersByName[k] == ((ASTIdentifier*)arg.get())->GetName()) id = k;
-                        if (id < 0) {
-                            error.message = "players() takes Player1 to Player8, AllPlayers and Force1 to Force4";
-                            place(buffer, st->GetCharIndex(), error);
-                            return false;
-                        }
-                        owners.push_back(id);
-                    }
-                    if (st->GetChildCount() == 0) {
-                        error.message = "players() needs a player";
-                        place(buffer, st->GetCharIndex(), error);
-                        return false;
-                    }
-                    body->RemoveChild(i);
-                }
-            }
-            std::sort(owners.begin(), owners.end());
-            owners.erase(std::unique(owners.begin(), owners.end()), owners.end());
-        }
-        if (!options.direct || node->GetType() != ASTNodeType::EventDeclaration) {
-            keep.push_back(node);
-            continue;
-        }
+    // The program's functions (not main): a direct handler can run them (LangUMS puts their actions in their place).
+    std::vector<std::shared_ptr<IASTNode>> functions;
+    for (const auto& node : ast->GetChildren())
+        if (node->GetType() == ASTNodeType::FunctionDeclaration && ((ASTFunctionDeclaration*)node.get())->GetName() != "main") functions.push_back(node);
+    const auto lineOf = [&](const std::shared_ptr<IASTNode>& node) {
+        DynamicTriggerError e;
+        place(buffer, node->GetCharIndex(), e);
+        return e.line;
+    };
+    // A handler as direct triggers; false (and why) when it needs the runner.
+    const auto directOne = [&](const std::shared_ptr<IASTNode>& node, bool preserve, const std::vector<int>& owners, std::string& reason) -> bool {
         DirectHandler h;
         std::string why;
-        bool ok = directHandler(node, h, why);
+        bool ok = directHandler(node, functions, ast.get(), h, why);
         int owner = -1, target = -2;
         std::vector<DirectAction> actions;
         TriggerBuilder conditions(-1, nullptr, kTriggerOwner);
         build.failure.clear();
         build.switches.clear(), build.wavs.clear();
         if (ok) ok = directConditions(h.conditions, build, conditions, owner);
+        size_t failedAt = 0;
         for (size_t i = 0; ok && i < h.actions.size(); ++i) {
             DirectAction a;
             int t = kNoTarget;
+            failedAt = i;
             ok = directAction(h.actions[i], build, a, t);
             if (!ok) break;
             if (t != kNoTarget && !owners.empty()) {
@@ -862,14 +857,21 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
             actions.push_back(std::move(a));
         }
         if (!ok) {
-            keep.push_back(node);
-            out.warnings.push_back("line " + std::to_string([&] {
-                                       DynamicTriggerError e;
-                                       place(buffer, node->GetCharIndex(), e);
-                                       return e.line;
-                                   }()) + ": the handler goes through the program runner (" +
-                                   (build.failure.empty() ? why : build.failure) + ")");
-            continue;
+            // The reason that the runner is needed: a value of the game (a variable: LangUMS's register name) in
+            // place of LangUMS's words; a current-player mismatch only when no later action needs the runner anyway.
+            if (build.failure.find("for the current player") != std::string::npos)
+                for (size_t i = failedAt + 1; i < h.actions.size(); ++i) {
+                    DirectAction a;
+                    int t = kNoTarget;
+                    const std::string mismatch = build.failure;
+                    build.failure.clear();
+                    if (!directAction(h.actions[i], build, a, t) && !build.failure.empty()) break;
+                    build.failure = mismatch;
+                }
+            reason = build.failure.empty() ? why : build.failure;
+            if (const size_t at = reason.find("Invalid register name \""); at != std::string::npos)
+                reason = "it uses the variable " + reason.substr(at + 22) + ", whose value is known only while the game runs";
+            return false;
         }
         userSwitches.insert(build.switches.begin(), build.switches.end());
         directWavs.insert(build.wavs.begin(), build.wavs.end());
@@ -916,16 +918,97 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
             firstPart = false;
         } while (at < actions.size());
         ++out.directHandlers;
+        return true;
+    };
+    // main(): its statements before its loop of poll_events() as a direct trigger (Always, runs once, first) when they
+    // can be; then main() is only its loop, and needs no runner when every handler is direct.
+    for (const auto& node : ast->GetChildren()) {
+        if (!options.direct || node->GetType() != ASTNodeType::FunctionDeclaration || ((ASTFunctionDeclaration*)node.get())->GetName() != "main") continue;
+        const std::shared_ptr<IASTNode> body = node->GetChildCount() ? node->GetChild(0) : nullptr;
+        if (!body || body->GetType() != ASTNodeType::BlockStatement) break;
+        const std::vector<std::shared_ptr<IASTNode>> statements = body->GetChildren();
+        size_t tail = statements.size();
+        while (tail > 0 && trivialStatement(statements[tail - 1])) --tail;
+        if (tail == 0) break;
+        const unsigned at = node->GetCharIndex();
+        auto ev = std::make_shared<ASTEventDeclaration>(at);
+        auto always = std::make_shared<ASTEventCondition>("elapsed_time", at);
+        always->AddChild(std::make_shared<ASTIdentifier>("AtLeast", at));
+        always->AddChild(std::make_shared<ASTNumberLiteral>(0, at));
+        ev->AddChild(always);
+        auto start = std::make_shared<ASTBlockStatement>(at);
+        for (size_t k = 0; k < tail; ++k) start->AddChild(statements[k]);
+        ev->AddChild(start);
+        std::string reason;
+        if (directOne(ev, false, {}, reason)) {
+            body->RemoveChildren();
+            for (size_t k = tail; k < statements.size(); ++k) body->AddChild(statements[k]);
+        } else {
+            for (size_t k = 0; k < body->GetChildCount(); ++k) body->SetChild(k, body->GetChild(k));  // (their parent again)
+            out.warnings.push_back("line " + std::to_string(lineOf(node)) + ": On map start goes through the program runner (" + reason + ")");
+        }
+        break;
+    }
+    for (const auto& node : ast->GetChildren()) {
+        // preserve() (StarDraft's word): the handler's trigger has Preserve trigger. Only for a direct handler; the
+        // runner's handlers run each time their conditions are true.
+        // players(...) (StarDraft's word too): the players that run the handler's triggers, as a classic trigger's
+        // players (game ids: Player1 to Player8 0-7, AllPlayers 17, Force1 to Force4 18-21); none: chosen as above.
+        bool preserve = false;
+        std::vector<int> owners;
+        if (node->GetType() == ASTNodeType::EventDeclaration) {
+            const auto& body = std::static_pointer_cast<ASTEventDeclaration>(node)->GetBody();
+            for (size_t i = body->GetChildCount(); i-- > 0;) {
+                const auto& st = body->GetChild(i);
+                if (st->GetType() != ASTNodeType::FunctionCall) continue;
+                const std::string& fn = ((ASTFunctionCall*)st.get())->GetFunctionName();
+                if (fn == "preserve" && st->GetChildCount() == 0) {
+                    body->RemoveChild(i);
+                    preserve = true;
+                } else if (fn == "players") {
+                    for (const auto& arg : st->GetChildren()) {
+                        int id = -1;
+                        if (arg->GetType() == ASTNodeType::Identifier)
+                            for (int k = 0; k < int(std::size(CHK::PlayersByName)); ++k)
+                                if ((k < kPlayersWithCounters || (k >= 17 && k <= 21)) && CHK::PlayersByName[k] == ((ASTIdentifier*)arg.get())->GetName()) id = k;
+                        if (id < 0) {
+                            error.message = "players() takes Player1 to Player8, AllPlayers and Force1 to Force4";
+                            place(buffer, st->GetCharIndex(), error);
+                            return false;
+                        }
+                        owners.push_back(id);
+                    }
+                    if (st->GetChildCount() == 0) {
+                        error.message = "players() needs a player";
+                        place(buffer, st->GetCharIndex(), error);
+                        return false;
+                    }
+                    body->RemoveChild(i);
+                }
+            }
+            std::sort(owners.begin(), owners.end());
+            owners.erase(std::unique(owners.begin(), owners.end()), owners.end());
+        }
+        if (!options.direct || node->GetType() != ASTNodeType::EventDeclaration) {
+            keep.push_back(node);
+            continue;
+        }
+        std::string reason;
+        if (!directOne(node, preserve, owners, reason)) {
+            keep.push_back(node);
+            out.warnings.push_back("line " + std::to_string(lineOf(node)) + ": the handler goes through the program runner (" + reason + ")");
+        }
     }
     out.directTriggers = int(direct.size());
 
     // The runner: what is left.
     bool runner = false;
+    // (the program's other functions run only where main() or a handler of the runner calls them)
     for (const auto& node : keep) {
         if (node->GetType() == ASTNodeType::EventDeclaration) runner = true;
         if (node->GetType() == ASTNodeType::FunctionDeclaration) {
             auto fn = (ASTFunctionDeclaration*)node.get();
-            if (fn->GetName() != "main" || !trivialStatements(fn->GetChild(0))) runner = true;
+            if (fn->GetName() == "main" && !trivialStatements(fn->GetChild(0))) runner = true;
         }
     }
     std::vector<CHK::Trigger> generated;
