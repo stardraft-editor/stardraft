@@ -134,7 +134,9 @@ except that layers are flattened into the sections.
 ### Doodads
 
 - OBJ-46: A doodad is a group of tiles in MTXM, an entry in DD2, and when its type has one, an overlay sprite in THG2.
-  A doodad is placed centered near the click, snapped to tiles.
+  A doodad is placed centered near the click, snapped to tiles. Its tiles start at its DD2 center minus half its
+  size, rounded to the nearest tile, a half tile up (doodadTileStart): SCMDraft writes a doodad 1 tile high at the
+  top edge of its row, and its box and tiles are in that row (Discord feedback #342).
 - OBJ-47: A doodad is refused when its type is unknown, it is off the map, it overlaps another doodad's footprint, or
   (with the terrain check on) the terrain under it is not the terrain dddata.bin asks for. The status bar gives the
   reason.

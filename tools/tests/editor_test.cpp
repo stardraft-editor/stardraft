@@ -337,6 +337,15 @@ static void placementRules(const GameData& data, const char* map) {
             const size_t g = size_t(k.firstGroup) + size_t(r);
             return g < groups.size() && groups[g].megatiles[size_t(c)] != 0;
         };
+        {  // The first tile of a doodad: on the grid (StarEdit: the center), and a doodad 1 tile high at the top edge of its
+           // row, as SCMDraft writes it (Discord feedback #342).
+            Doodad a{}, b{};
+            a.x = 10 * 32 + 32, a.y = 7 * 32 + 16;  // 2 x 1 tiles, centered
+            b.x = 10 * 32 + 32, b.y = 7 * 32;       // 2 x 1 tiles, y on the row's top edge
+            CHECK(doodadTileOrigin(a, 2, 1) == std::pair(10, 7) && doodadTileOrigin(b, 2, 1) == std::pair(10, 7) &&
+                      doodadTileStart(8 * 32, 2) == 7 && doodadTileStart(0, 1) == 0,
+                  "doodads: the first tile of a doodad on the grid and of one 1 tile high at its row's top edge");
+        }
         // A doodad with tiles and an empty cell, and an offset where a second one overlaps its rectangle but no tile.
         const DoodadType* holed = nullptr;
         int ox = 0, oy = 0;

@@ -786,7 +786,7 @@ void Editor::restoreProtectedSnapshot(const std::shared_ptr<const std::vector<ui
 bool Editor::doodadOnProtected(const Doodad& d) const {
     const DoodadType* t = protectedCount_ ? doodadTypes_.find(d.id) : nullptr;
     if (!t) return false;
-    const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+    const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
     for (int y = ty; y < ty + int(t->height); ++y)
         for (int x = tx; x < tx + int(t->width); ++x)
             if (tileProtected(x, y)) return true;
@@ -843,7 +843,7 @@ bool Editor::restoreProtected(const std::optional<ProtectedBefore>& before, bool
     for (const Doodad& d : doodads ? doodads_ : std::vector<Doodad>{}) {
         if (!doodadOnProtected(d)) continue;
         const DoodadType* t = doodadTypes_.find(d.id);
-        const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+        const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
         for (int y = std::max(0, ty); y < std::min(int(height_), ty + int(t->height)); ++y)
             for (int x = std::max(0, tx); x < std::min(int(width_), tx + int(t->width)); ++x) keep[size_t(y) * width_ + size_t(x)] = 1;
     }
@@ -1396,7 +1396,7 @@ void Editor::removeDoodads(const std::vector<int>& indices) {
         if (i < 0 || i >= int(doodads_.size())) continue;
         const Doodad d = doodads_[size_t(i)];
         if (const DoodadType* t = doodadTypes_.find(d.id)) {
-            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
             // Its tiles give way to the terrain underneath (TILE keeps it). A map whose TILE has the doodad's tiles too
             // (another editor wrote them there) or has no TILE: the ISOM's tiles (feedback: a deleted doodad left its
             // tiles, or null tiles, and other editors showed them).
@@ -1451,7 +1451,7 @@ std::vector<uint8_t> Editor::doodadsIntact() const {
         const Doodad& d = doodads_[i];
         const DoodadType* t = doodadTypes_.find(d.id);
         if (!t) continue;
-        const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+        const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
         bool intact = true;
         for (int r = 0; r < t->height && intact; ++r) {
             const size_t g = size_t(t->firstGroup) + r;
@@ -1478,7 +1478,7 @@ int Editor::pruneDoodads(const std::vector<uint8_t>& intactBefore, bool keep) {
         for (int i : back) {
             const Doodad& d = doodads_[size_t(i)];
             const DoodadType* t = doodadTypes_.find(d.id);
-            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
             for (int r = 0; r < t->height; ++r) {
                 const size_t g = size_t(t->firstGroup) + r;
                 if (g >= tileset_.groups.size()) break;
@@ -1727,7 +1727,7 @@ int Editor::convertDoodadsToTerrain(const std::vector<int>& indices) {
         const Doodad d = doodads_[size_t(i)];
         if (const DoodadType* t = doodadTypes_.find(d.id)) {
             // Its tiles (the ones that are still the doodad's) go into TILE too: placed tiles, as placeTiles does.
-            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
             for (int r = 0; r < t->height; ++r)
                 for (int c = 0; c < t->width; ++c) {
                     const int x = tx + c, y = ty + r;
@@ -1790,7 +1790,7 @@ int Editor::replaceDoodads(const std::vector<int>& indices, uint16_t id, bool ch
         if (!doodadOverlaps(*nt, tx, ty) && stardraft::placeDoodad(chk_, *nt, tileset_, tx, ty, d.owner, checkTerrain)) {
             ++n;
         } else if (const DoodadType* ot = doodadTypes_.find(d.id)) {  // the new one does not fit: the old one again
-            const int ox = (int(d.x) - ot->width * 16) / 32, oy = (int(d.y) - ot->height * 16) / 32;
+            const int ox = doodadTileStart(int(d.x), ot->width), oy = doodadTileStart(int(d.y), ot->height);
             if (stardraft::placeDoodad(chk_, *ot, tileset_, ox, oy, d.owner, false) && d.noOverlay) dropPlacedOverlay(chk_);
         }
         doodads_ = readDoodads(chk_);
@@ -1968,7 +1968,7 @@ void Editor::sprinkleModTiles(const TerrainLayer& before) {
     std::vector<uint8_t> underDoodad(size_t(width_) * height_, 0);
     for (const Doodad& d : doodads_)
         if (const DoodadType* t = doodadTypes_.find(d.id)) {
-            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
             for (int r = 0; r < t->height; ++r)
                 for (int c = 0; c < t->width; ++c)
                     if (tx + c >= 0 && ty + r >= 0 && tx + c < width_ && ty + r < height_) underDoodad[size_t(ty + r) * width_ + tx + c] = 1;
@@ -3889,7 +3889,7 @@ bool Editor::doodadOverlaps(const DoodadType& t, int tileX, int tileY) const {
     for (const Doodad& d : doodads_) {
         const DoodadType* o = doodadTypes_.find(d.id);
         if (!o) continue;
-        int ox = (d.x - o->width * 16) / 32, oy = (d.y - o->height * 16) / 32;
+        int ox = doodadTileStart(int(d.x), o->width), oy = doodadTileStart(int(d.y), o->height);
         const int x0 = std::max(tileX, ox), x1 = std::min(tileX + int(t.width), ox + int(o->width));
         const int y0 = std::max(tileY, oy), y1 = std::min(tileY + int(t.height), oy + int(o->height));
         if (x0 >= x1 || y0 >= y1) continue;
@@ -4002,7 +4002,7 @@ int Editor::sprayDoodadsAt(const std::vector<uint16_t>& ids, const std::vector<s
     };
     auto mark = [&](const DoodadType& k, int ox, int oy) { eachCell(k, ox, oy, [&](size_t i) { return taken[i] = 1, false; }); };
     for (const Doodad& d : doodads_)
-        if (const DoodadType* o = doodadTypes_.find(d.id)) mark(*o, (d.x - o->width * 16) / 32, (d.y - o->height * 16) / 32);
+        if (const DoodadType* o = doodadTypes_.find(d.id)) mark(*o, doodadTileStart(int(d.x), o->width), doodadTileStart(int(d.y), o->height));
     for (size_t i = 0; i < points.size(); ++i) {
         const auto [x, y] = points[i];
         const DoodadType* t = doodadTypes_.find(idOfPoint && i < idOfPoint->size() ? (*idOfPoint)[i] : ids[rng() % ids.size()]);
@@ -4094,7 +4094,7 @@ bool Editor::copyTerrain(const Chk& from, std::string& error) {
     std::vector<uint8_t> taken(size_t(width_) * height_, 0);  // (the protected tiles and the tiles of the doodads that stay)
     auto footprint = [&](const Doodad& d, const std::function<void(int, int)>& each) {
         if (const DoodadType* t = doodadTypes_.find(d.id)) {
-            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
             for (int y = std::max(0, ty); y < std::min(int(height_), ty + int(t->height)); ++y)
                 for (int x = std::max(0, tx); x < std::min(int(width_), tx + int(t->width)); ++x) each(x, y);
         }
@@ -4179,7 +4179,7 @@ int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTil
             if (tileProtected(x, y)) blocked[size_t(y) * w + size_t(x)] = 1;
     auto markDoodad = [&](const Doodad& d) {
         if (const DoodadType* o = doodadTypes_.find(d.id)) {
-            const int ox = (d.x - o->width * 16) / 32, oy = (d.y - o->height * 16) / 32;
+            const int ox = doodadTileStart(int(d.x), o->width), oy = doodadTileStart(int(d.y), o->height);
             mark(busy, ox, oy, ox + o->width, oy + o->height);
         }
     };
@@ -5073,7 +5073,7 @@ Bytes Editor::layerBaseNow() const {
     // (as removeDoodads: the doodads' tiles give way to the terrain under them)
     for (const Doodad& d : doodads_)
         if (const DoodadType* t = doodadTypes_.find(d.id)) {
-            const int tx = (int(d.x) - t->width * 16) / 32, ty = (int(d.y) - t->height * 16) / 32;
+            const int tx = doodadTileStart(int(d.x), t->width), ty = doodadTileStart(int(d.y), t->height);
             for (int r = 0; r < t->height; ++r)
                 for (int c = 0; c < t->width; ++c) {
                     const int x = tx + c, y = ty + r;
