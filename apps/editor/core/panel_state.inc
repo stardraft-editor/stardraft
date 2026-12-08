@@ -243,9 +243,13 @@ void rebuildList(AppState& app);
 
 // The panel becomes the active one: its mode is the app's (another mode: the selected units, doodads and sprites go,
 // as they are a mode's), its pick, tools, brush, player, mirrors and tiles are the map's.
+bool mapPickActive();  // (core/map_pick.inc)
 void activatePanel(PanelState* p) {
     AppState& app = appState();
     if (!p) return;
+    // While a trigger value's pick on the map runs, no other panel takes over (TRG-135): it would store the pick's
+    // cleared palette into the panel and change the mode, so the restore could not give back the user's pick.
+    if (p != gActivePanel && mapPickActive()) return;
     const bool changed = app.mode != p->mode;
     if (changed) app.selDoodads.clear(), app.selSprites.clear(), app.pastingItems = false, shapeReset();  // (a Polygon under way goes)
     // The selected units are Units mode's: they show in each mode, so they are let go when another mode starts.
