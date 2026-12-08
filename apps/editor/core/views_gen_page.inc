@@ -216,6 +216,26 @@ public:
         setSeedField();
         changed();
     }
+    // Random values for the settings (in the ranges of most ladder maps and a little past them) and a new seed; the
+    // tileset and the map size stay, the pins go (they are for other settings).
+    void randomSettings() {
+        uint64_t r = uint64_t(seed) * 0x9E3779B97F4A7C15ull + 0x5241ull;  // (from the seed: the same seed gives the same settings)
+        auto next = [&r](int lo, int hi) {
+            r = r * 6364136223846793005ull + 1442695040888963407ull;
+            return lo + int((r >> 33) % uint64_t(hi - lo + 1));
+        };
+        MeleeSettings& s = settings;
+        s.players = next(2, 4);
+        const std::vector<MeleeSymmetry> syms = meleeSymmetries(s.players);
+        s.symmetry = syms[size_t(next(0, int(syms.size()) - 1))];
+        s.basesPerPlayer = next(3, 6);
+        s.rush = next(10, 90), s.openness = next(15, 85), s.height = next(20, 90);
+        s.water = next(0, 2) == 0 ? next(4, 15) : 0, s.waterCoast = next(0, 1) == 1;
+        s.doodads = next(40, 90);
+        s.landScale = next(14, 30) * 5, s.edges = next(15, 70), s.detail = next(20, 80), s.roughness = next(15, 65);
+        pins = {}, snapMessage.clear();
+        setSeed(uint32_t(next(1, 999999)), pins);
+    }
     void unpinAll() {
         if (pins.empty()) return;
         pins = {};
@@ -358,6 +378,7 @@ private:
     void request(const MeleePins& p) {
         stopped_ = false;
         Job j{settings, seed, p, ++jobId_, jobKey(settings, seed, p)};
+        wantKey_ = j.key;
         if (running_) {
             if (j.key == runningKey_) {  // (back to the choices being made: it goes on)
                 hasPending_ = false, cancel_ = false;
@@ -383,7 +404,15 @@ private:
         worker_ = std::thread([this, j] {
             MeleeResult r;
             std::string err;
-            const bool ok = generateMelee(*previewEd_, j.s, j.seed, j.pins, r, err, true, &cancel_);
+            // (the level field first: a sketch of the new map, shown until its tiles come)
+            auto sketch = [this, key = j.key](const MeleeField& F) {
+                shellPost([this, key, lv = F.levels, w = F.width, h = F.height]() mutable {
+                    if (key != wantKey_) return;
+                    sketch_ = std::move(lv), sketchW_ = w, sketchH_ = h, sketchKey_ = key, ++sketchVersion_;
+                    invalidate();
+                });
+            };
+            const bool ok = generateMelee(*previewEd_, j.s, j.seed, j.pins, r, err, true, &cancel_, sketch);
             std::vector<uint16_t> t = ok ? previewEd_->terrain().tiles : std::vector<uint16_t>{};
             const int w = previewEd_->width(), h = previewEd_->height();
             shellPost([this, j, ok, r = std::move(r), t = std::move(t), w, h, err]() mutable { done(j, ok, std::move(r), std::move(t), w, h, err); });
@@ -403,7 +432,7 @@ private:
             if (resultFor && !drag_.on) liveOn_ = false;
             rebuildWidgets();  // (the new layout's widgets: a press before the next paint finds them)
         } else if (!cancelled) {
-            resultKey_.clear();
+            resultKey_.clear(), sketchKey_.clear();  // (no sketch of a map that could not be made)
             host_.message(tr(L"Could not generate the preview. ") + widen(err));
         }
         if (hasPending_ && !stopped_) {
@@ -475,12 +504,18 @@ private:
         draw::Host* h = host();
         if (!h) return;
         if (timer_) h->cancelTimer(timer_);
-        timer_ = h->timer(150, [this] {
+        timer_ = h->timer(60, [this] {
             timer_ = 0;
             if (drag_.on) request(dragPins(nullptr));
         });
     }
     int widgetsFor_ = -1;  // the preview (tilesVersion) that the widgets are made for
+    // The sketch: the level field of the preview being made (0 low, 1 high, 2 water), and its colors.
+    std::vector<uint8_t> sketch_;
+    int sketchW_ = 0, sketchH_ = 0, sketchVersion_ = 0, sketchBmpVersion_ = -1, sketchBmpSide_ = 0;
+    std::string sketchKey_, wantKey_;
+    uint32_t palette_[3] = {0x4A3C2C, 0x7A644C, 0x1E3A6A};
+    draw::Bitmap sketchBmp_;
     MeleeLayout live_;     // the layout of the choices (or of an open drag), made at once
     bool liveOn_ = false;  // the preview shows live_ (the tiles are of an earlier preview)
     std::string resultKey_, runningKey_;  // the choices of `result` and of the preview being made
@@ -684,8 +719,47 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
             newpage::paintTiles(tileset, megaColor_, tileColor_, tiles, tilesW, tilesH, side, side, pixels_);
             newpage::toBitmap(pixels_, side, side, bitmap_);
             bitmapVersion_ = tilesVersion, bitmapW_ = side, bitmapH_ = side;
+            // (the sketch's colors: the tiles' mean color on its low ground, high ground and water)
+            if (sketchKey_ == resultKey_ && sketchW_ > 0 && sketch_.size() == size_t(sketchW_ + 1) * size_t(sketchH_ + 1)) {
+                uint64_t sum[3][3] = {}, count[3] = {};
+                for (int y = 0; y < sketchH_; ++y)
+                    for (int x = 0; x < sketchW_; ++x) {
+                        const uint8_t lv = std::min<uint8_t>(2, sketch_[size_t(y) * size_t(sketchW_ + 1) + size_t(x)]);
+                        const int px = (x * 2 + 1) * side / (sketchW_ * 2), py = (y * 2 + 1) * side / (sketchH_ * 2);
+                        const uint32_t col = pixels_[size_t(py) * size_t(side) + size_t(px)];
+                        sum[lv][0] += col >> 16 & 255, sum[lv][1] += col >> 8 & 255, sum[lv][2] += col & 255, ++count[lv];
+                    }
+                for (int k = 0; k < 3; ++k)
+                    if (count[k] > 20) palette_[k] = uint32_t(sum[k][0] / count[k]) << 16 | uint32_t(sum[k][1] / count[k]) << 8 | uint32_t(sum[k][2] / count[k]);
+            }
         }
         c.bitmap(bitmap_, {0, 0, bitmapW_, bitmapH_}, {pv.left, pv.top, pv.left + side, pv.top + side}, true);
+    }
+    // While the tiles are of other choices: the sketch of the new ones (low ground, high ground and water, the cliffs
+    // darker), when it came.
+    if (liveOn_ && sketchKey_ == wantKey_ && sketchKey_ != resultKey_ && sketchW_ > 0 && sketch_.size() == size_t(sketchW_ + 1) * size_t(sketchH_ + 1)) {
+        const int side = std::min(pv.width(), pv.height());
+        if (sketchBmpVersion_ != sketchVersion_ || sketchBmpSide_ != side) {
+            std::vector<uint32_t> px(size_t(side) * size_t(side));
+            auto lvAt = [&](int x, int y) {
+                x = std::clamp(x, 0, sketchW_), y = std::clamp(y, 0, sketchH_);
+                return std::min<uint8_t>(2, sketch_[size_t(y) * size_t(sketchW_ + 1) + size_t(x)]);
+            };
+            for (int oy = 0; oy < side; ++oy)
+                for (int ox = 0; ox < side; ++ox) {
+                    const int x = ox * sketchW_ / side, y = oy * sketchH_ / side;
+                    const uint8_t lv = lvAt(x, y);
+                    uint32_t col = palette_[lv];
+                    if (lvAt(x + 1, y) != lv || lvAt(x, y + 1) != lv) {  // (an edge: darker)
+                        const uint32_t r = (col >> 16 & 255) * 3 / 5, g = (col >> 8 & 255) * 3 / 5, bl = (col & 255) * 3 / 5;
+                        col = r << 16 | g << 8 | bl;
+                    }
+                    px[size_t(oy) * size_t(side) + size_t(ox)] = col;
+                }
+            newpage::toBitmap(px, side, side, sketchBmp_);
+            sketchBmpVersion_ = sketchVersion_, sketchBmpSide_ = side;
+        }
+        c.bitmap(sketchBmp_, {0, 0, side, side}, {pv.left, pv.top, pv.left + side, pv.top + side}, true);
     }
     c.roundBox(pv, draw::kNone, kBorder, float(scale(2)));
     if (L.width <= 0) {
@@ -825,15 +899,17 @@ void GenPageView::paint(draw::Canvas& c) {
             const bool on = syms[size_t(k)] == s.symmetry;
             const std::wstring label = syms[size_t(k)] == MeleeSymmetry::Rotate180         ? L"Turn 180\x00B0"
                                        : syms[size_t(k)] == MeleeSymmetry::MirrorBoth      ? L"Mirror both"
-                                       : syms[size_t(k)] == MeleeSymmetry::MirrorLeftRight ? L"Mirror left-right"
-                                       : syms[size_t(k)] == MeleeSymmetry::MirrorTopBottom ? L"Mirror top-bottom"
+                                       : syms[size_t(k)] == MeleeSymmetry::MirrorLeftRight ? L"Left-right"
+                                       : syms[size_t(k)] == MeleeSymmetry::MirrorTopBottom ? L"Top-bottom"
                                                                                            : L"Turn";
             kitpaint::drawButtonFace(c, r, label, on ? kitpaint::Tone::Primary : kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
             if (on) c.roundBox(r, draw::kNone, kAccent, float(scale(stardraft::kit::kRadius)), std::max(1, scale(2)));
             const MeleeSymmetry sym = syms[size_t(k)];
             hitAdd(r, [this, sym] { settings.symmetry = sym, changed(); },
-                   sym == MeleeSymmetry::Turn ? L"The players' parts are turned round the middle (the terrain is not exactly the same)"
-                                              : L"Each player's part is the same, exactly");
+                   sym == MeleeSymmetry::Turn              ? L"The players' parts are turned round the middle (the terrain is not exactly the same)"
+                   : sym == MeleeSymmetry::MirrorLeftRight ? L"Mirror left and right: each player's part is the same, exactly"
+                   : sym == MeleeSymmetry::MirrorTopBottom ? L"Mirror top and bottom: each player's part is the same, exactly"
+                                                           : L"Each player's part is the same, exactly");
             hits_.back().name = L"Symmetry: " + label;
         }
         cy += rowH;
@@ -900,11 +976,15 @@ void GenPageView::paint(draw::Canvas& c) {
         cy += rowH;
     }
     cy += scale(4);
-    {  // Unpin all, only when something is pinned (its row stays, so that Advanced does not move when a pin comes)
+    {  // Random settings; Unpin all, only when something is pinned (the row stays, so that Advanced does not move)
+        const std::wstring rt = tr(L"Random settings");
+        const draw::Rect rr = kitpaint::smallButtonRect(c, cx + labelW, cy, rowH, rt);
+        kitpaint::drawButtonFace(c, rr, rt, kitpaint::Tone::Normal, hot(rr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+        hitAdd(rr, [this] { randomSettings(); }, L"Random values for the settings and a new seed (the tileset and the map size stay; the pins go)");
         const int n = int(pins.nodes.size() + pins.links.size());
         if (n) {
             const std::wstring t = tr(L"Unpin all") + std::wstring(L" (") + std::to_wstring(n) + L")";
-            const draw::Rect r = kitpaint::smallButtonRect(c, cx + labelW, cy, rowH, t);
+            draw::Rect r = kitpaint::smallButtonRect(c, rr.right + scale(stardraft::kit::kButtonGap), cy, rowH, t);
             kitpaint::drawButtonFace(c, r, t, kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
             hitAdd(r, [this] { unpinAll(); }, L"The bases, ramps and chokes that you moved or set go back to the seed");
         }

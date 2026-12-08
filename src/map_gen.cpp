@@ -603,7 +603,8 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
         double highBases = 0;
         for (const MeleeNode& m : L.nodes)
             if (m.high && m.kind == MeleeNode::Base) highBases += kPi * (m.radius + 2) * (m.radius + 2);
-        const double want = meleeHighShare(s.height) * area * (1 - waterShare) - n * 1.6 * kPi * rMain * rMain - highBases;
+        // (1.25: a main's plateau with its natural's arc, measured)
+        const double want = meleeHighShare(s.height) * area * (1 - waterShare) - n * 1.25 * kPi * rMain * rMain - highBases;
         const int each = std::clamp(int(std::lround(want / (n * kPi * pr * pr))), 0, 8);
         const float corridor = float(meleeCorridorWidth(s.openness));
         // (the ways a plateau stays off: the paths and the chokes' ways out, as segments with their half width)
@@ -625,7 +626,9 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
             for (int k = 0; k < n; ++k) L.toPlayer(k, x, y, copies[size_t(k)].first, copies[size_t(k)].second);
             for (int a = 0; a < n; ++a) {
                 const float cx = copies[size_t(a)].first, cy = copies[size_t(a)].second;
-                if (cx < pr + 6 || cy < pr + 6 || cx > L.width - pr - 6 || cy > L.height - pr - 6) return false;
+                // (a plateau may lean on the map's edge, as on many ladder maps: its middle 2 tiles in)
+                const float em = std::min(pr + 6, 2.0f + pr * 0.4f);
+                if (cx < em || cy < em || cx > L.width - em || cy > L.height - em) return false;
                 for (int b = a + 1; b < n; ++b)
                     if (dist(cx, cy, copies[size_t(b)].first, copies[size_t(b)].second) < 2 * pr + 5) return false;
                 for (const MeleeNode& m : L.nodes) {
@@ -645,8 +648,9 @@ MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& 
             float best = -1e9f, bx = 0, by = 0;
             bool found = false;
             for (int t = 0; t < 400 && !(t >= 160 && found); ++t) {
-                if (t == 240 && !found && pr > 6) pr -= 2;  // (a smaller plateau where a normal one finds no room)
-                const float x = prng.range(pr + 6, L.width - pr - 6), y = prng.range(pr + 6, L.height - pr - 6);
+                if ((t == 200 || t == 300) && !found && pr > 5) pr = std::max(5.0f, pr - 2);  // (a smaller plateau where a normal one finds no room)
+                const float em = std::min(pr + 6, 2.0f + pr * 0.4f);
+                const float x = prng.range(em, L.width - em), y = prng.range(em, L.height - em);
                 const float own = dist(x, y, main0.x, main0.y);
                 bool mine = true;
                 for (const MeleeNode& m : L.nodes)
@@ -786,6 +790,7 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
             capsule(l.x, l.y, l.x + l.dx * 9, l.y + l.dy * 9, l.width / 2 + 3, [&](int x, int y) { excl[at(x, y)] = 1; });
         }
     }
+    const std::vector<uint8_t> kept = excl;  // (the kept places without the ring round the mains: where a main's plateau may not grow)
     {  // (round the mains' plateaus: 4 points, so no other high ground joins them)
         std::vector<int> d(N, 1 << 20);
         std::queue<std::pair<int, int>> q;
@@ -862,6 +867,149 @@ MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& L, uint32_t sub
                     if (e + wob < band && !excl[at(x, y)] && !mainMask[at(x, y)]) level[at(x, y)] = kGenWater;
                 }
             break;
+        }
+    }
+    // The high ground asked for (TER-88): where the plateaus are not enough, each main's plateau grows into the free low
+    // ground round it, a layer of points at a time, until the high ground is the share asked for. It does not grow
+    // into the kept places (bases, paths, chokes' ways out), near its ramp (the ramp is planned on its edge there), near
+    // water, or within 4 points of other high ground (no high way from a main to other high ground).
+    {
+        const double want = meleeHighShare(s.height);
+        std::vector<int8_t> label(N, -1);  // (the player of a main's plateau point; -1 other high ground)
+        size_t high = 0, walk = 0;
+        for (size_t i = 0; i < N; ++i) {
+            if (mainMask[i] && owner[i] >= 0 && owner[i] < 100) label[i] = owner[i];
+            high += level[i] == kGenHigh, walk += level[i] != kGenWater;
+        }
+        std::vector<std::pair<float, float>> ramps;  // (the mains' ramp places)
+        struct Grow {
+            float mx = 0, my = 0, mr = 0, nx = 0, ny = 0;  // the main and its natural
+        };
+        std::vector<Grow> grows(size_t(L.players));
+        for (const MeleeLink& l : L.links)
+            if (l.kind == MeleeLink::Ramp) {
+                ramps.push_back({l.x, l.y});
+                const MeleeNode& m = L.nodes[size_t(l.a)];
+                const MeleeNode& t = L.nodes[size_t(l.b)];
+                if (m.player >= 0 && m.player < L.players) grows[size_t(m.player)] = {m.x, m.y, m.radius, t.x, t.y};
+            }
+        // (a main's own plateau grows, not its natural's arc: the points next to it that are nearer to the main than to
+        // its natural, and at most 1.6 times its radius from its middle)
+        auto mayGrow = [&](int x, int y, int k) {
+            if (k < 0 || k >= int(grows.size())) return false;
+            const Grow& g = grows[size_t(k)];
+            const float dm = dist(float(x), float(y), g.mx, g.my);
+            return dm <= g.mr * 1.6f && dm < dist(float(x), float(y), g.nx, g.ny);
+        };
+        // (the low ground's parts that the bases and the paths' places are in: a point is passable where the points round
+        // it are low ground too)
+        std::vector<std::pair<float, float>> must;
+        for (const MeleeNode& m : L.nodes)
+            if (m.kind != MeleeNode::Main && !m.high) must.push_back({m.x, m.y});
+        for (const MeleeLink& l : L.links)
+            if (l.kind == MeleeLink::Path) must.push_back({l.x, l.y});
+        auto lowParts = [&] {
+            // (passable: 5 points wide, the cliffs take a tile or two at each side; low rows then columns of 5)
+            std::vector<uint8_t> rowOk(N, 0), ok(N, 0);
+            for (int y = 0; y <= H; ++y)
+                for (int x = 0; x <= W; ++x) {
+                    bool all = true;
+                    for (int dx = -2; dx <= 2 && all; ++dx) all = level[at(std::clamp(x + dx, 0, W), y)] == kGenLow;
+                    rowOk[at(x, y)] = all;
+                }
+            for (int y = 0; y <= H; ++y)
+                for (int x = 0; x <= W; ++x) {
+                    bool all = true;
+                    for (int dy = -2; dy <= 2 && all; ++dy) all = rowOk[at(x, std::clamp(y + dy, 0, H))] != 0;
+                    ok[at(x, y)] = all;
+                }
+            auto pass = [&](int x, int y) { return ok[at(x, y)] != 0; };
+            std::vector<int> part(N, -1), ids;
+            int parts = 0;
+            for (const auto& [mx, my] : must) {
+                const int x = std::clamp(int(std::lround(mx)), 0, W), y = std::clamp(int(std::lround(my)), 0, H);
+                if (!pass(x, y)) {
+                    ids.push_back(-1);
+                    continue;
+                }
+                if (part[at(x, y)] < 0) {
+                    std::vector<size_t> stack{at(x, y)};
+                    part[at(x, y)] = parts;
+                    while (!stack.empty()) {
+                        const size_t i = stack.back();
+                        stack.pop_back();
+                        const int px = int(i % size_t(PW)), py = int(i / size_t(PW));
+                        const int nb[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                        for (const auto& d : nb) {
+                            const int nx = px + d[0], ny = py + d[1];
+                            if (nx < 0 || ny < 0 || nx > W || ny > H) continue;
+                            const size_t j = at(nx, ny);
+                            if (part[j] < 0 && pass(nx, ny)) part[j] = parts, stack.push_back(j);
+                        }
+                    }
+                    ++parts;
+                }
+                ids.push_back(part[at(x, y)]);
+            }
+            return ids;
+        };
+        const std::vector<int> ids0 = lowParts();
+        for (int layer = 0; layer < 10 && double(high) < want * double(walk); ++layer) {
+            std::vector<std::pair<size_t, int8_t>> add;
+            for (int y = 0; y <= H; ++y)
+                for (int x = 0; x <= W; ++x) {
+                    const size_t i = at(x, y);
+                    if (level[i] != kGenLow || kept[i]) continue;
+                    int8_t k = -1;  // (the main whose plateau is next to it)
+                    for (int dy = -1; dy <= 1 && k < 0; ++dy)
+                        for (int dx = -1; dx <= 1 && k < 0; ++dx) {
+                            const int nx = x + dx, ny = y + dy;
+                            if (nx >= 0 && ny >= 0 && nx <= W && ny <= H && label[at(nx, ny)] >= 0) k = label[at(nx, ny)];
+                        }
+                    if (k < 0 || !mayGrow(x, y, k)) continue;
+                    bool ok = true;
+                    for (int dy = -4; dy <= 4 && ok; ++dy)
+                        for (int dx = -4; dx <= 4 && ok; ++dx) {
+                            const int nx = x + dx, ny = y + dy;
+                            if (nx < 0 || ny < 0 || nx > W || ny > H) continue;
+                            const size_t j = at(nx, ny);
+                            if (level[j] == kGenWater && std::abs(dx) <= 2 && std::abs(dy) <= 2) ok = false;
+                            if (level[j] == kGenHigh && label[j] != k) ok = false;
+                        }
+                    for (const auto& [rx, ry] : ramps)
+                        if (dist(float(x), float(y), rx, ry) < 9) ok = false;
+                    if (ok) add.push_back({i, k});
+                }
+            if (add.empty()) break;
+            const std::vector<uint8_t> levelWas = level;
+            const std::vector<int8_t> labelWas = label;
+            const size_t highWas = high;
+            for (const auto& [i, k] : add) {  // (again, with the points of this layer: two mains' growth keeps apart)
+                const int x = int(i % size_t(PW)), y = int(i / size_t(PW));
+                bool ok = true;
+                for (int dy = -4; dy <= 4 && ok; ++dy)
+                    for (int dx = -4; dx <= 4 && ok; ++dx) {
+                        const int nx = x + dx, ny = y + dy;
+                        if (nx >= 0 && ny >= 0 && nx <= W && ny <= H && level[at(nx, ny)] == kGenHigh && label[at(nx, ny)] != k) ok = false;
+                    }
+                if (ok) level[i] = kGenHigh, label[i] = k, ++high;  // (not mainMask: the repairs may still change grown ground)
+            }
+            // (the bases on low ground, and the places the paths join, stay joined as they were by low ground 5 points wide:
+            // else the layer goes and the growth ends)
+            const std::vector<int> ids = lowParts();
+            bool joined = true;
+            for (size_t a = 0; a < ids0.size() && joined; ++a)
+                for (size_t c = a + 1; c < ids0.size() && joined; ++c)
+                    if (ids0[a] >= 0 && ids0[a] == ids0[c] && (ids[a] < 0 || ids[a] != ids[c])) joined = false;
+            if (std::getenv("STARDRAFT_MELEE_TRACE")) {
+                std::fprintf(stderr, "  grow layer %d: +%zu, joined %d; parts", layer, high - highWas, joined ? 1 : 0);
+                for (size_t a = 0; a < ids.size(); ++a) std::fprintf(stderr, " %d/%d", ids0[a], ids[a]);
+                std::fprintf(stderr, "\n");
+            }
+            if (!joined) {
+                level = levelWas, label = labelWas, high = highWas;
+                break;
+            }
         }
     }
     // The symmetry (exact groups): every point takes its orbit's first point's level (the noise is not symmetric).
@@ -1280,7 +1428,7 @@ float distanceAt(const std::vector<float>& d, int cw, int ch, float px, float py
 }  // namespace
 
 bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error, bool preview,
-                   const std::atomic<bool>* cancel) {
+                   const std::atomic<bool>* cancel, const std::function<void(const MeleeField&)>& onField) {
     auto cancelled = [&] { return cancel && cancel->load() ? (error = kMeleeCancelled, true) : false; };
     const auto t0 = std::chrono::steady_clock::now();
     MeleeSettings s = s0;
@@ -1297,6 +1445,7 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
         if (cancelled()) return false;
         const uint32_t sub = attempt ? mix(seed, uint32_t(attempt)) : seed;
         const MeleeField F = meleeField(s, L, sub, drop, lower);
+        if (onField && attempt == 0 && pass == 0 && lowerPass == 0) onField(F);
         TerrainGenParams p;
         p.width = p.height = uint16_t(s.size), p.era = s.era, p.seed = sub ? sub : 1;
         p.shares = s.shares;
@@ -1701,17 +1850,27 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
                 std::vector<uint16_t> ids;
                 for (const DoodadType& t : ed.doodadTypes().all())
                     if (t.inPalette && t.needsTiles()) ids.push_back(t.id);
-                for (const MeleeNode& n : L.nodes) {
-                    const int r = int((n.radius + 2) * 32);
+                for (const MeleeNode& n : L.nodes) {  // (the town hall, its resources and the room to mine: a main's middle part)
+                    const int r = int((n.kind == MeleeNode::Main ? n.radius * 0.75f : n.radius) * 32);
                     keep.push_back({int(n.x * 32) - r, int(n.y * 32) - r, int(n.x * 32) + r, int(n.y * 32) + r});
                 }
                 for (const MeleeLink& l : L.links)
                     if (l.kind != MeleeLink::Path) {
                         const int r = int((l.width + 5) * 32);
                         keep.push_back({int(l.x * 32) - r, int(l.y * 32) - r, int(l.x * 32) + r, int(l.y * 32) + r});
+                    } else {  // (the paths' middles: a box every 3 tiles, as wide as half the corridor)
+                        float ax, ay, bx, by;
+                        if (l.b == -2) ax = l.x, ay = l.y, bx = L.cx, by = L.cy;
+                        else ax = L.nodes[size_t(l.a)].x, ay = L.nodes[size_t(l.a)].y, bx = l.x, by = l.y;
+                        const float len = dist(ax, ay, bx, by);
+                        const int r = int(float(meleeCorridorWidth(s.openness)) * 0.35f * 32);
+                        for (float t = 0; t <= len; t += 3) {
+                            const float px = ax + (bx - ax) * t / std::max(1e-3f, len), py = ay + (by - ay) * t / std::max(1e-3f, len);
+                            keep.push_back({int(px * 32) - r, int(py * 32) - r, int(px * 32) + r, int(py * 32) + r});
+                        }
                     }
                 const size_t steps = ed.undoSteps();
-                ed.decorate(ids, Rect{0, 0, s.size * 32, s.size * 32}, meleeDoodadSpacing(s.doodads), mix(sub, 8), keep);
+                ed.decorate(ids, Rect{0, 0, s.size * 32, s.size * 32}, meleeDoodadSpacing(s.doodads), mix(sub, 8), keep, 48);
                 PathingInput in2 = in;
                 in2.units = &ed.units(), in2.sprites = &ed.sprites();
                 const PathingAnalysis pa2 = analyzePathing(in2, opt);

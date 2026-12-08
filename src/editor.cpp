@@ -4146,7 +4146,7 @@ bool Editor::copyTerrain(const Chk& from, std::string& error) {
     return true;
 }
 
-int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTiles, uint32_t seed, const std::vector<Rect>& avoid) {
+int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTiles, uint32_t seed, const std::vector<Rect>& avoid, int tryCount) {
     if (ids.empty() || spacingTiles < 1) return 0;
     area.left = std::max(0, area.left), area.top = std::max(0, area.top);
     area.right = std::min(int(width_) * 32, area.right), area.bottom = std::min(int(height_) * 32, area.bottom);
@@ -4192,7 +4192,7 @@ int Editor::decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTil
         for (int cx = area.left; cx < area.right; cx += cell) {
             const int x = cx + int(rng() % uint32_t(std::max(1, std::min(cell, area.right - cx))));
             const int y = cy + int(rng() % uint32_t(std::max(1, std::min(cell, area.bottom - cy))));
-            for (int tries = 0; tries < 4; ++tries) {
+            for (int tries = 0; tries < std::max(1, tryCount); ++tries) {
                 const DoodadType* t = doodadTypes_.find(ids[rng() % ids.size()]);
                 if (!t) continue;
                 int tx, ty;

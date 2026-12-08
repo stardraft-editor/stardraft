@@ -155,9 +155,9 @@ int main(int argc, char** argv) {
                     continue;
                 }
                 std::printf("      %s: try %d, rush %.0f, natural %.0f, bases %d, ramps %d (%d missed), areas %d (largest %.2f), water %.2f, "
-                            "high %.2f, %.0f ms%s%s\n",
+                            "high %.2f, plateaus %zu, %.0f ms%s%s\n",
                             what.c_str(), r.tries, r.rushTiles, r.naturalTiles, r.bases, r.ramps, r.rampsMissed, r.groundAreas, r.largestArea, r.water,
-                            r.high, r.ms, r.ok ? "" : ", problem: ", r.problem.c_str());
+                            r.high, r.layout.plateaus.size(), r.ms, r.ok ? "" : ", problem: ", r.problem.c_str());
                 const MeleeLayout& L = r.layout;
                 check(r.ok && r.connected, what + ": every base joined by ground (" + (r.problem.empty() ? "ok" : r.problem) + ")");
                 check(r.largestArea >= 0.9f, what + ": one ground area holds 90% of the walkable ground or more");

@@ -273,7 +273,10 @@ Users (STRATEGY.md, "Users"):
   8 tiles), fields (5 to 10) and geysers (0 or 1) for the main, the natural and the other bases, and the terrain mix
   (each patch terrain 0 to 100% of the map; the Rest line). Default values: 4 players, Mirror both, 128, 4 bases, rush 50,
   openness 50, high ground 50 (42%), water 0, doodads 67, land scale 100%, uneven edges 35, detail 50, roughness 35; main
-  800 tiles, ramp 2 slopes, choke 4 tiles, main 9 fields and 1 geyser, natural and other bases 7 and 1.
+  800 tiles, ramp 2 slopes, choke 4 tiles, main 9 fields and 1 geyser, natural and other bases 7 and 1. Random
+  settings gives random values (players, symmetry, 3 to 6 bases, rush 10 to 90, openness 15 to 85, high ground 20 to
+  90, water none or 4 to 15%, doodads 40 to 90, the land shape) and a new seed; the tileset and the map size stay, the
+  pins go.
 - TER-86: Symmetry: 2 players Turn 180 degrees (default), Mirror left and right, Mirror top and bottom; 3 players Turn; 4
   players Mirror both (default), Turn (Turn 180 degrees would make only opposite players the same). Mirrors and the half turn are exact (the map's side is a
   multiple of 4). Turn turns on the map's square (a place keeps its distance from the middle, measured as the larger of
@@ -290,8 +293,13 @@ Users (STRATEGY.md, "Users"):
   with high ground 25 to 74 every second other base, with 75 and more all of them, on a plateau of their own where it
   keeps 4 tiles of low ground from the mains' plateaus and the naturals' arcs; and round plateaus (radius 7 to 9 by
   Openness, times Land scale, 5 to 18) placed like the bases, off the bases, the paths, the chokes' ways out, each other
-  and 6 tiles of the map's edge, as many as the high ground's share asks for (20, 42 or 55% of the walkable ground at 0,
-  50 and 100) where they fit. Uneven edges sets how much noise bends the plateaus' edges and the coast (the bases'
+  and the map's edge (their middle 2 tiles plus 0.4 of their radius in), smaller (radius 5) where a normal one finds no
+  room, as many as the high ground's share asks for (20, 42 or 55% of the walkable ground at 0, 50 and 100) where they
+  fit. Where they are not enough, each main's plateau grows into the free low ground round it, a layer of points at a
+  time, until the share is reached: at most 1.6 times the main's radius from its middle, nearer to the main than to its
+  natural, not into the bases, the paths or the chokes' ways out, not within 9 points of its ramp, 2 of water or 4 of
+  other high ground; a layer that parts the low bases or the paths' places (ground 5 points wide) goes, and the growth
+  ends. Uneven edges sets how much noise bends the plateaus' edges and the coast (the bases'
   plateaus keep theirs). Everything else is low ground. Low ground that no base reaches becomes high ground; a base that
   plateaus cut off gets a path. Water is lakes (their size by Land scale) or a coast, the Water share of the map. Detail
   and Roughness shape the patches of the other terrains. Bases, paths, chokes and the ground round each ramp have no patches; the rest has only
@@ -314,8 +322,9 @@ Users (STRATEGY.md, "Users"):
   main's ramp did not fit, the next try turns the mains' ramps a little round their edge (where not pinned). After the
   last try, its map stays and the page says that the check found a problem.
 - TER-92: The same settings, seed and pins give the same map bytes: the tile variants come from the seed and the tile's
-  place, not from the ISOM core's random picks. The preview has no doodads; Create adds them after the check, away from
-  the bases, ramps and chokes, and takes them away when they part two bases or two starts.
+  place, not from the ISOM core's random picks. The preview has no doodads; Create adds them after the check (one cell
+  of the Doodads spacing at a time, up to 48 doodads tried in each), away from each base's middle (a main: 0.75 of its
+  radius), the ramps, the chokes and the paths' middles, and takes them away when they part two bases or two starts.
 - TER-93: Pins: a widget that is moved or set (a base, a main's size, a ramp or a choke and their width) is pinned, in
   player 0's part, and kept across seeds and control changes. Right-click unpins it (a base that is not pinned: removes
   it; a base added by a double-click goes when it is unpinned); Unpin all unpins every widget. A pin that breaks a rule
@@ -327,8 +336,10 @@ Users (STRATEGY.md, "Users"):
   natural distance, the bases, the ramps and the water, in tiles and percent. The preview is made on a worker thread, one
   at a time; a change while one is made stops it and asks for one for the new choices (none when the last preview is
   for them already). The layout (the bases, ramps and chokes) shows at once after each change and while a widget is
-  dragged: the copies of the other players follow, and the snap's reason shows. 150 ms after the drag stops moving, a
-  preview of the drag's place is made; a preview that comes during a drag does not end it.
+  dragged: the copies of the other players follow, and the snap's reason shows. 60 ms after the drag stops moving, a
+  preview of the drag's place is made; a preview that comes during a drag does not end it. While a preview is made, its
+  level field shows first as a sketch (low ground, high ground and water in the tiles' mean colors, their edges darker),
+  until its tiles come.
 - TER-97: A base that no player owns (its nearest other player's main is less than 1.15 times as far as its own player's
   main) has the neutral color (gray) on the preview; the mains, naturals and the other bases have their player's color.
 - TER-96: Distances are ground distances in tiles (not seconds). The values 0, 50 and 100 stand for the corpus' percentiles (docs/dev/

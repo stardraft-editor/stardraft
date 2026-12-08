@@ -576,7 +576,8 @@ public:
     // Decorate the terrain (roadmap R37): doodads (a random pick from `ids`) over `area` (px), one in each square of
     // `spacingTiles` tiles where one fits its tiles and its terrain (doodadScatterFits) and overlaps no doodad. One undo
     // step; returns how many.
-    int decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTiles, uint32_t seed, const std::vector<Rect>& avoid = {});
+    // `tries`: doodads tried in each cell (more: fewer cells without one, where few doodads fit the tiles).
+    int decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTiles, uint32_t seed, const std::vector<Rect>& avoid = {}, int tries = 4);
     // Map Revealers (Discord feedback #125; unit kMapRevealerUnit): one for each player in `owners` (0 to 7) at the middle
     // of each square of `spacingTiles` tiles over the whole map (the squares' centers, clamped to the map). A place where
     // that player has a revealer already is skipped. Revealers have no placement rules: they go where the grid puts them

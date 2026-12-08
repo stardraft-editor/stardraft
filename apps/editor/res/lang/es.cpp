@@ -4446,6 +4446,12 @@ constexpr UiText kRows[] = {
     {L"Water place", L"Lugar del agua"},
     {L"With the main and the natural; most ladder maps have 4 or 5", L"Con la base principal y la natural; la mayor\u00EDa de mapas de ladder tienen 4 o 5"},
     {L"slopes", L"pendientes"},
+    {L"Random settings", L"Ajustes aleatorios"},
+    {L"Random values for the settings and a new seed (the tileset and the map size stay; the pins go)", L"Valores aleatorios para los ajustes y una semilla nueva (el tileset y el tama\u00F1o del mapa se mantienen; los pines se quitan)"},
+    {L"Left-right", L"Izquierda-derecha"},
+    {L"Top-bottom", L"Arriba-abajo"},
+    {L"Mirror left and right: each player's part is the same, exactly", L"Reflejar izquierda y derecha: la parte de cada jugador es exactamente igual"},
+    {L"Mirror top and bottom: each player's part is the same, exactly", L"Reflejar arriba y abajo: la parte de cada jugador es exactamente igual"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

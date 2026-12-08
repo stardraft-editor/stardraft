@@ -4477,3 +4477,9 @@ Water along the map's edge	맵 가장자리를 따라 있는 물
 Water place	물 위치
 With the main and the natural; most ladder maps have 4 or 5	본진과 앞마당 포함; 대부분의 래더 맵은 4 또는 5
 slopes	경사
+Random settings	무작위 설정
+Random values for the settings and a new seed (the tileset and the map size stay; the pins go)	설정에 무작위 값과 새 시드(타일셋과 맵 크기는 유지, 고정은 해제)
+Left-right	좌우
+Top-bottom	상하
+Mirror left and right: each player's part is the same, exactly	좌우 대칭: 각 플레이어의 구역이 정확히 같습니다
+Mirror top and bottom: each player's part is the same, exactly	상하 대칭: 각 플레이어의 구역이 정확히 같습니다

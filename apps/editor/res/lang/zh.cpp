@@ -4446,6 +4446,12 @@ constexpr UiText kRows[] = {
     {L"Water place", L"\u6C34\u57DF\u4F4D\u7F6E"},
     {L"With the main and the natural; most ladder maps have 4 or 5", L"\u542B\u4E3B\u57FA\u5730\u548C\u5206\u77FF\uFF1B\u5927\u591A\u6570\u5929\u68AF\u5730\u56FE\u6709 4 \u6216 5 \u4E2A"},
     {L"slopes", L"\u5761\u9053"},
+    {L"Random settings", L"\u968F\u673A\u8BBE\u7F6E"},
+    {L"Random values for the settings and a new seed (the tileset and the map size stay; the pins go)", L"\u4E3A\u8BBE\u7F6E\u53D6\u968F\u673A\u503C\u5E76\u4F7F\u7528\u65B0\u79CD\u5B50\uFF08\u56FE\u5757\u96C6\u548C\u5730\u56FE\u5927\u5C0F\u4E0D\u53D8\uFF1B\u56FA\u5B9A\u9879\u53D6\u6D88\uFF09"},
+    {L"Left-right", L"\u5DE6\u53F3"},
+    {L"Top-bottom", L"\u4E0A\u4E0B"},
+    {L"Mirror left and right: each player's part is the same, exactly", L"\u5DE6\u53F3\u955C\u50CF\uFF1A\u6BCF\u4E2A\u73A9\u5BB6\u7684\u533A\u57DF\u5B8C\u5168\u76F8\u540C"},
+    {L"Mirror top and bottom: each player's part is the same, exactly", L"\u4E0A\u4E0B\u955C\u50CF\uFF1A\u6BCF\u4E2A\u73A9\u5BB6\u7684\u533A\u57DF\u5B8C\u5168\u76F8\u540C"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

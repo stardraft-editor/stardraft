@@ -4449,3 +4449,9 @@ Water along the map's edge	Água na borda do mapa
 Water place	Lugar da água
 With the main and the natural; most ladder maps have 4 or 5	Com a base principal e a natural; a maioria dos mapas de ladder tem 4 ou 5
 slopes	rampas
+Random settings	Configurações aleatórias
+Random values for the settings and a new seed (the tileset and the map size stay; the pins go)	Valores aleatórios para as configurações e uma nova semente (o tileset e o tamanho do mapa ficam; os pinos saem)
+Left-right	Esquerda-direita
+Top-bottom	Cima-baixo
+Mirror left and right: each player's part is the same, exactly	Espelhar esquerda e direita: a parte de cada jogador é exatamente igual
+Mirror top and bottom: each player's part is the same, exactly	Espelhar cima e baixo: a parte de cada jogador é exatamente igual

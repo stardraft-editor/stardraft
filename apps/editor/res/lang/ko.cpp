@@ -4474,6 +4474,12 @@ constexpr UiText kRows[] = {
     {L"Water place", L"\uBB3C \uC704\uCE58"},
     {L"With the main and the natural; most ladder maps have 4 or 5", L"\uBCF8\uC9C4\uACFC \uC55E\uB9C8\uB2F9 \uD3EC\uD568; \uB300\uBD80\uBD84\uC758 \uB798\uB354 \uB9F5\uC740 4 \uB610\uB294 5"},
     {L"slopes", L"\uACBD\uC0AC"},
+    {L"Random settings", L"\uBB34\uC791\uC704 \uC124\uC815"},
+    {L"Random values for the settings and a new seed (the tileset and the map size stay; the pins go)", L"\uC124\uC815\uC5D0 \uBB34\uC791\uC704 \uAC12\uACFC \uC0C8 \uC2DC\uB4DC(\uD0C0\uC77C\uC14B\uACFC \uB9F5 \uD06C\uAE30\uB294 \uC720\uC9C0, \uACE0\uC815\uC740 \uD574\uC81C)"},
+    {L"Left-right", L"\uC88C\uC6B0"},
+    {L"Top-bottom", L"\uC0C1\uD558"},
+    {L"Mirror left and right: each player's part is the same, exactly", L"\uC88C\uC6B0 \uB300\uCE6D: \uAC01 \uD50C\uB808\uC774\uC5B4\uC758 \uAD6C\uC5ED\uC774 \uC815\uD655\uD788 \uAC19\uC2B5\uB2C8\uB2E4"},
+    {L"Mirror top and bottom: each player's part is the same, exactly", L"\uC0C1\uD558 \uB300\uCE6D: \uAC01 \uD50C\uB808\uC774\uC5B4\uC758 \uAD6C\uC5ED\uC774 \uC815\uD655\uD788 \uAC19\uC2B5\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

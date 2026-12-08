@@ -10,6 +10,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -202,8 +203,9 @@ struct MeleeResult {
 
 // Makes the Melee map in `ed` (a new map: the old one goes). `preview`: no doodads (faster; the rest is the same).
 // `cancel`: when it becomes true, the work stops soon (false, error kMeleeCancelled; `ed` then has a part-made map).
+// `onField`: called with the first try's level field, before its terrain (a sketch of the map, some milliseconds in).
 inline constexpr const char* kMeleeCancelled = "cancelled";
 bool generateMelee(Editor& ed, const MeleeSettings& s, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error,
-                   bool preview = false, const std::atomic<bool>* cancel = nullptr);
+                   bool preview = false, const std::atomic<bool>* cancel = nullptr, const std::function<void(const MeleeField&)>& onField = {});
 
 }  // namespace stardraft
