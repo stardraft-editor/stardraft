@@ -1,17 +1,18 @@
 #ifndef __LANGUMS_PREPROCESSOR_H
 #define __LANGUMS_PREPROCESSOR_H
 
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 
 namespace LangUMS
 {
 
-    class PreprocessorException : public std::exception
+    class PreprocessorException : public std::runtime_error
     {
         public:
-        PreprocessorException(const char* error) : std::exception(error) {}
-        PreprocessorException(const std::string& error) : std::exception(error.c_str()) {}
+        PreprocessorException(const char* error) : std::runtime_error(error) {}
+        PreprocessorException(const std::string& error) : std::runtime_error(error) {}
     };
 
     class Preprocessor
@@ -43,7 +44,6 @@ namespace LangUMS
 
         private:
         std::string ProcessLine(const std::string& line);
-        std::string ReadIncludeFile(const std::string& path);
 
         std::unordered_map<std::string, std::string> m_Defines;
         std::string m_RootFolder;

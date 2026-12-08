@@ -1,4 +1,6 @@
 #include <cctype>
+#include <cstring>
+#include <iterator>
 #include <algorithm>
 
 #include "../log.h"
@@ -2916,7 +2918,7 @@ namespace LangUMS
         auto identifier = (ASTIdentifier*)node.get();
         auto& name = identifier->GetName();
 
-        for (auto i = 0; i < sizeof(AIScriptTypeNames); i++)
+        for (auto i = 0; i < std::size(AIScriptTypeNames); i++)
         {
             if (AIScriptTypeNames[i] == name)
             {

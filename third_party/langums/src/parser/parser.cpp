@@ -558,7 +558,7 @@ namespace LangUMS
         }
         else
         {
-            throw new ParserException(m_CurrentChar, "Invalid expression statement");
+            throw ParserException(m_CurrentChar, "Invalid expression statement");
         }
 
         auto unaryExpression = new ASTUnaryExpression(op, m_CurrentChar);
@@ -1028,7 +1028,7 @@ namespace LangUMS
             {
                 if (std::isdigit(c))
                 {
-                    repeatTemplate->AddListItem(iterators[i], std::shared_ptr<IASTNode>(new ASTNumberLiteral(NumberLiteral(), m_CurrentChar)));
+                    RepeatListNumber(repeatTemplate, iterators[i]);
                 }
                 else if (c == '"')
                 {
@@ -1043,6 +1043,7 @@ namespace LangUMS
                 if (c == ',')
                 {
                     Symbol(',');
+                    c = Peek();
                 }
             }
 
@@ -1105,7 +1106,7 @@ namespace LangUMS
             {
                 if (std::isdigit(c))
                 {
-                    repeatTemplate->AddListItem(iterators[i], std::shared_ptr<IASTNode>(new ASTNumberLiteral(NumberLiteral(), m_CurrentChar)));
+                    RepeatListNumber(repeatTemplate, iterators[i]);
                 }
                 else if (c == '"')
                 {
@@ -1135,6 +1136,36 @@ namespace LangUMS
         repeatTemplate->AddChild(BlockStatement());
         
         return std::unique_ptr<IASTNode>(repeatTemplate);
+    }
+
+    // StarDraft: a number of a repeat template's list, or a range "a..b": the numbers from a to b, both included (down
+    // when b is smaller).
+    void Parser::RepeatListNumber(ASTRepeatTemplate* repeatTemplate, const std::string& iterator)
+    {
+        auto at = m_CurrentChar;
+        auto first = NumberLiteral();
+        if (Peek() != '.')
+        {
+            repeatTemplate->AddListItem(iterator, std::shared_ptr<IASTNode>(new ASTNumberLiteral(first, at)));
+            return;
+        }
+
+        Keyword("..");
+        auto last = NumberLiteral();
+        auto step = first <= last ? 1 : -1;
+        if ((long long)(last - first) * step >= 4096)
+        {
+            throw ParserException(at, "A range has at most 4096 numbers");
+        }
+
+        for (auto n = first; ; n += step)
+        {
+            repeatTemplate->AddListItem(iterator, std::shared_ptr<IASTNode>(new ASTNumberLiteral(n, at)));
+            if (n == last)
+            {
+                break;
+            }
+        }
     }
 
     std::unique_ptr<IASTNode> Parser::UnitProperties()

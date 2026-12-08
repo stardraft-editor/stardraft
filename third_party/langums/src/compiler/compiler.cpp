@@ -1,4 +1,6 @@
 #include <cctype>
+#include <cmath>
+#include <cstring>
 #include <algorithm>
 
 #include "../log.h"
@@ -289,7 +291,7 @@ namespace LangUMS
                     {
                         auto highScore = (IRHiScoreCondInstruction*)condition.get();
                         eventTrigger.SetOwner(highScore->GetPlayerId() + 1);
-                        eventTrigger.Cond_LowestScore(highScore->GetPlayerId(), highScore->GetScoreType());
+                        eventTrigger.Cond_HighestScore(highScore->GetPlayerId(), highScore->GetScoreType());
                     }
                     else if (condition->GetType() == IRInstructionType::TimeCond)
                     {

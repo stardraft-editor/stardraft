@@ -2,6 +2,7 @@
 #define __LANGUMS_TEMPLATEINSTANTIATOR_H
 
 #include <memory>
+#include <stdexcept>
 #include <unordered_map>
 
 #include "../ast/ast.h"
@@ -9,11 +10,11 @@
 namespace LangUMS
 {
 
-    class TemplateInstantiatorException : public std::exception
+    class TemplateInstantiatorException : public std::runtime_error
     {
         public:
-        TemplateInstantiatorException(const char* error, IASTNode* node) : m_Node(node), std::exception(error) {}
-        TemplateInstantiatorException(const std::string& error, IASTNode* node) : m_Node(node), std::exception(error.c_str()) {}
+        TemplateInstantiatorException(const char* error, IASTNode* node) : m_Node(node), std::runtime_error(error) {}
+        TemplateInstantiatorException(const std::string& error, IASTNode* node) : m_Node(node), std::runtime_error(error) {}
 
 
         IASTNode* GetASTNode() const

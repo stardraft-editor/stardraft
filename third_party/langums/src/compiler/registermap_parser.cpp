@@ -2,7 +2,9 @@
 #include <fstream>
 #include <streambuf>
 
-#include "../libchk/src/enums.h"
+#include <iterator>
+
+#include "../../chk/chk.h"
 #include "registermap_parser.h"
 
 namespace LangUMS
@@ -35,14 +37,14 @@ namespace LangUMS
         auto comma = trimmed.find_first_of(',');
         if (comma == std::string::npos)
         {
-            throw new RegistermapParserException(SafePrintf("Malformed line % in register map - \"%\"", lineNumber, line));
+            throw RegistermapParserException(SafePrintf("Malformed line % in register map - \"%\"", lineNumber, line));
         }
 
         auto playerName = trim(trimmed.substr(0, comma));
         auto unitName = trim(trimmed.substr(comma + 1));
 
         auto playerId = -1;
-        for (auto i = 0; i < sizeof(CHK::PlayersByName); i++)
+        for (auto i = 0; i < std::size(CHK::PlayersByName); i++)
         {
             if (CHK::PlayersByName[i] == playerName)
             {
@@ -53,11 +55,11 @@ namespace LangUMS
 
         if (playerId == -1)
         {
-            throw new RegistermapParserException(SafePrintf("Invalid player name \"%\" on line % in register map - \"%\"", playerName, lineNumber, line));
+            throw RegistermapParserException(SafePrintf("Invalid player name \"%\" on line % in register map - \"%\"", playerName, lineNumber, line));
         }
 
         auto unitId = -1;
-        for (auto i = 0; i < sizeof(CHK::UnitsByName); i++)
+        for (auto i = 0; i < std::size(CHK::UnitsByName); i++)
         {
             if (CHK::UnitsByName[i] == unitName)
             {
@@ -68,7 +70,7 @@ namespace LangUMS
 
         if (unitId == -1)
         {
-            throw new RegistermapParserException(SafePrintf("Invalid unit name \"%\" on line % in register map - \"%\"", unitName, lineNumber, line));
+            throw RegistermapParserException(SafePrintf("Invalid unit name \"%\" on line % in register map - \"%\"", unitName, lineNumber, line));
         }
 
         RegisterDef def;

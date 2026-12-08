@@ -7,11 +7,11 @@
 namespace LangUMS
 {
 
-    class RegistermapParserException : public std::exception
+    class RegistermapParserException : public std::runtime_error
     {
         public:
-        RegistermapParserException(const char* error) : std::exception(error) {}
-        RegistermapParserException(const std::string& error) : std::exception(error.c_str()) {}
+        RegistermapParserException(const char* error) : std::runtime_error(error) {}
+        RegistermapParserException(const std::string& error) : std::runtime_error(error) {}
     };
 
     class RegistermapParser

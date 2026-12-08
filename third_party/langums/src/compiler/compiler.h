@@ -6,7 +6,7 @@
 #include <set>
 
 #include "ir.h"
-#include "../libchk/src/chk.h"
+#include "../../chk/chk.h"
 #include "triggerbuilder.h"
 
 #define MAX_TRIGGERS_COUNT 16384
@@ -14,11 +14,11 @@
 namespace LangUMS
 {
 
-    class CompilerException : public std::exception
+    class CompilerException : public std::runtime_error
     {
         public:
-        CompilerException(const char* error, IIRInstruction* instruction) : m_Instruction(instruction), std::exception(error) {}
-        CompilerException(const std::string& error, IIRInstruction* instruction) : m_Instruction(instruction), std::exception(error.c_str()) {}
+        CompilerException(const char* error, IIRInstruction* instruction) : m_Instruction(instruction), std::runtime_error(error) {}
+        CompilerException(const std::string& error, IIRInstruction* instruction) : m_Instruction(instruction), std::runtime_error(error) {}
 
         IIRInstruction* GetInstruction() const
         {

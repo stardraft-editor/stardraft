@@ -38,11 +38,11 @@ namespace LangUMS
         std::string m_ArrayIdentifier;
     };
 
-    class ParserException : public std::exception
+    class ParserException : public std::runtime_error
     {
         public:
-        ParserException(int charPosition, const char* error) : m_CharPosition(charPosition), std::exception(error) {}
-        ParserException(int charPosition, const std::string& error) : m_CharPosition(charPosition), std::exception(error.c_str()) {}
+        ParserException(int charPosition, const char* error) : m_CharPosition(charPosition), std::runtime_error(error) {}
+        ParserException(int charPosition, const std::string& error) : m_CharPosition(charPosition), std::runtime_error(error) {}
 
         int GetCharPosition() const
         {
@@ -88,6 +88,7 @@ namespace LangUMS
         std::unique_ptr<IASTNode> UnitScopeRepeatTemplate();
         std::unique_ptr<IASTNode> RepeatTemplate();
 
+        void RepeatListNumber(ASTRepeatTemplate* repeatTemplate, const std::string& iterator);
         std::unique_ptr<IASTNode> UnitProperties();
         std::unique_ptr<IASTNode> UnitProperty();
 

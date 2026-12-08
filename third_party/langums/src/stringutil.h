@@ -5,6 +5,7 @@
 #include <sstream>
 #include <vector>
 #include <algorithm>
+#include <stdexcept>
 
 #undef min
 #undef max

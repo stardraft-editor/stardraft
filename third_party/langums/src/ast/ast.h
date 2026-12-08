@@ -2,6 +2,7 @@
 #define __AST_ASTNODE_H
 
 #include <memory>
+#include <string>
 #include <vector>
 #include <unordered_map>
 

@@ -1,0 +1,70 @@
+# LangUMS in StarDraft
+
+LangUMS is a C-like language for StarCraft use map settings (UMS) maps and its compiler to classic triggers, by
+Alexander Dzhoganov: <https://github.com/LangUMS/langums> (MIT license, `LICENSE.md` here, unchanged). The project has
+had no changes since 2017. StarDraft compiles it into the program (no separate exe): it is the compiler of the dynamic
+triggers (`src/dynamic_triggers.cpp`, `include/stardraft/dynamic_triggers.h`).
+
+## What is here
+
+- `src/ast/ast.h`, `src/parser/`, `src/compiler/`, `src/stringutil.h`: LangUMS at commit `9948761` ("parser refactoring
+  + multi-line string whitespace fix"), with the changes listed below.
+- `src/log.h`: StarDraft's stand-in for LangUMS's log (the compiler sources include it; they log nothing).
+- `chk/chk.h`, `chk/names.h`: StarDraft's own stand-in for libchk (see below).
+- LangUMS's test programs (`test/*.l`) and their IR (`test/*.ir`) are in `tools/tests/data/langums/` (MIT, the same
+  repository), unchanged.
+
+Not here: `main.cpp`, the debugger, the test runner, `mpq_wrapper`, `wavinfo`, `pretty_errors`, cxxopts, StormLib,
+rapidjson, the binaries and the test maps.
+
+## libchk
+
+LangUMS uses libchk (<https://github.com/LangUMS/libchk>) for the scenario.chk format. libchk has no license, so none
+of its code is used. `chk/chk.h` is StarDraft's own code (MIT), with the names that the compiler calls (namespace
+`CHK`), written from public facts: the trigger layout and the values of the conditions, actions, comparisons,
+modifiers, resources and scores (the staredit.net wiki's Scenario.chk page; `include/stardraft/classic_triggers.h`),
+the UPRP and UPUS layouts (the same wiki page). The strings and the locations are interfaces that StarDraft fills from
+its map model. `chk/names.h` was made once by a script from LangUMS's README ("Built-in constants": the unit, player
+and AI script names; a unit's index is its unit type id, the README lists them in that order) and `registermap.txt`
+(the unit types whose death counters LangUMS takes for its registers), both MIT. Changes from those lists:
+
+- The register units leave out Nuclear Missile, Disruption Web and Dark Swarm (they die in a normal game, so their
+  death counters change).
+- The AI scripts are the 70 whose four letters StarDraft has (custom levels, campaign levels, area towns, the special
+  scripts and shared vision). The campaign town scripts (Terran3ZergTown and the like) are not there yet.
+- The players that the README does not name (None, Current player, Foes, Allies, Non-allied victory players) have no
+  name, so a program cannot name them.
+
+## Changes to the LangUMS files
+
+Each change is small; the files are otherwise as upstream (CRLF line ends as in the repository).
+
+1. Exceptions: `std::exception(message)` (a Microsoft extension) is `std::runtime_error(message)`, in
+   `compiler/compiler.h`, `compiler/ir_exceptions.h`, `compiler/registermap_parser.h`, `parser/parser.h`,
+   `parser/preprocessor.h`, `parser/template_instantiator.h`.
+2. `throw new X(...)` (a pointer that nothing catches) is `throw X(...)`: `compiler/registermap_parser.cpp` (3),
+   `parser/parser.cpp` (1), `parser/preprocessor.cpp` (1).
+3. Missing includes added: `<stdexcept>` (`stringutil.h`, `parser/preprocessor.h`, `parser/template_instantiator.h`),
+   `<string>` (`ast/ast.h`), `<cmath>` and `<cstring>` (`compiler/compiler.cpp`), `<cstring>` and `<iterator>`
+   (`compiler/ir.cpp`), `<iterator>` (`compiler/registermap_parser.cpp`).
+4. libchk's headers: `#include "../libchk/src/chk.h"` (and `enums.h`) is `#include "../../chk/chk.h"`
+   (`compiler/compiler.h`, `compiler/ir.h`, `compiler/registermap_parser.cpp`).
+5. Loops over name tables used `sizeof(array)` (the size in bytes, past the end of a `std::string` array) and are
+   `std::size(array)`: `compiler/ir.cpp` (AI scripts), `compiler/registermap_parser.cpp` (players, units).
+6. The preprocessor (`parser/preprocessor.cpp`, `.h`):
+   - 64-bit bug: the `#define` replacement loop kept the position in an `unsigned int` (`auto pos = 0u`), so
+     `std::string::npos` never matched on x64 and every source with `#define` failed. It is `std::string::size_type`.
+   - `#include` is refused ("#include is not available in StarDraft"): a map's program never reads files from the disk.
+     `#src` and `#dst` (the input and output map) are ignored. `std::experimental::filesystem` and `ReadIncludeFile`
+     are gone with it.
+   - `#undef` returned its own line to the parser (a syntax error); it gives an empty line now.
+7. The parser (`parser/parser.cpp`, `.h`):
+   - Ranges in repeat templates: `for <I> in (2..25)` gives 2, 3, ..., 25 (both ends included; `5..1` counts down; at
+     most 4096 numbers). They mix with numbers (`(1..3, 7)`) and with parallel lists
+     (`for <I, Loc> in (1..8), ("Spawn 1", ..., "Spawn 8")`). New method `Parser::RepeatListNumber`.
+   - A repeat template at the top level (around event handlers) did not read the next character after a comma, so a
+     list of numbers failed there ("Invalid identifier"). It reads it now, as the repeat template in a function does.
+8. `compiler/compiler.cpp`: the event condition `highest_score` made a "lowest score" condition; it makes a "highest
+   score" condition now.
+
+Not changed (known): `#define` replaces text also inside longer words; `//` starts a comment also inside a string.

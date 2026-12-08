@@ -1,7 +1,4 @@
 #include <sstream>
-#include <fstream>
-#include <streambuf>
-#include <experimental/filesystem>
 
 #include "../stringutil.h"
 
@@ -27,8 +24,6 @@ namespace LangUMS
 
     std::string Preprocessor::ProcessLine(const std::string& line)
     {
-        using namespace std::experimental;
-
         auto trimmed = trim(line);
         if (trimmed[0] == '#')
         {
@@ -51,33 +46,17 @@ namespace LangUMS
                 space = trimmed.find_first_of(' ');
                 auto key = trimmed.substr(0, space);
                 m_Defines.erase(key);
+                return "";
+            }
+            else if (cmd == "#src" || cmd == "#dst")
+            {
+                // StarDraft: the map is the one being edited; the line is ignored.
+                return "";
             }
             else if (cmd == "#include")
             {
-                trimmed = trim(trimmed.substr(space));
-                auto path = filesystem::path(m_RootFolder);
-                path.append(trimmed);
-
-                if (!filesystem::is_regular_file(path))
-                {
-                    throw new PreprocessorException(SafePrintf("Failed to #include from \"%\"", trimmed));
-                }
-
-                return ReadIncludeFile(path.generic_u8string());
-            }
-            else if (cmd == "#src")
-            {
-                trimmed = trim(trimmed.substr(space));
-                m_HasMapName = true;
-                m_MapName = trimmed;
-                return "";
-            }
-            else if (cmd == "#dst")
-            {
-                trimmed = trim(trimmed.substr(space));
-                m_HasOutMapName = true;
-                m_OutMapName = trimmed;
-                return "";
+                // StarDraft: a map's program never reads files from the disk.
+                throw PreprocessorException("#include is not available in StarDraft");
             }
         }
 
@@ -88,7 +67,7 @@ namespace LangUMS
             auto& search = pair.first;
             auto& replace = pair.second;
 
-            auto pos = 0u;
+            std::string::size_type pos = 0;
             while ((pos = outLine.find(search, pos)) != std::string::npos)
             {
                 outLine.replace(pos, search.length(), replace);
@@ -103,11 +82,6 @@ namespace LangUMS
         }
 
         return outLine.substr(0, commentStart);
-    }
-
-    std::string Preprocessor::ReadIncludeFile(const std::string& path)
-    {
-        return Process(std::string((std::istreambuf_iterator<char>(std::ifstream(path))), std::istreambuf_iterator<char>()));
     }
 
 }

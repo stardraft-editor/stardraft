@@ -4,12 +4,12 @@
 namespace LangUMS
 {
 
-    class IRCompilerException : public std::exception
+    class IRCompilerException : public std::runtime_error
     {
         public:
-        IRCompilerException(const char* error, IASTNode* node) : m_Node(node), std::exception(error) {}
+        IRCompilerException(const char* error, IASTNode* node) : m_Node(node), std::runtime_error(error) {}
 
-        IRCompilerException(const std::string& error, IASTNode* node) : m_Node(node), std::exception(error.c_str()) {}
+        IRCompilerException(const std::string& error, IASTNode* node) : m_Node(node), std::runtime_error(error) {}
 
         IASTNode* GetASTNode() const
         {
