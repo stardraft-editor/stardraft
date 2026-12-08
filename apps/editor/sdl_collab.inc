@@ -88,6 +88,7 @@ void joinProgressChanged();
 void showJoinProgress();
 void awarenessTick();
 void chatShownCheck();
+bool otherTab();
 
 // Cursor chat (as Figma's): / on the map opens a bubble at the mouse, the text goes to the others as it is typed, Enter
 // keeps it for kChatKeep seconds, Esc removes it at once.
@@ -176,6 +177,10 @@ void pump() {
 void tickTimer() {
     chatShownCheck();
     if (!gSession || gEnded) return chatClose(true);
+    if (otherTab()) {  // (another map's tab: the session's window and the chat line close; the session goes on)
+        closePopover();
+        if (gChatOpen) chatClose(false);
+    }
     checkEditor();
     if (!gChatOpen && !gChatText.empty() && clockNow() > gChatUntil) chatClose(true);
     if (gChatOpen && (!gState.mouseIn || gWorkspace != Workspace::Map || gSession->editor() != gState.ed.get())) chatClose(true);
@@ -1194,15 +1199,21 @@ void addChatLine(uint32_t who, const std::string& text) {
     chatPane().changed();
 }
 
-// The column shows while a session is open (this program hosts, or it has the host's map): the window places it again
-// when that changes.
+// The session's map is in another tab than the one shown: the session's parts (the chat column, the top bar's session
+// button and the others' circles) do not show there.
+int sessionDoc();
+bool otherTab() { return gSession && !gEnded && gSession->editor() && sessionDoc() != gActive; }
+// The column shows while a session is open (this program hosts, or it has the host's map) and its map's tab is the one
+// shown: the window places it again when that changes (the session's timer looks each 50 ms, also after a tab change).
 bool gChatShown = false;
-bool chatShown() { return gSession && !gEnded && (gSession->isHost() || gSession->editor()); }
+const void* gChatFor = nullptr;  // the session that the lines are of (back on its tab: the lines stay)
+bool chatShown() { return gSession && !gEnded && (gSession->isHost() || gSession->editor()) && !otherTab(); }
 void chatShownCheck() {
     const bool on = chatShown();
     if (on == gChatShown) return;
     gChatShown = on;
-    if (on) gChatLines.clear();  // (a new session: its own lines)
+    if (!gSession) gChatFor = nullptr;  // (the session ended: a new one, even at the same address, starts with no lines)
+    if (on && gChatFor != gSession.get()) gChatLines.clear(), gChatFor = gSession.get();  // (a new session: its own lines)
     else chatPane().giveBackFocus();
     shellRelayout();
 }
@@ -1214,8 +1225,10 @@ void closePopover() {
     if (gHost) gHost->closeWindow(gSessionView);
 }
 
+void toSessionTab();
 void openPopover() {
     if (!gSession || !gRoot || !gHost || gPopOpen) return;
+    toSessionTab();  // (from the status bar, the menu or a key in another map's tab)
     const int w = scale(440), h = std::max(gPopH, scale(200));
     if (!gPopH) gPopH = h;
     draw::Rect a = gCollabAnchor;
@@ -1239,6 +1252,10 @@ void reopenPopover() {
 void showWindow() {
     if (gPopOpen) return closePopover();
     openPopover();
+}
+// The session's map to the front (the session's window shows only in its tab).
+void toSessionTab() {
+    if (const int d = otherTab() ? sessionDoc() : -1; d >= 0) activateDoc(d);
 }
 
 }  // namespace collabui
@@ -1561,6 +1578,16 @@ std::wstring OptionsProgramSdl::setCollabServer(const std::wstring& server) {
     gOptionsView.invalidate();
     return out;
 }
+
+// The tab of the session's map (-1: none).
+int collabui::sessionDoc() {
+    if (!gSession || gEnded || !gSession->editor()) return -1;
+    for (int i = 0; i < int(gDocs.size()); ++i)
+        if ((i == gActive ? gState.ed.get() : gDocs[size_t(i)].ed.get()) == gSession->editor()) return i;
+    return -1;
+}
+// The top bar shows the session's button and circles (not in a tab of another map than the session's).
+bool collabShownHere() { return !collabui::otherTab(); }
 
 // The document tab's session state (core/views_tabs.inc): 0 none, 1 in a session alone, 2 live with others.
 int collabTabState(int doc) {

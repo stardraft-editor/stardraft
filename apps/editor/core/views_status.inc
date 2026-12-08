@@ -62,8 +62,9 @@ struct StatusView final : stardraft::draw::View {
         {
             std::wstring collabStatusText(bool& live);  // (sdl_collab.inc)
             bool collabReconnecting();
+            bool collabShownHere();  // (not in a tab of another map than the session's)
             bool live = false;
-            const std::wstring t = collabStatusText(live);
+            const std::wstring t = collabShownHere() ? collabStatusText(live) : std::wstring();
             const bool lost = collabReconnecting();  // (yellow while the connection comes back)
             const int cw = t.empty() ? 0 : c.measure(t) + 2 * pad;
             if (cw && right - cw >= x) {

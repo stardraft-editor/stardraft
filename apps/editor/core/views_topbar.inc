@@ -206,9 +206,10 @@ struct TopBarView final : stardraft::draw::View {
         // others are in it; a click shows the session window. (Not in a build without the feature: kCollab. A build
         // without its entry points, collabUi: only while in a session, joined by an invite link.)
         std::wstring collabStatusText(bool& live);  // (sdl_collab.inc)
+        bool collabShownHere();  // (sdl_collab.inc: not in a tab of another map than the session's)
         bool live = false;
         const std::wstring state = kCollab ? collabStatusText(live) : std::wstring();
-        if (collabUi() || !state.empty()) {
+        if ((collabUi() || !state.empty()) && (!kCollab || collabShownHere())) {
             std::vector<CollabAvatar> collabAvatars();
             void collabFollowToggle(uint32_t id);
             const std::wstring label = state.empty() ? std::wstring(tr(L"Invite")) : live ? state : std::wstring(tr(L"Session"));

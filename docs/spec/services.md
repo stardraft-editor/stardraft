@@ -250,6 +250,11 @@ sessions.
 
 SVC-65: A shared Cosmonarchy map has its mod in the welcome, and each member opens the map with that mod's data.
 
+SVC-106: The session's parts show only in the tab of the session's map: the chat column, the top bar's session button and
+the others' circles, and the status bar's session part. In a tab of another map they do not show (nor Invite), the session's
+window and the cursor chat close, and the session goes on; back in its tab, the chat keeps its lines. The session's window
+from the menu or a key in another tab brings the session's map to the front first.
+
 SVC-101: Programs of the same protocol number work together (`Session::kProtocol`). The host tells a program of another number
 its own version and number, and the member's program says who must update: "Update StarDraft to join this session" (the host
 is newer) or "The host must update StarDraft before you can join" (the host is older). A host of protocol 2 and older says
