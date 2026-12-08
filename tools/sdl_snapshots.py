@@ -49,6 +49,9 @@ WORKSPACES = ["map", "data", "triggers", "assets", "project", "briefing", "files
               "classictriggers", "classic"]  # main_sdl.cpp, kWorkspaceNames
 MODES = ["units", "terrain", "doodads", "sprites", "locations"]  # main_sdl.cpp, --mode
 
+# Dynamic triggers: the tour example imported (Import a .l file).
+DYN_TOUR = ["--workspace", "classictriggers", "--click", "240,127", "--click", "400,176",
+            "--pick", "{root}/tools/tests/data/langums/examples/e_blocks_tour.l", "--wait", "300"]
 CASES = [("start", [], "")]
 # No StarCraft install found (--noinstall: no search): the start page's banner asks for the folder. --pickinstall gives
 # Browse's folder dialog an answer: a folder with no game data (the banner says so and stays), or the install (the game
@@ -897,7 +900,7 @@ CASES += [
     # in memory and 1 more in the file.
     ("map-dyntrig", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
                      "--type", "Repeat for each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
-                     "--click", "722,592", "--type", "repeat", "--key", "Enter", "--click", "489,592", "--key", "Ctrl+A",
+                     "--click", "722,592", "--type", "names", "--key", "Enter", "--click", "489,592", "--key", "Ctrl+A",
                      "--type", "20 + 5 * N", "--key", "Enter", "--key", "Ctrl+Shift+S", "--pick", "{newdir}/dyntrig",
                      "--click", "1558,259", "--check", "dynamic"], "map"),
     # Dynamic triggers, a repeat's actions: Add a trigger, a Repeat for each with Create units in it, then Show text after
@@ -910,6 +913,22 @@ CASES += [
     # LangUMS code block, its text in the field, and LangUMS's error on that block; the page does not build.
     ("map-dyntrig-import", ["--workspace", "classictriggers", "--click", "240,127", "--click", "400,176",
                             "--pick", "{root}/tools/tests/data/langums/examples/d_beacon_minerals.l", "--wait", "300", "--check", "dynamic"], "map"),
+    # Dynamic triggers, LangUMS's language as blocks (TRG-141 to TRG-150): Import a .l file (the example
+    # tools/tests/data/langums/examples/e_blocks_tour.l: a constant, global variables, unit properties, a function, On map
+    # start with Wait, triggers with If, Else, While and Run a function), a block in the list (the rows: Definitions at y
+    # 246, then WAVE_SIZE, waves, kills, Veteran, spawn_wave, On map start, Triggers, Wave, Bonus, 24 px apart), then </>
+    # (the code pane). --check dynamic: the blocks with no code block, and the page builds (with the program runner).
+] + [
+    (name, DYN_TOUR + ["--click", f"150,{row}", "--click", "1558,259", "--check", "dynamic"], "map")
+    for name, row in (("map-dyntrig-tour-trigger", 438), ("map-dyntrig-tour-function", 366), ("map-dyntrig-tour-main", 390),
+                      ("map-dyntrig-tour-units", 342))
+] + [
+    # Dynamic triggers: the Definitions category in the list, its New function, then in the function Add an action (Show
+    # text); Add a trigger, its Add an action: Run a function (the new function). --check dynamic: a function, and a
+    # trigger that runs it, direct (no runner triggers).
+    ("map-dyntrig-adddef", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,246", "--click", "438,306",
+                            "--click", "480,407", "--type", "Show text", "--key", "Enter", "--click", "150,176",
+                            "--click", "480,542", "--type", "Run a function", "--key", "Enter", "--click", "1558,259", "--check", "dynamic"], "map"),
     # A shared map's triggers (--collablock: the lock of a collaborative session, TRG-140): read-only, with the reason at
     # the title's right. Classic triggers: Add a trigger goes back (the map has no undo step); Dynamic triggers: no
     # commands, and a click where Add a repeat is does nothing.
@@ -3126,6 +3145,20 @@ def check_dynamic_triggers(output):
     return None
 
 
+def check_dynamic_tour(output):
+    """None when the tour example became blocks (a function, 2 globals, a constant, unit properties, On map start, 2
+    triggers; no code block) and the page builds them, with the program runner."""
+    if "dynamic: tab 1; blocks 8 (read yes), triggers 2, conditions 2" not in output:
+        return "the example is not 8 blocks with 2 triggers"
+    if "dynamic: functions 1, globals 2, constants 1, unit properties 1, on map start 1, code 0; ifs 2, whiles 1" not in output:
+        return "the example's definitions, On map start, Ifs and While are not blocks"
+    if "dynamic: page builds yes" not in output or ", 0 runner triggers" in output:
+        return "the page does not build the example with the program runner"
+    if "dynamic: code pane shown" not in output:
+        return "the code pane does not show"
+    return None
+
+
 def check_classic_edits(output):
     """None when the trigger was added and turned off (on the page and in the map), and Undo turned it on in both."""
     s = states(output)
@@ -4989,6 +5022,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
           "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",
           "map-classictrig-shared": check_triggers_locked, "map-dyntrig-shared": check_triggers_locked, "project-trig-shared": check_triggers_locked,
+          "map-dyntrig-tour-trigger": check_dynamic_tour, "map-dyntrig-tour-function": check_dynamic_tour, "map-dyntrig-tour-main": check_dynamic_tour,
+          "map-dyntrig-tour-units": check_dynamic_tour,
+          "map-dyntrig-adddef": lambda o: None if "dynamic: functions 1," in o and "triggers 1, conditions 1, actions 2" in o and ", 0 runner triggers" in o
+          and "dynamic: page builds yes" in o else "no function with Show text and a trigger that runs it, direct",
           "map-dyntrig-import": lambda o: None if "dynamic: tab 1; blocks 1 (read yes), triggers 0" in o and "dynamic: page builds no" in o
           and 'dynamic: error at 0.0.[].-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find,
           "map-classictrig-comment": lambda o: None if "0 conditions, 1 actions" in (states(o) or [("", "")])[-1][1] else "no Comment action", "data-triggers-check-help": lambda o: None if 'page trigger-checks, place "scope"' in o else "F1 did not open Trigger checks at scope",

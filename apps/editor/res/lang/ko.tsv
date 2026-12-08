@@ -4030,16 +4030,12 @@ The map view does not show this value. The game uses it.	맵 보기는 이 값�
 Show the next player's color	다음 플레이어의 색 표시
 The map's ground under the image: show or hide	이미지 아래의 맵 지면: 표시 또는 숨기기
 Add a trigger after the selected block	선택한 블록 뒤에 트리거 추가
-Add a repeat	반복 추가
-Add triggers that repeat for each item of one or more lists	하나 이상의 목록의 각 항목마다 반복되는 트리거 추가
 Add LangUMS code	LangUMS 코드 추가
 Add a block of LangUMS text	LangUMS 텍스트 블록 추가
 Import a .l file…	.l 파일 가져오기…
-Add a LangUMS file as a code block	LangUMS 파일을 코드 블록으로 추가
 Generated triggers	생성된 트리거
 LangUMS text	LangUMS 텍스트
 Added a trigger	트리거를 추가했습니다
-Added a repeat	반복을 추가했습니다
 Added a code block	코드 블록을 추가했습니다
 Imported the LangUMS file	LangUMS 파일을 가져왔습니다
 Deleted the block	블록을 삭제했습니다
@@ -4082,8 +4078,6 @@ Could not build again: delete the generated triggers on the Classic triggers pag
 The next save builds the dynamic triggers	다음 저장 때 동적 트리거를 빌드합니다
 A save builds the blocks again and replaces the LangUMS text	저장하면 블록을 다시 빌드하고 LangUMS 텍스트를 바꿉니다
 Could not use the text: the map changed	텍스트를 사용할 수 없습니다: 맵이 바뀌었습니다
-The LangUMS text is the code block now	이제 LangUMS 텍스트가 코드 블록입니다
-Replace the blocks with the other program's text as one code block	블록을 다른 프로그램의 텍스트로 된 코드 블록 하나로 바꾸기
 On save	저장 시
  of them for the program runner	개는 프로그램 실행기용
 The blocks do not build. A save keeps the last triggers that built.	블록을 빌드할 수 없습니다. 저장하면 마지막으로 빌드된 트리거를 유지합니다.
@@ -4093,28 +4087,17 @@ LangUMS code	LangUMS 코드
 No condition	조건 없음
  time	회
  times	회
-Runs again	다시 실행
-Runs once	한 번 실행
-Program runner	프로그램 실행기
-Delete the block (Del)	블록 삭제 (Del)
 A block of a newer StarDraft (kept as it is)	더 새 StarDraft의 블록 (그대로 유지)
 Set the comment	주석을 설정했습니다
-The trigger's comment (a // line in the LangUMS text)	트리거 주석 (LangUMS 텍스트의 // 줄)
 Run again	다시 실행
 The trigger runs each time its conditions are true (Preserve trigger)	조건이 참일 때마다 트리거가 실행됩니다 (트리거 유지)
 The trigger runs once, as a classic trigger	트리거는 클래식 트리거처럼 한 번 실행됩니다
 The trigger runs again	트리거가 다시 실행됩니다
 The trigger runs once	트리거가 한 번 실행됩니다
-Run the trigger again each time its conditions are true (Preserve trigger)	조건이 참일 때마다 트리거를 다시 실행 (트리거 유지)
-Lists	목록
 The item's name	항목 이름
-The list's items	목록 항목
 Add a list…	목록 추가…
 The index's name: 1 for the first item, 2 for the next	인덱스 이름: 첫 항목은 1, 다음은 2
-From 1 to	1부터
-Add a trigger to the repeat	반복에 트리거 추가
 Fold	접기
-Show (read-only)	표시 (읽기 전용)
 Dynamic triggers	동적 트리거
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	맵을 저장했습니다. 동적 트리거에 오류가 있어 마지막으로 빌드된 트리거를 유지합니다.
 Saved the map with no dynamic triggers. The blocks have an error: 	동적 트리거 없이 맵을 저장했습니다. 블록 오류: 
@@ -4332,3 +4315,128 @@ The text that StarDraft makes from the blocks (read-only)	StarDraft가 블록으
 in	목록
 index	인덱스
 to	~
+A function, a global variable, a constant or unit properties	함수, 전역 변수, 상수 또는 유닛 속성
+A number, true, false or a constant	숫자, true, false 또는 상수
+A value of an array…	배열의 값…
+A value of the game: the function can change it	게임의 값: 함수가 바꿀 수 있습니다
+Add Else	Else 추가
+Add a definition…	정의 추가…
+Add a parameter	매개변수 추가
+Add the parts of a LangUMS file as blocks	LangUMS 파일의 부분을 블록으로 추가
+Added Else	Else를 추가했습니다
+Added On map start	맵 시작 시를 추가했습니다
+Added a definition	정의를 추가했습니다
+Added a parameter	매개변수를 추가했습니다
+An array: the count of its values (its index from 0)	배열: 값의 개수 (인덱스는 0부터)
+Clear	지우기
+Condition (x > 3 && y == 0)	조건 (x > 3 && y == 0)
+Constant	상수
+Could not set the name: a definition has it	이름을 설정할 수 없습니다: 다른 정의가 사용 중입니다
+Could not set the size: a number from 1 to 1024	크기를 설정할 수 없습니다: 1에서 1024 사이의 숫자
+Could not set the value: 	값을 설정할 수 없습니다: 
+Could not set the value: a whole number	값을 설정할 수 없습니다: 정수
+Could not set the variable: it is not a variable here	변수를 설정할 수 없습니다: 여기서는 변수가 아닙니다
+Count of values (1: one value)	값의 개수 (1: 값 하나)
+Delete Else	Else 삭제
+Delete the repeat	반복 삭제
+Deleted Else	Else를 삭제했습니다
+Deleted the parameter	매개변수를 삭제했습니다
+Else	Else
+Energy (percent)	에너지 (퍼센트)
+Function	함수
+Global variable	전역 변수
+Hit points (percent)	체력 (퍼센트)
+Imported the LangUMS file. Its parts that the blocks do not have are code blocks.	LangUMS 파일을 가져왔습니다. 블록에 없는 부분은 코드 블록입니다.
+Its value at the start	시작 시 값
+Kind…	종류…
+Known when the map is built	맵을 빌드할 때 정해집니다
+Leaderboard	순위표
+Name and index (kills[Player1])	이름과 인덱스 (kills[Player1])
+Names	이름
+New LangUMS code	새 LangUMS 코드
+New constant	새 상수
+New function	새 함수
+New global variable	새 전역 변수
+New unit properties	새 유닛 속성
+No value	값 없음
+On map start	맵 시작 시
+One trigger for each item of a list: its conditions and actions can use the item	목록의 항목마다 트리거 하나: 조건과 액션에서 그 항목을 쓸 수 있습니다
+One value	값 하나
+Operator	연산자
+Parameter name	매개변수 이름
+Parameters	매개변수
+Program	프로그램
+Renamed the definition	정의 이름을 바꿨습니다
+Renamed the definition and its uses	정의와 그 사용처의 이름을 바꿨습니다
+Renamed the parameter	매개변수 이름을 바꿨습니다
+Renamed the variable	변수 이름을 바꿨습니다
+Replace the blocks with the other program's text	블록을 다른 프로그램의 텍스트로 바꾸기
+Return	반환
+Run	실행
+Run a function	함수 실행
+Set a variable	변수 설정
+Set the function	함수를 설정했습니다
+Set the kind of the parameter	매개변수 종류를 설정했습니다
+Set the operator	연산자를 설정했습니다
+Set the size	크기를 설정했습니다
+Set the variable	변수를 설정했습니다
+Shields (percent)	보호막 (퍼센트)
+The LangUMS text is the blocks now	이제 LangUMS 텍스트가 블록입니다
+The actions when the condition is not true	조건이 참이 아닐 때의 액션
+The comment (// lines in the LangUMS text)	주석 (LangUMS 텍스트의 // 줄)
+The condition	조건
+The file has no LangUMS parts	파일에 LangUMS 부분이 없습니다
+The function	함수
+The operator	연산자
+The program has no functions. Add one with Add a definition.	프로그램에 함수가 없습니다. 정의 추가로 추가하세요.
+The program has no global variables. Add one with Add a definition.	프로그램에 전역 변수가 없습니다. 정의 추가로 추가하세요.
+The program has no unit properties. Add them with Add a definition.	프로그램에 유닛 속성이 없습니다. 정의 추가로 추가하세요.
+The text that replaces the name in the program	프로그램에서 이름을 대신하는 텍스트
+The trigger does not repeat	트리거가 반복되지 않습니다
+The trigger repeats for each item	트리거가 항목마다 반복됩니다
+The value	값
+The value that the function gives (none: no value)	함수가 돌려주는 값 (없음: 값 없음)
+The variable	변수
+The variable's name	변수 이름
+Toggle	전환
+Value (empty: default)	값 (비우면 기본값)
+Value (x + 1, random())	값 (x + 1, random())
+While	While
+allied victory	동맹 승리
+ally	동맹
+enemy	적
+at least	최소
+at most	최대
+exactly	정확히
+attack	공격
+move	이동
+patrol	정찰
+buildings	건물
+units	유닛
+units and buildings	유닛과 건물
+kills	처치
+razings	파괴
+kills and razings	처치와 파괴
+custom	사용자 지정
+total	합계
+cleared	해제됨
+set	설정됨
+divided by	나누기
+minus	빼기
+minus 1	1 빼기
+plus	더하기
+plus 1	1 더하기
+times	곱하기
+energy	에너지
+hangar	격납고
+hit points	체력
+shields	보호막
+gas	가스
+minerals	미네랄
+minerals and gas	미네랄과 가스
+location	로케이션
+number	숫자
+player	플레이어
+text	텍스트
+unit type	유닛 종류
+variable	변수

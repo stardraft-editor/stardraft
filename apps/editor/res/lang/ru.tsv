@@ -4002,16 +4002,12 @@ The map view does not show this value. The game uses it.	Вид карты не 
 Show the next player's color	Показать цвет следующего игрока
 The map's ground under the image: show or hide	Земля карты под изображением: показать или скрыть
 Add a trigger after the selected block	Добавить триггер после выбранного блока
-Add a repeat	Добавить повтор
-Add triggers that repeat for each item of one or more lists	Добавить триггеры, которые повторяются для каждого элемента одного или нескольких списков
 Add LangUMS code	Добавить код LangUMS
 Add a block of LangUMS text	Добавить блок текста LangUMS
 Import a .l file…	Импортировать файл .l…
-Add a LangUMS file as a code block	Добавить файл LangUMS как блок кода
 Generated triggers	Созданные триггеры
 LangUMS text	Текст LangUMS
 Added a trigger	Триггер добавлен
-Added a repeat	Повтор добавлен
 Added a code block	Блок кода добавлен
 Imported the LangUMS file	Файл LangUMS импортирован
 Deleted the block	Блок удалён
@@ -4054,8 +4050,6 @@ Could not build again: delete the generated triggers on the Classic triggers pag
 The next save builds the dynamic triggers	Следующее сохранение соберёт динамические триггеры
 A save builds the blocks again and replaces the LangUMS text	Сохранение снова соберёт блоки и заменит текст LangUMS
 Could not use the text: the map changed	Не удалось использовать текст: карта изменилась
-The LangUMS text is the code block now	Теперь текст LangUMS — это блок кода
-Replace the blocks with the other program's text as one code block	Заменить блоки текстом другой программы в одном блоке кода
 On save	При сохранении
  of them for the program runner	 из них для исполнителя программы
 The blocks do not build. A save keeps the last triggers that built.	Блоки не собираются. Сохранение оставит последние собранные триггеры.
@@ -4065,28 +4059,17 @@ LangUMS code	Код LangUMS
 No condition	Нет условия
  time	 раз
  times	 раз
-Runs again	Выполняется снова
-Runs once	Выполняется один раз
-Program runner	Исполнитель программы
-Delete the block (Del)	Удалить блок (Del)
 A block of a newer StarDraft (kept as it is)	Блок более новой версии StarDraft (сохраняется как есть)
 Set the comment	Комментарий задан
-The trigger's comment (a // line in the LangUMS text)	Комментарий триггера (строка // в тексте LangUMS)
 Run again	Выполнять снова
 The trigger runs each time its conditions are true (Preserve trigger)	Триггер выполняется каждый раз, когда его условия истинны (Сохранить триггер)
 The trigger runs once, as a classic trigger	Триггер выполняется один раз, как классический триггер
 The trigger runs again	Триггер выполняется снова
 The trigger runs once	Триггер выполняется один раз
-Run the trigger again each time its conditions are true (Preserve trigger)	Выполнять триггер каждый раз, когда его условия истинны (Сохранить триггер)
-Lists	Списки
 The item's name	Имя элемента
-The list's items	Элементы списка
 Add a list…	Добавить список…
 The index's name: 1 for the first item, 2 for the next	Имя индекса: 1 для первого элемента, 2 для следующего
-From 1 to	От 1 до
-Add a trigger to the repeat	Добавить триггер в повтор
 Fold	Свернуть
-Show (read-only)	Показать (только чтение)
 Dynamic triggers	Динамические триггеры
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Карта сохранена. В динамических триггерах ошибка: в карте остались последние собранные триггеры.
 Saved the map with no dynamic triggers. The blocks have an error: 	Карта сохранена без динамических триггеров. В блоках ошибка: 
@@ -4304,3 +4287,128 @@ The text that StarDraft makes from the blocks (read-only)	Текст, котор
 in	в
 index	индекс
 to	до
+A function, a global variable, a constant or unit properties	Функция, глобальная переменная, константа или свойства юнита
+A number, true, false or a constant	Число, true, false или константа
+A value of an array…	Значение массива…
+A value of the game: the function can change it	Значение игры: функция может его изменить
+Add Else	Добавить Иначе
+Add a definition…	Добавить определение…
+Add a parameter	Добавить параметр
+Add the parts of a LangUMS file as blocks	Добавить части файла LangUMS как блоки
+Added Else	Иначе добавлено
+Added On map start	При запуске карты добавлено
+Added a definition	Определение добавлено
+Added a parameter	Параметр добавлен
+An array: the count of its values (its index from 0)	Массив: число его значений (индекс с 0)
+Clear	Сбросить
+Condition (x > 3 && y == 0)	Условие (x > 3 && y == 0)
+Constant	Константа
+Could not set the name: a definition has it	Не удалось задать имя: оно есть у определения
+Could not set the size: a number from 1 to 1024	Не удалось задать размер: число от 1 до 1024
+Could not set the value: 	Не удалось задать значение: 
+Could not set the value: a whole number	Не удалось задать значение: целое число
+Could not set the variable: it is not a variable here	Не удалось задать переменную: здесь это не переменная
+Count of values (1: one value)	Число значений (1: одно значение)
+Delete Else	Удалить Иначе
+Delete the repeat	Удалить повтор
+Deleted Else	Иначе удалено
+Deleted the parameter	Параметр удалён
+Else	Иначе
+Energy (percent)	Энергия (процент)
+Function	Функция
+Global variable	Глобальная переменная
+Hit points (percent)	Здоровье (процент)
+Imported the LangUMS file. Its parts that the blocks do not have are code blocks.	Файл LangUMS импортирован. Его части, которых нет у блоков, стали блоками кода.
+Its value at the start	Его значение в начале
+Kind…	Тип…
+Known when the map is built	Известно при сборке карты
+Leaderboard	Таблица лидеров
+Name and index (kills[Player1])	Имя и индекс (kills[Player1])
+Names	Имена
+New LangUMS code	Новый код LangUMS
+New constant	Новая константа
+New function	Новая функция
+New global variable	Новая глобальная переменная
+New unit properties	Новые свойства юнита
+No value	Без значения
+On map start	При запуске карты
+One trigger for each item of a list: its conditions and actions can use the item	Один триггер на каждый элемент списка: его условия и действия могут использовать элемент
+One value	Одно значение
+Operator	Оператор
+Parameter name	Имя параметра
+Parameters	Параметры
+Program	Программа
+Renamed the definition	Определение переименовано
+Renamed the definition and its uses	Определение и его использования переименованы
+Renamed the parameter	Параметр переименован
+Renamed the variable	Переменная переименована
+Replace the blocks with the other program's text	Заменить блоки текстом другой программы
+Return	Вернуть
+Run	Выполнить
+Run a function	Выполнить функцию
+Set a variable	Задать переменную
+Set the function	Функция задана
+Set the kind of the parameter	Тип параметра задан
+Set the operator	Оператор задан
+Set the size	Размер задан
+Set the variable	Переменная задана
+Shields (percent)	Щиты (процент)
+The LangUMS text is the blocks now	Текст LangUMS теперь стал блоками
+The actions when the condition is not true	Действия, когда условие не выполнено
+The comment (// lines in the LangUMS text)	Комментарий (строки // в тексте LangUMS)
+The condition	Условие
+The file has no LangUMS parts	В файле нет частей LangUMS
+The function	Функция
+The operator	Оператор
+The program has no functions. Add one with Add a definition.	В программе нет функций. Добавьте её через «Добавить определение».
+The program has no global variables. Add one with Add a definition.	В программе нет глобальных переменных. Добавьте её через «Добавить определение».
+The program has no unit properties. Add them with Add a definition.	В программе нет свойств юнитов. Добавьте их через «Добавить определение».
+The text that replaces the name in the program	Текст, который заменяет имя в программе
+The trigger does not repeat	Триггер не повторяется
+The trigger repeats for each item	Триггер повторяется для каждого элемента
+The value	Значение
+The value that the function gives (none: no value)	Значение, которое возвращает функция (нет: без значения)
+The variable	Переменная
+The variable's name	Имя переменной
+Toggle	Переключить
+Value (empty: default)	Значение (пусто: по умолчанию)
+Value (x + 1, random())	Значение (x + 1, random())
+While	Пока
+allied victory	союзная победа
+ally	союзник
+enemy	враг
+at least	не меньше
+at most	не больше
+exactly	ровно
+attack	атаковать
+move	двигаться
+patrol	патрулировать
+buildings	здания
+units	юниты
+units and buildings	юниты и здания
+kills	убийства
+razings	разрушения
+kills and razings	убийства и разрушения
+custom	свой
+total	всего
+cleared	сброшен
+set	установлен
+divided by	разделить на
+minus	минус
+minus 1	минус 1
+plus	плюс
+plus 1	плюс 1
+times	умножить на
+energy	энергия
+hangar	ангар
+hit points	здоровье
+shields	щиты
+gas	газ
+minerals	минералы
+minerals and gas	минералы и газ
+location	локация
+number	число
+player	игрок
+text	текст
+unit type	тип юнита
+variable	переменная
