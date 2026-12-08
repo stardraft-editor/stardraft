@@ -254,7 +254,7 @@ button shows on the row under the mouse, and always on a row that is not found.
 SHL-70: The page has Open… for a file that is not in the list, and Join session… only when `collabUi()` is true.
 
 SHL-71: Under the list the page shows the alpha notice (back up your maps and projects; right-click anything to report
-feedback). At the bottom it has Join Discord (a button in Discord's color), a stardraft.app link and a Report feedback
+feedback). At the bottom it has Join Discord (a button in the theme's colors), a stardraft.app link and a Report feedback
 link.
 
 SHL-72: Left and Right move between the cards, and Enter and Space open the card. Tab goes through Browse (when shown),

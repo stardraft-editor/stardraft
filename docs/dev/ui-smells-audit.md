@@ -48,9 +48,8 @@ Kept after the review: the read-only tooltip "The address of this value in the g
     box (`map-ws-classictriggers`). Proposal: the add rows as in Classic triggers; a box only for the selected row.
   - Telemetry: "On save: 1 trigger" in the header shows always; it can show only when the count is not what the user
     expects (0, or a warning).
-- **Join Discord** (`start`): the only filled button of the start page is in Discord's violet. The code says why (new
-  users must see it), so it is a decision, not a smell; if the start page gets the first task more weight, it can be a
-  quiet link as the website and Report feedback are.
+- **Join Discord** (`start`): the only filled button of the start page was in Discord's violet. Fixed (the owner,
+  2026-12-08): no custom colors, the button uses the theme's control colors.
 - **Stale translation rows**: about 20 rows in the .tsv files have no text in the code now ("Hello from StarDraft 2",
   "View ▾", "If ▾", the old Cosmonarchy plugin texts). ui_lang_gen.py could report a key that no source has.
 
