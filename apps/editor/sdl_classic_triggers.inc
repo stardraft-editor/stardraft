@@ -453,6 +453,7 @@ void sdlClassicAdd(int what) {
 // --check classicrows: the selected trigger's conditions and actions as their rows say them (a value chip in brackets),
 // and the TRIG the page would write (a Cosmonarchy map's command rows back in their Comments): each Comment's text.
 void sdlClassicRowsCheck() {
+    if (!gState.ed) return (void)std::printf("classic rows: no map open (WRONG)\n");  // (the map did not open: the names need it)
     CtModel& m = gSdlTrigHost.model();
     const ClassicTrigger* t = ctModelSelected(m);
     if (!t) return (void)std::printf("classic rows: no trigger\n");

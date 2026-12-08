@@ -240,8 +240,8 @@ CASES += [
     ("project-player-scourge-air", ["--workspace", "data", "--data", "images:0", "--check", "imageplayer:3:72"], "project"),
     ("project-player-turret-death", ["--workspace", "data", "--data", "images:296", "--check", "imageplayer:1:6"], "project"),
     # The Data form's columns (--check dataform: its parts and buttons with their rectangles): on a wide form the fields
-    # on the left and each section's pictures beside them (2560 x 1600 at scale 1 and 1.5, 1600 x 1000); on a narrow
-    # one (scale 2) the pictures under the fields. No parts and no buttons go over each other.
+    # on the left and each section's pictures beside them (2560 x 1600 at scale 1, 1.5 and 2, 1600 x 1000; DAT-25); on a
+    # narrow one (1600 x 1000 at scale 2) the pictures under the fields. No parts and no buttons go over each other.
     ("project-form-2560", ["--workspace", "data", "--data", "units:0", "--size", "2560x1600", "--check", "dataform"], "project"),
     ("project-form-2560-scale15", ["--workspace", "data", "--data", "units:0", "--size", "2560x1600", "--scale", "1.5", "--check", "dataform"], "project"),
     ("project-form-1600", ["--workspace", "data", "--data", "units:0", "--size", "1600x1000", "--check", "dataform"], "project"),
@@ -430,7 +430,7 @@ CASES += [
     # Rectangle's variants of a Cosmonarchy terrain's fill (Structure (Dirt), the game's Structure tiles), as the mod's maps
     # have them: subtiles 0 to 8 all as often, 10 to 14 seldom (the game's rule).
     ("cmbw-rect-variants", ["--cmbw", "--histbox", "8,8,119,119", "--solid", "--key", "Q", "--type", "structure (dirt)", "--key", "Enter",
-                            "--click", "255,459", "--click", "800,500:Shift"], "cmbw"),
+                            "--click", "221,459", "--click", "800,500:Shift"], "cmbw"),
     # Tools > Cosmonarchy > Mod terrain mapper: a new terrain of archetype 1 on Badlands, and the mod author's terrain rules
     # (the program's, as a file): each opens with its terrain and its canvas (CHECKS: the "isom rules:" line).
     ("cmbw-terrain-mapper-new", ["--cmbw", "--dialog", "terrainmapper:0/+1", "--size", "1500x900"], "cmbw"),
@@ -460,8 +460,8 @@ CASES += [
     # The CRIG editor: the Add a command search for "set_race" (a command with a word value, its race) finds it first,
     # and Enter adds it to the comment (its word lists: cmbw_test).
     # CRIGs as conditions and actions: trigger 1's Comment of commands is a row for each line; Add an action lists the
-    # mod's commands too (a section of their own): "set race" finds Set race, Enter adds it as a row, written back into
-    # the trigger's Comment of commands.
+    # mod's commands too (a section of their own): "set race" finds Set race, Enter adds it as a row at the end, written back into
+    # a Comment (after the trigger's Set next scenario: a Comment of its own; the first Comment stays as it was).
     ("cmbw-crig-words", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--click", "700,513",
                          "--type", "set race", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # Quick add (Q) lists the mod's commands too: "set race" then Enter adds Set race after the selected action (row 1).
@@ -4114,17 +4114,17 @@ def check_release_token(output):
 CASES += [
     # (game data: without it the New page does not open; a new map needs the game's files)
     ("newpage-noback", ["--newpage", "eud", "--click", "382,218", "--key", "Esc"], "data"),
-    ("project-newproject", ["--key", "Ctrl+N", "--click", "711,430", "--click", "437,421", "--key", "Ctrl+A", "--type", "{newdir}",
-                            "--click", "1162,800"], "project"),
+    ("project-newproject", ["--key", "Ctrl+N", "--click", "663,308", "--click", "437,396", "--key", "Ctrl+A", "--type", "{newdir}",
+                            "--click", "1162,825"], "project"),
     # The map's commands do nothing while the start page shows over the map (Del after Select all deletes no unit).
     ("map-start-over-map", ["--mode", "units", "--key", "Ctrl+A", "--key", "Ctrl+N", "--key", "Del", "--key", "Esc"], "map"),
-    ("project-newpage-esc", ["--key", "Ctrl+N", "--key", "Esc", "--click", "176,44", "--key", "Esc", "--key", "Ctrl+Shift+N", "--key", "Esc"], "project"),
-    ("project-open-new", ["--key", "Ctrl+O", "--pick", "{project}", "--key", "Ctrl+N", "--click", "711,430", "--click", "437,421", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,800"], "project"),
-    ("project-triggers-neweud", ["--workspace", "triggers", "--key", "Ctrl+Shift+N", "--click", "437,421", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,800"], "project"),
-    ("project-close-new", ["--workspace", "data", "--key", "Ctrl+W", "--click", "711,430", "--click", "30,190", "--key", "Ctrl+2",
-                           "--click", "437,421", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,800"], "project"),
+    ("project-newpage-esc", ["--key", "Ctrl+N", "--key", "Esc", "--click", "150,44", "--key", "Esc", "--key", "Ctrl+Shift+N", "--key", "Esc"], "project"),
+    ("project-open-new", ["--key", "Ctrl+O", "--pick", "{project}", "--key", "Ctrl+N", "--click", "663,308", "--click", "437,396", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,825"], "project"),
+    ("project-triggers-neweud", ["--workspace", "triggers", "--key", "Ctrl+Shift+N", "--click", "437,396", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,825"], "project"),
+    ("project-close-new", ["--workspace", "data", "--key", "Ctrl+W", "--click", "663,308", "--click", "30,190", "--key", "Ctrl+2",
+                           "--click", "437,396", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,825"], "project"),
     ("project-newpage-locked", ["--key", "Ctrl+Shift+N", "--click", "30,190", "--key", "Ctrl+2", "--key", "Ctrl+3", "--key", "Esc",
-                                "--key", "Ctrl+N", "--click", "471,430", "--click", "30,190", "--key", "Esc"], "project"),
+                                "--key", "Ctrl+N", "--click", "327,308", "--click", "30,190", "--key", "Esc"], "project"),
     ("project-close-data", ["--workspace", "data", "--key", "Ctrl+W"], "project"),
     ("project-close-triggers", ["--workspace", "triggers", "--key", "Ctrl+W"], "project"),
     ("project-close-briefing", ["--workspace", "briefing", "--key", "Ctrl+W"], "project"),
@@ -4664,9 +4664,15 @@ def check_crig_words(output):
         return "the Add an action search did not find Set race first"
     if not re.search(r"^action \d+ \(CRIG\): Set race:", output, re.M):
         return "Enter did not add a Set race row"
-    written = re.search(r"^written comment 0: (.*)$", output, re.M)
-    if not written or "set_player_name 1" not in written.group(1) or "set_race" not in written.group(1):
-        return f"the Comment written is not the commands with set_race: {written.group(1) if written else None}"
+    # (the map's trigger 1: the Comment of commands, then Set next scenario; the new row is after that action, so it
+    # goes back into a Comment of its own after it, and the first Comment keeps its commands: MOD-39)
+    written = dict((int(i), t) for i, t in re.findall(r"^written comment (\d+): (.*)$", output, re.M))
+    first = written.get(0, "")
+    if "set_player_name 1" not in first or "set_race" in first:
+        return f"the first Comment written is not the commands as they were: {first!r}"
+    last = written.get(max(written), "") if written else ""
+    if not last.startswith("set_race 1 "):
+        return f"the Comment written last is not the new set_race command: {written}"
     return None
 
 
@@ -5091,7 +5097,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
               ("the classic map's tab after the project's (closed in Data) does not show its map",
                lambda u: u[1][1]["ws"] == "map" and u[1][1]["page"] == "map" and u[1][1]["tabs"] == "1/1")]),
           "project-edit-data": check_edit_elsewhere("data", {"copy", "paste", "quick"}, "data"),
-          "project-edit-triggers": check_edit_elsewhere("triggers", {"cut", "copy", "paste", "dup"}),
+          "project-edit-triggers": check_edit_elsewhere("triggers", {"cut", "copy", "paste", "dup", "quick"}),
           "map-building-nosnap": check_building_snap(False), "map-building-snap": check_building_snap(True),
           "map-terrain-kind-key": check_terrain_kind_key, "map-isom-select-combine": check_isom_select_combine,
           "map-shape-line-preview": shape_check("line", True, 4), "map-shape-line": shape_check("line", False, 3, message="Painted the line"),
@@ -5118,7 +5124,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "project-player-turret-death": check_player_count(334, 1, 6),
           "project-form-2560": check_data_form("two columns"), "project-form-2560-scale15": check_data_form("two columns"),
           "project-form-1600": check_data_form("two columns"), "project-form-1600-weapon": check_data_form("two columns"),
-          "project-form-1600-image": check_data_form("two columns"), "project-form-2560-scale2": check_data_form("one column"),
+          "project-form-1600-image": check_data_form("two columns"), "project-form-2560-scale2": check_data_form("two columns"),
           "project-form-1600-scale2": check_data_form("one column")}
 
 
