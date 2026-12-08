@@ -25,6 +25,7 @@
 #include <map>
 #include <set>
 
+#include "stardraft/dynamic_triggers.h"
 #include "stardraft/game_data.h"
 #include "stardraft/map_protection.h"
 #include "stardraft/new_map.h"
@@ -109,6 +110,8 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
         });
     asArchive_ = archive;
     path_ = path;
+    dyn_ = {};
+    if (archive && protection.empty()) dynamicOpen(path);  // (the generated triggers go out of the map in memory)
     undo_.clear();
     redo_.clear();
     protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
@@ -146,6 +149,7 @@ bool Editor::openChk(const Chk& chk, std::string& error) {
     filesError_.clear();
     asArchive_ = true;
     path_.clear();
+    dyn_ = {};
     undo_.clear();
     redo_.clear();
     protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
@@ -207,6 +211,7 @@ bool Editor::newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terr
     files_.clear();
     asArchive_ = true;
     path_.clear();
+    dyn_ = {};
     undo_.clear();
     redo_.clear();
     protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
@@ -338,7 +343,7 @@ Bytes Editor::savedChk() const {
 
 bool Editor::save(const std::filesystem::path& path, std::string& error) {
     if (isProtectedMap()) return error = "The map is protected: StarDraft does not save it", false;
-    const Bytes raw = savedChk();
+    Bytes raw = savedChk();
     const Bytes slots = gameSlots();
     bool archive = lower(path.extension().string()) != ".chk";
     finishFiles();
@@ -351,11 +356,17 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
         setQuietArchiveFile(kLayersCheckFile, Bytes(check.begin(), check.end()));
         openCheck_ = check;  // (the map as this save left it: the layers' check compares with it from now on)
     }
+    // The dynamic triggers: built after the classic triggers; the text and the fingerprint into the map's files.
+    DynamicState state = dyn_;
+    std::vector<ArchiveFile> files = files_;
+    dynamicSave(raw, files_, files, archive, false, state);
     if (archive) {
-        if (!writeMap(path, raw, files_, error)) return false;
+        if (!writeMap(path, raw, files, error)) return false;
     } else if (!writeFile(path, std::string_view(reinterpret_cast<const char*>(raw.data()), raw.size()), error)) {
         return false;
     }
+    if (archive) files_ = std::move(files);  // (quiet: the text and the fingerprint are no edit)
+    dyn_ = state;
     path_ = path;
     modified_ = false;
     savedState_ = state_;
@@ -5124,7 +5135,10 @@ bool Editor::exportFlattened(const std::filesystem::path& path, std::string& err
         if (leftOut) leftOut->push_back(f.name);
         if (leftOutInUse && namedInMap(f.name)) leftOutInUse->push_back(f.name);
     }
-    return writeMap(path, savedChk(), keep, error);
+    Bytes raw = savedChk();
+    DynamicState state = dyn_;
+    dynamicSave(raw, files_, keep, true, true, state);  // (the exported map plays its dynamic triggers too)
+    return writeMap(path, raw, keep, error);
 }
 
 namespace {
@@ -5158,6 +5172,11 @@ void storeExportList(std::vector<ArchiveFile>& files, const std::map<std::string
     if (!text.empty()) files.push_back({kExportListFile, Bytes(text.begin(), text.end())});
 }
 bool ownFile(const std::string& name) { return name.rfind("stardraft\\", 0) == 0; }
+// The dynamic triggers' files: StarDraft's own, but an export keeps them by default (the source goes with the map).
+bool dynamicFile(const std::string& name) {
+    return name == kDynamicBlocksFile || name == kDynamicTriggersSourceFile || name == kDynamicTriggersFile;
+}
+bool keptByDefault(const std::string& name) { return !ownFile(name) || dynamicFile(name); }
 }  // namespace
 
 bool Editor::canKeepInExport(const std::string& name) { return name != kLayersFile && name != kLayersBaseFile && name != kLayersCheckFile && name != kExportListFile; }
@@ -5281,13 +5300,13 @@ bool Editor::keepInExport(const std::string& name) const {
     if (!canKeepInExport(name)) return false;
     const std::map<std::string, bool> list = readExportList(archiveFile(kExportListFile));
     const auto it = list.find(name);
-    return it != list.end() ? it->second : !ownFile(name);
+    return it != list.end() ? it->second : keptByDefault(name);
 }
 
 void Editor::setKeepInExport(const std::string& name, bool keep) {
     if (!canKeepInExport(name) || keepInExport(name) == keep) return;
     std::map<std::string, bool> list = readExportList(archiveFile(kExportListFile));
-    if (keep == !ownFile(name)) list.erase(name);  // (the default: no line)
+    if (keep == keptByDefault(name)) list.erase(name);  // (the default: no line)
     else list[name] = keep;
     const std::string text = exportListText(list);
     if (text.empty()) removeArchiveFile(kExportListFile);
@@ -5317,6 +5336,156 @@ void Editor::setQuietArchiveFile(const std::string& name, Bytes data) {
     const auto it = std::find_if(files_.begin(), files_.end(), [&](const ArchiveFile& f) { return f.name == name; });
     if (it != files_.end()) it->data = std::move(data);
     else files_.push_back({name, std::move(data)});
+}
+
+// --- Dynamic triggers ------------------------------------------------------------------------------------------------
+
+namespace {
+std::string fileText(const ArchiveFile* f) { return f ? std::string(f->data.begin(), f->data.end()) : std::string(); }
+const ArchiveFile* fileIn(const std::vector<ArchiveFile>& files, const char* name) {
+    for (const ArchiveFile& f : files)
+        if (f.name == name) return &f;
+    return nullptr;
+}
+}  // namespace
+
+void Editor::dynamicOpen(const std::filesystem::path& path) {
+    dyn_.eudProject = dynamicTriggersEudProjectMap(path);
+    Bytes fp;
+    std::string err;
+    if (!readMapFile(path, fp, err, kDynamicTriggersFile)) return;  // no generated triggers
+    if (dyn_.eudProject) return;                                    // (they stay as they are: TRG-112)
+    const std::string text(fp.begin(), fp.end());
+    DynamicTriggerOutput out;
+    if (!DynamicTriggerOutput::parse(text, out)) {
+        dyn_.stale = true;
+        return;
+    }
+    Bytes source, blocks;
+    const bool hasSource = readMapFile(path, source, err, kDynamicTriggersSourceFile);
+    const bool hasBlocks = readMapFile(path, blocks, err, kDynamicBlocksFile);
+    if (!hasSource && !hasBlocks) {
+        dyn_.noSource = true;  // (nothing could build them again: they stay)
+        return;
+    }
+    const uint32_t built = dynamicFingerprintSource(text);
+    // (a changed text with no blocks is the source: it builds; with blocks, the blocks would replace it)
+    if (hasSource && hasBlocks && built && dynamicTextCrc(std::string(source.begin(), source.end())) != built) {
+        dyn_.textChanged = true;
+        return;
+    }
+    if (!removeDynamicTriggers(chk_, out, err)) dyn_.stale = true;  // (never removes what it cannot prove it made)
+}
+
+bool Editor::dynamicProgram(DynProgram& out, std::string& error) const {
+    out = {};
+    error.clear();
+    const ArchiveFile* f = archiveFile(kDynamicBlocksFile);
+    if (!f) {  // (a text with no blocks, as stardraft-cli dynamic-compile writes it: one code block)
+        if (const ArchiveFile* text = archiveFile(kDynamicTriggersSourceFile)) out.blocks.push_back(dynamicCodeBlock(fileText(text)));
+        return true;
+    }
+    return parseDynamicProgram(fileText(f), out, error);
+}
+
+bool Editor::setDynamicProgram(const DynProgram& p) {
+    const ArchiveFile* f = archiveFile(kDynamicBlocksFile);
+    if (p.blocks.empty()) {  // no dynamic triggers: the blocks, the text and the fingerprint go (one undo step)
+        std::vector<std::string> names;
+        for (const char* n : {kDynamicBlocksFile, kDynamicTriggersSourceFile, kDynamicTriggersFile})
+            if (archiveFile(n)) names.push_back(n);
+        return !names.empty() && removeArchiveFiles(names);
+    }
+    const std::string json = dynamicProgramJson(p);
+    if (f && fileText(f) == json) return false;
+    setArchiveFiles({{kDynamicBlocksFile, Bytes(json.begin(), json.end())}});
+    return true;
+}
+
+void Editor::dynamicBuildAgain() {
+    if (dyn_.textChanged) {
+        // The generated triggers of the changed text go out of the map (one undo step): the blocks build them again.
+        DynamicTriggerOutput out;
+        std::string err;
+        if (const ArchiveFile* f = archiveFile(kDynamicTriggersFile); f && DynamicTriggerOutput::parse(fileText(f), out)) {
+            Chk work = chk_;
+            if (removeDynamicTriggers(work, out, err)) {
+                beginEdit();
+                chk_ = std::move(work);
+                reload();
+                commit(false);
+            }
+        }
+    }
+    dyn_.stale = dyn_.textChanged = dyn_.noSource = false;
+}
+
+void Editor::dynamicSave(Bytes& raw, const std::vector<ArchiveFile>& from, std::vector<ArchiveFile>& to, bool archive, bool exporting,
+                         DynamicState& state) const {
+    state.saved = true, state.built = state.usedLast = false, state.triggers = 0, state.error.clear();
+    if (!dynamicBuilds()) return;  // (the generated triggers, if any, are in the map as classic triggers)
+    const ArchiveFile* json = fileIn(from, kDynamicBlocksFile);
+    const ArchiveFile* lastText = fileIn(from, kDynamicTriggersSourceFile);
+    const auto put = [&](const char* name, const std::string& text) {
+        if (!archive || (exporting && !keepInExport(name))) return;
+        for (ArchiveFile& f : to)
+            if (f.name == name) return void(f.data = Bytes(text.begin(), text.end()));
+        to.push_back({name, Bytes(text.begin(), text.end())});
+    };
+    const auto drop = [&](const char* name) { std::erase_if(to, [&](const ArchiveFile& f) { return f.name == name; }); };
+    if (!json && !lastText) return drop(kDynamicTriggersFile);  // no dynamic triggers: the map as it is
+    Chk work = Chk::parse(raw);
+    std::string text;
+    if (json) {
+        DynProgram p;
+        std::string err;
+        if (!parseDynamicProgram(fileText(json), p, err)) {
+            state.error = err;
+        } else if (p.blocks.empty()) {
+            drop(kDynamicTriggersSourceFile), drop(kDynamicTriggersFile);
+            return;
+        } else {
+            DynText t = generateDynamicText(p, work);
+            if (t.hasErrors()) {
+                for (const DynIssue& i : t.issues)
+                    if (i.error) {
+                        state.error = i.message;
+                        break;
+                    }
+            } else {
+                text = std::move(t.text);
+            }
+        }
+    } else {
+        text = fileText(lastText);
+    }
+    DynamicTriggerOptions options;
+    DynamicTriggerResult result;
+    DynamicTriggerError error;
+    bool ok = !text.empty() && compileDynamicTriggers(work, text, nullptr, options, result, error);
+    if (!ok && state.error.empty()) state.error = error.message;
+    if (!ok && json && lastText && fileText(lastText) != text) {  // the last text that built
+        text = fileText(lastText);
+        work = Chk::parse(raw);
+        ok = compileDynamicTriggers(work, text, nullptr, options, result, error);
+        state.usedLast = ok;
+    }
+    if (!ok) return drop(kDynamicTriggersFile);  // (no generated triggers in the saved map; the text stays)
+    raw = work.serialize();
+    put(kDynamicTriggersSourceFile, text);
+    put(kDynamicTriggersFile, dynamicFingerprintText(result.output, text));
+    state.built = true;
+    state.triggers = int(result.output.count);
+}
+
+Chk Editor::dynamicSavedChk(DynamicState* state) const {
+    finishFiles();
+    Bytes raw = savedChk();
+    std::vector<ArchiveFile> files = files_;
+    DynamicState s = dyn_;
+    dynamicSave(raw, files_, files, true, false, s);
+    if (state) *state = s;
+    return Chk::parse(raw);
 }
 
 std::string Editor::notes() const {

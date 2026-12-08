@@ -166,6 +166,10 @@ struct DirectBuild {
     MapStrings& strings;
     MapLocations& locations;
     std::string failure;  // why a handler is not direct ("" when it is)
+    const std::function<uint32_t(const std::string&)>* soundLength = nullptr;  // a sound file's length in ms
+    // What the handler being built uses: the map's switches (switch(), set_switch()) and sound files (play_sound()).
+    std::set<int> switches;
+    std::set<std::string> wavs;
 };
 
 // The conditions of a handler on `t` (the owner follows LangUMS: the player of a condition that names the current
@@ -235,6 +239,12 @@ bool directConditions(const std::vector<const IIRInstruction*>& conds, DirectBui
                 auto x = (const IROpponentsCondInstruction*)c;
                 own(x->GetPlayerId());
                 t.Cond_Opponents(x->GetPlayerId(), (CHK::TriggerComparisonType)x->GetComparison(), x->GetQuantity());
+                break;
+            }
+            case IRInstructionType::UserSwitchCond: {  // (StarDraft: the map's own switch)
+                auto x = (const IRUserSwitchCondInstruction*)c;
+                b.switches.insert(int(x->GetSwitchId()));
+                t.Cond_TestSwitch(x->GetSwitchId(), x->IsSet());
                 break;
             }
             default:
@@ -424,6 +434,59 @@ bool directAction(const IIRInstruction* in, DirectBuild& b, DirectAction& out, i
             auto x = (const IRSetAllyInstruction*)in;
             target = x->GetPlayerId();
             out = [=](TriggerBuilder& t) { t.Action_SetAllianceStatus(x->GetPlayerId(), x->GetTargetPlayerId(), x->GetAllianceStatus()); };
+            break;
+        }
+        case IRInstructionType::SetUserSw: {  // (StarDraft: the map's own switch)
+            auto x = (const IRSetUserSwInstruction*)in;
+            b.switches.insert(int(x->GetSwitchId()));
+            out = [=](TriggerBuilder& t) { t.Action_SetSwitch(x->GetSwitchId(), x->GetState()); };
+            break;
+        }
+        case IRInstructionType::PlayWAV: {
+            auto x = (const IRPlayWAVInstruction*)in;
+            target = x->GetPlayerId();
+            const unsigned s = unsigned(b.strings.InsertString("staredit\\wav\\" + x->GetWavName()));
+            const unsigned ms = b.soundLength && *b.soundLength ? (*b.soundLength)(x->GetWavName()) : 0;
+            b.wavs.insert(x->GetWavName());
+            out = [=](TriggerBuilder& t) { t.Action_PlayWAV(s, ms); };
+            break;
+        }
+        case IRInstructionType::Leaderboard: {  // (as the runner writes it: in the trigger's own actions)
+            auto x = (const IRLeaderboardInstruction*)in;
+            const unsigned s = unsigned(b.strings.InsertString(x->GetText()));
+            const int q = x->GetGoalQuantity();
+            const int l = x->GetLeaderboardType() == LeaderboardType::ControlAtLocation ? loc(x->GetLocationName(), false) : -1;
+            out = [=](TriggerBuilder& t) {
+                const unsigned u = x->GetUnitId();
+                switch (x->GetLeaderboardType()) {
+                    case LeaderboardType::Control:
+                        if (q > 0) t.Action_LeaderboardGoalControl(s, u, unsigned(q));
+                        else t.Action_LeaderboardControl(s, u);
+                        break;
+                    case LeaderboardType::ControlAtLocation:
+                        if (q > 0) t.Action_LeaderboardGoalControlAtLocation(s, u, unsigned(l), unsigned(q));
+                        else t.Action_LeaderboardControlAtLocation(s, u, unsigned(l));
+                        break;
+                    case LeaderboardType::Greed: t.Action_LeaderboardGreed(s); break;
+                    case LeaderboardType::Kills:
+                        if (q > 0) t.Action_LeaderboardGoalKills(s, u, unsigned(q));
+                        else t.Action_LeaderboardKills(s, u);
+                        break;
+                    case LeaderboardType::Points:
+                        if (q > 0) t.Action_LeaderboardGoalPoints(s, x->GetScoreType(), unsigned(q));
+                        else t.Action_LeaderboardPoints(s, x->GetScoreType());
+                        break;
+                    case LeaderboardType::Resources:
+                        if (q > 0) t.Action_LeaderboardGoalResources(s, x->GetResourceType(), unsigned(q));
+                        else t.Action_LeaderboardResources(s, x->GetResourceType());
+                        break;
+                }
+            };
+            break;
+        }
+        case IRInstructionType::LeaderboardCpu: {
+            auto x = (const IRLeaderboardCpuInstruction*)in;
+            out = [=](TriggerBuilder& t) { t.Action_LeaderboardShowComputerPlayers(x->GetState()); };
             break;
         }
         default:
@@ -718,6 +781,9 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
     std::vector<std::shared_ptr<IASTNode>> keep;
     bool directForOwner = false;  // a direct trigger that Player 8 owns
     DirectBuild build{strings, locations, {}};
+    build.soundLength = &options.soundLength;
+    std::set<int> userSwitches;        // the map's switches that the direct triggers use (not for the runner)
+    std::set<std::string> directWavs;  // sound files that the direct triggers play
     for (const auto& node : ast->GetChildren()) {
         // preserve() (StarDraft's word): the handler's trigger has Preserve trigger. Only for a direct handler; the
         // runner's handlers run each time their conditions are true.
@@ -744,6 +810,7 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
         std::vector<DirectAction> actions;
         TriggerBuilder conditions(-1, nullptr, kTriggerOwner);
         build.failure.clear();
+        build.switches.clear(), build.wavs.clear();
         if (ok) ok = directConditions(h.conditions, build, conditions, owner);
         for (size_t i = 0; ok && i < h.actions.size(); ++i) {
             DirectAction a;
@@ -771,6 +838,8 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
                                    (build.failure.empty() ? why : build.failure) + ")");
             continue;
         }
+        userSwitches.insert(build.switches.begin(), build.switches.end());
+        directWavs.insert(build.wavs.begin(), build.wavs.end());
         if (owner < 0) owner = target >= 0 ? target + 1 : kTriggerOwner;
         directForOwner = directForOwner || owner == kTriggerOwner;
         // A trigger holds 63 actions here (LangUMS's builder keeps the last slot free): Preserve, then the actions. More
@@ -859,6 +928,12 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
         try {
             ir.Compile(ast);
             ir.Optimize();
+            // The map's own switches (switch(), set_switch()): only in a direct handler.
+            for (const auto& in : ir.GetInstructions())
+                if (in->GetType() == IRInstructionType::UserSwitchCond || in->GetType() == IRInstructionType::SetUserSw)
+                    throw IRCompilerException("switch() and set_switch() work only in a handler whose values are all known when it builds "
+                                              "(not in the program runner)",
+                                              in->GetASTNode());
             for (const auto& in : ir.GetInstructions()) {
                 if (!options.soundLength) break;
                 if (in->GetType() == IRInstructionType::PlayWAV) {
@@ -967,10 +1042,11 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
                                    ": make Player 8 a computer player with a unit on the map, or they do not run");
     }
 
-    // Switches: LangUMS's numbers to the switches that the map does not use or name.
+    wavNames.insert(directWavs.begin(), directWavs.end());
+    // Switches: LangUMS's numbers to the switches that the map does not use or name (nor the program's direct triggers).
     std::vector<int> freeSwitches;
     for (int s = 0; s < 256; ++s)
-        if (!use.switches[size_t(s)]) freeSwitches.push_back(s);
+        if (!use.switches[size_t(s)] && !userSwitches.count(s)) freeSwitches.push_back(s);
     std::set<uint8_t> runnerSwitches;
     forEachSwitch(generated, [&](uint8_t& s) { runnerSwitches.insert(s); });
     const size_t linkSwitches = size_t(std::count_if(links.begin(), links.end(), [](const auto& l) { return l.second != size_t(-1); }));

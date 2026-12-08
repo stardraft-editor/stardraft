@@ -26,6 +26,7 @@
 #include "stardraft/classic_settings.h"
 #include "stardraft/classic_triggers.h"
 #include "stardraft/doodads.h"
+#include "stardraft/dynamic_blocks.h"
 #include "stardraft/isom.h"
 #include "stardraft/isom_core.h"
 #include "stardraft/layers.h"
@@ -880,6 +881,37 @@ public:
     void removeQuietArchiveFiles(const std::vector<std::string>& names);
     // The files the archive has with no name to read them by, or that could not be read: a save leaves them out.
     const std::vector<std::string>& unreadableFiles() const { return finishFiles(), unreadable_; }
+    // --- Dynamic triggers (dynamic_blocks.h; classic maps only) -----------------------------------------------------
+    // The open removes the generated triggers from the map when the fingerprint file says which they are, and each save
+    // builds them again from the blocks (the .l file of the last build that worked when the blocks have an error) and
+    // puts them after the classic triggers. The map in memory never has them.
+    struct DynamicState {
+        bool eudProject = false;   // an EUD project's map: no dynamic triggers (they stay as they are)
+        bool stale = false;        // the generated triggers are not those of the fingerprint (another program changed
+                                   // them): they stay as classic triggers, and a save does not build
+        bool textChanged = false;  // stardraft\dynamic-triggers.l is not the text of the last build here (another
+                                   // program changed it): the generated triggers stay, and a save does not build
+        bool noSource = false;     // a fingerprint with no blocks and no text: the generated triggers stay
+        // The last save (or export): did it build; did it use the last text that worked (the blocks have an error); the
+        // generated triggers it wrote; its error (none: empty).
+        bool saved = false, built = false, usedLast = false;
+        int triggers = 0;
+        std::string error;
+    };
+    const DynamicState& dynamicState() const { return dyn_; }
+    // Does a save build (no stale or changed generated triggers, not an EUD project's map)?
+    bool dynamicBuilds() const { return !dyn_.eudProject && !dyn_.stale && !dyn_.textChanged && !dyn_.noSource; }
+    // The blocks of the map (no file: none). False with `error` when the file does not read (do not save over it).
+    bool dynamicProgram(DynProgram& out, std::string& error) const;
+    // The blocks into the map's file: one undo step (an empty program removes the file). False: no change.
+    bool setDynamicProgram(const DynProgram& p);
+    // The user decided: the generated triggers that stay as classic triggers stay (stale, noSource), or the changed
+    // text goes (textChanged: the generated triggers go out of the map, one undo step); the next save builds again.
+    void dynamicBuildAgain();
+    // The map with its generated triggers as a save writes them (a copy; the map in memory does not change), with what
+    // the build did in `state` (as dynamicState after a save).
+    Chk dynamicSavedChk(DynamicState* state = nullptr) const;
+
     // The map's notes (UTF-8; none: empty). Set: one undo step; empty notes remove the file.
     std::string notes() const;
     void setNotes(const std::string& text);
@@ -1162,6 +1194,13 @@ private:
     std::shared_ptr<std::vector<std::string>> pendingUnreadable_;
     void finishFiles() const;
     bool open_ = false, modified_ = false, asArchive_ = false;
+    DynamicState dyn_;
+    void dynamicOpen(const std::filesystem::path& path);
+    // Builds the dynamic triggers into `raw` (the saved scenario); the files from `from` (the map's), the new text and
+    // fingerprint into `to` (save: the map's own files; export: the files that go, when they go). `archive`: the map is
+    // an archive (a .chk has no files).
+    void dynamicSave(Bytes& raw, const std::vector<ArchiveFile>& from, std::vector<ArchiveFile>& to, bool archive, bool exporting,
+                     DynamicState& state) const;
 
     Chk chk_;
     uint16_t width_ = 0, height_ = 0, era_ = 0;
