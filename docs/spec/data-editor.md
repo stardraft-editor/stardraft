@@ -64,7 +64,11 @@ at its start.
 - DAT-19: Pinned entries come first in their list, in the order they were pinned. They are stored in the user's
   settings (`DataPins/<table>`), not in the project. Test runs and snapshot runs do not read or write the pins.
 - DAT-20: Copy values takes every field that the entry has. Paste values goes to an entry of the same .dat only, and
-  skips fields that the target does not have. Ctrl+C and Ctrl+V do the same for the open entry.
+  skips fields that the target does not have. Ctrl+C and Ctrl+V do the same for the open entry. The clipboard is one
+  for all map tabs, and it is shared with the Map data page of a classic map: a unit, upgrade or technology copied on
+  one pastes its Map data values (hit points, shields, armor, build time, costs; the upgrade and technology costs,
+  times and energy) onto the other, in either way (Discord feedback #345). A copy from Map data has no display or
+  buttons for Paste everything.
 - DAT-21: Paste everything (units) also gives the copied unit's status panel, wireframes and button set to the target.
   A function or wireframe that is the target's own is not stored as a change.
 - DAT-22: Reset to the game's values puts the stock value back in every field of the entry.

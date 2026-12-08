@@ -178,6 +178,8 @@ void extrasPasteUnit(int to) {
     if (gUnitExtrasClip.buttonSet >= 0) x.buttons.setUnitSet(to, gUnitExtrasClip.buttonSet);
 }
 
+void classicClipFromDat(const DatTable& t, int e);  // (views_classic_settings.inc)
+
 void dataCopyEntry(int u) {
     const DatTable* t = curTable();
     if (!t) return;
@@ -185,6 +187,7 @@ void dataCopyEntry(int u) {
     for (const auto& f : t->schema().fields)
         if (f.covers(u)) gDatClip.values.push_back({f.index, t->value(f, u)});
     if (gDatClip.dat == "units") extrasCopyUnit(u);
+    classicClipFromDat(*t, u);  // (the Map data page of a classic map pastes them too)
     setMessage(L"Copied " + entryName(gDatClip.dat, u) + L"'s values");
 }
 
