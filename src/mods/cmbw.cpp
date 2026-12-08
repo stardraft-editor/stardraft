@@ -2316,6 +2316,10 @@ std::vector<std::string> crigProblems(const Chk& chk) {
     return out;
 }
 
+namespace {
+std::set<std::string> crigVariables(const Chk& chk);
+}  // namespace
+
 CrigMapInfo crigMapInfo(const Chk& chk, size_t unitTypes) {
     CrigMapInfo m;
     m.unitTypes = unitTypes;
@@ -2328,8 +2332,42 @@ CrigMapInfo crigMapInfo(const Chk& chk, size_t unitTypes) {
                 for (char& c : n) c = char(std::tolower(static_cast<unsigned char>(c)));
                 m.locations.insert(n);
             }
+    m.variables = crigVariables(chk);
     return m;
 }
+
+namespace {
+// The variables that the comment commands of the map's triggers make (CrigMapInfo::variables).
+std::set<std::string> crigVariables(const Chk& chk) {
+    std::set<std::string> out;
+    const ClassicTriggers t = readClassicTriggers(chk);
+    const StringTable strings = StringTable::read(chk);
+    for (const ClassicTrigger& tr : t.triggers)
+        for (const ClassicAction& a : tr.actions) {
+            if (a.type != 47 || !a.text || a.text > strings.size()) continue;  // (Comments)
+            const std::string& text = strings.get(a.text);
+            size_t start = 0;
+            while (start <= text.size()) {
+                size_t end = start;
+                while (end < text.size() && text[end] != char(10) && text[end] != char(13)) ++end;
+                const CrigLine l = parseCrigLine(text.substr(start, end - start));
+                start = end + 1;
+                if (!l.command || l.condition) continue;
+                const std::string& n = l.command->names.front();
+                for (size_t k = 0; k < l.command->args.size() && k < l.values.size(); ++k) {
+                    const std::string& an = l.command->args[k].name;
+                    if ((n == "var" && k == 0) || ((n == "bank_link_var" || n == "campaign_link_var") && an == "var")) {
+                        std::string v = l.values[k];
+                        if (v.size() >= 2 && v.front() == '"' && v.back() == '"') v = v.substr(1, v.size() - 2);
+                        if (!v.empty() && v.front() == '$') v.erase(0, 1);
+                        if (!v.empty() && v.find_first_of(" \t") == std::string::npos) out.insert(v);
+                    }
+                }
+            }
+        }
+    return out;
+}
+}  // namespace
 
 std::vector<std::string> orderNames(const GameData& data) { return labelLines(data, "orders"); }
 
@@ -2362,6 +2400,24 @@ std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map
     if (kind == "bool" && low != "true" && low != "false" && low != "1" && low != "0") return "\"" + v + "\" is not true or false";
     if (kind == "order" && digits && map.orders && std::stoll(v) >= (long long)map.orders) return "no order has the id " + v;
     if (kind == "flag" && low != "0" && low != "1" && low != "true" && low != "false") return "\"" + v + "\" is not 0 or 1";
+    // (an enum of the plugin: one of its names, as written or in snake_case, any case; or a number or a $variable)
+    if (a.kind == "word" && !v.empty() && !digits && v.front() != '$') {
+        const std::vector<std::string>& words = crigWordChoices(l.command->names.front(), a.name);
+        if (!words.empty()) {
+            auto flat = [](std::string s) {
+                s.erase(std::remove(s.begin(), s.end(), '_'), s.end());
+                return s;
+            };
+            bool ok = false;
+            for (const std::string& w : words) ok = ok || low == w || flat(low) == flat(w);
+            if (!ok) {
+                std::string list;
+                for (size_t i = 0; i < words.size() && i < 8; ++i) list += (i ? ", " : "") + words[i];
+                if (words.size() > 8) list += ", ...";
+                return "\"" + v + "\" is not one of: " + list;
+            }
+        }
+    }
     return {};
 }
 
@@ -2744,28 +2800,49 @@ std::string crigLineText(const CrigLine& l) {
     return out;
 }
 
+namespace {
+// The words of the plugin's enum arguments (generated from Cosmonarchy-GPTP: tools/plugins/cmbw/cmbw_crigs.py).
+struct CrigWordRow {
+    const char* key;  // "command.argument"
+    const char* type;
+    const char* words;  // "|" between them
+};
+const CrigWordRow kCrigWords[] = {
+#include "cmbw_crig_words.inc"
+};
+const std::map<std::string, std::vector<std::string>>& crigWordTable() {
+    static const std::map<std::string, std::vector<std::string>> table = [] {
+        std::map<std::string, std::vector<std::string>> t;
+        for (const CrigWordRow& r : kCrigWords) {
+            std::vector<std::string>& v = t[r.key];
+            std::string w;
+            for (const char* p = r.words;; ++p) {
+                if (*p == '|' || !*p) {
+                    if (!w.empty()) v.push_back(w);
+                    w.clear();
+                    if (!*p) break;
+                } else {
+                    w += *p;
+                }
+            }
+        }
+        return t;
+    }();
+    return table;
+}
+}  // namespace
+
 const std::vector<std::string>& crigWordChoices(const std::string& command, const std::string& arg) {
-    // From the mod's scenario setup page (fraudsclub.com/cosmonarchy-bw/sites/scenario-setup) and its plugin's enums.
+    // The plugin's enums (generated); unit_sound's animation also takes "*" (any).
     static const std::vector<std::string> none;
-    static const std::vector<std::string> visibility = {"visible", "explored", "unexplored"};
-    static const std::vector<std::string> races = {"terran", "protoss", "zerg", "askosi"};
-    static const std::map<std::string, std::vector<std::string>> byCommand = {
-        {"spawn.type", {"None", "Augur", "AugurDamage", "Zerg"}},
-        {"player_type.type", {"human", "computer", "witness", "human_defeated", "computer_defeated", "witness_defeated"}},
-        {"set_faction.faction", {"orion_imperium", "hecaton_coalition", "futurist_federation", "golden_republic", "nydus_trinity", "upstart_terran",
-                                 "divine_primacy", "order_of_the_sacred_saber", "khalendric_knights", "starbound", "astral_omen", "ataltreth",
-                                 "imicren", "goszirith", "orkoti", "zorthos"}},
-        {"set_unit_behavior.trigger_behavior", {"cloak_proximity", "cloak_passive", "hallucination", "disable_passive", "critter", "no_collision",
-                                                "air_transport", "no_energy_overlay", "infrastructure_burrow", "conquerable"}},
-        {"set_game_mode_race.omni_state", {"all", "terranprotoss", "protosszerg", "zergterran"}},
-        {"unit_sound.animation", {"Init", "Death", "GroundAttackInit", "AirAttackInit", "Unused1", "GroundAttackRepeat", "AirAttackRepeat", "CastSpell",
-                                  "GroundAttackToIdle", "AirAttackToIdle", "Unused2", "Walking", "WalkingToIdle", "SpecialState1", "SpecialState2",
-                                  "AlmostBuilt", "Built", "Landing", "LiftOff", "IsWorking", "WorkingToIdle", "WarpIn", "Unused3", "StarEditInit",
-                                  "Disable", "Burrow", "Unburrow", "Enable", "*"}},
-    };
-    if (auto it = byCommand.find(command + "." + arg); it != byCommand.end()) return it->second;
-    if (arg == "min_visibility") return visibility;
-    if (arg == "race") return races;
+    static const std::vector<std::string> animations = [] {
+        auto it = crigWordTable().find("unit_sound.animation");
+        std::vector<std::string> v = it == crigWordTable().end() ? std::vector<std::string>{} : it->second;
+        v.push_back("*");
+        return v;
+    }();
+    if (command == "unit_sound" && arg == "animation") return animations;
+    if (auto it = crigWordTable().find(command + "." + arg); it != crigWordTable().end()) return it->second;
     return none;
 }
 

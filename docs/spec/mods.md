@@ -105,8 +105,13 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   triggers page marks, in one list. The dialog shows at most 30 lines.
 - MOD-44: A line that the game skips is a line whose first word has a `_` and is one letter off a command's name. Turned-off Comments are left out.
 - MOD-45: Values are checked loosely, because the game reads them loosely (the mod's maps were used to decide what to mark). Only these are marked: a location that the
-  map does not have, a unit id that is no unit, an order id that is no order, a value that is not true or false, a flag that is not 0 or 1.
+  map does not have, a unit id that is no unit, an order id that is no order, a value that is not true or false, a flag that is not 0 or 1,
+  and a word of an enum argument that is not one of its words (MOD-99).
 - MOD-46: A line that starts with a capital letter is a note, and its values are not marked.
+- MOD-99: The commands and their arguments come from Cosmonarchy-GPTP's development branch (`cmbw_crigs.inc`), and the words of
+  each enum argument from its enum there (`cmbw_crig_words.inc`, snake_case; the game also takes the names as written, any case,
+  and numbers). Both are made again for each release (`tools/release.py check`). A value that takes a number (a number, a quota,
+  an amount) lists the map's variables as `$name` (the names that its `var`, `bank_link_var` and `campaign_link_var` lines set).
 - MOD-47: Before a save of a Cosmonarchy map, the lines that the game skips ask "Save anyway" or "Cancel". The value problems are not part of this question.
 
 ### Establishing shot and recolor

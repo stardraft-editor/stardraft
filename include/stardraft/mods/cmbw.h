@@ -190,6 +190,9 @@ struct CrigMapInfo {
     size_t unitTypes = 0;             // unit ids below it are units
     size_t orders = 0;                // order ids below it are orders (0: not checked)
     std::set<std::string> locations;  // the map's location names, lower case (and "anywhere")
+    // The variables that the map's comment commands make (var, bank_link_var, campaign_link_var), as written: a number
+    // value can be "$name" (the variable's value when the trigger runs).
+    std::set<std::string> variables;
 };
 CrigMapInfo crigMapInfo(const Chk& chk, size_t unitTypes);
 // The mod's order names (arr\orders.txt), by id.

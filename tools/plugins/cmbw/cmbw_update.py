@@ -8,7 +8,8 @@ come with the install. What the install does not have is in tables made from oth
    Launcher updates them (the install's folder is the administrators'); this script only says it.
 2. src/mods/cmbw_unit_tiers.inc (the units' tech tiers by id) from the website's export and the install's unitnames.tbl:
    tools/plugins/cmbw/cmbw_units.py. The palette's other places come from the install's files (src/mods/cmbw.cpp).
-3. src/mods/cmbw_crigs.inc (the trigger comment commands) from Cosmonarchy-GPTP's development branch (the mod's
+3. src/mods/cmbw_crigs.inc (the trigger comment commands) and cmbw_crig_words.inc (the words of their enum arguments,
+   from the plugin's enums) from Cosmonarchy-GPTP's development branch (the mod's
    newest commands; the Prerelease install has them): tools/plugins/cmbw/cmbw_crigs.py, on a clone in
    build/cmbw/Cosmonarchy-GPTP (made or brought up to date here).
 

@@ -109,6 +109,14 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         return true;
     };
     const std::string kind = stardraft::cmbw::crigArgKind(arg);
+    // The map's variables ("$name": the variable's value when the trigger runs), for a value that takes a number.
+    auto variables = [&] {
+        std::vector<ListPickItem> items;
+        if (ed)
+            for (const std::string& n : stardraft::cmbw::crigMapInfo(ed->chk(), 0).variables)
+                items.push_back({widen("$" + n), tr(L"Variables"), "$" + n});
+        return items;
+    };
     if (kind == "bool") {
         v = v == "true" || v == "1" ? "false" : "true";
         return true;
@@ -139,8 +147,9 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     if (kind == "player" || kind == "players") {
         std::vector<ListPickItem> items;
         for (int p = 1; p <= 8; ++p) items.push_back({tr(L"Player ") + std::to_wstring(p), L"", std::to_string(p)});
-        if (arg.kind == "number") {  // (a player as a plain number: tyrannize, rescue_unit...; no groups)
+        if (arg.kind == "number") {  // (a player as a plain number: tyrannize, rescue_unit...; no groups; or a variable)
             items.push_back({tr(L"Neutral"), L"", "12"});
+            for (ListPickItem& it : variables()) items.push_back(std::move(it));
             return pick(std::move(items));
         }
         for (auto [p, n] : std::initializer_list<std::pair<const char*, const wchar_t*>>{{"13", L"Current player"}, {"14", L"Allies"}, {"15", L"Enemies"},
@@ -164,8 +173,8 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         return pick(std::move(items));
     }
     if (arg.kind == "equality") return pick({{tr(L"== (is)"), L"", "=="}, {tr(L"!= (is not)"), L"", "!="}});
-    if (arg.kind == "quota") {  // (the operator from a list, then the number typed: ">= 3")
-        const size_t sp = v.find_first_of("0123456789-");
+    if (arg.kind == "quota") {  // (the operator from a list, then the number typed or a variable: ">= 3", ">= $needed")
+        const size_t sp = v.find_first_of("0123456789-$.");
         const std::string op = sp == std::string::npos ? v : v.substr(0, sp), old = v;
         std::vector<ListPickItem> ops;
         for (auto [o, n] : std::initializer_list<std::pair<const char*, const wchar_t*>>{
@@ -176,7 +185,14 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         while (!cur.empty() && cur.back() == ' ') cur.pop_back();
         if (!h.pickOne(title, std::move(ops), cur, from, at, got)) return false;
         v = sp == std::string::npos ? "1" : old.substr(sp);
-        if (!typed()) return v = old, false;
+        std::vector<ListPickItem> vars = variables();
+        if (vars.empty()) {
+            if (!typed()) return v = old, false;
+        } else {
+            const std::string number = v;
+            if (!pick(std::move(vars))) return v = old, false;
+            if (v.empty()) v = number;
+        }
         v = got + " " + v;
         return true;
     }
@@ -201,6 +217,9 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         for (const std::string& w : words) items.push_back({widen(w), L"", w});
         return pick(std::move(items));
     }
+    // A number (a count, an amount...): typed, or one of the map's variables.
+    if (kind == "number" || (kind == "word" && arg.name == "amount"))
+        if (std::vector<ListPickItem> vars = variables(); !vars.empty()) return pick(std::move(vars));
     return typed();
 }
 
