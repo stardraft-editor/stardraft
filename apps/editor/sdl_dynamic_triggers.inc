@@ -92,25 +92,34 @@ const wchar_t* kindName(DynType t) {
         default: return L"Texts";
     }
 }
-// The first letter of a new list's loop variable.
-const char* kindLetter(DynType t) {
+// The name of a new list's loop variable: a word for its kind, not one of LangUMS's words (unit, order, score, switch, value).
+const char* kindVariable(DynType t) {
     switch (t) {
-        case DynType::Player: return "P";
-        case DynType::Location: return "L";
-        case DynType::Unit: return "U";
-        case DynType::Number: return "X";
-        case DynType::Resource: return "R";
-        case DynType::Score: return "S";
-        case DynType::Comparison: return "C";
-        case DynType::Order: return "O";
-        case DynType::Switch: return "W";
-        case DynType::Alliance: return "A";
-        case DynType::AIScript: return "AI";
-        case DynType::UnitMod: return "M";
-        case DynType::Sound: return "Snd";
-        case DynType::UnitProps: return "Props";
-        default: return "T";
+        case DynType::Player: return "player";
+        case DynType::Location: return "location";
+        case DynType::Unit: return "unitType";
+        case DynType::Number: return "number";
+        case DynType::Resource: return "resource";
+        case DynType::Score: return "scoreType";
+        case DynType::Comparison: return "comparison";
+        case DynType::Order: return "unitOrder";
+        case DynType::Switch: return "switchId";
+        case DynType::Alliance: return "alliance";
+        case DynType::AIScript: return "script";
+        case DynType::UnitMod: return "unitValue";
+        case DynType::Sound: return "sound";
+        case DynType::UnitProps: return "properties";
+        default: return "text";
     }
+}
+// A name that the names in reach do not have: `base`, else base2, base3...; an index variable i, j, k, then i2, i3...
+std::string freeName(const std::string& base, const std::function<bool(const std::string&)>& taken) {
+    if (base == "i")
+        for (const char* n : {"i", "j", "k"})
+            if (!taken(n)) return n;
+    std::string name = base;
+    for (int k = 2; taken(name); ++k) name = base + std::to_string(k);
+    return name;
 }
 // The name of a function parameter's kind.
 const wchar_t* paramKindName(const DynParam& p) {
@@ -835,8 +844,8 @@ private:
         bool askExpr = false;
         if (picked == kDynRepeatId) {
             c = dynamicNewRepeat();  // (inside a repeat: names that the repeats around it do not have)
-            for (int k = 2; taken(c.lists[0].name); ++k) c.lists[0].name = "P" + std::to_string(k);
-            for (int k = 2; taken(c.index) || c.index == c.lists[0].name; ++k) c.index = "N" + std::to_string(k);
+            c.lists[0].name = freeName(c.lists[0].name, taken);
+            c.index = freeName(c.index, [&](const std::string& n) { return taken(n) || n == c.lists[0].name; });
         } else if (picked == kDynIfId || picked == kDynWhileId) {
             askExpr = true;
         } else if (picked == kDynVarId) {
@@ -1135,15 +1144,16 @@ private:
         b->players = std::move(players);
         commit(tr(L"Set the players"));
     }
-    // The trigger's own repeat: one trigger for each item (P in Player 1 to Player 8 first).
+    // The trigger's own repeat: one trigger for each item (player in Player 1 to Player 8 first).
     void addTriggerRepeat(int top) {
         DynBlock* b = trigger({top, 0, {}, -1});
         if (!b || b->each.repeat()) return;
         const std::vector<DynName> names = dynamicNamesAt(prog_, top, 1, {});  // (before its own names)
         b->each = dynamicNewRepeat();
         b->each.index.clear();
-        for (int k = 2; std::any_of(names.begin(), names.end(), [&](const DynName& n) { return n.name == b->each.lists[0].name; }); ++k)
-            b->each.lists[0].name = "P" + std::to_string(k);
+        b->each.lists[0].name = freeName(b->each.lists[0].name, [&](const std::string& s) {
+            return std::any_of(names.begin(), names.end(), [&](const DynName& n) { return n.name == s; });
+        });
         commit(tr(L"The trigger repeats for each item"));
     }
 
@@ -1317,12 +1327,9 @@ private:
         if (!gSdlTrigHost.pickOne(tr(L"Add a list"), std::move(kinds), "", flow_, at, picked) || picked.empty()) return;
         DynList l;
         l.type = DynType(std::atoi(picked.c_str()));
-        const char* base = kindLetter(l.type);
         const auto names = dynamicNamesAt(prog_, p.top, 3, p.rows);  // (the repeats around it and its own)
         const auto taken = [&](const std::string& n) { return std::any_of(names.begin(), names.end(), [&](const DynName& o) { return o.name == n; }); };
-        std::string name = base;
-        for (int k = 2; taken(name); ++k) name = base + std::to_string(k);
-        l.name = name;
+        l.name = freeName(kindVariable(l.type), taken);
         const size_t count = r->lists.empty() ? 1 : dynamicListValues(r->lists[0]).size();
         // (unit types: units that a trigger can make, not the turrets of the first ids)
         static const int kUnits[] = {0, 1, 2, 3, 5, 7, 8, 9, 11, 12, 32, 34, 58, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 103,

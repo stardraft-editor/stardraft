@@ -471,6 +471,11 @@ static void listKinds() {
         CHECK(!generateDynamicText(p, map).hasErrors(), "list kinds: a number's loop variable is a switch");
     }
     CHECK(dynamicListKinds().size() == 15, "list kinds: 15 kinds");
+    for (const char* n : {"player", "location", "unitType", "number", "resource", "scoreType", "comparison", "unitOrder", "switchId", "alliance",
+                          "script", "unitValue", "sound", "properties", "text", "i", "j", "k"}) {
+        if (!dynamicNameOk(n)) std::printf("  reserved: %s\n", n);
+        CHECK(dynamicNameOk(n), "list kinds: each loop variable name is not a LangUMS word");
+    }
 }
 
 static void helpers() {
@@ -553,9 +558,9 @@ static DynProgram languageProgram() {
     main.kind = DynBlock::Kind::Main;
     main.actions = {call("act.print", {val("Get ready"), val("AllPlayers")}), call("act.wait", {val("2000")}), setBlock("wave", "=", "1")};
     p.blocks.push_back(main);
-    DynBlock t = trigger({call("cond.bring", {var("P"), val("AtLeast"), val("WAVE_SIZE"), val("0"), val("1")})},
+    DynBlock t = trigger({call("cond.bring", {var("player"), val("AtLeast"), val("WAVE_SIZE"), val("0"), val("1")})},
                          {varBlock("n", "random()"),
-                          ifBlock("n < 128 && wave > 0", {runBlock("spawn_wave", {var("P"), val("3"), val("wave * 2")})},
+                          ifBlock("n < 128 && wave > 0", {runBlock("spawn_wave", {var("player"), val("3"), val("wave * 2")})},
                                   {setBlock("wave", "+", "1"), setBlock("kills[Player1]", "++")}, true),
                           whileBlock("n > 0", {setBlock("n", "--")})},
                          true);
@@ -563,7 +568,7 @@ static DynProgram languageProgram() {
     t.each = dynamicNewRepeat();
     t.each.lists[0].items = {"Player1", "Player2"};
     t.each.index.clear();
-    t.players = {"P"};
+    t.players = {"player"};
     p.blocks.push_back(t);
     return p;
 }
@@ -610,8 +615,8 @@ static void languageTests() {
         "language: a function with template parameters and a variable");
     has("fn main() {\n  print(\"Get ready\", AllPlayers);\n  sleep(2000);\n  wave = 1;\n  while (true) {\n    poll_events();\n  }\n}\n",
         "language: On map start's actions, then the loop of the triggers");
-    has("// Waves\nfor <P> in (Player1, Player2) {\n  bring(P, AtLeast, WAVE_SIZE, TerranMarine, \"Beacon\") => {\n    preserve();\n    players(P);\n"
-        "    var n = random();\n    if (n < 128 && wave > 0) {\n      spawn_wave(P, \"Spawn 1\", wave * 2);\n    } else {\n      wave = wave + 1;\n"
+    has("// Waves\nfor <player> in (Player1, Player2) {\n  bring(player, AtLeast, WAVE_SIZE, TerranMarine, \"Beacon\") => {\n    preserve();\n    players(player);\n"
+        "    var n = random();\n    if (n < 128 && wave > 0) {\n      spawn_wave(player, \"Spawn 1\", wave * 2);\n    } else {\n      wave = wave + 1;\n"
         "      kills[Player1]++;\n    }\n    while (n > 0) {\n      n--;\n    }\n  }\n}\n",
         "language: a trigger's own repeat around it, If/Else, While, a local variable, Set a variable, Run a function");
     // The build: the runner for the variables (and the warning on the trigger), On map start's Wait too.
@@ -684,7 +689,7 @@ static void languageTests() {
         const auto hasName = [&](const char* n, DynType ty, bool runtime) {
             return std::any_of(names.begin(), names.end(), [&](const DynName& x) { return x.name == n && x.type == ty && x.runtime == runtime; });
         };
-        CHECK(hasName("WAVE_SIZE", DynType::Number, false) && hasName("wave", DynType::Number, true) && hasName("P", DynType::Player, false) &&
+        CHECK(hasName("WAVE_SIZE", DynType::Number, false) && hasName("wave", DynType::Number, true) && hasName("player", DynType::Player, false) &&
                   hasName("n", DynType::Number, true),
               "language: the names in an If's Else (constants, globals, the trigger's item, a local before it)");
         const auto fnNames = dynamicNamesAt(p, 4, 2, {0});
@@ -697,7 +702,7 @@ static void languageTests() {
         DynProgram r = p;
         const int n = dynamicRename(r, "wave", "level") + dynamicRename(r, "spawn_wave", "spawn_level");
         const DynText rt = generateDynamicText(r, map);
-        CHECK(n >= 5 && !rt.hasErrors() && rt.text.find("level = level + 1;") != std::string::npos && rt.text.find("spawn_level(P, ") != std::string::npos &&
+        CHECK(n >= 5 && !rt.hasErrors() && rt.text.find("level = level + 1;") != std::string::npos && rt.text.find("spawn_level(player, ") != std::string::npos &&
                   rt.text.find("wave") == std::string::npos,
               "language: a rename changes each use");
     }

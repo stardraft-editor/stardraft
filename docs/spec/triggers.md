@@ -344,7 +344,10 @@ Users:
   (of Modify units), sounds or unit properties (TRG-141). Its lists have the same count of items (a number item can be a
   range `2..25`). A value of an action in it can be a loop variable of its lists or of a repeat around it (of the
   value's kind; a loop variable of numbers is also a switch, one of texts also a sound) or an index, and a number
-  can be an expression of them (`20 + 5 * N`). A name is used once in a repeat and the repeats around it. The build
+  can be an expression of them (`20 + 5 * i`). A name is used once in a repeat and the repeats around it. A new list's
+  loop variable is a word for its kind (player, location, unitType, number, text, resource, scoreType, comparison,
+  unitOrder, switchId, alliance, script, unitValue, sound, properties; LangUMS's own words such as unit, order, score,
+  switch and value cannot be names), with 2, 3... when the names in reach have it; a new index is i, then j, k. The build
   puts its actions into the trigger once for each item; more than a trigger holds go on in the next trigger (TRG-116).
 - TRG-126: The text keeps each block's place. LangUMS's error goes on the block that has its place, a "line n" warning
   on its trigger; the generator's issues (a location that the map does not have, two locations with one name, a name
@@ -380,7 +383,7 @@ Users:
   actions under it, folds, and takes actions dragged into it or out of it), and `</>` shows the code pane at the right:
   the LangUMS text with the selected block's lines marked, or Generated triggers (n), read-only. Each edit of the
   blocks is one undo step. The page builds the blocks on a copy of the map after each change: what a save makes, and
-  the issues on their blocks. A For each reads "For each P in Player 1, Player 2, index N"; a click on a list's items
+  the issues on their blocks. A For each reads "For each player in Player 1, Player 2, index i"; a click on a list's items
   opens the picker of its kind (the values of the action fields; numbers and texts are typed), and a list of locations
   has Select on the map (TRG-134) in its menu, which adds the location to the list. A new list has the first values of
   its kind, as many as the first list has.

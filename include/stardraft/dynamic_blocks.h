@@ -148,7 +148,7 @@ struct DynCall {
 };
 // A call with the definition's default values.
 DynCall dynamicNewCall(const DynDef& def);
-// A new For each: P in Player 1 to Player 8, the index N.
+// A new For each: player in Player 1 to Player 8, the index i.
 DynCall dynamicNewRepeat();
 
 // The players that can run a trigger (its owners): Player 1 to Player 8, all players, the forces.

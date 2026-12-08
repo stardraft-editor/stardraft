@@ -393,8 +393,8 @@ DynCall dynamicNewCall(const DynDef& def) {
 DynCall dynamicNewRepeat() {
     DynCall c;
     c.id = kDynRepeatId;
-    c.index = "N";
-    c.lists.push_back({"P", DynType::Player, {"Player1", "Player2", "Player3", "Player4", "Player5", "Player6", "Player7", "Player8"}});
+    c.index = "i";
+    c.lists.push_back({"player", DynType::Player, {"Player1", "Player2", "Player3", "Player4", "Player5", "Player6", "Player7", "Player8"}});
     return c;
 }
 
