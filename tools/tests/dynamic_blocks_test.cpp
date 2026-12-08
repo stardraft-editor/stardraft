@@ -1,10 +1,14 @@
-// Dynamic triggers' blocks (dynamic_blocks.h): blocks to JSON and back, blocks to LangUMS text, the build against a
+﻿// Dynamic triggers' blocks (dynamic_blocks.h): blocks to JSON and back, blocks to LangUMS text, the build against a
 // small map made here (direct triggers, the repeat's items and index, expressions, switches, sounds, texts with the
 // characters LangUMS reads in another way), and the errors and warnings on their blocks (TRG-123 to TRG-133).
 //
 // usage: dynamic_blocks_test
 
+#include <algorithm>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -123,7 +127,7 @@ static void fileRoundTrip() {
               missing.blocks[0].conditions[0].args.size() == 2 && missing.blocks[0].conditions[0].args[1].v == "0",
           "file: a missing value takes its default");
     DynProgram n;
-    CHECK(!parseDynamicProgram("{\"version\": 3, \"blocks\": []}", n, err) && err.find("newer") != std::string::npos, "file: a newer version is refused");
+    CHECK(!parseDynamicProgram("{\"version\": 4, \"blocks\": []}", n, err) && err.find("newer") != std::string::npos, "file: a newer version is refused");
     // Version 1: a repeat of triggers is read as triggers with a repeat around their actions.
     DynProgram v1;
     const bool read1 = parseDynamicProgram(
@@ -365,6 +369,381 @@ static void helpers() {
           "fingerprint: the first trigger's CRC (head) goes with it");
 }
 
+// --- LangUMS's language as blocks (TRG-141 to TRG-150) --------------------------------------------------------------
+
+static DynCall ifBlock(std::string expr, std::vector<DynCall> then, std::vector<DynCall> otherwise = {}, bool hasElse = false) {
+    DynCall c;
+    c.id = kDynIfId, c.expr = std::move(expr), c.actions = std::move(then), c.alt = std::move(otherwise), c.hasElse = hasElse;
+    return c;
+}
+static DynCall whileBlock(std::string expr, std::vector<DynCall> acts) {
+    DynCall c;
+    c.id = kDynWhileId, c.expr = std::move(expr), c.actions = std::move(acts);
+    return c;
+}
+static DynCall varBlock(std::string name, std::string expr) {
+    DynCall c;
+    c.id = kDynVarId, c.name = std::move(name), c.expr = std::move(expr);
+    return c;
+}
+static DynCall setBlock(std::string name, std::string op, std::string expr = {}) {
+    DynCall c;
+    c.id = kDynSetId, c.name = std::move(name), c.op = std::move(op), c.expr = std::move(expr);
+    return c;
+}
+static DynCall runBlock(std::string name, std::vector<DynValue> args) {
+    DynCall c;
+    c.id = kDynCallId, c.name = std::move(name), c.args = std::move(args);
+    return c;
+}
+static DynCall returnBlock(std::string expr = {}) {
+    DynCall c;
+    c.id = kDynReturnId, c.expr = std::move(expr);
+    return c;
+}
+static DynBlock definition(DynBlock::Kind k, std::string name, std::string value = {}) {
+    DynBlock b;
+    b.kind = k, b.name = std::move(name), b.value = std::move(value);
+    return b;
+}
+
+// A program with each part of the language: a constant, globals (a value, an array), unit properties, a function with
+// template parameters (a player, a location) and a variable, On map start (Wait, then its own loop), and a trigger with
+// a repeat of its own whose conditions use the item, with If/Else, While, a local variable, Set a variable and Run a
+// function.
+static DynProgram languageProgram() {
+    DynProgram p;
+    p.blocks.push_back(definition(DynBlock::Kind::Constant, "WAVE_SIZE", "4"));
+    p.blocks.push_back(definition(DynBlock::Kind::Global, "wave", "0"));
+    DynBlock arr = definition(DynBlock::Kind::Global, "kills");
+    arr.size = 8;
+    p.blocks.push_back(arr);
+    DynBlock props = definition(DynBlock::Kind::Units, "HalfHealth");
+    props.props = {{"HitPoints", "50"}, {"Invincible", "true"}};
+    p.blocks.push_back(props);
+    DynBlock fn = definition(DynBlock::Kind::Function, "spawn_wave");
+    fn.params = {{"Who", DynType::Player, false}, {"Where", DynType::Location, false}, {"count", DynType::Number, true}};
+    fn.actions = {call("act.spawn", {val("0"), var("Who"), val("count + WAVE_SIZE"), var("Where")}), returnBlock()};
+    p.blocks.push_back(fn);
+    DynBlock main;
+    main.kind = DynBlock::Kind::Main;
+    main.actions = {call("act.print", {val("Get ready"), val("AllPlayers")}), call("act.wait", {val("2000")}), setBlock("wave", "=", "1")};
+    p.blocks.push_back(main);
+    DynBlock t = trigger({call("cond.bring", {var("P"), val("AtLeast"), val("WAVE_SIZE"), val("0"), val("1")})},
+                         {varBlock("n", "random()"),
+                          ifBlock("n < 128 && wave > 0", {runBlock("spawn_wave", {var("P"), val("3"), val("wave * 2")})},
+                                  {setBlock("wave", "+", "1"), setBlock("kills[Player1]", "++")}, true),
+                          whileBlock("n > 0", {setBlock("n", "--")})},
+                         true);
+    t.name = "Waves";
+    t.each = dynamicNewRepeat();
+    t.each.lists[0].items = {"Player1", "Player2"};
+    t.each.index.clear();
+    t.players = {"P"};
+    p.blocks.push_back(t);
+    return p;
+}
+
+static Chk mapWith(const std::vector<std::string>& names) {
+    Chk chk = makeMap();
+    StringTable strings = StringTable::read(chk);
+    std::vector<Location> locs = readLocations(chk);
+    size_t at = 5;
+    for (const std::string& n : names) {
+        if (at == size_t(kAnywhereLocation)) ++at;
+        locs[at] = Location{uint32_t(32 * (at % 60)), 32, uint32_t(32 * (at % 60) + 64), 96, uint16_t(strings.add(n)), 0};
+        ++at;
+    }
+    writeLocations(chk, locs);
+    strings.write(chk);
+    return chk;
+}
+
+static void languageTests() {
+    const Chk map = makeMap();
+    const DynProgram p = languageProgram();
+    // The file: each part of the language to JSON and back.
+    {
+        const std::string json = dynamicProgramJson(p);
+        DynProgram back;
+        std::string err;
+        CHECK(parseDynamicProgram(json, back, err) && back == p, "language: functions, globals, constants, unit properties, On map start, If, While, variables to JSON and back");
+    }
+    // The text.
+    const DynText t = generateDynamicText(p, map);
+    for (const DynIssue& i : t.issues) std::printf("  issue at %d.%d: %s\n", i.path.top, i.path.part, i.message.c_str());
+    CHECK(!t.hasErrors(), "language: the program has no errors");
+    const auto has = [&](const char* s, const char* what) {
+        const bool ok = t.text.find(s) != std::string::npos;
+        if (!ok) std::printf("--- text ---\n%s\n---\n", t.text.c_str());
+        CHECK(ok, what);
+    };
+    has("#define WAVE_SIZE 4\n", "language: a constant is a #define (first)");
+    has("global wave = 0;\n", "language: a global variable with its default value");
+    has("global kills[8];\n", "language: a global array");
+    has("unit HalfHealth {\n  HitPoints = 50,\n  Invincible = true\n}\n", "language: unit properties");
+    has("fn spawn_wave<Who, Where>(Who, Where, count) {\n  spawn(TerranMarine, Who, count + WAVE_SIZE, Where);\n  return;\n}\n",
+        "language: a function with template parameters and a variable");
+    has("fn main() {\n  print(\"Get ready\", AllPlayers);\n  sleep(2000);\n  wave = 1;\n  while (true) {\n    poll_events();\n  }\n}\n",
+        "language: On map start's actions, then the loop of the triggers");
+    has("// Waves\nfor <P> in (Player1, Player2) {\n  bring(P, AtLeast, WAVE_SIZE, TerranMarine, \"Beacon\") => {\n    preserve();\n    players(P);\n"
+        "    var n = random();\n    if (n < 128 && wave > 0) {\n      spawn_wave(P, \"Spawn 1\", wave * 2);\n    } else {\n      wave = wave + 1;\n"
+        "      kills[Player1]++;\n    }\n    while (n > 0) {\n      n--;\n    }\n  }\n}\n",
+        "language: a trigger's own repeat around it, If/Else, While, a local variable, Set a variable, Run a function");
+    // The build: the runner for the variables (and the warning on the trigger), On map start's Wait too.
+    {
+        Chk m = map;
+        const DynBuild b = buildDynamicProgram(m, p, {});
+        if (!b.built)
+            for (const DynIssue& i : b.issues) std::printf("  issue at %d.%d: %s\n", i.path.top, i.path.part, i.message.c_str());
+        bool mainRunner = false, triggerRunner = false;
+        for (const DynIssue& i : b.issues) {
+            mainRunner = mainRunner || (i.path.top == 5 && i.message.find("On map start goes through the program runner") != std::string::npos);
+            triggerRunner = triggerRunner || (i.path.top == 6 && i.message.find("program runner") != std::string::npos);
+        }
+        CHECK(b.built && b.result.runnerTriggers > 0 && mainRunner && triggerRunner, "language: the program builds; variables and Wait go through the program runner");
+    }
+    // Direct: a function with only template parameters and known values, run from a trigger; On map start with known
+    // values (a direct trigger, first); a trigger's repeat with its item in the conditions and the players.
+    {
+        DynProgram d;
+        DynBlock fn = definition(DynBlock::Kind::Function, "reward");
+        fn.params = {{"Who", DynType::Player, false}, {"Amount", DynType::Number, false}};
+        fn.actions = {call("act.addres", {var("Who"), val("Minerals"), val("Amount * 10")}), call("act.print", {val("Reward"), var("Who")})};
+        d.blocks.push_back(fn);
+        DynBlock main;
+        main.kind = DynBlock::Kind::Main;
+        main.actions = {call("act.setcd", {val("60")}), call("act.mute", {})};
+        d.blocks.push_back(main);
+        DynBlock t = trigger({call("cond.bring", {var("P"), val("AtLeast"), val("1"), val("229"), val("1")})}, {runBlock("reward", {var("P"), val("5")})});
+        t.each.id = kDynRepeatId;
+        t.each.lists = {{"P", DynType::Player, {"Player1", "Player2", "Player3"}}};
+        t.players = {"P"};
+        d.blocks.push_back(t);
+        Chk m = map;
+        const DynBuild b = buildDynamicProgram(m, d, {});
+        for (const DynIssue& i : b.issues) std::printf("  issue at %d.%d: %s\n", i.path.top, i.path.part, i.message.c_str());
+        const auto trig = readClassicTriggers(m).triggers;
+        bool ok = b.built && b.result.runnerTriggers == 0 && b.result.directHandlers == 4 && trig.size() == 5;
+        // The first: On map start (Always; set the countdown, mute unit speech); then one for each player, run by it.
+        ok = ok && trig[1].actions[0].type == 14 && trig[1].actions[1].type == 30;
+        for (int k = 0; ok && k < 3; ++k) {
+            const ClassicTrigger& g = trig[size_t(2 + k)];
+            ok = g.conditions[0].player == uint32_t(k) && g.actions[0].type == 26 && g.actions[0].player == uint32_t(k) && g.actions[0].number == 50 &&
+                 g.runsFor(k) && !g.runsFor((k + 1) % 3);
+        }
+        if (!ok && trig.size() > 1) std::printf("%s", dynamicTriggersText(m, 1, trig.size() - 1).c_str());
+        CHECK(ok, "language: a function with template parameters is direct; On map start is the first direct trigger; a trigger's repeat makes one for each item");
+    }
+    // The values: a variable in a condition, an unknown name, a function that is not there, a comparison in a number.
+    {
+        DynProgram e;
+        e.blocks.push_back(definition(DynBlock::Kind::Global, "g", "0"));
+        e.blocks.push_back(trigger({call("cond.time", {val("AtLeast"), val("g")})},
+                                   {runBlock("nothing", {}), varBlock("x", "y + 1"), call("act.addres", {val("Player1"), val("Minerals"), val("1 < 2")}),
+                                    call("act.wait", {val("g")})}));
+        const DynText et = generateDynamicText(e, map);
+        int known = 0, fn = 0, name = 0, cmp = 0, wait = 0;
+        for (const DynIssue& i : et.issues) {
+            known += i.path == DynPath{1, 1, {0}, -1} && i.message.find("only while the game runs") != std::string::npos;
+            fn += i.path == DynPath{1, 2, {0}, -1} && i.message.find("no function") != std::string::npos;
+            name += i.path == DynPath{1, 2, {1}, -1} && i.message.find("\"y\"") != std::string::npos;
+            cmp += i.path == DynPath{1, 2, {2}, -1} && i.message.find("comparison") != std::string::npos;
+            wait += i.path == DynPath{1, 2, {3}, -1} && i.message.find("only while the game runs") != std::string::npos;
+        }
+        CHECK(known == 1 && fn == 1 && name == 1 && cmp == 1 && wait == 1,
+              "language: a variable in a condition or a Wait, a function that is not there, a name that is not there, a comparison in a number");
+    }
+    // Names at a place: constants and globals, the function's parameters, the locals before it, the repeats around it.
+    {
+        const auto names = dynamicNamesAt(p, 6, 2, {1 + kDynElse, 0});
+        const auto hasName = [&](const char* n, DynType ty, bool runtime) {
+            return std::any_of(names.begin(), names.end(), [&](const DynName& x) { return x.name == n && x.type == ty && x.runtime == runtime; });
+        };
+        CHECK(hasName("WAVE_SIZE", DynType::Number, false) && hasName("wave", DynType::Number, true) && hasName("P", DynType::Player, false) &&
+                  hasName("n", DynType::Number, true),
+              "language: the names in an If's Else (constants, globals, the trigger's item, a local before it)");
+        const auto fnNames = dynamicNamesAt(p, 4, 2, {0});
+        CHECK(std::any_of(fnNames.begin(), fnNames.end(), [](const DynName& x) { return x.name == "Where" && x.type == DynType::Location; }) &&
+                  std::any_of(fnNames.begin(), fnNames.end(), [](const DynName& x) { return x.name == "count" && x.runtime; }),
+              "language: a function's parameters are names in it");
+    }
+    // Rename: a global in expressions and Set a variable; a function in Run a function.
+    {
+        DynProgram r = p;
+        const int n = dynamicRename(r, "wave", "level") + dynamicRename(r, "spawn_wave", "spawn_level");
+        const DynText rt = generateDynamicText(r, map);
+        CHECK(n >= 5 && !rt.hasErrors() && rt.text.find("level = level + 1;") != std::string::npos && rt.text.find("spawn_level(P, ") != std::string::npos &&
+                  rt.text.find("wave") == std::string::npos,
+              "language: a rename changes each use");
+    }
+    // Values.
+    {
+        const std::vector<DynName> names = {{"A", DynType::Number, false}, {"v", DynType::Number, true}, {"P", DynType::Player, false}};
+        CHECK(dynamicValueProblem("A * (v + 0x10)", names, {}, true, false).empty() && !dynamicValueProblem("v", names, {}, false, false).empty() &&
+                  dynamicValueProblem("!(v >= 3) || is_present(P, Player2)", names, {}, true, true).empty() &&
+                  !dynamicValueProblem("v > 3", names, {}, true, false).empty() && !dynamicValueProblem("P + 1", names, {}, true, false).empty() &&
+                  dynamicValueProblem("f(P, TerranMarine, \"Arena\", 2 + A)", names, {"f"}, true, false).empty() &&
+                  !dynamicValueProblem("g()", names, {"f"}, true, false).empty() && !dynamicValueProblem("(v", names, {}, true, false).empty() &&
+                  !dynamicValueProblem("v v", names, {}, true, false).empty() && !dynamicValueProblem("", names, {}, true, false).empty(),
+              "language: values with names, functions, comparisons and their errors");
+    }
+    // The other built-in actions and conditions build (direct or through the runner).
+    {
+        DynProgram all;
+        all.blocks.push_back(definition(DynBlock::Kind::Global, "g", "0"));
+        DynBlock props = definition(DynBlock::Kind::Units, "Props");
+        props.props = {{"HitPoints", "10"}, {"Burrowed", "true"}};
+        all.blocks.push_back(props);
+        std::vector<DynCall> acts;
+        for (const DynDef& d : dynamicDefs()) {
+            const std::string id = d.id;
+            if (d.condition || id == "act.sound" || id == "act.setswitch" || id == "act.poll" || id == "act.clearev") continue;
+            DynCall c = dynamicNewCall(d);
+            for (size_t k = 0; k < d.params.size(); ++k) {
+                if (d.params[k].type == DynType::Location) c.args[k] = val("1");
+                if (d.params[k].type == DynType::UnitProps) c.args[k] = val("Props");
+                if (d.params[k].type == DynType::Text && c.args[k].v.empty()) c.args[k] = val("x");
+            }
+            acts.push_back(c);
+        }
+        std::vector<DynCall> conds;
+        for (const DynDef& d : dynamicDefs()) {
+            if (!d.condition || std::string(d.id) == "cond.switch") continue;
+            DynCall c = dynamicNewCall(d);
+            for (size_t k = 0; k < d.params.size(); ++k)
+                if (d.params[k].type == DynType::Global) c.args[k] = val("g");
+            conds.push_back(c);
+        }
+        for (size_t k = 0; k < conds.size(); k += 4)
+            all.blocks.push_back(trigger(std::vector<DynCall>(conds.begin() + long(k), conds.begin() + long(std::min(conds.size(), k + 4))), {call("act.addres", {})}));
+        all.blocks.push_back(trigger({call("cond.always", {})}, acts));
+        Chk m = map;
+        const DynBuild b = buildDynamicProgram(m, all, {});
+        for (const DynIssue& i : b.issues)
+            if (i.error) std::printf("  issue at %d.%d.%d: %s\n", i.path.top, i.path.part, i.path.rows.empty() ? -1 : i.path.rows[0], i.message.c_str());
+        CHECK(b.built, "language: each built-in action and condition builds");
+    }
+    // Import: LangUMS's example Defend the Probe (tools/tests/data/langums, MIT) as blocks, with no code block; its text
+    // builds, and the blocks' text read again gives the same text.
+    std::filesystem::path dir;
+#ifdef STARDRAFT_SOURCE_DIR
+    dir = std::filesystem::path(STARDRAFT_SOURCE_DIR) / "tools" / "tests" / "data" / "langums";
+#endif
+    std::ifstream in(dir / "defend_the_probe.l", std::ios::binary);
+    std::stringstream ss;
+    ss << in.rdbuf();
+    const std::string source = ss.str();
+    CHECK(!source.empty(), "import: the example is there");
+    // The map: the locations that the example names.
+    std::vector<std::string> names;
+    Chk dmap = mapWith(names);
+    for (int tries = 0; tries < 64; ++tries) {
+        Chk work = mapWith(names);
+        DynamicTriggerResult r;
+        DynamicTriggerError e;
+        if (compileDynamicTriggers(work, source, nullptr, {}, r, e)) break;
+        const std::string key = "Location \"";
+        const size_t at = e.message.find(key);
+        if (at == std::string::npos) {
+            std::printf("  the example does not build: %s\n", e.message.c_str());
+            break;
+        }
+        names.push_back(e.message.substr(at + key.size(), e.message.find('"', at + key.size()) - at - key.size()));
+    }
+    dmap = mapWith(names);
+    const DynProgram imported = dynamicImport(source, dmap);
+    int code = 0, constants = 0, globals = 0, functions = 0, mains = 0, triggers = 0, each = 0;
+    for (const DynBlock& b : imported.blocks) {
+        code += b.kind == DynBlock::Kind::Code;
+        constants += b.kind == DynBlock::Kind::Constant;
+        globals += b.kind == DynBlock::Kind::Global;
+        functions += b.kind == DynBlock::Kind::Function;
+        mains += b.kind == DynBlock::Kind::Main;
+        triggers += b.kind == DynBlock::Kind::Trigger;
+        each += b.kind == DynBlock::Kind::Trigger && b.each.repeat();
+        if (b.kind == DynBlock::Kind::Code) std::printf("  code block:\n%s\n", b.code.c_str());
+    }
+    std::printf("  import: %d code, %d constants, %d globals, %d functions, %d main, %d triggers (%d with a repeat)\n", code, constants, globals, functions, mains,
+                triggers, each);
+    CHECK(code == 0 && constants == 8 && globals == 2 && functions == 5 && mains == 1 && triggers == 19 && each == 11,
+          "import: Defend the Probe as blocks: constants, globals, functions, On map start, triggers (11 with a repeat of their own), no code block");
+    const DynText it = generateDynamicText(imported, dmap);
+    for (const DynIssue& i : it.issues)
+        if (i.error) std::printf("  issue at %d.%d: %s\n", i.path.top, i.path.part, i.message.c_str());
+    Chk built = dmap;
+    const DynBuild ib = buildDynamicProgram(built, imported, {});
+    if (!ib.built)
+        for (const DynIssue& i : ib.issues)
+            if (i.error) std::printf("  build issue at %d.%d: %s\n", i.path.top, i.path.part, i.message.c_str());
+    CHECK(!it.hasErrors() && ib.built && ib.result.runnerTriggers > 0, "import: the imported blocks build (with the program runner)");
+    const DynProgram again = dynamicImport(it.text, dmap);
+    const DynText at = generateDynamicText(again, dmap);
+    CHECK(at.text == it.text, "import: the blocks' text read again gives the same text");
+    if (at.text != it.text) std::printf("--- first ---\n%s\n--- again ---\n%s\n", it.text.c_str(), at.text.c_str());
+    // A part that the blocks do not have stays as text: a code block between blocks.
+    const DynProgram mixed = dynamicImport("#define A 3\n// odd\nelapsed_time(AtLeast, 1) => { no_such(1); }\nglobal g = A;\n", dmap);
+    CHECK(mixed.blocks.size() == 3 && mixed.blocks[1].kind == DynBlock::Kind::Code &&
+              mixed.blocks[1].code.find("// odd\nelapsed_time(AtLeast, 1) => { no_such(1); }") != std::string::npos &&
+              mixed.blocks[2].kind == DynBlock::Kind::Global && mixed.blocks[2].value == "A",
+          "import: a part with a call that the blocks do not have is a code block with its comment");
+    // A file that ends inside a function's head: a code block, and the import ends.
+    {
+        const DynProgram cut = dynamicImport("global g = 1;\nfn f(a, b", dmap);
+        const DynProgram cut2 = dynamicImport("fn f<T", dmap);
+        CHECK(cut.blocks.size() == 2 && cut.blocks[1].kind == DynBlock::Kind::Code && cut2.blocks.size() == 1 && cut2.blocks[0].kind == DynBlock::Kind::Code,
+              "import: a file that ends in a function's head is a code block");
+    }
+    // A negative number is a value.
+    {
+        const DynProgram neg = dynamicImport("fn main() {\n  var x = -1;\n  set_countdown(x + 5);\n}\n", dmap);
+        CHECK(neg.blocks.size() == 1 && !generateDynamicText(neg, dmap).hasErrors(), "import: a negative number is a value");
+    }
+    // A function that runs itself (through another one): an error on both, and no build.
+    {
+        DynProgram r;
+        DynBlock f = definition(DynBlock::Kind::Function, "f");
+        f.actions = {runBlock("g", {})};
+        DynBlock g2 = definition(DynBlock::Kind::Function, "g");
+        g2.actions = {varBlock("x", "f() + 1")};
+        r.blocks = {f, g2, trigger({call("cond.always", {})}, {runBlock("f", {})})};
+        const DynText rt = generateDynamicText(r, map);
+        int cycles = 0;
+        for (const DynIssue& i : rt.issues) cycles += i.error && i.message.find("runs itself") != std::string::npos;
+        Chk m = map;
+        CHECK(cycles == 2 && !buildDynamicProgram(m, r, {}).built, "language: a function that runs itself is an error, and nothing builds");
+    }
+    // A rename does not change a text value of Run a function.
+    {
+        DynProgram r;
+        DynBlock f = definition(DynBlock::Kind::Function, "say");
+        f.params = {{"Message", DynType::Text, false}};
+        f.actions = {call("act.print", {var("Message"), val("AllPlayers")})};
+        r.blocks = {definition(DynBlock::Kind::Constant, "x", "1"), f, trigger({call("cond.always", {})}, {runBlock("say", {val("Press x to start")})})};
+        dynamicRename(r, "x", "count");
+        CHECK(r.blocks[2].actions[0].args[0].v == "Press x to start" && r.blocks[0].name == "count", "language: a rename does not change a text");
+    }
+    // A trigger's own repeat counts in the copies of an action.
+    {
+        DynProgram big;
+        DynBlock t = trigger({call("cond.always", {})}, {repeat({{"Y", DynType::Number, {"1..100"}}}, "", {call("act.addres", {})})});
+        t.each.id = kDynRepeatId;
+        t.each.lists = {{"X", DynType::Number, {"1..100"}}};
+        big.blocks.push_back(t);
+        const DynText bt = generateDynamicText(big, map);
+        CHECK(bt.hasErrors() && std::any_of(bt.issues.begin(), bt.issues.end(), [](const DynIssue& i) { return i.message.find("4096") != std::string::npos; }),
+              "language: the trigger's own repeat counts in the 4096 copies");
+    }
+    // The program's own #define of a short name does not change longer words (LangUMS's preprocessor, whole words).
+    {
+        Chk m = map;
+        DynamicTriggerResult r;
+        DynamicTriggerError e;
+        CHECK(compileDynamicTriggers(m, "#define P 3\nfn main() { }\nelapsed_time(AtLeast, P) => { add_resource(Player1, Minerals, P); print(\"P\"); }\n", nullptr, {}, r, e),
+              ("#define replaces whole words: " + e.message).c_str());
+    }
+}
+
 int main() {
     fileRoundTrip();
     textAndBuild();
@@ -372,6 +751,7 @@ int main() {
     valuesAndActions();
     repeatsAndPlayers();
     helpers();
+    languageTests();
     std::printf("\n%d failures\n", failures);
     return failures ? 1 : 0;
 }

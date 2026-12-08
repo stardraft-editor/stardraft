@@ -15,6 +15,8 @@ The same pages are in the program (Help > Documentation, or F1) and on the web.
 ## Triggers
 
 - [Trigger checks](trigger-checks.md): what each mark in the Triggers workspace means, and what the checks do not find.
+- [Dynamic triggers](dynamic-triggers.md): triggers, functions, variables, If and While as blocks for a classic map
+  (LangUMS).
 
 ## The game's data (.dat files)
 

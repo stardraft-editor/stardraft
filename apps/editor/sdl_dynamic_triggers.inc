@@ -5,11 +5,14 @@
 // issues show on their blocks and the LangUMS text and the generated triggers show, read-only, in the code pane.
 //
 // Layout, as the Triggers workspace of an EUD project (sdl_triggers.inc): at the top the commands (Add a trigger, Add
-// LangUMS code, Import a .l file), a notice when the generated triggers cannot be built again and the status line
-// (what a save makes). Under them the triggers and code blocks as a list at the left (a kit tree: drag to move, F2,
-// Delete, the right button's menu), the selected trigger in the middle (its name, comment, players and Run again, then
-// its conditions and actions as blocks; a Repeat for each is a block with its actions inside it, as an EUD loop), and
-// the code pane at the right (</>: the LangUMS text with the selected block's lines, or the generated triggers).
+// LangUMS code, Import a .l file, Add a definition), a notice when the generated triggers cannot be built again and the
+// status line (what a save makes). Under them the blocks as a list at the left in three categories (Definitions: the
+// functions, global variables, constants and unit properties; On map start; Triggers: the triggers and code blocks; a
+// kit tree: drag to move in a category, F2, Delete, the right button's menu), the selected block in the middle (a
+// trigger: its name, comment, players, Run again and its own repeat, then its conditions and actions as blocks; a
+// function: its parameters and actions; On map start: its actions; a variable, a constant or unit properties: their
+// values), and the code pane at the right (</>: the LangUMS text with the selected block's lines, or the generated
+// triggers). Repeat for each, If (with Else) and While are blocks with their actions inside them, as EUD loops.
 // Included by sdl_map_pages.inc after sdl_classic_triggers.inc (its host gives the pickers, the pop-outs and the menus).
 
 namespace sdldyn {
@@ -19,10 +22,20 @@ int gTab = 0;
 bool gShowCode = false;  // the code pane (</>)
 int gCodeTab = 0;        // the code pane's page: 0 LangUMS text, 1 Generated triggers
 bool gFoldConds = false, gFoldActs = false;
-std::set<std::vector<int>> gFolded;  // the folded repeats: {block, rows...}
-// The selected block and row, kept while the page's views are made again (an undo, the map read again), for one map.
+std::set<std::vector<int>> gFolded;  // the folded containers: {block, rows...}
+// The selected block and row, kept while the page's views are made again (an undo, the map read again), for one map;
+// gCat: the selected category when no block is selected (-1: none).
 DynPath gSel, gEntry;
+int gCat = -1;
 const Editor* gSelFor = nullptr;
+
+// The categories of the list at the left; the tree's data of a category node is kCatData + its number.
+enum { kCatDefs = 0, kCatMain = 1, kCatTriggers = 2 };
+constexpr uintptr_t kCatData = uintptr_t(1) << 20;
+int categoryOf(const DynBlock& b) {
+    if (b.definition()) return kCatDefs;
+    return b.kind == DynBlock::Kind::Main ? kCatMain : kCatTriggers;
+}
 
 // A value's dialog with a free text (a number expression, a name): the number pop-out without its digit filter.
 bool editFree(const std::wstring& title, const std::wstring& label, const std::wstring& current, std::wstring& out) {
@@ -69,6 +82,41 @@ const wchar_t* kindName(DynType t) {
         default: return L"Texts";
     }
 }
+// The name of a function parameter's kind.
+const wchar_t* paramKindName(const DynParam& p) {
+    if (p.variable) return L"variable";
+    switch (p.type) {
+        case DynType::Player: return L"player";
+        case DynType::Location: return L"location";
+        case DynType::Unit: return L"unit type";
+        case DynType::Number: return L"number";
+        default: return L"text";
+    }
+}
+// The kinds of a function's parameter in the add list's order: player, location, unit type, number, text, variable.
+DynParam paramKind(int k) {
+    static const DynType types[5] = {DynType::Player, DynType::Location, DynType::Unit, DynType::Number, DynType::Text};
+    DynParam x;
+    x.variable = k == 5;
+    x.type = x.variable ? DynType::Number : types[std::clamp(k, 0, 4)];
+    return x;
+}
+// Set a variable's operator as its chip shows it.
+std::wstring setOpText(const std::string& op) {
+    for (const DynChoice& o : dynamicSetOps())
+        if (op == o.value) return tr(widen(o.text));
+    return widen(op.empty() ? std::string("to") : op);
+}
+// A new value of a kind (a parameter's value in Run a function).
+DynValue defaultValue(DynType t) {
+    switch (t) {
+        case DynType::Player: return {"Player1", false};
+        case DynType::Unit: return {"0", false};
+        case DynType::Location: return {"64", false};
+        case DynType::Number: return {"0", false};
+        default: return {"", false};
+    }
+}
 
 std::wstring oneLine(const std::string& text) {
     std::wstring s = widen(text);
@@ -77,16 +125,44 @@ std::wstring oneLine(const std::string& text) {
     return s;
 }
 
-// The fold key of a repeat: its block, then its rows.
+// The fold key of a container: its block, then its rows.
 std::vector<int> foldKey(const DynPath& p) {
     std::vector<int> k{p.top};
     k.insert(k.end(), p.rows.begin(), p.rows.end());
     return k;
 }
 
+// Is `rows` in the container at `prefix` (or the same place)? A step into an Else counts as the container's.
+bool rowsUnder(const std::vector<int>& prefix, const std::vector<int>& rows) {
+    if (rows.size() < prefix.size()) return false;
+    for (size_t k = 0; k < prefix.size(); ++k)
+        if (k + 1 < prefix.size() ? rows[k] != prefix[k] : (rows[k] & ~kDynElse) != (prefix[k] & ~kDynElse)) return false;
+    return true;
+}
+
+// Each Run a function action of the program (also in containers).
+void forEachCall(std::vector<DynCall>& list, const std::function<void(DynCall&)>& f) {
+    for (DynCall& c : list) {
+        if (c.id == kDynCallId) f(c);
+        forEachCall(c.actions, f);
+        forEachCall(c.alt, f);
+    }
+}
+
+// Renames a name in some actions (whole words in values, the names of variables): through a program of one block.
+void renameIn(std::vector<DynCall>& actions, const std::string& from, const std::string& to, const DynProgram& program) {
+    DynProgram tmp;
+    DynBlock b;
+    b.kind = DynBlock::Kind::Main;
+    b.actions = std::move(actions);
+    tmp.blocks.push_back(std::move(b));
+    dynamicRename(tmp, from, to, &program);
+    actions = std::move(tmp.blocks[0].actions);
+}
+
 class DynamicView;
 
-// The blocks at the left: a kit tree with one row for each block (the EUD Triggers workspace's tree look).
+// The blocks at the left: a kit tree with the categories and their blocks (the EUD Triggers workspace's tree look).
 class DynTree final : public stardraft::kit::TreeView {
 public:
     explicit DynTree(DynamicView& v);
@@ -139,7 +215,7 @@ public:
     // The map changed (an edit here, an undo, another page): the blocks and the build again.
     void reload() {
         if (!gState.ed) return;
-        if (gSelFor != gState.ed.get()) gSelFor = gState.ed.get(), gSel = gEntry = {}, gFolded.clear();
+        if (gSelFor != gState.ed.get()) gSelFor = gState.ed.get(), gSel = gEntry = {}, gCat = -1, gFolded.clear();
         std::string err;
         DynProgram p;
         readError_.clear();
@@ -147,7 +223,8 @@ public:
         prog_ = std::move(p);
         revision_ = gState.ed->revision();
         codeAt_ = {};  // (the code field shows the map's text again: an undo)
-        if (!block(sel_)) sel_ = prog_.blocks.empty() ? DynPath{} : DynPath{0, 0, {}, -1};
+        if (!block(sel_) && gCat < 0) sel_ = prog_.blocks.empty() ? DynPath{} : DynPath{0, 0, {}, -1};
+        if (!block(sel_)) sel_ = {};
         if (!valid(entry_) || entry_.top != sel_.top) entry_ = {};
         rebuild();
         refreshTree();
@@ -181,19 +258,21 @@ public:
         int y = scale(8);
         // The commands.
         int x = pad - scale(8);
-        const auto command = [&](UiIcon icon, const std::wstring& text, std::function<void()> run, const std::wstring& tip) {
+        const auto command = [&](UiIcon icon, const std::wstring& text, std::function<void(draw::Point)> run, const std::wstring& tip) {
             const int w = scale(8) + scale(16) + scale(8) + c.measure(text) + scale(10);
             const draw::Rect r{x, y, x + w, y + scale(28)};
-            addHit(hits_, r, [run](draw::Point) { run(); }, tip);
+            addHit(hits_, r, [run, r](draw::Point) { run({r.left, r.bottom}); }, tip);
             if (hot(r)) c.roundBox(r, kCtlHot, draw::kNone, float(scale(stardraft::kit::kRadius)));
             c.icon({r.left + scale(8), r.top, r.left + scale(24), r.bottom}, int(icon), kAccent, scale(16));
             c.text({r.left + scale(32), r.top, r.right, r.bottom}, text, kAccent, draw::kMiddle);
             x = r.right + scale(4);
         };
         if (canEdit()) {  // (a shared map's: read-only, the frame says why)
-            command(UiIcon::Add, tr(L"Add a trigger"), [this] { addTrigger(); }, tr(L"Add a trigger after the selected block"));
-            command(UiIcon::Code, tr(L"Add LangUMS code"), [this] { addCode({}, {}); }, tr(L"Add a block of LangUMS text"));
-            command(UiIcon::Open, tr(L"Import a .l file\x2026"), [this] { importFile(); }, tr(L"Add a LangUMS file as a code block"));
+            command(UiIcon::Add, tr(L"Add a trigger"), [this](draw::Point) { addTrigger(); }, tr(L"Add a trigger after the selected block"));
+            command(UiIcon::Code, tr(L"Add LangUMS code"), [this](draw::Point) { addCode({}, {}); }, tr(L"Add a block of LangUMS text"));
+            command(UiIcon::Open, tr(L"Import a .l file\x2026"), [this](draw::Point) { importFile(); }, tr(L"Add the parts of a LangUMS file as blocks"));
+            command(UiIcon::Tag, tr(L"Add a definition\x2026"), [this](draw::Point at) { definitionMenu(*this, at); },
+                    tr(L"A function, a global variable, a constant or unit properties"));
         }
         y += scale(36);
         y = paintNotice(c, pad, y);
@@ -241,6 +320,7 @@ public:
     bool built() const { return built_; }
     int generated() const { return count_; }
     int generatedActions() const { return actions_; }
+    int runnerTriggers() const { return runnerCount_; }
     int issueCount() const { return int(issues_.size()); }
     const std::vector<DynIssue>& issues() const { return issues_; }
 
@@ -272,26 +352,59 @@ private:
         DynBlock* b = block(p);
         return b && b->kind == DynBlock::Kind::Trigger ? b : nullptr;
     }
-    // The condition or action at a place (nullptr: none).
+    // A block with actions: a trigger, On map start, a function.
+    DynBlock* actionsBlock(const DynPath& p) {
+        DynBlock* b = block(p);
+        return b && (b->kind == DynBlock::Kind::Trigger || b->kind == DynBlock::Kind::Main || b->kind == DynBlock::Kind::Function) ? b : nullptr;
+    }
+    // The condition or action at a place (nullptr: none); part 3 with no rows: the trigger's own repeat.
     DynCall* callAt(const DynPath& p) {
-        DynBlock* b = trigger(p);
+        if (p.part == 1) {
+            DynBlock* b = trigger(p);
+            return b && p.rows.size() == 1 && p.rows[0] >= 0 && p.rows[0] < int(b->conditions.size()) ? &b->conditions[size_t(p.rows[0])] : nullptr;
+        }
+        if (p.part == 3 && p.rows.empty()) {
+            DynBlock* b = trigger(p);
+            return b && b->each.repeat() ? &b->each : nullptr;
+        }
+        DynBlock* b = actionsBlock(p);
         if (!b || p.rows.empty()) return nullptr;
-        if (p.part == 1) return p.rows.size() == 1 && p.rows[0] >= 0 && p.rows[0] < int(b->conditions.size()) ? &b->conditions[size_t(p.rows[0])] : nullptr;
         if (p.part == 2 || p.part == 3) return dynamicActionAt(*b, p.rows);
         return nullptr;
     }
     std::vector<DynCall>* listOf(const DynPath& p) {
-        DynBlock* b = trigger(p);
-        if (!b) return nullptr;
-        if (p.part == 1) return &b->conditions;
-        return p.part == 2 ? dynamicActionList(*b, p.rows) : nullptr;
+        if (p.part == 1) {
+            DynBlock* b = trigger(p);
+            return b ? &b->conditions : nullptr;
+        }
+        DynBlock* b = actionsBlock(p);
+        return b && p.part == 2 ? dynamicActionList(*b, p.rows) : nullptr;
     }
     bool valid(const DynPath& p) {
-        if (!block(p)) return false;
+        DynBlock* b = block(p);
+        if (!b) return false;
         if (p.part == 0) return true;
+        if (p.part == 4) return b->kind == DynBlock::Kind::Function && p.list >= 0 && p.list < int(b->params.size());
         DynCall* c = callAt(p);
         if (!c) return false;
         return p.part != 3 || (c->repeat() && p.list >= 0 && p.list < int(c->lists.size()));
+    }
+    int mainTop() const {
+        for (size_t i = 0; i < prog_.blocks.size(); ++i)
+            if (prog_.blocks[i].kind == DynBlock::Kind::Main) return int(i);
+        return -1;
+    }
+    std::vector<DynName> namesAt(const DynPath& p) const { return dynamicNamesAt(prog_, p.top, p.part == 1 ? 1 : 2, p.rows); }
+    std::vector<std::string> functionNames() const {
+        std::vector<std::string> out;
+        for (const DynBlock& b : prog_.blocks)
+            if (b.kind == DynBlock::Kind::Function) out.push_back(b.name);
+        return out;
+    }
+    const DynBlock* function(const std::string& name) const {
+        for (const DynBlock& b : prog_.blocks)
+            if (b.kind == DynBlock::Kind::Function && b.name == name) return &b;
+        return nullptr;
     }
 
     // The blocks into the map (one undo step), then the build again.
@@ -359,16 +472,14 @@ private:
         return {-1, -1};
     }
     // The worst issue of a place: 2 error, 1 warning, 0 none; `message` the first of that level. `whole`: also its parts
-    // (a block in the list: all of it; a repeat: its lists and its actions).
+    // (a block in the list: all of it; a container: its lists and its actions).
     int issueAt(const DynPath& p, bool whole, std::wstring* message = nullptr) const {
         int level = 0;
         for (const DynIssue& i : issues_) {
             bool here = i.path == p;
             if (whole && i.path.top == p.top) {
                 if (p.part == 0) here = true;
-                else if (p.part == 2 && i.path.rows.size() >= p.rows.size() && std::equal(p.rows.begin(), p.rows.end(), i.path.rows.begin()) &&
-                         (i.path.part == 2 || i.path.part == 3))
-                    here = true;
+                else if (p.part == 2 && (i.path.part == 2 || i.path.part == 3) && rowsUnder(p.rows, i.path.rows)) here = true;
             }
             if (!here) continue;
             const int l = i.error ? 2 : 1;
@@ -391,10 +502,19 @@ private:
             if (std::none_of(prog_.blocks.begin(), prog_.blocks.end(), [&](const DynBlock& x) { return x.name == name; })) return name;
         }
     }
+    // A definition's name that no definition has: base, base2, base3, ...
+    std::string newDefName(const std::string& base) const {
+        const auto taken = [&](const std::string& n) {
+            return std::any_of(prog_.blocks.begin(), prog_.blocks.end(), [&](const DynBlock& x) { return x.definition() && x.name == n; });
+        };
+        std::string name = base;
+        for (int k = 2; taken(name) || !dynamicNameOk(name); ++k) name = base + std::to_string(k);
+        return name;
+    }
     void insertBlock(DynBlock b, const std::wstring& message) {
         const int at = sel_.top >= 0 ? sel_.top + 1 : int(prog_.blocks.size());
         prog_.blocks.insert(prog_.blocks.begin() + at, std::move(b));
-        sel_ = {at, 0, {}, -1}, entry_ = {}, gFolded.clear();
+        sel_ = {at, 0, {}, -1}, entry_ = {}, gCat = -1, gFolded.clear();
         commit(message);
     }
     void addTrigger() {
@@ -407,6 +527,41 @@ private:
         DynBlock b = dynamicCodeBlock(text);
         b.name = name.empty() ? newName(tr(L"LangUMS code")) : name;
         insertBlock(std::move(b), text.empty() ? tr(L"Added a code block") : tr(L"Imported the LangUMS file"));
+    }
+    // Add a definition: a function, a global variable, a constant, unit properties (and On map start when there is none).
+    void definitionMenu(const draw::View& from, draw::Point at) {
+        std::vector<CtMenuItem> items = {{1, tr(L"Function"), true}, {2, tr(L"Global variable"), true}, {3, tr(L"Constant"), true},
+                                         {4, tr(L"Unit properties"), true}};
+        if (mainTop() < 0) items.push_back({0, L"", true}), items.push_back({5, tr(L"On map start"), true});
+        gSdlTrigHost.menu(from, at, items, [this](int id) { addDefinition(id); });
+    }
+    void addDefinition(int id) {
+        DynBlock b;
+        switch (id) {
+            case 1:
+                b.kind = DynBlock::Kind::Function, b.name = newDefName("my_function");
+                break;
+            case 2:
+                b.kind = DynBlock::Kind::Global, b.name = newDefName("my_variable"), b.value = "0";
+                break;
+            case 3:
+                b.kind = DynBlock::Kind::Constant, b.name = newDefName("MY_CONSTANT"), b.value = "1";
+                break;
+            case 4:
+                b.kind = DynBlock::Kind::Units, b.name = newDefName("MyUnits"), b.props = {{"HitPoints", "100"}};
+                break;
+            case 5: {
+                if (mainTop() >= 0) return;
+                b.kind = DynBlock::Kind::Main;
+                prog_.blocks.push_back(std::move(b));
+                sel_ = {int(prog_.blocks.size()) - 1, 0, {}, -1}, entry_ = {}, gCat = -1;
+                return commit(tr(L"Added On map start"));
+            }
+            default: return;
+        }
+        prog_.blocks.push_back(std::move(b));
+        sel_ = {int(prog_.blocks.size()) - 1, 0, {}, -1}, entry_ = {}, gCat = -1;
+        commit(tr(L"Added a definition"));
     }
     void importFile() {
         static const SDL_DialogFileFilter kFilters[] = {{"LangUMS (*.l)", "l"}};
@@ -421,51 +576,107 @@ private:
             std::ifstream in(file, std::ios::binary);
             if (!in) return setMessage(std::wstring(tr(L"Could not read the file: ")) + file.filename().wstring());
             const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-            if (gView) gView->addCode(text, narrow(file.stem().wstring()));
+            if (gView) gView->importText(text, narrow(file.stem().wstring()));
         });
+    }
+    // The parts of a .l text as blocks after the selected block (each part that the blocks do not have: a code block).
+    void importText(const std::string& text, const std::string& stem) {
+        DynProgram im = dynamicImport(text, gState.ed->chk());
+        if (im.blocks.empty()) return setMessage(tr(L"The file has no LangUMS parts"));
+        const int codes = int(std::count_if(im.blocks.begin(), im.blocks.end(), [](const DynBlock& b) { return b.kind == DynBlock::Kind::Code; }));
+        if (im.blocks.size() == 1 && codes == 1 && im.blocks[0].name.empty()) im.blocks[0].name = stem;
+        if (mainTop() >= 0)  // (one On map start: the file's actions go after the program's)
+            for (size_t i = 0; i < im.blocks.size(); ++i)
+                if (im.blocks[i].kind == DynBlock::Kind::Main) {
+                    DynBlock& own = prog_.blocks[size_t(mainTop())];
+                    for (DynCall& c : im.blocks[i].actions) own.actions.push_back(std::move(c));
+                    im.blocks.erase(im.blocks.begin() + long(i));
+                    break;
+                }
+        const int at = sel_.top >= 0 ? sel_.top + 1 : int(prog_.blocks.size());
+        const size_t count = im.blocks.size();
+        prog_.blocks.insert(prog_.blocks.begin() + at, std::make_move_iterator(im.blocks.begin()), std::make_move_iterator(im.blocks.end()));
+        for (size_t k = size_t(at); k < size_t(at) + count; ++k)  // (each code block a name of its own)
+            if (prog_.blocks[k].kind == DynBlock::Kind::Code && prog_.blocks[k].name.empty()) prog_.blocks[k].name = newName(tr(L"LangUMS code"));
+        sel_ = count ? DynPath{at, 0, {}, -1} : sel_, entry_ = {}, gCat = -1, gFolded.clear();
+        commit(codes ? tr(L"Imported the LangUMS file. Its parts that the blocks do not have are code blocks.") : tr(L"Imported the LangUMS file"));
     }
     void removeBlock(int top) {
         if (top < 0 || top >= int(prog_.blocks.size())) return;
         prog_.blocks.erase(prog_.blocks.begin() + top);
         sel_ = prog_.blocks.empty() ? DynPath{} : DynPath{std::min(top, int(prog_.blocks.size()) - 1), 0, {}, -1};
-        entry_ = {}, gFolded.clear();
+        entry_ = {}, gCat = -1, gFolded.clear();
         commit(tr(L"Deleted the block"));
     }
     void duplicateBlock(int top) {
-        if (top < 0 || top >= int(prog_.blocks.size())) return;
+        if (top < 0 || top >= int(prog_.blocks.size()) || prog_.blocks[size_t(top)].kind == DynBlock::Kind::Main) return;
         DynBlock b = prog_.blocks[size_t(top)];
-        if (!b.name.empty()) b.name = newName(widen(b.name.substr(0, b.name.find_last_not_of("0123456789 ") + 1)));
+        if (b.definition()) b.name = newDefName(b.name.substr(0, b.name.find_last_not_of("0123456789") + 1));
+        else if (!b.name.empty()) b.name = newName(widen(b.name.substr(0, b.name.find_last_not_of("0123456789 ") + 1)));
         prog_.blocks.insert(prog_.blocks.begin() + top + 1, std::move(b));
         sel_ = {top + 1, 0, {}, -1}, entry_ = {}, gFolded.clear();
         commit(tr(L"Duplicated the block"));
     }
-    void moveBlock(int from, int to) {  // (to: the place after the move)
-        if (from < 0 || from >= int(prog_.blocks.size()) || to < 0 || to >= int(prog_.blocks.size()) || from == to) return;
-        DynBlock b = std::move(prog_.blocks[size_t(from)]);
-        prog_.blocks.erase(prog_.blocks.begin() + from);
-        prog_.blocks.insert(prog_.blocks.begin() + to, std::move(b));
-        sel_ = {to, 0, {}, -1}, entry_ = {}, gFolded.clear();
+    // Moves a block to the place `index` of its category (as the list shows it after the move): the category's blocks
+    // keep their places in the program, in the new order.
+    void moveInCategory(int from, int index) {
+        if (from < 0 || from >= int(prog_.blocks.size())) return;
+        const int cat = categoryOf(prog_.blocks[size_t(from)]);
+        std::vector<int> slots;
+        for (size_t i = 0; i < prog_.blocks.size(); ++i)
+            if (categoryOf(prog_.blocks[i]) == cat) slots.push_back(int(i));
+        std::vector<int> order = slots;
+        const auto at = std::find(order.begin(), order.end(), from);
+        const int pos = int(at - order.begin());
+        index = std::clamp(index, 0, int(order.size()) - 1);
+        if (pos == index) return;
+        order.erase(at);
+        order.insert(order.begin() + index, from);
+        std::vector<DynBlock> moved;
+        for (int k : order) moved.push_back(std::move(prog_.blocks[size_t(k)]));
+        for (size_t k = 0; k < slots.size(); ++k) prog_.blocks[size_t(slots[k])] = std::move(moved[k]);
+        sel_ = {slots[size_t(index)], 0, {}, -1}, entry_ = {}, gFolded.clear();
         commit(tr(L"Moved the block"));
     }
     void renameBlock(int top) {
         DynBlock* b = block({top, 0, {}, -1});
-        if (!b) return;
+        if (!b || b->kind == DynBlock::Kind::Main) return;
         std::wstring out;
         if (!editFree(tr(L"Rename"), tr(L"Name"), widen(b->name), out)) return;
         std::string name = narrow(out);
         std::replace(name.begin(), name.end(), '\n', ' ');
         std::erase(name, '\r');
         if (name == b->name) return;
+        if (b->definition()) {
+            if (!dynamicNameOk(name)) return setMessage(tr(L"Could not set the name: use letters, digits and _, not a word of LangUMS"));
+            if (std::any_of(prog_.blocks.begin(), prog_.blocks.end(), [&](const DynBlock& x) { return x.definition() && x.name == name; }))
+                return setMessage(tr(L"Could not set the name: a definition has it"));
+            const int uses = dynamicRename(prog_, b->name, name);
+            return commit(uses ? tr(L"Renamed the definition and its uses") : tr(L"Renamed the definition"));
+        }
         b->name = name;
         commit(tr(L"Renamed the block"));
     }
 
     void removeEntry(const DynPath& p) {
+        if (p.part == 4) {  // a function's parameter, and its value in each Run a function
+            DynBlock* f = block(p);
+            if (!f || f->kind != DynBlock::Kind::Function || p.list < 0 || p.list >= int(f->params.size())) return;
+            const std::string name = f->name;
+            f->params.erase(f->params.begin() + p.list);
+            for (DynBlock& b : prog_.blocks)
+                forEachCall(b.actions, [&](DynCall& c) {
+                    if (c.name == name && p.list < int(c.args.size())) c.args.erase(c.args.begin() + p.list);
+                });
+            entry_ = {};
+            return commit(tr(L"Deleted the parameter"));
+        }
         if (p.part == 3) {
             DynCall* r = callAt(p);
             if (!r || p.list < 0 || p.list >= int(r->lists.size())) return;
             r->lists.erase(r->lists.begin() + p.list);
-            entry_ = {p.top, 2, p.rows, -1};
+            if (p.rows.empty() && r->lists.empty()) *r = {};  // (the trigger's own repeat with no list: none)
+            entry_ = p.rows.empty() ? DynPath{} : DynPath{p.top, 2, p.rows, -1};
             return commit(tr(L"Deleted the list"));
         }
         std::vector<DynCall>* v = listOf(p);
@@ -481,10 +692,10 @@ private:
         entry_ = p, ++entry_.rows.back(), gFolded.clear();
         commit(p.part == 1 ? tr(L"Duplicated the condition") : tr(L"Duplicated the action"));
     }
-    // Moves a condition or action to `index` (as it is before the move) of the list `parent` (actions: the repeat's rows,
-    // empty for the trigger's own).
+    // Moves a condition or action to `index` (as it is before the move) of the list `parent` (actions: the container's
+    // rows, its last step with kDynElse for an Else; empty for the block's own).
     void moveEntry(const DynPath& from, std::vector<int> parent, int index) {
-        DynBlock* b = trigger(from);
+        DynBlock* b = from.part == 1 ? trigger(from) : actionsBlock(from);
         std::vector<DynCall>* src = listOf(from);
         if (!b || !src || from.rows.empty() || from.rows.back() < 0 || from.rows.back() >= int(src->size())) return;
         if (from.part == 1) {
@@ -499,21 +710,17 @@ private:
             return commit(tr(L"Moved the condition"));
         }
         // Not into itself.
-        if (parent.size() >= from.rows.size() && std::equal(from.rows.begin(), from.rows.end(), parent.begin())) return;
+        if (rowsUnder(from.rows, parent)) return;
         const std::vector<int> fromParent(from.rows.begin(), from.rows.end() - 1);
         const int i = from.rows.back();
         if (parent == fromParent && (index == i || index == i + 1)) return;
         DynCall c = std::move((*src)[size_t(i)]);
         src->erase(src->begin() + i);
         const size_t d = fromParent.size();  // (the level of the place that went)
-        if (parent.size() > d && std::equal(fromParent.begin(), fromParent.end(), parent.begin()) && parent[d] > i) --parent[d];
+        if (parent.size() > d && std::equal(fromParent.begin(), fromParent.end(), parent.begin()) && (parent[d] & ~kDynElse) > i) --parent[d];
         if (parent == fromParent && index > i) --index;
-        std::vector<DynCall>* dst = &b->actions;
-        if (!parent.empty()) {
-            DynCall* r = dynamicActionAt(*b, parent);
-            if (!r || !r->repeat()) return reload();  // (cannot happen: the place came from the last paint)
-            dst = &r->actions;
-        }
+        std::vector<DynCall>* dst = dynamicListAt(*b, parent);
+        if (!dst) return reload();  // (cannot happen: the place came from the last paint)
         index = std::clamp(index, 0, int(dst->size()));
         dst->insert(dst->begin() + index, std::move(c));
         parent.push_back(index);
@@ -527,55 +734,86 @@ private:
         if (j < 0 || j >= int(v->size())) return;
         moveEntry(p, std::vector<int>(p.rows.begin(), p.rows.end() - 1), by > 0 ? j + 1 : j);
     }
-    // Add a condition or an action: the list picker (actions: Repeat for each first). `parent`: the repeat's rows.
+    // Add a condition or an action: the list picker (actions: the program's blocks first). `parent`: the container's
+    // rows. `top` -1 with On map start selected and no On map start yet: the action makes it.
     void addCall(int top, bool condition, std::vector<int> parent, draw::Point at) {
         std::vector<ListPickItem> items;
-        if (!condition) items.push_back({tr(L"Repeat for each"), L"", kDynRepeatId});
-        for (const DynDef& d : dynamicDefs())
-            if (d.condition == condition) {
-                ListPickItem it;
-                it.label = widen(d.title), it.value = d.id;
-                items.push_back(std::move(it));
-            }
+        if (!condition) {
+            const std::wstring prog = tr(L"Program");
+            items.push_back({tr(L"Repeat for each"), prog, kDynRepeatId});
+            items.push_back({tr(L"If"), prog, kDynIfId});
+            items.push_back({tr(L"While"), prog, kDynWhileId});
+            items.push_back({tr(L"New variable"), prog, kDynVarId});
+            items.push_back({tr(L"Set a variable"), prog, kDynSetId});
+            items.push_back({tr(L"Run a function"), prog, kDynCallId});
+            items.push_back({tr(L"Return"), prog, kDynReturnId});
+        }
+        static const char* order[] = {"Program", "Units", "Resources", "Score", "Players", "Game", "Leaderboard"};
+        for (const char* g : order)
+            for (const DynDef& d : dynamicDefs())
+                if (d.condition == condition && std::strcmp(d.group, g) == 0) items.push_back({widen(d.title), tr(widen(d.group)), d.id});
         std::string picked;
         if (!gSdlTrigHost.pickOne(condition ? tr(L"Add a condition") : tr(L"Add an action"), std::move(items), "", flow_, at, picked) || picked.empty())
             return;
-        DynBlock* b = trigger({top, 0, {}, -1});
-        if (!b) return;
-        std::vector<DynCall>* v = condition ? &b->conditions : &b->actions;
-        if (!condition && !parent.empty()) {
-            DynCall* r = dynamicActionAt(*b, parent);
-            if (!r || !r->repeat()) return;
-            v = &r->actions;
+        if (top < 0 && !condition && gCat == kCatMain && mainTop() < 0) {  // (the first action of On map start)
+            DynBlock m;
+            m.kind = DynBlock::Kind::Main;
+            prog_.blocks.push_back(std::move(m));
+            top = int(prog_.blocks.size()) - 1;
+            sel_ = {top, 0, {}, -1}, gCat = -1;
         }
+        DynBlock* b = condition ? trigger({top, 0, {}, -1}) : actionsBlock({top, 0, {}, -1});
+        if (!b) return;
+        std::vector<DynCall>* v = condition ? &b->conditions : dynamicListAt(*b, parent);
+        if (!v) return;
+        std::vector<int> inner = parent;
+        inner.push_back(int(v->size()));
+        const std::vector<DynName> names = dynamicNamesAt(prog_, top, 2, inner);
+        const auto taken = [&](const std::string& n) { return std::any_of(names.begin(), names.end(), [&](const DynName& o) { return o.name == n; }); };
+        DynCall c;
+        c.id = picked;
+        bool askExpr = false;
         if (picked == kDynRepeatId) {
-            DynCall r = dynamicNewRepeat();
-            // (inside a repeat: names that the repeats around it do not have)
-            std::vector<int> inner = parent;
-            inner.push_back(int(v->size()));
-            const auto outer = dynamicNamesAt(*b, inner);
-            const auto taken = [&](const std::string& n) { return std::any_of(outer.begin(), outer.end(), [&](const auto& o) { return o.first == n; }); };
-            for (int k = 2; taken(r.lists[0].name); ++k) r.lists[0].name = "P" + std::to_string(k);
-            for (int k = 2; taken(r.index) || r.index == r.lists[0].name; ++k) r.index = "N" + std::to_string(k);
-            v->push_back(std::move(r));
-        } else {
+            c = dynamicNewRepeat();  // (inside a repeat: names that the repeats around it do not have)
+            for (int k = 2; taken(c.lists[0].name); ++k) c.lists[0].name = "P" + std::to_string(k);
+            for (int k = 2; taken(c.index) || c.index == c.lists[0].name; ++k) c.index = "N" + std::to_string(k);
+        } else if (picked == kDynIfId || picked == kDynWhileId) {
+            askExpr = true;
+        } else if (picked == kDynVarId) {
+            c.name = "x";
+            for (int k = 2; taken(c.name) || !dynamicNameOk(c.name); ++k) c.name = "x" + std::to_string(k);
+            c.expr = "0";
+        } else if (picked == kDynSetId) {
+            for (auto it = names.rbegin(); it != names.rend(); ++it)
+                if (it->runtime) {
+                    c.name = it->name;
+                    break;
+                }
+            c.op = "=", c.expr = "1";
+        } else if (picked == kDynCallId) {
+            const std::vector<std::string> fns = functionNames();
+            if (!fns.empty()) {
+                c.name = fns[0];
+                for (const DynParam& x : function(c.name)->params) c.args.push_back(defaultValue(x.variable ? DynType::Number : x.type));
+            }
+        } else if (picked != kDynReturnId) {
             const DynDef* d = dynamicDef(picked);
             if (!d) return;
-            v->push_back(dynamicNewCall(*d));
+            c = dynamicNewCall(*d);
         }
+        v->push_back(std::move(c));
         parent.push_back(int(v->size()) - 1);
         entry_ = condition ? DynPath{top, 1, {int(v->size()) - 1}, -1} : DynPath{top, 2, parent, -1};
         commit(condition ? tr(L"Added a condition") : tr(L"Added an action"));
+        if (askExpr) editExpr(entry_, {at.x, at.y});
     }
 
-    // The names of the repeats around a place that a value of type `t` can use (their lists of that kind; the indexes
-    // for a number).
+    // The names of a place that a value of type `t` can use (not the variables: only a number takes them).
     std::vector<std::string> namesFor(const DynPath& p, DynType t) {
         std::vector<std::string> out;
-        DynBlock* b = trigger(p);
-        if (!b || p.part != 2) return out;
-        for (const auto& [n, k] : dynamicNamesAt(*b, p.rows))
-            if (k == t && !n.empty()) out.push_back(n);
+        if (!block(p)) return out;
+        for (const DynName& n : namesAt(p))
+            if (n.type == t && !n.runtime && !n.name.empty() && std::find(out.begin(), out.end(), n.name) == out.end()) out.push_back(n.name);
         return out;
     }
 
@@ -591,57 +829,56 @@ private:
                 return n.empty() ? std::wstring(tr(L"Location")) + L" " + widen(v.v) : widen(n);
             }
             case DynType::Text: return v.v.empty() ? tr(L"None") : L"\"" + oneLine(v.v) + L"\"";
-            case DynType::Sound: return v.v.empty() ? tr(L"None") : widen(v.v);
+            case DynType::Sound:
+            case DynType::Global:
+            case DynType::UnitProps: return v.v.empty() ? tr(L"None") : widen(v.v);
             case DynType::Switch: {
                 const int s = std::atoi(v.v.c_str());
                 const std::string n = gState.ed && s >= 1 && s <= 256 ? gState.ed->switchName(s - 1) : std::string();
                 return n.empty() ? std::wstring(tr(L"Switch")) + L" " + widen(v.v) : widen(n);
             }
-            case DynType::Number: return widen(v.v);
-            default: return widen(dynamicChoiceText(t, v.v));
+            case DynType::Number: return v.v.empty() ? tr(L"None") : widen(v.v);
+            default: return tr(widen(dynamicChoiceText(t, v.v)));
         }
     }
 
-    // A value chip was clicked: its list, or its pop-out.
-    void pickValue(const DynPath& p, int param, draw::Point at) {
-        DynCall* call = callAt(p);
-        const DynDef* d = call ? dynamicDef(call->id) : nullptr;
-        if (!d || param < 0 || param >= int(d->params.size()) || param >= int(call->args.size())) return;
-        const DynParamDef& pd = d->params[size_t(param)];
-        DynValue& val = call->args[size_t(param)];
-        const std::vector<std::string> names = namesFor(p, pd.type);
-        const std::wstring title = widen(d->title);
-        if (pd.type == DynType::Number) {
+    // A value's list or pop-out; true when `val` changed. `runtime`: a number can use variables and functions. `p` and
+    // `param`: the place for Select on the map (a location of a condition or action, or of Run a function).
+    bool pickTyped(const DynPath& p, int param, DynValue& val, DynType type, bool runtime, const std::wstring& title, const std::wstring& label,
+                   draw::Point at) {
+        const std::vector<std::string> names = namesFor(p, type);
+        if (type == DynType::Number) {
             std::wstring out;
-            if (!editFree(title, widen(pd.name), widen(val.v), out)) return;
+            if (!editFree(title, label, widen(val.v), out)) return false;
             const std::string expr = narrow(out);
-            const std::string problem = dynamicExpressionProblem(expr, names);
-            if (!problem.empty()) return setMessage(std::wstring(tr(L"Could not set the number: ")) + widen(problem));
-            if (expr == val.v) return;
+            const std::string problem = dynamicValueProblem(expr, namesAt(p), functionNames(), runtime, false);
+            if (!problem.empty()) return setMessage(std::wstring(tr(L"Could not set the number: ")) + widen(problem)), false;
+            if (expr == val.v && !val.var) return false;
             val = {expr, false};
-            return commit(tr(L"Set the value"));
+            return true;
         }
-        if (pd.type == DynType::Text) {
+        if (type == DynType::Text) {
             std::vector<ListPickItem> items;
-            for (const std::string& n : names) items.push_back({widen(n), tr(L"Repeat"), "$" + n});
-            if (!items.empty()) {  // a list's item, or a text of its own
+            for (const std::string& n : names) items.push_back({widen(n), tr(L"Names"), "$" + n});
+            if (!items.empty()) {  // a name's value, or a text of its own
                 items.push_back({tr(L"A text of its own\x2026"), L"", "="});
                 std::string picked;
-                if (!gSdlTrigHost.pickOne(title, std::move(items), val.var ? "$" + val.v : "=", flow_, at, picked) || picked.empty()) return;
+                if (!gSdlTrigHost.pickOne(title, std::move(items), val.var ? "$" + val.v : "=", flow_, at, picked) || picked.empty()) return false;
                 if (picked[0] == '$') {
                     val = {picked.substr(1), true};
-                    return commit(tr(L"Set the value"));
+                    return true;
                 }
             }
             std::string text = val.var ? std::string() : val.v;
-            if (!gSdlTrigHost.editText(title, widen(pd.name), text)) return;
-            if (!val.var && text == val.v) return;
+            if (!gSdlTrigHost.editText(title, label, text)) return false;
+            std::erase(text, '\r');
+            if (!val.var && text == val.v) return false;
             val = {text, false};
-            return commit(tr(L"Set the value"));
+            return true;
         }
         std::vector<ListPickItem> items;
-        for (const std::string& n : names) items.push_back({widen(n), tr(L"Repeat"), "$" + n});
-        switch (pd.type) {
+        for (const std::string& n : names) items.push_back({widen(n), tr(L"Names"), "$" + n});
+        switch (type) {
             case DynType::Unit:
                 for (int u = 0; u < 228; ++u) items.push_back({unitDisplayName(u), L"", std::to_string(u)});
                 items.push_back({tr(L"Any unit"), L"", "229"});
@@ -650,7 +887,7 @@ private:
                 items.push_back({tr(L"Factories"), L"", "232"});
                 break;
             case DynType::Location:
-                items.insert(items.begin(), {tr(L"Select on the map\x2026"), L"", "\x01map"});  // (TRG-134)
+                if (param >= 0) items.insert(items.begin(), {tr(L"Select on the map\x2026"), L"", "\x01map"});  // (TRG-134)
                 for (int i = 0; gState.ed && i < gState.ed->locationCount(); ++i)
                     if (gState.ed->locationUsed(i) || i == kAnywhereLocation)
                         items.push_back({i == kAnywhereLocation ? tr(L"Anywhere") : widen(gState.ed->locationName(i)), L"", std::to_string(i + 1)});
@@ -665,33 +902,58 @@ private:
             case DynType::Sound:
                 for (const ArchiveFile& f : gState.ed ? gState.ed->archiveFiles() : std::vector<ArchiveFile>{})
                     if (f.name.rfind("staredit\\wav\\", 0) == 0) items.push_back({widen(f.name.substr(13)), L"", f.name.substr(13)});
-                if (items.empty()) return setMessage(tr(L"The map has no sounds. Add them in the Assets workspace."));
+                if (items.empty()) return setMessage(tr(L"The map has no sounds. Add them in the Assets workspace.")), false;
+                break;
+            case DynType::Global:
+            case DynType::UnitProps:
+                for (const DynBlock& b : prog_.blocks)
+                    if (b.kind == (type == DynType::Global ? DynBlock::Kind::Global : DynBlock::Kind::Units)) items.push_back({widen(b.name), L"", b.name});
+                if (items.empty())
+                    return setMessage(type == DynType::Global ? tr(L"The program has no global variables. Add one with Add a definition.")
+                                                              : tr(L"The program has no unit properties. Add them with Add a definition.")),
+                           false;
                 break;
             default:
-                for (const DynChoice& ch : dynamicChoices(pd.type)) {
-                    std::wstring s = widen(ch.text);
+                for (const DynChoice& ch : dynamicChoices(type)) {
+                    std::wstring s = tr(widen(ch.text));
                     if (!s.empty()) s[0] = towupper(s[0]);
                     items.push_back({s, L"", ch.value});
                 }
         }
         std::string picked;
         const std::string current = val.var ? "$" + val.v : val.v;
-        if (!gSdlTrigHost.pickOne(title, std::move(items), current, flow_, at, picked) || picked.empty() || picked == current) return;
-        if (picked == "\x01map") return startLocationPick(p, param, *call, title);
+        if (!gSdlTrigHost.pickOne(title, std::move(items), current, flow_, at, picked) || picked.empty() || picked == current) return false;
+        if (picked == "\x01map") {
+            startLocationPick(p, param, title);
+            return false;
+        }
         val = picked[0] == '$' ? DynValue{picked.substr(1), true} : DynValue{picked, false};
-        commit(tr(L"Set the value"));
+        return true;
+    }
+
+    // A value chip of a condition or action was clicked: its list, or its pop-out.
+    void pickValue(const DynPath& p, int param, draw::Point at) {
+        DynCall* call = callAt(p);
+        const DynDef* d = call ? dynamicDef(call->id) : nullptr;
+        if (!d || param < 0 || param >= int(d->params.size()) || param >= int(call->args.size())) return;
+        const DynParamDef& pd = d->params[size_t(param)];
+        if (pickTyped(p, param, call->args[size_t(param)], pd.type, p.part == 2 && !pd.constant, widen(d->title), widen(pd.name), at))
+            commit(tr(L"Set the value"));
     }
 
     // Select on the map (core/map_pick.inc, TRG-134): a location value by a click on the map. The page is made again
     // when the workspace is back; the value goes into the same row if the row has the same block.
-    static void startLocationPick(const DynPath& p, int param, const DynCall& call, const std::wstring& title) {
+    static void startLocationPick(const DynPath& p, int param, const std::wstring& title) {
+        DynamicView* self = gView;
+        DynCall* call = self ? self->callAt(p) : nullptr;
+        if (!call || param >= int(call->args.size())) return;
         MapPickRequest r;
         r.kind = MapPickKind::Location;
-        const DynValue& now = call.args[size_t(param)];
+        const DynValue& now = call->args[size_t(param)];
         if (!now.var && !now.v.empty() && std::all_of(now.v.begin(), now.v.end(), [](char ch) { return ch >= '0' && ch <= '9'; }) && now.v.size() < 6)
             r.currentLocation = std::atoi(now.v.c_str()) - 1;
         r.what = std::wstring(tr(L"Location")) + L": " + title;
-        const std::string id = call.id;
+        const std::string id = call->id;
         r.done = [p, param, id](const MapPickResult& m) {
             DynamicView* v = gTab == 1 ? gView : nullptr;
             if (v) v->reload();
@@ -704,11 +966,105 @@ private:
         mapPickStart(std::move(r));
     }
 
-    // The trigger's players: a list with a check box for each (none: automatic).
+    // If's and While's condition, a variable's value, Return's value: a value with the names, functions and comparisons.
+    void editExpr(const DynPath& p, draw::Point) {
+        DynCall* c = callAt(p);
+        if (!c) return;
+        const bool cond = c->id == kDynIfId || c->id == kDynWhileId;
+        std::wstring out;
+        if (!editFree(cond ? tr(L"Condition") : tr(L"Value"), cond ? tr(L"Condition (x > 3 && y == 0)") : tr(L"Value (x + 1, random())"), widen(c->expr), out))
+            return;
+        const std::string expr = narrow(out);
+        if (!(c->id == kDynReturnId && expr.empty())) {
+            const std::string problem = dynamicValueProblem(expr, namesAt(p), functionNames(), true, true);
+            if (!problem.empty()) return setMessage(std::wstring(tr(L"Could not set the value: ")) + widen(problem));
+        }
+        if (expr == c->expr) return;
+        c->expr = expr;
+        commit(tr(L"Set the value"));
+    }
+    // New variable's name: a rename of its uses after it.
+    void editVarName(const DynPath& p) {
+        DynCall* c = callAt(p);
+        std::vector<DynCall>* list = listOf(p);
+        if (!c || !list) return;
+        std::wstring out;
+        if (!editFree(tr(L"Variable name"), tr(L"Name"), widen(c->name), out)) return;
+        const std::string n = narrow(out);
+        if (!dynamicNameOk(n)) return setMessage(tr(L"Could not set the name: use letters, digits and _, not a word of LangUMS"));
+        if (n == c->name) return;
+        const std::string old = c->name;
+        c->name = n;
+        std::vector<DynCall> after(std::make_move_iterator(list->begin() + p.rows.back() + 1), std::make_move_iterator(list->end()));
+        list->erase(list->begin() + p.rows.back() + 1, list->end());
+        renameIn(after, old, n, prog_);
+        for (DynCall& x : after) list->push_back(std::move(x));
+        commit(tr(L"Renamed the variable"));
+    }
+    // Set a variable: the variable (the variables of the place, or a name with an index), the operator.
+    void pickSetTarget(const DynPath& p, draw::Point at) {
+        DynCall* c = callAt(p);
+        if (!c) return;
+        std::vector<ListPickItem> items;
+        for (const DynName& n : namesAt(p))
+            if (n.runtime && std::none_of(items.begin(), items.end(), [&](const ListPickItem& i) { return i.value == n.name; }))
+                items.push_back({widen(n.name), L"", n.name});
+        items.push_back({tr(L"A value of an array\x2026"), L"", "\x01"});
+        std::string picked;
+        if (!gSdlTrigHost.pickOne(tr(L"Variable"), std::move(items), c->name, flow_, at, picked) || picked.empty() || picked == c->name) return;
+        if (picked == "\x01") {
+            std::wstring out;
+            if (!editFree(tr(L"Variable"), tr(L"Name and index (kills[Player1])"), widen(c->name), out)) return;
+            picked = narrow(out);
+            const std::string base = picked.substr(0, picked.find('['));
+            const std::vector<DynName> names = namesAt(p);
+            if (std::none_of(names.begin(), names.end(), [&](const DynName& n) { return n.runtime && n.name == base; }))
+                return setMessage(tr(L"Could not set the variable: it is not a variable here"));
+        }
+        c->name = picked;
+        commit(tr(L"Set the variable"));
+    }
+    void pickSetOp(const DynPath& p, draw::Point at) {
+        DynCall* c = callAt(p);
+        if (!c) return;
+        std::vector<ListPickItem> items;
+        for (const DynChoice& o : dynamicSetOps()) items.push_back({tr(widen(o.text)), L"", o.value});
+        std::string picked;
+        if (!gSdlTrigHost.pickOne(tr(L"Operator"), std::move(items), c->op, flow_, at, picked) || picked.empty() || picked == c->op) return;
+        c->op = picked;
+        if (c->expr.empty() && picked != "++" && picked != "--") c->expr = "1";
+        commit(tr(L"Set the operator"));
+    }
+    // Run a function: the function (its parameters' values follow), and a parameter's value.
+    void pickFunction(const DynPath& p, draw::Point at) {
+        DynCall* c = callAt(p);
+        if (!c) return;
+        std::vector<ListPickItem> items;
+        for (const std::string& n : functionNames()) items.push_back({widen(n), L"", n});
+        if (items.empty()) return setMessage(tr(L"The program has no functions. Add one with Add a definition."));
+        std::string picked;
+        if (!gSdlTrigHost.pickOne(tr(L"Run a function"), std::move(items), c->name, flow_, at, picked) || picked.empty() || picked == c->name) return;
+        c->name = picked;
+        c->args.clear();
+        for (const DynParam& x : function(picked)->params) c->args.push_back(defaultValue(x.variable ? DynType::Number : x.type));
+        commit(tr(L"Set the function"));
+    }
+    void pickCallArg(const DynPath& p, int i, draw::Point at) {
+        DynCall* c = callAt(p);
+        const DynBlock* f = c ? function(c->name) : nullptr;
+        if (!f || i < 0 || i >= int(f->params.size())) return;
+        const DynParam x = f->params[size_t(i)];
+        while (int(c->args.size()) <= i) c->args.push_back(defaultValue(x.variable ? DynType::Number : x.type));
+        if (pickTyped(p, i, c->args[size_t(i)], x.variable ? DynType::Number : x.type, x.variable, widen(c->name), widen(x.name), at))
+            commit(tr(L"Set the value"));
+    }
+
+    // The trigger's players: a list with a check box for each (none: automatic); also the trigger's own repeat's players.
     void editPlayers(int top, draw::Point at) {
         DynBlock* b = trigger({top, 0, {}, -1});
         if (!b) return;
         std::vector<ListPickItem> choices;
+        for (const std::string& n : namesFor({top, 1, {0}, -1}, DynType::Player)) choices.push_back({widen(n), tr(L"Names"), n});
         for (const DynChoice& c : dynamicOwners()) choices.push_back({tr(widen(c.text)), L"", c.value});
         std::set<std::string> checked(b->players.begin(), b->players.end());
         if (!gSdlTrigHost.pickMany(tr(L"Players"), choices, checked, tr(L"Set"), flow_, at)) return;
@@ -718,6 +1074,17 @@ private:
         if (players == b->players) return;
         b->players = std::move(players);
         commit(tr(L"Set the players"));
+    }
+    // The trigger's own repeat: one trigger for each item (P in Player 1 to Player 8 first).
+    void addTriggerRepeat(int top) {
+        DynBlock* b = trigger({top, 0, {}, -1});
+        if (!b || b->each.repeat()) return;
+        const std::vector<DynName> names = dynamicNamesAt(prog_, top, 1, {});  // (before its own names)
+        b->each = dynamicNewRepeat();
+        b->each.index.clear();
+        for (int k = 2; std::any_of(names.begin(), names.end(), [&](const DynName& n) { return n.name == b->each.lists[0].name; }); ++k)
+            b->each.lists[0].name = "P" + std::to_string(k);
+        commit(tr(L"The trigger repeats for each item"));
     }
 
     // A repeat's list: its name, its items; the index's name.
@@ -730,7 +1097,7 @@ private:
         const std::string n = narrow(out);
         if (!dynamicNameOk(n)) return setMessage(tr(L"Could not set the name: use letters, digits and _, not a word of LangUMS"));
         if (n == l.name) return;
-        renameUses(*r, l.name, n);
+        renameUses(p, *r, l.name, n);
         l.name = n;
         commit(tr(L"Renamed the list"));
     }
@@ -742,39 +1109,26 @@ private:
         const std::string n = narrow(out);
         if (!n.empty() && !dynamicNameOk(n)) return setMessage(tr(L"Could not set the name: use letters, digits and _, not a word of LangUMS"));
         if (n == r->index) return;
-        if (!n.empty()) renameUses(*r, r->index, n);
+        if (!n.empty()) renameUses(p, *r, r->index, n);
         r->index = n;
         commit(tr(L"Renamed the index"));
     }
-    // A rename changes each use in the repeat's actions (items and names in expressions), also in the repeats inside it.
-    static void renameUses(DynCall& r, const std::string& from, const std::string& to) {
+    // A rename of a repeat's name changes each use in the repeat's actions (also in the containers inside it); the
+    // trigger's own repeat: in its conditions, actions and players.
+    void renameUses(const DynPath& p, DynCall& r, const std::string& from, const std::string& to) {
         if (from.empty()) return;
-        const auto word = [&](std::string& e) {
-            std::string out;
-            for (size_t i = 0; i < e.size();) {
-                if (std::isalpha(static_cast<unsigned char>(e[i])) || e[i] == '_') {
-                    size_t j = i;
-                    while (j < e.size() && (std::isalnum(static_cast<unsigned char>(e[j])) || e[j] == '_')) ++j;
-                    const std::string w = e.substr(i, j - i);
-                    out += w == from ? to : w;
-                    i = j;
-                } else {
-                    out += e[i++];
-                }
-            }
-            e = out;
-        };
-        for (DynCall& c : r.actions) {
-            if (c.repeat()) {
-                renameUses(c, from, to);
-                continue;
-            }
-            const DynDef* d = dynamicDef(c.id);
-            for (size_t i = 0; i < c.args.size(); ++i) {
-                if (c.args[i].var && c.args[i].v == from) c.args[i].v = to;
-                else if (!c.args[i].var && d && i < d->params.size() && d->params[i].type == DynType::Number) word(c.args[i].v);
-            }
+        DynBlock* b = trigger(p);
+        if (p.part == 3 && p.rows.empty() && b) {
+            DynProgram tmp;
+            tmp.blocks.push_back(*b);
+            dynamicRename(tmp, from, to, &prog_);
+            b->conditions = std::move(tmp.blocks[0].conditions);
+            b->actions = std::move(tmp.blocks[0].actions);
+            for (std::string& pl : b->players)
+                if (pl == from) pl = to;
+            return;
         }
+        renameIn(r.actions, from, to, prog_);
     }
     void editItems(const DynPath& p, draw::Point at) {
         DynCall* r = callAt(p);
@@ -821,7 +1175,7 @@ private:
         } else {
             std::vector<ListPickItem> choices;
             if (l.type == DynType::Player) {
-                for (const DynChoice& c : dynamicPlayers()) choices.push_back({widen(c.text), L"", c.value});
+                for (const DynChoice& c : dynamicPlayers()) choices.push_back({tr(widen(c.text)), L"", c.value});
             } else if (l.type == DynType::Unit) {
                 for (int u = 0; u < 228; ++u) choices.push_back({unitDisplayName(u), L"", std::to_string(u)});
             } else {
@@ -837,10 +1191,10 @@ private:
         l.items = std::move(items);
         commit(tr(L"Set the list"));
     }
+    // A list for the repeat at `p` (an action's place; part 3 with no rows: the trigger's own repeat).
     void addList(const DynPath& p, draw::Point at) {
-        DynBlock* b = trigger(p);
         DynCall* r = callAt(p);
-        if (!b || !r || !r->repeat()) return;
+        if (!block(p) || !r || !r->repeat()) return;
         std::vector<ListPickItem> kinds;
         for (DynType t : {DynType::Player, DynType::Location, DynType::Unit, DynType::Number, DynType::Text})
             kinds.push_back({tr(kindName(t)), L"", std::to_string(int(t))});
@@ -849,10 +1203,8 @@ private:
         DynList l;
         l.type = DynType(std::atoi(picked.c_str()));
         const char* base = l.type == DynType::Player ? "P" : l.type == DynType::Location ? "L" : l.type == DynType::Unit ? "U" : l.type == DynType::Number ? "X" : "T";
-        std::vector<int> inner = p.rows;
-        inner.push_back(0);
-        const auto names = dynamicNamesAt(*b, inner);  // (the repeats around it and its own)
-        const auto taken = [&](const std::string& n) { return std::any_of(names.begin(), names.end(), [&](const auto& o) { return o.first == n; }); };
+        const auto names = dynamicNamesAt(prog_, p.top, 3, p.rows);  // (the repeats around it and its own)
+        const auto taken = [&](const std::string& n) { return std::any_of(names.begin(), names.end(), [&](const DynName& o) { return o.name == n; }); };
         std::string name = base;
         for (int k = 2; taken(name); ++k) name = base + std::to_string(k);
         l.name = name;
@@ -861,8 +1213,66 @@ private:
         if (l.type == DynType::Player)
             for (size_t i = 0; i < count && i < 12; ++i) l.items.push_back("Player" + std::to_string(i + 1));
         r->lists.push_back(std::move(l));
-        entry_ = {p.top, 2, p.rows, -1};
+        entry_ = p.rows.empty() ? DynPath{} : DynPath{p.top, 2, p.rows, -1};
         commit(tr(L"Added a list"));
+    }
+
+    // A function's parameters: add one (its kind, then a name), rename one, its kind, delete one. Each Run a function of
+    // it gets the change.
+    void addParam(int top, draw::Point at) {
+        DynBlock* f = block({top, 0, {}, -1});
+        if (!f || f->kind != DynBlock::Kind::Function) return;
+        std::vector<ListPickItem> kinds;
+        for (int k = 0; k < 6; ++k) kinds.push_back({tr(paramKindName(paramKind(k))), L"", std::to_string(k)});
+        std::string picked;
+        if (!gSdlTrigHost.pickOne(tr(L"Add a parameter"), std::move(kinds), "", flow_, at, picked) || picked.empty()) return;
+        DynParam x = paramKind(std::atoi(picked.c_str()));
+        const char* base = x.variable ? "value" : x.type == DynType::Player ? "Who" : x.type == DynType::Location ? "Where" : x.type == DynType::Unit ? "What" : x.type == DynType::Number ? "Count" : "Message";
+        const std::vector<DynName> names = dynamicNamesAt(prog_, top, 2, {0});
+        x.name = base;
+        for (int n = 2; std::any_of(names.begin(), names.end(), [&](const DynName& o) { return o.name == x.name; }) || !dynamicNameOk(x.name); ++n)
+            x.name = base + std::to_string(n);
+        f->params.push_back(x);
+        const std::string name = f->name;
+        for (DynBlock& b : prog_.blocks)
+            forEachCall(b.actions, [&](DynCall& c) {
+                if (c.name == name) c.args.push_back(defaultValue(x.variable ? DynType::Number : x.type));
+            });
+        commit(tr(L"Added a parameter"));
+    }
+    void paramMenu(int top, int i, draw::Point at) {
+        const bool edit = canEdit();
+        std::vector<CtMenuItem> items = {{1, tr(L"Rename\x2026"), edit}, {2, tr(L"Kind\x2026"), edit}, {0, L"", true}, {3, std::wstring(tr(L"Delete")), edit}};
+        gSdlTrigHost.menu(flow_, at, items, [this, top, i, at](int id) {
+            DynBlock* f = block({top, 0, {}, -1});
+            if (!f || f->kind != DynBlock::Kind::Function || i >= int(f->params.size())) return;
+            if (id == 3) return removeEntry({top, 4, {}, i});
+            if (id == 1) {
+                std::wstring out;
+                if (!editFree(tr(L"Parameter name"), tr(L"Name"), widen(f->params[size_t(i)].name), out)) return;
+                const std::string n = narrow(out);
+                if (!dynamicNameOk(n)) return setMessage(tr(L"Could not set the name: use letters, digits and _, not a word of LangUMS"));
+                if (n == f->params[size_t(i)].name) return;
+                renameIn(f->actions, f->params[size_t(i)].name, n, prog_);
+                f->params[size_t(i)].name = n;
+                return commit(tr(L"Renamed the parameter"));
+            }
+            std::vector<ListPickItem> kinds;
+            for (int k = 0; k < 6; ++k) kinds.push_back({tr(paramKindName(paramKind(k))), L"", std::to_string(k)});
+            std::string picked;
+            if (!gSdlTrigHost.pickOne(tr(L"Kind"), std::move(kinds), "", flow_, at, picked) || picked.empty()) return;
+            DynParam& x = f->params[size_t(i)];
+            const DynParam before = x;
+            const DynParam kind = paramKind(std::atoi(picked.c_str()));
+            x.variable = kind.variable, x.type = kind.type;
+            if (x == before) return;
+            const std::string name = f->name;
+            for (DynBlock& b : prog_.blocks)
+                forEachCall(b.actions, [&](DynCall& c) {
+                    if (c.name == name && i < int(c.args.size())) c.args[size_t(i)] = defaultValue(x.variable ? DynType::Number : x.type);
+                });
+            commit(tr(L"Set the kind of the parameter"));
+        });
     }
 
     // The code block's text: into the map when the typing stops, or the field loses the keyboard (one undo step).
@@ -887,11 +1297,23 @@ private:
     // --- The list at the left ---------------------------------------------------------------------------------------
 
     std::wstring blockTitle(const DynBlock& b) const {
+        if (b.kind == DynBlock::Kind::Main) return tr(L"On map start");
         if (!b.name.empty()) return oneLine(b.name);
         if (b.kind == DynBlock::Kind::Code) return tr(L"LangUMS code");
         if (!b.comment.empty()) return oneLine(b.comment);
         if (b.conditions.empty()) return tr(L"No condition");
         return sentenceText(b.conditions[0]);
+    }
+    static UiIcon blockIcon(const DynBlock& b) {
+        switch (b.kind) {
+            case DynBlock::Kind::Code: return UiIcon::Code;
+            case DynBlock::Kind::Function: return UiIcon::Flow;
+            case DynBlock::Kind::Global:
+            case DynBlock::Kind::Constant: return UiIcon::Tag;
+            case DynBlock::Kind::Units: return UiIcon::Units;
+            case DynBlock::Kind::Main: return UiIcon::Log;
+            default: return UiIcon::Triggers;
+        }
     }
     // A condition's or action's sentence as plain text.
     std::wstring sentenceText(const DynCall& call) const {
@@ -915,26 +1337,40 @@ private:
     void refreshTree() {
         tree_.root().children.clear();
         stardraft::kit::TreeNode* selNode = nullptr;
-        for (size_t i = 0; i < prog_.blocks.size(); ++i) {
-            const DynBlock& b = prog_.blocks[i];
-            stardraft::kit::TreeNode& n = tree_.root().addChild(blockTitle(b), int(b.kind == DynBlock::Kind::Code ? UiIcon::Code : UiIcon::Triggers), i);
-            if (int(i) == sel_.top) selNode = &n;
+        static const wchar_t* names[3] = {L"Definitions", L"On map start", L"Triggers"};
+        const int main = mainTop();
+        for (int cat = 0; cat < 3; ++cat) {
+            const uintptr_t data = cat == kCatMain && main >= 0 ? uintptr_t(main) : kCatData + uintptr_t(cat);
+            stardraft::kit::TreeNode& cn = tree_.root().addChild(tr(names[cat]), int(UiIcon::Log), data);
+            cn.expanded = true;
+            cn.folder = cat != kCatMain;
+            if ((cat == kCatMain && main >= 0 && sel_.top == main) || (sel_.top < 0 && gCat == cat)) selNode = &cn;
+            for (size_t i = 0; i < prog_.blocks.size(); ++i) {
+                const DynBlock& b = prog_.blocks[i];
+                if (categoryOf(b) != cat || int(i) == main) continue;
+                stardraft::kit::TreeNode& n = cn.addChild(blockTitle(b), int(blockIcon(b)), i);
+                if (int(i) == sel_.top) selNode = &n;
+            }
         }
         tree_.refresh();
         tree_.selectNode(selNode);
         tree_.invalidate();
     }
-    void treeSelected(int top) {
-        if (top == sel_.top) return;
+    void treeSelected(uintptr_t data) {
+        const bool cat = data >= kCatData;
+        if (cat ? (sel_.top < 0 && gCat == int(data - kCatData)) : int(data) == sel_.top) return;
         commitCode();
-        sel_ = {top, 0, {}, -1}, entry_ = {}, codeAt_ = {};
+        if (cat) sel_ = {}, gCat = int(data - kCatData);
+        else sel_ = {int(data), 0, {}, -1}, gCat = -1;
+        entry_ = {}, codeAt_ = {};
         flowScrollTop_ = true;
         place();
         flow_.invalidate();
     }
     void treeMenu(int top, draw::Point at) {
-        std::vector<CtMenuItem> items = {{1, tr(L"Rename\x2026") + std::wstring(L"\tF2"), canEdit()}, {2, tr(L"Duplicate"), canEdit()}, {0, L"", true},
-                                         {3, std::wstring(tr(L"Delete")) + L"\tDel", canEdit()}};
+        const bool main = block({top, 0, {}, -1}) && prog_.blocks[size_t(top)].kind == DynBlock::Kind::Main;
+        std::vector<CtMenuItem> items = {{1, tr(L"Rename\x2026") + std::wstring(L"\tF2"), canEdit() && !main}, {2, tr(L"Duplicate"), canEdit() && !main},
+                                         {0, L"", true}, {3, std::wstring(tr(L"Delete")) + L"\tDel", canEdit()}};
         gSdlTrigHost.menu(tree_, at, items, [this, top](int id) {
             if (id == 1) renameBlock(top);
             if (id == 2) duplicateBlock(top);
@@ -995,25 +1431,25 @@ private:
                 reload();
                 setMessage(tr(L"The next save builds the dynamic triggers"));
             }, tr(L"A save builds the blocks again and replaces the LangUMS text"));
-            if (!second.empty()) {  // (the other program's text as a code block: nothing is lost)
+            if (!second.empty()) {  // (the other program's text as blocks: nothing is lost)
                 const int w2 = c.measure(second) + scale(24);
                 const draw::Rect b2{b.right + scale(8), b.top, b.right + scale(8) + w2, b.bottom};
                 c.roundBox(b2, hot(b2) ? kCtlHot : kCtl, kBorder, float(scale(stardraft::kit::kRadius)));
                 c.text(b2, second, kText, draw::kMiddle | draw::kCenter);
-                addHit(hits_, b2, [this](draw::Point) {  // the other program's text becomes the program: one code block in place of the blocks
+                addHit(hits_, b2, [this](draw::Point) {  // the other program's text becomes the program: its parts as blocks in place of the blocks
                     const ArchiveFile* f = gState.ed->archiveFile(kDynamicTriggersSourceFile);
                     if (!f) return;
                     const std::string text(f->data.begin(), f->data.end());
                     if (!gState.ed->dynamicBuildAgain()) return setMessage(tr(L"Could not use the text: the map changed"));
-                    DynProgram p;
-                    p.blocks.push_back(dynamicCodeBlock(text));
-                    p.blocks.back().name = narrow(tr(L"LangUMS code"));
+                    DynProgram p = dynamicImport(text, gState.ed->chk());
+                    for (DynBlock& b : p.blocks)
+                        if (b.kind == DynBlock::Kind::Code && b.name.empty()) b.name = narrow(tr(L"LangUMS code"));
                     gState.ed->setDynamicProgram(p);
-                    sel_ = {0, 0, {}, -1}, entry_ = {};
+                    sel_ = p.blocks.empty() ? DynPath{} : DynPath{0, 0, {}, -1}, entry_ = {}, gCat = -1;
                     updateTitle();
                     reload();
-                    setMessage(tr(L"The LangUMS text is the code block now"));
-                }, tr(L"Replace the blocks with the other program's text as one code block"));
+                    setMessage(tr(L"The LangUMS text is the blocks now"));
+                }, tr(L"Replace the blocks with the other program's text"));
             }
         }
         return box.bottom + scale(10);
@@ -1091,6 +1527,79 @@ private:
 
     // --- The flow: the selected block ---------------------------------------------------------------------------------
 
+    // A label and a chip in a row (a definition's value): the chip's rectangle.
+    draw::Rect labelChip(draw::Canvas& c, int x0, int w, int& y, const std::wstring& label, const std::wstring& value, bool bad, bool edit,
+                         std::function<void(draw::Point)> run, const std::wstring& tip) {
+        const int lw = std::max(scale(120), c.measure(label) + scale(12));
+        c.text({x0, y, x0 + lw, y + scale(26)}, label, kDim, draw::kMiddle);
+        const int cw = std::min(c.measure(value) + scale(10), w - lw);
+        const draw::Rect chip{x0 + lw, y + scale(2), x0 + lw + cw, y + scale(24)};
+        kitpaint::drawChipFace(c, chip, flowHot(chip) && edit, false, bad);
+        c.text({chip.left + scale(5), chip.top, chip.right - scale(5), chip.bottom}, value, bad ? kBad : kAccent, draw::kMiddle | draw::kEllipsis);
+        if (edit) addHit(flowHits_, chip, [run, chip](draw::Point) { run({chip.left, chip.bottom}); }, tip);
+        y += scale(32);
+        return chip;
+    }
+    // A check box with its label in a row.
+    void labelCheck(draw::Canvas& c, int x0, int& y, const std::wstring& label, bool on, bool edit, std::function<void()> run) {
+        const draw::Rect box{x0, y + scale(5), x0 + scale(16), y + scale(21)};
+        const draw::Rect r{x0, y, x0 + scale(24) + c.measure(label), y + scale(26)};
+        kitpaint::drawCheckMark(c, box, on, flowHot(r) && edit, edit);
+        c.text({x0 + scale(24), y, r.right, r.bottom}, label, kText, draw::kMiddle);
+        if (edit) addHit(flowHits_, r, [run](draw::Point) { run(); });
+        y += scale(30);
+    }
+    // The block's own issues (on the block, not on a part of it), one line each.
+    void blockIssues(draw::Canvas& c, int x0, int w, int& y) {
+        for (const DynIssue& i : issues_) {
+            if (!(i.path == sel_.block())) continue;
+            const draw::Color col = i.error ? kBad : kWarn;
+            c.icon({x0, y + scale(2), x0 + scale(16), y + scale(18)}, int(i.error ? UiIcon::Error : UiIcon::Warning), col, scale(16));
+            c.text({x0 + scale(24), y, x0 + w, y + scale(20)}, widen(i.message), col, draw::kMiddle | draw::kEllipsis);
+            addHit(flowHits_, {x0, y, x0 + w, y + scale(20)}, nullptr, widen(i.message));
+            y += scale(22);
+        }
+    }
+    // The comment line under the title (any block but a code block).
+    void commentLine(draw::Canvas& c, const DynBlock& b, int top, int x0, int w, int& y, bool edit) {
+        y -= scale(8);
+        const std::wstring shown = b.comment.empty() ? std::wstring(tr(L"Add a comment")) : oneLine(b.comment);
+        const int tw = std::min(c.measure(shown), w - scale(30));
+        const draw::Rect r{x0, y, x0 + tw, y + scale(24)};
+        const bool over = flowHot(r);
+        c.text(r, shown, over && edit ? kAccent : b.comment.empty() ? kFaint : kDim, draw::kMiddle | draw::kEllipsis);
+        kitpaint::drawGlyph(c, {r.right + scale(6), y, r.right + scale(22), y + scale(24)}, UiIcon::Edit, over && edit ? kAccent : kFaint);
+        if (edit)
+            addHit(flowHits_, {r.left, r.top, r.right + scale(22), r.bottom}, [this, top](draw::Point) {
+                DynBlock* t = block({top, 0, {}, -1});
+                if (!t) return;
+                std::string text = t->comment;
+                if (!gSdlTrigHost.editText(tr(L"Comment"), tr(L"Comment"), text) || text == t->comment) return;
+                std::erase(text, '\r');
+                t->comment = text;
+                commit(tr(L"Set the comment"));
+            }, tr(L"The comment (// lines in the LangUMS text)"));
+        y += scale(32);
+    }
+    // The sections of a block's lists: a trigger's Conditions and Actions; On map start's and a function's Actions.
+    void paintSections(draw::Canvas& c, DynBlock& b, int x0, int w, int& y, bool edit) {
+        for (int sec = b.kind == DynBlock::Kind::Trigger ? 0 : 1; sec < 2; ++sec) {
+            bool& folded = sec == 0 ? gFoldConds : gFoldActs;
+            const draw::Rect hr{x0, y, x0 + w, y + scale(28)};
+            kitpaint::drawGlyph(c, {hr.left, hr.top, hr.left + scale(16), hr.bottom}, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
+            c.text({hr.left + scale(20), hr.top, hr.right, hr.bottom}, sec == 0 ? tr(L"Conditions") : tr(L"Actions"), kText, draw::kMiddle);
+            c.fill({x0, hr.bottom, x0 + w, hr.bottom + 1}, kBorder);
+            addHit(flowHits_, {hr.left, hr.top, hr.left + scale(20) + c.measure(sec == 0 ? tr(L"Conditions") : tr(L"Actions")), hr.bottom},
+                   [this, &folded](draw::Point) {
+                       folded = !folded;
+                       flow_.invalidate();
+                   }, folded ? tr(L"Show") : tr(L"Fold"));
+            y += scale(36);
+            if (!folded) y = paintList(c, &b, sec == 0 ? 1 : 2, {}, x0, w, y, edit);
+            y += scale(14);
+        }
+    }
+
     void paintFlow(draw::Canvas& c) {
         flowHits_.clear(), slots_.clear();
         c.fill({0, 0, flow_.width(), flow_.height()}, kBg);
@@ -1103,15 +1612,17 @@ private:
             kitpaint::drawGlyph(c, t, UiIcon::Code, gShowCode ? kAccent : flowHot(t) ? kText : kDim);
             addHit(flowHits_, t, [this](draw::Point) { toggleCode(); }, gShowCode ? tr(L"Hide the LangUMS text") : tr(L"Show the LangUMS text"));
         }
+        const bool edit = canEdit();
         DynBlock* b = block(sel_);
         if (!b) {
             code_.setVisible(false);
+            if (gCat >= 0) paintCategory(c, x0, w, y, edit);
             setFlowHeight(y);
             return;
         }
         const int top = sel_.top;
-        const bool edit = canEdit();
-        title(c, blockTitle(*b), x0, w - scale(40), y, edit ? std::function<void()>([this, top] { renameBlock(top); }) : nullptr);
+        title(c, blockTitle(*b), x0, w - scale(40), y,
+              edit && b->kind != DynBlock::Kind::Main ? std::function<void()>([this, top] { renameBlock(top); }) : nullptr);
         if (b->kind == DynBlock::Kind::Code) {
             std::wstring message;
             if (const int level = issueAt(sel_, true, &message)) {
@@ -1132,89 +1643,232 @@ private:
             return;
         }
         code_.setVisible(false);
-        // The comment.
-        {
-            y -= scale(8);
-            const std::wstring shown = b->comment.empty() ? std::wstring(tr(L"Add a comment")) : oneLine(b->comment);
-            const int tw = std::min(c.measure(shown), w - scale(30));
-            const draw::Rect r{x0, y, x0 + tw, y + scale(24)};
-            const bool over = flowHot(r);
-            c.text(r, shown, over && edit ? kAccent : b->comment.empty() ? kFaint : kDim, draw::kMiddle | draw::kEllipsis);
-            kitpaint::drawGlyph(c, {r.right + scale(6), y, r.right + scale(22), y + scale(24)}, UiIcon::Edit, over && edit ? kAccent : kFaint);
-            if (edit)
-                addHit(flowHits_, {r.left, r.top, r.right + scale(22), r.bottom}, [this, top](draw::Point) {
-                    DynBlock* t = trigger({top, 0, {}, -1});
-                    if (!t) return;
-                    std::string text = t->comment;
-                    if (!gSdlTrigHost.editText(tr(L"Comment"), tr(L"Comment"), text) || text == t->comment) return;
-                    std::erase(text, '\r');
-                    t->comment = text;
-                    commit(tr(L"Set the comment"));
-                }, tr(L"The trigger's comment (a // line in the LangUMS text)"));
-            y += scale(32);
+        commentLine(c, *b, top, x0, w, y, edit);
+        switch (b->kind) {
+            case DynBlock::Kind::Trigger: paintTriggerHead(c, *b, top, x0, w, y, edit); break;
+            case DynBlock::Kind::Function: paintParams(c, *b, top, x0, w, y, edit); break;
+            case DynBlock::Kind::Global: {
+                if (b->size <= 1)
+                    labelChip(c, x0, w, y, tr(L"Default value"), widen(b->value), issueAt(sel_, false) == 2, edit,
+                              [this, top](draw::Point) { editDefValue(top); }, tr(L"A number, true, false or a constant"));
+                labelChip(c, x0, w, y, tr(L"Size"), b->size <= 1 ? tr(L"One value") : std::to_wstring(b->size), false, edit,
+                          [this, top](draw::Point) { editSize(top); }, tr(L"An array: the count of its values (its index from 0)"));
+                break;
+            }
+            case DynBlock::Kind::Constant:
+                labelChip(c, x0, w, y, tr(L"Value"), widen(b->value), issueAt(sel_, false) == 2, edit, [this, top](draw::Point) { editDefValue(top); },
+                          tr(L"The text that replaces the name in the program"));
+                break;
+            case DynBlock::Kind::Units: {
+                for (const DynUnitProp& up : dynamicUnitProps()) {
+                    const auto it = std::find_if(b->props.begin(), b->props.end(), [&](const auto& kv) { return kv.first == up.name; });
+                    const std::string name = up.name;
+                    if (up.flag) {
+                        labelCheck(c, x0, y, tr(widen(up.title)), it != b->props.end() && it->second == "true", edit, [this, top, name] { toggleProp(top, name); });
+                    } else {
+                        labelChip(c, x0, w, y, tr(widen(up.title)), it == b->props.end() ? tr(L"Default") : widen(it->second), false, edit,
+                                  [this, top, name](draw::Point) { editProp(top, name); }, {});
+                    }
+                }
+                break;
+            }
+            default: break;
         }
-        // The players and Run again.
-        {
-            std::wstring players;
-            for (const std::string& p : b->players) players += (players.empty() ? L"" : L", ") + tr(widen(dynamicChoiceText(DynType::Player, p)));
-            const std::wstring label = tr(L"Players");
-            const int lw = c.measure(label);
-            c.text({x0, y, x0 + lw, y + scale(26)}, label, kDim, draw::kMiddle);
-            const std::wstring shown = players.empty() ? std::wstring(tr(L"Automatic")) : players;
-            const int cw = std::min(c.measure(shown) + scale(10), w / 2);
-            const draw::Rect chip{x0 + lw + scale(8), y + scale(2), x0 + lw + scale(8) + cw, y + scale(24)};
-            kitpaint::drawChipFace(c, chip, flowHot(chip) && edit);
-            c.text({chip.left + scale(5), chip.top, chip.right - scale(5), chip.bottom}, shown, players.empty() ? kDim : kAccent, draw::kMiddle | draw::kEllipsis);
-            if (edit)
-                addHit(flowHits_, chip, [this, top, chip](draw::Point) { editPlayers(top, {chip.left, chip.bottom}); },
-                       tr(L"The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8."));
-            // Run again: a check box.
-            const int rx = chip.right + scale(24);
-            const draw::Rect box{rx, y + scale(5), rx + scale(16), y + scale(21)};
-            const std::wstring again = tr(L"Run again");
-            const draw::Rect r{rx, y, rx + scale(24) + c.measure(again), y + scale(26)};
-            kitpaint::drawCheckMark(c, box, b->preserve, flowHot(r) && edit, edit);
-            c.text({rx + scale(24), y, r.right, r.bottom}, again, kText, draw::kMiddle);
-            if (edit)
-                addHit(flowHits_, r, [this, top](draw::Point) {
-                    DynBlock* t = trigger({top, 0, {}, -1});
-                    if (!t) return;
-                    t->preserve = !t->preserve;
-                    commit(t->preserve ? tr(L"The trigger runs again") : tr(L"The trigger runs once"));
-                }, b->preserve ? tr(L"The trigger runs each time its conditions are true (Preserve trigger)") : tr(L"The trigger runs once, as a classic trigger"));
-            y += scale(34);
-        }
-        // The trigger's own issues: the program runner and why, a missing condition.
-        for (const DynIssue& i : issues_) {
-            if (!(i.path == sel_.block())) continue;
-            const draw::Color col = i.error ? kBad : kWarn;
-            c.icon({x0, y + scale(2), x0 + scale(16), y + scale(18)}, int(i.error ? UiIcon::Error : UiIcon::Warning), col, scale(16));
-            c.text({x0 + scale(24), y, x0 + w, y + scale(20)}, widen(i.message), col, draw::kMiddle | draw::kEllipsis);
-            addHit(flowHits_, {x0, y, x0 + w, y + scale(20)}, nullptr, widen(i.message));
-            y += scale(22);
-        }
+        blockIssues(c, x0, w, y);
         y += scale(6);
-        for (int sec = 0; sec < 2; ++sec) {
-            bool& folded = sec == 0 ? gFoldConds : gFoldActs;
-            const draw::Rect hr{x0, y, x0 + w, y + scale(28)};
-            kitpaint::drawGlyph(c, {hr.left, hr.top, hr.left + scale(16), hr.bottom}, folded ? UiIcon::ChevronRight : UiIcon::ChevronDown, kDim, 9);
-            c.text({hr.left + scale(20), hr.top, hr.right, hr.bottom}, sec == 0 ? tr(L"Conditions") : tr(L"Actions"), kText, draw::kMiddle);
-            c.fill({x0, hr.bottom, x0 + w, hr.bottom + 1}, kBorder);
-            addHit(flowHits_, {hr.left, hr.top, hr.left + scale(20) + c.measure(sec == 0 ? tr(L"Conditions") : tr(L"Actions")), hr.bottom},
-                   [this, &folded](draw::Point) {
-                       folded = !folded;
-                       flow_.invalidate();
-                   }, folded ? tr(L"Show") : tr(L"Fold"));
-            y += scale(36);
-            if (!folded) y = paintList(c, *b, sec == 0 ? 1 : 2, {}, x0, w, y, edit);
-            y += scale(14);
-        }
+        if (b->kind == DynBlock::Kind::Trigger || b->kind == DynBlock::Kind::Main || b->kind == DynBlock::Kind::Function) paintSections(c, *b, x0, w, y, edit);
         // A drag: the line where the block goes.
         if (dragging_ && dropSlot_ >= 0 && dropSlot_ < int(slots_.size())) {
             const Slot& s = slots_[size_t(dropSlot_)];
             kitpaint::drawDropLine(c, s.x0, s.x1, s.y);
         }
         setFlowHeight(y);
+    }
+    // A category with no block selected: its title, then its add buttons; On map start with no block: its actions (the
+    // first one makes it).
+    void paintCategory(draw::Canvas& c, int x0, int w, int& y, bool edit) {
+        static const wchar_t* names[3] = {L"Definitions", L"On map start", L"Triggers"};
+        title(c, tr(names[gCat]), x0, w - scale(40), y, nullptr);
+        if (gCat == kCatMain) {
+            y = paintList(c, nullptr, 2, {}, x0, w, y + scale(4), edit);
+            return;
+        }
+        if (!edit) return;
+        std::vector<std::pair<std::wstring, std::function<void()>>> buttons;
+        if (gCat == kCatDefs) {
+            buttons = {{tr(L"New function"), [this] { addDefinition(1); }},
+                       {tr(L"New global variable"), [this] { addDefinition(2); }},
+                       {tr(L"New constant"), [this] { addDefinition(3); }},
+                       {tr(L"New unit properties"), [this] { addDefinition(4); }}};
+        } else {
+            buttons = {{tr(L"New trigger"), [this] { addTrigger(); }}, {tr(L"New LangUMS code"), [this] { addCode({}, {}); }}};
+        }
+        int x = x0;
+        for (size_t k = 0; k < buttons.size(); ++k) {
+            const std::wstring& label = buttons[k].first;
+            const draw::Rect br{x, y, x + kitpaint::buttonWidth(c, label), y + scale(stardraft::kit::kButtonH)};
+            kitpaint::drawButtonFace(c, br, label, k == 0 ? kitpaint::Tone::Primary : kitpaint::Tone::Normal,
+                                     flowHot(br) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            const auto run = buttons[k].second;
+            addHit(flowHits_, br, [run](draw::Point) { run(); });
+            x = br.right + scale(8);
+        }
+        y += scale(stardraft::kit::kButtonH) + scale(12);
+    }
+    // A trigger's players, Run again and its own repeat (Repeat for each: one trigger for each item).
+    void paintTriggerHead(draw::Canvas& c, DynBlock& b, int top, int x0, int w, int& y, bool edit) {
+        std::wstring players;
+        for (const std::string& p : b.players) players += (players.empty() ? L"" : L", ") + tr(widen(dynamicChoiceText(DynType::Player, p)));
+        const std::wstring label = tr(L"Players");
+        const int lw = c.measure(label);
+        c.text({x0, y, x0 + lw, y + scale(26)}, label, kDim, draw::kMiddle);
+        const std::wstring shown = players.empty() ? std::wstring(tr(L"Automatic")) : players;
+        const int cw = std::min(c.measure(shown) + scale(10), w / 2);
+        const draw::Rect chip{x0 + lw + scale(8), y + scale(2), x0 + lw + scale(8) + cw, y + scale(24)};
+        kitpaint::drawChipFace(c, chip, flowHot(chip) && edit);
+        c.text({chip.left + scale(5), chip.top, chip.right - scale(5), chip.bottom}, shown, players.empty() ? kDim : kAccent, draw::kMiddle | draw::kEllipsis);
+        if (edit)
+            addHit(flowHits_, chip, [this, top, chip](draw::Point) { editPlayers(top, {chip.left, chip.bottom}); },
+                   tr(L"The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8."));
+        // Run again: a check box.
+        const int rx = chip.right + scale(24);
+        const draw::Rect box{rx, y + scale(5), rx + scale(16), y + scale(21)};
+        const std::wstring again = tr(L"Run again");
+        const draw::Rect r{rx, y, rx + scale(24) + c.measure(again), y + scale(26)};
+        kitpaint::drawCheckMark(c, box, b.preserve, flowHot(r) && edit, edit);
+        c.text({rx + scale(24), y, r.right, r.bottom}, again, kText, draw::kMiddle);
+        if (edit)
+            addHit(flowHits_, r, [this, top](draw::Point) {
+                DynBlock* t = trigger({top, 0, {}, -1});
+                if (!t) return;
+                t->preserve = !t->preserve;
+                commit(t->preserve ? tr(L"The trigger runs again") : tr(L"The trigger runs once"));
+            }, b.preserve ? tr(L"The trigger runs each time its conditions are true (Preserve trigger)") : tr(L"The trigger runs once, as a classic trigger"));
+        // Its own repeat: a command while it has none.
+        if (!b.each.repeat() && edit) {
+            const std::wstring each = tr(L"Repeat for each");
+            const int ex = r.right + scale(24);
+            const draw::Rect er{ex, y, ex + scale(22) + c.measure(each), y + scale(26)};
+            const bool over = flowHot(er);
+            kitpaint::drawGlyph(c, {er.left, y + scale(5), er.left + scale(16), y + scale(21)}, UiIcon::Loop, over ? kAccent : kDim);
+            c.text({er.left + scale(22), y, er.right, er.bottom}, each, over ? kAccent : kDim, draw::kMiddle);
+            addHit(flowHits_, er, [this, top](draw::Point) { addTriggerRepeat(top); },
+                   tr(L"One trigger for each item of a list: its conditions and actions can use the item"));
+        }
+        y += scale(34);
+        if (b.each.repeat()) {  // the trigger's repeat as a row: its lists and index, Add a list and Delete
+            const DynPath ep{top, 3, {}, -1};
+            std::vector<Token> ts = tokens(ep, b.each, edit);
+            const int right = x0 + w - scale(28) * 2 - scale(8);
+            const int hgt = sentence(c, ts, x0 + scale(22), y, right, false);
+            const draw::Rect row{x0, y - scale(2), x0 + w, y + hgt + scale(2)};
+            kitpaint::drawGlyph(c, {x0, y + scale(3), x0 + scale(16), y + scale(19)}, UiIcon::Loop, trigContainerLine());
+            sentence(c, ts, x0 + scale(22), y, right, true);
+            if (edit) {
+                const draw::Rect line{row.left, y - scale(2), row.right, y + scale(24)};
+                const draw::Rect br = kitpaint::rowActionRect(line, 0, 2);
+                kitpaint::drawIconFace(c, br, UiIcon::Add, kitpaint::Tone::Normal, false, flowHot(br));
+                addHit(flowHits_, br, [this, ep, br](draw::Point) { addList(ep, {br.left, br.bottom}); }, tr(L"Add a list"));
+                const draw::Rect xr = kitpaint::rowActionRect(line, 1, 2);
+                kitpaint::drawIconFace(c, xr, UiIcon::Delete, kitpaint::Tone::Danger, false, flowHot(xr));
+                addHit(flowHits_, xr, [this, top](draw::Point) {
+                    DynBlock* t = trigger({top, 0, {}, -1});
+                    if (!t) return;
+                    t->each = {};
+                    commit(tr(L"The trigger does not repeat"));
+                }, tr(L"Delete the repeat"));
+            }
+            y += hgt + scale(12);
+        }
+    }
+    // A function's parameters: a chip for each (its menu: rename, kind, delete) and Add a parameter.
+    void paintParams(draw::Canvas& c, DynBlock& b, int top, int x0, int w, int& y, bool edit) {
+        const std::wstring label = tr(L"Parameters");
+        const int lw = c.measure(label);
+        c.text({x0, y, x0 + lw, y + scale(26)}, label, kDim, draw::kMiddle);
+        int x = x0 + lw + scale(8);
+        for (size_t i = 0; i < b.params.size(); ++i) {
+            const DynParam& p = b.params[i];
+            const std::wstring t = widen(p.name) + L": " + tr(paramKindName(p));
+            const int cw = c.measure(t) + scale(10);
+            if (x + cw > x0 + w && x > x0 + lw + scale(8)) x = x0 + lw + scale(8), y += scale(28);
+            const draw::Rect chip{x, y + scale(2), x + cw, y + scale(24)};
+            const bool bad = issueAt({top, 4, {}, int(i)}, false) == 2;
+            kitpaint::drawChipFace(c, chip, flowHot(chip) && edit, false, bad);
+            c.text({chip.left + scale(5), chip.top, chip.right - scale(5), chip.bottom}, t, bad ? kBad : kAccent, draw::kMiddle | draw::kEllipsis);
+            std::wstring tip;
+            issueAt({top, 4, {}, int(i)}, false, &tip);
+            const int pi = int(i);
+            if (edit) {
+                addHit(flowHits_, chip, [this, top, pi, chip](draw::Point) { paramMenu(top, pi, {chip.left, chip.bottom}); },
+                       tip.empty() ? (p.variable ? tr(L"A value of the game: the function can change it") : tr(L"Known when the map is built")) : tip,
+                       [this, top, pi](draw::Point at) { paramMenu(top, pi, at); });
+            }
+            x = chip.right + scale(4);
+        }
+        if (b.params.empty()) {
+            c.text({x, y, x0 + w, y + scale(26)}, tr(L"None"), kFaint, draw::kMiddle);
+            x += c.measure(tr(L"None")) + scale(8);
+        }
+        if (edit) {
+            const draw::Rect br{x, y + scale(1), x + scale(26), y + scale(25)};
+            kitpaint::drawIconFace(c, br, UiIcon::Add, kitpaint::Tone::Normal, false, flowHot(br));
+            addHit(flowHits_, br, [this, top, br](draw::Point) { addParam(top, {br.left, br.bottom}); }, tr(L"Add a parameter"));
+        }
+        y += scale(34);
+    }
+    void editDefValue(int top) {
+        DynBlock* b = block({top, 0, {}, -1});
+        if (!b) return;
+        std::wstring out;
+        if (!editFree(b->kind == DynBlock::Kind::Global ? tr(L"Default value") : tr(L"Value"), tr(L"Value"), widen(b->value), out)) return;
+        std::string v = narrow(out);
+        std::replace(v.begin(), v.end(), '\n', ' ');
+        std::erase(v, '\r');
+        if (v == b->value) return;
+        b->value = v;
+        commit(tr(L"Set the value"));
+    }
+    void editSize(int top) {
+        DynBlock* b = block({top, 0, {}, -1});
+        if (!b) return;
+        std::wstring out;
+        if (!editFree(tr(L"Size"), tr(L"Count of values (1: one value)"), std::to_wstring(b->size), out)) return;
+        const std::string s = narrow(out);
+        if (s.empty() || s.size() > 4 || !std::all_of(s.begin(), s.end(), [](char ch) { return ch >= '0' && ch <= '9'; }) || std::atoi(s.c_str()) < 1)
+            return setMessage(tr(L"Could not set the size: a number from 1 to 1024"));
+        const int n = std::atoi(s.c_str());
+        if (n == b->size) return;
+        b->size = n;
+        commit(tr(L"Set the size"));
+    }
+    void editProp(int top, const std::string& name) {
+        DynBlock* b = block({top, 0, {}, -1});
+        if (!b) return;
+        const auto it = std::find_if(b->props.begin(), b->props.end(), [&](const auto& kv) { return kv.first == name; });
+        std::wstring out;
+        if (!editFree(widen(name), tr(L"Value (empty: default)"), it == b->props.end() ? std::wstring() : widen(it->second), out)) return;
+        const std::string v = narrow(out);
+        if (!v.empty() && (v.size() > 9 || !std::all_of(v.begin(), v.end(), [](char ch) { return ch >= '0' && ch <= '9'; })))
+            return setMessage(tr(L"Could not set the value: a whole number"));
+        if (v.empty()) {
+            if (it == b->props.end()) return;
+            b->props.erase(it);
+        } else if (it == b->props.end()) {
+            b->props.push_back({name, v});
+        } else {
+            if (it->second == v) return;
+            it->second = v;
+        }
+        commit(tr(L"Set the value"));
+    }
+    void toggleProp(int top, const std::string& name) {
+        DynBlock* b = block({top, 0, {}, -1});
+        if (!b) return;
+        const auto it = std::find_if(b->props.begin(), b->props.end(), [&](const auto& kv) { return kv.first == name; });
+        if (it != b->props.end()) b->props.erase(it);
+        else b->props.push_back({name, "true"});
+        commit(tr(L"Set the value"));
     }
     void setFlowHeight(int y) {
         if (flowScrollTop_) {
@@ -1267,6 +1921,12 @@ private:
             t.text = std::move(text), t.chip = true, t.bad = bad, t.run = edit ? std::move(run) : nullptr, t.tip = std::move(tip), t.menu = edit ? std::move(menu) : nullptr;
             out.push_back(std::move(t));
         };
+        const auto at = [this, p](void (DynamicView::*f)(const DynPath&, draw::Point)) {
+            return [this, p, f](draw::Point pt) {
+                entry_ = p;
+                (this->*f)(p, pt);
+            };
+        };
         if (call.repeat()) {
             words(tr(L"Repeat for each") + std::wstring(L" "), false);
             for (size_t i = 0; i < call.lists.size(); ++i) {
@@ -1275,7 +1935,7 @@ private:
                 if (i) words(L", ", false);
                 std::wstring m;
                 const bool badName = issueAt(lp, false, &m) == 2 && !dynamicNameOk(l.name);
-                const auto listMenu = [this, lp](draw::Point at) { entryMenu(lp, at); };
+                const auto listMenu = [this, lp](draw::Point pt) { entryMenu(lp, pt); };
                 chip(widen(l.name), badName, [this, lp](draw::Point) { editListName(lp); }, tr(L"The item's name"), listMenu);
                 words(L" " + std::wstring(tr(L"in")) + L" ", false);
                 std::wstring items;
@@ -1284,7 +1944,7 @@ private:
                 if (items.empty()) items = tr(L"None");
                 if (items.size() > 40) items = items.substr(0, 39) + L"\x2026";
                 const size_t n = dynamicListValues(l).size();
-                chip(items, issueAt(lp, false) == 2, [this, lp](draw::Point at) { editItems(lp, at); },
+                chip(items, issueAt(lp, false) == 2, [this, lp](draw::Point pt) { editItems(lp, pt); },
                      std::wstring(tr(kindName(l.type))) + L" (" + std::to_wstring(n) + L")", listMenu);
             }
             words(L", " + std::wstring(tr(L"index")) + L" ", false);
@@ -1292,6 +1952,56 @@ private:
                  tr(L"The index's name: 1 for the first item, 2 for the next"));
             if (!call.index.empty() && !call.lists.empty())
                 words(L" (1 " + std::wstring(tr(L"to")) + L" " + std::to_wstring(dynamicListValues(call.lists[0]).size()) + L")", false);
+            return out;
+        }
+        std::wstring message;
+        const bool bad = issueAt(p, false, &message) == 2;
+        if (call.id == kDynIfId || call.id == kDynWhileId) {
+            words(call.id == kDynIfId ? tr(L"If") + std::wstring(L" ") : tr(L"While") + std::wstring(L" "), false);
+            chip(call.expr.empty() ? tr(L"None") : widen(call.expr), bad, at(&DynamicView::editExpr), message.empty() ? tr(L"The condition") : message);
+            return out;
+        }
+        if (call.id == kDynVarId) {
+            words(tr(L"New variable") + std::wstring(L" "), false);
+            chip(widen(call.name), bad && !dynamicNameOk(call.name), [this, p](draw::Point) { editVarName(p); }, tr(L"The variable's name"));
+            words(L" = ", false);
+            chip(call.expr.empty() ? L"0" : widen(call.expr), bad, at(&DynamicView::editExpr), message.empty() ? tr(L"Its value at the start") : message);
+            return out;
+        }
+        if (call.id == kDynSetId) {
+            words(tr(L"Set") + std::wstring(L" "), false);
+            chip(call.name.empty() ? tr(L"None") : widen(call.name), bad, at(&DynamicView::pickSetTarget), message.empty() ? tr(L"The variable") : message);
+            words(L" ", false);
+            chip(setOpText(call.op), false, at(&DynamicView::pickSetOp), tr(L"The operator"));
+            if (call.op != "++" && call.op != "--") {
+                words(L" ", false);
+                chip(call.expr.empty() ? tr(L"None") : widen(call.expr), bad, at(&DynamicView::editExpr), tr(L"The value"));
+            }
+            return out;
+        }
+        if (call.id == kDynReturnId) {
+            words(tr(L"Return") + std::wstring(L" "), false);
+            chip(call.expr.empty() ? tr(L"No value") : widen(call.expr), bad, at(&DynamicView::editExpr),
+                 message.empty() ? tr(L"The value that the function gives (none: no value)") : message);
+            return out;
+        }
+        if (call.id == kDynCallId) {
+            words(tr(L"Run") + std::wstring(L" "), false);
+            const DynBlock* f = function(call.name);
+            chip(call.name.empty() ? tr(L"None") : widen(call.name), bad && !f, at(&DynamicView::pickFunction), message.empty() ? tr(L"The function") : message);
+            if (f)
+                for (size_t i = 0; i < f->params.size(); ++i) {
+                    const DynParam& x = f->params[i];
+                    words(L"  " + widen(x.name) + L" ", false);
+                    const DynValue v = i < call.args.size() ? call.args[i] : defaultValue(x.variable ? DynType::Number : x.type);
+                    const int pi = int(i);
+                    chip(valueText(x.variable ? DynType::Number : x.type, v), false,
+                         [this, p, pi](draw::Point pt) {
+                             entry_ = p;
+                             pickCallArg(p, pi, pt);
+                         },
+                         widen(x.name));
+                }
             return out;
         }
         const DynDef* d = dynamicDef(call.id);
@@ -1309,9 +2019,9 @@ private:
                     if (name == d->params[k].name) {
                         const int pi = int(k);
                         chip(valueText(d->params[k].type, call.args[k]), false,
-                             [this, p, pi](draw::Point at) {
+                             [this, p, pi](draw::Point pt) {
                                  entry_ = p;
-                                 pickValue(p, pi, at);
+                                 pickValue(p, pi, pt);
                              },
                              widen(d->params[k].name));
                     }
@@ -1352,17 +2062,20 @@ private:
         return y + lineH - y0;
     }
 
-    // A list of conditions (part 1) or actions (part 2; `parent`: the repeat's rows), then its Add row.
-    int paintList(draw::Canvas& c, DynBlock& b, int part, const std::vector<int>& parent, int x, int w, int y, bool edit) {
-        std::vector<DynCall>* list = part == 1 ? &b.conditions : parent.empty() ? &b.actions : &dynamicActionAt(b, parent)->actions;
-        const int top = sel_.top;
-        for (size_t i = 0; i < list->size(); ++i) {
+    // A list of conditions (part 1) or actions (part 2; `parent`: the container's rows, kDynElse for an Else), then its
+    // Add row. `b` nullptr: On map start before it has a block (an empty list).
+    int paintList(draw::Canvas& c, DynBlock* b, int part, const std::vector<int>& parent, int x, int w, int y, bool edit) {
+        static std::vector<DynCall> none;
+        std::vector<DynCall>* list = !b ? &none : part == 1 ? &b->conditions : dynamicListAt(*b, parent);
+        if (!list) return y;
+        const int top = b ? sel_.top : -1;
+        for (size_t i = 0; b && i < list->size(); ++i) {
             std::vector<int> rows = parent;
             rows.push_back(int(i));
             slots_.push_back({part, parent, int(i), x, x + w, y - scale(3)});
-            y = paintCall(c, b, {top, part, rows, -1}, (*list)[i], x, w, y, edit);
+            y = paintCall(c, *b, {top, part, rows, -1}, (*list)[i], x, w, y, edit);
         }
-        slots_.push_back({part, parent, int(list->size()), x, x + w, list->empty() ? y : y - scale(3)});
+        if (b) slots_.push_back({part, parent, int(list->size()), x, x + w, list->empty() ? y : y - scale(3)});
         if (edit) {
             const std::wstring label = part == 1 ? tr(L"Add a condition") : tr(L"Add an action");
             const draw::Rect r{x, y, x + w, y + scale(30)};
@@ -1374,11 +2087,12 @@ private:
     }
 
     // A condition or action as a block: its sentence with the values as chips, its issue, and (selected or under the
-    // mouse) the grip and its buttons. A repeat holds its actions under it, indented with a line at the left (folds).
+    // mouse) the grip and its buttons. A container holds its actions under it, indented with a line at the left (folds);
+    // an If with Else has Else's actions after them.
     int paintCall(draw::Canvas& c, DynBlock& b, const DynPath& p, DynCall& call, int x, int w, int y, bool edit) {
         const bool on = entry_ == p || (entry_.part == 3 && entry_.top == p.top && entry_.rows == p.rows && p.part == 2);
         const bool moving = dragging_ && dragFrom_ == p;
-        const bool container = call.repeat();
+        const bool container = call.container();
         const bool folded = container && gFolded.count(foldKey(p));
         std::wstring message;
         const int level = issueAt(p, container && folded, &message);
@@ -1387,7 +2101,7 @@ private:
             for (size_t k = 0; k < call.lists.size(); ++k) l = std::max(l, issueAt({p.top, 3, p.rows, int(k)}, false));
             return l;
         }()) : level;
-        const int buttons = container ? 3 : 2;
+        const int buttons = call.repeat() ? 3 : 2;
         const int textX = x + scale(26) + (container ? scale(18) : 0);
         const int right = x + w - scale(28) * buttons - scale(34);
         std::vector<Token> ts = tokens(p, call, edit);
@@ -1424,7 +2138,7 @@ private:
         if ((on || rowHot) && edit && !dragging_) {
             const draw::Rect line{head.left, head.top + padY - scale(2), head.right - scale(4), head.top + padY + scale(24)};
             int k = 0;
-            if (container) {
+            if (call.repeat()) {
                 const draw::Rect br = kitpaint::rowActionRect(line, k++, buttons);
                 kitpaint::drawIconFace(c, br, UiIcon::Add, kitpaint::Tone::Normal, false, flowHot(br));
                 addHit(flowHits_, br, [this, p, br](draw::Point) { addList(p, {br.left, br.bottom}); }, tr(L"Add a list"));
@@ -1439,10 +2153,19 @@ private:
         y = head.bottom + scale(5);
         if (container && !folded) {
             const int ix = x + scale(28), iw = w - scale(28);
-            y = paintList(c, b, 2, p.rows, ix, iw, y, edit);
+            y = paintList(c, &b, 2, p.rows, ix, iw, y, edit);
+            if (call.id == kDynIfId && call.hasElse) {  // Else: a label, then its actions
+                c.text({ix, y, ix + iw, y + scale(24)}, tr(L"Else"), kDim, draw::kMiddle);
+                addHit(flowHits_, {ix, y, ix + c.measure(tr(L"Else")) + scale(8), y + scale(24)}, nullptr, tr(L"The actions when the condition is not true"),
+                       [this, p](draw::Point at) { entryMenu(p, at); });
+                y += scale(28);
+                std::vector<int> alt = p.rows;
+                alt.back() += kDynElse;
+                y = paintList(c, &b, 2, alt, ix, iw, y, edit);
+            }
             c.fill({x + scale(10), head.bottom, x + scale(12), y - scale(4)}, on ? kAccent : trigContainerLine());
         } else if (container) {
-            c.text({x + scale(26), y, x + w, y + scale(18)}, L"\x22EF " + std::to_wstring(call.actions.size()), kDim, draw::kMiddle);
+            c.text({x + scale(26), y, x + w, y + scale(18)}, L"\x22EF " + std::to_wstring(call.actions.size() + call.alt.size()), kDim, draw::kMiddle);
             y += scale(20);
         }
         return y + scale(4);
@@ -1459,6 +2182,7 @@ private:
         } else {
             DynCall* c = callAt(p);
             if (c && c->repeat()) items.push_back({4, tr(L"Add a list\x2026"), edit}), items.push_back({0, L"", true});
+            if (c && c->id == kDynIfId) items.push_back({7, c->hasElse ? tr(L"Delete Else") : tr(L"Add Else"), edit}), items.push_back({0, L"", true});
             items.push_back({1, tr(L"Move up"), edit});
             items.push_back({2, tr(L"Move down"), edit});
             items.push_back({6, tr(L"Duplicate"), edit});
@@ -1471,6 +2195,13 @@ private:
             if (id == 3 || id == 5) removeEntry(p);
             if (id == 4) addList(p, at);
             if (id == 6) duplicateEntry(p);
+            if (id == 7)
+                if (DynCall* c = callAt(p); c && c->id == kDynIfId) {
+                    c->hasElse = !c->hasElse;
+                    if (!c->hasElse) c->alt.clear();
+                    gFolded.erase(foldKey(p));
+                    commit(c->hasElse ? tr(L"Added Else") : tr(L"Deleted Else"));
+                }
         });
     }
 
@@ -1591,20 +2322,22 @@ DynTree::DynTree(DynamicView& v) : v_(v) {
     m.rowH = 24, m.level = 19, m.arrow = 0, m.icon = 22, m.text = 43, m.focusFrame = false;
     setMetrics(m);
     onSelect = [this](stardraft::kit::TreeNode* n) {
-        if (n) v_.treeSelected(int(n->data));
+        if (n) v_.treeSelected(n->data);
     };
     onRename = [this](stardraft::kit::TreeNode* n) {
-        if (n && v_.canEdit()) v_.renameBlock(int(n->data));
+        if (n && n->data < kCatData && v_.canEdit()) v_.renameBlock(int(n->data));
     };
     onDelete = [this](stardraft::kit::TreeNode* n) {
-        if (!n) return;
+        if (!n || n->data >= kCatData) return;
         if (collabTriggersLocked()) return setMessage(collabTriggersNotice());
         v_.removeBlock(int(n->data));
     };
     onMove = [this](stardraft::kit::TreeNode& node, stardraft::kit::TreeNode& parent, size_t index) {
-        if (&parent != &root() || !v_.canEdit()) return false;  // (one level: the blocks)
-        const int from = int(node.data);
-        v_.moveBlock(from, std::min(int(index), int(v_.prog_.blocks.size()) - 1));
+        // (in its own category: the blocks keep their category)
+        if (node.data >= kCatData || !v_.canEdit() || node.data >= v_.prog_.blocks.size()) return false;
+        const int cat = categoryOf(v_.prog_.blocks[node.data]);
+        if (parent.data != kCatData + uintptr_t(cat)) return false;
+        v_.moveInCategory(int(node.data), int(index));  // (the kit's index: the place after the move)
         return false;  // (the page made the list again)
     };
 }
@@ -1613,12 +2346,11 @@ bool DynTree::mouse(const draw::MouseEvent& e) {
     if (e.kind == draw::MouseKind::Down && e.button == 1) {  // the right button: select the block, then its menu
         stardraft::kit::TreeNode* n = nodeAt(e.pt);
         if (!n) return true;
-        const int top = int(n->data);
         if (n != selected()) {
             selectNode(n);
-            v_.treeSelected(top);
+            v_.treeSelected(n->data);
         }
-        v_.treeMenu(top, e.pt);
+        if (n->data < kCatData) v_.treeMenu(int(n->data), e.pt);
         return true;
     }
     return TreeView::mouse(e);
@@ -1626,14 +2358,19 @@ bool DynTree::mouse(const draw::MouseEvent& e) {
 
 void DynTree::paintRow(draw::Canvas& c, const RowLook& row) {
     if (row.selected || row.hot || row.dragged) TrigTreeView::paintSelectionBox(c, row.box, row.selected || row.dragged, row.selected && hasFocus());
+    if (!row.node.children.empty()) TrigTreeView::paintChevron(c, row.arrowLeft, row.box.top, row.node.expanded);
     const int sz = scale(16), top = row.box.top + (row.box.height() - sz) / 2;
-    const int k = int(row.node.data);
+    const bool category = row.node.icon == int(UiIcon::Log);
+    const int k = category && row.node.data >= kCatData ? -1 : int(row.node.data);
     const bool code = row.node.icon == int(UiIcon::Code);
-    c.icon({row.iconLeft, top, row.iconLeft + sz, top + sz}, row.node.icon, code ? kDim : kAccent, sz);
-    const int level = v_.issueAt({k, 0, {}, -1}, true);
+    const COLORREF ic = category ? RGB(150, 150, 150) : code ? kDim : row.node.icon == int(UiIcon::Triggers) ? kAccent : kGood;
+    c.icon({row.iconLeft, top, row.iconLeft + sz, top + sz}, row.node.icon, ic, sz);
+    const int level = k >= 0 ? v_.issueAt({k, 0, {}, -1}, true) : 0;
     const int right = row.box.right - (level ? scale(28) : scale(6));
     const COLORREF text = row.selected ? (gLightTheme ? RGB(0, 0, 0) : RGB(255, 255, 255)) : kText;
+    const draw::Font old = c.setFont(c.font({draw::Face::Ui, 0, category}));
     c.text({row.textLeft, row.box.top, right, row.box.bottom}, row.node.label, text, draw::kMiddle | draw::kLeft | draw::kEllipsis);
+    c.setFont(old);
     if (level)
         c.icon({right + scale(4), top, right + scale(4) + sz, top + sz}, int(level == 2 ? UiIcon::Error : UiIcon::Warning), level == 2 ? kBad : kWarn, sz);
 }
@@ -1665,20 +2402,32 @@ void sdlDynamicCheck() {
     std::string err;
     const bool read = gState.ed->dynamicProgram(p, err);
     const Editor::DynamicState& st = gState.ed->dynamicState();
-    int triggers = 0, conditions = 0, actions = 0, repeats = 0;
+    int triggers = 0, conditions = 0, actions = 0, repeats = 0, ifs = 0, whiles = 0, functions = 0, globals = 0, constants = 0, units = 0, mains = 0, codes = 0;
     const std::function<void(const std::vector<DynCall>&)> count = [&](const std::vector<DynCall>& v) {
         for (const DynCall& c : v) {
             ++actions;
-            if (c.repeat()) ++repeats, count(c.actions);
+            repeats += c.repeat(), ifs += c.id == kDynIfId, whiles += c.id == kDynWhileId;
+            count(c.actions), count(c.alt);
         }
     };
-    for (const DynBlock& b : p.blocks)
-        if (b.kind == DynBlock::Kind::Trigger) ++triggers, conditions += int(b.conditions.size()), count(b.actions);
+    for (const DynBlock& b : p.blocks) {
+        switch (b.kind) {
+            case DynBlock::Kind::Trigger: ++triggers, conditions += int(b.conditions.size()), count(b.actions); break;
+            case DynBlock::Kind::Main: ++mains, count(b.actions); break;
+            case DynBlock::Kind::Function: ++functions, count(b.actions); break;
+            case DynBlock::Kind::Global: ++globals; break;
+            case DynBlock::Kind::Constant: ++constants; break;
+            case DynBlock::Kind::Units: ++units; break;
+            case DynBlock::Kind::Code: ++codes; break;
+        }
+    }
     std::printf("dynamic: tab %d; blocks %zu (read %s), triggers %d, conditions %d, actions %d, repeats %d\n", sdldyn::gTab, p.blocks.size(),
                 read ? "yes" : err.c_str(), triggers, conditions, actions, repeats);
+    std::printf("dynamic: functions %d, globals %d, constants %d, unit properties %d, on map start %d, code %d; ifs %d, whiles %d\n", functions, globals,
+                constants, units, mains, codes, ifs, whiles);
     if (sdldyn::DynamicView* v = sdldyn::DynamicView::gView) {
-        std::printf("dynamic: page builds %s, %d generated triggers, %d generated actions, %d issues\n", v->built() ? "yes" : "no", v->generated(),
-                    v->generatedActions(), v->issueCount());
+        std::printf("dynamic: page builds %s, %d generated triggers, %d generated actions, %d issues, %d runner triggers\n", v->built() ? "yes" : "no",
+                    v->generated(), v->generatedActions(), v->issueCount(), v->runnerTriggers());
         for (const DynIssue& i : v->issues()) {
             std::string rows;
             for (int r : i.path.rows) rows += (rows.empty() ? "" : ",") + std::to_string(r);

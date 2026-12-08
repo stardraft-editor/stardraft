@@ -4002,16 +4002,12 @@ The map view does not show this value. The game uses it.	地图视图不显示�
 Show the next player's color	显示下一个玩家的颜色
 The map's ground under the image: show or hide	图像下方的地图地面：显示或隐藏
 Add a trigger after the selected block	在所选块之后添加触发器
-Add a repeat	添加重复
-Add triggers that repeat for each item of one or more lists	添加对一个或多个列表的每一项重复的触发器
 Add LangUMS code	添加 LangUMS 代码
 Add a block of LangUMS text	添加 LangUMS 文本块
 Import a .l file…	导入 .l 文件…
-Add a LangUMS file as a code block	将 LangUMS 文件添加为代码块
 Generated triggers	生成的触发器
 LangUMS text	LangUMS 文本
 Added a trigger	已添加触发器
-Added a repeat	已添加重复
 Added a code block	已添加代码块
 Imported the LangUMS file	已导入 LangUMS 文件
 Deleted the block	已删除块
@@ -4054,8 +4050,6 @@ Could not build again: delete the generated triggers on the Classic triggers pag
 The next save builds the dynamic triggers	下次保存时构建动态触发器
 A save builds the blocks again and replaces the LangUMS text	保存时重新构建这些块并替换 LangUMS 文本
 Could not use the text: the map changed	无法使用该文本：地图已更改
-The LangUMS text is the code block now	LangUMS 文本现在是代码块
-Replace the blocks with the other program's text as one code block	用另一个程序的文本替换这些块，作为一个代码块
 On save	保存时
  of them for the program runner	 个用于程序运行器
 The blocks do not build. A save keeps the last triggers that built.	这些块无法构建。保存时保留上次构建的触发器。
@@ -4065,28 +4059,17 @@ LangUMS code	LangUMS 代码
 No condition	无条件
  time	 次
  times	 次
-Runs again	再次运行
-Runs once	运行一次
-Program runner	程序运行器
-Delete the block (Del)	删除块 (Del)
 A block of a newer StarDraft (kept as it is)	较新版本 StarDraft 的块（保持原样）
 Set the comment	已设置注释
-The trigger's comment (a // line in the LangUMS text)	触发器的注释（LangUMS 文本中的 // 行）
 Run again	再次运行
 The trigger runs each time its conditions are true (Preserve trigger)	每当条件为真时触发器都会运行（保留触发器）
 The trigger runs once, as a classic trigger	触发器运行一次，与经典触发器相同
 The trigger runs again	触发器会再次运行
 The trigger runs once	触发器运行一次
-Run the trigger again each time its conditions are true (Preserve trigger)	每当条件为真时再次运行触发器（保留触发器）
-Lists	列表
 The item's name	项的名称
-The list's items	列表的项
 Add a list…	添加列表…
 The index's name: 1 for the first item, 2 for the next	索引的名称：第一项为 1，下一项为 2
-From 1 to	从 1 到
-Add a trigger to the repeat	向重复添加触发器
 Fold	折叠
-Show (read-only)	显示（只读）
 Dynamic triggers	动态触发器
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	已保存地图。动态触发器有错误：地图保留上次构建的触发器。
 Saved the map with no dynamic triggers. The blocks have an error: 	已保存地图，但没有动态触发器。这些块有错误：
@@ -4304,3 +4287,128 @@ The text that StarDraft makes from the blocks (read-only)	StarDraft 根据块生
 in	在
 index	索引
 to	至
+A function, a global variable, a constant or unit properties	函数、全局变量、常量或单位属性
+A number, true, false or a constant	数字、true、false 或常量
+A value of an array…	数组的值…
+A value of the game: the function can change it	游戏中的值：函数可以更改它
+Add Else	添加否则
+Add a definition…	添加定义…
+Add a parameter	添加参数
+Add the parts of a LangUMS file as blocks	将 LangUMS 文件的各部分添加为块
+Added Else	已添加否则
+Added On map start	已添加地图开始时
+Added a definition	已添加定义
+Added a parameter	已添加参数
+An array: the count of its values (its index from 0)	数组：其值的数量（索引从 0 开始）
+Clear	清除
+Condition (x > 3 && y == 0)	条件 (x > 3 && y == 0)
+Constant	常量
+Could not set the name: a definition has it	无法设置名称：已有定义使用它
+Could not set the size: a number from 1 to 1024	无法设置大小：1 到 1024 的数字
+Could not set the value: 	无法设置值：
+Could not set the value: a whole number	无法设置值：整数
+Could not set the variable: it is not a variable here	无法设置变量：此处不是变量
+Count of values (1: one value)	值的数量（1：一个值）
+Delete Else	删除否则
+Delete the repeat	删除重复
+Deleted Else	已删除否则
+Deleted the parameter	已删除参数
+Else	否则
+Energy (percent)	能量（百分比）
+Function	函数
+Global variable	全局变量
+Hit points (percent)	生命值（百分比）
+Imported the LangUMS file. Its parts that the blocks do not have are code blocks.	已导入 LangUMS 文件。块没有的部分为代码块。
+Its value at the start	开始时的值
+Kind…	类型…
+Known when the map is built	在生成地图时确定
+Leaderboard	排行榜
+Name and index (kills[Player1])	名称和索引 (kills[Player1])
+Names	名称
+New LangUMS code	新建 LangUMS 代码
+New constant	新建常量
+New function	新建函数
+New global variable	新建全局变量
+New unit properties	新建单位属性
+No value	无值
+On map start	地图开始时
+One trigger for each item of a list: its conditions and actions can use the item	列表中每一项一个触发器：其条件和动作可以使用该项
+One value	一个值
+Operator	运算符
+Parameter name	参数名称
+Parameters	参数
+Program	程序
+Renamed the definition	已重命名定义
+Renamed the definition and its uses	已重命名定义及其用法
+Renamed the parameter	已重命名参数
+Renamed the variable	已重命名变量
+Replace the blocks with the other program's text	用另一个程序的文本替换这些块
+Return	返回
+Run	运行
+Run a function	运行函数
+Set a variable	设置变量
+Set the function	已设置函数
+Set the kind of the parameter	已设置参数类型
+Set the operator	已设置运算符
+Set the size	已设置大小
+Set the variable	已设置变量
+Shields (percent)	护盾（百分比）
+The LangUMS text is the blocks now	LangUMS 文本现在是这些块
+The actions when the condition is not true	条件不成立时的动作
+The comment (// lines in the LangUMS text)	注释（LangUMS 文本中的 // 行）
+The condition	条件
+The file has no LangUMS parts	文件中没有 LangUMS 部分
+The function	函数
+The operator	运算符
+The program has no functions. Add one with Add a definition.	程序中没有函数。请用添加定义添加一个。
+The program has no global variables. Add one with Add a definition.	程序中没有全局变量。请用添加定义添加一个。
+The program has no unit properties. Add them with Add a definition.	程序中没有单位属性。请用添加定义添加。
+The text that replaces the name in the program	在程序中替换该名称的文本
+The trigger does not repeat	触发器不重复
+The trigger repeats for each item	触发器对每一项重复
+The value	值
+The value that the function gives (none: no value)	函数返回的值（无：没有值）
+The variable	变量
+The variable's name	变量名称
+Toggle	切换
+Value (empty: default)	值（空：默认）
+Value (x + 1, random())	值 (x + 1, random())
+While	当
+allied victory	同盟胜利
+ally	盟友
+enemy	敌人
+at least	至少
+at most	至多
+exactly	正好
+attack	攻击
+move	移动
+patrol	巡逻
+buildings	建筑
+units	单位
+units and buildings	单位和建筑
+kills	击杀
+razings	摧毁
+kills and razings	击杀和摧毁
+custom	自定义
+total	总计
+cleared	已清除
+set	已设置
+divided by	除以
+minus	减
+minus 1	减 1
+plus	加
+plus 1	加 1
+times	乘以
+energy	能量
+hangar	机库
+hit points	生命值
+shields	护盾
+gas	瓦斯
+minerals	晶体矿
+minerals and gas	晶体矿和瓦斯
+location	位置
+number	数字
+player	玩家
+text	文本
+unit type	单位类型
+variable	变量

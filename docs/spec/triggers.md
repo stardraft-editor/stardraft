@@ -299,9 +299,10 @@ Users:
   needs the runner), else Player 8 (with the warning of TRG-117). It has
   at most 16 conditions. Actions that do not fit go on in the next trigger, linked by a switch that the map does not
   use. A handler that is not direct goes to the runner, and a warning says why.
-- TRG-117: The rest of the program (main, functions, variables, while, Wait) goes through LangUMS's program runner.
-  Player 8 owns its triggers, and it adds 5 hyper triggers (Always, Preserve trigger, 63 x Wait 0). A program with
-  only direct handlers (and a main that only calls `poll_events()`) has no runner. When Player 8 is not a computer
+- TRG-117: The rest of the program (main, variables, while, Wait, and the functions that they run) goes through
+  LangUMS's program runner. Player 8 owns its triggers, and it adds 5 hyper triggers (Always, Preserve trigger, 63 x
+  Wait 0). A program with only direct handlers (and a main that only calls `poll_events()`, TRG-147) has no runner;
+  functions alone do not need it. When Player 8 is not a computer
   with a unit on the map, the compile warns that the runner does not run.
 - TRG-118: The runner's switches move to switches that the map's classic triggers do not use (Switch conditions, Set
   switch actions) and that have no name. Its registers are death counters of LangUMS's unused unit types for
@@ -322,19 +323,21 @@ Users:
 
 ### Dynamic triggers (step 2: the blocks and the page)
 
-- TRG-123: The blocks are the source of a map's dynamic triggers: `stardraft\dynamic-triggers.json` (version 2) in the
-  map's archive. A block is a trigger (its name, comment, players, Run again, conditions and actions) or a LangUMS code
-  block (its name and its text as it is). An action can be a Repeat for each, with its lists, its index and its
-  actions (also repeats). Values are saved by name; a missing value takes its default; a condition or action that this
+- TRG-123: The blocks are the source of a map's dynamic triggers: `stardraft\dynamic-triggers.json` (version 3) in the
+  map's archive. A block is a trigger (its name, comment, players, Run again, its own repeat, conditions and actions),
+  On map start, a function, a global variable, a constant, unit properties (TRG-141) or a LangUMS code block (its name
+  and its text as it is). An action can be a Repeat for each (its lists, its index and its actions), an If (with Else)
+  or a While (its condition and its actions), TRG-142. Values are saved by name; a missing value takes its default; a condition or action that this
   StarDraft does not know is kept and written back; a newer version is not read and not saved over. Version 1 is read:
   each trigger of its Repeat for each becomes a trigger with a repeat of the same lists around its actions (a condition
-  that uses a list's item has an issue then). A repeat is in at most 16 repeats, and the repeats around an action make
-  at most 4096 copies of it.
+  that uses a list's item has an issue then); version 2 is read as it is. An action is in at most 16 repeats, Ifs and
+  Whiles, and the repeats around an action make at most 4096 copies of it.
 - TRG-124: The LangUMS text is made from the blocks (`generateDynamicText`), the same text for the same blocks on the
-  same map. A block's name is a `//` line before it, a trigger's comment the `//` lines after that. A location is
+  same map: the constants first, then the global variables and unit properties, then the other blocks in their order.
+  A trigger's name is a `//` line before it, a block's comment the `//` lines after that. A location is
   written by its name (Anywhere: `AnyLocation`); a unit type by LangUMS's name. A text is one line; a control code,
-  `"`, `<` and `/` are `<XX>` codes. The text starts with `fn main()` and its `poll_events()` loop, unless a code block
-  has a `main`.
+  `"`, `<` and `/` are `<XX>` codes (also the line ends of a text of more than one line). With no On map start (and no
+  `main` in a code block) the text has `fn main()` with its `poll_events()` loop.
 - TRG-125: A Repeat for each is a repeat template in the handler's body (TRG-119): its lists in order, then its index
   from 1 to the count of items. Its lists have the same count of items (a number item can be a range `2..25`). A value
   of an action in it can be an item of its lists or of a repeat around it (of the same kind) or an index, and a number
@@ -368,13 +371,79 @@ Users:
   refused with the reason. A later save into that map that does not find them (an undo) says so and adds nothing.
 - TRG-131: File > Export keeps the three dynamic triggers files by default ("keep in export").
 - TRG-132: The page is Classic triggers | Dynamic triggers in the Classic triggers page's title, for a classic map
-  only. It has the layout of the Triggers workspace: the blocks as a list at the left (drag to move, F2 renames,
-  Delete), the selected block in the middle (a trigger's conditions and actions as blocks; a Repeat for each holds its
+  only. It has the layout of the Triggers workspace: the blocks as a list at the left in categories (TRG-149; drag to
+  move, F2 renames, Delete), the selected block in the middle (a trigger's conditions and actions as blocks; a Repeat for each holds its
   actions under it, folds, and takes actions dragged into it or out of it), and `</>` shows the code pane at the right:
   the LangUMS text with the selected block's lines marked, or Generated triggers (n), read-only. Each edit of the
   blocks is one undo step. The page builds the blocks on a copy of the map after each change: what a save makes, and
   the issues on their blocks.
-- TRG-133: Import a .l file adds the file's text as one LangUMS code block.
+- TRG-133: Import a .l file adds the file's parts as blocks after the selected block (TRG-148).
+
+### Dynamic triggers (step 3: LangUMS's language as blocks)
+
+- TRG-141: The definitions are blocks: a function (`fn name<T...>(params) { actions }`; a parameter of a kind (player,
+  location, unit type, number, text) is a template parameter, known when the map is built; a Variable parameter is a
+  value of the game), a global variable (`global name = value;` with a number, `true`, `false` or a constant; or an
+  array `global name[size];`, size 1 to 1024), a constant (`#define NAME value`) and unit properties (`unit Name {
+  HitPoints = 50, Invincible = true }`: hit points, shields and energy in percent, resources, hangar, and the flags
+  cloaked, burrowed, in transit, hallucinated, invincible; at least one). A definition's name is an identifier that no
+  other definition has and that is not a word of LangUMS; a rename changes each use in the program (values,
+  expressions, Run a function, Set a variable, Create units with properties). On map start is `fn main()`: one for each
+  program.
+- TRG-142: The program's actions: If (a condition; its actions; Else's actions when it has Else), While (a condition;
+  its actions), New variable (`var name = value;`, a name that the place does not have), Set a variable (a variable of
+  the place or an array's value `name[index]`; to `=`, plus, minus, times, divided by: `x = x op (value);`, plus 1
+  `x++;`, minus 1 `x--;`), Run a function (the function, then a value for each parameter, of the parameter's kind; a
+  change of the function's parameters changes each Run a function of it), Return (`return;` or `return value;`), Wait
+  (`sleep`), Run the waiting triggers (`poll_events()`) and Clear the waiting triggers (`clear_buffered_events()`).
+  If, While and Repeat for each hold actions; an action is dragged into them and out of them; they fold.
+- TRG-143: A value can use the names of its place: the constants, the global variables, the function's parameters,
+  the local variables before it in its list and the lists around it, and the items and indexes of the repeats around
+  it. A number of a condition, of Wait, of a talking portrait, of a leaderboard's goal, of Modify units' percent and of a template
+  parameter takes only the names that are known when the map is built (constants,
+  repeat items and indexes, template parameters); a number of the other actions also takes variables, `random()`
+  and the program's functions. If's and While's conditions, a variable's value and Return's value also take `<`, `<=`,
+  `==`, `!=`, `>=`, `>`, `&&`, `||`, `!` and `is_present(players)`. A repeat's list of numbers takes numbers and
+  ranges only. A value that does not fit is refused with the reason; in the file, it is an issue on its block. A
+  function that runs itself (also through another function) is an error on it, and nothing builds.
+- TRG-144: A trigger can have a repeat of its own (Repeat for each next to Run again): a repeat template around the
+  handler, one trigger for each item, with its lists and index as in TRG-125. Its conditions, actions and players can
+  use its items (`players(P)`).
+- TRG-145: Each built-in function and event condition of LangUMS is a block: also the units' Modify, Move a location,
+  doodad state, invincibility, AI scripts (with and without a location), the minimap ping, the talking portrait,
+  alliances, shared vision, mission objectives, the countdown timer (set, add, subtract, pause, continue), unit speech,
+  pausing the game, the next scenario, the leaderboards with a goal and their computer players, Create units with unit
+  properties, the conditions of the least and the most (commands, kills, resources, score) and a global variable's
+  value. `random()` and `is_present()` are values (TRG-143). `debugger()` has no block: StarDraft has no debugger.
+- TRG-146: A handler that runs a function is direct when the function's actions all have known values: LangUMS puts
+  them in the handler's place, also a function's template parameters. A Variable parameter, a variable, Wait, If,
+  While or Return in the function (or a function that it runs) makes the handler go to the runner, with the reason. A
+  reason that names a variable says so ("it uses the variable "waves""); a current-player mismatch is the reason only
+  when no later action needs the runner.
+- TRG-147: On map start's actions run once when the map starts, then the program checks the triggers again and again
+  (`while (true) { poll_events(); }` at the end), unless its actions run the waiting triggers themselves. When its
+  actions before that loop all have known values, they are a direct trigger (Always, runs once, the first generated
+  trigger; its owner as TRG-116), and the program needs no runner for them; else On map start goes through the runner
+  with a warning on it. Pausing and continuing the countdown timer, unit speech and the game, and the next scenario
+  are direct actions too.
+- TRG-148: Import (also Use the text, TRG-129) reads the file's parts as blocks: `#define` lines (constants), globals,
+  unit properties, functions (the template parameters' kinds from their uses in built-in functions), `main` (On map
+  start; its `while (true) { poll_events(); }` at the end is not an action, and a `main` with only that loop is no
+  block), handlers, and a repeat template around handlers (a trigger with its own repeat for each handler). The `//`
+  lines right above a part are a trigger's name and comment, or a definition's comment. Locations are found by their
+  names in the map; a list's kind comes from its items. Each part that the blocks cannot have (a call that is not a
+  block, a location that the map does not have, `else if`, a local array, a text joined with `+`, `#undef`) is a
+  LangUMS code block with its text and its comment lines. `#src` and `#dst` are left out. The text of imported blocks
+  read again gives the same text. With an On map start in the program, the file's On map start actions go after its
+  actions.
+- TRG-149: The list at the left has three categories: Definitions (the functions, global variables, constants and unit
+  properties), On map start, and Triggers (the triggers and the code blocks). A block moves only in its category (the
+  program keeps the order of the categories' blocks). A category with no block selected shows its New buttons; On map
+  start before it has a block shows Add an action (the first action makes it). Add a definition... in the commands
+  adds a function, a global variable, a constant, unit properties or (when there is none) On map start.
+- TRG-150: LangUMS's preprocessor replaces a `#define` name as a whole word, not in a string (a constant `P` does not
+  change `Player1`); `pause_countdown`, `unpause_countdown`, `mute_unit_speech` and `unmute_unit_speech` are known
+  (upstream compared them with `()` in the name). `third_party/langums/README.md` lists the changes.
 
 ### Select on the map
 
@@ -546,7 +615,10 @@ Other files of this area:
   direct handlers, ranges, the examples of `docs/dev/dynamic-triggers-examples.md`, errors (TRG-112 to TRG-122).
 - `tools/tests/dynamic_blocks_test.cpp`: blocks to JSON and back (also version 1), the LangUMS text, the build (repeat
   items, index, expressions, repeats in repeats, more than 64 actions, the trigger's players, switches, sounds, texts),
-  the issues on their blocks (TRG-116, TRG-119, TRG-123 to TRG-128).
+  the issues on their blocks (TRG-116, TRG-119, TRG-123 to TRG-128); the language as blocks: each kind of block to
+  JSON, text and build, direct functions and On map start, a trigger's own repeat, values and their issues, names at a
+  place, renames, each built-in block, LangUMS's Defend the Probe imported with no code block, built, and read again to
+  the same text, and the whole-word `#define` (TRG-141 to TRG-150).
 - `tools/tests/editor_test.cpp` (`dynamic`): a save builds, the map opened again has its blocks and no generated
   triggers in memory, a save again gives the same bytes, the last text that built, changed triggers and texts stay,
   undo, export (TRG-129 to TRG-131).
@@ -561,7 +633,10 @@ Other files of this area:
   `data-triggers-check-help`, `data-triggers-not`, `data-triggers-undo-history`, `data-value-insert`,
   `data-tree-typeahead`, `map-briefing-add`, `map-briefing-text-shot`, `project-briefing`, `map-briefing-quit`,
   `cmbw-crig-words`, `cmbw-crig-quickadd`, `map-dyntrig` (a trigger's repeat built on Save as, the map opened again, the
-  code pane), `map-dyntrig-repeat` (an action dragged into a repeat), `map-dyntrig-import` (TRG-132, TRG-133); Select on the map (TRG-134 to TRG-139): `map-classictrig-pickloc`,
+  code pane), `map-dyntrig-repeat` (an action dragged into a repeat), `map-dyntrig-import` (TRG-132, TRG-133),
+  `map-dyntrig-tour-trigger`, `map-dyntrig-tour-function`, `map-dyntrig-tour-main`, `map-dyntrig-tour-units` (the
+  example `tools/tests/data/langums/examples/e_blocks_tour.l` imported, a block of each kind with the code pane),
+  `map-dyntrig-adddef` (New function, Run a function) (TRG-141 to TRG-149); Select on the map (TRG-134 to TRG-139): `map-classictrig-pickloc`,
   `map-classictrig-pickloc-esc`, `map-locmenu-find`, `data-trig-pickloc`, `data-trig-pickpoint`,
   `data-trig-pickunit-hidden`, `map-dyntrig-pickloc`, `cmbw-crig-pickarea`. `cmbw_test` checks
   `crigLineUsesLocation`. Shared maps (TRG-140): `map-classictrig-shared`, `map-dyntrig-shared`, `project-trig-shared`
@@ -577,8 +652,9 @@ Other files of this area:
 - Dynamic triggers, step 2: a direct trigger with Automatic players whose conditions name no current player (Always)
   is Player 8's; the page warns when Player 8 is not a computer with a unit. A trigger's players do not go to the
   runner (its triggers are Player 8's). An action for the current player in a repeat of players names a different
-  player in each copy, so its trigger goes to the runner. The page's commands are not in the menu bar yet (UX-12). Variables, if, while and the runner's owner have no blocks yet
-  (LangUMS code and Wait do them). A project's map keeps its dynamic triggers files, and a save into it does not build.
+  player in each copy, so its trigger goes to the runner. The page's commands are not in the menu bar yet (UX-12). The runner's owner
+  cannot be set. Step 3: a text joined with `+` in a repeat, local arrays, `else if` and `#undef` have no blocks (a
+  code block keeps them); an If's or While's condition is a text with names, not condition blocks. A project's map keeps its dynamic triggers files, and a save into it does not build.
 - In-progress work by another session (uncommitted at the time of writing): `TriggerMapInfo::aiScripts`, the AIScript
   picker that lists the project's AI scripts first, the check "The project has no AI script with the ID", and the
   `aiscripts.json` read in `writeTriggerCode` (TRG-76). The format of this part may change.
