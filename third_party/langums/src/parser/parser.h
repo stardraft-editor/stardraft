@@ -89,6 +89,9 @@ namespace LangUMS
         std::unique_ptr<IASTNode> RepeatTemplate();
 
         void RepeatListNumber(ASTRepeatTemplate* repeatTemplate, const std::string& iterator);
+        std::shared_ptr<IASTNode> ConditionValue();
+        std::shared_ptr<IASTNode> ConditionTerm();
+        std::shared_ptr<IASTNode> ConditionAtom();
         std::unique_ptr<IASTNode> UnitProperties();
         std::unique_ptr<IASTNode> UnitProperty();
 

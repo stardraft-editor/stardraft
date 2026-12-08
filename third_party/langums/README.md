@@ -64,6 +64,10 @@ Each change is small; the files are otherwise as upstream (CRLF line ends as in 
      (`for <I, Loc> in (1..8), ("Spawn 1", ..., "Spawn 8")`). New method `Parser::RepeatListNumber`.
    - A repeat template at the top level (around event handlers) did not read the next character after a comma, so a
      list of numbers failed there ("Invalid identifier"). It reads it now, as the repeat template in a function does.
+   - An event condition's value can be a constant expression: numbers and names with `+ - * /` and parentheses, as
+     `killed(Player1, AtLeast, 20 + 5 * N, ZergZergling)` in a repeat template. The AST optimizer folds it after the
+     template is instantiated; a value that does not fold to a number is an error, as before. New methods
+     `Parser::ConditionValue`, `ConditionTerm`, `ConditionAtom`.
 8. `compiler/compiler.cpp`: the event condition `highest_score` made a "lowest score" condition; it makes a "highest
    score" condition now.
 

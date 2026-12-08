@@ -935,28 +935,10 @@ namespace LangUMS
             {
                 condition->AddChild(std::shared_ptr<IASTNode>(new ASTStringLiteral(StringLiteral(), m_CurrentChar)));
             }
-            else if (std::isdigit(c))
-            {
-                condition->AddChild(std::shared_ptr<IASTNode>(new ASTNumberLiteral(NumberLiteral(), m_CurrentChar)));
-            }
             else
             {
-                auto identifier = Identifier();
-
-                if (Peek() == '[')
-                {
-                    Symbol('[');
-                    auto arrayIndex = NumberLiteral();
-                    Symbol(']');
-
-                    auto arrayExpression = new ASTArrayExpression(identifier, m_CurrentChar);
-                    arrayExpression->AddChild(std::unique_ptr<IASTNode>(new ASTNumberLiteral(arrayIndex, m_CurrentChar)));
-                    condition->AddChild(std::shared_ptr<IASTNode>(arrayExpression));
-                }
-                else
-                {
-                    condition->AddChild(std::shared_ptr<IASTNode>(new ASTIdentifier(identifier, m_CurrentChar)));
-                }
+                // StarDraft: a number, a name or a constant expression of them (ConditionValue).
+                condition->AddChild(ConditionValue());
             }
 
             c = Peek();
@@ -972,6 +954,89 @@ namespace LangUMS
         Symbol(')');
 
         return std::unique_ptr<IASTNode>(condition);
+    }
+
+    // StarDraft: an event condition's value: a number, a name (with an [index]), or an expression of them with + - * /
+    // and parentheses. Names of a repeat template become numbers and the AST optimizer folds the expression
+    // (20 + 5 * N); a condition takes only the folded number.
+    std::shared_ptr<IASTNode> Parser::ConditionValue()
+    {
+        auto node = ConditionTerm();
+        while (Peek() == '+' || Peek() == '-')
+        {
+            auto at = m_CurrentChar;
+            auto op = Next() == '+' ? OperatorType::Add : OperatorType::Subtract;
+            Whitespace();
+            auto expression = std::make_shared<ASTBinaryExpression>(op, at);
+            expression->AddChild(node);
+            expression->AddChild(ConditionTerm());
+            node = expression;
+        }
+
+        return node;
+    }
+
+    std::shared_ptr<IASTNode> Parser::ConditionTerm()
+    {
+        auto node = ConditionAtom();
+        while (Peek() == '*' || Peek() == '/')
+        {
+            auto at = m_CurrentChar;
+            auto op = Next() == '*' ? OperatorType::Multiply : OperatorType::Divide;
+            Whitespace();
+            auto expression = std::make_shared<ASTBinaryExpression>(op, at);
+            expression->AddChild(node);
+            expression->AddChild(ConditionAtom());
+            node = expression;
+        }
+
+        return node;
+    }
+
+    std::shared_ptr<IASTNode> Parser::ConditionAtom()
+    {
+        auto at = m_CurrentChar;
+        auto c = Peek();
+        if (c == '(')
+        {
+            Symbol('(');
+            auto node = ConditionValue();
+            Symbol(')');
+            return node;
+        }
+
+        if (std::isdigit(c))
+        {
+            if (PeekKeyword("0x"))
+            {
+                return std::make_shared<ASTNumberLiteral>(NumberLiteral(), at);
+            }
+
+            // (digits only: NumberLiteral reads a '-' after spaces as part of the number)
+            Whitespace();
+            std::string digits;
+            while (!EndOfStream() && std::isdigit(Peek(0, false)))
+            {
+                digits.push_back(Next(false));
+            }
+
+            Whitespace();
+            return std::make_shared<ASTNumberLiteral>(std::stoi(digits), at);
+        }
+
+        auto identifier = Identifier();
+        if (Peek() == '[')
+        {
+            Symbol('[');
+            auto arrayIndex = NumberLiteral();
+            Symbol(']');
+
+            auto arrayExpression = std::make_shared<ASTArrayExpression>(identifier, at);
+            arrayExpression->AddChild(std::shared_ptr<IASTNode>(new ASTNumberLiteral(arrayIndex, at)));
+            return arrayExpression;
+        }
+
+        return std::make_shared<ASTIdentifier>(identifier, at);
     }
 
     std::unique_ptr<IASTNode> Parser::EventDeclaration()
