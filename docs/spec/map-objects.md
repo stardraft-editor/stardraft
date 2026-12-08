@@ -223,7 +223,7 @@ except that layers are flattened into the sections.
   at once; a click keeps it. Each eye runs the overlay's own command, so the card, the menu and the keys agree.
   While an overlay is on, the eye in the tool bar has a dot, so that a map that looks wrong (all dark under the fog of
   war) shows the cause (`anyOverlayOn`).
-  The Tiles group has the Grid row (View > Show grid): while the grid shows, a drop-down under it sets its size (the
+  The first row, with no group heading, is Grid (View > Show grid): while the grid shows, a drop-down under it sets its size (the
   sizes of View > Grid, then Custom...). The grid is not an overlay for Turn off all and the dot.
 - OBJ-78: The terrain views (walkable, height, blocks view, buildable, creep, cover, doodad tiles, tiles outside the
   isometric terrain) show one at a time; a new one replaces the one on.

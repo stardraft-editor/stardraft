@@ -2,7 +2,7 @@
 // (sdl_floating_card.inc: its header moves it; its x, the eye again or Esc close it). Every overlay of the map is a row with an eye (open: on), in groups by what they answer: the ground (where units can
 // walk, its height, what blocks the line of sight, what gives cover), building (where buildings and creep can go),
 // movement (the pathing, the ranges of the selected units, the psi power), the map (the town areas, the fog of war, the
-// resource distance), the tiles (doodads' tiles, tiles outside the isometric terrain, the grid: its size from the drop-down). An overlay that is on has dots: the colors
+// resource distance), the tiles (doodads' tiles, tiles outside the isometric terrain). The grid is first (its size: the drop-down). An overlay that is on has dots: the colors
 // that the overlay shows (Program options > Overlays, or its own fixed colors). Each eye runs the overlay's own command, so the
 // card, the menu and the keys show the same state; the terrain views are one at a time (a new one replaces the one on).
 // The mouse on a row shows that overlay on the map at once (a preview, gone when the mouse leaves); a click keeps it.
@@ -99,6 +99,9 @@ std::vector<OverlayGroup> overlayGroups() {
         return OverlayRow{label, overlayCommand(id), overlayChecked(id), std::move(colors), std::move(fixed)};
     };
     return {
+        // (the grid first, in a group with no heading: its size from the drop-down while it shows)
+        {L"", {OverlayRow{L"Grid", overlayCommand("view.grid"), overlayChecked("view.grid"), {}, {}, [] { return gridSizeText(); },
+                          [] { return gridSizeMenu(); }}}},
         {L"Ground",
          {cmd(L"Walkable", "view.flags.walkable", {kOcUnwalkable}), cmd(L"Height", "view.flags.height", {kOcLow, kOcMiddle, kOcHigh}),
           cmd(L"Blocks vision", "view.flags.blocksview", {kOcBlocksView}), cmd(L"Provides cover", "view.flags.cover", {kOcCover})}},
@@ -116,10 +119,7 @@ std::vector<OverlayGroup> overlayGroups() {
          {OverlayRow{L"Town areas", [] { pathOverlayToggle(ID_VIEW_TOWNS); shellMenusChanged(); }, [] { return gPath.towns; }, {}, {0xFFD040}},
           cmd(L"Fog of war", "view.fog", {}, {0x101010}), cmd(L"Invalid area for town halls", "view.resourceDepot", {}, {0xE04030}),
           cmd(L"Invalid area for resources", "view.resourceNode", {}, {0xE0A020})}},
-        {L"Tiles",
-         {cmd(L"Doodad tiles", "view.flags.doodads", {kOcDoodads}), cmd(L"Not isometric terrain", "view.flags.isom", {kOcIsom}),
-          // (the grid: its size from the drop-down while it shows)
-          OverlayRow{L"Grid", overlayCommand("view.grid"), overlayChecked("view.grid"), {}, {}, [] { return gridSizeText(); }, [] { return gridSizeMenu(); }}}},
+        {L"Tiles", {cmd(L"Doodad tiles", "view.flags.doodads", {kOcDoodads}), cmd(L"Not isometric terrain", "view.flags.isom", {kOcIsom})}},
     };
 }
 
@@ -139,6 +139,7 @@ class OverlaysPanel final : public draw::View {
     static int pad() { return scale(14); }
     static int topPad() { return scale(4); }
     static int headerH() { return scale(28); }
+    static int headerH(const OverlayGroup& g) { return *g.name ? headerH() : scale(6); }  // (a group with no heading: a small gap)
     static int rowH() { return scale(30); }
     std::vector<std::wstring> detailTexts() const {
         std::vector<std::wstring> v;
@@ -192,9 +193,9 @@ public:
         int rows = 0, groups = 0;
         for (const OverlayGroup& g : overlayGroups()) {
             for (const OverlayRow& r : g.rows) rows += r.height(rowH());
-            ++groups;
+            groups += headerH(g);
         }
-        return {scale(268), topPad() + groups * headerH() + rows + scale(10) + scale(kit::kButtonH) + pad()};
+        return {scale(268), topPad() + groups + rows + scale(10) + scale(kit::kButtonH) + pad()};
     }
     // The rows follow the overlays (a change in the menu, a key, a terrain view that replaced another).
     void refresh() {
@@ -216,8 +217,8 @@ public:
         int y = topPad();
         size_t i = 0;
         for (const OverlayGroup& g : groups_) {
-            c.text({pad(), y + scale(8), W - pad(), y + headerH()}, tr(g.name), kFaint, draw::kMiddle);
-            y += headerH();
+            if (*g.name) c.text({pad(), y + scale(8), W - pad(), y + headerH()}, tr(g.name), kFaint, draw::kMiddle);
+            y += headerH(g);
             for (const OverlayRow& r : g.rows) {
                 const bool preview = hover_ == int(i) && previewing_;
                 const draw::Rect rr{scale(6), y, W - scale(6), y + r.height(rowH(), preview)};
