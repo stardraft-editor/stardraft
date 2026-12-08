@@ -4100,6 +4100,7 @@ constexpr UiText kRows[] = {
     {L"Type a seed: a number, or a seed code that Copy gave", L"\uC2DC\uB4DC\uB97C \uC785\uB825\uD558\uC138\uC694: \uC22B\uC790 \uB610\uB294 \uBCF5\uC0AC\uB85C \uC5BB\uC740 \uC2DC\uB4DC \uCF54\uB4DC"},
     {L"seed", L"\uC2DC\uB4DC"},
     {L"Generating terrain, ramps and resources\u2026", L"\uC9C0\uD615, \uACBD\uC0AC\uB85C, \uC790\uC6D0 \uC0DD\uC131 \uC911\u2026"},
+    {L"Could not generate the preview. ", L"\uBBF8\uB9AC \uBCF4\uAE30\uB97C \uC0DD\uC131\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4. "},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

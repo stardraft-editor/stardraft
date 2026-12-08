@@ -4072,6 +4072,7 @@ constexpr UiText kRows[] = {
     {L"Type a seed: a number, or a seed code that Copy gave", L"Digite uma semente: um n\u00FAmero ou um c\u00F3digo de semente de Copiar"},
     {L"seed", L"semente"},
     {L"Generating terrain, ramps and resources\u2026", L"Gerando terreno, rampas e recursos\u2026"},
+    {L"Could not generate the preview. ", L"N\u00E3o foi poss\u00EDvel gerar a pr\u00E9-visualiza\u00E7\u00E3o. "},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

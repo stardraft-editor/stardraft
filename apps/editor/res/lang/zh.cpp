@@ -4072,6 +4072,7 @@ constexpr UiText kRows[] = {
     {L"Type a seed: a number, or a seed code that Copy gave", L"\u8F93\u5165\u79CD\u5B50\uFF1A\u6570\u5B57\u6216\u201C\u590D\u5236\u201D\u5F97\u5230\u7684\u79CD\u5B50\u4EE3\u7801"},
     {L"seed", L"\u79CD\u5B50"},
     {L"Generating terrain, ramps and resources\u2026", L"\u6B63\u5728\u751F\u6210\u5730\u5F62\u3001\u5761\u9053\u548C\u8D44\u6E90\u2026"},
+    {L"Could not generate the preview. ", L"\u65E0\u6CD5\u751F\u6210\u9884\u89C8\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

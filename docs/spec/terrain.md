@@ -269,7 +269,7 @@ Users (STRATEGY.md, "Users"):
   Default values: 4 players, Mirror both, 128, 4 bases, Medium, Normal, Some, None, Normal; main 800 tiles, ramp 2 slopes,
   choke 4 tiles, main 9 fields and 1 geyser, natural and other bases 7 and 1.
 - TER-86: Symmetry: 2 players Turn 180 degrees (default), Mirror left and right, Mirror top and bottom; 3 players Turn; 4
-  players Mirror both (default), Turn 180 degrees, Turn. Mirrors and the half turn are exact (the map's side is a
+  players Mirror both (default), Turn (Turn 180 degrees would make only opposite players the same). Mirrors and the half turn are exact (the map's side is a
   multiple of 4). Turn turns on the map's square (a place keeps its distance from the middle, measured as the larger of
   across and down): the layout is turned, the terrain is not exactly the same for each player.
 - TER-87: The layout: player 0's part, copied to each player by the symmetry. The mains are on a square ring round the
@@ -287,7 +287,8 @@ Users (STRATEGY.md, "Users"):
   can be walked.
 - TER-89: Ramps: each main gets one toward its natural, from the game's ramp kits (planRamps, then reshapeForRamps),
   that joins the main to its natural (else it is taken back and the next stretch of the edge is tried). Each filler
-  plateau gets 1 to 3 ramps along its edge; a plateau that gets none is low ground in a second pass of the same try.
+  plateau gets 1 to 3 ramps along its edge; a plateau that gets none is low ground in another pass of the same try (two
+  more passes at most).
 - TER-90: Resources: each base has a town hall place (a main's is its start location, a little back from its ramp)
   with a column or a row of fields (1500 each) and a geyser (5000) on the side away from its way out (a main's ramp, a
   natural's choke, else the middle of the map). Each resource passes the game's placement rule, and the hall keeps 3

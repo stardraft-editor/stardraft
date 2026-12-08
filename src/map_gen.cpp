@@ -87,7 +87,7 @@ const char* meleeSymmetryName(MeleeSymmetry s) {
 std::vector<MeleeSymmetry> meleeSymmetries(int players) {
     switch (players) {
     case 2: return {MeleeSymmetry::Rotate180, MeleeSymmetry::MirrorLeftRight, MeleeSymmetry::MirrorTopBottom};
-    case 4: return {MeleeSymmetry::MirrorBoth, MeleeSymmetry::Rotate180, MeleeSymmetry::Turn};
+    case 4: return {MeleeSymmetry::MirrorBoth, MeleeSymmetry::Turn};  // (Turn 180: only players 1 and 3 the same)
     case 6: return {MeleeSymmetry::Rotate180, MeleeSymmetry::Turn};
     case 8: return {MeleeSymmetry::MirrorBoth, MeleeSymmetry::Rotate180, MeleeSymmetry::Turn};
     default: return {MeleeSymmetry::Turn};
@@ -1168,6 +1168,8 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
         std::vector<Rect> keep;  // (no doodads on the ramps)
         std::set<int> plateauRamped;
         std::set<int> rampTiles;  // (y * size + x: the ramps' own tiles)
+        // (the ramp planner's caches stay as this thread leaves them between its calls: the reshaper's replay below)
+        std::unique_lock<std::recursive_mutex> rampLock(rampsMutex());
         for (size_t si = 0; si < F.ramps.size(); ++si) {
             const MeleeRampSite& r = F.ramps[si];
             const auto rt0 = std::chrono::steady_clock::now();
@@ -1263,12 +1265,15 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
                              std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - rt0).count());
             if (!placed && r.link >= 0 && problem.empty()) problem = "no ramp fits a main's cliff";
         }
-        // A plateau that no ramp joins: low ground, in a second pass of this try (the first pass only).
-        if (pass == 0) {
+        rampLock.unlock();
+        // A plateau that no ramp joins: low ground, in another pass of this try (two more at most: a plateau that had a
+        // ramp in the first pass can miss in the second, as the sites move).
+        if (pass < 2) {
+            const size_t dropped = drop.size();  // (the points of the passes before stay: their plateaus stay low)
             for (const MeleeRampSite& r : F.ramps)
                 if (r.plateau >= 0 && !plateauRamped.count(r.plateau)) drop.push_back({r.px, r.py});
-            if (!drop.empty()) {
-                pass = 1;
+            if (drop.size() > dropped) {
+                ++pass;
                 continue;
             }
         }

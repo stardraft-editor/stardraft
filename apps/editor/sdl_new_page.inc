@@ -77,6 +77,7 @@ void NewHostSdl::pickList(const std::wstring& title, const std::vector<NewListIt
 
 // Leaves the page: the map shows again (the start page, when no map is open).
 void NewHostSdl::cancel() {
+    gGenView.stopPreview();
     gNewOpen = false, gStartOpen = false, gGenOpen = false;
     shellRelayout(), shellMenusChanged();
 }
@@ -93,6 +94,7 @@ void NewHostSdl::generate() {
 
 // Cancel on the Generate map page: back to the New page, or (from the menu) the page closes.
 void GenHostSdl::cancel() {
+    gGenView.stopPreview();
     gGenOpen = false;
     if (gGenView.fromMenu) gNewOpen = false, gStartOpen = false;
     shellRelayout(), shellMenusChanged();
@@ -128,6 +130,9 @@ bool newPageFinish(std::unique_ptr<Editor> ed, const std::wstring& message, bool
 // Create on the Generate map page: the Melee map of the page's settings, seed and pins (the preview's map, with doodads).
 bool GenHostSdl::make() {
     std::string err;
+    if (gGenView.kind == 1)  // (an EUD project: the New page's name and folder)
+        if (const std::wstring p = gNewView.problem(); !p.empty()) return setMessage(p), false;
+    gGenView.stopPreview();  // (one thread plans ramps at a time)
     loadingStart(tr(L"Generating the map\x2026"), std::wstring());
     auto ed = std::make_unique<Editor>(gState.data);
     MeleeResult r;
@@ -188,6 +193,7 @@ void openNewPageSdl(int kind) {
         shellRelayout(), shellMenusChanged();
         return;
     }
+    if (gGenOpen) gGenView.stopPreview();
     gStartOpen = false, gGenOpen = false;
     if (!gNewOpen) {
         gNewView.setOpenEra(gState.ed && gState.ed->isOpen() ? uint16_t(gState.ed->era() & 7) : uint16_t(0));
@@ -238,7 +244,7 @@ const wchar_t* shellPageTab() {
 // Its x: the New page goes (as Cancel), or the start page over a map. With no map, the start page stays (no x).
 bool shellPageTabClosable() { return gNewOpen || (gState.ed && gState.ed->isOpen()); }
 void shellPageTabClose() {
-    if (gGenOpen) gGenOpen = false, gGenView.fromMenu = true;  // (the tab's x closes both pages)
+    if (gGenOpen) gGenView.stopPreview(), gGenOpen = false, gGenView.fromMenu = true;  // (the tab's x closes both pages)
     if (!newPageEscape() && gNewOpen) gNewView.cancelPage();
 }
 

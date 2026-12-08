@@ -1275,7 +1275,7 @@ Json cmdOpen(Session& s) {
 }
 
 // A new map file: the size, the tileset and the terrain it is filled with; or (--generate <seed or seed code>) a Melee
-// map from the generator (map_gen.h): --players 2-8, --bases <per player>, --rush, --openness, --height (0-2), --water
+// map from the generator (map_gen.h): --players 2-4, --bases <per player>, --rush, --openness, --height (0-2), --water
 // (0-2), --doodads (0-3), --symmetry (a name of meleeSymmetryName), --size <side>. It does not open it.
 Json cmdNew(Session& s) {
     const fs::path path = fs::absolute(upath(s.args.positional.at(0)));
@@ -1305,7 +1305,7 @@ Json cmdNew(Session& s) {
     if (s.args.has("generate")) {
         MeleeSettings m;
         m.era = era, m.size = int(size[0]);
-        m.players = std::clamp(std::stoi(s.args.get("players", "4")), 2, 8);
+        m.players = std::clamp(std::stoi(s.args.get("players", "4")), 2, kMeleeMaxPlayers);
         m.basesPerPlayer = std::clamp(std::stoi(s.args.get("bases", "4")), 2, 8);
         m.rush = std::clamp(std::stoi(s.args.get("rush", "1")), 0, 2);
         m.openness = std::clamp(std::stoi(s.args.get("openness", "1")), 0, 2);
@@ -1782,7 +1782,7 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
 
   stardraft-cli new <map> [--size w,h] [--tileset name] [--terrain name] [--force]
                                             a new map file (default 128x128 badlands, the first terrain)
-  stardraft-cli new <map> --generate <seed> [--players 2-8] [--bases n] [--rush|--openness|--height 0-2] [--water 0-2]
+  stardraft-cli new <map> --generate <seed> [--players 2-4] [--bases n] [--rush|--openness|--height 0-2] [--water 0-2]
                        [--doodads 0-3] [--symmetry name] [--size n]   a generated Melee map (JSON: its numbers)
   stardraft-cli open <map>                  make the working folder <map>.work (the map file does not change)
   stardraft-cli status <map>                the working folder: change number, undo and redo steps, history

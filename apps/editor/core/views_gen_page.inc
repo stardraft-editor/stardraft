@@ -146,6 +146,12 @@ public:
         return choicesText() + buf + (snapMessage.empty() ? "" : "; snapped: " + narrow(snapMessage));
     }
     bool busy() const { return running_; }
+    // The page closes or Create makes the map: the preview being made ends first (no other preview after it), so no
+    // two threads plan ramps at once.
+    void stopPreview() {
+        stopped_ = true, hasPending_ = false;
+        if (worker_.joinable()) worker_.join();
+    }
 
     // A choice changed: a new preview (after the one being made).
     void changed() {
@@ -291,8 +297,8 @@ private:
         roles = generatorTerrains(settings.era, tileset);
         megaColor_ = newpage::megaColors(tileset);
         tileColor_ = newpage::tileColors(megaColor_);
-        // (the terrain mix: the tileset's own shares to start)
-        settings.shares.clear();
+        // (the terrain mix: the tileset's own shares to start; a preview made with the last tileset's mix is made again)
+        if (!settings.shares.empty()) settings.shares.clear(), changed();
     }
 
     // The preview: one job at a time on a worker thread; a change while one runs asks for the next after it.
@@ -303,6 +309,7 @@ private:
         int id = 0;
     };
     void request() {
+        stopped_ = false;
         Job j{settings, seed, pins, ++jobId_};
         if (running_) {
             pending_ = j, hasPending_ = true;
@@ -323,20 +330,27 @@ private:
             const bool ok = generateMelee(*previewEd_, j.s, j.seed, j.pins, r, err, true);
             std::vector<uint16_t> t = ok ? previewEd_->terrain().tiles : std::vector<uint16_t>{};
             const int w = previewEd_->width(), h = previewEd_->height();
-            shellPost([this, j, ok, r = std::move(r), t = std::move(t), w, h]() mutable { done(j, ok, std::move(r), std::move(t), w, h); });
+            shellPost([this, j, ok, r = std::move(r), t = std::move(t), w, h, err]() mutable { done(j, ok, std::move(r), std::move(t), w, h, err); });
         });
     }
-    void done(const Job& j, bool ok, MeleeResult r, std::vector<uint16_t> t, int w, int h) {
+    void done(const Job& j, bool ok, MeleeResult r, std::vector<uint16_t> t, int w, int h, std::string err) {
         running_ = false;
         if (worker_.joinable()) worker_.join();
+        ++previews;  // (a failed one too: the page does not ask again and again)
         if (ok) {
+            // (a drag that is open goes: its widget is the old layout's)
+            if (drag_.on) {
+                drag_ = {};
+                if (host()) host()->capture(*this, false);
+            }
             tiles = std::move(t), tilesW = w, tilesH = h, ++tilesVersion;
             result = std::move(r);
             resultFor = j.id == jobId_;
-            ++previews;
             rebuildWidgets();  // (the new layout's widgets: a press before the next paint finds them)
+        } else {
+            host_.message(tr(L"Could not generate the preview. ") + widen(err));
         }
-        if (hasPending_) {
+        if (hasPending_ && !stopped_) {
             hasPending_ = false;
             start(pending_);
         }
@@ -394,7 +408,7 @@ private:
     uint64_t rng_ = 0x2545F4914F6CDD1Dull;
     std::unique_ptr<Editor> previewEd_;
     std::thread worker_;
-    bool running_ = false, hasPending_ = false;
+    bool running_ = false, hasPending_ = false, stopped_ = false;
     Job pending_;
     int jobId_ = 0;
 };
@@ -555,7 +569,7 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
 
 void GenPageView::paint(draw::Canvas& c) {
     loadTileset();
-    if (!resultFor && !running_ && previews == 0) request();  // (the first paint: the first preview)
+    if (!resultFor && !running_ && (previews == 0 || stopped_)) request();  // (the first preview, or one that a close stopped)
     hits_.clear();
     const int W = width(), H = height();
     c.fill({0, 0, W, H}, kBg);
@@ -780,6 +794,7 @@ void GenPageView::dropWidget() {
     const Widget& w = drag_.w;
     snapMessage.clear();
     if (w.kind == Widget::Node || w.kind == Widget::Size) {
+        if (w.index < 0 || size_t(w.index) >= L.nodes.size()) return;
         const MeleeNode& n = L.nodes[size_t(w.index)];
         float x0, y0;
         L.fromPlayer(n.player, n.x, n.y, x0, y0);  // (player 0's place of the node)
@@ -802,6 +817,7 @@ void GenPageView::dropWidget() {
                 if (const int at = after.nodeOf(0, n.slot); at >= 0) pins.node(n.slot)->x = after.nodes[size_t(at)].x, pins.node(n.slot)->y = after.nodes[size_t(at)].y;
             }
     } else if (w.kind == Widget::Ramp || w.kind == Widget::Choke) {
+        if (w.index < 0 || size_t(w.index) >= L.links.size()) return;
         const MeleeLink& l = L.links[size_t(w.index)];
         // (the place round the main's edge or round the natural, in player 0's part: the angle from the default way)
         const int p0 = l.player;

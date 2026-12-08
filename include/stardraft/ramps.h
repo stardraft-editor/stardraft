@@ -8,10 +8,15 @@
 #include "stardraft/passages.h"
 
 #include <cstdint>
+#include <mutex>
 #include <string>
 #include <vector>
 
 namespace stardraft {
+
+// The ramp caches' lock: every function of ramps.cpp that plans or fits ramps holds it (the Generate map page plans ramps
+// on a worker thread). A caller that needs several calls in a row without another thread between them holds it too.
+std::recursive_mutex& rampsMutex();
 
 // The ways a cliff edge faces (the way down the ramp).
 constexpr int kRampFacings = 8;
