@@ -13,8 +13,12 @@
 // Two kinds of output:
 //  - Direct triggers: an event handler (`a() => { ... }`) whose actions all have values known when it compiles (no
 //    variables, no Wait, no calls of the program's functions) becomes plain classic triggers: one per handler (one per
-//    copy of a repeat template), its conditions and actions as written, Preserve trigger, owned by the player of its
-//    conditions (Player 8 when no condition names one). More than 63 actions go on in the next triggers.
+//    copy of a repeat template), its conditions and actions as written. It runs once, as a classic trigger does;
+//    `preserve();` in the handler (StarDraft's word) gives it Preserve trigger. Its owner: the player of a condition
+//    that names the current player (Bring, Accumulate, Command, Opponents), else the player of its current-player
+//    actions (print, center view, ...; all the same player), else Player 8. More actions than a trigger holds go on in
+//    the next trigger, linked by a switch that the map does not use (Set at the end; its condition and Clear first).
+//    A handler that is not direct goes to the runner, and a warning says why.
 //  - The program runner (LangUMS's own code generation): everything else (main(), functions, variables, while, Wait).
 //    Player 8 owns its triggers; it adds 5 "hyper triggers" (Always, Preserve, 63 Waits). Its registers are death
 //    counters of unit types that a normal game does not make (LangUMS's list), without the pairs (player, unit type)
@@ -31,8 +35,10 @@
 
 namespace stardraft {
 
-// The archive file that keeps the fingerprint and the source with the map (stardraft-cli dynamic-compile).
+// The archive files that keep the fingerprint (DynamicTriggerOutput::text) and the source with the map
+// (stardraft-cli dynamic-compile).
 inline constexpr const char* kDynamicTriggersFile = "stardraft\\dynamic-triggers.txt";
+inline constexpr const char* kDynamicTriggersSourceFile = "stardraft\\dynamic-triggers.l";
 
 // What a compile added to the map: enough to find and remove it again.
 struct DynamicTriggerOutput {
@@ -82,6 +88,12 @@ bool compileDynamicTriggers(Chk& chk, const std::string& source, const DynamicTr
 // Removes a generated block (as the next compile does first). False, with nothing changed, when TRIG does not end with
 // it.
 bool removeDynamicTriggers(Chk& chk, const DynamicTriggerOutput& previous, std::string& error);
+
+// The triggers first..first+count-1 of the map's TRIG as classic trigger text (classicConditionText, classicActionText):
+// "Trigger n (players: ...)", then the conditions and the actions, one per line. The map gives the locations, strings
+// and switch names; `unitName` the unit names (none: LangUMS's names, as TerranMarine).
+std::string dynamicTriggersText(const Chk& chk, size_t first, size_t count,
+                                const std::function<std::string(uint32_t)>& unitName = {});
 
 // Is the map file an EUD project's map (a project.stardraft in its folder or a folder above names it as its input)?
 bool dynamicTriggersEudProjectMap(const std::filesystem::path& map);

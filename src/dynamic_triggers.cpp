@@ -605,6 +605,39 @@ bool removeDynamicTriggers(Chk& chk, const DynamicTriggerOutput& previous, std::
     return true;
 }
 
+std::string dynamicTriggersText(const Chk& chk, size_t first, size_t count, const std::function<std::string(uint32_t)>& unitName) {
+    const std::vector<ClassicTrigger> t = readClassicTriggers(chk).triggers;
+    const StringTable strings = StringTable::read(chk);
+    const std::vector<Location> locs = readLocations(chk);
+    Bytes swnm;
+    if (const Section* s = chk.find("SWNM")) swnm = s->data;
+    ClassicNames names;
+    names.unit = unitName ? unitName : [](uint32_t v) { return v < std::size(CHK::UnitsByName) ? CHK::UnitsByName[v] : std::string(); };
+    names.location = [&](uint32_t v) {
+        if (v < 1 || v > locs.size()) return std::string();
+        const uint16_t s = locs[v - 1].nameString;
+        return s && s <= strings.size() ? strings.get(s) : std::string();
+    };
+    names.string = [&](uint32_t v) { return v >= 1 && v <= strings.size() ? strings.get(v) : std::string(); };
+    names.switchName = [&](uint32_t v) {
+        uint32_t id = 0;
+        if (size_t(v) * 4 + 4 <= swnm.size()) std::memcpy(&id, swnm.data() + v * 4, 4);
+        return id && id <= strings.size() ? strings.get(id) : std::string();
+    };
+    names.force = [](uint32_t) { return std::string(); };
+    std::string out;
+    for (size_t i = first; i < first + count && i < t.size(); ++i) {
+        std::string players;
+        for (int g = 0; g < kClassicGroups; ++g)
+            if (t[i].runsFor(g)) players += (players.empty() ? "" : ", ") + classicPlayerName(uint32_t(g), names);
+        out += "Trigger " + std::to_string(i + 1) + " (players: " + (players.empty() ? "none" : players) + ")\n  Conditions:\n";
+        for (int k = 0; k < t[i].conditionCount(); ++k) out += "    " + classicConditionText(t[i].conditions[size_t(k)], names) + "\n";
+        out += "  Actions:\n";
+        for (int k = 0; k < t[i].actionCount(); ++k) out += "    " + classicActionText(t[i].actions[size_t(k)], names) + "\n";
+    }
+    return out;
+}
+
 bool dynamicTriggersEudProjectMap(const std::filesystem::path& map) {
     std::error_code ec;
     const std::filesystem::path target = std::filesystem::weakly_canonical(map, ec);
@@ -676,6 +709,20 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
     std::vector<std::shared_ptr<IASTNode>> keep;
     DirectBuild build{strings, locations, {}};
     for (const auto& node : ast->GetChildren()) {
+        // preserve() (StarDraft's word): the handler's trigger has Preserve trigger. Only for a direct handler; the
+        // runner's handlers run each time their conditions are true.
+        bool preserve = false;
+        if (node->GetType() == ASTNodeType::EventDeclaration) {
+            const auto& body = std::static_pointer_cast<ASTEventDeclaration>(node)->GetBody();
+            for (size_t i = body->GetChildCount(); i-- > 0;) {
+                const auto& st = body->GetChild(i);
+                if (st->GetType() == ASTNodeType::FunctionCall && ((ASTFunctionCall*)st.get())->GetFunctionName() == "preserve" &&
+                    st->GetChildCount() == 0) {
+                    body->RemoveChild(i);
+                    preserve = true;
+                }
+            }
+        }
         if (!options.direct || node->GetType() != ASTNodeType::EventDeclaration) {
             keep.push_back(node);
             continue;
@@ -727,7 +774,7 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
             if (!firstPart) {
                 part.Cond_TestSwitch(0, true);
                 part.Action_SetSwitch(0, CHK::TriggerActionState::ClearSwitch);
-                links.push_back({direct.size(), size_t(-1)});  // its condition 0 and action 1
+                links.push_back({direct.size(), size_t(-1)});  // its condition 0 and its Clear
             }
             size_t room = perTrigger - part.GetActionCount();
             if (actions.size() - at > room) --room;  // the link
@@ -738,7 +785,16 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
                 part.Action_SetSwitch(0, CHK::TriggerActionState::SetSwitch);
                 links.push_back({direct.size(), size_t(part.GetActionCount() - 1)});
             }
-            for (const CHK::Trigger& t : part.GetTriggers()) direct.push_back(t);
+            for (CHK::Trigger t : part.GetTriggers()) {
+                // LangUMS's builder starts each trigger with Preserve trigger: without preserve() it goes, and the
+                // trigger runs once, as a classic trigger does.
+                if (!preserve) {
+                    std::memmove(&t.m_Actions[0], &t.m_Actions[1], sizeof(t.m_Actions) - sizeof(t.m_Actions[0]));
+                    t.m_Actions[63] = {};
+                }
+                direct.push_back(t);
+            }
+            if (!preserve && more) --links.back().second;  // (the link's action moved up by one)
             firstPart = false;
         } while (at < actions.size());
         ++out.directHandlers;
@@ -818,10 +874,14 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
         generated.resize(b.size() / sizeof(CHK::Trigger));
         if (!generated.empty()) std::memcpy(generated.data(), b.data(), generated.size() * sizeof(CHK::Trigger));
         out.runnerTriggers = int(generated.size());
-        if (!work.find("OWNR") || work.find("OWNR")->data.size() < size_t(kTriggerOwner) ||
-            work.find("OWNR")->data[size_t(kTriggerOwner - 1)] != kOwnrComputer)
-            out.warnings.push_back("Player 8 runs the program runner's triggers: make Player 8 a computer player, or the "
-                                   "program stops when Player 8 is not in the game");
+        // The game leaves out a computer slot with no units (Editor::gameSlots): its triggers do not run.
+        const Section* ownr = work.find("OWNR");
+        const bool computer = ownr && ownr->data.size() >= size_t(kTriggerOwner) && ownr->data[size_t(kTriggerOwner - 1)] == kOwnrComputer;
+        bool ownerUnits = false;
+        for (const Unit& u : readUnits(work)) ownerUnits = ownerUnits || u.owner == kTriggerOwner - 1;
+        if (!computer || !ownerUnits)
+            out.warnings.push_back("Player 8 runs the program runner's triggers: make Player 8 a computer player with a unit "
+                                   "on the map, or the program does not run");
     }
 
     // Switches: LangUMS's numbers to the switches that the map does not use or name.
@@ -845,7 +905,11 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
         CHK::Trigger& t = direct[l.first];
         if (l.second == size_t(-1)) {
             t.m_Conditions[0].m_Arg0 = uint8_t(link);
-            t.m_Actions[1].m_Arg0 = uint32_t(link);
+            for (auto& a : t.m_Actions)  // its Clear (after Preserve, or first)
+                if (a.m_ActionType == CHK::TriggerActionType::SetSwitch && a.m_Modifier == uint8_t(CHK::TriggerActionState::ClearSwitch)) {
+                    a.m_Arg0 = uint32_t(link);
+                    break;
+                }
         } else {
             link = freeSwitches[nextFree++];
             t.m_Actions[l.second].m_Arg0 = uint32_t(link);

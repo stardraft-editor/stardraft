@@ -30,6 +30,7 @@
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/dat_units.h"
+#include "stardraft/dynamic_triggers.h"
 #include "stardraft/editor.h"
 #include "stardraft/campaign.h"
 #include "stardraft/eud_project.h"
@@ -180,7 +181,7 @@ struct Args {
 
 // The options that take no value.
 bool isFlag(const std::string& name) {
-    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "high-bases", "no-paths", "gas"})
+    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "high-bases", "no-paths", "gas", "text", "runner-only"})
         if (name == f) return true;
     return false;
 }
@@ -1770,6 +1771,9 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
   stardraft-cli import <file> <folder> <name> an EUD Editor 2 (.e2s) or euddraft (.eds) project into a new project
                     [--map <file>]             the map, when the one that the project names is not there
   stardraft-cli add-file <map> <name> <file> put a file (a sound: sound\\x.wav) into the map; --remove takes one out
+  stardraft-cli dynamic-compile <map> <source.l> --out <new map> [--text] [--runner-only]
+                                            dynamic triggers: a LangUMS program compiled after the classic triggers
+  stardraft-cli dynamic-text <map> [--all]  the map's dynamic triggers (or all its triggers) as classic trigger text
   stardraft-cli check <map | project>       the checks of a save and a build (start locations, scripts, triggers)
   stardraft-cli save <map> [--to <path>] [--anyway]    write the map (.scm, .scx or .chk)
   stardraft-cli close <map> [--discard]     remove the working folder
@@ -1805,6 +1809,7 @@ Every command writes one JSON object: {"ok": true, ...} or {"ok": false, "error"
 #include "project.inc"
 #include "data.inc"
 #include "triggers.inc"
+#include "dynamic.inc"  // dynamic-compile, dynamic-text
 
 // The options and the positional words of one command line (also of a serve request's "argv").
 static void parseCommandLine(const std::vector<std::string>& argv, Args& args) {
@@ -1862,6 +1867,8 @@ static Json execute(Session& s) {
     if (c == "add-file") return cmdAddFile(s);
     if (c == "import") return cmdImport(s);
     if (c == "get") return cmdGet(s);
+    if (c == "dynamic-compile") return cmdDynamicCompile(s);
+    if (c == "dynamic-text") return cmdDynamicText(s);
     if (c == "apply") return cmdApply(s);
     if (c == "undo") return cmdUndoRedo(s, true);
     if (c == "redo") return cmdUndoRedo(s, false);

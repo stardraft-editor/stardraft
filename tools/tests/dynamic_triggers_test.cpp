@@ -204,7 +204,7 @@ static void directTests() {
         Chk chk = makeMap(names);
         const std::string src = "fn main() { while (true) { poll_events(); } }\n"
                                 "bring(Player1, AtLeast, 1, TerranMarine, \"Goal\") => {\n"
-                                "  add_resource(Player1, Minerals, 100);\n  print(\"Well done\", Player1);\n}\n";
+                                "  preserve();\n  add_resource(Player1, Minerals, 100);\n  print(\"Well done\", Player1);\n}\n";
         const bool ok = compileDynamicTriggers(chk, src, nullptr, {}, r, e);
         CHECK(ok && r.directHandlers == 1 && r.directTriggers == 1 && r.runnerTriggers == 0 && r.output.count == 1,
               ("a handler with known values is one plain trigger and no runner: " + e.message).c_str());
@@ -212,7 +212,7 @@ static void directTests() {
             const ClassicTrigger t = readClassicTriggers(chk).triggers.back();
             CHECK(t.players[0] && t.conditions[0].type == 3 && t.actions[0].type == 3 && t.actions[1].type == 26 &&
                       t.actions[1].number == 100 && t.actions[2].type == 9,
-                  "its trigger: Player 1, Bring; Preserve, Set resources, Display text");
+                  "its trigger: Player 1, Bring; Preserve (preserve()), Set resources, Display text");
         }
     }
     // A repeat template over a range and a parallel list: one trigger for each copy.
@@ -226,8 +226,9 @@ static void directTests() {
               ("for <I, Loc> in (1..8), (...): 8 triggers: " + e.message).c_str());
         if (ok) {
             const auto t = readClassicTriggers(chk).triggers;
-            CHECK(t[2 + 4].actions[1].type == 44 && t[2 + 4].actions[1].modifier == 5 && t[2 + 4].actions[1].location == 5,
-                  "the fifth copy: create 5 marines at Spawn 5");
+            CHECK(t[2 + 4].actions[0].type == 44 && t[2 + 4].actions[0].modifier == 5 && t[2 + 4].actions[0].location == 5 &&
+                      t[2 + 4].actionCount() == 1,
+                  "the fifth copy: create 5 marines at Spawn 5 (no Preserve: it runs once)");
         }
     }
     // A range downward and a top-level list of numbers (LangUMS refused numbers in a top-level list).
@@ -250,8 +251,8 @@ static void directTests() {
             const ClassicTrigger &p1 = t[2], &p2 = t[3];
             const ClassicAction& set = p1.actions[size_t(p1.actionCount() - 1)];
             CHECK(set.type == 13 && set.modifier == 4 && set.number != 0 && set.number != 2 && p2.conditions[0].type == 11 &&
-                      p2.conditions[0].resource == set.number && p2.actions[1].type == 13 && p2.actions[1].modifier == 5 &&
-                      p1.actionCount() + p2.actionCount() == 70 + 2 + 2,
+                      p2.conditions[0].resource == set.number && p2.actions[0].type == 13 && p2.actions[0].modifier == 5 &&
+                      p2.actions[0].number == set.number && p1.actionCount() + p2.actionCount() == 70 + 2,
                   "part 1 sets a free switch; part 2 needs it and clears it; all 70 actions are there");
         }
     }
@@ -262,6 +263,31 @@ static void directTests() {
                                                     "elapsed_time(AtLeast, 5) => { n++; spawn(TerranMarine, Player1, n, \"Goal\"); }\n",
                                                nullptr, {}, r, e);
         CHECK(ok && r.directHandlers == 0 && r.runnerTriggers > 0 && !r.warnings.empty(), "a handler with a variable uses the runner, and says why");
+    }
+}
+
+// The owner's examples (docs/dev/dynamic-triggers-examples.md): the triggers they make.
+static void exampleTests(const fs::path& dir) {
+    struct Want {
+        const char* file;
+        int direct, minRunner;
+    };
+    for (const Want& w : {Want{"a_spawn_loop.l", 8, 0}, Want{"b_wave_spawner.l", 0, 10}, Want{"c_kill_goals.l", 10, 0},
+                          Want{"d_beacon_minerals.l", 8, 0}}) {
+        std::vector<std::string> names;
+        Chk chk;
+        DynamicTriggerResult r;
+        DynamicTriggerError e;
+        const bool ok = compileWithLocations(readText(dir / "examples" / w.file), names, {}, chk, r, e);
+        CHECK(ok && r.directTriggers == w.direct && (w.minRunner ? r.runnerTriggers >= w.minRunner : r.runnerTriggers == 0),
+              (std::string(w.file) + ": " + std::to_string(r.directTriggers) + " direct, " + std::to_string(r.runnerTriggers) +
+               " runner triggers " + e.message)
+                  .c_str());
+        if (ok && std::string(w.file) == "d_beacon_minerals.l") {
+            const auto t = readClassicTriggers(chk).triggers;
+            CHECK(t[2].actions[0].type == 3 && t[2].actions[1].type == 26 && t[2].actions[2].type == 39 && t[2].players[0],
+                  "d: Player 1's trigger: Preserve (preserve()), Set resources, Move unit");
+        }
     }
 }
 
@@ -300,6 +326,7 @@ int main(int argc, char** argv) {
 #endif
     programTests(dir);
     directTests();
+    exampleTests(dir);
     errorTests();
     std::printf("%d failed\n", failures);
     return failures ? 1 : 0;
