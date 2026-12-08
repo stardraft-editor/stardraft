@@ -4073,3 +4073,126 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Mapa guardado sin nuevos disparadores dinámicos. Los últimos disparadores generados están de nuevo en el mapa.
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Los últimos disparadores generados están de nuevo en el mapa y al guardar no se compilan los bloques. Rehaz, o elimínalos en la página Disparadores clásicos.
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Mapa guardado. Sus antiguos disparadores dinámicos no están en él: un deshacer los quitó.
+# The Generate map page (core/views_gen_page.inc)
+Generate map	Generar mapa
+Generate a map	Generar un mapa
+A Melee map from a seed: bases, ramps and resources	Un mapa Melee a partir de una semilla: bases, rampas y recursos
+Open the Generate map page: its settings, its seed and a large preview	Abrir la página Generar mapa: sus ajustes, su semilla y una vista previa grande
+&Generated map	Mapa &generado
+New &generated map	Nuevo mapa &generado
+the Generate map page	la página Generar mapa
+Melee	Melee
+Two players	Dos jugadores
+Three players	Tres jugadores
+Four players	Cuatro jugadores
+Symmetry: 	Simetría: 
+Mirror both	Reflejar ambos
+Turn 180 degrees	Girar 180 grados
+Turn	Girar
+Turn 180°	Girar 180°
+Mirror left-right	Reflejar izq.-der.
+Mirror top-bottom	Reflejar arriba-abajo
+The players' parts are turned round the middle (the terrain is not exactly the same)	Las partes de los jugadores giran alrededor del centro (el terreno no es exactamente igual)
+Each player's part is the same, exactly	La parte de cada jugador es exactamente igual
+96 x 96 tiles	96 x 96 casillas
+128 x 128 tiles, as most ladder maps	128 x 128 casillas, como la mayoría de los mapas de escalera
+160 x 160 tiles	160 x 160 casillas
+192 x 192 tiles	192 x 192 casillas
+Bases per player	Bases por jugador
+With the main and the natural	Con la principal y la natural
+The main and the natural	La principal y la natural
+Most ladder maps have 4 or 5 bases for each player	La mayoría de los mapas de escalera tienen 4 o 5 bases por jugador
+Short	Corta
+Long	Larga
+Start to start by ground, in tiles	De inicio a inicio por tierra, en casillas
+Start to start by ground, close positions: about 130 tiles (4 players)	De inicio a inicio por tierra, posiciones cercanas: unas 130 casillas (4 jugadores)
+Start to start by ground, close positions: about 140 tiles (4 players), as most ladder maps	De inicio a inicio por tierra, posiciones cercanas: unas 140 casillas (4 jugadores), como la mayoría de los mapas de escalera
+Start to start by ground, close positions: about 146 tiles (4 players)	De inicio a inicio por tierra, posiciones cercanas: unas 146 casillas (4 jugadores)
+Openness	Apertura
+Tight	Cerrado
+Open	Abierto
+Paths about 6 tiles wide; more, smaller areas	Caminos de unas 6 casillas de ancho; más zonas, más pequeñas
+Paths about 8 tiles wide, as most ladder maps	Caminos de unas 8 casillas de ancho, como la mayoría de los mapas de escalera
+Paths about 10 tiles wide; fewer, larger areas	Caminos de unas 10 casillas de ancho; menos zonas, más grandes
+Little	Poca
+Some	Algo
+Lots	Mucha
+About 20% of the ground is high ground	Alrededor del 20% del suelo es terreno alto
+About 42% of the ground is high ground, as most ladder maps	Alrededor del 42% del suelo es terreno alto, como la mayoría de los mapas de escalera
+About 55% of the ground is high ground	Alrededor del 55% del suelo es terreno alto
+Water	Agua
+Lakes	Lagos
+Coast	Costa
+No water	Sin agua
+Lakes: about 5% of the map	Lagos: alrededor del 5% del mapa
+Water along the map's edge: about 12% of the map	Agua a lo largo del borde del mapa: alrededor del 12% del mapa
+Few	Pocos
+Many	Muchos
+No doodads	Sin doodads
+About 0.5 doodads for each 100 tiles	Alrededor de 0,5 doodads por cada 100 casillas
+About 1 doodad for each 100 tiles, as most ladder maps	Alrededor de 1 doodad por cada 100 casillas, como la mayoría de los mapas de escalera
+About 2 doodads for each 100 tiles	Alrededor de 2 doodads por cada 100 casillas
+Doodads go on the map that Create makes, not on the preview	Los doodads van en el mapa que hace Crear, no en la vista previa
+Generate again	Generar de nuevo
+Forward	Adelante
+Copy the seed code: the seed and the pins	Copiar el código de semilla: la semilla y los anclajes
+A new seed: the settings and the pins stay	Una semilla nueva: los ajustes y los anclajes se mantienen
+The seed before	La semilla anterior
+The seed after	La semilla siguiente
+Unpin all	Desanclar todo
+Nothing is pinned	Nada está anclado
+The widgets that you moved or set go back to the seed	Los controles que moviste o ajustaste vuelven a la semilla
+Advanced	Avanzado
+Show the advanced settings	Mostrar los ajustes avanzados
+Hide the advanced settings	Ocultar los ajustes avanzados
+Main size	Tamaño de la principal
+Ramp width	Ancho de la rampa
+Choke width	Ancho del paso
+Main fields	Minerales de la principal
+Main geysers	Géiseres de la principal
+Natural fields	Minerales de la natural
+Natural geysers	Géiseres de la natural
+Other fields	Otros minerales
+Other geysers	Otros géiseres
+Tiles of the main's high ground	Casillas del terreno alto de la principal
+Tiles of the main's high ground, as most ladder maps	Casillas del terreno alto de la principal, como la mayoría de los mapas de escalera
+Slopes of the main's ramp	Pendientes de la rampa de la principal
+Slopes of the main's ramp, as most ladder maps	Pendientes de la rampa de la principal, como la mayoría de los mapas de escalera
+Slopes of the main's ramp, where the cliff takes them	Pendientes de la rampa de la principal, donde el acantilado las admite
+Tiles across the natural's way out	Casillas de ancho de la salida de la natural
+Tiles across the natural's way out, as most ladder maps	Casillas de ancho de la salida de la natural, como la mayoría de los mapas de escalera
+Terrain mix	Mezcla de terreno
+Rest	Resto
+The ground, the high ground and the water	El suelo, el terreno alto y el agua
+Back to the New page	Volver a la página Nuevo
+Close the page	Cerrar la página
+Make this map in a tab of its own, with its doodads	Hacer este mapa en una pestaña propia, con sus doodads
+Rush	Rush
+Natural	Natural
+bases	bases
+ramps	rampas
+Generating…	Generando…
+Generating the preview…	Generando la vista previa…
+Seed 	Semilla 
+try 	intento 
+The check found a problem in every try. Generate again or move a widget.	La comprobación encontró un problema en cada intento. Genera de nuevo o mueve un control.
+Moved: too near the map's edge (or its copy is)	Movido: demasiado cerca del borde del mapa (o su copia lo está)
+Moved: too near its own copy across the symmetry	Movido: demasiado cerca de su propia copia al otro lado de la simetría
+Moved: a natural stays next to its main	Movido: una natural se queda junto a su principal
+Moved: too near another base	Movido: demasiado cerca de otra base
+Moved: as far round as the layout lets it go	Movido: hasta donde lo permite el diseño
+Moved: the new base went to the nearest free place	Movido: la base nueva fue al lugar libre más cercano
+A click selects the next symmetry	Un clic selecciona la simetría siguiente
+Pinned (a right-click unpins it)	Anclado (un clic derecho lo desancla)
+The main's ramp: drag it along the main's edge; the wheel sets its width (	La rampa de la principal: arrástrala por el borde de la principal; la rueda fija su ancho (
+ slopes)	 pendientes)
+The natural's way out: drag it round the natural; the wheel sets its width (	La salida de la natural: arrástrala alrededor de la natural; la rueda fija su ancho (
+A main and its start location: drag it; the handle sets its size	Una principal y su ubicación inicial: arrástrala; el tirador fija su tamaño
+A natural: drag it	Una natural: arrástrala
+A base: drag it; right-click removes it	Una base: arrástrala; el clic derecho la quita
+The main's size: drag it	El tamaño de la principal: arrástralo
+Copied the seed: 	Semilla copiada: 
+Type a seed: a number, or a seed code that Copy gave	Escribe una semilla: un número o un código de semilla de Copiar
+seed	semilla
+Generating terrain, ramps and resources…	Generando terreno, rampas y recursos…
+Could not generate the preview. 	No se pudo generar la vista previa. 

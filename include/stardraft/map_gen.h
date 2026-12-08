@@ -1,0 +1,196 @@
+#pragma once
+
+// The Melee map generator (docs/dev/research-terrain-generation.md, sections 5, 6b and 6c; docs/spec/terrain.md
+// TER-85 to TER-96): a layout graph (mains, naturals and other bases as nodes; ramps, chokes and paths as links) made
+// from the settings, the seed and the user's pins; a level field (low ground, high ground, water and the locks) made from
+// the graph; terrain from the level field (generateTerrain, the ISOM back end); ramps cut with the game's ramp kits;
+// minerals, geysers and start locations by the game's placement rule; doodads; then a check of the ground paths between
+// every pair of bases (analyzePathing). A candidate that fails the check is made again with the next sub-seed (at most
+// kMeleeTries). The same settings, seed and pins give the same map.
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "stardraft/terrain_gen.h"
+
+namespace stardraft {
+
+class Editor;
+
+// The symmetry of the layout. Turn: the players' parts are turned round the middle (not exact on the 2:1 grid: the
+// terrain is not symmetric); the others are exact (mirrors and the half turn).
+enum class MeleeSymmetry : uint8_t { Rotate180, MirrorBoth, MirrorLeftRight, MirrorTopBottom, Turn };
+const char* meleeSymmetryName(MeleeSymmetry s);  // Turn 180 degrees, Mirror both, ...
+// The symmetries that keep `players` players the same (the first is the default).
+std::vector<MeleeSymmetry> meleeSymmetries(int players);
+
+// The Melee template's settings (the controls of the generator's page). The named steps are corpus percentiles.
+struct MeleeSettings {
+    uint16_t era = 0;               // tileset
+    int players = 4;                // 2 to 4 (more players later)
+    int size = 128;                 // map side in tiles: 96, 128, 160 or 192 (a multiple of 4: exact mirrors)
+    int basesPerPlayer = 4;         // with the main and the natural: 2 to 8
+    int rush = 1;                   // 0 short, 1 medium, 2 long: the ground distance between close starts
+    int openness = 1;               // 0 tight, 1 normal, 2 open: path width and filler
+    int height = 1;                 // 0 little, 1 some, 2 lots: high ground share of the walkable ground
+    int water = 0;                  // 0 none, 1 lakes, 2 coast
+    int doodads = 2;                // 0 none, 1 few, 2 normal, 3 many
+    MeleeSymmetry symmetry = MeleeSymmetry::MirrorBoth;  // one of meleeSymmetries(players), else its default
+    // Advanced.
+    int mainSize = 800;             // tiles of the main's plateau (500 to 1200)
+    int rampWidth = 2;              // slopes of the main's ramp (1 to 4)
+    int chokeWidth = 4;             // tiles of the natural's choke (2 to 8)
+    int mainFields = 9, mainGeysers = 1, naturalFields = 7, naturalGeysers = 1, otherFields = 7, otherGeysers = 1;
+    std::vector<float> shares;      // the terrain mix of the patches (index: terrain id; negative: the tileset's)
+    float rampTurn = 0;             // (the generator's tries: the mains' ramps turned round their edge, -1 to 1, where not pinned)
+};
+constexpr int kMeleeTries = 6;
+constexpr int kMeleeMaxPlayers = 4;  // (5 to 8 players later: research section 6)
+// The step's target numbers (the corpus' percentiles, research section 6b).
+int meleeRushTarget(int players, int rush);     // close starts, by ground, in tiles
+int meleeNaturalTarget(int rush);               // start to natural, by ground, in tiles
+int meleeDoodadSpacing(int doodads);            // tiles between doodads; 0: none
+float meleeHighShare(int height);               // of the walkable ground
+int meleeCorridorWidth(int openness);           // tiles
+
+// A node of the layout: a base. Player 0's nodes are the source; the others are their copies by the symmetry.
+struct MeleeNode {
+    enum Kind : uint8_t { Main, Natural, Base };
+    Kind kind = Base;
+    int player = 0;     // the player whose part it is
+    int slot = 0;       // its place in the player's part: 0 main, 1 natural, 2... other bases, 100... added bases
+    float x = 0, y = 0; // middle, tiles
+    float radius = 9;   // open ground round it, tiles
+    bool high = false;
+    bool pinned = false;
+};
+// A link of the layout: the main's ramp (main to natural), the natural's choke (natural to the outside) or a path.
+struct MeleeLink {
+    enum Kind : uint8_t { Ramp, Choke, Path };
+    Kind kind = Path;
+    int a = -1, b = -1;  // nodes (a choke: b = -1)
+    int player = 0;
+    float at = 0;        // the place along the link: -1 to 1 (0: the middle; a ramp: round the main's edge; a choke: round the natural)
+    float width = 0;     // a ramp: slopes; a choke or a path: tiles
+    float x = 0, y = 0;  // the place (tiles), made from `at`
+    float dx = 0, dy = 0;  // a ramp: the way down (unit); a choke: the way out
+    bool pinned = false;
+};
+// What the user moved or set on the preview: kept across seeds and control changes, stored with the seed. In player 0's
+// part (a widget of another player is turned back to player 0's by the symmetry).
+struct MeleePins {
+    struct Node {
+        int slot = 0;
+        float x = 0, y = 0;
+        float radius = 0;      // 0: from the settings
+        bool removed = false;  // a base the user removed (slot 2 and up)
+    };
+    struct Link {
+        int slot = 0;          // 0 the main's ramp, 1 the natural's choke
+        float at = 0, width = 0;  // width 0: from the settings
+    };
+    std::vector<Node> nodes;
+    std::vector<Link> links;
+    bool empty() const { return nodes.empty() && links.empty(); }
+    Node* node(int slot);
+    Link* link(int slot);
+    const Node* node(int slot) const;
+    const Link* link(int slot) const;
+    // As text (in the seed code: "12345 m=20.0,24.0,16.0 n=..."), and back.
+    std::string text() const;
+    static bool parse(const std::string& s, MeleePins& out);
+    bool operator==(const MeleePins& o) const { return text() == o.text(); }
+};
+// A seed and its pins as one code (the seed row's Copy): "12345" or "12345 m=... r=...". parse: false when the text is
+// not one.
+std::string meleeSeedCode(uint32_t seed, const MeleePins& pins);
+bool parseMeleeSeedCode(const std::string& text, uint32_t& seed, MeleePins& pins);
+
+// A plateau of high ground away from the bases (the Height step's high ground beside the mains'): round, with its ramp
+// facing the nearest base. Player 0's are the source; the others are their copies by the symmetry.
+struct MeleePlateau {
+    int player = 0;
+    float x = 0, y = 0, radius = 9;  // tiles
+    float dx = 0, dy = 0;            // the way to its ramp (unit)
+};
+
+struct MeleeLayout {
+    int width = 0, height = 0;
+    int players = 0;
+    MeleeSymmetry symmetry = MeleeSymmetry::Rotate180;
+    float cx = 0, cy = 0;  // the symmetry's middle (tiles)
+    std::vector<MeleeNode> nodes;
+    std::vector<MeleeLink> links;
+    std::vector<MeleePlateau> plateaus;
+    // Map a point of player 0's part to player k's (tiles), and back.
+    void toPlayer(int k, float x, float y, float& ox, float& oy) const;
+    void fromPlayer(int k, float x, float y, float& ox, float& oy) const;
+    // The node of `player` with `slot` (-1: none).
+    int nodeOf(int player, int slot) const;
+};
+
+// Why a pinned place was moved (empty: it was valid).
+struct MeleeSnap {
+    bool moved = false;
+    std::string reason;  // "edge", "base", "copy" (too near the map's edge, another base, its own copy)
+};
+// The layout for the settings, the seed and the pins (about 1 ms). The pins that break a rule are moved to the nearest
+// valid place (and `snaps`, when given, says which and why).
+MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& pins, std::vector<std::pair<int, MeleeSnap>>* snaps = nullptr);
+// The nearest valid place for player 0's node `slot` near (x, y) (tiles), with `radius`, among the other nodes of the
+// layout: what a drag snaps to.
+MeleeSnap meleeSnapNode(const MeleeSettings& s, const MeleeLayout& layout, int slot, float radius, float& x, float& y);
+
+// The level field of a layout ((w + 1) x (h + 1) points, TerrainGenParams::levels and ::locks), with the ramp places it
+// plans (on the cliff edges of the high ground).
+struct MeleeRampSite {
+    float x = 0, y = 0;    // on the cliff edge, tiles
+    float dx = 0, dy = 0;  // the way down (unit)
+    int slopes = 2;
+    int link = -1;         // the layout's link (a main's ramp), -1: a ramp of the filler's high ground
+    int plateau = -1;      // the high ground's area that it joins
+    int px = 0, py = 0;    // a point of that area (the grid's)
+    // Strokes to plan the ramp on, in order (tiles, each along the cliff edge): the site's stretch first, then the rim near it.
+    std::vector<std::vector<std::pair<float, float>>> strokes;
+    size_t nearStrokes = 0;  // the strokes before this one are tried first, with a wider ramp and then any (0: all at once)
+};
+struct MeleeField {
+    int width = 0, height = 0;
+    std::vector<uint8_t> levels, locks;
+    std::vector<uint8_t> mains;  // the points of the mains' plateaus (with the naturals' arcs)
+    std::vector<MeleeRampSite> ramps;
+    float water = 0, high = 0;  // shares of the map / of the walkable ground
+};
+// `drop`: points of the filler's plateaus to make low ground (with their copies): those that got no ramp before.
+// `lower`: points of high ground that a check found cut off: low ground (with their copies).
+MeleeField meleeField(const MeleeSettings& s, const MeleeLayout& layout, uint32_t subSeed, const std::vector<std::pair<int, int>>& drop = {},
+                      const std::vector<std::pair<int, int>>& lower = {});
+
+// The made map's numbers and the places of what was put on it (for the preview and the read-out).
+struct MeleeResult {
+    MeleeLayout layout;
+    bool ok = false;           // the check passed (else the last try is kept)
+    int tries = 0;             // the sub-seed that passed (0: the first)
+    std::string problem;       // the last check's failure (empty: none)
+    double rushTiles = 0;      // close starts, by ground (the shortest of each start, the median)
+    double naturalTiles = 0;   // start to natural, by ground (median)
+    int bases = 0, ramps = 0, rampsMissed = 0;
+    float water = 0, high = 0;
+    int groundAreas = 0;       // walkable areas of 64 tiles or more
+    float largestArea = 0;     // the largest area's share of the walkable ground
+    bool connected = false;    // every base pair joined by ground
+    struct Dot {
+        float x = 0, y = 0;  // map pixels
+        int kind = 0;        // 0 mineral field, 1 geyser, 2 start location
+        int player = -1;
+    };
+    std::vector<Dot> dots;
+    double ms = 0;
+};
+
+// Makes the Melee map in `ed` (a new map: the old one goes). `preview`: no doodads (faster; the rest is the same).
+bool generateMelee(Editor& ed, const MeleeSettings& s, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error,
+                   bool preview = false);
+
+}  // namespace stardraft

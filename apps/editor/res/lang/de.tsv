@@ -4073,3 +4073,126 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Karte ohne neue dynamische Trigger gespeichert. Die zuletzt erzeugten Trigger sind wieder in der Karte.
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Die zuletzt erzeugten Trigger sind wieder in der Karte, und beim Speichern werden die Blöcke nicht erstellt. Wiederhole den Schritt oder lösche sie auf der Seite Klassische Trigger.
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Karte gespeichert. Ihre früheren dynamischen Trigger sind nicht darin: Ein Rückgängig hat sie entfernt.
+# The Generate map page (core/views_gen_page.inc)
+Generate map	Karte erzeugen
+Generate a map	Eine Karte erzeugen
+A Melee map from a seed: bases, ramps and resources	Eine Melee-Karte aus einem Seed: Basen, Rampen und Ressourcen
+Open the Generate map page: its settings, its seed and a large preview	Die Seite Karte erzeugen öffnen: Einstellungen, Seed und große Vorschau
+&Generated map	&Erzeugte Karte
+New &generated map	Neue &erzeugte Karte
+the Generate map page	die Seite Karte erzeugen
+Melee	Melee
+Two players	Zwei Spieler
+Three players	Drei Spieler
+Four players	Vier Spieler
+Symmetry: 	Symmetrie: 
+Mirror both	Beide spiegeln
+Turn 180 degrees	Um 180 Grad drehen
+Turn	Drehen
+Turn 180°	180° drehen
+Mirror left-right	Links-rechts spiegeln
+Mirror top-bottom	Oben-unten spiegeln
+The players' parts are turned round the middle (the terrain is not exactly the same)	Die Teile der Spieler werden um die Mitte gedreht (das Gelände ist nicht genau gleich)
+Each player's part is the same, exactly	Der Teil jedes Spielers ist genau gleich
+96 x 96 tiles	96 x 96 Kacheln
+128 x 128 tiles, as most ladder maps	128 x 128 Kacheln, wie die meisten Ladder-Karten
+160 x 160 tiles	160 x 160 Kacheln
+192 x 192 tiles	192 x 192 Kacheln
+Bases per player	Basen pro Spieler
+With the main and the natural	Mit Haupt- und Natural-Basis
+The main and the natural	Haupt- und Natural-Basis
+Most ladder maps have 4 or 5 bases for each player	Die meisten Ladder-Karten haben 4 oder 5 Basen pro Spieler
+Short	Kurz
+Long	Lang
+Start to start by ground, in tiles	Von Start zu Start über den Boden, in Kacheln
+Start to start by ground, close positions: about 130 tiles (4 players)	Von Start zu Start über den Boden, nahe Positionen: etwa 130 Kacheln (4 Spieler)
+Start to start by ground, close positions: about 140 tiles (4 players), as most ladder maps	Von Start zu Start über den Boden, nahe Positionen: etwa 140 Kacheln (4 Spieler), wie die meisten Ladder-Karten
+Start to start by ground, close positions: about 146 tiles (4 players)	Von Start zu Start über den Boden, nahe Positionen: etwa 146 Kacheln (4 Spieler)
+Openness	Offenheit
+Tight	Eng
+Open	Offen
+Paths about 6 tiles wide; more, smaller areas	Wege etwa 6 Kacheln breit; mehr, kleinere Bereiche
+Paths about 8 tiles wide, as most ladder maps	Wege etwa 8 Kacheln breit, wie die meisten Ladder-Karten
+Paths about 10 tiles wide; fewer, larger areas	Wege etwa 10 Kacheln breit; weniger, größere Bereiche
+Little	Wenig
+Some	Etwas
+Lots	Viel
+About 20% of the ground is high ground	Etwa 20 % des Bodens ist Hochland
+About 42% of the ground is high ground, as most ladder maps	Etwa 42 % des Bodens ist Hochland, wie die meisten Ladder-Karten
+About 55% of the ground is high ground	Etwa 55 % des Bodens ist Hochland
+Water	Wasser
+Lakes	Seen
+Coast	Küste
+No water	Kein Wasser
+Lakes: about 5% of the map	Seen: etwa 5 % der Karte
+Water along the map's edge: about 12% of the map	Wasser am Kartenrand: etwa 12 % der Karte
+Few	Wenige
+Many	Viele
+No doodads	Keine Doodads
+About 0.5 doodads for each 100 tiles	Etwa 0,5 Doodads je 100 Kacheln
+About 1 doodad for each 100 tiles, as most ladder maps	Etwa 1 Doodad je 100 Kacheln, wie die meisten Ladder-Karten
+About 2 doodads for each 100 tiles	Etwa 2 Doodads je 100 Kacheln
+Doodads go on the map that Create makes, not on the preview	Doodads kommen auf die Karte, die Erstellen macht, nicht in die Vorschau
+Generate again	Neu erzeugen
+Forward	Vorwärts
+Copy the seed code: the seed and the pins	Den Seed-Code kopieren: Seed und Pins
+A new seed: the settings and the pins stay	Ein neuer Seed: Einstellungen und Pins bleiben
+The seed before	Der Seed davor
+The seed after	Der Seed danach
+Unpin all	Alle lösen
+Nothing is pinned	Nichts ist fixiert
+The widgets that you moved or set go back to the seed	Die verschobenen oder gesetzten Widgets gehen an den Seed zurück
+Advanced	Erweitert
+Show the advanced settings	Erweiterte Einstellungen zeigen
+Hide the advanced settings	Erweiterte Einstellungen ausblenden
+Main size	Größe der Hauptbasis
+Ramp width	Rampenbreite
+Choke width	Engpassbreite
+Main fields	Mineralfelder Hauptbasis
+Main geysers	Geysire Hauptbasis
+Natural fields	Mineralfelder Natural
+Natural geysers	Geysire Natural
+Other fields	Andere Mineralfelder
+Other geysers	Andere Geysire
+Tiles of the main's high ground	Kacheln des Hochlands der Hauptbasis
+Tiles of the main's high ground, as most ladder maps	Kacheln des Hochlands der Hauptbasis, wie die meisten Ladder-Karten
+Slopes of the main's ramp	Hänge der Rampe der Hauptbasis
+Slopes of the main's ramp, as most ladder maps	Hänge der Rampe der Hauptbasis, wie die meisten Ladder-Karten
+Slopes of the main's ramp, where the cliff takes them	Hänge der Rampe der Hauptbasis, wo die Klippe sie aufnimmt
+Tiles across the natural's way out	Kacheln quer über den Ausgang der Natural
+Tiles across the natural's way out, as most ladder maps	Kacheln quer über den Ausgang der Natural, wie die meisten Ladder-Karten
+Terrain mix	Geländemischung
+Rest	Rest
+The ground, the high ground and the water	Boden, Hochland und Wasser
+Back to the New page	Zurück zur Seite Neu
+Close the page	Die Seite schließen
+Make this map in a tab of its own, with its doodads	Diese Karte in einem eigenen Tab erstellen, mit ihren Doodads
+Rush	Rush
+Natural	Natural
+bases	Basen
+ramps	Rampen
+Generating…	Wird erzeugt…
+Generating the preview…	Vorschau wird erzeugt…
+Seed 	Seed 
+try 	Versuch 
+The check found a problem in every try. Generate again or move a widget.	Die Prüfung fand in jedem Versuch ein Problem. Neu erzeugen oder ein Widget verschieben.
+Moved: too near the map's edge (or its copy is)	Verschoben: zu nah am Kartenrand (oder seine Kopie)
+Moved: too near its own copy across the symmetry	Verschoben: zu nah an seiner Kopie jenseits der Symmetrie
+Moved: a natural stays next to its main	Verschoben: eine Natural bleibt neben ihrer Hauptbasis
+Moved: too near another base	Verschoben: zu nah an einer anderen Basis
+Moved: as far round as the layout lets it go	Verschoben: so weit, wie das Layout es zulässt
+Moved: the new base went to the nearest free place	Verschoben: die neue Basis kam an den nächsten freien Platz
+A click selects the next symmetry	Ein Klick wählt die nächste Symmetrie
+Pinned (a right-click unpins it)	Fixiert (Rechtsklick löst es)
+The main's ramp: drag it along the main's edge; the wheel sets its width (	Die Rampe der Hauptbasis: am Rand der Hauptbasis ziehen; das Rad setzt die Breite (
+ slopes)	 Hänge)
+The natural's way out: drag it round the natural; the wheel sets its width (	Der Ausgang der Natural: um die Natural ziehen; das Rad setzt die Breite (
+A main and its start location: drag it; the handle sets its size	Eine Hauptbasis und ihr Startpunkt: ziehen; der Griff setzt die Größe
+A natural: drag it	Eine Natural: ziehen
+A base: drag it; right-click removes it	Eine Basis: ziehen; Rechtsklick entfernt sie
+The main's size: drag it	Die Größe der Hauptbasis: ziehen
+Copied the seed: 	Seed kopiert: 
+Type a seed: a number, or a seed code that Copy gave	Einen Seed eingeben: eine Zahl oder einen Seed-Code von Kopieren
+seed	Seed
+Generating terrain, ramps and resources…	Gelände, Rampen und Ressourcen werden erzeugt…
+Could not generate the preview. 	Die Vorschau konnte nicht erzeugt werden. 

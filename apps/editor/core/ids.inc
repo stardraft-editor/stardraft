@@ -1,13 +1,15 @@
 // The command ids, the grid presets, the modes and the dock layout: portable (core.inc), moved from main.cpp as they
 // were.
 
-// The Ramp and Bridge tools, the ramps that a terrain edit fits again, and Tools > Cosmonarchy > Ramp and bridge mapper:
-// in the builds that are not public (built here, master's builds, the hidden test build), hidden in release builds
-// (STARDRAFT_PUBLIC_BUILD, CMakeLists.txt) until they are reviewed.
+// The Ramp tool and the ramps that a terrain edit fits again: in every build (1.0: the Melee generator cuts ramps too,
+// docs/spec/terrain.md TER-70). The Bridge tool and Tools > Cosmonarchy > Ramp and bridge mapper: in the builds that are
+// not public (built here, master's builds, the hidden test build), hidden in release builds (STARDRAFT_PUBLIC_BUILD,
+// CMakeLists.txt) until they are reviewed.
+constexpr bool kRampTools = true;
 #if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
-constexpr bool kRampBridgeTools = false;
+constexpr bool kBridgeTools = false;
 #else
-constexpr bool kRampBridgeTools = true;
+constexpr bool kBridgeTools = true;
 #endif
 
 // Immersive mode (Program options, core/fun_mode.inc): off in a build with -DSTARDRAFT_IMMERSIVE=OFF (a test build
@@ -139,6 +141,7 @@ enum : int {
     ID_CMBW_TERRAINMAPPER = 1128,  // Tools > Cosmonarchy > Mod terrain mapper (core/views_isom_rules.inc)
     ID_OPT_GAMETERRAINS = 1105,  // Program options > Plugins > Terrain rules override off: the mod's terrain rules (core/cmbw.inc)
     ID_CMBW_RECOLOR = 1106,  // Tools > Cosmonarchy > Recolor preview (core/views_recolor.inc)
+    ID_FILE_GENERATE = 1112,  // File > New > Generated map (the Generate map page: core/views_gen_page.inc)
     ID_FILE_NEWCLASSIC = 1109,  // File > New classic map (the New page of a classic map, as the start page's card)
     ID_CMBW_NEW = 1108,  // File > New Cosmonarchy map (the mod installed: the New page of such a map, sdl_new_page.inc)
     ID_CMBW_OPEN = 1107,  // File > Reopen as > Cosmonarchy map (the mod installed: core/cmbw.inc cmbwReopenActive)

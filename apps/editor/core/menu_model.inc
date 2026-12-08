@@ -194,6 +194,7 @@ MenuModel buildMenuModel() {
     // File > New: the start page's cards, in their order (Cosmonarchy map first when the mod is installed), then the
     // start page itself.
     MenuModel newItems{menuItem(ID_FILE_NEWCLASSIC, L"C&lassic map"),
+                       menuItem(ID_FILE_GENERATE, L"&Generated map"),
                        menuItem(ID_PROJ_NEW, L"&EUD project"),
                        menuSeparator(),
                        menuItem(ID_FILE_NEW, L"Start &page", L"Ctrl+N")};
@@ -457,7 +458,7 @@ MenuModel buildMenuModel() {
         menuCommand(cosmonarchy, "scen.cmbw.checkComments");
         menuCommand(cosmonarchy, "tools.cmbw.terrainMapper");
         menuCommand(cosmonarchy, "tools.cmbw.recolor");
-        if (kRampBridgeTools) menuCommand(cosmonarchy, "tools.cmbw.passages");
+        if (kBridgeTools) menuCommand(cosmonarchy, "tools.cmbw.passages");
         tools.push_back(menuSeparator());
         tools.push_back(menuPopup(L"&Cosmonarchy", cosmonarchy));
     }

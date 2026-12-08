@@ -143,9 +143,8 @@ CASES += [
     ("map-dialog-prompt", ["--dialog", "prompt"], "map"),
     ("map-dialog-quick", ["--dialog", "quick", "--mode", "units"], "map"),
     ("map-newpage-classic", ["--newpage", "classic"], "map"),
-    # The generator's Rules (roadmap R49): Generate, Bases 4, Bases on high ground; the preview marks the bases.
-    ("map-newpage-rules", ["--size", "2400x1300", "--newpage", "classic", "--click", "894,408", "--wait", "900", "--click", "1824,968",
-                           "--wait", "1500", "--click", "1517,1021", "--wait", "1500"], "map"),
+    # The Generate map page over an open map (File > New > Generated map): the preview with its widgets, a wide window.
+    ("map-genpage", ["--size", "2400x1300", "--newpage", "generate", "--wait", "3000"], "map"),
     ("map-dialog-message-build", ["--dialog", "message:build"], "map"),  # Build's question (shellAskYesNo)
     ("map-dialog-message-delete", ["--dialog", "message:delete"], "map"),  # the Triggers' question before Delete
     # A project open.
@@ -772,25 +771,21 @@ CASES += [
     ("map-image-parts", [MAP_IMAGE[0], "16,whole,units", *MAP_IMAGE[1:], "{out}/map-image-parts-map.png"], "map"),
     ("map-image-cancel", [MAP_IMAGE[0], "8,whole,units", *MAP_IMAGE[1:], "{out}/map-image-cancel-map.png",
                           MAP_IMAGE[0], "16,whole,units,cancel=2", *MAP_IMAGE[1:], "{out}/map-image-cancel-map.png"], "map"),
-    # The New page: Generate, a wait for the preview, Larger preview (the button at the preview's top right), then the
-    # dialog's Export at 1/4 (8 pixels a tile) and the save dialog's answer.
-    ("newpage-preview-export", ["--newpage", "classic", "--click", "757,299", "--wait", "600", "--click", "1200,346", "--wait", "100",
+    # The New page: Larger preview (the button at the preview's top right), then the dialog's Export at 1/4 (8 pixels a
+    # tile) and the save dialog's answer.
+    ("newpage-preview-export", ["--newpage", "classic", "--wait", "300", "--click", "1203,274", "--wait", "100",
                                 "--click", "1040,890", "--pick", "{out}/newpage-preview-export-map.png"], "data"),
 ]
 CASES += [
     # The New page: the tileset Ice, then Create makes the map (128 x 128).
-    ("newpage-create", ["--newpage", "classic", "--click", "489,517", "--click", "1126,895"], "data"),
-    # Generate (a window wide enough for its settings to be beside the preview), then 8 quick clicks (Repeat8: SDL counts
-    # them, so all but the first are double clicks) on Randomize seed, Randomize values and Randomize all, a wait after
-    # each: each click randomizes, and one map is made, for the last values shown.
-    ("newpage-randomize-quick", ["--size", "2400x1300", "--newpage", "classic", "--click", "894,408", "--wait", "600",
-                                 "--click", "1870,425:Repeat8", "--wait", "600", "--click", "1566,489:Repeat8", "--wait", "600",
-                                 "--click", "1679,489:Repeat8", "--wait", "600"], "data"),
-    # Generate, then the Symmetry dropdown: a click opens its list, Down twice and Enter pick Mirror top and bottom, and
-    # the map is made again with it. Then Blank (the dropdown goes from view) and Down twice: the symmetry stays.
-    ("newpage-symmetry-dropdown", ["--size", "2400x1300", "--newpage", "classic", "--click", "894,408", "--wait", "600",
-                                   "--click", "1822,457", "--key", "Down", "--key", "Down", "--key", "Enter", "--wait", "600",
-                                   "--click", "894,350", "--key", "Down", "--key", "Down"], "data"),
+    ("newpage-create", ["--newpage", "classic", "--click", "450,492", "--click", "1163,922"], "data"),
+    # The New page's Generate a map card: the Generate map page shows; Cancel goes back to the New page.
+    ("newpage-generate-card", ["--newpage", "classic", "--click", "986,851", "--wait", "3000", "--click", "1258,816"], "data"),
+    # The Generate map page (TER-85 to TER-95): the first preview; a drag of player 1's natural pins it (the seed code has
+    # it); Generate again keeps the pin with a new seed; Back gives the first seed with the pin; Copy puts the code on the
+    # clipboard.
+    ("genpage-pin", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--drag", "515,336-530,351", "--wait", "3000",
+                     "--click", "1163,555", "--wait", "3000", "--click", "1232,555", "--wait", "3000"], "data"),
     # The Data form of the Marine in a new project: Hit points typed (50, Enter), Shield enable clicked, Unit size picked
     # (Medium in the list picker), then three Undo steps.
     ("data-form-edits", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,259", "--type", "50",
@@ -2627,67 +2622,58 @@ def check_newpage_create(output):
     s = states(output)
     if len(s) != 2:
         return f"{len(s)} input lines, not 2"
-    if "click 1126,895" != s[1][0] or not s[1][1].startswith("map: Ice 128 x 128;"):
+    if "click 1163,922" != s[1][0] or not s[1][1].startswith("map: Ice 128 x 128;"):
         return f"after Create: {s[1][1] or 'no map'} (not an Ice map of 128 x 128)"
-    if not re.search(r"^click 489,517: no map:", output, re.M):
+    if not re.search(r"^click 450,492: no map:", output, re.M):
         return "a map was open before Create"
     return None
 
 
-NEWPAGE_STATE = re.compile(r"^new page: (.*); (\d+) randomize presses, (\d+) maps made, the last for (the same choices|other choices .*); "
-                           r"the symmetry list (open|closed)$")
+GENPAGE_STATE = re.compile(r"^gen page: .* seed (\d+)((?: [nxl]\d+=?[-\d.,]*)*); (\d+) previews, (for these choices|for other choices); "
+                           r"ok (\d) try (\d+) rush (\d+) natural (\d+) bases (\d+) ramps (\d+); history (\d+) of (\d+); (busy|idle)(.*)$")
 
 
-def newpage_states(output):
-    """The New page's state after each input: [(input, choices, presses, maps, same, list open)]."""
+def genpage_states(output):
+    """The Generate map page's state after each input: [(input, seed, pins, previews, for these choices, ok, bases,
+    history at, natural0 widget)], or None when a line is not one."""
     out = []
     for what, st in states(output):
-        m = NEWPAGE_STATE.match(st)
+        m = GENPAGE_STATE.match(st)
         if not m:
             return None
-        out.append((what, m.group(1), int(m.group(2)), int(m.group(3)), m.group(4) == "the same choices", m.group(5) == "open"))
+        nat = re.search(r"natural0@(\d+,\d+)", m.group(14))
+        out.append((what, int(m.group(1)), m.group(2).strip(), int(m.group(3)), m.group(4) == "for these choices", m.group(5) == "1",
+                    int(m.group(9)), int(m.group(11)), nat.group(1) if nat else ""))
     return out
 
 
-def check_newpage_randomize(output):
-    """None when each of the 8 quick clicks on each Randomize button randomized, the page shows new values, and the
-    wait after them made one map, for the values shown."""
-    s = newpage_states(output)
-    if not s or len(s) != 8:
-        return f"{len(s) if s else 0} New page state lines, not 8"
-    if s[1][3] < 1 or not s[1][4]:
-        return f"after Generate: {s[1]} (no map for the choices)"
-    for k in range(3):
-        before, click, wait = s[1 + 2 * k], s[2 + 2 * k], s[3 + 2 * k]
-        if click[2] - before[2] != 8:
-            return f"{click[0]}: {click[2] - before[2]} of the 8 clicks randomized"
-        if click[1] == before[1]:
-            return f"{click[0]}: the values did not change ({click[1]})"
-        if wait[1] != click[1]:
-            return f"the wait after {click[0]}: the values changed ({wait[1]}, not {click[1]})"
-        if wait[3] - before[3] != 1 or not wait[4]:
-            return f"the wait after {click[0]}: {wait[3] - before[3]} maps made (not 1), for {'the same' if wait[4] else 'other'} choices"
-    if " era 0 " not in s[4][1] or " shape 30 75 180 35" not in s[3][1]:
-        return "Randomize seed changed more than the seed, or the tileset changed before Randomize all"
+def check_genpage_pin(output):
+    """None when the first preview came, the drag pinned player 1's natural (n1 in the seed code), Generate again kept the
+    pin and the natural's place with a new seed, and Back gave the first seed with the pin."""
+    s = genpage_states(output)
+    if not s or len(s) != 7:
+        return f"{len(s) if s else 0} Generate map page state lines, not 7"
+    first, drag, after, again, again_w, back, back_w = s
+    if first[3] < 1 or not first[4] or first[6] != 16:
+        return f"the first wait: {first} (no preview of 16 bases for the choices)"
+    if "n1=" not in drag[2]:
+        return f"after the drag: the seed code has no pin of the natural ({drag[1]} {drag[2]})"
+    if again[1] == drag[1] or again[2] != drag[2]:
+        return f"Generate again: seed {again[1]} pins '{again[2]}' (not a new seed with the same pins)"
+    if not again_w[4] or again_w[8] != after[8]:
+        return f"the natural moved with the new seed ({after[8]} to {again_w[8]}), or the preview is not for the choices"
+    if back[1] != drag[1] or back[2] != drag[2] or back[7] != 1:
+        return f"Back: seed {back[1]} pins '{back[2]}' at {back[7]} (not the first seed with the pin)"
     return None
 
 
-def check_newpage_symmetry(output):
-    """None when a click on Symmetry opened its list, Down, Down, Enter picked Mirror top and bottom (2) and closed it,
-    the wait made the map with it, and the keys after Blank did not change the dropdown that is not shown."""
-    s = newpage_states(output)
-    if not s or len(s) != 10:
-        return f"{len(s) if s else 0} New page state lines, not 10"
-    if not s[2][5] or " symmetry 0 " not in s[2][1]:
-        return f"after the click on Symmetry: the list is {'open' if s[2][5] else 'closed'} ({s[2][1]})"
-    if s[5][5] or " symmetry 2 " not in s[5][1]:
-        return f"after Enter: the list is {'open' if s[5][5] else 'closed'} ({s[5][1]}; not symmetry 2)"
-    if s[6][3] - s[5][3] != 1 or not s[6][4]:
-        return f"after the wait: {s[6][3] - s[5][3]} maps made (not 1) for {'the same' if s[6][4] else 'other'} choices"
-    for st in s[7:]:
-        if " blank " not in st[1] or " symmetry 2 " not in st[1]:
-            return f"{st[0]}: {st[1]} (not blank with symmetry 2)"
+def check_newpage_generate_card(output):
+    """None when the card showed the Generate map page and Cancel went back to the New page."""
+    pages = re.findall(r"^  ui: page=(\w+)", output, re.M)
+    if len(pages) < 3 or pages[1] != "generate" or pages[2] != "new":
+        return f"pages after the inputs: {pages} (not new, generate, generate, new)"
     return None
+
 
 
 def check_data_edits(output):
@@ -4912,7 +4898,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
-          "newpage-randomize-quick": check_newpage_randomize, "newpage-symmetry-dropdown": check_newpage_symmetry,
+          "genpage-pin": check_genpage_pin, "newpage-generate-card": check_newpage_generate_card,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
           "map-dyntrig-import": lambda o: None if "dynamic: tab 1; blocks 1 (read yes), triggers 0" in o and "dynamic: page builds no" in o
           and 'dynamic: error at 0.-1.0.-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find,

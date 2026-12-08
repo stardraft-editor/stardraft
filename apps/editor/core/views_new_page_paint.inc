@@ -1,5 +1,5 @@
 // The New page's painting and input (views_new_page.inc has the page's choices and the class): the block of the page, its
-// columns and the Create bar, the preview, the generator's sliders, and the mouse, the wheel and the scroll bar. The faces
+// columns and the Create bar, the preview, the Generate map card, and the mouse, the wheel and the scroll bar. The faces
 // are the kit's (kit_paint.inc).
 
 void NewPageView::button(draw::Canvas& c, draw::Rect r, const std::wstring& text, bool primary, std::function<void()> click, const std::wstring& tip,
@@ -83,38 +83,9 @@ void NewPageView::paintSizeRow(draw::Canvas& c, int x, int y, int labelW, int ri
     hits.push_back(h);
 }
 
-void NewPageView::paintSliderRow(draw::Canvas& c, int x, int y, int labelW, int right, NewSlider& sl, bool percent) {
-    const int rowH = scale(stardraft::kit::kRowH), cy = y + rowH / 2;
-    wchar_t v[32];
-    if (percent) std::swprintf(v, 32, L"%.1f%%", sl.value / 2.0);
-    else std::swprintf(v, 32, L"%d", sl.value);
-    c.text({x, y, x + labelW - scale(48), y + rowH}, sl.label, kDim, draw::kMiddle | draw::kEllipsis);
-    c.text({x + labelW - scale(56), y, x + labelW - scale(4), y + rowH}, v, kDim, draw::kMiddle | draw::kRight);
-    const int x0 = x + labelW + scale(8), x1 = right - scale(8);
-    const draw::Rect area{x0 - scale(8), y, right, y + rowH};
-    kitpaint::drawSliderFace(c, x0, x1, cy, float(sl.value - sl.lo) / float(std::max(1, sl.hi - sl.lo)), hot(area));
-    Hit label;
-    label.r = {x, y, area.left, y + rowH}, label.name = sl.label;
-    hits.push_back(label);
-    NewSlider* p = &sl;
-    Hit h;
-    h.r = area, h.cursor = draw::Cursor::Hand;
-    h.press = [this, p, x0, x1](draw::Point pt) {
-        const float f = std::clamp(float(pt.x - x0) / float(std::max(1, x1 - x0)), 0.0f, 1.0f);
-        const int nv = p->lo + int(std::lround(f * float(p->hi - p->lo)));
-        if (nv != p->value) p->value = nv, changed();
-    };
-    h.wheel = [this, p](int dir) {  // a step of the wheel: 1/50 of the range, at least 1
-        const int nv = std::clamp(p->value + dir * std::max(1, (p->hi - p->lo) / 50), p->lo, p->hi);
-        if (nv != p->value) p->value = nv, changed();
-    };
-    wheels.push_back({area, h.wheel});
-    hits.push_back(h);
-}
-
 // The terrain list for the Blank row (the tileset's terrains by name).
 void NewPageView::pickTerrain(draw::Rect b) {
-    copyMap = false, generate = false, terrainOnly = false;  // the dropdown selects Blank too
+    copyMap = false, terrainOnly = false;  // the dropdown selects Blank too
     changed();
     const IsomTerrainTable* t = IsomTerrainTable::forEra(era);
     std::vector<NewListItem> items;
@@ -141,38 +112,29 @@ void NewPageView::paint(draw::Canvas& c) {
     // The text fields stay above the Create and Cancel bar when it is held at the bottom (a tall block).
     const int footerTop = startY + blockH + pad > H ? H - (bh + 2 * pad) : H;
     // The columns: Project (only for an EUD project), Terrain, Start. Start has the preview (up to 600 x 600 at 100%,
-    // as tall as the page lets it be) and to its right the generator's settings; in a narrow window the settings go
-    // under the preview. The width does not change with the Start choice.
+    // as tall as the page lets it be) and under it the Generate map card. The width does not change with the Start choice.
     const bool proj = project;
     copyMap = false;  // Import an existing map: hidden for now (it was an EUD project's; a classic map: File > Open)
     if (proj) terrainOnly = false;  // The terrain of a map is for a classic project (an EUD project: Import an existing map)
     const bool imp = importing();
-    const int gap1 = proj ? gap : 0, pvGap = scale(24), sideMin = scale(300), gwMin = scale(320), gwMax = scale(420);
+    const int gap1 = proj ? gap : 0, sideMin = scale(300);
     int w1 = proj ? scale(300) : 0, w2 = scale(320);
     const int room = avail - w1 - gap1 - w2 - gap;
-    int side = std::max(sideMin, std::min(scale(600), H - 2 * pad - aboveH - scale(24) - bh));
-    const bool besides = room >= sideMin + pvGap + gwMin;  // the generator's settings to the right of the preview
-    int w3 = 0, gw = 0;
-    if (besides) {
-        gw = std::clamp(room - side - pvGap, gwMin, gwMax);
-        side = std::min(side, room - pvGap - gw);
-        w3 = side + pvGap + gw;
-    } else {
-        w3 = std::clamp(room, scale(300), scale(520));
-        if (w1 + w2 + w3 + gap1 + gap > avail) {  // a narrow window: the columns share what there is
-            const int k = std::max(1, avail - gap1 - gap);
-            if (proj) w1 = k * 30 / 104, w2 = k * 32 / 104, w3 = k - w1 - w2;
-            else w2 = k * 32 / 74, w3 = k - w2;
-        }
-        side = std::min(side, w3), gw = w3;
+    int side = std::max(sideMin, std::min(scale(600), H - 2 * pad - aboveH - scale(24) - bh - scale(80)));  // (and the card under it)
+    int w3 = std::clamp(room, scale(300), scale(600));
+    if (w1 + w2 + w3 + gap1 + gap > avail) {  // a narrow window: the columns share what there is
+        const int k = std::max(1, avail - gap1 - gap);
+        if (proj) w1 = k * 30 / 104, w2 = k * 32 / 104, w3 = k - w1 - w2;
+        else w2 = k * 32 / 74, w3 = k - w2;
     }
+    side = std::min(side, w3);
     const int x1 = std::max(pad, (W - (w1 + gap1 + w2 + gap + w3)) / 2), x2 = x1 + w1 + gap1, x3 = x2 + w2 + gap;
     const int blockTop = startY - scroll;
     int y = blockTop;
     {
         const IsomTerrainTable* table = IsomTerrainTable::forEra(era);
         std::wstring sub = std::wstring(kTilesetNames[era & 7]) + L"  \x00B7  " + std::to_wstring(w) + L" x " + std::to_wstring(h) + L"  \x00B7  " +
-                           (generate ? std::wstring(L"generated") : L"filled with " + widen(table ? table->terrainName(terrainId()) : ""));
+                           L"filled with " + widen(table ? table->terrainName(terrainId()) : "");
         if (imp) {  // Import an existing map: the map's file names it (its tileset and size come with it)
             const std::wstring map = fromMapText();
             sub = map.empty() ? L"an imported map" : L"imported from " + fs::path(map).filename().wstring();
@@ -272,23 +234,22 @@ void NewPageView::paint(draw::Canvas& c) {
     startOffered.clear();
     for (int k = 0; k < 4; ++k) {
         if (k == 2) continue;  // Import an existing map (an EUD project's): hidden for now
-        if (k == 1 && cosmonarchy) continue;  // (a Cosmonarchy map: no generated terrain)
+        if (k == 1) continue;  // (a generated map: the Generate map card under the preview opens its own page)
         if (k == 3) continue;  // The terrain of a map: not offered (as in 0.5)
         startOffered += std::string(startOffered.empty() ? "" : ",") + (k == 3 ? "terrain" : k == 2 ? "import" : k == 1 ? "generate" : "blank");
-        const bool on = k == 3 ? terrainOnly : k == 2 ? copyMap : !copyMap && !terrainOnly && generate == (k == 1);
+        const bool on = k == 3 ? terrainOnly : k == 2 ? copyMap : !copyMap && !terrainOnly;
         const int hgt = k == 0 ? fieldH + scale(8) : rowH;
         const draw::Rect r{x3, y, x3 + w3, y + hgt};
         const bool over = hot(r);
         kitpaint::drawRadioMark(c, {x3 + scale(2), r.top + (hgt - scale(14)) / 2, x3 + scale(16), r.top + (hgt - scale(14)) / 2 + scale(14)}, on, over);
-        const wchar_t* text = k == 3 ? L"The terrain of a map" : k == 2 ? L"Import an existing map" : k == 1 ? L"Generate" : L"Blank map filled with";
+        const wchar_t* text = k == 3 ? L"The terrain of a map" : k == 2 ? L"Import an existing map" : L"Blank map filled with";
         const draw::Rect t{x3 + scale(26), r.top, r.right, r.bottom};
         c.text(t, text, on || over ? kText : kDim, draw::kMiddle);
         const wchar_t* tipText = k == 3   ? L"The terrain, tiles and doodads of a map that you have (.scm or .scx); no units, locations or triggers"
                                  : k == 2 ? L"A copy of a map that you have (.scm or .scx): its terrain, units, triggers and settings"
-                                 : k == 1 ? L"Land, water and high ground from a seed and the settings next to the preview"
                                           : L"The terrain on the whole map";
         hitAdd(r, [this, k] {
-            copyMap = k == 2, generate = k == 1, terrainOnly = k == 3;
+            copyMap = k == 2, terrainOnly = k == 3;
             changed();
         }, tipText);
         if (k == 0) {  // the terrain, in the same row (after the hit of the row: a click on it opens the list)
@@ -332,10 +293,9 @@ void NewPageView::paint(draw::Canvas& c) {
     } else {
         placeField(fromMap_, {}, false, 0, 0);
     }
-    genShown = generate && !imp;
-    previewRect = genRect = {};
+    previewRect = genCard = {};
     if (!imp) {
-        // The preview: for Blank and Generate, under the Start choices.
+        // The preview: for Blank, under the Start choices.
         y += scale(8);
         if (y - blockTop != aboveH) {  // the preview's size follows the page's height: paint again with this one
             aboveH = y - blockTop;
@@ -346,66 +306,23 @@ void NewPageView::paint(draw::Canvas& c) {
         previewRect = pv;
         y = pv.bottom;
     }
-    if (genShown) {
-        // The generator's settings: to the right of the preview (under it in a narrow window).
-        const int gx = besides ? x3 + side + pvGap : x3, gr = gx + gw;
-        int gy = besides ? previewRect.top : y + scale(12);
-        const int labelW = std::min(scale(210), gw / 2);
-        const int gTop = gy;
-        // Seed, symmetry.
-        const int bw = kitpaint::buttonWidth(c, L"Randomize seed");
-        c.text({gx, gy, gx + labelW, gy + scale(stardraft::kit::kFormRowH)}, L"Seed", kDim, draw::kMiddle | draw::kEllipsis);
-        placeField(seed_, {gx + labelW, gy + scale(4), gr - bw - scale(8), gy + scale(4) + fieldH}, true, 0, footerTop);
-        button(c, {gr - bw, gy + scale(2), gr, gy + scale(2) + scale(stardraft::kit::kButtonH)}, L"Randomize seed", false, [this] { randomizeSeed(); });
-        gy += scale(stardraft::kit::kFormRowH);
-        c.text({gx, gy, gx + labelW, gy + scale(stardraft::kit::kFormRowH)}, L"Symmetry", kDim, draw::kMiddle | draw::kEllipsis);
-        // (a kit dropdown: its list opens under it)
-        if (symmetry_.value() != symmetry) symmetry_.setValue(symmetry);
-        placeField(symmetry_, {gx + labelW, gy + scale(4), gr, gy + scale(4) + fieldH}, true, 0, footerTop);
-        gy += scale(stardraft::kit::kFormRowH) + scale(4);
-        {  // above the sliders: they stay in their place when a tileset has more or fewer sliders
-            const int lx = smallButton(c, gx, gy, rowH, L"Randomize values", [this] { randomize(false); }, L"New amounts, shape and seed");
-            smallButton(c, lx + scale(8), gy, rowH, L"Randomize all", [this] { randomize(true); },
-                        L"Randomize the tileset, the amounts, the shape and the seed (not the size)");
-            gy += rowH + scale(8);
-        }
-        gy = kitpaint::drawSectionHeader(c, gx, gr, gy, rowH, L"Amounts");
-        for (auto& sl : shares) paintSliderRow(c, gx, gy, labelW, gr, sl, true), gy += rowH;
-        gy += scale(12);
-        gy = kitpaint::drawSectionHeader(c, gx, gr, gy, rowH, L"Shape");
-        for (auto& sl : shape) paintSliderRow(c, gx, gy, labelW, gr, sl, false), gy += rowH;
-        // A check box row of the generator; `regenerate`: the preview's map is made again when it changes.
-        auto check = [&](bool& on, const wchar_t* label, const wchar_t* tip, bool enabled, bool regenerate) {
-            const draw::Rect row{gx, gy, gr, gy + rowH};
-            const int box = scale(16);
-            const bool over = enabled && hot(row);
-            kitpaint::drawCheckMark(c, {gx, gy + (rowH - box) / 2, gx + box, gy + (rowH + box) / 2}, on, over, enabled);
-            c.text({gx + box + scale(8), gy, gr, gy + rowH}, label, enabled ? kText : kDim, draw::kMiddle | draw::kEllipsis);
-            Hit hit;
-            hit.r = row, hit.tip = tip;
-            if (enabled) {
-                bool* p = &on;
-                hit.click = [this, p, regenerate] { *p = !*p, regenerate ? changed() : invalidate(); };
-                hit.cursor = draw::Cursor::Hand;
-            }
-            hits.push_back(std::move(hit));
-            gy += rowH;
-        };
-        gy += scale(12);
-        gy = kitpaint::drawSectionHeader(c, gx, gr, gy, rowH, L"Rules");  // (roadmap R49)
-        paintSliderRow(c, gx, gy, labelW, gr, bases, false), gy += rowH;
-        check(paths, L"Paths between the bases", L"Ground that units can walk joins each base to the next: no water and no cliffs on it",
-              bases.value > 0, true);
-        check(basesHigh, L"Bases on high ground", L"The bases and the paths are high ground (else low ground)", bases.value > 0, true);
-        gy += scale(8);
-        // Doodads (roadmap R37): after the terrain, doodads where they fit (Editor::decorate); 0: none.
-        paintSliderRow(c, gx, gy, labelW, gr, doodads, false), gy += rowH;
-        gy += scale(4);
-        genRect = {gx, gTop, gr, gy};
-        y = std::max(y, gy);
-    } else {
-        placeField(seed_, {}, false, 0, 0);
-        placeField(symmetry_, {}, false, 0, 0);
+    // The Generate map card (not for a Cosmonarchy map): a Melee map from a seed, on a page of its own.
+    if (!imp && !cosmonarchy) {
+        y += scale(16);
+        const draw::Rect card{x3, y, x3 + std::min(w3, side), y + scale(64)};
+        const bool over = hot(card);
+        kitpaint::drawChipFace(c, card, over);
+        c.icon({card.left + scale(14), card.top + scale(16), card.left + scale(46), card.top + scale(48)}, int(UiIcon::Map), over ? kAccent : kText, scale(32));
+        c.text({card.left + scale(60), card.top + scale(8), card.right - scale(12), card.top + scale(32)}, L"Generate a map", over ? kAccent : kText,
+               draw::kMiddle | draw::kEllipsis);
+        const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
+        c.text({card.left + scale(60), card.top + scale(32), card.right - scale(12), card.bottom - scale(8)}, L"A Melee map from a seed: bases, ramps and resources",
+               kDim, draw::kMiddle | draw::kEllipsis);
+        c.setFont(of);
+        hitAdd(card, [this] { host_.generate(); }, L"Open the Generate map page: its settings, its seed and a large preview");
+        hits.back().name = L"Generate a map";
+        genCard = card;
+        y = card.bottom;
     }
     bottom = std::max(bottom, y);
 

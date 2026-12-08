@@ -571,10 +571,12 @@ void registerMapCommands() {
     void openNewPageSdl(int kind);  // (sdl_new_page.inc: 2, the New page of a Cosmonarchy map)
     addCommand(ID_CMBW_NEW, "file.cmbw.new", L"New &Cosmonarchy map", "File", L"", [] { openNewPageSdl(2); });
     addCommand(ID_FILE_NEWCLASSIC, "file.newClassic", L"New classic ma&p", "File", L"", [] { openNewPageSdl(0); });
+    void openGenPageSdl();  // (sdl_new_page.inc: the Generate map page)
+    addCommand(ID_FILE_GENERATE, "file.generate", L"New &generated map", "File", L"", [] { openGenPageSdl(); });
     addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy map", "File", L"", [] { cmbwReopenActive(true); });
     addCommand(ID_CMBW_OPEN_CLASSIC, "file.cmbw.reopenClassic", L"Reopen as classic map", "File", L"", [] { cmbwReopenActive(false); });
     addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", L"", [] { recolorShow(); });
-    if (kRampBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", L"", [] { passagesShow(); });
+    if (kBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", L"", [] { passagesShow(); });
     addCommand(ID_SCEN_PATHCHECK, "scen.checkPathing", L"Check &pathing (nooks and crannies)", "Scenario", L"", [] { pathingCheckCommand(); });
     // View: the camera. Ctrl with + or - (the layout's keys), and the number pad's + and -, are the map view's own keys:
     // the number row's - is player 11 (sdl_main_view.inc).

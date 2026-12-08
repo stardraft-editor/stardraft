@@ -1,0 +1,201 @@
+// The Melee map generator (map_gen.h; docs/spec/terrain.md TER-85 to TER-96): the seed code and the pins, the layout's
+// symmetry and snapping, and N generated maps for each preset checked against the corpus numbers (research section 3c):
+// one ground area that holds every base, the bases each player has, the rush distance and the natural distance in the
+// step's range, a ramp on each main, the same map for the same seed, pins kept across seeds, and the preview's time.
+//
+// usage: melee_gen_test <install dir> [maps per preset (default 3)] [era (default: badlands, jungle, twilight)] [out dir]
+
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <string>
+
+#include "stardraft/editor.h"
+#include "stardraft/game_data.h"
+#include "stardraft/map_gen.h"
+#include "stardraft/terrain.h"
+
+using namespace stardraft;
+namespace fs = std::filesystem;
+
+static int failures = 0;
+static void check(bool ok, const std::string& what) {
+    std::printf("%s  %s\n", ok ? "ok  " : "FAIL", what.c_str());
+    if (!ok) ++failures;
+}
+
+static void unitChecks() {
+    MeleePins p;
+    p.nodes.push_back({0, 20.5f, 24.0f, 16.0f, false});
+    p.nodes.push_back({3, 0, 0, 0, true});
+    p.nodes.push_back({100, 60.0f, 70.0f, 9.0f, false});
+    p.links.push_back({1, -0.5f, 6.0f});
+    const std::string code = meleeSeedCode(777, p);
+    uint32_t seed = 0;
+    MeleePins q;
+    check(parseMeleeSeedCode(code, seed, q) && seed == 777 && q == p, "seed code: round trip (" + code + ")");
+    check(parseMeleeSeedCode("12345", seed, q) && seed == 12345 && q.empty(), "seed code: a seed alone");
+    check(!parseMeleeSeedCode("12a45", seed, q) && !parseMeleeSeedCode("", seed, q) && !parseMeleeSeedCode("1 n0=1,2", seed, q) &&
+              !parseMeleeSeedCode("99999999999", seed, q),
+          "seed code: bad codes are refused");
+
+    for (int players : {2, 3, 4})
+        for (MeleeSymmetry sym : meleeSymmetries(players)) {
+            MeleeSettings s;
+            s.players = players, s.symmetry = sym;
+            const MeleeLayout a = meleeLayout(s, 4242, {}), b = meleeLayout(s, 4242, {});
+            bool same = a.nodes.size() == b.nodes.size();
+            for (size_t i = 0; same && i < a.nodes.size(); ++i) same = a.nodes[i].x == b.nodes[i].x && a.nodes[i].y == b.nodes[i].y;
+            const std::string what = std::to_string(players) + "p " + meleeSymmetryName(sym);
+            check(same, "layout: the same seed gives the same layout (" + what + ")");
+            // Each player's nodes are player 0's, mapped by the symmetry; mains and naturals for every player.
+            bool mapped = true;
+            int mains = 0, naturals = 0;
+            for (const MeleeNode& n : a.nodes) {
+                mains += n.kind == MeleeNode::Main, naturals += n.kind == MeleeNode::Natural;
+                const int src = a.nodeOf(0, n.slot);
+                float x, y;
+                a.toPlayer(n.player, a.nodes[size_t(src)].x, a.nodes[size_t(src)].y, x, y);
+                // (Turn: a natural keeps player 0's distance from its own main, not the turned copy's place)
+                if (n.kind == MeleeNode::Natural && sym == MeleeSymmetry::Turn) {
+                    const MeleeNode& m0 = a.nodes[size_t(a.nodeOf(0, 0))];
+                    const MeleeNode& mk = a.nodes[size_t(a.nodeOf(n.player, 0))];
+                    const MeleeNode& n0 = a.nodes[size_t(src)];
+                    mapped &= std::fabs(std::hypot(n.x - mk.x, n.y - mk.y) - std::hypot(n0.x - m0.x, n0.y - m0.y)) < 0.01f;
+                    continue;
+                }
+                mapped &= std::fabs(x - n.x) < 0.01f && std::fabs(y - n.y) < 0.01f;
+                float bx, by;
+                a.fromPlayer(n.player, n.x, n.y, bx, by);
+                mapped &= std::fabs(bx - a.nodes[size_t(src)].x) < 0.01f && std::fabs(by - a.nodes[size_t(src)].y) < 0.01f;
+            }
+            check(mapped && mains == players && naturals == players, "layout: every player's part is player 0's by the symmetry (" + what + ")");
+            // The bases keep apart and stay on the map.
+            bool apart = true;
+            for (size_t i = 0; i < a.nodes.size(); ++i) {
+                const MeleeNode& n = a.nodes[i];
+                // (a main's plateau may reach past the map's edge: its middle keeps 0.6 x its radius + 2 tiles, TER-87)
+                const float e = n.kind == MeleeNode::Main ? n.radius * 0.6f + 2 - 0.01f : n.radius;
+                apart &= n.x >= e && n.y >= e && n.x <= a.width - e && n.y <= a.height - e;
+                for (size_t j = i + 1; j < a.nodes.size(); ++j)
+                    apart &= std::hypot(n.x - a.nodes[j].x, n.y - a.nodes[j].y) >= n.radius + a.nodes[j].radius;
+            }
+            if (!apart || std::getenv("MELEE_VERBOSE"))
+                for (const MeleeNode& n : a.nodes) std::printf("      node p%d s%d kind %d at %.1f,%.1f r %.1f\n", n.player, n.slot, int(n.kind), n.x, n.y, n.radius);
+            check(apart, "layout: the bases are on the map and apart (" + what + ")");
+        }
+    // A pin past the map's edge snaps inside, with the reason; a pin is kept across seeds; a removed base goes.
+    MeleeSettings s;
+    MeleePins pins;
+    pins.nodes.push_back({2, 2.0f, 60.0f, 0.0f, false});
+    std::vector<std::pair<int, MeleeSnap>> snaps;
+    const MeleeLayout l1 = meleeLayout(s, 1, pins, &snaps);
+    const int b1 = l1.nodeOf(0, 2);
+    if (b1 >= 0) std::printf("      pinned base at %.1f,%.1f; %zu snaps%s%s\n", l1.nodes[size_t(b1)].x, l1.nodes[size_t(b1)].y, snaps.size(),
+                             snaps.empty() ? "" : ", the first: ", snaps.empty() ? "" : snaps[0].second.reason.c_str());
+    check(b1 >= 0 && l1.nodes[size_t(b1)].x >= l1.nodes[size_t(b1)].radius + 2 && !snaps.empty() && snaps[0].second.reason == "edge",
+          "layout: a base pinned off the map snaps inside (reason: edge)");
+    pins = {};
+    pins.nodes.push_back({1, 36.0f, 30.0f, 0.0f, false});
+    pins.nodes.push_back({3, 0, 0, 0, true});
+    const MeleeLayout p1 = meleeLayout(s, 1, pins), p2 = meleeLayout(s, 2, pins);
+    const int n1 = p1.nodeOf(0, 1), n2 = p2.nodeOf(0, 1);
+    check(n1 >= 0 && n2 >= 0 && p1.nodes[size_t(n1)].x == p2.nodes[size_t(n2)].x && p1.nodes[size_t(n1)].y == p2.nodes[size_t(n2)].y &&
+              p1.nodes[size_t(n1)].pinned,
+          "layout: a pinned natural stays where it is for another seed");
+    check(p1.nodeOf(0, 3) < 0 && p2.nodeOf(0, 3) < 0 && p1.nodeOf(0, 2) >= 0, "layout: a removed base stays removed");
+}
+
+int main(int argc, char** argv) {
+    if (argc < 2) return std::fprintf(stderr, "usage: melee_gen_test <install dir> [maps per preset] [era] [out dir]\n"), 2;
+    unitChecks();
+    std::string err;
+    GameData data;
+    if (!data.open(argv[1], err)) return std::fprintf(stderr, "%s\n", err.c_str()), 1;
+    const int count = argc > 2 ? std::max(1, std::atoi(argv[2])) : 3;
+    std::vector<uint16_t> eras = {0, 4, 7};
+    if (argc > 3 && std::atoi(argv[3]) >= 0) eras = {uint16_t(std::atoi(argv[3]))};
+    const fs::path out = argc > 4 ? fs::path(argv[4]) : fs::path();
+    if (!out.empty()) fs::create_directories(out);
+
+    struct Preset {
+        const char* name;
+        MeleeSettings s;
+    };
+    std::vector<Preset> presets;
+    auto add = [&](const char* name, auto&& f) {
+        MeleeSettings s;
+        f(s);
+        s.symmetry = meleeSymmetries(s.players).front();
+        presets.push_back({name, s});
+    };
+    add("4p normal", [](MeleeSettings&) {});
+    add("2p normal", [](MeleeSettings& s) { s.players = 2; });
+    add("3p normal", [](MeleeSettings& s) { s.players = 3; });
+    add("4p short tight lots", [](MeleeSettings& s) { s.rush = 0, s.openness = 0, s.height = 2; });
+    add("2p long open little lakes", [](MeleeSettings& s) { s.players = 2, s.rush = 2, s.openness = 2, s.height = 0, s.water = 1; });
+    add("4p coast 5 bases", [](MeleeSettings& s) { s.water = 2, s.basesPerPlayer = 5; });
+    add("4p huge", [](MeleeSettings& s) { s.size = 192, s.basesPerPlayer = 6; });
+
+    for (uint16_t era : eras)
+        for (Preset pr : presets) {
+            pr.s.era = era;
+            for (int k = 0; k < count; ++k) {
+                const uint32_t seed = 1000 + uint32_t(k) * 7919u;
+                Editor ed(data);
+                MeleeResult r;
+                const bool made = generateMelee(ed, pr.s, seed, {}, r, err, true);
+                const std::string what = std::string(tilesetName(era)) + " " + pr.name + " seed " + std::to_string(seed);
+                if (!made) {
+                    check(false, what + ": " + err);
+                    continue;
+                }
+                std::printf("      %s: try %d, rush %.0f, natural %.0f, bases %d, ramps %d (%d missed), areas %d (largest %.2f), water %.2f, "
+                            "high %.2f, %.0f ms%s%s\n",
+                            what.c_str(), r.tries, r.rushTiles, r.naturalTiles, r.bases, r.ramps, r.rampsMissed, r.groundAreas, r.largestArea, r.water,
+                            r.high, r.ms, r.ok ? "" : ", problem: ", r.problem.c_str());
+                const MeleeLayout& L = r.layout;
+                check(r.ok && r.connected, what + ": every base joined by ground (" + (r.problem.empty() ? "ok" : r.problem) + ")");
+                check(r.largestArea >= 0.9f, what + ": one ground area holds 90% of the walkable ground or more");
+                // (as many as the layout has room for: all asked for up to 4 a player on 128 x 128)
+                const int room = pr.s.size >= 160 ? pr.s.basesPerPlayer : std::min(pr.s.basesPerPlayer, 4);
+                check(r.bases == int(L.nodes.size()) && int(L.nodes.size()) >= pr.s.players * room,
+                      what + ": " + std::to_string(pr.s.basesPerPlayer) + " bases a player (" + std::to_string(r.bases) + " found, " +
+                          std::to_string(L.nodes.size()) + " in the layout)");
+                // (the steps' targets are for 128 x 128: a larger map, longer)
+                const int target = meleeRushTarget(pr.s.players, pr.s.rush) * pr.s.size / 128;
+                check(r.rushTiles >= target * 0.7 && r.rushTiles <= target * 1.35,
+                      what + ": rush " + std::to_string(int(r.rushTiles)) + " tiles, near " + std::to_string(target));
+                check(r.naturalTiles >= 18 && r.naturalTiles <= 50, what + ": natural " + std::to_string(int(r.naturalTiles)) + " tiles (18 to 50)");
+                check(r.ramps >= pr.s.players, what + ": a ramp for each main at least");
+                int starts = 0;
+                for (const MeleeResult::Dot& d : r.dots) starts += d.kind == 2;
+                check(starts == pr.s.players, what + ": a start location for each player");
+                if (k == 0) {  // the same seed: the same map
+                    Editor ed2(data);
+                    MeleeResult r2;
+                    generateMelee(ed2, pr.s, seed, {}, r2, err, true);
+                    const auto& ta = ed.terrain().tiles;
+                    const auto& tb = ed2.terrain().tiles;
+                    size_t diff = 0, first = ta.size();
+                    for (size_t i = 0; i < std::min(ta.size(), tb.size()); ++i)
+                        if (ta[i] != tb[i]) ++diff, first = std::min(first, i);
+                    check(diff == 0 && ta.size() == tb.size() && ed2.units().size() == ed.units().size(),
+                          what + ": the same seed gives the same map (" + std::to_string(diff) + " tiles differ" +
+                              (diff ? ", the first at " + std::to_string(first % ed.width()) + "," + std::to_string(first / ed.width()) : "") + "; units " +
+                              std::to_string(ed.units().size()) + " and " + std::to_string(ed2.units().size()) + ")");
+                    check(r.ms < (pr.s.size > 128 ? 12000 : 6000), what + ": the preview took " + std::to_string(int(r.ms)) + " ms");
+                }
+                if (!out.empty()) {
+                    std::string name = std::string(tilesetName(era)) + "_" + pr.name + "_" + std::to_string(seed) + ".scx";
+                    for (char& c : name)
+                        if (c == ' ') c = '_';
+                    ed.save(out / name, err);
+                }
+            }
+        }
+    std::printf("\n%s: %d failure(s)\n", failures ? "FAIL" : "ok", failures);
+    return failures ? 1 : 0;
+}

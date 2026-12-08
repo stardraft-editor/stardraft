@@ -4073,3 +4073,126 @@ Saved the map. Its dynamic triggers are classic triggers now: a project's map ha
 Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Carte enregistrée sans nouveaux déclencheurs dynamiques. Les derniers déclencheurs générés sont de nouveau dans la carte.
 The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Les derniers déclencheurs générés sont de nouveau dans la carte, et l'enregistrement ne construit pas les blocs. Rétablissez, ou supprimez-les dans la page Déclencheurs classiques.
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Carte enregistrée. Ses anciens déclencheurs dynamiques n'y sont pas : une annulation les a retirés.
+# The Generate map page (core/views_gen_page.inc)
+Generate map	Générer une carte
+Generate a map	Générer une carte
+A Melee map from a seed: bases, ramps and resources	Une carte Melee à partir d'une graine : bases, rampes et ressources
+Open the Generate map page: its settings, its seed and a large preview	Ouvrir la page Générer une carte : réglages, graine et grand aperçu
+&Generated map	Carte &générée
+New &generated map	Nouvelle carte &générée
+the Generate map page	la page Générer une carte
+Melee	Melee
+Two players	Deux joueurs
+Three players	Trois joueurs
+Four players	Quatre joueurs
+Symmetry: 	Symétrie : 
+Mirror both	Miroir des deux
+Turn 180 degrees	Tourner de 180 degrés
+Turn	Tourner
+Turn 180°	Tourner 180°
+Mirror left-right	Miroir gauche-droite
+Mirror top-bottom	Miroir haut-bas
+The players' parts are turned round the middle (the terrain is not exactly the same)	Les parties des joueurs tournent autour du centre (le terrain n'est pas exactement le même)
+Each player's part is the same, exactly	La partie de chaque joueur est exactement la même
+96 x 96 tiles	96 x 96 cases
+128 x 128 tiles, as most ladder maps	128 x 128 cases, comme la plupart des cartes ladder
+160 x 160 tiles	160 x 160 cases
+192 x 192 tiles	192 x 192 cases
+Bases per player	Bases par joueur
+With the main and the natural	Avec la principale et la naturelle
+The main and the natural	La principale et la naturelle
+Most ladder maps have 4 or 5 bases for each player	La plupart des cartes ladder ont 4 ou 5 bases par joueur
+Short	Courte
+Long	Longue
+Start to start by ground, in tiles	De départ à départ par le sol, en cases
+Start to start by ground, close positions: about 130 tiles (4 players)	De départ à départ par le sol, positions proches : environ 130 cases (4 joueurs)
+Start to start by ground, close positions: about 140 tiles (4 players), as most ladder maps	De départ à départ par le sol, positions proches : environ 140 cases (4 joueurs), comme la plupart des cartes ladder
+Start to start by ground, close positions: about 146 tiles (4 players)	De départ à départ par le sol, positions proches : environ 146 cases (4 joueurs)
+Openness	Ouverture
+Tight	Serré
+Open	Ouvert
+Paths about 6 tiles wide; more, smaller areas	Chemins d'environ 6 cases de large ; plus de zones, plus petites
+Paths about 8 tiles wide, as most ladder maps	Chemins d'environ 8 cases de large, comme la plupart des cartes ladder
+Paths about 10 tiles wide; fewer, larger areas	Chemins d'environ 10 cases de large ; moins de zones, plus grandes
+Little	Peu
+Some	Moyen
+Lots	Beaucoup
+About 20% of the ground is high ground	Environ 20 % du sol est en hauteur
+About 42% of the ground is high ground, as most ladder maps	Environ 42 % du sol est en hauteur, comme la plupart des cartes ladder
+About 55% of the ground is high ground	Environ 55 % du sol est en hauteur
+Water	Eau
+Lakes	Lacs
+Coast	Côte
+No water	Pas d'eau
+Lakes: about 5% of the map	Lacs : environ 5 % de la carte
+Water along the map's edge: about 12% of the map	Eau le long du bord de la carte : environ 12 % de la carte
+Few	Peu
+Many	Beaucoup
+No doodads	Pas de doodads
+About 0.5 doodads for each 100 tiles	Environ 0,5 doodad pour 100 cases
+About 1 doodad for each 100 tiles, as most ladder maps	Environ 1 doodad pour 100 cases, comme la plupart des cartes ladder
+About 2 doodads for each 100 tiles	Environ 2 doodads pour 100 cases
+Doodads go on the map that Create makes, not on the preview	Les doodads vont sur la carte que Créer fait, pas sur l'aperçu
+Generate again	Générer de nouveau
+Forward	Suivant
+Copy the seed code: the seed and the pins	Copier le code de graine : la graine et les épingles
+A new seed: the settings and the pins stay	Une nouvelle graine : les réglages et les épingles restent
+The seed before	La graine précédente
+The seed after	La graine suivante
+Unpin all	Tout désépingler
+Nothing is pinned	Rien n'est épinglé
+The widgets that you moved or set go back to the seed	Les widgets déplacés ou réglés reviennent à la graine
+Advanced	Avancé
+Show the advanced settings	Afficher les réglages avancés
+Hide the advanced settings	Masquer les réglages avancés
+Main size	Taille de la principale
+Ramp width	Largeur de la rampe
+Choke width	Largeur du goulet
+Main fields	Minerais de la principale
+Main geysers	Geysers de la principale
+Natural fields	Minerais de la naturelle
+Natural geysers	Geysers de la naturelle
+Other fields	Autres minerais
+Other geysers	Autres geysers
+Tiles of the main's high ground	Cases de la hauteur de la principale
+Tiles of the main's high ground, as most ladder maps	Cases de la hauteur de la principale, comme la plupart des cartes ladder
+Slopes of the main's ramp	Pentes de la rampe de la principale
+Slopes of the main's ramp, as most ladder maps	Pentes de la rampe de la principale, comme la plupart des cartes ladder
+Slopes of the main's ramp, where the cliff takes them	Pentes de la rampe de la principale, là où la falaise les prend
+Tiles across the natural's way out	Cases en travers de la sortie de la naturelle
+Tiles across the natural's way out, as most ladder maps	Cases en travers de la sortie de la naturelle, comme la plupart des cartes ladder
+Terrain mix	Mélange de terrain
+Rest	Reste
+The ground, the high ground and the water	Le sol, la hauteur et l'eau
+Back to the New page	Revenir à la page Nouveau
+Close the page	Fermer la page
+Make this map in a tab of its own, with its doodads	Créer cette carte dans son propre onglet, avec ses doodads
+Rush	Rush
+Natural	Naturelle
+bases	bases
+ramps	rampes
+Generating…	Génération…
+Generating the preview…	Génération de l'aperçu…
+Seed 	Graine 
+try 	essai 
+The check found a problem in every try. Generate again or move a widget.	La vérification a trouvé un problème à chaque essai. Générez de nouveau ou déplacez un widget.
+Moved: too near the map's edge (or its copy is)	Déplacé : trop près du bord de la carte (ou sa copie l'est)
+Moved: too near its own copy across the symmetry	Déplacé : trop près de sa propre copie de l'autre côté de la symétrie
+Moved: a natural stays next to its main	Déplacé : une naturelle reste à côté de sa principale
+Moved: too near another base	Déplacé : trop près d'une autre base
+Moved: as far round as the layout lets it go	Déplacé : aussi loin que la disposition le permet
+Moved: the new base went to the nearest free place	Déplacé : la nouvelle base est allée à la place libre la plus proche
+A click selects the next symmetry	Un clic sélectionne la symétrie suivante
+Pinned (a right-click unpins it)	Épinglé (un clic droit le désépingle)
+The main's ramp: drag it along the main's edge; the wheel sets its width (	La rampe de la principale : faites-la glisser le long du bord ; la molette règle sa largeur (
+ slopes)	 pentes)
+The natural's way out: drag it round the natural; the wheel sets its width (	La sortie de la naturelle : faites-la glisser autour de la naturelle ; la molette règle sa largeur (
+A main and its start location: drag it; the handle sets its size	Une principale et son point de départ : faites-la glisser ; la poignée règle sa taille
+A natural: drag it	Une naturelle : faites-la glisser
+A base: drag it; right-click removes it	Une base : faites-la glisser ; un clic droit la retire
+The main's size: drag it	La taille de la principale : faites-la glisser
+Copied the seed: 	Graine copiée : 
+Type a seed: a number, or a seed code that Copy gave	Tapez une graine : un nombre, ou un code de graine donné par Copier
+seed	graine
+Generating terrain, ramps and resources…	Génération du terrain, des rampes et des ressources…
+Could not generate the preview. 	Impossible de générer l'aperçu. 

@@ -114,6 +114,9 @@ public:
     bool newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terrain, std::string& error);
     // New badlands map with generated terrain (see terrain_gen.h).
     bool generateMap(const struct TerrainGenParams& params, std::string& error);
+    // The Melee generator's last step (map_gen.cpp): the map's units are `units`, and the map's edits so far are its first
+    // state (no undo steps; the map is new and not saved).
+    void finishGenerated(const std::vector<Unit>& units);
     // Writes a .scm/.scx archive (keeping the other archive files) or a raw .chk.
     bool save(const std::filesystem::path& path, std::string& error);
     const std::filesystem::path& path() const { return path_; }
