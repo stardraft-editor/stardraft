@@ -3952,3 +3952,92 @@ Join Discord	Entrar no Discord
 Open the StarDraft website	Abrir o site do StarDraft
 Join the StarDraft Discord server: news, help and feedback	Entre no servidor do Discord do StarDraft: novidades, ajuda e feedback
 What did you do before the crash? (optional)	O que você fez antes da falha? (opcional)
+Add a trigger after the selected block	Adicionar um gatilho após o bloco selecionado
+Add a repeat	Adicionar uma repetição
+Add triggers that repeat for each item of one or more lists	Adicionar gatilhos que se repetem para cada item de uma ou mais listas
+Add LangUMS code	Adicionar código LangUMS
+Add a block of LangUMS text	Adicionar um bloco de texto LangUMS
+Import a .l file…	Importar um arquivo .l…
+Add a LangUMS file as a code block	Adicionar um arquivo LangUMS como bloco de código
+Generated triggers	Gatilhos gerados
+LangUMS text	Texto LangUMS
+Added a trigger	Gatilho adicionado
+Added a repeat	Repetição adicionada
+Added a code block	Bloco de código adicionado
+Imported the LangUMS file	Arquivo LangUMS importado
+Deleted the block	Bloco excluído
+Moved the block	Bloco movido
+Deleted the list	Lista excluída
+Deleted the condition	Condição excluída
+Deleted the action	Ação excluída
+Moved the condition	Condição movida
+Moved the action	Ação movida
+Added a condition	Condição adicionada
+Added an action	Ação adicionada
+Anywhere	Qualquer lugar
+Could not set the number: 	Não foi possível definir o número: 
+Set the value	Valor definido
+Repeat	Repetição
+A text of its own…	Um texto próprio…
+The map has no sounds. Add them in the Assets workspace.	O mapa não tem sons. Adicione-os no espaço de trabalho Recursos.
+List name	Nome da lista
+Could not set the name: use letters, digits and _, not a word of LangUMS	Não foi possível definir o nome: use letras, dígitos e _, não uma palavra do LangUMS
+Renamed the list	Lista renomeada
+Index name	Nome do índice
+Name (empty: no index)	Nome (vazio: sem índice)
+Renamed the index	Índice renomeado
+Numbers and ranges (1..8, 10)	Números e intervalos (1..8, 10)
+Could not set the numbers: 	Não foi possível definir os números: 
+ is not a number or a range	 não é um número nem um intervalo
+Could not set the numbers: a list has at most 4096 numbers	Não foi possível definir os números: uma lista tem no máximo 4096 números
+One text on each line	Um texto por linha
+Set the list	Lista definida
+Add a list	Adicionar uma lista
+Added a list	Lista adicionada
+The blocks file could not be read. StarDraft does not save over it: 	Não foi possível ler o arquivo de blocos. O StarDraft não grava sobre ele: 
+Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	Outro programa alterou os gatilhos gerados. Eles aparecem como gatilhos clássicos, e salvar não compila os blocos. Exclua-os na página Gatilhos clássicos e selecione Compilar de novo.
+Build again	Compilar de novo
+Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	Outro programa alterou o texto LangUMS do mapa. Seus gatilhos permanecem, e salvar não compila os blocos.
+Use the blocks	Usar os blocos
+Use the text	Usar o texto
+The map has generated triggers with no blocks. They show as classic triggers.	O mapa tem gatilhos gerados sem blocos. Eles aparecem como gatilhos clássicos.
+Could not build again: delete the generated triggers on the Classic triggers page first	Não foi possível compilar de novo: exclua primeiro os gatilhos gerados na página Gatilhos clássicos
+The next save builds the dynamic triggers	O próximo salvamento compila os gatilhos dinâmicos
+A save builds the blocks again and replaces the LangUMS text	Salvar compila os blocos de novo e substitui o texto LangUMS
+Could not use the text: the map changed	Não foi possível usar o texto: o mapa mudou
+The LangUMS text is the code block now	O texto LangUMS agora é o bloco de código
+Replace the blocks with the other program's text as one code block	Substituir os blocos pelo texto do outro programa como um bloco de código
+On save	Ao salvar
+ of them for the program runner	 deles para o executor do programa
+The blocks do not build. A save keeps the last triggers that built.	Os blocos não compilam. Salvar mantém os últimos gatilhos compilados.
+The blocks do not build. A save puts no dynamic triggers into the map.	Os blocos não compilam. Salvar não coloca gatilhos dinâmicos no mapa.
+Repeat for each	Repetir para cada
+LangUMS code	Código LangUMS
+No condition	Sem condição
+ time	 vez
+ times	 vezes
+Runs again	Executa de novo
+Runs once	Executa uma vez
+Program runner	Executor do programa
+Delete the block (Del)	Excluir o bloco (Del)
+A block of a newer StarDraft (kept as it is)	Um bloco de um StarDraft mais novo (mantido como está)
+Set the comment	Comentário definido
+The trigger's comment (a // line in the LangUMS text)	O comentário do gatilho (uma linha // no texto LangUMS)
+Run again	Executar de novo
+The trigger runs each time its conditions are true (Preserve trigger)	O gatilho executa sempre que suas condições são verdadeiras (Preservar gatilho)
+The trigger runs once, as a classic trigger	O gatilho executa uma vez, como um gatilho clássico
+The trigger runs again	O gatilho executa de novo
+The trigger runs once	O gatilho executa uma vez
+Run the trigger again each time its conditions are true (Preserve trigger)	Executar o gatilho de novo sempre que suas condições forem verdadeiras (Preservar gatilho)
+Lists	Listas
+The item's name	O nome do item
+The list's items	Os itens da lista
+Add a list…	Adicionar uma lista…
+The index's name: 1 for the first item, 2 for the next	O nome do índice: 1 para o primeiro item, 2 para o próximo
+From 1 to	De 1 a
+Add a trigger to the repeat	Adicionar um gatilho à repetição
+Fold	Recolher
+Show (read-only)	Mostrar (somente leitura)
+Dynamic triggers	Gatilhos dinâmicos
+Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Mapa salvo. Os gatilhos dinâmicos têm um erro: o mapa mantém os últimos gatilhos compilados.
+Saved the map with no dynamic triggers. The blocks have an error: 	Mapa salvo sem gatilhos dinâmicos. Os blocos têm um erro: 

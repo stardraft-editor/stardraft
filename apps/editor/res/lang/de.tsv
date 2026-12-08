@@ -3952,3 +3952,92 @@ Join Discord	Discord beitreten
 Open the StarDraft website	StarDraft-Website öffnen
 Join the StarDraft Discord server: news, help and feedback	Dem StarDraft-Discord-Server beitreten: Neuigkeiten, Hilfe und Feedback
 What did you do before the crash? (optional)	Was haben Sie vor dem Absturz getan? (optional)
+Add a trigger after the selected block	Einen Trigger nach dem ausgewählten Block hinzufügen
+Add a repeat	Wiederholung hinzufügen
+Add triggers that repeat for each item of one or more lists	Trigger hinzufügen, die sich für jedes Element einer oder mehrerer Listen wiederholen
+Add LangUMS code	LangUMS-Code hinzufügen
+Add a block of LangUMS text	Einen Block mit LangUMS-Text hinzufügen
+Import a .l file…	Eine .l-Datei importieren…
+Add a LangUMS file as a code block	Eine LangUMS-Datei als Codeblock hinzufügen
+Generated triggers	Erzeugte Trigger
+LangUMS text	LangUMS-Text
+Added a trigger	Trigger hinzugefügt
+Added a repeat	Wiederholung hinzugefügt
+Added a code block	Codeblock hinzugefügt
+Imported the LangUMS file	LangUMS-Datei importiert
+Deleted the block	Block gelöscht
+Moved the block	Block verschoben
+Deleted the list	Liste gelöscht
+Deleted the condition	Bedingung gelöscht
+Deleted the action	Aktion gelöscht
+Moved the condition	Bedingung verschoben
+Moved the action	Aktion verschoben
+Added a condition	Bedingung hinzugefügt
+Added an action	Aktion hinzugefügt
+Anywhere	Überall
+Could not set the number: 	Die Zahl konnte nicht gesetzt werden: 
+Set the value	Wert gesetzt
+Repeat	Wiederholung
+A text of its own…	Ein eigener Text…
+The map has no sounds. Add them in the Assets workspace.	Die Karte hat keine Sounds. Füge sie im Arbeitsbereich Assets hinzu.
+List name	Listenname
+Could not set the name: use letters, digits and _, not a word of LangUMS	Der Name konnte nicht gesetzt werden: Buchstaben, Ziffern und _ verwenden, kein Wort von LangUMS
+Renamed the list	Liste umbenannt
+Index name	Indexname
+Name (empty: no index)	Name (leer: kein Index)
+Renamed the index	Index umbenannt
+Numbers and ranges (1..8, 10)	Zahlen und Bereiche (1..8, 10)
+Could not set the numbers: 	Die Zahlen konnten nicht gesetzt werden: 
+ is not a number or a range	 ist keine Zahl und kein Bereich
+Could not set the numbers: a list has at most 4096 numbers	Die Zahlen konnten nicht gesetzt werden: Eine Liste hat höchstens 4096 Zahlen
+One text on each line	Ein Text pro Zeile
+Set the list	Liste gesetzt
+Add a list	Liste hinzufügen
+Added a list	Liste hinzugefügt
+The blocks file could not be read. StarDraft does not save over it: 	Die Blockdatei konnte nicht gelesen werden. StarDraft speichert nicht darüber: 
+Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	Ein anderes Programm hat die erzeugten Trigger geändert. Sie erscheinen als klassische Trigger, und beim Speichern werden die Blöcke nicht erstellt. Lösche sie auf der Seite Klassische Trigger und wähle dann Erneut erstellen.
+Build again	Erneut erstellen
+Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	Ein anderes Programm hat den LangUMS-Text in der Karte geändert. Seine Trigger bleiben, und beim Speichern werden die Blöcke nicht erstellt.
+Use the blocks	Blöcke verwenden
+Use the text	Text verwenden
+The map has generated triggers with no blocks. They show as classic triggers.	Die Karte hat erzeugte Trigger ohne Blöcke. Sie erscheinen als klassische Trigger.
+Could not build again: delete the generated triggers on the Classic triggers page first	Erneutes Erstellen nicht möglich: Lösche zuerst die erzeugten Trigger auf der Seite Klassische Trigger
+The next save builds the dynamic triggers	Das nächste Speichern erstellt die dynamischen Trigger
+A save builds the blocks again and replaces the LangUMS text	Beim Speichern werden die Blöcke erneut erstellt und der LangUMS-Text ersetzt
+Could not use the text: the map changed	Der Text konnte nicht verwendet werden: Die Karte hat sich geändert
+The LangUMS text is the code block now	Der LangUMS-Text ist jetzt der Codeblock
+Replace the blocks with the other program's text as one code block	Die Blöcke durch den Text des anderen Programms als einen Codeblock ersetzen
+On save	Beim Speichern
+ of them for the program runner	 davon für den Programmausführer
+The blocks do not build. A save keeps the last triggers that built.	Die Blöcke lassen sich nicht erstellen. Beim Speichern bleiben die zuletzt erstellten Trigger.
+The blocks do not build. A save puts no dynamic triggers into the map.	Die Blöcke lassen sich nicht erstellen. Beim Speichern kommen keine dynamischen Trigger in die Karte.
+Repeat for each	Wiederholen für jedes
+LangUMS code	LangUMS-Code
+No condition	Keine Bedingung
+ time	 Mal
+ times	 Mal
+Runs again	Läuft erneut
+Runs once	Läuft einmal
+Program runner	Programmausführer
+Delete the block (Del)	Block löschen (Entf)
+A block of a newer StarDraft (kept as it is)	Ein Block eines neueren StarDraft (bleibt, wie er ist)
+Set the comment	Kommentar gesetzt
+The trigger's comment (a // line in the LangUMS text)	Der Kommentar des Triggers (eine //-Zeile im LangUMS-Text)
+Run again	Erneut ausführen
+The trigger runs each time its conditions are true (Preserve trigger)	Der Trigger läuft jedes Mal, wenn seine Bedingungen wahr sind (Trigger beibehalten)
+The trigger runs once, as a classic trigger	Der Trigger läuft einmal, wie ein klassischer Trigger
+The trigger runs again	Der Trigger läuft erneut
+The trigger runs once	Der Trigger läuft einmal
+Run the trigger again each time its conditions are true (Preserve trigger)	Den Trigger jedes Mal erneut ausführen, wenn seine Bedingungen wahr sind (Trigger beibehalten)
+Lists	Listen
+The item's name	Name des Elements
+The list's items	Die Elemente der Liste
+Add a list…	Liste hinzufügen…
+The index's name: 1 for the first item, 2 for the next	Name des Index: 1 für das erste Element, 2 für das nächste
+From 1 to	Von 1 bis
+Add a trigger to the repeat	Trigger zur Wiederholung hinzufügen
+Fold	Einklappen
+Show (read-only)	Anzeigen (schreibgeschützt)
+Dynamic triggers	Dynamische Trigger
+Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Karte gespeichert. Die dynamischen Trigger haben einen Fehler: Die Karte behält die zuletzt erstellten Trigger.
+Saved the map with no dynamic triggers. The blocks have an error: 	Karte ohne dynamische Trigger gespeichert. Die Blöcke haben einen Fehler: 

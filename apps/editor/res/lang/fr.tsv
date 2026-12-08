@@ -3952,3 +3952,92 @@ Join Discord	Rejoindre Discord
 Open the StarDraft website	Ouvrir le site web de StarDraft
 Join the StarDraft Discord server: news, help and feedback	Rejoindre le serveur Discord de StarDraft : nouvelles, aide et retours
 What did you do before the crash? (optional)	Qu'avez-vous fait avant le plantage ? (facultatif)
+Add a trigger after the selected block	Ajouter un déclencheur après le bloc sélectionné
+Add a repeat	Ajouter une répétition
+Add triggers that repeat for each item of one or more lists	Ajouter des déclencheurs répétés pour chaque élément d'une ou plusieurs listes
+Add LangUMS code	Ajouter du code LangUMS
+Add a block of LangUMS text	Ajouter un bloc de texte LangUMS
+Import a .l file…	Importer un fichier .l…
+Add a LangUMS file as a code block	Ajouter un fichier LangUMS comme bloc de code
+Generated triggers	Déclencheurs générés
+LangUMS text	Texte LangUMS
+Added a trigger	Déclencheur ajouté
+Added a repeat	Répétition ajoutée
+Added a code block	Bloc de code ajouté
+Imported the LangUMS file	Fichier LangUMS importé
+Deleted the block	Bloc supprimé
+Moved the block	Bloc déplacé
+Deleted the list	Liste supprimée
+Deleted the condition	Condition supprimée
+Deleted the action	Action supprimée
+Moved the condition	Condition déplacée
+Moved the action	Action déplacée
+Added a condition	Condition ajoutée
+Added an action	Action ajoutée
+Anywhere	Partout
+Could not set the number: 	Impossible de définir le nombre : 
+Set the value	Valeur définie
+Repeat	Répétition
+A text of its own…	Un texte propre…
+The map has no sounds. Add them in the Assets workspace.	La carte n'a pas de sons. Ajoutez-les dans l'espace de travail Ressources.
+List name	Nom de la liste
+Could not set the name: use letters, digits and _, not a word of LangUMS	Impossible de définir le nom : utilisez des lettres, des chiffres et _, pas un mot de LangUMS
+Renamed the list	Liste renommée
+Index name	Nom de l'index
+Name (empty: no index)	Nom (vide : pas d'index)
+Renamed the index	Index renommé
+Numbers and ranges (1..8, 10)	Nombres et plages (1..8, 10)
+Could not set the numbers: 	Impossible de définir les nombres : 
+ is not a number or a range	 n'est pas un nombre ni une plage
+Could not set the numbers: a list has at most 4096 numbers	Impossible de définir les nombres : une liste a au plus 4096 nombres
+One text on each line	Un texte par ligne
+Set the list	Liste définie
+Add a list	Ajouter une liste
+Added a list	Liste ajoutée
+The blocks file could not be read. StarDraft does not save over it: 	Le fichier des blocs n'a pas pu être lu. StarDraft ne l'écrase pas : 
+Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	Un autre programme a modifié les déclencheurs générés. Ils apparaissent comme des déclencheurs classiques, et l'enregistrement ne construit pas les blocs. Supprimez-les dans la page Déclencheurs classiques, puis sélectionnez Reconstruire.
+Build again	Reconstruire
+Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	Un autre programme a modifié le texte LangUMS de la carte. Ses déclencheurs restent, et l'enregistrement ne construit pas les blocs.
+Use the blocks	Utiliser les blocs
+Use the text	Utiliser le texte
+The map has generated triggers with no blocks. They show as classic triggers.	La carte a des déclencheurs générés sans blocs. Ils apparaissent comme des déclencheurs classiques.
+Could not build again: delete the generated triggers on the Classic triggers page first	Impossible de reconstruire : supprimez d'abord les déclencheurs générés dans la page Déclencheurs classiques
+The next save builds the dynamic triggers	Le prochain enregistrement construit les déclencheurs dynamiques
+A save builds the blocks again and replaces the LangUMS text	L'enregistrement reconstruit les blocs et remplace le texte LangUMS
+Could not use the text: the map changed	Impossible d'utiliser le texte : la carte a changé
+The LangUMS text is the code block now	Le texte LangUMS est maintenant le bloc de code
+Replace the blocks with the other program's text as one code block	Remplacer les blocs par le texte de l'autre programme en un seul bloc de code
+On save	À l'enregistrement
+ of them for the program runner	 d'entre eux pour l'exécuteur du programme
+The blocks do not build. A save keeps the last triggers that built.	Les blocs ne se construisent pas. L'enregistrement garde les derniers déclencheurs construits.
+The blocks do not build. A save puts no dynamic triggers into the map.	Les blocs ne se construisent pas. L'enregistrement ne met aucun déclencheur dynamique dans la carte.
+Repeat for each	Répéter pour chaque
+LangUMS code	Code LangUMS
+No condition	Aucune condition
+ time	 fois
+ times	 fois
+Runs again	S'exécute à nouveau
+Runs once	S'exécute une fois
+Program runner	Exécuteur du programme
+Delete the block (Del)	Supprimer le bloc (Suppr)
+A block of a newer StarDraft (kept as it is)	Un bloc d'un StarDraft plus récent (conservé tel quel)
+Set the comment	Commentaire défini
+The trigger's comment (a // line in the LangUMS text)	Le commentaire du déclencheur (une ligne // dans le texte LangUMS)
+Run again	Exécuter à nouveau
+The trigger runs each time its conditions are true (Preserve trigger)	Le déclencheur s'exécute chaque fois que ses conditions sont vraies (Conserver le déclencheur)
+The trigger runs once, as a classic trigger	Le déclencheur s'exécute une fois, comme un déclencheur classique
+The trigger runs again	Le déclencheur s'exécute à nouveau
+The trigger runs once	Le déclencheur s'exécute une fois
+Run the trigger again each time its conditions are true (Preserve trigger)	Exécuter le déclencheur à nouveau chaque fois que ses conditions sont vraies (Conserver le déclencheur)
+Lists	Listes
+The item's name	Le nom de l'élément
+The list's items	Les éléments de la liste
+Add a list…	Ajouter une liste…
+The index's name: 1 for the first item, 2 for the next	Le nom de l'index : 1 pour le premier élément, 2 pour le suivant
+From 1 to	De 1 à
+Add a trigger to the repeat	Ajouter un déclencheur à la répétition
+Fold	Replier
+Show (read-only)	Afficher (lecture seule)
+Dynamic triggers	Déclencheurs dynamiques
+Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Carte enregistrée. Les déclencheurs dynamiques ont une erreur : la carte garde les derniers déclencheurs construits.
+Saved the map with no dynamic triggers. The blocks have an error: 	Carte enregistrée sans déclencheurs dynamiques. Les blocs ont une erreur : 

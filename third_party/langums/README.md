@@ -76,4 +76,12 @@ Each change is small; the files are otherwise as upstream (CRLF line ends as in 
     through `IsSpace`, `IsDigit` and `IsXDigit` (`stringutil.h`), which take the byte as an `unsigned char`
     (`parser/parser.cpp`, `parser/parser.h`, `compiler/ir.cpp`).
 
+11. Dynamic triggers, step 2 (`compiler/ir.cpp`, `compiler/ir_instructions.h`): the event condition `switch(n, Set)` /
+    `switch(n, Cleared)` and the action `set_switch(n, Set | Clear | Toggle | Random)` for the map's own switches (n
+    from 1 to 256; new IR instructions `UserSwitchCond` and `SetUserSw`; StarDraft builds them only in direct
+    handlers). `play_sound(file, player)` read its player from argument 0; it reads argument 1 now.
+12. `parser/parser.cpp`, string literals: each `<XX>` code is read on its own (the second of two codes read both
+    codes' digits), and a `<` that starts no code (`<3`) is text, also at the end of the string. The expected IR of
+    `comparison_ops.l` (`tools/tests/data/langums/comparison_ops.ir`) has the whole texts now (`"6 < 2"`, not `"6 "`).
+
 Not changed (known): `#define` replaces text also inside longer words; `//` starts a comment also inside a string.

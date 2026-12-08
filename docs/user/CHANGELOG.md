@@ -2,6 +2,15 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
+## Next
+
+### New
+
+- Dynamic triggers (classic maps): a second page beside Classic triggers. Repeat triggers for each player, location,
+  unit type, number or text, with the item and its index (from 1) in the values and in expressions such as 20 + 5 * N.
+  A save puts the triggers after the map's classic triggers; Generated triggers shows them. Import a .l file for
+  LangUMS code.
+
 ## 0.9.4
 
 [Video: the new features of 0.9.4](images/0.9.4/whats-new.mp4)
