@@ -483,7 +483,7 @@ keys after it. A click on a chip records a new key for it; + adds a key (two at 
 recording with no change. While a key records, Esc and Enter do not close the window. A change applies and is saved at
 once.
 
-SHL-132: A recorded key that another command has shows "<key> is also <command> (<menus>)" with Use here (the other
+SHL-132: A recorded key that another command has shows "<key>: also the key of <command> (<menus>)" with Use here (the other
 command loses the key) and Cancel. A fixed key, Esc, Tab, Enter, F10 and Alt+F4, and on macOS Cmd+Q, Cmd+M and the
 Control key, are refused with the reason, and the recording goes on.
 

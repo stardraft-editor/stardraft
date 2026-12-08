@@ -58,7 +58,8 @@ struct FixedKey {
 // them, by command id (a command with a change has exactly the keys of its change: an empty list is "no key").
 class Keymap {
 public:
-    void setCommands(std::vector<KeyCommand> commands);
+    // (`problems`: the key texts of a kept change that it leaves out, as loadOverrides names them)
+    void setCommands(std::vector<KeyCommand> commands, std::vector<std::string>* problems = nullptr);
     void setFixed(std::vector<FixedKey> fixed);
     const std::vector<KeyCommand>& commands() const { return commands_; }
     const std::vector<FixedKey>& fixed() const { return fixed_; }

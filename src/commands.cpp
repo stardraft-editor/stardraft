@@ -70,16 +70,20 @@ const std::vector<KeySeq> kNoKeys;
 
 }  // namespace
 
-void Keymap::setCommands(std::vector<KeyCommand> commands) {
+void Keymap::setCommands(std::vector<KeyCommand> commands, std::vector<std::string>* problems) {
     commands_ = std::move(commands);
     // (a change for an id that is now a command stops being unknown, and the other way round)
     for (auto it = unknown_.begin(); it != unknown_.end();) {
         if (command(it->first)) {
             std::vector<KeySeq> keys;
-            for (const std::string& t : it->second)
-                if (const auto k = parseKeys(t); k && (!valid_ || (valid_(k->first) && (!k->second || valid_(*k->second)))) &&
-                                                 std::find(keys.begin(), keys.end(), *k) == keys.end())
-                    keys.push_back(*k);
+            for (const std::string& t : it->second) {
+                const auto k = parseKeys(t);
+                if (!k || (valid_ && (!valid_(k->first) || (k->second && !valid_(*k->second))))) {
+                    if (problems) problems->push_back(it->first + ": " + t);
+                    continue;
+                }
+                if (std::find(keys.begin(), keys.end(), *k) == keys.end()) keys.push_back(*k);
+            }
             overrides_[it->first] = std::move(keys);
             it = unknown_.erase(it);
         } else {

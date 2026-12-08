@@ -63,7 +63,11 @@ constexpr OtherFixedKey kOtherFixedKeys[] = {
     {"Space", L"Pie palette (held)"}, {"Shift+Space", L"Pie palette (held)"}, {"Ctrl+Space", L"Overview (held)"},
     {"Shift+1", L"Players"}, {"Shift+2", L"Players"}, {"Shift+3", L"Players"}, {"Shift+4", L"Players"}, {"Shift+5", L"Players"},
     {"Shift+6", L"Players"}, {"Shift+7", L"Players"}, {"Shift+8", L"Players"}, {"Shift+9", L"Players"}, {"Shift+0", L"Players"},
-    {"-", L"Players"}, {"Shift+-", L"Players"}, {"+", L"Zoom"},
+    {"-", L"Players"}, {"Shift+-", L"Players"}, {"+", L"Zoom"}, {"Shift++", L"Zoom"}, {"Ctrl+Shift++", L"Zoom"},
+    {"Ctrl+Shift+=", L"Zoom"}, {"Ctrl+Shift+-", L"Zoom"},
+    // (a text field takes these with no modifier: a one-key shortcut on them would run while it types)
+    {"Backspace", L"Keys of the window"}, {"Home", L"Keys of the window"}, {"End", L"Keys of the window"},
+    {"PgUp", L"Keys of the window"}, {"PgDn", L"Keys of the window"},
     {"R", L"Turn and mirror"}, {"Shift+R", L"Turn and mirror"}, {"Shift+M", L"Turn and mirror"},
     {"Left", L"Move the selection"}, {"Right", L"Move the selection"}, {"Up", L"Move the selection"}, {"Down", L"Move the selection"},
     {"Shift+Left", L"Move the selection"}, {"Shift+Right", L"Move the selection"}, {"Shift+Up", L"Move the selection"},
@@ -304,6 +308,10 @@ bool keyChordValid(const stardraft::KeyChord& c) {
     return keyOfChord(c.key, k);
 }
 
+// A key is being recorded (Program options > Keyboard shortcuts): the system's menu bar (macOS) has no keys then, or
+// it would take the key before the window (sdl_native_menus.inc).
+bool gKeyRecording = false;
+
 // --bind id=keys (main_sdl.cpp, for a snapshot: the tests run with no settings): the keys of a command for this run.
 std::vector<std::pair<std::string, std::string>> gKeyBindArgs;
 
@@ -334,7 +342,9 @@ stardraft::Keymap& keymap() {
     for (const MenuKeyId& m : kMenuKeyIds) add(m.id);
     for (int k = 0; k < int(std::size(kGridPresets)); ++k) add(gridKeyId(k));
     for (const auto& [native, id] : gCommandIds) add(id);
-    map.setCommands(std::move(commands));
+    std::vector<std::string> problems;
+    map.setCommands(std::move(commands), &problems);
+    for (const std::string& p : problems) shellLogLine(L"Keyboard shortcuts: a key that StarDraft 2 cannot use is left out: " + widen(p));
     if (!first) return map;
     std::vector<stardraft::FixedKey> fixed;
     for (const ProgramKey& p : kFixedKeys)

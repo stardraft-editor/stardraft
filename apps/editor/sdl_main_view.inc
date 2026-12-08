@@ -766,7 +766,7 @@ struct MainView final : draw::View {
         if (simKey(e)) return true;  // (Esc ends a live game)
         if (simBarShown()) return shortcutRun(e);  // (a live game: the menus' keys only, not the map's)
         const int k = int(e.key);
-        const bool typed = (k >= 'A' && k <= 'Z') || (k >= '0' && k <= '9');
+        const bool typed = (k >= 'A' && k <= 'Z') || (k >= '0' && k <= '9') || (k >= int(draw::Key::Plus) && k <= int(draw::Key::Equals));  // (and the signs: a one-key shortcut on "/" waits too)
         const bool typing = gSearchSdl.field().hasFocus() || gFilterSdl.field().hasFocus() || gFilesPage.typing() || sdlMapPageTyping() || sdlQuickPickTyping() ||
                             typingFocusIn(*this) ||  // (a kit text field of a view: the New page, Program options)
                             palettePanelsTyping();   // (a palette window's search box, as the side bar's)

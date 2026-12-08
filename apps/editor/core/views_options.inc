@@ -440,7 +440,7 @@ public:
     int scroll() const { return scroll_; }
     // The window was closed: the next one starts at the top (no paint: the window is going), and a tab gives its height
     // again (onTabHeight: the new window takes it).
-    void resetScroll() { scroll_ = 0, tabHeight_ = 0; }
+    void resetScroll() { scroll_ = 0, tabHeight_ = 0, shortcuts_.setVisible(false); }  // (and the shortcuts' rows again at the next show)
     // The fields and check boxes the tests drive.
     stardraft::kit::TextField& limitField(int k) { return limit_[k]; }
 
@@ -904,7 +904,7 @@ void OptionsView::paint(draw::Canvas& c) {
     // Keyboard shortcuts: one view with its own search and list. Its tab: the view fills the content (a Settings window,
     // macOS: a fixed height); with every section (the tests' whole page): under its header.
     if (shown & optionsview::kKeyboard) {
-        if (shortcuts_.empty()) shortcuts_.refresh();
+        if (!shortcuts_.visible()) shortcuts_.refresh();  // (each time it shows: the menus can have changed meanwhile)
         if (!tabbed) header(L"Keyboard shortcuts");
         const int h = tabbed && !settings ? std::max(scale(160), contentBottom_ - pad - y) : scale(440);
         place(shortcuts_, {x0, y, colRight, y + h}, true);

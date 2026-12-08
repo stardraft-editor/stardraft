@@ -49,7 +49,10 @@ public:
     }
 
     // The rows again from the menus (when the tab shows: the menus can have changed).
+    // A recording or a conflict ends (their rows' places change).
     void refresh() {
+        stopRecording();
+        conflict_.reset(), notice_.clear(), hotHit_ = -1;
         rows_.clear();
         const MenuModel model = buildMenuModel();
         std::set<std::string> seen;
@@ -120,7 +123,6 @@ public:
     }
 
     bool focusable() const override { return true; }
-    bool empty() const { return rows_.empty(); }
     // Tab comes to the search first (the list takes the keyboard while a key is recorded).
     void tabbedTo(bool back) override {
         if (!back && !recording_) search_.focus();
@@ -234,6 +236,7 @@ private:
 
     void startRecording(int row, int index) {
         recording_ = std::pair{row, index}, first_.reset(), conflict_.reset();
+        recordingFlag(true);
         notice_ = tr(L"Press the new key. Esc: no change."), prompt_ = true;
         focus();
         invalidate();
@@ -241,9 +244,16 @@ private:
     // `clear`: the line goes too (else only the prompt to press a key goes; a refusal's reason stays).
     void stopRecording(bool clear = true) {
         recording_.reset(), first_.reset();
+        recordingFlag(false);
         if (!conflict_ && (clear || prompt_)) notice_.clear();
         prompt_ = false;
         invalidate();
+    }
+    // gKeyRecording follows the recording (the system's menu bar is made again without its keys, and with them after).
+    void recordingFlag(bool on) {
+        if (gKeyRecording == on) return;
+        gKeyRecording = on;
+        shellMenusChanged();
     }
     // Gives the command of `row` the key at `index` (a new one when index is past its keys).
     void apply(int row, int index, const stardraft::KeySeq& k) {
@@ -261,6 +271,7 @@ private:
     void recorded(const stardraft::KeySeq& k) {
         const auto [row, index] = *recording_;
         recording_.reset(), first_.reset();
+        recordingFlag(false);
         const Row& r = rows_[size_t(row)];
         const stardraft::KeyCommand* cmd = keymap().command(r.id);
         const std::wstring text = shellKeysText(widen(stardraft::keysText(k)), true);
@@ -277,6 +288,7 @@ private:
         if (!fixedWhat.empty()) {  // (refused: the chip waits for another key)
             prompt_ = false, notice_ = text + L": " + tr(L"a fixed key") + L" (" + fixedWhat + L")";
             recording_ = std::pair{row, index};
+            recordingFlag(true);
             return invalidate();
         }
         if (!others.empty()) {

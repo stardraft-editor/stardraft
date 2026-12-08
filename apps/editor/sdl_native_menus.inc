@@ -101,7 +101,8 @@ std::vector<MacMenuItem> macItems(const MenuModel& model) {
             m.checked = it.checked || (tc && tc->isChecked()) || mapMenuCheck(it.id) == 1;
             m.enabled = !it.grayed && sdlEnabled(it.id);
             // (Help > Documentation's key is the window's: F1 opens the help of what has the keyboard first, shortcutRun)
-            if (it.id == ID_HELP_DOCS || !macKeyOf(it.shortcut, m.key, m.mods)) m.key.clear(), m.mods = 0;
+            // (and none while a key is recorded: Program options > Keyboard shortcuts gets it, gKeyRecording)
+            if (gKeyRecording || it.id == ID_HELP_DOCS || !macKeyOf(it.shortcut, m.key, m.mods)) m.key.clear(), m.mods = 0;
             // A key with no modifier (S: Sprites mode, V B A F, Q, Del) is not the system menu's: the menu bar takes it
             // before the window, also while a text field or the quick picker types. The window's keys run it
             // (shortcutRun), only when nothing types. (The F keys stay.)
