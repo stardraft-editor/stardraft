@@ -17,6 +17,9 @@ A table whose content is the same is not written again.
 
 usage: python -I tools/plugins/cmbw/cmbw_update.py [<Cosmonarchy folder>]
        (default: the editor's CosmonarchyFolder setting, else C:/Program Files (x86)/Cosmonarchy)
+       python -I tools/plugins/cmbw/cmbw_update.py --crigs
+       (only step 3, from the newest master of Cosmonarchy-GPTP; tools/release.py check runs it for each release;
+       exit code 1 when Cosmonarchy-GPTP could not be read or the table not made)
 """
 import json
 import os
@@ -152,13 +155,13 @@ def update_crigs():
                 raise RuntimeError(r.stderr.strip())
     except RuntimeError as e:
         print('  could not get Cosmonarchy-GPTP:', e)
-        return
+        return False
     print('  Cosmonarchy-GPTP:', git(clone, 'log', '-1', '--format=%h %cs "%s"'))
     before = read(CRIGS)
     r = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'cmbw_crigs.py'), clone], capture_output=True, text=True)
     if r.returncode:
         print('  failed:', r.stderr.strip().splitlines()[-1] if r.stderr.strip() else r.returncode)
-        return
+        return False
     keep_newlines(CRIGS, before)
     old, new = crig_rows(before), crig_rows(read(CRIGS))
     docs = open(DOCS, encoding='utf-8').read() if os.path.isfile(DOCS) else ''
@@ -176,9 +179,12 @@ def update_crigs():
             changes += 1
     if not changes:
         print('  no changes')
+    return True
 
 
 def main():
+    if sys.argv[1:] == ['--crigs']:
+        sys.exit(0 if update_crigs() else 1)
     folder = mod_folder()
     check_install(folder)
     update_units(folder)
