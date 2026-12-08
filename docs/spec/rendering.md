@@ -350,7 +350,7 @@ play no sound, and leave the user's settings alone.
   `apps/editor/stardraft.entitlements`, `apps/quicklook/`, `apps/common/websocket_mac.mm`, `tools/ci/mac_dist.sh`,
   `tools/make_dmg_background.py`, `tools/make_icns.py`
 - Linux: `apps/editor/sdl_xdg.inc`, `apps/common/desktop_xdg.cpp`, `apps/common/crash_posix.cpp`,
-  `apps/common/update_posix.cpp`, `apps/common/http_curl.cpp`, `apps/common/websocket_none.cpp`,
+  `apps/common/update_posix.cpp`, `apps/common/http_curl.cpp`, `apps/common/websocket_posix.cpp`,
   `packaging/`, `cmake/linux_desktop.cmake`, `docs/dev/linux-packaging.md`, `tools/make_linux_icons.py`
 - The next shell: `apps/next/`
 - CI: `.github/workflows/`, `tools/ci/`, `docs/dev/DEVELOPING.md`

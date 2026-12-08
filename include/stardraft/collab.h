@@ -28,6 +28,7 @@
 
 namespace stardraft {
 class Editor;
+class DoodadTypes;
 
 namespace collab {
 
@@ -44,7 +45,7 @@ bool randomBytes(void* out, size_t n);
 // https://<server>/j/<room>#<e|v>.<secret, base64url>; or stardraft://join?link=<that link, URL-encoded>.
 struct InviteLink {
     std::string server;  // "https://host[:port]" (or "http://" for this computer only: localhost, 127.0.0.1)
-    std::string room;    // 22 characters (128 bits, base64url)
+    std::string room;    // 12 characters (72 bits, base64url; the link's secret is what keeps a room closed)
     Role role = Role::None;
     Secret secret{};
 };
@@ -106,6 +107,31 @@ bool undeltaObjects(uint8_t section, const Bytes& from, const Bytes& delta, Byte
 uint32_t objectsHash(const Bytes& data);
 // The section's limits: its record or slot size, at most so many bytes, and (units) the unit types there are.
 bool validObjects(uint8_t section, const Bytes& data, size_t unitTypes);
+// What a guest checks in the host's objects besides the sizes (a value of 0 or null: not checked): the types of units
+// and of sprites (THG2: a sprite's sprites.dat id, a unit's units.dat id), the doodad types of the tileset (DD2), and
+// the map's size in pixels (doodads must be in the map; the locations' edges in the largest map, 256 x 256 tiles, as a
+// map made smaller keeps its locations).
+struct ObjLimits {
+    size_t unitTypes = 0, spriteTypes = 0;
+    const DoodadTypes* doodads = nullptr;
+    uint32_t widthPx = 0, heightPx = 0;
+};
+bool validObjects(uint8_t section, const Bytes& data, const ObjLimits& limits);
+
+// The welcome (the map for a new member) in parts: compressed (zlib), then cut into parts of at most kWelcomePart
+// bytes, so that a large map goes through a relay that takes at most 1 MiB in a message. joinWelcome gives the
+// message again from its parts; false: the parts are not valid (an order, a size, the data).
+constexpr size_t kWelcomePart = 256 * 1024;
+constexpr size_t kMaxWelcome = 16 * 1024 * 1024;  // the message before compression (a 256 x 256 map with full sections is about 3 MB)
+std::vector<Bytes> splitWelcome(const Bytes& message);
+struct WelcomeParts {
+    Bytes packed;
+    uint32_t total = 0, raw = 0;
+    // A part's bytes (after its message type). Returns false for a part that is not valid; `done` and `out` when it
+    // was the last one.
+    bool add(const uint8_t* p, size_t n, bool& done, Bytes& out);
+    void clear() { packed.clear(), total = raw = 0; }
+};
 
 // --- The session ------------------------------------------------------------------------------------------------------
 struct Outbox {
@@ -181,6 +207,13 @@ public:
     static std::unique_ptr<Session> host(Editor& editor, const std::string& server, const std::string& name, Outbox& out, Events ev,
                                          std::string& error);
     static std::unique_ptr<Session> join(const InviteLink& link, const std::string& name, const std::string& version, Outbox& out, Events ev);
+    // This program's version (the host's: a member of another protocol is told which version to use).
+    void setVersion(const std::string& v) { version_ = v.substr(0, 64); }
+    // The protocol's number: programs with the same number work together (2: tickets, presence, pings, handover; 3: the
+    // welcome in compressed parts, keep-alive). mJoin's first two bytes (the type, this number) and mDeny keep their
+    // form in each version, so the host can tell a member of another protocol which version to use.
+    static constexpr uint8_t kProtocol = 3;
+    void setProtocol(uint8_t p) { proto_ = p; }  // (the tests: a program of another version)
     ~Session();
 
     // The transport's events (the UI thread).
@@ -243,6 +276,11 @@ public:
     std::string reconnectUrl() const { return relayUrl(server_, room_); }
     void reconnectFailed();
     static constexpr double kReconnectFor = 120;  // seconds (the relay keeps a room that long without its host)
+    // Keep-alive: a relay that answers pings says how often to send them (its first answer's "ping", in seconds). The
+    // program pings when it heard nothing for that time; with nothing heard for kDeadAfter pings' time, the connection
+    // is lost (a reconnect).
+    static constexpr double kDeadAfter = 2.8;
+    double pingEvery() const { return pingEvery_; }
     // Host: gives the session to an editor (who hosts it from then on, with the same links); this program leaves it.
     bool handOver(uint32_t id);
 
@@ -270,6 +308,10 @@ private:
     ObjEdit filterUndo(uint8_t section, const ObjEdit& e, std::vector<std::pair<Bytes, Bytes>>& pairs);
     void applyRemote(const Waiting& w, Terrain* editorNow);
     void sendCursors();
+    void sendText(const std::string& json);  // (out_->text, and the time of it)
+    void kick(uint32_t id);
+    void deny(uint32_t id, const std::string& why, bool versionInfo = false);
+    ObjLimits limits() const;
     uint32_t me() const { return host_ ? 0 : myId_; }
     bool applyToEditor(const Patch& p);
     void sendPatch(const Patch& p);
@@ -285,6 +327,7 @@ private:
     Events ev_;
     Clock clock_;
     std::string server_, room_, name_, version_, hostName_;
+    uint8_t proto_ = kProtocol;
     Secret secrets_[3]{};  // host: by Role (View, Edit); guest: secrets_[0] is the link's
     std::vector<Peer> peers_;
     std::map<uint32_t, std::unique_ptr<Link>> links_;  // host: by member; guest: [0], the host
@@ -298,6 +341,8 @@ private:
     uint64_t maxState_ = 0;                    // the editor's newest state seen (an older one: an undo or a redo)
     bool undoFilter_ = false;
     double lastFlush_ = -1, cursorsSent_ = 0;
+    double pingEvery_ = 0, lastHeard_ = 0, lastPing_ = 0;  // keep-alive (0: the relay does not answer pings)
+    WelcomeParts welcomeIn_;                               // guest: the welcome's parts so far
     bool cursorsDirty_ = false;
     size_t tileGroups_ = 0;                    // guest: the host's tileset's group count (WELCOME)
     std::string mod_;                          // the shared map's mod (setMod; a guest: WELCOME's)

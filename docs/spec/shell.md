@@ -280,9 +280,9 @@ runs read and write none of them.
 SHL-78: A build is public when CI gives it a version name (`STARDRAFT_PUBLIC_BUILD`). Public builds hide the tools that
 wait for a review (the ramp and bridge tools), and have no Collaboration tab in Program options.
 
-SHL-79: Immersive mode and the entry points of collaborative editing are hidden in a public build until the About
-window's extra is unlocked (`collabUi()`, `apps/editor/core/fun_mode.inc`). An invite link opens a session in every
-build.
+SHL-79: Immersive mode is hidden in a public build until the About window's extra is unlocked. The entry points of
+collaborative editing show in every build that has the feature (`collabUi()`, `apps/editor/core/fun_mode.inc`; TRD-13).
+An invite link opens a session in every such build.
 
 ### About window
 

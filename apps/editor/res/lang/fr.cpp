@@ -4210,6 +4210,7 @@ constexpr UiText kRows[] = {
     {L"No trigger uses ", L"Aucun d\u00E9clencheur n'utilise "},
     {L"Copy p&osition", L"Copier la p&osition"},
     {L"Copy &edges", L"Copier les &bords"},
+    {L"Triggers are read-only while this map is shared", L"Les d\u00E9clencheurs sont en lecture seule tant que cette carte est partag\u00E9e"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

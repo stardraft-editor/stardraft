@@ -48,8 +48,9 @@ struct Program final : cb::Outbox {
     const GameData* data = nullptr;
 
     size_t sentBytes = 0, sentMsgs = 0;
+    std::string lastText;
     void text(const std::string& json) override {
-        sentBytes += json.size(), ++sentMsgs;
+        sentBytes += json.size(), ++sentMsgs, lastText = json;
         if (ws) ws->sendText(json);
     }
     void binary(Bytes b) override {
@@ -523,6 +524,95 @@ int main(int argc, char** argv) {
         const Bytes evil{0, 0xFF, 0xFF, 0xFF, 0xFF, 1, 0, 0, 0};  // (a run past the member's list)
         CHECK(!cb::undeltaObjects(cb::oUnits, Bytes(36, 0), evil, bad), "objects: a change that reads past the list is refused");
     }
+    // --- The host's objects: types and places (a guest checks them, so a crafted map cannot reach its renderer) --------
+    {
+        Editor probe(data);
+        CHECK(probe.newMap(64, 64, 0, 1, err), "limits: a map for the checks");
+        cb::ObjLimits lim;
+        lim.unitTypes = probe.unitTypes().size(), lim.spriteTypes = probe.spriteTypes(), lim.doodads = &probe.doodadTypes();
+        lim.widthPx = lim.heightPx = 64 * 32;
+        uint16_t doodad = 0;
+        for (uint16_t id = 0; id < 4000 && !doodad; ++id)
+            if (probe.doodadTypes().find(id)) doodad = id;
+        auto dd2 = [](uint16_t type, uint16_t x, uint16_t y) { return Bytes{uint8_t(type), uint8_t(type >> 8), uint8_t(x), uint8_t(x >> 8), uint8_t(y), uint8_t(y >> 8), 0, 0}; };
+        CHECK(doodad && cb::validObjects(cb::oDoodads, dd2(doodad, 100, 100), lim), "limits: a doodad of the tileset in the map is taken");
+        CHECK(!cb::validObjects(cb::oDoodads, dd2(0xFFFF, 100, 100), lim), "limits: a doodad type that the tileset has not is refused");
+        CHECK(!cb::validObjects(cb::oDoodads, dd2(doodad, 5000, 100), lim), "limits: a doodad outside the map is refused");
+        auto thg2 = [](uint16_t id, uint16_t flags) { return Bytes{uint8_t(id), uint8_t(id >> 8), 32, 0, 32, 0, 0, 0, uint8_t(flags), uint8_t(flags >> 8)}; };
+        CHECK(lim.spriteTypes > 130 && cb::validObjects(cb::oSprites, thg2(130, 0x1000), lim) && cb::validObjects(cb::oSprites, thg2(0, 0), lim),
+              "limits: a sprite and a unit's sprite of the game data are taken");
+        CHECK(!cb::validObjects(cb::oSprites, thg2(uint16_t(lim.spriteTypes), 0x1000), lim) && !cb::validObjects(cb::oSprites, thg2(uint16_t(lim.unitTypes), 0), lim),
+              "limits: a sprite type or a unit type that the game data has not is refused");
+        auto mrgn = [](uint32_t l, uint32_t t, uint32_t r, uint32_t b) {
+            Bytes m(20, 0);
+            const uint32_t v[4] = {l, t, r, b};
+            for (int k = 0; k < 4; ++k)
+                for (int i = 0; i < 4; ++i) m[size_t(k * 4 + i)] = uint8_t(v[k] >> (8 * i));
+            return m;
+        };
+        CHECK(cb::validObjects(cb::oLocations, mrgn(0, 0, 2048, 2048), lim) && cb::validObjects(cb::oLocations, mrgn(4000, 0, 3000, 100), lim),
+              "limits: a location in the map, and one outside it (a map made smaller keeps it), are taken");
+        CHECK(!cb::validObjects(cb::oLocations, mrgn(0, 0, 0x80000000u, 10), lim) && !cb::validObjects(cb::oLocations, mrgn(0, 9000, 10, 10), lim),
+              "limits: a location edge past the largest map (256 x 256 tiles) is refused");
+    }
+    // --- The welcome in parts: compressed, cut into parts under the relay's message size, and made whole again ---------
+    {
+        std::mt19937 rng(11);
+        Bytes msg(3 * 1000 * 1000);
+        for (size_t i = 0; i < msg.size(); ++i) msg[i] = i % 7 ? uint8_t(i / 4096) : uint8_t(rng());  // (some noise: several parts)
+        msg[0] = 2;
+        const std::vector<Bytes> parts = cb::splitWelcome(msg);
+        bool small = parts.size() > 1;
+        for (const Bytes& part : parts) small = small && part.size() <= cb::kWelcomePart + 12;
+        CHECK(small, "welcome: a 3 MB map goes in parts, each at most 256 KB");
+        cb::WelcomeParts in;
+        Bytes out;
+        bool done = false, ok = true;
+        for (size_t k = 0; k < parts.size() && ok; ++k) ok = in.add(parts[k].data(), parts[k].size(), done, out) && done == (k + 1 == parts.size());
+        CHECK(ok && done && out == msg, "welcome: the parts give the map back");
+        cb::WelcomeParts again;
+        CHECK(parts.size() > 1 && !again.add(parts[1].data(), parts[1].size(), done, out), "welcome: a part out of order is refused");
+        cb::WelcomeParts broken;
+        Bytes bad = parts.back();
+        bad[bad.size() / 2] ^= 0xFF;
+        ok = true;
+        for (size_t k = 0; k + 1 < parts.size() && ok; ++k) ok = broken.add(parts[k].data(), parts[k].size(), done, out);
+        CHECK(ok && !broken.add(bad.data(), bad.size(), done, out) && !done, "welcome: damaged data is refused");
+        CHECK(cb::splitWelcome(Bytes(cb::kMaxWelcome + 1, 0)).empty() && cb::splitWelcome(Bytes{}).empty(), "welcome: more than 16 MB is refused");
+        Bytes liar = parts[0];
+        liar[4] = liar[5] = liar[6] = 0, liar[7] = 0x7F;  // (a size before compression of 2 GB)
+        cb::WelcomeParts big;
+        CHECK(!big.add(liar.data(), liar.size(), done, out), "welcome: a size past the limit is refused");
+    }
+
+    // --- Keep-alive (with a clock of the test's own): a quiet connection pings; no answer at all: it is lost -----------
+    {
+        Editor quietEd(data);
+        CHECK(quietEd.newMap(64, 64, 0, 1, err), "keep-alive: a map");
+        Program quiet;
+        quiet.data = &data;
+        double t = 100;
+        quiet.s = cb::Session::host(quietEd, "http://localhost:1", "Host", quiet, quiet.events(), err);
+        CHECK(quiet.s != nullptr, "keep-alive: a session");
+        if (quiet.s) {
+            quiet.s->setClock([&] { return t; });
+            quiet.s->opened();
+            quiet.s->received(std::string("{\"t\":\"created\",\"room\":\"AAAAAAAAAAAA\",\"expires\":0,\"ping\":5}"));
+            CHECK(quiet.s->pingEvery() == 5, "keep-alive: the relay says how often to ping");
+            t += 4, quiet.lastText.clear(), quiet.s->tick();
+            CHECK(quiet.lastText.empty(), "keep-alive: no ping while the time is not up");
+            t += 2, quiet.s->tick();
+            CHECK(quiet.lastText == "{\"t\":\"ping\"}", "keep-alive: a ping after 5 quiet seconds");
+            quiet.s->received(std::string("{\"t\":\"pong\"}"));
+            t += 10, quiet.s->tick();
+            CHECK(!quiet.s->reconnecting(), "keep-alive: the pong keeps the connection");
+            t += 5, quiet.s->tick();
+            CHECK(quiet.s->reconnecting() && quiet.ended.empty(), "keep-alive: no answer for 14 seconds: the connection is lost (a reconnect)");
+            quiet.s->received(std::string("{\"t\":\"resumed\",\"room\":\"AAAAAAAAAAAA\"}"));
+            CHECK(quiet.s->pingEvery() == 0, "keep-alive: a relay that does not say it answers pings gets none");
+            quiet.s.reset();
+        }
+    }
 
     // --- A session ---------------------------------------------------------------------------------------------------
     Program host, a, b;
@@ -539,7 +629,7 @@ int main(int argc, char** argv) {
     host.s = cb::Session::host(*hostEd, server, "Host", host, host.events(), err);
     CHECK(host.s != nullptr, "the host starts sharing");
     if (!host.s) return 1;
-    host.s->setClock(seconds), host.s->setMod("cmbw"), host.connect(cb::relayUrl(server));
+    host.s->setClock(seconds), host.s->setMod("cmbw"), host.s->setVersion("test-host"), host.connect(cb::relayUrl(server));
     CHECK(waitFor([&] { return !host.s->link(cb::Role::Edit).empty() || !host.ended.empty(); }), "the relay makes the room");
     const std::string editLink = host.s->link(cb::Role::Edit), viewLink = host.s->link(cb::Role::View);
     std::printf("     edit link: %s\n", editLink.substr(0, editLink.find('#')).c_str());
@@ -568,6 +658,30 @@ int main(int argc, char** argv) {
     CHECK(a.ed && b.ed && sameTerrain(*hostEd, *a.ed) && sameTerrain(*hostEd, *b.ed), "their terrain is the host's");
     if (!a.ed || !b.ed) return 1;
     CHECK(waitFor([&] { return a.s->peers().size() == 2 && b.s->peers().size() == 2; }), "each sees the two others");
+
+    // Programs of another protocol: the host says which version it has, and who must update; no join request.
+    for (int delta : {1, -1}) {
+        Program other;
+        other.label = "other", other.data = &data;
+        gAll.push_back(&other);
+        const size_t asked = host.requests.size();
+        cb::InviteLink l;
+        std::string e;
+        CHECK(cb::parseInviteLink(editLink, l, e), "version: the link");
+        other.s = cb::Session::join(l, "Cy", "9.9.9", other, other.events());
+        other.s->setClock(seconds), other.s->setProtocol(uint8_t(cb::Session::kProtocol + delta));
+        other.connect(cb::relayUrl(l.server, l.room));
+        CHECK(waitFor([&] { return !other.ended.empty(); }), "version: a program of another protocol is told at once");
+        if (delta > 0)
+            CHECK(other.ended.find("The host must update") != std::string::npos && other.ended.find("You have StarDraft 9.9.9") != std::string::npos,
+                  "version: a newer program: the host must update");
+        else
+            CHECK(other.ended.find("Update StarDraft to join") != std::string::npos && other.ended.find("The host has StarDraft test-host") != std::string::npos,
+                  "version: an older program: update StarDraft (the host's version is in the text)");
+        CHECK(host.requests.size() == asked && host.s->peers().size() == 2, "version: no join request, the others stay");
+        gAll.pop_back();
+        if (other.ws) other.ws->close();
+    }
 
     CHECK(paint(*a.ed, 300, 300, 4), "Ann paints");
     CHECK(waitFor([&] { return sameTerrain(*a.ed, *hostEd) && sameTerrain(*a.ed, *b.ed); }), "Ann's edit reaches the host and Bob");
@@ -1072,6 +1186,54 @@ int main(int argc, char** argv) {
         CHECK(waitFor([&] { return sameTerrain(*a.ed, *b.ed); }), "Bob gets it");
         a.s->stop();
         CHECK(waitFor([&] { return !b.ended.empty(); }), "Ann ends it");
+    }
+
+    // A large map (more than the 1 MB that one relay message takes): 256 x 256 tiles of mixed terrain, 4000 units, 254
+    // locations with long names and 40000 sprites. Ann joins it and has the same map.
+    {
+        settle(0.3);
+        auto bigEd = std::make_unique<Editor>(data);
+        CHECK(bigEd->newMap(256, 256, 0, 1, err), "a large map: 256 x 256");
+        std::mt19937 rng(3);
+        for (int k = 0; k < 400; ++k) paint(*bigEd, int(rng() % 8000) + 50, int(rng() % 8000) + 50, uint16_t(2 + rng() % 4), 6);
+        for (int k = 0; k < 4000; ++k) bigEd->placeUnit(0, uint8_t(k % 8), 100 + int(rng() % 8000), 100 + int(rng() % 8000), false);
+        std::vector<Editor::ItemAt> sprites;
+        for (int k = 0; k < 40000; ++k) sprites.push_back({130, 64 + int(rng() % 8000), 64 + int(rng() % 8000), 0});
+        bigEd->placeSprites(sprites);
+        for (int k = 0; k < 254; ++k) {
+            std::string name = "Location " + std::to_string(k) + " ";
+            while (name.size() < 250) name += char('a' + rng() % 26);
+            bigEd->createLocation(Rect{32 * (k % 200), 32 * (k / 200), 32 * (k % 200) + 64, 32 * (k / 200) + 64}, false, 3, name);
+        }
+        size_t raw = 0;
+        for (SectionName name : {SectionName("ISOM"), SectionName("MTXM"), SectionName("TILE"), SectionName("UNIT"), SectionName("DD2 "), SectionName("THG2"),
+                                 SectionName("MRGN"), SectionName("STR "), SectionName("STRx")})
+            if (const auto* sec = bigEd->chk().find(name)) raw += sec->data.size();
+        std::printf("     the shared sections: %zu bytes\n", raw);
+        CHECK(raw > 1000 * 1000, "a large map: more than 1 MB (the relay's message limit) before compression");
+        Program big;
+        big.label = "big", big.data = &data;
+        gAll.push_back(&big);
+        big.s = cb::Session::host(*bigEd, server, "Host", big, big.events(), err);
+        CHECK(big.s != nullptr, "a large map: shared");
+        if (big.s) {
+            big.s->setClock(seconds), big.connect(cb::relayUrl(server));
+            CHECK(waitFor([&] { return !big.s->link(cb::Role::Edit).empty(); }), "a large map: its links");
+            a.ed.reset(), a.s.reset(), a.ws.reset(), a.requests.clear(), big.requests.clear();
+            CHECK(joinAs(a, big.s->link(cb::Role::Edit), "Ann") && waitFor([&] { return big.requests.size() == 1; }), "a large map: Ann asks to join");
+            if (!big.requests.empty()) big.s->approve(big.requests[0].id, true);
+            const double t0 = seconds();
+            CHECK(waitFor([&] { return a.ed && a.s->editor() && sameMap(*a.ed, *bigEd); }, 30), "a large map: Ann gets all of it (in compressed parts)");
+            std::printf("     joined in %.1f s; the host sent %zu bytes\n", seconds() - t0, big.sentBytes);
+            CHECK(a.ed && a.ed->units().size() == bigEd->units().size() && a.ed->sprites().size() == bigEd->sprites().size() &&
+                      a.ed->locationName(200) == bigEd->locationName(200),
+                  "a large map: her units, sprites and location names are the host's");
+            CHECK(a.ed && paint(*a.ed, 4000, 4000, 4) && waitFor([&] { return sameTerrain(*a.ed, *bigEd); }), "a large map: Ann paints, the host has it");
+            big.s->stop();
+            CHECK(waitFor([&] { return !a.ended.empty(); }), "a large map: the end");
+        }
+        gAll.pop_back();
+        if (big.ws) big.ws->close();
     }
 
     for (Program* p : gAll)

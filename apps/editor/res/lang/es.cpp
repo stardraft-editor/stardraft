@@ -4211,6 +4211,7 @@ constexpr UiText kRows[] = {
     {L"No trigger uses ", L"Ning\u00FAn disparador usa "},
     {L"Copy p&osition", L"Copiar p&osici\u00F3n"},
     {L"Copy &edges", L"Copiar &bordes"},
+    {L"Triggers are read-only while this map is shared", L"Los disparadores son de solo lectura mientras este mapa est\u00E1 compartido"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

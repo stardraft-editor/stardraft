@@ -5,7 +5,7 @@
 //
 // The links open in the browser (shellOpenUrl); the Close button and Esc or Enter close the window.
 //
-// A hidden extra: 20 clicks on the logo unlock Immersive mode (and collaborative editing's entry points in a release: ids.inc collabUi) (core/fun_mode.inc: edits on the map make sounds, shards
+// A hidden extra: 20 clicks on the logo unlock Immersive mode (core/fun_mode.inc: edits on the map make sounds, shards
 // and pops) and turn it on: its option in Program options > Appearance is locked before that. After that, a click on
 // the logo does not change the mode (the option does). The logo squashes and springs back, bits fly out of it with a
 // sound, and "Immersive mode unlocked" shows under it for 2 seconds.
@@ -242,7 +242,7 @@ public:
                 shellState().funUnlocked = true;
                 command(ID_OPT_FUNMODE);  // (locked: the mode is off, so this turns it on)
                 craftText = L"Immersive mode unlocked";
-                shellMenusChanged();  // (and collaborative editing's entry points in a release: ids.inc collabUi)
+                shellMenusChanged();
                 textUntil = now + kTextMs;
             }
         }

@@ -6,6 +6,10 @@
 // A host that loses its connection gets the room back with the host token ({"t":"resume"}) for HOST_GRACE_MS: the
 // members' connections close then (they come back and wait for the host); a resume also closes them (a new host).
 //
+// Keep-alive: a client sends {"t":"ping"} when it heard nothing for PING_S seconds (the room's first answer says
+// "ping": PING_S); the runtime answers {"t":"pong"} without waking the room (setWebSocketAutoResponse), so a quiet
+// session does not drop. A ping is not data: a room with pings only still ends after IDLE_MS.
+//
 //   GET /                the server's name
 //   GET /j/<room>        an invite link's page: it opens stardraft://join?link=... (the program asks first)
 //   GET /relay           WebSocket: a host makes a room ({"t":"create",...})
@@ -19,6 +23,9 @@ const ROOM_LIFETIME_MS = 24 * 3600e3;
 const IDLE_MS = 30 * 60e3;
 const HELLO_MS = 10e3;
 const HOST_GRACE_MS = 120e3;  // a room waits this long for its host to come back (Session::kReconnectFor)
+const PING_S = 25;  // seconds: a client pings when it heard nothing for this long (Cloudflare ends sockets idle for 100 s)
+const PING = '{"t":"ping"}', PONG = '{"t":"pong"}';
+const DATA_SAVE_MS = 60e3;  // the time of the last data goes into storage at most this often (it must outlive hibernation)
 const RATE = {
   host: { bytes: 8 << 20, burstBytes: 16 << 20, msgs: 1500, burstMsgs: 3000 },
   member: { bytes: 1 << 20, burstBytes: 2 << 20, msgs: 100, burstMsgs: 200 },
@@ -105,7 +112,18 @@ export class Room {
   constructor(ctx) {
     this.ctx = ctx;
     this.buckets = new Map();  // socket -> token bucket (in memory: a room that wakes from hibernation starts full)
-    this.lastData = Date.now();
+    // The time of the last data. In memory it goes when the room hibernates, so it is also in storage ('lastData',
+    // written at most each DATA_SAVE_MS): the alarm reads the newer of the two.
+    this.lastData = 0;
+    this.lastSaved = 0;
+    if (typeof WebSocketRequestResponsePair === 'function') ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
+  }
+
+  noteData(now) {
+    this.lastData = now;
+    if (now - this.lastSaved < DATA_SAVE_MS) return;
+    this.lastSaved = now;
+    this.ctx.storage.put('lastData', now);  // (no await: the runtime keeps the order of writes)
   }
 
   async fetch(req) {
@@ -161,6 +179,7 @@ export class Room {
     const a = ws.deserializeAttachment();
     const size = typeof msg === 'string' ? msg.length : msg.byteLength;
     if (size > (typeof msg === 'string' ? MAX_TEXT : MAX_FRAME)) return this.close(ws, 1009, 'too big');
+    if (msg === PING) return this.send(ws, PONG);  // (the runtime answers it itself; this is for a runtime that does not)
     if (!this.spend(ws, a.role, size)) return this.close(ws, 1008, 'rate');
     if (typeof msg !== 'string') return this.binary(ws, a, msg);
     let m;
@@ -199,9 +218,10 @@ export class Room {
     const created = Date.now();
     await this.ctx.storage.put('meta', { view: m.view, edit: m.edit, host: m.host ?? null, member: m.member ?? null, created, next: 1, hostGone: 0 });
     ws.serializeAttachment({ ...a, role: 'host', id: 0 });
-    this.lastData = created;
+    this.lastSaved = 0;
+    this.noteData(created);
     await this.ctx.storage.setAlarm(created + 60e3);
-    this.send(ws, JSON.stringify({ t: 'created', room: a.room, expires: created + ROOM_LIFETIME_MS }));
+    this.send(ws, JSON.stringify({ t: 'created', room: a.room, expires: created + ROOM_LIFETIME_MS, ping: PING_S }));
   }
 
   async join(ws, a, m) {
@@ -223,7 +243,7 @@ export class Room {
       return;
     }
     ws.serializeAttachment({ ...a, role: 'member', id });
-    this.send(ws, JSON.stringify({ t: 'joined', id }));
+    this.send(ws, JSON.stringify({ t: 'joined', id, ping: PING_S }));
     this.send(host, JSON.stringify({ t: 'peer', id }));
   }
 
@@ -247,12 +267,13 @@ export class Room {
     meta.view = m.view, meta.edit = m.edit, meta.host = m.host, meta.member = m.member ?? meta.member ?? null, meta.hostGone = 0;
     await this.ctx.storage.put('meta', meta);
     ws.serializeAttachment({ ...a, role: 'host', id: 0 });
-    this.lastData = Date.now();
-    this.send(ws, JSON.stringify({ t: 'resumed', room: a.room }));
+    this.lastSaved = 0;
+    this.noteData(Date.now());
+    this.send(ws, JSON.stringify({ t: 'resumed', room: a.room, ping: PING_S }));
     for (const w of this.sockets('waiting')) {
       const wa = w.deserializeAttachment();
       w.serializeAttachment({ ...wa, role: 'member' });
-      this.send(w, JSON.stringify({ t: 'joined', id: wa.id }));
+      this.send(w, JSON.stringify({ t: 'joined', id: wa.id, ping: PING_S }));
       this.send(ws, JSON.stringify({ t: 'peer', id: wa.id }));
     }
     await this.ctx.storage.setAlarm(Date.now() + 60e3);
@@ -261,7 +282,7 @@ export class Room {
   binary(ws, a, msg) {
     if (a.role === 'waiting') return;  // (no host to give it to yet)
     if (!a.role || a.role === 'gone' || a.role === 'replaced') return this.close(ws, 1008, 'hello');
-    this.lastData = Date.now();
+    this.noteData(Date.now());
     const data = new Uint8Array(msg);
     if (a.role === 'host') {
       if (data.length < 4) return this.close(ws, 1003, 'short');
@@ -321,7 +342,9 @@ export class Room {
       if (now - meta.hostGone > HOST_GRACE_MS) return this.end('expired');
       return this.ctx.storage.setAlarm(now + 30e3);
     }
-    if (now - meta.created > ROOM_LIFETIME_MS || now - this.lastData > IDLE_MS) return this.end('expired');
+    // (the time of the last data: in memory, or in storage when the room woke from hibernation)
+    const last = Math.max(this.lastData, (await this.ctx.storage.get('lastData')) || meta.created);
+    if (now - meta.created > ROOM_LIFETIME_MS || now - last > IDLE_MS) return this.end('expired');
     await this.ctx.storage.setAlarm(now + 60e3);
   }
 }

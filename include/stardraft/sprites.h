@@ -268,6 +268,8 @@ public:
     int imageFor(uint16_t unitType) const;
     // Image id of a sprites.dat sprite (THG2 doodad overlays), or -1.
     int imageForSprite(uint16_t sprite) const;
+    // The sprites.dat entries there are (0 before load).
+    size_t spriteTypes() const { return spriteImage_.size(); }
     // A map sprite's (THG2) image as the game starts it, or -1: of a sprites.dat sprite, or of a unit (`asUnit`).
     // Sets its frame (`era`: the tileset, for playframtile) and whether it is mirrored.
     int mapSpriteImage(uint16_t id, bool asUnit, int era, int& frame, bool& flip) const;

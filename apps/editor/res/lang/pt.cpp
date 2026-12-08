@@ -4212,6 +4212,7 @@ constexpr UiText kRows[] = {
     {L"Copy p&osition", L"Copiar p&osi\u00E7\u00E3o"},
     {L"Copy &edges", L"Copiar &bordas"},
     {L"Variable", L"Vari\u00E1vel"},
+    {L"Triggers are read-only while this map is shared", L"Os gatilhos s\u00E3o somente leitura enquanto este mapa est\u00E1 compartilhado"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

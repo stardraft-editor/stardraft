@@ -424,6 +424,20 @@ jobs:
           build-gcc/import_ee3_blocks_test
           build-gcc/media_test "$RUNNER_TEMP/media_test"
 
+      # Shared maps on Linux (apps/common/websocket_posix.cpp): the WebSocket client through the Node relay (a ping and
+      # its pong, a room, messages of each frame length both ways), then a secure connection to the public relay (TLS
+      # with the system's libssl; the network can fail, so it does not stop the build).
+      - name: Check the WebSocket client
+        run: |
+          node tools/collab-relay/relay.mjs --port 18788 > "$RUNNER_TEMP/relay.log" 2>&1 &
+          relay=$!
+          for i in $(seq 1 50); do curl -s -o /dev/null http://127.0.0.1:18788/ && break; sleep 0.2; done
+          build-gcc/websocket_test http://127.0.0.1:18788
+          kill $relay
+      - name: Check a secure WebSocket connection
+        continue-on-error: true
+        run: build-gcc/websocket_test --open wss://collab.stardraft.app/relay
+
       # stardraft-next (the new shell's spike) with no window: a snapshot of each workspace, Korean and Chinese typed
       # into a field. The pictures are kept with the run.
       - name: Snapshot stardraft-next

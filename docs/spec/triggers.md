@@ -388,6 +388,13 @@ Users:
   location block's values, a Cosmonarchy BW area or position with its name, a per-player location's values, a one-unit
   value `@<serial>` or a unit variable's default value with its serial. With no use, the status bar says so and the
   list does not open.
+### In a collaborative session
+
+- TRG-140: While the open map is shared (SVC-50), its triggers are read-only for the host and the guests: Classic
+  triggers, Dynamic triggers and the Triggers workspace show "Triggers are read-only while this map is shared" in one
+  line (a lock before it). Dynamic triggers has no commands then, and its code field is read-only. An edit that gets
+  through does not go into the map or into triggers.json: the page shows the triggers as they were, and the status bar
+  gives the same line. The Triggers workspace's Undo and Redo do nothing then (TRD-13).
 
 ## 3. Invariants
 
@@ -540,7 +547,8 @@ Other files of this area:
   `map-dyntrig-import` (TRG-132, TRG-133); Select on the map (TRG-134 to TRG-139): `map-classictrig-pickloc`,
   `map-classictrig-pickloc-esc`, `map-locmenu-find`, `data-trig-pickloc`, `data-trig-pickpoint`,
   `data-trig-pickunit-hidden`, `map-dyntrig-pickloc`, `cmbw-crig-pickarea`. `cmbw_test` checks
-  `crigLineUsesLocation`.
+  `crigLineUsesLocation`. Shared maps (TRG-140): `map-classictrig-shared`, `map-dyntrig-shared`, `project-trig-shared`
+  (`--collablock` locks the triggers as a session does).
 
 ## 8. Open questions
 

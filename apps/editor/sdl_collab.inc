@@ -135,6 +135,7 @@ void finish() {
     shellMenusChanged();
     shellStatusChanged();
     if (gRoot) gRoot->tabs.invalidate();
+    sdlTriggersLockChanged();
     setMessage(gEndWhy);
     // (an end that this user did not start: a message box too, so it is not missed)
     if (gEndWhy.rfind(L"You ", 0) != 0 && gRoot) msgbox::ask(*gRoot, shellTr(L"Collaborative editing"), gEndWhy, {L"OK"}, msgbox::Icon::Info);
@@ -147,6 +148,7 @@ void changed() {
     if (gWindowView) gWindowView->invalidate();
     if (gRoot) gRoot->tabs.invalidate();  // (the tab's session dot)
     joinProgressChanged();
+    sdlTriggersLockChanged();  // (sdl_triggers.inc: the read-only line)
 }
 
 void pump() {
@@ -186,6 +188,7 @@ void tickTimer() {
         gSession->cursor(0, 0, false);
     }
     awarenessTick();
+    sdlTriggersLockChanged();  // (another tab: the Triggers workspace's read-only line follows the open map)
     // A participant edits the map only (the preview): the Map workspace, not Map layers.
     if (guestHere() && !gState.ed->inStroke()) {
         if (gWorkspace != Workspace::Map) setWorkspace(Workspace::Map), setMessage(shellTr(L"Collaborative editing (experimental): invited users edit the map only"));
@@ -386,6 +389,7 @@ void invite() {
     if (s) s->setMod(cmbwMode() ? "cmbw" : "");  // (the members open the map with its mod's data)
     if (!s) return shellErrorBox(widen(err), shellTr(L"Could not start the session"));
     s->setClock(clockNow);
+    s->setVersion(narrow(shellVersion()));  // (a member of another protocol is told which version to use)
     gConn = std::move(conn);
     gSession = std::move(s);
     gSharedKey = activeDocKey();
@@ -1273,6 +1277,18 @@ bool sdlCollabEnabled(int id) {
 bool collabModeLocked(int mode) { return mode == int(Mode::Layers) && collabui::guestHere(); }
 // The open map is in a session (hosted or joined): its size cannot change (Edit > Resize map).
 bool collabMapShared() { return collabui::gSession && !collabui::gEnded && collabui::gSession->editor() == gState.ed.get(); }
+// Triggers are not shared (SVC-50): while the open map is shared, Classic triggers, Dynamic triggers and the Triggers
+// workspace are read-only, for the host and the guests. The reason shows in one line on each (collabTriggersNotice); an
+// edit that gets through is put back (sdl_map_pages.inc, sdl_dynamic_triggers.inc, core/triggers_model.inc).
+bool gCollabShotLocked = false;  // --collablock (a snapshot): the open map's triggers are locked as in a session
+bool collabTriggersLocked() { return kCollab && (collabMapShared() || (gCollabShotLocked && gState.ed && gState.ed->isOpen())); }
+std::wstring collabTriggersNotice() { return collabTriggersLocked() ? shellTr(L"Triggers are read-only while this map is shared") : std::wstring(); }
+// --check triggerslocked (after the inputs): whether the lock is on, and whether an edit got into the map or the project.
+void sdlCollabLockCheck() {
+    const bool locked = collabTriggersLocked();
+    std::printf("triggers locked: %s; map undo steps %zu; triggers workspace undo steps %zu\n", locked ? "yes" : "no",
+                gState.ed ? gState.ed->undoSteps() : size_t(0), gTrigHist.steps.empty() ? size_t(0) : gTrigHist.at);
+}
 
 // A participant's tab (the preview): Map layers, the other workspaces and the map pages are off.
 bool sdlCollabLocks(int id) {

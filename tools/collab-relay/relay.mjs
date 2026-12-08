@@ -28,8 +28,9 @@ const JOINS_PER_MIN_PER_IP = 20;     // (guessing room ids or tokens)
 const ROOM_LIFETIME_MS = 24 * 3600e3;
 const IDLE_MS = 30 * 60e3;           // a room with no data for this long ends
 const PING_MS = 25e3;                // (Cloudflare ends idle sockets at 100 s)
-const HELLO_MS = 10e3;
-const HOST_GRACE_MS = 120e3;         // a room waits this long for its host to come back (with the host token)               // a connection must create or join within this time
+const PING_S = 25;                   // a client sends {"t":"ping"} when it heard nothing for this long; the answer: {"t":"pong"}
+const HELLO_MS = 10e3;               // a connection must create or join within this time
+const HOST_GRACE_MS = 120e3;         // a room waits this long for its host to come back (with the host token)
 const RATE = {                       // token buckets: bytes/s and messages/s, burst
   host: { bytes: 8 << 20, burstBytes: 16 << 20, msgs: 1500, burstMsgs: 3000 },  // (each change goes to each member)
   member: { bytes: 1 << 20, burstBytes: 2 << 20, msgs: 100, burstMsgs: 200 },
@@ -73,7 +74,7 @@ main{max-width:34em;padding:24px}a.b{display:inline-block;background:#3d7bfd;col
 code{background:#262a33;padding:.1em .3em;border-radius:4px;word-break:break-all}p.s{color:#9aa0aa;font-size:14px}</style></head>
 <body><main><h1>Shared StarDraft map</h1><p id="what">You have an invite to a map that someone shares in StarDraft 2.</p>
 <p><a class="b" id="open" href="#">Open in StarDraft 2</a></p>
-<p class="s">Nothing happens? Start StarDraft 2, then select <b>File &gt; Shared map &gt; Join with an invite link</b> and paste this page's address.</p>
+<p class="s">Nothing happens? Start StarDraft 2, then select <b>File &gt; Collaborative editing &gt; Join session</b> and paste this page's address.</p>
 <p class="s">The map goes directly between the programs, encrypted. This server cannot read it.</p></main>
 <script nonce="${nonce}">
 const f = location.hash.slice(1);
@@ -251,6 +252,7 @@ class Conn {
     let m;
     try { m = JSON.parse(msg.toString('utf8')); } catch { return this.close(1003, 'json'); }
     if (!m || typeof m !== 'object' || typeof m.t !== 'string') return this.close(1003, 'json');
+    if (m.t === 'ping') return this.sendJson({ t: 'pong' });  // (a keep-alive: not data, the room's idle time goes on)
     if (!this.role) {
       if (m.t === 'create' && !this.urlRoom) return this.create(m);
       if (m.t === 'join' && this.urlRoom) return this.join(m);
@@ -288,7 +290,7 @@ class Conn {
     rooms.set(id, room);
     this.room = room; this.role = 'host'; this.id = 0;
     this.bucket = { rate: RATE.host, t: Date.now(), bytes: RATE.host.burstBytes, msgs: RATE.host.burstMsgs };
-    this.sendJson({ t: 'created', room: id, expires: room.created + ROOM_LIFETIME_MS });
+    this.sendJson({ t: 'created', room: id, expires: room.created + ROOM_LIFETIME_MS, ping: PING_S });
     log('room created; rooms:', rooms.size);
   }
 
@@ -309,7 +311,7 @@ class Conn {
     this.bucket = { rate: RATE.member, t: Date.now(), bytes: RATE.member.burstBytes, msgs: RATE.member.burstMsgs };
     if (!room.host) return void room.waiting.set(this.id, this);  // (the host's connection was lost: it waits for it)
     room.members.set(this.id, this);
-    this.sendJson({ t: 'joined', id: this.id });
+    this.sendJson({ t: 'joined', id: this.id, ping: PING_S });
     room.host.sendJson({ t: 'peer', id: this.id });
   }
 
@@ -328,10 +330,10 @@ class Conn {
     room.host = this; room.hostGone = 0; room.view = m.view; room.edit = m.edit; room.member = m.member ?? room.member; room.lastData = Date.now();
     this.room = room; this.role = 'host'; this.id = 0;
     this.bucket = { rate: RATE.host, t: Date.now(), bytes: RATE.host.burstBytes, msgs: RATE.host.burstMsgs };
-    this.sendJson({ t: 'resumed', room: room.id });
+    this.sendJson({ t: 'resumed', room: room.id, ping: PING_S });
     for (const [id, c] of room.waiting) {
       room.members.set(id, c);
-      c.sendJson({ t: 'joined', id });
+      c.sendJson({ t: 'joined', id, ping: PING_S });
       this.sendJson({ t: 'peer', id });
     }
     room.waiting.clear();

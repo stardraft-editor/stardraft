@@ -50,10 +50,12 @@ entry first, with the owner's decision, then the code.
   timings; it does not copy the reference engine's internal order (unit update order, target tie-breaks). Gave up:
   an exact replay of every game. Why: limit the reverse-engineered logic that ships. The remaining gaps are
   "approximation".
-- TRD-13: **Collaborative editing is hidden.** It is compiled in, but its UI (Invite, Join session, the File menu
-  items) shows only after the About window's easter egg (20 clicks on the logo). An invite link always works, and a
-  joined user sees the session controls. Gave up: discovery by all users. Why: the feature is experimental; testers
-  get it, and nobody finds it by accident.
+- TRD-13: **Collaborative editing shares the map, not its triggers.** Its entry points (Invite, Join session, the File
+  menu items) show for all users (until December 2026 they showed only after the About window's easter egg). While a
+  map is shared, Classic triggers, Dynamic triggers and the Triggers workspace are read-only for all, and each says why
+  in one line (TRG-140). Gave up: trigger edits in a session. Why: triggers are not shared, and a trigger edit changes
+  the map's strings, which go to all members whole; a trigger edit of one person could undo another person's location
+  name. Look again: when a session shares triggers (one record for each trigger, as units).
 - TRD-14: **Pop-outs, not inline edits, for values in sentences.** Gave up: one-click edits. Why: inline edits cause
   edits that the user did not want (UX-6).
 - TRD-15: **Explore, do not read.** A surface gets easier with fewer and contextual controls, not with hint texts

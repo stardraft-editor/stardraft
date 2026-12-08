@@ -153,6 +153,8 @@ CASES += [
     ("project-topbar", ["--workspace", "map"], "project"),
     # The game's text codes (colors) in a block's text: drawn without boxes (the first trigger of the second category).
     ("project-trig-gametext", ["--workspace", "triggers", "--trig", "1:0"], "project"),
+    # The Triggers workspace of a shared map's project (--collablock, TRG-140): the read-only line over the tree and the pane.
+    ("project-trig-shared", ["--collablock", "--workspace", "triggers", "--trig", "1:0", "--check", "triggerslocked"], "project"),
     ("project-briefing", ["--workspace", "briefing", "--briefing", "0"], "project"),
     # A file dropped on the window (on macOS also a file that Finder opens): a file that is no map says so in the status
     # bar; a map and a project open. {map}, {project} and {root} (the repository) are the paths; the case's map or
@@ -892,6 +894,13 @@ CASES += [
     # LangUMS code block, its text in the field, and LangUMS's error on that block; the page does not build.
     ("map-dyntrig-import", ["--workspace", "classictriggers", "--click", "240,127", "--click", "515,176",
                             "--pick", "{root}/tools/tests/data/langums/examples/d_beacon_minerals.l", "--wait", "300", "--check", "dynamic"], "map"),
+    # A shared map's triggers (--collablock: the lock of a collaborative session, TRG-140): read-only, with the reason at
+    # the title's right. Classic triggers: Add a trigger goes back (the map has no undo step); Dynamic triggers: no
+    # commands, and a click where Add a repeat is does nothing.
+    ("map-classictrig-shared", ["--collablock", "--workspace", "classictriggers", "--click", "150,219", "--wait", "400",
+                                "--check", "triggerslocked"], "map"),
+    ("map-dyntrig-shared", ["--collablock", "--workspace", "classictriggers", "--click", "240,127", "--click", "250,176",
+                            "--wait", "300", "--check", "triggerslocked"], "map"),
     # The Files workspace: the search box of the game's sounds, "marine" typed.
     ("map-files-search", ["--workspace", "files", "--click", "240,386", "--type", "marine"], "map"),
     # The Briefing: Add an action (the list picker: Text message), then Undo.
@@ -3073,6 +3082,13 @@ def check_classic_quickadd(output):
     return None
 
 
+def check_triggers_locked(output):
+    """None when the triggers are locked (a shared map's, TRG-140) and no edit got into the map or the project's triggers."""
+    if "triggers locked: yes; map undo steps 0; triggers workspace undo steps 0" not in output:
+        return "the triggers are not locked, or an edit got through"
+    return None
+
+
 def check_dynamic_triggers(output):
     """None when the Dynamic triggers page built 8 triggers from the repeat, the save built them, and the saved map opened
     again has the same blocks with 8 generated triggers in the file after its classic triggers (not in memory)."""
@@ -4945,6 +4961,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
           "genpage-pin": check_genpage_pin, "newpage-generate-card": check_newpage_generate_card,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
+          "map-classictrig-shared": check_triggers_locked, "map-dyntrig-shared": check_triggers_locked, "project-trig-shared": check_triggers_locked,
           "map-dyntrig-import": lambda o: None if "dynamic: tab 1; blocks 1 (read yes), triggers 0" in o and "dynamic: page builds no" in o
           and 'dynamic: error at 0.-1.0.-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find,
           "map-classictrig-comment": lambda o: None if "0 conditions, 1 actions" in (states(o) or [("", "")])[-1][1] else "no Comment action", "data-triggers-check-help": lambda o: None if 'page trigger-checks, place "scope"' in o else "F1 did not open Trigger checks at scope",

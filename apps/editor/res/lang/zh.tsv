@@ -4215,3 +4215,4 @@ No trigger uses 	没有触发器使用
 Copy p&osition	复制位置(&O)
 Copy &edges	复制边缘(&E)
 Variable	变量
+Triggers are read-only while this map is shared	共享此地图时，触发器为只读

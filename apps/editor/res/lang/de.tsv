@@ -4214,3 +4214,4 @@ Triggers that use 	Auslöser mit:
 No trigger uses 	Kein Auslöser verwendet 
 Copy p&osition	P&osition kopieren
 Copy &edges	&Ränder kopieren
+Triggers are read-only while this map is shared	Auslöser sind schreibgeschützt, solange diese Karte geteilt wird

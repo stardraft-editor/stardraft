@@ -1,5 +1,5 @@
-// Collaborative editing's entry points (ids.inc): a release has them once the hidden extra is unlocked.
-bool collabUi() { return kCollab && (!kCollabPublic || shellState().immersiveUnlocked()); }
+// Collaborative editing's entry points (ids.inc): in every build that has the feature (TRD-13).
+bool collabUi() { return kCollab; }
 
 // Immersive mode (off by default; its option in Program options is locked until a hidden extra unlocks it; the code says fun mode): edits
 // on the map give feedback. Painted terrain plays a short recorded

@@ -4215,3 +4215,4 @@ No trigger uses 	Ни один триггер не использует
 Copy p&osition	Копировать п&озицию
 Copy &edges	Копировать &края
 Variable	Переменная
+Triggers are read-only while this map is shared	Триггеры доступны только для чтения, пока эта карта общая

@@ -21,6 +21,16 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Select a unit on the map for a trigger: it works when Units is hidden, on a stack of units and with a unit on the
   cursor. The keys do not change the map during it, and the mode, the tool and the unit on the cursor come back after
   it.
+- Collaborative editing: Invite and Join session are in the File menu and the top bar for all users.
+- Collaborative editing on Linux.
+- Collaborative editing: large maps can be shared.
+
+### Collaborative editing
+
+- A program of another version is told which program to update.
+- A refused join says why: the map is too large, or the session is full.
+- A quiet session no longer drops.
+- While a map is shared, its triggers are read-only, and each triggers page says so.
 
 ## 0.9.4
 

@@ -123,22 +123,35 @@ public:
     // The Windows program's layoutTriggerEditor: the tree as wide as the Data list, a 5 px gap with the line in it,
     // the pane, the info strip under the pane while a block is selected, and the code pane at the right when it is
     // shown (2/5 of the width, at least 420 px, at most half).
+    // A shared map's triggers are read-only (sdl_collab.inc): a line at the top says so.
     void place() {
+        notice_ = collabTriggersNotice();
+        const int top = notice_.empty() ? 0 : scale(28);
         const int tw = treeW(), gap = scale(5), ih = trigInfoHeight(), w = width(), h = height();
         const int cw = gDock.triggerCode ? std::min(w / 2, std::max(scale(420), w * 2 / 5)) : 0;
         const int pr = std::max(tw + gap + 1, w - cw);
-        gTrigTree.setFrame({0, 0, tw, h});
-        paneFrame_.setFrame({tw + gap, 0, pr, std::max(1, h - ih)});
-        gSdlTrigInfo.setFrame({tw + gap, std::max(0, h - ih), pr, h});
+        gTrigTree.setFrame({0, top, tw, std::max(top + 1, h)});
+        paneFrame_.setFrame({tw + gap, top, pr, std::max(top + 1, h - ih)});
+        gSdlTrigInfo.setFrame({tw + gap, std::max(top, h - ih), pr, h});
         gSdlTrigInfo.setVisible(ih > 0);
-        gSdlTrigCode.setFrame({w - cw + scale(1), 0, std::max(w - cw + scale(1) + 1, w), h});
+        gSdlTrigCode.setFrame({w - cw + scale(1), top, std::max(w - cw + scale(1) + 1, w), std::max(top + 1, h)});
         gSdlTrigCode.setVisible(cw > 0);
         invalidate();
     }
     void resized() override { place(); }
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, kBg);
-        c.fill({treeW() + scale(2), 0, treeW() + scale(3), height()}, kBorder);
+        const int top = notice_.empty() ? 0 : scale(28);
+        c.fill({treeW() + scale(2), top, treeW() + scale(3), height()}, kBorder);
+        if (top) {
+            c.icon({scale(12), 0, scale(28), top}, int(UiIcon::Lock), kDim, scale(16));
+            c.text({scale(36), 0, width() - scale(12), top}, notice_, kDim, draw::kMiddle | draw::kEllipsis);
+            c.fill({0, top - 1, width(), top}, kBorder);
+        }
+    }
+    // The session started or ended: the line shows or goes.
+    void lockChanged() {
+        if (collabTriggersNotice() != notice_) place();
     }
     // The splitter between the tree and the pane: a drag changes the tree's width (the Data list's, saved with the dock).
     draw::Cursor cursor(draw::Point) override { return draw::Cursor::SizeWE; }
@@ -174,12 +187,14 @@ public:
 
 private:
     static int treeW() { return scale(gDock.dataListW); }
+    std::wstring notice_;  // (collabTriggersNotice as place() read it)
     SdlBarFrame paneFrame_;
     int grab_ = -1;
 };
 SdlTriggersWorkspace gSdlTriggers;
 
 void sdlTriggersPlace() { gSdlTriggers.place(); }
+void sdlTriggersLockChanged() { gSdlTriggers.lockChanged(); }
 
 // --- What the core asks of this program (core/triggers_model.inc) ------------------------------------------------------
 

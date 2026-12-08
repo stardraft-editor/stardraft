@@ -4212,6 +4212,7 @@ constexpr UiText kRows[] = {
     {L"Copy p&osition", L"\u590D\u5236\u4F4D\u7F6E(&O)"},
     {L"Copy &edges", L"\u590D\u5236\u8FB9\u7F18(&E)"},
     {L"Variable", L"\u53D8\u91CF"},
+    {L"Triggers are read-only while this map is shared", L"\u5171\u4EAB\u6B64\u5730\u56FE\u65F6\uFF0C\u89E6\u53D1\u5668\u4E3A\u53EA\u8BFB"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }
