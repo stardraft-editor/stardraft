@@ -750,6 +750,17 @@ bool dynamicTriggersEudProjectMap(const std::filesystem::path& map) {
     return false;
 }
 
+std::vector<int> dynamicTimerCounters(const Chk& chk) {
+    const MapUse use = mapUse(chk, readClassicTriggers(chk).triggers);
+    std::vector<int> units;
+    for (CHK::UnitType u : CHK::UnusedUnitTypes) units.push_back(int(u));
+    std::sort(units.begin(), units.end());
+    std::vector<int> out;
+    for (int u : units)
+        if (!use.counters.count({kTriggerOwner - 1, u})) out.push_back(u);
+    return out;
+}
+
 static bool compileImpl(Chk& chk, const std::string& source, const DynamicTriggerOutput* previous,
                         const DynamicTriggerOptions& options, DynamicTriggerResult& out, DynamicTriggerError& error) {
     if (options.eudProject) {
@@ -1151,6 +1162,24 @@ static bool compileImpl(Chk& chk, const std::string& source, const DynamicTrigge
         generated.resize(b.size() / sizeof(CHK::Trigger));
         if (!generated.empty()) std::memcpy(generated.data(), b.data(), generated.size() * sizeof(CHK::Trigger));
         out.runnerTriggers = int(generated.size());
+    }
+    // Timers with no runner: the hyper triggers of the runner (Always, Preserve trigger, Wait 0), so that the timers'
+    // trigger cycle is 2 frames (the runner has them already).
+    if (generated.empty() && source.find(std::string("\n") + kDynamicTimersHeader) != std::string::npos) {
+        for (int q = 0; q < 5; ++q) {  // (as LangUMS's Compiler makes them: 5, each Preserve trigger and 63 x Wait 0)
+            CHK::Trigger h{};
+            h.m_ExecutionFlags = 0;
+            h.m_ExecutionMask[kTriggerOwner - 1] = 1;
+            h.m_Conditions[0].m_Condition = CHK::TriggerConditionType::Always;
+            h.m_Conditions[0].m_Flags = 16;
+            h.m_Actions[0].m_ActionType = CHK::TriggerActionType::PreserveTrigger;
+            for (int i = 1; i < 64; ++i) {
+                CHK::TriggerAction& a = h.m_Actions[size_t(i)];
+                a.m_Group = 7, a.m_ActionType = CHK::TriggerActionType::Wait, a.m_Milliseconds = 0, a.m_Flags = 16;
+            }
+            generated.push_back(h);
+        }
+        directForOwner = true;
     }
     // The game leaves out a computer slot with no units (Editor::gameSlots): its triggers do not run.
     if (runner || directForOwner) {

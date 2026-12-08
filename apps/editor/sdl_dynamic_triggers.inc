@@ -817,7 +817,7 @@ private:
             items.push_back({tr(L"Run a function"), prog, kDynCallId});
             items.push_back({tr(L"Return"), prog, kDynReturnId});
         }
-        static const char* order[] = {"Program", "Units", "Resources", "Score", "Players", "Game", "Leaderboard"};
+        static const char* order[] = {"Program", "Timers", "Units", "Resources", "Score", "Players", "Game", "Leaderboard"};
         for (const char* g : order)
             for (const DynDef& d : dynamicDefs())
                 if (d.condition == condition && std::strcmp(d.group, g) == 0) items.push_back({widen(d.title), tr(widen(d.group)), d.id});
@@ -900,6 +900,7 @@ private:
             case DynType::Text: return v.v.empty() ? tr(L"None") : L"\"" + oneLine(v.v) + L"\"";
             case DynType::Sound:
             case DynType::Global:
+            case DynType::Timer:
             case DynType::UnitProps: return v.v.empty() ? tr(L"None") : widen(v.v);
             case DynType::Switch: {
                 const int s = std::atoi(v.v.c_str());
@@ -924,6 +925,44 @@ private:
             if (!problem.empty()) return setMessage(std::wstring(tr(L"Could not set the number: ")) + widen(problem)), false;
             if (expr == val.v && !val.var) return false;
             val = {expr, false};
+            return true;
+        }
+        if (type == DynType::Timer) {  // the program's timers, or a new one (a name)
+            std::vector<std::string> timers;
+            std::function<void(const std::vector<DynCall>&)> walk = [&](const std::vector<DynCall>& list) {
+                for (const DynCall& c : list) {
+                    const DynDef* d = dynamicDef(c.id);
+                    if (d && !d->params.empty() && d->params[0].type == DynType::Timer && !c.args.empty() && !c.args[0].v.empty() &&
+                        std::find(timers.begin(), timers.end(), c.args[0].v) == timers.end())
+                        timers.push_back(c.args[0].v);
+                    walk(c.actions), walk(c.alt);
+                }
+            };
+            for (const DynBlock& b : prog_.blocks) walk(b.conditions), walk(b.actions);
+            const auto trimmed = [](std::string s) {
+                while (!s.empty() && std::isspace(static_cast<unsigned char>(s.back()))) s.pop_back();
+                size_t a = 0;
+                while (a < s.size() && std::isspace(static_cast<unsigned char>(s[a]))) ++a;
+                return s.substr(a);
+            };
+            std::vector<ListPickItem> items;
+            for (const std::string& n : timers) items.push_back({widen(n), L"", n});
+            items.push_back({tr(L"A new timer\x2026"), L"", "\x01new"});
+            std::string picked;
+            if (!gSdlTrigHost.pickOne(title, std::move(items), val.v, flow_, at, picked) || picked.empty()) return false;
+            if (picked == "\x01new") {
+                std::wstring out;
+                std::wstring next = tr(L"Timer");
+                for (int k = 1;; ++k)
+                    if (std::find(timers.begin(), timers.end(), narrow(next + L" " + std::to_wstring(k))) == timers.end()) {
+                        next += L" " + std::to_wstring(k);
+                        break;
+                    }
+                if (!editFree(title, tr(L"The timer's name"), next, out) || trimmed(narrow(out)).empty()) return false;
+                picked = trimmed(narrow(out));
+            }
+            if (picked == val.v && !val.var) return false;
+            val = {picked, false};
             return true;
         }
         if (type == DynType::Text) {

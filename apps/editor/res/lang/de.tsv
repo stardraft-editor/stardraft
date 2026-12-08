@@ -4422,3 +4422,7 @@ Player 8 is not in the game: its triggers do not run	Spieler 8 ist nicht im Spie
 Fix	Beheben
 Make Player 8 a computer player. When it has no units, it also gets a start location.	Spieler 8 wird ein Computerspieler. Hat er keine Einheiten, bekommt er auch einen Startpunkt.
 Player 8 is a computer player now: it runs the triggers	Spieler 8 ist jetzt ein Computerspieler: Er führt die Auslöser aus
+Timers	Timer
+Timer	Timer
+A new timer…	Neuer Timer…
+The timer's name	Der Name des Timers

@@ -4422,3 +4422,7 @@ Player 8 is not in the game: its triggers do not run	Игрока 8 нет в и
 Fix	Исправить
 Make Player 8 a computer player. When it has no units, it also gets a start location.	Игрок 8 становится компьютерным игроком. Если у него нет юнитов, он также получает стартовую точку.
 Player 8 is a computer player now: it runs the triggers	Игрок 8 теперь компьютерный игрок: он выполняет триггеры
+Timers	Таймеры
+Timer	Таймер
+A new timer…	Новый таймер…
+The timer's name	Имя таймера

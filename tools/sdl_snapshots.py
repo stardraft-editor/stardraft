@@ -936,6 +936,10 @@ CASES += [
     for name, row in (("map-dyntrig-tour-trigger", 438), ("map-dyntrig-tour-function", 366), ("map-dyntrig-tour-main", 390),
                       ("map-dyntrig-tour-units", 342))
 ] + [
+    # Dynamic triggers, a timer: Add a trigger, its Add an action: Start a timer (Timer 1, 30 seconds); </> shows the
+    # code pane. --check dynamic: the trigger, the timer's 2 triggers and 5 hyper triggers, no runner (TRG-152).
+    ("map-dyntrig-timer", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
+                           "--type", "Start a timer", "--key", "Enter", "--wait", "200", "--click", "1558,259", "--check", "dynamic"], "map"),
     # Dynamic triggers: the tour example needs the program runner, and Player 8 of the map is not in the game: Fix in the
     # status line (TRG-151) makes Player 8 a computer player with a start location. --check dynamic: no Player 8 warning.
     ("map-dyntrig-fixrunner", DYN_TOUR + ["--click", "150,390", "--click", "727,211", "--check", "dynamic"], "map"),
@@ -5042,6 +5046,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-classictrig-shared": check_triggers_locked, "map-dyntrig-shared": check_triggers_locked, "project-trig-shared": check_triggers_locked,
           "map-dyntrig-tour-trigger": check_dynamic_tour, "map-dyntrig-tour-function": check_dynamic_tour, "map-dyntrig-tour-main": check_dynamic_tour,
           "map-dyntrig-tour-units": check_dynamic_tour,
+          "map-dyntrig-timer": lambda o: None if "dynamic: page builds yes, 8 generated triggers" in o and ", 0 runner triggers" in o
+          else "Start a timer does not give the timer's triggers and the hyper triggers",
           "map-dyntrig-fixrunner": lambda o: None if "dynamic: page builds yes" in o and "Player 8 runs" not in o and "warning at -1" not in o
           else "Fix did not make Player 8 run the triggers",
           "map-dyntrig-adddef": lambda o: None if "dynamic: functions 1," in o and "triggers 1, conditions 1, actions 2" in o and ", 0 runner triggers" in o

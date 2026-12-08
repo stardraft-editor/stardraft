@@ -353,6 +353,54 @@ static void repeatsAndPlayers() {
 // For each over each list kind (dynamicListKinds): the text has the items as LangUMS values, the build puts each item
 // into its copy of the action, and the file keeps the kind.
 static DynBlock definition(DynBlock::Kind k, std::string name, std::string value);
+// Timers: Start a timer sets a death counter of Player 8 to the trigger cycles + 1, Timer ends tests it for 1, the
+// timers' triggers count it down, and the hyper triggers make a trigger cycle 2 frames (no runner).
+static void timers() {
+    const Chk map = makeMap();
+    DynProgram p;
+    p.blocks.push_back(trigger({call("cond.always", {})}, {call("act.timerstart", {val("Wave"), val("5")})}));
+    p.blocks.push_back(trigger({call("cond.timerend", {val("Wave")})}, {call("act.print", {val("Go"), val("Player1")})}));
+    p.blocks.push_back(trigger({call("cond.timerrun", {val("Wave")})}, {call("act.timerstop", {val("Wave")})}));
+    const DynText t = generateDynamicText(p, map);
+    const std::vector<int> units = dynamicTimerCounters(map);
+    CHECK(!t.hasErrors() && !units.empty(), "timers: the text has no errors and the map has free counters");
+    const std::string u = t.text.substr(t.text.find("set_deaths(Player8, ") + 20, t.text.find(", (5) * 12 + 1)") - t.text.find("set_deaths(Player8, ") - 20);
+    CHECK(t.text.find("set_deaths(Player8, " + u + ", (5) * 12 + 1)") != std::string::npos && t.text.find("deaths(Player8, Exactly, 1, " + u + ") => {") != std::string::npos &&
+              t.text.find("deaths(Player8, AtLeast, 2, " + u + ") => {") != std::string::npos && t.text.find("set_deaths(Player8, " + u + ", 0)") != std::string::npos &&
+              t.text.find(std::string("\n") + kDynamicTimersHeader) != std::string::npos && t.text.find("remove_deaths(Player8, " + u + ", 1)") != std::string::npos,
+          "timers: start, stop, ends, runs and the timers' triggers on one counter");
+    Chk built = map;
+    const DynBuild b = buildDynamicProgram(built, p, {});
+    if (!b.built || b.result.runnerTriggers) {
+        std::printf("  built %d runner %d error %s\n", int(b.built), b.result.runnerTriggers, b.error.message.c_str());
+        for (const DynIssue& i : b.issues) std::printf("  issue: %s\n", i.message.c_str());
+    }
+    CHECK(b.built && b.result.runnerTriggers == 0 && b.result.output.count == 3 + 2 + 5, "timers: no runner; 3 triggers, 2 of the timer, 5 hyper triggers");
+    const auto trig = readClassicTriggers(built).triggers;
+    bool hyper = false, start = false;
+    for (const ClassicTrigger& c : trig) {
+        hyper = hyper || (c.actionCount() == 64 && c.actions[1].type == 4 && c.actions[1].time == 0);
+        for (int i = 0; i < c.actionCount(); ++i)
+            start = start || (c.actions[size_t(i)].type == 45 && c.actions[size_t(i)].player == 7 && c.actions[size_t(i)].number == 61);
+    }
+    CHECK(hyper && start, "timers: the hyper trigger, and 5 seconds is 61 for Player 8's counter");
+    {  // a counter that the program's own Set deaths uses is not a timer's
+        DynProgram q = p;
+        const std::string first = std::to_string(units[0]);
+        q.blocks.push_back(trigger({call("cond.always", {})}, {call("act.setdeaths", {val("Player1"), val(first.c_str()), val("3")})}));
+        const DynText qt = generateDynamicText(q, map);
+        CHECK(!qt.hasErrors() && qt.text.find("set_deaths(Player8, " + u + ", (5)") == std::string::npos, "timers: not a counter of the program's own blocks");
+        DynProgram r;  // a trigger named like the timers' line: no hyper triggers
+        r.blocks.push_back(trigger({call("cond.always", {})}, {call("act.print", {val("Go"), val("Player1")})}));
+        r.blocks[0].name = "! Timers: phase 2";
+        Chk rb = map;
+        const DynBuild rbuild = buildDynamicProgram(rb, r, {});
+        CHECK(rbuild.built && rbuild.result.output.count == 1, "timers: a name like the timers' line adds no hyper triggers");
+    }
+    p.blocks[0].actions[0].args[0] = val("");
+    CHECK(generateDynamicText(p, map).hasErrors(), "timers: a timer with no name is an error");
+}
+
 static void listKinds() {
     const Chk map = makeMap();
     // One trigger with a For each of two items for each kind that an action takes; `check` reads the two actions.
@@ -880,6 +928,7 @@ int main() {
     valuesAndActions();
     repeatsAndPlayers();
     listKinds();
+    timers();
     helpers();
     languageTests();
     std::printf("\n%d failures\n", failures);

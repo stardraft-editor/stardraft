@@ -4419,6 +4419,10 @@ constexpr UiText kRows[] = {
     {L"Fix", L"\u4FEE\u590D"},
     {L"Make Player 8 a computer player. When it has no units, it also gets a start location.", L"\u5C06\u73A9\u5BB6 8 \u8BBE\u4E3A\u7535\u8111\u73A9\u5BB6\u3002\u5982\u679C\u5B83\u6CA1\u6709\u5355\u4F4D\uFF0C\u8FD8\u4F1A\u83B7\u5F97\u4E00\u4E2A\u8D77\u59CB\u4F4D\u7F6E\u3002"},
     {L"Player 8 is a computer player now: it runs the triggers", L"\u73A9\u5BB6 8 \u73B0\u5728\u662F\u7535\u8111\u73A9\u5BB6\uFF1A\u5B83\u4F1A\u8FD0\u884C\u89E6\u53D1\u5668"},
+    {L"Timers", L"\u8BA1\u65F6\u5668"},
+    {L"Timer", L"\u8BA1\u65F6\u5668"},
+    {L"A new timer\u2026", L"\u65B0\u8BA1\u65F6\u5668\u2026"},
+    {L"The timer's name", L"\u8BA1\u65F6\u5668\u540D\u79F0"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

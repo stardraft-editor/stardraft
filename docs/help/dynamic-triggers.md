@@ -78,6 +78,19 @@ the trigger tells why. The runner adds triggers that Player 8 owns, so Player 8 
 the map: when it is not, click **Fix** next to the warning at the top of the page. The line there always shows how many
 triggers a save puts into the map.
 
+## Timers {#timers}
+
+**Wait** is the classic Wait action: while it waits, the other triggers of its player do not run. To wait without
+stopping triggers, use a timer:
+
+- **Start a timer** (an action) gives the timer its time in seconds. **Stop a timer** stops it.
+- **Timer ends** (a condition) is true for one trigger cycle when the time is over. **Timer runs** is true while it
+  counts.
+
+A timer is a death counter of Player 8 that the map does not use. StarDraft adds two triggers for each timer, which
+count it down, and hyper triggers, which run the triggers every 2 frames. A second is 12 trigger cycles at the Fastest
+game speed. Player 8 must be in the game (see above).
+
 ## Import a .l file {#import}
 
 Import reads a LangUMS file and makes blocks from its parts. The comment lines right above a part give its name and

@@ -295,6 +295,13 @@ const std::vector<DynDef>& dynamicDefs() {
         {"act.wait", false, "sleep", "Wait", "Wait {ms} milliseconds (program runner)", {{"ms", T::Number, "1000", true}}, "Program"},
         {"act.poll", false, "poll_events", "Run the waiting triggers", "Run the waiting triggers", {}, "Program"},
         {"act.clearev", false, "clear_buffered_events", "Clear the waiting triggers", "Clear the waiting triggers", {}, "Program"},
+        // Timers: death counters of Player 8 (Generator::timerCall; "__timer" is no LangUMS function: an import does not
+        // make these blocks).
+        {"act.timerstart", false, "__timer", "Start a timer", "Start the timer {timer} with {seconds} seconds",
+         {{"timer", T::Timer, "Timer 1"}, {"seconds", T::Number, "30", true}}, "Timers"},
+        {"act.timerstop", false, "__timer", "Stop a timer", "Stop the timer {timer}", {{"timer", T::Timer, "Timer 1"}}, "Timers"},
+        {"cond.timerend", true, "__timer", "Timer ends", "The timer {timer} ends", {{"timer", T::Timer, "Timer 1"}}, "Timers"},
+        {"cond.timerrun", true, "__timer", "Timer runs", "The timer {timer} runs", {{"timer", T::Timer, "Timer 1"}}, "Timers"},
     };
     return defs;
 }
@@ -1305,10 +1312,89 @@ struct Generator {
         return v.v;
     }
 
+    // The map's free counters (dynamicTimerCounters) without the unit types that the program itself counts, kills,
+    // removes, makes or gives (its blocks, its lists of unit types, and the names in its LangUMS code).
+    std::vector<int> freeTimerUnits() const {
+        std::set<int> used;
+        std::function<void(const std::vector<DynCall>&)> walk = [&](const std::vector<DynCall>& list) {
+            for (const DynCall& c : list) {
+                for (const DynList& l : c.lists)
+                    if (l.type == DynType::Unit)
+                        for (const std::string& v : l.items) used.insert(std::atoi(v.c_str()));
+                if (const DynDef* d = dynamicDef(c.id))
+                    for (size_t i = 0; i < d->params.size(); ++i)
+                        if (d->params[i].type == DynType::Unit && i < c.args.size() && !c.args[i].var) used.insert(std::atoi(c.args[i].v.c_str()));
+                walk(c.actions), walk(c.alt);
+            }
+        };
+        std::string code;
+        for (const DynBlock& b : prog.blocks) {
+            walk(b.conditions), walk(b.actions);
+            if (b.each.repeat()) walk({b.each});
+            code += b.code + "\n";
+        }
+        std::vector<int> out;
+        for (int u : dynamicTimerCounters(chk)) {
+            if (used.count(u)) continue;
+            const std::string name = u >= 0 && u < int(std::size(CHK::UnitsByName)) ? std::string(CHK::UnitsByName[u]) : std::string();
+            bool inCode = false;  // (as a whole word)
+            for (size_t at = name.empty() ? std::string::npos : code.find(name); !inCode && at != std::string::npos; at = code.find(name, at + 1))
+                inCode = (at == 0 || !(std::isalnum(static_cast<unsigned char>(code[at - 1])) || code[at - 1] == '_')) &&
+                         (at + name.size() >= code.size() || !(std::isalnum(static_cast<unsigned char>(code[at + name.size()])) || code[at + name.size()] == '_'));
+            if (!inCode) out.push_back(u);
+        }
+        return out;
+    }
+    // Timers: each name is a death counter of Player 8 (freeTimerUnits), in the order of their first use.
+    std::vector<std::string> timers;
+    std::vector<int> timerUnits;
+    bool timerUnitsRead = false;
+    std::string timerCounter(const std::string& name, const DynPath& p, const Scope& scope) {
+        if (!timerUnitsRead) timerUnits = freeTimerUnits(), timerUnitsRead = true;
+        size_t i = size_t(std::find(timers.begin(), timers.end(), name) - timers.begin());
+        if (i == timers.size()) timers.push_back(name);
+        if (i >= timerUnits.size()) {
+            issue(p, true, "The map has no free death counter for the timer \"" + name + "\"");
+            return {};
+        }
+        return constant(DynType::Unit, std::to_string(timerUnits[i]), p, scope, false);
+    }
+    // Start a timer: its counter is the trigger cycles + 1; Stop a timer: 0. Timer ends: the counter is 1 (for one
+    // trigger cycle, then the timers' triggers make it 0); Timer runs: 2 or more.
+    std::string timerCall(const DynCall& c, const DynDef& d, const DynPath& p, const Scope& scope) {
+        const DynValue t = !c.args.empty() ? c.args[0] : DynValue{d.params[0].def, false};
+        if (t.var || trim(t.v).empty()) {
+            issue(p, true, "Select a timer");
+            return "always()";
+        }
+        const std::string u = timerCounter(t.v, p, scope);
+        if (u.empty()) return "always()";
+        if (c.id == "act.timerstart") {
+            const DynValue s = c.args.size() > 1 ? c.args[1] : DynValue{d.params[1].def, false};
+            const std::string secs = value(DynType::Number, s, p, scope, false);
+            return "set_deaths(Player8, " + u + ", (" + secs + ") * " + std::to_string(kDynamicTimerCyclesPerSecond) + " + 1)";
+        }
+        if (c.id == "act.timerstop") return "set_deaths(Player8, " + u + ", 0)";
+        return "deaths(Player8, " + std::string(c.id == "cond.timerend" ? "Exactly, 1, " : "AtLeast, 2, ") + u + ")";
+    }
+    // The timers' triggers, after the blocks: a counter of 1 goes to 0, one of 2 or more counts down by 1.
+    void timerTriggers() {
+        if (timers.empty()) return;
+        out.text += std::string("\n") + kDynamicTimersHeader + "they count down once a trigger cycle (StarDraft adds them)\n";
+        for (size_t i = 0; i < timers.size() && i < timerUnits.size(); ++i) {
+            const std::string u = constant(DynType::Unit, std::to_string(timerUnits[i]), {}, Scope{}, false);
+            out.text += "// " + oneLine(timers[i]) + "\n";
+            out.text += "deaths(Player8, Exactly, 1, " + u + ") => {\n  preserve();\n  players(Player8);\n  set_deaths(Player8, " + u + ", 0);\n}\n";
+            out.text += "deaths(Player8, AtLeast, 2, " + u + ") => {\n  preserve();\n  players(Player8);\n  remove_deaths(Player8, " + u + ", 1);\n}\n";
+        }
+    }
+
     void call(const DynCall& c, const DynPath& p, const Scope& scope, const std::string& pad, bool condition) {
         const size_t start = out.text.size();
         const DynDef* d = dynamicDef(c.id);
-        if (!d || d->condition != condition) {
+        if (d && d->condition == condition && std::string(d->fn) == "__timer") {
+            out.text += pad + timerCall(c, *d, p, scope);
+        } else if (!d || d->condition != condition) {
             issue(p, true, "This StarDraft does not know this block (" + c.id + ")");
             out.text += pad + "// (a block that is not known)";
         } else {
@@ -1745,6 +1831,7 @@ DynText generateDynamicText(const DynProgram& p, const Chk& chk) {
             default: break;
         }
     }
+    g.timerTriggers();
     return std::move(g.out);
 }
 

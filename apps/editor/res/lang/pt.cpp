@@ -4419,6 +4419,10 @@ constexpr UiText kRows[] = {
     {L"Fix", L"Corrigir"},
     {L"Make Player 8 a computer player. When it has no units, it also gets a start location.", L"O jogador 8 passa a ser um jogador controlado pelo computador. Se n\u00E3o tiver unidades, tamb\u00E9m recebe um local inicial."},
     {L"Player 8 is a computer player now: it runs the triggers", L"O jogador 8 agora \u00E9 um jogador do computador: ele executa os gatilhos"},
+    {L"Timers", L"Temporizadores"},
+    {L"Timer", L"Temporizador"},
+    {L"A new timer\u2026", L"Um temporizador novo\u2026"},
+    {L"The timer's name", L"O nome do temporizador"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

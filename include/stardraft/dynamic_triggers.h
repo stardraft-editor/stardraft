@@ -78,6 +78,14 @@ struct DynamicTriggerResult {
     int idleOwnerWarning = -1;  // the index in warnings of the warning that says so
 };
 
+// Timers (the Start a timer action, the Timer ends condition): each is a death counter of Player 8 that a generated
+// trigger counts down once a trigger cycle. dynamicTimerCounters: the unit types whose Player 8 deaths a timer can be,
+// in order (LangUMS's unused unit types that the map's triggers and units do not use). A text with timers has the line
+// kDynamicTimersHeader; its compile adds the hyper triggers (a trigger cycle every 2 frames) when it has no runner.
+std::vector<int> dynamicTimerCounters(const Chk& chk);
+inline constexpr const char* kDynamicTimersHeader = "//! Timers: ";  // (the generator writes names and comments as "// ")
+inline constexpr int kDynamicTimerCyclesPerSecond = 12;  // trigger cycles of 2 frames (84 ms at Fastest)
+
 struct DynamicTriggerError {
     std::string message;
     int line = 0, column = 0;  // 1-based place in the source; 0: none

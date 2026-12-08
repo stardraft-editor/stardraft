@@ -61,6 +61,7 @@ enum class DynType {
     Bool,        // true, false
     Global,      // the name of a global variable (the value() condition)
     UnitProps,   // the name of a Unit properties block (Create units with properties)
+    Timer,       // a timer's name (any text): the timers with one name are one death counter (dynamicTimerCounters)
 };
 
 struct DynParamDef {

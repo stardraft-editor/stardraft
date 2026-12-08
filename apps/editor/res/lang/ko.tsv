@@ -4450,3 +4450,7 @@ Player 8 is not in the game: its triggers do not run	플레이어 8이 게임에
 Fix	수정
 Make Player 8 a computer player. When it has no units, it also gets a start location.	플레이어 8을 컴퓨터 플레이어로 만듭니다. 유닛이 없으면 시작 위치도 추가합니다.
 Player 8 is a computer player now: it runs the triggers	플레이어 8이 이제 컴퓨터 플레이어입니다: 트리거를 실행합니다
+Timers	타이머
+Timer	타이머
+A new timer…	새 타이머…
+The timer's name	타이머 이름

@@ -460,6 +460,16 @@ Users:
   or 0, then why the blocks do not build. The warning that Player 8 runs triggers but is not in the game (TRG-117)
   has a Fix button: Player 8 becomes a Computer player and, when it owns no unit, gets a start location near the top
   left corner (Editor::makeTriggerRunner), one undo step. Snapshot case `map-dyntrig-fixrunner`.
+- TRG-152: Timers: Start a timer (a name and seconds, known when the map is built), Stop a timer, and the conditions
+  Timer ends and Timer runs. Each timer name is a death counter of Player 8: LangUMS's unused unit types that the map's
+  triggers and units do not use (dynamicTimerCounters), nor the program's own blocks, unit type lists and LangUMS code,
+  in the order of first use; none left: an error on the block.
+  Start sets it to seconds x 12 + 1, Stop to 0; Timer ends is Exactly 1 and Timer runs At least 2, and these deaths do
+  not choose the trigger's players. After the blocks, the text has the timers' triggers (the line `//! Timers: `, which
+  no name or comment makes), for each timer
+  2 triggers of Player 8 with Preserve trigger: Exactly 1 sets it to 0, At least 2 subtracts 1. A build with timers and
+  no runner adds LangUMS's 5 hyper triggers (Always, Preserve trigger, 63 x Wait 0) for Player 8, so a trigger cycle
+  is 2 frames (84 ms at Fastest). Wait stays the classic Wait. Unit test `timers`; snapshot case `map-dyntrig-timer`.
 
 ### Select on the map
 

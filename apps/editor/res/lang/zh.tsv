@@ -4422,3 +4422,7 @@ Player 8 is not in the game: its triggers do not run	玩家 8 不在游戏中：
 Fix	修复
 Make Player 8 a computer player. When it has no units, it also gets a start location.	将玩家 8 设为电脑玩家。如果它没有单位，还会获得一个起始位置。
 Player 8 is a computer player now: it runs the triggers	玩家 8 现在是电脑玩家：它会运行触发器
+Timers	计时器
+Timer	计时器
+A new timer…	新计时器…
+The timer's name	计时器名称

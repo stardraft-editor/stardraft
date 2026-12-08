@@ -4422,3 +4422,7 @@ Player 8 is not in the game: its triggers do not run	O jogador 8 não está na p
 Fix	Corrigir
 Make Player 8 a computer player. When it has no units, it also gets a start location.	O jogador 8 passa a ser um jogador controlado pelo computador. Se não tiver unidades, também recebe um local inicial.
 Player 8 is a computer player now: it runs the triggers	O jogador 8 agora é um jogador do computador: ele executa os gatilhos
+Timers	Temporizadores
+Timer	Temporizador
+A new timer…	Um temporizador novo…
+The timer's name	O nome do temporizador
