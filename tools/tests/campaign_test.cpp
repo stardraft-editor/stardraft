@@ -410,6 +410,44 @@ int main(int argc, char** argv) {
     h.decisions[1].name = "Copy";
     check(!checkCampaign(data, h, rh, err) && err.find("use the same counter") != std::string::npos, "two decisions on one counter: the check stops");
 
+    // A counter past the game's unit types (a hand-edited file): the first trigger would be an EUD write.
+    Campaign u = h;
+    u.decisions.pop_back();
+    u.decisions[0].unit = 300;
+    CampaignBuildReport ru;
+    check(!buildCampaign(data, u, ru, err) && err.find("is not a unit type and player of the game") != std::string::npos &&
+              !fs::exists(ndir / "output" / "M1.scx"),
+          "a counter of unit 300: the build stops");
+    u.decisions[0].unit = 181, u.decisions[0].player = 20;
+    check(!checkCampaign(data, u, ru, err) && err.find("Player 21") != std::string::npos, "a counter of Player 21: the check stops");
+
+    // A next map without the letter of a decision that the next map carries: M1 goes to "M2.scx", but the build writes
+    // only M2_A and M2_B. The build stops, for both targets.
+    const fs::path wdir = fs::path(argv[2]) / "Letters";
+    Campaign w;
+    check(w.create(wdir, "Letters", err), "a fifth campaign");
+    const fs::path w1 = wdir / "source" / "M1.scx", w2 = wdir / "source" / "M2.scx";
+    w.add(w1), w.add(w2);
+    check(w.addDecision("Weapon", w1, {"Battlecruiser", "Nuke"}, err), "Weapon in M1");
+    const CampaignDecision wweapon = w.decisions[0];
+    check(makeMap(data, w1, [&](StringTable& s) { return std::vector<ClassicTrigger>{trigger({makeClassicCondition(22)}, {nextMap(s, "M2.scx"), makeClassicAction(kVictory)})}; }) &&
+              makeMap(data, w2, [&](StringTable& s) { return std::vector<ClassicTrigger>{trigger({outcomeIs(wweapon, 2)}, {say(s, "Nuke")})}; }),
+          "M1 goes to M2.scx; M2 reads Weapon");
+    for (const CampaignTarget target : {CampaignTarget::Remastered, CampaignTarget::Classic}) {
+        w.target = target;
+        CampaignBuildReport rw;
+        check(!buildCampaign(data, w, rw, err) &&
+                  hasMessage(rw.errors, "In M1.scx, the next map \"M2.scx\" gives no outcome of \"Weapon\". The build writes only M2_A.scx, M2_B.scx") &&
+                  !fs::exists(wdir / "output" / "M1.scx"),
+              target == CampaignTarget::Classic ? "Classic: a next map with no outcome letter stops the build" : "Remastered: a next map with no outcome letter stops the build");
+        show(rw);
+    }
+    // A wrong letter (C: Weapon has 2 outcomes) also stops it.
+    check(makeMap(data, w1, [&](StringTable& s) { return std::vector<ClassicTrigger>{trigger({makeClassicCondition(22)}, {nextMap(s, "M2_C.scx"), makeClassicAction(kVictory)})}; }),
+          "M1 goes to M2_C.scx");
+    CampaignBuildReport rwc;
+    check(!buildCampaign(data, w, rwc, err) && hasMessage(rwc.errors, "the next map \"M2_C.scx\" gives no outcome of \"Weapon\""), "a wrong outcome letter stops the build");
+
     std::printf("%s: %d failed\n", gFailed ? "FAILED" : "passed", gFailed);
     return gFailed ? 1 : 0;
 }

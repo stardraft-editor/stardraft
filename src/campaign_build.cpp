@@ -11,6 +11,7 @@
 #include "stardraft/map_file.h"
 #include "stardraft/mods/cmbw.h"
 #include "stardraft/strings.h"
+#include "stardraft/units.h"
 
 namespace fs = std::filesystem;
 
@@ -186,26 +187,33 @@ Bytes makeVariant(const Campaign& c, const Plan& p, const CampaignVariant& v, Ca
             if (j < 0) continue;  // (a check of the source map: the build stops)
             CampaignVariant target;
             target.map = j, target.outcomes.assign(c.decisions.size(), -1);
+            // The copies of map j that the build writes (a next map name that is not one of them stops the build).
+            const auto copies = [&] {
+                std::string out;
+                for (const CampaignVariant& w : variantsOf(c, p, size_t(j))) out += (out.empty() ? "" : ", ") + campaignVariantName(c, w);
+                return out;
+            };
             for (int d : p.carried[size_t(j)]) {
                 const auto at = std::find(mine.begin(), mine.end(), d);
                 if (at != mine.end()) {
                     const size_t li = size_t(at - mine.begin());
                     const int o = li < letters.size() ? letters[li] - 'A' : -1;
                     if (o < 0 || o >= int(c.decisions[size_t(d)].outcomes.size())) {
-                        addOnce(report.warnings, "In " + label + ", the next map \"" + text + "\" gives no outcome of \"" + c.decisions[size_t(d)].name + "\"");
+                        addOnce(report.errors, "In " + label + ", the next map \"" + text + "\" gives no outcome of \"" + c.decisions[size_t(d)].name +
+                                                   "\". The build writes only " + copies());
                         continue;
                     }
                     target.outcomes[size_t(d)] = o;
                 } else if (size_t(d) < v.outcomes.size() && v.outcomes[size_t(d)] >= 0) {
                     target.outcomes[size_t(d)] = v.outcomes[size_t(d)];
                 } else {  // (the next map reads a decision that is set after this map)
-                    addOnce(report.warnings, "In " + label + ", the next map \"" + text + "\" reads \"" + c.decisions[size_t(d)].name +
-                                                 "\", which is not set before it");
+                    addOnce(report.errors, "In " + label + ", the next map \"" + text + "\" reads \"" + c.decisions[size_t(d)].name +
+                                               "\", which is not set before it. The build writes only " + copies());
                 }
             }
             const bool whole = std::none_of(p.carried[size_t(j)].begin(), p.carried[size_t(j)].end(),
                                             [&](int d) { return target.outcomes[size_t(d)] < 0; });
-            const std::string name = whole ? campaignVariantName(c, target) : text;  // (not whole: a warning above; the text stays)
+            const std::string name = whole ? campaignVariantName(c, target) : text;  // (not whole: an error above; nothing is written)
             if (name.size() > Campaign::kMaxNextName)
                 addOnce(report.errors, "In " + label + ", the next map name \"" + name + "\" has " + std::to_string(name.size()) +
                                            " bytes. The game reads at most " + std::to_string(Campaign::kMaxNextName) + " bytes");
@@ -306,6 +314,12 @@ bool prepare(const GameData& data, const Campaign& c, Plan& p, std::string& erro
     // (a campaign.json from another program or edited by hand: addDecision does not let these in)
     for (size_t d = 0; d < c.decisions.size(); ++d) {
         const CampaignDecision& dec = c.decisions[d];
+        // (the first trigger writes the counter: a unit or a player past the game's would be an EUD write)
+        if (dec.unit >= UnitTypes::kCount || dec.player > 11)
+            return error = "The counter of the decision \"" + dec.name + "\" is not a unit type and player of the game (unit " +
+                           std::to_string(dec.unit) + ", Player " + std::to_string(dec.player + 1) + "). Select a unit of 0 to " +
+                           std::to_string(UnitTypes::kCount - 1) + " and a player of 1 to 12",
+                   false;
         if (dec.outcomes.size() < 2 || dec.outcomes.size() > size_t(Campaign::kMaxOutcomes))
             return error = "The decision \"" + dec.name + "\" has " + std::to_string(dec.outcomes.size()) + (dec.outcomes.size() == 1 ? " outcome" : " outcomes") + ". A decision has 2 to " +
                            std::to_string(Campaign::kMaxOutcomes),

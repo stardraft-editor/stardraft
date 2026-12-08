@@ -228,7 +228,9 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-107: For the Remastered target the built maps keep their version and their strings (STR or STRx). For the Classic
   target a VER 206 map is written as 205, a VER 64 map as 63, and the strings as STR.
 - PRJ-108: Before the build writes a file, it runs the checks. These stop the build, for each target: a Set next
-  scenario that names no map of the campaign; a next map name of more than 31 bytes (the game keeps it in 32 bytes);
+  scenario that names no map of the campaign, or a map but no copy that the build writes (no letter or a wrong letter
+  for a decision that the next map carries, or a decision that is set after this map; the message names the copies
+  that the build writes); a next map name of more than 31 bytes (the game keeps it in 32 bytes);
   EUD conditions or actions (the game does not go on after an EUD map); the map of an EUD project; a Cosmonarchy BW map
   (its units, sprites or CRIG lines). For Classic also: strings that need more than 65535 bytes in STR, and a player
   color of Remastered only (CRGB colors 12 to 21). When a check stops the build, no file is written.
@@ -240,7 +242,8 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   campaign clears the list.
 - PRJ-111: A map needs at most 8 copies; a map that needs more stops the build with the count. A map that does not open
   stops the check and the build with its name. These also stop them: a decision with fewer than 2 or more than 8
-  outcomes, two decisions on one counter (a hand-edited `campaign.json`), and two files of the build with the same
+  outcomes, a counter that is not a unit type (0 to 227) and a player (1 to 12) of the game (else the first trigger
+  would write past the game's data, as EUD), two decisions on one counter (a hand-edited `campaign.json`), and two files of the build with the same
   name without the extension (a map named as a copy of another map, such as `M2_A` and copy A of `M2`).
 - PRJ-112: Campaigns are for StarCraft maps only: there is no Cosmonarchy BW target (no manifest, no bank variables), and
   a decision's counter is never a unit type of a mod.

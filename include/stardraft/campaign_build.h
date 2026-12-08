@@ -24,7 +24,8 @@ namespace stardraft {
 class GameData;
 
 // The checks (before a file is written; each message once):
-//   errors, for every target: a Set next scenario that names no map of the campaign, a next map name of more than
+//   errors, for every target: a Set next scenario that names no map of the campaign or no copy that the build writes (no
+//     or a wrong letter for a decision that the next map carries, or a decision set after this map), a next map name of more than
 //     Campaign::kMaxNextName bytes, EUD conditions or actions (the game does not go on after an EUD map), the map of an
 //     EUD project, a Cosmonarchy BW map (no mod campaigns yet);
 //   errors, Classic: strings that do not fit STR (65535 bytes), a player color that only Remastered has (CRGB ids 12-21);
@@ -53,7 +54,8 @@ std::string campaignVariantName(const Campaign& c, const CampaignVariant& v);
 
 // Builds the campaign into its output folder for its target, or only the copy `only` (then only the checks of its map).
 // False with `error` when a map does not open, a map needs more than Campaign::kMaxVariants copies, a decision has fewer
-// than 2 or more than Campaign::kMaxOutcomes outcomes, two decisions have one counter, two files of the build have one
+// than 2 or more than Campaign::kMaxOutcomes outcomes or a counter that is not a unit type (0-227) and player (1-12) of
+// the game, two decisions have one counter, two files of the build have one
 // name, a check stops the build (report.errors; no file is written), or a file cannot be written.
 bool buildCampaign(const GameData& data, const Campaign& c, CampaignBuildReport& report, std::string& error,
                    const CampaignVariant* only = nullptr);
