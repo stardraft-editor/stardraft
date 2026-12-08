@@ -17,7 +17,7 @@ KINDS = {
     'Area': 'area', 'Location*': 'area',
     'PlayerBitset': 'players', 'PlayablePlayer': 'player', 'PlayerOrNeutral': 'player',
     'UnitIdBitset': 'units', 'UnitId::Enum': 'unit',
-    'Quota': 'quota', 'TimeQuota': 'timequota', 'VarQuota': 'quota', 'TimerQuota': 'quota', 'EqualityQuota': 'equality',
+    'Quota': 'quota', 'CountQuota': 'quota', 'AmountQuota': 'quota', 'TimeQuota': 'timequota', 'VarQuota': 'quota', 'TimerQuota': 'quota', 'EqualityQuota': 'equality',
     'Ticks': 'time', 'Seconds': 'seconds',
     's32': 'number', 'u32': 'number', 'int': 'number', 'f32': 'decimal', 'fp64': 'decimal', 'b32': 'bool', 'bool': 'bool',
     'std::string_view': 'text', 'std::string': 'text', 'Identifier': 'name',

@@ -12,7 +12,7 @@ the same way each time, after the owner approves the scope and the release notes
                                 (tools/plugins/cmbw/fetch_mapper_rules.py: the file changes when the mod author's is
                                 newer; publish commits it with the changelog), the newest Cosmonarchy trigger comment
                                 commands (CRIGs: tools/plugins/cmbw/cmbw_update.py --crigs pulls Cosmonarchy-GPTP's
-                                master and makes src/mods/cmbw_crigs.inc again; publish commits it; a new command with
+                                development branch and makes src/mods/cmbw_crigs.inc again; publish commits it; a new command with
                                 no help in cmbw_crig_docs.inc is a warning), the working tree, the
                                 changelog section and its pictures, the UI text, the translation tables, the quality
                                 KPIs (tools/kpi.py gate: record <version> first; docs/dev/KPI.md), the build.
@@ -535,7 +535,7 @@ def cmd_check(args, quiet_build=False):
         problems.append("the Cosmonarchy terrain rules: " + (mapper.stdout + mapper.stderr).strip().splitlines()[-1])
     else:
         print("Cosmonarchy terrain rules: " + mapper.stdout.strip())
-    # The Cosmonarchy trigger comment commands (CRIGs) from the newest master of Cosmonarchy-GPTP, each release (the
+    # The Cosmonarchy trigger comment commands (CRIGs) from the newest development branch of Cosmonarchy-GPTP, each release (the
     # mod adds commands often; publish commits the table with the changelog). The build below has them.
     crigs = subprocess.run([sys.executable, "-I", "tools/plugins/cmbw/cmbw_update.py", "--crigs"], cwd=ROOT, capture_output=True, text=True)
     out = (crigs.stdout + crigs.stderr).strip()
