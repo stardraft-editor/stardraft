@@ -4490,3 +4490,13 @@ A lake: drag it; the wheel sets its size; right-click removes it	Un lac : glisse
 High ground: drag it; the wheel sets its size; right-click removes it	Hauteur : glissez-la ; la molette règle sa taille ; un clic droit l'enlève
 At most 32 added features	Au plus 32 éléments ajoutés
 Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	La hauteur ajoutée a été omise : elle couvre une base, un chemin ou un goulet, ou aucune rampe ne convient. Glissez-la sur un terrain libre.
+ pixels	 pixels
+Custom…	Personnalisé…
+quarter tile	quart de tuile
+half tile	demi-tuile
+tile	tuile
+2 x 1 tiles	2 x 1 tuiles
+2 tiles	2 tuiles
+3 tiles	3 tuiles
+4 tiles	4 tuiles
+8 tiles	8 tuiles

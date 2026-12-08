@@ -4487,6 +4487,16 @@ constexpr UiText kRows[] = {
     {L"High ground: drag it; the wheel sets its size; right-click removes it", L"Hauteur : glissez-la ; la molette r\u00E8gle sa taille ; un clic droit l'enl\u00E8ve"},
     {L"At most 32 added features", L"Au plus 32 \u00E9l\u00E9ments ajout\u00E9s"},
     {L"Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.", L"La hauteur ajout\u00E9e a \u00E9t\u00E9 omise : elle couvre une base, un chemin ou un goulet, ou aucune rampe ne convient. Glissez-la sur un terrain libre."},
+    {L" pixels", L" pixels"},
+    {L"Custom\u2026", L"Personnalis\u00E9\u2026"},
+    {L"quarter tile", L"quart de tuile"},
+    {L"half tile", L"demi-tuile"},
+    {L"tile", L"tuile"},
+    {L"2 x 1 tiles", L"2 x 1 tuiles"},
+    {L"2 tiles", L"2 tuiles"},
+    {L"3 tiles", L"3 tuiles"},
+    {L"4 tiles", L"4 tuiles"},
+    {L"8 tiles", L"8 tuiles"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

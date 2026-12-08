@@ -4491,3 +4491,13 @@ A lake: drag it; the wheel sets its size; right-click removes it	湖泊：拖动
 High ground: drag it; the wheel sets its size; right-click removes it	高地：拖动；滚轮设置大小；右键单击删除
 At most 32 added features	最多 32 个添加的地形
 Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	添加的高地被省略：它覆盖了基地、道路或隘口，或没有合适的坡道。请把它拖到空地。
+ pixels	 像素
+Custom…	自定义…
+quarter tile	四分之一图块
+half tile	半个图块
+tile	图块
+2 x 1 tiles	2 x 1 图块
+2 tiles	2 图块
+3 tiles	3 图块
+4 tiles	4 图块
+8 tiles	8 图块

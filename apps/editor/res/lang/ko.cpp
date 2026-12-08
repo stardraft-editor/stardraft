@@ -4516,6 +4516,16 @@ constexpr UiText kRows[] = {
     {L"High ground: drag it; the wheel sets its size; right-click removes it", L"\uACE0\uC9C0\uB300: \uB04C\uC5B4\uC11C \uC62E\uAE30\uACE0, \uD720\uB85C \uD06C\uAE30\uB97C \uC815\uD558\uACE0, \uC624\uB978\uCABD \uD074\uB9AD\uC73C\uB85C \uC81C\uAC70"},
     {L"At most 32 added features", L"\uCD94\uAC00\uD55C \uC9C0\uD615\uC740 \uCD5C\uB300 32\uAC1C"},
     {L"Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.", L"\uCD94\uAC00\uD55C \uACE0\uC9C0\uB300\uAC00 \uBE60\uC84C\uC2B5\uB2C8\uB2E4: \uAE30\uC9C0, \uAE38 \uB610\uB294 \uAE38\uBAA9\uC744 \uB36E\uAC70\uB098 \uB9DE\uB294 \uACBD\uC0AC\uB85C\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4. \uBE48 \uB545\uC73C\uB85C \uB04C\uC5B4 \uC62E\uAE30\uC138\uC694."},
+    {L" pixels", L"\uD53D\uC140"},
+    {L"Custom\u2026", L"\uC0AC\uC6A9\uC790 \uC9C0\uC815\u2026"},
+    {L"quarter tile", L"\uD0C0\uC77C 1/4"},
+    {L"half tile", L"\uD0C0\uC77C 1/2"},
+    {L"tile", L"\uD0C0\uC77C"},
+    {L"2 x 1 tiles", L"2 x 1 \uD0C0\uC77C"},
+    {L"2 tiles", L"2 \uD0C0\uC77C"},
+    {L"3 tiles", L"3 \uD0C0\uC77C"},
+    {L"4 tiles", L"4 \uD0C0\uC77C"},
+    {L"8 tiles", L"8 \uD0C0\uC77C"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

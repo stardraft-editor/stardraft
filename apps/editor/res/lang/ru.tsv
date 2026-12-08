@@ -4491,3 +4491,13 @@ A lake: drag it; the wheel sets its size; right-click removes it	Озеро: п�
 High ground: drag it; the wheel sets its size; right-click removes it	Возвышенность: перетащите; колесо задаёт размер; правый щелчок удаляет
 At most 32 added features	Не больше 32 добавленных элементов
 Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	Добавленная возвышенность пропущена: она закрывает базу, путь или узкий проход, или не подходит пандус. Перетащите её на свободное место.
+ pixels	 пикселей
+Custom…	Другой…
+quarter tile	четверть тайла
+half tile	половина тайла
+tile	тайл
+2 x 1 tiles	2 x 1 тайла
+2 tiles	2 тайла
+3 tiles	3 тайла
+4 tiles	4 тайла
+8 tiles	8 тайлов

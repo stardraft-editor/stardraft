@@ -4519,3 +4519,13 @@ A lake: drag it; the wheel sets its size; right-click removes it	호수: 끌어�
 High ground: drag it; the wheel sets its size; right-click removes it	고지대: 끌어서 옮기고, 휠로 크기를 정하고, 오른쪽 클릭으로 제거
 At most 32 added features	추가한 지형은 최대 32개
 Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	추가한 고지대가 빠졌습니다: 기지, 길 또는 길목을 덮거나 맞는 경사로가 없습니다. 빈 땅으로 끌어 옮기세요.
+ pixels	픽셀
+Custom…	사용자 지정…
+quarter tile	타일 1/4
+half tile	타일 1/2
+tile	타일
+2 x 1 tiles	2 x 1 타일
+2 tiles	2 타일
+3 tiles	3 타일
+4 tiles	4 타일
+8 tiles	8 타일

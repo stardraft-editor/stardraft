@@ -2,12 +2,41 @@
 // (sdl_floating_card.inc: its header moves it; its x, the eye again or Esc close it). Every overlay of the map is a row with an eye (open: on), in groups by what they answer: the ground (where units can
 // walk, its height, what blocks the line of sight, what gives cover), building (where buildings and creep can go),
 // movement (the pathing, the ranges of the selected units, the psi power), the map (the town areas, the fog of war, the
-// resource distance) and the tiles (doodads' tiles, tiles outside the isometric terrain). An overlay that is on has dots: the colors
+// resource distance), the tiles (doodads' tiles, tiles outside the isometric terrain, the grid: its size from the drop-down). An overlay that is on has dots: the colors
 // that the overlay shows (Program options > Overlays, or its own fixed colors). Each eye runs the overlay's own command, so the
 // card, the menu and the keys show the same state; the terrain views are one at a time (a new one replaces the one on).
 // The mouse on a row shows that overlay on the map at once (a preview, gone when the mouse leaves); a click keeps it.
 // A row with a detail (Pathing problems: the unit) shows it under its label only while the overlay is on: a drop-down
 // whose menu sets it (the "detail only when active" pattern).
+void command(int id);  // (sdl_main_view.inc: a menu command by its id)
+// The grid's size as the Grid row's drop-down shows it: "32 pixels (tile)", "64 x 32 pixels (2 x 1 tiles)", "40 x 24 pixels".
+std::wstring gridSizeText() {
+    for (const GridPreset& g : kGridPresets)
+        if (g.px == gDock.gridW && g.h() == gDock.gridH && !gDock.gridX && !gDock.gridY)
+            return std::to_wstring(g.px) + (g.py ? L" x " + std::to_wstring(g.py) : std::wstring()) + tr(L" pixels") +
+                   (*g.tiles ? L" (" + std::wstring(tr(g.tiles)) + L")" : std::wstring());
+    return std::to_wstring(gDock.gridW) + L" x " + std::to_wstring(gDock.gridH) + tr(L" pixels");
+}
+// The Grid row's drop-down: the sizes of View > Grid (the one in use checked), then Custom... (width, height, offset).
+std::vector<kit::MenuItem> gridSizeMenu() {
+    std::vector<kit::MenuItem> items;
+    for (int k = 0; k < int(std::size(kGridPresets)); ++k) {
+        const GridPreset& g = kGridPresets[k];
+        kit::MenuItem it;
+        it.label = std::to_wstring(g.px) + (g.py ? L" x " + std::to_wstring(g.py) : std::wstring()) + tr(L" pixels") +
+                   (*g.tiles ? L" (" + std::wstring(tr(g.tiles)) + L")" : std::wstring());
+        it.radio = true, it.checked = g.px == gDock.gridW && g.h() == gDock.gridH && !gDock.gridX && !gDock.gridY;
+        it.run = [k] { command(ID_GRID_SIZE + k); };
+        items.push_back(std::move(it));
+    }
+    items.push_back(kit::MenuItem{}), items.back().separator = true;
+    kit::MenuItem custom;
+    custom.label = tr(L"Custom\x2026");
+    custom.run = [] { command(ID_GRID_CUSTOM); };
+    items.push_back(std::move(custom));
+    return items;
+}
+
 // The drop-down's items: each unit box, All unit sizes, then Show low-risk nodes.
 std::vector<kit::MenuItem> pathingProblemsMenu() {
     std::vector<kit::MenuItem> items;
@@ -87,7 +116,10 @@ std::vector<OverlayGroup> overlayGroups() {
          {OverlayRow{L"Town areas", [] { pathOverlayToggle(ID_VIEW_TOWNS); shellMenusChanged(); }, [] { return gPath.towns; }, {}, {0xFFD040}},
           cmd(L"Fog of war", "view.fog", {}, {0x101010}), cmd(L"Invalid area for town halls", "view.resourceDepot", {}, {0xE04030}),
           cmd(L"Invalid area for resources", "view.resourceNode", {}, {0xE0A020})}},
-        {L"Tiles", {cmd(L"Doodad tiles", "view.flags.doodads", {kOcDoodads}), cmd(L"Not isometric terrain", "view.flags.isom", {kOcIsom})}},
+        {L"Tiles",
+         {cmd(L"Doodad tiles", "view.flags.doodads", {kOcDoodads}), cmd(L"Not isometric terrain", "view.flags.isom", {kOcIsom}),
+          // (the grid: its size from the drop-down while it shows)
+          OverlayRow{L"Grid", overlayCommand("view.grid"), overlayChecked("view.grid"), {}, {}, [] { return gridSizeText(); }, [] { return gridSizeMenu(); }}}},
     };
 }
 
