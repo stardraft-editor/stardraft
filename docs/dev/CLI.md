@@ -49,6 +49,8 @@ Background, a linked duplicate), the layers are flattened into the map as the op
 | `undo` / `redo <map> [--steps n]` | Go back or forward. |
 | `render <map> -o <png>` | See below. |
 | `add-file <map> <name> <file> [--remove]` | Puts a file (a sound, `sound\x.wav`) into the map, or takes one out. Not an undo step: it stays until `close`. |
+| `dynamic-compile <map> <source.l> --out <new map> [--text] [--runner-only]` | Dynamic triggers (classic maps only): compiles a LangUMS program against the map and writes the new map with the generated triggers after the classic triggers (see Dynamic triggers below). No working folder, no game data (`--text` uses the game's unit names when it finds them). |
+| `dynamic-text <map> [--all]` | The map's dynamic triggers (`--all`: every trigger) as classic trigger text. |
 | `check <map \| project>` | The checks of a save and a build, with no change: the start locations that StarCraft needs and the playability; for a project also the scripts that are not there and the triggers' checker. `passed`, `problems` (each with its `kind`), `warnings` (also: start locations that cannot reach each other by ground). |
 | `save <map> [--to path] [--force] [--anyway]` | Writes .scm, .scx or .chk. Refused while start locations that StarCraft needs are missing (`--anyway` saves). |
 | `close <map> [--discard]` | Removes the working folder. Refused when changes are not saved. |
@@ -119,6 +121,18 @@ default. EUD conditions and actions show `"eud": true` and cannot be edited yet.
 
 `get triggers` gives each trigger in the same form, with a `sentence` for each condition and action: an edited
 trigger can be given back to `set_trigger` as it is.
+
+## Dynamic triggers
+
+`dynamic-compile` compiles a program in the LangUMS language (third_party/langums; its README has the language) and
+puts the triggers after the map's classic triggers. An event handler whose values are all known becomes plain
+classic triggers (one per copy of a repeat template, `for <I, Loc> in (1..8), ("Spawn 1", ...)`); the rest goes
+through LangUMS's program runner (Player 8 owns its triggers). The new map keeps the fingerprint of the output and
+the source (`stardraft\dynamic-triggers.txt`, `.l`): `dynamic-compile` of that map removes the last output first.
+The answer: `classic_triggers`, `triggers`, `direct_handlers`, `direct_triggers`, `runner_triggers`, `switches`
+(1-256) and `death_counters` that the triggers use, `strings` (new map strings), `warnings`, and with `--text` the
+triggers as text. An error has its line and column. Refused: an EUD project's map, a protected map, a program
+with `#include`. Examples: `docs/dev/dynamic-triggers-examples.md`.
 
 ## Briefings
 

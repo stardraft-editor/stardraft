@@ -275,6 +275,43 @@ Users:
   for each script, and a limit on the pattern matcher. Past a limit the block stops with an error and stays as
   written. A call into Lua is protected.
 
+### Dynamic triggers (step 1: the compiler)
+
+- TRG-112: Dynamic triggers are a program in the LangUMS language that StarDraft compiles into classic triggers.
+  LangUMS (MIT) is compiled into StarDraft (`third_party/langums`), not run as a separate program. Dynamic triggers
+  are for classic maps only: an EUD project's map is refused (`DynamicTriggerOptions::eudProject`, the CLI).
+- TRG-113: The generated triggers are one block at the end of TRIG, right after the map's classic triggers. The
+  classic triggers before it keep their bytes.
+- TRG-114: The block has no mark inside the triggers (no action slot, no string). A compile returns a fingerprint: the
+  block's place and count, the CRC-32 of its records, the strings, unit property slots and sound entries that it
+  added, and the switches and death counters that it uses. The next compile with that fingerprint removes the block
+  first and frees what only the block used. When the last triggers do not match the fingerprint, nothing is removed
+  and the compile fails: StarDraft never deletes triggers that it cannot prove it made.
+- TRG-115: The same source on the same map gives the same bytes. A compile with the last fingerprint gives the same
+  map as a compile on the map without the block.
+- TRG-116: An event handler whose actions all have values known when it compiles is direct: it becomes plain classic
+  triggers, one for each copy of a repeat template, with its conditions and actions as written, and no program
+  runner. It runs once, as a classic trigger does; `preserve();` in the handler gives it Preserve trigger. Its owner
+  is the player of a condition that names the current player, else the player of its current-player actions (all
+  the same player), else Player 8. Actions that do not fit go on in the next trigger, linked by a switch that the
+  map does not use. A handler that is not direct goes to the runner, and a warning says why.
+- TRG-117: The rest of the program (main, functions, variables, while, Wait) goes through LangUMS's program runner.
+  Player 8 owns its triggers, and it adds 5 hyper triggers (Always, Preserve trigger, 63 x Wait 0). A program with
+  only direct handlers (and a main that only calls `poll_events()`) has no runner. When Player 8 is not a computer
+  with a unit on the map, the compile warns that the runner does not run.
+- TRG-118: The runner's switches move to switches that the map's classic triggers do not use (Switch conditions, Set
+  switch actions) and that have no name. Its registers are death counters of LangUMS's unused unit types for
+  players 1-8, without the pairs (player, unit type) that the map uses: Deaths, Command, Bring and Kill conditions;
+  Set deaths, Create, Kill, Remove and Give actions; placed units. Not enough switches: an error, and nothing changes.
+- TRG-119: A repeat template takes ranges: `for <I> in (2..25)` is 2, 3, ..., 25 (both ends; downward when the end is
+  smaller), mixed with single values and with parallel lists. An event condition's value can be a constant
+  expression (`20 + 5 * N`).
+- TRG-120: A program never reads files: `#include` is refused, `#src` and `#dst` are ignored.
+- TRG-121: A compile that fails does not change the map. Its error has the message, and the line and column in the
+  source when LangUMS gives a place.
+- TRG-122: `stardraft-cli dynamic-compile` keeps the fingerprint (`stardraft\dynamic-triggers.txt`) and the source
+  (`stardraft\dynamic-triggers.l`) in the new map's archive, and replaces the last output when the map has them.
+
 ## 3. Invariants
 
 - TRG-I1: The same triggers always generate byte-identical epScript.
@@ -363,6 +400,14 @@ Imports:
   `src/import_ee3_blocks.cpp`, `src/import_ee3_macros.cpp`, `src/import_ee3_media.cpp`,
   `include/stardraft/import_ee3_extras.h`, `src/project_import.cpp`.
 
+Dynamic triggers:
+- `include/stardraft/dynamic_triggers.h`, `src/dynamic_triggers.cpp`: the compile against the map (strings,
+  locations, unit property slots, sounds), direct handlers, the switch and death counter pools, the fingerprint,
+  the trigger text.
+- `third_party/langums/`: LangUMS's parser and compiler, StarDraft's stand-in for libchk (`chk/`), its README with
+  every change.
+- `apps/cli/dynamic.inc`: `stardraft-cli dynamic-compile` and `dynamic-text`.
+
 Help pages: `docs/help/trigger-checks.md`, `docs/help/values-and-units.md`.
 
 Other files of this area:
@@ -385,6 +430,9 @@ Other files of this area:
   versions, unknown content, MSQC lines. With an install and a map it builds with euddraft.
 - `tools/tests/classic_trigger_test.cpp`: every map of a corpus reads and writes back the same bytes, every entry has a
   sentence, list operations, batches (R23), and the project migration (L.4).
+- `tools/tests/dynamic_triggers_test.cpp`: LangUMS's test programs (`tools/tests/data/langums`) with LangUMS's IR,
+  the same bytes twice, a compile again, the classic triggers kept, the map's switches and death counters avoided,
+  direct handlers, ranges, the examples of `docs/dev/dynamic-triggers-examples.md`, errors (TRG-112 to TRG-122).
 - `tools/tests/briefing_test.cpp`: round trip and timeline of a campaign briefing.
 - `tools/tests/import_ee2_test.cpp`, `import_ee3_classic_test.cpp`, `import_ee3_blocks_test.cpp`,
   `import_ee3_macros_test.cpp`, `import_ee3_media_test.cpp`, `import_test.cpp`: the importers.
@@ -399,6 +447,11 @@ Other files of this area:
 
 ## 8. Open questions
 
+- Dynamic triggers (TRG-112 to TRG-122), step 1: the runner's owner is always Player 8 (LangUMS's
+  `--triggers-owner` never worked); the 5 hyper triggers stay; the fingerprint lives in the map's archive only for
+  the CLI (the editor does not keep it yet); a sound's file must be in the archive (the compile adds only its WAV
+  entry); the campaign town AI scripts have no four letters yet; whether direct handlers should be preserved by
+  default (now: run once, `preserve();` to repeat).
 - In-progress work by another session (uncommitted at the time of writing): `TriggerMapInfo::aiScripts`, the AIScript
   picker that lists the project's AI scripts first, the check "The project has no AI script with the ID", and the
   `aiscripts.json` read in `writeTriggerCode` (TRG-76). The format of this part may change.

@@ -1,6 +1,6 @@
 # Third-party software and sources
 
-StarDraft is MIT-licensed (see LICENSE). It uses the projects below. Except for IsomTerrain, they are not
+StarDraft is MIT-licensed (see LICENSE). It uses the projects below. Except for IsomTerrain and LangUMS, they are not
 copied into this repository: the build downloads the libraries (CMakeLists.txt, FetchContent), and
 the documents and data are linked.
 
@@ -19,6 +19,7 @@ the documents and data are linked.
 | litehtml | The HTML view (the release notes): lays out HTML and CSS | BSD-3-Clause | https://github.com/litehtml/litehtml |
 | Gumbo (in litehtml) | Parses the HTML for litehtml | Apache-2.0 | https://github.com/litehtml/litehtml/tree/master/src/gumbo |
 | Map Simulation | The simulation bar's mining and rush distance (Tools > Simulate mining, Simulate rush distance; `tools/map_lab/`) | MIT, Copyright (c) 2026 Map Editor contributors | Pull request 260 (`third_party/map-simulation/README.md`) |
+| LangUMS | The dynamic triggers' language and compiler (`src/dynamic_triggers.cpp`) | MIT, Copyright 2017 Alexander Dzhoganov | https://github.com/LangUMS/langums |
 | IsomTerrain | The isometric terrain core: StarEdit's brush and tiles (`src/isom_core.cpp`) | MIT, Copyright (c) 2023 Justin F | https://github.com/TheNitesWhoSay/IsomTerrain |
 | Dear ImGui | stardraft-next's UI (the new shell's spike) | MIT | https://github.com/ocornut/imgui |
 | Noto Sans, Noto Sans KR, Noto Sans SC | The fonts (Latin, Korean, Chinese) on macOS and Linux; on Windows only Noto Sans, when Segoe UI is not there | SIL Open Font License 1.1 | https://github.com/notofonts |
@@ -32,6 +33,10 @@ COMPATIBILITY.md and SOURCE.json, which fingerprints its files: `python -I third
 Its README says that its authors wrote it on their own, with OpenBW only as a behavior reference, and that it has no
 OpenBW or BWAPI code. `tools/map_lab/native_world.cpp` (MIT, its LICENSE) loads a map into it; `tools/map_lab/bar_sim.cpp`
 is StarDraft's own code.
+
+`third_party/langums/` is LangUMS at commit 9948761: its parser and compiler with small changes, its LICENSE.md
+unchanged, and StarDraft's own stand-in for libchk (libchk has no license, so none of its code is used);
+`third_party/langums/README.md` lists every change. Its test programs are in `tools/tests/data/langums/`.
 
 `third_party/ogg/` holds only libogg's `config_types.h`, which its own configure step makes (StarDraft's file, no libogg code).
 

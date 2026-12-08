@@ -11,6 +11,7 @@ game's data and memory do, and wrote it down for everyone. Thank you.
 - Buizz (<https://github.com/Buizz>): EUD Editor 2 and EUD Editor 3.
 - DarkenedFantasies (<https://www.darkenedfantasies.com/>): the StarCraft DAT page.
 - TheNitesWhoSay (<https://github.com/TheNitesWhoSay>): Chkdraft.
+- Alexander Dzhoganov (<https://github.com/LangUMS>): LangUMS.
 - The staredit.net community (<https://staredit.net/>): years of research, tools and answers about StarCraft maps.
 
 ## Sources and credits
@@ -27,5 +28,11 @@ The pages that the help pages take their facts from:
 - staredit.net (<https://staredit.net/>): the community's forum and wiki.
 - Chkdraft (<https://github.com/TheNitesWhoSay/Chkdraft>, MIT license, TheNitesWhoSay): how StarDraft finds a protected
   map (a map that opens as view only). StarDraft uses Chkdraft's rules with its author's permission.
+
+## Software in StarDraft
+
+- LangUMS (<https://github.com/LangUMS/langums>), Copyright 2017 Alexander Dzhoganov, MIT license: the language and
+  the compiler of the dynamic triggers. StarDraft has its parser and compiler with small changes
+  (`third_party/langums/README.md`, the license in `third_party/langums/LICENSE.md`).
 
 Each page names its own sources at its end.
