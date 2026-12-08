@@ -237,6 +237,11 @@ at its start.
 - DAT-86: A range is measured with the game's distance shape, not a circle (OpenBW's `xy_length`), and between units
   from box to box.
 - DAT-87: A part of a diagram lights its fields when the mouse is over it, and a chip beside it names the part.
+- DAT-108: The image player has a player color (a click gives the next of the 12 players; players 1 to 8 in the open
+  map's colors) and a Ground button that puts the open map's terrain under the image.
+- DAT-109: A changed field that the map view does not show (VIEW-72: GRP File, the overlays, the sizes, the placement
+  box, the elevation, the health bar, the construction image) has a dim "not shown on the map" chip at the end of its
+  row.
 
 ### Storage and Build
 
@@ -362,7 +367,9 @@ Other files of this area:
 
 - `tools/tests/dat_test.cpp`: every .dat loads; the Marine's values; masked and full-dword writes; save, load and remove of
   edits; strings, requirements, buttons and unit display (code, save, read back); ranks; wireframes; portdata and sfxdata
-  memory runs; Sound File pointers and Preload; project build with euddraft.
+  memory runs; Sound File pointers and Preload; project build with euddraft; the edited selection circle and Unit
+  Direction.
+- `tools/tests/dat_preview_test.cpp`: the fields that the map view shows and does not show (DAT-109).
 - `tools/tests/help_test.cpp`: the pages, their links, the topic of each .dat field, the converted units.
 - `tools/tests/portrait_test.cpp`: SMK and WebM portraits (SD, HD2, HD, Carbot).
 - `tools/tests/hd_test.cpp`: HD art decoding.

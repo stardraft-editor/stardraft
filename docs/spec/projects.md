@@ -131,7 +131,8 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   the `.eds`, because the units would be in the map twice.
 - PRJ-54: A project map in the `generated` folder is never removed or written over. If there are units to leave out, Build
   stops and asks the user to move the map.
-- PRJ-55: The map view shows a unit that the remake code makes with the edited graphics, using the same plan as Build.
+- PRJ-55: The map view's Edited graphics (VIEW-72) uses the same plan as Build to mark the units that keep the old
+  graphics (VIEW-73).
 
 ### Debug build, trace build and epTrace
 

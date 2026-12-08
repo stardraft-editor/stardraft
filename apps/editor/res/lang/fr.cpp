@@ -2008,7 +2008,7 @@ constexpr UiText kRows[] = {
     {L"New graphics for preplaced units", L"Nouveaux graphismes pour les unit\u00E9s pr\u00E9plac\u00E9es"},
     {L"New graphics for preplaced units off", L"Nouveaux graphismes pour les unit\u00E9s pr\u00E9plac\u00E9es d\u00E9sactiv\u00E9s"},
     {L"New graphics for preplaced units on", L"Nouveaux graphismes pour les unit\u00E9s pr\u00E9plac\u00E9es activ\u00E9s"},
-    {L"The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. The map view shows these units with the new graphics. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.", L"Le jeu cr\u00E9e les unit\u00E9s pr\u00E9plac\u00E9es avant les modifications .dat, elles gardent donc les anciens graphismes. Avec cette option, Compiler retire de la carte compil\u00E9e chaque unit\u00E9 pr\u00E9plac\u00E9e \u00E0 laquelle les modifications donnent d'autres graphismes, et la carte la cr\u00E9e au d\u00E9but, \u00E0 son emplacement et avec ses valeurs. La carte du projet ne change pas. La vue de la carte affiche ces unit\u00E9s avec les nouveaux graphismes. Une unit\u00E9 plac\u00E9e l\u00E0 o\u00F9 le jeu ne peut pas placer d'unit\u00E9 (sur d'autres unit\u00E9s, ou sur un sol o\u00F9 elle ne peut pas se tenir) est d\u00E9plac\u00E9e pr\u00E8s de son emplacement, ou le jeu ne la cr\u00E9e pas."},
+    {L"The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.", L"Le jeu cr\u00E9e les unit\u00E9s pr\u00E9plac\u00E9es avant les modifications .dat, elles gardent donc les anciens graphismes. Avec cette option, Compiler retire de la carte compil\u00E9e chaque unit\u00E9 pr\u00E9plac\u00E9e \u00E0 laquelle les modifications donnent d'autres graphismes, et la carte la cr\u00E9e au d\u00E9but, \u00E0 son emplacement et avec ses valeurs. La carte du projet ne change pas. Une unit\u00E9 plac\u00E9e l\u00E0 o\u00F9 le jeu ne peut pas placer d'unit\u00E9 (sur d'autres unit\u00E9s, ou sur un sol o\u00F9 elle ne peut pas se tenir) est d\u00E9plac\u00E9e pr\u00E8s de son emplacement, ou le jeu ne la cr\u00E9e pas."},
     {L"StarDraft 2 map", L"Carte StarDraft 2"},
     {L". The old program is ", L". L'ancien programme est "},
     {L"). Type it as a number", L"). Saisissez-le sous forme de nombre"},
@@ -3970,6 +3970,15 @@ constexpr UiText kRows[] = {
     {L"Selected 1 tile at the pathing node of region %d", L"1 tuile s\u00E9lectionn\u00E9e au n\u0153ud de pathfinding de la r\u00E9gion %d"},
     {L"Selected %d tiles at the pathing node of region %d", L"%d tuiles s\u00E9lectionn\u00E9es au n\u0153ud de pathfinding de la r\u00E9gion %d"},
     {L"The pathing node is not there now: the map changed", L"Le n\u0153ud de pathfinding n'est plus l\u00E0 : la carte a chang\u00E9"},
+    {L"&Edited graphics", L"Graphismes &modifi\u00E9s"},
+    {L"Turned on Edited graphics", L"Graphismes modifi\u00E9s activ\u00E9s"},
+    {L"Turned off Edited graphics", L"Graphismes modifi\u00E9s d\u00E9sactiv\u00E9s"},
+    {L"In the game, this unit keeps the old graphics. The Build log gives the reason.", L"Dans le jeu, cette unit\u00E9 garde les anciens graphismes. Le journal de Compiler donne la raison."},
+    {L"In the game, this unit keeps the old graphics. Turn on New graphics for preplaced units on the Project page.", L"Dans le jeu, cette unit\u00E9 garde les anciens graphismes. Activez Nouveaux graphismes pour les unit\u00E9s pr\u00E9plac\u00E9es sur la page du projet."},
+    {L"Not shown on the map", L"Non affich\u00E9 sur la carte"},
+    {L"The map view does not show this value. The game uses it.", L"La vue de la carte n'affiche pas cette valeur. Le jeu l'utilise."},
+    {L"Show the next player's color", L"Afficher la couleur du joueur suivant"},
+    {L"The map's ground under the image: show or hide", L"Le sol de la carte sous l'image : afficher ou masquer"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

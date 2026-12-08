@@ -2004,7 +2004,7 @@ The text with its codes as <XX> ("<<" is a "<")	以 <XX> 显示代码的文本�
 New graphics for preplaced units	预放置单位的新图形
 New graphics for preplaced units off	预放置单位的新图形：关
 New graphics for preplaced units on	预放置单位的新图形：开
-The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. The map view shows these units with the new graphics. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	游戏会在 .dat 编辑之前创建预放置单位，所以它们保留旧图形。启用此选项后，构建会从构建的地图中移除编辑后图形改变的每个预放置单位，地图会在开始时在原位以其数值创建它。项目的地图不会改变。地图视图以新图形显示这些单位。位于游戏无法放置单位之处（其他单位上或无法站立的地面上）的单位会移到附近，或游戏不创建它。
+The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	游戏会在 .dat 编辑之前创建预放置单位，所以它们保留旧图形。启用此选项后，构建会从构建的地图中移除编辑后图形改变的每个预放置单位，地图会在开始时在原位以其数值创建它。项目的地图不会改变。位于游戏无法放置单位之处（其他单位上或无法站立的地面上）的单位会移到附近，或游戏不创建它。
 StarDraft 2 map	StarDraft 2 地图
 . The old program is 	。旧程序是
 ). Type it as a number	）。请以数字输入
@@ -3971,3 +3971,12 @@ Select the &tiles at this pathing node	选择此寻路节点的图块(&T)
 Selected 1 tile at the pathing node of region %d	已选择区域 %d 寻路节点处的 1 个图块
 Selected %d tiles at the pathing node of region %d	已选择 %d 个图块（区域 %d 的寻路节点处）
 The pathing node is not there now: the map changed	寻路节点已不在那里：地图已更改
+&Edited graphics	编辑后的图形(&E)
+Turned on Edited graphics	已打开编辑后的图形
+Turned off Edited graphics	已关闭编辑后的图形
+In the game, this unit keeps the old graphics. The Build log gives the reason.	在游戏中，此单位保留旧图形。构建日志给出原因。
+In the game, this unit keeps the old graphics. Turn on New graphics for preplaced units on the Project page.	在游戏中，此单位保留旧图形。请在项目页面打开“预放置单位的新图形”。
+Not shown on the map	地图上不显示
+The map view does not show this value. The game uses it.	地图视图不显示此值。游戏会使用它。
+Show the next player's color	显示下一个玩家的颜色
+The map's ground under the image: show or hide	图像下方的地图地面：显示或隐藏

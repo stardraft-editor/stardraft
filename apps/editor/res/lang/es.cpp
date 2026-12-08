@@ -2008,7 +2008,7 @@ constexpr UiText kRows[] = {
     {L"New graphics for preplaced units", L"Gr\u00E1ficos nuevos para unidades colocadas"},
     {L"New graphics for preplaced units off", L"Gr\u00E1ficos nuevos para unidades colocadas desactivados"},
     {L"New graphics for preplaced units on", L"Gr\u00E1ficos nuevos para unidades colocadas activados"},
-    {L"The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. The map view shows these units with the new graphics. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.", L"El juego crea las unidades colocadas antes de las ediciones de .dat, as\u00ED que mantienen los gr\u00E1ficos antiguos. Con esta opci\u00F3n, Compilar quita del mapa compilado cada unidad colocada a la que las ediciones dan otros gr\u00E1ficos, y el mapa la crea al inicio, en su lugar y con sus valores. El mapa del proyecto no cambia. La vista del mapa muestra estas unidades con los gr\u00E1ficos nuevos. Una unidad donde el juego no puede poner una unidad (sobre otras unidades o en un terreno donde no puede estar) se mueve cerca de su lugar, o el juego no la crea."},
+    {L"The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.", L"El juego crea las unidades colocadas antes de las ediciones de .dat, as\u00ED que mantienen los gr\u00E1ficos antiguos. Con esta opci\u00F3n, Compilar quita del mapa compilado cada unidad colocada a la que las ediciones dan otros gr\u00E1ficos, y el mapa la crea al inicio, en su lugar y con sus valores. El mapa del proyecto no cambia. Una unidad donde el juego no puede poner una unidad (sobre otras unidades o en un terreno donde no puede estar) se mueve cerca de su lugar, o el juego no la crea."},
     {L"StarDraft 2 map", L"Mapa de StarDraft 2"},
     {L". The old program is ", L". El programa antiguo es "},
     {L"). Type it as a number", L"). Escr\u00EDbalo como un n\u00FAmero"},
@@ -3970,6 +3970,15 @@ constexpr UiText kRows[] = {
     {L"Selected 1 tile at the pathing node of region %d", L"Seleccionada 1 casilla en el nodo de ruta de la regi\u00F3n %d"},
     {L"Selected %d tiles at the pathing node of region %d", L"Seleccionadas %d casillas en el nodo de ruta de la regi\u00F3n %d"},
     {L"The pathing node is not there now: the map changed", L"El nodo de ruta ya no est\u00E1 ah\u00ED: el mapa cambi\u00F3"},
+    {L"&Edited graphics", L"Gr\u00E1ficos &editados"},
+    {L"Turned on Edited graphics", L"Gr\u00E1ficos editados activados"},
+    {L"Turned off Edited graphics", L"Gr\u00E1ficos editados desactivados"},
+    {L"In the game, this unit keeps the old graphics. The Build log gives the reason.", L"En el juego, esta unidad mantiene los gr\u00E1ficos antiguos. El registro de Compilar da el motivo."},
+    {L"In the game, this unit keeps the old graphics. Turn on New graphics for preplaced units on the Project page.", L"En el juego, esta unidad mantiene los gr\u00E1ficos antiguos. Active Gr\u00E1ficos nuevos para unidades colocadas en la p\u00E1gina del proyecto."},
+    {L"Not shown on the map", L"No se muestra en el mapa"},
+    {L"The map view does not show this value. The game uses it.", L"La vista del mapa no muestra este valor. El juego lo usa."},
+    {L"Show the next player's color", L"Mostrar el color del siguiente jugador"},
+    {L"The map's ground under the image: show or hide", L"El suelo del mapa bajo la imagen: mostrar u ocultar"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

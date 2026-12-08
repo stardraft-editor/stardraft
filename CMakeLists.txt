@@ -237,6 +237,7 @@ add_library(stardraft
     src/eud_project.cpp
     src/project_build.cpp
     src/dat_edit.cpp
+    src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp
     src/triggers.cpp
@@ -449,6 +450,10 @@ target_link_libraries(euddraft_tool PRIVATE stardraft)
 add_executable(trigger_test tools/tests/trigger_test.cpp)
 target_link_libraries(trigger_test PRIVATE stardraft)
 target_compile_definitions(trigger_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+# The map view's preview rules of .dat edits (no game data needed).
+add_executable(dat_preview_test tools/tests/dat_preview_test.cpp)
+target_link_libraries(dat_preview_test PRIVATE stardraft)
 
 add_executable(dat_test tools/tests/dat_test.cpp)
 target_link_libraries(dat_test PRIVATE stardraft storm)  # storm: reading the protected maps euddraft writes

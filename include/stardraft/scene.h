@@ -40,6 +40,9 @@ struct SpriteDraw {
     // The draw function's state (the game's modifier data): cloaking and decloaking 0..8, the warp texture's frame,
     // the warp flash 48..63. -1: the look of a still picture (cloaked, the first frame, the flash at its start).
     int level = -1;
+    // The glow the SD art bakes in, when it is not the source's images.dat values (View > Edited graphics: an image
+    // drawn with the game's graphics): 0 none, 1 to 4 the remapping table (UnitSprites::glowLook); -1 the source's.
+    int glowLook = -1;
     // A squash or stretch about (pivotX, pivotY), map pixels (Fun mode's pop: core/fun_mode.inc); 1: none.
     float scaleX = 1, scaleY = 1, pivotX = 0, pivotY = 0;
 };

@@ -237,8 +237,12 @@ void updateStatus(AppState& app) {
         }
         if (!text.empty()) std::wcsncat(buf, (L"   " + text).c_str(), 255 - std::wcslen(buf));
     }
-    // Units mode: two or more units under the mouse (a stack) say how many, and how to see them.
-    if (const size_t n = unitStackCount(app); n > 1) {
+    // Units mode: two or more units under the mouse (a stack) say how many, and how to see them. A unit's "old
+    // graphics" marker (View > Edited graphics, VIEW-73): why it has one.
+    std::wstring mapHoverNote(const AppState& app);  // (core/map_scene.inc)
+    if (const std::wstring note = mapHoverNote(app); !note.empty()) {
+        setStatusPart(app, 1, (std::wstring(buf) + L"   " + tr(note.c_str())).c_str());
+    } else if (const size_t n = unitStackCount(app); n > 1) {
         wchar_t more[128];
         std::swprintf(more, 128, tr(L"%d units here (Alt+click: list)"), int(n));
         setStatusPart(app, 1, (std::wstring(buf) + L"   " + shellKeysText(more)).c_str());

@@ -323,6 +323,8 @@ struct ImagePlayer {
     int sinceAttack = 99;                // ticks since the script attacked (the weapon's cooldown counts from there)
     int target = -1;                     // the target's direction (256ths, 0 up, clockwise); -1: no target
     bool ground = false;                 // the map's terrain under the sprite (once an image of it bends what is under it)
+    bool groundOn = false;               // the Ground button: the map's terrain under every image (DAT-108)
+    int owner = 0;                       // the player whose color the images have (0 to 11; the color button, DAT-108)
 };
 ImagePlayer gImagePlayer;
 const wchar_t* kAnimNames[28] = {L"Init", L"Death", L"Ground attack", L"Air attack", L"Unused 1", L"Ground attack repeat", L"Air attack repeat",
@@ -407,6 +409,12 @@ const Sprite& stageGround(int k) {
 int spriteSimPicture(const SpriteSim& sim, int owner, bool ground, Sprite& out) {
     if (!shellState().ed) return 0;
     UnitSprites& sp = dataSprites();
+    {  // (the SD art: the open map's color rows, so that a player's color is the map's, as in HD and the color button)
+        std::array<uint8_t, 12> rows{};
+        UnitSprites& map = shellState().ed->unitSprites();
+        for (int p = 0; p < 12; ++p) rows[size_t(p)] = uint8_t(map.colorRow(uint8_t(p)));
+        sp.setColorRows(rows);
+    }
     if (widgetsHd()) {
         Sprite hs;
         hs.width = hs.height = 512 * kHdScale, hs.originX = hs.originY = 256 * kHdScale;

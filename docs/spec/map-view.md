@@ -186,6 +186,22 @@ translates events and shows windows.
 - VIEW-71: Immersive mode finds edits by comparing the map with the copy of the last frame. A map that is read anew (open,
   undo, redo) or another tab only takes a new copy and makes no feedback. Tests play no sound.
 
+### Edited graphics (an EUD project's .dat edits)
+
+- VIEW-72: In an EUD project, View > Edited graphics shows the units with the project's units.dat, flingy.dat,
+  sprites.dat and images.dat edits: image, subunit, facing (Unit Direction), draw function, remapping, iscript (first
+  frame, overlays, idle) and selection circle. The item shows only in a project. The default value is on when the edits
+  change one of these values, else off. The user's choice is kept for each project in the user's settings, not in the
+  project file. It is separate from the Build option New graphics for preplaced units.
+- VIEW-73: A unit that the game makes before the edits run, and that the remake code does not make (the Build option is
+  off, or a case of PRJ-51), keeps the game's graphics on the map while Edited graphics is on: image, draw function,
+  script, facing and selection circle. When the edits change the look of its type, it has an "old graphics" marker at
+  the top right of its box, at a zoom of 50% or more. The status bar says why while the mouse is on the marker.
+- VIEW-74: Map sprites (THG2) and the doodads' sprites always show the game's graphics.
+- VIEW-75: Edited graphics changes no placement rule, size check or snap. Placement uses the game's units.dat.
+- VIEW-76: An edit of a value that does not change graphics (hit points) does not reload images or restart
+  animations. The key is the values of the VIEW-72 fields only.
+
 ## Invariants
 
 - Every edit of the map is one undo step, or part of one stroke. Undo and redo never run in a stroke.
@@ -205,6 +221,7 @@ translates events and shows windows.
 - The undo history is limited to 300 steps on each side in the list, because a name compares two map versions.
 - Resize keeps the preview map for OK because the terrain core picks some tiles at random; a second run could differ.
 - Immersive mode is hidden and off by default: it is for fun, not for work.
+- Edited graphics shows the edits, not the first frame of the game: the "old graphics" marker is the cost (TRD-47).
 
 ## Non-goals
 
@@ -224,6 +241,8 @@ translates events and shows windows.
 - Pages: `core/views_map_props.inc`, `views_players.inc`, `views_map_strings.inc`, `views_resize.inc`,
   `map_resize_mode.inc`, `views_map_pages.inc`, `src/strings.cpp`.
 - Recolor and Immersive mode: `core/views_recolor.inc`, `core/fun_mode.inc`.
+- Edited graphics: `core/map_scene.inc` (syncMapUnitGraphics, spritesFor, the marker), `include/stardraft/dat_preview.h`,
+  `src/dat_preview.cpp` (the fields and the graphics key), `src/sprites.cpp` (applyEdits, applyUnitEdits).
 
 Other files of this area:
 
@@ -251,6 +270,10 @@ Other files of this area:
 ## Tests
 
 - `tools/tests/editor_test.cpp` (undo, resize, start locations, strings), `strings_test.cpp`, `new_map_test.cpp`.
+- `tools/tests/dat_preview_test.cpp` (VIEW-72, VIEW-76: the fields and the graphics key), `dat_test.cpp` (the selection
+  circle and Unit Direction from the edits). Snapshot cases `map-edited-graphics-on`, `map-edited-graphics-off`,
+  `map-edited-graphics-remake` (`--check editedgraphics`: the marker, the kept unit's graphics, no reload after a hit
+  point edit).
 - Snapshot cases (`tools/sdl_snapshots.py`): `map-wheel-zoom`, `map-wheel-smooth`, `map-trackpad-pan`,
   `map-trackpad-ctrl-zoom`, `map-pinch`, `map-brush-pinch`, `map-smartzoom`, `map-midpan`, `map-key-esc`,
   `map-key-arrows`, `map-key-undo`, `map-undo-midstroke`, `map-undo-saved`, `map-undo-selection`, `map-undo-history`,

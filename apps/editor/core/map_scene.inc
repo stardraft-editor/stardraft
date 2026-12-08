@@ -126,15 +126,19 @@ uint8_t drawOwner(int owner) {
     return uint8_t(std::min(owner, 11));
 }
 
-// One image plus the overlays its iscript puts underneath it (shadows).
-void addImage(render::Scene& s, const render::SpriteDraw& in) {
+// One image plus the overlays its iscript puts underneath it (shadows). `from`: the graphics that give its draw
+// function and script (spritesFor: a unit that keeps the game's graphics); nullptr: the editor's.
+void addImage(render::Scene& s, const render::SpriteDraw& in, UnitSprites* from = nullptr) {
     AppState& app = shellState();
-    UnitSprites& sp = app.ed->unitSprites();
+    UnitSprites& sp = from ? *from : app.ed->unitSprites();
     // The image's own draw function (images.dat, also as the project's .dat edits set it): the renderer draws it as the
     // game does (a shadow, a glow, a cloak that bends what is under it, a hallucination...).
     render::SpriteDraw d = in;
     const int df = sp.drawFunction(d.image);
     d.drawFunction = df;
+    // (the game's graphics, drawn by a renderer whose source has the edits: the game's glow, VIEW-73 and VIEW-74)
+    auto glowOf = [&sp, &app](int image) { return &sp != &app.ed->unitSprites() ? sp.glowLook(image) : -1; };
+    d.glowLook = glowOf(d.image);
     if (df == 10) d.shadow = true, d.air = false;
     else if (df == 9) d.glow = true;
     s.sprites.push_back(d);
@@ -159,6 +163,7 @@ void addImage(render::Scene& s, const render::SpriteDraw& in) {
         ov.shadow = false;
         ov.drawFunction = sp.drawFunction(o.image);
         ov.glow = ov.drawFunction == 9;
+        ov.glowLook = glowOf(o.image);
         s.sprites.push_back(ov);
     }
     for (const ImageScript::Overlay& o : sp.script(d.image).under) {
@@ -169,21 +174,48 @@ void addImage(render::Scene& s, const render::SpriteDraw& in) {
         sh.shadow = sp.isShadow(o.image);
         sh.drawFunction = sp.drawFunction(o.image);
         sh.glow = sh.drawFunction == 9;
+        sh.glowLook = glowOf(o.image);
         sh.air = false;
         sh.tintRed = false;
         s.sprites.push_back(sh);
     }
 }
 
-// New graphics for preplaced units (R8): while the option is on, the map shows the units with the edited graphics,
-// but a unit that stays in the map that euddraft gets (the units that Build's plan does not make: remakeMakesUnit)
-// keeps the game's graphics. Per unit type, the game's image and subunit image; empty while the option is off
-// (syncMapUnitGraphics).
-std::vector<int> gGameUnitImage, gGameSubunitImage;
+// View > Edited graphics (VIEW-72 to VIEW-76): while it shows, the editor's UnitSprites has the project's graphics
+// edits, and gGameSprites is a copy with the game's graphics (syncMapUnitGraphics; nullptr while the view shows the
+// game's graphics). The game makes the preplaced units and the map sprites before the .dat edits run: a unit that
+// the remake code does not make (New graphics for preplaced units off, or a case of PRJ-51) and every map sprite keep
+// the game's graphics in the game, so the map draws them with gGameSprites: image, draw function, script, facing and
+// selection circle. gChangedLook: the unit types that the edits give another look (such a kept unit gets the "old
+// graphics" marker, VIEW-73).
+UnitSprites* gGameSprites = nullptr;
+std::vector<bool> gChangedLook;
 bool remakeMakesUnit(const Unit& u);  // core/project_build.inc
-bool keepsGameGraphics(const Unit& u) { return u.type < gGameUnitImage.size() && !remakeMakesUnit(u); }
-int mapUnitImage(UnitSprites& sp, const Unit& u) { return keepsGameGraphics(u) ? gGameUnitImage[u.type] : sp.imageFor(u.type); }
-int mapSubunitImage(UnitSprites& sp, const Unit& u) { return keepsGameGraphics(u) ? gGameSubunitImage[u.type] : sp.subunitImage(u.type); }
+bool keepsGameGraphics(const Unit& u) {
+    if (!gGameSprites) return false;
+    const EudProject* pr = activeProject();
+    return !(pr && pr->remakeUnits() && remakeMakesUnit(u));
+}
+UnitSprites& spritesFor(const Unit& u) { return keepsGameGraphics(u) ? *gGameSprites : shellState().ed->unitSprites(); }
+UnitSprites& mapSpriteSprites() { return gGameSprites ? *gGameSprites : shellState().ed->unitSprites(); }
+bool showsOldGraphics(const Unit& u) { return u.type < gChangedLook.size() && gChangedLook[u.type] && keepsGameGraphics(u); }
+// A unit's "old graphics" marker of the last scene (buildScene): the top right corner of its box, map pixels, and the
+// unit's index in the map.
+struct OldGraphicsMark {
+    float x = 0, y = 0;
+    int unit = -1;
+};
+std::vector<OldGraphicsMark> gOldGraphicsMarks;
+// Below this zoom the units are smaller than the marker: no markers (a map of many kept units stays readable).
+constexpr float kOldGraphicsMarkZoom = 0.5f;
+// The marker's box on the screen, in the map view `view`: centered on the corner, the same size at each zoom.
+draw::Rect oldGraphicsMarkRect(const OldGraphicsMark& m, draw::Rect view) {
+    const AppState& app = shellState();
+    const int size = scale(16);
+    const int x = view.left + int(std::lround((m.x - app.camX) * app.zoom)), y = view.top + int(std::lround((m.y - app.camY) * app.zoom));
+    return {x - size / 2, y - size / 2, x - size / 2 + size, y - size / 2 + size};
+}
+int mapUnitImage(const Unit& u) { return spritesFor(u).imageFor(u.type); }
 
 // --- Unit animation ----------------------------------------------------------------------------------
 
@@ -211,11 +243,11 @@ uint64_t unitAnimKey(const Unit& u) { return uint64_t(keepsGameGraphics(u)) << 6
 
 UnitAnim& unitAnim(const Unit& u) {
     AppState& app = shellState();
-    UnitSprites& sp = app.ed->unitSprites();
+    UnitSprites& sp = spritesFor(u);
     auto [it, fresh] = gAnims.try_emplace(unitAnimKey(u));
     if (fresh) {
         const bool building = u.type < app.ed->unitTypes().size() && app.ed->unitTypes()[u.type].is(UnitFlag::Building);
-        const int image = mapUnitImage(sp, u), sub = mapSubunitImage(sp, u), era = app.ed->tileset().era;
+        const int image = sp.imageFor(u.type), sub = sp.subunitImage(u.type), era = app.ed->tileset().era;
         const int dir = sp.facingDirection(u.type, app.randomFacing ? int((u.serial * 2654435761u) >> 27) : -1);
         // A unit as the map shows it: already there, its Init played ahead until it rests (a long wait or its order's
         // turn, at most 64 ticks: the Archon's merge makes its energy), then, but for a building, WalkingToIdle (12):
@@ -240,7 +272,7 @@ UnitAnim& unitAnim(const Unit& u) {
 // in the same ticks as the units' animations. Its key: bit 62, then its place and id (a moved sprite starts again).
 UnitAnim& mapSpriteAnim(const MapSprite& m) {
     AppState& app = shellState();
-    UnitSprites& sp = app.ed->unitSprites();
+    UnitSprites& sp = mapSpriteSprites();  // (the game's: VIEW-74)
     const uint64_t key = uint64_t(1) << 62 | uint64_t(m.x) << 40 | uint64_t(m.y) << 24 | uint64_t(m.flags & SpriteFlag::DrawAsSprite ? 1 : 0) << 20 | m.id;
     auto [it, fresh] = gAnims.try_emplace(key);
     if (fresh) {
@@ -274,8 +306,10 @@ bool advanceAnims() {
     return changed;
 }
 
-// A running sprite's images (SpriteSim::draws, back to front) at `base`'s place, ordered with it.
-void addSimSprites(render::Scene& s, const SpriteSim& sim, const render::SpriteDraw& base) {
+// A running sprite's images (SpriteSim::draws, back to front) at `base`'s place, ordered with it. `from`: the graphics
+// the sprite runs with, when they are not the editor's (the game's: their glow, VIEW-73).
+void addSimSprites(render::Scene& s, const SpriteSim& sim, const render::SpriteDraw& base, UnitSprites* from = nullptr) {
+    const bool game = from && from != &shellState().ed->unitSprites();
     const std::vector<SpriteSim::Draw> draws = sim.draws();
     for (size_t i = 0; i < draws.size(); ++i) {
         const SpriteSim::Draw& dd = draws[i];
@@ -286,6 +320,7 @@ void addSimSprites(render::Scene& s, const SpriteSim& sim, const render::SpriteD
         d.depthBias = base.depthBias + 0.00002f * float(i);  // (later ones on top)
         d.drawFunction = dd.drawFunction, d.level = dd.level;
         d.shadow = dd.drawFunction == 10, d.glow = dd.drawFunction == 9;
+        d.glowLook = game ? from->glowLook(dd.image) : -1;
         if (d.shadow) d.air = false, d.tintRed = false;
         s.sprites.push_back(d);
     }
@@ -303,11 +338,11 @@ void advanceAnimsFor(int ms) {
 void addUnitSprites(render::Scene& s, const Unit& u, float dx, float dy, float alpha, bool red = false, bool animate = false) {
     AppState& app = shellState();
     Editor& ed = *app.ed;
-    UnitSprites& sp = ed.unitSprites();
+    UnitSprites& sp = spritesFor(u);  // (the game's graphics for a unit that keeps them: VIEW-73)
     if (u.type >= ed.unitTypes().size()) return;
     const UnitType& t = ed.unitTypes()[u.type];
     render::SpriteDraw d;
-    d.image = mapUnitImage(sp, u);
+    d.image = sp.imageFor(u.type);
     // Options > Units > Random facing: a unit whose units.dat facing is random faces its own way (from its serial, so it
     // keeps it), as preplaced units do in the game.
     const int facing = app.randomFacing ? int((u.serial * 2654435761u) >> 27) : -1;
@@ -333,9 +368,9 @@ void addUnitSprites(render::Scene& s, const Unit& u, float dx, float dy, float a
         d.frame = anim->main.mainFrame();
         sp.facingIndex(d.image, anim->main.direction(), d.flip);
         if (!sp.turns(d.image)) d.flip = false;
-        addSimSprites(s, anim->main, d);
+        addSimSprites(s, anim->main, d, &sp);
     } else {
-        addImage(s, d);
+        addImage(s, d, &sp);
     }
     // A Terran add-on linked to its building: its connector (the image after the add-on's, as the game's data has
     // them: Comsat Station 271, Comsat Station Connector 272), drawn with it (GitHub #129).
@@ -346,9 +381,9 @@ void addUnitSprites(render::Scene& s, const Unit& u, float dx, float dy, float a
         c.flip = false;
         c.hasSortY = true, c.sortY = d.y;
         c.depthBias = d.depthBias - 0.0001f;  // under the add-on
-        addImage(s, c);
+        addImage(s, c, &sp);
     }
-    int sub = mapSubunitImage(sp, u);
+    int sub = sp.subunitImage(u.type);
     if (sub >= 0) {
         render::SpriteDraw st = d;
         st.image = sub;
@@ -359,8 +394,8 @@ void addUnitSprites(render::Scene& s, const Unit& u, float dx, float dy, float a
         auto [tx, ty] = sp.specialOffset(d.image, d.frame);
         st.x = d.x + (d.flip ? -tx : tx), st.y = d.y + ty;
         st.hasSortY = true, st.sortY = d.y;
-        if (anim && anim->sub.running()) addSimSprites(s, anim->sub, st);
-        else addImage(s, st);
+        if (anim && anim->sub.running()) addSimSprites(s, anim->sub, st, &sp);
+        else addImage(s, st, &sp);
     }
 }
 
@@ -701,11 +736,13 @@ render::Scene buildScene() {
     syncMapUnitGraphics();  // before the animations: they hold the images of the unit types
     render::Scene s;
     ghostTiles.clear();
+    gOldGraphicsMarks.clear();
+
     if (gAnimsFor != app.ed.get()) gAnims.clear(), gAnimsFor = app.ed.get();
     ++gSceneNo;
     s.camera = {app.camX, app.camY, app.zoom};
     Editor& ed = *app.ed;
-    UnitSprites& sp = ed.unitSprites();
+    UnitSprites& sp = mapSpriteSprites();  // (the map sprites and the doodads' overlays: the game's, VIEW-74)
     float wx, wy;
     toWorld(app.mouseX, app.mouseY, wx, wy);
     float moveDX = 0, moveDY = 0;
@@ -781,11 +818,11 @@ render::Scene buildScene() {
         if (app.animateSprites && d.image >= 0) {  // (View > Animate sprites: its script's frames)
             UnitAnim& a = mapSpriteAnim(m);
             if (a.main.running()) {
-                addSimSprites(s, a.main, d);
+                addSimSprites(s, a.main, d, &sp);
                 continue;
             }
         }
-        addImage(s, d);
+        addImage(s, d, &sp);
     }
     // Units (selected ones follow the cursor while being dragged).
     const auto& units = ed.units();
@@ -821,6 +858,10 @@ render::Scene buildScene() {
         }
         const size_t first = s.sprites.size();
         addUnitSprites(s, units[i], 0, 0, mapLayersUnitAlpha(ed, i), false, true);  // (a see-through layer's: core/map_layers.inc)
+        if (showsOldGraphics(units[i])) {  // (VIEW-73: the marker at the top right of its box)
+            const Rect b = ed.unitBox(units[i]);
+            gOldGraphicsMarks.push_back({float(b.right), float(b.top), int(i)});
+        }
         if (app.funMode) funScaleUnit(s, units[i], first);  // (Immersive mode: a placed unit's pop)
     }
     std::erase_if(gAnims, [](const auto& kv) { return kv.second.seen != gSceneNo; });
@@ -885,7 +926,7 @@ render::Scene buildScene() {
     for (int i : ed.selection()) {
         if (!inView(units[i].x + moveDX, units[i].y + moveDY)) continue;
         int img, off;
-        if (sp.selectionCircle(units[i].type, img, off)) {
+        if (spritesFor(units[i]).selectionCircle(units[i].type, img, off)) {  // (the edited circle, or the game's: VIEW-72)
             // Where the unit is drawn: while dragging, its moved position snapped like the unit itself
             // (buildings to tile edges).
             Unit at = units[i];
@@ -1061,10 +1102,11 @@ render::Scene buildScene() {
         // A sprite's picture where it would go: the picked one at the mouse, the copy being pasted, a dragged selection.
         auto ghost = [&](uint16_t id, bool asUnit, float x, float y, uint8_t owner) {  // (asUnit: a unit's sprite)
             render::SpriteDraw d;
-            d.image = ed.unitSprites().mapSpriteImage(id, asUnit, ed.era(), d.frame, d.flip);
+            d.image = sp.mapSpriteImage(id, asUnit, ed.era(), d.frame, d.flip);
             if (d.image < 0) return;
             d.x = x, d.y = y, d.owner = drawOwner(owner), d.alpha = 0.6f, d.air = true;
-            addImage(s, d);
+            addImage(s, d, &sp);
+
         };
         if (app.palette >= 0 && !app.pastingItems && !objectSprayOn() && !objectFillOn() && !objectEraseOn()) {
             ghost(spriteValueId(app.palette), isUnitSpriteValue(app.palette), cx, cy, uint8_t(app.playerOwner));
@@ -1634,45 +1676,159 @@ void rangesScene(render::Scene& s, float dx, float dy) {
 
 
 // New graphics for preplaced units (Project page, R8): the game makes the preplaced units before the .dat edits run,
-// so they keep the game's graphics. With the option on, Build adds code that makes them again, and the map shows them
-// with the edited graphics.
+// so they keep the game's graphics. With the option on, Build adds code that makes them again (PRJ-47).
 void applyProjectGraphics(UnitSprites& sp);  // the project's graphics edits on `sp` (core/project_build.inc)
 
-// The map view's unit graphics: the edited ones while the option is on, else the game's.
+// --- View > Edited graphics (VIEW-72 to VIEW-76) ---------------------------------------------------------------------
+// In an EUD project, the map shows the units with the project's units.dat, flingy.dat, sprites.dat and images.dat
+// edits. The user's choice is kept for each project in the settings (EditedGraphics/<the project folder's key>, not in
+// the project file); with no choice, it is on when the edits change graphics (datGraphicsEdited).
+
+std::map<std::wstring, int> gEditedGraphicsChoice;  // project key -> 0 off, 1 on (tests and snapshots: only here)
+std::wstring editedGraphicsKey(const EudProject& pr) {
+    std::wstring path = pr.folder().lexically_normal().generic_wstring();
+    std::transform(path.begin(), path.end(), path.begin(), ::towlower);
+    uint64_t h = 1469598103934665603ull;
+    for (wchar_t ch : path) h = (h ^ uint64_t(ch)) * 1099511628211ull;
+    wchar_t buf[24];
+    std::swprintf(buf, 24, L"%016llx", static_cast<unsigned long long>(h));
+    return buf;
+}
+// The user's choice for the project: 0, 1, or -1 (none).
+int editedGraphicsChoice(const EudProject& pr) {
+    const std::wstring k = editedGraphicsKey(pr);
+    if (auto it = gEditedGraphicsChoice.find(k); it != gEditedGraphicsChoice.end()) return it->second;
+    int64_t n = -1;
+    if (gSelfTest || gSettingsOff || !prefs::number(L"EditedGraphics/" + k, n)) n = -1;
+    return gEditedGraphicsChoice[k] = n < 0 ? -1 : n ? 1 : 0;
+}
+// The four graphics tables of the open project (dataLoadForProject first).
+struct GraphicsTables {
+    const DatTable *units, *flingy, *sprites, *images;
+};
+GraphicsTables graphicsTables() {
+    return {datTable(datTabOf("units")), datTable(datTabOf("flingy")), datTable(datTabOf("sprites")), datTable(datTabOf("images"))};
+}
+// The project's graphics key (datGraphicsKey) and whether its edits change graphics, made again only after a change.
+struct ProjectGraphics {
+    uint64_t key = 0;
+    bool edited = false;
+};
+const ProjectGraphics& projectGraphics() {
+    static ProjectGraphics g;
+    static const EudProject* forProject = nullptr;
+    static int forEdits = -1;
+    const EudProject* pr = activeProject();
+    if (pr) dataLoadForProject();
+    if (forProject != pr || forEdits != dataState().edits) {
+        forProject = pr, forEdits = dataState().edits;
+        const GraphicsTables t = graphicsTables();
+        g.key = pr ? datGraphicsKey(t.units, t.flingy, t.sprites, t.images) : 0;
+        g.edited = pr && datGraphicsEdited(t.units, t.flingy, t.sprites, t.images);
+    }
+    return g;
+}
+// Whether the map shows the edited graphics now: in a project, the user's choice, else the default.
+bool editedGraphicsOn() {
+    const EudProject* pr = activeProject();
+    if (!pr) return false;
+    const int c = editedGraphicsChoice(*pr);
+    return c >= 0 ? c != 0 : projectGraphics().edited;
+}
+// View > Edited graphics: the other state, kept as the user's choice for this project.
+void editedGraphicsToggle() {
+    const EudProject* pr = activeProject();
+    if (!pr) return;
+    const bool on = !editedGraphicsOn();
+    const std::wstring k = editedGraphicsKey(*pr);
+    gEditedGraphicsChoice[k] = on ? 1 : 0;
+    if (!gSelfTest && !gSettingsOff) prefs::setNumber(L"EditedGraphics/" + k, on ? 1 : 0);
+    setMessage(on ? L"Turned on Edited graphics" : L"Turned off Edited graphics");
+    shellMenusChanged();
+    shellState().dirty = true;
+}
+
+// The map view's unit graphics: the edited ones while Edited graphics shows, else the game's. A change that is not a
+// graphics value (hit points) keeps the key, so nothing is loaded again (VIEW-76).
+int gGraphicsReloads = 0;  // how many times the map's graphics were made again (--check editedgraphics)
+std::unique_ptr<UnitSprites> gGameSpritesOwn;  // (the game's graphics: gGameSprites while Edited graphics shows)
+const GameData* gGameSpritesData = nullptr;
+bool gGameSpritesSynced = false;  // (false: the next syncMapUnitGraphics makes all again)
 void syncMapUnitGraphics() {
     AppState& app = shellState();
     static const Editor* edFor = nullptr;
-    static long long key = -1;
+    static uint64_t key = 0;
     static std::set<const Editor*> edited;  // editors that show edited graphics (or did)
+    static const bool released = (mapCacheReleases().push_back(+[] {
+        gGameSprites = nullptr, gGameSpritesOwn.reset(), gGameSpritesData = nullptr, gGameSpritesSynced = false;
+        gChangedLook.clear(), gAnims.clear();
+    }), true);
+    (void)released;
     if (!app.ed) return;
     const EudProject* pr = activeProject();
-    const bool on = pr && pr->remakeUnits();
-    if (on) dataLoadForProject();
-    const long long now = on ? (long long)(uintptr_t(pr) & 0xFFFFFF) << 32 | unsigned(dataState().edits) : -2;
-    if (edFor == app.ed.get() && key == now) return;
-    edFor = app.ed.get(), key = now;
+    const bool on = editedGraphicsOn();
+    // (the key: the project and its graphics values; 0 while off)
+    const uint64_t now = on ? (projectGraphics().key ^ uint64_t(uintptr_t(pr)) * 0x9E3779B97F4A7C15ull) | 1 : 0;
+    if (gGameSpritesSynced && edFor == app.ed.get() && key == now) return;
+    gGameSpritesSynced = true, edFor = app.ed.get(), key = now;
     UnitSprites& sp = app.ed->unitSprites();
-    gGameUnitImage.clear(), gGameSubunitImage.clear();
+    const GameData& data = app.ed->gameData();
     if (on) {
-        static std::unique_ptr<UnitSprites> game;
-        static const bool released = (mapCacheReleases().push_back(+[] { game.reset(); }), true);
-        (void)released;
         std::string err;
-        if (!game && !(game = std::make_unique<UnitSprites>())->load(app.data, err)) game.reset();
-        for (uint16_t t = 0; game && t < app.ed->unitTypes().size(); ++t)
-            gGameUnitImage.push_back(game->imageFor(t)), gGameSubunitImage.push_back(game->subunitImage(t));
+        if (!gGameSpritesOwn || gGameSpritesData != &data) {
+            gGameSpritesOwn = std::make_unique<UnitSprites>(), gGameSpritesData = &data;
+            if (!gGameSpritesOwn->load(data, err)) gGameSpritesOwn.reset();
+        }
+        gGameSprites = gGameSpritesOwn.get();
         applyProjectGraphics(sp);
+        gChangedLook.assign(app.ed->unitTypes().size(), false);
+        if (gGameSprites)
+            for (uint16_t t : UnitSprites::changedUnitGraphics(*gGameSprites, sp))
+                if (t < gChangedLook.size()) gChangedLook[t] = true;
         edited.insert(edFor);
-    } else if (edited.erase(edFor)) {
-        std::string err;
-        sp.load(app.data, err);
     } else {
-        return;
+        gGameSprites = nullptr, gChangedLook.clear();
+        if (edited.erase(edFor)) {
+            std::string err;
+            sp.load(data, err);
+        } else {
+            gAnims.clear();  // (the kept units' animations held the game's graphics)
+            return;
+        }
     }
     gAnims.clear();  // the animations of the old images
     shellRendererReloadImages();  // their glows (draw function, remapping)
     ++gUnitGraphics;  // the Units palette's pictures
+    ++gGraphicsReloads;
 }
+
+// The "old graphics" markers of the last scene (VIEW-73): the top right corner of each kept unit's box, map pixels.
+// mapOldGraphicsPaint draws them in the same screen size at each zoom; the status bar says why on the hover.
+void mapOldGraphicsPaint(draw::Canvas& c, draw::Rect view) {
+    if (gOldGraphicsMarks.empty() || shellState().zoom < kOldGraphicsMarkZoom) return;
+    const draw::Rect clip = gameViewClip(view);
+    c.pushClip(clip);
+    for (const OldGraphicsMark& m : gOldGraphicsMarks) {
+        const draw::Rect r = oldGraphicsMarkRect(m, view);
+        if (r.right <= clip.left || r.left >= clip.right || r.bottom <= clip.top || r.top >= clip.bottom) continue;
+        c.roundBox(r, draw::rgb(32, 28, 20), draw::rgb(232, 176, 64), float(scale(3)));
+        const int in = scale(2);
+        c.icon({r.left + in, r.top + in, r.right - in, r.bottom - in}, int(UiIcon::Undo), draw::rgb(240, 190, 80), r.right - r.left - 2 * in);
+    }
+    c.popClip();
+}
+// The status bar's text for the marker under the mouse (the map view's mouse place); empty: no marker there.
+std::wstring mapHoverNote(const AppState& app) {
+    if (!app.mouseIn || app.zoom < kOldGraphicsMarkZoom) return L"";
+    for (const OldGraphicsMark& m : gOldGraphicsMarks)
+        if (oldGraphicsMarkRect(m, {0, 0, 0, 0}).contains({app.mouseX, app.mouseY})) {
+            const EudProject* pr = activeProject();
+            return pr && pr->remakeUnits() ? L"In the game, this unit keeps the old graphics. The Build log gives the reason."
+                                           : L"In the game, this unit keeps the old graphics. Turn on New graphics for preplaced units on the Project page.";
+        }
+    return L"";
+}
+
 
 
 // The preview: the picked tile in the brush's footprint at the mouse, with its outline; a paste: the copied tiles.
@@ -1777,4 +1933,81 @@ void tilesScene(render::Scene& s, float wx, float wy) {
     ghostTiles = std::move(cells);
     x0 = std::max(x0, 0), y0 = std::max(y0, 0), x1 = std::min(x1, ed.width() - 1), y1 = std::min(y1, ed.height() - 1);
     if (x0 <= x1) outline(s, Rect{x0 * 32, y0 * 32, (x1 + 1) * 32, (y1 + 1) * 32}, 0x40FF40FFu, 1.5f);
+}
+
+// --check editedgraphics[:off|:remake] (a snapshot of a new project, --newproject): View > Edited graphics end to end
+// (VIEW-72 to VIEW-76). The Marine gets the Firebat's graphics (units.dat Graphics) and a selection circle of its own,
+// saved in the project; two Marines go in the middle of the view. Edited graphics: on by default (the edits change
+// graphics); each Marine keeps the game's image (the Build option is off: VIEW-73) and has the marker, whose hover text
+// the status bar gets; a hit point edit loads no graphics again (VIEW-76). ":off": View > Edited graphics turns it off
+// (no marker, the game's graphics). ":remake": the Build option on, so the remake code makes the Marines: the edited
+// image, no marker. The snapshot shows the map after it. Each line ends in (yes) or (WRONG).
+bool editedGraphicsCheck(const std::string& what, std::string& out) {
+    if (what != "editedgraphics" && what != "editedgraphics:off" && what != "editedgraphics:remake") return false;
+    AppState& app = shellState();
+    auto line = [&out](const std::string& text, bool ok) { out += "editedgraphics: " + text + (ok ? " (yes)\n" : " (WRONG)\n"); };
+    EudProject* pr = activeProject();
+    if (!pr || !app.ed || !app.ed->isOpen()) return line("no project with a map open", false), true;
+    dataLoadForProject();
+    DatTable* units = datTable(datTabOf("units"));
+    DatTable* flingy = datTable(datTabOf("flingy"));
+    if (!units || !flingy) return line("the project's tables do not load", false), true;
+    line("the default value with no edits: off", !editedGraphicsOn());
+    std::string err;
+    const DatField* graphics = units->field("Graphics");
+    units->set(*graphics, 0, units->value(*graphics, 32));  // (the Firebat's)
+    const bool saved = units->saveEdits(pr->datFile("units"), err);
+    ++dataState().edits;
+    line("the edits are saved in the project " + err, saved);
+    if (what == "editedgraphics:remake") pr->setRemakeUnits(true);
+    Editor& ed = *app.ed;
+    int vw = 0, vh = 0;
+    viewSize(vw, vh);
+    // (the middle of the map, far from its edges, where the remake code makes them; the view at 200% on them)
+    const int cx = ed.width() * 16, cy = ed.height() * 16;
+    app.zoom = 2, app.camX = cx - std::max(vw, 640) / 2.0f / app.zoom, app.camY = cy - std::max(vh, 480) / 2.0f / app.zoom;
+    const size_t before = ed.units().size();
+    ed.placeUnit(0, 0, cx - 24, cy, true), ed.placeUnit(0, 0, cx + 24, cy, true);
+    line("two Marines are placed", ed.units().size() == before + 2);
+    render::Scene s = buildScene();
+    line("Edited graphics: on by default (the edits change graphics)", editedGraphicsOn());
+    const int reloads = gGraphicsReloads;
+    if (what == "editedgraphics:off") {
+        editedGraphicsToggle();
+        s = buildScene();
+        line("View > Edited graphics: off", !editedGraphicsOn() && !gGameSprites);
+    }
+    const UnitSprites& sp = ed.unitSprites();
+    const bool on = editedGraphicsOn(), remake = what == "editedgraphics:remake";
+    if (on) line("the editor's graphics have the edit (the Marine's image is the Firebat's)", sp.imageFor(0) == sp.imageFor(32));
+    else line("the editor's graphics are the game's", sp.imageFor(0) != sp.imageFor(32));
+    int marked = 0, keptGame = 0;
+    for (size_t i = before; i < ed.units().size(); ++i) {
+        const Unit& u = ed.units()[i];
+        marked += showsOldGraphics(u);
+        keptGame += spritesFor(u).imageFor(0) != sp.imageFor(32);  // (not the Firebat's image: the game's Marine)
+    }
+    const int want = on && !remake ? 2 : 0;
+    line("the markers: " + std::to_string(gOldGraphicsMarks.size()) + ", want " + std::to_string(want), marked == want && int(gOldGraphicsMarks.size()) == want);
+    line("the Marines with the game's image: " + std::to_string(keptGame), keptGame == (on && remake ? 0 : 2));
+    if (on && !remake && !gOldGraphicsMarks.empty()) {  // the hover text in the status bar
+        const draw::Rect r = oldGraphicsMarkRect(gOldGraphicsMarks.front(), {0, 0, 0, 0});
+        const int mx = app.mouseX, my = app.mouseY;
+        const bool in = app.mouseIn;
+        app.mouseX = (r.left + r.right) / 2, app.mouseY = (r.top + r.bottom) / 2, app.mouseIn = true;
+        const std::wstring note = mapHoverNote(app);
+        app.mouseX = mx, app.mouseY = my, app.mouseIn = in;
+        line("the marker's hover text: " + narrow(note), note.find(L"old graphics") != std::wstring::npos);
+    }
+    // VIEW-76: a hit point edit does not load the graphics again.
+    const DatField* hp = units->field("Hit Points");
+    units->set(*hp, 0, units->value(*hp, 0) + 256);
+    ++dataState().edits;
+    s = buildScene();
+    line("a hit point edit loads no graphics again (" + std::to_string(gGraphicsReloads - reloads) + " loads)",
+         gGraphicsReloads == reloads + (what == "editedgraphics:off" ? 1 : 0));
+    units->reset(*hp, 0);
+    ++dataState().edits;
+    app.dirty = true;
+    return true;
 }

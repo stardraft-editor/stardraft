@@ -199,8 +199,8 @@ inline render::Scene mapImageScene(const MapImageOptions& o, float x, float y, f
     s.camera = {x, y, zoom};
     if (!app.ed || !app.ed->isOpen()) return s;
     Editor& ed = *app.ed;
-    UnitSprites& sp = ed.unitSprites();
     syncMapUnitGraphics();
+    UnitSprites& sp = mapSpriteSprites();  // (the map sprites: the game's, VIEW-74)
     const float x1 = std::min(ed.width() * 32.0f, x + w / zoom), y1 = std::min(ed.height() * 32.0f, y + h / zoom);
     if (o.grid) {  // (the grid of View > Grid size)
         const float t = 1 / zoom, gw = float(gDock.gridW), gh = float(gDock.gridH);
@@ -226,7 +226,7 @@ inline render::Scene mapImageScene(const MapImageOptions& o, float x, float y, f
             const UnitType& ut = ed.unitTypes()[m.id];
             d.air = ut.is(UnitFlag::Flyer) && !ut.is(UnitFlag::Building);
         }
-        addImage(s, d);
+        addImage(s, d, &sp);
     }
     for (const Unit& u : ed.units())
         if (mapImageHasUnit(o, u)) addUnitSprites(s, u, 0, 0, 1, false, false);

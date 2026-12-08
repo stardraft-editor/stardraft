@@ -2008,7 +2008,7 @@ constexpr UiText kRows[] = {
     {L"New graphics for preplaced units", L"Neue Grafiken f\u00FCr vorplatzierte Einheiten"},
     {L"New graphics for preplaced units off", L"Neue Grafiken f\u00FCr vorplatzierte Einheiten aus"},
     {L"New graphics for preplaced units on", L"Neue Grafiken f\u00FCr vorplatzierte Einheiten ein"},
-    {L"The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. The map view shows these units with the new graphics. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.", L"Das Spiel erstellt die vorplatzierten Einheiten vor den .dat-\u00C4nderungen, deshalb behalten sie die alten Grafiken. Mit dieser Option nimmt \u201EErstellen\u201C jede vorplatzierte Einheit, der die \u00C4nderungen andere Grafiken geben, aus der erstellten Karte heraus, und die Karte erzeugt sie beim Start an ihrem Platz und mit ihren Werten. Die Karte des Projekts \u00E4ndert sich nicht. Die Kartenansicht zeigt diese Einheiten mit den neuen Grafiken. Eine Einheit, wo das Spiel keine Einheit platzieren kann (auf anderen Einheiten oder auf Boden, auf dem sie nicht stehen kann), wird nahe an ihren Platz verschoben, oder das Spiel erzeugt sie nicht."},
+    {L"The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.", L"Das Spiel erstellt die vorplatzierten Einheiten vor den .dat-\u00C4nderungen, deshalb behalten sie die alten Grafiken. Mit dieser Option nimmt \u201EErstellen\u201C jede vorplatzierte Einheit, der die \u00C4nderungen andere Grafiken geben, aus der erstellten Karte heraus, und die Karte erzeugt sie beim Start an ihrem Platz und mit ihren Werten. Die Karte des Projekts \u00E4ndert sich nicht. Eine Einheit, wo das Spiel keine Einheit platzieren kann (auf anderen Einheiten oder auf Boden, auf dem sie nicht stehen kann), wird nahe an ihren Platz verschoben, oder das Spiel erzeugt sie nicht."},
     {L"StarDraft 2 map", L"StarDraft-2-Karte"},
     {L". The old program is ", L". Das alte Programm ist"},
     {L"). Type it as a number", L"). Als Zahl eingeben"},
@@ -3970,6 +3970,15 @@ constexpr UiText kRows[] = {
     {L"Selected 1 tile at the pathing node of region %d", L"1 Feld am Wegfindungsknoten von Region %d ausgew\u00E4hlt"},
     {L"Selected %d tiles at the pathing node of region %d", L"%d Felder am Wegfindungsknoten von Region %d ausgew\u00E4hlt"},
     {L"The pathing node is not there now: the map changed", L"Der Wegfindungsknoten ist nicht mehr da: die Karte hat sich ge\u00E4ndert"},
+    {L"&Edited graphics", L"&Bearbeitete Grafiken"},
+    {L"Turned on Edited graphics", L"Bearbeitete Grafiken eingeschaltet"},
+    {L"Turned off Edited graphics", L"Bearbeitete Grafiken ausgeschaltet"},
+    {L"In the game, this unit keeps the old graphics. The Build log gives the reason.", L"Im Spiel beh\u00E4lt diese Einheit die alten Grafiken. Das Protokoll von \u201EErstellen\u201C nennt den Grund."},
+    {L"In the game, this unit keeps the old graphics. Turn on New graphics for preplaced units on the Project page.", L"Im Spiel beh\u00E4lt diese Einheit die alten Grafiken. Schalten Sie auf der Projektseite \u201ENeue Grafiken f\u00FCr vorplatzierte Einheiten\u201C ein."},
+    {L"Not shown on the map", L"Nicht auf der Karte gezeigt"},
+    {L"The map view does not show this value. The game uses it.", L"Die Kartenansicht zeigt diesen Wert nicht. Das Spiel verwendet ihn."},
+    {L"Show the next player's color", L"Farbe des n\u00E4chsten Spielers zeigen"},
+    {L"The map's ground under the image: show or hide", L"Boden der Karte unter dem Bild: zeigen oder ausblenden"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

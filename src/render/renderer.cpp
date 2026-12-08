@@ -130,6 +130,7 @@ struct ImageTex {
     // once (Cosmonarchy's images have hundreds of frames: a map with all its units had 393 million pixels of them).
     bool sd = false;
     int row = -1;  // (sd) the color row of its player color pixels' own shades; -1 the grey ramp, tinted
+    int glow = -1;  // (sd) the glow its pixels bake in (SpriteDraw::glowLook); -1 the image's own (UnitSprites::glowColor)
 };
 
 // An SD atlas page: frames on shelves, each with a clear pixel around it.
@@ -289,6 +290,7 @@ struct Renderer::Impl {
     ~Impl() { stopImageWorker(); }
     // (setExactTeamColors: an image in a color row's shades; the key: the image's id << 16 | the row)
     std::unordered_map<uint64_t, ImageTex> teamImages;
+    std::unordered_map<uint64_t, ImageTex> glowImages;  // (SD: an image with another glow than its own, SpriteDraw::glowLook)
     // The frame's lists, kept from frame to frame (their memory too).
     struct Raw {
         SDL_GPUTexture* diffuse;
@@ -692,7 +694,8 @@ void Renderer::Impl::freeImages() {
     for (ImageTex& t : images) release(t);
     for (ImageTex& t : extraImages) release(t);
     for (auto& [key, t] : teamImages) release(t);
-    images.clear(), extraImages.clear(), teamImages.clear();
+    for (auto& [key, t] : glowImages) release(t);
+    images.clear(), extraImages.clear(), teamImages.clear(), glowImages.clear();
     imagesResident = 0;
     {  // (what the worker makes for the old art: dropped when it comes)
         std::lock_guard<std::mutex> lock(imageJobsLock);
@@ -711,8 +714,9 @@ void Renderer::Impl::freePages() {
     for (auto* list : {&images, &extraImages})
         for (ImageTex& t : *list)
             for (ImageTex::Frame& f : t.frames) f.page = -1;
-    for (auto& [key, t] : teamImages)
-        for (ImageTex::Frame& f : t.frames) f.page = -1;
+    for (auto* list : {&teamImages, &glowImages})
+        for (auto& [key, t] : *list)
+            for (ImageTex::Frame& f : t.frames) f.page = -1;
 }
 
 // Frame `frame` of an SD image on a page (its pixels to the next copy pass); false if no page has room.
@@ -756,7 +760,7 @@ bool Renderer::Impl::atlasFrame(ImageTex& t, int id, size_t frame) {
             // Team pixels: white player's ramp gives a neutral grey the shader can tint. Glows: their
             // colour over black from the tileset's remap table.
             Rgb glow{};
-            const bool glowing = unitSprites->glowColor(id, idx, *tileset, glow);
+            const bool glowing = t.glow >= 0 ? unitSprites->glowColorOf(t.glow, idx, *tileset, glow) : unitSprites->glowColor(id, idx, *tileset, glow);
             if (glowing) team = false;
             out.team = out.team || team;
             const size_t o = size_t(y + 1) * w + x + 1;
@@ -1377,6 +1381,12 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
             if (msSince(frameStart) > frameBudgetMs) return ++stats.imagesPending, false;
             return atlasFrame(im, id, k);
         };
+        // An SD image with another glow than its own (View > Edited graphics: drawn with the game's graphics).
+        if (t->sd && s.glowLook >= 0 && unitSprites && s.glowLook != unitSprites->glowLook(s.image)) {
+            ImageTex& e = glowImages[uint64_t(uint32_t(s.image)) << 8 | uint8_t(s.glowLook)];
+            if (!e.loaded) e.glow = s.glowLook, loadImage(s.image, e), e.glow = s.glowLook;
+            if (!e.failed && e.sd && e.frames.size() == t->frames.size()) t = &e;
+        }
         if (t->sd && !onPage(*t, s.image, fi)) continue;
         // The owner's color row's own shades (the same GRP: the same box and frames, other places on the pages).
         if ((exactTeam >> std::min<int>(s.owner, 11) & 1) && t->sd && t->frames[fi].team && unitSprites && !s.ground && !s.terrain) {

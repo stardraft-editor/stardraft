@@ -2004,7 +2004,7 @@ The text with its codes as <XX> ("<<" is a "<")	Le texte avec ses codes sous la 
 New graphics for preplaced units	Nouveaux graphismes pour les unités préplacées
 New graphics for preplaced units off	Nouveaux graphismes pour les unités préplacées désactivés
 New graphics for preplaced units on	Nouveaux graphismes pour les unités préplacées activés
-The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. The map view shows these units with the new graphics. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	Le jeu crée les unités préplacées avant les modifications .dat, elles gardent donc les anciens graphismes. Avec cette option, Compiler retire de la carte compilée chaque unité préplacée à laquelle les modifications donnent d'autres graphismes, et la carte la crée au début, à son emplacement et avec ses valeurs. La carte du projet ne change pas. La vue de la carte affiche ces unités avec les nouveaux graphismes. Une unité placée là où le jeu ne peut pas placer d'unité (sur d'autres unités, ou sur un sol où elle ne peut pas se tenir) est déplacée près de son emplacement, ou le jeu ne la crée pas.
+The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	Le jeu crée les unités préplacées avant les modifications .dat, elles gardent donc les anciens graphismes. Avec cette option, Compiler retire de la carte compilée chaque unité préplacée à laquelle les modifications donnent d'autres graphismes, et la carte la crée au début, à son emplacement et avec ses valeurs. La carte du projet ne change pas. Une unité placée là où le jeu ne peut pas placer d'unité (sur d'autres unités, ou sur un sol où elle ne peut pas se tenir) est déplacée près de son emplacement, ou le jeu ne la crée pas.
 StarDraft 2 map	Carte StarDraft 2
 . The old program is 	. L'ancien programme est 
 ). Type it as a number	). Saisissez-le sous forme de nombre
@@ -3971,3 +3971,12 @@ Select the &tiles at this pathing node	Sélectionner les &tuiles de ce nœud de 
 Selected 1 tile at the pathing node of region %d	1 tuile sélectionnée au nœud de pathfinding de la région %d
 Selected %d tiles at the pathing node of region %d	%d tuiles sélectionnées au nœud de pathfinding de la région %d
 The pathing node is not there now: the map changed	Le nœud de pathfinding n'est plus là : la carte a changé
+&Edited graphics	Graphismes &modifiés
+Turned on Edited graphics	Graphismes modifiés activés
+Turned off Edited graphics	Graphismes modifiés désactivés
+In the game, this unit keeps the old graphics. The Build log gives the reason.	Dans le jeu, cette unité garde les anciens graphismes. Le journal de Compiler donne la raison.
+In the game, this unit keeps the old graphics. Turn on New graphics for preplaced units on the Project page.	Dans le jeu, cette unité garde les anciens graphismes. Activez Nouveaux graphismes pour les unités préplacées sur la page du projet.
+Not shown on the map	Non affiché sur la carte
+The map view does not show this value. The game uses it.	La vue de la carte n'affiche pas cette valeur. Le jeu l'utilise.
+Show the next player's color	Afficher la couleur du joueur suivant
+The map's ground under the image: show or hide	Le sol de la carte sous l'image : afficher ou masquer
