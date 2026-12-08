@@ -269,6 +269,8 @@ add_library(stardraft
     src/commands.cpp
     src/process.cpp)
 target_include_directories(stardraft PUBLIC include PRIVATE src ${stb_SOURCE_DIR} ${dr_libs_SOURCE_DIR})
+# (src/collab.cpp compresses a shared map's welcome with StormLib's own zlib, which the storm library has in it)
+set_source_files_properties(src/collab.cpp PROPERTIES INCLUDE_DIRECTORIES ${stormlib_SOURCE_DIR}/src/zlib)
 # IsomTerrain (third_party/IsomTerrain, MIT): its IsomApi.h, unchanged, is the isometric terrain core
 # (src/isom_core.cpp); its includes find StarDraft's stand-ins for Chkdraft's headers beside it.
 target_include_directories(stardraft PRIVATE third_party/IsomTerrain/IsomTerrain)
@@ -611,8 +613,8 @@ else()
         target_sources(stardraft_platform PRIVATE apps/common/websocket_mac.mm)
         set_source_files_properties(apps/common/websocket_mac.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
         target_link_libraries(stardraft_platform PUBLIC "-framework Foundation")
-    else()
-        target_sources(stardraft_platform PRIVATE apps/common/websocket_none.cpp)
+    else()  # (shared maps: a socket of the system and the system's libssl, loaded at run time: websocket_posix.cpp)
+        target_sources(stardraft_platform PRIVATE apps/common/websocket_posix.cpp)
     endif()
 endif()
 if(UNIX AND NOT APPLE)  # Linux and the BSDs: the XDG folders, the desktop portal, notifications, recently used files,
@@ -630,6 +632,10 @@ add_executable(platform_test tools/tests/platform_test.cpp)
 # Shared maps: two programs through a relay (needs Node and the game's files; not run by GitHub): collab_test <relay.mjs>
 add_executable(collab_test tools/tests/collab_test.cpp)
 target_link_libraries(collab_test PRIVATE stardraft_platform)
+# The WebSocket client: the protocol's parts with no network; with a relay's address, this system's client through it
+# (CI's Linux job starts relay.mjs): websocket_test [<relay address>]
+add_executable(websocket_test tools/tests/websocket_test.cpp)
+target_link_libraries(websocket_test PRIVATE stardraft_platform)
 target_link_libraries(platform_test PRIVATE stardraft_platform)
 
 # --- A map's picture without a window or a GPU (apps/quicklook/map_preview.cpp): the minimap's colors, the units and the

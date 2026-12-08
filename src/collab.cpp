@@ -10,7 +10,9 @@
 
 #include "json.h"
 #include "monocypher.h"
+#include "stardraft/doodads.h"
 #include "stardraft/editor.h"
+#include "zlib.h"  // (StormLib's own zlib: the welcome is compressed)
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -28,7 +30,6 @@ namespace stardraft::collab {
 
 namespace {
 
-constexpr uint8_t kProto = 2;  // (2: tickets, presence, pings, handover)
 constexpr size_t kMaxName = 32;
 constexpr size_t kMaxChat = 100;  // cursor chat: bytes
 constexpr size_t kMaxWaiting = 8;  // connections that have no keys yet (the relay takes 8 members)
@@ -40,7 +41,7 @@ const char kKdfLabel[] = "stardraft-collab-1";
 enum Frame : uint8_t { kHello = 1, kHelloBack = 2, kSealed = 3 };
 // Messages (the first byte of a sealed frame's text).
 enum Msg : uint8_t { mJoin = 1, mWelcome, mDeny, mPatch, mAck, mReject, mCursor, mPeers, mRole, mBye, mCursors, mObjEdit, mObjState, mObjResync, mRename,
-           mPresence, mPresences, mPing, mPinged, mHandover, mSay, mSaid };
+           mPresence, mPresences, mPing, mPinged, mHandover, mSay, mSaid, mWelcomePart };
 constexpr double kPresenceEvery = 0.2;  // seconds: presence at most 5 times a second
 constexpr size_t kMaxTickets = 64;
 constexpr double kObjectsEvery = 0.1;  // seconds: the host sends a changed object section at most 10 times a second
@@ -671,6 +672,77 @@ bool validObjects(uint8_t section, const Bytes& data, size_t unitTypes) {
     return true;
 }
 
+bool validObjects(uint8_t section, const Bytes& data, const ObjLimits& lim) {
+    if (!validObjects(section, data, lim.unitTypes)) return false;
+    auto u16 = [&](size_t at) { return uint32_t(data[at] | data[at + 1] << 8); };
+    auto u32 = [&](size_t at) { return u16(at) | u16(at + 2) << 16; };
+    if (section == oDoodads)  // (DD2: type, x, y, owner, flags)
+        for (size_t at = 0; at + 8 <= data.size(); at += 8) {
+            if (lim.doodads && !lim.doodads->find(uint16_t(u16(at)))) return false;
+            if ((lim.widthPx && u16(at + 2) > lim.widthPx) || (lim.heightPx && u16(at + 4) > lim.heightPx)) return false;
+        }
+    if (section == oSprites)  // (THG2: id, x, y, owner, unused, flags; flag 0x1000: a sprite, else a unit)
+        for (size_t at = 0; at + 10 <= data.size(); at += 10) {
+            const bool sprite = (u16(at + 8) & 0x1000) != 0;
+            const size_t types = sprite ? lim.spriteTypes : lim.unitTypes;
+            if (types && u16(at) >= types) return false;
+        }
+    // (MRGN: left, top, right, bottom, then the name and the flags; left > right is allowed.) A location can be outside
+    // its map (a map made smaller keeps them), so the limit is the largest map's size: 256 x 256 tiles.
+    constexpr uint32_t kLargestPx = 256 * 32;
+    if (section == oLocations && (lim.widthPx || lim.heightPx))
+        for (size_t at = 0; at + 20 <= data.size(); at += 20)
+            for (size_t edge = 0; edge < 16; edge += 4)
+                if (u32(at + edge) > kLargestPx) return false;
+    return true;
+}
+
+// --- The welcome in parts -------------------------------------------------------------------------------------------------
+// A part: u32 the compressed size, u32 the size before compression, u32 where this part starts, then its bytes.
+
+std::vector<Bytes> splitWelcome(const Bytes& message) {
+    std::vector<Bytes> parts;
+    if (message.empty() || message.size() > kMaxWelcome) return parts;
+    uLongf n = compressBound(uLong(message.size()));
+    Bytes packed(n);
+    if (compress2(packed.data(), &n, message.data(), uLong(message.size()), 6) != Z_OK) return parts;
+    packed.resize(n);
+    for (size_t at = 0; at < packed.size(); at += kWelcomePart) {
+        const size_t len = std::min(kWelcomePart, packed.size() - at);
+        Writer w;
+        w.u32(uint32_t(packed.size())), w.u32(uint32_t(message.size())), w.u32(uint32_t(at));
+        w.b.insert(w.b.end(), packed.begin() + long(at), packed.begin() + long(at + len));
+        parts.push_back(std::move(w.b));
+    }
+    return parts;
+}
+
+bool WelcomeParts::add(const uint8_t* p, size_t n, bool& done, Bytes& out) {
+    done = false;
+    Reader r{p, n};
+    const uint32_t t = r.u32(), w = r.u32(), at = r.u32();
+    const size_t len = n - std::min<size_t>(n, 12);
+    // (in order, each part of the same message, none past its end; the sizes in the limits)
+    if (!r.ok || !len || !t || !w || w > kMaxWelcome || t > compressBound(uLong(kMaxWelcome)) || at != packed.size() || size_t(at) + len > t ||
+        (at && (t != total || w != raw)))
+        return false;
+    if (!at) total = t, raw = w, packed.reserve(t);
+    packed.insert(packed.end(), p + 12, p + n);
+    if (packed.size() < total) return true;
+    out.assign(raw, 0);
+    z_stream z{};
+    if (inflateInit(&z) != Z_OK) return false;
+    z.next_in = packed.data(), z.avail_in = uInt(packed.size());
+    z.next_out = out.data(), z.avail_out = uInt(out.size());
+    const int res = inflate(&z, Z_FINISH);
+    const bool ok = res == Z_STREAM_END && z.total_out == raw && z.avail_in == 0;
+    inflateEnd(&z);
+    clear();
+    if (!ok) return out.clear(), false;
+    done = true;
+    return true;
+}
+
 uint32_t objectsHash(const Bytes& data) {  // (FNV-1a: a check that two copies are the same, not a secret)
     uint32_t h = 2166136261u;
     for (uint8_t b : data) h = (h ^ b) * 16777619u;
@@ -834,6 +906,12 @@ std::unique_ptr<Session> Session::host(Editor& editor, const std::string& server
     }
     s->host_ = true, s->role_ = Role::Edit, s->ed_ = &editor, s->out_ = &out, s->ev_ = std::move(ev);
     s->hasMemberSecret_ = true;
+    for (uint8_t k = 0; k < kObjSections; ++k)  // (the members check the same: a map that they would refuse is not shared)
+        if (!validObjects(k, readObjects(editor.chk(), k), s->limits())) {
+            error = "This map has units, doodads, sprites or locations that collaborative editing cannot share: a type that the game data "
+                    "does not have, or a place outside the map.";
+            return nullptr;
+        }
     s->name_ = cleanName(name);
     s->seenRevision_ = editor.revision();
     s->maxState_ = editor.stateId();
@@ -871,6 +949,7 @@ void Session::end(const std::string& why, bool notify) {
 
 void Session::opened() {
     if (ended_) return;
+    lastHeard_ = now(), pingEvery_ = 0;  // (the relay's first answer says whether it answers pings)
     const std::string tokens = ",\"view\":" + quote(relayToken(secrets_[1])) + ",\"edit\":" + quote(relayToken(secrets_[2])) + ",\"host\":" + quote(relayToken(hostSecret_)) +
                                ",\"member\":" + quote(relayToken(memberSecret_));
     if (host_ && !room_.empty()) {  // (a new connection after one was lost: the room back)
@@ -897,11 +976,19 @@ void Session::closed(const std::string& why) {
     const bool onPurpose = why.empty() || why.find("(1008)") != std::string::npos || why.find("(1003)") != std::string::npos ||
                            why.find("(1009)") != std::string::npos;
     if (established && !onPurpose && ev_.connection) return lost();
+    // A guest that made keys with the host but got no answer: a host of protocol 2 and older lets a member of another
+    // protocol go with no word (a newer one says why: mDeny "version"). The relay's close looks the same when the host
+    // stopped sharing, so the text gives both causes.
+    if (!host_ && !ed_ && !reconnecting_)
+        if (auto it = links_.find(0); it != links_.end() && it->second->keyed && why.find("(1012)") == std::string::npos)
+            return end("The session ended before you joined. If the host has an older version of StarDraft, the host must update it.");
     end(why.empty() ? "The connection to the server ended." : "The connection to the server ended (" + why + ").");
 }
 
 void Session::lost() {
     reconnecting_ = true;
+    pingEvery_ = 0;
+    welcomeIn_.clear();
     links_.clear(), linkTime_.clear();  // (new keys with each member: their old counters are of no use)
     later_.clear();
     if (host_) {  // (the members come back with their tickets)
@@ -930,6 +1017,13 @@ void Session::received(const std::string& text) {
     const Json j = parser.value();
     if (!parser.ok || j.type != Json::Type::Object) return end("The server sent a message that is not valid.");
     const std::string t = j.str("t");
+    lastHeard_ = now();
+    if (t == "pong") return;
+    if (t == "created" || t == "resumed" || t == "joined") {  // (a relay that answers pings says how often to send them)
+        const int every = j.integer("ping", 0);
+        pingEvery_ = every > 0 ? std::clamp(every, 5, 60) : 0;
+        lastPing_ = now();
+    }
     if (t == "error") {
         const std::string code = j.str("code");
         if (code == "not-found" && reconnecting_) return end("The session ended while the connection was lost.");
@@ -983,6 +1077,7 @@ void Session::received(const std::string& text) {
 
 void Session::received(const Bytes& data) {
     if (ended_) return;
+    lastHeard_ = now();
     if (host_) {
         if (data.size() < 5) return;
         const uint32_t from = uint32_t(data[0]) << 24 | uint32_t(data[1]) << 16 | uint32_t(data[2]) << 8 | data[3];
@@ -991,6 +1086,28 @@ void Session::received(const Bytes& data) {
         guestFrame(data.data(), data.size());
     }
     if (!ended_) tick();
+}
+
+void Session::kick(uint32_t id) { out_->text("{\"t\":\"kick\",\"id\":" + std::to_string(id) + "}"); }
+
+// Host: a "no" to a member that is not in (keyed: the message is sealed), with why: "no", "full", "too large", or
+// "version" (then this program's version and protocol number). Then the relay closes its connection.
+void Session::deny(uint32_t id, const std::string& why, bool versionInfo) {
+    Writer w;
+    w.u8(mDeny), w.str(why);
+    if (versionInfo) w.str(version_), w.u8(proto_);
+    sendTo(id, w.b);
+    kick(id);
+    forget(id);
+}
+
+// The limits that the host's objects keep (validObjects): the game data's types and the map's size.
+ObjLimits Session::limits() const {
+    ObjLimits l;
+    if (!ed_) return l;
+    l.unitTypes = ed_->unitTypes().size(), l.spriteTypes = ed_->spriteTypes(), l.doodads = &ed_->doodadTypes();
+    l.widthPx = uint32_t(base_.width) * 32, l.heightPx = uint32_t(base_.height) * 32;
+    return l;
 }
 
 void Session::sendSealed(Link& l, uint32_t id, const Bytes& plain) {
@@ -1060,10 +1177,13 @@ void Session::hostFrame(uint32_t from, const uint8_t* p, size_t n) {
                 l.rx = j2h, l.tx = h2j, l.keyed = true, l.rxN = 1;
                 l.code = Link::safetyCode(l.dh, l.peerPub.data(), l.ePub.data());
                 Reader rd{plain.data(), plain.size()};
-                if (rd.u8() != mJoin || rd.u8() != kProto) return drop();
+                if (rd.u8() != mJoin) return drop();
+                // A program of another protocol: told which version this one is (it says "update" or "the host must
+                // update"), then let go. Its message after the number may have another form: not read.
+                if (const uint8_t proto = rd.u8(); !rd.ok || proto != proto_) return deny(from, "version", true);
                 Peer np;
                 np.id = from, np.name = cleanName(rd.str()), np.role = r, np.code = l.code;
-                rd.str();  // (the program's version: not used yet)
+                rd.str();  // (the program's version: the protocol's number decides)
                 const std::string ticket = rd.str();
                 if (!rd.done()) return drop();
                 // A member that comes back (its connection was lost, or the session has a new host) with its ticket: in
@@ -1107,7 +1227,7 @@ void Session::guestFrame(const uint8_t* p, size_t n) {
         l.keyed = true;
         l.code = Link::safetyCode(l.dh, l.ePub.data(), l.peerPub.data());
         Writer w;
-        w.u8(mJoin), w.u8(kProto), w.str(name_), w.str(version_), w.str(ticket_);
+        w.u8(mJoin), w.u8(proto_), w.str(name_), w.str(version_), w.str(ticket_);
         sendSealed(l, 0, w.b);
         if (ev_.status) ev_.status("Waiting for the host to let you in (safety code " + l.code + ")");
         return;
@@ -1244,6 +1364,10 @@ void Session::guestMessage(const Bytes& m) {
         role_ = Role(role);
         if (ed_) {  // (back after a lost connection, or with a new host: the map in its tab is the host's again)
             if (groups != tileGroups_ || mod != mod_) return bad();
+            ObjLimits lim = limits();
+            lim.widthPx = uint32_t(t.width) * 32, lim.heightPx = uint32_t(t.height) * 32;
+            for (uint8_t s = 0; s < kObjSections; ++s)
+                if (!validObjects(s, objs[s], lim)) return bad();
             welcomeTerrain_ = std::move(t), welcomeAck_ = ack, welcomeWaiting_ = true;  // (tick: not in a stroke or a hold)
             for (uint8_t s = 0; s < kObjSections; ++s) welcomeObjs_[s] = std::move(objs[s]);
             return;
@@ -1258,8 +1382,26 @@ void Session::guestMessage(const Bytes& m) {
         return;
     }
     case mDeny: {
-        r.str();
+        const std::string why = r.str();
+        if (why == "version") {  // (the host's version and protocol number: which program must be updated)
+            const std::string version = cleanText(r.str(), 64);
+            const uint8_t proto = r.u8();
+            const std::string which = version.empty() ? std::string() : "\nThe host has StarDraft " + version + ". You have StarDraft " + cleanText(version_, 64) + ".";
+            if (r.ok && proto > proto_) return end("The host has a newer version of StarDraft. Update StarDraft to join this session." + which);
+            return end("The host has an older version of StarDraft. The host must update StarDraft before you can join." + which);
+        }
+        if (why == "too large") return end("The map is too large for collaborative editing.");
+        if (why == "full") return end("The session is full.");
         return end("The host did not let you in.");
+    }
+    case mWelcomePart: {  // (the welcome, compressed, in parts: the last one gives the whole message)
+        if (ed_ && !reconnecting_) return bad();
+        bool done = false;
+        Bytes whole;
+        if (!welcomeIn_.add(m.data() + 1, m.size() - 1, done, whole)) return bad();
+        if (!done) return;
+        if (whole.empty() || whole[0] != mWelcome) return bad();
+        return guestMessage(whole);
     }
     case mBye: {
         // The host's own sentence, whole (a name's 32-byte limit cut it); none: the general one.
@@ -1323,7 +1465,7 @@ void Session::guestMessage(const Bytes& m) {
         Bytes data(r.p + r.i, r.p + r.i + n);
         r.i += n;
         if (!r.done()) return bad();
-        if (!delta && !validObjects(section, data, ed_->unitTypes().size())) return bad();
+        if (!delta && !validObjects(section, data, limits())) return bad();
         objLater_.push_back({section, ack, writer, std::move(data), delta == 1, hash});
         return;
     }
@@ -1796,9 +1938,9 @@ void Session::flushObjects(bool undone) {
         if (undone) e = filterUndo(s, e, pairs);
         else pairs = pairChanges(s, e);
         const Bytes next = applyObjects(s, shown, e);
-        if (!validObjects(s, next, ed_->unitTypes().size()) || (s == oLocations && next.size() > slotLimit_)) {
+        if (!validObjects(s, next, limits()) || (s == oLocations && next.size() > slotLimit_)) {
             applyObjectsToEditor(s, shown);
-            if (ev_.status) ev_.status("The change is larger than collaborative editing takes: it was put back");
+            if (ev_.status) ev_.status("Collaborative editing cannot share this change (too large, or outside the map): it was put back");
             continue;
         }
         if (next != cur) applyObjectsToEditor(s, next);  // (an undo's part that is not this user's: back)
@@ -1866,7 +2008,7 @@ void Session::hostObjects(uint32_t from, uint32_t seq, ObjEdit e) {
     objAck_[from] = seq;
     noteApplied(from, seq);
     objDirty_[s] = true;  // (also when nothing changed: the member's state comes back)
-    if (!validObjects(s, merged, ed_->unitTypes().size()) || (s == oLocations && merged.size() > slotLimit_)) return;
+    if (!validObjects(s, merged, limits()) || (s == oLocations && merged.size() > slotLimit_)) return;
     if (merged == objBase_[s]) return;
     applyObjectsToEditor(s, merged);
     if (readObjects(ed_->chk(), s) != merged) return;  // (the editor did not take it: nothing changes, the member gets the state back)
@@ -1954,6 +2096,12 @@ void Session::afterUndo() {
 
 void Session::tick() {
     if (ended_ || inTick_) return;
+    // Keep-alive: a ping when nothing came for pingEvery_; nothing for kDeadAfter times that: the connection is lost.
+    if (pingEvery_ > 0 && !reconnecting_) {
+        const double t = now(), quiet = t - lastHeard_;
+        if (quiet > pingEvery_ * kDeadAfter) return closed("the server did not answer");
+        if (quiet >= pingEvery_ && t - lastPing_ >= pingEvery_) lastPing_ = t, out_->text("{\"t\":\"ping\"}");
+    }
     inTick_ = true;
     if (ed_ && !ed_->isOpen()) {
         inTick_ = false;
@@ -1999,7 +2147,7 @@ void Session::tick() {
             Bytes data;
             if (w.delta) {  // (a change from the section as this program has it from the host)
                 if (!undeltaObjects(w.section, objBase_[w.section], w.data, data) || objectsHash(data) != w.hash ||
-                    !validObjects(w.section, data, ed_->unitTypes().size())) {
+                    !validObjects(w.section, data, limits())) {
                     Writer rs;
                     rs.u8(mObjResync), rs.u8(w.section);
                     sendTo(0, rs.b);  // (the host sends the whole section next)
@@ -2176,6 +2324,11 @@ void Session::setEditor(Editor* ed) {
         ed_ = nullptr;
         return;
     }
+    for (uint8_t s = 0; s < kObjSections; ++s)  // (the game data's types and the map's size: the host's objects in them)
+        if (!validObjects(s, objBase_[s], limits())) {
+            ed_ = nullptr;
+            return end("The host sent data that is not valid. The session ended.");
+        }
     applyToEditor(diffTerrain(cur, base_));
     ed_->editSections([&](Chk& c) {
         for (uint8_t s = 0; s < kObjSections; ++s) writeObjects(c, s, objBase_[s]);
@@ -2239,7 +2392,7 @@ void Session::welcomeAgain(const Terrain& t, Bytes* objs, uint32_t ack) {
         if (redo[s].empty()) continue;
         Bytes next = objBase_[s];
         for (const ObjEdit& e : redo[s]) next = applyObjects(s, next, e);
-        if (next != objBase_[s] && validObjects(s, next, ed_->unitTypes().size())) ed_->editSections([&](Chk& c) { writeObjects(c, s, next); });
+        if (next != objBase_[s] && validObjects(s, next, limits())) ed_->editSections([&](Chk& c) { writeObjects(c, s, next); });
     }
     maxState_ = std::max(maxState_, ed_->stateId());
     reconnecting_ = false;
@@ -2355,15 +2508,8 @@ void Session::approve(uint32_t id, bool allow) {
     if (!host_ || ended_ || !p || p->approved) return;
     size_t in = 0;
     for (const Peer& o : peers_) in += o.approved;
-    if (allow && in >= kMaxMembers) allow = false;
-    if (!allow) {
-        Writer w;
-        w.u8(mDeny), w.str("no");
-        sendTo(id, w.b);
-        out_->text("{\"t\":\"kick\",\"id\":" + std::to_string(id) + "}");
-        forget(id);
-        return;
-    }
+    if (allow && in >= kMaxMembers) return deny(id, "full");
+    if (!allow) return deny(id, "no");
     flushLocal(true);  // (the terrain as it is now)
     if (ended_) return;
     // Patches that wait (a stroke): the new member gets them after the map, as the others do.
@@ -2388,16 +2534,21 @@ void Session::approve(uint32_t id, bool allow) {
         w.u32(uint32_t(objBase_[s].size()));
         w.b.insert(w.b.end(), objBase_[s].begin(), objBase_[s].end());
     }
-    if (w.b.size() > 1000 * 1000) {  // (more than the relay takes in one message)
-        Writer no;
-        no.u8(mDeny), no.str("too large");
-        sendTo(id, no.b);
-        out_->text("{\"t\":\"kick\",\"id\":" + std::to_string(id) + "}");
-        forget(id);
-        if (ev_.status) ev_.status("The map is too large for collaborative editing (the preview takes at most 1 MB of terrain, units and strings)");
+    // (compressed, in parts: each one less than the relay takes in a message)
+    const std::vector<Bytes> parts = splitWelcome(w.b);
+    if (parts.empty()) {
+        const std::string name = p->name;
+        p->approved = false;  // (not in: no ticket, and the others are not told)
+        tickets_.erase(ticket), ticketOf_.erase(id);
+        deny(id, "too large");
+        if (ev_.status) ev_.status(name + " could not join: the map is too large for collaborative editing");
         return;
     }
-    sendTo(id, w.b);
+    for (const Bytes& part : parts) {
+        Bytes m{mWelcomePart};
+        m.insert(m.end(), part.begin(), part.end());
+        sendTo(id, m);
+    }
     for (uint8_t s = 0; s < kObjSections; ++s) objSentTo_[id][s] = objBase_[s], objKnown_[id][s] = true;  // (the welcome had them)
     broadcastPeers();
     if (ev_.peersChanged) ev_.peersChanged();

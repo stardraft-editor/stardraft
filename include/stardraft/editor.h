@@ -147,6 +147,7 @@ public:
     const Tileset& tileset() const { return tileset_; }
     const UnitTypes& unitTypes() const { return types_; }
     const DoodadTypes& doodadTypes() const { return doodadTypes_; }
+    size_t spriteTypes() const { return unitSprites_.spriteTypes(); }  // (sprites.dat entries)
     // (its units drawn in the players' colors: the map's COLR or CRGB color numbers as tunit.pcx rows)
     UnitSprites& unitSprites() {
         syncColorRows();
