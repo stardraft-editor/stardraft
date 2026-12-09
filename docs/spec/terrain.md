@@ -238,8 +238,7 @@ Users (STRATEGY.md, "Users"):
 ### Ramps and bridges
 
 - TER-70: The Bridge (H) and Ramp (J) tools are on the tool strip only where the map's tileset has kits (the game's or a
-  mod's passages). The Ramp tool is in every build (1.0: the Melee generator cuts ramps too). Public builds
-  (`STARDRAFT_PUBLIC_BUILD`) hide the Bridge tool and the Ramp and bridge mapper until they are reviewed.
+  mod's passages). Both tools, and Tools > Cosmonarchy > Ramp and bridge mapper, are in every build.
 - TER-71: A bridge is a drag from land over water to land on the other side, along one of the map's two 2 : 1 diagonals.
   It is as long as the water is wide. The Size is its width in middle pieces (0.5: the two end pieces only). The shore
   (river rows straight under it, a bank at each side) is painted first, then the tiles. The preview shows why there is

@@ -1,16 +1,10 @@
 // The command ids, the grid presets, the modes and the dock layout: portable (core.inc), moved from main.cpp as they
 // were.
 
-// The Ramp tool and the ramps that a terrain edit fits again: in every build (1.0: the Melee generator cuts ramps too,
-// docs/spec/terrain.md TER-70). The Bridge tool and Tools > Cosmonarchy > Ramp and bridge mapper: in the builds that are
-// not public (built here, master's builds, the hidden test build), hidden in release builds (STARDRAFT_PUBLIC_BUILD,
-// CMakeLists.txt) until they are reviewed.
+// The Ramp and Bridge tools, the ramps that a terrain edit fits again, and Tools > Cosmonarchy > Ramp and bridge mapper:
+// in every build (docs/spec/terrain.md TER-70). The switches stay, to hide them again in a build if necessary.
 constexpr bool kRampTools = true;
-#if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
-constexpr bool kBridgeTools = false;
-#else
 constexpr bool kBridgeTools = true;
-#endif
 
 // Immersive mode (Program options, core/fun_mode.inc): off in a build with -DSTARDRAFT_IMMERSIVE=OFF (a test build
 // without it): no option, nothing unlocks it, and its settings stay as they are in the settings file.
