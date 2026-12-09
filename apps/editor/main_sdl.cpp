@@ -268,7 +268,7 @@ bool openInstall(const std::string& given, std::string& lastErr) {
         for (const fs::path& t : installTries(c)) {
             if (!fs::is_directory(t, ec)) continue;
             std::string err;
-            if (gState.data.open(t, err)) return gInstallInUse = t, true;
+            if (gState.data.open(t, err)) return gInstallInUse = t, setLearnedSampleFolder(t / "Maps"), true;
             if (lastErr.empty()) lastErr = err;
         }
     return false;
@@ -349,6 +349,7 @@ bool useInstallFolder(const std::string& picked) {
     for (const fs::path& t : installTries(fs::path(widen(picked))))  // (UTF-8)
         if (fs::is_directory(t, ec) && gState.data.open(t, err)) {
             gInstallInUse = t;
+            setLearnedSampleFolder(t / "Maps");
             if (!gSilent) saveInstallFolder(t);  // (tests never change the user's settings)
             gDataOk = true, gDataError.clear();
             gStartView.dataError.clear(), gStartView.installMissing = false, gStartView.installNote.clear();

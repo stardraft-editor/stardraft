@@ -45,6 +45,12 @@ public:
     void pageChanged() override {
         if (gRoot) gRoot->invalidate();
     }
+    std::wstring pickMapFile() override {
+        ShellFilePick d;
+        d.title = L"Add a map to learn from";
+        d.filters = {{L"StarCraft maps (*.scx;*.scm)", L"*.scx;*.scm"}, {L"All files", L"*.*"}};
+        return shellPickFile(d).wstring();
+    }
 };
 GenHostSdl gGenHost;
 GenPageView gGenView(gGenHost);  // (declared extern in sdl_main_view.inc: it shows in place of the New page)

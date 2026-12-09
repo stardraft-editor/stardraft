@@ -389,6 +389,41 @@ Users (STRATEGY.md, "Users"):
   covers a kept place, or no ramp fit) is named under the preview, with a hint to drag it to open ground. Esc, a change of the map type, Random settings and Unpin
   all end the wait for a place; a click on the preview while waiting places the feature even on a widget.
   A double-click on the preview adds a base, as before.
+- TER-101: Map type Learned (terrain_learn.h; the method of bwterraingen by zzlk, our own code): terrain only, no
+  units, no symmetry. Controls: Tileset, Map size, Learn from, Terrain (Variety 0 to 100, default 0; Rare tiles 0 to
+  50, default 0; Fill Rows or Columns (the default value); Doodads Off (the default value) or On) and Seed; the other
+  controls, Advanced and the feature buttons do not show. Random settings: Variety 0 to 100, Rare tiles 1 to 20 one
+  time in 3 (else 0), Fill Columns one time in 2. Learn from: the game's maps (the default value: the .scm and .scx files under the install's Maps folder,
+  sub-folders too, in name order, at most 120, whose tileset (ERA & 7) is the selected one), or the maps that Add map...
+  adds (one at a time, as many as the user wants; the names show in the row). The first added map sets the Tileset; a
+  map of another tileset is not added (a message says so); a map that does not read is not added. "Use the game's
+  maps" removes the added maps. With no sample maps of the tileset, the preview is a blank map with a warning (the
+  game's maps: "No maps of this tileset in the Maps folder of StarCraft. Select another tileset."; added maps: "None of
+  the added maps has this tileset. Select the maps' tileset.") and Create gives an error.
+- TER-102: The rules: for each sample tile and each of the 4 directions, the tiles next to it in that direction, with
+  how often. Null tiles (group 0) are not learned, nor doodad tiles (group 1024 and up) when Doodads is Off, nor pairs
+  with them. The tiles that pairs join make groups; the main group is the one with the most sample tiles, and only its
+  tiles are used (a sample with parts boxed in by null tiles, such as a sheet of terrain swatches, has other groups).
+  The rules of a list of maps, a tileset and Doodads are made once for each program run.
+- TER-103: The fill goes in rows, left to right. A tile is possible when the left and the upper neighbors have it as a
+  learned pair (right of the left one, under the upper one), it has a learned right neighbor (not in the last column)
+  and a learned lower neighbor (not in the last row), the samples have it at least Rare tiles times (when no tile has
+  that many: all tiles), it is in the main group (TER-102), and the next cell in the row keeps a possible tile. When the
+  samples have the cell's 3 filled neighbors (left, upper, upper right) together, the candidates are the possible tiles
+  that the samples have after them, weighted by how often (a context); else, or when none of those is possible, each
+  possible tile, weighted by the product of its pair counts with the two neighbors (the first cell: by its sample
+  count). The weight is to the power 1 - 0.25 x Variety / 100, and a tile the same as its left or upper neighbor has
+  1 - 0.95 x Variety / 100 of it. Fill Columns: the same down the columns (right and down change places; the contexts
+  are turned too). With no possible tile, the fill goes back one cell and tries another tile there; after 24 fails at
+  one cell, it goes back 1 to 2 rows. After 20 steps per cell (tries with contexts) or 60 (tries without), the cells
+  left get a tile that their left and upper neighbors allow (else the main group's most frequent tile) and the try is
+  not ok. At most 4 tries (the seed, then seeds made from it; tries 1 and 2 with contexts, 3 and 4 without): the first
+  that is ok, else the one with the fewest cells left. The same rules, size and seed give the same tiles.
+- TER-104: The map has the tiles as MTXM and TILE and no ISOM (made from the tiles when the isometric brush needs it).
+  Under the preview: "Made from <n> <tileset> maps"; a warning when a tile breaks a learned pair ("Some tiles do not
+  fit their neighbors. Select Generate again.").
+  `learned_gen_test` checks the rules and the fill, a 128 x 128 map of each tileset that has maps in the install's Maps
+  folder, the settings, one map, and a cancel. A cancelled preview stops while the maps are read or learned too.
 - TER-97: A base that no player owns (its nearest other player's main is less than 1.15 times as far as its own player's
   main) has the neutral color (gray) on the preview; the mains, naturals and the other bases have their player's color.
 - TER-96: Distances are ground distances in tiles (not seconds). The values 0, 50 and 100 stand for the corpus' percentiles (docs/dev/

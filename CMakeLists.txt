@@ -259,6 +259,7 @@ add_library(stardraft
     src/import_ee3_media.cpp
     src/media.cpp
     src/map_gen.cpp
+    src/terrain_learn.cpp
     src/terrain_gen.cpp
     src/terrain_stamp.cpp
     src/passages.cpp
@@ -392,6 +393,8 @@ add_executable(gen_test tools/tests/gen_test.cpp)
 target_link_libraries(gen_test PRIVATE stardraft)
 add_executable(melee_gen_test tools/tests/melee_gen_test.cpp)  # the Melee map generator: layouts, pins, maps against the corpus numbers
 target_link_libraries(melee_gen_test PRIVATE stardraft)
+add_executable(learned_gen_test tools/tests/learned_gen_test.cpp)  # learned terrain: tile rules from maps, the wave function collapse fill
+target_link_libraries(learned_gen_test PRIVATE stardraft)
 # The Cosmonarchy BW probes: studies of the mod's data and maps (terrain, scripts, CRIG commands, pictures), for
 # developers (tools/plugins/cmbw/cmbw_report.py runs cmbw_report). -Dcmbw_probes=ON builds them.
 option(cmbw_probes "Build the Cosmonarchy BW probes (tools/plugins/cmbw/probes)" OFF)

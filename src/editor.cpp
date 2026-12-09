@@ -280,6 +280,20 @@ bool Editor::generateMap(const TerrainGenParams& params, std::string& error) {
     return true;
 }
 
+bool Editor::newMapFromTiles(uint16_t width, uint16_t height, uint16_t era, const std::vector<uint16_t>& tiles, std::string& error) {
+    if (tiles.size() != size_t(width) * size_t(height)) return error = "The tiles do not fit the map's size", false;
+    if (!newMap(width, height, era, 1, error)) return false;
+    Bytes data(tiles.size() * 2);
+    for (size_t i = 0; i < tiles.size(); ++i) data[2 * i] = uint8_t(tiles[i] & 0xFF), data[2 * i + 1] = uint8_t(tiles[i] >> 8);
+    chk_.set("MTXM", data);
+    chk_.set("TILE", std::move(data));
+    chk_.remove("ISOM");
+    reload();
+    modified_ = true;
+    state_ = nextRevision();
+    return true;
+}
+
 void Editor::finishGenerated(const std::vector<Unit>& units) {
     writeUnits(chk_, units);
     reload();

@@ -10,6 +10,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <string>
 #include <vector>
@@ -33,8 +34,14 @@ std::vector<MeleeSymmetry> meleeSymmetries(int players);
 struct MeleeSettings {
     // The template: 0 Melee (players' parts copied by the symmetry), 1 Scenario (no symmetry: start locations and
     // bases spread over the map, joined by paths with chokes and high ground beside them), 2 RPG (areas of kinds joined
-    // by corridors, with towns; the start locations together in the first town).
+    // by corridors, with towns; the start locations together in the first town), 3 Learned (terrain_learn.h: tiles that
+    // follow the tile pairs of the game's maps of the tileset; no bases yet).
     int kind = 0;
+    std::vector<std::filesystem::path> learnFrom;  // Learned: the maps to learn from (empty: the game's maps of the tileset)
+    int learnVariety = 0;           // Learned: 0 to 100 (WfcParams::variety)
+    int learnRare = 0;              // Learned: 0 to 50 (WfcParams::rare)
+    bool learnColumns = true;       // Learned: the fill goes down the columns (the default: the contexts finish more often)
+    bool learnDoodads = false;      // Learned: the doodads' tiles are learned too
     int world = 0;                  // RPG: 0 fields (water between the areas), 1 islands (each area land in the sea)
     int areas = 10;                 // RPG: areas (3 to 24)
     int towns = 3;                  // RPG: towns (1 to 8), each in an area
@@ -230,7 +237,13 @@ struct MeleeResult {
     std::vector<Dot> dots;
     double ms = 0;
     std::vector<int> featuresLost;  // the added high ground (MeleePins::features) that got no high ground (TER-100)
+    int learnedMaps = 0;            // Learned: the sample maps of the tileset (0: none; then no map)
+    int repairs = 0;                // Learned: regions filled again after a contradiction
 };
+
+// The folder of the Learned generator's sample maps (the install's Maps folder): set when the program opens an install.
+void setLearnedSampleFolder(const std::filesystem::path& folder);
+std::filesystem::path learnedSampleFolder();
 
 // Makes the Melee map in `ed` (a new map: the old one goes). `preview`: no doodads (faster; the rest is the same).
 // `cancel`: when it becomes true, the work stops soon (false, error kMeleeCancelled; `ed` then has a part-made map).

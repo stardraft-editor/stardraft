@@ -16,6 +16,8 @@
 #include <set>
 #include <thread>
 
+#include "stardraft/terrain_learn.h"  // (Learned: the chosen maps' tilesets)
+
 // The program's part of the Generate map page.
 class GenPageHost {
 public:
@@ -27,6 +29,8 @@ public:
     virtual void message(const std::wstring& text) = 0;
     virtual void copyText(const std::wstring& text) = 0;
     virtual void pageChanged() {}
+    // A map file chosen by the user ("": none): Learned's Add map.
+    virtual std::wstring pickMapFile() { return {}; }
 };
 
 inline float genpageDist(float ax, float ay, float bx, float by) { return std::hypot(ax - bx, ay - by); }
@@ -51,8 +55,12 @@ const Step kWaterPlace[] = {{L"Lakes", 0, L"Lakes away from the bases"}, {L"Coas
 const Step kGeysers[] = {{L"0", 0, L""}, {L"1", 1, L""}};
 const Step kKinds[] = {{L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"},
                        {L"Scenario", 1, L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them"},
-                       {L"RPG", 2, L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together"}};
+                       {L"RPG", 2, L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together"},
+                       {L"Learned", 3, L"Terrain that looks like the game's maps of the tileset: each tile is next to tiles that it is next to on those maps (no bases)"}};
 const Step kWorlds[] = {{L"Fields", 0, L"Land areas with water between them"}, {L"Islands", 1, L"Each area an island in the sea, joined by causeways"}};
+const Step kFillWays[] = {{L"Columns", 1, L"Fill the map column by column (usually better terrain, and faster)"},
+                          {L"Rows", 0, L"Fill the map row by row: the long shapes turn"}};
+const Step kOnOff[] = {{L"Off", 0, L""}, {L"On", 1, L""}};
 const Step kResources[] = {{L"None", 0, L"No minerals and gas"}, {L"Some", 1, L"Each town has minerals and gas"}};
 
 // The players' colors (the preview's starts and widgets).
@@ -150,6 +158,10 @@ public:
     // The choices as text (the self-tests compare them).
     std::string choicesText() const {
         const MeleeSettings& s = settings;
+        if (s.kind == 3)
+            return "learned from " + std::to_string(s.learnFrom.size()) + " era " + std::to_string(s.era) + " variety " + std::to_string(s.learnVariety) +
+                   " rare " + std::to_string(s.learnRare) + " columns " + std::to_string(int(s.learnColumns)) + " doodads " +
+                   std::to_string(int(s.learnDoodads)) + " size " + std::to_string(s.size) + " seed " + meleeSeedCode(seed, pins);
         return std::string(s.kind == 2 ? "rpg world " + std::to_string(s.world) + " areas " + std::to_string(s.areas) + " towns " + std::to_string(s.towns) +
                                              " corridor " + std::to_string(s.corridor) + " resources " + std::to_string(int(s.resources)) + " " : "") +
                std::string(s.kind ? "scenario starts " + std::to_string(s.starts) + " total " + std::to_string(s.bases) + " choke " + std::to_string(s.chokeWidth) + " " : "") +
@@ -161,12 +173,14 @@ public:
     }
     std::string stateText() const {
         char buf[200];
+        std::string buf2;
         std::snprintf(buf, sizeof buf, "; %d previews, %s; ok %d try %d rush %.0f natural %.0f bases %d ramps %d; history %d of %zu; %s", previews,
                       resultFor ? "for these choices" : "for other choices", result.ok ? 1 : 0, result.tries, result.rushTiles, result.naturalTiles, result.bases,
                       result.ramps, historyAt + 1, history.size(), busy() ? "busy" : "idle");
         int neutral = 0;  // (the bases in the neutral color)
         for (const MeleeNode& n : shownLayout().nodes) neutral += genpage::neutralBase(shownLayout(), n);
-        return choicesText() + buf + "; neutral " + std::to_string(neutral) + (snapMessage.empty() ? "" : "; snapped: " + narrow(snapMessage));
+        if (settings.kind == 3) buf2 = "; learned maps " + std::to_string(result.learnedMaps) + " repairs " + std::to_string(result.repairs);
+        return choicesText() + buf + buf2 + "; neutral " + std::to_string(neutral) + (snapMessage.empty() ? "" : "; snapped: " + narrow(snapMessage));
     }
     bool busy() const { return running_; }
     // The page closes or Create makes the map: the preview being made ends first (no other preview after it), so no
@@ -243,6 +257,7 @@ public:
         MeleeSettings& s = settings;
         if (s.kind == 1) s.starts = next(1, 4), s.bases = next(std::max(4, s.starts + 2), 12), s.chokeWidth = next(3, 6);
         if (s.kind == 2) s.starts = next(1, 6), s.areas = next(6, 16), s.towns = next(1, 4), s.corridor = next(3, 7), s.world = next(0, 3) == 0 ? 1 : 0;
+        if (s.kind == 3) s.learnVariety = next(0, 100), s.learnRare = next(0, 2) == 0 ? next(1, 20) : 0, s.learnColumns = next(0, 1) == 1;
         s.players = next(2, 4);
         const std::vector<MeleeSymmetry> syms = meleeSymmetries(s.players);
         s.symmetry = syms[size_t(next(0, int(syms.size()) - 1))];
@@ -400,7 +415,24 @@ private:
                         std::to_string(s.kind) + "," + std::to_string(s.starts) + "," + std::to_string(s.bases) + "," + std::to_string(s.world) + "," +
                         std::to_string(s.areas) + "," + std::to_string(s.towns) + "," + std::to_string(s.corridor) + "," + std::to_string(int(s.resources));
         for (float f : s.shares) k += "," + std::to_string(int(std::lround(f * 1000)));
+        for (const std::filesystem::path& f : s.learnFrom) k += "," + narrow(f.wstring());
+        k += "," + std::to_string(s.learnVariety) + "," + std::to_string(s.learnRare) + "," + std::to_string(int(s.learnColumns)) + "," +
+             std::to_string(int(s.learnDoodads));
         return k + " " + meleeSeedCode(seed, pins);
+    }
+    // Learned's Add map: a map file; the first one sets the tileset, a map of another tileset is not added.
+    void addLearnMap() {
+        const std::wstring picked = host_.pickMapFile();
+        if (picked.empty()) return;
+        const std::filesystem::path f(picked);
+        const int era = sampleMapEra(f);
+        if (era < 0) return host_.message(tr(L"Could not read the map: ") + f.filename().wstring());
+        if (std::find(settings.learnFrom.begin(), settings.learnFrom.end(), f) != settings.learnFrom.end()) return;
+        if (settings.learnFrom.empty()) settings.era = uint16_t(era);
+        else if (era != int(settings.era & 7))
+            return host_.message(tr(L"Not added: add maps of one tileset. This map's tileset: ") + std::wstring(tr(kTilesetNames[era & 7])));
+        settings.learnFrom.push_back(f);
+        changed();
     }
     // A preview of the choices (or of `p`, the pins of an open drag): the one being made stops, unless it is for them.
     void request() { request(pins); }
@@ -894,7 +926,8 @@ void GenPageView::paint(draw::Canvas& c) {
     const int x0 = pad, right = W - pad - (bar_.visible() ? scale(stardraft::kit::kScrollBarW) : 0);
     {
         const std::wstring sub = std::wstring(tr(kTilesetNames[settings.era & 7])) + L"  \x00B7  " + std::to_wstring(settings.size) + L" x " +
-                                 std::to_wstring(settings.size) + L"  \x00B7  " + tr(settings.kind == 2 ? L"RPG" : settings.kind ? L"Scenario" : L"Melee");
+                                 std::to_wstring(settings.size) + L"  \x00B7  " +
+                                 tr(settings.kind == 3 ? L"Learned" : settings.kind == 2 ? L"RPG" : settings.kind ? L"Scenario" : L"Melee");
         y = kitpaint::drawTitle(c, x0, y, right, {}, true, UiIcon::Map, L"Generate map", sub, false).next + scale(8);
     }
     const int top = y;
@@ -917,6 +950,7 @@ void GenPageView::paint(draw::Canvas& c) {
             {1, UiIcon::GenPlateau, L"High ground", L"Add high ground with a ramp: click the place on the preview"},
             {2, UiIcon::GenLake, L"Lake", L"Add a lake: click the place on the preview"}};
         if (settings.kind == 2) adds.push_back({3, UiIcon::GenArea, L"Area", L"Add an area (a field): click the place on the preview"});
+        if (settings.kind == 3) adds.clear();  // (Learned: no layout to add to)
         int bx = x0;
         for (const AddButton& a : adds) {
             const std::wstring label = tr(a.label);
@@ -940,7 +974,12 @@ void GenPageView::paint(draw::Canvas& c) {
     // The numbers under the preview (in tiles) and the check's problem.
     {
         std::wstring line;
-        if (result.layout.width > 0) {
+        if (settings.kind == 3) {  // (Learned: the maps it learned from)
+            if (resultFor && result.learnedMaps > 0)
+                line = std::wstring(tr(L"Made from")) + L" " + std::to_wstring(result.learnedMaps) + L" " + tr(kTilesetNames[settings.era & 7]) + L" " +
+                       tr(result.learnedMaps == 1 ? L"map" : L"maps");
+            if (running_) line += std::wstring(line.empty() ? L"" : L"  \x00B7  ") + tr(L"Generating\x2026");
+        } else if (result.layout.width > 0) {
             // (an RPG: no rush distance, the players start together)
             line = (settings.kind == 2 ? std::wstring()
                                        : std::wstring(tr(L"Rush")) + L" " + std::to_wstring(int(std::lround(result.rushTiles))) + L" " + tr(L"tiles") + L"  \x00B7  ") +
@@ -955,7 +994,11 @@ void GenPageView::paint(draw::Canvas& c) {
         c.text({x0, ly, x0 + side, ly + rowH}, line, kText, draw::kMiddle | draw::kEllipsis);
         ly += rowH;
         std::wstring warn;
-        if (result.layout.width > 0 && !result.ok) warn = tr(L"The check found a problem in every try. Generate again, or move a base, a ramp or a choke.");
+        if (settings.kind == 3 && resultFor && result.learnedMaps == 0)
+            warn = tr(settings.learnFrom.empty() ? L"No maps of this tileset in the Maps folder of StarCraft. Select another tileset."
+                                                 : L"None of the added maps has this tileset. Select the maps' tileset.");
+        else if (settings.kind == 3 && resultFor && !result.ok) warn = tr(L"Some tiles do not fit their neighbors. Select Generate again.");
+        else if (result.layout.width > 0 && !result.ok) warn = tr(L"The check found a problem in every try. Generate again, or move a base, a ramp or a choke.");
         else if (result.tries > 0) warn = tr(L"Seed ") + std::to_wstring(seed) + L", " + tr(L"try ") + std::to_wstring(result.tries + 1);
         if (resultFor && !result.featuresLost.empty() && result.ok)
             warn = tr(L"Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.");
@@ -1024,6 +1067,38 @@ void GenPageView::paint(draw::Canvas& c) {
     }
     cy = numberRow(c, cx, cy, labelW, cr, "size", L"Map size", s.size, 96, 256, 16, nullptr, setter(&MeleeSettings::size), L"tiles",
                    L"The map's side: 128 as most ladder maps");
+    if (s.kind == 3) {  // Learned: the maps to learn from (the game's maps of the tileset, or maps that the user adds)
+        cy = sectionRow(c, cx, cr, cy, L"Learn from");
+        std::wstring what;
+        if (s.learnFrom.empty())
+            what = std::wstring(tr(L"The game's maps")) + L" (" + tr(kTilesetNames[s.era & 7]) + L")";
+        else
+            for (const std::filesystem::path& f : s.learnFrom) what += (what.empty() ? L"" : L", ") + f.stem().wstring();
+        c.text({cx, cy, cr, cy + rowH}, what, kText, draw::kMiddle | draw::kEllipsis);
+        cy += rowH;
+        const std::wstring at = tr(L"Add map\x2026");
+        const draw::Rect ar = kitpaint::smallButtonRect(c, cx, cy, rowH, at);
+        kitpaint::drawButtonFace(c, ar, at, kitpaint::Tone::Normal, hot(ar) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+        hitAdd(ar, [this] { addLearnMap(); }, L"Add a map to learn from. The first map sets the tileset");
+        hits_.back().name = L"Add map";
+        if (!s.learnFrom.empty()) {
+            const std::wstring gt = tr(L"Use the game's maps");
+            const draw::Rect gr = kitpaint::smallButtonRect(c, ar.right + scale(stardraft::kit::kButtonGap), cy, rowH, gt);
+            kitpaint::drawButtonFace(c, gr, gt, kitpaint::Tone::Normal, hot(gr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            hitAdd(gr, [this] { settings.learnFrom.clear(), changed(); }, L"Remove the added maps: learn from the game's maps of the tileset");
+            hits_.back().name = L"Use the game's maps";
+        }
+        cy += rowH;
+        cy = sectionRow(c, cx, cr, cy, L"Terrain");
+        cy = numberRow(c, cx, cy, labelW, cr, "lvariety", L"Variety", s.learnVariety, 0, 100, 1, nullptr, setter(&MeleeSettings::learnVariety), L"",
+                       L"0: mostly the tiles that the maps have most frequently; 100: the less frequent terrain (cliffs, water) shows more");
+        cy = numberRow(c, cx, cy, labelW, cr, "lrare", L"Rare tiles", s.learnRare, 0, 50, 1, nullptr, setter(&MeleeSettings::learnRare), L"",
+                       L"Do not use the tiles that the maps have fewer times than this (0: use all tiles)");
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Fill", genpage::kFillWays, s.learnColumns ? 1 : 0, [this](int v) { settings.learnColumns = v == 1, changed(); });
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Doodads", genpage::kOnOff, s.learnDoodads ? 1 : 0, [this](int v) { settings.learnDoodads = v == 1, changed(); },
+                      L"On: the doodads' tiles of the maps are used too (no doodad sprites)");
+    }
+    if (s.kind != 3) {  // (Learned: the tileset, the size, the maps, the terrain settings and the seed only)
     cy = sectionRow(c, cx, cr, cy, s.kind == 2 ? L"Areas" : L"Bases");
     if (s.kind == 2) {
         cy = stepsRow(c, cx, cy, labelW, cr, L"World", genpage::kWorlds, s.world, [this](int v) { settings.world = v, changed(); });
@@ -1077,6 +1152,7 @@ void GenPageView::paint(draw::Canvas& c) {
                    L"How small the patches of the other terrains are");
     cy = numberRow(c, cx, cy, labelW, cr, "rough", L"Roughness", s.roughness, 0, 100, 1, nullptr, setter(&MeleeSettings::roughness), L"",
                    L"How much the patches' outlines bend");
+    }
     cy += scale(8);
     {  // the seed row: the code, Copy, Generate again, Back, Forward
         c.text({cx, cy, cx + labelW, cy + rowH}, L"Seed", kDim, draw::kMiddle);
@@ -1124,7 +1200,7 @@ void GenPageView::paint(draw::Canvas& c) {
         cy += rowH;
     }
     cy += scale(8);
-    {  // Advanced (closed by default)
+    if (s.kind != 3) {  // Advanced (closed by default; Learned: none)
         const draw::Rect hr{cx, cy, cr, cy + rowH};
         c.icon({cx, cy + (rowH - scale(16)) / 2, cx + scale(16), cy + (rowH + scale(16)) / 2}, int(advancedOpen ? UiIcon::ChevronDown : UiIcon::ChevronRight),
                kText, scale(16));

@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <functional>
 #include <map>
+#include <mutex>
 #include <queue>
 #include <set>
 #include <sstream>
@@ -14,6 +15,7 @@
 #include "stardraft/editor.h"
 #include "stardraft/pathing.h"
 #include "stardraft/ramps.h"
+#include "stardraft/terrain_learn.h"
 #include "stardraft/units.h"
 
 namespace stardraft {
@@ -738,6 +740,7 @@ MeleeLayout meleeOwnLayout(const MeleeSettings& s, uint32_t seed, const MeleePin
 }  // namespace
 
 MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& pins, std::vector<std::pair<int, MeleeSnap>>* snaps) {
+    if (s.kind == 3) return {};  // (Learned: no layout)
     MeleeLayout L = s.kind == 2 ? rpgLayout(s, seed, pins, snaps) : s.kind != 0 ? scenarioLayout(s, seed, pins, snaps) : meleeOwnLayout(s, seed, pins, snaps);
     // The features that the user added (TER-100): each copied to every player's part; high ground's ramp toward its
     // nearest base in player 0's part.
@@ -1897,8 +1900,52 @@ float distanceAt(const std::vector<float>& d, int cw, int ch, float px, float py
 
 }  // namespace
 
+namespace {
+std::mutex gLearnedFolderLock;
+std::filesystem::path gLearnedFolder;
+}  // namespace
+void setLearnedSampleFolder(const std::filesystem::path& folder) {
+    std::lock_guard<std::mutex> lock(gLearnedFolderLock);
+    gLearnedFolder = folder;
+}
+std::filesystem::path learnedSampleFolder() {
+    std::lock_guard<std::mutex> lock(gLearnedFolderLock);
+    return gLearnedFolder;
+}
+
+// The Learned template (TER-101 to TER-104): the tile rules of the tileset's sample maps, then a fill that keeps them.
+static bool generateLearned(Editor& ed, const MeleeSettings& s, uint32_t seed, MeleeResult& result, std::string& error, bool preview,
+                            const std::atomic<bool>* cancel) {
+    const auto t0 = std::chrono::steady_clock::now();
+    const std::vector<std::filesystem::path> files = s.learnFrom.empty() ? sampleMaps(learnedSampleFolder(), s.era, 120, cancel) : s.learnFrom;
+    const std::shared_ptr<const TileRules> learned = learnedRules(files, s.era, s.learnDoodads, cancel);
+    if (!learned || (cancel && cancel->load())) return error = kMeleeCancelled, false;
+    const TileRules& rules = *learned;
+    result.learnedMaps = rules.maps;
+    const int size = std::clamp(s.size / 4 * 4, 64, 256);
+    if (rules.empty()) {  // (the preview: a blank map and the page's warning; Create: an error)
+        result.problem = "no sample maps";
+        if (!preview)
+            return error = s.learnFrom.empty() ? "There are no maps of this tileset in the Maps folder of the StarCraft folder"
+                                               : "None of the chosen maps has this tileset",
+                   false;
+        return ed.newMap(uint16_t(size), uint16_t(size), s.era, 1, error);
+    }
+    WfcResult w;
+    WfcParams params;
+    params.variety = s.learnVariety, params.rare = s.learnRare, params.columns = s.learnColumns;
+    if (!wfcGenerate(rules, size, size, seed ? seed : 1, w, cancel, params)) return error = cancel && cancel->load() ? kMeleeCancelled : "The fill failed", false;
+    if (!ed.newMapFromTiles(uint16_t(size), uint16_t(size), s.era, w.tiles, error)) return false;
+    ed.finishGenerated({});
+    result.ok = w.ok, result.repairs = w.repairs;
+    if (!w.ok) result.problem = std::to_string(w.unsolved) + " tiles do not follow the learned pairs";
+    result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    return true;
+}
+
 bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error, bool preview,
                    const std::atomic<bool>* cancel, const std::function<void(const MeleeField&)>& onField) {
+    if (s0.kind == 3) return result = {}, generateLearned(ed, s0, seed, result, error, preview, cancel);
     auto cancelled = [&] { return cancel && cancel->load() ? (error = kMeleeCancelled, true) : false; };
     const auto t0 = std::chrono::steady_clock::now();
     MeleeSettings s = s0;

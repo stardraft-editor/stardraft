@@ -1,0 +1,53 @@
+# Learned terrain
+
+The Learned map type of the Generate map page (File > New > Generate map) makes terrain from the tile patterns of the
+game's own maps, or of maps that you select. It is a first version: it makes terrain only, with no bases, start
+locations, ramps or doodad sprites.
+
+## How it works
+
+1. The generator reads the maps that it learns from: the maps in the Maps folder of your StarCraft folder that use the
+   tileset you select, or the maps that you add.
+2. For each tile on these maps, it records which tiles are above it, below it, at its left and at its right. Empty (null)
+   tiles are not recorded, and tiles of doodads are not recorded when Doodads is Off.
+3. It fills the new map one tile at a time, column by column (or row by row). A tile is possible when the maps have it
+   beside each neighbor that already has a tile. Where the maps have the same three neighbors together, the generator
+   uses the tiles that the maps have after them, so the new terrain continues as the maps do.
+4. When a place has no possible tile, the generator goes back and tries other tiles.
+
+This method comes from "wave function collapse". The same maps, tileset, map size and seed give the same terrain.
+
+## Controls
+
+- **Tileset**: the tileset of the new map, and of the maps that the generator learns from. A tileset with no maps in
+  the Maps folder gives no map.
+- **Learn from**: the game's maps of the tileset, or the maps that you add. Select **Add map...** to add a map; add
+  more maps one at a time. The first map that you add sets the tileset, and all the maps must have that tileset. One
+  map gives terrain that looks much like that map; more maps give more variety. **Use the game's maps** removes the
+  maps that you added.
+- **Map size**: the side of the map, in tiles.
+- **Variety**: at 0, the generator mostly uses the tiles that the maps have most frequently (large areas of the most
+  frequent ground). Increase it to see more of the less frequent terrain, such as cliffs, water and roads.
+- **Rare tiles**: the generator does not use the tiles that the maps have fewer times than this number. Increase it to
+  remove odd single pieces; 0 uses all tiles.
+- **Fill**: Columns or Rows. The long shapes of the terrain follow the direction of the fill. Columns usually gives
+  better terrain and is faster.
+- **Doodads**: On uses the tiles of the doodads on the maps too. The new map gets only the doodads' tiles, not their
+  sprites, and a doodad can be incomplete.
+- **Seed**: Generate again gives a new seed. Copy copies the seed. **Random settings** gives random values for
+  Variety, Rare tiles and Fill, and a new seed.
+
+Under the preview, the page shows how many maps the generator learned from. When the tileset has no maps in the Maps
+folder, or when some tiles do not fit their neighbors, the page shows a warning that tells you what to do.
+
+## Limits
+
+- Each pair of neighbors is a pair that the game's maps have, but the map does not always look like a designed map:
+  the generator does not know about high ground, ramps or paths.
+- The generator does not check that units can walk between the parts of the map.
+
+## Sources and credits
+
+The method comes from bwterraingen by zzlk (<https://github.com/zzlk/bwterraingen>), which uses wave function collapse
+(<https://github.com/mxgmn/WaveFunctionCollapse>) on StarCraft maps. StarDraft does not use bwterraingen's code (its
+license is AGPL-3.0): StarDraft has its own implementation of the same method.
