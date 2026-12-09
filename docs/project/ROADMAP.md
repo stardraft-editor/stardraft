@@ -290,6 +290,14 @@ Exploring how to enable the next evolution of StarCraft creations.
   Mix, Jumble, the isometric brush's tile variants, the map generator) must keep its seed in the history, or the map
   cannot be made again from the history. An edit whose result depends on something outside the map (the program's
   version, the settings, the time) must keep its result instead.
+
+  From the feedback (2026-10-17, the "undo-redo" post: ayylmao, TheNitesWhoSay, In Fact Did): keep every edit in one log,
+  show the versions as a tree, and when the mapper edits after going back, start a branch instead of deleting the
+  later edits; a list of the recent changes to select from. From "Holding onto Bad Map State" (2026-11-16): mappers
+  also edit their maps in other editors (SCMDraft 2), so when the map file was changed outside StarDraft 2, the history
+  must see it and start again from the map as it is, instead of going back to an old state.
+  Immersive mode (placing terrain and units with animations and sounds) can play the history back as a time-lapse of
+  how the map was made.
 - [ ] **R63 More EUD blocks.** *Tag:* EUD.
   Blocks for drawing, queues and deques (with their methods and loops), and byte readers and writers.
 
