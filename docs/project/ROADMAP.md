@@ -278,6 +278,13 @@ Exploring how to enable the next evolution of StarCraft creations.
   Find a map on [scmscx.com](https://scmscx.com), and open it in StarDraft 2.
 
   To edit a map from scmscx.com, mappers must download it and then open the file.
+- [ ] **R65 Map history and versions.** *Tag:* Capability.
+  Map properties has a Backup option that keeps each change of the map in the map file. Go back to any time, as in a
+  time machine, and keep named versions that you can export one at a time or all together.
+
+  To go back to an earlier map, mappers must keep copies of the file by hand, and the undo history is gone when the
+  map closes. The history is in the map file (CHK), compressed so that the file stays small, and each map edit is
+  deterministic, so that the same changes always make the same map.
 - [ ] **R63 More EUD blocks.** *Tag:* EUD.
   Blocks for drawing, queues and deques (with their methods and loops), and byte readers and writers.
 
