@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "stardraft/terrain_gen.h"
+#include "stardraft/terrain_learn.h"  // (the Generate map page: Other maps' tilesets, sampleMapEra)
 
 namespace stardraft {
 

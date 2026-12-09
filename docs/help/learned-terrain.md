@@ -29,7 +29,7 @@ the other terrains by their shares. All terrain has the correct isometric edges 
 
 ## Image
 
-Select **Choose image...** and select a PNG, BMP, GIF or JPEG image: a drawing, a photo or a height map.
+Select **Select image...** and select a PNG, BMP, GIF or JPEG image: a drawing, a photo or a height map.
 
 - **Read as**: **Light and dark**: the parts darker than **Water below** are water, the parts lighter than **High ground
   above** are high ground, and the rest is ground. **Invert** makes dark parts high ground and light parts water.

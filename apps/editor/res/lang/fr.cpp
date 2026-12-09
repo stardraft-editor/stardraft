@@ -4426,7 +4426,7 @@ constexpr UiText kRows[] = {
     {L"Make this map a project", L"Convertir cette carte en projet"},
     {L"Move the values", L"D\u00E9placer les valeurs"},
     {L"Keep them in the map", L"Les garder dans la carte"},
-    {L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview", L"0 aucun, 67 environ 1 doodad pour 100 cases (la plupart des cartes de ladder), 100 environ 2. Les doodads vont sur la carte que Cr\u00E9er fait, pas sur l'aper\u00E7u"},
+    {L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.", L"0 aucun, 67 environ 1 doodad pour 100 cases (la plupart des cartes de ladder), 100 environ 2. Les doodads vont sur la carte que Cr\u00E9er fait, pas sur l'aper\u00E7u."},
     {L"How much the patches' outlines bend", L"\u00C0 quel point les contours des taches se courbent"},
     {L"How small the patches of the other terrains are", L"\u00C0 quel point les taches des autres terrains sont petites"},
     {L"How uneven the edges of the plateaus and of the coast are (the bases keep theirs)", L"\u00C0 quel point les bords des plateaux et de la c\u00F4te sont irr\u00E9guliers (les bases gardent les leurs)"},

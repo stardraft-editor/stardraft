@@ -53,7 +53,7 @@ public:
     }
     std::wstring pickImageFile() override {
         ShellFilePick d;
-        d.title = L"Choose an image";
+        d.title = L"Select an image";
         d.filters = {{L"Images (*.png;*.bmp;*.gif;*.jpg;*.jpeg)", L"*.png;*.bmp;*.gif;*.jpg;*.jpeg"}, {L"All files", L"*.*"}};
         return shellPickFile(d).wstring();
     }

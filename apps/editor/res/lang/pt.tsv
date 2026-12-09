@@ -4430,7 +4430,7 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Make this map a project	Converter este mapa em projeto
 Move the values	Mover os valores
 Keep them in the map	Mantê-los no mapa
-0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview	0 nenhum, 67 cerca de 1 doodad a cada 100 quadrados (a maioria dos mapas de ladder), 100 cerca de 2. Os doodads vão no mapa que Criar faz, não na prévia
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 nenhum, 67 cerca de 1 doodad a cada 100 quadrados (a maioria dos mapas de ladder), 100 cerca de 2. Os doodads vão no mapa que Criar faz, não na prévia.
 How much the patches' outlines bend	Quanto os contornos das manchas se curvam
 How small the patches of the other terrains are	Quão pequenas são as manchas dos outros terrenos
 How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	Quão irregulares são as bordas dos planaltos e da costa (as bases mantêm as suas)

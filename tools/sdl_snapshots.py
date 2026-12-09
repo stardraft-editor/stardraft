@@ -824,7 +824,7 @@ CASES += [
     ("genpage-shapes", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,194", "--wait", "2000",
                         "--click", "1235,360", "--click", "1173,290",
                         "--wait", "5000"], "data"),
-    # Make from Image (TER-106): Choose image... with a screenshot of the program.
+    # Make from Image (TER-106): Select image... with a screenshot of the program.
     ("genpage-image", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1173,150",
                        "--wait", "2000", "--click", "822,328", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "5000"], "data"),
     # The same image, Make as Tiles (TER-107): each tile the tileset's tile nearest in color; then Match Light and saturation.

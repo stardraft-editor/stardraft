@@ -5,6 +5,7 @@ term:pick | src/data/trigger_blocks.inc | 'Picks a whole number in the range. Th
 dash | apps/editor/main_sdl.cpp | 'Amount   0–100' | the sample title of a snapshot (--dialog valuepop:number), not a UI text
 range | apps/editor/main_sdl.cpp | 'Amount   0–100' | the sample title of a snapshot (--dialog valuepop:number), not a UI text
 word:enable | apps/editor/core/data_pictures.inc | 'Enable' | the name of an iscript animation
+last-stop | apps/editor/core/project_page.inc | '. The map keeps them' | a part of a status that the next part continues (". The project's map ..."); the whole status ends with a full stop
 error-words | apps/editor/core/map_commands.inc | 'Invalid resource &depot' | the name of the view (Invalid resource depot, Invalid resource node), not an error text
 error-words | apps/editor/core/map_commands.inc | 'Invalid resource &node' | the name of the view (Invalid resource depot, Invalid resource node), not an error text
 term:erase | apps/editor/core/map_input.inc | 'Could not erase: the map has no isometric terrain data' | the verb of the Erase tool (the tool's name)

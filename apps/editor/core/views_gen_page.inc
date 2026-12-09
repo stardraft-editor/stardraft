@@ -16,7 +16,6 @@
 #include <set>
 #include <thread>
 
-#include "stardraft/terrain_learn.h"  // (Learned: the chosen maps' tilesets)
 
 // The program's part of the Generate map page.
 class GenPageHost {
@@ -31,7 +30,7 @@ public:
     virtual void pageChanged() {}
     // A map file chosen by the user ("": none): Learned's Add map.
     virtual std::wstring pickMapFile() { return {}; }
-    // An image file chosen by the user ("": none): the Image type's Choose image.
+    // An image file chosen by the user ("": none): the Image type's Select image.
     virtual std::wstring pickImageFile() { return {}; }
 };
 
@@ -1093,8 +1092,8 @@ void GenPageView::paint(draw::Canvas& c) {
             warn = tr(settings.learnFrom.empty() ? L"No maps of this tileset in the Maps folder of StarCraft. Select another tileset."
                                                  : L"None of the added maps has this tileset. Select the maps' tileset.");
         else if (settings.kind == 3 && resultFor && !result.ok) warn = tr(L"Some tiles do not fit their neighbors. Select Generate again.");
-        else if (settings.kind == 5 && resultFor && result.problem == "no image") warn = tr(L"Choose an image.");
-        else if (settings.kind == 5 && resultFor && result.problem == "unreadable image") warn = tr(L"Could not read the image. Choose a PNG, BMP, GIF or JPEG image.");
+        else if (settings.kind == 5 && resultFor && result.problem == "no image") warn = tr(L"Select an image.");
+        else if (settings.kind == 5 && resultFor && result.problem == "unreadable image") warn = tr(L"Could not read the image. Select a PNG, BMP, GIF or JPEG image.");
         else if (result.layout.width > 0 && !result.ok) warn = tr(L"The check found a problem in every try. Generate again, or move a base, a ramp or a choke.");
         else if (result.tries > 0) warn = tr(L"Seed ") + std::to_wstring(seed) + L", " + tr(L"try ") + std::to_wstring(result.tries + 1);
         if (resultFor && !result.featuresLost.empty() && result.ok)
@@ -1114,7 +1113,7 @@ void GenPageView::paint(draw::Canvas& c) {
     const MeleeSettings& s0 = settings;
     auto doodadsRow = [&] {
         cy = numberRow(c, cx, cy, labelW, cr, "doodads", L"Doodads", s0.doodads, 0, 100, 1, nullptr, setter(&MeleeSettings::doodads), L"",
-                       L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview");
+                       L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.");
     };
     auto highWaterRows = [&](const wchar_t* highTip, bool water) {
         cy = numberRow(c, cx, cy, labelW, cr, "height", L"High ground", s0.height, 0, 100, 1,
@@ -1218,7 +1217,7 @@ void GenPageView::paint(draw::Canvas& c) {
         const std::wstring at = tr(L"Add map\x2026");
         const draw::Rect ar = kitpaint::smallButtonRect(c, cx, cy, rowH, at);
         kitpaint::drawButtonFace(c, ar, at, kitpaint::Tone::Normal, hot(ar) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-        hitAdd(ar, [this] { addLearnMap(); }, L"Add a map to learn from. The first map sets the tileset");
+        hitAdd(ar, [this] { addLearnMap(); }, L"Add a map to learn from. The first map sets the tileset.");
         hits_.back().name = L"Add map";
         if (!s.learnFrom.empty()) {
             const std::wstring gt = tr(L"Use the game's maps");
@@ -1263,11 +1262,11 @@ void GenPageView::paint(draw::Canvas& c) {
         c.text({cx, cy, cr, cy + rowH}, s.image.empty() ? std::wstring(tr(L"No image")) : s.image.filename().wstring(), s.image.empty() ? kDim : kText,
                draw::kMiddle | draw::kEllipsis);
         cy += rowH;
-        const std::wstring ct = tr(L"Choose image\x2026");
+        const std::wstring ct = tr(L"Select image\x2026");
         const draw::Rect ir = kitpaint::smallButtonRect(c, cx, cy, rowH, ct);
         kitpaint::drawButtonFace(c, ir, ct, kitpaint::Tone::Normal, hot(ir) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
         hitAdd(ir, [this] { chooseImage(); }, L"A PNG, BMP, GIF or JPEG image: a drawing, a photo or a height map");
-        hits_.back().name = L"Choose image";
+        hits_.back().name = L"Select image";
         cy += rowH;
         if (!s.image.empty()) {  // (the image's choices: once there is an image)
             cy = stepsRow(c, cx, cy, labelW, cr, L"Fit", genpage::kImageFit, s.imageCrop ? 1 : 0, [this](int v) { settings.imageCrop = v == 1, changed(); });

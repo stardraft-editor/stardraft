@@ -4458,7 +4458,7 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Make this map a project	이 맵을 프로젝트로 만들기
 Move the values	값 옮기기
 Keep them in the map	맵에 그대로 두기
-0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview	0 없음, 67 타일 100개마다 장식물 약 1개(대부분의 래더 맵), 100 약 2개. 장식물은 미리 보기가 아니라 만들기로 만든 맵에 들어갑니다
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 없음, 67 타일 100개마다 장식물 약 1개(대부분의 래더 맵), 100 약 2개. 장식물은 미리 보기가 아니라 만들기로 만든 맵에 들어갑니다.
 How much the patches' outlines bend	패치 윤곽이 휘는 정도
 How small the patches of the other terrains are	다른 지형 패치의 크기
 How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	고지대와 해안 가장자리가 고르지 않은 정도(기지는 자기 가장자리를 유지)

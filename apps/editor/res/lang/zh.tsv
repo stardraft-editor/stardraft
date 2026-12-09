@@ -4430,7 +4430,7 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Make this map a project	将此地图转为项目
 Move the values	移动数值
 Keep them in the map	保留在地图中
-0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview	0 无，67 约每 100 格 1 个装饰物（大多数天梯地图），100 约 2 个。装饰物放在“创建”生成的地图上，而不是预览上
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 无，67 约每 100 格 1 个装饰物（大多数天梯地图），100 约 2 个。装饰物放在“创建”生成的地图上，而不是预览上。
 How much the patches' outlines bend	斑块轮廓的弯曲程度
 How small the patches of the other terrains are	其他地形斑块的大小
 How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	高地台地与海岸边缘的不平整程度（基地保持自己的边缘）

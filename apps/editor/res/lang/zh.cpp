@@ -4427,7 +4427,7 @@ constexpr UiText kRows[] = {
     {L"Make this map a project", L"\u5C06\u6B64\u5730\u56FE\u8F6C\u4E3A\u9879\u76EE"},
     {L"Move the values", L"\u79FB\u52A8\u6570\u503C"},
     {L"Keep them in the map", L"\u4FDD\u7559\u5728\u5730\u56FE\u4E2D"},
-    {L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview", L"0 \u65E0\uFF0C67 \u7EA6\u6BCF 100 \u683C 1 \u4E2A\u88C5\u9970\u7269\uFF08\u5927\u591A\u6570\u5929\u68AF\u5730\u56FE\uFF09\uFF0C100 \u7EA6 2 \u4E2A\u3002\u88C5\u9970\u7269\u653E\u5728\u201C\u521B\u5EFA\u201D\u751F\u6210\u7684\u5730\u56FE\u4E0A\uFF0C\u800C\u4E0D\u662F\u9884\u89C8\u4E0A"},
+    {L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.", L"0 \u65E0\uFF0C67 \u7EA6\u6BCF 100 \u683C 1 \u4E2A\u88C5\u9970\u7269\uFF08\u5927\u591A\u6570\u5929\u68AF\u5730\u56FE\uFF09\uFF0C100 \u7EA6 2 \u4E2A\u3002\u88C5\u9970\u7269\u653E\u5728\u201C\u521B\u5EFA\u201D\u751F\u6210\u7684\u5730\u56FE\u4E0A\uFF0C\u800C\u4E0D\u662F\u9884\u89C8\u4E0A\u3002"},
     {L"How much the patches' outlines bend", L"\u6591\u5757\u8F6E\u5ED3\u7684\u5F2F\u66F2\u7A0B\u5EA6"},
     {L"How small the patches of the other terrains are", L"\u5176\u4ED6\u5730\u5F62\u6591\u5757\u7684\u5927\u5C0F"},
     {L"How uneven the edges of the plateaus and of the coast are (the bases keep theirs)", L"\u9AD8\u5730\u53F0\u5730\u4E0E\u6D77\u5CB8\u8FB9\u7F18\u7684\u4E0D\u5E73\u6574\u7A0B\u5EA6\uFF08\u57FA\u5730\u4FDD\u6301\u81EA\u5DF1\u7684\u8FB9\u7F18\uFF09"},

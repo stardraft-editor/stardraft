@@ -5,6 +5,7 @@
 //
 // usage: dynamic_triggers_test [data dir]   (default: tools/tests/data/langums of the source tree)
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>

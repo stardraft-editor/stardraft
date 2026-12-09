@@ -442,7 +442,7 @@ Users (STRATEGY.md, "Users"):
   away from the bases and the paths.
   Random settings: any Symmetry, Bases 0 one time in 2 (else 2 to 8), Paths Off one time in 4, Bases on High ground one
   time in 3, Half diamond one time in 4. Under the preview: the number of bases.
-- TER-106: Make from Image: Choose image... (PNG, BMP, GIF or JPEG); the file name shows above the button. Each
+- TER-106: Make from Image: Select image... (PNG, BMP, GIF or JPEG); the file name shows above the button. Each
   point of the tile grid ((size + 1) x (size + 1)) is the average of the image's pixels round it (transparent pixels
   are middle gray); Fit Stretch (the default value: all of the image) or Crop (the middle square). Read as Light and
   dark (the default value): the light (0.299 R + 0.587 G + 0.114 B) in percent below Water below (default 25) is water,
@@ -450,8 +450,8 @@ Users (STRATEGY.md, "Users"):
   other); Invert On uses 100 - light. Colors: blue (B > R + 24 and B >= G) is water, white or light gray (light above
   72%, the channels within 48) is high ground, else ground. The levels are a level field (TER-52) with no locks: the
   patches (Detail, Roughness, Terrain mix) go anywhere on the ground and the high ground. Doodads on Create only.
-  With no image the preview is a blank map with "Choose an image." and Create gives an error; a file that does not
-  decode: "Could not read the image. Choose a PNG, BMP, GIF or JPEG image.". Under the preview: the water's share (none in a tileset with no sea: there the dark parts are low ground).
+  With no image the preview is a blank map with "Select an image." and Create gives an error; a file that does not
+  decode: "Could not read the image. Select a PNG, BMP, GIF or JPEG image.". Under the preview: the water's share (none in a tileset with no sea: there the dark parts are low ground).
   Random settings: Water below 10 to 40, High ground above 55 to 85.
   `melee_gen_test` checks Shapes (the same seed gives the same tiles, 4 bases with 4 start locations, another seed other
   tiles) and Image (the same seed, the water of a dark third, Invert, no image).

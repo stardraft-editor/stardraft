@@ -4430,7 +4430,7 @@ The map has its own unit, weapon, upgrade and technology values. A project uses 
 Make this map a project	Сделать эту карту проектом
 Move the values	Перенести значения
 Keep them in the map	Оставить в карте
-0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview	0 нет, 67 около 1 декорации на 100 клеток (большинство ладдерных карт), 100 около 2. Декорации ставятся на карту, которую делает «Создать», а не на предпросмотр
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 нет, 67 около 1 декорации на 100 клеток (большинство ладдерных карт), 100 около 2. Декорации ставятся на карту, которую делает «Создать», а не на предпросмотр.
 How much the patches' outlines bend	Насколько изгибаются контуры пятен
 How small the patches of the other terrains are	Насколько малы пятна других видов местности
 How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	Насколько неровны края плато и побережья (базы сохраняют свои)
