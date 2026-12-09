@@ -298,6 +298,12 @@ Exploring how to enable the next evolution of StarCraft creations.
   must see it and start again from the map as it is, instead of going back to an old state.
   Immersive mode (placing terrain and units with animations and sounds) can play the history back as a time-lapse of
   how the map was made.
+
+  From #feedback-and-bugs (2026-12-09), two threads that Milestone keeps apart for now but that use the same history:
+  "Backup system for Map version management" (김택천): a local backup of the map's earlier versions, as a folder or
+  repository, as in git, with no branches necessary; finding an old version of a map is the problem today. "Step by step
+  playback" (Btyb88): record each terrain edit and play it back as a replay of how the map was made (Milestone: rewind
+  and play, export as a video, together with Immersive mode).
 - [ ] **R63 More EUD blocks.** *Tag:* EUD.
   Blocks for drawing, queues and deques (with their methods and loops), and byte readers and writers.
 
