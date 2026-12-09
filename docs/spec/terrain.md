@@ -260,7 +260,7 @@ Users (STRATEGY.md, "Users"):
 ### Melee generator
 
 - TER-85: The Generate map page (File > New > Generated map, and the New page's Generate a map card) makes a Melee map for
-  2 to 4 players. Tileset (a dropdown); Players and Symmetry (joined segmented choices); each other value is a row with a
+  2 to 4 players. Tileset (a dropdown); Players and Symmetry (cards, TER-109); each other value is a row with a
   number box (type a number: Enter or leaving the box sets it, a number out of the range is refused; the arrows and the
   mouse wheel step it), its unit and a slider (a click, a drag or the wheel). Map size (96 to 256 tiles, steps of 16).
   Bases: Bases per player (2 to 8, with the main and the natural), Rush distance (0 to 100; the box shows the target in
@@ -269,7 +269,7 @@ Users (STRATEGY.md, "Users"):
   Land scale (50 to 200%), Uneven edges, Detail, Roughness (0 to 100). For rush, openness and high ground, 0, 50 and 100
   are the corpus' Short, Medium and Long (Tight, Normal, Open; Little, Some, Lots), and a value between is between them.
   Advanced (closed by default): Main size (500 to 1200 tiles, steps of 50), Ramp width (1 to 4 slopes), Choke width (2 to
-  8 tiles), fields (5 to 10) and geysers (0 or 1) for the main, the natural and the other bases, and the terrain mix
+  8 tiles), fields (5 to 10) and a geyser (a check box) for the main, the natural and the other bases, and the terrain mix
   (each patch terrain 0 to 100% of the map; the Rest line). Default values: 4 players, Mirror both, 128, 4 bases, rush 50,
   openness 50, high ground 50 (42%), water 0, doodads 67, land scale 100%, uneven edges 35, detail 50, roughness 35; main
   800 tiles, ramp 2 slopes, choke 4 tiles, main 9 fields and 1 geyser, natural and other bases 7 and 1. Random
@@ -339,7 +339,7 @@ Users (STRATEGY.md, "Users"):
   preview of the drag's place is made; a preview that comes during a drag does not end it. While a preview is made, its
   level field shows first as a sketch (low ground, high ground and water in the tiles' mean colors, their edges darker),
   until its tiles come.
-- TER-98: Map type Scenario (beside the page's title; Melee is the default value): no symmetry. Controls: Start
+- TER-98: Map type Scenario (the first row of the controls; Melee is the default value): no symmetry. Controls: Start
   locations (1 to 8, default 2), Bases (2 to 16 with the start locations, default 8), Choke width (2 to 8 tiles,
   default 4), and Map size, Openness, High ground, Water, Doodads and Land shape as Melee; Advanced: Start fields and
   geysers, Other fields and geysers, the terrain mix. The bases are spread over the map by best-candidate sampling; the
@@ -357,7 +357,7 @@ Users (STRATEGY.md, "Users"):
   the larger of 4 and the starts plus 2 to 12, Choke width 3 to 6.
 - TER-99: Map type RPG: no symmetry. Controls: World (Fields: water between the areas; Islands: each area land in the
   sea), Start locations (1 to 8, default 2), Areas (3 to 24, default 10), Towns (1 to 8, default 3), Corridor width (3 to
-  8 tiles, default 4), Resources (None, the default value, or Some: each town's minerals and gas), and Map size, High
+  8 tiles, default 4), Resources (a check box, clear by default: each town's minerals and gas), and Map size, High
   ground, Water, Doodads and Land shape as Melee. The areas' middles are spread by best-candidate sampling; the towns
   are the areas farthest apart, from the one nearest the map's edge (the start town: player 1's start location, the
   others beside it). Each area's room is half the
@@ -388,7 +388,7 @@ Users (STRATEGY.md, "Users"):
   covers a kept place, or no ramp fit) is named under the preview, with a hint to drag it to open ground. Esc, a change of the map type, Random settings and Unpin
   all end the wait for a place; a click on the preview while waiting places the feature even on a widget.
   A double-click on the preview adds a base, as before.
-- TER-101: Map type Terrain (the fourth choice) has no layout: Terrain from (the first row of the controls, above
+- TER-101: Map type Terrain (the fourth choice) has no layout: Terrain from (the row under Map type, above
   Tileset) selects Shapes (kind 4, the default value), Maps (kind 3) or Image (kind 5); Map type Terrain selects the
   terrain type used last. The feature buttons and the preview's widgets do not show; Advanced (Shapes and Image only)
   shows only the Terrain mix. The subtitle names the type ("Terrain from shapes", "Terrain from maps", "Terrain from an image").
@@ -463,6 +463,15 @@ Users (STRATEGY.md, "Users"):
   rest stays empty at the right). The types share their rows: Doodads, High ground and Water, Detail and Roughness, Land
   shape (Land scale, Uneven edges, Detail, Roughness) and Symmetry with Mirror are the same rows, with the same tips, in
   each type that has them.
+- TER-109: Each choice of named values (Map type, Terrain from, Players, Symmetry, Mirror, World, Water place, Bases on,
+  Smallest shape, Fill, Fit, Make as, Read as, Match) is a row of cards. A card has a picture of the map that its value
+  makes with the other values as they are; the selected card has the accent outline and shows the preview. The mouse on
+  a card shows its map in the preview, with the accent border; a click selects it (at once when its picture is
+  made). The pictures are made one at a time on the preview's worker while no preview is being made, the card under
+  the mouse first; a new preview stops the picture being made. "Generating" shows only for the preview. A value that is
+  on or off (Paths, Invert, Resources, Doodads of Maps, the main's, the natural's and the other bases' geyser) is a
+  check box; a click on its row changes it. The Image type's rows (Fit, Make as, Read as or Match, Water below, High
+  ground above, Invert) show only when there is an image.
 - TER-97: A base that no player owns (its nearest other player's main is less than 1.15 times as far as its own player's
   main) has the neutral color (gray) on the preview; the mains, naturals and the other bases have their player's color.
 - TER-96: Distances are ground distances in tiles (not seconds). The values 0, 50 and 100 stand for the corpus' percentiles (docs/dev/

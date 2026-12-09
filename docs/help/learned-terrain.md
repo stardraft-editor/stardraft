@@ -7,6 +7,9 @@ and ramps. **Terrain from** sets where the terrain comes from:
 - **Maps**: the tile patterns of the game's maps, or of maps that you select.
 - **Image**: the light and dark parts, or the colors, of an image.
 
+Each choice has a card with a picture of the map that it makes. Put the mouse on a card to see that map in the preview,
+and click the card to select it.
+
 ## Shapes
 
 The generator makes random shapes (noise), and cuts them into the terrains: the water, the high ground, and patches of
@@ -16,7 +19,7 @@ the other terrains by their shares. All terrain has the correct isometric edges 
   the same.
 - **Bases**: 0 to 8 bases round the map, each on open ground with a start location (player 1 on the first). A symmetry
   keeps only a number of bases that it can copy: Mirror Both and Turn 180° make an even number.
-- **Paths**: On joins each base to the next with ground that has no water and no cliffs.
+- **Paths**: when selected, joins each base to the next with ground that has no water and no cliffs.
 - **Bases on**: Low ground or High ground, for the bases and the paths.
 - **High ground** and **Water**: the shares of the land and of the map.
 - **Doodads**: how many doodads Create puts on the map (the preview has none).
@@ -31,7 +34,7 @@ the other terrains by their shares. All terrain has the correct isometric edges 
 Select **Choose image...** and select a PNG, BMP, GIF or JPEG image: a drawing, a photo or a height map.
 
 - **Read as**: **Light and dark**: the parts darker than **Water below** are water, the parts lighter than **High ground
-  above** are high ground, and the rest is ground. **Invert** On makes dark parts high ground and light parts water.
+  above** are high ground, and the rest is ground. **Invert** makes dark parts high ground and light parts water.
   **Colors**: blue is water, white or light gray is high ground, and the other colors are ground.
 - **Fit**: Stretch uses all of the image, stretched to the square map. Crop uses the middle square of the image.
 - **Make as**: **Isometric terrain** makes water, ground and high ground with their edges, and you can edit the map as
@@ -55,7 +58,7 @@ terrain only, with no bases, start locations, ramps or doodad sprites.
 1. The generator reads the maps that it learns from: the maps in the Maps folder of your StarCraft folder that use the
    tileset you select, or the maps that you add.
 2. For each tile on these maps, it records which tiles are above it, below it, at its left and at its right. Empty (null)
-   tiles are not recorded, and tiles of doodads are not recorded when Doodads is Off.
+   tiles are not recorded, and tiles of doodads are not recorded when Doodads is clear.
 3. It fills the new map one tile at a time, column by column (or row by row). A tile is possible when the maps have it
    beside each neighbor that already has a tile. Where the maps have the same three neighbors together, the generator
    uses the tiles that the maps have after them, so the new terrain continues as the maps do.
@@ -78,7 +81,7 @@ This method comes from "wave function collapse". The same maps, tileset, map siz
   remove odd single pieces; 0 uses all tiles.
 - **Fill**: Columns or Rows. The long shapes of the terrain follow the direction of the fill. Columns usually gives
   better terrain and is faster.
-- **Doodads**: On uses the tiles of the doodads on the maps too. The new map gets only the doodads' tiles, not their
+- **Doodads**: when selected, uses the tiles of the doodads on the maps too. The new map gets only the doodads' tiles, not their
   sprites, and a doodad can be incomplete.
 - **Seed**: Generate again gives a new seed. Copy copies the seed. **Random settings** gives random values for
   Variety, Rare tiles and Fill, and a new seed.

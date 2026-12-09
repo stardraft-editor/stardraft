@@ -54,7 +54,6 @@ struct Step {
 };
 const Step kPlayers[] = {{L"2", 2, L"Two players"}, {L"3", 3, L"Three players"}, {L"4", 4, L"Four players"}};
 const Step kWaterPlace[] = {{L"Lakes", 0, L"Lakes away from the bases"}, {L"Coast", 1, L"Water along the map's edge"}};
-const Step kGeysers[] = {{L"0", 0, L""}, {L"1", 1, L""}};
 const Step kKinds[] = {{L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"},
                        {L"Scenario", 1, L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them"},
                        {L"RPG", 2, L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together"},
@@ -78,8 +77,6 @@ const Step kImageFit[] = {{L"Stretch", 0, L"All of the image, stretched to the m
 const Step kWorlds[] = {{L"Fields", 0, L"Land areas with water between them"}, {L"Islands", 1, L"Each area an island in the sea, joined by causeways"}};
 const Step kFillWays[] = {{L"Columns", 1, L"Fill the map column by column (usually better terrain, and faster)"},
                           {L"Rows", 0, L"Fill the map row by row: the long shapes turn"}};
-const Step kOnOff[] = {{L"Off", 0, L""}, {L"On", 1, L""}};
-const Step kResources[] = {{L"None", 0, L"No minerals and gas"}, {L"Some", 1, L"Each town has minerals and gas"}};
 
 // The players' colors (the preview's starts and widgets).
 const COLORREF kPlayerColor[8] = {RGB(244, 4, 4),   RGB(12, 72, 204),  RGB(44, 180, 148), RGB(136, 64, 156),
@@ -223,6 +220,8 @@ public:
     // A choice changed: the layout at once (about 1 ms: the bases, ramps and chokes move now), then a new preview (the
     // one being made stops).
     void changed() {
+        if (probing_) return;  // (a card's choices: only the settings)
+        thumbWant_.clear();     // (the cards' pictures of the old choices: no longer wanted)
         resultFor = false;
         live_ = liveLayout(pins), liveOn_ = true;
         request();
@@ -402,6 +401,7 @@ private:
     };
 
     void setSeedField() {
+        if (probing_) return;
         const std::wstring code = widen(meleeSeedCode(seed, pins));
         if (seed_.text() != code) {
             seed_.setText(code);
@@ -437,7 +437,60 @@ private:
         MeleePins pins;
         int id = 0;
         std::string key;  // the choices it is for (jobKey)
+        bool thumb = false;  // a card's picture (made while the preview is idle), not the preview
     };
+    // A made map of some choices: the preview's own and the cards' pictures, by jobKey (a click on a card that has its
+    // picture shows it at once).
+    struct Thumb {
+        bool ok = false;
+        std::vector<uint16_t> tiles;
+        int w = 0, h = 0;
+        MeleeResult r;
+        draw::Bitmap bmp;
+        int bmpSide = 0;
+    };
+    // The choices that `set(v)` makes (the settings and the pins), with no change to the page's own.
+    std::pair<MeleeSettings, MeleePins> probe(const std::function<void(int)>& set, int v) {
+        const MeleeSettings s = settings;
+        const MeleePins p = pins;
+        const auto hist = history;
+        const int at = historyAt, tk = terrainKind_, pl = placing_;
+        const std::wstring snap = snapMessage;
+        probing_ = true;
+        set(v);
+        probing_ = false;
+        std::pair<MeleeSettings, MeleePins> out{settings, pins};
+        settings = s, pins = p, history = hist, historyAt = at, terrainKind_ = tk, placing_ = pl, snapMessage = snap;
+        return out;
+    }
+    // The preview of the choices `key` from a card's picture.
+    void adopt(const std::string& key, const Thumb& t) {
+        tiles = t.tiles, tilesW = t.w, tilesH = t.h, ++tilesVersion;
+        result = t.r;
+        resultKey_ = key;
+        resultFor = key == jobKey(settings, seed, pins);
+        if (resultFor && !drag_.on) liveOn_ = false;
+        rebuildWidgets();
+    }
+    // While the preview is idle: the next card picture that a card on the page wants (the card under the mouse first).
+    void pumpThumbs() {
+        if (running_ || stopped_ || drag_.on || !resultFor || hasPending_) return;
+        if (thumbs_.size() > 64) {  // (the pictures of choices no card shows now go)
+            for (auto it = thumbs_.begin(); it != thumbs_.end();) {
+                const bool wanted = it->first == resultKey_ ||
+                                    std::any_of(thumbWant_.begin(), thumbWant_.end(), [&](const Job& j) { return j.key == it->first; });
+                it = wanted ? std::next(it) : thumbs_.erase(it);
+            }
+        }
+        std::stable_partition(thumbWant_.begin(), thumbWant_.end(), [this](const Job& j) { return j.key == hoverNow_; });
+        for (const Job& want : thumbWant_)
+            if (!thumbs_.count(want.key) && want.key != resultKey_) {
+                Job j = want;
+                j.thumb = true, j.id = ++jobId_;
+                start(j);
+                return;
+            }
+    }
     static std::string jobKey(const MeleeSettings& s, uint32_t seed, const MeleePins& pins) {
         std::string k = std::to_string(s.era) + "," + std::to_string(s.players) + "," + std::to_string(s.size) + "," + std::to_string(s.basesPerPlayer) + "," +
                         std::to_string(s.rush) + "," + std::to_string(s.openness) + "," + std::to_string(s.height) + "," + std::to_string(s.water) + "," +
@@ -495,9 +548,15 @@ private:
         stopped_ = false;
         Job j{settings, seed, p, ++jobId_, jobKey(settings, seed, p)};
         wantKey_ = j.key;
+        if (const auto it = thumbs_.find(j.key); it != thumbs_.end() && it->second.ok && previews > 0) {  // (made before: at once)
+            if (running_ && !runningThumb_) cancel_ = true;  // (the preview being made is of other choices)
+            hasPending_ = false;
+            adopt(j.key, it->second);
+            return;
+        }
         if (running_) {
-            if (j.key == runningKey_) {  // (back to the choices being made: it goes on)
-                hasPending_ = false, cancel_ = false;
+            if (j.key == runningKey_) {  // (back to the choices being made: it goes on, as the preview)
+                hasPending_ = false, cancel_ = false, runningThumb_ = false;
                 return;
             }
             pending_ = j, hasPending_ = true, cancel_ = true;
@@ -516,7 +575,7 @@ private:
         if (!previewEd_) previewEd_ = std::make_unique<Editor>(appState().data);
         std::string err;
         if (previewEd_->era() != j.s.era || !previewEd_->isOpen()) previewEd_->newMap(16, 16, j.s.era, 1, err);
-        running_ = true, runningKey_ = j.key, cancel_ = false;
+        running_ = true, runningKey_ = j.key, runningThumb_ = j.thumb, cancel_ = false;
         worker_ = std::thread([this, j] {
             MeleeResult r;
             std::string err;
@@ -528,18 +587,41 @@ private:
                     invalidate();
                 });
             };
-            const bool ok = generateMelee(*previewEd_, j.s, j.seed, j.pins, r, err, true, &cancel_, sketch);
+            const bool ok = generateMelee(*previewEd_, j.s, j.seed, j.pins, r, err, true, &cancel_,
+                                          j.thumb ? std::function<void(const MeleeField&)>() : std::function<void(const MeleeField&)>(sketch));
             std::vector<uint16_t> t = ok ? previewEd_->terrain().tiles : std::vector<uint16_t>{};
             const int w = previewEd_->width(), h = previewEd_->height();
             shellPost([this, j, ok, r = std::move(r), t = std::move(t), w, h, err]() mutable { done(j, ok, std::move(r), std::move(t), w, h, err); });
         });
     }
     void done(const Job& j, bool ok, MeleeResult r, std::vector<uint16_t> t, int w, int h, std::string err) {
-        running_ = false, runningKey_.clear();
+        const bool thumb = runningThumb_;
+        running_ = false, runningKey_.clear(), runningThumb_ = false;
         if (worker_.joinable()) worker_.join();
         const bool cancelled = !ok && err == kMeleeCancelled;
+        if (thumb || (ok && j.key != wantKey_ && resultKey_ == wantKey_)) {  // (a card's picture; or a preview no longer wanted)
+            if (!cancelled) {
+                Thumb& p = thumbs_[j.key];
+                p.ok = ok, p.bmpSide = 0;
+                if (ok) p.tiles = std::move(t), p.w = w, p.h = h, p.r = std::move(r);
+            }
+            if (hasPending_ && !stopped_) {
+                hasPending_ = false;
+                start(pending_);
+            } else
+                pumpThumbs();
+            invalidate();
+            return;
+        }
+        if (cancelled && j.key == wantKey_ && !stopped_ && !hasPending_ && resultKey_ != wantKey_) {  // (asked for again after its stop)
+            start(j);
+            invalidate();
+            return;
+        }
         if (!cancelled) ++previews;  // (a failed one too: the page does not ask again and again)
         if (ok) {
+            Thumb& p = thumbs_[j.key];
+            p.ok = true, p.tiles = t, p.w = w, p.h = h, p.r = r, p.bmpSide = 0;
             // (an open drag goes on: it works on the layout of its start, and the live layout shows it)
             tiles = std::move(t), tilesW = w, tilesH = h, ++tilesVersion;
             result = std::move(r);
@@ -554,7 +636,8 @@ private:
         if (hasPending_ && !stopped_) {
             hasPending_ = false;
             start(pending_);
-        }
+        } else
+            pumpThumbs();  // (the cards' pictures of these choices)
         invalidate();
     }
 
@@ -584,10 +667,18 @@ private:
                                  !enabled ? kitpaint::ButtonState::Disabled : hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
         hitAdd(r, enabled ? std::move(click) : nullptr, tip, enabled ? draw::Cursor::Hand : draw::Cursor::Arrow);
     }
-    // A row of named steps (a segmented control); returns the row's bottom.
-    template <size_t N>
-    int stepsRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* label, const genpage::Step (&steps)[N], int value,
+    // A choice of named steps as cards, each with a picture of the map that it makes (made while the preview is idle):
+    // the mouse on a card shows its map in the preview, a click selects it. Returns the row's bottom.
+    int cardsRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* label, const genpage::Step* steps, size_t n, int value,
                  std::function<void(int)> set, const wchar_t* tip = L"");
+    template <size_t N>
+    int cardsRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* label, const genpage::Step (&steps)[N], int value,
+                 std::function<void(int)> set, const wchar_t* tip = L"") {
+        return cardsRow(c, x, y, labelW, right, label, steps, N, value, std::move(set), tip);
+    }
+    // An on or off choice: a check box (a click on the row changes it). Returns the row's bottom.
+    int checkRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* label, bool on, std::function<void(bool)> set,
+                 const wchar_t* tip = L"");
     // A value with a number box (type it; the arrows and the wheel step it), its unit and a slider (lo to hi by step).
     // `shown`: the number that the box shows for a value (null: the value), for the rush distance in tiles; a typed
     // number takes the value that shows nearest to it. Returns the row's bottom.
@@ -641,6 +732,16 @@ private:
     std::string resultKey_, runningKey_;  // the choices of `result` and of the preview being made
     std::atomic<bool> cancel_{false};
     int timer_ = 0;
+    bool probing_ = false;       // probe() runs a card's setter
+    bool runningThumb_ = false;  // the job being made is a card's picture
+    std::map<std::string, Thumb> thumbs_;
+    std::vector<Job> thumbWant_;          // the pictures that this paint's cards want
+    std::string hoverKey_, hoverNow_;     // the choices of the card under the mouse (at this paint's start, in its cards)
+    std::vector<std::pair<draw::Rect, std::string>> cardHits_;
+    draw::Point mouseAt_{-100000, -100000};  // the mouse on the page (its last move; off the page after it left)  // the last paint's cards (not the selected ones) and their choices
+    draw::Bitmap hoverBmp_;
+    std::string hoverBmpKey_;
+    int hoverBmpSide_ = 0;
 
     GenPageHost& host_;
     stardraft::kit::TextField seed_;
@@ -663,26 +764,66 @@ private:
     int jobId_ = 0;
 };
 
-template <size_t N>
-int GenPageView::stepsRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* label, const genpage::Step (&steps)[N], int value,
-                          std::function<void(int)> set, const wchar_t* tip) {
-    const int rowH = scale(stardraft::kit::kFormRowH), bh = scale(stardraft::kit::kButtonH), by = y + (rowH - bh) / 2;
-    c.text({x, y, x + labelW - scale(8), y + rowH}, label, kDim, draw::kMiddle | draw::kEllipsis);
+int GenPageView::cardsRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* label, const genpage::Step* steps, size_t n,
+                          int value, std::function<void(int)> set, const wchar_t* tip) {
+    const int formH = scale(stardraft::kit::kFormRowH), g = scale(6), in = scale(5), textH = scale(19), H = height();
+    const int x0 = x + labelW, w = right - x0, nn = int(std::max<size_t>(1, n));
+    const int cardW = std::min((w - g * (nn - 1)) / nn, scale(100) + 2 * in);
+    const int th = std::clamp(cardW - 2 * in, scale(36), scale(72));
+    const int cardH = in + th + textH, top = y + scale(3), rowH = cardH + scale(9);
+    c.text({x, top, x + labelW - scale(8), top + formH}, label, kDim, draw::kMiddle | draw::kEllipsis);
     Hit name;
     name.r = {x, y, x + labelW, y + rowH}, name.name = label, name.tip = tip;
     hits_.push_back(name);
-    const int x0 = x + labelW, w = right - x0;
-    for (size_t k = 0; k < N; ++k) {  // (joined segments: each touches the next)
-        const int sx = x0 + int(w * k / N) - (k ? 1 : 0), ex = x0 + int(w * (k + 1) / N);
-        const draw::Rect r{sx, by, ex, by + bh};
-        const bool on = steps[k].value == value;
-        kitpaint::drawButtonFace(c, r, steps[k].label, on ? kitpaint::Tone::Primary : kitpaint::Tone::Normal,
-                                 hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-        if (on) c.roundBox(r, draw::kNone, kAccent, float(scale(stardraft::kit::kRadius)), std::max(1, scale(2)));
+    const std::string mine = jobKey(settings, seed, pins);
+    std::vector<uint32_t> px;
+    for (size_t k = 0; k < n; ++k) {
+        const draw::Rect r{x0 + int(k) * (cardW + g), top, x0 + int(k) * (cardW + g) + cardW, top + cardH};
+        const bool on = steps[k].value == value, over = r.contains(mouseAt_);
+        // (the choices of the card: the page's own for the selected one)
+        std::string key = mine;
+        Job want;
+        if (!on) {
+            const auto [vs, vp] = probe(set, steps[k].value);
+            key = jobKey(vs, seed, vp);
+            want = Job{vs, seed, vp, 0, key};
+        }
+        kitpaint::drawChipFace(c, r, over && !on, false, false, on);
+        const draw::Rect pic{r.left + (cardW - th) / 2, r.top + in, r.left + (cardW - th) / 2 + th, r.top + in + th};
+        c.fill(pic, RGB(0, 0, 0));  // (a picture of the game: dark in both themes)
+        const auto it = thumbs_.find(key);
+        if (it != thumbs_.end() && it->second.ok && it->second.w > 0) {
+            Thumb& t = it->second;
+            if (t.bmpSide != th) {
+                newpage::paintTiles(tileset, megaColor_, tileColor_, t.tiles, t.w, t.h, th, th, px);
+                newpage::toBitmap(px, th, th, t.bmp);
+                t.bmpSide = th;
+            }
+            c.bitmap(t.bmp, {0, 0, th, th}, pic, true);
+        } else if (on && bitmapW_ > 0)  // (the selected card while its preview is being made: the last preview)
+            c.bitmap(bitmap_, {0, 0, bitmapW_, bitmapH_}, pic, true);
+        c.roundBox(pic, draw::kNone, kBorder, float(scale(2)));
+        c.text({r.left + scale(2), pic.bottom, r.right - scale(2), r.bottom}, steps[k].label, on ? kAccent : over ? kText : kDim,
+               draw::kCenter | draw::kMiddle | draw::kEllipsis);
+        if (!on && r.bottom > 0 && r.top < H && key != mine) thumbWant_.push_back(std::move(want));
+        if (!on) cardHits_.push_back({r, key});
+        if (over && !on) hoverNow_ = key;
         const int v = steps[k].value;
         hitAdd(r, [set, v] { set(v); }, steps[k].tip);
         hits_.back().name = std::wstring(label) + L": " + steps[k].label;
     }
+    return y + rowH;
+}
+
+int GenPageView::checkRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* label, bool on, std::function<void(bool)> set,
+                          const wchar_t* tip) {
+    const int rowH = scale(stardraft::kit::kFormRowH), s = scale(16);
+    const draw::Rect r{x, y, std::min(right, x + labelW + s + scale(8)), y + rowH};
+    const bool over = hot(r);
+    c.text({x, y, x + labelW - scale(8), y + rowH}, label, over ? kText : kDim, draw::kMiddle | draw::kEllipsis);
+    kitpaint::drawCheckMark(c, {x + labelW, y + (rowH - s) / 2, x + labelW + s, y + (rowH - s) / 2 + s}, on, over, true);
+    hitAdd(r, [set, on] { set(!on); }, tip);
+    hits_.back().name = label;
     return y + rowH;
 }
 
@@ -845,6 +986,26 @@ void GenPageView::rebuildWidgets() {
 void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
     c.fill(pv, RGB(0, 0, 0));  // (a picture of the game: dark in both themes)
     rebuildWidgets();
+    if (const auto it = hoverKey_.empty() ? thumbs_.end() : thumbs_.find(hoverKey_); it != thumbs_.end() && it->second.ok && it->second.w > 0) {
+        const Thumb& t = it->second;
+        const int side = std::min(pv.width(), pv.height());
+        if (hoverBmpKey_ != hoverKey_ || hoverBmpSide_ != side) {
+            std::vector<uint32_t> px;
+            newpage::paintTiles(tileset, megaColor_, tileColor_, t.tiles, t.w, t.h, side, side, px);
+            newpage::toBitmap(px, side, side, hoverBmp_);
+            hoverBmpKey_ = hoverKey_, hoverBmpSide_ = side;
+        }
+        c.bitmap(hoverBmp_, {0, 0, side, side}, {pv.left, pv.top, pv.left + side, pv.top + side}, true);
+        const float k = float(side) / float(t.w);
+        for (const MeleeResult::Dot& d : t.r.dots) {  // (its starts and resources)
+            const draw::Point p{pv.left + int(std::lround(d.x / 32 * k)), pv.top + int(std::lround(d.y / 32 * k))};
+            const int r = std::max(2, int(k * (d.kind == 2 ? 1.6f : 0.6f)));
+            if (d.kind == 2) c.ellipse({p.x - r, p.y - r, p.x + r, p.y + r}, genpage::kPlayerColor[std::clamp(d.player, 0, 7)], RGB(255, 255, 255));
+            else c.ellipse({p.x - r, p.y - r, p.x + r, p.y + r}, d.kind == 1 ? RGB(60, 200, 90) : RGB(90, 170, 255), draw::kNone);
+        }
+        c.roundBox(pv, draw::kNone, kAccent, float(scale(2)), std::max(1, scale(2)));  // (not the selected choices: the accent)
+        return;
+    }
     const MeleeLayout& L = shownLayout();
     if (tilesW > 0 && tilesH > 0) {
         const int side = std::min(pv.width(), pv.height());
@@ -903,7 +1064,7 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
                 const int r = std::max(2, int(k * 1.6f));
                 c.ellipse({p.x - r, p.y - r, p.x + r, p.y + r}, genpage::kPlayerColor[std::clamp(d.player, 0, 7)], RGB(255, 255, 255));
             }
-        c.text(pv, running_ ? tr(L"Generating the preview\x2026") : L"", kDim, draw::kCenter | draw::kMiddle);
+        c.text(pv, running_ && !runningThumb_ ? tr(L"Generating the preview\x2026") : L"", kDim, draw::kCenter | draw::kMiddle);
         return;
     }
     const float k = float(std::min(pv.width(), pv.height())) / float(L.width);
@@ -979,6 +1140,11 @@ void GenPageView::paint(draw::Canvas& c) {
     loadTileset();
     if (!resultFor && !running_ && (previews == 0 || stopped_)) request();  // (the first preview, or one that a close stopped)
     hits_.clear();
+    thumbWant_.clear(), hoverNow_.clear();
+    hoverKey_.clear();  // (the card under the mouse, from the last paint's cards: the preview shows its map)
+    for (const auto& [r, key] : cardHits_)
+        if (r.contains(mouseAt_)) hoverKey_ = key;
+    cardHits_.clear();
     const int W = width(), H = height();
     c.fill({0, 0, W, H}, kBg);
     const int pad = scale(stardraft::kit::kDialogPad), gap = scale(28), rowH = scale(stardraft::kit::kFormRowH);
@@ -1047,12 +1213,12 @@ void GenPageView::paint(draw::Canvas& c) {
             if (resultFor && result.learnedMaps > 0)
                 line = std::wstring(tr(L"Made from")) + L" " + std::to_wstring(result.learnedMaps) + L" " + tr(kTilesetNames[settings.era & 7]) + L" " +
                        tr(result.learnedMaps == 1 ? L"map" : L"maps");
-            if (running_) line += std::wstring(line.empty() ? L"" : L"  \x00B7  ") + tr(L"Generating\x2026");
+            if (running_ && !runningThumb_) line += std::wstring(line.empty() ? L"" : L"  \x00B7  ") + tr(L"Generating\x2026");
         } else if (settings.kind >= 4) {  // (Shapes: the bases; Image: the water)
             if (resultFor && settings.kind == 4 && result.bases > 0) line = std::to_wstring(result.bases) + L" " + tr(L"bases");
             if (resultFor && settings.kind == 5 && !settings.imageTiles && result.problem.empty())  // (tiles: no water as such)
                 line = std::wstring(tr(L"Water")) + L" " + std::to_wstring(int(std::lround(result.water * 100))) + L"%";
-            if (running_) line += std::wstring(line.empty() ? L"" : L"  \x00B7  ") + tr(L"Generating\x2026");
+            if (running_ && !runningThumb_) line += std::wstring(line.empty() ? L"" : L"  \x00B7  ") + tr(L"Generating\x2026");
         } else if (result.layout.width > 0) {
             // (an RPG: no rush distance, the players start together)
             line = (settings.kind == 2 ? std::wstring()
@@ -1063,7 +1229,7 @@ void GenPageView::paint(draw::Canvas& c) {
                    std::to_wstring(result.bases) + L" " +
                    tr(L"bases") + L"  \x00B7  " + std::to_wstring(result.ramps) + L" " + tr(L"ramps") + L"  \x00B7  " + tr(L"Water") + L" " +
                    std::to_wstring(int(std::lround(result.water * 100))) + L"%";
-            if (running_) line += L"  \x00B7  " + std::wstring(tr(L"Generating\x2026"));
+            if (running_ && !runningThumb_) line += L"  \x00B7  " + std::wstring(tr(L"Generating\x2026"));
         }
         c.text({x0, ly, x0 + side, ly + rowH}, line, kText, draw::kMiddle | draw::kEllipsis);
         ly += rowH;
@@ -1118,14 +1284,25 @@ void GenPageView::paint(draw::Canvas& c) {
     };
     auto symmetryRows = [&](int value, auto set) {  // (Symmetry: None, Mirror (then its way), Turn 180°)
         const bool mirror = value >= 1 && value <= 3;
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Symmetry", genpage::kShapeSymmetry, mirror ? 1 : value, [set, mirror](int v) {
+        cy = cardsRow(c, cx, cy, labelW, cr, L"Symmetry", genpage::kShapeSymmetry, mirror ? 1 : value, [set, mirror](int v) {
             if (v == 1 && mirror) return;
             set(v);
         });
-        if (mirror) cy = stepsRow(c, cx, cy, labelW, cr, L"Mirror", genpage::kMirrors, value, set);
+        if (mirror) cy = cardsRow(c, cx, cy, labelW, cr, L"Mirror", genpage::kMirrors, value, set);
     };
+    placed_.clear();
+    {  // the map type (Melee, Scenario, RPG, Terrain)
+        cy = cardsRow(c, cx, cy, labelW, cr, L"Map type", genpage::kKinds, std::min(settings.kind, 3), [this](int v) {
+            if (v == 3) v = terrainKind_;  // (Terrain: the terrain type used last)
+            if (settings.kind == v) return;
+            settings.kind = v, pins = {}, snapMessage.clear(), placing_ = -1;  // (the pins and the seeds' list are of the other template's places)
+            history = {{seed, pins}}, historyAt = 0;
+            setSeedField();
+            changed();
+        });
+    }
     if (settings.kind >= 3)  // (Map type Terrain: what the terrain comes from)
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Terrain from", genpage::kTerrainFrom, settings.kind, [this](int v) {
+        cy = cardsRow(c, cx, cy, labelW, cr, L"Terrain from", genpage::kTerrainFrom, settings.kind, [this](int v) {
             if (settings.kind == v) return;
             settings.kind = terrainKind_ = v, placing_ = -1;
             changed();
@@ -1140,48 +1317,29 @@ void GenPageView::paint(draw::Canvas& c) {
         cy += rowH;
     }
     MeleeSettings& s = settings;
-    placed_.clear();
-    {  // the map type, beside the title (Melee, Scenario)
-        const int ty = top - scale(8) - rowH - scale(4);
-        stepsRow(c, cx, ty, labelW, cr, L"Map type", genpage::kKinds, std::min(s.kind, 3), [this](int v) {
-            if (v == 3) v = terrainKind_;  // (Terrain: the terrain type used last)
-            if (settings.kind == v) return;
-            settings.kind = v, pins = {}, snapMessage.clear(), placing_ = -1;  // (the pins and the seeds' list are of the other template's places)
-            history = {{seed, pins}}, historyAt = 0;
-            setSeedField();
-            changed();
-        });
-    }
     const bool scen = s.kind != 0;
     if (!scen)
-    cy = stepsRow(c, cx, cy, labelW, cr, L"Players", genpage::kPlayers, s.players, [this](int v) {
+    cy = cardsRow(c, cx, cy, labelW, cr, L"Players", genpage::kPlayers, s.players, [this](int v) {
         settings.players = v;
         settings.symmetry = meleeSymmetries(v).front();
         changed();
     });
     if (!scen) {  // the symmetry: the choices for the players
         const std::vector<MeleeSymmetry> syms = meleeSymmetries(s.players);
-        c.text({cx, cy, cx + labelW, cy + rowH}, L"Symmetry", kDim, draw::kMiddle);
-        const int x1 = cx + labelW, w = cr - x1, n = int(syms.size()), by = cy + (rowH - bh) / 2;
-        for (int k = 0; k < n; ++k) {  // (joined segments)
-            const draw::Rect r{x1 + w * k / n - (k ? 1 : 0), by, x1 + w * (k + 1) / n, by + bh};
-            const bool on = syms[size_t(k)] == s.symmetry;
-            const std::wstring label = syms[size_t(k)] == MeleeSymmetry::Rotate180         ? L"Turn 180\x00B0"
-                                       : syms[size_t(k)] == MeleeSymmetry::MirrorBoth      ? L"Mirror both"
-                                       : syms[size_t(k)] == MeleeSymmetry::MirrorLeftRight ? L"Left-right"
-                                       : syms[size_t(k)] == MeleeSymmetry::MirrorTopBottom ? L"Top-bottom"
-                                                                                           : L"Turn";
-            kitpaint::drawButtonFace(c, r, label, on ? kitpaint::Tone::Primary : kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-            if (on) c.roundBox(r, draw::kNone, kAccent, float(scale(stardraft::kit::kRadius)), std::max(1, scale(2)));
-            const MeleeSymmetry sym = syms[size_t(k)];
-            hitAdd(r, [this, sym] { settings.symmetry = sym, changed(); },
-                   sym == MeleeSymmetry::Turn              ? L"The players' parts are turned round the middle (the terrain is not exactly the same)"
-                   : sym == MeleeSymmetry::MirrorLeftRight ? L"Mirror left and right: each player's part is the same, exactly"
-                   : sym == MeleeSymmetry::MirrorTopBottom ? L"Mirror top and bottom: each player's part is the same, exactly"
-                                                           : L"Each player's part is the same, exactly");
-            hits_.back().name = L"Symmetry: " + label;
-        }
-        cy += rowH;
+        std::vector<genpage::Step> steps;
+        for (const MeleeSymmetry sym : syms)
+            steps.push_back({sym == MeleeSymmetry::Rotate180         ? L"Turn 180\x00B0"
+                             : sym == MeleeSymmetry::MirrorBoth      ? L"Mirror both"
+                             : sym == MeleeSymmetry::MirrorLeftRight ? L"Left-right"
+                             : sym == MeleeSymmetry::MirrorTopBottom ? L"Top-bottom"
+                                                                     : L"Turn",
+                             int(sym),
+                             sym == MeleeSymmetry::Turn              ? L"The players' parts are turned round the middle (the terrain is not exactly the same)"
+                             : sym == MeleeSymmetry::MirrorLeftRight ? L"Mirror left and right: each player's part is the same, exactly"
+                             : sym == MeleeSymmetry::MirrorTopBottom ? L"Mirror top and bottom: each player's part is the same, exactly"
+                                                                     : L"Each player's part is the same, exactly"});
+        cy = cardsRow(c, cx, cy, labelW, cr, L"Symmetry", steps.data(), steps.size(), int(s.symmetry),
+                      [this](int v) { settings.symmetry = MeleeSymmetry(v), changed(); });
     }
     cy = numberRow(c, cx, cy, labelW, cr, "size", L"Map size", s.size, 96, 256, 16, nullptr, setter(&MeleeSettings::size), L"tiles",
                    L"The map's side: 128 as most ladder maps");
@@ -1212,8 +1370,8 @@ void GenPageView::paint(draw::Canvas& c) {
                        L"0: mostly the tiles that the maps have most frequently; 100: the less frequent terrain (cliffs, water) shows more");
         cy = numberRow(c, cx, cy, labelW, cr, "lrare", L"Rare tiles", s.learnRare, 0, 50, 1, nullptr, setter(&MeleeSettings::learnRare), L"",
                        L"Do not use the tiles that the maps have fewer times than this (0: use all tiles)");
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Fill", genpage::kFillWays, s.learnColumns ? 1 : 0, [this](int v) { settings.learnColumns = v == 1, changed(); });
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Doodads", genpage::kOnOff, s.learnDoodads ? 1 : 0, [this](int v) { settings.learnDoodads = v == 1, changed(); },
+        cy = cardsRow(c, cx, cy, labelW, cr, L"Fill", genpage::kFillWays, s.learnColumns ? 1 : 0, [this](int v) { settings.learnColumns = v == 1, changed(); });
+        cy = checkRow(c, cx, cy, labelW, cr, L"Doodads", s.learnDoodads, [this](bool v) { settings.learnDoodads = v, changed(); },
                       L"On: the doodads' tiles of the maps are used too (no doodad sprites)");
     }
     if (s.kind == 4) {  // Shapes: the symmetry, the bases, the terrain and the land's shape
@@ -1226,16 +1384,16 @@ void GenPageView::paint(draw::Canvas& c) {
                        },
                        L"", L"0, or 2 to 8 bases round the map, each with a start location (a symmetry keeps a number that it can copy)");
         if (s.shapeBases > 0) {
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Paths", genpage::kOnOff, s.shapePaths ? 1 : 0, [this](int v) { settings.shapePaths = v == 1, changed(); },
+            cy = checkRow(c, cx, cy, labelW, cr, L"Paths", s.shapePaths, [this](bool v) { settings.shapePaths = v, changed(); },
                           L"On: ground with no water or cliffs joins each base to the next");
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Bases on", genpage::kBasesOn, s.shapeBasesHigh ? 1 : 0,
+            cy = cardsRow(c, cx, cy, labelW, cr, L"Bases on", genpage::kBasesOn, s.shapeBasesHigh ? 1 : 0,
                           [this](int v) { settings.shapeBasesHigh = v == 1, changed(); });
         }
         cy = sectionRow(c, cx, cr, cy, L"Terrain");
         highWaterRows(L"The share of the land that is high ground", true);
         doodadsRow();
         landShapeRows();
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Smallest shape", genpage::kSmallest, s.shapeHalf ? 1 : 0, [this](int v) { settings.shapeHalf = v == 1, changed(); });
+        cy = cardsRow(c, cx, cy, labelW, cr, L"Smallest shape", genpage::kSmallest, s.shapeHalf ? 1 : 0, [this](int v) { settings.shapeHalf = v == 1, changed(); });
     }
     if (s.kind == 5) {  // Image: the image, how it is read, the terrain
         cy = sectionRow(c, cx, cr, cy, L"Image");
@@ -1248,22 +1406,24 @@ void GenPageView::paint(draw::Canvas& c) {
         hitAdd(ir, [this] { chooseImage(); }, L"A PNG, BMP, GIF or JPEG image: a drawing, a photo or a height map");
         hits_.back().name = L"Choose image";
         cy += rowH;
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Fit", genpage::kImageFit, s.imageCrop ? 1 : 0, [this](int v) { settings.imageCrop = v == 1, changed(); });
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Make as", genpage::kImageMake, s.imageTiles ? 1 : 0, [this](int v) { settings.imageTiles = v == 1, changed(); });
-        if (s.imageTiles)
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Match", genpage::kImageMatch, s.imageMatchLight ? 1 : 0,
-                          [this](int v) { settings.imageMatchLight = v == 1, changed(); });
-        else
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Read as", genpage::kImageRead, s.imageColors ? 1 : 0, [this](int v) { settings.imageColors = v == 1, changed(); });
-        if (!s.imageTiles && !s.imageColors) {
-            cy = numberRow(c, cx, cy, labelW, cr, "iwater", L"Water below", s.imageWater, 0, 100, 1, nullptr,
-                           [this](int v) { settings.imageWater = v, settings.imageHigh = std::max(settings.imageHigh, v), changed(); }, L"%",
-                           L"Parts darker than this are water (0: no water)");
-            cy = numberRow(c, cx, cy, labelW, cr, "ihigh", L"High ground above", s.imageHigh, 0, 100, 1, nullptr,
-                           [this](int v) { settings.imageHigh = v, settings.imageWater = std::min(settings.imageWater, v), changed(); }, L"%",
-                           L"Parts lighter than this are high ground (100: no high ground)");
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Invert", genpage::kOnOff, s.imageInvert ? 1 : 0, [this](int v) { settings.imageInvert = v == 1, changed(); },
-                          L"On: dark parts are high ground and light parts are water");
+        if (!s.image.empty()) {  // (the image's choices: once there is an image)
+            cy = cardsRow(c, cx, cy, labelW, cr, L"Fit", genpage::kImageFit, s.imageCrop ? 1 : 0, [this](int v) { settings.imageCrop = v == 1, changed(); });
+            cy = cardsRow(c, cx, cy, labelW, cr, L"Make as", genpage::kImageMake, s.imageTiles ? 1 : 0, [this](int v) { settings.imageTiles = v == 1, changed(); });
+            if (s.imageTiles)
+                cy = cardsRow(c, cx, cy, labelW, cr, L"Match", genpage::kImageMatch, s.imageMatchLight ? 1 : 0,
+                              [this](int v) { settings.imageMatchLight = v == 1, changed(); });
+            else
+            cy = cardsRow(c, cx, cy, labelW, cr, L"Read as", genpage::kImageRead, s.imageColors ? 1 : 0, [this](int v) { settings.imageColors = v == 1, changed(); });
+            if (!s.imageTiles && !s.imageColors) {
+                cy = numberRow(c, cx, cy, labelW, cr, "iwater", L"Water below", s.imageWater, 0, 100, 1, nullptr,
+                               [this](int v) { settings.imageWater = v, settings.imageHigh = std::max(settings.imageHigh, v), changed(); }, L"%",
+                               L"Parts darker than this are water (0: no water)");
+                cy = numberRow(c, cx, cy, labelW, cr, "ihigh", L"High ground above", s.imageHigh, 0, 100, 1, nullptr,
+                               [this](int v) { settings.imageHigh = v, settings.imageWater = std::min(settings.imageWater, v), changed(); }, L"%",
+                               L"Parts lighter than this are high ground (100: no high ground)");
+                cy = checkRow(c, cx, cy, labelW, cr, L"Invert", s.imageInvert, [this](bool v) { settings.imageInvert = v, changed(); },
+                              L"On: dark parts are high ground and light parts are water");
+            }
         }
         if (!s.imageTiles) {  // (tiles: no doodads, no patches)
             cy = sectionRow(c, cx, cr, cy, L"Terrain");
@@ -1274,7 +1434,7 @@ void GenPageView::paint(draw::Canvas& c) {
     if (s.kind <= 2) {  // (the layout types: the bases or areas, the terrain and the land's shape)
     cy = sectionRow(c, cx, cr, cy, s.kind == 2 ? L"Areas" : L"Bases");
     if (s.kind == 2) {
-        cy = stepsRow(c, cx, cy, labelW, cr, L"World", genpage::kWorlds, s.world, [this](int v) { settings.world = v, changed(); });
+        cy = cardsRow(c, cx, cy, labelW, cr, L"World", genpage::kWorlds, s.world, [this](int v) { settings.world = v, changed(); });
         cy = numberRow(c, cx, cy, labelW, cr, "rstarts", L"Start locations", s.starts, 1, kScenarioMaxStarts, 1, nullptr, setter(&MeleeSettings::starts), L"",
                        L"The players' start locations, together in the first town");
         cy = numberRow(c, cx, cy, labelW, cr, "areas", L"Areas", s.areas, 3, 24, 1, nullptr,
@@ -1284,8 +1444,8 @@ void GenPageView::paint(draw::Canvas& c) {
                        [this](int v) { settings.towns = std::min(v, settings.areas), changed(); }, L"", L"Areas with a town's flat ground, the farthest apart");
         cy = numberRow(c, cx, cy, labelW, cr, "corr", L"Corridor width", s.corridor, 3, 8, 1, nullptr, setter(&MeleeSettings::corridor), L"tiles",
                        L"Tiles across the ways between the areas");
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Resources", genpage::kResources, s.resources ? 1 : 0,
-                      [this](int v) { settings.resources = v == 1, changed(); });
+        cy = checkRow(c, cx, cy, labelW, cr, L"Resources", s.resources, [this](bool v) { settings.resources = v, changed(); },
+                      L"Each town has minerals and gas");
     } else if (scen) {
         cy = numberRow(c, cx, cy, labelW, cr, "starts", L"Start locations", s.starts, 1, kScenarioMaxStarts, 1, nullptr,
                        [this](int v) { settings.starts = v, settings.bases = std::max(settings.bases, v), changed(); }, L"",
@@ -1307,7 +1467,7 @@ void GenPageView::paint(draw::Canvas& c) {
                    L"Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100");
     highWaterRows(L"The share of the walkable ground that is high ground; 42% as most ladder maps", !(s.kind == 2 && s.world == 1));  // (an RPG of islands: the sea is the World's)
     if (s.water > 0 && s.kind != 2)
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Water place", genpage::kWaterPlace, s.waterCoast ? 1 : 0,
+        cy = cardsRow(c, cx, cy, labelW, cr, L"Water place", genpage::kWaterPlace, s.waterCoast ? 1 : 0,
                       [this](int v) { settings.waterCoast = v == 1, changed(); });
     doodadsRow();
     landShapeRows();
@@ -1378,16 +1538,16 @@ void GenPageView::paint(draw::Canvas& c) {
             }
             cy = numberRow(c, cx, cy, labelW, cr, "mainf", scen ? L"Start fields" : L"Main fields", s.mainFields, 5, 10, 1, nullptr,
                            setter(&MeleeSettings::mainFields), L"", L"");
-            cy = stepsRow(c, cx, cy, labelW, cr, scen ? L"Start geysers" : L"Main geysers", genpage::kGeysers, s.mainGeysers,
-                          [this](int v) { settings.mainGeysers = v, changed(); });
+            cy = checkRow(c, cx, cy, labelW, cr, scen ? L"Start geyser" : L"Main geyser", s.mainGeysers > 0,
+                          [this](bool v) { settings.mainGeysers = v ? 1 : 0, changed(); });
             if (!scen) {
                 cy = numberRow(c, cx, cy, labelW, cr, "natf", L"Natural fields", s.naturalFields, 5, 10, 1, nullptr, setter(&MeleeSettings::naturalFields),
                                L"", L"");
-                cy = stepsRow(c, cx, cy, labelW, cr, L"Natural geysers", genpage::kGeysers, s.naturalGeysers,
-                              [this](int v) { settings.naturalGeysers = v, changed(); });
+                cy = checkRow(c, cx, cy, labelW, cr, L"Natural geyser", s.naturalGeysers > 0,
+                              [this](bool v) { settings.naturalGeysers = v ? 1 : 0, changed(); });
             }
             cy = numberRow(c, cx, cy, labelW, cr, "othf", L"Other fields", s.otherFields, 5, 10, 1, nullptr, setter(&MeleeSettings::otherFields), L"", L"");
-            cy = stepsRow(c, cx, cy, labelW, cr, L"Other geysers", genpage::kGeysers, s.otherGeysers, [this](int v) { settings.otherGeysers = v, changed(); });
+            cy = checkRow(c, cx, cy, labelW, cr, L"Other geyser", s.otherGeysers > 0, [this](bool v) { settings.otherGeysers = v ? 1 : 0, changed(); });
             }
             // The terrain mix: each patch terrain's share of the map, 0 to 100%; the rest is the ground and the high ground.
             cy += scale(4);
@@ -1453,6 +1613,9 @@ void GenPageView::paint(draw::Canvas& c) {
         bar_.setPos(scroll);
     }
     if (bar_.visible() != bar) bar_.setVisible(bar), invalidate();
+    if (hoverNow_ != hoverKey_) hoverKey_ = hoverNow_, invalidate();  // (the preview shows the card's map)
+    if (stopped_ && resultFor && !running_) stopped_ = false;  // (a page that a close stopped and that shows again)
+    pumpThumbs();
 }
 
 // The pins with the open drag's widget at its place (in player 0's part), snapped to the rules.
@@ -1572,6 +1735,7 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
     switch (e.kind) {
     case draw::MouseKind::Move:
     case draw::MouseKind::Leave:
+        mouseAt_ = e.kind == draw::MouseKind::Move && !drag_.on && dragging_ < 0 ? e.pt : draw::Point{-100000, -100000};  // (a drag: no card's map)
         if (drag_.on && e.kind == draw::MouseKind::Move) {
             toTiles(e.pt, drag_.x, drag_.y);
             drag_.moved |= std::abs(e.pt.x - drag_.from.x) + std::abs(e.pt.y - drag_.from.y) > scale(3);
