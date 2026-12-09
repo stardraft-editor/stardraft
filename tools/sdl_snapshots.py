@@ -800,52 +800,47 @@ CASES += [
     # The New page: the tileset Ice, then Create makes the map (128 x 128).
     ("newpage-create", ["--newpage", "classic", "--click", "450,492", "--click", "1163,922"], "data"),
     # The New page's Generate a map card: the Generate map page shows; Cancel goes back to the New page.
-    ("newpage-generate-card", ["--newpage", "classic", "--click", "986,851", "--wait", "3000", "--wheel", "1500,600,0,-30",
-                                "--wait", "300", "--click", "1365,918"], "data"),
+    ("newpage-generate-card", ["--newpage", "classic", "--click", "986,851", "--wait", "3000", "--click", "1365,918"], "data"),
     # The Generate map page (TER-85 to TER-95): the first preview; a drag of player 1's natural pins it (the seed code has
     # it); Generate again keeps the pin with a new seed; Back gives the first seed with the pin; Copy puts the code on the
     # clipboard.
     ("genpage-pin", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--drag", "279,378-298,397", "--wait", "3000",
-                     "--wheel", "1500,600,0,-30", "--wait", "300", "--click", "1125,800", "--wait", "2000", "--wait", "3000", "--click", "1266,800", "--wait", "2000",
-                     "--wait", "3000"], "data"),
+                     "--click", "1125,796", "--wait", "3000", "--click", "1266,796", "--wait", "3000"], "data"),
     # The Generate map page (TER-100): High ground, then a click on the preview; Lake, then a click: each player gets
     # their copies (the seed code has h0 and w1).
-    ("genpage-add", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "195,862", "--click", "193,458", "--wait", "2000",
-                     "--wait", "3000", "--click", "283,862", "--click", "332,761", "--wait", "2000", "--wait", "4000"], "data"),
+    ("genpage-add", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "195,862", "--click", "193,458", "--wait", "3000",
+                     "--click", "283,862", "--click", "332,761", "--wait", "4000"], "data"),
     # The Generate map page, Map type Scenario (TER-98): 2 start locations and 8 bases, no symmetry.
-    ("genpage-scenario", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1111,231", "--wait", "2000", "--wait", "6000"], "data"),
+    ("genpage-scenario", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1114,150", "--wait", "6000"], "data"),
     # The Generate map page, Map type RPG (TER-99): 10 areas, 3 towns, the start location in the first town.
-    ("genpage-rpg", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1227,231", "--wait", "2000", "--wait", "6000"], "data"),
+    ("genpage-rpg", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1232,150", "--wait", "6000"], "data"),
     # The Generate map page, Map type Terrain, Terrain from Maps (TER-101 to TER-104): terrain from the tile pairs of the
     # install's maps.
-    ("genpage-learned", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1343,231", "--click", "1111,336",
-                         "--wait", "3000", "--wait", "8000"], "data"),
+    ("genpage-learned", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1173,194",
+                         "--wait", "8000"], "data"),
     # The same, Add map...: one map (Volcanis, Ash World) to learn from; the tileset becomes Ash World.
-    ("genpage-learned-map", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1343,231", "--click", "1111,336",
-                             "--wait", "3000", "--wait", "3000", "--click", "808,538", "--pick", "{maps}/(2)Volcanis.scm", "--wait", "3000",
-                             "--wait", "8000"], "data"),
+    ("genpage-learned-map", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1173,194",
+                             "--wait", "3000", "--click", "810,360", "--pick", "{maps}/(2)Volcanis.scm", "--wait", "8000"], "data"),
     # Map type Terrain, Terrain from Shapes (TER-105): the Bases slider's middle (4 bases), then Symmetry Mirror (Left-right).
-    ("genpage-shapes", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1343,231", "--wait", "2000",
-                        "--wait", "2000", "--click", "1235,611", "--click", "1111,503",
-                        "--wait", "2000", "--wait", "5000"], "data"),
+    ("genpage-shapes", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--wait", "2000",
+                        "--click", "1235,360", "--click", "1173,290",
+                        "--wait", "5000"], "data"),
     # Map type Terrain, Terrain from Image (TER-106): Choose image... with a screenshot of the program.
-    ("genpage-image", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1343,231", "--click", "1227,336",
-                       "--wait", "2000", "--click", "822,538", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000", "--wait", "5000"], "data"),
+    ("genpage-image", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1330,194",
+                       "--wait", "2000", "--click", "822,360", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "5000"], "data"),
     # The same image, Make as Tiles (TER-107): each tile the tileset's tile nearest in color; then Match Light and saturation.
-    ("genpage-image-tiles", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1343,231", "--click", "1227,336",
-                             "--wait", "2000", "--click", "822,538", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
-                             "--wait", "2000", "--click", "1111,710", "--wait", "2000", "--wait", "4000"], "data"),
-    ("genpage-image-light", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1343,231", "--click", "1227,336",
-                             "--wait", "2000", "--click", "822,538", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
-                             "--wait", "2000", "--click", "1111,710", "--wait", "1500", "--wait", "1500", "--click", "1111,815", "--wait", "2000",
-                             "--wait", "4000"], "data"),
+    ("genpage-image-tiles", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1330,194",
+                             "--wait", "2000", "--click", "822,360", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                             "--click", "1291,424", "--wait", "4000"], "data"),
+    ("genpage-image-light", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1330,194",
+                             "--wait", "2000", "--click", "822,360", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                             "--click", "1291,424", "--wait", "1500", "--click", "1291,456", "--wait", "4000"], "data"),
     # The Generate map page: Random settings gives other settings and a new seed, and a preview of them.
-    ("genpage-random", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--wheel", "1500,600,0,-30", "--wait", "300", "--click", "994,836", "--wait", "2000", "--wait", "5000"],
-     "data"),
+    ("genpage-random", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "994,832", "--wait", "5000"], "data"),
     # The Generate map page (TER-85, TER-97): 2 players, then the up arrow of Bases per player 4 times (8 bases): the
     # bases that no player owns have the neutral color.
-    ("genpage-neutral", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "995,366", "--click", "1001,605",
-                         "--click", "1001,605", "--click", "1001,605", "--click", "1001,605", "--wait", "2000", "--wait", "4000"], "data"),
+    ("genpage-neutral", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1068,226", "--click", "1001,355",
+                         "--click", "1001,355", "--click", "1001,355", "--click", "1001,355", "--wait", "4000"], "data"),
     # The Data form of the Marine in a new project: Hit points typed (50, Enter), Shield enable clicked, Unit size picked
     # (Medium in the list picker), then three Undo steps.
     ("data-form-edits", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,259", "--type", "50",
@@ -2804,16 +2799,9 @@ def check_genpage_pin(output):
     """None when the first preview came, the drag pinned player 1's natural (n1 in the seed code), Generate again kept the
     pin and the natural's place with a new seed, and Back gave the first seed with the pin."""
     s = genpage_states(output)
-    at = {}  # (each input's first state line)
-    for i, st in enumerate(s or []):
-        at.setdefault(st[0].split(":")[0].strip(), i)
-    need = ("drag 279,378-298,397", "click 1125,800", "click 1266,800")
-    if not s or any(k not in at for k in need) or at["click 1266,800"] + 2 >= len(s):
-        return f"the Generate map page state lines are not of the inputs: {[st[0] for st in s or []]}"
-    # (the scroll to the seed's buttons: the widgets move up; each click's two waits: a card's picture ends, then the
-    # preview comes)
-    first, drag, after = s[0], s[at[need[0]]], s[at[need[1]] - 1]
-    again, again_w, back, back_w = s[at[need[1]]], s[at[need[1]] + 2], s[at[need[2]]], s[at[need[2]] + 2]
+    if not s or len(s) != 7:
+        return f"{len(s) if s else 0} Generate map page state lines, not 7"
+    first, drag, after, again, again_w, back, back_w = s
     if first[3] < 1 or not first[4] or first[6] != 16:
         return f"the first wait: {first} (no preview of 16 bases for the choices)"
     if "n1=" not in drag[2]:
@@ -2954,8 +2942,8 @@ def check_genpage_neutral(output):
 def check_newpage_generate_card(output):
     """None when the card showed the Generate map page and Cancel went back to the New page."""
     pages = re.findall(r"^  ui: page=(\w+)", output, re.M)
-    if len(pages) < 3 or pages[1] != "generate" or pages[-1] != "new" or any(p != "generate" for p in pages[1:-1]):
-        return f"pages after the inputs: {pages} (not the Generate map page after the card, then the New page after Cancel)"
+    if len(pages) < 3 or pages[1] != "generate" or pages[2] != "new":
+        return f"pages after the inputs: {pages} (not new, generate, generate, new)"
     return None
 
 

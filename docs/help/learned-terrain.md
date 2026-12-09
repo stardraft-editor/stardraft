@@ -7,9 +7,6 @@ and ramps. **Terrain from** sets where the terrain comes from:
 - **Maps**: the tile patterns of the game's maps, or of maps that you select.
 - **Image**: the light and dark parts, or the colors, of an image.
 
-Each choice has a card with a picture of the map that it makes. Put the mouse on a card to see that map in the preview,
-and click the card to select it.
-
 ## Shapes
 
 The generator makes random shapes (noise), and cuts them into the terrains: the water, the high ground, and patches of
