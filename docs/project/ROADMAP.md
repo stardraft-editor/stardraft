@@ -285,6 +285,11 @@ Exploring how to enable the next evolution of StarCraft creations.
   To go back to an earlier map, mappers must keep copies of the file by hand, and the undo history is gone when the
   map closes. The history is in the map file (CHK), compressed so that the file stays small, and each map edit is
   deterministic, so that the same changes always make the same map.
+
+  Requirement: no edit can have random or non-deterministic results. A tool that uses random values (Spray, Fill's
+  Mix, Jumble, the isometric brush's tile variants, the map generator) must keep its seed in the history, or the map
+  cannot be made again from the history. An edit whose result depends on something outside the map (the program's
+  version, the settings, the time) must keep its result instead.
 - [ ] **R63 More EUD blocks.** *Tag:* EUD.
   Blocks for drawing, queues and deques (with their methods and loops), and byte readers and writers.
 
