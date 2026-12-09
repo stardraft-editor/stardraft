@@ -339,7 +339,7 @@ Users (STRATEGY.md, "Users"):
   preview of the drag's place is made; a preview that comes during a drag does not end it. While a preview is made, its
   level field shows first as a sketch (low ground, high ground and water in the tiles' mean colors, their edges darker),
   until its tiles come.
-- TER-98: Map type Scenario (beside the page's title; Melee is the default value): no symmetry. Controls: Start
+- TER-98: Layout Scenario (TER-101; Melee is the default value): no symmetry. Controls: Start
   locations (1 to 8, default 2), Bases (2 to 16 with the start locations, default 8), Choke width (2 to 8 tiles,
   default 4), and Map size, Openness, High ground, Water, Doodads and Land shape as Melee; Advanced: Start fields and
   geysers, Other fields and geysers, the terrain mix. The bases are spread over the map by best-candidate sampling; the
@@ -352,10 +352,10 @@ Users (STRATEGY.md, "Users"):
   tried in eight ways round it (Melee: five; added high ground: eight). A base is of its nearest start's player (its color); a start location
   is not removed by a right-click; its size handle sets its open ground (9 to 22 tiles; a base's 7 to 16). The pinned
   places snap among all the bases (TER-93), then the others keep off them. A choke's plateaus are apart by the Choke
-  width plus the noise of their edges and a tile and a half. The read-out has no natural distance. Changing the map
-  type unpins everything and starts the seeds' list again. Random settings in a scenario: Start locations 1 to 4, Bases
+  width plus the noise of their edges and a tile and a half. The read-out has no natural distance. Changing the layout
+  or Make from unpins everything and starts the seeds' list again. Random settings in a scenario: Start locations 1 to 4, Bases
   the larger of 4 and the starts plus 2 to 12, Choke width 3 to 6.
-- TER-99: Map type RPG: no symmetry. Controls: World (Fields: water between the areas; Islands: each area land in the
+- TER-99: Layout RPG: no symmetry. Controls: World (Fields: water between the areas; Islands: each area land in the
   sea), Start locations (1 to 8, default 2), Areas (3 to 24, default 10), Towns (1 to 8, default 3), Corridor width (3 to
   8 tiles, default 4), Resources (a check box, clear by default: each town's minerals and gas), and Map size, High
   ground, Water, Doodads and Land shape as Melee. The areas' middles are spread by best-candidate sampling; the towns
@@ -385,14 +385,18 @@ Users (STRATEGY.md, "Users"):
   and the 4 points round the mains' plateaus; a lake is water in its circle, its edge a little uneven, off the kept places and the mains'
   plateaus. On the preview each is a ring with its icon: drag it by its middle, the wheel sets its size, right-click
   removes it (the other widgets win a click where they meet). Added high ground whose middle got no high ground (it
-  covers a kept place, or no ramp fit) is named under the preview, with a hint to drag it to open ground. Esc, a change of the map type, Random settings and Unpin
+  covers a kept place, or no ramp fit) is named under the preview, with a hint to drag it to open ground. Esc, a change of the layout or of Make from, Random settings and Unpin
   all end the wait for a place; a click on the preview while waiting places the feature even on a widget.
   A double-click on the preview adds a base, as before.
-- TER-101: Map type Terrain (the fourth choice) has no layout: Terrain from (the first row of the controls, above
-  Tileset) selects Shapes (kind 4, the default value), Maps (kind 3) or Image (kind 5); Map type Terrain selects the
-  terrain type used last. The feature buttons and the preview's widgets do not show; Advanced (Shapes and Image only)
-  shows only the Terrain mix. The subtitle names the type ("Terrain from shapes", "Terrain from maps", "Terrain from an image").
-  Terrain from Maps (terrain_learn.h; the method of bwterraingen by zzlk, our own code): terrain only, no
+- TER-101: Make from (joined segmented choices beside the page's title) selects one of the three ways to make a map:
+  Noise (the default value), Image (kind 5) or Other maps (kind 3). Noise has Layout (the first row of the controls,
+  above Tileset): Melee (kind 0, the default value), Scenario (kind 1), RPG (kind 2) or None (kind 4); Make from Noise
+  selects the layout used last. The feature buttons and the preview's widgets show only with the layouts Melee,
+  Scenario and RPG; with None, Image and Other maps, Advanced (None and Image only) shows only the Terrain mix. The
+  subtitle names the way ("Noise: Melee", "Noise: Scenario", "Noise: RPG", "Noise", "From an image", "From other maps").
+  The seed row has Random settings at the right of the seed field, and Unpin all (N) at its left while something is
+  pinned.
+  Make from Other maps (terrain_learn.h; wave function collapse, the method of bwterraingen by zzlk, our own code): terrain only, no
   units, no symmetry. Controls: Tileset, Map size, Learn from, Terrain (Variety 0 to 100, default 0; Rare tiles 0 to
   50, default 0; Fill Rows or Columns (the default value); Doodads Off (the default value) or On) and Seed; the other
   controls, Advanced and the feature buttons do not show. Random settings: Variety 0 to 100, Rare tiles 1 to 20 one
@@ -427,7 +431,7 @@ Users (STRATEGY.md, "Users"):
   fit their neighbors. Select Generate again.").
   `learned_gen_test` checks the rules and the fill, a 128 x 128 map of each tileset that has maps in the install's Maps
   folder, the settings, one map, and a cancel. A cancelled preview stops while the maps are read or learned too.
-- TER-105: Terrain from Shapes (terrain_gen.h, the first generator): the noise and the shares, with no level field.
+- TER-105: Noise with Layout None (terrain_gen.h, the first generator): the noise and the shares, with no level field.
   Controls: Symmetry (None, Mirror, Turn 180°; Mirror: Left-right (the default value), Top-bottom, Both), Bases 0 or 2 to 8
   (default 0; from 0 the up step gives 2, from 2 the down step 0), Paths On (the default value) or Off and Bases on Low ground (the default value) or High ground (with
   Bases above 0), High ground and Water (the sea's share of the map; the high ground's share is the Melee High ground
@@ -438,7 +442,7 @@ Users (STRATEGY.md, "Users"):
   away from the bases and the paths.
   Random settings: any Symmetry, Bases 0 one time in 2 (else 2 to 8), Paths Off one time in 4, Bases on High ground one
   time in 3, Half diamond one time in 4. Under the preview: the number of bases.
-- TER-106: Terrain from Image: Choose image... (PNG, BMP, GIF or JPEG); the file name shows above the button. Each
+- TER-106: Make from Image: Choose image... (PNG, BMP, GIF or JPEG); the file name shows above the button. Each
   point of the tile grid ((size + 1) x (size + 1)) is the average of the image's pixels round it (transparent pixels
   are middle gray); Fit Stretch (the default value: all of the image) or Crop (the middle square). Read as Light and
   dark (the default value): the light (0.299 R + 0.587 G + 0.114 B) in percent below Water below (default 25) is water,

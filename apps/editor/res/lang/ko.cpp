@@ -4526,6 +4526,16 @@ constexpr UiText kRows[] = {
     {L"3 tiles", L"3 \uD0C0\uC77C"},
     {L"4 tiles", L"4 \uD0C0\uC77C"},
     {L"8 tiles", L"8 \uD0C0\uC77C"},
+    {L"Make from", L"\uB9CC\uB4E4 \uC7AC\uB8CC"},
+    {L"Noise", L"\uB178\uC774\uC988"},
+    {L"Image", L"\uC774\uBBF8\uC9C0"},
+    {L"Other maps", L"\uB2E4\uB978 \uB9F5"},
+    {L"Layout", L"\uBC30\uCE58"},
+    {L"From an image", L"\uC774\uBBF8\uC9C0\uC5D0\uC11C"},
+    {L"From other maps", L"\uB2E4\uB978 \uB9F5\uC5D0\uC11C"},
+    {L"Noise: Melee", L"\uB178\uC774\uC988: \uADFC\uC811\uC804"},
+    {L"Noise: Scenario", L"\uB178\uC774\uC988: \uC2DC\uB098\uB9AC\uC624"},
+    {L"Noise: RPG", L"\uB178\uC774\uC988: RPG"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

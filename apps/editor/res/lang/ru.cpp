@@ -4498,6 +4498,16 @@ constexpr UiText kRows[] = {
     {L"3 tiles", L"3 \u0442\u0430\u0439\u043B\u0430"},
     {L"4 tiles", L"4 \u0442\u0430\u0439\u043B\u0430"},
     {L"8 tiles", L"8 \u0442\u0430\u0439\u043B\u043E\u0432"},
+    {L"Make from", L"\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0438\u0437"},
+    {L"Noise", L"\u0428\u0443\u043C"},
+    {L"Image", L"\u0418\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435"},
+    {L"Other maps", L"\u0414\u0440\u0443\u0433\u0438\u0435 \u043A\u0430\u0440\u0442\u044B"},
+    {L"Layout", L"\u0420\u0430\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0430"},
+    {L"From an image", L"\u0418\u0437 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u044F"},
+    {L"From other maps", L"\u0418\u0437 \u0434\u0440\u0443\u0433\u0438\u0445 \u043A\u0430\u0440\u0442"},
+    {L"Noise: Melee", L"\u0428\u0443\u043C: \u043C\u0438\u043B\u0438"},
+    {L"Noise: Scenario", L"\u0428\u0443\u043C: \u0441\u0446\u0435\u043D\u0430\u0440\u0438\u0439"},
+    {L"Noise: RPG", L"\u0428\u0443\u043C: RPG"},
 };
 }  // namespace
 std::span<const UiText> langTableRu() { return kRows; }

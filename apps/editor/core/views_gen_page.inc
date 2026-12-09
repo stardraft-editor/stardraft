@@ -53,14 +53,18 @@ struct Step {
     const wchar_t* tip;
 };
 const Step kWaterPlace[] = {{L"Lakes", 0, L"Lakes away from the bases"}, {L"Coast", 1, L"Water along the map's edge"}};
-const Step kKinds[] = {{L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"},
-                       {L"Scenario", 1, L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them"},
-                       {L"RPG", 2, L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together"},
-                       {L"Terrain", 3, L"Terrain only, from random shapes, from other maps or from an image"}};
-// The terrain types (Map type Terrain): what the terrain comes from.
-const Step kTerrainFrom[] = {{L"Shapes", 4, L"Random shapes: water, high ground and patches of the other terrains by their shares; bases round the map if you want them"},
-                             {L"Maps", 3, L"The tile patterns of maps: each tile is next to tiles that it is next to on those maps"},
-                             {L"Image", 5, L"An image: its light and dark parts, or its colors, are the water, the ground and the high ground"}};
+// The three ways to make a map (Make from, beside the title). The value is the kind of Noise's layout (0), Image (5) or
+// Other maps (3).
+const Step kWays[] = {{L"Noise", 0, L"Terrain from noise, with a layout and features: bases, high ground, lakes and areas"},
+                      {L"Image", 5, L"An image: its light and dark parts, or its colors, are the water, the ground and the high ground"},
+                      {L"Other maps", 3, L"Wave function collapse: each tile is next to tiles that it is next to on other maps"}};
+// Noise's layouts: where the bases or areas are.
+const Step kLayouts[] = {{L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"},
+                         {L"Scenario", 1, L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them"},
+                         {L"RPG", 2, L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together"},
+                         {L"None", 4, L"No layout: water, high ground and patches of the other terrains by their shares; bases round the map if you want them"}};
+// The way of a kind: Noise (0) for the layouts, else the kind.
+inline int wayOf(int kind) { return kind == 3 || kind == 5 ? kind : 0; }
 const Step kShapeSymmetry[] = {{L"None", 0, L"No symmetry"}, {L"Mirror", 1, L"The map is mirrored"}, {L"Turn 180\x00B0", 4, L"The map is turned 180 degrees round its middle (2 players)"}};
 const Step kMirrors[] = {{L"Left-right", 1, L"Mirror left and right"}, {L"Top-bottom", 2, L"Mirror top and bottom"}, {L"Both", 3, L"Mirror both ways (4 players)"}};
 const Step kBasesOn[] = {{L"Low ground", 0, L""}, {L"High ground", 1, L""}};
@@ -157,6 +161,7 @@ public:
     // Fresh choices: the tileset `era`, the defaults, seed 12345.
     void reset(uint16_t era) {
         settings = MeleeSettings{};
+        layoutKind_ = 0;
         settings.era = era;
         settings.symmetry = meleeSymmetries(settings.players).front();
         seed = 12345, pins = {};
@@ -470,7 +475,7 @@ private:
         settings.image = std::filesystem::path(picked);
         changed();
     }
-    int terrainKind_ = 4;  // the terrain type that Map type Terrain selects (the last one used; first Shapes)
+    int layoutKind_ = 0;  // the layout that Make from Noise selects (the last one used; first Melee)
     // Learned's Add map: a map file; the first one sets the tileset, a map of another tileset is not added.
     void addLearnMap() {
         const std::wstring picked = host_.pickMapFile();
@@ -1004,12 +1009,12 @@ void GenPageView::paint(draw::Canvas& c) {
     {
         const std::wstring sub = std::wstring(tr(kTilesetNames[settings.era & 7])) + L"  \x00B7  " + std::to_wstring(settings.size) + L" x " +
                                  std::to_wstring(settings.size) + L"  \x00B7  " +
-                                 tr(settings.kind == 5   ? L"Terrain from an image"
-                                    : settings.kind == 4 ? L"Terrain from shapes"
-                                    : settings.kind == 3 ? L"Terrain from maps"
-                                    : settings.kind == 2 ? L"RPG"
-                                    : settings.kind      ? L"Scenario"
-                                                         : L"Melee");
+                                 tr(settings.kind == 5   ? L"From an image"
+                                    : settings.kind == 4 ? L"Noise"
+                                    : settings.kind == 3 ? L"From other maps"
+                                    : settings.kind == 2 ? L"Noise: RPG"
+                                    : settings.kind      ? L"Noise: Scenario"
+                                                         : L"Noise: Melee");
         y = kitpaint::drawTitle(c, x0, y, right, {}, true, UiIcon::Map, L"Generate map", sub, false).next + scale(8);
     }
     const int top = y;
@@ -1140,12 +1145,17 @@ void GenPageView::paint(draw::Canvas& c) {
         });
         if (mirror) cy = stepsRow(c, cx, cy, labelW, cr, L"Mirror", genpage::kMirrors, value, set);
     };
-    if (settings.kind >= 3)  // (Map type Terrain: what the terrain comes from)
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Terrain from", genpage::kTerrainFrom, settings.kind, [this](int v) {
-            if (settings.kind == v) return;
-            settings.kind = terrainKind_ = v, placing_ = -1;
-            changed();
-        });
+    // (a new kind: the pins and the seeds' list are of the other kind's places)
+    auto setKind = [this](int v) {
+        if (settings.kind == v) return;
+        if (genpage::wayOf(v) == 0) layoutKind_ = v;
+        settings.kind = v, pins = {}, snapMessage.clear(), placing_ = -1;
+        history = {{seed, pins}}, historyAt = 0;
+        setSeedField();
+        changed();
+    };
+    if (genpage::wayOf(settings.kind) == 0)  // (Noise: the layout)
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Layout", genpage::kLayouts, settings.kind, setKind);
     {  // the tileset
         c.text({cx, cy, cx + labelW, cy + rowH}, L"Tileset", kDim, draw::kMiddle);
         if (tileset_.value() != settings.era) tileset_.setValue(settings.era);
@@ -1157,15 +1167,10 @@ void GenPageView::paint(draw::Canvas& c) {
     }
     MeleeSettings& s = settings;
     placed_.clear();
-    {  // the map type, beside the title (Melee, Scenario)
+    {  // the way to make the map, beside the title (Noise, Image, Other maps)
         const int ty = top - scale(8) - rowH - scale(4);
-        stepsRow(c, cx, ty, labelW, cr, L"Map type", genpage::kKinds, std::min(s.kind, 3), [this](int v) {
-            if (v == 3) v = terrainKind_;  // (Terrain: the terrain type used last)
-            if (settings.kind == v) return;
-            settings.kind = v, pins = {}, snapMessage.clear(), placing_ = -1;  // (the pins and the seeds' list are of the other template's places)
-            history = {{seed, pins}}, historyAt = 0;
-            setSeedField();
-            changed();
+        stepsRow(c, cx, ty, labelW, cr, L"Make from", genpage::kWays, genpage::wayOf(s.kind), [this, setKind](int v) {
+            setKind(v == 0 ? layoutKind_ : v);  // (Noise: the layout used last)
         });
     }
     const bool scen = s.kind != 0;
@@ -1331,9 +1336,33 @@ void GenPageView::paint(draw::Canvas& c) {
     landShapeRows();
     }
     cy += scale(8);
-    {  // the seed row: the code, Copy, Generate again, Back, Forward
+    {  // the seed row: the code, then Unpin all (only when something is pinned) and Random settings at its right (on a
+       // row of their own under the buttons when the code would get less than 200 wide); then Copy, Generate again,
+       // Back, Forward
         c.text({cx, cy, cx + labelW, cy + rowH}, L"Seed", kDim, draw::kMiddle);
-        const draw::Rect fr{cx + labelW, cy + (rowH - fieldH) / 2, cr, cy + (rowH - fieldH) / 2 + fieldH};
+        const int gapB = scale(stardraft::kit::kButtonGap);
+        const int n = int(pins.nodes.size() + pins.links.size());
+        const std::wstring rt = tr(L"Random settings");
+        const std::wstring ut = n ? tr(L"Unpin all") + std::wstring(L" (") + std::to_wstring(n) + L")" : std::wstring();
+        const draw::Rect rr0 = kitpaint::smallButtonRect(c, 0, 0, rowH, rt);
+        const draw::Rect ur0 = n ? kitpaint::smallButtonRect(c, 0, 0, rowH, ut) : draw::Rect{};
+        const int extrasW = (rr0.right - rr0.left) + gapB + (n ? (ur0.right - ur0.left) + gapB : 0);
+        const bool inRow = cr - extrasW - (cx + labelW) >= scale(200);
+        auto extras = [&](int y) {  // (Random settings at the right end, Unpin all at its left)
+            const draw::Rect rr{cr - (rr0.right - rr0.left), y + (rowH - (rr0.bottom - rr0.top)) / 2, cr, y + (rowH - (rr0.bottom - rr0.top)) / 2 + (rr0.bottom - rr0.top)};
+            kitpaint::drawButtonFace(c, rr, rt, kitpaint::Tone::Normal, hot(rr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            hitAdd(rr, [this] { randomSettings(); }, L"Random values for the settings and a new seed (the tileset and the map size stay; the pins go)");
+            hits_.back().name = L"Random settings";
+            if (n) {
+                const int w = ur0.right - ur0.left;
+                const draw::Rect r{rr.left - gapB - w, rr.top, rr.left - gapB, rr.bottom};
+                kitpaint::drawButtonFace(c, r, ut, kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+                hitAdd(r, [this] { unpinAll(); }, L"The bases, ramps and chokes that you moved or set go back to the seed");
+                hits_.back().name = L"Unpin all";
+            }
+        };
+        if (inRow) extras(cy);
+        const draw::Rect fr{cx + labelW, cy + (rowH - fieldH) / 2, inRow ? cr - extrasW : cr, cy + (rowH - fieldH) / 2 + fieldH};
         seedRect = fr;
         const bool show = fr.top >= 0 && fr.bottom <= H;
         if (show) seed_.setFrame(fr);
@@ -1360,21 +1389,11 @@ void GenPageView::paint(draw::Canvas& c) {
             at += bw;
         }
         cy += rowH;
-    }
-    cy += scale(4);
-    {  // Random settings; Unpin all, only when something is pinned (the row stays, so that Advanced does not move)
-        const std::wstring rt = tr(L"Random settings");
-        const draw::Rect rr = kitpaint::smallButtonRect(c, cx + labelW, cy, rowH, rt);
-        kitpaint::drawButtonFace(c, rr, rt, kitpaint::Tone::Normal, hot(rr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-        hitAdd(rr, [this] { randomSettings(); }, L"Random values for the settings and a new seed (the tileset and the map size stay; the pins go)");
-        const int n = int(pins.nodes.size() + pins.links.size());
-        if (n) {
-            const std::wstring t = tr(L"Unpin all") + std::wstring(L" (") + std::to_wstring(n) + L")";
-            draw::Rect r = kitpaint::smallButtonRect(c, rr.right + scale(stardraft::kit::kButtonGap), cy, rowH, t);
-            kitpaint::drawButtonFace(c, r, t, kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-            hitAdd(r, [this] { unpinAll(); }, L"The bases, ramps and chokes that you moved or set go back to the seed");
+        if (!inRow) {
+            cy += scale(4);
+            extras(cy);
+            cy += rowH;
         }
-        cy += rowH;
     }
     cy += scale(8);
     if (s.kind != 3 && !(s.kind == 5 && s.imageTiles)) {  // Advanced (closed by default; Maps and Image as tiles: none)

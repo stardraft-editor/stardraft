@@ -4498,6 +4498,16 @@ constexpr UiText kRows[] = {
     {L"3 tiles", L"3 tiles"},
     {L"4 tiles", L"4 tiles"},
     {L"8 tiles", L"8 tiles"},
+    {L"Make from", L"Criar a partir de"},
+    {L"Noise", L"Ru\u00EDdo"},
+    {L"Image", L"Imagem"},
+    {L"Other maps", L"Outros mapas"},
+    {L"Layout", L"Disposi\u00E7\u00E3o"},
+    {L"From an image", L"A partir de uma imagem"},
+    {L"From other maps", L"A partir de outros mapas"},
+    {L"Noise: Melee", L"Ru\u00EDdo: Melee"},
+    {L"Noise: Scenario", L"Ru\u00EDdo: Cen\u00E1rio"},
+    {L"Noise: RPG", L"Ru\u00EDdo: RPG"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

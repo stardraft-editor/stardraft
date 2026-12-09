@@ -805,42 +805,41 @@ CASES += [
     # it); Generate again keeps the pin with a new seed; Back gives the first seed with the pin; Copy puts the code on the
     # clipboard.
     ("genpage-pin", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--drag", "279,378-298,397", "--wait", "3000",
-                     "--click", "1125,796", "--wait", "3000", "--click", "1266,796", "--wait", "3000"], "data"),
+                     "--click", "1125,828", "--wait", "3000", "--click", "1266,828", "--wait", "3000"], "data"),
     # The Generate map page (TER-100): High ground, then a click on the preview; Lake, then a click: each player gets
     # their copies (the seed code has h0 and w1).
     ("genpage-add", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "195,862", "--click", "193,458", "--wait", "3000",
                      "--click", "283,862", "--click", "332,761", "--wait", "4000"], "data"),
-    # The Generate map page, Map type Scenario (TER-98): 2 start locations and 8 bases, no symmetry.
-    ("genpage-scenario", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1114,150", "--wait", "6000"], "data"),
-    # The Generate map page, Map type RPG (TER-99): 10 areas, 3 towns, the start location in the first town.
-    ("genpage-rpg", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1232,150", "--wait", "6000"], "data"),
-    # The Generate map page, Map type Terrain, Terrain from Maps (TER-101 to TER-104): terrain from the tile pairs of the
-    # install's maps.
-    ("genpage-learned", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1173,194",
+    # The Generate map page, Layout Scenario (TER-98): 2 start locations and 8 bases, no symmetry.
+    ("genpage-scenario", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1114,194", "--wait", "6000"], "data"),
+    # The Generate map page, Layout RPG (TER-99): 10 areas, 3 towns, the start location in the first town.
+    ("genpage-rpg", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1232,194", "--wait", "6000"], "data"),
+    # The Generate map page, Make from Other maps (TER-101 to TER-104): terrain from the tile pairs of the install's maps.
+    ("genpage-learned", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1330,150",
                          "--wait", "8000"], "data"),
     # The same, Add map...: one map (Volcanis, Ash World) to learn from; the tileset becomes Ash World.
-    ("genpage-learned-map", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1173,194",
-                             "--wait", "3000", "--click", "810,360", "--pick", "{maps}/(2)Volcanis.scm", "--wait", "8000"], "data"),
-    # Map type Terrain, Terrain from Shapes (TER-105): the Bases slider's middle (4 bases), then Symmetry Mirror (Left-right).
-    ("genpage-shapes", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--wait", "2000",
+    ("genpage-learned-map", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1330,150",
+                             "--wait", "3000", "--click", "810,328", "--pick", "{maps}/(2)Volcanis.scm", "--wait", "8000"], "data"),
+    # Make from Noise, Layout None (TER-105): the Bases slider's middle (4 bases), then Symmetry Mirror (Left-right).
+    ("genpage-shapes", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,194", "--wait", "2000",
                         "--click", "1235,360", "--click", "1173,290",
                         "--wait", "5000"], "data"),
-    # Map type Terrain, Terrain from Image (TER-106): Choose image... with a screenshot of the program.
-    ("genpage-image", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1330,194",
-                       "--wait", "2000", "--click", "822,360", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "5000"], "data"),
+    # Make from Image (TER-106): Choose image... with a screenshot of the program.
+    ("genpage-image", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1173,150",
+                       "--wait", "2000", "--click", "822,328", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "5000"], "data"),
     # The same image, Make as Tiles (TER-107): each tile the tileset's tile nearest in color; then Match Light and saturation.
-    ("genpage-image-tiles", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1330,194",
-                             "--wait", "2000", "--click", "822,360", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
-                             "--click", "1291,424", "--wait", "4000"], "data"),
-    ("genpage-image-light", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1330,194",
-                             "--wait", "2000", "--click", "822,360", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
-                             "--click", "1291,424", "--wait", "1500", "--click", "1291,456", "--wait", "4000"], "data"),
+    ("genpage-image-tiles", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1173,150",
+                             "--wait", "2000", "--click", "822,328", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                             "--click", "1291,392", "--wait", "4000"], "data"),
+    ("genpage-image-light", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1173,150",
+                             "--wait", "2000", "--click", "822,328", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                             "--click", "1291,392", "--wait", "1500", "--click", "1291,424", "--wait", "4000"], "data"),
     # The Generate map page: Random settings gives other settings and a new seed, and a preview of them.
-    ("genpage-random", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "994,832", "--wait", "5000"], "data"),
+    ("genpage-random", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1355,796", "--wait", "5000"], "data"),
     # The Generate map page (TER-85, TER-97): 2 players, then the up arrow of Bases per player 4 times (8 bases): the
     # bases that no player owns have the neutral color.
-    ("genpage-neutral", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1068,226", "--click", "1001,355",
-                         "--click", "1001,355", "--click", "1001,355", "--click", "1001,355", "--wait", "4000"], "data"),
+    ("genpage-neutral", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1068,258", "--click", "1001,387",
+                         "--click", "1001,387", "--click", "1001,387", "--click", "1001,387", "--wait", "4000"], "data"),
     # The Data form of the Marine in a new project: Hit points typed (50, Enter), Shield enable clicked, Unit size picked
     # (Medium in the list picker), then three Undo steps.
     ("data-form-edits", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,259", "--type", "50",

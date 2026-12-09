@@ -1,13 +1,14 @@
 # Generated terrain
 
-Map type **Terrain** of the Generate map page (File > New > Generate map) makes terrain only, with no layout of bases
-and ramps. **Terrain from** sets where the terrain comes from:
+The Generate map page (File > New > Generate map) has three ways to make a map. Select one in **Make from**:
 
-- **Shapes**: random shapes of water, high ground and patches of the other terrains.
-- **Maps**: the tile patterns of the game's maps, or of maps that you select.
+- **Noise**: random shapes of water, high ground and patches of the other terrains. **Layout** sets the plan of the
+  map: Melee, Scenario, RPG or None. With Melee, Scenario and RPG, the buttons under the preview add features: bases,
+  high ground, lakes and areas.
 - **Image**: the light and dark parts, or the colors, of an image.
+- **Other maps**: wave function collapse from the tile patterns of the game's maps, or of maps that you select.
 
-## Shapes
+## Noise with no layout
 
 The generator makes random shapes (noise), and cuts them into the terrains: the water, the high ground, and patches of
 the other terrains by their shares. All terrain has the correct isometric edges and cliffs.
@@ -40,14 +41,14 @@ Select **Choose image...** and select a PNG, BMP, GIF or JPEG image: a drawing, 
 - **Match** (Tiles only): **Colors** uses the tiles nearest to the image's colors. **Light and saturation** uses tiles
   that are as light and as gray or colorful as the image, in any hue. Use it when the tileset has none of the image's
   colors.
-- **Doodads**, **Detail**, **Roughness** and **Advanced** > **Terrain mix** (Isometric terrain only): as for Shapes. The patches of the other
+- **Doodads**, **Detail**, **Roughness** and **Advanced** > **Terrain mix** (Isometric terrain only): as for Noise. The patches of the other
   terrains go on the ground and the high ground.
 
 Under the preview, the page shows how much of the map is water. With no image, the page tells you to choose one.
 
-## Maps
+## Other maps
 
-Terrain from **Maps** makes terrain from the tile patterns of the game's own maps, or of maps that you select. It makes
+**Other maps** makes terrain from the tile patterns of the game's own maps, or of maps that you select. It makes
 terrain only, with no bases, start locations, ramps or doodad sprites.
 
 ### How it works
@@ -94,9 +95,9 @@ folder, or when some tiles do not fit their neighbors, the page shows a warning 
 
 ## Sources and credits
 
-Shapes: the noise and the cuts into terrain shares come from the map generator of PUDForge
+Noise: the noise and the cuts into terrain shares come from the map generator of PUDForge
 (<https://github.com/pudforge/pudforge>).
 
-Maps: the method comes from bwterraingen by zzlk (<https://github.com/zzlk/bwterraingen>), which uses wave function collapse
+Other maps: the method comes from bwterraingen by zzlk (<https://github.com/zzlk/bwterraingen>), which uses wave function collapse
 (<https://github.com/mxgmn/WaveFunctionCollapse>) on StarCraft maps. StarDraft does not use bwterraingen's code (its
 license is AGPL-3.0): StarDraft has its own implementation of the same method.
