@@ -255,6 +255,18 @@ the others' circles, and the status bar's session part. In a tab of another map 
 window and the cursor chat close, and the session goes on; back in its tab, the chat keeps its lines. The session's window
 from the menu or a key in another tab brings the session's map to the front first.
 
+SVC-107: The host's protected tiles (Protect terrain, TER-42) are protected for all in the session, and the host makes
+drawing areas: the map's menu on a terrain selection has Drawing area for, with each member who can edit (a check: the
+selection's box is an area for the people checked; no people, no area) and Remove the drawing areas here. In an area only
+its people and the host can change the terrain. At most 32 areas, 16 people each; an area keeps a person who leaves and
+comes back with the ticket, and goes only when it has no people, also none away. Each member's editor has the tiles that it cannot change as its protected tiles (its tools
+keep off them; View > Modes > Protected terrain shows them), and members have no Protect terrain. The host checks each
+terrain edit of a member: an edit that changes a tile (not only its ISOM) that the member cannot change goes back with
+the reason, and so does a doodad placed or removed on such a tile. The areas show
+on the map of all as a frame in the color of their first person, with the names. The session's end gives a member's map
+no protected tiles; a new host keeps the old host's protected tiles and no areas. `collab_test` checks protection, an
+area, a person added to it, and the host sending edits back.
+
 SVC-101: Programs of the same protocol number work together (`Session::kProtocol`). The host tells a program of another number
 its own version and number, and the member's program says who must update: "Update StarDraft to join this session" (the host
 is newer) or "The host must update StarDraft before you can join" (the host is older). A host of protocol 2 and older says

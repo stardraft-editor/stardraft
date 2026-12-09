@@ -31,6 +31,8 @@ public:
     virtual void pageChanged() {}
     // A map file chosen by the user ("": none): Learned's Add map.
     virtual std::wstring pickMapFile() { return {}; }
+    // An image file chosen by the user ("": none): the Image type's Choose image.
+    virtual std::wstring pickImageFile() { return {}; }
 };
 
 inline float genpageDist(float ax, float ay, float bx, float by) { return std::hypot(ax - bx, ay - by); }
@@ -56,7 +58,23 @@ const Step kGeysers[] = {{L"0", 0, L""}, {L"1", 1, L""}};
 const Step kKinds[] = {{L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"},
                        {L"Scenario", 1, L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them"},
                        {L"RPG", 2, L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together"},
-                       {L"Learned", 3, L"Terrain that looks like the game's maps of the tileset: each tile is next to tiles that it is next to on those maps (no bases)"}};
+                       {L"Terrain", 3, L"Terrain only, from random shapes, from other maps or from an image"}};
+// The terrain types (Map type Terrain): what the terrain comes from.
+const Step kTerrainFrom[] = {{L"Shapes", 4, L"Random shapes: water, high ground and patches of the other terrains by their shares; bases round the map if you want them"},
+                             {L"Maps", 3, L"The tile patterns of maps: each tile is next to tiles that it is next to on those maps"},
+                             {L"Image", 5, L"An image: its light and dark parts, or its colors, are the water, the ground and the high ground"}};
+const Step kShapeSymmetry[] = {{L"None", 0, L"No symmetry"}, {L"Mirror", 1, L"The map is mirrored"}, {L"Turn 180\x00B0", 4, L"The map is turned 180 degrees round its middle (2 players)"}};
+const Step kMirrors[] = {{L"Left-right", 1, L"Mirror left and right"}, {L"Top-bottom", 2, L"Mirror top and bottom"}, {L"Both", 3, L"Mirror both ways (4 players)"}};
+const Step kBasesOn[] = {{L"Low ground", 0, L""}, {L"High ground", 1, L""}};
+const Step kSmallest[] = {{L"Diamond", 0, L"Shapes of whole diamonds, as the smallest brush of the isometric tool paints"},
+                          {L"Half diamond", 1, L"Thin ridges and spurs and one-step rims are possible"}};
+const Step kImageRead[] = {{L"Light and dark", 0, L"Dark parts are water, light parts are high ground, the rest is ground"},
+                           {L"Colors", 1, L"Blue is water, white or light gray is high ground, the other colors are ground"}};
+const Step kImageMake[] = {{L"Isometric terrain", 0, L"Water, ground and high ground with their edges: the map can be edited as usual"},
+                           {L"Tiles", 1, L"Each tile is the tileset's tile with the nearest colors: no edges, no isometric terrain"}};
+const Step kImageMatch[] = {{L"Colors", 0, L"The tiles nearest to the image's colors"},
+                            {L"Light and saturation", 1, L"The tiles as light and as gray or colorful as the image, in any hue"}};
+const Step kImageFit[] = {{L"Stretch", 0, L"All of the image, stretched to the map"}, {L"Crop", 1, L"The middle square of the image"}};
 const Step kWorlds[] = {{L"Fields", 0, L"Land areas with water between them"}, {L"Islands", 1, L"Each area an island in the sea, joined by causeways"}};
 const Step kFillWays[] = {{L"Columns", 1, L"Fill the map column by column (usually better terrain, and faster)"},
                           {L"Rows", 0, L"Fill the map row by row: the long shapes turn"}};
@@ -158,6 +176,18 @@ public:
     // The choices as text (the self-tests compare them).
     std::string choicesText() const {
         const MeleeSettings& s = settings;
+        if (s.kind == 4)
+            return "shapes era " + std::to_string(s.era) + " symmetry " + std::to_string(s.shapeSymmetry) + " bases " + std::to_string(s.shapeBases) +
+                   " paths " + std::to_string(int(s.shapePaths)) + " high " + std::to_string(int(s.shapeBasesHigh)) + " half " + std::to_string(int(s.shapeHalf)) +
+                   " height " + std::to_string(s.height) + " water " + std::to_string(s.water) + " doodads " + std::to_string(s.doodads) + " land " +
+                   std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," + std::to_string(s.roughness) + " size " +
+                   std::to_string(s.size) + " seed " + meleeSeedCode(seed, pins);
+        if (s.kind == 5)
+            return "image " + (s.image.empty() ? std::string("none") : narrow(s.image.filename().wstring())) + " era " + std::to_string(s.era) + " colors " +
+                   std::to_string(int(s.imageColors)) + " water " + std::to_string(s.imageWater) + " high " + std::to_string(s.imageHigh) + " invert " +
+                   std::to_string(int(s.imageInvert)) + " crop " + std::to_string(int(s.imageCrop)) + " tiles " + std::to_string(int(s.imageTiles)) +
+                   " light " + std::to_string(int(s.imageMatchLight)) + " doodads " + std::to_string(s.doodads) + " size " +
+                   std::to_string(s.size) + " seed " + meleeSeedCode(seed, pins);
         if (s.kind == 3)
             return "learned from " + std::to_string(s.learnFrom.size()) + " era " + std::to_string(s.era) + " variety " + std::to_string(s.learnVariety) +
                    " rare " + std::to_string(s.learnRare) + " columns " + std::to_string(int(s.learnColumns)) + " doodads " +
@@ -258,6 +288,10 @@ public:
         if (s.kind == 1) s.starts = next(1, 4), s.bases = next(std::max(4, s.starts + 2), 12), s.chokeWidth = next(3, 6);
         if (s.kind == 2) s.starts = next(1, 6), s.areas = next(6, 16), s.towns = next(1, 4), s.corridor = next(3, 7), s.world = next(0, 3) == 0 ? 1 : 0;
         if (s.kind == 3) s.learnVariety = next(0, 100), s.learnRare = next(0, 2) == 0 ? next(1, 20) : 0, s.learnColumns = next(0, 1) == 1;
+        if (s.kind == 4)
+            s.shapeSymmetry = next(0, 4), s.shapeBases = next(0, 1) ? next(2, 8) : 0, s.shapePaths = next(0, 3) > 0, s.shapeBasesHigh = next(0, 2) == 0,
+            s.shapeHalf = next(0, 3) == 0;
+        if (s.kind == 5) s.imageWater = next(10, 40), s.imageHigh = next(55, 85);
         s.players = next(2, 4);
         const std::vector<MeleeSymmetry> syms = meleeSymmetries(s.players);
         s.symmetry = syms[size_t(next(0, int(syms.size()) - 1))];
@@ -418,8 +452,29 @@ private:
         for (const std::filesystem::path& f : s.learnFrom) k += "," + narrow(f.wstring());
         k += "," + std::to_string(s.learnVariety) + "," + std::to_string(s.learnRare) + "," + std::to_string(int(s.learnColumns)) + "," +
              std::to_string(int(s.learnDoodads));
+        k += "," + std::to_string(s.shapeSymmetry) + "," + std::to_string(s.shapeBases) + "," + std::to_string(int(s.shapePaths)) + "," +
+             std::to_string(int(s.shapeBasesHigh)) + "," + std::to_string(int(s.shapeHalf)) + "," + narrow(s.image.wstring()) + "," +
+             imageTime(s.image) + "," +
+             std::to_string(int(s.imageColors)) + "," + std::to_string(s.imageWater) + "," + std::to_string(s.imageHigh) + "," +
+             std::to_string(int(s.imageInvert)) + "," + std::to_string(int(s.imageCrop)) + "," + std::to_string(int(s.imageTiles)) + "," +
+             std::to_string(int(s.imageMatchLight));
         return k + " " + meleeSeedCode(seed, pins);
     }
+    // The image file's time (a changed file: a new preview).
+    static std::string imageTime(const std::filesystem::path& f) {
+        std::error_code ec;
+        if (f.empty()) return {};
+        const auto t = std::filesystem::last_write_time(f, ec);
+        return ec ? std::string() : std::to_string(t.time_since_epoch().count());
+    }
+    // The Image type's Choose image: an image file (PNG, BMP, GIF or JPEG).
+    void chooseImage() {
+        const std::wstring picked = host_.pickImageFile();
+        if (picked.empty()) return;
+        settings.image = std::filesystem::path(picked);
+        changed();
+    }
+    int terrainKind_ = 4;  // the terrain type that Map type Terrain selects (the last one used; first Shapes)
     // Learned's Add map: a map file; the first one sets the tileset, a map of another tileset is not added.
     void addLearnMap() {
         const std::wstring picked = host_.pickMapFile();
@@ -841,6 +896,13 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
     }
     c.roundBox(pv, draw::kNone, kBorder, float(scale(2)));
     if (L.width <= 0) {
+        if (!liveOn_ && tilesW > 0)  // (the terrain types: Shapes' start locations, one on each base)
+            for (const MeleeResult::Dot& d : result.dots) {
+                const float k = float(std::min(pv.width(), pv.height())) / float(tilesW);
+                const draw::Point p{pv.left + int(std::lround(d.x / 32 * k)), pv.top + int(std::lround(d.y / 32 * k))};
+                const int r = std::max(2, int(k * 1.6f));
+                c.ellipse({p.x - r, p.y - r, p.x + r, p.y + r}, genpage::kPlayerColor[std::clamp(d.player, 0, 7)], RGB(255, 255, 255));
+            }
         c.text(pv, running_ ? tr(L"Generating the preview\x2026") : L"", kDim, draw::kCenter | draw::kMiddle);
         return;
     }
@@ -921,18 +983,25 @@ void GenPageView::paint(draw::Canvas& c) {
     c.fill({0, 0, W, H}, kBg);
     const int pad = scale(stardraft::kit::kDialogPad), gap = scale(28), rowH = scale(stardraft::kit::kFormRowH);
     const int bh = scale(stardraft::kit::kButtonH), fieldH = scale(stardraft::kit::kFieldH);
-    const int ctrlW = std::clamp((W - 2 * pad) / 3, scale(380), scale(480));
     int y = pad - scroll;
     const int x0 = pad, right = W - pad - (bar_.visible() ? scale(stardraft::kit::kScrollBarW) : 0);
     {
         const std::wstring sub = std::wstring(tr(kTilesetNames[settings.era & 7])) + L"  \x00B7  " + std::to_wstring(settings.size) + L" x " +
                                  std::to_wstring(settings.size) + L"  \x00B7  " +
-                                 tr(settings.kind == 3 ? L"Learned" : settings.kind == 2 ? L"RPG" : settings.kind ? L"Scenario" : L"Melee");
+                                 tr(settings.kind == 5   ? L"Terrain from an image"
+                                    : settings.kind == 4 ? L"Terrain from shapes"
+                                    : settings.kind == 3 ? L"Terrain from maps"
+                                    : settings.kind == 2 ? L"RPG"
+                                    : settings.kind      ? L"Scenario"
+                                                         : L"Melee");
         y = kitpaint::drawTitle(c, x0, y, right, {}, true, UiIcon::Map, L"Generate map", sub, false).next + scale(8);
     }
     const int top = y;
-    // The preview at the left (as large as the page lets it be), the controls at the right.
-    const int side = std::max(scale(280), std::min(right - x0 - ctrlW - gap, H - (top + scroll) - bh - 3 * pad - scale(48)));
+    // The preview at the left, as large as the page's height lets it be (a line or two of text under it), and the
+    // controls at the right in the width that is left (at least 440, at most 640: the rest stays empty at the right).
+    const int ctrlMin = scale(440), ctrlMax = scale(640);
+    const int side = std::max(scale(280), std::min(right - x0 - ctrlMin - gap, H - (top + scroll) - pad - 3 * rowH));
+    const int ctrlW = std::clamp(right - x0 - side - gap, ctrlMin, ctrlMax);
     const draw::Rect pv{x0, top, x0 + side, top + side};
     previewRect = pv;
     paintPreview(c, pv);
@@ -950,7 +1019,7 @@ void GenPageView::paint(draw::Canvas& c) {
             {1, UiIcon::GenPlateau, L"High ground", L"Add high ground with a ramp: click the place on the preview"},
             {2, UiIcon::GenLake, L"Lake", L"Add a lake: click the place on the preview"}};
         if (settings.kind == 2) adds.push_back({3, UiIcon::GenArea, L"Area", L"Add an area (a field): click the place on the preview"});
-        if (settings.kind == 3) adds.clear();  // (Learned: no layout to add to)
+        if (settings.kind >= 3) adds.clear();  // (the terrain types: no layout to add to)
         int bx = x0;
         for (const AddButton& a : adds) {
             const std::wstring label = tr(a.label);
@@ -979,6 +1048,11 @@ void GenPageView::paint(draw::Canvas& c) {
                 line = std::wstring(tr(L"Made from")) + L" " + std::to_wstring(result.learnedMaps) + L" " + tr(kTilesetNames[settings.era & 7]) + L" " +
                        tr(result.learnedMaps == 1 ? L"map" : L"maps");
             if (running_) line += std::wstring(line.empty() ? L"" : L"  \x00B7  ") + tr(L"Generating\x2026");
+        } else if (settings.kind >= 4) {  // (Shapes: the bases; Image: the water)
+            if (resultFor && settings.kind == 4 && result.bases > 0) line = std::to_wstring(result.bases) + L" " + tr(L"bases");
+            if (resultFor && settings.kind == 5 && !settings.imageTiles && result.problem.empty())  // (tiles: no water as such)
+                line = std::wstring(tr(L"Water")) + L" " + std::to_wstring(int(std::lround(result.water * 100))) + L"%";
+            if (running_) line += std::wstring(line.empty() ? L"" : L"  \x00B7  ") + tr(L"Generating\x2026");
         } else if (result.layout.width > 0) {
             // (an RPG: no rush distance, the players start together)
             line = (settings.kind == 2 ? std::wstring()
@@ -998,6 +1072,8 @@ void GenPageView::paint(draw::Canvas& c) {
             warn = tr(settings.learnFrom.empty() ? L"No maps of this tileset in the Maps folder of StarCraft. Select another tileset."
                                                  : L"None of the added maps has this tileset. Select the maps' tileset.");
         else if (settings.kind == 3 && resultFor && !result.ok) warn = tr(L"Some tiles do not fit their neighbors. Select Generate again.");
+        else if (settings.kind == 5 && resultFor && result.problem == "no image") warn = tr(L"Choose an image.");
+        else if (settings.kind == 5 && resultFor && result.problem == "unreadable image") warn = tr(L"Could not read the image. Choose a PNG, BMP, GIF or JPEG image.");
         else if (result.layout.width > 0 && !result.ok) warn = tr(L"The check found a problem in every try. Generate again, or move a base, a ramp or a choke.");
         else if (result.tries > 0) warn = tr(L"Seed ") + std::to_wstring(seed) + L", " + tr(L"try ") + std::to_wstring(result.tries + 1);
         if (resultFor && !result.featuresLost.empty() && result.ok)
@@ -1010,8 +1086,50 @@ void GenPageView::paint(draw::Canvas& c) {
         }
     }
     // The controls.
-    const int cx = pv.right + gap, cr = right, labelW = std::min(scale(150), (cr - cx) * 2 / 5);
+    const int cx = pv.right + gap, cr = std::min(right, cx + ctrlW), labelW = std::min(scale(170), (cr - cx) * 2 / 5);
     int cy = top;
+    auto setter = [this](int MeleeSettings::*m) { return [this, m](int v) { settings.*m = v, changed(); }; };
+    // The rows that more than one type has (the same row, the same tip in each).
+    const MeleeSettings& s0 = settings;
+    auto doodadsRow = [&] {
+        cy = numberRow(c, cx, cy, labelW, cr, "doodads", L"Doodads", s0.doodads, 0, 100, 1, nullptr, setter(&MeleeSettings::doodads), L"",
+                       L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview");
+    };
+    auto highWaterRows = [&](const wchar_t* highTip, bool water) {
+        cy = numberRow(c, cx, cy, labelW, cr, "height", L"High ground", s0.height, 0, 100, 1,
+                       [](int v) { return int(std::lround(meleeHighShare(v) * 100)); }, setter(&MeleeSettings::height), L"%", highTip);
+        if (water)
+            cy = numberRow(c, cx, cy, labelW, cr, "water", L"Water", s0.water, 0, 25, 1, nullptr, setter(&MeleeSettings::water), L"%",
+                           L"The share of the map that is water");
+    };
+    auto patchRows = [&] {  // (the patches of the other terrains)
+        cy = numberRow(c, cx, cy, labelW, cr, "detail", L"Detail", s0.detail, 0, 100, 1, nullptr, setter(&MeleeSettings::detail), L"",
+                       L"How small the patches of the other terrains are");
+        cy = numberRow(c, cx, cy, labelW, cr, "rough", L"Roughness", s0.roughness, 0, 100, 1, nullptr, setter(&MeleeSettings::roughness), L"",
+                       L"How much the patches' outlines bend");
+    };
+    auto landShapeRows = [&] {
+        cy = sectionRow(c, cx, cr, cy, L"Land shape");
+        cy = numberRow(c, cx, cy, labelW, cr, "scale", L"Land scale", s0.landScale, 50, 200, 5, nullptr, setter(&MeleeSettings::landScale), L"%",
+                       L"The size of the high ground's shapes and of the water");
+        cy = numberRow(c, cx, cy, labelW, cr, "edges", L"Uneven edges", s0.edges, 0, 100, 1, nullptr, setter(&MeleeSettings::edges), L"",
+                       L"How uneven the edges of the high ground and of the coast are");
+        patchRows();
+    };
+    auto symmetryRows = [&](int value, auto set) {  // (Symmetry: None, Mirror (then its way), Turn 180°)
+        const bool mirror = value >= 1 && value <= 3;
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Symmetry", genpage::kShapeSymmetry, mirror ? 1 : value, [set, mirror](int v) {
+            if (v == 1 && mirror) return;
+            set(v);
+        });
+        if (mirror) cy = stepsRow(c, cx, cy, labelW, cr, L"Mirror", genpage::kMirrors, value, set);
+    };
+    if (settings.kind >= 3)  // (Map type Terrain: what the terrain comes from)
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Terrain from", genpage::kTerrainFrom, settings.kind, [this](int v) {
+            if (settings.kind == v) return;
+            settings.kind = terrainKind_ = v, placing_ = -1;
+            changed();
+        });
     {  // the tileset
         c.text({cx, cy, cx + labelW, cy + rowH}, L"Tileset", kDim, draw::kMiddle);
         if (tileset_.value() != settings.era) tileset_.setValue(settings.era);
@@ -1023,10 +1141,10 @@ void GenPageView::paint(draw::Canvas& c) {
     }
     MeleeSettings& s = settings;
     placed_.clear();
-    auto setter = [this](int MeleeSettings::*m) { return [this, m](int v) { settings.*m = v, changed(); }; };
     {  // the map type, beside the title (Melee, Scenario)
         const int ty = top - scale(8) - rowH - scale(4);
-        stepsRow(c, cx, ty, labelW, cr, L"Map type", genpage::kKinds, s.kind, [this](int v) {
+        stepsRow(c, cx, ty, labelW, cr, L"Map type", genpage::kKinds, std::min(s.kind, 3), [this](int v) {
+            if (v == 3) v = terrainKind_;  // (Terrain: the terrain type used last)
             if (settings.kind == v) return;
             settings.kind = v, pins = {}, snapMessage.clear(), placing_ = -1;  // (the pins and the seeds' list are of the other template's places)
             history = {{seed, pins}}, historyAt = 0;
@@ -1098,7 +1216,62 @@ void GenPageView::paint(draw::Canvas& c) {
         cy = stepsRow(c, cx, cy, labelW, cr, L"Doodads", genpage::kOnOff, s.learnDoodads ? 1 : 0, [this](int v) { settings.learnDoodads = v == 1, changed(); },
                       L"On: the doodads' tiles of the maps are used too (no doodad sprites)");
     }
-    if (s.kind != 3) {  // (Learned: the tileset, the size, the maps, the terrain settings and the seed only)
+    if (s.kind == 4) {  // Shapes: the symmetry, the bases, the terrain and the land's shape
+        symmetryRows(s.shapeSymmetry, [this](int v) { settings.shapeSymmetry = v, changed(); });
+        cy = sectionRow(c, cx, cr, cy, L"Bases");
+        cy = numberRow(c, cx, cy, labelW, cr, "sbases", L"Bases", s.shapeBases, 0, 8, 1, nullptr,
+                       [this](int v) {  // (0 or 2 to 8: one base alone is not round the map)
+                           if (v == 1) v = settings.shapeBases == 0 ? 2 : 0;
+                           settings.shapeBases = v, changed();
+                       },
+                       L"", L"0, or 2 to 8 bases round the map, each with a start location (a symmetry keeps a number that it can copy)");
+        if (s.shapeBases > 0) {
+            cy = stepsRow(c, cx, cy, labelW, cr, L"Paths", genpage::kOnOff, s.shapePaths ? 1 : 0, [this](int v) { settings.shapePaths = v == 1, changed(); },
+                          L"On: ground with no water or cliffs joins each base to the next");
+            cy = stepsRow(c, cx, cy, labelW, cr, L"Bases on", genpage::kBasesOn, s.shapeBasesHigh ? 1 : 0,
+                          [this](int v) { settings.shapeBasesHigh = v == 1, changed(); });
+        }
+        cy = sectionRow(c, cx, cr, cy, L"Terrain");
+        highWaterRows(L"The share of the land that is high ground", true);
+        doodadsRow();
+        landShapeRows();
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Smallest shape", genpage::kSmallest, s.shapeHalf ? 1 : 0, [this](int v) { settings.shapeHalf = v == 1, changed(); });
+    }
+    if (s.kind == 5) {  // Image: the image, how it is read, the terrain
+        cy = sectionRow(c, cx, cr, cy, L"Image");
+        c.text({cx, cy, cr, cy + rowH}, s.image.empty() ? std::wstring(tr(L"No image")) : s.image.filename().wstring(), s.image.empty() ? kDim : kText,
+               draw::kMiddle | draw::kEllipsis);
+        cy += rowH;
+        const std::wstring ct = tr(L"Choose image\x2026");
+        const draw::Rect ir = kitpaint::smallButtonRect(c, cx, cy, rowH, ct);
+        kitpaint::drawButtonFace(c, ir, ct, kitpaint::Tone::Normal, hot(ir) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+        hitAdd(ir, [this] { chooseImage(); }, L"A PNG, BMP, GIF or JPEG image: a drawing, a photo or a height map");
+        hits_.back().name = L"Choose image";
+        cy += rowH;
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Fit", genpage::kImageFit, s.imageCrop ? 1 : 0, [this](int v) { settings.imageCrop = v == 1, changed(); });
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Make as", genpage::kImageMake, s.imageTiles ? 1 : 0, [this](int v) { settings.imageTiles = v == 1, changed(); });
+        if (s.imageTiles)
+            cy = stepsRow(c, cx, cy, labelW, cr, L"Match", genpage::kImageMatch, s.imageMatchLight ? 1 : 0,
+                          [this](int v) { settings.imageMatchLight = v == 1, changed(); });
+        else
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Read as", genpage::kImageRead, s.imageColors ? 1 : 0, [this](int v) { settings.imageColors = v == 1, changed(); });
+        if (!s.imageTiles && !s.imageColors) {
+            cy = numberRow(c, cx, cy, labelW, cr, "iwater", L"Water below", s.imageWater, 0, 100, 1, nullptr,
+                           [this](int v) { settings.imageWater = v, settings.imageHigh = std::max(settings.imageHigh, v), changed(); }, L"%",
+                           L"Parts darker than this are water (0: no water)");
+            cy = numberRow(c, cx, cy, labelW, cr, "ihigh", L"High ground above", s.imageHigh, 0, 100, 1, nullptr,
+                           [this](int v) { settings.imageHigh = v, settings.imageWater = std::min(settings.imageWater, v), changed(); }, L"%",
+                           L"Parts lighter than this are high ground (100: no high ground)");
+            cy = stepsRow(c, cx, cy, labelW, cr, L"Invert", genpage::kOnOff, s.imageInvert ? 1 : 0, [this](int v) { settings.imageInvert = v == 1, changed(); },
+                          L"On: dark parts are high ground and light parts are water");
+        }
+        if (!s.imageTiles) {  // (tiles: no doodads, no patches)
+            cy = sectionRow(c, cx, cr, cy, L"Terrain");
+            doodadsRow();
+            patchRows();
+        }
+    }
+    if (s.kind <= 2) {  // (the layout types: the bases or areas, the terrain and the land's shape)
     cy = sectionRow(c, cx, cr, cy, s.kind == 2 ? L"Areas" : L"Bases");
     if (s.kind == 2) {
         cy = stepsRow(c, cx, cy, labelW, cr, L"World", genpage::kWorlds, s.world, [this](int v) { settings.world = v, changed(); });
@@ -1132,26 +1305,12 @@ void GenPageView::paint(draw::Canvas& c) {
     cy = sectionRow(c, cx, cr, cy, L"Terrain");
     cy = numberRow(c, cx, cy, labelW, cr, "open", L"Openness", s.openness, 0, 100, 1, nullptr, setter(&MeleeSettings::openness), L"",
                    L"Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100");
-    cy = numberRow(c, cx, cy, labelW, cr, "height", L"High ground", s.height, 0, 100, 1,
-                   [](int v) { return int(std::lround(meleeHighShare(v) * 100)); }, setter(&MeleeSettings::height), L"%",
-                   L"The share of the walkable ground that is high ground; 42% as most ladder maps");
-    if (!(s.kind == 2 && s.world == 1))  // (an RPG of islands: the sea is the World's)
-    cy = numberRow(c, cx, cy, labelW, cr, "water", L"Water", s.water, 0, 25, 1, nullptr, setter(&MeleeSettings::water), L"%",
-                   L"The share of the map that is water");
+    highWaterRows(L"The share of the walkable ground that is high ground; 42% as most ladder maps", !(s.kind == 2 && s.world == 1));  // (an RPG of islands: the sea is the World's)
     if (s.water > 0 && s.kind != 2)
         cy = stepsRow(c, cx, cy, labelW, cr, L"Water place", genpage::kWaterPlace, s.waterCoast ? 1 : 0,
                       [this](int v) { settings.waterCoast = v == 1, changed(); });
-    cy = numberRow(c, cx, cy, labelW, cr, "doodads", L"Doodads", s.doodads, 0, 100, 1, nullptr, setter(&MeleeSettings::doodads), L"",
-                   L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview");
-    cy = sectionRow(c, cx, cr, cy, L"Land shape");
-    cy = numberRow(c, cx, cy, labelW, cr, "scale", L"Land scale", s.landScale, 50, 200, 5, nullptr, setter(&MeleeSettings::landScale), L"%",
-                   L"The size of the high ground's plateaus and of the lakes");
-    cy = numberRow(c, cx, cy, labelW, cr, "edges", L"Uneven edges", s.edges, 0, 100, 1, nullptr, setter(&MeleeSettings::edges), L"",
-                   L"How uneven the edges of the plateaus and of the coast are (the bases keep theirs)");
-    cy = numberRow(c, cx, cy, labelW, cr, "detail", L"Detail", s.detail, 0, 100, 1, nullptr, setter(&MeleeSettings::detail), L"",
-                   L"How small the patches of the other terrains are");
-    cy = numberRow(c, cx, cy, labelW, cr, "rough", L"Roughness", s.roughness, 0, 100, 1, nullptr, setter(&MeleeSettings::roughness), L"",
-                   L"How much the patches' outlines bend");
+    doodadsRow();
+    landShapeRows();
     }
     cy += scale(8);
     {  // the seed row: the code, Copy, Generate again, Back, Forward
@@ -1200,7 +1359,7 @@ void GenPageView::paint(draw::Canvas& c) {
         cy += rowH;
     }
     cy += scale(8);
-    if (s.kind != 3) {  // Advanced (closed by default; Learned: none)
+    if (s.kind != 3 && !(s.kind == 5 && s.imageTiles)) {  // Advanced (closed by default; Maps and Image as tiles: none)
         const draw::Rect hr{cx, cy, cr, cy + rowH};
         c.icon({cx, cy + (rowH - scale(16)) / 2, cx + scale(16), cy + (rowH + scale(16)) / 2}, int(advancedOpen ? UiIcon::ChevronDown : UiIcon::ChevronRight),
                kText, scale(16));
@@ -1208,6 +1367,7 @@ void GenPageView::paint(draw::Canvas& c) {
         hitAdd(hr, [this] { advancedOpen = !advancedOpen, invalidate(); }, advancedOpen ? L"Hide the advanced settings" : L"Show the advanced settings");
         cy += rowH;
         if (advancedOpen) {
+            if (s.kind <= 2) {  // (the bases' sizes and resources: the layout types)
             if (!scen) {
                 cy = numberRow(c, cx, cy, labelW, cr, "mainsize", L"Main size", s.mainSize, 500, 1200, 50, nullptr, setter(&MeleeSettings::mainSize),
                                L"tiles", L"Tiles of the main's high ground; 800 as most ladder maps");
@@ -1228,6 +1388,7 @@ void GenPageView::paint(draw::Canvas& c) {
             }
             cy = numberRow(c, cx, cy, labelW, cr, "othf", L"Other fields", s.otherFields, 5, 10, 1, nullptr, setter(&MeleeSettings::otherFields), L"", L"");
             cy = stepsRow(c, cx, cy, labelW, cr, L"Other geysers", genpage::kGeysers, s.otherGeysers, [this](int v) { settings.otherGeysers = v, changed(); });
+            }
             // The terrain mix: each patch terrain's share of the map, 0 to 100%; the rest is the ground and the high ground.
             cy += scale(4);
             cy = kitpaint::drawSectionHeader(c, cx, cr, cy, scale(stardraft::kit::kRowH), L"Terrain mix");
@@ -1276,14 +1437,14 @@ void GenPageView::paint(draw::Canvas& c) {
             if (draw::Host* h = box->host()) h->focus(*this);
         if (box->visible() != show) box->setVisible(show);
     }
-    // Create and Cancel: under the higher of the two columns, at the right.
-    const int bottom = std::max(ly, cy) + scale(16);
+    // Create and Cancel: under the controls, at the right (the preview's column may go lower: its text rows).
+    const int bottom = cy + scale(16);
     const int cw = kitpaint::buttonWidth(c, L"Cancel"), crw = kitpaint::buttonWidth(c, L"Create"), bgap = scale(stardraft::kit::kButtonGap);
     button(c, {cr - cw, bottom, cr, bottom + bh}, L"Cancel", false, [this] { cancelPage(); }, fromMenu ? L"Close the page" : L"Back to the New page");
     button(c, {cr - cw - bgap - crw, bottom, cr - cw - bgap, bottom + bh}, L"Create", true, [this] { create(); },
            L"Make this map in a tab of its own, with its doodads");
     footer = {cr - cw - bgap - crw, bottom, cr, bottom + bh};
-    height_ = bottom + bh + pad + scroll;
+    height_ = std::max(bottom + bh, ly) + pad + scroll;
     const bool bar = height_ > H;
     if (bar) {
         const int bw2 = scale(stardraft::kit::kScrollBarW);

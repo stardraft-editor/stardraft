@@ -123,8 +123,10 @@ void finish() {
     if (!gEnded) return;
     gEnded = false;
     // (a guest that had the map keeps it: the end says so)
-    if (gSession && !gSession->isHost() && gSession->editor() && editorAlive(gSession->editor()))
+    if (gSession && !gSession->isHost() && gSession->editor() && editorAlive(gSession->editor())) {
         gEndWhy += shellTr(L" You keep your copy of the map. Save it to keep the changes.");
+        gSession->editor()->setProtectedTiles({});  // (they were the host's, and the drawing areas of others)
+    }
     gSession.reset();
     gConn.reset();  // (its socket's threads end first)
     gSharedKey = 0;
@@ -723,6 +725,23 @@ void awarenessPaint(draw::Canvas& c, draw::Rect view) {
         c.roundBox(r, col, darker(col), float(scale(3)));
         c.text(r, text, draw::rgb(16, 16, 16), draw::kCenter | draw::kMiddle);
     };
+    // The drawing areas: a frame in the color of the first of their people, with their names (the tiles that this user
+    // cannot change are its protected tiles: View > Modes > Protected terrain shows them as it does in a map of one person).
+    for (const cb::DrawArea& a : gSession->areas()) {
+        const cb::Peer* first = a.members.empty() ? nullptr : findPeer(a.members[0]);
+        const bool mine = std::find(a.members.begin(), a.members.end(), gSession->me()) != a.members.end();
+        const draw::Color col = mine && !first ? draw::rgb(240, 240, 240) : first ? personColor(*first) : draw::rgb(200, 200, 200);
+        const draw::Rect r{sx(float(a.left * 32)), sy(float(a.top * 32)), sx(float(a.right * 32)), sy(float(a.bottom * 32))};
+        c.frame(r, col, std::max(1, scale(2)), draw::LineStyle::Solid);
+        std::wstring names;
+        for (uint32_t id : a.members) {
+            const cb::Peer* p = findPeer(id);
+            const std::wstring n = id == gSession->me() ? std::wstring(shellTr(L"You")) : p ? widen(p->name) : std::wstring();
+            if (n.empty()) continue;
+            names += (names.empty() ? L"" : L", ") + n;
+        }
+        if (!names.empty()) tag(r.left, r.top - scale(1), names, col);
+    }
     for (const cb::Peer& p : gSession->peers()) {
         const draw::Color col = personColor(p);
         // Their selected units: the unit's outline (its box), dashed in their color.
@@ -820,6 +839,56 @@ bool collabMapClick(int x, int y) {
             return true;
         }
     return false;
+}
+
+// --- Drawing areas (the host gives a box of the map to some people: only they and the host draw there) ---------------
+bool collabGuest() {
+    using namespace collabui;
+    return collabPingable() && !gSession->isHost();
+}
+std::vector<CollabPerson> collabAreaPeople(int l, int t, int r, int b) {
+    using namespace collabui;
+    std::vector<CollabPerson> out;
+    if (!collabPingable() || !gSession->isHost() || r <= l || b <= t) return out;
+    const std::vector<cb::DrawArea> areas = gSession->areas();
+    for (const cb::Peer& p : gSession->peers()) {
+        if (!p.approved || p.role != cb::Role::Edit) continue;
+        CollabPerson c{p.id, widen(p.name), false};
+        for (const cb::DrawArea& a : areas)
+            if (a.left == l && a.top == t && a.right == r && a.bottom == b)
+                c.inArea = std::find(a.members.begin(), a.members.end(), p.id) != a.members.end();
+        out.push_back(std::move(c));
+    }
+    return out;
+}
+void collabAreaToggle(uint32_t who, int l, int t, int r, int b) {
+    using namespace collabui;
+    if (!collabPingable() || !gSession->isHost()) return;
+    std::vector<cb::DrawArea> areas = gSession->areas();
+    auto it = std::find_if(areas.begin(), areas.end(), [&](const cb::DrawArea& a) { return a.left == l && a.top == t && a.right == r && a.bottom == b; });
+    if (it == areas.end()) {
+        if (areas.size() >= cb::kMaxAreas) return setMessage(tr(L"A session has at most 32 drawing areas"));
+        areas.push_back({l, t, r, b, {who}});
+    } else if (auto m = std::find(it->members.begin(), it->members.end(), who); m != it->members.end()) {
+        it->members.erase(m);  // (no people left, also none away: setAreas drops it)
+    } else it->members.push_back(who);
+    gSession->setAreas(std::move(areas));
+    shellPost(pump);
+}
+int collabAreasIn(int l, int t, int r, int b) {
+    using namespace collabui;
+    if (!collabPingable() || !gSession->isHost()) return 0;
+    int n = 0;
+    for (const cb::DrawArea& a : gSession->areas()) n += a.left < r && l < a.right && a.top < b && t < a.bottom;
+    return n;
+}
+void collabAreasRemove(int l, int t, int r, int b) {
+    using namespace collabui;
+    if (!collabPingable() || !gSession->isHost()) return;
+    std::vector<cb::DrawArea> areas = gSession->areas();
+    std::erase_if(areas, [&](const cb::DrawArea& a) { return a.left < r && l < a.right && a.top < b && t < a.bottom; });
+    gSession->setAreas(std::move(areas));
+    shellPost(pump);
 }
 
 // A session shows the active map (the map's menu has Ping here).

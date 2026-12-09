@@ -34,9 +34,27 @@ std::vector<MeleeSymmetry> meleeSymmetries(int players);
 struct MeleeSettings {
     // The template: 0 Melee (players' parts copied by the symmetry), 1 Scenario (no symmetry: start locations and
     // bases spread over the map, joined by paths with chokes and high ground beside them), 2 RPG (areas of kinds joined
-    // by corridors, with towns; the start locations together in the first town), 3 Learned (terrain_learn.h: tiles that
-    // follow the tile pairs of the game's maps of the tileset; no bases yet).
+    // by corridors, with towns; the start locations together in the first town), and the terrain types (no layout; the
+    // page's Map type Terrain): 3 Maps (terrain_learn.h: tiles that follow the tile pairs of the game's maps of the
+    // tileset), 4 Shapes (terrain_gen.h: noise shapes cut into the terrains' shares, the first generator; bases and paths
+    // round the map), 5 Image (the light and dark parts or the colors of an image are the water, the ground and the
+    // high ground).
     int kind = 0;
+    // Shapes.
+    int shapeSymmetry = 0;          // GenSymmetry: 0 none, 1 left-right, 2 top-bottom, 3 both, 4 turn 180 degrees
+    int shapeBases = 0;             // 0 to 8: bases round the map, each with a start location
+    bool shapePaths = true;         // ground joins each base to the next
+    bool shapeBasesHigh = false;    // the bases and the paths are high ground
+    bool shapeHalf = false;         // the smallest shape is half a diamond (thin ridges, one-step rims), else a whole one
+    // Image.
+    std::filesystem::path image;    // the image file (empty: none yet)
+    bool imageColors = false;       // the colors (blue water, white or light gray high ground), else the light and dark parts
+    int imageWater = 25;            // light and dark: darker than this (0 to 100) is water
+    int imageHigh = 65;             // light and dark: lighter than this (0 to 100) is high ground
+    bool imageInvert = false;       // light and dark: dark is high
+    bool imageCrop = false;         // the image's middle square, else the whole image stretched to the map
+    bool imageTiles = false;        // make as tiles (each map tile the tileset's tile nearest in color), else isometric terrain
+    bool imageMatchLight = false;   // tiles: match the light and the saturation only (not the hue), else the colors
     std::vector<std::filesystem::path> learnFrom;  // Learned: the maps to learn from (empty: the game's maps of the tileset)
     int learnVariety = 0;           // Learned: 0 to 100 (WfcParams::variety)
     int learnRare = 0;              // Learned: 0 to 50 (WfcParams::rare)

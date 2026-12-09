@@ -5,6 +5,7 @@
 //
 // usage: melee_gen_test <install dir> [maps per preset (default 3)] [era (default: badlands, jungle, twilight)] [out dir]
 
+#include <fstream>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -108,12 +109,97 @@ static void unitChecks() {
     check(p1.nodeOf(0, 3) < 0 && p2.nodeOf(0, 3) < 0 && p1.nodeOf(0, 2) >= 0, "layout: a removed base stays removed");
 }
 
+// The terrain types Shapes (kind 4) and Image (kind 5): the same seed gives the same map; Shapes puts a start location
+// on each base; Image puts water where the image is dark and none where it is light; no image: an error on Create.
+static void terrainTypeChecks(const GameData& data) {
+    auto tilesOf = [&](const MeleeSettings& s, uint32_t seed, MeleeResult& r, std::string& err, bool preview, size_t* starts = nullptr) {
+        Editor ed(data);
+        if (!generateMelee(ed, s, seed, {}, r, err, preview)) return std::vector<uint16_t>{};
+        if (starts) {
+            *starts = 0;
+            for (const Unit& u : ed.units()) *starts += u.type == 214;
+        }
+        return ed.terrain().tiles;
+    };
+    MeleeSettings s;
+    s.kind = 4, s.size = 96, s.shapeBases = 4, s.shapeSymmetry = 3, s.water = 10, s.doodads = 0;  // (no doodads: Create's map is the preview's)
+    MeleeResult r1, r2;
+    std::string err;
+    size_t starts = 0;
+    const std::vector<uint16_t> a = tilesOf(s, 77, r1, err, false, &starts), b = tilesOf(s, 77, r2, err, false);
+    check(!a.empty() && a == b, "shapes: the same seed gives the same tiles (" + err + ")");
+    check(r1.bases == 4 && starts == 4, "shapes: a start location on each of 4 bases (" + std::to_string(starts) + ")");
+    check(tilesOf(s, 78, r2, err, true) != a, "shapes: another seed gives other tiles");
+    // An image: the left third black, the middle gray, the right third white (a 48 x 48 BMP).
+    const fs::path img = fs::temp_directory_path() / ("stardraft_terrain_image_" + std::to_string(std::rand()) + ".bmp");
+    {
+        const int w = 48, h = 48, row = w * 3, size = 54 + row * h;
+        std::string f(size_t(size), '\0');
+        auto put = [&](int at, uint32_t v, int n) {
+            for (int k = 0; k < n; ++k) f[size_t(at + k)] = char(v >> (8 * k) & 255);
+        };
+        f[0] = 'B', f[1] = 'M', put(2, uint32_t(size), 4), put(10, 54, 4), put(14, 40, 4), put(18, w, 4), put(22, h, 4), put(26, 1, 2), put(28, 24, 2);
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x) {
+                const uint8_t v = x < w / 3 ? 0 : x < 2 * w / 3 ? 128 : 255;
+                for (int c = 0; c < 3; ++c) f[size_t(54 + y * row + x * 3 + c)] = char(v);
+            }
+        std::ofstream(img, std::ios::binary).write(f.data(), std::streamsize(f.size()));
+    }
+    MeleeSettings t;
+    t.kind = 5, t.size = 96, t.image = img, t.imageWater = 25, t.imageHigh = 65, t.doodads = 0;
+    MeleeResult i1, i2;
+    const std::vector<uint16_t> ia = tilesOf(t, 5, i1, err, false), ib = tilesOf(t, 5, i2, err, false);
+    check(!ia.empty() && ia == ib, "image: the same seed gives the same tiles (" + err + ")");
+    check(i1.water > 0.25f && i1.water < 0.42f, "image: the dark third is water (" + std::to_string(i1.water) + ")");
+    t.imageInvert = true;
+    MeleeResult i3;
+    tilesOf(t, 5, i3, err, true);
+    check(i3.water > 0.25f && i3.water < 0.42f && tilesOf(t, 5, i3, err, true) != ia, "image: Invert makes the light third water");
+    // Make as tiles: each map tile the tileset's tile nearest to the image's colors (TER-107).
+    t.imageInvert = false, t.imageTiles = true;
+    for (bool light : {false, true}) {
+        t.imageMatchLight = light;
+        Editor ed(data);
+        MeleeResult r;
+        const auto t0 = std::chrono::steady_clock::now();
+        const bool ok = generateMelee(ed, t, 5, {}, r, err, false);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        const std::string what = light ? "image as tiles, light and saturation: " : "image as tiles, colors: ";
+        check(ok && ed.width() == 96, what + "a map (" + err + ")");
+        if (!ok) continue;
+        auto lightOf = [&](uint16_t tile) {  // (the megatile's average light, 0 to 255)
+            const Tileset& ts = ed.tileset();
+            const size_t g = tile >> 4;
+            if (g >= ts.groups.size()) return -1.0;
+            const uint16_t mt = ts.groups[g].megatiles[tile & 15];
+            double sum = 0, n = 0;
+            for (uint32_t m : ts.megatiles[mt])
+                for (uint8_t px : ts.minitiles[m >> 1]) sum += 0.299 * ts.palette[px].r + 0.587 * ts.palette[px].g + 0.114 * ts.palette[px].b, ++n;
+            return sum / std::max(1.0, n);
+        };
+        const auto& tl = ed.terrain().tiles;
+        const double dark = lightOf(tl[size_t(48 * 96 + 10)]), bright = lightOf(tl[size_t(48 * 96 + 85)]);
+        check(dark >= 0 && bright > dark + 60, what + "the black part has dark tiles, the white part light tiles (" + std::to_string(int(dark)) + ", " +
+                                                   std::to_string(int(bright)) + ")");
+        check(ms < 4000, what + "made in " + std::to_string(int(ms)) + " ms");
+    }
+    t.imageTiles = false;
+    fs::remove(img);
+    t.image.clear();
+    MeleeResult i4;
+    std::string e4;
+    check(tilesOf(t, 5, i4, e4, false).empty() && !e4.empty(), "image: no image is an error on Create");
+    check(!tilesOf(t, 5, i4, e4, true).empty() && i4.problem == "no image", "image: no image gives a blank preview and the problem");
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return std::fprintf(stderr, "usage: melee_gen_test <install dir> [maps per preset] [era] [out dir]\n"), 2;
     unitChecks();
     std::string err;
     GameData data;
     if (!data.open(argv[1], err)) return std::fprintf(stderr, "%s\n", err.c_str()), 1;
+    terrainTypeChecks(data);
     const int count = argc > 2 ? std::max(1, std::atoi(argv[2])) : 3;
     std::vector<uint16_t> eras = {0, 4, 7};
     if (argc > 3 && std::atoi(argv[3]) >= 0) eras = {uint16_t(std::atoi(argv[3]))};

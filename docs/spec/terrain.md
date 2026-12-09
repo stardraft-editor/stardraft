@@ -178,7 +178,7 @@ Users (STRATEGY.md, "Users"):
   scales, roughness (0 to 1), a share for each terrain, smallest feature (1 or 0.5 brush), symmetry (None, Left-right,
   Top-bottom, Both, Rotate 180), and a level field (the Melee generator's, TER-88): a level for each ISOM corner (low,
   high, water) that takes the place of the noise's sea and high ground, and a lock (no patches; only natural patches
-  that can be walked). The New page has no generator settings: its Generate a map card opens the Generate map page.
+  that can be walked); with no level field, bases and paths (roadmap R49, TER-105). The New page has no generator settings: its Generate a map card opens the Generate map page.
 - TER-53: Built terrain (structure, plating, temples) is placed in blocks. Natural terrain has rims of one diamond.
   Smallest feature 1 builds from whole diamonds as StarEdit's smallest brush; 0.5 allows single corners.
 - TER-54: Generated terrain goes through the ISOM engine, so it has valid shapes, transitions and cliff stacks. A mirror
@@ -388,7 +388,11 @@ Users (STRATEGY.md, "Users"):
   covers a kept place, or no ramp fit) is named under the preview, with a hint to drag it to open ground. Esc, a change of the map type, Random settings and Unpin
   all end the wait for a place; a click on the preview while waiting places the feature even on a widget.
   A double-click on the preview adds a base, as before.
-- TER-101: Map type Learned (terrain_learn.h; the method of bwterraingen by zzlk, our own code): terrain only, no
+- TER-101: Map type Terrain (the fourth choice) has no layout: Terrain from (the first row of the controls, above
+  Tileset) selects Shapes (kind 4, the default value), Maps (kind 3) or Image (kind 5); Map type Terrain selects the
+  terrain type used last. The feature buttons and the preview's widgets do not show; Advanced (Shapes and Image only)
+  shows only the Terrain mix. The subtitle names the type ("Terrain from shapes", "Terrain from maps", "Terrain from an image").
+  Terrain from Maps (terrain_learn.h; the method of bwterraingen by zzlk, our own code): terrain only, no
   units, no symmetry. Controls: Tileset, Map size, Learn from, Terrain (Variety 0 to 100, default 0; Rare tiles 0 to
   50, default 0; Fill Rows or Columns (the default value); Doodads Off (the default value) or On) and Seed; the other
   controls, Advanced and the feature buttons do not show. Random settings: Variety 0 to 100, Rare tiles 1 to 20 one
@@ -423,6 +427,42 @@ Users (STRATEGY.md, "Users"):
   fit their neighbors. Select Generate again.").
   `learned_gen_test` checks the rules and the fill, a 128 x 128 map of each tileset that has maps in the install's Maps
   folder, the settings, one map, and a cancel. A cancelled preview stops while the maps are read or learned too.
+- TER-105: Terrain from Shapes (terrain_gen.h, the first generator): the noise and the shares, with no level field.
+  Controls: Symmetry (None, Mirror, Turn 180°; Mirror: Left-right (the default value), Top-bottom, Both), Bases 0 or 2 to 8
+  (default 0; from 0 the up step gives 2, from 2 the down step 0), Paths On (the default value) or Off and Bases on Low ground (the default value) or High ground (with
+  Bases above 0), High ground and Water (the sea's share of the map; the high ground's share is the Melee High ground
+  share x (1 - water)), Doodads, Land scale (50 to 200% is the noise's land scale 60 to 15), Uneven edges (0 to 100 is
+  the coastline 20 to 200), Detail, Roughness (as TER-85's), Smallest shape Diamond (the default value) or Half diamond.
+  The bases (roadmap R49): evenly round the map, as many as the symmetry keeps the same, each on open ground with a
+  Start Location (player k on base k); paths join each base to the next. The paths keep off water, cliffs and built blocks (walkable patches of the path's level only). Doodads on Create only,
+  away from the bases and the paths.
+  Random settings: any Symmetry, Bases 0 one time in 2 (else 2 to 8), Paths Off one time in 4, Bases on High ground one
+  time in 3, Half diamond one time in 4. Under the preview: the number of bases.
+- TER-106: Terrain from Image: Choose image... (PNG, BMP, GIF or JPEG); the file name shows above the button. Each
+  point of the tile grid ((size + 1) x (size + 1)) is the average of the image's pixels round it (transparent pixels
+  are middle gray); Fit Stretch (the default value: all of the image) or Crop (the middle square). Read as Light and
+  dark (the default value): the light (0.299 R + 0.587 G + 0.114 B) in percent below Water below (default 25) is water,
+  above High ground above (default 65) is high ground, else ground; the two values do not cross (a change pushes the
+  other); Invert On uses 100 - light. Colors: blue (B > R + 24 and B >= G) is water, white or light gray (light above
+  72%, the channels within 48) is high ground, else ground. The levels are a level field (TER-52) with no locks: the
+  patches (Detail, Roughness, Terrain mix) go anywhere on the ground and the high ground. Doodads on Create only.
+  With no image the preview is a blank map with "Choose an image." and Create gives an error; a file that does not
+  decode: "Could not read the image. Choose a PNG, BMP, GIF or JPEG image.". Under the preview: the water's share (none in a tileset with no sea: there the dark parts are low ground).
+  Random settings: Water below 10 to 40, High ground above 55 to 85.
+  `melee_gen_test` checks Shapes (the same seed gives the same tiles, 4 bases with 4 start locations, another seed other
+  tiles) and Image (the same seed, the water of a dark third, Invert, no image).
+- TER-107: Image, Make as: Isometric terrain (the default value: TER-106) or Tiles. Tiles makes each map tile the
+  tileset's tile whose 4 quarters (16 x 16 pixels each) are nearest to the 4 quarters of the image's part for that
+  tile (squared distance): the tiles of the terrain groups (2 to 1023, not the doodads' groups), each megatile once.
+  Match: Colors (the default value: R, G and B) or Light and saturation (the light and 0.6 times the saturation of each
+  quarter, the hue left out). A map of tiles has no ISOM, no doodads and no patches: Read as, the light rows, Invert,
+  the Terrain rows and Advanced do not show. Fit is in both. The preview shows the map that Create makes. `melee_gen_test`
+  checks that a black part gets darker tiles than a white part, in both Match ways, in less than 4 s for 96 x 96.
+- TER-108: The Generate map page fills the workspace (not the map view's room between the side columns). The preview is
+  as high as the page lets it be, less two text rows under it; the controls column at its right is 440 to 640 wide (the
+  rest stays empty at the right). The types share their rows: Doodads, High ground and Water, Detail and Roughness, Land
+  shape (Land scale, Uneven edges, Detail, Roughness) and Symmetry with Mirror are the same rows, with the same tips, in
+  each type that has them.
 - TER-97: A base that no player owns (its nearest other player's main is less than 1.15 times as far as its own player's
   main) has the neutral color (gray) on the preview; the mains, naturals and the other bases have their player's color.
 - TER-96: Distances are ground distances in tiles (not seconds). The values 0, 50 and 100 stand for the corpus' percentiles (docs/dev/

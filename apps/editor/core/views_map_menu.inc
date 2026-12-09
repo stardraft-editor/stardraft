@@ -82,6 +82,26 @@ enum { ID_MAPMENU_PROPS = 9001, ID_MAPMENU_SELECT, ID_MAPMENU_REPLACE, ID_MAPMEN
        ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT };
 bool collabPing(int x, int y);  // (sdl_collab.inc: a ping at that map point; false: no session shows this map)
 bool collabPingable();
+// Drawing areas (sdl_collab.inc): only the host of a session has people to give an area; a member's protected tiles
+// are the host's (and the areas it cannot draw in), so it has no Protect terrain.
+struct CollabPerson {
+    uint32_t id = 0;
+    std::wstring name;
+    bool inArea = false;  // (in the drawing area that is the box l, t, r, b)
+};
+std::vector<CollabPerson> collabAreaPeople(int l, int t, int r, int b);
+bool collabGuest();
+void collabAreaToggle(uint32_t who, int l, int t, int r, int b);
+int collabAreasIn(int l, int t, int r, int b);
+void collabAreasRemove(int l, int t, int r, int b);
+constexpr int ID_MAPMENU_AREA = 9900;  // + a person of the Drawing area submenu (at most 16)
+constexpr int ID_MAPMENU_AREAREMOVE = 9920;
+std::vector<uint32_t> gMapMenuAreaPeople;
+// The terrain selection's box in tiles (app.terrainSel is in map pixels).
+Rect selTileBox() {
+    const Rect& s = appState().terrainSel;
+    return {s.left / 32, s.top / 32, (s.right + 31) / 32, (s.bottom + 31) / 32};
+}
 constexpr int ID_MAPMENU_LOCROW = 9600;  // + a location: the locations under the click, to select one (GitHub feedback #265)
 constexpr int ID_MAPMENU_LAYERROW = 9300;  // + a layer's row + 1 (0: the Background), Map Layers' menu on the map
 
@@ -344,10 +364,27 @@ MenuModel mapMenuModel(float wx, float wy) {
         }
     }
     // (the selection's tiles: no terrain edit changes them; core/protected_layer.inc)
-    if (terrain && has) {
+    if (terrain && has && !collabGuest()) {
         const int protectedTiles = protectedInSelection(ed);
         item(ID_MAPMENU_PROTECT, L"Pr&otect terrain", L"", protectedTiles < int(terrainSelTiles().size()));
         if (protectedTiles) item(ID_MAPMENU_UNPROTECT, L"U&nprotect terrain", L"", true);
+    }
+    gMapMenuAreaPeople.clear();
+    if (terrain && has) {  // (the host of a session: the selection's box is a drawing area for the people checked)
+        const Rect sel = selTileBox();
+        const std::vector<CollabPerson> people = collabAreaPeople(sel.left, sel.top, sel.right, sel.bottom);
+        if (!people.empty()) {
+            MenuModel sub;
+            for (size_t k = 0; k < people.size() && k < 16; ++k) {
+                gMapMenuAreaPeople.push_back(people[k].id);
+                sub.push_back(menuItem(ID_MAPMENU_AREA + int(k), people[k].name, {}, false, people[k].inArea));
+            }
+            if (collabAreasIn(sel.left, sel.top, sel.right, sel.bottom)) {
+                sub.push_back(menuSeparator());
+                sub.push_back(menuItem(ID_MAPMENU_AREAREMOVE, L"&Remove the drawing areas here"));
+            }
+            m.push_back(menuPopup(L"&Drawing area for", std::move(sub)));
+        }
     }
     m.push_back(menuSeparator());
     item(ID_EDIT_SELECTALL, L"Select &all", L"Ctrl+A", true);  // (terrain: every tile of the map)
@@ -426,6 +463,14 @@ void mapMenuPick(int pick) {
         return;
     }
     if (pick == ID_MAPMENU_PING) return void(collabPing(int(gMapMenuWX), int(gMapMenuWY)));
+    if (pick >= ID_MAPMENU_AREA && pick < ID_MAPMENU_AREA + int(gMapMenuAreaPeople.size())) {
+        const Rect sel = selTileBox();
+        return collabAreaToggle(gMapMenuAreaPeople[size_t(pick - ID_MAPMENU_AREA)], sel.left, sel.top, sel.right, sel.bottom);
+    }
+    if (pick == ID_MAPMENU_AREAREMOVE) {
+        const Rect sel = selTileBox();
+        return collabAreasRemove(sel.left, sel.top, sel.right, sel.bottom);
+    }
     if (pick == ID_MAPMENU_COPYPOS && app.ed) {  // (VIEW-78)
         int x = std::max(0, int(gMapMenuWX)), y = std::max(0, int(gMapMenuWY));
         if (gMapMenuUnit >= 0 && gMapMenuUnit < int(app.ed->units().size())) x = app.ed->units()[size_t(gMapMenuUnit)].x, y = app.ed->units()[size_t(gMapMenuUnit)].y;

@@ -693,6 +693,44 @@ int main(int argc, char** argv) {
     settle();
     CHECK(sameTerrain(*b.ed, *hostEd) && mtxm(*hostEd) == beforeBob, "Bob's edit is put back, and not sent");
 
+    // The host's protected terrain and drawing areas.
+    {
+        uint32_t ann = 0, bob = 0;
+        for (const cb::Peer& p : host.s->peers()) (p.name == "Ann" ? ann : bob) = p.id;
+        std::vector<std::pair<int, int>> box;
+        for (int y = 30; y < 40; ++y)
+            for (int x = 30; x < 40; ++x) box.push_back({x, y});
+        CHECK(hostEd->protectTiles(box, true) == 100, "areas: the host protects 10 x 10 tiles");
+        CHECK(waitFor([&] { return a.ed->tileProtected(35, 35) && !a.ed->tileProtected(20, 20); }), "areas: Ann's editor has them as protected tiles");
+        const auto before = mtxm(*hostEd);
+        CHECK(!paint(*a.ed, 35 * 32, 35 * 32, 4), "areas: Ann's tools keep off the host's protected tiles");
+        a.ed->setProtectedTiles({});  // (a program that does not keep off them: the host sends the edit back)
+        CHECK(paint(*a.ed, 35 * 32, 35 * 32, 4), "areas: an edit on protected tiles in Ann's program");
+        settle();
+        CHECK(mtxm(*hostEd) == before && sameTerrain(*a.ed, *hostEd), "areas: the host sends it back");
+        CHECK(!paint(*hostEd, 35 * 32, 35 * 32, 4), "areas: the host's tools keep off them too (as in a map of one person)");
+        hostEd->protectTiles(box, false);
+        CHECK(waitFor([&] { return !a.ed->tileProtected(35, 35); }), "areas: unprotected: Ann's mask is clear again");
+        CHECK(paint(*a.ed, 35 * 32, 35 * 32, 4), "areas: Ann paints there now");
+        CHECK(waitFor([&] { return sameTerrain(*a.ed, *hostEd) && mtxm(*hostEd) != before; }), "areas: the host takes it");
+
+        host.s->setAreas({{0, 0, 16, 16, {bob}}});
+        CHECK(waitFor([&] { return a.s->areas().size() == 1 && a.ed->tileProtected(5, 5) && !a.ed->tileProtected(20, 20); }),
+              "areas: an area for Bob only: Ann gets it, and its tiles are locked for her");
+        CHECK(!host.s->mayDraw(ann, 5, 5) && host.s->mayDraw(bob, 5, 5) && host.s->mayDraw(0, 5, 5) && host.s->mayDraw(ann, 20, 20), "areas: who may draw where");
+        const auto before2 = mtxm(*hostEd);
+        a.ed->setProtectedTiles({});
+        CHECK(paint(*a.ed, 5 * 32, 5 * 32, 5), "areas: Ann paints in Bob's area in her program");
+        settle();
+        CHECK(mtxm(*hostEd) == before2 && sameTerrain(*a.ed, *hostEd), "areas: the host sends Ann's edit back");
+        host.s->setAreas({{0, 0, 16, 16, {bob, ann}}});
+        CHECK(waitFor([&] { return !a.ed->tileProtected(5, 5); }), "areas: Ann added to the area: her tiles are free");
+        CHECK(paint(*a.ed, 5 * 32, 5 * 32, 5), "areas: Ann paints in the area");
+        CHECK(waitFor([&] { return sameTerrain(*a.ed, *hostEd) && mtxm(*hostEd) != before2; }), "areas: the host takes it");
+        host.s->setAreas({});
+        CHECK(waitFor([&] { return a.s->areas().empty() && a.ed->protectedTiles().empty(); }), "areas: no areas: Ann's mask is empty");
+    }
+
     // Units, doodads, sprites, locations.
     {
         const size_t hostUnits = hostEd->units().size();

@@ -51,6 +51,12 @@ public:
         d.filters = {{L"StarCraft maps (*.scx;*.scm)", L"*.scx;*.scm"}, {L"All files", L"*.*"}};
         return shellPickFile(d).wstring();
     }
+    std::wstring pickImageFile() override {
+        ShellFilePick d;
+        d.title = L"Choose an image";
+        d.filters = {{L"Images (*.png;*.bmp;*.gif;*.jpg;*.jpeg)", L"*.png;*.bmp;*.gif;*.jpg;*.jpeg"}, {L"All files", L"*.*"}};
+        return shellPickFile(d).wstring();
+    }
 };
 GenHostSdl gGenHost;
 GenPageView gGenView(gGenHost);  // (declared extern in sdl_main_view.inc: it shows in place of the New page)

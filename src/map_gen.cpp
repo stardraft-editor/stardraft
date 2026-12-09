@@ -5,14 +5,19 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <queue>
+#include <limits>
 #include <set>
+#include <unordered_map>
 #include <sstream>
 
 #include "stardraft/editor.h"
+#include "stardraft/media.h"
 #include "stardraft/pathing.h"
 #include "stardraft/ramps.h"
 #include "stardraft/terrain_learn.h"
@@ -740,7 +745,7 @@ MeleeLayout meleeOwnLayout(const MeleeSettings& s, uint32_t seed, const MeleePin
 }  // namespace
 
 MeleeLayout meleeLayout(const MeleeSettings& s, uint32_t seed, const MeleePins& pins, std::vector<std::pair<int, MeleeSnap>>* snaps) {
-    if (s.kind == 3) return {};  // (Learned: no layout)
+    if (s.kind >= 3) return {};  // (the terrain types: no layout)
     MeleeLayout L = s.kind == 2 ? rpgLayout(s, seed, pins, snaps) : s.kind != 0 ? scenarioLayout(s, seed, pins, snaps) : meleeOwnLayout(s, seed, pins, snaps);
     // The features that the user added (TER-100): each copied to every player's part; high ground's ramp toward its
     // nearest base in player 0's part.
@@ -1943,9 +1948,308 @@ static bool generateLearned(Editor& ed, const MeleeSettings& s, uint32_t seed, M
     return true;
 }
 
+// The patch terrains' outlines of the terrain types: Detail 0, 50 and 100 are 60, 180 and 400; Roughness 0 to 100 is 0
+// to 1 (as the Melee map's).
+static void patchShape(const MeleeSettings& s, TerrainGenParams& p) {
+    static const float kDetail[3] = {60, 180, 400};
+    p.detail = int(std::lround(meleeLerp3(kDetail, s.detail))), p.roughness = std::clamp(s.roughness, 0, 100) / 100.0f;
+}
+
+// Doodads on a map of a terrain type (not on the preview), away from `avoid`; then the map's first state.
+static void terrainDoodads(Editor& ed, const MeleeSettings& s, uint32_t seed, const std::vector<Rect>& avoid, const std::vector<Unit>& units, bool preview) {
+    ed.finishGenerated(units);
+    if (preview || meleeDoodadSpacing(s.doodads) <= 0) return;
+    std::srand(mix(seed, 9));
+    std::vector<uint16_t> ids;
+    for (const DoodadType& t : ed.doodadTypes().all())
+        if (t.inPalette && t.needsTiles()) ids.push_back(t.id);
+    ed.decorate(ids, Rect{0, 0, ed.width() * 32, ed.height() * 32}, meleeDoodadSpacing(s.doodads), mix(seed, 8), avoid);
+    ed.finishGenerated(ed.units());  // (the doodads are part of the new map's first state)
+}
+
+// Shapes: the first generator (terrain_gen.h): noise shapes cut into the terrains' shares, with the bases and paths of
+// its rules. Water and High ground are the sea's and the high ground's shares of the map.
+static bool generateShapes(Editor& ed, const MeleeSettings& s, uint32_t seed, MeleeResult& result, std::string& error, bool preview) {
+    const auto t0 = std::chrono::steady_clock::now();
+    const int size = std::clamp(s.size / 4 * 4, 64, 256);
+    if (!ed.newMap(uint16_t(size), uint16_t(size), s.era, 1, error)) return false;
+    TerrainGenParams p;
+    p.width = p.height = uint16_t(size), p.era = s.era, p.seed = seed ? seed : 1;
+    p.shares = s.shares;
+    const float water = std::clamp(s.water, 0, 25) / 100.0f;
+    for (const GenTerrain& g : generatorTerrains(s.era, ed.tileset())) {
+        if (g.role != GenTerrain::Sea && g.role != GenTerrain::High) continue;
+        if (p.shares.size() <= g.id) p.shares.resize(size_t(g.id) + 1, -1.0f);
+        p.shares[g.id] = g.role == GenTerrain::Sea ? water : meleeHighShare(s.height) * (1 - water);
+    }
+    // (Land scale 50 to 200% is the old control's 60 to 15 thousandths: larger shapes; Uneven edges 0 to 100 is its
+    // coastline, 20 to 200)
+    p.landScale = std::clamp(int(std::lround(3000.0 / std::clamp(s.landScale, 50, 200))), 5, 150);
+    p.coastline = int(std::lround(20 + std::clamp(s.edges, 0, 100) * 1.8));
+    patchShape(s, p);
+    p.minFeature = s.shapeHalf ? 0.5f : 1.0f;
+    p.symmetry = GenSymmetry(std::clamp(s.shapeSymmetry, 0, 4));
+    p.bases = std::clamp(s.shapeBases, 0, 8), p.paths = s.shapePaths, p.basesHigh = s.shapeBasesHigh;
+    std::srand(p.seed);  // (the ISOM core picks tile variants with std::rand: the same seed, the same tiles)
+    if (!ed.generateMap(p, error)) return false;
+    // A start location on each base (player 1 on the first), and the bases' open ground free of doodads.
+    std::vector<Unit> units;
+    std::vector<Rect> avoid;
+    const int r = generatorBaseRadius(p) * 32;
+    const std::vector<GenBase> bases = generatorBases(p);
+    for (size_t k = 0; k < bases.size() && k < 8; ++k) {
+        units.push_back(makeUnit(ed.unitTypes()[kStartLocation], uint8_t(k), uint16_t(bases[k].x * 32), uint16_t(bases[k].y * 32 + 16)));
+        avoid.push_back({bases[k].x * 32 - r, bases[k].y * 32 - r, bases[k].x * 32 + r, bases[k].y * 32 + r});
+        result.dots.push_back({float(bases[k].x * 32), float(bases[k].y * 32 + 16), 2, int(k)});
+    }
+    // (the paths too: a box every 3 tiles along each, as wide as the path, so that no doodad closes one)
+    const size_t n = bases.size();
+    for (size_t k = 0; p.paths && n > 1 && k < n; ++k) {
+        if (n == 2 && k == 1) break;
+        const GenBase& a = bases[k];
+        const GenBase& b = bases[(k + 1) % n];
+        const float len = std::hypot(float(b.x - a.x), float(b.y - a.y));
+        const int half = kGenPathHalfWidth * 32;
+        for (float t = 0; t <= len; t += 3) {
+            const int px = int((a.x + (b.x - a.x) * t / std::max(1e-3f, len)) * 32), py = int((a.y + (b.y - a.y) * t / std::max(1e-3f, len)) * 32);
+            avoid.push_back({px - half, py - half, px + half, py + half});
+        }
+    }
+    result.bases = int(units.size());
+    terrainDoodads(ed, s, p.seed, avoid, units, preview);
+    result.ok = true;
+    result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    return true;
+}
+
+namespace {
+// The last image read (the preview reads it again at each change): its file, time and pixels.
+struct ImageCache {
+    std::mutex m;
+    std::filesystem::path file;
+    std::filesystem::file_time_type time{};
+    int w = 0, h = 0;
+    std::vector<uint8_t> rgba;
+};
+ImageCache& imageCache() {
+    static ImageCache c;
+    return c;
+}
+bool readImage(const std::filesystem::path& file, int& w, int& h, std::vector<uint8_t>& rgba) {
+    std::error_code ec;
+    const std::filesystem::file_time_type t = std::filesystem::last_write_time(file, ec);
+    if (ec) return false;
+    ImageCache& c = imageCache();
+    {
+        std::lock_guard<std::mutex> lock(c.m);
+        if (c.file == file && c.time == t && c.w > 0) return w = c.w, h = c.h, rgba = c.rgba, true;
+    }
+    std::ifstream in(file, std::ios::binary);
+    if (!in) return false;
+    const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (!decodePicture(bytes, w, h, rgba) || w <= 0 || h <= 0) return false;
+    std::lock_guard<std::mutex> lock(c.m);
+    c.file = file, c.time = t, c.w = w, c.h = h, c.rgba = rgba;
+    return true;
+}
+}  // namespace
+
+// The image's average color in a rectangle of it (transparent pixels: middle gray).
+static void imageAverage(int iw, int ih, const std::vector<uint8_t>& rgba, double x0d, double y0d, double x1d, double y1d, double out[3]) {
+    const int x0 = std::clamp(int(x0d), 0, iw - 1), x1 = std::clamp(int(std::ceil(x1d)), x0 + 1, iw);
+    const int y0 = std::clamp(int(y0d), 0, ih - 1), y1 = std::clamp(int(std::ceil(y1d)), y0 + 1, ih);
+    double r = 0, g = 0, b = 0, n = 0;
+    for (int py = y0; py < y1; ++py)
+        for (int px = x0; px < x1; ++px) {
+            const uint8_t* q = &rgba[(size_t(py) * size_t(iw) + size_t(px)) * 4];
+            const double a = q[3] / 255.0;
+            r += q[0] * a + 128 * (1 - a), g += q[1] * a + 128 * (1 - a), b += q[2] * a + 128 * (1 - a), ++n;
+        }
+    out[0] = r / n, out[1] = g / n, out[2] = b / n;
+}
+
+// The level of each point of the tile grid ((size + 1) x (size + 1)) from an image: each point is the average of the
+// image's pixels round it (transparent pixels count as ground).
+static std::vector<uint8_t> imageLevels(const MeleeSettings& s, int size, int iw, int ih, const std::vector<uint8_t>& rgba) {
+    std::vector<uint8_t> levels(size_t(size + 1) * size_t(size + 1), kGenLow);
+    double ox = 0, oy = 0, sw = iw, sh = ih;  // (the part of the image used: all, or the middle square)
+    if (s.imageCrop) {
+        const double side = std::min(iw, ih);
+        ox = (iw - side) / 2, oy = (ih - side) / 2, sw = sh = side;
+    }
+    for (int y = 0; y <= size; ++y)
+        for (int x = 0; x <= size; ++x) {
+            const double cx = ox + sw * x / size, cy = oy + sh * y / size, rx = std::max(0.5, sw / size / 2), ry = std::max(0.5, sh / size / 2);
+            double avg[3];
+            imageAverage(iw, ih, rgba, cx - rx, cy - ry, cx + rx, cy + ry, avg);  // (transparent: middle gray, ground)
+            const double r = avg[0], g = avg[1], b = avg[2];
+            const double light = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+            uint8_t level = kGenLow;
+            if (s.imageColors) {
+                const double hi = std::max({r, g, b}), lo = std::min({r, g, b});
+                if (b > r + 24 && b >= g) level = kGenWater;                    // (blue)
+                else if (light > 0.72 && hi - lo < 48) level = kGenHigh;         // (white, light gray)
+            } else {
+                const int v = int(std::lround((s.imageInvert ? 1 - light : light) * 100));
+                level = v < s.imageWater ? kGenWater : v > s.imageHigh ? kGenHigh : kGenLow;
+            }
+            levels[size_t(y) * size_t(size + 1) + size_t(x)] = level;
+        }
+    return levels;
+}
+
+// What a tile is matched by: the colors of its 4 quarters (12 values), or their light and saturation (0 to 255 each,
+// the hue left out: 8 values and 4 zeros).
+static void tileFeature(const double q[4][3], bool light, float f[12]) {
+    for (int k = 0; k < 4; ++k) {
+        const double r = q[k][0], g = q[k][1], b = q[k][2];
+        if (!light) {
+            f[k * 3] = float(r), f[k * 3 + 1] = float(g), f[k * 3 + 2] = float(b);
+            continue;
+        }
+        const double hi = std::max({r, g, b}), lo = std::min({r, g, b}), l = (hi + lo) / 2;
+        const double sat = hi == lo ? 0 : (hi - lo) / (255 - std::fabs(hi + lo - 255)) * 255;
+        f[k * 3] = float(l), f[k * 3 + 1] = float(sat * 0.6), f[k * 3 + 2] = 0;  // (saturation counts less than the light)
+    }
+}
+
+// Image as tiles: each map tile is the tileset's tile with the nearest 4 quarters (TER-107). The tiles: the terrain
+// groups (not the doodads' groups, from 1024), each megatile once.
+static std::vector<uint16_t> imageTiles(const Tileset& ts, const MeleeSettings& s, int size, int iw, int ih, const std::vector<uint8_t>& rgba) {
+    struct Cand {
+        float f[12];
+        float sum;
+        uint16_t tile;
+    };
+    std::vector<Cand> cands;
+    std::set<uint32_t> seen;
+    for (size_t gi = 2; gi < std::min<size_t>(ts.groups.size(), 1024); ++gi)
+        for (int i = 0; i < 16; ++i) {
+            const uint16_t mt = ts.groups[gi].megatiles[size_t(i)];
+            if (!mt || mt >= ts.megatiles.size() || !seen.insert(mt).second) continue;
+            double q[4][3] = {};
+            int n[4] = {};
+            for (int m = 0; m < 16; ++m) {
+                const uint32_t mini = ts.megatiles[mt][size_t(m)] >> 1;
+                if (mini >= ts.minitiles.size()) continue;
+                const int k = (m / 4 >= 2) * 2 + (m % 4 >= 2);
+                for (uint8_t px : ts.minitiles[mini]) {
+                    const Rgb& c = ts.palette[px];
+                    q[k][0] += c.r, q[k][1] += c.g, q[k][2] += c.b, ++n[k];
+                }
+            }
+            for (int k = 0; k < 4; ++k)
+                for (int c = 0; c < 3; ++c) q[k][c] /= std::max(1, n[k]);
+            Cand cd{};
+            tileFeature(q, s.imageMatchLight, cd.f);
+            for (float v : cd.f) cd.sum += v;
+            cd.tile = uint16_t(gi * 16 + size_t(i));
+            cands.push_back(cd);
+        }
+    std::vector<uint16_t> tiles(size_t(size) * size_t(size), 0);
+    if (cands.empty()) return tiles;
+    // (sorted by the sum of the values: |a - b|^2 >= (sum a - sum b)^2 / 12, so the search goes out from the nearest sum
+    // and stops where that bound is more than the best found)
+    std::sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) { return a.sum < b.sum; });
+    double ox = 0, oy = 0, sw = iw, sh = ih;
+    if (s.imageCrop) {
+        const double side = std::min(iw, ih);
+        ox = (iw - side) / 2, oy = (ih - side) / 2, sw = sh = side;
+    }
+    const double tw = sw / size, th = sh / size;
+    std::unordered_map<std::string, uint16_t> memo;  // (the same quarters, each value to a whole number: the same tile)
+    for (int y = 0; y < size; ++y)
+        for (int x = 0; x < size; ++x) {
+            double q[4][3];
+            for (int k = 0; k < 4; ++k) {
+                const double qx = ox + (x + (k % 2) * 0.5) * tw, qy = oy + (y + (k / 2) * 0.5) * th;
+                imageAverage(iw, ih, rgba, qx, qy, qx + tw / 2, qy + th / 2, q[k]);
+            }
+            float f[12];
+            tileFeature(q, s.imageMatchLight, f);
+            std::string key(12, '\0');
+            for (int k = 0; k < 12; ++k) key[size_t(k)] = char(std::clamp(int(std::lround(f[k])), 0, 255));
+            if (auto m = memo.find(key); m != memo.end()) {
+                tiles[size_t(y) * size_t(size) + size_t(x)] = m->second;
+                continue;
+            }
+            float sum = 0;
+            for (float v : f) sum += v;
+            auto dist = [&](const Cand& c) {
+                float d = 0;
+                for (int k = 0; k < 12; ++k) d += (c.f[k] - f[k]) * (c.f[k] - f[k]);
+                return d;
+            };
+            const size_t mid = size_t(std::lower_bound(cands.begin(), cands.end(), sum, [](const Cand& c, float v) { return c.sum < v; }) - cands.begin());
+            float best = std::numeric_limits<float>::max();
+            uint16_t pick = cands[std::min(mid, cands.size() - 1)].tile;
+            for (size_t up = mid, down = mid; up < cands.size() || down > 0;) {
+                bool any = false;
+                if (up < cands.size()) {
+                    const float gap = cands[up].sum - sum;
+                    if (gap * gap / 12 < best) {
+                        if (const float d = dist(cands[up]); d < best) best = d, pick = cands[up].tile;
+                        ++up, any = true;
+                    } else up = cands.size();
+                }
+                if (down > 0) {
+                    const float gap = sum - cands[down - 1].sum;
+                    if (gap * gap / 12 < best) {
+                        if (const float d = dist(cands[down - 1]); d < best) best = d, pick = cands[down - 1].tile;
+                        --down, any = true;
+                    } else down = 0;
+                }
+                if (!any) break;
+            }
+            memo[key] = pick;
+            tiles[size_t(y) * size_t(size) + size_t(x)] = pick;
+        }
+    return tiles;
+}
+
+// Image: the water, the ground and the high ground where the image has them; the patch terrains by their shares.
+static bool generateImage(Editor& ed, const MeleeSettings& s, uint32_t seed, MeleeResult& result, std::string& error, bool preview) {
+    const auto t0 = std::chrono::steady_clock::now();
+    const int size = std::clamp(s.size / 4 * 4, 64, 256);
+    int iw = 0, ih = 0;
+    std::vector<uint8_t> rgba;
+    if (s.image.empty() || !readImage(s.image, iw, ih, rgba)) {  // (the preview: a blank map and the page's warning; Create: an error)
+        result.problem = s.image.empty() ? "no image" : "unreadable image";
+        if (!preview) return error = s.image.empty() ? "Choose an image" : "Could not read the image (PNG, BMP, GIF or JPEG)", false;
+        return ed.newMap(uint16_t(size), uint16_t(size), s.era, 1, error);
+    }
+    if (s.imageTiles) {  // (raw tiles: no ISOM, no doodads)
+        if (!ed.newMap(uint16_t(size), uint16_t(size), s.era, 1, error)) return false;
+        const std::vector<uint16_t> tiles = imageTiles(ed.tileset(), s, size, iw, ih, rgba);
+        if (!ed.newMapFromTiles(uint16_t(size), uint16_t(size), s.era, tiles, error)) return false;
+        ed.finishGenerated({});
+        result.ok = true;
+        result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        return true;
+    }
+    TerrainGenParams p;
+    p.width = p.height = uint16_t(size), p.era = s.era, p.seed = seed ? seed : 1;
+    p.shares = s.shares;
+    patchShape(s, p);
+    p.levels = imageLevels(s, size, iw, ih, rgba);
+    std::srand(p.seed);
+    if (!ed.generateMap(p, error)) return false;
+    bool sea = false;  // (a tileset with no sea: the water points are low ground)
+    for (const GenTerrain& g : generatorTerrains(s.era, ed.tileset())) sea |= g.role == GenTerrain::Sea;
+    size_t wet = 0;
+    for (uint8_t l : p.levels) wet += sea && l == kGenWater;
+    result.water = float(wet) / float(p.levels.size());
+    terrainDoodads(ed, s, p.seed, {}, {}, preview);
+    result.ok = true;
+    result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    return true;
+}
+
 bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error, bool preview,
                    const std::atomic<bool>* cancel, const std::function<void(const MeleeField&)>& onField) {
     if (s0.kind == 3) return result = {}, generateLearned(ed, s0, seed, result, error, preview, cancel);
+    if (s0.kind == 4) return result = {}, generateShapes(ed, s0, seed, result, error, preview);
+    if (s0.kind == 5) return result = {}, generateImage(ed, s0, seed, result, error, preview);
     auto cancelled = [&] { return cancel && cancel->load() ? (error = kMeleeCancelled, true) : false; };
     const auto t0 = std::chrono::steady_clock::now();
     MeleeSettings s = s0;

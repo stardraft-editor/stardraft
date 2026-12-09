@@ -26,7 +26,7 @@ The pages that the help pages take their facts from:
   field of the .dat files does in the game, its flags and its values.
 - EUD Editor 3 (<https://github.com/Buizz/EUD-Editor-3>): the EUD logic of its triggers.
 - staredit.net (<https://staredit.net/>): the community's forum and wiki.
-- bwterraingen (<https://github.com/zzlk/bwterraingen>, zzlk): the method of the Learned map type (tile pairs from the
+- bwterraingen (<https://github.com/zzlk/bwterraingen>, zzlk): the method of the terrain from maps (tile pairs from the
   game's maps, then wave function collapse). StarDraft does not use its code.
 - Chkdraft (<https://github.com/TheNitesWhoSay/Chkdraft>, MIT license, TheNitesWhoSay): how StarDraft finds a protected
   map (a map that opens as view only). StarDraft uses Chkdraft's rules with its author's permission.

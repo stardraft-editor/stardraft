@@ -1,10 +1,56 @@
-# Learned terrain
+# Generated terrain
 
-The Learned map type of the Generate map page (File > New > Generate map) makes terrain from the tile patterns of the
-game's own maps, or of maps that you select. It is a first version: it makes terrain only, with no bases, start
-locations, ramps or doodad sprites.
+Map type **Terrain** of the Generate map page (File > New > Generate map) makes terrain only, with no layout of bases
+and ramps. **Terrain from** sets where the terrain comes from:
 
-## How it works
+- **Shapes**: random shapes of water, high ground and patches of the other terrains.
+- **Maps**: the tile patterns of the game's maps, or of maps that you select.
+- **Image**: the light and dark parts, or the colors, of an image.
+
+## Shapes
+
+The generator makes random shapes (noise), and cuts them into the terrains: the water, the high ground, and patches of
+the other terrains by their shares. All terrain has the correct isometric edges and cliffs.
+
+- **Symmetry**: None, Mirror (Left-right, Top-bottom or Both) or Turn 180°. With a symmetry, the parts of the map are
+  the same.
+- **Bases**: 0 to 8 bases round the map, each on open ground with a start location (player 1 on the first). A symmetry
+  keeps only a number of bases that it can copy: Mirror Both and Turn 180° make an even number.
+- **Paths**: On joins each base to the next with ground that has no water and no cliffs.
+- **Bases on**: Low ground or High ground, for the bases and the paths.
+- **High ground** and **Water**: the shares of the land and of the map.
+- **Doodads**: how many doodads Create puts on the map (the preview has none).
+- **Land scale**, **Uneven edges**, **Detail** and **Roughness**: the size of the shapes, how uneven their edges are,
+  and the size and outlines of the patches.
+- **Smallest shape**: Diamond (as the smallest brush of the isometric tool paints) or Half diamond (thin ridges and
+  one-step rims are possible).
+- **Advanced** > **Terrain mix**: the share of each patch terrain.
+
+## Image
+
+Select **Choose image...** and select a PNG, BMP, GIF or JPEG image: a drawing, a photo or a height map.
+
+- **Read as**: **Light and dark**: the parts darker than **Water below** are water, the parts lighter than **High ground
+  above** are high ground, and the rest is ground. **Invert** On makes dark parts high ground and light parts water.
+  **Colors**: blue is water, white or light gray is high ground, and the other colors are ground.
+- **Fit**: Stretch uses all of the image, stretched to the square map. Crop uses the middle square of the image.
+- **Make as**: **Isometric terrain** makes water, ground and high ground with their edges, and you can edit the map as
+  usual. **Tiles** makes each tile the tileset's tile with the nearest colors. It has no edges and no isometric
+  terrain, so it looks like the image but the terrain tools do not fit it.
+- **Match** (Tiles only): **Colors** uses the tiles nearest to the image's colors. **Light and saturation** uses tiles
+  that are as light and as gray or colorful as the image, in any hue. Use it when the tileset has none of the image's
+  colors.
+- **Doodads**, **Detail**, **Roughness** and **Advanced** > **Terrain mix** (Isometric terrain only): as for Shapes. The patches of the other
+  terrains go on the ground and the high ground.
+
+Under the preview, the page shows how much of the map is water. With no image, the page tells you to choose one.
+
+## Maps
+
+Terrain from **Maps** makes terrain from the tile patterns of the game's own maps, or of maps that you select. It makes
+terrain only, with no bases, start locations, ramps or doodad sprites.
+
+### How it works
 
 1. The generator reads the maps that it learns from: the maps in the Maps folder of your StarCraft folder that use the
    tileset you select, or the maps that you add.
@@ -17,7 +63,7 @@ locations, ramps or doodad sprites.
 
 This method comes from "wave function collapse". The same maps, tileset, map size and seed give the same terrain.
 
-## Controls
+### Controls
 
 - **Tileset**: the tileset of the new map, and of the maps that the generator learns from. A tileset with no maps in
   the Maps folder gives no map.
@@ -40,7 +86,7 @@ This method comes from "wave function collapse". The same maps, tileset, map siz
 Under the preview, the page shows how many maps the generator learned from. When the tileset has no maps in the Maps
 folder, or when some tiles do not fit their neighbors, the page shows a warning that tells you what to do.
 
-## Limits
+### Limits
 
 - Each pair of neighbors is a pair that the game's maps have, but the map does not always look like a designed map:
   the generator does not know about high ground, ramps or paths.
@@ -48,6 +94,9 @@ folder, or when some tiles do not fit their neighbors, the page shows a warning 
 
 ## Sources and credits
 
-The method comes from bwterraingen by zzlk (<https://github.com/zzlk/bwterraingen>), which uses wave function collapse
+Shapes: the noise and the cuts into terrain shares come from the map generator of PUDForge
+(<https://github.com/pudforge/pudforge>).
+
+Maps: the method comes from bwterraingen by zzlk (<https://github.com/zzlk/bwterraingen>), which uses wave function collapse
 (<https://github.com/mxgmn/WaveFunctionCollapse>) on StarCraft maps. StarDraft does not use bwterraingen's code (its
 license is AGPL-3.0): StarDraft has its own implementation of the same method.

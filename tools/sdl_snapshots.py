@@ -800,31 +800,47 @@ CASES += [
     # The New page: the tileset Ice, then Create makes the map (128 x 128).
     ("newpage-create", ["--newpage", "classic", "--click", "450,492", "--click", "1163,922"], "data"),
     # The New page's Generate a map card: the Generate map page shows; Cancel goes back to the New page.
-    ("newpage-generate-card", ["--newpage", "classic", "--click", "986,851", "--wait", "3000", "--click", "1258,918"], "data"),
+    ("newpage-generate-card", ["--newpage", "classic", "--click", "986,851", "--wait", "3000", "--click", "1365,918"], "data"),
     # The Generate map page (TER-85 to TER-95): the first preview; a drag of player 1's natural pins it (the seed code has
     # it); Generate again keeps the pin with a new seed; Back gives the first seed with the pin; Copy puts the code on the
     # clipboard.
-    ("genpage-pin", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--drag", "515,336-530,351", "--wait", "3000",
-                     "--click", "1163,796", "--wait", "3000", "--click", "1232,796", "--wait", "3000"], "data"),
+    ("genpage-pin", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--drag", "279,378-298,397", "--wait", "3000",
+                     "--click", "1125,796", "--wait", "3000", "--click", "1266,796", "--wait", "3000"], "data"),
     # The Generate map page (TER-100): High ground, then a click on the preview; Lake, then a click: each player gets
     # their copies (the seed code has h0 and w1).
-    ("genpage-add", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "461,736", "--click", "450,400", "--wait", "3000",
-                     "--click", "562,736", "--click", "560,640", "--wait", "4000"], "data"),
+    ("genpage-add", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "195,862", "--click", "193,458", "--wait", "3000",
+                     "--click", "283,862", "--click", "332,761", "--wait", "4000"], "data"),
     # The Generate map page, Map type Scenario (TER-98): 2 start locations and 8 bases, no symmetry.
-    ("genpage-scenario", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1160,150", "--wait", "6000"], "data"),
+    ("genpage-scenario", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1114,150", "--wait", "6000"], "data"),
     # The Generate map page, Map type RPG (TER-99): 10 areas, 3 towns, the start location in the first town.
-    ("genpage-rpg", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1218,150", "--wait", "6000"], "data"),
-    # The Generate map page, Map type Learned (TER-101 to TER-104): terrain from the tile pairs of the install's maps.
-    ("genpage-learned", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1276,150", "--wait", "8000"], "data"),
+    ("genpage-rpg", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1232,150", "--wait", "6000"], "data"),
+    # The Generate map page, Map type Terrain, Terrain from Maps (TER-101 to TER-104): terrain from the tile pairs of the
+    # install's maps.
+    ("genpage-learned", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1173,194",
+                         "--wait", "8000"], "data"),
     # The same, Add map...: one map (Volcanis, Ash World) to learn from; the tileset becomes Ash World.
-    ("genpage-learned-map", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1276,150", "--wait", "3000",
-                             "--click", "962,328", "--pick", "{maps}/(2)Volcanis.scm", "--wait", "8000"], "data"),
+    ("genpage-learned-map", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1173,194",
+                             "--wait", "3000", "--click", "810,360", "--pick", "{maps}/(2)Volcanis.scm", "--wait", "8000"], "data"),
+    # Map type Terrain, Terrain from Shapes (TER-105): the Bases slider's middle (4 bases), then Symmetry Mirror (Left-right).
+    ("genpage-shapes", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--wait", "2000",
+                        "--click", "1235,360", "--click", "1173,290",
+                        "--wait", "5000"], "data"),
+    # Map type Terrain, Terrain from Image (TER-106): Choose image... with a screenshot of the program.
+    ("genpage-image", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1330,194",
+                       "--wait", "2000", "--click", "822,360", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "5000"], "data"),
+    # The same image, Make as Tiles (TER-107): each tile the tileset's tile nearest in color; then Match Light and saturation.
+    ("genpage-image-tiles", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1330,194",
+                             "--wait", "2000", "--click", "822,360", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                             "--click", "1291,424", "--wait", "4000"], "data"),
+    ("genpage-image-light", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,150", "--click", "1330,194",
+                             "--wait", "2000", "--click", "822,360", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                             "--click", "1291,424", "--wait", "1500", "--click", "1291,456", "--wait", "4000"], "data"),
     # The Generate map page: Random settings gives other settings and a new seed, and a preview of them.
-    ("genpage-random", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1110,832", "--wait", "5000"], "data"),
+    ("genpage-random", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "994,832", "--wait", "5000"], "data"),
     # The Generate map page (TER-85, TER-97): 2 players, then the up arrow of Bases per player 4 times (8 bases): the
     # bases that no player owns have the neutral color.
-    ("genpage-neutral", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1110,226", "--click", "1135,355",
-                         "--click", "1135,355", "--click", "1135,355", "--click", "1135,355", "--wait", "4000"], "data"),
+    ("genpage-neutral", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1017,226", "--click", "1001,355",
+                         "--click", "1001,355", "--click", "1001,355", "--click", "1001,355", "--wait", "4000"], "data"),
     # The Data form of the Marine in a new project: Hit points typed (50, Enter), Shield enable clicked, Unit size picked
     # (Medium in the list picker), then three Undo steps.
     ("data-form-edits", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,259", "--type", "50",
@@ -2845,6 +2861,44 @@ def check_genpage_learned(output):
     if not last.startswith("gen page: learned ") or "for these choices" not in last or " ok 1 " not in last or "; learned maps 0 " in last:
         return f"not a Learned preview: {last[:240]}"
     return None
+
+
+def check_genpage_shapes(output):
+    """None when the page made a Shapes map with 4 bases and a mirror for these choices."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    if not last.startswith("gen page: shapes era 0 symmetry 1 bases 4 ") or "for these choices" not in last or " ok 1 " not in last or " bases 4 ramps" not in last:
+        return f"not a Shapes preview with 4 bases and a mirror: {last[:240]}"
+    return None
+
+
+def check_genpage_image(output):
+    """None when the page made an Image map from the chosen image for these choices."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    if not last.startswith("gen page: image korean_map.png ") or "for these choices" not in last or " ok 1 " not in last:
+        return f"not an Image preview of korean_map.png: {last[:240]}"
+    return None
+
+
+def check_genpage_image_tiles(output, light=False):
+    """None when the page made an Image map as tiles (Match Colors, or Light and saturation) for these choices."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    want = f" tiles 1 light {int(light)} "
+    if not last.startswith("gen page: image korean_map.png ") or want not in last or "for these choices" not in last or " ok 1 " not in last:
+        return f"not an Image preview as tiles ({want.strip()}): {last[:240]}"
+    return None
+
+
+def check_genpage_image_light(output):
+    return check_genpage_image_tiles(output, True)
 
 
 def check_genpage_learned_map(output):
@@ -5146,7 +5200,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
-          "genpage-pin": check_genpage_pin, "genpage-neutral": check_genpage_neutral, "genpage-random": check_genpage_random, "genpage-scenario": check_genpage_scenario, "genpage-rpg": check_genpage_rpg, "genpage-learned": check_genpage_learned, "genpage-learned-map": check_genpage_learned_map, "genpage-add": check_genpage_add, "newpage-generate-card": check_newpage_generate_card,
+          "genpage-pin": check_genpage_pin, "genpage-neutral": check_genpage_neutral, "genpage-random": check_genpage_random, "genpage-scenario": check_genpage_scenario, "genpage-rpg": check_genpage_rpg, "genpage-learned": check_genpage_learned, "genpage-learned-map": check_genpage_learned_map, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-add": check_genpage_add, "newpage-generate-card": check_newpage_generate_card,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
           "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",
           "map-dyntrig-units": lambda o: None if "1 generated triggers, 8 generated actions" in o else "For each over unit types does not give 8 actions",

@@ -41,7 +41,7 @@ const char kKdfLabel[] = "stardraft-collab-1";
 enum Frame : uint8_t { kHello = 1, kHelloBack = 2, kSealed = 3 };
 // Messages (the first byte of a sealed frame's text).
 enum Msg : uint8_t { mJoin = 1, mWelcome, mDeny, mPatch, mAck, mReject, mCursor, mPeers, mRole, mBye, mCursors, mObjEdit, mObjState, mObjResync, mRename,
-           mPresence, mPresences, mPing, mPinged, mHandover, mSay, mSaid, mWelcomePart };
+           mPresence, mPresences, mPing, mPinged, mHandover, mSay, mSaid, mWelcomePart, mAreas };
 constexpr double kPresenceEvery = 0.2;  // seconds: presence at most 5 times a second
 constexpr size_t kMaxTickets = 64;
 constexpr double kObjectsEvery = 0.1;  // seconds: the host sends a changed object section at most 10 times a second
@@ -1137,6 +1137,7 @@ void Session::forget(uint32_t id) {
     objSentTo_.erase(id), objKnown_.erase(id), objAck_.erase(id);
     linkTime_.erase(id);
     ticketOf_.erase(id);  // (its ticket stays: the member may come back with it)
+    personOf_.erase(id), areasTo_.erase(id);
     const bool had = peer(id) != nullptr;
     const bool wasIn = had && peer(id)->approved;
     std::string name = had ? peer(id)->name : "";
@@ -1191,6 +1192,7 @@ void Session::hostFrame(uint32_t from, const uint8_t* p, size_t n) {
                 if (auto t = tickets_.find(ticket); !ticket.empty() && t != tickets_.end()) {
                     np.color = t->second.color, np.role = t->second.role;
                     resumeAck_[from] = t->second.lastSeq;
+                    if (t->second.person) personOf_[from] = t->second.person;
                     tickets_.erase(t);
                     peers_.push_back(np);
                     approve(from, true);
@@ -1312,7 +1314,12 @@ void Session::hostMessage(uint32_t from, const Bytes& m) {
         const uint32_t seq = r.u32();
         ObjEdit e;
         if (!readObjEdit(r, e) || !r.done()) return drop("A change was not valid.");
-        if (pr->role != Role::Edit) {  // (view only: the host's state goes back to it)
+        bool locked = false;  // (a doodad placed or removed on a tile that the member cannot change: its tiles are terrain)
+        if (e.section == oDoodads)
+            for (const auto* list : {&e.added, &e.removed})
+                for (const Bytes& d : *list)
+                    if (d.size() >= 6 && !mayDraw(from, (d[2] | d[3] << 8) / 32, (d[4] | d[5] << 8) / 32)) locked = true;
+        if (pr->role != Role::Edit || locked) {  // (view only, or locked: the host's state goes back to it)
             objAck_[from] = seq;
             objDirty_[e.section] = true;
             return;
@@ -1518,6 +1525,35 @@ void Session::guestMessage(const Bytes& m) {
         if (id != myId_ && ev_.ping) ev_.ping(id, x, y);
         return;
     }
+    case mAreas: {
+        const uint16_t w = r.u16(), h = r.u16();
+        const uint32_t runs = r.u32();
+        const size_t cells = size_t(w) * h;
+        if (!r.ok || runs > cells) return bad();
+        std::vector<uint8_t> mask;
+        if (runs) mask.assign(cells, 0);
+        for (uint32_t k = 0; k < runs; ++k) {
+            const uint32_t at = r.u32(), n = r.u32();
+            if (!r.ok || at > cells || n > cells - at) return bad();
+            std::fill_n(mask.begin() + long(at), n, uint8_t(1));
+        }
+        const uint8_t count = r.u8();
+        if (!r.ok || count > kMaxAreas) return bad();
+        std::vector<DrawArea> areas;
+        for (uint8_t k = 0; k < count; ++k) {
+            DrawArea a;
+            a.left = r.u16(), a.top = r.u16(), a.right = r.u16(), a.bottom = r.u16();
+            const uint8_t n = r.u8();
+            if (!r.ok || n > kMaxAreaMembers || a.left >= a.right || a.top >= a.bottom || a.right > w || a.bottom > h) return bad();
+            for (uint8_t i = 0; i < n; ++i) a.members.push_back(r.u32());
+            areas.push_back(std::move(a));
+        }
+        if (!r.done()) return bad();
+        if (w != base_.width || h != base_.height) return;  // (a map of another size: not this one's)
+        hostProtected_ = std::move(mask), areas_ = std::move(areas);
+        if (ev_.peersChanged) ev_.peersChanged();  // (the program shows the areas again)
+        return;
+    }
     case mHandover: {
         if (!ed_ || handoverWaiting_) return bad();
         handover_.assign(m.begin() + 1, m.end()), handoverWaiting_ = true;  // (tick: after the host's last edits are in)
@@ -1552,6 +1588,7 @@ void Session::applyRemote(const Waiting& w, Terrain* editorNow) {
             sendTo(w.from, rw.b);
         };
         if (pr->role != Role::Edit) return reject("You can only view this map.");
+        if (const char* why = lockedPatch(w.from, w.patch)) return reject(why);
         // (the host's own edits that are not sent yet keep their cells: they go after this one)
         Patch use;
         for (const Run& r : w.patch) {
@@ -2212,7 +2249,151 @@ void Session::tick() {
         presenceDirty_ = false, presenceSent_ = now();
     }
     if (!ended_ && host_ && (presenceDirty_ || presencesDirty_) && now() - presencesSent_ >= kPresenceEvery) sendPresences();
+    if (!ended_ && host_ && ed_) {  // the protected tiles and the drawing areas: to each member when they changed or are new to it
+        Bytes m = areasMessage();
+        if (m != areasSent_) areasSent_ = std::move(m), areasTo_.clear();
+        for (const Peer& p : peers_)
+            if (p.approved && !areasTo_.count(p.id) && !ended_) sendTo(p.id, areasSent_), areasTo_.insert(p.id);
+    }
+    if (!ended_ && !host_ && ed_ && ed_->isOpen() && !ed_->inStroke()) {  // (also after an undo that brought back another mask)
+        std::vector<uint8_t> locked = lockedTiles(me());
+        if (locked != ed_->protectedTiles()) ed_->setProtectedTiles(std::move(locked));
+    }
     inTick_ = false;
+}
+
+// --- Drawing areas --------------------------------------------------------------------------------------------------
+
+bool Session::approvedPeer(uint32_t id) const {
+    for (const Peer& p : peers_)
+        if (p.id == id) return p.approved;
+    return false;
+}
+
+const std::vector<uint8_t>& Session::protectedMask() const {
+    static const std::vector<uint8_t> none;
+    if (!host_) return hostProtected_;
+    return ed_ ? ed_->protectedTiles() : none;
+}
+
+std::vector<DrawArea> Session::areas() const {
+    if (!host_) return areas_;
+    std::vector<DrawArea> out;
+    for (const PersonArea& pa : personAreas_) {
+        DrawArea a{pa.left, pa.top, pa.right, pa.bottom, {}};
+        for (const auto& [id, person] : personOf_)
+            if (std::find(pa.persons.begin(), pa.persons.end(), person) != pa.persons.end() && approvedPeer(id))
+                a.members.push_back(id);
+        std::sort(a.members.begin(), a.members.end());
+        out.push_back(std::move(a));
+    }
+    return out;
+}
+
+void Session::setAreas(std::vector<DrawArea> list) {
+    if (!host_) return;
+    std::vector<PersonArea> out;
+    for (const DrawArea& a : list) {
+        if (out.size() >= kMaxAreas) break;
+        PersonArea pa{std::clamp(a.left, 0, int(base_.width)), std::clamp(a.top, 0, int(base_.height)), std::clamp(a.right, 0, int(base_.width)),
+                      std::clamp(a.bottom, 0, int(base_.height)), {}};
+        if (pa.left >= pa.right || pa.top >= pa.bottom) continue;
+        // (the people of the members now; the ones of an area that are not in the session now stay in it)
+        for (const PersonArea& old : personAreas_)
+            if (old.left == pa.left && old.top == pa.top && old.right == pa.right && old.bottom == pa.bottom)
+                for (uint32_t person : old.persons) {
+                    bool here = false;
+                    for (const auto& [id, p2] : personOf_) here |= p2 == person && approvedPeer(id);
+                    if (!here) pa.persons.push_back(person);
+                }
+        for (uint32_t id : a.members)
+            if (auto it = personOf_.find(id); it != personOf_.end() && pa.persons.size() < kMaxAreaMembers &&
+                                              std::find(pa.persons.begin(), pa.persons.end(), it->second) == pa.persons.end())
+                pa.persons.push_back(it->second);
+        if (pa.persons.empty()) continue;  // (no people, also none away: no area)
+        out.push_back(std::move(pa));
+    }
+    personAreas_ = std::move(out);
+    if (ev_.peersChanged) ev_.peersChanged();
+}
+
+bool Session::mayDraw(uint32_t who, int tx, int ty) const {
+    if (who == 0) return true;  // (the host draws everywhere: its own protected tiles keep its own tools off)
+    if (tx < 0 || ty < 0 || tx >= int(base_.width) || ty >= int(base_.height)) return false;
+    const std::vector<uint8_t>& m = protectedMask();
+    if (m.size() == size_t(base_.width) * base_.height && m[size_t(ty) * base_.width + size_t(tx)]) return false;
+    for (const DrawArea& a : areas())
+        if (tx >= a.left && tx < a.right && ty >= a.top && ty < a.bottom && std::find(a.members.begin(), a.members.end(), who) == a.members.end())
+            return false;
+    return true;
+}
+
+std::vector<uint8_t> Session::lockedTiles(uint32_t who) const {
+    const size_t w = base_.width, h = base_.height;
+    if (who == 0 || !w || !h) return {};
+    std::vector<uint8_t> out(w * h, 0);
+    const std::vector<uint8_t>& m = protectedMask();
+    if (m.size() == out.size()) out = m;
+    for (const DrawArea& a : areas()) {
+        if (std::find(a.members.begin(), a.members.end(), who) != a.members.end()) continue;
+        for (int y = std::max(0, a.top); y < std::min(int(h), a.bottom); ++y)
+            std::fill(out.begin() + long(size_t(y) * w + size_t(std::max(0, a.left))), out.begin() + long(size_t(y) * w + size_t(std::min(int(w), a.right))),
+                      uint8_t(1));
+    }
+    if (std::find(out.begin(), out.end(), uint8_t(1)) == out.end()) return {};
+    return out;
+}
+
+// Whether a member's patch changes a tile (MTXM or TILE) that the member cannot change. The ISOM is not checked: an
+// edit beside a locked box may change the ISOM values of its rects while their tiles stay (as protected tiles do in a map
+// of one person, TER-42).
+const char* Session::lockedPatch(uint32_t who, const Patch& p) const {
+    if (who == 0) return nullptr;
+    const std::vector<uint8_t> locked = lockedTiles(who);
+    if (locked.empty()) return nullptr;
+    const int w = base_.width, h = base_.height;
+    for (const Run& r : p) {
+        if (r.section == kIsom) continue;
+        for (size_t i = 0; i < r.values.size(); ++i) {
+            const uint32_t cell = uint32_t(r.at + i);
+            if (r.values[i] == base_.cells[r.section][cell] || !locked[cell]) continue;
+            const std::vector<uint8_t>& m = protectedMask();
+            if (m.size() == size_t(w) * size_t(h) && m[cell]) return "The host protected this terrain.";
+            return "Only the people of this drawing area can change its terrain.";
+        }
+    }
+    return nullptr;
+}
+
+// mAreas: the map's size, the protected tiles as runs (first, count), and the areas with their members.
+Bytes Session::areasMessage() const {
+    Writer w;
+    w.u8(mAreas), w.u16(base_.width), w.u16(base_.height);
+    const std::vector<uint8_t>& m = protectedMask();
+    std::vector<std::pair<uint32_t, uint32_t>> runs;
+    if (m.size() == size_t(base_.width) * base_.height)
+        for (size_t i = 0; i < m.size();) {
+            if (!m[i]) {
+                ++i;
+                continue;
+            }
+            size_t e = i;
+            while (e < m.size() && m[e]) ++e;
+            runs.push_back({uint32_t(i), uint32_t(e - i)});
+            i = e;
+        }
+    w.u32(uint32_t(runs.size()));
+    for (auto [at, n] : runs) w.u32(at), w.u32(n);
+    const std::vector<DrawArea> list = areas();
+    w.u8(uint8_t(std::min(list.size(), kMaxAreas)));
+    for (size_t k = 0; k < list.size() && k < kMaxAreas; ++k) {
+        const DrawArea& a = list[k];
+        w.u16(uint16_t(a.left)), w.u16(uint16_t(a.top)), w.u16(uint16_t(a.right)), w.u16(uint16_t(a.bottom));
+        const size_t n = std::min(a.members.size(), kMaxAreaMembers);
+        w.u8(uint8_t(n));
+        for (size_t i = 0; i < n; ++i) w.u32(a.members[i]);
+    }
+    return w.b;
 }
 
 // Host: the presence of all, one message to each member (the member's own is not in it).
@@ -2437,6 +2618,9 @@ bool Session::handOver(uint32_t id) {
 }
 
 bool Session::becomeHost(const uint8_t* p, size_t n) {
+    // (the new host: its protected tiles are the old host's; the drawing areas end with the old host)
+    if (ed_ && ed_->isOpen()) ed_->setProtectedTiles(hostProtected_);
+    hostProtected_.clear(), areas_.clear();
     Reader r{p, n};
     Secret s[4];
     for (Secret& k : s)
@@ -2521,7 +2705,8 @@ void Session::approve(uint32_t id, bool allow) {
     crypto_wipe(raw.data(), raw.size());
     if (auto old = ticketOf_.find(id); old != ticketOf_.end()) tickets_.erase(old->second);
     while (tickets_.size() >= kMaxTickets) tickets_.erase(tickets_.begin());
-    tickets_[ticket] = {p->name, p->color, p->role, resumeAck_.count(id) ? resumeAck_[id] : 0};
+    if (!personOf_.count(id)) personOf_[id] = nextPerson_++;
+    tickets_[ticket] = {p->name, p->color, p->role, resumeAck_.count(id) ? resumeAck_[id] : 0, personOf_[id]};
     ticketOf_[id] = ticket;
     Writer w;
     w.u8(mWelcome), w.u8(uint8_t(p->role)), w.u32(id), w.str(name_), w.u32(uint32_t(ed_ ? ed_->tileset().groups.size() : 0)), w.str(mod_), w.str(ticket);

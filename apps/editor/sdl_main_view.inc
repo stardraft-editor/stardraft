@@ -1339,7 +1339,7 @@ struct MainView final : draw::View {
         // shown with them (L.view keeps their room, so a narrow window cut the start page's cards off).
         apply(gStartView, L.workspace, startShown);
         apply(gNewView, L.view, newShown && !gGenOpen);
-        apply(gGenView, L.view, newShown && gGenOpen);
+        apply(gGenView, L.workspace, newShown && gGenOpen);  // (the whole workspace: a large preview, room for the controls)
         apply(notHere, L.workspace, !mapWs && !wsView && !startShown && !newShown);
         apply(gLoadingView, L.workspace, gLoading.on);
         floatingCardsPlace(mapWs && L.view.placed ? draw::Rect(L.view.rc) : draw::Rect{});  // (the floating cards stay over the map)

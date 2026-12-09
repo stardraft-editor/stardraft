@@ -129,6 +129,43 @@ std::vector<GenTerrain> generatorTerrains(uint16_t era, const Tileset& ts) {
     return out;
 }
 
+// --- Rules (roadmap R49) -----------------------------------------------------------------------------
+
+namespace {
+// The bases' angles round the middle of the map: evenly apart, turned so that the symmetry keeps the set the same.
+struct BaseRing {
+    int n = 0;
+    double offset = 0, cx = 0, cy = 0, rx = 0, ry = 0;
+    double x(int k) const { return cx + rx * std::cos(offset + 2 * 3.14159265358979 * k / n); }
+    double y(int k) const { return cy + ry * std::sin(offset + 2 * 3.14159265358979 * k / n); }
+};
+BaseRing baseRing(const TerrainGenParams& p) {
+    BaseRing r;
+    r.n = p.levels.empty() ? std::clamp(p.bases, 0, 8) : 0;  // (a level field has its own bases)
+    if (r.n == 0) return r;
+    const bool both = p.symmetry == GenSymmetry::Both || p.symmetry == GenSymmetry::Rotate180;
+    if (r.n % 2 && (both || r.n == 1)) ++r.n;  // (a turn or two mirrors keep only an even number the same)
+    if (both && p.symmetry == GenSymmetry::Both && r.n == 2) r.n = 4;
+    const double pi = 3.14159265358979;
+    if (r.n % 2) r.offset = p.symmetry == GenSymmetry::TopBottom ? 0 : pi / 2;  // a base on the mirror's line
+    else if (r.n == 2) r.offset = p.symmetry == GenSymmetry::TopBottom ? pi / 2 : 0;  // the two across the mirror
+    else r.offset = pi / r.n;
+    const int margin = generatorBaseRadius(p) + 3;
+    r.cx = p.width / 2.0, r.cy = p.height / 2.0;
+    r.rx = std::max(0.0, p.width / 2.0 - margin), r.ry = std::max(0.0, p.height / 2.0 - margin);
+    return r;
+}
+}  // namespace
+
+int generatorBaseRadius(const TerrainGenParams& p) { return std::clamp(std::min<int>(p.width, p.height) / 12, 5, 10); }
+
+std::vector<GenBase> generatorBases(const TerrainGenParams& p) {
+    const BaseRing r = baseRing(p);
+    std::vector<GenBase> out;
+    for (int k = 0; k < r.n; ++k) out.push_back({int(std::lround(r.x(k))), int(std::lround(r.y(k)))});
+    return out;
+}
+
 // --- Generator -------------------------------------------------------------------------------------
 
 bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std::string& error) {
@@ -210,6 +247,9 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
             patchField.push_back(LayeredNoise({{p.detail / 1000.0f * 0.3f, ps, 1.0f}, {p.detail / 1000.0f * 0.9f, ps * 31u + 1u, 0.3f}}));
     }
 
+    // The rules' bases and paths (roadmap R49; no level field).
+    const BaseRing ring = baseRing(p);
+    const double baseR = generatorBaseRadius(p);
     // The level field (map_gen.h): the level and the lock of each point of the tile grid.
     const bool field = p.levels.size() == size_t(w + 1) * size_t(h + 1);
     const bool fieldLocks = field && p.locks.size() == p.levels.size();
@@ -250,6 +290,37 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
                     if (!walkPatch(g) && g.id < nT) c.f[g.id] = -3.0f;
             if (c.rule == kGenOpen)
                 for (size_t t = 0; t < nT; ++t) c.f[t] = -3.0f;
+        } else if (ring.n) {
+            // The rules: a base's ground and a path's are above every cut of the sea, and above or below every cut of
+            // the high ground; a base has no patches, a path none that cannot be walked. (Distances across in diamond
+            // proportions: a diamond is twice as wide as it is high, so a path that runs up and down is wider in tiles.
+            // Around both a margin without sea: a shore beside high ground takes a ring of the ground it stands on.)
+            const float level = p.basesHigh ? 3.0f : -3.0f;
+            const double margin = 3;
+            bool open = false, onPath = false, dry = false;
+            for (int k = 0; k < ring.n; ++k) {
+                const double dx = tx - ring.x(k), dy = ty - ring.y(k), d = std::sqrt(dx * dx + dy * dy);
+                if (d < baseR) c.land = 3.0f, c.massif = level, open = true;
+                dry |= d < baseR + margin;
+                if (!p.paths || (ring.n == 2 && k == 1)) continue;
+                const int k2 = (k + 1) % ring.n;
+                const double ax = ring.x(k), ay = ring.y(k), vx = ring.x(k2) - ax, vy = ring.y(k2) - ay;
+                const double len2 = std::max(1e-6, vx * vx + vy * vy);
+                const double u = std::clamp(((tx - ax) * vx + (ty - ay) * vy) / len2, 0.0, 1.0);
+                const double px = (ax + u * vx - tx) * 0.6, py = ay + u * vy - ty, dp = std::sqrt(px * px + py * py);
+                onPath |= dp < kGenPathHalfWidth;
+                dry |= dp < kGenPathHalfWidth + margin;
+            }
+            if (dry) c.land = std::max(c.land, 3.0f);
+            if (onPath) {
+                c.land = 3.0f, c.massif = level, c.rule = kGenWalk;
+                for (const auto& g : terr)
+                    if (!walkPatch(g) && g.id < nT) c.f[g.id] = -3.0f;
+            }
+            if (open) {
+                c.rule = kGenOpen;
+                for (size_t t = 0; t < nT; ++t) c.f[t] = -3.0f;
+            }
         }
         return c;
     };
@@ -662,6 +733,15 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
             for (const auto& c : corners) {
                 if (c.rule == kGenFree || c.level == kGenWater) continue;
                 const uint16_t level = c.level == kGenHigh && high ? high : base;
+                uint16_t& t = want[at(c.x, c.y)];
+                if (c.rule == kGenOpen) t = level;
+                if (c.rule != kGenWalk) continue;
+                if (!inSubtree(t, level) || (level == base && high && inSubtree(t, high))) t = level;
+                while (t != level && !walkPatch(info(t))) t = info(t).parent;
+            }
+        } else if (ring.n) {  // (the rules: a base's open ground is its level alone; a path its level or a patch that can be walked)
+            const uint16_t level = p.basesHigh && high ? high : base;
+            for (const auto& c : corners) {
                 uint16_t& t = want[at(c.x, c.y)];
                 if (c.rule == kGenOpen) t = level;
                 if (c.rule != kGenWalk) continue;

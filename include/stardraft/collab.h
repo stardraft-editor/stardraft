@@ -21,6 +21,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -182,6 +183,15 @@ struct Peer {
     Presence presence;
 };
 
+// A drawing area: a rectangle of tiles in which only its members (and the host) can change the terrain.
+struct DrawArea {
+    int left = 0, top = 0, right = 0, bottom = 0;  // tiles (right and bottom: not in it)
+    std::vector<uint32_t> members;                 // the people who can draw in it (Peer::id; the host always can)
+    bool operator==(const DrawArea&) const = default;
+};
+constexpr size_t kMaxAreas = 32;
+constexpr size_t kMaxAreaMembers = 16;
+
 class Session {
 public:
     struct Events {
@@ -212,7 +222,7 @@ public:
     // The protocol's number: programs with the same number work together (2: tickets, presence, pings, handover; 3: the
     // welcome in compressed parts, keep-alive). mJoin's first two bytes (the type, this number) and mDeny keep their
     // form in each version, so the host can tell a member of another protocol which version to use.
-    static constexpr uint8_t kProtocol = 3;
+    static constexpr uint8_t kProtocol = 4;  // (4: the host's protected terrain and drawing areas)
     void setProtocol(uint8_t p) { proto_ = p; }  // (the tests: a program of another version)
     ~Session();
 
@@ -228,6 +238,7 @@ public:
     void setClock(Clock c) { clock_ = std::move(c); }
 
     bool isHost() const { return host_; }
+    uint32_t me() const { return host_ ? 0 : myId_; }  // (this program's Peer::id; the host: 0)
     uint32_t selfId() const { return me(); }  // this program's number in the session (0: the host)
     bool running() const { return !ended_; }
     Role role() const { return role_; }
@@ -256,6 +267,17 @@ public:
     // After the editor's undo or redo: the terrain cells that another user wrote last go back to their values (an undo
     // takes back only this user's own edits), and this user's are sent.
     void afterUndo();
+
+    // Terrain that only some can change. The host's protected tiles (Editor::protectTiles, as in a map of one person)
+    // nobody else can change; in a drawing area only its members can draw. The host checks each member's terrain edit
+    // (an edit that changes a tile the member cannot change goes back, with the reason) and sends both to all; a
+    // member's editor has the tiles that it cannot change as its protected tiles, so its tools keep off them.
+    std::vector<DrawArea> areas() const;     // (with the members who are in the session now)
+    void setAreas(std::vector<DrawArea> a);  // host: at most kMaxAreas, each in the map
+    // Whether `who` (Peer::id; 0 the host) can change the tile; and the mask of the tiles it cannot (width x height,
+    // 1: locked; empty: none).
+    bool mayDraw(uint32_t who, int tx, int ty) const;
+    std::vector<uint8_t> lockedTiles(uint32_t who) const;
 
     // This user's cursor (map pixels; off: not over the map). Sent at most 20 times a second.
     void cursor(int x, int y, bool on);
@@ -312,7 +334,6 @@ private:
     void kick(uint32_t id);
     void deny(uint32_t id, const std::string& why, bool versionInfo = false);
     ObjLimits limits() const;
-    uint32_t me() const { return host_ ? 0 : myId_; }
     bool applyToEditor(const Patch& p);
     void sendPatch(const Patch& p);
     void broadcastPeers();
@@ -400,6 +421,7 @@ private:
         uint8_t color = 0;
         Role role = Role::None;
         uint32_t lastSeq = 0;  // the member's last edit that the host applied (it does not go again after a reconnect)
+        uint32_t person = 0;   // the person (personOf_): the drawing areas know people by it
     };
     bool reconnecting_ = false;
     Secret hostSecret_{};
@@ -422,6 +444,23 @@ private:
     bool becomeHost(const uint8_t* p, size_t n);
     void sendPresences();
     void report(uint32_t who, uint8_t what, const Patch* p, const Bytes* before, const Bytes* after);
+    // Drawing areas. Host: the areas with their people (a person keeps its number across reconnects: the ticket has
+    // it), each member's person, the message as last sent and who has it. Guest: the host's protected tiles and areas.
+    struct PersonArea {
+        int left = 0, top = 0, right = 0, bottom = 0;
+        std::vector<uint32_t> persons;
+    };
+    std::vector<PersonArea> personAreas_;
+    std::map<uint32_t, uint32_t> personOf_;
+    uint32_t nextPerson_ = 1;
+    Bytes areasSent_;
+    std::set<uint32_t> areasTo_;
+    std::vector<uint8_t> hostProtected_;
+    std::vector<DrawArea> areas_;
+    Bytes areasMessage() const;
+    bool approvedPeer(uint32_t id) const;
+    const std::vector<uint8_t>& protectedMask() const;
+    const char* lockedPatch(uint32_t who, const Patch& p) const;  // why the edit cannot be made (null: it can)
 };
 
 }  // namespace collab
