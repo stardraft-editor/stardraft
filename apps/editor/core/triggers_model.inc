@@ -162,7 +162,8 @@ void trigAdd(const std::vector<int>& at, bool folder) {
 }
 
 void trigAddVariable(const std::vector<int>& at, TriggerVariable::Kind kind) {
-    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT"};
+    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units"};
+    static_assert(std::size(bases) == TriggerVariable::kKinds, "a name for each kind of variable");
     TriggerNode* n = gTE.set.at(at);
     if (!n) return;
     const TriggerNode* parent = n->kind == TriggerNode::Kind::Trigger || n->kind == TriggerNode::Kind::Variable
