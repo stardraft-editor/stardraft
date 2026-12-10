@@ -680,6 +680,12 @@ std::vector<int> sdlClassicTabsShown() {
         if (!(k == kClassicUpgrades && modTab())) out.push_back(k);
     return out;
 }
+// The tab bar's Map data tabs: the page's tabs, and in the Table view Weapons after Units (core/classic_table.inc).
+std::vector<int> sdlClassicBarTabs() {
+    std::vector<int> out = sdlClassicTabsShown();
+    if (gClassicTableOn) out.insert(out.begin() + 1, int(kClassicTableWeapons));
+    return out;
+}
 
 void gSdlMapPages_scrollTop();  // (below: the new tab's part from its top)
 class SdlPageFrameHost final : public MapPagesHost {
@@ -705,15 +711,16 @@ public:
             if (gSdlPage.est) out.push_back({L"Establishing shot", UiIcon::DatImages});
         }
         if (gSdlPage.kind == kSdlClassic)
-            for (int k : sdlClassicTabsShown()) out.push_back({kClassicTabNames[k], kClassicTabIcons[k]});
+            for (int k : sdlClassicBarTabs())
+                out.push_back(k == kClassicTableWeapons ? Tab{L"Weapons", UiIcon::DatWeapons} : Tab{kClassicTabNames[k], kClassicTabIcons[k]});
         if (gSdlPage.kind == kSdlClassic) out.push_back({L"Strings", UiIcon::DatStrings});  // (the last: the map's string table)
         return out;
     }
     int tab() override {  // (the tab's place in the ones that show)
         if (gSdlPage.kind == kSdlProps) return gSdlPropsTab;
-        const std::vector<int> shown = sdlClassicTabsShown();
+        const std::vector<int> shown = sdlClassicBarTabs();
         if (gSdlStringsTab) return int(shown.size());
-        const auto it = std::find(shown.begin(), shown.end(), gClassic ? gClassic->tab : 0);
+        const auto it = std::find(shown.begin(), shown.end(), gClassic ? classicTableTab() : 0);
         return it == shown.end() ? 0 : int(it - shown.begin());
     }
     void showTab(int k) override {
@@ -723,7 +730,7 @@ public:
             gSdlMapPages_scrollTop();
             return;
         }
-        const std::vector<int> shown = sdlClassicTabsShown();
+        const std::vector<int> shown = sdlClassicBarTabs();
         if (k == int(shown.size())) return sdlShowStringsTab();
         if (k >= 0 && k < int(shown.size())) sdlShowTab(shown[size_t(k)]);
     }
@@ -1123,7 +1130,7 @@ void sdlMakeContent() {
         gSdlPage.strings = std::make_unique<MapStringsView>();
         scroll.add(*gSdlPage.strings, draw::Rect(0, 0, 0, 0));
         if (gSdlStringsTab) sdlShowStringsTab();
-        else sdlShowTab(gClassic->tab);
+        else sdlShowTab(gClassicTableOn && gClassicWeaponsOn ? int(kClassicTableWeapons) : gClassic->tab);  // (the Weapons table stays)
         if (gClassicTableOn && std::exchange(gSdlClassicTableFocus, false)) gSdlPage.classicTable->focus();
         break;
     }
@@ -1153,9 +1160,12 @@ void sdlMapDataShowUnit(int type) {
     if (gSdlPage.classic[kClassicUnits]) gSdlPage.classic[kClassicUnits]->select(type);
 }
 
-// Map data: the tab that shows (the others are hidden).
+// Map data: the tab that shows (the others are hidden). Weapons (kClassicTableWeapons): the Table view's Weapons tab
+// (the form shows Units).
 void sdlShowTab(int k) {
     if (gSdlPage.kind != kSdlClassic || !gClassic) return;
+    gClassicWeaponsOn = k == kClassicTableWeapons && gClassicTableOn;
+    if (k == kClassicTableWeapons) k = kClassicUnits;
     if (std::exchange(gSdlStringsTab, false)) {
         if (gSdlPage.strings) gSdlPage.strings->setVisible(false);
         // The Strings tab changed the map (a name's text or id): the tab shows the map's values again.
@@ -1191,7 +1201,7 @@ void sdlShowStringsTab() {
 void sdlClassicSetTable(bool on) {
     if (gSdlPage.kind != kSdlClassic || !gClassic || gSdlStringsTab) return;
     gClassicTableOn = on;
-    sdlShowTab(gClassic->tab);
+    sdlShowTab(on && gClassicWeaponsOn ? int(kClassicTableWeapons) : gClassic->tab);  // (the form of Weapons: Units)
     if (on && gSdlPage.classicTable) gSdlPage.classicTable->focus();
     else if (!on) gSdlMapPages.frame.focus();  // (the hidden table keeps no keys: a Delete there would change the map unseen)
     setMessage(on ? L"Opened the Table view: each entry of the tab is a row" : L"Opened the entry's form");

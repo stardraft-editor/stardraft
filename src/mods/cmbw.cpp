@@ -457,7 +457,8 @@ bool loadSprites(const GameData& data, UnitSprites& out, std::string& error) {
 
 // weapons.datex, upgrades.datex, techdata.datex: as the .dat files.
 enum WeaponField : size_t { WLabel, WGraphics, WUnused, WTargets, WMinRange, WMaxRange, WUpgrade, WDamageType, WBehavior,
-                            WRemoveAfter, WExplosion, WInner, WMedium, WOuter, WDamage, WBonus };
+                            WRemoveAfter, WExplosion, WInner, WMedium, WOuter, WDamage, WBonus, WCooldown, WFactor, WAngle,
+                            WSpin, WOffsetX, WOffsetY, WError, WIcon };
 const std::initializer_list<int> kWeaponFields = {2, 4, 1, 2, 4, 4, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2};
 enum UpgradeField : size_t { GMinerals, GMineralsFactor, GGas, GGasFactor, GTime, GTimeFactor, GUnknown, GIcon, GLabel, GRace,
                              GMaxRepeats, GBroodWar };
@@ -502,7 +503,10 @@ bool loadSettings(const GameData& data, SettingDefaults& out, std::string& error
         ws = {weapon(u.get(UGroundWeapon, i)), weapon(u.get(UAirWeapon, i)), uint8_t(kSettingWeapons), uint8_t(kSettingWeapons)};
         if (sub < u.count()) ws[2] = weapon(u.get(UGroundWeapon, sub)), ws[3] = weapon(u.get(UAirWeapon, sub));
     }
-    for (size_t i = 0; i < size_t(kSettingWeapons); ++i) out.units.weapons[i] = {uint16_t(w.get(WDamage, i)), uint16_t(w.get(WBonus, i))};
+    for (size_t i = 0; i < size_t(kSettingWeapons); ++i) {
+        out.units.weapons[i] = {uint16_t(w.get(WDamage, i)), uint16_t(w.get(WBonus, i))};
+        out.weaponIcon[i] = uint16_t(w.get(WIcon, i));
+    }
     for (size_t i = 0; i < size_t(kSettingUpgrades); ++i) {
         out.upgrades.upgrades[i] = {true, uint16_t(g.get(GMinerals, i)), uint16_t(g.get(GMineralsFactor, i)), uint16_t(g.get(GGas, i)),
                                     uint16_t(g.get(GGasFactor, i)), uint16_t(g.get(GTime, i)), uint16_t(g.get(GTimeFactor, i))};

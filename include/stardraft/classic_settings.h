@@ -96,6 +96,7 @@ struct SettingDefaults {
     TechSettings techs;        // available; researched when it costs nothing (as StarEdit's new maps)
     // The weapons of each unit (units.dat ground and air weapon, and those of its turret, subunit 1); 130: none.
     std::array<std::array<uint8_t, 4>, kSettingUnits> unitWeapons{};
+    std::array<uint16_t, kSettingWeapons> weaponIcon{};  // cmdicons frame (weapons.dat Icon)
     std::array<uint16_t, kSettingUpgrades> upgradeIcon{};  // cmdicons frame
     std::array<uint16_t, kSettingTechs> techIcon{};
     // A mod's names of the weapons, upgrades and technologies (empty: the game's names, DatSchema::entryNames).

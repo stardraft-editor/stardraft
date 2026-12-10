@@ -1071,6 +1071,7 @@ void sdlTextPopShot(const std::string& which) {
 // --check imageplayer:<anim>:<ticks> (after --data images:<n>): the image player's run of that animation, a line for
 // each tick with what the stage draws (core/data_pictures.inc: imagePlayerRunText). False: not this check.
 bool sdlDataCheck(const std::string& what, std::string& out) {
+    if (what == "classictable") return out = classicTableColumnsCheck(), true;  // (core/classic_table.inc: Map data's columns, Discord feedback #348)
     if (what.rfind("imageplayer:", 0) != 0) return false;
     const int anim = std::atoi(what.c_str() + 12);
     const size_t colon = what.find(':', 12);

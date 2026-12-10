@@ -108,8 +108,10 @@ bool SettingDefaults::load(const GameData& data, std::string& error) {
         w = {ud[5892 + size_t(i)], ud[6348 + size_t(i)], uint8_t(kSettingWeapons), uint8_t(kSettingWeapons)};
         if (sub < U) w[2] = ud[5892 + sub], w[3] = ud[6348 + sub];
     }
-    for (int i = 0; i < kSettingWeapons; ++i)
+    for (int i = 0; i < kSettingWeapons; ++i) {
         units.weapons[size_t(i)] = {readU16(wd, 3640 + 2 * size_t(i)), readU16(wd, 3900 + 2 * size_t(i))};
+        weaponIcon[size_t(i)] = readU16(wd, 5200 + 2 * size_t(i));  // (weapons.dat: icon u16 @5200)
+    }
     // upgrades.dat: minerals, minerals factor, gas, gas factor, time, time factor (u16 each), icon u16 @854, max repeats u8 @1159.
     for (int i = 0; i < kSettingUpgrades; ++i) {
         UpgradeSettings::Upgrade& g = upgrades.upgrades[size_t(i)];

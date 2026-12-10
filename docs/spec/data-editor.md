@@ -146,6 +146,17 @@ at its start.
   edited in the table.
 - DAT-52: The table's layout (hidden columns, column order and widths, sort) is stored in the project in
   `dat/table_view.json`, by CSV column name. The name column always shows, first.
+- DAT-111: The Map data page of a classic map has the Table view too (Form | Table, Ctrl+E), with the tabs Units,
+  Weapons, Upgrades and Technologies. Weapons is in the Table view only. Its rows are the weapons (100 in a map that is
+  not Brood War, else 130), and its columns are the values that the map holds for a weapon: Damage Amount and Damage
+  Bonus. The game uses the map's values of a weapon only for the units with their own settings, so a change to a weapon
+  gives its own settings to a unit that uses it. A weapon that no unit uses cannot change. A row's number opens the
+  form of the unit that holds the weapon's values.
+- DAT-112: The columns of the Map data tables have the names of the Data workspace's fields for the same values
+  (`hit_points`, `shield_amount`, `mineral_cost`, `research_time_base`, `damage_amount`, ...), and hit points are in the
+  same unit. Thus a CSV file or a copy with column names from a classic map goes into an EUD project's Data table with
+  no column left out, and back (Discord feedback #348). `--check classictable` lists each table's columns and finds
+  each in the Data table.
 
 ### References
 
@@ -386,6 +397,7 @@ Other files of this area:
   `data-undo-history`, `data-map-undo`, `data-map-undo-history`, `data-help-f1`, `data-help-icon`,
   `data-form-units-converted`, `data-form-flingy-converted`, `data-turn-nohandle`, `data-range-handles`,
   `data-picker-typing`, `data-text-caret`, `project-textpop-*`. `--check datatable` checks the Table view.
+  `--check classictable` checks the columns of Map data's Table view (DAT-112).
 
 ## Open questions
 
