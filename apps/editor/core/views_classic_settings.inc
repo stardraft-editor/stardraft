@@ -151,6 +151,8 @@ bool classicDiffers(int tab, int e) {
     for (int f = 0; f < n; ++f)
         if (classicFieldValue(tab, e, f, false) != classicFieldValue(tab, e, f, true)) return true;
     if (tab == kClassicUnits) {
+        // (hit points: also a change of the fraction only, 1/256 hit points, as the Table view and units.dat show them)
+        if (d.units.units[size_t(e)].hitPoints != d.def->units.units[size_t(e)].hitPoints) return true;
         if (!d.names[size_t(e)].empty()) return true;
         for (int w : classicUnitWeapons(e)) {
             const auto& a = d.units.weapons[size_t(w)];

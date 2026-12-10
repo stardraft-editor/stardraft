@@ -1164,7 +1164,9 @@ void sdlMapDataShowUnit(int type) {
 // (the form shows Units).
 void sdlShowTab(int k) {
     if (gSdlPage.kind != kSdlClassic || !gClassic) return;
-    gClassicWeaponsOn = k == kClassicTableWeapons && gClassicTableOn;
+    // (the form of a weapon's unit keeps the Weapons tab for the Table view again; another tab of the form does not)
+    if (gClassicTableOn) gClassicWeaponsOn = k == kClassicTableWeapons;
+    else if (k != kClassicUnits) gClassicWeaponsOn = false;
     if (k == kClassicTableWeapons) k = kClassicUnits;
     if (std::exchange(gSdlStringsTab, false)) {
         if (gSdlPage.strings) gSdlPage.strings->setVisible(false);
