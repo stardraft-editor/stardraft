@@ -3,7 +3,7 @@
 <ul>
 <li><strong>Noise</strong>: terrain layers of random shapes (see Terrain layers).</li>
 <li><strong>Image</strong>: the light and dark parts, or the colors, of an image.</li>
-<li><strong>Remix</strong>: a new map that looks like one map (<strong>Remix</strong>), or the tile patterns of the game's maps or of maps that you select (<strong>Tile patterns</strong>).</li>
+<li><strong>Remix</strong>: a new map that looks like one map (see <a href="#remix">Remix</a>).</li>
 <li><strong>Blank</strong>: the ground alone.</li>
 </ul>
 <p>With Noise and Blank, then select the <strong>Features</strong>: Melee, Scenario, RPG or None. With Melee, Scenario and RPG, the buttons under the preview add bases, high ground, lakes and areas.</p>
@@ -39,39 +39,8 @@
 <li><strong>Doodads</strong> and <strong>Terrain layers</strong> (Isometric terrain only): as for Noise. The image sets the water and the high ground; the layers of the other terrains go on the ground and the high ground.</li>
 </ul>
 <p>Under the preview, the page shows how much of the map is water. With no image, the page tells you to choose one.</p>
-<h2 id="remix-and-tile-patterns">Remix and tile patterns</h2>
-<p>The <strong>Remix</strong> base makes terrain from other maps. It makes terrain only, with no bases, start locations, ramps or doodad sprites. <strong>Method</strong> has two choices:</p>
-<ul>
-<li><strong>Remix</strong> (the default value): a new map from the patterns of one map. The result looks like that map. See <a href="#remix">Remix</a>.</li>
-<li><strong>Tile patterns</strong>: terrain from the tile patterns of the game's own maps, or of maps that you select.</li>
-</ul>
-<h3 id="how-it-works">How it works</h3>
-<ol>
-<li>The generator reads the maps that it learns from: the maps in the Maps folder of your StarCraft folder that use the tileset you select, or the maps that you add.</li>
-<li>For each tile on these maps, it records which tiles are above it, below it, at its left and at its right. Empty (null) tiles are not recorded, and tiles of doodads are not recorded when Doodads is clear.</li>
-<li>It fills the new map one tile at a time, column by column (or row by row). A tile is possible when the maps have it beside each neighbor that already has a tile. Where the maps have the same three neighbors together, the generator uses the tiles that the maps have after them, so the new terrain continues as the maps do.</li>
-<li>When a place has no possible tile, the generator goes back and tries other tiles.</li>
-</ol>
-<p>This method comes from "wave function collapse". The same maps, tileset, map size and seed give the same terrain.</p>
-<h3 id="controls">Controls</h3>
-<ul>
-<li><strong>Tileset</strong>: the tileset of the new map, and of the maps that the generator learns from. A tileset with no maps in the Maps folder gives no map.</li>
-<li><strong>Learn from</strong>: the game's maps of the tileset, or the maps that you add. Select <strong>Add map...</strong> to add a map; add more maps one at a time. The first map that you add sets the tileset, and all the maps must have that tileset. One map gives terrain that looks much like that map; more maps give more variety. <strong>Use the game's maps</strong> removes the maps that you added.</li>
-<li><strong>Map size</strong>: the side of the map, in tiles.</li>
-<li><strong>Variety</strong>: at 0, the generator mostly uses the tiles that the maps have most frequently (large areas of the most frequent ground). Increase it to see more of the less frequent terrain, such as cliffs, water and roads.</li>
-<li><strong>Rare tiles</strong>: the generator does not use the tiles that the maps have fewer times than this number. Increase it to remove odd single pieces; 0 uses all tiles.</li>
-<li><strong>Fill</strong>: Columns or Rows. The long shapes of the terrain follow the direction of the fill. Columns usually gives better terrain and is faster.</li>
-<li><strong>Doodads</strong>: when selected, uses the tiles of the doodads on the maps too. The new map gets only the doodads' tiles, not their sprites, and a doodad can be incomplete.</li>
-<li><strong>Seed</strong>: Generate again gives a new seed. Copy copies the seed. <strong>Random settings</strong> gives random values for Variety, Rare tiles and Fill, and a new seed.</li>
-</ul>
-<p>Under the preview, the page shows how many maps the generator learned from. When the tileset has no maps in the Maps folder, or when some tiles do not fit their neighbors, the page shows a warning that tells you what to do.</p>
-<h3 id="limits">Limits</h3>
-<ul>
-<li>Each pair of neighbors is a pair that the game's maps have, but the map does not always look like a designed map: the generator does not know about high ground, ramps or paths.</li>
-<li>The generator does not check that units can walk between the parts of the map.</li>
-</ul>
-<h3 id="remix">Remix</h3>
-<p><strong>Remix</strong> makes a new map, one small part at a time, from the patterns of one map (wave function collapse). Each part fits all of its neighbors, so there are no seams. The result looks like the map. Its shapes are in other places, unless <strong>Layout</strong> is <strong>Keep</strong>. The preview shows the map while it is made.</p>
+<h2 id="remix">Remix</h2>
+<p>The <strong>Remix</strong> base makes terrain from one other map. It makes terrain only, with no bases, start locations, ramps or doodad sprites. <strong>Remix</strong> makes a new map, one small part at a time, from the patterns of one map (wave function collapse). Each part fits all of its neighbors, so there are no seams. The result looks like the map. Its shapes are in other places, unless <strong>Layout</strong> is <strong>Keep</strong>. The preview shows the map while it is made.</p>
 <ul>
 <li><strong>Remix of</strong>: the map that Remix uses. Select <strong>Add map...</strong> to select it. The new map gets the tileset of this map. With no map, the preview is blank and the page tells you to add a map.</li>
 <li><strong>Map size</strong>: the side of the new map, in tiles. The map that you remix can have any size.</li>
@@ -90,5 +59,4 @@
 </ul>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <p>Noise: the noise and the cuts into terrain shares come from the map generator of PUDForge (<a href="https://github.com/pudforge/pudforge">https://github.com/pudforge/pudforge</a>).</p>
-<p>Remix and Tile patterns: the method comes from bwterraingen by zzlk (<a href="https://github.com/zzlk/bwterraingen">https://github.com/zzlk/bwterraingen</a>), which uses wave function collapse (<a href="https://github.com/mxgmn/WaveFunctionCollapse">https://github.com/mxgmn/WaveFunctionCollapse</a>) on StarCraft maps. StarDraft does not use bwterraingen's code (its license is AGPL-3.0): StarDraft has its own implementation of the same method.</p>
-<p>Remix: the idea comes from ayylmao, and the method from bwterraingen by zzlk (<a href="https://github.com/zzlk/bwterraingen">https://github.com/zzlk/bwterraingen</a>): wave function collapse with the parts of the map that you select.</p>
+<p>Remix: the idea comes from ayylmao, and the method from bwterraingen by zzlk (<a href="https://github.com/zzlk/bwterraingen">https://github.com/zzlk/bwterraingen</a>), which uses wave function collapse (<a href="https://github.com/mxgmn/WaveFunctionCollapse">https://github.com/mxgmn/WaveFunctionCollapse</a>) on StarCraft maps: wave function collapse with the parts of the map that you select. StarDraft does not use bwterraingen's code (its license is AGPL-3.0): StarDraft has its own implementation of the same method.</p>

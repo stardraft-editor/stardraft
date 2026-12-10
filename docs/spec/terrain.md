@@ -397,18 +397,11 @@ Users (STRATEGY.md, "Users"):
   dice icon) at the right of the seed field, and Unpin all (N) at its left while something is pinned. Keys, when no
   field has the keyboard: Space is Generate again, Alt+Left and Alt+Right are Back and Forward. Back and Forward go
   through the tries: each try keeps its seed, its pins and its settings (at most 20 tries).
-  Make from Remix (terrain_learn.h): terrain only, no units, no symmetry. Its first row is Method (segmented): Remix (the
-  default value, TER-110) or Tile patterns (wave function collapse, the method of bwterraingen by zzlk, our own
-  code). Tile patterns' controls: Tileset, Map size, Learn from, Terrain (Variety 0 to 100, default 0; Rare tiles 0 to
-  50, default 0; Fill Rows or Columns (the default value); Doodads Off (the default value) or On) and Seed; the other
-  controls, Advanced and the feature buttons do not show. Random settings: Variety 0 to 100, Rare tiles 1 to 20 one
-  time in 3 (else 0), Fill Columns one time in 2. Learn from: the game's maps (the default value: the .scm and .scx files under the install's Maps folder,
-  sub-folders too, in name order, at most 120, whose tileset (ERA & 7) is the selected one), or the maps that Add map...
-  adds (one at a time, as many as the user wants; the names show in the row). The first added map sets the Tileset; a
-  map of another tileset is not added (a message says so); a map that does not read is not added. "Use the game's
-  maps" removes the added maps. With no sample maps of the tileset, the preview is a blank map with a warning (the
-  game's maps: "No maps of this tileset in the Maps folder of StarCraft. Select another tileset."; added maps: "None of
-  the added maps has this tileset. Select the maps' tileset.") and Create gives an error.
+  Make from Remix (terrain_learn.h): terrain only, no units, no symmetry, always by the Remix method (TER-110; the page
+  has no Method row). Tile patterns (wave function collapse from the tile pairs of the game's maps or of added maps,
+  the method of bwterraingen by zzlk, our own code; MeleeSettings::learnRemix false, with learnFrom, learnVariety,
+  learnRare, learnColumns and learnDoodads) is in the generator only (generateMelee, TER-102 to TER-104); the page does
+  not offer it. With no sample maps of the tileset, it gives an error.
 - TER-102: The rules: for each sample tile and each of the 4 directions, the tiles next to it in that direction, with
   how often. Null tiles (group 0) are not learned, nor doodad tiles (group 1024 and up) when Doodads is Off, nor pairs
   with them. The tiles that pairs join make groups; the main group is the one with the most sample tiles, and only its
@@ -471,12 +464,13 @@ Users (STRATEGY.md, "Users"):
 - TER-109: A value that is on or off (Paths, Invert, Resources, Doodads of Maps, the main's, the natural's and the other
   bases' geyser) is a check box; a click on its row changes it. The Image type's rows (Fit, Make as, Read as or Match,
   Water below, High ground above, Invert) show only when there is an image.
-- TER-110: Make from Remix, Method Remix (MeleeSettings::learnRemix; remixGenerate in terrain_learn.h): a new map made by
+- TER-110: Make from Remix (MeleeSettings::learnRemix, true: the default value, and the page sets it with Make from Remix;
+  remixGenerate in terrain_learn.h): a new map made by
   wave function collapse from the patterns of ONE map (the first map of Learn from), so the result looks like that map. The section label
   is "Remix of" and shows that map's name; the game's maps are not used. Add map... makes the selected map the first
   map (maps of another tileset are removed), and the map's tileset is the tileset of the new map (the Tileset row does
-  not show while there is a map; Method Remix takes the first map's tileset). With no map, the preview is blank with the
-  warning "Add a map to remix." and Create gives an error. Variety, Rare tiles, Fill and Doodads do not show. Controls:
+  not show while there is a map). With no map, the preview is blank with the warning "Add a map to remix." and Create
+  gives an error. Controls:
   Enforce valid isometric terrain (check box, default selected; a label wider than the label column goes at the right
   of its box), Flip (check box, default clear; only with Isometric terrain) and Layout (Keep or Mix, default Keep;
   only with the check box clear: TER-113). Map size works with a source of any size. Terrain only: no start locations,
@@ -684,7 +678,7 @@ Users (STRATEGY.md, "Users"):
 - Generation and new map: `src/terrain_gen.cpp`, `src/new_map.cpp`, `apps/editor/core/views_new_page.inc`.
 - Melee generator: `src/map_gen.cpp`, `include/stardraft/map_gen.h`, `apps/editor/core/views_gen_page.inc`,
   `apps/editor/sdl_new_page.inc`, `tools/tests/melee_gen_test.cpp`.
-- Learned terrain (Make from Remix: Remix and Tile patterns): `src/terrain_learn.cpp`, `include/stardraft/terrain_learn.h`,
+- Learned terrain (Make from Remix; Tile patterns in the generator only): `src/terrain_learn.cpp`, `include/stardraft/terrain_learn.h`,
   `tools/tests/learned_gen_test.cpp`.
 - Mirror: `src/terrain_mirror.cpp`, `apps/editor/core/mirrored_copy.inc`, `website/help/terrain-mirror.html`.
 - Custom terrain: `src/terrain_stamp.cpp`, `apps/editor/core/stamps.inc`, `views_stamps.inc`.

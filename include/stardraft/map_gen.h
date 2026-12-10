@@ -61,8 +61,9 @@ struct MeleeSettings {
     int learnRare = 0;              // Learned: 0 to 50 (WfcParams::rare)
     bool learnColumns = true;       // Learned: the fill goes down the columns (the default: the contexts finish more often)
     bool learnDoodads = false;      // Learned: the doodads' tiles are learned too
-    // Remix (Method Remix, TER-110): wave function collapse from the patterns of the first map of learnFrom (terrain_learn.h remixGenerate).
-    bool learnRemix = false;        // Method: Remix, else Tile patterns
+    // Remix (TER-110): wave function collapse from the patterns of the first map of learnFrom (terrain_learn.h remixGenerate).
+    // The Generate map page always uses Remix; false (Learned, TER-101 to TER-104) only from code.
+    bool learnRemix = true;
     bool remixFlip = false;         // Remix: top-bottom mirrors too (Isometric terrain only; left-right always)
     int remixSymmetry = 0;          // Remix (Isometric terrain only): GenSymmetry, as shapeSymmetry
     bool remixIsom = true;          // Remix: Isometric terrain (valid ISOM), else the map's own tiles and no ISOM

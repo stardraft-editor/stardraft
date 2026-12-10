@@ -1948,7 +1948,7 @@ static bool generateLearned(Editor& ed, const MeleeSettings& s, uint32_t seed, M
     return true;
 }
 
-// Remix (TER-110 to TER-113): the blocks of the first map of Learn from in a new order. The map has the source's
+// Remix (TER-110 to TER-113): the blocks of the first map of learnFrom in a new order. The map has the source's
 // tileset; Isometric terrain: its ISOM too, else the tiles only (as Tile patterns: TER-104).
 static bool generateRemix(Editor& ed, const MeleeSettings& s, uint32_t seed, MeleeResult& result, std::string& error, bool preview,
                           const std::atomic<bool>* cancel, const std::function<void(const std::vector<uint16_t>&, int, int)>& onTiles) {
