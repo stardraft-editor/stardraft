@@ -198,6 +198,8 @@ except that layers are flattened into the sections.
   triggers on the map's trigger page (the Classic triggers page in a classic map, the Triggers workspace in a project)
   with only the triggers that use the location or the unit (TRG-139).
 - OBJ-101: The location's menu has Copy edges: "left, top, right, bottom" in pixels.
+- OBJ-102: The location's Find in triggers item shows how many triggers use the location: "Find in triggers (3)…".
+  It counts the triggers that its Find lists (a classic map's triggers, an EUD project's triggers).
 
 ### Layers
 
@@ -348,7 +350,7 @@ Other files of this area:
   `map-locations-paste`, `map-dialog-locprops`, `map-layers-shot`, `map-overlay-toggles`, `map-pathing-layer`,
   `map-pathing-areas`, `map-pathing-check`, `map-pathing-fix`, `map-pathing-problems`, `map-pathing-problems-select`,
   `map-pathing-problems-card`, `map-view-towns`, `map-protect-terrain`,
-  `map-protect-undo`, `map-locmenu-find` (OBJ-100, OBJ-101).
+  `map-protect-undo`, `map-locmenu-find` (OBJ-100, OBJ-101, OBJ-102).
 
 ## Open questions
 

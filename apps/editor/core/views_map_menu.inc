@@ -35,10 +35,60 @@ void shellFindInTriggers(const TriggerObjectRef& o, const std::wstring& name);
 // A placed unit's Find in triggers: only an EUD project's blocks can name one unit.
 bool unitFindInTriggers() { return projectMode(); }
 
+// How many triggers use the location (OBJ-102; the triggers that its Find in triggers lists, TRG-139): a classic map's
+// triggers (a batch counts once, as its row), an EUD project's triggers.json (the loaded set, or the file when the
+// Triggers workspace has not read it).
+int locationTriggerCount(int loc) {
+    const Editor* ed = appState().ed.get();
+    if (!ed) return 0;
+    if (projectMode()) {
+        const EudProject* pr = activeProject();
+        if (!pr) return 0;
+        TriggerSet file;
+        const TriggerSet* set = &gTE.set;
+        if (gTE.project != pr || gTE.set.loadFailed) {
+            std::string err;
+            if (!file.load(triggersFile(*pr), err)) return 0;
+            set = &file;
+        }
+        TriggerObjectRef o;
+        o.kind = TriggerObjectRef::Kind::Location, o.location = loc;
+        std::function<bool(const std::vector<TriggerCall>&)> anyUse = [&](const std::vector<TriggerCall>& list) {
+            for (const TriggerCall& c : list) {
+                if (triggerCallUses(c, o)) return true;
+                for (const auto& l : c.lists)
+                    if (anyUse(l)) return true;
+            }
+            return false;
+        };
+        int n = 0;
+        std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& t) {
+            if (t.kind == TriggerNode::Kind::Trigger) n += anyUse(t.conditions) || anyUse(t.actions);
+            for (const TriggerNode& c : t.children) walk(c);
+        };
+        for (const TriggerNode& r : set->roots) walk(r);
+        return n;
+    }
+    StringTable strings = ed->strings();
+    ClassicTriggers trig = classicCollapseBatches(ed->classicTriggers(), strings);
+    std::function<bool(const std::string&)> crigUses;
+    if (modTab()) {
+        trig = stardraft::cmbw::crigCollapse(trig, strings);
+        const std::string name = ed->locationName(loc);
+        crigUses = [name](const std::string& line) { return stardraft::cmbw::crigLineUsesLocation(line, name); };
+    }
+    std::set<int> triggers;
+    for (const ClassicUse& u : classicUsesOfLocation(trig.triggers, loc, crigUses)) triggers.insert(u.trigger);
+    return int(triggers.size());
+}
+
 MenuModel locationMenuModel(int loc) {
+    std::wstring find = tr(L"&Find in triggers\x2026");  // (with the count: "Find in triggers (3)…")
+    if (!find.empty() && find.back() == L'\x2026') find.pop_back();
+    find += L" (" + std::to_wstring(locationTriggerCount(loc)) + L")\x2026";
     MenuModel m{menuItem(ID_LOCMENU_PROPS, L"P&roperties\x2026", L"Enter"), menuItem(ID_LOCMENU_RENAME, L"Re&name", L"F2"),
                 menuItem(ID_LOCMENU_DELETE, L"&Delete", L"Del"), menuItem(ID_LOCMENU_COPYEDGES, L"Copy &edges"),
-                menuItem(ID_LOCMENU_FIND, L"&Find in triggers\x2026"), menuSeparator(), menuItem(0, L"Elevations in the location", {}, true)};
+                menuItem(ID_LOCMENU_FIND, find), menuSeparator(), menuItem(0, L"Elevations in the location", {}, true)};
     const uint16_t excluded = appState().ed->locationElevation(loc);
     for (int k = 0; k < 6; ++k) m.push_back(menuItem(ID_LOCMENU_ELEV + k, kElevationNames[k], {}, false, !(excluded & (1 << k))));
     m.push_back(menuItem(ID_LOCMENU_ALL, L"&All elevations", {}, !excluded));
