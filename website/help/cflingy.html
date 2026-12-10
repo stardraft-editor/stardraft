@@ -1,0 +1,84 @@
+<h1 id="flingies-in-memory-cflingy">Flingies in memory (CFlingy)</h1>
+<p>A flingy (CFlingy) is a sprite that moves. The game does not use this kind of entry: its table has only 1 entry. Bullets (<a href="cbullet.html">CBullet</a>) and units (<a href="cunit.html">CUnit</a>) start with the same fields.</p>
+<p>Each CFlingy has 76 bytes (0x4C). The table is at <code>0x63FEE0</code> and has 1 entry. The addresses are for game version 1.16.1: other versions can have other addresses. The game keeps the entries in linked lists (each entry has the address of the previous and the next entry in its list). The table and the lists:</p>
+<table>
+<tr><th>Address</th><th>Name in the source</th></tr>
+<tr><td><code>0x63FEE0</code></td><td>Flingy Table [1]</td></tr>
+<tr><td><code>0x63FF38</code></td><td>First Free Flingy</td></tr>
+<tr><td><code>0x63FF3C</code></td><td>Last Free Flingy</td></tr>
+<tr><td><code>0x63FEC8</code></td><td>Last Active Flingy</td></tr>
+<tr><td><code>0x63FF34</code></td><td>First Active Flingy</td></tr>
+</table>
+<p>The descriptions are from the StarCraft Linked Lists page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>. The source does not have a description for each field yet.</p>
+<p>The types of the fields:</p>
+<ul>
+<li><code>u8</code>: an unsigned integer of 1 byte.</li>
+<li><code>u16</code>: an unsigned integer of 2 bytes.</li>
+<li><code>u32</code>: an unsigned integer of 4 bytes.</li>
+<li><code>Point16</code>: x and y, 2 bytes each.</li>
+<li><code>Point32</code>: x and y, 4 bytes each.</li>
+<li>A type with <code>*</code> (for example <code>CUnit*</code>): the address of an entry of that kind, 4 bytes. 0 is no entry.</li>
+<li><code>[n]</code> after a type: n values of that type, one after the other.</li>
+</ul>
+<h2 id="links-and-sprite">Links and sprite</h2>
+<h3 id="previous-and-next">Previous and next</h3>
+<p>Offsets 0x000 and 0x004, type CFlingy*, names <code>previous</code> and <code>next</code>.</p>
+<h3 id="sprite">Sprite</h3>
+<p>Offset 0x00C, type CSprite*, name <code>sprite</code>.</p>
+<h2 id="movement">Movement</h2>
+<h3 id="move-target">Move target</h3>
+<p>Offset 0x010, type Point16, name <code>move_target</code>.</p>
+<h3 id="move-target-unit">Move target unit</h3>
+<p>Offset 0x014, type CUnit*, name <code>move_target_unit</code>.</p>
+<p>Unused for flingies.</p>
+<h3 id="next-waypoint">Next waypoint</h3>
+<p>Offset 0x018, type Point16, name <code>next_waypoint</code>.</p>
+<h3 id="next-target-waypoint">Next target waypoint</h3>
+<p>Offset 0x01C, type Point16, name <code>next_target_waypoint</code>.</p>
+<h3 id="movement-flags">Movement flags</h3>
+<p>Offset 0x020, type u8, name <code>movement_flags</code>.</p>
+<h3 id="current-direction-1">Current direction 1</h3>
+<p>Offset 0x021, type u8, name <code>current_direction_1</code>.</p>
+<h3 id="turn-rate">Turn rate</h3>
+<p>Offset 0x022, type u8, name <code>turn_rate</code>.</p>
+<p>Initialized with the Turn Rate value from the corresponding <a href="flingy-dat.html#turn-radius">Flingy.dat</a> entry.</p>
+<h3 id="velocity-direction-1">Velocity direction 1</h3>
+<p>Offset 0x023, type u8, name <code>velocity_direction_1</code>.</p>
+<h3 id="flingy-id">Flingy ID</h3>
+<p>Offset 0x024, type u16, name <code>flingy_id</code>.</p>
+<p><a href="flingy-dat.html">Flingy.dat</a> index.</p>
+<h3 id="movement-type">Movement type</h3>
+<p>Offset 0x027, type u8, name <code>movement_type</code>.</p>
+<p>Initialized with the Movement Type value from the corresponding <a href="flingy-dat.html#movement-control">Flingy.dat</a> entry.</p>
+<h3 id="current-position">Current position</h3>
+<p>Offset 0x028, type Point16, name <code>current_position</code>.</p>
+<h3 id="halt-position">Halt position</h3>
+<p>Offset 0x02A, type Point32, name <code>halt_position</code>.</p>
+<h3 id="top-speed">Top speed</h3>
+<p>Offset 0x034, type u32, name <code>top_speed</code>.</p>
+<p>Initialized with the Top Speed value from the corresponding <a href="flingy-dat.html#speed">Flingy.dat</a> entry.</p>
+<h3 id="current-speed-1">Current speed 1</h3>
+<p>Offset 0x038, type u32, name <code>current_speed_1</code>.</p>
+<h3 id="current-speed-2">Current speed 2</h3>
+<p>Offset 0x03C, type u32, name <code>current_speed_2</code>.</p>
+<h3 id="move-speed">Move speed</h3>
+<p>Offset 0x040, type Point32, name <code>move_speed</code>.</p>
+<h3 id="acceleration">Acceleration</h3>
+<p>Offset 0x048, type u16, name <code>acceleration</code>.</p>
+<p>Initialized with the Acceleration value from the corresponding <a href="flingy-dat.html#acceleration">Flingy.dat</a> entry.</p>
+<h3 id="current-direction-2">Current direction 2</h3>
+<p>Offset 0x04A, type u8, name <code>current_direction_2</code>.</p>
+<h3 id="velocity-direction-2">Velocity direction 2</h3>
+<p>Offset 0x04B, type u8, name <code>velocity_direction_2</code>.</p>
+<h2 id="unused-bytes">Unused bytes</h2>
+<p>The game does not use these bytes.</p>
+<table>
+<tr><th>Offset</th><th>Type</th><th>Note</th></tr>
+<tr><td><code>0x008</code></td><td><code>u32</code></td><td></td></tr>
+<tr><td><code>0x026</code></td><td><code>u8</code></td><td></td></tr>
+</table>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The fields, their offsets and types, the addresses of the tables and lists, and the field descriptions (with small changes to the grammar): the StarCraft Linked Lists page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>), game version 1.16.1.</li>
+<li>The groups of the fields, the headings and the introduction: StarDraft.</li>
+</ul>

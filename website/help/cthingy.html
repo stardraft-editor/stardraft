@@ -1,0 +1,37 @@
+<h1 id="thingies-in-memory-cthingy">Thingies in memory (CThingy)</h1>
+<p>A thingy (CThingy) is a sprite with no movement: a doodad's sprite, a fog sprite, an explosion or a unit's remains. The game has two tables of thingies: THG (all thingies other than fog sprites) and FOW (fog sprites).</p>
+<p>Each CThingy has 16 bytes (0x10). The THG table is at <code>0x6509D8</code> and the FOW table is at <code>0x652928</code>. Each table has 500 entries. The addresses are for game version 1.16.1: other versions can have other addresses. The game keeps the entries in linked lists (each entry has the address of the previous and the next entry in its list). The table and the lists:</p>
+<table>
+<tr><th>Address</th><th>Name in the source</th></tr>
+<tr><td><code>0x6509D8</code></td><td>THG List [500]</td></tr>
+<tr><td><code>0x654878</code></td><td>THG First Free</td></tr>
+<tr><td><code>0x65487C</code></td><td>THG Last Free</td></tr>
+<tr><td><code>0x654874</code></td><td>THG First Active</td></tr>
+<tr><td><code>0x65291C</code></td><td>THG Last Active</td></tr>
+<tr><td><code>0x652918</code></td><td>THG Cursor Marker</td></tr>
+<tr><td><code>0x652928</code></td><td>FOW List [500]</td></tr>
+<tr><td><code>0x6509D0</code></td><td>FOW First Free</td></tr>
+<tr><td><code>0x654870</code></td><td>FOW Last Free</td></tr>
+<tr><td><code>0x654868</code></td><td>FOW First Active</td></tr>
+<tr><td><code>0x65486C</code></td><td>FOW Last Active</td></tr>
+</table>
+<p>The descriptions are from the StarCraft Linked Lists page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>. The source does not have a description for each field yet.</p>
+<p>The types of the fields:</p>
+<ul>
+<li><code>u32</code>: an unsigned integer of 4 bytes.</li>
+<li>A type with <code>*</code> (for example <code>CUnit*</code>): the address of an entry of that kind, 4 bytes. 0 is no entry.</li>
+<li><code>[n]</code> after a type: n values of that type, one after the other.</li>
+</ul>
+<h2 id="fields">Fields</h2>
+<h3 id="previous-and-next">Previous and next</h3>
+<p>Offsets 0x000 and 0x004, type CThingy*, names <code>previous</code> and <code>next</code>.</p>
+<h3 id="unit-id">Unit ID</h3>
+<p>Offset 0x008, type u32, name <code>unit_id</code>.</p>
+<p>FOW thingies use this field to store the unit ID that it represents, as a fog sprite. It is not used by other types of thingies.</p>
+<h3 id="sprite">Sprite</h3>
+<p>Offset 0x00C, type CSprite*, name <code>sprite</code>.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The fields, their offsets and types, the addresses of the tables and lists, and the field descriptions (with small changes to the grammar): the StarCraft Linked Lists page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>), game version 1.16.1.</li>
+<li>The groups of the fields, the headings and the introduction: StarDraft.</li>
+</ul>

@@ -1,0 +1,98 @@
+<h1 id="images-in-memory-cimage">Images in memory (CImage)</h1>
+<p>An image (CImage) is one graphic of a sprite (<a href="csprite.html">CSprite</a>), from a GRP file, with its animation script (Iscript).</p>
+<p>Each CImage has 64 bytes (0x40). The table is at <code>0x52F568</code> and has 5000 entries. The addresses are for game version 1.16.1: other versions can have other addresses. The game keeps the entries in linked lists (each entry has the address of the previous and the next entry in its list). The table and the lists:</p>
+<table>
+<tr><th>Address</th><th>Name in the source</th></tr>
+<tr><td><code>0x52F568</code></td><td>Image Table [5000]</td></tr>
+<tr><td><code>0x57EB68</code></td><td>First Free Image</td></tr>
+<tr><td><code>0x57EB70</code></td><td>Last Free Image</td></tr>
+<tr><td><code>0x57D768</code></td><td>Selection Circles [80]</td></tr>
+<tr><td><code>0x52F564</code></td><td>First Free Selection Circle</td></tr>
+<tr><td><code>0x52E4C0</code></td><td>Last Free Selection Circle</td></tr>
+<tr><td><code>0x57EB78</code></td><td>Healthbars [12]</td></tr>
+<tr><td><code>0x5254B8</code></td><td>First Free Healthbar</td></tr>
+<tr><td><code>0x57EB6C</code></td><td>Last Free Healthbar</td></tr>
+<tr><td><code>0x51DE70</code></td><td>Geyser Boxes [64]</td></tr>
+<tr><td><code>0x51EE70</code></td><td>First Free Geyser Box</td></tr>
+<tr><td><code>0x5240B4</code></td><td>Last Free Geyser Box</td></tr>
+<tr><td><code>0x5244B8</code></td><td>Geyser Previews [64]</td></tr>
+<tr><td><code>0x52E4C4</code></td><td>First Free Geyser Preview</td></tr>
+<tr><td><code>0x51F1F8</code></td><td>Last Free Geyser Preview</td></tr>
+</table>
+<p>The descriptions are from the StarCraft Linked Lists page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>. The source does not have a description for each field yet.</p>
+<p>The types of the fields:</p>
+<ul>
+<li><code>u8</code>: an unsigned integer of 1 byte.</li>
+<li><code>u16</code>: an unsigned integer of 2 bytes.</li>
+<li><code>u32</code>: an unsigned integer of 4 bytes.</li>
+<li><code>Point8</code>: x and y, 1 byte each.</li>
+<li><code>Point16</code>: x and y, 2 bytes each.</li>
+<li><code>Box16</code>: left, top, right and bottom, 2 bytes each.</li>
+<li>A type with <code>*</code> (for example <code>CUnit*</code>): the address of an entry of that kind, 4 bytes. 0 is no entry.</li>
+<li><code>[n]</code> after a type: n values of that type, one after the other.</li>
+</ul>
+<h2 id="links">Links</h2>
+<h3 id="previous-and-next">Previous and next</h3>
+<p>Offsets 0x000 and 0x004, type CImage*, names <code>previous</code> and <code>next</code>.</p>
+<h3 id="parent-sprite">Parent sprite</h3>
+<p>Offset 0x03C, type CSprite*, name <code>parent_sprite</code>.</p>
+<h2 id="image-and-display">Image and display</h2>
+<h3 id="image-id">Image ID</h3>
+<p>Offset 0x008, type u16, name <code>image_id</code>.</p>
+<p><a href="images-dat.html">Images.dat</a> index.</p>
+<h3 id="palette-type">Palette type</h3>
+<p>Offset 0x00A, type u8, name <code>palette_type</code>.</p>
+<h3 id="direction">Direction</h3>
+<p>Offset 0x00B, type u8, name <code>direction</code>.</p>
+<h3 id="flags">Flags</h3>
+<p>Offset 0x00C, type u16, name <code>flags</code>.</p>
+<table>
+<tr><th>Flag</th><th>Name</th></tr>
+<tr><td><code>0x0001</code></td><td>Redraw</td></tr>
+<tr><td><code>0x0002</code></td><td>Mirrored</td></tr>
+<tr><td><code>0x0004</code></td><td>DontUpdate</td></tr>
+<tr><td><code>0x0008</code></td><td>HasRotationFrames</td></tr>
+<tr><td><code>0x0010</code></td><td>UseFullIscript</td></tr>
+<tr><td><code>0x0020</code></td><td>Clickable</td></tr>
+<tr><td><code>0x0040</code></td><td>Invisible</td></tr>
+<tr><td><code>0x0080</code></td><td>Flag07</td></tr>
+<tr><td><code>0xFF00</code></td><td>Unused</td></tr>
+</table>
+<h3 id="offset">Offset</h3>
+<p>Offset 0x00E, type Point8, name <code>offset</code>.</p>
+<p>Horizontal and vertical position relative to the sprite.</p>
+<h2 id="animation-iscript">Animation (Iscript)</h2>
+<h3 id="iscript-header">Iscript header</h3>
+<p>Offset 0x010, type u16, name <code>iscript_header</code>.</p>
+<h3 id="iscript-offset">Iscript offset</h3>
+<p>Offset 0x012, type u16, name <code>iscript_offset</code>.</p>
+<h3 id="iscript-return">Iscript return</h3>
+<p>Offset 0x014, type u16, name <code>iscript_return</code>.</p>
+<h3 id="iscript-animation">Iscript animation</h3>
+<p>Offset 0x016, type u8, name <code>iscript_animation</code>.</p>
+<h3 id="iscript-wait">Iscript wait</h3>
+<p>Offset 0x017, type u8, name <code>iscript_wait</code>.</p>
+<h3 id="frame-set">Frame set</h3>
+<p>Offset 0x018, type u16, name <code>frame_set</code>.</p>
+<h3 id="frame-index">Frame index</h3>
+<p>Offset 0x01A, type u16, name <code>frame_index</code>.</p>
+<h2 id="position-and-drawing">Position and drawing</h2>
+<h3 id="map-position">Map position</h3>
+<p>Offset 0x01C, type Point16, name <code>map_position</code>.</p>
+<h3 id="screen-position">Screen position</h3>
+<p>Offset 0x020, type Point16, name <code>screen_position</code>.</p>
+<h3 id="grp-dimensions">GRP dimensions</h3>
+<p>Offset 0x024, type Box16, name <code>grp_dimensions</code>.</p>
+<h3 id="grp-offset">GRP offset</h3>
+<p>Offset 0x02C, type void*, name <code>grp_offset</code>.</p>
+<h3 id="draw-function">Draw function</h3>
+<p>Offset 0x030, type u32, name <code>draw_function</code>.</p>
+<h3 id="render-function">Render function</h3>
+<p>Offset 0x034, type void*, name <code>render_function</code>.</p>
+<h3 id="update-function">Update function</h3>
+<p>Offset 0x038, type void*, name <code>update_function</code>.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The fields, their offsets and types, the addresses of the tables and lists, and the field descriptions (with small changes to the grammar): the StarCraft Linked Lists page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>), game version 1.16.1.</li>
+<li>The groups of the fields, the headings and the introduction: StarDraft.</li>
+</ul>

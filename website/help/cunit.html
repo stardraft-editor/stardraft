@@ -1,0 +1,629 @@
+<h1 id="units-in-memory-cunit">Units in memory (CUnit)</h1>
+<p>A unit (CUnit) is a unit on the map, or in a transport, a hangar or a production queue. It starts with the fields of a flingy (<a href="cflingy.html">CFlingy</a>).</p>
+<p>In an EUD project, the Units blocks of the Triggers workspace (for example For each unit and A unit's type is) read and change these fields through epScript's CUnit type.</p>
+<p>Each CUnit has 336 bytes (0x150). The table is at <code>0x59CCA8</code> and has 1700 entries. The addresses are for game version 1.16.1: other versions can have other addresses. The game keeps the entries in linked lists (each entry has the address of the previous and the next entry in its list). The table and the lists:</p>
+<table>
+<tr><th>Address</th><th>Name in the source</th></tr>
+<tr><td><code>0x59CCA8</code></td><td>Unit Table [1700]</td></tr>
+<tr><td><code>0x597248</code></td><td>Active Portrait Unit</td></tr>
+<tr><td><code>0x628438</code></td><td>First Free Unit</td></tr>
+<tr><td><code>0x62843C</code></td><td>Last Free Unit</td></tr>
+<tr><td><code>0x628430</code></td><td>First Active Unit</td></tr>
+<tr><td><code>0x59CC9C</code></td><td>Last Active Unit</td></tr>
+<tr><td><code>0x6283EC</code></td><td>First Hidden Unit</td></tr>
+<tr><td><code>0x628428</code></td><td>Last Hidden Unit</td></tr>
+<tr><td><code>0x62842C</code></td><td>First Dying Unit</td></tr>
+<tr><td><code>0x59CC98</code></td><td>Last Dying Unit</td></tr>
+<tr><td><code>0x6283F4</code></td><td>First Revealer Unit</td></tr>
+<tr><td><code>0x628434</code></td><td>Last Revealer Unit</td></tr>
+<tr><td><code>0x6283F8</code></td><td>Last Player Unit [12]</td></tr>
+<tr><td><code>0x63FF54</code></td><td>First Psi Provider</td></tr>
+<tr><td><code>0x63FF5C</code></td><td>First Cloaked Unit</td></tr>
+<tr><td><code>0x6283F0</code></td><td>Unit Count</td></tr>
+</table>
+<p>The descriptions are from the StarCraft Linked Lists page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>. The source does not have a description for each field yet.</p>
+<p>The types of the fields:</p>
+<ul>
+<li><code>u8</code>: an unsigned integer of 1 byte.</li>
+<li><code>u16</code>: an unsigned integer of 2 bytes.</li>
+<li><code>u32</code>: an unsigned integer of 4 bytes.</li>
+<li><code>s32</code>: a signed integer of 4 bytes.</li>
+<li><code>bool</code>: 1 byte, 0 or 1.</li>
+<li><code>Point8</code>: x and y, 1 byte each.</li>
+<li><code>Point16</code>: x and y, 2 bytes each.</li>
+<li><code>Point32</code>: x and y, 4 bytes each.</li>
+<li><code>Box16</code>: left, top, right and bottom, 2 bytes each.</li>
+<li><code>Box32</code>: left, top, right and bottom, 4 bytes each.</li>
+<li>A type with <code>*</code> (for example <code>CUnit*</code>): the address of an entry of that kind, 4 bytes. 0 is no entry.</li>
+<li><code>[n]</code> after a type: n values of that type, one after the other.</li>
+</ul>
+<h2 id="lists-and-links">Lists and links</h2>
+<h3 id="previous-and-next">Previous and next</h3>
+<p>Offsets 0x000 and 0x004, type CUnit*, names <code>previous</code> and <code>next</code>.</p>
+<p>The previous and next units in the current linked list. This list is either Free Units for unit entries that are vacant; Active Units for those that are on the map; Hidden Units for those that are inside transports, hangars, or being trained; Dying Units for those that are executing the Die order; and Revealer Units for Scanner Sweeps and Map Revealers.</p>
+<h3 id="sprite">Sprite</h3>
+<p>Offset 0x00C, type CSprite*, name <code>sprite</code>.</p>
+<p>Pointer to the unit's CSprite container.</p>
+<h3 id="player-list-previous-and-next">Player list (previous and next)</h3>
+<p>Offsets 0x068 and 0x06C, type CUnit*, names <code>player_link_prev</code> and <code>player_link_next</code>.</p>
+<p>The linked list that is populated only by the units owned by this player. Units are added to this list when created, and transferred only when given. Changing the unit's <code>player_id</code> does not update the unit's player link.</p>
+<h3 id="subunit">Subunit</h3>
+<p>Offset 0x070, type CUnit*, name <code>subunit</code>.</p>
+<h3 id="connected-unit">Connected unit</h3>
+<p>Offset 0x080, type CUnit*, name <code>connected_unit</code>.</p>
+<h3 id="cloaked-list-previous-and-next">Cloaked list (previous and next)</h3>
+<p>Offsets 0x0F0 and 0x0F4, type CUnit*, names <code>cloaked_link_prev</code> and <code>cloaked_link_next</code>.</p>
+<p>The linked list of units that are either cloaked or burrowed. Units are added to this list via Cloak (secondary order ID 109). Note that units in this linked list are meant to decloak, so permanently cloaked units such as Dark Templar and Observers are cloaked differently and not added to this list.</p>
+<h3 id="unit-sorting">Unit sorting</h3>
+<p>Offset 0x13C, type Box32, name <code>unit_sorting</code>.</p>
+<h2 id="movement-flingy-part">Movement (flingy part)</h2>
+<h3 id="move-target">Move target</h3>
+<p>Offset 0x010, type Point16, name <code>move_target</code>.</p>
+<h3 id="move-target-unit">Move target unit</h3>
+<p>Offset 0x014, type CUnit*, name <code>move_target_unit</code>.</p>
+<h3 id="next-waypoint">Next waypoint</h3>
+<p>Offset 0x018, type Point16, name <code>next_waypoint</code>.</p>
+<h3 id="next-target-waypoint">Next target waypoint</h3>
+<p>Offset 0x01C, type Point16, name <code>next_target_waypoint</code>.</p>
+<h3 id="movement-flags">Movement flags</h3>
+<p>Offset 0x020, type u8, name <code>movement_flags</code>.</p>
+<p><strong>Flags:</strong></p>
+<table>
+<tr><th>Flag</th><th>Name</th><th>Description</th></tr>
+<tr><td><code>0x01</code></td><td>Ordered At Least Once</td><td></td></tr>
+<tr><td><code>0x02</code></td><td>Accelerating</td><td></td></tr>
+<tr><td><code>0x04</code></td><td>Braking</td><td></td></tr>
+<tr><td><code>0x08</code></td><td>Starting Attack</td><td>For units, set by playing the attack animation or the useweapon Iscript opcode, and cleared by returning to idle or the gotorepeatattk and ignorerest Iscript opcodes. For bullets, set on initialization.</td></tr>
+<tr><td><code>0x10</code></td><td>Moving</td><td></td></tr>
+<tr><td><code>0x20</code></td><td>Lifted</td><td></td></tr>
+<tr><td><code>0x40</code></td><td>Brake On Path Step</td><td>If set while the unit is moving (and uses ground pathfinding), the unit will stop on the next pathing node. Normally used by workers while mining.</td></tr>
+</table>
+<h3 id="current-direction-1">Current direction 1</h3>
+<p>Offset 0x021, type u8, name <code>current_direction_1</code>.</p>
+<h3 id="turn-rate">Turn rate</h3>
+<p>Offset 0x022, type u8, name <code>turn_rate</code>.</p>
+<p>Initialized with the Turn Rate value from the corresponding <a href="flingy-dat.html#turn-radius">Flingy.dat</a> entry.</p>
+<h3 id="velocity-direction-1">Velocity direction 1</h3>
+<p>Offset 0x023, type u8, name <code>velocity_direction_1</code>.</p>
+<h3 id="flingy-id">Flingy ID</h3>
+<p>Offset 0x024, type u16, name <code>flingy_id</code>.</p>
+<p><a href="flingy-dat.html">Flingy.dat</a> index.</p>
+<h3 id="movement-type">Movement type</h3>
+<p>Offset 0x027, type u8, name <code>movement_type</code>.</p>
+<p>Initialized with the Movement Type value from the corresponding <a href="flingy-dat.html#movement-control">Flingy.dat</a> entry.</p>
+<h3 id="current-position">Current position</h3>
+<p>Offset 0x028, type Point16, name <code>current_position</code>.</p>
+<h3 id="halt-position">Halt position</h3>
+<p>Offset 0x02A, type Point32, name <code>halt_position</code>.</p>
+<h3 id="top-speed">Top speed</h3>
+<p>Offset 0x034, type u32, name <code>top_speed</code>.</p>
+<p>Initialized with the Top Speed value from the corresponding <a href="flingy-dat.html#speed">Flingy.dat</a> entry.</p>
+<h3 id="current-speed-1">Current speed 1</h3>
+<p>Offset 0x038, type u32, name <code>current_speed_1</code>.</p>
+<h3 id="current-speed-2">Current speed 2</h3>
+<p>Offset 0x03C, type u32, name <code>current_speed_2</code>.</p>
+<h3 id="move-speed">Move speed</h3>
+<p>Offset 0x040, type Point32, name <code>move_speed</code>.</p>
+<h3 id="acceleration">Acceleration</h3>
+<p>Offset 0x048, type u16, name <code>acceleration</code>.</p>
+<p>Initialized with the Acceleration value from the corresponding <a href="flingy-dat.html#acceleration">Flingy.dat</a> entry.</p>
+<h3 id="current-direction-2">Current direction 2</h3>
+<p>Offset 0x04A, type u8, name <code>current_direction_2</code>.</p>
+<h3 id="velocity-direction-2">Velocity direction 2</h3>
+<p>Offset 0x04B, type u8, name <code>velocity_direction_2</code>.</p>
+<h2 id="pathing-and-collision">Pathing and collision</h2>
+<h3 id="movement-state">Movement state</h3>
+<p>Offset 0x097, type u8, name <code>movement_state</code>.</p>
+<p><strong>Values:</strong></p>
+<table>
+<tr><th>Value</th><th>Name</th></tr>
+<tr><td><code>00</code></td><td>Init</td></tr>
+<tr><td><code>01</code></td><td>InitSeq</td></tr>
+<tr><td><code>02</code></td><td>Lump</td></tr>
+<tr><td><code>03</code></td><td>Turret</td></tr>
+<tr><td><code>04</code></td><td>Bunker</td></tr>
+<tr><td><code>05</code></td><td>BldgTurret</td></tr>
+<tr><td><code>06</code></td><td>Hidden</td></tr>
+<tr><td><code>07</code></td><td>Flyer</td></tr>
+<tr><td><code>08</code></td><td>FakeFlyer</td></tr>
+<tr><td><code>09</code></td><td>AtRest</td></tr>
+<tr><td><code>10</code></td><td>Dormant</td></tr>
+<tr><td><code>11</code></td><td>AtMoveTarget</td></tr>
+<tr><td><code>12</code></td><td>CheckIllegal</td></tr>
+<tr><td><code>13</code></td><td>MoveToLegal</td></tr>
+<tr><td><code>14</code></td><td>LumpWannabe</td></tr>
+<tr><td><code>15</code></td><td>FailedPath</td></tr>
+<tr><td><code>16</code></td><td>RetryPath</td></tr>
+<tr><td><code>17</code></td><td>StartPath</td></tr>
+<tr><td><code>18</code></td><td>UIOrderDelay</td></tr>
+<tr><td><code>19</code></td><td>TurnAndStart</td></tr>
+<tr><td><code>20</code></td><td>FaceTarget</td></tr>
+<tr><td><code>21</code></td><td>NewMoveTarget</td></tr>
+<tr><td><code>22</code></td><td>AnotherPath</td></tr>
+<tr><td><code>23</code></td><td>Repath</td></tr>
+<tr><td><code>24</code></td><td>RepathMovers</td></tr>
+<tr><td><code>25</code></td><td>FollowPath</td></tr>
+<tr><td><code>26</code></td><td>ScoutPath</td></tr>
+<tr><td><code>27</code></td><td>ScoutFree</td></tr>
+<tr><td><code>28</code></td><td>FixCollision</td></tr>
+<tr><td><code>29</code></td><td>WaitFree</td></tr>
+<tr><td><code>30</code></td><td>GetFree</td></tr>
+<tr><td><code>31</code></td><td>SlidePrep</td></tr>
+<tr><td><code>32</code></td><td>SlideFree</td></tr>
+<tr><td><code>33</code></td><td>ForceMoveFree</td></tr>
+<tr><td><code>34</code></td><td>FixTerrain</td></tr>
+<tr><td><code>35</code></td><td>TerrainSlide</td></tr>
+</table>
+<h3 id="path">Path</h3>
+<p>Offset 0x100, type Path*, name <code>path</code>.</p>
+<h3 id="collision-interval">Collision interval</h3>
+<p>Offset 0x104, type u8, name <code>collision_interval</code>.</p>
+<p>Pertains to <code>movement_state</code> and used for decollision behavior and logic.</p>
+<p><strong>Details:</strong></p>
+<p>Incremented up to 255 by FixCollision, WaitFree, GetFree, SlideFree, ForceMoveFree, FixTerrain, and TerrainSlide.</p>
+<p>Incremented up to 20 by RetryPath.</p>
+<p>AtRest: While <code>move_target</code> is not equal to <code>current_position</code>, continually loops from 2 to 0. Otherwise gets set to 0.</p>
+<p>FollowPath: While <code>move_target</code> is not equal to <code>current_position</code>, continually loops from 2 to 0.</p>
+<p>FailedPath: Sets the value to 10.</p>
+<p>FixCollision: May switch to either AtMoveTarget or Repath if this value is above 29, based on the situation with <code>move_target_unit</code>.</p>
+<p>WaitFree: Will randomly switch to ForceMoveFree or RepathMovers if colliding with another unit and this value is above 24.</p>
+<h3 id="pathing-flags">Pathing flags</h3>
+<p>Offset 0x105, type u8, name <code>pathing_flags</code>.</p>
+<p><strong>Flags:</strong></p>
+<table>
+<tr><th>Flag</th><th>Name</th><th>Description</th></tr>
+<tr><td><code>0x01</code></td><td>Provides Collision</td><td>Affects ground pathfinding in various ways, but otherwise generally has the inverse effect as the No Collide flag from <code>status_flags</code>. Additionally, if not set, allows ground workers to place buildings or exit refineries on terrain for which they don't have a ground path to.</td></tr>
+<tr><td><code>0x02</code></td><td>Is Stacked</td><td>Disallows attacking if set and the unit is already within range of the target. Beyond that, this flag and the Is Stacked flag pertain to the Move To Legal and Check Illegal <code>movement_state</code> functions, which handle unit decollision.</td></tr>
+<tr><td><code>0x04</code></td><td>Decollide</td><td></td></tr>
+</table>
+<h3 id="contour-bounds">Contour bounds</h3>
+<p>Offset 0x108, type Box16, name <code>contour_bounds</code>.</p>
+<h3 id="repulse-unknown">Repulse (unknown)</h3>
+<p>Offset 0x14C, type u8, name <code>repulse_unk</code>.</p>
+<h3 id="repulse-angle">Repulse angle</h3>
+<p>Offset 0x14D, type u8, name <code>repulse_angle</code>.</p>
+<h3 id="drift">Drift</h3>
+<p>Offset 0x14E, type Point8, name <code>drift</code>.</p>
+<h2 id="unit-and-owner">Unit and owner</h2>
+<h3 id="player-id">Player ID</h3>
+<p>Offset 0x04C, type u8, name <code>player_id</code>.</p>
+<p>The owner of the unit.</p>
+<h3 id="unit-id">Unit ID</h3>
+<p>Offset 0x064, type u16, name <code>unit_id</code>.</p>
+<p><a href="units-dat.html">Units.dat</a> index.</p>
+<h3 id="displayed-unit-id">Displayed unit ID</h3>
+<p>Offset 0x088, type u16, name <code>displayed_unit_id</code>.</p>
+<h3 id="button-set">Button set</h3>
+<p>Offset 0x094, type u16, name <code>button_set</code>.</p>
+<h3 id="uniqueness-id">Uniqueness ID</h3>
+<p>Offset 0x0A5, type u8, name <code>uniqueness_id</code>.</p>
+<p>Incremented every time a new unit uses this CUnit entry. Supplements the CUnit's AlphaID and avoids confusing dead units that previously held this entry, for things like control groups and transports. Capped to a range of 0-31.</p>
+<h3 id="resource-type">Resource type</h3>
+<p>Offset 0x0E0, type u8, name <code>resource_type</code>.</p>
+<h3 id="wireframe-randomizer">Wireframe randomizer</h3>
+<p>Offset 0x0E1, type u8, name <code>wireframe_randomizer</code>.</p>
+<h2 id="orders">Orders</h2>
+<h3 id="main-order-id">Main order ID</h3>
+<p>Offset 0x04D, type u8, name <code>main_order_id</code>.</p>
+<p>The following orders will be processed every frame without interruption:</p>
+<table>
+<tr><th>Order ID</th><th>Order</th></tr>
+<tr><td><code>000</code></td><td>Die</td></tr>
+<tr><td><code>048</code></td><td>Construction (Protoss)</td></tr>
+<tr><td><code>129</code></td><td>Nuke Track (Ghost)</td></tr>
+<tr><td><code>174</code></td><td>Warp In (Unused)</td></tr>
+</table>
+<p>The following orders will be paused by disabling, lockdown, stasis, or maelstrom, but otherwise process every frame:</p>
+<table>
+<tr><th>Order ID</th><th>Order</th></tr>
+<tr><td><code>004</code></td><td>Guard (Subunit)</td></tr>
+<tr><td><code>022</code></td><td>Attack (Subunit)</td></tr>
+<tr><td><code>026</code></td><td>Drone Mutate</td></tr>
+<tr><td><code>030</code></td><td>Infest</td></tr>
+<tr><td><code>031</code></td><td>Build (Probe)</td></tr>
+<tr><td><code>033</code></td><td>Is Building (SCV)</td></tr>
+<tr><td><code>034</code></td><td>Repair</td></tr>
+<tr><td><code>041</code></td><td>Zerg Birth</td></tr>
+<tr><td><code>042</code></td><td>Unit Morph</td></tr>
+<tr><td><code>044</code></td><td>Construction (Terran)</td></tr>
+<tr><td><code>045</code></td><td>Zerg Build Self</td></tr>
+<tr><td><code>065</code></td><td>Move &amp; Attack (Interceptor)</td></tr>
+<tr><td><code>066</code></td><td>Move &amp; Attack (Scarab)</td></tr>
+<tr><td><code>071</code></td><td>Land (Building)</td></tr>
+<tr><td><code>072</code></td><td>Lift Off (Building)</td></tr>
+<tr><td><code>075</code></td><td>Is Lifting Off</td></tr>
+<tr><td><code>076</code></td><td>Progressing Upgrade</td></tr>
+<tr><td><code>088</code></td><td>Harvesting Minerals Interrupted</td></tr>
+<tr><td><code>089</code></td><td>Harvesting Minerals Interrupted (In Queue)</td></tr>
+<tr><td><code>091</code></td><td>Recharging Shields Interrupted</td></tr>
+<tr><td><code>098</code></td><td>Siege Mode</td></tr>
+<tr><td><code>099</code></td><td>Tank Mode</td></tr>
+<tr><td><code>105</code></td><td>Archon Meld</td></tr>
+<tr><td><code>106</code></td><td>Completing Archon Summon</td></tr>
+<tr><td><code>124</code></td><td>Idle (Nuclear Silo)</td></tr>
+<tr><td><code>130</code></td><td>Init Cloak Nearby Units</td></tr>
+<tr><td><code>150</code></td><td>Reset Collision</td></tr>
+<tr><td><code>151</code></td><td>Reset Collision (Harvester)</td></tr>
+<tr><td><code>155</code></td><td>Place COP (Flag Beacon)</td></tr>
+<tr><td><code>165</code></td><td>Self-Destruct</td></tr>
+<tr><td><code>166</code></td><td>Idle (Critter)</td></tr>
+<tr><td><code>176</code></td><td>Cast Heal</td></tr>
+<tr><td><code>177</code></td><td>Move (Medic)</td></tr>
+<tr><td><code>178</code></td><td>Hold Position (Medic)</td></tr>
+<tr><td><code>179</code></td><td>Return to Idle (Medic)</td></tr>
+<tr><td><code>183</code></td><td>Dark Archon Meld</td></tr>
+</table>
+<p>All other orders will also be paused by stuns, but be processed less frequently, based on the <code>order_queue_timer</code>. Some orders are meant to be used as a <code>secondary_order_id</code> and will not do anything when used here.</p>
+<h3 id="main-order-state">Main order state</h3>
+<p>Offset 0x04E, type u8, name <code>main_order_state</code>.</p>
+<p>Orders often are split into multiple stages. For example with Order ID 31 (Probe Build), state 0 gives the Probe the move coords; state 1 waits for the distance to be closed; state 2 creates the building; and state 3 returns the Probe to idle.</p>
+<h3 id="main-order-signal">Main order signal</h3>
+<p>Offset 0x04F, type u8, name <code>main_order_signal</code>.</p>
+<p>Similar to order state, but controlled by Iscript animations; some orders are coded to wait for certain sigorder flags to be set before continuing. Flags are set and cleared by the sigorder and orderdone Iscript opcodes, respectively.</p>
+<p><strong>Sigorder use cases (order IDs):</strong></p>
+<p><strong>Order Signal 1:</strong></p>
+<table>
+<tr><th>Order ID</th><th>Order</th></tr>
+<tr><td><code>019</code></td><td>Attack (Building), state 5</td></tr>
+<tr><td><code>048</code></td><td>Construction (Protoss), states 1, 2, 3</td></tr>
+<tr><td><code>065</code></td><td>Move &amp; Attack (Scarab), state 6</td></tr>
+<tr><td><code>098</code></td><td>Siege Mode, state 3</td></tr>
+<tr><td><code>099</code></td><td>Tank Mode, state 3</td></tr>
+<tr><td><code>125</code></td><td>Attack (Nuke), state 6</td></tr>
+<tr><td><code>134</code></td><td>Attack Unit (Infested Terran), state 2</td></tr>
+<tr><td><code>135</code></td><td>Attack Ground (Infested Terran), state 2</td></tr>
+<tr><td><code>168</code></td><td>Open Door</td></tr>
+<tr><td><code>169</code></td><td>Close Door</td></tr>
+<tr><td><code>170</code></td><td>Stop (Trap), state 1</td></tr>
+<tr><td><code>174</code></td><td>Warp In (Unused), states 0, 1</td></tr>
+<tr><td><code>178</code></td><td>Hold Position (Medic), states 0, 1</td></tr>
+</table>
+<p><strong>Order Signal 2:</strong></p>
+<table>
+<tr><th>Order ID</th><th>Order</th></tr>
+<tr><td><code>112</code></td><td>Move &amp; Unload Unit (Transport), state 2</td></tr>
+<tr><td><code>114</code></td><td>Cast Yamato Gun, state 2</td></tr>
+<tr><td><code>118</code></td><td>Unburrow, state 2</td></tr>
+<tr><td><code>119</code></td><td>Cast Dark Swarm, state 2</td></tr>
+<tr><td><code>120</code></td><td>Cast Parasite, state 2</td></tr>
+<tr><td><code>121</code></td><td>Cast Spawn Broodlings, state 2</td></tr>
+<tr><td><code>125</code></td><td>Attack (Nuke), state 4</td></tr>
+<tr><td><code>141</code></td><td>Cast Defensive Matrix, state 2</td></tr>
+<tr><td><code>142</code></td><td>Cast Psionic Storm, state 2</td></tr>
+<tr><td><code>143</code></td><td>Cast Irradiate, state 2</td></tr>
+<tr><td><code>144</code></td><td>Cast Plague, state 2</td></tr>
+<tr><td><code>145</code></td><td>Cast Consume, state 2</td></tr>
+<tr><td><code>146</code></td><td>Cast Ensnare, state 2</td></tr>
+<tr><td><code>179</code></td><td>Return to Idle (Medic), state 2</td></tr>
+<tr><td><code>180</code></td><td>Cast Restoration, state 2</td></tr>
+<tr><td><code>184</code></td><td>Cast Feedback, state 2</td></tr>
+<tr><td><code>185</code></td><td>Cast Optical Flare, state 2</td></tr>
+</table>
+<p><strong>Order Signal 4:</strong></p>
+<table>
+<tr><th>Order ID</th><th>Order</th></tr>
+<tr><td><code>019</code></td><td>Attack (Building), states 2, 4</td></tr>
+<tr><td><code>041</code></td><td>Zerg Birth</td></tr>
+<tr><td><code>042</code></td><td>Unit Morph, state 2</td></tr>
+<tr><td><code>045</code></td><td>Zerg Build Self, state 6</td></tr>
+<tr><td><code>106</code></td><td>Completing Archon Summon, state 1</td></tr>
+<tr><td><code>115</code></td><td>Cast Lockdown, state 1</td></tr>
+<tr><td><code>117</code></td><td>Idle (Burrowed), state 2</td></tr>
+<tr><td><code>139</code></td><td>Cast Scanner Sweep</td></tr>
+</table>
+<p><strong>Order Signal 16:</strong></p>
+<table>
+<tr><th>Order ID</th><th>Order</th></tr>
+<tr><td><code>071</code></td><td>Land (Building), state 3</td></tr>
+<tr><td><code>074</code></td><td>Is Lifting Off, state 3</td></tr>
+</table>
+<h3 id="main-order-unit-id">Main order unit ID</h3>
+<p>Offset 0x050, type u16, name <code>main_order_unit_id</code>.</p>
+<h3 id="main-order-timer">Main order timer</h3>
+<p>Offset 0x054, type u8, name <code>main_order_timer</code>.</p>
+<h3 id="order-target">Order target</h3>
+<p>Offset 0x058, type Point16, name <code>order_target</code>.</p>
+<h3 id="order-target-unit">Order target unit</h3>
+<p>Offset 0x05C, type CUnit*, name <code>order_target_unit</code>.</p>
+<h3 id="order-queue-head">Order queue head</h3>
+<p>Offset 0x074, type COrder*, name <code>order_queue_head</code>.</p>
+<h3 id="order-queue-tail">Order queue tail</h3>
+<p>Offset 0x078, type COrder*, name <code>order_queue_tail</code>.</p>
+<h3 id="order-queue-count">Order queue count</h3>
+<p>Offset 0x084, type u8, name <code>order_queue_count</code>.</p>
+<h3 id="order-queue-timer">Order queue timer</h3>
+<p>Offset 0x085, type u8, name <code>order_queue_timer</code>.</p>
+<h3 id="secondary-order-timer">Secondary order timer</h3>
+<p>Offset 0x091, type u8, name <code>secondary_order_timer</code>.</p>
+<h3 id="user-action-flags">User action flags</h3>
+<p>Offset 0x093, type u8, name <code>user_action_flags</code>.</p>
+<p><strong>Flags:</strong></p>
+<table>
+<tr><th>Flag</th><th>Name</th><th>Description</th></tr>
+<tr><td><code>0x01</code></td><td>Go To Idle</td><td>When the <code>nobrkcodeend</code> Iscript command is performed, if this is set and an order is in the queue, the ToIdle animation is played and the queued order is performed. This flag is typically set by orders that are finishing, some AI player subroutines that queue a new order, and right-clicking.</td></tr>
+<tr><td><code>0x02</code></td><td>UM Start Path</td><td>Pertains to <code>movement_state</code>. When StartPath is performed, if this is set and the unit uses Iscript movement, UIOrderDelay will be performed next instead of FollowPath.</td></tr>
+<tr><td><code>0x04</code></td><td>Hide Unit</td><td>If set, the unit will not play the death animation when performing the Die order. Normally used by the Remove Unit trigger action, for example.</td></tr>
+</table>
+<h3 id="secondary-order-id">Secondary order ID</h3>
+<p>Offset 0x0A6, type u8, name <code>secondary_order_id</code>.</p>
+<p>For orders meant to be performed in the background, such as training, cloaking, or larva spawning. A specific set of orders are intended to be used here, while others will not do anything.</p>
+<p><strong>Valid order IDs:</strong></p>
+<table>
+<tr><th>Order ID</th><th>Order</th><th>Description</th></tr>
+<tr><td><code>037</code></td><td>Build Addon</td><td></td></tr>
+<tr><td><code>038</code></td><td>Train</td><td></td></tr>
+<tr><td><code>063</code></td><td>Training (Subunit)</td><td></td></tr>
+<tr><td><code>068</code></td><td>Recharging (Shield Battery)</td><td></td></tr>
+<tr><td><code>078</code></td><td>Spawning Larva</td><td></td></tr>
+<tr><td><code>102</code></td><td>Spread Creep &amp; Spawn Larva</td><td></td></tr>
+<tr><td><code>109</code></td><td>Cloak</td><td></td></tr>
+<tr><td><code>110</code></td><td>Decloak</td><td></td></tr>
+<tr><td><code>131</code></td><td>Cloak Nearby Units</td><td></td></tr>
+<tr><td><code>149</code></td><td>Hallucination</td><td>Responsible for killing hallucinations when hit by spells, so changing this secondary order for hallucinations will remove that behavior.</td></tr>
+</table>
+<h3 id="secondary-order-state">Secondary order state</h3>
+<p>Offset 0x0E2, type u8, name <code>secondary_order_state</code>.</p>
+<h3 id="recent-order-timer">Recent order timer</h3>
+<p>Offset 0x0E3, type u8, name <code>recent_order_timer</code>.</p>
+<h3 id="secondary-order-position">Secondary order position</h3>
+<p>Offset 0x0E8, type Point16, name <code>secondary_order_position</code>.</p>
+<h2 id="health-and-combat">Health and combat</h2>
+<h3 id="hit-points">Hit points</h3>
+<p>Offset 0x008, type s32, name <code>hitpoints</code>.</p>
+<h3 id="ground-cooldown">Ground cooldown</h3>
+<p>Offset 0x055, type u8, name <code>ground_cooldown</code>.</p>
+<h3 id="air-cooldown">Air cooldown</h3>
+<p>Offset 0x056, type u8, name <code>air_cooldown</code>.</p>
+<h3 id="spell-cooldown">Spell cooldown</h3>
+<p>Offset 0x057, type u8, name <code>spell_cooldown</code>.</p>
+<h3 id="shields">Shields</h3>
+<p>Offset 0x060, type s32, name <code>shields</code>.</p>
+<h3 id="auto-target-unit">Auto target unit</h3>
+<p>Offset 0x07C, type CUnit*, name <code>auto_target_unit</code>.</p>
+<h3 id="attack-notify-timer">Attack notify timer</h3>
+<p>Offset 0x087, type u8, name <code>attack_notify_timer</code>.</p>
+<h3 id="last-attacking-player">Last attacking player</h3>
+<p>Offset 0x090, type u8, name <code>last_attacking_player</code>.</p>
+<h3 id="energy">Energy</h3>
+<p>Offset 0x0A2, type u16, name <code>energy</code>.</p>
+<h3 id="hit-point-gain">Hit point gain</h3>
+<p>Offset 0x0A8, type u16, name <code>hp_gain</code>.</p>
+<h3 id="shield-gain">Shield gain</h3>
+<p>Offset 0x0AA, type u16, name <code>shield_gain</code>.</p>
+<h3 id="previous-hit-points">Previous hit points</h3>
+<p>Offset 0x0AE, type u16, name <code>previous_hp</code>.</p>
+<h3 id="attack-offset-index">Attack offset index</h3>
+<p>Offset 0x130, type u16, name <code>attack_offset_index</code>.</p>
+<h2 id="production-and-transport">Production and transport</h2>
+<h3 id="build-queue">Build queue</h3>
+<p>Offset 0x098, type u16[5], name <code>build_queue</code>.</p>
+<p>Circular buffer storing the UnitId of the unit being trained or morphed into.</p>
+<h3 id="build-queue-slot">Build queue slot</h3>
+<p>Offset 0x0A4, type u8, name <code>build_queue_slot</code>.</p>
+<p>Marks the active index of the <code>build_queue</code> array. Incremented when training (secondary order ID 38) is complete.</p>
+<h3 id="remaining-build-time">Remaining build time</h3>
+<p>Offset 0x0AC, type u16, name <code>remaining_build_time</code>.</p>
+<h3 id="loaded-unit-index">Loaded unit index</h3>
+<p>Offset 0x0B0, type u16[8], name <code>loaded_unit_index</code>.</p>
+<h3 id="current-build-unit">Current build unit</h3>
+<p>Offset 0x0EC, type CUnit*, name <code>current_build_unit</code>.</p>
+<h2 id="status-and-display">Status and display</h2>
+<h3 id="last-event-timer">Last event timer</h3>
+<p>Offset 0x08A, type u8, name <code>last_event_timer</code>.</p>
+<h3 id="last-event-color">Last event color</h3>
+<p>Offset 0x08B, type u8, name <code>last_even_color</code>.</p>
+<h3 id="rank-increase">Rank increase</h3>
+<p>Offset 0x08E, type u8, name <code>rank_increase</code>.</p>
+<p>Adds to the unit's base rank. A higher rank gives priority to appear as the portrait unit during group selection.</p>
+<h3 id="kill-count">Kill count</h3>
+<p>Offset 0x08F, type u8, name <code>kill_count</code>.</p>
+<p>The value displayed for the unit's kills counter.</p>
+<h3 id="is-cloaked">Is cloaked</h3>
+<p>Offset 0x096, type u8, name <code>is_cloaked</code>.</p>
+<h3 id="damage-overlay-state">Damage overlay state</h3>
+<p>Offset 0x0A7, type u8, name <code>damage_overlay_state</code>.</p>
+<h3 id="status-flags">Status flags</h3>
+<p>Offset 0x0DC, type u32, name <code>status_flags</code>.</p>
+<p><strong>Flags:</strong></p>
+<table>
+<tr><th>Flag</th><th>Name</th><th>Description</th></tr>
+<tr><td><code>0x00000001</code></td><td>Completed</td><td>Marks the unit as not being under training, morphing, or construction, for various purposes.</td></tr>
+<tr><td><code>0x00000002</code></td><td>Grounded Building</td><td>The unit is a non-lifted building and can use building-specific orders like training/constructing or rally. Generally also makes transports use Bunker-specific orders and behaviors.</td></tr>
+<tr><td><code>0x00000004</code></td><td>In Air</td><td>Targeted by anti-air weapons, and vision is not blocked by terrain. Will be moved by 42 pixels upward when birthing from eggs.</td></tr>
+<tr><td><code>0x00000008</code></td><td>Unknown</td><td>Specific to computer-owned units, and unused outside of Carriers and Reavers.</td></tr>
+<tr><td><code>0x00000010</code></td><td>Burrowed</td><td>Disables right-clicking and prevents the unit from accepting orders.</td></tr>
+<tr><td><code>0x00000020</code></td><td>In Building</td><td>Set if inside a transport that has the Grounded Building flag set (for example Bunker). If set, creates the bunker muzzle flash when attacking (and will crash if not connected to a unit, or is to a unit without proper attack overlay offsets).</td></tr>
+<tr><td><code>0x00000040</code></td><td>In Transport</td><td>Set if has entered a transport or bunker. If cleared while the unit is inside, it cannot be unloaded.</td></tr>
+<tr><td><code>0x00000080</code></td><td>Target Acquisition</td><td>Makes the unit, if not In Air, be ignored by computer players for auto-targeting when out of weapon range.</td></tr>
+<tr><td><code>0x00000100</code></td><td>Requires Detection</td><td>This flag and the Cloaked flag are closely related, used for cloaking-cloaked-decloaking behavior.</td></tr>
+<tr><td><code>0x00000200</code></td><td>Cloaked</td><td></td></tr>
+<tr><td><code>0x00000400</code></td><td>Disabled Doodad</td><td>Stunned, similar to lockdown/stasis/maelstrom, or unpowered. Buildings will display the "Disabled" or "Unpowered" status.</td></tr>
+<tr><td><code>0x00000800</code></td><td>Cloaking For Free</td><td>Set for burrowed units or those under Arbiter cloaking field.</td></tr>
+<tr><td><code>0x00001000</code></td><td>Cannot Receive Orders</td><td>Orders are sent to the order queue. Usually toggled by orders such as liftoff/landing, burrow/unburrow, entering/exiting refinery, etc.</td></tr>
+<tr><td><code>0x00002000</code></td><td>No Break Code Section</td><td>Orders are sent to the order queue. Set when one of the unit's images executes a nobrkcodestart opcode in its Iscript, and is cleared by nobrkcodeend.</td></tr>
+<tr><td><code>0x00004000</code></td><td>Unknown</td><td>Related to receding creep and dying zerg buildings.</td></tr>
+<tr><td><code>0x00008000</code></td><td>Cannot Attack</td><td>Set for units under disruption webs, for example.</td></tr>
+<tr><td><code>0x00010000</code></td><td>Can Turn To Attack</td><td>If cleared, disallows the unit to acquire targets outside of the weapon attack angle.</td></tr>
+<tr><td><code>0x00020000</code></td><td>Reacts/Can Be Repulsed</td><td>Has various effects, like allowing the unit to run away if it can't retaliate. If In Air is also set, will repulse from other air units.</td></tr>
+<tr><td><code>0x00040000</code></td><td>Ignore Tile Collision</td><td>Allows moving over unwalkable terrain. Set when decolliding with other units.</td></tr>
+<tr><td><code>0x00080000</code></td><td>Unknown</td><td>Related to unit movement, with perhaps the purpose of disabling it. Most use-cases of this flag are inoperative because of a compiler bug or source code mistake.</td></tr>
+<tr><td><code>0x00100000</code></td><td>Use Pathfinding</td><td>Uses ground pathfinding. Typically set for ground units, and clear for air units. Also known as "Is Normal", but it's an inaccurate name.</td></tr>
+<tr><td><code>0x00200000</code></td><td>No Collide</td><td>Does not provide collision with other units. Used by Beacons and burrowed units, for example.</td></tr>
+<tr><td><code>0x00400000</code></td><td>Enemy No Collide</td><td>Does not provide collision with units from players that are not allied to this unit's player. This flag has no use-cases in the game.</td></tr>
+<tr><td><code>0x00800000</code></td><td>Is Gathering</td><td>Ignores collision from other units. Typically used by workers that are harvesting.</td></tr>
+<tr><td><code>0x01000000</code></td><td>Subunit Walking</td><td>The subunit was made to play the walking animation.</td></tr>
+<tr><td><code>0x02000000</code></td><td>Subunit Follow</td><td>The subunit actively follows the base unit's facing angle.</td></tr>
+<tr><td><code>0x04000000</code></td><td>Invincible</td><td>Cannot be targeted or receive damage. Hides the health and shields values.</td></tr>
+<tr><td><code>0x08000000</code></td><td>Holding Position</td><td>Usually set by the Hold Position order. Allows changing target if a better one is found.</td></tr>
+<tr><td><code>0x10000000</code></td><td>Speed Upgrade</td><td>Sets movement speed to 150% or 853, whichever is greater, or 1707 if unit ID is Scout, Mojo, or Artanis. Nullified by Ensnare, unless Stim is active.</td></tr>
+<tr><td><code>0x20000000</code></td><td>Cooldown Upgrade</td><td>Halves weapon cooldown. Nullified by Ensnare, unless Stim is active.</td></tr>
+<tr><td><code>0x40000000</code></td><td>Is Hallucination</td><td>Deals no damage, receives double damage, cannot use abilities, and instantly dies from spell hits. Hides the kill counter, displays the <code>Removal Timer</code> as mana, and the "Hallucination" status. The group-selection and transport wireframes will also have a bright blue border.</td></tr>
+<tr><td><code>0x80000000</code></td><td>Is Self Destructing</td><td>Set by certain suicide orders (for example Infested Terran attack, orphan Interceptor death, etc.) but doesn't seem to be actually used to any effect.</td></tr>
+</table>
+<h3 id="detection-status">Detection status</h3>
+<p>Offset 0x0E4, type u8, name <code>detection_status</code>.</p>
+<h3 id="is-healing">Is healing</h3>
+<p>Offset 0x107, type u8, name <code>is_healing</code>.</p>
+<h3 id="removal-timer">Removal timer</h3>
+<p>Offset 0x110, type u16, name <code>removal_timer</code>.</p>
+<h3 id="cycle-counter">Cycle counter</h3>
+<p>Offset 0x122, type u8, name <code>cycle_counter</code>.</p>
+<h2 id="spell-effects">Spell effects</h2>
+<h3 id="defensive-matrix-hit-points">Defensive Matrix hit points</h3>
+<p>Offset 0x112, type u16, name <code>defense_matrix_hp</code>.</p>
+<h3 id="defensive-matrix-timer">Defensive Matrix timer</h3>
+<p>Offset 0x114, type u8, name <code>defense_matrix_timer</code>.</p>
+<h3 id="stim-timer">Stim timer</h3>
+<p>Offset 0x115, type u8, name <code>stim_timer</code>.</p>
+<h3 id="ensnare-timer">Ensnare timer</h3>
+<p>Offset 0x116, type u8, name <code>ensnare_timer</code>.</p>
+<h3 id="lockdown-timer">Lockdown timer</h3>
+<p>Offset 0x117, type u8, name <code>lockdown_timer</code>.</p>
+<h3 id="irradiate-timer">Irradiate timer</h3>
+<p>Offset 0x118, type u8, name <code>irradiate_timer</code>.</p>
+<h3 id="stasis-timer">Stasis timer</h3>
+<p>Offset 0x119, type u8, name <code>stasis_timer</code>.</p>
+<h3 id="plague-timer">Plague timer</h3>
+<p>Offset 0x11A, type u8, name <code>plague_timer</code>.</p>
+<h3 id="storm-timer">Storm timer</h3>
+<p>Offset 0x11B, type u8, name <code>storm_timer</code>.</p>
+<h3 id="irradiated-by-unit">Irradiated by unit</h3>
+<p>Offset 0x11C, type CUnit*, name <code>irradiated_by_unit</code>.</p>
+<h3 id="irradiated-by-player">Irradiated by player</h3>
+<p>Offset 0x120, type u8, name <code>irradiated_by_player</code>.</p>
+<h3 id="parasite-flags">Parasite flags</h3>
+<p>Offset 0x121, type u8, name <code>parasite_flags</code>.</p>
+<h3 id="is-blind">Is blind</h3>
+<p>Offset 0x123, type u8, name <code>is_blind</code>.</p>
+<h3 id="maelstrom-timer">Maelstrom timer</h3>
+<p>Offset 0x124, type u8, name <code>maelstrom_timer</code>.</p>
+<h3 id="acid-spores-count">Acid spores count</h3>
+<p>Offset 0x126, type u8, name <code>acid_spores_count</code>.</p>
+<h3 id="acid-spores-timers">Acid spores timers</h3>
+<p>Offset 0x127, type u8[9], name <code>acid_spores_timers</code>.</p>
+<h2 id="computer-players">Computer players</h2>
+<h3 id="ai-action-flag">AI action flag</h3>
+<p>Offset 0x092, type u8, name <code>ai_action_flag</code>.</p>
+<p>These flags are set on the target of CPU spellcasters, preventing other casters from targeting them. This field is cleared when <code>order_queue_timer</code> resets.</p>
+<p><strong>Flags:</strong></p>
+<table>
+<tr><th>Flag</th><th>Name</th><th>Description</th></tr>
+<tr><td><code>0x01</code></td><td>General</td><td>Prevents being the target of Lockdown, Nuke, EMP, DMatrix, Irradiate, Yamato, Restoration, Optical Flare, Spawn Broodling, Ensnare, Plague, Dark Swarm, DWeb, Feedback, Mind Control, Maelstrom, Psi Storm, Hallucination, Stasis Field, and Recall.</td></tr>
+<tr><td><code>0x02</code></td><td>Unused</td><td></td></tr>
+<tr><td><code>0x04</code></td><td>Parasite</td><td>Prevents being the target of Parasite.</td></tr>
+</table>
+<h3 id="unit-ai">Unit AI</h3>
+<p>Offset 0x134, type UnitAi*, name <code>unit_ai</code>.</p>
+<h3 id="air-strength">Air strength</h3>
+<p>Offset 0x138, type u16, name <code>air_strength</code>.</p>
+<h3 id="ground-strength">Ground strength</h3>
+<p>Offset 0x13A, type u16, name <code>ground_strength</code>.</p>
+<h2 id="union-at-0x0c0-by-unit-kind">Union at 0x0C0 (by unit kind)</h2>
+<p>The fields at 0x0C0 have a different meaning for each kind of unit.</p>
+<h3 id="vulture-spider-mines">Vulture: spider mines</h3>
+<p>Offset 0x0C0, type u8, name <code>spider_mines</code>.</p>
+<h3 id="carrier-reaver-hangar-children-in-and-out">Carrier/Reaver: hangar children (in and out)</h3>
+<p>Offsets 0x0C0 and 0x0C4, type CUnit*, names <code>in_hangar_child</code> and <code>out_hangar_child</code>.</p>
+<p>Pointers to the first hangar units that are inside and outside.</p>
+<h3 id="carrier-reaver-hangar-counts-in-and-out">Carrier/Reaver: hangar counts (in and out)</h3>
+<p>Offsets 0x0C8 and 0x0C9, type u8, names <code>in_hangar_count</code> and <code>out_hangar_count</code>.</p>
+<p>How many hangar units are inside and outside.</p>
+<h3 id="interceptor-parent">Interceptor: parent</h3>
+<p>Offset 0x0C0, type CUnit*, name <code>parent</code>.</p>
+<p>The hangar unit's parent (for example Carrier, Reaver).</p>
+<h3 id="interceptor-hangar-list-previous-and-next">Interceptor: hangar list (previous and next)</h3>
+<p>Offsets 0x0C4 and 0x0C8, type CUnit*, names <code>hangar_link_prev</code> and <code>hangar_link_next</code>.</p>
+<p>This is one of two linked lists populated by the parent unit's hangar complement; either the units that are inside the hangar, or outside of it.</p>
+<h3 id="interceptor-is-outside-hangar">Interceptor: is outside hangar</h3>
+<p>Offset 0x0CC, type bool, name <code>is_outside_hangar</code>.</p>
+<h3 id="building-addon">Building: addon</h3>
+<p>Offset 0x0C0, type CUnit*, name <code>addon</code>.</p>
+<h3 id="building-addon-unit-id">Building: addon unit ID</h3>
+<p>Offset 0x0C4, type u16, name <code>addon_unit_id</code>.</p>
+<h3 id="building-upgrade-research-time">Building: upgrade research time</h3>
+<p>Offset 0x0C6, type u16, name <code>upgrade_research_time</code>.</p>
+<h3 id="building-tech-id">Building: tech ID</h3>
+<p>Offset 0x0C8, type u8, name <code>tech_id</code>.</p>
+<h3 id="building-upgrade-id">Building: upgrade ID</h3>
+<p>Offset 0x0C9, type u8, name <code>upgrade_id</code>.</p>
+<h3 id="building-larva-spawn-timer">Building: larva spawn timer</h3>
+<p>Offset 0x0CA, type u8, name <code>larva_spawn_timer</code>.</p>
+<h3 id="building-landing-timer">Building: landing timer</h3>
+<p>Offset 0x0CB, type u8, name <code>landing_timer</code>.</p>
+<h3 id="building-creep-timer">Building: creep timer</h3>
+<p>Offset 0x0CC, type u8, name <code>creep_timer</code>.</p>
+<h3 id="building-upgrade-level">Building: upgrade level</h3>
+<p>Offset 0x0CD, type u8, name <code>upgrade_level</code>.</p>
+<h3 id="worker-powerup">Worker: powerup</h3>
+<p>Offset 0x0C0, type CUnit*, name <code>powerup</code>.</p>
+<h3 id="worker-target-resource-position">Worker: target resource position</h3>
+<p>Offset 0x0C4, type Point16, name <code>target_resource_pos</code>.</p>
+<h3 id="worker-target-resource-unit">Worker: target resource unit</h3>
+<p>Offset 0x0C8, type CUnit*, name <code>target_resource_unit</code>.</p>
+<h3 id="worker-repair-timer">Worker: repair timer</h3>
+<p>Offset 0x0CC, type u16, name <code>repair_timer</code>.</p>
+<h3 id="worker-is-carrying">Worker: is carrying</h3>
+<p>Offset 0x0CE, type bool, name <code>is_carrying</code>.</p>
+<h3 id="worker-resource-carry-amount">Worker: resource carry amount</h3>
+<p>Offset 0x0CF, type u8, name <code>resource_carry_amount</code>.</p>
+<h2 id="union-at-0x0d0-by-unit-kind">Union at 0x0D0 (by unit kind)</h2>
+<p>The fields at 0x0D0 have a different meaning for each kind of unit. The fields of a worker continue from 0x0C0.</p>
+<h3 id="worker-harvest-target">Worker: harvest target</h3>
+<p>Offset 0x0D0, type CUnit*, name <code>harvest_target</code>.</p>
+<h3 id="worker-harvest-list-previous-and-next">Worker: harvest list (previous and next)</h3>
+<p>Offsets 0x0D4 and 0x0D8, type CUnit*, names <code>harvest_link_prev</code> and <code>harvest_link_next</code>.</p>
+<h3 id="hatchery-larva-spawn-bias">Hatchery: larva spawn bias</h3>
+<p>Offset 0x0D0, type Box16, name <code>larva_spawn_bias</code>.</p>
+<h3 id="nydus-canal-nydus-exit">Nydus Canal: nydus exit</h3>
+<p>Offset 0x0D0, type CUnit*, name <code>nydus_exit</code>.</p>
+<h3 id="pylon-pylon-aura">Pylon: pylon aura</h3>
+<p>Offset 0x0D0, type CSprite*, name <code>pylon_aura</code>.</p>
+<h3 id="ghost-nuke-dot">Ghost: nuke dot</h3>
+<p>Offset 0x0D0, type CThingy*, name <code>nuke_dot</code>.</p>
+<h3 id="nuclear-silo-nuclear-missile">Nuclear Silo: nuclear missile</h3>
+<p>Offset 0x0D0, type CUnit*, name <code>nuclear_missile</code>.</p>
+<h3 id="nuclear-silo-is-ready">Nuclear Silo: is ready</h3>
+<p>Offset 0x0D4, type bool, name <code>is_ready</code>.</p>
+<h3 id="powerup-origin-position">Powerup: origin position</h3>
+<p>Offset 0x0D0, type Point16, name <code>origin_position</code>.</p>
+<h3 id="powerup-carrier-unit">Powerup: carrier unit</h3>
+<p>Offset 0x0D4, type CUnit*, name <code>carrier_unit</code>.</p>
+<h3 id="mineral-field-vespene-geyser-resource-amount">Mineral Field/Vespene Geyser: resource amount</h3>
+<p>Offset 0x0D0, type u16, name <code>resource_amount</code>.</p>
+<h3 id="mineral-field-vespene-geyser-iscript-animation">Mineral Field/Vespene Geyser: iscript animation</h3>
+<p>Offset 0x0D2, type u8, name <code>iscript_animation</code>.</p>
+<h3 id="mineral-field-vespene-geyser-is-mining">Mineral Field/Vespene Geyser: is mining</h3>
+<p>Offset 0x0D3, type bool, name <code>is_mining</code>.</p>
+<h3 id="mineral-field-vespene-geyser-next-gatherer">Mineral Field/Vespene Geyser: next gatherer</h3>
+<p>Offset 0x0D4, type CUnit*, name <code>next_gatherer</code>.</p>
+<h3 id="mineral-field-vespene-geyser-resource-group">Mineral Field/Vespene Geyser: resource group</h3>
+<p>Offset 0x0D8, type u8, name <code>resource_group</code>.</p>
+<h3 id="mineral-field-vespene-geyser-belongs-to-ai">Mineral Field/Vespene Geyser: belongs to AI</h3>
+<p>Offset 0x0D9, type bool, name <code>belongs_to_ai</code>.</p>
+<h2 id="union-at-0x0f8-rally-point-or-power">Union at 0x0F8: rally point or power</h2>
+<p>The fields at 0x0F8 have a different meaning for each kind of unit.</p>
+<h3 id="rally-position">Rally: position</h3>
+<p>Offset 0x0F8, type Point16, name <code>position</code>.</p>
+<h3 id="rally-target">Rally: target</h3>
+<p>Offset 0x0FC, type CUnit*, name <code>target</code>.</p>
+<h3 id="pylon-pylon-list-previous-and-next">Pylon: pylon list (previous and next)</h3>
+<p>Offsets 0x0F8 and 0x0FC, type CUnit*, names <code>pylon_link_prev</code> and <code>pylon_link_next</code>.</p>
+<p>The linked list of units that provide power (i.e. Pylons) and show the psi field sprite. Units are added to this list via Init Psi Provider (main order ID 164).</p>
+<h2 id="unused-bytes">Unused bytes</h2>
+<p>The game does not use these bytes.</p>
+<table>
+<tr><th>Offset</th><th>Type</th><th>Note</th></tr>
+<tr><td><code>0x026</code></td><td><code>u8</code></td><td></td></tr>
+<tr><td><code>0x052</code></td><td><code>u16</code></td><td></td></tr>
+<tr><td><code>0x066</code></td><td><code>u16</code></td><td></td></tr>
+<tr><td><code>0x086</code></td><td><code>u8</code></td><td></td></tr>
+<tr><td><code>0x08C</code></td><td><code>u16</code></td><td></td></tr>
+<tr><td><code>0x106</code></td><td><code>u8</code></td><td></td></tr>
+<tr><td><code>0x125</code></td><td><code>u8</code></td><td></td></tr>
+<tr><td><code>0x132</code></td><td><code>u16</code></td><td></td></tr>
+</table>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The fields, their offsets and types, the addresses of the tables and lists, and the field descriptions (with small changes to the grammar): the StarCraft Linked Lists page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>), game version 1.16.1.</li>
+<li>The groups of the fields, the headings and the introduction: StarDraft.</li>
+</ul>

@@ -37,6 +37,19 @@ in the game, how the game keeps its value (the raw value), and the value in a un
 - [Sounds (sfxdata.dat)](sfxdata-dat.md): the file, priority, flags and volume of each sound.
 - [Portraits (portdata.dat)](portdata-dat.md): the animation files of each portrait and how the game selects them.
 
+## Game memory
+
+While the game runs, it keeps its units, bullets, sprites, images and queued orders in tables in memory. Each page
+tells the place, the type and the meaning of each field of an entry (game version 1.16.1).
+
+- [Units in memory (CUnit)](cunit.md): hit points, orders, movement, status flags and the fields of each unit kind.
+- [Bullets in memory (CBullet)](cbullet.md): the weapon, the owner, the target and the movement of a missile.
+- [Flingies in memory (CFlingy)](cflingy.md): the movement fields that bullets and units start with.
+- [Thingies in memory (CThingy)](cthingy.md): sprites with no movement, for example doodads and fog sprites.
+- [Sprites in memory (CSprite)](csprite.md): the position, the flags and the images of a sprite.
+- [Images in memory (CImage)](cimage.md): the graphic, the animation script and the drawing of an image.
+- [Queued orders in memory (COrder)](corder.md): the orders that wait in a unit's order queue.
+
 ## Feedback
 
 Each page has "Send feedback about this page". Tell us when a page is not correct or not clear.

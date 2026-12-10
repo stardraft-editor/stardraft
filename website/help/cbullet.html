@@ -1,0 +1,120 @@
+<h1 id="bullets-in-memory-cbullet">Bullets in memory (CBullet)</h1>
+<p>A bullet (CBullet) is a weapon's missile or effect. It starts with the fields of a flingy (<a href="cflingy.html">CFlingy</a>), and then it has its owner, its weapon and its target.</p>
+<p>Each CBullet has 112 bytes (0x70). The table is at <code>0x64B2E8</code> and has 100 entries. The addresses are for game version 1.16.1: other versions can have other addresses. The game keeps the entries in linked lists (each entry has the address of the previous and the next entry in its list). The table and the lists:</p>
+<table>
+<tr><th>Address</th><th>Name in the source</th></tr>
+<tr><td><code>0x64B2E8</code></td><td>Bullet Table [100]</td></tr>
+<tr><td><code>0x64EED8</code></td><td>First Free Bullet</td></tr>
+<tr><td><code>0x64EEDC</code></td><td>Last Free Bullet</td></tr>
+<tr><td><code>0x64DEC4</code></td><td>First Active Bullet</td></tr>
+<tr><td><code>0x64DEAC</code></td><td>Last Active Bullet</td></tr>
+<tr><td><code>0x64DEBC</code></td><td>Bullet Count</td></tr>
+</table>
+<p>The descriptions are from the StarCraft Linked Lists page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>. The source does not have a description for each field yet.</p>
+<p>The types of the fields:</p>
+<ul>
+<li><code>u8</code>: an unsigned integer of 1 byte.</li>
+<li><code>u16</code>: an unsigned integer of 2 bytes.</li>
+<li><code>u32</code>: an unsigned integer of 4 bytes.</li>
+<li><code>Point16</code>: x and y, 2 bytes each.</li>
+<li><code>Point32</code>: x and y, 4 bytes each.</li>
+<li>A type with <code>*</code> (for example <code>CUnit*</code>): the address of an entry of that kind, 4 bytes. 0 is no entry.</li>
+<li><code>[n]</code> after a type: n values of that type, one after the other.</li>
+</ul>
+<h2 id="links-and-sprite">Links and sprite</h2>
+<h3 id="previous-and-next">Previous and next</h3>
+<p>Offsets 0x000 and 0x004, type CBullet*, names <code>previous</code> and <code>next</code>.</p>
+<h3 id="sprite">Sprite</h3>
+<p>Offset 0x00C, type CSprite*, name <code>sprite</code>.</p>
+<h2 id="movement-flingy-part">Movement (flingy part)</h2>
+<h3 id="move-target">Move target</h3>
+<p>Offset 0x010, type Point16, name <code>move_target</code>.</p>
+<h3 id="move-target-unit">Move target unit</h3>
+<p>Offset 0x014, type CUnit*, name <code>move_target_unit</code>.</p>
+<p>Unused for bullets.</p>
+<h3 id="next-waypoint">Next waypoint</h3>
+<p>Offset 0x018, type Point16, name <code>next_waypoint</code>.</p>
+<h3 id="next-target-waypoint">Next target waypoint</h3>
+<p>Offset 0x01C, type Point16, name <code>next_target_waypoint</code>.</p>
+<h3 id="movement-flags">Movement flags</h3>
+<p>Offset 0x020, type u8, name <code>movement_flags</code>.</p>
+<h3 id="current-direction-1">Current direction 1</h3>
+<p>Offset 0x021, type u8, name <code>current_direction_1</code>.</p>
+<h3 id="turn-rate">Turn rate</h3>
+<p>Offset 0x022, type u8, name <code>turn_rate</code>.</p>
+<p>Initialized with the Turn Rate value from the corresponding <a href="flingy-dat.html#turn-radius">Flingy.dat</a> entry.</p>
+<h3 id="velocity-direction-1">Velocity direction 1</h3>
+<p>Offset 0x023, type u8, name <code>velocity_direction_1</code>.</p>
+<h3 id="flingy-id">Flingy ID</h3>
+<p>Offset 0x024, type u16, name <code>flingy_id</code>.</p>
+<p><a href="flingy-dat.html">Flingy.dat</a> index.</p>
+<h3 id="movement-type">Movement type</h3>
+<p>Offset 0x027, type u8, name <code>movement_type</code>.</p>
+<p>Initialized with the Movement Type value from the corresponding <a href="flingy-dat.html#movement-control">Flingy.dat</a> entry.</p>
+<h3 id="current-position">Current position</h3>
+<p>Offset 0x028, type Point16, name <code>current_position</code>.</p>
+<h3 id="halt-position">Halt position</h3>
+<p>Offset 0x02A, type Point32, name <code>halt_position</code>.</p>
+<h3 id="top-speed">Top speed</h3>
+<p>Offset 0x034, type u32, name <code>top_speed</code>.</p>
+<p>Initialized with the Top Speed value from the corresponding <a href="flingy-dat.html#speed">Flingy.dat</a> entry.</p>
+<h3 id="current-speed-1">Current speed 1</h3>
+<p>Offset 0x038, type u32, name <code>current_speed_1</code>.</p>
+<h3 id="current-speed-2">Current speed 2</h3>
+<p>Offset 0x03C, type u32, name <code>current_speed_2</code>.</p>
+<h3 id="move-speed">Move speed</h3>
+<p>Offset 0x040, type Point32, name <code>move_speed</code>.</p>
+<h3 id="acceleration">Acceleration</h3>
+<p>Offset 0x048, type u16, name <code>acceleration</code>.</p>
+<p>Initialized with the Acceleration value from the corresponding <a href="flingy-dat.html#acceleration">Flingy.dat</a> entry.</p>
+<h3 id="current-direction-2">Current direction 2</h3>
+<p>Offset 0x04A, type u8, name <code>current_direction_2</code>.</p>
+<h3 id="velocity-direction-2">Velocity direction 2</h3>
+<p>Offset 0x04B, type u8, name <code>velocity_direction_2</code>.</p>
+<h2 id="owner-behavior-and-target">Owner, behavior and target</h2>
+<h3 id="player-id">Player ID</h3>
+<p>Offset 0x04C, type u8, name <code>player_id</code>.</p>
+<h3 id="behavior-type">Behavior type</h3>
+<p>Offset 0x04D, type u8, name <code>behavior_type</code>.</p>
+<h3 id="main-order-signal">Main order signal</h3>
+<p>Offset 0x04F, type u8, name <code>main_order_signal</code>.</p>
+<h3 id="order-target">Order target</h3>
+<p>Offset 0x058, type Point16, name <code>order_target</code>.</p>
+<h3 id="order-target-unit">Order target unit</h3>
+<p>Offset 0x05C, type CUnit*, name <code>order_target_unit</code>.</p>
+<h3 id="weapon-id">Weapon ID</h3>
+<p>Offset 0x060, type u8, name <code>weapon_id</code>.</p>
+<p><a href="weapons-dat.html">Weapons.dat</a> index.</p>
+<h3 id="removal-timer">Removal timer</h3>
+<p>Offset 0x061, type u8, name <code>removal_timer</code>.</p>
+<h3 id="hit-flags">Hit flags</h3>
+<p>Offset 0x062, type u8, name <code>hit_flags</code>.</p>
+<table>
+<tr><th>Flag</th><th>Name</th></tr>
+<tr><td><code>0x01</code></td><td>Miss Target</td></tr>
+<tr><td><code>0x02</code></td><td>No Damage</td></tr>
+</table>
+<h3 id="remaining-bounces">Remaining bounces</h3>
+<p>Offset 0x063, type u8, name <code>remaining_bounces</code>.</p>
+<h3 id="source-unit">Source unit</h3>
+<p>Offset 0x064, type CUnit*, name <code>source_unit</code>.</p>
+<h3 id="next-bounce-unit">Next bounce unit</h3>
+<p>Offset 0x068, type CUnit*, name <code>next_bounce_unit</code>.</p>
+<h3 id="cyclic-missile-index">Cyclic missile index</h3>
+<p>Offset 0x06C, type u32, name <code>cyclic_missile_index</code>.</p>
+<h2 id="unused-bytes">Unused bytes</h2>
+<p>The game does not use these bytes.</p>
+<table>
+<tr><th>Offset</th><th>Type</th><th>Note</th></tr>
+<tr><td><code>0x008</code></td><td><code>u32</code></td><td></td></tr>
+<tr><td><code>0x026</code></td><td><code>u8</code></td><td></td></tr>
+<tr><td><code>0x04E</code></td><td><code>u8</code></td><td>Always set to 0.</td></tr>
+<tr><td><code>0x050</code></td><td><code>u16</code></td><td>Always set to unit ID 228.</td></tr>
+<tr><td><code>0x052</code></td><td><code>u16</code></td><td></td></tr>
+<tr><td><code>0x054</code></td><td><code>u8[4]</code></td><td></td></tr>
+</table>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The fields, their offsets and types, the addresses of the tables and lists, and the field descriptions (with small changes to the grammar): the StarCraft Linked Lists page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_clink">https://www.darkenedfantasies.com/resources/?i=sc_clink</a>), game version 1.16.1.</li>
+<li>The groups of the fields, the headings and the introduction: StarDraft.</li>
+</ul>
