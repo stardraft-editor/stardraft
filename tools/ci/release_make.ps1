@@ -36,7 +36,7 @@ if ($alpha) {
   $short = $env:GITHUB_SHA.Substring(0, 7)
   $title = "StarDraft 2 - $tag (build $short)"
   $prev = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=50" --jq "[.[] | select(.draft | not) | select(.tag_name != `"$tag`") | select((.tag_name | test(`"-alpha[.]`")) or (.prerelease | not))][0].tag_name"
-  $lines = @("A daily alpha build: the newest changes on master, not yet in a release. It can have more errors than a release.", "")
+  $lines = @("An alpha build: the newest changes on master, not yet in a release. It can have more errors than a release.", "")
   if ($prev) {
     $msgs = @(gh api "repos/$env:GITHUB_REPOSITORY/compare/$prev...$env:GITHUB_SHA" --jq '.commits | reverse | .[].commit.message | split("\n")[0]')
     $lines += "Changes since ${prev}:"

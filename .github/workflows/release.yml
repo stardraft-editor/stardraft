@@ -10,7 +10,7 @@
 #     variables > Actions > Variables; not set: off).
 #   v<version>-preview.<n> (from port/kit): a pre-release for early testers with the files of all three systems, never
 #     Latest, its text tools/preview_notes.md, no Discord post.
-#   v<version>-alpha.<yyyymmdd> (each day: .github/workflows/alpha.yml makes the tag and starts this workflow on it, by
+#   v<version>-alpha.<yyyymmddhhmm> (every 3 hours: .github/workflows/alpha.yml makes the tag and starts this workflow on it, by
 #     hand, as a tag that GITHUB_TOKEN pushes starts no workflow): a pre-release "StarDraft 2 - <tag> (build <commit>)"
 #     with the files of all three systems, never Latest, its text the commits since the last alpha, no Discord post.
 #     Program options > Updates > Daily alpha builds offers it (core/releases.inc newest).
