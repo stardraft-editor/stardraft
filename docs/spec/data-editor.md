@@ -111,7 +111,8 @@ at its start.
   same .dat.
 - DAT-38: The row under the mouse shows a help icon at the label's end. A click on it, and F1, open the field's help
   page (`website/help/<dat>-dat.html`, anchor from the field's name). F1 uses the field under the mouse, else the field
-  clicked last.
+  clicked last. The right-click menu of a field in the form, and of a column's heading or cell in the Table view,
+  has "Help for <field>" when the field has a help page; it opens that page at the field.
 - DAT-39: A unit, weapon, upgrade, tech and order entry shows Rename and a link to its name string. Rename opens the
   game text pop-out for that stat_txt.tbl string. A unit's name string is its number plus 1. The others take the string
   from their Label field.

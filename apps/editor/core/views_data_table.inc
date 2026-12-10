@@ -1300,8 +1300,16 @@ inline void DataTableView::contextMenu(const Hit& hit, draw::Point pt) {
         def.id = 10, def.label = L"D&efault order", def.checked = sortKey_.empty();
         m.push_back(asc), m.push_back(desc), m.push_back(def);
     }
+    // The column's field: its help page (also from a cell).
+    std::string helpTopic;
+    if (hit.col >= 0 && hit.col < int(cols_.size()))
+        if (const DatField* f = dataSchemaField(t->schema(), cols_[size_t(hit.col)].field)) {
+            helpTopic = dataFieldHelpTopic(t->schema().name, f->name);
+            if (!helpTopic.empty()) separator(), item(18, L"He&lp for " + datLabel(f->name, false));
+        }
     const int openRow = hit.row, sortCol = hit.col;
-    host_.menu(pt, m, [this, hide, openRow, sortCol, pt](int pick) {
+    host_.menu(pt, m, [this, hide, openRow, sortCol, pt, helpTopic](int pick) {
+        if (pick == 18) return shellShowHelp(helpTopic);
         if (pick == 1) resetSelected();
         else if (pick == 2) copy(CopyAs::Values);
         else if (pick == 14) copy(CopyAs::Headers);

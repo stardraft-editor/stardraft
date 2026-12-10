@@ -285,7 +285,14 @@ void dataEntryMenuPick(int u, int pick) {
     else if ((pick == 6 || pick == 7) && dataPinMoveSave(dataState().datTab, u, pick == 6 ? -1 : 1, dataState().shown)) dataRebuildList();
 }
 
-// A field's menu (the right button over a field of the form): copy, paste and reset its value.
+void shellShowHelp(const std::string& topic);  // (the host: the help window at a topic)
+// The help page of a .dat's field ("units-dat#hit-points"; empty: the field has no help).
+std::string dataFieldHelpTopic(const std::string& dat, const std::string& field) {
+    const stardraft::HelpTopic t = stardraft::helpFieldTopic(dat, field);
+    return t.anchor.empty() ? std::string() : t.page + "#" + t.anchor;
+}
+
+// A field's menu (the right button over a field of the form): copy, paste and reset its value, and the field's help.
 MenuModel dataFieldMenuModel(const DatField& f) {
     MenuModel m;
     const DatTable* t = curTable();
@@ -303,12 +310,19 @@ MenuModel dataFieldMenuModel(const DatField& f) {
     sep.kind = MenuItem::Kind::Separator;
     m.push_back(std::move(sep));
     item(3, L"&Reset to the game's value", f.covers(u) && t->changed(f, u));
+    if (!dataFieldHelpTopic(t->schema().name, f.name).empty()) {
+        MenuItem sep2;
+        sep2.kind = MenuItem::Kind::Separator;
+        m.push_back(std::move(sep2));
+        item(4, L"&Help for " + datLabel(f.name, false), true);
+    }
     return m;
 }
 void dataFieldMenuPick(const DatField& f, int pick) {
     DatTable* t = curTable();
     if (!t) return;
     const int u = dataState().entry;
+    if (pick == 4) return shellShowHelp(dataFieldHelpTopic(t->schema().name, f.name));
     if (pick == 1) {
         gDatClip.field = f.index, gDatClip.fieldDat = t->schema().name, gDatClip.fieldValue = t->value(f, u);
         setMessage(L"Copied " + datLabel(f.name, false) + L": " + fieldValueText(f, gDatClip.fieldValue));
