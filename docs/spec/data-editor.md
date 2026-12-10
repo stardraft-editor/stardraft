@@ -110,7 +110,7 @@ at its start.
 - DAT-37: Right-click on a field opens Copy, Paste and Reset to the game's value. Paste works for the same field of the
   same .dat.
 - DAT-38: The row under the mouse shows a help icon at the label's end. A click on it, and F1, open the field's help
-  page (`docs/help/<dat>-dat.md`, anchor from the field's name). F1 uses the field under the mouse, else the field
+  page (`website/help/<dat>-dat.html`, anchor from the field's name). F1 uses the field under the mouse, else the field
   clicked last.
 - DAT-39: A unit, weapon, upgrade, tech and order entry shows Rename and a link to its name string. Rename opens the
   game text pop-out for that stat_txt.tbl string. A unit's name string is its number plus 1. The others take the string
@@ -294,8 +294,8 @@ at its start.
 
 ### Help pages and text
 
-- DAT-105: Each .dat has a help page `docs/help/<dat>-dat.md`. The descriptions use the wording of the Darkened Fantasies
-  DAT page (credited), not ASD-STE100. `docs/help/values-and-units.md` explains the units.
+- DAT-105: Each .dat has a help page `website/help/<dat>-dat.html`. The descriptions use the wording of the Darkened Fantasies
+  DAT page (credited), not ASD-STE100. `website/help/values-and-units.html` explains the units.
 - DAT-106: Every field of the ten .dat files has its place on its page (`helpFieldTopic`). A field with a typo in the
   schema ("Resarch Time") finds its heading under the right spelling.
 - DAT-107: The game's text has two palettes. The in-game palette (messages, unit names, Strings) has the players' colors.
@@ -363,7 +363,7 @@ at its start.
   `views_data_button_pop.inc`, `views_data_display.inc`, `views_data_players.inc`, `views_data_pictures.inc`,
   `views_data_diagrams.inc`, `game_text_model.inc`, `views_game_text.inc`.
 - SDL program: `apps/editor/sdl_data.inc`, `sdl_data_extras.inc`.
-- Help: `docs/help/*-dat.md`, `docs/help/values-and-units.md`, `src/help.cpp` (`helpFieldTopic`).
+- Help: `website/help/*-dat.html`, `website/help/values-and-units.html`, `src/help.cpp` (`helpFieldTopic`).
 
 Other files of this area:
 

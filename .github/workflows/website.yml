@@ -1,7 +1,7 @@
-# The website, https://stardraft.app: a push to master that changes the site (website/), the roadmap, the help pages
-# (docs/help) or their build makes the site with website/build.py (the home page from docs/project/ROADMAP.md, the
-# privacy page, assets/) and the help pages with tools/help_build.py (the same pages that the program has:
-# Help > Documentation) under /help/, and publishes them on this repository's GitHub Pages. The build stops on a
+# The website, https://stardraft.app: a push to master that changes the site (website/, with the help pages in
+# website/help; old Markdown help pages in docs/help until they are HTML), the roadmap or the help build makes the site
+# with website/build.py (the home page from docs/project/ROADMAP.md, the privacy page, assets/) and the help pages with
+# tools/help_build.py (the same pages that the program has: Help > Documentation) under /help/, and publishes them on this repository's GitHub Pages. The build stops on a
 # broken link between the help pages. The repository's Pages setting: Source "GitHub Actions", custom domain
 # stardraft.app (the CNAME file in the site).
 name: Website

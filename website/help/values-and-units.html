@@ -1,0 +1,39 @@
+<h1 id="values-and-units">Values and units</h1>
+<p>The game keeps each value of its data as a whole number: the raw value. Many raw values count small units, for example frames or 1/256 pixels. The Data form shows the raw value in its box. When the raw value has a unit that is difficult to read, the form shows the converted value after the box (for example "= 15 s (fastest)").</p>
+<h2 id="frames">Frames and time</h2>
+<p>The game calculates in frames. At the game speed Fastest, the game runs approximately 24 frames each second (one frame is 42 ms). The online game always uses Fastest.</p>
+<ul>
+<li>Raw value: frames.</li>
+<li>Converted value: seconds at Fastest (raw / 24).</li>
+<li>Example: a build time of 360 frames is 15 seconds at Fastest.</li>
+</ul>
+<h2 id="pixels">Pixels and tiles</h2>
+<p>A tile of the map is 32 by 32 pixels.</p>
+<ul>
+<li>Weapon ranges are in pixels. The form shows them in tiles too (raw / 32). Example: a range of 128 pixels is 4 tiles.</li>
+<li>Sight ranges and target acquisition ranges are in tiles. The form shows them in pixels too (raw x 32).</li>
+</ul>
+<h2 id="select-on-map">Select on the map</h2>
+<p>A trigger's location, one unit, or point (x and y in pixels) can come from the map. In the value's list or pop-out, click "Select on the map...". The map shows. Click the location, the unit or the point. Esc or Cancel keeps the value. Alt+click on a location gives the middle of the location for a point.</p>
+<ul>
+<li>Right-click the map, then Copy position: the point as "x, y". Paste it into the x or y of a point to set both.</li>
+<li>Right-click a location, then Copy edges: "left, top, right, bottom".</li>
+<li>Right-click a location (or a unit, in a project), then Find in triggers: the triggers that use it.</li>
+</ul>
+<h2 id="fractions">1/256 parts</h2>
+<p>Some values have more precision than a whole number. The game keeps them in 1/256 parts.</p>
+<ul>
+<li>Hit points: raw in 1/256 hit points. A Marine has 40 hit points: the raw value is 10240.</li>
+<li>Speed: raw in 1/256 pixels per frame. A raw speed of 1024 is 4 pixels each frame, or 96 pixels each second at Fastest.</li>
+<li>Acceleration: raw in 1/256 pixels per frame, each frame.</li>
+<li>Halt distance: raw in 1/256 pixels.</li>
+</ul>
+<h2 id="angles">Directions and angles</h2>
+<p>The game divides a full turn into 256 parts. The values that are angles (attack angle, launch spin, turn speed) count these parts. The form shows them in degrees (raw x 360 / 256). Units face one of 32 directions (0 is up; the numbers go clockwise).</p>
+<h2 id="supply">Supply</h2>
+<p>The game counts supply in halves. A unit that takes 1 supply (a Marine) has the raw value 2. The form shows the supply (raw / 2).</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The units of the values: the EUD Book (<a href="https://armoha.github.io/eud-book/">https://armoha.github.io/eud-book/</a>), the community's book about the game's memory and data, and EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
+<li>The StarDraft 2 developers wrote this page in their own words.</li>
+</ul>

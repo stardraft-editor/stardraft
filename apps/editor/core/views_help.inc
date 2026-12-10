@@ -1,4 +1,4 @@
-// The help window (portable, core.inc): the help pages (docs/help/*.md, built into the program: stardraft/help.h) in
+// The help window (portable, core.inc): the help pages (website/help/*.html, built into the program: stardraft/help.h) in
 // the HTML view (html_view.h). Help > Documentation opens it at the index; F1 opens it at the page of what has the focus
 // (a Data field: its place on its .dat's page). The host (sdl_help.inc) opens the window and runs the links that go
 // outside and Send feedback about this page.

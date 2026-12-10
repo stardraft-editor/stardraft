@@ -203,17 +203,41 @@ Run the tests that a change needs; the whole set when the owner asks for it.
 
 ### Help pages
 
-The help pages are Markdown files in `docs/help/`, one page per topic; `index.md` links to each page, in the order of
-the help window's list. `python -I tools/help_build.py` checks them (each link goes to a page and a heading that are
-there, each page other than the index has "Sources and credits", and each field of the eight .dat files has a heading
-on its page, `<dat>-dat.md`, with the id that F1 opens). The build runs it to put the pages into the program
-(`generated/help_pages.cpp`: Help > Documentation and F1 work offline), so a broken link stops the build; GitHub runs
-it before the build too, and `.github/workflows/website.yml` publishes the same pages (`--site`) with the website under
-`/help/` (https://stardraft.app/help/) after a push to master. Write the pages in the program's own words (ASD-STE100, as the UI texts) and name the
-sources at the end of each page. A heading's id is its text in lower case with a "-" for each run of other
-characters ("Rank/sublabel": `rank-sublabel`); `{#id}` at the end of a heading gives it another id. A .dat field
-whose raw value is in a unit that is difficult to read gets its converted value in `src/dat_units.cpp` (the Data form
-shows it after the value), and its page says the same.
+The help pages are HTML files in `website/help/`, one page per topic (`website/` is what https://stardraft.app serves;
+the help is at https://stardraft.app/help/). `index.html` links to each page, in the order of the help window's list.
+
+- **The format.** A page is only the body of an HTML page (no `<html>`, `<head>` or `<body>`). It starts with its title,
+  `<h1 id="...">`. Each `<h1>`, `<h2>` and `<h3>` has an `id`: the heading's text in lower case with a "-" for each run
+  of other characters ("Rank/sublabel": `id="rank-sublabel"`). Links between pages are `page.html#id` (`#id` on the
+  same page). The help window shows `<p>`, `<ul>`/`<ol>` with `<li>`, `<table>` with `<tr>`, `<th>` and `<td>`,
+  `<pre><code>`, `<blockquote>`, `<hr>`, and in a line `<code>`, `<strong>`, `<em>` and `<a>`; escape `<`, `>` and `&`
+  in text (`&lt;`, `&gt;`, `&amp;`).
+- **The rules.** Each page other than the index has a heading "Sources and credits" (`id="sources-and-credits"`) at
+  the end, with the sources of the page. Each field of the .dat files has a heading on its page,
+  `<dat>-dat.html`, with the id that F1 opens (the field's name as an id, for example `id="hit-points"`). Write the
+  pages in the program's own words (ASD-STE100, as the UI texts).
+- **Check:** `python -I tools/help_build.py --check`. It stops on a link to a page or a place that is not there, a
+  page that the index does not link to, a page without "Sources and credits" and a .dat field without its heading.
+  The build runs it to put the pages into the program (`generated/help_pages.cpp`: Help > Documentation and F1 work
+  offline), so a broken link stops the build; GitHub runs it before the build too.
+- **Preview:** `python -I tools/help_build.py --site <new temp folder>`, then open `<folder>/index.html` (the web pages,
+  with the list of pages and the search). The whole site: `python -I website/build.py --out <dir>` and then
+  `python -I tools/help_build.py --site <dir>/help`.
+- **Publish:** `.github/workflows/website.yml` publishes the site and the help after a push to master.
+- **Old Markdown pages.** The pages were Markdown (`docs/help/<page>.md`) before. If you have changes to an old
+  `.md` page (not committed, or not pushed), make it HTML with one command:
+  `python -I tools/help_build.py --convert docs/help/<page>.md` (more than one file is OK). It writes
+  `website/help/<page>.html` (the same HTML that the build made from it) and removes the `.md`. After a pull:
+  - a leftover `docs/help/<page>.md` (yours, not in git): run the command;
+  - a modify/delete conflict on `docs/help/<page>.md` (you changed a page that is now HTML; also after
+    `git pull --rebase` of commits that are not pushed): your file stays in the working folder. Run the command, then
+    `git add website/help/<page>.html`, `git rm docs/help/<page>.md` and continue the merge or rebase.
+  The command replaces the page's `.html` with your page: check with `git diff website/help/<page>.html` that changes
+  of others to the page stay. Until it is converted, a leftover `.md` page still builds (with a note from `--check`); a page that is both `.md`
+  and `.html` stops the check (run the command, or remove the `.md`).
+
+A .dat field whose raw value is in a unit that is difficult to read gets its converted value in `src/dat_units.cpp`
+(the Data form shows it after the value), and its page says the same.
 
 ### UI text
 
@@ -260,7 +284,7 @@ the tables by hand.
 | `src/data/dat_extras.inc` | EUD Editor 3's memory dumps |
 | `src/data/eud_names.inc` | eudplib's name tables (in euddraft) |
 | `apps/editor/res/` (icons, UI icon atlases, `ui_icons.h`) | the icon tool (`python tools/import_icons.py`) |
-| `generated/help_pages.cpp` (in the build folder, not in the repository) | `docs/help/*.md`, by `tools/help_build.py` at build time |
+| `generated/help_pages.cpp` (in the build folder, not in the repository) | `website/help/*.html`, by `tools/help_build.py` at build time |
 | `shaders/gen/` (SPIR-V and MSL) | `shaders/*.hlsl`, by `python -I tools/gen_shaders.py --shadercross <program>` (its text says which SDL_shadercross). After a change to a shader, run it and commit the result: GitHub checks that `shaders/gen/sources.txt` matches the shaders. |
 
 EUD Editor 2 and 3 are MIT licensed (LeeJungHun); `NOTICE.md` has the credits.
@@ -468,5 +492,5 @@ updates finds the release. Each release keeps its own download count: `gh api re
   it in a new version.
 
 The website (https://stardraft.app, made in `website/`: see `website/README.md`) needs no release step: its download
-button gets the newest release. A change to `docs/project/ROADMAP.md`, `website/` or `docs/help/` builds it again
+button gets the newest release. A change to `docs/project/ROADMAP.md` or `website/` (help pages included) builds it again
 (`.github/workflows/website.yml`).

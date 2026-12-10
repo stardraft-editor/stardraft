@@ -929,8 +929,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for name, text in {"index.html": build(items, intros), "privacy.html": build_privacy()}.items():
         (out / name).write_text(text, encoding="utf-8", newline="\n")
-    for d in sorted(ROOT.iterdir()):  # assets/ and any other folder (not the Python cache)
-        if d.is_dir() and d.name != "__pycache__":
+    for d in sorted(ROOT.iterdir()):  # assets/ and any other folder (not the Python cache or the help sources)
+        if d.is_dir() and d.name not in ("__pycache__", "help"):  # (help/: tools/help_build.py --site <dir>/help)
             shutil.copytree(d, out / d.name, dirs_exist_ok=True)
 
 

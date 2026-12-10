@@ -1,0 +1,209 @@
+<h1 id="weapons-weapons-dat">Weapons (weapons.dat)</h1>
+<p>weapons.dat has one entry for each weapon (130 entries). A unit uses a weapon through its ground weapon and air weapon fields in <a href="units-dat.html#ground-weapon">units.dat</a>; spells and some orders use weapons too. For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<h2 id="damage">Damage</h2>
+<h3 id="damage-amount">Damage amount</h3>
+<p>Base damage of the weapon.</p>
+<ul>
+<li>Raw value: damage points.</li>
+<li>The damage of one hit at an upgrade level: damage amount + (damage bonus x upgrade level).</li>
+</ul>
+<h3 id="damage-bonus">Damage bonus</h3>
+<p>Bonus amount of damage per upgrade level.</p>
+<ul>
+<li>Raw value: damage points.</li>
+</ul>
+<h3 id="damage-upgrade">Damage upgrade</h3>
+<p><a href="upgrades-dat.html">Upgrades.dat</a> index that will increase the weapon's damage.</p>
+<ul>
+<li>Raw value: an <a href="upgrades-dat.html">upgrades.dat</a> entry.</li>
+</ul>
+<h3 id="damage-factor">Damage factor</h3>
+<p>If set to 2, the weapon will attack twice per use. Any other value only multiplies the displayed damage stat.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h3 id="weapon-type">Weapon type</h3>
+<p>The damage type of the weapon.</p>
+<ul>
+<li>Raw value: a choice: independent, explosive, concussive, normal or ignore armor.</li>
+</ul>
+<ul>
+<li>0 None (the form calls it Independent): deals 0% damage to all sizes. All other damage types also deal 0% to None unit size.</li>
+<li>1 Explosive: deals 50% to Small, 75% to Medium, and 100% to Large.</li>
+<li>2 Concussive: deals 100% to Small, 50% to Medium, and 25% to Large.</li>
+<li>3 Normal: deals 100% to Small, Medium, and Large.</li>
+<li>4 Ignore Armor: same as Normal but damage is not reduced by armor (including shields upgrades).</li>
+<li>Other values are undefined and will result in out-of-bounds array access.</li>
+</ul>
+<h3 id="explosion-type">Explosion type</h3>
+<p>Defines how the weapon affects the target on hit.</p>
+<ul>
+<li>Raw value: a choice (the form names each one).</li>
+</ul>
+<table>
+<tr><th>Value</th><th>Name</th><th>What it does</th></tr>
+<tr><td>0</td><td>None</td><td>No effect on target. Used for the weapon uses from SCVs and Probes while mining.</td></tr>
+<tr><td>1</td><td>Normal Hit</td><td>Deals full damage to the target, or none if the bullet misses.</td></tr>
+<tr><td>2</td><td>Splash (Radial)</td><td>Deals splash damage to all vulnerable units around the point of impact, as defined by the weapon's splash radii.</td></tr>
+<tr><td>3</td><td>Splash (Enemy)</td><td>Same as above, but doesn't damage the player's own units.</td></tr>
+<tr><td>4</td><td>Lockdown</td><td>Freezes the unit for 1044 +/- 4 ticks (~43.848s on fastest).</td></tr>
+<tr><td>5</td><td>Nuclear Missile</td><td>Same as Splash (Radial), but deals damage equal to a third of the unit's Hit Points (plus Shield Points if Has Shields is set), down to a minimum of 500.</td></tr>
+<tr><td>6</td><td>Parasite</td><td>Marks the unit with parasite.</td></tr>
+<tr><td>7</td><td>Broodlings</td><td>Instantly kills the target and creates two Broodlings at its position, with a Removal Timer of 1800.</td></tr>
+<tr><td>8</td><td>EMP Shockwave</td><td>Sets shields and energy to 0 for all vulnerable units around the point of impact, within a rectangular area defined by the weapon's Inner Splash radius.</td></tr>
+<tr><td>9</td><td>Irradiate</td><td>Irradiates the target for a duration equal to 8 times the cooldown of irradiate +/- 4 ticks, and deals damage equal to irradiate's weapon damage divided by the cooldown of irradiate every 8th tick.</td></tr>
+<tr><td>10</td><td>Ensnare</td><td>Slows down all vulnerable non-burrowed units within a 128x128 pixels rectangle around the point of impact, for a duration of 71 +/- 4 ticks (~23.856s on fastest).</td></tr>
+<tr><td>11</td><td>Plague</td><td>Plagues all vulnerable non-burrowed units within a 128x128 pixels rectangle around the point of impact, for a duration of 71 +/- 4 ticks (~23.856s on fastest), and deals damage equal to plague's weapon damage times 256 divided by 71, every 8th tick.</td></tr>
+<tr><td>12</td><td>Stasis Field</td><td>Freezes all vulnerable non-building non-burrowed units within a 96x96 pixels rectangle around the point of impact for 1044 +/- 4 ticks (~43.848s on fastest), and makes them invulnerable for the duration.</td></tr>
+<tr><td>13</td><td>Dark Swarm</td><td>Creates a Dark Swarm at the point of impact, with a Removal Timer of 900.</td></tr>
+<tr><td>14</td><td>Consume</td><td>Instantly kills the target and gives +50 energy to the attacker.</td></tr>
+<tr><td>15</td><td>Yamato Gun</td><td>Same as Normal Hit, but deals full damage even if the bullet misses the target.</td></tr>
+<tr><td>16</td><td>Restoration</td><td>Removes parasite, blindness, ensnare, plague, irradiate, lockdown, maelstrom, and acid spores from the target.</td></tr>
+<tr><td>17</td><td>Disruption Web</td><td>Creates a Disruption Web at the point of impact, with a Removal Timer of 360.</td></tr>
+<tr><td>18</td><td>Corrosive Acid</td><td>Deals damage to the target, and adds 1 point of acid spores to all vulnerable units within a 128x128 pixels rectangle around the point of impact, for a duration of 150 +/- 4 ticks (~50.4s on fastest).</td></tr>
+<tr><td>19</td><td>Mind Control</td><td>Intended to be used directly by the order, and results in an error if used with a bullet.</td></tr>
+<tr><td>20</td><td>Feedback</td><td>Same as above.</td></tr>
+<tr><td>21</td><td>Optical Flare</td><td>Marks the unit with blindness.</td></tr>
+<tr><td>22</td><td>Maelstrom</td><td>Freezes all vulnerable organic non-building non-burrowed units within a 96x96 pixels rectangle around the point of impact for 22 +/- 4 ticks (~7.392s on fastest).</td></tr>
+<tr><td>23</td><td>Unknown (Crash) (the form calls it Unused)</td><td>Unused.</td></tr>
+<tr><td>24</td><td>Splash (Air)</td><td>Deals full damage to the targeted unit if it's the only one found within the Outer Splash radius. Otherwise, deals full damage to one random vulnerable unit within the Outer Splash radius, and all other air units that are not Interceptors and are not the player's own are dealt reduced damage according to the Middle Splash and Outer Splash radii.</td></tr>
+</table>
+<ul>
+<li>The Middle Splash radius is the <a href="#medium-splash-range">Medium splash range</a> on the form. The Removal Timer of a bullet is its <a href="#remove-after">Remove after</a> field.</li>
+</ul>
+<h3 id="weapon-cooldown">Weapon cooldown</h3>
+<p>How many logical frames before the weapon can be used again.</p>
+<ul>
+<li>Raw value: frames.</li>
+<li>The form shows: seconds at Fastest (raw / 24).</li>
+</ul>
+<h2 id="range-and-splash">Range and splash</h2>
+<h3 id="minimum-range">Minimum range</h3>
+<p>Minimum range, in pixels, at which the weapon may be used (the Siege Tank in siege mode has one).</p>
+<ul>
+<li>Raw value: pixels.</li>
+<li>The form shows: tiles (raw / 32).</li>
+</ul>
+<h3 id="maximum-range">Maximum range</h3>
+<p>Maximum range, in pixels, at which the weapon may be used.</p>
+<ul>
+<li>Raw value: pixels. A Marine's weapon has 128 (4 tiles).</li>
+<li>The form shows: tiles (raw / 32).</li>
+</ul>
+<h3 id="inner-splash-range">Inner splash range</h3>
+<p>Radii in pixels where weapons of "splash" type will deal decreasing amount of damage to units found within. Inner Splash deals 100% damage, Middle Splash (the form calls it Medium splash range) deals 50% damage, and Outer Splash deals 25% damage.</p>
+<ul>
+<li>Raw value: pixels.</li>
+<li>The explosion type EMP Shockwave also uses this field. It sets the size of the rectangle that loses shields and energy.</li>
+<li>The form shows: tiles (raw / 32).</li>
+</ul>
+<h3 id="medium-splash-range">Medium splash range</h3>
+<p>Radii in pixels where weapons of "splash" type will deal decreasing amount of damage to units found within. Inner Splash deals 100% damage, Middle Splash (the form calls it Medium splash range) deals 50% damage, and Outer Splash deals 25% damage.</p>
+<ul>
+<li>Raw value: pixels.</li>
+<li>The form shows: tiles (raw / 32).</li>
+</ul>
+<h3 id="outer-splash-range">Outer splash range</h3>
+<p>Radii in pixels where weapons of "splash" type will deal decreasing amount of damage to units found within. Inner Splash deals 100% damage, Middle Splash (the form calls it Medium splash range) deals 50% damage, and Outer Splash deals 25% damage.</p>
+<ul>
+<li>Raw value: pixels.</li>
+<li>The form shows: tiles (raw / 32).</li>
+</ul>
+<h3 id="target-flags">Target flags</h3>
+<p>Defines what the weapon can be used on.</p>
+<ul>
+<li>Raw value: a set of flags.</li>
+</ul>
+<table>
+<tr><th>Flag</th><th>Name</th><th>Meaning</th></tr>
+<tr><td>0x0001</td><td>Air</td><td>Can target air units.</td></tr>
+<tr><td>0x0002</td><td>Ground</td><td>Can target ground units.</td></tr>
+<tr><td>0x0004</td><td>Mechanical</td><td>Must target a mechanical unit.</td></tr>
+<tr><td>0x0008</td><td>Organic</td><td>Must target an organic unit.</td></tr>
+<tr><td>0x0010</td><td>Non-Building</td><td>Cannot target buildings.</td></tr>
+<tr><td>0x0020</td><td>Non-Robotic</td><td>Cannot target robotic units.</td></tr>
+<tr><td>0x0040</td><td>Terrain</td><td>Can target terrain.</td></tr>
+<tr><td>0x0080</td><td>Organic or Mechanical (the form calls it Org. or Mech.)</td><td>Must target a mechanical OR organic unit. Note that ticking both Mechanical and Organic flags requires the target to be both types, whereas this flag only requires the target to be either one.</td></tr>
+<tr><td>0x0100</td><td>Own</td><td>Must target a player's own units.</td></tr>
+</table>
+<h3 id="attack-angle">Attack angle</h3>
+<p>Widest angle from which a weapon may be used, where 0 is directly in front, and 128+ is all-around.</p>
+<ul>
+<li>Raw value: 1/256 of a full turn.</li>
+<li>The form shows: degrees (raw x 360 / 256).</li>
+</ul>
+<h2 id="the-missile">The missile</h2>
+<h3 id="graphics">Graphics</h3>
+<p><a href="flingy-dat.html">Flingy.dat</a> index for the bullet's flingy property.</p>
+<ul>
+<li>Raw value: a flingy.dat entry.</li>
+</ul>
+<h3 id="weapon-behavior">Weapon behavior</h3>
+<p>Defines how the weapon behaves when used.</p>
+<ul>
+<li>Raw value: a choice (the form names each one).</li>
+</ul>
+<table>
+<tr><th>Value</th><th>Name</th><th>What it does</th></tr>
+<tr><td>0</td><td>Fly and Don't Follow Target</td><td>Bullet aims at the point where the target was when fired at. (e.g. Vulture)</td></tr>
+<tr><td>1</td><td>Fly and Follow Target</td><td>Bullet homes in on the target until it hits it. (e.g. Dragoon)</td></tr>
+<tr><td>2</td><td>Appear on Target Unit</td><td>Bullet instantly hits on top of the target. (e.g. Gauss Rifle)</td></tr>
+<tr><td>3</td><td>Persist on Target Site</td><td>Bullet appears on top of the target and deals damage every 8th tick until Removal Timer (the form calls it <a href="#remove-after">Remove after</a>) runs out. Plays the SpecialState2 Iscript animation. (e.g. Psi Storm)</td></tr>
+<tr><td>4</td><td>Appear on Target Site</td><td>Identical to Appear on Target Unit.</td></tr>
+<tr><td>5</td><td>Appear on Attacker</td><td>Bullet instantly hits on top of the attacker. (e.g. Infested Terran)</td></tr>
+<tr><td>6</td><td>Attack and Self-Destruct</td><td>Same as above, but the attacker is also removed without a death animation. (e.g. Scourge)</td></tr>
+<tr><td>7</td><td>Bounce</td><td>Bullet will bounce up to 2 times, each time on a vulnerable unit within a 192x192 pixels rectangle around the currently hit unit. (e.g. Mutalisk)</td></tr>
+<tr><td>8</td><td>Attack Target 3x3 Area (the form calls it Attack target area)</td><td>Same as Fly and Follow Target, but each use of the weapon cycles through a list of predefined offset points, which are set relative to the target. (e.g. Valkyrie)</td></tr>
+<tr><td>9</td><td>Go to Max. Range (the form calls it Go to maximum range)</td><td>Bullet aims at the point that is at the weapon's Max Range, aligned with the attacker and target. (e.g. Lurker)</td></tr>
+</table>
+<h3 id="remove-after">Remove after</h3>
+<p>Lifetime of the bullet in logical frames, until which it will explode if it hasn't hit its target (the source calls it Removal Timer).</p>
+<ul>
+<li>Raw value: frames.</li>
+<li>The form shows: seconds at Fastest (raw / 24).</li>
+</ul>
+<h3 id="launch-spin">Launch spin</h3>
+<p>Angle at which the bullet will be created, where 128 is equal to 180 degrees (the missiles of the Wraith and the Valkyrie turn out to the sides).</p>
+<ul>
+<li>Raw value: 1/256 of a full turn.</li>
+<li>The form shows: degrees (raw x 360 / 256).</li>
+</ul>
+<h3 id="forward-offset">Forward offset</h3>
+<p>Distance ahead of the unit, in pixels, at which the bullet will be created.</p>
+<ul>
+<li>Raw value: pixels.</li>
+</ul>
+<h3 id="upward-offset">Upward offset</h3>
+<p>Distance above/below the unit, in pixels, at which the bullet will be created (the source calls it Vertical Offset).</p>
+<ul>
+<li>Raw value: pixels.</li>
+</ul>
+<h3 id="unused">Unused</h3>
+<p>Unused. References a <a href="techdata-dat.html">techdata.dat</a> index (the source calls it Tech).</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h2 id="names-and-messages">Names and messages</h2>
+<h3 id="label">Label</h3>
+<p>Stat_txt.tbl string index for the weapon name in the console unit status area.</p>
+<ul>
+<li>Raw value: a stat_txt.tbl string.</li>
+</ul>
+<h3 id="target-error-message">Target error message</h3>
+<p>Stat_txt.tbl string index for the error message shown when used on an invalid target.</p>
+<ul>
+<li>Raw value: a stat_txt.tbl string.</li>
+</ul>
+<h3 id="icon">Icon</h3>
+<p>Frame index within cmdicons.grp for the weapon's icon in the console unit status area.</p>
+<ul>
+<li>Raw value: an icon (cmdicons.grp frame).</li>
+</ul>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
+<li>The fields, their names and their places in the game's memory: EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
+<li>The fields that a map can change, and the units of the values: the EUD Book (<a href="https://armoha.github.io/eud-book/">https://armoha.github.io/eud-book/</a>), the community's book about the game's memory and data.</li>
+<li>The field descriptions are from the Darkened Fantasies page. The rest of this page is from the other sources and from the game's data.</li>
+</ul>

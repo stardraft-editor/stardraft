@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Builds the help pages (docs/help/*.md) for the program and for the web, and checks them.
+"""Builds the help pages (website/help/*.html) for the program and for the web, and checks them.
 
 usage: python3 -I tools/help_build.py [--check] [--cpp <file>] [--site <folder>]
+       python3 -I tools/help_build.py --convert <page.md>...
 
   --check          only the checks (the default when no output is given)
+  --convert        makes each old Markdown page (docs/help/<page>.md) website/help/<page>.html (the HTML that the
+                   build made from it, links to page.html) and removes the .md; then the checks
   --cpp <file>     the C++ source with the pages for the program (include/stardraft/help.h, help_data); the build
                    (CMakeLists.txt) makes it. The file is written only when its text changes.
   --site <folder>  the pages for GitHub Pages: <folder>/<page>.html with the list of pages and a search, and
@@ -11,17 +14,25 @@ usage: python3 -I tools/help_build.py [--check] [--cpp <file>] [--site <folder>]
                    (.github/workflows/website.yml publishes the folder as /help/)
 
 The checks (a problem: exit 1 and no output):
-  - each link to a page (name.md) goes to a page that is there, and each link to a place (#id) to a heading that is
+  - each link to a page (name.html) goes to a page that is there, and each link to a place (#id) to a heading that is
     there;
-  - the index (index.md) links to each page;
+  - the index (index.html) links to each page;
   - each page other than the index has the heading "Sources and credits";
   - each field of units.dat, weapons.dat, flingy.dat, sprites.dat, images.dat, upgrades.dat, techdata.dat,
-    orders.dat, sfxdata.dat and portdata.dat (src/data/dat_schema.inc) has a heading on its page (<dat>-dat.md), with
-    the id that the program opens on F1 (include/stardraft/help.h: helpFieldTopic).
+    orders.dat, sfxdata.dat and portdata.dat (src/data/dat_schema.inc) has a heading on its page (<dat>-dat.html),
+    with the id that the program opens on F1 (include/stardraft/help.h: helpFieldTopic).
 
-The Markdown: headings (#, ##, ###, with "{#id}" at the end for an id of your own; else the id is made from the text),
-paragraphs, lists (- and 1.), tables (| a | b |), code blocks (```), > quotes, ---, and in a line `code`, **bold**,
-*italic* and [links](page.md#id). Only the standard library: no packages to install.
+A page (website/help/<page>.html) is the body of an HTML page: no <html>, <head> or <body>. The program's help window
+shows these elements: <h1>, <h2> and <h3> (each with an id), <p>, <ul>/<ol> with <li>, <table> with <tr>, <th> and
+<td>, <pre><code>, <blockquote>, <hr>, and in a line <code>, <strong>, <em> and <a href="page.html#id">. The first <h1>
+is the page's title. The text of a section (for the search) is the text from its heading to the next heading.
+<!-- comments --> are left out.
+
+Until they are made HTML, leftover Markdown pages in docs/help (<page>.md) are read too and made HTML here: headings
+(#, ##, ###, with "{#id}" at the end for an id of your own; else the id is made from the text), paragraphs, lists
+(- and 1.), tables (| a | b |), code blocks (```), > quotes, ---, and in a line `code`, **bold**, *italic* and
+[links](page.md#id). A link to page.md or page.html goes to the page. A page must not be in both folders.
+Only the standard library: no packages to install.
 """
 
 import argparse
@@ -33,7 +44,8 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HELP = os.path.join(ROOT, "docs", "help")
+HELP = os.path.join(ROOT, "website", "help")
+OLD_HELP = os.path.join(ROOT, "docs", "help")  # (leftover Markdown pages, until they are made HTML)
 SCHEMA = os.path.join(ROOT, "src", "data", "dat_schema.inc")
 ONLINE = "https://stardraft.app/help/"
 REPO = "https://github.com/stardraft-editor/stardraft"
@@ -74,7 +86,7 @@ def inline(text, links):
 
 
 def page_href(href):
-    """A link to a page (name.md#id) goes to its HTML page (name.html#id)."""
+    """A link to a page (name.md#id, in a Markdown page) goes to its HTML page (name.html#id)."""
     m = re.match(r"^([A-Za-z0-9_-]+)\.md(#.*)?$", href)
     return m.group(1) + ".html" + (m.group(2) or "") if m else href
 
@@ -210,58 +222,105 @@ def convert(page, lines, problems):
     page.html = "".join(out)
 
 
+# --- HTML pages ------------------------------------------------------------------------------------------------------
+
+HTML_HEADING = re.compile(r"<h([1-3])\b([^>]*)>(.*?)</h\1\s*>", re.S | re.I)
+HTML_ID = re.compile(r"""\bid\s*=\s*["']([^"']*)["']""", re.I)
+HTML_HREF = re.compile(r"""<a\b[^>]*?\bhref\s*=\s*["']([^"']*)["']""", re.I)
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
+
+
+def read_html(page, text, problems):
+    """A page in HTML: its ids, links, sections (heading, level and the text up to the next heading) and title."""
+    text = HTML_COMMENT.sub("", text)
+
+    def line(pos):
+        return text.count("\n", 0, pos) + 1
+
+    for m in HTML_ID.finditer(text):
+        hid = html.unescape(m.group(1))
+        if hid in page.ids:
+            problems.append(page.problem(line(m.start()), 'two elements have the id "%s"' % hid))
+        page.ids.add(hid)
+    for m in HTML_HREF.finditer(text):
+        page.links.append((line(m.start()), html.unescape(m.group(1))))
+    heads = list(HTML_HEADING.finditer(text))
+    for k, m in enumerate(heads):
+        own = HTML_ID.search(m.group(2))
+        if not own:
+            problems.append(page.problem(line(m.start()), "the heading has no id"))
+            continue
+        title = plain(m.group(3)).strip()
+        if m.group(1) == "1" and not page.title:
+            page.title = title
+        end = heads[k + 1].start() if k + 1 < len(heads) else len(text)
+        page.sections.append([html.unescape(own.group(1)), title, int(m.group(1)), [plain(text[m.end():end])]])
+    if not heads or plain(text[:heads[0].start()]).strip():
+        problems.append(page.problem(1, "the page does not start with its title (an <h1> with an id)"))
+    page.html = text.strip("\n") + "\n"
+
+
 def read_pages(problems):
     pages = {}
-    for f in sorted(os.listdir(HELP)):
-        if not f.endswith(".md"):
-            continue
-        name = f[:-3]
+    files = [(HELP, f) for f in sorted(os.listdir(HELP)) if f.endswith(".html")]
+    if os.path.isdir(OLD_HELP):
+        files += [(OLD_HELP, f) for f in sorted(os.listdir(OLD_HELP)) if f.endswith(".md")]
+    for folder, f in files:
+        name = os.path.splitext(f)[0]
+        rel = os.path.relpath(os.path.join(folder, f), ROOT).replace("\\", "/")
         if not re.match(r"^[a-z0-9-]+$", name):
-            problems.append("docs/help/%s: a page's file name has only a-z, 0-9 and -" % f)
+            problems.append("%s: a page's file name has only a-z, 0-9 and -" % rel)
             continue
-        p = Page(name, os.path.join(HELP, f))
+        if name in pages:
+            problems.append("%s: the page is also website/help/%s.html: run python -I tools/help_build.py --convert %s "
+                            "(it replaces the .html with the .md's text), or remove the .md" % (rel, name, rel))
+            continue
+        p = Page(name, os.path.join(folder, f))
         with open(p.path, encoding="utf-8") as fh:
-            convert(p, fh.read().splitlines(), problems)
+            if f.endswith(".html"):
+                read_html(p, fh.read(), problems)
+            else:  # (a Markdown page not yet made HTML)
+                convert(p, fh.read().splitlines(), problems)
         if not p.title:
-            problems.append(p.problem(1, "the page has no title (a # heading)"))
+            problems.append(p.problem(1, "the page has no title"))
         pages[name] = p
     return pages
 
 
 def check(pages, problems):
     if "index" not in pages:
-        problems.append("docs/help/index.md: there is no index")
+        problems.append("website/help/index.html: there is no index")
         return []
     for p in pages.values():
         for n, href in p.links:
             if re.match(r"^[a-z]+:", href):
                 continue  # (a place outside: not checked here)
-            m = re.match(r"^(?:([A-Za-z0-9_-]+)\.md)?(?:#([A-Za-z0-9_-]+))?$", href)
+            m = re.match(r"^(?:([A-Za-z0-9_-]+)\.(?:html|md))?(?:#([A-Za-z0-9_-]+))?$", href)
             if not m or not (m.group(1) or m.group(2)):
-                problems.append(p.problem(n, 'the link "%s" is not to a page (name.md), a place (#id) or a web address' % href))
+                problems.append(p.problem(n, 'the link "%s" is not to a page (name.html), a place (#id) or a web address' % href))
                 continue
             target = pages.get(m.group(1)) if m.group(1) else p
             if target is None:
                 problems.append(p.problem(n, 'the link "%s" goes to a page that is not there' % href))
             elif m.group(2) and m.group(2) not in target.ids:
-                problems.append(p.problem(n, 'the link "%s" goes to a place that is not on %s.md' % (href, target.name)))
+                problems.append(p.problem(n, 'the link "%s" goes to a place that is not on the page %s' % (href, target.name)))
         if p.name != "index" and "sources-and-credits" not in p.ids:
             problems.append(p.problem(1, 'the page has no heading "Sources and credits"'))
     order = ["index"]
     for _, href in pages["index"].links:
-        m = re.match(r"^([A-Za-z0-9_-]+)\.md", href)
+        m = re.match(r"^([A-Za-z0-9_-]+)\.(?:html|md)(?:#|$)", href)
         if m and m.group(1) in pages and m.group(1) not in order:
             order.append(m.group(1))
     for name in sorted(pages):
         if name not in order:
-            problems.append("docs/help/%s.md: the index (index.md) does not link to it" % name)
+            problems.append("%s: the index does not link to it" % os.path.relpath(pages[name].path, ROOT).replace("\\", "/"))
     # The .dat fields: each one's heading, with the id of helpFieldTopic.
     with open(SCHEMA, encoding="utf-8") as fh:
         fields = re.findall(r'^\s*\{"([a-z]+)", \d+, "([^"]*)"', fh.read(), re.M)
     for dat in DATS:
         p = pages.get(dat + "-dat")
         if p is None:
-            problems.append("docs/help/%s-dat.md: there is no page for %s.dat" % (dat, dat))
+            problems.append("website/help/%s-dat.html: there is no page for %s.dat" % (dat, dat))
             continue
         for d, field in fields:
             hid = anchor(field.replace("Resarch", "Research"))
@@ -308,10 +367,10 @@ def c_str(text):
 
 
 def pages_stamp():
-    """The pages' time: the last commit that changed docs/help (else the last commit; 0 without git), in Unix seconds.
-    The program's pages and the web's pages.json both carry it: the program takes the web's only when they are as new."""
+    """The pages' time: the last commit that changed website/help or docs/help (else the last commit; 0 without git),
+    in Unix seconds. The program's pages and the web's pages.json both carry it: the program takes the web's only when they are as new."""
     here = os.path.dirname(os.path.abspath(__file__))
-    for args in (["log", "-1", "--format=%ct", "--", "docs/help"], ["log", "-1", "--format=%ct"]):
+    for args in (["log", "-1", "--format=%ct", "--", "website/help", "docs/help"], ["log", "-1", "--format=%ct"]):
         try:
             out = subprocess.run(["git", "-C", os.path.join(here, ".."), *args], capture_output=True, text=True, timeout=20).stdout.strip()
             if out.isdigit():
@@ -328,7 +387,7 @@ WIP_NOTE = ('<blockquote><p>These help pages are a work in progress and will get
 
 
 def write_cpp(pages, order, path):
-    out = ["// Generated by tools/help_build.py from docs/help/*.md. Do not edit.\n", '#include "stardraft/help.h"\n\n',
+    out = ["// Generated by tools/help_build.py from website/help/*.html. Do not edit.\n", '#include "stardraft/help.h"\n\n',
            "namespace stardraft::help_data {\n\n"]
     for k, name in enumerate(order):
         p = pages[name]
@@ -475,12 +534,36 @@ def write_site(pages, order, folder):
             fh.write(page)
 
 
+def convert_files(paths):
+    """--convert: each old Markdown page becomes website/help/<page>.html, and the .md is removed."""
+    problems = []
+    for path in paths:
+        name = os.path.splitext(os.path.basename(path))[0]
+        if not path.endswith(".md") or not os.path.isfile(path) or not re.match(r"^[a-z0-9-]+$", name):
+            problems.append("%s: not a Markdown page (docs/help/<page>.md)" % path)
+            continue
+        p = Page(name, os.path.abspath(path))
+        with open(path, encoding="utf-8") as fh:
+            convert(p, fh.read().splitlines(), problems)
+        out = os.path.join(HELP, name + ".html")
+        with open(out, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(p.html)
+        os.remove(path)
+        print("help: %s -> %s" % (path, os.path.relpath(out, ROOT).replace("\\", "/")))
+    for p in problems:
+        print("help: " + p, file=sys.stderr)
+    return 1 if problems else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--check", action="store_true", help="only the checks")
+    ap.add_argument("--convert", nargs="+", metavar="PAGE.md", help="make old Markdown pages HTML pages (website/help)")
     ap.add_argument("--cpp", help="the C++ source for the program")
     ap.add_argument("--site", help="the folder for the web pages")
     a = ap.parse_args()
+    if a.convert and convert_files(a.convert):
+        return 1
     problems = []
     pages = read_pages(problems)
     order = check(pages, problems)
@@ -495,6 +578,10 @@ def main():
         write_cpp(pages, order, a.cpp)
     if a.site:
         write_site(pages, order, a.site)
+    for p in pages.values():
+        if p.path.endswith(".md"):
+            rel = os.path.relpath(p.path, ROOT).replace("\\", "/")
+            print("help: note: %s is an old Markdown page: python -I tools/help_build.py --convert %s" % (rel, rel))
     print("help: %d pages, %d links, no problems" % (len(order), sum(len(p.links) for p in pages.values())))
     return 0
 

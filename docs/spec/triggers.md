@@ -2,7 +2,7 @@
 
 Classic triggers, EUD trigger blocks, the generated epScript, the trigger checks, briefings and the imports from EUD
 Editor 2 and 3. Rule prefix: TRG. Older detail: `docs/dev/TRIGGERS.md` (types, effects, file format),
-`docs/help/trigger-checks.md`, `docs/help/values-and-units.md`.
+`website/help/trigger-checks.html`, `website/help/values-and-units.html`.
 
 ## 1. Purpose and users
 
@@ -160,7 +160,7 @@ Users:
   the current player, `+ - * / %` and brackets. A constant expression is calculated in the editor.
 - TRG-61: A value of the type "one unit" can be only the unit of For each unit, a unit variable or a unit picked on the
   map. It cannot be typed.
-- TRG-62: Values and units follow `docs/help/values-and-units.md`: the raw value of the game stays the value in the
+- TRG-62: Values and units follow `website/help/values-and-units.html`: the raw value of the game stays the value in the
   box, and a converted value (seconds, tiles, hit points, degrees, supply) shows beside it.
 - TRG-63: Quick add (Q) and Find in triggers (Ctrl+Shift+F) use the quick picker. Quick add puts the block in after
   the selected one as the Add menu does. Find lists every trigger and block (also inside other blocks) with its
@@ -201,7 +201,7 @@ Users:
   each edit.
 - TRG-78: An issue has a level (Info, Warning, Error), a trigger or variable, a block, a value index, and a message. A
   block with a problem shows a red (error) or amber (warning) mark. The mark's tooltip reads the message, and F1 opens
-  the matching part of `docs/help/trigger-checks.md`.
+  the matching part of `website/help/trigger-checks.html`.
 - TRG-79: An error stops Build. Build lists the errors in the log, and does not write `triggers.eps`. A warning does
   not stop Build.
 - TRG-80: A value is checked for presence and kind: a location on the map, a unit type that exists, a number in the
@@ -541,7 +541,7 @@ Users:
   (`docs/dev/TRIGGERS.md`, "The block library"). The library has fewer calls than eudplib on purpose, and each has
   help text.
 - **The checker is a check of the triggers, not a run of the map.** Each check says in its help what it does not find
-  (`docs/help/trigger-checks.md`). Game memory that raw epScript or Set memory changes inside Run local block is not
+  (`website/help/trigger-checks.html`). Game memory that raw epScript or Set memory changes inside Run local block is not
   checked.
 - **A variable in Run local block is a warning, not an error.** A local variable is safe until a synced trigger reads
   it, and the checker does not follow that read (TRG-97).
@@ -618,7 +618,7 @@ Dynamic triggers:
 - `apps/editor/sdl_dynamic_triggers.inc`: the Dynamic triggers page; `apps/editor/sdl_map_pages.inc` and
   `core/views_map_pages.inc`: Classic triggers | Dynamic triggers in the page's title.
 
-Help pages: `docs/help/trigger-checks.md`, `docs/help/values-and-units.md`.
+Help pages: `website/help/trigger-checks.html`, `website/help/values-and-units.html`.
 
 Other files of this area:
 

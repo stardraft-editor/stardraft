@@ -156,11 +156,11 @@ else()
     target_link_libraries(ogg_vorbis PRIVATE m)
 endif()
 
-# The help pages (docs/help/*.md) in the program: tools/help_build.py makes generated/help_pages.cpp from them (and
-# checks their links: a broken link stops the build). With no Python the program has no pages (Help > Documentation
-# then opens the web pages).
+# The help pages (website/help/*.html, and old Markdown pages in docs/help until they are made HTML) in the program:
+# tools/help_build.py makes generated/help_pages.cpp from them (and checks their links: a broken link stops the build).
+# With no Python the program has no pages (Help > Documentation then opens the web pages).
 find_package(Python3 COMPONENTS Interpreter)
-file(GLOB STARDRAFT_HELP_PAGES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/docs/help/*.md)
+file(GLOB STARDRAFT_HELP_PAGES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/website/help/*.html ${CMAKE_SOURCE_DIR}/docs/help/*.md)
 set(STARDRAFT_HELP_CPP ${CMAKE_BINARY_DIR}/generated/help_pages.cpp)
 if(Python3_Interpreter_FOUND)
     add_custom_command(OUTPUT ${STARDRAFT_HELP_CPP}

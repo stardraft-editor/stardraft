@@ -34,7 +34,7 @@ void trigQuickAdd();  // Q: Quick add (core/views_trigger_quick.inc)
 void trigEditComment();  // the trigger's comment (core/triggers_values.inc)
 void shellShowHelp(const std::string& topic);  // the help window at a topic ("trigger-checks#desync")
 
-// The part of the help page Trigger checks (docs/help/trigger-checks.md, roadmap R38) that tells about a problem, from
+// The part of the help page Trigger checks (website/help/trigger-checks.html, roadmap R38) that tells about a problem, from
 // its message: the checks' messages fall into the page's parts by their words.
 inline std::string trigIssueTopic(const std::string& message) {
     auto has = [&](const char* w) { return message.find(w) != std::string::npos; };

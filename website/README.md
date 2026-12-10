@@ -1,7 +1,17 @@
 # The StarDraft 2 website
 
 The website, https://stardraft.app, is made here: `build.py` makes the home page (`index.html`) and the privacy policy
-(`privacy.html`); the help pages (https://stardraft.app/help/) come from `docs/help` with `tools/help_build.py`.
+(`privacy.html`); the help pages (https://stardraft.app/help/) are the HTML pages in `help/`, which
+`tools/help_build.py` checks and makes into the web pages (with the list of pages and the search) and the program's
+pages.
+
+## Help pages (help/)
+
+Each `help/<page>.html` is the body of a page: its title `<h1 id="...">` first, an id on each heading, links
+`page.html#id`, and a "Sources and credits" section at the end (not on the index). Each .dat field has a heading with
+its id on `<dat>-dat.html` (F1 opens it). `help/index.html` links to each page. Check with
+`python -I tools/help_build.py --check`. Old Markdown pages (`docs/help/<page>.md`): make them HTML with
+`python -I tools/help_build.py --convert docs/help/<page>.md`. The details: `docs/dev/DEVELOPING.md`, "Help pages".
 
 - `build.py` makes `index.html`. The roadmap part comes from `docs/project/ROADMAP.md`; everything else (texts,
   Korean, screenshots, layout) is in `build.py`.
@@ -18,7 +28,7 @@ The website, https://stardraft.app, is made here: `build.py` makes the home page
     python -I website/build.py --out <dir> --roadmap <file>  ... with another ROADMAP.md
     python -I tools/help_build.py --site <dir>/help          the help pages in <dir>/help (stops on a broken link)
 
-`build.py` copies each folder in `website/` (`assets/` and any other) to `<dir>`. It needs no network.
+`build.py` copies each folder in `website/` (`assets/` and any other, not `help/`) to `<dir>`. It needs no network.
 
 ## How the site gets published
 

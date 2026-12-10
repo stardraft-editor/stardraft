@@ -674,10 +674,10 @@ Users (STRATEGY.md, "Users"):
   `apps/editor/sdl_new_page.inc`, `tools/tests/melee_gen_test.cpp`.
 - Learned terrain (Make from Remix: Remix and Tile patterns): `src/terrain_learn.cpp`, `include/stardraft/terrain_learn.h`,
   `tools/tests/learned_gen_test.cpp`.
-- Mirror: `src/terrain_mirror.cpp`, `apps/editor/core/mirrored_copy.inc`, `docs/help/terrain-mirror.md`.
+- Mirror: `src/terrain_mirror.cpp`, `apps/editor/core/mirrored_copy.inc`, `website/help/terrain-mirror.html`.
 - Custom terrain: `src/terrain_stamp.cpp`, `apps/editor/core/stamps.inc`, `views_stamps.inc`.
 - Symmetry copies: `src/symmetry_copies.cpp`, `apps/editor/core/views_symmetry_copies.inc`,
-  `docs/help/symmetry-copies.md`, `docs/superpowers/specs/2026-11-23-symmetry-rotation-design.md`.
+  `website/help/symmetry-copies.html`, `docs/superpowers/specs/2026-11-23-symmetry-rotation-design.md`.
 - Ramps and bridges: `src/ramps.cpp`, `src/bridges.cpp`, `src/passages.cpp`, `src/data/ramp_kits.inc`,
   `src/data/bridge_kits.inc`, `apps/editor/core/views_passages.inc`.
 - Creep, fog and overlays: `src/creep.cpp`, `apps/editor/core/creep_layer.inc`, `fog_layer.inc`,

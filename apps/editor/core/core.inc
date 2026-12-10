@@ -154,7 +154,7 @@
 #include "views_recolor.inc"     // Tools > Cosmonarchy > Recolor preview (the recolor CRIG's values on a part of the map)
 #include "views_about.inc"
 #include "views_changelog.inc"  // the release notes window (the top bar's Update, Help > What is new): the HTML view (html_view.h)
-#include "views_help.inc"  // the help window (Help > Documentation, F1): the pages of docs/help in the HTML view
+#include "views_help.inc"  // the help window (Help > Documentation, F1): the pages of website/help in the HTML view
 #include "views_tip.inc"
 #include "views_kit_gallery.inc"
 #include "title.inc"

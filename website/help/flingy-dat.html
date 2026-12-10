@@ -1,0 +1,55 @@
+<h1 id="movement-flingy-dat">Movement (flingy.dat)</h1>
+<p>flingy.dat has one entry for each kind of movement (209 entries). A unit uses an entry through its graphics field in <a href="units-dat.html#graphics">units.dat</a>, and a weapon's missile through its graphics field in <a href="weapons-dat.html#graphics">weapons.dat</a>. For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<h3 id="sprite">Sprite</h3>
+<p><a href="sprites-dat.html">Sprites.dat</a> index for the entity's sprite.</p>
+<ul>
+<li>Raw value: a sprites.dat entry.</li>
+</ul>
+<h3 id="speed">Speed</h3>
+<p>Speed at which acceleration will cease (the source calls it Top Speed). A top speed of 256 is equal to 1 pixel per logical step, which is also equal to a movement of 1 in Iscript.</p>
+<ul>
+<li>Raw value: 1/256 pixels per frame. A raw speed of 1024 is 4 pixels each frame.</li>
+<li>The form shows: pixels each second at Fastest (raw x 24 / 256).</li>
+</ul>
+<h3 id="acceleration">Acceleration</h3>
+<p>Amount by which speed is incremented per logical step until Top Speed is reached. It is also the amount by which speed is decremented when decelerating until speed is 0. If the destination has been reached before the entity has fully decelerated, the unit will stop instantly.</p>
+<ul>
+<li>Raw value: 1/256 pixels per frame, each frame.</li>
+<li>The form shows: pixels each second, each second, at Fastest (raw x 24 x 24 / 256).</li>
+</ul>
+<h3 id="halt-distance">Halt distance</h3>
+<p>Distance at which the entity will begin decelerating when moving at top speed. A value of 256 is equal to a distance of 1 pixel. The value used by most units in the stock game is Top Speed <em> Top Speed / (Acceleration </em> 2), rounded to the nearest integer. This is the formula the game uses to calculate the halt distance when the unit is not moving at top speed.</p>
+<ul>
+<li>Raw value: 1/256 pixels.</li>
+<li>The form shows: pixels (raw / 256).</li>
+</ul>
+<h3 id="turn-radius">Turn radius</h3>
+<p>Maximum amount of angles the entity can turn per logical step (the source calls it Turn Rate). 256 angles make up 360 degrees, and a turn rate of at least 127 will provide instantaneous 180-degree turns.</p>
+<ul>
+<li>Raw value: 1/256 of a full turn each frame.</li>
+<li>The form shows: degrees each second at Fastest (raw x 360 / 256 x 24).</li>
+</ul>
+<h3 id="movement-control">Movement control</h3>
+<p>Defines whether the entity will use Flingy physics or Iscript animation for movement. Iscript movement is achieved with the move opcode, which advances the entity by a specified amount of pixels. Flingy movement calculates the entity's velocity each frame based on the Top Speed, Acceleration, and Halt Distance.</p>
+<ul>
+<li>Raw value: a choice (the form names each one).</li>
+</ul>
+<ul>
+<li>0 Flingy control (the form calls it flingy.dat control)</li>
+<li>1 Flingy control without deceleration (the form calls it Partially mobile, weapon)</li>
+<li>2 Iscript control (the form calls it iscript.bin control)</li>
+<li>Other values have undefined behavior.</li>
+</ul>
+<h3 id="unused">Unused</h3>
+<p>Unused.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
+<li>The fields, their names and their places in the game's memory: EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
+<li>The fields that a map can change, and the units of the values: the EUD Book (<a href="https://armoha.github.io/eud-book/">https://armoha.github.io/eud-book/</a>), the community's book about the game's memory and data.</li>
+<li>The field descriptions are from the Darkened Fantasies page. The rest of this page is from the other sources and from the game's data.</li>
+</ul>

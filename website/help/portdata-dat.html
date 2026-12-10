@@ -1,0 +1,46 @@
+<h1 id="portraits-portdata-dat">Portraits (portdata.dat)</h1>
+<p>portdata.dat has the portraits: the animations of a unit's face in the console. The game has 110 portraits. Each portrait has an idle animation and a talking animation. The Data workspace shows 220 entries:</p>
+<ul>
+<li>entries 0 to 109 are the idle animations of portraits 0 to 109;</li>
+<li>entries 110 to 219 are the talking animations of portraits 0 to 109.</li>
+</ul>
+<p>The <a href="units-dat.html#portrait">Portrait</a> field of units.dat gives a unit its portrait (0 to 109).</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<h3 id="portrait-file">Portrait File</h3>
+<p>Idle Dir and Talking Dir: the portdata.tbl string index for the SMK path and filename, in the MPQ <code>portrait\</code> directory. The filenames should be formatted as to have the same filename suffixed with a number, starting with 0. The portdata.tbl string is to be the filename without the number suffix, onto which the game will be appending a randomly generated number to shuffle between the different portrait animations.</p>
+<p>The game is restricted to a range of 4 SMKs per idle and talking portrait; SMKs whose filenames are suffixed with numbers above 4 will not appear.</p>
+<ul>
+<li>Raw value: a portdata.tbl string.</li>
+</ul>
+<h3 id="smk-change">SMK Change</h3>
+<p>The field name comes from EUD Editor 2. The StarCraft DAT page of Darkened Fantasies gives each portrait four values, Idle Change 0 to 3:</p>
+<ul>
+<li>entries 0 to 109 of this field are Idle Change 0 of portraits 0 to 109;</li>
+<li>entries 110 to 219 of this field are Idle Change 1 of portraits 0 to 109, not values of the talking animations.</li>
+</ul>
+<p>The other two values, Idle Change 2 and 3, are in <a href="#unknown1">Unknown1</a>.</p>
+<p>Idle Change 0 defines how likely the first idle portrait (index 0) will play. If the next random number (between 0-99) is higher than this value, one of the other idle animations will play. Which animation will play depends on the value of the random number and the other Idle Change fields.</p>
+<p>Idle Change 1, 2 and 3: each of these values help determine which idle animation will play. Let R be the random number, C be the value of Idle Change 0, and N be 0:</p>
+<ol>
+<li>While R is greater than C, increment N by 1 and add the value of IdleChange[N] to C.</li>
+<li>If N is greater than 3, animation index 0 is played. Otherwise animation index N is played.</li>
+</ol>
+<ul>
+<li>Raw value: a number (0 to 255).</li>
+</ul>
+<h3 id="unknown1">Unknown1</h3>
+<p>This field has Idle Change 2 and Idle Change 3 (see <a href="#smk-change">SMK Change</a>):</p>
+<ul>
+<li>entries 0 to 109 of this field are Idle Change 2 of portraits 0 to 109;</li>
+<li>entries 110 to 219 of this field are Idle Change 3 of portraits 0 to 109.</li>
+</ul>
+<p>Thus entries 110 to 219 are not values of the talking animations.</p>
+<ul>
+<li>Raw value: a number (0 to 255).</li>
+</ul>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
+<li>The fields, their names and their places in the game's memory: EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
+<li>The field descriptions are from the StarCraft DAT page of Darkened Fantasies. The rest of this page is from the other sources and from the game's data.</li>
+</ul>

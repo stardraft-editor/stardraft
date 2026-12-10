@@ -1,0 +1,7 @@
+<h1 id="create-a-mirrored-terrain-version">Create a mirrored terrain version</h1>
+<p>Select terrain with Select / copy, then right-click <strong>Create mirrored version</strong>, or press <strong>Ctrl+Shift+M</strong> (<strong>Cmd+Shift+M</strong> on macOS). The command puts a left/right reflection into the raw tile clipboard. The paste preview follows the mouse; click to place it. The source stays unchanged, and a paste is one undo step. The selection shape and holes are preserved.</p>
+<p>The command searches existing tile artwork from the current tileset. Exact reflected artwork is preferred; when none exists, a visual approximation is used. This is direct tile mapping: it does not regenerate ISOM or require reflected terrain height, buildability or minitile flags. Terrain is never replaced by doodad artwork.</p>
+<p>The status reports approximate and unmatched tiles. Inspect the preview and terrain joins. Approximate artwork does not guarantee seamless joins or identical walkability.</p>
+<p>Search runs in the background. Escape, a new copy/paste command, a changed selection or tool, a map edit, or a map switch discards an obsolete result. Panning does not cancel it.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<p>Uses StarDraft's existing map data and editing APIs.</p>

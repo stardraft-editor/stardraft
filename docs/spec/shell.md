@@ -407,7 +407,7 @@ read the kit gallery, the mod tools, log lines and the theme names.
 
 ### Help
 
-SHL-109: The help pages are `docs/help/*.md`. `tools/help_build.py` checks them and builds them into the program, so that
+SHL-109: The help pages are `website/help/*.html`. `tools/help_build.py` checks them and builds them into the program, so that
 help works with no network. The same pages are on GitHub Pages. A broken link stops the build.
 
 SHL-110: Each page but the index ends with "Sources and credits". Each field of the eight .dat files has a heading with
@@ -589,7 +589,7 @@ field's page, a trigger check's part), else the contents.
 | Program options | `apps/editor/core/views_options.inc`, `apps/editor/sdl_options.inc`, `apps/editor/core/app_settings.inc`, `apps/editor/core/prefs.inc`, `include/stardraft/settings.h` |
 | Themes, colors | `apps/editor/theme.inc`, `apps/editor/core/colors.inc` |
 | Languages, text rules | `apps/editor/core/tr.h`, `apps/editor/ui_lang.h`, `apps/editor/res/lang/*.tsv`, `tools/ui_lang_gen.py`, `tools/ui_text_lint.py` |
-| Help | `apps/editor/core/views_help.inc`, `apps/editor/sdl_help.inc`, `include/stardraft/help.h`, `tools/help_build.py`, `docs/help/` |
+| Help | `apps/editor/core/views_help.inc`, `apps/editor/sdl_help.inc`, `include/stardraft/help.h`, `tools/help_build.py`, `website/help/` |
 | Tips, status, Log, boxes, cards, focus | `apps/editor/core/views_tip.inc`, `apps/editor/sdl_tips.inc`, `apps/editor/core/views_status.inc`, `apps/editor/core/views_log.inc`, `apps/editor/core/views_message_box.inc`, `apps/editor/sdl_floating_card.inc`, `apps/editor/core/item_focus.inc` |
 | About | `apps/editor/core/views_about.inc`, `apps/editor/core/fun_mode.inc` |
 | Start | `apps/editor/core/startup.inc`, `apps/editor/main_sdl.cpp` |

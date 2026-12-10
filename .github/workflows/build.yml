@@ -87,7 +87,7 @@ jobs:
       - name: Check the specs
         run: python -I tools/spec_check.py
 
-      # The help pages (docs/help): each link goes to a page and a place that are there, and each .dat field has its
+      # The help pages (website/help): each link goes to a page and a place that are there, and each .dat field has its
       # place (tools/help_build.py). The build makes the pages for the program with the same checks.
       - name: Check the help pages
         run: python -I tools/help_build.py --check
