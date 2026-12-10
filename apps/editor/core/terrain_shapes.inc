@@ -71,9 +71,42 @@ std::vector<std::pair<int, int>> shapeBoxPoints(int tool, const std::vector<std:
     }
     return out;
 }
-// The points the shape paints: a box's outline, else its own points.
+// Stable (the symmetry menu): a shape's points on the brush's grid, so that a straight edge stays on one row of it and keeps
+// the brush's size (exact points zigzagged between rows: feedback). Isometric: StarEdit's brush on its own grid point; a
+// brush of one corner on a corner; another on the nearest corner or diamond middle; the filled shapes on that grid too.
+// Rectangle, Tile and Custom: a line's or outline's points on the brush's middle (a tile's middle for an odd size, its
+// edge for an even one); a filled shape's on the tiles' edges. Precise: the points as they are.
+std::pair<int, int> shapeSnap(std::pair<int, int> p) {
+    const AppState& app = appState();
+    if (!app.ed || !app.ed->stableTurns() || gShape.tool == TBridge || gShape.tool == TRamp) return p;  // (the kits' own fit)
+    const auto [px, py] = p;
+    const bool stroke = isStrokeShape(gShape.tool);
+    if (!app.terrainRect) {
+        const Brush b = currentBrush();
+        if (stroke && b.starEdit()) {
+            const auto [x, y] = starEditCenter(px, py, int(b.size));
+            return {x * 64, y * 32};
+        }
+        int x = int(std::lround(px / 64.0)), y = int(std::lround(py / 32.0));
+        if (stroke && std::max(b.size, b.height()) < 1 && !((x + y) & 1)) {  // (one corner: the nearest corner)
+            const double fx = px / 64.0 - x, fy = py / 32.0 - y;
+            if (std::abs(fx) >= std::abs(fy)) x += fx >= 0 ? 1 : -1;
+            else y += fy >= 0 ? 1 : -1;
+        }
+        return {x * 64, y * 32};
+    }
+    if (!stroke) return {int(std::lround(px / 32.0)) * 32, int(std::lround(py / 32.0)) * 32};
+    const int n = std::max(1, int(std::lround(app.brushSize))), m = std::max(1, int(std::lround(brushHeightOf(app))));
+    auto axis = [](int v, int size) { return size % 2 ? int(std::floor(v / 32.0)) * 32 + 16 : int(std::lround(v / 32.0)) * 32; };
+    return {axis(px, n), axis(py, m)};
+}
+// The points the shape paints: a box's outline, else its own points (Stable: on the brush's grid, shapeSnap).
 std::vector<std::pair<int, int>> shapeGeometry(const std::vector<std::pair<int, int>>& pts) {
-    return isBoxTool(gShape.tool) ? shapeBoxPoints(gShape.tool, pts) : pts;
+    std::vector<std::pair<int, int>> snapped;  // (a point on the one before it: not again, but a Line and a box keep both)
+    const bool many = gShape.tool != TLine && !isBoxTool(gShape.tool);
+    for (const auto& p : pts)
+        if (const auto q = shapeSnap(p); !many || snapped.empty() || snapped.back() != q) snapped.push_back(q);
+    return isBoxTool(gShape.tool) ? shapeBoxPoints(gShape.tool, snapped) : snapped;
 }
 // Shift (Rectangle, Ellipse, Diamond): the box from `a` a square (Diamond: twice as wide as high, as the map's
 // diamonds), as large as the mouse's farther side.
@@ -135,12 +168,14 @@ bool shapeInside(const std::vector<std::pair<int, int>>& pts, double px, double 
 }
 
 // Rectangle, Tile and Custom: the tiles of the shape (gShape.cells) and their preview with the mirrors' images.
-void shapeMakeTiles(const std::vector<std::pair<int, int>>& pts) {
-    AppState& app = appState();
-    const Editor& ed = *app.ed;
+// The tiles of a shape with these points (Line: one line; Rectangle and Ellipse: the lines round them, with the brush;
+// filled: each tile whose middle is inside), on the map.
+std::vector<std::pair<int, int>> shapeTilesOf(const std::vector<std::pair<int, int>>& pts) {
+    const Editor& ed = *appState().ed;
     const int w = ed.width(), h = ed.height();
-    std::set<std::pair<int, int>> tiles;  // Rectangle: the rects (rx, ry: tiles 2rx and 2rx + 1 of row ry)
-    if (isStrokeShape(gShape.tool)) {  // (Line: one line; Rectangle and Ellipse: the lines round them)
+    std::vector<std::pair<int, int>> tiles;
+    if (isStrokeShape(gShape.tool)) {
+        const auto brush = tilesFootprint(0, 0);  // (the brush's tiles round tile (0, 0): moved to each tile of the line)
         const size_t lines = gShape.tool == TLine ? 1 : pts.size();
         for (size_t i = 0; i < lines; ++i) {
             const auto& a = gShape.tool == TLine ? pts.front() : pts[i];
@@ -149,37 +184,64 @@ void shapeMakeTiles(const std::vector<std::pair<int, int>>& pts) {
             tilesAt(float(a.first), float(a.second), ax, ay);
             tilesAt(float(b.first), float(b.second), bx, by);
             for (auto [x, y] : shapeLineTiles(ax, ay, bx, by))
-                for (const auto& c : gTiles->solid ? solidFootprint(x, y) : tilesFootprint(x, y)) tiles.insert(c);
+                for (const auto& [dx, dy] : brush)
+                    if (x + dx >= 0 && y + dy >= 0 && x + dx < w && y + dy < h) tiles.push_back({x + dx, y + dy});
         }
+        std::sort(tiles.begin(), tiles.end());
+        tiles.erase(std::unique(tiles.begin(), tiles.end()), tiles.end());
     } else {
         int left = INT_MAX, top = INT_MAX, right = INT_MIN, bottom = INT_MIN;
         for (const auto& [x, y] : pts) left = std::min(left, x), top = std::min(top, y), right = std::max(right, x), bottom = std::max(bottom, y);
-        const int cw = gTiles->solid ? 64 : 32;  // (a rect is 2 tiles wide)
-        for (int y = std::max(0, top / 32); y <= std::min(h - 1, bottom / 32); ++y)
-            for (int x = std::max(0, left / cw); x <= std::min((w - 1) * 32 / cw, right / cw); ++x)
-                if (shapeInside(pts, x * cw + cw / 2.0, y * 32 + 16.0)) tiles.insert({x, y});
+        for (int y = std::max(0, top / 32); y <= std::min(h - 1, bottom / 32); ++y)  // (each tile whose middle is inside)
+            for (int x = std::max(0, left / 32); x <= std::min(w - 1, right / 32); ++x)
+                if (shapeInside(pts, x * 32 + 16.0, y * 32 + 16.0)) tiles.push_back({x, y});
     }
-    std::vector<Editor::TileAt> cells;
-    if (gTiles->solid) {
-        const uint32_t was = app.spraySeed;
-        app.spraySeed = gShape.seed;  // (the same random tiles in each preview and at the end)
-        cells = solidTiles(std::vector<std::pair<int, int>>(tiles.begin(), tiles.end()));
-        app.spraySeed = was;
-    } else {
-        std::mt19937 rng(gShape.seed);
-        int ox, oy;  // the stamp's pattern starts at the first point
-        tilesAt(float(pts.front().first), float(pts.front().second), ox, oy);
-        gTiles->stampX = ox, gTiles->stampY = oy;
-        for (const auto& [x, y] : tiles) {
-            if (x < 0 || y < 0 || x >= w || y >= h) continue;
-            const uint16_t v = tilesStampOn() ? tilesStampAt(x, y)
-                             : gTiles->chosen.size() > 1 ? gTiles->chosen[rng() % gTiles->chosen.size()] : uint16_t(gTiles->picked);
-            if (v != 0xFFFF) cells.push_back({x, y, v});
+    return tiles;
+}
+
+// Rectangle, Tile and Custom: the tiles of the shape (gShape.cells) and their preview, with its copies: each copy is the
+// shape drawn again from its points turned and mirrored (Isometric and Map stretch them: a copy is the shape's true image,
+// not the shape turned round its middle), with the copy's own terrain or tile (More symmetry options).
+void shapeMakeTiles(const std::vector<std::pair<int, int>>& pts) {
+    AppState& app = appState();
+    const Editor& ed = *app.ed;
+    const int w = ed.width(), h = ed.height();
+    std::set<std::pair<int, int>> taken;  // (a tile of the shape or an earlier copy: not again)
+    std::vector<Editor::TileAt> all;
+    const auto shapes = ed.symmetricShapes(pts);
+    for (size_t k = 0; k < shapes.size(); ++k) {
+        const auto& shape = shapes[k];
+        std::vector<std::pair<int, int>> tiles = shapeTilesOf(shape.pts);
+        std::erase_if(tiles, [&](const std::pair<int, int>& t) { return taken.count(t) != 0; });
+        std::vector<Editor::TileAt> cells;
+        if (gTiles->solid) {
+            const uint32_t was = app.spraySeed;
+            app.spraySeed = gShape.seed + uint32_t(k);  // (the same random tiles in each preview and at the end)
+            const std::set<std::pair<int, int>> only(tiles.begin(), tiles.end());
+            std::vector<std::pair<int, int>> rects;  // (the shape's tiles only: a rect it splits gets the half for its column)
+            for (const auto& [x, y] : tiles) rects.push_back({x >> 1, y});
+            const int own = shape.terrain;
+            cells = own >= 0 ? solidTiles(rects, &only, [own](int, int) { return uint16_t(own); }) : solidTiles(rects, &only);
+            app.spraySeed = was;
+        } else {
+            std::mt19937 rng(gShape.seed + uint32_t(k));
+            int ox, oy;  // the stamp's pattern starts at the first point
+            tilesAt(float(shape.pts.front().first), float(shape.pts.front().second), ox, oy);
+            gTiles->stampX = ox, gTiles->stampY = oy;
+            for (const auto& [x, y] : tiles) {
+                const uint16_t v = shape.rawTile >= 0 ? uint16_t(shape.rawTile)
+                                 : tilesStampOn()     ? tilesStampAt(x, y)
+                                 : gTiles->chosen.size() > 1 ? gTiles->chosen[rng() % gTiles->chosen.size()] : uint16_t(gTiles->picked);
+                if (v != 0xFFFF) cells.push_back({x, y, v});
+            }
         }
+        for (const auto& c : cells)
+            if (taken.insert({c.x, c.y}).second) all.push_back(c);
     }
-    for (const auto& c : gTiles->solid ? solidMirrored(cells) : tilesMirrored(cells))
+    for (const auto& c : all)
         if (ed.terrain().tiles[size_t(c.y) * w + c.x] != c.value && tilesMaskLets(c.x, c.y, c.value)) gShape.ghost.push_back({c.y * w + c.x, c.value});
-    gShape.cells = std::move(cells);
+    (void)h;
+    gShape.cells = std::move(all);
 }
 
 // What a preview is of besides the points: the map's revision, the kind of terrain, the pick, the brush and the mirrors.
@@ -196,7 +258,10 @@ std::vector<int64_t> shapeSettingsKey() {
                              int64_t(b.size * 64),
                              int64_t(b.height() * 64),
                              app.ed->mirrors(),
-                             app.ed->turns()};
+                             app.ed->turns(),
+                             app.ed->turnScale(),
+                             int64_t(app.ed->stableTurns()),  // (Stable snaps the points: shapeSnap)
+                             int64_t(app.rotateBrush)};
     const auto& options = app.ed->copyOptions();
     key.insert(key.end(), {options.direct, options.mirroredRotations, options.opposite, options.terrain, options.rawTile});
     for (const auto& c : options.choices) {
@@ -411,7 +476,11 @@ void shapeUpdate(bool now = false) {
         cost = std::chrono::duration<double, std::milli>(last - t0).count();
         return;
     }
-    if (app.terrainRect) return shapeMakeTiles(geo);
+    if (app.terrainRect) {
+        shapeMakeTiles(geo);
+        last = std::chrono::steady_clock::now();
+        return;
+    }
     Editor& c = shapeCopy(ed.gameData());
     std::string error;
     if (!c.openChk(ed.chk(), error)) {
@@ -428,6 +497,7 @@ void shapeUpdate(bool now = false) {
     gShape.copyHolds = true;
     last = std::chrono::steady_clock::now();
     cost = std::chrono::duration<double, std::milli>(last - t0).count();
+
 }
 
 // The shape tools have something to paint: Isometric a terrain (and the map its isometric terrain data), else the pick of
@@ -540,6 +610,7 @@ void shapeFinish() {
                                                     : L"Placed the bridge");
     } else if (app.terrainRect) {
         ed.takeDoodadsRemovedByTerrain(), ed.takeUnitsRemovedByTerrain();
+        const TilesFlagOn alone(gTilesNoSymmetry);  // (gShape.cells has the copies already: shapeMakeTiles)
         tilesPlacedMessage(gShape.cells.empty() ? 0 : tilesPut(gShape.cells), L"Placed");
     } else if (!gShape.made || !gShape.copyHolds || gShape.ghost.empty()) {
         setMessage(ed.terrainMask().empty() ? L"The terrain is the same already" : L"Nothing changed: the mask keeps this terrain");

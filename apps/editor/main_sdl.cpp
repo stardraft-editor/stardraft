@@ -1145,7 +1145,7 @@ int main(int argc, char** argv) {
         for (const std::string& c : checkArgs) {
             std::string out;
             if(areaMeasureControlsCheck(c,out)){std::printf("%s",out.c_str());continue;}
-            if (editedGraphicsCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
+            if (editedGraphicsCheck(c, out) || outlinesCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
             const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "recolor" || c == "players" || c == "classicrows" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
             if(symmetryCopiesCheck(c,out)||symmetryOptionsCheck(c,out)||symmetrySourceProfilesCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (!(sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";

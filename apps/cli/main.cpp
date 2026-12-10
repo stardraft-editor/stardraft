@@ -1594,6 +1594,7 @@ Json cmdApply(Session& s) {
         ed.setMirrors(mirrors);
         ed.setTurns(opt->integer("turns", 1));
         ed.setIsoTurns(opt->boolean("iso_turns", false)), ed.setStableTurns(opt->boolean("stable_turns", false));  // (Isometric rotation, Stable rotation)
+        if (opt->get("turn_scale")) ed.setTurnScale(opt->integer("turn_scale", 0));  // (0 Map, 1 Isometric, 2 Tile)
     }
     const Bytes before = ed.chk().serialize();
     std::vector<ClassicAiScript> ai;  // (only trigger operations need them)

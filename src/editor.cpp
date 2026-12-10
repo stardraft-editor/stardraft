@@ -1131,9 +1131,9 @@ std::pair<int, int> Editor::turnPoint(int px, int py, int k, std::pair<int, int>
     const double W = width_ * 32.0, H = height_ * 32.0;
     const double a = kTau * k / turns_, c = std::cos(a), s = std::sin(a);
     const auto [cx, cy] = center;
-    if (isoTurns_) {  // Isometric: the height counts twice (a diamond turns to a diamond)
-        const double u = px - cx, v = 2.0 * (py - cy);
-        return {int(std::lround(cx + u * c - v * s)), int(std::lround(cy + (u * s + v * c) / 2))};
+    if (turnScale_ != TurnMap) {  // Isometric: the height counts twice (a diamond turns to a diamond); Tile: 1:1
+        const double k2 = turnScale_ == TurnIsometric ? 2.0 : 1.0, u = px - cx, v = k2 * (py - cy);
+        return {int(std::lround(cx + u * c - v * s)), int(std::lround(cy + (u * s + v * c) / k2))};
     }
     const double u = (px - cx) / W, v = (py - cy) / H;  // from the center, in the map's proportions
     return {int(std::lround(cx + (u * c - v * s) * W)), int(std::lround(cy + (u * s + v * c) * H))};
@@ -1142,7 +1142,8 @@ std::pair<int, int> Editor::turnPoint(int px, int py, int k, std::pair<int, int>
 void Editor::turnMatrix(int k, double m[4]) const {
     constexpr double kTau = 6.283185307179586;
     const double a = kTau * k / turns_, c = std::cos(a), s = std::sin(a), r = double(width_) / height_;
-    if (isoTurns_) m[0] = c, m[1] = -2 * s, m[2] = s / 2, m[3] = c;
+    if (turnScale_ == TurnIsometric) m[0] = c, m[1] = -2 * s, m[2] = s / 2, m[3] = c;
+    else if (turnScale_ == TurnTile) m[0] = c, m[1] = -s, m[2] = s, m[3] = c;
     else m[0] = c, m[1] = -s * r, m[2] = s / r, m[3] = c;
 }
 
@@ -1247,6 +1248,41 @@ std::vector<Editor::SymmetricPlace> Editor::symmetricPlaces(int px, int py, int 
     return out;
 }
 
+// A shape's copies (the tile tools' Line and shapes): its points turned and mirrored as the symmetry has them (Isometric
+// or the map's proportions stretch them), the shape itself first, each copy with its own terrain and tile (copy options);
+// each anchor repeats them. No point is left out (the shape is drawn again from its points: a copy reaches as it reaches).
+std::vector<Editor::SymmetricShape> Editor::symmetricShapes(const std::vector<std::pair<int, int>>& pts) const {
+    const auto anchors = symmetryAnchors();
+    const auto [cx, cy] = anchors.front();
+    std::vector<SymmetricShape> out{{pts, -1, -1, cx, cy}};
+    const double w = width_ * 32.0, h = height_ * 32.0;
+    if (!w || !h || symmetrySuppressed_) return out;
+    const auto transforms = availableCopies();
+    if (transforms.size() == 1) return out;
+    for (const auto& [ax, ay] : anchors)
+        for (size_t k = 0; k < transforms.size(); ++k) {
+            if (k == 0 && ax == cx && ay == cy) continue;  // (the shape itself)
+            const auto& t = transforms[k];
+            int terrain = k ? copyOptions_.terrain : -1, rawTile = k ? copyOptions_.rawTile : -1;
+            if (k) {
+                const auto key = t.key();
+                const auto it = std::find_if(copyOptions_.choices.begin(), copyOptions_.choices.end(), [&](const CopyChoice& c) { return c.key == key; });
+                if (it != copyOptions_.choices.end()) {
+                    if (!it->enabled) continue;
+                    if (it->terrain >= 0) terrain = it->terrain;
+                    if (it->rawTile >= 0) rawTile = it->rawTile;
+                }
+            }
+            SymmetricShape copy{{}, terrain, rawTile, ax, ay};
+            for (const auto& [px, py] : pts) {
+                const double u = (px - cx) / w, v = (py - cy) / h;
+                copy.pts.push_back({int(std::lround(cx + (t.a * u + t.b * v) * w)) + ax - cx, int(std::lround(cy + (t.c * u + t.d * v) * h)) + ay - cy});
+            }
+            out.push_back(std::move(copy));
+        }
+    return out;
+}
+
 std::vector<std::pair<int, int>> Editor::symmetricPoints(int px, int py, SymmetryCell cell) const {
     std::vector<std::pair<int, int>> out;
     for (const SymmetricPlace& p : symmetricPlaces(px, py, 0, cell)) out.push_back({p.x, p.y});
@@ -1268,71 +1304,251 @@ std::vector<Editor::TileAt> Editor::symmetricRawTiles(int tx, int ty, uint16_t v
     return out;
 }
 
-// The points a terrain brush paints at. StarEdit's brush is first centered on its lattice point (a diamond or a corner),
-// so the mirror images are lattice points too and copy the brush exactly; with turns, only with Stable rotation (Precise:
-// the pointer turns as it is). The other brushes give Stable the diamond under the pointer.
+// The points a terrain brush paints at: the brush's own place first (brushPlaces), then its copies'.
 std::vector<std::pair<int, int>> Editor::terrainSymmetricPoints(int px, int py, const Brush& brush) const {
-    const bool snapped = brush.starEdit() && (stableTurns_ || turns_ <= 1);
-    if (snapped) {
-        const auto [x, y] = starEditCenter(px, py, int(brush.size));
-        px = x * 64, py = y * 32;
-    }
-    // (a place off the map still paints what reaches the map, with the center away from the middle)
     std::vector<std::pair<int, int>> out;
-    for (const SymmetricPlace& p : symmetricPlaces(px, py, int(std::max(brush.size, brush.height())) * 64, snapped ? SymmetryCell::None : SymmetryCell::Isom))
-        out.push_back({p.x, p.y});
+    for (const SymmetricPlace& p : brushPlaces(px, py, brush)) out.push_back({p.x, p.y});
     return out;
 }
 
-// Rotate brush's reverse method (see editor.h): each copy's box is the cells' box turned; each cell in it reads the cell
-// that its middle comes from, so a turned copy has no holes.
-std::vector<Editor::TileAt> Editor::symmetryCells(const std::vector<TileAt>& cells, int cw, int ch, int cols, int rows, bool rotate, SymmetryCell cell) const {
+// The Isometric brush's corners at the brush and at each of its copies (each copy: the brush as it is; the brush keeps its
+// shape, as the diamonds' 2:1 grid has no turned diamond of the same shape). places: the places, as the corner sets.
+std::vector<std::vector<std::pair<int, int>>> Editor::symmetricBrushCornerSets(int px, int py, const Brush& brush, std::vector<SymmetricPlace>* placesOut) const {
+    std::vector<std::vector<std::pair<int, int>>> out;
+    if (!isomOk_) return out;
+    auto places = brushPlaces(px, py, brush);
+    for (const SymmetricPlace& p : places) out.push_back(isom_.brushCorners(p.x, p.y, brush));
+    if (placesOut) *placesOut = std::move(places);
+    return out;
+}
+
+std::vector<std::pair<int, int>> Editor::symmetricBrushCorners(int px, int py, const Brush& brush) const {
+    std::vector<std::pair<int, int>> out;
+    for (const auto& set : symmetricBrushCornerSets(px, py, brush, nullptr)) out.insert(out.end(), set.begin(), set.end());
+    return out;
+}
+
+// A copy's place exactly where StarEdit's brush has no one nearest middle (a corner for an odd size, a diamond's middle
+// for an even one: four are as near; Tile or Map rotation): 1 pixel away from the anchor along the copy's main axis, so
+// both sides of the anchor take the one further out, each other's mirror image (it took the one above: feedback).
+void Editor::tieAwayFromAnchor(std::vector<SymmetricPlace>& places, const Brush& brush) const {
+    // (StarEdit's brush: an odd size needs a diamond's middle, an even one a corner; a brush of one corner needs a corner)
+    const bool oneCorner = !brush.starEdit() && std::max(brush.size, brush.height()) < 1;
+    if ((!brush.starEdit() && !oneCorner) || places.size() < 2) return;
+    const bool odd = brush.starEdit() && int(brush.size) % 2 == 1;
+    const auto [cx, cy] = symmetryAnchors().front();
+    const int ax = places[0].x, ay = places[0].y;  // (the brush's own place)
+    for (size_t i = 1; i < places.size(); ++i) {
+        SymmetricPlace& p = places[i];
+        if (((p.x % 64) + 64) % 64 || ((p.y % 32) + 32) % 32) continue;
+        const bool corner = ((p.x / 64 + p.y / 32) & 1) != 0;
+        if (corner != odd) continue;
+        // (away from this place's own anchor: an extra anchor's copy goes as its main copy does)
+        const double* m = p.m;
+        const int ox = int(p.x - std::lround(cx + m[0] * (ax - cx) + m[1] * (ay - cy)));
+        const int oy = int(p.y - std::lround(cy + m[2] * (ax - cx) + m[3] * (ay - cy)));
+        const int dx = p.x - ox - cx, dy = p.y - oy - cy;
+        if (std::abs(dx) * 32 >= std::abs(dy) * 64) {
+            if (dx) p.x += dx > 0 ? 1 : -1;
+        } else {
+            p.y += dy > 0 ? 1 : -1;
+        }
+    }
+}
+
+// The grid point nearest v, the grid measured from the anchor c: cell edges (edge) or cell middles (step apart). A value
+// halfway goes away from the anchor, so a point and its mirror image round the same way.
+static double snapFromAnchor(double v, double c, int step, bool edge) {
+    const double d = v - c, a = std::abs(d), sign = d < 0 ? -1.0 : 1.0;
+    if (edge) return c + sign * std::floor(a / step + 0.5) * step;
+    return c + sign * (std::floor(a / step) * step + step / 2.0);
+}
+
+// The Isometric brush's place and its copies' (each place: the brush's middle there; the brush's own first). StarEdit's
+// brush first goes to its own grid point (a diamond or a corner; with turns, only with Stable), so its copies copy it
+// exactly. Another brush with Stable turns goes to the nearest point of the 64 x 32 grid (a corner or a diamond's middle,
+// halves away from the anchor): the brush and its copies are made round the same kind of point, so each copy is the
+// brush's shape (it painted at the pointer and its copies round the corner nearest it: feedback). Precise: the pointer.
+// A place where StarEdit's brush has no one nearest point goes out from the anchor (tieAwayFromAnchor).
+std::vector<Editor::SymmetricPlace> Editor::brushPlaces(int px, int py, const Brush& brush) const {
+    if (brush.starEdit() && (stableTurns_ || turns_ <= 1)) {
+        const auto [x, y] = starEditCenter(px, py, int(brush.size));
+        px = x * 64, py = y * 32;
+    } else if (stableTurns_ && turns_ > 1 && !symmetrySuppressed_) {  // (suppressed: one copy painted on its own, as it is)
+        const auto [ax, ay] = symmetryAnchors().front();
+        const int ox = px, oy = py;
+        px = int(snapFromAnchor(px, ax, 64, true)), py = int(snapFromAnchor(py, ay, 32, true));
+        // A brush of one corner (smaller than 1): a corner, never a diamond's middle (four corners as near there: the copies
+        // would not pick alike). The corner nearest the pointer; one as near: away from the anchor along the main axis.
+        if (std::max(brush.size, brush.height()) < 1 && !(((px / 64 + py / 32) & 1))) {
+            const double fx = (ox - px) / 64.0, fy = (oy - py) / 32.0;
+            if (std::abs(fx) > std::abs(fy) || (std::abs(fx) == std::abs(fy) && std::abs(px - ax) * 32 >= std::abs(py - ay) * 64))
+                px += (fx > 0 || (fx == 0 && px >= ax)) ? 64 : -64;
+            else
+                py += (fy > 0 || (fy == 0 && py >= ay)) ? 32 : -32;
+        }
+    }
+    auto places = symmetricPlaces(px, py, int(std::max(brush.size, brush.height())) * 64, SymmetryCell::None);
+    tieAwayFromAnchor(places, brush);
+    return places;
+}
+
+// Rotate brush (see editor.h). For each copy: its place (the brush's middle turned and mirrored as the symmetry has it,
+// with Isometric or the map's proportions), the copy's shape (the brush turned or mirrored with no stretch: the plain turn
+// or mirror nearest the copy's own), its middle snapped to the grid from the anchor. A quarter turn or a mirror reads
+// each cell from the brush cell it comes from; another angle keeps the cells that the turned brush covers most, as many
+// as the brush has.
+std::vector<Editor::TileAt> Editor::symmetryCells(const std::vector<TileAt>& cells, int cw, int ch, int cols, int rows, bool rotate, SymmetryCell,
+                                                  std::vector<int>* sources, std::vector<int>* terrains, std::vector<int>* copies) const {
     std::vector<TileAt> out;
+    if (sources) sources->clear();
+    if (terrains) terrains->clear();
+    if (copies) copies->clear();
     if (cells.empty() || (!mirrors_ && turns_ <= 1 && !copyOptions_.opposite)) return out;
-    std::map<std::pair<int, int>, uint16_t> src;
+    std::map<std::pair<int, int>, int> src;  // (each cell's index in cells)
     int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
-    for (const TileAt& c : cells) {
-        src.emplace(std::pair{c.x, c.y}, c.value);
+    for (size_t i = 0; i < cells.size(); ++i) {
+        const TileAt& c = cells[i];
+        src.emplace(std::pair{c.x, c.y}, int(i));
         x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
     }
-    const int ax = (x0 + x1 + 1) * cw / 2, ay = (y0 + y1 + 1) * ch / 2;  // the middle of the box (pixels)
-    const bool stable = stableTurns_ && turns_ > 1;
-    const auto [sx, sy] = stable ? cellMiddle(ax, ay, cell) : std::pair{ax, ay};
-    const int margin = std::max((x1 - x0 + 1) * cw, (y1 - y0 + 1) * ch);
-    const auto places = symmetricPlaces(ax, ay, margin, cell);
+    const double W = double(x1 - x0 + 1) * cw, H = double(y1 - y0 + 1) * ch;
+    const bool full = cells.size() == size_t(x1 - x0 + 1) * size_t(y1 - y0 + 1);
+    // The point that turns: the middle of the brush (on the grid already: a cell's middle or edge, by its size).
+    const int ax = (x0 + x1 + 1) * cw / 2, ay = (y0 + y1 + 1) * ch / 2;
+    const int margin = int(std::max(W, H));
+    const auto places = symmetricPlaces(ax, ay, margin, SymmetryCell::None);
+    const auto [cx, cy] = symmetryAnchors().front();
+    const bool precise = !stableTurns_ && symmetryPointer_.has_value();
     std::set<std::pair<int, int>> taken;
     for (const TileAt& c : cells) taken.insert({c.x, c.y});
-    auto put = [&](int x, int y, uint16_t v) {
-        if (x >= 0 && y >= 0 && x < cols && y < rows && taken.insert({x, y}).second) out.push_back({x, y, v});
+    auto clean =[](double v) { return std::abs(v) < 1e-9 ? 0.0 : std::abs(v - 1) < 1e-9 ? 1.0 : std::abs(v + 1) < 1e-9 ? -1.0 : v; };
+    struct Pick {
+        int cover;
+        double dist, fromX, fromY;
+        int x, y;
     };
+    std::vector<Pick> picks;
     for (size_t k = 1; k < places.size(); ++k) {  // (place 0: the cells themselves)
         const SymmetricPlace& p = places[k];
-        const auto [qx, qy] = stable ? cellMiddle(p.x, p.y, cell) : std::pair{p.x, p.y};  // (Stable: the copy's middle on its cell too)
         const int rawTile = cw == 32 && ch == 32 ? p.rawTile : -1;
-        auto value = [rawTile](uint16_t original) { return rawTile >= 0 ? uint16_t(rawTile) : original; };
-        if (!rotate) {  // moved only: each cell's middle by the place's offset, to the cell under it
-            for (const TileAt& c : cells)
-                put(int(std::floor((c.x * cw + cw / 2.0 + qx - sx) / cw)), int(std::floor((c.y * ch + ch / 2.0 + qy - sy) / ch)), value(c.value));
+        // This place's anchor: its offset from the main one (whole cells: the anchors are on the diamonds' grid). The copy
+        // is made round the main anchor, then moved by it as it is: each extra anchor repeats the main pattern exactly.
+        const double* m = p.m;
+        const int moveX = int(p.x - std::lround(cx + m[0] * (ax - cx) + m[1] * (ay - cy))) / cw;
+        const int moveY = int(p.y - std::lround(cy + m[2] * (ax - cx) + m[3] * (ay - cy))) / ch;
+        auto put = [&](int x, int y, int from) {
+            x += moveX, y += moveY;
+            if (x < 0 || y < 0 || x >= cols || y >= rows || !taken.insert({x, y}).second) return;
+            out.push_back({x, y, rawTile >= 0 ? uint16_t(rawTile) : cells[size_t(from)].value});
+            if (sources) sources->push_back(from);
+            if (terrains) terrains->push_back(p.terrain);
+            if (copies) copies->push_back(int(k));
+        };
+        // The copy's shape: the plain turn (or mirror) nearest the place's own, which may be stretched 2:1 or to the map.
+        double r[4] = {1, 0, 0, 1};
+        if (rotate) {
+            const double* m = p.m;
+            if (m[0] * m[3] - m[1] * m[2] >= 0) {
+                const double a = std::atan2(m[2] - m[1], m[0] + m[3]);
+                r[0] = clean(std::cos(a)), r[1] = clean(-std::sin(a)), r[2] = clean(std::sin(a)), r[3] = clean(std::cos(a));
+            } else {
+                const double a = std::atan2(m[1] + m[2], m[0] - m[3]);
+                r[0] = clean(std::cos(a)), r[1] = clean(std::sin(a)), r[2] = clean(std::sin(a)), r[3] = clean(-std::cos(a));
+            }
+        }
+        // (r is orthogonal: its inverse is its transpose)
+        const double bw = std::abs(r[0]) * W + std::abs(r[1]) * H, bh = std::abs(r[2]) * W + std::abs(r[3]) * H;
+        const bool evenX = std::lround(bw / cw) % 2 == 0, evenY = std::lround(bh / ch) % 2 == 0;
+        // The copy's middle. Stable: the brush's middle's place, on the grid (it changes only when the brush moves).
+        // Precise: the pointer's exact place (scaled as the symmetry turns it), and the brush's middle at its own offset from
+        // the pointer, turned with the copy (no stretch). With Tile rotation that is the brush's middle's place (a turn is
+        // the same round any point); Isometric and Map stretch the place, so the pointer's spot can move the copy.
+        // The exact place of a point (no rounding to whole pixels: a place a third of a pixel past a cell's edge stays past
+        // it), round the main anchor (put moves it to this place's anchor).
+        auto place = [&](double x, double y) {
+            const auto fine = [](double v) { return std::round(v * 1e6) / 1e6; };  // (the turn's last bits: not a side of an edge)
+            return std::pair{fine(cx + m[0] * (x - cx) + m[1] * (y - cy)), fine(cy + m[2] * (x - cx) + m[3] * (y - cy))};
+        };
+        // Stable: the brush's middle (on the grid) turns, then the copy snaps: it changes only when the brush moves.
+        // Precise: the pointer turns as it is (the brush as if exactly on it), then the copy snaps: where the pointer is in
+        // its cell can move a copy (not at a quarter turn: the grid turns onto itself there).
+        auto [qx, qy] = place(ax, ay);
+        if (precise) {
+            const double px = std::clamp(symmetryPointer_->first, double(x0 * cw), double((x1 + 1) * cw));
+            const double py = std::clamp(symmetryPointer_->second, double(y0 * ch), double((y1 + 1) * ch));
+            std::tie(qx, qy) = place(px, py);
+        }
+        qx = snapFromAnchor(qx, cx, cw, evenX), qy = snapFromAnchor(qy, cy, ch, evenY);
+        const int tx0 = int(std::floor((qx - bw / 2) / cw)) - 1, tx1 = int(std::floor((qx + bw / 2) / cw)) + 1;
+        const int ty0 = int(std::floor((qy - bh / 2) / ch)) - 1, ty1 = int(std::floor((qy + bh / 2) / ch)) + 1;
+        auto back = [&](double px, double py) {  // (a point of the copy, in the brush)
+            const double dx = px - qx, dy = py - qy;
+            return std::pair{ax + r[0] * dx + r[2] * dy, ay + r[1] * dx + r[3] * dy};
+        };
+        auto cellAt = [&](double bx, double by) {
+            const auto it = src.find({int(std::floor(bx / cw)), int(std::floor(by / ch))});
+            return it == src.end() ? -1 : it->second;
+        };
+        const bool quarter = cw == ch && (r[0] == 0 || r[1] == 0);
+        if (quarter) {  // each cell reads the brush cell its middle comes from (exact)
+            for (int ty = ty0; ty <= ty1; ++ty)
+                for (int tx = tx0; tx <= tx1; ++tx) {
+                    const auto [bx, by] = back(tx * cw + cw / 2.0, ty * ch + ch / 2.0);
+                    if (const int from = cellAt(bx, by); from >= 0) put(tx, ty, from);
+                }
             continue;
         }
-        const double* m = p.m;
-        const double det = m[0] * m[3] - m[1] * m[2];
-        if (std::abs(det) < 1e-9) continue;
-        const double i0 = m[3] / det, i1 = -m[1] / det, i2 = -m[2] / det, i3 = m[0] / det;
-        // The copy's box: the source box's corners turned.
-        double bx0 = 1e18, by0 = 1e18, bx1 = -1e18, by1 = -1e18;
-        for (const auto& [cxp, cyp] : {std::pair{x0 * cw, y0 * ch}, {(x1 + 1) * cw, y0 * ch}, {x0 * cw, (y1 + 1) * ch}, {(x1 + 1) * cw, (y1 + 1) * ch}}) {
-            const double dx = cxp - sx, dy = cyp - sy, tx = qx + m[0] * dx + m[1] * dy, ty = qy + m[2] * dx + m[3] * dy;
-            bx0 = std::min(bx0, tx), by0 = std::min(by0, ty), bx1 = std::max(bx1, tx), by1 = std::max(by1, ty);
-        }
-        // Each cell of that box reads the cell that its middle comes from.
-        for (int ty = std::max(0, int(std::floor(by0 / ch))); ty <= std::min(rows - 1, int(std::floor(by1 / ch))); ++ty)
-            for (int tx = std::max(0, int(std::floor(bx0 / cw))); tx <= std::min(cols - 1, int(std::floor(bx1 / cw))); ++tx) {
-                const double dx = tx * cw + cw / 2.0 - qx, dy = ty * ch + ch / 2.0 - qy;
-                const double bx = sx + i0 * dx + i1 * dy, by = sy + i2 * dx + i3 * dy;
-                const auto it = src.find({int(std::floor(bx / cw)), int(std::floor(by / ch))});
-                if (it != src.end()) put(tx, ty, value(it->second));
+        // Another angle: each cell's cover (of 64 points), the cells covered most, as many as the brush has. A cell whose
+        // four corners are all in the (full) brush is covered; one whose corners are all past one of its edges is not.
+        picks.clear();
+        for (int ty = ty0; ty <= ty1; ++ty)
+            for (int tx = tx0; tx <= tx1; ++tx) {
+                int cover = -1;
+                if (full) {
+                    int in = 0, left = 0, right = 0, top = 0, bottom = 0;
+                    for (const auto& [ox, oy] : {std::pair{0, 0}, {cw, 0}, {0, ch}, {cw, ch}}) {
+                        const auto [bx, by] = back(tx * cw + ox, ty * ch + oy);
+                        const double lx = bx - x0 * cw, ly = by - y0 * ch;
+                        in += lx >= 0 && lx <= W && ly >= 0 && ly <= H;
+                        left += lx <= 0, right += lx >= W, top += ly <= 0, bottom += ly >= H;
+                    }
+                    if (in == 4) cover = 64;
+                    else if (left == 4 || right == 4 || top == 4 || bottom == 4) cover = 0;
+                }
+                if (cover < 0) {
+                    cover = 0;
+                    for (int sy = 0; sy < 8; ++sy)
+                        for (int sx = 0; sx < 8; ++sx) {
+                            const auto [bx, by] = back(tx * cw + (sx + 0.5) * cw / 8, ty * ch + (sy + 0.5) * ch / 8);
+                            cover += cellAt(bx, by) >= 0;
+                        }
+                }
+                if (!cover) continue;
+                const double mx = tx * cw + cw / 2.0, my = ty * ch + ch / 2.0;
+                picks.push_back({cover, std::hypot(mx - qx, my - qy), std::abs(mx - cx), std::abs(my - cy), tx, ty});
             }
+        const size_t n = std::min(picks.size(), cells.size());
+        std::nth_element(picks.begin(), picks.begin() + ptrdiff_t(n), picks.end(), [](const Pick& a, const Pick& b) {
+            if (a.cover != b.cover) return a.cover > b.cover;
+            if (std::abs(a.dist - b.dist) > 1e-6) return a.dist < b.dist;
+            if (std::abs(a.fromX - b.fromX) > 1e-6) return a.fromX < b.fromX;
+            if (std::abs(a.fromY - b.fromY) > 1e-6) return a.fromY < b.fromY;
+            return std::pair{a.y, a.x} < std::pair{b.y, b.x};
+        });
+        for (size_t i = 0; i < n; ++i) {  // each cell takes the brush cell under its middle (else the nearest one)
+            const Pick& c = picks[i];
+            const auto [bx, by] = back(c.x * cw + cw / 2.0, c.y * ch + ch / 2.0);
+            int from = cellAt(std::clamp(bx, x0 * cw + 0.5, (x1 + 1) * cw - 0.5), std::clamp(by, y0 * ch + 0.5, (y1 + 1) * ch - 0.5));
+            if (from < 0) {
+                double best = 1e300;
+                for (size_t j = 0; j < cells.size(); ++j) {
+                    const double d = std::hypot(cells[j].x * cw + cw / 2.0 - bx, cells[j].y * ch + ch / 2.0 - by);
+                    if (d < best) best = d, from = int(j);
+                }
+            }
+            put(c.x, c.y, from);
+        }
     }
     return out;
 }
@@ -1883,6 +2099,21 @@ bool Editor::deleteSprites(const std::vector<int>& indices) {
     return true;
 }
 
+std::vector<Editor::ItemAt> Editor::symmetricItems(const std::vector<ItemAt>& items) const {
+    std::vector<ItemAt> out, copies;
+    for (const ItemAt& it : items) {
+        const auto pts = symmetricPoints(it.x, it.y);
+        out.push_back(it);
+        for (size_t k = 1; k < pts.size(); ++k) {
+            ItemAt c = it;
+            c.x = pts[k].first, c.y = pts[k].second;
+            copies.push_back(c);
+        }
+    }
+    out.insert(out.end(), copies.begin(), copies.end());
+    return out;
+}
+
 int Editor::placeSprites(const std::vector<ItemAt>& items) {
     const Chk before = chk_;
     int n = 0;
@@ -2353,13 +2584,8 @@ bool Editor::paintBrush(int px, int py, uint16_t terrain, const Brush& brush, bo
                                                                           [](const CopyChoice& c) { return c.terrain >= 0; }))) {
         const bool ownStroke = !inStroke_;
         if (ownStroke) beginTerrainStroke();
-        const bool snapped = brush.starEdit() && (stableTurns_ || turns_ <= 1);
-        if (snapped) {
-            const auto center = starEditCenter(px, py, int(brush.size));
-            px = center.first * 64, py = center.second * 32;
-        }
-        const int margin = int(std::max(brush.size, brush.height())) * 64;
-        const auto places = symmetricPlaces(px, py, margin, snapped ? SymmetryCell::None : SymmetryCell::Isom);
+        auto places = brushPlaces(px, py, brush);
+        if (!places.empty()) px = places[0].x, py = places[0].y;  // (the brush's own place: Stable's grid point)
         struct Suppress {
             bool& flag;
             Suppress(bool& f) : flag(f) { flag = true; }
@@ -2384,16 +2610,16 @@ bool Editor::paintBrush(int px, int py, uint16_t terrain, const Brush& brush, bo
     // StarEdit's own brush (a diamond of whole diamonds, as wide as high): the terrain core paints it as StarEdit does.
     // Near protected tiles: the corner path, which keeps them (applyTerrain).
     std::vector<CornerValue> corners;
-    for (auto [x, y] : terrainSymmetricPoints(px, py, brush))
-        for (auto [cx, cy] : isom_.brushCorners(x, y, brush)) corners.push_back({cx, cy, terrain});
+    for (auto [cx, cy] : symmetricBrushCorners(px, py, brush)) corners.push_back({cx, cy, terrain});
     bool nearProtected = false;
     if (protectedCount_ && !corners.empty()) {
         int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
         for (const auto& c : corners) x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
         nearProtected = protectedNear(x0, y0, x1, y1, kProtectMargin);
     }
-    if (useCore() && brush.starEdit() && !nearProtected && terrainMask_.empty()) noteCorners(corners);
-    if (useCore() && brush.starEdit() && !nearProtected && terrainMask_.empty()) ok = applyCoreBrush(px, py, terrain, int(brush.size));
+    const bool coreBrush = useCore() && brush.starEdit() && !nearProtected && terrainMask_.empty();
+    if (coreBrush) noteCorners(corners);
+    if (coreBrush) ok = applyCoreBrush(px, py, terrain, int(brush.size));
     else ok = applyTerrain(corners, true);
     if (own) endTerrainStroke();
     return ok;
@@ -2401,15 +2627,11 @@ bool Editor::paintBrush(int px, int py, uint16_t terrain, const Brush& brush, bo
 
 bool Editor::brushAllTerrain(int px, int py, const Brush& brush, uint16_t terrain) const {
     if (!isomOk_) return false;
-    const bool snapped = brush.starEdit() && (stableTurns_ || turns_ <= 1);
-    if (snapped) {
-        const auto center = starEditCenter(px, py, int(brush.size));
-        px = center.first * 64, py = center.second * 32;
-    }
-    const int margin = int(std::max(brush.size, brush.height())) * 64;
-    for (const auto& p : symmetricPlaces(px, py, margin, snapped ? SymmetryCell::None : SymmetryCell::Isom))
-        for (auto [cx, cy] : isom_.brushCorners(p.x, p.y, brush))
-            if (isom_.isCorner(cx, cy) && !sameBrushTerrain(isom_.terrainAt(cx, cy), uint16_t(p.terrain < 0 ? terrain : p.terrain)))
+    std::vector<SymmetricPlace> places;
+    const auto sets = symmetricBrushCornerSets(px, py, brush, &places);
+    for (size_t i = 0; i < sets.size() && i < places.size(); ++i)
+        for (auto [cx, cy] : sets[i])
+            if (isom_.isCorner(cx, cy) && !sameBrushTerrain(isom_.terrainAt(cx, cy), uint16_t(places[i].terrain < 0 ? terrain : places[i].terrain)))
                 return false;
     return true;
 }
@@ -2446,8 +2668,7 @@ int Editor::rerollTerrain(int px, int py, const Brush& brush, uint32_t seed) {
     };
     // Rects under the brush (a corner touches the rects around it).
     std::set<std::pair<int, int>> rects;
-    for (auto [x, y] : terrainSymmetricPoints(px, py, brush))
-        for (auto [cx, cy] : isom_.brushCorners(x, y, brush))
+    for (auto [cx, cy] : symmetricBrushCorners(px, py, brush))
             for (int ry = cy - 1; ry <= cy; ++ry)
                 for (int rx = cx - 1; rx <= cx; ++rx)
                     if (rx >= 0 && ry >= 0 && rx * 2 < w && ry < h) rects.insert({rx, ry});
@@ -2653,26 +2874,26 @@ void Editor::sprayTerrain(int px, int py, uint16_t terrain, const Brush& brush, 
     std::mt19937 rng(seed);
     const double w = std::max(0.5, double(brush.size)) * 64, h = std::max(0.5, double(brush.height())) * 32;
     std::uniform_real_distribution<double> unit(-1, 1);
-    std::vector<std::pair<int, int>> dabsAt;
+    std::vector<std::pair<int, int>> offsets;  // (each dab from the brush's middle)
     for (int i = 0; i < dabs; ++i) {
         // Random point inside the brush shape, then a single-corner dab there.
         double dx, dy;
         do dx = unit(rng), dy = unit(rng);
         while (brush.shape == Brush::Diamond ? std::abs(dx) + std::abs(dy) > 1 : brush.shape == Brush::Circle && dx * dx + dy * dy > 1);
-        dabsAt.push_back({int(px + dx * w), int(py + dy * h)});
+        offsets.push_back({int(dx * w), int(dy * h)});
     }
-    // Reserve every source dab before copies, including overlaps between different dabs.
+    // The dabs round the brush's middle and round each copy's (moved, not turned: the Isometric brush keeps its shape).
+    // Every source dab first, including overlaps between different dabs.
+    const auto places = brushPlaces(px, py, brush);
     std::set<std::pair<int, int>> taken;
     std::vector<CornerValue> corners;
-    for (auto [x, y] : dabsAt)
-        for (auto [cx, cy] : isom_.brushCorners(x, y, Brush{Brush::Diamond, 0.5f}))
-            if (taken.insert({cx, cy}).second) corners.push_back({cx, cy, terrain});
-    for (auto [x, y] : dabsAt)
-        for (const auto& p : symmetricPlaces(x, y)) {
-            const uint16_t copyTerrain = p.terrain < 0 ? terrain : brushTerrain(p.x, p.y, uint16_t(p.terrain));
-            for (auto [cx, cy] : isom_.brushCorners(p.x, p.y, Brush{Brush::Diamond, 0.5f}))
-                if (taken.insert({cx, cy}).second) corners.push_back({cx, cy, copyTerrain});
-        }
+    for (size_t i = 0; i < places.size(); ++i) {
+        const auto& p = places[i];
+        const uint16_t t = i == 0 || p.terrain < 0 ? terrain : brushTerrain(p.x, p.y, uint16_t(p.terrain));
+        for (auto [ox, oy] : offsets)
+            for (auto [cx, cy] : isom_.brushCorners(p.x + ox, p.y + oy, Brush{Brush::Diamond, 0.5f}))
+                if (taken.insert({cx, cy}).second) corners.push_back({cx, cy, t});
+    }
     applyTerrain(corners);
     if (own) endTerrainStroke();
 }
@@ -2681,7 +2902,9 @@ void Editor::sprayTerrainPart(int px, int py, const std::vector<uint16_t>& terra
     if (!isomOk_ || terrains.empty()) return;
     bool own = !inStroke_;
     if (own) beginTerrainStroke();
-    std::vector<std::pair<int, int>> all = isom_.brushCorners(px, py, brush);
+    const auto places = brushPlaces(px, py, brush);  // (each spot repeats round each copy's middle: moved, not turned)
+    if (places.empty()) return;
+    std::vector<std::pair<int, int>> all = isom_.brushCorners(places[0].x, places[0].y, brush);
     std::mt19937 rng(seed);
     std::shuffle(all.begin(), all.end(), rng);
     const size_t n = std::min(all.size(), size_t(std::max(1, int(std::ceil(double(all.size()) * std::clamp(percent, 1, 100) / 100.0)))));
@@ -2695,8 +2918,8 @@ void Editor::sprayTerrainPart(int px, int py, const std::vector<uint16_t>& terra
         if (taken.count({ax, ay})) continue;
         const size_t k = done % terrains.size();
         const uint16_t t = brushTerrain(px, py, terrains[k]);
-        for (auto [x, y] : symmetricPoints(ax * 64, ay * 32))
-            for (auto [cx, cy] : isom_.brushCorners(x, y, Brush{Brush::Diamond, 0.5f}))
+        for (const auto& p : places)
+            for (auto [cx, cy] : isom_.brushCorners(p.x + ax * 64 - places[0].x, p.y + ay * 32 - places[0].y, Brush{Brush::Diamond, 0.5f}))
                 if (taken.insert({cx, cy}).second) each[k].push_back({cx, cy, t});
         ++done;
     }
@@ -2729,32 +2952,37 @@ bool Editor::fillTerrain(int px, int py, uint16_t terrain) {
 
 bool Editor::fillTerrainPolygon(const std::vector<std::pair<int, int>>& points, uint16_t terrain) {
     if (!isomOk_ || points.size() < 3) return false;
-    int left = INT_MAX, top = INT_MAX, right = INT_MIN, bottom = INT_MIN;
-    double sx = 0, sy = 0;
-    for (const auto& [x, y] : points) left = std::min(left, x), top = std::min(top, y), right = std::max(right, x), bottom = std::max(bottom, y), sx += x, sy += y;
-    auto inside = [&](double px, double py) {  // (even-odd)
+    // The corners inside a polygon (even-odd).
+    auto inside = [](const std::vector<std::pair<int, int>>& poly, double px, double py) {
         bool in = false;
-        for (size_t i = 0, j = points.size() - 1; i < points.size(); j = i++) {
-            const double xi = points[i].first, yi = points[i].second, xj = points[j].first, yj = points[j].second;
+        for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++) {
+            const double xi = poly[i].first, yi = poly[i].second, xj = poly[j].first, yj = poly[j].second;
             if ((yi > py) != (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) in = !in;
         }
         return in;
     };
+    auto cornersIn = [&](const std::vector<std::pair<int, int>>& poly) {
+        int left = INT_MAX, top = INT_MAX, right = INT_MIN, bottom = INT_MIN;
+        for (const auto& [x, y] : poly) left = std::min(left, x), top = std::min(top, y), right = std::max(right, x), bottom = std::max(bottom, y);
+        std::vector<std::pair<int, int>> out;
+        for (int y = int(std::floor(top / 32.0)); y <= int(std::ceil(bottom / 32.0)); ++y)
+            for (int x = int(std::floor(left / 64.0)); x <= int(std::ceil(right / 64.0)); ++x)
+                if (isom_.isCorner(x, y) && inside(poly, x * 64.0, y * 32.0)) out.push_back({x, y});
+        return out;
+    };
+    double sx = 0, sy = 0;
+    for (const auto& [x, y] : points) sx += x, sy += y;
     terrain = brushTerrain(int(sx / double(points.size())), int(sy / double(points.size())), terrain);
-    std::vector<std::pair<int, int>> sourceCorners;
-    for (int y = int(std::floor(top / 32.0)); y <= int(std::ceil(bottom / 32.0)); ++y)
-        for (int x = int(std::floor(left / 64.0)); x <= int(std::ceil(right / 64.0)); ++x)
-            if (isom_.isCorner(x, y) && inside(x * 64.0, y * 32.0)) sourceCorners.push_back({x, y});
-    std::set<std::pair<int, int>> taken(sourceCorners.begin(), sourceCorners.end());
+    // The shape, then each copy filled again from its own points turned and mirrored (each corner turned alone left
+    // stripes at slanted angles: feedback), in the copy's own terrain.
+    std::set<std::pair<int, int>> taken;
     std::vector<CornerValue> corners;
-    for (auto [x, y] : sourceCorners) corners.push_back({x, y, terrain});
-    for (auto [x, y] : sourceCorners)
-        for (const auto& p : symmetricPlaces(x * 64, y * 32)) {
-            int cx, cy;
-            isom_.cornerAtPixel(p.x, p.y, cx, cy);
-            if (isom_.isCorner(cx, cy) && taken.insert({cx, cy}).second)
-                corners.push_back({cx, cy, uint16_t(p.terrain < 0 ? terrain : p.terrain)});
-        }
+    const auto shapes = symmetricShapes(points);
+    for (size_t k = 0; k < shapes.size(); ++k) {
+        const uint16_t t = k == 0 || shapes[k].terrain < 0 ? terrain : uint16_t(shapes[k].terrain);
+        for (auto [x, y] : cornersIn(shapes[k].pts))
+            if (taken.insert({x, y}).second) corners.push_back({x, y, t});
+    }
     if (corners.empty()) return false;
     const bool own = !inStroke_;
     if (own) beginEdit();
@@ -2767,37 +2995,39 @@ bool Editor::fillTerrainPolygon(const std::vector<std::pair<int, int>>& points, 
 
 int Editor::jumbleTerrain(int px, int py, const Brush& brush, uint32_t seed) {
     if (!isomOk_) return 0;
-    // The brush's corners at the point itself (the dabs' places; each dab repeats at the symmetric positions), and the
-    // terrains under the brush at every symmetric position.
-    std::vector<std::pair<int, int>> spots;
-    std::vector<uint16_t> terrains;
+    // The brush and each copy (moved, not turned) jumble their own area: about a sixth of its corners, each a dab of
+    // another terrain than its own, from the terrains under that area only (not the copies' terrain options: Jumble mixes
+    // what is there). An area with fewer than two terrains: nothing there.
     const IsomTerrainTable* table = modTable_ ? modTable_.get() : IsomTerrainTable::forEra(era_);
-    for (auto [cx, cy] : isom_.brushCorners(px, py, brush))
-        if (isom_.isCorner(cx, cy)) spots.push_back({cx, cy});
-    for (auto [x, y] : terrainSymmetricPoints(px, py, brush))
-        for (auto [cx, cy] : isom_.brushCorners(x, y, brush))
-            if (const uint16_t t = isom_.terrainAt(cx, cy); isom_.isCorner(cx, cy) && (!table || table->isTerrain(t)) &&
-                                                             std::find(terrains.begin(), terrains.end(), t) == terrains.end())
-                terrains.push_back(t);
-    if (terrains.size() < 2 || spots.empty()) return -1;
     std::mt19937 rng(seed);
-    std::shuffle(spots.begin(), spots.end(), rng);
-    spots.resize(std::max<size_t>(1, spots.size() / 6));
+    std::vector<std::vector<CornerValue>> dabs;
+    bool any = false;
+    for (const auto& p : brushPlaces(px, py, brush)) {
+        std::vector<std::pair<int, int>> spots;
+        std::vector<uint16_t> terrains;
+        for (auto [cx, cy] : isom_.brushCorners(p.x, p.y, brush)) {
+            // (corners on the map only: the ring of corners round it keeps terrain that Erase did not change: feedback)
+            if (!isom_.isCorner(cx, cy) || cx < 0 || cy < 0 || cx > int(width_) / 2 || cy > int(height_)) continue;
+            spots.push_back({cx, cy});
+            if (const uint16_t t = isom_.terrainAt(cx, cy); (!table || table->isTerrain(t)) && std::find(terrains.begin(), terrains.end(), t) == terrains.end())
+                terrains.push_back(t);
+        }
+        if (terrains.size() < 2 || spots.empty()) continue;
+        any = true;
+        std::shuffle(spots.begin(), spots.end(), rng);
+        spots.resize(std::max<size_t>(1, spots.size() / 6));
+        for (auto [cx, cy] : spots) {
+            std::vector<uint16_t> other = terrains;  // (another terrain than the one at the spot: each dab changes something)
+            std::erase(other, isom_.terrainAt(cx, cy));
+            const uint16_t t = other.empty() ? terrains[0] : other[rng() % other.size()];
+            std::vector<CornerValue> dab;
+            for (auto [dx, dy] : isom_.brushCorners(cx * 64, cy * 32, Brush{Brush::Diamond, 2.0f})) dab.push_back({dx, dy, t});
+            dabs.push_back(std::move(dab));
+        }
+    }
+    if (!any) return -1;
     const bool own = !inStroke_;
     if (own) beginEdit();
-    std::vector<std::vector<CornerValue>> dabs;
-    for (auto [cx, cy] : spots) {
-        // (another terrain than the one at the spot: each dab changes something)
-        std::vector<uint16_t> other = terrains;
-        std::erase(other, isom_.terrainAt(cx, cy));
-        const uint16_t t = other.empty() ? terrains[0] : other[rng() % other.size()];
-        std::vector<CornerValue> dab;
-        for (const auto& p : symmetricPlaces(cx * 64, cy * 32))
-            for (auto [dx, dy] : isom_.brushCorners(p.x, p.y, Brush{Brush::Diamond, 2.0f})) {
-                dab.push_back({dx, dy, uint16_t(p.terrain < 0 ? t : p.terrain)});
-            }
-        dabs.push_back(std::move(dab));
-    }
     const int changed = applyDabs(dabs);
     if (!changed && own) dropLastUndo();  // nothing changed
     return changed;
@@ -2908,22 +3138,109 @@ bool Editor::paintTerrainLine(int x0, int y0, int x1, int y1, uint16_t terrain, 
 bool Editor::paintTerrainPath(const std::vector<std::pair<int, int>>& pts, bool closed, uint16_t terrain, const Brush& brush) {
     if (!isomOk_ || pts.empty()) return false;
     const float step = std::max(8.0f, std::min(brush.size, brush.height()) * 16);
-    // The brush's points: along each line, at most `step` apart (a line's last point is the next line's first).
-    std::vector<std::pair<int, int>> spots;
     const size_t lines = pts.size() < 2 ? 0 : closed ? pts.size() : pts.size() - 1;
-    for (size_t i = 0; i < std::max<size_t>(lines, 1); ++i) {
-        const auto [x0, y0] = pts[i];
-        const auto [x1, y1] = lines ? pts[(i + 1) % pts.size()] : pts[i];
-        const float dx = float(x1 - x0), dy = float(y1 - y0);
-        const int n = int(std::ceil(std::hypot(dx, dy) / step));
-        for (int k = i ? 1 : 0; k <= n; ++k) spots.push_back({int(x0 + (n ? dx * k / n : 0)), int(y0 + (n ? dy * k / n : 0))});
+    // StarEdit's brush sits only on its own grid points (diamond middles for an odd size, corners for an even one): a step
+    // between them goes to the one nearest it, and of points as near, the one on the line (else each step took the one on
+    // its left or above, and a straight edge zigzagged: feedback), then the one further along it.
+    auto onLine = [&](double sx, double sy, double ax, double ay, double bx, double by) -> std::pair<int, int> {
+        if (!brush.starEdit()) return {int(sx), int(sy)};
+        const int parity = int(brush.size) % 2 ? 0 : 1;  // ((x + y) & 1 of its points)
+        const double lx = (bx - ax) / 64, ly = (by - ay) / 32, len = std::hypot(lx, ly);
+        const int X = int(std::floor(sx / 64)), Y = int(std::floor(sy / 32));
+        double bestNear = 1e18, bestOff = 1e18, bestAlong = -1e18;
+        std::pair<int, int> out{int(sx), int(sy)};
+        for (int y = Y - 1; y <= Y + 2; ++y)
+            for (int x = X - 1; x <= X + 2; ++x) {
+                if (((x + y) & 1) != parity) continue;
+                const double u = x - ax / 64, v = y - ay / 32;
+                const double near = std::round((std::abs(x * 64 - sx) / 64 + std::abs(y * 32 - sy) / 32) * 1e6);
+                const double off = len > 0 ? std::round(std::abs(u * ly - v * lx) / len * 1e6) : 0, along = len > 0 ? (u * lx + v * ly) / len : 0;
+                if (near < bestNear || (near == bestNear && (off < bestOff || (off == bestOff && along > bestAlong))))
+                    bestNear = near, bestOff = off, bestAlong = along, out = {x * 64, y * 32};
+            }
+        return out;
+    };
+    // A box (or a straight line across or down) of StarEdit's brush on the brush's own grid points first, as one: its sides
+    // on rows and columns of them and its corners on points of them, the least move, of moves as small the one away from
+    // the shape's anchor (a copy and its mirror image move alike). A shape with Precise is off them, and a quarter turn with
+    // Tile or Map rotation puts a copy's sides between the brush's columns or its corners on no point of them: each step
+    // went to its own nearest point, a side went from column to column (teeth), and a step past a corner made a flag
+    // (feedback). Each corner alone could put the two ends of a side on different rows. Other shapes: as they are.
+    auto onGrid = [&](const SymmetricShape& s) {
+        const auto& p = s.pts;
+        if (!brush.starEdit() || p.size() != (closed ? 4u : 2u)) return p;
+        const bool across = p[0].second == p[1].second;  // (the first side: across, else down)
+        if (closed ? !(across ? p[1].first == p[2].first && p[2].second == p[3].second && p[3].first == p[0].first
+                              : p[0].first == p[1].first && p[1].second == p[2].second && p[2].first == p[3].first && p[3].second == p[0].second)
+                   : !(across || p[0].first == p[1].first))
+            return p;
+        const int parity = int(brush.size) % 2 ? 0 : 1;  // ((x + y) & 1 of the brush's points)
+        const double xa = p[0].first / 64.0, xb = p[closed ? 2 : 1].first / 64.0, ya = p[0].second / 32.0, yb = p[closed ? 2 : 1].second / 32.0;
+        double bestCost = 1e18, bestAway = -1;  // (then the larger box: a mirror image or a half turn keeps it too)
+        int bestSize = -1, X[2] = {0, 0}, Y[2] = {0, 0};
+        for (int i = int(std::floor(xa)) - 1; i <= int(std::floor(xa)) + 2; ++i)
+            for (int j = int(std::floor(xb)) - 1; j <= int(std::floor(xb)) + 2; ++j) {
+                if (xa == xb && i != j) continue;
+                for (int u = int(std::floor(ya)) - 1; u <= int(std::floor(ya)) + 2; ++u)
+                    for (int v = int(std::floor(yb)) - 1; v <= int(std::floor(yb)) + 2; ++v) {
+                        if (ya == yb && u != v) continue;
+                        if (((i + u) & 1) != parity || ((i + v) & 1) != parity || ((j + u) & 1) != parity || ((j + v) & 1) != parity) continue;
+                        const double cost = std::round((64 * (std::abs(i - xa) + std::abs(j - xb)) + 32 * (std::abs(u - ya) + std::abs(v - yb))) * 1e6);
+                        const double away = std::abs(i * 64 - s.ax) + std::abs(j * 64 - s.ax) + std::abs(u * 32 - s.ay) + std::abs(v * 32 - s.ay);
+                        const int size = std::abs(j - i) * 64 + std::abs(v - u) * 32;
+                        if (cost < bestCost || (cost == bestCost && (away > bestAway || (away == bestAway && size > bestSize))))
+                            bestCost = cost, bestAway = away, bestSize = size, X[0] = i, X[1] = j, Y[0] = u, Y[1] = v;
+                    }
+            }
+        if (bestCost == 1e18) return p;
+        std::vector<std::pair<int, int>> out;
+        for (const auto& [x, y] : p) out.push_back({X[x == p[0].first ? 0 : 1] * 64, Y[y == p[0].second ? 0 : 1] * 32});
+        return out;
+    };
+    // The steps of a path through these points: along each line, at most `step` apart (a line's last point is the next one's
+    // first), each on the brush's own grid point (onLine).
+    auto stepsOf = [&](const std::vector<std::pair<int, int>>& p) {
+        std::vector<std::pair<int, int>> out;
+        for (size_t i = 0; i < std::max<size_t>(lines, 1); ++i) {
+            const auto [x0, y0] = p[i];
+            const auto [x1, y1] = lines ? p[(i + 1) % p.size()] : p[i];
+            const float dx = float(x1 - x0), dy = float(y1 - y0);
+            const int n = int(std::ceil(std::hypot(dx, dy) / step));
+            for (int k = i ? 1 : 0; k <= n; ++k) out.push_back(onLine(x0 + (n ? dx * k / n : 0), y0 + (n ? dy * k / n : 0), x0, y0, x1, y1));
+        }
+        return out;
+    };
+    // The path's steps, and each copy's: the path drawn again from its points turned and mirrored, with its own steps (each
+    // step turned alone fell between the brush's points with Tile or Map rotation, and a copy's edges zigzagged: feedback).
+    // A copy's steps far off the map: none.
+    const double reach = std::max(brush.size, brush.height()) * 64.0 + 64, mapW = width_ * 32.0, mapH = height_ * 32.0;
+    struct Run {
+        std::vector<std::pair<int, int>> spots;
+        int terrain;
+    };
+    std::vector<Run> runs;
+    for (const auto& shape : symmetricShapes(pts)) {
+        Run r{stepsOf(onGrid(shape)), shape.terrain};
+        std::erase_if(r.spots, [&](const std::pair<int, int>& q) { return q.first < -reach || q.second < -reach || q.first > mapW + reach || q.second > mapH + reach; });
+        runs.push_back(std::move(r));
     }
     const bool own = !inStroke_;
     if (copyOptions_.terrain >= 0 ||
         std::any_of(copyOptions_.choices.begin(), copyOptions_.choices.end(), [](const CopyChoice& c) { return c.terrain >= 0; })) {
+        // Copies with their own terrain: every step's corners, each copy's in its terrain, in one pass of the terrain
+        // correction (a pass for each step and copy took most of a second: feedback). The path itself wins where a copy
+        // meets it: its corners first.
         if (own) beginTerrainStroke();
-        bool changed = false;
-        for (const auto& [x, y] : spots) changed = paintBrush(x, y, terrain, brush) || changed;
+        const uint16_t base = brushTerrain(pts.front().first, pts.front().second, terrain);
+        std::set<std::pair<int, int>> taken, once;
+        std::vector<CornerValue> corners;
+        for (size_t i = 0; i < runs.size(); ++i) {
+            const uint16_t t = i == 0 || runs[i].terrain < 0 ? base : uint16_t(runs[i].terrain);
+            for (const auto& [x, y] : runs[i].spots)
+                for (auto [cx, cy] : isom_.brushCorners(x, y, brush))
+                    if (i == 0 ? taken.insert({cx, cy}).second : !taken.count({cx, cy}) && once.insert({cx, cy}).second) corners.push_back({cx, cy, t});
+        }
+        const bool changed = !corners.empty() && applyTerrain(corners, true);
         if (own) endTerrainStroke();
         return changed;
     }
@@ -2937,22 +3254,21 @@ bool Editor::paintTerrainPath(const std::vector<std::pair<int, int>>& pts, bool 
     std::set<std::pair<int, int>> taken, takenDiamonds;
     std::vector<CornerValue> corners;
     std::vector<std::pair<int, int>> diamonds;
-    for (const auto& [px, py] : spots) {
-        int bx0 = INT_MAX, by0 = INT_MAX, bx1 = INT_MIN, by1 = INT_MIN;
-        for (auto [x, y] : terrainSymmetricPoints(px, py, brush)) {
-            for (auto [cx, cy] : isom_.brushCorners(x, y, brush)) {
+    for (const Run& run : runs)
+        for (const auto& [px, py] : run.spots) {
+            int bx0 = INT_MAX, by0 = INT_MAX, bx1 = INT_MIN, by1 = INT_MIN;
+            for (auto [cx, cy] : isom_.brushCorners(px, py, brush)) {
                 bx0 = std::min(bx0, cx), by0 = std::min(by0, cy), bx1 = std::max(bx1, cx), by1 = std::max(by1, cy);
                 if (taken.insert({cx, cy}).second) corners.push_back({cx, cy, terrain});
             }
             if (coreOk) {
-                const auto block = starEditBrushAt(x, y, int(brush.size));
+                const auto block = starEditBrushAt(px, py, int(brush.size));
                 if (block.empty()) coreOk = false;
                 for (const auto& d : block)
                     if (takenDiamonds.insert(d).second) diamonds.push_back(d);
             }
+            if (coreOk && protectedCount_ && bx0 <= bx1 && protectedNear(bx0, by0, bx1, by1, kProtectMargin)) coreOk = false;
         }
-        if (coreOk && protectedCount_ && bx0 <= bx1 && protectedNear(bx0, by0, bx1, by1, kProtectMargin)) coreOk = false;
-    }
     if (corners.empty()) return false;
     if (own) beginEdit();
     bool ok;
@@ -3123,29 +3439,49 @@ std::vector<std::pair<int, int>> Editor::terrainPasteCorners(int px, int py) con
     return out;
 }
 
+// The paste's places at (px, py): the corner-lattice origin of the paste and of each copy, and whether each is flipped
+// (flipX, flipY), the paste's first.
+void Editor::pastePlaces(int px, int py, std::vector<std::pair<int, int>>& origins, std::vector<std::pair<int, int>>& flips) const {
+    const auto places = symmetricPlaces(px, py, std::max(terrainClip_.width, terrainClip_.height), SymmetryCell::Isom);  // (off the map: what reaches it)
+    for (const auto& p : places) {
+        // Mirror the clipboard for mirror images across a vertical or horizontal axis; diagonals and quarter turns
+        // only move it.
+        int x, y;
+        isom_.cornerAtPixel(p.x, p.y, x, y);
+        origins.push_back({x, y});
+        flips.push_back({p.flipX ? 1 : 0, p.flipY ? 1 : 0});
+    }
+}
+
+// A clipboard corner in the copy with this origin and flip (corners have x + y odd; a flip can break that).
+static std::pair<int, int> pastedCorner(int cx, int cy, std::pair<int, int> origin, std::pair<int, int> flip) {
+    int x = origin.first + (flip.first ? -cx : cx), y = origin.second + (flip.second ? -cy : cy);
+    if (!((x + y) & 1)) ++x;
+    return {x, y};
+}
+
+std::vector<std::vector<std::pair<int, int>>> Editor::terrainPasteCornerSets(int px, int py) const {
+    std::vector<std::vector<std::pair<int, int>>> out;
+    if (!isomOk_) return out;
+    std::vector<std::pair<int, int>> origins, flips;
+    pastePlaces(px, py, origins, flips);
+    for (size_t k = 0; k < origins.size(); ++k) {
+        auto& set = out.emplace_back();
+        for (const auto& c : terrainClip_.corners) set.push_back(pastedCorner(c.x, c.y, origins[k], flips[k]));
+    }
+    return out;
+}
+
 bool Editor::pasteTerrain(int px, int py, bool correct) {
     if (!isomOk_ || terrainClip_.corners.empty()) return false;
     beginEdit();
     std::vector<std::pair<int, int>> origins;  // corner-lattice origin of each (mirrored) copy
     std::vector<std::pair<int, int>> flips;    // (flipX, flipY) per copy
-    const auto places = symmetricPlaces(px, py, std::max(terrainClip_.width, terrainClip_.height), SymmetryCell::Isom);  // (off the map: what reaches it)
-    std::vector<std::pair<int, int>> pts;
-    for (const auto& p : places) pts.push_back({p.x, p.y});
-    for (size_t k = 0; k < pts.size(); ++k) {
-        // Mirror the clipboard for mirror images across a vertical or horizontal axis; diagonals and quarter turns
-        // only move it.
-        const int fx = places[k].flipX ? 1 : 0, fy = places[k].flipY ? 1 : 0;
-        int x, y;
-        isom_.cornerAtPixel(pts[k].first, pts[k].second, x, y);
-        origins.push_back({x, y});
-        flips.push_back({fx, fy});
-    }
+    pastePlaces(px, py, origins, flips);
     std::vector<CornerValue> corners;
     for (size_t k = 0; k < origins.size(); ++k)
         for (const auto& c : terrainClip_.corners) {
-            int dx = flips[k].first ? -c.x : c.x, dy = flips[k].second ? -c.y : c.y;  // (from the image of the mouse)
-            int x = origins[k].first + dx, y = origins[k].second + dy;
-            if (!((x + y) & 1)) ++x;  // corners have x + y odd; a flip can break that
+            const auto [x, y] = pastedCorner(c.x, c.y, origins[k], flips[k]);  // (from the image of the mouse)
             corners.push_back({x, y, c.terrain});
         }
     // Protected tiles: their rects' corners stay (applyTerrain), and they keep their tiles.

@@ -5538,6 +5538,15 @@ CASES.append(('symmetry-options-panel',['--dialog','symmetry-options','--check',
 def check_panel(s):
  return None if 'symmetry-options: 17 checks, 0 failed' in s else 'quick controls failed'
 CHECKS['symmetry-options-panel']=check_panel
+# The outlines' colors with symmetry: the brush white, its copies grey (Erase: red, a duller red); every copy has one.
+CASES.append(('outline-colors', ['--check', 'outlines'], 'map'))
+def check_outline_colors(s):
+    lines = [l for l in s.splitlines() if l.startswith('outlines: ')]
+    if len(lines) != 5:
+        return f'{len(lines)} outline lines, not 5'
+    wrong = [l for l in lines if not l.endswith('(yes)')]
+    return wrong[0] if wrong else None
+CHECKS['outline-colors'] = check_outline_colors
 # (the Symmetry options card over the map: All copies' Default terrain grid, Selected copy's terrain grid and Place this copy)
 SCRIPTS['symmetry_options_live']='history\nkey Alt+1\ncommand mode.symmetry.options\nwait 200\nclick 788,437\nclick 843,283\nclick 723,245\nclick 723,245\nclick 1000,800\nwait 200\nclick 740,437\ncommand mode.symmetry.options\nwait 200\ncommand mode.symmetry.options\nwait 200\nhistory\nclick 1000,800\nclick 160,43\nwait 200\n'
 CASES.append(('symmetry-options-live',['--settings','{symmetrystartsettings}','--script','{script:symmetry_options_live}','--check','menus'],'map'))

@@ -24,6 +24,7 @@ struct MenuItem {
     bool separator = false;       // a line between groups (the other fields are not used)
     std::vector<MenuItem> sub;    // a submenu's items; an item with items here opens them
     std::function<void()> run;    // what the item does; it runs after the menus have closed
+    std::wstring tip;             // the tooltip while the mouse rests on it; empty: none
 };
 
 // The size of a menu's panel, and the sizes of the submenus: sub[i] is the size of the submenu of item i (empty when

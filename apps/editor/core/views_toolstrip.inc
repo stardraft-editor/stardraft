@@ -346,9 +346,8 @@ std::wstring stripMaskText() {
 void symmetryOptionsMenu(draw::View& from, draw::Point at);  // (sdl_symmetry_options.inc)
 // The symmetry's ... button (its options' menu: the rotation, and in Terrain the copies): only while the symmetry is in
 // use (more than one brush; Terrain: a mirror too).
-bool stripSymmetryMore() {
-    const AppState& a = appState();
-    return a.ed && (a.ed->turns() > 1 || (a.mode == Mode::Terrain && a.ed->mirrors() != 0));
+bool stripSymmetryMore() {  // (always, also with no symmetry: the rotation can be set first; feedback)
+    return appState().ed != nullptr;
 }
 int stripRotationButtons() { return stripSymmetryMore() ? 1 : 0; }
 bool stripRotationWraps(int width) {
@@ -977,8 +976,7 @@ public:
             spinner(kNumTurns, {br.right + 1, y, joined.right, y + mb}, L"Brushes", L"", kTurnsTip, false);
             // The symmetry's options (sdl_symmetry_options.inc: symmetryOptionsMenu): the rotation (Isometric or Tile,
             // around the cell or the pointer, the brush's tiles turned) and, in Terrain, the copies to place and their
-            // terrain. A ... button after the brushes, only while the symmetry is in use; in the next row when there is
-            // no space.
+            // terrain. A ... button after the brushes, also with no symmetry; in the next row when there is no space.
             if (stripSymmetryMore()) {
                 using P = Canvas::PointF;
                 const int og = scale(4);

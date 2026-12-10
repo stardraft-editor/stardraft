@@ -1,6 +1,6 @@
 # Symmetry copies
 
-Open **Mode > Show symmetry options** for one movable window that stays open
+Open **Mode > Symmetry > More symmetry options** for one movable window that stays open
 while you edit the map. Select a copy from the colored list or use the previous
 and next buttons. Use the terrain preview grids for the default and the selected
 copy. **Place this copy** controls whether the selected copy appears. The source
@@ -28,6 +28,45 @@ These choices follow stable transforms when counts change. They are saved in the
 map's local editor settings and restored when the map is reopened, with separate
 profiles for each tileset. No extra data is written into the map file. An older
 single configuration is assigned only to the source that was selected when saved.
+
+## Rotation
+
+Click the **...** button after the symmetry row of the tool strip to set how the
+copies turn around the anchor. You can set it before you turn on a symmetry.
+
+- **Tile · 1:1 rotation** (the default): the copies turn on a circle.
+- **Isometric · 2:1 rotation**: the copies turn on an ellipse that is two times
+  as wide as it is high, as the diamonds of the map are.
+- **Map · X:Y rotation**: the copies turn on an ellipse with the proportions of
+  the map.
+
+Two choices set which point turns:
+
+- **Stable · Rotate the brush position**: the brush goes to its grid first, then
+  its position turns. The copies keep the brush's shape and stay mirror images.
+- **Precise · Rotate the cursor position**: the exact cursor position turns,
+  then each copy goes to its grid.
+
+**Brush rotation** (Tile, Custom and Rectangle modes) turns the brush with each
+copy and flips it across the mirrors. It applies to Brush, Erase, Spray and
+Jumble. When it is off, each copy keeps the brush as it is.
+
+### The Isometric brush
+
+The Isometric brush does not turn: each copy has the brush's shape. With Stable,
+the brush goes to the nearest corner or diamond middle before the copies are
+made.
+
+### Shapes and Fill
+
+Line, Rectangle, Ellipse and Diamond draw each copy again from the turned points
+of the shape. With the Isometric brush, a rectangle or a straight line goes to
+the brush's own grid, so its edges stay straight. With Tile rotation, a turned
+copy can move up to 32 pixels from its exact turned position, because the brush
+cannot be there.
+
+Fill fills again at each turned click point. Replace (Shift) does not use the
+symmetry. Each copy of Jumble mixes only the terrain under its own area.
 
 ## Sources and credits
 

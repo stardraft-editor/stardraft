@@ -282,6 +282,9 @@ public:
     int mirrorTerrainClipboard(bool upDown);
     // Corners a terrain paste at (px, py) would set (the unmirrored copy), for previews.
     std::vector<std::pair<int, int>> terrainPasteCorners(int px, int py) const;
+    // The corners that a terrain paste at (px, py) sets, as it sets them: the paste's first, then each copy's (mirror
+    // images and turns), for the outlines of the paste and its copies.
+    std::vector<std::vector<std::pair<int, int>>> terrainPasteCornerSets(int px, int py) const;
     // Paste with the clipboard's top-left corner snapped near (px, py). The clipboard's units obey the placement
     // options as placing does: with "units anywhere" they go where they were copied to; else each unit that does
     // not fit moves to the nearest spot where it fits (`correct`) or is not pasted.
@@ -374,7 +377,7 @@ public:
     void setCopyOptions(CopyOptions o) { copyOptions_ = std::move(o); }
     double symmetryAspect() const { return height_ ? double(width_) / height_ : 1.0; }
     std::vector<CopyTransform> availableCopies() const {
-        return copyTransforms(mirrors_, turns_, copyOptions_.direct, copyOptions_.mirroredRotations, copyOptions_.opposite, symmetryAspect(), isoTurns_);
+        return copyTransforms(mirrors_, turns_, copyOptions_.direct, copyOptions_.mirroredRotations, copyOptions_.opposite, symmetryAspect(), turnScale_);
     }
     Symmetry symmetry() const;
     void setMirrors(int mask) { mirrors_ = mask & Mirror::All; }
@@ -386,12 +389,21 @@ public:
     // How the turns go (the tool strip's Isometric / Tile rotation and Stable / Precise rotation;
     // docs/superpowers/specs/2026-11-23-symmetry-rotation-design.md). Isometric: the offset from the center turns with
     // its height counted twice, so a diamond (64 x 32) goes to a diamond; Tile: in the map's proportions (as before).
-    void setIsoTurns(bool on) { isoTurns_ = on; }
-    bool isoTurns() const { return isoTurns_; }
+    // The turns' scale (the menu's Tile, Isometric and Map rotation): 0 Map (the map's proportions; a new Editor's), 1
+    // Isometric (2:1, a diamond to a diamond), 2 Tile (1:1, a plain turn). setIsoTurns: Isometric, or Map.
+    enum TurnScale { TurnMap = 0, TurnIsometric = 1, TurnTile = 2 };
+    void setTurnScale(int s) { turnScale_ = std::clamp(s, 0, 2); }
+    int turnScale() const { return turnScale_; }
+    void setIsoTurns(bool on) { turnScale_ = on ? TurnIsometric : TurnMap; }
+    bool isoTurns() const { return turnScale_ == TurnIsometric; }
     // Stable: with turns, the point first goes to the middle of its cell (the caller's `cell`), then turns; Precise: the
     // point turns as it is. Each copy then uses the cell under it. The point itself stays first, as it is.
     void setStableTurns(bool on) { stableTurns_ = on; }
     bool stableTurns() const { return stableTurns_; }
+    // The exact pointer (pixels) for Precise in the tile tools (symmetryCells): the brush tile under it goes to the tile
+    // under the pointer's turned place. The app sets it before it paints or shows the brush; clear: the brush's middle.
+    void setSymmetryPointer(double px, double py) { symmetryPointer_ = std::pair{px, py}; }
+    void clearSymmetryPointer() { symmetryPointer_.reset(); }
     // The cell that Stable puts a point in the middle of: none, a diamond (the nearest corner: (64 x, 32 y), x + y odd), a
     // tile (32 x 32), a pair of tiles (64 x 32, as Rectangle's).
     enum class SymmetryCell { None, Isom, Tile, TilePair };
@@ -430,14 +442,31 @@ public:
         int x, y, terrain, rawTile;
     };
     std::vector<SymmetryTarget> symmetryTargets(int px, int py) const;
+    // A shape's points at the shape and at each copy (its points turned and mirrored; Isometric and Map stretch them), with
+    // each copy's own terrain and tile (-1: the shape's) and its anchor (map px). The shape itself first. Nothing is left out
+    // (no map's edge).
+    struct SymmetricShape {
+        std::vector<std::pair<int, int>> pts;
+        int terrain, rawTile;
+        int ax = 0, ay = 0;
+    };
+    std::vector<SymmetricShape> symmetricShapes(const std::vector<std::pair<int, int>>& pts) const;
     std::vector<TileAt> symmetricRawTiles(int tx, int ty, uint16_t value) const;
     // The points a terrain brush paints at (a StarEdit brush is centered on its lattice point first; see editor.cpp).
     std::vector<std::pair<int, int>> terrainSymmetricPoints(int px, int py, const Brush& brush) const;
+    // The Isometric brush's corners at the brush and at each of its copies (each copy: the brush as it is).
+    std::vector<std::pair<int, int>> symmetricBrushCorners(int px, int py, const Brush& brush) const;
+    // The same, one set for the brush and each copy (the brush's first).
+    std::vector<std::vector<std::pair<int, int>>> symmetricBrushCornerSets(int px, int py, const Brush& brush) const { return symmetricBrushCornerSets(px, py, brush, nullptr); }
     // Rotate brush (the Tile, Custom and Rectangle tools): the copies of `cells` (cells of cw x ch pixels, on a map of
-    // cols x rows of them) at each copy of the symmetry, round the middle of the cells' box (Stable: the middle of its
-    // cell). rotate: each copy turned and mirrored, each of its cells reading the cell it comes from (no holes); else
-    // moved only. The cells themselves are not in the result; each cell is in it once at most.
-    std::vector<TileAt> symmetryCells(const std::vector<TileAt>& cells, int cw, int ch, int cols, int rows, bool rotate, SymmetryCell cell) const;
+    // cols x rows of them) at each copy of the symmetry, round the middle of the cells' box (Stable: on the grid, so the
+    // copies change only when the cells move; Precise with setSymmetryPointer: the cell under the pointer goes to the cell
+    // under the pointer's place, so the pointer's spot in its cell can move a copy). rotate: each copy turned or mirrored with no stretch (Isometric and the map's
+    // proportions move the copies only), a slanted copy as many cells as `cells`; else moved only. The copies' middles
+    // round the same way on both sides of the anchor. The cells themselves are not in the result; each cell is in it once
+    // at most. sources: each result cell's cell in `cells` (its index); terrains: its copy's terrain (-1: the brush's).
+    std::vector<TileAt> symmetryCells(const std::vector<TileAt>& cells, int cw, int ch, int cols, int rows, bool rotate, SymmetryCell cell,
+                                      std::vector<int>* sources = nullptr, std::vector<int>* terrains = nullptr, std::vector<int>* copies = nullptr) const;  // (copies: each cell's copy, 1 on)
 
     // --- Units ----------------------------------------------------------------------------------
     PlacementContext placementContext(const std::vector<Unit>* units = nullptr) const;
@@ -664,6 +693,9 @@ public:
     // `flags` >= 0: the THG2 flags too (a sprite or a unit's sprite); -1: as they are.
     int replaceSprites(const std::vector<int>& indices, uint16_t id, int flags = -1);
     int placeSprites(const std::vector<ItemAt>& items);
+    // Pasted doodads or sprites with their symmetry copies (each item's mirror images and turns, as a placed one has them):
+    // the items first (they win where a copy meets them), then the copies. No symmetry: the items.
+    std::vector<ItemAt> symmetricItems(const std::vector<ItemAt>& items) const;
     // Remove a doodad: its tiles give way to the terrain under it (TILE), its overlay sprite goes too.
     // One undo step.
     bool deleteDoodad(int index);
@@ -1108,7 +1140,9 @@ private:
     TileClip tileClip_;
     int mirrors_ = 0;  // Mirror:: flags
     int turns_ = 1;    // the turns (setTurns)
-    bool isoTurns_ = false, stableTurns_ = false;  // setIsoTurns, setStableTurns
+    int turnScale_ = 0;            // setTurnScale
+    bool stableTurns_ = false;  // setStableTurns
+    std::optional<std::pair<double, double>> symmetryPointer_;  // setSymmetryPointer
     int symmetryX_ = -1, symmetryY_ = -1;  // setSymmetryCenter (-1: the map's middle)
     std::vector<std::pair<int, int>> moreAnchors_;  // addSymmetryAnchor
     uint64_t loadMark_ = 0, openMark_ = 0;
@@ -1144,6 +1178,10 @@ private:
     // margin: how far past the map's edges a place may be (terrain: a brush or a copy there still reaches the map).
     // cell: Stable's cell (setStableTurns).
     std::vector<SymmetricPlace> symmetricPlaces(int px, int py, int margin = 0, SymmetryCell cell = SymmetryCell::None) const;
+    void tieAwayFromAnchor(std::vector<SymmetricPlace>& places, const Brush& brush) const;  // (terrainSymmetricPoints)
+    void pastePlaces(int px, int py, std::vector<std::pair<int, int>>& origins, std::vector<std::pair<int, int>>& flips) const;  // (pasteTerrain)
+    std::vector<SymmetricPlace> brushPlaces(int px, int py, const Brush& brush) const;  // (the Isometric brush's places)
+    std::vector<std::vector<std::pair<int, int>>> symmetricBrushCornerSets(int px, int py, const Brush& brush, std::vector<SymmetricPlace>* places) const;
     void turnMatrix(int k, double m[4]) const;
     void mirrorMatrix(int which, double m[4]) const;
 

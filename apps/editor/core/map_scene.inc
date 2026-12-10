@@ -400,6 +400,22 @@ void addUnitSprites(render::Scene& s, const Unit& u, float dx, float dy, float a
     }
 }
 
+// The outlines' colors: one scheme for every brush, selection and tool (feedback). A brush (also Spray, Jumble, a shape, a
+// paste) white, its symmetry copies grey; Erase red, its copies a duller red. A selection yellow; while a drag changes it,
+// the part that it adds green, the part that it takes out red. (Placing a unit, doodad or sprite keeps its own colors:
+// green where it fits, red where it does not.)
+constexpr uint32_t kOutlineMain = 0xFFFFFFF0u, kOutlineCopy = 0xA8A8A8C8u;
+constexpr uint32_t kOutlineErase = 0xFF6060F0u, kOutlineEraseCopy = 0xA85050C0u;
+constexpr uint32_t kOutlineSelect = 0xFFD040FFu, kOutlineSelectFaint = 0xFFD04070u;
+constexpr uint32_t kOutlineAdd = 0x40FF40FFu, kOutlineAddFaint = 0x40FF4090u, kOutlineRemove = 0xFF5050FFu, kOutlineRemoveFaint = 0xFF505090u;
+constexpr uint32_t outlineColor(bool copy, bool erase) {
+    return erase ? (copy ? kOutlineEraseCopy : kOutlineErase) : copy ? kOutlineCopy : kOutlineMain;
+}
+// The box that a drag selects units, doodads, sprites or locations with: yellow; with Shift or Ctrl (it adds to the
+// selection) green. Its line and its faint fill.
+uint32_t boxSelectLine() { return shellCtrlOrShiftDown() ? kOutlineAdd : kOutlineSelect; }
+uint32_t boxSelectFill() { return (boxSelectLine() & 0xFFFFFF00u) | 0x20u; }
+
 // Outline of the diamonds whose four corners are all in `corners`; single corners as small diamonds.
 void diamondOutline(render::Scene& s, const std::set<std::pair<int, int>>& set, uint32_t rgba) {
     auto line = [&](float x0, float y0, float x1, float y1) {
@@ -428,6 +444,12 @@ void diamondOutline(render::Scene& s, const std::set<std::pair<int, int>>& set, 
             const float x = cx * 64.0f, y = cy * 32.0f;
             line(x - 32, y, x, y - 16), line(x, y - 16, x + 32, y), line(x + 32, y, x, y + 16), line(x, y + 16, x - 32, y);
         }
+}
+
+// A brush's diamonds at its place and at each copy (sets: the brush's first): each copy's outline (grey), then the
+// brush's over them (white; Erase: red and a duller red).
+void diamondOutlines(render::Scene& s, const std::vector<std::vector<std::pair<int, int>>>& sets, bool erase) {
+    for (size_t k = sets.size(); k-- > 0;) diamondOutline(s, std::set<std::pair<int, int>>(sets[k].begin(), sets[k].end()), outlineColor(k != 0, erase));
 }
 
 // The outline of a set of tiles (x, y in tiles): lines on the tile edges between a tile of the set and one that is not
@@ -462,6 +484,16 @@ void tileOutline(render::Scene& s, const std::vector<std::pair<int, int>>& tiles
         }
 }
 
+// A brush's tiles and their copies (all: the brush's `own` tiles first, then the copies', as tilesMirrored gives them):
+// the copies' outline (grey), then the brush's over it (white; Erase: red and a duller red). Off the map: none.
+void tileOutlines(render::Scene& s, const std::vector<Editor::TileAt>& all, size_t own, bool erase, int w, int h) {
+    std::vector<std::pair<int, int>> mine, copies;
+    for (size_t i = 0; i < all.size(); ++i)
+        if (all[i].x >= 0 && all[i].y >= 0 && all[i].x < w && all[i].y < h) (i < own ? mine : copies).push_back({all[i].x, all[i].y});
+    tileOutline(s, copies, outlineColor(true, erase));
+    tileOutline(s, mine, outlineColor(false, erase));
+}
+
 std::vector<std::pair<int, uint16_t>> ghostTiles;  // doodad preview tiles, set by buildScene
 
 void syncMapUnitGraphics();
@@ -474,6 +506,7 @@ void addResourceZones(render::Scene& s);
 void addPsiPower(render::Scene& s);  // (core/psi_power.inc)
 void addUnitHitboxes(render::Scene& s);  // (core/unit_hitboxes.inc)
 void tilesScene(render::Scene& s, float wx, float wy);
+void tilesBrushTile(float wx, float wy, int& tx, int& ty);  // (tiles_edit.inc)
 
 // The units' paste ghost with the mouse at (wx, wy) in the map: each copied unit (and its symmetric copies) where a click
 // puts it, and red when it does not fit there (the units before it in the copy count as placed).
@@ -506,7 +539,7 @@ size_t terrainSelScene(render::Scene& s, float wx, float wy) {
     if (app.drag == Drag::TerrainMove) return 0;  // (Move: its own outline, where the selection goes)
     if (!gVarPreview.empty() || gVarStripHover) return 0;  // (the mouse over the side bar's Variations: the tiles show with no outline over them)
     const bool iso = !app.terrainRect;
-    constexpr uint32_t kSelLine = 0xFFD040FFu, kSelLineFaint = 0xFFD04070u;
+    constexpr uint32_t kSelLine = kOutlineSelect, kSelLineFaint = kOutlineSelectFaint;
     // Isometric while dragging: the shape exactly from the press to the mouse (bright), over what it selects (faint, as
     // it is once the button is up)
     auto exactShape = [&](uint32_t rgba) {
@@ -534,7 +567,7 @@ size_t terrainSelScene(render::Scene& s, float wx, float wy) {
     if (combining) {  // the drag's part: green adds, red takes out
         const Rect r = terrainSelectRect(wx, wy);
         const bool add = app.terrainSelOp == 1;
-        const uint32_t op = add ? 0x40FF40FFu : 0xFF5050FFu, opFaint = add ? 0x40FF4090u : 0xFF505090u;
+        const uint32_t op = add ? kOutlineAdd : kOutlineRemove, opFaint = add ? kOutlineAddFaint : kOutlineRemoveFaint;
         if (iso) {  // the result as the release makes it, the diamonds of the part, and the part's shape as dragged
             diamondOutline(s, isomTileCorners(ed, terrainSelCombined(r, add)), kSelLine);
             diamondOutline(s, isomTileCorners(ed, terrainShapeTiles(r)), opFaint);
@@ -650,17 +683,22 @@ void shapeScene(render::Scene& s) {
     }
     const std::vector<std::pair<int, int>> pts = shapeGeometry(shapePath());  // (Rectangle, Ellipse: their outline)
     const size_t lines = pts.size() < 2 ? 0 : gShape.tool == TLine || pts.size() < 3 ? pts.size() - 1 : pts.size();
-    for (size_t i = 0; i < lines; ++i) {
-        const auto& a = pts[i];
-        const auto& b = pts[(i + 1) % pts.size()];
-        render::RectDraw l;
-        l.x0 = float(a.first), l.y0 = float(a.second), l.x1 = float(b.first), l.y1 = float(b.second);
-        l.rgba = 0xFFFFFFF0u, l.thickness = 1.5f, l.line = true;
-        s.rects.push_back(l);
-    }
+    // The shape's lines and each copy's (its points turned and mirrored, as the copies are drawn: they had no lines:
+    // feedback): the copies grey, the shape white over them.
+    const auto shapes = appState().ed->symmetricShapes(pts);
+    for (size_t k = shapes.size(); k-- > 0;)
+        for (size_t i = 0; i < lines; ++i) {
+            const auto& p = shapes[k].pts;
+            const auto& a = p[i];
+            const auto& b = p[(i + 1) % p.size()];
+            render::RectDraw l;
+            l.x0 = float(a.first), l.y0 = float(a.second), l.x1 = float(b.first), l.y1 = float(b.second);
+            l.rgba = outlineColor(k != 0, false), l.thickness = 1.5f, l.line = true;
+            s.rects.push_back(l);
+        }
     if (gShape.tool != TPolygon) return;
     const float r = 3 / std::max(0.01f, shellState().zoom);  // (3 screen pixels)
-    for (const auto& [x, y] : gShape.points) s.rects.push_back({float(x) - r, float(y) - r, float(x) + r, float(y) + r, 0xFFFFFFF0u, true});
+    for (const auto& [x, y] : gShape.points) s.rects.push_back({float(x) - r, float(y) - r, float(x) + r, float(y) + r, kOutlineMain, true});
 }
 
 // A live game shows in place of the map's units and sprites while it runs (experimental: Tools > Simulate,
@@ -912,8 +950,8 @@ render::Scene buildScene() {
                 }
         }
         if (app.drag == Drag::BoxSelect)
-            s.rects.push_back({app.dragWX, app.dragWY, wx, wy, 0x40FF40FFu, false, 1, true}),
-                s.rects.push_back({app.dragWX, app.dragWY, wx, wy, 0x40FF4020u, true, 1, true});
+            s.rects.push_back({app.dragWX, app.dragWY, wx, wy, boxSelectLine(), false, 1, true}),
+                s.rects.push_back({app.dragWX, app.dragWY, wx, wy, boxSelectFill(), true, 1, true});
         if (active && app.pastingItems) {  // the copy being pasted, where a click puts it
             int dx, dy;
             locationPasteShift(app, wx, wy, dx, dy);
@@ -944,7 +982,7 @@ render::Scene buildScene() {
             c.ground = true;
             s.sprites.push_back(c);
         } else {
-            outline(s, ed.unitBox(units[i]), 0x40FF40FFu, 1.5f, moveDX, moveDY);
+            outline(s, ed.unitBox(units[i]), kOutlineSelect, 1.5f, moveDX, moveDY);
         }
     }
 
@@ -1039,14 +1077,14 @@ render::Scene buildScene() {
     if (!app.mouseIn || mapResizeOn()) {  // (on a menu or a panel: the selected sprites and doodads keep their boxes, as the units do)
         if (app.mode == Mode::Sprites) {
             for (int i : app.selSprites)
-                if (i >= 0 && i < int(ed.sprites().size())) outline(s, mapSpriteBox(ed, ed.sprites()[size_t(i)]), 0x40FF40FFu, 2);
+                if (i >= 0 && i < int(ed.sprites().size())) outline(s, mapSpriteBox(ed, ed.sprites()[size_t(i)]), kOutlineSelect, 2);
         } else if (app.mode == Mode::Doodads && app.palette < 0) {
             for (int i : app.selDoodads)
                 if (i >= 0 && i < int(ed.doodads().size())) {
                     const Doodad& sd = ed.doodads()[size_t(i)];
                     if (const DoodadType* t = ed.doodadTypes().find(sd.id)) {
                         const auto [tx, ty] = doodadTileOrigin(sd, t->width, t->height);  // (on the tile grid, as its tiles)
-                        outline(s, {tx * 32, ty * 32, (tx + t->width) * 32, (ty + t->height) * 32}, 0x40FF40FFu, 2);
+                        outline(s, {tx * 32, ty * 32, (tx + t->width) * 32, (ty + t->height) * 32}, kOutlineSelect, 2);
                     }
                 }
         }
@@ -1090,8 +1128,8 @@ render::Scene buildScene() {
             outline(s, ed.unitBox(u), ok ? 0x40FF40C0u : 0xFF4040C0u);
         }
         if (app.drag == Drag::BoxSelect)
-            s.rects.push_back({app.dragWX, app.dragWY, wx, wy, 0x40FF40FFu, false, 1, true}),
-                s.rects.push_back({app.dragWX, app.dragWY, wx, wy, 0x40FF4020u, true, 1, true});
+            s.rects.push_back({app.dragWX, app.dragWY, wx, wy, boxSelectLine(), false, 1, true}),
+                s.rects.push_back({app.dragWX, app.dragWY, wx, wy, boxSelectFill(), true, 1, true});
     } else if (app.mode == Mode::Sprites) {
         // The selected sprites (where a drag puts them); the copy being pasted; the box of a box selection.
         // Options > Sprites > Snap to the grid: a click (or a paste) goes on the grid lines, and so does a drag.
@@ -1102,7 +1140,7 @@ render::Scene buildScene() {
             if (i >= 0 && i < int(ed.sprites().size())) {
                 const MapSprite& sp = ed.sprites()[size_t(i)];
                 Rect b = mapSpriteBox(ed, sp);  // the box of its picture
-                outline(s, {b.left + ddx, b.top + ddy, b.right + ddx, b.bottom + ddy}, 0x40FF40FFu, 2);
+                outline(s, {b.left + ddx, b.top + ddy, b.right + ddx, b.bottom + ddy}, kOutlineSelect, 2);
             }
         // A sprite's picture where it would go: the picked one at the mouse, the copy being pasted, a dragged selection.
         auto ghost = [&](uint16_t id, bool asUnit, float x, float y, uint8_t owner) {  // (asUnit: a unit's sprite)
@@ -1128,14 +1166,17 @@ render::Scene buildScene() {
                     const MapSprite& sp = ed.sprites()[size_t(i)];
                     ghost(sp.id, !(sp.flags & SpriteFlag::DrawAsSprite), float(sp.x + ddx), float(sp.y + ddy), sp.owner);
                 }
-        if (app.pastingItems)
-            for (const auto& it : app.spriteClip) {
-                ghost(it.id, !(it.flags & SpriteFlag::DrawAsSprite), cx + it.x, cy + it.y, it.owner);
-                outline(s, {int(cx) + it.x - 12, int(cy) + it.y - 12, int(cx) + it.x + 12, int(cy) + it.y + 12}, 0x40FF40C0u, 1);
+        if (app.pastingItems) {  // the paste and its symmetry copies, where a click puts them
+            std::vector<Editor::ItemAt> items = app.spriteClip;
+            for (auto& it : items) it.x += int(cx), it.y += int(cy);
+            for (const auto& it : ed.symmetricItems(items)) {
+                ghost(it.id, !(it.flags & SpriteFlag::DrawAsSprite), float(it.x), float(it.y), it.owner);
+                outline(s, {it.x - 12, it.y - 12, it.x + 12, it.y + 12}, 0x40FF40C0u, 1);
             }
+        }
         if (app.drag == Drag::BoxSelect)
-            s.rects.push_back({app.dragWX, app.dragWY, wx, wy, 0x40FF40FFu, false, 1, true}),
-                s.rects.push_back({app.dragWX, app.dragWY, wx, wy, 0x40FF4020u, true, 1, true});
+            s.rects.push_back({app.dragWX, app.dragWY, wx, wy, boxSelectLine(), false, 1, true}),
+                s.rects.push_back({app.dragWX, app.dragWY, wx, wy, boxSelectFill(), true, 1, true});
         if (app.palette >= 0 && !objectEraseOn()) {  // where a click puts the picked sprite
             outline(s, {int(cx) - 12, int(cy) - 12, int(cx) + 12, int(cy) + 12}, 0x40FF40C0u, 1);
         }
@@ -1162,15 +1203,20 @@ render::Scene buildScene() {
                 const Doodad& sd = ed.doodads()[size_t(i)];
                 if (const DoodadType* t = ed.doodadTypes().find(sd.id)) {
                     const auto [tx, ty] = doodadTileOrigin(sd, t->width, t->height);  // (on the tile grid, as its tiles)
-                    outline(s, {tx * 32, ty * 32, (tx + t->width) * 32, (ty + t->height) * 32}, 0x40FF40FFu, 2);
+                    outline(s, {tx * 32, ty * 32, (tx + t->width) * 32, (ty + t->height) * 32}, kOutlineSelect, 2);
                 }
                 if (app.drag == Drag::MoveDoodad && app.dragMoved) ghost(sd.id, int(sd.x) + int(wx - app.dragWX), int(sd.y) + int(wy - app.dragWY), true);
             }
         if (app.pastingItems)
-            for (const auto& it : app.doodadClip) ghost(it.id, int(wx) + it.x, int(wy) + it.y, true);
+            for (Editor::ItemAt it : ed.symmetricItems([&] {  // the paste and its symmetry copies, where a click puts them
+                     std::vector<Editor::ItemAt> items = app.doodadClip;
+                     for (auto& i : items) i.x += int(wx), i.y += int(wy);
+                     return items;
+                 }()))
+                ghost(it.id, it.x, it.y, true);
         if (app.drag == Drag::BoxSelect)
-            s.rects.push_back({app.dragWX, app.dragWY, wx, wy, 0x40FF40FFu, false, 1, true}),
-                s.rects.push_back({app.dragWX, app.dragWY, wx, wy, 0x40FF4020u, true, 1, true});
+            s.rects.push_back({app.dragWX, app.dragWY, wx, wy, boxSelectLine(), false, 1, true}),
+                s.rects.push_back({app.dragWX, app.dragWY, wx, wy, boxSelectFill(), true, 1, true});
     } else if (app.mode == Mode::Doodads && app.palette >= 0 && !objectSprayOn() && !objectFillOn() && !objectEraseOn()) {
         if (const DoodadType* d = ed.doodadTypes().find(uint16_t(app.palette))) {
             int tx, ty;
@@ -1225,11 +1271,8 @@ render::Scene buildScene() {
         shapeScene(s);
     } else if (app.mode == Mode::Terrain && (currentTool() == TRamp || currentTool() == TBridge)) {  // Ramp, Bridge: the brush, a diamond (any kind of terrain)
         diamondOutline(s, rampBrushCorners({int(wx), int(wy)}), 0xFFFFFFF0u);
-    } else if (app.mode == Mode::Terrain && currentTool() == TErase) {  // Erase: the isometric brush's diamonds (any kind), in red
-        std::set<std::pair<int, int>> set;
-        for (auto [px, py] : ed.terrainSymmetricPoints(int(wx), int(wy), currentBrush()))
-            for (auto c : ed.brushCorners(px, py, currentBrush())) set.insert(c);
-        diamondOutline(s, set, 0xFF6060F0u);
+    } else if (app.mode == Mode::Terrain && currentTool() == TErase && !app.terrainRect) {  // Erase: the isometric brush's diamonds (any kind), in red
+        diamondOutlines(s, ed.symmetricBrushCornerSets(int(wx), int(wy), currentBrush()), true);
     } else if (app.mode == Mode::Terrain && app.terrainRect) {
         tilesScene(s, wx, wy);
     } else if (app.mode == Mode::Terrain && currentTool() == TSelect) {
@@ -1274,36 +1317,36 @@ render::Scene buildScene() {
                 g.cost = std::chrono::duration<double, std::milli>(g.last - now).count();
             }
             ghostTiles = g.cells;
-            diamondOutline(s, std::set<std::pair<int, int>>(corners.begin(), corners.end()), 0x40FF40FFu);
+            diamondOutlines(s, ed.terrainPasteCornerSets(int(wx), int(wy)), false);  // (the paste white, each copy grey: they had none)
         }
     } else if (app.mode == Mode::Terrain && (app.palette > 0 || (currentTool() == TJumble && !app.terrainRect))) {  // (Jumble: no pick)
         // Brush footprint as diamonds: the outline of the diamonds whose four corners the brush sets, at
         // every symmetric position. A half-size brush sets a single corner; it shows a half diamond.
         if (currentTool() == TBrush || currentTool() == TSpray || isStrokeShape(currentTool()) || currentTool() == TJumble) {
-            std::set<std::pair<int, int>> set;
-            for (auto [px, py] : ed.terrainSymmetricPoints(int(wx), int(wy), currentBrush()))
-                for (auto c : ed.brushCorners(px, py, currentBrush())) set.insert(c);
-            diamondOutline(s, set, currentTool() == TSpray ? 0xFFD040E0u : 0xFFFFFFF0u);
+            diamondOutlines(s, ed.symmetricBrushCornerSets(int(wx), int(wy), currentBrush()), false);
             // The Square and the Circle: their own shape too (a thin line, as IsomGrid::brushCorners measures it: half
             // extents of size x 64 and height x 32 pixels), round the diamonds that they paint.
             const Brush b = currentBrush();
             if (b.shape != Brush::Diamond && !b.starEdit()) {
                 const float hw = std::max(0.5f, float(b.size)) * 64, hh = std::max(0.5f, float(b.height())) * 32;
-                const uint32_t rgba = currentTool() == TSpray ? 0xFFD040A0u : 0xFFFFFFA0u;
+                uint32_t rgba = 0;
                 auto line = [&](float x0, float y0, float x1, float y1) {
                     render::RectDraw l;
                     l.x0 = x0, l.y0 = y0, l.x1 = x1, l.y1 = y1, l.rgba = rgba, l.thickness = 1, l.line = true;
                     s.rects.push_back(l);
                 };
-                for (auto [px, py] : ed.terrainSymmetricPoints(int(wx), int(wy), b)) {
+                const auto places = ed.terrainSymmetricPoints(int(wx), int(wy), b);
+                for (size_t k = places.size(); k-- > 0;) {  // (the copies first, the brush over them)
+                    const auto [px, py] = places[k];
+                    rgba = (outlineColor(k != 0, false) & 0xFFFFFF00u) | 0xA0u;  // (thinner and fainter than the diamonds)
                     if (b.shape == Brush::Square) {
                         line(px - hw, py - hh, px + hw, py - hh), line(px + hw, py - hh, px + hw, py + hh);
                         line(px + hw, py + hh, px - hw, py + hh), line(px - hw, py + hh, px - hw, py - hh);
                         continue;
                     }
                     const int n = std::clamp(int(6.2831853f * std::max(hw, hh) * app.zoom / 4), 24, 360);  // (about 4 screen pixels a part)
-                    for (int k = 0; k < n; ++k) {
-                        const float a0 = k * 6.2831853f / n, a1 = (k + 1) * 6.2831853f / n;
+                    for (int j = 0; j < n; ++j) {
+                        const float a0 = j * 6.2831853f / n, a1 = (j + 1) * 6.2831853f / n;
                         line(px + hw * std::cos(a0), py + hh * std::sin(a0), px + hw * std::cos(a1), py + hh * std::sin(a1));
                     }
                 }
@@ -1311,15 +1354,18 @@ render::Scene buildScene() {
         }
     }
     if (objectSprayOn() || objectEraseOn()) {
-        // Spray (Erase: in red) area: a circle, a line 1 pixel wide (short straight parts, about 4 screen pixels each).
+        // Spray (white) or Erase (red) area: a circle, a line 1 pixel wide (short straight parts, about 4 screen pixels
+        // each); the copies' grey (Erase: a duller red), the brush's over them.
         const float r = float(sprayRadius());
         const int n = std::clamp(int(6.2831853f * r * app.zoom / 4), 24, 360);
-        for (auto [px, py] : ed.symmetricPoints(int(wx), int(wy)))
+        const auto places = ed.symmetricPoints(int(wx), int(wy));
+        for (size_t c = places.size(); c-- > 0;)
             for (int k = 0; k < n; ++k) {
+                const auto [px, py] = places[c];
                 const float a0 = k * 6.2831853f / n, a1 = (k + 1) * 6.2831853f / n;
                 render::RectDraw l;
                 l.x0 = px + r * std::cos(a0), l.y0 = py + r * std::sin(a0), l.x1 = px + r * std::cos(a1), l.y1 = py + r * std::sin(a1);
-                l.rgba = objectEraseOn() ? 0xFF6060F0u : 0xFFD040E0u, l.thickness = 1, l.line = true;
+                l.rgba = outlineColor(c != 0, objectEraseOn()), l.thickness = 1, l.line = true;
                 s.rects.push_back(l);
             }
     }
@@ -1849,8 +1895,13 @@ void tilesScene(render::Scene& s, float wx, float wy) {
     if (!app.ed || !app.ed->isOpen()) return;
     tilesFresh();
     Editor& ed = *app.ed;
+    ed.setSymmetryPointer(wx, wy);  // (Precise rotation: the copies as a click here makes them)
+    struct ClearPointer {
+        Editor& ed;
+        ~ClearPointer() { ed.clearSymmetryPointer(); }
+    } clearPointer{ed};
     int cx, cy;
-    tilesAt(wx, wy, cx, cy);
+    tilesBrushTile(wx, wy, cx, cy);  // (the brush centered on the pointer)
     std::vector<std::pair<int, uint16_t>> cells;
     int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
     auto add = [&](int x, int y, uint16_t v) {
@@ -1858,26 +1909,45 @@ void tilesScene(render::Scene& s, float wx, float wy) {
         if (app.terrainPasting || tilesMaskLets(x, y, v)) cells.push_back({y * ed.width() + x, v});  // (the mask, not for a paste: what a click would place; the frame stays the brush's)
         x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y);
     };
-    // The mirrors' images of the brush's tiles (tilesMirrored): ghosts too, outside the brush's frame.
+    // The mirrors' images of the brush's tiles (tilesMirrored): ghosts too, outside the brush's frame, with an outline of
+    // their own (grey; they had none: feedback).
+    std::vector<std::pair<int, int>> copyTiles;
     auto addMirrors = [&](const std::vector<Editor::TileAt>& brush) {
         const std::vector<Editor::TileAt> all = tilesMirrored(brush);
-        for (size_t i = brush.size(); i < all.size(); ++i)
+        for (size_t i = brush.size(); i < all.size(); ++i) {
+            if (all[i].x < 0 || all[i].y < 0 || all[i].x >= ed.width() || all[i].y >= ed.height()) continue;
+            copyTiles.push_back({all[i].x, all[i].y});
             if (app.terrainPasting || tilesMaskLets(all[i].x, all[i].y, all[i].value)) cells.push_back({all[i].y * ed.width() + all[i].x, all[i].value});
+        }
     };
     const int tool = currentTool();
     if (tool == TWand || tool == TLasso) return;  // (its selection only)
+    if (tool == TErase || tool == TJumble) {  // Erase (in red) and Jumble: the outline of the brush's tiles and their copies
+        std::vector<Editor::TileAt> foot;
+        for (auto [x, y] : tilesFootprint(cx, cy))
+            if (x >= 0 && y >= 0 && x < ed.width() && y < ed.height()) foot.push_back({x, y, 0});
+        ghostTiles.clear();
+        const size_t before = s.rects.size();
+        tileOutlines(s, tilesMirrored(foot), foot.size(), tool == TErase, ed.width(), ed.height());  // (the copies: where Erase and Jumble put them)
+        gTilesPreview.lines = s.rects.size() - before;
+        return;
+    }
     if (tool == TSelect) {
         if (!app.terrainPasting || !ed.hasTileClipboard()) return;
         tilesPasteAt(wx, wy, cx, cy);  // (it may hang over the map's edge: the tiles on the map show)
         const int cw = ed.tileClipboardWidth();
+        std::vector<Editor::TileAt> pasted;
         for (int y = 0; y < ed.tileClipboardHeight(); ++y)
             for (int x = 0; x < cw; ++x) {
                 const uint16_t v = ed.tileClipboard()[size_t(y) * cw + x];
                 add(cx + x, cy + y, v);
+                if (v != 0xFFFF) pasted.push_back({cx + x, cy + y, v});
                 const int tx = cx + x, ty = cy + y;  // (a null tile has no picture: black, as the paste makes it; GitHub #254)
                 if (v != 0xFFFF && tileIsNull(v) && tx >= 0 && ty >= 0 && tx < ed.width() && ty < ed.height())
                     s.rects.push_back({float(tx * 32), float(ty * 32), float(tx * 32 + 32), float(ty * 32 + 32), 0x000000FFu, true});
             }
+        bool mapLayersOnLayer();  // (map_layers.inc: a paste on a layer makes no copies)
+        if (!mapLayersOnLayer()) addMirrors(pasted);  // (the copies, where a click puts them too)
     } else if (tool == TBrush && tilesStampOn() && !(appState().drag == Drag::Tiles && gTiles->scatter)) {  // the stamp at the mouse
         int sx, sy;
         tilesStampOrigin(cx, cy, sx, sy);
@@ -1901,30 +1971,23 @@ void tilesScene(render::Scene& s, float wx, float wy) {
     } else if (gTiles->solid && (tool == TBrush || tool == TSpray)) {  // Solid: the outline of the brush's rects (each rect at random)
         if (app.palette <= 0) return;
         std::vector<Editor::TileAt> foot;
-        for (auto [x, y] : solidBrushTiles(cx, cy))  // (the Brush's tiles; the spray's rects are whole)
-            if (tool == TBrush && x >= 0 && y >= 0 && x < ed.width() && y < ed.height()) foot.push_back({x, y, 0});
-        if (tool == TSpray)
-            for (auto [rx, ry] : solidFootprint(cx, cy))
-                for (int x = 2 * rx; x <= 2 * rx + 1; ++x)
-                    if (x >= 0 && ry >= 0 && x < ed.width() && ry < ed.height()) foot.push_back({x, ry, 0});
-        std::vector<std::pair<int, int>> tiles;
-        for (const auto& t : solidMirrored(foot)) tiles.push_back({t.x, t.y});  // (and the mirrors' images)
+        for (auto [x, y] : solidBrushTiles(cx, cy))  // (the brush's own tiles, for the Brush and the Spray)
+            if (x >= 0 && y >= 0 && x < ed.width() && y < ed.height()) foot.push_back({x, y, 0});
+        const std::vector<Editor::TileAt> all = solidMirrored(foot);  // (and the mirrors' images)
         ghostTiles.clear();
         const size_t before = s.rects.size();
-        tileOutline(s, tiles, tool == TSpray ? 0xFFD040E0u : 0x40FF40FFu);
-        gTilesPreview.tiles = tiles.size(), gTilesPreview.lines = s.rects.size() - before;
+        tileOutlines(s, all, foot.size(), false, ed.width(), ed.height());
+        gTilesPreview.tiles = all.size(), gTilesPreview.lines = s.rects.size() - before;
         return;
     } else if (tool == TBrush || tool == TSpray) {
         if (gTiles->picked < 0 || !ed.tileset().groupFor(uint16_t(gTiles->picked))) return;
         if (app.brushShape != Brush::Square) {  // the Circle and the Diamond: their outline on the tile edges (#135, #136)
-            std::vector<std::pair<int, int>> tiles;
             std::vector<Editor::TileAt> foot;
             for (auto [x, y] : tilesFootprint(cx, cy))
                 if (x >= 0 && y >= 0 && x < ed.width() && y < ed.height()) foot.push_back({x, y, 0});
-            for (const auto& t : tilesMirrored(foot)) tiles.push_back({t.x, t.y});  // (and the mirrors' images)
             ghostTiles.clear();
             const size_t before = s.rects.size();
-            tileOutline(s, tiles, tool == TSpray ? 0xFFD040E0u : 0x40FF40FFu);
+            tileOutlines(s, tilesMirrored(foot), foot.size(), false, ed.width(), ed.height());  // (and the mirrors' images)
             gTilesPreview.lines = s.rects.size() - before;
             return;
         }
@@ -1938,8 +2001,9 @@ void tilesScene(render::Scene& s, float wx, float wy) {
     }
     gTilesPreview.tiles = cells.size(), gTilesPreview.lines = x0 <= x1 ? 1 : 0;
     ghostTiles = std::move(cells);
+    tileOutline(s, copyTiles, kOutlineCopy);  // (the copies first, the brush's frame over them)
     x0 = std::max(x0, 0), y0 = std::max(y0, 0), x1 = std::min(x1, ed.width() - 1), y1 = std::min(y1, ed.height() - 1);
-    if (x0 <= x1) outline(s, Rect{x0 * 32, y0 * 32, (x1 + 1) * 32, (y1 + 1) * 32}, 0x40FF40FFu, 1.5f);
+    if (x0 <= x1) outline(s, Rect{x0 * 32, y0 * 32, (x1 + 1) * 32, (y1 + 1) * 32}, kOutlineMain, 1.5f);
 }
 
 // --check editedgraphics[:off|:remake] (a snapshot of a new project, --newproject): View > Edited graphics end to end
@@ -1949,6 +2013,72 @@ void tilesScene(render::Scene& s, float wx, float wy) {
 // the status bar gets; a hit point edit loads no graphics again (VIEW-76). ":off": View > Edited graphics turns it off
 // (no marker, the game's graphics). ":remake": the Build option on, so the remake code makes the Marines: the edited
 // image, no marker. The snapshot shows the map after it. Each line ends in (yes) or (WRONG).
+// --check outlines (a snapshot with a map): the outlines' colors with a mirror (left and right) and 2 turns: the brush, the
+// Erase brush and a terrain paste in Isometric (each copy its own outline), and a tile brush's copies in the tile modes.
+// The brush white and its copies grey; Erase red and a duller red. Each line ends in (yes) or (WRONG).
+bool outlinesCheck(const std::string& what, std::string& out) {
+    if (what != "outlines") return false;
+    AppState& app = shellState();
+    auto line = [&out](const std::string& text, bool ok) { out += "outlines: " + text + (ok ? " (yes)\n" : " (WRONG)\n"); };
+    if (!app.ed || !app.ed->isOpen() || !app.ed->canPaintTerrain()) return line("no map with isometric terrain open", false), true;
+    Editor& ed = *app.ed;
+    const int mirrors = ed.mirrors(), turns = ed.turns();
+    ed.setMirrors(Mirror::LeftRight), ed.setTurns(2);
+    const int px = ed.width() * 8, py = ed.height() * 8;  // (a quarter of the way in: the copies away from it)
+    auto count = [](const render::Scene& s, uint32_t rgba) {
+        return int(std::count_if(s.rects.begin(), s.rects.end(), [&](const render::RectDraw& r) { return r.rgba == rgba; }));
+    };
+    auto colors = [&](const char* name, const render::Scene& s, bool erase, size_t copies) {
+        const int own = count(s, outlineColor(false, erase)), other = count(s, outlineColor(true, erase));
+        line(std::string(name) + ": " + std::to_string(own) + " lines of the brush's color, " + std::to_string(other) + " of its copies' (" + std::to_string(copies) + " copies)",
+             own > 0 && other > 0 && copies >= 2 && int(s.rects.size()) == own + other);
+    };
+    const Brush brush{Brush::Diamond, 2};
+    {
+        render::Scene s;
+        const auto sets = ed.symmetricBrushCornerSets(px, py, brush);
+        diamondOutlines(s, sets, false);
+        colors("Isometric brush", s, false, sets.size() - 1);
+    }
+    {
+        render::Scene s;
+        const auto sets = ed.symmetricBrushCornerSets(px, py, brush);
+        diamondOutlines(s, sets, true);
+        colors("Isometric Erase", s, true, sets.size() - 1);
+    }
+    if (ed.copyTerrain({px - 128, py - 64, px + 128, py + 64}, false, false)) {
+        render::Scene s;
+        const auto sets = ed.terrainPasteCornerSets(px, py);
+        diamondOutlines(s, sets, false);
+        colors("Isometric paste", s, false, sets.size() - 1);
+    } else line("Isometric paste: no terrain copied", false);
+    {
+        render::Scene s;
+        std::vector<Editor::TileAt> brushTiles;
+        for (int y = 0; y < 3; ++y)
+            for (int x = 0; x < 3; ++x) brushTiles.push_back({px / 32 - 1 + x, py / 32 - 1 + y, 0});
+        std::vector<Editor::TileAt> all = brushTiles;
+        const auto more = ed.symmetryCells(brushTiles, 32, 32, ed.width(), ed.height(), true, Editor::SymmetryCell::Tile);
+        all.insert(all.end(), more.begin(), more.end());
+        tileOutlines(s, all, brushTiles.size(), false, ed.width(), ed.height());
+        colors("tile brush", s, false, more.size() / brushTiles.size());
+    }
+    // Ctrl+V in the tile modes: the paste and its mirror image (it had no copies). Tiles copied far from the paste's place
+    // (the map's own); the tiles that change: on both sides of the anchor. Then undone.
+    if (ed.copyTiles(2, 2, 5, 5)) {
+        const std::vector<uint16_t> before = ed.terrain().tiles;
+        const int at = ed.width() / 4, n = tilesPasteWithCopies(ed, at, at, false);
+        int left = 0, right = 0;
+        for (size_t i = 0; i < before.size() && i < ed.terrain().tiles.size(); ++i)
+            if (before[i] != ed.terrain().tiles[i]) (int(i % size_t(ed.width())) < ed.width() / 2 ? left : right)++;
+        line("tile paste: " + std::to_string(n) + " tiles changed, " + std::to_string(left) + " at the left of the anchor, " + std::to_string(right) + " at the right",
+             left > 0 && right > 0);
+        if (n) ed.undo();
+    } else line("tile paste: no tiles copied", false);
+    ed.setMirrors(mirrors), ed.setTurns(turns);
+    return true;
+}
+
 bool editedGraphicsCheck(const std::string& what, std::string& out) {
     if (what != "editedgraphics" && what != "editedgraphics:off" && what != "editedgraphics:remake") return false;
     AppState& app = shellState();

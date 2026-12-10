@@ -188,8 +188,7 @@ uint16_t gPaintTerrain = 0;                      // and the terrain it painted t
 // The ISOM corners that the brush covers at the map point (wx, wy), at each symmetric position: the brush's place.
 std::vector<std::pair<int, int>> brushPlace(const Editor& ed, float wx, float wy, const Brush& brush) {
     std::vector<std::pair<int, int>> corners;
-    for (auto [x, y] : ed.terrainSymmetricPoints(int(wx), int(wy), brush))
-        for (auto c : ed.brushCorners(x, y, brush)) corners.push_back(c);
+    for (auto c : ed.symmetricBrushCorners(int(wx), int(wy), brush)) corners.push_back(c);
     return corners;
 }
 // Jumble at the map point (wx, wy): the terrains under the brush mixed at random (Editor::jumbleTerrain).
@@ -472,7 +471,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             app.drag = Drag::TerrainMove;
             break;
         }
-        if (currentTool(app) == TErase && !(ctrl && !gTiles->stamps)) {  // Erase: Dirt with the isometric brush (in Rectangle, Tile and Custom too; Ctrl+click picks the terrain or tile, below: not in Custom)
+        if (currentTool(app) == TErase && !app.terrainRect && !(ctrl && !gTiles->stamps)) {  // Erase: Dirt with the isometric brush (Rectangle, Tile and Custom: their own brush, tilesMouseDown; Ctrl+click picks the terrain, below)
             if (!ed.canPaintTerrain()) {
                 setMessage(app, L"Could not erase: the map has no isometric terrain data");
                 break;
@@ -655,7 +654,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         } else if (app.pastingItems) {
             std::vector<Editor::ItemAt> items = app.spriteClip;
             for (auto& it : items) it.x += spriteSnapX(wx), it.y += spriteSnapY(wy);
-            const int n = ed.placeSprites(items);
+            const int n = ed.placeSprites(ed.symmetricItems(items));  // (and the symmetry's copies)
             setMessage(app, L"Pasted " + std::to_wstring(n) + L" sprites");
             // (the copy stays on the mouse: click again to paste again; right-click or Esc stops; GitHub feedback #123)
         } else {
@@ -700,8 +699,9 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                 it.x += int(wx), it.y += int(wy);
                 items.push_back(it);
             }
+            items = ed.symmetricItems(items);  // (and the symmetry's copies)
             const int n = items.empty() ? 0 : ed.placeDoodads(items, app.doodadCheck, app.doodadNearest);
-            setMessage(app, L"Pasted " + std::to_wstring(n) + L" of " + std::to_wstring(app.doodadClip.size()) + L" doodads (the others do not fit there)");
+            setMessage(app, L"Pasted " + std::to_wstring(n) + L" of " + std::to_wstring(items.size()) + L" doodads (the others do not fit there)");
             // (the copy stays on the mouse: click again to paste again; right-click or Esc stops; GitHub feedback #123)
         } else {
             // Nothing picked: select (Ctrl or Shift adds), drag to move, a drag on empty ground selects with a box.

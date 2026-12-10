@@ -80,6 +80,10 @@ public:
     void paint(Canvas& c) override;
     bool mouse(const MouseEvent& e) override;
     bool key(const KeyEvent& e) override;
+    std::wstring tip(Point p) override {  // (the item's own tooltip)
+        const int i = rowAt(p);
+        return i >= 0 && i < int(items_.size()) ? items_[size_t(i)].tip : std::wstring();
+    }
 
     // The chain's calls.
     void hoverOpen(int i) {

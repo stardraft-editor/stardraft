@@ -25,9 +25,25 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
   Cosmonarchy BW areas and positions. A point sets x and y together.
 - The map's right-click menu: Copy position ("x, y" in pixels). A location's menu: Copy edges and Find in triggers
   (the triggers that use it); a unit's menu in a project: Find in triggers.
+- Symmetry rotation: Tile 1:1 (the default), Isometric 2:1 or Map X:Y, in the symmetry's ... menu.
+- Symmetry: Stable turns the brush after it goes to its grid. Precise turns the exact cursor, then each copy goes to
+  its grid.
+- Symmetry: Brush rotation for Brush, Erase, Spray and Jumble in the Tile, Custom and Rectangle modes.
+- Erase and Jumble in the Tile, Custom and Rectangle modes.
+- Symmetry: each copy of a shape is drawn again from its turned points, and Fill fills again at each copy.
+- Symmetry: pasted doodads, sprites and tiles get their copies too.
+- Symmetry: the ... button after the symmetry row is always there, so the rotation can be set first.
+- One set of outline colors: the brush white and its copies gray, Erase red and its copies a darker red, a selection
+  yellow (also units, doodads and sprites), the part a drag adds green and the part it takes out red.
 
 ### Fixed
 
+- Symmetry: the straight edges of Isometric rectangles and lines stay straight in every copy (no teeth or notches).
+- Symmetry: the copies of the Isometric brush have the brush's shape and are mirror images.
+- Symmetry: an extra anchor repeats the main anchor's copies exactly.
+- Symmetry: the preview of a shape with copy terrains is fast again.
+- Symmetry: the copies of the tile brushes, the stamps, the shapes and a terrain paste show their outline.
+- Rectangle: a tile at the brush's edge gets a variant at random again (the same one came each time).
 - Select a unit on the map for a trigger: it works when Units is hidden, on a stack of units and with a unit on the
   cursor. The keys do not change the map during it, and the mode, the tool and the unit on the cursor come back after
   it.

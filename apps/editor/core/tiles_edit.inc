@@ -284,8 +284,37 @@ void tilesPasteAt(float wx, float wy, int& tx, int& ty) {
     ty = std::clamp(int(std::floor(wy / 32)), 1 - ed.tileClipboardHeight(), std::max(0, int(ed.height()) - 1));
 }
 
+// The tile that the brush's footprint (tilesFootprint) or the stamp (tilesStampOrigin) is made round: the tile under the
+// pointer; for an even width (height), the one left of (above) the tile edge nearest the pointer, so that the brush's middle
+// is the point of the grid nearest the pointer (the brush centered on it, feedback: it hung right and down by up to a tile).
+void tilesBrushTile(float wx, float wy, int& tx, int& ty) {
+    tilesAt(wx, wy, tx, ty);
+    const bool stamp = currentTool() == TBrush && tilesStampOn() && !gTiles->scatter;  // (Erase, Spray, Jumble: the brush's size)
+    const int n = stamp ? gTiles->stampW : std::max(1, int(std::lround(appState().brushSize)));
+    const int m = stamp ? gTiles->stampH : std::max(1, int(std::lround(brushHeightOf(appState()))));
+    const int w = std::max(1, int(appState().ed->width())), h = std::max(1, int(appState().ed->height()));
+    if (n % 2 == 0) tx = std::clamp(int(std::lround(wx / 32.0)) - 1, 0, w - 1);
+    if (m % 2 == 0) ty = std::clamp(int(std::lround(wy / 32.0)) - 1, 0, h - 1);
+}
+// Precise rotation's pointer (Editor::setSymmetryPointer) while the brush paints or shows at it; cleared at the end.
+struct SymmetryPointerAt {
+    Editor* ed;
+    SymmetryPointerAt(double px, double py) : ed(appState().ed ? &*appState().ed : nullptr) {
+        if (ed) ed->setSymmetryPointer(px, py);
+    }
+    ~SymmetryPointerAt() {
+        if (ed) ed->clearSymmetryPointer();
+    }
+};
 // Rotate brush (the tool strip, after the symmetry): each of Tile, Custom and Rectangle has its own.
 int rotateBrushBit() { return gTiles && gTiles->solid ? 4 : gTiles && gTiles->stamps ? 2 : 1; }
+// While set: the tiles are placed with no copies (Fill, Jumble and the shapes make their own; Replace needs none).
+bool gTilesNoSymmetry = false;
+struct TilesFlagOn {
+    bool& flag;
+    explicit TilesFlagOn(bool& f) : flag(f) { flag = true; }
+    ~TilesFlagOn() { flag = false; }
+};
 bool rotateBrushOn() { return (appState().rotateBrush & rotateBrushBit()) != 0; }
 
 // The tool strip's mirrors and turns in the Tile and Custom tools: the tiles' copies round the symmetry
@@ -293,13 +322,14 @@ bool rotateBrushOn() { return (appState().rotateBrush & rotateBrushBit()) != 0; 
 // then their copies where no tile of the stroke is.
 std::vector<Editor::TileAt> tilesMirrored(const std::vector<Editor::TileAt>& cells) {
     const Editor& ed = *appState().ed;
-    if (!ed.mirrors() && ed.turns() == 1 && !ed.copyOptions().opposite)
+    if (gTilesNoSymmetry || (!ed.mirrors() && ed.turns() == 1 && !ed.copyOptions().opposite))
         return cells; // (the turns too: a tile is not turned, its images are)
     std::vector<Editor::TileAt> out = cells;
     const auto more = ed.symmetryCells(cells, 32, 32, ed.width(), ed.height(), rotateBrushOn(), Editor::SymmetryCell::Tile);
     out.insert(out.end(), more.begin(), more.end());
     return out;
 }
+int tilesPasteWithCopies(Editor& ed, int tx, int ty, bool noNull);  // (below: the tile paste and its copies)
 const std::vector<std::array<uint16_t, 2>>& solidGroupTerrains();
 // The terrain of a Rectangle tile (its group's; none: the one selected in the list), for a copy that goes to the other
 // side of its rect: that side's tile of the same terrain (Fill with several terrains: each tile's own).
@@ -308,95 +338,40 @@ int solidTerrainOf(uint16_t value) {
     const size_t g = value >> 4;
     return g < gt.size() && gt[g][0] ? int(gt[g][0]) : appState().palette;
 }
-// Rectangle's mirrors and turns: the same with rects of 2 x 1 tiles as the cells; a rect keeps its two tiles in their order
-// (a rect with one tile in the stroke: that tile as Tile's cells).
+// Rectangle's mirrors and turns: the tiles' copies as Tile's (Editor::symmetryCells: Rotate brush, Stable and the copies'
+// rounding alike). A copy tile on the same side of its rect as its brush tile keeps that tile; one on the other side, or in
+// a copy with a terrain of its own, takes that terrain's tile for its side (in y/x order: the tile above is ready first).
 std::vector<Editor::TileAt> solidMirrored(const std::vector<Editor::TileAt>& cells) {
     const Editor& ed = *appState().ed;
-    if (!ed.mirrors() && ed.turns() == 1 && !ed.copyOptions().opposite) return cells;
-    const auto& options = ed.copyOptions();
-    if (options.terrain >= 0 || options.rawTile >= 0 ||
-        std::any_of(options.choices.begin(), options.choices.end(), [](const auto& choice) {
-            return choice.terrain >= 0 || choice.rawTile >= 0;
-        })) {
-        std::vector<Editor::TileAt> out = cells;
-        std::set<std::pair<int, int>> taken;
-        TerrainLayer work = ed.terrain();
-        for (const auto& c : cells) {
-            taken.insert({c.x, c.y});
-            work.tiles[size_t(c.y) * work.width + c.x] = c.value;
-        }
-        struct Target {
-            int terrain;
-            uint16_t source;
-        };
-        std::map<std::pair<int, int>, Target> targets; // y/x order keeps the tile above ready for solid stacking.
-        for (const auto& c : cells)
-            for (const auto& p : ed.symmetryTargets(c.x * 32 + 16, c.y * 32 + 16)) {
-                // (the tile's own mirror image: a tile that goes to the other side of its rect takes that side's tile of
-                // the selected terrain)
-                const int x = int(std::floor(p.x / 32.0)), y = int(std::floor(p.y / 32.0));
-                const int terrain = p.terrain < 0 && (x & 1) != (c.x & 1) ? solidTerrainOf(c.value) : p.terrain;
-                if (x >= 0 && y >= 0 && x < ed.width() && y < ed.height() && taken.insert({x, y}).second)
-                    targets[{y, x}] = {terrain, c.value};
-            }
-        std::map<std::tuple<int, int, int>, std::array<uint16_t, 2>> rects;
-        for (const auto& [position, target] : targets) {
-            const auto [y, x] = position;
-            uint16_t value = target.source;
-            if (target.terrain >= 0) {
-                const auto key = std::tuple{y, x / 2, target.terrain};
-                auto at = rects.find(key);
-                if (at == rects.end()) {
-                    uint16_t left = 0, right = 0;
-                    const auto seed = uint32_t(x / 2 * 73856093u) ^ uint32_t(y * 19349663u) ^ uint32_t(target.terrain * 83492791u);
-                    if (!solidRectTiles(ed.tileset(), uint16_t(target.terrain), work, x / 2, y, seed, left, right)) continue;
-                    at = rects.emplace(key, std::array<uint16_t, 2>{left, right}).first;
-                }
-                value = at->second[size_t(x & 1)];
-            }
-            work.tiles[size_t(y) * work.width + x] = value;
-            out.push_back({x, y, value});
-        }
-        return out;
-    }
-    std::map<std::pair<int, int>, size_t> at;
-    std::vector<std::array<int, 2>> pairValue;  // (each rect's left and right tile; -1: not in the stroke)
-    std::vector<Editor::TileAt> rects;
-    for (const auto& c : cells) {
-        const auto [it, added] = at.try_emplace({c.x >> 1, c.y}, pairValue.size());
-        if (added) pairValue.push_back({-1, -1}), rects.push_back({c.x >> 1, c.y, uint16_t(it->second)});
-        pairValue[it->second][size_t(c.x & 1)] = c.value;
-    }
-    // A rect with only one of its tiles in the stroke (a brush of an odd width): that tile's copies go where its mirror
-    // images are (as Tile's cells), each its terrain's tile for its side of its rect. As a rect, a mirror's copy
-    // was a tile off (feedback: Rectangle, width 1, left and right).
-    std::vector<Editor::TileAt> halves;
-    std::erase_if(rects, [&](const Editor::TileAt& r) {
-        const auto& v = pairValue[r.value];
-        if (v[0] >= 0 && v[1] >= 0) return false;
-        const int b = v[0] >= 0 ? 0 : 1;
-        halves.push_back({2 * r.x + b, r.y, uint16_t(v[size_t(b)])});
-        return true;
-    });
+    if (gTilesNoSymmetry || (!ed.mirrors() && ed.turns() == 1 && !ed.copyOptions().opposite)) return cells;
+    std::vector<int> source, terrain;
+    const auto copies = ed.symmetryCells(cells, 32, 32, ed.width(), ed.height(), rotateBrushOn(), Editor::SymmetryCell::Tile, &source, &terrain);
+    std::vector<size_t> order(copies.size());
+    for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) { return std::pair{copies[a].y, copies[a].x} < std::pair{copies[b].y, copies[b].x}; });
     std::vector<Editor::TileAt> out = cells;
-    std::set<std::pair<int, int>> taken;
-    for (const auto& c : cells) taken.insert({c.x, c.y});
-    for (const auto& r : ed.symmetryCells(rects, 64, 32, (ed.width() + 1) / 2, ed.height(), rotateBrushOn(), Editor::SymmetryCell::TilePair))
-        for (int b = 0; b < 2; ++b)
-            if (const int v = pairValue[r.value][size_t(b)]; v >= 0 && 2 * r.x + b < ed.width() && taken.insert({2 * r.x + b, r.y}).second)
-                out.push_back({2 * r.x + b, r.y, uint16_t(v)});
-    if (!halves.empty()) {
-        TerrainLayer work = ed.terrain();
-        for (const auto& c : out) work.tiles[size_t(c.y) * work.width + c.x] = c.value;
-        for (const auto& c : ed.symmetryCells(halves, 32, 32, ed.width(), ed.height(), rotateBrushOn(), Editor::SymmetryCell::Tile)) {
-            if (!taken.insert({c.x, c.y}).second) continue;
-            uint16_t value = c.value, left = 0, right = 0;
-            const auto seed = uint32_t(c.x / 2 * 73856093u) ^ uint32_t(c.y * 19349663u);
-            if (const int terrain = solidTerrainOf(c.value); terrain > 0 && solidRectTiles(ed.tileset(), uint16_t(terrain), work, c.x / 2, c.y, seed, left, right))
-                value = c.x & 1 ? right : left;
-            work.tiles[size_t(c.y) * work.width + c.x] = value;
-            out.push_back({c.x, c.y, value});
+    TerrainLayer work = ed.terrain();
+    for (const auto& c : cells) work.tiles[size_t(c.y) * work.width + c.x] = c.value;
+    std::map<std::tuple<int, int, int>, std::array<uint16_t, 2>> rects;
+    for (size_t i : order) {
+        const Editor::TileAt& c = copies[i];
+        const Editor::TileAt& from = cells[size_t(source[i])];
+        const bool own = terrain[i] >= 0;  // (the copy's own terrain)
+        const int t = own ? terrain[i] : (c.x & 1) != (from.x & 1) ? solidTerrainOf(from.value) : -1;
+        uint16_t value = c.value;
+        if (own || t > 0) {
+            const auto key = std::tuple{c.y, c.x / 2, t};
+            auto at = rects.find(key);
+            if (at == rects.end()) {
+                uint16_t left = 0, right = 0;
+                const auto seed = uint32_t(c.x / 2 * 73856093u) ^ uint32_t(c.y * 19349663u) ^ uint32_t(t * 83492791u);
+                if (solidRectTiles(ed.tileset(), uint16_t(t), work, c.x / 2, c.y, seed, left, right)) at = rects.emplace(key, std::array<uint16_t, 2>{left, right}).first;
+                else if (own) continue;  // (no tile of its terrain fits: none, as before)
+            }
+            if (at != rects.end()) value = at->second[size_t(c.x & 1)];
         }
+        work.tiles[size_t(c.y) * work.width + c.x] = value;
+        out.push_back({c.x, c.y, value});
     }
     return out;
 }
@@ -491,17 +466,7 @@ void tilesPlacedMessage(int n, const wchar_t* verb) {
 // width went 2 tiles at a time, to the rects); an edge in the middle of a rect gives that rect's half (the other half
 // keeps its tile).
 std::vector<std::pair<int, int>> solidBrushTiles(int tx, int ty) { return tilesFootprint(tx, ty); }
-std::vector<std::pair<int, int>> solidFootprint(int tx, int ty) {
-    std::vector<std::pair<int, int>> out;
-    std::set<std::pair<int, int>> seen;  // (each rect once: a large brush has a million tiles)
-    const Editor& ed = *appState().ed;
-    for (const auto& [x, y] : solidBrushTiles(tx, ty))
-        if (x >= 0 && y >= 0 && x < ed.width() && y < ed.height() && seen.insert({x >> 1, y}).second) out.push_back({x >> 1, y});
-    return out;
-}
 
-// The tiles that the Brush stroke under way gave: a drag over them does not make them again.
-std::set<std::pair<int, int>> gSolidStrokeRects;
 
 // One of n picks for cell (x, y), in patches of about `size` cells (Fill's Mix): the pick of the nearest of random points,
 // one in each block of size x size cells. Size 1: each cell its own pick at random. The same seed: the same patches.
@@ -525,6 +490,14 @@ int patchPick(int x, int y, int size, int n, uint32_t seed) {
     return pick;
 }
 
+const std::vector<std::array<uint16_t, 2>>& solidGroupTerrains();
+// A tile wholly of `terrain` (the inside of its rects, not an edge): its group's terrains are that terrain alone.
+bool solidInside(uint16_t value, uint16_t terrain) {
+    const auto& gt = solidGroupTerrains();
+    const size_t g = value >> 4;
+    return g < gt.size() && gt[g][0] == terrain && (gt[g][1] == 0 || gt[g][1] == terrain);
+}
+
 // The tiles of the selected terrain in `rects`, each rect at random, from the top row down (the tile above a rect is the
 // one placed for it: solidRectTiles takes it). `only`: the tiles that go (null: all). `terrainOf`: the terrain of a rect
 // (null: the one selected in the list).
@@ -532,7 +505,7 @@ std::vector<Editor::TileAt> solidTiles(std::vector<std::pair<int, int>> rects, c
                                        const std::function<uint16_t(int, int)>& terrainOf = nullptr) {
     std::vector<Editor::TileAt> out;
     const Editor& ed = *appState().ed;
-    if (appState().palette <= 0) return out;
+    if (!terrainOf && appState().palette <= 0) return out;
     std::sort(rects.begin(), rects.end(), [](const auto& a, const auto& b) { return a.second != b.second ? a.second < b.second : a.first < b.first; });
     rects.erase(std::unique(rects.begin(), rects.end()), rects.end());
     TerrainLayer work = ed.terrain();
@@ -540,7 +513,40 @@ std::vector<Editor::TileAt> solidTiles(std::vector<std::pair<int, int>> rects, c
     for (const auto& [rx, ry] : rects) {
         if (rx < 0 || ry < 0 || 2 * rx >= ed.width() || ry >= ed.height()) continue;
         uint16_t l = 0, r = 0;
-        if (!solidRectTiles(ed.tileset(), terrainOf ? terrainOf(rx, ry) : uint16_t(appState().palette), work, rx, ry, uint32_t(rng()), l, r)) continue;
+        const uint16_t terrain = terrainOf ? terrainOf(rx, ry) : uint16_t(appState().palette);
+        if (!solidRectTiles(ed.tileset(), terrain, work, rx, ry, uint32_t(rng()), l, r)) continue;
+        // One half only (the brush's edge, or a copy's, splits the rect): the other half keeps its tile, and this half is
+        // a tile of its own side (left or right by x), at random. When the other half is this terrain's own tile, this half
+        // pairs with it: a common variant beside a common one, at random (in the game's maps about 6400 rects have two
+        // different common variants, and they show no seam); the exact partner beside a rare one (a rare variant is a
+        // detail across both tiles). (It took the exact partner each time: the same variant again on each click, so the
+        // variants were not at random: map-rect-variants-repeat.) A mod terrain: one of its pieces with that half.
+        const int lx = 2 * rx, rxx = 2 * rx + 1;
+        const bool leftIn = !only || only->count({lx, ry}), rightIn = rxx < ed.width() && (!only || only->count({rxx, ry}));
+        if (leftIn != rightIn && rxx < ed.width()) {
+            const uint16_t have = work.tiles[size_t(ry) * work.width + size_t(leftIn ? rxx : lx)];
+            auto commonRun = [&](size_t g) {  // (the variants before the group's first empty megatile)
+                int run = 0;
+                while (g < ed.tileset().groups.size() && run < 16 && ed.tileset().groups[g].megatiles[size_t(run)]) ++run;
+                return run;
+            };
+            uint16_t& mine = leftIn ? l : r;
+            const size_t g = mine >> 4;
+            if (solidInside(have, terrain) && !ed.tileset().modTerrain(terrain) && g < ed.tileset().groups.size()) {
+                const int run = commonRun(g), haveSub = have & 15;
+                if (haveSub >= commonRun(have >> 4) && ed.tileset().groups[g].megatiles[size_t(haveSub)]) mine = uint16_t(g << 4 | size_t(haveSub));
+                else if (run > 0 && (mine & 15) >= run) mine = uint16_t(g << 4 | size_t(rng() % uint32_t(run)));
+            } else if (solidInside(have, terrain) && ed.tileset().modTerrain(terrain)) {
+                const uint32_t from = uint32_t(rng());
+                for (uint32_t k = 0; k < 96; ++k) {
+                    uint16_t l2 = 0, r2 = 0;
+                    if (solidRectTiles(ed.tileset(), terrain, work, rx, ry, from + k * 2654435761u, l2, r2) && (leftIn ? r2 : l2) == have) {
+                        l = l2, r = r2;
+                        break;
+                    }
+                }
+            }
+        }
         for (int h = 0; h < 2; ++h) {
             const int x = 2 * rx + h;
             if (x >= ed.width() || (only && !only->count({x, ry}))) continue;
@@ -572,21 +578,23 @@ bool tilesFillMatch(uint16_t v, uint16_t clicked) {
 // One spray in Rectangle mode: the picked tile on random tiles of the brush's footprint (as many as the density's
 // dabs); Solid: the terrain's tiles in random rects of it. Part of the spray's stroke.
 void tilesSprayAt(float wx, float wy) {
+    const SymmetryPointerAt pointer(wx, wy);
     if (!appState().ed || !tilesHavePick()) return;
     int tx, ty;
-    tilesAt(wx, wy, tx, ty);
-    if (gTiles->solid) {
-        const auto foot = solidFootprint(tx, ty);
+    tilesBrushTile(wx, wy, tx, ty);
+    if (gTiles->solid) {  // (random tiles of the brush itself, each the right half for its column; not whole rects)
+        auto foot = tilesFootprint(tx, ty);
+        std::erase_if(foot, [](const std::pair<int, int>& q) { return q.first < 0 || q.second < 0 || q.first >= appState().ed->width() || q.second >= appState().ed->height(); });
         if (foot.empty()) return;
         std::mt19937 rng(appState().spraySeed++);
-        std::vector<std::pair<int, int>> rects = foot;  // (that part of the brush's rects on the map, each once)
-        std::erase_if(rects, [](const std::pair<int, int>& q) { return q.first < 0 || q.second < 0 || q.first * 2 >= appState().ed->width() || q.second >= appState().ed->height(); });
-        if (rects.empty()) return;
-        std::shuffle(rects.begin(), rects.end(), rng);
-        rects.resize(size_t(std::min(sprayShare(rects.size()), int(rects.size()))));
+        std::shuffle(foot.begin(), foot.end(), rng);
+        foot.resize(size_t(std::min(sprayShare(foot.size()), int(foot.size()))));
+        const std::set<std::pair<int, int>> only(foot.begin(), foot.end());
+        std::vector<std::pair<int, int>> rects;
+        for (const auto& [x, y] : foot) rects.push_back({x >> 1, y});
         const std::vector<int> picks = selectedPalette();  // (several terrains: each rect one of them at random)
         const uint32_t seed = uint32_t(rng());
-        gTilesStrokePlaced += tilesPut(solidTiles(rects, nullptr, [&](int rx, int ry) {
+        gTilesStrokePlaced += tilesPut(solidTiles(rects, &only, [&](int rx, int ry) {
             return uint16_t(picks.size() > 1 ? picks[size_t(patchPick(rx * 2, ry, 1, int(picks.size()), seed))] : appState().palette);
         }));
         return;
@@ -610,10 +618,16 @@ void tilesSprayAt(float wx, float wy) {
 // random (Mix: fillPatch). A copied or a Custom stamp: its pattern from (ox, oy).
 // Solid: the terrain's tiles in the rects of `cells` (a half of a rect that is not in them keeps its tile); several
 // terrains selected: they in patches of rects.
-int tilesPlaceRandom(const std::vector<std::pair<int, int>>& cells, int ox = 0, int oy = 0) {
+// own: a copy's own terrain (Rectangle) or tile (Tile, Custom) for a tile, from the symmetry's copy options (-1: none).
+int tilesPlaceRandom(const std::vector<std::pair<int, int>>& cells, int ox = 0, int oy = 0, const std::map<std::pair<int, int>, int>* own = nullptr) {
     Editor& ed = *appState().ed;
     std::vector<Editor::TileAt> values;
     const uint32_t seed = appState().spraySeed++;
+    auto ownOf = [&](int x, int y) {
+        if (!own) return -1;
+        const auto it = own->find({x, y});
+        return it == own->end() ? -1 : it->second;
+    };
     if (gTiles->solid) {
         const std::set<std::pair<int, int>> only(cells.begin(), cells.end());
         std::vector<std::pair<int, int>> rects;
@@ -621,10 +635,25 @@ int tilesPlaceRandom(const std::vector<std::pair<int, int>>& cells, int ox = 0, 
         const std::vector<int> picks = selectedPalette();
         ed.beginStroke();
         const int n = tilesPut(solidTiles(rects, &only, [&](int rx, int ry) {
+            if (const int t = std::max(ownOf(2 * rx, ry), ownOf(2 * rx + 1, ry)); t >= 0) return uint16_t(t);  // (a copy's own terrain)
             return uint16_t(picks.size() > 1 ? picks[size_t(patchPick(rx * 2, ry, fillPatch(), int(picks.size()), seed))] : appState().palette);
         }));
         ed.endStroke();
         return n;
+    }
+    if (own && !own->empty()) {  // (a copy's own tile: those tiles first, then the rest as below)
+        std::vector<Editor::TileAt> mine;
+        std::vector<std::pair<int, int>> rest;
+        for (const auto& [x, y] : cells)
+            if (const int v = ownOf(x, y); v >= 0) mine.push_back({x, y, uint16_t(v)});
+            else rest.push_back({x, y});
+        if (!mine.empty()) {
+            ed.beginStroke();
+            int n = tilesPut(mine);
+            n += tilesPlaceRandom(rest, ox, oy);
+            ed.endStroke();
+            return n;
+        }
     }
     if (gTiles->chosen.size() > 1 && !gTiles->stampCopied && gTiles->stampName.empty()) {  // the list's selection: patches
         for (const auto& [x, y] : cells) values.push_back({x, y, gTiles->chosen[size_t(patchPick(x, y, fillPatch(), int(gTiles->chosen.size()), seed))]});
@@ -650,14 +679,18 @@ int tilesPlaceRandom(const std::vector<std::pair<int, int>>& cells, int ox = 0, 
 }
 
 // Fill in Rectangle mode: the connected tiles (4 ways) of the value under the cursor; with Shift (or Replace) every
-// tile of that value, in the selection if there is one. One undo step.
+// tile of that value, in the selection if there is one. One undo step. Symmetry: Fill fills again at each copy of the
+// clicked tile's middle (the tile under it: its own connected tiles of its own value), as the Isometric Fill does; Replace
+// makes no copies (it changes every tile of the value already).
 void tilesFill(int tx, int ty, bool every) {
     Editor& ed = *appState().ed;
     const int w = ed.width(), h = ed.height();
     const std::vector<uint16_t>& t = ed.terrain().tiles;
-    const uint16_t from = t[size_t(ty) * w + tx];
     std::vector<std::pair<int, int>> cells;
+    std::map<std::pair<int, int>, int> own;  // (a copy's own terrain or tile)
+    std::vector<uint8_t> seen(size_t(w) * h, 0);
     if (every) {
+        const uint16_t from = t[size_t(ty) * w + tx];
         int x0 = 0, y0 = 0, x1 = w - 1, y1 = h - 1;
         if (appState().hasTerrainSel)
             x0 = std::max(0, appState().terrainSel.left / 32), y0 = std::max(0, appState().terrainSel.top / 32),
@@ -667,23 +700,44 @@ void tilesFill(int tx, int ty, bool every) {
                 if (tilesFillMatch(t[size_t(y) * w + x], from) && (!appState().hasTerrainSel || terrainSelHas(x, y)))
                     cells.push_back({x, y});  // (in the selection's shape)
     } else {
-        std::vector<uint8_t> seen(size_t(w) * h, 0);
-        std::vector<std::pair<int, int>> todo{{tx, ty}};
-        seen[size_t(ty) * w + tx] = 1;
-        while (!todo.empty()) {
-            const auto [x, y] = todo.back();
-            todo.pop_back();
-            cells.push_back({x, y});
-            const int nx[4] = {x - 1, x + 1, x, x}, ny[4] = {y, y, y - 1, y + 1};
-            for (int k = 0; k < 4; ++k) {
-                if (nx[k] < 0 || ny[k] < 0 || nx[k] >= w || ny[k] >= h) continue;
-                const size_t i = size_t(ny[k]) * w + nx[k];
-                if (!seen[i] && tilesFillMatch(t[i], from)) seen[i] = 1, todo.push_back({nx[k], ny[k]});
+        auto flood = [&](int sx, int sy) {  // (the connected tiles of the value at (sx, sy); each tile once in all)
+            if (sx < 0 || sy < 0 || sx >= w || sy >= h || seen[size_t(sy) * w + sx]) return;
+            const uint16_t from = t[size_t(sy) * w + sx];
+            std::vector<std::pair<int, int>> todo{{sx, sy}};
+            seen[size_t(sy) * w + sx] = 1;
+            while (!todo.empty()) {
+                const auto [x, y] = todo.back();
+                todo.pop_back();
+                cells.push_back({x, y});
+                const int nx[4] = {x - 1, x + 1, x, x}, ny[4] = {y, y, y - 1, y + 1};
+                for (int k = 0; k < 4; ++k) {
+                    if (nx[k] < 0 || ny[k] < 0 || nx[k] >= w || ny[k] >= h) continue;
+                    const size_t i = size_t(ny[k]) * w + nx[k];
+                    if (!seen[i] && tilesFillMatch(t[i], from)) seen[i] = 1, todo.push_back({nx[k], ny[k]});
+                }
             }
+        };
+        flood(tx, ty);
+        // The copies: the clicked tile's middle turned and mirrored; the tile it is in (a point on a tile's edge: the tile
+        // away from the anchor, so both sides of the anchor take the same).
+        const auto [ax, ay] = ed.symmetryAnchors().front();
+        auto tileOf = [](int p, int a) {
+            const int d = p - a, n = std::abs(d) / 32;
+            return (a / 32) + (d >= 0 ? n : -n - 1);
+        };
+        // (each copy with its own terrain or tile when the symmetry's options give it one: More symmetry options)
+        const auto targets = ed.symmetryTargets(tx * 32 + 16, ty * 32 + 16);
+        for (size_t k = 1; k < targets.size(); ++k) {
+            const size_t first = cells.size();
+            flood(tileOf(targets[k].x, ax), tileOf(targets[k].y, ay));
+            const int mine = gTiles->solid ? targets[k].terrain : targets[k].rawTile;
+            if (mine >= 0)
+                for (size_t i = first; i < cells.size(); ++i) own[cells[i]] = mine;
         }
     }
     ed.takeDoodadsRemovedByTerrain(), ed.takeUnitsRemovedByTerrain();
-    tilesPlacedMessage(tilesPlaceRandom(cells, tx, ty), every ? L"Replaced" : L"Filled");
+    const TilesFlagOn alone(gTilesNoSymmetry);  // (Fill has made its copies; Replace needs none)
+    tilesPlacedMessage(tilesPlaceRandom(cells, tx, ty, &own), every ? L"Replaced" : L"Filled");
 }
 
 // Fill selection (Rectangle mode; GitHub feedback #114): every tile in the selection (in its shape), one undo step.
@@ -695,31 +749,101 @@ void tilesFillSelection() {
     tilesPlacedMessage(tilesPlaceRandom(cells, std::max(0, appState().terrainSel.left / 32), std::max(0, appState().terrainSel.top / 32)), L"Filled the selection:");
 }
 
+uint16_t eraseTerrain(const Editor& ed);  // (map_edit.inc)
+// Erase and Jumble in Rectangle, Tile and Custom (a stroke of either: these say which).
+bool gTilesErasing = false, gTilesJumbling = false;
+// The brush's tiles on the map (a stroke paints them again where it comes back: feedback).
+std::vector<std::pair<int, int>> tilesOnMap(int tx, int ty) {
+    const Editor& ed = *appState().ed;
+    std::vector<std::pair<int, int>> out;
+    for (const auto& [x, y] : tilesFootprint(tx, ty))
+        if (x >= 0 && y >= 0 && x < ed.width() && y < ed.height()) out.push_back({x, y});
+    return out;
+}
+// Erase (Rectangle, Tile, Custom): Dirt (eraseTerrain) in the brush's own tiles, each the right half of its rect for its
+// column, a lone half pairing with the half the map has (solidTiles); hard edges, as Rectangle's Brush. The copies as the
+// Brush's (Brush rotation; each copy tile the right half for its column).
+int tilesEraseAt(int tx, int ty) {
+    Editor& ed = *appState().ed;
+    const auto foot = tilesOnMap(tx, ty);
+    if (foot.empty()) return 0;
+    const std::set<std::pair<int, int>> only(foot.begin(), foot.end());
+    std::vector<std::pair<int, int>> rects;
+    for (const auto& [x, y] : foot) rects.push_back({x >> 1, y});
+    const uint16_t dirt = eraseTerrain(ed);
+    const auto cells = solidTiles(rects, &only, [dirt](int, int) { return dirt; });
+    return ed.placeTileValues(tilesMasked(solidMirrored(cells)), true, true);
+}
+// The brush's tiles and each copy's (the symmetry, Brush rotation), one list each, the brush's first.
+std::vector<std::vector<std::pair<int, int>>> tilesCopyAreas(const std::vector<std::pair<int, int>>& foot) {
+    const Editor& ed = *appState().ed;
+    std::vector<std::vector<std::pair<int, int>>> out{foot};
+    if (foot.empty() || (!ed.mirrors() && ed.turns() == 1 && !ed.copyOptions().opposite)) return out;
+    std::vector<Editor::TileAt> cells;
+    for (const auto& [x, y] : foot) cells.push_back({x, y, 0});
+    std::vector<int> copyOf;
+    const auto more = ed.symmetryCells(cells, 32, 32, ed.width(), ed.height(), rotateBrushOn(), Editor::SymmetryCell::Tile, nullptr, nullptr, &copyOf);
+    std::map<int, size_t> at;
+    for (size_t i = 0; i < more.size() && i < copyOf.size(); ++i) {
+        const auto [it, added] = at.try_emplace(copyOf[i], out.size());
+        if (added) out.emplace_back();
+        out[it->second].push_back({more[i].x, more[i].y});
+    }
+    return out;
+}
+// Jumble (Rectangle, Tile, Custom): the brush's tiles at random with what is already under the brush: Tile and Custom its
+// tiles; Rectangle its terrains (each rect one of them, each tile the right half for its column). Each copy does the same
+// in its own area, with what is under it, as Fill fills at each copy. An area with fewer than two: nothing.
+int tilesJumbleAt(int tx, int ty) {
+    const Editor& ed = *appState().ed;
+    const std::vector<uint16_t>& map = ed.terrain().tiles;
+    const auto& gt = solidGroupTerrains();
+    std::vector<std::pair<int, int>> foot;
+    for (const auto& [x, y] : tilesFootprint(tx, ty))
+        if (x >= 0 && y >= 0 && x < ed.width() && y < ed.height()) foot.push_back({x, y});
+    std::mt19937 rng(appState().spraySeed++);
+    std::vector<Editor::TileAt> all;
+    for (const auto& area : tilesCopyAreas(foot)) {
+        std::vector<uint16_t> kinds;
+        for (const auto& [x, y] : area) {
+            const uint16_t v = map[size_t(y) * ed.width() + x];
+            uint16_t k = v;
+            if (gTiles->solid) {  // (the tile's terrain, when it is wholly of one)
+                const size_t g = v >> 4;
+                if (g >= gt.size() || !gt[g][0] || (gt[g][1] && gt[g][1] != gt[g][0])) continue;
+                k = gt[g][0];
+            }
+            if (std::find(kinds.begin(), kinds.end(), k) == kinds.end()) kinds.push_back(k);
+        }
+        if (kinds.size() < 2) continue;
+        if (gTiles->solid) {
+            const std::set<std::pair<int, int>> only(area.begin(), area.end());
+            std::vector<std::pair<int, int>> rects;
+            for (const auto& [x, y] : area) rects.push_back({x >> 1, y});
+            const uint32_t seed = uint32_t(rng());
+            const auto cells = solidTiles(rects, &only, [&](int rx, int ry) { return kinds[size_t(patchPick(rx * 2, ry, 1, int(kinds.size()), seed))]; });
+            all.insert(all.end(), cells.begin(), cells.end());
+        } else {
+            for (const auto& [x, y] : area) all.push_back({x, y, kinds[rng() % kinds.size()]});
+        }
+    }
+    if (all.empty()) return 0;
+    const TilesFlagOn alone(gTilesNoSymmetry);  // (each copy jumbled its own area)
+    return tilesPut(all);
+}
+
 // The brush at a tile (part of its stroke): the picked tile in the footprint; with several tiles selected in the list,
 // a scatter: each tile of the footprint one of them at random (GitHub feedback #120).
 int tilesBrushAt(int tx, int ty) {
-    if (gTiles->solid) {  // Solid: the terrain's tiles in the footprint's rects that the stroke has not given tiles yet
-        // (a rect the stroke gave tiles stays as it is while both are wholly the terrain; one that no tile fitted yet, by
-        // the tiles round it, or that took an edge's tile, is made again when the stroke comes back over it)
-        const Editor& ed = *appState().ed;
-        const auto& gt = solidGroupTerrains();
-        const auto whole = [&](int x, int y) {
-            if (x < 0 || y < 0 || x >= ed.width() || y >= ed.height()) return true;
-            const size_t g = ed.terrain().tiles[size_t(y) * ed.width() + x] >> 4;
-            const int p = appState().palette;
-            if (ed.tileset().modTerrain(uint16_t(p))) return true;  // (a mod's terrain: its tiles are its stand-in's groups)
-            return g < gt.size() && gt[g][0] == p && (gt[g][1] == 0 || gt[g][1] == p);
-        };
-        std::set<std::pair<int, int>> fresh;  // (the footprint's tiles that go, and their rects)
+    if (gTilesErasing) return tilesEraseAt(tx, ty);
+    if (gTilesJumbling) return tilesJumbleAt(tx, ty);
+    if (gTiles->solid) {  // Solid: the terrain's tiles in the brush's own tiles, each the right half for its column (a stroke
+        // paints them again where it comes back: feedback; a lone half pairs with the half the map has: solidTiles)
+        const auto foot = tilesOnMap(tx, ty);
+        const std::set<std::pair<int, int>> only(foot.begin(), foot.end());
         std::vector<std::pair<int, int>> rects;
-        for (const auto& [x, y] : solidBrushTiles(tx, ty))
-            if (!gSolidStrokeRects.count({x, y}) || !whole(x, y)) {
-                fresh.insert({x, y}), rects.push_back({x >> 1, y});
-                if (gSolidStrokeRects.count({x ^ 1, y})) fresh.insert({x ^ 1, y});  // (its other half, by this stroke: a pair again)
-            }
-        const std::vector<Editor::TileAt> cells = solidTiles(rects, &fresh);
-        for (const Editor::TileAt& c : cells) gSolidStrokeRects.insert({c.x, c.y});
-        return tilesPut(cells);
+        for (const auto& [x, y] : foot) rects.push_back({x >> 1, y});
+        return tilesPut(solidTiles(rects, &only));
     }
     if (tilesStampOn() && !gTiles->scatter) {  // the stamp: its block of the pattern at the mouse
         int x0, y0;
@@ -780,7 +904,7 @@ bool tilesMouseDown(float wx, float wy, unsigned mods) {
             // A drag pastes it again along the way, each copy next to the last (on a grid of its size from the first),
             // all in one undo step (GitHub #237).
             ed.beginStroke();
-            gTilesStrokePlaced = ed.pasteTiles(tx, ty);
+            gTilesStrokePlaced = tilesPasteWithCopies(ed, tx, ty, false);  // (and the symmetry's copies)
             gTilesPasteDrag = true, gTilesPasteX = tx, gTilesPasteY = ty;
             gTiles->lastX = tx, gTiles->lastY = ty;
             appState().drag = Drag::Tiles;
@@ -796,6 +920,18 @@ bool tilesMouseDown(float wx, float wy, unsigned mods) {
         tilesPick(v, true);
         tilesReveal(v);
         appState().drag = Drag::None;
+        return true;
+    }
+    gTilesErasing = tool == TErase, gTilesJumbling = tool == TJumble;
+    if (gTilesErasing || gTilesJumbling) {  // (no pick: Dirt, or what is under the brush)
+        ed.takeDoodadsRemovedByTerrain(), ed.takeUnitsRemovedByTerrain();
+        ed.beginStroke();
+        gTilesStrokePlaced = 0, gTilesPasteDrag = false;
+        const SymmetryPointerAt pointer(wx, wy);
+        tilesBrushTile(wx, wy, tx, ty);  // (the brush centered on the pointer)
+        appState().drag = Drag::Tiles;
+        gTilesStrokePlaced = tilesBrushAt(tx, ty);
+        gTiles->lastX = tx, gTiles->lastY = ty;
         return true;
     }
     if (!tilesHavePick()) {
@@ -818,13 +954,14 @@ bool tilesMouseDown(float wx, float wy, unsigned mods) {
     ed.takeDoodadsRemovedByTerrain(), ed.takeUnitsRemovedByTerrain();
     ed.beginStroke();
     gTilesStrokePlaced = 0, gTilesPasteDrag = false;
+    const SymmetryPointerAt pointer(wx, wy);
+    tilesBrushTile(wx, wy, tx, ty);  // (the brush centered on the pointer)
     if (tool == TSpray) {
         tilesSprayAt(wx, wy);
         appState().drag = Drag::Spray;
         return true;
     }
     gTiles->scatter = (mods & draw::kShift) != 0;
-    gSolidStrokeRects.clear();
     if (tilesStampOn()) tilesStampOrigin(tx, ty, gTiles->stampX, gTiles->stampY);  // the pattern starts at the press
     appState().drag = Drag::Tiles;
     gTilesStrokePlaced = tilesBrushAt(tx, ty);
@@ -834,14 +971,19 @@ bool tilesMouseDown(float wx, float wy, unsigned mods) {
 
 // A paste drag's next copy at (tx, ty): its tiles, but not its null tiles: the map keeps its tiles there (GitHub #255).
 // The tiles changed.
-int tilesPasteNoNull(Editor& ed, int tx, int ty) {
+int tilesPasteNoNull(Editor& ed, int tx, int ty) { return tilesPasteWithCopies(ed, tx, ty, true); }
+
+// The paste at (tx, ty) and its symmetry copies (tilesMirrored: with Brush rotation, turned and mirrored; the paste wins
+// where a copy meets it; it had none: feedback). `noNull`: not its null tiles (the map keeps its tiles there). The tiles
+// changed.
+int tilesPasteWithCopies(Editor& ed, int tx, int ty, bool noNull) {
     const int w = ed.tileClipboardWidth(), h = ed.tileClipboardHeight();
     const std::vector<uint16_t>& clip = ed.tileClipboard();
     std::vector<Editor::TileAt> cells;
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x)
-            if (const uint16_t v = clip[size_t(y) * size_t(w) + size_t(x)]; v != 0xFFFF && !tileIsNull(v)) cells.push_back({tx + x, ty + y, v});
-    return ed.placeTileValues(cells);
+            if (const uint16_t v = clip[size_t(y) * size_t(w) + size_t(x)]; v != 0xFFFF && (!noNull || !tileIsNull(v))) cells.push_back({tx + x, ty + y, v});
+    return ed.placeTileValues(tilesMirrored(cells));
 }
 
 // Alt+click on a tile or a custom terrain (and the row's right-click item): its tiles go into the tile mask, or out of it
@@ -909,23 +1051,37 @@ void tilesMouseMove(float wx, float wy) {
         if (cx != gTiles->lastX || cy != gTiles->lastY) gTilesStrokePlaced += tilesPasteNoNull(ed, cx, cy), gTiles->lastX = cx, gTiles->lastY = cy;
         return;
     }
-    if (!tilesHavePick()) return;
+    if (!tilesHavePick() && !gTilesErasing && !gTilesJumbling) return;
     int tx, ty;
-    tilesAt(wx, wy, tx, ty);
-    if (tilesStampOn() && !gTiles->scatter) {
+    tilesBrushTile(wx, wy, tx, ty);
+    // (each step along the way: the pointer at the same spot in its tile as the mouse is in its own)
+    const double fx = wx - tx * 32.0, fy = wy - ty * 32.0;
+    std::optional<SymmetryPointerAt> pointer;
+    auto at = [&](int x, int y) { pointer.reset(), pointer.emplace(x * 32.0 + fx, y * 32.0 + fy); };
+    if (tilesStampOn() && !gTiles->scatter && !gTilesErasing && !gTilesJumbling) {
         const int steps = std::max(std::abs(tx - gTiles->lastX), std::abs(ty - gTiles->lastY));
         int bx = INT_MIN, by = INT_MIN;
         for (int i = 1; i <= steps; ++i) {
             const int x = gTiles->lastX + (tx - gTiles->lastX) * i / steps, y = gTiles->lastY + (ty - gTiles->lastY) * i / steps;
             int x0, y0;
             tilesStampOrigin(x, y, x0, y0);
+            at(x, y);
             if (x0 != bx || y0 != by) bx = x0, by = y0, gTilesStrokePlaced += tilesPut(tilesStampCells(x0, y0));
         }
-    } else if (gTiles->solid) {  // each tile along the way from the last one (a fast drag leaves no gaps)
+    } else if (gTilesJumbling) {  // Jumble: again each half brush along the drag (also over ground it jumbled: as Isometric's)
+        const int half = std::max(1, int(std::lround(std::min(appState().brushSize, brushHeightOf(appState())))) / 2);
+        if (std::max(std::abs(tx - gTiles->lastX), std::abs(ty - gTiles->lastY)) < half) return;
+        at(tx, ty);
+        gTilesStrokePlaced += tilesBrushAt(tx, ty);
+    } else if (gTiles->solid || gTilesErasing) {  // each tile along the way from the last one (a fast drag leaves no gaps)
         const int steps = std::max(std::abs(tx - gTiles->lastX), std::abs(ty - gTiles->lastY));
-        for (int i = 1; i <= steps; ++i)
-            gTilesStrokePlaced += tilesBrushAt(gTiles->lastX + (tx - gTiles->lastX) * i / steps, gTiles->lastY + (ty - gTiles->lastY) * i / steps);
+        for (int i = 1; i <= steps; ++i) {
+            const int x = gTiles->lastX + (tx - gTiles->lastX) * i / steps, y = gTiles->lastY + (ty - gTiles->lastY) * i / steps;
+            at(x, y);
+            gTilesStrokePlaced += tilesBrushAt(x, y);
+        }
     } else {
+        at(tx, ty);
         gTilesStrokePlaced += tilesBrushAt(tx, ty);
     }
     gTiles->lastX = tx, gTiles->lastY = ty;
@@ -935,9 +1091,9 @@ void tilesMouseMove(float wx, float wy) {
 void tilesMouseUp(float, float) {
     if (!appState().ed) return;
     appState().ed->endStroke();
-    tilesPlacedMessage(gTilesStrokePlaced, gTilesPasteDrag ? L"Pasted" : L"Placed");
-    gTilesPasteDrag = false;
+    tilesPlacedMessage(gTilesStrokePlaced, gTilesPasteDrag ? L"Pasted" : gTilesErasing ? L"Made Dirt of" : gTilesJumbling ? L"Jumbled" : L"Placed");
+    gTilesPasteDrag = gTilesErasing = gTilesJumbling = false;
 }
 // The stroke ended another way (Esc): no paste goes on along a later drag.
-void tilesStrokeCancelled() { gTilesPasteDrag = false; }
+void tilesStrokeCancelled() { gTilesPasteDrag = gTilesErasing = gTilesJumbling = false; }
 
