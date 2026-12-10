@@ -36,7 +36,7 @@ if ($alpha) {
   $short = $env:GITHUB_SHA.Substring(0, 7)
   $title = "StarDraft 2 - $tag (build $short)"
   $prev = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=50" --jq "[.[] | select(.draft | not) | select(.tag_name != `"$tag`") | select((.tag_name | test(`"-alpha[.]`")) or (.prerelease | not))][0].tag_name"
-  $lines = @("An alpha build: the newest changes on master, not yet in a release. It can have more errors than a release.", "")
+  $lines = @("An alpha build for Windows: the newest changes on master, not yet in a release. It can have more errors than a release.", "")
   if ($prev) {
     $msgs = @(gh api "repos/$env:GITHUB_REPOSITORY/compare/$prev...$env:GITHUB_SHA" --jq '.commits | reverse | .[].commit.message | split("\n")[0]')
     $lines += "Changes since ${prev}:"
@@ -104,12 +104,12 @@ function Attach($file, $name) {
   gh release upload $tag $file
   if ($LASTEXITCODE) { throw "$name did not go on the release $tag ($LASTEXITCODE)" }
 }
-if ($test -or $preview -or $env:RELEASE_MAC -eq 'on') {
+if (-not $alpha -and ($test -or $preview -or $env:RELEASE_MAC -eq 'on')) {  # (an alpha: Windows only)
   Attach (Get-ChildItem dl/dmg/*.dmg | Select-Object -First 1).FullName "StarDraft-$version-macos-arm64.dmg"
 }
 # A release tag with the repository variable RELEASE_LINUX "on", or a preview: the AppImage goes on the release, as
 # StarDraft-<version>-x86_64.AppImage (the name Check for updates looks for).
-if ($test -or $preview -or $env:RELEASE_LINUX -eq 'on') {
+if (-not $alpha -and ($test -or $preview -or $env:RELEASE_LINUX -eq 'on')) {
   Attach (Resolve-Path dl/appimage/StarDraft-x86_64.AppImage).Path "StarDraft-$version-x86_64.AppImage"
 }
 
