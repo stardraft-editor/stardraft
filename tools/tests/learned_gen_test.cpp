@@ -3,7 +3,7 @@
 //
 // usage: learned_gen_test <install dir> [size (default 128)] [out dir: a PNG of each map] [map files: maps learned from
 // these maps only, a PNG for each setting]
-//        learned_gen_test <install dir> remix <out dir> <map files>: Remix pictures and the time of each step
+//        learned_gen_test <install dir> remix <out dir> <map files>: Remix pictures (map | seed 1 | seed 2) and the times
 
 #include <algorithm>
 #include <atomic>
@@ -11,6 +11,8 @@
 #include <cstdio>
 #include <filesystem>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 
 #include "stardraft/chk.h"
 #include "stardraft/game_data.h"
@@ -85,44 +87,189 @@ static TerrainLayer layerOf(int w, int h, const std::vector<uint16_t>& tiles) {
     return t;
 }
 
-// Remix (TER-110 to TER-113) of a map of the install: both ways keep their promises, the same seed gives the same tiles.
-static void remixChecks(const GameData& data, const fs::path& install) {
-    const fs::path map = install / "Maps" / "BroodWar" / "(4)Crescent Moon.scx";
-    const int era = fs::exists(map) ? sampleMapEra(map) : -1;
-    Tileset ts;
+// The largest 4-connected area of `out` that is a straight copy (one offset, the same tiles) of `src`: its cells. (Tiles
+// that the source has more than 400 times do not start an area: a plain ground alone is not a copy.)
+static int largestCopy(const std::vector<uint16_t>& src, int sw, int sh, const std::vector<uint16_t>& out, int ow, int oh) {
+    std::unordered_map<uint16_t, std::vector<int>> where;
+    for (size_t i = 0; i < src.size(); ++i) where[src[i]].push_back(int(i));
+    std::unordered_set<uint64_t> seen;
+    auto key = [](int c, int dx, int dy) { return uint64_t(uint32_t(c)) << 32 | uint64_t(uint16_t(dx + 512)) << 16 | uint16_t(dy + 512); };
+    auto same = [&](int x, int y, int dx, int dy) {
+        const int sx = x + dx, sy = y + dy;
+        return sx >= 0 && sy >= 0 && sx < sw && sy < sh && src[size_t(sy) * sw + sx] == out[size_t(y) * ow + x];
+    };
+    int best = 0;
+    std::vector<std::pair<int, int>> st;
+    for (int y = 0; y < oh; ++y)
+        for (int x = 0; x < ow; ++x) {
+            const auto it = where.find(out[size_t(y) * ow + x]);
+            if (it == where.end() || it->second.size() > 400) continue;
+            for (int sp : it->second) {
+                const int dx = sp % sw - x, dy = sp / sw - y;
+                if (!seen.insert(key(y * ow + x, dx, dy)).second) continue;
+                int n = 0;
+                st = {{x, y}};
+                while (!st.empty()) {
+                    const auto [cx, cy] = st.back();
+                    st.pop_back();
+                    ++n;
+                    const int nb[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                    for (const auto& d : nb) {
+                        const int nx = cx + d[0], ny = cy + d[1];
+                        if (nx < 0 || ny < 0 || nx >= ow || ny >= oh || !same(nx, ny, dx, dy)) continue;
+                        if (seen.insert(key(ny * ow + nx, dx, dy)).second) st.push_back({nx, ny});
+                    }
+                }
+                best = std::max(best, n);
+            }
+        }
+    return best;
+}
+
+// The pairs of neighbors in `tiles` (those with a null tile left out; `only`: pairs with a cell of it) that `R` does not have.
+static int pairsNotIn(const TileRules& R, int w, int h, const std::vector<uint16_t>& tiles, const std::vector<uint8_t>* only = nullptr) {
+    int n = 0;
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+            for (int d = 1; d <= 2; ++d) {
+                const int nx = x + (d == 1), ny = y + (d == 2);
+                if (nx >= w || ny >= h) continue;
+                const uint16_t a = tiles[size_t(y) * w + x], b = tiles[size_t(ny) * w + nx];
+                if (!(a >> 4) || !(b >> 4)) continue;
+                if (only && !(*only)[size_t(y) * w + x] && !(*only)[size_t(ny) * w + nx]) continue;
+                const auto ia = R.index.find(a), ib = R.index.find(b);
+                n += ia == R.index.end() || ib == R.index.end() || !R.pairCount(ia->second, d, ib->second);
+            }
+    return n;
+}
+
+static TerrainLayer readLayer(const fs::path& map) {
+    Bytes bytes;
     std::string error;
-    if (era < 0 || !ts.load(data, uint16_t(era), error)) return (void)std::printf("skip  remix: no (4)Crescent Moon.scx in the install\n");
-    for (bool isom : {true, false}) {
-        const std::string way = isom ? "remix isometric" : "remix tiles";
+    if (!readMapChk(map, bytes, error)) return {};
+    TerrainLayer t = readTerrain(Chk::parse(bytes));
+    t.tiles.resize(size_t(t.width) * t.height, 0);
+    return t;
+}
+
+// Remix (TER-110 to TER-113) of maps of the install: each way keeps its promises (a valid ISOM; only pairs of the
+// rules), copies no large area as it is, and the same seed gives the same tiles. The fill keeps the tiles round it.
+static void remixChecks(const GameData& data, const fs::path& install) {
+    const fs::path maps = install / "Maps";
+    // Isometric terrain: Lost Temple (its ISOM) and Crescent Moon.
+    for (const fs::path& map : {maps / "ladder" / "(4)Lost Temple.scm", maps / "BroodWar" / "(4)Crescent Moon.scx"}) {
+        const int era = fs::exists(map) ? sampleMapEra(map) : -1;
+        Tileset ts;
+        std::string error;
+        if (era < 0 || !ts.load(data, uint16_t(era), error)) {
+            std::printf("skip  remix isometric: no %s in the install\n", map.filename().string().c_str());
+            continue;
+        }
+        const TerrainLayer src = readLayer(map);
+        const std::string way = "remix isometric " + map.stem().string();
         RemixParams p;
-        p.isom = isom;
+        p.isom = true;
         RemixResult a, b, c;
         std::string err;
         const auto t0 = std::chrono::steady_clock::now();
         const bool made = remixGenerate(map, ts, 128, 128, 1, a, err, nullptr, p);
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-        std::printf("      %s: %.0f ms, %d invalid diamonds, %d misfits, %d of %d pairs not in the source\n", way.c_str(), ms, a.invalid, a.misfits,
-                    a.brokenPairs, a.pairs);
-        check(made && a.tiles.size() == 128u * 128u, way + ": a 128 x 128 map (" + err + ")");
-        if (isom) check(a.invalid == 0 && !a.isom.empty(), way + ": no invalid diamonds");
-        if (isom) check(a.misfits <= 3, way + ": at most 3 tile misfits");
-        if (!isom) check(a.isom.empty() && a.brokenPairs * 100 <= 3 * a.pairs, way + ": no ISOM; at most 3% of the tile pairs not in the source");
-        check(ms < 1000, way + ": under 1 s");
+        const int copy = made ? largestCopy(src.tiles, src.width, src.height, a.tiles, 128, 128) : 0;
+        std::printf("      %s: %.0f ms (learn %.0f, solve %.0f, build %.0f), %d tries, %d invalid diamonds, %d misfits, largest copy %.1f%%\n", way.c_str(),
+                    ms, a.ms.learn, a.ms.solve, a.ms.build, a.tries, a.invalid, a.misfits, 100.0 * copy / (128 * 128));
+        check(made && a.tiles.size() == 128u * 128u && !a.isom.empty(), way + ": a 128 x 128 map with an ISOM (" + err + ")");
+        check(a.invalid == 0, way + ": no invalid diamonds");
+        check(a.misfits <= 3, way + ": at most 3 tile misfits");
+        check(copy * 20 < 128 * 128, way + ": no straight copy of 5% of the map or more");
         remixGenerate(map, ts, 128, 128, 1, b, err, nullptr, p);
-        check(a.tiles == b.tiles, way + ": the same seed gives the same tiles");
+        check(a.tiles == b.tiles && a.isom == b.isom, way + ": the same seed gives the same tiles");
         remixGenerate(map, ts, 128, 128, 2, c, err, nullptr, p);
         check(a.tiles != c.tiles, way + ": another seed gives other tiles");
+        p.flips = true;
+        check(remixGenerate(map, ts, 128, 128, 3, c, err, nullptr, p) && c.invalid == 0, way + ": top-bottom mirrors too: no invalid diamonds");
         std::atomic<bool> stop{true};
         check(!remixGenerate(map, ts, 128, 128, 1, c, err, &stop, p) && err == "cancelled", way + ": a cancel stops it");
+        int sketches = 0;
+        remixGenerate(map, ts, 128, 128, 4, c, err, nullptr, p, [&](const std::vector<uint16_t>& t) { sketches += t.size() == 128u * 128u; });
+        std::printf("      %s: %d sketches\n", way.c_str(), sketches);
+    }
+    // Tiles: a hand-tiled Jungle ladder map; the pairs: its own and those of the install's Jungle maps.
+    fs::path tmap;
+    for (const char* name : {"ladder/2018Season1/(4)Fighting Spirit.scx", "ladder/2018Season1/(2)Heartbreak Ridge 2.1.scx", "ladder/(4)Lost Temple.scm"})
+        if (fs::exists(maps / fs::u8path(name)) && sampleMapEra(maps / fs::u8path(name)) == 4) {
+            tmap = maps / fs::u8path(name);
+            break;
+        }
+    Tileset ts;
+    std::string error;
+    if (tmap.empty() || !ts.load(data, 4, error)) return (void)std::printf("skip  remix tiles: no Jungle ladder map in the install\n");
+    const auto rules = learnedRules(sampleMaps(maps, 4, 100000), 4, true);
+    {
+        const TerrainLayer src = readLayer(tmap);
+        const std::string way = "remix tiles " + tmap.stem().string();
+        RemixParams p;
+        p.isom = false, p.corpus = maps;
+        RemixResult a, b, c;
+        std::string err;
+        const auto t0 = std::chrono::steady_clock::now();
+        const bool made = remixGenerate(tmap, ts, 128, 128, 1, a, err, nullptr, p);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        const int copy = made ? largestCopy(src.tiles, src.width, src.height, a.tiles, 128, 128) : 0;
+        const int notIn = made ? pairsNotIn(*rules, 128, 128, a.tiles) : -1;
+        std::printf("      %s: %.0f ms (learn %.0f, solve %.0f), %d repairs, %d of %d pairs not in the rules (%d by the install's maps), largest copy %.1f%%\n",
+                    way.c_str(), ms, a.ms.learn, a.ms.solve, a.repairs, a.brokenPairs, a.pairs, notIn, 100.0 * copy / (128 * 128));
+        check(made && a.tiles.size() == 128u * 128u && a.isom.empty(), way + ": a 128 x 128 map, no ISOM (" + err + ")");
+        check(made && a.brokenPairs == 0 && notIn == 0, way + ": each pair is a pair of the map or of the install's Jungle maps");
+        check(std::none_of(a.tiles.begin(), a.tiles.end(), [](uint16_t t) { return (t >> 4) == 0; }), way + ": no null tiles");
+        check(copy * 20 < 128 * 128, way + ": no straight copy of 5% of the map or more");
+        remixGenerate(tmap, ts, 128, 128, 1, b, err, nullptr, p);
+        check(a.tiles == b.tiles, way + ": the same seed gives the same tiles");
+        remixGenerate(tmap, ts, 128, 128, 2, c, err, nullptr, p);
+        check(a.tiles != c.tiles, way + ": another seed gives other tiles");
+        std::atomic<bool> stop{true};
+        check(!remixGenerate(tmap, ts, 128, 128, 1, c, err, &stop, p) && err == "cancelled", way + ": a cancel stops it");
+    }
+    {  // The fill (a Remix brush): a disc in the middle of the map, tiles from a reference rect.
+        TerrainLayer t = readLayer(tmap);
+        const int w = t.width, h = t.height;
+        std::vector<uint8_t> mask(t.tiles.size(), 0);
+        int masked = 0;
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+                if ((x - w / 2) * (x - w / 2) + (y - h / 2) * (y - h / 2) <= 12 * 12) mask[size_t(y) * w + x] = 1, ++masked;
+        RemixFillParams fp;
+        fp.refX = w / 2 - 46, fp.refY = h / 2 - 24, fp.refW = 32, fp.refH = 48, fp.corpus = maps;  // (left of the disc)
+        std::vector<uint16_t> a = t.tiles, b = t.tiles;
+        RemixFillResult ra, rb;
+        std::string err;
+        const auto t0 = std::chrono::steady_clock::now();
+        const bool made = remixFill(a, w, h, mask, ts, 5, fp, ra, err);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        bool kept = true, changed = false;
+        int fromRef = 0, nulls = 0;
+        std::unordered_set<uint16_t> ref;
+        for (int y = fp.refY; y < fp.refY + fp.refH; ++y)
+            for (int x = fp.refX; x < fp.refX + fp.refW; ++x) ref.insert(t.tiles[size_t(y) * w + x]);
+        for (size_t i = 0; i < a.size(); ++i) {
+            if (!mask[i]) kept = kept && a[i] == t.tiles[i];
+            else fromRef += ref.count(a[i]) > 0, nulls += !(a[i] >> 4), changed = changed || a[i] != t.tiles[i];
+        }
+        const int notIn = pairsNotIn(*rules, w, h, a, &mask);
+        std::printf("      remix fill: %d cells in %.0f ms, %d repairs, %d of the reference, %d pairs not in the rules (%d by the install's maps)\n", ra.filled, ms,
+                    ra.repairs, fromRef, ra.brokenPairs, notIn);
+        check(made && ra.filled == masked && changed, "remix fill: the masked cells get new tiles (" + err + ")");
+        check(kept, "remix fill: the cells outside the mask stay");
+        check(nulls == 0 && fromRef * 4 >= masked * 3, "remix fill: no null tiles; 75% of the new tiles or more are tiles of the reference rect");
+        check(ra.brokenPairs == 0 && notIn == 0, "remix fill: each pair at the fill is a pair of the map or of the install's Jungle maps");
+        remixFill(b, w, h, mask, ts, 5, fp, rb, err);
+        check(a == b, "remix fill: the same seed gives the same tiles");
     }
 }
 
-// Remix pictures and times (no checks): learned_gen_test <install> remix <out dir> <map files...>. For each map: a
-// picture of the map, an Isometric terrain remix and a Tiles remix; the time of each step for 128, 192 and 256.
-static int remixReport(const GameData& data, const fs::path& outDir, const std::vector<fs::path>& maps) {
+// Remix pictures and times (no checks): learned_gen_test <install> remix <out dir> <map files...>. For each map and way
+// (isometric, tiles): the times at 128 and 256, and a picture of the map, seed 1 and seed 2 at the map's size.
+static int remixReport(const GameData& data, const fs::path& install, const fs::path& outDir, const std::vector<fs::path>& maps) {
     fs::create_directories(outDir);
-    std::printf("%-28s %-5s %-6s %-4s %7s %7s %7s %7s %7s %7s | %s\n", "map", "size", "way", "flip", "read", "place", "repair", "store", "copy", "total",
-                "result");
     for (const fs::path& map : maps) {
         const int era = sampleMapEra(map);
         Tileset ts;
@@ -131,47 +278,37 @@ static int remixReport(const GameData& data, const fs::path& outDir, const std::
             std::printf("%s: cannot read\n", map.filename().string().c_str());
             continue;
         }
-        Bytes bytes;
-        readMapChk(map, bytes, error);
-        const TerrainLayer source = readTerrain(Chk::parse(bytes));
-        const std::string name = map.stem().string().substr(0, 28);
-        for (int size : {128, 192, 256})
-            for (int way = 0; way < 3; ++way) {  // (isometric, isometric with flips, tiles)
-                RemixParams p;
-                p.isom = way < 2, p.flips = way == 1;
-                RemixResult r;
-                double sum[6] = {};
-                const int runs = 3;
-                bool ok = true;
-                std::string err;
-                for (uint32_t seed = 1; seed <= runs; ++seed) {
-                    const auto t0 = std::chrono::steady_clock::now();
-                    ok = remixGenerate(map, ts, size, size, seed, r, err, nullptr, p) && ok;
-                    sum[5] += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-                    sum[0] += r.ms.read, sum[1] += r.ms.place, sum[2] += r.ms.repair, sum[3] += r.ms.store, sum[4] += r.ms.copy;
-                }
-                char res[160];
-                if (!ok) std::snprintf(res, sizeof res, "FAILED %s", err.c_str());
-                else if (p.isom)
-                    std::snprintf(res, sizeof res, "source %dx%d rebuilt %d still %d; invalid %d misfits %d", source.width, source.height, r.sourceRebuilt,
-                                  r.sourceInvalid, r.invalid, r.misfits);
-                else
-                    std::snprintf(res, sizeof res, "pairs not in the source %d of %d (%.1f%%)", r.brokenPairs, r.pairs,
-                                  r.pairs ? 100.0 * r.brokenPairs / r.pairs : 0.0);
-                std::printf("%-28s %-5d %-6s %-4s %7.0f %7.0f %7.0f %7.0f %7.0f %7.0f | %s\n", name.c_str(), size, p.isom ? "isom" : "tiles", p.flips ? "on" : "off",
-                            sum[0] / runs, sum[1] / runs, sum[2] / runs, sum[3] / runs, sum[4] / runs, sum[5] / runs, res);
-                std::fflush(stdout);
-            }
-        std::vector<Image> ims{renderTerrain(ts, source, 4)};
+        const TerrainLayer source = readLayer(map);
+        const std::string name = map.stem().string();
         for (int way = 0; way < 2; ++way) {
             RemixParams p;
-            p.isom = way == 0;
-            RemixResult r;
-            std::string err;
-            if (remixGenerate(map, ts, source.width & ~1, source.height, 1, r, err, nullptr, p))
-                ims.push_back(renderTerrain(ts, layerOf(source.width & ~1, source.height, r.tiles), 4));
+            p.isom = way == 0, p.corpus = install / "Maps";
+            for (int size : {128, 256}) {
+                RemixResult r;
+                std::string err;
+                int sketches = 0;
+                const auto t0 = std::chrono::steady_clock::now();
+                const bool ok = remixGenerate(map, ts, size, size, 1, r, err, nullptr, p, [&](const std::vector<uint16_t>&) { ++sketches; });
+                const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+                const int copy = ok ? largestCopy(source.tiles, source.width, source.height, r.tiles, size, size) : 0;
+                std::printf("%-28s %-5s %4d: %s %6.0f ms (read %.0f learn %.0f solve %.0f build %.0f) sketches %d | ", name.substr(0, 28).c_str(),
+                            p.isom ? "isom" : "tiles", size, ok ? "ok" : ("FAILED " + err).c_str(), ms, r.ms.read, r.ms.learn, r.ms.solve, r.ms.build, sketches);
+                if (p.isom) std::printf("tries %d rejects %d invalid %d misfits %d", r.tries, r.rejects, r.invalid, r.misfits);
+                else std::printf("repairs %d, %d of %d pairs not in the rules", r.repairs, r.brokenPairs, r.pairs);
+                std::printf(" | largest copy %.2f%%\n", 100.0 * copy / (size * size));
+                std::fflush(stdout);
+            }
+            const int w = p.isom ? source.width & ~1 : source.width, h = source.height;
+            std::vector<Image> ims{renderTerrain(ts, source, 8)};
+            for (uint32_t seed = 1; seed <= 2; ++seed) {
+                RemixResult r;
+                std::string err;
+                if (!remixGenerate(map, ts, w, h, seed, r, err, nullptr, p)) continue;
+                ims.push_back(renderTerrain(ts, layerOf(w, h, r.tiles), 8));
+                if (seed == 1) writePng(outDir / ("remix-" + name + (p.isom ? "-isom" : "-tiles") + "-s1-zoom.png"), renderTerrain(ts, layerOf(w, h, r.tiles), 4));
+            }
+            writePng(outDir / ("remix-" + name + (p.isom ? "-isom" : "-tiles") + ".png"), sideBySide(ims));
         }
-        writePng(outDir / ("remix-" + map.stem().string() + ".png"), sideBySide(ims));
     }
     return 0;
 }
@@ -186,7 +323,7 @@ int main(int argc, char** argv) {
         if (!data.open(install, error)) return std::printf("cannot open the install: %s\n", error.c_str()), 2;
         std::vector<fs::path> maps;
         for (int k = 4; k < argc; ++k) maps.push_back(fs::u8path(argv[k]));
-        return remixReport(data, fs::u8path(argv[3]), maps);
+        return remixReport(data, install, fs::u8path(argv[3]), maps);
     }
     const int size = argc > 2 ? std::atoi(argv[2]) : 128;
     const fs::path outDir = argc > 3 ? fs::u8path(argv[3]) : fs::path();

@@ -1962,7 +1962,8 @@ static bool generateRemix(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
     }
     if (!ed.newMap(uint16_t(size), uint16_t(size), uint16_t(era), 1, error)) return false;
     RemixParams p;
-    p.block = std::clamp(s.remixBlock, 16, 32), p.flips = s.remixFlip && s.remixIsom, p.isom = s.remixIsom;
+    p.flips = s.remixFlip && s.remixIsom, p.isom = s.remixIsom;
+    p.corpus = learnedSampleFolder();  // (Tiles: the pairs of the tileset's sample maps are allowed too)
     RemixResult r;
     auto sketch = [&](const std::vector<uint16_t>& t) {
         if (onTiles) onTiles(t, size, size);
@@ -1985,7 +1986,7 @@ static bool generateRemix(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
         if (!ed.openChk(chk, error)) return false;
     }
     ed.finishGenerated({});
-    result.learnedMaps = 1, result.ok = r.invalid == 0;  // (not ok: the page's warning, TER-104)
+    result.learnedMaps = 1, result.ok = r.invalid == 0 && r.brokenPairs == 0;  // (not ok: the page's warning, TER-104)
     result.remixRebuilt = r.sourceRebuilt;
     result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     return true;

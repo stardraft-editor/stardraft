@@ -471,42 +471,39 @@ Users (STRATEGY.md, "Users"):
 - TER-109: A value that is on or off (Paths, Invert, Resources, Doodads of Maps, the main's, the natural's and the other
   bases' geyser) is a check box; a click on its row changes it. The Image type's rows (Fit, Make as, Read as or Match,
   Water below, High ground above, Invert) show only when there is an image.
-- TER-110: Other maps, Method Remix (MeleeSettings::learnRemix; remixGenerate in terrain_learn.h): a new map from the
-  blocks of ONE map (the first map of Learn from) in a new order, so the result looks like that map. The section label
+- TER-110: Other maps, Method Remix (MeleeSettings::learnRemix; remixGenerate in terrain_learn.h): a new map made by
+  wave function collapse from the patterns of ONE map (the first map of Learn from), so the result looks like that map. The section label
   is "Remix of" and shows that map's name; the game's maps are not used. Add map... makes the selected map the first
   map (maps of another tileset are removed), and the map's tileset is the tileset of the new map (the Tileset row does
   not show while there is a map; Method Remix takes the first map's tileset). With no map, the preview is blank with the
   warning "Add a map to remix." and Create gives an error. Variety, Rare tiles, Fill and Doodads do not show. Controls:
-  Block size (16 to 32 tiles by 4, default 24), Enforce valid isometric terrain (check box, default selected; a label
-  wider than the label column goes at the right of its box) and Flip (check box,
-  default clear; only with Isometric terrain). Map size works with a source of any size. Terrain only: no start
-  locations, units, resources or doodad sprites. Under the preview: "Remix of <map name>". Random settings: Block size
-  and Flip random, a new seed. The same map, settings, size and seed give the same tiles. A change of a setting stops
-  the remix being made (cancel).
-- TER-111: Remix's placement (image quilting): the blocks go in rows. Each block takes a source position from the
-  positions whose border fits the blocks already placed, at random from the candidates whose cost is at most 1.15 times
-  the best plus 1. The cost adds a penalty for a source area used again (0.5), and one for a raised-ground share far
-  from the source's (balance 2). A block may not only continue its left or upper neighbor (a source position within
-  half a block of the continuation). With more than 6000 source positions, each block scores 2500 of them, at random
-  from the seed. When the blocks are placed, the preview shows their tiles at once; the finished tiles follow.
-- TER-112: Remix with Enforce valid isometric terrain: the blocks are of the source's ISOM corners. A source whose ISOM is missing or
+  Enforce valid isometric terrain (check box, default selected; a label wider than the label column goes at the right
+  of its box) and Flip (check box, default clear; only with Isometric terrain). Map size works with a source of any
+  size. Terrain only: no start locations, units, resources or doodad sprites. Under the preview: "Remix of <map
+  name>". Random settings: Flip random, a new seed. The same map, settings, size and seed give the same tiles (the
+  solver's limits count steps, not time). A change of a setting stops the remix being made (cancel).
+- TER-111: Remix's solver: the cell with the fewest possible values first (a random one of those), a value by its
+  weight among those that keep each open neighbor possible; the choice propagates to the cells round it. A cell with
+  no possible value clears a square round it (larger each time that place fails again, at most 6) and is made again
+  (local repair, no backtracking). No seams: every cell is made with all of its neighbors. About every 100 ms the
+  preview shows the cells made so far. The largest area that is a straight copy of the source is less than 5% of the
+  map (learned_gen_test).
+- TER-112: Remix with Enforce valid isometric terrain: the patterns are 3 x 3 points of the source's ISOM corners
+  (overlapping model; left-right mirrors always, Flip adds top-bottom mirrors). A source whose ISOM is missing or
   has diamonds with no shape gets its corners from its tiles (IsomGrid::rebuildFromTiles) where that gives fewer such
-  diamonds; corners round the diamonds that still have no shape are not used. The cost is the terrain-tree distance of
-  the corners that differ in the block's window (borders and a 2 x 4 point overlap preview). Flip lets a block be
-  mirrored left-right, top-bottom or both. The terrain engine (IsomGrid::apply) repairs the seams: all corners locked,
-  then the corners round the invalid diamonds freed in wider rings (1 to 48 points) until no diamond is invalid; when
-  some stay invalid, the try is not ok and the page shows the warning of TER-104. The tiles come from the
-  ISOM; then the source's own tiles come back in the rects where the corners round the rect (and 3 rows above it, for
-  the cliffs) are the source's, a doodad's tiles only when all of the doodad comes, and copied tiles that do not fit
-  their neighbors (countTileMisfits) go back to the made ones. The map has its ISOM. A source larger than 256 x 256 (a damaged DIM) is not read; a source whose tileset changed after
+  diamonds; corners round the diamonds that still have no shape are not used. The terrain engine (IsomGrid::apply)
+  makes the tiles from the new corners; when some diamonds stay invalid, the try is not ok and the page shows the
+  warning of TER-104. The map has its ISOM. A source larger than 256 x 256 (a damaged DIM) is not read; a source whose tileset changed after
   it was added gives an error ("Add the map again"). Under the
   preview, when the source's corners came from its tiles: "Isometric terrain rebuilt in N places" (N: the source's
   diamonds with no shape).
-- TER-113: Remix with Enforce valid isometric terrain clear: the blocks are of the source's tiles as they are (no Flip). The cost is
-  the tile pairs at the block's seams that the source does not have (pairs of tile groups: a group's 16 tiles are
-  variants of one shape; null tiles not counted). A block has a band of 4 tiles at its left and top that can go over
-  its neighbors' tiles: each row (column) of the band has its seam where the pair fits, else where the fewest pairs do
-  not. The map has the tiles as MTXM and TILE and no ISOM (as TER-104).
+- TER-113: Remix with Enforce valid isometric terrain clear: the values are the source's own tiles (no null tiles, no
+  Flip). Two tiles may be neighbors when the source or a map of the same tileset in the sample maps folder has them so
+  (the sample pairs are read once per folder and tileset while the program runs). A tile's weight is the product of
+  how often the source has it beside each placed neighbor, times a coarse plan of the source's low, middle and high
+  ground, water and other ground (made at 1/4 scale from blocks of the source, then blurred), so that the result has
+  the source's large shapes. The map has the tiles as MTXM and TILE and no ISOM (as TER-104); pairs that are not in
+  the rules (only when a limit stops the solver) make the try not ok.
 - TER-97: A base that no player owns (its nearest other player's main is less than 1.15 times as far as its own player's
   main) has the neutral color (gray) on the preview; the mains, naturals and the other bases have their player's color.
 - TER-96: Distances are ground distances in tiles (not seconds). The values 0, 50 and 100 stand for the corpus' percentiles (docs/dev/

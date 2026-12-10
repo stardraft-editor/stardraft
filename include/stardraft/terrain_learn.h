@@ -85,41 +85,63 @@ struct WfcParams {
 bool wfcGenerate(const TileRules& rules, int width, int height, uint32_t seed, WfcResult& out, const std::atomic<bool>* cancel = nullptr,
                  const WfcParams& params = {});
 
-// Remix (docs/spec/terrain.md TER-110 to TER-113): a new map from the blocks of ONE map, in a new order (image quilting:
-// each block of the new map is a block of the source that fits the blocks already placed, a random pick from those
-// within 15% of the best), with penalties for a source area used again, for a high ground share far from the source's,
-// and for a block that only continues its neighbor. Two ways:
-// - Isometric terrain: the blocks are of the source's ISOM corners (from its tiles where its own ISOM is missing or has
-//   diamonds with no shape: IsomGrid::rebuildFromTiles); the terrain engine repairs the seams (IsomGrid::apply), the
-//   tiles are made from the ISOM, and the source's own tiles come back where the corners round a rect are the
-//   source's (a doodad only when all of it comes). The map has an ISOM with no invalid diamonds.
-// - Tiles: the blocks are of the source's tiles as they are; a block's cost is the pairs at its left and upper borders
-//   that the source does not have (TileRules). No ISOM (as Tile patterns: TER-104).
+// Remix (docs/spec/terrain.md TER-110 to TER-113): a new map like ONE map, by wave function collapse on that map alone.
+// Two ways:
+// - Isometric terrain: the overlapping model on the source's ISOM corners (from its tiles where its own ISOM is missing
+//   or has diamonds with no shape: IsomGrid::rebuildFromTiles). The corner lattice turned 45 degrees (a diamond is a
+//   2 x 2 window); its 3 x 3 windows and their left-right mirrors are the patterns, and each window of the new map is one
+//   of them (a pattern placed more often than its share weighs less; a result whose terrain shares are far from the
+//   source's is made again). The terrain engine makes the tiles from the corners: an ISOM with no invalid diamonds.
+// - Tiles: the simple tiled model on the source's exact tiles: each pair of neighbors is a pair that the source or a
+//   sample map of its tileset has (null tiles left out, no pair across a map's border); only the source's tiles, weighted
+//   by the source's pair counts beside the placed neighbors and a coarse layout of the source's levels (low, middle,
+//   high, water, other) quilted at 1/4 scale. A dead end clears a square round it. No ISOM (as Tile patterns: TER-104).
 struct RemixParams {
-    int block = 24;        // block side in tiles (16 to 32)
-    bool flips = false;    // Isometric terrain: blocks may be mirrored (left-right, top-bottom)
+    int block = 24;        // (not used: from the block remix; kept for the page's setting)
+    bool flips = false;    // Isometric terrain: the patterns mirrored top-bottom too (left-right mirrors always)
     bool isom = true;      // Isometric terrain, else Tiles
-    double balance = 2;    // how much the high ground share is kept near the source's
+    double balance = 2;    // (not used: from the block remix)
+    // Tiles: the folder of sample maps (and sub-folders) whose pairs are allowed too (read once per folder and tileset
+    // while the program runs: an input like the source); empty: the source's pairs only.
+    std::filesystem::path corpus;
 };
 struct RemixResult {
     uint16_t era = 0;                  // the source's tileset (the new map has it)
     std::vector<uint16_t> tiles;       // width * height (TILE and MTXM)
     std::vector<uint8_t> isom;         // the new map's ISOM section (Tiles: none)
     int sourceRebuilt = 0;             // Isometric: the source's diamonds with no shape that the rebuild from its tiles made
-    int sourceInvalid = 0;             // Isometric: the source's diamonds still with no shape (the repair settles them)
-    int invalid = 0;                   // Isometric: the new map's invalid diamonds (0 when the repair finished)
+    int sourceInvalid = 0;             // Isometric: the source's diamonds still with no shape (their windows are not learned)
+    int invalid = 0;                   // Isometric: the new map's invalid diamonds
     int misfits = 0;                   // Isometric: countTileMisfits of the new map's tiles
-    int pairs = 0, brokenPairs = 0;  // Tiles: the tile pairs of the new map, and those that the source does not have
+    int tries = 0, rejects = 0;        // Isometric: the fills started (a contradiction starts again), and those made again for their shares
+    int pairs = 0, brokenPairs = 0;    // Tiles: the tile pairs of the new map, and those not in the rules (0 unless the step limit came)
+    int repairs = 0;                   // Tiles: the dead ends cleared
     struct {
-        double read = 0, place = 0, repair = 0, store = 0, copy = 0;
+        double read = 0, learn = 0, solve = 0, build = 0;
     } ms;                              // the time of each step
 };
 // Makes a width x height map from the map file `source`; `tileset` is the source's tileset (RemixResult::era; the
 // caller loads it: sampleMapEra). The same source, settings, size and seed give the same tiles. `cancel`: stops soon
-// (false, error "cancelled"). `onSketch`: called with a first look at the tiles (width * height) when the blocks are
-// placed, before the repair.
+// (false, error "cancelled"). `onSketch`: called about every 100 ms with the tiles so far (width * height, 0 where none
+// yet).
 bool remixGenerate(const std::filesystem::path& source, const struct Tileset& tileset, int width, int height, uint32_t seed, RemixResult& out,
                    std::string& error, const std::atomic<bool>* cancel = nullptr, const RemixParams& params = {},
                    const std::function<void(const std::vector<uint16_t>&)>& onSketch = {});
+
+// The Tiles way's fill of a part of a map (for a Remix brush; no UI yet): the cells of `mask` (width * height, not 0:
+// fill) get new tiles; the other cells stay, and the fill fits the ones round it (their null tiles do not count). The
+// tiles to place and their weights come from the reference rect; the pairs from the reference, the whole map and the
+// sample maps of `corpus` (those of the tileset's era).
+struct RemixFillParams {
+    int refX = 0, refY = 0, refW = 0, refH = 0;  // the reference rect, in tiles
+    std::filesystem::path corpus;
+};
+struct RemixFillResult {
+    int filled = 0;       // the cells filled
+    int brokenPairs = 0;  // pairs in the fill's area not in the rules (0 unless the step limit came)
+    int repairs = 0;
+};
+bool remixFill(std::vector<uint16_t>& tiles, int width, int height, const std::vector<uint8_t>& mask, const struct Tileset& tileset, uint32_t seed,
+               const RemixFillParams& params, RemixFillResult& out, std::string& error, const std::atomic<bool>* cancel = nullptr);
 
 }  // namespace stardraft
