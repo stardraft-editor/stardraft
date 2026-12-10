@@ -672,6 +672,9 @@ struct RemixWave {
     std::vector<uint8_t> cv, cv0;
     std::vector<uint8_t> seedCv;  // (LW * LH, may be empty: corners set before the solve, as cv: the fixed corners of a re-solve)
     std::vector<int> par, sz, par0, sz0;
+    // The progress (RemixProgress): the active positions with one pattern left (placedOne), after prepare and now.
+    int decided = 0, decided0 = 0, nActive = 0;
+    RemixProgress* prog = nullptr;
     int root(int a) {
         while (par[size_t(a)] != a) a = par[size_t(a)] = par[size_t(par[size_t(a)])];
         return a;
@@ -691,6 +694,7 @@ struct RemixWave {
         }
     }
     void placedOne(size_t i, int t) {
+        ++decided;
         placed[size_t(t)] += 1;
         if (!ctr.empty()) tp[size_t(ctr[size_t(t)])] += 1, tpn += 1;
         if (cap.empty()) return;
@@ -774,6 +778,7 @@ struct RemixWave {
                     if (seedCv[i]) setCorner(int(i % size_t(LW)), int(i / size_t(LW)), seedCv[i]);
         }
         isDirty.assign(P, 0), dirty.clear(), stack.clear();
+        decided = 0;
         double nAct = 0, W0 = 0;
         for (int t = 0; t < T; ++t) W0 += M.w[size_t(t)];
         for (size_t i = 0; i < P; ++i) {
@@ -803,6 +808,7 @@ struct RemixWave {
         if (!propagate()) return false;
         for (int i : dirty) isDirty[size_t(i)] = 0;
         dirty.clear();
+        decided0 = decided, nActive = int(nAct);
         wave0 = wave, count0 = count, sw0 = sw, swlw0 = swlw, placed0 = placed, tp0 = tp, tpn0 = tpn, cv0 = cv, par0 = par, sz0 = sz;
         return true;
     }
@@ -810,6 +816,8 @@ struct RemixWave {
     // One try: 1 solved, 0 a contradiction, -1 cancelled. `progress`: called about every kSketchMs.
     int run(Rng& rng, const std::atomic<bool>* cancel, const std::function<void()>& progress, RemixClock::time_point& lastSketch) {
         wave = wave0, count = count0, sw = sw0, swlw = swlw0, placed = placed0, tp = tp0, tpn = tpn0, cv = cv0, par = par0, sz = sz0;
+        decided = decided0;
+        if (prog) prog->total.store(nActive, std::memory_order_relaxed), prog->done.store(decided, std::memory_order_relaxed);
         noise.assign(P, 0);
         for (double& n : noise) n = remixUnit(rng) * 1e-6;
         heap = {};
@@ -819,6 +827,7 @@ struct RemixWave {
         for (long step = 1;; ++step) {
             if ((step & 63) == 0) {
                 if (cancel && cancel->load()) return -1;
+                if (prog) prog->done.store(decided, std::memory_order_relaxed);
                 if (progress && remixMs(lastSketch) >= kSketchMs) progress(), lastSketch = RemixClock::now();
             }
             int best = -1;
@@ -830,7 +839,10 @@ struct RemixWave {
                     break;
                 }
             }
-            if (best < 0) return 1;
+            if (best < 0) {
+                if (prog) prog->done.store(nActive, std::memory_order_relaxed);
+                return 1;
+            }
             const size_t b = size_t(best);
             double tot = 0;
             // (the window's corners not set yet: per terrain index, the size of the set areas next to it (each area once);
@@ -1413,6 +1425,9 @@ struct RemixTileSolver {
     Rng rng;
     int repairs = 0;
     std::vector<std::pair<int, double>> cand;
+    // The progress (RemixProgress): the open cells at the start, and those of them that have a tile now.
+    int openN = 0, filledN = 0;
+    RemixProgress* prog = nullptr;
 
     RemixTileSolver(const RemixTileModel& m, int w, int h, uint32_t seed) : M(m), W(w), H(h), words(m.words), rng{uint64_t(seed) * 0x9E3779B97F4A7C15ull + 1} {
         asg.assign(size_t(W) * size_t(H), -1), fixedCell.assign(asg.size(), 0);
@@ -1506,7 +1521,7 @@ struct RemixTileSolver {
     // Places t at c and propagates; the cell left with no tile, else -1.
     int assign(int c, int t) {
         unbucket(c);
-        asg[size_t(c)] = t;
+        asg[size_t(c)] = t, ++filledN;
         std::fill_n(D(c), words, 0);
         D(c)[size_t(t) / 64] = uint64_t(1) << (t % 64);
         cnt[size_t(c)] = 1;
@@ -1545,7 +1560,7 @@ struct RemixTileSolver {
         for (int y = std::max(0, cy - r); y <= std::min(H - 1, cy + r); ++y)
             for (int x = std::max(0, cx - r); x <= std::min(W - 1, cx + r); ++x) {
                 int& a = asg[size_t(y) * size_t(W) + size_t(x)];
-                if (a >= 0 && !fixedCell[size_t(y) * size_t(W) + size_t(x)]) a = -1;
+                if (a >= 0 && !fixedCell[size_t(y) * size_t(W) + size_t(x)]) a = -1, --filledN;
             }
         for (int y = std::max(0, cy - r - 4); y <= std::min(H - 1, cy + r + 4); ++y)
             for (int x = std::max(0, cx - r - 4); x <= std::min(W - 1, cx + r + 4); ++x)
@@ -1569,7 +1584,7 @@ struct RemixTileSolver {
             if (n > bestN || (n == bestN && M.baseW[t] > M.baseW[size_t(best)])) best = int(t), bestN = n;
         }
         unbucket(c);
-        asg[size_t(c)] = best, ++forced;
+        asg[size_t(c)] = best, ++forced, ++filledN;
         std::fill_n(D(c), words, 0);
         D(c)[size_t(best) / 64] = uint64_t(1) << (best % 64);
         cnt[size_t(c)] = 1;
@@ -1624,6 +1639,9 @@ struct RemixTileSolver {
                 if (std::all_of(&init[size_t(nbCase[size_t(c)]) * words], &init[size_t(nbCase[size_t(c)] + 1) * words], [](uint64_t v) { return v == 0; }))
                     return -2;
             }
+        openN = int(std::count(asg.begin(), asg.end(), -1)), filledN = 0;
+        if (prog)
+            prog->total.store(openN, std::memory_order_relaxed), prog->done.store(0, std::memory_order_relaxed), prog->attempt.store(1, std::memory_order_relaxed);
         const auto t0 = RemixClock::now();
         auto lastSketch = t0;
         const long maxSteps = long(cells) * 40;
@@ -1632,6 +1650,7 @@ struct RemixTileSolver {
             if (steps > maxSteps) break;
             if ((steps & 255) == 0) {
                 if (cancel && cancel->load()) return -1;
+                if (prog) prog->done.store(filledN, std::memory_order_relaxed);
                 if (onSketch && remixMs(lastSketch) >= kSketchMs) onSketch(tiles()), lastSketch = RemixClock::now();
             }
             const int c = pickCell();
@@ -1646,6 +1665,7 @@ struct RemixTileSolver {
             }
             if (const int e = assign(c, t); e >= 0) deadEnd(e);
         }
+        if (prog) prog->done.store(openN, std::memory_order_relaxed);  // (solved, or the limit: each cell left gets a tile now)
         if (result == 1) return 1;
         // (the limit: each cell left, in order, a tile of its domain, else the vocabulary's most frequent)
         int most = 0;
@@ -1810,7 +1830,8 @@ bool remixGenerate(const fs::path& source, const Tileset& ts, int width, int hei
 void remixPrepareCorpus(const fs::path& folder, uint16_t era, const std::atomic<bool>* cancel) { remixCorpus(folder, era & 7, cancel); }
 
 bool remixFill(std::vector<uint16_t>& tiles, int width, int height, const std::vector<uint8_t>& mask, const Tileset& ts, uint32_t seed,
-               const RemixFillParams& params, RemixFillResult& out, std::string& error, const std::atomic<bool>* cancel) {
+               const RemixFillParams& params, RemixFillResult& out, std::string& error, const std::atomic<bool>* cancel,
+               RemixProgress* progress) {
     out = {};
     if (width <= 0 || height <= 0 || tiles.size() != size_t(width) * size_t(height) || mask.size() != tiles.size())
         return error = "The tiles and the mask are not of the map's size", false;
@@ -1848,6 +1869,7 @@ bool remixFill(std::vector<uint16_t>& tiles, int width, int height, const std::v
     for (double& w : M.baseW)
         if (w <= 0) w = 1e-5;
     RemixTileSolver sv(M, bw, bh, seed ? seed : 1);
+    sv.prog = progress;
     for (int y = 0; y < bh; ++y)
         for (int x = 0; x < bw; ++x) {
             const size_t i = size_t(y0 + y) * size_t(width) + size_t(x0 + x);
@@ -1908,7 +1930,7 @@ std::vector<uint16_t> remixTileCorners(const Chk& chk, const Tileset& ts, int tx
 
 bool remixFillIsom(const std::function<uint16_t(int, int)>& cornerAt, int cols, int rows, const IsomTerrainTable* tab, int width, int height,
                    const std::vector<uint8_t>& mask, uint32_t seed, const RemixFillParams& params, RemixFillIsomResult& out, std::string& error,
-                   const std::atomic<bool>* cancel, const std::vector<uint16_t>& refCorners) {
+                   const std::atomic<bool>* cancel, const std::vector<uint16_t>& refCorners, RemixProgress* progress) {
     out = {};
     if (width <= 0 || height <= 0 || cols <= 0 || rows <= 0 || mask.size() != size_t(width) * size_t(height))
         return error = "The mask is not of the map's size", false;
@@ -2008,6 +2030,7 @@ bool remixFillIsom(const std::function<uint16_t(int, int)>& cornerAt, int cols, 
                 }
         }
     RemixWave wv(M, PW, PH, std::move(act));
+    wv.prog = progress;
     remixShares(wv, M, share);
     Rng rng{uint64_t(seed ? seed : 1) * 0x9E3779B97F4A7C15ull + 7};
     auto lastSketch = RemixClock::now();
@@ -2019,6 +2042,7 @@ bool remixFillIsom(const std::function<uint16_t(int, int)>& cornerAt, int cols, 
         out.joined = pass == 1;
         if (!wv.prepare()) continue;
         for (int k = 0; k < kTries && !solved; ++k) {
+            if (progress) progress->attempt.store(out.tries + 1, std::memory_order_relaxed);
             const int r = wv.run(rng, cancel, {}, lastSketch);
             if (r < 0) return error = "cancelled", false;
             solved = r == 1, ++out.tries;

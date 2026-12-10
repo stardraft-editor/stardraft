@@ -26,6 +26,7 @@ std::future<RemixJobResult> gRemixJob;
 const Editor* gRemixJobFor = nullptr;
 uint64_t gRemixJobRevision = 0;
 std::shared_ptr<std::atomic<bool>> gRemixStop;
+std::shared_ptr<RemixProgress> gRemixProgress;  // (the thread's progress: the bar under the map, remixBarPaint)
 std::vector<std::pair<int, int>> gRemixArea;  // (the area being remixed: its outline until the result comes)
 uint32_t gRemixSeed = 1;
 
@@ -103,6 +104,7 @@ void remixStart(std::vector<uint8_t> mask, bool isom) {
     const uint32_t seed = gRemixSeed++;
     gRemixJobFor = &ed, gRemixJobRevision = ed.revision();
     gRemixStop = std::make_shared<std::atomic<bool>>(false);
+    gRemixProgress = std::make_shared<RemixProgress>();
     if (isom) {
         const IsomGrid& g = ed.isomGrid();
         const int cols = g.rectCols(), rows = g.rectRows();
@@ -112,25 +114,26 @@ void remixStart(std::vector<uint8_t> mask, bool isom) {
         std::optional<Chk> chk;
         if (ed.isomTable() == IsomTerrainTable::forEra(ed.era())) chk = ed.chk();
         gRemixJob = std::async(std::launch::async, [corners = std::move(corners), chk = std::move(chk), ts = ed.tileset(), cols, rows, w, h, mask = std::move(mask), seed,
-                                                    fp, stop = gRemixStop] {
+                                                    fp, stop = gRemixStop, prog = gRemixProgress] {
             RemixJobResult r;
             r.isom = true;
             RemixFillIsomResult o;
             const size_t W = size_t(cols) + 3;
             auto at = [&](int x, int y) { return corners[size_t(y + 1) * W + size_t(x + 1)]; };
             const std::vector<uint16_t> refCorners = chk ? remixTileCorners(*chk, ts, fp.refX, fp.refY, fp.refW, fp.refH) : std::vector<uint16_t>{};
-            r.ok = remixFillIsom(at, cols, rows, nullptr, w, h, mask, seed, fp, o, r.error, stop.get(), refCorners);
+            r.ok = remixFillIsom(at, cols, rows, nullptr, w, h, mask, seed, fp, o, r.error, stop.get(), refCorners, prog.get());
             r.corners = std::move(o.corners), r.changed = o.changed, r.joined = o.joined;
             return r;
         });
     } else {
         std::vector<uint16_t> tiles = ed.terrain().tiles;
         tiles.resize(size_t(w) * size_t(h), 0);
-        gRemixJob = std::async(std::launch::async, [tiles = std::move(tiles), ts = ed.tileset(), w, h, mask = std::move(mask), seed, fp, stop = gRemixStop] {
+        gRemixJob = std::async(std::launch::async, [tiles = std::move(tiles), ts = ed.tileset(), w, h, mask = std::move(mask), seed, fp, stop = gRemixStop,
+                                                                          prog = gRemixProgress] {
             RemixJobResult r;
             std::vector<uint16_t> made = tiles;
             RemixFillResult o;
-            r.ok = remixFill(made, w, h, mask, ts, seed, fp, o, r.error, stop.get());
+            r.ok = remixFill(made, w, h, mask, ts, seed, fp, o, r.error, stop.get(), prog.get());
             for (int y = 0; y < h && r.ok; ++y)
                 for (int x = 0; x < w; ++x)
                     if (const size_t i = size_t(y) * size_t(w) + size_t(x); mask[i] && made[i] != tiles[i]) r.cells.push_back({x, y, made[i]});
@@ -143,6 +146,7 @@ void remixStart(std::vector<uint8_t> mask, bool isom) {
 }
 
 bool gRemixLastJoined = false;  // (the last result's: --check remix-brush)
+bool gRemixShotHold = false;     // (--check remix-brush-shot:running: the bar stays, the result does not go on the map)
 std::optional<std::array<float, 3>> gRemixShotView;  // (--check remix-brush-shot: the width in map pixels and the middle, once the view has its size)
 void remixPoll() {
     if (gRemixShotView && !gFitPending) {
@@ -161,6 +165,8 @@ void remixPoll() {
     if (!gRemixJob.valid()) return;
     AppState& app = appState();
     app.dirty = true;
+    invalidateMapView();  // (the bar under the map: the progress)
+    if (gRemixShotHold) return;
     const bool current = app.ed && app.ed.get() == gRemixJobFor && app.ed->revision() == gRemixJobRevision && !*gRemixStop;
     if (!current) cancelRemix();  // (another edit, or another map: the result does not fit any more)
     if (gRemixJob.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
@@ -172,6 +178,7 @@ void remixPoll() {
         r.error = e.what();
     }
     gRemixArea.clear();
+    invalidateMapView();  // (the bar goes)
     if (!current) return setMessage(tr(L"Remix: stopped. The terrain did not change."));
     if (!r.ok) return setMessage(tr(L"Could not remix: ") + widen(r.error));
     Editor& ed = *app.ed;
@@ -296,13 +303,112 @@ void remixScene(render::Scene& s, float wx, float wy) {
     }
 }
 
+// The bar under the map while a remix is made (TER-116): the tiles done of the area's tiles (the thread's progress,
+// RemixProgress: a step back or a new try makes it go back), the try after the first, and Stop (as Esc: the terrain
+// does not change). In the map view's pixels, at the bottom middle.
+struct RemixBarLayout {
+    draw::Rect bar, text, stop, track;
+};
+RemixBarLayout remixBarLayout(draw::Rect view) {
+    RemixBarLayout l;
+    if (!remixBusy() || gRemixArea.empty()) return l;
+    const int h = scale(40), pad = scale(5), ib = h - 2 * pad;
+    const int w = std::min(int(view.right - view.left) - scale(16), scale(400));
+    if (w < scale(160) || int(view.bottom - view.top) < h + scale(20)) return l;
+    const int x = (view.left + view.right - w) / 2, y = view.bottom - scale(12) - h;
+    l.bar = {x, y, x + w, y + h};
+    l.stop = {l.bar.right - pad - scale(76), y + pad, l.bar.right - pad, y + pad + ib};
+    l.text = {x + pad + scale(10), y, l.stop.left - scale(8), y + h - scale(4)};
+    const int inset = h / 2;
+    l.track = {x + inset, l.bar.bottom - scale(6), l.bar.right - inset, l.bar.bottom - scale(3)};
+    return l;
+}
+// The tiles done of the area's tiles (Isometric: the solver's windows, in the same part of the area's tiles).
+void remixProgressTiles(int& done, int& total, int& attempt) {
+    total = int(gRemixArea.size()), done = 0, attempt = 0;
+    if (!gRemixProgress) return;
+    const int d = gRemixProgress->done.load(std::memory_order_relaxed), t = gRemixProgress->total.load(std::memory_order_relaxed);
+    attempt = gRemixProgress->attempt.load(std::memory_order_relaxed);
+    if (t > 0) done = int(int64_t(total) * std::clamp(d, 0, t) / t);
+}
+std::wstring remixBarText() {
+    int done = 0, total = 0, attempt = 0;
+    remixProgressTiles(done, total, attempt);
+    if (!gRemixProgress || gRemixProgress->total.load(std::memory_order_relaxed) <= 0) return tr(L"Remixing\x2026");
+    wchar_t m[160];
+    if (attempt > 1) std::swprintf(m, 160, tr(L"Remixing\x2026 %d of %d tiles, try %d"), done, total, attempt);
+    else std::swprintf(m, 160, tr(L"Remixing\x2026 %d of %d tiles"), done, total);
+    return m;
+}
+int gRemixBarHot = 0, gRemixBarPressed = 0;  // (1: Stop under the mouse, pressed)
+void remixBarPaint(draw::Canvas& c, draw::Rect view) {
+    const RemixBarLayout l = remixBarLayout(view);
+    if (l.bar.empty()) return;
+    c.roundBox(l.bar, kPanel, kBorder, float((l.bar.bottom - l.bar.top) / 2));
+    c.text(l.text, remixBarText(), kText, draw::kMiddle | draw::kEllipsis);
+    int done = 0, total = 0, attempt = 0;
+    remixProgressTiles(done, total, attempt);
+    const float rr = float((l.track.bottom - l.track.top) / 2);
+    c.roundBox(l.track, kBorder, draw::kNone, rr);
+    const int fill = l.track.left + int(int64_t(l.track.right - l.track.left) * done / std::max(1, total));
+    if (fill > l.track.left) c.roundBox({l.track.left, l.track.top, fill, l.track.bottom}, kAccent, draw::kNone, rr);
+    // Stop: a fill under the mouse, darker while pressed (as the kit's bare buttons).
+    const bool down = gRemixBarPressed && gRemixBarHot, over = gRemixBarHot && !gRemixBarPressed;
+    const float br = float((l.stop.bottom - l.stop.top) / 2);
+    if (down) c.roundBox(l.stop, kCtlDown, draw::kNone, br);
+    else if (over) c.roundBox(l.stop, kCtlHot, draw::kNone, br);
+    else c.roundBox(l.stop, kCtl, draw::kNone, br);
+    const std::wstring label = tr(L"Stop");
+    const int iw = scale(16), gap = scale(6), lw = iw + gap + c.measure(label);
+    const int lx = (l.stop.left + l.stop.right - lw) / 2;
+    c.icon({lx, l.stop.top, lx + iw, l.stop.bottom}, int(UiIcon::Stop), kText, iw);
+    c.text({lx + iw + gap, l.stop.top, l.stop.right, l.stop.bottom}, label, kText, draw::kMiddle);
+}
+// The bar's mouse: true when the event is the bar's (a press on the bar does not reach the map).
+// (Stop's place for a short time after it stopped the remix: the second press of a double click stays off the map,
+// where it could start a new remix or paint)
+draw::Rect gRemixStoppedAt{};
+std::chrono::steady_clock::time_point gRemixStoppedTime{};
+bool remixBarMouse(const draw::MouseEvent& e, draw::Rect view) {
+    const RemixBarLayout l = remixBarLayout(view);
+    const bool onBar = !l.bar.empty() && l.bar.contains(e.pt), onStop = !l.stop.empty() && l.stop.contains(e.pt);
+    if ((e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) && int(onStop && e.kind == draw::MouseKind::Move) != gRemixBarHot)
+        gRemixBarHot = !gRemixBarHot, invalidateMapView();
+    const bool press = e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick;
+    if (press && onBar && appState().drag == Drag::None) {
+        if (onStop && e.button == 0) gRemixBarPressed = 1, gRemixBarHot = 1, invalidateMapView();
+        return true;
+    }
+    if (press && gRemixStoppedAt.contains(e.pt) && std::chrono::steady_clock::now() - gRemixStoppedTime < std::chrono::milliseconds(600)) {
+        gRemixBarPressed = 1;  // (its release stays off the map too)
+        return true;
+    }
+    if (press) gRemixBarPressed = 0;  // (a release that went elsewhere: this press is the map's, and its release too)
+    if (e.kind == draw::MouseKind::Up && gRemixBarPressed && e.button == 0) {
+        gRemixBarPressed = 0, invalidateMapView();
+        if (onStop && remixBusy()) cancelRemix(), gRemixStoppedAt = l.stop, gRemixStoppedTime = std::chrono::steady_clock::now();
+        return true;
+    }
+    return false;
+}
+
 // --check remix-brush: on the open map, in Isometric and in Rectangle: a selection becomes the reference when the Remix
 // brush is picked; a press and a drag in the middle of the map, then the release's thread; the result is on the map as
 // one undo step that changes only the area (Isometric: and the rects next to it), and undo gives the tiles back. The
 // same for the Remix fill (a click). Esc's cancel: the terrain does not change.
 constexpr int kRemixNearX = 4, kRemixNearY = 3;  // (Isometric: the tiles near the area that the terrain engine may change)
+void remixShotRelease() {  // (a held remix of remix-brush-shot:running: stopped, so that another check can remix)
+    if (!gRemixShotHold) return;
+    gRemixShotHold = false;
+    cancelRemix();
+    for (int i = 0; i < 6000 && remixBusy(); ++i) {
+        remixPoll();
+        if (remixBusy()) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+}
 bool remixCheck(const std::string& name, std::string& out) {
     if (name != "remix-brush") return false;
+    remixShotRelease();
     AppState& app = appState();
     if (!app.ed || !app.ed->isOpen()) return out = "remix-brush: requires an open map (WRONG)\n", true;
     Editor& ed = *app.ed;
@@ -354,7 +460,9 @@ bool remixCheck(const std::string& name, std::string& out) {
                 }
             }
             const std::vector<std::pair<int, int>> area = gRemixArea;
+            const std::shared_ptr<RemixProgress> prog = gRemixProgress;
             finish();
+            expect(prog && prog->total.load() > 0 && prog->done.load() == prog->total.load(), what + ": the progress is at the end");
             const std::vector<uint16_t>& after = ed.terrain().tiles;
             // (the area and, Isometric, the tiles near it: the terrain engine fits the rects next to the area, and a
             // cliff's tiles under them)
@@ -381,6 +489,22 @@ bool remixCheck(const std::string& name, std::string& out) {
         cancelRemix();
         finish();
         expect(ed.terrain().tiles == before && !remixBusy(), way + ": a cancel leaves the terrain");
+        // Stop under the map (a press and a release on it): the same.
+        {
+            remixMouseDown(mx, my, 0);
+            const draw::Rect view{0, 0, scale(1000), scale(700)};
+            const RemixBarLayout l = remixBarLayout(view);
+            expect(!l.bar.empty() && remixBarText().rfind(tr(L"Remixing"), 0) == 0, way + ": the bar shows under the map");
+            const draw::Point at{(l.stop.left + l.stop.right) / 2, (l.stop.top + l.stop.bottom) / 2};
+            draw::MouseEvent ev{};
+            ev.pt = at, ev.button = 0, ev.kind = draw::MouseKind::Down;
+            const bool took = remixBarMouse(ev, view);
+            ev.kind = draw::MouseKind::Up;
+            remixBarMouse(ev, view);
+            expect(took && (!remixBusy() || *gRemixStop), way + ": Stop stops the remix");
+            finish();
+            expect(ed.terrain().tiles == before && !remixBusy() && remixBarLayout(view).bar.empty(), way + ": Stop leaves the terrain, and the bar goes");
+        }
         app.brushSize = savedSize, app.brushHeight = savedHeight, app.brushShape = savedShape;
     }
     setTerrainKind(savedKind);
@@ -392,9 +516,13 @@ bool remixCheck(const std::string& name, std::string& out) {
 
 // --check remix-brush-shot:before and remix-brush-shot:after (pictures of the Remix brush): Isometric, the reference
 // left of the map's middle; after: a stroke of the brush below the middle too, left on the map. The view shows both.
+// running: a longer stroke, and the picture while the remix is made (the bar under the map at about a third: the
+// progress then stays as it was for the picture, and the result does not go on the map).
 bool remixShotCheck(const std::string& name, std::string& out) {
-    const bool after = name == "remix-brush-shot:after";
+    const bool running = name == "remix-brush-shot:running";
+    const bool after = name == "remix-brush-shot:after" || running;
     if (!after && name != "remix-brush-shot:before") return false;
+    remixShotRelease();
     AppState& app = appState();
     if (!app.ed || !app.ed->isOpen()) return out = name + ": requires an open map (WRONG)\n", true;
     Editor& ed = *app.ed;
@@ -408,7 +536,25 @@ bool remixShotCheck(const std::string& name, std::string& out) {
     app.toolByMode[int(Mode::Terrain)] = TRemix, app.lastInGroup[1] = TRemix;
     remixToolPicked();
     fillToolCombo(app);
-    if (after) {
+    if (running) {
+        app.brushSize = 10, app.brushHeight = 0, app.brushShape = Brush::Diamond;
+        const float y = (h / 2 + 14) * 32.0f;
+        remixMouseDown((w / 2 - 6) * 32.0f, y, 0);
+        remixMouseMove((w / 2 + 22) * 32.0f, y);
+        remixMouseUp();
+        for (int i = 0; i < 600000 && remixBusy() && gRemixProgress; ++i) {
+            const int d = gRemixProgress->done.load(), t = gRemixProgress->total.load();
+            if ((t > 0 && d * 3 >= t) || gRemixJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready) break;
+            std::this_thread::sleep_for(std::chrono::microseconds(200));
+        }
+        if (gRemixProgress) {  // (a copy for the bar: the thread goes on with its own)
+            auto held = std::make_shared<RemixProgress>();
+            held->done = gRemixProgress->done.load(), held->total = gRemixProgress->total.load(), held->attempt = gRemixProgress->attempt.load();
+            gRemixProgress = held;
+        }
+        gRemixShotHold = true;
+        out = name + ": " + narrow(remixBarText()) + "\n";
+    } else if (after) {
         app.brushSize = 6, app.brushHeight = 0, app.brushShape = Brush::Diamond;
         const float y = (h / 2 + 16) * 32.0f;  // (a stroke across, below the middle)
         remixMouseDown(w / 2 * 32.0f, y, 0);
@@ -420,6 +566,6 @@ bool remixShotCheck(const std::string& name, std::string& out) {
         }
     }
     gRemixShotView = std::array<float, 3>{66 * 32.0f, (w / 2 - 8) * 32.0f, h * 16.0f};  // (remixPoll sets the view at the first frame)
-    out = name + ": " + narrow(app.message) + "\n";
+    if (!running) out = name + ": " + narrow(app.message) + "\n";
     return true;
 }

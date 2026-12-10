@@ -552,6 +552,18 @@ Users (STRATEGY.md, "Users"):
   `--check remix-brush` (on the open map): the brush and the fill in Isometric and in Rectangle change the area as one
   undo step and nothing else (Isometric: but the tiles up to 4 across and 3 up or down from it, which the terrain engine
   fits), and Esc stops a remix with no change. `--check remix-brush-shot:before` and `:after` make the help's pictures.
+  TER-116 has the remix's progress bar.
+- TER-116: The Remix brush's and Remix fill's progress bar (apps/editor/core/remix_tool.inc, remixBarPaint). While the
+  thread of TER-115 makes the terrain, a bar shows at the bottom middle of the map view (over the map, 400 px wide at
+  the most; none in a view too small for it): "Remixing… 1234 of 2000 tiles", a track along its bottom edge with the
+  same part filled, and Stop. The total is the area's tiles; the tiles done are the solver's cells that have their
+  value (RemixProgress, terrain_learn.h; Tiles: the area's open tiles; Isometric: the windows of the corner lattice, as
+  the same part of the area's tiles). The number goes back when the solver steps back (a dead end clears tiles) or
+  starts a new try; from the second try (Isometric) the text adds ", try 3". Before the solver starts (it reads the
+  sample maps), the text is "Remixing…" and the track is empty. Stop is as Esc: the thread stops and the terrain does
+  not change. A press on the bar does not go to the map. The bar goes when the result is on the map or the remix
+  stops. `--check remix-brush` checks that the progress is at its total when a remix is done, and that a press and a
+  release on Stop stop a remix with no change and the bar goes.
 - TER-114: Terrain layers (MeleeSettings::layers; GenLayer in terrain_gen.h). A layer is a terrain (any of the
   tileset's generator terrains but the base ground), an amount (0 to 60% of the map), a size (Tiny, Small, Medium, Large,
   Huge: shapes of about 6, 12, 24, 48 and 96 tiles) and edges (0 smooth to 100 rough), on or off. Each layer has its own

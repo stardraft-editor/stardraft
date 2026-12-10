@@ -275,6 +275,8 @@ void simFrame();
 
 // The map view: the texture of the map (drawn by the frame hook) and the core's map input.
 void collabCursorsPaint(draw::Canvas& c, draw::Rect view);  // (sdl_collab.inc)
+void remixBarPaint(draw::Canvas& c, draw::Rect view);       // (core/remix_tool.inc: the bar of a remix being made)
+bool remixBarMouse(const draw::MouseEvent& e, draw::Rect view);
 void areaMeasurePaint(draw::Canvas& c, draw::Rect view);    // (sdl_area_measure.inc)
 bool collabMapClick(int x, int y);                          // (sdl_collab.inc)
 bool collabChatKey(const draw::KeyEvent& e, bool typing);    // (sdl_collab.inc: cursor chat)
@@ -362,12 +364,14 @@ struct MapView final : draw::View {
     void paintOver(draw::Canvas& c) override {
         if (tabbed && hasFocus()) paintFocusOutline(c, {0, 0, width(), height()});
         paintMaskChip(c);
+        remixBarPaint(c, {0, 0, width(), height()});  // (a remix being made: its progress and Stop, at the bottom)
         paintMapPeek(c, gState, width(), height());  // (the overview's outline: core/tool_hints.inc)
         paintModMark(c);
     }
     std::wstring focusedItem() const override { return L"Map"; }
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind == draw::MouseKind::Down && sdlPieClickAway()) return true;  // (a click away from the pie palette closes it)
+        if (remixBarMouse(e, {0, 0, width(), height()})) return true;  // (the remix's bar: Stop; a press on it stays off the map)
         {  // the mask's chip: a press on it stays off the map (its close button clears the mask), with its release
             const bool shown = maskChip.right > maskChip.left, onChip = shown && maskChip.contains(e.pt), onClose = shown && maskClose.contains(e.pt);
             if ((e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) && (onClose && e.kind == draw::MouseKind::Move) != maskCloseHot)

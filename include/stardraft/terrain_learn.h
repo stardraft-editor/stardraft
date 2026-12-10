@@ -142,6 +142,13 @@ bool remixGenerate(const std::filesystem::path& source, const struct Tileset& ti
 // fill) get new tiles; the other cells stay, and the fill fits the ones round it (their null tiles do not count). The
 // tiles to place and their weights come from the reference rect; the pairs from the reference, the whole map and the
 // sample maps of `corpus` (those of the tileset's era).
+// The progress of a remixFill or remixFillIsom, for another thread to show (relaxed atomics: the fill writes, the
+// other thread reads). done of total: the fill's cells that have their value (Tiles: the tiles of the area; Isometric:
+// the windows of the corner lattice). A step back or a new try makes done smaller. total 0: the fill did not start yet.
+struct RemixProgress {
+    std::atomic<int> done{0}, total{0};
+    std::atomic<int> attempt{0};  // the try (1 the first; Isometric starts again after a contradiction)
+};
 struct RemixFillParams {
     int refX = 0, refY = 0, refW = 0, refH = 0;  // the reference rect, in tiles
     std::filesystem::path corpus;
@@ -152,7 +159,8 @@ struct RemixFillResult {
     int repairs = 0;
 };
 bool remixFill(std::vector<uint16_t>& tiles, int width, int height, const std::vector<uint8_t>& mask, const struct Tileset& tileset, uint32_t seed,
-               const RemixFillParams& params, RemixFillResult& out, std::string& error, const std::atomic<bool>* cancel = nullptr);
+               const RemixFillParams& params, RemixFillResult& out, std::string& error, const std::atomic<bool>* cancel = nullptr,
+               RemixProgress* progress = nullptr);
 // Reads the pairs of the sample maps of tileset `era` under `folder` now (they are kept while the program runs), so that
 // the first remixFill does not wait for them (a thread may call it).
 void remixPrepareCorpus(const std::filesystem::path& folder, uint16_t era, const std::atomic<bool>* cancel = nullptr);
@@ -174,7 +182,7 @@ struct RemixFillIsomResult {
 // corners, not from the map's (remixTileCorners).
 bool remixFillIsom(const std::function<uint16_t(int, int)>& cornerAt, int cols, int rows, const IsomTerrainTable* table, int width, int height,
                    const std::vector<uint8_t>& mask, uint32_t seed, const RemixFillParams& params, RemixFillIsomResult& out, std::string& error,
-                   const std::atomic<bool>* cancel = nullptr, const std::vector<uint16_t>& refCorners = {});
+                   const std::atomic<bool>* cancel = nullptr, const std::vector<uint16_t>& refCorners = {}, RemixProgress* progress = nullptr);
 // The corners of a grid for remixFillIsom with no table: (cols + 3) x (rows + 3) values, x and y from -1 (row-major); 0
 // where `table` has no such terrain or the corner is one of a diamond with no shape.
 std::vector<uint16_t> remixKnownCorners(const IsomGrid& grid, const IsomTerrainTable& table);
