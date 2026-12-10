@@ -8,7 +8,7 @@
 
 namespace stardraft {
 
-const char* const kHelpOnline = "https://stardraft-editor.github.io/stardraft/help/";
+const char* const kHelpOnline = "https://stardraft.app/help/";
 
 namespace {
 

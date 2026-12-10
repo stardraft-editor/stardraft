@@ -71,7 +71,7 @@ These are the pillars. A change that weakens one of them is drift.
 - STR-30: Windows is the first platform; macOS and Linux get the same program from the same code.
 - STR-31: Releases are on GitHub (stardraft-editor/stardraft). The program checks for updates and installs them
   (services.md). A daily alpha build is an opt-in track for testers.
-- STR-32: The website is https://stardraft.app (stardraft-editor/stardraft-editor.github.io). The community is on
+- STR-32: The website is https://stardraft.app (website/ in this repository, with the help at /help/). The community is on
   Discord; the start page shows Join Discord, the website and Report feedback.
 - STR-33: The program is free and its source is open (LICENSE, NOTICE.md).
 

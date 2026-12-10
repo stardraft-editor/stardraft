@@ -5426,7 +5426,7 @@ def check_help_page(page, place, title, opened=None, rows="pages"):
                 return f"the place {place} is not on the page"
             if not (abs(h["scroll"] - max(0, h["at"] - 8)) <= 2 or h["scroll"] == h["max"]):
                 return f"the page is at {h['scroll']} px, not at its place ({h['at']} px)"
-        if h["online"] != "https://stardraft-editor.github.io/stardraft/help/" + page + ".html" + ("#" + place if place else ""):
+        if h["online"] != "https://stardraft.app/help/" + page + ".html" + ("#" + place if place else ""):
             return f"the online address is {h['online']}"
         if h["list"] != rows:
             return f"the list has the {h['list']}, not the {rows}"

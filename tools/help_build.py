@@ -8,7 +8,7 @@ usage: python3 -I tools/help_build.py [--check] [--cpp <file>] [--site <folder>]
                    (CMakeLists.txt) makes it. The file is written only when its text changes.
   --site <folder>  the pages for GitHub Pages: <folder>/<page>.html with the list of pages and a search, and
                    pages.json (the pages for the program, which loads them from the web)
-                   (.github/workflows/pages.yml publishes the folder as /help/)
+                   (.github/workflows/website.yml publishes the folder as /help/)
 
 The checks (a problem: exit 1 and no output):
   - each link to a page (name.md) goes to a page that is there, and each link to a place (#id) to a heading that is
@@ -35,7 +35,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HELP = os.path.join(ROOT, "docs", "help")
 SCHEMA = os.path.join(ROOT, "src", "data", "dat_schema.inc")
-ONLINE = "https://stardraft-editor.github.io/stardraft/help/"
+ONLINE = "https://stardraft.app/help/"
 REPO = "https://github.com/stardraft-editor/stardraft"
 DATS = ["units", "weapons", "flingy", "sprites", "images", "upgrades", "techdata", "orders", "sfxdata", "portdata"]
 

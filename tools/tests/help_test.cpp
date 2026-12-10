@@ -50,15 +50,15 @@ int main() {
     check(helpAnchor("Rank/Sublabel") == "rank-sublabel", "helpAnchor(Rank/Sublabel)");
     check(helpAnchor("Addon Horizontal (X) Position") == "addon-horizontal-x-position", "helpAnchor(Addon Horizontal (X) Position)");
     check(helpAnchor("  Sel.Circle Image ") == "sel-circle-image", "helpAnchor(Sel.Circle Image)");
-    HelpLink l = helpLinkTarget("https://stardraft-editor.github.io/stardraft/help/weapons-dat.html#damage-amount");
+    HelpLink l = helpLinkTarget("https://stardraft.app/help/weapons-dat.html#damage-amount");
     check(l.topic.page == "weapons-dat" && l.topic.anchor == "damage-amount" && l.url.empty(), "an online page's link opens the page in the program");
     l = helpLinkTarget("units-dat.html");
     check(l.topic.page == "units-dat" && l.topic.anchor.empty(), "a relative link opens the page");
     l = helpLinkTarget("https://armoha.github.io/eud-book/");
     check(l.topic.empty() && l.url == "https://armoha.github.io/eud-book/", "a link to another site goes to the browser");
-    l = helpLinkTarget("https://stardraft-editor.github.io/stardraft/help/no-such-page.html");
+    l = helpLinkTarget("https://stardraft.app/help/no-such-page.html");
     check(l.topic.empty() && !l.url.empty(), "a link to a page that is not there goes to the browser");
-    check(helpOnlineUrl("units-dat", "hit-points") == "https://stardraft-editor.github.io/stardraft/help/units-dat.html#hit-points", "the online address");
+    check(helpOnlineUrl("units-dat", "hit-points") == "https://stardraft.app/help/units-dat.html#hit-points", "the online address");
     const HelpTopic t = helpSplitTopic("units-dat#hit-points");
     check(t.page == "units-dat" && t.anchor == "hit-points", "a topic splits into its page and anchor");
 

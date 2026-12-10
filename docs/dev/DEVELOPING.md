@@ -208,8 +208,8 @@ the help window's list. `python -I tools/help_build.py` checks them (each link g
 there, each page other than the index has "Sources and credits", and each field of the eight .dat files has a heading
 on its page, `<dat>-dat.md`, with the id that F1 opens). The build runs it to put the pages into the program
 (`generated/help_pages.cpp`: Help > Documentation and F1 work offline), so a broken link stops the build; GitHub runs
-it before the build too, and `.github/workflows/pages.yml` publishes the same pages (`--site`) on GitHub Pages under
-`/help/` after a push to master. Write the pages in the program's own words (ASD-STE100, as the UI texts) and name the
+it before the build too, and `.github/workflows/website.yml` publishes the same pages (`--site`) with the website under
+`/help/` (https://stardraft.app/help/) after a push to master. Write the pages in the program's own words (ASD-STE100, as the UI texts) and name the
 sources at the end of each page. A heading's id is its text in lower case with a "-" for each run of other
 characters ("Rank/sublabel": `rank-sublabel`); `{#id}` at the end of a heading gives it another id. A .dat field
 whose raw value is in a unit that is difficult to read gets its converted value in `src/dat_units.cpp` (the Data form
@@ -467,5 +467,6 @@ updates finds the release. Each release keeps its own download count: `gh api re
 - A release that people have is never moved, and only the newest version is released (CI refuses an older tag): fix
   it in a new version.
 
-The website (`stardraft-editor/stardraft-editor.github.io`) needs no release step: its download button gets the newest
-release. A change to `docs/project/ROADMAP.md` builds it again (`.github/workflows/roadmap.yml`).
+The website (https://stardraft.app, made in `website/`: see `website/README.md`) needs no release step: its download
+button gets the newest release. A change to `docs/project/ROADMAP.md`, `website/` or `docs/help/` builds it again
+(`.github/workflows/website.yml`).
