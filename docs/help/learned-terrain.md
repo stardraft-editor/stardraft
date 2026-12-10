@@ -1,18 +1,43 @@
 # Generated terrain
 
-The Generate map page (File > New > Generate map) has three ways to make a map. Select one in **Make from**:
+The Generate map page (File > New > Generate map) makes a map in two steps. First select what to make the map from in **Make from**:
 
-- **Noise**: random shapes of water, high ground and patches of the other terrains. **Layout** sets the plan of the
-  map: Melee, Scenario, RPG or None. With Melee, Scenario and RPG, the buttons under the preview add features: bases,
-  high ground, lakes and areas.
+- **Noise**: terrain layers of random shapes (see Terrain layers).
 - **Image**: the light and dark parts, or the colors, of an image.
-- **Other maps**: the tile patterns of the game's maps or of maps that you select (**Tile patterns**), or a new map
-  that looks like one map (**Remix**).
+- **Remix**: a new map that looks like one map (**Remix**), or the tile patterns of the game's maps or of maps that
+  you select (**Tile patterns**).
+- **Blank**: the ground alone.
 
-## Noise with no layout
+With Noise and Blank, then select the **Features**: Melee, Scenario, RPG or None. With Melee, Scenario and RPG, the
+buttons under the preview add bases, high ground, lakes and areas.
 
-The generator makes random shapes (noise), and cuts them into the terrains: the water, the high ground, and patches of
-the other terrains by their shares. All terrain has the correct isometric edges and cliffs.
+To experiment, change a value and look at the preview. **Random settings** (the dice) gives random values. Press
+Space for a new seed (**Generate again**). **Back** and **Forward** (Alt+Left and Alt+Right) go to the tries before
+and after, each with its settings.
+
+## Terrain layers
+
+Each layer puts one terrain in random shapes. A layer has:
+
+- the terrain (its color is at the left),
+- the amount: the share of the map,
+- the size: five dots, from tiny shapes (about 6 tiles) to huge shapes (about 96 tiles),
+- the edges: smooth to rough.
+
+Two layers of one terrain at two sizes give large shapes and small shapes together. The order of the layers has no
+effect. Point to a layer to show its dice (random amount, size and edges) and its remove button. The eye hides a
+layer, or shows it again. **Add layer** adds a layer.
+
+After each preview, a layer shows the share of the map that its terrain got. A terrain goes only on the terrain under
+it (grass on dirt, for example), so with little of that terrain it gets less. The warning icon shows when a terrain
+got less than half of its amount. Point to it to see why.
+
+With Melee, Scenario and RPG, **High ground** and **Water** set the high ground and the water, and the layers set the
+other terrains.
+
+## Noise with no features
+
+All terrain has the correct isometric edges and cliffs.
 
 - **Symmetry**: None, Mirror (Left-right, Top-bottom or Both) or Turn 180°. With a symmetry, the parts of the map are
   the same.
@@ -20,13 +45,9 @@ the other terrains by their shares. All terrain has the correct isometric edges 
   keeps only a number of bases that it can copy: Mirror Both and Turn 180° make an even number.
 - **Paths**: when selected, joins each base to the next with ground that has no water and no cliffs.
 - **Bases on**: Low ground or High ground, for the bases and the paths.
-- **High ground** and **Water**: the shares of the land and of the map.
 - **Doodads**: how many doodads Create puts on the map (the preview has none).
-- **Land scale**, **Uneven edges**, **Detail** and **Roughness**: the size of the shapes, how uneven their edges are,
-  and the size and outlines of the patches.
 - **Smallest shape**: Diamond (as the smallest brush of the isometric tool paints) or Half diamond (thin ridges and
   one-step rims are possible).
-- **Advanced** > **Terrain mix**: the share of each patch terrain.
 
 ## Image
 
@@ -42,19 +63,19 @@ Select **Select image...** and select a PNG, BMP, GIF or JPEG image: a drawing, 
 - **Match** (Tiles only): **Colors** uses the tiles nearest to the image's colors. **Light and saturation** uses tiles
   that are as light and as gray or colorful as the image, in any hue. Use it when the tileset has none of the image's
   colors.
-- **Doodads**, **Detail**, **Roughness** and **Advanced** > **Terrain mix** (Isometric terrain only): as for Noise. The patches of the other
-  terrains go on the ground and the high ground.
+- **Doodads** and **Terrain layers** (Isometric terrain only): as for Noise. The image sets the water and the high
+  ground; the layers of the other terrains go on the ground and the high ground.
 
 Under the preview, the page shows how much of the map is water. With no image, the page tells you to choose one.
 
-## Other maps
+## Remix and tile patterns
 
-**Other maps** makes terrain from other maps. It makes terrain only, with no bases, start locations, ramps or doodad
-sprites. **Method** has two choices:
+The **Remix** base makes terrain from other maps. It makes terrain only, with no bases, start locations, ramps or
+doodad sprites. **Method** has two choices:
 
-- **Tile patterns** (the default value): terrain from the tile patterns of the game's own maps, or of maps that you
-  select.
-- **Remix**: a new map from the patterns of one map. The result looks like that map. See [Remix](#remix).
+- **Remix** (the default value): a new map from the patterns of one map. The result looks like that map. See
+  [Remix](#remix).
+- **Tile patterns**: terrain from the tile patterns of the game's own maps, or of maps that you select.
 
 ### How it works
 
@@ -130,7 +151,7 @@ Limits of Remix:
 Noise: the noise and the cuts into terrain shares come from the map generator of PUDForge
 (<https://github.com/pudforge/pudforge>).
 
-Other maps: the method comes from bwterraingen by zzlk (<https://github.com/zzlk/bwterraingen>), which uses wave function collapse
+Remix and Tile patterns: the method comes from bwterraingen by zzlk (<https://github.com/zzlk/bwterraingen>), which uses wave function collapse
 (<https://github.com/mxgmn/WaveFunctionCollapse>) on StarCraft maps. StarDraft does not use bwterraingen's code (its
 license is AGPL-3.0): StarDraft has its own implementation of the same method.
 

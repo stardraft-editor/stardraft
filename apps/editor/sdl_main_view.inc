@@ -224,6 +224,7 @@ extern bool gGenOpen;
 extern bool gNewOpen;         // the New page is open in the Map workspace (it shows in place of the start page)
 extern bool gStartOpen;       // File > New with a map open: the start page shows in place of the map
 bool newPageEscape();         // (sdl_new_page.inc: Esc closes the New page or that start page)
+bool genPageKey(const draw::KeyEvent& e);  // (sdl_new_page.inc: the Generate map page's keys, when no field has the keyboard)
 bool newPageCovers();         // (sdl_new_page.inc: the New page, or the start page over the open map, holds the Map workspace)
 
 // The panes that have no view on this system yet.
@@ -817,6 +818,7 @@ struct MainView final : draw::View {
         // Esc with the New page (Cancel) or the start page over the open map (File > New): the page closes. (A field of the
         // New page that has the keyboard gives Esc to the page: core/views_new_page.inc.)
         if (e.down && !e.repeat && e.key == draw::Key::Escape && !e.mods && newPageEscape()) return true;
+        if (!typing && genPageKey(e)) return true;
         // Esc on a control of the window that does not use it (a tool bar's button, a tab, a list): the keyboard goes
         // back to the map.
         if (e.down && !e.repeat && e.key == draw::Key::Escape && !e.mods && map.shown() && !map.hasFocus() && hasFocusIn(*this) && !hasFocus()) {

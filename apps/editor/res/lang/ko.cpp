@@ -4548,6 +4548,13 @@ constexpr UiText kRows[] = {
     {L"places", L"\uACF3"},
     {L"Could not read the map. Add another map.", L"\uB9F5\uC744 \uC77D\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4. \uB2E4\uB978 \uB9F5\uC744 \uCD94\uAC00\uD558\uC2ED\uC2DC\uC624."},
     {L"Enforce valid isometric terrain", L"\uC720\uD6A8\uD55C \uC544\uC774\uC18C\uBA54\uD2B8\uB9AD \uC9C0\uD615 \uAC15\uC81C"},
+    {L"Features", L"\uAD6C\uC131"},
+    {L"Blank", L"\uBE48 \uC9C0\uD615"},
+    {L"Terrain layers", L"\uC9C0\uD615 \uB808\uC774\uC5B4"},
+    {L"Add layer", L"\uB808\uC774\uC5B4 \uCD94\uAC00"},
+    {L"Blank: Melee", L"\uBE48 \uC9C0\uD615: \uADFC\uC811\uC804"},
+    {L"Blank: Scenario", L"\uBE48 \uC9C0\uD615: \uC2DC\uB098\uB9AC\uC624"},
+    {L"Blank: RPG", L"\uBE48 \uC9C0\uD615: RPG"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

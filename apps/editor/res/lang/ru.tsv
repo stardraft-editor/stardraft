@@ -4523,3 +4523,10 @@ Isometric terrain rebuilt in	Изометрический рельеф пере�
 places	местах
 Could not read the map. Add another map.	Не удалось прочитать карту. Добавьте другую карту.
 Enforce valid isometric terrain	Требовать правильный изометрический ландшафт
+Features	Содержимое
+Blank	Пусто
+Terrain layers	Слои местности
+Add layer	Добавить слой
+Blank: Melee	Пусто: мили
+Blank: Scenario	Пусто: сценарий
+Blank: RPG	Пусто: RPG

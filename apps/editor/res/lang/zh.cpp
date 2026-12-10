@@ -4520,6 +4520,13 @@ constexpr UiText kRows[] = {
     {L"places", L"\u5904"},
     {L"Could not read the map. Add another map.", L"\u65E0\u6CD5\u8BFB\u53D6\u5730\u56FE\u3002\u8BF7\u6DFB\u52A0\u5176\u4ED6\u5730\u56FE\u3002"},
     {L"Enforce valid isometric terrain", L"\u5F3A\u5236\u6709\u6548\u7684\u7B49\u8DDD\u5730\u5F62"},
+    {L"Features", L"\u5185\u5BB9"},
+    {L"Blank", L"\u7A7A\u767D"},
+    {L"Terrain layers", L"\u5730\u5F62\u56FE\u5C42"},
+    {L"Add layer", L"\u6DFB\u52A0\u56FE\u5C42"},
+    {L"Blank: Melee", L"\u7A7A\u767D\uFF1A\u5BF9\u6218"},
+    {L"Blank: Scenario", L"\u7A7A\u767D\uFF1A\u5267\u60C5"},
+    {L"Blank: RPG", L"\u7A7A\u767D\uFF1ARPG"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

@@ -4523,3 +4523,10 @@ Isometric terrain rebuilt in	等距地形重建：
 places	处
 Could not read the map. Add another map.	无法读取地图。请添加其他地图。
 Enforce valid isometric terrain	强制有效的等距地形
+Features	内容
+Blank	空白
+Terrain layers	地形图层
+Add layer	添加图层
+Blank: Melee	空白：对战
+Blank: Scenario	空白：剧情
+Blank: RPG	空白：RPG

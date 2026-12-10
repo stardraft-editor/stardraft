@@ -52,18 +52,23 @@ struct Step {
     const wchar_t* tip;
 };
 const Step kWaterPlace[] = {{L"Lakes", 0, L"Lakes away from the bases"}, {L"Coast", 1, L"Water along the map's edge"}};
-// The three ways to make a map (Make from, beside the title). The value is the kind of Noise's layout (0), Image (5) or
-// Other maps (3).
-const Step kWays[] = {{L"Noise", 0, L"Terrain from noise, with a layout and features: bases, high ground, lakes and areas"},
-                      {L"Image", 5, L"An image: its light and dark parts, or its colors, are the water, the ground and the high ground"},
-                      {L"Other maps", 3, L"The tile patterns of other maps, or the blocks of one map in a new order"}};
-// Noise's layouts: where the bases or areas are.
+// The base of the map (step 1, beside the title; TER-114): Noise (0: terrain layers), Image (5), Remix (3: other maps) or
+// Blank (6: the ground alone). Noise and Blank take features (step 2).
+const Step kBases[] = {{L"Noise", 0, L"Terrain layers of random shapes"},
+                       {L"Image", 5, L"The light and dark parts, or the colors, of an image"},
+                       {L"Remix", 3, L"A new map that looks like another map"},
+                       {L"Blank", 6, L"The ground alone"}};
+const UiIcon kBaseIcons[] = {UiIcon::Terrain, UiIcon::DatImages, UiIcon::Jumble, UiIcon::New};
+// The features (step 2, Noise and Blank): where the bases or areas are.
 const Step kLayouts[] = {{L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"},
                          {L"Scenario", 1, L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them"},
                          {L"RPG", 2, L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together"},
-                         {L"None", 4, L"No layout: water, high ground and patches of the other terrains by their shares; bases round the map if you want them"}};
-// The way of a kind: Noise (0) for the layouts, else the kind.
-inline int wayOf(int kind) { return kind == 3 || kind == 5 ? kind : 0; }
+                         {L"None", 4, L"The base alone; bases round the map if you want them"}};
+// The base of a kind: Noise (0) or Blank (6) for the features' kinds, else the kind.
+inline int wayOf(int kind, bool blank = false) { return kind == 3 || kind == 5 ? kind : blank ? 6 : 0; }
+// A layer's sizes (MeleeSettings::Layer::size): the tips; the page draws them as dots of growing size.
+const wchar_t* const kLayerSizeTips[5] = {L"Tiny shapes (about 6 tiles)", L"Small shapes (about 12 tiles)", L"Medium shapes (about 24 tiles)",
+                                          L"Large shapes (about 48 tiles)", L"Huge shapes (about 96 tiles)"};
 const Step kShapeSymmetry[] = {{L"None", 0, L"No symmetry"}, {L"Mirror", 1, L"The map is mirrored"}, {L"Turn 180\x00B0", 4, L"The map is turned 180 degrees round its middle (2 players)"}};
 const Step kMirrors[] = {{L"Left-right", 1, L"Mirror left and right"}, {L"Top-bottom", 2, L"Mirror top and bottom"}, {L"Both", 3, L"Mirror both ways (4 players)"}};
 const Step kBasesOn[] = {{L"Low ground", 0, L""}, {L"High ground", 1, L""}};
@@ -78,8 +83,8 @@ const Step kImageMatch[] = {{L"Colors", 0, L"The tiles nearest to the image's co
 const Step kImageFit[] = {{L"Stretch", 0, L"All of the image, stretched to the map"}, {L"Crop", 1, L"The middle square of the image"}};
 const Step kWorlds[] = {{L"Fields", 0, L"Land areas with water between them"}, {L"Islands", 1, L"Each area an island in the sea, joined by causeways"}};
 // Other maps' methods (TER-110): the value is MeleeSettings::learnRemix.
-const Step kMethods[] = {{L"Tile patterns", 0, L"Wave function collapse: each tile is next to tiles that it is next to on the maps"},
-                         {L"Remix", 1, L"Blocks of one map in a new order: the result looks like that map"}};
+const Step kMethods[] = {{L"Remix", 1, L"The patterns of one map: the result looks like that map"},
+                         {L"Tile patterns", 0, L"Each tile is next to tiles that it is next to on the game's maps or on the maps that you add"}};
 const Step kFillWays[] ={{L"Columns", 1, L"Fill the map column by column (usually better terrain, and faster)"},
                           {L"Rows", 0, L"Fill the map row by row: the long shapes turn"}};
 
@@ -144,6 +149,7 @@ public:
     bool advancedOpen = false;
     // The seeds (and their pins) of this page: Back and Forward go through the last 20.
     std::vector<std::pair<uint32_t, MeleePins>> history;
+    std::vector<MeleeSettings> historySettings;  // (each entry's settings: Back and Forward bring them back too)
     int historyAt = 0;
     // The last preview: the map's tiles and the generator's result.
     std::vector<uint16_t> tiles;
@@ -167,12 +173,12 @@ public:
         settings.era = era;
         settings.symmetry = meleeSymmetries(settings.players).front();
         seed = 12345, pins = {};
-        history = {{seed, pins}}, historyAt = 0;
         advancedOpen = false, scroll = 0, snapMessage.clear();
         tileset_.setValue(era);
         setSeedField();
         loadedEra_ = 0xFFFF;
         loadTileset();
+        history = {{seed, pins}}, historySettings = {settings}, historyAt = 0;
         resultFor = false;
     }
 
@@ -180,7 +186,7 @@ public:
     std::string choicesText() const {
         const MeleeSettings& s = settings;
         if (s.kind == 4)
-            return "shapes era " + std::to_string(s.era) + " symmetry " + std::to_string(s.shapeSymmetry) + " bases " + std::to_string(s.shapeBases) +
+            return "shapes " + layersText(s) + " era " + std::to_string(s.era) + " symmetry " + std::to_string(s.shapeSymmetry) + " bases " + std::to_string(s.shapeBases) +
                    " paths " + std::to_string(int(s.shapePaths)) + " high " + std::to_string(int(s.shapeBasesHigh)) + " half " + std::to_string(int(s.shapeHalf)) +
                    " height " + std::to_string(s.height) + " water " + std::to_string(s.water) + " doodads " + std::to_string(s.doodads) + " land " +
                    std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," + std::to_string(s.roughness) + " size " +
@@ -205,7 +211,7 @@ public:
                "era " + std::to_string(s.era) + " players " + std::to_string(s.players) + " size " + std::to_string(s.size) + " bases " +
                std::to_string(s.basesPerPlayer) + " rush " + std::to_string(s.rush) + " openness " + std::to_string(s.openness) + " height " +
                std::to_string(s.height) + " water " + std::to_string(s.water) + (s.waterCoast ? " coast" : "") + " doodads " + std::to_string(s.doodads) + " land " + std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," +
-               std::to_string(s.roughness) + " symmetry " +
+               std::to_string(s.roughness) + " " + layersText(s) + " symmetry " +
                meleeSymmetryName(s.symmetry) + " seed " + meleeSeedCode(seed, pins);
     }
     std::string stateText() const {
@@ -232,6 +238,7 @@ public:
     // one being made stops).
     void changed() {
         resultFor = false;
+        if (historyAt < int(historySettings.size())) historySettings[size_t(historyAt)] = settings;  // (the try keeps its settings)
         live_ = liveLayout(pins), liveOn_ = true;
         request();
         invalidate();
@@ -259,9 +266,10 @@ public:
     }
     void setSeed(uint32_t s, const MeleePins& p) {
         seed = s, pins = p;
-        history.resize(size_t(historyAt) + 1);
-        if (history.empty() || history.back().first != seed || !(history.back().second == pins)) history.push_back({seed, pins});
-        while (history.size() > 20) history.erase(history.begin());
+        history.resize(size_t(historyAt) + 1), historySettings.resize(history.size(), settings);
+        if (history.empty() || history.back().first != seed || !(history.back().second == pins) || layersText(historySettings.back()) != layersText(settings))
+            history.push_back({seed, pins}), historySettings.push_back(settings);
+        while (history.size() > 20) history.erase(history.begin()), historySettings.erase(historySettings.begin());
         historyAt = int(history.size()) - 1;
         setSeedField();
         changed();
@@ -271,6 +279,10 @@ public:
         const int at = std::clamp(historyAt + dir, 0, int(history.size()) - 1);
         if (at == historyAt) return;
         historyAt = at, seed = history[size_t(at)].first, pins = history[size_t(at)].second;
+        if (size_t(at) < historySettings.size()) {  // (the try's settings; its tileset's terrains)
+            settings = historySettings[size_t(at)];
+            loadTileset(true);
+        }
         setSeedField();
         changed();
     }
@@ -309,6 +321,7 @@ public:
         s.water = next(0, 2) == 0 ? next(4, 15) : 0, s.waterCoast = next(0, 1) == 1;
         s.doodads = next(40, 90);
         s.landScale = next(14, 30) * 5, s.edges = next(15, 70), s.detail = next(20, 80), s.roughness = next(15, 65);
+        if (genpage::wayOf(s.kind, s.blank) == 0 || (s.kind == 5 && !s.imageTiles)) s.layers = randomLayers(s.era, tileset, uint32_t(next(1, 1 << 30)));
         pins = {}, snapMessage.clear(), placing_ = -1;
         setSeed(uint32_t(next(1, 999999)), pins);
     }
@@ -334,6 +347,16 @@ public:
     bool key(const draw::KeyEvent& e) override {
         if (e.down && e.key == draw::Key::Escape && placing_ >= 0) return placing_ = -1, invalidate(), true;
         if (e.down && e.key == draw::Key::Escape) return cancelPage(), true;
+        // (to experiment: Space, a new seed; Alt+Left and Alt+Right, the try before and after)
+        if (e.down && e.key == draw::Key::Space && !(e.mods & (draw::kCtrl | draw::kAlt))) {
+            if (!e.repeat) generateAgain();  // (held: one new seed)
+            return true;
+        }
+        if (e.down && (e.mods & draw::kAlt) && (e.key == draw::Key::Left || e.key == draw::Key::Right)) {
+            const int d = e.key == draw::Key::Left ? -1 : 1;
+            if (historyAt + d >= 0 && historyAt + d < int(history.size())) historyStep(d);
+            return true;
+        }
         return false;
     }
     bool vscroll(int code, int pos, int track, int) override {
@@ -427,16 +450,33 @@ private:
         }
         if (s != seed || !(p == pins)) setSeed(s, p);
     }
-    void loadTileset() {
+    // Make from Remix's method: Remix (true) or Tile patterns; Remix takes the tileset of its map.
+    void setRemixMethod(bool remix) {
+        if (settings.learnRemix == remix) return;
+        settings.learnRemix = remix;
+        if (remix && !settings.learnFrom.empty())
+            if (const int e = sampleMapEra(settings.learnFrom.front()); e >= 0) settings.era = uint16_t(e), loadTileset();
+        changed();
+    }
+    void loadTileset(bool keepLayers = false) {
         if (loadedEra_ == settings.era) return;
         std::string err;
         if (!tileset.load(appState().data, settings.era, err)) return;
+        const bool newEra = loadedEra_ != 0xFFFF;  // (another tileset than the one loaded: not the page's first load)
         loadedEra_ = settings.era;
         roles = generatorTerrains(settings.era, tileset);
         megaColor_ = newpage::megaColors(tileset);
         tileColor_ = newpage::tileColors(megaColor_);
-        // (the terrain mix: the tileset's own shares to start; a preview made with the last tileset's mix is made again)
-        if (!settings.shares.empty()) settings.shares.clear(), changed();
+        // (the terrain mix: the tileset's own shares to start; the layers: the tileset's default ones, as the terrains are the
+        // tileset's own)
+        bool other = !settings.shares.empty() || (newEra && !keepLayers);
+        for (const MeleeSettings::Layer& L : settings.layers) {
+            bool found = false;
+            for (const GenTerrain& g : roles) found |= g.id == L.terrain;
+            other |= !found;
+        }
+        if (settings.layers.empty() || other) settings.layers = defaultLayers(settings.era, tileset);
+        if (other) settings.shares.clear(), changed();
     }
 
     // The preview: one job at a time on a worker thread; a change while one runs asks for the next after it.
@@ -469,7 +509,16 @@ private:
              std::to_string(int(s.imageColors)) + "," + std::to_string(s.imageWater) + "," + std::to_string(s.imageHigh) + "," +
              std::to_string(int(s.imageInvert)) + "," + std::to_string(int(s.imageCrop)) + "," + std::to_string(int(s.imageTiles)) + "," +
              std::to_string(int(s.imageMatchLight));
-        return k + " " + meleeSeedCode(seed, pins);
+        return k + "," + layersText(s) + " " + meleeSeedCode(seed, pins);
+    }
+    // The layers as text ("layers t:a:s:e:o,...", Blank: "blank").
+    static std::string layersText(const MeleeSettings& s) {
+        if (s.blank) return "blank";
+        std::string k = "layers";
+        for (const MeleeSettings::Layer& L : s.layers)
+            k += " " + std::to_string(L.terrain) + ":" + std::to_string(L.amount) + ":" + std::to_string(L.size) + ":" + std::to_string(L.edges) + ":" +
+                 std::to_string(int(L.on));
+        return k;
     }
     // The image file's time (a changed file: a new preview).
     static std::string imageTime(const std::filesystem::path& f) {
@@ -643,6 +692,19 @@ private:
         return kitpaint::drawSectionHeader(c, x, right, y + scale(6), scale(stardraft::kit::kRowH), title);
     }
     void paintPreview(draw::Canvas& c, draw::Rect pv);
+    // The terrain layers (TER-114): their rows and Add layer; returns the bottom.
+    int layerRows(draw::Canvas& c, int x, int y, int labelW, int right);
+    // A terrain's color (its solid tile's), for the layers' swatches.
+    COLORREF terrainColor(uint16_t terrain) const {
+        const int g = solidTileGroup(tileset, terrain);
+        if (g < 0 || size_t(g) >= tileset.groups.size()) return kFaint;
+        const size_t m = tileset.groups[size_t(g)].megatiles[0];
+        const uint32_t rgb = m < tileColor_.size() ? tileColor_[m] : 0;
+        return RGB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255);
+    }
+    std::map<size_t, std::unique_ptr<NewPageDropdown>> layerDrops_;  // (each layer's terrain; the ones not shown are hidden)
+    std::map<size_t, uint16_t> layerDropEra_;                       // (the tileset of each dropdown's items)
+    std::set<size_t> placedDrops_;
     void rebuildWidgets();
     void dropWidget();
     // Adding a feature (the buttons under the preview): which one waits for its place on the preview (-1 none):
@@ -741,6 +803,198 @@ int GenPageView::checkRow(draw::Canvas& c, int x, int y, int labelW, int right, 
     kitpaint::drawCheckMark(c, {x + labelW, y + (rowH - s) / 2, x + labelW + s, y + (rowH - s) / 2 + s}, on, over, true);
     hitAdd(r, [set, on] { set(!on); }, tip);
     hits_.back().name = label;
+    return y + rowH;
+}
+
+// The terrain layers (TER-114). A row each: the terrain (a dropdown with its color), its amount (a slider and the
+// number), its size (five dots, tiny to huge), its edges (smooth to rough), then Randomize, Show or hide and Remove (the
+// eye always; the others when the pointer is on the row). After a preview, the row of a terrain's last layer shows the
+// share that the terrain got, with a warning when it got less than half of its layers' amount. With features or an
+// image, the sea's and the high ground's layers are dim with a lock: the features or the image put them. Then Add layer.
+int GenPageView::layerRows(draw::Canvas& c, int x, int y, int labelW, int right) {
+    MeleeSettings& s = settings;
+    const int rowH = scale(stardraft::kit::kFormRowH), fieldH = scale(stardraft::kit::kFieldH), H = height(), is = scale(16);
+    y = sectionRow(c, x, right, y, L"Terrain layers");
+    const bool levelsSet = s.kind <= 2 || s.kind == 5;
+    const GenTerrain* byId[1024] = {};
+    std::vector<stardraft::kit::DropdownItem> items;
+    std::vector<uint16_t> ids;
+    for (const GenTerrain& g : roles) {
+        if (g.id < 1024) byId[g.id] = &g;
+        if (g.role == GenTerrain::Base || (s.kind <= 2 && (g.role == GenTerrain::Sea || g.role == GenTerrain::High))) continue;
+        stardraft::kit::DropdownItem it;
+        it.label = std::wstring(size_t(std::max(0, g.depth - 1)) * 2, L' ') + tr(widen(g.name));
+        it.swatch = terrainColor(g.id);
+        items.push_back(std::move(it)), ids.push_back(g.id);
+    }
+    auto info = [&byId](uint16_t t) -> const GenTerrain* { return t < 1024 ? byId[t] : nullptr; };
+    // The amount each terrain asked for (its layers that are on), and its last layer (the row that shows what it got).
+    std::map<uint16_t, int> asked;
+    std::map<uint16_t, size_t> last;
+    for (size_t i = 0; i < s.layers.size(); ++i) {
+        if (s.layers[i].on) asked[s.layers[i].terrain] += s.layers[i].amount;
+        last[s.layers[i].terrain] = i;
+    }
+    for (size_t i = 0; i < s.layers.size(); ++i) {
+        const MeleeSettings::Layer L = s.layers[i];
+        const GenTerrain* g = info(L.terrain);
+        const bool locked = levelsSet && g && (g->role == GenTerrain::Sea || g->role == GenTerrain::High);
+        if (locked && s.kind <= 2) continue;  // (the features' sliders set them: no row)
+        const draw::Rect row{x, y, right, y + rowH};
+        const bool over = hot(row), active = L.on && !locked;
+        const int cy = y + rowH / 2;
+        // Right to left: Remove, Randomize, Show; the share that the terrain got; edges; size; amount.
+        const int iconW = scale(24);
+        const draw::Rect rm{right - iconW, y, right, y + rowH}, dice{rm.left - iconW, y, rm.left, y + rowH}, eye{dice.left - iconW, y, dice.left, y + rowH};
+        auto iconAt = [&](draw::Rect r, UiIcon icon, COLORREF ink) {
+            c.icon({(r.left + r.right - is) / 2, cy - is / 2, (r.left + r.right + is) / 2, cy + is / 2}, int(icon), hot(r) ? kAccent : ink, is);
+        };
+        iconAt(eye, L.on ? UiIcon::Show : UiIcon::ShowOff, L.on ? kDim : kFaint);
+        hitAdd(eye, [this, i] {
+            if (i < settings.layers.size()) settings.layers[i].on = !settings.layers[i].on, changed();
+        }, L.on ? L"Hide this layer" : L"Show this layer");
+        hits_.back().name = L"Layer: show or hide";
+        if (over && !locked) {
+            iconAt(dice, UiIcon::Shuffle, kDim);
+            hitAdd(dice, [this, i] {
+                if (i >= settings.layers.size()) return;
+                rng_ = rng_ * 6364136223846793005ull + 1442695040888963407ull + uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
+                const std::vector<MeleeSettings::Layer> r = randomLayers(settings.era, tileset, uint32_t(rng_ >> 33));
+                if (r.empty()) return;
+                MeleeSettings::Layer& L2 = settings.layers[i];  // (its terrain stays: a new amount, size and edges)
+                L2.amount = r[0].amount, L2.size = r[0].size, L2.edges = r[0].edges, L2.on = true;
+                setSeed(seed, pins);
+            }, L"Random amount, size and edges for this layer");
+            hits_.back().name = L"Layer: randomize";
+        }
+        if (over) {
+            iconAt(rm, UiIcon::Delete, kDim);
+            hitAdd(rm, [this, i] {
+                if (i >= settings.layers.size()) return;
+                if (settings.layers.size() == 1) settings.layers[0].on = false;  // (the last one: hidden, the ground alone)
+                else settings.layers.erase(settings.layers.begin() + long(i));
+                changed();
+            }, L"Remove this layer");
+            hits_.back().name = L"Layer: remove";
+        }
+        const int gotW = scale(52), gx1 = eye.left - scale(4), gx0 = gx1 - gotW;
+        if (resultFor && !locked && last[L.terrain] == i && L.terrain < result.layerGot.size()) {
+            const int got = int(std::lround(result.layerGot[L.terrain] * 100)), want = asked[L.terrain];
+            const bool short_ = want >= 4 && got * 2 < want;
+            c.text({gx0, y, gx1, y + rowH}, std::to_wstring(got) + L"%", short_ ? kWarn : kFaint, draw::kMiddle | draw::kRight);
+            if (short_) {
+                const draw::Rect wr{gx0, cy - is / 2, gx0 + is, cy + is / 2};
+                c.icon(wr, int(UiIcon::Warning), kWarn, is);
+                const GenTerrain* par = g ? info(g->parent ? g->parent : roles.empty() ? 0 : roles.front().id) : nullptr;
+                if (g && g->blocky && s.kind <= 2)
+                    hitAdd({gx0, y, gx1, y + rowH}, nullptr, tr(L"Less than asked: paths and bases cannot have this terrain"), draw::Cursor::Arrow);
+                else
+                    hitAdd({gx0, y, gx1, y + rowH}, nullptr,
+                           std::wstring(tr(L"Less than asked: there is little room on ")) + (par ? std::wstring(tr(widen(par->name))) : std::wstring()) +
+                               tr(L". Add a layer of it, or a smaller amount."),
+                           draw::Cursor::Arrow);
+            } else
+                hitAdd({gx0, y, gx1, y + rowH}, nullptr, tr(L"The share of the map that this terrain got"), draw::Cursor::Arrow);
+        }
+        // The terrain: a dropdown (locked: its name, dim, and a lock).
+        const int nameW = std::min(labelW, scale(170));
+        const draw::Rect nr{x, y + (rowH - fieldH) / 2, x + nameW - scale(8), y + (rowH - fieldH) / 2 + fieldH};
+        std::unique_ptr<NewPageDropdown>& dd = layerDrops_[i];
+        if (!dd) {
+            dd = std::make_unique<NewPageDropdown>();
+            add(*dd, {0, 0, 0, 0});
+            dd->setVisible(false);
+        }
+        const uint16_t itemsKey = uint16_t((s.era + 1) * 2 + (s.kind <= 2));  // (the items of this tileset, with features or not)
+        if (layerDropEra_[i] != itemsKey) {
+            dd->setItems(items);
+            layerDropEra_[i] = itemsKey;
+        }
+        dd->onChange = [this, i, ids](int k) {
+            if (i < settings.layers.size() && k >= 0 && size_t(k) < ids.size()) settings.layers[i].terrain = ids[size_t(k)], changed();
+        };
+        if (locked) {
+            c.fill({nr.left, cy - scale(5), nr.left + scale(10), cy + scale(5)}, terrainColor(L.terrain));
+            c.text({nr.left + scale(16), y, nr.right, y + rowH}, g ? std::wstring(tr(widen(g->name))) : std::wstring(), kFaint, draw::kMiddle | draw::kEllipsis);
+            const draw::Rect lr{nr.right + scale(8), cy - is / 2, nr.right + scale(8) + is, cy + is / 2};
+            c.icon(lr, int(UiIcon::Lock), kFaint, is);
+            hitAdd({nr.left, y, gx0, y + rowH}, nullptr, s.kind == 5 ? tr(L"The image puts this terrain") : tr(L"The features put this terrain"), draw::Cursor::Arrow);
+            y += rowH;
+            continue;
+        }
+        const auto at = std::find(ids.begin(), ids.end(), L.terrain);
+        const int k = at == ids.end() ? -1 : int(at - ids.begin());
+        if (k >= 0 && dd->value() != k) dd->setValue(k);
+        if (nr.top >= 0 && nr.bottom <= H) dd->setFrame(nr), placedDrops_.insert(i);
+        // Amount, size (dots) and edges, from the name to the share it got.
+        const int ex1 = gx0 - scale(8), ex0 = ex1 - scale(56);
+        const int dotW = scale(15), sx1 = ex0 - scale(12), sx0 = sx1 - 5 * dotW;
+        const int nx1 = sx0 - scale(10), nx0 = nx1 - scale(40), ax0 = nr.right + scale(16), ax1 = nx0 - scale(8);
+        const COLORREF ink = active ? kText : kFaint;
+        if (ax1 > ax0) {
+            const draw::Rect area{ax0 - scale(6), y, ax1 + scale(6), y + rowH};
+            kitpaint::drawSliderFace(c, ax0, ax1, cy, float(std::clamp(L.amount, 0, 60)) / 60.0f, hot(area));
+            Hit h;
+            h.r = area, h.cursor = draw::Cursor::Hand, h.name = L"Layer: amount", h.tip = tr(L"The share of the map");
+            h.press = [this, i, ax0, ax1](draw::Point pt) {
+                const int v = int(std::lround(std::clamp(float(pt.x - ax0) / float(std::max(1, ax1 - ax0)), 0.0f, 1.0f) * 60));
+                if (i < settings.layers.size() && settings.layers[i].amount != v) settings.layers[i].amount = v, settings.layers[i].on = true, changed();
+            };
+            h.wheel = [this, i](int dir) {
+                if (i < settings.layers.size()) settings.layers[i].amount = std::clamp(settings.layers[i].amount + dir, 0, 60), changed();
+            };
+            hits_.push_back(h);
+        }
+        c.text({nx0, y, nx1, y + rowH}, std::to_wstring(L.amount) + L"%", ink, draw::kMiddle | draw::kRight);
+        for (int d = 0; d < 5; ++d) {  // (the size: dots of growing size; the layer's is filled)
+            const draw::Rect dr{sx0 + d * dotW, y, sx0 + (d + 1) * dotW, y + rowH};
+            const int rad = scale(2) + d * std::max(1, scale(1)) + (d >= 3 ? std::max(1, scale(1)) : 0);
+            const draw::Rect dot{(dr.left + dr.right) / 2 - rad, cy - rad, (dr.left + dr.right) / 2 + rad, cy + rad};
+            const bool sel = L.size == d;
+            c.roundBox(dot, sel ? (active ? kAccent : kFaint) : draw::kNone, sel ? draw::kNone : (hot(dr) ? kAccent : kFaint), float(rad), sel ? 0 : std::max(1, scale(1)));
+            hitAdd(dr, [this, i, d] {
+                if (i < settings.layers.size()) settings.layers[i].size = d, settings.layers[i].on = true, changed();
+            }, genpage::kLayerSizeTips[d]);
+            hits_.back().name = L"Layer: size";
+        }
+        {
+            const draw::Rect area{ex0 - scale(4), y, ex1 + scale(4), y + rowH};
+            kitpaint::drawSliderFace(c, ex0, ex1, cy, float(std::clamp(L.edges, 0, 100)) / 100.0f, hot(area));
+            Hit h;
+            h.r = area, h.cursor = draw::Cursor::Hand, h.name = L"Layer: edges", h.tip = tr(L"Edges: smooth to rough");
+            h.press = [this, i, ex0, ex1](draw::Point pt) {
+                const int v = int(std::lround(std::clamp(float(pt.x - ex0) / float(std::max(1, ex1 - ex0)), 0.0f, 1.0f) * 100));
+                if (i < settings.layers.size() && settings.layers[i].edges != v) settings.layers[i].edges = v, changed();
+            };
+            h.wheel = [this, i](int dir) {
+                if (i < settings.layers.size()) settings.layers[i].edges = std::clamp(settings.layers[i].edges + 5 * dir, 0, 100), changed();
+            };
+            hits_.push_back(h);
+        }
+        y += rowH;
+    }
+    // Add layer: the next terrain that has no layer (else the first), medium size.
+    const std::wstring al = tr(L"Add layer");
+    const int bh = scale(stardraft::kit::kButtonH);
+    const draw::Rect ar{x, y + (rowH - bh) / 2, x + scale(34) + c.measure(al), y + (rowH - bh) / 2 + bh};
+    kitpaint::drawButtonFace(c, ar, L"", kitpaint::Tone::Normal, hot(ar) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+    c.icon({ar.left + scale(8), ar.top + (bh - is) / 2, ar.left + scale(8) + is, ar.top + (bh + is) / 2}, int(UiIcon::Add), kText, is);
+    c.text({ar.left + scale(28), ar.top, ar.right - scale(6), ar.bottom}, al, kText, draw::kMiddle);
+    hitAdd(ar, [this, ids] {
+        uint16_t t = ids.empty() ? 0 : ids.front();
+        for (uint16_t id : ids) {
+            bool used = false;
+            for (const MeleeSettings::Layer& L : settings.layers) used |= L.terrain == id;
+            if (!used) {
+                t = id;
+                break;
+            }
+        }
+        if (!t) return;
+        settings.layers.push_back({t, 10, 2, 35, true});
+        changed();
+    }, L"A new layer: a terrain in shapes of one size");
+    hits_.back().name = L"Add layer";
     return y + rowH;
 }
 
@@ -1047,8 +1301,9 @@ void GenPageView::paint(draw::Canvas& c) {
         const std::wstring sub = std::wstring(tr(kTilesetNames[settings.era & 7])) + L"  \x00B7  " + std::to_wstring(settings.size) + L" x " +
                                  std::to_wstring(settings.size) + L"  \x00B7  " +
                                  tr(settings.kind == 5   ? L"From an image"
-                                    : settings.kind == 4 ? L"Noise"
                                     : settings.kind == 3 ? L"From other maps"
+                                    : settings.blank     ? (settings.kind == 4 ? L"Blank" : settings.kind == 2 ? L"Blank: RPG" : settings.kind ? L"Blank: Scenario" : L"Blank: Melee")
+                                    : settings.kind == 4 ? L"Noise"
                                     : settings.kind == 2 ? L"Noise: RPG"
                                     : settings.kind      ? L"Noise: Scenario"
                                                          : L"Noise: Melee");
@@ -1169,19 +1424,12 @@ void GenPageView::paint(draw::Canvas& c) {
             cy = numberRow(c, cx, cy, labelW, cr, "water", L"Water", s0.water, 0, 25, 1, nullptr, setter(&MeleeSettings::water), L"%",
                            L"The share of the map that is water");
     };
-    auto patchRows = [&] {  // (the patches of the other terrains)
-        cy = numberRow(c, cx, cy, labelW, cr, "detail", L"Detail", s0.detail, 0, 100, 1, nullptr, setter(&MeleeSettings::detail), L"",
-                       L"How small the patches of the other terrains are");
-        cy = numberRow(c, cx, cy, labelW, cr, "rough", L"Roughness", s0.roughness, 0, 100, 1, nullptr, setter(&MeleeSettings::roughness), L"",
-                       L"How much the patches' outlines bend");
-    };
     auto landShapeRows = [&] {
         cy = sectionRow(c, cx, cr, cy, L"Land shape");
         cy = numberRow(c, cx, cy, labelW, cr, "scale", L"Land scale", s0.landScale, 50, 200, 5, nullptr, setter(&MeleeSettings::landScale), L"%",
                        L"The size of the high ground's shapes and of the water");
         cy = numberRow(c, cx, cy, labelW, cr, "edges", L"Uneven edges", s0.edges, 0, 100, 1, nullptr, setter(&MeleeSettings::edges), L"",
                        L"How uneven the edges of the high ground and of the coast are");
-        patchRows();
     };
     auto symmetryRows = [&](int value, auto set) {  // (Symmetry: None, Mirror (then its way), Turn 180°)
         const bool mirror = value >= 1 && value <= 3;
@@ -1196,19 +1444,14 @@ void GenPageView::paint(draw::Canvas& c) {
         if (settings.kind == v) return;
         if (genpage::wayOf(v) == 0) layoutKind_ = v;
         settings.kind = v, pins = {}, snapMessage.clear(), placing_ = -1;
-        history = {{seed, pins}}, historyAt = 0;
+        history = {{seed, pins}}, historySettings = {settings}, historyAt = 0;
         setSeedField();
         changed();
     };
-    if (genpage::wayOf(settings.kind) == 0)  // (Noise: the layout)
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Layout", genpage::kLayouts, settings.kind, setKind);
+    if (genpage::wayOf(settings.kind) == 0)  // (Noise and Blank: the features)
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Features", genpage::kLayouts, settings.kind, setKind);
     if (settings.kind == 3)  // (Other maps: the method; Remix takes the tileset of its map)
-        cy = stepsRow(c, cx, cy, labelW, cr, L"Method", genpage::kMethods, settings.learnRemix ? 1 : 0, [this](int v) {
-            settings.learnRemix = v == 1;
-            if (settings.learnRemix && !settings.learnFrom.empty())
-                if (const int e = sampleMapEra(settings.learnFrom.front()); e >= 0) settings.era = uint16_t(e), loadTileset();
-            changed();
-        });
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Method", genpage::kMethods, settings.learnRemix ? 1 : 0, [this](int v) { setRemixMethod(v == 1); });
     if (!(settings.kind == 3 && settings.learnRemix && !settings.learnFrom.empty())) {  // the tileset (Remix: its map's)
         c.text({cx, cy, cx + labelW, cy + rowH}, L"Tileset", kDim, draw::kMiddle);
         if (tileset_.value() != settings.era) tileset_.setValue(settings.era);
@@ -1221,11 +1464,40 @@ void GenPageView::paint(draw::Canvas& c) {
         tileset_.setVisible(false);
     MeleeSettings& s = settings;
     placed_.clear();
-    {  // the way to make the map, beside the title (Noise, Image, Other maps)
+    {  // the base of the map, beside the title (Noise, Image, Remix, Blank): a segment each, with its icon
         const int ty = top - scale(8) - rowH - scale(4);
-        stepsRow(c, cx, ty, labelW, cr, L"Make from", genpage::kWays, genpage::wayOf(s.kind), [this, setKind](int v) {
-            setKind(v == 0 ? layoutKind_ : v);  // (Noise: the layout used last)
-        });
+        const int by = ty + (rowH - bh) / 2, x1 = cx + labelW, w = cr - x1, n = int(std::size(genpage::kBases));
+        c.text({cx, ty, x1 - scale(8), ty + rowH}, L"Make from", kDim, draw::kMiddle | draw::kEllipsis);
+        const int value = genpage::wayOf(s.kind, s.blank);
+        for (int k = 0; k < n; ++k) {
+            const genpage::Step& st = genpage::kBases[k];
+            const draw::Rect r{x1 + w * k / n - (k ? 1 : 0), by, x1 + w * (k + 1) / n, by + bh};
+            const bool on = st.value == value;
+            kitpaint::drawButtonFace(c, r, L"", on ? kitpaint::Tone::Primary : kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            if (on) c.roundBox(r, draw::kNone, kAccent, float(scale(stardraft::kit::kRadius)), std::max(1, scale(2)));
+            const std::wstring label = tr(st.label);
+            const int is = scale(16), tw = c.measure(label), gx = (r.left + r.right - is - scale(6) - tw) / 2;
+            c.icon({gx, r.top + (bh - is) / 2, gx + is, r.top + (bh + is) / 2}, int(genpage::kBaseIcons[k]), on ? kAccent : kText, is);
+            c.text({gx + is + scale(6), r.top, r.right - scale(4), r.bottom}, label, kText, draw::kMiddle | draw::kEllipsis);
+            const int v = st.value;
+            hitAdd(r, [this, setKind, v] {
+                if (v == 0 || v == 6) {  // (Noise and Blank: the features used last)
+                    const bool blank = v == 6;
+                    if (genpage::wayOf(settings.kind) != 0) return settings.blank = blank, setKind(layoutKind_);
+                    if (settings.blank == blank) return;
+                    // (another base, the same features: as another kind, the pins go and the seeds' list starts again)
+                    settings.blank = blank, pins = {}, snapMessage.clear(), placing_ = -1;
+                    history = {{seed, pins}}, historySettings = {settings}, historyAt = 0;
+                    setSeedField();
+                    return changed();
+                }
+                settings.blank = false;  // (Image and Remix: no Blank, the layers are used)
+                if (v == 3 && settings.kind == 3) return setRemixMethod(true);
+                if (v == 3) settings.learnRemix = true;
+                setKind(v);
+            }, st.tip);
+            hits_.back().name = std::wstring(L"Base: ") + st.label;
+        }
     }
     const bool scen = s.kind != 0;
     if (!scen)
@@ -1260,6 +1532,8 @@ void GenPageView::paint(draw::Canvas& c) {
     }
     cy = numberRow(c, cx, cy, labelW, cr, "size", L"Map size", s.size, 96, 256, 16, nullptr, setter(&MeleeSettings::size), L"tiles",
                    L"The map's side: 128 as most ladder maps");
+    placedDrops_.clear();
+    if (s.kind == 4 && !s.blank) cy = layerRows(c, cx, cy, labelW, cr);  // (Noise alone: the layers first)
     if (s.kind == 3) {  // Learned: the maps to learn from (the game's maps of the tileset, or maps that the user adds)
         const bool remix = s.learnRemix;  // (Remix: one map, the first; not the game's maps)
         cy = sectionRow(c, cx, cr, cy, remix ? L"Remix of" : L"Learn from");
@@ -1322,9 +1596,7 @@ void GenPageView::paint(draw::Canvas& c) {
                           [this](int v) { settings.shapeBasesHigh = v == 1, changed(); });
         }
         cy = sectionRow(c, cx, cr, cy, L"Terrain");
-        highWaterRows(L"The share of the land that is high ground", true);
         doodadsRow();
-        landShapeRows();
         cy = stepsRow(c, cx, cy, labelW, cr, L"Smallest shape", genpage::kSmallest, s.shapeHalf ? 1 : 0, [this](int v) { settings.shapeHalf = v == 1, changed(); });
     }
     if (s.kind == 5) {  // Image: the image, how it is read, the terrain
@@ -1360,7 +1632,7 @@ void GenPageView::paint(draw::Canvas& c) {
         if (!s.imageTiles) {  // (tiles: no doodads, no patches)
             cy = sectionRow(c, cx, cr, cy, L"Terrain");
             doodadsRow();
-            patchRows();
+            cy = layerRows(c, cx, cy, labelW, cr);
         }
     }
     if (s.kind <= 2) {  // (the layout types: the bases or areas, the terrain and the land's shape)
@@ -1403,6 +1675,7 @@ void GenPageView::paint(draw::Canvas& c) {
                       [this](int v) { settings.waterCoast = v == 1, changed(); });
     doodadsRow();
     landShapeRows();
+    if (!s.blank) cy = layerRows(c, cx, cy, labelW, cr);  // (the features put the water and the high ground: the layers add the patches)
     }
     cy += scale(8);
     {  // the seed row: the code, then Unpin all (only when something is pinned) and Random settings at its right (on a
@@ -1413,13 +1686,19 @@ void GenPageView::paint(draw::Canvas& c) {
         const int n = int(pins.nodes.size() + pins.links.size());
         const std::wstring rt = tr(L"Random settings");
         const std::wstring ut = n ? tr(L"Unpin all") + std::wstring(L" (") + std::to_wstring(n) + L")" : std::wstring();
-        const draw::Rect rr0 = kitpaint::smallButtonRect(c, 0, 0, rowH, rt);
+        draw::Rect rr0 = kitpaint::smallButtonRect(c, 0, 0, rowH, rt);
+        rr0.right += scale(22);  // (room for the dice)
         const draw::Rect ur0 = n ? kitpaint::smallButtonRect(c, 0, 0, rowH, ut) : draw::Rect{};
         const int extrasW = (rr0.right - rr0.left) + gapB + (n ? (ur0.right - ur0.left) + gapB : 0);
         const bool inRow = cr - extrasW - (cx + labelW) >= scale(200);
         auto extras = [&](int y) {  // (Random settings at the right end, Unpin all at its left)
             const draw::Rect rr{cr - (rr0.right - rr0.left), y + (rowH - (rr0.bottom - rr0.top)) / 2, cr, y + (rowH - (rr0.bottom - rr0.top)) / 2 + (rr0.bottom - rr0.top)};
-            kitpaint::drawButtonFace(c, rr, rt, kitpaint::Tone::Normal, hot(rr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            kitpaint::drawButtonFace(c, rr, L"", kitpaint::Tone::Normal, hot(rr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            {  // (the dice, then the text)
+                const int is = scale(16), tw = c.measure(rt), gx = (rr.left + rr.right - is - scale(6) - tw) / 2;
+                c.icon({gx, (rr.top + rr.bottom - is) / 2, gx + is, (rr.top + rr.bottom + is) / 2}, int(UiIcon::Shuffle), hot(rr) ? kAccent : kText, is);
+                c.text({gx + is + scale(6), rr.top, rr.right, rr.bottom}, rt, kText, draw::kMiddle);
+            }
             hitAdd(rr, [this] { randomSettings(); }, L"Random values for the settings and a new seed (the tileset and the map size stay; the pins go)");
             hits_.back().name = L"Random settings";
             if (n) {
@@ -1446,9 +1725,9 @@ void GenPageView::paint(draw::Canvas& c) {
             std::function<void()> run;
             bool enabled;
         } bs[4] = {{L"Copy", L"Copy the seed code: the seed and the pins", [this] { copySeed(); }, true},
-                   {L"Generate again", L"A new seed: the settings and the pins stay", [this] { generateAgain(); }, true},
-                   {L"Back", L"The seed before", [this] { historyStep(-1); }, historyAt > 0},
-                   {L"Forward", L"The seed after", [this] { historyStep(1); }, historyAt + 1 < int(history.size())}};
+                   {L"Generate again", L"A new seed: the settings and the pins stay (Space)", [this] { generateAgain(); }, true},
+                   {L"Back", L"The try before (Alt+Left)", [this] { historyStep(-1); }, historyAt > 0},
+                   {L"Forward", L"The try after (Alt+Right)", [this] { historyStep(1); }, historyAt + 1 < int(history.size())}};
         const int widths[4] = {2, 4, 2, 2};
         int at = x1;
         for (int k = 0; k < 4; ++k) {
@@ -1465,7 +1744,7 @@ void GenPageView::paint(draw::Canvas& c) {
         }
     }
     cy += scale(8);
-    if (s.kind != 3 && !(s.kind == 5 && s.imageTiles)) {  // Advanced (closed by default; Maps and Image as tiles: none)
+    if (s.kind <= 2) {  // Advanced (closed by default; the features' bases and resources)
         const draw::Rect hr{cx, cy, cr, cy + rowH};
         c.icon({cx, cy + (rowH - scale(16)) / 2, cx + scale(16), cy + (rowH + scale(16)) / 2}, int(advancedOpen ? UiIcon::ChevronDown : UiIcon::ChevronRight),
                kText, scale(16));
@@ -1473,7 +1752,6 @@ void GenPageView::paint(draw::Canvas& c) {
         hitAdd(hr, [this] { advancedOpen = !advancedOpen, invalidate(); }, advancedOpen ? L"Hide the advanced settings" : L"Show the advanced settings");
         cy += rowH;
         if (advancedOpen) {
-            if (s.kind <= 2) {  // (the bases' sizes and resources: the layout types)
             if (!scen) {
                 cy = numberRow(c, cx, cy, labelW, cr, "mainsize", L"Main size", s.mainSize, 500, 1200, 50, nullptr, setter(&MeleeSettings::mainSize),
                                L"tiles", L"Tiles of the main's high ground; 800 as most ladder maps");
@@ -1494,48 +1772,11 @@ void GenPageView::paint(draw::Canvas& c) {
             }
             cy = numberRow(c, cx, cy, labelW, cr, "othf", L"Other fields", s.otherFields, 5, 10, 1, nullptr, setter(&MeleeSettings::otherFields), L"", L"");
             cy = checkRow(c, cx, cy, labelW, cr, L"Other geyser", s.otherGeysers > 0, [this](bool v) { settings.otherGeysers = v ? 1 : 0, changed(); });
-            }
-            // The terrain mix: each patch terrain's share of the map, 0 to 100%; the rest is the ground and the high ground.
-            cy += scale(4);
-            cy = kitpaint::drawSectionHeader(c, cx, cr, cy, scale(stardraft::kit::kRowH), L"Terrain mix");
-            const int sRow = scale(stardraft::kit::kRowH);
-            float used = 0;
-            for (const GenTerrain& g : roles) {
-                if (g.role != GenTerrain::Patch) continue;
-                const float v = g.id < settings.shares.size() && settings.shares[g.id] >= 0 ? settings.shares[g.id] : g.defaultShare;
-                used += v;
-                wchar_t num[16];
-                std::swprintf(num, 16, L"%d%%", int(std::lround(v * 100)));
-                const std::wstring name = std::wstring(size_t(std::max(0, g.depth - 1)) * 2, L' ') + tr(widen(g.name));
-                c.text({cx, cy, cx + labelW - scale(44), cy + sRow}, name, kDim, draw::kMiddle | draw::kEllipsis);
-                c.text({cx + labelW - scale(48), cy, cx + labelW - scale(4), cy + sRow}, num, kDim, draw::kMiddle | draw::kRight);
-                const int sx0 = cx + labelW + scale(8), sx1 = cr - scale(8);
-                const draw::Rect area{sx0 - scale(8), cy, cr, cy + sRow};
-                kitpaint::drawSliderFace(c, sx0, sx1, cy + sRow / 2, v, hot(area));
-                Hit h;
-                h.r = area, h.cursor = draw::Cursor::Hand, h.name = std::wstring(L"Terrain mix: ") + widen(g.name);
-                const uint16_t id = g.id;
-                h.press = [this, id, sx0, sx1](draw::Point pt) {
-                    const float f = std::clamp(float(pt.x - sx0) / float(std::max(1, sx1 - sx0)), 0.0f, 1.0f);
-                    const float nv = std::round(f * 100) / 100;
-                    if (settings.shares.size() <= id) settings.shares.resize(id + 1, -1.0f);
-                    if (settings.shares[id] != nv) settings.shares[id] = nv, changed();
-                };
-                h.wheel = [this, id, g](int dir) {
-                    if (settings.shares.size() <= id) settings.shares.resize(id + 1, -1.0f);
-                    const float cur = settings.shares[id] >= 0 ? settings.shares[id] : g.defaultShare;
-                    settings.shares[id] = std::clamp(std::round(cur * 100 + dir) / 100, 0.0f, 1.0f), changed();
-                };
-                hits_.push_back(h);
-                cy += sRow;
-            }
-            wchar_t rest[64];
-            std::swprintf(rest, 64, L"%d%%", int(std::lround(std::max(0.0f, 1 - used) * 100)));
-            c.text({cx, cy, cx + labelW - scale(44), cy + sRow}, L"Rest", kDim, draw::kMiddle);
-            c.text({cx + labelW - scale(48), cy, cx + labelW - scale(4), cy + sRow}, rest, kDim, draw::kMiddle | draw::kRight);
-            c.text({cx + labelW + scale(8), cy, cr, cy + sRow}, L"The ground, the high ground and the water", kFaint, draw::kMiddle | draw::kEllipsis);
-            cy += sRow;
         }
+    }
+    for (auto& [i, dd] : layerDrops_) {  // (the layers' dropdowns not shown now: hidden)
+        const bool show = placedDrops_.count(i) > 0;
+        if (dd->visible() != show) dd->setVisible(show);
     }
     for (auto& [id, box] : boxes_) {  // (the boxes of rows not shown now: hidden)
         const bool show = placed_.count(id) > 0;

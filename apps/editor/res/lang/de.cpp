@@ -4520,6 +4520,13 @@ constexpr UiText kRows[] = {
     {L"places", L"Stellen"},
     {L"Could not read the map. Add another map.", L"Die Karte konnte nicht gelesen werden. F\u00FCgen Sie eine andere Karte hinzu."},
     {L"Enforce valid isometric terrain", L"G\u00FCltiges isometrisches Gel\u00E4nde erzwingen"},
+    {L"Features", L"Inhalte"},
+    {L"Blank", L"Leer"},
+    {L"Terrain layers", L"Gel\u00E4ndeebenen"},
+    {L"Add layer", L"Ebene hinzuf\u00FCgen"},
+    {L"Blank: Melee", L"Leer: Melee"},
+    {L"Blank: Scenario", L"Leer: Szenario"},
+    {L"Blank: RPG", L"Leer: RPG"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

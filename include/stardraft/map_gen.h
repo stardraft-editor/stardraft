@@ -91,10 +91,25 @@ struct MeleeSettings {
     int rampWidth = 2;              // slopes of the main's ramp (1 to 4)
     int chokeWidth = 4;             // tiles of the natural's choke (2 to 8)
     int mainFields = 9, mainGeysers = 1, naturalFields = 7, naturalGeysers = 1, otherFields = 7, otherGeysers = 1;
-    std::vector<float> shares;      // the terrain mix of the patches (index: terrain id; negative: the tileset's)
+    std::vector<float> shares;      // the terrain mix of the patches (index: terrain id; negative: the tileset's); not with layers
+    // Base Noise: the terrain layers (TER-114), applied in order. Empty: the old mix (shares; the CLI and the tests).
+    struct Layer {
+        uint16_t terrain = 0;
+        int amount = 10;            // percent of the map (0 to 60)
+        int size = 2;               // 0 tiny, 1 small, 2 medium, 3 large, 4 huge (kLayerSizeTiles)
+        int edges = 35;             // 0 smooth to 100 rough
+        bool on = true;             // off: the layer has no effect (the page's eye)
+    };
+    std::vector<Layer> layers;
+    bool blank = false;             // Base Blank: the ground alone (no layers); a layout still puts its water and high ground
     float rampTurn = 0;             // (the generator's tries: the mains' ramps turned round their edge, -1 to 1, where not pinned)
 };
 constexpr int kMeleeTries = 6;
+constexpr float kLayerSizeTiles[5] = {6, 12, 24, 48, 96};  // a layer's shapes across, by its size
+// The default layers of a tileset (its terrains' shares on Blizzard's maps: the sea and the high ground large, the
+// largest patches), and random ones (2 to 5 layers of the tileset's terrains, of mixed sizes) for the seed.
+std::vector<MeleeSettings::Layer> defaultLayers(uint16_t era, const struct Tileset& tileset);
+std::vector<MeleeSettings::Layer> randomLayers(uint16_t era, const struct Tileset& tileset, uint32_t seed);
 // A 0 to 100 control between its three anchors (at 0, 50 and 100).
 inline float meleeLerp3(const float (&k)[3], int v) {
     const float f = float(v < 0 ? 0 : v > 100 ? 100 : v);
@@ -263,6 +278,7 @@ struct MeleeResult {
     int learnedMaps = 0;            // Learned: the sample maps of the tileset (0: none; then no map)
     int repairs = 0;                // Learned: regions filled again after a contradiction
     int remixRebuilt = 0;           // Remix: the source's diamonds with no shape that were made again from its tiles
+    std::vector<float> layerGot;    // Noise layers: the share of the map that each terrain got, alone (index: terrain id)
 };
 
 // The folder of the Learned generator's sample maps (the install's Maps folder): set when the program opens an install.

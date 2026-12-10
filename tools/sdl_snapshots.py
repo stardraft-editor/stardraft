@@ -800,12 +800,12 @@ CASES += [
     # The New page: the tileset Ice, then Create makes the map (128 x 128).
     ("newpage-create", ["--newpage", "classic", "--click", "450,492", "--click", "1163,922"], "data"),
     # The New page's Generate a map card: the Generate map page shows; Cancel goes back to the New page.
-    ("newpage-generate-card", ["--newpage", "classic", "--click", "986,851", "--wait", "3000", "--click", "1365,918"], "data"),
+    ("newpage-generate-card", ["--newpage", "classic", "--click", "986,851", "--wait", "3000", "--key", "Esc"], "data"),
     # The Generate map page (TER-85 to TER-95): the first preview; a drag of player 1's natural pins it (the seed code has
-    # it); Generate again keeps the pin with a new seed; Back gives the first seed with the pin; Copy puts the code on the
+    # it); Generate again (Space) keeps the pin with a new seed; Back (Alt+Left) gives the first seed with the pin; Copy puts the code on the
     # clipboard.
     ("genpage-pin", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--drag", "279,378-298,397", "--wait", "3000",
-                     "--click", "1125,828", "--wait", "3000", "--click", "1266,828", "--wait", "3000"], "data"),
+                     "--key", "Space", "--wait", "3000", "--key", "Alt+Left", "--wait", "3000"], "data"),
     # The Generate map page (TER-100): High ground, then a click on the preview; Lake, then a click: each player gets
     # their copies (the seed code has h0 and w1).
     ("genpage-add", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "195,862", "--click", "193,458", "--wait", "3000",
@@ -814,19 +814,19 @@ CASES += [
     ("genpage-scenario", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1114,194", "--wait", "6000"], "data"),
     # The Generate map page, Layout RPG (TER-99): 10 areas, 3 towns, the start location in the first town.
     ("genpage-rpg", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1232,194", "--wait", "6000"], "data"),
-    # The Generate map page, Make from Other maps (TER-101 to TER-104): terrain from the tile pairs of the install's maps.
-    ("genpage-learned", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1330,150",
+    # The Generate map page, Make from Remix, Method Tile patterns (TER-101 to TER-104): terrain from the tile pairs of the install's maps.
+    ("genpage-learned", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1232,150", "--click", "1290,194",
                          "--wait", "8000"], "data"),
     # The same, Add map...: one map (Volcanis, Ash World) to learn from; the tileset becomes Ash World.
-    ("genpage-learned-map", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1330,150",
+    ("genpage-learned-map", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1232,150", "--click", "1290,194",
                              "--wait", "3000", "--click", "810,360", "--pick", "{maps}/(2)Volcanis.scm", "--wait", "8000"], "data"),
-    # Other maps, Method Remix (TER-110 to TER-113): Add map... with Crescent Moon; its blocks in a new order.
-    ("genpage-remix", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1330,150", "--wait", "3000",
-                       "--click", "1290,194", "--wait", "2000", "--click", "810,360", "--pick", "{maps}/BroodWar/(4)Crescent Moon.scx",
+    # Make from Remix (TER-110 to TER-113): Add map... with Crescent Moon; its patterns in a new order.
+    ("genpage-remix", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1232,150", "--wait", "3000",
+                       "--click", "810,360", "--pick", "{maps}/BroodWar/(4)Crescent Moon.scx",
                        "--wait", "8000"], "data"),
-    # Make from Noise, Layout None (TER-105): the Bases slider's middle (4 bases), then Symmetry Mirror (Left-right).
+    # Make from Noise, Features None (TER-105): the Bases slider's middle (4 bases), then Symmetry Mirror (Left-right).
     ("genpage-shapes", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,194", "--wait", "2000",
-                        "--click", "1235,360", "--click", "1173,290",
+                        "--click", "1235,590", "--click", "1173,520",
                         "--wait", "5000"], "data"),
     # Make from Image (TER-106): Select image... with a screenshot of the program.
     ("genpage-image", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1173,150",
@@ -2872,7 +2872,7 @@ def check_genpage_shapes(output):
     if not s:
         return "no Generate map page state lines"
     last = s[-1]
-    if not last.startswith("gen page: shapes era 0 symmetry 1 bases 4 ") or "for these choices" not in last or " ok 1 " not in last or " bases 4 ramps" not in last:
+    if not last.startswith("gen page: shapes ") or " era 0 symmetry 1 bases 4 " not in last or "for these choices" not in last or " ok 1 " not in last or " bases 4 ramps" not in last:
         return f"not a Shapes preview with 4 bases and a mirror: {last[:240]}"
     return None
 

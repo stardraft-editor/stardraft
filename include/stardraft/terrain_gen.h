@@ -67,6 +67,15 @@ std::vector<GenTerrain> generatorTerrains(uint16_t era, const Tileset& tileset);
 
 enum class GenSymmetry { None, LeftRight, TopBottom, Both, Rotate180 };
 
+// A terrain layer (the noise generator's layer list): `amount` of the map (0 to 1) in shapes about `size` tiles across,
+// their edges smooth (0) to rough (1). Several layers of one terrain add up (small islands and large ones).
+struct GenLayer {
+    uint16_t terrain = 0;
+    float amount = 0.1f;
+    float size = 24;
+    float edges = 0.35f;
+};
+
 struct TerrainGenParams {
     uint16_t width = 128, height = 128;  // tiles; width/2 and height must be even for exact symmetry
     uint16_t era = 0;                    // tileset
@@ -95,6 +104,13 @@ struct TerrainGenParams {
     // (no sea, no cliffs on it). `basesHigh`: the bases and the paths are high ground; else they are low ground.
     int bases = 0;
     bool paths = true, basesHigh = false;
+    // Layers: when not empty, they replace `shares` and the octave scales: each terrain's amount is the sum of its layers
+    // (a terrain with no layer: none), its shapes the union of its layers' noise (each layer its own size and edges; a
+    // layer gets its part of the terrain's amount). With a level field, the layers of the sea and the high ground have
+    // no effect (the field puts them).
+    std::vector<GenLayer> layers;
+    // Out (optional): the share of the map that each terrain got, alone (index: terrain id), after the shapes are made.
+    std::vector<float>* got = nullptr;
 };
 constexpr uint8_t kGenLow = 0, kGenHigh = 1, kGenWater = 2;
 constexpr uint8_t kGenFree = 0, kGenOpen = 1, kGenWalk = 2;

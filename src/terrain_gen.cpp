@@ -203,7 +203,25 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
         if (g.role == GenTerrain::High) high = g.id;
     }
     std::vector<float> own(nT, 0.0f), sub(nT, 0.0f);  // share of the map: the terrain alone / with all on it
-    for (const auto& g : terr) own[g.id] = g.id < p.shares.size() && p.shares[g.id] >= 0 ? p.shares[g.id] : g.defaultShare;
+    // The layers. A layer's terrain goes only on its parent: a parent with no layer (High Dirt under a High Grass
+    // layer) gets one of its own, 3/4 of the amount and 1.5 times the size, so that there is room round the shapes.
+    std::vector<GenLayer> layers = p.layers;
+    for (size_t l = 0; l < layers.size(); ++l) {  // (the added ones too: their parents)
+        const GenLayer L = layers[l];
+        if (L.terrain >= nT || idx[L.terrain] < 0 || L.amount <= 0) continue;
+        const uint16_t par = terr[size_t(idx[L.terrain])].parent;
+        if (!par || par >= nT || idx[par] < 0 || par == terr[0].id) continue;
+        bool has = false;
+        for (const GenLayer& M : layers) has |= M.terrain == par && M.amount > 0;
+        if (!has) layers.push_back({par, std::min(1.0f, L.amount * 0.75f), std::min(256.0f, L.size * 1.5f), L.edges});
+    }
+    const bool layered = !layers.empty();
+    if (layered) {  // (the layers: each terrain's amount is the sum of its layers'; no layer, none)
+        for (const GenLayer& L : layers)
+            if (L.terrain < nT && idx[L.terrain] >= 0 && L.terrain != terr[0].id) own[L.terrain] += std::clamp(L.amount, 0.0f, 1.0f);
+    } else {
+        for (const auto& g : terr) own[g.id] = g.id < p.shares.size() && p.shares[g.id] >= 0 ? p.shares[g.id] : g.defaultShare;
+    }
     for (auto it = terr.rbegin(); it != terr.rend(); ++it) {  // deepest first
         sub[it->id] += own[it->id];
         if (it->parent) sub[it->parent] += sub[it->id];
@@ -247,6 +265,14 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
             patchField.push_back(LayeredNoise({{p.detail / 1000.0f * 0.3f, ps, 1.0f}, {p.detail / 1000.0f * 0.9f, ps * 31u + 1u, 0.3f}}));
     }
 
+    // The layers' fields (filled before the corners are sampled): per terrain, per corner (index (y + 1) * (cols + 3) +
+    // x + 1), the score max over its layers of (rank - 1) / part, where rank is the corner's place in the layer's noise
+    // (0 the lowest, 1 the highest) and part the layer's part of the terrain's amount. A cut at -k takes the top k *
+    // part of each layer: each layer gets its part, in its own sizes.
+    constexpr float kForce = 1.0e4f;  // (a value past every cut: the rules and the level field)
+    std::vector<std::vector<float>> layerScore(layered ? nT : 0);
+    auto layerAt = [&](int x, int y) { return size_t(y + 1) * size_t(cols + 3) + size_t(x + 1); };
+
     // The rules' bases and paths (roadmap R49; no level field).
     const BaseRing ring = baseRing(p);
     const double baseR = generatorBaseRadius(p);
@@ -274,33 +300,41 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
         // along the border (border tiles are where StarEdit maps are least consistent).
         x = std::clamp(x, 1, cols - 1), y = std::clamp(y, 1, rows - 1);
         float tx = float(x * 2), ty = float(y);
-        Corner c{x, y, land.at(tx, ty), massif.at(tx, ty), {}, 0, 0};
+        Corner c{x, y, 0, 0, {}, 0, 0};
         c.f.resize(nT);
-        for (size_t t = 0; t < nT; ++t) c.f[t] = patchField[t].at(tx, ty);
+        if (layered) {
+            const size_t li = layerAt(x, y);
+            auto score = [&](uint16_t t) { return t && !layerScore[t].empty() ? layerScore[t][li] : -kForce; };
+            c.land = sea ? -score(sea) : kForce, c.massif = high ? score(high) : -kForce;
+            for (size_t t = 0; t < nT; ++t) c.f[t] = score(uint16_t(t));
+        } else {
+            c.land = land.at(tx, ty), c.massif = massif.at(tx, ty);
+            for (size_t t = 0; t < nT; ++t) c.f[t] = patchField[t].at(tx, ty);
+        }
         // The level field: the corner's level decides the sea and the high ground (the noise is in [0, 1]); a lock keeps
         // the patches off, or the patches that cannot be walked.
         if (field) {
             const size_t i = size_t(std::clamp(y, 0, h)) * size_t(w + 1) + size_t(std::clamp(x * 2, 0, w));
             c.level = p.levels[i];
-            c.land = c.level == kGenWater ? -3.0f : 3.0f;
-            c.massif = c.level == kGenHigh ? 3.0f : -3.0f;
+            c.land = c.level == kGenWater ? -kForce : kForce;
+            c.massif = c.level == kGenHigh ? kForce : -kForce;
             c.rule = fieldLocks ? p.locks[i] : 0;
             if (c.rule == kGenWalk)
                 for (const auto& g : terr)
-                    if (!walkPatch(g) && g.id < nT) c.f[g.id] = -3.0f;
+                    if (!walkPatch(g) && g.id < nT) c.f[g.id] = -kForce;
             if (c.rule == kGenOpen)
-                for (size_t t = 0; t < nT; ++t) c.f[t] = -3.0f;
+                for (size_t t = 0; t < nT; ++t) c.f[t] = -kForce;
         } else if (ring.n) {
             // The rules: a base's ground and a path's are above every cut of the sea, and above or below every cut of
             // the high ground; a base has no patches, a path none that cannot be walked. (Distances across in diamond
             // proportions: a diamond is twice as wide as it is high, so a path that runs up and down is wider in tiles.
             // Around both a margin without sea: a shore beside high ground takes a ring of the ground it stands on.)
-            const float level = p.basesHigh ? 3.0f : -3.0f;
+            const float level = p.basesHigh ? kForce : -kForce;
             const double margin = 3;
             bool open = false, onPath = false, dry = false;
             for (int k = 0; k < ring.n; ++k) {
                 const double dx = tx - ring.x(k), dy = ty - ring.y(k), d = std::sqrt(dx * dx + dy * dy);
-                if (d < baseR) c.land = 3.0f, c.massif = level, open = true;
+                if (d < baseR) c.land = kForce, c.massif = level, open = true;
                 dry |= d < baseR + margin;
                 if (!p.paths || (ring.n == 2 && k == 1)) continue;
                 const int k2 = (k + 1) % ring.n;
@@ -311,15 +345,15 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
                 onPath |= dp < kGenPathHalfWidth;
                 dry |= dp < kGenPathHalfWidth + margin;
             }
-            if (dry) c.land = std::max(c.land, 3.0f);
+            if (dry) c.land = std::max(c.land, kForce);
             if (onPath) {
-                c.land = 3.0f, c.massif = level, c.rule = kGenWalk;
+                c.land = kForce, c.massif = level, c.rule = kGenWalk;
                 for (const auto& g : terr)
-                    if (!walkPatch(g) && g.id < nT) c.f[g.id] = -3.0f;
+                    if (!walkPatch(g) && g.id < nT) c.f[g.id] = -kForce;
             }
             if (open) {
                 c.rule = kGenOpen;
-                for (size_t t = 0; t < nT; ++t) c.f[t] = -3.0f;
+                for (size_t t = 0; t < nT; ++t) c.f[t] = -kForce;
             }
         }
         return c;
@@ -340,6 +374,48 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
         case GenSymmetry::Rotate180: consider(mx, my); break;
         }
     };
+    if (layered) {
+        // Each layer's noise: one octave at its size, two finer ones weighted by its edges. Its rank among the corners'
+        // values (each corner as sample() reads it: its symmetry orbit's first corner, inside the border).
+        std::vector<std::pair<int, int>> reads;
+        for (int y = -1; y <= rows + 1; ++y)
+            for (int x = -1; x <= cols + 1; ++x) {
+                if (!grid.isCorner(x, y)) continue;
+                int cx, cy;
+                canonical(x, y, cx, cy);
+                reads.push_back({std::clamp(cx, 1, cols - 1), std::clamp(cy, 1, rows - 1)});
+            }
+        const size_t cells = size_t(cols + 3) * size_t(rows + 3);
+        std::vector<float> part(layers.size(), 0.0f);
+        for (size_t l = 0; l < layers.size(); ++l) {
+            const GenLayer& L = layers[l];
+            if (L.terrain >= nT || idx[L.terrain] < 0 || L.terrain == base || own[L.terrain] <= 0 || L.amount <= 0) continue;
+            part[l] = std::clamp(L.amount, 0.0f, 1.0f) / own[L.terrain];
+        }
+        for (size_t l = 0; l < layers.size(); ++l) {
+            if (part[l] <= 0) continue;
+            const GenLayer& L = layers[l];
+            const float size = std::clamp(L.size, 2.0f, 256.0f), e = std::clamp(L.edges, 0.0f, 1.0f);
+            const uint32_t ls = s * (uint32_t(l) * 2246822519u + 101u) + uint32_t(L.terrain) * 7919u + 1u;
+            LayeredNoise n({{1.0f / size, ls, 1.0f}, {2.7f / size, ls * 31u + 7u, 0.1f + 0.5f * e}, {7.0f / size, ls * 977u + 3u, 0.6f * e * e}});
+            std::vector<float> v(cells, 0.0f), sorted;
+            for (int y = -1; y <= rows + 1; ++y)
+                for (int x = -1; x <= cols + 1; ++x) {
+                    const int qx = std::clamp(x, 1, cols - 1), qy = std::clamp(y, 1, rows - 1);
+                    v[layerAt(x, y)] = n.at(float(qx * 2), float(qy));
+                }
+            sorted.reserve(reads.size());
+            for (const auto& [x, y] : reads) sorted.push_back(v[layerAt(x, y)]);
+            std::sort(sorted.begin(), sorted.end());
+            const float span = float(std::max<size_t>(1, sorted.size() - 1));
+            std::vector<float>& sc = layerScore[L.terrain];
+            if (sc.empty()) sc.assign(cells, -kForce);
+            for (size_t i = 0; i < cells; ++i) {
+                const float rank = float(std::lower_bound(sorted.begin(), sorted.end(), v[i]) - sorted.begin()) / span;
+                sc[i] = std::max(sc[i], (rank - 1.0f) / part[l]);
+            }
+        }
+    }
     for (int y = -1; y <= rows + 1; ++y)
         for (int x = -1; x <= cols + 1; ++x) {
             if (!grid.isCorner(x, y)) continue;
@@ -533,7 +609,8 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
             for (const auto& c : corners)
                 if (c.land >= seaCut) mv.push_back(c.massif);
             const float landShare = std::max(0.05f, 1.0f - (sea ? sub[sea] : 0.0f));
-            const float highCut = high ? quantile(mv, 1.0f - std::clamp(float(sub[high] * factor[high]) / landShare, 0.0f, 0.95f)) : 2.0f;
+            const float highCut = layered && high && sub[high] <= 0 ? 2 * kForce  // (no high ground layer: none)
+                                  : high ? quantile(mv, 1.0f - std::clamp(float(sub[high] * factor[high]) / landShare, 0.0f, 0.95f)) : 2.0f;
             for (const auto& c : corners) {
                 uint16_t t = base;
                 if (field) {  // (the level field: its levels, not the cuts)
@@ -782,6 +859,10 @@ bool generateTerrain(Chk& chk, const Tileset& ts, const TerrainGenParams& p, std
     }
 
     lap("calibrate");
+    if (p.got) {  // (each terrain's share of the map, alone, as the shapes have it)
+        p.got->assign(nT, 0.0f);
+        for (const auto& c : corners) (*p.got)[want[at(c.x, c.y)]] += float(1.0 / N);
+    }
     if (timing)
         std::fprintf(stderr, "    (open %.1f, patches %.1f, inner %.1f, legalize %.1f, settle %.1f ms)\n", partMs[0], partMs[1], partMs[2], partMs[3], partMs[4]);
     // Apply like brush strokes. Each stroke's repairs (rects StarEdit has no tile for) push toward the

@@ -1999,6 +1999,53 @@ static void patchShape(const MeleeSettings& s, TerrainGenParams& p) {
     p.detail = int(std::lround(meleeLerp3(kDetail, s.detail))), p.roughness = std::clamp(s.roughness, 0, 100) / 100.0f;
 }
 
+// The layers (TER-114) as the terrain generator's: the layers that are on; Blank: a layer that puts nothing (layer mode
+// with no terrain). No layers and not Blank: the old mix (shares). Returns true in layer mode.
+static bool applyLayers(const MeleeSettings& s, TerrainGenParams& p) {
+    if (s.blank) return p.layers.assign(1, GenLayer{0, 0, 24, 0}), true;
+    for (const MeleeSettings::Layer& L : s.layers)
+        if (L.on && L.amount > 0)
+            p.layers.push_back({L.terrain, std::clamp(L.amount, 0, 100) / 100.0f, kLayerSizeTiles[std::clamp(L.size, 0, 4)], std::clamp(L.edges, 0, 100) / 100.0f});
+    if (p.layers.empty() && !s.layers.empty()) p.layers.assign(1, GenLayer{0, 0, 24, 0});  // (all off: the ground alone)
+    return !p.layers.empty();
+}
+
+std::vector<MeleeSettings::Layer> defaultLayers(uint16_t era, const Tileset& ts) {
+    std::vector<GenTerrain> terr = generatorTerrains(era, ts);
+    std::vector<MeleeSettings::Layer> out;
+    for (const GenTerrain& g : terr)
+        if (g.role == GenTerrain::Sea || g.role == GenTerrain::High)
+            out.push_back({g.id, std::clamp(int(std::lround(g.defaultShare * 100)), 5, 40), 3, 35, true});
+    std::vector<const GenTerrain*> patches;
+    for (const GenTerrain& g : terr)
+        if (g.role == GenTerrain::Patch && g.defaultShare >= 0.01f && !g.blocky) patches.push_back(&g);  // (blocky: no room on paths and bases)
+    std::stable_sort(patches.begin(), patches.end(), [](const GenTerrain* a, const GenTerrain* b) { return a->defaultShare > b->defaultShare; });
+    for (size_t k = 0; k < patches.size() && out.size() < 5; ++k)
+        out.push_back({patches[k]->id, std::clamp(int(std::lround(patches[k]->defaultShare * 100)), 2, 40), patches[k]->defaultShare > 0.1f ? 3 : 1, 35, true});
+    return out;
+}
+
+std::vector<MeleeSettings::Layer> randomLayers(uint16_t era, const Tileset& ts, uint32_t seed) {
+    std::vector<GenTerrain> terr = generatorTerrains(era, ts);
+    std::vector<uint16_t> pool;
+    for (const GenTerrain& g : terr)
+        if (g.role != GenTerrain::Base) pool.push_back(g.id);
+    std::vector<MeleeSettings::Layer> out;
+    if (pool.empty()) return out;
+    uint32_t r = mix(seed ? seed : 1, 77);
+    auto next = [&](int lo, int hi) {
+        r = r * 1664525u + 1013904223u;
+        return lo + int((r >> 8) % uint32_t(hi - lo + 1));
+    };
+    static const int kSizes[8] = {0, 1, 1, 2, 2, 3, 3, 4};  // (mostly small to large, some tiny and huge)
+    const int n = next(2, 5);
+    for (int k = 0; k < n; ++k) {
+        const uint16_t t = pool[size_t(next(0, int(pool.size()) - 1))];
+        out.push_back({t, next(4, 30), kSizes[next(0, 7)], next(5, 85), true});
+    }
+    return out;
+}
+
 // Doodads on a map of a terrain type (not on the preview), away from `avoid`; then the map's first state.
 static void terrainDoodads(Editor& ed, const MeleeSettings& s, uint32_t seed, const std::vector<Rect>& avoid, const std::vector<Unit>& units, bool preview) {
     ed.finishGenerated(units);
@@ -2020,8 +2067,10 @@ static bool generateShapes(Editor& ed, const MeleeSettings& s, uint32_t seed, Me
     TerrainGenParams p;
     p.width = p.height = uint16_t(size), p.era = s.era, p.seed = seed ? seed : 1;
     p.shares = s.shares;
+    const bool layered = applyLayers(s, p);
+    p.got = &result.layerGot;
     const float water = std::clamp(s.water, 0, 25) / 100.0f;
-    for (const GenTerrain& g : generatorTerrains(s.era, ed.tileset())) {
+    for (const GenTerrain& g : layered ? std::vector<GenTerrain>{} : generatorTerrains(s.era, ed.tileset())) {
         if (g.role != GenTerrain::Sea && g.role != GenTerrain::High) continue;
         if (p.shares.size() <= g.id) p.shares.resize(size_t(g.id) + 1, -1.0f);
         p.shares[g.id] = g.role == GenTerrain::Sea ? water : meleeHighShare(s.height) * (1 - water);
@@ -2275,6 +2324,8 @@ static bool generateImage(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
     p.width = p.height = uint16_t(size), p.era = s.era, p.seed = seed ? seed : 1;
     p.shares = s.shares;
     patchShape(s, p);
+    applyLayers(s, p);
+    p.got = &result.layerGot;
     p.levels = imageLevels(s, size, iw, ih, rgba);
     std::srand(p.seed);
     if (!ed.generateMap(p, error)) return false;
@@ -2316,6 +2367,8 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
         TerrainGenParams p;
         p.width = p.height = uint16_t(s.size), p.era = s.era, p.seed = sub ? sub : 1;
         p.shares = s.shares;
+        applyLayers(s, p);
+        p.got = &result.layerGot;
         {  // (the patch terrains' outlines: Detail 0, 50 and 100 are 60, 180 and 400; Roughness 0 to 100 is 0 to 1)
             static const float kDetail[3] = {60, 180, 400};
             p.detail = int(std::lround(meleeLerp3(kDetail, s.detail))), p.roughness = std::clamp(s.roughness, 0, 100) / 100.0f;

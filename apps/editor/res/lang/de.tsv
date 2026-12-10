@@ -4523,3 +4523,10 @@ Isometric terrain rebuilt in	Isometrisches Gelände neu erstellt an
 places	Stellen
 Could not read the map. Add another map.	Die Karte konnte nicht gelesen werden. Fügen Sie eine andere Karte hinzu.
 Enforce valid isometric terrain	Gültiges isometrisches Gelände erzwingen
+Features	Inhalte
+Blank	Leer
+Terrain layers	Geländeebenen
+Add layer	Ebene hinzufügen
+Blank: Melee	Leer: Melee
+Blank: Scenario	Leer: Szenario
+Blank: RPG	Leer: RPG

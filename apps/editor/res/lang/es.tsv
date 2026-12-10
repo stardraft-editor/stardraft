@@ -4523,3 +4523,10 @@ Isometric terrain rebuilt in	Terreno isométrico reconstruido en
 places	lugares
 Could not read the map. Add another map.	No se pudo leer el mapa. Añada otro mapa.
 Enforce valid isometric terrain	Forzar terreno isométrico válido
+Features	Contenido
+Blank	Vacío
+Terrain layers	Capas de terreno
+Add layer	Añadir capa
+Blank: Melee	Vacío: Melee
+Blank: Scenario	Vacío: Escenario
+Blank: RPG	Vacío: RPG

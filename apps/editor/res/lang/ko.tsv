@@ -4551,3 +4551,10 @@ Isometric terrain rebuilt in	아이소메트릭 지형을 다시 만든 곳:
 places	곳
 Could not read the map. Add another map.	맵을 읽을 수 없습니다. 다른 맵을 추가하십시오.
 Enforce valid isometric terrain	유효한 아이소메트릭 지형 강제
+Features	구성
+Blank	빈 지형
+Terrain layers	지형 레이어
+Add layer	레이어 추가
+Blank: Melee	빈 지형: 근접전
+Blank: Scenario	빈 지형: 시나리오
+Blank: RPG	빈 지형: RPG
