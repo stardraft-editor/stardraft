@@ -134,8 +134,10 @@ The preview shows the map while it is made.
   sample maps, has. Use it for a map with tiles that the isometric terrain does not give (a map made tile by tile).
 - **Flip** (Isometric terrain only): when selected, the parts can also be mirrored top to bottom. This gives more
   variety. Left-right mirrors are always used.
-- **Seed**: the same map, settings, map size and seed give the same terrain. **Random settings** gives a random Flip
-  and a new seed.
+- **Symmetry** (Isometric terrain only): **None**, **Mirror** (left-right, top-bottom or both) or **Turn 180°**. One
+  part of the map is remixed, and the other parts are its copies. The terrain at the axis joins correctly.
+- **Seed**: the same map, settings, map size and seed give the same terrain. **Random settings** gives a random Flip,
+  a random symmetry and a new seed.
 
 Under the preview, the page shows the name of the map. When the map has no isometric terrain, or terrain that is not
 correct, Remix makes it from the map's tiles first, and the page shows in how many places.

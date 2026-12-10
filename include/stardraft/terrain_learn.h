@@ -100,6 +100,7 @@ struct RemixParams {
     int block = 24;        // (not used: from the block remix; kept for the page's setting)
     bool flips = false;    // Isometric terrain: the patterns mirrored top-bottom too (left-right mirrors always)
     bool isom = true;      // Isometric terrain, else Tiles
+    int symmetry = 0;      // Isometric terrain: GenSymmetry (0 none, 1 left-right, 2 top-bottom, 3 both, 4 rotate 180)
     double balance = 2;    // (not used: from the block remix)
     // Tiles: the folder of sample maps (and sub-folders) whose pairs are allowed too (read once per folder and tileset
     // while the program runs: an input like the source); empty: the source's pairs only.

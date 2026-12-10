@@ -493,7 +493,9 @@ Users (STRATEGY.md, "Users"):
   has diamonds with no shape gets its corners from its tiles (IsomGrid::rebuildFromTiles) where that gives fewer such
   diamonds; corners round the diamonds that still have no shape are not used. The terrain engine (IsomGrid::apply)
   makes the tiles from the new corners. The terrains keep the source's shares: a pattern weighs more when its
-  terrains are below their share of the corners placed so far, and less when they are above it. When some diamonds stay invalid, the try is not ok and the page shows the
+  terrains are below their share of the corners placed so far, and less when they are above it. Symmetry (None, Mirror
+  left-right, top-bottom or both, Turn 180°; Enforce valid isometric terrain only): each corner of the copied part gets
+  its mirror corner's terrain, and the terrain engine makes the tiles at the axis. When some diamonds stay invalid, the try is not ok and the page shows the
   warning of TER-104. The map has its ISOM. A source larger than 256 x 256 (a damaged DIM) is not read; a source whose tileset changed after
   it was added gives an error ("Add the map again"). Under the
   preview, when the source's corners came from its tiles: "Isometric terrain rebuilt in N places" (N: the source's

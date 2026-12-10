@@ -199,7 +199,7 @@ public:
                    std::to_string(s.size) + " seed " + meleeSeedCode(seed, pins);
         if (s.kind == 3 && s.learnRemix)
             return "remix of " + (s.learnFrom.empty() ? std::string("none") : narrow(s.learnFrom.front().filename().wstring())) + " era " +
-                   std::to_string(s.era) + " flip " + std::to_string(int(s.remixFlip)) + " isom " +
+                   std::to_string(s.era) + " flip " + std::to_string(int(s.remixFlip)) + " symmetry " + std::to_string(s.remixSymmetry) + " isom " +
                    std::to_string(int(s.remixIsom)) + " size " + std::to_string(s.size) + " seed " + meleeSeedCode(seed, pins);
         if (s.kind == 3)
             return "learned from " + std::to_string(s.learnFrom.size()) + " era " + std::to_string(s.era) + " variety " + std::to_string(s.learnVariety) +
@@ -307,7 +307,7 @@ public:
         MeleeSettings& s = settings;
         if (s.kind == 1) s.starts = next(1, 4), s.bases = next(std::max(4, s.starts + 2), 12), s.chokeWidth = next(3, 6);
         if (s.kind == 2) s.starts = next(1, 6), s.areas = next(6, 16), s.towns = next(1, 4), s.corridor = next(3, 7), s.world = next(0, 3) == 0 ? 1 : 0;
-        if (s.kind == 3 && s.learnRemix) s.remixFlip = next(0, 1) == 1;
+        if (s.kind == 3 && s.learnRemix) s.remixFlip = next(0, 1) == 1, s.remixSymmetry = next(0, 1) ? next(1, 4) : 0;
         else if (s.kind == 3) s.learnVariety = next(0, 100), s.learnRare = next(0, 2) == 0 ? next(1, 20) : 0, s.learnColumns = next(0, 1) == 1;
         if (s.kind == 4)
             s.shapeSymmetry = next(0, 4), s.shapeBases = next(0, 1) ? next(2, 8) : 0, s.shapePaths = next(0, 3) > 0, s.shapeBasesHigh = next(0, 2) == 0,
@@ -501,7 +501,7 @@ private:
         for (const std::filesystem::path& f : s.learnFrom) k += "," + narrow(f.wstring());
         k += "," + std::to_string(s.learnVariety) + "," + std::to_string(s.learnRare) + "," + std::to_string(int(s.learnColumns)) + "," +
              std::to_string(int(s.learnDoodads));
-        k += "," + std::to_string(int(s.learnRemix)) + "," + std::to_string(int(s.remixFlip)) + "," +
+        k += "," + std::to_string(int(s.learnRemix)) + "," + std::to_string(int(s.remixFlip)) + "," + std::to_string(s.remixSymmetry) + "," +
              std::to_string(int(s.remixIsom)) + "," + (s.learnFrom.empty() ? std::string() : imageTime(s.learnFrom.front()));
         k += "," + std::to_string(s.shapeSymmetry) + "," + std::to_string(s.shapeBases) + "," + std::to_string(int(s.shapePaths)) + "," +
              std::to_string(int(s.shapeBasesHigh)) + "," + std::to_string(int(s.shapeHalf)) + "," + narrow(s.image.wstring()) + "," +
@@ -1561,6 +1561,7 @@ void GenPageView::paint(draw::Canvas& c) {
             if (s.remixIsom)
                 cy = checkRow(c, cx, cy, labelW, cr, L"Flip", s.remixFlip, [this](bool v) { settings.remixFlip = v, changed(); },
                               L"Parts can also be mirrored top to bottom: more variety");
+            if (s.remixIsom) symmetryRows(s.remixSymmetry, [this](int v) { settings.remixSymmetry = v, changed(); });
         } else if (!s.learnFrom.empty()) {
             const std::wstring gt = tr(L"Use the game's maps");
             const draw::Rect gr = kitpaint::smallButtonRect(c, ar.right + scale(stardraft::kit::kButtonGap), cy, rowH, gt);

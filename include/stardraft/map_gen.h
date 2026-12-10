@@ -64,6 +64,7 @@ struct MeleeSettings {
     // Remix (Method Remix, TER-110): wave function collapse from the patterns of the first map of learnFrom (terrain_learn.h remixGenerate).
     bool learnRemix = false;        // Method: Remix, else Tile patterns
     bool remixFlip = false;         // Remix: top-bottom mirrors too (Isometric terrain only; left-right always)
+    int remixSymmetry = 0;          // Remix (Isometric terrain only): GenSymmetry, as shapeSymmetry
     bool remixIsom = true;          // Remix: Isometric terrain (valid ISOM), else the map's own tiles and no ISOM
     int world = 0;                  // RPG: 0 fields (water between the areas), 1 islands (each area land in the sea)
     int areas = 10;                 // RPG: areas (3 to 24)

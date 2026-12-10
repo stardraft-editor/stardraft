@@ -308,6 +308,22 @@ static int remixReport(const GameData& data, const fs::path& install, const fs::
                 if (seed == 1) writePng(outDir / ("remix-" + name + (p.isom ? "-isom" : "-tiles") + "-s1-zoom.png"), renderTerrain(ts, layerOf(w, h, r.tiles), 4));
             }
             writePng(outDir / ("remix-" + name + (p.isom ? "-isom" : "-tiles") + ".png"), sideBySide(ims));
+            if (p.isom) {  // (symmetry: left-right, both, rotate 180 at 128 x 128)
+                std::vector<Image> sims;
+                for (int sym : {1, 3, 4}) {
+                    RemixParams q = p;
+                    q.symmetry = sym;
+                    RemixResult r;
+                    std::string err;
+                    if (!remixGenerate(map, ts, 128, 128, 1, r, err, nullptr, q)) {
+                        std::printf("%-28s sym %d: FAILED %s\n", name.substr(0, 28).c_str(), sym, err.c_str());
+                        continue;
+                    }
+                    std::printf("%-28s sym %d: invalid %d misfits %d\n", name.substr(0, 28).c_str(), sym, r.invalid, r.misfits);
+                    sims.push_back(renderTerrain(ts, layerOf(128, 128, r.tiles), 8));
+                }
+                if (!sims.empty()) writePng(outDir / ("remix-" + name + "-sym.png"), sideBySide(sims));
+            }
         }
     }
     return 0;

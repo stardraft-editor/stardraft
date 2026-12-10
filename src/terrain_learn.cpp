@@ -926,6 +926,24 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
     for (int j = 0; j < L.H; ++j)
         for (int i = 0; i < L.W; ++i)
             if (L.in[size_t(j) * size_t(L.W) + size_t(i)]) L.val[size_t(j) * size_t(L.W) + size_t(i)] = cornerOf(i, j, false);
+    // Symmetry: each corner of the copied part gets the value of its mirror corner (x -> cols - 1 - x, y -> rows - 1 - y:
+    // a corner again when W is a multiple of 4 and H even); the engine makes the tiles at the axis.
+    if (P.symmetry > 0) {
+        const int mx = cols - 1, my = rows - 1;
+        const bool lr = P.symmetry == 1 || P.symmetry == 3, tb = P.symmetry == 2 || P.symmetry == 3, rot = P.symmetry == 4;
+        if ((lr || rot) && (mx & 1)) return error = "For this symmetry the map width is a multiple of 4", false;
+        if ((tb || rot) && (my & 1)) return error = "For this symmetry the map height is even", false;
+        for (int y = -1; y <= rows; ++y)
+            for (int x = -1; x <= cols; ++x) {
+                if (!((x + y) & 1)) continue;
+                int sx = x, sy = y;
+                if (lr && 2 * x > mx) sx = mx - x;
+                if (tb && 2 * y > my) sy = my - y;
+                if (rot && (2 * y > my || (2 * y == my && 2 * x > mx))) sx = mx - x, sy = my - y;
+                if (sx == x && sy == y) continue;
+                L.val[L.idx(x, y)] = L.val[L.idx(sx, sy)];
+            }
+    }
     out.ms.solve = remixMs(t0), t0 = RemixClock::now();
     if (cancel && cancel->load()) return error = "cancelled", false;
     Chk chk;
