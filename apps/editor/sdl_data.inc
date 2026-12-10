@@ -631,6 +631,21 @@ public:
         return sid > 0 && gSdlDataState.project && sid <= gSdlDataExtras.strings.count() ? sid : 0;
     }
     void rename(int sid, draw::Rect link) override {  // the name in the game text pop-out under Rename (its colors, Preview and Raw)
+        // A unit that the map gives a name of its own (its unit settings: a map from another editor): the game shows
+        // that name, so Rename changes it, in the map (one undo step; an empty name gives the game's name). Feedback #349.
+        if (const int u = gSdlDataState.entry; dat() == "units" && gState.ed && u >= 0 && u < kSettingUnits) {
+            const UnitSettings s = gState.ed->unitSettings();
+            if (!s.units[size_t(u)].useDefault && s.units[size_t(u)].nameString) {
+                std::string own = gState.ed->unitSettingName(u);
+                if (!shellEditGameText(gSdlDataForm, link, shellTr(L"Name in the game (the map's own name for this unit)"), own)) return;
+                if (gState.ed->setUnitSettings(s, {{u, own}})) {
+                    sdlDataRebuildList();
+                    gSdlDataForm.invalidate();
+                    setMessage(shellTr(L"Renamed: ") + unitDisplayName(u));
+                }
+                return;
+            }
+        }
         std::string text = gSdlDataExtras.strings.text(sid - 1);
         const std::wstring title = shellTr(L"Name in the game (stat_txt.tbl string ") + std::to_wstring(sid) + L")";
         if (!shellEditGameText(gSdlDataForm, link, title, text)) return;

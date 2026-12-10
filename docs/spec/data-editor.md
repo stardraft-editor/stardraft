@@ -115,6 +115,9 @@ at its start.
 - DAT-39: A unit, weapon, upgrade, tech and order entry shows Rename and a link to its name string. Rename opens the
   game text pop-out for that stat_txt.tbl string. A unit's name string is its number plus 1. The others take the string
   from their Label field.
+- DAT-110: A unit that the map gives a name of its own (the map's unit settings, as maps from other editors have) shows
+  that name in the game. Its Rename changes that name in the map, as one undo step of the map, not the stat_txt.tbl
+  string; an empty name gives the game's name again (feedback #349).
 - DAT-40: Each change of a value is saved to the project at once. It is one undo step.
 - DAT-41: Labels and section names show in sentence case (`datLabel`). The schema's names stay as they are for code,
   CSV files and tests.
