@@ -4536,6 +4536,17 @@ constexpr UiText kRows[] = {
     {L"Noise: Melee", L"\uB178\uC774\uC988: \uADFC\uC811\uC804"},
     {L"Noise: Scenario", L"\uB178\uC774\uC988: \uC2DC\uB098\uB9AC\uC624"},
     {L"Noise: RPG", L"\uB178\uC774\uC988: RPG"},
+    {L"Method", L"\uBC29\uBC95"},
+    {L"Tile patterns", L"\uD0C0\uC77C \uD328\uD134"},
+    {L"Remix", L"\uB9AC\uBBF9\uC2A4"},
+    {L"Block size", L"\uBE14\uB85D \uD06C\uAE30"},
+    {L"Flip", L"\uB4A4\uC9D1\uAE30"},
+    {L"Remix of", L"\uB9AC\uBBF9\uC2A4\uD560 \uB9F5"},
+    {L"Add a map to remix.", L"\uB9AC\uBBF9\uC2A4\uD560 \uB9F5\uC744 \uCD94\uAC00\uD558\uC2ED\uC2DC\uC624."},
+    {L"Isometric terrain", L"\uC544\uC774\uC18C\uBA54\uD2B8\uB9AD \uC9C0\uD615"},
+    {L"Isometric terrain rebuilt in", L"\uC544\uC774\uC18C\uBA54\uD2B8\uB9AD \uC9C0\uD615\uC744 \uB2E4\uC2DC \uB9CC\uB4E0 \uACF3:"},
+    {L"places", L"\uACF3"},
+    {L"Could not read the map. Add another map.", L"\uB9F5\uC744 \uC77D\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4. \uB2E4\uB978 \uB9F5\uC744 \uCD94\uAC00\uD558\uC2ED\uC2DC\uC624."},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

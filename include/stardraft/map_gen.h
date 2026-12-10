@@ -61,6 +61,11 @@ struct MeleeSettings {
     int learnRare = 0;              // Learned: 0 to 50 (WfcParams::rare)
     bool learnColumns = true;       // Learned: the fill goes down the columns (the default: the contexts finish more often)
     bool learnDoodads = false;      // Learned: the doodads' tiles are learned too
+    // Remix (Method Remix, TER-110): the blocks of the first map of learnFrom in a new order (terrain_learn.h remixGenerate).
+    bool learnRemix = false;        // Method: Remix, else Tile patterns
+    int remixBlock = 24;            // Remix: block side in tiles (16 to 32, by 4)
+    bool remixFlip = false;         // Remix: blocks may be mirrored (Isometric terrain only)
+    bool remixIsom = true;          // Remix: Isometric terrain (valid ISOM), else the map's own tiles and no ISOM
     int world = 0;                  // RPG: 0 fields (water between the areas), 1 islands (each area land in the sea)
     int areas = 10;                 // RPG: areas (3 to 24)
     int towns = 3;                  // RPG: towns (1 to 8), each in an area
@@ -258,6 +263,7 @@ struct MeleeResult {
     std::vector<int> featuresLost;  // the added high ground (MeleePins::features) that got no high ground (TER-100)
     int learnedMaps = 0;            // Learned: the sample maps of the tileset (0: none; then no map)
     int repairs = 0;                // Learned: regions filled again after a contradiction
+    int remixRebuilt = 0;           // Remix: the source's diamonds with no shape that were made again from its tiles
 };
 
 // The folder of the Learned generator's sample maps (the install's Maps folder): set when the program opens an install.
@@ -267,8 +273,10 @@ std::filesystem::path learnedSampleFolder();
 // Makes the Melee map in `ed` (a new map: the old one goes). `preview`: no doodads (faster; the rest is the same).
 // `cancel`: when it becomes true, the work stops soon (false, error kMeleeCancelled; `ed` then has a part-made map).
 // `onField`: called with the first try's level field, before its terrain (a sketch of the map, some milliseconds in).
+// `onTiles`: Remix: called with a first look at the tiles (width, height) when its blocks are placed.
 inline constexpr const char* kMeleeCancelled = "cancelled";
 bool generateMelee(Editor& ed, const MeleeSettings& s, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error,
-                   bool preview = false, const std::atomic<bool>* cancel = nullptr, const std::function<void(const MeleeField&)>& onField = {});
+                   bool preview = false, const std::atomic<bool>* cancel = nullptr, const std::function<void(const MeleeField&)>& onField = {},
+                   const std::function<void(const std::vector<uint16_t>&, int, int)>& onTiles = {});
 
 }  // namespace stardraft

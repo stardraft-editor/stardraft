@@ -819,7 +819,11 @@ CASES += [
                          "--wait", "8000"], "data"),
     # The same, Add map...: one map (Volcanis, Ash World) to learn from; the tileset becomes Ash World.
     ("genpage-learned-map", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1330,150",
-                             "--wait", "3000", "--click", "810,328", "--pick", "{maps}/(2)Volcanis.scm", "--wait", "8000"], "data"),
+                             "--wait", "3000", "--click", "810,360", "--pick", "{maps}/(2)Volcanis.scm", "--wait", "8000"], "data"),
+    # Other maps, Method Remix (TER-110 to TER-113): Add map... with Crescent Moon; its blocks in a new order.
+    ("genpage-remix", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1330,150", "--wait", "3000",
+                       "--click", "1290,194", "--wait", "2000", "--click", "810,360", "--pick", "{maps}/BroodWar/(4)Crescent Moon.scx",
+                       "--wait", "8000"], "data"),
     # Make from Noise, Layout None (TER-105): the Bases slider's middle (4 bases), then Symmetry Mirror (Left-right).
     ("genpage-shapes", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,194", "--wait", "2000",
                         "--click", "1235,360", "--click", "1173,290",
@@ -2909,6 +2913,17 @@ def check_genpage_learned_map(output):
     if not last.startswith("gen page: learned from 1 era 3 ") or "; learned maps 1 " not in last:
         return f"not a Learned preview of one Ash World map: {last[:240]}"
     return check_genpage_learned(output)
+
+
+def check_genpage_remix(output):
+    """None when the page made a Remix of Crescent Moon for these choices."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    if not last.startswith("gen page: remix of (4)Crescent Moon.scx ") or "for these choices" not in last or " ok 1 " not in last or "; learned maps 1 " not in last:
+        return f"not a Remix preview of Crescent Moon: {last[:240]}"
+    return None
 
 
 def check_genpage_random(output):
@@ -5199,7 +5214,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
-          "genpage-pin": check_genpage_pin, "genpage-neutral": check_genpage_neutral, "genpage-random": check_genpage_random, "genpage-scenario": check_genpage_scenario, "genpage-rpg": check_genpage_rpg, "genpage-learned": check_genpage_learned, "genpage-learned-map": check_genpage_learned_map, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-add": check_genpage_add, "newpage-generate-card": check_newpage_generate_card,
+          "genpage-pin": check_genpage_pin, "genpage-neutral": check_genpage_neutral, "genpage-random": check_genpage_random, "genpage-scenario": check_genpage_scenario, "genpage-rpg": check_genpage_rpg, "genpage-learned": check_genpage_learned, "genpage-learned-map": check_genpage_learned_map, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-add": check_genpage_add, "newpage-generate-card": check_newpage_generate_card,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
           "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",
           "map-dyntrig-units": lambda o: None if "1 generated triggers, 8 generated actions" in o else "For each over unit types does not give 8 actions",

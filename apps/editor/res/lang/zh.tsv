@@ -4511,3 +4511,14 @@ From other maps	来自其他地图
 Noise: Melee	噪声：对战
 Noise: Scenario	噪声：剧情
 Noise: RPG	噪声：RPG
+Method	方法
+Tile patterns	图块模式
+Remix	重组
+Block size	块大小
+Flip	翻转
+Remix of	重组自
+Add a map to remix.	请添加要重组的地图。
+Isometric terrain	等距地形
+Isometric terrain rebuilt in	等距地形重建：
+places	处
+Could not read the map. Add another map.	无法读取地图。请添加其他地图。

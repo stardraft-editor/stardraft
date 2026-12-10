@@ -6,7 +6,8 @@ The Generate map page (File > New > Generate map) has three ways to make a map. 
   map: Melee, Scenario, RPG or None. With Melee, Scenario and RPG, the buttons under the preview add features: bases,
   high ground, lakes and areas.
 - **Image**: the light and dark parts, or the colors, of an image.
-- **Other maps**: wave function collapse from the tile patterns of the game's maps, or of maps that you select.
+- **Other maps**: the tile patterns of the game's maps or of maps that you select (**Tile patterns**), or the blocks
+  of one map in a new order (**Remix**).
 
 ## Noise with no layout
 
@@ -48,8 +49,12 @@ Under the preview, the page shows how much of the map is water. With no image, t
 
 ## Other maps
 
-**Other maps** makes terrain from the tile patterns of the game's own maps, or of maps that you select. It makes
-terrain only, with no bases, start locations, ramps or doodad sprites.
+**Other maps** makes terrain from other maps. It makes terrain only, with no bases, start locations, ramps or doodad
+sprites. **Method** has two choices:
+
+- **Tile patterns** (the default value): terrain from the tile patterns of the game's own maps, or of maps that you
+  select.
+- **Remix**: the blocks of one map in a new order. The result looks like that map. See [Remix](#remix).
 
 ### How it works
 
@@ -92,6 +97,35 @@ folder, or when some tiles do not fit their neighbors, the page shows a warning 
 - Each pair of neighbors is a pair that the game's maps have, but the map does not always look like a designed map:
   the generator does not know about high ground, ramps or paths.
 - The generator does not check that units can walk between the parts of the map.
+
+### Remix
+
+**Remix** cuts one map into square blocks and puts the blocks together again in a new order. Each new block is a block
+of the map whose edges fit the blocks that are already there. The result looks like the map, but its parts are in other
+places.
+
+- **Remix of**: the map that Remix uses. Select **Add map...** to select it. The new map gets the tileset of this map.
+  With no map, the preview is blank and the page tells you to add a map.
+- **Map size**: the side of the new map, in tiles. The map that you remix can have any size.
+- **Block size**: the side of the blocks, 16 to 32 tiles. Larger blocks keep more of the map's shapes. Smaller blocks
+  mix them more.
+- **Isometric terrain**: when selected, the terrain engine repairs the edges between the blocks, so the new map has
+  correct isometric terrain that the brush can edit. The map's own tiles come back where the terrain round them is the
+  same as on the map. When clear, the blocks keep the map's own tiles, and the new map has no isometric terrain. Use
+  it for a map with tiles that the isometric terrain does not give (a map made tile by tile).
+- **Flip** (Isometric terrain only): when selected, blocks can be mirrored. This gives more variety, but fewer of the
+  map's own tiles.
+- **Seed**: the same map, settings, map size and seed give the same terrain. **Random settings** gives a random Block
+  size and Flip, and a new seed.
+
+Under the preview, the page shows the name of the map. When the map has no isometric terrain, or terrain that is not
+correct, Remix makes it from the map's tiles first, and the page shows in how many places.
+
+Limits of Remix:
+
+- It makes terrain only: no start locations, units, resources or doodad sprites.
+- A block can cut a landmark (a base, a ramp, a bridge or a doodad) into parts.
+- With Isometric terrain clear, the edges between the blocks can show where the tiles do not fit.
 
 ## Sources and credits
 

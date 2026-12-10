@@ -396,8 +396,9 @@ Users (STRATEGY.md, "Users"):
   subtitle names the way ("Noise: Melee", "Noise: Scenario", "Noise: RPG", "Noise", "From an image", "From other maps").
   The seed row has Random settings at the right of the seed field, and Unpin all (N) at its left while something is
   pinned.
-  Make from Other maps (terrain_learn.h; wave function collapse, the method of bwterraingen by zzlk, our own code): terrain only, no
-  units, no symmetry. Controls: Tileset, Map size, Learn from, Terrain (Variety 0 to 100, default 0; Rare tiles 0 to
+  Make from Other maps (terrain_learn.h): terrain only, no units, no symmetry. Its first row is Method (segmented):
+  Tile patterns (the default value; wave function collapse, the method of bwterraingen by zzlk, our own code) or Remix
+  (TER-110). Tile patterns' controls: Tileset, Map size, Learn from, Terrain (Variety 0 to 100, default 0; Rare tiles 0 to
   50, default 0; Fill Rows or Columns (the default value); Doodads Off (the default value) or On) and Seed; the other
   controls, Advanced and the feature buttons do not show. Random settings: Variety 0 to 100, Rare tiles 1 to 20 one
   time in 3 (else 0), Fill Columns one time in 2. Learn from: the game's maps (the default value: the .scm and .scx files under the install's Maps folder,
@@ -470,6 +471,41 @@ Users (STRATEGY.md, "Users"):
 - TER-109: A value that is on or off (Paths, Invert, Resources, Doodads of Maps, the main's, the natural's and the other
   bases' geyser) is a check box; a click on its row changes it. The Image type's rows (Fit, Make as, Read as or Match,
   Water below, High ground above, Invert) show only when there is an image.
+- TER-110: Other maps, Method Remix (MeleeSettings::learnRemix; remixGenerate in terrain_learn.h): a new map from the
+  blocks of ONE map (the first map of Learn from) in a new order, so the result looks like that map. The section label
+  is "Remix of" and shows that map's name; the game's maps are not used. Add map... makes the selected map the first
+  map (maps of another tileset are removed), and the map's tileset is the tileset of the new map (the Tileset row does
+  not show while there is a map; Method Remix takes the first map's tileset). With no map, the preview is blank with the
+  warning "Add a map to remix." and Create gives an error. Variety, Rare tiles, Fill and Doodads do not show. Controls:
+  Block size (16 to 32 tiles by 4, default 24), Isometric terrain (check box, default selected) and Flip (check box,
+  default clear; only with Isometric terrain). Map size works with a source of any size. Terrain only: no start
+  locations, units, resources or doodad sprites. Under the preview: "Remix of <map name>". Random settings: Block size
+  and Flip random, a new seed. The same map, settings, size and seed give the same tiles. A change of a setting stops
+  the remix being made (cancel).
+- TER-111: Remix's placement (image quilting): the blocks go in rows. Each block takes a source position from the
+  positions whose border fits the blocks already placed, at random from the candidates whose cost is at most 1.15 times
+  the best plus 1. The cost adds a penalty for a source area used again (0.5), and one for a raised-ground share far
+  from the source's (balance 2). A block may not only continue its left or upper neighbor (a source position within
+  half a block of the continuation). With more than 6000 source positions, each block scores 2500 of them, at random
+  from the seed. When the blocks are placed, the preview shows their tiles at once; the finished tiles follow.
+- TER-112: Remix with Isometric terrain: the blocks are of the source's ISOM corners. A source whose ISOM is missing or
+  has diamonds with no shape gets its corners from its tiles (IsomGrid::rebuildFromTiles) where that gives fewer such
+  diamonds; corners round the diamonds that still have no shape are not used. The cost is the terrain-tree distance of
+  the corners that differ in the block's window (borders and a 2 x 4 point overlap preview). Flip lets a block be
+  mirrored left-right, top-bottom or both. The terrain engine (IsomGrid::apply) repairs the seams: all corners locked,
+  then the corners round the invalid diamonds freed in wider rings (1 to 48 points) until no diamond is invalid; when
+  some stay invalid, the try is not ok and the page shows the warning of TER-104. The tiles come from the
+  ISOM; then the source's own tiles come back in the rects where the corners round the rect (and 3 rows above it, for
+  the cliffs) are the source's, a doodad's tiles only when all of the doodad comes, and copied tiles that do not fit
+  their neighbors (countTileMisfits) go back to the made ones. The map has its ISOM. A source larger than 256 x 256 (a damaged DIM) is not read; a source whose tileset changed after
+  it was added gives an error ("Add the map again"). Under the
+  preview, when the source's corners came from its tiles: "Isometric terrain rebuilt in N places" (N: the source's
+  diamonds with no shape).
+- TER-113: Remix with Isometric terrain clear: the blocks are of the source's tiles as they are (no Flip). The cost is
+  the tile pairs at the block's seams that the source does not have (pairs of tile groups: a group's 16 tiles are
+  variants of one shape; null tiles not counted). A block has a band of 4 tiles at its left and top that can go over
+  its neighbors' tiles: each row (column) of the band has its seam where the pair fits, else where the fewest pairs do
+  not. The map has the tiles as MTXM and TILE and no ISOM (as TER-104).
 - TER-97: A base that no player owns (its nearest other player's main is less than 1.15 times as far as its own player's
   main) has the neutral color (gray) on the preview; the mains, naturals and the other bases have their player's color.
 - TER-96: Distances are ground distances in tiles (not seconds). The values 0, 50 and 100 stand for the corpus' percentiles (docs/dev/
@@ -567,7 +603,7 @@ Users (STRATEGY.md, "Users"):
 - Generation and new map: `src/terrain_gen.cpp`, `src/new_map.cpp`, `apps/editor/core/views_new_page.inc`.
 - Melee generator: `src/map_gen.cpp`, `include/stardraft/map_gen.h`, `apps/editor/core/views_gen_page.inc`,
   `apps/editor/sdl_new_page.inc`, `tools/tests/melee_gen_test.cpp`.
-- Learned terrain (Make from Other maps): `src/terrain_learn.cpp`, `include/stardraft/terrain_learn.h`,
+- Learned terrain (Make from Other maps: Tile patterns and Remix): `src/terrain_learn.cpp`, `include/stardraft/terrain_learn.h`,
   `tools/tests/learned_gen_test.cpp`.
 - Mirror: `src/terrain_mirror.cpp`, `apps/editor/core/mirrored_copy.inc`, `docs/help/terrain-mirror.md`.
 - Custom terrain: `src/terrain_stamp.cpp`, `apps/editor/core/stamps.inc`, `views_stamps.inc`.

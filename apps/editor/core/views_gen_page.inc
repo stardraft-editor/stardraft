@@ -56,7 +56,7 @@ const Step kWaterPlace[] = {{L"Lakes", 0, L"Lakes away from the bases"}, {L"Coas
 // Other maps (3).
 const Step kWays[] = {{L"Noise", 0, L"Terrain from noise, with a layout and features: bases, high ground, lakes and areas"},
                       {L"Image", 5, L"An image: its light and dark parts, or its colors, are the water, the ground and the high ground"},
-                      {L"Other maps", 3, L"Wave function collapse: each tile is next to tiles that it is next to on other maps"}};
+                      {L"Other maps", 3, L"The tile patterns of other maps, or the blocks of one map in a new order"}};
 // Noise's layouts: where the bases or areas are.
 const Step kLayouts[] = {{L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"},
                          {L"Scenario", 1, L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them"},
@@ -77,7 +77,10 @@ const Step kImageMatch[] = {{L"Colors", 0, L"The tiles nearest to the image's co
                             {L"Light and saturation", 1, L"The tiles as light and as gray or colorful as the image, in any hue"}};
 const Step kImageFit[] = {{L"Stretch", 0, L"All of the image, stretched to the map"}, {L"Crop", 1, L"The middle square of the image"}};
 const Step kWorlds[] = {{L"Fields", 0, L"Land areas with water between them"}, {L"Islands", 1, L"Each area an island in the sea, joined by causeways"}};
-const Step kFillWays[] = {{L"Columns", 1, L"Fill the map column by column (usually better terrain, and faster)"},
+// Other maps' methods (TER-110): the value is MeleeSettings::learnRemix.
+const Step kMethods[] = {{L"Tile patterns", 0, L"Wave function collapse: each tile is next to tiles that it is next to on the maps"},
+                         {L"Remix", 1, L"Blocks of one map in a new order: the result looks like that map"}};
+const Step kFillWays[] ={{L"Columns", 1, L"Fill the map column by column (usually better terrain, and faster)"},
                           {L"Rows", 0, L"Fill the map row by row: the long shapes turn"}};
 
 // The players' colors (the preview's starts and widgets).
@@ -188,6 +191,10 @@ public:
                    std::to_string(int(s.imageInvert)) + " crop " + std::to_string(int(s.imageCrop)) + " tiles " + std::to_string(int(s.imageTiles)) +
                    " light " + std::to_string(int(s.imageMatchLight)) + " doodads " + std::to_string(s.doodads) + " size " +
                    std::to_string(s.size) + " seed " + meleeSeedCode(seed, pins);
+        if (s.kind == 3 && s.learnRemix)
+            return "remix of " + (s.learnFrom.empty() ? std::string("none") : narrow(s.learnFrom.front().filename().wstring())) + " era " +
+                   std::to_string(s.era) + " block " + std::to_string(s.remixBlock) + " flip " + std::to_string(int(s.remixFlip)) + " isom " +
+                   std::to_string(int(s.remixIsom)) + " size " + std::to_string(s.size) + " seed " + meleeSeedCode(seed, pins);
         if (s.kind == 3)
             return "learned from " + std::to_string(s.learnFrom.size()) + " era " + std::to_string(s.era) + " variety " + std::to_string(s.learnVariety) +
                    " rare " + std::to_string(s.learnRare) + " columns " + std::to_string(int(s.learnColumns)) + " doodads " +
@@ -210,6 +217,7 @@ public:
         int neutral = 0;  // (the bases in the neutral color)
         for (const MeleeNode& n : shownLayout().nodes) neutral += genpage::neutralBase(shownLayout(), n);
         if (settings.kind == 3) buf2 = "; learned maps " + std::to_string(result.learnedMaps) + " repairs " + std::to_string(result.repairs);
+        if (settings.kind == 3 && settings.learnRemix) buf2 += " rebuilt " + std::to_string(result.remixRebuilt) + " problem " + result.problem;
         return choicesText() + buf + buf2 + "; neutral " + std::to_string(neutral) + (snapMessage.empty() ? "" : "; snapped: " + narrow(snapMessage));
     }
     bool busy() const { return running_; }
@@ -287,7 +295,8 @@ public:
         MeleeSettings& s = settings;
         if (s.kind == 1) s.starts = next(1, 4), s.bases = next(std::max(4, s.starts + 2), 12), s.chokeWidth = next(3, 6);
         if (s.kind == 2) s.starts = next(1, 6), s.areas = next(6, 16), s.towns = next(1, 4), s.corridor = next(3, 7), s.world = next(0, 3) == 0 ? 1 : 0;
-        if (s.kind == 3) s.learnVariety = next(0, 100), s.learnRare = next(0, 2) == 0 ? next(1, 20) : 0, s.learnColumns = next(0, 1) == 1;
+        if (s.kind == 3 && s.learnRemix) s.remixBlock = 16 + 4 * next(0, 4), s.remixFlip = next(0, 1) == 1;
+        else if (s.kind == 3) s.learnVariety = next(0, 100), s.learnRare = next(0, 2) == 0 ? next(1, 20) : 0, s.learnColumns = next(0, 1) == 1;
         if (s.kind == 4)
             s.shapeSymmetry = next(0, 4), s.shapeBases = next(0, 1) ? next(2, 8) : 0, s.shapePaths = next(0, 3) > 0, s.shapeBasesHigh = next(0, 2) == 0,
             s.shapeHalf = next(0, 3) == 0;
@@ -452,6 +461,8 @@ private:
         for (const std::filesystem::path& f : s.learnFrom) k += "," + narrow(f.wstring());
         k += "," + std::to_string(s.learnVariety) + "," + std::to_string(s.learnRare) + "," + std::to_string(int(s.learnColumns)) + "," +
              std::to_string(int(s.learnDoodads));
+        k += "," + std::to_string(int(s.learnRemix)) + "," + std::to_string(s.remixBlock) + "," + std::to_string(int(s.remixFlip)) + "," +
+             std::to_string(int(s.remixIsom)) + "," + (s.learnFrom.empty() ? std::string() : imageTime(s.learnFrom.front()));
         k += "," + std::to_string(s.shapeSymmetry) + "," + std::to_string(s.shapeBases) + "," + std::to_string(int(s.shapePaths)) + "," +
              std::to_string(int(s.shapeBasesHigh)) + "," + std::to_string(int(s.shapeHalf)) + "," + narrow(s.image.wstring()) + "," +
              imageTime(s.image) + "," +
@@ -482,6 +493,15 @@ private:
         const std::filesystem::path f(picked);
         const int era = sampleMapEra(f);
         if (era < 0) return host_.message(tr(L"Could not read the map: ") + f.filename().wstring());
+        if (settings.learnRemix) {  // (Remix: the map is the first one, the one remixed; it sets the tileset)
+            auto& v = settings.learnFrom;
+            v.erase(std::remove(v.begin(), v.end(), f), v.end());
+            if (!v.empty() && sampleMapEra(v.front()) != era) v.clear();  // (the others: of one tileset with it)
+            v.insert(v.begin(), f);
+            settings.era = uint16_t(era);
+            loadTileset(), changed();
+            return;
+        }
         if (std::find(settings.learnFrom.begin(), settings.learnFrom.end(), f) != settings.learnFrom.end()) return;
         if (settings.learnFrom.empty()) settings.era = uint16_t(era);
         else if (era != int(settings.era & 7))
@@ -528,7 +548,15 @@ private:
                     invalidate();
                 });
             };
-            const bool ok = generateMelee(*previewEd_, j.s, j.seed, j.pins, r, err, true, &cancel_, sketch);
+            // (Remix: the blocks' tiles when they are placed, shown until the repaired tiles come)
+            auto firstTiles = [this, key = j.key](const std::vector<uint16_t>& t, int w, int h) {
+                shellPost([this, key, t, w, h]() mutable {
+                    if (key != wantKey_ || key == resultKey_) return;
+                    tiles = std::move(t), tilesW = w, tilesH = h, ++tilesVersion;
+                    invalidate();
+                });
+            };
+            const bool ok = generateMelee(*previewEd_, j.s, j.seed, j.pins, r, err, true, &cancel_, sketch, firstTiles);
             std::vector<uint16_t> t = ok ? previewEd_->terrain().tiles : std::vector<uint16_t>{};
             const int w = previewEd_->width(), h = previewEd_->height();
             shellPost([this, j, ok, r = std::move(r), t = std::move(t), w, h, err]() mutable { done(j, ok, std::move(r), std::move(t), w, h, err); });
@@ -1063,7 +1091,14 @@ void GenPageView::paint(draw::Canvas& c) {
     // The numbers under the preview (in tiles) and the check's problem.
     {
         std::wstring line;
-        if (settings.kind == 3) {  // (Learned: the maps it learned from)
+        if (settings.kind == 3 && settings.learnRemix) {  // (Remix: the map; the isometric terrain that its tiles gave)
+            if (resultFor && result.learnedMaps > 0 && !settings.learnFrom.empty()) {
+                line = std::wstring(tr(L"Remix of")) + L" " + settings.learnFrom.front().stem().wstring();
+                if (settings.remixIsom && result.remixRebuilt > 0)
+                    line += L"  \x00B7  " + std::wstring(tr(L"Isometric terrain rebuilt in")) + L" " + std::to_wstring(result.remixRebuilt) + L" " + tr(L"places");
+            }
+            if (running_) line += std::wstring(line.empty() ? L"" : L"  \x00B7  ") + tr(L"Generating\x2026");
+        } else if (settings.kind == 3) {  // (Learned: the maps it learned from)
             if (resultFor && result.learnedMaps > 0)
                 line = std::wstring(tr(L"Made from")) + L" " + std::to_wstring(result.learnedMaps) + L" " + tr(kTilesetNames[settings.era & 7]) + L" " +
                        tr(result.learnedMaps == 1 ? L"map" : L"maps");
@@ -1088,8 +1123,10 @@ void GenPageView::paint(draw::Canvas& c) {
         c.text({x0, ly, x0 + side, ly + rowH}, line, kText, draw::kMiddle | draw::kEllipsis);
         ly += rowH;
         std::wstring warn;
-        if (settings.kind == 3 && resultFor && result.learnedMaps == 0)
-            warn = tr(settings.learnFrom.empty() ? L"No maps of this tileset in the Maps folder of StarCraft. Select another tileset."
+        if (settings.kind == 3 && settings.learnRemix && resultFor && result.learnedMaps == 0)
+            warn = tr(settings.learnFrom.empty() ? L"Add a map to remix." : L"Could not read the map. Add another map.");
+        else if (settings.kind == 3 && resultFor && result.learnedMaps == 0)
+            warn =tr(settings.learnFrom.empty() ? L"No maps of this tileset in the Maps folder of StarCraft. Select another tileset."
                                                  : L"None of the added maps has this tileset. Select the maps' tileset.");
         else if (settings.kind == 3 && resultFor && !result.ok) warn = tr(L"Some tiles do not fit their neighbors. Select Generate again.");
         else if (settings.kind == 5 && resultFor && result.problem == "no image") warn = tr(L"Select an image.");
@@ -1155,7 +1192,14 @@ void GenPageView::paint(draw::Canvas& c) {
     };
     if (genpage::wayOf(settings.kind) == 0)  // (Noise: the layout)
         cy = stepsRow(c, cx, cy, labelW, cr, L"Layout", genpage::kLayouts, settings.kind, setKind);
-    {  // the tileset
+    if (settings.kind == 3)  // (Other maps: the method; Remix takes the tileset of its map)
+        cy = stepsRow(c, cx, cy, labelW, cr, L"Method", genpage::kMethods, settings.learnRemix ? 1 : 0, [this](int v) {
+            settings.learnRemix = v == 1;
+            if (settings.learnRemix && !settings.learnFrom.empty())
+                if (const int e = sampleMapEra(settings.learnFrom.front()); e >= 0) settings.era = uint16_t(e), loadTileset();
+            changed();
+        });
+    if (!(settings.kind == 3 && settings.learnRemix && !settings.learnFrom.empty())) {  // the tileset (Remix: its map's)
         c.text({cx, cy, cx + labelW, cy + rowH}, L"Tileset", kDim, draw::kMiddle);
         if (tileset_.value() != settings.era) tileset_.setValue(settings.era);
         const draw::Rect tr0{cx + labelW, cy + (rowH - fieldH) / 2, cr, cy + (rowH - fieldH) / 2 + fieldH};
@@ -1163,7 +1207,8 @@ void GenPageView::paint(draw::Canvas& c) {
         if (show) tileset_.setFrame(tr0);
         if (tileset_.visible() != show) tileset_.setVisible(show);
         cy += rowH;
-    }
+    } else if (tileset_.visible())
+        tileset_.setVisible(false);
     MeleeSettings& s = settings;
     placed_.clear();
     {  // the way to make the map, beside the title (Noise, Image, Other maps)
@@ -1206,9 +1251,12 @@ void GenPageView::paint(draw::Canvas& c) {
     cy = numberRow(c, cx, cy, labelW, cr, "size", L"Map size", s.size, 96, 256, 16, nullptr, setter(&MeleeSettings::size), L"tiles",
                    L"The map's side: 128 as most ladder maps");
     if (s.kind == 3) {  // Learned: the maps to learn from (the game's maps of the tileset, or maps that the user adds)
-        cy = sectionRow(c, cx, cr, cy, L"Learn from");
+        const bool remix = s.learnRemix;  // (Remix: one map, the first; not the game's maps)
+        cy = sectionRow(c, cx, cr, cy, remix ? L"Remix of" : L"Learn from");
         std::wstring what;
-        if (s.learnFrom.empty())
+        if (remix)
+            what = s.learnFrom.empty() ? std::wstring() : s.learnFrom.front().stem().wstring();
+        else if (s.learnFrom.empty())
             what = std::wstring(tr(L"The game's maps")) + L" (" + tr(kTilesetNames[s.era & 7]) + L")";
         else
             for (const std::filesystem::path& f : s.learnFrom) what += (what.empty() ? L"" : L", ") + f.stem().wstring();
@@ -1217,15 +1265,28 @@ void GenPageView::paint(draw::Canvas& c) {
         const std::wstring at = tr(L"Add map\x2026");
         const draw::Rect ar = kitpaint::smallButtonRect(c, cx, cy, rowH, at);
         kitpaint::drawButtonFace(c, ar, at, kitpaint::Tone::Normal, hot(ar) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-        hitAdd(ar, [this] { addLearnMap(); }, L"Add a map to learn from. The first map sets the tileset.");
+        hitAdd(ar, [this] { addLearnMap(); },
+               remix ? L"Select the map to remix. Its tileset is the tileset of the new map." : L"Add a map to learn from. The first map sets the tileset.");
         hits_.back().name = L"Add map";
-        if (!s.learnFrom.empty()) {
+        if (remix) {
+            cy += rowH;
+            cy = sectionRow(c, cx, cr, cy, L"Terrain");
+            cy = numberRow(c, cx, cy, labelW, cr, "rblock", L"Block size", s.remixBlock, 16, 32, 4, nullptr, setter(&MeleeSettings::remixBlock), L"tiles",
+                           L"The side of the blocks: larger blocks keep more of the map's shapes, smaller blocks mix them more");
+            cy = checkRow(c, cx, cy, labelW, cr, L"Isometric terrain", s.remixIsom, [this](bool v) { settings.remixIsom = v, changed(); },
+                          L"When selected, the result has correct isometric terrain that the brush can edit. When clear, the blocks keep the map's "
+                          L"own tiles and the result has no isometric terrain.");
+            if (s.remixIsom)
+                cy = checkRow(c, cx, cy, labelW, cr, L"Flip", s.remixFlip, [this](bool v) { settings.remixFlip = v, changed(); },
+                              L"Blocks can be mirrored: more variety, fewer of the map's own tiles");
+        } else if (!s.learnFrom.empty()) {
             const std::wstring gt = tr(L"Use the game's maps");
             const draw::Rect gr = kitpaint::smallButtonRect(c, ar.right + scale(stardraft::kit::kButtonGap), cy, rowH, gt);
             kitpaint::drawButtonFace(c, gr, gt, kitpaint::Tone::Normal, hot(gr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
             hitAdd(gr, [this] { settings.learnFrom.clear(), changed(); }, L"Remove the added maps: learn from the game's maps of the tileset");
             hits_.back().name = L"Use the game's maps";
         }
+        if (!remix) {
         cy += rowH;
         cy = sectionRow(c, cx, cr, cy, L"Terrain");
         cy = numberRow(c, cx, cy, labelW, cr, "lvariety", L"Variety", s.learnVariety, 0, 100, 1, nullptr, setter(&MeleeSettings::learnVariety), L"",
@@ -1235,6 +1296,7 @@ void GenPageView::paint(draw::Canvas& c) {
         cy = stepsRow(c, cx, cy, labelW, cr, L"Fill", genpage::kFillWays, s.learnColumns ? 1 : 0, [this](int v) { settings.learnColumns = v == 1, changed(); });
         cy = checkRow(c, cx, cy, labelW, cr, L"Doodads", s.learnDoodads, [this](bool v) { settings.learnDoodads = v, changed(); },
                       L"On: the doodads' tiles of the maps are used too (no doodad sprites)");
+        }
     }
     if (s.kind == 4) {  // Shapes: the symmetry, the bases, the terrain and the land's shape
         symmetryRows(s.shapeSymmetry, [this](int v) { settings.shapeSymmetry = v, changed(); });

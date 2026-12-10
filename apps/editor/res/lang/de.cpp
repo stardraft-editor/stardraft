@@ -4508,6 +4508,17 @@ constexpr UiText kRows[] = {
     {L"Noise: Melee", L"Rauschen: Melee"},
     {L"Noise: Scenario", L"Rauschen: Szenario"},
     {L"Noise: RPG", L"Rauschen: RPG"},
+    {L"Method", L"Methode"},
+    {L"Tile patterns", L"Kachelmuster"},
+    {L"Remix", L"Remix"},
+    {L"Block size", L"Blockgr\u00F6\u00DFe"},
+    {L"Flip", L"Spiegeln"},
+    {L"Remix of", L"Remix von"},
+    {L"Add a map to remix.", L"F\u00FCgen Sie eine Karte zum Remixen hinzu."},
+    {L"Isometric terrain", L"Isometrisches Gel\u00E4nde"},
+    {L"Isometric terrain rebuilt in", L"Isometrisches Gel\u00E4nde neu erstellt an"},
+    {L"places", L"Stellen"},
+    {L"Could not read the map. Add another map.", L"Die Karte konnte nicht gelesen werden. F\u00FCgen Sie eine andere Karte hinzu."},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

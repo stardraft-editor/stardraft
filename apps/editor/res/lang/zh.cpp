@@ -4508,6 +4508,17 @@ constexpr UiText kRows[] = {
     {L"Noise: Melee", L"\u566A\u58F0\uFF1A\u5BF9\u6218"},
     {L"Noise: Scenario", L"\u566A\u58F0\uFF1A\u5267\u60C5"},
     {L"Noise: RPG", L"\u566A\u58F0\uFF1ARPG"},
+    {L"Method", L"\u65B9\u6CD5"},
+    {L"Tile patterns", L"\u56FE\u5757\u6A21\u5F0F"},
+    {L"Remix", L"\u91CD\u7EC4"},
+    {L"Block size", L"\u5757\u5927\u5C0F"},
+    {L"Flip", L"\u7FFB\u8F6C"},
+    {L"Remix of", L"\u91CD\u7EC4\u81EA"},
+    {L"Add a map to remix.", L"\u8BF7\u6DFB\u52A0\u8981\u91CD\u7EC4\u7684\u5730\u56FE\u3002"},
+    {L"Isometric terrain", L"\u7B49\u8DDD\u5730\u5F62"},
+    {L"Isometric terrain rebuilt in", L"\u7B49\u8DDD\u5730\u5F62\u91CD\u5EFA\uFF1A"},
+    {L"places", L"\u5904"},
+    {L"Could not read the map. Add another map.", L"\u65E0\u6CD5\u8BFB\u53D6\u5730\u56FE\u3002\u8BF7\u6DFB\u52A0\u5176\u4ED6\u5730\u56FE\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

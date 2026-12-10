@@ -1948,6 +1948,49 @@ static bool generateLearned(Editor& ed, const MeleeSettings& s, uint32_t seed, M
     return true;
 }
 
+// Remix (TER-110 to TER-113): the blocks of the first map of Learn from in a new order. The map has the source's
+// tileset; Isometric terrain: its ISOM too, else the tiles only (as Tile patterns: TER-104).
+static bool generateRemix(Editor& ed, const MeleeSettings& s, uint32_t seed, MeleeResult& result, std::string& error, bool preview,
+                          const std::atomic<bool>* cancel, const std::function<void(const std::vector<uint16_t>&, int, int)>& onTiles) {
+    const auto t0 = std::chrono::steady_clock::now();
+    const int size = std::clamp(s.size / 4 * 4, 64, 256);
+    const int era = s.learnFrom.empty() ? -1 : sampleMapEra(s.learnFrom.front());
+    if (era < 0) {  // (the preview: a blank map and the page's warning; Create: an error)
+        result.problem = "no remix map";
+        if (!preview) return error = s.learnFrom.empty() ? "Add a map to remix" : "Could not read the map to remix", false;
+        return ed.newMap(uint16_t(size), uint16_t(size), s.era, 1, error);
+    }
+    if (!ed.newMap(uint16_t(size), uint16_t(size), uint16_t(era), 1, error)) return false;
+    RemixParams p;
+    p.block = std::clamp(s.remixBlock, 16, 32), p.flips = s.remixFlip && s.remixIsom, p.isom = s.remixIsom;
+    RemixResult r;
+    auto sketch = [&](const std::vector<uint16_t>& t) {
+        if (onTiles) onTiles(t, size, size);
+    };
+    if (!remixGenerate(s.learnFrom.front(), ed.tileset(), size, size, seed ? seed : 1, r, error, cancel, p, sketch)) {
+        if (error == "cancelled") error = kMeleeCancelled;
+        return false;
+    }
+    if (int(r.era) != era) return error = "The map's tileset changed. Add the map again", false;  // (the file changed after its tileset was read)
+    if (r.isom.empty()) {
+        if (!ed.newMapFromTiles(uint16_t(size), uint16_t(size), uint16_t(era), r.tiles, error)) return false;
+    } else {
+        Chk chk = ed.chk();
+        Bytes t;
+        t.reserve(r.tiles.size() * 2);
+        for (uint16_t v : r.tiles) t.push_back(uint8_t(v)), t.push_back(uint8_t(v >> 8));
+        chk.set("TILE", t);
+        chk.set("MTXM", std::move(t));
+        chk.set("ISOM", r.isom);
+        if (!ed.openChk(chk, error)) return false;
+    }
+    ed.finishGenerated({});
+    result.learnedMaps = 1, result.ok = r.invalid == 0;  // (not ok: the page's warning, TER-104)
+    result.remixRebuilt = r.sourceRebuilt;
+    result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    return true;
+}
+
 // The patch terrains' outlines of the terrain types: Detail 0, 50 and 100 are 60, 180 and 400; Roughness 0 to 100 is 0
 // to 1 (as the Melee map's).
 static void patchShape(const MeleeSettings& s, TerrainGenParams& p) {
@@ -2246,7 +2289,9 @@ static bool generateImage(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
 }
 
 bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error, bool preview,
-                   const std::atomic<bool>* cancel, const std::function<void(const MeleeField&)>& onField) {
+                   const std::atomic<bool>* cancel, const std::function<void(const MeleeField&)>& onField,
+                   const std::function<void(const std::vector<uint16_t>&, int, int)>& onTiles) {
+    if (s0.kind == 3 && s0.learnRemix) return result = {}, generateRemix(ed, s0, seed, result, error, preview, cancel, onTiles);
     if (s0.kind == 3) return result = {}, generateLearned(ed, s0, seed, result, error, preview, cancel);
     if (s0.kind == 4) return result = {}, generateShapes(ed, s0, seed, result, error, preview);
     if (s0.kind == 5) return result = {}, generateImage(ed, s0, seed, result, error, preview);

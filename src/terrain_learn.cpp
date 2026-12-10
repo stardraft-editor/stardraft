@@ -5,16 +5,23 @@
 #include "stardraft/terrain_learn.h"
 
 #include <algorithm>
+#include <array>
 #include <bit>
+#include <chrono>
+#include <climits>
+#include <cstdlib>
 #include <cmath>
 #include <cwctype>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
 
 #include "stardraft/chk.h"
+#include "stardraft/isom.h"
 #include "stardraft/map_file.h"
 #include "stardraft/terrain.h"
+#include "stardraft/tileset.h"
 
 namespace stardraft {
 
@@ -380,6 +387,597 @@ bool wfcGenerate(const TileRules& R, int width, int height, uint32_t seed, WfcRe
         out.tiles = std::move(t);
     }
     return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Remix (TER-110 to TER-113).
+
+namespace {
+
+using RemixClock = std::chrono::steady_clock;
+double remixMs(RemixClock::time_point t) { return std::chrono::duration<double, std::milli>(RemixClock::now() - t).count(); }
+
+// The ISOM corner field: grid points x in [0, cols], y in [0, rows]; a corner where x + y is odd (0: not known).
+struct Pts {
+    int cols = 0, rows = 0;
+    std::vector<uint16_t> v;
+    void init(int c, int r) { cols = c, rows = r, v.assign(size_t(c + 1) * size_t(r + 1), 0); }
+    bool in(int x, int y) const { return x >= 0 && y >= 0 && x <= cols && y <= rows; }
+    uint16_t get(int x, int y) const { return in(x, y) ? v[size_t(y) * size_t(cols + 1) + size_t(x)] : 0; }
+    uint16_t& at(int x, int y) { return v[size_t(y) * size_t(cols + 1) + size_t(x)]; }
+};
+
+bool remixDoodadTile(uint16_t t) { return (t >> 4) >= 1024; }
+
+// The tile's level by its walkable minitiles: 0 low, 1 middle, 2 high; 3 not walkable (too few walkable minitiles).
+int remixLevel(const Tileset& ts, uint16_t tile) {
+    const size_t g = tile >> 4;
+    if (g >= ts.groups.size()) return 3;
+    const uint16_t mega = ts.groups[g].megatiles[tile & 15];
+    if (mega >= ts.minitileFlags.size()) return 3;
+    int walk = 0, n[3] = {0, 0, 0};
+    for (uint16_t f : ts.minitileFlags[mega]) {
+        if (!(f & 1)) continue;
+        ++walk;
+        ++n[(f & 4) ? 2 : (f & 2) ? 1 : 0];
+    }
+    if (walk < 8) return 3;
+    return int(std::max_element(n, n + 3) - n);
+}
+
+// The non-border diamonds (x + y even) whose corners are not a shape of the table.
+template <class At>
+int remixInvalid(const IsomTerrainTable& tab, int cols, int rows, const At& at, std::vector<std::pair<int, int>>* where) {
+    int n = 0;
+    for (int y = 1; y < rows; ++y)
+        for (int x = 1; x < cols; ++x) {
+            if ((x + y) & 1) continue;
+            if (!tab.shapeFor({at(x - 1, y), at(x, y - 1), at(x + 1, y), at(x, y + 1)})) {
+                ++n;
+                if (where) where->push_back({x, y});
+            }
+        }
+    return n;
+}
+
+// The source map: its tiles, its doodads (connected doodad tiles), the raised share by summed-area table, and for the
+// isometric way its ISOM corners (from the tiles where its own ISOM is missing or has diamonds with no shape); for the
+// tiles way its tile pairs.
+struct RemixSource {
+    int W = 0, H = 0, era = 0;
+    std::vector<uint16_t> mtxm;
+    std::vector<int> comp;  // per tile: doodad (-1: none)
+    std::vector<std::vector<std::pair<int, int>>> comps;
+    std::vector<double> rsat;  // raised tiles, (W + 1) x (H + 1)
+    // Isometric.
+    Pts p;
+    uint16_t base = 0;
+    int rebuiltDiamonds = 0;  // diamonds of the map's own ISOM with no shape (all of them when it has none)
+    int invalid = 0;          // diamonds with no shape after the rebuild
+    // Tiles.
+    TileRules rules;
+    std::vector<uint32_t> idx;  // per tile: its index in rules (UINT32_MAX: a null tile)
+};
+
+bool remixSkipNull(uint16_t t) { return (t >> 4) == 0; }
+
+bool remixLoad(const fs::path& file, const Tileset& ts, bool isom, RemixSource& s, std::string& error) {
+    Bytes bytes;
+    if (!readMapChk(file, bytes, error)) return false;
+    const Chk chk = Chk::parse(bytes);
+    uint16_t w = 0, h = 0;
+    if (!readDimensions(chk, w, h) || !w || !h) return error = "The map has no size (DIM)", false;
+    if (w > 256 || h > 256) return error = "The map is larger than 256 x 256", false;  // (a damaged DIM: no huge buffers)
+    s.era = readEra(chk) & 7;
+    s.W = w, s.H = h, s.mtxm = readTerrain(chk).tiles;
+    s.mtxm.resize(size_t(s.W) * size_t(s.H), 0);
+    s.rsat.assign(size_t(s.W + 1) * size_t(s.H + 1), 0);
+    const size_t sw = size_t(s.W) + 1;
+    for (int y = 0; y < s.H; ++y)
+        for (int x = 0; x < s.W; ++x) {
+            const int lv = remixLevel(ts, s.mtxm[size_t(y) * s.W + x]);
+            s.rsat[(y + 1) * sw + x + 1] = (lv == 1 || lv == 2) + s.rsat[y * sw + x + 1] + s.rsat[(y + 1) * sw + x] - s.rsat[y * sw + x];
+        }
+    s.comp.assign(s.mtxm.size(), -1);
+    for (int i = 0; i < int(s.mtxm.size()); ++i) {
+        if (!remixDoodadTile(s.mtxm[size_t(i)]) || s.comp[size_t(i)] >= 0) continue;
+        std::vector<std::pair<int, int>> c, st{{i % s.W, i / s.W}};
+        s.comp[size_t(i)] = int(s.comps.size());
+        while (!st.empty()) {
+            const auto [x, y] = st.back();
+            st.pop_back();
+            c.push_back({x, y});
+            for (int d = 0; d < 4; ++d) {
+                const int nx = x + kDx[d], ny = y + kDy[d];
+                if (nx < 0 || ny < 0 || nx >= s.W || ny >= s.H) continue;
+                const size_t j = size_t(ny) * s.W + nx;
+                if (s.comp[j] < 0 && remixDoodadTile(s.mtxm[j])) s.comp[j] = int(s.comps.size()), st.push_back({nx, ny});
+            }
+        }
+        s.comps.push_back(std::move(c));
+    }
+    if (!isom) {  // (the tiles way: the pairs of tile groups (a group's 16 tiles are variants of one shape), null tiles
+                  // left out; the doodads' tiles in)
+        std::vector<uint16_t> groups(s.mtxm.size());
+        for (size_t i = 0; i < s.mtxm.size(); ++i) groups[i] = uint16_t(s.mtxm[i] & 0xFFF0);
+        s.rules.learn(s.W, s.H, groups, remixSkipNull);
+        s.rules.finish();
+        s.idx.assign(s.mtxm.size(), UINT32_MAX);
+        for (size_t i = 0; i < s.mtxm.size(); ++i)
+            if (const auto it = s.rules.index.find(groups[i]); it != s.rules.index.end()) s.idx[i] = it->second;
+        return true;
+    }
+    const IsomTerrainTable* tab = IsomTerrainTable::forEra(uint16_t(s.era));
+    if (!tab) return error = "The map's tileset has no isometric terrain", false;
+    // (the map's own ISOM; when it is missing or has diamonds with no shape, the corners from the tiles where they are
+    // better: the one with fewer diamonds with no shape)
+    std::string err;
+    IsomGrid own;
+    own.setTileset(&ts);
+    int ownInvalid = INT_MAX;
+    if (own.load(chk, err)) ownInvalid = remixInvalid(*tab, own.rectCols(), own.rectRows(), [&](int x, int y) { return own.terrainAt(x, y); }, nullptr);
+    const IsomGrid* g = &own;
+    IsomGrid made;
+    if (ownInvalid > 0) {
+        Chk copy = chk;
+        if (!copy.has("TILE")) {  // (rebuildFromTiles reads TILE, else MTXM)
+            Bytes b;
+            for (uint16_t v : s.mtxm) b.push_back(uint8_t(v)), b.push_back(uint8_t(v >> 8));
+            copy.set("TILE", b);
+        }
+        copy.remove("ISOM");
+        made.setTileset(&ts);
+        if (made.rebuildFromTiles(copy, err)) {
+            const int n = remixInvalid(*tab, made.rectCols(), made.rectRows(), [&](int x, int y) { return made.terrainAt(x, y); }, nullptr);
+            if (n < ownInvalid) g = &made;
+        }
+        if (g == &own && ownInvalid == INT_MAX) return error = "Could not read the map's terrain: " + err, false;
+        s.rebuiltDiamonds = g == &made ? (ownInvalid == INT_MAX ? (made.rectCols() - 1) * (made.rectRows() - 1) / 2 : ownInvalid) : 0;
+    }
+    s.p.init(g->rectCols(), g->rectRows());
+    std::map<uint16_t, int> count;
+    for (int y = 0; y <= s.p.rows; ++y)
+        for (int x = 0; x <= s.p.cols; ++x)
+            if ((x + y) & 1) s.p.at(x, y) = g->terrainAt(x, y), ++count[g->terrainAt(x, y)];
+    s.base = 1;
+    int most = -1;
+    for (const auto& [terrain, n] : count)
+        if (tab->isTerrain(terrain) && n > most) s.base = terrain, most = n;
+    std::vector<std::pair<int, int>> bad;
+    s.invalid = remixInvalid(*tab, s.p.cols, s.p.rows, [&](int x, int y) { return s.p.get(x, y); }, &bad);
+    // (the corners of a diamond that still has no shape are not known: the terrain engine gives them in the new map)
+    for (const auto& [x, y] : bad)
+        for (const auto& [dx, dy] : {std::pair{-1, 0}, std::pair{1, 0}, std::pair{0, -1}, std::pair{0, 1}})
+            if (s.p.in(x + dx, y + dy)) s.p.at(x + dx, y + dy) = 0;
+    return true;
+}
+
+// The last sources read (the preview asks again at each change of a setting): by file, its time, the tileset and the way.
+std::shared_ptr<const RemixSource> remixSource(const fs::path& file, const Tileset& ts, bool isom, std::string& error) {
+    static std::vector<std::pair<std::wstring, std::shared_ptr<const RemixSource>>> cache;
+    std::error_code ec;
+    const auto time = fs::last_write_time(file, ec);
+    const std::wstring key = file.wstring() + L"\n" + std::to_wstring(ec ? 0 : time.time_since_epoch().count()) + L"\n" +
+                             std::to_wstring(ts.groups.size()) + (isom ? L"i" : L"t");
+    {
+        std::lock_guard<std::mutex> lock(gLock);
+        for (const auto& [k, s] : cache)
+            if (k == key) return s;
+    }
+    auto s = std::make_shared<RemixSource>();
+    if (!remixLoad(file, ts, isom, *s, error)) return nullptr;
+    std::lock_guard<std::mutex> lock(gLock);
+    if (cache.size() >= 4) cache.erase(cache.begin());
+    cache.emplace_back(key, s);
+    return s;
+}
+
+struct RemixPick {
+    int sx = 0, sy = 0;  // the block's top left in the source (isometric: a grid point; tiles: a tile)
+    bool fh = false, fv = false;
+};
+
+// The candidates of one block: each source position (and mirror) when there are at most kAll, else kSample of them at
+// random (the same seed: the same ones).
+constexpr int kRemixAll = 6000, kRemixSample = 2500;
+
+// How often each source position was used (a summed-area table, made again after each block).
+struct RemixUse {
+    int c = 0, r = 0;
+    std::vector<float> use, sat;
+    void init(int cols, int rows) { c = cols, r = rows, use.assign(size_t(c + 1) * (r + 1), 0), sat.assign(size_t(c + 2) * (r + 2), 0); }
+    void add(int x0, int y0, int x1, int y1) {  // (inclusive)
+        for (int y = y0; y <= std::min(y1, r); ++y)
+            for (int x = x0; x <= std::min(x1, c); ++x) use[size_t(y) * (c + 1) + x] += 1;
+        for (int y = 0; y <= r; ++y)
+            for (int x = 0; x <= c; ++x)
+                sat[size_t(y + 1) * (c + 2) + x + 1] = use[size_t(y) * (c + 1) + x] + sat[size_t(y) * (c + 2) + x + 1] + sat[size_t(y + 1) * (c + 2) + x] -
+                                                       sat[size_t(y) * (c + 2) + x];
+    }
+    float sum(int x0, int y0, int x1, int y1) const {  // (inclusive)
+        x1 = std::min(x1, c), y1 = std::min(y1, r);
+        return sat[size_t(y1 + 1) * (c + 2) + x1 + 1] - sat[size_t(y0) * (c + 2) + x1 + 1] - sat[size_t(y1 + 1) * (c + 2) + x0] + sat[size_t(y0) * (c + 2) + x0];
+    }
+};
+
+// The source's raised tiles in a tile window (clipped).
+double remixRaised(const RemixSource& S, int x0, int y0, int x1, int y1) {
+    x0 = std::clamp(x0, 0, S.W), x1 = std::clamp(x1, 0, S.W), y0 = std::clamp(y0, 0, S.H), y1 = std::clamp(y1, 0, S.H);
+    const size_t w = size_t(S.W) + 1;
+    return S.rsat[y1 * w + x1] - S.rsat[y0 * w + x1] - S.rsat[y1 * w + x0] + S.rsat[y0 * w + x0];
+}
+
+// A random pick from the candidates within 15% of the best (the block's cost: lower is better).
+struct RemixCand {
+    float cost;
+    RemixPick k;
+};
+RemixPick remixChoose(const std::vector<RemixCand>& cands, float best, Rng& rng) {
+    const float limit = best * 1.15f + 1.0f;
+    size_t n = 0;
+    for (const RemixCand& c : cands) n += c.cost <= limit;
+    size_t at = size_t(rng.below(n));
+    for (const RemixCand& c : cands)
+        if (c.cost <= limit && at-- == 0) return c.k;
+    return cands.empty() ? RemixPick{} : cands.front().k;
+}
+
+// The isometric way: blocks of ISOM corners, the repair, the tiles from the ISOM, the source's tiles back.
+bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t seed, RemixResult& out, std::string& error,
+               const std::atomic<bool>* cancel, const RemixParams& P, const std::function<void(const std::vector<uint16_t>&)>& onSketch) {
+    auto cancelled = [&] { return cancel && cancel->load(); };
+    auto t0 = RemixClock::now();
+    const IsomTerrainTable& tab = *IsomTerrainTable::forEra(uint16_t(S.era));
+    const int B = std::clamp(P.block, 8, 64) / 2 * 2;
+    const int cols = W / 2 + 1, rows = H + 1, sc = S.p.cols, sr = S.p.rows, src = S.W / 2;
+    int bw = B / 2, bh = B;
+    while ((bw > 2 && bw + 1 > sc) || (bh > 4 && bh + 1 > sr)) bw = std::max(2, bw / 2) & ~1, bh = std::max(4, bh / 2) & ~1;  // (a small source; even sizes keep the blocks on the corner grid)
+    if (bw + 1 > sc || bh + 1 > sr) return error = "The map is too small to remix", false;
+    const int nbx = (cols + bw - 1) / bw, nby = (rows + bh - 1) / bh;
+    const int ovx = 2, ovy = 4;  // (the band past the block that the next blocks compare with: its overlap preview)
+    Rng rng{uint64_t(seed ? seed : 1) * 0x9E3779B97F4A7C15ull + uint64_t(B) * 31 + (P.flips ? 1 : 0)};
+    const double target = S.rsat.back() / double(S.W * S.H);
+    auto raisedIn = [&](int sx, int sy) { return remixRaised(S, 2 * sx, sy, 2 * (sx + bw), sy + bh); };
+    RemixUse use;
+    use.init(sc, sr);
+    // (the positions: x + y odd keeps the corners on corners)
+    const int flips = P.flips ? 4 : 1;
+    std::vector<std::array<int, 3>> positions;
+    for (int f = 0; f < flips; ++f)
+        for (int sy = 0; sy + bh <= sr; ++sy)
+            for (int sx = (sy & 1); sx + bw <= sc; sx += 2) positions.push_back({sx, sy, f});
+    const bool sample = positions.size() > size_t(kRemixAll);
+
+    Pts O, Pv;
+    O.init(cols, rows), Pv.init(cols, rows);
+    std::vector<uint8_t> owned(O.v.size(), 0);
+    std::vector<RemixPick> picks(size_t(nbx) * nby);
+    double placedRaised = 0, placedArea = 0;
+    const double blockArea = double(2 * bw * bh);
+    auto srcPt = [&](const RemixPick& k, int u, int v) { return S.p.get(k.sx + (k.fh ? bw - u : u), k.sy + (k.fv ? bh - v : v)); };
+    std::vector<RemixCand> cands;
+    std::vector<std::array<int, 3>> known;
+    for (int j = 0; j < nby; ++j)
+        for (int i = 0; i < nbx; ++i) {
+            if (cancelled()) return error = "cancelled", false;
+            const int ox = i * bw, oy = j * bh;
+            known.clear();  // (u, v, terrain: the placed neighbors' corners and their overlap previews)
+            for (int v = 0; v <= bh; ++v)
+                for (int u = 0; u <= bw; ++u)
+                    if (((ox + u + oy + v) & 1) && Pv.get(ox + u, oy + v)) known.push_back({u, v, Pv.get(ox + u, oy + v)});
+            const RemixPick* L = i ? &picks[size_t(j) * nbx + i - 1] : nullptr;
+            const RemixPick* T = j ? &picks[size_t(j - 1) * nbx + i] : nullptr;
+            const double want = target * (placedArea + blockArea) - placedRaised;
+            const float useW = float(0.5 / double((bw + 1) * (bh + 1)) * double(std::max<size_t>(known.size(), 8)) * 0.25);
+            float best = 1e30f;
+            for (int pass = 0; pass < 2 && (pass == 0 || cands.empty()); ++pass) {
+                cands.clear(), best = 1e30f;
+                const size_t n = sample ? size_t(kRemixSample) : positions.size();
+                for (size_t q = 0; q < n; ++q) {
+                    const auto& ps = positions[sample ? size_t(rng.below(positions.size())) : q];
+                    const RemixPick k{ps[0], ps[1], bool(ps[2] & 1), bool(ps[2] & 2)};
+                    // (no plain continuation of the left or the upper neighbor: that copies the source as it is)
+                    if (pass == 0 && L && L->fh == k.fh && L->fv == k.fv && std::abs(k.sx - (L->sx + (k.fh ? -bw : bw))) <= bw / 2 &&
+                        std::abs(k.sy - L->sy) <= bh / 2)
+                        continue;
+                    if (pass == 0 && T && T->fh == k.fh && T->fv == k.fv && std::abs(k.sx - T->sx) <= bw / 2 &&
+                        std::abs(k.sy - (T->sy + (k.fv ? -bh : bh))) <= bh / 2)
+                        continue;
+                    const float limit = best * 1.15f + 1.0f;
+                    float c = float(P.balance * 10.0 * std::abs(raisedIn(k.sx, k.sy) - want) / blockArea) + useW * use.sum(k.sx, k.sy, k.sx + bw, k.sy + bh);
+                    for (size_t e = 0; e < known.size() && c <= limit; ++e) {
+                        const uint16_t a = srcPt(k, known[e][0], known[e][1]);
+                        if (a != known[e][2]) c += a ? float(tab.distance(a, uint16_t(known[e][2]))) : 1.0f;
+                    }
+                    if (c > limit) continue;
+                    if (c < best) best = c;
+                    cands.push_back({c, k});
+                }
+            }
+            const RemixPick k = remixChoose(cands, best, rng);
+            picks[size_t(j) * nbx + i] = k;
+            placedRaised += raisedIn(k.sx, k.sy), placedArea += blockArea;
+            for (int v = 0; v <= bh + ovy; ++v)
+                for (int u = 0; u <= bw + ovx; ++u) {
+                    const int x = ox + u, y = oy + v;
+                    if (!((x + y) & 1) || !O.in(x, y)) continue;
+                    const int su = k.fh ? bw - u : u, sv = k.fv ? bh - v : v;
+                    if (!S.p.in(k.sx + su, k.sy + sv)) continue;
+                    const uint16_t a = S.p.get(k.sx + su, k.sy + sv);
+                    const size_t id = size_t(y) * (cols + 1) + x;
+                    if (u <= bw && v <= bh) O.v[id] = Pv.v[id] = a, owned[id] = 1;
+                    else if (!owned[id]) Pv.v[id] = a;
+                }
+            use.add(k.sx, k.sy, k.sx + bw, k.sy + bh);
+        }
+    auto blockOf = [&](int rx, int ry) -> const RemixPick& { return picks[size_t(std::min(ry / bh, nby - 1)) * nbx + std::min(rx / bw, nbx - 1)]; };
+    if (onSketch) {  // (a sketch: each block's source tiles, mirrored tile by tile)
+        std::vector<uint16_t> sk(size_t(W) * H, 0);
+        for (int ty = 0; ty < H; ++ty)
+            for (int tx = 0; tx < W; ++tx) {
+                const int rx = tx / 2;
+                const RemixPick& k = blockOf(rx, ty);
+                const int u = rx - std::min(rx / bw, nbx - 1) * bw, v = ty - std::min(ty / bh, nby - 1) * bh;
+                const int sx = 2 * (k.sx + (k.fh ? bw - 1 - u : u)) + ((tx & 1) ^ int(k.fh)), sy = k.sy + (k.fv ? bh - 1 - v : v);
+                if (sx >= 0 && sy >= 0 && sx < S.W && sy < S.H) sk[size_t(ty) * W + tx] = S.mtxm[size_t(sy) * S.W + sx];
+            }
+        onSketch(sk);
+    }
+    out.ms.place = remixMs(t0), t0 = RemixClock::now();
+
+    // The ISOM: every corner set, then the corners round the invalid diamonds freed (wider each round) for the terrain
+    // engine to settle.
+    Chk chk;
+    IsomGrid g;
+    std::srand(uint32_t(rng.next()));  // (the ISOM core picks tile variants with std::rand: the same seed, the same tiles)
+    if (!g.create(chk, uint16_t(W), uint16_t(H), uint16_t(S.era), S.base, ts, error)) return false;
+    std::vector<CornerValue> all;
+    for (int y = 0; y <= rows; ++y)
+        for (int x = 0; x <= cols; ++x)
+            if (((x + y) & 1) && O.get(x, y) && tab.isTerrain(O.get(x, y))) all.push_back({x, y, O.get(x, y)});
+    g.apply(all);
+    auto gridAt = [&](int x, int y) { return g.terrainAt(x, y); };
+    for (int r : {1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48}) {
+        if (cancelled()) return error = "cancelled", false;
+        std::vector<std::pair<int, int>> bad;
+        if (!remixInvalid(tab, g.rectCols(), g.rectRows(), gridAt, &bad)) break;
+        std::vector<uint8_t> freeC(O.v.size(), 0);
+        for (const auto& [x, y] : bad)
+            for (int dy = -2 * r; dy <= 2 * r; ++dy)
+                for (int dx = -r; dx <= r; ++dx)
+                    if (O.in(x + dx, y + dy)) freeC[size_t(y + dy) * (cols + 1) + x + dx] = 1;
+        std::vector<CornerValue> locked;
+        for (int y = 0; y <= rows; ++y)
+            for (int x = 0; x <= cols; ++x)
+                if (((x + y) & 1) && !freeC[size_t(y) * (cols + 1) + x] && tab.isTerrain(g.terrainAt(x, y))) locked.push_back({x, y, g.terrainAt(x, y)});
+        g.apply(locked);
+    }
+    out.invalid = remixInvalid(tab, g.rectCols(), g.rectRows(), gridAt, nullptr);
+    Pts F;
+    F.init(cols, rows);
+    for (int y = 0; y <= rows; ++y)
+        for (int x = 0; x <= cols; ++x)
+            if ((x + y) & 1) F.at(x, y) = g.terrainAt(x, y);
+    out.ms.repair = remixMs(t0), t0 = RemixClock::now();
+    if (cancelled()) return error = "cancelled", false;
+    if (!g.store(chk, error)) return false;
+    out.ms.store = remixMs(t0), t0 = RemixClock::now();
+
+    // The source's tiles back where the corners round a rect (and 3 rows above it, for the cliffs) are the source's, in
+    // the blocks that are not mirrored.
+    const TerrainLayer made = readTerrain(chk, "TILE");
+    const int rc = W / 2;
+    std::vector<int> srcRect(size_t(rc) * H, -1);  // per rect: the source rect (sry * src + srx), -1 none
+    for (int ry = 0; ry < H; ++ry)
+        for (int rx = 0; rx < rc; ++rx) {
+            const RemixPick& k = blockOf(rx, ry);
+            if (k.fh || k.fv) continue;
+            const int ox = std::min(rx / bw, nbx - 1) * bw, oy = std::min(ry / bh, nby - 1) * bh;
+            const int srx = k.sx + rx - ox, sry = k.sy + ry - oy;
+            if (srx < 0 || sry < 0 || srx >= src || sry >= S.H) continue;
+            bool same = true;
+            for (int y = ry - 3; y <= ry + 2 && same; ++y)
+                for (int x = rx - 1; x <= rx + 2 && same; ++x)
+                    if (((x + y) & 1) && F.in(x, y)) same = F.get(x, y) == S.p.get(srx + x - rx, sry + y - ry);
+            if (same) srcRect[size_t(ry) * rc + rx] = sry * src + srx;
+        }
+    std::vector<uint16_t> fin = made.tiles;
+    fin.resize(size_t(W) * H, 0);
+    std::vector<int> srcOf(fin.size(), -1);  // per tile: the source tile copied (-1: made)
+    auto srcTileOf = [&](int tx, int ty) -> int {
+        const int r = srcRect[size_t(ty) * rc + tx / 2];
+        return r < 0 ? -1 : (r / src) * S.W + 2 * (r % src) + (tx & 1);
+    };
+    for (int ty = 0; ty < H; ++ty)
+        for (int tx = 0; tx < 2 * rc; ++tx) {
+            const int s = srcTileOf(tx, ty);
+            if (s < 0) continue;
+            if (S.comp[size_t(s)] >= 0) {  // (a doodad: only when all of it comes)
+                const int sx0 = s % S.W, sy0 = s / S.W;
+                bool whole = true;
+                for (const auto& [mx, my] : S.comps[size_t(S.comp[size_t(s)])]) {
+                    const int x = tx + mx - sx0, y = ty + my - sy0;
+                    whole = whole && x >= 0 && y >= 0 && x < 2 * rc && y < H && srcTileOf(x, y) == my * S.W + mx;
+                }
+                if (!whole) continue;
+            }
+            fin[size_t(ty) * W + tx] = S.mtxm[size_t(s)], srcOf[size_t(ty) * W + tx] = s;
+        }
+    auto putTiles = [&] {
+        Bytes b;
+        b.reserve(fin.size() * 2);
+        for (uint16_t t : fin) b.push_back(uint8_t(t)), b.push_back(uint8_t(t >> 8));
+        chk.set("TILE", b);
+        chk.set("MTXM", std::move(b));
+    };
+    putTiles();
+    for (int it = 0; it < 8; ++it) {  // (copied tiles that do not fit beside made ones: the made ones again)
+        if (cancelled()) return error = "cancelled", false;
+        std::vector<std::pair<int, int>> where;
+        if (!countTileMisfits(chk, ts, &where)) break;
+        int changed = 0;
+        for (const auto& [x, y] : where)
+            for (int yy = y - 1; yy <= y; ++yy)
+                for (int xx = (x & ~1); xx <= (x | 1); ++xx) {
+                    if (yy < 0 || xx >= 2 * rc) continue;
+                    const size_t i = size_t(yy) * W + xx;
+                    if (srcOf[i] >= 0) fin[i] = made.tiles[i], srcOf[i] = -1, ++changed;
+                }
+        if (!changed) break;
+        putTiles();
+    }
+    out.misfits = countTileMisfits(chk, ts, nullptr);
+    out.tiles = std::move(fin);
+    if (const Section* isom = chk.find("ISOM")) out.isom = isom->data;
+    out.ms.copy = remixMs(t0);
+    return true;
+}
+
+// The tiles way: blocks of the source's tiles as they are. A block has a band of 4 tiles more at its left and top that
+// may go over its neighbors' tiles: in each row of the left band (each column of the top band) the seam is where the
+// tiles on both sides are a pair that the source has, else where the fewest pairs are not (image quilting's cut). A
+// block's cost: the pairs at its seams that the source does not have. No ISOM.
+bool remixTiles(const RemixSource& S, int W, int H, uint32_t seed, RemixResult& out, std::string& error, const std::atomic<bool>* cancel,
+                const RemixParams& P, const std::function<void(const std::vector<uint16_t>&)>& onSketch) {
+    auto cancelled = [&] { return cancel && cancel->load(); };
+    auto t0 = RemixClock::now();
+    int B = std::clamp(P.block, 8, 64);
+    while (B > 4 && (B > S.W || B > S.H)) B /= 2;
+    if (B > S.W || B > S.H) return error = "The map is too small to remix", false;
+    const int K = std::min({4, S.W - B, S.H - B});  // (the band)
+    const int nbx = (W + B - 1) / B, nby = (H + B - 1) / B;
+    Rng rng{uint64_t(seed ? seed : 1) * 0x9E3779B97F4A7C15ull + uint64_t(B) * 31 + 7};
+    const TileRules& R = S.rules;
+    const size_t words = R.words;
+    auto pairOk = [&](uint32_t a, int dir, uint32_t b) {
+        return a == UINT32_MAX || b == UINT32_MAX || (R.allowed[dir][size_t(a) * words + b / 64] >> (b % 64) & 1);
+    };
+    const double target = S.rsat.back() / double(S.W * S.H), blockArea = double(B * B);
+    RemixUse use;
+    use.init(S.W, S.H);
+    std::vector<std::array<int, 2>> positions;
+    for (int sy = K; sy + B <= S.H; ++sy)
+        for (int sx = K; sx + B <= S.W; ++sx) positions.push_back({sx, sy});
+    const bool sample = positions.size() > size_t(kRemixAll);
+    std::vector<uint32_t> outIdx(size_t(W) * H, UINT32_MAX);
+    std::vector<uint16_t> fin(size_t(W) * H, 0);
+    std::vector<RemixPick> picks(size_t(nbx) * nby);
+    double placedRaised = 0, placedArea = 0;
+    std::vector<RemixCand> cands;
+    std::vector<int> rowCut, colCut;
+    for (int j = 0; j < nby; ++j)
+        for (int i = 0; i < nbx; ++i) {
+            if (cancelled()) return error = "cancelled", false;
+            const int ox = i * B, oy = j * B, bw = std::min(B, W - ox), bh = std::min(B, H - oy);
+            const RemixPick* L = i ? &picks[size_t(j) * nbx + i - 1] : nullptr;
+            const RemixPick* T = j ? &picks[size_t(j - 1) * nbx + i] : nullptr;
+            const double want = target * (placedArea + blockArea) - placedRaised;
+            const float useW = float(0.5 / double((B + 1) * (B + 1)) * double(std::max(2 * B, 8)) * 0.25);
+            // The seams of a block from (sx, sy): their cost (up to `limit`), and where they are (rows: the first new
+            // column; columns: the first new row).
+            auto seams = [&](int sx, int sy, float limit, std::vector<int>* rc, std::vector<int>* cc) {
+                auto nw = [&](int x, int y) { return S.idx[size_t(sy + y - oy) * S.W + sx + x - ox]; };
+                auto old = [&](int x, int y) { return outIdx[size_t(y) * W + x]; };
+                float c = 0;
+                if (L) {
+                    int prev = ox;
+                    for (int v = 0; v < bh && c <= limit; ++v) {
+                        const int y = oy + v;
+                        float bestC = 1e9f;
+                        int bestX = ox;
+                        for (int xs = ox; xs >= ox - K; --xs) {
+                            float e = pairOk(old(xs - 1, y), 1, nw(xs, y)) ? 0.0f : 1.0f;
+                            if (y > 0)
+                                for (int x = std::min(prev, xs); x < std::max(prev, xs); ++x)
+                                    e +=pairOk(x >= prev && v ? nw(x, y - 1) : old(x, y - 1), 2, x >= xs ? nw(x, y) : old(x, y)) ? 0.0f : 1.0f;
+                            if (e + 0.01f * float(std::abs(xs - prev)) < bestC) bestC = e + 0.01f * float(std::abs(xs - prev)), bestX = xs;
+                        }
+                        c += std::floor(bestC), prev = bestX;
+                        if (rc) rc->push_back(bestX);
+                    }
+                }
+                if (T) {
+                    int prev = oy;
+                    for (int u = 0; u < bw && c <= limit; ++u) {
+                        const int x = ox + u;
+                        float bestC = 1e9f;
+                        int bestY = oy;
+                        for (int ys = oy; ys >= oy - K; --ys) {
+                            float e = pairOk(old(x, ys - 1), 2, nw(x, ys)) ? 0.0f : 1.0f;
+                            if (x > 0)
+                                for (int y = std::min(prev, ys); y < std::max(prev, ys); ++y)
+                                    e += pairOk(y >= prev && u ? nw(x - 1, y) : old(x - 1, y), 1, y >= ys ? nw(x, y) : old(x, y)) ? 0.0f : 1.0f;
+                            if (e + 0.01f * float(std::abs(ys - prev)) < bestC) bestC = e + 0.01f * float(std::abs(ys - prev)), bestY = ys;
+                        }
+                        c += std::floor(bestC), prev = bestY;
+                        if (cc) cc->push_back(bestY);
+                    }
+                }
+                return c;
+            };
+            float best = 1e30f;
+            for (int pass = 0; pass < 2 && (pass == 0 || cands.empty()); ++pass) {
+                cands.clear(), best = 1e30f;
+                const size_t n = sample ? size_t(kRemixSample) : positions.size();
+                for (size_t q = 0; q < n; ++q) {
+                    const auto& ps = positions[sample ? size_t(rng.below(positions.size())) : q];
+                    const int sx = ps[0], sy = ps[1];
+                    if (pass == 0 && L && std::abs(sx - (L->sx + B)) <= B / 2 && std::abs(sy - L->sy) <= B / 2) continue;
+                    if (pass == 0 && T && std::abs(sx - T->sx) <= B / 2 && std::abs(sy - (T->sy + B)) <= B / 2) continue;
+                    const float limit = best * 1.15f + 1.0f;
+                    float c = float(P.balance * 10.0 * std::abs(remixRaised(S, sx, sy, sx + B, sy + B) - want) / blockArea) +
+                              useW * use.sum(sx, sy, sx + B - 1, sy + B - 1);
+                    if (c > limit) continue;
+                    c += seams(sx, sy, limit - c, nullptr, nullptr);
+                    if (c > limit) continue;
+                    if (c < best) best = c;
+                    cands.push_back({c, {sx, sy, false, false}});
+                }
+            }
+            const RemixPick k = remixChoose(cands, best, rng);
+            picks[size_t(j) * nbx + i] = k;
+            placedRaised += remixRaised(S, k.sx, k.sy, k.sx + B, k.sy + B), placedArea += blockArea;
+            rowCut.clear(), colCut.clear();
+            seams(k.sx, k.sy, 1e30f, &rowCut, &colCut);
+            auto put = [&](int x, int y) {
+                const size_t s = size_t(k.sy + y - oy) * S.W + k.sx + x - ox, o = size_t(y) * W + x;
+                fin[o] = S.mtxm[s], outIdx[o] = S.idx[s];
+            };
+            for (int v = 0; v < bh; ++v)
+                for (int u = 0; u < bw; ++u) put(ox + u, oy + v);
+            for (size_t v = 0; v < rowCut.size(); ++v)
+                for (int x = rowCut[v]; x < ox; ++x) put(x, oy + int(v));
+            for (size_t u = 0; u < colCut.size(); ++u)
+                for (int y = colCut[u]; y < oy; ++y) put(ox + int(u), y);
+            use.add(k.sx, k.sy, k.sx + B - 1, k.sy + B - 1);
+        }
+    // (the pairs of the new map that the source does not have)
+    for (int y = 0; y < H; ++y)
+        for (int x = 0; x < W; ++x) {
+            const uint32_t a = outIdx[size_t(y) * W + x];
+            if (x + 1 < W) ++out.pairs, out.brokenPairs += !pairOk(a, 1, outIdx[size_t(y) * W + x + 1]);
+            if (y + 1 < H) ++out.pairs, out.brokenPairs += !pairOk(a, 2, outIdx[size_t(y + 1) * W + x]);
+        }
+    out.tiles = std::move(fin);
+    out.ms.place = remixMs(t0);
+    if (onSketch) onSketch(out.tiles);
+    return true;
+}
+
+}  // namespace
+
+bool remixGenerate(const fs::path& source, const Tileset& ts, int width, int height, uint32_t seed, RemixResult& out, std::string& error,
+                   const std::atomic<bool>* cancel, const RemixParams& params, const std::function<void(const std::vector<uint16_t>&)>& onSketch) {
+    out = {};
+    if (width < 16 || height < 16) return error = "The map is too small", false;
+    const auto t0 = RemixClock::now();
+    const std::shared_ptr<const RemixSource> S = remixSource(source, ts, params.isom, error);
+    if (!S) return false;
+    out.era = uint16_t(S->era), out.sourceInvalid = S->invalid, out.sourceRebuilt = S->rebuiltDiamonds;
+    out.ms.read = remixMs(t0);
+    if (cancel && cancel->load()) return error = "cancelled", false;
+    return params.isom ? remixIsom(*S, ts, width & ~1, height, seed, out, error, cancel, params, onSketch)
+                       : remixTiles(*S, width, height, seed, out, error, cancel, params, onSketch);
 }
 
 }  // namespace stardraft

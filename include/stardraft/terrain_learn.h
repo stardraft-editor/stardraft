@@ -12,6 +12,7 @@
 #include <atomic>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -83,5 +84,42 @@ struct WfcParams {
 // (false).
 bool wfcGenerate(const TileRules& rules, int width, int height, uint32_t seed, WfcResult& out, const std::atomic<bool>* cancel = nullptr,
                  const WfcParams& params = {});
+
+// Remix (docs/spec/terrain.md TER-110 to TER-113): a new map from the blocks of ONE map, in a new order (image quilting:
+// each block of the new map is a block of the source that fits the blocks already placed, a random pick from those
+// within 15% of the best), with penalties for a source area used again, for a high ground share far from the source's,
+// and for a block that only continues its neighbor. Two ways:
+// - Isometric terrain: the blocks are of the source's ISOM corners (from its tiles where its own ISOM is missing or has
+//   diamonds with no shape: IsomGrid::rebuildFromTiles); the terrain engine repairs the seams (IsomGrid::apply), the
+//   tiles are made from the ISOM, and the source's own tiles come back where the corners round a rect are the
+//   source's (a doodad only when all of it comes). The map has an ISOM with no invalid diamonds.
+// - Tiles: the blocks are of the source's tiles as they are; a block's cost is the pairs at its left and upper borders
+//   that the source does not have (TileRules). No ISOM (as Tile patterns: TER-104).
+struct RemixParams {
+    int block = 24;        // block side in tiles (16 to 32)
+    bool flips = false;    // Isometric terrain: blocks may be mirrored (left-right, top-bottom)
+    bool isom = true;      // Isometric terrain, else Tiles
+    double balance = 2;    // how much the high ground share is kept near the source's
+};
+struct RemixResult {
+    uint16_t era = 0;                  // the source's tileset (the new map has it)
+    std::vector<uint16_t> tiles;       // width * height (TILE and MTXM)
+    std::vector<uint8_t> isom;         // the new map's ISOM section (Tiles: none)
+    int sourceRebuilt = 0;             // Isometric: the source's diamonds with no shape that the rebuild from its tiles made
+    int sourceInvalid = 0;             // Isometric: the source's diamonds still with no shape (the repair settles them)
+    int invalid = 0;                   // Isometric: the new map's invalid diamonds (0 when the repair finished)
+    int misfits = 0;                   // Isometric: countTileMisfits of the new map's tiles
+    int pairs = 0, brokenPairs = 0;  // Tiles: the tile pairs of the new map, and those that the source does not have
+    struct {
+        double read = 0, place = 0, repair = 0, store = 0, copy = 0;
+    } ms;                              // the time of each step
+};
+// Makes a width x height map from the map file `source`; `tileset` is the source's tileset (RemixResult::era; the
+// caller loads it: sampleMapEra). The same source, settings, size and seed give the same tiles. `cancel`: stops soon
+// (false, error "cancelled"). `onSketch`: called with a first look at the tiles (width * height) when the blocks are
+// placed, before the repair.
+bool remixGenerate(const std::filesystem::path& source, const struct Tileset& tileset, int width, int height, uint32_t seed, RemixResult& out,
+                   std::string& error, const std::atomic<bool>* cancel = nullptr, const RemixParams& params = {},
+                   const std::function<void(const std::vector<uint16_t>&)>& onSketch = {});
 
 }  // namespace stardraft
