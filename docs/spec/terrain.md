@@ -567,6 +567,8 @@ Users (STRATEGY.md, "Users"):
 - Generation and new map: `src/terrain_gen.cpp`, `src/new_map.cpp`, `apps/editor/core/views_new_page.inc`.
 - Melee generator: `src/map_gen.cpp`, `include/stardraft/map_gen.h`, `apps/editor/core/views_gen_page.inc`,
   `apps/editor/sdl_new_page.inc`, `tools/tests/melee_gen_test.cpp`.
+- Learned terrain (Make from Other maps): `src/terrain_learn.cpp`, `include/stardraft/terrain_learn.h`,
+  `tools/tests/learned_gen_test.cpp`.
 - Mirror: `src/terrain_mirror.cpp`, `apps/editor/core/mirrored_copy.inc`, `docs/help/terrain-mirror.md`.
 - Custom terrain: `src/terrain_stamp.cpp`, `apps/editor/core/stamps.inc`, `views_stamps.inc`.
 - Symmetry copies: `src/symmetry_copies.cpp`, `apps/editor/core/views_symmetry_copies.inc`,

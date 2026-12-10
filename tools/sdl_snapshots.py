@@ -5365,7 +5365,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
 
 
 HELP_PAGES = ["index", "getting-started", "symmetry-copies", "values-and-units", "terrain-mirror", "learned-terrain", "area-measurement",
-              "keyboard-shortcuts", "trigger-checks", "units-dat", "weapons-dat", "flingy-dat",
+              "keyboard-shortcuts", "trigger-checks", "dynamic-triggers", "units-dat", "weapons-dat", "flingy-dat",
               "sprites-dat", "images-dat", "upgrades-dat", "techdata-dat", "orders-dat", "sfxdata-dat", "portdata-dat", "credits"]  # (docs/help/index.md's order)
 
 

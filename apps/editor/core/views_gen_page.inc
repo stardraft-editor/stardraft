@@ -465,7 +465,7 @@ private:
         std::error_code ec;
         if (f.empty()) return {};
         const auto t = std::filesystem::last_write_time(f, ec);
-        return ec ? std::string() : std::to_string(t.time_since_epoch().count());
+        return ec ? std::string() : std::to_string(static_cast<long long>(t.time_since_epoch().count()));
     }
     // The Image type's Choose image: an image file (PNG, BMP, GIF or JPEG).
     void chooseImage() {
