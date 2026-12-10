@@ -4519,6 +4519,7 @@ constexpr UiText kRows[] = {
     {L"Isometric terrain rebuilt in", L"\u7B49\u8DDD\u5730\u5F62\u91CD\u5EFA\uFF1A"},
     {L"places", L"\u5904"},
     {L"Could not read the map. Add another map.", L"\u65E0\u6CD5\u8BFB\u53D6\u5730\u56FE\u3002\u8BF7\u6DFB\u52A0\u5176\u4ED6\u5730\u56FE\u3002"},
+    {L"Enforce valid isometric terrain", L"\u5F3A\u5236\u6709\u6548\u7684\u7B49\u8DDD\u5730\u5F62"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

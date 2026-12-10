@@ -4519,6 +4519,7 @@ constexpr UiText kRows[] = {
     {L"Isometric terrain rebuilt in", L"Isometrisches Gel\u00E4nde neu erstellt an"},
     {L"places", L"Stellen"},
     {L"Could not read the map. Add another map.", L"Die Karte konnte nicht gelesen werden. F\u00FCgen Sie eine andere Karte hinzu."},
+    {L"Enforce valid isometric terrain", L"G\u00FCltiges isometrisches Gel\u00E4nde erzwingen"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

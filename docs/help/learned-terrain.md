@@ -109,7 +109,7 @@ places.
 - **Map size**: the side of the new map, in tiles. The map that you remix can have any size.
 - **Block size**: the side of the blocks, 16 to 32 tiles. Larger blocks keep more of the map's shapes. Smaller blocks
   mix them more.
-- **Isometric terrain**: when selected, the terrain engine repairs the edges between the blocks, so the new map has
+- **Enforce valid isometric terrain**: when selected, the terrain engine repairs the edges between the blocks, so the new map has
   correct isometric terrain that the brush can edit. The map's own tiles come back where the terrain round them is the
   same as on the map. When clear, the blocks keep the map's own tiles, and the new map has no isometric terrain. Use
   it for a map with tiles that the isometric terrain does not give (a map made tile by tile).
@@ -125,7 +125,7 @@ Limits of Remix:
 
 - It makes terrain only: no start locations, units, resources or doodad sprites.
 - A block can cut a landmark (a base, a ramp, a bridge or a doodad) into parts.
-- With Isometric terrain clear, the edges between the blocks can show where the tiles do not fit.
+- With Enforce valid isometric terrain clear, the edges between the blocks can show where the tiles do not fit.
 
 ## Sources and credits
 
@@ -135,3 +135,6 @@ Noise: the noise and the cuts into terrain shares come from the map generator of
 Other maps: the method comes from bwterraingen by zzlk (<https://github.com/zzlk/bwterraingen>), which uses wave function collapse
 (<https://github.com/mxgmn/WaveFunctionCollapse>) on StarCraft maps. StarDraft does not use bwterraingen's code (its
 license is AGPL-3.0): StarDraft has its own implementation of the same method.
+
+Remix: the idea comes from ayylmao, and the method from bwterraingen by zzlk (<https://github.com/zzlk/bwterraingen>):
+wave function collapse with the parts of the map that you select.

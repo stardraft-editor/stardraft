@@ -477,7 +477,8 @@ Users (STRATEGY.md, "Users"):
   map (maps of another tileset are removed), and the map's tileset is the tileset of the new map (the Tileset row does
   not show while there is a map; Method Remix takes the first map's tileset). With no map, the preview is blank with the
   warning "Add a map to remix." and Create gives an error. Variety, Rare tiles, Fill and Doodads do not show. Controls:
-  Block size (16 to 32 tiles by 4, default 24), Isometric terrain (check box, default selected) and Flip (check box,
+  Block size (16 to 32 tiles by 4, default 24), Enforce valid isometric terrain (check box, default selected; a label
+  wider than the label column goes at the right of its box) and Flip (check box,
   default clear; only with Isometric terrain). Map size works with a source of any size. Terrain only: no start
   locations, units, resources or doodad sprites. Under the preview: "Remix of <map name>". Random settings: Block size
   and Flip random, a new seed. The same map, settings, size and seed give the same tiles. A change of a setting stops
@@ -488,7 +489,7 @@ Users (STRATEGY.md, "Users"):
   from the source's (balance 2). A block may not only continue its left or upper neighbor (a source position within
   half a block of the continuation). With more than 6000 source positions, each block scores 2500 of them, at random
   from the seed. When the blocks are placed, the preview shows their tiles at once; the finished tiles follow.
-- TER-112: Remix with Isometric terrain: the blocks are of the source's ISOM corners. A source whose ISOM is missing or
+- TER-112: Remix with Enforce valid isometric terrain: the blocks are of the source's ISOM corners. A source whose ISOM is missing or
   has diamonds with no shape gets its corners from its tiles (IsomGrid::rebuildFromTiles) where that gives fewer such
   diamonds; corners round the diamonds that still have no shape are not used. The cost is the terrain-tree distance of
   the corners that differ in the block's window (borders and a 2 x 4 point overlap preview). Flip lets a block be
@@ -501,7 +502,7 @@ Users (STRATEGY.md, "Users"):
   it was added gives an error ("Add the map again"). Under the
   preview, when the source's corners came from its tiles: "Isometric terrain rebuilt in N places" (N: the source's
   diamonds with no shape).
-- TER-113: Remix with Isometric terrain clear: the blocks are of the source's tiles as they are (no Flip). The cost is
+- TER-113: Remix with Enforce valid isometric terrain clear: the blocks are of the source's tiles as they are (no Flip). The cost is
   the tile pairs at the block's seams that the source does not have (pairs of tile groups: a group's 16 tiles are
   variants of one shape; null tiles not counted). A block has a band of 4 tiles at its left and top that can go over
   its neighbors' tiles: each row (column) of the band has its seam where the pair fits, else where the fewest pairs do

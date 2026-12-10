@@ -4547,6 +4547,7 @@ constexpr UiText kRows[] = {
     {L"Isometric terrain rebuilt in", L"\uC544\uC774\uC18C\uBA54\uD2B8\uB9AD \uC9C0\uD615\uC744 \uB2E4\uC2DC \uB9CC\uB4E0 \uACF3:"},
     {L"places", L"\uACF3"},
     {L"Could not read the map. Add another map.", L"\uB9F5\uC744 \uC77D\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4. \uB2E4\uB978 \uB9F5\uC744 \uCD94\uAC00\uD558\uC2ED\uC2DC\uC624."},
+    {L"Enforce valid isometric terrain", L"\uC720\uD6A8\uD55C \uC544\uC774\uC18C\uBA54\uD2B8\uB9AD \uC9C0\uD615 \uAC15\uC81C"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

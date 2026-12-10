@@ -726,6 +726,16 @@ int GenPageView::checkRow(draw::Canvas& c, int x, int y, int labelW, int right, 
                           const wchar_t* tip) {
     const int rowH = scale(stardraft::kit::kFormRowH), s = scale(16);
     const draw::Rect r{x, y, std::min(right, x + labelW + s + scale(8)), y + rowH};
+    const std::wstring text = tr(label);
+    if (c.measure(text) > labelW - scale(8)) {  // (a long label: the box at the left, the label at its right)
+        const draw::Rect wide{x, y, std::min(right, x + s + scale(8) + c.measure(text)), y + rowH};
+        const bool over = hot(wide);
+        kitpaint::drawCheckMark(c, {x, y + (rowH - s) / 2, x + s, y + (rowH - s) / 2 + s}, on, over, true);
+        c.text({x + s + scale(8), y, right, y + rowH}, text, over ? kText : kDim, draw::kMiddle | draw::kEllipsis);
+        hitAdd(wide, [set, on] { set(!on); }, tip);
+        hits_.back().name = label;
+        return y + rowH;
+    }
     const bool over = hot(r);
     c.text({x, y, x + labelW - scale(8), y + rowH}, label, over ? kText : kDim, draw::kMiddle | draw::kEllipsis);
     kitpaint::drawCheckMark(c, {x + labelW, y + (rowH - s) / 2, x + labelW + s, y + (rowH - s) / 2 + s}, on, over, true);
@@ -1273,7 +1283,7 @@ void GenPageView::paint(draw::Canvas& c) {
             cy = sectionRow(c, cx, cr, cy, L"Terrain");
             cy = numberRow(c, cx, cy, labelW, cr, "rblock", L"Block size", s.remixBlock, 16, 32, 4, nullptr, setter(&MeleeSettings::remixBlock), L"tiles",
                            L"The side of the blocks: larger blocks keep more of the map's shapes, smaller blocks mix them more");
-            cy = checkRow(c, cx, cy, labelW, cr, L"Isometric terrain", s.remixIsom, [this](bool v) { settings.remixIsom = v, changed(); },
+            cy = checkRow(c, cx, cy, labelW, cr, L"Enforce valid isometric terrain", s.remixIsom, [this](bool v) { settings.remixIsom = v, changed(); },
                           L"When selected, the result has correct isometric terrain that the brush can edit. When clear, the blocks keep the map's "
                           L"own tiles and the result has no isometric terrain.");
             if (s.remixIsom)
