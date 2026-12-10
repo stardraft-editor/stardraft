@@ -170,6 +170,11 @@ SHL-140: A change of size of a palette, the Custom terrain list or the Tiles lis
 place in the view when it was in view (its row moves when the number of columns changes). Each panel keeps its own
 pick (feedback #355).
 
+SHL-141: In a floating Terrain panel, Ctrl+wheel over the Tiles list zooms its tiles from 100% (16 tiles fill the
+width) to 400%; the tile under the mouse pointer stays under it. Tiles wider than the list scroll to the side with
+Shift+wheel or a sideways scroll. A docked panel shows no zoom: there Ctrl+wheel changes the side bar's width
+(feedback #294).
+
 ### Document tabs
 
 SHL-42: Each open map or project is a tab with its own editor, undo history, camera, selection and palette state. The

@@ -200,8 +200,8 @@ public:
         const TilesScope scope = here();
         tilesFresh();
         if (!appState().ed || y < 0 || y >= tilesViewH() || gTiles->values.empty()) return -1;
-        const int cy = y + gTiles->scroll, col = tilesIndexAt(x), row = tilesIndexAt(cy);
-        if (col < 0 || row < 0 || col >= kTilesPerRow || x >= tilesEdge(col + 1) - 1 || cy >= tilesEdge(row + 1) - 1) return -1;
+        const int cx = x + gTiles->hscroll, cy = y + gTiles->scroll, col = tilesIndexAt(cx), row = tilesIndexAt(cy);
+        if (x < 0 || col < 0 || row < 0 || col >= kTilesPerRow || cx >= tilesEdge(col + 1) - 1 || cy >= tilesEdge(row + 1) - 1) return -1;
         const size_t k = size_t(row) * size_t(kTilesPerRow) + size_t(col);
         if (k >= gTiles->values.size() || gTiles->values[k] == kTilesNone) return -1;
         // (a null tile shown black in a terrain's or a doodad's rows: no pick, a box starts there)
@@ -429,7 +429,9 @@ void tilesRebuild() {
     gTiles->hover = -1;
     if (!app.ed || !app.ed->isOpen()) return;
     const int w = gTilesGrid->width();
-    gTiles->listW = std::max(w, kTilesPerRow * tilesMinCell() + kTilesPerRow - 1);
+    const int zoom = gTilesGrid->state && !isDockedPanel(gTilesGrid->state) ? gTiles->zoom : 100;  // (a docked panel: no zoom)
+    gTiles->listW = std::max(int(int64_t(w) * zoom / 100), kTilesPerRow * tilesMinCell() + kTilesPerRow - 1);
+    gTiles->hscroll = std::clamp(gTiles->hscroll, 0, std::max(0, tilesEdge(kTilesPerRow) - 1 - w));
     // A row is a tile group (the tiles that the filter hides are empty slots), but the favorites follow one another.
     const bool byGroup = !(gTiles->filter > 0 && gTiles->filter < int(gTiles->filters.size()) && gTiles->filters[size_t(gTiles->filter)].kind == 5);
     const bool hideNull = gTiles->filter > 0 && gTiles->filter < int(gTiles->filters.size()) && gTiles->filters[size_t(gTiles->filter)].kind == 4;
@@ -469,6 +471,12 @@ void tilesRebuild() {
 
 int tilesViewH() { return std::max(0, gTilesGrid->height() - tilesFooterH()); }
 
+// The grid scrolls to the side (tiles wider than the view: a zoom, or a narrow panel).
+void tilesHScrollTo(int pos) {
+    gTiles->hscroll = std::clamp(pos, 0, std::max(0, tilesEdge(kTilesPerRow) - 1 - gTilesGrid->width()));
+    gTilesGrid->invalidate();
+}
+
 void tilesScrollTo(int pos) {
     gTiles->scroll = std::clamp(pos, 0, std::max(0, gTiles->contentH - tilesViewH()));
     gTilesGrid->invalidate();  // (the window's bar follows: its host asks windowScrollBar after the paint)
@@ -487,8 +495,8 @@ bool tilesSlotCenter(int k, int& x, int& y) {
     if (k < 0 || k >= int(gTiles->values.size()) || !gTilesGrid->shown()) return false;
     const draw::Rect r = tilesSlotRect(k);
     const draw::Point o = gTilesGrid->origin();
-    x = o.x + (r.left + r.right) / 2, y = o.y + (r.top + r.bottom) / 2 - gTiles->scroll;
-    return y - o.y >= 0 && y - o.y < tilesViewH() && x - o.x < gTilesGrid->width();
+    x = o.x + (r.left + r.right) / 2 - gTiles->hscroll, y = o.y + (r.top + r.bottom) / 2 - gTiles->scroll;
+    return y - o.y >= 0 && y - o.y < tilesViewH() && x - o.x >= 0 && x - o.x < gTilesGrid->width();
 }
 
 // The filter box's choice (clamped): the grid shows those tiles.
@@ -589,7 +597,7 @@ void TilesGridView::paint(draw::Canvas& c) {
                 const uint16_t v = gTiles->values[k];
                 if (v == kTilesNone) continue;
                 const draw::Rect sr = tilesSlotRect(int(k));
-                const draw::Rect cell{sr.left, sr.top - gTiles->scroll, sr.right, sr.bottom - gTiles->scroll};
+                const draw::Rect cell{sr.left - gTiles->hscroll, sr.top - gTiles->scroll, sr.right - gTiles->hscroll, sr.bottom - gTiles->scroll};
                 draw::Rect src;
                 draw::Bitmap& px = tilesPixels(v, src);
                 const int size = src.right - src.left;
@@ -620,8 +628,8 @@ void TilesGridView::paint(draw::Canvas& c) {
         if (gTiles->values.empty()) c.text({scale(8), scale(8), w - scale(8), viewH}, shellTr(L"None"), kDim, draw::kLeft);
     }
     if (gTiles->boxing && gTiles->boxed) {  // the box being dragged
-        const draw::Rect b{std::min(gTiles->boxFrom.x, gTiles->boxTo.x), std::min(gTiles->boxFrom.y, gTiles->boxTo.y) - gTiles->scroll,
-                           std::max(gTiles->boxFrom.x, gTiles->boxTo.x), std::max(gTiles->boxFrom.y, gTiles->boxTo.y) - gTiles->scroll};
+        const draw::Rect b{std::min(gTiles->boxFrom.x, gTiles->boxTo.x) - gTiles->hscroll, std::min(gTiles->boxFrom.y, gTiles->boxTo.y) - gTiles->scroll,
+                           std::max(gTiles->boxFrom.x, gTiles->boxTo.x) - gTiles->hscroll, std::max(gTiles->boxFrom.y, gTiles->boxTo.y) - gTiles->scroll};
         c.roundBox(b, draw::kNone, kAccent, float(scale(stardraft::kit::kRadius)));
     }
     // The tile under the mouse (or the picked one).
@@ -639,7 +647,26 @@ bool TilesGridView::mouse(const draw::MouseEvent& e) {
     switch (e.kind) {
     case draw::MouseKind::Pinch: case draw::MouseKind::SmartZoom: case draw::MouseKind::Swipe: return false;
     case draw::MouseKind::Wheel:
-        if (e.horizontal) return false;
+        if (e.horizontal || (e.mods & draw::kShift)) {  // to the side: tiles wider than the view (a zoom)
+            if (tilesEdge(kTilesPerRow) - 1 <= width()) return e.horizontal ? false : true;
+            tilesHScrollTo(gTiles->hscroll - int(e.horizontal ? draw::wheelDistance(e, float(scale(90))) : e.wheel * scale(90)));
+            return true;
+        }
+        if ((e.mods & draw::kCtrl) && state && !isDockedPanel(state)) {
+            // Ctrl+wheel in a floating panel: bigger or smaller tiles (100% fills the width, up to 400%); the tile under
+            // the mouse pointer stays under it. Wider than the panel: Shift+wheel scrolls to the side (feedback #294).
+            const int was = gTiles->zoom, steps = ctrlWheelSteps(e.wheel);
+            gTiles->zoom = std::clamp(steps > 0 ? was * 5 / 4 : was * 4 / 5, 100, 400);
+            if (gTiles->zoom < 110 && steps < 0) gTiles->zoom = 100;
+            if (gTiles->zoom == was || !steps) return true;
+            const int64_t oldW = tilesEdge(kTilesPerRow), ax = e.pt.x + gTiles->hscroll, ay = e.pt.y + gTiles->scroll;
+            tilesRebuild();
+            const int64_t newW = tilesEdge(kTilesPerRow);
+            tilesHScrollTo(int(ax * newW / std::max<int64_t>(1, oldW)) - e.pt.x);
+            tilesScrollTo(int(ay * newW / std::max<int64_t>(1, oldW)) - e.pt.y);
+            setMessage(L"Tiles " + std::to_wstring(gTiles->zoom) + L"%. Shift+wheel scrolls to the side.");
+            return true;
+        }
         if (e.mods & draw::kCtrl) {  // Ctrl+wheel: bigger or smaller tiles; a row keeps 16 tiles, so the side bar grows or shrinks
             int& side = gDock.toolsRight[int(Mode::Terrain)] ? gDock.rightW : gDock.leftW;
             const int was = side;
@@ -652,7 +679,7 @@ bool TilesGridView::mouse(const draw::MouseEvent& e) {
         return true;
     case draw::MouseKind::Move: {
         if (gTiles->boxing) {  // the box: the tiles in it, as it grows
-            gTiles->boxTo = {e.pt.x, e.pt.y + gTiles->scroll};
+            gTiles->boxTo = {e.pt.x + gTiles->hscroll, e.pt.y + gTiles->scroll};
             if (std::abs(gTiles->boxTo.x - gTiles->boxFrom.x) + std::abs(gTiles->boxTo.y - gTiles->boxFrom.y) > scale(6)) gTiles->boxed = true;
             if (gTiles->boxed) boxSelect();
             invalidate();
@@ -700,11 +727,11 @@ bool TilesGridView::mouse(const draw::MouseEvent& e) {
         }
         // A drag from here: a box (Shift: added to the tiles selected before; Ctrl: taken out of them). It starts on an
         // empty slot too (a null tile: black, or one the filter hides): a box over a doodad's tiles is one stamp.
-        const bool inGrid = e.pt.y >= 0 && e.pt.y < tilesViewH() && e.pt.x >= 0 && e.pt.x < tilesEdge(kTilesPerRow) &&
+        const bool inGrid = e.pt.y >= 0 && e.pt.y < tilesViewH() && e.pt.x >= 0 && e.pt.x + gTiles->hscroll < tilesEdge(kTilesPerRow) &&
                             e.pt.y + gTiles->scroll < gTiles->contentH;
         if (v >= 0 || inGrid) {
             gTiles->boxing = true, gTiles->boxed = false;
-            gTiles->boxFrom = gTiles->boxTo = {e.pt.x, e.pt.y + gTiles->scroll};
+            gTiles->boxFrom = gTiles->boxTo = {e.pt.x + gTiles->hscroll, e.pt.y + gTiles->scroll};
             gTiles->boxOp = op;
             gTiles->boxBase = op ? gTiles->chosen : std::vector<uint16_t>{};
             if (draw::Host* h = host()) h->capture(*this, true);

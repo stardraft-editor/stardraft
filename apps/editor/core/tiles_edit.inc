@@ -16,6 +16,9 @@ struct TilesView {
     // order, each group in a row of its own (kTilesNone: a tile that the filter hides).
     std::vector<uint16_t> values;
     int scroll = 0, contentH = 0, layoutW = -1;
+    // Zoom of a floating panel's grid (Ctrl+wheel; 100: the tiles fill the width) and the scroll to the side when the
+    // tiles are wider than the view (Shift+wheel, a sideways scroll). Feedback #294.
+    int zoom = 100, hscroll = 0;
     int listW = 16 * 32 + 15;  // the grid's width for the tiles: the view's, or more (tilesMinCell)
     int picked = -1;        // the tile value to place (group << 4 | subtile), -1: none
     std::vector<uint16_t> chosen;  // the selected tiles (a box, Shift adds, Ctrl takes out); Spray places one of them at random (#81)
