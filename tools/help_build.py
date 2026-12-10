@@ -426,12 +426,18 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 -ap
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 .layout { display: flex; min-height: 100vh; }
-nav { width: 270px; flex: none; background: var(--side); border-right: 1px solid var(--line); padding: 20px 16px; }
+nav { width: 290px; flex: none; background: var(--side); border-right: 1px solid var(--line); padding: 20px 16px;
+      position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 nav .home { font-weight: 600; font-size: 18px; color: var(--text); display: block; margin-bottom: 12px; }
 nav input { width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
 nav ul { list-style: none; padding: 0; margin: 14px 0 0; }
 nav li a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); }
 nav li a.here { background: var(--line); font-weight: 600; }
+nav ul.toc { margin: 2px 0 8px 12px; border-left: 1px solid var(--line); }
+nav ul.toc a { padding: 2px 8px; border-radius: 0 6px 6px 0; color: var(--dim); font-size: 14px; line-height: 1.4; }
+nav ul.toc li.h3 a { padding-left: 20px; font-size: 13px; }
+nav ul.toc a.on { color: var(--accent); font-weight: 600; }
+h2, h3 { scroll-margin-top: 12px; }
 nav li .in { display: block; padding: 0 8px 4px; color: var(--dim); font-size: 13px; }
 main { flex: 1; min-width: 0; max-width: 900px; padding: 24px 40px 60px; }
 h1 { font-size: 32px; margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
@@ -446,7 +452,8 @@ blockquote { margin: 12px 0; padding: 0 14px; color: var(--dim); border-left: 4p
 footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; }
 @media (max-width: 760px) {
   .layout { display: block; }
-  nav { width: auto; border-right: none; border-bottom: 1px solid var(--line); }
+  nav { width: auto; border-right: none; border-bottom: 1px solid var(--line); position: static; height: auto; }
+  nav ul.toc { display: none; }
   main { padding: 16px; }
 }
 """
@@ -470,6 +477,29 @@ SEARCH_JS = """
   if (!main) return;
   var walk = document.createTreeWalker(main, NodeFilter.SHOW_TEXT), n;
   while ((n = walk.nextNode())) if (/(Ctrl|Cmd|Shift|Alt)\\+/.test(n.nodeValue)) n.nodeValue = mac(n.nodeValue);
+})();
+// The page's index in the side bar (the headings of the page under its name): the heading that shows is marked, and
+// its link stays in view in the side bar.
+(function () {
+  var nav = document.querySelector("nav"), heads = document.querySelectorAll("main h2[id], main h3[id]"), on = null;
+  if (!nav || !heads.length) return;
+  function mark() {
+    var id = null;
+    for (var i = 0; i < heads.length; i++) {
+      if (heads[i].getBoundingClientRect().top > 80) break;
+      id = heads[i].id;
+    }
+    var a = id ? nav.querySelector('ul.toc a[href="#' + id + '"]') : null;
+    if (a === on) return;
+    if (on) on.classList.remove("on");
+    on = a;
+    if (!a) return;
+    a.classList.add("on");
+    var r = a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    if (r.top < n.top + 40 || r.bottom > n.bottom - 20) nav.scrollTop += r.top - n.top - nav.clientHeight / 3;
+  }
+  window.addEventListener("scroll", mark, {passive: true});
+  mark();
 })();
 (function () {
   var box = document.getElementById("search"), list = document.getElementById("pages"), pages = list.innerHTML;
@@ -518,8 +548,15 @@ def write_site(pages, order, folder):
         json.dump(bundle, fh, ensure_ascii=False, separators=(",", ":"))
     for name in order:
         p = pages[name]
-        nav = "".join('<li><a href="%s.html"%s>%s</a></li>' % (n, ' class="here"' if n == name else "", html.escape(pages[n].title))
+        # The side bar: the pages; under this page's name, its index (its h2 and h3 headings: a click goes there).
+        toc = "".join('<li class="h%d"><a href="#%s">%s</a></li>' % (s[2], html.escape(s[0]), html.escape(s[1]))
+                      for s in p.sections if s[2] in (2, 3))
+        toc = '<ul class="toc">%s</ul>' % toc if toc else ""
+        nav = "".join('<li><a href="%s.html"%s>%s</a>%s</li>' % (n, ' class="here"' if n == name else "", html.escape(pages[n].title),
+                                                               toc if n == name else "")
                       for n in order if n != "index")
+        if name == "index" and toc:
+            nav = '<li><a href="index.html" class="here">%s</a>%s</li>' % (html.escape(p.title), toc) + nav
         issue = REPO + "/issues/new?title=" + re.sub(r"[^A-Za-z0-9._~-]", lambda m: "%%%02X" % ord(m.group(0)) if ord(m.group(0)) < 128 else
                                                      "".join("%%%02X" % b for b in m.group(0).encode("utf-8")), "Help page: " + p.title)
         page = ("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
