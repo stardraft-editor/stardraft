@@ -113,7 +113,7 @@ struct RemixResult {
     int sourceInvalid = 0;             // Isometric: the source's diamonds still with no shape (their windows are not learned)
     int invalid = 0;                   // Isometric: the new map's invalid diamonds
     int misfits = 0;                   // Isometric: countTileMisfits of the new map's tiles
-    int tries = 0, rejects = 0;        // Isometric: the fills started (a contradiction starts again), and those made again for their shares
+    int tries = 0, rejects = 0;        // The fills started (isometric: a contradiction starts again), and those made again for their shares
     int pairs = 0, brokenPairs = 0;    // Tiles: the tile pairs of the new map, and those not in the rules (0 unless the step limit came)
     int repairs = 0;                   // Tiles: the dead ends cleared
     struct {

@@ -294,7 +294,7 @@ static int remixReport(const GameData& data, const fs::path& install, const fs::
                 std::printf("%-28s %-5s %4d: %s %6.0f ms (read %.0f learn %.0f solve %.0f build %.0f) sketches %d | ", name.substr(0, 28).c_str(),
                             p.isom ? "isom" : "tiles", size, ok ? "ok" : ("FAILED " + err).c_str(), ms, r.ms.read, r.ms.learn, r.ms.solve, r.ms.build, sketches);
                 if (p.isom) std::printf("tries %d rejects %d invalid %d misfits %d", r.tries, r.rejects, r.invalid, r.misfits);
-                else std::printf("repairs %d, %d of %d pairs not in the rules", r.repairs, r.brokenPairs, r.pairs);
+                else std::printf("rejects %d repairs %d, %d of %d pairs not in the rules", r.rejects, r.repairs, r.brokenPairs, r.pairs);
                 std::printf(" | largest copy %.2f%%\n", 100.0 * copy / (size * size));
                 std::fflush(stdout);
             }

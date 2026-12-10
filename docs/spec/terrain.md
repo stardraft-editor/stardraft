@@ -492,7 +492,8 @@ Users (STRATEGY.md, "Users"):
   (overlapping model; left-right mirrors always, Flip adds top-bottom mirrors). A source whose ISOM is missing or
   has diamonds with no shape gets its corners from its tiles (IsomGrid::rebuildFromTiles) where that gives fewer such
   diamonds; corners round the diamonds that still have no shape are not used. The terrain engine (IsomGrid::apply)
-  makes the tiles from the new corners; when some diamonds stay invalid, the try is not ok and the page shows the
+  makes the tiles from the new corners. The terrains keep the source's shares: a pattern weighs more when its
+  terrains are below their share of the corners placed so far, and less when they are above it. When some diamonds stay invalid, the try is not ok and the page shows the
   warning of TER-104. The map has its ISOM. A source larger than 256 x 256 (a damaged DIM) is not read; a source whose tileset changed after
   it was added gives an error ("Add the map again"). Under the
   preview, when the source's corners came from its tiles: "Isometric terrain rebuilt in N places" (N: the source's
@@ -503,7 +504,10 @@ Users (STRATEGY.md, "Users"):
   how often the source has it beside each placed neighbor, times a coarse plan of the source's low, middle and high
   ground, water and other ground (made at 1/4 scale from blocks of the source, then blurred), so that the result has
   the source's large shapes. The map has the tiles as MTXM and TILE and no ISOM (as TER-104); pairs that are not in
-  the rules (only when a limit stops the solver) make the try not ok.
+  the rules make the try not ok. A place where the solver fails again and again (12 times) gets the tile that most of
+  its placed neighbors allow; then the solve continues (some pairs not in the rules, no stop). A result whose low,
+  middle and high ground, water and other ground are far from the source's (the sum of the share differences above
+  0.35) is made again with another seed: up to 4 tries (2 above 128 x 128 tiles); the nearest is kept.
 - TER-114: Terrain layers (MeleeSettings::layers; GenLayer in terrain_gen.h). A layer is a terrain (any of the
   tileset's generator terrains but the base ground), an amount (0 to 60% of the map), a size (Tiny, Small, Medium, Large,
   Huge: shapes of about 6, 12, 24, 48 and 96 tiles) and edges (0 smooth to 100 rough), on or off. Each layer has its own
