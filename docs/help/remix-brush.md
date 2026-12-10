@@ -4,7 +4,7 @@ The Remix tools paint new terrain that looks like an area of the same map. The n
 It is not a copy: its shapes are new each time.
 
 1. Select the terrain to copy from, with **Select**, the **Lasso** or the **Magic wand** (8 x 8 tiles or more).
-2. Click **Remix brush** or **Remix fill** (the tool button after **Fill**). The selection becomes the remix reference,
+2. Click **Remix brush** or **Remix fill** (in the group of the **Spray** button: click its arrow, or right-click it). The selection becomes the remix reference,
    and a blue box shows it. You can also right-click the selection and select **Use as remix reference**.
 3. Paint with the Remix brush, or click terrain with the Remix fill.
 

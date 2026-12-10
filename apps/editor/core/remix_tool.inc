@@ -405,7 +405,7 @@ bool remixShotCheck(const std::string& name, std::string& out) {
     for (int y = std::max(0, h / 2 - 12); y < std::min(h, h / 2 + 12); ++y)
         for (int x = std::max(0, w / 2 - 40); x < std::max(0, w / 2 - 16); ++x) sel.push_back({x, y});
     setTerrainSelTiles(sel);
-    app.toolByMode[int(Mode::Terrain)] = TRemix, app.lastInGroup[7] = TRemix;
+    app.toolByMode[int(Mode::Terrain)] = TRemix, app.lastInGroup[1] = TRemix;
     remixToolPicked();
     fillToolCombo(app);
     if (after) {
