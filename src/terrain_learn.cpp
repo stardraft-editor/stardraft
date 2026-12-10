@@ -1467,6 +1467,16 @@ struct RemixTileSolver {
             }
         }
     }
+    // The cells of the pairs not in the rules (both cells of each).
+    std::vector<int> brokenCells() const {
+        std::vector<int> v;
+        for (int c = 0; c < W * H; ++c) {
+            if (asg[size_t(c)] < 0) continue;
+            for (int d = 1; d <= 2; ++d)
+                if (const int n = nb(c, d); n >= 0 && asg[size_t(n)] >= 0 && !M.allowed(asg[size_t(c)], d, asg[size_t(n)])) v.push_back(c), v.push_back(n);
+        }
+        return v;
+    }
 };
 
 bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t seed, RemixResult& out, std::string& error,
@@ -1488,7 +1498,37 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
     std::vector<uint8_t> cls(S.mtxm.size());
     for (size_t i = 0; i < S.mtxm.size(); ++i) cls[i] = remixTileClass(ts, S.mtxm[i]);
     Rng grng{uint64_t(seed ? seed : 1) * 0x2545F4914F6CDD1Dull + 13};
-    const RemixGuide guide = remixGuide(cls, S.W, S.H, W, H, grng);
+    // Keep the layout: the source's tiles (scaled to the new size: the nearest tile), then a checkerboard of kBlock x
+    // kBlock blocks made again in two passes (first one color, joined to the other color's tiles round it; then the
+    // other), each tile weighted by the classes of the scaled source near it (kKeepR round it: the guide), so that the
+    // water, the levels and the cliffs, also those inside a block, are where the source has them; every tile new. A
+    // block with no fit to the blocks round it can keep pairs not in the rules: up to kFixes passes more make a square
+    // round them again (3 tiles round them, then 3 more each pass).
+    constexpr int kBlock = 16, kFixes = 5, kKeepR = 2;
+    std::vector<uint16_t> canvas;
+    RemixGuide guide;
+    if (P.layout) {
+        canvas.resize(size_t(W) * size_t(H));
+        std::vector<uint8_t> cc(canvas.size());
+        for (int y = 0; y < H; ++y)
+            for (int x = 0; x < W; ++x) {
+                const size_t i = size_t(y) * size_t(W) + size_t(x);
+                canvas[i] = S.mtxm[size_t(y * S.H / H) * size_t(S.W) + size_t(x * S.W / W)];
+                cc[i] = remixTileClass(ts, canvas[i]);
+            }
+        guide.assign(canvas.size(), {});
+        for (int y = 0; y < H; ++y)
+            for (int x = 0; x < W; ++x) {
+                std::array<float, kTileClasses> p{};
+                int n = 0;
+                for (int v = std::max(0, y - kKeepR); v <= std::min(H - 1, y + kKeepR); ++v)
+                    for (int u = std::max(0, x - kKeepR); u <= std::min(W - 1, x + kKeepR); ++u) p[cc[size_t(v) * size_t(W) + size_t(u)]] += 1, ++n;
+                for (float& f : p) f /= float(n);
+                guide[size_t(y) * size_t(W) + size_t(x)] = p;
+            }
+    } else {
+        guide = remixGuide(cls, S.W, S.H, W, H, grng);
+    }
     out.ms.learn = remixMs(t0), t0 = RemixClock::now();
     // Up to kTries solves (another seed each): a result whose classes' shares are far from the source's (a runaway area of
     // one class, as grass where the source has water: from inside it, no tiles lead back) is made again; the best is kept.
@@ -1498,12 +1538,37 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
     for (uint8_t c : cls) srcShare[c] += 1.0 / double(cls.size());
     double bestDev = 1e9;
     for (int k = 0; k < kTries; ++k) {
-        RemixTileSolver sv(M, W, H, (seed ? seed : 1) + uint32_t(k) * 0x9E3779B9u);
-        if (!guide.empty()) sv.guide = &guide;
-        const int r = sv.run(cancel, onSketch);
-        if (r == -2) return error = "The map's tiles have too few pairs to remix", false;
-        if (r < 0) return error = "cancelled", false;
-        std::vector<uint16_t> tiles = sv.tiles();
+        const uint32_t s = (seed ? seed : 1) + uint32_t(k) * 0x9E3779B9u;
+        std::vector<uint16_t> tiles = canvas;
+        std::optional<RemixTileSolver> last;
+        int repairs = 0;  // (all passes')
+        for (int pass = 0; pass < (P.layout ? 2 + kFixes : 1); ++pass) {
+            std::vector<uint8_t> open;  // (the layout's passes: the cells made again)
+            if (P.layout) {
+                open.assign(size_t(W) * size_t(H), 0);
+                if (pass < 2) {
+                    for (int y = 0; y < H; ++y)
+                        for (int x = 0; x < W; ++x) open[size_t(y) * size_t(W) + size_t(x)] = ((x / kBlock + y / kBlock) & 1) == pass;
+                } else {
+                    const std::vector<int> bad = last->brokenCells();
+                    if (bad.empty()) break;
+                    const int kFixR = 3 * (pass - 1);
+                    for (int c : bad)
+                        for (int y = std::max(0, c / W - kFixR); y <= std::min(H - 1, c / W + kFixR); ++y)
+                            for (int x = std::max(0, c % W - kFixR); x <= std::min(W - 1, c % W + kFixR); ++x) open[size_t(y) * size_t(W) + size_t(x)] = 1;
+                }
+            }
+            RemixTileSolver& sv = last.emplace(M, W, H, s + uint32_t(pass));
+            if (!guide.empty()) sv.guide = &guide;
+            if (P.layout)
+                for (size_t i = 0; i < tiles.size(); ++i) sv.asg[i] = open[i] ? -1 : remixBanned(ts, tiles[i]) ? -2 : M.idOf(tiles[i]);
+            const int r = sv.run(cancel, onSketch);
+            if (r == -2) return error = "The map's tiles have too few pairs to remix", false;
+            if (r < 0) return error = "cancelled", false;
+            tiles = sv.tiles();
+            repairs += sv.repairs;
+        }
+        RemixTileSolver& sv = *last;
         double share[kTileClasses] = {}, dev = 0;
         for (uint16_t t : tiles) share[remixTileClass(ts, t)] += 1.0 / double(tiles.size());
         for (int c = 0; c < kTileClasses; ++c) dev += std::abs(share[c] - srcShare[c]);
@@ -1513,7 +1578,7 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
             std::fprintf(stderr, " (made/source) off %.2f\n", dev);
         }
         if (dev < bestDev) {
-            bestDev = dev, out.repairs = sv.repairs, out.tiles = std::move(tiles);
+            bestDev = dev, out.repairs = repairs, out.tiles = std::move(tiles);
             sv.broken(out.pairs, out.brokenPairs);
         }
         if (dev <= kMaxDev) break;

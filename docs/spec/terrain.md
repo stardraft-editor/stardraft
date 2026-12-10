@@ -478,9 +478,10 @@ Users (STRATEGY.md, "Users"):
   not show while there is a map; Method Remix takes the first map's tileset). With no map, the preview is blank with the
   warning "Add a map to remix." and Create gives an error. Variety, Rare tiles, Fill and Doodads do not show. Controls:
   Enforce valid isometric terrain (check box, default selected; a label wider than the label column goes at the right
-  of its box) and Flip (check box, default clear; only with Isometric terrain). Map size works with a source of any
-  size. Terrain only: no start locations, units, resources or doodad sprites. Under the preview: "Remix of <map
-  name>". Random settings: Flip random, a new seed. The same map, settings, size and seed give the same tiles (the
+  of its box), Flip (check box, default clear; only with Isometric terrain) and Layout (Keep or Mix, default Keep;
+  only with the check box clear: TER-113). Map size works with a source of any size. Terrain only: no start locations,
+  units, resources or doodad sprites. Under the preview: "Remix of <map name>". Random settings: Flip, the symmetry
+  and Layout random, a new seed. The same map, settings, size and seed give the same tiles (the
   solver's limits count steps, not time). A change of a setting stops the remix being made (cancel).
 - TER-111: Remix's solver: the cell with the fewest possible values first (a random one of those), a value by its
   weight among those that keep each open neighbor possible; the choice propagates to the cells round it. A cell with
@@ -505,9 +506,14 @@ Users (STRATEGY.md, "Users"):
 - TER-113: Remix with Enforce valid isometric terrain clear: the values are the source's own tiles (no null tiles, no
   Flip). Two tiles may be neighbors when the source or a map of the same tileset in the sample maps folder has them so
   (the sample pairs are read once per folder and tileset while the program runs). A tile's weight is the product of
-  how often the source has it beside each placed neighbor, times a coarse plan of the source's low, middle and high
-  ground, water and other ground (made at 1/4 scale from blocks of the source, then blurred), so that the result has
-  the source's large shapes. The map has the tiles as MTXM and TILE and no ISOM (as TER-104); pairs that are not in
+  how often the source has it beside each placed neighbor (Layout Mix: times a coarse plan of the source's low, middle
+  and high ground, water and other ground, made at 1/4 scale from random blocks of the source, then blurred, so that
+  the result has the source's large shapes at other places). Layout Keep (RemixParams::layout): the start is the
+  source's tiles (scaled to the map size: the nearest tile); a checkerboard of 16 x 16 blocks is made again in two
+  passes (one color with the other color's tiles fixed round it, then the other color), each tile's weight times the
+  share of its class in the scaled source's 5 x 5 tiles round it, so that the water, the levels and the cliffs (also
+  those inside a block) are where the source has them and the tiles are new; pairs not in the rules after that are made again
+  with a square round them (3 tiles, then 3 more each time, up to 5 times). The map has the tiles as MTXM and TILE and no ISOM (as TER-104); pairs that are not in
   the rules make the try not ok. A place where the solver fails again and again (12 times) gets the tile that most of
   its placed neighbors allow; then the solve continues (some pairs not in the rules, no stop). A result whose low,
   middle and high ground, water and other ground are far from the source's (the sum of the share differences above

@@ -100,6 +100,8 @@ const COLORREF kNeutralColor = RGB(170, 170, 170);
 inline bool neutralBase(const MeleeLayout& L, const MeleeNode& n) {
     if (n.kind != MeleeNode::Base) return false;
     float own = 1e9f, other = 1e9f;
+const Step kRemixLayouts[] = {{L"Keep", 1, L"The new map has the map's water, levels and cliffs at the same places, with new tiles"},
+                               {L"Mix", 0, L"The new map has parts of the map at random places: a new layout each time"}};
     for (const MeleeNode& m : L.nodes)
         if (m.kind == MeleeNode::Main) {
             const float d = genpageDist(n.x, n.y, m.x, m.y);
@@ -203,7 +205,8 @@ public:
         if (s.kind == 3 && s.learnRemix)
             return "remix of " + (s.learnFrom.empty() ? std::string("none") : narrow(s.learnFrom.front().filename().wstring())) + " era " +
                    std::to_string(s.era) + " flip " + std::to_string(int(s.remixFlip)) + " symmetry " + std::to_string(s.remixSymmetry) + " isom " +
-                   std::to_string(int(s.remixIsom)) + " size " + std::to_string(s.size) + " seed " + meleeSeedCode(seed, pins);
+                   std::to_string(int(s.remixIsom)) + " layout " + std::to_string(int(s.remixKeepLayout)) + " size " + std::to_string(s.size) + " seed " +
+                   meleeSeedCode(seed, pins);
         if (s.kind == 3)
             return "learned from " + std::to_string(s.learnFrom.size()) + " era " + std::to_string(s.era) + " variety " + std::to_string(s.learnVariety) +
                    " rare " + std::to_string(s.learnRare) + " columns " + std::to_string(int(s.learnColumns)) + " doodads " +
@@ -310,7 +313,7 @@ public:
         MeleeSettings& s = settings;
         if (s.kind == 1) s.starts = next(1, 4), s.bases = next(std::max(4, s.starts + 2), 12), s.chokeWidth = next(3, 6);
         if (s.kind == 2) s.starts = next(1, 6), s.areas = next(6, 16), s.towns = next(1, 4), s.corridor = next(3, 7), s.world = next(0, 3) == 0 ? 1 : 0;
-        if (s.kind == 3 && s.learnRemix) s.remixFlip = next(0, 1) == 1, s.remixSymmetry = next(0, 1) ? next(1, 4) : 0;
+        if (s.kind == 3 && s.learnRemix) s.remixFlip = next(0, 1) == 1, s.remixSymmetry = next(0, 1) ? next(1, 4) : 0, s.remixKeepLayout = next(0, 1) == 1;
         else if (s.kind == 3) s.learnVariety = next(0, 100), s.learnRare = next(0, 2) == 0 ? next(1, 20) : 0, s.learnColumns = next(0, 1) == 1;
         if (s.kind == 4)
             s.shapeSymmetry = next(0, 4), s.shapeBases = next(0, 1) ? next(2, 8) : 0, s.shapePaths = next(0, 3) > 0, s.shapeBasesHigh = next(0, 2) == 0,
@@ -505,7 +508,8 @@ private:
         k += "," + std::to_string(s.learnVariety) + "," + std::to_string(s.learnRare) + "," + std::to_string(int(s.learnColumns)) + "," +
              std::to_string(int(s.learnDoodads));
         k += "," + std::to_string(int(s.learnRemix)) + "," + std::to_string(int(s.remixFlip)) + "," + std::to_string(s.remixSymmetry) + "," +
-             std::to_string(int(s.remixIsom)) + "," + (s.learnFrom.empty() ? std::string() : imageTime(s.learnFrom.front()));
+             std::to_string(int(s.remixIsom)) + "," + std::to_string(int(s.remixKeepLayout)) + "," +
+             (s.learnFrom.empty() ? std::string() : imageTime(s.learnFrom.front()));
         k += "," + std::to_string(s.shapeSymmetry) + "," + std::to_string(s.shapeBases) + "," + std::to_string(int(s.shapePaths)) + "," +
              std::to_string(int(s.shapeBasesHigh)) + "," + std::to_string(int(s.shapeHalf)) + "," + narrow(s.image.wstring()) + "," +
              imageTime(s.image) + "," +
@@ -1656,6 +1660,9 @@ void GenPageView::paint(draw::Canvas& c) {
         }
     }
     if (s.kind == 4) {  // Shapes: the symmetry, the bases, the terrain and the land's shape
+            else  // (the map's own tiles: keep the map's layout or mix its parts)
+                cy = stepsRow(c, cx, cy, labelW, cr, L"Layout", genpage::kRemixLayouts, s.remixKeepLayout ? 1 : 0,
+                              [this](int v) { settings.remixKeepLayout = v == 1, changed(); });
         symmetryRows(s.shapeSymmetry, [this](int v) { settings.shapeSymmetry = v, changed(); });
         cy = sectionRow(c, cx, cr, cy, L"Bases");
         cy = numberRow(c, cx, cy, labelW, cr, "sbases", L"Bases", s.shapeBases, 0, 8, 1, nullptr,

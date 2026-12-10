@@ -96,14 +96,19 @@ bool wfcGenerate(const TileRules& rules, int width, int height, uint32_t seed, W
 //   source's is made again). The terrain engine makes the tiles from the corners: an ISOM with no invalid diamonds.
 // - Tiles: the simple tiled model on the source's exact tiles: each pair of neighbors is a pair that the source or a
 //   sample map of its tileset has (null tiles left out, no pair across a map's border); only the source's tiles, weighted
-//   by the source's pair counts beside the placed neighbors and a coarse layout of the source's levels (low, middle,
-//   high, water, other) quilted at 1/4 scale. A dead end clears a square round it. No ISOM (as Tile patterns: TER-104).
+//   by the source's pair counts beside the placed neighbors and a layout of the source's levels (low, middle, high,
+//   water, other): RemixParams::layout keeps the source's (in blocks, see there), else a mix quilted at 1/4 scale. A
+//   dead end clears a square round it. No ISOM (as Tile patterns: TER-104).
 struct RemixParams {
     int block = 24;        // (not used: from the block remix; kept for the page's setting)
     bool flips = false;    // Isometric terrain: the patterns mirrored top-bottom too (left-right mirrors always)
     bool isom = true;      // Isometric terrain, else Tiles
     int symmetry = 0;      // Isometric terrain: GenSymmetry (0 none, 1 left-right, 2 top-bottom, 3 both, 4 rotate 180)
     double balance = 2;    // (not used: from the block remix)
+    // Tiles: keep the source's layout (the source's tiles, scaled to the new size, then made again in blocks of 16 x 16
+    // tiles in a checkerboard, two passes: each block joined to the blocks round it, each tile weighted by the source's
+    // levels near it), else a mix (the coarse layout quilted from random blocks of the source's).
+    bool layout = true;
     // Tiles: the folder of sample maps (and sub-folders) whose pairs are allowed too (read once per folder and tileset
     // while the program runs: an input like the source); empty: the source's pairs only.
     std::filesystem::path corpus;
@@ -126,7 +131,7 @@ struct RemixResult {
 // Makes a width x height map from the map file `source`; `tileset` is the source's tileset (RemixResult::era; the
 // caller loads it: sampleMapEra). The same source, settings, size and seed give the same tiles. `cancel`: stops soon
 // (false, error "cancelled"). `onSketch`: called about every 100 ms with the tiles so far (width * height, 0 where none
-// yet).
+// yet; Tiles with RemixParams::layout: the tiles of the pass, the scaled source's where the pass did not get to yet).
 bool remixGenerate(const std::filesystem::path& source, const struct Tileset& tileset, int width, int height, uint32_t seed, RemixResult& out,
                    std::string& error, const std::atomic<bool>* cancel = nullptr, const RemixParams& params = {},
                    const std::function<void(const std::vector<uint16_t>&)>& onSketch = {});

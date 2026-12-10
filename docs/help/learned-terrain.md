@@ -122,7 +122,8 @@ folder, or when some tiles do not fit their neighbors, the page shows a warning 
 ### Remix
 
 **Remix** makes a new map, one small part at a time, from the patterns of one map (wave function collapse). Each part
-fits all of its neighbors, so there are no seams. The result looks like the map, but its shapes are in other places.
+fits all of its neighbors, so there are no seams. The result looks like the map. Its shapes are in other places,
+unless **Layout** is **Keep**.
 The preview shows the map while it is made.
 
 - **Remix of**: the map that Remix uses. Select **Add map...** to select it. The new map gets the tileset of this map.
@@ -132,12 +133,15 @@ The preview shows the map while it is made.
   correct isometric terrain that the brush can edit. When clear, Remix uses the map's own tiles, and the new map has
   no isometric terrain. Each pair of neighbor tiles is then a pair that the map, or a map of the same tileset in the
   sample maps, has. Use it for a map with tiles that the isometric terrain does not give (a map made tile by tile).
+- **Layout** (the map's own tiles only): **Keep** (the default value) gives the new map the water, the levels and the
+  cliffs of the map at the same places, with new tiles. **Mix** puts parts of the map at random places, so each seed
+  gives a new layout.
 - **Flip** (Isometric terrain only): when selected, the parts can also be mirrored top to bottom. This gives more
   variety. Left-right mirrors are always used.
 - **Symmetry** (Isometric terrain only): **None**, **Mirror** (left-right, top-bottom or both) or **Turn 180°**. One
   part of the map is remixed, and the other parts are its copies. The terrain at the axis joins correctly.
 - **Seed**: the same map, settings, map size and seed give the same terrain. **Random settings** gives a random Flip,
-  a random symmetry and a new seed.
+  a random symmetry, a random Layout and a new seed.
 
 Under the preview, the page shows the name of the map. When the map has no isometric terrain, or terrain that is not
 correct, Remix makes it from the map's tiles first, and the page shows in how many places.

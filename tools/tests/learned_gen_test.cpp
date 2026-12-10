@@ -245,11 +245,11 @@ static void remixChecks(const GameData& data, const fs::path& install) {
     std::string error;
     if (tmap.empty() || !ts.load(data, 4, error)) return (void)std::printf("skip  remix tiles: no Jungle ladder map in the install\n");
     const auto rules = learnedRules(sampleMaps(maps, 4, 100000), 4, true);
-    {
+    for (bool keep : {true, false}) {  // (Layout: Keep, then Mix)
         const TerrainLayer src = readLayer(tmap);
-        const std::string way = "remix tiles " + tmap.stem().string();
+        const std::string way = std::string(keep ? "remix tiles, keep layout, " : "remix tiles, mix, ") + tmap.stem().string();
         RemixParams p;
-        p.isom = false, p.corpus = maps;
+        p.isom = false, p.corpus = maps, p.layout = keep;
         RemixResult a, b, c;
         std::string err;
         const auto t0 = std::chrono::steady_clock::now();
@@ -307,8 +307,38 @@ static void remixChecks(const GameData& data, const fs::path& install) {
     }
 }
 
+// Tiles way, Layout (no checks): learned_gen_test <install> layout <out dir> <map files...>. For each map and seed 1
+// and 2: the source, Mix and Keep (the same size and seed), side by side: layout-<map>-s<seed>.png.
+static int layoutReport(const GameData& data, const fs::path& install, const fs::path& outDir, const std::vector<fs::path>& maps) {
+    fs::create_directories(outDir);
+    for (const fs::path& map : maps) {
+        const int era = sampleMapEra(map);
+        Tileset ts;
+        std::string error;
+        if (era < 0 || !ts.load(data, uint16_t(era), error)) continue;
+        const TerrainLayer source = readLayer(map);
+        const std::string name = map.stem().string();
+        const int w = source.width, h = source.height;
+        for (uint32_t seed = 1; seed <= 2; ++seed) {
+            std::vector<Image> ims{renderTerrain(ts, source, 4)};
+            for (bool keep : {false, true}) {
+                RemixParams p;
+                p.isom = false, p.layout = keep, p.corpus = install / "Maps";
+                RemixResult r;
+                std::string err;
+                const bool ok = remixGenerate(map, ts, w, h, seed, r, err, nullptr, p);
+                std::printf("%s seed %u %s: %s, rejects %d repairs %d\n", name.c_str(), seed, keep ? "layout" : "mix", ok ? "ok" : err.c_str(), r.rejects, r.repairs);
+                if (ok) ims.push_back(renderTerrain(ts, layerOf(w, h, r.tiles), 4));
+            }
+            writePng(outDir / ("layout-" + name + "-s" + std::to_string(seed) + ".png"), sideBySide(ims));
+        }
+    }
+    return 0;
+}
+
 // Remix pictures and times (no checks): learned_gen_test <install> remix <out dir> <map files...>. For each map and way
-// (isometric, tiles): the times at 128 and 256, and a picture of the map, seed 1 and seed 2 at the map's size.
+// (isometric, tiles with Layout Keep, the default value): the times at 128 and 256, and a picture of the map, seed 1
+// and seed 2 at the map's size.
 static int remixReport(const GameData& data, const fs::path& install, const fs::path& outDir, const std::vector<fs::path>& maps) {
     fs::create_directories(outDir);
     for (const fs::path& map : maps) {
@@ -472,6 +502,14 @@ int main(int argc, char** argv) {
         std::vector<int> a;
         for (int k = 5; k < argc; ++k) a.push_back(std::atoi(argv[k]));
         return fillReport(data, install, fs::u8path(argv[3]), fs::u8path(argv[4]), a);
+    }
+    if (argc > 3 && std::string(argv[2]) == "layout") {
+        GameData data;
+        std::string error;
+        if (!data.open(install, error)) return std::printf("cannot open the install: %s\n", error.c_str()), 2;
+        std::vector<fs::path> maps;
+        for (int k = 4; k < argc; ++k) maps.push_back(fs::u8path(argv[k]));
+        return layoutReport(data, install, fs::u8path(argv[3]), maps);
     }
     if (argc > 3 && std::string(argv[2]) == "remix") {
         GameData data;
