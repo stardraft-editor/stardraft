@@ -496,7 +496,13 @@ Users (STRATEGY.md, "Users"):
   9 in 10 of its tiles (tileFromIsom: tiles placed over an ISOM of other terrain, such as all dirt) gets its corners
   from its tiles when their ISOM gives 1 in 10 of the tiles more. The terrain engine (IsomGrid::apply)
   makes the tiles from the new corners. The terrains keep the source's shares: a pattern weighs more when its
-  terrains are below their share of the corners placed so far, and less when they are above it. Symmetry (None, Mirror
+  terrains are below their share of the corners placed so far, and less when they are above it. Areas of one terrain
+  (corners next to each other) are kept at most 2 times the source's largest area of that terrain (at least 4
+  corners; the most frequent terrain has no limit): a pattern that makes an area larger weighs 0.002 times as much,
+  and an area that is larger after the solve is made again (its corners and those next to them; the other corners
+  fixed, their areas counted), up to 2 times; an area that is still larger after that stays. So a bridge or a narrow
+  raised strip of the source does not become a straight line across the map. With Symmetry, the limit is for the
+  remixed part (an area at the axis can be 2 times as large after the copy). Symmetry (None, Mirror
   left-right, top-bottom or both, Turn 180°; Enforce valid isometric terrain only): each corner of the copied part gets
   its mirror corner's terrain, and the terrain engine makes the tiles at the axis. When some diamonds stay invalid, the try is not ok and the page shows the
   warning of TER-104. The map has its ISOM. A source larger than 256 x 256 (a damaged DIM) is not read; a source whose tileset changed after
@@ -506,14 +512,16 @@ Users (STRATEGY.md, "Users"):
 - TER-113: Remix with Enforce valid isometric terrain clear: the values are the source's own tiles (no null tiles, no
   Flip). Two tiles may be neighbors when the source or a map of the same tileset in the sample maps folder has them so
   (the sample pairs are read once per folder and tileset while the program runs). A tile's weight is the product of
-  how often the source has it beside each placed neighbor (Layout Mix: times a coarse plan of the source's low, middle
-  and high ground, water and other ground, made at 1/4 scale from random blocks of the source, then blurred, so that
-  the result has the source's large shapes at other places). Layout Keep (RemixParams::layout): the start is the
-  source's tiles (scaled to the map size: the nearest tile); a checkerboard of 16 x 16 blocks is made again in two
+  how often the source has it beside each placed neighbor. The start: Layout Keep (RemixParams::layout): a quilt of
+  the source's 16 x 16 parts that agree best with the source (scaled to the map size: the nearest tile), so that
+  cliffs and shores keep the source's widths and the result is not a copy of the source. Layout Mix: a quilt of the source's
+  32 x 32 parts at random places (each part agrees with the parts round it and keeps the shares of low, middle and
+  high ground, water and other ground near the source's). Then a checkerboard of 16 x 16 blocks is made again in two
   passes (one color with the other color's tiles fixed round it, then the other color), each tile's weight times the
-  share of its class in the scaled source's 5 x 5 tiles round it, so that the water, the levels and the cliffs (also
-  those inside a block) are where the source has them and the tiles are new; pairs not in the rules after that are made again
-  with a square round them (3 tiles, then 3 more each time, up to 5 times). The map has the tiles as MTXM and TILE and no ISOM (as TER-104); pairs that are not in
+  share of its class in the start's 5 x 5 tiles round it, so that the water, the levels and the cliffs (also those
+  inside a block) are where the start has them and the tiles are new; pairs not in the rules after that are made again
+  with a square round them (3 tiles, then 3 more each time, up to 5 times). At 256 x 256, no long straight lines or
+  stripes and no runaway area of one class. The map has the tiles as MTXM and TILE and no ISOM (as TER-104); pairs that are not in
   the rules make the try not ok. A place where the solver fails again and again (12 times) gets the tile that most of
   its placed neighbors allow; then the solve continues (some pairs not in the rules, no stop). A result whose low,
   middle and high ground, water and other ground are far from the source's (the sum of the share differences above

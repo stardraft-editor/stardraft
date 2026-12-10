@@ -307,9 +307,10 @@ static void remixChecks(const GameData& data, const fs::path& install) {
     }
 }
 
-// Tiles way, Layout (no checks): learned_gen_test <install> layout <out dir> <map files...>. For each map and seed 1
-// and 2: the source, Mix and Keep (the same size and seed), side by side: layout-<map>-s<seed>.png.
-static int layoutReport(const GameData& data, const fs::path& install, const fs::path& outDir, const std::vector<fs::path>& maps) {
+// Tiles way, Layout (no checks): learned_gen_test <install> layout <out dir> [--size N] <map files...>. For each map
+// and seed 1 and 2: the source, Mix and Keep (the map's size, or N x N), side by side: layout-<map>-s<seed>.png; the
+// time of each (STARDRAFT_REMIX_TRACE=1: each class's share, made/source, too).
+static int layoutReport(const GameData& data, const fs::path& install, const fs::path& outDir, const std::vector<fs::path>& maps, int size) {
     fs::create_directories(outDir);
     for (const fs::path& map : maps) {
         const int era = sampleMapEra(map);
@@ -318,7 +319,8 @@ static int layoutReport(const GameData& data, const fs::path& install, const fs:
         if (era < 0 || !ts.load(data, uint16_t(era), error)) continue;
         const TerrainLayer source = readLayer(map);
         const std::string name = map.stem().string();
-        const int w = source.width, h = source.height;
+        const int w = size > 0 ? size : source.width, h = size > 0 ? size : source.height;
+        const int scale = std::max(1, 4 * source.width / w);
         for (uint32_t seed = 1; seed <= 2; ++seed) {
             std::vector<Image> ims{renderTerrain(ts, source, 4)};
             for (bool keep : {false, true}) {
@@ -326,9 +328,13 @@ static int layoutReport(const GameData& data, const fs::path& install, const fs:
                 p.isom = false, p.layout = keep, p.corpus = install / "Maps";
                 RemixResult r;
                 std::string err;
+                const auto t0 = std::chrono::steady_clock::now();
                 const bool ok = remixGenerate(map, ts, w, h, seed, r, err, nullptr, p);
-                std::printf("%s seed %u %s: %s, rejects %d repairs %d\n", name.c_str(), seed, keep ? "layout" : "mix", ok ? "ok" : err.c_str(), r.rejects, r.repairs);
-                if (ok) ims.push_back(renderTerrain(ts, layerOf(w, h, r.tiles), 4));
+                const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+                std::printf("%s %dx%d seed %u %s: %s, %.0f ms, rejects %d repairs %d\n", name.c_str(), w, h, seed, keep ? "keep" : "mix", ok ? "ok" : err.c_str(), ms,
+                            r.rejects, r.repairs);
+                std::fflush(stdout);
+                if (ok) ims.push_back(renderTerrain(ts, layerOf(w, h, r.tiles), scale));
             }
             writePng(outDir / ("layout-" + name + "-s" + std::to_string(seed) + ".png"), sideBySide(ims));
         }
@@ -508,8 +514,11 @@ int main(int argc, char** argv) {
         std::string error;
         if (!data.open(install, error)) return std::printf("cannot open the install: %s\n", error.c_str()), 2;
         std::vector<fs::path> maps;
-        for (int k = 4; k < argc; ++k) maps.push_back(fs::u8path(argv[k]));
-        return layoutReport(data, install, fs::u8path(argv[3]), maps);
+        int size = 0;
+        for (int k = 4; k < argc; ++k)
+            if (std::string(argv[k]) == "--size" && k + 1 < argc) size = std::atoi(argv[++k]);
+            else maps.push_back(fs::u8path(argv[k]));
+        return layoutReport(data, install, fs::u8path(argv[3]), maps, size);
     }
     if (argc > 3 && std::string(argv[2]) == "remix") {
         GameData data;

@@ -661,9 +661,44 @@ struct RemixWave {
     std::vector<std::array<uint16_t, 9>> fixedAt;
     std::vector<double> tgt, tp, tp0, lr;
     double tpn = 0, tpn0 = 0;
-    void placedOne(int t) {
+    // Areas (Remix): per terrain index (as ctr), the largest area that a terrain may have (its corners next to each other
+    // on the lattice; 0: no limit; empty: none). A pattern that would set a corner next to an area of its terrain that
+    // is that large already weighs kAreaOver times as much (without it, the source's small patches, as raised
+    // platforms, grow into long straight strips: a straight side continues as long as nothing stops it). The corners
+    // that the decided positions' patterns set (cv: the terrain index + 1, 0 not set) and their areas (union-find).
+    static constexpr double kAreaOver = 0.002;
+    std::vector<int> cap;
+    int LW = 0, LH = 0;  // (the lattice: the positions and the window's size - 1)
+    std::vector<uint8_t> cv, cv0;
+    std::vector<uint8_t> seedCv;  // (LW * LH, may be empty: corners set before the solve, as cv: the fixed corners of a re-solve)
+    std::vector<int> par, sz, par0, sz0;
+    int root(int a) {
+        while (par[size_t(a)] != a) a = par[size_t(a)] = par[size_t(par[size_t(a)])];
+        return a;
+    }
+    void setCorner(int x, int y, uint8_t v) {  // (and its area: joined to the set neighbors of the same terrain)
+        const size_t q = size_t(y) * size_t(LW) + size_t(x);
+        cv[q] = v;
+        for (int d = 0; d < 4; ++d) {
+            const int nx = x + RemixPatterns::DX[d], ny = y + RemixPatterns::DY[d];
+            if (nx < 0 || ny < 0 || nx >= LW || ny >= LH) continue;
+            const size_t k = size_t(ny) * size_t(LW) + size_t(nx);
+            if (cv[k] != cv[q]) continue;
+            int r1 = root(int(q)), r2 = root(int(k));
+            if (r1 == r2) continue;
+            if (sz[size_t(r1)] < sz[size_t(r2)]) std::swap(r1, r2);
+            par[size_t(r2)] = r1, sz[size_t(r1)] += sz[size_t(r2)];
+        }
+    }
+    void placedOne(size_t i, int t) {
         placed[size_t(t)] += 1;
         if (!ctr.empty()) tp[size_t(ctr[size_t(t)])] += 1, tpn += 1;
+        if (cap.empty()) return;
+        constexpr int N = RemixPatterns::N;
+        const int px = int(i % size_t(PW)), py = int(i / size_t(PW));
+        for (int b = 0; b < N; ++b)
+            for (int a = 0; a < N; ++a)
+                if (!cv[size_t(py + b) * size_t(LW) + size_t(px + a)]) setCorner(px + a, py + b, uint8_t(cells[size_t(t)][size_t(b * N + a)] + 1));
     }
 
     RemixWave(const RemixPatterns& m, int pw, int ph, std::vector<uint8_t> act) : M(m), PW(pw), PH(ph), T(m.T), active(std::move(act)) {
@@ -680,7 +715,7 @@ struct RemixWave {
         stack.push_back({int(i), t});
         --count[i], sw[i] -= M.w[size_t(t)], swlw[i] -= M.wlw[size_t(t)];
         if (!isDirty[i]) isDirty[i] = 1, dirty.push_back(int(i));
-        if (count[i] == 1) placedOne(first(i));
+        if (count[i] == 1) placedOne(i, first(i));
         return count[i] > 0;
     }
     bool propagate() {
@@ -729,6 +764,15 @@ struct RemixWave {
             }
         wave.assign(P * TW, 0), count.assign(P, 0), sw.assign(P, 0), swlw.assign(P, 0), placed.assign(size_t(T), 0);
         tp.assign(tgt.size(), 0), tpn = 0;
+        if (!cap.empty()) {
+            LW = PW + RemixPatterns::N - 1, LH = PH + RemixPatterns::N - 1;
+            const size_t n = size_t(LW) * size_t(LH);
+            cv.assign(n, 0), par.resize(n), sz.assign(n, 1);
+            for (size_t i = 0; i < n; ++i) par[i] = int(i);
+            if (seedCv.size() == n)
+                for (size_t i = 0; i < n; ++i)
+                    if (seedCv[i]) setCorner(int(i % size_t(LW)), int(i / size_t(LW)), seedCv[i]);
+        }
         isDirty.assign(P, 0), dirty.clear(), stack.clear();
         double nAct = 0, W0 = 0;
         for (int t = 0; t < T; ++t) W0 += M.w[size_t(t)];
@@ -750,7 +794,7 @@ struct RemixWave {
                     }
             }
             if (count[i] == 0) return false;
-            if (count[i] == 1) placedOne(first(i));
+            if (count[i] == 1) placedOne(i, first(i));
             for (int t = 0; t < T; ++t)  // (the patterns left out: their bans propagate)
                 if (!(wave[i * TW + size_t(t) / 64] >> (t % 64) & 1)) stack.push_back({int(i), t});
         }
@@ -759,13 +803,13 @@ struct RemixWave {
         if (!propagate()) return false;
         for (int i : dirty) isDirty[size_t(i)] = 0;
         dirty.clear();
-        wave0 = wave, count0 = count, sw0 = sw, swlw0 = swlw, placed0 = placed, tp0 = tp, tpn0 = tpn;
+        wave0 = wave, count0 = count, sw0 = sw, swlw0 = swlw, placed0 = placed, tp0 = tp, tpn0 = tpn, cv0 = cv, par0 = par, sz0 = sz;
         return true;
     }
     double entropy(size_t i) const { return std::log(sw[i]) - swlw[i] / sw[i] + noise[i]; }
     // One try: 1 solved, 0 a contradiction, -1 cancelled. `progress`: called about every kSketchMs.
     int run(Rng& rng, const std::atomic<bool>* cancel, const std::function<void()>& progress, RemixClock::time_point& lastSketch) {
-        wave = wave0, count = count0, sw = sw0, swlw = swlw0, placed = placed0, tp = tp0, tpn = tpn0;
+        wave = wave0, count = count0, sw = sw0, swlw = swlw0, placed = placed0, tp = tp0, tpn = tpn0, cv = cv0, par = par0, sz = sz0;
         noise.assign(P, 0);
         for (double& n : noise) n = remixUnit(rng) * 1e-6;
         heap = {};
@@ -789,6 +833,24 @@ struct RemixWave {
             if (best < 0) return 1;
             const size_t b = size_t(best);
             double tot = 0;
+            // (the window's corners not set yet: per terrain index, the size of the set areas next to it (each area once);
+            // a corner already set: -1)
+            constexpr int N = RemixPatterns::N;
+            std::array<int, N * N> openQ{};
+            std::array<std::array<int, 4>, N * N> nbRoot{}, nbTer{};
+            if (!cap.empty()) {
+                const int px = int(b % size_t(PW)), py = int(b / size_t(PW));
+                for (int k = 0; k < N * N; ++k) {
+                    const int x = px + k % N, y = py + k / N;
+                    openQ[size_t(k)] = cv[size_t(y) * size_t(LW) + size_t(x)] ? -1 : 0;
+                    for (int d = 0; d < 4; ++d) {
+                        const int nx = x + RemixPatterns::DX[d], ny = y + RemixPatterns::DY[d];
+                        const size_t q = size_t(ny) * size_t(LW) + size_t(nx);
+                        const bool on = openQ[size_t(k)] == 0 && nx >= 0 && ny >= 0 && nx < LW && ny < LH && cv[q];
+                        nbRoot[size_t(k)][size_t(d)] = on ? root(int(q)) : -1, nbTer[size_t(k)][size_t(d)] = on ? cv[q] - 1 : -1;
+                    }
+                }
+            }
             const bool steer = !ctr.empty() && tpn >= 64;
             if (steer) {
                 lr.resize(tgt.size());
@@ -804,6 +866,23 @@ struct RemixWave {
                         for (uint8_t c : cells[t]) e += lr[c];
                         g = std::exp(e);
                     }
+                    if (!cap.empty())
+                        for (int q = 0; q < N * N; ++q) {
+                            if (openQ[size_t(q)] < 0) continue;
+                            const int c = cells[t][size_t(q)], lim = cap[size_t(c)];
+                            if (lim <= 0) continue;
+                            int m = 1;
+                            for (int d = 0; d < 4; ++d) {
+                                const int r = nbRoot[size_t(q)][size_t(d)];
+                                bool again = r < 0 || nbTer[size_t(q)][size_t(d)] != c;
+                                for (int e = 0; e < d && !again; ++e) again = nbRoot[size_t(q)][size_t(e)] == r;
+                                if (!again) m += sz[size_t(r)];
+                            }
+                            if (m > lim) {
+                                g *= kAreaOver;
+                                break;
+                            }
+                        }
                     tot += wt[t] = M.w[t] * f * f * f * g;
                 }
             double r = remixUnit(rng) * tot;
@@ -830,16 +909,76 @@ struct RemixWave {
     }
 };
 
+// The areas of one terrain (corners next to each other on the lattice) of the known cells: their cells, and whether the
+// area touches a corner of the map that is not known (`in` and not `known`: a diamond with no shape next to it).
+struct RemixArea {
+    uint16_t terrain = 0;
+    std::vector<int> cells;
+    bool open = false;
+};
+std::vector<RemixArea> remixAreas(const std::vector<uint16_t>& val, const std::vector<uint8_t>& known, const std::vector<uint8_t>& in, int W, int H) {
+    std::vector<RemixArea> out;
+    std::vector<uint8_t> seen(val.size(), 0);
+    std::vector<int> st;
+    for (size_t s = 0; s < val.size(); ++s) {
+        if (seen[s] || !known[s] || !val[s]) continue;
+        RemixArea a;
+        a.terrain = val[s];
+        st.assign(1, int(s)), seen[s] = 1;
+        while (!st.empty()) {
+            const int c = st.back();
+            st.pop_back(), a.cells.push_back(c);
+            const int x = c % W, y = c / W;
+            for (int d = 0; d < 4; ++d) {
+                const int nx = x + RemixPatterns::DX[d], ny = y + RemixPatterns::DY[d];
+                if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+                const size_t k = size_t(ny) * size_t(W) + size_t(nx);
+                if (in[k] && !known[k]) a.open = true;
+                if (!seen[k] && known[k] && val[k] == val[s]) seen[k] = 1, st.push_back(int(k));
+            }
+        }
+        out.push_back(std::move(a));
+    }
+    return out;
+}
+
+// Each terrain's largest area of the cells where `in`.
+std::map<uint16_t, int> remixLargestAreas(const std::vector<uint16_t>& val, const std::vector<uint8_t>& in, int W, int H) {
+    std::map<uint16_t, int> best;
+    for (const RemixArea& a : remixAreas(val, in, in, W, H)) best[a.terrain] = std::max(best[a.terrain], int(a.cells.size()));
+    return best;
+}
+
 // The terrain shares to keep (`share`: terrain -> its share of the corners): each pattern's corners' terrains; the middle
 // one counts as placed.
-void remixShares(RemixWave& wv, const RemixPatterns& M, const std::map<uint16_t, double>& share) {
+// The largest area that terrain `k` may have in a remix (Remix): kRemixAreaGrow times its largest in the source (`areas`);
+// 0: no limit (the most frequent terrain, `most`: the ground round the rest; a terrain not in the source).
+constexpr double kRemixAreaGrow = 2;
+int remixAreaCap(uint16_t k, uint16_t most, const std::map<uint16_t, int>& areas) {
+    const auto a = areas.find(k);
+    return k == most || a == areas.end() ? 0 : std::max(4, int(a->second * kRemixAreaGrow));
+}
+uint16_t remixMostShare(const std::map<uint16_t, double>& share) {
+    uint16_t most = 0;
+    for (const auto& [k, v] : share)
+        if (!most || v > share.at(most)) most = k;
+    return most;
+}
+
+// `areas` (Remix): each terrain's largest area in the source: the caps (remixAreaCap).
+void remixShares(RemixWave& wv, const RemixPatterns& M, const std::map<uint16_t, double>& share, const std::map<uint16_t, int>* areas = nullptr) {
     constexpr int N = RemixPatterns::N;
+    const uint16_t most = remixMostShare(share);
     std::map<uint16_t, int> ix;
-    for (const auto& [k, v] : share) ix[k] = int(wv.tgt.size()), wv.tgt.push_back(v);
+    for (const auto& [k, v] : share) {
+        ix[k] = int(wv.tgt.size()), wv.tgt.push_back(v);
+        if (areas) wv.cap.push_back(remixAreaCap(k, most, *areas));
+    }
     auto index = [&](uint16_t v) {
         const auto it = ix.find(v);
         if (it != ix.end()) return it->second;
         ix[v] = int(wv.tgt.size()), wv.tgt.push_back(0.0);
+        if (areas) wv.cap.push_back(0);
         return int(wv.tgt.size()) - 1;
     };
     wv.ctr.resize(size_t(M.T)), wv.cells.resize(size_t(M.T));
@@ -847,7 +986,7 @@ void remixShares(RemixWave& wv, const RemixPatterns& M, const std::map<uint16_t,
         for (int k = 0; k < N * N; ++k) wv.cells[size_t(t)][size_t(k)] = uint8_t(index(M.pats[size_t(t)][size_t(k)]));
         wv.ctr[size_t(t)] = wv.cells[size_t(t)][size_t(N * N / 2)];
     }
-    if (wv.tgt.size() > 255) wv.ctr.clear(), wv.cells.clear();  // (more terrains than the indexes hold: no steering)
+    if (wv.tgt.size() > 255) wv.ctr.clear(), wv.cells.clear(), wv.cap.clear();  // (more terrains than the indexes hold: no steering)
 }
 
 bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t seed, RemixResult& out, std::string& error,
@@ -883,7 +1022,8 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
                 for (int a = 0; a < N; ++a)
                     if (L.in[size_t(j + b) * size_t(L.W) + size_t(i + a)]) act[size_t(j) * size_t(PW) + size_t(i)] = 1;
     RemixWave wv(M, PW, PH, std::move(act));
-    remixShares(wv, M, share);
+    const std::map<uint16_t, int> areas = remixLargestAreas(SL.val, known, SL.W, SL.H);
+    remixShares(wv, M, share, &areas);
     if (!wv.prepare()) return error = "The map's terrain has too few patterns to remix", false;
     out.ms.learn = remixMs(t0), t0 = RemixClock::now();
     Rng rng{uint64_t(seed ? seed : 1) * 0x9E3779B97F4A7C15ull + (P.flips ? 1 : 0)};
@@ -962,9 +1102,79 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
         if (worst <= kMaxShareDiff) break;
         ++out.rejects;
     }
+    std::vector<uint16_t> rv(L.val.size(), 0);  // (the result's corners: every lattice cell, also outside the map, as the patterns have them)
     for (int j = 0; j < L.H; ++j)
-        for (int i = 0; i < L.W; ++i)
-            if (L.in[size_t(j) * size_t(L.W) + size_t(i)]) L.val[size_t(j) * size_t(L.W) + size_t(i)] = cornerOf(i, j, false);
+        for (int i = 0; i < L.W; ++i) rv[size_t(j) * size_t(L.W) + size_t(i)] = cornerOf(i, j, false);
+    // An area far larger than the source allows (remixAreaCap: a strip that a pattern with no end in the source started,
+    // from one side of the map to the other; the weights do not stop it once it started) is made again: its corners and
+    // those next to them free, the other corners fixed (as the Remix fill; their areas count for the caps), up to
+    // kAreaRounds times. (With Symmetry: before the copy, so an area at the axis can become 2 times as large.)
+    constexpr int kAreaRounds = 2;
+    const uint16_t most = remixMostShare(share);
+    std::map<uint16_t, uint8_t> terrainCv;  // (a terrain's index in the shares + 1, as RemixWave::cv)
+    for (const auto& [k, v] : share) {
+        const size_t n = terrainCv.size();
+        terrainCv[k] = uint8_t(std::min<size_t>(n + 1, 255));
+    }
+    for (int round = 0; round < kAreaRounds; ++round) {
+        std::vector<uint8_t> freeC(rv.size(), 0);
+        int nFree = 0;
+        for (const RemixArea& a : remixAreas(rv, L.in, L.in, L.W, L.H)) {
+            const int lim = remixAreaCap(a.terrain, most, areas);
+            if (lim <= 0 || int(a.cells.size()) <= lim) continue;
+            for (int c : a.cells)
+                for (int d = -1; d < 4; ++d) {
+                    const int x = c % L.W + (d < 0 ? 0 : RemixPatterns::DX[d]), y = c / L.W + (d < 0 ? 0 : RemixPatterns::DY[d]);
+                    if (x < 0 || y < 0 || x >= L.W || y >= L.H) continue;
+                    uint8_t& f = freeC[size_t(y) * size_t(L.W) + size_t(x)];
+                    nFree += f ? 0 : 1, f = 1;
+                }
+        }
+        if (!nFree) break;
+        std::vector<uint8_t> act2(wv.active.size(), 0);  // (the positions whose window has a free corner)
+        std::vector<std::array<uint16_t, N * N>> fixedAt(act2.size());
+        for (int pj = 0; pj < PH; ++pj)
+            for (int pi = 0; pi < PW; ++pi) {
+                const size_t p = size_t(pj) * size_t(PW) + size_t(pi);
+                if (!wv.active[p]) continue;
+                for (int k = 0; k < N * N; ++k) {
+                    const size_t q = size_t(pj + k / N) * size_t(L.W) + size_t(pi + k % N);
+                    fixedAt[p][size_t(k)] = freeC[q] ? 0 : rv[q];
+                    act2[p] |= freeC[q];
+                }
+            }
+        RemixWave w2(M, PW, PH, std::move(act2));
+        remixShares(w2, M, share, &areas);
+        w2.fixedAt = std::move(fixedAt);
+        w2.seedCv.assign(rv.size(), 0);
+        for (size_t q = 0; q < rv.size(); ++q)
+            if (!freeC[q])
+                if (const auto it = terrainCv.find(rv[q]); it != terrainCv.end()) w2.seedCv[q] = it->second;
+        if (!w2.prepare()) break;
+        bool fixedOk = false;
+        for (int k = 0; k < 20 && !fixedOk; ++k) {
+            const int r = w2.run(rng, cancel, {}, lastSketch);
+            if (r < 0) return error = "cancelled", false;
+            fixedOk = r == 1;
+        }
+        if (!fixedOk) break;
+        for (size_t p = 0; p < w2.active.size(); ++p) {
+            if (!w2.active[p]) continue;
+            const int t = w2.first(p);
+            for (int k = 0; k < N * N && t >= 0; ++k) {
+                const size_t q = size_t(int(p / size_t(PW)) + k / N) * size_t(L.W) + size_t(int(p % size_t(PW)) + k % N);
+                if (freeC[q]) rv[q] = M.pats[size_t(t)][size_t(k)];
+            }
+        }
+        ++out.areaFixes;
+    }
+    if (std::getenv("STARDRAFT_REMIX_TRACE")) {  // (each terrain's largest area: the source's, its cap and the result's)
+        const auto ra = remixLargestAreas(rv, L.in, L.W, L.H);
+        for (const auto& [k, v] : areas)
+            std::fprintf(stderr, "  terrain %u: largest area %d (cap %d), result %d\n", unsigned(k), v, remixAreaCap(k, most, areas), ra.count(k) ? ra.at(k) : 0);
+    }
+    for (size_t q = 0; q < rv.size(); ++q)
+        if (L.in[q]) L.val[q] = rv[q];
     // Symmetry: each corner of the copied part gets the value of its mirror corner (x -> cols - 1 - x, y -> rows - 1 - y:
     // a corner again when W is a multiple of 4 and H even); the engine makes the tiles at the axis.
     if (P.symmetry > 0) {
@@ -1121,40 +1331,43 @@ struct RemixTileModel {
     bool allowed(int a, int d, int b) const { return compat[d][size_t(a) * words + size_t(b) / 64] >> (b % 64) & 1; }
 };
 
-// The coarse layout (per output tile, the share of each class near it): the source's classes at 1/4 scale (the most
-// frequent of each 4 x 4), quilted in 8 x 8 blocks that overlap by 3 (each block a random pick of the source's blocks
-// that agree best with the placed ones), then blurred (radius 3 tiles).
-using RemixGuide = std::vector<std::array<float, kTileClasses>>;
-RemixGuide remixGuide(const std::vector<uint8_t>& srcCls, int sw, int sh, int W, int H, Rng& rng) {
-    constexpr int K = 4, B = 8, O = 3, step = B - O, R = 3;
-    const int cw = sw / K, ch = sh / K;
-    if (cw < B || ch < B) return {};
-    std::vector<uint8_t> cs(size_t(cw) * size_t(ch));
-    for (int y = 0; y < ch; ++y)
-        for (int x = 0; x < cw; ++x) {
-            int cnt[kTileClasses] = {};
-            for (int v = 0; v < K; ++v)
-                for (int u = 0; u < K; ++u) ++cnt[srcCls[size_t(y * K + v) * size_t(sw) + size_t(x * K + u)]];
-            cs[size_t(y) * size_t(cw) + size_t(x)] = uint8_t(std::max_element(cnt, cnt + kTileClasses) - cnt);
-        }
-    const int ow = (W + K - 1) / K, oh = (H + K - 1) / K;
-    std::vector<int> co(size_t(ow) * size_t(oh), -1);
-    std::vector<std::pair<int, std::pair<int, int>>> cands;
+// A quilt of the source's tiles: blocks of B x B tiles that overlap by B / 4, each a random pick of the source's blocks
+// whose classes agree best with the tiles placed before in the overlap and, with `target` (a class per tile of the
+// result), with the target's classes in the block; with no target, whose classes keep the quilt's class shares near
+// the source's (else the quilt drifts to the class whose blocks agree most often: often plain low ground). B: `block`,
+// less for a smaller source. Empty: cancelled.
+std::vector<uint16_t> remixQuilt(const std::vector<uint16_t>& src, const std::vector<uint8_t>& srcCls, int sw, int sh, int W, int H, Rng& rng,
+                                 int block, const std::atomic<bool>* cancel, const std::vector<uint8_t>* target = nullptr) {
+    const int B = std::max(1, std::min({block, sw, sh})), O = B / 4, step = B - O;
+    const int nCand = target ? 1500 : 200;
+    constexpr double kQuiltShare = 16;  // (the weight of the share differences against the tiles that do not agree)
+    std::vector<uint16_t> out(size_t(W) * size_t(H), 0);
+    std::vector<int> oc(out.size(), -1);  // (the class placed; -1: none yet)
+    double srcShare[kTileClasses] = {}, placed[kTileClasses] = {}, nPlaced = 0;
+    for (uint8_t c : srcCls) srcShare[c] += 1.0 / double(srcCls.size());
+    std::vector<std::pair<double, std::pair<int, int>>> cands;
     std::vector<std::pair<int, int>> ok;
-    for (int by = 0; by < oh; by += step)
-        for (int bx = 0; bx < ow; bx += step) {
-            int best = INT_MAX;
+    for (int by = 0; by < H; by += step)
+        for (int bx = 0; bx < W; bx += step) {
+            if (cancel && cancel->load()) return {};
+            double best = 1e18;
             cands.clear();
-            for (int k = 0; k < 600; ++k) {
-                const int sx = int(rng.below(uint64_t(cw - B + 1))), sy = int(rng.below(uint64_t(ch - B + 1)));
-                int e = 0;
-                for (int v = 0; v < B; ++v)
-                    for (int u = 0; u < B; ++u) {
-                        const int x = bx + u, y = by + v;
-                        if (x >= ow || y >= oh) continue;
-                        const int c = co[size_t(y) * size_t(ow) + size_t(x)];
-                        if (c >= 0) e += c != cs[size_t(sy + v) * size_t(cw) + size_t(sx + u)];
+            for (int k = 0; k < nCand; ++k) {
+                const int sx = int(rng.below(uint64_t(sw - B + 1))), sy = int(rng.below(uint64_t(sh - B + 1)));
+                double e = 0, add[kTileClasses] = {}, nAdd = 0;
+                for (int v = 0; v < B && by + v < H; ++v)
+                    for (int u = 0; u < B && bx + u < W; ++u) {
+                        const size_t i = size_t(by + v) * size_t(W) + size_t(bx + u);
+                        const uint8_t sc = srcCls[size_t(sy + v) * size_t(sw) + size_t(sx + u)];
+                        if (oc[i] >= 0) e += oc[i] != sc;
+                        else add[sc] += 1, nAdd += 1;
+                        if (target) e += (*target)[i] != sc;
                     }
+                if (!target && nAdd > 0) {  // (the share differences after this block, times its new tiles)
+                    double dev = 0;
+                    for (int c = 0; c < kTileClasses; ++c) dev += std::abs((placed[c] + add[c]) / (nPlaced + nAdd) - srcShare[c]);
+                    e += dev * nAdd * kQuiltShare;
+                }
                 cands.push_back({e, {sx, sy}});
                 best = std::min(best, e);
             }
@@ -1162,28 +1375,19 @@ RemixGuide remixGuide(const std::vector<uint8_t>& srcCls, int sw, int sh, int W,
             for (const auto& [e, p] : cands)
                 if (e <= best * 1.2 + 0.5) ok.push_back(p);
             const auto [sx, sy] = ok[size_t(rng.below(ok.size()))];
-            for (int v = 0; v < B; ++v)
-                for (int u = 0; u < B; ++u) {
-                    const int x = bx + u, y = by + v;
-                    if (x >= ow || y >= oh) continue;
-                    int& c = co[size_t(y) * size_t(ow) + size_t(x)];
-                    if (c < 0 || (u >= O / 2 + 1 && v >= O / 2 + 1)) c = cs[size_t(sy + v) * size_t(cw) + size_t(sx + u)];
+            for (int v = 0; v < B && by + v < H; ++v)
+                for (int u = 0; u < B && bx + u < W; ++u) {
+                    const size_t i = size_t(by + v) * size_t(W) + size_t(bx + u), j = size_t(sy + v) * size_t(sw) + size_t(sx + u);
+                    if (oc[i] >= 0 && !(u >= O / 2 && v >= O / 2)) continue;
+                    if (oc[i] >= 0) placed[oc[i]] -= 1, nPlaced -= 1;
+                    out[i] = src[j], oc[i] = srcCls[j];
+                    placed[oc[i]] += 1, nPlaced += 1;
                 }
         }
-    RemixGuide g(size_t(W) * size_t(H));
-    for (int y = 0; y < H; ++y)
-        for (int x = 0; x < W; ++x) {
-            std::array<float, kTileClasses> p{};
-            for (int v = -R; v <= R; ++v)
-                for (int u = -R; u <= R; ++u) {
-                    const int cx = std::clamp((x + u) / K, 0, ow - 1), cy = std::clamp((y + v) / K, 0, oh - 1);
-                    p[size_t(co[size_t(cy) * size_t(ow) + size_t(cx)])] += 1;
-                }
-            for (float& f : p) f /= float((2 * R + 1) * (2 * R + 1));
-            g[size_t(y) * size_t(W) + size_t(x)] = p;
-        }
-    return g;
+    return out;
 }
+
+using RemixGuide = std::vector<std::array<float, kTileClasses>>;
 
 // The solver: the open cell with the fewest possible tiles first (a random one of those), a tile by its weight among those
 // that keep each open neighbor a possible tile; the choice propagates to the cells round it (only from cells with at most
@@ -1498,37 +1702,39 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
     std::vector<uint8_t> cls(S.mtxm.size());
     for (size_t i = 0; i < S.mtxm.size(); ++i) cls[i] = remixTileClass(ts, S.mtxm[i]);
     Rng grng{uint64_t(seed ? seed : 1) * 0x2545F4914F6CDD1Dull + 13};
-    // Keep the layout: the source's tiles (scaled to the new size: the nearest tile), then a checkerboard of kBlock x
-    // kBlock blocks made again in two passes (first one color, joined to the other color's tiles round it; then the
-    // other), each tile weighted by the classes of the scaled source near it (kKeepR round it: the guide), so that the
-    // water, the levels and the cliffs, also those inside a block, are where the source has them; every tile new. A
-    // block with no fit to the blocks round it can keep pairs not in the rules: up to kFixes passes more make a square
-    // round them again (3 tiles round them, then 3 more each pass).
+    // The start (the canvas): Keep: a quilt of the source's parts (16 x 16 tiles) that agree best with the source (scaled
+    // to the new size: the nearest tile), so that the cliffs and shores keep the source's widths (a scaled tile has pairs
+    // not in the rules all round it, and the solver gives up the high ground and the water then) and the result is not a
+    // copy (the source's own tiles fixed round a block give the block back). Mix: a quilt of the source's parts (32 x 32
+    // tiles) at random places (remixQuilt). Then a
+    // checkerboard of kBlock x kBlock blocks is made again in two passes (first one color, joined to the other color's
+    // tiles round it; then the other), each tile weighted by the classes of the canvas near it (kKeepR round it: the
+    // guide), so that the water, the levels and the cliffs, also those inside a block, are where the canvas has them;
+    // every tile new. A block with no fit to the blocks round it can keep pairs not in the rules: up to kFixes passes
+    // more make a square round them again (3 tiles round them, then 3 more each pass).
     constexpr int kBlock = 16, kFixes = 5, kKeepR = 2;
     std::vector<uint16_t> canvas;
-    RemixGuide guide;
     if (P.layout) {
-        canvas.resize(size_t(W) * size_t(H));
-        std::vector<uint8_t> cc(canvas.size());
+        std::vector<uint8_t> target(size_t(W) * size_t(H));
         for (int y = 0; y < H; ++y)
-            for (int x = 0; x < W; ++x) {
-                const size_t i = size_t(y) * size_t(W) + size_t(x);
-                canvas[i] = S.mtxm[size_t(y * S.H / H) * size_t(S.W) + size_t(x * S.W / W)];
-                cc[i] = remixTileClass(ts, canvas[i]);
-            }
-        guide.assign(canvas.size(), {});
-        for (int y = 0; y < H; ++y)
-            for (int x = 0; x < W; ++x) {
-                std::array<float, kTileClasses> p{};
-                int n = 0;
-                for (int v = std::max(0, y - kKeepR); v <= std::min(H - 1, y + kKeepR); ++v)
-                    for (int u = std::max(0, x - kKeepR); u <= std::min(W - 1, x + kKeepR); ++u) p[cc[size_t(v) * size_t(W) + size_t(u)]] += 1, ++n;
-                for (float& f : p) f /= float(n);
-                guide[size_t(y) * size_t(W) + size_t(x)] = p;
-            }
+            for (int x = 0; x < W; ++x) target[size_t(y) * size_t(W) + size_t(x)] = cls[size_t(y * S.H / H) * size_t(S.W) + size_t(x * S.W / W)];
+        canvas = remixQuilt(S.mtxm, cls, S.W, S.H, W, H, grng, 16, cancel, &target);
     } else {
-        guide = remixGuide(cls, S.W, S.H, W, H, grng);
+        canvas = remixQuilt(S.mtxm, cls, S.W, S.H, W, H, grng, 32, cancel);
     }
+    if (canvas.empty()) return error = "cancelled", false;
+    std::vector<uint8_t> cc(canvas.size());
+    for (size_t i = 0; i < canvas.size(); ++i) cc[i] = remixTileClass(ts, canvas[i]);
+    RemixGuide guide(canvas.size());
+    for (int y = 0; y < H; ++y)
+        for (int x = 0; x < W; ++x) {
+            std::array<float, kTileClasses> p{};
+            int n = 0;
+            for (int v = std::max(0, y - kKeepR); v <= std::min(H - 1, y + kKeepR); ++v)
+                for (int u = std::max(0, x - kKeepR); u <= std::min(W - 1, x + kKeepR); ++u) p[cc[size_t(v) * size_t(W) + size_t(u)]] += 1, ++n;
+            for (float& f : p) f /= float(n);
+            guide[size_t(y) * size_t(W) + size_t(x)] = p;
+        }
     out.ms.learn = remixMs(t0), t0 = RemixClock::now();
     // Up to kTries solves (another seed each): a result whose classes' shares are far from the source's (a runaway area of
     // one class, as grass where the source has water: from inside it, no tiles lead back) is made again; the best is kept.
@@ -1542,26 +1748,22 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
         std::vector<uint16_t> tiles = canvas;
         std::optional<RemixTileSolver> last;
         int repairs = 0;  // (all passes')
-        for (int pass = 0; pass < (P.layout ? 2 + kFixes : 1); ++pass) {
-            std::vector<uint8_t> open;  // (the layout's passes: the cells made again)
-            if (P.layout) {
-                open.assign(size_t(W) * size_t(H), 0);
-                if (pass < 2) {
-                    for (int y = 0; y < H; ++y)
-                        for (int x = 0; x < W; ++x) open[size_t(y) * size_t(W) + size_t(x)] = ((x / kBlock + y / kBlock) & 1) == pass;
-                } else {
-                    const std::vector<int> bad = last->brokenCells();
-                    if (bad.empty()) break;
-                    const int kFixR = 3 * (pass - 1);
-                    for (int c : bad)
-                        for (int y = std::max(0, c / W - kFixR); y <= std::min(H - 1, c / W + kFixR); ++y)
-                            for (int x = std::max(0, c % W - kFixR); x <= std::min(W - 1, c % W + kFixR); ++x) open[size_t(y) * size_t(W) + size_t(x)] = 1;
-                }
+        for (int pass = 0; pass < 2 + kFixes; ++pass) {
+            std::vector<uint8_t> open(size_t(W) * size_t(H), 0);  // (the cells made again)
+            if (pass < 2) {
+                for (int y = 0; y < H; ++y)
+                    for (int x = 0; x < W; ++x) open[size_t(y) * size_t(W) + size_t(x)] = ((x / kBlock + y / kBlock) & 1) == pass;
+            } else {
+                const std::vector<int> bad = last->brokenCells();
+                if (bad.empty()) break;
+                const int kFixR = 3 * (pass - 1);
+                for (int c : bad)
+                    for (int y = std::max(0, c / W - kFixR); y <= std::min(H - 1, c / W + kFixR); ++y)
+                        for (int x = std::max(0, c % W - kFixR); x <= std::min(W - 1, c % W + kFixR); ++x) open[size_t(y) * size_t(W) + size_t(x)] = 1;
             }
             RemixTileSolver& sv = last.emplace(M, W, H, s + uint32_t(pass));
-            if (!guide.empty()) sv.guide = &guide;
-            if (P.layout)
-                for (size_t i = 0; i < tiles.size(); ++i) sv.asg[i] = open[i] ? -1 : remixBanned(ts, tiles[i]) ? -2 : M.idOf(tiles[i]);
+            sv.guide = &guide;
+            for (size_t i = 0; i < tiles.size(); ++i) sv.asg[i] = open[i] ? -1 : remixBanned(ts, tiles[i]) ? -2 : M.idOf(tiles[i]);
             const int r = sv.run(cancel, onSketch);
             if (r == -2) return error = "The map's tiles have too few pairs to remix", false;
             if (r < 0) return error = "cancelled", false;

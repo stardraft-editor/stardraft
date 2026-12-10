@@ -134,8 +134,8 @@ The preview shows the map while it is made.
   no isometric terrain. Each pair of neighbor tiles is then a pair that the map, or a map of the same tileset in the
   sample maps, has. Use it for a map with tiles that the isometric terrain does not give (a map made tile by tile).
 - **Layout** (the map's own tiles only): **Keep** (the default value) gives the new map the water, the levels and the
-  cliffs of the map at the same places, with new tiles. **Mix** puts parts of the map at random places, so each seed
-  gives a new layout.
+  cliffs of the map at the same places, with new tiles. At another map size, the cliffs and the shores keep their
+  widths. **Mix** puts parts of the map at random places, so each seed gives a new layout.
 - **Flip** (Isometric terrain only): when selected, the parts can also be mirrored top to bottom. This gives more
   variety. Left-right mirrors are always used.
 - **Symmetry** (Isometric terrain only): **None**, **Mirror** (left-right, top-bottom or both) or **Turn 180°**. One
