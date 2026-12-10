@@ -166,6 +166,10 @@ the bottom edge shows that more rows are there (a small screen at a large scale,
 SHL-139: A pop-out stays on the screen's work area: at the right edge it moves left, at the bottom it moves up, so that
 its buttons show. A pop-out taller than the work area shows its top.
 
+SHL-140: A change of size of a palette, the Custom terrain list or the Tiles list keeps the picked item at the same
+place in the view when it was in view (its row moves when the number of columns changes). Each panel keeps its own
+pick (feedback #355).
+
 ### Document tabs
 
 SHL-42: Each open map or project is a tab with its own editor, undo history, camera, selection and palette state. The

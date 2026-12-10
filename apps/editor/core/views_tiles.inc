@@ -162,8 +162,20 @@ public:
     }
     void resized() override {
         const TilesScope scope = here();
-        if (width() != gTiles->layoutW) tilesRebuild();
-        else tilesScrollTo(gTiles->scroll);
+        if (width() == gTiles->layoutW) return tilesScrollTo(gTiles->scroll);
+        // (the picked tile stays where it was in the view: the tiles scale with the width; feedback #355)
+        auto slot = [] {
+            for (size_t k = 0; gTiles->picked >= 0 && k < gTiles->values.size(); ++k)
+                if (gTiles->values[k] == gTiles->picked) return int(k);
+            return -1;
+        };
+        const int was = slot(), offset = was >= 0 ? tilesCellRect(was).top - gTiles->scroll : 0;
+        const bool showed = was >= 0 && tilesCellRect(was).bottom - gTiles->scroll > 0 && offset < tilesViewH();
+        tilesRebuild();
+        if (const int now = slot(); showed && now >= 0) {
+            const RECT r = tilesCellRect(now);
+            tilesScrollTo(std::min(int(r.top), std::max(int(r.top) - offset, int(r.bottom) - tilesViewH())));  // (whole in view)
+        }
     }
     // The window's bar (the Win32 program's grid window): a line is 36 px, a page the visible height.
     bool vscroll(int code, int pos, int track, int page) override {
