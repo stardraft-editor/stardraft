@@ -43,6 +43,10 @@ Users:
   `classicSetUnitTypeCount` sets the limit.
 - TRG-09: The page shows the sentence of an entry as words and value chips. Each chip opens the picker of its
   value's kind. A sentence that starts with a value starts with a capital letter.
+- TRG-153: A value of several lines (an epScript action's code) is a chip as wide as the sentence, on lines of its
+  own: a line of the value on each row, at most 12 rows (more: the 12th row is an ellipsis), a row too long ends in
+  an ellipsis. Another chip wider than the sentence is as wide as the sentence, and its text ends in an ellipsis
+  (feedback #354).
 - TRG-10: The trigger list shows the trigger's comment as its title. Without a comment it shows the first condition
   that tells something (not Always, not "elapsed time at least 0", not turned off). With none, it shows "Always: " and
   the first action that runs and is not a Comment.
