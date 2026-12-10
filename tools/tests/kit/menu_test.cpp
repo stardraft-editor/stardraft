@@ -517,3 +517,35 @@ KIT_TEST(menu_bar_paints_names) {
     const auto c = host.paint();
     CHECK((c.texts() == std::vector<std::string>{"File", "Edit"}));
 }
+
+// A menu taller than its window (the host makes it as high as the screen's work area: a small screen at a large scale,
+// feedback #350): its rows scroll. End shows the last row, the wheel scrolls, and the rows outside are not drawn.
+KIT_TEST(menu_taller_than_its_window_scrolls) {
+    draw::View root;
+    FakeHost host(root);
+    CloseMenus closeMenus{host};
+    RecordingCanvas c;
+    std::vector<kit::MenuItem> items;
+    std::vector<std::string> ran;
+    for (int i = 0; i < 20; ++i) items.push_back(entry(L"Item " + std::to_wstring(i), [&ran, i] { ran.push_back(std::to_string(i)); }));
+    CHECK(kit::Menu::popup(root, {10, 10}, items, c));
+    win(host, 0).setFrame({0, 0, 240, 200});  // (20 rows: 610 px; the window: 200)
+    auto shown = [&] { return host.paintWindow(0).texts(); };
+    CHECK(shown().front() == "Item 0");
+    CHECK(shown().size() < 10);  // only the rows in the window
+    host.press(Key::End);
+    const auto atEnd = shown();
+    CHECK(!atEnd.empty() && atEnd.back() == "Item 19");  // End scrolls the last row into view
+    host.press(Key::Enter);
+    CHECK(ran.size() == 1 && ran[0] == "19");
+    CHECK(kit::Menu::popup(root, {10, 10}, items, c));
+    win(host, 0).setFrame({0, 0, 240, 200});
+    MouseEvent w = ev(MouseKind::Wheel, 100, 100);
+    w.wheel = -2;  // two notches toward the user: down
+    win(host, 0).mouse(w);
+    CHECK(shown().front() != "Item 0");
+    w.wheel = 10;  // back to the top (and no further)
+    win(host, 0).mouse(w);
+    CHECK(shown().front() == "Item 0");
+    host.runTimers();
+}

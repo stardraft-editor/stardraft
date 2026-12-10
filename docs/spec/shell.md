@@ -159,6 +159,13 @@ It finds by name, by menu or by key. Enter runs the item as its menu item does. 
 SHL-41: The Options menu has one submenu for each kind (Units, Doodads, Sprites, Locations) with the same items in the
 same words. A rule that does not change for a kind is a gray item that shows its value and the reason.
 
+SHL-138: A menu stays on the screen's work area. A menu taller than the work area is as high as it, and its rows
+scroll: the mouse wheel, and the arrow keys, Home, End and a letter show the highlighted row. An arrow at the top or
+the bottom edge shows that more rows are there (a small screen at a large scale, feedback #350).
+
+SHL-139: A pop-out stays on the screen's work area: at the right edge it moves left, at the bottom it moves up, so that
+its buttons show. A pop-out taller than the work area shows its top.
+
 ### Document tabs
 
 SHL-42: Each open map or project is a tab with its own editor, undo history, camera, selection and palette state. The

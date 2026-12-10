@@ -25,7 +25,8 @@ namespace {
 constexpr int kMenuRowH = 30, kSepH = 9, kPad = 5, kIconCol = 34, kSubW = 22, kMinW = 200, kKeysGap = 36, kRightPad = 18;
 constexpr int kPanelRadius = 8, kRowRadius = 6, kNamePad = 10;
 constexpr int kHoverMs = 200;  // a submenu opens when the mouse rests on its item this long
-constexpr int kIconCheck = 76;  // UiIcon::Check (apps/editor/res/ui_icons.h)
+constexpr int kIconCheck = 76;
+constexpr int kArrowBand = 16;  // a scrolling menu's band with an arrow at the edge that has more rows  // UiIcon::Check (apps/editor/res/ui_icons.h)
 
 int rowHeight(const MenuItem& it) { return px(it.separator ? kSepH : kMenuRowH); }
 
@@ -108,6 +109,19 @@ private:
     }
     void step(int dir);
     bool jump(int letter);
+    // A menu taller than its window (the screen's work area: a small screen at a large scale) scrolls its rows.
+    int maxScroll() const { return std::max(0, layout_.size.y - height()); }
+    void scrollTo(int s) {
+        s = std::clamp(s, 0, maxScroll());
+        if (s != scroll_) scroll_ = s, chain_.closeFrom(size_t(level_) + 1), invalidate();
+    }
+    void showRow(int i) {  // the row is in the window (not under an arrow band)
+        if (i < 0 || !maxScroll()) return;
+        const Rect r = row(i);
+        const int band = px(kArrowBand);
+        if (r.top < band) scrollTo(scroll_ - (band - r.top));
+        else if (r.bottom > height() - band) scrollTo(scroll_ + (r.bottom - (height() - band)));
+    }
     void hover(int i);
     void choose(int i, bool byKeys);
     void openSub(int i, bool byKeys);
@@ -118,6 +132,7 @@ private:
     std::vector<MenuItem> items_;
     MenuLayout layout_;
     int hot_ = -1, open_ = -1, armed_ = -1;
+    int scroll_ = 0;  // how far the rows are moved up (maxScroll)
 };
 
 Chain::~Chain() { cancelHover(); }  // (after Panel: deletes the panels)
@@ -188,12 +203,13 @@ void Chain::closeAll(bool outside) {
 }
 
 Rect Panel::row(int i) const {
-    int y = px(kPad);
+    int y = px(kPad) - scroll_;
     for (int k = 0; k < i; ++k) y += rowHeight(items_[size_t(k)]);
     return {px(kPad), y, width() - px(kPad), y + rowHeight(items_[size_t(i)])};
 }
 
 int Panel::rowAt(Point p) const {
+    if (maxScroll() && ((scroll_ > 0 && p.y < px(kArrowBand)) || (scroll_ < maxScroll() && p.y >= height() - px(kArrowBand)))) return -1;
     for (int i = 0; i < int(items_.size()); ++i)
         if (!items_[size_t(i)].separator && row(i).contains(p)) return i;
     return -1;
@@ -210,9 +226,11 @@ void Panel::paint(Canvas& c) {
 #else
     c.roundBox({0, 0, width(), height()}, th.bg, th.border, px(kPanelRadius));
 #endif
+    if (maxScroll()) c.pushClip({0, 1, width(), height() - 1});
     for (int i = 0; i < int(items_.size()); ++i) {
         const MenuItem& it = items_[size_t(i)];
         const Rect r = row(i);
+        if (r.bottom <= 0 || r.top >= height()) continue;
         if (it.separator) {
             const int y = (r.top + r.bottom) / 2;
             c.fill({r.left + px(8), y, r.right - px(8), y + 1}, th.border);
@@ -237,6 +255,21 @@ void Panel::paint(Canvas& c) {
             c.polyline(chevron, 3, fg, std::max(1, px(1)) + 1);
         }
     }
+    if (maxScroll()) {  // the arrow bands: an arrow at each edge that has more rows (the wheel and the keys scroll)
+        const int band = px(kArrowBand), cx = width() / 2, a = px(4);
+        if (scroll_ > 0) {
+            c.fill({1, 1, width() - 1, band}, th.bg);
+            const Point up[] = {{cx - a, band / 2 + a / 2}, {cx, band / 2 - a / 2}, {cx + a, band / 2 + a / 2}};
+            c.polyline(up, 3, th.dim, std::max(1, px(1)) + 1);
+        }
+        if (scroll_ < maxScroll()) {
+            const int y0 = height() - band;
+            c.fill({1, y0, width() - 1, height() - 1}, th.bg);
+            const Point down[] = {{cx - a, y0 + band / 2 - a / 2}, {cx, y0 + band / 2 + a / 2}, {cx + a, y0 + band / 2 - a / 2}};
+            c.polyline(down, 3, th.dim, std::max(1, px(1)) + 1);
+        }
+        c.popClip();
+    }
     c.setFont(of);
 }
 
@@ -246,7 +279,7 @@ void Panel::step(int dir) {
     int i = hot_;
     for (int k = 0; k < n; ++k) {
         i = i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n;
-        if (enabledRow(i)) return setHot(i);
+        if (enabledRow(i)) return setHot(i), showRow(i);
     }
 }
 
@@ -264,6 +297,7 @@ bool Panel::jump(int letter) {
     }
     if (pick < 0) return false;
     setHot(pick);
+    showRow(pick);
     return true;
 }
 
@@ -333,6 +367,11 @@ void Panel::sideways(int dir) {
 bool Panel::mouse(const MouseEvent& e) {
     switch (e.kind) {
     case MouseKind::Move: hover(rowAt(e.pt)); return true;
+    case MouseKind::Wheel:
+        if (!maxScroll()) return false;
+        scrollTo(scroll_ - int(draw::wheelDistance(e, float(3 * px(kMenuRowH)))));
+        hover(rowAt(e.pt));
+        return true;
     case MouseKind::Leave:
         chain_.cancelHover();
         if (open_ < 0) setHot(-1);
