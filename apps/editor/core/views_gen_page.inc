@@ -90,6 +90,9 @@ const Step kMethods[] = {{L"Remix", 1, L"The patterns of one map: the result loo
                          {L"Tile patterns", 0, L"Each tile is next to tiles that it is next to on the game's maps or on the maps that you add"}};
 const Step kFillWays[] ={{L"Columns", 1, L"Fill the map column by column (usually better terrain, and faster)"},
                           {L"Rows", 0, L"Fill the map row by row: the long shapes turn"}};
+// Remix with the map's own tiles: keep the map's layout or mix its parts (MeleeSettings::remixKeepLayout).
+const Step kRemixLayouts[] = {{L"Keep", 1, L"The new map has the map's water, levels and cliffs at the same places, with new tiles"},
+                               {L"Mix", 0, L"The new map has parts of the map at random places: a new layout each time"}};
 
 // The players' colors (the preview's starts and widgets).
 const COLORREF kPlayerColor[8] = {RGB(244, 4, 4),   RGB(12, 72, 204),  RGB(44, 180, 148), RGB(136, 64, 156),
@@ -100,8 +103,6 @@ const COLORREF kNeutralColor = RGB(170, 170, 170);
 inline bool neutralBase(const MeleeLayout& L, const MeleeNode& n) {
     if (n.kind != MeleeNode::Base) return false;
     float own = 1e9f, other = 1e9f;
-const Step kRemixLayouts[] = {{L"Keep", 1, L"The new map has the map's water, levels and cliffs at the same places, with new tiles"},
-                               {L"Mix", 0, L"The new map has parts of the map at random places: a new layout each time"}};
     for (const MeleeNode& m : L.nodes)
         if (m.kind == MeleeNode::Main) {
             const float d = genpageDist(n.x, n.y, m.x, m.y);
@@ -1639,6 +1640,9 @@ void GenPageView::paint(draw::Canvas& c) {
             if (s.remixIsom)
                 cy = checkRow(c, cx, cy, labelW, cr, L"Flip", s.remixFlip, [this](bool v) { settings.remixFlip = v, changed(); },
                               L"Parts can also be mirrored top to bottom: more variety");
+            else  // (the map's own tiles: keep the map's layout or mix its parts)
+                cy = stepsRow(c, cx, cy, labelW, cr, L"Layout", genpage::kRemixLayouts, s.remixKeepLayout ? 1 : 0,
+                              [this](int v) { settings.remixKeepLayout = v == 1, changed(); });
             if (s.remixIsom) symmetryRows(s.remixSymmetry, [this](int v) { settings.remixSymmetry = v, changed(); });
         } else if (!s.learnFrom.empty()) {
             const std::wstring gt = tr(L"Use the game's maps");
@@ -1660,9 +1664,6 @@ void GenPageView::paint(draw::Canvas& c) {
         }
     }
     if (s.kind == 4) {  // Shapes: the symmetry, the bases, the terrain and the land's shape
-            else  // (the map's own tiles: keep the map's layout or mix its parts)
-                cy = stepsRow(c, cx, cy, labelW, cr, L"Layout", genpage::kRemixLayouts, s.remixKeepLayout ? 1 : 0,
-                              [this](int v) { settings.remixKeepLayout = v == 1, changed(); });
         symmetryRows(s.shapeSymmetry, [this](int v) { settings.shapeSymmetry = v, changed(); });
         cy = sectionRow(c, cx, cr, cy, L"Bases");
         cy = numberRow(c, cx, cy, labelW, cr, "sbases", L"Bases", s.shapeBases, 0, 8, 1, nullptr,
