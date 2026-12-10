@@ -821,6 +821,8 @@ public:
     bool takeScenario(const Editor& edited, int shiftX = 0, int shiftY = 0);
     // --- Map layers (layers.h) -------------------------------------------------------------------
     const IsomGrid& isomGrid() const { return isom_; }
+    // The map's terrain table: a mod's (the game's with the mod's terrains), else the game's of the tileset; null: none.
+    const IsomTerrainTable* isomTable() const { return modTable_ ? modTable_.get() : IsomTerrainTable::forEra(era_); }
     // The map's terrain and objects are made again: the Background (`base`, as layerBaseNow gives it) with its objects,
     // then each visible layer, from the bottom up, with the terrain fitted to it as a brush's. What is outside of the map
     // is left out, and each object's `shown` says whether it is on the map. Where the corners stay, the terrain's tiles

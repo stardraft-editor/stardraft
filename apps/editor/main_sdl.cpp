@@ -1154,6 +1154,7 @@ int main(int argc, char** argv) {
         }
 
         if (!snapshot.empty()) {
+            {std::string remix;if(remixCheck(c,remix)||remixShotCheck(c,remix))out=std::move(remix);}  // (core/remix_tool.inc)
             // A map's dialog (--dialog unitprops|locprops|prompt|quick, sdl_map_dialogs.inc) is the picture at its own size.
             MapDialogShot mapShot;
             if (mapDialogShot(dialogArg, mapShot)) width = mapShot.size.x, height = mapShot.size.y;
@@ -1597,6 +1598,7 @@ int main(int argc, char** argv) {
         gRoot = nullptr;
         gHost = nullptr;
     }
+        remixShutdown();  // (the Remix brush's worker: before the caches it uses go at exit; core/remix_tool.inc)
     releasePaletteArt();  // its pictures' textures: before the device goes
     releaseDataPictures();  // the Data pictures' textures too (core/views_data_pictures.inc)
     sdlDataExtrasRelease();  // the Display section's wireframes (sdl_data_extras.inc)

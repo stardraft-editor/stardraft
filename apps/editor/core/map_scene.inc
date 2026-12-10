@@ -29,6 +29,7 @@ void rebuildList(AppState& app);
 void updateStatus();
 void mapFrameDone(AppState& app) {
     mirroredCopyPoll();
+    remixPoll();
     if (!app.ed) return;
     if (app.ed->revision() != app.editorRev) {
         app.editorRev = app.ed->revision();
@@ -467,6 +468,8 @@ void syncMapUnitGraphics();
 void rangesScene(render::Scene& s, float dx = 0, float dy = 0);
 void addFogLayer(render::Scene& s);
 void fogScene(render::Scene& s, float wx, float wy);  // (the Fog of war tool: its brush or box; core/fog_layer.inc)
+void remixScene(render::Scene& s, float wx, float wy);  // (the Remix tools: the brush or the stroke; core/remix_tool.inc)
+void remixRefScene(render::Scene& s);  // (the Remix tools: the reference and the area while it is made, also with no cursor on the map)
 void addResourceZones(render::Scene& s);
 void addPsiPower(render::Scene& s);  // (core/psi_power.inc)
 void addUnitHitboxes(render::Scene& s);  // (core/unit_hitboxes.inc)
@@ -1031,6 +1034,7 @@ render::Scene buildScene() {
     }
 
     areaMeasureScene(s);
+    remixRefScene(s);
     bool mapResizeOn();  // (Edit > Resize map: a mode of its own, no brush or ghost of a mode's tool)
     if (!app.mouseIn || mapResizeOn()) {  // (on a menu or a panel: the selected sprites and doodads keep their boxes, as the units do)
         if (app.mode == Mode::Sprites) {
@@ -1213,6 +1217,8 @@ render::Scene buildScene() {
     } else if (terrainEditBlockedAt(app, wx, wy)) {  // (off the map: no brush; the cursor says No: map_input.inc)
     } else if (fogToolOn()) {  // (the Fog of war tool)
         fogScene(s, wx, wy);
+    } else if (remixToolOn()) {  // (the Remix brush and fill)
+        remixScene(s, wx, wy);
     } else if (app.mode == Mode::Terrain && app.drag == Drag::TerrainMove && app.hasTerrainSel) {
         terrainMoveScene(s);
     } else if (app.mode == Mode::Terrain && shapeOn()) {

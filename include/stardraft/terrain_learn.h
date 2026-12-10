@@ -18,6 +18,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "stardraft/isom.h"
+
 namespace stardraft {
 
 // The tile rules of one tileset: the tiles (MTXM values) the samples have, and for each tile and direction the tiles that
@@ -129,7 +131,7 @@ bool remixGenerate(const std::filesystem::path& source, const struct Tileset& ti
                    std::string& error, const std::atomic<bool>* cancel = nullptr, const RemixParams& params = {},
                    const std::function<void(const std::vector<uint16_t>&)>& onSketch = {});
 
-// The Tiles way's fill of a part of a map (for a Remix brush; no UI yet): the cells of `mask` (width * height, not 0:
+// The Tiles way's fill of a part of a map (the Remix brush in the kinds other than Isometric, TER-115): the cells of `mask` (width * height, not 0:
 // fill) get new tiles; the other cells stay, and the fill fits the ones round it (their null tiles do not count). The
 // tiles to place and their weights come from the reference rect; the pairs from the reference, the whole map and the
 // sample maps of `corpus` (those of the tileset's era).
@@ -144,5 +146,38 @@ struct RemixFillResult {
 };
 bool remixFill(std::vector<uint16_t>& tiles, int width, int height, const std::vector<uint8_t>& mask, const struct Tileset& tileset, uint32_t seed,
                const RemixFillParams& params, RemixFillResult& out, std::string& error, const std::atomic<bool>* cancel = nullptr);
+// Reads the pairs of the sample maps of tileset `era` under `folder` now (they are kept while the program runs), so that
+// the first remixFill does not wait for them (a thread may call it).
+void remixPrepareCorpus(const std::filesystem::path& folder, uint16_t era, const std::atomic<bool>* cancel = nullptr);
+
+// The Isometric terrain way's fill of a part of a map (the Remix brush, TER-115): the ISOM corners of the rects (2 x 1
+// tiles) that `mask` (tiles, width * height) covers get new terrains, by the overlapping model on the corner lattice: the
+// reference rect's 3 x 3 windows (and their left-right mirrors), and the whole map's at a low weight for the joins. The
+// other corners stay and the fill fits them; when no fill fits them, a fill that does not (joined: the terrain engine
+// fits the join when the corners are applied). `cornerAt`: the map's corner terrain at a rect-grid point (x + y odd, x in
+// [-1, cols + 1], y in [-1, rows + 1]; IsomGrid::terrainAt; 0: not known); cols x rows: the grid's rects. `table`: the
+// corners that are not its terrains, and those of its diamonds with no shape, are not known; null: the caller made them 0
+// (a thread with no table: remixKnownCorners).
+struct RemixFillIsomResult {
+    std::vector<CornerValue> corners;  // each free corner and its terrain (apply them: IsomGrid::apply)
+    int free = 0, changed = 0, tries = 0;
+    bool joined = false;
+};
+// `refCorners` (remixKnownCorners' layout), when not empty: the reference's windows and terrain shares are from these
+// corners, not from the map's (remixTileCorners).
+bool remixFillIsom(const std::function<uint16_t(int, int)>& cornerAt, int cols, int rows, const IsomTerrainTable* table, int width, int height,
+                   const std::vector<uint8_t>& mask, uint32_t seed, const RemixFillParams& params, RemixFillIsomResult& out, std::string& error,
+                   const std::atomic<bool>* cancel = nullptr, const std::vector<uint16_t>& refCorners = {});
+// The corners of a grid for remixFillIsom with no table: (cols + 3) x (rows + 3) values, x and y from -1 (row-major); 0
+// where `table` has no such terrain or the corner is one of a diamond with no shape.
+std::vector<uint16_t> remixKnownCorners(const IsomGrid& grid, const IsomTerrainTable& table);
+// When the map's ISOM does not show the tiles of the rect (tx, ty, tw, th) (fewer than 9 in 10 of them could come from
+// it: tiles placed over an ISOM of other terrain, such as all dirt): the corners made from the map's tiles
+// (IsomGrid::rebuildFromTiles), in remixKnownCorners' layout. Else empty. The game's terrain table of the tileset only.
+std::vector<uint16_t> remixTileCorners(const Chk& chk, const struct Tileset& tileset, int tx, int ty, int tw, int th);
+// Could the map's ISOM have given 9 in 10 or more of the tiles of the rect (tx, ty, tw, th) (tileFromIsom)? True also
+// when the map has no ISOM or its tileset no isometric terrain. (No: the tiles were placed over an ISOM of other
+// terrain; an isometric edit there makes its tiles again from that ISOM, and the Remix brush remixes the tiles instead.)
+bool remixIsomShowsTiles(const Chk& chk, const struct Tileset& tileset, int tx, int ty, int tw, int th);
 
 }  // namespace stardraft

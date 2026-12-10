@@ -458,6 +458,10 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             fogMouseDown(wx, wy, mods);
             break;
         }
+        if (isRemixTool(currentTool(app))) {  // the Remix brush and fill (core/remix_tool.inc)
+            remixMouseDown(wx, wy, mods);
+            break;
+        }
         if (currentTool(app) == TMoveSel) {  // Move: the selection follows the drag; it moves at the release
             if (!app.hasTerrainSel) {
                 setMessage(app, L"Select terrain first, with Select, the Lasso or the Magic wand");
@@ -817,6 +821,7 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
         gPaintX = wx, gPaintY = wy;
     }
     if (app.drag == Drag::Fog && app.ed) fogMouseMove(wx, wy, mods);
+    if (app.drag == Drag::Remix && app.ed) remixMouseMove(wx, wy);
     if (app.drag == Drag::Jumble && app.ed &&
         std::hypot(wx - gPaintX, wy - gPaintY) >= std::max(16.0f, std::min(app.brushSize, currentBrush(app).height()) * 32)) {
         jumbleAt(app, wx, wy);  // (each half brush along the drag)
@@ -1060,6 +1065,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
     case Drag::Paint:
     case Drag::Jumble: ed.endTerrainStroke(); break;
     case Drag::Fog: fogMouseUp(wx, wy, mods); break;
+    case Drag::Remix: remixMouseUp(); break;
     case Drag::Erase:
         ed.endStroke();
         if (app.mode == Mode::Locations) rebuildList(app);  // (the list shows the locations that are left)
@@ -1273,6 +1279,7 @@ bool mapCancelStep(AppState& app) {
         return true;
     }
     if (const bool pressed = app.drag == Drag::Shape; shapeCancel()) return pressed;  // (Line, Contour, Polygon: the shape only)
+    if (app.drag == Drag::Remix) return remixStrokeCancel(), app.drag = Drag::None, app.dirty = true, true;  // (the Remix brush: its area goes)
     if (app.drag == Drag::Fog) {  // (the Fog of war tool: the brush's press so far is one undo step; a box: nothing)
         if (app.ed) app.ed->endStroke();
         app.drag = Drag::None, app.dirty = true;
@@ -1438,7 +1445,7 @@ bool mapArrowKey(AppState& app, int dx, int dy, bool big, bool ctrl) {
 // Alt + wheel on the map: the active brush (the terrain brush or spray, Ramp's brush, Bridge's width, the unit and doodad
 // spray) one size up or down (brushSizes). False when no brush is active.
 bool mapBrushActive(const AppState& app) {
-    return (app.mode == Mode::Terrain && (currentTool() == TBrush || currentTool() == TSpray || isStrokeShape(currentTool()) ||
+    return (app.mode == Mode::Terrain && (currentTool() == TBrush || currentTool() == TSpray || isStrokeShape(currentTool()) || currentTool() == TRemix ||
                                           currentTool() == TBridge || currentTool() == TRamp || (currentTool() == TJumble && !app.terrainRect))) ||
            objectSprayOn() || objectEraseOn() || (app.mode == Mode::Terrain && (currentTool() == TErase || (isFogTool(currentTool()) && gFogTool.shape == 0)));
 }
@@ -1462,6 +1469,7 @@ bool mapBrushWheel(AppState& app, bool up) {
 // comes to the map). The release would end it; with the drag gone, nothing would.
 void mapStrokeEnd(AppState& app) {
     if (!app.ed) return;
+    if (app.drag == Drag::Remix) remixStrokeCancel();  // (the Remix brush's area: nothing changed yet)
     if (app.mode == Mode::Terrain && (app.drag == Drag::Paint || app.drag == Drag::Spray || app.drag == Drag::Jumble)) app.ed->endTerrainStroke();
     else if (app.drag == Drag::PlaceStroke || app.drag == Drag::PasteStroke || app.drag == Drag::PasteUnitsStroke || app.drag == Drag::Spray ||
              app.drag == Drag::Erase || app.drag == Drag::Paint || app.drag == Drag::Jumble || app.drag == Drag::Fog)

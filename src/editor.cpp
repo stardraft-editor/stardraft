@@ -2173,7 +2173,9 @@ bool Editor::applyTerrain(const std::vector<CornerValue>& asked, bool overPlaced
     // Whole diamonds of one terrain: the terrain core paints them as StarEdit's brush would.
     // The core makes the tiles of each diamond it paints again: other edits than the brush's (fill, replace) give it only
     // the diamonds whose terrain changes, so that the tiles placed in Rectangle mode stay where the terrain stays.
-    if (useCore() && terrainMask_.empty()) {
+    // (the core paints one terrain: an edit of several, as a Remix fill's, goes to the engine)
+    const bool oneTerrain = std::all_of(corners.begin(), corners.end(), [&](const CornerValue& c) { return c.terrain == corners.front().terrain; });
+    if (useCore() && terrainMask_.empty() && oneTerrain) {
         auto diamonds = wholeDiamonds(isom_, corners);
         const uint16_t terrain = corners.front().terrain;
         if (!overPlaced)

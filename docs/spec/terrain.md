@@ -491,7 +491,9 @@ Users (STRATEGY.md, "Users"):
 - TER-112: Remix with Enforce valid isometric terrain: the patterns are 3 x 3 points of the source's ISOM corners
   (overlapping model; left-right mirrors always, Flip adds top-bottom mirrors). A source whose ISOM is missing or
   has diamonds with no shape gets its corners from its tiles (IsomGrid::rebuildFromTiles) where that gives fewer such
-  diamonds; corners round the diamonds that still have no shape are not used. The terrain engine (IsomGrid::apply)
+  diamonds; corners round the diamonds that still have no shape are not used. A source whose ISOM could give fewer than
+  9 in 10 of its tiles (tileFromIsom: tiles placed over an ISOM of other terrain, such as all dirt) gets its corners
+  from its tiles when their ISOM gives 1 in 10 of the tiles more. The terrain engine (IsomGrid::apply)
   makes the tiles from the new corners. The terrains keep the source's shares: a pattern weighs more when its
   terrains are below their share of the corners placed so far, and less when they are above it. Symmetry (None, Mirror
   left-right, top-bottom or both, Turn 180°; Enforce valid isometric terrain only): each corner of the copied part gets
@@ -510,6 +512,32 @@ Users (STRATEGY.md, "Users"):
   its placed neighbors allow; then the solve continues (some pairs not in the rules, no stop). A result whose low,
   middle and high ground, water and other ground are far from the source's (the sum of the share differences above
   0.35) is made again with another seed: up to 4 tries (2 above 128 x 128 tiles); the nearest is kept.
+- TER-115: Remix brush (TRemix) and Remix fill (TRemixFill), Terrain mode (apps/editor/core/remix_tool.inc): one
+  group's button in the tool strip after Fill, in every kind. The remix reference is the bounding box (in tiles, 8 x 8
+  at the least: Isometric learns windows of 3 x 3 corners) of the terrain selection: picking a Remix tool with a
+  selection, or the map's menu item "Use as remix reference" on a selection (it also picks the Remix brush, or keeps
+  the Remix fill), makes it the reference and clears the selection (a selection too small: a message, and the
+  reference does not change); a blue box shows it while a Remix tool is on. One reference per map (by the open,
+  Editor::openMark), kept while the program runs. The brush collects the tiles of its footprint (the brush's size and
+  shape) along the press; the fill takes the connected area of the clicked terrain (as the Magic wand's: by the ISOM in
+  Isometric, by the tiles in the other kinds). At the release a thread makes the new terrain (the area shows in gray;
+  Esc, another edit or another map stops it, and the terrain does not change); the result goes on the map when no other
+  press or stroke is on, as one undo step; the status bar says how many tiles changed. Isometric (the kind; the map needs its ISOM): remixFillIsom: the ISOM corners of the area's rects get terrains
+  by TER-112's overlapping model, from the reference's 3 x 3 windows (left-right mirrors) and the whole map's windows
+  at 2% of their weight (for the joins); the corners round the area stay fixed and the fill fits them; when no fill
+  fits them (40 tries), a fill that does not, and the terrain engine fits the join. When the ISOM could give fewer than
+  9 in 10 of the reference's tiles (remixIsomShowsTiles; the game's terrains), the reference's windows are from the
+  corners made from the map's tiles (remixTileCorners). When it could give fewer than 9 in 10 of the tiles round the
+  area (its bounds and 2 tiles more), the area gets new tiles as in the other kinds (an isometric fill would make the
+  tiles there again from that ISOM), and the fill's connected area is by the tiles when the ISOM does not show the
+  tiles round the click (17 x 17 tiles). Other kinds: remixFill (TER-113's
+  tile model on the reference's tiles; pairs of the reference, the whole map and the sample maps; the tiles round the
+  area stay). A new seed each time. No symmetry copies (the strip shows no mirror controls for the Remix tools). At
+  exit the thread stops before main returns (remixShutdown). `learned_gen_test` checks the isometric fill on two maps: new
+  terrain in the area, no new invalid diamonds, the corners round it stay, the same seed gives the same terrain.
+  `--check remix-brush` (on the open map): the brush and the fill in Isometric and in Rectangle change the area as one
+  undo step and nothing else (Isometric: but the tiles up to 4 across and 3 up or down from it, which the terrain engine
+  fits), and Esc stops a remix with no change. `--check remix-brush-shot:before` and `:after` make the help's pictures.
 - TER-114: Terrain layers (MeleeSettings::layers; GenLayer in terrain_gen.h). A layer is a terrain (any of the
   tileset's generator terrains but the base ground), an amount (0 to 60% of the map), a size (Tiny, Small, Medium, Large,
   Huge: shapes of about 6, 12, 24, 48 and 96 tiles) and edges (0 smooth to 100 rough), on or off. Each layer has its own
@@ -625,7 +653,8 @@ Users (STRATEGY.md, "Users"):
 - Editor terrain edits: `src/editor.cpp` (`paintBrush`, `applyCore`, `applyTerrain`, `resizeMap`, protected tiles,
   symmetry), `include/stardraft/editor.h`.
 - Tools and input: `apps/editor/core/palette_tools.inc`, `map_input.inc`, `map_edit.inc`, `map_edit_commands.inc`,
-  `terrain_shapes.inc`, `tiles_edit.inc`, `tile_variations.inc`, `views_tiles.inc`, `views_toolstrip.inc`.
+  `terrain_shapes.inc`, `tiles_edit.inc`, `tile_variations.inc`, `views_tiles.inc`, `views_toolstrip.inc`,
+  `remix_tool.inc` (the Remix brush and fill).
 - Generation and new map: `src/terrain_gen.cpp`, `src/new_map.cpp`, `apps/editor/core/views_new_page.inc`.
 - Melee generator: `src/map_gen.cpp`, `include/stardraft/map_gen.h`, `apps/editor/core/views_gen_page.inc`,
   `apps/editor/sdl_new_page.inc`, `tools/tests/melee_gen_test.cpp`.

@@ -1013,6 +1013,10 @@ struct MainView final : draw::View {
             cancelMirroredCopy();
             return true;
         }
+        if (e.key == draw::Key::Escape && remixBusy()) {  // (a remix being made: it stops, the terrain stays)
+            cancelRemix();
+            return true;
+        }
 
         switch (e.key) {
         case draw::Key::Escape:

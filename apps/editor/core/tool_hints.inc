@@ -31,6 +31,11 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
             if (gFogTool.shape == 0) add(L"Alt+wheel", L"Brush size", draw::kAlt);
             break;
         }
+        if (isRemixTool(tool)) {  // (core/remix_tool.inc)
+            if (remixBusy()) add(L"Esc", L"Stop the remix");
+            if (tool == TRemix) add(L"Alt+wheel", L"Brush size", draw::kAlt);
+            break;
+        }
         if (tool == TLine || tool == TPolygon) add(L"Shift", L"Lock angle", draw::kShift);
         else if (tool == TRect || tool == TRectFill) add(L"Shift", L"Square", draw::kShift);
         else if (tool == TEllipse || tool == TEllipseFill) add(L"Shift", L"Circle", draw::kShift);

@@ -114,10 +114,11 @@ bool& stripMoreOpen() {
     return open;
 }
 // The mirrors: the modes whose edits repeat with them (Rectangle too: its tiles at the mirror images; sprites as units do).
-// Not the fog tools: the fog has no mirrors.
+// Not the fog tools: the fog has no mirrors. Not the Remix tools: a remix changes only its area (TER-115).
 bool stripHasMirrors() {
     const AppState& app = appState();
-    return (app.mode == Mode::Terrain && !stripHasFog()) || app.mode == Mode::Units || app.mode == Mode::Doodads || app.mode == Mode::Sprites;
+    return (app.mode == Mode::Terrain && !stripHasFog() && !isRemixTool(currentTool())) || app.mode == Mode::Units || app.mode == Mode::Doodads ||
+           app.mode == Mode::Sprites;
 }
 
 // The Terrain tool strip's Isometric | Tile: what the terrain tools work on (ISOM terrains, or tiles as they are; Tile
@@ -292,7 +293,7 @@ void pickStripTool(const StripItem& it) {
     else {
         app.toolByMode[int(app.mode)] = it.tool;
         if (app.mode == Mode::Terrain)  // (its group's button shows it from now on)
-            for (int g : {1, 2, 3, 4, 5, 6})
+            for (int g : {1, 2, 3, 4, 5, 6, 7})
                 for (const StripItem& s : stripTools(app.mode))
                     for (const StripItem& m : s.members)
                         if (s.group == g && m.tool == it.tool) app.lastInGroup[g] = it.tool;
@@ -300,6 +301,7 @@ void pickStripTool(const StripItem& it) {
         fillToolCombo(app);  // the strip's rows (size, density) follow the tool
         if (app.palette < 0 && app.mode != Mode::Terrain) setMessage(L"Select what to place in the list");
         if (app.mode == Mode::Terrain && isShapeTool(it.tool)) setMessage(it.tip);  // (Line, Contour, Polygon: how they work)
+        if (app.mode == Mode::Terrain && isRemixTool(it.tool)) remixToolPicked();  // (the selection becomes the reference)
         updateStatus();
     }
     shellToolsChanged();

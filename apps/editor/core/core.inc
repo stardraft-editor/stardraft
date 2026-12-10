@@ -76,6 +76,7 @@
 #include "psi_power.inc"  // View > Overlays > Psi power: the buildings with and without power from Pylons
 #include "unit_hitboxes.inc"  // View > Overlays > Unit collision boxes: each unit's collision box
 #include "resource_zones.inc"  // View > Overlays > Invalid resource depot, Invalid resource node (GitHub feedback #181)
+#include "remix_tool.inc"  // Terrain's Remix brush and Remix fill (TER-115)
 #include "fog_layer.inc"  // View > Overlays > Fog of war of the selected player (roadmap R32)  // the map's scene: the grid, the sprites, the units and their animations, the locations, the selection, the ghosts (buildScene)
 #include "map_image.inc"  // File > Export map image and the New page's larger preview: the options, the dialog, the terrain pictures
 #include "views_data_pictures.inc"  // the Data pictures on the Canvas: the image player, the timeline, the portrait (the SDL form's)

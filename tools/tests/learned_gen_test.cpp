@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -192,6 +193,46 @@ static void remixChecks(const GameData& data, const fs::path& install) {
         int sketches = 0;
         remixGenerate(map, ts, 128, 128, 4, c, err, nullptr, p, [&](const std::vector<uint16_t>& t) { sketches += t.size() == 128u * 128u; });
         std::printf("      %s: %d sketches\n", way.c_str(), sketches);
+        // The isometric fill (the Remix brush, TER-115): a disc in the middle of the map, corners from a reference rect left
+        // of it; the terrain engine applies them.
+        Bytes bytes;
+        IsomGrid g;
+        g.setTileset(&ts);
+        if (!readMapChk(map, bytes, err) || !g.load(Chk::parse(bytes), err)) {
+            check(false, way + " fill: the map's ISOM loads (" + err + ")");
+            continue;
+        }
+        const int w = src.width, h = src.height;
+        std::vector<uint8_t> mask(size_t(w) * h, 0);
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+                if ((x - w / 2) * (x - w / 2) + (y - h / 2) * (y - h / 2) <= 12 * 12) mask[size_t(y) * w + x] = 1;
+        RemixFillParams fp;
+        fp.refX = w / 2 - 46, fp.refY = h / 2 - 24, fp.refW = 32, fp.refH = 48;
+        const IsomTerrainTable& tab = *IsomTerrainTable::forEra(uint16_t(era));
+        auto at = [&](int x, int y) { return g.terrainAt(x, y); };
+        RemixFillIsomResult ra, rb;
+        const auto t1 = std::chrono::steady_clock::now();
+        const bool filled = remixFillIsom(at, g.rectCols(), g.rectRows(), &tab, w, h, mask, 5, fp, ra, err);
+        const double fms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count();
+        remixFillIsom(at, g.rectCols(), g.rectRows(), &tab, w, h, mask, 5, fp, rb, err);
+        const IsomGrid before = g;
+        const int invalidBefore = g.invalidDiamonds();
+        g.apply(ra.corners);
+        std::unordered_set<int> freeAt;
+        for (const CornerValue& c : ra.corners) freeAt.insert(c.y * 4096 + c.x);
+        int moved = 0;
+        for (int y = -1; y <= g.rectRows() + 1; ++y)
+            for (int x = -1; x <= g.rectCols() + 1; ++x)
+                if (((x + y) & 1) && !freeAt.count(y * 4096 + x)) moved += g.terrainAt(x, y) != before.terrainAt(x, y);
+        std::printf("      %s fill: %d corners, %d changed in %.0f ms, %d tries%s, %d corners round it moved\n", way.c_str(), ra.free, ra.changed, fms, ra.tries,
+                    ra.joined ? " (joined by the engine)" : "", moved);
+        check(filled && ra.changed > 0, way + " fill: the masked corners get new terrain (" + err + ")");
+        check(g.invalidDiamonds() <= invalidBefore, way + " fill: no new invalid diamonds");
+        check(ra.joined || moved == 0, way + " fill: the corners round it stay");
+        bool same = ra.corners.size() == rb.corners.size();
+        for (size_t i = 0; same && i < ra.corners.size(); ++i) same = ra.corners[i].terrain == rb.corners[i].terrain;
+        check(same, way + " fill: the same seed gives the same terrain");
     }
     // Tiles: a hand-tiled Jungle ladder map; the pairs: its own and those of the install's Jungle maps.
     fs::path tmap;
@@ -329,10 +370,109 @@ static int remixReport(const GameData& data, const fs::path& install, const fs::
     return 0;
 }
 
+// Remix brush pictures (no checks): learned_gen_test <install> fill <out dir> <map file> [cx cy r refx refy refw refh] (tiles).
+// A disc (default: the map's middle, radius 1/8 of the map) filled from a reference rect (default: left of the disc):
+// the map | the Isometric fill | the Tiles fill, the reference in blue and the disc in white.
+static int fillReport(const GameData& data, const fs::path& install, const fs::path& outDir, const fs::path& map, const std::vector<int>& a) {
+    const int era = sampleMapEra(map);
+    Tileset ts;
+    std::string err;
+    if (era < 0 || !ts.load(data, uint16_t(era), err)) return std::printf("%s: cannot read\n", map.filename().string().c_str()), 2;
+    Bytes bytes;
+    if (!readMapChk(map, bytes, err)) return std::printf("cannot read: %s\n", err.c_str()), 2;
+    const TerrainLayer src = readLayer(map);
+    const int w = src.width, h = src.height;
+    const int cx = a.size() >= 3 ? a[0] : w / 2, cy = a.size() >= 3 ? a[1] : h / 2, r = a.size() >= 3 ? a[2] : std::min(w, h) / 8;
+    RemixFillParams fp;
+    fp.refX = a.size() >= 7 ? a[3] : std::max(0, cx - r - 2 * r - 4), fp.refY = a.size() >= 7 ? a[4] : std::max(0, cy - 2 * r);
+    fp.refW = a.size() >= 7 ? a[5] : 2 * r, fp.refH = a.size() >= 7 ? a[6] : 4 * r, fp.corpus = install / "Maps";
+    std::vector<uint8_t> mask(size_t(w) * h, 0);
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+            if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) mask[size_t(y) * w + x] = 1;
+    std::vector<Image> ims{renderTerrain(ts, src, 4)};
+    {  // Isometric
+        Chk chk = Chk::parse(bytes);
+        IsomGrid g;
+        g.setTileset(&ts);
+        RemixFillIsomResult o;
+        if (g.load(chk, err) || g.rebuildFromTiles(chk, err)) {
+            const auto t0 = std::chrono::steady_clock::now();
+            const std::vector<uint16_t> refCorners = remixTileCorners(chk, ts, fp.refX, fp.refY, fp.refW, fp.refH);
+            const bool ok = remixFillIsom([&](int x, int y) { return g.terrainAt(x, y); }, g.rectCols(), g.rectRows(), IsomTerrainTable::forEra(uint16_t(era)), w, h,
+                                          mask, 1, fp, o, err, nullptr, refCorners);
+            if (!refCorners.empty()) std::printf("%s isometric: the reference learns from its tiles (the ISOM does not show them)\n", map.stem().string().c_str());
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            std::vector<uint16_t> before;
+            for (int y = -1; y <= g.rectRows() + 1; ++y)
+                for (int x = -1; x <= g.rectCols() + 1; ++x) before.push_back(g.terrainAt(x, y));
+            const std::vector<uint16_t> tilesBefore = readTerrain(chk, "TILE").tiles;
+            g.apply(o.corners);
+            g.store(chk, err);
+            int cornersOut = 0, k = 0;  // (corners the engine changed besides the fill's)
+            std::set<std::pair<int, int>> mine;
+            for (const CornerValue& c : o.corners) mine.insert({c.x, c.y});
+            for (int y = -1; y <= g.rectRows() + 1; ++y)
+                for (int x = -1; x <= g.rectCols() + 1; ++x, ++k)
+                    if (g.terrainAt(x, y) != before[size_t(k)] && !mine.count({x, y})) ++cornersOut;
+            TerrainLayer t = readTerrain(chk, "TILE");
+            t.tiles.resize(size_t(w) * h, 0);
+            int tilesOut = 0;  // (tiles changed 3 or more tiles from the disc)
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x)
+                    if (size_t(y) * w + x < tilesBefore.size() && t.tiles[size_t(y) * w + x] != tilesBefore[size_t(y) * w + x] &&
+                        (x - cx) * (x - cx) + (y - cy) * (y - cy) > (r + 3) * (r + 3))
+                        ++tilesOut;
+            std::printf("%s isometric: %s, %d corners, %d changed, %.0f ms, %d tries%s, %d invalid diamonds; the engine changed %d corners and %d tiles round it\n",
+                        map.stem().string().c_str(), ok ? "ok" : err.c_str(), o.free, o.changed, ms, o.tries, o.joined ? " (joined by the engine)" : "", g.invalidDiamonds(),
+                        cornersOut, tilesOut);
+            ims.push_back(renderTerrain(ts, t, 4));
+        } else {
+            std::printf("isometric: no ISOM (%s)\n", err.c_str());
+        }
+    }
+    {  // Tiles
+        std::vector<uint16_t> t = src.tiles;
+        RemixFillResult o;
+        const auto t0 = std::chrono::steady_clock::now();
+        const bool ok = remixFill(t, w, h, mask, ts, 1, fp, o, err);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        std::printf("%s tiles: %s, %d filled, %d repairs, %d broken pairs, %.0f ms\n", map.stem().string().c_str(), ok ? "ok" : err.c_str(), o.filled, o.repairs, o.brokenPairs, ms);
+        ims.push_back(renderTerrain(ts, layerOf(w, h, t), 4));
+    }
+    for (Image& im : ims) {  // (the reference's box and the disc's edge)
+        const int s = im.width / w;
+        auto put = [&](int x, int y, uint32_t rgb) {
+            if (x < 0 || y < 0 || x >= im.width || y >= im.height) return;
+            uint8_t* p = &im.rgba[(size_t(y) * im.width + x) * 4];
+            p[0] = uint8_t(rgb >> 16), p[1] = uint8_t(rgb >> 8), p[2] = uint8_t(rgb), p[3] = 255;
+        };
+        for (int x = fp.refX * s; x < (fp.refX + fp.refW) * s; ++x)
+            for (int k = 0; k < 2; ++k) put(x, fp.refY * s + k, 0x62B0F0), put(x, (fp.refY + fp.refH) * s - 1 - k, 0x62B0F0);
+        for (int y = fp.refY * s; y < (fp.refY + fp.refH) * s; ++y)
+            for (int k = 0; k < 2; ++k) put(fp.refX * s + k, y, 0x62B0F0), put((fp.refX + fp.refW) * s - 1 - k, y, 0x62B0F0);
+        for (int k = 0; k < 720; ++k) {
+            const double t = k * 3.14159265358979 / 360;
+            put(int((cx + 0.5 + (r + 0.5) * std::cos(t)) * s), int((cy + 0.5 + (r + 0.5) * std::sin(t)) * s), 0xFFFFFF);
+        }
+    }
+    fs::create_directories(outDir);
+    writePng(outDir / ("fill-" + map.stem().string() + ".png"), sideBySide(ims));
+    return 0;
+}
+
 int main(int argc, char** argv) {
     unitChecks();
     if (argc < 2) return failures ? 1 : 0;
     const fs::path install = fs::u8path(argv[1]);
+    if (argc > 4 && std::string(argv[2]) == "fill") {
+        GameData data;
+        std::string error;
+        if (!data.open(install, error)) return std::printf("cannot open the install: %s\n", error.c_str()), 2;
+        std::vector<int> a;
+        for (int k = 5; k < argc; ++k) a.push_back(std::atoi(argv[k]));
+        return fillReport(data, install, fs::u8path(argv[3]), fs::u8path(argv[4]), a);
+    }
     if (argc > 3 && std::string(argv[2]) == "remix") {
         GameData data;
         std::string error;
