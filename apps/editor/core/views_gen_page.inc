@@ -32,6 +32,9 @@ public:
     virtual std::wstring pickMapFile() { return {}; }
     // An image file chosen by the user ("": none): the Image type's Select image.
     virtual std::wstring pickImageFile() { return {}; }
+    // A map file's small picture (as the start page's recent maps; nullptr until it is made) and its details.
+    virtual draw::Bitmap* mapPicture(const std::filesystem::path&) { return nullptr; }
+    virtual std::wstring mapDetails(const std::filesystem::path&) { return {}; }
 };
 
 inline float genpageDist(float ax, float ay, float bx, float by) { return std::hypot(ax - bx, ay - by); }
@@ -692,6 +695,11 @@ private:
         return kitpaint::drawSectionHeader(c, x, right, y + scale(6), scale(stardraft::kit::kRowH), title);
     }
     void paintPreview(draw::Canvas& c, draw::Rect pv);
+    // The added maps (Remix, Tile patterns): a card each (its picture, name and details, a remove button on hover), side
+    // by side in a row that scrolls to the side (the wheel, Shift+wheel or the bar under it); returns the bottom.
+    int mapCards(draw::Canvas& c, int x, int y, int right, bool remix);
+    draw::Rect mapsStrip_{};
+    int mapsScroll_ = 0, mapsMax_ = 0;
     // The terrain layers (TER-114): their rows and Add layer; returns the bottom.
     int layerRows(draw::Canvas& c, int x, int y, int labelW, int right);
     // A terrain's color (its solid tile's), for the layers' swatches.
@@ -811,6 +819,73 @@ int GenPageView::checkRow(draw::Canvas& c, int x, int y, int labelW, int right, 
 // eye always; the others when the pointer is on the row). After a preview, the row of a terrain's last layer shows the
 // share that the terrain got, with a warning when it got less than half of its layers' amount. With features or an
 // image, the sea's and the high ground's layers are dim with a lock: the features or the image put them. Then Add layer.
+int GenPageView::mapCards(draw::Canvas& c, int x, int y, int right, bool remix) {
+    const std::vector<std::filesystem::path> maps = settings.learnFrom;
+    const int cardW = scale(168), pad = scale(6), imgH = scale(118), lineH = scale(20), gap = scale(10);
+    const int cardH = pad + imgH + scale(4) + 2 * lineH + pad;
+    const draw::Rect strip{x, y, right, y + cardH};
+    mapsStrip_ = strip;
+    const int contentW = int(maps.size()) * (cardW + gap) - gap;
+    mapsMax_ = std::max(0, contentW - strip.width());
+    mapsScroll_ = std::clamp(mapsScroll_, 0, mapsMax_);
+    c.pushClip(strip);
+    for (size_t i = 0; i < maps.size(); ++i) {
+        const int left = x + int(i) * (cardW + gap) - mapsScroll_;
+        const draw::Rect r{left, y, left + cardW, y + cardH};
+        if (r.right <= strip.left || r.left >= strip.right) continue;
+        const draw::Rect seen{std::max(r.left, strip.left), r.top, std::min(r.right, strip.right), r.bottom};
+        const bool over = hot(seen), first = remix && i == 0;
+        c.roundBox(r, over ? kCtlHot : kCtl, first ? kAccent : over ? kBorderHot : kBorder, float(scale(6)));
+        const draw::Rect pic{r.left + pad, r.top + pad, r.right - pad, r.top + pad + imgH};
+        c.fill(pic, kBg);
+        if (draw::Bitmap* image = host_.mapPicture(maps[i]); image && image->width() > 0 && image->height() > 0) {
+            const double fit = std::min(double(pic.width()) / image->width(), double(pic.height()) / image->height());
+            const int iw = std::max(1, int(image->width() * fit)), ih = std::max(1, int(image->height() * fit));
+            const int ix = pic.left + (pic.width() - iw) / 2, iy = pic.top + (pic.height() - ih) / 2;
+            c.bitmap(*image, {0, 0, image->width(), image->height()}, {ix, iy, ix + iw, iy + ih}, true);
+        } else {
+            const int side = scale(28), mx = (pic.left + pic.right) / 2, my = (pic.top + pic.bottom) / 2;
+            c.icon({mx - side / 2, my - side / 2, mx + side / 2, my + side / 2}, int(UiIcon::Map), kFaint, side);
+        }
+        const int ty = pic.bottom + scale(4);
+        c.text({r.left + pad + scale(2), ty, r.right - pad, ty + lineH}, maps[i].stem().wstring(), kText, draw::kMiddle | draw::kEllipsis);
+        c.text({r.left + pad + scale(2), ty + lineH, r.right - pad, ty + 2 * lineH}, host_.mapDetails(maps[i]), kDim, draw::kMiddle | draw::kEllipsis);
+        hitAdd(seen, nullptr, maps[i].wstring(), draw::Cursor::Arrow);
+        if (over) {  // (remove: on hover, at the picture's top right)
+            const int is = scale(stardraft::kit::kIconBox);
+            const draw::Rect rm{pic.right - is - scale(2), pic.top + scale(2), pic.right - scale(2), pic.top + is + scale(2)};
+            if (rm.left >= strip.left && rm.right <= strip.right) {
+                c.roundBox(rm, hot(rm) ? kCtlHot : kCtl, kBorder, float(scale(4)));
+                c.icon(rm, int(UiIcon::Close), hot(rm) ? kAccent : kDim, scale(14));
+                hitAdd(rm, [this, f = maps[i]] {
+                    auto& v = settings.learnFrom;
+                    v.erase(std::remove(v.begin(), v.end(), f), v.end());
+                    changed();
+                }, L"Remove this map");
+            }
+        }
+    }
+    c.popClip();
+    int bottom = strip.bottom;
+    if (mapsMax_ > 0) {  // (the bar: drag it, or click the track)
+        const int barH = scale(6), track = strip.width();
+        const draw::Rect tk{strip.left, bottom + scale(4), strip.right, bottom + scale(4) + barH};
+        const int thumbW = std::max(scale(32), track * strip.width() / std::max(1, contentW));
+        const int thumbX = tk.left + (track - thumbW) * mapsScroll_ / mapsMax_;
+        const draw::Rect th{thumbX, tk.top, thumbX + thumbW, tk.bottom};
+        c.roundBox(tk, kBg, draw::kNone, float(barH / 2));
+        c.roundBox(th, hot(tk) || dragging_ >= 0 ? kBorderHot : kBorder, draw::kNone, float(barH / 2));
+        const draw::Rect grab{tk.left, tk.top - scale(4), tk.right, tk.bottom + scale(4)};
+        hitAdd(grab, nullptr, L"", draw::Cursor::Arrow);
+        hits_.back().press = [this, left = tk.left, track, thumbW](draw::Point p) {
+            const int room = std::max(1, track - thumbW);
+            mapsScroll_ = std::clamp((p.x - left - thumbW / 2) * mapsMax_ / room, 0, mapsMax_);
+        };
+        bottom = tk.bottom;
+    }
+    return bottom;
+}
+
 int GenPageView::layerRows(draw::Canvas& c, int x, int y, int labelW, int right) {
     MeleeSettings& s = settings;
     const int rowH = scale(stardraft::kit::kFormRowH), fieldH = scale(stardraft::kit::kFieldH), H = height(), is = scale(16);
@@ -1537,15 +1612,14 @@ void GenPageView::paint(draw::Canvas& c) {
     if (s.kind == 3) {  // Learned: the maps to learn from (the game's maps of the tileset, or maps that the user adds)
         const bool remix = s.learnRemix;  // (Remix: one map, the first; not the game's maps)
         cy = sectionRow(c, cx, cr, cy, remix ? L"Remix of" : L"Learn from");
-        std::wstring what;
-        if (remix)
-            what = s.learnFrom.empty() ? std::wstring() : s.learnFrom.front().stem().wstring();
-        else if (s.learnFrom.empty())
-            what = std::wstring(tr(L"The game's maps")) + L" (" + tr(kTilesetNames[s.era & 7]) + L")";
-        else
-            for (const std::filesystem::path& f : s.learnFrom) what += (what.empty() ? L"" : L", ") + f.stem().wstring();
-        c.text({cx, cy, cr, cy + rowH}, what, kText, draw::kMiddle | draw::kEllipsis);
-        cy += rowH;
+        if (s.learnFrom.empty()) {
+            mapsStrip_ = {};
+            if (!remix) c.text({cx, cy, cr, cy + rowH}, std::wstring(tr(L"The game's maps")) + L" (" + tr(kTilesetNames[s.era & 7]) + L")", kText,
+                               draw::kMiddle | draw::kEllipsis);
+            cy += rowH;
+        } else {
+            cy = mapCards(c, cx, cy, cr, remix) + scale(8);
+        }
         const std::wstring at = tr(L"Add map\x2026");
         const draw::Rect ar = kitpaint::smallButtonRect(c, cx, cy, rowH, at);
         kitpaint::drawButtonFace(c, ar, at, kitpaint::Tone::Normal, hot(ar) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
@@ -2068,6 +2142,13 @@ bool GenPageView::mouse(const draw::MouseEvent& e) {
                 pinsChanged();
                 return true;
             }
+        }
+        if (mapsMax_ > 0 && mapsStrip_.contains(e.pt)) {  // (the added maps' row: to the side)
+            const bool across = e.horizontal || (e.mods & draw::kShift);
+            const int d = e.exact ? -int(std::lround(across ? e.panX : e.panY)) : int(std::lround(e.wheel * scale(96))) * (e.horizontal ? 1 : -1);
+            mapsScroll_ = std::clamp(mapsScroll_ + d, 0, mapsMax_);
+            invalidate();
+            return true;
         }
         if (!e.exact)
             for (const Hit& h : hits_)

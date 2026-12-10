@@ -57,9 +57,16 @@ public:
         d.filters = {{L"Images (*.png;*.bmp;*.gif;*.jpg;*.jpeg)", L"*.png;*.bmp;*.gif;*.jpg;*.jpeg"}, {L"All files", L"*.*"}};
         return shellPickFile(d).wstring();
     }
+    draw::Bitmap* mapPicture(const std::filesystem::path& p) override;
+    std::wstring mapDetails(const std::filesystem::path& p) override { return recentPreviews().details(p); }
 };
 GenHostSdl gGenHost;
 GenPageView gGenView(gGenHost);  // (declared extern in sdl_main_view.inc: it shows in place of the New page)
+// The added maps' pictures: the start page's (sdl_recent_previews.inc); a picture that comes repaints the page.
+draw::Bitmap* GenHostSdl::mapPicture(const std::filesystem::path& p) {
+    recentPreviews().onPicture = [] { gGenView.invalidate(); };
+    return recentPreviews().picture(p);
+}
 
 // The folders and files: the system's dialogs (shell_sdl.inc).
 std::wstring NewHostSdl::pickFolder() { return shellPickFolder(L"Select the folder for the project"); }
