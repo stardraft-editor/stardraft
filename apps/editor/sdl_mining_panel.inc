@@ -294,6 +294,7 @@ public:
         if (part != hotPart_ || in != hot_) hotPart_ = part, hot_ = in, invalidate();
         if (!enabled_ || !in) return in;
         if (e.kind == draw::MouseKind::Wheel && !e.horizontal) {
+            if (!draw::wheelStep(e)) return wheel_ = 0, false;  // (the wheel's gesture: a scroll past the box changes nothing)
             wheel_ += e.wheel;  // (a trackpad's fractions add up to whole steps)
             for (; wheel_ >= 1; wheel_ -= 1) commit(), step(1);
             for (; wheel_ <= -1; wheel_ += 1) commit(), step(-1);

@@ -141,12 +141,9 @@ int scaled(int v) { return scale(v); }
 
 }  // namespace newpage
 
-// A kit dropdown whose closed field lets the wheel go to the page (the page scrolls under the mouse, as it did over the
-// field before): the Generate map page's tileset.
-class NewPageDropdown final : public stardraft::kit::Dropdown {
-public:
-    bool mouse(const draw::MouseEvent& e) override { return e.kind != draw::MouseKind::Wheel && Dropdown::mouse(e); }
-};
+// The page's dropdowns (the tileset): the kit's, whose wheel steps only when the wheel's gesture allows it
+// (draw::wheelMayStep), so that a scroll of the page past one changes nothing.
+using NewPageDropdown = stardraft::kit::Dropdown;
 
 // The New page's view: the choices, the tileset's generator, the preview, and the painting and the clicks of the page.
 class NewPageView final : public draw::View {

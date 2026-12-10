@@ -1138,6 +1138,7 @@ public:
             if (e.wheel == 0) return false;
             for (const auto& n : numbers_)
                 if (n.first.contains(e.pt)) {
+                    if (!draw::wheelStep(e)) return false;  // (the wheel's gesture: a scroll past the box changes nothing)
                     endEdit(true);
                     // (a trackpad's fractions add up to whole notches; the streak of fast notches starts again in another
                     // direction or on another number)

@@ -152,7 +152,7 @@ KIT_TEST(dropdown_wheel_steps_the_closed_field) {
     int changes = 0;
     dd.onChange = [&](int) { ++changes; };
     root.add(dd, {10, 10, 210, 34});
-    dd.focus();  // (a field with the focus: the wheel steps it at once; without, only after a rest on it)
+    std::this_thread::sleep_for(std::chrono::milliseconds(700));  // (a new wheel gesture: wheel_gesture_test.cpp)
     host.wheel(50, 20, -1);  // toward the user: the next item
     CHECK(dd.value() == 1 && changes == 1);
     host.wheel(50, 20, 1);  // away from the user: the previous item
@@ -167,81 +167,13 @@ KIT_TEST(dropdown_wheel_steps_the_closed_field) {
     host.runTimers();
 }
 
-// Without the focus: the wheel steps the field after the pointer rests on it, also when the pointer moves a few
-// pixels (a finger on the wheel pushes the mouse); a move away from the rest's place starts the rest again.
-KIT_TEST(dropdown_wheel_steps_after_a_rest_with_small_moves) {
-    draw::View root;
-    FakeHost host(root);
-    kit::ScrollView page;  // (in a page that scrolls: the rest rule)
-    draw::View content;
-    root.add(page, {0, 0, 300, 300});
-    content.setFrame({0, 0, 300, 300});
-    page.setContent(&content);
-    kit::Dropdown dd(colours(), 0);
-    content.add(dd, {10, 10, 210, 34});
-    std::this_thread::sleep_for(std::chrono::milliseconds(400));  // (the wheel of the tests before: still a while ago)
-    host.move(50, 20);
-    host.wheel(50, 20, -1);  // no rest yet: the page gets it (one early notch)
-    CHECK(dd.value() == 0);
-    std::this_thread::sleep_for(std::chrono::milliseconds(400));
-    host.move(52, 21);  // (a few pixels: the rest goes on)
-    host.wheel(52, 21, -1);
-    CHECK(dd.value() == 1);
-    host.move(54, 22), host.wheel(54, 22, -1);  // (stepping: small moves keep it)
-    CHECK(dd.value() == 2);
-    host.move(120, 20), host.wheel(120, 20, -1);  // a move along the field: the rest starts again
-    CHECK(dd.value() == 2);
-    host.runTimers();
-}
-
-// A page scroll that went on over the hovered field (a page at its end: the field stays under the pointer) keeps the
-// field from stepping after a pause too, until the pointer moves.
-KIT_TEST(dropdown_wheel_skips_after_a_scroll_over_it) {
-    draw::View root;
-    FakeHost host(root);
-    kit::ScrollView page;  // (in a page that scrolls: the rest rule)
-    draw::View content;
-    root.add(page, {0, 0, 300, 300});
-    content.setFrame({0, 0, 300, 300});
-    page.setContent(&content);
-    kit::Dropdown dd(colours(), 0);
-    content.add(dd, {10, 10, 210, 34});
-    std::this_thread::sleep_for(std::chrono::milliseconds(400));
-    host.move(50, 20);
-    host.wheel(50, 20, -1), host.wheel(50, 20, -1), host.wheel(50, 20, -1);  // a scroll goes on
-    std::this_thread::sleep_for(std::chrono::milliseconds(400));
-    host.wheel(50, 20, 1);  // back up after a pause: the page's, not the field's
-    CHECK(dd.value() == 0);
-    host.move(90, 20);  // a move: a new rest
-    std::this_thread::sleep_for(std::chrono::milliseconds(400));
-    host.wheel(90, 20, -1);
-    CHECK(dd.value() == 1);
-    host.runTimers();
-}
-
-// A field that a scroll brought under a still pointer (no move came to it) does not step, after any time.
-KIT_TEST(dropdown_wheel_skips_a_field_not_moved_onto) {
-    draw::View root;
-    FakeHost host(root);
-    kit::ScrollView page;  // (in a page that scrolls: the rest rule)
-    draw::View content;
-    root.add(page, {0, 0, 300, 300});
-    content.setFrame({0, 0, 300, 300});
-    page.setContent(&content);
-    kit::Dropdown dd(colours(), 0);
-    content.add(dd, {10, 10, 210, 34});
-    std::this_thread::sleep_for(std::chrono::milliseconds(400));
-    host.wheel(50, 20, -1);
-    CHECK(dd.value() == 0);
-    host.runTimers();
-}
-
-// Outside a page that scrolls (a side bar, a tool bar, a dialog): the wheel steps a field without the focus at once.
-KIT_TEST(dropdown_wheel_steps_at_once_outside_a_page) {
+// A move onto the field, then the wheel: it steps at once (the wheel's gesture: a move after the wheel before).
+KIT_TEST(dropdown_wheel_steps_at_once_after_a_move_onto_it) {
     draw::View root;
     FakeHost host(root);
     kit::Dropdown dd(colours(), 0);
     root.add(dd, {10, 10, 210, 34});
+    host.wheel(250, 250, -1);  // (a wheel event before, on nothing)
     host.move(50, 20);
     host.wheel(50, 20, -1);
     CHECK(dd.value() == 1);

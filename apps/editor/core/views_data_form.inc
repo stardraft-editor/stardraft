@@ -277,7 +277,6 @@ private:
     bool pressed_ = false;  // a press on a program's part: the mouse is captured until it goes up
     int lastField_ = -1;    // the field that was clicked last (its index; F1's page when the mouse is on no field)
     int hoverField_ = -1;   // the field whose row is under the mouse (-1: none)
-    std::chrono::steady_clock::time_point lastScroll_{};
 };
 
 inline void DataFormView::paint(draw::Canvas& c) {
@@ -597,15 +596,16 @@ inline void DataFormView::wheel(const draw::MouseEvent& e) {
     if (host_.widgetWheel(e.pt, e.wheel)) return;
     host_.commitEdit();
     const int delta = int(std::lround(e.wheel * 120));  // (the system's wheel units)
-    // Over a dropdown: the wheel steps through its values (up: the one above in the list). Not while the form scrolls: a
-    // dropdown that comes under the mouse then does not change. Over a number: one up or down (Shift: 10).
-    const auto now = std::chrono::steady_clock::now();
-    if (now - lastScroll_ > std::chrono::milliseconds(500))
+    // Over a dropdown: the wheel steps through its values (up: the one above in the list). Over a number: one up or down
+    // (Shift: 10). Only when the wheel's gesture allows it (draw::wheelMayStep): a dropdown or a number that a scroll of
+    // the form brings under the mouse does not change.
+    if (draw::wheelMayStep(e))
         for (const auto& h : hits_) {
             if (h.bit == -1 && h.r.contains(e.pt)) {
                 const DatField* f = field(h.field);
                 const DatTable* t = host_.table();
                 if (!f || !t || !fieldIsNumber(t->schema().name, *f)) continue;
+                draw::noteWheelStepped();
                 const int64_t step = ((e.mods & draw::kShift) ? 10 : 1) * (delta > 0 ? 1 : -1) * int64_t(fieldShownScale(*f));
                 setValue(*f, uint32_t(std::clamp<int64_t>(int64_t(t->value(*f, host_.entry())) + step, 0, int64_t(f->maxValue()))));
                 return;
@@ -614,6 +614,7 @@ inline void DataFormView::wheel(const draw::MouseEvent& e) {
             const DatField* f = field(h.field);
             const DatTable* t = host_.table();
             if (!f || !t) break;
+            draw::noteWheelStepped();
             const std::vector<ListPickItem> items = host_.dropdownItems(*f);
             const std::string cur = std::to_string(t->value(*f, host_.entry()));
             int i = -1;
@@ -626,7 +627,6 @@ inline void DataFormView::wheel(const draw::MouseEvent& e) {
             }
             return;
         }
-    lastScroll_ = now;
     if (e.exact) return scrollTo(host_.scroll() - int(e.panY));  // (macOS's trackpad: its own distance)
     scrollTo(host_.scroll() - delta * scale(26) * 3 / 120);
 }

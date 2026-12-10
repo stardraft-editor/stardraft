@@ -175,6 +175,16 @@ width) to 400%; the tile under the mouse pointer stays under it. Tiles wider tha
 Shift+wheel or a sideways scroll. A docked panel shows no zoom: there Ctrl+wheel changes the side bar's width
 (feedback #294).
 
+SHL-142: The mouse wheel over a control that it steps (a closed dropdown, a number box, a stepper, a slider, a value
+chip of the classic triggers or the trigger page, the tool strip's number boxes, the Data form's dropdowns and numbers)
+changes the control only when the user means it. A wheel event steps the control only when (a) it is the first of a
+gesture (no wheel event in the 600 ms before it), (b) the wheel event before it stepped a control too, or (c) the
+pointer moved (more than 6 px) after the wheel event before it, as onto the control. Else the control does not take
+the event and the page under it scrolls: a scroll of a page that brings a control under the still pointer goes on
+and the control does not change. A sideways scroll never steps a control. An open dropdown's list scrolls with the
+wheel as before. One record for the program (draw::wheelMayStep in apps/common/view.h; the router notes each wheel
+event and each move); `kit_test` `wheel_gesture_test.cpp` checks it.
+
 ### Document tabs
 
 SHL-42: Each open map or project is a tab with its own editor, undo history, camera, selection and palette state. The

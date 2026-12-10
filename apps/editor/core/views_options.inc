@@ -181,7 +181,10 @@ public:
         auto in = [&](draw::Rect b) { return e.pt.x >= b.left && e.pt.x < b.right && e.pt.y >= b.top && e.pt.y < b.bottom; };
         const int part = e.kind == draw::MouseKind::Leave ? 0 : in(stepBoxMinus(r)) ? 1 : in(stepBoxPlus(r)) ? 2 : in(r) ? 3 : 0;
         if (part != hot_) hot_ = part, invalidate();
-        if (e.kind == draw::MouseKind::Wheel && e.wheel != 0) return step(e.wheel > 0 ? 1 : -1), true;
+        if (e.kind == draw::MouseKind::Wheel && e.wheel != 0) {  // (when the wheel's gesture allows it: draw::wheelMayStep)
+            if (!draw::wheelStep(e)) return false;
+            return step(e.wheel > 0 ? 1 : -1), true;
+        }
         if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0 && (part == 1 || part == 2)) {
             down_ = part, invalidate();
             step(part == 1 ? -1 : 1);
@@ -217,7 +220,6 @@ private:
 
 class OptionsView final : public draw::View {
 public:
-    bool scrollsContent() const override { return true; }  // (its rows scroll: a dropdown in them waits for a rest)
     explicit OptionsView(OptionsHost& host) : host_(host) {
         lightSeg_[0].setText(L"Dark"), lightSeg_[0].setTip(L"Dark theme (default)");
         lightSeg_[1].setText(L"Light"), lightSeg_[1].setTip(L"Light theme");

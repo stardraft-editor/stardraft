@@ -518,11 +518,9 @@ bool Dropdown::mouse(const MouseEvent& e) {
     switch (e.kind) {
     case MouseKind::Move:
         justClosed_ = false;
-        wheelRest_.moved(e.pt, px(6));
         if (!hover_) hover_ = true, invalidate();
         return true;
     case MouseKind::Leave:
-        wheelRest_.left();
         if (hover_) hover_ = false, invalidate();
         return true;
     case MouseKind::Down:
@@ -536,13 +534,10 @@ bool Dropdown::mouse(const MouseEvent& e) {
         return true;
     case MouseKind::DoubleClick: return enabled_;  // the press has opened (or closed) the list already
     case MouseKind::Wheel: {
-        // In a page that scrolls (a view over it that scrollsContent), a field without the focus steps only after a rest
-        // (draw::WheelRest); else the wheel scrolls the page under it, so that a scroll past a field changes nothing.
-        // In a place that does not scroll (a side bar, a tool bar, a dialog), the wheel steps it at once.
+        // Only when the wheel's gesture allows it (draw::wheelMayStep: a new gesture, a step before, or a move onto it);
+        // else the wheel goes to the page under it, so that a scroll past the field changes nothing.
         if (!enabled_ || listOpen_ || items_.empty() || !wheelSteps) return false;
-        bool inPage = false;
-        for (const View* v = parent(); v && !inPage; v = v->parent()) inPage = v->scrollsContent();
-        if (inPage && !hasFocus() && !wheelRest_.allows(e)) return wheelAcc_ = 0, false;
+        if (!draw::wheelStep(e)) return wheelAcc_ = 0, false;
         wheelAcc_ += e.wheel;
         while (wheelAcc_ >= 1) wheelAcc_ -= 1, step(-1);
         while (wheelAcc_ <= -1) wheelAcc_ += 1, step(1);
