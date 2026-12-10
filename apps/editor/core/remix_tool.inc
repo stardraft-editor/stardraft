@@ -1,9 +1,8 @@
-// Terrain's Remix brush (TRemix) and Remix fill (TRemixFill) (modes.inc; docs/spec/terrain.md TER-115; portable,
-// core.inc). The remix reference is an area of the map that the selection marks (the tool picked with a selection, or
-// the map's menu: Use as remix reference). The brush collects the tiles it paints during the press (Drag::Remix); the
-// fill takes the connected area of the clicked terrain (terrainReachable). At the release a thread makes new terrain
-// for that area from the reference (terrain_learn.h: remixFillIsom on the ISOM corners in Isometric, remixFill on the
-// tiles in the other kinds), joined to the terrain round it; the next frame puts it on the map as one undo step.
+// Terrain's Remix brush (TRemix) (modes.inc; docs/spec/terrain.md TER-115; portable, core.inc). The remix reference is
+// an area of the map that the selection marks (the tool picked with a selection, or the map's menu: Use as remix
+// reference); with no reference, the whole map. The brush collects the tiles it paints during the press (Drag::Remix).
+// At the release a thread makes new terrain for that area from the reference (terrain_learn.h: remixFillIsom on the
+// ISOM corners in Isometric, remixFill on the tiles in the other kinds), joined to the terrain round it; the next frame puts it on the map as one undo step.
 
 struct RemixTool {
     int refX = 0, refY = 0, refW = 0, refH = 0;  // the reference, in tiles
@@ -29,6 +28,7 @@ std::shared_ptr<std::atomic<bool>> gRemixStop;
 std::shared_ptr<RemixProgress> gRemixProgress;  // (the thread's progress: the bar under the map, remixBarPaint)
 std::vector<std::pair<int, int>> gRemixArea;  // (the area being remixed: its outline until the result comes)
 uint32_t gRemixSeed = 1;
+RemixTool gRemixLastRef;  // (the last remix's reference: --check remix-brush)
 
 // At exit, before main returns (the thread uses caches that are statics: they must still be there).
 void remixShutdown() {
@@ -52,8 +52,6 @@ void cancelRemix() {
     if (gRemixStop) *gRemixStop = true;
 }
 
-constexpr const wchar_t* kRemixNoRef = L"Remix: select the terrain to copy from first (Select, the Lasso or the Magic wand), then click a Remix tool.";
-
 bool remixUseSelection() {
     AppState& app = appState();
     if (!app.ed || !app.hasTerrainSel) return false;
@@ -67,7 +65,7 @@ bool remixUseSelection() {
     gRemixRefs[app.ed->openMark()] = {x0, y0, x1 - x0, y1 - y0};
     app.hasTerrainSel = false;  // (the reference's outline shows in its place)
     wchar_t m[200];
-    std::swprintf(m, 200, tr(L"Remix: the terrain to copy from is %d x %d tiles. Paint with the Remix brush, or click terrain with the Remix fill."), x1 - x0, y1 - y0);
+    std::swprintf(m, 200, tr(L"Remix: the terrain to copy from is %d x %d tiles. Paint with the Remix brush."), x1 - x0, y1 - y0);
     setMessage(m);
     app.dirty = true;
     return true;
@@ -76,7 +74,7 @@ bool remixUseSelection() {
 void remixToolPicked() {
     AppState& app = appState();
     if (app.hasTerrainSel) return (void)remixUseSelection();  // (a selection too small: its message stays)
-    if (!remixHasRef()) return setMessage(tr(kRemixNoRef));
+    if (!remixHasRef()) return setMessage(tr(L"Remix: paint to make terrain like the map's terrain. To copy from an area, select it, then click the tool again."));
     wchar_t m[200];
     std::swprintf(m, 200, tr(L"Remix: the terrain to copy from is %d x %d tiles. To change it, select other terrain and click the tool again."), remixRef().refW, remixRef().refH);
     setMessage(m);
@@ -98,7 +96,8 @@ void remixStart(std::vector<uint8_t> mask, bool isom) {
         if (!remixIsomShowsTiles(ed.chk(), ed.tileset(), x0 - 2, y0 - 2, x1 - x0 + 5, y1 - y0 + 5)) isom = false;
     }
     RemixFillParams fp;
-    const RemixTool ref = remixRef();
+    const RemixTool ref = remixHasRef() ? remixRef() : RemixTool{0, 0, w, h};  // (no reference: the whole map)
+    gRemixLastRef = ref;
     fp.refX = ref.refX, fp.refY = ref.refY, fp.refW = ref.refW, fp.refH = ref.refH;
     fp.corpus = learnedSampleFolder();
     const uint32_t seed = gRemixSeed++;
@@ -235,22 +234,11 @@ void remixMouseDown(float wx, float wy, unsigned mods) {
     AppState& app = appState();
     Editor& ed = *app.ed;
     if (remixBusy()) return setMessage(tr(L"Remix: the last remix is not finished. Esc stops it."));
-    if (!remixHasRef()) return setMessage(tr(kRemixNoRef));
     const bool isom = !app.terrainRect;
     if (isom && (!ed.canPaintTerrain() || !ed.isomTable()))
         return setMessage(tr(L"Could not remix: the map has no isometric terrain data. To remix its tiles, click Tile above the tools."));
     if (mapLayersActiveRefuses()) return;
     const int w = int(ed.width()), h = int(ed.height());
-    if (currentTool(app) == TRemixFill) {
-        std::vector<uint8_t> mask(size_t(w) * size_t(h), 0);
-        // (the area of the clicked terrain, as the Magic wand's: Isometric, by the ISOM where it shows the tiles round the
-        // click; else, and in the other kinds, the connected tiles)
-        int tx = 0, ty = 0;
-        tilesAt(wx, wy, tx, ty);
-        const bool byIsom = isom && remixIsomShowsTiles(ed.chk(), ed.tileset(), tx - 8, ty - 8, 17, 17);
-        for (const auto& [x, y] : terrainReachable(ed, wx, wy, byIsom)) mask[size_t(y) * size_t(w) + size_t(x)] = 1;
-        return remixStart(std::move(mask), isom);
-    }
     gRemixStroke = {};
     gRemixStroke.mask.assign(size_t(w) * size_t(h), 0);
     remixAddLine(wx, wy, wx, wy);
@@ -392,10 +380,11 @@ bool remixBarMouse(const draw::MouseEvent& e, draw::Rect view) {
     return false;
 }
 
-// --check remix-brush: on the open map, in Isometric and in Rectangle: a selection becomes the reference when the Remix
-// brush is picked; a press and a drag in the middle of the map, then the release's thread; the result is on the map as
-// one undo step that changes only the area (Isometric: and the rects next to it), and undo gives the tiles back. The
-// same for the Remix fill (a click). Esc's cancel: the terrain does not change.
+// --check remix-brush: on the open map, in Isometric and in Rectangle: with no reference and no selection, a press and
+// a drag in the middle of the map use the whole map as the reference; then a selection becomes the reference when the
+// Remix brush is picked, and a stroke uses it. Each time the release's thread makes the terrain, and the result is on
+// the map as one undo step that changes only the area (Isometric: and the rects next to it), and undo gives the tiles
+// back. Esc's cancel and Stop: the terrain does not change.
 constexpr int kRemixNearX = 4, kRemixNearY = 3;  // (Isometric: the tiles near the area that the terrain engine may change)
 void remixShotRelease() {  // (a held remix of remix-brush-shot:running: stopped, so that another check can remix)
     if (!gRemixShotHold) return;
@@ -427,7 +416,10 @@ bool remixCheck(const std::string& name, std::string& out) {
     };
     const Mode savedMode = app.mode;
     const int savedTool = app.toolByMode[int(Mode::Terrain)], savedKind = terrainKind();
+    const auto savedRef = gRemixRefs.find(ed.openMark());
+    const std::optional<RemixTool> keptRef = savedRef == gRemixRefs.end() ? std::nullopt : std::optional<RemixTool>(savedRef->second);
     app.mode = Mode::Terrain;
+    app.toolByMode[int(Mode::Terrain)] = TRemix;
     const float mx = w * 16.0f, my = h * 16.0f;  // (the middle of the map, in pixels)
     for (int kind : {0, 3}) {
         setTerrainKind(kind);
@@ -436,32 +428,35 @@ bool remixCheck(const std::string& name, std::string& out) {
         // (a larger brush: in a brush of 1 diamond or 1 tile high the terrain round it leaves no other choice)
         app.brushSize = kind == 0 ? 4.0f : 6.0f, app.brushHeight = 0, app.brushShape = kind == 0 ? Brush::Diamond : Brush::Square;
         const std::string way = kind == 0 ? "isometric" : "tiles";
-        std::vector<std::pair<int, int>> sel;
-        for (int y = std::max(0, h / 2 - 12); y < std::min(h, h / 2 + 12); ++y)
-            for (int x = 2; x < std::min(w, 26); ++x) sel.push_back({x, y});
-        setTerrainSelTiles(sel);
-        app.toolByMode[int(Mode::Terrain)] = TRemix;
-        remixToolPicked();
-        expect(remixHasRef() && !app.hasTerrainSel && remixRef().refW == 24, way + ": the selection is the reference");
-        for (int tool : {TRemix, TRemixFill}) {
-            const std::string what = way + (tool == TRemix ? " brush" : " fill");
-            app.toolByMode[int(Mode::Terrain)] = tool;
+        gRemixRefs.erase(ed.openMark());
+        app.hasTerrainSel = false;
+        for (int pass : {1, 0}) {  // (the selection first: the whole map's time is then without the first read of the sample maps)
+            const std::string what = way + (pass == 0 ? " brush, whole map" : " brush, selection");
+            if (pass == 1) {  // (a selection left of the middle: it becomes the reference when the tool is picked)
+                std::vector<std::pair<int, int>> sel;
+                for (int y = std::max(0, h / 2 - 12); y < std::min(h, h / 2 + 12); ++y)
+                    for (int x = 2; x < std::min(w, 26); ++x) sel.push_back({x, y});
+                setTerrainSelTiles(sel);
+                remixToolPicked();
+                expect(remixHasRef() && !app.hasTerrainSel && remixRef().refW == 24 && remixRef().refX == 2, way + ": the selection is the reference");
+            } else {  // (no reference set on the map, and no selection)
+                gRemixRefs.erase(ed.openMark());
+                remixToolPicked();
+                expect(!remixHasRef(), way + ": no selection, no reference");
+            }
             const std::vector<uint16_t> before = ed.terrain().tiles;
             const uint64_t rev = ed.revision();
-            if (tool == TRemix) {
-                remixMouseDown(mx, my, 0);
-                remixMouseMove(mx + 96, my), remixMouseUp();
-            } else {  // (a click where the connected area is 16 tiles or more: not on a lone tile, such as a doodad's)
-                const float spots[][2] = {{0, 0}, {160, 0}, {-160, 160}, {0, -320}, {320, 320}, {-320, -160}, {480, 0}, {0, 480}};
-                for (const auto& [dx, dy] : spots) {
-                    remixMouseDown(std::clamp(mx + dx, 16.0f, w * 32.0f - 16), std::clamp(my + dy, 16.0f, h * 32.0f - 16), 0);
-                    if (gRemixArea.size() >= 16) break;
-                    cancelRemix(), finish();
-                }
-            }
+            gRemixLastRef = {};
+            const auto t0 = std::chrono::steady_clock::now();
+            remixMouseDown(mx, my, 0);
+            remixMouseMove(mx + 96, my), remixMouseUp();
             const std::vector<std::pair<int, int>> area = gRemixArea;
             const std::shared_ptr<RemixProgress> prog = gRemixProgress;
             finish();
+            const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+            const RemixTool used = gRemixLastRef;
+            if (pass == 0) expect(used.refX == 0 && used.refY == 0 && used.refW == w && used.refH == h, what + ": the reference is the whole map");
+            else expect(used.refX == 2 && used.refW == 24 && used.refH == remixRef().refH, what + ": the reference is the selection");
             expect(prog && prog->total.load() > 0 && prog->done.load() == prog->total.load(), what + ": the progress is at the end");
             const std::vector<uint16_t>& after = ed.terrain().tiles;
             // (the area and, Isometric, the tiles near it: the terrain engine fits the rects next to the area, and a
@@ -476,22 +471,21 @@ bool remixCheck(const std::string& name, std::string& out) {
                 for (int x = 0; x < w; ++x)
                     if (before[size_t(y) * size_t(w) + size_t(x)] != after[size_t(y) * size_t(w) + size_t(x)]) (around.count({x, y}) ? inside : outside) += 1;
             lines += "  " + what + ": " + std::to_string(area.size()) + " tiles in the area, " + std::to_string(inside) + " changed, " + std::to_string(outside) +
-                     " changed outside" + (gRemixLastJoined ? " (joined by the terrain engine)" : "") + "\n";
+                     " changed outside, " + std::to_string(ms) + " ms" + (gRemixLastJoined ? " (joined by the terrain engine)" : "") + "\n";
             expect(!area.empty() && ed.revision() != rev && inside > 0, what + ": new terrain in the area");
             expect(outside == 0, what + (kind == 0 ? ": nothing changes far from the area" : ": nothing changes outside the area"));
             ed.undo();
             expect(ed.terrain().tiles == before, what + ": one undo step gives the tiles back");
         }
         // Esc's cancel while the thread runs: the terrain does not change.
-        app.toolByMode[int(Mode::Terrain)] = TRemixFill;
         const std::vector<uint16_t> before = ed.terrain().tiles;
-        remixMouseDown(mx, my, 0);
+        remixMouseDown(mx, my, 0), remixMouseUp();
         cancelRemix();
         finish();
         expect(ed.terrain().tiles == before && !remixBusy(), way + ": a cancel leaves the terrain");
         // Stop under the map (a press and a release on it): the same.
         {
-            remixMouseDown(mx, my, 0);
+            remixMouseDown(mx, my, 0), remixMouseUp();
             const draw::Rect view{0, 0, scale(1000), scale(700)};
             const RemixBarLayout l = remixBarLayout(view);
             expect(!l.bar.empty() && remixBarText().rfind(tr(L"Remixing"), 0) == 0, way + ": the bar shows under the map");
@@ -507,10 +501,12 @@ bool remixCheck(const std::string& name, std::string& out) {
         }
         app.brushSize = savedSize, app.brushHeight = savedHeight, app.brushShape = savedShape;
     }
+    if (keptRef) gRemixRefs[ed.openMark()] = *keptRef;
+    else gRemixRefs.erase(ed.openMark());
     setTerrainKind(savedKind);
     app.toolByMode[int(Mode::Terrain)] = savedTool;
     app.mode = savedMode;
-    out = "remix-brush: " + std::to_string(checked) + " checks, " + std::to_string(failed) + (failed ? " failed (WRONG)\n" : " failed\n") + lines;
+    out = "remix-brush (" + std::to_string(w) + " x " + std::to_string(h) + "): " + std::to_string(checked) + " checks, " + std::to_string(failed) + (failed ? " failed (WRONG)\n" : " failed\n") + lines;
     return true;
 }
 

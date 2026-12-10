@@ -504,10 +504,9 @@ MenuModel mapMenuModel(float wx, float wy) {
 // What a pick of the map's menu does (the id of its item).
 void mapMenuPick(int pick) {
     AppState& app = appState();
-    if (pick == ID_MAPMENU_REMIXREF) {  // (the reference; the Remix brush, or the Remix fill when it was the tool)
+    if (pick == ID_MAPMENU_REMIXREF) {  // (the reference, and the Remix brush)
         if (!remixUseSelection()) return;
-        const int tool = currentTool(app) == TRemixFill ? TRemixFill : TRemix;
-        app.toolByMode[int(Mode::Terrain)] = tool, app.lastInGroup[7] = tool;
+        app.toolByMode[int(Mode::Terrain)] = TRemix, app.lastInGroup[1] = TRemix;
         fillToolCombo(app);
         updateStatus();
         shellToolsChanged();

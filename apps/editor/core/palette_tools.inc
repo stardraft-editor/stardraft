@@ -550,7 +550,7 @@ struct StripItem {
     const wchar_t* tip;
     int tool;     // the mode's tool it sets
     bool select;  // the Select button: the tool with nothing picked
-    // A group's button (1: Spray, Jumble, Remix brush and Remix fill; 2: Line, Contour and Polygon; 3: Bridge and Ramp; 4: Select; 5: Brush and
+    // A group's button (1: Spray, Jumble and Remix brush; 2: Line, Contour and Polygon; 3: Bridge and Ramp; 4: Select; 5: Brush and
     // Erase; 6: Paint fog and Erase fog): it is the tool of the group in use, else the
     // one used last (AppState::lastInGroup); a click on it picks that tool and shows the group's row, its corner's
     // arrow and a right click list them (core/views_toolstrip.inc).
@@ -612,11 +612,10 @@ std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools) {
 StripItem selectGroup(StripItem select) {
     return stripGroup(4, {std::move(select), {UiIcon::Lasso, L"Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.", TLasso, false}, {UiIcon::Wand, L"Magic wand: click terrain to select what is reachable from there (Isometric: that terrain with its edges and cliffs; the other tools: the connected tiles of that terrain). Shift+click adds, Ctrl+click removes.", TWand, false}});
 }
-// Terrain's Spray and Jumble, then Remix brush and Remix fill (core/remix_tool.inc): one group's button (1). All four
-// make random terrain; one button keeps the Terrain tools in one row of the strip.
+// Terrain's Spray and Jumble, then the Remix brush (core/remix_tool.inc): one group's button (1). All three make
+// random terrain; one button keeps the Terrain tools in one row of the strip.
 StripItem sprayGroup(std::vector<StripItem> members) {
-    members.push_back({UiIcon::Remix, L"Remix brush: paint terrain like the terrain of the remix reference. To set the reference, select terrain, then click this tool. Drag to paint more.", TRemix, false});
-    members.push_back({UiIcon::RemixFill, L"Remix fill: click terrain to fill its connected area with terrain like the terrain of the remix reference. To set the reference, select terrain, then click this tool.", TRemixFill, false});
+    members.push_back({UiIcon::Remix, L"Remix brush: paint terrain like the map's terrain. To paint terrain like an area, select the area, then click this tool.", TRemix, false});
     return stripGroup(1, std::move(members));
 }
 // Every mode's tools, Select first. Select is the mode's tool with nothing picked (Terrain has a Select tool of its

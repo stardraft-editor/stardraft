@@ -6,11 +6,11 @@ enum class Drag { None, Pan, AutoPan, PlaceStroke, MoveUnits, BoxSelect, Pending
                   MoveDoodad, MoveSprite, Tiles, PasteStroke, PasteUnitsStroke, Shape, Jumble, Erase, SymmetryCenter, LayerTool, TerrainMove, TerrainLasso, Fog, ResizeMap, Remix };  // Erase: Units, Doodads, Sprites, Locations  // Shape: a Line or Contour press (core/terrain_shapes.inc)
 
 // Tools per mode (index into these lists).
-const wchar_t* kTerrainTools[] = {L"Brush", L"Spray", L"Fill", L"Replace (click terrain)", L"Select", L"Line", L"Contour", L"Polygon", L"Jumble", L"Erase", L"Rectangle", L"Filled rectangle", L"Ellipse", L"Filled ellipse", L"Diamond", L"Filled diamond", L"Bridge", L"Ramp", L"Magic wand", L"Move", L"Lasso", L"Paint fog", L"Erase fog", L"Remix brush", L"Remix fill"};
+const wchar_t* kTerrainTools[] = {L"Brush", L"Spray", L"Fill", L"Replace (click terrain)", L"Select", L"Line", L"Contour", L"Polygon", L"Jumble", L"Erase", L"Rectangle", L"Filled rectangle", L"Ellipse", L"Filled ellipse", L"Diamond", L"Filled diamond", L"Bridge", L"Ramp", L"Magic wand", L"Move", L"Lasso", L"Paint fog", L"Erase fog", L"Remix brush"};
 const wchar_t* kLayersTools[] = {L"Move layer"};
 const wchar_t* kUnitTools[] = {L"Place / select", L"Spray", L"Replace (click unit)", L"Fill", L"Erase"};
 const wchar_t* kDoodadTools[] = {L"Place", L"Spray", L"Fill", L"Erase"};
-enum TerrainTool { TBrush, TSpray, TFill, TReplace, TSelect, TLine, TContour, TPolygon, TJumble, TErase, TRect, TRectFill, TEllipse, TEllipseFill, TDiamond, TDiamondFill, TBridge, TRamp, TWand, TMoveSel, TLasso, TFog, TFogErase, TRemix, TRemixFill };
+enum TerrainTool { TBrush, TSpray, TFill, TReplace, TSelect, TLine, TContour, TPolygon, TJumble, TErase, TRect, TRectFill, TEllipse, TEllipseFill, TDiamond, TDiamondFill, TBridge, TRamp, TWand, TMoveSel, TLasso, TFog, TFogErase, TRemix };
 enum LayersTool { LayersMove };  // Map Layers (core/map_layers.inc)  // (Line to Polygon, Bridge, Ramp: core/terrain_shapes.inc)
 // Rectangle, Ellipse and Diamond, outline or filled: a drag from one corner to the other (core/terrain_shapes.inc).
 inline bool isBoxTool(int tool) { return tool == TRect || tool == TRectFill || tool == TEllipse || tool == TEllipseFill || tool == TDiamond || tool == TDiamondFill; }
@@ -20,7 +20,7 @@ inline bool isStrokeShape(int tool) { return tool == TLine || tool == TRect || t
 // map's diagonals. Ramp: a stroke along a cliff edge (src/ramps.cpp), as Contour's.
 // The Terrain tools that change the terrain there without the list's pick (it stays picked, faded in the list):
 // Bridge and Ramp (their kits' tiles), Jumble (the terrains under the brush).
-inline bool terrainToolIgnoresPick(int tool) { return tool == TBridge || tool == TRamp || tool == TJumble || tool == TWand || tool == TMoveSel || tool == TLasso || tool == TFog || tool == TFogErase || tool == TRemix || tool == TRemixFill; }
+inline bool terrainToolIgnoresPick(int tool) { return tool == TBridge || tool == TRamp || tool == TJumble || tool == TWand || tool == TMoveSel || tool == TLasso || tool == TFog || tool == TFogErase || tool == TRemix; }
 // Terrain's Paint fog (TFog) and Erase fog (TFogErase) tools (core/fog_layer.inc): they add or remove the map's fog of
 // war (CHK MASK) of the players that the tool strip selects (Drag::Fog).
 inline bool isFogTool(int tool) { return tool == TFog || tool == TFogErase; }
@@ -38,12 +38,12 @@ std::wstring fogText(const wchar_t* format, int n = 0);  // (a text with the pla
 void fogMouseDown(float wx, float wy, unsigned mods);
 void fogMouseMove(float wx, float wy, unsigned mods);
 void fogMouseUp(float wx, float wy, unsigned mods);
-// Terrain's Remix brush (TRemix) and Remix fill (TRemixFill) (core/remix_tool.inc; docs/spec/terrain.md TER-115): new
-// terrain like that of the remix reference (an area of the map that the selection marks), where the brush paints or in
-// the connected area that the fill clicks, joined to the terrain round it. Isometric: the ISOM corners; the other kinds:
+// Terrain's Remix brush (TRemix) (core/remix_tool.inc; docs/spec/terrain.md TER-115): new terrain like that of the
+// remix reference (an area of the map that the selection marks; with none, the whole map), where the brush paints,
+// joined to the terrain round it. Isometric: the ISOM corners; the other kinds:
 // the tiles. Drag::Remix: the brush's press (the area so far); the release makes the terrain on a thread.
-inline bool isRemixTool(int tool) { return tool == TRemix || tool == TRemixFill; }
-bool remixToolOn();                                   // Terrain mode, Remix brush or Remix fill, a map open
+inline bool isRemixTool(int tool) { return tool == TRemix; }
+bool remixToolOn();                                   // Terrain mode, Remix brush, a map open
 void remixToolPicked();                               // (the strip: the tool picked; the selection becomes the reference)
 bool remixUseSelection();                             // (the selection becomes the reference; false: no selection)
 void remixMouseDown(float wx, float wy, unsigned mods);

@@ -11,7 +11,7 @@ The same pages are in the program (Help > Documentation, or F1) and on the web.
 - [Create a mirrored terrain version](terrain-mirror.md): reflect selected tile artwork into the paste clipboard.
 - [Generated terrain](learned-terrain.md): generate terrain from random shapes, from the tile patterns of maps, or
   from an image.
-- [Remix brush and Remix fill](remix-brush.md): paint new terrain that looks like an area of the same map.
+- [Remix brush](remix-brush.md): paint new terrain that looks like the terrain of the same map.
 - [Measure terrain area](area-measurement.md): the size of a part of the map, in tiles, with no change to the map.
 - [Keyboard shortcuts](keyboard-shortcuts.md): the keys of the menus, the map, the trigger editors and the lists.
 

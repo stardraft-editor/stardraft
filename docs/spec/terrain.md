@@ -520,15 +520,16 @@ Users (STRATEGY.md, "Users"):
   its placed neighbors allow; then the solve continues (some pairs not in the rules, no stop). A result whose low,
   middle and high ground, water and other ground are far from the source's (the sum of the share differences above
   0.35) is made again with another seed: up to 4 tries (2 above 128 x 128 tiles); the nearest is kept.
-- TER-115: Remix brush (TRemix) and Remix fill (TRemixFill), Terrain mode (apps/editor/core/remix_tool.inc): one
-  group's button in the tool strip after Fill, in every kind. The remix reference is the bounding box (in tiles, 8 x 8
-  at the least: Isometric learns windows of 3 x 3 corners) of the terrain selection: picking a Remix tool with a
-  selection, or the map's menu item "Use as remix reference" on a selection (it also picks the Remix brush, or keeps
-  the Remix fill), makes it the reference and clears the selection (a selection too small: a message, and the
-  reference does not change); a blue box shows it while a Remix tool is on. One reference per map (by the open,
-  Editor::openMark), kept while the program runs. The brush collects the tiles of its footprint (the brush's size and
-  shape) along the press; the fill takes the connected area of the clicked terrain (as the Magic wand's: by the ISOM in
-  Isometric, by the tiles in the other kinds). At the release a thread makes the new terrain (the area shows in gray;
+- TER-115: Remix brush (TRemix), Terrain mode (apps/editor/core/remix_tool.inc): in the group's button of Spray and
+  Jumble (group 1), after Jumble, in every kind; its icon (remix: two arrows that cross, both to the right) is also the
+  Generate map page's Remix base. The remix reference is the bounding box (in tiles, 8 x 8
+  at the least: Isometric learns windows of 3 x 3 corners) of the terrain selection: picking the Remix brush with a
+  selection, or the map's menu item "Use as remix reference" on a selection (it also picks the Remix brush), makes it
+  the reference and clears the selection (a selection too small: a message, and the
+  reference does not change); a blue box shows it while the Remix brush is on. One reference per map (by the open,
+  Editor::openMark), kept while the program runs. With no reference (none set on the map), the reference is the whole
+  map, and no box shows. The brush collects the tiles of its footprint (the brush's size and
+  shape) along the press. At the release a thread makes the new terrain (the area shows in gray;
   Esc, another edit or another map stops it, and the terrain does not change); the result goes on the map when no other
   press or stroke is on, as one undo step; the status bar says how many tiles changed. Isometric (the kind; the map needs its ISOM): remixFillIsom: the ISOM corners of the area's rects get terrains
   by TER-112's overlapping model, from the reference's 3 x 3 windows (left-right mirrors) and the whole map's windows
@@ -537,17 +538,17 @@ Users (STRATEGY.md, "Users"):
   9 in 10 of the reference's tiles (remixIsomShowsTiles; the game's terrains), the reference's windows are from the
   corners made from the map's tiles (remixTileCorners). When it could give fewer than 9 in 10 of the tiles round the
   area (its bounds and 2 tiles more), the area gets new tiles as in the other kinds (an isometric fill would make the
-  tiles there again from that ISOM), and the fill's connected area is by the tiles when the ISOM does not show the
-  tiles round the click (17 x 17 tiles). Other kinds: remixFill (TER-113's
+  tiles there again from that ISOM). Other kinds: remixFill (TER-113's
   tile model on the reference's tiles; pairs of the reference, the whole map and the sample maps; the tiles round the
-  area stay). A new seed each time. No symmetry copies (the strip shows no mirror controls for the Remix tools). At
+  area stay). A new seed each time. No symmetry copies (the strip shows no mirror controls for the Remix brush). At
   exit the thread stops before main returns (remixShutdown). `learned_gen_test` checks the isometric fill on two maps: new
   terrain in the area, no new invalid diamonds, the corners round it stay, the same seed gives the same terrain.
-  `--check remix-brush` (on the open map): the brush and the fill in Isometric and in Rectangle change the area as one
-  undo step and nothing else (Isometric: but the tiles up to 4 across and 3 up or down from it, which the terrain engine
-  fits), and Esc stops a remix with no change. `--check remix-brush-shot:before` and `:after` make the help's pictures.
+  `--check remix-brush` (on the open map): in Isometric and in Rectangle, a stroke with no reference and no selection
+  (the reference is the whole map), then a stroke after a selection (the reference is the selection), each change the
+  area as one undo step and nothing else (Isometric: but the tiles up to 4 across and 3 up or down from it, which the
+  terrain engine fits), and Esc stops a remix with no change. `--check remix-brush-shot:before` and `:after` make the help's pictures.
   TER-116 has the remix's progress bar.
-- TER-116: The Remix brush's and Remix fill's progress bar (apps/editor/core/remix_tool.inc, remixBarPaint). While the
+- TER-116: The Remix brush's progress bar (apps/editor/core/remix_tool.inc, remixBarPaint). While the
   thread of TER-115 makes the terrain, a bar shows at the bottom middle of the map view (over the map, 400 px wide at
   the most; none in a view too small for it): "Remixing… 1234 of 2000 tiles", a track along its bottom edge with the
   same part filled, and Stop. The total is the area's tiles; the tiles done are the solver's cells that have their

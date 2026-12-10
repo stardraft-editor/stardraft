@@ -61,7 +61,7 @@ const Step kBases[] = {{L"Noise", 0, L"Terrain layers of random shapes"},
                        {L"Image", 5, L"The light and dark parts, or the colors, of an image"},
                        {L"Remix", 3, L"A new map that looks like another map"},
                        {L"Blank", 6, L"The ground alone"}};
-const UiIcon kBaseIcons[] = {UiIcon::Terrain, UiIcon::DatImages, UiIcon::Jumble, UiIcon::New};
+const UiIcon kBaseIcons[] = {UiIcon::Terrain, UiIcon::DatImages, UiIcon::Remix, UiIcon::New};  // (Remix: the Remix brush's icon)
 // The features (step 2, Noise and Blank): where the bases or areas are.
 const Step kLayouts[] = {{L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"},
                          {L"Scenario", 1, L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them"},
