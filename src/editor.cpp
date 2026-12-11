@@ -50,6 +50,40 @@ Rect Rect::normalized() const {
     return {std::min(left, right), std::min(top, bottom), std::max(left, right), std::max(top, bottom)};
 }
 
+// --- Map format -----------------------------------------------------------------------------------------------------
+
+namespace {
+int chkVersion(const Chk& chk) {
+    const Section* ver = chk.find("VER ");
+    return ver && ver->data.size() >= 2 ? ver->data[0] | (ver->data[1] << 8) : -1;
+}
+const char* const kClassicStrError =
+    "The map needs more than 65535 bytes of strings in STR. The 1.16.1 game reads no more. Make the texts shorter or save as a StarCraft: "
+    "Remastered map";
+}  // namespace
+
+MapFormat mapFormatOf(const Chk& chk) {
+    const int v = chkVersion(chk);
+    return v == 205 || v == 63 || v == 59 || v == 57 ? MapFormat::Classic : MapFormat::Remastered;
+}
+
+void setMapFormatVersion(Chk& chk, MapFormat format) {
+    const int v = chkVersion(chk);
+    int to = v;
+    if (format == MapFormat::Classic) to = v == 206 ? 205 : v == 64 ? 63 : v;
+    else to = v == 205 ? 206 : v == 63 || v == 59 || v == 57 ? 64 : v;
+    if (to != v) chk.set("VER ", Bytes{uint8_t(to & 0xFF), uint8_t(to >> 8)});
+}
+
+bool setMapFormatStrings(Chk& chk, MapFormat format) {
+    if (format != MapFormat::Classic || !chk.find("STRx")) return true;  // (STR always fits the 1.16.1 game)
+    StringTable strings = StringTable::read(chk);
+    strings.setExtended(false);
+    if (strings.strBytes() > kClassicStrMax) return false;
+    strings.write(chk);
+    return true;
+}
+
 Editor::Editor(const GameData& data) : data_(data) {}
 Editor::~Editor() = default;
 
@@ -97,6 +131,7 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
     step("unit types and sprites");
 
     chk_ = std::move(chk);
+    format_ = mapFormatOf(chk_);
     files_.clear();
     filesError_.clear();
     unreadable_.clear();
@@ -145,6 +180,7 @@ bool Editor::openChk(const Chk& chk, std::string& error) {
         unitDataLoaded_ = true;
     }
     chk_ = chk;
+    format_ = mapFormatOf(chk_);
     files_.clear();
     filesError_.clear();
     asArchive_ = true;
@@ -208,6 +244,7 @@ bool Editor::newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terr
         unitDataLoaded_ = true;
     }
     chk_ = std::move(chk);
+    format_ = mapFormatOf(chk_);
     files_.clear();
     asArchive_ = true;
     path_.clear();
@@ -343,14 +380,20 @@ bool Editor::slotsSaved() const {
 
 Bytes Editor::savedChk() const {
     const Bytes game = gameSlots(), shown = editorSlots();
+    // The version and the strings of the map's format (mapFormat): changed in the copy that is written only.
+    Chk version;
+    if (const Section* ver = chk_.find("VER ")) version.set("VER ", ver->data);
+    setMapFormatVersion(version, format_);
     const Section* ver = chk_.find("VER ");
-    const bool broodWar = broodWarSaves_ && ver && ver->data.size() >= 2 && (ver->data[0] | (ver->data[1] << 8)) == 206;  // (setBroodWarSaves)
+    const bool newVersion = ver && version.find("VER ")->data != ver->data;
+    const bool newStrings = format_ == MapFormat::Classic && chk_.find("STRx");
     // (not slotsSaved: the file may have the slots while the working copy has the page's)
     const Section* ownr = chk_.find("OWNR");
     const bool slotsThere = ownr && ownr->data.size() >= 12 && std::equal(game.begin(), game.end(), ownr->data.begin());
-    if (slotsThere && !broodWar) return chk_.serialize();
+    if (slotsThere && !newVersion && !newStrings) return chk_.serialize();
     Chk out = chk_;
-    if (broodWar) out.set("VER ", Bytes{205, 0});
+    if (newVersion) out.set("VER ", version.find("VER ")->data);
+    if (newStrings) setMapFormatStrings(out, format_);  // (save refuses strings that do not fit first)
     if (slotsThere) return out.serialize();
     out.set("OWNR", game);
     Bytes iown = shown;  // (IOWN has the type that the game's slot does not have: the page shows it after a reopen)
@@ -365,6 +408,12 @@ Bytes Editor::savedChk() const {
 
 bool Editor::save(const std::filesystem::path& path, std::string& error) {
     if (isProtectedMap()) return error = "The map is protected: StarDraft does not save it", false;
+    if (format_ == MapFormat::Classic)  // (the strings in STR, as the 1.16.1 game reads them: they must fit)
+        if (const Section* s = chk_.find("STRx")) {
+            Chk strings;
+            strings.set("STRx", s->data);
+            if (!setMapFormatStrings(strings, format_)) return error = kClassicStrError, false;
+        }
     finishFiles();
     // An EUD project's map has no dynamic triggers (TRG-112). A map that becomes one now (a project made from the open
     // map) keeps the generated triggers that the open took out: they go into the map as classic triggers (one undo
@@ -419,6 +468,13 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
         files = files_;  // (a copy only then: a map's sounds can be large)
         if (toProject) state.eudProject = true, state.saved = true;
         else dynamicSave(raw, files_, files, archive, false, state);
+    }
+    if (format_ == MapFormat::Classic && (dynamic || madeClassic)) {  // (the generated triggers' strings: in STR too)
+        Chk c = Chk::parse(raw);
+        if (c.find("STRx")) {
+            if (!setMapFormatStrings(c, format_)) return error = kClassicStrError, false;
+            raw = c.serialize();
+        }
     }
     if (archive) {
         if (!writeMap(path, raw, dynamic ? files : files_, error)) return false;

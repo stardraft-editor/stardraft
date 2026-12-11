@@ -68,6 +68,22 @@ inline int snapOnMap(float v, int g, int o, int size) {
     return c >= 0 && c < size ? c : int(v);
 }
 
+// The game that a save writes the map for (Editor::mapFormat). Remastered: StarCraft: Remastered (VER 206, or 64 for a
+// StarCraft map; the strings in STR or STRx). Classic: the 1.16.1 game (VER 205, or 63 for a StarCraft map; the strings
+// in STR, at most kClassicStrMax bytes). Only the version and the strings change: the terrain and the other data stay as
+// they are (a Remastered tile or color can show wrong in the 1.16.1 game).
+enum class MapFormat : uint8_t { Remastered, Classic };
+constexpr size_t kClassicStrMax = 0xFFFF;  // the 1.16.1 game's STR: 16-bit offsets
+// The format of a scenario's VER: 206 or 64 Remastered; 205, 63, 59 or 57 (the older versions) Classic; others
+// Remastered.
+MapFormat mapFormatOf(const Chk& chk);
+// The scenario's VER for the format. Classic: 206 -> 205, 64 -> 63. Remastered: 205 -> 206; 63, 59 and 57 -> 64. Other
+// versions stay as they are.
+void setMapFormatVersion(Chk& chk, MapFormat format);
+// The scenario's strings for the format: Classic writes them as STR (false, with nothing changed, when they need more
+// than kClassicStrMax bytes there); Remastered leaves them as they are.
+bool setMapFormatStrings(Chk& chk, MapFormat format);
+
 enum class Arrange { Left, Center, Right, Top, Middle, Bottom, SpreadH, SpreadV, Row, Column, Grid, Circle };  // (Editor::arrangeSelection)
 
 struct Rect {
@@ -772,10 +788,13 @@ public:
     Bytes gameSlots() const;
     Bytes editorSlots() const;  // the slots the Players page shows (OWNR; IOWN's when the map has none, and its Computer)
     bool slotsSaved() const;    // whether the map's OWNR is gameSlots already
-    Bytes savedChk() const;  // the scenario.chk that a save writes (OWNR: gameSlots)
-    // Saves for a game on the 1.16.1 engine (a mod such as Cosmonarchy BW): a Remastered map (VER 206) is always written
-    // as a Brood War map (205), the version that game opens.
-    void setBroodWarSaves(bool on) { broodWarSaves_ = on; }
+    Bytes savedChk() const;  // the scenario.chk that a save writes (OWNR: gameSlots; the version and strings of mapFormat)
+    // The game that a save writes the map for: from the VER of the map when it opens (mapFormatOf), then as the program
+    // sets it (File > Reopen as, Save as, the New page; a mod on the 1.16.1 engine such as Cosmonarchy BW: Classic). The
+    // working scenario does not change: only what a save (savedChk) writes. A Classic save is refused when the strings
+    // do not fit STR (kClassicStrMax).
+    MapFormat mapFormat() const { return format_; }
+    void setMapFormat(MapFormat f) { format_ = f; }
     // Players 1-8 (index 0-7): who controls the slot (IOWN, the editor's copy; OWNR when the map has no IOWN), the race (SIDE) and the
     // force (FORC). Players 9-12 (index 8-11): the slot and the race only (no force, no color). Forces 1-4: a name (a
     // map string) and their properties. A byte with no name here stays as it is (Controller(9), Race(69)).
@@ -1249,7 +1268,7 @@ private:
     int moveUnitsTo(const std::vector<int>& sel, std::vector<Unit> to);
 
     const GameData& data_;
-    bool broodWarSaves_ = false;  // (setBroodWarSaves)
+    MapFormat format_ = MapFormat::Remastered;  // (mapFormat)
     std::filesystem::path path_;
     mutable std::vector<ArchiveFile> files_;
     // The archive's files while they are read (after open); filesError_: why they could not be (save refuses then).

@@ -310,6 +310,7 @@ std::string shotMapState() {
         std::snprintf(b, sizeof b, "%s:%g:%d:%d:%d", st.terrainRect ? "rect" : "iso", st.brushSize, st.tool, st.palette, st.tiles ? st.tiles->picked : -1);
         return std::string(b);
     };
+    s += std::string(" format=") + (ed.mapFormat() == MapFormat::Classic ? "1.16.1" : "remastered");  // (the game that a save writes for)
     s += " active=" + active + " sideT=" + one(dockedPanel(Mode::Terrain));
     for (size_t i = 0; i < gPanels.size(); ++i) s += " window" + std::to_string(i + 1) + "=" + one(gPanels[i]->view->state());
     return s;
@@ -399,6 +400,8 @@ std::string sdlShotUi() {
     if (gNewView.shown()) {
         const char* start = gNewView.copyMap ? "import" : gNewView.terrainOnly ? "terrain" : "blank";
         s += std::string(" new=") + (gNewView.project ? "eud" : "classic") + " start=" + start + " offered=" + gNewView.startOffered;
+        // (the Format row: its choice and the number of choices)
+        s += " format=" + std::string(gNewView.format == 2 ? "cosmonarchy" : gNewView.format == 1 ? "1.16.1" : "remastered") + " formats=" + std::to_string(gNewView.formatsOffered());
     }
     return s;
 }

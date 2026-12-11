@@ -164,7 +164,7 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     if (!app.ed) return err = "No map is open.", false;
     mapPrefsIntoMap(*app.ed, path);
     bool cmbwMode();  // (core/cmbw.inc)
-    app.ed->setBroodWarSaves(cmbwMode());  // (the mod runs on the 1.16.1 engine: it does not open Remastered maps)
+    if (cmbwMode()) app.ed->setMapFormat(MapFormat::Classic);  // (the mod runs on the 1.16.1 engine: it does not open Remastered maps)
     if (!app.ed->save(path, err)) return false;
     bool cmbwInstalled();
     void cmbwRememberMap(const fs::path& path, bool cmbw);  // (core/cmbw.inc: it opens as the same kind of map)
@@ -565,14 +565,15 @@ void registerMapCommands() {
     addCommand(ID_CMBW_REPAIRISOM, "edit.cmbw.repairIsom", L"Try to repair the &ISOM", "Cosmonarchy", [] { cmbwRepairIsomCommand(); });
     addCommand(ID_CMBW_CHECKCOMMENTS, "scen.cmbw.checkComments", L"&Check the CRIG commands", "Cosmonarchy", [] { cmbwCheckCommentsCommand(); });
     addCommand(ID_CMBW_TERRAINMAPPER, "tools.cmbw.terrainMapper", L"&Mod terrain mapper\x2026", "Cosmonarchy", [] { terrainMapperShow(); });
-    void cmbwReopenActive(bool cmbw);  // (core/cmbw.inc: File > Reopen as > Cosmonarchy map, or Classic map)
+    void reopenActiveAs(int kind);  // (core/cmbw.inc: File > Reopen as > StarCraft: Remastered map, 1.16.1 map, Cosmonarchy map)
     void openNewPageSdl(int kind);  // (sdl_new_page.inc: 2, the New page of a Cosmonarchy map)
     addCommand(ID_CMBW_NEW, "file.cmbw.new", L"New &Cosmonarchy map", "File", [] { openNewPageSdl(2); });
     addCommand(ID_FILE_NEWCLASSIC, "file.newClassic", L"New classic ma&p", "File", [] { openNewPageSdl(0); });
     void openGenPageSdl();  // (sdl_new_page.inc: the Generate map page)
     addCommand(ID_FILE_GENERATE, "file.generate", L"New &generated map", "File", [] { openGenPageSdl(); });
-    addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy map", "File", [] { cmbwReopenActive(true); });
-    addCommand(ID_CMBW_OPEN_CLASSIC, "file.cmbw.reopenClassic", L"Reopen as classic map", "File", [] { cmbwReopenActive(false); });
+    addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy map", "File", [] { reopenActiveAs(2); });
+    addCommand(ID_FILE_REOPEN_SCR, "file.reopenRemastered", L"Reopen as StarCraft: Remastered map", "File", [] { reopenActiveAs(0); });
+    addCommand(ID_FILE_REOPEN_SC, "file.reopenClassic", L"Reopen as StarCraft 1.16.1 map", "File", [] { reopenActiveAs(1); });
     addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", [] { recolorShow(); });
     if (kBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", [] { passagesShow(); });
     addCommand(ID_SCEN_PATHCHECK, "scen.checkPathing", L"Check &pathing (nooks and crannies)", "Scenario", [] { pathingCheckCommand(); });

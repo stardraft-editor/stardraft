@@ -336,6 +336,16 @@ CASES += [
     ("map-key-undo", ["--mode", "units", "--key", "Ctrl+A", "--key", "Del", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "--key", "Ctrl+Z"], "map"),
     ("map-save-roundtrip", ["--saveas", "{out}/roundtrip.scx"], "map"),
     ("map-save-edited", ["--mode", "units", "--key", "Ctrl+A", "--key", "Del", "--saveas", "{out}/edited.scx"], "map"),
+    # Save as with a format filter (FMT-92): the open map's format is the first filter; filter 1 (the other format) makes
+    # it the map's format, and the next Save as lists it first.
+    ("map-saveas-format", ["--key", "Ctrl+Shift+S", "--pick", "filter1:{out}/saveas-format-a.scx", "--key", "Ctrl+Shift+S",
+                           "--pick", "filter1:{out}/saveas-format-b.scx"], "map"),
+    # File > Reopen as > StarCraft: Remastered map (SHL-144): (2)Bottleneck (a StarCraft 1.16.1 map) opens again as a
+    # Remastered map.
+    ("map-reopen-format", ["--command", "file.reopenRemastered"], "map"),
+    # The File menu's Reopen as submenu: StarCraft: Remastered map and StarCraft 1.16.1 map (gray: the map's format), no
+    # Cosmonarchy map without the mod.
+    ("map-reopen-menu", ["--check", "menus"], "map"),
     # A menu command by its name (--command): View > Show town areas (the item is not gray, the areas show).
     ("map-view-towns", ["--command", "view.towns"], "map"),
     # View > Layers > Pathing (core/pathing_layer.inc): the game's pathing regions, each in its own tint with its borders;
@@ -453,7 +463,7 @@ CASES += [
     # The mod installed: File > New has Cosmonarchy map first.
     ("cmbw-file-menu", ["--cmbwstart", "--size", "1400x900", "--click", "18,14"], "cmbw"),
     # File > Reopen as > Classic map: the Cosmonarchy map's tab opens again with the game's data (its palette, no mod units).
-    ("cmbw-reopen-starcraft", ["--cmbwstart", "--command", "file.cmbw.reopenClassic", "--size", "1400x900", "{cmbwmap}"], "cmbw"),
+    ("cmbw-reopen-starcraft", ["--cmbwstart", "--command", "file.reopenRemastered", "--size", "1400x900", "{cmbwmap}"], "cmbw"),
     # The pictures of 0.8.1 (tools/shots/0.8.1.json): the Tiles list's terrain flags, a briefing text in the preview
     # (it wraps as the game's).
     ("map-tiles-flags-shot", ["--mode", "terrain", "--click", "246,427", "--command", "view.flags.height"], "map"),
@@ -797,6 +807,9 @@ CASES += [
                                 "--click", "1040,890", "--pick", "{out}/newpage-preview-export-map.png"], "data"),
 ]
 CASES += [
+    # The New page's Format row (SHL-143): StarCraft: Remastered of 2 choices (no Cosmonarchy BW without the mod); a click
+    # opens its list.
+    ("newpage-format", ["--newpage", "classic", "--click", "583,644"], "data"),
     # The New page: the tileset Ice, then Create makes the map (128 x 128).
     ("newpage-create", ["--newpage", "classic", "--click", "450,492", "--click", "1163,922"], "data"),
     # The New page's Generate a map card: the Generate map page shows; Cancel goes back to the New page.
@@ -4072,6 +4085,51 @@ def check_briefing_quit(output):
     return None
 
 
+def check_saveas_format(output):
+    """None when each Save as listed the open map's format first, filter 1 (the other format) became the map's format,
+    and the next Save as listed that format first (FMT-92)."""
+    names = {"StarCraft 1.16.1 maps": "1.16.1", "StarCraft: Remastered maps": "remastered"}
+    firsts = [names.get(f) for f in re.findall(r"^dialog: save, title \"[^\"]*\", filters ([^(]*?) \(scx;scm\) \| ", output, re.M)]
+    after = [re.search(r" format=(\S+)", st) for _, st in states(output)]
+    after = [m.group(1) if m else None for m in after]
+    if len(firsts) != 2 or None in firsts:
+        return f"save dialogs with a format first: {firsts} (not 2)"
+    if len(after) != 2 or None in after:
+        return f"formats after the saves: {after} (not 2)"
+    other = {"1.16.1": "remastered", "remastered": "1.16.1"}
+    if after[0] != other[firsts[0]] or firsts[1] != after[0] or after[1] != firsts[0]:
+        return f"first filters {firsts}, formats after the saves {after}: filter 1 did not change the format"
+    if len(re.findall(r"^key Ctrl\+Shift\+S: .*Saved saveas-format-[ab]\.scx\r?$", output, re.M)) != 2:
+        return "not 2 Saved lines for the Save as"
+    return None
+
+
+def check_reopen_format(output):
+    """None when File > Reopen as > StarCraft: Remastered map ran and opened the map again as a Remastered map."""
+    if not re.search(r"^command file\.reopenRemastered: ran \(yes\): .* opened again as a StarCraft: Remastered map\r?$", output, re.M):
+        return "file.reopenRemastered did not open the map again as a StarCraft: Remastered map"
+    return None
+
+
+def check_reopen_menu(output):
+    """None when File > Reopen as has StarCraft: Remastered map (on: the map is a 1.16.1 map) and StarCraft 1.16.1 map
+    (gray), and no Cosmonarchy map (the mod is not installed in a test)."""
+    lines = [l[len("menubar: "):].rstrip() for l in output.splitlines() if l.startswith("menubar: File > Reopen as > ")]
+    want = ["File > Reopen as > StarCraft: Remastered map", "File > Reopen as > StarCraft 1.16.1 map (gray)"]
+    if lines != want:
+        return f"Reopen as: {lines}, not {want}"
+    return None
+
+
+def check_newpage_format(output):
+    """None when the New page's Format row showed StarCraft: Remastered of 2 choices (SHL-143), also after the click that
+    opens its list."""
+    uis = re.findall(r"^  ui: .* new=classic .* format=(\S+) formats=(\d)", output, re.M)
+    if not uis or any(u != ("remastered", "2") for u in uis):
+        return f"the Format row: {uis} (not remastered of 2)"
+    return None
+
+
 def check_program_files(output):
     """None when File > Save of a map in a Program Files folder that StarDraft can write to saved it in place: one save
     dialog (Save as), and Ctrl+S's line says that pf.scx is saved."""
@@ -5251,7 +5309,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-script-session": check_session, "map-script-dialogs": check_dialogs, "project-script-reopen": check_reopen,
           "text-input-cjk": check_text_cjk, "script-nodata": check_soak_nodata,
           "map-quit-tabs": check_quit_tabs, "map-save-typing": check_save_typing, "map-briefing-quit": check_briefing_quit,
-          "map-program-files": check_program_files, "map-saveas-tab": check_saveas_tab, "map-undo-midstroke": check_undo_midstroke,
+          "map-program-files": check_program_files, "map-saveas-format": check_saveas_format, "map-reopen-format": check_reopen_format,
+          "map-reopen-menu": check_reopen_menu, "newpage-format": check_newpage_format, "map-saveas-tab": check_saveas_tab, "map-undo-midstroke": check_undo_midstroke,
           "map-undo-saved": check_undo_saved, "map-undo-selection": check_undo_selection, "map-props-typing-undo": check_props_typing_undo,
           "map-dialog-resize": check_resize_dialog, "map-dialog-resize-drag": check_resize_drag, "map-dialog-resize-keys": check_resize_keys,
           "map-resize-apply": check_resize_apply, "map-resize-undo": check_resize_undo,

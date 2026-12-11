@@ -13,6 +13,8 @@
 #include <random>
 #include <set>
 #include <string>
+#include <tuple>
+#include <utility>
 
 #include <fstream>
 #include "stardraft/campaign.h"
@@ -2371,6 +2373,89 @@ static void startLocationTest(const GameData& data) {
     CHECK(far.startLocationProblems().size() == 1 && far.units().size() == 1, "start locations: one undo takes the second back");
 }
 
+// The map format (Editor::mapFormat, FMT-88 to FMT-92): the format of the VER when a map opens; a StarCraft 1.16.1
+// (Classic) save writes VER 205 and the strings in STR, and refuses strings that need more than 65535 bytes there; a
+// StarCraft: Remastered save of a 205 map writes 206. The working scenario does not change.
+static void mapFormatTest(const GameData& data, const fs::path& dir) {
+    std::printf("\n-- map format --\n");
+    auto version = [](const Chk& c) {
+        const Section* v = c.find("VER ");
+        return v && v->data.size() >= 2 ? v->data[0] | (v->data[1] << 8) : -1;
+    };
+    auto withVersion = [](int v) {
+        Chk c;
+        c.set("VER ", Bytes{uint8_t(v & 0xFF), uint8_t(v >> 8)});
+        return c;
+    };
+    bool formats = true;
+    for (const auto& [v, f] : std::vector<std::pair<int, MapFormat>>{{206, MapFormat::Remastered}, {64, MapFormat::Remastered}, {205, MapFormat::Classic},
+                                                                    {63, MapFormat::Classic}, {59, MapFormat::Classic}, {57, MapFormat::Classic}, {300, MapFormat::Remastered}})
+        formats = formats && mapFormatOf(withVersion(v)) == f;
+    CHECK(formats, "format: 206 and 64 are StarCraft: Remastered; 205, 63, 59 and 57 are StarCraft 1.16.1");
+    bool versions = true;
+    for (const auto& [v, classic, remastered] : std::vector<std::tuple<int, int, int>>{{206, 205, 206}, {205, 205, 206}, {64, 63, 64}, {63, 63, 64}, {59, 59, 64}, {57, 57, 64}}) {
+        Chk a = withVersion(v), b = withVersion(v);
+        setMapFormatVersion(a, MapFormat::Classic), setMapFormatVersion(b, MapFormat::Remastered);
+        versions = versions && version(a) == classic && version(b) == remastered;
+    }
+    CHECK(versions, "format: the versions of a 1.16.1 save (206 -> 205, 64 -> 63) and of a Remastered save (205 -> 206; 63, 59, 57 -> 64)");
+
+    std::string err;
+    Editor ed(data);
+    if (!ed.newMap(64, 64, 0, 1, err)) {
+        CHECK(false, ("format: a new map: " + err).c_str());
+        return;
+    }
+    CHECK(ed.mapFormat() == MapFormat::Remastered && version(ed.chk()) == 206, "format: a new map is a StarCraft: Remastered map (VER 206)");
+    // Strings in STRx that fit STR: a 1.16.1 save writes them in STR.
+    Chk c = ed.chk();
+    StringTable t = StringTable::read(c);
+    const uint32_t id = t.add("A map for the 1.16.1 game");
+    t.setExtended(true);
+    t.write(c);
+    if (!ed.openChk(c, err)) {
+        CHECK(false, ("format: the map with STRx: " + err).c_str());
+        return;
+    }
+    ed.setMapFormat(MapFormat::Classic);
+    const fs::path classic = dir / "editor_test_format_classic.scx";
+    Bytes raw;
+    bool saved = ed.save(classic, err) && readMapChk(classic, raw, err);
+    Chk out = Chk::parse(raw);
+    CHECK(saved && version(out) == 205 && out.find("STR ") && !out.find("STRx") && StringTable::read(out).get(id) == "A map for the 1.16.1 game",
+          "format: a 1.16.1 save writes VER 205 and the strings in STR");
+    CHECK(version(ed.chk()) == 206 && ed.chk().find("STRx"), "format: the open map keeps VER 206 and STRx (only the saved file changes)");
+    Editor back(data);
+    CHECK(back.open(classic, err) && back.mapFormat() == MapFormat::Classic, "format: the saved map opens again as a StarCraft 1.16.1 map");
+    back.setMapFormat(MapFormat::Remastered);
+    const fs::path remastered = dir / "editor_test_format_remastered.scx";
+    saved = back.save(remastered, err) && readMapChk(remastered, raw, err);
+    CHECK(saved && version(Chk::parse(raw)) == 206, "format: a Remastered save of a 205 map writes VER 206");
+    Editor again(data);
+    CHECK(again.open(remastered, err) && again.mapFormat() == MapFormat::Remastered, "format: that map opens again as a StarCraft: Remastered map");
+    // Strings that need more than 65535 bytes in STR: a 1.16.1 save is refused, a Remastered save writes STRx.
+    Chk big = ed.chk();
+    StringTable many = StringTable::read(big);
+    for (int k = 0; k < 70; ++k) many.add(std::to_string(k) + std::string(1000, char('a' + k % 26)));
+    many.write(big);
+    if (!ed.openChk(big, err)) {
+        CHECK(false, ("format: the map with many strings: " + err).c_str());
+        return;
+    }
+    ed.setMapFormat(MapFormat::Classic);
+    const fs::path refused = dir / "editor_test_format_refused.scx";
+    std::error_code ec;
+    fs::remove(refused, ec);
+    err.clear();
+    const bool wrote = ed.save(refused, err);
+    CHECK(!wrote && err.find("65535") != std::string::npos && !fs::exists(refused, ec),
+          ("format: a 1.16.1 save of strings of more than 65535 bytes is refused (" + err + ")").c_str());
+    ed.setMapFormat(MapFormat::Remastered);
+    saved = ed.save(refused, err) && readMapChk(refused, raw, err);
+    out = Chk::parse(raw);
+    CHECK(saved && version(out) == 206 && out.find("STRx"), "format: a Remastered save of the same map writes STRx");
+}
+
 int main(int argc, char** argv) {
     if (argc < 4) {
         std::fprintf(stderr, "usage: editor_test <install dir> <map> <scratch dir>\n");
@@ -2381,6 +2466,11 @@ int main(int argc, char** argv) {
     if (!data.open(argv[1], err)) {
         std::fprintf(stderr, "%s\n", err.c_str());
         return 1;
+    }
+    if (argc > 4 && std::string(argv[4]) == "format") {  // only the map format checks
+        mapFormatTest(data, argv[3]);
+        std::printf("\n%d failures\n", failures);
+        return failures ? 1 : 0;
     }
     if (argc > 4 && std::string(argv[4]) == "sounds") {  // only the sound file checks
         soundFileSteps(data, argv[2]);
@@ -3675,6 +3765,7 @@ int main(int argc, char** argv) {
     startLocationTest(data);
     classicTriggersTest(data, argv[2], fs::path(argv[3]));
     dynamicTriggersTest(data, argv[2], fs::path(argv[3]));
+    mapFormatTest(data, fs::path(argv[3]));
 
     std::printf("\n%d failures\n", failures);
     return failures ? 1 : 0;

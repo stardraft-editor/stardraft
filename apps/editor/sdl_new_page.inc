@@ -162,6 +162,7 @@ bool GenHostSdl::make() {
         shellErrorBox(widen(err), shellTr(L"Could not generate the map"));
         return false;
     }
+    if (!gGenView.fromMenu && gNewView.format == 1) ed->setMapFormat(MapFormat::Classic);  // (the New page's Format row)
     const std::wstring what = std::wstring(kTilesetNames[ed->era() & 7]) + L" " + std::to_wstring(ed->width()) + L" x " + std::to_wstring(ed->height());
     const std::wstring message = tr(L"Generated a map: ") + what + L" (" + tr(L"seed") + L" " + widen(meleeSeedCode(gGenView.seed, gGenView.pins)) + L")";
     return newPageFinish(std::move(ed), message, gGenView.kind == 1);
@@ -191,6 +192,7 @@ bool NewHostSdl::make() {
         shellErrorBox(widen(err), shellTr(copy ? L"Could not open the map" : L"Could not create the map"));
         return false;
     }
+    if (!gNewView.cosmonarchy) ed->setMapFormat(gNewView.format == 1 ? MapFormat::Classic : MapFormat::Remastered);  // (the Format row)
     // What it is: the tileset and the size (as the Windows program's message says).
     const std::wstring what = std::wstring(kTilesetNames[ed->era() & 7]) + L" " + std::to_wstring(ed->width()) + L" x " + std::to_wstring(ed->height());
     return newPageFinish(std::move(ed), L"Created a map: " + what, gNewView.project);
@@ -219,7 +221,7 @@ void openNewPageSdl(int kind) {
         gNewView.reset(kind);
     }
     gNewView.tallest = 0;
-    gNewView.project = kind == 1, gNewView.cosmonarchy = kind == 2, gNewView.card = kind == 2 ? 0 : kind;
+    if (gNewView.kind != kind) gNewView.setKind(kind);  // (the same kind: the choices stay, the format too)
     gNewView.changed(false);
     gNewOpen = true;
     if (!gNewView.importing() && !gNewView.previewMade) gNewView.schedule(10);

@@ -20,7 +20,6 @@ namespace stardraft {
 namespace {
 
 constexpr uint8_t kDeathsCondition = 15, kSetDeathsAction = 45, kNextScenarioAction = 41, kAllPlayers = 17, kSetTo = 7;
-constexpr size_t kStrMax = 0xFFFF;  // the 1.16.1 game's STR: 16-bit offsets
 constexpr int kClassicColors = 12;  // the colors of the 1.16.1 game (0-11); 12-21 are Remastered's (CRGB only)
 
 std::string utf8(const fs::path& p) {
@@ -158,15 +157,6 @@ std::vector<CampaignVariant> variantsOf(const Campaign& c, const Plan& p, size_t
     return out;
 }
 
-// The Classic target's version: Brood War 206 -> 205, StarCraft 64 -> 63 (the versions of the 1.16.1 game); others stay.
-void classicVersion(Chk& chk) {
-    const Section* ver = chk.find("VER ");
-    if (!ver || ver->data.size() < 2) return;
-    const int v = ver->data[0] | (ver->data[1] << 8);
-    if (v == 206) chk.set("VER ", Bytes{205, 0});
-    else if (v == 64) chk.set("VER ", Bytes{63, 0});
-}
-
 // Copy v of its map: the scenario with the first trigger and the next map names. Adds the checks of the copy (the
 // length of each next map name; Classic: STR). Empty when the copy cannot be made (an error in the report).
 Bytes makeVariant(const Campaign& c, const Plan& p, const CampaignVariant& v, CampaignBuildReport& report) {
@@ -222,11 +212,11 @@ Bytes makeVariant(const Campaign& c, const Plan& p, const CampaignVariant& v, Ca
     if (!p.carried[k].empty()) t.triggers.insert(t.triggers.begin(), firstTrigger(c, v));
     if (c.target == CampaignTarget::Classic) {
         strings.setExtended(false);
-        if (strings.strBytes() > kStrMax) {
+        if (strings.strBytes() > kClassicStrMax) {
             addOnce(report.errors, label + " needs more than 65535 bytes of strings in STR. The 1.16.1 game reads no more. Make the texts shorter");
             return {};
         }
-        classicVersion(chk);
+        setMapFormatVersion(chk, MapFormat::Classic);  // (Brood War 206 -> 205, StarCraft 64 -> 63; others stay)
     }
     strings.write(chk);
     writeClassicTriggers(chk, t);

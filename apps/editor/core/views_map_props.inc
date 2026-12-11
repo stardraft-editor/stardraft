@@ -25,6 +25,16 @@ void mapSizeTyping(stardraft::kit::Dropdown& d, std::function<void(int)> pick) {
 }
 const wchar_t* kAnchorNames[] = {L"Top left", L"Top", L"Top right", L"Left", L"Center", L"Right", L"Bottom left", L"Bottom", L"Bottom right"};
 
+// The game that the open map is saved for (Editor::mapFormat; a Cosmonarchy map: the mod), as the Map properties page
+// shows it. File > Reopen as and Save as change it.
+bool cmbwMode();  // (core/cmbw.inc)
+const wchar_t* mapFormatName() {
+    const AppState& s = appState();
+    if (!s.ed) return L"";
+    if (cmbwMode()) return L"Cosmonarchy BW";
+    return s.ed->mapFormat() == MapFormat::Classic ? L"StarCraft 1.16.1" : L"StarCraft: Remastered";
+}
+
 // The first terrain of a tileset (the default terrain of new ground).
 inline uint16_t mapPropsFirstTerrain(int era) {
     if (const IsomTerrainTable* t = IsomTerrainTable::forEra(uint16_t(era)))
@@ -124,7 +134,8 @@ public:
         // (the editors are the program's windows, in their boxes)
         label(L"Title", l.nameY, l.pad, l.x1), label(L"Description", l.descY, l.pad, l.x1), label(L"Notes", l.notesY, l.pad, l.x1);
         heading(L"Terrain", l.terrainY, tx, tRight);
-        label(L"Tileset", l.tilesetY, tx, l.tx1), label(L"Size (tiles)", l.sizeY, tx, l.tx1);
+        label(L"Tileset", l.tilesetY, tx, l.tx1), label(L"Size (tiles)", l.sizeY, tx, l.tx1), label(L"Format", l.formatY, tx, l.tx1);
+        c.text({l.tx1, l.formatY, tRight, l.formatY + l.rowH}, mapFormatName(), kText, draw::kMiddle | draw::kEllipsis);
         tileset_.setFrame({l.tx1, l.tilesetY, tRight, l.tilesetY + l.rowH});
         const std::wstring size = std::to_wstring(v_.wBase) + L" x " + std::to_wstring(v_.hBase);
         const int sizeW = scale(96);
@@ -137,7 +148,7 @@ public:
 
 private:
     struct PropsRows {
-        int pad, rowH, pitch, x1, boxW, right, tx0, tx1, width, nameY, nameH, descY, descH, notesY, notesH, terrainY, tilesetY, sizeY, height;
+        int pad, rowH, pitch, x1, boxW, right, tx0, tx1, width, nameY, nameH, descY, descH, notesY, notesH, terrainY, tilesetY, sizeY, formatY, height;
     };
     PropsRows rows() {
         PropsRows l{};
@@ -156,7 +167,8 @@ private:
         l.terrainY = beside ? l.pad : mapEnd + l.pad;
         l.tilesetY = l.terrainY + l.pitch;
         l.sizeY = l.tilesetY + l.pitch;
-        l.height = std::max(l.sizeY + l.rowH, beside ? mapEnd : 0) + l.pad;
+        l.formatY = l.sizeY + l.pitch;  // (the game that the map is saved for: text only)
+        l.height = std::max(l.formatY + l.rowH, beside ? mapEnd : 0) + l.pad;
         return l;
     }
     // A value changed by the page: the program takes it (the copy), then the page again.
