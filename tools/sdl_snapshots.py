@@ -3912,10 +3912,10 @@ def check_dock(output):
         if w not in output:
             return f"no {w!r}"
     # (a build without collaborative editing, STARDRAFT_COLLAB off as in a release: no Collaboration tab)
-    tabs = ["settings: toolbar style preference; 9 items: \"General\" \"Appearance\" \"Mouse and keyboard\" \"Map\" "
-            "\"Overlays\" \"Plugins\" \"Collaboration\" \"Folders\" \"Updates\"; selected",
-            "settings: toolbar style preference; 8 items: \"General\" \"Appearance\" \"Mouse and keyboard\" \"Map\" "
-            "\"Overlays\" \"Plugins\" \"Folders\" \"Updates\"; selected"]
+    tabs = ["settings: toolbar style preference; 10 items: \"General\" \"Appearance\" \"Mouse\" \"Keyboard shortcuts\" "
+            "\"Map\" \"Overlays\" \"Plugins\" \"Collaboration\" \"Folders\" \"Updates\"; selected",
+            "settings: toolbar style preference; 9 items: \"General\" \"Appearance\" \"Mouse\" \"Keyboard shortcuts\" "
+            "\"Map\" \"Overlays\" \"Plugins\" \"Folders\" \"Updates\"; selected"]
     if not any(t in output for t in tabs):
         return f"no {tabs[0]!r}"
     return None
@@ -6189,11 +6189,23 @@ def crig_map(cmbwmap):
 # The tab at 720 x 480 with "save" in its search: Save's key chip is at 620,149, its x at 653,149, its + at 679,149; a
 # conflict's Use here at 564,384; after the x, Reset at 671,149 (--check shortcuts prints the parts' places). Each run prints the commands that show
 # ("shortcuts: Save [Ctrl+S]") and the line under the list ("shortcuts: notice: ...").
-SHORTCUTS_SAVE = ["--dialog", "options:3", "--size", "720x480", "--click", "300,78", "--type", "save"]
+SHORTCUTS_SAVE = ["--dialog", "options:3", "--size", "720x480", "--click", "shortcut=search", "--type", "save"]
+
+
+def mac_keys(text):
+    """On macOS the keys of a text as the program shows them there: Ctrl+Shift+Q is ⇧⌘Q (Ctrl is Cmd)."""
+    if sys.platform != "darwin":
+        return text
+    def one(m):
+        mods = m.group(1).split("+")[:-1]
+        return "".join(sym for name, sym in (("Alt", "⌥"), ("Shift", "⇧"), ("Ctrl", "⌘")) if name in mods) + m.group(2)
+    return re.sub(r"\b((?:(?:Ctrl|Shift|Alt)\+)+)([A-Za-z0-9]+)\b", one, text)
 
 
 def check_shortcuts(want, never=()):
-    """None when the output has each line of `want` and none of `never` (the tab's "shortcuts: " lines)."""
+    """None when the output has each line of `want` and none of `never` (the tab's "shortcuts: " lines); on macOS
+    with its key symbols (mac_keys)."""
+    want, never = [mac_keys(w) for w in want], [mac_keys(n) for n in never]
     def check(output):
         lines = [l.rstrip("\r") for l in output.splitlines()]
         for w in want:
@@ -6209,16 +6221,16 @@ def check_shortcuts(want, never=()):
 CASES += [
     ("dialog-options-tab-shortcuts-light", ["--dialog", "options:3", "--size", "720x480", "--theme", "light"], ""),
     ("dialog-options-shortcuts-search", SHORTCUTS_SAVE, ""),
-    ("dialog-options-shortcuts-searchkey", ["--dialog", "options:3", "--size", "720x480", "--click", "300,78", "--type", "ctrl+d"], ""),
-    ("dialog-options-shortcuts-record", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "Ctrl+Shift+Q"], ""),
-    ("dialog-options-shortcuts-conflict", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "Ctrl+D"], ""),
-    ("dialog-options-shortcuts-usehere", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "Ctrl+D", "--click", "564,384"], ""),
-    ("dialog-options-shortcuts-fixed", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "T"], ""),
-    ("dialog-options-shortcuts-reserved", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "Tab"], ""),
-    ("dialog-options-shortcuts-altgr", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "RAlt+L"], ""),
-    ("dialog-options-shortcuts-twokey", SHORTCUTS_SAVE + ["--click", "679,149", "--key", "Ctrl+J", "--key", "Q"], ""),
-    ("dialog-options-shortcuts-remove", SHORTCUTS_SAVE + ["--click", "653,149"], ""),
-    ("dialog-options-shortcuts-reset", SHORTCUTS_SAVE + ["--click", "653,149", "--click", "671,149"], ""),
+    ("dialog-options-shortcuts-searchkey", ["--dialog", "options:3", "--size", "720x480", "--click", "shortcut=search", "--type", "ctrl+d"], ""),
+    ("dialog-options-shortcuts-record", SHORTCUTS_SAVE + ["--click", "shortcut=chip@file.save@0", "--key", "Ctrl+Shift+Q"], ""),
+    ("dialog-options-shortcuts-conflict", SHORTCUTS_SAVE + ["--click", "shortcut=chip@file.save@0", "--key", "Ctrl+D"], ""),
+    ("dialog-options-shortcuts-usehere", SHORTCUTS_SAVE + ["--click", "shortcut=chip@file.save@0", "--key", "Ctrl+D", "--click", "shortcut=usehere"], ""),
+    ("dialog-options-shortcuts-fixed", SHORTCUTS_SAVE + ["--click", "shortcut=chip@file.save@0", "--key", "T"], ""),
+    ("dialog-options-shortcuts-reserved", SHORTCUTS_SAVE + ["--click", "shortcut=chip@file.save@0", "--key", "Tab"], ""),
+    ("dialog-options-shortcuts-altgr", SHORTCUTS_SAVE + ["--click", "shortcut=chip@file.save@0", "--key", "RAlt+L"], ""),
+    ("dialog-options-shortcuts-twokey", SHORTCUTS_SAVE + ["--click", "shortcut=add@file.save", "--key", "Ctrl+J", "--key", "Q"], ""),
+    ("dialog-options-shortcuts-remove", SHORTCUTS_SAVE + ["--click", "shortcut=remove@file.save@0"], ""),
+    ("dialog-options-shortcuts-reset", SHORTCUTS_SAVE + ["--click", "shortcut=remove@file.save@0", "--click", "shortcut=reset@file.save"], ""),
     # The keymap's own rules (no conflict among the default keys, each menu item has an id).
     ("start-keymap", ["--check", "keymap"], ""),
     # The keymap in the window: a key that --bind gives runs and shows in the menu; right Alt (AltGr) with it runs

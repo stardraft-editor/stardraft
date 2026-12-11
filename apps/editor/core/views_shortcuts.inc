@@ -106,6 +106,7 @@ public:
         for (const Hit& h : hits_)
             if (h.name == name) return r = h.r, true;
         if (name == "resetall") return r = resetAll_.frame(), true;
+        if (name == "search") return r = search_.frame(), true;
         if (name == "usehere" && useHere_.visible()) return r = useHere_.frame(), true;
         if (name == "cancel" && cancel_.visible()) return r = cancel_.frame(), true;
         return false;

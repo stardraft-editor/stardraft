@@ -873,6 +873,7 @@ void sdlInputLine(const std::string& what) {
 }
 
 void sdlMouseShot(const std::string& spec, char kind);
+bool sdlShortcutPartCenter(const std::string& part, int& x, int& y);  // (sdl_options.inc)
 bool popShotOpen(const std::function<void()>& open);  // (sdl_popshot.inc)
 bool tilesSlotCenter(int k, int& x, int& y);  // (core/views_tiles.inc)
 void sdlWheelShot(const std::string& spec);
@@ -999,6 +1000,13 @@ void sdlMouseShot(const std::string& spec, char kind) {
         gHost->snapshotLayout(*gRoot);
         if (tilesSlotCenter(std::atoi(at.c_str() + 4), x0, y0)) got = 2;
         else return void(std::printf("%s%s: the Tiles list does not show that slot (WRONG)\n", name.c_str(), spec.c_str()));
+    }
+    if (!drag && at.rfind("shortcut=", 0) == 0) {  // shortcut=<part>: the middle of a part of Program options > Keyboard shortcuts ('@' for ':')
+        std::string part = at.substr(9);
+        for (char& ch : part)
+            if (ch == '@') ch = ':';
+        if (sdlShortcutPartCenter(part, x0, y0)) got = 2;
+        else return void(std::printf("%s%s: Keyboard shortcuts does not show that part (WRONG)\n", name.c_str(), spec.c_str()));
     }
     if (!drag && at.rfind("custom=", 0) == 0 && gRoot && gHost) {  // custom=<name>: the middle of that row of the Custom list (an item, or a heading's groups)
         gHost->snapshotLayout(*gRoot);

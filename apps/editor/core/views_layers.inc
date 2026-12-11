@@ -201,6 +201,11 @@ private:
         if (index >= -1 && !s.picked.count(index)) mapLayersPick(index, 0);
         MenuModel items;
         std::vector<std::function<void()>> runs;
+#ifdef __APPLE__  // (macOS: Cmd+Option+H is the system's Hide others; Hide or show has no default key there: keymap.inc)
+        const wchar_t* const hideKey = L"";
+#else
+        const wchar_t* const hideKey = L"\tCtrl+Alt+H";
+#endif
         const auto add = [&](const std::wstring& text, std::function<void()> run) {  // (the text: the label, a tab, the shortcut)
             const size_t tab = text.find(L'\t');
             runs.push_back(std::move(run));
@@ -214,7 +219,7 @@ private:
             if (s.stack.layers[size_t(index)].linkedTo) add(say(L"Unlink"), [index] { mapLayersUnlink(index); });
             add(say(L"Delete") + L"\tDel", [] { mapLayersDelete(); });
         }
-        if (index >= -1) add(say((index >= 0 ? s.stack.layers[size_t(index)] : s.stack.background).visible ? L"Hide" : L"Show") + L"\tCtrl+Alt+H", [index] { mapLayersToggleVisible(index); });
+        if (index >= -1) add(say((index >= 0 ? s.stack.layers[size_t(index)] : s.stack.background).visible ? L"Hide" : L"Show") + hideKey, [index] { mapLayersToggleVisible(index); });
         if (index >= -1 && !(index >= 0 && s.stack.layers[size_t(index)].linkedTo))  // (a linked duplicate: always locked)
             add(say((index >= 0 ? s.stack.layers[size_t(index)] : s.stack.background).locked ? L"Unlock" : L"Lock") + L"\tCtrl+Alt+L", [index] { mapLayersToggleLock(index); });
         if (s.picked.size() > 1 && index >= -1) add(say(L"Merge the selected layers"), [] { mapLayersMerge(); });

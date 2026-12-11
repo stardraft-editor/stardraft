@@ -151,7 +151,10 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"mode.units", kMap, {"Ctrl+U"}}, {"mode.sprites", kMap, {"Ctrl+R"}}, {"mode.terrain.next", kMap, {"Ctrl+Alt+T"}},
     {"mode.terrain.isometric", kAll, {"Ctrl+Alt+1"}}, {"mode.terrain.rectangle", kAll, {"Ctrl+Alt+2"}}, {"mode.terrain.tile", kAll, {"Ctrl+Alt+3"}},
     {"mode.terrain.custom", kAll, {"Ctrl+Alt+4"}},
-    {"layer.new", kAll, {"Ctrl+Alt+N"}}, {"layer.hide", kAll, {"Ctrl+Alt+H"}}, {"layer.lock", kAll, {"Ctrl+Alt+L"}}, {"layer.merge", kAll, {"Ctrl+Alt+E"}},
+    {"layer.new", kAll, {"Ctrl+Alt+N"}}, {"layer.lock", kAll, {"Ctrl+Alt+L"}}, {"layer.merge", kAll, {"Ctrl+Alt+E"}},
+#ifndef __APPLE__  // (macOS: Cmd+Option+H is the system's Hide others, which takes it first: Hide or show has no default key there)
+    {"layer.hide", kAll, {"Ctrl+Alt+H"}},
+#endif
     {"layer.duplicatelinked", kAll, {"Ctrl+Alt+D"}}, {"layer.selectall", kAll, {"Ctrl+Alt+A"}}, {"layer.up", kAll, {"Alt+PgUp"}},
     {"layer.down", kAll, {"Alt+PgDn"}}, {"layer.moveup", kAll, {"Alt+Shift+PgUp"}}, {"layer.movedown", kAll, {"Alt+Shift+PgDn"}},
 #ifdef STARDRAFT_SIMULATION
