@@ -3918,6 +3918,22 @@ int Editor::updateUnits(const std::vector<int>& indices, const std::function<voi
     return int(changed.size());
 }
 
+int Editor::randomizeMineralFields(uint32_t seed) {
+    std::vector<int> targets;
+    for (int i : selection_)
+        if (i >= 0 && i < int(units_.size()) && units_[size_t(i)].type >= 176 && units_[size_t(i)].type <= 178 && size_t(178) < types_.size()) targets.push_back(i);
+    if (targets.empty()) return 0;
+    beginEdit();
+    uint32_t s = seed ? seed : 1;
+    for (int i : targets) {
+        s = s * 1664525u + 1013904223u;
+        units_[size_t(i)].type = uint16_t(176 + (s >> 16) % 3);
+    }
+    writeUnits(chk_, units_);
+    commit(false);
+    return int(targets.size());
+}
+
 int Editor::replaceUnits(uint16_t from, uint16_t to, bool selectionOnly) {
     if (from >= types_.size() || to >= types_.size() || from == to) return 0;
     std::vector<int> targets;

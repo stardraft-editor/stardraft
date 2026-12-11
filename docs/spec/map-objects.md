@@ -200,6 +200,9 @@ except that layers are flattened into the sections.
 - OBJ-101: The location's menu has Copy edges: "left, top, right, bottom" in pixels.
 - OBJ-102: The location's Find in triggers item shows how many triggers use the location: "Find in triggers (3)…".
   It counts the triggers that its Find lists (a classic map's triggers, an EUD project's triggers).
+- OBJ-103: With a mineral field among the selected units (Mineral Field Type 1 to 3, units 176 to 178), the map's menu
+  has Randomize mineral fields: each selected mineral field gets one of the three types at random (their place and
+  resources stay). It is one undo step.
 
 ### Layers
 

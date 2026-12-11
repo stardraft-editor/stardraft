@@ -525,6 +525,9 @@ public:
     // Replace every unit of type `from` (only selected ones if `selectionOnly`) with type `to`,
     // keeping owner and applicable properties; returns how many were replaced. One undo step.
     int replaceUnits(uint16_t from, uint16_t to, bool selectionOnly);
+    // The selected mineral fields (Mineral Field Type 1 to 3, units 176 to 178) each get one of the three types at random
+    // (another look; the same size and resources); returns how many. One undo step (OBJ-103).
+    int randomizeMineralFields(uint32_t seed);
     // Give the selected units to player `owner` (0..11); the ones that stay neutral (staysNeutral) keep their owner; the
     // owner is valid from then on. Returns how many changed. One undo step.
     int setSelectionOwner(uint8_t owner);

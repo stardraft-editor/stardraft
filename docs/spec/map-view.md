@@ -72,7 +72,8 @@ translates events and shows windows.
   and player commands are gray. The cursor is the hand over what a click selects, else No. A right click stops the
   pick, as Esc.
 - VIEW-78: The map's menu has Copy position in every mode (not Map layers): the menu's map point in pixels as "x, y"
-  (on a unit: the unit's place). The status bar says what was copied.
+  (on a unit: the unit's place). With more than one unit, doodad or sprite selected in its mode, it copies the place
+  of each, one "x, y" for each line. The status bar says what was copied.
 
 ### Camera and zoom
 
