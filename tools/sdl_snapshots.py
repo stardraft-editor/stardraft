@@ -5353,9 +5353,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "project-form-1600-scale2": check_data_form("one column")}
 
 
-HELP_PAGES = ["index", "getting-started", "symmetry-copies", "values-and-units", "terrain-mirror", "learned-terrain", "area-measurement",
-              "keyboard-shortcuts", "trigger-checks", "dynamic-triggers", "units-dat", "weapons-dat", "flingy-dat",
-              "sprites-dat", "images-dat", "upgrades-dat", "techdata-dat", "orders-dat", "sfxdata-dat", "portdata-dat", "credits"]  # (docs/help/index.md's order)
+HELP_PAGES = ["index", "getting-started", "symmetry-copies", "values-and-units", "terrain-mirror", "learned-terrain", "remix-brush",
+              "area-measurement", "keyboard-shortcuts", "trigger-checks", "dynamic-triggers", "units-dat", "weapons-dat",
+              "flingy-dat", "sprites-dat", "images-dat", "upgrades-dat", "techdata-dat", "orders-dat", "sfxdata-dat",
+              "portdata-dat", "cunit", "cbullet", "cflingy", "cthingy", "csprite", "cimage", "corder", "credits"]  # (website/help/index.html's order)
 
 
 def help_lines(output):
@@ -5381,7 +5382,7 @@ def help_lines(output):
 
 def check_help_page(page, place, title, opened=None, rows="pages"):
     """None when the help window shows `page` at `place` (scrolled to its heading, or as far as the page goes), with
-    the list of the pages (each page of docs/help/index.md in its order, the page's row selected) or the search's
+    the list of the pages (each page of website/help/index.html in its order, the page's row selected) or the search's
     list, its buttons, and the page's online address."""
     def check(output):
         h = help_lines(output)
