@@ -44,6 +44,10 @@ on:
       - 'tools/preview_notes.md'
   workflow_dispatch:
   workflow_call:  # (release.yml: a tag whose commit has no good run here)
+    inputs:
+      windows_only:  # (an alpha: the Windows jobs only; no macOS and no Linux)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -79,7 +83,11 @@ jobs:
       - name: Check the UI text
         run: python -I tools/ui_text_lint.py
 
-      # The help pages (docs/help): each link goes to a page and a place that are there, and each .dat field has its
+      # The specs (docs/spec): each rule number once, and each source file in a spec's code map. Needs only Python.
+      - name: Check the specs
+        run: python -I tools/spec_check.py
+
+      # The help pages (website/help): each link goes to a page and a place that are there, and each .dat field has its
       # place (tools/help_build.py). The build makes the pages for the program with the same checks.
       - name: Check the help pages
         run: python -I tools/help_build.py --check
@@ -333,6 +341,7 @@ jobs:
   # need no game data run, and the editor is built and snapshotted (its artifact: stardraft-linux.tar.gz, not on a
   # release). The build with Clang is the job linux-clang.
   linux:
+    if: ${{ !inputs.windows_only }}  # (an alpha's release: Windows only)
     runs-on: ubuntu-24.04
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -414,11 +423,26 @@ jobs:
           build-gcc/kit_test
           build-gcc/pathing_regions_test
           build-gcc/creep_test
+          build-gcc/dat_preview_test
           build-gcc/import_ee2_test
           build-gcc/import_ee3_classic_test
           build-gcc/import_ee3_blocks_test
           build-gcc/media_test "$RUNNER_TEMP/media_test"
           build-gcc/scr_enhanced_test "$RUNNER_TEMP/scr_enhanced_test"
+
+      # Shared maps on Linux (apps/common/websocket_posix.cpp): the WebSocket client through the Node relay (a ping and
+      # its pong, a room, messages of each frame length both ways), then a secure connection to the public relay (TLS
+      # with the system's libssl; the network can fail, so it does not stop the build).
+      - name: Check the WebSocket client
+        run: |
+          node tools/collab-relay/relay.mjs --port 18788 > "$RUNNER_TEMP/relay.log" 2>&1 &
+          relay=$!
+          for i in $(seq 1 50); do curl -s -o /dev/null http://127.0.0.1:18788/ && break; sleep 0.2; done
+          build-gcc/websocket_test http://127.0.0.1:18788
+          kill $relay
+      - name: Check a secure WebSocket connection
+        continue-on-error: true
+        run: build-gcc/websocket_test --open wss://collab.stardraft.app/relay
 
       # stardraft-next (the new shell's spike) with no window: a snapshot of each workspace, Korean and Chinese typed
       # into a field. The pictures are kept with the run.
@@ -507,6 +531,7 @@ jobs:
   # UndefinedBehaviorSanitizer (GCC): a widget that uses a view after it went away (a pop-up closed in its own
   # callback, a removed child) fails here. Beside the linux job, at the same time.
   linux-clang:
+    if: ${{ !inputs.windows_only }}  # (an alpha's release: Windows only)
     runs-on: ubuntu-24.04
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -570,6 +595,7 @@ jobs:
   # The AppImage (tools/ci/linux_appimage.sh): built on Ubuntu 22.04, the oldest system it is for (its glibc), with
   # GCC 12 and the C++ library in the program. It is kept with the run.
   linux-appimage:
+    if: ${{ !inputs.windows_only }}  # (an alpha's release: Windows only)
     runs-on: ubuntu-22.04
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -644,6 +670,7 @@ jobs:
   # of master only when they passed, tools/ci/tested_run.py, else it builds the commit again with them) or a change to
   # what they build or start (the packaging, the CMake files, the renderer, this file).
   extras:
+    if: ${{ !inputs.windows_only }}  # (an alpha's release: Windows only)
     runs-on: ubuntu-24.04
     outputs:
       run: ${{ steps.which.outputs.run }}
@@ -752,6 +779,7 @@ jobs:
           upload-artifact: true
 
   macos:
+    if: ${{ !inputs.windows_only }}  # (an alpha's release: Windows only)
     runs-on: macos-15  # arm64, Xcode's clang and libc++
     env:
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -833,6 +861,7 @@ jobs:
           build/pathing_regions_test
           build/map_preview_test "$RUNNER_TEMP/map_preview_test"
           build/creep_test
+          build/dat_preview_test
           build/import_ee2_test
           build/import_ee3_classic_test
           build/import_ee3_blocks_test

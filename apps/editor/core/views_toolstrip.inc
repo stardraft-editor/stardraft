@@ -114,10 +114,11 @@ bool& stripMoreOpen() {
     return open;
 }
 // The mirrors: the modes whose edits repeat with them (Rectangle too: its tiles at the mirror images; sprites as units do).
-// Not the fog tools: the fog has no mirrors.
+// Not the fog tools: the fog has no mirrors. Not the Remix tools: a remix changes only its area (TER-115).
 bool stripHasMirrors() {
     const AppState& app = appState();
-    return (app.mode == Mode::Terrain && !stripHasFog()) || app.mode == Mode::Units || app.mode == Mode::Doodads || app.mode == Mode::Sprites;
+    return (app.mode == Mode::Terrain && !stripHasFog() && !isRemixTool(currentTool())) || app.mode == Mode::Units || app.mode == Mode::Doodads ||
+           app.mode == Mode::Sprites;
 }
 
 // The Terrain tool strip's Isometric | Tile: what the terrain tools work on (ISOM terrains, or tiles as they are; Tile
@@ -292,7 +293,7 @@ void pickStripTool(const StripItem& it) {
     else {
         app.toolByMode[int(app.mode)] = it.tool;
         if (app.mode == Mode::Terrain)  // (its group's button shows it from now on)
-            for (int g : {1, 2, 3, 4, 5, 6})
+            for (int g : {1, 2, 3, 4, 5, 6, 7})
                 for (const StripItem& s : stripTools(app.mode))
                     for (const StripItem& m : s.members)
                         if (s.group == g && m.tool == it.tool) app.lastInGroup[g] = it.tool;
@@ -300,6 +301,7 @@ void pickStripTool(const StripItem& it) {
         fillToolCombo(app);  // the strip's rows (size, density) follow the tool
         if (app.palette < 0 && app.mode != Mode::Terrain) setMessage(L"Select what to place in the list");
         if (app.mode == Mode::Terrain && isShapeTool(it.tool)) setMessage(it.tip);  // (Line, Contour, Polygon: how they work)
+        if (app.mode == Mode::Terrain && isRemixTool(it.tool)) remixToolPicked();  // (the selection becomes the reference)
         updateStatus();
     }
     shellToolsChanged();
@@ -344,9 +346,8 @@ std::wstring stripMaskText() {
 void symmetryOptionsMenu(draw::View& from, draw::Point at);  // (sdl_symmetry_options.inc)
 // The symmetry's ... button (its options' menu: the rotation, and in Terrain the copies): only while the symmetry is in
 // use (more than one brush; Terrain: a mirror too).
-bool stripSymmetryMore() {
-    const AppState& a = appState();
-    return a.ed && (a.ed->turns() > 1 || (a.mode == Mode::Terrain && a.ed->mirrors() != 0));
+bool stripSymmetryMore() {  // (always, also with no symmetry: the rotation can be set first; feedback)
+    return appState().ed != nullptr;
 }
 int stripRotationButtons() { return stripSymmetryMore() ? 1 : 0; }
 bool stripRotationWraps(int width) {
@@ -693,13 +694,20 @@ public:
         // core/views_modebar.inc). Each segment is its name's width and an equal part of the space that is left.
         if (app.mode == Mode::Terrain) {
             const int sh = scale(26), over = scale(8);
+            // (each tip: the choice with its key, what it does, and the key of the next choice: core/keymap.inc)
             static const struct {
                 const wchar_t* name;
                 const wchar_t* tip;
-            } segs[kTerrainKinds] = {{L"Isometric", L"Isometric (Ctrl+Alt+1): paint terrains, with the edges corrected. Ctrl+Alt+T selects the next choice."},
-                                     {L"Tile", L"Tile (Ctrl+Alt+3): place tiles as they are, with no terrain correction. Ctrl+Alt+T selects the next choice."},
-                                     {L"Custom", L"Custom (Ctrl+Alt+4): place your custom terrain, tiles that you saved from a map. Ctrl+Alt+T selects the next choice."},
-                                     {L"Rectangle", L"Rectangle (Ctrl+Alt+2): place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles. Ctrl+Alt+T selects the next choice."}};
+                const char* command;
+            } segs[kTerrainKinds] = {{L"Isometric", L"paint terrains, with the edges corrected.", "mode.terrain.isometric"},
+                                     {L"Tile", L"place tiles as they are, with no terrain correction.", "mode.terrain.tile"},
+                                     {L"Custom", L"place your custom terrain, tiles that you saved from a map.", "mode.terrain.custom"},
+                                     {L"Rectangle", L"place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.", "mode.terrain.rectangle"}};
+            auto segTip = [](int k) {
+                std::wstring t = tipKey(segs[k].name, nativeOfKeyId(segs[k].command)) + L": " + tr(segs[k].tip);
+                if (!keymapMenuText(ID_TERRAIN_KIND_NEXT).empty()) t += L" " + tipKey(L"Next choice", ID_TERRAIN_KIND_NEXT);
+                return t;
+            };
             const int kind = terrainKind();
             int edge[kTerrainKinds + 1] = {0}, names = 0;
             for (int k = 0; k < kTerrainKinds; ++k) names += c.measure(tr(segs[k].name));
@@ -720,7 +728,7 @@ public:
                 addHit(r, [k] {
                     setTerrainKind(k);
                     shellFocusView();
-                }, segs[k].tip);
+                }, segTip(k));
                 kinds_.push_back({r, k});
             }
             y += sh + gap;
@@ -968,8 +976,7 @@ public:
             spinner(kNumTurns, {br.right + 1, y, joined.right, y + mb}, L"Brushes", L"", kTurnsTip, false);
             // The symmetry's options (sdl_symmetry_options.inc: symmetryOptionsMenu): the rotation (Isometric or Tile,
             // around the cell or the pointer, the brush's tiles turned) and, in Terrain, the copies to place and their
-            // terrain. A ... button after the brushes, only while the symmetry is in use; in the next row when there is
-            // no space.
+            // terrain. A ... button after the brushes, also with no symmetry; in the next row when there is no space.
             if (stripSymmetryMore()) {
                 using P = Canvas::PointF;
                 const int og = scale(4);
@@ -1131,6 +1138,7 @@ public:
             if (e.wheel == 0) return false;
             for (const auto& n : numbers_)
                 if (n.first.contains(e.pt)) {
+                    if (!draw::wheelStep(e)) return false;  // (the wheel's gesture: a scroll past the box changes nothing)
                     endEdit(true);
                     // (a trackpad's fractions add up to whole notches; the streak of fast notches starts again in another
                     // direction or on another number)

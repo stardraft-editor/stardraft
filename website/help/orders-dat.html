@@ -1,0 +1,142 @@
+<h1 id="orders-orders-dat">Orders (orders.dat)</h1>
+<p>orders.dat has one entry for each order (189 entries). An order is what a unit does now: move, attack, gather, build, cast a spell, and more. A unit's idle and attack orders are in <a href="units-dat.html#comp-ai-idle">units.dat</a>.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1) (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</p>
+<h3 id="label">Label</h3>
+<p>Unused. References a stat_txt.tbl string index for the order name.</p>
+<ul>
+<li>Raw value: a stat_txt.tbl string.</li>
+</ul>
+<h3 id="use-weapon-targeting">Use weapon targeting</h3>
+<p>The order will abide by the targeting rules set for the specified weapon ID by the <a href="#targeting">Targeting</a> field.</p>
+<ul>
+<li>Raw value: 0 (no) or 1 (yes).</li>
+</ul>
+<h3 id="can-be-interrupted">Can be interrupted</h3>
+<p>If set, the order can be removed from the shift-key queue by another order.</p>
+<ul>
+<li>Raw value: 0 (no) or 1 (yes).</li>
+</ul>
+<h3 id="can-be-queued">Can be queued</h3>
+<p>If set, the order can be added to the shift-key queue.</p>
+<ul>
+<li>Raw value: 0 (no) or 1 (yes).</li>
+</ul>
+<h3 id="targeting">Targeting</h3>
+<p>Darkened Fantasies name: Weapon.</p>
+<p><a href="weapons-dat.html">Weapons.dat</a> index for various purposes related to the weapon's properties, with targeting orders.</p>
+<ul>
+<li>Raw value: a <a href="weapons-dat.html">weapons.dat</a> entry. 130 is none.</li>
+</ul>
+<h3 id="energy">Energy</h3>
+<p><a href="techdata-dat.html">Techdata.dat</a> index to determine the energy cost to perform the order.</p>
+<ul>
+<li>Raw value: a <a href="techdata-dat.html">techdata.dat</a> entry. 44 is none.</li>
+</ul>
+<h3 id="animation">Animation</h3>
+<p>Iscript animation that will be played when performing the order. Effective only for the following spellcasting abilities:</p>
+<table>
+<tr><th>Order</th><th>Name</th></tr>
+<tr><td>113</td><td>Yamato Gun</td></tr>
+<tr><td>115</td><td>Lockdown</td></tr>
+<tr><td>119</td><td>Dark Swarm</td></tr>
+<tr><td>120</td><td>Parasite</td></tr>
+<tr><td>121</td><td>Spawn Broodlings</td></tr>
+<tr><td>122</td><td>EMP Shockwave</td></tr>
+<tr><td>142</td><td>Psionic Storm</td></tr>
+<tr><td>143</td><td>Irradiate</td></tr>
+<tr><td>144</td><td>Plague</td></tr>
+<tr><td>145</td><td>Consume</td></tr>
+<tr><td>146</td><td>Ensnare</td></tr>
+<tr><td>147</td><td>Stasis Field</td></tr>
+<tr><td>180</td><td>Restoration</td></tr>
+<tr><td>181</td><td>Disruption Web</td></tr>
+<tr><td>185</td><td>Optical Flare</td></tr>
+<tr><td>186</td><td>Maelstrom</td></tr>
+</table>
+<ul>
+<li>Raw value: a choice (the form names each one).</li>
+</ul>
+<h3 id="highlight">Highlight</h3>
+<p>Frame index within cmdicons.grp that will appear highlighted while performing the order.</p>
+<ul>
+<li>Raw value: an icon (cmdicons.grp frame). 65535 is none.</li>
+</ul>
+<h3 id="obscured-order">Obscured order</h3>
+<p>Darkened Fantasies name: Obscured.</p>
+<p>When targeting a fog sprite, this is the orders.dat index for the order to be performed once the target becomes revealed. Effective only for the following orders:</p>
+<table>
+<tr><th>Order</th><th>Name</th></tr>
+<tr><td>009</td><td>Attack Obscured</td></tr>
+<tr><td>028</td><td>Use Ability (infest 2)</td></tr>
+<tr><td>035</td><td>Repair Obscured</td></tr>
+<tr><td>054</td><td>Attack Obscured (carrier)</td></tr>
+<tr><td>060</td><td>Attack Obscured (reaver)</td></tr>
+<tr><td>080</td><td>Move to Harvest Obscured</td></tr>
+<tr><td>114</td><td>Cast Yamato Gun Obscured</td></tr>
+</table>
+<ul>
+<li>Raw value: an orders.dat entry.</li>
+</ul>
+<h3 id="unknown2">Unknown2</h3>
+<p>Unused.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h3 id="unknown3">Unknown3</h3>
+<p>Unused.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h3 id="unknown4">Unknown4</h3>
+<p>Darkened Fantasies name: Subunit Inheritance.</p>
+<p>If set, when the base unit performs this order, the subunit also will.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h3 id="unknown5">Unknown5</h3>
+<p>Unused.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h3 id="unknown7">Unknown7</h3>
+<p>Darkened Fantasies name: Can Be Lifted.</p>
+<p>Specific to orders that target a unit. If set, the "Lifted" (0x20) CUnit movement flag will be cleared.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h3 id="unknown9">Unknown9</h3>
+<p>Darkened Fantasies name: Disabling Keeps Target.</p>
+<p>When the unit becomes frozen by Lockdown, Stasis, or Maelstrom, the targeted unit will not be lost.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h3 id="unknown10">Unknown10</h3>
+<p>Darkened Fantasies name: Can Be Obstructed.</p>
+<p>Specific to orders that target a unit via mouse click. If set, the attacker will move towards the target if it becomes obscured by the fog of war until it is back in sight and weapon range.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h3 id="unknown11">Unknown11</h3>
+<p>Darkened Fantasies name: Fleeable.</p>
+<p>If set, the unit will flee from an attacker it cannot retaliate against. Applies only to units that have the "Reacts" (0x20000) CUnit status flag set, which are not under Dark Swarm, and are not computer guard units that are not at their post.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h3 id="unknown12">Unknown12</h3>
+<p>Unused.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h3 id="unknown17">Unknown17</h3>
+<p>Darkened Fantasies name: DatReqs Index.</p>
+<p>Intended to be set internally by the game, and should be left as 65535.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
+<li>The fields, their names and their places in the game's memory: EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
+<li>The fields that a map can change: the EUD Book (<a href="https://armoha.github.io/eud-book/">https://armoha.github.io/eud-book/</a>), the community's book about the game's memory and data.</li>
+<li>The field descriptions are from the StarCraft DAT page of Darkened Fantasies. The rest of this page is from these other sources and from the game's data.</li>
+</ul>

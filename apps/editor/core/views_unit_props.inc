@@ -300,7 +300,8 @@ public:
     }
 
     // The mouse wheel over a number field steps its value, as over a dropdown (up: one more; Shift: 10, Ctrl: 100), within
-    // what the value can be; a field the units do not have (read only) stays.
+    // what the value can be, when the wheel's gesture allows it (draw::wheelMayStep); a field the units do not have (read
+    // only) stays.
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind != draw::MouseKind::Wheel || e.horizontal) return false;
         const uint32_t mapW = uint32_t(std::max<int>(1, ed_->width())) * 32 - 1, mapH = uint32_t(std::max<int>(1, ed_->height())) * 32 - 1;
@@ -312,6 +313,7 @@ public:
             const draw::Rect r = f->frame();
             if (!f->visible() || e.pt.x < r.left || e.pt.x >= r.right || e.pt.y < r.top || e.pt.y >= r.bottom) continue;
             if (f->readOnly()) return true;
+            if (!draw::wheelStep(e)) return wheel_ = 0, false;  // (the wheel's gesture: a scroll past the field changes nothing)
             wheel_ += e.exact ? -e.panY / float(scale(24)) : e.wheel;
             const int notches = int(wheel_);
             wheel_ -= float(notches);

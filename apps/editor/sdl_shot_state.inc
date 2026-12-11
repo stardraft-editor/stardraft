@@ -83,6 +83,13 @@ std::string shotClassicState() {
         s += " (players" + players(t) + "; " + std::to_string(t.conditionCount()) + " conditions, " + std::to_string(t.actionCount()) + " actions" +
              (t.disabled() ? "; off)" : ")");
     }
+    // The selected condition or action and its values (as the file has them).
+    if (const ClassicCondition* c = m.kind == 0 ? ctModelCondition(const_cast<CtModel&>(m)) : nullptr)
+        s += "; entry condition " + std::to_string(m.entry + 1) + " type " + std::to_string(c->type) + " location " + std::to_string(c->location) +
+             " unit " + std::to_string(c->unit) + " amount " + std::to_string(c->amount);
+    else if (const ClassicAction* a = m.kind == 1 ? ctModelAction(const_cast<CtModel&>(m)) : nullptr)
+        s += "; entry action " + std::to_string(m.entry + 1) + " type " + std::to_string(a->type) + " location " + std::to_string(a->location) +
+             " number " + std::to_string(a->number) + " unit " + std::to_string(a->unit) + (a->crig ? " line \"" + a->crig->line + "\"" : std::string());
     const ClassicTriggers inMap = gState.ed->classicTriggers();
     s += "; the map has " + std::to_string(inMap.triggers.size()) + ":";
     for (const ClassicTrigger& t : inMap.triggers) s += " [players" + players(t) + (t.disabled() ? "; off]" : "]");
@@ -326,13 +333,18 @@ void sdlNamesCheck() {
             std::printf("names: unit %d \"%s\" (%s)\n", u, narrow(gameTextPlain(n)).c_str(), kind(n));
 }
 
-// The New page: the choices it shows, the presses of its Randomize buttons, the preview's maps made and the choices of
-// the last one ("the same" when it is made for the choices shown), and whether the Symmetry list is open.
+// The New page: the choices it shows and the preview's maps made; the Generate map page: its choices and seed code, the
+// previews made, the last one's numbers, the seed history, and the widgets shown on the preview (their middles).
 std::string shotNewPageState() {
-    const std::string shown = gNewView.choicesText();
-    return "new page: " + shown + "; " + std::to_string(gNewView.randomized) + " randomize presses, " + std::to_string(gNewView.generations) +
-           " maps made, the last for " + (gNewView.generatedFor == shown ? std::string("the same choices") : "other choices (" + gNewView.generatedFor + ")") +
-           "; the symmetry list " + (gNewView.symmetryListOpen() ? "open" : "closed");
+    if (gGenOpen) {
+        std::string s = "gen page: " + gGenView.stateText() + "; widgets";
+        for (const auto& [name, r] : gGenView.shownWidgets)
+            if (name.find("main") == 0 || name.find("natural") == 0 || name.find("ramp") == 0 || name.find("choke") == 0 || name == "center" || name.find("high") == 0 ||
+                name.find("lake") == 0)
+                s += " " + name + "@" + std::to_string((r.left + r.right) / 2) + "," + std::to_string((r.top + r.bottom) / 2);
+        return s;
+    }
+    return "new page: " + gNewView.choicesText() + "; " + std::to_string(gNewView.generations) + " maps made";
 }
 // The window's own parts after an input, on a line of their own ("  ui: ..."): what the Map workspace shows (the map,
 // the start page, the New page or another workspace's view), the workspace, the side bars' widths (the dock settings,
@@ -341,7 +353,7 @@ std::string shotNewPageState() {
 const char* sdlCursorName(draw::Cursor c);
 std::string sdlShotUi() {
     if (!gRoot) return "no window";
-    const char* page = gNewView.shown() ? "new" : gStartView.shown() ? "start" : gRoot->map.shown() ? "map" : "other";
+    const char* page = gGenView.shown() ? "generate" : gNewView.shown() ? "new" : gStartView.shown() ? "start" : gRoot->map.shown() ? "map" : "other";
     const int ws = int(gWorkspace);
     std::string s = std::string("page=") + page + " ws=" + (ws >= 0 && ws < kWorkspaceNameCount ? kWorkspaceNames[ws] : "?");
     s += " left=" + std::to_string(gDock.leftW) + " right=" + std::to_string(gDock.rightW);
@@ -375,8 +387,17 @@ std::string sdlShotUi() {
                                        : gQuickViewSdl.kind() == QuickPickKind::Data ? "data"
                                        : gQuickViewSdl.kind() == QuickPickKind::Open ? "open"
                                                                                      : "map");
+    if (gQuickHostSdl.open) s += " quickrows=" + std::to_string(gQuickViewSdl.shownCount()) + " quickcue=\"" + narrow(gQuickCustom.cue) + "\"";
+    // A trigger value's pick on the map (core/map_pick.inc): its kind and card; what shows on the map during it.
+    s += std::string(" pick=") + (!mapPickActive()                                   ? "none"
+                                  : gMapPick.req.kind == MapPickKind::Unit     ? "unit"
+                                  : gMapPick.req.kind == MapPickKind::Location ? "location"
+                                                                               : "point");
+    if (mapPickActive()) s += " pickcard=\"" + narrow(gMapPick.req.what) + "\"";
+    s += std::string(" showlocs=") + (gState.showLocations ? "1" : "0") + " unitslayer=" + (gLayers.units ? "1" : "0") +
+         " uimode=" + narrow(kModeNames[int(gState.mode)]) + " uipalette=" + std::to_string(gState.palette);
     if (gNewView.shown()) {
-        const char* start = gNewView.copyMap ? "import" : gNewView.terrainOnly ? "terrain" : gNewView.generate ? "generate" : "blank";
+        const char* start = gNewView.copyMap ? "import" : gNewView.terrainOnly ? "terrain" : "blank";
         s += std::string(" new=") + (gNewView.project ? "eud" : "classic") + " start=" + start + " offered=" + gNewView.startOffered;
     }
     return s;

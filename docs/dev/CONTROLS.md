@@ -5,7 +5,9 @@ Every control has one look, from the kit (the widgets in `apps/kit/`, the painte
 own colors: the colors are the tokens in `apps/editor/core/colors.inc`. Native controls (push buttons, check boxes, radio buttons, edit boxes, list boxes) are
 painted to the same look by the dark-control subclass (`darkControl`), which calls the kit.
 
-The rules for the UI and its text are in PRINCIPLES.md. This file lists the controls and where each is used.
+The rules for the UI and its text are in PRINCIPLES.md. This file lists the controls and where each is used. The
+specs in `docs/spec/` (shell.md, map-view.md and the others) are checked against the code: where this file and a
+spec do not agree, the spec gives the current behavior.
 
 ## Measurement windows
 
@@ -82,8 +84,8 @@ a title. Numbers in fields are right-aligned in the monospace font (the Data for
 | Control | Kit | Where |
 |---|---|---|
 | Button | `ui::button`, `ui::buttonFace`, `ui::buttonsRight` | Dialogs (Make this map a project, Unit properties, Location properties, rename), the map pages' Apply and Revert, the New page, the start page, pop-outs (value, button, block picker), the Project page, the triggers' empty category ("New trigger", ...), the Data list's Changed/All, the map's View. Tones: Normal; Primary for what a dialog or form is for (OK, Create, New trigger); Danger. Native push buttons: the default button is Primary. `kit::Button::setIcon`: a UI icon before the text, in its color (the SC:R Enhanced page: Check, Run, Run with DevTools). |
-| Segmented choice | `ui::buttonFace` (the chosen one Primary), 4 px apart | The map's modes in the top tool bar (Terrain, Units, Doodads, Sprites, Locations); Isometric and Rectangle at the top of the Terrain tool strip. |
-| Slider | `ui::sliderFace`, `ui::trackbarCustomDraw` | The New page's amounts and shape (Generate). |
+| Segmented choice | `ui::buttonFace` (the chosen one Primary), joined | The map's modes in the top tool bar (Terrain, Units, Doodads, Sprites, Locations); Isometric and Rectangle at the top of the Terrain tool strip; the Generate map page's Players, Symmetry, Water place and geysers. |
+| Slider | `ui::sliderFace`, `ui::trackbarCustomDraw` | The Generate map page's values (each with a number box at its left: `GenPageView::numberRow`), the New page's map sizes. |
 | Number box | `ui::fieldBox` and the chevrons (`numberArrows`, `ui::glyph` E70E and E70D) | The tool strip's Size and Density (Terrain, and the sprays of Units and Doodads): the name, then the value in a field with up and down arrows at its right. The arrows and the mouse wheel step through the values (Size: 1, 2, ... 16, then 18 to 32; Density: 1 to 100%, in steps of 5); click the value to type a number (Enter or leaving the box sets it, into the range, Size to a whole number; Esc cancels; Up and Down step). Density is how much of the brush one spray puts down, each spray of a held spray too: that part of the terrain corners, rects or tiles, or one unit, doodad or sprite for that part of its tiles. Units, doodads and sprites go only where they fit, thus fewer can land; the status bar shows how many. The default value is 25% for Terrain and 10% for the others. The Data form's numbers have the same arrows. The simulation bar's mining panel has the same number box (`SimNumberBox`, sdl_mining_panel.inc) for the workers and each boost search's search time. |
 | Link | `ui::link` (`linkButton`) | Only to another entity (PRINCIPLES.md, "Buttons for actions, links for entities"). To change: these are actions and become quiet buttons with sentence case. A command inside text or under a list: "+ action", "+ button", "+ file", "+ new script", "Reset", "Make a list", "Copy a button from a set...". Quiet tone (dim) for second commands ("Rename", "Remove the list") and the triggers' "+ condition" / "+ action". |
 | Icon button | `ui::iconButton` (Bare or Boxed), `ui::iconFace` | Boxed: players and tool bars (the image player, the sound player, briefing playback, damage steps). Bare: beside fields (open an entry, another string), in table rows (play). |
@@ -126,7 +128,7 @@ of its own does the same: `View::tabbedTo`, `tabWithin`, `focusOnClick` (`apps/c
 The rail (`paintWsBar`) is down the left edge, under the tabs. At the top: the workspaces of the tab's mode (a
 project: Map, Data, Triggers, Briefing, Assets, Project; a classic map: Map, Briefing, Assets; then SC:R Enhanced while
 the plugin is on). Under a hairline: the
-map's pages: Properties (Ctrl+M) and Players (Ctrl+P) in every mode; Classic triggers for a classic map, or a project
+map's pages: Properties (with Players and forces in it) in every mode; Classic triggers for a classic map, or a project
 whose map has them; Map data (the unit, upgrade and tech settings) for a classic map only (never in a project, also
 when its map has these settings: the built map keeps them, and the Data workspace is the project's editor). Each item is an icon over its label. The item of the page that shows is
 on (`kSel`, the accent, a 3 px accent bar at the left edge); under the mouse: `kHot`. A `ui::changedDot` at the top
@@ -135,7 +137,7 @@ translation) is drawn in a smaller font, to fit.
 
 The map pages (`apps/editor/map_pages.inc`) are workspaces (`Workspace::Properties`, `Players`, `ClassicTriggers`,
 `ClassicSettings`) in the main area, as the other workspaces are. No popup windows. The Scenario menu's items and
-Ctrl+M and Ctrl+P open them too. A page has three parts:
+the rail's keys (Ctrl+1 to Ctrl+9) open them too. A page has three parts:
 
 - *The header*: the page's title in the title font; for Map data the Units, Upgrades and Tech tabs under it
   (icon and name; the tab that shows: `kSel` and a 2 px accent line). A hairline under the header.
@@ -152,6 +154,35 @@ Revert shows the map's values again. The copy stays with its tab: leave the page
 changes that are not applied, and they are there when you come back; the rail's dot shows them. Closing the tab, or
 StarDraft, asks to apply them (Yes, No, Cancel). A copy with no changes reads the map again when the map changes (undo,
 another edit). On a page, Tab moves between the fields; the shortcuts that are not the page's own keys still work.
+
+Classic triggers has a second page, Dynamic triggers (a classic map only): the two names are in the title's place
+(the title font; the page that shows in `kText` with a 2 px accent line, the other `kDim`), so the Classic triggers
+page does not move. Dynamic triggers (`sdl_dynamic_triggers.inc`) has the Triggers workspace's layout: at the top
+Add a trigger, Add LangUMS code, Import a .l file and Add a definition... (accent links with icons; the last opens a
+kit menu: Function, Global variable, Constant, Unit properties, and On map start when there is none); a notice card
+(`kWarn` line) when the generated triggers stay as classic triggers, with its buttons; one status line (what a save
+makes, or why it does not build, `kBad`; then the warnings of no block in `kWarn`). Under it the blocks as a kit tree at
+the left in three bold categories with the Triggers tree's look (Definitions, On map start, Triggers; the rows: icon
+(a function Flow, a variable or constant Tag, unit properties Units, a trigger Triggers, a code block Code), name, an
+error or warning icon; drag to move in its category, F2, Delete, the right-click menu Rename, Duplicate, Delete). A
+category with no block shows its title and its New buttons (the first primary), as the Triggers workspace's
+categories. The selected block in the middle in a kit scroll view: the name large with a pencil, the comment; a
+trigger: Players as a chip (Automatic dim), Preserve trigger as a check box and For each as a dim link with the Loop
+glyph (its own repeat then shows as a row of chips with Add a list and Delete row buttons); a function: Parameters as
+chips (`name: kind`, a click or the right button opens Rename, Kind, Delete) and an Add row button; a global variable,
+a constant: a label and a value chip (Default value, Size; Value); unit properties: a label and a chip for each number
+(Default dim) and a check box for each flag. Conditions and Actions with fold chevrons (On map start and a function:
+Actions only); each condition or action a block as in the Triggers pane: its sentence with value chips, its issue
+badge, the grip, Duplicate and Delete under the mouse, drag to move; For each, If and While are container blocks
+with their actions indented under them with the container line (For each: "For each" with a chip for each list's loop
+variable and items and the index variable, Add a list as a row button, a list's items in the multi-select list of its
+kind, a location list's menu with Select on the map; If: its
+Else as a dim label and Else's actions under it, Add Else / Delete Else in its menu), and they fold. New variable, Set a
+variable, Run a function and Return are sentences with chips: a name, an operator (a list), a value (the free value
+pop-out, checked against the names of its place), a function (a list) and a chip for each of its parameters. A code
+block's text field (mono). `</>`
+at the flow's top right shows the code pane (the Triggers workspace's `TrigCodeView`): LangUMS text (the selected
+block's lines marked) | Generated triggers (n), read-only.
 
 The `mappages:` test run captures each page of the tab's mode (`mappage_<page>.png`, and `_changed` with a change not
 applied; `_light` in the light theme) and checks Apply, Revert and leaving the page with changes (mappages.txt).
@@ -190,7 +221,7 @@ buttons at the right; the page scrolls with the wheel. Only Check, Run and Run w
 
 - *Script folder*: Folder, relative to the map, None (Link a script folder…, New JavaScript project…, New TypeScript
   project…), or "Save the map first" for a map without a file. With a folder: Open folder and Remove the link (Quiet;
-  the folder stays); to link another folder, remove the link first. Main script (Open). What is wrong with a linked
+  the folder stays); to link another folder, remove the link first. Main script (Open it). What is wrong with a linked
   folder: a Problem row in `kWarn`. A TypeScript project: Build, in `kWarn` when tsc did not build it or a .ts changed
   after the build.
 - *Run configuration*: Game, a dropdown (Use Map Settings, Melee: a melee game against a computer), kept in the map's
@@ -227,8 +258,8 @@ these tabs. The tab holds a small blank map until it becomes a document.
   wizard. File > New and the + show the cards first; New project and the start page's buttons go to the settings of
   their kind.
   - *The cards*: the title "New project" and the four kinds side by side as large cards, in the middle of the page
-    (across, and up and down above the footer). All three are projects, one for each audience (docs/project/ROADMAP.md,
-    "Who StarDraft is for"): **Classic project** (a map without EUDs), **EUD project** (data, block triggers, euddraft) and
+    (across, and up and down above the footer). All three are projects, one for each audience (docs/spec/STRATEGY.md,
+    "Users"): **Classic project** (a map without EUDs), **EUD project** (data, block triggers, euddraft) and
     **Campaign project** and **Mod project** (gray, kReadOnly and kFaint, with a "Coming later" mark at the top right; they cannot
     be selected). Cards are
     `ui::box` (kCtl, kBorder; under the mouse kCtlHot and kBorderHot; the keyboard's card has a kAccent line). Each card
@@ -247,9 +278,7 @@ these tabs. The tab holds a small blank map until it becomes a document.
   - *Terrain*: the tilesets as list rows (`ui::listRow`) with a picture of each (a small generated map); Width and
     Height as segmented choices of the game's sizes (64, 96, 128, 192, 256); the start terrain (`ui::pickBox`),
     gray with Generate.
-  - *Start*: Blank or Generate (radio marks); an EUD project also has Import an existing map: a map file (Browse…), copied into the project folder (the file stays as it is), and then the Terrain column only says that the map has the tileset, size and terrain. With Generate: the preview (a picture of the game: dark in both themes),
-    Seed and New seed, Symmetry (a kit dropdown), Smallest feature (rows on the 32 px pitch), "Amounts" and "Shape" with
-    `ui::sliderFace` rows, and the links Randomize and Randomize all (each quick click randomizes: a double click is a click too; the preview is made again once, for the last values). With Blank, all of it is hidden.
+  - *Start*: Blank; an EUD project also has Import an existing map: a map file (Browse…), copied into the project folder (the file stays as it is), and then the Terrain column only says that the map has the tileset, size and terrain. The Generate a map card opens the Generate map page (docs/spec/terrain.md TER-85).
   - A footer that does not scroll: a hairline, then Create (Primary, only in the settings) and Cancel at the bottom
     right. Create makes the map or the project in the same tab; Cancel closes the tab (the only tab goes back to the
     start page).
@@ -300,12 +329,19 @@ the thing under the mouse is selected first when it is not selected.
 
 | Mode | The thing under the mouse adds |
 |---|---|
-| Units | Select all of this type; Select all of this type for Player N (its owner); Properties… (Unit properties) |
+| Units | Select all of this type; Select all of this type for Player N (its owner); Find in triggers… (a project: the blocks that name this unit); Properties… (Unit properties) |
 | Doodads | Select all of this type; Convert to terrain (the selected doodads: their tiles stay as placed tiles, their doodad entries and overlay sprites go; one undo step) |
 | Sprites | Select all of this type (the same id, drawn the same way; not the doodads' overlays) |
-| Locations | Properties… (Enter), Rename (F2), the six elevations as check items |
+| Locations | Properties… (Enter), Rename (F2), Copy edges, Find in triggers…, the six elevations as check items |
 
-Cut, Copy, Paste, Duplicate, Delete, Replace with… and Select all are in every mode's menu. "Select all of this
+Cut, Copy, Copy position, Paste, Duplicate, Delete, Replace with… and Select all are in every mode's menu. Copy
+position copies the menu's map point as "x, y" (on a unit: its place).
+
+*Select on the map* (a trigger value's "Select on the map…", `core/map_pick.inc`): the Map workspace with the mode the
+value needs and a card at the top of the map (`sdl_map_pick.inc`: the value and its block as the title, Cancel). The
+mouse over what a click selects: the hand and a yellow outline; elsewhere the No cursor. A click sets the value and
+goes back; Esc, Cancel, the card's close button or a right click go back with no change. Only the camera works
+(wheel, middle button, minimap, arrows, the zoom keys); the other keys and the map's edit commands do nothing. "Select all of this
 type" selects in the whole map, in place of the selection, and the status bar says how many it selected
 (`Editor::selectUnitsOfType`, `doodadsOfType`, `spritesOfType`).
 
@@ -390,15 +426,18 @@ doodads applies to placing, paste, drag, spray and Replace with. The options are
 padding, rows 32 apart, fields 24 high, dim labels, the system scroll bar in the theme when it scrolls, and Close
 (Primary) at the bottom right.
 
-The window has seven tabs (`optionsview::kTabs`, core/views_options.inc), each with its sections:
+The window has ten tabs (`optionsview::kTabs`, core/views_options.inc; nine in a public build), each with its sections:
 
 | Tab | Sections | Components |
 |---|---|---|
 | General | Start; Language and sound; Reset | Check boxes; a drop-down; a button |
 | Appearance | Appearance (theme, accent color, unit icons, Show key hints); Graphics and diagnostics | Segmented choice; color swatches (a ring on the selected one, the name as a tooltip); radio rows |
-| Mouse and keyboard | Mouse; Keyboard | Drop-downs and check boxes |
+| Mouse | Mouse | A segmented choice |
+| Keyboard shortcuts | One view that fills the tab (core/views_shortcuts.inc) | A search field and Reset all; the menu commands under their menus' names, each with its keys as chips (a fixed key dim; + adds a key, x removes one, a click records a new key: "Press a key" in the accent); a changed command has the changed dot and Reset; a line under the list says why a key is refused, or asks Use here (Primary) or Cancel for a key that another command has |
 | Map | Unit names; Map unit limit; Saving maps | Radio rows; a number field (right-aligned, the heading names the unit); check boxes |
-| Plugins | Plugins: Cosmonarchy BW, SC:R Enhanced | Read-only fields with Browse… (buttons); check boxes; SC:R Enhanced on: the SC4J folder with Check and Browse… and a note with what the check found, the DevTools browser (segmented choice: Automatic, the first that is installed of Chrome, Microsoft Edge and Chromium; Chrome; Microsoft Edge) and port (a number field) |
+| Overlays | Overlay colors | Color swatches |
+| Plugins | Plugins: Cosmonarchy BW, SC:R Enhanced | A list with check boxes; SC:R Enhanced on: the SC4J folder with Check and Browse… and a note with what the check found, the DevTools browser (segmented choice: Automatic, the first that is installed of Chrome, Microsoft Edge and Chromium; Chrome; Microsoft Edge) and port (a number field) |
+| Collaboration | Collaborative editing (not in a public build) | Fields and check boxes |
 | Folders | Working folder; StarCraft folder | A read-only field and Browse… (a button) for each folder |
 | Updates | Updates and crash reports | Check boxes, radio rows and "Check now" (a button) |
 

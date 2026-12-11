@@ -1,7 +1,7 @@
 // The SDL shell's menus, keys and commands (research/ports/MAC-BUILD-PLAN.md steps 5 and 6). The menu bar is the core's menu
 // model (buildMenuModel, core/menu_model.inc) shown as kit menus (macOS: the system's menu bar, sdl_native_menus.inc);
 // a click or a key runs command(id), the core's command path first. An item the SDL program cannot run yet is grayed,
-// and its key does nothing. Ctrl in a shortcut is Cmd on macOS (platformShortcut: its own keys there). File > Open, Save and Save as use the system's file dialogs: they answer later, on another thread, so their
+// and its key does nothing. The keys are the keymap's (core/keymap.inc); Ctrl in a shortcut is Cmd on macOS. File > Open, Save and Save as use the system's file dialogs: they answer later, on another thread, so their
 // result comes back to the UI thread through shellPost. Quit asks about unsaved changes (the save question, shellAskSaveChanges: the core message box).
 // Included by main_sdl.cpp after sdl_pending.inc, before shell_sdl.inc.
 
@@ -10,18 +10,8 @@
 // The menus are made again on the UI thread when the state changed (shellMenusChanged) and no menu is open.
 bool gMenusDirty = true;
 void sdlClassicSetTable(bool on);
-// The shortcuts of the menu items (the menu model's keys), each with its command.
-struct Shortcut {
-    stardraft::KeyChord chord;
-    int id = 0;
-};
-std::vector<Shortcut> gShortcuts;
-// The two-key shortcuts ("Ctrl+K, G": the first key, then the second), and the first key while the second is to come.
-struct SequenceShortcut {
-    stardraft::KeyChord first, second;
-    int id = 0;
-};
-std::vector<SequenceShortcut> gSequences;
+bool sdlDynamicShown();  // (sdl_map_pages.inc: the Dynamic triggers page shows, not the Classic triggers page)
+// The first key of a two-key shortcut while the second is to come (sequenceKey).
 std::optional<stardraft::KeyChord> gSequenceFirst;
 std::wstring gSequenceFirstText;
 
@@ -94,71 +84,12 @@ std::wstring shellKeysText(const std::wstring& s) { return shellKeysText(s, fals
 // A shortcut as the menus show it (shellKeysText: the Mac symbols on macOS).
 std::wstring shortcutText(const std::wstring& s) { return shellKeysText(s, true); }
 
-// A menu command's shortcut on this system. macOS: Redo is Cmd+Shift+Z, Delete is Cmd+Delete (the Delete key of a Mac
-// keyboard is Backspace).
-std::wstring platformShortcut(int id, const std::wstring& s) {
-#ifdef __APPLE__
-    if (id == ID_EDIT_REDO) return L"Ctrl+Shift+Z";
-    if (id == ID_EDIT_DELETE) return L"Ctrl+Backspace";
-    if (id == ID_HELP_DOCS) return {};  // (F1 stays the views' key: the menu bar's key would take it before the Triggers pane's F1)
-    if (id == ID_VIEW_LOG) return {};   // (Cmd+M is the system's Window > Minimize)
-#else
-    (void)id;
-#endif
-    return s;
-}
-
-// The view system's key of a shortcut's key name ("S", "0", "+", "Del", "F2"); false when the name is no key.
-bool keyOfChord(const std::string& name, draw::Key& out) {
-    if (name.size() == 1) {
-        const unsigned char c = static_cast<unsigned char>(name[0]);
-        if (std::isalnum(c)) {
-            out = static_cast<draw::Key>(std::toupper(c));
-            return true;
-        }
-        switch (c) {
-        case '+': out = draw::Key::Plus; return true;
-        case '-': out = draw::Key::Minus; return true;
-        case ',': out = draw::Key::Comma; return true;
-        case '.': out = draw::Key::Period; return true;
-        case '/': out = draw::Key::Slash; return true;
-        case '`': out = draw::Key::Grave; return true;
-        case '[': out = draw::Key::LeftBracket; return true;
-        case ']': out = draw::Key::RightBracket; return true;
-        case '=': out = draw::Key::Equals; return true;
-        case ' ': out = draw::Key::Space; return true;
-        default: return false;
-        }
-    }
-    if (name == "Del") out = draw::Key::Delete;
-    else if (name == "Backspace") out = draw::Key::Backspace;
-    else if (name == "Tab") out = draw::Key::Tab;
-    else if (name == "Home") out = draw::Key::Home;
-    else if (name == "End") out = draw::Key::End;
-    else if (name == "Enter") out = draw::Key::Enter;
-    else if (name == "Esc") out = draw::Key::Escape;
-    else if (name == "Space") out = draw::Key::Space;
-    else if (name == "Left") out = draw::Key::Left;  // (the arrows: --key in a snapshot)
-    else if (name == "Right") out = draw::Key::Right;
-    else if (name == "Up") out = draw::Key::Up;
-    else if (name == "Down") out = draw::Key::Down;
-    else if (name == "PgUp") out = draw::Key::PageUp;
-    else if (name == "PgDn") out = draw::Key::PageDown;
-    else if (name.size() >= 2 && name[0] == 'F' && std::isdigit(static_cast<unsigned char>(name[1]))) {
-        const int n = std::atoi(name.c_str() + 1);
-        if (n < 1 || n > 12) return false;
-        out = static_cast<draw::Key>(int(draw::Key::F1) + n - 1);
-    } else {
-        return false;
-    }
-    return true;
-}
-
 // On macOS the Control key is no shortcut's key (a shortcut's Ctrl is Cmd there): Control+T is not T. (The host gives
 // Cmd as kSuper and also as kCtrl, so that the views' Ctrl keys are Cmd: the Control key itself is SDL's modifier state.)
 bool chordIs(const stardraft::KeyChord& c, const draw::KeyEvent& e) {
     draw::Key k{};
     if (!keyOfChord(c.key, k) || k != e.key) return false;
+    if (e.rightAlt) return false;  // (right Alt: AltGr on many layouts, Ctrl+Alt on Windows; its keys type characters)
 #ifdef __APPLE__
     if (SDL_GetModState() & SDL_KMOD_CTRL) return false;
 #endif
@@ -245,10 +176,10 @@ bool sdlRuns(int id) {
     case ID_CAMPAIGN_SHOW:
     case ID_PROJ_IMPORT: return true;
     case ID_FILE_SCMSCX: return true;  // (sdl_scmscx.inc)
-    case ID_TRIG_FIND: return gWorkspace == Workspace::Triggers || gWorkspace == Workspace::ClassicTriggers;
+    case ID_TRIG_FIND: return gWorkspace == Workspace::Triggers || (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown());
     case ID_CT_ADD_TRIGGER:
     case ID_CT_ADD_CONDITION:
-    case ID_CT_ADD_ACTION: return gWorkspace == Workspace::ClassicTriggers;
+    case ID_CT_ADD_ACTION: return gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown();  // (not on the Dynamic triggers page)
     case ID_HELP_ABOUT:  // (sdl_options.inc) and the links
     case ID_VIEW_KIT:
     case ID_HELP_DISCORD:
@@ -347,11 +278,12 @@ bool simLocksCommand(int id) {
 
 bool sdlEnabled(int id) {
     if (!sdlRuns(id)) return false;
+    if (mapPickBlocks(id)) return false;  // (a trigger value's pick on the map: no edit, mode or tool, VIEW-77)
     if (sdlCollabRuns(id)) return sdlCollabEnabled(id);
     if (sdlCollabLocks(id)) return false;
     if ((id == ID_CMBW_REPAIRISOM || id == ID_CMBW_CHECKCOMMENTS) && !modTab()) return false;  // (a Cosmonarchy map's tab only)
     if ((id == ID_CMBW_TERRAINMAPPER || id == ID_CMBW_PASSAGES || id == ID_CMBW_NEW) && !cmbwInstalled()) return false;  // (the mod installed)
-    if ((id == ID_FILE_NEWCLASSIC || id == ID_PROJ_NEW) && !gDataOk) return false;  // (the game's files: the start page says why)
+    if ((id == ID_FILE_NEWCLASSIC || id == ID_FILE_GENERATE || id == ID_PROJ_NEW) && !gDataOk) return false;  // (the game's files: the start page says why)
     if (id == ID_CMBW_RECOLOR && !cmbwMode()) return false;  // (a Cosmonarchy map's tab)
     if (id >= ID_SCRENHANCED_LINK && id <= ID_SCRENHANCED_COPYURL && !scrEnhancedEnabled(id)) return false;  // (the plugin on: core/scr_enhanced.inc)
     if ((id == ID_CMBW_OPEN || id == ID_CMBW_OPEN_CLASSIC) && (!cmbwCanReopen() || cmbwMode() == (id == ID_CMBW_OPEN)))
@@ -509,7 +441,7 @@ std::vector<kit::MenuItem> toKit(const MenuModel& items) {
             k.enabled = std::any_of(k.sub.begin(), k.sub.end(), [](const kit::MenuItem& s) { return !s.separator && s.enabled; });
             break;
         case MenuItem::Kind::Command: {
-            k.label = accessFree(it.label), k.shortcut = platformShortcut(it.id, it.shortcut);  // (the menus show it with shortcutText)
+            k.label = accessFree(it.label), k.shortcut = it.shortcut;  // (the keymap's: core/menu_model.inc; the menus show it with shortcutText)
             const stardraft::Command* tc = tableCommand(it.id);
             k.checked = it.checked || (tc && tc->isChecked()) || mapMenuCheck(it.id) == 1;
             k.enabled = !it.grayed && sdlEnabled(it.id);
@@ -585,7 +517,9 @@ void sdlFindCommand() {
                 const bool option = it.checked || (tc && tc->checked) || check >= 0;
                 const bool on = it.checked || (tc && tc->isChecked()) || check == 1;
                 const bool enabled = !it.grayed && sdlEnabled(it.id);
-                const std::wstring keys = shortcutText(platformShortcut(it.id, it.shortcut));
+                const std::wstring keys = shortcutText(it.shortcut);
+                std::wstring allKeys;  // (each key of the command: a search by any of them finds it)
+                for (const std::wstring& k : keymapAllTexts(it.id)) allKeys += L" " + shortcutText(k);
                 PaletteUnit u;
                 u.value = int(gFindCommandRows.size());
                 u.label = accessFree(it.label);
@@ -593,7 +527,7 @@ void sdlFindCommand() {
                 if ((submenu || twice) && lower(u.label).find(lower(f.menu)) == std::wstring::npos) u.label = f.menu + L": " + u.label;
                 u.section = path + (keys.empty() ? L"" : L"   " + keys);
                 u.mark = uint8_t((option ? kQuickMarkOption : 0) | (on ? kQuickMarkOn : 0) | (enabled ? 0 : kQuickMarkGray));
-                u.hay = u.label + L" " + path + L" " + keys;
+                u.hay = u.label + L" " + path + L" " + keys + allKeys;
                 std::transform(u.hay.begin(), u.hay.end(), u.hay.begin(), ::towlower);
                 gFindCommandRows.push_back({it.id, u.label, enabled});
                 out.push_back(std::move(u));
@@ -622,28 +556,6 @@ void sdlFindCommand() {
     shellShowQuickPickerCustom();
 }
 
-// The shortcuts of the model's commands (a popup's items too).
-void collectShortcuts(const MenuModel& items) {
-    for (const MenuItem& it : items) {
-        if (it.kind == MenuItem::Kind::Popup) collectShortcuts(it.items);
-        else if (it.kind == MenuItem::Kind::Command && !it.shortcut.empty()) {
-            // The item's key, and this system's when it has another (macOS: Cmd+Delete as well as Del; none for a
-            // key that the system has, Cmd+M).
-            if (const size_t comma = it.shortcut.find(L", "); comma != std::wstring::npos) {  // (two keys)
-                const auto a = stardraft::parseShortcut(narrow(it.shortcut.substr(0, comma)));
-                const auto b = stardraft::parseShortcut(narrow(it.shortcut.substr(comma + 2)));
-                if (a && b) gSequences.push_back({*a, *b, it.id});
-                continue;
-            }
-            const std::wstring own = platformShortcut(it.id, it.shortcut);
-            if (own.empty()) continue;
-            if (const auto c = stardraft::parseShortcut(narrow(it.shortcut))) gShortcuts.push_back({*c, it.id});
-            if (own != it.shortcut)
-                if (const auto c = stardraft::parseShortcut(narrow(own))) gShortcuts.push_back({*c, it.id});
-        }
-    }
-}
-
 bool sdlNativeMenusRebuild(const MenuModel& model);  // (sdl_native_menus.inc: the system's menu bar on macOS)
 void sdlNativeMenusPoll();
 
@@ -652,8 +564,6 @@ void sdlNativeMenusPoll();
 void rebuildMenus() {
     if (!gRoot) return;
     const MenuModel model = buildMenuModel();
-    gShortcuts.clear(), gSequences.clear();
-    collectShortcuts(model);
     std::vector<kit::MenuGroup> groups;
     for (const MenuItem& top : model) groups.push_back(kit::MenuGroup{accessFree(top.label), toKit(top.items)});
     gRoot->menus.setMenus(std::move(groups));
@@ -662,8 +572,10 @@ void rebuildMenus() {
 
 // The frame hook's part: the menus are made again when they changed and none is open (an open menu keeps its items).
 void sdlCampaignFollow();  // (sdl_options.inc)
+void sdlKeyRecordingFollow();  // (sdl_options.inc)
 void menusIfDirty() {
     sdlCampaignFollow();
+    sdlKeyRecordingFollow();
     // Undo, Redo and Paste follow the edits (an edit does not say that the menus changed): the menus are made again
     // when one of them goes gray or comes back.
     static int grayed = -1;
@@ -674,30 +586,55 @@ void menusIfDirty() {
     if (gMenusDirty && gRoot && gRoot->menus.openIndex() < 0) rebuildMenus();
 }
 
-// A key that a shortcut runs (the window's keys, after the views that take them). True when one ran.
+// Runs a command of the keymap. F1 (Help > Documentation's key) opens the help of what has the keyboard when there is
+// one (a Data field's page, a trigger check's part).
+void keymapRun(int id) {
+    if (id == ID_HELP_DOCS && sdlEnabled(ID_HELP_CONTEXT)) return command(ID_HELP_CONTEXT);
+    command(id);
+}
+
+// Whether a command of the keymap runs here: its scope (the Map workspace) and the command's own rules.
+bool keymapScopeOn(const stardraft::KeyCommand& c) { return c.scope == stardraft::KeyScope::Everywhere || gWorkspace == Workspace::Map; }
+
+// The key of the event as a chord of the keymap (Ctrl is Cmd on macOS); false for a key that no shortcut has.
+bool eventChord(const draw::KeyEvent& e, stardraft::KeyChord& c) {
+    c.key = chordKeyName(e.key);
+    if (c.key.empty()) return false;
+    c.ctrl = (e.mods & kShortcutCtrl) != 0, c.shift = (e.mods & draw::kShift) != 0, c.alt = (e.mods & draw::kAlt) != 0;
+    return true;
+}
+
+// A key that a shortcut runs (the window's keys, after the views that take them). True when one ran. The fixed keys
+// first (core/keymap.inc: kFixedKeys; Ctrl+2 is the side bar's second item, T on the Classic triggers page adds a
+// trigger), then the keymap's (each command of the key whose scope is on and that is enabled), then the first key of
+// a two-key shortcut. Right Alt (AltGr) with a key runs nothing: it types a character on many keyboards.
 bool shortcutRun(const draw::KeyEvent& e) {
-    if (!e.down || e.repeat) return false;
-    // The program's keys first (core/map_edit_commands.inc: Ctrl+2 is the side bar's second item, as on Windows), then
-    // the menus' other keys.
-    for (const ProgramKey& k : kProgramKeys)
+    if (!e.down || e.repeat || e.rightAlt) return false;
+    for (const ProgramKey& k : kFixedKeys)
         if (const auto c = stardraft::parseShortcut(k.chord);
             c && chordIs(*c, e) && (!k.mapOnly || gWorkspace == Workspace::Map) && sdlEnabled(k.id)) {
             command(k.id);
             return true;
         }
-    for (const Shortcut& s : gShortcuts)
-        if (chordIs(s.chord, e) && sdlEnabled(s.id)) {
-            command(s.id);
+    stardraft::KeyChord chord;
+    if (!eventChord(e, chord)) return false;
+#ifdef __APPLE__
+    if (SDL_GetModState() & SDL_KMOD_CTRL) return false;  // (the Control key is no shortcut's key there: chordIs)
+#endif
+    for (const stardraft::KeyCommand* c : keymap().single(chord)) {
+        const int id = nativeOfKeyId(c->id);
+        if (id && keymapScopeOn(*c) && sdlEnabled(id)) {
+            keymapRun(id);
             return true;
         }
+    }
     // The first key of a two-key shortcut: the second key comes to sequenceKey.
-    for (const SequenceShortcut& s : gSequences)
-        if (chordIs(s.first, e)) {
-            gSequenceFirst = s.first;
-            gSequenceFirstText = shortcutText(std::wstring(s.first.ctrl ? L"Ctrl+" : L"") + (s.first.shift ? L"Shift+" : L"") + (s.first.alt ? L"Alt+" : L"") + widen(s.first.key));
-            setMessage(gSequenceFirstText + L": " + std::wstring(shellTr(L"press the second key (Esc: none)")));
-            return true;
-        }
+    if (keymap().isPrefix(chord)) {
+        gSequenceFirst = chord;
+        gSequenceFirstText = shortcutText(widen(stardraft::chordText(chord)));
+        setMessage(gSequenceFirstText + L": " + std::wstring(shellTr(L"press the second key (Esc: none)")));
+        return true;
+    }
     return false;
 }
 
@@ -711,12 +648,15 @@ bool sequenceKey(const draw::KeyEvent& e) {
     if (e.repeat) return true;  // (the first key held: its repeats are no second key)
     const stardraft::KeyChord first = *std::exchange(gSequenceFirst, std::nullopt);
     if (e.key == draw::Key::Escape) return setMessage(L""), true;
-    for (const SequenceShortcut& s : gSequences)
-        if (s.first.key == first.key && s.first.ctrl == first.ctrl && s.first.shift == first.shift && s.first.alt == first.alt && chordIs(s.second, e)) {
-            if (sdlEnabled(s.id)) setMessage(L""), command(s.id);
-            else setMessage(gSequenceFirstText + L": " + std::wstring(shellTr(L"that command is not available here")));
-            return true;
+    stardraft::KeyChord chord;
+    if (!e.rightAlt && eventChord(e, chord)) {
+        const auto found = keymap().second(first, chord);
+        for (const stardraft::KeyCommand* c : found) {
+            const int id = nativeOfKeyId(c->id);
+            if (id && keymapScopeOn(*c) && sdlEnabled(id)) return setMessage(L""), keymapRun(id), true;
         }
+        if (!found.empty()) return setMessage(gSequenceFirstText + L": " + std::wstring(shellTr(L"that command is not available here"))), true;
+    }
     setMessage(gSequenceFirstText + L": " + std::wstring(shellTr(L"no command has that second key")));
     return true;
 }
@@ -747,6 +687,17 @@ void sdlRightClickShot(const std::string& spec, draw::View* in, const std::wstri
 }
 
 void sdlInputLine(const std::string& what);
+
+// "pathnode" at the start of a mouse input's place (move, click, rclick: "pathnode:0"): the place of the first marked
+// node of the Pathing problems overlay, in the middle of the view (pathingProblemsShotNode), as window pixels.
+std::string sdlShotPathNode(char kind, const std::string& value) {
+    if ((kind != 'm' && kind != 'c' && kind != 'r') || value.rfind("pathnode", 0) != 0) return value;
+    float wx = 0, wy = 0;
+    if (!gRoot || !pathingProblemsShotNode(wx, wy)) return std::printf("%c %s: no marked pathing node (WRONG)\n", kind, value.c_str()), "0,0";
+    const draw::Point o = gRoot->map.origin();
+    const int x = o.x + int(std::lround((wx - gState.camX) * gState.zoom)), y = o.y + int(std::lround((wy - gState.camY) * gState.zoom));
+    return std::to_string(x) + "," + std::to_string(y) + value.substr(8);
+}
 
 // The window that takes a snapshot's keys and text now (SdlHost::snapshotTop): a dialog or pop-out that an input
 // opened, else the main window. (The mouse: SdlHost::snapshotMouse finds the window under the point.)
@@ -836,11 +787,14 @@ void sdlFocusLine() {
 void sdlPressKey(const std::string& chordIn) {
     const bool up = chordIn.size() > 3 && chordIn.compare(chordIn.size() - 3, 3, ":up") == 0;  // (<key>:up: the key's release, after a --key that holds it)
     const std::string chord = up ? chordIn.substr(0, chordIn.size() - 3) : chordIn;
-    const auto c = stardraft::parseShortcut(chord);
+    // (RAlt+: the right Alt key, as AltGr gives it on Windows: Ctrl and Alt, the right one)
+    const bool rightAlt = chord.rfind("RAlt+", 0) == 0;
+    const auto c = stardraft::parseShortcut(rightAlt ? "Ctrl+Alt+" + chord.substr(5) : chord);
     draw::KeyEvent e;
     e.down = !up;
     if (!gRoot || !gHost || !c || !keyOfChord(c->key, e.key)) return void(std::fprintf(stderr, "--key %s: no such key\n", chord.c_str()));
     e.mods = (c->ctrl ? kShortcutCtrl : 0) | (c->shift ? draw::kShift : 0) | (c->alt ? draw::kAlt : 0);
+    e.rightAlt = rightAlt;
     if (const char ch = c->key.size() == 1 ? c->key[0] : 0; ch >= '0' && ch <= '9')  // (the keys' places on a US keyboard)
         e.numberRow = ch == '0' ? 10 : ch - '0';
     else if (ch == '-' || ch == '=')
@@ -927,6 +881,7 @@ void sdlInputLine(const std::string& what) {
 }
 
 void sdlMouseShot(const std::string& spec, char kind);
+bool popShotOpen(const std::function<void()>& open);  // (sdl_popshot.inc)
 bool tilesSlotCenter(int k, int& x, int& y);  // (core/views_tiles.inc)
 void sdlWheelShot(const std::string& spec);
 void sdlPinchShot(const std::string& spec);
@@ -950,9 +905,10 @@ bool sdlShotInputNext() {
         return true;
     }
     if (gShotInputs.empty()) return false;
-    const auto [kind, value] = gShotInputs.front();
+    const auto [kind, spec] = gShotInputs.front();
     gShotInputs.pop_front();
     ++gShotInputCount;
+    const std::string value = sdlShotPathNode(kind, spec);
     if (sdlScriptStep(kind, value)) return true;
     if (kind == 'k') sdlPressKey(value);
     else if (kind == 't') sdlTypeText(value);
@@ -966,6 +922,7 @@ bool sdlShotInputNext() {
         runPosted();
         sdlInputLine("wait " + value);
     }
+    else if (kind == 'o') popShotOpen([value] { sdlMouseShot(value, 'c'); });  // (--popclick: the pop-out goes into the picture)
     else if (kind == 'h') sdlWheelShot(value);
     else if (kind == 'p') sdlPinchShot(value);
     else if (kind == 'z' || kind == 'g') sdlGestureShot(value, kind == 'z');
@@ -1292,7 +1249,7 @@ void sdlPinchShot(const std::string& spec) {
 void sdlCommandShot(const std::string& name) {
     static const std::pair<const char*, int> kNames[] = {{"view.towns", ID_VIEW_TOWNS}, {"view.animate", ID_OPT_ANIMATE}, {"view.animateSprites", ID_OPT_ANIMATESPRITES}, {"options.dragobjects", ID_OPT_DRAGOBJECTS}, {"craftmode", ID_OPT_FUNMODE}, {"view.log", ID_VIEW_LOG}, {"scen.check", ID_SCEN_CHECK},
                                                          {"edit.undo", ID_EDIT_UNDO}, {"edit.redo", ID_EDIT_REDO}, {"edit.history", ID_EDIT_HISTORY},
-                                                         {"project.open", ID_PROJ_OPEN}, {"project.addscript", ID_PROJ_ADDSCRIPT}, {"project.addmusic", ID_PROJ_ADDMUSIC}, {"project.adddots", ID_PROJ_ADDDOTS},
+                                                         {"project.open", ID_PROJ_OPEN}, {"project.frommap", ID_PROJ_FROMMAP}, {"project.addscript", ID_PROJ_ADDSCRIPT}, {"project.addmusic", ID_PROJ_ADDMUSIC}, {"project.adddots", ID_PROJ_ADDDOTS},
                                                          {"file.exit", ID_FILE_EXIT}, {"file.scmscx", ID_FILE_SCMSCX},{"file.save", ID_FILE_SAVE}, {"tab.next", ID_TAB_NEXT}, {"options.restart", ID_OPT_RESTART},
                                                          {"options.unitsnap", ID_SNAP_UNITS},  // (Options > Units > Snap to the grid)
                                                          {"options.stack", ID_OPT_STACK},  // (Options > Units > Can be on top of others)
@@ -1309,7 +1266,7 @@ void sdlCommandShot(const std::string& name) {
     command(id);
     runPosted();
     pathOverlayPoll(true);  // (a pathing overlay: its analysis is done before the picture)
-    if (pathingLayerOn()) pathingLayerPoll(true);  // (View > Overlays > Pathing: its regions too)
+    if (pathingAnyOn()) pathingLayerPoll(true);  // (View > Overlays > Pathing: its regions too, and its problems)
     std::printf("command %s: ran (yes): %s\n", name.c_str(), narrow(gState.message).c_str());
 }
 
@@ -1574,6 +1531,7 @@ void command(int id) {
     if (id == ID_OPT_FUNMODE || id == ID_VIEW_SMOOTHZOOM || id == ID_VIEW_SMOOTHPAN || id == ID_VIEW_KEYHINTS) sdlOptionsRefresh();
 }
 void commandSdl(int id) {
+    if (mapPickBlocks(id)) return;  // (a trigger value's pick on the map: VIEW-77)
     if ((id >= ID_RECENT_MAP && id < ID_RECENT_MAP + kRecentMax) || (id >= ID_RECENT_PROJECT && id < ID_RECENT_PROJECT + kRecentMax))
         return void(commandPortable(gState, id));  // (a map opens in a tab of its own: the open tabs keep their work)
     if (commandPortable(gState, id)) return;
@@ -1639,18 +1597,18 @@ void commandSdl(int id) {
         if (gState.ed && gState.ed->isOpen()) renameSelectedLocation();
         return;
     case ID_TRIG_FIND:  // the Classic triggers page (the Triggers workspace's: core/commands_core.inc)
-        if (gWorkspace == Workspace::ClassicTriggers) sdlClassicFind();
+        if (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown()) sdlClassicFind();
         return;
     case ID_CT_ADD_TRIGGER:  // T, C, A on the Classic triggers page (sdl_classic_triggers.inc)
     case ID_CT_ADD_CONDITION:
     case ID_CT_ADD_ACTION:
-        if (gWorkspace == Workspace::ClassicTriggers) sdlClassicAdd(id - ID_CT_ADD_TRIGGER);
+        if (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown()) sdlClassicAdd(id - ID_CT_ADD_TRIGGER);
         return;
     case ID_COMMANDS: return sdlFindCommand();
     case ID_PIE_PALETTE: return sdlPieFromMenu();
     case ID_QUICKPICK:  // in the trigger editors: Quick add (core/views_trigger_quick.inc)
         if (gWorkspace == Workspace::Triggers) return trigQuickAdd();
-        if (gWorkspace == Workspace::ClassicTriggers) return sdlClassicQuickAdd();
+        if (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown()) return sdlClassicQuickAdd();
         if (gWorkspace == Workspace::Help) return sdlHelpQuick();
         if (gWorkspace == Workspace::ClassicSettings) return sdlClassicQuick();  // (sdl_map_pages.inc)
         shellShowQuickPicker(false, false);

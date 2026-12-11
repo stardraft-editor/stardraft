@@ -80,10 +80,17 @@ struct Doodad {
     uint8_t disabled = 0;
     bool noOverlay = false;  // (not in DD2; map layers, Editor::layerDoodads: its overlay sprite was removed, and stays out)
 };
+// The first tile (column or row) of a doodad `size` tiles wide or high whose center is at `center` px. A center half
+// a tile off the grid goes to the next tile: SCMDraft writes a doodad 1 tile high at the top edge of its row (y = 32 *
+// row), and its tiles are in that row (Discord feedback #342).
+inline int doodadTileStart(int center, int size) {
+    const int v = center - size * 16 + 16;
+    return v >= 0 ? v / 32 : -((-v + 31) / 32);
+}
 // The tile of a doodad's top left tile, for a doodad of `width` x `height` tiles: where its tiles are in MTXM. A doodad
 // off the tile grid (another editor's) has its box there too, on the grid, as its tiles are.
 inline std::pair<int, int> doodadTileOrigin(const Doodad& d, int width, int height) {
-    return {(int(d.x) - width * 16) / 32, (int(d.y) - height * 16) / 32};
+    return {doodadTileStart(int(d.x), width), doodadTileStart(int(d.y), height)};
 }
 
 // A map sprite's id and kind as one number (a unit's: + 0x10000).

@@ -88,6 +88,7 @@ void joinProgressChanged();
 void showJoinProgress();
 void awarenessTick();
 void chatShownCheck();
+bool otherTab();
 
 // Cursor chat (as Figma's): / on the map opens a bubble at the mouse, the text goes to the others as it is typed, Enter
 // keeps it for kChatKeep seconds, Esc removes it at once.
@@ -122,8 +123,10 @@ void finish() {
     if (!gEnded) return;
     gEnded = false;
     // (a guest that had the map keeps it: the end says so)
-    if (gSession && !gSession->isHost() && gSession->editor() && editorAlive(gSession->editor()))
+    if (gSession && !gSession->isHost() && gSession->editor() && editorAlive(gSession->editor())) {
         gEndWhy += shellTr(L" You keep your copy of the map. Save it to keep the changes.");
+        gSession->editor()->setProtectedTiles({});  // (they were the host's, and the drawing areas of others)
+    }
     gSession.reset();
     gConn.reset();  // (its socket's threads end first)
     gSharedKey = 0;
@@ -135,6 +138,7 @@ void finish() {
     shellMenusChanged();
     shellStatusChanged();
     if (gRoot) gRoot->tabs.invalidate();
+    sdlTriggersLockChanged();
     setMessage(gEndWhy);
     // (an end that this user did not start: a message box too, so it is not missed)
     if (gEndWhy.rfind(L"You ", 0) != 0 && gRoot) msgbox::ask(*gRoot, shellTr(L"Collaborative editing"), gEndWhy, {L"OK"}, msgbox::Icon::Info);
@@ -147,6 +151,7 @@ void changed() {
     if (gWindowView) gWindowView->invalidate();
     if (gRoot) gRoot->tabs.invalidate();  // (the tab's session dot)
     joinProgressChanged();
+    sdlTriggersLockChanged();  // (sdl_triggers.inc: the read-only line)
 }
 
 void pump() {
@@ -174,6 +179,10 @@ void pump() {
 void tickTimer() {
     chatShownCheck();
     if (!gSession || gEnded) return chatClose(true);
+    if (otherTab()) {  // (another map's tab: the session's window and the chat line close; the session goes on)
+        closePopover();
+        if (gChatOpen) chatClose(false);
+    }
     checkEditor();
     if (!gChatOpen && !gChatText.empty() && clockNow() > gChatUntil) chatClose(true);
     if (gChatOpen && (!gState.mouseIn || gWorkspace != Workspace::Map || gSession->editor() != gState.ed.get())) chatClose(true);
@@ -186,6 +195,7 @@ void tickTimer() {
         gSession->cursor(0, 0, false);
     }
     awarenessTick();
+    sdlTriggersLockChanged();  // (another tab: the Triggers workspace's read-only line follows the open map)
     // A participant edits the map only (the preview): the Map workspace, not Map layers.
     if (guestHere() && !gState.ed->inStroke()) {
         if (gWorkspace != Workspace::Map) setWorkspace(Workspace::Map), setMessage(shellTr(L"Collaborative editing (experimental): invited users edit the map only"));
@@ -386,6 +396,7 @@ void invite() {
     if (s) s->setMod(cmbwMode() ? "cmbw" : "");  // (the members open the map with its mod's data)
     if (!s) return shellErrorBox(widen(err), shellTr(L"Could not start the session"));
     s->setClock(clockNow);
+    s->setVersion(narrow(shellVersion()));  // (a member of another protocol is told which version to use)
     gConn = std::move(conn);
     gSession = std::move(s);
     gSharedKey = activeDocKey();
@@ -714,6 +725,23 @@ void awarenessPaint(draw::Canvas& c, draw::Rect view) {
         c.roundBox(r, col, darker(col), float(scale(3)));
         c.text(r, text, draw::rgb(16, 16, 16), draw::kCenter | draw::kMiddle);
     };
+    // The drawing areas: a frame in the color of the first of their people, with their names (the tiles that this user
+    // cannot change are its protected tiles: View > Modes > Protected terrain shows them as it does in a map of one person).
+    for (const cb::DrawArea& a : gSession->areas()) {
+        const cb::Peer* first = a.members.empty() ? nullptr : findPeer(a.members[0]);
+        const bool mine = std::find(a.members.begin(), a.members.end(), gSession->me()) != a.members.end();
+        const draw::Color col = mine && !first ? draw::rgb(240, 240, 240) : first ? personColor(*first) : draw::rgb(200, 200, 200);
+        const draw::Rect r{sx(float(a.left * 32)), sy(float(a.top * 32)), sx(float(a.right * 32)), sy(float(a.bottom * 32))};
+        c.frame(r, col, std::max(1, scale(2)), draw::LineStyle::Solid);
+        std::wstring names;
+        for (uint32_t id : a.members) {
+            const cb::Peer* p = findPeer(id);
+            const std::wstring n = id == gSession->me() ? std::wstring(shellTr(L"You")) : p ? widen(p->name) : std::wstring();
+            if (n.empty()) continue;
+            names += (names.empty() ? L"" : L", ") + n;
+        }
+        if (!names.empty()) tag(r.left, r.top - scale(1), names, col);
+    }
     for (const cb::Peer& p : gSession->peers()) {
         const draw::Color col = personColor(p);
         // Their selected units: the unit's outline (its box), dashed in their color.
@@ -811,6 +839,56 @@ bool collabMapClick(int x, int y) {
             return true;
         }
     return false;
+}
+
+// --- Drawing areas (the host gives a box of the map to some people: only they and the host draw there) ---------------
+bool collabGuest() {
+    using namespace collabui;
+    return collabPingable() && !gSession->isHost();
+}
+std::vector<CollabPerson> collabAreaPeople(int l, int t, int r, int b) {
+    using namespace collabui;
+    std::vector<CollabPerson> out;
+    if (!collabPingable() || !gSession->isHost() || r <= l || b <= t) return out;
+    const std::vector<cb::DrawArea> areas = gSession->areas();
+    for (const cb::Peer& p : gSession->peers()) {
+        if (!p.approved || p.role != cb::Role::Edit) continue;
+        CollabPerson c{p.id, widen(p.name), false};
+        for (const cb::DrawArea& a : areas)
+            if (a.left == l && a.top == t && a.right == r && a.bottom == b)
+                c.inArea = std::find(a.members.begin(), a.members.end(), p.id) != a.members.end();
+        out.push_back(std::move(c));
+    }
+    return out;
+}
+void collabAreaToggle(uint32_t who, int l, int t, int r, int b) {
+    using namespace collabui;
+    if (!collabPingable() || !gSession->isHost()) return;
+    std::vector<cb::DrawArea> areas = gSession->areas();
+    auto it = std::find_if(areas.begin(), areas.end(), [&](const cb::DrawArea& a) { return a.left == l && a.top == t && a.right == r && a.bottom == b; });
+    if (it == areas.end()) {
+        if (areas.size() >= cb::kMaxAreas) return setMessage(tr(L"A session has at most 32 drawing areas"));
+        areas.push_back({l, t, r, b, {who}});
+    } else if (auto m = std::find(it->members.begin(), it->members.end(), who); m != it->members.end()) {
+        it->members.erase(m);  // (no people left, also none away: setAreas drops it)
+    } else it->members.push_back(who);
+    gSession->setAreas(std::move(areas));
+    shellPost(pump);
+}
+int collabAreasIn(int l, int t, int r, int b) {
+    using namespace collabui;
+    if (!collabPingable() || !gSession->isHost()) return 0;
+    int n = 0;
+    for (const cb::DrawArea& a : gSession->areas()) n += a.left < r && l < a.right && a.top < b && t < a.bottom;
+    return n;
+}
+void collabAreasRemove(int l, int t, int r, int b) {
+    using namespace collabui;
+    if (!collabPingable() || !gSession->isHost()) return;
+    std::vector<cb::DrawArea> areas = gSession->areas();
+    std::erase_if(areas, [&](const cb::DrawArea& a) { return a.left < r && l < a.right && a.top < b && t < a.bottom; });
+    gSession->setAreas(std::move(areas));
+    shellPost(pump);
 }
 
 // A session shows the active map (the map's menu has Ping here).
@@ -1190,15 +1268,21 @@ void addChatLine(uint32_t who, const std::string& text) {
     chatPane().changed();
 }
 
-// The column shows while a session is open (this program hosts, or it has the host's map): the window places it again
-// when that changes.
+// The session's map is in another tab than the one shown: the session's parts (the chat column, the top bar's session
+// button and the others' circles) do not show there.
+int sessionDoc();
+bool otherTab() { return gSession && !gEnded && gSession->editor() && sessionDoc() != gActive; }
+// The column shows while a session is open (this program hosts, or it has the host's map) and its map's tab is the one
+// shown: the window places it again when that changes (the session's timer looks each 50 ms, also after a tab change).
 bool gChatShown = false;
-bool chatShown() { return gSession && !gEnded && (gSession->isHost() || gSession->editor()); }
+const void* gChatFor = nullptr;  // the session that the lines are of (back on its tab: the lines stay)
+bool chatShown() { return gSession && !gEnded && (gSession->isHost() || gSession->editor()) && !otherTab(); }
 void chatShownCheck() {
     const bool on = chatShown();
     if (on == gChatShown) return;
     gChatShown = on;
-    if (on) gChatLines.clear();  // (a new session: its own lines)
+    if (!gSession) gChatFor = nullptr;  // (the session ended: a new one, even at the same address, starts with no lines)
+    if (on && gChatFor != gSession.get()) gChatLines.clear(), gChatFor = gSession.get();  // (a new session: its own lines)
     else chatPane().giveBackFocus();
     shellRelayout();
 }
@@ -1210,8 +1294,10 @@ void closePopover() {
     if (gHost) gHost->closeWindow(gSessionView);
 }
 
+void toSessionTab();
 void openPopover() {
     if (!gSession || !gRoot || !gHost || gPopOpen) return;
+    toSessionTab();  // (from the status bar, the menu or a key in another map's tab)
     const int w = scale(440), h = std::max(gPopH, scale(200));
     if (!gPopH) gPopH = h;
     draw::Rect a = gCollabAnchor;
@@ -1235,6 +1321,10 @@ void reopenPopover() {
 void showWindow() {
     if (gPopOpen) return closePopover();
     openPopover();
+}
+// The session's map to the front (the session's window shows only in its tab).
+void toSessionTab() {
+    if (const int d = otherTab() ? sessionDoc() : -1; d >= 0) activateDoc(d);
 }
 
 }  // namespace collabui
@@ -1273,6 +1363,18 @@ bool sdlCollabEnabled(int id) {
 bool collabModeLocked(int mode) { return mode == int(Mode::Layers) && collabui::guestHere(); }
 // The open map is in a session (hosted or joined): its size cannot change (Edit > Resize map).
 bool collabMapShared() { return collabui::gSession && !collabui::gEnded && collabui::gSession->editor() == gState.ed.get(); }
+// Triggers are not shared (SVC-50): while the open map is shared, Classic triggers, Dynamic triggers and the Triggers
+// workspace are read-only, for the host and the guests. The reason shows in one line on each (collabTriggersNotice); an
+// edit that gets through is put back (sdl_map_pages.inc, sdl_dynamic_triggers.inc, core/triggers_model.inc).
+bool gCollabShotLocked = false;  // --collablock (a snapshot): the open map's triggers are locked as in a session
+bool collabTriggersLocked() { return kCollab && (collabMapShared() || (gCollabShotLocked && gState.ed && gState.ed->isOpen())); }
+std::wstring collabTriggersNotice() { return collabTriggersLocked() ? shellTr(L"Triggers are read-only while this map is shared") : std::wstring(); }
+// --check triggerslocked (after the inputs): whether the lock is on, and whether an edit got into the map or the project.
+void sdlCollabLockCheck() {
+    const bool locked = collabTriggersLocked();
+    std::printf("triggers locked: %s; map undo steps %zu; triggers workspace undo steps %zu\n", locked ? "yes" : "no",
+                gState.ed ? gState.ed->undoSteps() : size_t(0), gTrigHist.steps.empty() ? size_t(0) : gTrigHist.at);
+}
 
 // A participant's tab (the preview): Map layers, the other workspaces and the map pages are off.
 bool sdlCollabLocks(int id) {
@@ -1545,6 +1647,16 @@ std::wstring OptionsProgramSdl::setCollabServer(const std::wstring& server) {
     gOptionsView.invalidate();
     return out;
 }
+
+// The tab of the session's map (-1: none).
+int collabui::sessionDoc() {
+    if (!gSession || gEnded || !gSession->editor()) return -1;
+    for (int i = 0; i < int(gDocs.size()); ++i)
+        if ((i == gActive ? gState.ed.get() : gDocs[size_t(i)].ed.get()) == gSession->editor()) return i;
+    return -1;
+}
+// The top bar shows the session's button and circles (not in a tab of another map than the session's).
+bool collabShownHere() { return !collabui::otherTab(); }
 
 // The document tab's session state (core/views_tabs.inc): 0 none, 1 in a session alone, 2 live with others.
 int collabTabState(int doc) {

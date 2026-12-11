@@ -1,0 +1,702 @@
+# Triggers
+
+Classic triggers, EUD trigger blocks, the generated epScript, the trigger checks, briefings and the imports from EUD
+Editor 2 and 3. Rule prefix: TRG. Older detail: `docs/dev/TRIGGERS.md` (types, effects, file format),
+`website/help/trigger-checks.html`, `website/help/values-and-units.html`.
+
+## 1. Purpose and users
+
+Triggers are how a map does things while it runs. StarDraft has two trigger systems and keeps them apart:
+
+- **Classic triggers** (TRIG) are StarEdit's triggers, in a classic map. They are edited on the Classic triggers
+  page (workspace `classictriggers`). The map file holds them.
+- **EUD trigger blocks** are typed blocks in a project (workspace `triggers`). The project's `triggers.json` holds
+  them, and Build turns them into epScript.
+
+Users:
+
+- UMS scenario mappers need classic triggers that are fast to edit, also hundreds of them, with no EUD work.
+- Melee mappers and campaign makers need the briefing and the unit, upgrade and tech settings of a classic map.
+- New EUD mappers need typed blocks in plain sentences, help on each block, and clear errors.
+- Experienced EUD mappers need clean, readable, deterministic code, and raw epScript one step away.
+- Mappers who come from EUD Editor 2 or 3 need their trigger code to survive an import.
+
+## 2. Behavior
+
+### Classic triggers
+
+- TRG-01: A classic trigger is 2400 bytes: 16 conditions, 64 actions, the flags, and 28 bytes of players (27 groups
+  and the index of the action that runs now).
+- TRG-02: A TRIG that is read and written back with no change gives the same bytes. Every byte is kept, also the
+  entries after the first entry of type 0 and the bytes after the last whole trigger.
+- TRG-03: The conditions (actions) that show are those before the first entry of type 0. `conditionCount()` and
+  `actionCount()` give that count.
+- TRG-04: Each condition and action has a definition (`classicConditionDef`, `classicActionDef`) that says which
+  field each parameter is in, what kind of value it holds, and how the sentence reads. A type that the game does not
+  have shows as its number and stays as it is.
+- TRG-05: A new condition or action gets the values that StarEdit starts with (current player, amount 0, location
+  Anywhere) and the flags that StarEdit's maps have for that type.
+- TRG-06: Changing the type of an entry keeps the values that both types have (`retypeClassic*`).
+- TRG-07: A condition or action that only an EUD editor makes (a player or unit past the game's lists, a mask) is
+  marked EUD (`classicEud`) and keeps its raw value. The page shows "(EUD value)" in its chip.
+- TRG-08: A mod's unit types past the trigger groups (ids 233 and up, Cosmonarchy BW) are unit types, not EUD values.
+  `classicSetUnitTypeCount` sets the limit.
+- TRG-09: The page shows the sentence of an entry as words and value chips. Each chip opens the picker of its
+  value's kind. A sentence that starts with a value starts with a capital letter.
+- TRG-153: A value of several lines (an epScript action's code) is a chip as wide as the sentence, on lines of its
+  own: a line of the value on each row, at most 12 rows (more: the 12th row is an ellipsis), a row too long ends in
+  an ellipsis. Another chip wider than the sentence is as wide as the sentence, and its text ends in an ellipsis
+  (feedback #354).
+- TRG-10: The trigger list shows the trigger's comment as its title. Without a comment it shows the first condition
+  that tells something (not Always, not "elapsed time at least 0", not turned off). With none, it shows "Always: " and
+  the first action that runs and is not a Comment.
+- TRG-11: A trigger's comment is the text of its first top-level Comment action (type 47). An empty text takes the
+  action away. A new comment is a Comment action at the end of the list; a full list refuses it.
+- TRG-12: A heading is a trigger with only Always conditions and one Comment action that has a text. The list shows
+  it as a heading with an arrow. The game runs it like any trigger, and it does nothing.
+- TRG-13: The arrow of a heading folds the triggers under it, up to the next heading. The fold state is the page's own
+  and is kept by the heading's string id. The map does not change.
+- TRG-14: A search shows all triggers, also those under a folded heading. A selected trigger under a folded heading
+  stays in the list.
+- TRG-15: A folded heading moves together with the triggers under it.
+- TRG-16: Add a heading makes a trigger with only a Comment action. Its text is a new string of its own, so another
+  text with the same words does not fold with it.
+- TRG-17: A Cosmonarchy BW map has no headings. Its Comment actions hold mod commands (CRIGs) that the mod runs. The
+  page shows each command line as its own row, and writes the rows back into Comments.
+- TRG-18: Duplicate makes a copy right after the last copied trigger. A copy has not run: the flags that the game sets
+  while it runs are cleared, and "preserve trigger" and "disabled" stay. The copy's texts count as shared.
+- TRG-19: Turn off sets flag 8 of the trigger. With several triggers checked, all go off when the first one is on,
+  else all go on.
+- TRG-20: Ctrl-click checks a trigger, Shift-click checks the rows from the anchor. An action (turn off, duplicate,
+  delete, copy) works on the checked triggers, else on the selected one, in the map's order.
+- TRG-21: The player filter shows the triggers that run for one group: players 1-8, all players, or forces 1-4. A new
+  trigger made under a filter runs for that group.
+- TRG-22: Trigger search matches every word of the query against the trigger's sentences (units, locations and switch
+  names too) and its players, with no case.
+- TRG-23: A condition list holds 16 entries and an action list 64 (more with mod command rows). Add refuses when the
+  list is full.
+- TRG-24: A change on the page is put into the map with Apply as one undo step (`Editor::setClassicTriggers`). Values
+  that the page does not know stay as they are.
+- TRG-25: Apply is refused, and the map does not change, when a Cosmonarchy trigger needs more than 64 actions or when
+  a long trigger needs a switch and every switch is used.
+- TRG-26: A batch is a block row in the action list: "For each <variable> in <values>", with the rows after it as
+  children one level deeper. The file holds each top-level batch as a frame of disabled Comment actions (begin, data,
+  template, expansion, end). The expansion has one copy of the children for each value.
+- TRG-27: A map that was edited by a program that does not know batches still plays: the expansion is real, enabled
+  actions. The file's marker Comments use the string "Batch Trigger marker - do not remove".
+- TRG-28: A batch trigger with more than 64 slots is split into parts. Later parts have the condition "Switch n is
+  set" and start with "Set switch n: Clear". Each part before the last ends with "Set switch n: Set". The list shows
+  one trigger.
+- TRG-29: The linking switch is one that no trigger of the map uses. A split keeps the switch it had when it was read,
+  if it is still free.
+- TRG-30: New batch blocks are not offered now (`kClassicBatchesOffered` is false). A map's batches still show and can
+  be edited.
+
+### Classic unit, upgrade and tech settings
+
+- TRG-31: The settings of a classic map are read from the Brood War sections when the map has them, else from the
+  original sections, else from the game's values.
+- TRG-32: A setting is written into each section of its pair that the map has. Only the fields that changed are
+  written. Every other byte stays as it is.
+- TRG-33: An entry that does not differ from the game's values uses the defaults. "Use default" is not a switch the
+  user sets.
+
+### EUD blocks: model and file
+
+- TRG-34: The trigger set has three fixed categories in this order: Definitions, On map start, On every trigger
+  cycle. They hold folders, triggers and (in Definitions) variables. A category cannot be moved, renamed or deleted.
+- TRG-35: A new trigger has the condition Always and no actions.
+- TRG-36: Every block comes from the block library (`TriggerDef`). A block has an id, a category, a title, a sentence
+  with named slots, typed parameters, effects, a tier, a cost, a code template, the eudplib calls it needs, and its
+  docs, pitfalls and example.
+- TRG-37: A sentence binds its slots by name, never by position.
+- TRG-38: Blocks of the tiers `hidden` and `replaced` are not offered in the block picker or the quick picker. The
+  timing blocks (After a delay, Every so often, Sequence, Pause) are hidden for now.
+- TRG-39: A value has one type. The type decides the picker, the check and the help (`TriggerPicker`). A value with a
+  type that has no clear picker shows purple, and the checker gives an Info for it.
+- TRG-40: A number value can be a value block instead (a value from the game, such as a unit's hit points). Files with
+  value blocks are format version 4.
+- TRG-41: Values are saved by name. A missing value takes its default, so a block can gain a value without breaking
+  old files.
+- TRG-42: Unit types are saved by id (groups 229-232 are Any unit, Men, Buildings, Factories). Locations are saved by
+  number (1-255, Anywhere 64). Names in older files are changed to ids when the file opens (`upgradeNames`).
+- TRG-43: `triggers.json` is the source of the triggers. `generated/triggers.eps` is output and is never read back.
+- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text or UnitGroup. New kinds go at
+  the end of the list.
+- TRG-45: A variable name has letters, digits and `_`, does not start with a digit, and is not `counter` or `current`.
+  A rename changes every use of the variable in values and expressions.
+- TRG-46: Renaming a trigger in Definitions also renames its Run a trigger blocks.
+- TRG-47: A variable's description is its `comment`. The generated code has it as `//` lines above the declaration.
+- TRG-48: A trigger's comment is a field of the trigger (`TriggerNode::comment`), shown under its name, and is a `//`
+  comment above its function. The Comment block is a separate block that shows between other blocks as a note.
+- TRG-49: A block that is folded keeps `folded` in the file. Folding does not change the code.
+- TRG-50: What this StarDraft does not know (a block, a value, a list or a field from a newer one) is kept as it was
+  and is written back on save.
+- TRG-51: A file from a newer format opens as far as it is understood and is never saved over. A file that is not
+  valid trigger data is never saved over either. Both stay as they are on disk.
+- TRG-52: The file saves in the same text for the same triggers (diff-friendly). Old versions (1, 2, 3) load and are
+  saved in the current version (4).
+- TRG-53: Every edit saves `triggers.json`, checks the set again, and records an undo step. Undo and redo restore the
+  whole set and what was selected.
+- TRG-54: Paste puts a block after the selected block of the same kind, else at the end of the trigger's conditions or
+  actions. A pasted or duplicated trigger, folder or variable gets a unique name among its siblings.
+- TRG-55: A unit can be picked by a click on the map. The block keeps it as `@<serial>`. A picked unit that is not on
+  the map any more is an error.
+
+### EUD blocks: values
+
+- TRG-56: A control agrees with its value. A unit type is a searchable list with pictures, a location is the map's
+  list, a switch is 1-256, a sound is the map's and the game's sounds, a trigger is the list of triggers in
+  Definitions, a .dat entry is that .dat's list.
+- TRG-57: A player value is one of the player choices, or a number from a variable, an expression or a value from the
+  game (Player 1 is 0).
+- TRG-58: A value pop-out shows the range of a number, what it means in units that people use, and the variables that
+  fit. Enter applies, Esc leaves the value as it was. Tab applies the value and opens the next value (Shift+Tab: the
+  one before).
+- TRG-59: A text with values (Show text) holds `{name}` or `{expression}` for a number, `{#n}` for a value from the game
+  that is kept with the block, and `{{` and `}}` for braces. A format code can follow a colon (`{gold:x}`). A text
+  has at most two values.
+- TRG-60: A number can be an expression: whole numbers, variables, `array[index]`, `perPlayer[player]`, the counter,
+  the current player, `+ - * / %` and brackets. A constant expression is calculated in the editor.
+- TRG-61: A value of the type "one unit" can be only the unit of For each unit, a unit variable or a unit picked on the
+  map. It cannot be typed.
+- TRG-62: Values and units follow `website/help/values-and-units.html`: the raw value of the game stays the value in the
+  box, and a converted value (seconds, tiles, hit points, degrees, supply) shows beside it.
+- TRG-63: Quick add (Q) and Find in triggers (Ctrl+Shift+F) use the quick picker. Quick add puts the block in after
+  the selected one as the Add menu does. Find lists every trigger and block (also inside other blocks) with its
+  trigger under it, and a pick selects it. Find does not change the tree.
+
+### Generated epScript
+
+- TRG-64: Build writes `generated/triggers.eps` from the set, and the helper functions the code uses to
+  `generated/sdlib.eps`. Only the helpers that the triggers use are imported.
+- TRG-65: The same triggers always give byte-identical code. The code, not the built map, is what you compare.
+- TRG-66: Each trigger is one function named after it (`t_Starting_resources`). A name that is taken gets `_2`, `_3`.
+  Triggers run in tree order from `onPluginStart` (On map start) or `afterTriggerExec` (On every trigger cycle).
+- TRG-67: A trigger in Definitions has a forward declaration and runs only from a Run a trigger block. One that no
+  block runs gets an Info.
+- TRG-68: Disabled triggers, folders, and blocks are not emitted. A trigger with no conditions is not called by an
+  `if` and gets a warning.
+- TRG-69: Conditions join with `&&`. A trigger whose only condition is Always has no `if`.
+- TRG-70: Each block's code has its title as a trailing comment. The code keeps a map from line to trigger and block
+  (`TriggerCodeLine`). Build keeps it, and when euddraft reports an error in a line of `triggers.eps`, the Triggers
+  workspace selects that block. The marks that make the map are taken out of the returned code.
+- TRG-71: Code around the current player saves and restores it: `const cp = getcurpl(); ... setcurpl(cp);`. Constants
+  are written by name (`AtLeast`, `SetTo`, `P1`).
+- TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
+  a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
+  code.
+- TRG-73: Variables of the kind Text become a `StringBuffer`. Their default text is set in `onPluginStart` as each
+  player, on that player's computer.
+- TRG-74: Chat commands go into the code as `// chatEvent` lines. Build writes the `[chatEvent]` section from them,
+  and writes the `[MSQC]` lines for the keys and buttons that the triggers read. Lines written by hand stay.
+- TRG-75: A music track or dot image block imports `sdmusic` or `sddots`, which Build makes from the Assets workspace.
+- TRG-76: A project's AI scripts (`aiscripts.json`) are known to the generator. Run AI script with a four-letter id
+  gives the id as a number, and it is an error when the project has no script with that id. (Uncommitted work: see
+  Open questions.)
+
+### Trigger checks
+
+- TRG-77: The checker runs `generate()` and reports the issues of that run (`check()`). The editor checks again after
+  each edit.
+- TRG-78: An issue has a level (Info, Warning, Error), a trigger or variable, a block, a value index, and a message. A
+  block with a problem shows a red (error) or amber (warning) mark. The mark's tooltip reads the message, and F1 opens
+  the matching part of `website/help/trigger-checks.html`.
+- TRG-79: An error stops Build. Build lists the errors in the log, and does not write `triggers.eps`. A warning does
+  not stop Build.
+- TRG-80: A value is checked for presence and kind: a location on the map, a unit type that exists, a number in the
+  field's range, a switch from 1 to 256, a player the block accepts, a sound the map holds (warning), a variable of the
+  right kind, a constant that is not changed, a list index in range.
+- TRG-81: "The unit" has a value only inside For each unit or For each new unit. "The current player" gives a warning
+  outside For each player. Leave the loop is an error outside a loop. Pause is an error outside a Sequence.
+- TRG-82: A trigger in Definitions that runs itself, directly or through other triggers, is an error. Run a trigger
+  must name a trigger that exists and is on.
+- TRG-83: Two variables with one name, or two triggers in Definitions with one name, are errors.
+- TRG-84: A chat text has at most 78 letters (a chat condition) or 74 (starts with and contains), and cannot have `:`,
+  `;`, `=`, `[` or `]`.
+- TRG-85: A text with values with more than two `{}` is an error.
+- TRG-86: Exactly in a time condition gives a warning (triggers can miss the exact value). Blocks that need their
+  trigger to run again (After a delay, Every so often, Sequence, Pan the camera, Shake the camera) give a warning in
+  On map start.
+- TRG-87: A block that acts for the current player (effect `cp`) outside For each player gives a warning.
+- TRG-88: A blocking block (Wait, Transmission) gives a warning that it holds up the other triggers of the player.
+- TRG-89: A block that reads or writes memory gives an Info. The check does not know if Remastered permits the
+  address.
+- TRG-90: For each unit whose actions cost more than 20 gives a "Slow" warning. Kill, remove or give units in a For each unit loop,
+  and a unit that changes owner in a loop over one player's units, give a warning.
+- TRG-91: A trigger costs `TriggerSet::cost` triggers each run (a loop multiplies what it holds). Above `kHeavy`
+  (500) the tree shows "(slow)" after the name and the pane shows the cost (with the Warning icon) and the cost fixes.
+- TRG-92: A cost fix keeps what the trigger does. "Filter in the loop" moves an If on the unit's type or owner into the
+  For each unit block. Apply changes the set and records an undo step. The Every-second fix is switched off for now.
+- TRG-93: The checker knows blocks from a newer StarDraft as "Unknown action" or "Unknown condition" (an error), and a
+  block that is not ready as "this block cannot be built yet" (an error).
+
+### Desync
+
+- TRG-94: Run local block generates `if (IsUserCP()) { ... }`. Inside it the checker allows only actions that change
+  what this player sees or hears, and flow blocks that hold them.
+- TRG-95: Inside Run local block, a block with the effect `local`, a block in the safe list (comment, do nothing,
+  break, stop, unit color, wireframe, image property, player name, button replace, unit buttons, set text, share) and
+  the leaderboard blocks (`act.lb.*`) are allowed.
+- TRG-96: Inside Run local block, a blocking block is an error, and so is a random number, in an action or in a value
+  block. Any other action that changes the game is an error.
+- TRG-97: Inside Run local block, a variable change is a warning, and Set memory, raw epScript and Run a trigger are
+  warnings ("it is not known what it changes").
+- TRG-98: A value that differs on each computer (effect `differs`: the local player, the mouse, the screen) gives a
+  warning outside Run local block and outside blocks that only show or play something.
+
+### Briefing
+
+- TRG-99: A briefing is a trigger in the TRIG layout with the one condition Mission Briefing (13) and the briefing's
+  own actions (wait, play WAV, text message, objectives, show, hide and speaking portrait, transmission, skip
+  tutorial). `readBriefings` and `writeBriefings` read and write MBRF and keep the strings and the WAV list.
+- TRG-100: A briefing action that is disabled has no duration. Wait holds the briefing for its time. A transmission
+  holds it for its length: the WAV's length set to, plus or minus the amount.
+- TRG-101: The triggers of one player run one after another. A wait in one holds the others. The timeline gives each
+  action its start time and length.
+- TRG-102: A trigger runs for a player when the list has that player, all players, or the player's force.
+- TRG-103: The Briefing page lists the map's briefings by their player list, in the order they first come. The page
+  holds a briefing's actions as one list, and a trigger holds 64 actions: the rest go to a copy right after it.
+- TRG-104: The preview shows the briefing window at the time on the timeline: portraits, objectives, the message, and
+  the sounds. A text message shows for its time (0: until the next text), a transmission's text stays until the next
+  text.
+- TRG-105: A briefing change is one undo step (`Editor::setBriefings`).
+
+### Imports from EUD Editor 2 and 3
+
+- TRG-106: File > Import a project turns EUD Editor 2's trigger editor into `triggers/TriggerEditor.eps`, EUD Editor
+  3's classic triggers and block scripts into `.eps` files, and expands EUD Editor 3's Lua macros. The result is
+  epScript files, not blocks.
+- TRG-107: The generators write the text that the old editor's own build writes, quirks included (CRLF line ends, the
+  same names). They need no build folder.
+- TRG-108: What a generator cannot make goes to `problems` (one line each, English) and into the import report. The
+  rest is still written. A name or value that is not known gets an epScript comment.
+- TRG-109: When EUD Editor 2's trigger code is only partly made, the importer uses the old build folder's
+  `TriggerEditor.eps` if there is one. Without it the import says what is missing.
+- TRG-110: A GUIPy block script gives no code (EUD Editor 3 has no Python maker for block scripts). It is reported.
+- TRG-111: The Lua of an imported project runs in a sandbox: only the base, string, table and math libraries
+  (no io, os, package or debug), no loading of binary chunks, a memory limit, an instruction limit and a time limit
+  for each script, and a limit on the pattern matcher. Past a limit the block stops with an error and stays as
+  written. A call into Lua is protected.
+
+### Dynamic triggers (step 1: the compiler)
+
+- TRG-112: Dynamic triggers are a program in the LangUMS language that StarDraft compiles into classic triggers.
+  LangUMS (MIT) is compiled into StarDraft (`third_party/langums`), not run as a separate program. Dynamic triggers
+  are for classic maps only: an EUD project's map is refused (`DynamicTriggerOptions::eudProject`, the CLI).
+- TRG-113: The generated triggers are one block at the end of TRIG, right after the map's classic triggers. The
+  classic triggers before it keep their bytes.
+- TRG-114: The block has no mark inside the triggers (no action slot, no string). A compile returns a fingerprint: the
+  block's place and count, the CRC-32 of its records, the strings, unit property slots and sound entries that it
+  added, and the switches and death counters that it uses. The next compile with that fingerprint removes the block
+  first and frees what only the block used. When the last triggers do not match the fingerprint, nothing is removed
+  and the compile fails: StarDraft never deletes triggers that it cannot prove it made.
+- TRG-115: The same source on the same map gives the same bytes. A compile with the last fingerprint gives the same
+  map as a compile on the map without the block.
+- TRG-116: An event handler whose actions all have values known when it compiles is direct: it becomes plain classic
+  triggers, one for each copy of a repeat template, with its conditions and actions as written, and no program
+  runner. It runs once, as a classic trigger does; `preserve();` in the handler gives it Preserve trigger.
+  `players(Player1, Force2);` in the handler (Player1 to Player8, AllPlayers, Force1 to Force4) gives its players, as a
+  classic trigger's; an action for the current player in it must then name exactly those players (one player or one
+  group), else the handler goes to the runner. Without `players`, its owner is the player of a condition that names
+  the current player, else the player of its current-player actions (all the same player; an action for all players
+  needs the runner), else Player 8 (with the warning of TRG-117). It has
+  at most 16 conditions. Actions that do not fit go on in the next trigger, linked by a switch that the map does not
+  use. A handler that is not direct goes to the runner, and a warning says why.
+- TRG-117: The rest of the program (main, variables, while, Wait, and the functions that they run) goes through
+  LangUMS's program runner. Player 8 owns its triggers, and it adds 5 hyper triggers (Always, Preserve trigger, 63 x
+  Wait 0). A program with only direct handlers (and a main that only calls `poll_events()`, TRG-147) has no runner;
+  functions alone do not need it. When Player 8 is not a computer
+  with a unit on the map, the compile warns that the runner does not run (the page's Fix: TRG-151).
+- TRG-118: The runner's switches move to switches that the map's classic triggers do not use (Switch conditions, Set
+  switch actions) and that have no name. Its registers are death counters of LangUMS's unused unit types for
+  players 1-8, without the pairs (player, unit type) that the map uses (Deaths, Command, Bring and Kill conditions;
+  Set deaths, Create, Kill, Remove and Give actions; placed units) and those that the program itself uses (its deaths
+  conditions, set, add and remove deaths, units it makes, kills, removes or gives). Not enough switches, more than
+  237 runner handlers (one switch each), or a runner handler with more than 15 conditions: an error, and nothing
+  changes.
+- TRG-119: A repeat template takes ranges: `for <I> in (2..25)` is 2, 3, ..., 25 (both ends; downward when the end is
+  smaller), mixed with single values and with parallel lists. An event condition's value can be a constant
+  expression (`20 + 5 * N`). A repeat template in a handler's body puts its statements in once for each item; one
+  in another one's statements is put in for each item of both.
+- TRG-120: A program never reads files: `#include` is refused, `#src` and `#dst` are ignored.
+- TRG-121: A compile that fails does not change the map. Its error has the message, and the line and column in the
+  source when LangUMS gives a place.
+- TRG-122: `stardraft-cli dynamic-compile` keeps the fingerprint (`stardraft\dynamic-triggers.txt`) and the source
+  (`stardraft\dynamic-triggers.l`) in the new map's archive, and replaces the last output when the map has them.
+
+### Dynamic triggers (step 2: the blocks and the page)
+
+- TRG-123: The blocks are the source of a map's dynamic triggers: `stardraft\dynamic-triggers.json` (version 3) in the
+  map's archive. A block is a trigger (its name, comment, players, Preserve trigger, its own For each, conditions and actions),
+  On map start, a function, a global variable, a constant, unit properties (TRG-141) or a LangUMS code block (its name
+  and its text as it is). An action can be a For each (its lists, its index and its actions), an If (with Else)
+  or a While (its condition and its actions), TRG-142. Values are saved by name; a missing value takes its default; a condition or action that this
+  StarDraft does not know is kept and written back; a newer version is not read and not saved over. Version 1 is read:
+  each trigger of its For each becomes a trigger with a repeat of the same lists around its actions (a condition
+  that uses a list's item has an issue then); version 2 is read as it is. An action is in at most 16 repeats, Ifs and
+  Whiles, and the repeats around an action make at most 4096 copies of it.
+- TRG-124: The LangUMS text is made from the blocks (`generateDynamicText`), the same text for the same blocks on the
+  same map: the constants first, then the global variables and unit properties, then the other blocks in their order.
+  A trigger's name is a `//` line before it, a block's comment the `//` lines after that. A location is
+  written by its name (Anywhere: `AnyLocation`); a unit type by LangUMS's name. A text is one line; a control code,
+  `"`, `<` and `/` are `<XX>` codes (also the line ends of a text of more than one line). With no On map start (and no
+  `main` in a code block) the text has `fn main()` with its `poll_events()` loop.
+- TRG-125: A For each is a repeat template in the handler's body (TRG-119): its lists in order, then its index
+  from 1 to the count of items. Each list has a loop variable and a kind: players (also the forces), locations, unit
+  types, numbers, texts, resources, score types, comparisons, orders, switches, alliance states, AI scripts, unit values
+  (of Modify units), sounds or unit properties (TRG-141). Its lists have the same count of items (a number item can be a
+  range `2..25`). A value of an action in it can be a loop variable of its lists or of a repeat around it (of the
+  value's kind; a loop variable of numbers is also a switch, one of texts also a sound) or an index, and a number
+  can be an expression of them (`20 + 5 * i`). A name is used once in a repeat and the repeats around it. A new list's
+  loop variable is a word for its kind (player, location, unitType, number, text, resource, scoreType, comparison,
+  unitOrder, switchId, alliance, script, unitValue, sound, properties; LangUMS's own words such as unit, order, score,
+  switch and value cannot be names), with 2, 3... when the names in reach have it; a new index is i, then j, k. The
+  list of a list's items shows unit types, locations and switches as "number • name" (`0 • Terran Marine`). The build
+  puts its actions into the trigger once for each item; more than a trigger holds go on in the next trigger (TRG-116).
+- TRG-126: The text keeps each block's place. LangUMS's error goes on the block that has its place, a "line n" warning
+  on its trigger; the generator's issues (a location that the map does not have, two locations with one name, a name
+  that no repeat around the value has, lists of two counts, a trigger with no condition, a player that cannot run a
+  trigger) on their block, condition, action or list.
+- TRG-127: A trigger runs once, as a classic trigger does; the Preserve trigger check box gives it Preserve trigger
+  (`preserve();`). Its
+  players (Player 1 to Player 8, all players, the forces; none: Automatic) are `players(...)` in its text (TRG-116). A
+  trigger that goes through the runner shows LangUMS's reason under its name.
+- TRG-128: `switch(n, Set | Cleared)` and `set_switch(n, Set | Clear | Toggle | Random)` (n from 1 to 256) use the map's
+  own switches, only in a direct trigger (the runner refuses them). The runner does not take a switch that a direct
+  trigger uses. A direct trigger also plays a sound (`play_sound`, its owner the player) and shows a leaderboard.
+- TRG-129: When StarDraft opens a classic map whose last triggers are those of its fingerprint, it takes them out of
+  the map in memory: the Classic triggers page never lists them. When they are not (another program changed them),
+  the text changed after the last build here and the map has blocks (also a text with no source CRC, as
+  `stardraft-cli` writes it), or the map has no blocks and no text, they stay as classic triggers and a save does not
+  build. The page says so; Build again (refused while the generated triggers are found in TRIG by their CRC, while the
+  changed triggers that the open found at the fingerprint's place are in TRIG unchanged, or when the fingerprint does
+  not read), Use the blocks or Use the text decide.
+- TRG-130: Each save (and File > Export) builds the blocks into the saved map, after the classic triggers, and keeps the
+  text (`stardraft\dynamic-triggers.l`) and the fingerprint with the text's CRC (`source <crc>`) as files of no undo
+  step. Blocks that do not build: the save builds the last text that built, else no dynamic triggers, and says why.
+  The map in memory does not change. A save does not build while the last generated triggers are in the map again (an
+  undo: found anywhere in TRIG by their CRC); it says so, and the page shows it. The fingerprint
+  keeps the CRC of the first generated trigger (`head <crc>`). A save into an EUD project's map (a project made from
+  the open map) puts the generated triggers into the map as classic triggers (one undo step, built once more, the
+  fingerprint updated), says so, and never builds again, also when the write fails; when they do not build, the save is
+  refused with the reason. A later save into that map that does not find them (an undo) says so and adds nothing.
+- TRG-131: File > Export keeps the three dynamic triggers files by default ("keep in export").
+- TRG-132: The page is Classic triggers | Dynamic triggers in the Classic triggers page's title, for a classic map
+  only. It has the layout of the Triggers workspace: the blocks as a list at the left in categories (TRG-149; drag to
+  move, F2 renames, Delete), the selected block in the middle (a trigger's conditions and actions as blocks; a For each holds its
+  actions under it, folds, and takes actions dragged into it or out of it), and `</>` shows the code pane at the right:
+  the LangUMS text with the selected block's lines marked, or Generated triggers (n), read-only. Each edit of the
+  blocks is one undo step. The page builds the blocks on a copy of the map after each change: what a save makes, and
+  the issues on their blocks. A For each reads "For each player in Player 1, Player 2, index i"; a click on a list's items
+  opens the picker of its kind (the values of the action fields; numbers and texts are typed), and a list of locations
+  has Select on the map (TRG-134) in its menu, which adds the location to the list. A new list has the first values of
+  its kind, as many as the first list has.
+- TRG-133: Import a .l file adds the file's parts as blocks after the selected block (TRG-148).
+
+### Dynamic triggers (step 3: LangUMS's language as blocks)
+
+- TRG-141: The definitions are blocks: a function (`fn name<T...>(params) { actions }`; a parameter of a kind (player,
+  location, unit type, number, text) is a template parameter, known when the map is built; a Variable parameter is a
+  value of the game), a global variable (`global name = value;` with a number, `true`, `false` or a constant; or an
+  array `global name[size];`, size 1 to 1024), a constant (`#define NAME value`) and unit properties (`unit Name {
+  HitPoints = 50, Invincible = true }`: hit points, shields and energy in percent, resources, hangar, and the flags
+  cloaked, burrowed, in transit, hallucinated, invincible; at least one). A definition's name is an identifier that no
+  other definition has and that is not a word of LangUMS; a rename changes each use in the program (values,
+  expressions, Run a function, Set a variable, Create units with properties). On map start is `fn main()`: one for each
+  program.
+- TRG-142: The program's actions: If (a condition; its actions; Else's actions when it has Else), While (a condition;
+  its actions), New variable (`var name = value;`, a name that the place does not have), Set a variable (a variable of
+  the place or an array's value `name[index]`; to `=`, plus, minus, times, divided by: `x = x op (value);`, plus 1
+  `x++;`, minus 1 `x--;`), Run a function (the function, then a value for each parameter, of the parameter's kind; a
+  change of the function's parameters changes each Run a function of it), Return (`return;` or `return value;`), Wait
+  (`sleep`), Run the waiting triggers (`poll_events()`) and Clear the waiting triggers (`clear_buffered_events()`).
+  If, While and For each hold actions; an action is dragged into them and out of them; they fold.
+- TRG-143: A value can use the names of its place: the constants, the global variables, the function's parameters,
+  the local variables before it in its list and the lists around it, and the items and indexes of the repeats around
+  it. A number of a condition, of Wait, of a talking portrait, of a leaderboard's goal, of Modify units' percent and of a template
+  parameter takes only the names that are known when the map is built (constants,
+  repeat items and indexes, template parameters); a number of the other actions also takes variables, `random()`
+  and the program's functions. If's and While's conditions, a variable's value and Return's value also take `<`, `<=`,
+  `==`, `!=`, `>=`, `>`, `&&`, `||`, `!` and `is_present(players)`. A repeat's list of numbers takes numbers and
+  ranges only. A value that does not fit is refused with the reason; in the file, it is an issue on its block. A
+  function that runs itself (also through another function) is an error on it, and nothing builds.
+- TRG-144: A trigger can have a For each of its own (next to Preserve trigger): a repeat template around the
+  handler, one trigger for each item, with its lists and index as in TRG-125. Its conditions, actions and players can
+  use its items (`players(P)`).
+- TRG-145: Each built-in function and event condition of LangUMS is a block: also the units' Modify, Move a location,
+  doodad state, invincibility, AI scripts (with and without a location), the minimap ping, the talking portrait,
+  alliances, shared vision, mission objectives, the countdown timer (set, add, subtract, pause, continue), unit speech,
+  pausing the game, the next scenario, the leaderboards with a goal and their computer players, Create units with unit
+  properties, the conditions of the least and the most (commands, kills, resources, score) and a global variable's
+  value. `random()` and `is_present()` are values (TRG-143). `debugger()` has no block: StarDraft has no debugger.
+- TRG-146: A handler that runs a function is direct when the function's actions all have known values: LangUMS puts
+  them in the handler's place, also a function's template parameters. A Variable parameter, a variable, Wait, If,
+  While or Return in the function (or a function that it runs) makes the handler go to the runner, with the reason. A
+  reason that names a variable says so ("it uses the variable "waves""); a current-player mismatch is the reason only
+  when no later action needs the runner.
+- TRG-147: On map start's actions run once when the map starts, then the program checks the triggers again and again
+  (`while (true) { poll_events(); }` at the end), unless its actions run the waiting triggers themselves. When its
+  actions before that loop all have known values, they are a direct trigger (Always, runs once, the first generated
+  trigger; its owner as TRG-116), and the program needs no runner for them; else On map start goes through the runner
+  with a warning on it. Pausing and continuing the countdown timer, unit speech and the game, and the next scenario
+  are direct actions too.
+- TRG-148: Import (also Use the text, TRG-129) reads the file's parts as blocks: `#define` lines (constants), globals,
+  unit properties, functions (the template parameters' kinds from their uses in built-in functions), `main` (On map
+  start; its `while (true) { poll_events(); }` at the end is not an action, and a `main` with only that loop is no
+  block), handlers, and a repeat template around handlers (a trigger with its own repeat for each handler). The `//`
+  lines right above a part are a trigger's name and comment, or a definition's comment. Locations are found by their
+  names in the map; a list's kind comes from its items. Each part that the blocks cannot have (a call that is not a
+  block, a location that the map does not have, `else if`, a local array, a text joined with `+`, `#undef`) is a
+  LangUMS code block with its text and its comment lines. `#src` and `#dst` are left out. The text of imported blocks
+  read again gives the same text. With an On map start in the program, the file's On map start actions go after its
+  actions.
+- TRG-149: The list at the left has three categories: Definitions (the functions, global variables, constants and unit
+  properties), On map start, and Triggers (the triggers and the code blocks). A block moves only in its category (the
+  program keeps the order of the categories' blocks). A category with no block selected shows its New buttons; On map
+  start before it has a block shows Add an action (the first action makes it). Add a definition... in the commands
+  adds a function, a global variable, a constant, unit properties or (when there is none) On map start.
+- TRG-150: LangUMS's preprocessor replaces a `#define` name as a whole word, not in a string (a constant `P` does not
+  change `Player1`); `pause_countdown`, `unpause_countdown`, `mute_unit_speech` and `unmute_unit_speech` are known
+  (upstream compared them with `()` in the name). `third_party/langums/README.md` lists the changes.
+- TRG-151: The page's status line always shows how many triggers a save puts into the map ("On save: N triggers"):
+  also with no blocks (0), and when the blocks do not build or their file does not read: then a save compiles the last
+  text that built against the map (Editor::dynamicSave), and the line shows that count ("the last ones that built")
+  or 0, then why the blocks do not build. The warning that Player 8 runs triggers but is not in the game (TRG-117)
+  has a Fix button: Player 8 becomes a Computer player and, when it owns no unit, gets a start location near the top
+  left corner (Editor::makeTriggerRunner), one undo step. Snapshot case `map-dyntrig-fixrunner`.
+- TRG-152: Timers: Start a timer (a name and seconds, known when the map is built), Stop a timer, and the conditions
+  Timer ends and Timer runs. Each timer name is a death counter of Player 8: LangUMS's unused unit types that the map's
+  triggers and units do not use (dynamicTimerCounters), nor the program's own blocks, unit type lists and LangUMS code,
+  in the order of first use; none left: an error on the block.
+  Start sets it to seconds x 12 + 1, Stop to 0; Timer ends is Exactly 1 and Timer runs At least 2, and these deaths do
+  not choose the trigger's players. After the blocks, the text has the timers' triggers (the line `//! Timers: `, which
+  no name or comment makes), for each timer
+  2 triggers of Player 8 with Preserve trigger: Exactly 1 sets it to 0, At least 2 subtracts 1. A build with timers and
+  no runner adds LangUMS's 5 hyper triggers (Always, Preserve trigger, 63 x Wait 0) for Player 8, so a trigger cycle
+  is 2 frames (84 ms at Fastest). Wait stays the classic Wait. Unit test `timers`; snapshot case `map-dyntrig-timer`.
+
+### Select on the map
+
+- TRG-134: A location value, a one-unit value and a block's point can be selected on the map. The value's pop-out has
+  "Select on the map...": the first item of a location's list (Classic triggers, the Triggers workspace, a per-player
+  location's values, Dynamic triggers, a Cosmonarchy BW area or position) and of a one-unit value's list, and a button
+  in the number pop-out of a point's x or y. The page's own list stays. A Repeat's list items are not selected on the
+  map.
+- TRG-135: The pick shows the Map workspace with the mode that the value needs (Units for a unit, Locations for a
+  location or a point), the Units layer and the locations, and the camera at the value's object (a location, a unit, a
+  point other than 0, 0). The object under the mouse that a click selects has an outline, and the current value a dim
+  one. A click sets the value; Esc, Cancel, a right click, another workspace or another tab leave it as it was. The
+  click goes to the pick before the stack list, the pipette and the hidden-layer check. After the pick the workspace,
+  the mode, the palette's pick, the tool, View > Show locations and the Units layer are as they were.
+- TRG-136: A value selected on the map is one edit: one undo step in the Triggers workspace and on Dynamic triggers; on
+  the Classic triggers page a change that goes into the map at once (one undo step). The page shows the same trigger
+  and entry again; when the entry or its type changed, the value does not change and the status bar says so.
+- TRG-137: A point is two values of one block: the value data's fifth field `point.x` and `point.y`
+  (`TriggerDef::pointX`, `pointY`; Order one unit to a point, Move a location to a point, Right-click as a player, Ping
+  the minimap as a player, The tile at a point). A pick sets both, in pixels (Alt+click: the middle of the location
+  there). "x, y" typed or pasted into x or y sets both (one undo step). Shift a location and Grow a location have no
+  point (their x and y are distances).
+- TRG-138: A Cosmonarchy BW area or position takes only a location with a name that the mod reads; it gives the name
+  (quoted when it has a space). A position takes a point too: "(x y)" (Alt+click: the location there).
+- TRG-139: Find in triggers can show only the triggers that use one location or one placed unit (from the map's menus,
+  OBJ-100). A use is a location value with the location's number (not a field that holds a block's variable), a For each
+  location block's values, a Cosmonarchy BW area or position with its name, a per-player location's values, a one-unit
+  value `@<serial>` or a unit variable's default value with its serial. With no use, the status bar says so and the
+  list does not open.
+### In a collaborative session
+
+- TRG-140: While the open map is shared (SVC-50), its triggers are read-only for the host and the guests: Classic
+  triggers, Dynamic triggers and the Triggers workspace show "Triggers are read-only while this map is shared" in one
+  line (a lock before it). Dynamic triggers has no commands then, and its code field is read-only. An edit that gets
+  through does not go into the map or into triggers.json: the page shows the triggers as they were, and the status bar
+  gives the same line. The Triggers workspace's Undo and Redo do nothing then (TRD-13).
+
+## 3. Invariants
+
+- TRG-I1: The same triggers always generate byte-identical epScript.
+- TRG-I2: No desync. Inside Run local block, only what a player sees or hears may change (TRG-94 to TRG-98). The
+  checker refuses the rest with an error that stops Build.
+- TRG-I3: A block that StarDraft does not know is never lost. It is kept and written back (TRG-50). A file that
+  cannot be understood or is from a newer format is never saved over (TRG-51).
+- TRG-I4: What files may contain is locked. The schema lock (`research/data/trigger_schema.lock.txt`) lists block ids,
+  value names and types, list keys, list value codes, properties, variable kinds and categories. A line is never
+  removed. To rename, the old name stays readable (a migration in `migrate()`). `trigger_test` fails if a fact goes
+  or changes, and until a new one is added with `--update-lock`.
+- TRG-I5: `version` of `triggers.json` goes up only when an older StarDraft could misread the file.
+- TRG-I6: A classic TRIG, MBRF and settings section that is read and written without a change gives the same bytes.
+- TRG-I7: An error in the triggers stops Build before euddraft runs, and `triggers.eps` is not written (TRG-79).
+- TRG-I8: Every value has one type, and its control accepts only values of that type (PRINCIPLES.md: a control
+  agrees with its value).
+- TRG-I9: Block and code ids that people may have saved are stable. Ids of games things in a file are ids and numbers,
+  not names (TRG-42).
+
+## 4. Deliberate tradeoffs
+
+- **triggers.json is the source, not epScript.** EUD Editor's research stored epScript with comment marks. It
+  round-tripped 99% of a simple project and 6-50% of real ones, because what was not modeled became opaque. A typed
+  model keeps types, ids and picked units. Experienced mappers get their own `.eps` files and the Raw epScript block
+  instead (TRG-43, `docs/dev/TRIGGERS.md`).
+- **A curated library, not eudplib in bulk.** eudplib calls are added one at a time with types that a person chose
+  (`docs/dev/TRIGGERS.md`, "The block library"). The library has fewer calls than eudplib on purpose, and each has
+  help text.
+- **The checker is a check of the triggers, not a run of the map.** Each check says in its help what it does not find
+  (`website/help/trigger-checks.html`). Game memory that raw epScript or Set memory changes inside Run local block is not
+  checked.
+- **A variable in Run local block is a warning, not an error.** A local variable is safe until a synced trigger reads
+  it, and the checker does not follow that read (TRG-97).
+- **Timing blocks are hidden for now.** After a delay, Every so often, Sequence and Pause are tier `hidden` "until
+  timing is precise" (T.6 in the code). The code and the checks for them stay in place.
+- **Classic batches are not offered for new blocks.** The editor reads and edits the batches that a map has, and hides
+  the way to add new ones (since 2026-10-18).
+- **The classic page uses the map's file layout as the model.** Batches, headings and comments live in the TRIG
+  itself (marker Comments, a Comment action), so that other editors and the game see a valid map. The cost: a batch
+  trigger needs a free switch to split, and Apply refuses when none is free (TRG-25).
+- **Headings are not available in a Cosmonarchy BW map.** Its Comment actions are mod commands (TRG-17).
+- **Imports write epScript, not blocks.** An import does not guess a block for an old editor's action. It writes the
+  code that the old editor would build, and reports what it could not make.
+- **Cost numbers are rough.** A unit loop counts 1,700 units, a type filter a sixteenth of them, a loop over one
+  player's units an eighth. The numbers feed a warning, not a proof.
+
+## 5. Non-goals
+
+- Running or simulating triggers in the editor. The checks look at the triggers only.
+- Editing a classic map's triggers as EUD blocks, or the other way. The two systems stay apart.
+- A bulk import of eudplib's calls into the library.
+- Converting an imported `.eps` file back into blocks.
+- Timing precision across computers (`ElapsedTime(Exactly, n)` can miss: only a warning).
+- Python (GUIPy) code from EUD Editor 3 block scripts (TRG-110).
+
+## 6. Code map
+
+Classic triggers and settings:
+- `include/stardraft/classic_triggers.h`, `src/classic_triggers.cpp`: TRIG model, definitions, sentences, batches,
+  splits, EUD marks.
+- `include/stardraft/classic_settings.h`, `src/classic_settings.cpp`: UNIx/UNIS, PUNI, UPGx/UPGS, PUPx/UPGR, TECx/TECS,
+  PTEx/PTEC.
+- `apps/editor/core/views_classic_triggers.inc`: the page's model (sentences, list, filter, headings, comments,
+  apply).
+- `apps/editor/core/views_classic_page.inc`, `views_classic_value.inc`, `views_classic_batch.inc`: the page, number
+  pop-out, batch dialog, headings and comment editing.
+- `apps/editor/core/views_classic_settings.inc`, `classic_table.inc`: the Map data page and its table view.
+- `apps/editor/core/views_crigs.inc`: Cosmonarchy command rows (see `mods.md`).
+
+EUD blocks:
+- `include/stardraft/triggers.h`, `src/triggers.cpp`: types, properties, block library access, model, file, expressions,
+  checker, generator, cost and cost fixes, helper library, templates.
+- `src/data/trigger_blocks.inc`: the block library (generated by `research/gen_trigger_blocks.py`: do not edit).
+- `apps/editor/core/triggers_model.inc`: load, save, undo, tree commands, clipboard, values selected on the map
+  (`trigStartUnitPick`, `trigStartLocationPick`, `trigStartPointPick`).
+- `apps/editor/core/map_pick.inc`, `apps/editor/sdl_map_pick.inc`: Select on the map (the pick, its card, what comes
+  back after it); `triggerUsesOf`, `parseMapPoint` (`src/triggers.cpp`), `classicUsesOfLocation`
+  (`src/classic_triggers.cpp`) and `cmbw::crigLineUsesLocation` (`src/mods/cmbw.cpp`): the uses of a map object.
+- `apps/editor/core/triggers_values.inc`, `views_value_pop.inc`: value pickers and the value pop-out.
+- `apps/editor/core/views_triggers_pane.inc`, `views_triggers_tree.inc`, `views_triggers_pick.inc`,
+  `views_triggers_help.inc`, `views_trigger_quick.inc`: pane, tree, block picker, help pages, quick add and Find.
+- `src/project_build.cpp`: `writeTriggerCode` (generate, errors stop Build, `triggers.eps`, MSQC and chatEvent lines).
+
+Briefing:
+- `include/stardraft/briefing.h`, `src/briefing.cpp`: MBRF model, timeline, state at a time.
+- `apps/editor/core/views_briefing.inc`, `views_briefing_page.inc`: the edit model and the page.
+
+Imports:
+- `include/stardraft/import_codegen.h`, `src/import_ee2_triggers.cpp`, `src/import_ee3_classic.cpp`,
+  `src/import_ee3_blocks.cpp`, `src/import_ee3_macros.cpp`, `src/import_ee3_media.cpp`,
+  `include/stardraft/import_ee3_extras.h`, `src/project_import.cpp`.
+
+Dynamic triggers:
+- `include/stardraft/dynamic_triggers.h`, `src/dynamic_triggers.cpp`: the compile against the map (strings,
+  locations, unit property slots, sounds), direct handlers, the switch and death counter pools, the fingerprint,
+  the trigger text.
+- `third_party/langums/`: LangUMS's parser and compiler, StarDraft's stand-in for libchk (`chk/`), its README with
+  every change.
+- `apps/cli/dynamic.inc`: `stardraft-cli dynamic-compile` and `dynamic-text`.
+- `include/stardraft/dynamic_blocks.h`, `src/dynamic_blocks.cpp`: the blocks, their file, their LangUMS text with each
+  block's place, the build with the issues on their blocks.
+- `src/editor.cpp` (`dynamicOpen`, `dynamicSave`, `dynamicBuildAgain`): the open and the save of a map's dynamic
+  triggers.
+- `apps/editor/sdl_dynamic_triggers.inc`: the Dynamic triggers page; `apps/editor/sdl_map_pages.inc` and
+  `core/views_map_pages.inc`: Classic triggers | Dynamic triggers in the page's title.
+
+Help pages: `website/help/trigger-checks.html`, `website/help/values-and-units.html`.
+
+Other files of this area:
+
+- `apps/editor/sdl_triggers.inc`: the Triggers workspace on this system.
+- `apps/editor/sdl_classic_triggers.inc`: the Classic triggers page on this system.
+- `apps/editor/sdl_briefing.inc`: the Briefing workspace on this system.
+- `apps/editor/sdl_popshot.inc`: a value's pop-out in a snapshot run.
+- `src/data/ee2_triggers.inc`: EUD Editor 2's trigger data for the import (made by tools/gen_ee2_triggers.py; do not edit).
+- `src/data/ee3_classic_functions.inc`: EUD Editor 3's classic functions for the import (made by tools/gen_ee3_classic.py).
+- `src/data/ee3_lua.inc`: EUD Editor 3's Lua for the import (made by tools/gen_ee3_lua.py).
+- `src/data/eud_editor3.inc`: EUD Editor 3's data for the import (made by tools/gen_eud_editor3.py).
+- `src/data/eud_names.inc`: eudplib's names of the game's data entries.
+
+## 7. Tests
+
+- `tools/tests/trigger_test.cpp`: the library (types, categories, sentences), the schema lock, expressions, generated
+  code for each tier, checker samples (one for each check, T.5), picked units (T.10), cost and fixes (T.8), the line
+  map (T.1), the debug build (T.5), container effects (T.11), templates (T.9), renames, the file round trip, older
+  versions, unknown content, MSQC lines, the blocks' points, the uses of a location or a unit and the point's text
+  (TRG-137, TRG-139). With an install and a map it builds with euddraft.
+- `tools/tests/classic_trigger_test.cpp`: every map of a corpus reads and writes back the same bytes, every entry has a
+  sentence, list operations, batches (R23), the uses of a location (TRG-139), and the project migration (L.4).
+- `tools/tests/dynamic_triggers_test.cpp`: LangUMS's test programs (`tools/tests/data/langums`) with LangUMS's IR,
+  the same bytes twice, a compile again, the classic triggers kept, the map's switches and death counters avoided,
+  direct handlers, ranges, the examples of `docs/dev/dynamic-triggers-examples.md`, errors (TRG-112 to TRG-122).
+- `tools/tests/dynamic_blocks_test.cpp`: blocks to JSON and back (also version 1), the LangUMS text, the build (repeat
+  items, index, expressions, repeats in repeats, more than 64 actions, the trigger's players, switches, sounds, texts),
+  the issues on their blocks (TRG-116, TRG-119, TRG-123 to TRG-128); the language as blocks: each kind of block to
+  JSON, text and build, direct functions and On map start, a trigger's own repeat, values and their issues, names at a
+  place, renames, each built-in block, LangUMS's Defend the Probe imported with no code block, built, and read again to
+  the same text, and the whole-word `#define` (TRG-141 to TRG-150).
+- `tools/tests/editor_test.cpp` (`dynamic`): a save builds, the map opened again has its blocks and no generated
+  triggers in memory, a save again gives the same bytes, the last text that built, changed triggers and texts stay,
+  undo, export (TRG-129 to TRG-131).
+- `tools/tests/briefing_test.cpp`: round trip and timeline of a campaign briefing.
+- `tools/tests/import_ee2_test.cpp`, `import_ee3_classic_test.cpp`, `import_ee3_blocks_test.cpp`,
+  `import_ee3_macros_test.cpp`, `import_ee3_media_test.cpp`, `import_test.cpp`: the importers.
+- Snapshot cases in `tools/sdl_snapshots.py`: `map-classictrig`, `map-classictrig-value`, `map-classictrig-find`,
+  `map-classictrig-comment`, `map-classictrig-quickadd`, `map-classictrig-edits`, `map-classictrig-shot`,
+  `project-trig-gametext`, `project-trig-icons`, `project-trigpop-text`, `project-trigpop-colors`,
+  `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`,
+  `project-varpop-player`, `project-rclick-code`, `data-triggers-edits`, `data-triggers-quickadd`,
+  `data-triggers-check-help`, `data-triggers-not`, `data-triggers-undo-history`, `data-value-insert`,
+  `data-tree-typeahead`, `map-briefing-add`, `map-briefing-text-shot`, `project-briefing`, `map-briefing-quit`,
+  `cmbw-crig-words`, `cmbw-crig-quickadd`, `map-dyntrig` (a trigger's repeat built on Save as, the map opened again, the
+  code pane), `map-dyntrig-repeat` (an action dragged into a repeat), `map-dyntrig-import` (TRG-132, TRG-133),
+  `map-dyntrig-tour-trigger`, `map-dyntrig-tour-function`, `map-dyntrig-tour-main`, `map-dyntrig-tour-units` (the
+  example `tools/tests/data/langums/examples/e_blocks_tour.l` imported, a block of each kind with the code pane),
+  `map-dyntrig-adddef` (New function, Run a function) (TRG-141 to TRG-149); Select on the map (TRG-134 to TRG-139): `map-classictrig-pickloc`,
+  `map-classictrig-pickloc-esc`, `map-locmenu-find`, `data-trig-pickloc`, `data-trig-pickpoint`,
+  `data-trig-pickunit-hidden`, `map-dyntrig-pickloc`, `cmbw-crig-pickarea`. `cmbw_test` checks
+  `crigLineUsesLocation`. Shared maps (TRG-140): `map-classictrig-shared`, `map-dyntrig-shared`, `project-trig-shared`
+  (`--collablock` locks the triggers as a session does).
+
+## 8. Open questions
+
+- Dynamic triggers (TRG-112 to TRG-122), step 1: the runner's owner is always Player 8 (LangUMS's
+  `--triggers-owner` never worked); the 5 hyper triggers stay; the fingerprint lives in the map's archive only for
+  the CLI and the editor; a sound's file must be in the archive (the compile adds only its WAV entry); the campaign
+  town AI scripts have no four letters yet; whether direct handlers should be preserved by default (now: run once,
+  Preserve trigger or `preserve();` to repeat; LangUMS's own handlers run again while their conditions are true).
+- Dynamic triggers, step 2: a direct trigger with Automatic players whose conditions name no current player (Always)
+  is Player 8's; the page warns when Player 8 is not a computer with a unit. A trigger's players do not go to the
+  runner (its triggers are Player 8's). An action for the current player in a repeat of players names a different
+  player in each copy, so its trigger goes to the runner. The page's commands are not in the menu bar yet (UX-12). The runner's owner
+  cannot be set. Step 3: a text joined with `+` in a repeat, local arrays, `else if` and `#undef` have no blocks (a
+  code block keeps them); an If's or While's condition is a text with names, not condition blocks. A project's map keeps its dynamic triggers files, and a save into it does not build.
+- In-progress work by another session (uncommitted at the time of writing): `TriggerMapInfo::aiScripts`, the AIScript
+  picker that lists the project's AI scripts first, the check "The project has no AI script with the ID", and the
+  `aiscripts.json` read in `writeTriggerCode` (TRG-76). The format of this part may change.
+- The chat condition allows 78 letters and the starts-with and contains conditions 74 (TRG-84, checked in
+  `src/triggers.cpp`). The code does not say why the limits differ.
+- `TriggerSet::kHeavy` (500) and the cost numbers: are they measured, or a rough guess? The code does not say.
+- The schema lock (`research/data/`) is ignored by git, and `trigger_test` skips the lock check when the file is
+  missing, so CI does not enforce TRG-I4. Is that on purpose?
+- Select on the map (TRG-134 to TRG-139): a point is the exact pixel of the click (no snap to the grid; a click on a
+  unit does not give the unit's middle). An area pick cannot draw a new location yet. The point field is in
+  `src/data/trigger_blocks.inc` only: the generator's data (`research/data/trigger_blocks.json`, not in git) needs it
+  too before the next generate.
+- Which classic action types (Cosmonarchy excluded) have no batch variable field? `classicVarAllowed` decides, and this
+  spec does not list them.

@@ -2,6 +2,65 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
+## Next
+
+### New
+
+- Dynamic triggers (classic maps): a second page beside Classic triggers, with the layout of the Triggers workspace:
+  the triggers at the left, the selected trigger's conditions and actions in the middle, and the LangUMS text or the
+  generated triggers at the right. Each trigger has its players and Preserve trigger. For each puts actions into a
+  trigger for each player, location, unit type, number, text, resource, score type, comparison, order, switch, alliance
+  state, AI script, unit value, sound or unit properties, with the loop variable and its index (from 1) in the values
+  and in expressions such as 20 + 5 * N; a repeat can hold repeats. A save puts the triggers after the map's classic triggers. Import a .l
+  file for LangUMS code.
+- Dynamic triggers: all of LangUMS as blocks. Definitions in the list (functions with parameters, global variables
+  and arrays, constants, unit properties), On map start, and actions for If and Else, While, New variable, Set a
+  variable, Run a function and Return. Values can calculate with variables, random() and comparisons. A trigger can
+  have its own For each over players or other items, with the loop variable in its conditions. All LangUMS actions and conditions are blocks,
+  also the countdown timer, alliances, shared vision, AI scripts, leaderboards with a goal and units with properties.
+  Import a .l file makes blocks from the file (Defend the Probe imports with no code block). Triggers and functions
+  with known values, and On map start with known values, stay plain classic triggers.
+- Select on the map: a trigger's location, unit or point comes from a click on the map ("Select on the map..." in the
+  value's list or pop-out). This works on Classic triggers, Dynamic triggers, in the Triggers workspace and for
+  Cosmonarchy BW areas and positions. A point sets x and y together.
+- The map's right-click menu: Copy position ("x, y" in pixels). A location's menu: Copy edges and Find in triggers
+  (the triggers that use it); a unit's menu in a project: Find in triggers.
+- Symmetry rotation: Tile 1:1 (the default), Isometric 2:1 or Map X:Y, in the symmetry's ... menu.
+- Symmetry: Stable turns the brush after it goes to its grid. Precise turns the exact cursor, then each copy goes to
+  its grid.
+- Symmetry: Brush rotation for Brush, Erase, Spray and Jumble in the Tile, Custom and Rectangle modes.
+- Erase and Jumble in the Tile, Custom and Rectangle modes.
+- Symmetry: each copy of a shape is drawn again from its turned points, and Fill fills again at each copy.
+- Symmetry: pasted doodads, sprites and tiles get their copies too.
+- Symmetry: the ... button after the symmetry row is always there, so the rotation can be set first.
+- One set of outline colors: the brush white and its copies gray, Erase red and its copies a darker red, a selection
+  yellow (also units, doodads and sprites), the part a drag adds green and the part it takes out red.
+
+### Fixed
+
+- Symmetry: the straight edges of Isometric rectangles and lines stay straight in every copy (no teeth or notches).
+- Symmetry: the copies of the Isometric brush have the brush's shape and are mirror images.
+- Symmetry: an extra anchor repeats the main anchor's copies exactly.
+- Symmetry: the preview of a shape with copy terrains is fast again.
+- Symmetry: the copies of the tile brushes, the stamps, the shapes and a terrain paste show their outline.
+- Rectangle: a tile at the brush's edge gets a variant at random again (the same one came each time).
+- Select a unit on the map for a trigger: it works when Units is hidden, on a stack of units and with a unit on the
+  cursor. The keys do not change the map during it, and the mode, the tool and the unit on the cursor come back after
+  it.
+- Collaborative editing: Invite and Join session are in the File menu and the top bar for all users.
+- Collaborative editing on Linux.
+- Collaborative editing: large maps can be shared.
+
+### Collaborative editing
+
+- A program of another version is told which program to update.
+- A refused join says why: the map is too large, or the session is full.
+- A quiet session no longer drops.
+- While a map is shared, its triggers are read-only, and each triggers page says so.
+- Program options > Keyboard shortcuts: change the keys of the menu commands, with a search by name, menu or key.
+  Program options > Mouse and keyboard is now Mouse.
+- Right Alt (AltGr) with a key types its character and runs no shortcut. In a text field, Ctrl+Alt keys type too.
+
 ## 0.9.4
 
 [Video: the new features of 0.9.4](images/0.9.4/whats-new.mp4)

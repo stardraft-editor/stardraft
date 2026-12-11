@@ -84,6 +84,12 @@ void shellLogLine(const std::wstring& line) {
     sdlRememberLogLine(line);
     if (logAdd(logState(), line, false)) gLogPane.changed();
 }
+// A line only in the open Log (logAdd's `quiet`): the status bar keeps its message.
+void sdlLogQuiet(const std::wstring& line) {
+    std::fprintf(stderr, "%s\n", narrow(line).c_str());
+    sdlRememberLogLine(line);
+    if (logAdd(logState(), line, false, true)) gLogPane.changed();
+}
 void shellLogError(const std::wstring& line) {
     std::fprintf(stderr, "%s\n", narrow(line).c_str());
     sdlRememberLogLine(line);

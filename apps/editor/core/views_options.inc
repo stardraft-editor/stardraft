@@ -119,7 +119,8 @@ struct Tab {
 inline const Tab kTabs[] = {
     {L"General", kStart | kLanguage | kReset},
     {L"Appearance", kAppearance | kGraphics},
-    {L"Mouse and keyboard", kMouse | kKeyboard},
+    {L"Mouse", kMouse},
+    {L"Keyboard shortcuts", kKeyboard},  // (one view that fills the tab: core/views_shortcuts.inc)
     {L"Map", kMapView | kUnitNames | kUnitLimit},
     {L"Overlays", kOverlayColors},
     {L"Plugins", kPlugins},
@@ -188,7 +189,10 @@ public:
         auto in = [&](draw::Rect b) { return e.pt.x >= b.left && e.pt.x < b.right && e.pt.y >= b.top && e.pt.y < b.bottom; };
         const int part = e.kind == draw::MouseKind::Leave ? 0 : in(stepBoxMinus(r)) ? 1 : in(stepBoxPlus(r)) ? 2 : in(r) ? 3 : 0;
         if (part != hot_) hot_ = part, invalidate();
-        if (e.kind == draw::MouseKind::Wheel && e.wheel != 0) return step(e.wheel > 0 ? 1 : -1), true;
+        if (e.kind == draw::MouseKind::Wheel && e.wheel != 0) {  // (when the wheel's gesture allows it: draw::wheelMayStep)
+            if (!draw::wheelStep(e)) return false;
+            return step(e.wheel > 0 ? 1 : -1), true;
+        }
         if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0 && (part == 1 || part == 2)) {
             down_ = part, invalidate();
             step(part == 1 ? -1 : 1);
@@ -224,7 +228,6 @@ private:
 
 class OptionsView final : public draw::View {
 public:
-    bool scrollsContent() const override { return true; }  // (its rows scroll: a dropdown in them waits for a rest)
     explicit OptionsView(OptionsHost& host) : host_(host) {
         lightSeg_[0].setText(L"Dark"), lightSeg_[0].setTip(L"Dark theme (default)");
         lightSeg_[1].setText(L"Light"), lightSeg_[1].setTip(L"Light theme");
@@ -419,6 +422,7 @@ public:
         strip_.movable = false, strip_.fitText = true;
         strip_.onSelect = [this](int i) { setTab(i); };
         add(strip_, {0, 0, 0, 0}), strip_.setVisible(false);
+        add(shortcuts_, {0, 0, 0, 0}), shortcuts_.setVisible(false);
     }
 
     // The window's size (the host asks): the content's height and what the footer takes.
@@ -431,8 +435,11 @@ public:
         if (t >= 0) strip_.select(t);
         if (t == tab_) return;
         tab_ = t, scroll_ = 0, tabHeight_ = 0;
+        if (t < 0 || (optionsview::kTabs[t].sections & optionsview::kKeyboard)) shortcuts_.refresh();  // (the menus' commands now)
         invalidate();
     }
+    // The Keyboard shortcuts tab's view (the tests type into its search and click its parts).
+    ShortcutsView& shortcuts() { return shortcuts_; }
     int tab() const { return tab_; }
     // Windows and Linux: the tabs in a strip at the top, above the tab's sections, with Close in the footer (a tab is
     // shown: setTab). Ctrl+Tab and Ctrl+Shift+Tab go to the next tab and the one before.
@@ -460,7 +467,7 @@ public:
     int scroll() const { return scroll_; }
     // The window was closed: the next one starts at the top (no paint: the window is going), and a tab gives its height
     // again (onTabHeight: the new window takes it).
-    void resetScroll() { scroll_ = 0, tabHeight_ = 0; }
+    void resetScroll() { scroll_ = 0, tabHeight_ = 0, shortcuts_.setVisible(false); }  // (and the shortcuts' rows again at the next show)
     // The fields and check boxes the tests drive.
     stardraft::kit::TextField& limitField(int k) { return limit_[k]; }
 
@@ -598,6 +605,7 @@ private:
     // The terrain rules override (Cosmonarchy BW): on or off, its file under it
     stardraft::kit::CheckBox fileTerrains_;
     stardraft::kit::TabStrip strip_;
+    ShortcutsView shortcuts_;  // Keyboard shortcuts: the whole tab
     stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1};
     stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, then kOverlayPalette
     stardraft::kit::Slider slider_;
@@ -938,11 +946,15 @@ void OptionsView::paint(draw::Canvas& c) {
         y += rowH + pad;
     }
 
-    // Keyboard: the shortcuts cannot change yet (a note that they can soon).
+    // Keyboard shortcuts: one view with its own search and list. Its tab: the view fills the content (a Settings window,
+    // macOS: a fixed height); with every section (the tests' whole page): under its header.
     if (shown & optionsview::kKeyboard) {
-        header(L"Keyboard");
-        note(x0, y, L"Soon you can change the shortcuts here");
-        y += scale(20) + pad;
+        if (!shortcuts_.visible()) shortcuts_.refresh();  // (each time it shows: the menus can have changed meanwhile)
+        if (!tabbed) header(L"Keyboard shortcuts");
+        const int h = tabbed && !settings ? std::max(scale(160), contentBottom_ - pad - y) : scale(440);
+        place(shortcuts_, {x0, y, colRight, y + h}, true);
+        parts_["shortcuts"] = {x0, y, colRight, y + h};
+        y += h + pad;
     }
 
     // Map view: the zoom and the jumps glide (they were in the View menu; set once and left).
@@ -1050,12 +1062,10 @@ void OptionsView::paint(draw::Canvas& c) {
         y += pad;
     }
 
-    // Plugins: an early preview (a line says so); Cosmonarchy BW, found or not, and its settings: the mod's folder
-    // (core/cmbw.inc; found: the start page makes its maps, and its maps open with its data).
+    // Plugins: Cosmonarchy BW, found or not, and its settings: the mod's folder (core/cmbw.inc; found: the start page
+    // makes its maps, and its maps open with its data).
     if (shown & optionsview::kPlugins) {
         header(L"Plugins");
-        c.text({x0, y, colRight, y + scale(20)}, L"Early feature preview: report the issues that you find", kText, draw::kMiddle | draw::kEllipsis);
-        y += scale(20) + scale(6);
         c.text({x0, y, colRight, y + rowH}, L"Cosmonarchy BW (CMBW)", kText, draw::kMiddle | draw::kEllipsis);
         y += rowH;
         note(x0 + scale(24), y - scale(4), v.cmbwFound ? L"Found: the start page makes CMBW maps, and CMBW maps open with its data"
@@ -1090,7 +1100,7 @@ void OptionsView::paint(draw::Canvas& c) {
             y += scale(20);
             // Ramp and bridge mappings: a passages file for the Ramp brush and the Bridge tool (at once, in the open maps too;
             // hidden with the tools: ids.inc).
-            if (kRampBridgeTools) {
+            if (kBridgeTools) {
                 checkRow(y, passages_, "plugin.passages", scale(24));
                 y += rowH;
                 const int pw = passagesBrowse_.preferredWidth(c);

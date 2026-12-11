@@ -1,6 +1,6 @@
 #pragma once
 
-// The help pages (docs/help/*.md): built into the program at build time by tools/help_build.py (the HTML of each page,
+// The help pages (website/help/*.html): built into the program at build time by tools/help_build.py (the HTML of each page,
 // its sections for the search, and its links), so that they show with no network. The same pages are on GitHub Pages
 // (kHelpOnline). The program shows them in its help window (apps/editor/core/views_help.inc).
 //

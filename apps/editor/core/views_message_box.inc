@@ -33,7 +33,14 @@ struct Box {
     bool checked = false, checkHot = false;
     bool* checkedOut = nullptr;
     draw::Rect checkRc{};
+    // A text box of several lines under the text (inputOut nullptr: none), with `inputCue` in it while it is empty; the
+    // keyboard starts in it, Ctrl+Enter presses the button with the focus, Tab goes to the buttons. inputOut gets its
+    // text when the box closes. (The crash report's question: what the user did before the crash.)
+    std::wstring* inputOut = nullptr;
+    std::wstring inputCue;
+    draw::Rect inputRc{};
 };
+inline int kInputH() { return scale(88); }  // the text box's height
 
 // The icon for the box's icon kind: an icon of the set, and its color.
 inline bool iconFor(Icon i, kitpaint::Ico& ico, draw::Color& c) {
@@ -88,12 +95,18 @@ public:
         const int iconW = icon ? scale(32) : 0, iconGap = icon ? scale(12) : 0;
         const int textW = std::min<int>(wrap, t.x), textH = t.y;
         const int contentH = std::max(textH, iconW);
-        const int w = std::max(pad + iconW + iconGap + textW + pad, pad + (checkW ? checkW + scale(24) : 0) + bw + pad);
+        int w = std::max(pad + iconW + iconGap + textW + pad, pad + (checkW ? checkW + scale(24) : 0) + bw + pad);
+        if (b.inputOut) w = std::max(w, pad + iconW + iconGap + wrap + pad);  // (the text box is as wide as the wrap)
         // The text is beside the icon, centered on it when it is one or two lines.
         const int ty = pad + (contentH - textH) / 2;
         b.iconRc = {pad, pad, pad + iconW, pad + iconW};
         b.textRc = {pad + iconW + iconGap, ty, pad + iconW + iconGap + textW, ty + textH};
-        const int by = pad + contentH + scale(24);
+        int by = pad + contentH + scale(24);
+        if (b.inputOut) {  // the text box: under the text, from the text's left edge to the right margin
+            b.inputRc = {b.textRc.left, pad + contentH + scale(12), w - pad, pad + contentH + scale(12) + kInputH()};
+            by = b.inputRc.bottom + scale(20);
+            addInput();
+        }
         b.checkRc = {pad, by, pad + checkW, by + bh};
         int x = w - pad;
         for (size_t k = b.buttons.size(); k-- > 0;) {
@@ -109,7 +122,7 @@ public:
     void resized() override {
         if (started_ || !host() || width() <= 0) return;
         started_ = true;
-        focus();
+        focusStart();
         if (shown) host()->timer(0, shown);
     }
 
@@ -121,7 +134,7 @@ public:
         // The keyboard: the first paint takes it too (resized can come before the window is the host's, when the focus
         // cannot go to the box yet).
         if (!started_ && host() && width() > 0) resized();
-        if (!painted_ && host()) painted_ = true, focus();
+        if (!painted_ && host()) painted_ = true, focusStart();
         if (!laidOut_) layout(c);
         c.fill({0, 0, width(), height()}, kBg);
         const bool alt = host() && (host()->modifiers() & draw::kAlt) != 0;
@@ -193,12 +206,19 @@ public:
 
     bool key(const draw::KeyEvent& e) override {
         if (!e.down || b.done) return false;
-        if (e.mods & draw::kAlt) {  // Alt+letter: the access key (Windows sends it as a system key)
+        const bool typing = inputAdded_ && input_.hasFocus();
+        if ((e.mods & draw::kAlt) && !(typing && (e.mods & draw::kCtrl))) {  // (Ctrl+Alt in the text box: AltGr, a letter)  // Alt+letter: the access key (Windows sends it as a system key)
             const int k = int(e.key);
             if (!((k >= 'A' && k <= 'Z') || (k >= '0' && k <= '9'))) return false;
             return pressAccess(wchar_t(towlower(wchar_t(k))));
         }
         const int n = int(b.buttons.size());
+        if (inputAdded_ && e.key == draw::Key::Tab) {  // Tab: the text box, then the buttons, then the text box again
+            const bool back = (e.mods & draw::kShift) != 0;
+            if (typing) return b.focus = back ? n - 1 : 0, focus(), invalidate(), true;
+            if (back ? b.focus == 0 : b.focus == n - 1) return input_.focus(), invalidate(), true;  // (around: the text box)
+        }
+        if (typing) return false;  // (the text box's own keys)
         switch (e.key) {
         case draw::Key::Enter:
         case draw::Key::Space: press(b.focus); return true;
@@ -218,6 +238,7 @@ public:
     }
 
     bool text(const draw::TextEvent& e) override {
+        if (inputAdded_ && input_.hasFocus()) return false;  // (letters in the text box are text, not access keys)
         const std::wstring w = widen(e.utf8);
         if (w.size() == 1) pressAccess(wchar_t(towlower(w[0])));
         return true;
@@ -230,8 +251,11 @@ public:
         if (b.done || k < 0 || k >= int(b.buttons.size())) return false;
         b.result = b.buttons[size_t(k)].id, b.done = true;
         if (b.checkedOut) *b.checkedOut = b.checked;
+        if (b.inputOut) *b.inputOut = inputAdded_ ? input_.text() : std::wstring();
         return true;
     }
+    // The text box (a box with inputOut), for the tests.
+    stardraft::kit::TextField& inputField() { return input_; }
 
 private:
     bool hitCheck(draw::Point p) const {
@@ -259,7 +283,27 @@ private:
         return false;
     }
 
+    // The text box: made on the first layout of a box with inputOut.
+    void addInput() {
+        if (!inputAdded_) {
+            inputAdded_ = true;
+            input_.setMultiline(true), input_.setWrap(true), input_.setMaxLength(4000);
+            input_.setPlaceholder(b.inputCue);
+            input_.onEnter = [this] { press(b.focus); };  // (Ctrl+Enter: Enter alone makes a new line)
+            input_.onEscape = [this] { press(b.cancel); };
+            add(input_, b.inputRc);
+        }
+        input_.setFrame(b.inputRc);
+    }
+    // The keyboard when the box shows: the text box when there is one, else the buttons.
+    void focusStart() {
+        if (inputAdded_) input_.focus();
+        else focus();
+    }
+
     stardraft::kit::Dialog* dlg_ = nullptr;
+    stardraft::kit::TextField input_;
+    bool inputAdded_ = false;
     bool laidOut_ = false, started_ = false, painted_ = false;
 };
 
@@ -282,7 +326,7 @@ inline int runMessageBox(draw::View& from, const std::wstring& caption, Box box,
     if (box.buttons.empty()) box.buttons.push_back({L"OK", 0});
     box.focus = std::clamp(box.focus, 0, int(box.buttons.size()) - 1);
     box.cancel = std::clamp(box.cancel, 0, int(box.buttons.size()) - 1);
-    if (!shown && hostBox())  // (a host's box that has no check box returns -1 for a box with one)
+    if (!shown && hostBox() && !box.inputOut)  // (a host's box that has no check box returns -1 for a box with one; none has a text box)
         if (const int k = hostBox()(from, caption, box); k >= 0 && k < int(box.buttons.size())) return box.buttons[size_t(k)].id;
     MessageView view;
     view.b = std::move(box);
@@ -310,8 +354,9 @@ inline int runMessageBox(draw::View& from, const std::wstring& caption, Box box,
             bw += std::max(scale(stardraft::kit::kButtonMinW), int(bt.name.size()) * scale(7) + scale(28)) + (bw ? scale(stardraft::kit::kButtonGap) : 0);
         if (!view.b.check.empty()) bw += int(view.b.check.size()) * scale(7) + scale(22) + scale(24);
         const int contentH = std::max(lines * scale(16), iconW);
-        size = {std::max(pad + iconW + (iconW ? scale(12) : 0) + std::min(wrap, longest) + pad, pad + bw + pad),
-                pad + contentH + scale(24) + scale(stardraft::kit::kButtonH) + pad};
+        const int inputH = view.b.inputOut ? scale(12) + kInputH() - scale(4) : 0;  // (the text box: 12 above, 20 not 24 below)
+        size = {std::max(pad + iconW + (iconW ? scale(12) : 0) + (view.b.inputOut ? wrap : std::min(wrap, longest)) + pad, pad + bw + pad),
+                pad + contentH + inputH + scale(24) + scale(stardraft::kit::kButtonH) + pad};
     }
     dlg.run(from, caption, size);
     view.choose(view.b.cancel);  // (the close box, or no window: the cancel button)

@@ -66,7 +66,6 @@ public:
         open_.onClick = [this] {
             if (onOpen) onOpen();
         };
-        open_.setTip(L"A project or a map (Ctrl+O)");
         add(open_, {0, 0, 0, 0});
         join_.onClick = [this] {
             if (onJoin) onJoin();
@@ -149,6 +148,7 @@ public:
     void resetCards() { cardsShown_ = false; }
 
     void paint(draw::Canvas& c) override {
+        open_.setTip(tipKey(L"A project or a map", ID_FILE_OPEN));  // (the key can change: core/keymap.inc)
         using draw::Rect;
         using draw::Font;
         using draw::Cursor;
@@ -163,7 +163,9 @@ public:
         const int w = width(), h = height();
         c.fill({0, 0, w, h}, kBg);
         surface_.begin();
-        const bool banner = installMissing;  // (also with the mod installed: StarCraft maps and projects need the game)
+        // (not with Cosmonarchy BW set up: its maps open with the mod's own game files, so the StarCraft folder is not
+        // missing for that user; the StarCraft cards stay gray)
+        const bool banner = installMissing && !cmbwInstalled();
         if (!banner && browse_.visible()) {
             if (browse_.hasFocus()) focus();  // (the keys go to the cards again)
             browse_.setVisible(false), loadMod_.setVisible(false);
@@ -416,6 +418,34 @@ public:
             const Rect er{x1, y + scale(16), x1 + cw, y + scale(16) + scale(400)};
             c.text(er, dataError, kWarn, kWrap | kLeft);
             y = er.top + c.measureBox(dataError, er.width(), kWrap).y;
+        }
+
+        // The community, at the bottom: Join Discord (a button in the theme's colors), the
+        // website and Report feedback (quiet links).
+        {
+            y += scale(20);
+            const std::wstring discord = tr(L"Join Discord"), site = L"stardraft.app", feedback = tr(L"Report feedback");
+            const Rect dr{x1, y, x1 + scale(12) + scale(16) + scale(8) + c.measure(discord) + scale(16), y + bh};
+            const bool dhot = hot(dr);
+            kitpaint::drawBox(c, dr, dhot ? kCtlHot : kCtl, dhot ? kBorderHot : kBorder);
+            c.icon({dr.left + scale(12), dr.top, dr.left + scale(12) + scale(16), dr.bottom}, int(UiIcon::Discord), kText, scale(16));
+            c.text({dr.left + scale(12) + scale(16) + scale(8), dr.top, dr.right, dr.bottom}, discord, kText, kMiddle);
+            surface_.add({dr, nullptr, [] { command(ID_HELP_DISCORD); }, L"Join the StarDraft Discord server: news, help and feedback", Cursor::Hand});
+            // (a quiet link: its icon and text, a box under the mouse)
+            auto link = [&](int left, const std::wstring& text, UiIcon icon, draw::Color iconHot, std::function<void()> run, const wchar_t* tip) {
+                const Rect r{left, y, left + scale(10) + scale(16) + scale(8) + c.measure(text) + scale(12), y + bh};
+                const bool over = hot(r);
+                if (over) kitpaint::drawBox(c, r, kCtlHot, draw::kNone);
+                c.icon({r.left + scale(10), r.top, r.left + scale(10) + scale(16), r.bottom}, int(icon), over ? iconHot : kDim, scale(16));
+                c.text({r.left + scale(10) + scale(16) + scale(8), r.top, r.right, r.bottom}, text, over ? kText : kDim, kMiddle);
+                surface_.add({r, nullptr, std::move(run), tip, Cursor::Hand});
+                return int(r.right);
+            };
+            int lx = link(int(dr.right) + scale(8), site, UiIcon::Link, kAccentBright, [] { shellOpenUrl(L"https://stardraft.app/"); },
+                          L"Open the StarDraft website");
+            link(lx + scale(4), feedback, UiIcon::Feedback, kFeedback, [] { command(ID_HELP_FEEDBACK); },
+                 L"Report feedback: what works, what does not, ideas");
+            y += bh;
         }
 
         const int bh2 = y - startY;

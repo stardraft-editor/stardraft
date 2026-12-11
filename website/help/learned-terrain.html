@@ -1,0 +1,62 @@
+<h1 id="generated-terrain">Generated terrain</h1>
+<p>The Generate map page (File &gt; New &gt; Generate map) makes a map in two steps. First select what to make the map from in <strong>Make from</strong>:</p>
+<ul>
+<li><strong>Noise</strong>: terrain layers of random shapes (see Terrain layers).</li>
+<li><strong>Image</strong>: the light and dark parts, or the colors, of an image.</li>
+<li><strong>Remix</strong>: a new map that looks like one map (see <a href="#remix">Remix</a>).</li>
+<li><strong>Blank</strong>: the ground alone.</li>
+</ul>
+<p>With Noise and Blank, then select the <strong>Features</strong>: Melee, Scenario, RPG or None. With Melee, Scenario and RPG, the buttons under the preview add bases, high ground, lakes and areas.</p>
+<p>To experiment, change a value and look at the preview. <strong>Random settings</strong> (the dice) gives random values. Press Space for a new seed (<strong>Generate again</strong>). <strong>Back</strong> and <strong>Forward</strong> (Alt+Left and Alt+Right) go to the tries before and after, each with its settings.</p>
+<h2 id="terrain-layers">Terrain layers</h2>
+<p>Each layer puts one terrain in random shapes. A layer has:</p>
+<ul>
+<li>the terrain (its color is at the left),</li>
+<li>the amount: the share of the map,</li>
+<li>the size: five dots, from tiny shapes (about 6 tiles) to huge shapes (about 96 tiles),</li>
+<li>the edges: smooth to rough.</li>
+</ul>
+<p>Two layers of one terrain at two sizes give large shapes and small shapes together. The order of the layers has no effect. Point to a layer to show its dice (random amount, size and edges) and its remove button. The eye hides a layer, or shows it again. <strong>Add layer</strong> adds a layer.</p>
+<p>After each preview, a layer shows the share of the map that its terrain got. A terrain goes only on the terrain under it (grass on dirt, for example), so with little of that terrain it gets less. The warning icon shows when a terrain got less than half of its amount. Point to it to see why.</p>
+<p>With Melee, Scenario and RPG, <strong>High ground</strong> and <strong>Water</strong> set the high ground and the water, and the layers set the other terrains.</p>
+<h2 id="noise-with-no-features">Noise with no features</h2>
+<p>All terrain has the correct isometric edges and cliffs.</p>
+<ul>
+<li><strong>Symmetry</strong>: None, Mirror (Left-right, Top-bottom or Both) or Turn 180°. With a symmetry, the parts of the map are the same.</li>
+<li><strong>Bases</strong>: 0 to 8 bases round the map, each on open ground with a start location (player 1 on the first). A symmetry keeps only a number of bases that it can copy: Mirror Both and Turn 180° make an even number.</li>
+<li><strong>Paths</strong>: when selected, joins each base to the next with ground that has no water and no cliffs.</li>
+<li><strong>Bases on</strong>: Low ground or High ground, for the bases and the paths.</li>
+<li><strong>Doodads</strong>: how many doodads Create puts on the map (the preview has none).</li>
+<li><strong>Smallest shape</strong>: Diamond (as the smallest brush of the isometric tool paints) or Half diamond (thin ridges and one-step rims are possible).</li>
+</ul>
+<h2 id="image">Image</h2>
+<p>Select <strong>Select image...</strong> and select a PNG, BMP, GIF or JPEG image: a drawing, a photo or a height map.</p>
+<ul>
+<li><strong>Read as</strong>: <strong>Light and dark</strong>: the parts darker than <strong>Water below</strong> are water, the parts lighter than <strong>High ground above</strong> are high ground, and the rest is ground. <strong>Invert</strong> makes dark parts high ground and light parts water. <strong>Colors</strong>: blue is water, white or light gray is high ground, and the other colors are ground.</li>
+<li><strong>Fit</strong>: Stretch uses all of the image, stretched to the square map. Crop uses the middle square of the image.</li>
+<li><strong>Make as</strong>: <strong>Isometric terrain</strong> makes water, ground and high ground with their edges, and you can edit the map as usual. <strong>Tiles</strong> makes each tile the tileset's tile with the nearest colors. It has no edges and no isometric terrain, so it looks like the image but the terrain tools do not fit it.</li>
+<li><strong>Match</strong> (Tiles only): <strong>Colors</strong> uses the tiles nearest to the image's colors. <strong>Light and saturation</strong> uses tiles that are as light and as gray or colorful as the image, in any hue. Use it when the tileset has none of the image's colors.</li>
+<li><strong>Doodads</strong> and <strong>Terrain layers</strong> (Isometric terrain only): as for Noise. The image sets the water and the high ground; the layers of the other terrains go on the ground and the high ground.</li>
+</ul>
+<p>Under the preview, the page shows how much of the map is water. With no image, the page tells you to choose one.</p>
+<h2 id="remix">Remix</h2>
+<p>The <strong>Remix</strong> base makes terrain from one other map. It makes terrain only, with no bases, start locations, ramps or doodad sprites. <strong>Remix</strong> makes a new map, one small part at a time, from the patterns of one map (wave function collapse). Each part fits all of its neighbors, so there are no seams. The result looks like the map. Its shapes are in other places, unless <strong>Layout</strong> is <strong>Keep</strong>. The preview shows the map while it is made.</p>
+<ul>
+<li><strong>Remix of</strong>: the map that Remix uses. Select <strong>Add map...</strong> to select it. The new map gets the tileset of this map. With no map, the preview is blank and the page tells you to add a map.</li>
+<li><strong>Map size</strong>: the side of the new map, in tiles. The map that you remix can have any size.</li>
+<li><strong>Enforce valid isometric terrain</strong>: when selected, Remix uses the map's isometric terrain, so the new map has correct isometric terrain that the brush can edit. When clear, Remix uses the map's own tiles, and the new map has no isometric terrain. Each pair of neighbor tiles is then a pair that the map, or a map of the same tileset in the sample maps, has. Use it for a map with tiles that the isometric terrain does not give (a map made tile by tile).</li>
+<li><strong>Layout</strong> (the map's own tiles only): <strong>Keep</strong> (the default value) gives the new map the water, the levels and the cliffs of the map at the same places, with new tiles. At another map size, the cliffs and the shores keep their widths. <strong>Mix</strong> puts parts of the map at random places, so each seed gives a new layout.</li>
+<li><strong>Flip</strong> (Isometric terrain only): when selected, the parts can also be mirrored top to bottom. This gives more variety. Left-right mirrors are always used.</li>
+<li><strong>Symmetry</strong> (Isometric terrain only): <strong>None</strong>, <strong>Mirror</strong> (left-right, top-bottom or both) or <strong>Turn 180°</strong>. One part of the map is remixed, and the other parts are its copies. The terrain at the axis joins correctly.</li>
+<li><strong>Seed</strong>: the same map, settings, map size and seed give the same terrain. <strong>Random settings</strong> gives a random Flip, a random symmetry, a random Layout and a new seed.</li>
+</ul>
+<p>Under the preview, the page shows the name of the map. When the map has no isometric terrain, or terrain that is not correct, Remix makes it from the map's tiles first, and the page shows in how many places.</p>
+<p>Limits of Remix:</p>
+<ul>
+<li>It makes terrain only: no start locations, units, resources or doodad sprites.</li>
+<li>It copies no landmark as a whole: a base, a ramp, a bridge or a doodad can come out in a new shape or in parts.</li>
+<li>It does not check that units can walk between the parts of the map.</li>
+</ul>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<p>Noise: the noise and the cuts into terrain shares come from the map generator of PUDForge (<a href="https://github.com/pudforge/pudforge">https://github.com/pudforge/pudforge</a>).</p>
+<p>Remix: the idea comes from ayylmao, and the method from bwterraingen by zzlk (<a href="https://github.com/zzlk/bwterraingen">https://github.com/zzlk/bwterraingen</a>), which uses wave function collapse (<a href="https://github.com/mxgmn/WaveFunctionCollapse">https://github.com/mxgmn/WaveFunctionCollapse</a>) on StarCraft maps: wave function collapse with the parts of the map that you select. StarDraft does not use bwterraingen's code (its license is AGPL-3.0): StarDraft has its own implementation of the same method.</p>

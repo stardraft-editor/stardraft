@@ -32,6 +32,32 @@ ClassicNames sdlTrigNames(const SdlClassicTrigModel& m) {
     n.switchName = [](uint32_t s) { return gState.ed->switchName(int(s)); };
     n.force = [](uint32_t f) { return gState.ed->force(int(f)).name; };
     n.ai = &m.ai;
+    // A map of the open campaign: its outcome rows by their names (docs/dev/campaign-outcomes.md). The file keeps the
+    // game's rows: Deaths on a decision's counter, and Set next scenario with a map's name and outcome letters.
+    if (campaignHere().map >= 0) {
+        n.conditionSentence = [](const ClassicCondition& c) -> std::string {
+            const stardraft::CampaignDecision* d = c.type == 15 && c.comparison == 10 ? gCampaign.decisionOf(c.unit, c.player) : nullptr;
+            if (!d || c.amount == 0 || c.amount > d->outcomes.size()) return {};
+            return "The outcome of \"" + d->name + "\" is \"" + d->outcomes[c.amount - 1] + "\"";
+        };
+        n.actionSentence = [&m](const ClassicAction& a) -> std::string {
+            if (a.type != 41 || !a.text) return {};
+            std::string letters;
+            const int j = gCampaign.nextMap(m.strings.get(a.text), letters);
+            if (j < 0) return {};
+            const auto stem = gCampaign.mapFile(size_t(j)).stem().u8string();
+            std::string s = "Go to " + std::string(stem.begin(), stem.end());
+            const std::vector<int>& mine = campaignHere().sets;
+            std::string parts;
+            for (size_t i = 0; i < letters.size() && i < mine.size(); ++i) {
+                const stardraft::CampaignDecision& d = gCampaign.decisions[size_t(mine[i])];
+                const size_t o = size_t(letters[i] - 'A');
+                if (o >= d.outcomes.size()) return {};
+                parts += std::string(parts.empty() ? "" : " and ") + "outcome \"" + d.outcomes[o] + "\" of \"" + d.name + "\"";
+            }
+            return s + (parts.empty() ? "" : " with " + parts) + " after the victory";
+        };
+    }
     return n;
 }
 
@@ -66,6 +92,7 @@ public:
     void selectTrigger(int i) override;
     void updateHeader() override;
     void queryCleared() override;
+    bool pageShown() override;
     void changed() override;
     void invalidate() override;
     void message(const std::wstring& text) override { setMessage(text); }
@@ -99,9 +126,16 @@ public:
     }
     bool pickMany(const std::wstring& title, std::vector<ListPickItem> items, std::set<std::string>& checked, const std::wstring& okText,
                   const draw::View& from, draw::Point at) override {
+        const draw::Point o = from.origin();
+        if (gPopShot.wanted) {  // (a snapshot: the picker shows in the picture, sdl_popshot.inc)
+            auto v = std::make_unique<ListPickView>(title, std::move(items), "");
+            v->setMulti(checked, okText);
+            const draw::Point size = v->outerSize();
+            popShotTake(std::move(v), {o.x + at.x, o.y + at.y}, size);
+            return false;
+        }
         ListPickView v(title, std::move(items), "");
         v.setMulti(checked, okText);
-        const draw::Point o = from.origin();
         if (!runListPick(v, {o.x + at.x, o.y + at.y})) return false;
         checked = v.checked();
         return true;
@@ -324,6 +358,7 @@ private:
 
 ClassicNames SdlCtPageHost::names() { return gSdlTrigPage ? sdlTrigNames(gSdlTrigPage->model()) : ClassicNames{}; }
 CtModel& SdlCtPageHost::model() { return gSdlTrigPage->model(); }
+bool SdlCtPageHost::pageShown() { return gSdlTrigPage != nullptr; }
 void SdlCtPageHost::filled() {
     if (!gSdlTrigPage) return;
     const CtModel& m = gSdlTrigPage->model();
@@ -398,6 +433,23 @@ void sdlClassicQuickAdd() {
 void sdlClassicFind() {  // Edit > Find in triggers (core/views_trigger_quick.inc)
     if (gSdlTrigPage) ctFind(gSdlTrigHost);
 }
+// A location's or a unit's Find in triggers (core/views_map_menu.inc, OBJ-100): the map's trigger page with only the
+// triggers that use it (a project: the Triggers workspace; a classic map: the Classic triggers page, not Dynamic triggers).
+namespace sdldyn {
+extern int gTab;
+}
+void shellFindInTriggers(const TriggerObjectRef& o, const std::wstring& name) {
+    if (projectMode()) {
+        setWorkspace(Workspace::Triggers);
+        if (gWorkspace == Workspace::Triggers) trigFind(o, name);
+        return;
+    }
+    if (o.kind != TriggerObjectRef::Kind::Location) return;
+    sdldyn::gTab = 0;  // (the classic triggers' page: Dynamic triggers has no Find)
+    setWorkspace(Workspace::ClassicTriggers);
+    if (gWorkspace == Workspace::ClassicTriggers) sdlDynamicTabSync();
+    if (gWorkspace == Workspace::ClassicTriggers && gSdlTrigPage) ctFind(gSdlTrigHost, o.location);
+}
 // T, C or A on the page (`what` 0, 1, 2): Add a trigger, or the Add a condition or action link's picker.
 void sdlClassicAdd(int what) {
     if (!gSdlTrigPage) return;
@@ -408,6 +460,7 @@ void sdlClassicAdd(int what) {
 // --check classicrows: the selected trigger's conditions and actions as their rows say them (a value chip in brackets),
 // and the TRIG the page would write (a Cosmonarchy map's command rows back in their Comments): each Comment's text.
 void sdlClassicRowsCheck() {
+    if (!gState.ed) return (void)std::printf("classic rows: no map open (WRONG)\n");  // (the map did not open: the names need it)
     CtModel& m = gSdlTrigHost.model();
     const ClassicTrigger* t = ctModelSelected(m);
     if (!t) return (void)std::printf("classic rows: no trigger\n");

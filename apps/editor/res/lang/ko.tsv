@@ -400,7 +400,6 @@ Location properties	로케이션 속성
 Read-only. A change to this value has no effect in StarCraft: Remastered.	읽기 전용입니다. 이 값을 바꿔도 StarCraft: Remastered에는 효과가 없습니다.
 Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	이 사운드는 읽기 전용입니다. 게임은 맵의 코드가 실행되기 전에 Preload 플래그가 있는 사운드를 불러오므로, 파일을 변경해도 효과가 없습니다.
 Read-only. The address of this value in the game memory is not known.	읽기 전용입니다. 게임 메모리에서 이 값의 주소를 알 수 없습니다.
-* Needs verification	* 확인 필요
 1 tile: 32 x 32 px	1 타일: 32 x 32 px
 Drag to move the addon	끌어서 애드온을 이동합니다
 Drag to change the width. Hold Shift for single pixels.	끌어서 너비를 변경합니다. Shift를 누르면 픽셀 단위로 변경합니다.
@@ -542,7 +541,7 @@ Triggers are in the Triggers workspace of a project.	트리거는 프로젝트�
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	아직 사용할 수 없음: 맵으로 가져오는 그래픽, 사운드, 초상화, 글꼴.
 Project: 	프로젝트: 
 No project is open. File > Project > Make this map a project makes one. File > Project > Open project opens one.	열린 프로젝트가 없습니다. 파일 > 프로젝트 > 이 맵을 프로젝트로 만들기로 프로젝트를 만듭니다. 파일 > 프로젝트 > 프로젝트 열기로 프로젝트를 엽니다.
-Did not save the triggers: triggers.json is from a newer version	트리거를 저장하지 않았습니다: triggers.json은 더 새로운 버전의 파일입니다
+Did not save the triggers: a newer version of StarDraft saved them	트리거를 저장하지 않았습니다: 더 새로운 버전의 StarDraft가 저장한 트리거입니다
   (off)	  (꺼짐)
 Added a variable. Press F2 to rename it.	변수를 추가했습니다. F2를 눌러 이름을 바꿉니다.
 Added from a template: 	템플릿에서 추가함: 
@@ -624,7 +623,6 @@ From a template…	템플릿에서…
 New folder	새 폴더
 New variable	새 변수
 Triggers belong to an EUD project	트리거는 EUD 프로젝트에 속합니다
-⏱ about 	⏱ 약 
  actions each run	 액션을 매번 실행
 Conditions	조건
 Actions	액션
@@ -1011,7 +1009,6 @@ const a = 1;\r\nconst b = a + 2;\r\nsimpleprint(b);	const a = 1;\r\nconst b = a 
 mouse move	마우스 이동
 the map's frame	맵의 프레임
 Slow frame: 	느린 프레임: 
-A map creation tool for EUD-powered maps for StarCraft: Remastered	스타크래프트 리마스터용 EUD 맵을 만드는 맵 제작 도구
 GitHub: github.com/stardraft-editor/stardraft	GitHub: github.com/stardraft-editor/stardraft
 Join the Discord server	Discord 서버 참여
 Close	닫기
@@ -1783,7 +1780,6 @@ Loops	반복
 If	If
 Thanks	감사의 말
 Camelot Systems, for the original StarDraft (1998), which started the StarCraft modding scene.	스타크래프트 모딩의 시작이 된 원조 StarDraft(1998)를 만든 Camelot Systems
-StarDraft 2 aims to be its spiritual successor.	StarDraft 2는 그 정신적 후속작을 목표로 합니다.
 Justin F, for IsomTerrain, the isometric terrain	아이소메트릭 지형 IsomTerrain을 만든 Justin F
 Armoha, for euddraft and eudplib, which power the EUD maps	EUD 맵을 움직이는 euddraft와 eudplib를 만든 Armoha
 Buizz, for EUD Editor 3 and its EUD logic	EUD Editor 3와 그 EUD 로직을 만든 Buizz
@@ -2004,7 +2000,7 @@ The text with its codes as <XX> ("<<" is a "<")	코드를 <XX>로 표시한 텍�
 New graphics for preplaced units	배치된 유닛의 새 그래픽
 New graphics for preplaced units off	배치된 유닛의 새 그래픽 끔
 New graphics for preplaced units on	배치된 유닛의 새 그래픽 켬
-The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. The map view shows these units with the new graphics. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	게임은 .dat 편집보다 먼저 배치된 유닛을 만들므로, 그 유닛은 이전 그래픽을 유지합니다. 이 옵션을 켜면 빌드는 편집으로 그래픽이 바뀐 배치된 유닛을 빌드된 맵에서 빼고, 맵은 시작할 때 그 유닛을 같은 자리에 같은 값으로 만듭니다. 프로젝트의 맵은 바뀌지 않습니다. 맵 보기는 이 유닛을 새 그래픽으로 표시합니다. 게임이 유닛을 놓을 수 없는 곳(다른 유닛 위나 설 수 없는 땅)에 있는 유닛은 근처로 옮겨지거나, 게임이 만들지 않습니다.
+The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	게임은 .dat 편집보다 먼저 배치된 유닛을 만들므로, 그 유닛은 이전 그래픽을 유지합니다. 이 옵션을 켜면 빌드는 편집으로 그래픽이 바뀐 배치된 유닛을 빌드된 맵에서 빼고, 맵은 시작할 때 그 유닛을 같은 자리에 같은 값으로 만듭니다. 프로젝트의 맵은 바뀌지 않습니다. 게임이 유닛을 놓을 수 없는 곳(다른 유닛 위나 설 수 없는 땅)에 있는 유닛은 근처로 옮겨지거나, 게임이 만들지 않습니다.
 StarDraft 2 map	StarDraft 2 맵
 . The old program is 	. 이전 프로그램: 
 ). Type it as a number	). 숫자로 입력하십시오
@@ -2377,6 +2373,27 @@ Copy its terrain into the open map	이 맵의 지형을 열린 맵에 복사
 No maps yet: add the open map, or a map file	아직 맵이 없습니다: 열린 맵이나 맵 파일을 추가하세요
 Select or make a folder for the campaign	캠페인 폴더를 선택하거나 만드세요
 Select the campaign's folder	캠페인 폴더를 선택하세요
+Add a decision…	결정 추가…
+Add a decision	결정 추가
+Remove the decision	결정 제거
+Decisions	결정
+Decision name	결정 이름
+Outcomes (separated by commas)	결과 (쉼표로 구분)
+No decisions: select the map that sets one, then Add a decision	결정이 없습니다: 결정을 정하는 맵을 선택한 다음 결정 추가를 누르세요
+Change the output folder…	출력 폴더 변경…
+Select the output folder	출력 폴더를 선택하세요
+Check the campaign	캠페인 검사
+Checking the campaign…	캠페인 검사 중…
+Build the campaign	캠페인 빌드
+Building the campaign…	캠페인 빌드 중…
+Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	캠페인을 빌드할 수 없습니다. 열린 맵에 저장하지 않은 변경 사항이 있습니다. 저장한 다음 다시 빌드하세요.
+Target	대상
+Classic: 1.16.1 and Remastered	클래식: 1.16.1 및 리마스터
+Checks	검사
+Not checked yet	아직 검사하지 않음
+The checks found no problems	검사에서 문제를 찾지 못했습니다
+Stops the build: 	빌드를 멈춤: 
+Warning: 	경고: 
 Import a project	프로젝트 가져오기
 Imported:	가져온 것:
 Not imported (do these again in StarDraft):	가져오지 못한 것 (StarDraft에서 다시 하세요):
@@ -2589,7 +2606,6 @@ more	나머지
 The rest of the command	명령의 나머지
 the values after these, as the command reads them	이 값들 뒤의 값 (명령이 읽는 대로)
 Plugins	플러그인
-Early feature preview: report the issues that you find	초기 기능 미리 보기: 발견한 문제를 알려 주세요
 When loaded, maps open with the CMBW data, and new maps are CMBW maps	로드되면 맵은 CMBW 데이터로 열리고, 새 맵은 CMBW 맵이 됩니다
 Loaded the Cosmonarchy BW plugin: maps open and are made as Cosmonarchy BW maps (the open tabs stay as they are)	Cosmonarchy BW 플러그인을 로드했습니다: 맵은 Cosmonarchy BW 맵으로 열리고 만들어집니다 (열린 탭은 그대로입니다)
 Unloaded the Cosmonarchy BW plugin: maps open and are made as StarCraft: Brood War maps (the open tabs stay as they are)	Cosmonarchy BW 플러그인을 내렸습니다: 맵은 StarCraft: Brood War 맵으로 열리고 만들어집니다 (열린 탭은 그대로입니다)
@@ -2598,15 +2614,15 @@ Opening the map…	맵 여는 중…
 Creating the map…	맵 생성 중…
 Generating the map…	맵 생성(제너레이터) 중…
 Creating Cosmonarchy map…	Cosmonarchy 맵 생성 중…
-Loading game data (CASC/MPQ)…	게임 데이터 로드 중 (CASC/MPQ)…
-Extracting scenario.chk from the MPQ…	MPQ에서 scenario.chk 추출 중…
-Parsing CHK sections…	CHK 섹션 파싱 중…
-Loading units.dat, flingy.dat, sprites.dat, images.dat…	units.dat, flingy.dat, sprites.dat, images.dat 로드 중…
-Loading tileset (CV5, VX4, VR4) and terrain (MTXM, ISOM, UNIT, DD2)…	타일셋(CV5, VX4, VR4) 및 지형(MTXM, ISOM, UNIT, DD2) 로드 중…
-Creating tab and minimap…	탭 및 미니맵 생성 중…
-Creating MTXM and ISOM…	MTXM 및 ISOM 생성 중…
+Loading the game data…	게임 데이터 로드 중…
+Opening the map file…	맵 파일 여는 중…
+Reading the map…	맵 읽는 중…
+Loading the units and sprites…	유닛과 스프라이트 로드 중…
+Loading the terrain…	지형 로드 중…
+Showing the map…	맵 표시 중…
+Making the terrain…	지형 만드는 중…
 Generating terrain (ISOM, MTXM)…	지형 생성 중 (ISOM, MTXM)…
-Copying MTXM and ISOM from the source map…	원본 맵에서 MTXM 및 ISOM 복사 중…
+Copying the terrain…	지형 복사 중…
 Map loading	맵 불러오기
 Find a &command…	명령 찾기(&C)…
 Find a command or an option	명령 또는 옵션 찾기
@@ -2961,7 +2977,7 @@ things to do	할 일
 # The project's music tracks and dot images (the Assets workspace)
 Add music…	음악 추가…
 Add dot images…	도트 이미지 추가…
-OGG, WAV or MP3 files. They go into the project (music\\). Build makes Ogg Vorbis parts of 2.28 seconds.	OGG, WAV 또는 MP3 파일. 프로젝트(music\\)에 들어갑니다. 빌드는 2.28초 길이의 Ogg Vorbis 조각을 만듭니다.
+OGG, WAV or MP3 files. They go into the project (music\\).	OGG, WAV 또는 MP3 파일. 프로젝트(music\\)에 들어갑니다.
 Rename the music track (F2). The blocks that play it also use the new name.	음악 트랙 이름 바꾸기 (F2). 이 트랙을 재생하는 블록도 새 이름을 씁니다.
 Pictures of fewer than 1000 pixels. They go into the project (dots\\) and show in EUD Editor 3's 21 dot colors.	1000픽셀 미만의 그림. 프로젝트(dots\\)에 들어가고 EUD Editor 3의 도트 색 21가지로 보입니다.
 Rename the dot image (F2). The blocks that draw it also use the new name.	도트 이미지 이름 바꾸기 (F2). 이 이미지를 그리는 블록도 새 이름을 씁니다.
@@ -3514,7 +3530,7 @@ Select a base in the panel to play	재생하려면 패널에서 기지를 선택
 (older lines dropped)\n	(이전 줄은 삭제됨)\n
 ).\n\nThe release before the update is in its place again	).\n\n업데이트 전의 릴리스가 다시 설치됩니다
 . Its window shows the samples and the lines that run; close it to write the report.	. 창에 샘플과 실행 중인 줄이 표시됩니다. 보고서를 작성하려면 창을 닫으세요.
-. The strings are more than 65535 bytes: the map keeps them in STRx (StarCraft: Remastered only).	. 문자열이 65535바이트를 넘습니다. 맵은 문자열을 STRx에 저장합니다 (StarCraft: Remastered 전용).
+. The texts are more than 65535 bytes: only StarCraft: Remastered can open the map.	. 텍스트가 65535바이트를 넘습니다. StarCraft: Remastered에서만 이 맵을 열 수 있습니다.
 : the file is not a map (.scm, .scx, .chk, .hxm) or a project	: 이 파일은 맵(.scm, .scx, .chk, .hxm)도 프로젝트도 아닙니다
 ; no place for a town hall	; 타운 홀을 지을 자리가 없음
 A jump to a place on the map glides there	맵의 한 위치로 이동하면 부드럽게 이동합니다
@@ -3978,6 +3994,572 @@ Invalid area for town halls	본진 건물 불가 지역
 Invalid area for resources	자원 불가 지역
 Selected unit vision and ranges	선택한 유닛의 시야와 사거리
 List	목록
+Join Discord	Discord 참여
+Open the StarDraft website	StarDraft 웹사이트 열기
+Join the StarDraft Discord server: news, help and feedback	StarDraft Discord 서버에 참여하세요: 소식, 도움말, 피드백
+What did you do before the crash? (optional)	충돌 전에 무엇을 했나요? (선택 사항)
+Pathing problems	경로 문제
+Pathing &problems	경로 문제(&P)
+All unit sizes	모든 유닛 크기
+Show low-risk nodes	위험이 낮은 노드 표시
+Pathing node of region %d. Units that do not fit: %ls.	지역 %d의 경로 노드. 맞지 않는 유닛: %ls.
+Pathing node of region %d: %ls fits, but larger units do not	지역 %d의 경로 노드: %ls은(는) 맞지만 더 큰 유닛은 맞지 않음
+Pathing node of region %d is not on the walkable ground of its region. Units can get stuck here.	지역 %d의 경로 노드가 그 지역의 걸을 수 있는 땅 위에 없습니다. 유닛이 여기서 갇힐 수 있습니다.
+Pathing node of region %d: %ls does not fit (1 unwalkable minitile in its box).	지역 %d의 경로 노드: %ls이(가) 맞지 않음 (상자 안에 걸을 수 없는 미니타일 1개).
+Pathing node of region %d: %ls does not fit (%d unwalkable minitiles in its box).	지역 %d의 경로 노드: %ls이(가) 맞지 않음 (상자 안에 걸을 수 없는 미니타일 %d개).
+It does not fit within %d pixels.	%d 픽셀 이내에는 맞는 곳이 없습니다.
+It fits less than 8 pixels away.	8 픽셀 미만 떨어진 곳에 맞습니다.
+It fits %d pixels away.	%d 픽셀 떨어진 곳에 맞습니다.
+Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	경로 문제는 유닛이 맞지 않는 경로 노드를 표시합니다. 빨간 노드에서 유닛이 갇힐 수 있습니다.
+Pathing problems are hidden (View > Overlays)	경로 문제가 숨겨짐 (보기 > 오버레이)
+Pathing problems for %ls	%ls의 경로 문제
+Select the &tiles at this pathing node	이 경로 노드의 타일 선택(&T)
+Selected 1 tile at the pathing node of region %d	지역 %d의 경로 노드에서 타일 1개를 선택함
+Selected %d tiles at the pathing node of region %d	타일 %d개를 지역 %d의 경로 노드에서 선택함
+The pathing node is not there now: the map changed	경로 노드가 이제 없습니다: 맵이 바뀌었습니다
+&Edited graphics	편집된 그래픽(&E)
+Turned on Edited graphics	편집된 그래픽을 켰습니다
+Turned off Edited graphics	편집된 그래픽을 껐습니다
+In the game, this unit keeps the old graphics. The Build log gives the reason.	게임에서 이 유닛은 이전 그래픽을 유지합니다. 빌드 로그에 이유가 있습니다.
+In the game, this unit keeps the old graphics. Turn on New graphics for preplaced units on the Project page.	게임에서 이 유닛은 이전 그래픽을 유지합니다. 프로젝트 페이지에서 배치된 유닛의 새 그래픽을 켜십시오.
+Not shown on the map	맵에 표시되지 않음
+The map view does not show this value. The game uses it.	맵 보기는 이 값을 표시하지 않습니다. 게임은 이 값을 사용합니다.
+Show the next player's color	다음 플레이어의 색 표시
+The map's ground under the image: show or hide	이미지 아래의 맵 지면: 표시 또는 숨기기
+Add a trigger after the selected block	선택한 블록 뒤에 트리거 추가
+Add LangUMS code	LangUMS 코드 추가
+Add a block of LangUMS text	LangUMS 텍스트 블록 추가
+Import a .l file…	.l 파일 가져오기…
+Generated triggers	생성된 트리거
+LangUMS text	LangUMS 텍스트
+Added a trigger	트리거를 추가했습니다
+Added a code block	코드 블록을 추가했습니다
+Imported the LangUMS file	LangUMS 파일을 가져왔습니다
+Deleted the block	블록을 삭제했습니다
+Moved the block	블록을 옮겼습니다
+Deleted the list	목록을 삭제했습니다
+Deleted the condition	조건을 삭제했습니다
+Deleted the action	동작을 삭제했습니다
+Moved the condition	조건을 옮겼습니다
+Moved the action	동작을 옮겼습니다
+Added a condition	조건을 추가했습니다
+Added an action	동작을 추가했습니다
+Anywhere	어디서나
+Could not set the number: 	숫자를 설정할 수 없습니다: 
+Set the value	값을 설정했습니다
+Repeat	반복
+A text of its own…	직접 입력한 텍스트…
+The map has no sounds. Add them in the Assets workspace.	맵에 소리가 없습니다. 에셋 작업 공간에서 추가하세요.
+Could not set the name: use letters, digits and _, not a word of LangUMS	이름을 설정할 수 없습니다: 글자, 숫자, _를 사용하고 LangUMS 단어는 쓰지 마세요
+Name (empty: no index)	이름 (비우면 인덱스 없음)
+Numbers and ranges (1..8, 10)	숫자와 범위 (1..8, 10)
+Could not set the numbers: 	숫자를 설정할 수 없습니다: 
+ is not a number or a range	은(는) 숫자나 범위가 아닙니다
+Could not set the numbers: a list has at most 4096 numbers	숫자를 설정할 수 없습니다: 목록에는 최대 4096개의 숫자가 있습니다
+One text on each line	한 줄에 텍스트 하나
+Set the list	목록을 설정했습니다
+Add a list	목록 추가
+Added a list	목록을 추가했습니다
+The blocks file could not be read. StarDraft does not save over it: 	블록 파일을 읽을 수 없습니다. StarDraft는 그 위에 저장하지 않습니다: 
+Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	다른 프로그램이 생성된 트리거를 바꿨습니다. 클래식 트리거로 표시되며, 저장해도 블록을 빌드하지 않습니다. 클래식 트리거 페이지에서 삭제한 다음 다시 빌드를 선택하세요.
+Build again	다시 빌드
+Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	다른 프로그램이 맵의 LangUMS 텍스트를 바꿨습니다. 그 트리거는 남고, 저장해도 블록을 빌드하지 않습니다.
+Use the blocks	블록 사용
+Use the text	텍스트 사용
+The map has generated triggers with no blocks. They show as classic triggers.	맵에 블록 없이 생성된 트리거가 있습니다. 클래식 트리거로 표시됩니다.
+Could not build again: delete the generated triggers on the Classic triggers page first	다시 빌드할 수 없습니다: 먼저 클래식 트리거 페이지에서 생성된 트리거를 삭제하세요
+The next save builds the dynamic triggers	다음 저장 때 동적 트리거를 빌드합니다
+A save builds the blocks again and replaces the LangUMS text	저장하면 블록을 다시 빌드하고 LangUMS 텍스트를 바꿉니다
+Could not use the text: the map changed	텍스트를 사용할 수 없습니다: 맵이 바뀌었습니다
+On save	저장 시
+ of them for the program runner	개는 프로그램 실행기용
+The blocks do not build. A save keeps the last triggers that built.	블록을 빌드할 수 없습니다. 저장하면 마지막으로 빌드된 트리거를 유지합니다.
+The blocks do not build. A save puts no dynamic triggers into the map.	블록을 빌드할 수 없습니다. 저장해도 맵에 동적 트리거가 들어가지 않습니다.
+LangUMS code	LangUMS 코드
+No condition	조건 없음
+ time	회
+ times	회
+A block of a newer StarDraft (kept as it is)	더 새 StarDraft의 블록 (그대로 유지)
+Set the comment	주석을 설정했습니다
+The trigger runs once, as a classic trigger	트리거는 클래식 트리거처럼 한 번 실행됩니다
+The trigger runs again	트리거가 다시 실행됩니다
+The trigger runs once	트리거가 한 번 실행됩니다
+Add a list…	목록 추가…
+Fold	접기
+Dynamic triggers	동적 트리거
+Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	맵을 저장했습니다. 동적 트리거에 오류가 있어 마지막으로 빌드된 트리거를 유지합니다.
+Saved the map with no dynamic triggers. The blocks have an error: 	동적 트리거 없이 맵을 저장했습니다. 블록 오류: 
+Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	맵을 저장했습니다. 동적 트리거는 이제 클래식 트리거입니다. 프로젝트의 맵에는 동적 트리거가 없습니다.
+Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	새 동적 트리거 없이 맵을 저장했습니다. 마지막으로 생성된 트리거가 다시 맵에 있습니다.
+The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	마지막으로 생성된 트리거가 다시 맵에 있어, 저장해도 블록을 빌드하지 않습니다. 다시 실행하거나 클래식 트리거 페이지에서 삭제하세요.
+Saved the map. Its former dynamic triggers are not in it: an undo took them out.	맵을 저장했습니다. 이전 동적 트리거가 맵에 없습니다. 실행 취소로 빠졌습니다.
+# The Generate map page (core/views_gen_page.inc)
+Generate map	맵 생성
+Generate a map	맵 생성하기
+A Melee map from a seed: bases, ramps and resources	시드로 만드는 근접전 맵: 기지, 경사로, 자원
+Open the Generate map page: its settings, its seed and a large preview	맵 생성 페이지 열기: 설정, 시드, 큰 미리 보기
+&Generated map	생성된 맵(&G)
+New &generated map	새 생성 맵(&G)
+the Generate map page	맵 생성 페이지
+Melee	근접전
+Two players	플레이어 2명
+Three players	플레이어 3명
+Four players	플레이어 4명
+Symmetry: 	대칭: 
+Mirror both	양쪽 대칭
+Turn 180 degrees	180도 회전
+Turn	회전
+Turn 180°	180° 회전
+Mirror left-right	좌우 대칭
+Mirror top-bottom	상하 대칭
+The players' parts are turned round the middle (the terrain is not exactly the same)	플레이어 구역을 중앙을 기준으로 회전합니다(지형이 완전히 같지는 않음)
+Each player's part is the same, exactly	각 플레이어 구역이 정확히 같습니다
+96 x 96 tiles	96 x 96 타일
+128 x 128 tiles, as most ladder maps	128 x 128 타일, 대부분의 래더 맵과 같음
+160 x 160 tiles	160 x 160 타일
+192 x 192 tiles	192 x 192 타일
+Bases per player	플레이어당 기지
+With the main and the natural	본진과 앞마당 포함
+The main and the natural	본진과 앞마당
+Most ladder maps have 4 or 5 bases for each player	대부분의 래더 맵은 플레이어당 기지가 4~5개입니다
+Short	짧게
+Long	길게
+Start to start by ground, in tiles	지상 기준 시작 위치 간 거리(타일)
+Start to start by ground, close positions: about 130 tiles (4 players)	가까운 위치의 지상 시작 위치 간 거리: 약 130타일(4인)
+Start to start by ground, close positions: about 140 tiles (4 players), as most ladder maps	가까운 위치의 지상 시작 위치 간 거리: 약 140타일(4인), 대부분의 래더 맵과 같음
+Start to start by ground, close positions: about 146 tiles (4 players)	가까운 위치의 지상 시작 위치 간 거리: 약 146타일(4인)
+Openness	개방도
+Tight	좁게
+Open	넓게
+Paths about 6 tiles wide; more, smaller areas	길 너비 약 6타일, 더 많고 작은 지역
+Paths about 8 tiles wide, as most ladder maps	길 너비 약 8타일, 대부분의 래더 맵과 같음
+Paths about 10 tiles wide; fewer, larger areas	길 너비 약 10타일, 더 적고 큰 지역
+Little	적게
+Some	보통
+Lots	많이
+About 20% of the ground is high ground	지면의 약 20%가 고지대
+About 42% of the ground is high ground, as most ladder maps	지면의 약 42%가 고지대, 대부분의 래더 맵과 같음
+About 55% of the ground is high ground	지면의 약 55%가 고지대
+Water	물
+Lakes	호수
+Coast	해안
+No water	물 없음
+Lakes: about 5% of the map	호수: 맵의 약 5%
+Water along the map's edge: about 12% of the map	맵 가장자리의 물: 맵의 약 12%
+Few	적게
+Many	많이
+No doodads	두대드 없음
+About 0.5 doodads for each 100 tiles	100타일당 두대드 약 0.5개
+About 1 doodad for each 100 tiles, as most ladder maps	100타일당 두대드 약 1개, 대부분의 래더 맵과 같음
+About 2 doodads for each 100 tiles	100타일당 두대드 약 2개
+Doodads go on the map that Create makes, not on the preview	두대드는 만들기로 생성되는 맵에만 놓이며 미리 보기에는 없습니다
+Generate again	다시 생성
+Forward	앞으로
+Copy the seed code: the seed and the pins	시드 코드 복사: 시드와 고정 항목
+A new seed: the settings and the pins stay	새 시드: 설정과 고정 항목은 유지
+The seed before	이전 시드
+The seed after	다음 시드
+Unpin all	모두 고정 해제
+The bases, ramps and chokes that you moved or set go back to the seed	옮기거나 설정한 기지, 경사로, 길목을 시드 값으로 되돌립니다
+Advanced	고급
+Show the advanced settings	고급 설정 표시
+Hide the advanced settings	고급 설정 숨기기
+Main size	본진 크기
+Ramp width	경사로 너비
+Choke width	길목 너비
+Main fields	본진 광물
+Main geysers	본진 가스
+Natural fields	앞마당 광물
+Natural geysers	앞마당 가스
+Other fields	기타 광물
+Other geysers	기타 가스
+Tiles of the main's high ground	본진 고지대 타일 수
+Tiles of the main's high ground, as most ladder maps	본진 고지대 타일 수, 대부분의 래더 맵과 같음
+Slopes of the main's ramp	본진 경사로의 경사 수
+Slopes of the main's ramp, as most ladder maps	본진 경사로의 경사 수, 대부분의 래더 맵과 같음
+Slopes of the main's ramp, where the cliff takes them	본진 경사로의 경사 수(절벽이 허용하는 만큼)
+Tiles across the natural's way out	앞마당 출구의 폭(타일)
+Tiles across the natural's way out, as most ladder maps	앞마당 출구의 폭(타일), 대부분의 래더 맵과 같음
+Terrain mix	지형 비율
+Rest	나머지
+The ground, the high ground and the water	지면, 고지대, 물
+Back to the New page	새로 만들기 페이지로 돌아가기
+Close the page	페이지 닫기
+Make this map in a tab of its own, with its doodads	두대드를 포함해 이 맵을 새 탭에 만듭니다
+Rush	러시
+Natural	앞마당
+bases	기지
+ramps	경사로
+Generating…	생성 중…
+Generating the preview…	미리 보기 생성 중…
+Seed 	시드 
+try 	시도 
+The check found a problem in every try. Generate again, or move a base, a ramp or a choke.	모든 시도에서 검사가 문제를 찾았습니다. 다시 생성하거나 기지, 경사로 또는 길목을 옮기세요.
+Moved: too near the map's edge (or its copy is)	이동함: 맵 가장자리에 너무 가까움(또는 복사본이)
+Moved: too near its own copy across the symmetry	이동함: 대칭 반대편의 자기 복사본에 너무 가까움
+Moved: a natural stays next to its main	이동함: 앞마당은 본진 옆에 있어야 함
+Moved: too near another base	이동함: 다른 기지에 너무 가까움
+Moved: as far round as the layout lets it go	이동함: 배치가 허용하는 최대 위치
+Moved: the new base went to the nearest free place	이동함: 새 기지를 가장 가까운 빈 곳에 놓음
+A click selects the next symmetry	클릭하면 다음 대칭을 선택합니다
+Pinned (a right-click unpins it)	고정됨(오른쪽 클릭으로 해제)
+The main's ramp: drag it along the main's edge; the wheel sets its width (	본진 경사로: 본진 가장자리를 따라 끕니다. 휠로 너비 설정(
+ slopes)	 경사)
+The natural's way out: drag it round the natural; the wheel sets its width (	앞마당 출구: 앞마당 둘레로 끕니다. 휠로 너비 설정(
+A main and its start location: drag it; the handle sets its size	본진과 시작 위치: 끌어서 옮깁니다. 핸들로 크기 설정
+A natural: drag it	앞마당: 끌어서 옮기기
+A base: drag it; right-click removes it	기지: 끌어서 옮기기. 오른쪽 클릭으로 제거
+The main's size: drag it	본진 크기: 끌어서 조절
+Copied the seed: 	시드를 복사함: 
+Type a seed: a number, or a seed code that Copy gave	시드를 입력하세요: 숫자 또는 복사로 얻은 시드 코드
+seed	시드
+Generating terrain, ramps and resources…	지형, 경사로, 자원 생성 중…
+Could not generate the preview. 	미리 보기를 생성할 수 없습니다. 
+# Select on the map
+Click a unit. Esc cancels.	유닛을 클릭하십시오. Esc: 취소
+Click a location. Esc cancels.	로케이션을 클릭하십시오. Esc: 취소
+Click a point. Alt+click: the middle of a location. Esc cancels.	지점을 클릭하십시오. Alt+클릭: 로케이션의 중앙. Esc: 취소
+Click a point on the map, or press Esc	맵의 지점을 클릭하거나 Esc를 누르십시오
+There is no unit there. Click a unit, or press Esc.	그곳에 유닛이 없습니다. 유닛을 클릭하거나 Esc를 누르십시오.
+There is no location there that this value can use. Click a location, or press Esc.	그곳에 이 값이 쓸 수 있는 로케이션이 없습니다. 로케이션을 클릭하거나 Esc를 누르십시오.
+The value did not change	값이 바뀌지 않았습니다
+The value did not change: its block is not there now	값이 바뀌지 않았습니다: 그 블록이 이제 없습니다
+The value did not change: its command is not there now	값이 바뀌지 않았습니다: 그 명령이 이제 없습니다
+The value did not change: its condition or action is not there now	값이 바뀌지 않았습니다: 그 조건이나 액션이 이제 없습니다
+Sets x and y	x와 y를 설정함
+Point	지점
+Selected the point 	지점 선택함: 
+Triggers that use 	사용하는 트리거: 
+No trigger uses 	사용하는 트리거 없음: 
+Copy p&osition	위치 복사(&O)
+Copy &edges	가장자리 복사(&E)
+Variable	변수
+Triggers are read-only while this map is shared	이 맵을 공유하는 동안에는 트리거를 읽기만 할 수 있습니다
+Keyboard shortcuts	바로 가기 키
+Search by name, menu or key	이름, 메뉴 또는 키로 검색
+Reset all…	모두 초기화…
+Give every command its default keys (a question first)	모든 명령에 기본 키를 지정합니다 (먼저 확인합니다)
+Give every command its default keys?	모든 명령에 기본 키를 지정할까요?
+Reset all	모두 초기화
+Use here	여기에 사용
+Press the new key. Esc: no change.	새 키를 누르세요. Esc: 변경 없음.
+a fixed key	고정 키
+also the key of	다음 명령의 키이기도 합니다:
+Give the default keys	기본 키로 되돌리기
+A fixed key	고정 키
+Add a key	키 추가
+Change the key	키 변경
+Remove the key	키 제거
+Press a key	키를 누르세요
+A fixed key does not change	고정 키는 바뀌지 않습니다
+Right Alt (AltGr) types characters on many keyboards. Use the left Alt key.	오른쪽 Alt(AltGr)는 많은 키보드에서 문자를 입력합니다. 왼쪽 Alt 키를 사용하세요.
+The Control key cannot be in a shortcut. Use Command.	Control 키는 바로 가기 키에 쓸 수 없습니다. Command를 사용하세요.
+This key cannot be in a shortcut	이 키는 바로 가기 키에 쓸 수 없습니다
+Pages of the tab	탭의 페이지
+Create mirrored version	대칭 버전 만들기
+Modes	모드
+Tools	도구
+Workspaces	작업 공간
+Pie palette (held)	원형 팔레트 (누른 채로)
+Overview (held)	전체 보기 (누른 채로)
+Turn and mirror	회전 및 대칭
+Move the selection	선택 항목 이동
+Keys of the window	창의 키
+Keys of the system	시스템의 키
+No key	키 없음
+Your changed keys	변경한 키
+Options > Program options > Keyboard shortcuts	옵션 > 프로그램 옵션 > 바로 가기 키
+Key	키
+Quick search: find the mode's units, terrains, doodads, sprites or locations	빠른 검색: 모드의 유닛, 지형, 장식물, 스프라이트 또는 로케이션을 찾습니다
+Build the map of the project with euddraft	euddraft로 프로젝트의 맵을 빌드합니다
+Show or hide	표시 또는 숨기기
+With nothing showing, the map is black.	표시 중인 것이 없으면 맵이 검게 나옵니다.
+Lock or unlock: a locked layer does not change	잠금/해제: 잠긴 레이어는 변경되지 않습니다
+Entry: the form of the open entry	항목: 열린 항목의 양식
+Table: the entries as rows and their values as columns	표: 항목은 행, 값은 열
+Form: the selected entry's values	양식: 선택한 항목의 값
+Table: every entry of the tab, a value a column	표: 탭의 모든 항목, 값마다 열 하나
+A project or a map	프로젝트 또는 맵
+paint terrains, with the edges corrected.	가장자리를 보정하며 지형을 칠합니다.
+place tiles as they are, with no terrain correction.	타일을 그대로 배치하며 지형 보정은 없습니다.
+place your custom terrain, tiles that you saved from a map.	맵에서 저장한 타일인 사용자 지정 지형을 배치합니다.
+place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	지형 안쪽의 타일을 가장자리 없이 2 x 1 타일 사각형 단위로 배치합니다.
+Next choice	다음 선택
+Delete list	목록 삭제
+Duplicated the action	동작을 복제함
+Duplicated the block	블록을 복제함
+Duplicated the condition	조건을 복제함
+Force 3	포스 3
+Force 4	포스 4
+Hide the LangUMS text	LangUMS 텍스트 숨기기
+Show the LangUMS text	LangUMS 텍스트 보기
+Rename (F2)	이름 바꾸기 (F2)
+Renamed the block	블록 이름을 바꿈
+Set the players	플레이어를 설정함
+The classic triggers that a save puts into the map (read-only)	저장할 때 맵에 들어가는 클래식 트리거 (읽기 전용)
+The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.	트리거를 실행하는 플레이어. 자동: 조건이나 동작의 플레이어, 없으면 플레이어 8.
+The text that StarDraft makes from the blocks (read-only)	StarDraft가 블록으로 만드는 텍스트 (읽기 전용)
+in	목록
+index	인덱스
+to	~
+A newer version of StarDraft saved these triggers. The parts that this version can read show here. Saves do not change them, so nothing is lost.	더 새로운 버전의 StarDraft가 이 트리거를 저장했습니다. 이 버전이 읽을 수 있는 부분이 여기에 표시됩니다. 저장해도 바뀌지 않으므로 잃는 것은 없습니다.
+ error)	개 오류)
+ errors)	개 오류)
+  (slow)	  (느림)
+A function, a global variable, a constant or unit properties	함수, 전역 변수, 상수 또는 유닛 속성
+A number, true, false or a constant	숫자, true, false 또는 상수
+A value of an array…	배열의 값…
+A value of the game: the function can change it	게임의 값: 함수가 바꿀 수 있습니다
+Add Else	Else 추가
+Add a definition…	정의 추가…
+Add a parameter	매개변수 추가
+Add the parts of a LangUMS file as blocks	LangUMS 파일의 부분을 블록으로 추가
+Added Else	Else를 추가했습니다
+Added On map start	맵 시작 시를 추가했습니다
+Added a definition	정의를 추가했습니다
+Added a parameter	매개변수를 추가했습니다
+An array: the count of its values (its index from 0)	배열: 값의 개수 (인덱스는 0부터)
+Clear	지우기
+Condition (x > 3 && y == 0)	조건 (x > 3 && y == 0)
+Constant	상수
+Could not set the name: a definition has it	이름을 설정할 수 없습니다: 다른 정의가 사용 중입니다
+Could not set the size: a number from 1 to 1024	크기를 설정할 수 없습니다: 1에서 1024 사이의 숫자
+Could not set the value: 	값을 설정할 수 없습니다: 
+Could not set the value: a whole number	값을 설정할 수 없습니다: 정수
+Could not set the variable: it is not a variable here	변수를 설정할 수 없습니다: 여기서는 변수가 아닙니다
+Count of values (1: one value)	값의 개수 (1: 값 하나)
+Delete Else	Else 삭제
+Delete the repeat	반복 삭제
+Deleted Else	Else를 삭제했습니다
+Deleted the parameter	매개변수를 삭제했습니다
+Else	Else
+Energy (percent)	에너지 (퍼센트)
+Function	함수
+Global variable	전역 변수
+Hit points (percent)	체력 (퍼센트)
+Imported the LangUMS file. Its parts that the blocks do not have are code blocks.	LangUMS 파일을 가져왔습니다. 블록에 없는 부분은 코드 블록입니다.
+Its value at the start	시작 시 값
+Kind…	종류…
+Known when the map is built	맵을 빌드할 때 정해집니다
+Leaderboard	순위표
+Name and index (kills[Player1])	이름과 인덱스 (kills[Player1])
+Names	이름
+New LangUMS code	새 LangUMS 코드
+New constant	새 상수
+New function	새 함수
+New global variable	새 전역 변수
+New unit properties	새 유닛 속성
+No value	값 없음
+On map start	맵 시작 시
+One value	값 하나
+Operator	연산자
+Parameter name	매개변수 이름
+Parameters	매개변수
+Program	프로그램
+Renamed the definition	정의 이름을 바꿨습니다
+Renamed the definition and its uses	정의와 그 사용처의 이름을 바꿨습니다
+Renamed the parameter	매개변수 이름을 바꿨습니다
+Renamed the variable	변수 이름을 바꿨습니다
+Replace the blocks with the other program's text	블록을 다른 프로그램의 텍스트로 바꾸기
+Return	반환
+Run	실행
+Run a function	함수 실행
+Set a variable	변수 설정
+Set the function	함수를 설정했습니다
+Set the kind of the parameter	매개변수 종류를 설정했습니다
+Set the operator	연산자를 설정했습니다
+Set the size	크기를 설정했습니다
+Set the variable	변수를 설정했습니다
+Shields (percent)	보호막 (퍼센트)
+The LangUMS text is the blocks now	이제 LangUMS 텍스트가 블록입니다
+The actions when the condition is not true	조건이 참이 아닐 때의 액션
+The comment (// lines in the LangUMS text)	주석 (LangUMS 텍스트의 // 줄)
+The condition	조건
+The file has no LangUMS parts	파일에 LangUMS 부분이 없습니다
+The function	함수
+The operator	연산자
+The program has no functions. Add one with Add a definition.	프로그램에 함수가 없습니다. 정의 추가로 추가하세요.
+The program has no global variables. Add one with Add a definition.	프로그램에 전역 변수가 없습니다. 정의 추가로 추가하세요.
+The program has no unit properties. Add them with Add a definition.	프로그램에 유닛 속성이 없습니다. 정의 추가로 추가하세요.
+The text that replaces the name in the program	프로그램에서 이름을 대신하는 텍스트
+The trigger does not repeat	트리거가 반복되지 않습니다
+The trigger repeats for each item	트리거가 항목마다 반복됩니다
+The value	값
+The value that the function gives (none: no value)	함수가 돌려주는 값 (없음: 값 없음)
+The variable	변수
+The variable's name	변수 이름
+Toggle	전환
+Value (empty: default)	값 (비우면 기본값)
+Value (x + 1, random())	값 (x + 1, random())
+While	While
+allied victory	동맹 승리
+ally	동맹
+enemy	적
+at least	최소
+at most	최대
+exactly	정확히
+attack	공격
+move	이동
+patrol	정찰
+buildings	건물
+units	유닛
+units and buildings	유닛과 건물
+kills	처치
+razings	파괴
+kills and razings	처치와 파괴
+custom	사용자 지정
+total	합계
+cleared	해제됨
+set	설정됨
+divided by	나누기
+minus	빼기
+minus 1	1 빼기
+plus	더하기
+plus 1	1 더하기
+times	곱하기
+energy	에너지
+hangar	격납고
+hit points	체력
+shields	보호막
+gas	가스
+minerals	미네랄
+minerals and gas	미네랄과 가스
+location	로케이션
+number	숫자
+player	플레이어
+text	텍스트
+unit type	유닛 종류
+variable	변수
+For each	각각에 대해
+Preserve trigger	트리거 유지
+Loop variable	루프 변수
+Index variable	인덱스 변수
+Renamed the loop variable	루프 변수 이름을 바꿨습니다
+Renamed the index variable	인덱스 변수 이름을 바꿨습니다
+Index variable: 1 for the first item, 2 for the next	인덱스 변수: 첫 항목은 1, 다음은 2
+The trigger runs each time its conditions are true	조건이 참일 때마다 트리거가 실행됩니다
+One trigger for each item of a list: its conditions and actions can use the loop variable	목록의 항목마다 트리거 하나: 조건과 액션에서 루프 변수를 쓸 수 있습니다
+Score types	점수 종류
+Comparisons	비교
+Switches	스위치
+Alliance states	동맹 상태
+AI scripts	AI 스크립트
+Unit values	유닛 값
+The map has no locations	맵에 로케이션이 없습니다
+ (the last ones that built)	 (마지막으로 빌드된 트리거)
+The blocks do not build.	블록을 빌드할 수 없습니다.
+Player 8 is not in the game: its triggers do not run	플레이어 8이 게임에 없습니다: 트리거가 실행되지 않습니다
+Fix	수정
+Make Player 8 a computer player. When it has no units, it also gets a start location.	플레이어 8을 컴퓨터 플레이어로 만듭니다. 유닛이 없으면 시작 위치도 추가합니다.
+Player 8 is a computer player now: it runs the triggers	플레이어 8이 이제 컴퓨터 플레이어입니다: 트리거를 실행합니다
+Timers	타이머
+Timer	타이머
+A new timer…	새 타이머…
+The timer's name	타이머 이름
+The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?	이 맵에는 자체 유닛, 무기, 업그레이드, 기술 값이 있습니다. 프로젝트는 이 값이 아니라 데이터 작업 공간의 값을 사용합니다.\r\n\r\n맵의 값을 데이터 작업 공간으로 옮길까요?
+Make this map a project	이 맵을 프로젝트로 만들기
+Move the values	값 옮기기
+Keep them in the map	맵에 그대로 두기
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 없음, 67 타일 100개마다 장식물 약 1개(대부분의 래더 맵), 100 약 2개. 장식물은 미리 보기가 아니라 만들기로 만든 맵에 들어갑니다.
+How much the patches' outlines bend	패치 윤곽이 휘는 정도
+How small the patches of the other terrains are	다른 지형 패치의 크기
+How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	고지대와 해안 가장자리가 고르지 않은 정도(기지는 자기 가장자리를 유지)
+Lakes away from the bases	기지에서 떨어진 호수
+Land shape	지형 모양
+Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100	길 너비: 0에서 6타일, 50에서 8타일(대부분의 래더 맵), 100에서 10타일
+Start to start by ground, close positions	가까운 위치의 시작 지점 간 지상 거리
+The map's side: 128 as most ladder maps	맵의 한 변: 대부분의 래더 맵처럼 128
+The share of the map that is water	물이 차지하는 맵의 비율
+The share of the walkable ground that is high ground; 42% as most ladder maps	걸을 수 있는 땅 중 고지대의 비율; 대부분의 래더 맵처럼 42%
+The size of the high ground's plateaus and of the lakes	고지대 고원과 호수의 크기
+Tiles of the main's high ground; 800 as most ladder maps	본진 고지대의 타일 수; 대부분의 래더 맵처럼 800
+Type a number from 	숫자 입력 범위: 
+Uneven edges	고르지 않은 가장자리
+Water along the map's edge	맵 가장자리를 따라 있는 물
+Water place	물 위치
+With the main and the natural; most ladder maps have 4 or 5	본진과 앞마당 포함; 대부분의 래더 맵은 4 또는 5
+slopes	경사
+Random settings	무작위 설정
+Random values for the settings and a new seed (the tileset and the map size stay; the pins go)	설정에 무작위 값과 새 시드(타일셋과 맵 크기는 유지, 고정은 해제)
+Left-right	좌우
+Top-bottom	상하
+Mirror left and right: each player's part is the same, exactly	좌우 대칭: 각 플레이어의 구역이 정확히 같습니다
+Mirror top and bottom: each player's part is the same, exactly	상하 대칭: 각 플레이어의 구역이 정확히 같습니다
+Map type	맵 종류
+Scenario	시나리오
+Start fields	시작 지점 미네랄
+Start geysers	시작 지점 가스
+Start locations in parts that are the same for each player (a symmetry), each with a main and a natural	플레이어마다 같은 구역(대칭)에 시작 위치, 각각 본진과 앞마당 포함
+No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them	대칭 없음: 시작 위치와 기지가 맵에 흩어지고, 길목이 있는 길과 그 옆의 고지대
+The players' start locations: the bases farthest apart	플레이어의 시작 위치: 서로 가장 먼 기지
+All the bases, with the start locations	시작 위치를 포함한 모든 기지
+Tiles between the two plateaus that make a choke on a long path	긴 길에서 길목을 만드는 두 고원 사이의 타일 수
+Islands	섬
+Areas	지역
+Towns	마을
+Corridor width	통로 너비
+World	세계
+Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together	통로로 이어진 지역(들판, 고지대, 호수 또는 섬)과 마을; 플레이어는 함께 시작
+Land areas with water between them	사이에 물이 있는 육지 지역
+Each area an island in the sea, joined by causeways	각 지역이 바다의 섬, 둑길로 연결
+No minerals and gas	미네랄과 가스 없음
+Each town has minerals and gas	각 마을에 미네랄과 가스
+An area's middle: drag it; right-click removes it	지역의 중심: 끌어서 옮기고 오른쪽 클릭으로 제거
+The players' start locations, together in the first town	플레이어의 시작 위치, 첫 마을에 함께
+Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	들판, 고지대, 호수(들판) 또는 섬(섬), 각각 중심이 있음
+Areas with a town's flat ground, the farthest apart	마을의 평지가 있는 지역, 서로 가장 먼 곳
+Tiles across the ways between the areas	지역 사이 길을 가로지르는 타일 수
+Town	마을
+Lake	호수
+Add a town: click the place on the preview	마을 추가: 미리 보기에서 위치를 클릭
+Add a base: click the place on the preview (each player gets one)	기지 추가: 미리 보기에서 위치를 클릭(각 플레이어가 하나씩)
+Add high ground with a ramp: click the place on the preview	경사로가 있는 고지대 추가: 미리 보기에서 위치를 클릭
+Add a lake: click the place on the preview	호수 추가: 미리 보기에서 위치를 클릭
+Add an area (a field): click the place on the preview	지역(들판) 추가: 미리 보기에서 위치를 클릭
+Click the place on the preview (Esc: none)	미리 보기에서 위치를 클릭(Esc: 취소)
+A lake: drag it; the wheel sets its size; right-click removes it	호수: 끌어서 옮기고, 휠로 크기를 정하고, 오른쪽 클릭으로 제거
+High ground: drag it; the wheel sets its size; right-click removes it	고지대: 끌어서 옮기고, 휠로 크기를 정하고, 오른쪽 클릭으로 제거
+At most 32 added features	추가한 지형은 최대 32개
+Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	추가한 고지대가 빠졌습니다: 기지, 길 또는 길목을 덮거나 맞는 경사로가 없습니다. 빈 땅으로 끌어 옮기세요.
+ pixels	픽셀
+Custom…	사용자 지정…
+quarter tile	타일 1/4
+half tile	타일 1/2
+tile	타일
+2 x 1 tiles	2 x 1 타일
+2 tiles	2 타일
+3 tiles	3 타일
+4 tiles	4 타일
+8 tiles	8 타일
+Make from	만들 재료
+Noise	노이즈
+Image	이미지
+Other maps	다른 맵
+Layout	배치
+From an image	이미지에서
+From other maps	다른 맵에서
+Noise: Melee	노이즈: 근접전
+Noise: Scenario	노이즈: 시나리오
+Noise: RPG	노이즈: RPG
+Method	방법
+Tile patterns	타일 패턴
+Remix	리믹스
+Block size	블록 크기
+Flip	뒤집기
+Remix of	리믹스할 맵
+Add a map to remix.	리믹스할 맵을 추가하십시오.
+Isometric terrain	아이소메트릭 지형
+Isometric terrain rebuilt in	아이소메트릭 지형을 다시 만든 곳:
+places	곳
+Could not read the map. Add another map.	맵을 읽을 수 없습니다. 다른 맵을 추가하십시오.
+Enforce valid isometric terrain	유효한 아이소메트릭 지형 강제
+Features	구성
+Blank	빈 지형
+Terrain layers	지형 레이어
+Add layer	레이어 추가
+Blank: Melee	빈 지형: 근접전
+Blank: Scenario	빈 지형: 시나리오
+Blank: RPG	빈 지형: RPG
 # SC:R Enhanced (core/scr_enhanced.inc): Program options > Plugins, the rail's SC:R Enhanced page
 Link a script folder	스크립트 폴더 연결
 New JavaScript project	새 JavaScript 프로젝트
@@ -3985,7 +4567,6 @@ New TypeScript project	새 TypeScript 프로젝트
 Open the script folder	스크립트 폴더 열기
 Open the main script	메인 스크립트 열기
 Check the script	스크립트 검사
-Run	실행
 Run with DevTools	DevTools와 함께 실행
 Export an Enhanced map	Enhanced 맵 내보내기
 Open the inspect page	inspect 페이지 열기
@@ -4030,7 +4611,6 @@ Script folder	스크립트 폴더
 Run configuration	실행 설정
 Export	내보내기
 Use Map Settings	유즈맵 (Use Map Settings)
-Melee	밀리
 New JavaScript project…	새 JavaScript 프로젝트…
 New TypeScript project…	새 TypeScript 프로젝트…
 Link the map to a script folder or a TypeScript project	맵을 스크립트 폴더나 TypeScript 프로젝트에 연결
@@ -4068,7 +4648,6 @@ built	빌드됨
 Changed after the last build: build it again with tsc	마지막 빌드 후 변경됨: tsc로 다시 빌드하세요
 Main script	메인 스크립트
 Problem	문제
-Open	열기
 Ready: SC:R Enhanced and its script tool	준비됨: SC:R Enhanced와 스크립트 도구
 SC:R Enhanced cannot run.	SC:R Enhanced를 실행할 수 없습니다.
 SC:R Enhanced is not installed. Install it from the Mods of the SC4J launcher.	SC:R Enhanced가 설치되어 있지 않습니다. SC4J 런처의 Mods에서 SC:R Enhanced를 설치하세요.

@@ -3,7 +3,7 @@
 mod terrain StarDraft 2 makes from the mod's brush sets, by tileset, and which pieces of it the set has.
 
 Run it after each update of the mod (with the new Prerelease folder), and put the folder on the website
-(stardraft-editor.github.io, folder cosmonarchy/).
+(website/cosmonarchy/ in this repository: https://stardraft.app/cosmonarchy/).
 
 How it decides:
 - Each mod terrain is made as a game border (its template: a game terrain against another, as Asphalt on Dirt is made

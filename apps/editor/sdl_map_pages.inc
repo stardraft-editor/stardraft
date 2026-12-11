@@ -55,6 +55,8 @@ struct SdlClassicTrigCopy final : SdlCopy {
     bool differs() const override { return d && ctModelChanged(*d); }
     bool applyToMap() override {
         if (!d || !gState.ed) return false;
+        bool collabTriggersLocked();  // (sdl_collab.inc: a shared map's triggers are read-only; sdlMapPageCommit says so)
+        if (collabTriggersLocked()) return false;
         std::wstring message;
         const int r = ctModelApply(*d, *gState.ed, message);
         if (r == kCtApplySet) updateTitle();
@@ -106,6 +108,8 @@ void sdlPropsInvalidate();  // (the Map properties view is painted again: below,
 // (the page's own flow, below: the hosts and the frame call them)
 void sdlPageRelayoutParts();
 void sdlMapPageChanged();
+bool collabTriggersLocked();          // (sdl_collab.inc: the open map is shared: its triggers are read-only)
+std::wstring collabTriggersNotice();  // (the reason, in one line; "" when they are not)
 void sdlMapPageTyped();
 void sdlMapPageApply();
 void sdlMapPageApplyTerrain();
@@ -113,6 +117,7 @@ void sdlMapPageReload();
 void sdlShowTab(int k);
 void sdlMakeContent();
 void sdlDropKind(MapPageCopies& all, int kind);
+void sdlDynamicTabSync();  // (Classic triggers | Dynamic triggers: below)
 
 // The Map properties copy from the map (the fields show it when the page is made).
 void sdlPropsLoad(MapPropsValues& d) {
@@ -481,6 +486,8 @@ SdlClassicHost gSdlClassicHost;
 
 // Classic triggers: the page's view and its commands (sdl_classic_triggers.inc; the model is the core's).
 #include "sdl_classic_triggers.inc"
+// Dynamic triggers: the Classic triggers page's second page (classic maps only).
+#include "sdl_dynamic_triggers.inc"
 
 // The page's views of the open page (the copy's values are held by the copy; the views are made when the page opens).
 struct SdlPageState {
@@ -495,6 +502,7 @@ struct SdlPageState {
     std::unique_ptr<ClassicPageView> classic[kClassicTabCount];
     DataTableView* classicTable = nullptr;  // Map data's Table view (sdl_classic_table.inc: one view, kept with its selection and scroll when the page is made again)
     std::unique_ptr<SdlClassicTrigPage> classicTrig;
+    std::unique_ptr<sdldyn::DynamicView> dynamic;  // the Dynamic triggers page (Classic triggers | Dynamic triggers)
     std::unique_ptr<MapStringsView> strings;  // Map data's Strings tab (sdl_map_strings.inc)
 };
 SdlPageState gSdlPage;
@@ -612,6 +620,8 @@ void sdlDropViews() {
         t->parent()->remove(*t);
     }
     gSdlPage.classicTrig.reset();
+    sdldyn::DynamicView::gView = nullptr;
+    gSdlPage.dynamic.reset();
     gSdlPage.strings.reset();
     gClassic = nullptr;
 }
@@ -627,6 +637,8 @@ void sdlPropsTabSync() {
     if (gSdlPage.players) gSdlPage.players->setVisible(gSdlPropsTab == 1);
     if (gSdlPage.est) gSdlPage.est->setVisible(gSdlPropsTab == 2);
 }
+// The Dynamic triggers page shows (its title is selected; not an EUD project's map).
+bool sdlDynamicShown() { return gSdlPage.kind == kSdlClassicTrig && sdldyn::gTab == 1 && gSdlPage.dynamic && !projectMode(); }
 std::vector<draw::View*> sdlParts() {
     std::vector<draw::View*> out;
     if (gSdlPage.kind == kSdlProps) {  // (its tab's part)
@@ -645,7 +657,8 @@ std::vector<draw::View*> sdlParts() {
                 if (v) out.push_back(v.get());
         }
     } else if (gSdlPage.kind == kSdlClassicTrig) {
-        if (gSdlPage.classicTrig) out.push_back(gSdlPage.classicTrig.get());
+        if (sdlDynamicShown()) out.push_back(gSdlPage.dynamic.get());
+        else if (gSdlPage.classicTrig) out.push_back(gSdlPage.classicTrig.get());
     }
     return out;
 }
@@ -667,11 +680,29 @@ std::vector<int> sdlClassicTabsShown() {
         if (!(k == kClassicUpgrades && modTab())) out.push_back(k);
     return out;
 }
+// The tab bar's Map data tabs: the page's tabs, and in the Table view Weapons after Units (core/classic_table.inc).
+std::vector<int> sdlClassicBarTabs() {
+    std::vector<int> out = sdlClassicTabsShown();
+    if (gClassicTableOn) out.insert(out.begin() + 1, int(kClassicTableWeapons));
+    return out;
+}
 
 void gSdlMapPages_scrollTop();  // (below: the new tab's part from its top)
 class SdlPageFrameHost final : public MapPagesHost {
 public:
     std::wstring title() override { return gSdlPage.kind >= 0 ? kSdlTitles[gSdlPage.kind] : L""; }
+    // Classic triggers | Dynamic triggers in the title's place (a classic map's; an EUD project's map has the title).
+    std::vector<std::wstring> titleTabs() override {
+        if (gSdlPage.kind != kSdlClassicTrig || projectMode() || !gSdlPage.dynamic) return {};
+        return {tr(L"Classic triggers"), tr(L"Dynamic triggers")};
+    }
+    int titleTab() override { return sdldyn::gTab; }
+    std::wstring notice() override { return gSdlPage.kind == kSdlClassicTrig ? collabTriggersNotice() : std::wstring(); }
+    void showTitleTab(int k) override {
+        sdldyn::gTab = k == 1 ? 1 : 0;
+        sdlDynamicTabSync();
+        gSdlMapPages_scrollTop();
+    }
     std::vector<Tab> tabs() override {
         std::vector<Tab> out;
         if (gSdlPage.kind == kSdlProps) {
@@ -680,15 +711,16 @@ public:
             if (gSdlPage.est) out.push_back({L"Establishing shot", UiIcon::DatImages});
         }
         if (gSdlPage.kind == kSdlClassic)
-            for (int k : sdlClassicTabsShown()) out.push_back({kClassicTabNames[k], kClassicTabIcons[k]});
+            for (int k : sdlClassicBarTabs())
+                out.push_back(k == kClassicTableWeapons ? Tab{L"Weapons", UiIcon::DatWeapons} : Tab{kClassicTabNames[k], kClassicTabIcons[k]});
         if (gSdlPage.kind == kSdlClassic) out.push_back({L"Strings", UiIcon::DatStrings});  // (the last: the map's string table)
         return out;
     }
     int tab() override {  // (the tab's place in the ones that show)
         if (gSdlPage.kind == kSdlProps) return gSdlPropsTab;
-        const std::vector<int> shown = sdlClassicTabsShown();
+        const std::vector<int> shown = sdlClassicBarTabs();
         if (gSdlStringsTab) return int(shown.size());
-        const auto it = std::find(shown.begin(), shown.end(), gClassic ? gClassic->tab : 0);
+        const auto it = std::find(shown.begin(), shown.end(), gClassic ? classicTableTab() : 0);
         return it == shown.end() ? 0 : int(it - shown.begin());
     }
     void showTab(int k) override {
@@ -698,7 +730,7 @@ public:
             gSdlMapPages_scrollTop();
             return;
         }
-        const std::vector<int> shown = sdlClassicTabsShown();
+        const std::vector<int> shown = sdlClassicBarTabs();
         if (k == int(shown.size())) return sdlShowStringsTab();
         if (k >= 0 && k < int(shown.size())) sdlShowTab(shown[size_t(k)]);
     }
@@ -733,6 +765,7 @@ public:
             for (auto& v : gSdlPage.classic)
                 if (v) v->invalidate();
         }
+        if (sdlDynamicShown()) return gSdlPage.dynamic->setSize(w, h);  // (it fills the view: its parts scroll)
         if (gSdlPage.kind != kSdlClassicTrig || !gSdlPage.classicTrig) return;
         // (the scroll view places the parts after this: a relayout here would call this again, without end)
         gSdlPage.classicTrig->setSize(std::max(w, gSdlPage.classicTrig->preferredWidth()), std::max(h, gSdlPage.classicTrig->preferredHeight()));
@@ -880,6 +913,10 @@ void sdlMapPageCommit() {
     SdlCopy& c = *all->kinds[gSdlPage.kind];
     if (!c.differs()) return;
     if (c.revision != gState.ed->revision()) return sdlMapPageReload();  // the map changed (an undo): the page shows it
+    if (gSdlPage.kind == kSdlClassicTrig && collabTriggersLocked()) {  // (a shared map's triggers are read-only: the map's again)
+        setMessage(collabTriggersNotice());
+        return shellPost([] { sdlMapPageReload(); });
+    }
     if (c.applyToMap()) {
         c.rebase();
         c.revision = gState.ed->revision();
@@ -1067,6 +1104,17 @@ void sdlMakeContent() {
         auto& k = sdlClassicTrigCopy(*all);
         gSdlPage.classicTrig = std::make_unique<SdlClassicTrigPage>(*k.d);
         scroll.add(*gSdlPage.classicTrig, draw::Rect(0, 0, gSdlPage.classicTrig->preferredWidth(), gSdlPage.classicTrig->preferredHeight()));
+        if (!projectMode()) {  // Dynamic triggers: classic maps only (TRG-112)
+            gSdlPage.dynamic = std::make_unique<sdldyn::DynamicView>();
+            sdldyn::DynamicView::gView = gSdlPage.dynamic.get();
+            gSdlPage.dynamic->onCommitted = [](uint64_t before) {  // (the classic triggers did not change: no read again)
+                if (MapPageCopies* c = sdlOpenCopies(); c && c->kinds[kSdlClassicTrig]->revision == before)
+                    c->kinds[kSdlClassicTrig]->revision = gState.ed->revision();
+            };
+            gSdlPage.dynamic->reload();
+            scroll.add(*gSdlPage.dynamic, draw::Rect(0, 0, 0, 0));
+        }
+        sdlDynamicTabSync();
         break;
     }
     case kSdlClassic: {
@@ -1082,7 +1130,7 @@ void sdlMakeContent() {
         gSdlPage.strings = std::make_unique<MapStringsView>();
         scroll.add(*gSdlPage.strings, draw::Rect(0, 0, 0, 0));
         if (gSdlStringsTab) sdlShowStringsTab();
-        else sdlShowTab(gClassic->tab);
+        else sdlShowTab(gClassicTableOn && gClassicWeaponsOn ? int(kClassicTableWeapons) : gClassic->tab);  // (the Weapons table stays)
         if (gClassicTableOn && std::exchange(gSdlClassicTableFocus, false)) gSdlPage.classicTable->focus();
         break;
     }
@@ -1090,6 +1138,16 @@ void sdlMakeContent() {
     gSdlPage.ready = true;
     scroll.scrollTo(0, 0);
     if (gSdlPage.kind != kSdlProps) sdlMapPageChanged();  // (a page's copy may differ from the map: as Windows, once)
+    gSdlMapPages.invalidate();
+}
+
+// Classic triggers | Dynamic triggers: the page that shows (the other is hidden).
+void sdlDynamicTabSync() {
+    const bool dyn = sdlDynamicShown();
+    if (gSdlPage.classicTrig) gSdlPage.classicTrig->setVisible(!dyn);
+    if (gSdlPage.dynamic) gSdlPage.dynamic->setVisible(dyn);
+    if (dyn) gSdlPage.dynamic->reload();
+    sdlPageRelayoutParts();
     gSdlMapPages.invalidate();
 }
 
@@ -1102,9 +1160,14 @@ void sdlMapDataShowUnit(int type) {
     if (gSdlPage.classic[kClassicUnits]) gSdlPage.classic[kClassicUnits]->select(type);
 }
 
-// Map data: the tab that shows (the others are hidden).
+// Map data: the tab that shows (the others are hidden). Weapons (kClassicTableWeapons): the Table view's Weapons tab
+// (the form shows Units).
 void sdlShowTab(int k) {
     if (gSdlPage.kind != kSdlClassic || !gClassic) return;
+    // (the form of a weapon's unit keeps the Weapons tab for the Table view again; another tab of the form does not)
+    if (gClassicTableOn) gClassicWeaponsOn = k == kClassicTableWeapons;
+    else if (k != kClassicUnits) gClassicWeaponsOn = false;
+    if (k == kClassicTableWeapons) k = kClassicUnits;
     if (std::exchange(gSdlStringsTab, false)) {
         if (gSdlPage.strings) gSdlPage.strings->setVisible(false);
         // The Strings tab changed the map (a name's text or id): the tab shows the map's values again.
@@ -1140,7 +1203,7 @@ void sdlShowStringsTab() {
 void sdlClassicSetTable(bool on) {
     if (gSdlPage.kind != kSdlClassic || !gClassic || gSdlStringsTab) return;
     gClassicTableOn = on;
-    sdlShowTab(gClassic->tab);
+    sdlShowTab(on && gClassicWeaponsOn ? int(kClassicTableWeapons) : gClassic->tab);  // (the form of Weapons: Units)
     if (on && gSdlPage.classicTable) gSdlPage.classicTable->focus();
     else if (!on) gSdlMapPages.frame.focus();  // (the hidden table keeps no keys: a Delete there would change the map unseen)
     setMessage(on ? L"Opened the Table view: each entry of the tab is a row" : L"Opened the entry's form");

@@ -30,8 +30,10 @@
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/dat_units.h"
+#include "stardraft/dynamic_triggers.h"
 #include "stardraft/editor.h"
 #include "stardraft/campaign.h"
+#include "stardraft/campaign_build.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/euddraft.h"
 #include "stardraft/project_build.h"
@@ -42,6 +44,7 @@
 #include "stardraft/map_file.h"
 #include "stardraft/map_protection.h"
 #include "stardraft/project_import.h"
+#include "stardraft/map_gen.h"
 #include "stardraft/terrain_gen.h"
 #include "stardraft/settings.h"
 #include "stardraft/mods/cmbw.h"  // (feedback: the plugin's install folder)
@@ -180,7 +183,7 @@ struct Args {
 
 // The options that take no value.
 bool isFlag(const std::string& name) {
-    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "high-bases", "no-paths", "gas"})
+    for (const char* f : {"timing", "discard", "reopen", "force", "anyway", "all", "remove", "dry-run", "locations", "no-units", "no-sprites", "help", "gas", "text", "runner-only", "coast", "resources"})
         if (name == f) return true;
     return false;
 }
@@ -1273,9 +1276,10 @@ Json cmdOpen(Session& s) {
     return Obj().add("map", ustr(t.map)).add("work", ustr(w.dir)).add("change", 1).add("summary", summary(ed));
 }
 
-// A new map file: the size, the tileset and the terrain it is filled with; or (--generate <seed>) generated terrain,
-// with the rules --bases <n> (a Start Location on each), --high-bases, --no-paths and --symmetry <0-4>. It does not
-// open it.
+// A new map file: the size, the tileset and the terrain it is filled with; or (--generate <seed or seed code>) a Melee
+// map from the generator (map_gen.h): --players 2-4, --bases <per player>, --rush, --openness, --height (0-100), --water
+// (0-25, percent of the map), --coast (the water along the edge), --doodads (0-100), --land-scale (50-200), --edges,
+// --detail, --roughness (0-100), --symmetry (a name of meleeSymmetryName), --size <side>. It does not open it.
 Json cmdNew(Session& s) {
     const fs::path path = fs::absolute(upath(s.args.positional.at(0)));
     std::error_code ec;
@@ -1300,20 +1304,64 @@ Json cmdNew(Session& s) {
     }
     Editor ed(s.data);
     std::string err;
+    Json generated;
     if (s.args.has("generate")) {
-        TerrainGenParams p;
-        p.width = uint16_t(size[0]), p.height = uint16_t(size[1]), p.era = era;
-        p.seed = uint32_t(std::stoul(s.args.get("generate", "12345")));
-        p.symmetry = GenSymmetry(std::clamp(std::stoi(s.args.get("symmetry", "0")), 0, 4));
-        p.bases = std::stoi(s.args.get("bases", "0")), p.basesHigh = s.args.has("high-bases"), p.paths = !s.args.has("no-paths");
-        if (!ed.generateMap(p, err)) fail(err);
-        const std::vector<GenBase> bases = generatorBases(p);
-        for (size_t k = 0; k < bases.size() && k < 8; ++k) ed.placeUnit(214, uint8_t(k), bases[k].x * 32, bases[k].y * 32 + 16);
+        MeleeSettings m;
+        m.era = era, m.size = int(size[0]);
+        const std::string tmpl = lower(s.args.get("template", "melee"));
+        if (tmpl != "melee" && tmpl != "scenario" && tmpl != "rpg") fail("--template must be melee, scenario or rpg");
+        m.kind = tmpl == "rpg" ? 2 : tmpl == "scenario" ? 1 : 0;
+        m.world = lower(s.args.get("world", "fields")) == "islands" ? 1 : 0;  // (an RPG)
+        m.areas = std::clamp(std::stoi(s.args.get("areas", "10")), 3, 24);
+        m.towns = std::clamp(std::stoi(s.args.get("towns", "3")), 1, 8);
+        m.corridor = std::clamp(std::stoi(s.args.get("corridor", "4")), 3, 8);
+        m.resources = s.args.has("resources");
+        m.players = std::clamp(std::stoi(s.args.get("players", "4")), 2, kMeleeMaxPlayers);
+        m.basesPerPlayer = std::clamp(std::stoi(s.args.get("bases", "4")), 2, 8);
+        m.starts = std::clamp(std::stoi(s.args.get("starts", "2")), 1, kScenarioMaxStarts);  // (a scenario)
+        m.bases = std::clamp(std::stoi(s.args.get("bases", "8")), 2, kScenarioMaxBases);
+        m.chokeWidth = std::clamp(std::stoi(s.args.get("choke", "4")), 2, 8);
+        m.rush = std::clamp(std::stoi(s.args.get("rush", "50")), 0, 100);
+        m.openness = std::clamp(std::stoi(s.args.get("openness", "50")), 0, 100);
+        m.height = std::clamp(std::stoi(s.args.get("height", "50")), 0, 100);
+        m.water = std::clamp(std::stoi(s.args.get("water", "0")), 0, 25);
+        m.waterCoast = s.args.has("coast");
+        m.doodads = std::clamp(std::stoi(s.args.get("doodads", "67")), 0, 100);
+        m.landScale = std::clamp(std::stoi(s.args.get("land-scale", "100")), 50, 200);
+        m.edges = std::clamp(std::stoi(s.args.get("edges", "35")), 0, 100);
+        m.detail = std::clamp(std::stoi(s.args.get("detail", "50")), 0, 100);
+        m.roughness = std::clamp(std::stoi(s.args.get("roughness", "35")), 0, 100);
+        m.symmetry = meleeSymmetries(m.players).front();
+        for (MeleeSymmetry k : meleeSymmetries(m.players))
+            if (lower(s.args.get("symmetry")) == lower(meleeSymmetryName(k))) m.symmetry = k;
+        uint32_t seed = 12345;
+        MeleePins pins;
+        if (!parseMeleeSeedCode(s.args.get("generate", "12345"), seed, pins)) fail("--generate takes a seed (a number) or a seed code");
+        MeleeResult r;
+        if (!generateMelee(ed, m, seed, pins, r, err)) fail(err);
+        generated = Obj()
+                        .add("seed", meleeSeedCode(seed, pins))
+                        .add("ok", r.ok)
+                        .add("problem", r.problem)
+                        .add("try", r.tries)
+                        .add("rush_tiles", r.rushTiles)
+                        .add("natural_tiles", r.naturalTiles)
+                        .add("bases", r.bases)
+                        .add("ramps", r.ramps)
+                        .add("ramps_missed", r.rampsMissed)
+                        .add("ground_areas", r.groundAreas)
+                        .add("largest_area", double(r.largestArea))
+                        .add("water", double(r.water))
+                        .add("high", double(r.high))
+                        .add("ms", r.ms);
     } else if (!ed.newMap(uint16_t(size[0]), uint16_t(size[1]), era, terrain, err)) {
         fail(err);
     }
     if (!ed.save(path, err)) fail(err);
-    return Obj().add("map", ustr(path)).add("summary", summary(ed));
+    Obj out;
+    out.add("map", ustr(path)).add("summary", summary(ed));
+    if (s.args.has("generate")) out.add("generated", generated);
+    return out;
 }
 
 Json cmdStatus(Session& s) {
@@ -1354,6 +1402,43 @@ std::vector<ArchiveFile> mapFiles(const Work& w) {
 // The editor's map archive holds the map's files for an open map (its working step is a bare scenario), so the editor's
 // sound logic sees them: the imported sounds are files of the map, not game sounds.
 void loadMapFiles(Editor& ed, const Work& w) { ed.setArchiveFiles(mapFiles(w)); }
+
+// campaign-build <folder> [--map <file> --outcomes <letters>] [--check]: the maps (or one copy) into the output folder,
+// or only the checks.
+Json cmdCampaignBuild(Session& s) {
+    if (s.args.positional.empty()) fail("usage: stardraft-cli campaign-build <folder> [--map <file> --outcomes <A,B>] [--check]");
+    Campaign c;
+    std::string err;
+    if (!c.load(upath(s.args.positional[0]), err)) fail(err);
+    if (!s.dataOpen) openGameData(s.data, s.args.get("install")), s.dataOpen = true;
+    CampaignVariant only;
+    const bool one = s.args.has("map");
+    if (one) {
+        only.map = c.mapIndex(fs::absolute(upath(s.args.get("map"))));
+        if (only.map < 0) only.map = c.mapIndex(upath(s.args.get("map")));
+        if (only.map < 0) fail("the map is not in the campaign");
+        std::vector<std::vector<int>> carried;
+        if (!campaignCarried(s.data, c, carried, err)) fail(err);
+        std::string letters;
+        for (char ch : s.args.get("outcomes"))
+            if (ch >= 'A' && ch <= 'Z') letters.push_back(ch);
+        only.outcomes.assign(c.decisions.size(), -1);
+        const auto& car = carried[size_t(only.map)];
+        if (letters.size() != car.size()) fail("the map carries " + std::to_string(car.size()) + " decisions: give one letter for each (--outcomes)");
+        for (size_t i = 0; i < car.size(); ++i) only.outcomes[size_t(car[i])] = letters[i] - 'A';
+    }
+    CampaignBuildReport report;
+    const bool checkOnly = s.args.has("check");
+    if (checkOnly && one) fail("--check takes no --map: it checks the whole campaign");
+    const bool ok = checkOnly ? checkCampaign(s.data, c, report, err) : buildCampaign(s.data, c, report, err, one ? &only : nullptr);
+    if (!ok && report.errors.empty()) fail(err);
+    Json written = jarr(), errors = jarr(), warnings = jarr();
+    for (const fs::path& f : report.written) written.items.push_back(jstr(ustr(f)));
+    for (const std::string& e : report.errors) errors.items.push_back(jstr(e));
+    for (const std::string& w : report.warnings) warnings.items.push_back(jstr(w));
+    return Obj().add("output", ustr(c.outputFolder())).add("target", std::string(campaignTargetKey(c.target)))
+        .add("built", !checkOnly && ok).add("written", written).add("errors", errors).add("warnings", warnings);
+}
 
 // import <project file> <parent folder> <name>: an EUD Editor 2 (.e2s) or euddraft (.eds, .edd) project into a new
 // StarDraft project (roadmap R52), and what did and did not come in.
@@ -1509,6 +1594,7 @@ Json cmdApply(Session& s) {
         ed.setMirrors(mirrors);
         ed.setTurns(opt->integer("turns", 1));
         ed.setIsoTurns(opt->boolean("iso_turns", false)), ed.setStableTurns(opt->boolean("stable_turns", false));  // (Isometric rotation, Stable rotation)
+        if (opt->get("turn_scale")) ed.setTurnScale(opt->integer("turn_scale", 0));  // (0 Map, 1 Isometric, 2 Tile)
     }
     const Bytes before = ed.chk().serialize();
     std::vector<ClassicAiScript> ai;  // (only trigger operations need them)
@@ -1753,6 +1839,11 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
 
   stardraft-cli new <map> [--size w,h] [--tileset name] [--terrain name] [--force]
                                             a new map file (default 128x128 badlands, the first terrain)
+  stardraft-cli new <map> --generate <seed> [--players 2-4] [--bases n] [--rush|--openness|--height 0-100] [--water 0-25]
+                       [--coast] [--doodads 0-100] [--land-scale 50-200] [--edges|--detail|--roughness 0-100]
+                       [--template melee|scenario|rpg] [--starts 1-8] [--choke 2-8] (a scenario: --bases 2-16 in all)
+                       (an RPG: [--world fields|islands] [--areas 3-24] [--towns 1-8] [--corridor 3-8] [--resources])
+                       [--symmetry name] [--size n]   a generated Melee map (JSON: its numbers)
   stardraft-cli open <map>                  make the working folder <map>.work (the map file does not change)
   stardraft-cli status <map>                the working folder: change number, undo and redo steps, history
   stardraft-cli get <map> [part...]         JSON: summary (default), units, doodads, sprites, locations, players,
@@ -1770,6 +1861,9 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
   stardraft-cli import <file> <folder> <name> an EUD Editor 2 (.e2s) or euddraft (.eds) project into a new project
                     [--map <file>]             the map, when the one that the project names is not there
   stardraft-cli add-file <map> <name> <file> put a file (a sound: sound\\x.wav) into the map; --remove takes one out
+  stardraft-cli dynamic-compile <map> <source.l> --out <new map> [--text] [--runner-only]
+                                            dynamic triggers: a LangUMS program compiled after the classic triggers
+  stardraft-cli dynamic-text <map> [--all]  the map's dynamic triggers (or all its triggers) as classic trigger text
   stardraft-cli check <map | project>       the checks of a save and a build (start locations, scripts, triggers)
   stardraft-cli save <map> [--to <path>] [--anyway]    write the map (.scm, .scx or .chk)
   stardraft-cli close <map> [--discard]     remove the working folder
@@ -1805,6 +1899,7 @@ Every command writes one JSON object: {"ok": true, ...} or {"ok": false, "error"
 #include "project.inc"
 #include "data.inc"
 #include "triggers.inc"
+#include "dynamic.inc"  // dynamic-compile, dynamic-text
 
 // The options and the positional words of one command line (also of a serve request's "argv").
 static void parseCommandLine(const std::vector<std::string>& argv, Args& args) {
@@ -1855,6 +1950,7 @@ static Json execute(Session& s) {
     if (c == "campaign-new") return cmdCampaignNew(s.args);
     if (c == "campaign") return cmdCampaign(s.args);
     if (c == "campaign-apply") return cmdCampaignApply(s.args);
+    if (c == "campaign-build") return cmdCampaignBuild(s);
     if (s.args.positional.empty()) fail(c + " needs a map (stardraft-cli help)");
     if (c == "open") return cmdOpen(s);
     if (c == "status") return cmdStatus(s);
@@ -1862,6 +1958,8 @@ static Json execute(Session& s) {
     if (c == "add-file") return cmdAddFile(s);
     if (c == "import") return cmdImport(s);
     if (c == "get") return cmdGet(s);
+    if (c == "dynamic-compile") return cmdDynamicCompile(s);
+    if (c == "dynamic-text") return cmdDynamicText(s);
     if (c == "apply") return cmdApply(s);
     if (c == "undo") return cmdUndoRedo(s, true);
     if (c == "redo") return cmdUndoRedo(s, false);

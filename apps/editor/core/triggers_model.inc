@@ -58,11 +58,23 @@ TriggerMapInfo trigMapInfo() {
 
 void trigRecheck() { gTE.issues = gTE.set.check(trigMapInfo()); }
 
+bool collabTriggersLocked();          // (sdl_collab.inc: the open map is shared: its triggers are read-only)
+std::wstring collabTriggersNotice();  // (the reason, in one line)
+void trigLockedRevert();              // (below: the set as it was saved last)
+bool gTrigRevertPosted = false;
+
 void trigSave() {
+    // A shared map's triggers are read-only (SVC-50): an edit that got through is not saved and goes back. (After the
+    // caller's own steps: they can hold the nodes of the set.)
+    if (collabTriggersLocked() && gTE.project && !gTrigHist.steps.empty() && gTE.set.text() != gTrigHist.last) {
+        setMessage(collabTriggersNotice());
+        if (!gTrigRevertPosted) gTrigRevertPosted = true, shellPost([] { trigLockedRevert(); });
+        return;
+    }
     trigRecheck();
     trigHistoryRecord();
     if (!gTE.project) return;
-    if (gTE.set.newerFormat()) return setMessage(L"Did not save the triggers: triggers.json is from a newer version");
+    if (gTE.set.newerFormat()) return setMessage(L"Did not save the triggers: a newer version of StarDraft saved them");
     std::string err;
     if (!gTE.set.save(triggersFile(*gTE.project), err)) shellLogError(widen(err));
 }
@@ -101,7 +113,7 @@ bool trigLoadSet() {
     std::string err;
     if (pr && !gTE.set.load(triggersFile(*pr), err)) shellLogError(widen(err));
     if (pr && gTE.set.newerFormat())
-        shellLogError(L"triggers.json is from a newer version. The parts that this version can read show here. The file is not saved, so nothing in it is lost.");
+        shellLogError(L"A newer version of StarDraft saved these triggers. The parts that this version can read show here. Saves do not change them, so nothing is lost.");
     else if (pr && (gTE.set.upgradeNames(trigMapInfo()) > 0 || gTE.set.fileVersion < TriggerSet::kFormatVersion) && std::filesystem::exists(triggersFile(*pr))) {
         if (!gTE.set.save(triggersFile(*pr), err)) shellLogError(widen(err));
         else shellLogLine(L"triggers.json is now in the current format (version " + std::to_wstring(TriggerSet::kFormatVersion) + L")");
@@ -150,7 +162,8 @@ void trigAdd(const std::vector<int>& at, bool folder) {
 }
 
 void trigAddVariable(const std::vector<int>& at, TriggerVariable::Kind kind) {
-    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT"};
+    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units"};
+    static_assert(std::size(bases) == TriggerVariable::kKinds, "a name for each kind of variable");
     TriggerNode* n = gTE.set.at(at);
     if (!n) return;
     const TriggerNode* parent = n->kind == TriggerNode::Kind::Trigger || n->kind == TriggerNode::Kind::Variable
@@ -310,6 +323,7 @@ bool trigRenameNode(std::vector<int> path, const std::string& name) {
 // The step itself is trigHistoryStep (core/views_triggers_pane.inc); this saves the file and shows it. `steps`: that
 // many steps at once (the undo history's jump), with one save at the end.
 bool trigUndo(bool redo, size_t steps = 1) {
+    if (collabTriggersLocked()) return setMessage(collabTriggersNotice()), false;  // (read-only: trigSave)
     std::vector<int> sel;
     if (!trigHistoryStep(redo, sel)) return false;
     for (size_t done = 1; done < steps && trigHistoryStep(redo, sel);) ++done;
@@ -321,6 +335,18 @@ bool trigUndo(bool redo, size_t steps = 1) {
     trigCodeRefresh();
     setMessage(redo ? L"Redo" : L"Undo");
     return true;
+}
+
+// A shared map's triggers: the set goes back to the one saved last (trigSave refused the edit), with its tree.
+void trigLockedRevert() {
+    gTrigRevertPosted = false;
+    if (gTrigHist.steps.empty() || gTE.set.text() == gTrigHist.last) return;
+    gTE.set = gTrigHist.steps[gTrigHist.at].first;
+    gTP.sel = {}, gTP.focus = {}, gTP.focus.ref.index = -1;
+    trigRecheck();
+    trigRefreshTree(gTE.set.at(gTE.sel) ? gTE.sel : std::vector<int>{1});
+    trigPaneRepaint();
+    trigCodeRefresh();
 }
 
 // --- The pane's changes -------------------------------------------------------------------------------------------------
@@ -668,60 +694,130 @@ TriggerCall* trigHitCall(const TrigParamHit& h) {
 }
 int trigHitParam(const TrigParamHit& h) { return h.inner.empty() ? h.param : h.inner.back(); }
 
-// --- Picking a unit on the map ----------------------------------------------------------------------------------
-// A value of type "one unit" (or a unit variable's starting unit) can be picked by clicking the unit on the map.
+// --- Selecting a value on the map (core/map_pick.inc, TRG-134) -----------------------------------------------------
+// A one-unit value (or a unit variable's default value), a location value (or a per-player location's value) and a
+// block's point (its x and y) can be selected by a click on the map. The pick goes to the Map workspace and comes back;
+// the value is then set as one edit (one undo step, TRG-136).
 
-struct TrigUnitPick {
-    bool active = false;
-    std::vector<int> node;  // the trigger or variable
+struct TrigMapTarget {
+    std::vector<int> node;   // the trigger or variable
     TrigBlockRef ref;
-    int param = -1;  // -1: the variable's starting unit
+    int param = -1;          // the value; -1: a unit variable's default value; -10 - p: Player p + 1's value of a per-player variable
     std::vector<int> inner;  // inside value blocks (see TrigParamHit)
+    std::string def;         // the block when the pick started (another block there now: no change)
+    bool variable() const { return param < 0; }
 };
-TrigUnitPick gUnitPick;
+
+// The block of the target, as it is now (nullptr: it went, or another block is there).
+TriggerCall* trigMapTargetCall(const TrigMapTarget& t) {
+    TriggerNode* n = gTE.set.at(t.node);
+    if (!n || n->kind != TriggerNode::Kind::Trigger) return nullptr;
+    TriggerCall* c = trigValueOwner(trigBlock(*n, t.ref), t.param, t.inner);
+    return c && c->def == t.def ? c : nullptr;
+}
+
+// Back in the Triggers workspace: the target's values set (index and value), one undo step.
+void trigSetMapValues(const TrigMapTarget& t, const std::vector<std::pair<int, std::string>>& values, const std::wstring& said) {
+    trigRefreshTree(t.node);
+    TriggerNode* n = gTE.set.at(t.node);
+    bool changed = false;
+    if (n && t.variable() && n->kind == TriggerNode::Kind::Variable) {
+        for (const auto& [i, v] : values) {
+            std::string* to = nullptr;
+            if (i == -1) to = &n->variable.initial;
+            else if (i <= -10 && i > -18) n->variable.playerValues.resize(8), to = &n->variable.playerValues[size_t(-10 - i)];
+            if (to && *to != v) *to = v, changed = true;
+        }
+    } else if (TriggerCall* c = trigMapTargetCall(t)) {
+        for (const auto& [i, v] : values) {
+            if (i >= 0 && i < int(c->args.size()) && c->args[size_t(i)] != v) c->args[size_t(i)] = v, changed = true;
+            if (i >= 0 && i < int(c->argBlocks.size()) && !c->argBlocks[size_t(i)].empty()) c->argBlocks[size_t(i)].clear(), changed = true;  // (a value block there: the value takes its place)
+        }
+    } else {
+        return setMessage(tr(L"The value did not change: its block is not there now"));
+    }
+    if (changed) trigChanged();
+    trigRefreshTree(t.node);
+    setMessage(said);
+}
+
+// The card's title: the value and its block ("Location: Move a location to a point").
+std::wstring trigMapPickTitle(const std::wstring& value, const TrigMapTarget& t) {
+    std::wstring s = value;
+    if (!s.empty()) s[0] = wchar_t(towupper(s[0]));
+    const TriggerNode* n = gTE.set.at(t.node);
+    if (n && t.variable()) return s + L": " + widen(n->name);
+    if (const TriggerDef* d = TriggerDef::find(t.def)) return s + L": " + widen(d->title);
+    return s;
+}
 
 void trigStartUnitPick(TrigBlockRef ref, int param, std::vector<int> inner = {}) {
-    const std::vector<int> node = gTE.sel;
-    setWorkspace(Workspace::Map);
-    setMode(Mode::Units);  // (cancels steps in progress, so the pick starts after it)
-    appState().palette = -1;
-    gUnitPick = {true, node, ref, param, inner};
-    setMessage(L"Click the unit to use. Esc goes back to the triggers.");
+    TrigMapTarget t{gTE.sel, ref, param, std::move(inner), ""};
+    MapPickRequest r;
+    r.kind = MapPickKind::Unit;
+    std::string now;
+    if (TriggerNode* n = gTE.set.at(t.node); n && t.variable()) now = n->variable.initial;
+    else if (n) {
+        TriggerCall* c = trigValueOwner(trigBlock(*n, t.ref), t.param, t.inner);
+        if (!c) return;
+        t.def = c->def;
+        const int at = t.inner.empty() ? t.param : t.inner.back();
+        if (at >= 0 && at < int(c->args.size())) now = c->args[size_t(at)];
+    }
+    if (now.size() > 1 && now[0] == '@') r.hasSerial = true, r.currentSerial = uint32_t(std::strtoul(now.c_str() + 1, nullptr, 10));
+    r.what = trigMapPickTitle(tr(L"One unit"), t);
+    r.done = [t](const MapPickResult& m) {
+        const std::string v = "@" + std::to_string(m.serial);
+        trigSetMapValues(t, {{t.variable() ? -1 : t.inner.empty() ? t.param : t.inner.back(), v}}, tr(L"Selected ") + trigPickedUnitName(v));
+    };
+    mapPickStart(std::move(r));
 }
 
-// True while a trigger action waits for a click on a unit in the map view.
-bool trigUnitPickActive() { return gUnitPick.active; }
-// The map view's click while picking: true when it was taken.
-bool trigUnitPickClick(float wx, float wy) {
-    AppState& app = appState();
-    if (!gUnitPick.active || !app.ed) return false;
-    const int hit = app.ed->unitAt(int(wx), int(wy));
-    if (hit < 0) {
-        setMessage(L"There is no unit there. Click a unit, or press Esc to go back.");
-        return true;
+// A location value of a block (param >= 0), or Player p + 1's location of a per-player variable (param -10 - p).
+void trigStartLocationPick(TrigBlockRef ref, int param, std::vector<int> inner = {}) {
+    TrigMapTarget t{gTE.sel, ref, param, std::move(inner), ""};
+    MapPickRequest r;
+    r.kind = MapPickKind::Location;
+    std::string now;
+    TriggerNode* n = gTE.set.at(t.node);
+    if (!n) return;
+    if (t.variable()) {
+        if (t.param <= -10 && -10 - t.param < int(n->variable.playerValues.size())) now = n->variable.playerValues[size_t(-10 - t.param)];
+    } else {
+        TriggerCall* c = trigValueOwner(trigBlock(*n, t.ref), t.param, t.inner);
+        if (!c) return;
+        t.def = c->def;
+        const int at = t.inner.empty() ? t.param : t.inner.back();
+        if (at >= 0 && at < int(c->args.size())) now = c->args[size_t(at)];
     }
-    const std::string v = "@" + std::to_string(app.ed->units()[size_t(hit)].serial);
-    gUnitPick.active = false;
-    setWorkspace(Workspace::Triggers);
-    trigRefreshTree(gUnitPick.node);
-    if (TriggerNode* n = gTE.set.at(gUnitPick.node)) {
-        if (gUnitPick.param < 0 && n->kind == TriggerNode::Kind::Variable) n->variable.initial = v;
-        else if (TriggerCall* c = trigValueOwner(trigBlock(*n, gUnitPick.ref), gUnitPick.param, gUnitPick.inner)) {
-            const int at = gUnitPick.inner.empty() ? gUnitPick.param : gUnitPick.inner.back();
-            if (at >= 0 && at < int(c->args.size())) c->args[size_t(at)] = v;
-        }
-        trigChanged();
-        trigRefreshTree(gUnitPick.node);
-    }
-    setMessage(L"Selected " + trigPickedUnitName(v));
-    return true;
+    if (trigIsNumberText(now)) r.currentLocation = std::atoi(now.c_str()) - 1;
+    r.what = trigMapPickTitle(tr(L"Location"), t);
+    r.done = [t](const MapPickResult& m) {
+        const Editor* ed = appState().ed.get();
+        const std::wstring name = ed ? widen(ed->locationName(m.location)) : std::wstring();
+        trigSetMapValues(t, {{t.variable() ? t.param : t.inner.empty() ? t.param : t.inner.back(), std::to_string(m.location + 1)}}, tr(L"Selected ") + name);
+    };
+    mapPickStart(std::move(r));
 }
 
-void trigCancelUnitPick() {
-    if (!gUnitPick.active) return;
-    gUnitPick.active = false;
-    setWorkspace(Workspace::Triggers);
-    trigRefreshTree(gUnitPick.node);
+// A block's point (TRG-137): its x and y values (the block's pointX and pointY) in one pick.
+void trigStartPointPick(TrigBlockRef ref, int param, std::vector<int> inner = {}) {
+    TrigMapTarget t{gTE.sel, ref, param, std::move(inner), ""};
+    TriggerNode* n = gTE.set.at(t.node);
+    TriggerCall* c = n ? trigValueOwner(trigBlock(*n, t.ref), t.param, t.inner) : nullptr;
+    const TriggerDef* d = c ? TriggerDef::find(c->def) : nullptr;
+    if (!d || d->pointX < 0 || d->pointY < 0) return;
+    t.def = c->def;
+    MapPickRequest r;
+    r.kind = MapPickKind::Point;
+    const auto number = [&](int i) { return i < int(c->args.size()) && trigIsNumberText(c->args[size_t(i)]) ? std::atoi(c->args[size_t(i)].c_str()) : -1; };
+    r.currentX = number(d->pointX), r.currentY = number(d->pointY);
+    r.what = trigMapPickTitle(tr(L"Point"), t);
+    const int px = d->pointX, py = d->pointY;
+    r.done = [t, px, py](const MapPickResult& m) {
+        trigSetMapValues(t, {{px, std::to_string(m.x)}, {py, std::to_string(m.y)}}, tr(L"Selected the point ") + widen(mapPointText(m.x, m.y)));
+    };
+    mapPickStart(std::move(r));
 }
 
 // A music track or a dot image got a new name in the Assets workspace (core/media_model.inc): the blocks that name it

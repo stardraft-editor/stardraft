@@ -49,6 +49,8 @@ Background, a linked duplicate), the layers are flattened into the map as the op
 | `undo` / `redo <map> [--steps n]` | Go back or forward. |
 | `render <map> -o <png>` | See below. |
 | `add-file <map> <name> <file> [--remove]` | Puts a file (a sound, `sound\x.wav`) into the map, or takes one out. Not an undo step: it stays until `close`. |
+| `dynamic-compile <map> <source.l> --out <new map> [--text] [--runner-only]` | Dynamic triggers (classic maps only): compiles a LangUMS program against the map and writes the new map with the generated triggers after the classic triggers (see Dynamic triggers below). No working folder, no game data (`--text` uses the game's unit names when it finds them). |
+| `dynamic-text <map> [--all]` | The map's dynamic triggers (`--all`: every trigger) as classic trigger text. |
 | `check <map \| project>` | The checks of a save and a build, with no change: the start locations that StarCraft needs and the playability; for a project also the scripts that are not there and the triggers' checker. `passed`, `problems` (each with its `kind`), `warnings` (also: start locations that cannot reach each other by ground). |
 | `save <map> [--to path] [--force] [--anyway]` | Writes .scm, .scx or .chk. Refused while start locations that StarCraft needs are missing (`--anyway` saves). |
 | `close <map> [--discard]` | Removes the working folder. Refused when changes are not saved. |
@@ -63,7 +65,8 @@ Background, a linked duplicate), the layers are flattened into the map as the op
 | `project-data-apply <project> <ops>` | Field and string edits of the Data workspace: all of them, or none. |
 | `project-build <project>` | The Build: the generated files, the map, then euddraft. See [EUD projects](#eud-projects). |
 | `project-triggers <project> [--path p]` / `project-triggers-apply <project> <ops>` | The EUD triggers as JSON, and their edits. See [EUD triggers](#eud-triggers). |
-| `campaign-new <folder> <name>` / `campaign <folder>` / `campaign-apply <folder> <ops>` | A campaign: its maps, their order and its name. |
+| `campaign-new <folder> <name>` / `campaign <folder>` / `campaign-apply <folder> <ops>` | A campaign: its maps, their order, its name, its target (`set_target`: `remastered` or `classic`) and its decisions. |
+| `campaign-build <folder> [--map <file> --outcomes <A,B>] [--check]` | The build of a campaign for its target, or only its checks (`errors` stop the build, `warnings` do not). |
 | `serve` | Requests on stdin, one JSON answer per line. See [serve](#serve). |
 
 `<map>` is the map file or its working folder. Positions are map pixels (a tile is 32 px). Players are 1-12 (12:
@@ -119,6 +122,18 @@ default. EUD conditions and actions show `"eud": true` and cannot be edited yet.
 
 `get triggers` gives each trigger in the same form, with a `sentence` for each condition and action: an edited
 trigger can be given back to `set_trigger` as it is.
+
+## Dynamic triggers
+
+`dynamic-compile` compiles a program in the LangUMS language (third_party/langums; its README has the language) and
+puts the triggers after the map's classic triggers. An event handler whose values are all known becomes plain
+classic triggers (one per copy of a repeat template, `for <I, Loc> in (1..8), ("Spawn 1", ...)`); the rest goes
+through LangUMS's program runner (Player 8 owns its triggers). The new map keeps the fingerprint of the output and
+the source (`stardraft\dynamic-triggers.txt`, `.l`): `dynamic-compile` of that map removes the last output first.
+The answer: `classic_triggers`, `triggers`, `direct_handlers`, `direct_triggers`, `runner_triggers`, `switches`
+(1-256) and `death_counters` that the triggers use, `strings` (new map strings), `warnings`, and with `--text` the
+triggers as text. An error has its line and column. Refused: an EUD project's map, a protected map, a program
+with `#include`. Examples: `docs/dev/dynamic-triggers-examples.md`.
 
 ## Briefings
 
@@ -179,8 +194,8 @@ add-ons or a Nydus pair. `save` and `project-build` refuse a map that StarCraft 
 
 The options of `apply` set the symmetry of the edits that follow in the same `apply`: `"mirrors": ["left_right",
 "top_bottom", "diagonal", "anti_diagonal", "iso_diagonal", "iso_anti_diagonal"]` (the last two: the 2:1 lines), `"turns": n`
-(1: none, 2: a half turn, 4: quarter turns), `"iso_turns": true` (Isometric rotation) and `"stable_turns": true`
-(Stable rotation). Each apply
+(1: none, 2: a half turn, 4: quarter turns), `"iso_turns": true` (Isometric rotation), `"turn_scale": n` (0 Map: the
+map's proportions, the default; 1 Isometric, 2:1; 2 Tile, 1:1) and `"stable_turns": true` (Stable rotation). Each apply
 starts with no symmetry. `"resource_distance": false` takes away the rule that keeps town halls and resources 3 tiles
 apart (default: kept).
 
@@ -286,7 +301,8 @@ commands `core/map_commands.inc`, the pages `sdl_map_pages.inc`, `sdl_briefing.i
 | Pathing check (nooks and crannies) | report, fix one pocket tile | Yes (`get pathing`: the problems, their boxes and the pocket fixes; `fix_pockets`: all the pockets; the editor's list is the editor's) |
 | Ground distances (start locations, bases) | none | Yes (`get distances`: from each start location to the others and to each group of resources, along the walkable ground) |
 | Simulate mining, combat (experimental) | tools | Part: `simulate-mining`, `simulate-combat` (when built with STARDRAFT_SIMULATION) |
-| Campaign: new, open, show, add a map | File menu | Yes (`campaign-new`, `campaign`, `campaign-apply`: `add_map`, `set_name`); remove a map: No (the library has no remove) |
+| Campaign: new, open, show, add a map | File menu | Yes (`campaign-new`, `campaign`, `campaign-apply`: `add_map`, `set_name`, `set_output`, `set_target`, `add_decision`, `remove_decision`); remove a map: No (the library has no remove) |
+| Campaign: target, Check the campaign, Build the campaign | Campaign window | Yes (`campaign-apply` `set_target`; `campaign-build --check`; `campaign-build`) |
 | EUD projects: new, open, import, make from map | File and Project menus | Yes (`project-new`, `project`, `import`); "make a project from a map": `project-new` copies the map |
 | Project scripts: add, link, remove, move, plugins, flags | Project page | Yes (`project-apply`) |
 | Project build | Build (Ctrl+B) | Yes (`project-build`: the same steps as the editor, then euddraft; the answer has the log). The editor's questions (start locations, the playability) are the editor's; the CLI reports the playability as warnings |

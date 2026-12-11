@@ -730,3 +730,12 @@ void showFeedbackFilledSdl(const std::wstring& on, const std::wstring& text, dra
     gFbView = nullptr;
 }
 void showFeedbackFilledSdl(const std::wstring& on, const std::wstring& text) { showFeedbackFilledSdl(on, text, nullptr); }
+
+// A key that Program options > Keyboard shortcuts records stops when the options window loses the keyboard (another
+// window, another program): the window's focus stays on the recorder then, and on macOS the menu bar would keep no
+// keys (gKeyRecording). Each frame (menusIfDirty).
+void sdlKeyRecordingFollow() {
+    if (!gKeyRecording || !gOptionsOpen || !gHost) return;  // (a snapshot's options view is no window: it records on)
+    SDL_Window* w = gHost->sdlWindow(gOptionsView);
+    if (!w || SDL_GetKeyboardFocus() != w) gOptionsView.shortcuts().cancelRecording();
+}

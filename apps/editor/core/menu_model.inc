@@ -32,14 +32,14 @@ int nativeCommandId(const std::string& id) {
 void menuCommand(MenuModel& m, const char* id) {
     if (const stardraft::Command* c = gCommands.find(id)) {
         MenuItem it;
-        it.id = nativeCommandId(id), it.label = widen(c->label), it.shortcut = widen(c->shortcut);
+        it.id = nativeCommandId(id), it.label = widen(c->label);
         m.push_back(std::move(it));
     }
 }
 void menuCommands(MenuModel& m, const char* menu) {
     for (const stardraft::Command* c : gCommands.inMenu(menu)) {
         MenuItem it;
-        it.id = nativeCommandId(c->id), it.label = widen(c->label), it.shortcut = widen(c->shortcut);
+        it.id = nativeCommandId(c->id), it.label = widen(c->label);
         m.push_back(std::move(it));
     }
 }
@@ -71,119 +71,21 @@ MenuItem menuPopup(std::wstring label, MenuModel items, std::string recent = {})
 
 std::vector<std::pair<int, std::wstring>> railMenuItems();  // (core/views_rail.inc: the side bar's items)
 
-// The two-key shortcuts of the menu items that have no key of their own (sdl_menus.inc: the first key, then the
-// second: always one letter or digit, with no Shift), by the item's menu path in English: Ctrl+K the View menu's (but
-// View > Modes and View > Floating palettes: Ctrl+Shift+L), Ctrl+J the Options menu's, Ctrl+Shift+K the others' (File,
-// Tools, Help).
-void assignMenuSequences(MenuModel& items, const std::wstring& path = {}) {
-    static const std::map<std::wstring, std::wstring> kKeys = {
-        {L"File/Project/Open project", L"Ctrl+Shift+K, O"},
-        {L"File/Project/Make this map a project", L"Ctrl+Shift+K, M"},
-        {L"File/Import/EUD project (experimental)", L"Ctrl+Shift+K, I"},
-        {L"File/Project/Add a script", L"Ctrl+Shift+K, S"},
-        {L"File/Project/Open project folder", L"Ctrl+Shift+K, F"},
-        {L"File/Project/Project settings", L"Ctrl+Shift+K, P"},
-        {L"File/Exit", L"Ctrl+Shift+K, X"},
-        {L"View/Graphics/High definition (2x, default)", L"Ctrl+K, E"},
-        {L"View/Graphics/High definition (4x)", L"Ctrl+K, K"},
-        {L"View/Graphics/Standard definition", L"Ctrl+K, S"},
-        {L"View/Graphics/Carbot (cartooned)", L"Ctrl+K, C"},
-        {L"View/Grid/8 pixels (quarter tile)", L"Ctrl+K, 1"},
-        {L"View/Grid/16 pixels (half tile)", L"Ctrl+K, 2"},
-        {L"View/Grid/32 pixels (tile)", L"Ctrl+K, 3"},
-        {L"View/Grid/64 pixels (2 tiles)", L"Ctrl+K, 4"},
-        {L"View/Grid/128 pixels (4 tiles)", L"Ctrl+K, 5"},
-        {L"View/Grid/24 pixels", L"Ctrl+K, 7"},
-        {L"View/Grid/48 pixels", L"Ctrl+K, 8"},
-        {L"View/Grid/96 pixels (3 tiles)", L"Ctrl+K, 9"},
-        {L"View/Grid/256 pixels (8 tiles)", L"Ctrl+K, 0"},
-        {L"View/Grid/Custom", L"Ctrl+K, 6"},
-        {L"View/Overlays/Town areas", L"Ctrl+K, T"},
-        {L"View/Overlays/Pathing/Regions", L"Ctrl+K, P"},
-        {L"View/Overlays/Pathing/Connected areas", L"Ctrl+K, A"},
-        {L"View/Overlays/Walkable ground", L"Ctrl+K, W"},
-        {L"View/Overlays/Ground height", L"Ctrl+K, H"},
-        {L"View/Overlays/Ground that blocks the line of sight", L"Ctrl+K, B"},
-        {L"View/Overlays/Buildable ground", L"Ctrl+K, G"},
-        {L"View/Overlays/Isometric terrain", L"Ctrl+K, F"},
-        {L"View/Overlays/Show overlay options", L"Ctrl+K, Z"},
-        {L"View/Overlays/Unit vision and ranges/All ranges", L"Ctrl+K, R"},
-        {L"View/Overlays/Unit vision and ranges/Sight", L"Ctrl+K, V"},
-        {L"View/Overlays/Unit vision and ranges/Target acquisition", L"Ctrl+K, Q"},
-        {L"View/Overlays/Unit vision and ranges/Ground weapon", L"Ctrl+K, Y"},
-        {L"View/Overlays/Unit vision and ranges/Air weapon", L"Ctrl+K, J"},
-        {L"View/Overlays/Unit vision and ranges/Detection", L"Ctrl+K, D"},
-        {L"View/Overlays/Unit vision and ranges/Psi field", L"Ctrl+K, I"},
-        {L"View/Overlays/Turn off all overlays", L"Ctrl+K, O"},
-        {L"View/Modes/Terrain", L"Ctrl+Shift+L, T"},
-        {L"View/Modes/Doodads", L"Ctrl+Shift+L, D"},
-        {L"View/Modes/Sprites", L"Ctrl+Shift+L, S"},
-        {L"View/Modes/Units", L"Ctrl+Shift+L, U"},
-        {L"View/Modes/Map revealers", L"Ctrl+Shift+L, R"},
-        {L"View/Modes/Creep", L"Ctrl+Shift+L, C"},
-        {L"View/Modes/Protected terrain", L"Ctrl+Shift+L, P"},
-        {L"View/Modes/Locations", L"Ctrl+Shift+L, L"},
-        {L"View/Animate units", L"Ctrl+K, N"},
-        {L"View/Show minimap", L"Ctrl+K, M"},
-        {L"View/Floating palettes/Terrain palette", L"Ctrl+Shift+L, 1"},
-        {L"View/Floating palettes/Unit palette", L"Ctrl+Shift+L, 2"},
-        {L"View/Floating palettes/Doodad palette", L"Ctrl+Shift+L, 3"},
-        {L"View/Floating palettes/Sprite palette", L"Ctrl+Shift+L, 4"},
-        {L"View/Floating palettes/Location list", L"Ctrl+Shift+L, 5"},
-        {L"View/Units list", L"Ctrl+K, U"},
-        {L"View/Data/Entry view", L"Ctrl+K, L"},
-        {L"View/Triggers/Trigger code pane", L"Ctrl+K, X"},
-        {L"Tools/Check that StarCraft can start the map", L"Ctrl+Shift+K, C"},
-        {L"Tools/Check pathing (nooks and crannies)", L"Ctrl+Shift+K, H"},
-        {L"Tools/Decorate the terrain/A few doodads", L"Ctrl+Shift+K, 1"},
-        {L"Tools/Decorate the terrain/Some doodads", L"Ctrl+Shift+K, 2"},
-        {L"Tools/Decorate the terrain/Many doodads", L"Ctrl+Shift+K, 3"},
-        {L"Tools/Place map revealers", L"Ctrl+Shift+K, R"},
-        {L"Tools/Remove all map revealers", L"Ctrl+Shift+K, E"},
-        {L"Tools/Cosmonarchy/Try to repair the ISOM", L"Ctrl+Shift+K, Y"},
-        {L"Tools/Cosmonarchy/Check the CRIG commands", L"Ctrl+Shift+K, K"},
-        {L"Options/Units/Snap to the grid", L"Ctrl+J, 1"},
-        {L"Options/Units/Snap buildings to tile edges", L"Ctrl+J, B"},
-        {L"Options/Units/Place only where it fits", L"Ctrl+J, F"},
-        {L"Options/Units/Move to the nearest place where it fits", L"Ctrl+J, N"},
-        {L"Options/Units/Place anywhere", L"Ctrl+J, A"},
-        {L"Options/Units/Can be on top of others", L"Ctrl+J, T"},
-        {L"Options/Units/Keep resources 3 tiles from town halls", L"Ctrl+J, R"},
-        {L"Options/Units/Randomize unit direction when placed", L"Ctrl+J, D"},
-        {L"Options/Units/Dragged units go back to the last place where they fit", L"Ctrl+J, G"},
-        {L"Options/Doodads/Place only where it fits", L"Ctrl+J, P"},
-        {L"Options/Doodads/Move to the nearest place where it fits", L"Ctrl+J, M"},
-        {L"Options/Doodads/Place anywhere", L"Ctrl+J, Y"},
-        {L"Options/Sprites/Snap to the grid", L"Ctrl+J, 5"},
-        {L"Options/Locations/Snap to the grid", L"Ctrl+J, Z"},
-        {L"Options/Locations/Names in lines that fit in the location", L"Ctrl+J, L"},
-        {L"Options/Terrain copy includes units", L"Ctrl+J, U"},
-        {L"Options/Terrain copy includes doodads", L"Ctrl+J, O"},
-        {L"Help/Report feedback", L"Ctrl+Shift+K, B"},
-        {L"Help/Report an issue on GitHub", L"Ctrl+Shift+K, G"},
-        {L"Help/Join Discord", L"Ctrl+Shift+K, D"},
-        {L"Help/StarDraft 2 on GitHub", L"Ctrl+Shift+K, L"},
-        {L"Help/What is new", L"Ctrl+Shift+K, W"},
-        {L"Help/Check for updates", L"Ctrl+Shift+K, U"},
-        {L"Help/About StarDraft 2", L"Ctrl+Shift+K, A"},
-    };
+// The menu items' shortcuts from the keymap (core/keymap.inc: a fixed key first, else the first key of the command); an
+// item that has a text of its own keeps it (View > Workspaces' Ctrl+1 to 9, View > Pie palette's "Space (held)").
+void assignMenuKeys(MenuModel& items) {
     for (MenuItem& it : items) {
-        std::wstring name;
-        for (wchar_t c : it.label)
-            if (c != L'&' && c != wchar_t(0x2026)) name += c;
-        const std::wstring at = path.empty() ? name : path + L"/" + name;
-        if (it.kind == MenuItem::Kind::Popup) assignMenuSequences(it.items, at);
-        else if (it.kind == MenuItem::Kind::Command && it.shortcut.empty())
-            if (auto k = kKeys.find(at); k != kKeys.end()) it.shortcut = k->second;
+        if (it.kind == MenuItem::Kind::Popup) assignMenuKeys(it.items);
+        else if (it.kind == MenuItem::Kind::Command && it.id && it.shortcut.empty() && !it.reason) it.shortcut = keymapMenuText(it.id);
     }
 }
 
 MenuModel buildMenuModel() {
-    MenuModel project{menuItem(ID_PROJ_NEW, L"&New EUD project", L"Ctrl+Shift+N"),
+    MenuModel project{menuItem(ID_PROJ_NEW, L"&New EUD project"),
                       menuItem(ID_PROJ_OPEN, L"&Open project\x2026"),
                       menuItem(ID_PROJ_FROMMAP, L"&Make this map a project\x2026"),
                       menuSeparator(),
-                      menuItem(ID_PROJ_COMPILE, L"&Build", L"Ctrl+B"),
+                      menuItem(ID_PROJ_COMPILE, L"&Build"),
                       menuItem(ID_PROJ_ADDSCRIPT, L"&Add a script\x2026"),
                       menuItem(ID_PROJ_ADDMUSIC, L"Add m&usic\x2026"),
                       menuItem(ID_PROJ_ADDDOTS, L"Add do&t images\x2026"),
@@ -193,14 +95,15 @@ MenuModel buildMenuModel() {
     // File > New: the start page's cards, in their order (Cosmonarchy map first when the mod is installed), then the
     // start page itself.
     MenuModel newItems{menuItem(ID_FILE_NEWCLASSIC, L"C&lassic map"),
+                       menuItem(ID_FILE_GENERATE, L"&Generated map"),
                        menuItem(ID_PROJ_NEW, L"&EUD project"),
                        menuSeparator(),
-                       menuItem(ID_FILE_NEW, L"Start &page", L"Ctrl+N")};
+                       menuItem(ID_FILE_NEW, L"Start &page")};
     if (cmbwInstalled()) newItems.insert(newItems.begin(), menuItem(ID_CMBW_NEW, L"&Cosmonarchy map"));
     MenuModel file{menuPopup(L"&New", newItems),
-                   menuItem(ID_FILE_OPEN, L"&Open\x2026", L"Ctrl+O"),
+                   menuItem(ID_FILE_OPEN, L"&Open\x2026"),
                    menuPopup(L"&Reopen as", {menuItem(ID_CMBW_OPEN, L"&Cosmonarchy map"), menuItem(ID_CMBW_OPEN_CLASSIC, L"C&lassic map")}),  // (the mod installed: removed below)
-                   menuItem(ID_QUICKOPEN, L"&Quick open\x2026", L"Ctrl+Shift+O"),
+                   menuItem(ID_QUICKOPEN, L"&Quick open\x2026"),
                    menuPopup(L"Recent &maps", {}, "maps"),  // (the lists are filled by refreshRecentMenus)
                    menuPopup(L"Recent pro&jects", {}, "projects"),
                    menuSeparator(),
@@ -209,18 +112,18 @@ MenuModel buildMenuModel() {
                                           menuItem(ID_FILE_SCMSCX, L"&Map from SCMSCX\x2026")}),  // maps from scmscx.com (sdl_scmscx.inc)
                    // (File > Campaign, roadmap R25: not offered until the campaign editor is ready; core/views_campaign.inc)
                    menuSeparator(),
-                   menuItem(ID_FILE_SAVE, L"&Save", L"Ctrl+S"),
-                   menuItem(ID_FILE_SAVEAS, L"Save &as\x2026", L"Ctrl+Shift+S"),
+                   menuItem(ID_FILE_SAVE, L"&Save"),
+                   menuItem(ID_FILE_SAVEAS, L"Save &as\x2026"),
                    menuItem(ID_FILE_EXPORTMAP, L"E&xport map\x2026"),
-                   menuItem(ID_FILE_EXPORTIMAGE, L"&Export map image\x2026", L"Ctrl+Shift+E"),
+                   menuItem(ID_FILE_EXPORTIMAGE, L"&Export map image\x2026"),
 #if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (shown with collabUi: below)
                    menuSeparator(),
                    menuPopup(L"Co&llaborative editing (experimental)", {menuItem(ID_COLLAB_SHARE, L"&Invite\x2026"),
                                                          menuItem(ID_COLLAB_JOIN, L"&Join session\x2026")}),
 #endif
                    menuSeparator(),
-                   menuItem(ID_FILE_CLOSE, L"&Close", L"Ctrl+W"),
-                   menuItem(ID_FILE_CLOSEALL, L"Close a&ll", L"Ctrl+Shift+W"),
+                   menuItem(ID_FILE_CLOSE, L"&Close"),
+                   menuItem(ID_FILE_CLOSEALL, L"Close a&ll"),
                    menuSeparator(),
                    menuItem(ID_FILE_EXIT, L"E&xit")};
     if (!cmbwInstalled())
@@ -232,18 +135,18 @@ MenuModel buildMenuModel() {
                 if (i > 0 && file[i - 1].kind == MenuItem::Kind::Separator) file.erase(file.begin() + std::ptrdiff_t(i - 1));
                 break;
             }
-    MenuModel edit{menuItem(ID_EDIT_UNDO, L"&Undo", L"Ctrl+Z"),
-                   menuItem(ID_EDIT_REDO, L"&Redo", L"Ctrl+Y"),
-                   menuItem(ID_EDIT_HISTORY, L"Undo &history\x2026", L"Ctrl+Shift+H"),
+    MenuModel edit{menuItem(ID_EDIT_UNDO, L"&Undo"),
+                   menuItem(ID_EDIT_REDO, L"&Redo"),
+                   menuItem(ID_EDIT_HISTORY, L"Undo &history\x2026"),
                    menuSeparator(),
-                   menuItem(ID_EDIT_CUT, L"Cu&t", L"Ctrl+X"),
-                   menuItem(ID_EDIT_COPY, L"&Copy", L"Ctrl+C"),
-                   menuItem(ID_EDIT_PASTE, L"&Paste", L"Ctrl+V"),
-                   menuItem(ID_EDIT_DUPLICATE, L"&Duplicate", L"Ctrl+D"),
-                   menuItem(ID_TRIG_FIND, L"&Find in triggers\x2026", L"Ctrl+Shift+F"),
-                   menuItem(ID_EDIT_DELETE, L"&Delete", L"Del"),
-                   menuItem(ID_EDIT_SELECTALL, L"Select &all", L"Ctrl+A"),
-                   menuItem(ID_EDIT_RENAME, L"Re&name location", L"F2")};
+                   menuItem(ID_EDIT_CUT, L"Cu&t"),
+                   menuItem(ID_EDIT_COPY, L"&Copy"),
+                   menuItem(ID_EDIT_PASTE, L"&Paste"),
+                   menuItem(ID_EDIT_DUPLICATE, L"&Duplicate"),
+                   menuItem(ID_TRIG_FIND, L"&Find in triggers\x2026"),
+                   menuItem(ID_EDIT_DELETE, L"&Delete"),
+                   menuItem(ID_EDIT_SELECTALL, L"Select &all"),
+                   menuItem(ID_EDIT_RENAME, L"Re&name location")};
     menuCommand(edit, "edit.snapToGrid");
     menuCommand(edit, "edit.resizeMap");
     edit.push_back(menuPopup(L"Arran&ge", arrangeMenuModel()));
@@ -340,14 +243,15 @@ MenuModel buildMenuModel() {
     }
     view.push_back(menuItem(ID_OPT_ANIMATE, L"A&nimate units"));  // (the units' idle animations on the map)
     view.push_back(menuItem(ID_OPT_ANIMATESPRITES, L"Animate s&prites"));  // (the map's sprites play their iscript)
+    if (activeProject()) menuCommands(view, "View/Edited graphics");  // (an EUD project's .dat edits on the map: core/map_scene.inc)
     view.push_back(menuSeparator());
     // (Smooth zoom and Smooth pan: Program options > Map; Show key hints: Program options > Appearance; set once and left)
     for (const char* id : {"view.zoomIn", "view.zoomOut", "view.actualSize", "view.fit", "view.gameView"}) menuCommand(view, id);
     view.push_back(menuSeparator());
-    view.push_back(menuItem(ID_QUICKPICK, L"&Quick picker\x2026", L"Q"));
+    view.push_back(menuItem(ID_QUICKPICK, L"&Quick picker\x2026"));
     // (Space is held on the map: the text says it, no key of the menu's)
     view.push_back(menuItem(ID_PIE_PALETTE, L"&Pie palette", L"Space (held)"));
-    view.push_back(menuItem(ID_COMMANDS, L"Find a &command\x2026", L"Ctrl+P"));  // (each menu item, on or off: sdl_menus.inc)
+    view.push_back(menuItem(ID_COMMANDS, L"Find a &command\x2026"));  // (each menu item, on or off: sdl_menus.inc)
     view.push_back(menuSeparator());
     menuCommand(view, "view.minimap");
     menuCommand(view, "view.mapOnly");
@@ -359,9 +263,9 @@ MenuModel buildMenuModel() {
         view.push_back(menuPopup(L"Floating &palettes", floating));
     }
     menuCommand(view, "view.unitsList");  // (the Units mode's side bar: the list of the units; Discord feedback #126)
-    view.push_back(menuItem(ID_VIEW_LOG, L"&Log", L"Ctrl+M"));
+    view.push_back(menuItem(ID_VIEW_LOG, L"&Log"));
     {  // each workspace's own views, in a submenu with its name (gray outside it)
-        MenuModel data{menuItem(ID_DATA_ENTRY, L"&Entry view"), menuItem(ID_DATA_TABLE, L"&Table view", L"Ctrl+E")};
+        MenuModel data{menuItem(ID_DATA_ENTRY, L"&Entry view"), menuItem(ID_DATA_TABLE, L"&Table view")};
         view.push_back(menuPopup(L"&Data", data));
         MenuModel triggers{menuItem(ID_VIEW_TRIGCODE, L"Trigger &code pane")};
         view.push_back(menuPopup(L"T&riggers", triggers));
@@ -437,8 +341,8 @@ MenuModel buildMenuModel() {
                       menuItem(ID_EDIT_TERRAINUNITS, L"Terrain copy includes u&nits"),
                       menuItem(ID_EDIT_TERRAINDOODADS, L"Terrain copy includes d&oodads"),
                       menuSeparator(),
-                      menuItem(ID_OPT_WINDOW, L"&Program options\x2026", L"Ctrl+,")};
-    MenuModel help{menuItem(ID_HELP_DOCS, L"&Documentation", L"F1"),
+                      menuItem(ID_OPT_WINDOW, L"&Program options\x2026")};
+    MenuModel help{menuItem(ID_HELP_DOCS, L"&Documentation"),
                    menuSeparator(),
                    menuItem(ID_HELP_FEEDBACK, L"Report &feedback\x2026"),
                    menuItem(ID_HELP_ISSUE, L"Report an &issue on GitHub"),
@@ -455,13 +359,13 @@ MenuModel buildMenuModel() {
         menuCommand(cosmonarchy, "scen.cmbw.checkComments");
         menuCommand(cosmonarchy, "tools.cmbw.terrainMapper");
         menuCommand(cosmonarchy, "tools.cmbw.recolor");
-        if (kRampBridgeTools) menuCommand(cosmonarchy, "tools.cmbw.passages");
+        if (kBridgeTools) menuCommand(cosmonarchy, "tools.cmbw.passages");
         tools.push_back(menuSeparator());
         tools.push_back(menuPopup(L"&Cosmonarchy", cosmonarchy));
     }
     MenuModel bar{menuPopup(L"&File", file), menuPopup(L"&Edit", edit), menuPopup(L"&View", view), menuPopup(L"&Mode", mode),
                   menuPopup(L"&Tools", tools), menuPopup(L"&Options", options), menuPopup(L"&Help", help)};
-    assignMenuSequences(bar);
+    assignMenuKeys(bar);
     return bar;
 }
 

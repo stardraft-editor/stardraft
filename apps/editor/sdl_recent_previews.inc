@@ -44,6 +44,7 @@ public:
         }
         return e.bitmap.width() ? &e.bitmap : nullptr;
     }
+    std::function<void()> onPicture;  // (UI thread: after a picture comes; the start page repaints too)
     std::wstring details(const fs::path& path) const {
         const auto it = entries_.find(path.lexically_normal().wstring());
         return it == entries_.end() ? L"" : it->second.details;
@@ -224,6 +225,7 @@ private:
                     entry.bitmap.resize(0, 0), entry.details = L"Preview unavailable";
                 }
                 gStartView.invalidate();
+                if (onPicture) onPicture();
             });
             { std::lock_guard<std::mutex> lock(mutex_); working_ = false; }
             idle_.notify_all();

@@ -254,7 +254,9 @@ void trigEditParam(TrigParamHit h) {
             for (int i = 0; i < ed->locationCount(); ++i)
                 if (ed->locationUsed(i) || i == kAnywhereLocation) items.push_back({widen(ed->locationName(i)), L"", std::to_string(i + 1)});
         for (auto& it : trigPerPlayerItems("Location")) items.insert(items.begin(), it);
+        items.insert(items.begin(), {tr(L"Select on the map\x2026"), L"", "\x01map"});  // (TRG-134)
         got = trigPopList(L"Search map locations", items, value, at, picked);
+        if (got && picked == "\x01map") return trigStartLocationPick(h.ref, h.param, h.inner);
         break;
     }
     case TriggerPicker::Switch: {
@@ -385,8 +387,11 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
     const draw::Point at{h.r.left, h.r.bottom + scale(4)};  // (the pop-outs: under the value)
     ValuePopSpec spec;
     spec.type = triggerParamType(*d, call->args, hp);
-    bool wantsGame = false;
+    bool wantsGame = false, wantsMap = false;
     spec.wantsGame = &wantsGame;  // (also a value block's own values: values inside values)
+    // A block's point (TRG-137): its x or y has Select on the map, and takes "x, y" for both.
+    const bool point = (hp == d->pointX || hp == d->pointY) && d->pointX >= 0 && d->pointY >= 0 && !gTrigEditOverride;
+    if (point) spec.wantsMap = &wantsMap, spec.pointPaste = true;
     spec.initial = value;
     spec.inRepeat = trigInsideEffect(*t, h.ref.list, "counter");
     spec.inPlayerLoop = trigInsideEffect(*t, h.ref.list, "curplayer");
@@ -446,11 +451,23 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
         spec.title += L"   " + std::to_wstring(spec.min) + L"\x2013" + std::to_wstring(spec.max);
     std::string out;
     if (!trigPopValue(spec, at, out)) {
+        if (wantsMap) return trigStartPointPick(h.ref, h.param, h.inner);
         if (!wantsGame) return;
         const std::string id = trigPopValueBlock(at, "");
         if (TriggerCall* c = trigHitCall(h); c && !id.empty() && hp < int(c->argBlocks.size()))
             c->argBlocks[size_t(hp)] = {TriggerCall::make(*TriggerDef::find(id))}, trigChanged();
         return;
+    }
+    if (int px, py; point && parseMapPoint(out, px, py)) {  // ("x, y": both values, one undo step)
+        TriggerCall* c = trigHitCall(h);
+        if (!c || d->pointX >= int(c->args.size()) || d->pointY >= int(c->args.size())) return;
+        const std::string xs = std::to_string(px), ys = std::to_string(py);
+        const auto block = [&](int i) { return i < int(c->argBlocks.size()) && !c->argBlocks[size_t(i)].empty(); };
+        if (c->args[size_t(d->pointX)] == xs && c->args[size_t(d->pointY)] == ys && !block(d->pointX) && !block(d->pointY)) return;
+        c->args[size_t(d->pointX)] = xs, c->args[size_t(d->pointY)] = ys;
+        for (int i : {d->pointX, d->pointY})  // (a value block in x or y: the number takes its place)
+            if (i < int(c->argBlocks.size())) c->argBlocks[size_t(i)].clear();
+        return trigChanged();
     }
     if (TriggerCall* c = trigHitCall(h); c && hp < int(c->args.size()) && c->args[size_t(hp)] != out) c->args[size_t(hp)] = out, trigChanged();
 }
@@ -592,7 +609,9 @@ void trigEditVariableField(TrigVarHit h) {
             if (const Editor* ed = appState().ed.get())
                 for (int i = 0; i < ed->locationCount(); ++i)
                     if (ed->locationUsed(i) || i == kAnywhereLocation) items.push_back({widen(ed->locationName(i)), L"", std::to_string(i + 1)});
+            items.insert(items.begin(), {tr(L"Select on the map\x2026"), L"", "\x01map"});  // (TRG-134)
             if (!trigPopList(tr(L"Player ") + std::to_wstring(p + 1) + tr(L": search the map's locations"), items, val, at, pick) || pick.empty()) return;
+            if (pick == "\x01map") return trigStartLocationPick({}, -10 - p);
         } else {
             ValuePopSpec spec;
             spec.title = tr(L"Player ") + std::to_wstring(p + 1) + tr(L": default value");

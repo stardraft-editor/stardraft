@@ -1,0 +1,87 @@
+"""A release video from the demo clips (tools/demo_video.py with "draw_captions": false): the title card, each clip with
+its captions as caption bars (from <clip>.captions.tsv), then the end card. Cards: cards.html, rendered by make_cards.py.
+
+    python -I tools/video_cards/stitch.py --version 0.9.4 --out whats-new.mp4 <clip.mp4>... [--items "Overlays|Map only|..."]
+
+Each clip runs from its first caption (less a moment) to its end; a caption bar fades in when its caption starts and
+out when the next one does. Segments fade from and to black. The clips must be 1600 x 1016 (the demo tool's size).
+"""
+import argparse
+import os
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_cards  # noqa: E402
+
+W, H, FPS = 1600, 1016, 30
+TITLE_S, END_S, FADE = 3.2, 3.0, 0.35
+
+
+def captions(clip):
+    """[(seconds, label, text)] of a clip; the last one (an empty text) is the clip's end."""
+    out = []
+    with open(os.path.splitext(clip)[0] + ".captions.tsv", encoding="utf-8-sig") as f:
+        for line in f:
+            ms, label, text = (line.rstrip("\n").split("\t") + ["", ""])[:3]
+            out.append((int(ms) / 1000, label, text))
+    return out
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("clips", nargs="+")
+    p.add_argument("--version", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--items", help="the clips' names on the title card, with |")
+    a = p.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        title = make_cards.render("title", os.path.join(tmp, "title.png"), version=a.version, items=a.items)
+        end = make_cards.render("end", os.path.join(tmp, "end.png"), version=a.version)
+        inputs, chains, labels, n = [], [], [], 0
+
+        def add_input(args):
+            nonlocal n
+            inputs.extend(args)
+            n += 1
+            return n - 1
+
+        # the title card: there from the first frame (a video's preview is its first frame), with a slow push in
+        i = add_input(["-loop", "1", "-t", f"{TITLE_S}", "-i", title])
+        chains.append(f"[{i}:v]scale={W * 2}:{H * 2},zoompan=z='1+0.035*on/({TITLE_S}*{FPS})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+                      f":d=1:s={W}x{H}:fps={FPS},fade=t=out:st={TITLE_S - FADE}:d={FADE},setsar=1[s0]")
+        labels.append("[s0]")
+        for k, clip in enumerate(a.clips, 1):
+            caps = captions(clip)
+            texts = [c for c in caps if c[2]]
+            start, stop = max(0.0, texts[0][0] - 0.4), caps[-1][0] + 0.2
+            dur = stop - start
+            v = add_input(["-ss", f"{start:.2f}", "-t", f"{dur:.2f}", "-i", clip])
+            base = f"[{v}:v]scale={W}:{H},setsar=1,fps={FPS},setpts=PTS-STARTPTS[c{k}_0]"
+            chains.append(base)
+            cur = f"c{k}_0"
+            for j, (t, label, text) in enumerate(texts):
+                t0 = t - start
+                t1 = (texts[j + 1][0] if j + 1 < len(texts) else caps[-1][0]) - start
+                png = make_cards.render("caption", os.path.join(tmp, f"cap{k}_{j}.png"), text=text, label=label)
+                c = add_input(["-loop", "1", "-t", f"{t1 - t0:.2f}", "-i", png])
+                fade_out = max(0.0, t1 - t0 - 0.2)
+                chains.append(f"[{c}:v]format=rgba,fade=t=in:d=0.25:alpha=1,fade=t=out:st={fade_out:.2f}:d=0.2:alpha=1,"
+                              f"setpts=PTS-STARTPTS+{t0:.2f}/TB[o{k}_{j}]")
+                chains.append(f"[{cur}][o{k}_{j}]overlay=0:0:eof_action=pass[c{k}_{j + 1}]")
+                cur = f"c{k}_{j + 1}"
+            chains.append(f"[{cur}]fade=t=in:d={FADE},fade=t=out:st={dur - FADE:.2f}:d={FADE},format=yuv420p[s{k}]")
+            labels.append(f"[s{k}]")
+        e = add_input(["-loop", "1", "-t", f"{END_S}", "-i", end])
+        chains.append(f"[{e}:v]scale={W}:{H},fps={FPS},fade=t=in:d={FADE},setsar=1,format=yuv420p[s{len(a.clips) + 1}]")
+        labels.append(f"[s{len(a.clips) + 1}]")
+        chains = [c if "format=yuv420p" in c else c.replace("setsar=1[s0]", "setsar=1,format=yuv420p[s0]") for c in chains]
+        graph = ";".join(chains) + ";" + "".join(labels) + f"concat=n={len(labels)}:v=1:a=0[out]"
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[out]", "-r", str(FPS),
+                        "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", a.out], check=True)
+    print(a.out)
+
+
+if __name__ == "__main__":
+    main()

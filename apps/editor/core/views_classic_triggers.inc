@@ -94,6 +94,15 @@ std::vector<CtSegment> ctSentenceParts(const E& e, int kind, const ClassicTrigge
     std::vector<const ClassicBatch*> scope;
     if constexpr (std::is_same_v<E, ClassicAction>)
         if (kind == 1 && t) scope = ctScopeOf(*t, index);
+    {  // a campaign's outcome row (ClassicNames::conditionSentence, actionSentence): its sentence; the editor has its values
+        std::string s;
+        if constexpr (std::is_same_v<E, ClassicAction>) s = env.names.actionSentence ? env.names.actionSentence(e) : std::string();
+        else s = env.names.conditionSentence ? env.names.conditionSentence(e) : std::string();
+        if (!s.empty()) {
+            word(widen(s) + L".");
+            return out;
+        }
+    }
     if (!def) {
         std::string s;
         if constexpr (std::is_same_v<E, ClassicAction>) s = classicActionText(e, env.names, &scope);
@@ -826,7 +835,6 @@ public:
     bool mouse(const draw::MouseEvent& e) override {
         switch (e.kind) {
         case draw::MouseKind::Move:
-            wheelRest_.moved(e.pt, scale(6));
             if (drag_.from >= 0 && grip_.move(*this, e.pt)) {  // a row dragged: its place follows, and the list scrolls at its edges
                 drag_.to = toIndex(drag_.list, e.pt.y);
                 const int edge = scale(20);
@@ -837,7 +845,6 @@ public:
             else if (const draw::Rect over = hoverRectAt(e.pt); over != hoverRect_) hoverRect_ = over, invalidate();  // the hover moved to another part
             return true;
         case draw::MouseKind::Leave:
-            wheelRest_.left();
             if (hoverRect_.right > hoverRect_.left || hoverRect_.bottom > hoverRect_.top) hoverRect_ = {}, invalidate();
             return true;
         case draw::MouseKind::Down: {
@@ -878,11 +885,11 @@ public:
                 setMessage(L"Zoom " + std::to_wstring(z) + L"%");
                 return true;
             }
-            // Over a value chip after a rest (draw::WheelRest; a scroll past a chip changes nothing): its value steps (as a
-            // dropdown's: away from the user, the one before); a part of a notch waits.
+            // Over a value chip when the wheel's gesture allows it (draw::wheelMayStep; a scroll past a chip changes
+            // nothing): its value steps (as a dropdown's: away from the user, the one before); a part of a notch waits.
             if (!triggers_ && !e.horizontal && !(e.mods & draw::kCtrl))
                 for (const Chip& ch : chips_)
-                    if (ch.r.contains(e.pt) && wheelRest_.allows(e)) {
+                    if (ch.r.contains(e.pt) && draw::wheelStep(e)) {
                         wheelAcc_ += e.wheel;
                         while (wheelAcc_ >= 1) wheelAcc_ -= 1, host_.chipStep(ch.kind, ch.i, ch.pi, -1);
                         while (wheelAcc_ <= -1) wheelAcc_ += 1, host_.chipStep(ch.kind, ch.i, ch.pi, 1);
@@ -890,9 +897,7 @@ public:
                     }
             wheelAcc_ = 0;
             {
-                const int was = scroll_;
                 scrollTo(scroll_ - int(std::lround(draw::wheelDistance(e, float(scale(26)) * 3.0f))));
-                if (scroll_ != was) wheelRest_.scrolled = true, wheelRest_.held = false;  // (a chip may have come under the pointer, which did not rest on it)
             }
             return true;
         default: return false;
@@ -1292,7 +1297,6 @@ private:
     };
     std::vector<Chip> chips_;
     float wheelAcc_ = 0;
-    draw::WheelRest wheelRest_;
     int scroll_ = 0, height_ = 0, laid_ = -1;
 };
 

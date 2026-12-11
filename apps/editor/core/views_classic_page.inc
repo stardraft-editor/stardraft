@@ -36,6 +36,8 @@ public:
     virtual void menu(const draw::View& from, draw::Point at, const std::vector<CtMenuItem>& items, std::function<void(int)> run) = 0;
     // The search box is emptied and the filter shows all triggers (Find in triggers goes to a trigger they hide).
     virtual void queryCleared() {}
+    // The page shows (its model can be read): a value selected on the map is set when the page is back.
+    virtual bool pageShown() { return true; }
 };
 
 // Ctrl+C and Ctrl+V: a trigger, a condition or an action. The texts and sounds are kept as text, so a paste into
@@ -511,6 +513,49 @@ inline void ctPaste(CtPageHost& h) {
 
 // --- The pickers, the pop-outs and the block dialog ------------------------------------------------------------------
 
+// After a value was selected on the map (core/map_pick.inc): the page shows the same trigger and entry again. False
+// when the page or the entry is not there now (the value then does not change).
+inline bool ctReselect(CtPageHost& h, int sel, int kind, int entry) {
+    if (!h.pageShown()) return false;
+    CtModel& m = h.model();
+    if (sel < 0 || sel >= int(m.trig.triggers.size())) return false;
+    if (m.sel != sel) {
+        if (std::find(m.shown.begin(), m.shown.end(), sel) == m.shown.end()) h.queryCleared();
+        h.selectTrigger(sel);
+    }
+    if (m.kind != kind || m.entry != entry) {
+        const ClassicTrigger& t = m.trig.triggers[size_t(sel)];
+        if (entry < 0 || entry >= ctEntryCount(t, kind)) return false;
+        h.selectEntry(kind, entry);
+    }
+    return m.sel == sel && m.kind == kind && m.entry == entry;
+}
+
+// "Select on the map..." in a location's list (TRG-134): the location by a click on the map; the value is set when the
+// page is back (one change, which goes into the map: TRG-136).
+inline void ctStartLocationPick(CtPageHost& h, int pi) {
+    CtModel& m = h.model();
+    const ClassicDef* def = ctModelDef(m);
+    if (!def || pi < 0 || pi >= int(def->params.size())) return;
+    const ClassicCondition* c = ctModelCondition(m);
+    const ClassicParam p = def->params[size_t(pi)];
+    const uint32_t v = c ? classicValue(*c, p.field) : ctModelAction(m) ? classicValue(*ctModelAction(m), p.field) : 0;
+    MapPickRequest r;
+    r.kind = MapPickKind::Location;
+    r.currentLocation = int(v) - 1;
+    r.what = std::wstring(tr(ctKindLabel(p.kind, p.name))) + L": " + widen(def->name);
+    CtPageHost* hp = &h;
+    const int sel = m.sel, kind = m.kind, entry = m.entry, type = def->type;
+    r.done = [hp, sel, kind, entry, type, pi](const MapPickResult& res) {
+        const ClassicDef* now = ctReselect(*hp, sel, kind, entry) ? ctModelDef(hp->model()) : nullptr;
+        if (!now || now->type != type) return setMessage(tr(L"The value did not change: its condition or action is not there now"));
+        ctSetValue(*hp, pi, uint32_t(res.location + 1));
+        hp->buildEditor();
+        if (const Editor* ed = appState().ed.get()) setMessage(tr(L"Selected ") + widen(ed->locationName(res.location)));
+    };
+    mapPickStart(std::move(r));
+}
+
 // The searchable list of a parameter's values (a unit, a location, a switch, ...), with the variables that fit it
 // first. It opens at `at` in `from`; one click selects.
 inline void ctPickValue(CtPageHost& h, int pi, const draw::View& from, draw::Point at) {
@@ -523,6 +568,7 @@ inline void ctPickValue(CtPageHost& h, int pi, const draw::View& from, draw::Poi
     const int vd = ctVarDepthOf(m, c, p.field);
     const uint32_t v = vd >= 0 ? kCtVariable + uint32_t(vd) : c ? classicValue(*c, p.field) : classicValue(*a, p.field);
     std::vector<ListPickItem> items;
+    if (p.kind == ClassicKind::Location) items.push_back({tr(L"Select on the map\x2026"), L"", "\x01map"});  // (TRG-134)
     for (const auto& [value, label] : ctChoices(h, p.kind, v, p.field)) {
         ListPickItem it;
         it.label = label, it.value = std::to_string(value);
@@ -530,6 +576,7 @@ inline void ctPickValue(CtPageHost& h, int pi, const draw::View& from, draw::Poi
     }
     std::string picked;
     if (!h.pickOne(ctKindLabel(p.kind, p.name), std::move(items), std::to_string(v), from, at, picked) || picked.empty()) return;
+    if (picked == "\x01map") return ctStartLocationPick(h, pi);
     const uint32_t nv = uint32_t(std::stoul(picked));
     if (nv == v) return;
     ctSetValue(h, pi, nv);
@@ -1011,10 +1058,8 @@ public:
         switch (e.kind) {
         case draw::MouseKind::Move:
             if (inside != hot_) hot_ = inside, invalidate();
-            wheelRest().moved(e.pt, scale(6));
             return true;
         case draw::MouseKind::Leave:
-            wheelRest().left();
             if (hot_ && !down_) hot_ = false, invalidate();
             return true;
         case draw::MouseKind::Down:
@@ -1033,15 +1078,14 @@ public:
             return true;
         case draw::MouseKind::Wheel: {  // away from the user: the one before; a part of a notch waits
             if (!onStep || e.horizontal) return false;
-            // (no focus: only after a rest, so that a scroll past a field changes nothing)
-            if (hasFocus()) wheelRest().held = true;
-            else if (!wheelRest().allows(e)) return wheel_ = 0, false;
+            // (only when the wheel's gesture allows it, draw::wheelMayStep: a scroll past a field changes nothing)
+            if (!draw::wheelStep(e)) return wheel_ = 0, false;
             wheel_ += e.wheel;
-            const std::function<void(int)> step = onStep;  // (a step makes the editor's fields again: this one goes)
-            wheelStepping() = true;
+            // (a step makes the editor's fields again: this one goes; the wheel's gesture, which noted the step, lets
+            // the next notches step the new one under the pointer)
+            const std::function<void(int)> step = onStep;
             while (wheel_ >= 1) wheel_ -= 1, step(-1);
             while (wheel_ <= -1) wheel_ += 1, step(1);
-            wheelStepping() = false;
             return true;
         }
         default: return false;
@@ -1056,21 +1100,8 @@ public:
     std::wstring tip(draw::Point) override { return tip_; }
     bool focusable() const override { return true; }
     void focusChanged(bool) override { invalidate(); }
-    // The fields go (no Leave comes to them): a new one under the pointer has had no rest, unless a wheel step made it.
-    static void fieldsGo() {
-        if (!wheelStepping()) wheelRest().left();
-    }
 
 private:
-    // (one for all the fields: a step makes them again, and the next notches go to the new one under the pointer)
-    static draw::WheelRest& wheelRest() {
-        static draw::WheelRest rest;
-        return rest;
-    }
-    static bool& wheelStepping() {
-        static bool stepping = false;
-        return stepping;
-    }
     std::wstring text_, tip_;
     bool hot_ = false, down_ = false;
     float wheel_ = 0;  // (a part of a wheel notch)
@@ -1274,7 +1305,6 @@ public:
     // The selected entry of the page's model (ctBuildEditor of the native page).
     void show(CtPageHost& h) {
         CtModel& m = h.model();
-        CtPickButton::fieldsGo();
         for (Value& v : values_) remove(*v.label), remove(*v.field);
         for (Value& v : values_) retired_.push_back(std::move(v));  // (a field's click may be the one that runs: it goes at the next paint)
         values_.clear();

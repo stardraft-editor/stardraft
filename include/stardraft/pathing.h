@@ -48,7 +48,9 @@ struct PathingInput {
 };
 
 // The size of the unit that the paths are for: a path goes only where a square of this many cells (8 px each) is
-// walkable. Small: a zergling (16 px); Medium: a dragoon or a siege tank (32 px); Large: an ultralisk (40 px).
+// walkable: the smallest square that the units.dat box fits in (pathing_regions_test checks it with the game's data).
+// Small: a Zergling (16 x 16 px box: 2 cells); Medium: a Dragoon or a Siege Tank (32 x 32: 4 cells); Large: an
+// Ultralisk (38 x 32: 5 cells, 40 px).
 enum class PathUnitSize { Small, Medium, Large };
 int pathUnitCells(PathUnitSize size);
 const char* pathUnitSizeName(PathUnitSize size);

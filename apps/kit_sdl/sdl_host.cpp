@@ -861,7 +861,9 @@ void SdlHost::openWindow(draw::View& from, draw::View& content, const draw::Wind
         while (top->parent()) top = top->parent();
         if (top->host() != this || (spec.kind != WindowKind::Menu && spec.kind != WindowKind::Tool && spec.kind != WindowKind::Popup)) return;
         const Point o = from.origin();
-        const int w = std::max(1, spec.at.width()), h = std::max(1, spec.at.height());
+        const int w = std::max(1, spec.at.width());
+        // (a menu taller than the picture is as high as the picture: its rows scroll, as on a small screen)
+        const int h = std::max(1, spec.kind == WindowKind::Menu ? std::min(spec.at.height(), top->height()) : spec.at.height());
         int x = o.x + spec.at.left, y = o.y + spec.at.top;
         if (spec.kind == WindowKind::Menu) {  // (as on the screen: left of its point at the right edge, above it at the bottom)
             if (x + w > top->width()) x -= w;
@@ -911,6 +913,7 @@ void SdlHost::openWindow(draw::View& from, draw::View& content, const draw::Wind
         // A pop-out, menu or tooltip: at `spec.at` in the opener's view, in the parent window's logical points.
         const Point o = from.origin();
         int x = toLogical(o.x + spec.at.left, parent->density), y = toLogical(o.y + spec.at.top, parent->density);
+        int popH = std::max(1, toLogical(height, parent->density));  // (a menu taller than the work area: as high as it)
         if (spec.kind == WindowKind::Tooltip) {
             // (a tooltip stays on the screen's work area: left of its place at the right edge, above the mouse pointer at
             // the bottom, as the system's tooltips do)
@@ -932,7 +935,9 @@ void SdlHost::openWindow(draw::View& from, draw::View& content, const draw::Wind
             int px = 0, py = 0;
             screenPosition(parent->sdl, px, py);  // (a submenu's parent is a menu: a popup, whose position is its parent's)
             if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(parent->sdl), &area)) {
-                const int lw = std::max(1, toLogical(width, parent->density)), lh = std::max(1, toLogical(height, parent->density));
+                const int lw = std::max(1, toLogical(width, parent->density));
+                // (a menu taller than the work area is as high as it, and its rows scroll: kit/menu.cpp)
+                const int lh = popH = std::max(1, std::min(toLogical(height, parent->density), area.h));
                 const bool sub = parent->kind == WindowKind::Menu;
                 if (px + x + lw > area.x + area.w) x = sub ? toLogical(o.x, parent->density) + 3 - lw : x - lw;
                 if (py + y + lh > area.y + area.h) y = sub ? area.y + area.h - lh - py : y - lh;
@@ -940,10 +945,22 @@ void SdlHost::openWindow(draw::View& from, draw::View& content, const draw::Wind
                 if (px + x < area.x) x = area.x - px;
                 if (py + y < area.y) y = area.y - py;
             }
+        } else if (spec.kind == WindowKind::Popup) {
+            // (a pop-out stays on the screen's work area too: at the right edge it moves left, at the bottom it moves up,
+            // so that its buttons show; a pop-out taller than the work area shows its top)
+            SDL_Rect area{};
+            int px = 0, py = 0;
+            screenPosition(parent->sdl, px, py);
+            if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(parent->sdl), &area)) {
+                const int lw = std::max(1, toLogical(width, parent->density)), lh = popH;
+                if (px + x + lw > area.x + area.w) x = area.x + area.w - lw - px;
+                if (py + y + lh > area.y + area.h) y = area.y + area.h - lh - py;
+                if (px + x < area.x) x = area.x - px;
+                if (py + y < area.y) y = area.y - py;
+            }
         }
         const SDL_WindowFlags type = spec.kind == WindowKind::Tooltip ? SDL_WINDOW_TOOLTIP : SDL_WINDOW_POPUP_MENU;
-        sdl = SDL_CreatePopupWindow(parent->sdl, x, y, std::max(1, toLogical(width, parent->density)),
-                                    std::max(1, toLogical(height, parent->density)),
+        sdl = SDL_CreatePopupWindow(parent->sdl, x, y, std::max(1, toLogical(width, parent->density)), popH,
                                     type | SDL_WINDOW_HIGH_PIXEL_DENSITY | (noActivate_ ? SDL_WINDOW_NOT_FOCUSABLE : 0));
         if (!sdl) return;
     }
@@ -1382,6 +1399,9 @@ void SdlHost::dispatch(const SDL_Event& e) {
         k.down = e.type == SDL_EVENT_KEY_DOWN;
         k.repeat = e.key.repeat;
         k.mods = modsOf(e.key.mod);
+#if !defined(__APPLE__)
+        k.rightAlt = (e.key.mod & SDL_KMOD_RALT) != 0;
+#endif
 #if defined(__APPLE__)
         // Command+Backspace deletes, as Delete does (the Finder's Move to Trash), where no text field has the keyboard
         // (in a text field it deletes to the start of the line, as macOS's fields do).

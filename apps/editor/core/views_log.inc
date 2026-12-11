@@ -19,8 +19,9 @@ LogState& logState() {
 }
 
 // Adds a line with its time. False when it is not added: empty, or the same message again (an error is always added).
-// The newest half stays when the text gets long.
-bool logAdd(LogState& s, const std::wstring& line, bool error) {
+// The newest half stays when the text gets long. `quiet`: only in the open Log, not the latest message of its bar (a
+// fact for a report, such as the video card, that is not news for the user).
+bool logAdd(LogState& s, const std::wstring& line, bool error, bool quiet = false) {
     if (line.empty() || (!error && line == s.latest)) return false;
     if (s.text.size() > 400000) {
         const size_t cut = s.text.find(L'\n', s.text.size() / 2);
@@ -31,6 +32,7 @@ bool logAdd(LogState& s, const std::wstring& line, bool error) {
     wchar_t stamp[16] = L"", hm[8] = L"";
     if (t) std::swprintf(stamp, 16, L"%02d:%02d:%02d  ", t->tm_hour, t->tm_min, t->tm_sec), std::swprintf(hm, 8, L"%02d:%02d", t->tm_hour, t->tm_min);
     s.text += stamp + std::wstring(error ? L"ERROR  " : L"") + line + L"\n";
+    if (quiet && !error) return true;
     s.latest = line, s.latestError = error;
     s.latestTime = hm, s.latestAt = std::chrono::steady_clock::now();
     if (error) ++s.errors;

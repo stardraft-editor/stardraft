@@ -151,6 +151,8 @@ bool classicDiffers(int tab, int e) {
     for (int f = 0; f < n; ++f)
         if (classicFieldValue(tab, e, f, false) != classicFieldValue(tab, e, f, true)) return true;
     if (tab == kClassicUnits) {
+        // (hit points: also a change of the fraction only, 1/256 hit points, as the Table view and units.dat show them)
+        if (d.units.units[size_t(e)].hitPoints != d.def->units.units[size_t(e)].hitPoints) return true;
         if (!d.names[size_t(e)].empty()) return true;
         for (int w : classicUnitWeapons(e)) {
             const auto& a = d.units.weapons[size_t(w)];
@@ -235,10 +237,47 @@ struct ClassicClipboard {
 };
 ClassicClipboard gClassicClip;
 
+// Each tab's fields in the .dat files: Copy values and Paste values work between the Map data page and the Data
+// workspace, in one map tab or two (Discord feedback #345). Hit points: the .dat has 1/256 hit points.
+const char* classicDatName(int tab) { return tab == kClassicUnits ? "units" : tab == kClassicUpgrades ? "upgrades" : "techdata"; }
+int classicDatField(int tab, int f) {
+    static const char* const units[] = {"Hit Points", "Shield Amount", "Armor", "Build Time", "Mineral Cost", "Vespene Cost"};
+    static const char* const upgrades[] = {"Mineral Cost Base", "Mineral Cost Factor", "Vespene Cost Base", "Vespene Cost Factor", "Research Time Base", "Research Time Factor"};
+    static const char* const techs[] = {"Mineral Cost", "Vespene Cost", "Resarch Time", "Energy Required"};
+    const char* name = tab == kClassicUnits ? units[f] : tab == kClassicUpgrades ? upgrades[f] : techs[f];
+    if (const DatSchema* s = DatSchema::find(classicDatName(tab)))
+        for (const DatField& df : s->fields)
+            if (df.name == name) return df.index;
+    return -1;
+}
+
 void classicCopyEntry(int tab, int e) {
     const bool def = classicUseDefault(tab, e);
     gClassicClip = {tab, e, {}};
     for (int f = 0; f < classicFieldCount(tab); ++f) gClassicClip.values.push_back(classicFieldValue(tab, e, f, def));
+    // The Data workspace's clipboard: these fields only (a project pastes them onto the same kind of entry).
+    gDatClip.dat = classicDatName(tab), gDatClip.entry = e, gDatClip.values.clear();
+    gUnitExtrasClip.from = -1;  // (no display or buttons to paste)
+    const ClassicDialog& d = *gClassic;
+    for (int f = 0; f < classicFieldCount(tab); ++f)
+        if (const int fi = classicDatField(tab, f); fi >= 0) {
+            const uint32_t hp = (def ? d.def->units : d.units).units[size_t(e)].hitPoints;
+            gDatClip.values.push_back({fi, tab == kClassicUnits && f == 0 ? hp : gClassicClip.values[size_t(f)]});
+        }
+}
+// A Data workspace copy of a unit, upgrade or technology: the Map data page can paste its values.
+void classicClipFromDat(const DatTable& t, int e) {
+    const std::string& dat = t.schema().name;
+    const int tab = dat == "units" ? kClassicUnits : dat == "upgrades" ? kClassicUpgrades : dat == "techdata" ? kClassicTechs : -1;
+    if (tab < 0) return;
+    ClassicClipboard c{tab, e, {}};
+    for (int f = 0; f < classicFieldCount(tab); ++f) {
+        const int fi = classicDatField(tab, f);
+        if (fi < 0 || fi >= int(t.schema().fields.size()) || !t.schema().fields[size_t(fi)].covers(e)) return;
+        const uint32_t v = t.value(t.schema().fields[size_t(fi)], e);
+        c.values.push_back(tab == kClassicUnits && f == 0 ? v >> 8 : v);
+    }
+    gClassicClip = std::move(c);
 }
 bool classicCanPaste(int tab) { return gClassicClip.tab == tab && !gClassicClip.values.empty(); }
 // The copied values onto entry `e` (a unit without shields keeps its shields: 0). The entry has its own values after

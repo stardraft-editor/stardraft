@@ -17,10 +17,11 @@ inline int trigIssueCount(const TriggerNode& n, TriggerIssue::Level level, const
 inline std::wstring trigTreeLabel(const TriggerNode& n, const std::vector<TriggerIssue>& issues) {
     std::wstring s = widen(n.name);
     if (n.kind == TriggerNode::Kind::Variable) s += L"  (" + widen(TriggerVariable::kindLabel(n.variable.kind)) + L")";
-    if (n.kind == TriggerNode::Kind::Trigger && !n.enabled) s += L"  (off)";
+    if (n.kind == TriggerNode::Kind::Trigger && !n.enabled) s += tr(L"  (off)");
     if (n.kind == TriggerNode::Kind::Trigger || n.kind == TriggerNode::Kind::Variable) {
-        if (const int e = trigIssueCount(n, TriggerIssue::Level::Error, issues)) s += L"  \x26A0 " + std::to_wstring(e);
-        if (n.kind == TriggerNode::Kind::Trigger && TriggerSet::cost(n) > TriggerSet::kHeavy) s += L"  \x23F1";
+        // (words, not symbol characters of the font: PATTERNS.md, "Buttons and icons")
+        if (const int e = trigIssueCount(n, TriggerIssue::Level::Error, issues)) s += L"  (" + std::to_wstring(e) + tr(e == 1 ? L" error)" : L" errors)");
+        if (n.kind == TriggerNode::Kind::Trigger && TriggerSet::cost(n) > TriggerSet::kHeavy) s += tr(L"  (slow)");
     }
     return s;
 }
@@ -178,6 +179,7 @@ private:
         int count = 0;
     };
 
+public:  // (also the Dynamic triggers list, sdl_dynamic_triggers.inc)
     // The Explorer tree's selection box (as the system drew it): a gray box with soft corners; the tree without the
     // focus. With the focus a lighter (light theme: blue) box; under the mouse a quieter one.
     static void paintSelectionBox(draw::Canvas& c, draw::Rect b, bool selected, bool focused) {
@@ -237,6 +239,7 @@ private:
             }
     }
 
+private:
     // A kind's icon as the native tree's image list drew it: the icon tinted with its color, then blended with its
     // coverage once more (the image list took the tinted pixels as not yet multiplied by their coverage), so the
     // smoothed edges are darker than an icon drawn in the color. nullptr when the atlas cannot be read here.

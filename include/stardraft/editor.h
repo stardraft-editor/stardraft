@@ -26,6 +26,7 @@
 #include "stardraft/classic_settings.h"
 #include "stardraft/classic_triggers.h"
 #include "stardraft/doodads.h"
+#include "stardraft/dynamic_blocks.h"
 #include "stardraft/isom.h"
 #include "stardraft/isom_core.h"
 #include "stardraft/layers.h"
@@ -114,6 +115,12 @@ public:
     bool newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terrain, std::string& error);
     // New badlands map with generated terrain (see terrain_gen.h).
     bool generateMap(const struct TerrainGenParams& params, std::string& error);
+    // A new map with these tiles (MTXM and TILE; row-major, width * height) and no ISOM (made from the tiles when the
+    // isometric brush needs it): the Learned generator's map (terrain_learn.h).
+    bool newMapFromTiles(uint16_t width, uint16_t height, uint16_t era, const std::vector<uint16_t>& tiles, std::string& error);
+    // The Melee generator's last step (map_gen.cpp): the map's units are `units`, and the map's edits so far are its first
+    // state (no undo steps; the map is new and not saved).
+    void finishGenerated(const std::vector<Unit>& units);
     // Writes a .scm/.scx/.sce archive (keeping the other archive files and the script package) or a raw .chk.
     bool save(const std::filesystem::path& path, std::string& error);
     // Writes the map as it is now to `path` as an archive, with its script package; the document stays as it is (its
@@ -157,6 +164,7 @@ public:
     const Tileset& tileset() const { return tileset_; }
     const UnitTypes& unitTypes() const { return types_; }
     const DoodadTypes& doodadTypes() const { return doodadTypes_; }
+    size_t spriteTypes() const { return unitSprites_.spriteTypes(); }  // (sprites.dat entries)
     // (its units drawn in the players' colors: the map's COLR or CRGB color numbers as tunit.pcx rows)
     UnitSprites& unitSprites() {
         syncColorRows();
@@ -285,6 +293,9 @@ public:
     int mirrorTerrainClipboard(bool upDown);
     // Corners a terrain paste at (px, py) would set (the unmirrored copy), for previews.
     std::vector<std::pair<int, int>> terrainPasteCorners(int px, int py) const;
+    // The corners that a terrain paste at (px, py) sets, as it sets them: the paste's first, then each copy's (mirror
+    // images and turns), for the outlines of the paste and its copies.
+    std::vector<std::vector<std::pair<int, int>>> terrainPasteCornerSets(int px, int py) const;
     // Paste with the clipboard's top-left corner snapped near (px, py). The clipboard's units obey the placement
     // options as placing does: with "units anywhere" they go where they were copied to; else each unit that does
     // not fit moves to the nearest spot where it fits (`correct`) or is not pasted.
@@ -377,7 +388,7 @@ public:
     void setCopyOptions(CopyOptions o) { copyOptions_ = std::move(o); }
     double symmetryAspect() const { return height_ ? double(width_) / height_ : 1.0; }
     std::vector<CopyTransform> availableCopies() const {
-        return copyTransforms(mirrors_, turns_, copyOptions_.direct, copyOptions_.mirroredRotations, copyOptions_.opposite, symmetryAspect(), isoTurns_);
+        return copyTransforms(mirrors_, turns_, copyOptions_.direct, copyOptions_.mirroredRotations, copyOptions_.opposite, symmetryAspect(), turnScale_);
     }
     Symmetry symmetry() const;
     void setMirrors(int mask) { mirrors_ = mask & Mirror::All; }
@@ -389,12 +400,21 @@ public:
     // How the turns go (the tool strip's Isometric / Tile rotation and Stable / Precise rotation;
     // docs/superpowers/specs/2026-11-23-symmetry-rotation-design.md). Isometric: the offset from the center turns with
     // its height counted twice, so a diamond (64 x 32) goes to a diamond; Tile: in the map's proportions (as before).
-    void setIsoTurns(bool on) { isoTurns_ = on; }
-    bool isoTurns() const { return isoTurns_; }
+    // The turns' scale (the menu's Tile, Isometric and Map rotation): 0 Map (the map's proportions; a new Editor's), 1
+    // Isometric (2:1, a diamond to a diamond), 2 Tile (1:1, a plain turn). setIsoTurns: Isometric, or Map.
+    enum TurnScale { TurnMap = 0, TurnIsometric = 1, TurnTile = 2 };
+    void setTurnScale(int s) { turnScale_ = std::clamp(s, 0, 2); }
+    int turnScale() const { return turnScale_; }
+    void setIsoTurns(bool on) { turnScale_ = on ? TurnIsometric : TurnMap; }
+    bool isoTurns() const { return turnScale_ == TurnIsometric; }
     // Stable: with turns, the point first goes to the middle of its cell (the caller's `cell`), then turns; Precise: the
     // point turns as it is. Each copy then uses the cell under it. The point itself stays first, as it is.
     void setStableTurns(bool on) { stableTurns_ = on; }
     bool stableTurns() const { return stableTurns_; }
+    // The exact pointer (pixels) for Precise in the tile tools (symmetryCells): the brush tile under it goes to the tile
+    // under the pointer's turned place. The app sets it before it paints or shows the brush; clear: the brush's middle.
+    void setSymmetryPointer(double px, double py) { symmetryPointer_ = std::pair{px, py}; }
+    void clearSymmetryPointer() { symmetryPointer_.reset(); }
     // The cell that Stable puts a point in the middle of: none, a diamond (the nearest corner: (64 x, 32 y), x + y odd), a
     // tile (32 x 32), a pair of tiles (64 x 32, as Rectangle's).
     enum class SymmetryCell { None, Isom, Tile, TilePair };
@@ -433,14 +453,31 @@ public:
         int x, y, terrain, rawTile;
     };
     std::vector<SymmetryTarget> symmetryTargets(int px, int py) const;
+    // A shape's points at the shape and at each copy (its points turned and mirrored; Isometric and Map stretch them), with
+    // each copy's own terrain and tile (-1: the shape's) and its anchor (map px). The shape itself first. Nothing is left out
+    // (no map's edge).
+    struct SymmetricShape {
+        std::vector<std::pair<int, int>> pts;
+        int terrain, rawTile;
+        int ax = 0, ay = 0;
+    };
+    std::vector<SymmetricShape> symmetricShapes(const std::vector<std::pair<int, int>>& pts) const;
     std::vector<TileAt> symmetricRawTiles(int tx, int ty, uint16_t value) const;
     // The points a terrain brush paints at (a StarEdit brush is centered on its lattice point first; see editor.cpp).
     std::vector<std::pair<int, int>> terrainSymmetricPoints(int px, int py, const Brush& brush) const;
+    // The Isometric brush's corners at the brush and at each of its copies (each copy: the brush as it is).
+    std::vector<std::pair<int, int>> symmetricBrushCorners(int px, int py, const Brush& brush) const;
+    // The same, one set for the brush and each copy (the brush's first).
+    std::vector<std::vector<std::pair<int, int>>> symmetricBrushCornerSets(int px, int py, const Brush& brush) const { return symmetricBrushCornerSets(px, py, brush, nullptr); }
     // Rotate brush (the Tile, Custom and Rectangle tools): the copies of `cells` (cells of cw x ch pixels, on a map of
-    // cols x rows of them) at each copy of the symmetry, round the middle of the cells' box (Stable: the middle of its
-    // cell). rotate: each copy turned and mirrored, each of its cells reading the cell it comes from (no holes); else
-    // moved only. The cells themselves are not in the result; each cell is in it once at most.
-    std::vector<TileAt> symmetryCells(const std::vector<TileAt>& cells, int cw, int ch, int cols, int rows, bool rotate, SymmetryCell cell) const;
+    // cols x rows of them) at each copy of the symmetry, round the middle of the cells' box (Stable: on the grid, so the
+    // copies change only when the cells move; Precise with setSymmetryPointer: the cell under the pointer goes to the cell
+    // under the pointer's place, so the pointer's spot in its cell can move a copy). rotate: each copy turned or mirrored with no stretch (Isometric and the map's
+    // proportions move the copies only), a slanted copy as many cells as `cells`; else moved only. The copies' middles
+    // round the same way on both sides of the anchor. The cells themselves are not in the result; each cell is in it once
+    // at most. sources: each result cell's cell in `cells` (its index); terrains: its copy's terrain (-1: the brush's).
+    std::vector<TileAt> symmetryCells(const std::vector<TileAt>& cells, int cw, int ch, int cols, int rows, bool rotate, SymmetryCell cell,
+                                      std::vector<int>* sources = nullptr, std::vector<int>* terrains = nullptr, std::vector<int>* copies = nullptr) const;  // (copies: each cell's copy, 1 on)
 
     // --- Units ----------------------------------------------------------------------------------
     PlacementContext placementContext(const std::vector<Unit>* units = nullptr) const;
@@ -582,7 +619,8 @@ public:
     // Decorate the terrain (roadmap R37): doodads (a random pick from `ids`) over `area` (px), one in each square of
     // `spacingTiles` tiles where one fits its tiles and its terrain (doodadScatterFits) and overlaps no doodad. One undo
     // step; returns how many.
-    int decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTiles, uint32_t seed, const std::vector<Rect>& avoid = {});
+    // `tries`: doodads tried in each cell (more: fewer cells without one, where few doodads fit the tiles).
+    int decorate(const std::vector<uint16_t>& ids, Rect area, int spacingTiles, uint32_t seed, const std::vector<Rect>& avoid = {}, int tries = 4);
     // Map Revealers (Discord feedback #125; unit kMapRevealerUnit): one for each player in `owners` (0 to 7) at the middle
     // of each square of `spacingTiles` tiles over the whole map (the squares' centers, clamped to the map). A place where
     // that player has a revealer already is skipped. Revealers have no placement rules: they go where the grid puts them
@@ -666,6 +704,9 @@ public:
     // `flags` >= 0: the THG2 flags too (a sprite or a unit's sprite); -1: as they are.
     int replaceSprites(const std::vector<int>& indices, uint16_t id, int flags = -1);
     int placeSprites(const std::vector<ItemAt>& items);
+    // Pasted doodads or sprites with their symmetry copies (each item's mirror images and turns, as a placed one has them):
+    // the items first (they win where a copy meets them), then the copies. No symmetry: the items.
+    std::vector<ItemAt> symmetricItems(const std::vector<ItemAt>& items) const;
     // Remove a doodad: its tiles give way to the terrain under it (TILE), its overlay sprite goes too.
     // One undo step.
     bool deleteDoodad(int index);
@@ -823,6 +864,8 @@ public:
     bool takeScenario(const Editor& edited, int shiftX = 0, int shiftY = 0);
     // --- Map layers (layers.h) -------------------------------------------------------------------
     const IsomGrid& isomGrid() const { return isom_; }
+    // The map's terrain table: a mod's (the game's with the mod's terrains), else the game's of the tileset; null: none.
+    const IsomTerrainTable* isomTable() const { return modTable_ ? modTable_.get() : IsomTerrainTable::forEra(era_); }
     // The map's terrain and objects are made again: the Background (`base`, as layerBaseNow gives it) with its objects,
     // then each visible layer, from the bottom up, with the terrain fitted to it as a brush's. What is outside of the map
     // is left out, and each object's `shown` says whether it is on the map. Where the corners stay, the terrain's tiles
@@ -876,6 +919,9 @@ public:
     // files set not to go (keepInExport) stay out: `leftOut`, and of them `leftOutInUse`, those the map names.
     bool exportFlattened(const std::filesystem::path& path, std::string& error, std::vector<std::string>* leftOut = nullptr,
                          std::vector<std::string>* leftOutInUse = nullptr);
+    // What exportFlattened writes, without writing it: the scenario and the other files.
+    bool exportContent(Bytes& chk, std::vector<ArchiveFile>& files, std::string& error, std::vector<std::string>* leftOut = nullptr,
+                       std::vector<std::string>* leftOutInUse = nullptr);
     // Does File > Export keep this file? By default yes, but not StarDraft's own files. The layers and the list itself
     // never go (canKeepInExport). The setting is a file of the map; one undo step.
     bool keepInExport(const std::string& name) const;
@@ -891,6 +937,48 @@ public:
     void removeQuietArchiveFiles(const std::vector<std::string>& names);
     // The files the archive has with no name to read them by, or that could not be read: a save leaves them out.
     const std::vector<std::string>& unreadableFiles() const { return finishFiles(), unreadable_; }
+    // --- Dynamic triggers (dynamic_blocks.h; classic maps only) -----------------------------------------------------
+    // The open removes the generated triggers from the map when the fingerprint file says which they are, and each save
+    // builds them again from the blocks (the .l file of the last build that worked when the blocks have an error) and
+    // puts them after the classic triggers. The map in memory never has them.
+    struct DynamicState {
+        bool eudProject = false;   // an EUD project's map: no dynamic triggers (they stay as they are)
+        bool stale = false;        // the generated triggers are not those of the fingerprint (another program changed
+                                   // them): they stay as classic triggers, and a save does not build
+        bool textChanged = false;  // stardraft\dynamic-triggers.l is not the text of the last build here (another
+                                   // program changed it): the generated triggers stay, and a save does not build
+        bool noSource = false;     // a fingerprint with no blocks and no text: the generated triggers stay
+        // The last save (or export): did it build; did it use the last text that worked (the blocks have an error); the
+        // generated triggers it wrote; its error (none: empty).
+        bool saved = false, built = false, usedLast = false;
+        int triggers = 0;
+        std::string error;
+        bool inMap = false;        // the last save did not build: the last generated triggers are in the map again (an undo)
+        bool madeClassic = false;  // the last save went into an EUD project's map: the generated triggers are classic triggers now
+        bool missing = false;      // a save into that project's map: those triggers are not in the map (an undo took them out)
+    };
+    const DynamicState& dynamicState() const { return dyn_; }
+    // Does a save build (no stale or changed generated triggers, not an EUD project's map)?
+    bool dynamicBuilds() const { return !dyn_.eudProject && !dyn_.stale && !dyn_.textChanged && !dyn_.noSource; }
+    // The blocks of the map (no file: none). False with `error` when the file does not read (do not save over it).
+    bool dynamicProgram(DynProgram& out, std::string& error) const;
+    // The blocks into the map's file: one undo step (an empty program removes the file). False: no change.
+    bool setDynamicProgram(const DynProgram& p);
+    // The user decided: the generated triggers that stay as classic triggers stay (stale, noSource: only after the user
+    // deleted them, so that the map has no more triggers than before them), or the changed text goes (textChanged: its
+    // generated triggers go out of the map, one undo step); the next save builds again. False: nothing changed.
+    bool dynamicBuildAgain();
+    // The generated triggers of the fingerprint are in the map in memory, found by their CRC: an undo brought them back,
+    // or another program's triggers stay. A save does not build then (it would add a second copy). They are looked for
+    // at the fingerprint's place and after it (classic triggers that came after them); `anywhere`: also before it.
+    bool dynamicTriggersInMap(bool anywhere = false) const;
+    bool staleInMap() const;  // the changed triggers that the open found at the fingerprint's place are in TRIG still
+    // A sound file's length in milliseconds (a WAV in the map: staredit\wav\<name>; 0: not known), as a build uses it.
+    uint32_t dynamicSoundLength(const std::string& name) const;
+    // The map with its generated triggers as a save writes them (a copy; the map in memory does not change), with what
+    // the build did in `state` (as dynamicState after a save).
+    Chk dynamicSavedChk(DynamicState* state = nullptr) const;
+
     // The map's notes (UTF-8; none: empty). Set: one undo step; empty notes remove the file.
     std::string notes() const;
     void setNotes(const std::string& text);
@@ -919,6 +1007,9 @@ public:
     // for the next player in the game without one (humans first) at the spot farthest from the start locations.
     // Returns how many were placed.
     int placeStartLocations();
+    // Player p (0-7) runs triggers in the game, one undo step: a Computer player, with a start location when it owns no
+    // unit (the game leaves out a computer slot with no units: gameSlots). False: no spot fits a start location.
+    bool makeTriggerRunner(int p);
 
     // --- Classic settings (roadmap L.3) ---------------------------------------------------------------------
     // Unit settings (UNIx and UNIS, PUNI), upgrade settings (UPGx and UPGS, PUPx and UPGR) and tech settings (TECx and
@@ -1060,7 +1151,9 @@ private:
     TileClip tileClip_;
     int mirrors_ = 0;  // Mirror:: flags
     int turns_ = 1;    // the turns (setTurns)
-    bool isoTurns_ = false, stableTurns_ = false;  // setIsoTurns, setStableTurns
+    int turnScale_ = 0;            // setTurnScale
+    bool stableTurns_ = false;  // setStableTurns
+    std::optional<std::pair<double, double>> symmetryPointer_;  // setSymmetryPointer
     int symmetryX_ = -1, symmetryY_ = -1;  // setSymmetryCenter (-1: the map's middle)
     std::vector<std::pair<int, int>> moreAnchors_;  // addSymmetryAnchor
     uint64_t loadMark_ = 0, openMark_ = 0;
@@ -1096,6 +1189,10 @@ private:
     // margin: how far past the map's edges a place may be (terrain: a brush or a copy there still reaches the map).
     // cell: Stable's cell (setStableTurns).
     std::vector<SymmetricPlace> symmetricPlaces(int px, int py, int margin = 0, SymmetryCell cell = SymmetryCell::None) const;
+    void tieAwayFromAnchor(std::vector<SymmetricPlace>& places, const Brush& brush) const;  // (terrainSymmetricPoints)
+    void pastePlaces(int px, int py, std::vector<std::pair<int, int>>& origins, std::vector<std::pair<int, int>>& flips) const;  // (pasteTerrain)
+    std::vector<SymmetricPlace> brushPlaces(int px, int py, const Brush& brush) const;  // (the Isometric brush's places)
+    std::vector<std::vector<std::pair<int, int>>> symmetricBrushCornerSets(int px, int py, const Brush& brush, std::vector<SymmetricPlace>* places) const;
     void turnMatrix(int k, double m[4]) const;
     void mirrorMatrix(int which, double m[4]) const;
 
@@ -1173,6 +1270,19 @@ private:
     std::shared_ptr<std::vector<std::string>> pendingUnreadable_;
     void finishFiles() const;
     bool open_ = false, modified_ = false, asArchive_ = false;
+    DynamicState dyn_;
+    mutable std::string inMapKey_;  // (dynamicTriggersInMap: the revision and fingerprint its answer is for)
+    // The open found the generated triggers changed (stale): the records at the fingerprint's place as they were then
+    // (their count, the CRC of all, the CRC of the first). Build again is refused while they are in TRIG unchanged.
+    size_t staleCount_ = 0;
+    uint32_t staleCrc_ = 0, staleHead_ = 0;
+    mutable bool inMap_ = false;
+    void dynamicOpen(const std::filesystem::path& path);
+    // Builds the dynamic triggers into `raw` (the saved scenario); the files from `from` (the map's), the new text and
+    // fingerprint into `to` (save: the map's own files; export: the files that go, when they go). `archive`: the map is
+    // an archive (a .chk has no files).
+    void dynamicSave(Bytes& raw, const std::vector<ArchiveFile>& from, std::vector<ArchiveFile>& to, bool archive, bool exporting,
+                     DynamicState& state) const;
 
     Chk chk_;
     uint16_t width_ = 0, height_ = 0, era_ = 0;

@@ -141,6 +141,28 @@ int main(int argc, char** argv) {
         if (!ok) ++failed;
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
     };
+    {  // The uses of a location (TRG-139): a value of kind Location with its number; not another number, not a block's variable
+        ClassicTrigger t = ClassicTrigger::make();
+        ClassicCondition bring = makeClassicCondition(3);  // Bring: {player} brings {cmp} {n} {unit} to {location}
+        bring.location = 5, bring.amount = 5;
+        t.addCondition(bring);
+        ClassicAction create = makeClassicAction(44);  // Create unit at a location
+        create.location = 5;
+        ClassicAction other = makeClassicAction(44);
+        other.location = 6, other.number = 5;
+        ClassicAction crig;
+        crig.type = kClassicCrigType;
+        auto line = std::make_shared<ClassicCrig>();
+        line->line = "kill Base 1 men 5 false";
+        crig.crig.p = line;
+        t.addAction(create), t.addAction(other), t.addAction(crig);
+        const auto uses = classicUsesOfLocation({t}, 4);
+        check(uses.size() == 2 && uses[0].kind == 0 && uses[0].entry == 1 && uses[1].kind == 1 && uses[1].entry == 0,
+              "location 5 is used by Bring and the first Create unit (not by an amount of 5)");
+        check(classicUsesOfLocation({t}, 4, [](const std::string& l) { return l.find("Base") != std::string::npos; }).size() == 3,
+              "a mod's command row is a use when its line names the location");
+        check(classicUsesOfLocation({t}, 9).empty(), "location 10 has no use");
+    }
     {
         ClassicTrigger t = ClassicTrigger::make();
         check(t.conditionCount() == 1 && t.actionCount() == 0 && t.conditions[0].type == 22, "a new trigger has Always and no actions");

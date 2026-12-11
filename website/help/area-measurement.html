@@ -1,0 +1,7 @@
+<h1 id="measure-terrain-area">Measure terrain area</h1>
+<p>Open <strong>Tools &gt; Measure area &gt; Draw area</strong>. The small tool window measures a tile-snapped selection without changing the map or its undo history.</p>
+<p><strong>Outline</strong> accepts corners or freehand parts across separate gestures. Click the first corner, double-click, press Enter or use <strong>Finish</strong> to close it. Right-click removes the last corner; Escape stops editing. Closing the window keeps the selected area.</p>
+<p><strong>Mark tiles</strong> and <strong>Remove tiles</strong> paint or erase a selection across repeated strokes. Change the brush width to cover more tiles. Selections can contain disconnected areas and holes. <strong>Undo selection</strong> restores up to 20 previous mask edits, including <strong>Clear</strong>; <strong>Resume selection</strong> lets you edit a completed selection.</p>
+<p><strong>All area</strong>, <strong>Walkable</strong> and <strong>Buildable</strong> show terrain-only totals in Nexus equivalents (one Nexus is 4×3 tiles). Walkability counts the 8-pixel minitiles from the loaded VF4 data. Buildability uses CV5 flags and excludes the reserved bottom map edge. Units and resource exclusion zones are not subtracted, and the result does not count how many buildings can be packed into the shape. Editing or switching the map clears the old measurement.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<p>Uses StarDraft's existing map data and editing APIs.</p>

@@ -32,6 +32,9 @@ struct MacMenuTexts {
 // pick(tag) after the menu closed. Not while a menu is open (macMenuOpen): call it again later.
 void macSetMenuBar(const MacMenuTexts& texts, int aboutTag, int settingsTag, int nextTabTag, const std::vector<MacMenuItem>& menus,
                    const std::vector<MacMenuItem>& tabs, void (*pick)(int tag));
+// Whether the application menu and the Window menu take their keys (Cmd+H, Cmd+M, Cmd+`...). Off while Program options
+// records a key: the key goes to its window.
+void macSystemKeys(bool on);
 // True while a menu of the menu bar or a context menu is open.
 bool macMenuOpen();
 // True while a system dialog is open: a modal window (NSApp's modal loop) or a sheet on one of the program's windows.

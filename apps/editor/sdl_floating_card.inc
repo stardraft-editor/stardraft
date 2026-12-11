@@ -20,6 +20,12 @@ public:
     }
     static int headerH() { return scale(40); }
     bool isShown() const { return shown_; }
+    // A new title (the card of a trigger value's pick names the value: sdl_map_pick.inc).
+    void setTitle(std::wstring title) {
+        title_ = std::move(title);
+        invalidate();
+    }
+    const std::wstring& title() const { return title_; }
     // Shows the card with its content `size` (the card adds its header and border). `at`: the place in the map's area
     // the first time (-1: at its top right); after that the card's own place.
     void show(draw::Point size, draw::Point at = {-1, -1}) {

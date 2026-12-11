@@ -1,5 +1,5 @@
-// Collaborative editing's entry points (ids.inc): a release has them once the hidden extra is unlocked.
-bool collabUi() { return kCollab && (!kCollabPublic || shellState().immersiveUnlocked()); }
+// Collaborative editing's entry points (ids.inc): in every build that has the feature (TRD-13).
+bool collabUi() { return kCollab; }
 
 // Immersive mode (off by default; its option in Program options is locked until a hidden extra unlocks it; the code says fun mode): edits
 // on the map give feedback. Painted terrain plays a short recorded
@@ -69,6 +69,7 @@ struct Death {
     uint8_t owner;
     bool air;
     int ticks = 0;
+    UnitSprites* sprites = nullptr;  // (the graphics it runs with: the game's for a unit that kept them, VIEW-73)
 };
 struct State {
     const Editor* ed = nullptr;
@@ -394,8 +395,8 @@ void watch(const Editor& ed) {
     AppState& app = shellState();
     for (const Unit& un : g.units) {
         if (serials.count(un.serial)) continue;
-        UnitSprites* sp = app.ed.get() == &ed ? &app.ed->unitSprites() : nullptr;
-        const int image = sp ? mapUnitImage(*sp, un) : -1;
+        UnitSprites* sp = app.ed.get() == &ed ? &spritesFor(un) : nullptr;  // (the graphics it showed: VIEW-73)
+        const int image = sp ? sp->imageFor(un.type) : -1;
         if (image < 0 || !sp->animOffset(image, 1) || g.deaths.size() >= kMaxDeaths) {
             ++puffed, boxShards(Kind::Poof, un.x - 8.0f, un.y - 8.0f, un.x + 8.0f, un.y + 8.0f, false, 2);
             continue;
@@ -404,7 +405,7 @@ void watch(const Editor& ed) {
         const int dir = sp->facingDirection(un.type, app.randomFacing ? int((un.serial * 2654435761u) >> 27) : -1);  // (as it stood)
         if (g.deaths.empty()) g.deathLast = nowMs();
         g.deaths.push_back({SpriteSim(*sp, image, 1, dir, un.serial, ed.tileset().era), image, float(un.x), float(un.y),
-                            uint8_t(std::min<int>(un.owner, 11)), type && type->is(UnitFlag::Flyer) && !type->is(UnitFlag::Building)});
+                            uint8_t(std::min<int>(un.owner, 11)), type && type->is(UnitFlag::Flyer) && !type->is(UnitFlag::Building), 0, sp});
     }
     if (placed) play(Kind::Plop, pitch, 1, 50);
     else if (puffed) play(Kind::Poof);
@@ -554,7 +555,7 @@ void funModeScene(render::Scene& s) {
         render::SpriteDraw b;
         b.image = d.image, b.frame = d.sim.mainFrame();
         b.x = d.x, b.y = d.y, b.owner = d.owner, b.alpha = 1, b.air = d.air;
-        addSimSprites(s, d.sim, b);
+        addSimSprites(s, d.sim, b, d.sprites);
     }
     for (const fun::Particle& p : fun::g.particles) {
         const float fade = std::clamp((p.life - p.age) / (p.life * 0.35f), 0.0f, 1.0f);

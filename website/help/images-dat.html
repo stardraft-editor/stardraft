@@ -1,0 +1,122 @@
+<h1 id="images-images-dat">Images (images.dat)</h1>
+<p>images.dat has one entry for each image (999 entries). An image is a graphic with its animation. A sprite (<a href="sprites-dat.html#image-file">sprites.dat</a>) has one image first and can add more (for example a shadow or an attack's flash).</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1) (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</p>
+<h3 id="grp-file">GRP file</h3>
+<p>Images.tbl string index defining the GRP path and filename for the image's graphic, in the MPQ unit\ directory.</p>
+<p>StarCraft: Remastered does not use a change to this value.</p>
+<ul>
+<li>Raw value: an images.tbl string.</li>
+</ul>
+<h3 id="gfx-turns">Gfx turns</h3>
+<p>Darkened Fantasies name: Graphic Turns.</p>
+<p>If set, the image's frame index will vary between 0-16 depending on the direction the image is facing, as decided by the parent entity's facing angle or some other means. The image will also be mirrored when facing to the left.</p>
+<ul>
+<li>Raw value: 0 (no) or 1 (yes).</li>
+</ul>
+<h3 id="clickable">Clickable</h3>
+<p>Allows the image to trigger mouse interaction if it is part of a selectable entity, when the mouse cursor is within the visible boundary of the image's current GRP frame.</p>
+<ul>
+<li>Raw value: 0 (no) or 1 (yes).</li>
+</ul>
+<h3 id="use-full-iscript">Use full iscript</h3>
+<p>If not set, the image is restricted to playing the Init and Death animation only. The main use case for this is for image overlays that should not follow the main graphic's animations.</p>
+<ul>
+<li>Raw value: 0 (no) or 1 (yes).</li>
+</ul>
+<h3 id="draw-if-cloaked">Draw if cloaked</h3>
+<p>If set, the image will have the cloaking animation and remapping applied to it, when the image's entity is made to cloak. Otherwise, the image will simply disappear.</p>
+<ul>
+<li>Raw value: 0 (no) or 1 (yes).</li>
+</ul>
+<h3 id="draw-function">Draw function</h3>
+<p>How the image's graphic is drawn on screen.</p>
+<table>
+<tr><th>Value</th><th>Draw function</th><th>Description</th></tr>
+<tr><td>0</td><td>Normal Draw (the form: Normal)</td><td>Painted normally using the game color palette.</td></tr>
+<tr><td>1</td><td>Overlay Draw (the form: Normal (no hallucination))</td><td>Same as Normal Draw, but is skipped by the cloaking procedures; the image will remain fully visible as though it was not under cloaking.</td></tr>
+<tr><td>2</td><td>Hidden Cloaking (the form: Non-vision cloaking)</td><td>Plays the fade-in animation of the undetected type of cloaking.</td></tr>
+<tr><td>3</td><td>Hidden Cloaked (the form: Non-vision cloaked)</td><td>Painted as a distortion of the pixels beneath itself. The strength of the distortion is based on a precomputed map for each palette color.</td></tr>
+<tr><td>4</td><td>Hidden Decloaking (the form: Non-vision decloaking)</td><td>Plays the fade-out animation of the undetected type of cloaking.</td></tr>
+<tr><td>5</td><td>Visible Cloaking (the form: Vision cloaking)</td><td>Plays the fade-in animation of the detected type of cloaking.</td></tr>
+<tr><td>6</td><td>Visible Cloaked (the form: Vision cloaked)</td><td>Painted using the trans50.pcx color look-up table, which is a paletted approximation of 50% transparency.</td></tr>
+<tr><td>7</td><td>Visible Decloaking (the form: Vision decloaking)</td><td>Plays the fade-out animation of the detected type of cloaking.</td></tr>
+<tr><td>8</td><td>EMP Shockwave</td><td>Painted in a manner similar to Hidden Cloaking, but the strength of the distortion is taken directly from the palette index of the pixel from the image's graphic.</td></tr>
+<tr><td>9</td><td>Use Remapping</td><td>Painted using one of the color remapping tables defined by the <a href="#remapping">Remapping</a> field.</td></tr>
+<tr><td>10</td><td>RLE_SHADOW (the form: Shadow)</td><td>Painted using the 19th row of the dark.pcx color look-up table, which is a paletted approximation of a vertical darkness gradient. Normally used for drawing the shadows of units, for example.</td></tr>
+<tr><td>11</td><td>RLE_HPFLOATDRAW (the form: HP bar (crashes the game))</td><td>Ignores the GRP graphic defined for the image and draws a health bar based on the health bar size and position defined in <a href="sprites-dat.html">sprites.dat</a>, and of course the unit's health. The CImage requires a valid unit pointer or this draw function will lead to a crash.</td></tr>
+<tr><td>12</td><td>Warp Texture</td><td>The image is masked by the blue warping texture seen on Protoss buildings that finish constructing.</td></tr>
+<tr><td>13</td><td>RLE_OUTLINE (the form: Selection circle)</td><td>Painted using the tselect.pcx color look-up table. Only the first 8 palette indexes (after index 0) are remapped, so using this on most graphics will have no apparent effect. Normally used to draw the selection circles.</td></tr>
+<tr><td>14</td><td>RLE_PLAYER_SIDE (the form: Player color override (flags))</td><td>Same as Normal Draw, but the player color is remapped by a value initially stored by the image instead of the sprite's current player ID. Normally used by the flag powerup to have it preserve the original owner's color when picked up.</td></tr>
+<tr><td>15</td><td>Image Bounds (the form: Hide graphics, show size rectangle)</td><td>The image is not drawn, and instead a green rectangle outlines what would have been the visible pixels of the image. Normally used for drawing the outlines around building placement previews.</td></tr>
+<tr><td>16</td><td>Hallucination</td><td>Painted using the shift.pcx color look-up table.</td></tr>
+<tr><td>17</td><td>Warp Flash</td><td>Painted using the white gradient from the ofire.pcx color look-up table, making it appear as the fading-out white flash seen on Protoss buildings that finish constructing.</td></tr>
+</table>
+<ul>
+<li>Raw value: a choice (the form names each one).</li>
+</ul>
+<h3 id="remapping">Remapping</h3>
+<p>Darkened Fantasies name: Color Shift.</p>
+<p>The color look-up table used when <a href="#draw-function">Draw function</a> is set to Use Remapping.</p>
+<table>
+<tr><th>Value</th><th>Color table</th></tr>
+<tr><td>0</td><td>none (crash)</td></tr>
+<tr><td>1</td><td>ofire.pcx</td></tr>
+<tr><td>2</td><td>gfire.pcx</td></tr>
+<tr><td>3</td><td>bfire.pcx</td></tr>
+<tr><td>4</td><td>bexpl.pcx</td></tr>
+<tr><td>5</td><td>trans50.pcx</td></tr>
+<tr><td>6</td><td>red.pcx</td></tr>
+<tr><td>7</td><td>green.pcx</td></tr>
+</table>
+<ul>
+<li>Raw value: a choice. The form names the values 0 to 5.</li>
+</ul>
+<h3 id="iscript-id">Iscript ID</h3>
+<p>Iscript ID within iscript.bin.</p>
+<ul>
+<li>Raw value: an iscript entry.</li>
+</ul>
+<h3 id="shield-overlay">Shield overlay</h3>
+<p>Images.tbl string index defining the LO filename for the positioning of the shield hit overlay. Normally 0 for None, 2 for Medium, 133 for Small, and 184 for Large.</p>
+<p>StarCraft: Remastered does not use a change to this value.</p>
+<ul>
+<li>Raw value: a file (an images.tbl string).</li>
+</ul>
+<h3 id="attack-overlay">Attack overlay</h3>
+<p>Used for the Bunker attack overlay, and the iscript imgoluselo, imguluselo and sproluselo opcodes for various attack or casting effects.</p>
+<p>StarCraft: Remastered does not use a change to this value.</p>
+<ul>
+<li>Raw value: a file (an images.tbl string).</li>
+</ul>
+<h3 id="damage-overlay">Damage overlay</h3>
+<p>Used for the flames and blood on damaged buildings.</p>
+<p>StarCraft: Remastered does not use a change to this value.</p>
+<ul>
+<li>Raw value: a file (an images.tbl string).</li>
+</ul>
+<h3 id="special-overlay">Special overlay</h3>
+<p>Used for the position of carried resources/powerups on workers, the iscript creategasoverlays opcode, as well as the imgoluselo, imguluselo and sproluselo opcodes for subunit placement.</p>
+<p>StarCraft: Remastered does not use a change to this value.</p>
+<ul>
+<li>Raw value: a file (an images.tbl string).</li>
+</ul>
+<h3 id="landing-dust-overlay">Landing dust overlay</h3>
+<p>Used for the landing and liftoff smoke puffs.</p>
+<p>StarCraft: Remastered does not use a change to this value.</p>
+<ul>
+<li>Raw value: a file (an images.tbl string).</li>
+</ul>
+<h3 id="lift-off-overlay">Lift-off overlay</h3>
+<p>Darkened Fantasies name: Liftoff Dust Overlay.</p>
+<p>Used for the landing and liftoff smoke puffs.</p>
+<p>StarCraft: Remastered does not use a change to this value.</p>
+<ul>
+<li>Raw value: a file (an images.tbl string).</li>
+</ul>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
+<li>The fields, their names and their places in the game's memory: EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
+<li>The fields that a map can change: the EUD Book's offset table (<a href="https://armoha.github.io/eud-book/offset_table.html">https://armoha.github.io/eud-book/offset_table.html</a>).</li>
+<li>The field descriptions are from the StarCraft DAT page of Darkened Fantasies. The rest of this page is from these other sources and from the game's data.</li>
+</ul>

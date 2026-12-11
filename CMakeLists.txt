@@ -156,11 +156,11 @@ else()
     target_link_libraries(ogg_vorbis PRIVATE m)
 endif()
 
-# The help pages (docs/help/*.md) in the program: tools/help_build.py makes generated/help_pages.cpp from them (and
-# checks their links: a broken link stops the build). With no Python the program has no pages (Help > Documentation
-# then opens the web pages).
+# The help pages (website/help/*.html, and old Markdown pages in docs/help until they are made HTML) in the program:
+# tools/help_build.py makes generated/help_pages.cpp from them (and checks their links: a broken link stops the build).
+# With no Python the program has no pages (Help > Documentation then opens the web pages).
 find_package(Python3 COMPONENTS Interpreter)
-file(GLOB STARDRAFT_HELP_PAGES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/docs/help/*.md)
+file(GLOB STARDRAFT_HELP_PAGES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/website/help/*.html ${CMAKE_SOURCE_DIR}/docs/help/*.md)
 set(STARDRAFT_HELP_CPP ${CMAKE_BINARY_DIR}/generated/help_pages.cpp)
 if(Python3_Interpreter_FOUND)
     add_custom_command(OUTPUT ${STARDRAFT_HELP_CPP}
@@ -172,6 +172,27 @@ else()
     file(WRITE ${STARDRAFT_HELP_CPP} "#include \"stardraft/help.h\"\nnamespace stardraft::help_data {\nconst Page kPages[1] = {};\nconst int kPageCount = 0;\nconst long long kPagesStamp = 0;\n}\n")
 endif()
 
+# LangUMS (third_party/langums, MIT, Copyright 2017 Alexander Dzhoganov): the compiler of the dynamic triggers' language
+# (src/dynamic_triggers.cpp). Its parser and compiler with small changes (third_party/langums/README.md) and StarDraft's
+# own stand-in for libchk (third_party/langums/chk). Warnings off, as for the other third-party code.
+add_library(langums STATIC
+    third_party/langums/src/parser/parser.cpp
+    third_party/langums/src/parser/preprocessor.cpp
+    third_party/langums/src/parser/ast_optimizer.cpp
+    third_party/langums/src/parser/template_instantiator.cpp
+    third_party/langums/src/compiler/compiler.cpp
+    third_party/langums/src/compiler/ir.cpp
+    third_party/langums/src/compiler/ir_optimizer.cpp
+    third_party/langums/src/compiler/register_aliases.cpp
+    third_party/langums/src/compiler/registermap_parser.cpp
+    third_party/langums/src/compiler/triggerbuilder.cpp)
+target_include_directories(langums SYSTEM PUBLIC third_party/langums)  # SYSTEM: no warnings from its headers in StarDraft
+if(MSVC)
+    target_compile_options(langums PRIVATE /W0 /utf-8 /bigobj)
+else()
+    target_compile_options(langums PRIVATE -w)
+endif()
+
 add_library(stardraft
     ${STARDRAFT_HELP_CPP}
     src/help.cpp
@@ -179,6 +200,8 @@ add_library(stardraft
     src/chk.cpp
     src/classic_settings.cpp
     src/classic_triggers.cpp
+    src/dynamic_triggers.cpp
+    src/dynamic_blocks.cpp
     src/portraits.cpp
     src/smacker.cpp
     src/briefing.cpp
@@ -216,6 +239,7 @@ add_library(stardraft
     src/eud_project.cpp
     src/project_build.cpp
     src/dat_edit.cpp
+    src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp
     src/triggers.cpp
@@ -226,6 +250,7 @@ add_library(stardraft
     src/editor_selection.cpp
     src/new_map.cpp
     src/campaign.cpp
+    src/campaign_build.cpp
     src/project_import.cpp
     src/nrbf.cpp
     src/import_ee2_triggers.cpp
@@ -234,6 +259,8 @@ add_library(stardraft
     src/import_ee3_macros.cpp
     src/import_ee3_media.cpp
     src/media.cpp
+    src/map_gen.cpp
+    src/terrain_learn.cpp
     src/terrain_gen.cpp
     src/terrain_stamp.cpp
     src/passages.cpp
@@ -241,15 +268,18 @@ add_library(stardraft
     src/pathing.cpp
     src/pathing_regions.cpp
     src/pathing_check.cpp
+    src/pathing_nodes.cpp
     src/settings.cpp
     src/commands.cpp
     src/process.cpp)
 target_include_directories(stardraft PUBLIC include PRIVATE src ${stb_SOURCE_DIR} ${dr_libs_SOURCE_DIR})
+# (src/collab.cpp compresses a shared map's welcome with StormLib's own zlib, which the storm library has in it)
+set_source_files_properties(src/collab.cpp PROPERTIES INCLUDE_DIRECTORIES ${stormlib_SOURCE_DIR}/src/zlib)
 # IsomTerrain (third_party/IsomTerrain, MIT): its IsomApi.h, unchanged, is the isometric terrain core
 # (src/isom_core.cpp); its includes find StarDraft's stand-ins for Chkdraft's headers beside it.
 target_include_directories(stardraft PRIVATE third_party/IsomTerrain/IsomTerrain)
 find_package(Threads REQUIRED)  # std::async; older glibc needs -pthread for it
-target_link_libraries(stardraft PRIVATE storm casc_static vpx ogg_vorbis lua51 monocypher PUBLIC Threads::Threads)
+target_link_libraries(stardraft PRIVATE storm casc_static vpx ogg_vorbis lua51 monocypher langums PUBLIC Threads::Threads)
 if(WIN32)
     target_link_libraries(stardraft PRIVATE bcrypt)  # (src/collab.cpp: BCryptGenRandom)
 endif()
@@ -333,6 +363,13 @@ target_link_libraries(strings_test PRIVATE stardraft)
 add_executable(classic_trigger_test tools/tests/classic_trigger_test.cpp)
 target_link_libraries(classic_trigger_test PRIVATE stardraft storm)  # storm: reading the protected maps euddraft writes
 
+add_executable(dynamic_triggers_test tools/tests/dynamic_triggers_test.cpp)  # dynamic triggers: LangUMS programs against a map
+target_link_libraries(dynamic_triggers_test PRIVATE stardraft)
+target_compile_definitions(dynamic_triggers_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_executable(dynamic_blocks_test tools/tests/dynamic_blocks_test.cpp)  # dynamic triggers' blocks: file, text, build, errors on blocks
+target_link_libraries(dynamic_blocks_test PRIVATE stardraft)
+target_compile_definitions(dynamic_blocks_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 add_executable(new_map_test tools/tests/new_map_test.cpp)
 target_link_libraries(new_map_test PRIVATE stardraft)
 
@@ -349,11 +386,18 @@ target_link_libraries(ramp_test PRIVATE stardraft)
 add_executable(layers_test tools/tests/layers_test.cpp)  # map layers: the file, moves, merges, flattening
 target_link_libraries(layers_test PRIVATE stardraft)
 
+add_executable(campaign_test tools/tests/campaign_test.cpp)  # campaign outcomes: the copies of the maps, their first trigger, the next map rows
+target_link_libraries(campaign_test PRIVATE stardraft)
+
 add_executable(tools_test tools/tests/tools_test.cpp)
 target_link_libraries(tools_test PRIVATE stardraft)
 
 add_executable(gen_test tools/tests/gen_test.cpp)
 target_link_libraries(gen_test PRIVATE stardraft)
+add_executable(melee_gen_test tools/tests/melee_gen_test.cpp)  # the Melee map generator: layouts, pins, maps against the corpus numbers
+target_link_libraries(melee_gen_test PRIVATE stardraft)
+add_executable(learned_gen_test tools/tests/learned_gen_test.cpp)  # learned terrain: tile rules from maps, the wave function collapse fill
+target_link_libraries(learned_gen_test PRIVATE stardraft)
 # The Cosmonarchy BW probes: studies of the mod's data and maps (terrain, scripts, CRIG commands, pictures), for
 # developers (tools/plugins/cmbw/cmbw_report.py runs cmbw_report). -Dcmbw_probes=ON builds them.
 option(cmbw_probes "Build the Cosmonarchy BW probes (tools/plugins/cmbw/probes)" OFF)
@@ -425,6 +469,10 @@ target_link_libraries(euddraft_tool PRIVATE stardraft)
 add_executable(trigger_test tools/tests/trigger_test.cpp)
 target_link_libraries(trigger_test PRIVATE stardraft)
 target_compile_definitions(trigger_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+# The map view's preview rules of .dat edits (no game data needed).
+add_executable(dat_preview_test tools/tests/dat_preview_test.cpp)
+target_link_libraries(dat_preview_test PRIVATE stardraft)
 
 add_executable(dat_test tools/tests/dat_test.cpp)
 target_link_libraries(dat_test PRIVATE stardraft storm)  # storm: reading the protected maps euddraft writes
@@ -579,8 +627,8 @@ else()
         target_sources(stardraft_platform PRIVATE apps/common/websocket_mac.mm)
         set_source_files_properties(apps/common/websocket_mac.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
         target_link_libraries(stardraft_platform PUBLIC "-framework Foundation")
-    else()
-        target_sources(stardraft_platform PRIVATE apps/common/websocket_none.cpp)
+    else()  # (shared maps: a socket of the system and the system's libssl, loaded at run time: websocket_posix.cpp)
+        target_sources(stardraft_platform PRIVATE apps/common/websocket_posix.cpp)
     endif()
 endif()
 if(UNIX AND NOT APPLE)  # Linux and the BSDs: the XDG folders, the desktop portal, notifications, recently used files,
@@ -598,6 +646,10 @@ add_executable(platform_test tools/tests/platform_test.cpp)
 # Shared maps: two programs through a relay (needs Node and the game's files; not run by GitHub): collab_test <relay.mjs>
 add_executable(collab_test tools/tests/collab_test.cpp)
 target_link_libraries(collab_test PRIVATE stardraft_platform)
+# The WebSocket client: the protocol's parts with no network; with a relay's address, this system's client through it
+# (CI's Linux job starts relay.mjs): websocket_test [<relay address>]
+add_executable(websocket_test tools/tests/websocket_test.cpp)
+target_link_libraries(websocket_test PRIVATE stardraft_platform)
 target_link_libraries(platform_test PRIVATE stardraft_platform)
 
 # --- A map's picture without a window or a GPU (apps/quicklook/map_preview.cpp): the minimap's colors, the units and the

@@ -58,17 +58,6 @@ inline bool over(DataPicturesHost& host, draw::Rect r) {
     return host.pictureMouse(p) && r.contains(p);
 }
 
-// "* Needs verification" at the bottom left of a picture whose rule is not yet checked against OpenBW; its tip says what.
-inline void needsVerification(draw::Canvas& c, DataPicturesHost& host, draw::Rect picture, const wchar_t* tip) {
-    const draw::Font of = c.setFont(c.font({draw::Face::Ui, -(shellUiFontLfHeight() * 4 / 5)}));
-    const wchar_t* text = L"* Needs verification";
-    const int w = c.measure(text), h = c.metrics().height;
-    const draw::Rect r{picture.left + scale(6), picture.bottom - h - scale(5), picture.left + scale(6) + w, picture.bottom - scale(5)};
-    c.text(r, text, draw::rgb(180, 140, 255), draw::kLeft);
-    c.setFont(of);
-    host.pictureArea(r, nullptr, nullptr, tip, draw::Cursor::Arrow);
-}
-
 // A square button with an icon: on (the accent's box), or a box under the mouse.
 inline void glyphButton(draw::Canvas& c, DataPicturesHost& host, draw::Rect r, UiIcon icon, bool on, std::function<void()> click, const std::wstring& tip) {
     r = kitpaint::square(r);
@@ -166,7 +155,7 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
         // A cloak or an EMP shockwave shows what is under it: the map's terrain then stays under the sprite.
         for (const auto& d : gImagePlayer.run.draws()) gImagePlayer.ground |= drawFunctionBends(d.drawFunction);
         static Sprite picture;
-        const int k = spriteSimPicture(gImagePlayer.run, 0, gImagePlayer.ground, picture);
+        const int k = spriteSimPicture(gImagePlayer.run, gImagePlayer.owner, gImagePlayer.ground || gImagePlayer.groundOn, picture);
         if (k > 0 && picture.width > 0) {
             spriteToBitmap(picture, gStage);
             const int sw = int(picture.width * zoom / k), sh = int(picture.height * zoom / k);
@@ -188,8 +177,6 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
                              host.pictureRepaint();
                          },
                          L"Drag to put a target. The image turns to it at the turn rate of its unit, as a turret does.", draw::Cursor::Hand);
-    needsVerification(c, host, st,
-                      L"Ported from OpenBW, not yet compared with the game: images and overlays, shadows, glows, cloaks, flips, turning to the target, move steps and weapon cooldowns. Other parts of the orders do not run.");
     // The transport bar under the stage and the list: restart, play / pause, one tick, loop, sounds, code; the frame;
     // the facing at its right end. In a narrow player the buttons are smaller, so that the six and the dial fit.
     // (The list of the animations beside the stage can be longer than the stage is high: the bar goes under both.)
@@ -198,7 +185,7 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
     const int rowH = scale(28);
     const int barTop = narrow ? int(st.bottom) : std::max(int(st.bottom), y + scale(8) + anims * rowH);
     const int barRight = narrow ? x + w : st.right + scale(12) + listW, by = barTop + scale(8);
-    const int bs = std::max(scale(12), std::min(barH - scale(8), (barRight - x - scale(52)) / 7));
+    const int bs = std::max(scale(12), std::min(barH - scale(8), (barRight - x - scale(64)) / 9));
     int bx = x;
     auto next = [&] { bx += bs + scale(6); };
     glyphButton(c, host, {bx, by, bx + bs, by + bs}, UiIcon::ToStart, false, [image, &host] { imagePlayerStart(image, gImagePlayer.anim), host.pictureRepaint(); },
@@ -218,6 +205,21 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
     next();
     glyphButton(c, host, {bx, by, bx + bs, by + bs}, UiIcon::Code, gImagePlayer.showCode,
                 [&host] { gImagePlayer.showCode = !gImagePlayer.showCode, host.pictureRepaint(); }, L"The code of the script: show or hide");
+    next();
+    // The player color (DAT-108): a swatch of it; a click gives the next player's (12, then player 1 again).
+    {
+        const draw::Rect r = kitpaint::square({bx, by, bx + bs, by + bs});
+        const uint32_t rgb = playerRgba(gImagePlayer.owner, 255) >> 8;
+        const int in = scale(5);
+        if (over(host, r)) kitpaint::drawBox(c, r, kCtlHot, draw::kNone);
+        c.roundBox({r.left + in, r.top + in, r.right - in, r.bottom - in}, draw::rgb(uint8_t(rgb >> 16), uint8_t(rgb >> 8), uint8_t(rgb)), kDim,
+                   float(scale(2)));
+        host.pictureArea(r, [&host] { gImagePlayer.owner = (gImagePlayer.owner + 1) % 12, host.pictureRepaint(); }, nullptr,
+                         L"Show the next player's color", draw::Cursor::Hand);
+    }
+    next();
+    glyphButton(c, host, {bx, by, bx + bs, by + bs}, UiIcon::Grid, gImagePlayer.groundOn,
+                [&host] { gImagePlayer.groundOn = !gImagePlayer.groundOn, host.pictureRepaint(); }, L"The map's ground under the image: show or hide");
     bx += bs + scale(14);
     wchar_t b[96];
     std::swprintf(b, 96, L"frame %d  \x00B7  tick %d%ls", gImagePlayer.run.mainFrame(), gImagePlayer.ticks, gImagePlayer.run.running() ? L"" : L"  \x00B7  end");
@@ -302,8 +304,6 @@ int paintTimeline(draw::Canvas& c, DataPicturesHost& host, int image, int x, int
         c.text({X(t) + scale(2), by + bh + scale(2), X(t) + scale(40), cr.bottom - scale(2)}, std::to_wstring(t / 24) + L" s", kDim, draw::kMiddle);
     }
     if (!ends) c.text({x1 - scale(60), by + bh + scale(2), x1, cr.bottom - scale(2)}, L"\x2192 loops", kDim, draw::kMiddle | draw::kRight);
-    needsVerification(c, host, {cr.right - scale(140), cr.top, cr.right, cr.top + scale(20)},
-                      L"Not checked against OpenBW: the waits and the order of the script in this player");
     const int px = X(std::min(gImagePlayer.ticks, n - 1));
     c.line(px, cr.top + scale(4), px, by + bh + scale(2), draw::rgb(255, 255, 255), scale(2));
     host.pictureArea({x0, cr.top, x1, cr.bottom}, nullptr,

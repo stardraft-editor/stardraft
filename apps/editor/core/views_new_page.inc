@@ -1,9 +1,8 @@
 // The New page (portable, core.inc; docs/dev/CONTROLS.md, "New page and start page"): the settings of a kind that a card
 // on the start page selected. Three columns: Project (the name, the folder and the output file, only for an EUD project),
-// Terrain (the tileset and the size) and Start (a blank map filled with a terrain, a generated map, an imported map (an
-// EUD project) or the terrain of a map (a classic project)),
-// with a preview of the map under the Start choices; with Generate the generator's settings are to the right of the
-// preview. Create makes the map or the project, Cancel (or Esc) leaves the page. A view: it paints on a Canvas; its text
+// Terrain (the tileset and the size) and Start (a blank map filled with a terrain, an imported map (an EUD project) or the
+// terrain of a map (a classic project)), with a preview of the map under the Start choices, and the Generate map card
+// that opens the generator's page (views_gen_page.inc). Create makes the map or the project, Cancel (or Esc) leaves the page. A view: it paints on a Canvas; its text
 // fields are kit text fields (children); the host (new_page.inc on Windows) makes the maps and projects, picks files and
 // folders, shows the list pickers, and switches the tab's page.
 
@@ -38,23 +37,15 @@ public:
     virtual void cancel() = 0;
     // Makes the map (or the project) with the page's choices (NewPageView's members).
     virtual bool make() = 0;
+    // The Generate map card: the generator's page (views_gen_page.inc) shows, with the page's tileset.
+    virtual void generate() = 0;
     // Shows a message in the status bar (what is wrong with the choices, what was made).
     virtual void message(const std::wstring& text) = 0;
     // The page's height or its place changed: the host scrolls or repaints.
     virtual void pageChanged() {}
 };
 
-// A slider of the generator: its name, its range and value (a terrain's share in half percent, or a shape value).
-struct NewSlider {
-    std::wstring label;
-    int lo, hi, value;
-    uint16_t terrain = 0;  // a terrain's share (value in half percent); 0: a shape slider
-};
-
 namespace newpage {
-
-const wchar_t* const kSymmetryNames[] = {L"None", L"Mirror left and right", L"Mirror top and bottom", L"Mirror both (4 players)", L"Turn 180 degrees (2 players)"};
-const std::vector<NewSlider> kShapeDefaults = {{L"Land scale", 5, 150, 30}, {L"Coastline", 20, 200, 75}, {L"Detail", 60, 400, 180}, {L"Roughness", 0, 100, 35}};
 
 // The average color of each minitile of each megatile (4 x 4 per megatile), 0x00RRGGBB, for the previews.
 std::vector<uint32_t> megaColors(const Tileset& ts) {
@@ -150,12 +141,9 @@ int scaled(int v) { return scale(v); }
 
 }  // namespace newpage
 
-// The generator's Symmetry: a kit dropdown whose closed field lets the wheel go to the page (the page scrolls under
-// the mouse, as it did over the field before).
-class NewPageDropdown final : public stardraft::kit::Dropdown {
-public:
-    bool mouse(const draw::MouseEvent& e) override { return e.kind != draw::MouseKind::Wheel && Dropdown::mouse(e); }
-};
+// The page's dropdowns (the tileset): the kit's, whose wheel steps only when the wheel's gesture allows it
+// (draw::wheelMayStep), so that a scroll of the page past one changes nothing.
+using NewPageDropdown = stardraft::kit::Dropdown;
 
 // The New page's view: the choices, the tileset's generator, the preview, and the painting and the clicks of the page.
 class NewPageView final : public draw::View {
@@ -166,25 +154,17 @@ public:
     explicit NewPageView(NewPageHost& host) : host_(host) {
         for (draw::View* f : {static_cast<draw::View*>(&name_), static_cast<draw::View*>(&location_), static_cast<draw::View*>(&output_),
                               static_cast<draw::View*>(&sizeField_[0]), static_cast<draw::View*>(&sizeField_[1]),
-                              static_cast<draw::View*>(&seed_), static_cast<draw::View*>(&fromMap_)})
+                              static_cast<draw::View*>(&fromMap_)})
             add(*f, {0, 0, 0, 0}), f->setVisible(false);
-        add(symmetry_, {0, 0, 0, 0}), symmetry_.setVisible(false);
         add(bar_, {0, 0, 0, 0}), bar_.setVisible(false);  // the page's scroll bar: when it is taller than its place
         bar_.onScroll = [this](int pos) {
             scroll = std::clamp(pos, 0, std::max(0, height_ - height()));
             invalidate();
         };
-        std::vector<stardraft::kit::DropdownItem> sym;
-        for (const wchar_t* n : newpage::kSymmetryNames) sym.push_back({n, -1, -1});
-        symmetry_.setItems(std::move(sym));
-        symmetry_.setValue(0);
-        symmetry_.onChange = [this](int i) { symmetry = i, changed(); };
         name_.onChange = location_.onChange = output_.onChange = fromMap_.onChange = [this] { invalidate(); };
-        seed_.onChange = [this] { changed(generate); };
-        seed_.setFilter([](wchar_t c) { return c >= L'0' && c <= L'9'; });
         output_.setPlaceholder(L"MyMap_EUD.scx");
         fromMap_.setPlaceholder(L"The map to copy (.scm or .scx)");
-        for (auto* f : {&name_, &location_, &output_, &sizeField_[0], &sizeField_[1], &seed_, &fromMap_}) f->setTabStop(true);
+        for (auto* f : {&name_, &location_, &output_, &sizeField_[0], &sizeField_[1], &fromMap_}) f->setTabStop(true);
         // Width and Height: number boxes, 16 to the largest side (as Crop or extend takes). A typed size in the range
         // changes the map at once; Enter or leaving the box puts a size out of the range back in it.
         for (int k = 0; k < 2; ++k) {
@@ -206,45 +186,17 @@ public:
                 setFieldText(e, std::to_wstring(v));
             };
         }
-        seed_.setText(L"12345");
-        shape = newpage::kShapeDefaults;
     }
 
-    // The page's choices (the host reads them to make the map; the self-tests set them).
-    bool project = false, generate = false;
+    // The page's choices (the host reads them to make the map; the self-tests set them). A generated map is made on the
+    // Generate map page (views_gen_page.inc), which the Start column's card opens.
+    bool project = false;
     bool cosmonarchy = false;  // a Cosmonarchy BW map (the start page's card): a blank map only, made with the mod's data
-    // The generator: doodads after the terrain (roadmap R37): 0 none, else 1 (few) to 10 (many); Editor::decorate puts
-    // one in each square of 13 - value tiles where one fits (doodadSpacing).
-    NewSlider doodads{L"Doodads", 0, 10, 0};
-    int doodadSpacing() const { return 13 - doodads.value; }
-    // The generator's rules (roadmap R49): bases (0: none; their Start Locations too), paths between them, bases on
-    // high ground.
-    NewSlider bases{L"Bases", 0, 8, 0};
-    bool paths = true, basesHigh = false;
-    bool copyMap = false;      // an EUD project: Start "Import an existing map" (a copy of the map in fromMap); generate is off then
+    bool copyMap = false;      // an EUD project: Start "Import an existing map" (a copy of the map in fromMap)
     bool terrainOnly = false;  // a classic project: Start "The terrain of a map" (a new map with only the terrain of the map in fromMap)
     int card = 0;              // the start page's card that the keyboard is on (0 or 1)
     uint16_t era = 0, terrain = 0, w = 128, h = 128;  // terrain 0: the tileset's base ground
-    int symmetry = 0, feature = 0;
-    std::vector<NewSlider> shares;
-    std::vector<NewSlider> shape;
-    TerrainGenParams params() {
-        newLoadTileset();
-        TerrainGenParams p;
-        p.width = w, p.height = h, p.era = era, p.seed = seedValue();
-        for (const auto& sl : shares) {
-            if (p.shares.size() <= sl.terrain) p.shares.resize(sl.terrain + 1, -1.0f);
-            p.shares[sl.terrain] = sl.value / 200.0f;
-        }
-        p.landScale = shape[0].value, p.coastline = shape[1].value, p.detail = shape[2].value;
-        p.roughness = shape[3].value / 100.0f;
-        p.minFeature = feature == 1 ? 0.5f : 1.0f;
-        p.symmetry = GenSymmetry(symmetry);
-        p.bases = bases.value, p.paths = paths, p.basesHigh = basesHigh;
-        return p;
-    }
-    uint32_t seedValue() const { return uint32_t(std::wcstoul(seed_.text().c_str(), nullptr, 10)); }
-    // The map's tiles of the preview (blank or generated), and the terrain the blank map is filled with.
+    // The map's tiles of the preview (blank), and the terrain the blank map is filled with.
     std::vector<uint16_t> tiles;
     int tilesW = 0, tilesH = 0, tilesVersion = 0;
     bool previewMade = false;  // the tiles are made for the current choices
@@ -265,13 +217,12 @@ public:
     void setLocationText(const std::wstring& t) { setFieldText(location_, t); }
     void setFromMapText(const std::wstring& t) { setFieldText(fromMap_, t); }
     void setOutputText(const std::wstring& t) { setFieldText(output_, t); }
-    void setSeedText(const std::wstring& t) { setFieldText(seed_, t); }
 
     // What the last paint showed (the self-tests read these).
-    bool genShown = false, projectShown = false, createEnabled = true;
-    std::string startOffered;  // the Start choices shown (blank, generate, import, terrain), joined with commas
+    bool projectShown = false, createEnabled = true;
+    std::string startOffered;  // the Start choices shown (blank, import, terrain), joined with commas
     draw::Rect terrainBox{}, footer{};  // the Blank row's terrain box; the Create and Cancel row (in the page's area)
-    draw::Rect previewRect{}, genRect{};  // the preview; the generator's settings (empty when they do not show)
+    draw::Rect previewRect{}, genCard{};  // the preview; the Generate map card
     int sizeX0 = 0, sizeX1 = 0, sizeY[2] = {0, 0};  // the Width and Height sliders: the track's ends and the middle of each
     bool footerStuck = false;  // the Create and Cancel row is held at the bottom of the page (the content scrolls under it)
     std::wstring warning;
@@ -297,70 +248,23 @@ public:
     // project, 2 a Cosmonarchy BW map.
     void reset(int kind) {
         project = kind == 1, cosmonarchy = kind == 2, card = kind == 1 ? 1 : 0;
-        generate = false, copyMap = false, terrainOnly = false;
+        copyMap = false, terrainOnly = false;
         era = openEra_;
-        terrain = 0, w = h = 128, symmetry = 0, feature = 0, scroll = 0;
-        bases.value = 0, paths = true, basesHigh = false, doodads.value = 0;
+        terrain = 0, w = h = 128, scroll = 0;
         loadedEra = 0xFFFF;
-        shape = newpage::kShapeDefaults;
         setNameText(newFreeName(L"MyMap", host_.defaultFolder()));
         setLocationText(host_.defaultFolder().make_preferred().wstring());
         setOutputText(L"");
-        setSeedText(L"12345");
         previewMade = false;
     }
     // The era of the open map (for the fresh choices of a map that is open); set by the host.
     void setOpenEra(uint16_t e) { openEra_ = e; }
 
-    // Randomize: shares around the tileset's averages (half to one and a half times), shape within useful ranges, a new
-    // seed. `all`: the tileset and the size too.
-    void randomize(bool all) {
-        uint32_t r = nextRandom();
-        auto roll = [&r](int lo, int hi) {
-            r = r * 1664525u + 1013904223u;
-            return lo + int((r >> 8) % uint32_t(hi - lo + 1));
-        };
-        if (all) era = uint16_t(roll(0, 7)), terrain = 0;  // the tileset; the size stays (the user chose it)
-        newLoadTileset();
-        for (const auto& r0 : roles)
-            for (auto& sl : shares)
-                if (sl.terrain == r0.id) sl.value = std::clamp(int(std::lround(r0.defaultShare * 200)) * roll(50, 150) / 100, sl.lo, sl.hi);
-        const int ranges[4][2] = {{15, 60}, {50, 140}, {120, 300}, {10, 70}};
-        for (size_t i = 0; i < shape.size(); ++i) shape[i].value = roll(ranges[i][0], ranges[i][1]);
-        setSeedText(std::to_wstring(roll(1, 999999)));
-        ++randomized;
-        changed();
-    }
-    // Randomize seed: a new seed (the amounts and the shape stay).
-    void randomizeSeed() {
-        setSeedText(std::to_wstring(nextRandom() % 999999u + 1));
-        ++randomized;
-        changed();
-    }
-    // A new random number for each press: the clock, mixed into a state that each press moves on (two presses in the
-    // same tick of the clock give different values too).
-    uint32_t nextRandom() {
-        rng_ = rng_ * 6364136223846793005ull + 1442695040888963407ull +
-               uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
-        return uint32_t(rng_ >> 33) ^ uint32_t(rng_ >> 11);
-    }
-    // The presses of the Randomize buttons, the preview's maps made, and the choices of the last one (the self-tests
-    // read them: quick presses make one map, for the last choices).
-    int randomized = 0, generations = 0;
-    std::string generatedFor;
-    // The choices that the preview's map is made with, as text (the size, the tileset, the seed, the symmetry, the
-    // amounts and the shape).
+    // The choices that the preview's map is made with, as text (the size, the tileset, the terrain).
     std::string choicesText() {
-        std::string s = std::to_string(w) + "x" + std::to_string(h) + " era " + std::to_string(era) + (generate ? " generated" : " blank") +
-                        " seed " + std::to_string(seedValue()) + " symmetry " + std::to_string(symmetry) + " amounts";
-        for (const auto& sl : shares) s += " " + std::to_string(sl.value);
-        s += " shape";
-        for (const auto& sl : shape) s += " " + std::to_string(sl.value);
-        s += " bases " + std::to_string(bases.value) + (paths ? " paths" : "") + (basesHigh ? " high" : "");
-        return s;
+        return std::to_string(w) + "x" + std::to_string(h) + " era " + std::to_string(era) + " terrain " + std::to_string(terrainId());
     }
-    bool symmetryListOpen() const { return symmetry_.listOpen(); }
-    draw::Rect symmetryRect() const { return symmetry_.frame(); }
+    int generations = 0;  // the preview's maps made (the self-tests read it)
 
     // The preview again, a moment after the last change (a slider drag changes it many times).
     void changed(bool regenerate = true) {
@@ -368,13 +272,13 @@ public:
         if (regenerate && !importing()) schedule(60);
         invalidate();
     }
-    // The preview's map: blank (filled with the selected terrain) or generated.
+    // The preview's map: blank (filled with the selected terrain).
     void regenerate() {
         if (importing()) return;
-        const TerrainGenParams p = params();
-        previewMade = newpage::makeTiles(tileset, p, generate, terrainId(), tiles, tilesW, tilesH);
+        TerrainGenParams p;
+        p.width = w, p.height = h, p.era = era;
+        previewMade = newpage::makeTiles(tileset, p, false, terrainId(), tiles, tilesW, tilesH);
         ++tilesVersion, ++generations;
-        generatedFor = choicesText();
         invalidate();
     }
     // Import an existing map (an EUD project) or a map's terrain: the map has the terrain, so there is no preview.
@@ -418,7 +322,7 @@ public:
         return base;
     }
 
-    // Create: the map (blank or generated) in this tab; for a project, the project folder around it.
+    // Create: the blank map in this tab; for a project, the project folder around it.
     bool create() {
         if (const std::wstring p = problem(); !p.empty()) return host_.message(p), false;
         return host_.make();
@@ -446,7 +350,7 @@ public:
         }
     }
 
-    // Loads the tileset for the generator: its terrains and one share slider for each (not the base ground).
+    // Loads the tileset for the preview: its terrains and its colors.
     void newLoadTileset() {
         if (loadedEra == era) return;
         std::string err;
@@ -457,15 +361,6 @@ public:
         roles = generatorTerrains(era, tileset);
         megaColor = newpage::megaColors(tileset);
         tileColor = newpage::tileColors(megaColor);
-        shares.clear();
-        for (const auto& r : roles) {
-            if (r.role == GenTerrain::Base) continue;
-            std::wstring name = std::wstring(size_t(std::max(0, r.depth - 1)) * 3, L' ') + widen(r.name);
-            if (r.role == GenTerrain::Sea) name += L" (water)";
-            if (r.role == GenTerrain::High) name += L" (high ground)";
-            const int def = int(std::lround(r.defaultShare * 200));
-            shares.push_back({name, 0, std::clamp(def * 3, 40, 160), def, r.id});
-        }
         previewMade = false;
     }
 
@@ -571,13 +466,11 @@ private:
     int paragraph(draw::Canvas& c, draw::Rect r, const std::wstring& text, draw::Color color);
     void paintPreview(draw::Canvas& c, draw::Rect pv);
     void paintSizeRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* name, uint16_t& value, int which, int footerTop);
-    void paintSliderRow(draw::Canvas& c, int x, int y, int labelW, int right, NewSlider& sl, bool percent);
     void pickTerrain(draw::Rect b);
     int openEra_ = 0;
     NewPageHost& host_;
-    stardraft::kit::TextField name_, location_, output_, seed_, fromMap_;
+    stardraft::kit::TextField name_, location_, output_, fromMap_;
     stardraft::kit::TextField sizeField_[2];  // the Width and Height number boxes
-    NewPageDropdown symmetry_;  // the generator's Symmetry
     stardraft::kit::ScrollBar bar_;  // at the right edge, while the page is taller than its place
     uint64_t rng_ = 0x9E3779B97F4A7C15ull;
     int timer_ = 0;
@@ -593,8 +486,8 @@ uint16_t NewPageView::terrainId() {
 
 // Makes the view's preview picture from its tiles (at the size it has on the page).
 void NewPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
-    // (the first paint: a blank map's picture at once, not a black box until the timer; a generated one takes longer)
-    if (tilesW <= 0 && !generate && !importing()) regenerate();
+    // (the first paint: a blank map's picture at once, not a black box until the timer)
+    if (tilesW <= 0 && !importing()) regenerate();
     c.fill(pv, RGB(0, 0, 0));  // a picture of the game: dark in both themes
     // The last picture stays until the new one is made (a change makes it again a moment later; no black frames).
     if (tilesW > 0 && tilesH > 0) {
@@ -611,17 +504,6 @@ void NewPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
         const int bw = int(pw * k), bh2 = int(ph * k);
         c.bitmap(previewBitmap, {0, 0, pw, ph}, {pv.left + (rw - bw) / 2, pv.top + (rh - bh2) / 2, pv.left + (rw - bw) / 2 + bw, pv.top + (rh - bh2) / 2 + bh2},
                  true);
-        // The rules' bases (roadmap R49): a dot in each player's color where its Start Location goes.
-        if (generate && bases.value > 0) {
-            static const COLORREF kPlayer[8] = {RGB(244, 4, 4),   RGB(12, 72, 204),  RGB(44, 180, 148), RGB(136, 64, 156),
-                                                RGB(248, 140, 20), RGB(112, 48, 20), RGB(204, 224, 208), RGB(252, 252, 56)};
-            const int ox = pv.left + (rw - bw) / 2, oy = pv.top + (rh - bh2) / 2, r = scale(6);
-            const std::vector<GenBase> at = generatorBases(params());
-            for (size_t k = 0; k < at.size() && k < 8; ++k) {
-                const int x = ox + at[k].x * bw / tilesW, y = oy + at[k].y * bh2 / tilesH;
-                c.roundBox({x - r, y - r, x + r, y + r}, kPlayer[k], RGB(255, 255, 255), float(r));
-            }
-        }
     }
     c.roundBox(pv, draw::kNone, kBorder, float(scale(2)));
     if (tilesW <= 0 || tilesH <= 0) return;
@@ -652,7 +534,7 @@ void NewPageView::showLargePreview() {
     TerrainLayer t;
     t.width = uint16_t(tilesW), t.height = uint16_t(tilesH), t.tiles = tiles;
     const std::wstring info = std::wstring(tr(kTilesetNames[era & 7])) + L"  \x00B7  " + std::to_wstring(tilesW) + L" x " + std::to_wstring(tilesH) +
-                              L" " + tr(L"tiles") + (generate ? std::wstring(L"  \x00B7  ") + tr(L"Seed") + L" " + std::to_wstring(seedValue()) : std::wstring());
+                              L" " + tr(L"tiles");
     NewPreviewView view(tileset, hd, t, info);
     stardraft::kit::Dialog dlg;
     const draw::View* top = this;
@@ -660,8 +542,7 @@ void NewPageView::showLargePreview() {
     const draw::Point size = newPreviewDialogSetup(dlg, view, {top->width(), top->height()});
     if (dlg.run(*this, tr(L"Larger preview"), size) != kNewPreviewExport) return;
     const int px = view.exportPx();
-    const std::wstring name = std::wstring(kTilesetNames[era & 7]) + L" " + std::to_wstring(tilesW) + L"x" + std::to_wstring(tilesH) +
-                              (generate ? L" " + std::to_wstring(seedValue()) : std::wstring()) + L".png";
+    const std::wstring name = std::wstring(kTilesetNames[era & 7]) + L" " + std::to_wstring(tilesW) + L"x" + std::to_wstring(tilesH) + L".png";
     const fs::path file = pickPngFile(L"Export the preview", name);
     if (file.empty()) return;
     std::string err;

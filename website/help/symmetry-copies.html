@@ -1,0 +1,26 @@
+<h1 id="symmetry-copies">Symmetry copies</h1>
+<p>Open <strong>Mode &gt; Symmetry &gt; More symmetry options</strong> for one movable window that stays open while you edit the map. Select a copy from the colored list or use the previous and next buttons. Use the terrain preview grids for the default and the selected copy. <strong>Place this copy</strong> controls whether the selected copy appears. The source brush is always placed.</p>
+<p>Use <strong>Copy geometry</strong> beside the terrain grids to set mirrors and rotations. The diagram shows the resulting copies. <strong>Place all</strong> and <strong>Source only</strong> act on the whole pattern. Rotations support 2–64 copies and optional mirrored rotations. In Custom copies mode, <strong>Include combinations</strong> combines the selected mirrors and rotations. Clear it to use each selected transformation on its own. Geometry and terrain choices apply as you change them. The window starts closed each time you launch StarDraft.</p>
+<p>For Rectangle and custom tile brushes, enter a default or per-copy raw tile ID and click <strong>Apply tile IDs</strong>. A blank field inherits its existing brush or default tile. At overlaps, the source brush takes priority. Each map placement is one undo step. Erase uses the same ground at all placed copies.</p>
+<p>Copy terrain and placement choices are remembered for each source terrain in the current map. For example, High Dirt can keep two different mirrored terrains; selecting Water restores Water's setup. A source with no saved setup uses the source brush for every copy. Mirror axes and copy count stay as selected.</p>
+<p>These choices follow stable transforms when counts change. They are saved in the map's local editor settings and restored when the map is reopened, with separate profiles for each tileset. No extra data is written into the map file. An older single configuration is assigned only to the source that was selected when saved.</p>
+<h2 id="rotation">Rotation</h2>
+<p>Click the <strong>...</strong> button after the symmetry row of the tool strip to set how the copies turn around the anchor. You can set it before you turn on a symmetry.</p>
+<ul>
+<li><strong>Tile · 1:1 rotation</strong> (the default): the copies turn on a circle.</li>
+<li><strong>Isometric · 2:1 rotation</strong>: the copies turn on an ellipse that is two times as wide as it is high, as the diamonds of the map are.</li>
+<li><strong>Map · X:Y rotation</strong>: the copies turn on an ellipse with the proportions of the map.</li>
+</ul>
+<p>Two choices set which point turns:</p>
+<ul>
+<li><strong>Stable · Rotate the brush position</strong>: the brush goes to its grid first, then its position turns. The copies keep the brush's shape and stay mirror images.</li>
+<li><strong>Precise · Rotate the cursor position</strong>: the exact cursor position turns, then each copy goes to its grid.</li>
+</ul>
+<p><strong>Brush rotation</strong> (Tile, Custom and Rectangle modes) turns the brush with each copy and flips it across the mirrors. It applies to Brush, Erase, Spray and Jumble. When it is off, each copy keeps the brush as it is.</p>
+<h3 id="the-isometric-brush">The Isometric brush</h3>
+<p>The Isometric brush does not turn: each copy has the brush's shape. With Stable, the brush goes to the nearest corner or diamond middle before the copies are made.</p>
+<h3 id="shapes-and-fill">Shapes and Fill</h3>
+<p>Line, Rectangle, Ellipse and Diamond draw each copy again from the turned points of the shape. With the Isometric brush, a rectangle or a straight line goes to the brush's own grid, so its edges stay straight. With Tile rotation, a turned copy can move up to 32 pixels from its exact turned position, because the brush cannot be there.</p>
+<p>Fill fills again at each turned click point. Replace (Shift) does not use the symmetry. Each copy of Jumble mixes only the terrain under its own area.</p>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<p>Uses StarDraft's existing map data and editing APIs.</p>

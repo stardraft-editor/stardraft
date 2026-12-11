@@ -18,6 +18,8 @@ struct ValuePopSpec {
     bool constantOnly = false;   // a number known when the map builds (a variable's size or starting value)
     bool constantsNamed = false;  // ... which may be a constant, by name (a list's size)
     bool* wantsGame = nullptr;    // set: a "From the game..." button, which closes the pop-out and sets it
+    bool* wantsMap = nullptr;     // set: a "Select on the map..." button (a block's point, TRG-137), which closes the pop-out and sets it
+    bool pointPaste = false;      // a point's x or y: "x, y" (Copy position) is taken too, and sets both
     bool insertValues = false;    // a text with values: an "Insert value" button
     bool colorsOnly = false;      // the game's text with its colors, as rich text (no values; braces are braces)
     bool code = false;            // epScript: a box of several lines in the code font (Enter: a new line; OK applies)
@@ -57,6 +59,7 @@ inline bool valuePopHint(const ValuePopSpec& spec, bool number, const std::strin
                                       : L"";  // (no letter count: a name or a text needs none)
         return true;
     }
+    if (int px, py; spec.pointPaste && parseMapPoint(text, px, py)) return hint = tr(L"Sets x and y"), true;  // (TRG-137)
     std::map<std::string, const TriggerNode*> names = gTE.set.variables();
     if (spec.constantOnly)
         std::erase_if(names, [&](const auto& kv) { return !spec.constantsNamed || kv.second->variable.kind != TriggerVariable::Kind::Constant; });
@@ -370,7 +373,9 @@ constexpr int kPad = 12, kTitleH = 26, kHelpH = 36, kHintH = 22, kBoxH = 28, kBu
 constexpr int kRowH = 26, kTwoLineRowH = 44, kListRowH = 28, kListMaxH = 220;
 constexpr int kToolsH = 24;  // the game text editor's tool row (core/views_game_text.inc: one row at this width)
 constexpr int kPreviewH = 22;  // the .dat value's line ("Marine   40  ->  45")
-inline int width(const ValuePopSpec& spec, bool number) { return spec.insertValues || spec.colorsOnly ? 680 : number ? 460 : 520; }
+inline int width(const ValuePopSpec& spec, bool number) {
+    return spec.insertValues || spec.colorsOnly ? 680 : number ? (spec.wantsMap && spec.wantsGame ? 580 : 460) : 520;
+}
 }  // namespace valuePopLayout
 
 // The pop-out's text box: the pop-out sees a key first (the sound suggestions take Up, Down, Enter and Tab from a
@@ -436,6 +441,14 @@ public:
                 finish(false);
             };
             add(game_, {0, 0, 0, 0});
+        }
+        if (spec.wantsMap && number_) {
+            map_.setText(tr(L"Select on the map\x2026"));
+            map_.onClick = [this] {
+                *spec_.wantsMap = true;
+                finish(false);
+            };
+            add(map_, {0, 0, 0, 0});
         }
         if (spec.insertValues) {
             insert_.setText(tr(L"Insert value"));  // (and a chevron, paintOver: not every font has the Windows label's U+25BE)
@@ -612,6 +625,8 @@ private:
         ok_.setFrame({w - pad - 2 * bw - scale(8) - 2, y, w - pad - bw - scale(8) - 2, y + bh});
         cancel_.setFrame({w - pad - bw - 2, y, w - pad - 2, y + bh});
         game_.setFrame({pad, y, pad + scale(kSideButtonW), y + bh});
+        const int mapLeft = spec_.wantsGame ? pad + scale(kSideButtonW) + scale(8) : pad;
+        map_.setFrame({mapLeft, y, mapLeft + scale(kSideButtonW), y + bh});
         insert_.setFrame({pad, y, pad + scale(kSideButtonW), y + bh});
         soundList_.setFrame({pad, y, pad + scale(kSideButtonW), y + bh});
     }
@@ -903,7 +918,7 @@ private:
     std::unique_ptr<GameTextView> text_;
     ValuePopField field_;
     stardraft::kit::ScrollBar bar_;
-    stardraft::kit::Button ok_, cancel_, game_, insert_, soundList_;
+    stardraft::kit::Button ok_, cancel_, game_, map_, insert_, soundList_;
     std::vector<TriggerCall> values_;  // the text's values from the game ({#n}), changed here until OK
     std::vector<ValueSuggestion> rows_;
     std::wstring hint_;

@@ -1,0 +1,192 @@
+# AI scripts
+
+Status: in progress. The files of this area are new and not committed yet (another session's work). This spec
+describes what the code does now. Check it again when that work lands.
+
+## Purpose and users
+
+The game's computer players run AI scripts from `scripts\aiscript.bin`. A map cannot carry that file. An EUD map can copy a
+file of its own over the game's copy in memory when it starts. This area lets an EUD project make its own AI scripts as
+blocks, and builds them into one `aiscript.bin` that the map copies over the game's file.
+
+Users: EUD mappers who want computer players that do something other than the game's scripts. Classic mappers do not use it:
+the workspace is only for a project.
+
+## Behavior
+
+### The game's file and its commands
+
+- AIS-1: The command table has the game's commands from 0x00 to 0x70, each with its name (the community name, as in PyMS), a
+  sentence with `{name}` places for its values, its parameters, a help text and a group.
+- AIS-2: A parameter has a type that sets its size in the file and its control: Byte, Word, Dword, Block, Unit, Building,
+  Military, Upgrade, Tech, Compare, Player, Priority, Percent, Frames and Text.
+- AIS-3: A parameter's size: 1 byte for Byte, Compare, Player, Priority and Percent; 4 bytes for Dword; the length plus one
+  for Text; 2 bytes for all others.
+- AIS-4: The largest value of a parameter is 255 for 1-byte types, 1 for Compare, 65,535 for 2-byte types and 4,294,967,295
+  for Dword.
+- AIS-5: A command that ends the flow (goto, stop, return, kill_thread, race_jump, debug) has no next command.
+- AIS-6: A script's entry in the header table has 16 bytes: the id (4 characters), the offset of its code, a string number
+  in `stat_txt.tbl` (1-based) and its flags. The first 4 bytes of the file are the offset of the header table. The table ends
+  with an id of 0.
+- AIS-7: A script entry with offset 0 has its code in `bwscript.bin`. The offset comes from the table of that file, matched
+  by id.
+- AIS-8: The game's scripts with their names come from `aiscript.bin`, `bwscript.bin` and `stat_txt.tbl` of the game
+  data. A script with no name in the table is named by its id.
+- AIS-9: Decoding a script reads each command that the script reaches from its start, following the jumps. A command
+  that the table does not know, or a jump out of the file, makes the decode fail with the script's id and the place.
+- AIS-10: A decoded script is a list of blocks. A new block starts at the script's start, at each jump target and after
+  each command that ends the flow. The first block is named "start" and the others "block N". A block that runs into a block
+  that is not the next one gets a `goto` to it.
+- AIS-11: A script's flags are: 1 needs a location, 2 not shown in editors, 4 Brood War.
+
+### The checks and the file that is built
+
+- AIS-12: `check` finds the problems that stop a build. Each problem names the script's id: an id that is not 4
+  characters; an id with a character outside printable ASCII; an id used twice; a script with no blocks; two blocks with
+  one name; an unknown command; the wrong number of values; a jump to no block; a value that is too large.
+- AIS-13: `build` makes the complete file: the base file's code kept byte for byte (up to the header table), the new scripts'
+  code after it, then the header table, then the end mark.
+- AIS-14: The header table has the base file's entries (those whose id the new scripts do not use), then the new scripts.
+  A new script with the id of a base script replaces it, and keeps its string number.
+- AIS-15: A new script's string number is the first base script's, or 1 when there is no base. Only editors show it.
+- AIS-16: The code can be at most 65,536 bytes, because a jump is a 16-bit offset. A build that is larger fails with the
+  script's id.
+- AIS-17: With a `limit`, the whole file (the code, 16 bytes for each script, and 4 bytes for the end) must be at most the
+  limit, else the build fails. The project's limit is the game's file size plus 0x6000 (24,576) bytes, the room that the game's buffer
+  has for custom scripts.
+- AIS-18: `spaceLeft` is the smaller of the room within 65,536 bytes of code and the room within the limit.
+- AIS-19: A script's code size is 1 byte for each command plus the size of each of its parameters.
+- AIS-20: The text form (`toText`, `fromText`) is one file of scripts: `script "ID" flags N "Name"`, then `block "label"`, then
+  one command per line with its values. A block parameter is the block's label in quotes. `#` starts a comment. The text of a
+  game script reads back to the same text.
+- AIS-21: `fromText` reports the line of the first problem: a text with no end quote, a command before the first script or
+  block, an unknown command, the wrong number of values, a value that is not a number, a jump to a block that is not there.
+- AIS-22: The `dataDumper` line that loads the file is `<file> : 0x68C104, copy`.
+
+### Blocks
+
+- AIS-23: A script in the project is a list of nodes (`Doc`: id, name, flags, body). A node is a game command or a block that
+  holds lists of nodes: If (Then, Else), Repeat (Do), Repeat every (Do), In parallel (Do), By enemy race (Terran, Zerg, Protoss),
+  Attack (Units), Start town, and Label.
+- AIS-24: A node can be turned off. A node that is off is not built.
+- AIS-25: A new command node has default values: 0 for numbers, 1 for counts, levels, numbers and minutes, unit 0 (Terran
+  Marine), 24 frames for a wait, 128 for a chance. A new Build is 1 Supply Depot, priority 80.
+- AIS-26: If takes one of 12 conditions (the jump commands: it has a unit, it has no unit, own resources, the enemy has a
+  unit, the enemy's resources, game minutes passed, a random chance, reachable by ground, expansions, town regions, a rush,
+  difficulty). Its default is "the AI has a Terran Marine".
+- AIS-27: If builds as: the condition's jump to a new place, the Else list, a `goto` to the end, the new place, the Then list, the end.
+- AIS-28: Repeat builds as a place, its list, and a `goto` back to the place. Repeat every does the same with a wait of its
+  time before the `goto`. The default time of Repeat every is 24 x 60 frames (60 seconds).
+- AIS-29: In parallel builds as `multirun` to a place. The thread's blocks go after the rest of the script, and end with
+  `stop` when the flow does not end there already.
+- AIS-30: By enemy race builds as `race_jump`, a place for each race, and a `goto` to the end after the Terran and Zerg lists.
+- AIS-31: Attack builds as `attack_clear`, its list (the `attack_add` blocks), `attack_prepare` and `attack_do`.
+- AIS-32: Start town builds as `wait 1`, `start_town`, `defaultbuild_off`, `default_min 0`, `wait 1`.
+- AIS-33: A script ends with `stop` when its last command does not end the flow.
+- AIS-34: A jump command names its target by the name of a Label. A Label name that is empty, that starts with `@`, or that
+  another Label has is a problem. A jump to a name that no Label has is a problem and names the jump command and the name.
+- AIS-35: A Repeat needs a wait in it. A wait is `wait` with a value above 0, Repeat every, Start town, or a Repeat or
+  Attack whose list has one. An If or By enemy race counts only when each of its lists has a wait. The `wait_*` commands do
+  not count. Without a wait, the build fails ("the AI never lets the game go on").
+- AIS-36: A game script as blocks (`fromScript`) puts a Label at each block after the first, and at the first block when a jump
+  goes to it. Every game script, as blocks, builds to the same bytes as the decoded script.
+- AIS-37: `aiscripts.json` has `version` (1), `keepGame` and `scripts`. Each node is saved with its kind key, the command's
+  name, its values, its labels, its text, its lists and `off` when it is off.
+- AIS-38: A missing `aiscripts.json` is a project with no scripts. A file from a newer version does not load. A node with an
+  unknown kind or command makes the file not load, with the script's id.
+- AIS-39: `keepGame` is true by default. With it, the file is made on the game's `aiscript.bin`, so Run AI script with a
+  game script still works. Without it, the file has only the project's scripts and there is more room.
+
+### Build
+
+- AIS-40: Build writes `generated/aiscript.bin` and the `dataDumper` line when the project has at least one script. With no
+  scripts, it removes the file and the line.
+- AIS-41: The step is named "aiscripts" in the build report. A problem in a script stops the build with `AI scripts:` and the
+  problem. The build reads the game's `aiscript.bin` for this; when it cannot, the build stops.
+- AIS-42: Other `[dataDumper]` lines stay when Build changes its AI scripts line.
+- AIS-43: The trigger action Run AI script (and Run AI script at location) lists "This project's AI scripts" with their names
+  and ids. The code uses the id as a number (the four characters as a 32-bit value).
+- AIS-44: A Run AI script with an id that the project does not have is an error in the triggers' checker: "The project has no AI
+  script with the ID ...".
+
+### The AI Scripts workspace
+
+- AIS-45: The workspace is only for an EUD project. In a classic map it is gray, and with no project the page says it needs one.
+  It is the last item on the left side bar.
+- AIS-46: Left: the project's scripts (name and id; "has problems" in red). New script, Copy a game script, "Game scripts: kept" or
+  "left out", and "Room left: N bytes" (red below 512). Right: the script's name, id and settings, its blocks, then what the
+  selected block does.
+- AIS-47: New script makes a script with a Start town block, the name "New script" and a free id. A free id is the first
+  `S001`, `S002`, ... that neither the project nor the game uses.
+- AIS-48: Copy a game script lists the game's scripts, with the name and id, and makes a copy as blocks with a new free id.
+- AIS-49: Delete a script asks first; Undo brings it back.
+- AIS-50: Each block is a sentence with its values as chips. A click on a chip picks or types the value. A unit value shows the
+  unit's name; a frame value shows seconds at Fastest speed (24 frames); a player shows as "Player N".
+- AIS-51: The block's Add row picks a block kind or a command from a list. Blocks can be moved by dragging the grip,
+  also into or out of a block that holds blocks, but not into itself. Alt+Up and Alt+Down move the selected block,
+  Up and Down select, Enter edits its first value, Delete removes it.
+- AIS-52: Copy, Cut and Paste work on one block. Duplicate puts a copy after the block. A block can be turned on or off.
+- AIS-53: Each change is saved to `aiscripts.json` at once, and is one undo step with a name. Undo and Redo are in the Edit
+  menu and in Undo history.
+- AIS-54: When `aiscripts.json` does not read, the workspace does not change the file. The status bar says so.
+- AIS-55: The problems of all scripts show in red on the script and the side list. Build stops while a problem is there (AIS-41).
+- AIS-56: The workspace keeps the scripts of the active project, and reads them again when another project is active. It forgets
+  a project that closes.
+
+## Invariants
+
+- AIS-I1: The base file's code is kept byte for byte. The game's scripts still work after a build with `keepGame`.
+- AIS-I2: A built file never has more than 65,536 bytes of code, and never more than the game's buffer.
+- AIS-I3: Each game script decodes, writes back and decodes to the same text. Each, as blocks, compiles to the same bytes.
+- AIS-I4: An id is 4 printable characters and appears once in a built file.
+- AIS-I5: The same project gives the same bytes each time.
+- AIS-I6: A file that did not read is never saved over.
+
+## Deliberate tradeoffs
+
+- AIS-T1: A script is blocks, not text, so that a unit is a unit list and a time is in seconds (PRINCIPLES.md, "a control
+  agrees with its value"). The cost: there are two forms (the blocks and the game's flat commands), and Build compiles one to
+  the other.
+- AIS-T2: The blocks that hold blocks (If, Repeat, ...) are fixed shapes that compile to jumps. A script that needs another shape
+  uses Label and the jump commands.
+- AIS-T3: A Repeat with no wait stops the build, because an AI script that never waits stops the game. The check is on the
+  blocks, so it can refuse some scripts that would work (a wait inside a called block).
+- AIS-T4: `keepGame` is on by default, so that Run AI script with a game script still works. The cost: less room.
+- AIS-T5: The game's file is a base that is never rewritten. The new code goes after it, so there is no relocation.
+- AIS-T6: The workspace has its own undo (the file's text after each step), not the map's undo history.
+
+## Non-goals
+
+- No debugging of a running script, and no simulation of what the game's AI does.
+- No editor for the game's flat commands as text in the program (the text form is for tests and files).
+- No AI scripts in a classic map.
+- No change to the game's own scripts: a copy is changed, never the original.
+
+## Code map
+
+- `include/stardraft/ai_script.h`, `src/ai_script.cpp`: the commands, decode, check, build, the text form.
+- `include/stardraft/ai_blocks.h`, `src/ai_blocks.cpp`: the blocks, compile, `aiscripts.json`, `buildProject`.
+- `src/project_build.cpp` (`writeAiScripts`): Build's step; `src/triggers.cpp` (the `AIScript` picker).
+- `apps/editor/core/views_ai_scripts.inc`: the workspace's model and view.
+- `apps/editor/sdl_ai_scripts.inc`: the SDL host and the `--aiscripts` demo.
+- `docs/help/ai-scripts.md`: the help page.
+
+## Tests
+
+- `tools/tests/ai_script_test.cpp` (target `ai_script_test <install>`): the game has 293 scripts; each decodes, builds, decodes
+  again to the same text; the text reads back; a build on the game's file keeps its bytes and adds the new script; an id
+  of the game is replaced; `spaceLeft`; `check` finds 4 problems; each game script as blocks compiles to the same bytes; each kind
+  of block compiles and has its commands; a jump to no label is a problem; `aiscripts.json` reads back the same;
+  the project builds.
+- Snapshots: the workspaces list in `tools/sdl_snapshots.py` has `aiscripts`; `--aiscripts demo[bad][:<block>]` and
+  `--aiscripts game:<id>` set up the workspace for a snapshot.
+
+## Open questions
+
+- The header of `include/stardraft/ai_script.h` names `docs/dev/aiscript.md` for the format and the commands. That file is not
+  in the repository now.
+- The help page says that all AI scripts of a map run as campaign scripts, that they do not desync, and that the game may
+  keep the copied file for the next game. The code does not show these. The help page says the last one is not tested.
+- The help page says "about 8,000 bytes" are left with the game's scripts kept. The code works the number out
+  (`spaceLeft`) and does not state it.
+- The workspace has no snapshot case of its own yet in `tools/sdl_snapshots.py` beyond the generic workspace list.

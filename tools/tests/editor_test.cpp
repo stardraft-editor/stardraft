@@ -19,6 +19,8 @@
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/terrain_gen.h"
+#include "stardraft/dynamic_blocks.h"
+#include "stardraft/eud_project.h"
 #include "stardraft/editor.h"
 #include "stardraft/isom.h"
 #include "stardraft/terrain.h"
@@ -335,6 +337,15 @@ static void placementRules(const GameData& data, const char* map) {
             const size_t g = size_t(k.firstGroup) + size_t(r);
             return g < groups.size() && groups[g].megatiles[size_t(c)] != 0;
         };
+        {  // The first tile of a doodad: on the grid (StarEdit: the center), and a doodad 1 tile high at the top edge of its
+           // row, as SCMDraft writes it (Discord feedback #342).
+            Doodad a{}, b{};
+            a.x = 10 * 32 + 32, a.y = 7 * 32 + 16;  // 2 x 1 tiles, centered
+            b.x = 10 * 32 + 32, b.y = 7 * 32;       // 2 x 1 tiles, y on the row's top edge
+            CHECK(doodadTileOrigin(a, 2, 1) == std::pair(10, 7) && doodadTileOrigin(b, 2, 1) == std::pair(10, 7) &&
+                      doodadTileStart(8 * 32, 2) == 7 && doodadTileStart(0, 1) == 0,
+                  "doodads: the first tile of a doodad on the grid and of one 1 tile high at its row's top edge");
+        }
         // A doodad with tiles and an empty cell, and an offset where a second one overlaps its rectangle but no tile.
         const DoodadType* holed = nullptr;
         int ox = 0, oy = 0;
@@ -601,50 +612,6 @@ static void campaignTest(const GameData& data, const char* map, const fs::path& 
     CHECK(small.newMap(64, 64, 0, 1, err) && !small.copyTerrain(a.chk(), err), "campaign: Copy terrain needs maps of one size");
 }
 
-// The generator's rules (roadmap R49): the bases are open ground of the asked level, and the ground along the paths
-// between them has no sea and no other level.
-static void generatorRulesTest(const GameData& data) {
-    for (const uint16_t era : {0, 1, 2, 3, 4, 5, 6, 7})
-    for (const bool high : {false, true}) {
-        TerrainGenParams p;
-        p.width = p.height = 128, p.era = era, p.seed = 4242, p.bases = 4, p.symmetry = GenSymmetry::Both, p.basesHigh = high;
-        Editor ed(data);
-        std::string err;
-        if (!ed.generateMap(p, err)) {
-            CHECK(false, ("rules: generate " + err).c_str());
-            continue;
-        }
-        const std::vector<GenTerrain> roles = generatorTerrains(era, ed.tileset());
-        uint16_t want = roles[0].id, sea = 0;
-        for (const auto& g : roles) {
-            if (high && g.role == GenTerrain::High) want = g.id;
-            if (g.role == GenTerrain::Sea) sea = g.id;
-        }
-        const std::vector<GenBase> bases = generatorBases(p);
-        bool open = bases.size() == 4, path = true;
-        for (const GenBase& b : bases)
-            for (int dy = -3; dy <= 3; ++dy)
-                for (int dx = -3; dx <= 3; ++dx) open &= ed.terrainAt((b.x + dx) * 32, (b.y + dy) * 32) == want;
-        for (size_t k = 0; k < bases.size(); ++k) {
-            const GenBase a = bases[k], b = bases[(k + 1) % bases.size()];
-            for (int s = 0; s <= 20; ++s) {
-                const int x = (a.x + (b.x - a.x) * s / 20) * 32, y = (a.y + (b.y - a.y) * s / 20) * 32;
-                // The terrain, or a patch on it that can be walked (structure on asphalt on dirt, high grass on high dirt).
-                uint16_t t = ed.terrainAt(x, y);
-                for (bool up = true; up && t != want;) {
-                    up = false;
-                    for (const auto& g : roles)
-                        if (g.id == t && g.role == GenTerrain::Patch && g.walkable) t = g.parent ? g.parent : roles[0].id, up = true;
-                }
-                path &= t == want;
-            }
-        }
-        const std::string on = std::string(" (") + tilesetName(era) + ")";
-        CHECK(open, ((high ? "rules: the bases are open high ground" : "rules: the bases are open low ground") + on).c_str());
-        CHECK(path, ((high ? "rules: the paths between the bases are high ground" : "rules: the paths between the bases are low ground, no sea") + on).c_str());
-    }
-}
-
 static void classicSettings(const GameData& data, const char* map, const fs::path& scratch) {
     std::string err;
     Editor ed(data);
@@ -836,6 +803,196 @@ static void classicTriggersTest(const GameData& data, const char* map, const fs:
     const ClassicTriggers b = back.classicTriggers();
     for (size_t i = 1; kept && i < t0.triggers.size(); ++i) kept = b.triggers[i - 1] == t0.triggers[i];
     CHECK(kept, "classic triggers: every trigger not edited keeps its bytes");
+}
+
+// Dynamic triggers (TRG-123 to TRG-133): the blocks in the map's file; a save builds them after the classic triggers
+// and keeps the text and the fingerprint; the map opened again has its blocks, and its generated triggers go out of
+// the map in memory; a save again gives the same scenario; blocks with an error keep the last triggers that built;
+// generated triggers that another program changed stay as classic triggers, and a save does not build; an export keeps
+// the source; undo.
+static void dynamicTriggersTest(const GameData& data, const char* map, const fs::path& scratch) {
+    std::string err;
+    Editor ed(data);
+    if (!ed.open(map, err)) {
+        CHECK(false, "dynamic triggers: the map opens");
+        return;
+    }
+    const ClassicTriggers classic = ed.classicTriggers();
+    const Bytes trigBefore = ed.chk().effective("TRIG");
+    const auto call = [](const char* id, std::vector<std::string> values) {
+        DynCall c = dynamicNewCall(*dynamicDef(id));
+        for (size_t i = 0; i < values.size() && i < c.args.size(); ++i)
+            if (!values[i].empty()) c.args[i] = {values[i], values[i].size() == 1 && std::isupper(static_cast<unsigned char>(values[i][0]))};
+        return c;
+    };
+    DynProgram prog;
+    DynBlock t;
+    t.conditions.push_back(call("cond.always", {}));
+    t.actions.push_back(call("act.addres", {"Player1", "Minerals", "50"}));
+    prog.blocks.push_back(t);
+    DynCall rep;  // a repeat in the actions of the second trigger
+    rep.id = kDynRepeatId;
+    rep.index = "N";
+    rep.lists.push_back({"P", DynType::Player, {"Player1", "Player2"}});
+    rep.actions.push_back(call("act.spawn", {"0", "P", "N", "64"}));
+    DynBlock s;
+    s.name = "Spawn";
+    s.conditions.push_back(call("cond.always", {}));
+    s.actions.push_back(rep);
+    prog.blocks.push_back(s);
+    DynBlock third;
+    third.players = {"Player2"};
+    third.conditions.push_back(call("cond.always", {}));
+    third.actions.push_back(call("act.addres", {"Player2", "Gas", "5"}));
+    prog.blocks.push_back(third);
+
+    CHECK(ed.setDynamicProgram(prog) && ed.canUndo() && ed.archiveFile(kDynamicBlocksFile), "dynamic triggers: the blocks go into the map's file, one undo step");
+    DynProgram read;
+    CHECK(ed.dynamicProgram(read, err) && read == prog, "dynamic triggers: the map's file gives the blocks back");
+    CHECK(ed.chk().effective("TRIG") == trigBefore, "dynamic triggers: the map in memory has no generated triggers");
+
+    const std::string ext = fs::path(map).extension().string();
+    const fs::path first = scratch / ("editor_test_dynamic" + ext), second = scratch / ("editor_test_dynamic2" + ext);
+    CHECK(ed.save(first, err) && ed.dynamicState().built && ed.dynamicState().triggers == 3 && ed.chk().effective("TRIG") == trigBefore,
+          "dynamic triggers: a save builds 3 triggers; the map in memory stays as it was");
+    Bytes saved;
+    CHECK(readMapChk(first, saved, err) && readClassicTriggers(Chk::parse(saved)).triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: the saved map has them after its classic triggers");
+    Editor back(data);
+    const bool opened = back.open(first, err);
+    DynProgram again;
+    CHECK(opened && back.dynamicProgram(again, err) && again == prog && back.classicTriggers().triggers == classic.triggers &&
+              back.archiveFile(kDynamicTriggersSourceFile) && back.archiveFile(kDynamicTriggersFile) && back.dynamicBuilds(),
+          "dynamic triggers: opened again, the blocks are there and the generated triggers are not in the map in memory");
+    Bytes saved2;
+    CHECK(opened && back.save(second, err) && readMapChk(second, saved2, err) && saved2 == saved,
+          "dynamic triggers: a save again gives the same scenario");
+
+    // Blocks with an error: the last text that built (the saved map keeps its 3 triggers).
+    DynProgram broken = prog;
+    broken.blocks[0].actions.push_back(call("act.spawn", {"0", "Player1", "1", "200"}));
+    back.setDynamicProgram(broken);
+    Bytes saved3;
+    CHECK(back.save(second, err) && back.dynamicState().usedLast && back.dynamicState().triggers == 3 && !back.dynamicState().error.empty() &&
+              readMapChk(second, saved3, err) && saved3 == saved,
+          "dynamic triggers: blocks with an error keep the last triggers that built, and say why");
+    back.undo();
+    DynProgram undone;
+    CHECK(back.dynamicProgram(undone, err) && undone == prog, "dynamic triggers: undo gives the blocks back");
+
+    // Another program changed a generated trigger: the triggers stay as classic triggers, and a save does not build.
+    Chk changed = Chk::parse(saved);
+    ClassicTriggers ct = readClassicTriggers(changed);
+    ct.triggers.back().actions[0].number = 77;
+    writeClassicTriggers(changed, ct);
+    std::vector<ArchiveFile> files;
+    const fs::path other = scratch / ("editor_test_dynamic3" + ext);
+    CHECK(readMapFiles(first, files, err) && writeMap(other, changed.serialize(), files, err), "dynamic triggers: another program's save");
+    Editor stale(data);
+    CHECK(stale.open(other, err) && stale.dynamicState().stale && stale.classicTriggers().triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: changed generated triggers stay as classic triggers");
+    Bytes saved4;
+    CHECK(stale.save(other, err) && !stale.dynamicState().built && readMapChk(other, saved4, err) &&
+              readClassicTriggers(Chk::parse(saved4)).triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: a save does not build while they stay (nothing is deleted)");
+
+    CHECK(!stale.dynamicBuildAgain() && stale.dynamicState().stale, "dynamic triggers: Build again is refused while the changed triggers are in the map");
+    // The user deletes the changed triggers, then Build again: the save builds them once.
+    ClassicTriggers kept = stale.classicTriggers();
+    kept.triggers.resize(classic.triggers.size());
+    Bytes saved6;
+    CHECK(stale.setClassicTriggers(kept) && stale.dynamicBuildAgain() && stale.save(other, err) && stale.dynamicState().built &&
+              readMapChk(other, saved6, err) && readClassicTriggers(Chk::parse(saved6)).triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: Build again after the changed triggers were deleted builds them once");
+    // Another program put 3 triggers after the generated ones and changed one of them: Build again waits until the user
+    // deletes the changed ones, then works (the triggers after them do not count).
+    {
+        Chk both = Chk::parse(saved);
+        ClassicTriggers bt = readClassicTriggers(both);
+        for (int k = 0; k < 3; ++k) bt.triggers.push_back(ClassicTrigger::make());
+        bt.triggers[classic.triggers.size() + 2].actions[0].number = 55;
+        writeClassicTriggers(both, bt);
+        const fs::path bothMap = scratch / ("editor_test_dynamic6" + ext);
+        Editor bm(data);
+        const bool ok = writeMap(bothMap, both.serialize(), files, err) && bm.open(bothMap, err) && bm.dynamicState().stale;
+        CHECK(ok && !bm.dynamicBuildAgain(), "dynamic triggers: Build again is refused while the changed triggers are there (triggers after them too)");
+        ClassicTriggers left = bm.classicTriggers();
+        left.triggers.erase(left.triggers.begin() + long(classic.triggers.size()), left.triggers.begin() + long(classic.triggers.size() + 3));
+        CHECK(ok && bm.setClassicTriggers(left) && bm.dynamicBuildAgain(), "dynamic triggers: after the user deleted them, Build again works");
+    }
+    // Another program put a classic trigger after the generated ones: they stay; Build again is refused while they are in
+    // the map (found by their CRC, also when they are not the last triggers).
+    {
+        Chk moved = Chk::parse(saved);
+        ClassicTriggers mt = readClassicTriggers(moved);
+        mt.triggers.push_back(classic.triggers.empty() ? ClassicTrigger::make() : classic.triggers[0]);
+        writeClassicTriggers(moved, mt);
+        const fs::path movedMap = scratch / ("editor_test_dynamic5" + ext);
+        Editor mv(data);
+        CHECK(writeMap(movedMap, moved.serialize(), files, err) && mv.open(movedMap, err) && mv.dynamicState().stale && mv.dynamicTriggersInMap() &&
+                  !mv.dynamicBuildAgain(),
+              "dynamic triggers: Build again is refused while the generated triggers are in the map (not last)");
+    }
+
+    // stardraft-cli's text (a fingerprint with no source CRC) on a map with blocks: kept, not built over; Use the blocks,
+    // then Undo: the save does not add a second copy.
+    std::vector<ArchiveFile> cli = files;
+    for (ArchiveFile& f : cli)
+        if (f.name == kDynamicTriggersFile) {
+            DynamicTriggerOutput o;
+            DynamicTriggerOutput::parse(std::string(f.data.begin(), f.data.end()), o);
+            const std::string t = o.text();
+            f.data = Bytes(t.begin(), t.end());
+        }
+    const fs::path cliMap = scratch / ("editor_test_dynamic4" + ext);
+    Editor fromCli(data);
+    CHECK(writeMap(cliMap, saved, cli, err) && fromCli.open(cliMap, err) && fromCli.dynamicState().textChanged &&
+              fromCli.classicTriggers().triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: a text with no source CRC beside blocks stays (its triggers too)");
+    Bytes saved5;
+    CHECK(fromCli.dynamicBuildAgain() && fromCli.classicTriggers().triggers == classic.triggers, "dynamic triggers: Use the blocks takes the text's triggers out");
+    fromCli.undo();
+    CHECK(fromCli.save(cliMap, err) && !fromCli.dynamicState().built && readMapChk(cliMap, saved5, err) &&
+              readClassicTriggers(Chk::parse(saved5)).triggers.size() == classic.triggers.size() + 3,
+          "dynamic triggers: after an undo the triggers are back, and the save does not add a second copy");
+    CHECK(fromCli.dynamicState().inMap && fromCli.dynamicState().error.empty(), "dynamic triggers: that save says why (the triggers are in the map again), not an error");
+    // Then a classic trigger before them is deleted: they move before the fingerprint's place, and still no second copy.
+    if (!classic.triggers.empty()) {
+        Bytes saved7;
+        CHECK(fromCli.removeClassicTrigger(0) && fromCli.dynamicTriggersInMap(true) && fromCli.save(cliMap, err) && fromCli.dynamicState().inMap &&
+                  readMapChk(cliMap, saved7, err) && readClassicTriggers(Chk::parse(saved7)).triggers.size() == classic.triggers.size() - 1 + 3,
+              "dynamic triggers: a classic trigger deleted before them: the save still finds them and adds no second copy");
+    }
+
+    // A project made from the open map: the generated triggers that the open took out go into the project's map as
+    // classic triggers (once; a save again does not add more), and the save says so.
+    {
+        Editor pm(data);
+        EudProject pr;
+        Bytes p1, p2;
+        const bool made = pm.open(first, err) && EudProject::create(scratch / "editor_test_dynamic_project", "P", {}, pr, err);
+        CHECK(made && pm.save(pr.inputMap(), err) && pm.dynamicState().madeClassic && pm.classicTriggers().triggers.size() == classic.triggers.size() + 3 &&
+                  readMapChk(pr.inputMap(), p1, err) && readClassicTriggers(Chk::parse(p1)).triggers.size() == classic.triggers.size() + 3,
+              "dynamic triggers: a project made from the map keeps the generated triggers as classic triggers");
+        CHECK(made && pm.save(pr.inputMap(), err) && readMapChk(pr.inputMap(), p2, err) && readClassicTriggers(Chk::parse(p2)).triggers.size() == classic.triggers.size() + 3 &&
+                  !pm.dynamicState().missing,
+              "dynamic triggers: a save again into the project's map adds no more");
+        pm.undo();  // (the step that made them classic triggers)
+        CHECK(pm.classicTriggers().triggers.size() == classic.triggers.size() && pm.save(pr.inputMap(), err) && pm.dynamicState().missing,
+              "dynamic triggers: an undo takes them out of the project's map, and the save says so (it adds nothing)");
+    }
+
+    // Export: the source goes with the map (keep in export, default on).
+    const fs::path exported = scratch / ("editor_test_dynamic_export" + ext);
+    Editor ex(data);
+    CHECK(ed.keepInExport(kDynamicBlocksFile) && ed.keepInExport(kDynamicTriggersSourceFile) && ed.exportFlattened(exported, err) &&
+              ex.open(exported, err) && ex.dynamicProgram(again, err) && again == prog && ex.classicTriggers().triggers == classic.triggers,
+          "dynamic triggers: an export keeps the blocks and plays the triggers");
+
+    // No blocks: no files and no generated triggers.
+    CHECK(ed.setDynamicProgram({}) && !ed.archiveFile(kDynamicBlocksFile) && ed.save(first, err) && readMapChk(first, saved, err) &&
+              Chk::parse(saved).effective("TRIG") == trigBefore && !ed.archiveFile(kDynamicTriggersFile),
+          "dynamic triggers: with no blocks, a save writes the classic triggers only");
 }
 
 // The isometric brush over tiles placed in Rectangle mode (GitHub #143): where it paints, they give way to the
@@ -1468,6 +1625,508 @@ static void symmetryRotationTest(const GameData& data) {
           "rotation: Isometric quarter turns give (-64 j, 32 i), (-64 i, -32 j) and (64 j, -32 i)");
     ed.setIsoTurns(false);
     CHECK(has(ed.symmetricPoints(px, py), cx - 32 * 6, cy + 64 * 3), "rotation: Tile rotation is the turn in pixels on a square map");
+    // Tile (1:1) and Map (X:Y) on a map twice as wide as high: Tile is the plain turn; Map stretches it to the map.
+    {
+        Editor wide(data);
+        if (wide.newMap(128, 64, 0, 1, err)) {
+            const int wx = 128 * 16, wy = 64 * 16;
+            wide.setTurns(4), wide.setTurnScale(Editor::TurnTile);
+            CHECK(has(wide.symmetricPoints(wx + 320, wy), wx, wy + 320), "rotation: Tile, a quarter turn is 1:1 on a 2:1 map");
+            wide.setTurnScale(Editor::TurnMap);
+            CHECK(has(wide.symmetricPoints(wx + 320, wy), wx, wy + 160), "rotation: Map, a quarter turn has the map's 2:1 shape");
+            // The Isometric tool on this 2:1 map with Map rotation: a 1-diamond brush 2 tiles above the anchor has its side
+            // copies on the anchor's line (Map is 2:1 here: no ties).
+            wide.setStableTurns(true);
+            const Brush one{Brush::Diamond, 1};
+            const auto pts = wide.terrainSymmetricPoints(wx, wy - 64, one);
+            bool line = pts.size() == 4;
+            for (size_t k = 1; k < pts.size(); ++k)
+                if (std::abs(pts[k].first - wx) > 1) line = line && starEditCenter(pts[k].first, pts[k].second, 1).second * 32 == wy;
+            CHECK(line, "rotation: Map on a 2:1 map, Isometric brush: the side copies are on the anchor's line");
+            wide.setStableTurns(false);
+        } else CHECK(false, "rotation: a new 128 x 64 map");
+    }
+    // The Isometric tool, Tile 1:1 rotation, 4 turns, Stable: a 1-diamond brush 2 tiles straight above the anchor turns to a
+    // corner (4 diamonds as near). Its side copies go out along the anchor's line, each other's mirror image (they took the
+    // diamond above: feedback); beside the anchor (4 tiles) there is no tie.
+    {
+        Editor sq(data);
+        if (sq.newMap(128, 128, 0, 1, err)) {
+            const int ax = 128 * 16, ay = 128 * 16;
+            sq.setTurns(4), sq.setTurnScale(Editor::TurnTile), sq.setStableTurns(true);
+            const Brush one{Brush::Diamond, 1};
+            for (const auto& [sx, sy, name] : {std::tuple{ax, ay - 64, "above"}, {ax, ay + 64, "below"}, {ax - 128, ay, "beside"}}) {
+                std::vector<std::pair<int, int>> d;
+                for (auto [x, y] : sq.terrainSymmetricPoints(sx, sy, one)) d.push_back(starEditCenter(x, y, 1));
+                const auto [x0, y0] = std::pair{ax / 64, ay / 32};
+                bool ok = d.size() == 4;
+                for (size_t k = 1; k < d.size(); ++k) {
+                    const auto [x, y] = d[k];
+                    const bool across = (x - x0) != 0;  // (a side copy: on the anchor's row; one above or below: on its column)
+                    ok = ok && (across ? y == y0 : x == x0);
+                }
+                // mirror images: the copies' offsets from the anchor come in opposite pairs
+                for (size_t k = 1; k < d.size(); ++k)
+                    ok = ok && std::find(d.begin(), d.end(), std::pair{2 * x0 - d[k].first, 2 * y0 - d[k].second}) != d.end();
+                CHECK(ok, (std::string("rotation: Tile, Isometric brush ") + name + " the anchor: the copies on its lines, as mirror images").c_str());
+            }
+        } else CHECK(false, "rotation: a new 128 x 128 map");
+    }
+    // A map twice as tall as wide (64 x 128), Map rotation (1:2): 4 tiles above the anchor turns to 2 tiles beside it, a
+    // corner (a tie): the side copies go out along the anchor's line, mirrored.
+    {
+        Editor tall(data);
+        if (tall.newMap(64, 128, 0, 1, err)) {
+            const int ax = 64 * 16, ay = 128 * 16;
+            tall.setTurns(4), tall.setTurnScale(Editor::TurnMap), tall.setStableTurns(true);
+            const Brush one{Brush::Diamond, 1};
+            for (const int up : {64, 128, 192, 256}) {
+                std::vector<std::pair<int, int>> d;
+                for (auto [x, y] : tall.terrainSymmetricPoints(ax, ay - up, one)) d.push_back(starEditCenter(x, y, 1));
+                const auto [x0, y0] = std::pair{ax / 64, ay / 32};
+                bool ok = d.size() == 4;
+                std::string got;
+                for (size_t k = 1; k < d.size(); ++k) {
+                    ok = ok && std::find(d.begin(), d.end(), std::pair{2 * x0 - d[k].first, 2 * y0 - d[k].second}) != d.end();
+                    if (d[k].first != x0) ok = ok && d[k].second == y0;
+                    got += " (" + std::to_string(d[k].first - x0) + "," + std::to_string(d[k].second - y0) + ")";
+                }
+                std::printf("      tall map, Map rotation, brush %d px above: copies at%s\n", up, got.c_str());
+                CHECK(ok, (std::string("rotation: Map on a 1:2 map, Isometric brush ") + std::to_string(up) + " px above: the copies on its lines, mirrored").c_str());
+            }
+        } else CHECK(false, "rotation: a new 64 x 128 map");
+    }
+    // More anchors: the pattern round each extra anchor is the main pattern moved as it is (the brush's copies there are
+    // the main ones, each one the same number of tiles away).
+    {
+        Editor two(data);
+        if (two.newMap(128, 128, 0, 1, err)) {
+            const int ax = 128 * 16, ay = 128 * 16, off = -32 * 32;  // (the second anchor 32 tiles left of the main one)
+            two.addSymmetryAnchor(ax + off, ay);
+            int tried = 0, wrong = 0;
+            std::string first;
+            for (const int scale : {int(Editor::TurnTile), int(Editor::TurnIsometric)})
+                for (const int turns : {3, 4})
+                    for (const bool stable : {true, false})
+                        for (const auto& [w, h] : {std::pair{1, 1}, {2, 1}, {4, 1}, {2, 2}, {4, 2}, {8, 2}})
+                            for (int bx = -6; bx <= 3; ++bx)
+                                for (int by = -6; by <= 3; ++by) {
+                                    two.setTurns(turns), two.setTurnScale(scale), two.setStableTurns(stable);
+                                    std::vector<Editor::TileAt> brush;
+                                    for (int y = 0; y < h; ++y)
+                                        for (int x = 0; x < w; ++x) brush.push_back({64 + bx + x, 64 + by + y, 1});
+                                    const auto got = two.symmetryCells(brush, 32, 32, 128, 128, true, Editor::SymmetryCell::Tile);
+                                    std::set<std::pair<int, int>> main, other;
+                                    for (const auto& c : brush) main.insert({c.x, c.y});
+                                    for (const auto& c : got) (c.x >= 48 ? main : other).insert({c.x - (c.x >= 48 ? 0 : -32), c.y});
+                                    ++tried;
+                                    if (main != other) {
+                                        if (!wrong)
+                                            first = std::string(scale == Editor::TurnTile ? "Tile" : "Isometric") + ", " + std::to_string(turns) + " turns, " +
+                                                    (stable ? "Stable" : "Precise") + ", " + std::to_string(w) + "x" + std::to_string(h) + " at (" +
+                                                    std::to_string(bx) + "," + std::to_string(by) + ") from the anchor: main " + std::to_string(main.size()) +
+                                                    " tiles, repeat " + std::to_string(other.size());
+                                        ++wrong;
+                                    }
+                                }
+            std::printf("      more anchors: %d of %d patterns are not an exact repeat%s%s\n", wrong, tried, wrong ? "; first: " : "", first.c_str());
+            CHECK(wrong == 0, "rotation: an extra anchor repeats the main pattern exactly");
+            // The Isometric tool: its copies round the extra anchor are the main ones moved (the tie case: Tile, 4 turns,
+            // a 1-diamond brush 2 tiles above the anchor).
+            two.setTurns(4), two.setTurnScale(Editor::TurnTile), two.setStableTurns(true);
+            const Brush one{Brush::Diamond, 1};
+            std::set<std::pair<int, int>> mainD, otherD;
+            for (auto [x, y] : two.terrainSymmetricPoints(ax, ay - 64, one)) {
+                const auto d = starEditCenter(x, y, 1);
+                (x >= ax - 16 * 32 ? mainD : otherD).insert(x >= ax - 16 * 32 ? d : std::pair{d.first - off / 64, d.second});
+            }
+            CHECK(mainD == otherD && mainD.size() == 4, "rotation: an extra anchor repeats the Isometric brush's copies exactly");
+        } else CHECK(false, "rotation: a new 128 x 128 map");
+    }
+    // Precise, a brush of one corner (0.5) of High Dirt, Isometric, 4 turns: each copy paints the same patch round its corner.
+    {
+        Editor hd(data);
+        if (hd.newMap(128, 128, 0, 1, err)) {
+            uint16_t high = 0;
+            for (uint16_t i = 1; i < 64; ++i)
+                if (hd.terrainName(i) == "High Dirt") high = i;
+            hd.setTurns(4), hd.setTurnScale(Editor::TurnIsometric), hd.setStableTurns(false);
+            const Brush half{Brush::Diamond, 0.5f};
+            const int ax = 128 * 16, ay = 128 * 16;
+            bool same = true;
+            for (const auto& [px, py] : {std::pair{ax - 300, ay - 200}, {ax - 517, ay - 173}, {ax - 411, ay - 290}}) {
+                Editor e(data);
+                e.newMap(128, 128, 0, 1, err), e.setTurns(4), e.setTurnScale(Editor::TurnIsometric), e.setStableTurns(false);
+                const auto sets = e.symmetricBrushCornerSets(px, py, half);
+                e.paintBrush(px, py, high, half);
+                std::vector<std::set<std::pair<int, int>>> patch;
+                for (const auto& set : sets) {
+                    std::set<std::pair<int, int>> p;
+                    if (set.empty()) continue;
+                    const auto [cx, cy] = set[0];
+                    for (int dy = -6; dy <= 6; ++dy)
+                        for (int dx = -6; dx <= 6; ++dx)
+                            if (e.isomGrid().isCorner(cx + dx, cy + dy) && e.isomGrid().terrainAt(cx + dx, cy + dy) == high) p.insert({dx, dy});
+                    patch.push_back(p);
+                }
+                std::string sizes;
+                for (const auto& p : patch) sizes += " " + std::to_string(p.size());
+                bool here = patch.size() == 4;
+                for (const auto& p : patch) here = here && p == patch[0];
+                if (!here) std::printf("      0.5 High Dirt, Precise, pointer (%d,%d): patch sizes%s\n", px - ax, py - ay, sizes.c_str());
+                same = same && here;
+            }
+            CHECK(same, "rotation: Precise, a 0.5 High Dirt brush: each copy paints the same patch round its corner");
+        }
+    }
+    // Stable, a brush of one corner (0.5): on a corner, never a diamond's middle, so its copies are each other's images.
+    {
+        Editor one(data);
+        if (one.newMap(128, 128, 0, 1, err)) {
+            const int ax = 128 * 16, ay = 128 * 16;
+            Brush half{Brush::Diamond, 0.5f};
+            bool ok = true;
+            for (const int scale : {int(Editor::TurnIsometric), int(Editor::TurnTile)}) {
+                one.setTurns(4), one.setTurnScale(scale), one.setStableTurns(true);
+                for (const auto& [ox, oy] : {std::pair{0, 0}, {10, 3}, {-20, 7}, {64, 0}, {30, -14}}) {
+                    std::vector<std::pair<int, int>> c;  // (each copy's corner, from the anchor: grid steps)
+                    for (const auto& set : one.symmetricBrushCornerSets(ax - 64 * 3 + ox, ay - 32 * 4 + oy, half)) {
+                        ok = ok && set.size() == 1;
+                        if (!set.empty()) c.push_back({set[0].first - ax / 64, set[0].second - ay / 32});
+                    }
+                    bool here = true;
+                    for (const auto& [u, v] : c)  // (the 180° image of each is there too)
+                        here = here && std::find(c.begin(), c.end(), std::pair{-u, -v}) != c.end();
+                    if (!here) {
+                        std::string got;
+                        for (const auto& [u, v] : c) got += " (" + std::to_string(u) + "," + std::to_string(v) + ")";
+                        std::printf("      one corner, %s, offset (%d,%d):%s\n", scale == Editor::TurnTile ? "Tile" : "Isometric", ox, oy, got.c_str());
+                    }
+                    ok = ok && here;
+                }
+            }
+            CHECK(ok, "rotation: Stable, a brush of one corner: each copy one corner, as each other's images");
+        } else CHECK(false, "rotation: a new 128 x 128 map");
+    }
+    // Isometric Jumble: each copy mixes only the terrains under its own area, not the copies' terrain options (it brought
+    // Water and Grass from nowhere: feedback).
+    {
+        Editor j(data);
+        if (j.newMap(128, 128, 0, 1, err)) {
+            uint16_t grass = 0, water = 0, dirt = 0;
+            for (uint16_t i = 1; i < 64; ++i) {
+                const std::string n = j.terrainName(i);
+                if (n == "Grass") grass = i;
+                if (n == "Water") water = i;
+                if (n == "Dirt") dirt = i;
+            }
+            const int ax = 128 * 16, ay = 128 * 16, px = ax - 64 * 20, py = ay - 32 * 20;
+            const Brush big{Brush::Diamond, 6};
+            j.paintBrush(px, py, grass, Brush{Brush::Diamond, 3});  // (grass under the brush only; the rest of the map is Dirt)
+            j.setTurns(4), j.setTurnScale(Editor::TurnTile), j.setStableTurns(true);
+            auto o = j.copyOptions();
+            o.terrain = water;  // (every copy's own terrain: Water)
+            j.setCopyOptions(o);
+            j.jumbleTerrain(px, py, big, 7);
+            int waterCorners = 0, nonDirtFar = 0;
+            const IsomGrid& g = j.isomGrid();
+            for (int y = 0; y <= 128; ++y)
+                for (int x = 0; x <= 64; ++x)
+                    if (g.isCorner(x, y)) {
+                        const uint16_t t = g.terrainAt(x, y);
+                        waterCorners += t == water;
+                        const bool nearBrush = std::abs(x * 64 - px) < 64 * 12 && std::abs(y * 32 - py) < 32 * 12;
+                        nonDirtFar += !nearBrush && t != dirt;
+                    }
+            j.setCopyOptions({});
+            CHECK(grass && water && dirt && waterCorners == 0 && nonDirtFar == 0,
+                  "Isometric Jumble: the copies mix only their own (Dirt) areas: no Water, nothing away from the brush");
+            // A filled Isometric shape with 3 turns: each copy filled again from its turned points (no stripes): about as
+            // many corners as the shape itself.
+            Editor f(data);
+            if (f.newMap(128, 128, 0, 1, err)) {
+                f.setTurns(3), f.setTurnScale(Editor::TurnTile), f.setStableTurns(true);
+                const std::vector<std::pair<int, int>> rect{{ax - 640, ay - 1400}, {ax + 640, ay - 1400}, {ax + 640, ay - 600}, {ax - 640, ay - 600}};
+                f.fillTerrainPolygon(rect, grass);
+                int filled = 0;
+                const IsomGrid& gg = f.isomGrid();
+                for (int y = 0; y <= 128; ++y)
+                    for (int x = 0; x <= 64; ++x) filled += gg.isCorner(x, y) && gg.terrainAt(x, y) == grass;
+                const int one = (1280 / 64) * (800 / 32) / 2;  // (the shape's own corners: about half the grid points)
+                std::printf("      filled shape, 3 turns: %d corners of grass, about %d for each of 3\n", filled, one);
+                CHECK(filled > one * 3 * 9 / 10, "Isometric filled shape, 3 turns: the copies are whole (no stripes)");
+            }
+            // A hollow shape with copies in their own terrain (Water): one pass of the terrain correction (it took most of a
+            // second: feedback), the shape in Grass, its copies in Water.
+            Editor h(data);
+            if (h.newMap(128, 128, 0, 1, err)) {
+                h.setTurns(4), h.setTurnScale(Editor::TurnTile), h.setStableTurns(true);  // (Tile: every copy on the map)
+                auto opts = h.copyOptions();
+                opts.terrain = water;
+                h.setCopyOptions(opts);
+                const std::vector<std::pair<int, int>> box{{ax - 1400, ay - 1400}, {ax - 400, ay - 1400}, {ax - 400, ay - 700}, {ax - 1400, ay - 700}};  // (off the lines: the copies apart)
+                const auto t0 = std::chrono::steady_clock::now();
+                h.paintTerrainPath(box, true, grass, Brush{Brush::Diamond, 2});
+                const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+                int g = 0, wtr = 0;
+                const IsomGrid& hg = h.isomGrid();
+                for (int y = 0; y <= 128; ++y)
+                    for (int x = 0; x <= 64; ++x)
+                        if (hg.isCorner(x, y)) g += hg.terrainAt(x, y) == grass, wtr += hg.terrainAt(x, y) == water;
+                std::printf("      hollow shape with copy terrains: %.0f ms, %d grass, %d water corners\n", ms, g, wtr);
+                CHECK(g > 0 && wtr > 2 * g, "Isometric hollow shape: the shape in its terrain, the copies in theirs");
+            }
+            // A hollow rectangle of StarEdit's brush (sizes 2 and 3): its edges keep one thickness (each step between the
+            // brush's grid points took the one on its left or above, and the edges zigzagged: feedback).
+            for (const int size : {2, 3}) {
+                Editor r(data);
+                if (!r.newMap(128, 128, 0, 1, err)) break;
+                const int l = 20 * 64, t = 40 * 32 + (size % 2 ? 0 : 32), rr = 44 * 64, b = (size % 2 ? 90 : 89) * 32;  // (on the brush's points; top and bottom mirror each other)
+                r.paintTerrainPath({{l, t}, {rr, t}, {rr, b}, {l, b}}, true, grass, Brush{Brush::Diamond, float(size)});
+                const IsomGrid& rg = r.isomGrid();
+                auto row = [&](int y, int x0, int x1) {
+                    int n = 0;
+                    for (int x = x0; x <= x1; ++x) n += rg.isCorner(x, y) && rg.terrainAt(x, y) == grass;
+                    return n;
+                };
+                auto col = [&](int x, int y0, int y1) {
+                    int n = 0;
+                    for (int y = y0; y <= y1; ++y) n += rg.isCorner(x, y) && rg.terrainAt(x, y) == grass;
+                    return n;
+                };
+                // (a straight edge: along it, every row (left edge) or column (top edge) of the same parity is the same)
+                bool straight = true;
+                const int L = l / 64, Tt = t / 32, B = b / 32, R = rr / 64;
+                std::map<int, std::set<int>> rowOf;
+                for (int y = Tt + 8; y < B - 8; ++y) {
+                    std::set<int> at;
+                    for (int x = L - 6; x <= L + 6; ++x)
+                        if (rg.isCorner(x, y) && rg.terrainAt(x, y) == grass) at.insert(x - L);
+                    const auto [it, added] = rowOf.try_emplace(y & 1, at);
+                    straight = straight && (added || it->second == at);
+                }
+                std::map<int, std::set<int>> colOf;
+                for (int x = L + 6; x < R - 6; ++x) {
+                    std::set<int> at;
+                    for (int y = Tt - 8; y <= Tt + 8; ++y)
+                        if (rg.isCorner(x, y) && rg.terrainAt(x, y) == grass) at.insert(y - Tt);
+                    const auto [it, added] = colOf.try_emplace(x & 1, at);
+                    straight = straight && (added || it->second == at);
+                }
+                CHECK(straight, (std::string("Isometric hollow rectangle, size ") + std::to_string(size) + ": straight edges (the same along them)").c_str());
+            }
+            // Its copies with Tile rotation, 4 turns (each step turned alone fell between the brush's points, and a copy's
+            // edges zigzagged: feedback): in each quarter, the copy's left and top edges the same along them.
+            for (const int size : {2, 3}) {
+                Editor r(data);
+                if (!r.newMap(128, 128, 0, 1, err)) break;
+                r.setTurns(4), r.setTurnScale(Editor::TurnTile), r.setStableTurns(true);
+                const int l = 3 * 64, t = 12 * 32 + (size % 2 ? 0 : 32), rr = 29 * 64, b = (size % 2 ? 56 : 55) * 32;  // (wide: the ends' blobs apart)
+                r.paintTerrainPath({{l, t}, {rr, t}, {rr, b}, {l, b}}, true, grass, Brush{Brush::Diamond, float(size)});
+                const IsomGrid& rg = r.isomGrid();
+                bool straight = true;
+                for (const auto& [qx0, qy0] : {std::pair{0, 0}, {33, 0}, {0, 65}, {33, 65}}) {  // (the quarters, in grid steps)
+                    int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
+                    for (int y = qy0; y < qy0 + 64; ++y)
+                        for (int x = qx0; x < qx0 + 32; ++x)
+                            if (rg.isCorner(x, y) && rg.terrainAt(x, y) == grass) x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y);
+                    if (x0 > x1) {
+                        straight = false;
+                        continue;
+                    }
+                    std::map<int, std::set<int>> rowOf, colOf;
+                    for (int y = y0 + 12; y < y1 - 12; ++y) {
+                        std::set<int> at;
+                        for (int x = x0; x <= x0 + 8; ++x)
+                            if (rg.isCorner(x, y) && rg.terrainAt(x, y) == grass) at.insert(x - x0);
+                        const auto [it, added] = rowOf.try_emplace(y & 1, at);
+                        if (!added && it->second != at) std::printf("      size %d quarter (%d,%d): left edge row %d differs\n", size, qx0, qy0, y);
+                        straight = straight && (added || it->second == at);
+                    }
+                    for (int x = x0 + 9; x < x1 - 9; ++x) {
+                        std::set<int> at;
+                        for (int y = y0; y <= y0 + 14; ++y)
+                            if (rg.isCorner(x, y) && rg.terrainAt(x, y) == grass) at.insert(y - y0);
+                        const auto [it, added] = colOf.try_emplace(x & 1, at);
+                        if (!added && it->second != at) std::printf("      size %d quarter (%d,%d): top edge column %d differs\n", size, qx0, qy0, x);
+                        straight = straight && (added || it->second == at);
+                    }
+                }
+                CHECK(straight, (std::string("Isometric hollow rectangle, size ") + std::to_string(size) + ", Tile rotation: each copy's edges straight").c_str());
+            }
+        } else CHECK(false, "rotation: a new 128 x 128 map");
+    }
+    // A hollow rectangle of StarEdit's brush (sizes 2 and 3), High Dirt on Dirt, wherever it is: its copies with Tile
+    // rotation, 4 turns, Stable, and the rectangle alone with Precise. A quarter turn put a copy's edge between the brush's
+    // columns (each step went to its own nearest point: teeth) or its corners on no point of the brush (a flag past a
+    // corner); a box with Precise, or one an odd number of steps wide, had corners off them too (feedback). Each shape is
+    // its own mirror image (left-right and top-bottom), its left and top edges are the same along them, and each copy's
+    // edges are as thick as the shape's.
+    {
+        // The High Dirt corners in the grid area [qx0, qx1] x [qy0, qy1]; empty: as above (`thick`: the edges' thickness).
+        auto shapeFault = [](const IsomGrid& g, uint16_t high, int size, int qx0, int qy0, int qx1, int qy1, std::string& thick) -> std::string {
+            std::set<std::pair<int, int>> h;
+            int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
+            for (int y = qy0; y <= qy1; ++y)
+                for (int x = qx0; x <= qx1; ++x)
+                    if (g.isCorner(x, y) && g.terrainAt(x, y) == high)
+                        h.insert({x, y}), x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x), y1 = std::max(y1, y);
+            if (h.empty()) return "no High Dirt";
+            for (const auto& [x, y] : h) {
+                const std::string at = " at (" + std::to_string(x) + "," + std::to_string(y) + ")";
+                if (!h.count({x0 + x1 - x, y})) return "not its own left-right mirror image" + at;
+                if (!h.count({x, y0 + y1 - y})) return "not its own top-bottom mirror image" + at;
+            }
+            // (on each row, the band of the left edge: its first High Dirt corner and the first corner after it that is not;
+            // on each column, the top edge's; away from the shape's corners)
+            const int m = 2 * size + 3;
+            std::vector<int> lo, li, to, ti;
+            for (int y = y0 + m; y <= y1 - m; ++y) {
+                int a = -1, b = -1;
+                for (int x = x0; x <= x1 && b < 0; ++x)
+                    if (g.isCorner(x, y)) {
+                        const bool in = h.count({x, y}) != 0;
+                        if (in && a < 0) a = x;
+                        if (!in && a >= 0) b = x;
+                    }
+                lo.push_back(a), li.push_back(b);
+            }
+            for (int x = x0 + m; x <= x1 - m; ++x) {
+                int a = -1, b = -1;
+                for (int y = y0; y <= y1 && b < 0; ++y)
+                    if (g.isCorner(x, y)) {
+                        const bool in = h.count({x, y}) != 0;
+                        if (in && a < 0) a = y;
+                        if (!in && a >= 0) b = y;
+                    }
+                to.push_back(a), ti.push_back(b);
+            }
+            auto along = [](const std::vector<int>& v) {
+                for (size_t i = 2; i < v.size(); ++i)
+                    if (v[i] != v[i - 2]) return false;
+                return v.size() >= 2;
+            };
+            if (!along(lo) || !along(li)) return "its left edge not the same along it";
+            if (!along(to) || !along(ti)) return "its top edge not the same along it";
+            auto pair = [](int a, int b) { return std::to_string(std::min(a, b)) + "/" + std::to_string(std::max(a, b)); };
+            thick = "left " + pair(li[0] - lo[0], li[1] - lo[1]) + ", top " + pair(ti[0] - to[0], ti[1] - to[1]);
+            return "";
+        };
+        bool ok = true;
+        for (const int size : {2, 3})
+            for (int r = 0; r < 5; ++r) {  // (the top row 12 to 15; 4: a box an odd number of steps wide and high)
+                Editor e(data);
+                if (!e.newMap(128, 128, 0, 1, err)) {
+                    ok = false;
+                    break;
+                }
+                uint16_t high = 0;
+                for (uint16_t i = 1; i < 64; ++i)
+                    if (e.terrainName(i) == "High Dirt") high = i;
+                e.setTurns(4), e.setTurnScale(Editor::TurnTile), e.setStableTurns(true);
+                const int t = 12 + r % 4, l = (size % 2 == 0) == (t % 2 == 0) ? 11 : 10;  // (on the brush's points)
+                const int w = r < 4 ? 14 : 13, hh = r < 4 ? 36 : 37;  // (high: a copy wide enough for its top edge)
+                const std::vector<std::pair<int, int>> box{{l * 64, t * 32}, {(l + w) * 64, t * 32}, {(l + w) * 64, (t + hh) * 32}, {l * 64, (t + hh) * 32}};
+                e.paintTerrainPath(box, true, high, Brush{Brush::Diamond, float(size)});
+                std::string own;
+                int k = 0;
+                for (const auto& [qx0, qy0] : {std::pair{0, 0}, {33, 0}, {0, 65}, {33, 65}}) {  // (the anchor: grid (32, 64))
+                    std::string thick;
+                    std::string fault = shapeFault(e.isomGrid(), high, size, qx0, qy0, qx0 + 31, qy0 + 63, thick);
+                    if (fault.empty() && k == 0) own = thick;
+                    if (fault.empty() && thick != own) fault = "edges " + thick + ", the shape's " + own;
+                    if (!fault.empty()) std::printf("      size %d, top row %d%s, quarter (%d,%d): %s\n", size, t, r == 4 ? " (odd width)" : "", qx0, qy0, fault.c_str());
+                    ok = ok && fault.empty();
+                    ++k;
+                }
+                // (a copy and the one across the anchor: each other's exact image, a half turn round grid (32, 64))
+                const IsomGrid& g = e.isomGrid();
+                for (const auto& [qx0, qy0] : {std::pair{0, 0}, {33, 0}}) {
+                    bool same = true;
+                    for (int y = qy0; y < qy0 + 64; ++y)
+                        for (int x = qx0; x < qx0 + 32; ++x)
+                            if (g.isCorner(x, y)) same = same && (g.terrainAt(x, y) == high) == (g.terrainAt(64 - x, 128 - y) == high);
+                    if (!same) std::printf("      size %d, top row %d%s, quarter (%d,%d): not the half turn of the one across\n", size, t, r == 4 ? " (odd width)" : "", qx0, qy0);
+                    ok = ok && same;
+                }
+            }
+        CHECK(ok, "Isometric hollow rectangle, Tile rotation, Stable: every copy straight, whole, as thick as the shape, the half turn of the one across");
+        bool precise = true;
+        for (const int size : {2, 3})
+            for (const int off : {0, 8, 16, 24, 40}) {  // (40: an odd number of steps wide)
+                Editor e(data);
+                if (!e.newMap(128, 128, 0, 1, err)) {
+                    precise = false;
+                    break;
+                }
+                uint16_t high = 0;
+                for (uint16_t i = 1; i < 64; ++i)
+                    if (e.terrainName(i) == "High Dirt") high = i;
+                e.setStableTurns(false);
+                const int l = 30 * 64 + 2 * off, t = 50 * 32 + off, w = off == 40 ? 19 : 18;
+                e.paintTerrainPath({{l, t}, {l + w * 64, t}, {l + w * 64, t + 24 * 32}, {l, t + 24 * 32}}, true, high, Brush{Brush::Diamond, float(size)});
+                std::string thick;
+                const std::string fault = shapeFault(e.isomGrid(), high, size, 0, 0, 64, 128, thick);
+                if (!fault.empty()) std::printf("      Precise, size %d, box moved (%d,%d) px: %s\n", size, 2 * off, off, fault.c_str());
+                precise = precise && fault.empty();
+            }
+        CHECK(precise, "Isometric hollow rectangle, Precise, off the brush's points: straight and whole");
+    }
+    // A paste of sprites and doodads with a mirror (left and right): each pasted one and its mirror image (they were
+    // pasted with no copies: feedback); with no symmetry, the items alone.
+    {
+        Editor p(data);
+        if (p.newMap(128, 128, 0, 1, err)) {
+            const int ax = 128 * 16;
+            std::vector<Editor::ItemAt> sprites{{214, 640, 800, 0}, {214, 704, 900, 0}};
+            CHECK(p.symmetricItems(sprites).size() == 2, "paste: with no symmetry, the items alone");
+            p.setMirrors(Mirror::LeftRight);
+            const auto all = p.symmetricItems(sprites);
+            bool mirrored = all.size() == 4 && all[0].x == 640 && all[1].x == 704;
+            for (size_t k = 2; k < all.size(); ++k) mirrored = mirrored && all[k].x == 2 * ax - all[k - 2].x && all[k].y == all[k - 2].y;
+            const int n = p.placeSprites(all);
+            CHECK(mirrored && n == 4 && p.sprites().size() == 4, "paste: 2 sprites with a left-right mirror: 4 sprites, the copies at the mirrored x");
+            uint16_t id = 0;
+            for (const DoodadType& t : p.doodadTypes().all())
+                if (t.width == 2 && t.height <= 2) {
+                    id = t.id;
+                    break;
+                }
+            const int placed = id ? p.placeDoodads(p.symmetricItems({{id, 640, 1600, 0}}), false) : 0;
+            CHECK(placed == 2 && p.doodads().size() == 2 && std::abs(int(p.doodads()[0].x) + int(p.doodads()[1].x) - 2 * ax) <= 32,
+                  "paste: a doodad with a left-right mirror: the doodad and its mirror image");
+        } else CHECK(false, "paste: a new 128 x 128 map");
+    }
+    // Stable, an Isometric brush that is not StarEdit's (a Square 3 wide, 1 high): the brush goes to the nearest corner or
+    // diamond middle, and each copy is the brush's shape, wherever the pointer is in its diamond (the brush painted at the
+    // pointer and its copies round the corner nearest it: feedback). Precise: the brush at the pointer itself.
+    {
+        Editor sq(data);
+        if (sq.newMap(128, 128, 0, 1, err)) {
+            const int ax = 128 * 16, ay = 128 * 16;
+            sq.setTurns(4), sq.setTurnScale(Editor::TurnIsometric), sq.setStableTurns(true);
+            Brush wide{Brush::Square, 3};
+            wide.sizeY = 1;
+            auto shape = [](std::vector<std::pair<int, int>> c) {
+                int x0 = INT_MAX, y0 = INT_MAX;
+                for (auto [x, y] : c) x0 = std::min(x0, x), y0 = std::min(y0, y);
+                for (auto& [x, y] : c) x -= x0, y -= y0;
+                std::sort(c.begin(), c.end());
+                return c;
+            };
+            bool same = true;
+            for (const auto& [ox, oy] : {std::pair{0, 0}, {20, 6}, {-25, -9}, {31, 14}, {5, -15}}) {
+                const auto sets = sq.symmetricBrushCornerSets(ax + ox, ay - 32 * 6 + oy, wide);
+                same = same && sets.size() == 4;
+                for (size_t k = 1; k < sets.size(); ++k) same = same && shape(sets[k]) == shape(sets[0]);
+            }
+            CHECK(same, "rotation: Stable, a Square Isometric brush: each copy is the brush's shape");
+            sq.setStableTurns(false);
+            const auto pts = sq.terrainSymmetricPoints(ax + 20, ay - 32 * 6 + 6, wide);
+            const bool atPointer = !pts.empty() && pts[0] == std::pair{ax + 20, ay - 32 * 6 + 6};
+            CHECK(atPointer, "rotation: Precise, a Square Isometric brush paints at the pointer itself");
+        } else CHECK(false, "rotation: a new 128 x 128 map");
+    }
     // Stable: two points in one tile (x 1312 to 1343, y 1024 to 1055) give the same copies; Precise: their copies differ.
     ed.setTurns(3);
     ed.setStableTurns(true);
@@ -1572,6 +2231,83 @@ static void symmetryCellsTest(const GameData& data) {
     const int m4 = holes(pairs, pq, 64, 32, 64, 128, 4);
     std::printf("      quarter turns of 6 x 12 pairs: %d holes, %zu pairs\n", m4, pq.size());
     CHECK(m4 == 0, "rotate brush: a quarter turn of pairs has no empty rows");
+    // 3 turns, a brush whose middle is on the y axis (even widths): the 120° and 240° copies are mirror images, each as
+    // many tiles as the brush, with Stable and with Precise (feedback: the left and right copies did not match).
+    ed.setTurns(3);
+    for (const bool stable : {true, false}) {
+        ed.setStableTurns(stable);
+        for (const auto& [w, h] : {std::pair{2, 1}, {4, 1}, {2, 2}, {4, 2}, {8, 2}})
+            for (int gap = 4; gap <= 10; gap += 3) {  // (nearer, a wide brush's copies reach into it: it wins)
+                std::vector<Editor::TileAt> brush;
+                for (int y = 0; y < h; ++y)
+                    for (int x = 0; x < w; ++x) brush.push_back({64 - w / 2 + x, 64 - gap - h + y, 1});
+                if (!stable) ed.setSymmetryPointer(64 * 32, (64 - gap - h) * 32 + h * 16 + 5);  // (Precise: the pointer on the axis)
+                const auto got = ed.symmetryCells(brush, 32, 32, 128, 128, true, Editor::SymmetryCell::Tile);
+                ed.clearSymmetryPointer();
+                std::set<std::pair<int, int>> right, left;
+                for (const auto& c : got) (c.x >= 64 ? right : left).insert({127 - c.x, c.y});
+                std::set<std::pair<int, int>> leftAsIs;
+                for (const auto& c : got)
+                    if (c.x < 64) leftAsIs.insert({c.x, c.y});
+                if (!(right == leftAsIs && right.size() == size_t(w * h)))
+                    std::printf("      %dx%d gap %d: right %zu tiles, left %zu tiles, %zu in all\n", w, h, gap, right.size(), leftAsIs.size(), got.size());
+                CHECK(right == leftAsIs && right.size() == size_t(w * h),
+                      (std::string("rotate brush: 3 turns of ") + std::to_string(w) + "x" + std::to_string(h) + (stable ? " (Stable)" : " (Precise)") +
+                       " on the axis: mirror images, as many tiles as the brush").c_str());
+            }
+    }
+    // Isometric rotation moves the copies 2:1 but keeps the brush's size: a 1x1 is 1 tile at each copy, a 2x1 turns to 1x2.
+    ed.setTurns(4), ed.setIsoTurns(true), ed.setStableTurns(true);
+    for (int x = 56; x < 62; ++x) {
+        const auto one = ed.symmetryCells({{x, 58, 1}}, 32, 32, 128, 128, true, Editor::SymmetryCell::Tile);
+        CHECK(one.size() == 3, "rotate brush: Isometric, a 1x1 brush has 1 tile at each of 3 copies");
+        const auto two = ed.symmetryCells({{x, 58, 1}, {x + 1, 58, 1}}, 32, 32, 128, 128, true, Editor::SymmetryCell::Tile);
+        int tall = 0;
+        std::map<int, std::set<int>> columns;
+        for (const auto& c : two) columns[c.x].insert(c.y);
+        for (const auto& [cx_, ys] : columns) tall += ys.size() == 2;
+        CHECK(two.size() == 6 && tall == 2, "rotate brush: Isometric, a 2x1 brush turns to 1x2 at 90° and 270°");
+    }
+    ed.setIsoTurns(false), ed.setStableTurns(false);
+    // Stable: the copies change only when the brush moves (the pointer's spot near its middle does not matter). Precise:
+    // the pointer turns as it is, then the copy snaps, so the spot can move a copy (3 turns; Isometric); at quarter turns
+    // with Tile rotation the grid turns onto itself: the same as Stable. Each copy keeps the brush's tile count.
+    {
+        std::vector<Editor::TileAt> brush;
+        for (int y = 40; y < 42; ++y)
+            for (int x = 50; x < 54; ++x) brush.push_back({x, y, 1});
+        auto key = [](std::vector<Editor::TileAt> v) {
+            std::vector<std::pair<int, int>> k;
+            for (const auto& c : v) k.push_back({c.x, c.y});
+            std::sort(k.begin(), k.end());
+            return k;
+        };
+        for (const int scale : {int(Editor::TurnTile), int(Editor::TurnIsometric)})
+            for (const int turns : {3, 4}) {
+                ed.setTurns(turns), ed.setTurnScale(scale);
+                ed.setStableTurns(true), ed.clearSymmetryPointer();
+                const auto stable = key(ed.symmetryCells(brush, 32, 32, 128, 128, true, Editor::SymmetryCell::Tile));
+                bool stableSame = true, preciseMoved = false, preciseCount = true;
+                for (double fy = -15; fy <= 15; fy += 3)  // (the pointer within half a tile of the brush's middle: it is centered on it)
+                    for (double fx = -15; fx <= 15; fx += 3) {
+                        ed.setSymmetryPointer(52 * 32 + fx, 41 * 32 + fy);
+                        ed.setStableTurns(true);
+                        stableSame = stableSame && key(ed.symmetryCells(brush, 32, 32, 128, 128, true, Editor::SymmetryCell::Tile)) == stable;
+                        ed.setStableTurns(false);
+                        const auto precise = key(ed.symmetryCells(brush, 32, 32, 128, 128, true, Editor::SymmetryCell::Tile));
+                        preciseMoved = preciseMoved || precise != stable;
+                        preciseCount = preciseCount && precise.size() == size_t(turns - 1) * brush.size();
+                    }
+                ed.clearSymmetryPointer();
+                const std::string name = std::string(scale == Editor::TurnTile ? "Tile, " : "Isometric, ") + std::to_string(turns) + " turns";
+                CHECK(stableSame, ("rotate brush: Stable, " + name + ": the pointer's spot does not move the copies").c_str());
+                CHECK(preciseCount, ("rotate brush: Precise, " + name + ": each copy has the brush's tile count").c_str());
+                if (scale == Editor::TurnTile && turns == 4) CHECK(!preciseMoved, ("rotate brush: Precise, " + name + ": the same as Stable").c_str());
+                else CHECK(preciseMoved, ("rotate brush: Precise, " + name + ": the pointer's spot can move a copy").c_str());
+            }
+        ed.setTurnScale(Editor::TurnMap);
+        ed.setStableTurns(false);
+    }
     ed.setTurns(1);
 }
 
@@ -1660,6 +2396,11 @@ int main(int argc, char** argv) {
         turnCountTest(data);
         symmetryRotationTest(data);
         symmetryCellsTest(data);
+        std::printf("\n%d failures\n", failures);
+        return failures ? 1 : 0;
+    }
+    if (argc > 4 && std::string(argv[4]) == "dynamic") {  // only the dynamic triggers' checks
+        dynamicTriggersTest(data, argv[2], argv[3]);
         std::printf("\n%d failures\n", failures);
         return failures ? 1 : 0;
     }
@@ -2922,7 +3663,6 @@ int main(int argc, char** argv) {
     rampsStay(data, argv[1]);
     classicSettings(data, argv[2], fs::path(argv[3]));
     campaignTest(data, argv[2], fs::path(argv[3]));
-    generatorRulesTest(data);
     mapRevealerTest(data);
     unitOrderTest(data);
     linkTest(data);
@@ -2934,6 +3674,7 @@ int main(int argc, char** argv) {
     fogMaskTest(data);
     startLocationTest(data);
     classicTriggersTest(data, argv[2], fs::path(argv[3]));
+    dynamicTriggersTest(data, argv[2], fs::path(argv[3]));
 
     std::printf("\n%d failures\n", failures);
     return failures ? 1 : 0;

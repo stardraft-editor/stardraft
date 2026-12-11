@@ -594,12 +594,12 @@ void newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terrain) {
     std::string err;
     loadingStart(tr(L"Creating the map\x2026"));
     shellWaitCursor();
-    if (!loadingTimed(tr(L"Creating MTXM and ISOM\x2026"), 0.8f, [&] { return ed->newMap(width, height, era, terrain, err); })) {
+    if (!loadingTimed(tr(L"Making the terrain\x2026"), 0.8f, [&] { return ed->newMap(width, height, era, terrain, err); })) {
         loadingEnd();
         shellErrorBox(widen(err), L"Could not create the map");
         return;
     }
-    loadingTimed(tr(L"Creating tab and minimap\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });
+    loadingTimed(tr(L"Showing the map\x2026"), 1.0f, [&] { return addDocument(std::move(ed), false), 0; });
     loadingEnd();
     const IsomTerrainTable* table = IsomTerrainTable::forEra(era);
     setMessage(L"Created a new " + std::wstring(kTilesetNames[era & 7]) + L" map (" + std::to_wstring(width) + L"x" + std::to_wstring(height) + L", " +
@@ -618,9 +618,16 @@ fs::path projectOutputFile(const std::wstring& location, const std::wstring& nam
     return out;
 }
 
+// The question before a map with its own unit values becomes a project (PRJ-85).
+std::wstring projectValuesQuestion() {
+    return shellTr(L"The map has its own unit, weapon, upgrade and technology values. A project uses the values of the "
+                   L"Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?");
+}
+
 // Makes the project folder and moves the map into it (the open map, or a new blank one); the tab
-// becomes the project's. `outputFile`: the map Build writes (empty: the project's default).
-bool createProject(const fs::path& parent, const std::string& name, bool fromOpenMap, std::string& err, const fs::path& outputFile) {
+// becomes the project's. `outputFile`: the map Build writes (empty: the project's default). `moveValues`: the answer
+// to projectValuesQuestion (-1: ask it).
+bool createProject(const fs::path& parent, const std::string& name, bool fromOpenMap, std::string& err, const fs::path& outputFile, int moveValues = -1) {
     AppState& app = shellState();
     if (fromOpenMap && (!app.ed || !app.ed->isOpen())) fromOpenMap = false;
     if (fromOpenMap && !app.ed->chk().find("UNIx")) {
@@ -628,6 +635,22 @@ bool createProject(const fs::path& parent, const std::string& name, bool fromOpe
         return false;
     }
     if (fromOpenMap && app.ed && app.ed->isProtectedMap()) return err = "The map is protected: StarDraft does not save it", false;
+    if (fromOpenMap && modTab()) return err = "The map is a Cosmonarchy BW map. A map of a mod cannot become a project", false;  // (MOD-15)
+    // The map's own unit, weapon, upgrade and technology values: a project uses the .dat values (the Data workspace),
+    // so these can move there (PRJ-85; the user chooses).
+    const SettingDefaults* defaults = fromOpenMap ? app.ed->settingDefaults() : nullptr;
+    bool move = false;
+    if (defaults) {
+        const UnitSettings u = app.ed->unitSettings();
+        const UpgradeSettings g = app.ed->upgradeSettings();
+        const TechSettings t = app.ed->techSettings();
+        const bool own = std::any_of(u.units.begin(), u.units.end(), [](const auto& x) { return !x.useDefault; }) ||
+                         std::any_of(g.upgrades.begin(), g.upgrades.end(), [](const auto& x) { return !x.useDefault; }) ||
+                         std::any_of(t.techs.begin(), t.techs.end(), [](const auto& x) { return !x.useDefault; });
+        move = own && (moveValues >= 0 ? moveValues == 1
+                                       : shellAskYesNo(projectValuesQuestion(), shellTr(L"Make this map a project"), shellTr(L"Move the values"),
+                                                       shellTr(L"Keep them in the map")));
+    }
     EudProject pr;
     std::error_code ec;
     fs::create_directories(parent, ec);
@@ -637,6 +660,19 @@ bool createProject(const fs::path& parent, const std::string& name, bool fromOpe
         if (!pr.save(err)) return false;
     }
     if (!fromOpenMap) newMap();
+    // The values move before the map is saved: the project's map gets the default values in their place. A problem
+    // does not stop the project (the map keeps its values; the message says so).
+    int moved = 0;
+    std::string moveError;
+    if (move) {
+        UnitSettings u = app.ed->unitSettings();
+        UpgradeSettings g = app.ed->upgradeSettings();
+        TechSettings t = app.ed->techSettings();
+        if (classicSettingsToDat(u, g, t, *defaults, app.data, [&pr](const std::string& dat) { return pr.datFile(dat); }, moved, moveError))
+            app.ed->setUnitSettings(u), app.ed->setUpgradeSettings(g), app.ed->setTechSettings(t);
+        else
+            moved = 0;
+    }
     if (!app.ed->save(pr.inputMap(), err)) return false;
     gDocs[size_t(gActive)].project = std::make_shared<EudProject>(pr);
     updateTitle();
@@ -645,7 +681,11 @@ bool createProject(const fs::path& parent, const std::string& name, bool fromOpe
     // L.4: the map's classic triggers, settings and briefings stay in the project's map (the built map keeps them).
     const bool classic = fromOpenMap && (!app.ed->classicTriggers().triggers.empty() || !app.ed->chk().effective("MBRF").empty());
     setMessage(L"Created the project " + widen(name) + L" in " + pr.folder().wstring() + L" (Build: Ctrl+B)" +
-               (classic ? L". The project's map keeps its classic triggers, unit, upgrade and technology settings, and briefings. The side bar's Classic shows the triggers." : L""));
+               (moved ? L". The Data workspace has the map's values of " + std::to_wstring(moved) + (moved == 1 ? L" unit, weapon, upgrade or technology" : L" units, weapons, upgrades and technologies") : L"") +
+               (moveError.empty() ? L"" : L". Could not move the map's unit values: " + widen(moveError) + L". The map keeps them") +
+               (classic ? (moved ? L". The project's map keeps its classic triggers and briefings. The side bar's Classic shows the triggers."
+                                 : L". The project's map keeps its classic triggers, unit, upgrade and technology settings, and briefings. The side bar's Classic shows the triggers.")
+                        : L""));
     return true;
 }
 

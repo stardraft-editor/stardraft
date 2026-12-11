@@ -1,0 +1,299 @@
+# Map view
+
+The Map workspace's frame: the camera, the mouse and the keys, the modes and tools, the minimap, undo and redo, and the
+pages that change the map as a whole (map properties, players and forces, map strings, resize). The things that the
+tools edit are in [map-objects.md](map-objects.md) and [terrain.md](terrain.md).
+
+## Purpose and users
+
+The map view is where every mapper spends most of the time. Classic mappers need the camera and the modes to feel like
+the editors they know (SCMDraft, StarEdit keys where they fit). EUD mappers need a fast, exact view and undo they can
+trust for large edits. Modders need the pages to follow the map's own data (a mod's colors and races).
+
+The view is portable: the core (`apps/editor/core`) holds the rules and the SDL program (`apps/editor/sdl_*.inc`) only
+translates events and shows windows.
+
+## Behavior
+
+### Modes and tools
+
+- VIEW-1: There are six modes, in this order in the mode bar: Terrain, Units, Doodads, Locations, Sprites, Map layers.
+  A click picks the mode on the release, while the mouse is still on the segment. The segment shows an icon and a
+  name, or the icon alone when the names do not fit.
+- VIEW-2: Ctrl+T, Ctrl+U, Ctrl+G, Ctrl+R and Ctrl+L pick Terrain, Units, Doodads, Sprites and Locations mode. They work in
+  the Map workspace only.
+- VIEW-3: Each mode has its own tools. Terrain: Brush, Spray, Fill (Replace is a tool in the code with no strip button;
+  Fill with Shift does the same), Select, Line, Contour, Polygon, Jumble, Erase,
+  Rectangle, Filled rectangle, Ellipse, Filled ellipse, Diamond, Filled diamond, Bridge, Ramp, Magic wand, Move, Lasso,
+  Paint fog, Erase fog. Units: Place or select, Spray, Replace, Fill, Erase. Doodads: Place, Spray, Fill, Erase.
+  Sprites: Place, Spray, Erase. Locations: Select, Erase. Map layers: Move layer.
+- VIEW-4: V, B, A and F pick the tools Select, Brush (place), Spray and Fill. E picks Erase in every mode.
+- VIEW-5: Terrain mode has four kinds, in this order: Isometric, Rectangle, Tile, Custom. Ctrl+Alt+T goes to the next one.
+- VIEW-6: View > Modes shows or hides a kind of object (terrain, doodads, sprites, units, map revealers, creep, protected
+  terrain); locations have View > Show locations (off by default). A click in a mode whose kind is hidden edits
+  nothing and the status bar says so.
+- VIEW-7: A press that is an undo step (a stroke) ends where it is when the mode or the tab changes. The step is kept.
+- VIEW-8: Terrain is edited on the map only. A tool that paints where it is pressed does nothing outside the map and the
+  status bar says so. The selection tools and the shapes may start outside it. To have terrain outside the map, paint
+  on a layer and move the layer.
+- VIEW-9: Each mode's palette is in the side bar or in a floating window (View > Floating palettes). Its search box has the
+  cue "Search <things>" (terrains, units, doodads, locations, sprites, layers). Q opens the quick picker of the mode's
+  items.
+- VIEW-10: Holding Space on the map opens the pie palette (the mouse only) in Units, Doodads and Sprites mode, and in
+  Terrain mode while Custom is on. Letting go over an item picks it;
+  letting go in the middle changes nothing. In modes where Space is not a palette, Ctrl+Space is the overview.
+
+### Mouse
+
+- VIEW-11: The left button uses the tool. The left and the right button never move the map.
+- VIEW-12: While you place, paste or paint, a right click stops it and goes back to Select. In Select, a right click opens
+  the map's menu; the thing under the mouse is selected first when it is not selected.
+- VIEW-13: The middle button held moves the map. With Options > Middle mouse click and hold > Pan map, the camera moves
+  toward the mouse, faster the farther the mouse is from where the button went down, with no move inside 8 pixels
+  (speed is 6 times the distance beyond that, in screen pixels a second). With Drag map (the default value), the map follows the mouse.
+- VIEW-14: Alt+click is the pipette: the item under the mouse becomes the pick (terrain, tile, unit kind and player,
+  doodad; in Locations mode a copy to paste). On two or more units it opens the stack list.
+- VIEW-15: Esc works in steps. First it stops a trigger value's selection on the map (TRG-135), then a stroke or a
+  shape, then it goes back to Select with nothing picked, and in Select it clears the selection. A stroke ended by Esc
+  is one undo step.
+- VIEW-16: A held Spray tool sprays once on the click, then 4 times a second, then faster, up to 20 times a second after 1.5
+  seconds. The press and hold is one undo step.
+- VIEW-17: The cursor shows resize arrows on the edges and corners of the selected location, the move cursor over a
+  selected object that a press would move, and the paint bucket while a click would fill.
+- VIEW-18: The number row picks the player (1 to 0 are Players 1 to 10, - and = are 11 and 12) by the key's place on the
+  keyboard, for any layout. In Terrain mode these keys pick the palette's terrain. A key does nothing while a text
+  field has the keyboard.
+- VIEW-19: Alt+wheel changes the active brush by one size (the sizes of the size list). With a doodad picked and no spray,
+  it picks the next or previous doodad. In Terrain mode with no brush, it gives the tile under the mouse its next or
+  previous variation. Otherwise it does nothing; Alt+wheel never zooms.
+- VIEW-77: While a trigger's value is selected on the map (TRG-135), a card at the top of the map names the value and
+  its block, with Cancel. Only the camera works: the wheel, the middle button, the minimap, the arrows (they move the
+  view) and the zoom keys. The tools, the edit keys and the mode, player and tool keys do nothing; the map's edit, mode
+  and player commands are gray. The cursor is the hand over what a click selects, else No. A right click stops the
+  pick, as Esc.
+- VIEW-78: The map's menu has Copy position in every mode (not Map layers): the menu's map point in pixels as "x, y"
+  (on a unit: the unit's place). The status bar says what was copied.
+
+### Camera and zoom
+
+- VIEW-20: The camera stays near the map: at most half a view past each edge. A map smaller than the view keeps its
+  middle in the view. Terrain of layers outside the map and the new rectangle of Resize map widen this box.
+- VIEW-21: The wheel zooms at the mouse, 1.2 times for each notch. Ctrl+wheel zooms too. The map point under the mouse
+  stays under it. Zoom is from 1/16 to 16 times.
+- VIEW-22: Ctrl++ and Ctrl+- (and + and - on the number pad) zoom 1.25 times in and 0.8 times out around the middle of the
+  view.
+- VIEW-23: A trackpad's two-finger scroll moves the map and a pinch zooms. Alt+pinch changes the brush. A macOS smart zoom
+  goes in two times, and again goes back.
+- VIEW-24: With Smooth zoom on (the default value) the zoom glides to its goal (about a tenth of a second); more notches
+  move the goal on. Off, and in snapshots and tests, the zoom is at its goal at once.
+- VIEW-25: Fit map (Ctrl+H) shows the whole map with its middle in the view's middle, at most 4 times. Opening a map fits it
+  at once; if the view has no size yet, the fit waits for it.
+- VIEW-26: Actual size (Ctrl+0) is zoom 1, around the middle of the view.
+- VIEW-27: A jump to a place (a unit in the list, a location, a click on the minimap, Fit map, Actual size, the overview)
+  glides there in about a fifth of a second. With Smooth pan off, and in tests, the view is there at once. A pan or
+  a wheel zoom stops a glide.
+- VIEW-28: Arrow keys with nothing selected to move scroll the map by 64 screen pixels for each press.
+- VIEW-29: Ctrl+Space (or Space where it is no palette) held shows the whole map with an outline at the mouse. Letting go puts
+  that place in the middle of the view at the old zoom. With a mouse that did not move, the old view comes back.
+- VIEW-30: In-game view (Ctrl+Shift+G, experimental) zooms to the part of the map that the game shows: 640 by 480 pixels
+  with SD graphics, 853 by 480 with HD. Any other zoom ends it.
+- VIEW-31: The grid is off by default. Its cell is 32 by 32 pixels at first. View > Grid offers fixed sizes (Ctrl+K and a
+  digit) and Custom: width and height 1 to 8192, offsets 0 to 8191. G shows or hides it.
+- VIEW-32: View > Map only (F11) shows the map in the whole window with every other pane and the menus hidden. Floating
+  cards stay. Esc also ends it, but only when Esc has nothing else to do on the map (VIEW-15). It ends when the workspace or
+  the tab changes. The map's middle stays where it was in the view.
+
+### Minimap
+
+- VIEW-33: The minimap shows the map fitted and centered, one pixel for each tile, with units as dots in the players'
+  colors and the view as a tinted box.
+- VIEW-34: A click on the minimap glides the view there. A drag moves the view at once. A right click opens the dock's
+  menu. Alt+click makes a ping for the others in a shared session.
+- VIEW-35: The arrow keys on the focused minimap move the view by a quarter of its size. The minimap is one Tab stop.
+- VIEW-36: View > Show minimap shows or hides it. It is shown by default.
+
+### Undo and redo
+
+- VIEW-37: Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes in the workspace that shows: Data, Triggers, AI scripts, the
+  Assets media lists, else the map. Each has its own steps.
+- VIEW-38: The map keeps up to 100000 steps or 2 GB of section data. A step shares every section that did not change from
+  the step before, so a step costs only what it changed. The oldest steps go first; the newest one always stays.
+- VIEW-39: A stroke (a paint, spray, place or paste that the mouse button holds) is one undo step. A stroke that changed
+  nothing leaves no step.
+- VIEW-40: Undo and redo do nothing during a stroke; the status bar asks to release the mouse button.
+- VIEW-41: A new edit clears the redo steps.
+- VIEW-42: Text typed on a map page is a step of its own, closed when Undo runs; Undo takes it back.
+- VIEW-43: After an undo or redo, the map is modified unless it is the state of its last save or open. The status bar names
+  the step ("Undo: Add 3 units"), or says how many steps.
+- VIEW-44: Edit > Undo history (Ctrl+Shift+H) lists the steps under the Undo icon, newest first, with the current place
+  checked. A pick undoes or redoes every step to it at once, with one reload. It shows at most 300 steps on each side.
+- VIEW-45: A step's name comes from the sections that changed: "Move a string", "Change the map size", "Change the
+  tileset", "Change the terrain (%d tiles)", "Add 3 units", "Delete 1 doodad", "Move 2 sprites", "Change 1 location",
+  "Change the players and forces", "Change the triggers", "Change the fog of war", "Protect the terrain (%d tiles)", and
+  "Change the map" when none fits. Edits have no name text at their call site.
+- VIEW-46: In a shared session, an undo keeps the terrain cells that the others changed.
+- VIEW-47: A step that changes archive files (layers, sound files, notes) holds those files too, so undo restores them.
+
+### Map properties, players and forces
+
+- VIEW-48: The Map properties page edits the scenario's title and description, the tileset, the size and where the content
+  goes. A title or description is an edit of SPRP. A pick in the tileset list goes into the map at once (the size
+  stays, one undo step). The size changes through Resize map or Crop or extend.
+- VIEW-49: The sizes that the page offers are 64, 96, 128, 192 and 256. A typed size is 16 to 256. The size and tileset
+  change is one undo step (`Editor::resizeMap`).
+- VIEW-50: `resizeMap` accepts 16 to 1024 tiles, and needs the map's ISOM data. The shift is made even in x, and x/2 plus y
+  even, so that terrain corners stay corners. What is outside the new map goes: units, doodads, sprites. Locations
+  and the protected tiles move with the map.
+- VIEW-51: A new tileset gives each terrain the one with the same name, else the one with the same role, else the fill
+  terrain. Doodads that the new tileset does not have go. New ground gets the fill terrain.
+- VIEW-52: Resize map (Edit > Resize map, Ctrl+Shift+R) shows a rectangle over the map with 8 handles. A drag in it moves
+  the content. Enter makes the change as one undo step. Esc leaves. What is outside the rectangle is dim.
+- VIEW-53: In Crop or extend, the rectangle keeps at least 2 tiles of the map in each direction, and the arrow keys move
+  it 2 tiles. In the on-map Resize mode, each side is 16 to 256 tiles, and Enter and Esc are its only keys.
+- VIEW-54: Resize mode ends when the map changes in another way (undo, another tab) or the workspace is not the map's.
+  It does not start in a shared map: the status bar says the size cannot change while the session is open.
+- VIEW-55: Crop or extend (Map properties) is the same change on a picture of the map. The picture shows the map after the
+  change, made by `resizeMap` on a copy at most every 120 ms. The change takes that copy's map, so what OK makes is
+  what the preview showed. The facts under the fields name what is deleted.
+- VIEW-56: The Players page has twelve players. Players 1 to 8 have type, race, force and color; Players 9 to 12 have type
+  and race only. There are four forces, each with a name (a map string) and four flags: Random start, Allies,
+  Allied victory, Shared vision.
+- VIEW-57: A player's type and race show a number that has no name as Unknown with its number, and keep it. The game sets
+  the values "(game)" while it runs.
+- VIEW-58: A player's color is a number of COLR (or CRGB when the map has it), Random, Player's choice or a custom RGB
+  (the game uses it only in multiplayer games). A Cosmonarchy map offers the mod's colors and races.
+- VIEW-59: A save writes the game's slots (OWNR) as the page shows them, except that a Computer player with no units and no
+  start location is Inactive (its type stays in IOWN).
+- VIEW-60: The page lists what StarCraft needs to start: at least two players, at least one human, a start location for
+  each player that owns units, and at least two start locations.
+- VIEW-61: Before a save, a map that StarCraft would refuse for start locations asks: Place them, Save anyway or Cancel
+  (with "do not ask again"). Place them is one undo step: for each player with units and no start location, one near
+  the middle of the units, then more until the map has two.
+- VIEW-62: A change to players or forces is one undo step.
+
+### Map strings and pages
+
+- VIEW-63: Data > Strings of a classic map lists the string table with each string's id, text and use count. Search and
+  filters (all, used, unused, same text) narrow it.
+- VIEW-64: Moving a string (drag, Alt+Up, Alt+Down) gives it a new id and every use in the map follows it. It is one
+  undo step.
+- VIEW-65: Delete works only on a string that nothing uses. Add puts a new string in the first empty id that nothing uses,
+  else after the last. Each is one undo step.
+- VIEW-66: The uses of the selected string show in the References sidebar; a click opens the use's page.
+- VIEW-67: A map page that has Apply and Revert shows a dot while it has changes that are not applied. Apply puts them in as
+  one undo step. Pages with no bar put each change in at once.
+
+### Recolor, Immersive mode
+
+- VIEW-68: Tools > Cosmonarchy > Recolor preview is a tool window. The map shows the recolor while the window is open or
+  Keep recolor preview is on. Export map image pauses it, so the picture has the map's own colors.
+- VIEW-69: Immersive mode (also called Fun mode in code) is off by default. Its option in Program options is locked until
+  a hidden extra unlocks it. A build with `STARDRAFT_IMMERSIVE=OFF` has no option.
+- VIEW-70: With Immersive mode on, edits give feedback: painted terrain plays a sound by its terrain kind and throws tile
+  shards, a placed unit thuds and says its ready sound, a placed doodad shakes the view, a delete puffs.
+- VIEW-71: Immersive mode finds edits by comparing the map with the copy of the last frame. A map that is read anew (open,
+  undo, redo) or another tab only takes a new copy and makes no feedback. Tests play no sound.
+
+### Edited graphics (an EUD project's .dat edits)
+
+- VIEW-72: In an EUD project, View > Edited graphics shows the units with the project's units.dat, flingy.dat,
+  sprites.dat and images.dat edits: image, subunit, facing (Unit Direction), draw function, remapping, iscript (first
+  frame, overlays, idle) and selection circle. The item shows only in a project. The default value is on when the edits
+  change one of these values, else off. The user's choice is kept for each project in the user's settings, not in the
+  project file. It is separate from the Build option New graphics for preplaced units.
+- VIEW-73: A unit that the game makes before the edits run, and that the remake code does not make (the Build option is
+  off, or a case of PRJ-51), keeps the game's graphics on the map while Edited graphics is on: image, draw function,
+  script, facing and selection circle. When the edits change the look of its type, it has an "old graphics" marker at
+  the top right of its box, at a zoom of 50% or more. The status bar says why while the mouse is on the marker.
+- VIEW-74: Map sprites (THG2) and the doodads' sprites always show the game's graphics.
+- VIEW-75: Edited graphics changes no placement rule, size check or snap. Placement uses the game's units.dat.
+- VIEW-76: An edit of a value that does not change graphics (hit points) does not reload images or restart
+  animations. The key is the values of the VIEW-72 fields only.
+
+## Invariants
+
+- Every edit of the map is one undo step, or part of one stroke. Undo and redo never run in a stroke.
+- The camera never goes more than half a view past the map (or the extended box of VIEW-20).
+- A zoom or a jump never changes the map.
+- The map view only changes the map through the Editor; the mouse code holds no map data of its own.
+- A mode or tab change cannot leave a stroke open.
+- The tests and snapshots have no glide, no sound and no mouse of the user: they never drive the user's desktop.
+
+## Deliberate tradeoffs
+
+- The right button is for clicks (stop, menu); only the middle button moves the map. This avoids moving the map by mistake
+  when a menu is meant (2026-10-15).
+- Alt+wheel never zooms. It is the brush's key, so a wheel with Alt held must not change the zoom in the middle of a stroke.
+- Undo waits for the end of a stroke in place of cutting it, so a step is never half of an edit.
+- Undo names come from the map before and after, not from each call site, so a new edit has a name without extra text.
+- The undo history is limited to 300 steps on each side in the list, because a name compares two map versions.
+- Resize keeps the preview map for OK because the terrain core picks some tiles at random; a second run could differ.
+- Immersive mode is hidden and off by default: it is for fun, not for work.
+- Edited graphics shows the edits, not the first frame of the game: the "old graphics" marker is the cost (TRD-47).
+
+## Non-goals
+
+- No changes to the map keys (the number row, the mode and tool letters, R, M, the arrows): they are fixed keys
+  (`core/keymap.inc`, SHL-129). The menu commands' keys change in Program options > Keyboard shortcuts.
+- No undo across workspaces: each workspace has its own history.
+- No 3D or tilted view.
+
+## Code map
+
+- Input and camera: `apps/editor/core/map_input.inc`, `map_commands.inc`, `map_edit_commands.inc`, `map_scene.inc`,
+  `map_image.inc`, `apps/editor/sdl_main_view.inc`, `core/map_mod_mark.inc`.
+- Select on the map (VIEW-77): `apps/editor/core/map_pick.inc`, `apps/editor/sdl_map_pick.inc` (the card),
+  `sdl_main_view.inc` (its keys), `sdl_menus.inc` (`mapPickBlocks`: the gray commands).
+- Modes and tools: `core/modes.inc`, `views_modebar.inc`, `views_toolstrip.inc`, `views_palette.inc`, `palette_view.inc`,
+  `palette_tools.inc`, `views_pick_pie.inc`, `views_quick_pick.inc`, `views_search.inc`.
+- Minimap: `core/views_minimap.inc`.
+- Undo: `src/editor.cpp` (pushUndo, undo, redo), `src/editor_history.cpp` (names), `core/undo_history.inc`,
+  `apps/editor/sdl_history.inc`.
+- Pages: `core/views_map_props.inc`, `views_players.inc`, `views_map_strings.inc`, `views_resize.inc`,
+  `map_resize_mode.inc`, `views_map_pages.inc`, `src/strings.cpp`.
+- Recolor and Immersive mode: `core/views_recolor.inc`, `core/fun_mode.inc`.
+- Edited graphics: `core/map_scene.inc` (syncMapUnitGraphics, spritesFor, the marker), `include/stardraft/dat_preview.h`,
+  `src/dat_preview.cpp` (the fields and the graphics key), `src/sprites.cpp` (applyEdits, applyUnitEdits).
+
+Other files of this area:
+
+- `apps/editor/core/modes.inc`: the drags on the map, the tools of each mode and the layers.
+- `apps/editor/core/palette_items.inc`: the palette's items (units, terrains, doodads, sprites) and the recent picks.
+- `apps/editor/core/panel_state.inc`: each palette panel's own state.
+- `apps/editor/core/names.inc`: the entries' names in the palette and the map.
+- `apps/editor/core/app_state.inc`: the map tab's state (the palettes' values, the mode, the tool).
+- `apps/editor/core/tool_hints.inc`: the key hints in the status bar.
+- `apps/editor/core/undo_history.inc`: Edit > Undo history.
+- `apps/editor/core/views_minimap.inc`: the minimap.
+- `apps/editor/core/views_map_props.inc`: the Map properties page.
+- `apps/editor/core/views_variations.inc`: the Variations strip in Terrain mode.
+- `apps/editor/core/views_palette_float.inc`: the floating palettes' views.
+- `apps/editor/core/views_panel_tabs.inc`: the panel tabs on each side of the window.
+- `apps/editor/core/views_loading.inc`: the loading view while a map opens.
+- `apps/editor/sdl_map_pages.inc`: the map pages on this system (Map properties, Players and forces).
+- `apps/editor/sdl_palette_float.inc`: the floating palettes on this system.
+- `apps/editor/sdl_palette_panels.inc`: the palette panels on this system.
+- `apps/editor/sdl_panels.inc`: the Map workspace's side panels on this system.
+- `apps/editor/sdl_pictures.inc`: the palette's pictures on this system.
+- `apps/editor/sdl_symmetry_options.inc`: the symmetry options window.
+- `src/previews.cpp`: the palette pictures of terrains and doodads, drawn on the CPU (SD or HD2 art).
+
+## Tests
+
+- `tools/tests/editor_test.cpp` (undo, resize, start locations, strings), `strings_test.cpp`, `new_map_test.cpp`.
+- `tools/tests/dat_preview_test.cpp` (VIEW-72, VIEW-76: the fields and the graphics key), `dat_test.cpp` (the selection
+  circle and Unit Direction from the edits). Snapshot cases `map-edited-graphics-on`, `map-edited-graphics-off`,
+  `map-edited-graphics-remake` (`--check editedgraphics`: the marker, the kept unit's graphics, no reload after a hit
+  point edit).
+- Snapshot cases (`tools/sdl_snapshots.py`): `map-wheel-zoom`, `map-wheel-smooth`, `map-trackpad-pan`,
+  `map-trackpad-ctrl-zoom`, `map-pinch`, `map-brush-pinch`, `map-smartzoom`, `map-midpan`, `map-key-esc`,
+  `map-key-arrows`, `map-key-undo`, `map-undo-midstroke`, `map-undo-saved`, `map-undo-selection`, `map-undo-history`,
+  `map-props-typing-undo`, `map-player-keys`, `map-rclick-map`, `map-rclick-minimap`, `map-minimap-taller`,
+  `map-dialog-resize`, `map-dialog-resize-drag`, `map-dialog-resize-keys`, `map-resize-apply`, `map-resize-undo`,
+  `map-props-players`, `map-players-races`, `map-data-strings`, `map-save-start-dialog`, `map-save-start-place`,
+  `map-save-start-anyway`, `map-save-start-cancel`, `map-mode-unselect`, `map-terrain-off-map`, `map-menu-copypos`
+  (VIEW-78), `data-trig-pickunit-hidden` and `map-classictrig-pickloc-esc` (VIEW-15, VIEW-77).
+
+## Open questions
+
+- The page limit of 256 in the size field is lower than the 1024 that `resizeMap` accepts. The code does not say why.

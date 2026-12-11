@@ -5,9 +5,9 @@ The *Tag:* of each item names its area: EUD, Terrain, UMS (triggers without EUD)
 interface and experience), Capability (a new thing StarDraft 2 can do), Mods or Platform.
 
 Each item has a title that names the feature, then one or two short sentences that tell what the feature is. The
-website (https://stardraft-editor.github.io, made by build.py in stardraft-editor/stardraft-editor.github.io) shows
+website (https://stardraft.app, made by website/build.py, which has their Korean in KO_ROADMAP) shows
 only these, and the sentence under each section heading. The next paragraph tells the problem that the feature solves,
-and other notes. A push of this file updates the website (the Roadmap workflow).
+and other notes. A push of this file updates the website (the Website workflow).
 
 Until the 1.0 release, the work is stabilization (fixes), so the roadmap has no Now section.
 
@@ -278,6 +278,32 @@ Exploring how to enable the next evolution of StarCraft creations.
   Find a map on [scmscx.com](https://scmscx.com), and open it in StarDraft 2.
 
   To edit a map from scmscx.com, mappers must download it and then open the file.
+- [ ] **R65 Map history and versions.** *Tag:* Capability.
+  Map properties has a Backup option that keeps each change of the map in the map file. Go back to any time, as in a
+  time machine, and keep named versions that you can export one at a time or all together.
+
+  To go back to an earlier map, mappers must keep copies of the file by hand, and the undo history is gone when the
+  map closes. The history is in the map file (CHK), compressed so that the file stays small, and each map edit is
+  deterministic, so that the same changes always make the same map.
+
+  Requirement: no edit can have random or non-deterministic results. A tool that uses random values (Spray, Fill's
+  Mix, Jumble, the isometric brush's tile variants, the map generator) must keep its seed in the history, or the map
+  cannot be made again from the history. An edit whose result depends on something outside the map (the program's
+  version, the settings, the time) must keep its result instead.
+
+  From the feedback (2026-10-17, the "undo-redo" post: ayylmao, TheNitesWhoSay, In Fact Did): keep every edit in one log,
+  show the versions as a tree, and when the mapper edits after going back, start a branch instead of deleting the
+  later edits; a list of the recent changes to select from. From "Holding onto Bad Map State" (2026-11-16): mappers
+  also edit their maps in other editors (SCMDraft 2), so when the map file was changed outside StarDraft 2, the history
+  must see it and start again from the map as it is, instead of going back to an old state.
+  Immersive mode (placing terrain and units with animations and sounds) can play the history back as a time-lapse of
+  how the map was made.
+
+  From #feedback-and-bugs (2026-12-09), two threads that Milestone keeps apart for now but that use the same history:
+  "Backup system for Map version management" (김택천): a local backup of the map's earlier versions, as a folder or
+  repository, as in git, with no branches necessary; finding an old version of a map is the problem today. "Step by step
+  playback" (Btyb88): record each terrain edit and play it back as a replay of how the map was made (Milestone: rewind
+  and play, export as a video, together with Immersive mode).
 - [ ] **R63 More EUD blocks.** *Tag:* EUD.
   Blocks for drawing, queues and deques (with their methods and loops), and byte readers and writers.
 

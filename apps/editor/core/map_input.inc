@@ -9,7 +9,12 @@ void snapUnitPoint(float& x, float& y);
 int applyUnitLimit(Editor& ed);
 bool atUnitLimit(const Editor& ed);
 std::wstring unitLimitText(const Editor& ed);
-bool trigUnitPickClick(float wx, float wy);
+// Select on the map (core/map_pick.inc, after this file): a trigger value's pick takes the click and the cursor first.
+bool mapPickClick(float wx, float wy, unsigned mods);
+bool mapPickActive();
+void mapPickHover(float wx, float wy, unsigned mods);
+bool mapPickCursor(const AppState& app, float wx, float wy, stardraft::draw::Cursor& out);
+void mapPickCancel(bool back);
 int sprayAt(float wx, float wy);
 void tilesMouseMove(float wx, float wy);
 bool mapLayersEraseOn(AppState& app);  // (core/map_layers.inc)
@@ -183,8 +188,7 @@ uint16_t gPaintTerrain = 0;                      // and the terrain it painted t
 // The ISOM corners that the brush covers at the map point (wx, wy), at each symmetric position: the brush's place.
 std::vector<std::pair<int, int>> brushPlace(const Editor& ed, float wx, float wy, const Brush& brush) {
     std::vector<std::pair<int, int>> corners;
-    for (auto [x, y] : ed.terrainSymmetricPoints(int(wx), int(wy), brush))
-        for (auto c : ed.brushCorners(x, y, brush)) corners.push_back(c);
+    for (auto c : ed.symmetricBrushCorners(int(wx), int(wy), brush)) corners.push_back(c);
     return corners;
 }
 // Jumble at the map point (wx, wy): the terrains under the brush mixed at random (Editor::jumbleTerrain).
@@ -321,6 +325,9 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
     mapLayersSync();  // (the last edit is in its layer before the next one)
     float wx, wy;
     toWorld(app, sx, sy, wx, wy);
+    // A trigger value's pick takes the click before everything else: the stack list, the pipette, a hidden layer
+    // (TRG-135).
+    if (mapPickClick(wx, wy, mods)) return;
     if (areaMeasureDown(wx, wy)) return;
     gStackNext = -1;
     // Alt+click (macOS: Option+click) on two or more units: the list of the units there (on one unit, or while a unit
@@ -338,7 +345,6 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
     }
     if (modeLayerHidden()) return modeLayerHiddenClick();  // (core/map_edit.inc)
     if (terrainEditBlockedAt(app, wx, wy)) return terrainEditBlockedMessage();  // (Terrain: on the map only)
-    if (trigUnitPickClick(wx, wy)) return;
     if (mapLayersEraseOn(app) && !(mods & draw::kCtrl)) return mapLayersEraseDown(app, wx, wy);  // (Ctrl+click: picks the terrain, below)
     if (app.mode == Mode::Layers) return mapLayersMoveDown(app, wx, wy);
     if (app.pasting) {
@@ -451,6 +457,10 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             fogMouseDown(wx, wy, mods);
             break;
         }
+        if (isRemixTool(currentTool(app))) {  // the Remix brush and fill (core/remix_tool.inc)
+            remixMouseDown(wx, wy, mods);
+            break;
+        }
         if (currentTool(app) == TMoveSel) {  // Move: the selection follows the drag; it moves at the release
             if (!app.hasTerrainSel) {
                 setMessage(app, L"Select terrain first, with Select, the Lasso or the Magic wand");
@@ -461,7 +471,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             app.drag = Drag::TerrainMove;
             break;
         }
-        if (currentTool(app) == TErase && !(ctrl && !gTiles->stamps)) {  // Erase: Dirt with the isometric brush (in Rectangle, Tile and Custom too; Ctrl+click picks the terrain or tile, below: not in Custom)
+        if (currentTool(app) == TErase && !app.terrainRect && !(ctrl && !gTiles->stamps)) {  // Erase: Dirt with the isometric brush (Rectangle, Tile and Custom: their own brush, tilesMouseDown; Ctrl+click picks the terrain, below)
             if (!ed.canPaintTerrain()) {
                 setMessage(app, L"Could not erase: the map has no isometric terrain data");
                 break;
@@ -644,7 +654,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         } else if (app.pastingItems) {
             std::vector<Editor::ItemAt> items = app.spriteClip;
             for (auto& it : items) it.x += spriteSnapX(wx), it.y += spriteSnapY(wy);
-            const int n = ed.placeSprites(items);
+            const int n = ed.placeSprites(ed.symmetricItems(items));  // (and the symmetry's copies)
             setMessage(app, L"Pasted " + std::to_wstring(n) + L" sprites");
             // (the copy stays on the mouse: click again to paste again; right-click or Esc stops; GitHub feedback #123)
         } else {
@@ -689,8 +699,9 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                 it.x += int(wx), it.y += int(wy);
                 items.push_back(it);
             }
+            items = ed.symmetricItems(items);  // (and the symmetry's copies)
             const int n = items.empty() ? 0 : ed.placeDoodads(items, app.doodadCheck, app.doodadNearest);
-            setMessage(app, L"Pasted " + std::to_wstring(n) + L" of " + std::to_wstring(app.doodadClip.size()) + L" doodads (the others do not fit there)");
+            setMessage(app, L"Pasted " + std::to_wstring(n) + L" of " + std::to_wstring(items.size()) + L" doodads (the others do not fit there)");
             // (the copy stays on the mouse: click again to paste again; right-click or Esc stops; GitHub feedback #123)
         } else {
             // Nothing picked: select (Ctrl or Shift adds), drag to move, a drag on empty ground selects with a box.
@@ -741,6 +752,11 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
         shellTrackMouseLeave();
     }
     if (mapResizeMouse(app, 1, sx, sy)) return;
+    if (mapPickActive()) {  // (what a click would select gets its outline)
+        float hx, hy;
+        toWorld(app, sx, sy, hx, hy);
+        mapPickHover(hx, hy, mods);
+    }
     if (std::abs(sx - app.dragSX) + std::abs(sy - app.dragSY) > 4) {
         // (Options > Drag objects to move them off: a press on an object selects it and a drag does not move it)
         const bool objectMove = app.drag == Drag::MoveUnits || app.drag == Drag::MoveDoodad || app.drag == Drag::MoveSprite || app.drag == Drag::LocMove;
@@ -805,6 +821,7 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
         gPaintX = wx, gPaintY = wy;
     }
     if (app.drag == Drag::Fog && app.ed) fogMouseMove(wx, wy, mods);
+    if (app.drag == Drag::Remix && app.ed) remixMouseMove(wx, wy);
     if (app.drag == Drag::Jumble && app.ed &&
         std::hypot(wx - gPaintX, wy - gPaintY) >= std::max(16.0f, std::min(app.brushSize, currentBrush(app).height()) * 32)) {
         jumbleAt(app, wx, wy);  // (each half brush along the drag)
@@ -1048,6 +1065,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
     case Drag::Paint:
     case Drag::Jumble: ed.endTerrainStroke(); break;
     case Drag::Fog: fogMouseUp(wx, wy, mods); break;
+    case Drag::Remix: remixMouseUp(); break;
     case Drag::Erase:
         ed.endStroke();
         if (app.mode == Mode::Locations) rebuildList(app);  // (the list shows the locations that are left)
@@ -1157,12 +1175,11 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
 // The map view's cursor at a point of the view (both programs): the resize cursors on the selected location's edges and
 // corners (GitHub feedback #76), the move cursor while the camera moves and over a selected unit, doodad or sprite that
 // a press would move (and during that move), the paint bucket while a click would fill (fillClickFills), else the arrow.
-bool trigUnitPickActive();
 // A Fill tool is on and a click on the map fills: Units' and Doodads' with a pick in the list (or Ctrl+click picks),
 // Terrain's with a pick (Rectangle: the list's; Isometric: a terrain, and the map has isometric data); the mode's layer
 // shown; nothing pasting or picking.
 bool fillClickFills(AppState& app) {
-    if (app.drag != Drag::None || !app.ed || !app.ed->isOpen() || app.pasting || app.pastingItems || trigUnitPickActive() ||
+    if (app.drag != Drag::None || !app.ed || !app.ed->isOpen() || app.pasting || app.pastingItems || mapPickActive() ||
         modeLayerHidden())
         return false;
     if (app.mode == Mode::Units) return currentTool() == UFill && !selectedPalette().empty();
@@ -1190,6 +1207,11 @@ stardraft::draw::Cursor mapResizeCursor(AppState& app, int x, int y);  // (core/
 stardraft::draw::Cursor mapCursorAt(AppState& app, int x, int y) {
     using stardraft::draw::Cursor;
     if (mapResizeCameraBox_on()) return mapResizeCursor(app, x, y);  // (Edit > Resize map: its handles' cursors)
+    if (mapPickActive() && app.drag != Drag::Pan && app.drag != Drag::AutoPan) {  // (a trigger value's pick: the hand over what a click selects)
+        float wx, wy;
+        toWorld(app, x, y, wx, wy);
+        if (Cursor c; mapPickCursor(app, wx, wy, c)) return c;
+    }
     if (float wx, wy; toWorld(app, x, y, wx, wy), terrainEditBlockedAt(app, wx, wy)) return Cursor::No;  // (off the map)
     // (a locked layer, or a linked duplicate, which is always locked: no terrain tool paints on it)
     if (app.mode == Mode::Terrain && app.drag == Drag::None && mapLayersActiveLocked() && terrainEditBlockedAt(app, -1, -1)) return Cursor::No;
@@ -1202,7 +1224,7 @@ stardraft::draw::Cursor mapCursorAt(AppState& app, int x, int y) {
         // Over one that is not selected: the arrow (a click selects it).
         if (app.drag == Drag::MoveUnits || app.drag == Drag::MoveDoodad || app.drag == Drag::MoveSprite) return Cursor::SizeAll;
         if (app.drag != Drag::None || !app.ed || !app.ed->isOpen() || modeLayerHidden() || app.pasting || app.pastingItems ||
-            app.palette >= 0 || trigUnitPickActive())
+            app.palette >= 0 || mapPickActive())
             return Cursor::Arrow;
         Editor& ed = *app.ed;
         float wx, wy;
@@ -1233,8 +1255,6 @@ stardraft::draw::Cursor mapCursorAt(AppState& app, int x, int y) {
 // --- The map's keys (both programs: the Windows map's WM_KEYDOWN and WM_MOUSEWHEEL, the SDL map view's key()) -----
 
 void enterSelection();
-void trigCancelUnitPick();
-
 // Whether Esc has nothing to do on the map (no stroke, shape, paste or other tool; nothing selected): View > Map only
 // then takes it (sdl_main_view.inc).
 bool shapeOn();
@@ -1244,11 +1264,11 @@ bool mapEscIdle(const AppState& app) {
     return !app.ed || (app.ed->selection().empty() && (app.mode != Mode::Locations || app.ed->selectedLocation() < 0));
 }
 
-// Esc on the map: a trigger's unit pick stops; a stroke (place, spray, paste, paint) ends as one undo step; then back
+// Esc on the map: a trigger value's pick stops (and nothing else); a stroke (place, spray, paste, paint) ends as one undo step; then back
 // to the mode's selection (Select, nothing picked, no paste), and in it already, the selection goes. Returns true when
 // a stroke ended (the host lets the mouse go).
 bool mapCancelStep(AppState& app) {
-    trigCancelUnitPick();
+    if (mapPickActive()) return mapPickCancel(true), false;
     if (app.drag == Drag::LayerTool) return mapLayersDragCancel(app), true;
     if (app.drag == Drag::TerrainMove) return app.drag = Drag::None, app.dirty = true, true;
     if (app.drag == Drag::TerrainLasso) return gLassoPoints.clear(), app.drag = Drag::None, app.dirty = true, true;
@@ -1259,6 +1279,7 @@ bool mapCancelStep(AppState& app) {
         return true;
     }
     if (const bool pressed = app.drag == Drag::Shape; shapeCancel()) return pressed;  // (Line, Contour, Polygon: the shape only)
+    if (app.drag == Drag::Remix) return remixStrokeCancel(), app.drag = Drag::None, app.dirty = true, true;  // (the Remix brush: its area goes)
     if (app.drag == Drag::Fog) {  // (the Fog of war tool: the brush's press so far is one undo step; a box: nothing)
         if (app.ed) app.ed->endStroke();
         app.drag = Drag::None, app.dirty = true;
@@ -1424,7 +1445,7 @@ bool mapArrowKey(AppState& app, int dx, int dy, bool big, bool ctrl) {
 // Alt + wheel on the map: the active brush (the terrain brush or spray, Ramp's brush, Bridge's width, the unit and doodad
 // spray) one size up or down (brushSizes). False when no brush is active.
 bool mapBrushActive(const AppState& app) {
-    return (app.mode == Mode::Terrain && (currentTool() == TBrush || currentTool() == TSpray || isStrokeShape(currentTool()) ||
+    return (app.mode == Mode::Terrain && (currentTool() == TBrush || currentTool() == TSpray || isStrokeShape(currentTool()) || currentTool() == TRemix ||
                                           currentTool() == TBridge || currentTool() == TRamp || (currentTool() == TJumble && !app.terrainRect))) ||
            objectSprayOn() || objectEraseOn() || (app.mode == Mode::Terrain && (currentTool() == TErase || (isFogTool(currentTool()) && gFogTool.shape == 0)));
 }
@@ -1448,6 +1469,7 @@ bool mapBrushWheel(AppState& app, bool up) {
 // comes to the map). The release would end it; with the drag gone, nothing would.
 void mapStrokeEnd(AppState& app) {
     if (!app.ed) return;
+    if (app.drag == Drag::Remix) remixStrokeCancel();  // (the Remix brush's area: nothing changed yet)
     if (app.mode == Mode::Terrain && (app.drag == Drag::Paint || app.drag == Drag::Spray || app.drag == Drag::Jumble)) app.ed->endTerrainStroke();
     else if (app.drag == Drag::PlaceStroke || app.drag == Drag::PasteStroke || app.drag == Drag::PasteUnitsStroke || app.drag == Drag::Spray ||
              app.drag == Drag::Erase || app.drag == Drag::Paint || app.drag == Drag::Jumble || app.drag == Drag::Fog)

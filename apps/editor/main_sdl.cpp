@@ -123,11 +123,13 @@
 #include "res/ui_icons.h"
 #include "stardraft/commands.h"
 #include "stardraft/dat_edit.h"
+#include "stardraft/dat_preview.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/dat_units.h"  // the converted values on the Data form (core/data_model.inc)
 #include "stardraft/new_map.h"  // (core/map_layers.inc: the scratch map of the layers' terrain outside of the map)
 #include "stardraft/help.h"  // the help pages (core/views_help.inc)
 #include "stardraft/campaign.h"
+#include "stardraft/campaign_build.h"
 #include "stardraft/project_import.h"
 #include "stardraft/editor.h"
 #include "stardraft/area_measurement.h"
@@ -154,7 +156,8 @@
 #include "stardraft/terrain.h"
 #include "stardraft/terrain_mirror.h"
 #include "stardraft/creep.h"
-#include "stardraft/terrain_gen.h"  // the generator's settings (core/views_new_page.inc, sdl_new_page.inc)
+#include "stardraft/map_gen.h"  // the Melee generator (core/views_gen_page.inc, sdl_new_page.inc)
+#include "stardraft/terrain_gen.h"  // the New page's previews (core/views_new_page.inc)
 #include "stardraft/terrain_stamp.h"  // the user's terrain stamps (core/stamps.inc)
 #include "stardraft/bridges.h"  // the Terrain tool strip's Bridge (core/terrain_shapes.inc)
 #include "stardraft/passages.h"  // Tools > Cosmonarchy > Ramp and bridge mapper (core/views_passages.inc)
@@ -207,6 +210,7 @@ bool gKeysFromOpener = false;
 #include "sdl_overlays_panel.inc"  // (View > Overlays > Overlays window)
 #include "sdl_simulation.inc"  // Tools > Simulate mining and combat: a live game run by StarDraft's simulation (experimental)
 #include "sdl_area_measure.inc"  // Tools > Measure area: read-only local selection and totals
+#include "sdl_map_pick.inc"  // Select on the map: the card over the map while a trigger value is selected (core/map_pick.inc)
 #include "sdl_map_image.inc"  // File > Export map image: the picture drawn in parts with the map's renderer (core/map_image.inc)
 #include "sdl_briefing.inc"  // the Briefing workspace's page (the edit model is core/views_briefing.inc)
 #include "sdl_data.inc"  // the Data workspace (the model is core/data_list.inc and core/views_data*.inc; the tables are the stock .dat files)
@@ -266,7 +270,7 @@ bool openInstall(const std::string& given, std::string& lastErr) {
         for (const fs::path& t : installTries(c)) {
             if (!fs::is_directory(t, ec)) continue;
             std::string err;
-            if (gState.data.open(t, err)) return gInstallInUse = t, true;
+            if (gState.data.open(t, err)) return gInstallInUse = t, setLearnedSampleFolder(t / "Maps"), true;
             if (lastErr.empty()) lastErr = err;
         }
     return false;
@@ -347,6 +351,7 @@ bool useInstallFolder(const std::string& picked) {
     for (const fs::path& t : installTries(fs::path(widen(picked))))  // (UTF-8)
         if (fs::is_directory(t, ec) && gState.data.open(t, err)) {
             gInstallInUse = t;
+            setLearnedSampleFolder(t / "Maps");
             if (!gSilent) saveInstallFolder(t);  // (tests never change the user's settings)
             gDataOk = true, gDataError.clear();
             gStartView.dataError.clear(), gStartView.installMissing = false, gStartView.installNote.clear();
@@ -615,7 +620,7 @@ int sdlFrameClockOwn() {
     if (gState.dirty || gState.drag != Drag::None || gSprayOn || simBarShown() || gLoading.on || gBuilding) return 0;
     if (gRoot && gRoot->map.panning) return 0;
     const bool mapShown = gRoot && gWorkspace == Workspace::Map && gState.ed && gState.ed->isOpen();
-    if (mapShown && ((gRenderer && gRenderer->stats().imagesPending > 0) || pathOverlayBusy() || (pathingLayerOn() && gPathing.job.valid())))
+    if (mapShown && ((gRenderer && gRenderer->stats().imagesPending > 0) || pathOverlayBusy() || (pathingAnyOn() && gPathing.job.valid())))
         return 0;
     if (gSdlPreview.stream && SDL_GetTicks() - gSdlPreview.started < gSdlPreview.ms + 500) return 0;  // (its button: Stop, then Play)
     if ((gSdlSfx.stream && !gSdlSfx.paused && gWorkspace == Workspace::Data) || gSdlDataMoving) return 0;  // (a sound's bar)
@@ -665,6 +670,7 @@ int main(int argc, char** argv) {
         return sdlUpdateTest(fs::path(widen(argv[2])), std::vector<std::string>(argv + 3, argv + argc));
     std::string passagesArg;  // --passages: a passages file the tools use, for a snapshot (Program options' Ramp and bridge mappings)
     std::string driverArg;  // --driver
+    std::string campaignArg;
     std::string mapArg, snapshot, installArg, modeArg, workspaceArg, newPageArg, dialogArg, dataArg, ctArg, themeArg, langArg, trigArg, trigSelArg, briefArg, dropArg;
     int accentArg = -1;
     gSelfPath = argc > 0 ? argv[0] : "";  // (Restart now starts it again, sdl_options.inc)
@@ -696,6 +702,7 @@ int main(int argc, char** argv) {
     std::string saveAsArg;  // --saveas: the save round-trip (core/map_commands.inc: mapSaveRoundTrip)
     std::string importArg;      // --importproject <file>|<folder>: File > Import a project with the recommended choices (core/views_import_project.inc)
     std::string newProjectArg;  // --newproject: a new project in that folder (core/project_page.inc: createProject)
+    std::string newProjectMapArg;  // --newprojectmap: the open map becomes a project in that folder (its values move)
     int width = 1600, height = 1000;
     bool sizeArg = false;
     float scaleArg = 0;
@@ -725,9 +732,10 @@ int main(int argc, char** argv) {
         }
         else if (a == "--textpop") textPopArg = next();  // rename, tooltip or unitname: that game text pop-out shows (sdl_data.inc), for a snapshot
         else if (a == "--trigcode") trigCodeArg = true;  // the Triggers workspace's code pane on (not saved), for a snapshot
+        else if (a == "--campaign") campaignArg = next();  // a campaign's folder: it is open (its maps' outcome rows show by name), for a snapshot
         else if (a == "--classictrig") ctArg = next();  // trigger:kind:entry[:value] (2:1:0): the Classic triggers page selects it (and shows the value's pop-out), for a snapshot
         else if (a == "--briefing") briefArg = next();  // row[:ms]: the Briefing page selects that row of the first briefing, the preview at that time, for a snapshot
-        else if (a == "--newpage") newPageArg = next();  // classic or eud: the New page's choices, for a snapshot
+        else if (a == "--newpage") newPageArg = next();  // classic or eud: the New page's choices; generate: the Generate map page, for a snapshot
         else if (a == "--dialog") dialogArg = next();  // options, feedback, newproject, prompt or listpick (--size its size), or blockpick, blockhelp:<block id>, unitprops, locprops, quick, valuepop[:number|:colors|:text|:code|:code:put|:sound], about, message, message:build, message:delete, error or tip: that view is the snapshot
         else if (a == "--rect") rectArg = true;  // Terrain mode's Rectangle (the Tiles panel), for a snapshot
         else if (a == "--kpi") gKpi = true;  // the startup's and each scripted input's times (tools/kpi.py)
@@ -742,6 +750,7 @@ int main(int argc, char** argv) {
         else if (a == "--log") logArg = true;  // the Log open (View > Log), for a snapshot
         else if (a == "--build") buildArg = true;  // Build (Ctrl+B) runs first: its lines go to the Log; a snapshot waits for its end
         else if (a == "--importproject") importArg = next();
+        else if (a == "--newprojectmap") newProjectMapArg = next();  // a folder: File > Project > Make this map a project makes the project Sample from the open map in it, and its unit values move (PRJ-85), for a snapshot
         else if (a == "--newproject") newProjectArg = next();  // a folder: File > Project > New EUD project makes the project Sample (a new map) in it, for a snapshot
         else if (a == "--saveas") saveAsArg = next();  // a file: File > Save as saves the map there, then it is compared with the map that opens from it, for a snapshot
         else if (a == "--command") commandArgs.push_back(next());  // a command by name (view.towns, view.grid...) as its menu item runs it, for a snapshot
@@ -775,15 +784,22 @@ int main(int argc, char** argv) {
         } else if (a == "--cmbwstart") gCmbwForced = true;  // the mod installed, the start page (its Cosmonarchy map card), for a snapshot
         else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
         else if (a == "--scr-enhanced") gScrEnhancedForced = true;  // the SC:R Enhanced plugin on for the run (core/scr_enhanced.inc), for a snapshot
+        else if (a == "--collablock") gCollabShotLocked = true;  // the open map's triggers are locked as in a collaborative session, for a snapshot
         else if (a == "--untitled") untitledArg = true;  // a new project that is not saved yet (core/documents.inc), for a snapshot
         else if (a == "--midpan") midPanArg = true;  // the middle button's pan and drag of the map as text, after the snapshot
         else if (a == "--cursors") cursorsArg = true;  // the map view's and a text field's cursors as text, after the snapshot
         else if (a == "--check") checkArgs.push_back(next());  // a check's name (checkArgs): its lines after the snapshot
+        else if (a == "--bind") {  // --bind <command id>=<keys>: the command's keys for this run ("file.save=F12"; empty: no key), as Program options > Keyboard shortcuts gives them (core/keymap.inc)
+            const std::string v = next();
+            const size_t eq = v.find('=');
+            if (eq != std::string::npos) gKeyBindArgs.push_back({v.substr(0, eq), v.substr(eq + 1)});
+        }
         else if (a == "--release") sdlSetReleaseFixture(next());  // GitHub's answer for the newest release in a file, in place of GitHub's (sdl_updates.inc)
         else if (a == "--key") inputArgs.emplace_back('k', next());  // a key (Ctrl+A, 5, Ctrl+2: Ctrl is Cmd on macOS) pressed in the window, for a snapshot
         else if (a == "--click") inputArgs.emplace_back('c', next());  // x,y[:mods]: a left click there (window pixels; mods Shift+Ctrl+Alt; tile<k>: the middle of the Tiles list's k-th slot; custom=<name>: the Custom list's row of that name; pal=<name>: that item of a palette), for a snapshot
         else if (a == "--drag") inputArgs.emplace_back('d', next());  // x0,y0-x1,y1[:mods]: a left drag from the first point to the second, for a snapshot
         else if (a == "--lostdrag") inputArgs.emplace_back('l', next());  // x0,y0-x1,y1[:mods]: a left drag, then the window loses the focus before the release (Alt+Tab), for a snapshot
+        else if (a == "--popclick") inputArgs.emplace_back('o', next());  // x,y: a left click there whose list or pop-out shows in the picture (sdl_popshot.inc), for a snapshot
         else if (a == "--move") inputArgs.emplace_back('m', next());  // x,y: the mouse moves there (no button), for a snapshot
         else if (a == "--type") inputArgs.emplace_back('t', next());  // text typed into the view with the focus (a search box, a number), for a snapshot
         else if (a == "--mapimage") gShotMapImages.push_back(next());  // the first options of the next Export map image dialog (sdl_map_image.inc), for a snapshot
@@ -984,9 +1000,10 @@ int main(int argc, char** argv) {
         if (!gSilent || settingsArg) loadDock(), loadRecentLists(), loadUnitLimits();
         gSettingsOff = gSilent && !settingsArg;
         if (loadSettingsTable()) shellRendererGraphics(gState.quality, gState.carbot);  // the menus' options (core/app_settings.inc)
+        keymapLoad();  // the keys that the user changed (core/keymap.inc; a test: the defaults and --bind's)
         cmbwKeepSd();  // (Cosmonarchy: SD art only)
         cmbwUseFolderSetting(), cmbwUseTerrainOverrideSetting(), cmbwUsePassagesSetting();
-        stardraft::rampRefitOn() = kRampBridgeTools;  // (the ramps hidden: a terrain edit leaves them as they are)
+        stardraft::rampRefitOn() = kRampTools;  // (the ramps in every build: a terrain edit fits them again)
         if (!passagesArg.empty()) {  // (--passages: as Program options' Ramp and bridge mappings with that file)
             stardraft::passages::Passages p;
             std::string err;
@@ -1054,7 +1071,14 @@ int main(int argc, char** argv) {
         if (!snapshot.empty() && !inputArgs.empty()) host.snapshotInput(root, width, height, {});
         if (!snapshot.empty()) sdlFloatPaletteSetup();  // (a snapshot with input: the floating palette's window shows over the root)
         if (cmbwArg && mapArg.empty()) newCmbwMap();  // (with a map: it opens as a Cosmonarchy map, if it is one)
+        if (!campaignArg.empty()) {
+            std::string cerr;
+            gCampaignOpen = gCampaign.load(fs::path(widen(campaignArg)), cerr);
+            std::printf("campaign: %s%s\n", gCampaignOpen ? "opened" : "not opened", cerr.empty() ? "" : (" (" + cerr + ")").c_str());
+        }
         if (!mapArg.empty()) openAny(widen(mapArg));  // a map, or a project (.eds, .stardraft, its folder): as File > Open does
+        if (gCampaignOpen && !campaignArg.empty())
+            std::printf("campaign: the open map is %s\n", campaignHere().map >= 0 ? ("map " + std::to_string(campaignHere().map + 1)).c_str() : "not in it");
         bool openLast = false;  // Program options > Open the last project on start (as the Win32 program)
         if (restartPid) restartReopen();  // what the old program had open (the setting Reopen: core/documents.inc)
         else if (mapArg.empty() && dropArg.empty() && !gSilent && sdlSessionReopen()) {
@@ -1070,6 +1094,13 @@ int main(int argc, char** argv) {
             const bool made = gDataOk && createProject(fs::path(widen(newProjectArg)), "Sample", false, err, {});
             gSelfTest = was;
             std::printf("new project: %s %s\n", made && activeProject() ? "made (yes)" : "not made (WRONG)", err.c_str());
+        }
+        if (!newProjectMapArg.empty()) {
+            std::string err;
+            const bool was = std::exchange(gSelfTest, true);  // (the user's recent lists stay as they are)
+            const bool made = gDataOk && createProject(fs::path(widen(newProjectMapArg)), "Sample", true, err, {}, 1);
+            gSelfTest = was;
+            std::printf("new project from the map: %s %s\n", made && activeProject() ? "made (yes)" : "not made (WRONG)", err.c_str());
         }
         if (!importArg.empty()) {  // the wizard's steps with the recommended choices, then Import
             const size_t bar = importArg.find('|');
@@ -1104,11 +1135,13 @@ int main(int argc, char** argv) {
         if (trigCodeArg) trigCodeRefresh(true);
         if (!briefArg.empty()) sdlBriefingSelect(briefArg);
         if (newPageArg == "classic" || newPageArg == "eud") openNewPageSdl(newPageArg == "eud" ? 1 : 0);
+        if (newPageArg == "generate") openGenPageSdl();
         if (buildArg) snapshot.empty() ? command(ID_PROJ_COMPILE) : sdlBuildShot();  // (a snapshot: until the build ends, sdl_build.inc)
         if (logArg) gLogPane.setExpanded(true);
         if (!gDataOk) setMessage(widen(gDataError));
         std::printf("stardraft_editor: GPU %s, %s\n", renderer.driver(), gDataOk ? "game data" : gDataError.c_str());
-        shellLogLine(L"Graphics: " + sdlGraphicsInUse());  // (a report's Log says which driver and video card)
+        // (a report's Log says which driver and video card; not on the Log's bar: Program options shows it)
+        sdlLogQuiet(L"Graphics: " + sdlGraphicsInUse());
         // --check: one list for all the checks. Each part of the program takes its own values (false: not its value);
         // a value that no part takes is WRONG. (A new check: one more "||" here, not one more --check option.) The
         // window's, the menu bar's and the Dock's lines come after the snapshot (hasCheck).
@@ -1116,10 +1149,12 @@ int main(int argc, char** argv) {
         for (const std::string& c : checkArgs) {
             std::string out;
             if(areaMeasureControlsCheck(c,out)){std::printf("%s",out.c_str());continue;}
-            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "recolor" || c == "players" || c == "classicrows" || c == "protect" || c.rfind("drawfuncs:", 0) == 0;
+            if (editedGraphicsCheck(c, out) || outlinesCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
+            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "recolor" || c == "players" || c == "classicrows" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
             if(symmetryCopiesCheck(c,out)||symmetryOptionsCheck(c,out)||symmetrySourceProfilesCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (!(sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";
             {std::string mirrored;if(mirroredCopyCheck(c,mirrored))out=std::move(mirrored);}
+            {std::string remix;if(remixCheck(c,remix)||remixShotCheck(c,remix))out=std::move(remix);}  // (core/remix_tool.inc)
             std::printf("%s", out.c_str());
         }
 
@@ -1307,22 +1342,31 @@ int main(int argc, char** argv) {
             else if (draw::View* notes = sdlChangelogShot(dialogArg, width, height)) shown = notes;  // html:<file>, changelog, changelog:offline (sdl_updates.inc)
             else if (draw::View* help = sdlHelpShot(dialogArg, width, height)) shown = help;  // help[:<topic>], help:search:<words> (sdl_help.inc)
             else if (draw::View* report = sdlSimReportShot(dialogArg, width, height)) shown = report;  // simreport:mining|combat (sdl_simulation.inc)
-            else if (dialogArg.rfind("campaign:", 0) == 0) {  // campaign:<folder>: the Campaign window of that campaign (core/views_campaign.inc)
-                std::string cerr;
-                gCampaignOpen = gCampaign.load(fs::path(widen(dialogArg.substr(9))), cerr);
-                std::printf("campaign: %s, %zu maps%s\n", gCampaignOpen ? "opened" : "not opened", gCampaign.maps.size(), cerr.empty() ? "" : (" (" + cerr + ")").c_str());
+            else if (dialogArg.rfind("campaign:", 0) == 0) {  // campaign:<folder>[|check]: the Campaign window of that campaign (core/views_campaign.inc), after Check the campaign
+                std::string cerr, folder = dialogArg.substr(9);
+                const bool runChecks = folder.size() > 6 && folder.ends_with("|check");
+                if (runChecks) folder.resize(folder.size() - 6);
+                gCampaignOpen = gCampaign.load(fs::path(widen(folder)), cerr);
+                std::printf("campaign: %s, %zu maps, target %s%s\n", gCampaignOpen ? "opened" : "not opened", gCampaign.maps.size(),
+                            stardraft::campaignTargetKey(gCampaign.target), cerr.empty() ? "" : (" (" + cerr + ")").c_str());
                 gCampaignView.refresh();
+                if (runChecks) {
+                    gCampaignView.checkAll();
+                    const auto results = gCampaignView.results();
+                    const auto stops = std::count_if(results.begin(), results.end(), [](const auto& r) { return r.first; });
+                    std::printf("campaign check: %d stop the build, %d warnings\n", int(stops), int(results.size()) - int(stops));
+                    for (const auto& [stop, text] : results) std::printf("  %s: %s\n", stop ? "stops" : "warning", narrow(text).c_str());
+                }
                 const draw::Point sz = CampaignView::size();
                 width = sz.x, height = sz.y;
                 gCampaignView.setFrame({0, 0, width, height});
                 shown = &gCampaignView;
             }
-            // newpreview: the New page's larger preview of a generated map (the default choices, Generate) at 1200 x 900.
+            // newpreview: the New page's larger preview of a blank map (the default choices) at 1200 x 900.
             std::unique_ptr<NewPreviewView> previewShot;
             stardraft::kit::Dialog previewDlg;
             if (dialogArg == "newpreview") {
                 gNewView.reset(0);
-                gNewView.generate = true;
                 gNewView.regenerate();
                 TerrainLayer t;
                 t.width = uint16_t(gNewView.tilesW), t.height = uint16_t(gNewView.tilesH), t.tiles = gNewView.tiles;
@@ -1342,6 +1386,11 @@ int main(int argc, char** argv) {
                 messageShot.b.icon = msgbox::Icon::Question;
                 messageShot.b.buttons = {{L"&Save", 0}, {L"Do &not save", 1}, {L"Cancel", 2}};
                 messageShot.b.cancel = 2;
+                const draw::Point sz = messageShot.layout(kit_sdl::measuringCanvas());
+                width = sz.x, height = sz.y;
+            } else if (dialogArg == "message:projectvalues") {  // Make this map a project, for a map with its own unit values (createProject)
+                shown = &messageShot;
+                messageShot.b = sdlYesNoBox(projectValuesQuestion(), shellTr(L"Move the values"), shellTr(L"Keep them in the map"));
                 const draw::Point sz = messageShot.layout(kit_sdl::measuringCanvas());
                 width = sz.x, height = sz.y;
             } else if (dialogArg == "message:build" || dialogArg == "message:delete") {
@@ -1484,12 +1533,21 @@ int main(int argc, char** argv) {
             sdlChangelogShotLines(dialogArg, shown == &root);  // (the HTML view's layout, the release notes, the top bar's Update)
             sdlHelpShotLines(shown == &gHelpView);  // (the help window: its page, its place, its list)
             if (gOptionsView.tab() >= 0) std::printf("options tab %d: content %d px high\n", gOptionsView.tab(), gOptionsView.contentHeight());
+            if (shown == &gOptionsView && gOptionsView.shortcuts().visible()) {  // (Keyboard shortcuts: the commands that show, and the parts' places)
+                for (const std::string& l : gOptionsView.shortcuts().lines()) std::printf("shortcuts: %s\n", l.c_str());
+                if (hasCheck("shortcuts")) gOptionsView.shortcuts().printParts(gOptionsView.shortcuts().frame().left, gOptionsView.shortcuts().frame().top);
+            }
             if (hasCheck("dock")) sdlDockCheck("dock");
             if (midPanArg) sdlMidPanCheck();  // (after the picture: it moves the camera)
             if (hasCheck("window")) sdlWindowCheck(mapArg.empty() ? snapshot : mapArg);  // (no map: the picture is the file)
             if (cursorsArg) sdlCursorChecks();  // (after the picture: it changes the mode and the camera)
             if (hasCheck("menus")) sdlMenuCheck();
+            if (hasCheck("keymap")) sdlKeymapCheck();  // (core/keymap.inc: the default keys' rules)
             if (hasCheck("names")) sdlNamesCheck();  // (after the inputs: a map saved and opened again)
+            if (hasCheck("dynamic")) sdlDynamicCheck();  // (after the inputs: the Dynamic triggers page, the map saved and opened again)
+            if (hasCheck("clipboard")) std::printf("clipboard: \"%s\"\n", gClipboardArg.c_str());
+            if (hasCheck("ui")) std::printf("ui after: %s\n", sdlShotUi().c_str());  // (after the right clicks: what they opened)  // (after the inputs and right clicks: Copy position, Copy edges)
+            if (hasCheck("triggerslocked")) sdlCollabLockCheck();  // (after the inputs: a shared map's triggers, sdl_collab.inc)
             if (hasCheck("dataform")) sdlDataFormCheck();  // (the last paint's parts)
             if (hasCheck("datatable")) sdlDataTableCheck();
             if (hasCheck("resize")) sdlResizeCheck();  // (Crop or extend: its dialog, or the change its OK made)
@@ -1539,10 +1597,12 @@ int main(int argc, char** argv) {
         }
         // The map view's texture and the scene's state go before the device; the views before the host.
         isomRulesShutdown();  // (the isom terrain editor's worker: before the views and the game data go)
+        gGenView.stopPreview();  // (the Generate map page's preview worker: before the ramp planner's caches go at exit)
         releaseMapTexture();
         gRoot = nullptr;
         gHost = nullptr;
     }
+        remixShutdown();  // (the Remix brush's worker: before the caches it uses go at exit; core/remix_tool.inc)
     releasePaletteArt();  // its pictures' textures: before the device goes
     releaseDataPictures();  // the Data pictures' textures too (core/views_data_pictures.inc)
     sdlDataExtrasRelease();  // the Display section's wireframes (sdl_data_extras.inc)

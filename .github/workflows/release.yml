@@ -10,9 +10,9 @@
 #     variables > Actions > Variables; not set: off).
 #   v<version>-preview.<n> (from port/kit): a pre-release for early testers with the files of all three systems, never
 #     Latest, its text tools/preview_notes.md, no Discord post.
-#   v<version>-alpha.<yyyymmdd> (each day: .github/workflows/alpha.yml makes the tag and starts this workflow on it, by
+#   v<version>-alpha.<yyyymmddhhmm> (every 3 hours: .github/workflows/alpha.yml makes the tag and starts this workflow on it, by
 #     hand, as a tag that GITHUB_TOKEN pushes starts no workflow): a pre-release "StarDraft 2 - <tag> (build <commit>)"
-#     with the files of all three systems, never Latest, its text the commits since the last alpha, no Discord post.
+#     with the Windows files only (no macOS, no Linux: RELEASE_MAC and RELEASE_LINUX are off for it), never Latest, its text the commits since the last alpha, no Discord post.
 #     Program options > Updates > Daily alpha builds offers it (core/releases.inc newest).
 #   ci-test-<n>, ci-test-<n>-preview: a test of this workflow: the same release as a DRAFT (tools/ci/release_make.ps1),
 #     no Discord post. Delete it after the check (gh release delete ci-test-<n> --yes --cleanup-tag, and its
@@ -72,8 +72,8 @@ jobs:
         id: find
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_MAC: ${{ vars.RELEASE_MAC }}  # (not "on": the macOS jobs need not pass)
-          RELEASE_LINUX: ${{ vars.RELEASE_LINUX }}  # (not "on": the Linux jobs need not pass)
+          RELEASE_MAC: ${{ contains(github.ref_name, '-alpha.') && 'off' || vars.RELEASE_MAC }}  # (not "on": the macOS jobs need not pass)
+          RELEASE_LINUX: ${{ contains(github.ref_name, '-alpha.') && 'off' || vars.RELEASE_LINUX }}  # (not "on": the Linux jobs need not pass)
         run: |
           case "$GITHUB_REF_NAME" in
             ci-test-*) want=(--any-version) ;;
@@ -92,6 +92,8 @@ jobs:
     needs: tested
     if: needs.tested.outputs.run_id == ''
     uses: ./.github/workflows/build.yml
+    with:
+      windows_only: ${{ contains(github.ref_name, '-alpha.') }}
     secrets: inherit
 
   release:
@@ -109,8 +111,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN: ${{ needs.tested.outputs.run_id }}
-          RELEASE_MAC: ${{ vars.RELEASE_MAC }}
-          RELEASE_LINUX: ${{ vars.RELEASE_LINUX }}
+          RELEASE_MAC: ${{ contains(github.ref_name, '-alpha.') && 'off' || vars.RELEASE_MAC }}
+          RELEASE_LINUX: ${{ contains(github.ref_name, '-alpha.') && 'off' || vars.RELEASE_LINUX }}
         run: |
           names=("stardraft-$GITHUB_SHA:dl" "stardraft-symbols-$GITHUB_SHA:dl")
           if [ "$RELEASE_MAC" = on ]; then names+=("stardraft-dmg-$GITHUB_SHA:dl/dmg"); fi  # (off: no macOS disk image)
@@ -129,12 +131,12 @@ jobs:
         with:
           name: stardraft-symbols-${{ github.sha }}
           path: dl
-      - if: needs.tested.outputs.run_id == ''
+      - if: needs.tested.outputs.run_id == '' && !contains(github.ref_name, '-alpha.')
         uses: actions/download-artifact@v4
         with:
           name: stardraft-dmg-${{ github.sha }}
           path: dl/dmg
-      - if: needs.tested.outputs.run_id == ''
+      - if: needs.tested.outputs.run_id == '' && !contains(github.ref_name, '-alpha.')
         uses: actions/download-artifact@v4
         with:
           name: stardraft-appimage-${{ github.sha }}
@@ -152,8 +154,8 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_MAC: ${{ vars.RELEASE_MAC }}
-          RELEASE_LINUX: ${{ vars.RELEASE_LINUX }}
+          RELEASE_MAC: ${{ contains(github.ref_name, '-alpha.') && 'off' || vars.RELEASE_MAC }}
+          RELEASE_LINUX: ${{ contains(github.ref_name, '-alpha.') && 'off' || vars.RELEASE_LINUX }}
           RELEASE_DISCORD: ${{ vars.RELEASE_DISCORD }}  # "off": the release is not posted in Discord (a quiet fix release)
           DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}  # a new release is posted in Discord (#updates)
           DISCORD_GENERAL_WEBHOOK: ${{ secrets.DISCORD_GENERAL_WEBHOOK }}  # and in #general (a webhook of that channel)

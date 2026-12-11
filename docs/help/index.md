@@ -9,12 +9,17 @@ The same pages are in the program (Help > Documentation, or F1) and on the web.
 - [Symmetry copies](symmetry-copies.md): choose copies and terrain for symmetric editing.
 - [Values and units](values-and-units.md): frames, pixels, tiles and the other units of the game's data.
 - [Create a mirrored terrain version](terrain-mirror.md): reflect selected tile artwork into the paste clipboard.
+- [Generated terrain](learned-terrain.md): generate terrain from random shapes, from the tile patterns of maps, or
+  from an image.
+- [Remix brush](remix-brush.md): paint new terrain that looks like the terrain of the same map.
 - [Measure terrain area](area-measurement.md): the size of a part of the map, in tiles, with no change to the map.
 - [Keyboard shortcuts](keyboard-shortcuts.md): the keys of the menus, the map, the trigger editors and the lists.
 
 ## Triggers
 
 - [Trigger checks](trigger-checks.md): what each mark in the Triggers workspace means, and what the checks do not find.
+- [Dynamic triggers](dynamic-triggers.md): triggers, functions, variables, If and While as blocks for a classic map
+  (LangUMS).
 
 ## The game's data (.dat files)
 
@@ -31,6 +36,19 @@ in the game, how the game keeps its value (the raw value), and the value in a un
 - [Orders (orders.dat)](orders-dat.md): what each order does and how it targets.
 - [Sounds (sfxdata.dat)](sfxdata-dat.md): the file, priority, flags and volume of each sound.
 - [Portraits (portdata.dat)](portdata-dat.md): the animation files of each portrait and how the game selects them.
+
+## Game memory
+
+While the game runs, it keeps its units, bullets, sprites, images and queued orders in tables in memory. Each page
+tells the place, the type and the meaning of each field of an entry (game version 1.16.1).
+
+- [Units in memory (CUnit)](cunit.md): hit points, orders, movement, status flags and the fields of each unit kind.
+- [Bullets in memory (CBullet)](cbullet.md): the weapon, the owner, the target and the movement of a missile.
+- [Flingies in memory (CFlingy)](cflingy.md): the movement fields that bullets and units start with.
+- [Thingies in memory (CThingy)](cthingy.md): sprites with no movement, for example doodads and fog sprites.
+- [Sprites in memory (CSprite)](csprite.md): the position, the flags and the images of a sprite.
+- [Images in memory (CImage)](cimage.md): the graphic, the animation script and the drawing of an image.
+- [Queued orders in memory (COrder)](corder.md): the orders that wait in a unit's order queue.
 
 ## Feedback
 

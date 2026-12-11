@@ -382,7 +382,6 @@ Could not change the location: 	无法更改位置:
 Location properties	位置属性
 Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	此声音为只读。游戏会在地图代码运行前加载带有 Preload 标志的声音，因此更改文件不起作用。
 Read-only. The address of this value in the game memory is not known.	只读。此值在游戏内存中的地址未知。
-* Needs verification	* 需要验证
 1 tile: 32 x 32 px	1 瓦片: 32 x 32 像素
 Drag to move the addon	拖动以移动附加组件
 Drag to change the width. Hold Shift for single pixels.	拖动以更改宽度。按住 Shift 可逐像素调整。
@@ -521,7 +520,7 @@ Triggers are in the Triggers workspace of a project.	触发器位于项目的触
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	暂不可用：导入到地图中的图形、声音、头像和字体。
 Project: 	项目: 
 No project is open. File > Project > Make this map a project makes one. File > Project > Open project opens one.	没有打开的项目。文件 > 项目 > 将此地图设为项目 会创建项目。文件 > 项目 > 打开项目 会打开一个项目。
-Did not save the triggers: triggers.json is from a newer version	未保存触发器：triggers.json 来自更新的版本
+Did not save the triggers: a newer version of StarDraft saved them	未保存触发器：它们由更新版本的 StarDraft 保存
   (off)	  (关闭)
 Added a variable. Press F2 to rename it.	已添加变量。按 F2 重命名。
 Added from a template: 	从模板添加: 
@@ -602,7 +601,6 @@ From a template…	从模板…
 New folder	新建文件夹
 New variable	新建变量
 Triggers belong to an EUD project	触发器属于 EUD 项目
-⏱ about 	⏱ 约 
  actions each run	 个动作每次运行
 Conditions	条件
 Actions	动作
@@ -962,7 +960,6 @@ Force 1	势力 1
 Force 2	势力 2
 Player	玩家
 Icon	图标
-A map creation tool for EUD-powered maps for StarCraft: Remastered	用于为 StarCraft: Remastered 制作 EUD 地图的地图编辑工具
 GitHub: github.com/stardraft-editor/stardraft	GitHub: github.com/stardraft-editor/stardraft
 Join the Discord server	加入 Discord 服务器
 Close	关闭
@@ -1673,7 +1670,6 @@ Loops	循环
 If	如果
 Thanks	致谢
 Camelot Systems, for the original StarDraft (1998), which started the StarCraft modding scene.	Camelot Systems：原版 StarDraft（1998）的作者，它开启了 StarCraft 模组圈。
-StarDraft 2 aims to be its spiritual successor.	StarDraft 2 旨在成为它的精神续作。
 Justin F, for IsomTerrain, the isometric terrain	Justin F：等距地形库 IsomTerrain 的作者
 Armoha, for euddraft and eudplib, which power the EUD maps	Armoha：euddraft 和 eudplib 的作者，它们驱动 EUD 地图
 Buizz, for EUD Editor 3 and its EUD logic	Buizz：EUD Editor 3 及其 EUD 逻辑的作者
@@ -2004,7 +2000,7 @@ The text with its codes as <XX> ("<<" is a "<")	以 <XX> 显示代码的文本�
 New graphics for preplaced units	预放置单位的新图形
 New graphics for preplaced units off	预放置单位的新图形：关
 New graphics for preplaced units on	预放置单位的新图形：开
-The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. The map view shows these units with the new graphics. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	游戏会在 .dat 编辑之前创建预放置单位，所以它们保留旧图形。启用此选项后，构建会从构建的地图中移除编辑后图形改变的每个预放置单位，地图会在开始时在原位以其数值创建它。项目的地图不会改变。地图视图以新图形显示这些单位。位于游戏无法放置单位之处（其他单位上或无法站立的地面上）的单位会移到附近，或游戏不创建它。
+The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	游戏会在 .dat 编辑之前创建预放置单位，所以它们保留旧图形。启用此选项后，构建会从构建的地图中移除编辑后图形改变的每个预放置单位，地图会在开始时在原位以其数值创建它。项目的地图不会改变。位于游戏无法放置单位之处（其他单位上或无法站立的地面上）的单位会移到附近，或游戏不创建它。
 StarDraft 2 map	StarDraft 2 地图
 . The old program is 	。旧程序是
 ). Type it as a number	）。请以数字输入
@@ -2377,6 +2373,27 @@ Copy its terrain into the open map	将其地形复制到已打开的地图
 No maps yet: add the open map, or a map file	还没有地图：添加已打开的地图或地图文件
 Select or make a folder for the campaign	选择或新建战役文件夹
 Select the campaign's folder	选择战役文件夹
+Add a decision…	添加决定…
+Add a decision	添加决定
+Remove the decision	删除决定
+Decisions	决定
+Decision name	决定名称
+Outcomes (separated by commas)	结果（用逗号分隔）
+No decisions: select the map that sets one, then Add a decision	没有决定：选择设定决定的地图，然后点击添加决定
+Change the output folder…	更改输出文件夹…
+Select the output folder	选择输出文件夹
+Check the campaign	检查战役
+Checking the campaign…	正在检查战役…
+Build the campaign	构建战役
+Building the campaign…	正在构建战役…
+Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	无法构建战役。已打开的地图有未保存的更改。请保存，然后再次构建。
+Target	目标
+Classic: 1.16.1 and Remastered	经典：1.16.1 和重制版
+Checks	检查
+Not checked yet	尚未检查
+The checks found no problems	检查没有发现问题
+Stops the build: 	停止构建：
+Warning: 	警告：
 Import a project	导入项目
 Imported:	已导入:
 Not imported (do these again in StarDraft):	未导入(请在 StarDraft 中重新完成):
@@ -2589,7 +2606,6 @@ more	更多
 The rest of the command	命令的其余部分
 the values after these, as the command reads them	这些值之后的值，按命令读取的方式
 Plugins	插件
-Early feature preview: report the issues that you find	早期功能预览：报告您发现的问题
 When loaded, maps open with the CMBW data, and new maps are CMBW maps	加载后，地图使用 CMBW 数据打开，新地图为 CMBW 地图
 Loaded the Cosmonarchy BW plugin: maps open and are made as Cosmonarchy BW maps (the open tabs stay as they are)	已加载 Cosmonarchy BW 插件：地图以 Cosmonarchy BW 地图打开和创建（已打开的标签页不变）
 Unloaded the Cosmonarchy BW plugin: maps open and are made as StarCraft: Brood War maps (the open tabs stay as they are)	已卸载 Cosmonarchy BW 插件：地图以 StarCraft: Brood War 地图打开和创建（已打开的标签页不变）
@@ -2598,15 +2614,15 @@ Opening the map…	正在打开地图…
 Creating the map…	正在创建地图…
 Generating the map…	正在生成地图…
 Creating Cosmonarchy map…	正在创建 Cosmonarchy 地图…
-Loading game data (CASC/MPQ)…	正在加载游戏数据 (CASC/MPQ)…
-Extracting scenario.chk from the MPQ…	正在从 MPQ 提取 scenario.chk…
-Parsing CHK sections…	正在解析 CHK 段…
-Loading units.dat, flingy.dat, sprites.dat, images.dat…	正在加载 units.dat、flingy.dat、sprites.dat、images.dat…
-Loading tileset (CV5, VX4, VR4) and terrain (MTXM, ISOM, UNIT, DD2)…	正在加载图块集 (CV5, VX4, VR4) 和地形 (MTXM, ISOM, UNIT, DD2)…
-Creating tab and minimap…	正在创建标签页和小地图…
-Creating MTXM and ISOM…	正在创建 MTXM 和 ISOM…
+Loading the game data…	正在加载游戏数据…
+Opening the map file…	正在打开地图文件…
+Reading the map…	正在读取地图…
+Loading the units and sprites…	正在加载单位和精灵…
+Loading the terrain…	正在加载地形…
+Showing the map…	正在显示地图…
+Making the terrain…	正在生成地形…
 Generating terrain (ISOM, MTXM)…	正在生成地形 (ISOM, MTXM)…
-Copying MTXM and ISOM from the source map…	正在从源地图复制 MTXM 和 ISOM…
+Copying the terrain…	正在复制地形…
 Map loading	地图加载
 Find a &command…	查找命令(&C)…
 Find a command or an option	查找命令或选项
@@ -2929,7 +2945,7 @@ things to do	项待办
 # The project's music tracks and dot images (the Assets workspace)
 Add music…	添加音乐…
 Add dot images…	添加点阵图像…
-OGG, WAV or MP3 files. They go into the project (music\\). Build makes Ogg Vorbis parts of 2.28 seconds.	OGG、WAV 或 MP3 文件。它们放入项目 (music\\)。构建时会做成每段 2.28 秒的 Ogg Vorbis。
+OGG, WAV or MP3 files. They go into the project (music\\).	OGG、WAV 或 MP3 文件。它们放入项目 (music\\)。
 Rename the music track (F2). The blocks that play it also use the new name.	重命名音乐曲目 (F2)。播放它的积木也使用新名称。
 Pictures of fewer than 1000 pixels. They go into the project (dots\\) and show in EUD Editor 3's 21 dot colors.	少于 1000 像素的图片。它们放入项目 (dots\\)，以 EUD Editor 3 的 21 种点颜色显示。
 Rename the dot image (F2). The blocks that draw it also use the new name.	重命名点阵图像 (F2)。绘制它的积木也使用新名称。
@@ -3482,7 +3498,7 @@ Select a base in the panel to play	在面板中选择一个基地以播放
 (older lines dropped)\n	（较早的行已丢弃）\n
 ).\n\nThe release before the update is in its place again	）。\n\n更新前的版本已恢复
 . Its window shows the samples and the lines that run; close it to write the report.	。其窗口显示样本和正在运行的行；关闭窗口即可写入报告。
-. The strings are more than 65535 bytes: the map keeps them in STRx (StarCraft: Remastered only).	。字符串超过 65535 字节：地图将其保存在 STRx 中（仅限 StarCraft: Remastered）。
+. The texts are more than 65535 bytes: only StarCraft: Remastered can open the map.	。文本超过 65535 字节：只有 StarCraft: Remastered 能打开此地图。
 : the file is not a map (.scm, .scx, .chk, .hxm) or a project	：该文件不是地图（.scm、.scx、.chk、.hxm）或项目
 ; no place for a town hall	；没有主基地的位置
 A jump to a place on the map glides there	跳转到地图上的某处时平滑滑动
@@ -3948,3 +3964,569 @@ Invalid area for town halls	主基地无效区域
 Invalid area for resources	资源无效区域
 Selected unit vision and ranges	所选单位的视野和射程
 List	列表
+Join Discord	加入 Discord
+Open the StarDraft website	打开 StarDraft 网站
+Join the StarDraft Discord server: news, help and feedback	加入 StarDraft 的 Discord 服务器：新闻、帮助和反馈
+What did you do before the crash? (optional)	崩溃前您做了什么？（可选）
+Pathing problems	寻路问题
+Pathing &problems	寻路问题(&P)
+All unit sizes	所有单位尺寸
+Show low-risk nodes	显示低风险节点
+Pathing node of region %d. Units that do not fit: %ls.	区域 %d 的寻路节点。放不下的单位：%ls。
+Pathing node of region %d: %ls fits, but larger units do not	区域 %d 的寻路节点：%ls 放得下，但更大的单位放不下
+Pathing node of region %d is not on the walkable ground of its region. Units can get stuck here.	区域 %d 的寻路节点不在其区域的可行走地面上。单位可能会卡在这里。
+Pathing node of region %d: %ls does not fit (1 unwalkable minitile in its box).	区域 %d 的寻路节点：%ls 放不下（其碰撞框内有 1 个不可行走的小格）。
+Pathing node of region %d: %ls does not fit (%d unwalkable minitiles in its box).	区域 %d 的寻路节点：%ls 放不下（其碰撞框内有 %d 个不可行走的小格）。
+It does not fit within %d pixels.	在 %d 像素内都放不下。
+It fits less than 8 pixels away.	在不到 8 像素外放得下。
+It fits %d pixels away.	在 %d 像素外放得下。
+Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	寻路问题显示单位放不下的寻路节点。单位可能会卡在红色节点处。
+Pathing problems are hidden (View > Overlays)	寻路问题已隐藏（视图 > 叠加层）
+Pathing problems for %ls	%ls 的寻路问题
+Select the &tiles at this pathing node	选择此寻路节点的图块(&T)
+Selected 1 tile at the pathing node of region %d	已选择区域 %d 寻路节点处的 1 个图块
+Selected %d tiles at the pathing node of region %d	已选择 %d 个图块（区域 %d 的寻路节点处）
+The pathing node is not there now: the map changed	寻路节点已不在那里：地图已更改
+&Edited graphics	编辑后的图形(&E)
+Turned on Edited graphics	已打开编辑后的图形
+Turned off Edited graphics	已关闭编辑后的图形
+In the game, this unit keeps the old graphics. The Build log gives the reason.	在游戏中，此单位保留旧图形。构建日志给出原因。
+In the game, this unit keeps the old graphics. Turn on New graphics for preplaced units on the Project page.	在游戏中，此单位保留旧图形。请在项目页面打开“预放置单位的新图形”。
+Not shown on the map	地图上不显示
+The map view does not show this value. The game uses it.	地图视图不显示此值。游戏会使用它。
+Show the next player's color	显示下一个玩家的颜色
+The map's ground under the image: show or hide	图像下方的地图地面：显示或隐藏
+Add a trigger after the selected block	在所选块之后添加触发器
+Add LangUMS code	添加 LangUMS 代码
+Add a block of LangUMS text	添加 LangUMS 文本块
+Import a .l file…	导入 .l 文件…
+Generated triggers	生成的触发器
+LangUMS text	LangUMS 文本
+Added a trigger	已添加触发器
+Added a code block	已添加代码块
+Imported the LangUMS file	已导入 LangUMS 文件
+Deleted the block	已删除块
+Moved the block	已移动块
+Deleted the list	已删除列表
+Deleted the condition	已删除条件
+Deleted the action	已删除动作
+Moved the condition	已移动条件
+Moved the action	已移动动作
+Added a condition	已添加条件
+Added an action	已添加动作
+Anywhere	任意位置
+Could not set the number: 	无法设置数字：
+Set the value	已设置值
+Repeat	重复
+A text of its own…	自定义文本…
+The map has no sounds. Add them in the Assets workspace.	地图没有声音。请在资源工作区中添加。
+Could not set the name: use letters, digits and _, not a word of LangUMS	无法设置名称：请使用字母、数字和 _，不能是 LangUMS 的关键字
+Name (empty: no index)	名称（留空：无索引）
+Numbers and ranges (1..8, 10)	数字和范围（1..8, 10）
+Could not set the numbers: 	无法设置数字：
+ is not a number or a range	 不是数字或范围
+Could not set the numbers: a list has at most 4096 numbers	无法设置数字：一个列表最多有 4096 个数字
+One text on each line	每行一个文本
+Set the list	已设置列表
+Add a list	添加列表
+Added a list	已添加列表
+The blocks file could not be read. StarDraft does not save over it: 	无法读取块文件。StarDraft 不会覆盖它：
+Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	另一个程序更改了生成的触发器。它们显示为经典触发器，保存时不会构建这些块。请在经典触发器页面删除它们，然后选择重新构建。
+Build again	重新构建
+Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	另一个程序更改了地图中的 LangUMS 文本。其触发器保留，保存时不会构建这些块。
+Use the blocks	使用块
+Use the text	使用文本
+The map has generated triggers with no blocks. They show as classic triggers.	地图中有没有块的生成触发器。它们显示为经典触发器。
+Could not build again: delete the generated triggers on the Classic triggers page first	无法重新构建：请先在经典触发器页面删除生成的触发器
+The next save builds the dynamic triggers	下次保存时构建动态触发器
+A save builds the blocks again and replaces the LangUMS text	保存时重新构建这些块并替换 LangUMS 文本
+Could not use the text: the map changed	无法使用该文本：地图已更改
+On save	保存时
+ of them for the program runner	 个用于程序运行器
+The blocks do not build. A save keeps the last triggers that built.	这些块无法构建。保存时保留上次构建的触发器。
+The blocks do not build. A save puts no dynamic triggers into the map.	这些块无法构建。保存时不会向地图写入动态触发器。
+LangUMS code	LangUMS 代码
+No condition	无条件
+ time	 次
+ times	 次
+A block of a newer StarDraft (kept as it is)	较新版本 StarDraft 的块（保持原样）
+Set the comment	已设置注释
+The trigger runs once, as a classic trigger	触发器运行一次，与经典触发器相同
+The trigger runs again	触发器会再次运行
+The trigger runs once	触发器运行一次
+Add a list…	添加列表…
+Fold	折叠
+Dynamic triggers	动态触发器
+Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	已保存地图。动态触发器有错误：地图保留上次构建的触发器。
+Saved the map with no dynamic triggers. The blocks have an error: 	已保存地图，但没有动态触发器。这些块有错误：
+Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	已保存地图。其动态触发器现在是经典触发器：项目的地图没有动态触发器。
+Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	已保存地图，没有新的动态触发器。上次生成的触发器又在地图中了。
+The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	上次生成的触发器又在地图中了，保存时不会构建这些块。请重做，或在经典触发器页面删除它们。
+Saved the map. Its former dynamic triggers are not in it: an undo took them out.	已保存地图。其以前的动态触发器不在地图中：撤销操作移除了它们。
+# The Generate map page (core/views_gen_page.inc)
+Generate map	生成地图
+Generate a map	生成一张地图
+A Melee map from a seed: bases, ramps and resources	由种子生成的混战地图：基地、坡道和资源
+Open the Generate map page: its settings, its seed and a large preview	打开“生成地图”页面：设置、种子和大预览
+&Generated map	生成的地图(&G)
+New &generated map	新建生成的地图(&G)
+the Generate map page	“生成地图”页面
+Melee	混战
+Two players	两名玩家
+Three players	三名玩家
+Four players	四名玩家
+Symmetry: 	对称：
+Mirror both	双向镜像
+Turn 180 degrees	旋转 180 度
+Turn	旋转
+Turn 180°	旋转 180°
+Mirror left-right	左右镜像
+Mirror top-bottom	上下镜像
+The players' parts are turned round the middle (the terrain is not exactly the same)	玩家区域绕中心旋转（地形不完全相同）
+Each player's part is the same, exactly	每个玩家的区域完全相同
+96 x 96 tiles	96 x 96 格
+128 x 128 tiles, as most ladder maps	128 x 128 格，与大多数天梯地图相同
+160 x 160 tiles	160 x 160 格
+192 x 192 tiles	192 x 192 格
+Bases per player	每名玩家的基地
+With the main and the natural	包括主基地和二矿
+The main and the natural	主基地和二矿
+Most ladder maps have 4 or 5 bases for each player	大多数天梯地图每名玩家有 4 或 5 个基地
+Short	短
+Long	长
+Start to start by ground, in tiles	地面上起点到起点的距离（格）
+Start to start by ground, close positions: about 130 tiles (4 players)	近点位地面起点间距离：约 130 格（4 人）
+Start to start by ground, close positions: about 140 tiles (4 players), as most ladder maps	近点位地面起点间距离：约 140 格（4 人），与大多数天梯地图相同
+Start to start by ground, close positions: about 146 tiles (4 players)	近点位地面起点间距离：约 146 格（4 人）
+Openness	开阔度
+Tight	狭窄
+Open	开阔
+Paths about 6 tiles wide; more, smaller areas	道路约 6 格宽；区域更多更小
+Paths about 8 tiles wide, as most ladder maps	道路约 8 格宽，与大多数天梯地图相同
+Paths about 10 tiles wide; fewer, larger areas	道路约 10 格宽；区域更少更大
+Little	少
+Some	一些
+Lots	多
+About 20% of the ground is high ground	约 20% 的地面是高地
+About 42% of the ground is high ground, as most ladder maps	约 42% 的地面是高地，与大多数天梯地图相同
+About 55% of the ground is high ground	约 55% 的地面是高地
+Water	水
+Lakes	湖泊
+Coast	海岸
+No water	无水
+Lakes: about 5% of the map	湖泊：约占地图的 5%
+Water along the map's edge: about 12% of the map	地图边缘的水：约占地图的 12%
+Few	少
+Many	多
+No doodads	无装饰物
+About 0.5 doodads for each 100 tiles	每 100 格约 0.5 个装饰物
+About 1 doodad for each 100 tiles, as most ladder maps	每 100 格约 1 个装饰物，与大多数天梯地图相同
+About 2 doodads for each 100 tiles	每 100 格约 2 个装饰物
+Doodads go on the map that Create makes, not on the preview	装饰物放在“创建”生成的地图上，不在预览中
+Generate again	重新生成
+Forward	前进
+Copy the seed code: the seed and the pins	复制种子代码：种子和固定项
+A new seed: the settings and the pins stay	新种子：设置和固定项保持不变
+The seed before	上一个种子
+The seed after	下一个种子
+Unpin all	全部取消固定
+The bases, ramps and chokes that you moved or set go back to the seed	你移动或设置的基地、坡道和隘口回到种子的值
+Advanced	高级
+Show the advanced settings	显示高级设置
+Hide the advanced settings	隐藏高级设置
+Main size	主基地大小
+Ramp width	坡道宽度
+Choke width	隘口宽度
+Main fields	主基地矿
+Main geysers	主基地气矿
+Natural fields	二矿矿
+Natural geysers	二矿气矿
+Other fields	其他矿
+Other geysers	其他气矿
+Tiles of the main's high ground	主基地高地的格数
+Tiles of the main's high ground, as most ladder maps	主基地高地的格数，与大多数天梯地图相同
+Slopes of the main's ramp	主基地坡道的坡段数
+Slopes of the main's ramp, as most ladder maps	主基地坡道的坡段数，与大多数天梯地图相同
+Slopes of the main's ramp, where the cliff takes them	主基地坡道的坡段数（在悬崖容许处）
+Tiles across the natural's way out	二矿出口的宽度（格）
+Tiles across the natural's way out, as most ladder maps	二矿出口的宽度（格），与大多数天梯地图相同
+Terrain mix	地形构成
+Rest	其余
+The ground, the high ground and the water	地面、高地和水
+Back to the New page	返回“新建”页面
+Close the page	关闭页面
+Make this map in a tab of its own, with its doodads	在单独的标签页中创建此地图（含装饰物）
+Rush	Rush
+Natural	二矿
+bases	个基地
+ramps	个坡道
+Generating…	正在生成…
+Generating the preview…	正在生成预览…
+Seed 	种子 
+try 	尝试 
+The check found a problem in every try. Generate again, or move a base, a ramp or a choke.	每次尝试的检查都发现问题。请重新生成，或移动基地、坡道或隘口。
+Moved: too near the map's edge (or its copy is)	已移动：离地图边缘太近（或其副本太近）
+Moved: too near its own copy across the symmetry	已移动：离对称另一侧的副本太近
+Moved: a natural stays next to its main	已移动：二矿要在主基地旁边
+Moved: too near another base	已移动：离另一个基地太近
+Moved: as far round as the layout lets it go	已移动：到布局允许的最远处
+Moved: the new base went to the nearest free place	已移动：新基地放到最近的空位
+A click selects the next symmetry	单击选择下一个对称方式
+Pinned (a right-click unpins it)	已固定（右键单击取消固定）
+The main's ramp: drag it along the main's edge; the wheel sets its width (	主基地坡道：沿主基地边缘拖动；滚轮设置宽度（
+ slopes)	 个坡段）
+The natural's way out: drag it round the natural; the wheel sets its width (	二矿出口：绕二矿拖动；滚轮设置宽度（
+A main and its start location: drag it; the handle sets its size	主基地及其起始位置：拖动；手柄设置大小
+A natural: drag it	二矿：拖动
+A base: drag it; right-click removes it	基地：拖动；右键单击移除
+The main's size: drag it	主基地大小：拖动
+Copied the seed: 	已复制种子：
+Type a seed: a number, or a seed code that Copy gave	输入种子：数字或“复制”得到的种子代码
+seed	种子
+Generating terrain, ramps and resources…	正在生成地形、坡道和资源…
+Could not generate the preview. 	无法生成预览。
+# Select on the map
+Click a unit. Esc cancels.	点击一个单位。Esc 取消。
+Click a location. Esc cancels.	点击一个位置。Esc 取消。
+Click a point. Alt+click: the middle of a location. Esc cancels.	点击一个点。Alt+点击：位置的中心。Esc 取消。
+Click a point on the map, or press Esc	点击地图上的一个点，或按 Esc
+There is no unit there. Click a unit, or press Esc.	那里没有单位。点击一个单位，或按 Esc。
+There is no location there that this value can use. Click a location, or press Esc.	那里没有此值可用的位置。点击一个位置，或按 Esc。
+The value did not change	值未更改
+The value did not change: its block is not there now	值未更改：其块已不存在
+The value did not change: its command is not there now	值未更改：其命令已不存在
+The value did not change: its condition or action is not there now	值未更改：其条件或动作已不存在
+Sets x and y	设置 x 和 y
+Point	点
+Selected the point 	已选择点 
+Triggers that use 	使用以下项的触发器：
+No trigger uses 	没有触发器使用 
+Copy p&osition	复制位置(&O)
+Copy &edges	复制边缘(&E)
+Variable	变量
+Triggers are read-only while this map is shared	共享此地图时，触发器为只读
+Keyboard shortcuts	键盘快捷键
+Search by name, menu or key	按名称、菜单或按键搜索
+Reset all…	全部重置…
+Give every command its default keys (a question first)	为每个命令恢复默认按键（先询问）
+Give every command its default keys?	为每个命令恢复默认按键？
+Reset all	全部重置
+Use here	在此使用
+Press the new key. Esc: no change.	按下新按键。Esc：不更改。
+a fixed key	固定按键
+also the key of	也是以下命令的按键：
+Give the default keys	恢复默认按键
+A fixed key	固定按键
+Add a key	添加按键
+Change the key	更改按键
+Remove the key	移除按键
+Press a key	按下按键
+A fixed key does not change	固定按键不能更改
+Right Alt (AltGr) types characters on many keyboards. Use the left Alt key.	在许多键盘上，右 Alt（AltGr）会输入字符。请使用左 Alt 键。
+The Control key cannot be in a shortcut. Use Command.	快捷键中不能使用 Control 键。请使用 Command。
+This key cannot be in a shortcut	此按键不能用于快捷键
+Pages of the tab	标签页的页面
+Create mirrored version	创建镜像版本
+Modes	模式
+Tools	工具
+Workspaces	工作区
+Pie palette (held)	饼形调色板（按住）
+Overview (held)	概览（按住）
+Turn and mirror	旋转和镜像
+Move the selection	移动所选内容
+Keys of the window	窗口按键
+Keys of the system	系统按键
+No key	无按键
+Your changed keys	您更改的按键
+Options > Program options > Keyboard shortcuts	选项 > 程序选项 > 键盘快捷键
+Key	按键
+Quick search: find the mode's units, terrains, doodads, sprites or locations	快速搜索：查找此模式中的单位、地形、装饰物、精灵或位置
+Build the map of the project with euddraft	使用 euddraft 编译项目的地图
+Show or hide	显示或隐藏
+With nothing showing, the map is black.	没有任何显示时，地图为黑色。
+Lock or unlock: a locked layer does not change	锁定或解锁: 已锁定的图层不会更改
+Entry: the form of the open entry	条目：打开的条目的表单
+Table: the entries as rows and their values as columns	表格：条目为行，其值为列
+Form: the selected entry's values	表单：所选条目的值
+Table: every entry of the tab, a value a column	表格：标签页的每个条目，每个值一列
+A project or a map	项目或地图
+paint terrains, with the edges corrected.	绘制地形，并修正边缘。
+place tiles as they are, with no terrain correction.	按原样放置图块，不修正地形。
+place your custom terrain, tiles that you saved from a map.	放置你的自定义地形，即你从地图中保存的图块。
+place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	以 2 x 1 图块的矩形放置地形内部的图块，不带边缘。
+Next choice	下一个选项
+Delete list	删除列表
+Duplicated the action	已复制动作
+Duplicated the block	已复制块
+Duplicated the condition	已复制条件
+Force 3	势力 3
+Force 4	势力 4
+Hide the LangUMS text	隐藏 LangUMS 文本
+Show the LangUMS text	显示 LangUMS 文本
+Rename (F2)	重命名 (F2)
+Renamed the block	已重命名块
+Set the players	已设置玩家
+The classic triggers that a save puts into the map (read-only)	保存时写入地图的经典触发器（只读）
+The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.	运行该触发器的玩家。自动：其条件或动作的玩家，否则为玩家 8。
+The text that StarDraft makes from the blocks (read-only)	StarDraft 根据块生成的文本（只读）
+in	在
+index	索引
+to	至
+A newer version of StarDraft saved these triggers. The parts that this version can read show here. Saves do not change them, so nothing is lost.	这些触发器由更新版本的 StarDraft 保存。这里显示此版本能读取的部分。保存不会更改它们，因此不会丢失任何内容。
+ error)	 个错误)
+ errors)	 个错误)
+  (slow)	  (慢)
+A function, a global variable, a constant or unit properties	函数、全局变量、常量或单位属性
+A number, true, false or a constant	数字、true、false 或常量
+A value of an array…	数组的值…
+A value of the game: the function can change it	游戏中的值：函数可以更改它
+Add Else	添加否则
+Add a definition…	添加定义…
+Add a parameter	添加参数
+Add the parts of a LangUMS file as blocks	将 LangUMS 文件的各部分添加为块
+Added Else	已添加否则
+Added On map start	已添加地图开始时
+Added a definition	已添加定义
+Added a parameter	已添加参数
+An array: the count of its values (its index from 0)	数组：其值的数量（索引从 0 开始）
+Clear	清除
+Condition (x > 3 && y == 0)	条件 (x > 3 && y == 0)
+Constant	常量
+Could not set the name: a definition has it	无法设置名称：已有定义使用它
+Could not set the size: a number from 1 to 1024	无法设置大小：1 到 1024 的数字
+Could not set the value: 	无法设置值：
+Could not set the value: a whole number	无法设置值：整数
+Could not set the variable: it is not a variable here	无法设置变量：此处不是变量
+Count of values (1: one value)	值的数量（1：一个值）
+Delete Else	删除否则
+Delete the repeat	删除重复
+Deleted Else	已删除否则
+Deleted the parameter	已删除参数
+Else	否则
+Energy (percent)	能量（百分比）
+Function	函数
+Global variable	全局变量
+Hit points (percent)	生命值（百分比）
+Imported the LangUMS file. Its parts that the blocks do not have are code blocks.	已导入 LangUMS 文件。块没有的部分为代码块。
+Its value at the start	开始时的值
+Kind…	类型…
+Known when the map is built	在生成地图时确定
+Leaderboard	排行榜
+Name and index (kills[Player1])	名称和索引 (kills[Player1])
+Names	名称
+New LangUMS code	新建 LangUMS 代码
+New constant	新建常量
+New function	新建函数
+New global variable	新建全局变量
+New unit properties	新建单位属性
+No value	无值
+On map start	地图开始时
+One value	一个值
+Operator	运算符
+Parameter name	参数名称
+Parameters	参数
+Program	程序
+Renamed the definition	已重命名定义
+Renamed the definition and its uses	已重命名定义及其用法
+Renamed the parameter	已重命名参数
+Renamed the variable	已重命名变量
+Replace the blocks with the other program's text	用另一个程序的文本替换这些块
+Return	返回
+Run	运行
+Run a function	运行函数
+Set a variable	设置变量
+Set the function	已设置函数
+Set the kind of the parameter	已设置参数类型
+Set the operator	已设置运算符
+Set the size	已设置大小
+Set the variable	已设置变量
+Shields (percent)	护盾（百分比）
+The LangUMS text is the blocks now	LangUMS 文本现在是这些块
+The actions when the condition is not true	条件不成立时的动作
+The comment (// lines in the LangUMS text)	注释（LangUMS 文本中的 // 行）
+The condition	条件
+The file has no LangUMS parts	文件中没有 LangUMS 部分
+The function	函数
+The operator	运算符
+The program has no functions. Add one with Add a definition.	程序中没有函数。请用添加定义添加一个。
+The program has no global variables. Add one with Add a definition.	程序中没有全局变量。请用添加定义添加一个。
+The program has no unit properties. Add them with Add a definition.	程序中没有单位属性。请用添加定义添加。
+The text that replaces the name in the program	在程序中替换该名称的文本
+The trigger does not repeat	触发器不重复
+The trigger repeats for each item	触发器对每一项重复
+The value	值
+The value that the function gives (none: no value)	函数返回的值（无：没有值）
+The variable	变量
+The variable's name	变量名称
+Toggle	切换
+Value (empty: default)	值（空：默认）
+Value (x + 1, random())	值 (x + 1, random())
+While	当
+allied victory	同盟胜利
+ally	盟友
+enemy	敌人
+at least	至少
+at most	至多
+exactly	正好
+attack	攻击
+move	移动
+patrol	巡逻
+buildings	建筑
+units	单位
+units and buildings	单位和建筑
+kills	击杀
+razings	摧毁
+kills and razings	击杀和摧毁
+custom	自定义
+total	总计
+cleared	已清除
+set	已设置
+divided by	除以
+minus	减
+minus 1	减 1
+plus	加
+plus 1	加 1
+times	乘以
+energy	能量
+hangar	机库
+hit points	生命值
+shields	护盾
+gas	瓦斯
+minerals	晶体矿
+minerals and gas	晶体矿和瓦斯
+location	位置
+number	数字
+player	玩家
+text	文本
+unit type	单位类型
+variable	变量
+For each	对每项
+Preserve trigger	保留触发器
+Loop variable	循环变量
+Index variable	索引变量
+Renamed the loop variable	已重命名循环变量
+Renamed the index variable	已重命名索引变量
+Index variable: 1 for the first item, 2 for the next	索引变量：第一项为 1，下一项为 2
+The trigger runs each time its conditions are true	每当条件为真时触发器都会运行
+One trigger for each item of a list: its conditions and actions can use the loop variable	列表中每一项一个触发器：其条件和动作可以使用循环变量
+Score types	分数类型
+Comparisons	比较
+Switches	开关
+Alliance states	同盟状态
+AI scripts	AI 脚本
+Unit values	单位数值
+The map has no locations	地图中没有位置
+ (the last ones that built)	（上次成功生成的）
+The blocks do not build.	这些块无法生成。
+Player 8 is not in the game: its triggers do not run	玩家 8 不在游戏中：其触发器不会运行
+Fix	修复
+Make Player 8 a computer player. When it has no units, it also gets a start location.	将玩家 8 设为电脑玩家。如果它没有单位，还会获得一个起始位置。
+Player 8 is a computer player now: it runs the triggers	玩家 8 现在是电脑玩家：它会运行触发器
+Timers	计时器
+Timer	计时器
+A new timer…	新计时器…
+The timer's name	计时器名称
+The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?	此地图有自己的单位、武器、升级和科技数值。项目使用“数据”工作区的数值，而不是这些数值。\r\n\r\n将地图的数值移到“数据”工作区？
+Make this map a project	将此地图转为项目
+Move the values	移动数值
+Keep them in the map	保留在地图中
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 无，67 约每 100 格 1 个装饰物（大多数天梯地图），100 约 2 个。装饰物放在“创建”生成的地图上，而不是预览上。
+How much the patches' outlines bend	斑块轮廓的弯曲程度
+How small the patches of the other terrains are	其他地形斑块的大小
+How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	高地台地与海岸边缘的不平整程度（基地保持自己的边缘）
+Lakes away from the bases	远离基地的湖泊
+Land shape	地形形状
+Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100	路径宽度：0 时 6 格，50 时 8 格（大多数天梯地图），100 时 10 格
+Start to start by ground, close positions	近位出生点之间的地面距离
+The map's side: 128 as most ladder maps	地图边长：128，与大多数天梯地图相同
+The share of the map that is water	地图中水域的比例
+The share of the walkable ground that is high ground; 42% as most ladder maps	可行走地面中高地的比例；42%，与大多数天梯地图相同
+The size of the high ground's plateaus and of the lakes	高地台地和湖泊的大小
+Tiles of the main's high ground; 800 as most ladder maps	主基地高地的格数；800，与大多数天梯地图相同
+Type a number from 	请输入一个数字，范围 
+Uneven edges	不平整边缘
+Water along the map's edge	沿地图边缘的水域
+Water place	水域位置
+With the main and the natural; most ladder maps have 4 or 5	含主基地和分矿；大多数天梯地图有 4 或 5 个
+slopes	坡道
+Random settings	随机设置
+Random values for the settings and a new seed (the tileset and the map size stay; the pins go)	为设置取随机值并使用新种子（图块集和地图大小不变；固定项取消）
+Left-right	左右
+Top-bottom	上下
+Mirror left and right: each player's part is the same, exactly	左右镜像：每个玩家的区域完全相同
+Mirror top and bottom: each player's part is the same, exactly	上下镜像：每个玩家的区域完全相同
+Map type	地图类型
+Scenario	剧本
+Start fields	出生点矿区
+Start geysers	出生点气矿
+Start locations in parts that are the same for each player (a symmetry), each with a main and a natural	出生点位于每个玩家相同的区域（对称），各有主基地和分矿
+No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them	无对称：出生点和基地分布在地图各处，道路有隘口，旁边是高地
+The players' start locations: the bases farthest apart	玩家的出生点：彼此最远的基地
+All the bases, with the start locations	所有基地，包括出生点
+Tiles between the two plateaus that make a choke on a long path	在长道路上形成隘口的两个台地之间的格数
+Islands	岛屿
+Areas	区域
+Towns	城镇
+Corridor width	走廊宽度
+World	世界
+Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together	由走廊相连的区域（平原、高地、湖泊或岛屿），带城镇；玩家一起出生
+Land areas with water between them	陆地区域，之间有水
+Each area an island in the sea, joined by causeways	每个区域是海中的岛屿，由堤道相连
+No minerals and gas	没有矿物和气体
+Each town has minerals and gas	每个城镇有矿物和气体
+An area's middle: drag it; right-click removes it	区域的中心：拖动它；右键单击删除
+The players' start locations, together in the first town	玩家的出生点，一起在第一个城镇
+Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	平原、高地和湖泊（平原）或岛屿（岛屿），各有中心
+Areas with a town's flat ground, the farthest apart	带城镇平地的区域，彼此最远
+Tiles across the ways between the areas	区域之间道路的横向格数
+Town	城镇
+Lake	湖泊
+Add a town: click the place on the preview	添加城镇：在预览上单击位置
+Add a base: click the place on the preview (each player gets one)	添加基地：在预览上单击位置（每个玩家各得一个）
+Add high ground with a ramp: click the place on the preview	添加带坡道的高地：在预览上单击位置
+Add a lake: click the place on the preview	添加湖泊：在预览上单击位置
+Add an area (a field): click the place on the preview	添加区域（平原）：在预览上单击位置
+Click the place on the preview (Esc: none)	在预览上单击位置（Esc：取消）
+A lake: drag it; the wheel sets its size; right-click removes it	湖泊：拖动；滚轮设置大小；右键单击删除
+High ground: drag it; the wheel sets its size; right-click removes it	高地：拖动；滚轮设置大小；右键单击删除
+At most 32 added features	最多 32 个添加的地形
+Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	添加的高地被省略：它覆盖了基地、道路或隘口，或没有合适的坡道。请把它拖到空地。
+ pixels	 像素
+Custom…	自定义…
+quarter tile	四分之一图块
+half tile	半个图块
+tile	图块
+2 x 1 tiles	2 x 1 图块
+2 tiles	2 图块
+3 tiles	3 图块
+4 tiles	4 图块
+8 tiles	8 图块
+Make from	生成来源
+Noise	噪声
+Image	图像
+Other maps	其他地图
+Layout	布局
+From an image	来自图像
+From other maps	来自其他地图
+Noise: Melee	噪声：对战
+Noise: Scenario	噪声：剧情
+Noise: RPG	噪声：RPG
+Method	方法
+Tile patterns	图块模式
+Remix	重组
+Block size	块大小
+Flip	翻转
+Remix of	重组自
+Add a map to remix.	请添加要重组的地图。
+Isometric terrain	等距地形
+Isometric terrain rebuilt in	等距地形重建：
+places	处
+Could not read the map. Add another map.	无法读取地图。请添加其他地图。
+Enforce valid isometric terrain	强制有效的等距地形
+Features	内容
+Blank	空白
+Terrain layers	地形图层
+Add layer	添加图层
+Blank: Melee	空白：对战
+Blank: Scenario	空白：剧情
+Blank: RPG	空白：RPG

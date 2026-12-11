@@ -9,8 +9,11 @@
 #include <fstream>
 #include <sstream>
 
+#include "stardraft/classic_settings.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
+#include "stardraft/dat_preview.h"
+#include "stardraft/sprites.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_data.h"
 #include "stardraft/map_file.h"
@@ -459,6 +462,95 @@ int main(int argc, char** argv) {
     check(units.saveEdits(again.datFile("units"), err) && again.writeGenerated({&units}, err) &&
               !fs::exists(again.folder() / "generated" / "units.eps"),
           "no edits: no generated code");
+
+    // View > Edited graphics (VIEW-72): the selection circle and the Unit Direction come from the edited tables, and a
+    // change of them is a change of the unit's look (the remake plan and the "old graphics" marker). A change of hit
+    // points keeps the graphics key (VIEW-76).
+    {
+        const DatSchema &ss = *DatSchema::find("sprites"), &is = *DatSchema::find("images"), &fs_ = *DatSchema::find("flingy");
+        DatTable spr, img, fl, un;
+        spr.load(data, ss, err), img.load(data, is, err), fl.load(data, fs_, err), un.load(data, us, err);
+        UnitSprites game, edited;
+        check(game.load(data, err) && edited.load(data, err), "the game's graphics load twice");
+        int gImg = -1, gOff = 0;
+        game.selectionCircle(0, gImg, gOff);
+        const int marineSprite = int(fl.value(*fl.field("Sprite"), un.value(*un.field("Graphics"), 0)));
+        const uint64_t k0 = datGraphicsKey(&un, &fl, &spr, &img);
+        spr.set(*spr.field("Sel.Circle Image"), marineSprite, 5);
+        spr.set(*spr.field("Sel.Circle Offset"), marineSprite, 20);
+        un.set(*un.field("Unit Direction"), 0, 8);
+        edited.applyEdits(spr.bytes(), img.bytes());
+        edited.applyUnitEdits(un.bytes(), fl.bytes());
+        int eImg = -1, eOff = 0;
+        check(edited.selectionCircle(0, eImg, eOff) && eImg == 561 + 5 && eOff == 20,
+              "applyEdits: the Marine's edited selection circle (image " + std::to_string(eImg) + ", offset " + std::to_string(eOff) + "; the game's " +
+                  std::to_string(gImg) + ", " + std::to_string(gOff) + ")");
+        check(!edited.randomDirection(0) && edited.facingDirection(0) == 8 && game.randomDirection(0), "applyUnitEdits: the Marine's Unit Direction 8 (right)");
+        const std::vector<uint16_t> changed = UnitSprites::changedUnitGraphics(game, edited);
+        check(std::find(changed.begin(), changed.end(), uint16_t(0)) != changed.end(), "changedUnitGraphics: the Marine (circle and facing)");
+        check(std::find(changed.begin(), changed.end(), uint16_t(7)) == changed.end(), "changedUnitGraphics: not the SCV");
+        check(datGraphicsKey(&un, &fl, &spr, &img) != k0 && datGraphicsEdited(&un, &fl, &spr, &img), "the graphics key changes; graphics edits");
+        const uint64_t k1 = datGraphicsKey(&un, &fl, &spr, &img);
+        un.set(*un.field("Hit Points"), 0, 12345 * 256);
+        check(datGraphicsKey(&un, &fl, &spr, &img) == k1, "a hit point edit keeps the graphics key");
+        // A unit that the edits leave as it was, after a load of the game's tables again: the same as the game's.
+        UnitSprites again;
+        again.load(data, err);
+        again.applyEdits(DatTable(spr).bytes(), img.bytes());
+        int aImg = -1, aOff = 0;
+        again.selectionCircle(7, aImg, aOff);
+        int sImg = -1, sOff = 0;
+        game.selectionCircle(7, sImg, sOff);
+        check(aImg == sImg && aOff == sOff, "the SCV's selection circle stays the game's");
+    }
+
+    // A map that becomes a project: its own unit settings go into the project's .dat values (PRJ-85, feedback #341).
+    {
+        SettingDefaults def;
+        check(def.load(data, err), "setting defaults load" + err);
+        UnitSettings us = def.units;
+        UpgradeSettings ug = def.upgrades;
+        TechSettings te = def.techs;
+        UnitSettings::Unit& it = us.units[50];  // Infested Terran
+        it.useDefault = false, it.hitPoints = 3 * 256, it.armor = 200, it.buildTime = 600, it.minerals = 100, it.gas = 50;
+        us.units[51].hitPoints = 999 * 256;  // (uses the defaults: not copied)
+        const int iw = def.unitWeapons[50][0];  // its weapon
+        us.weapons[size_t(iw)].damage = 200, us.weapons[size_t(iw)].bonus = 4;
+        us.weapons[0].damage = 1;  // the Marine's (uses the defaults: not copied)
+        ug.upgrades[0].useDefault = false, ug.upgrades[0].minerals = 123;
+        te.techs[0].useDefault = false, te.techs[0].energy = 77;
+        const fs::path dir = scratch / "settings_to_dat";
+        fs::create_directories(dir, ec);
+        auto file = [&](const std::string& dat) { return dir / (dat + ".dat"); };
+        int moved = 0;
+        check(classicSettingsToDat(us, ug, te, def, data, file, moved, err) && moved == 4, "settings to .dat: 4 entries" + err);
+        auto value = [&](const char* dat, const char* name, int e) {
+            DatTable t;
+            std::string e2;
+            t.load(data, *DatSchema::find(dat), e2), t.loadEdits(file(dat), e2);
+            const DatField* f = t.field(name);
+            return f ? t.value(*f, e) : 0xFFFFFFFFu;
+        };
+        check(value("units", "Hit Points", 50) == 3 * 256 && value("units", "Armor", 50) == 200 && value("units", "Build Time", 50) == 600 &&
+                  value("units", "Mineral Cost", 50) == 100 && value("units", "Vespene Cost", 50) == 50,
+              "the Infested Terran's values");
+        check(value("units", "Hit Points", 51) == def.units.units[51].hitPoints, "a unit that uses the defaults keeps the game's values");
+        check(value("weapons", "Damage Amount", iw) == 200 && value("weapons", "Damage Bonus", iw) == 4 &&
+                  value("weapons", "Damage Amount", 0) == def.units.weapons[0].damage,
+              "a changed weapon of a unit with its own settings, not of a unit with the defaults");
+        check(!us.units[50].useDefault && us.units[50].hitPoints == def.units.units[50].hitPoints && us.weapons[size_t(iw)] == def.units.weapons[size_t(iw)] &&
+                  ug.upgrades[0] == def.upgrades.upgrades[0] && te.techs[0] == def.techs.techs[0],
+              "the map's settings get the default values (the unit keeps its own settings for its name)");
+        check(value("upgrades", "Mineral Cost Base", 0) == 123 && value("techdata", "Energy Required", 0) == 77, "an upgrade and a technology");
+        int none = -1;
+        UnitSettings du = def.units;
+        UpgradeSettings dg = def.upgrades;
+        TechSettings dt = def.techs;
+        const fs::path dir2 = scratch / "settings_to_dat_none";
+        check(classicSettingsToDat(du, dg, dt, def, data, [&](const std::string& d) { return dir2 / (d + ".dat"); }, none, err) &&
+                  none == 0 && !fs::exists(dir2 / "units.dat"),
+              "a map with the defaults: no .dat values");
+    }
 
     std::printf("\n%d failures\n", failures);
     return failures ? 1 : 0;

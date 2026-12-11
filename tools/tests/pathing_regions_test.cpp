@@ -16,6 +16,7 @@
 // The made-up terrain also has a map with too many regions (a checkerboard of 256 x 256).
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <chrono>
 #include <cstdio>
@@ -27,6 +28,7 @@
 
 #include "stardraft/game_data.h"
 #include "stardraft/map_file.h"
+#include "stardraft/pathing.h"
 #include "stardraft/pathing_regions.h"
 #include "stardraft/terrain.h"
 #include "stardraft/tileset.h"
@@ -211,8 +213,84 @@ void dumpPicture(const fs::path& file, const Tileset& ts, const TerrainLayer& te
     writePng(file.string().c_str(), img);
 }
 
+// The pathing nodes (checkPathingNodes) on regions made by hand: 8 x 8 tiles, one walkable region (1) whose node is
+// the middle of tile (4, 4), pixel (144, 144), minitile (18, 18); `blocked`: the unwalkable minitiles.
+PathingRegions handRegions(const std::vector<std::pair<int, int>>& blocked, bool corridor = false) {
+    PathingRegions r;
+    r.width = r.height = 8;
+    r.walk.assign(size_t(32) * 32, 1);
+    if (corridor)  // walkable only in minitile columns 16..19 (32 px)
+        for (int y = 0; y < 32; ++y)
+            for (int x = 0; x < 32; ++x) r.walk[size_t(y) * 32 + x] = x >= 16 && x <= 19;
+    for (auto [x, y] : blocked) r.walk[size_t(y) * 32 + x] = 0;
+    r.tile.assign(64, 1);
+    r.regions.resize(2);
+    r.regions[1].flags = 0x1ffb, r.regions[1].centerX = 4, r.regions[1].centerY = 4, r.regions[1].group = 1;
+    return r;
+}
+
+void nodeChecks() {
+    std::printf("pathing nodes\n");
+    const UnitBox ultra{19, 16, 18, 15}, dragoon{15, 15, 16, 16}, tank{16, 16, 15, 15}, zergling{8, 4, 7, 11};
+    const std::vector<UnitBox> boxes{ultra, dragoon, tank, zergling};
+    check(ultra.width() == 38 && ultra.height() == 32 && dragoon.width() == 32, "a box's size counts both ends");
+    {
+        const std::vector<PathingNode> n = checkPathingNodes(handRegions({}), boxes);
+        bool all = n.size() == 1 && n[0].x == 144 && n[0].y == 144 && !n[0].offGround;
+        if (n.size() == 1)
+            for (const PathingNodeFit& f : n[0].fits) all &= f.grade == NodeGrade::Fits && f.blocking.empty();
+        check(all, "open ground: every box fits at the node");
+    }
+    {  // A corridor 4 minitiles (32 px) wide: the Siege Tank's box (x - 16 .. x + 15) fits, the Dragoon's (x - 15 .. x + 16)
+       // reaches minitile 20 and does not, but it fits 1 px to the left (1 step: minitile 17); the Ultralisk never fits in it (Low).
+        const std::vector<PathingNode> n = checkPathingNodes(handRegions({}, true), boxes);
+        check(n.size() == 1 && n[0].fits[2].grade == NodeGrade::Fits, "a corridor 32 px wide: the Siege Tank fits");
+        check(n.size() == 1 && n[0].fits[1].grade == NodeGrade::High && n[0].fits[1].nearest == 1,
+              "a corridor 32 px wide: the Dragoon does not fit at the node (its box's right edge is in the box), but 1 step away (High)");
+        check(n.size() == 1 && n[0].fits[0].grade == NodeGrade::Low && n[0].fits[0].nearest == -1, "a corridor 32 px wide: the Ultralisk never fits (Low)");
+        check(n.size() == 1 && pathingNodeGrade(n[0], boxes, 3) == NodeGrade::Info, "the Zergling fits, but larger boxes do not: Info");
+        check(n.size() == 1 && pathingNodeGrade(n[0], boxes, 2) == NodeGrade::Info && pathingNodeGrade(n[0], boxes, -1) == NodeGrade::High,
+              "the Siege Tank: Info; all boxes: the highest grade");
+    }
+    {  // One unwalkable minitile under the Ultralisk's box (its left edge: x - 19 = 125, minitile 15): High; the box fits
+       // 3 px to the right (the same minitile of the node: 0 steps).
+        const std::vector<PathingNode> n = checkPathingNodes(handRegions({{15, 18}}), boxes);
+        check(n.size() == 1 && n[0].fits[0].grade == NodeGrade::High && n[0].fits[0].nearest == 0 && n[0].fits[0].blocking == std::vector<int>{18 * 32 + 15},
+              "one unwalkable minitile under the box: High, and it is the blocking minitile");
+        check(n.size() == 1 && n[0].fits[2].grade == NodeGrade::Fits, "the same minitile is outside the Siege Tank's box");
+    }
+    {  // A node at the map's right edge (tile 7: x = 240; the Ultralisk's box reaches 258): the outside does not block it.
+        PathingRegions r = handRegions({});
+        r.regions[1].centerX = 7;
+        const std::vector<PathingNode> n = checkPathingNodes(r, boxes);
+        check(n.size() == 1 && n[0].fits[0].grade == NodeGrade::Fits, "a node at the map's edge: the map's outside does not block the box");
+    }
+    {  // The node's own minitile is not walkable: High for every box.
+        const std::vector<PathingNode> n = checkPathingNodes(handRegions({{18, 18}}), boxes);
+        check(n.size() == 1 && n[0].offGround && n[0].fits[3].grade == NodeGrade::High, "a node on an unwalkable minitile: High");
+    }
+    {  // The boxes from units.dat: ground men of a race, each box once (the lowest id names it), largest first.
+        auto type = [](uint16_t id, uint32_t flags, uint8_t group, UnitBox b) {
+            UnitType t;
+            t.id = id, t.flags = flags, t.groupFlags = group;
+            t.sizeLeft = uint16_t(b.left), t.sizeUp = uint16_t(b.up), t.sizeRight = uint16_t(b.right), t.sizeDown = uint16_t(b.down);
+            return t;
+        };
+        const uint8_t zergMen = UnitGroup::Zerg | UnitGroup::Men;
+        std::vector<UnitType> types{type(0, 0, zergMen, zergling), type(1, 0, zergMen, ultra), type(2, 0, zergMen, zergling),
+                                    type(3, UnitFlag::Building, zergMen, {40, 40, 40, 40}), type(4, UnitFlag::Hero, zergMen, {30, 30, 30, 30}),
+                                    type(5, UnitFlag::Flyer, zergMen, {30, 30, 30, 30}), type(6, 0, UnitGroup::Neutral | UnitGroup::Men, {30, 30, 30, 30})};
+        UnitTypes ut;
+        ut.assign(types, {});
+        const std::vector<PathingUnitBox> b = pathingUnitBoxes(ut);
+        check(b.size() == 2 && b[0].unit == 1 && b[0].box == ultra && b[1].unit == 0,
+              "the unit boxes: each once, largest first, no buildings, heroes, flyers or neutral units");
+    }
+}
+
 int main(int argc, char** argv) {
     madeChecks();
+    nodeChecks();
     if (argc < 3) {
         std::printf("%s\n", failures ? "FAILED" : "all passed (made-up terrain only: no game data given)");
         return failures ? 1 : 0;
@@ -232,6 +310,27 @@ int main(int argc, char** argv) {
     const std::map<std::string, std::pair<size_t, int>> known = {
         {"(2)Bottleneck.scm", {506, 69}}, {"(4)Lost Civilization.scm", {512, 74}}, {"(5)Island Hop.scm", {344, 51}}};
     int maps = 0, seen = 0;
+    UnitTypes types;
+    if (!types.load(data, err)) std::fprintf(stderr, "units.dat: %s\n", err.c_str());
+    const std::vector<PathingUnitBox> unitBoxes = pathingUnitBoxes(types);
+    std::vector<UnitBox> boxValues;
+    std::printf("unit boxes:");
+    for (const PathingUnitBox& b : unitBoxes) {
+        boxValues.push_back(b.box);
+        std::printf(" %s (%d, %d, %d, %d);", types[b.unit].name.c_str(), b.box.left, b.box.up, b.box.right, b.box.down);
+    }
+    std::printf("\n");
+    const auto ultra = std::find_if(unitBoxes.begin(), unitBoxes.end(), [](const PathingUnitBox& b) { return b.unit == 39; });
+    check(ultra != unitBoxes.end() && ultra->box == UnitBox{19, 16, 18, 15}, "the Ultralisk's box is in the list: 19, 16, 18, 15 (38 x 32 px)");
+    // The path overlay's Large size (pathing.h): the smallest square of minitiles that a box as wide as the Ultralisk's
+    // can fit in (38 px: 5 minitiles); Medium: the Dragoon's and the Siege Tank's (32 px: 4); Small: the Zergling's (16 px: 2).
+    auto cellsFor = [&](uint16_t id) { const UnitBox b = unitBox(types[id]); return (std::max(b.width(), b.height()) + 7) / 8; };
+    check(pathUnitCells(PathUnitSize::Large) == cellsFor(39) && pathUnitCells(PathUnitSize::Medium) == cellsFor(66) &&
+              pathUnitCells(PathUnitSize::Medium) == cellsFor(5) && pathUnitCells(PathUnitSize::Small) == cellsFor(37),
+          "the path unit sizes: the Ultralisk's, the Dragoon's and the Siege Tank's, the Zergling's boxes");
+    double worstNodes = 0;
+    int totalNodes = 0;
+    std::vector<std::array<int, 2>> allNodes(64, std::array<int, 2>{0, 0});
     double worst = 0, worstCheck = 0;
     for (int d = 2; d < argc; ++d) {
         std::error_code ec;
@@ -255,6 +354,20 @@ int main(int argc, char** argv) {
             const auto t0 = std::chrono::steady_clock::now();
             const PathingCheck c = checkPathing(r, terrain, ts, units);
             const double checkMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            // The pathing nodes for every unit box of the game (the Pathing problems overlay: all sizes at once).
+            const auto t1 = std::chrono::steady_clock::now();
+            const std::vector<PathingNode> nodes = checkPathingNodes(r, boxValues);
+            const double nodesMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count();
+            worstNodes = std::max(worstNodes, nodesMs);
+            int high[64] = {}, low[64] = {};
+            for (const PathingNode& n : nodes)
+                for (size_t k = 0; k < n.fits.size() && k < 64; ++k) high[k] += n.fits[k].grade == NodeGrade::High, low[k] += n.fits[k].grade == NodeGrade::Low;
+            std::string nodeLine;
+            for (size_t k = 0; k < boxValues.size() && k < 64; ++k) {
+                nodeLine += " " + std::to_string(high[k]) + "/" + std::to_string(low[k]);
+                allNodes[k][0] += high[k], allNodes[k][1] += low[k];
+            }
+            totalNodes += int(nodes.size());
             worstCheck = std::max(worstCheck, checkMs);
             ++maps;
             const std::string name = path.filename().string();
@@ -277,7 +390,9 @@ int main(int argc, char** argv) {
             if (!allTiles || r.regions.size() >= 2500 || r.tooMany || inWalkable < walk * 0.97)
                 check(false, name + ": every tile has a region, walkable ground is in walkable regions, fewer than 2500 regions (" +
                                  std::to_string(inWalkable) + " of " + std::to_string(walk) + ")");
-            if (terrain.width <= 256 && terrain.height <= 256 && r.ms + checkMs >= 200) check(false, name + ": the regions and the check in less than 200 ms");
+            std::printf("    nodes %zu (%.1f ms), not fitting (high/low) per box:%s\n", nodes.size(), nodesMs, nodeLine.c_str());
+            if (terrain.width <= 256 && terrain.height <= 256 && r.ms + checkMs + nodesMs >= 200)
+                check(false, name + ": the regions, the check and the nodes in less than 200 ms");
             auto startGroups = [&]() {
                 std::vector<int> g;
                 for (const Unit& u : units)
@@ -349,6 +464,8 @@ int main(int argc, char** argv) {
         }
     }
     check(seen == 2, "the maps (2)Bottleneck and (5)Island Hop were there");
-    std::printf("%d maps, the slowest %.1f ms (the check: %.1f ms)\n%s\n", maps, worst, worstCheck, failures ? "FAILED" : "all passed");
+    std::printf("nodes: %d; not fitting (high/low) per box:", totalNodes);
+    for (size_t k = 0; k < boxValues.size() && k < 64; ++k) std::printf(" %s %d/%d;", types[unitBoxes[k].unit].name.c_str(), allNodes[k][0], allNodes[k][1]);
+    std::printf("\n%d maps, the slowest %.1f ms (the check: %.1f ms, the nodes: %.1f ms)\n%s\n", maps, worst, worstCheck, worstNodes, failures ? "FAILED" : "all passed");
     return failures ? 1 : 0;
 }

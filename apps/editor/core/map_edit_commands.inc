@@ -15,54 +15,7 @@ bool mapLayersDeleteSelection(const std::vector<std::pair<int, int>>& tiles);  /
 // View > Grid size and the town areas, the player keys (1 to 0; in Terrain mode they pick a terrain), the tool keys (V, B, A, F), the side bar's keys
 // (Ctrl+1 to Ctrl+9), File > Close and Close all, the next and previous tab, and Help > Report an issue. Both programs'
 // command() call commandMapEdit after commandPortable. mapMenuCheck and mapMenuGrayed are these items' checks and gray
-// rules for both programs' menus, and kProgramKeys is the keys of the commands (both programs' accelerators).
-
-// The keys of the commands, as the Windows accelerators had them (the menus show some of them too). The first key that
-// matches runs: Ctrl+1 to Ctrl+9 are the side bar's items (the tab's mode: Map data for a classic map, Data for a project).
-struct ProgramKey {
-    const char* chord;  // "Ctrl+Shift+N", "V", "Ctrl+Tab" (Ctrl is Cmd on macOS)
-    int id;
-    bool mapOnly = false;  // in the Map workspace only (elsewhere a later key of the chord runs: Ctrl+D's Duplicate)
-};
-constexpr ProgramKey kProgramKeys[] = {
-    {"Ctrl+,", ID_OPT_WINDOW},     {"Ctrl+W", ID_FILE_CLOSE},        {"Ctrl+Shift+W", ID_FILE_CLOSEALL}, {"Ctrl+Tab", ID_TAB_NEXT},
-    {"Ctrl+Shift+T", ID_GO_TRIGGERS}, {"Ctrl+Shift+B", ID_GO_BRIEFING}, {"Ctrl+Shift+Enter", ID_GO_PROPS}, {"Ctrl+Shift+A", ID_GO_ASSETS},
-    {"Ctrl+Shift+D", ID_GO_DATA},
-    {"Ctrl+Shift+Tab", ID_TAB_PREV}, {"Ctrl+N", ID_FILE_NEW},        {"Ctrl+Shift+N", ID_PROJ_NEW},      {"Ctrl+Shift+O", ID_QUICKOPEN},
-    {"Ctrl+O", ID_FILE_OPEN},      {"Ctrl+S", ID_FILE_SAVE},         {"Ctrl+Shift+S", ID_FILE_SAVEAS},   {"Ctrl+Shift+E", ID_FILE_EXPORTIMAGE},   {"Ctrl+Z", ID_EDIT_UNDO},
-    {"Ctrl+Y", ID_EDIT_REDO},      {"Ctrl+Shift+Z", ID_EDIT_REDO},   {"Ctrl+Shift+H", ID_EDIT_HISTORY},   {"Ctrl+X", ID_EDIT_CUT},            {"Ctrl+C", ID_EDIT_COPY},
-    {"Ctrl+Shift+M", ID_CREATE_MIRRORED}, {"Ctrl+D", ID_EDIT_DUPLICATE}, {"Ctrl+V", ID_EDIT_PASTE},        {"Ctrl+A", ID_EDIT_SELECTALL},
-    // SCMDraft's layer keys, in the Map workspace: Ctrl+T, G, L, U and R the modes (the letters alone too; Doodads on G, as
-    // Ctrl+D is Duplicate), Ctrl+F the fog of war (its command)
-    {"Ctrl+T", ID_MODE_TERRAIN, true}, {"Ctrl+G", ID_MODE_DOODADS, true}, {"Ctrl+L", ID_MODE_LOCATIONS, true},
-    {"Ctrl+U", ID_MODE_UNITS, true}, {"Ctrl+R", ID_MODE_SPRITES, true},
-    {"T", ID_CT_ADD_TRIGGER},      {"C", ID_CT_ADD_CONDITION},       {"A", ID_CT_ADD_ACTION},  // (before the tools' A: on the Classic triggers page only)
-    {"V", ID_TOOL_KEY},            {"K", ID_SHAPE_KEY + 8},        {"M", ID_SHAPE_KEY + 9},          {"N", ID_SHAPE_KEY + 10},
-    {"Shift+N", ID_SHAPE_KEY + 11}, {"C", ID_SHAPE_KEY + 12},        {"Shift+C", ID_SHAPE_KEY + 13},     {"Z", ID_SHAPE_KEY + 14},
-    {"Shift+Z", ID_SHAPE_KEY + 15}, {"Shift+F", ID_SHAPE_KEY + 16},
-    {"B", ID_TOOL_KEY + 1},        {"A", ID_TOOL_KEY + 2},           {"F", ID_TOOL_KEY + 3},             {"I", ID_SHAPE_KEY},          {"W", ID_SHAPE_KEY + 7},
-    {"O", ID_SHAPE_KEY + 1},       {"P", ID_SHAPE_KEY + 2},          {"X", ID_SHAPE_KEY + 3},            {"E", ID_SHAPE_KEY + 4},            {"H", ID_SHAPE_KEY + 5},            {"J", ID_SHAPE_KEY + 6},            {"Ctrl+1", ID_RAIL_KEY},
-    {"Ctrl+2", ID_RAIL_KEY + 1},   {"Ctrl+3", ID_RAIL_KEY + 2},      {"Ctrl+4", ID_RAIL_KEY + 3},        {"Ctrl+5", ID_RAIL_KEY + 4},
-    {"Ctrl+6", ID_RAIL_KEY + 5},   {"Ctrl+7", ID_RAIL_KEY + 6},      {"Ctrl+8", ID_RAIL_KEY + 7},        {"Ctrl+9", ID_RAIL_KEY + 8},
-    {"Ctrl+B", ID_PROJ_COMPILE},   {"F1", ID_HELP_CONTEXT},            {"Ctrl+E", ID_DATA_TABLE},
-#ifndef __APPLE__  // (macOS: Cmd+M is the system's Window > Minimize; View > Log has no key there)
-    {"Ctrl+M", ID_VIEW_LOG},
-#endif
-    {"Ctrl+Alt+T", ID_TERRAIN_KIND_NEXT, true},  // (Terrain mode: Isometric, Rectangle, Tile, Custom in turn)
-    {"Ctrl+Shift+R", ID_EDIT_RESIZEMAP},  // (Edit > Resize map: core/map_resize_mode.inc)
-    // The tool strip's symmetry: each mirror on or off (they combine), Alt+0 none
-    {"Alt+0", ID_MIRROR_KEY, true}, {"Alt+1", ID_MIRROR_KEY + 1, true}, {"Alt+2", ID_MIRROR_KEY + 2, true}, {"Alt+3", ID_MIRROR_KEY + 3, true},
-    {"Alt+4", ID_MIRROR_KEY + 4, true}, {"Alt+5", ID_MIRROR_KEY + 5, true}, {"Alt+6", ID_MIRROR_KEY + 6, true},
-#ifdef __APPLE__  // macOS: Cmd+Delete deletes; Cmd+` (with Shift: back) is the next tab
-    {"Ctrl+Backspace", ID_EDIT_DELETE}, {"Ctrl+`", ID_TAB_NEXT},     {"Ctrl+Shift+`", ID_TAB_PREV},
-#endif
-    {"Q", ID_QUICKPICK},           {"1", ID_PLAYER_1},               {"2", ID_PLAYER_1 + 1},             {"3", ID_PLAYER_1 + 2},
-    {"4", ID_PLAYER_1 + 3},        {"5", ID_PLAYER_1 + 4},           {"6", ID_PLAYER_1 + 5},             {"7", ID_PLAYER_1 + 6},
-    {"8", ID_PLAYER_1 + 7},        {"9", ID_PLAYER_1 + 8},           {"0", ID_PLAYER_1 + 9},
-    {"=", ID_PLAYER_1 + 11},       {"Shift+=", ID_PLAYER_1 + 11},  // (player 12: the key after 0 and - on a US keyboard, with or without Shift; + and - stay the zoom keys)
-    // (In the Map workspace the number row goes by the key's place first, for any layout: 1 to 0, then - and = for the
-    // players 11 and 12, sdl_main_view.inc: MainView::key. These keys are the number pad's digits and the other workspaces'.)
-};
+// rules for both programs' menus. The keys of the commands are in core/keymap.inc.
 
 void command(int id);
 void setMessage(const std::wstring& m);
@@ -94,6 +47,7 @@ std::wstring issueNewUrl();  // core/feedback_send.inc: the repository's new iss
 // file, as it is after its save question (an untitled map saved then has its new name). False: canceled.
 bool closeAllDocs(std::vector<std::wstring>* reopen = nullptr) {
     AppState& app = shellState();
+    mapPickCancel(true);  // (a trigger value's pick on the map stops first: its mode, layers and workspace come back)
     while (!gDocs.empty()) {
         int i = gActive >= 0 ? gActive : 0;
         activateDoc(i);

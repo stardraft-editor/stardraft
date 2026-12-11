@@ -31,7 +31,7 @@ public:
                            B{&newJs_, L"New JavaScript project\x2026", L"Make a JavaScript project in an empty folder, and link the map to it", ID_SCRENHANCED_NEWJS, -1},
                            B{&newTs_, L"New TypeScript project\x2026", L"Make a TypeScript project in an empty folder, and link the map to it", ID_SCRENHANCED_NEWTS, -1},
                            B{&openFolder_, L"Open folder", L"The script folder in the system's file manager", ID_SCRENHANCED_OPENFOLDER, -1},
-                           B{&openMain_, L"Open", L"The main script in the system's program for it", ID_SCRENHANCED_OPENMAIN, -1},
+                           B{&openMain_, L"Open it", L"The main script in the system's program for it", ID_SCRENHANCED_OPENMAIN, -1},
                            B{&check_, L"Check", L"Check the scripts (the Log shows the problems)", ID_SCRENHANCED_CHECK, int(UiIcon::Check)},
                            B{&run_, L"Run", L"The map as it is now in SC:R Enhanced, with its scripts", ID_SCRENHANCED_RUN, int(UiIcon::Play)},
                            B{&devtools_, L"Run with DevTools", L"The same, with DevTools open on the scripts", ID_SCRENHANCED_RUNDEVTOOLS, int(UiIcon::Debug)},

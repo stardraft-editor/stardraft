@@ -312,6 +312,7 @@ public:
         fill();
     }
     QuickPickKind kind() const { return kind_; }
+    size_t shownCount() const { return shown_.size(); }  // (the rows that show: the snapshots' state line)
     bool replacing() const { return replace_; }
     // The rows shown, best first, and the one chosen (-1: none).
     const std::vector<PaletteUnit>& shown() const { return shown_; }

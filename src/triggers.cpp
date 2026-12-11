@@ -517,6 +517,8 @@ const std::vector<TriggerDef>& TriggerDef::all() {
                 tp.name = f.size() > 0 ? f[0] : "", tp.type = f.size() > 1 ? f[1] : "", tp.def = f.size() > 2 ? f[2] : "";
                 if (f.size() > 3 && f[3].find("..") != std::string::npos)
                     tp.min = std::stoll(f[3].substr(0, f[3].find(".."))), tp.max = std::stoll(f[3].substr(f[3].find("..") + 2));
+                if (f.size() > 4 && f[4] == "point.x") d.pointX = int(d.params.size());  // (TRG-137: the block's point)
+                if (f.size() > 4 && f[4] == "point.y") d.pointY = int(d.params.size());
                 d.params.push_back(tp);
             }
             for (const auto& l : split(r.lists, ';'))
@@ -3636,6 +3638,99 @@ std::vector<std::string> triggerChatLines(const std::string& code) {
     }
     return out;
 }
+
+// --- Map objects in values ---------------------------------------------------------------------------------------
+
+bool triggerCallUses(const TriggerCall& c, const TriggerObjectRef& o) {
+    const TriggerDef* d = TriggerDef::find(c.def);
+    if (!d) return false;
+    const std::string serial = "@" + std::to_string(o.serial), loc = std::to_string(o.location + 1);
+    for (size_t i = 0; i < d->params.size(); ++i) {
+        if (i < c.argBlocks.size() && !c.argBlocks[i].empty()) {  // (a value block in the value's place)
+            for (const TriggerCall& v : c.argBlocks[i])
+                if (triggerCallUses(v, o)) return true;
+            continue;
+        }
+        if (i >= c.args.size()) continue;
+        const TriggerType* t = triggerType(triggerParamType(*d, c.args, int(i)));
+        if (!t) continue;
+        if (o.kind == TriggerObjectRef::Kind::Location && t->picker == TriggerPicker::Location && o.location >= 0 && c.args[i] == loc) return true;
+        if (o.kind == TriggerObjectRef::Kind::Unit && t->picker == TriggerPicker::UnitRef && c.args[i] == serial) return true;
+    }
+    return false;
+}
+
+bool triggerVariableUses(const TriggerVariable& v, const TriggerObjectRef& o) {
+    if (o.kind == TriggerObjectRef::Kind::Unit) return v.kind == TriggerVariable::Kind::Unit && v.initial == "@" + std::to_string(o.serial);
+    if (v.kind != TriggerVariable::Kind::PerPlayer || v.holds != "Location" || o.location < 0) return false;
+    const std::string loc = std::to_string(o.location + 1);
+    return std::find(v.playerValues.begin(), v.playerValues.end(), loc) != v.playerValues.end();
+}
+
+std::vector<TriggerUse> triggerUsesOf(const TriggerSet& set, const TriggerObjectRef& o) {
+    std::vector<TriggerUse> out;
+    std::vector<int> path;
+    std::function<void(const std::vector<TriggerCall>&)> calls = [&](const std::vector<TriggerCall>& list) {
+        for (const TriggerCall& c : list) {
+            if (triggerCallUses(c, o)) out.push_back({path, &c});
+            for (const auto& l : c.lists) calls(l);
+        }
+    };
+    std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
+        if (n.kind == TriggerNode::Kind::Trigger) {
+            calls(n.conditions);
+            calls(n.actions);
+            return;
+        }
+        if (n.kind == TriggerNode::Kind::Variable) {
+            if (triggerVariableUses(n.variable, o)) out.push_back({path, nullptr});
+            return;
+        }
+        for (size_t i = 0; i < n.children.size(); ++i) {
+            path.push_back(int(i));
+            walk(n.children[i]);
+            path.pop_back();
+        }
+    };
+    for (size_t r = 0; r < set.roots.size(); ++r) {
+        path = {int(r)};
+        walk(set.roots[r]);
+    }
+    return out;
+}
+
+bool parseMapPoint(const std::string& text, int& x, int& y) {
+    std::string s = text;
+    auto trim = [](std::string& t) {
+        while (!t.empty() && std::isspace(static_cast<unsigned char>(t.front()))) t.erase(t.begin());
+        while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
+    };
+    trim(s);
+    if (s.size() >= 2 && s.front() == '(' && s.back() == ')') s = s.substr(1, s.size() - 2), trim(s);
+    int v[2] = {0, 0}, n = 0;
+    size_t i = 0;
+    while (i < s.size()) {
+        if (n == 2) return false;  // (a third number)
+        if (!std::isdigit(static_cast<unsigned char>(s[i]))) return false;
+        long long k = 0;
+        while (i < s.size() && std::isdigit(static_cast<unsigned char>(s[i]))) {
+            k = k * 10 + (s[i] - '0');
+            if (k > 65535) return false;
+            ++i;
+        }
+        v[n++] = int(k);
+        if (n == 2) break;
+        // (between the two numbers: spaces, or one comma with spaces round it)
+        bool comma = false;
+        while (i < s.size() && (std::isspace(static_cast<unsigned char>(s[i])) || (s[i] == ',' && !comma))) comma |= s[i] == ',', ++i;
+    }
+    if (i != s.size()) return false;
+    if (n != 2) return false;
+    x = v[0], y = v[1];
+    return true;
+}
+
+std::string mapPointText(int x, int y) { return std::to_string(x) + ", " + std::to_string(y); }
 
 std::vector<TriggerIssue> TriggerSet::check(const TriggerMapInfo& map) const {
     std::vector<TriggerIssue> issues;

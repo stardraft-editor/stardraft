@@ -237,7 +237,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project) {
     // (the loading view over the workspace: each step with its time, as it is done)
     loadingStart(tr(L"Opening the map\x2026"), fs::path(path).filename().wstring());
     shellWaitCursor();
-    const GameData& data = *loadingTimed(tr(L"Loading game data (CASC/MPQ)\x2026"), 0.15f, [&]() -> const GameData* { return project ? &app.data : &gameDataForMap(cmbw); });
+    const GameData& data = *loadingTimed(tr(L"Loading the game data\x2026"), 0.15f, [&]() -> const GameData* { return project ? &app.data : &gameDataForMap(cmbw); });
     auto ed = std::make_unique<Editor>(data);
     loadingSteps(*ed, 0.15f, 0.85f);
     std::string err;
@@ -247,7 +247,7 @@ void openMap(const std::wstring& path, bool switchToOpen, bool project) {
         return;
     }
     ed->onOpenStep = nullptr;
-    loadingTimed(tr(L"Creating tab and minimap\x2026"), 1.0f, [&] { return addDocument(std::move(ed), true), 0; });  // (in place of the start page or a tab with no work: addDocument)
+    loadingTimed(tr(L"Showing the map\x2026"), 1.0f, [&] { return addDocument(std::move(ed), true), 0; });  // (in place of the start page or a tab with no work: addDocument)
     loadingEnd();
     if (!project) protectedTerrainSync();  // (its protected terrain, from its settings; a project's: openProject)
     addRecent(gRecentMaps, path);
@@ -371,8 +371,10 @@ bool gReplacePage = false;  // addDocument puts the map in the active tab (the N
 
 // Opens `ed` in a new tab. Opening a file (`replaceBlank`) instead takes the place of the active tab
 // when that is the untouched blank map the editor starts with.
+void mapPickCancel(bool back);  // (core/map_pick.inc)
 void addDocument(std::unique_ptr<Editor> ed, bool replaceBlank) {
     AppState& app = appState();
+    mapPickCancel(true);  // (a trigger value's pick on the map stops first: its tab gets its workspace and mode back)
     mapPageClose();  // a map page shows the new map's values only after it opens again
     // The untouched start: a blank map, or the new project nobody worked in yet (its folder goes).
     const EudProject* activePr = gActive >= 0 && gActive < int(gDocs.size()) ? gDocs[size_t(gActive)].project.get() : nullptr;

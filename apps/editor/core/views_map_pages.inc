@@ -27,6 +27,13 @@ public:
     // shows (a page without them), 0 the form, 1 the table.
     virtual int viewKind() { return -1; }
     virtual void setViewKind(int) {}
+    // Pages in the title's place (Classic triggers | Dynamic triggers): each in the title's font, the one that shows lit
+    // and underlined. None: the title. They take no room of their own, so that the page under them does not move.
+    virtual std::vector<std::wstring> titleTabs() { return {}; }
+    virtual int titleTab() { return 0; }
+    virtual void showTitleTab(int) {}
+    // A line at the title's right (a lock before it): why the page is read-only now ("" none).
+    virtual std::wstring notice() { return {}; }
 };
 
 // The page's frame: the title and the tabs at the top, the bar at the bottom. The scroll view below it is another window.
@@ -55,10 +62,30 @@ public:
         const int pad = scale(stardraft::kit::kDialogPad), headH = headerH(), footH = footerH();
         // The header: the page's title; the tabs under it.
         const std::wstring title = host_.title();
-        if (!title.empty()) {
+        const std::vector<std::wstring> titleTabs = host_.titleTabs();
+        titleRects_.clear();
+        if (!titleTabs.empty()) {
+            const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
+            const int cur = host_.titleTab();
+            int x = pad;
+            for (size_t k = 0; k < titleTabs.size(); ++k) {
+                const draw::Rect t{x, 0, x + c.measure(titleTabs[k]), scale(56)};
+                const bool on = cur == int(k), hot = hotTitle_ == int(k);
+                c.text(t, titleTabs[k], on || hot ? kText : kDim, draw::kMiddle);
+                if (on) c.fill({t.left, t.bottom - scale(10), t.right, t.bottom - scale(8)}, kAccent);
+                titleRects_.push_back(t);
+                x = t.right + scale(24);
+            }
+            c.setFont(of);
+        } else if (!title.empty()) {
             const draw::Font of = c.setFont(c.font(kitpaint::titleFontDesc()));
             c.text({pad, 0, width() - pad, scale(56)}, title, kText, draw::kMiddle | draw::kEllipsis);
             c.setFont(of);
+        }
+        if (const std::wstring notice = host_.notice(); !notice.empty()) {
+            const int tw = std::min(c.measure(notice), width() / 2), right = width() - pad;
+            c.text({right - tw, 0, right, scale(56)}, notice, kDim, draw::kMiddle | draw::kEllipsis);
+            c.icon({right - tw - scale(24), 0, right - tw - scale(8), scale(56)}, int(UiIcon::Lock), kDim, scale(16));
         }
         tabRects_.clear();
         const std::vector<MapPagesHost::Tab> tabs = host_.tabs();
@@ -115,13 +142,19 @@ public:
 
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind == draw::MouseKind::Leave) {
-            if (hot_ >= 0 || hotKind_ >= 0) hot_ = hotKind_ = -1, invalidate();
+            if (hot_ >= 0 || hotKind_ >= 0 || hotTitle_ >= 0) hot_ = hotKind_ = hotTitle_ = -1, invalidate();
             return false;
         }
-        const int k = tabAt(e.pt), kind = kindAt(e.pt);
+        const int k = tabAt(e.pt), kind = kindAt(e.pt), title = titleAt(e.pt);
         if (e.kind == draw::MouseKind::Move) {
-            if (k != hot_ || kind != hotKind_) hot_ = k, hotKind_ = kind, invalidate();
+            if (k != hot_ || kind != hotKind_ || title != hotTitle_) hot_ = k, hotKind_ = kind, hotTitle_ = title, invalidate();
             return false;
+        }
+        if (e.kind == draw::MouseKind::Down && e.button == 0 && title >= 0) {
+            focus();
+            if (title != host_.titleTab()) host_.showTitleTab(title);
+            invalidate();
+            return true;
         }
         if (e.kind == draw::MouseKind::Down && e.button == 0 && kind >= 0) {
             focus();  // (the table takes the keyboard again when it shows)
@@ -136,11 +169,13 @@ public:
         }
         return false;
     }
-    draw::Cursor cursor(draw::Point pt) override { return tabAt(pt) >= 0 || kindAt(pt) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
+    draw::Cursor cursor(draw::Point pt) override {
+        return tabAt(pt) >= 0 || kindAt(pt) >= 0 || titleAt(pt) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow;
+    }
     bool hoverTip() const override { return true; }
     std::wstring tip(draw::Point pt) override {
         const int k = kindAt(pt);
-        return k == 0 ? L"Form: the selected entry's values (Ctrl+E)" : k == 1 ? L"Table: every entry of the tab, a value a column (Ctrl+E)" : L"";
+        return k == 0 ? tipKey(L"Form: the selected entry's values", ID_DATA_TABLE) : k == 1 ? tipKey(L"Table: every entry of the tab, a value a column", ID_DATA_TABLE) : L"";
     }
 
 private:
@@ -154,6 +189,11 @@ private:
             if (tabRects_[k].contains(pt)) return int(k);
         return -1;
     }
+    int titleAt(draw::Point pt) const {
+        for (size_t k = 0; k < titleRects_.size(); ++k)
+            if (titleRects_[k].contains(pt)) return int(k);
+        return -1;
+    }
 
     MapPagesHost& host_;
     stardraft::kit::Button apply_, revert_;
@@ -161,6 +201,8 @@ private:
     int hot_ = -1;                      // the tab under the mouse
     draw::Rect kinds_[2];               // Form and Table as the last paint drew them (empty: none)
     int hotKind_ = -1;                  // Form or Table under the mouse
+    std::vector<draw::Rect> titleRects_;  // the pages in the title's place (titleTabs), as the last paint drew them
+    int hotTitle_ = -1;
 };
 
 // The scroll view: the content (the program's windows, placed by the host) is scrolled when the page is smaller than it.
@@ -168,7 +210,6 @@ private:
 class MapScrollView final : public draw::View {
 public:
     explicit MapScrollView(MapPagesHost& host) : host_(host) {}
-    bool scrollsContent() const override { return true; }
 
     int scrollX() const { return x_; }
     int scrollY() const { return y_; }

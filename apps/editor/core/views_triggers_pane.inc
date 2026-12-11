@@ -34,7 +34,7 @@ void trigQuickAdd();  // Q: Quick add (core/views_trigger_quick.inc)
 void trigEditComment();  // the trigger's comment (core/triggers_values.inc)
 void shellShowHelp(const std::string& topic);  // the help window at a topic ("trigger-checks#desync")
 
-// The part of the help page Trigger checks (docs/help/trigger-checks.md, roadmap R38) that tells about a problem, from
+// The part of the help page Trigger checks (website/help/trigger-checks.html, roadmap R38) that tells about a problem, from
 // its message: the checks' messages fall into the page's parts by their words.
 inline std::string trigIssueTopic(const std::string& message) {
     auto has = [&](const char* w) { return message.find(w) != std::string::npos; };
@@ -403,6 +403,15 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
     }
 }
 
+// Code as the pane's chip shows it: its lines (no carriage returns; an empty last line left out).
+std::wstring trigCodeLines(const std::string& v) {
+    std::wstring out;
+    for (wchar_t ch : widen(v))
+        if (ch != L'\r') out += ch == L'\t' ? std::wstring(L"    ") : std::wstring(1, ch);
+    while (!out.empty() && out.back() == L'\n') out.pop_back();
+    return out;
+}
+
 const COLORREF &kTrigBlue = kAccent, &kTrigRed = kBad, &kTrigAmber = kWarn;
 // The trigger editor's own colors, for each theme: purple (events), a sentence's words, If / While blocks (a warm
 // ground and line), the "condition" and "Else" labels inside them.
@@ -575,7 +584,10 @@ void drawBlockDocs(draw::Canvas& c, const TriggerDef* d, draw::Rect r) {
     const draw::Point sz = c.measureBox(text, r.width(), draw::kWrap);
     c.text({r.left, r.top, r.right, r.top + sz.y}, text, kText, draw::kWrap);
     r.top += sz.y + scale(6);
-    if (!d->pitfalls.empty()) c.text(r, L"\x26A0 " + widen(d->pitfalls), kWarn, draw::kWrap);
+    if (!d->pitfalls.empty()) {  // (the Warning icon at the left of the first line, from the atlas)
+        c.icon({r.left, r.top + scale(2), r.left + scale(16), r.top + scale(18)}, int(UiIcon::Warning), kWarn, scale(16));
+        c.text({r.left + scale(22), r.top, r.right, r.bottom}, widen(d->pitfalls), kWarn, draw::kWrap);
+    }
     c.setFont(of);
 }
 
@@ -946,9 +958,27 @@ private:
             const std::vector<const TriggerIssue*> issues = link ? std::exchange(chipIssues, {}) : std::vector<const TriggerIssue*>{};
             const int iconW = icon ? scale(20) : 0;
             const bool glyphMark = bracket && (word == L"\x27E8" || word == L"\x27E9");  // a value block's bracket: room to click it
-            const int padX = chip ? scale(5) : glyphMark ? scale(4) : 0, w = cx + 2 * padX + iconW;
+            const int padX = chip ? scale(5) : glyphMark ? scale(4) : 0;
+            // Code of several lines (an epScript action): a chip as wide as the sentence on lines of its own, a line of
+            // the code on each row (at most kCodeRows; a line too long ends in an ellipsis). Another chip wider than the
+            // sentence is as wide as the sentence, its text ends in an ellipsis (feedback #354).
+            constexpr int kCodeRows = 12;
+            std::vector<std::wstring> rows;
+            if (chip && word.find(L'\n') != std::wstring::npos) {
+                size_t from = 0;
+                while (from <= word.size() && int(rows.size()) <= kCodeRows) {
+                    const size_t to = word.find(L'\n', from);
+                    rows.push_back(word.substr(from, to == std::wstring::npos ? std::wstring::npos : to - from));
+                    if (to == std::wstring::npos) break;
+                    from = to + 1;
+                }
+                if (int(rows.size()) > kCodeRows) rows.resize(size_t(kCodeRows)), rows.back() = L"\x2026";
+                if (x > x0) x = x0, y += lineH;
+            }
+            const int w = !rows.empty() ? width : chip ? std::min(cx + 2 * padX + iconW, width) : cx + 2 * padX + iconW;
             if (x > x0 && x + w > x0 + width) x = x0, y += lineH;
-            RECT r{x, y, x + w, y + lineH};
+            const int h = rows.empty() ? lineH : lineH + (int(rows.size()) - 1) * scale(18);
+            RECT r{x, y, x + w, y + h};
             if (dim) col = kFaint;
             if (paintIt) {
                 if (chip) {
@@ -961,7 +991,12 @@ private:
                 if (icon) c.fitted(icon, {r.left + padX - scale(1), r.top + scale(3), r.left + padX + scale(17), r.bottom - scale(3)});
                 const RECT tr{r.left + padX + iconW, r.top, r.right - padX, r.bottom};
                 if (pencil) c.icon({tr.left, tr.top, tr.left + scale(16), tr.bottom}, int(UiIcon::Edit), col, scale(16)), lastText_ = col;
-                else text(c, tr, word, col, draw::kMiddle);
+                else if (!rows.empty())
+                    for (size_t k = 0; k < rows.size(); ++k) {
+                        const int ry = r.top + scale(2) + int(k) * scale(18);
+                        text(c, {tr.left, ry, tr.right, ry + scale(18)}, rows[k], col, draw::kMiddle | draw::kEllipsis);
+                    }
+                else text(c, tr, word, col, draw::kMiddle | (chip ? draw::kEllipsis : 0));
                 if (link && bracket && trigSameHit(gTP.hover, TrigParamHit{curRef, param, r, inner, bracket, putToken}))  // a value block under the mouse: underlined
                     c.line(tr.left, r.bottom - scale(4), tr.left + cx, r.bottom - scale(4), col);
             }
@@ -972,6 +1007,7 @@ private:
                 gTP.tips.push_back({r, tt, tc});
             }
             x += w + (chip ? scale(2) : 0);
+            if (!rows.empty()) y += h - lineH, x = x0 + width;  // (the next word goes on the line under the code)
         };
         auto linkColor = [&](const TriggerDef& dd, const TriggerCall& cc, int p) {
             bool error = false;
@@ -1073,7 +1109,9 @@ private:
                             const std::wstring label = dd.params[size_t(p)].type == "Index"         ? trigIndexText(dd, cc, v)
                                                        : dd.params[size_t(p)].type == "ButtonIndex" ? trigButtonIndexText(dd, cc, v, &chipIcon)
                                                        : dd.params[size_t(p)].type == "GameString"  ? trigGameStringText(v)
-                                                                                                    : trigValueText(vtype, v);
+                                                       : triggerType(vtype) && triggerType(vtype)->picker == TriggerPicker::Code && !v.empty()
+                                                           ? trigCodeLines(v)
+                                                           : trigValueText(vtype, v);
                             if (const TriggerType* tt = triggerType(vtype); tt && trigIsNumberText(v) && v.size() <= 9 && gTrigPaneHost) {  // the entry's icon in the chip (a longer number is no entry: no icon)
                                 if (tt->picker == TriggerPicker::UnitType || tt->picker == TriggerPicker::UnitFilter) chipIcon = gTrigPaneHost->entryIcon("units", uint32_t(std::atoi(v.c_str())));
                                 else if (tt->picker == TriggerPicker::DatEntry) chipIcon = gTrigPaneHost->entryIcon(tt->of, uint32_t(std::atoi(v.c_str())));
@@ -1378,7 +1416,8 @@ private:
             drawComment(c, *t, x0, w, y);
             // A heavy trigger says so; so do problems with the trigger as a whole.
             if (const int cost = TriggerSet::cost(*t); cost > TriggerSet::kHeavy) {
-                text(c, {x0, y, x0 + w, y + scale(20)}, L"\x23F1 about " + std::to_wstring(cost) + L" actions each run", kTrigAmber, draw::kMiddle);
+                glyph(c, {x0, y, x0 + scale(16), y + scale(20)}, kitpaint::Ico(UiIcon::Warning), kTrigAmber, 16);
+                text(c, {x0 + scale(22), y, x0 + w, y + scale(20)}, L"About " + std::to_wstring(cost) + L" actions each run", kTrigAmber, draw::kMiddle);
                 y += scale(22);
                 y = drawCostFixes(c, *t, x0, w, y);  // what makes it cheaper, with Apply
             }

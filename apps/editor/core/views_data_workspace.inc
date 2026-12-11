@@ -44,8 +44,8 @@ public:
     bool mouse(const draw::MouseEvent& e) override;
     bool hoverTip() const override { return true; }
     std::wstring tip(draw::Point pt) override {
-        if (kinds_[0].contains(pt)) return L"Entry: the form of the open entry (Ctrl+E)";
-        if (kinds_[1].contains(pt)) return L"Table: the entries as rows and their values as columns (Ctrl+E)";
+        if (kinds_[0].contains(pt)) return tipKey(L"Entry: the form of the open entry", ID_DATA_TABLE);
+        if (kinds_[1].contains(pt)) return tipKey(L"Table: the entries as rows and their values as columns", ID_DATA_TABLE);
         return {};
     }
 

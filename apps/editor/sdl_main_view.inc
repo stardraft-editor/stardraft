@@ -219,9 +219,12 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
 extern StartView gStartView;
 extern FilesPage gFilesPage;  // (core/views_files.inc)
 extern NewPageView gNewView;  // the New page (sdl_new_page.inc)
+extern GenPageView gGenView;  // the Generate map page (sdl_new_page.inc): in place of the New page
+extern bool gGenOpen;
 extern bool gNewOpen;         // the New page is open in the Map workspace (it shows in place of the start page)
 extern bool gStartOpen;       // File > New with a map open: the start page shows in place of the map
 bool newPageEscape();         // (sdl_new_page.inc: Esc closes the New page or that start page)
+bool genPageKey(const draw::KeyEvent& e);  // (sdl_new_page.inc: the Generate map page's keys, when no field has the keyboard)
 bool newPageCovers();         // (sdl_new_page.inc: the New page, or the start page over the open map, holds the Map workspace)
 
 // The panes that have no view on this system yet.
@@ -272,6 +275,8 @@ void simFrame();
 
 // The map view: the texture of the map (drawn by the frame hook) and the core's map input.
 void collabCursorsPaint(draw::Canvas& c, draw::Rect view);  // (sdl_collab.inc)
+void remixBarPaint(draw::Canvas& c, draw::Rect view);       // (core/remix_tool.inc: the bar of a remix being made)
+bool remixBarMouse(const draw::MouseEvent& e, draw::Rect view);
 void areaMeasurePaint(draw::Canvas& c, draw::Rect view);    // (sdl_area_measure.inc)
 bool collabMapClick(int x, int y);                          // (sdl_collab.inc)
 bool collabChatKey(const draw::KeyEvent& e, bool typing);    // (sdl_collab.inc: cursor chat)
@@ -297,6 +302,7 @@ struct MapView final : draw::View {
         if (open() && gMapTex && gMapW == width() && gMapH == height()) {
             c.externalImage(gMapTex, all);
             mapTextPaint(c, all);      // (the locations' names: core/map_scene.inc)
+            mapOldGraphicsPaint(c, all);  // (View > Edited graphics: the units that keep the old graphics, core/map_scene.inc)
             mapResizePaint(c, all);    // (Edit > Resize map: the new size, core/map_resize_mode.inc)
             collabCursorsPaint(c, all);  // (a shared map: the others' cursors, sdl_collab.inc)
             pathOverlayPaint(c, all);  // (the pathing overlays' labels: core/path_overlay.inc)
@@ -358,12 +364,14 @@ struct MapView final : draw::View {
     void paintOver(draw::Canvas& c) override {
         if (tabbed && hasFocus()) paintFocusOutline(c, {0, 0, width(), height()});
         paintMaskChip(c);
+        remixBarPaint(c, {0, 0, width(), height()});  // (a remix being made: its progress and Stop, at the bottom)
         paintMapPeek(c, gState, width(), height());  // (the overview's outline: core/tool_hints.inc)
         paintModMark(c);
     }
     std::wstring focusedItem() const override { return L"Map"; }
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind == draw::MouseKind::Down && sdlPieClickAway()) return true;  // (a click away from the pie palette closes it)
+        if (remixBarMouse(e, {0, 0, width(), height()})) return true;  // (the remix's bar: Stop; a press on it stays off the map)
         {  // the mask's chip: a press on it stays off the map (its close button clears the mask), with its release
             const bool shown = maskChip.right > maskChip.left, onChip = shown && maskChip.contains(e.pt), onClose = shown && maskClose.contains(e.pt);
             if ((e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) && (onClose && e.kind == draw::MouseKind::Move) != maskCloseHot)
@@ -419,7 +427,8 @@ struct MapView final : draw::View {
             // Another button while the middle button pans: nothing (its release is not sent on, so it must not start a drag)
             if (panning) return true;
             // A double click: a location's or a unit's properties (as the Windows map's).
-            if (e.kind == draw::MouseKind::DoubleClick && e.button == 0 && !mapResizeOn() && mapDoubleClickSdl(e.pt.x, e.pt.y)) return true;
+            // (during a trigger value's pick the second press is a click of the pick: VIEW-77)
+            if (e.kind == draw::MouseKind::DoubleClick && e.button == 0 && !mapResizeOn() && !mapPickActive() && mapDoubleClickSdl(e.pt.x, e.pt.y)) return true;
             // The right button: its release opens the map's menu (or stops placing), as on Windows.
             if (e.button == 1 && open()) {
                 rightDown = gState.drag == Drag::None;
@@ -670,6 +679,7 @@ struct MainView final : draw::View {
         }
         add(notHere, draw::Rect(0, 0, 0, 0));
         add(gStartView, draw::Rect(0, 0, 0, 0));  // the start page (sdl_start.inc): no map open
+        add(gGenView, draw::Rect(0, 0, 0, 0));  // the Generate map page (sdl_new_page.inc): the New page's card, File > New > Generated map
         add(gNewView, draw::Rect(0, 0, 0, 0));    // the New page (sdl_new_page.inc): File > New project, a card
         for (auto& [w, v] : gWorkspaceViews) add(*v, draw::Rect(0, 0, 0, 0));
         add(gLoadingView, draw::Rect(0, 0, 0, 0));  // (over the workspace's views)
@@ -764,8 +774,30 @@ struct MainView final : draw::View {
         }
         if (simKey(e)) return true;  // (Esc ends a live game)
         if (simBarShown()) return shortcutRun(e);  // (a live game: the menus' keys only, not the map's)
+        // A trigger value's pick on the map (core/map_pick.inc, VIEW-77): Esc stops it; only the camera's keys work (the
+        // arrows move the view, the zoom keys zoom), the others do nothing.
+        if (mapPickActive()) {
+            if (!e.down) return true;
+            if (e.key == draw::Key::Escape) return mapPickCancel(true), true;
+            const bool arrow = e.key == draw::Key::Left || e.key == draw::Key::Right || e.key == draw::Key::Up || e.key == draw::Key::Down;
+            if (arrow && !(e.mods & (draw::kCtrl | draw::kAlt))) {
+                const float step = 64 / std::max(gState.zoom, 0.01f);
+                gState.camX += (e.key == draw::Key::Left ? -step : e.key == draw::Key::Right ? step : 0);
+                gState.camY += (e.key == draw::Key::Up ? -step : e.key == draw::Key::Down ? step : 0);
+                clampCamera();
+                gState.dirty = true;
+                map.invalidate();
+                return true;
+            }
+            const bool cmd = (e.mods & (draw::kCtrl | draw::kSuper)) != 0;
+            const bool zoom = (!e.numberRow && !cmd && (e.key == draw::Key::Minus || e.key == draw::Key::Plus)) ||
+                              (cmd && (e.key == draw::Key::Minus || e.key == draw::Key::Plus || e.key == draw::Key::Equals));
+            if (!zoom) return true;
+            if (!e.repeat) command(e.key == draw::Key::Minus ? ID_VIEW_ZOOMOUT : ID_VIEW_ZOOMIN);
+            return true;
+        }
         const int k = int(e.key);
-        const bool typed = (k >= 'A' && k <= 'Z') || (k >= '0' && k <= '9');
+        const bool typed = (k >= 'A' && k <= 'Z') || (k >= '0' && k <= '9') || (k >= int(draw::Key::Plus) && k <= int(draw::Key::Equals));  // (and the signs: a one-key shortcut on "/" waits too)
         const bool typing = gSearchSdl.field().hasFocus() || gFilterSdl.field().hasFocus() || gFilesPage.typing() || sdlMapPageTyping() || sdlQuickPickTyping() ||
                             typingFocusIn(*this) ||  // (a kit text field of a view: the New page, Program options)
                             palettePanelsTyping();   // (a palette window's search box, as the side bar's)
@@ -773,22 +805,24 @@ struct MainView final : draw::View {
         // map's keys (the player 1 to 0, the tools V B A F, Q) do not run (Windows: editFocus for the pane).
         if (collabChatKey(e, typing || trigPaneFocused())) return true;  // (cursor chat: / opens it; while open it takes the keys)
         if ((typing || trigPaneFocused()) && typed && !(e.mods & (draw::kCtrl | draw::kAlt))) return false;
+        // A text field with the keyboard gets the Ctrl+Alt keys first: on many layouts they type a character (AltGr is
+        // Ctrl+Alt on Windows: Polish Ctrl+Alt+L is ł), so no shortcut runs (the layer keys, the terrain kinds).
+        if (typing && (e.mods & draw::kCtrl) && (e.mods & draw::kAlt)) return false;
         // During the overview only Space counts: no key opens a window or goes to another tab while it is held.
         if (gMapPeek.on && e.key != draw::Key::Space) return true;
         // Edit > Resize map: Enter makes the change, Esc leaves it (core/map_resize_mode.inc).
         if (e.down && !e.repeat && !e.mods && !typing && (e.key == draw::Key::Enter || e.key == draw::Key::Escape) && map.shown() &&
-            gWorkspace == Workspace::Map && !pieShown() && !trigUnitPickActive() &&
+            gWorkspace == Workspace::Map && !pieShown() && !mapPickActive() &&
             mapResizeKey(e.key == draw::Key::Enter, e.key == draw::Key::Escape))
             return true;
         // Enter on the map: the selected location's or unit's properties (the Windows map's key).
         if (e.down && !e.repeat && e.key == draw::Key::Enter && !e.mods && !typing && map.shown() && mapEnterSdl()) return true;
         // Esc with the pie palette open (from the menu): it closes with no change.
         if (e.down && e.key == draw::Key::Escape && pieShown()) return pieClose(), true;
-        // Esc while a trigger waits for a unit picked on the map: back to the triggers (the Windows cancelStep).
-        if (e.down && e.key == draw::Key::Escape && trigUnitPickActive()) return trigCancelUnitPick(), true;
         // Esc with the New page (Cancel) or the start page over the open map (File > New): the page closes. (A field of the
         // New page that has the keyboard gives Esc to the page: core/views_new_page.inc.)
         if (e.down && !e.repeat && e.key == draw::Key::Escape && !e.mods && newPageEscape()) return true;
+        if (!typing && genPageKey(e)) return true;
         // Esc on a control of the window that does not use it (a tool bar's button, a tab, a list): the keyboard goes
         // back to the map.
         if (e.down && !e.repeat && e.key == draw::Key::Escape && !e.mods && map.shown() && !map.hasFocus() && hasFocusIn(*this) && !hasFocus()) {
@@ -981,6 +1015,10 @@ struct MainView final : draw::View {
         const bool shift = (e.mods & draw::kShift) != 0, ctrl = (e.mods & draw::kCtrl) != 0;
         if (e.key == draw::Key::Escape && gMirroredCopyJob.valid()) {
             cancelMirroredCopy();
+            return true;
+        }
+        if (e.key == draw::Key::Escape && remixBusy()) {  // (a remix being made: it stops, the terrain stays)
+            cancelRemix();
             return true;
         }
 
@@ -1310,7 +1348,8 @@ struct MainView final : draw::View {
         // The start page and "Not on this system yet" take the whole workspace too: the map's side columns are not
         // shown with them (L.view keeps their room, so a narrow window cut the start page's cards off).
         apply(gStartView, L.workspace, startShown);
-        apply(gNewView, L.view, newShown);
+        apply(gNewView, L.view, newShown && !gGenOpen);
+        apply(gGenView, L.workspace, newShown && gGenOpen);  // (the whole workspace: a large preview, room for the controls)
         apply(notHere, L.workspace, !mapWs && !wsView && !startShown && !newShown);
         apply(gLoadingView, L.workspace, gLoading.on);
         floatingCardsPlace(mapWs && L.view.placed ? draw::Rect(L.view.rc) : draw::Rect{});  // (the floating cards stay over the map)

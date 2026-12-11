@@ -1,0 +1,40 @@
+<h1 id="sprites-sprites-dat">Sprites (sprites.dat)</h1>
+<p>sprites.dat has one entry for each sprite (517 entries). A sprite is a thing that the game draws on the map: a unit, a missile, an effect or a doodad. A <a href="flingy-dat.html#sprite">flingy.dat</a> entry gives a unit its sprite.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<h3 id="image-file">Image file</h3>
+<p><a href="images-dat.html">Images.dat</a> index for the sprite's main graphic.</p>
+<ul>
+<li>Raw value: an images.dat entry.</li>
+</ul>
+<h3 id="health-bar">Health bar</h3>
+<p>Length of the health bar in pixels. StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
+<ul>
+<li>Raw value: pixels.</li>
+</ul>
+<h3 id="is-visible">Is visible</h3>
+<p>If not set, the sprite will start off as invisible until something unhides it, such as training/construction completion. Due to frequent hardcoding with sprite showing and hiding, this setting tends to have little to no effect, with very few exceptions like buildings being constructed and unit transformations (e.g. Siege Tank).</p>
+<ul>
+<li>Raw value: 0 (no) or 1 (yes).</li>
+</ul>
+<h3 id="sel-circle-image">Sel.circle image</h3>
+<p><a href="images-dat.html">Images.dat</a> index for the selection circle image. This value is an offset from index 561, and the recommended range is between 0 and 9. StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
+<ul>
+<li>Raw value: a selection circle (the form shows its images.dat entry). The images.dat entry is 561 + the raw value. Use a value from 0 to 9.</li>
+</ul>
+<h3 id="sel-circle-offset">Sel.circle offset</h3>
+<p>Vertical position of the selection circle and health bar relative to the sprite's center (the source calls it Y Position). StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
+<ul>
+<li>Raw value: pixels, signed (a negative value moves the circle and the bar up).</li>
+</ul>
+<h3 id="unknown2">Unknown2</h3>
+<p>Unused.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
+<li>The fields, their names and their places in the game's memory: EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
+<li>The fields that a map can change: the EUD Book's offset table (<a href="https://armoha.github.io/eud-book/offset_table.html">https://armoha.github.io/eud-book/offset_table.html</a>).</li>
+<li>The field descriptions are from the StarCraft DAT page of Darkened Fantasies. The rest of this page is from the other sources and from the game's data.</li>
+</ul>

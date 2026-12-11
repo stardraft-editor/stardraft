@@ -17,7 +17,7 @@ struct UnitRow {
     DatUnit unit;
 };
 
-// The fields with a conversion. A change here: the field's help page (docs/help/<dat>-dat.md) says the same.
+// The fields with a conversion. A change here: the field's help page (website/help/<dat>-dat.html) says the same.
 const UnitRow kRows[] = {
     {"units", "Hit Points", {"1/256 hit points", "hit points", 1.0 / 256}},
     {"units", "Build Time", {"frames", "s (fastest)", 1.0 / kFastest}},

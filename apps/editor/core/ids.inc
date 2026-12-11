@@ -2,13 +2,9 @@
 // were.
 
 // The Ramp and Bridge tools, the ramps that a terrain edit fits again, and Tools > Cosmonarchy > Ramp and bridge mapper:
-// in the builds that are not public (built here, master's builds, the hidden test build), hidden in release builds
-// (STARDRAFT_PUBLIC_BUILD, CMakeLists.txt) until they are reviewed.
-#if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
-constexpr bool kRampBridgeTools = false;
-#else
-constexpr bool kRampBridgeTools = true;
-#endif
+// in every build (docs/spec/terrain.md TER-70). The switches stay, to hide them again in a build if necessary.
+constexpr bool kRampTools = true;
+constexpr bool kBridgeTools = true;
 
 // Immersive mode (Program options, core/fun_mode.inc): off in a build with -DSTARDRAFT_IMMERSIVE=OFF (a test build
 // without it): no option, nothing unlocks it, and its settings stay as they are in the settings file.
@@ -20,18 +16,12 @@ constexpr bool kImmersiveMode = true;
 
 // Collaborative editing (sdl_collab.inc): off in a build with -DSTARDRAFT_COLLAB=OFF: no stardraft:// links, nothing
 // of it. collabUi(): its entry points (the File menu's items, the Invite button, Join session, View > Collaborators on
-// the minimap) show; a public build (a release's) hides them until the About window's hidden extra is unlocked (as
-// Immersive mode: core/fun_mode.inc), and has no Collaboration tab in Program options. An invite link opens the session
-// in every build; a guest gets the session's controls while in it.
+// the minimap) show in every build that has the feature (TRD-13). A public build (a release's) has no Collaboration tab
+// in Program options. An invite link opens the session in every build; a guest gets the session's controls while in it.
 #if defined(STARDRAFT_COLLAB) && !STARDRAFT_COLLAB
 constexpr bool kCollab = false;
 #else
 constexpr bool kCollab = true;
-#endif
-#if defined(STARDRAFT_PUBLIC_BUILD) && STARDRAFT_PUBLIC_BUILD
-constexpr bool kCollabPublic = true;
-#else
-constexpr bool kCollabPublic = false;
 #endif
 inline bool gMapOnly = false;  // View > Map only (F11): the map in the whole window; Esc (or F11) shows the rest again
 bool collabUi();  // (core/fun_mode.inc)
@@ -118,6 +108,8 @@ enum : int {
     ID_VIEW_RANGEKIND = 1090,  // + the kind (modes.inc: kRangeKinds): View > Ranges > Sight, Target acquisition, ...
     ID_VIEW_MINIMAP = 976,  // View > Show minimap (GitHub feedback #127)
     ID_VIEW_FLOATPAL = 1020,  // + int(Mode): View > Floating palettes (Roadmap R40: a mode's palette in a window of its own)
+    ID_PATHING_PROBLEMS = 1190,  // View > Overlays > Pathing > Pathing problems (core/pathing_layer.inc)
+    ID_MAPMENU_PATHNODE = 1191,  // the map's menu on a marked pathing node: Select the tiles
     ID_VIEW_MAPONLY = 1185,  // View > Map only: the map in the whole window, nothing else (Esc ends it: sdl_main_view.inc)
     ID_LAYER = 990,         // + View > Modes: 0 terrain, 1 doodads, 2 sprites, 3 units, 4 pathing; 5, 6 pathing shows the regions, the connected areas
     ID_DECORATE = 1040,  // + Edit > Decorate the terrain: 0 a few, 1 some, 2 many doodads (roadmap R37)
@@ -137,6 +129,7 @@ enum : int {
     ID_CMBW_TERRAINMAPPER = 1128,  // Tools > Cosmonarchy > Mod terrain mapper (core/views_isom_rules.inc)
     ID_OPT_GAMETERRAINS = 1105,  // Program options > Plugins > Terrain rules override off: the mod's terrain rules (core/cmbw.inc)
     ID_CMBW_RECOLOR = 1106,  // Tools > Cosmonarchy > Recolor preview (core/views_recolor.inc)
+    ID_FILE_GENERATE = 1112,  // File > New > Generated map (the Generate map page: core/views_gen_page.inc)
     ID_FILE_NEWCLASSIC = 1109,  // File > New classic map (the New page of a classic map, as the start page's card)
     ID_CMBW_NEW = 1108,  // File > New Cosmonarchy map (the mod installed: the New page of such a map, sdl_new_page.inc)
     ID_CMBW_OPEN = 1107,  // File > Reopen as > Cosmonarchy map (the mod installed: core/cmbw.inc cmbwReopenActive)
@@ -176,6 +169,7 @@ enum : int {
     ID_TERRAIN_FLAGS_COVER = 1602, ID_TERRAIN_FLAGS_DOODADS = 1603,  // View > Overlays > Provides cover, Doodad tiles
     ID_VIEW_HITBOXES = 1604,  // View > Overlays > Unit collision boxes (core/unit_hitboxes.inc)
     ID_OPT_ANIMATESPRITES = 1605,  // View > Animate sprites (core/map_scene.inc)
+    ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
     // The SC:R Enhanced page (the plugin on: core/views_scr_enhanced.inc, core/scr_enhanced.inc): Link a script folder,
     // New JavaScript project, New TypeScript project, Open the script folder, Open the main script, Check the script,
     // Run, Run with DevTools; Export an Enhanced map + 0 Automatic, 1 Enhanced only, 2 Compatible; Open the inspect

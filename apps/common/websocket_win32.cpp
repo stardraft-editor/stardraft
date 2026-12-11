@@ -30,7 +30,14 @@ std::wstring wide(const std::string& s) {
 class WinWebSocket final : public WebSocket {
 public:
     WinWebSocket(std::string url, Handlers h, size_t maxMessage) : url_(std::move(url)), h_(std::move(h)), max_(maxMessage) {
-        reader_ = std::thread([this] { run(); });
+        reader_ = std::thread([this] {
+            run();
+            {
+                std::lock_guard<std::mutex> lock(m_);
+                readerDone_ = true;
+            }
+            cv_.notify_all();
+        });
     }
     ~WinWebSocket() override { close(); }
 
@@ -44,11 +51,24 @@ public:
             if (ws_ && !closing_ && writer_.joinable() && writer_.get_id() != std::this_thread::get_id())
                 cv_.wait_for(lock, std::chrono::seconds(2), [&] { return (out_.empty() && !sending_) || !ws_ || writerDone_; });
         }
+        HINTERNET ws = nullptr;
         {
             std::lock_guard<std::mutex> lock(m_);
             if (closing_ && !reader_.joinable() && !writer_.joinable()) return;
             closing_ = true;
-            if (ws_) WinHttpWebSocketShutdown(ws_, WINHTTP_WEB_SOCKET_SUCCESS_CLOSE_STATUS, nullptr, 0);
+            if (!sending_) ws = ws_;  // (a send that waits on the network: no goodbye, the handles go at once)
+        }
+        cv_.notify_all();  // (the writer ends; it starts no send after closing_)
+        // A close frame, then the server's answer for at most 1 second: the reader takes what is still on the way, so
+        // the connection ends normally. (Handles closed with unread data reset it, and the server can lose the last
+        // messages, such as the host's goodbye.)
+        if (ws && reader_.joinable() && reader_.get_id() != std::this_thread::get_id()) {
+            WinHttpWebSocketShutdown(ws, WINHTTP_WEB_SOCKET_SUCCESS_CLOSE_STATUS, nullptr, 0);
+            std::unique_lock<std::mutex> lock(m_);
+            cv_.wait_for(lock, std::chrono::seconds(1), [&] { return readerDone_; });
+        }
+        {
+            std::lock_guard<std::mutex> lock(m_);
             // (closing the handles ends a receive or a connect that waits)
             if (ws_) WinHttpCloseHandle(ws_), ws_ = nullptr;
             if (request_) WinHttpCloseHandle(request_), request_ = nullptr;
@@ -157,7 +177,10 @@ private:
             msg.append(buf.data(), read);
             if (msg.size() > max_) return finish("a message was too large");
             if (type == WINHTTP_WEB_SOCKET_BINARY_FRAGMENT_BUFFER_TYPE || type == WINHTTP_WEB_SOCKET_UTF8_FRAGMENT_BUFFER_TYPE) continue;
-            if (stopping()) return;
+            if (stopping()) {  // (close() waits for the server's answer: what comes before it is read and dropped)
+                msg.clear();
+                continue;
+            }
             if (type == WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE) {
                 if (h_.text) h_.text(std::move(msg));
             } else if (h_.binary) {
@@ -205,7 +228,7 @@ private:
     std::mutex m_;
     std::condition_variable cv_;
     std::deque<Out> out_;
-    bool closing_ = false, reported_ = false, sending_ = false, writerDone_ = false;
+    bool closing_ = false, reported_ = false, sending_ = false, writerDone_ = false, readerDone_ = false;
     HINTERNET session_ = nullptr, connection_ = nullptr, request_ = nullptr, ws_ = nullptr;
     std::thread reader_, writer_;
 };

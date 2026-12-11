@@ -164,19 +164,24 @@ Give each test a new, empty scratch folder.
 | `sdl_snapshots.py` | `python -I tools/sdl_snapshots.py --exe <StarDraft 2.exe> --out <dir> --install <install> --map <map> [--project <project>] [--jobs 3]` | The real program, with no window: each workspace, mode and dialog, and the cases that drive it with the mouse and the keys (place, select, paste, undo, save, the Data form, the triggers) and check what its output says. Use `(2)Bottleneck.scm`. See "Snapshots" above. |
 | `trigger_test` | `trigger_test <dir> <install> <map.scx> [--update-lock]` (a Brood War map, e.g. `Maps\BroodWar\(2)Binary Burghs.scx`) | The block library, the checker, the generated epScript, and that euddraft builds a map with it. Linked .eps files (R5): saved relative, built with what they import, a missing one stops Build, an error names the file and line. |
 | `dat_test` | `dat_test <install> <map.scx> <dir>` | .dat editing, strings, requirements, buttons, unit display; euddraft builds a map with them. New graphics for preplaced units (R8): the plan, the code that makes the units, and the built map without them. |
-| `editor_test` | `editor_test <install> <map> <dir> [sounds]` | The editor document: placement, selection, copy and paste, undo, save and reopen. |
+| `collab_test` | `node tools/collab-relay/relay.mjs --port 18787`, then `collab_test <install> http://localhost:18787` (a new relay for each run: it takes 3 rooms for an address) | Collaborative editing through a real relay: joining, edits both ways, roles, undo, links, handover, the object limits, the welcome in compressed parts (a map of more than 1 MB), keep-alive pings and programs of another protocol. `collab_test stress <install> <relay> <members> <seconds>` edits at random and checks that all maps are the same. |
+| `websocket_test` | `websocket_test [<relay address>]` or `websocket_test --open <wss URL>` | The WebSocket client: the protocol's parts with no network; with a relay, this system's client through it (a ping, a room, messages of each frame length). CI's Linux job runs it through `relay.mjs` (the Linux client, `websocket_posix.cpp`). |
+| `campaign_test` | `campaign_test <install> <dir>` | Campaign outcomes (docs/dev/campaign-outcomes.md): the campaign file, the copies of a map for each outcome, their first trigger and the next map rows, the limit. |
+| `editor_test` | `editor_test <install> <map> <dir> [sounds\|dynamic]` | The editor document: placement, selection, copy and paste, undo, save and reopen. |
 | `import_test` | `import_test <install> <map.scx> <dir> [samples folder]` | File > Import a project: the .NET BinaryFormatter reader on streams it writes (also cut and damaged ones), then imports of an EUD Editor 3 project that it writes (each part, the script folders, macros from a build folder), an EUD Editor 2 project and a euddraft project. With a samples folder (real .e3s and .e2s files, not in the repository), each one scans and imports. |
 | `import_ee2_test` | `import_ee2_test [<install> <samples folder> [<out folder>]]` | Without arguments, no game data: EUD Editor 2's trigger editor trees (written by the test) to TriggerEditor.eps, line by line, and damaged trees. With a samples folder: each .e2s makes code (its problems printed; the out folder gets each .eps). |
 | `media_test` | `media_test <dir> [<install> <map.scx>]` | The project's music tracks and dot images (`stardraft/media.h`): the lists saved and loaded, a WAV decoded, encoded to Ogg Vorbis and cut into parts of 2.28 seconds, the dot colors, the generated modules, the blocks' code and checks. With the game: euddraft builds a project with tracks, a dot image and the blocks, also with EUD Editor 3's BGMPlayer and dotTool. |
 | `import_ee3_classic_test` | `import_ee3_classic_test` | Without game data: EUD Editor 3's classic triggers (BinaryFormatter graphs written by the test) to epScript, the whole text and the problems, with and without the map's forces. |
 | `import_ee3_blocks_test` | `import_ee3_blocks_test` | Without game data: EUD Editor 3's block scripts (graphs written by the test) to epScript: each block kind, values, EUD Editor 3's own faults as problems, shared and cyclic graphs. |
 | `tools_test` | `tools_test <install> <badlands map> <dir>` | The terrain, doodad and unit tools. |
+| `dynamic_blocks_test` | `dynamic_blocks_test` | Dynamic triggers' blocks: JSON and back, the LangUMS text, the build on a map made in the test, the issues on their blocks. No game data. |
+| `dynamic_triggers_test` | `dynamic_triggers_test [data dir]` | Dynamic triggers: LangUMS's 32 test programs (`tools/tests/data/langums`) compile against a map made in the test, with LangUMS's IR (`*.ir`); the same bytes twice; a compile again replaces the last output; the classic triggers before it stay; no switch or death counter of the map's triggers; direct handlers, ranges, the examples, errors with lines. No game data. |
 | `classic_trigger_test` | `classic_trigger_test <install> <maps folder>... [--survey]`; `classic_trigger_test <install> --migrate <map> <dir>` | Classic triggers (L.2): every map's TRIG and MBRF read and write back byte-identical; the block kind table (one row per kind) and the turned-off flag (bit 8) read and write back; `--survey`: the flags of each condition and action type. `--migrate` (L.4): the map made a project and built by euddraft. |
 | `briefing_test` | `briefing_test <install> [campaign folder]` | Briefings read and write back the same (campaign maps). |
 | `portrait_test`, `hd_test`, `new_map_test` | `<install> ...` (see the usage line in each) | Portrait videos, HD graphics, new maps. |
 | `paint_stress` | | Terrain correction: no cliff-stack breaks. |
 | `terrain_check` | `terrain_check <install> <maps folder>...` | Without the GPU: the HD, HD2 and Carbot tiles of each tileset against the SD megatiles; each map's MTXM tiles resolve; each map sprite (THG2) has graphics and the frame and images the game starts it with. |
-| `commands_test` | `commands_test` | Without game data: the command table (shortcuts, run by id, enabled, checked, menus). |
+| `commands_test` | `commands_test` | Without game data: the command table (shortcuts, run by id, enabled, checked, menus), the key texts and the keymap (two-key shortcuts, the user's changes, conflicts, fixed keys). |
 | `help_test` | `help_test` | Without game data: the help pages built into the program (`stardraft/help.h`), their links, the place of each .dat field (F1), the search, and the converted values of the Data form (`stardraft/dat_units.h`). |
 | `sim_test` | `sim_test [<install>]` (build with `-DSTARDRAFT_RENDERER=OFF` if you have no SDL) | The simulation (`tools/sim`, see `SIMULATION.md`): mining and three fights on `(2)Bottleneck.scm`, beside the reference results. |
 | `mining_workbench_test` | `mining_workbench_test <install> <map> [--finite-only]` | The mining adapter: all races, finite state/income/image fingerprints, delivered per-field income totals, continuous runs, independent searches and ghost identity. |
@@ -199,17 +204,41 @@ Run the tests that a change needs; the whole set when the owner asks for it.
 
 ### Help pages
 
-The help pages are Markdown files in `docs/help/`, one page per topic; `index.md` links to each page, in the order of
-the help window's list. `python -I tools/help_build.py` checks them (each link goes to a page and a heading that are
-there, each page other than the index has "Sources and credits", and each field of the eight .dat files has a heading
-on its page, `<dat>-dat.md`, with the id that F1 opens). The build runs it to put the pages into the program
-(`generated/help_pages.cpp`: Help > Documentation and F1 work offline), so a broken link stops the build; GitHub runs
-it before the build too, and `.github/workflows/pages.yml` publishes the same pages (`--site`) on GitHub Pages under
-`/help/` after a push to master. Write the pages in the program's own words (ASD-STE100, as the UI texts) and name the
-sources at the end of each page. A heading's id is its text in lower case with a "-" for each run of other
-characters ("Rank/sublabel": `rank-sublabel`); `{#id}` at the end of a heading gives it another id. A .dat field
-whose raw value is in a unit that is difficult to read gets its converted value in `src/dat_units.cpp` (the Data form
-shows it after the value), and its page says the same.
+The help pages are HTML files in `website/help/`, one page per topic (`website/` is what https://stardraft.app serves;
+the help is at https://stardraft.app/help/). `index.html` links to each page, in the order of the help window's list.
+
+- **The format.** A page is only the body of an HTML page (no `<html>`, `<head>` or `<body>`). It starts with its title,
+  `<h1 id="...">`. Each `<h1>`, `<h2>` and `<h3>` has an `id`: the heading's text in lower case with a "-" for each run
+  of other characters ("Rank/sublabel": `id="rank-sublabel"`). Links between pages are `page.html#id` (`#id` on the
+  same page). The help window shows `<p>`, `<ul>`/`<ol>` with `<li>`, `<table>` with `<tr>`, `<th>` and `<td>`,
+  `<pre><code>`, `<blockquote>`, `<hr>`, and in a line `<code>`, `<strong>`, `<em>` and `<a>`; escape `<`, `>` and `&`
+  in text (`&lt;`, `&gt;`, `&amp;`).
+- **The rules.** Each page other than the index has a heading "Sources and credits" (`id="sources-and-credits"`) at
+  the end, with the sources of the page. Each field of the .dat files has a heading on its page,
+  `<dat>-dat.html`, with the id that F1 opens (the field's name as an id, for example `id="hit-points"`). Write the
+  pages in the program's own words (ASD-STE100, as the UI texts).
+- **Check:** `python -I tools/help_build.py --check`. It stops on a link to a page or a place that is not there, a
+  page that the index does not link to, a page without "Sources and credits" and a .dat field without its heading.
+  The build runs it to put the pages into the program (`generated/help_pages.cpp`: Help > Documentation and F1 work
+  offline), so a broken link stops the build; GitHub runs it before the build too.
+- **Preview:** `python -I tools/help_build.py --site <new temp folder>`, then open `<folder>/index.html` (the web pages,
+  with the list of pages and the search). The whole site: `python -I website/build.py --out <dir>` and then
+  `python -I tools/help_build.py --site <dir>/help`.
+- **Publish:** `.github/workflows/website.yml` publishes the site and the help after a push to master.
+- **Old Markdown pages.** The pages were Markdown (`docs/help/<page>.md`) before. If you have changes to an old
+  `.md` page (not committed, or not pushed), make it HTML with one command:
+  `python -I tools/help_build.py --convert docs/help/<page>.md` (more than one file is OK). It writes
+  `website/help/<page>.html` (the same HTML that the build made from it) and removes the `.md`. After a pull:
+  - a leftover `docs/help/<page>.md` (yours, not in git): run the command;
+  - a modify/delete conflict on `docs/help/<page>.md` (you changed a page that is now HTML; also after
+    `git pull --rebase` of commits that are not pushed): your file stays in the working folder. Run the command, then
+    `git add website/help/<page>.html`, `git rm docs/help/<page>.md` and continue the merge or rebase.
+  The command replaces the page's `.html` with your page: check with `git diff website/help/<page>.html` that changes
+  of others to the page stay. Until it is converted, a leftover `.md` page still builds (with a note from `--check`); a page that is both `.md`
+  and `.html` stops the check (run the command, or remove the `.md`).
+
+A .dat field whose raw value is in a unit that is difficult to read gets its converted value in `src/dat_units.cpp`
+(the Data form shows it after the value), and its page says the same.
 
 ### UI text
 
@@ -256,7 +285,7 @@ the tables by hand.
 | `src/data/dat_extras.inc` | EUD Editor 3's memory dumps |
 | `src/data/eud_names.inc` | eudplib's name tables (in euddraft) |
 | `apps/editor/res/` (icons, UI icon atlases, `ui_icons.h`) | the icon tool (`python tools/import_icons.py`) |
-| `generated/help_pages.cpp` (in the build folder, not in the repository) | `docs/help/*.md`, by `tools/help_build.py` at build time |
+| `generated/help_pages.cpp` (in the build folder, not in the repository) | `website/help/*.html`, by `tools/help_build.py` at build time |
 | `shaders/gen/` (SPIR-V and MSL) | `shaders/*.hlsl`, by `python -I tools/gen_shaders.py --shadercross <program>` (its text says which SDL_shadercross). After a change to a shader, run it and commit the result: GitHub checks that `shaders/gen/sources.txt` matches the shaders. |
 
 EUD Editor 2 and 3 are MIT licensed (LeeJungHun); `NOTICE.md` has the credits.
@@ -265,6 +294,12 @@ EUD Editor 2 and 3 are MIT licensed (LeeJungHun); `NOTICE.md` has the credits.
 
 The principles for the product, the UI and the text (game data, no desync, speed, undo, the control kit, ASD-STE100)
 are in `docs/dev/PRINCIPLES.md`. Read them before a change. The rules here are for the code only.
+
+**Specs.** `docs/spec/` has a spec for each area of the program, with numbered rules and a code map. Check a
+change against the specs of the files that it touches. A change that breaks a rule fixes the change or changes the
+rule in the same commit, with the reason. `python -I tools/spec_check.py --changed` lists the specs for the files of a
+change; with no argument it checks that each rule number is used once and that each source file is in a spec's code
+map (CI runs it). A new source file goes into the code map of its area.
 
 **Triggers.** The block library is data (`src/data/trigger_blocks.inc`); a block's code is generated in
 `src/triggers.cpp`.
@@ -296,8 +331,9 @@ token starts. The environment variable `STARDRAFT_ISSUES_TOKEN` also gives one, 
 
 - **Crash reports** (`apps/editor/shell_sdl_win.inc` and `core/releases.inc`; the crash handler and the sending in `apps/common/crash_report.h`): a crash writes `crash.dmp` and `report.txt` (version, commit, Windows,
   video card, the exception, the stack, the last log lines) into `%LOCALAPPDATA%\StarDraft\crashes\<time>\` and
-  sends the report at once, with no user action: an issue with the label `crash`, or a comment on the open issue for
-  the same place. Reports that could not go are sent at the next start. `StarDraft 2.exe --crash-test` crashes on
+  sends it as Program options > Updates > Crash reports says: Ask (the default value) asks at the next start, Send
+  sends it at once (an issue with the label `crash`, or a comment on the open issue for the same place), and Do not
+  send keeps it on disk only. Reports that could not go are sent at the next start. `StarDraft 2.exe --crash-test` crashes on
   purpose (a test run: the report stays on disk; `--crash-test stack`: with a stack overflow, the report is written by
   a thread of its own); `--check crashes` prints the reports and what the next start does
   with them. On macOS, Linux and the BSDs a signal handler (`apps/common/crash_posix.cpp`) writes `report.txt` only (no
@@ -456,5 +492,6 @@ updates finds the release. Each release keeps its own download count: `gh api re
 - A release that people have is never moved, and only the newest version is released (CI refuses an older tag): fix
   it in a new version.
 
-The website (`stardraft-editor/stardraft-editor.github.io`) needs no release step: its download button gets the newest
-release. A change to `docs/project/ROADMAP.md` builds it again (`.github/workflows/roadmap.yml`).
+The website (https://stardraft.app, made in `website/`: see `website/README.md`) needs no release step: its download
+button gets the newest release. A change to `docs/project/ROADMAP.md` or `website/` (help pages included) builds it again
+(`.github/workflows/website.yml`).

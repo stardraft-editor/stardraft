@@ -28,15 +28,15 @@ int topBarHeight() { return scale(40); }
 struct TopItem {
     UiIcon icon;
     int cmd;
-    const wchar_t* tip;
+    const wchar_t* tip;  // (with the command's key after it: tipKey)
 };
 const TopItem kTopItems[] = {
-    {UiIcon::New, ID_FILE_NEW, L"New project (Ctrl+N)"},       {UiIcon::Open, ID_FILE_OPEN, L"Open (Ctrl+O)"},
-    {UiIcon::Save, ID_FILE_SAVE, L"Save (Ctrl+S)"},  // (Save as: in the File menu, Ctrl+Shift+S)
-    {UiIcon::Undo, ID_EDIT_UNDO, L"Undo (Ctrl+Z)"},          {UiIcon::Redo, ID_EDIT_REDO, L"Redo (Ctrl+Y)"},
-    {UiIcon::Cut, ID_EDIT_CUT, L"Cut (Ctrl+X)"},             {UiIcon::Copy, ID_EDIT_COPY, L"Copy (Ctrl+C)"},
-    {UiIcon::Paste, ID_EDIT_PASTE, L"Paste (Ctrl+V)"},       {UiIcon::Delete, ID_EDIT_DELETE, L"Delete (Del)"},
-    {UiIcon::Search, ID_QUICKPICK, L"Quick search: find the mode's units, terrains, doodads, sprites or locations (Q)"},
+    {UiIcon::New, ID_FILE_NEW, L"New project"},       {UiIcon::Open, ID_FILE_OPEN, L"Open"},
+    {UiIcon::Save, ID_FILE_SAVE, L"Save"},  // (Save as: in the File menu)
+    {UiIcon::Undo, ID_EDIT_UNDO, L"Undo"},          {UiIcon::Redo, ID_EDIT_REDO, L"Redo"},
+    {UiIcon::Cut, ID_EDIT_CUT, L"Cut"},             {UiIcon::Copy, ID_EDIT_COPY, L"Copy"},
+    {UiIcon::Paste, ID_EDIT_PASTE, L"Paste"},       {UiIcon::Delete, ID_EDIT_DELETE, L"Delete"},
+    {UiIcon::Search, ID_QUICKPICK, L"Quick search: find the mode's units, terrains, doodads, sprites or locations"},
     {UiIcon::Show, ID_OVERLAYS_WINDOW, L"Overlays: show the map's ground, tiles and units in colors (View > Overlays)"},
 };
 // Where the icons end: the modes' control starts there.
@@ -57,6 +57,8 @@ inline std::wstring topBarUpdateLabel() { return L"Update"; }  // (the canvas tr
 inline std::wstring topBarUpdateTip(const releases::Release& r) {
     return std::wstring(tr(L"Show the release notes of the newer release")) + L" (" + widen(r.tag.empty() ? r.title : r.tag) + L")";
 }
+
+bool anyOverlayOn();  // (core/map_commands.inc)
 
 struct TopBarView final : stardraft::draw::View {
     kitui::Surface surface;
@@ -79,8 +81,12 @@ struct TopBarView final : stardraft::draw::View {
             }
             const TopItem& it = kTopItems[i];
             const int cmd = it.cmd;
-            kitui::iconButton(c, surface, {x, y, x + b, y + b}, it.icon, [cmd] { command(cmd); }, it.tip, kitui::Icon::Bare, cmd == ID_OVERLAYS_WINDOW && gOverlaysVisible,
+            kitui::iconButton(c, surface, {x, y, x + b, y + b}, it.icon, [cmd] { command(cmd); }, cmd == ID_OVERLAYS_WINDOW ? std::wstring(it.tip) : tipKey(it.tip, cmd), kitui::Icon::Bare, cmd == ID_OVERLAYS_WINDOW && gOverlaysVisible,
                               commandEnabled(cmd), kitui::Tone::Normal);
+            if (cmd == ID_OVERLAYS_WINDOW && anyOverlayOn()) {  // a dot at the top right: an overlay is on (core/map_commands.inc)
+                const int d = scale(7), o = scale(3);
+                c.ellipse({x + b - o - d, y + o, x + b - o, y + o + d}, kAccent, kPanel);
+            }
             x += b + gap;
         }
         // After the modes: turn and mirror what is on the cursor to place (the terrain, tiles, units, doodads or sprites to
@@ -200,9 +206,10 @@ struct TopBarView final : stardraft::draw::View {
         // others are in it; a click shows the session window. (Not in a build without the feature: kCollab. A build
         // without its entry points, collabUi: only while in a session, joined by an invite link.)
         std::wstring collabStatusText(bool& live);  // (sdl_collab.inc)
+        bool collabShownHere();  // (sdl_collab.inc: not in a tab of another map than the session's)
         bool live = false;
         const std::wstring state = kCollab ? collabStatusText(live) : std::wstring();
-        if (collabUi() || !state.empty()) {
+        if ((collabUi() || !state.empty()) && (!kCollab || collabShownHere())) {
             std::vector<CollabAvatar> collabAvatars();
             void collabFollowToggle(uint32_t id);
             const std::wstring label = state.empty() ? std::wstring(tr(L"Invite")) : live ? state : std::wstring(tr(L"Session"));

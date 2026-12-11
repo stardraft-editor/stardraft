@@ -133,6 +133,7 @@ bool Slider::mouse(const draw::MouseEvent& e) {
     case MouseKind::Wheel: {
         // Fractions add up across events (a touchpad sends tenths of a notch): a step each whole notch.
         if (!enabled_ || e.horizontal || !std::isfinite(e.wheel) || e.wheel == 0) return false;
+        if (!draw::wheelStep(e)) return wheelAcc_ = 0, false;  // (the wheel's gesture: a scroll past the slider changes nothing)
         if ((e.wheel > 0) != (wheelAcc_ > 0)) wheelAcc_ = 0;  // a turn the other way starts again
         wheelAcc_ += e.wheel;
         const float whole = std::trunc(wheelAcc_);

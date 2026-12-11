@@ -617,9 +617,17 @@ void sdlAskToSendCrashes() {
     if (gSdlCrashReports != 0 || issueToken().empty() || !gRoot) return;
     const auto reports = stardraft::platform::unsentCrashReports(sdlCrashFolder());
     if (reports.empty()) return;
-    const int r = msgbox::ask(*gRoot, shellTr(L"Crash report"), releases::crashAskText(reports.front().parent_path()),
-                                  {shellTr(L"&Send"), shellTr(L"&Always send"), shellTr(L"Do &not send")}, msgbox::Icon::Question);
+    // (a text box: what the user did before the crash; it goes with the newest report, as note.txt)
+    std::wstring note;
+    msgbox::Box box = msgbox::makeBox(releases::crashAskText(reports.front().parent_path()),
+                                      {shellTr(L"&Send"), shellTr(L"&Always send"), shellTr(L"Do &not send")}, msgbox::Icon::Question);
+    box.inputOut = &note, box.inputCue = shellTr(L"What did you do before the crash? (optional)");
+    const int r = msgbox::runMessageBox(*gRoot, shellTr(L"Crash report"), std::move(box), nullptr);
     if (r == 1) gSdlCrashReports = 1, prefs::setNumber(L"CrashReports", 1);  // Always send: from now on, without the question
+    if ((r == 0 || r == 1) && note.find_first_not_of(L" \t\r\n") != std::wstring::npos) {
+        const fs::path newest = *std::max_element(reports.begin(), reports.end());  // (a report's folder is named by its time)
+        std::ofstream(newest / "note.txt", std::ios::binary) << narrow(note);
+    }
     if (r == 0 || r == 1) {
         std::thread([reports] {
             for (const auto& d : reports) releases::sendCrash(d);

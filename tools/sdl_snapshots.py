@@ -19,7 +19,7 @@ To add a case: add a line to CASES. Pass only options that main_sdl.cpp reads (i
 case's options, {map}, {project}, {install} (the --install folder), {maps} (the game's maps folder in it), {root} (the repository), {out} (the --out folder),
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
 name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {release} (GitHub's answer for the newest release, with a
-download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {nosnapsettings} (a settings file with
+download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {keyssettings} (saved keys, two of them fixed keys), {nosnapsettings} (a settings file with
 Options > Units > Snap buildings to tile edges off)
 and {legacyhive} (Windows: a registry file with the settings of the releases before the settings file) are paths, and
 {script:<name>} is the path of the input script SCRIPTS[name] (main_sdl.cpp's --script), written into --out with the
@@ -32,6 +32,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -48,6 +49,9 @@ WORKSPACES = ["map", "data", "triggers", "assets", "project", "briefing", "files
               "classictriggers", "classic"]  # main_sdl.cpp, kWorkspaceNames
 MODES = ["units", "terrain", "doodads", "sprites", "locations"]  # main_sdl.cpp, --mode
 
+# Dynamic triggers: the tour example imported (Import a .l file).
+DYN_TOUR = ["--workspace", "classictriggers", "--click", "240,127", "--click", "400,176",
+            "--pick", "{root}/tools/tests/data/langums/examples/e_blocks_tour.l", "--wait", "300"]
 CASES = [("start", [], "")]
 # No StarCraft install found (--noinstall: no search): the start page's banner asks for the folder. --pickinstall gives
 # Browse's folder dialog an answer: a folder with no game data (the banner says so and stays), or the install (the game
@@ -99,7 +103,15 @@ CASES += [
     ("dialog-prompt", ["--dialog", "prompt", "--size", "385x105"], ""),
     ("dialog-listpick", ["--dialog", "listpick", "--size", "378x494"], ""),
     ("dialog-message", ["--dialog", "message"], ""),  # the message box (msgbox::ask: questions, updates, crash reports)
+    # Make this map a project, for a map with its own unit values: move them to the Data workspace? (PRJ-85)
+    ("dialog-message-projectvalues", ["--dialog", "message:projectvalues"], ""),
     ("dialog-error", ["--dialog", "error"], ""),
+    # The Campaign window ({campaign}: a campaign of two copies of --map with the Classic target and a decision): the
+    # target and the maps, not checked yet; then after Check the campaign (no next map in Mission 1, no map reads the
+    # decision: two warnings); then a campaign with a map file that is not there (the check stops: one row).
+    ("dialog-campaign", ["--dialog", "campaign:{campaign}"], "map"),
+    ("dialog-campaign-check", ["--dialog", "campaign:{campaign}|check"], "map"),
+    ("dialog-campaign-check-missing", ["--dialog", "campaign:{campaignmissing}|check"], "map"),
     # The game data, no map.
     # (the Data workspace needs a project: a new unsaved one; with no tab the start page shows)
     ("data-units", ["--untitled", "--workspace", "data", "--data", "units:0"], "data"),
@@ -143,9 +155,8 @@ CASES += [
     ("map-dialog-prompt", ["--dialog", "prompt"], "map"),
     ("map-dialog-quick", ["--dialog", "quick", "--mode", "units"], "map"),
     ("map-newpage-classic", ["--newpage", "classic"], "map"),
-    # The generator's Rules (roadmap R49): Generate, Bases 4, Bases on high ground; the preview marks the bases.
-    ("map-newpage-rules", ["--size", "2400x1300", "--newpage", "classic", "--click", "894,408", "--wait", "900", "--click", "1824,968",
-                           "--wait", "1500", "--click", "1517,1021", "--wait", "1500"], "map"),
+    # The Generate map page over an open map (File > New > Generated map): the preview with its widgets, a wide window.
+    ("map-genpage", ["--size", "2400x1300", "--newpage", "generate", "--wait", "3000"], "map"),
     ("map-dialog-message-build", ["--dialog", "message:build"], "map"),  # Build's question (shellAskYesNo)
     ("map-dialog-message-delete", ["--dialog", "message:delete"], "map"),  # the Triggers' question before Delete
     # A project open.
@@ -154,6 +165,8 @@ CASES += [
     ("project-topbar", ["--workspace", "map"], "project"),
     # The game's text codes (colors) in a block's text: drawn without boxes (the first trigger of the second category).
     ("project-trig-gametext", ["--workspace", "triggers", "--trig", "1:0"], "project"),
+    # The Triggers workspace of a shared map's project (--collablock, TRG-140): the read-only line over the tree and the pane.
+    ("project-trig-shared", ["--collablock", "--workspace", "triggers", "--trig", "1:0", "--check", "triggerslocked"], "project"),
     ("project-briefing", ["--workspace", "briefing", "--briefing", "0"], "project"),
     # A file dropped on the window (on macOS also a file that Finder opens): a file that is no map says so in the status
     # bar; a map and a project open. {map}, {project} and {root} (the repository) are the paths; the case's map or
@@ -170,12 +183,13 @@ CASES += [
     ("check-dock", ["--check", "dock", "--check", "bundle"], ""),
     ("dialog-options-tab-general", ["--dialog", "options:0", "--size", "720x480"], ""),
     ("dialog-options-tab-appearance", ["--dialog", "options:1", "--size", "720x480"], ""),
-    ("dialog-options-tab-keyboard", ["--dialog", "options:2", "--size", "720x480"], ""),
-    ("dialog-options-tab-map", ["--dialog", "options:3", "--size", "720x480"], ""),
-    ("dialog-options-tab-overlays", ["--dialog", "options:4", "--size", "720x480"], ""),
-    ("dialog-options-tab-plugins", ["--dialog", "options:5", "--size", "720x480"], ""),
-    ("dialog-options-tab-folders", ["--dialog", "options:6", "--size", "720x480", "--theme", "light"], ""),
-    ("dialog-options-tab-updates", ["--dialog", "options:7", "--size", "720x480"], ""),
+    ("dialog-options-tab-mouse", ["--dialog", "options:2", "--size", "720x480"], ""),
+    ("dialog-options-tab-shortcuts", ["--dialog", "options:3", "--size", "720x480"], ""),
+    ("dialog-options-tab-map", ["--dialog", "options:4", "--size", "720x480"], ""),
+    ("dialog-options-tab-overlays", ["--dialog", "options:5", "--size", "720x480"], ""),
+    ("dialog-options-tab-plugins", ["--dialog", "options:6", "--size", "720x480"], ""),
+    ("dialog-options-tab-folders", ["--dialog", "options:7", "--size", "720x480", "--theme", "light"], ""),
+    ("dialog-options-tab-updates", ["--dialog", "options:8", "--size", "720x480"], ""),
     # What the program sets up for the system (--check, sdl_dist.inc). bundle: on macOS the app's document types,
     # exported types, Quick Look extensions and signatures (elsewhere "not macOS"). preview: the map's Quick Look
     # picture (every system), its terrain the same as the minimap's. spotlight: on macOS the map's Spotlight entry,
@@ -231,8 +245,8 @@ CASES += [
     ("project-player-scourge-air", ["--workspace", "data", "--data", "images:0", "--check", "imageplayer:3:72"], "project"),
     ("project-player-turret-death", ["--workspace", "data", "--data", "images:296", "--check", "imageplayer:1:6"], "project"),
     # The Data form's columns (--check dataform: its parts and buttons with their rectangles): on a wide form the fields
-    # on the left and each section's pictures beside them (2560 x 1600 at scale 1 and 1.5, 1600 x 1000); on a narrow
-    # one (scale 2) the pictures under the fields. No parts and no buttons go over each other.
+    # on the left and each section's pictures beside them (2560 x 1600 at scale 1, 1.5 and 2, 1600 x 1000; DAT-25); on a
+    # narrow one (1600 x 1000 at scale 2) the pictures under the fields. No parts and no buttons go over each other.
     ("project-form-2560", ["--workspace", "data", "--data", "units:0", "--size", "2560x1600", "--check", "dataform"], "project"),
     ("project-form-2560-scale15", ["--workspace", "data", "--data", "units:0", "--size", "2560x1600", "--scale", "1.5", "--check", "dataform"], "project"),
     ("project-form-1600", ["--workspace", "data", "--data", "units:0", "--size", "1600x1000", "--check", "dataform"], "project"),
@@ -368,6 +382,14 @@ CASES += [
     # (2)Boxer of the install has one pocket with a fix: the list's second row is its "Apply the fix"; the pick changes
     # the tile (one undo step, no pocket left), Ctrl+Z gives the pocket back.
     ("map-pathing-fix", ["--script", "{script:pathingfix}"], "map"),
+    # View > Overlays > Pathing > Pathing problems (core/pathing_layer.inc): the pathing nodes where the Zerg Ultralisk's
+    # box does not fit (High only), zoomed in (each box with its unwalkable minitiles); the mouse on the first one gives
+    # its text in the status bar. The card shows the row's drop-down (the unit) while the overlay is on.
+    ("map-pathing-problems", ["--script", "{script:pathingproblems}"], "map"),
+    # The map's menu on a marked node: Select the tiles (the terrain selection); Ctrl+Shift+L, V turns the overlay off and
+    # on; Turn off all overlays turns it off.
+    ("map-pathing-problems-select", ["--script", "{script:pathingselect}"], "map"),
+    ("map-pathing-problems-card", ["--command", "view.pathing.problems", "--dialog", "overlays"], "map"),
     # The graphics (View > Standard definition, Carbot), zoomed in on the units.
     ("map-view-sd", ["--command", "view.sd", "--key", "+", "--key", "+", "--key", "+"], "map"),
     ("map-view-carbot", ["--command", "view.carbot", "--key", "+", "--key", "+", "--key", "+"], "map"),
@@ -413,13 +435,13 @@ CASES += [
     # Rectangle's variants of a Cosmonarchy terrain's fill (Structure (Dirt), the game's Structure tiles), as the mod's maps
     # have them: subtiles 0 to 8 all as often, 10 to 14 seldom (the game's rule).
     ("cmbw-rect-variants", ["--cmbw", "--histbox", "8,8,119,119", "--solid", "--key", "Q", "--type", "structure (dirt)", "--key", "Enter",
-                            "--click", "255,459", "--click", "800,500:Shift"], "cmbw"),
+                            "--click", "221,459", "--click", "800,500:Shift"], "cmbw"),
     # Tools > Cosmonarchy > Mod terrain mapper: a new terrain of archetype 1 on Badlands, and the mod author's terrain rules
     # (the program's, as a file): each opens with its terrain and its canvas (CHECKS: the "isom rules:" line).
     ("cmbw-terrain-mapper-new", ["--cmbw", "--dialog", "terrainmapper:0/+1", "--size", "1500x900"], "cmbw"),
     ("cmbw-terrain-mapper-file", ["--cmbw", "--dialog", "terrainmapper:0@{mapperfile}", "--size", "1500x900"], "cmbw"),
     # Program options > Plugins with the mod: the Terrain rules override (on or off, its file under it)
-    ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:5", "--size", "720x900"], "cmbw"),
+    ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:6", "--size", "720x900"], "cmbw"),
     # The mod installed: the start page's first card is Cosmonarchy map, then the projects (core/views_start.inc).
     # A side panel too narrow for all the modes' names: the chosen tab has its name, the others their icons.
     ("map-panel-tabs-narrow", ["--size", "1400x900"], "map"),
@@ -443,13 +465,18 @@ CASES += [
     # The CRIG editor: the Add a command search for "set_race" (a command with a word value, its race) finds it first,
     # and Enter adds it to the comment (its word lists: cmbw_test).
     # CRIGs as conditions and actions: trigger 1's Comment of commands is a row for each line; Add an action lists the
-    # mod's commands too (a section of their own): "set race" finds Set race, Enter adds it as a row, written back into
-    # the trigger's Comment of commands.
+    # mod's commands too (a section of their own): "set race" finds Set race, Enter adds it as a row at the end, written back into
+    # a Comment (after the trigger's Set next scenario: a Comment of its own; the first Comment stays as it was).
     ("cmbw-crig-words", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--click", "700,513",
                          "--type", "set race", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # Quick add (Q) lists the mod's commands too: "set race" then Enter adds Set race after the selected action (row 1).
     ("cmbw-crig-quickadd", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
                             "--type", "set race", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+    # Select on the map for a Cosmonarchy area (TRG-138): Layouts assign (Quick add), its area's list, Select on the map...,
+    # a click on the named location Enemy Terran: the line has its name, quoted (it has a space).
+    ("cmbw-crig-pickarea", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
+                            "--type", "layouts assign", "--key", "Enter", "--click", "1219,294", "--type", "select on", "--key", "Enter",
+                            "--move", "688,902", "--click", "688,902", "{crigmap}"], "cmbw"),
 ]
 # The floating palettes (Roadmap R40; sdl_palette_float.inc): View > Floating palettes > Terrain palette puts the
 # Terrain palette in a window of its own over the map (a snapshot shows it there); a pick in it paints with that
@@ -477,7 +504,7 @@ CASES += [
     ("map-panel-dock-shot", ["--mode", "terrain", "--script", "{script:floatdockshot}"], "map"),
     # A custom terrain saved, then a right click on it in the Custom list: Copy as text, Import from text.
     ("map-custom-copy-shot", ["--custom", "--stamps", "{newdir}", "--wheel", "90,491,0,1", "--key", "V", "--drag", "520,640-560,660",
-                              "--click", "540,655:Menu9", "--type", "Plain", "--key", "Enter", "--key", "Esc",
+                              "--click", "540,655:Menu11", "--type", "Plain", "--key", "Enter", "--key", "Esc",
                               "--rclick", "200,624"], "map"),
 ]
 CASES += [
@@ -647,17 +674,17 @@ CASES += [
                              "--key", "Ctrl+C", "--click", "900,800", "--move", "1000,850", "--wait", "200"], "map"),
     # Custom terrain (Terrain's Custom; the files in a new folder: --stamps, never the user's): the square shape, Select
     # (V), a drag selects 7 x 4 tiles, Shift+click adds a tile apart from them, Ctrl+click takes one out of them; a right
-    # click on the selection > Save as custom terrain (item 9) and the name typed; the same name again: Replace? (--box
+    # click on the selection > Save as custom terrain (item 10) and the name typed; the same name again: Replace? (--box
     # 0: Replace); three more (the Custom list's headings are real folders: the names' '_' makes none, so the rows are
     # the four names, sorted); Cut makes null tiles where a click on Test_Bridges_Left in the Custom list then places it
     # (exactly its 28 tiles: its box is 13 x 10), Ctrl+Z takes it back; Q finds "bridges right"; Rename (item 0) of Plain; Delete (item 1) of Test_Ramp (--box 0: Delete): its file is gone.
     ("map-custom-terrain", ["--custom", "--stamps", "{newdir}", "--wheel", "90,491,0,1", "--key", "V", "--drag", "520,640-560,660",
                             "--click", "600,700:Shift", "--click", "540,650:Ctrl",
-                            "--click", "540,655:Menu9", "--type", "Test_Bridges_Left", "--key", "Enter",
-                            "--click", "540,655:Menu9", "--type", "Test_Bridges_Left", "--key", "Enter", "--box", "0",
-                            "--click", "540,655:Menu9", "--type", "Test_Bridges_Right", "--key", "Enter",
-                            "--click", "540,655:Menu9", "--type", "Test_Ramp", "--key", "Enter",
-                            "--click", "540,655:Menu9", "--type", "Plain", "--key", "Enter",
+                            "--click", "540,655:Menu11", "--type", "Test_Bridges_Left", "--key", "Enter",
+                            "--click", "540,655:Menu11", "--type", "Test_Bridges_Left", "--key", "Enter", "--box", "0",
+                            "--click", "540,655:Menu11", "--type", "Test_Bridges_Right", "--key", "Enter",
+                            "--click", "540,655:Menu11", "--type", "Test_Ramp", "--key", "Enter",
+                            "--click", "540,655:Menu11", "--type", "Plain", "--key", "Enter",
                             "--drag", "840,760-960,850", "--key", "Ctrl+X", "--click", "custom=Test_Bridges_Left", "--click", "900,800",
                             "--key", "Ctrl+Z", "--key", "Esc", "--key", "Q", "--type", "bridges right", "--key", "Enter",
                             "--click", "custom=Plain:Menu0", "--type", "Renamed", "--key", "Enter",
@@ -669,7 +696,7 @@ CASES += [
     # The Custom list shows only the custom terrain of the map's tileset: saved on Bottleneck (Space Platform), none in
     # Volcanis (Ash World) after Ctrl+O; with none, the list says how to make it.
     ("map-custom-other-tileset", ["--custom", "--stamps", "{newdir}", "--key", "V", "--drag", "520,640-560,660",
-                                  "--click", "540,655:Menu9", "--type", "Platform_Piece", "--key", "Enter",
+                                  "--click", "540,655:Menu11", "--type", "Platform_Piece", "--key", "Enter",
                                   "--key", "Ctrl+O", "--pick", "{maps}/(2)Volcanis.scm", "--click", "299,427"], "map"),
     # Units: the placement preview at the left-right mirror image too (Discord feedback #133).
     ("map-units-mirror-ghost", ["--mode", "units", "--click", "1371,187", "--click", "1386,579", "--wheel", "831,525,0,-4", "--move", "700,500",
@@ -764,25 +791,55 @@ CASES += [
     ("map-image-parts", [MAP_IMAGE[0], "16,whole,units", *MAP_IMAGE[1:], "{out}/map-image-parts-map.png"], "map"),
     ("map-image-cancel", [MAP_IMAGE[0], "8,whole,units", *MAP_IMAGE[1:], "{out}/map-image-cancel-map.png",
                           MAP_IMAGE[0], "16,whole,units,cancel=2", *MAP_IMAGE[1:], "{out}/map-image-cancel-map.png"], "map"),
-    # The New page: Generate, a wait for the preview, Larger preview (the button at the preview's top right), then the
-    # dialog's Export at 1/4 (8 pixels a tile) and the save dialog's answer.
-    ("newpage-preview-export", ["--newpage", "classic", "--click", "757,299", "--wait", "600", "--click", "1200,346", "--wait", "100",
+    # The New page: Larger preview (the button at the preview's top right), then the dialog's Export at 1/4 (8 pixels a
+    # tile) and the save dialog's answer.
+    ("newpage-preview-export", ["--newpage", "classic", "--wait", "300", "--click", "1203,274", "--wait", "100",
                                 "--click", "1040,890", "--pick", "{out}/newpage-preview-export-map.png"], "data"),
 ]
 CASES += [
     # The New page: the tileset Ice, then Create makes the map (128 x 128).
-    ("newpage-create", ["--newpage", "classic", "--click", "489,517", "--click", "1126,895"], "data"),
-    # Generate (a window wide enough for its settings to be beside the preview), then 8 quick clicks (Repeat8: SDL counts
-    # them, so all but the first are double clicks) on Randomize seed, Randomize values and Randomize all, a wait after
-    # each: each click randomizes, and one map is made, for the last values shown.
-    ("newpage-randomize-quick", ["--size", "2400x1300", "--newpage", "classic", "--click", "894,408", "--wait", "600",
-                                 "--click", "1870,425:Repeat8", "--wait", "600", "--click", "1566,489:Repeat8", "--wait", "600",
-                                 "--click", "1679,489:Repeat8", "--wait", "600"], "data"),
-    # Generate, then the Symmetry dropdown: a click opens its list, Down twice and Enter pick Mirror top and bottom, and
-    # the map is made again with it. Then Blank (the dropdown goes from view) and Down twice: the symmetry stays.
-    ("newpage-symmetry-dropdown", ["--size", "2400x1300", "--newpage", "classic", "--click", "894,408", "--wait", "600",
-                                   "--click", "1822,457", "--key", "Down", "--key", "Down", "--key", "Enter", "--wait", "600",
-                                   "--click", "894,350", "--key", "Down", "--key", "Down"], "data"),
+    ("newpage-create", ["--newpage", "classic", "--click", "450,492", "--click", "1163,922"], "data"),
+    # The New page's Generate a map card: the Generate map page shows; Cancel goes back to the New page.
+    ("newpage-generate-card", ["--newpage", "classic", "--click", "986,851", "--wait", "3000", "--key", "Esc"], "data"),
+    # The Generate map page (TER-85 to TER-95): the first preview; a drag of player 1's natural pins it (the seed code has
+    # it); Generate again (Space) keeps the pin with a new seed; Back (Alt+Left) gives the first seed with the pin; Copy puts the code on the
+    # clipboard.
+    ("genpage-pin", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--drag", "279,378-298,397", "--wait", "3000",
+                     "--key", "Space", "--wait", "3000", "--key", "Alt+Left", "--wait", "3000"], "data"),
+    # The Generate map page (TER-100): High ground, then a click on the preview; Lake, then a click: each player gets
+    # their copies (the seed code has h0 and w1).
+    ("genpage-add", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "195,862", "--click", "193,458", "--wait", "3000",
+                     "--click", "283,862", "--click", "332,761", "--wait", "4000"], "data"),
+    # The Generate map page, Layout Scenario (TER-98): 2 start locations and 8 bases, no symmetry.
+    ("genpage-scenario", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1114,194", "--wait", "6000"], "data"),
+    # The Generate map page, Layout RPG (TER-99): 10 areas, 3 towns, the start location in the first town.
+    ("genpage-rpg", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1232,194", "--wait", "6000"], "data"),
+    # Make from Remix (TER-110 to TER-113): Add map... with Crescent Moon; its patterns in a new order.
+    ("genpage-remix", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1232,150", "--wait", "3000",
+                       "--click", "810,296", "--pick", "{maps}/BroodWar/(4)Crescent Moon.scx",
+                       "--wait", "8000"], "data"),
+    # Make from Noise, Features None (TER-105): the Bases slider's middle (4 bases), then Symmetry Mirror (Left-right).
+    # Two waits: a --wait runs the finished previews' work only at its end, so the Mirror preview starts at the end of
+    # the first wait (after the 4-bases preview) and the second wait gives it the time to finish.
+    ("genpage-shapes", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1350,194", "--wait", "2000",
+                        "--click", "1235,590", "--click", "1173,520",
+                        "--wait", "2000", "--wait", "5000"], "data"),
+    # Make from Image (TER-106): Select image... with a screenshot of the program.
+    ("genpage-image", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1173,150",
+                       "--wait", "2000", "--click", "822,328", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "5000"], "data"),
+    # The same image, Make as Tiles (TER-107): each tile the tileset's tile nearest in color; then Match Light and saturation.
+    ("genpage-image-tiles", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1173,150",
+                             "--wait", "2000", "--click", "822,328", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                             "--click", "1291,392", "--wait", "4000"], "data"),
+    ("genpage-image-light", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1173,150",
+                             "--wait", "2000", "--click", "822,328", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                             "--click", "1291,392", "--wait", "1500", "--click", "1291,424", "--wait", "4000"], "data"),
+    # The Generate map page: Random settings gives other settings and a new seed, and a preview of them.
+    ("genpage-random", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1355,796", "--wait", "5000"], "data"),
+    # The Generate map page (TER-85, TER-97): 2 players, then the up arrow of Bases per player 4 times (8 bases): the
+    # bases that no player owns have the neutral color.
+    ("genpage-neutral", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1068,258", "--click", "1001,387",
+                         "--click", "1001,387", "--click", "1001,387", "--click", "1001,387", "--wait", "4000"], "data"),
     # The Data form of the Marine in a new project: Hit points typed (50, Enter), Shield enable clicked, Unit size picked
     # (Medium in the list picker), then three Undo steps.
     ("data-form-edits", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,259", "--type", "50",
@@ -793,6 +850,20 @@ CASES += [
     # armor 8), a check box of the Data form (Shield enable: eight changes, eight undo steps, off again) and the brush
     # height's up arrow (Terrain: 2 to 10).
     ("data-quick-armor", ["--newproject", "{newdir}", "--workspace", "data", "--data", "weapons:0", "--click", "1084,404:Repeat8"], "data"),
+    # View > Edited graphics (VIEW-72 to VIEW-76; --check editedgraphics, core/map_scene.inc): a new project whose Marine
+    # has the Firebat's graphics, two Marines in the view. On by default: the Marines keep the game's graphics (the Build
+    # option is off) and have the "old graphics" marker. Off (the View item): no marker. Remake (the Build option on):
+    # the Firebat's graphics, no marker. Each run also edits hit points: no graphics load again. The wheel then zooms in
+    # on the Marines (the map fits the view after a new project; below 50% there are no markers).
+    ("map-edited-graphics-on", ["--newproject", "{newdir}", "--check", "editedgraphics", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
+    ("map-edited-graphics-off", ["--newproject", "{newdir}", "--check", "editedgraphics:off", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
+    # The Marine's Elevation level typed (12, Enter): the field shows the dim "Not shown on the map" chip (DAT-109).
+    ("data-form-not-on-map", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "620,623", "--type", "12",
+                              "--key", "Enter"], "data"),
+    # The image player's player color (two clicks: Player 3's teal) and Ground (the map's terrain under the Marine): DAT-108.
+    ("data-images-owner-ground", ["--newproject", "{newdir}", "--workspace", "data", "--data", "images:239", "--click", "1157,746",
+                                  "--click", "1157,746", "--click", "1195,746", "--wait", "300"], "data"),
+    ("map-edited-graphics-remake", ["--newproject", "{newdir}", "--check", "editedgraphics:remake", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
     ("data-quick-toggle", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "554,285:Repeat8"], "data"),
     ("map-quick-arrow", ["--mode", "terrain", "--wheel", "90,485,0,1", "--click", "296,485:Repeat8"], "map"),
     # A double click needs both clicks on the same row (--click x,y:Quick: a click that comes quickly after the one
@@ -858,11 +929,116 @@ CASES += [
     # The Classic triggers page: Add a trigger, Turn off, Undo (the page reads the map again after a moment).
     ("map-classictrig-edits", ["--workspace", "classictriggers", "--click", "150,219", "--click", "1058,184", "--key", "Ctrl+Z",
                                "--wait", "400"], "map"),
+    # Dynamic triggers (the title Dynamic triggers on the Classic triggers page): Add a trigger, Add an action (For
+    # each: Player 1 to 8, index N), in it Add an action (Create units), its player the repeat's P, its amount 20 + 5 * N;
+    # Save as into a new folder (the save builds the blocks); </> shows the code pane. --check dynamic: the page builds 1
+    # trigger with 8 actions, the save built it, and the saved map opened again has the same blocks, its classic triggers
+    # in memory and 1 more in the file.
+    ("map-dyntrig", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
+                     "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
+                     "--click", "722,592", "--type", "names", "--key", "Enter", "--click", "489,592", "--key", "Ctrl+A",
+                     "--type", "20 + 5 * N", "--key", "Enter", "--key", "Ctrl+Shift+S", "--pick", "{newdir}/dyntrig",
+                     "--click", "1558,259", "--check", "dynamic"], "map"),
+    # Dynamic triggers, a repeat's actions: Add a trigger, a For each with Create units in it, then Show text after
+    # the repeat, dragged by its grip into the repeat (before Create units). --check dynamic: 8 x 2 generated actions.
+    ("map-dyntrig-repeat", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
+                            "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
+                            "--click", "460,680", "--type", "Show text", "--key", "Enter", "--drag", "399,681-440,575", "--wait", "200",
+                            "--check", "dynamic"], "map"),
+    # Dynamic triggers, For each over unit types: Add a trigger, a For each (P in Player 1 to 8), Create units in it, Add
+    # a list (the row button of the selected For each) of Unit types (U: the first 8 unit types), and the unit of Create
+    # units the loop variable U. </> shows the code pane. --check dynamic: 8 generated actions. map-dyntrig-units-list:
+    # then a click on U's items opens the list of unit types with the 8 checked; map-dyntrig-units-kinds: Add a list shows
+    # the kinds of a list.
+] + [
+    (name, ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
+            "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
+            "--click", "1000,547", "--click", "1499,547", "--type", "Unit types", "--key", "Enter", "--click", "545,592", "--type", "names", "--key", "Enter",
+            "--wait", "200"] + extra, "map")
+    for name, extra in (("map-dyntrig-units", ["--click", "1558,259", "--check", "dynamic"]), ("map-dyntrig-units-list", ["--popclick", "900,547"]),
+                        ("map-dyntrig-units-kinds", ["--click", "1300,547", "--popclick", "1499,547"]))
+] + [
+    # Dynamic triggers: Import a .l file (the file dialog's answer: an example whose locations the map does not have): one
+    # LangUMS code block, its text in the field, and LangUMS's error on that block; the page does not build.
+    ("map-dyntrig-import", ["--workspace", "classictriggers", "--click", "240,127", "--click", "400,176",
+                            "--pick", "{root}/tools/tests/data/langums/examples/d_beacon_minerals.l", "--wait", "300", "--check", "dynamic"], "map"),
+    # Dynamic triggers, LangUMS's language as blocks (TRG-141 to TRG-150): Import a .l file (the example
+    # tools/tests/data/langums/examples/e_blocks_tour.l: a constant, global variables, unit properties, a function, On map
+    # start with Wait, triggers with If, Else, While and Run a function), a block in the list (the rows: Definitions at y
+    # 246, then WAVE_SIZE, waves, kills, Veteran, spawn_wave, On map start, Triggers, Wave, Bonus, 24 px apart), then </>
+    # (the code pane). --check dynamic: the blocks with no code block, and the page builds (with the program runner).
+] + [
+    (name, DYN_TOUR + ["--click", f"150,{row}", "--click", "1558,259", "--check", "dynamic"], "map")
+    for name, row in (("map-dyntrig-tour-trigger", 438), ("map-dyntrig-tour-function", 366), ("map-dyntrig-tour-main", 390),
+                      ("map-dyntrig-tour-units", 342))
+] + [
+    # Dynamic triggers, a timer: Add a trigger, its Add an action: Start a timer (Timer 1, 30 seconds); </> shows the
+    # code pane. --check dynamic: the trigger, the timer's 2 triggers and 5 hyper triggers, no runner (TRG-152).
+    ("map-dyntrig-timer", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
+                           "--type", "Start a timer", "--key", "Enter", "--wait", "200", "--click", "1558,259", "--check", "dynamic"], "map"),
+    # Dynamic triggers: the tour example needs the program runner, and Player 8 of the map is not in the game: Fix in the
+    # status line (TRG-151) makes Player 8 a computer player with a start location. --check dynamic: no Player 8 warning.
+    ("map-dyntrig-fixrunner", DYN_TOUR + ["--click", "150,390", "--click", "727,211", "--check", "dynamic"], "map"),
+] + [
+    # Dynamic triggers: the Definitions category in the list, its New function, then in the function Add an action (Show
+    # text); Add a trigger, its Add an action: Run a function (the new function). --check dynamic: a function, and a
+    # trigger that runs it, direct (no runner triggers).
+    ("map-dyntrig-adddef", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,246", "--click", "438,306",
+                            "--click", "480,407", "--type", "Show text", "--key", "Enter", "--click", "150,176",
+                            "--click", "480,542", "--type", "Run a function", "--key", "Enter", "--click", "1558,259", "--check", "dynamic"], "map"),
+    # A shared map's triggers (--collablock: the lock of a collaborative session, TRG-140): read-only, with the reason at
+    # the title's right. Classic triggers: Add a trigger goes back (the map has no undo step); Dynamic triggers: no
+    # commands, and a click where Add a repeat is does nothing.
+    ("map-classictrig-shared", ["--collablock", "--workspace", "classictriggers", "--click", "150,219", "--wait", "400",
+                                "--check", "triggerslocked"], "map"),
+    ("map-dyntrig-shared", ["--collablock", "--workspace", "classictriggers", "--click", "240,127", "--click", "250,176",
+                            "--wait", "300", "--check", "triggerslocked"], "map"),
     # The Files workspace: the search box of the game's sounds, "marine" typed.
     ("map-files-search", ["--workspace", "files", "--click", "240,386", "--type", "marine"], "map"),
     # The Briefing: Add an action (the list picker: Text message), then Undo.
     ("map-briefing-add", ["--workspace", "briefing", "--click", "543,166", "--type", "Text message", "--key", "Enter",
                           "--key", "Ctrl+Z"], "map"),
+]
+# Select on the map (core/map_pick.inc; TRG-134 to TRG-139, VIEW-77, VIEW-78, OBJ-100, OBJ-101). PICK_CLASSIC: a new
+# location (Location 2), the Classic triggers page (Ctrl+3), Quick add's Create unit, its Location list, "Select on
+# the map..." (the Map workspace, the card); then a click on Location 2 sets it (the page and the mode come back), or
+# Esc leaves it.
+PICK_CLASSIC = ["--mode", "locations", "--drag", "480,280-560,340", "--key", "Ctrl+3", "--key", "Q", "--type", "create unit", "--key", "Enter",
+                "--click", "1385,318", "--type", "select on", "--key", "Enter", "--move", "520,310"]
+# The same in a new project's Triggers workspace (Ctrl+3): two new locations, a new trigger in On map start, Quick add's
+# Move a location to a point (act.setloc: a location, and x and y).
+PICK_EUD = ["--newproject", "{newdir}", "--mode", "locations", "--workspace", "triggers", "--trig", "1", "--key", "Ctrl+1",
+            "--drag", "480,280-560,340", "--drag", "700,500-780,560", "--key", "Ctrl+3", "--click", "433,169", "--key", "Enter",
+            "--click", "900,700", "--type", "q", "--type", "move a location to a point", "--key", "Enter"]
+CASES += [
+    ("map-classictrig-pickloc", PICK_CLASSIC + ["--click", "520,310"], "map"),
+    ("map-classictrig-pickloc-esc", PICK_CLASSIC + ["--key", "Esc"], "map"),
+    # The location's menu on the map: Copy edges (item 13), then Find in triggers (item 14): the Classic triggers page
+    # with Find in triggers that lists only the trigger and the action that use Location 2.
+    ("map-locmenu-find", PICK_CLASSIC + ["--click", "520,310", "--key", "Ctrl+1", "--rclick", "520,310:13", "--rclick", "520,310:14",
+                                         "--check", "clipboard", "--check", "ui"], "map"),
+    # Dynamic triggers: a trigger's repeat, Add an action in it (Create units), its location's list, Select on the map...,
+    # a click on the map's location testend: the value is testend, back on the Dynamic triggers page.
+    ("map-dyntrig-pickloc", ["--workspace", "classictriggers", "--click", "240,127", "--click", "150,176", "--click", "480,542",
+                             "--type", "For each", "--key", "Enter", "--click", "488,587", "--type", "Create units", "--key", "Enter",
+                             "--click", "640,592", "--type", "select on", "--key", "Enter", "--move", "898,703", "--click", "898,703",
+                             "--check", "dynamic"], "map"),
+    # The map's menu: Copy position (item 2) puts "x, y" of the click's map point on the clipboard.
+    ("map-menu-copypos", ["--mode", "units", "--rclick", "800,400:2", "--check", "clipboard"], "map"),
+    # The Triggers workspace: the location of Move a location to a point (Location 1) selected on the map (Location 2;
+    # the camera at Location 1 first); its x (the value pop-out's Select on the map...) then a point; Ctrl+Z: one undo step
+    # gives the old x and y back.
+    ("data-trig-pickloc", PICK_EUD + ["--click", "481,377", "--type", "select on", "--key", "Enter", "--move", "1052,745", "--click", "1052,745"], "data"),
+    ("data-trig-pickpoint", PICK_EUD + ["--click", "553,377", "--click", "790,572", "--click", "1100,650", "--key", "Ctrl+Z"], "data"),
+    # The unit pick's defects: a Marine placed and selected, the Units layer hidden (Ctrl+Shift+L, U), Order one unit to a point's
+    # unit selected on the map: the pick shows the units and takes the click (the hidden layer, the unit on the palette);
+    # Delete and D (a mode's key) do nothing during it; after it the layer is hidden again and the palette's unit is
+    # back.
+    ("data-trig-pickunit-hidden", ["--newproject", "{newdir}", "--mode", "units", "--workspace", "triggers", "--trig", "1", "--key", "Ctrl+1",
+                                   "--click", "1386,429", "--click", "900,600", "--key", "Ctrl+A", "--key", "Ctrl+Shift+L",
+                                   "--key", "U", "--key", "Ctrl+3", "--click", "433,169", "--key", "Enter", "--click", "900,700", "--type", "q",
+                                   "--type", "order one unit to a point", "--key", "Enter", "--click", "475,377", "--type", "select on",
+                                   "--key", "Enter", "--key", "Del", "--key", "D", "--click", "900,600"], "data"),
 ]
 # Typed text as SDL gives it (--type: SDL_EVENT_TEXT_INPUT; --ime: an input method's composition, SDL_EVENT_TEXT_EDITING)
 # in English, Korean, Russian, Chinese and emoji. After each input a "focus:" line says the view with the keyboard, a
@@ -1516,6 +1692,30 @@ command scen.checkPathing
 key Enter
 pathing
 """,
+    "pathingproblems": """command view.pathing.problems
+pathing
+key +
+key +
+key +
+key +
+key +
+move pathnode
+pathing
+""",
+    "pathingselect": """command view.pathing.problems
+key +
+key +
+key +
+rclick pathnode:0
+pathing
+key Ctrl+Shift+L
+key V
+pathing
+key Ctrl+Shift+L
+key V
+command view.overlays.off
+pathing
+""",
     "pathingfix": """open {maps}/(2)Boxer.scm
 command scen.checkPathing
 key Down
@@ -1741,7 +1941,7 @@ stats
     # A stack of three Marines at 700,650 (map-stack-list, map-stack-cycle, map-stack-menu).
     "stacklist": STACK_PLACE + "click 700,650:Alt\nkey Down\nkey Enter\nclick 700,650:Alt\nkey Down\nkey Shift+Enter\n",
     "stackcycle": STACK_PLACE + "click 700,650\nclick 700,650\nclick 700,650\nclick 700,650\nclick 700,650\ndrag 700,650-640,680\n",
-    "stackmenu": STACK_PLACE + "click 700,650:Menu11\nkey Down\nkey Enter\n",
+    "stackmenu": STACK_PLACE + "click 700,650:Menu12\nkey Down\nkey Enter\n",
     # The Marine stays picked (no Esc): Alt+click on the stack is the pipette (map-stack-pipette).
     # (map-palette-float: the window is at 360,114 of the main window: High Platform's row, Dock, the first tile)
     "floatpal": "command view.floatPalette.terrain\nwait 0\nclick pal=High Platform\nkey U\nkey T\nclick 627,126\ncommand view.floatPalette.terrain\nwait 0\n"
@@ -1876,6 +2076,35 @@ def check_pathing_fix(output):
         return "after the fix: " + fixed
     if "(pockets 1," not in undone or "undo steps 0" not in undone:
         return "after Ctrl+Z: " + undone
+    return None
+
+
+def check_pathing_problems(output):
+    """None when the Pathing problems overlay marked High nodes for the Zerg Ultralisk and the mouse on one told it."""
+    lines = pathing_lines(output)
+    if len(lines) != 2:
+        return f"{len(lines)} pathing lines (2 expected)"
+    m = re.search(r"; problems on, Zerg Ultralisk \(38 x 32\), high only, (\d+) nodes: high (\d+), low 0, info 0, (\d+) unit sizes", lines[0])
+    if not m or int(m.group(1)) < 50 or int(m.group(2)) < 1 or int(m.group(3)) < 5:
+        return "the overlay: " + lines[0]
+    if not re.search(r"^move \d+,\d+: .*: Pathing node of region \d+: Zerg Ultralisk does not fit", output, re.M):
+        return "the mouse on a marked node did not tell it"
+    return None
+
+
+def check_pathing_select(output):
+    """None when Select the tiles put the node's tiles into the terrain selection, and the key and Turn off all hid the overlay."""
+    if "menu: Select the tiles at this pathing node" not in output:
+        return "the map's menu has no Select the tiles"
+    lines = pathing_lines(output)
+    if len(lines) != 3:
+        return f"{len(lines)} pathing lines (3 expected)"
+    if "; problems on" not in lines[0] or not re.search(r"; terrain selection [1-9]\d* tiles", lines[0]):
+        return "after Select the tiles: " + lines[0]
+    if "; problems on" in lines[1]:
+        return "Ctrl+Shift+L, V did not hide the overlay: " + lines[1]
+    if "; problems on" in lines[2]:
+        return "Turn off all overlays did not hide the overlay: " + lines[2]
     return None
 
 
@@ -2540,67 +2769,171 @@ def check_newpage_create(output):
     s = states(output)
     if len(s) != 2:
         return f"{len(s)} input lines, not 2"
-    if "click 1126,895" != s[1][0] or not s[1][1].startswith("map: Ice 128 x 128;"):
+    if "click 1163,922" != s[1][0] or not s[1][1].startswith("map: Ice 128 x 128;"):
         return f"after Create: {s[1][1] or 'no map'} (not an Ice map of 128 x 128)"
-    if not re.search(r"^click 489,517: no map:", output, re.M):
+    if not re.search(r"^click 450,492: no map:", output, re.M):
         return "a map was open before Create"
     return None
 
 
-NEWPAGE_STATE = re.compile(r"^new page: (.*); (\d+) randomize presses, (\d+) maps made, the last for (the same choices|other choices .*); "
-                           r"the symmetry list (open|closed)$")
+GENPAGE_STATE = re.compile(r"^gen page: .* seed (\d+)((?: [nxl]\d+=?[-\d.,]*)*); (\d+) previews, (for these choices|for other choices); "
+                           r"ok (\d) try (\d+) rush (\d+) natural (\d+) bases (\d+) ramps (\d+); history (\d+) of (\d+); (busy|idle)(.*)$")
 
 
-def newpage_states(output):
-    """The New page's state after each input: [(input, choices, presses, maps, same, list open)]."""
+def genpage_states(output):
+    """The Generate map page's state after each input: [(input, seed, pins, previews, for these choices, ok, bases,
+    history at, natural0 widget)], or None when a line is not one."""
     out = []
     for what, st in states(output):
-        m = NEWPAGE_STATE.match(st)
+        m = GENPAGE_STATE.match(st)
         if not m:
             return None
-        out.append((what, m.group(1), int(m.group(2)), int(m.group(3)), m.group(4) == "the same choices", m.group(5) == "open"))
+        nat = re.search(r"natural0@(\d+,\d+)", m.group(14))
+        out.append((what, int(m.group(1)), m.group(2).strip(), int(m.group(3)), m.group(4) == "for these choices", m.group(5) == "1",
+                    int(m.group(9)), int(m.group(11)), nat.group(1) if nat else ""))
     return out
 
 
-def check_newpage_randomize(output):
-    """None when each of the 8 quick clicks on each Randomize button randomized, the page shows new values, and the
-    wait after them made one map, for the values shown."""
-    s = newpage_states(output)
-    if not s or len(s) != 8:
-        return f"{len(s) if s else 0} New page state lines, not 8"
-    if s[1][3] < 1 or not s[1][4]:
-        return f"after Generate: {s[1]} (no map for the choices)"
-    for k in range(3):
-        before, click, wait = s[1 + 2 * k], s[2 + 2 * k], s[3 + 2 * k]
-        if click[2] - before[2] != 8:
-            return f"{click[0]}: {click[2] - before[2]} of the 8 clicks randomized"
-        if click[1] == before[1]:
-            return f"{click[0]}: the values did not change ({click[1]})"
-        if wait[1] != click[1]:
-            return f"the wait after {click[0]}: the values changed ({wait[1]}, not {click[1]})"
-        if wait[3] - before[3] != 1 or not wait[4]:
-            return f"the wait after {click[0]}: {wait[3] - before[3]} maps made (not 1), for {'the same' if wait[4] else 'other'} choices"
-    if " era 0 " not in s[4][1] or " shape 30 75 180 35" not in s[3][1]:
-        return "Randomize seed changed more than the seed, or the tileset changed before Randomize all"
+def check_genpage_pin(output):
+    """None when the first preview came, the drag pinned player 1's natural (n1 in the seed code), Generate again kept the
+    pin and the natural's place with a new seed, and Back gave the first seed with the pin."""
+    s = genpage_states(output)
+    if not s or len(s) != 7:
+        return f"{len(s) if s else 0} Generate map page state lines, not 7"
+    first, drag, after, again, again_w, back, back_w = s
+    if first[3] < 1 or not first[4] or first[6] != 16:
+        return f"the first wait: {first} (no preview of 16 bases for the choices)"
+    if "n1=" not in drag[2]:
+        return f"after the drag: the seed code has no pin of the natural ({drag[1]} {drag[2]})"
+    if again[1] == drag[1] or again[2] != drag[2]:
+        return f"Generate again: seed {again[1]} pins '{again[2]}' (not a new seed with the same pins)"
+    if not again_w[4] or again_w[8] != after[8]:
+        return f"the natural moved with the new seed ({after[8]} to {again_w[8]}), or the preview is not for the choices"
+    if back[1] != drag[1] or back[2] != drag[2] or back[7] != 1:
+        return f"Back: seed {back[1]} pins '{back[2]}' at {back[7]} (not the first seed with the pin)"
     return None
 
 
-def check_newpage_symmetry(output):
-    """None when a click on Symmetry opened its list, Down, Down, Enter picked Mirror top and bottom (2) and closed it,
-    the wait made the map with it, and the keys after Blank did not change the dropdown that is not shown."""
-    s = newpage_states(output)
-    if not s or len(s) != 10:
-        return f"{len(s) if s else 0} New page state lines, not 10"
-    if not s[2][5] or " symmetry 0 " not in s[2][1]:
-        return f"after the click on Symmetry: the list is {'open' if s[2][5] else 'closed'} ({s[2][1]})"
-    if s[5][5] or " symmetry 2 " not in s[5][1]:
-        return f"after Enter: the list is {'open' if s[5][5] else 'closed'} ({s[5][1]}; not symmetry 2)"
-    if s[6][3] - s[5][3] != 1 or not s[6][4]:
-        return f"after the wait: {s[6][3] - s[5][3]} maps made (not 1) for {'the same' if s[6][4] else 'other'} choices"
-    for st in s[7:]:
-        if " blank " not in st[1] or " symmetry 2 " not in st[1]:
-            return f"{st[0]}: {st[1]} (not blank with symmetry 2)"
+def check_genpage_scenario(output):
+    """None when the page made a scenario of 8 bases with 2 start locations, and no symmetry widget shows."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    if not last.startswith("gen page: scenario starts 2 total 8 ") or "for these choices" not in last or " bases 8 " not in last:
+        return f"not a scenario preview of 8 bases: {last[:200]}"
+    if " center@" in last:
+        return "the symmetry's middle shows on a scenario"
     return None
+
+
+def check_genpage_add(output):
+    """None when the seed code has the added high ground (h0) and lake (w1), and each shows for the 4 players."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    if " h0=" not in last or " w1=" not in last:
+        return f"the seed code has no added high ground and lake: {last[:240]}"
+    if len(re.findall(r" high0_\d@", last)) != 4 or len(re.findall(r" lake1_\d@", last)) != 4:
+        return "the added features do not show once for each of the 4 players"
+    return None
+
+
+def check_genpage_rpg(output):
+    """None when the page made an RPG of 10 areas with 3 towns, for these choices."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    if not last.startswith("gen page: rpg world 0 areas 10 towns 3 ") or "for these choices" not in last or " bases 3 " not in last:
+        return f"not an RPG preview of 3 towns: {last[:200]}"
+    return None
+
+
+def check_genpage_shapes(output):
+    """None when the page made a Shapes map with 4 bases and a mirror for these choices."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    if not last.startswith("gen page: shapes ") or " era 0 symmetry 1 bases 4 " not in last or "for these choices" not in last or " ok 1 " not in last or " bases 4 ramps" not in last:
+        return f"not a Shapes preview with 4 bases and a mirror: {last[:240]}"
+    return None
+
+
+def check_genpage_image(output):
+    """None when the page made an Image map from the chosen image for these choices."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    if not last.startswith("gen page: image korean_map.png ") or "for these choices" not in last or " ok 1 " not in last:
+        return f"not an Image preview of korean_map.png: {last[:240]}"
+    return None
+
+
+def check_genpage_image_tiles(output, light=False):
+    """None when the page made an Image map as tiles (Match Colors, or Light and saturation) for these choices."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    want = f" tiles 1 light {int(light)} "
+    if not last.startswith("gen page: image korean_map.png ") or want not in last or "for these choices" not in last or " ok 1 " not in last:
+        return f"not an Image preview as tiles ({want.strip()}): {last[:240]}"
+    return None
+
+
+def check_genpage_image_light(output):
+    return check_genpage_image_tiles(output, True)
+
+
+def check_genpage_remix(output):
+    """None when the page made a Remix of Crescent Moon for these choices."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    if not last.startswith("gen page: remix of (4)Crescent Moon.scx ") or "for these choices" not in last or " ok 1 " not in last or "; learned maps 1 " not in last:
+        return f"not a Remix preview of Crescent Moon: {last[:240]}"
+    return None
+
+
+def check_genpage_random(output):
+    """None when Random settings changed the settings and the seed, and the last preview is for them."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if len(s) < 2:
+        return f"{len(s)} Generate map page state lines, not 2"
+    before, after = (x.split(";")[0] for x in (s[0], s[-1]))
+    if before == after:
+        return f"the settings and the seed did not change: {after}"
+    if "for these choices" not in s[-1]:
+        return f"the last preview is not for the new settings: {s[-1][:200]}"
+    return None
+
+
+def check_genpage_neutral(output):
+    """None when the last state has 2 players, 8 bases a player and a base in the neutral color."""
+    s = [st for _, st in states(output) if st.startswith("gen page: ")]
+    if not s:
+        return "no Generate map page state lines"
+    last = s[-1]
+    if " players 2 " not in last or " bases 8 " not in last:
+        return f"the last state is not 2 players with 8 bases: {last[:160]}"
+    m = re.search(r"; neutral (\d+)", last)
+    if not m or int(m.group(1)) < 1:
+        return f"no base in the neutral color ({m.group(0) if m else 'no neutral count'})"
+    return None
+
+
+def check_newpage_generate_card(output):
+    """None when the card showed the Generate map page and Cancel went back to the New page."""
+    pages = re.findall(r"^  ui: page=(\w+)", output, re.M)
+    if len(pages) < 3 or pages[1] != "generate" or pages[2] != "new":
+        return f"pages after the inputs: {pages} (not new, generate, generate, new)"
+    return None
+
 
 
 def check_data_edits(output):
@@ -2952,6 +3285,47 @@ def check_classic_quickadd(output):
         return "no state of the selected trigger"
     if int(after.group(1)) != int(before.group(1)) + 1:
         return f"actions {before.group(1)} -> {after.group(1)} (one more expected)"
+    return None
+
+
+def check_triggers_locked(output):
+    """None when the triggers are locked (a shared map's, TRG-140) and no edit got into the map or the project's triggers."""
+    if "triggers locked: yes; map undo steps 0; triggers workspace undo steps 0" not in output:
+        return "the triggers are not locked, or an edit got through"
+    return None
+
+
+def check_dynamic_triggers(output):
+    """None when the Dynamic triggers page built 1 trigger with 8 actions from the trigger's repeat, the code pane shows,
+    the save built it, and the saved map opened again has the same blocks with the generated trigger in the file after its
+    classic triggers (not in memory)."""
+    if "dynamic: tab 1; blocks 1 (read yes), triggers 1, conditions 1, actions 2, repeats 1" not in output:
+        return "the page does not have the trigger with its repeat and the action in it"
+    if "dynamic: page builds yes, 1 generated triggers, 8 generated actions" not in output:
+        return "the page does not build 1 trigger with 8 actions"
+    if "dynamic: code pane shown" not in output:
+        return "the code pane does not show"
+    if "dynamic: last save built yes, 1 triggers" not in output:
+        return "the save did not build the trigger"
+    m = re.search(r"dynamic: saved map: blocks the same, (\d+) triggers in the file, (\d+) classic triggers when open, text yes, fingerprint yes", output)
+    if not m:
+        return "the saved map does not have the same blocks, the text and the fingerprint"
+    if int(m.group(1)) != int(m.group(2)) + 1:
+        return f"{m.group(1)} triggers in the file, {m.group(2)} classic triggers when open (1 more expected in the file)"
+    return None
+
+
+def check_dynamic_tour(output):
+    """None when the tour example became blocks (a function, 2 globals, a constant, unit properties, On map start, 2
+    triggers; no code block) and the page builds them, with the program runner."""
+    if "dynamic: tab 1; blocks 8 (read yes), triggers 2, conditions 2" not in output:
+        return "the example is not 8 blocks with 2 triggers"
+    if "dynamic: functions 1, globals 2, constants 1, unit properties 1, on map start 1, code 0; ifs 2, whiles 1" not in output:
+        return "the example's definitions, On map start, Ifs and While are not blocks"
+    if "dynamic: page builds yes" not in output or ", 0 runner triggers" in output:
+        return "the page does not build the example with the program runner"
+    if "dynamic: code pane shown" not in output:
+        return "the code pane does not show"
     return None
 
 
@@ -3955,17 +4329,17 @@ def check_release_token(output):
 CASES += [
     # (game data: without it the New page does not open; a new map needs the game's files)
     ("newpage-noback", ["--newpage", "eud", "--click", "382,218", "--key", "Esc"], "data"),
-    ("project-newproject", ["--key", "Ctrl+N", "--click", "711,430", "--click", "437,421", "--key", "Ctrl+A", "--type", "{newdir}",
-                            "--click", "1162,800"], "project"),
+    ("project-newproject", ["--key", "Ctrl+N", "--click", "663,308", "--click", "437,396", "--key", "Ctrl+A", "--type", "{newdir}",
+                            "--click", "1162,825"], "project"),
     # The map's commands do nothing while the start page shows over the map (Del after Select all deletes no unit).
     ("map-start-over-map", ["--mode", "units", "--key", "Ctrl+A", "--key", "Ctrl+N", "--key", "Del", "--key", "Esc"], "map"),
-    ("project-newpage-esc", ["--key", "Ctrl+N", "--key", "Esc", "--click", "176,44", "--key", "Esc", "--key", "Ctrl+Shift+N", "--key", "Esc"], "project"),
-    ("project-open-new", ["--key", "Ctrl+O", "--pick", "{project}", "--key", "Ctrl+N", "--click", "711,430", "--click", "437,421", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,800"], "project"),
-    ("project-triggers-neweud", ["--workspace", "triggers", "--key", "Ctrl+Shift+N", "--click", "437,421", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,800"], "project"),
-    ("project-close-new", ["--workspace", "data", "--key", "Ctrl+W", "--click", "711,430", "--click", "30,190", "--key", "Ctrl+2",
-                           "--click", "437,421", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,800"], "project"),
+    ("project-newpage-esc", ["--key", "Ctrl+N", "--key", "Esc", "--click", "150,44", "--key", "Esc", "--key", "Ctrl+Shift+N", "--key", "Esc"], "project"),
+    ("project-open-new", ["--key", "Ctrl+O", "--pick", "{project}", "--key", "Ctrl+N", "--click", "663,308", "--click", "437,396", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,825"], "project"),
+    ("project-triggers-neweud", ["--workspace", "triggers", "--key", "Ctrl+Shift+N", "--click", "437,396", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,825"], "project"),
+    ("project-close-new", ["--workspace", "data", "--key", "Ctrl+W", "--click", "663,308", "--click", "30,190", "--key", "Ctrl+2",
+                           "--click", "437,396", "--key", "Ctrl+A", "--type", "{newdir}", "--click", "1162,825"], "project"),
     ("project-newpage-locked", ["--key", "Ctrl+Shift+N", "--click", "30,190", "--key", "Ctrl+2", "--key", "Ctrl+3", "--key", "Esc",
-                                "--key", "Ctrl+N", "--click", "471,430", "--click", "30,190", "--key", "Esc"], "project"),
+                                "--key", "Ctrl+N", "--click", "327,308", "--click", "30,190", "--key", "Esc"], "project"),
     ("project-close-data", ["--workspace", "data", "--key", "Ctrl+W"], "project"),
     ("project-close-triggers", ["--workspace", "triggers", "--key", "Ctrl+W"], "project"),
     ("project-close-briefing", ["--workspace", "briefing", "--key", "Ctrl+W"], "project"),
@@ -3985,7 +4359,7 @@ CASES += [
     ("map-building-snap", ["--mode", "units", "--key", "Q", "--type", "Command Center", "--key", "Enter",
                            "--click", "701,651", "--key", "Esc", "--drag", "701,651-713,659"], "map"),
 ]
-# Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (its 9th item); then the
+# Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 11); then the
 # isometric brush (Solar Array) is dragged over it and around it, the fill clicks in it (nothing) and next to it, and
 # Rectangle's brush puts a tile of the Tiles list in it (nothing) and next to it. --check protect: none of the
 # protected tiles has another tile than the map file, the tiles around them do; the right click at the end shows
@@ -3993,7 +4367,7 @@ CASES += [
 SCRIPTS["protectterrain"] = """mode terrain
 key V
 drag 540,630-640,700
-rclick 590,665:9
+rclick 590,665:11
 click pal=Solar Array
 key B
 drag 470,600-710,740
@@ -4013,18 +4387,18 @@ click 720,730
 SCRIPTS["protectundo"] = """mode terrain
 key V
 drag 540,630-640,700
-rclick 590,665:9
+rclick 590,665:11
 key Ctrl+Z
 key Ctrl+Y
 """
-# Edit > Select all (Ctrl+A) in Terrain mode selects every tile of the map: its menu's Unprotect terrain (the 10th
-# item) then unprotects every protected tile.
+# Edit > Select all (Ctrl+A) in Terrain mode selects every tile of the map: its menu's Unprotect terrain (item
+# 12) then unprotects every protected tile.
 SCRIPTS["protectselectall"] = """mode terrain
 key V
 drag 540,630-640,700
-rclick 590,665:9
+rclick 590,665:11
 key Ctrl+A
-rclick 900,300:10
+rclick 900,300:12
 """
 CASES += [("map-protect-selectall", ["--script", "{script:protectselectall}", "--check", "protect"], "map")]
 CASES += [("map-protect-terrain", ["--script", "{script:protectterrain}", "--check", "protect", "--mode", "terrain", "--key", "V",
@@ -4297,8 +4671,8 @@ def check_columns_group(output):
 def check_loading_view(output):
     """None when the loading view lists the open's steps, from reading the scenario to the tab."""
     steps = re.findall(r"^loading: (.+?)   \d+ ms\r?$", output, re.M)
-    want = ["Extracting scenario.chk from the MPQ\u2026", "Parsing CHK sections\u2026", "Loading units.dat, flingy.dat, sprites.dat, images.dat\u2026",
-            "Loading tileset (CV5, VX4, VR4) and terrain (MTXM, ISOM, UNIT, DD2)\u2026", "Creating tab and minimap\u2026"]
+    want = ["Opening the map file\u2026", "Reading the map\u2026", "Loading the units and sprites\u2026", "Loading the terrain\u2026",
+            "Showing the map\u2026"]
     return None if all(w in steps for w in want) else f"the steps: {steps}"
 
 
@@ -4505,9 +4879,15 @@ def check_crig_words(output):
         return "the Add an action search did not find Set race first"
     if not re.search(r"^action \d+ \(CRIG\): Set race:", output, re.M):
         return "Enter did not add a Set race row"
-    written = re.search(r"^written comment 0: (.*)$", output, re.M)
-    if not written or "set_player_name 1" not in written.group(1) or "set_race" not in written.group(1):
-        return f"the Comment written is not the commands with set_race: {written.group(1) if written else None}"
+    # (the map's trigger 1: the Comment of commands, then Set next scenario; the new row is after that action, so it
+    # goes back into a Comment of its own after it, and the first Comment keeps its commands: MOD-39)
+    written = dict((int(i), t) for i, t in re.findall(r"^written comment (\d+): (.*)$", output, re.M))
+    first = written.get(0, "")
+    if "set_player_name 1" not in first or "set_race" in first:
+        return f"the first Comment written is not the commands as they were: {first!r}"
+    last = written.get(max(written), "") if written else ""
+    if not last.startswith("set_race 1 "):
+        return f"the Comment written last is not the new set_race command: {written}"
     return None
 
 
@@ -4781,6 +5161,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           **{"map-terrain-flags-" + v: (lambda o, v=v: check_terrain_flags(o, v)) for v in ("walkable", "height", "blocksview", "buildable")},
           "map-pathing-layer": lambda o: check_pathing_layer(o, False), "map-pathing-areas": lambda o: check_pathing_layer(o, True),
           "map-pathing-check": check_pathing_check, "map-pathing-fix": check_pathing_fix,
+          "map-pathing-problems": check_pathing_problems, "map-pathing-problems-select": check_pathing_select,
           "map-palette-float": check_palette_float, "map-palette-docked": check_palette_docked,
           "map-palette-float-settings": check_palette_settings, "map-palette-float-units": check_palette_units, "map-palette-second-pick": check_palette_second_pick, "map-strip-other-side": check_strip_other_side, "map-palette-float-multi": check_palette_float_multi, "map-palette-float-shared": check_palette_float_shared, "map-location-multi": check_location_multi, "map-panels-own": check_panels_own, "map-panels-float": check_panels_float, "map-palette-float-keys": check_palette_keys,
           "map-stack-list": check_stack_list, "map-stack-cycle": check_stack_cycle, "map-stack-menu": check_stack_menu,
@@ -4807,8 +5188,21 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
-          "newpage-randomize-quick": check_newpage_randomize, "newpage-symmetry-dropdown": check_newpage_symmetry,
-          "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find,
+          "genpage-pin": check_genpage_pin, "genpage-neutral": check_genpage_neutral, "genpage-random": check_genpage_random, "genpage-scenario": check_genpage_scenario, "genpage-rpg": check_genpage_rpg, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-add": check_genpage_add, "newpage-generate-card": check_newpage_generate_card,
+          "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
+          "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",
+          "map-dyntrig-units": lambda o: None if "1 generated triggers, 8 generated actions" in o else "For each over unit types does not give 8 actions",
+          "map-classictrig-shared": check_triggers_locked, "map-dyntrig-shared": check_triggers_locked, "project-trig-shared": check_triggers_locked,
+          "map-dyntrig-tour-trigger": check_dynamic_tour, "map-dyntrig-tour-function": check_dynamic_tour, "map-dyntrig-tour-main": check_dynamic_tour,
+          "map-dyntrig-tour-units": check_dynamic_tour,
+          "map-dyntrig-timer": lambda o: None if "dynamic: page builds yes, 8 generated triggers" in o and ", 0 runner triggers" in o
+          else "Start a timer does not give the timer's triggers and the hyper triggers",
+          "map-dyntrig-fixrunner": lambda o: None if "dynamic: page builds yes" in o and "Player 8 runs" not in o and "warning at -1" not in o
+          else "Fix did not make Player 8 run the triggers",
+          "map-dyntrig-adddef": lambda o: None if "dynamic: functions 1," in o and "triggers 1, conditions 1, actions 2" in o and ", 0 runner triggers" in o
+          and "dynamic: page builds yes" in o else "no function with Show text and a trigger that runs it, direct",
+          "map-dyntrig-import": lambda o: None if "dynamic: tab 1; blocks 1 (read yes), triggers 0" in o and "dynamic: page builds no" in o
+          and 'dynamic: error at 0.0.[].-1: Location "Beacon" not found' in o else "no code block with LangUMS's error on it", "map-classictrig-quickadd": check_classic_quickadd, "map-classictrig-find": check_classic_find,
           "map-classictrig-comment": lambda o: None if "0 conditions, 1 actions" in (states(o) or [("", "")])[-1][1] else "no Comment action", "data-triggers-check-help": lambda o: None if 'page trigger-checks, place "scope"' in o else "F1 did not open Trigger checks at scope",
           "data-triggers-quickadd": lambda o: None if "1 actions: act.gamespeed" in o else "no Set the game speed in the actions",
           "map-mapdata-edits": check_mapdata_edits,
@@ -4841,7 +5235,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-terrain-mapper-new": lambda o: None if re.search(r"^isom rules: Test, ", o, re.M) else "the mapper did not open the new terrain",
           "cmbw-terrain-mapper-file": lambda o: None if re.search(r"^isom rules: (?!no terrain)[^,]+, ", o, re.M) else "the mapper did not open the mod author's rules",
           "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
-          "dialog-options-tab-keyboard": check_options_tab, "dialog-options-tab-folders": check_options_tab,
+          "dialog-options-tab-mouse": check_options_tab, "dialog-options-tab-shortcuts": check_options_tab, "dialog-options-tab-folders": check_options_tab,
           "dialog-options-tab-updates": check_options_tab, "dialog-options-tab-plugins": check_options_tab,
           "update-settings": check_update_settings, "update-checks": check_update_checks, "update-release": check_release,
           "update-registry": check_settings_read(LEGACY_LINES),
@@ -4928,7 +5322,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
               ("the classic map's tab after the project's (closed in Data) does not show its map",
                lambda u: u[1][1]["ws"] == "map" and u[1][1]["page"] == "map" and u[1][1]["tabs"] == "1/1")]),
           "project-edit-data": check_edit_elsewhere("data", {"copy", "paste", "quick"}, "data"),
-          "project-edit-triggers": check_edit_elsewhere("triggers", {"cut", "copy", "paste", "dup"}),
+          "project-edit-triggers": check_edit_elsewhere("triggers", {"cut", "copy", "paste", "dup", "quick"}),
           "map-building-nosnap": check_building_snap(False), "map-building-snap": check_building_snap(True),
           "map-terrain-kind-key": check_terrain_kind_key, "map-isom-select-combine": check_isom_select_combine,
           "map-shape-line-preview": shape_check("line", True, 4), "map-shape-line": shape_check("line", False, 3, message="Painted the line"),
@@ -4955,13 +5349,14 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "project-player-turret-death": check_player_count(334, 1, 6),
           "project-form-2560": check_data_form("two columns"), "project-form-2560-scale15": check_data_form("two columns"),
           "project-form-1600": check_data_form("two columns"), "project-form-1600-weapon": check_data_form("two columns"),
-          "project-form-1600-image": check_data_form("two columns"), "project-form-2560-scale2": check_data_form("one column"),
+          "project-form-1600-image": check_data_form("two columns"), "project-form-2560-scale2": check_data_form("two columns"),
           "project-form-1600-scale2": check_data_form("one column")}
 
 
-HELP_PAGES = ["index", "getting-started", "symmetry-copies", "values-and-units", "terrain-mirror", "area-measurement",
-              "keyboard-shortcuts", "trigger-checks", "units-dat", "weapons-dat", "flingy-dat",
-              "sprites-dat", "images-dat", "upgrades-dat", "techdata-dat", "orders-dat", "sfxdata-dat", "portdata-dat", "credits"]  # (docs/help/index.md's order)
+HELP_PAGES = ["index", "getting-started", "symmetry-copies", "values-and-units", "terrain-mirror", "learned-terrain", "remix-brush",
+              "area-measurement", "keyboard-shortcuts", "trigger-checks", "dynamic-triggers", "units-dat", "weapons-dat",
+              "flingy-dat", "sprites-dat", "images-dat", "upgrades-dat", "techdata-dat", "orders-dat", "sfxdata-dat",
+              "portdata-dat", "cunit", "cbullet", "cflingy", "cthingy", "csprite", "cimage", "corder", "credits"]  # (website/help/index.html's order)
 
 
 def help_lines(output):
@@ -4987,7 +5382,7 @@ def help_lines(output):
 
 def check_help_page(page, place, title, opened=None, rows="pages"):
     """None when the help window shows `page` at `place` (scrolled to its heading, or as far as the page goes), with
-    the list of the pages (each page of docs/help/index.md in its order, the page's row selected) or the search's
+    the list of the pages (each page of website/help/index.html in its order, the page's row selected) or the search's
     list, its buttons, and the page's online address."""
     def check(output):
         h = help_lines(output)
@@ -5004,7 +5399,7 @@ def check_help_page(page, place, title, opened=None, rows="pages"):
                 return f"the place {place} is not on the page"
             if not (abs(h["scroll"] - max(0, h["at"] - 8)) <= 2 or h["scroll"] == h["max"]):
                 return f"the page is at {h['scroll']} px, not at its place ({h['at']} px)"
-        if h["online"] != "https://stardraft-editor.github.io/stardraft/help/" + page + ".html" + ("#" + place if place else ""):
+        if h["online"] != "https://stardraft.app/help/" + page + ".html" + ("#" + place if place else ""):
             return f"the online address is {h['online']}"
         if h["list"] != rows:
             return f"the list has the {h['list']}, not the {rows}"
@@ -5071,7 +5466,7 @@ def check_custom_terrain(output):
     n = int(drag.get("tselcount", 0))
     if n != 28 or int(shift.get("tselcount", 0)) != n + 1 or int(ctrl.get("tselcount", 0)) != n:
         return f"the selection: {n} tiles, after Shift+click {shift.get('tselcount')}, after Ctrl+click {ctrl.get('tselcount')} (not 28, 29, 28)"
-    saves = [f for i, f in steps if i == "click 540,655:Menu9"]
+    saves = [f for i, f in steps if i == "click 540,655:Menu11"]
     if len(saves) != 5 or saves[0].get("customfiles") != "Test_Bridges_Left:28":
         return f"the first save: files {saves[0].get('customfiles') if saves else '-'}, not Test_Bridges_Left:28"
     if 'box: "Save as custom terrain": &Replace' not in output or saves[1].get("customfiles") != "Test_Bridges_Left:28":
@@ -5102,7 +5497,7 @@ def check_custom_terrain(output):
 def check_custom_other_tileset(output):
     """map-custom-other-tileset: the custom terrain saved on Space Platform is not in Ash World's list (nor its files)."""
     steps = custom_steps(output)
-    saved = [f for i, f in steps if i == "click 540,655:Menu9"]
+    saved = [f for i, f in steps if i == "click 540,655:Menu11"]
     if not saved or not saved[0].get("customfiles", "").startswith("Platform_Piece:") or saved[0].get("customrows") != "Platform_Piece=Platform_Piece":
         return f"the save on Bottleneck: files {saved[0].get('customfiles') if saved else '-'}, rows {saved[0].get('customrows') if saved else '-'}"
     last = steps[-1][1]
@@ -5118,6 +5513,15 @@ CASES.append(('symmetry-options-panel',['--dialog','symmetry-options','--check',
 def check_panel(s):
  return None if 'symmetry-options: 17 checks, 0 failed' in s else 'quick controls failed'
 CHECKS['symmetry-options-panel']=check_panel
+# The outlines' colors with symmetry: the brush white, its copies grey (Erase: red, a duller red); every copy has one.
+CASES.append(('outline-colors', ['--check', 'outlines'], 'map'))
+def check_outline_colors(s):
+    lines = [l for l in s.splitlines() if l.startswith('outlines: ')]
+    if len(lines) != 5:
+        return f'{len(lines)} outline lines, not 5'
+    wrong = [l for l in lines if not l.endswith('(yes)')]
+    return wrong[0] if wrong else None
+CHECKS['outline-colors'] = check_outline_colors
 # (the Symmetry options card over the map: All copies' Default terrain grid, Selected copy's terrain grid and Place this copy)
 SCRIPTS['symmetry_options_live']='history\nkey Alt+1\ncommand mode.symmetry.options\nwait 200\nclick 788,437\nclick 843,283\nclick 723,245\nclick 723,245\nclick 1000,800\nwait 200\nclick 740,437\ncommand mode.symmetry.options\nwait 200\ncommand mode.symmetry.options\nwait 200\nhistory\nclick 1000,800\nclick 160,43\nwait 200\n'
 CASES.append(('symmetry-options-live',['--settings','{symmetrystartsettings}','--script','{script:symmetry_options_live}','--check','menus'],'map'))
@@ -5682,6 +6086,93 @@ CHECKS.update({
     "map-simreport-rush": lambda o: None if "simreport: ended" in o else "the rush did not end",
 })
 
+def pick_lines(output):
+    """The input lines with the state line and the ui line after each: [(input, state, {name: value})]."""
+    states_ = dict(states(output))
+    return [(inp, states_.get(inp, ""), ui) for inp, ui in ui_lines(output)]
+
+
+def check_pick_classic(output, esc=False):
+    """None when "Select on the map..." showed the Map workspace with the card and the locations (Locations mode), and
+    then a click set Location 2 (esc: Esc left Anywhere) and the Classic triggers page and the mode came back."""
+    s = pick_lines(output)
+    picking = [ui for _, _, ui in s if ui.get("pick") == "location"]
+    if not picking:
+        return "no input line during the pick"
+    p = picking[-1]
+    if p.get("ws") != "map" or p.get("showlocs") != "1" or "Location: Create unit" not in output:
+        return f"during the pick: {p}"
+    _, last, ui = s[-1]
+    want = "location 64" if esc else "location 2 "
+    if "entry action 1 type 44 " + want not in last:
+        return f"after the pick: {last} (not {want.strip()})"
+    if ui.get("pick") != "none" or ui.get("ws") != "classictriggers" or ui.get("showlocs") != "0" or ui.get("uimode") != "Locations":
+        return f"after the pick: {ui}"
+    return None
+
+
+def check_locmenu_find(output):
+    """None when Copy edges put the location's edges on the clipboard and Find in triggers opened the Classic triggers
+    page's Find with only the trigger and its action that use Location 2."""
+    if not re.search(r'^clipboard: "\d+, \d+, \d+, \d+"', output, re.M):
+        return "no edges on the clipboard"
+    ui = re.search(r"^ui after: (.*)$", output, re.M)
+    if not ui:
+        return "no ui line"
+    u = ui.group(1)
+    if "ws=classictriggers" not in u or "quickrows=2" not in u or 'quickcue="Triggers that use Location 2"' not in u:
+        return "after Find in triggers: " + u
+    return None
+
+
+def check_trig_pick(output, want, undone=None):
+    """None when the block's values match `want` after the pick (and `undone` after Ctrl+Z), back in the Triggers
+    workspace."""
+    s = pick_lines(output)
+    vals = [(st, ui) for _, st, ui in s if st.startswith("triggers:")]
+    if not vals:
+        return "no trigger states"
+    after = vals[-2] if undone else vals[-1]
+    if not re.search(want, after[0]):
+        return "after the pick: " + after[0]
+    if undone and undone not in vals[-1][0]:
+        return "after Ctrl+Z: " + vals[-1][0]
+    if after[1].get("pick") != "none" or after[1].get("ws") != "triggers":
+        return f"not back in the Triggers workspace: {after[1]}"
+    return None
+
+
+def check_pickunit_hidden(output):
+    """None when the pick took the click on the hidden layer's unit (@serial), Delete removed no unit, and the layer and
+    the palette's unit came back."""
+    s = pick_lines(output)
+    during = [ui for _, _, ui in s if ui.get("pick") == "unit"]
+    if not during or during[0].get("unitslayer") != "1" or during[0].get("uipalette") != "-1":
+        return f"during the pick: {during[0] if during else 'none'}"
+    if s[-1][2].get("units") != "1":
+        return "the unit is not there: " + s[-1][2].get("units", "-")
+    _, last, ui = s[-1]
+    if not re.search(r"act\.unitorderxy\(@\d+,", last):
+        return "the unit was not set: " + last
+    if ui.get("unitslayer") != "0" or ui.get("uipalette") != "0" or ui.get("uimode") != "Units":
+        return f"after the pick: {ui}"
+    return None
+
+
+CHECKS.update({
+    "map-classictrig-pickloc": check_pick_classic,
+    "map-classictrig-pickloc-esc": lambda o: check_pick_classic(o, True),
+    "map-locmenu-find": check_locmenu_find,
+    "map-menu-copypos": lambda o: None if re.search(r'^clipboard: "\d+, \d+"', o, re.M) else "no position on the clipboard",
+    "data-trig-pickloc": lambda o: check_trig_pick(o, r"act\.setloc\(2,0,0\)"),
+    "data-trig-pickpoint": lambda o: check_trig_pick(o, r"act\.setloc\(1,[1-9]\d*,[1-9]\d*\)", "act.setloc(1,0,0)"),
+    "data-trig-pickunit-hidden": check_pickunit_hidden,
+    "map-dyntrig-pickloc": lambda o: None if "Selected testend" in o and "dynamic: tab 1; blocks 1" in o and (ui_lines(o) or [("", {})])[-1][1].get("ws") == "classictriggers"
+    else "the location was not set on the Dynamic triggers page",
+    "cmbw-crig-pickarea": lambda o: None if 'line "layouts_assign "Enemy Terran" 1 *"' in ((states(o) or [("", "")])[-1][1]) else "the area is not Enemy Terran",
+})
+
+
 def crig_map(cmbwmap):
     """The mod's map whose trigger 1 has a Comment with CRIGs: in the mod's map folders, above the map --cmbwmap (else that map)."""
     folder = os.path.dirname(cmbwmap)
@@ -5691,6 +6182,106 @@ def crig_map(cmbwmap):
             return path
         folder = os.path.dirname(folder)
     return cmbwmap
+
+
+
+# Keyboard shortcuts (roadmap R57, core/keymap.inc, core/views_shortcuts.inc; docs/spec/shell.md SHL-128 to SHL-137).
+# The tab at 720 x 480 with "save" in its search: Save's key chip is at 620,149, its x at 653,149, its + at 679,149; a
+# conflict's Use here at 564,384; after the x, Reset at 671,149 (--check shortcuts prints the parts' places). Each run prints the commands that show
+# ("shortcuts: Save [Ctrl+S]") and the line under the list ("shortcuts: notice: ...").
+SHORTCUTS_SAVE = ["--dialog", "options:3", "--size", "720x480", "--click", "300,78", "--type", "save"]
+
+
+def check_shortcuts(want, never=()):
+    """None when the output has each line of `want` and none of `never` (the tab's "shortcuts: " lines)."""
+    def check(output):
+        lines = [l.rstrip("\r") for l in output.splitlines()]
+        for w in want:
+            if w not in lines:
+                return f"no line {w!r}"
+        for n in never:
+            if n in lines:
+                return f"a line {n!r}"
+        return None
+    return check
+
+
+CASES += [
+    ("dialog-options-tab-shortcuts-light", ["--dialog", "options:3", "--size", "720x480", "--theme", "light"], ""),
+    ("dialog-options-shortcuts-search", SHORTCUTS_SAVE, ""),
+    ("dialog-options-shortcuts-searchkey", ["--dialog", "options:3", "--size", "720x480", "--click", "300,78", "--type", "ctrl+d"], ""),
+    ("dialog-options-shortcuts-record", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "Ctrl+Shift+Q"], ""),
+    ("dialog-options-shortcuts-conflict", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "Ctrl+D"], ""),
+    ("dialog-options-shortcuts-usehere", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "Ctrl+D", "--click", "564,384"], ""),
+    ("dialog-options-shortcuts-fixed", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "T"], ""),
+    ("dialog-options-shortcuts-reserved", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "Tab"], ""),
+    ("dialog-options-shortcuts-altgr", SHORTCUTS_SAVE + ["--click", "620,149", "--key", "RAlt+L"], ""),
+    ("dialog-options-shortcuts-twokey", SHORTCUTS_SAVE + ["--click", "679,149", "--key", "Ctrl+J", "--key", "Q"], ""),
+    ("dialog-options-shortcuts-remove", SHORTCUTS_SAVE + ["--click", "653,149"], ""),
+    ("dialog-options-shortcuts-reset", SHORTCUTS_SAVE + ["--click", "653,149", "--click", "671,149"], ""),
+    # The keymap's own rules (no conflict among the default keys, each menu item has an id).
+    ("start-keymap", ["--check", "keymap"], ""),
+    # The keymap in the window: a key that --bind gives runs and shows in the menu; right Alt (AltGr) with it runs
+    # nothing; a text field with the keyboard gets Ctrl+Alt first; a two-key shortcut that --bind gives runs.
+    ("map-keys-bind", ["--bind", "view.grid=Ctrl+Alt+G", "--key", "Ctrl+Alt+G", "--check", "menus"], "map"),
+    ("map-keys-altgr", ["--bind", "view.grid=Ctrl+Alt+G", "--key", "RAlt+G", "--check", "menus"], "map"),
+    ("map-keys-field", ["--bind", "view.grid=Ctrl+Alt+G", "--click", "1410,280", "--key", "Ctrl+Alt+G", "--check", "menus"], "map"),
+    ("map-keys-sequence", ["--bind", "view.grid=Ctrl+J, Q", "--key", "Ctrl+J", "--key", "Q", "--check", "menus"], "map"),
+    ("map-keys-unbound", ["--bind", "view.grid=", "--key", "G", "--check", "menus"], "map"),
+    # Saved keys that are fixed keys are left out (a Log line names them): R still turns, Save has no key.
+    ("map-keys-saved-fixed", ["--settings", "{keyssettings}", "--key", "R", "--check", "menus"], "map"),
+]
+CHECKS.update({
+    "dialog-options-shortcuts-search": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: Save as\u2026 [Ctrl+Shift+S]"]),
+    "dialog-options-shortcuts-searchkey": check_shortcuts(["shortcuts: Duplicate [Ctrl+D]"], ["shortcuts: Save [Ctrl+S]"]),
+    "dialog-options-shortcuts-record": check_shortcuts(["shortcuts: Save [Ctrl+Shift+Q] (changed)"]),
+    "dialog-options-shortcuts-conflict": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: notice: Ctrl+D: also the key of Duplicate (Edit)"]),
+    "dialog-options-shortcuts-usehere": check_shortcuts(["shortcuts: Save [Ctrl+D] (changed)"]),
+    "dialog-options-shortcuts-fixed": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: notice: T: a fixed key (Classic triggers, Modes)"]),
+    "dialog-options-shortcuts-reserved": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: notice: Tab: a fixed key (Keys of the window)"]),
+    "dialog-options-shortcuts-altgr": check_shortcuts(["shortcuts: Save [Ctrl+S]",
+                                                       "shortcuts: notice: Right Alt (AltGr) types characters on many keyboards. Use the left Alt key."]),
+    "dialog-options-shortcuts-twokey": check_shortcuts(["shortcuts: Save [Ctrl+S | Ctrl+J, Q] (changed)"]),
+    "dialog-options-shortcuts-remove": check_shortcuts(["shortcuts: Save [] (changed)"]),
+    "dialog-options-shortcuts-reset": check_shortcuts(["shortcuts: Save [Ctrl+S]"], ["shortcuts: Save [] (changed)"]),
+    "start-keymap": lambda o: None if re.search(r"^keymap: \d+ commands, \d+ fixed keys, 0 problems\r?$", o, re.M) else "the keymap has problems",
+    "map-keys-bind": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+Alt+G] (checked)"]),
+    "map-keys-altgr": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+Alt+G]"]),
+    "map-keys-field": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+Alt+G]"]),
+    "map-keys-sequence": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+J, Q] (checked)"]),
+    "map-keys-unbound": check_shortcuts(["menubar: View > Grid > Show grid"]),
+    "map-keys-saved-fixed": check_shortcuts(["menubar: View > Grid > Show grid [Ctrl+Alt+G]", "menubar: File > Save"]),
+})
+
+
+CHECKS.update({
+    "dialog-campaign": lambda o: None if "campaign: opened, 2 maps, target classic" in o else "the campaign did not open with the Classic target",
+    "dialog-campaign-check": lambda o: (None if "campaign check: 0 stop the build, 2 warnings" in o and "warning: Mission 1 has no next map" in o
+                                        and 'warning: No map reads the decision "Weapon"' in o else "the checks did not give the two warnings"),
+    "dialog-campaign-check-missing": lambda o: (None if "campaign check: 1 stop the build, 0 warnings" in o and "stops: Could not open Mission 3. The file is not there" in o
+                                                else "the check of a missing map did not stop"),
+})
+
+
+def write_campaign(folder, map_path, missing):
+    """A campaign folder (campaign.json, version 2) with the Classic target: Mission 1 and Mission 2 are copies of the
+    map in "source", and Mission 1 sets the decision "Weapon". `missing`: a third map whose file is not there. Never
+    written over: a run that finds the folder uses it as it is."""
+    if os.path.exists(os.path.join(folder, "campaign.json")):
+        return
+    ext = os.path.splitext(map_path)[1] or ".scx"
+    os.makedirs(os.path.join(folder, "source"), exist_ok=True)
+    os.makedirs(os.path.join(folder, "output"), exist_ok=True)
+    maps = [f"source/Mission {n}{ext}" for n in (1, 2)]
+    for m in maps:
+        shutil.copyfile(map_path, os.path.join(folder, m))
+    if missing:
+        maps.append(f"source/Mission 3{ext}")
+    doc = {"version": 2, "name": "Rebellion", "target": "classic", "source": "source", "output": "output", "maps": maps,
+           "decisions": [{"name": "Weapon", "map": maps[0], "outcomes": ["Battlecruiser", "Nuke"],
+                          "counter": {"unit": 181, "player": 8}}]}
+    with open(os.path.join(folder, "campaign.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=2)
 
 
 def main():
@@ -5790,6 +6381,11 @@ def main():
             write_once(release, write_text(release, RELEASE_JSON))
         if any("{e2s}" in x for x in args):
             write_once(e2s, write_text(e2s, IMPORT_E2S.replace("{map}", a.map or "")))  # (text mode: CRLF on Windows, as EUD Editor 2 writes)
+        campaign, campaignmissing = os.path.join(a.out, "campaign-classic"), os.path.join(a.out, "campaign-missing")
+        if any("{campaign}" in x for x in args):
+            write_once(campaign, lambda: write_campaign(campaign, a.map, False))
+        if any("{campaignmissing}" in x for x in args):
+            write_once(campaignmissing, lambda: write_campaign(campaignmissing, a.map, True))
         htmlpage = os.path.join(a.out, "html-view-page.html")
         if any("{htmlpage}" in x for x in args):
             write_once(htmlpage, lambda: write_html_page(htmlpage))
@@ -5823,6 +6419,9 @@ def main():
             write_once(rushunitsettings, write_text(rushunitsettings, json.dumps({"SimRushUnit": 2, "SimRaces": 1, "SimRushFog": -2})))
         if any("{simfieldsettings}" in x for x in args):
             write_once(simfieldsettings, write_text(simfieldsettings, json.dumps({"SimWorkerKind": 0, "SimWorkersPerField": 1, "SimRaces": 3})))
+        keyssettings = os.path.join(a.out, "keys-settings.json")  # {keyssettings}: saved keys, two of them fixed keys (R, Esc)
+        if any("{keyssettings}" in x for x in args):
+            write_once(keyssettings, write_text(keyssettings, json.dumps({"Keys/Version": 1, "Keys/view.grid": ["R", "Ctrl+Alt+G"], "Keys/file.save": ["Esc"]})))
         if any("{nosnapsettings}" in x for x in args):
             write_once(nosnapsettings, write_text(nosnapsettings, json.dumps({"Settings/SnapBuildings": 0})))
         if any("{oldsettings}" in x for x in args):
@@ -5843,7 +6442,8 @@ def main():
             write_once(mapperfile, write_mapper)
         paths = dict(maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, musicwav=musicwav, dotpng=dotpng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
-                     releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s)
+                     releaseold=releaseold, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
+                     campaign=campaign, campaignmissing=campaignmissing)
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
             path = os.path.join(a.out, f"{name}-{m.group(1)}.txt")

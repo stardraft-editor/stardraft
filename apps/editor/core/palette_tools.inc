@@ -237,8 +237,12 @@ void updateStatus(AppState& app) {
         }
         if (!text.empty()) std::wcsncat(buf, (L"   " + text).c_str(), 255 - std::wcslen(buf));
     }
-    // Units mode: two or more units under the mouse (a stack) say how many, and how to see them.
-    if (const size_t n = unitStackCount(app); n > 1) {
+    // Units mode: two or more units under the mouse (a stack) say how many, and how to see them. A unit's "old
+    // graphics" marker (View > Edited graphics, VIEW-73): why it has one.
+    std::wstring mapHoverNote(const AppState& app);  // (core/map_scene.inc)
+    if (const std::wstring note = mapHoverNote(app); !note.empty()) {
+        setStatusPart(app, 1, (std::wstring(buf) + L"   " + tr(note.c_str())).c_str());
+    } else if (const size_t n = unitStackCount(app); n > 1) {
         wchar_t more[128];
         std::swprintf(more, 128, tr(L"%d units here (Alt+click: list)"), int(n));
         setStatusPart(app, 1, (std::wstring(buf) + L"   " + shellKeysText(more)).c_str());
@@ -546,7 +550,7 @@ struct StripItem {
     const wchar_t* tip;
     int tool;     // the mode's tool it sets
     bool select;  // the Select button: the tool with nothing picked
-    // A group's button (1: Spray and Jumble; 2: Line, Contour and Polygon; 3: Bridge and Ramp; 4: Select; 5: Brush and
+    // A group's button (1: Spray, Jumble and Remix brush; 2: Line, Contour and Polygon; 3: Bridge and Ramp; 4: Select; 5: Brush and
     // Erase; 6: Paint fog and Erase fog): it is the tool of the group in use, else the
     // one used last (AppState::lastInGroup); a click on it picks that tool and shows the group's row, its corner's
     // arrow and a right click list them (core/views_toolstrip.inc).
@@ -596,14 +600,9 @@ std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools) {
     tools.insert(tools.begin(), StripItem{UiIcon::MoveAll, L"Move: drag the selected terrain to another place. Isometric: with its edges fitted there, and the terrain under it stays valid. The other kinds: its tiles as they are, with null tiles where they were. On a layer, what is under the layer shows where it was.", TMoveSel, false});
     tools.front().disabled = !app.hasTerrainSel;
     std::vector<StripItem> group;
-    if (!kRampBridgeTools) {  // (hidden: ids.inc)
-        int& tool = app.toolByMode[int(Mode::Terrain)];
-        if (tool == TBridge || tool == TRamp) tool = TBrush;
-        return tools;
-    }
-    if (app.ed && bridgesAvailable(*app.ed)) group.push_back({UiIcon::Bridge, kBridgeTip, TBridge, false});
+    if (kBridgeTools && app.ed && bridgesAvailable(*app.ed)) group.push_back({UiIcon::Bridge, kBridgeTip, TBridge, false});
     else if (app.toolByMode[int(Mode::Terrain)] == TBridge) app.toolByMode[int(Mode::Terrain)] = TBrush;  // (a map of another tileset)
-    if (app.ed && rampsAvailable(*app.ed)) group.push_back({UiIcon::Ramp, kRampTip, TRamp, false});
+    if (kRampTools && app.ed && rampsAvailable(*app.ed)) group.push_back({UiIcon::Ramp, kRampTip, TRamp, false});
     else if (app.toolByMode[int(Mode::Terrain)] == TRamp) app.toolByMode[int(Mode::Terrain)] = TBrush;
     if (group.size() == 1) tools.push_back(group.front());
     else if (group.size() == 2) tools.push_back(stripGroup(3, std::move(group)));
@@ -613,6 +612,12 @@ std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools) {
 StripItem selectGroup(StripItem select) {
     return stripGroup(4, {std::move(select), {UiIcon::Lasso, L"Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.", TLasso, false}, {UiIcon::Wand, L"Magic wand: click terrain to select what is reachable from there (Isometric: that terrain with its edges and cliffs; the other tools: the connected tiles of that terrain). Shift+click adds, Ctrl+click removes.", TWand, false}});
 }
+// Terrain's Spray and Jumble, then the Remix brush (core/remix_tool.inc): one group's button (1). All three make
+// random terrain; one button keeps the Terrain tools in one row of the strip.
+StripItem sprayGroup(std::vector<StripItem> members) {
+    members.push_back({UiIcon::Remix, L"Remix brush: paint terrain like the map's terrain. To paint terrain like an area, select the area, then click this tool.", TRemix, false});
+    return stripGroup(1, std::move(members));
+}
 // Every mode's tools, Select first. Select is the mode's tool with nothing picked (Terrain has a Select tool of its
 // own); Place is the same tool with a pick from the list.
 std::vector<StripItem> stripTools(Mode m) {
@@ -621,8 +626,9 @@ std::vector<StripItem> stripTools(Mode m) {
     case Mode::Terrain:
         if (app.terrainRect && tilesSolidOn())  // Solid: Rectangle's tools with the tiles inside the terrain selected in the list
             return withBridge({selectGroup({UiIcon::Select, L"Select: drag a shape of tiles to copy (Ctrl+C). Esc returns to the Select tool.", TSelect, true}),
-                    stripGroup(5, {{UiIcon::Brush, L"Brush: place the tiles inside the terrain selected in the list, in rects of 2 x 1 tiles, with the brush's size and shape", TBrush, false}, {UiIcon::Erase, L"Erase: the brush makes the terrain under it Dirt (where the tileset has no Dirt: its first terrain), with the brush's size and shape. Drag to erase more.", TErase, false}}),
-                    {UiIcon::Spray, L"Spray: place the tiles inside the terrain in random rects of the brush (Density). With several terrains selected (Ctrl+click), each rect gets one of them at random. Hold the button to spray more.", TSpray, false},
+                    stripGroup(5, {{UiIcon::Brush, L"Brush: place the tiles inside the terrain selected in the list, with the brush's size and shape (each tile the left or right tile of its pair, as its column needs)", TBrush, false}, {UiIcon::Erase, L"Erase: the brush makes the terrain under it Dirt (where the tileset has no Dirt: its first terrain), with the brush's size and shape. Drag to erase more.", TErase, false}}),
+                    sprayGroup({{UiIcon::Spray, L"Spray: place the tiles inside the terrain at random spots in the brush (Density). With several terrains selected (Ctrl+click), each spot gets one of them at random. Hold the button to spray more.", TSpray, false},
+                                   {UiIcon::Jumble, L"Jumble: paint the brush's tiles at random with the terrains already under it. Drag to jumble more.", TJumble, false}}),
                     {UiIcon::Fill, L"Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles of the clicked tile's terrain. Shift+click fills every tile of that terrain (in the selection, if there is one). With several terrains selected (Ctrl+click), Fill puts them in patches at random (Mix).", TFill, false},
                     stripGroup(2, {{UiIcon::Line, kLineTip, TLine, false}, {UiIcon::Contour, kContourTip, TContour, false}, {UiIcon::Polygon, kPolygonTip, TPolygon, false},
                                    {UiIcon::Rect, kRectTip, TRect, false}, {UiIcon::RectFill, kRectFillTip, TRectFill, false},
@@ -631,7 +637,8 @@ std::vector<StripItem> stripTools(Mode m) {
         if (app.terrainRect)  // Rectangle: the same tools on tiles as they are
             return withBridge({selectGroup({UiIcon::Select, L"Select: drag a shape of tiles to copy (Ctrl+C). Esc returns to the Select tool.", TSelect, true}),
                     stripGroup(5, {{UiIcon::Brush, L"Brush: place the tile selected in the Tiles list, with the brush's size and shape. With several tiles selected, the Brush places them as they are in the list; hold Shift to place them at random.", TBrush, false}, {UiIcon::Erase, L"Erase: the brush makes the terrain under it Dirt (where the tileset has no Dirt: its first terrain), with the brush's size and shape. Drag to erase more.", TErase, false}}),
-                    {UiIcon::Spray, L"Spray: place the tile at random spots in the brush (Density). With several tiles selected, each spot gets one of them at random. Hold the button to spray more.", TSpray, false},
+                    sprayGroup({{UiIcon::Spray, L"Spray: place the tile at random spots in the brush (Density). With several tiles selected, each spot gets one of them at random. Hold the button to spray more.", TSpray, false},
+                                   {UiIcon::Jumble, L"Jumble: paint the brush's tiles at random with the tiles already under it. Drag to jumble more.", TJumble, false}}),
                     {UiIcon::Fill, L"Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles that match the clicked tile. Shift+click fills every matching tile (in the selection, if there is one). With several tiles selected in the Tiles list, Fill puts them in patches at random (Mix).", TFill, false},
                     stripGroup(2, {{UiIcon::Line, kLineTip, TLine, false}, {UiIcon::Contour, kContourTip, TContour, false}, {UiIcon::Polygon, kPolygonTip, TPolygon, false},
                                    {UiIcon::Rect, kRectTip, TRect, false}, {UiIcon::RectFill, kRectFillTip, TRectFill, false},
@@ -639,7 +646,7 @@ std::vector<StripItem> stripTools(Mode m) {
                                    {UiIcon::Diamond, kDiamondTip, TDiamond, false}, {UiIcon::DiamondFill, kDiamondFillTip, TDiamondFill, false}})});
         return withBridge({selectGroup({UiIcon::Select, L"Select: drag a shape of terrain to copy (Ctrl+C) or move. Esc returns to the Select tool.", TSelect, true}),
                 stripGroup(5, {{UiIcon::Brush, L"Brush: paint the terrain selected in the list", TBrush, false}, {UiIcon::Erase, L"Erase: the brush makes the terrain under it Dirt (where the tileset has no Dirt: its first terrain), with the brush's size and shape. Drag to erase more.", TErase, false}}),
-                stripGroup(1, {{UiIcon::Spray, L"Spray: random dabs of the terrain (Density). With several terrains selected (Ctrl+click), each dab is one of them at random. Hold the button to spray more.", TSpray, false},
+                sprayGroup({{UiIcon::Spray, L"Spray: random dabs of the terrain (Density). With several terrains selected (Ctrl+click), each dab is one of them at random. Hold the button to spray more.", TSpray, false},
                                {UiIcon::Jumble, L"Jumble: mix the terrains in the brush at random. The edges between them are corrected. Drag to jumble more.", TJumble, false}}),
                 {UiIcon::Fill, L"Fill: the connected area of one terrain. Shift+click: every place of that terrain (in the selection, if there is one). With several terrains selected (Ctrl+click), Fill puts them in patches at random (Mix).", TFill, false},
                 stripGroup(2, {{UiIcon::Line, kLineTip, TLine, false}, {UiIcon::Contour, kContourTip, TContour, false}, {UiIcon::Polygon, kPolygonTip, TPolygon, false},
@@ -745,7 +752,9 @@ PanelState* panelHomeOf(Mode m);
 void activatePanel(PanelState* p);
 bool collabModeLocked(int mode);  // (sdl_collab.inc)
 void setMessage(const std::wstring& m);
+bool mapPickActive();  // (core/map_pick.inc)
 void setMode(Mode m) {
+    if (mapPickActive()) return;  // (a trigger value's pick on the map: the mode stays until it ends, VIEW-77)
     if (collabModeLocked(int(m))) return setMessage(tr(L"Collaborative editing (experimental): Map layers are not shared"));
     cancelMirroredCopy();
     activatePanel(panelHomeOf(m));

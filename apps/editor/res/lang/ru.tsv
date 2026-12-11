@@ -382,7 +382,6 @@ Could not change the location: 	Не удалось изменить место�
 Location properties	Свойства местоположения
 Read-only for this sound. The game loads sounds with the Preload flag before the map's code runs, so a change to the file has no effect.	Этот звук только для чтения. Игра загружает звуки с флагом Preload до запуска кода карты, поэтому изменение файла не действует.
 Read-only. The address of this value in the game memory is not known.	Только для чтения. Адрес этого значения в памяти игры неизвестен.
-* Needs verification	* Требуется проверка
 1 tile: 32 x 32 px	1 тайл: 32 x 32 пикс.
 Drag to move the addon	Перетащите, чтобы переместить аддон
 Drag to change the width. Hold Shift for single pixels.	Перетащите, чтобы изменить ширину. Удерживайте Shift для отдельных пикселей.
@@ -521,7 +520,7 @@ Triggers are in the Triggers workspace of a project.	Триггеры наход
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	Пока недоступно: графика, звуки, портреты и шрифты, которые вы импортируете в карту.
 Project: 	Проект: 
 No project is open. File > Project > Make this map a project makes one. File > Project > Open project opens one.	Проект не открыт. Файл > Проект > Сделать эту карту проектом создаёт проект. Файл > Проект > Открыть проект открывает проект.
-Did not save the triggers: triggers.json is from a newer version	Триггеры не сохранены: triggers.json из более новой версии
+Did not save the triggers: a newer version of StarDraft saved them	Триггеры не сохранены: их сохранила более новая версия StarDraft
   (off)	  (выкл.)
 Added a variable. Press F2 to rename it.	Добавлена переменная. Нажмите F2, чтобы переименовать её.
 Added from a template: 	Добавлено из шаблона: 
@@ -602,7 +601,6 @@ From a template…	По шаблону…
 New folder	Новая папка
 New variable	Новая переменная
 Triggers belong to an EUD project	Триггеры входят в проект EUD
-⏱ about 	⏱ около 
  actions each run	 действий при каждом запуске
 Conditions	Условия
 Actions	Действия
@@ -960,7 +958,6 @@ Force 1	Группа 1
 Force 2	Группа 2
 Player	Игрок
 Icon	Значок
-A map creation tool for EUD-powered maps for StarCraft: Remastered	Инструмент для создания карт на основе EUD для StarCraft: Remastered
 GitHub: github.com/stardraft-editor/stardraft	GitHub: github.com/stardraft-editor/stardraft
 Join the Discord server	Присоединиться к серверу Discord
 Close	Закрыть
@@ -1673,7 +1670,6 @@ Loops	Циклы
 If	Если
 Thanks	Благодарности
 Camelot Systems, for the original StarDraft (1998), which started the StarCraft modding scene.	Camelot Systems — за оригинальный StarDraft (1998), с которого началась сцена модов для StarCraft.
-StarDraft 2 aims to be its spiritual successor.	StarDraft 2 стремится стать его духовным преемником.
 Justin F, for IsomTerrain, the isometric terrain	Justin F — за IsomTerrain, изометрический ландшафт
 Armoha, for euddraft and eudplib, which power the EUD maps	Armoha — за euddraft и eudplib, на которых работают EUD-карты
 Buizz, for EUD Editor 3 and its EUD logic	Buizz — за EUD Editor 3 и его EUD-логику
@@ -2004,7 +2000,7 @@ The text with its codes as <XX> ("<<" is a "<")	Текст с кодами в в
 New graphics for preplaced units	Новая графика для расставленных юнитов
 New graphics for preplaced units off	Новая графика для расставленных юнитов выключена
 New graphics for preplaced units on	Новая графика для расставленных юнитов включена
-The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. The map view shows these units with the new graphics. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	Игра создаёт расставленные юниты до правок .dat, поэтому у них остаётся старая графика. С этим параметром сборка убирает из собранной карты каждый расставленный юнит, которому правки дают другую графику, и карта создаёт его в начале на том же месте и с теми же значениями. Карта проекта не меняется. Вид карты показывает эти юниты с новой графикой. Юнит в месте, куда игра не может поставить юнит (на других юнитах или на земле, где он не может стоять), перемещается рядом, или игра не создаёт его.
+The game makes the preplaced units before the .dat edits, so they keep the old graphics. With this option, Build takes each preplaced unit that the edits give other graphics out of the built map, and the map makes it at the start, on its place and with its values. The project's map does not change. A unit where the game cannot put a unit (on other units, or on ground that it cannot stand on) moves near its place, or the game does not make it.	Игра создаёт расставленные юниты до правок .dat, поэтому у них остаётся старая графика. С этим параметром сборка убирает из собранной карты каждый расставленный юнит, которому правки дают другую графику, и карта создаёт его в начале на том же месте и с теми же значениями. Карта проекта не меняется. Юнит в месте, куда игра не может поставить юнит (на других юнитах или на земле, где он не может стоять), перемещается рядом, или игра не создаёт его.
 StarDraft 2 map	Карта StarDraft 2
 . The old program is 	. Старая программа: 
 ). Type it as a number	). Введите его как число
@@ -2377,6 +2373,27 @@ Copy its terrain into the open map	Скопировать её местност�
 No maps yet: add the open map, or a map file	Карт пока нет: добавьте открытую карту или файл карты
 Select or make a folder for the campaign	Выберите или создайте папку для кампании
 Select the campaign's folder	Выберите папку кампании
+Add a decision…	Добавить решение…
+Add a decision	Добавить решение
+Remove the decision	Удалить решение
+Decisions	Решения
+Decision name	Название решения
+Outcomes (separated by commas)	Исходы (через запятую)
+No decisions: select the map that sets one, then Add a decision	Решений нет: выберите карту, которая задаёт решение, затем «Добавить решение»
+Change the output folder…	Изменить папку вывода…
+Select the output folder	Выберите папку вывода
+Check the campaign	Проверить кампанию
+Checking the campaign…	Проверка кампании…
+Build the campaign	Собрать кампанию
+Building the campaign…	Сборка кампании…
+Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	Не удалось собрать кампанию. В открытой карте есть несохранённые изменения. Сохраните её и соберите снова.
+Target	Цель
+Classic: 1.16.1 and Remastered	Классика: 1.16.1 и Remastered
+Checks	Проверки
+Not checked yet	Ещё не проверено
+The checks found no problems	Проверки не нашли проблем
+Stops the build: 	Останавливает сборку: 
+Warning: 	Предупреждение: 
 Import a project	Импортировать проект
 Imported:	Импортировано:
 Not imported (do these again in StarDraft):	Не импортировано (сделайте это снова в StarDraft):
@@ -2589,7 +2606,6 @@ more	ещё
 The rest of the command	Остальная часть команды
 the values after these, as the command reads them	значения после этих, как их читает команда
 Plugins	Плагины
-Early feature preview: report the issues that you find	Ранняя предварительная версия функции: сообщайте о найденных проблемах
 When loaded, maps open with the CMBW data, and new maps are CMBW maps	Когда загружен, карты открываются с данными CMBW, а новые карты создаются как карты CMBW
 Loaded the Cosmonarchy BW plugin: maps open and are made as Cosmonarchy BW maps (the open tabs stay as they are)	Плагин Cosmonarchy BW загружен: карты открываются и создаются как карты Cosmonarchy BW (открытые вкладки не меняются)
 Unloaded the Cosmonarchy BW plugin: maps open and are made as StarCraft: Brood War maps (the open tabs stay as they are)	Плагин Cosmonarchy BW выгружен: карты открываются и создаются как карты StarCraft: Brood War (открытые вкладки не меняются)
@@ -2598,15 +2614,15 @@ Opening the map…	Открытие карты…
 Creating the map…	Создание карты…
 Generating the map…	Генерация карты…
 Creating Cosmonarchy map…	Создание карты Cosmonarchy…
-Loading game data (CASC/MPQ)…	Загрузка данных игры (CASC/MPQ)…
-Extracting scenario.chk from the MPQ…	Извлечение scenario.chk из MPQ…
-Parsing CHK sections…	Разбор секций CHK…
-Loading units.dat, flingy.dat, sprites.dat, images.dat…	Загрузка units.dat, flingy.dat, sprites.dat, images.dat…
-Loading tileset (CV5, VX4, VR4) and terrain (MTXM, ISOM, UNIT, DD2)…	Загрузка тайлсета (CV5, VX4, VR4) и местности (MTXM, ISOM, UNIT, DD2)…
-Creating tab and minimap…	Создание вкладки и мини-карты…
-Creating MTXM and ISOM…	Создание MTXM и ISOM…
+Loading the game data…	Загрузка данных игры…
+Opening the map file…	Открытие файла карты…
+Reading the map…	Чтение карты…
+Loading the units and sprites…	Загрузка юнитов и спрайтов…
+Loading the terrain…	Загрузка местности…
+Showing the map…	Показ карты…
+Making the terrain…	Создание местности…
 Generating terrain (ISOM, MTXM)…	Генерация местности (ISOM, MTXM)…
-Copying MTXM and ISOM from the source map…	Копирование MTXM и ISOM из исходной карты…
+Copying the terrain…	Копирование местности…
 Map loading	Загрузка карты
 Find a &command…	Найти &команду…
 Find a command or an option	Найти команду или параметр
@@ -2929,7 +2945,7 @@ things to do	дел
 # The project's music tracks and dot images (the Assets workspace)
 Add music…	Добавить музыку…
 Add dot images…	Добавить точечные изображения…
-OGG, WAV or MP3 files. They go into the project (music\\). Build makes Ogg Vorbis parts of 2.28 seconds.	Файлы OGG, WAV или MP3. Они попадают в проект (music\\). Сборка делает из них части Ogg Vorbis по 2,28 секунды.
+OGG, WAV or MP3 files. They go into the project (music\\).	Файлы OGG, WAV или MP3. Они попадают в проект (music\\).
 Rename the music track (F2). The blocks that play it also use the new name.	Переименовать музыкальную дорожку (F2). Блоки, которые её играют, тоже получают новое имя.
 Pictures of fewer than 1000 pixels. They go into the project (dots\\) and show in EUD Editor 3's 21 dot colors.	Изображения меньше 1000 пикселей. Они попадают в проект (dots\\) и показываются в 21 цвете точек EUD Editor 3.
 Rename the dot image (F2). The blocks that draw it also use the new name.	Переименовать точечное изображение (F2). Блоки, которые его рисуют, тоже получают новое имя.
@@ -3482,7 +3498,7 @@ Select a base in the panel to play	Выберите базу на панели, 
 (older lines dropped)\n	(старые строки удалены)\n
 ).\n\nThe release before the update is in its place again	).\n\nВерсия до обновления возвращена на место
 . Its window shows the samples and the lines that run; close it to write the report.	. В её окне видны образцы и выполняемые строки; закройте окно, чтобы записать отчёт.
-. The strings are more than 65535 bytes: the map keeps them in STRx (StarCraft: Remastered only).	. Строки длиннее 65535 байт: карта хранит их в STRx (только StarCraft: Remastered).
+. The texts are more than 65535 bytes: only StarCraft: Remastered can open the map.	. Тексты длиннее 65535 байт: открыть карту может только StarCraft: Remastered.
 : the file is not a map (.scm, .scx, .chk, .hxm) or a project	: файл не является картой (.scm, .scx, .chk, .hxm) или проектом
 ; no place for a town hall	; нет места для главного здания
 A jump to a place on the map glides there	Переход к месту на карте выполняется плавно
@@ -3948,3 +3964,569 @@ Invalid area for town halls	Недопустимая зона для главн�
 Invalid area for resources	Недопустимая зона для ресурсов
 Selected unit vision and ranges	Обзор и дальность выбранных юнитов
 List	Список
+Join Discord	Присоединиться к Discord
+Open the StarDraft website	Открыть сайт StarDraft
+Join the StarDraft Discord server: news, help and feedback	Присоединиться к серверу StarDraft в Discord: новости, помощь и отзывы
+What did you do before the crash? (optional)	Что вы делали перед сбоем? (необязательно)
+Pathing problems	Проблемы поиска пути
+Pathing &problems	&Проблемы поиска пути
+All unit sizes	Все размеры юнитов
+Show low-risk nodes	Показать узлы с низким риском
+Pathing node of region %d. Units that do not fit: %ls.	Узел пути региона %d. Юниты, которые не помещаются: %ls.
+Pathing node of region %d: %ls fits, but larger units do not	Узел пути региона %d: %ls помещается, а более крупные юниты нет
+Pathing node of region %d is not on the walkable ground of its region. Units can get stuck here.	Узел пути региона %d не на проходимой земле своего региона. Юниты могут здесь застрять.
+Pathing node of region %d: %ls does not fit (1 unwalkable minitile in its box).	Узел пути региона %d: %ls не помещается (1 непроходимый минитайл в его рамке).
+Pathing node of region %d: %ls does not fit (%d unwalkable minitiles in its box).	Узел пути региона %d: %ls не помещается (непроходимых минитайлов в его рамке: %d).
+It does not fit within %d pixels.	В пределах %d пикселей она нигде не помещается.
+It fits less than 8 pixels away.	Она помещается ближе чем в 8 пикселях.
+It fits %d pixels away.	Она помещается в %d пикселях.
+Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	Проблемы поиска пути показывают узлы пути, где юнит не помещается. На красном узле юниты могут застрять.
+Pathing problems are hidden (View > Overlays)	Проблемы поиска пути скрыты (Вид > Наложения)
+Pathing problems for %ls	Проблемы поиска пути для %ls
+Select the &tiles at this pathing node	Выбрать &тайлы у этого узла пути
+Selected 1 tile at the pathing node of region %d	Выбран 1 тайл у узла пути региона %d
+Selected %d tiles at the pathing node of region %d	Выбрано %d тайлов у узла пути региона %d
+The pathing node is not there now: the map changed	Узла пути там больше нет: карта изменилась
+&Edited graphics	&Изменённая графика
+Turned on Edited graphics	Изменённая графика включена
+Turned off Edited graphics	Изменённая графика выключена
+In the game, this unit keeps the old graphics. The Build log gives the reason.	В игре у этого юнита остаётся старая графика. Причина указана в журнале сборки.
+In the game, this unit keeps the old graphics. Turn on New graphics for preplaced units on the Project page.	В игре у этого юнита остаётся старая графика. Включите «Новая графика для расставленных юнитов» на странице проекта.
+Not shown on the map	Не показано на карте
+The map view does not show this value. The game uses it.	Вид карты не показывает это значение. Игра его использует.
+Show the next player's color	Показать цвет следующего игрока
+The map's ground under the image: show or hide	Земля карты под изображением: показать или скрыть
+Add a trigger after the selected block	Добавить триггер после выбранного блока
+Add LangUMS code	Добавить код LangUMS
+Add a block of LangUMS text	Добавить блок текста LangUMS
+Import a .l file…	Импортировать файл .l…
+Generated triggers	Созданные триггеры
+LangUMS text	Текст LangUMS
+Added a trigger	Триггер добавлен
+Added a code block	Блок кода добавлен
+Imported the LangUMS file	Файл LangUMS импортирован
+Deleted the block	Блок удалён
+Moved the block	Блок перемещён
+Deleted the list	Список удалён
+Deleted the condition	Условие удалено
+Deleted the action	Действие удалено
+Moved the condition	Условие перемещено
+Moved the action	Действие перемещено
+Added a condition	Условие добавлено
+Added an action	Действие добавлено
+Anywhere	Где угодно
+Could not set the number: 	Не удалось задать число: 
+Set the value	Значение задано
+Repeat	Повтор
+A text of its own…	Собственный текст…
+The map has no sounds. Add them in the Assets workspace.	В карте нет звуков. Добавьте их в рабочей области «Ресурсы».
+Could not set the name: use letters, digits and _, not a word of LangUMS	Не удалось задать имя: используйте буквы, цифры и _, не слово LangUMS
+Name (empty: no index)	Имя (пусто: без индекса)
+Numbers and ranges (1..8, 10)	Числа и диапазоны (1..8, 10)
+Could not set the numbers: 	Не удалось задать числа: 
+ is not a number or a range	 — не число и не диапазон
+Could not set the numbers: a list has at most 4096 numbers	Не удалось задать числа: в списке не больше 4096 чисел
+One text on each line	Один текст на строку
+Set the list	Список задан
+Add a list	Добавить список
+Added a list	Список добавлен
+The blocks file could not be read. StarDraft does not save over it: 	Не удалось прочитать файл блоков. StarDraft не перезаписывает его: 
+Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	Другая программа изменила созданные триггеры. Они показаны как классические триггеры, и сохранение не собирает блоки. Удалите их на странице «Классические триггеры», затем выберите «Собрать снова».
+Build again	Собрать снова
+Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	Другая программа изменила текст LangUMS в карте. Его триггеры остаются, и сохранение не собирает блоки.
+Use the blocks	Использовать блоки
+Use the text	Использовать текст
+The map has generated triggers with no blocks. They show as classic triggers.	В карте есть созданные триггеры без блоков. Они показаны как классические триггеры.
+Could not build again: delete the generated triggers on the Classic triggers page first	Не удалось собрать снова: сначала удалите созданные триггеры на странице «Классические триггеры»
+The next save builds the dynamic triggers	Следующее сохранение соберёт динамические триггеры
+A save builds the blocks again and replaces the LangUMS text	Сохранение снова соберёт блоки и заменит текст LangUMS
+Could not use the text: the map changed	Не удалось использовать текст: карта изменилась
+On save	При сохранении
+ of them for the program runner	 из них для исполнителя программы
+The blocks do not build. A save keeps the last triggers that built.	Блоки не собираются. Сохранение оставит последние собранные триггеры.
+The blocks do not build. A save puts no dynamic triggers into the map.	Блоки не собираются. Сохранение не добавит в карту динамические триггеры.
+LangUMS code	Код LangUMS
+No condition	Нет условия
+ time	 раз
+ times	 раз
+A block of a newer StarDraft (kept as it is)	Блок более новой версии StarDraft (сохраняется как есть)
+Set the comment	Комментарий задан
+The trigger runs once, as a classic trigger	Триггер выполняется один раз, как классический триггер
+The trigger runs again	Триггер выполняется снова
+The trigger runs once	Триггер выполняется один раз
+Add a list…	Добавить список…
+Fold	Свернуть
+Dynamic triggers	Динамические триггеры
+Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Карта сохранена. В динамических триггерах ошибка: в карте остались последние собранные триггеры.
+Saved the map with no dynamic triggers. The blocks have an error: 	Карта сохранена без динамических триггеров. В блоках ошибка: 
+Saved the map. Its dynamic triggers are classic triggers now: a project's map has no dynamic triggers.	Карта сохранена. Её динамические триггеры теперь классические: в карте проекта нет динамических триггеров.
+Saved the map with no new dynamic triggers. The last generated triggers are in the map again.	Карта сохранена без новых динамических триггеров. Последние созданные триггеры снова в карте.
+The last generated triggers are in the map again, and a save does not build the blocks. Redo, or delete them on the Classic triggers page.	Последние созданные триггеры снова в карте, и сохранение не собирает блоки. Повторите действие или удалите их на странице «Классические триггеры».
+Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Карта сохранена. Её прежних динамических триггеров в ней нет: их убрала отмена.
+# The Generate map page (core/views_gen_page.inc)
+Generate map	Создание карты
+Generate a map	Создать карту
+A Melee map from a seed: bases, ramps and resources	Карта Melee по зерну: базы, подъёмы и ресурсы
+Open the Generate map page: its settings, its seed and a large preview	Открыть страницу создания карты: настройки, зерно и большой предпросмотр
+&Generated map	&Созданная карта
+New &generated map	Новая &созданная карта
+the Generate map page	страница создания карты
+Melee	Melee
+Two players	Два игрока
+Three players	Три игрока
+Four players	Четыре игрока
+Symmetry: 	Симметрия: 
+Mirror both	Отразить оба
+Turn 180 degrees	Поворот на 180 градусов
+Turn	Поворот
+Turn 180°	Поворот 180°
+Mirror left-right	Отразить лево-право
+Mirror top-bottom	Отразить верх-низ
+The players' parts are turned round the middle (the terrain is not exactly the same)	Части игроков повёрнуты вокруг центра (местность не совсем одинакова)
+Each player's part is the same, exactly	Часть каждого игрока точно одинакова
+96 x 96 tiles	96 x 96 клеток
+128 x 128 tiles, as most ladder maps	128 x 128 клеток, как у большинства ладдерных карт
+160 x 160 tiles	160 x 160 клеток
+192 x 192 tiles	192 x 192 клеток
+Bases per player	Баз на игрока
+With the main and the natural	Вместе с основной и естественной
+The main and the natural	Основная и естественная
+Most ladder maps have 4 or 5 bases for each player	На большинстве ладдерных карт 4 или 5 баз на игрока
+Short	Короткая
+Long	Длинная
+Start to start by ground, in tiles	От старта до старта по земле, в клетках
+Start to start by ground, close positions: about 130 tiles (4 players)	От старта до старта по земле, близкие позиции: около 130 клеток (4 игрока)
+Start to start by ground, close positions: about 140 tiles (4 players), as most ladder maps	От старта до старта по земле, близкие позиции: около 140 клеток (4 игрока), как у большинства ладдерных карт
+Start to start by ground, close positions: about 146 tiles (4 players)	От старта до старта по земле, близкие позиции: около 146 клеток (4 игрока)
+Openness	Открытость
+Tight	Тесно
+Open	Открыто
+Paths about 6 tiles wide; more, smaller areas	Проходы шириной около 6 клеток; больше мелких областей
+Paths about 8 tiles wide, as most ladder maps	Проходы шириной около 8 клеток, как у большинства ладдерных карт
+Paths about 10 tiles wide; fewer, larger areas	Проходы шириной около 10 клеток; меньше крупных областей
+Little	Мало
+Some	Немного
+Lots	Много
+About 20% of the ground is high ground	Около 20% земли — возвышенность
+About 42% of the ground is high ground, as most ladder maps	Около 42% земли — возвышенность, как у большинства ладдерных карт
+About 55% of the ground is high ground	Около 55% земли — возвышенность
+Water	Вода
+Lakes	Озёра
+Coast	Побережье
+No water	Без воды
+Lakes: about 5% of the map	Озёра: около 5% карты
+Water along the map's edge: about 12% of the map	Вода вдоль края карты: около 12% карты
+Few	Мало
+Many	Много
+No doodads	Без дудадов
+About 0.5 doodads for each 100 tiles	Около 0,5 дудада на 100 клеток
+About 1 doodad for each 100 tiles, as most ladder maps	Около 1 дудада на 100 клеток, как у большинства ладдерных карт
+About 2 doodads for each 100 tiles	Около 2 дудадов на 100 клеток
+Doodads go on the map that Create makes, not on the preview	Дудады ставятся на карту, которую делает Создать, а не в предпросмотр
+Generate again	Создать снова
+Forward	Вперёд
+Copy the seed code: the seed and the pins	Копировать код зерна: зерно и закрепления
+A new seed: the settings and the pins stay	Новое зерно: настройки и закрепления остаются
+The seed before	Предыдущее зерно
+The seed after	Следующее зерно
+Unpin all	Открепить всё
+The bases, ramps and chokes that you moved or set go back to the seed	Перемещённые или настроенные базы, подъёмы и проходы возвращаются к зерну
+Advanced	Дополнительно
+Show the advanced settings	Показать дополнительные настройки
+Hide the advanced settings	Скрыть дополнительные настройки
+Main size	Размер основной
+Ramp width	Ширина подъёма
+Choke width	Ширина прохода
+Main fields	Минералы основной
+Main geysers	Гейзеры основной
+Natural fields	Минералы естественной
+Natural geysers	Гейзеры естественной
+Other fields	Прочие минералы
+Other geysers	Прочие гейзеры
+Tiles of the main's high ground	Клетки возвышенности основной
+Tiles of the main's high ground, as most ladder maps	Клетки возвышенности основной, как у большинства ладдерных карт
+Slopes of the main's ramp	Склоны подъёма основной
+Slopes of the main's ramp, as most ladder maps	Склоны подъёма основной, как у большинства ладдерных карт
+Slopes of the main's ramp, where the cliff takes them	Склоны подъёма основной, где их допускает обрыв
+Tiles across the natural's way out	Ширина выхода естественной в клетках
+Tiles across the natural's way out, as most ladder maps	Ширина выхода естественной в клетках, как у большинства ладдерных карт
+Terrain mix	Состав местности
+Rest	Остальное
+The ground, the high ground and the water	Земля, возвышенность и вода
+Back to the New page	Назад на страницу создания
+Close the page	Закрыть страницу
+Make this map in a tab of its own, with its doodads	Создать эту карту в отдельной вкладке, с дудадами
+Rush	Раш
+Natural	Естественная
+bases	баз
+ramps	подъёмов
+Generating…	Создание…
+Generating the preview…	Создание предпросмотра…
+Seed 	Зерно 
+try 	попытка 
+The check found a problem in every try. Generate again, or move a base, a ramp or a choke.	Проверка нашла проблему в каждой попытке. Создайте снова или переместите базу, подъём или проход.
+Moved: too near the map's edge (or its copy is)	Перемещено: слишком близко к краю карты (или его копия)
+Moved: too near its own copy across the symmetry	Перемещено: слишком близко к своей копии по симметрии
+Moved: a natural stays next to its main	Перемещено: естественная база остаётся рядом с основной
+Moved: too near another base	Перемещено: слишком близко к другой базе
+Moved: as far round as the layout lets it go	Перемещено: настолько, насколько позволяет схема
+Moved: the new base went to the nearest free place	Перемещено: новая база поставлена в ближайшее свободное место
+A click selects the next symmetry	Щелчок выбирает следующую симметрию
+Pinned (a right-click unpins it)	Закреплено (правый щелчок открепляет)
+The main's ramp: drag it along the main's edge; the wheel sets its width (	Подъём основной: перетащите вдоль края основной; колесо задаёт ширину (
+ slopes)	 склонов)
+The natural's way out: drag it round the natural; the wheel sets its width (	Выход естественной: перетащите вокруг неё; колесо задаёт ширину (
+A main and its start location: drag it; the handle sets its size	Основная база и её стартовая позиция: перетащите; маркер задаёт размер
+A natural: drag it	Естественная база: перетащите её
+A base: drag it; right-click removes it	База: перетащите; правый щелчок удаляет
+The main's size: drag it	Размер основной: перетащите
+Copied the seed: 	Зерно скопировано: 
+Type a seed: a number, or a seed code that Copy gave	Введите зерно: число или код зерна из Копировать
+seed	зерно
+Generating terrain, ramps and resources…	Создание местности, подъёмов и ресурсов…
+Could not generate the preview. 	Не удалось создать предпросмотр. 
+# Select on the map
+Click a unit. Esc cancels.	Щёлкните юнит. Esc — отмена.
+Click a location. Esc cancels.	Щёлкните локацию. Esc — отмена.
+Click a point. Alt+click: the middle of a location. Esc cancels.	Щёлкните точку. Alt+щелчок: центр локации. Esc — отмена.
+Click a point on the map, or press Esc	Щёлкните точку на карте или нажмите Esc
+There is no unit there. Click a unit, or press Esc.	Там нет юнита. Щёлкните юнит или нажмите Esc.
+There is no location there that this value can use. Click a location, or press Esc.	Там нет локации, которую может использовать это значение. Щёлкните локацию или нажмите Esc.
+The value did not change	Значение не изменилось
+The value did not change: its block is not there now	Значение не изменилось: его блока больше нет
+The value did not change: its command is not there now	Значение не изменилось: его команды больше нет
+The value did not change: its condition or action is not there now	Значение не изменилось: его условия или действия больше нет
+Sets x and y	Задаёт x и y
+Point	Точка
+Selected the point 	Выбрана точка 
+Triggers that use 	Триггеры, которые используют 
+No trigger uses 	Ни один триггер не использует 
+Copy p&osition	Копировать п&озицию
+Copy &edges	Копировать &края
+Variable	Переменная
+Triggers are read-only while this map is shared	Триггеры доступны только для чтения, пока эта карта общая
+Keyboard shortcuts	Сочетания клавиш
+Search by name, menu or key	Поиск по имени, меню или клавише
+Reset all…	Сбросить всё…
+Give every command its default keys (a question first)	Вернуть всем командам клавиши по умолчанию (сначала вопрос)
+Give every command its default keys?	Вернуть всем командам клавиши по умолчанию?
+Reset all	Сбросить всё
+Use here	Использовать здесь
+Press the new key. Esc: no change.	Нажмите новую клавишу. Esc: без изменений.
+a fixed key	фиксированная клавиша
+also the key of	также клавиша команды
+Give the default keys	Вернуть клавиши по умолчанию
+A fixed key	Фиксированная клавиша
+Add a key	Добавить клавишу
+Change the key	Изменить клавишу
+Remove the key	Удалить клавишу
+Press a key	Нажмите клавишу
+A fixed key does not change	Фиксированная клавиша не меняется
+Right Alt (AltGr) types characters on many keyboards. Use the left Alt key.	Правый Alt (AltGr) на многих клавиатурах вводит символы. Используйте левый Alt.
+The Control key cannot be in a shortcut. Use Command.	Клавиша Control не может быть в сочетании. Используйте Command.
+This key cannot be in a shortcut	Эта клавиша не может быть в сочетании
+Pages of the tab	Страницы вкладки
+Create mirrored version	Создать зеркальную версию
+Modes	Режимы
+Tools	Инструменты
+Workspaces	Рабочие области
+Pie palette (held)	Круговая палитра (удерживать)
+Overview (held)	Обзор (удерживать)
+Turn and mirror	Поворот и отражение
+Move the selection	Переместить выделение
+Keys of the window	Клавиши окна
+Keys of the system	Клавиши системы
+No key	Нет клавиши
+Your changed keys	Ваши изменённые клавиши
+Options > Program options > Keyboard shortcuts	Параметры > Параметры программы > Сочетания клавиш
+Key	Клавиша
+Quick search: find the mode's units, terrains, doodads, sprites or locations	Быстрый поиск: найти юниты, местность, декорации, спрайты или локации этого режима
+Build the map of the project with euddraft	Собрать карту проекта с помощью euddraft
+Show or hide	Показать или скрыть
+With nothing showing, the map is black.	Если ничего не показано, карта чёрная.
+Lock or unlock: a locked layer does not change	Заблокировать или разблокировать: заблокированный слой не изменяется
+Entry: the form of the open entry	Запись: форма открытой записи
+Table: the entries as rows and their values as columns	Таблица: записи в строках, их значения в столбцах
+Form: the selected entry's values	Форма: значения выбранной записи
+Table: every entry of the tab, a value a column	Таблица: все записи вкладки, по столбцу на значение
+A project or a map	Проект или карта
+paint terrains, with the edges corrected.	рисует местность с исправленными краями.
+place tiles as they are, with no terrain correction.	ставит тайлы как есть, без коррекции местности.
+place your custom terrain, tiles that you saved from a map.	ставит ваш собственный рельеф, тайлы, сохранённые из карты.
+place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles.	ставит тайлы внутренней части местности, без краёв, прямоугольниками 2 x 1 тайла.
+Next choice	Следующий вариант
+Delete list	Удалить список
+Duplicated the action	Действие продублировано
+Duplicated the block	Блок продублирован
+Duplicated the condition	Условие продублировано
+Force 3	Группа 3
+Force 4	Группа 4
+Hide the LangUMS text	Скрыть текст LangUMS
+Show the LangUMS text	Показать текст LangUMS
+Rename (F2)	Переименовать (F2)
+Renamed the block	Блок переименован
+Set the players	Игроки заданы
+The classic triggers that a save puts into the map (read-only)	Классические триггеры, которые сохранение записывает в карту (только чтение)
+The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.	Игроки, которые выполняют триггер. Автоматически: игрок его условий или действий, иначе Игрок 8.
+The text that StarDraft makes from the blocks (read-only)	Текст, который StarDraft делает из блоков (только чтение)
+in	в
+index	индекс
+to	до
+A newer version of StarDraft saved these triggers. The parts that this version can read show here. Saves do not change them, so nothing is lost.	Эти триггеры сохранила более новая версия StarDraft. Здесь показаны части, которые может прочитать эта версия. Сохранение их не меняет, поэтому ничего не теряется.
+ error)	 ош.)
+ errors)	 ош.)
+  (slow)	  (медленно)
+A function, a global variable, a constant or unit properties	Функция, глобальная переменная, константа или свойства юнита
+A number, true, false or a constant	Число, true, false или константа
+A value of an array…	Значение массива…
+A value of the game: the function can change it	Значение игры: функция может его изменить
+Add Else	Добавить Иначе
+Add a definition…	Добавить определение…
+Add a parameter	Добавить параметр
+Add the parts of a LangUMS file as blocks	Добавить части файла LangUMS как блоки
+Added Else	Иначе добавлено
+Added On map start	При запуске карты добавлено
+Added a definition	Определение добавлено
+Added a parameter	Параметр добавлен
+An array: the count of its values (its index from 0)	Массив: число его значений (индекс с 0)
+Clear	Сбросить
+Condition (x > 3 && y == 0)	Условие (x > 3 && y == 0)
+Constant	Константа
+Could not set the name: a definition has it	Не удалось задать имя: оно есть у определения
+Could not set the size: a number from 1 to 1024	Не удалось задать размер: число от 1 до 1024
+Could not set the value: 	Не удалось задать значение: 
+Could not set the value: a whole number	Не удалось задать значение: целое число
+Could not set the variable: it is not a variable here	Не удалось задать переменную: здесь это не переменная
+Count of values (1: one value)	Число значений (1: одно значение)
+Delete Else	Удалить Иначе
+Delete the repeat	Удалить повтор
+Deleted Else	Иначе удалено
+Deleted the parameter	Параметр удалён
+Else	Иначе
+Energy (percent)	Энергия (процент)
+Function	Функция
+Global variable	Глобальная переменная
+Hit points (percent)	Здоровье (процент)
+Imported the LangUMS file. Its parts that the blocks do not have are code blocks.	Файл LangUMS импортирован. Его части, которых нет у блоков, стали блоками кода.
+Its value at the start	Его значение в начале
+Kind…	Тип…
+Known when the map is built	Известно при сборке карты
+Leaderboard	Таблица лидеров
+Name and index (kills[Player1])	Имя и индекс (kills[Player1])
+Names	Имена
+New LangUMS code	Новый код LangUMS
+New constant	Новая константа
+New function	Новая функция
+New global variable	Новая глобальная переменная
+New unit properties	Новые свойства юнита
+No value	Без значения
+On map start	При запуске карты
+One value	Одно значение
+Operator	Оператор
+Parameter name	Имя параметра
+Parameters	Параметры
+Program	Программа
+Renamed the definition	Определение переименовано
+Renamed the definition and its uses	Определение и его использования переименованы
+Renamed the parameter	Параметр переименован
+Renamed the variable	Переменная переименована
+Replace the blocks with the other program's text	Заменить блоки текстом другой программы
+Return	Вернуть
+Run	Выполнить
+Run a function	Выполнить функцию
+Set a variable	Задать переменную
+Set the function	Функция задана
+Set the kind of the parameter	Тип параметра задан
+Set the operator	Оператор задан
+Set the size	Размер задан
+Set the variable	Переменная задана
+Shields (percent)	Щиты (процент)
+The LangUMS text is the blocks now	Текст LangUMS теперь стал блоками
+The actions when the condition is not true	Действия, когда условие не выполнено
+The comment (// lines in the LangUMS text)	Комментарий (строки // в тексте LangUMS)
+The condition	Условие
+The file has no LangUMS parts	В файле нет частей LangUMS
+The function	Функция
+The operator	Оператор
+The program has no functions. Add one with Add a definition.	В программе нет функций. Добавьте её через «Добавить определение».
+The program has no global variables. Add one with Add a definition.	В программе нет глобальных переменных. Добавьте её через «Добавить определение».
+The program has no unit properties. Add them with Add a definition.	В программе нет свойств юнитов. Добавьте их через «Добавить определение».
+The text that replaces the name in the program	Текст, который заменяет имя в программе
+The trigger does not repeat	Триггер не повторяется
+The trigger repeats for each item	Триггер повторяется для каждого элемента
+The value	Значение
+The value that the function gives (none: no value)	Значение, которое возвращает функция (нет: без значения)
+The variable	Переменная
+The variable's name	Имя переменной
+Toggle	Переключить
+Value (empty: default)	Значение (пусто: по умолчанию)
+Value (x + 1, random())	Значение (x + 1, random())
+While	Пока
+allied victory	союзная победа
+ally	союзник
+enemy	враг
+at least	не меньше
+at most	не больше
+exactly	ровно
+attack	атаковать
+move	двигаться
+patrol	патрулировать
+buildings	здания
+units	юниты
+units and buildings	юниты и здания
+kills	убийства
+razings	разрушения
+kills and razings	убийства и разрушения
+custom	свой
+total	всего
+cleared	сброшен
+set	установлен
+divided by	разделить на
+minus	минус
+minus 1	минус 1
+plus	плюс
+plus 1	плюс 1
+times	умножить на
+energy	энергия
+hangar	ангар
+hit points	здоровье
+shields	щиты
+gas	газ
+minerals	минералы
+minerals and gas	минералы и газ
+location	локация
+number	число
+player	игрок
+text	текст
+unit type	тип юнита
+variable	переменная
+For each	Для каждого
+Preserve trigger	Сохранить триггер
+Loop variable	Переменная цикла
+Index variable	Переменная индекса
+Renamed the loop variable	Переменная цикла переименована
+Renamed the index variable	Переменная индекса переименована
+Index variable: 1 for the first item, 2 for the next	Переменная индекса: 1 для первого элемента, 2 для следующего
+The trigger runs each time its conditions are true	Триггер выполняется каждый раз, когда его условия истинны
+One trigger for each item of a list: its conditions and actions can use the loop variable	Один триггер на каждый элемент списка: его условия и действия могут использовать переменную цикла
+Score types	Типы счёта
+Comparisons	Сравнения
+Switches	Переключатели
+Alliance states	Состояния союза
+AI scripts	Скрипты ИИ
+Unit values	Значения юнита
+The map has no locations	На карте нет локаций
+ (the last ones that built)	 (последние собранные)
+The blocks do not build.	Блоки не собираются.
+Player 8 is not in the game: its triggers do not run	Игрока 8 нет в игре: его триггеры не работают
+Fix	Исправить
+Make Player 8 a computer player. When it has no units, it also gets a start location.	Игрок 8 становится компьютерным игроком. Если у него нет юнитов, он также получает стартовую точку.
+Player 8 is a computer player now: it runs the triggers	Игрок 8 теперь компьютерный игрок: он выполняет триггеры
+Timers	Таймеры
+Timer	Таймер
+A new timer…	Новый таймер…
+The timer's name	Имя таймера
+The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?	У карты есть собственные значения юнитов, оружия, улучшений и технологий. Проект использует значения рабочей области «Данные», а не эти значения.\r\n\r\nПеренести значения карты в рабочую область «Данные»?
+Make this map a project	Сделать эту карту проектом
+Move the values	Перенести значения
+Keep them in the map	Оставить в карте
+0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 нет, 67 около 1 декорации на 100 клеток (большинство ладдерных карт), 100 около 2. Декорации ставятся на карту, которую делает «Создать», а не на предпросмотр.
+How much the patches' outlines bend	Насколько изгибаются контуры пятен
+How small the patches of the other terrains are	Насколько малы пятна других видов местности
+How uneven the edges of the plateaus and of the coast are (the bases keep theirs)	Насколько неровны края плато и побережья (базы сохраняют свои)
+Lakes away from the bases	Озёра вдали от баз
+Land shape	Форма местности
+Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100	Ширина путей: 6 клеток при 0, 8 при 50 (большинство ладдерных карт), 10 при 100
+Start to start by ground, close positions	От старта до старта по земле, близкие позиции
+The map's side: 128 as most ladder maps	Сторона карты: 128, как у большинства ладдерных карт
+The share of the map that is water	Доля карты, занятая водой
+The share of the walkable ground that is high ground; 42% as most ladder maps	Доля проходимой земли на возвышенности; 42%, как у большинства ладдерных карт
+The size of the high ground's plateaus and of the lakes	Размер плато возвышенности и озёр
+Tiles of the main's high ground; 800 as most ladder maps	Клетки возвышенности главной базы; 800, как у большинства ладдерных карт
+Type a number from 	Введите число от 
+Uneven edges	Неровные края
+Water along the map's edge	Вода у края карты
+Water place	Место воды
+With the main and the natural; most ladder maps have 4 or 5	Вместе с главной базой и натуралом; у большинства ладдерных карт 4 или 5
+slopes	склонов
+Random settings	Случайные настройки
+Random values for the settings and a new seed (the tileset and the map size stay; the pins go)	Случайные значения настроек и новое зерно (тайлсет и размер карты остаются; закрепления снимаются)
+Left-right	Слева-справа
+Top-bottom	Сверху-снизу
+Mirror left and right: each player's part is the same, exactly	Зеркально слева и справа: часть каждого игрока точно такая же
+Mirror top and bottom: each player's part is the same, exactly	Зеркально сверху и снизу: часть каждого игрока точно такая же
+Map type	Тип карты
+Scenario	Сценарий
+Start fields	Поля старта
+Start geysers	Гейзеры старта
+Start locations in parts that are the same for each player (a symmetry), each with a main and a natural	Стартовые позиции в одинаковых для каждого игрока частях (симметрия), у каждой главная база и натурал
+No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them	Без симметрии: стартовые позиции и базы по всей карте, пути с узкими проходами, возвышенности рядом
+The players' start locations: the bases farthest apart	Стартовые позиции игроков: самые удалённые друг от друга базы
+All the bases, with the start locations	Все базы, вместе со стартовыми позициями
+Tiles between the two plateaus that make a choke on a long path	Клетки между двумя плато, образующими узкий проход на длинном пути
+Islands	Острова
+Areas	Области
+Towns	Города
+Corridor width	Ширина коридоров
+World	Мир
+Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together	Области, соединённые коридорами (поля, возвышенности, озёра или острова), с городами; игроки начинают вместе
+Land areas with water between them	Области суши с водой между ними
+Each area an island in the sea, joined by causeways	Каждая область — остров в море, соединённые дамбами
+No minerals and gas	Без минералов и газа
+Each town has minerals and gas	В каждом городе есть минералы и газ
+An area's middle: drag it; right-click removes it	Центр области: перетащите; правый щелчок удаляет
+The players' start locations, together in the first town	Стартовые позиции игроков, вместе в первом городе
+Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	Поля, возвышенности и озёра (Поля) или острова (Острова), у каждой свой центр
+Areas with a town's flat ground, the farthest apart	Области с ровной землёй города, самые удалённые
+Tiles across the ways between the areas	Клетки поперёк путей между областями
+Town	Город
+Lake	Озеро
+Add a town: click the place on the preview	Добавить город: щёлкните место на предпросмотре
+Add a base: click the place on the preview (each player gets one)	Добавить базу: щёлкните место на предпросмотре (каждый игрок получит по одной)
+Add high ground with a ramp: click the place on the preview	Добавить возвышенность с пандусом: щёлкните место на предпросмотре
+Add a lake: click the place on the preview	Добавить озеро: щёлкните место на предпросмотре
+Add an area (a field): click the place on the preview	Добавить область (поле): щёлкните место на предпросмотре
+Click the place on the preview (Esc: none)	Щёлкните место на предпросмотре (Esc: отмена)
+A lake: drag it; the wheel sets its size; right-click removes it	Озеро: перетащите; колесо задаёт размер; правый щелчок удаляет
+High ground: drag it; the wheel sets its size; right-click removes it	Возвышенность: перетащите; колесо задаёт размер; правый щелчок удаляет
+At most 32 added features	Не больше 32 добавленных элементов
+Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	Добавленная возвышенность пропущена: она закрывает базу, путь или узкий проход, или не подходит пандус. Перетащите её на свободное место.
+ pixels	 пикселей
+Custom…	Другой…
+quarter tile	четверть тайла
+half tile	половина тайла
+tile	тайл
+2 x 1 tiles	2 x 1 тайла
+2 tiles	2 тайла
+3 tiles	3 тайла
+4 tiles	4 тайла
+8 tiles	8 тайлов
+Make from	Создать из
+Noise	Шум
+Image	Изображение
+Other maps	Другие карты
+Layout	Расстановка
+From an image	Из изображения
+From other maps	Из других карт
+Noise: Melee	Шум: мили
+Noise: Scenario	Шум: сценарий
+Noise: RPG	Шум: RPG
+Method	Метод
+Tile patterns	Шаблоны тайлов
+Remix	Ремикс
+Block size	Размер блока
+Flip	Отражение
+Remix of	Ремикс карты
+Add a map to remix.	Добавьте карту для ремикса.
+Isometric terrain	Изометрический рельеф
+Isometric terrain rebuilt in	Изометрический рельеф перестроен в
+places	местах
+Could not read the map. Add another map.	Не удалось прочитать карту. Добавьте другую карту.
+Enforce valid isometric terrain	Требовать правильный изометрический ландшафт
+Features	Содержимое
+Blank	Пусто
+Terrain layers	Слои местности
+Add layer	Добавить слой
+Blank: Melee	Пусто: мили
+Blank: Scenario	Пусто: сценарий
+Blank: RPG	Пусто: RPG

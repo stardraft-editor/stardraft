@@ -1,0 +1,72 @@
+<h1 id="upgrades-upgrades-dat">Upgrades (upgrades.dat)</h1>
+<p>upgrades.dat has one entry for each upgrade (61 entries), for example Terran Infantry Weapons. An upgrade can have more than one level. The cost and the time of a level are the base value plus the factor for each level after the first: level n costs base + factor x (n - 1). For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<h3 id="mineral-cost-base">Mineral cost base</h3>
+<p>The initial mineral cost (Ore Cost).</p>
+<ul>
+<li>Raw value: minerals.</li>
+</ul>
+<h3 id="mineral-cost-factor">Mineral cost factor</h3>
+<p>By how much the mineral cost will increase per level (Ore Cost Factor).</p>
+<ul>
+<li>Raw value: minerals.</li>
+</ul>
+<h3 id="vespene-cost-base">Vespene cost base</h3>
+<p>The initial vespene cost (Gas Cost).</p>
+<ul>
+<li>Raw value: vespene gas.</li>
+</ul>
+<h3 id="vespene-cost-factor">Vespene cost factor</h3>
+<p>By how much the vespene cost will increase per level (Gas Cost Factor).</p>
+<ul>
+<li>Raw value: vespene gas.</li>
+</ul>
+<h3 id="research-time-base">Research time base</h3>
+<p>Research time in logical frames. 1 is equal to 42 milliseconds at fastest game speed.</p>
+<ul>
+<li>Raw value: frames.</li>
+<li>The form shows: seconds at Fastest (raw / 24).</li>
+</ul>
+<h3 id="research-time-factor">Research time factor</h3>
+<p>By how long the time cost will increase per level.</p>
+<ul>
+<li>Raw value: frames.</li>
+<li>The form shows: seconds at Fastest (raw / 24).</li>
+</ul>
+<h3 id="max-repeats">Max. repeats</h3>
+<p>How many times the upgrade can be researched. The map's settings (Upgrades) can set a smaller maximum for each player.</p>
+<ul>
+<li>Raw value: levels.</li>
+</ul>
+<h3 id="icon">Icon</h3>
+<p>Frame index within cmdicons.grp for the command card button.</p>
+<ul>
+<li>Raw value: an icon (a frame of cmdicons.grp).</li>
+</ul>
+<h3 id="label">Label</h3>
+<p>Stat_txt.tbl string index for the command card tooltip.</p>
+<ul>
+<li>Raw value: a stat_txt.tbl string.</li>
+</ul>
+<h3 id="race">Race</h3>
+<p>Used only by StarEdit.</p>
+<ul>
+<li>Raw value: a choice: Zerg, Terran, Protoss or neutral.</li>
+</ul>
+<h3 id="broodwar-flag">Broodwar flag</h3>
+<p>Unused in the game (BroodWar).</p>
+<ul>
+<li>Raw value: 0 (no) or 1 (yes).</li>
+</ul>
+<h3 id="unknown6">Unknown6</h3>
+<p>DatReqs Index: intended to be set internally by the game, and should be left as 65535.</p>
+<ul>
+<li>Raw value: a number.</li>
+</ul>
+<h2 id="sources-and-credits">Sources and credits</h2>
+<ul>
+<li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
+<li>The fields, their names and their places in the game's memory: EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
+<li>The fields that a map can change, and the units of the values: the EUD Book (<a href="https://armoha.github.io/eud-book/">https://armoha.github.io/eud-book/</a>), the community's book about the game's memory and data.</li>
+<li>The field descriptions are from the StarCraft DAT page of Darkened Fantasies. The rest of this page is from the other sources and from the game's data.</li>
+</ul>

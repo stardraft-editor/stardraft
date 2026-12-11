@@ -1,4 +1,4 @@
-// The help window (portable, core.inc): the help pages (docs/help/*.md, built into the program: stardraft/help.h) in
+// The help window (portable, core.inc): the help pages (website/help/*.html, built into the program: stardraft/help.h) in
 // the HTML view (html_view.h). Help > Documentation opens it at the index; F1 opens it at the page of what has the focus
 // (a Data field: its place on its .dat's page). The host (sdl_help.inc) opens the window and runs the links that go
 // outside and Send feedback about this page.
@@ -9,6 +9,39 @@
 // opens in the browser. Each page ends with its sources and credits (the page's own section).
 
 std::wstring shellKeysText(const std::wstring& s);  // (the host: on macOS, the Mac's symbols of the shortcuts)
+
+// The Keyboard shortcuts page with the user's changed keys (Program options > Keyboard shortcuts) in a table after its
+// title: the page itself names the default keys (it is on the web too). Another page, or no change: the page as it is.
+std::string withYourKeys(const std::string& page, const std::string& html) {
+    if (page != "keyboard-shortcuts" || keymap().overrides().empty()) return html;
+    auto esc = [](const std::wstring& s) {
+        std::string out;
+        for (char c : narrow(s)) out += c == '&' ? "&amp;" : c == '<' ? "&lt;" : c == '>' ? "&gt;" : std::string(1, c);
+        return out;
+    };
+    std::string rows;
+    std::set<std::string> seen;
+    std::function<void(const MenuModel&, const std::wstring&)> walk = [&](const MenuModel& items, const std::wstring& path) {
+        for (const MenuItem& it : items) {
+            const std::wstring label = shortcutsLabel(it.label);
+            if (it.kind == MenuItem::Kind::Popup) {
+                if (it.recent.empty()) walk(it.items, path.empty() ? label : path + L" > " + label);
+                continue;
+            }
+            const std::string id = it.kind == MenuItem::Kind::Command && it.id ? keyIdOf(it.id) : std::string();
+            if (id.empty() || !keymap().changed(id) || !seen.insert(id).second) continue;
+            std::wstring keys;
+            for (const stardraft::KeySeq& k : keymap().keys(id)) keys += (keys.empty() ? L"" : L"; ") + widen(stardraft::keysText(k));
+            rows += "<tr><td>" + esc(keys.empty() ? std::wstring(tr(L"No key")) : keys) + "</td><td>" + esc(path + L" > " + label) + "</td></tr>";
+        }
+    };
+    walk(buildMenuModel(), L"");
+    if (rows.empty()) return html;
+    const std::string block = "<h2>" + esc(tr(L"Your changed keys")) + "</h2><p>" + esc(tr(L"Options > Program options > Keyboard shortcuts")) +
+                              "</p><table><tr><th>" + esc(tr(L"Key")) + "</th><th>" + esc(tr(L"Command")) + "</th></tr>" + rows + "</table>";
+    const size_t h1 = html.find("</h1>");
+    return h1 == std::string::npos ? block + html : html.substr(0, h1 + 5) + block + html.substr(h1 + 5);
+}
 
 class HelpView final : public draw::View {
 public:
@@ -83,7 +116,7 @@ public:
         page_ = t.page, anchor_ = t.anchor;
         // (the shortcuts as this system shows them: on macOS, Ctrl+Shift+S is ⇧⌘S)
         if (const stardraft::HelpPage* p = stardraft::helpPage(page_); p && !samePage)
-            html_.setHtml(narrow(shellKeysText(widen(p->html))), stardraft::helpOnlineUrl(page_));
+            html_.setHtml(narrow(shellKeysText(widen(withYourKeys(page_, p->html)))), stardraft::helpOnlineUrl(page_));
         pendingAnchor_ = true;
         scrollToAnchor();
         if (search_.text().empty()) selectPageRow();

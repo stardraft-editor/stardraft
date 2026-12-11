@@ -19,6 +19,7 @@
 #include "kit_surface.inc"  // the kit's controls painted on a view, with their click areas (kitui::Surface)
 #include "views_loading.inc"  // the map's loading view: the file, a progress bar and the steps (openMap)
 #include "documents.inc"
+#include "keymap.inc"  // the menu commands' keys: the defaults, the user's changes, the fixed keys (roadmap R57)
 #include "cmbw.inc"  // Cosmonarchy BW maps: tabs with the mod's data (src/mods/cmbw.cpp)
 #include "scr_enhanced.inc"  // SC:R Enhanced: map scripts, their test and export (src/mods/scr_enhanced.cpp)
 #include "layout.inc"
@@ -34,6 +35,7 @@
 #include "path_overlay.inc"
 #include "area_measure.inc"
 #include "map_input.inc"
+#include "map_pick.inc"  // Select on the map: a trigger value's location, unit or point by a click on the map (TRG-135)
 #include "tool_hints.inc"  // the key hints at the bottom of the map: what the modifier keys do with the tool that is on
 #include "map_mod_mark.inc"  // the mark next to the mouse on the map while a modifier key changes what the tool does
 #include "views_rail.inc"
@@ -43,7 +45,7 @@
 #include "views_modebar.inc"
 #include "views_toolstrip.inc"
 #include "views_panel_tabs.inc"
-#include "map_edit_commands.inc"  // the Map's Edit and Options commands, the player and tool keys, Close (commandMapEdit, kProgramKeys)
+#include "map_edit_commands.inc"  // the Map's Edit and Options commands, the player and tool keys, Close (commandMapEdit)
 #include "app_settings.inc"  // the menus' options in the settings file (appSettings, saveSettingsTable, loadSettingsTable)
 #include "startup.inc"
 #include "names.inc"
@@ -75,6 +77,7 @@
 #include "psi_power.inc"  // View > Overlays > Psi power: the buildings with and without power from Pylons
 #include "unit_hitboxes.inc"  // View > Overlays > Unit collision boxes: each unit's collision box
 #include "resource_zones.inc"  // View > Overlays > Invalid resource depot, Invalid resource node (GitHub feedback #181)
+#include "remix_tool.inc"  // Terrain's Remix brush (TER-115)
 #include "fog_layer.inc"  // View > Overlays > Fog of war of the selected player (roadmap R32)  // the map's scene: the grid, the sprites, the units and their animations, the locations, the selection, the ghosts (buildScene)
 #include "map_image.inc"  // File > Export map image and the New page's larger preview: the options, the dialog, the terrain pictures
 #include "views_data_pictures.inc"  // the Data pictures on the Canvas: the image player, the timeline, the portrait (the SDL form's)
@@ -139,6 +142,8 @@
 #include "views_start.inc"
 #include "views_new_page.inc"
 #include "views_new_page_paint.inc"
+#include "views_gen_page.inc"
+#include "views_shortcuts.inc"  // Program options > Keyboard shortcuts (core/keymap.inc)
 #include "views_options.inc"
 #include "views_scr_enhanced.inc"  // SC:R Enhanced: the rail's page of a map with scripts (core/scr_enhanced.inc)
 #include "views_feedback.inc"
@@ -151,7 +156,7 @@
 #include "views_recolor.inc"     // Tools > Cosmonarchy > Recolor preview (the recolor CRIG's values on a part of the map)
 #include "views_about.inc"
 #include "views_changelog.inc"  // the release notes window (the top bar's Update, Help > What is new): the HTML view (html_view.h)
-#include "views_help.inc"  // the help window (Help > Documentation, F1): the pages of docs/help in the HTML view
+#include "views_help.inc"  // the help window (Help > Documentation, F1): the pages of website/help in the HTML view
 #include "views_tip.inc"
 #include "views_kit_gallery.inc"
 #include "title.inc"

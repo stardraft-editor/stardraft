@@ -9,21 +9,25 @@ class SdlClassicTableHost final : public DataTableViewHost {
 public:
     DatTable* table() override {
         gClassicTableHost = &gSdlClassicHost;
-        return gClassic ? classicTable(gClassic->tab) : nullptr;
+        return gClassic ? classicTable(classicTableTab()) : nullptr;
     }
     const std::vector<int>& rows() override {
         rows_.clear();
         if (gClassic)
-            for (int e = 0; e < classicEntryCount(gClassic->tab); ++e) rows_.push_back(e);
+            for (int e = 0; e < classicTableEntries(classicTableTab()); ++e) rows_.push_back(e);
         return rows_;
     }
     bool rowsPicked() override { return false; }
-    int openEntry() override { return gClassic ? gClassic->entry[gClassic->tab] : -1; }
-    draw::Image icon(int e) override {  // (a unit: its picture; an upgrade or a tech: its icon)
+    int openEntry() override {
+        if (!gClassic) return -1;
+        return classicTableTab() == kClassicTableWeapons ? gClassicWeaponEntry : gClassic->entry[gClassic->tab];
+    }
+    draw::Image icon(int e) override {  // (a unit: its picture; a weapon, an upgrade or a tech: its icon)
         if (!gClassic || !gClassic->def) return {};
-        const int tab = gClassic->tab;
+        const int tab = classicTableTab();
         if (tab == kClassicUnits) return sdlDataImage({DataPicture::Unit, e});
-        const uint16_t frame = tab == kClassicUpgrades ? gClassic->def->upgradeIcon[size_t(e)] : gClassic->def->techIcon[size_t(e)];
+        const SettingDefaults& d = *gClassic->def;
+        const uint16_t frame = tab == kClassicTableWeapons ? d.weaponIcon[size_t(e)] : tab == kClassicUpgrades ? d.upgradeIcon[size_t(e)] : d.techIcon[size_t(e)];
         return frame >= 0xFFFF ? draw::Image{} : sdlDataImage({DataPicture::IconFrame, int(frame)});
     }
     draw::Image refIcon(const std::string&, uint32_t) override { return {}; }
@@ -34,24 +38,30 @@ public:
         setMessage(what);
         // (after the table's handler: the map's change can make the page's views again, an undo before it read again)
         // The changes are taken now; an old copy (an undo just before) reads the map first, then they go in.
-        const int tab = gClassic ? gClassic->tab : 0;
+        const int tab = gClassic ? classicTableTab() : 0;
         shellPost([tab, edits = classicTableEdits(tab)] {
             if (const SdlCopy* c = sdlOpenCopy(); c && gState.ed && c->revision != gState.ed->revision()) sdlMapPageReload();
             if (gClassic && classicTableApply(tab, edits)) gSdlClassicHost.changed();  // (into the map: one undo step)
             if (gSdlPage.classicTable) gSdlPage.classicTable->invalidate();
         });
     }
-    void open(int e) override {  // a row's number or name: the entry's form
+    void open(int e) override {  // a row's number or name: the entry's form (a weapon: the form of the unit that holds its values)
         if (!gClassic) return;
-        const int tab = gClassic->tab;
+        int tab = classicTableTab();
+        if (tab == kClassicTableWeapons) {
+            const int u = classicWeaponUnit(e);
+            if (u < 0) return setMessage(L"No unit uses this weapon");
+            gClassicWeaponEntry = e, tab = gClassic->tab = kClassicUnits, e = u;
+        }
         sdlClassicSetTable(false);
         if (gSdlPage.classic[tab]) gSdlPage.classic[tab]->select(e);
     }
     void importCsv() override {
         DatTable* t = table();
         if (!t || !gClassic) return;
-        const int tab = gClassic->tab;
-        sdlTableImportCsv(*t, sdlClassicCsvFolder(), std::wstring(L"the map's ") + kClassicTabNames[tab], [this] { saved(L""); });
+        const int tab = classicTableTab();
+        sdlTableImportCsv(*t, sdlClassicCsvFolder(), std::wstring(L"the map's ") + (tab == kClassicTableWeapons ? L"Weapons" : kClassicTabNames[tab]),
+                          [this] { saved(L""); });
         if (gSdlPage.classicTable) gSdlPage.classicTable->invalidate();
     }
     void exportCsv() override {

@@ -2,7 +2,7 @@
 
 // The units of the .dat fields: what a field's raw value counts (frames, 1/256 pixels, tiles, ...) and the value in the
 // unit that a user reads more easily (seconds at Fastest, pixels per second, pixels). The Data form shows the converted
-// value next to the raw value; the help pages (docs/help/*-dat.md) say the same for each field.
+// value next to the raw value; the help pages (website/help/*-dat.html) say the same for each field.
 //
 // Fastest: the game's fastest speed runs 24 frames each second (a frame is 42 ms).
 

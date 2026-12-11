@@ -244,7 +244,7 @@ public:
             geometry_.setVisible(false);
             if(editor_){editor_=nullptr;signature_.clear();invalidate();}return;
         }
-        const auto signature=std::to_string(gState.mode==Mode::Terrain?gState.palette:-1)+":"+std::to_string(ed->mirrors())+":"+std::to_string(ed->turns())+":"+std::to_string(ed->isoTurns())+":"+copyOptionsText(ed->copyOptions());
+        const auto signature=std::to_string(gState.mode==Mode::Terrain?gState.palette:-1)+":"+std::to_string(ed->mirrors())+":"+std::to_string(ed->turns())+":"+std::to_string(ed->turnScale())+":"+copyOptionsText(ed->copyOptions());
         if(editor_==ed&&era_==ed->era()&&signature_==signature)return;
         controls(true);
         if(editor_!=ed||era_!=ed->era()) {
@@ -419,11 +419,11 @@ void symmetryOptionsMenu(draw::View& from, draw::Point at) {
         return tr(t.a * t.d - t.b * t.c < 0 ? L"Mirror + rotate " : L"Rotate ") + std::to_wstring(angle) + L"°";
     };
     std::vector<Item> items;
-    // The rotation (the brushes that go round the center): how the copies turn. Only with more than one brush.
-    if (ed->turns() > 1) {
-        auto choice = [&](const wchar_t* label, bool on, std::function<void()> run) {
+    // The rotation (the brushes that go round the center): how the copies turn. Also with one brush: set before the turns.
+    {
+        auto choice = [&](const wchar_t* label, const wchar_t* tip, bool on, std::function<void()> run) {
             Item it;
-            it.label = tr(label), it.radio = true, it.checked = on;
+            it.label = tr(label), it.tip = tr(tip), it.radio = true, it.checked = on;
             it.run = [run] {
                 run();
                 shellToolsChanged();
@@ -431,19 +431,27 @@ void symmetryOptionsMenu(draw::View& from, draw::Point at) {
             };
             items.push_back(std::move(it));
         };
-        const bool iso = ed->isoTurns(), stable = ed->stableTurns();
-        choice(L"Isometric rotation", iso, [] { gState.ed->setIsoTurns(true), setMessage(L"Isometric rotation"); });
-        choice(L"Tile rotation", !iso, [] { gState.ed->setIsoTurns(false), setMessage(L"Tile rotation"); });
+        const int scale = ed->turnScale();
+        const bool stable = ed->stableTurns();
+        choice(L"Tile · 1:1 rotation", L"The copies rotate around the anchor on a circle", scale == Editor::TurnTile,
+               [] { gState.ed->setTurnScale(Editor::TurnTile), setMessage(L"Tile: 1:1 rotation"); });
+        choice(L"Isometric · 2:1 rotation", L"The copies rotate around an ellipse with a 2 to 1 width to height ratio", scale == Editor::TurnIsometric,
+               [] { gState.ed->setTurnScale(Editor::TurnIsometric), setMessage(L"Isometric: 2:1 rotation"); });
+        choice(L"Map · X:Y rotation", L"The copies rotate around an ellipse matching the map's width to height ratio", scale == Editor::TurnMap,
+               [] { gState.ed->setTurnScale(Editor::TurnMap), setMessage(L"Map: X:Y rotation"); });
         items.push_back(Item{.separator = true});
-        choice(L"Rotate around the cell's middle", stable, [] { gState.ed->setStableTurns(true), setMessage(L"Rotate around the cell's middle"); });
-        choice(L"Rotate around the pointer", !stable, [] { gState.ed->setStableTurns(false), setMessage(L"Rotate around the pointer"); });
+        choice(L"Stable · Rotate the brush position", L"Rotates the snapped brush position", stable,
+               [] { gState.ed->setStableTurns(true), setMessage(L"Stable: rotates the snapped brush position"); });
+        choice(L"Precise · Rotate the cursor position", L"Rotates the cursor position, then snaps each copy", !stable,
+               [] { gState.ed->setStableTurns(false), setMessage(L"Precise: rotates the cursor position, then snaps each copy"); });
         if (gState.mode == Mode::Terrain && gState.terrainRect) {  // (Tile, Custom and Rectangle)
             items.push_back(Item{.separator = true});
             Item turn;
-            turn.label = tr(L"Rotate the brush's tiles"), turn.checked = rotateBrushOn();
+            turn.label = tr(L"Brush rotation"), turn.checked = rotateBrushOn();
+            turn.tip = tr(L"The copies rotate the brush around the anchor and flip it across the mirrors");
             turn.run = [] {
                 gState.rotateBrush ^= rotateBrushBit();
-                setMessage(rotateBrushOn() ? L"Rotate the brush's tiles: on" : L"Rotate the brush's tiles: off");
+                setMessage(rotateBrushOn() ? L"Brush rotation: on" : L"Brush rotation: off");
                 shellToolsChanged();
                 gState.dirty = true;
             };
