@@ -6309,7 +6309,7 @@ CHECKS.update({
     "dialog-options-shortcuts-conflict": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: notice: Ctrl+D: also the key of Duplicate (Edit)"]),
     "dialog-options-shortcuts-usehere": check_shortcuts(["shortcuts: Save [Ctrl+D] (changed)"]),
     "dialog-options-shortcuts-fixed": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: notice: T: a fixed key (Classic triggers, Modes)"]),
-    "dialog-options-shortcuts-reserved": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: notice: Tab: a fixed key (Keys of the window)"]),
+    "dialog-options-shortcuts-reserved": check_shortcuts(["shortcuts: Save [Ctrl+S]", "shortcuts: notice: " + ("⇥" if sys.platform == "darwin" else "Tab") + ": a fixed key (Keys of the window)"]),
     "dialog-options-shortcuts-altgr": check_shortcuts(["shortcuts: Save [Ctrl+S]",
                                                        "shortcuts: notice: Right Alt (AltGr) types characters on many keyboards. Use the left Alt key."]),
     "dialog-options-shortcuts-twokey": check_shortcuts(["shortcuts: Save [Ctrl+S | Ctrl+J, Q] (changed)"]),
