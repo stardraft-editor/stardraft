@@ -77,11 +77,11 @@ constexpr size_t kClassicStrMax = 0xFFFF;  // the 1.16.1 game's STR: 16-bit offs
 // The format of a scenario's VER: 206 or 64 Remastered; 205, 63, 59 or 57 (the older versions) Classic; others
 // Remastered.
 MapFormat mapFormatOf(const Chk& chk);
-// The scenario's VER for the format. Classic: 206 -> 205, 64 -> 63. Remastered: 205 -> 206; 63, 59 and 57 -> 64. Other
-// versions stay as they are.
+// The scenario's VER for the format. Classic: 206 -> 205, 64 -> 63. Remastered: 205 -> 206, 63 -> 64 (59 and 57, the
+// original game's, stay: Remastered reads them). Other versions stay as they are.
 void setMapFormatVersion(Chk& chk, MapFormat format);
-// The scenario's strings for the format: Classic writes them as STR (false, with nothing changed, when they need more
-// than kClassicStrMax bytes there); Remastered leaves them as they are.
+// The scenario's strings for the format: Classic writes them as STR (false, with nothing changed: still STRx, when they
+// need more than kClassicStrMax bytes there); Remastered leaves them as they are.
 bool setMapFormatStrings(Chk& chk, MapFormat format);
 
 enum class Arrange { Left, Center, Right, Top, Middle, Bottom, SpreadH, SpreadV, Row, Column, Grid, Circle };  // (Editor::arrangeSelection)
@@ -791,10 +791,16 @@ public:
     Bytes savedChk() const;  // the scenario.chk that a save writes (OWNR: gameSlots; the version and strings of mapFormat)
     // The game that a save writes the map for: from the VER of the map when it opens (mapFormatOf), then as the program
     // sets it (File > Reopen as, Save as, the New page; a mod on the 1.16.1 engine such as Cosmonarchy BW: Classic). The
-    // working scenario does not change: only what a save (savedChk) writes. A Classic save is refused when the strings
-    // do not fit STR (kClassicStrMax).
+    // working scenario does not change: only what a save (savedChk) writes. A Classic save writes the strings in STR when
+    // they fit (kClassicStrMax), else in STRx as they are.
     MapFormat mapFormat() const { return format_; }
     void setMapFormat(MapFormat f) { format_ = f; }
+    // On: a Classic save is refused when the strings do not fit STR (the program's File > Save and Save as of a map that
+    // is not a project's). Off (the default): they stay in STRx.
+    void setClassicStringsRequired(bool on) { classicStringsRequired_ = on; }
+    // On: a save for a mod on the 1.16.1 engine (Cosmonarchy BW): only VER 206 -> 205, the strings as they are (the
+    // format is not used).
+    void setModSaves(bool on) { modSaves_ = on; }
     // Players 1-8 (index 0-7): who controls the slot (IOWN, the editor's copy; OWNR when the map has no IOWN), the race (SIDE) and the
     // force (FORC). Players 9-12 (index 8-11): the slot and the race only (no force, no color). Forces 1-4: a name (a
     // map string) and their properties. A byte with no name here stays as it is (Controller(9), Race(69)).
@@ -1269,6 +1275,7 @@ private:
 
     const GameData& data_;
     MapFormat format_ = MapFormat::Remastered;  // (mapFormat)
+    bool classicStringsRequired_ = false, modSaves_ = false;  // (setClassicStringsRequired, setModSaves)
     std::filesystem::path path_;
     mutable std::vector<ArchiveFile> files_;
     // The archive's files while they are read (after open); filesError_: why they could not be (save refuses then).

@@ -49,7 +49,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-15: A Cosmonarchy map is never a project, and a project's map always has the game's data (see projects.md, PRJ-74).
   The mod's maps use no EUD.
 - MOD-16: On a Cosmonarchy map the unit limit is 4095 and the owner list has 249 entries. The message names "the limit of Cosmonarchy BW".
-- MOD-17: A save of a Cosmonarchy map writes a StarCraft 1.16.1 map (FMT-89: VER 205, the strings in STR; the mod runs on the 1.16.1 engine and does not open Remastered maps).
+- MOD-17: A save of a Cosmonarchy map writes VER 205 for 206 (the mod runs on the 1.16.1 engine and does not open Remastered maps); the strings stay as they are (FMT-25).
 - MOD-18: A window title of a Cosmonarchy map ends with " - Cosmonarchy BW".
 - MOD-19: A collaborative session records the map's mod ("cmbw"), and members open the map with the mod's data.
 - MOD-20: A unit's ranges are worked out from the mod's tables (`units.datex`, `weapons.datex`; its turret's weapons when it

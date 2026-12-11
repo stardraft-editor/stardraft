@@ -2393,12 +2393,12 @@ static void mapFormatTest(const GameData& data, const fs::path& dir) {
         formats = formats && mapFormatOf(withVersion(v)) == f;
     CHECK(formats, "format: 206 and 64 are StarCraft: Remastered; 205, 63, 59 and 57 are StarCraft 1.16.1");
     bool versions = true;
-    for (const auto& [v, classic, remastered] : std::vector<std::tuple<int, int, int>>{{206, 205, 206}, {205, 205, 206}, {64, 63, 64}, {63, 63, 64}, {59, 59, 64}, {57, 57, 64}}) {
+    for (const auto& [v, classic, remastered] : std::vector<std::tuple<int, int, int>>{{206, 205, 206}, {205, 205, 206}, {64, 63, 64}, {63, 63, 64}, {59, 59, 59}, {57, 57, 57}}) {
         Chk a = withVersion(v), b = withVersion(v);
         setMapFormatVersion(a, MapFormat::Classic), setMapFormatVersion(b, MapFormat::Remastered);
         versions = versions && version(a) == classic && version(b) == remastered;
     }
-    CHECK(versions, "format: the versions of a 1.16.1 save (206 -> 205, 64 -> 63) and of a Remastered save (205 -> 206; 63, 59, 57 -> 64)");
+    CHECK(versions, "format: the versions of a 1.16.1 save (206 -> 205, 64 -> 63) and of a Remastered save (205 -> 206, 63 -> 64; 59 and 57 stay)");
 
     std::string err;
     Editor ed(data);
@@ -2433,7 +2433,8 @@ static void mapFormatTest(const GameData& data, const fs::path& dir) {
     CHECK(saved && version(Chk::parse(raw)) == 206, "format: a Remastered save of a 205 map writes VER 206");
     Editor again(data);
     CHECK(again.open(remastered, err) && again.mapFormat() == MapFormat::Remastered, "format: that map opens again as a StarCraft: Remastered map");
-    // Strings that need more than 65535 bytes in STR: a 1.16.1 save is refused, a Remastered save writes STRx.
+    // Strings that need more than 65535 bytes in STR: a 1.16.1 save keeps them in STRx (a project's save, an export); with
+    // setClassicStringsRequired (File > Save of a classic map) it is refused; a Remastered save writes STRx.
     Chk big = ed.chk();
     StringTable many = StringTable::read(big);
     for (int k = 0; k < 70; ++k) many.add(std::to_string(k) + std::string(1000, char('a' + k % 26)));
@@ -2443,13 +2444,26 @@ static void mapFormatTest(const GameData& data, const fs::path& dir) {
         return;
     }
     ed.setMapFormat(MapFormat::Classic);
+    const fs::path kept = dir / "editor_test_format_kept.scx";
+    saved = ed.save(kept, err) && readMapChk(kept, raw, err);
+    out = Chk::parse(raw);
+    CHECK(saved && version(out) == 205 && out.find("STRx") && !out.find("STR "), "format: a 1.16.1 save of strings that do not fit STR keeps them in STRx");
     const fs::path refused = dir / "editor_test_format_refused.scx";
     std::error_code ec;
     fs::remove(refused, ec);
     err.clear();
+    ed.setClassicStringsRequired(true);
     const bool wrote = ed.save(refused, err);
+    ed.setClassicStringsRequired(false);
     CHECK(!wrote && err.find("65535") != std::string::npos && !fs::exists(refused, ec),
-          ("format: a 1.16.1 save of strings of more than 65535 bytes is refused (" + err + ")").c_str());
+          ("format: with the strings required in STR, a 1.16.1 save of strings of more than 65535 bytes is refused (" + err + ")").c_str());
+    // A mod's save (Cosmonarchy BW): VER 206 -> 205 only, the strings as they are.
+    ed.setModSaves(true);
+    const fs::path mod = dir / "editor_test_format_mod.scx";
+    saved = ed.save(mod, err) && readMapChk(mod, raw, err);
+    out = Chk::parse(raw);
+    ed.setModSaves(false);
+    CHECK(saved && version(out) == 205 && out.find("STRx"), "format: a mod's save writes VER 205 and the strings as they are");
     ed.setMapFormat(MapFormat::Remastered);
     saved = ed.save(refused, err) && readMapChk(refused, raw, err);
     out = Chk::parse(raw);

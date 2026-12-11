@@ -275,8 +275,14 @@ public:
         kind = k, project = k == 1, card = k == 1 ? 1 : 0;
         setFormat(k == 2 || (k == 0 && cmbwMode() && cmbwInstalled()) ? 2 : 0);
     }
-    // The formats that the Format row offers: Cosmonarchy BW too for a map, with the mod installed.
-    int formatsOffered() const { return !project && (cmbwInstalled() || cosmonarchy) ? 3 : 2; }
+    // The formats that the Format row offers: Cosmonarchy BW too for a map, with the mod installed; only Cosmonarchy BW on
+    // a Cosmonarchy map's page when the game's data is not open.
+    std::vector<int> formatsOffered() const {
+        extern bool gDataOk;  // (sdl_main_view.inc)
+        if (cosmonarchy && !gDataOk) return {2};
+        if (!project && (cmbwInstalled() || cosmonarchy)) return {0, 1, 2};
+        return {0, 1};
+    }
     void setFormat(int f) {
         format = std::clamp(f, 0, 2);
         const bool mod = format == 2;

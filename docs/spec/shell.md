@@ -294,7 +294,8 @@ start terrain) and Start (Blank, Generate, and for an EUD project Import an exis
 has Create and Cancel.
 
 SHL-143: The Terrain column of the New page has a Format row: a list of StarCraft: Remastered and StarCraft 1.16.1, and
-for a map (not an EUD project) Cosmonarchy BW when the mod is installed. The default is StarCraft: Remastered, and
+for a map (not an EUD project) Cosmonarchy BW when the mod is installed; only Cosmonarchy BW on a Cosmonarchy map's
+page when the game's data is not open. The default is StarCraft: Remastered, and
 Cosmonarchy BW for a Cosmonarchy map and for a classic map while a Cosmonarchy map's tab is active. Cosmonarchy BW makes
 the page a Cosmonarchy map's page (MOD-33). The map that Create makes, or a generated map of the Generate map card, has
 the format (FMT-88).

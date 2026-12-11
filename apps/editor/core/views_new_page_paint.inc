@@ -98,7 +98,7 @@ void NewPageView::pickTerrain(draw::Rect b) {
 // The Format row's list: the game that the map is saved for.
 void NewPageView::pickFormat(draw::Rect b) {
     std::vector<NewListItem> items;
-    for (int k = 0; k < formatsOffered(); ++k) items.push_back({kNewFormatNames[k], std::to_string(k)});
+    for (int k : formatsOffered()) items.push_back({kNewFormatNames[k], std::to_string(k)});
     host_.pickList(L"Format", items, std::to_string(format), b, [this](const std::string& v) { setFormat(std::stoi(v)); });
 }
 
@@ -243,8 +243,10 @@ void NewPageView::paint(draw::Canvas& c) {
         hitAdd(formatBox, [this] { pickFormat(formatBox); }, L"The game that the map is saved for");
         hits.back().name = L"Format";
         hits.back().wheel = [this](int dir) {  // the wheel: the next or the previous format
-            const int f = format + dir;
-            if (f >= 0 && f < formatsOffered()) setFormat(f);
+            const std::vector<int> offered = formatsOffered();
+            const auto at = std::find(offered.begin(), offered.end(), format);
+            const int i = at == offered.end() ? 0 : int(at - offered.begin()) + dir;
+            if (i >= 0 && i < int(offered.size())) setFormat(offered[size_t(i)]);
         };
         y += formRowH;
         bottom = std::max(bottom, y);

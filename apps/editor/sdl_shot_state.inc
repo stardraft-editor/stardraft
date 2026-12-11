@@ -401,7 +401,7 @@ std::string sdlShotUi() {
         const char* start = gNewView.copyMap ? "import" : gNewView.terrainOnly ? "terrain" : "blank";
         s += std::string(" new=") + (gNewView.project ? "eud" : "classic") + " start=" + start + " offered=" + gNewView.startOffered;
         // (the Format row: its choice and the number of choices)
-        s += " format=" + std::string(gNewView.format == 2 ? "cosmonarchy" : gNewView.format == 1 ? "1.16.1" : "remastered") + " formats=" + std::to_string(gNewView.formatsOffered());
+        s += " format=" + std::string(gNewView.format == 2 ? "cosmonarchy" : gNewView.format == 1 ? "1.16.1" : "remastered") + " formats=" + std::to_string(gNewView.formatsOffered().size());
     }
     return s;
 }
