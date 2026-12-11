@@ -515,7 +515,7 @@ std::shared_ptr<const RemixSource> remixSource(const fs::path& file, const Tiles
     static std::vector<std::pair<std::wstring, std::shared_ptr<const RemixSource>>> cache;
     std::error_code ec;
     const auto time = fs::last_write_time(file, ec);
-    const std::wstring key = file.wstring() + L"\n" + std::to_wstring(ec ? 0 : time.time_since_epoch().count()) + L"\n" +
+    const std::wstring key = file.wstring() + L"\n" + std::to_wstring(ec ? 0LL : static_cast<long long>(time.time_since_epoch().count())) + L"\n" +
                              std::to_wstring(ts.groups.size()) + (isom ? L"i" : L"t");
     {
         std::lock_guard<std::mutex> lock(gLock);

@@ -50,7 +50,7 @@ public:
         int tab = classicTableTab();
         if (tab == kClassicTableWeapons) {
             const int u = classicWeaponUnit(e);
-            if (u < 0) return setMessage(L"No unit uses this weapon.");
+            if (u < 0) return setMessage(L"No unit uses this weapon");
             gClassicWeaponEntry = e, tab = gClassic->tab = kClassicUnits, e = u;
         }
         sdlClassicSetTable(false);
