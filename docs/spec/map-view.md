@@ -75,6 +75,11 @@ translates events and shows windows.
   (on a unit: the unit's place). With more than one unit, doodad or sprite selected in its mode, it copies the place
   of each, one "x, y" for each line. The status bar says what was copied.
 
+- VIEW-79: What the map shows (View > Modes, and Map content on the Display card): Terrain, Doodads, Sprites, Units,
+  Start locations, Locations, all on by default. Start locations off: the start locations are not drawn or picked
+  (as Map revealers). Locations on: the locations show in every mode (View > Show locations); off: only in Locations
+  mode. The View menu's overlays submenu and the card are named Display.
+
 ### Camera and zoom
 
 - VIEW-20: The camera stays near the map: at most half a view past each edge. A map smaller than the view keeps its

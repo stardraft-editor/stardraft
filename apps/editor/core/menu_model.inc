@@ -236,7 +236,7 @@ MenuModel buildMenuModel() {
         for (const char* id : {"view.flags.doodads", "view.flags.isom"}) menuCommand(overlays, id);
         overlays.push_back(menuSeparator());
         menuCommand(overlays, "view.overlays.off");
-        view.push_back(menuPopup(L"&Overlays", overlays));
+        view.push_back(menuPopup(L"&Display", overlays));
     }
     {  // the map's layers that show (GitHub feedback #117)
         MenuModel layers;

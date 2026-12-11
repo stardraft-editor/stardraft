@@ -26,7 +26,7 @@ const std::vector<AppSetting>& appSettings() {
         {L"Quality", [] { return gCmbwKeptQuality >= 0 ? gCmbwKeptQuality : int(shellState().quality); },
          [](int v) { shellState().quality = GraphicsQuality(v); }},
         {L"Carbot", [] { return int(gCmbwKeptQuality >= 0 ? gCmbwKeptCarbot : shellState().carbot); }, [](int v) { shellState().carbot = v != 0; }},
-        SD_SETTING("ShowLocationsInAllModes", shellState().showLocations, bool),
+        SD_SETTING("ShowLocations", shellState().showLocations, bool),  // (the default value on since VIEW-79: a new name)
         SD_SETTING("ShowGrid", shellState().showGrid, bool),
         SD_SETTING("ShowStars", gShowStars, bool),
         SD_SETTING("ShowKeyHints", shellState().keyHints, bool),
@@ -69,6 +69,7 @@ const std::vector<AppSetting>& appSettings() {
         SD_SETTING("LayerSprites", gLayers.sprites, bool),
         SD_SETTING("LayerUnits", gLayers.units, bool),
         SD_SETTING("LayerRevealers", gLayers.revealers, bool),
+        SD_SETTING("LayerStartLocations", gLayers.starts, bool),
         SD_SETTING("LayerCreep", gLayers.creep, bool),
         SD_SETTING("LayerProtected", gLayers.protectedTerrain, bool),
         {L"PaletteViews", [] { return paletteViewBits(); }, [](int v) { setPaletteViewBits(v); }},

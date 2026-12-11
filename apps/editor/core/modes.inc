@@ -79,6 +79,6 @@ constexpr int kRangeKindCount = int(sizeof kRangeKinds / sizeof kRangeKinds[0]),
 bool rangeShown(int kind) { return (gRangeKinds >> kind) & 1; }
 // View > Modes (GitHub feedback #117): the map's layers that show. Locations: app.showLocations.
 struct MapLayers {
-    bool terrain = true, doodads = true, sprites = true, units = true, revealers = true, creep = true;
+    bool terrain = true, doodads = true, sprites = true, units = true, revealers = true, creep = true, starts = true;
     bool protectedTerrain = true;  // View > Modes > Protected terrain (core/protected_layer.inc)
 } gLayers;

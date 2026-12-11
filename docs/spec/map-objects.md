@@ -223,16 +223,18 @@ except that layers are flattened into the sections.
 ### Overlays
 
 - OBJ-76: Overlays are views only. No overlay changes the map or adds an undo step.
-- OBJ-77: The Overlays card (View > Overlays > Show overlay options, the eye in the tool bar) lists every overlay as a row
+- OBJ-77: The Display card (View > Display > Show display options, the eye in the tool bar) lists every overlay as a row
   with an eye, in groups. An overlay that is on shows dots with its colors. The mouse over a row shows the overlay
   at once; a click keeps it. Each eye runs the overlay's own command, so the card, the menu and the keys agree.
   While an overlay is on, the eye in the tool bar has a dot, so that a map that looks wrong (all dark under the fog of
   war) shows the cause (`anyOverlayOn`).
   The first row, with no group heading, is Grid (View > Show grid): while the grid shows, a drop-down under it sets its size (the
   sizes of View > Grid, then Custom...). The grid is not an overlay for Turn off all and the dot.
+  Then Map content (VIEW-79): Terrain, Doodads, Sprites, Units, Start locations (under Units) and Locations, each with
+  its eye; they are not overlays for Turn off all and the dot.
 - OBJ-78: The terrain views (walkable, height, blocks view, buildable, creep, cover, doodad tiles, tiles outside the
   isometric terrain) show one at a time; a new one replaces the one on.
-- OBJ-79: View > Overlays > Turn off all overlays turns off the town areas, fog of war, resource zones, psi power, unit
+- OBJ-79: View > Display > Turn off all overlays turns off the town areas, fog of war, resource zones, psi power, unit
   collision boxes, pathing, pathing problems, terrain flags and ranges.
 - OBJ-80: The ranges of the selected units (sight, target acquisition, ground weapon, air weapon, detection, psi field)
   are one check each, in Units mode.

@@ -4076,6 +4076,13 @@ int Editor::placeMapRevealers(const std::vector<uint8_t>& owners, int spacingTil
     return int(added.size());
 }
 
+void Editor::setStartLocationsHidden(bool hidden) {
+    if (startsHidden_ == hidden) return;
+    startsHidden_ = hidden;
+    if (hidden) selection_.erase(std::remove_if(selection_.begin(), selection_.end(), [this](int i) { return !pickable(i); }), selection_.end());
+    revision_ = nextRevision();
+}
+
 void Editor::setMapRevealersHidden(bool hidden) {
     if (revealersHidden_ == hidden) return;
     revealersHidden_ = hidden;

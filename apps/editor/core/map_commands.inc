@@ -378,7 +378,7 @@ void registerMapCommands() {
     addCommand(ID_VIEW_CARBOT, "view.carbot", L"&Carbot (cartooned)", "View", [] { setGraphics(GraphicsQuality::HD, true); }, [] { return shellState().carbot; },
                true);
     // View: what shows
-    addCommand(ID_VIEW_LOCATIONS, "view.locations", L"Show &locations in all modes", "View", [] {
+    addCommand(ID_VIEW_LOCATIONS, "view.locations", L"Show &locations", "View", [] {
         extern int gLayerShows;
         shellState().showLocations = !shellState().showLocations;
         if (shellState().showLocations) ++gLayerShows;
@@ -425,6 +425,13 @@ void registerMapCommands() {
     addCommand(ID_LAYER + 1, "view.layer.doodads", L"&Doodads", "View/Layers", [] { toggleLayer(1); }, [] { return gLayers.doodads; });
     addCommand(ID_LAYER + 2, "view.layer.sprites", L"&Sprites", "View/Layers", [] { toggleLayer(2); }, [] { return gLayers.sprites; });
     addCommand(ID_LAYER + 3, "view.layer.units", L"&Units", "View/Layers", [] { toggleLayer(3); }, [] { return gLayers.units; });
+    addCommand(ID_LAYER_STARTS, "view.layer.starts", L"S&tart locations", "View/Layers", [] {
+        gLayers.starts = !gLayers.starts;
+        if (AppState& app = shellState(); app.ed) app.ed->setStartLocationsHidden(!gLayers.starts);
+        setMessage(gLayers.starts ? std::wstring(tr(L"Start locations show")) : std::wstring(tr(L"Start locations are hidden (View > Display shows them again)")));
+        shellMenusChanged();
+        shellState().dirty = true;
+    }, [] { return gLayers.starts; });
     addCommand(ID_LAYER_REVEALERS, "view.layer.revealers", L"Map &revealers", "View/Layers", [] { toggleRevealers(); }, [] { return gLayers.revealers; });
     addCommand(ID_LAYER_CREEP, "view.layer.creep", L"&Creep", "View/Layers", [] { toggleCreep(); }, [] { return gLayers.creep; });
     addCommand(ID_LAYER_PROTECTED, "view.layer.protected", L"&Protected terrain", "View/Layers", [] { toggleProtectedLayer(); },
@@ -457,7 +464,7 @@ void registerMapCommands() {
                    [] { return terrainFlagsView() == TerrainFlagsView(8); });
     }
     // View > Overlays > Overlays window: all the overlays in a window that stays open (sdl_overlays_panel.inc).
-    addCommand(ID_OVERLAYS_WINDOW, "view.overlays.window", L"Show overlay &options", "View/Overlays window", [] { toggleOverlaysWindow(); },
+    addCommand(ID_OVERLAYS_WINDOW, "view.overlays.window", L"Show &display options", "View/Overlays window", [] { toggleOverlaysWindow(); },
                [] { return gOverlaysVisible; });
     addCommand(ID_FOG, "view.fog", L"&Fog of war of the selected player", "View/Fog", [] { fogToggle(); }, [] { return gShowFog; });
     addCommand(ID_LAYER + 6, "view.pathing.areas", L"Connected &areas", "View/Pathing", [] {

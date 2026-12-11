@@ -649,8 +649,13 @@ public:
     // View > Layers > Map revealers off: the revealers are not picked (unitAt, unitsAt, selectRect, selectAll) while hidden.
     // (Hiding them drops the revealers from the selection; a change is a new revision, so the lists are made again.)
     void setMapRevealersHidden(bool hidden);
-    // Whether unit `i` can be picked: false for a hidden map revealer. The map keeps it either way.
-    bool pickable(int unit) const { return !(revealersHidden_ && units_[size_t(unit)].type == kMapRevealerUnit); }
+    // Display > Start locations off: as the revealers, the start locations are not picked while hidden (VIEW-79).
+    void setStartLocationsHidden(bool hidden);
+    // Whether unit `i` can be picked: false for a hidden map revealer or start location. The map keeps it either way.
+    bool pickable(int unit) const {
+        const uint16_t t = units_[size_t(unit)].type;
+        return !(revealersHidden_ && t == kMapRevealerUnit) && !(startsHidden_ && t == 214);
+    }
     // Options > Doodads > Move to the nearest place where it fits: the center (px) nearest (x, y), within `radiusTiles`
     // tiles, where doodad `id` fits (on the map, not on another doodad, dddata.bin when `checkTerrain`), or nullopt.
     std::optional<std::pair<int, int>> nearestDoodadFit(uint16_t id, int x, int y, bool checkTerrain, int radiusTiles = 8) const;
@@ -1321,7 +1326,7 @@ private:
     DoodadTypes doodadTypes_;
     UnitSprites unitSprites_;
     bool allowIllegalUnits_ = false;
-    bool revealersHidden_ = false;
+    bool revealersHidden_ = false, startsHidden_ = false;
     int unitLimit_ = 0;
     bool allowStacking_ = false;
     bool resourceDistance_ = true;

@@ -871,6 +871,7 @@ render::Scene buildScene() {
     std::vector<bool> moving;  // the selection and its buildings' add-ons
     if (moveDX || moveDY) moving = movingUnits(), others = unitsNearMoved(moving, moveDX, moveDY);
     ed.setMapRevealersHidden(!gLayers.revealers);  // (the layer's state: the revealers are not picked while hidden)
+    ed.setStartLocationsHidden(!gLayers.starts);
     // (a unit out of the view keeps its idle animation: it goes on where it was when the unit comes into the view)
     auto keepAnim = [&](const Unit& u) {
         if (gAnims.empty()) return;
@@ -878,6 +879,7 @@ render::Scene buildScene() {
     };
     for (size_t i = 0; i < units.size() && gLayers.units && !gLiveScene; ++i) {
         if (!gLayers.revealers && units[i].type == kMapRevealerUnit) continue;
+        if (!gLayers.starts && units[i].type == 214) continue;  // (Display > Start locations off)
         bool sel = (moveDX || moveDY) && moving[i];
         bool red = false;
         if (sel) {
