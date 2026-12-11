@@ -1214,7 +1214,7 @@ int main(int argc, char** argv) {
             for (int u = 0; u <= 227; ++u) pickItems.push_back(ListPickItem{unitDisplayName(u), L"", std::to_string(u), "", -1});
             ListPickView pickShot(L"Search values", pickItems, "");
             // blockpick: Add an action's block picker (as the Windows picker's window; --size 1266x861 its client area at 100 %).
-            BlockPickView blockShot(gSdlBlockPickHost, false, {}, {});
+            BlockPickView blockShot(gSdlBlockPickHost, dialogArg == "blockpick:cond", {}, {});  // (blockpick:cond: the conditions)
             pickShot.setMulti({"0", "1", "37"}, L"Set");
             draw::View* shown = &root;
             if (dialogArg == "options" || dialogArg.rfind("options:", 0) == 0) {  // Program options at its first tab, or options:<tab>
@@ -1331,7 +1331,7 @@ int main(int argc, char** argv) {
             }
             else if (dialogArg == "overlays") shown = overlaysShot(width, height);  // the Overlays window (sdl_overlays_panel.inc)
             else if (dialogArg == "toolpopout") shown = toolPopoutShot();  // (core/views_toolstrip.inc)
-            else if (dialogArg == "blockpick") shown = &blockShot;
+            else if (dialogArg == "blockpick" || dialogArg == "blockpick:cond") shown = &blockShot;
             else if (dialogArg.rfind("blockhelp:", 0) == 0) shown = &gSdlBlockHelp, gSdlBlockHelp.setBlock(dialogArg.substr(10));  // a block's help page (--size 460x600)
             else if (mapShot.view) shown = mapShot.view;
             else if (valueShot) shown = valueShot.get();
