@@ -675,6 +675,21 @@ struct RemixWave {
     // The progress (RemixProgress): the active positions with one pattern left (placedOne), after prepare and now.
     int decided = 0, decided0 = 0, nActive = 0;
     RemixProgress* prog = nullptr;
+    // Rollback: a contradiction goes back to the last checkpoint (the state after about each 4% of the positions), not
+    // to the start; a checkpoint that fails kCkFails times goes, and the one before it is used. With no checkpoint left
+    // (or maxRollbacks in one try) the try ends as before (0). Up to maxCheckpoints checkpoints, at most about 192 MB
+    // (RemixParams::attempts and goBack).
+    struct Checkpoint {
+        std::vector<uint64_t> wave;
+        std::vector<int> count, par, sz;
+        std::vector<double> sw, swlw, placed, tp;
+        std::vector<uint8_t> cv;
+        double tpn = 0;
+        int decided = 0, fails = 0;
+    };
+    static constexpr int kCkFails = 4;
+    int maxRollbacks = 400, maxCheckpoints = 3;
+    int rollbacks = 0;  // (all tries')
     int root(int a) {
         while (par[size_t(a)] != a) a = par[size_t(a)] = par[size_t(par[size_t(a)])];
         return a;
@@ -824,12 +839,31 @@ struct RemixWave {
         for (size_t i = 0; i < P; ++i)
             if (active[i] && count[i] > 1) heap.push({entropy(i), int(i)});
         std::vector<double> wt(size_t(T), 0);
+        const size_t ckBytes = wave.size() * 8 + count.size() * 4 + (sw.size() + swlw.size()) * 8 + cv.size() * 9 + 1;
+        const size_t maxCk = std::clamp<size_t>((size_t(192) << 20) / ckBytes, 1, size_t(std::max(1, maxCheckpoints)));
+        const int every = std::max(32, nActive / 25);
+        std::vector<Checkpoint> ck;  // (oldest first)
+        int nextCk = decided + every, tryRollbacks = 0;
+        auto save = [&] {
+            if (ck.size() == maxCk) ck.erase(ck.begin());
+            Checkpoint& c = ck.emplace_back();
+            c.wave = wave, c.count = count, c.par = par, c.sz = sz, c.sw = sw, c.swlw = swlw, c.placed = placed, c.tp = tp, c.cv = cv;
+            c.tpn = tpn, c.decided = decided;
+        };
+        auto restore = [&](const Checkpoint& c) {
+            wave = c.wave, count = c.count, par = c.par, sz = c.sz, sw = c.sw, swlw = c.swlw, placed = c.placed, tp = c.tp, cv = c.cv;
+            tpn = c.tpn, decided = c.decided;
+            heap = {};
+            for (size_t i = 0; i < P; ++i)
+                if (active[i] && count[i] > 1) heap.push({entropy(i), int(i)});
+        };
         for (long step = 1;; ++step) {
             if ((step & 63) == 0) {
                 if (cancel && cancel->load()) return -1;
                 if (prog) prog->done.store(decided, std::memory_order_relaxed);
                 if (progress && remixMs(lastSketch) >= kSketchMs) progress(), lastSketch = RemixClock::now();
             }
+            if (decided >= nextCk) save(), nextCk = decided + every;
             int best = -1;
             while (!heap.empty()) {
                 const auto [e, i] = heap.top();
@@ -916,7 +950,15 @@ struct RemixWave {
                 if (ok && count[size_t(i)] > 1) heap.push({entropy(size_t(i)), i});
             }
             dirty.clear();
-            if (!ok) return stack.clear(), 0;
+            if (!ok) {
+                stack.clear();
+                if (std::getenv("STARDRAFT_REMIX_TRACE")) std::fprintf(stderr, "  contradiction: decided %d of %d, every %d, checkpoints %zu (max %zu), bytes %zu\n", decided, nActive, every, ck.size(), maxCk, ckBytes);
+                while (!ck.empty() && ck.back().fails >= kCkFails) ck.pop_back();
+                if (ck.empty() || tryRollbacks >= maxRollbacks) return 0;
+                ++ck.back().fails, ++tryRollbacks, ++rollbacks;
+                restore(ck.back());
+                nextCk = decided + every;
+            }
         }
     }
 };
@@ -1034,6 +1076,7 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
                 for (int a = 0; a < N; ++a)
                     if (L.in[size_t(j + b) * size_t(L.W) + size_t(i + a)]) act[size_t(j) * size_t(PW) + size_t(i)] = 1;
     RemixWave wv(M, PW, PH, std::move(act));
+    wv.maxRollbacks = std::max(0, P.attempts), wv.maxCheckpoints = std::clamp(P.goBack, 1, 10);
     const std::map<uint16_t, int> areas = remixLargestAreas(SL.val, known, SL.W, SL.H);
     remixShares(wv, M, share, &areas);
     if (!wv.prepare()) return error = "The map's terrain has too few patterns to remix", false;
@@ -1091,7 +1134,8 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
         };
     // Solve (up to kTries tries); a result whose terrain shares are far from the source's (a runaway area of one terrain)
     // is made again (up to kRejects times).
-    constexpr int kTries = 100, kRejects = 5;
+    const int kTries = std::max(1, P.restarts);
+    constexpr int kRejects = 5;
     constexpr double kMaxShareDiff = 0.15;
     bool solved = false;
     for (int rej = 0; rej <= kRejects; ++rej) {
@@ -1099,7 +1143,7 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
         for (int k = 0; k < kTries && !solved; ++k) {
             const int r = wv.run(rng, cancel, progress, lastSketch);
             if (r < 0) return error = "cancelled", false;
-            solved = r == 1, ++out.tries;
+            solved = r == 1, ++out.tries, out.rollbacks = wv.rollbacks;
         }
         if (!solved) return error = "The remix did not finish. Try another seed", false;
         std::map<uint16_t, double> sh;
@@ -1156,6 +1200,7 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
                 }
             }
         RemixWave w2(M, PW, PH, std::move(act2));
+        w2.maxRollbacks = wv.maxRollbacks, w2.maxCheckpoints = wv.maxCheckpoints;
         remixShares(w2, M, share, &areas);
         w2.fixedAt = std::move(fixedAt);
         w2.seedCv.assign(rv.size(), 0);
@@ -2045,7 +2090,7 @@ bool remixFillIsom(const std::function<uint16_t(int, int)>& cornerAt, int cols, 
             if (progress) progress->attempt.store(out.tries + 1, std::memory_order_relaxed);
             const int r = wv.run(rng, cancel, {}, lastSketch);
             if (r < 0) return error = "cancelled", false;
-            solved = r == 1, ++out.tries;
+            solved = r == 1, ++out.tries, out.rollbacks = wv.rollbacks;
         }
     }
     if (!solved) return error = "The fill did not finish. Try again or mark another reference", false;

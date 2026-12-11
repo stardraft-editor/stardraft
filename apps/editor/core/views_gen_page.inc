@@ -227,6 +227,10 @@ public:
     bool busy() const { return running_; }
     // The page closes or Create makes the map: the preview being made ends first (no other preview after it), so no
     // two threads plan ramps at once.
+    // Remix: the preview's map when it is done for the page's choices (Create then makes no new remix, TER-110); else null.
+    const Chk* finishedRemix() const {
+        return settings.kind == 3 && resultChk_ && !running_ && resultKey_ == jobKey(settings, seed, pins) ? &*resultChk_ : nullptr;
+    }
     void stopPreview() {
         stopped_ = true, hasPending_ = false, cancel_ = true;
         if (worker_.joinable()) worker_.join();
@@ -491,7 +495,8 @@ private:
         k += "," + std::to_string(s.learnVariety) + "," + std::to_string(s.learnRare) + "," + std::to_string(int(s.learnColumns)) + "," +
              std::to_string(int(s.learnDoodads));
         k += "," + std::to_string(int(s.learnRemix)) + "," + std::to_string(int(s.remixFlip)) + "," + std::to_string(s.remixSymmetry) + "," +
-             std::to_string(int(s.remixIsom)) + "," + std::to_string(int(s.remixKeepLayout)) + "," +
+             std::to_string(int(s.remixIsom)) + "," + std::to_string(int(s.remixKeepLayout)) + "," + std::to_string(s.remixAttempts) + "," +
+             std::to_string(s.remixGoBack) + "," + std::to_string(s.remixRestarts) + "," +
              (s.learnFrom.empty() ? std::string() : imageTime(s.learnFrom.front()));
         k += "," + std::to_string(s.shapeSymmetry) + "," + std::to_string(s.shapeBases) + "," + std::to_string(int(s.shapePaths)) + "," +
              std::to_string(int(s.shapeBasesHigh)) + "," + std::to_string(int(s.shapeHalf)) + "," + narrow(s.image.wstring()) + "," +
@@ -607,6 +612,8 @@ private:
             tiles = std::move(t), tilesW = w, tilesH = h, ++tilesVersion;
             result = std::move(r);
             resultKey_ = j.key;
+            if (j.s.kind == 3 && result.learnedMaps > 0) resultChk_ = previewEd_->chk();  // (the worker is done; no map to remix: none, Create gives the error)
+            else resultChk_.reset();
             resultFor = j.key == jobKey(settings, seed, pins);
             if (resultFor && !drag_.on) liveOn_ = false;
             rebuildWidgets();  // (the new layout's widgets: a press before the next paint finds them)
@@ -724,6 +731,7 @@ private:
     MeleeLayout live_;     // the layout of the choices (or of an open drag), made at once
     bool liveOn_ = false;  // the preview shows live_ (the tiles are of an earlier preview)
     std::string resultKey_, runningKey_;  // the choices of `result` and of the preview being made
+    std::optional<Chk> resultChk_;        // Remix: the map of `result` (Create uses it: the same seed gives the same map)
     std::atomic<bool> cancel_{false};
     int timer_ = 0;
 
@@ -1603,6 +1611,18 @@ void GenPageView::paint(draw::Canvas& c) {
                 cy = stepsRow(c, cx, cy, labelW, cr, L"Layout", genpage::kRemixLayouts, s.remixKeepLayout ? 1 : 0,
                               [this](int v) { settings.remixKeepLayout = v == 1, changed(); });
             if (s.remixIsom) symmetryRows(s.remixSymmetry, [this](int v) { settings.remixSymmetry = v, changed(); });
+            if (s.remixIsom) {  // (when no tile fits: how hard it tries before it starts the map again, TER-117)
+                cy = sectionRow(c, cx, cr, cy, L"Contradictions");
+                cy = numberRow(c, cx, cy, labelW, cr, "rattempts", L"Attempts before restarting", s.remixAttempts, 0, 10000, 50, nullptr,
+                               [this](int v) { settings.remixAttempts = v, changed(); }, L"",
+                               L"When no tile fits, the remix goes back a little and tries again. After this many attempts it starts the map again. 0 starts again at once.");
+                cy = numberRow(c, cx, cy, labelW, cr, "rgoback", L"Go back", s.remixGoBack, 1, 10, 1, [](int v) { return v * 4; },
+                               [this](int v) { settings.remixGoBack = v, changed(); }, L"%",
+                               L"How far back an attempt can go, in parts of the map. Further back helps on hard maps, but takes longer.");
+                cy = numberRow(c, cx, cy, labelW, cr, "rrestarts", L"Restarts", s.remixRestarts, 1, 1000, 10, nullptr,
+                               [this](int v) { settings.remixRestarts = v, changed(); }, L"",
+                               L"How many times the remix starts the map again before it stops. Stop ends it at any time.");
+            }
         }
     }
     if (s.kind == 4) {  // Shapes: the symmetry, the bases, the terrain and the land's shape

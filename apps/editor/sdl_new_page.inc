@@ -151,12 +151,17 @@ bool GenHostSdl::make() {
     std::string err;
     if (gGenView.kind == 1)  // (an EUD project: the New page's name and folder)
         if (const std::wstring p = gNewView.problem(); !p.empty()) return setMessage(p), false;
+    const std::optional<Chk> remixed = gGenView.finishedRemix() ? std::optional<Chk>(*gGenView.finishedRemix()) : std::nullopt;
     gGenView.stopPreview();  // (one thread plans ramps at a time)
     loadingStart(tr(L"Generating the map\x2026"), std::wstring());
     auto ed = std::make_unique<Editor>(gState.data);
     MeleeResult r;
-    const bool ok = loadingTimed(tr(L"Generating terrain, ramps and resources\x2026"), 0.8f,
-                                 [&] { return generateMelee(*ed, gGenView.settings, gGenView.seed, gGenView.pins, r, err); });
+    const bool ok = remixed ? loadingTimed(tr(L"Showing the map\x2026"), 0.8f, [&] {  // (Remix: the preview's map, not a new remix)
+        if (!ed->openChk(*remixed, err)) return false;
+        return ed->finishGenerated({}), true;
+    })
+                            : loadingTimed(tr(L"Generating terrain, ramps and resources\x2026"), 0.8f,
+                                           [&] { return generateMelee(*ed, gGenView.settings, gGenView.seed, gGenView.pins, r, err); });
     if (!ok) {
         loadingEnd();
         shellErrorBox(widen(err), shellTr(L"Could not generate the map"));

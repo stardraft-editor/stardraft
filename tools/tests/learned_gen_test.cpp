@@ -521,6 +521,34 @@ int main(int argc, char** argv) {
             else maps.push_back(fs::u8path(argv[k]));
         return layoutReport(data, install, fs::u8path(argv[3]), maps, size);
     }
+    if (argc > 4 && std::string(argv[2]) == "remixtries") {  // remixtries <size> <seeds> <maps...>: isometric only, the tries and time of each seed
+        GameData data;
+        std::string error;
+        if (!data.open(install, error)) return std::printf("cannot open the install: %s\n", error.c_str()), 2;
+        const int size = std::atoi(argv[3]), seeds = std::atoi(argv[4]);
+        int runs = 0, restarted = 0, extra = 0;
+        for (int k = 5; k < argc; ++k) {
+            const fs::path map = fs::u8path(argv[k]);
+            const int era = sampleMapEra(map);
+            Tileset ts;
+            if (era < 0 || !ts.load(data, uint16_t(era), error)) continue;
+            RemixParams p;
+            p.isom = true, p.corpus = install / "Maps";
+            for (int s = 1; s <= seeds; ++s) {
+                RemixResult r;
+                std::string err;
+                const auto t0 = std::chrono::steady_clock::now();
+                const bool ok = remixGenerate(map, ts, size, size, uint32_t(s), r, err, nullptr, p, {});
+                const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+                std::printf("%-28s seed %2d: %s %6.0f ms solve %6.0f tries %d rollbacks %d rejects %d invalid %d\n", map.stem().string().substr(0, 28).c_str(), s,
+                            ok ? "ok" : ("FAILED " + err).c_str(), ms, r.ms.solve, r.tries, r.rollbacks, r.rejects, r.invalid);
+                std::fflush(stdout);
+                ++runs, restarted += r.tries > 1 + r.rejects, extra += std::max(0, r.tries - 1 - r.rejects);
+            }
+        }
+        std::printf("%d runs, %d started again after a contradiction, %d extra tries\n", runs, restarted, extra);
+        return 0;
+    }
     if (argc > 3 && std::string(argv[2]) == "remix") {
         GameData data;
         std::string error;
