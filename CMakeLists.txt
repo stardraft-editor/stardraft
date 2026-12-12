@@ -395,66 +395,14 @@ add_executable(melee_gen_test tools/tests/melee_gen_test.cpp)  # the Melee map g
 target_link_libraries(melee_gen_test PRIVATE stardraft)
 add_executable(learned_gen_test tools/tests/learned_gen_test.cpp)  # learned terrain: tile rules from maps, the wave function collapse fill
 target_link_libraries(learned_gen_test PRIVATE stardraft)
-# The Cosmonarchy BW probes: studies of the mod's data and maps (terrain, scripts, CRIG commands, pictures), for
-# developers (tools/plugins/cmbw/cmbw_report.py runs cmbw_report). -Dcmbw_probes=ON builds them.
+# The Cosmonarchy BW probes that make src/mods/cmbw_isom.inc, cmbw_isom_pieces.inc and cmbw_neighbors.inc from the
+# mod's maps (docs/dev/cmbw-update.md). -Dcmbw_probes=ON builds them.
 option(cmbw_probes "Build the Cosmonarchy BW probes (tools/plugins/cmbw/probes)" OFF)
 if(cmbw_probes)
     add_executable(cmbw_isom_learn tools/plugins/cmbw/probes/cmbw_isom_learn.cpp)  # isometric rules for a mod's new tile groups, from its maps
     target_link_libraries(cmbw_isom_learn PRIVATE stardraft)
-    add_executable(cmbw_brushes tools/plugins/cmbw/probes/cmbw_brushes.cpp)  # the mod's SCMDraft brushes of a tileset
-    target_link_libraries(cmbw_brushes PRIVATE stardraft)
-    add_executable(cmbw_group_match tools/plugins/cmbw/probes/cmbw_group_match.cpp)  # the game tiles a mod's tiles look like (recolored copies)
-    target_link_libraries(cmbw_group_match PRIVATE stardraft)
-    add_executable(cmbw_rect_shapes tools/plugins/cmbw/probes/cmbw_rect_shapes.cpp)  # the isometric rects of a range of tile groups
-    target_link_libraries(cmbw_rect_shapes PRIVATE stardraft)
-    add_executable(cmbw_sheet tools/plugins/cmbw/probes/cmbw_sheet.cpp)  # columns of game and mod rects side by side
-    target_link_libraries(cmbw_sheet PRIVATE stardraft)
-    add_executable(cmbw_render_tiles tools/plugins/cmbw/probes/cmbw_render_tiles.cpp)  # a grid of tile values as a picture
-    target_link_libraries(cmbw_render_tiles PRIVATE stardraft)
-    add_executable(cmbw_min_isom tools/plugins/cmbw/probes/cmbw_min_isom.cpp)  # the smallest shape that uses every group of a border
-    target_link_libraries(cmbw_min_isom PRIVATE stardraft)
-    add_executable(cmbw_rules_export tools/plugins/cmbw/probes/cmbw_rules_export.cpp)  # the built-in terrain rules as a .sdterrain file, round trip
-    target_link_libraries(cmbw_rules_export PRIVATE stardraft)
-    add_executable(cmbw_unused_groups tools/plugins/cmbw/probes/cmbw_unused_groups.cpp)  # the mod tile groups no row or map uses: runs, a sheet
-    target_link_libraries(cmbw_unused_groups PRIVATE stardraft)
-    add_executable(cmbw_draft_fix tools/plugins/cmbw/probes/cmbw_draft_fix.cpp)  # repair passes over the mod terrain drafts, a repaired .sdterrain
-    target_link_libraries(cmbw_draft_fix PRIVATE stardraft)
-    add_executable(cmbw_std_kinds tools/plugins/cmbw/probes/cmbw_std_kinds.cpp)  # the game borders of each tileset as the rules kinds (field / path / wall) see them
-    target_link_libraries(cmbw_std_kinds PRIVATE stardraft)
-    add_executable(cmbw_unit_sections tools/plugins/cmbw/probes/cmbw_unit_sections.cpp)  # the unit palette's sections and their units
-    target_link_libraries(cmbw_unit_sections PRIVATE stardraft)
-    add_executable(cmbw_map_eras tools/plugins/cmbw/probes/cmbw_map_eras.cpp)  # a folder's maps by tileset
-    target_link_libraries(cmbw_map_eras PRIVATE stardraft)
-    add_executable(cmbw_paint_one tools/plugins/cmbw/probes/cmbw_paint_one.cpp)  # one stroke of a mod terrain on its ground
-    target_link_libraries(cmbw_paint_one PRIVATE stardraft)
-    add_executable(cmbw_stroke_bench tools/plugins/cmbw/probes/cmbw_stroke_bench.cpp)  # each mod terrain's strokes: times, corners changed far away
-    target_link_libraries(cmbw_stroke_bench PRIVATE stardraft)
-    add_executable(cmbw_report tools/plugins/cmbw/probes/cmbw_report.cpp)  # how each mod terrain is made and what its set lacks: the report for the mod team
-    target_link_libraries(cmbw_report PRIVATE stardraft)
-    add_executable(cmbw_group_maps tools/plugins/cmbw/probes/cmbw_group_maps.cpp)  # which maps use a set's tile groups
-    target_link_libraries(cmbw_group_maps PRIVATE stardraft)
-    add_executable(cmbw_tile_at tools/plugins/cmbw/probes/cmbw_tile_at.cpp)  # a map's tiles and ISOM terrains around a place
-    target_link_libraries(cmbw_tile_at PRIVATE stardraft)
     add_executable(cmbw_neighbors tools/plugins/cmbw/probes/cmbw_neighbors.cpp)  # which wall variants stand beside each other on the maps
     target_link_libraries(cmbw_neighbors PRIVATE stardraft)
-    add_executable(cmbw_set_status tools/plugins/cmbw/probes/cmbw_set_status.cpp)  # which brush sets are terrains in the isometric list
-    target_link_libraries(cmbw_set_status PRIVATE stardraft)
-    add_executable(cmbw_seam_measure tools/plugins/cmbw/probes/cmbw_seam_measure.cpp)  # the seam check and today's rules against the maps' tile pairs
-    target_link_libraries(cmbw_seam_measure PRIVATE stardraft)
-    add_executable(cmbw_reskin_check tools/plugins/cmbw/probes/cmbw_reskin_check.cpp)  # each mod tile's minitile flags against the game tile of its rect
-    target_link_libraries(cmbw_reskin_check PRIVATE stardraft)
-    add_executable(cmbw_reskin_show tools/plugins/cmbw/probes/cmbw_reskin_show.cpp)  # a mod terrain beside a game border that may be its source, piece by piece
-    target_link_libraries(cmbw_reskin_show PRIVATE stardraft)
-    add_executable(cmbw_neighbor_check tools/plugins/cmbw/probes/cmbw_neighbor_check.cpp)  # the maps' neighbouring mod tiles against the pairs their template makes
-    target_link_libraries(cmbw_neighbor_check PRIVATE stardraft)
-    add_executable(cmbw_neighbor_repair tools/plugins/cmbw/probes/cmbw_neighbor_repair.cpp)  # moves mod tiles to the rects their neighbours on the maps fit; a rules file to look at
-    target_link_libraries(cmbw_neighbor_repair PRIVATE stardraft)
-    add_executable(cmbw_isom_copies tools/plugins/cmbw/probes/cmbw_isom_copies.cpp)  # the mod tiles that copy a game border tile (most pixels the same): the base of copy-based rules
-    target_link_libraries(cmbw_isom_copies PRIVATE stardraft)
-    add_executable(cmbw_auto_match tools/plugins/cmbw/probes/cmbw_auto_match.cpp)  # Rectangle match by a program: template tiles to the mod tiles that look most like them
-    target_link_libraries(cmbw_auto_match PRIVATE stardraft)
-    add_executable(cmbw_auto_rows tools/plugins/cmbw/probes/cmbw_auto_rows.cpp)  # which game rect each set's groups stand for on the maps
-    target_link_libraries(cmbw_auto_rows PRIVATE stardraft)
 endif()
 add_executable(scmdbr_probe tools/probes/scmdbr_probe.cpp)  # what an SCMDraft brush file (.scmdbrh) holds
 target_link_libraries(scmdbr_probe PRIVATE storm)

@@ -148,8 +148,6 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-62: Tools > Cosmonarchy > Mod terrain mapper edits the rules: the list of terrains, the example painted with the real brush, the target rect, a checklist of the
   template's rects, the tileset's tiles, Load and Save for `.isom` files. Closing with changes asks Save, Do not save or Cancel.
   Its texts are terse and technical (not STE100).
-- MOD-63: The old rows (built-in rows, repaired rules, the mod team's rules) are only for the research tools and `cmbw_test`
-  (`useBuiltinTerrains(true)`). The program does not change them.
 - MOD-64: The tile groups that the mod adds have terrains learned from the mod's maps (`cmbw_isom.inc`), so that the Tiles list's terrain filter and the terrain checks know them.
 - MOD-65: A Cosmonarchy tab has the mod's brushes as stamps named `Cosmonarchy_<folder>_<name>`, from the SCMDraft brush files in the StarCraft folder. They are the mod's, not the user's: they have no file of their own, and are read once for each tileset.
 - MOD-66: Tools > Cosmonarchy > Try to repair the ISOM makes the map's ISOM again from its tiles. It is one undo step, and the tiles stay.
@@ -203,7 +201,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - `src/mods/*.inc`: generated tables (`cmbw_mapper_rules`, `cmbw_isom`, `cmbw_isom_pieces`, `cmbw_neighbors`, `cmbw_unit_tiers`, `cmbw_crigs`, ...) and hand-written ones (`cmbw_crig_docs`).
 - `apps/editor/core/cmbw.inc`: install, detection, Reopen as, settings, game data, Tools > Cosmonarchy commands.
 - `apps/editor/core/views_isom_rules.inc` (Mod terrain mapper), `views_crigs.inc` (CRIG editor), `views_passages.inc`, `views_est.inc`, `views_recolor.inc`.
-- `tools/plugins/cmbw/`: the research probes (`-Dcmbw_probes=ON`), `cmbw_update.py`, `fetch_mapper_rules.py`, `cmbw_test`.
+- `tools/plugins/cmbw/`: the probes that make the learned tables (`-Dcmbw_probes=ON`), `cmbw_update.py`, `fetch_mapper_rules.py`, `cmbw_test`.
 - `docs/dev/cmbw-update.md` (a mod update, a new terrain row), `docs/dev/cmbw-resource-areas.md` (on hold).
 - Not part of this area: `apps/editor/core/map_mod_mark.inc` is the mark for the modifier keys (Shift, Ctrl, Alt) next to the mouse, not mod support.
 
@@ -220,4 +218,3 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 
 - MOD-22 gives the rule as `docs/dev/cmbw-resource-areas.md` and `src/pathing.cpp` state it (owner 11 is Player 12; the area limit is `kAreaLimit`). Its details were read only in part.
 - The code does not say what happens to the setting `CosmonarchyMaps` when the user moves a map file: the key is the full path.
-- `cmbw_creator_rules.inc` and `cmbw_repaired_rules_*.inc` are used only with `useBuiltinTerrains(true)`; the code does not say whether they will be removed.

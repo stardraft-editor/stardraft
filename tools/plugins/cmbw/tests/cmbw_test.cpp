@@ -44,7 +44,6 @@ int main(int argc, char** argv) {
         Tileset t;
         CHECK(t.load(data, 0, err) && !t.modTerrains.empty(), "the mod author's terrain rules give the Badlands its mod terrains");
     }
-    cmbw::useBuiltinTerrains(true);  // (the checks below are of the old rows, their repairs and files)
     {  // The recolor CRIG (src/mods/cmbw_recolor.cpp): its line both ways and the plugin's math (no map needed).
         cmbw::RecolorValue v;
         CHECK(cmbw::parseRecolorLine("recolor (1 0.8 0.8 1 0.5 ) +2s", v) && v.seconds == 2 &&
@@ -69,51 +68,6 @@ int main(int argc, char** argv) {
         const auto dark = rgb({{0, 0, 0, 1, 1}, {1, 1, 1, 1, 1}}, 10, 10, 10), bright = rgb({{0, 0, 0, 1, 1}, {1, 1, 1, 1, 1}}, 250, 250, 250);
         CHECK(dark[0] <= 1 && bright[0] >= 248, "recolor: two stops are a gradient from the darkest colors to the brightest");
     }
-    // CMBW_NULLS=<era>:<terrain name> (CMBW_OVERRIDE=<a .isom file>): that terrain's pieces with no tiles (Null) or half
-    // (Partial), with the override file and without it.
-    if (const char* q = std::getenv("CMBW_NULLS")) {
-        const std::string s = q, name = s.substr(s.find(':') + 1);
-        const int era = std::atoi(s.c_str());
-        for (const int pass : {0, 1, 2}) {  // (0: the plain rows, not repaired; 1: as the program has them; 2: with the file)
-            const bool on = pass == 2;
-            const char* file = std::getenv("CMBW_OVERRIDE");
-            if (on && !file) break;
-            cmbw::skipRepairedRules(pass == 0);
-            cmbw::useTerrainOverride(on ? std::filesystem::u8path(file) : std::filesystem::path());
-            Tileset t;
-            if (!t.load(data, uint16_t(era), err)) return std::printf("%s\n", err.c_str()), 1;
-            for (const Tileset::ModTerrain& m : t.modTerrains)
-                if (m.name == name) {
-                    int nulls = 0, partial = 0;
-                    for (const auto& p : m.pieces)
-                        nulls += terrainrules::stateOf(p) == terrainrules::PieceState::Null, partial += terrainrules::stateOf(p) == terrainrules::PieceState::Partial;
-                    std::printf("%s, %s: id %d, %zu pieces, %d null, %d partial; null rects:", name.c_str(), pass == 0 ? "plain rows" : on ? "with the file" : "built in", m.id,
-                                m.pieces.size(), nulls, partial);
-                    for (const auto& p : m.pieces)
-                        if (terrainrules::stateOf(p) == terrainrules::PieceState::Null) std::printf(" %d", p[0]);
-                    std::printf("\n");
-                }
-            if (on) {  // (the file's own: whether it applies to this tileset, and its terrain of that name)
-                terrainrules::Rules r;
-                std::string why;
-                if (!terrainrules::load(std::filesystem::u8path(file), r, err)) return std::printf("%s\n", err.c_str()), 1;
-                for (const terrainrules::TilesetRules& ts : r.tilesets) {
-                    if (ts.era != era) continue;
-                    std::printf("file: era %d, %u groups (tileset %zu), fingerprint %s\n", era, ts.groups, t.groups.size(),
-                                ts.fingerprint == terrainrules::fingerprint(t) ? "same" : "differs");
-                    for (const terrainrules::Terrain& x : ts.terrains)
-                        if (x.t.name == name) {
-                            int nulls = 0;
-                            for (const auto& p : x.t.pieces) nulls += terrainrules::stateOf(p) == terrainrules::PieceState::Null;
-                            std::printf("file: %s id %d, %zu pieces, %d null\n", name.c_str(), x.t.id, x.t.pieces.size(), nulls);
-                        }
-                }
-            }
-        }
-        cmbw::useTerrainOverride({}), cmbw::skipRepairedRules(false);
-        return 0;
-    }
-
     // The learned terrains: badlands group 1665 is High Dirt (5) and its border with 8 (src/mods/cmbw_isom.inc).
     Tileset badlands;
     CHECK(badlands.load(data, 0, err), "the mod's badlands tileset loads");
@@ -384,34 +338,6 @@ int main(int argc, char** argv) {
         if (!ts.modTerrains.empty()) CHECK(crossed == 0, "no mod terrain takes another mod terrain's tiles as its stand-in's");
     }
     {
-        // The mod terrains of all tilesets keep their ids (saved maps' ISOM has them: a new row goes after the last of its
-        // tileset, and a new terrain goes into kPinned too), and each of their set's blocks gives pieces (a block that
-        // gives none: its groups have no tiles, the mod renumbered them).
-        struct Pinned {
-            uint16_t era, id;
-            const char* name;
-        };
-        static const Pinned kPinned[] = {
-#include "cmbw_pinned_ids.inc"
-        };
-        int moved = 0, unpinned = 0, empty = 0;
-        for (uint16_t era = 0; era < 8; ++era) {
-            Tileset t;
-            if (!t.load(data, era, err)) continue;
-            for (const Tileset::ModTerrain& m : t.modTerrains) {
-                const Pinned* p = nullptr;
-                for (const Pinned& q : kPinned)
-                    if (q.era == era && m.name == q.name) p = &q;
-                if (!p) ++unpinned, std::printf("      not pinned: {%u, %u, \"%s\"},\n", unsigned(era), unsigned(m.id), m.name.c_str());
-                else if (p->id != m.id) ++moved, std::printf("      %s: id %u, pinned %u\n", m.name.c_str(), unsigned(m.id), unsigned(p->id));
-                if (m.emptyBlocks) ++empty, std::printf("      %s: %d blocks without pieces\n", m.name.c_str(), m.emptyBlocks);
-            }
-            for (const Pinned& q : kPinned)
-                if (q.era == era && std::none_of(t.modTerrains.begin(), t.modTerrains.end(), [&](const auto& m) { return m.name == q.name; }))
-                    ++moved, std::printf("      %s: pinned, but not made\n", q.name);
-        }
-        CHECK(moved == 0 && unpinned == 0, "the mod terrains keep their ids (tools/plugins/cmbw/tests/cmbw_pinned_ids.inc)");
-        CHECK(empty == 0, "each block of each mod terrain's set gives pieces");
         // The neighbor table is the one the maps give now (cmbw_neighbors --inc again after adding or changing terrains).
         const fs::path maps = fs::path(argv[1]).parent_path() / "Starcraft" / "Maps" / "CMBW-Root" / "CMBW-maps";
         if (fs::is_directory(maps)) {
