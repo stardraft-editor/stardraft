@@ -548,8 +548,7 @@ def cmd_check(args, quiet_build=False):
             if "no help in cmbw_crig_docs.inc" in line:
                 warnings.append("a new Cosmonarchy trigger comment command has no help: " + line.strip())
     # The working tree: only the changelog, this version's pictures and the terrain rules may be open (publish commits them)
-    if git("rev-parse", "--abbrev-ref", "HEAD") != "master":
-        problems.append("not on master")
+    # (any branch or worktree: publish pushes HEAD to master; it must have all of GitHub's master, below)
     allowed = ("docs/user/CHANGELOG.md", f"docs/user/images/{version}/", f"tools/shots/{version}.json", MAPPER_RULES, CRIGS, CRIG_WORDS)
     for line in git("status", "--porcelain").splitlines():
         path = line[3:].strip().strip('"')
@@ -649,7 +648,7 @@ def cmd_publish(args):
 
 
 def publish_tag(version, tag, env, dry):
-    steps = [["git", "tag", tag], ["git", *push_git_args(), "push", "--atomic", "origin", "master", tag]]
+    steps = [["git", "tag", tag], ["git", *push_git_args(), "push", "--atomic", "origin", "HEAD:refs/heads/master", tag]]
     # master can move during the build: look again just before the tag
     git("fetch", "--quiet", "origin", "master", check=False)
     if git("rev-list", "--count", "HEAD..origin/master", check=False) not in ("", "0"):
