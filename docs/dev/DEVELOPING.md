@@ -241,13 +241,26 @@ A .dat field whose raw value is in a unit that is difficult to read gets its con
 
 ### UI text
 
+Each text that a user sees (menu, button, label, tooltip, status text, error, question) follows the nine criteria in
+`docs/dev/PRINCIPLES.md`, section "Text". A UI text is plain English: a name (no article, no clause: "Add condition",
+"Allow stacking") or a sentence in its word budget with one idea. ASD-STE100 is for docs, help pages and comments. Do
+not apply it to UI text.
+
+A text that names a control uses the control's words. When you change a label, change these in the same commit:
+
+- the other texts that name it (status texts, tooltips, questions),
+- the translations (`apps/editor/res/lang/*.tsv`: the key is the English text; then `python -I tools/ui_lang_gen.py`),
+- the spec rules (`docs/spec/`) and the help pages (`website/help/`) that name it,
+- the snapshot cases and the tests that look for it (`tools/sdl_snapshots.py`, `tools/tests/`).
+
 `python -I tools/ui_text_lint.py` checks the texts that users see against the rules in `docs/dev/PRINCIPLES.md` ("Text"). It
 extracts the strings of `apps/editor/main_sdl.cpp`, the `.inc` files of the editor, the checker messages in
 `src/triggers.cpp` and the block texts (in `src/data/trigger_blocks.inc`), and it reads `README.md` and
 `docs/user/CHANGELOG.md`. It needs only Python, and GitHub runs it before the build. A new violation makes it exit with
 1. An accepted exception goes into `tools/ui_text_lint_baseline.txt`, one per line with its reason.
 
-- `--warnings` also shows the heuristic checks (passive voice, lists of three). They do not change the exit code.
+- `--warnings` also shows the heuristic checks (passive voice, lists of three) and the texts that break a criterion
+  (a name over its budget, with an article or a clause; a semicolon; two colons). They do not change the exit code.
 - `--dump <file>` writes all the extracted strings (file, line, surface, text) to a JSON file.
 
 The tool does not see the kit gallery, log lines and the theme code.
