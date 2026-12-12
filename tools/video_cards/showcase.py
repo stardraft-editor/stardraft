@@ -5,6 +5,7 @@
     python -I tools/video_cards/showcase.py json   <out.json>            (the website's Features section reads it)
     python -I tools/video_cards/showcase.py demos  [<id>...]             (a demo JSON skeleton for each scene with none)
     python -I tools/video_cards/showcase.py card   <id> <out.png>        (the feature's card)
+    python -I tools/video_cards/showcase.py still  <id> <frame.png>      (the feature's still -> stills/<id>.png and .webp)
     python -I tools/video_cards/showcase.py build  <id>... | --all       (card + recorded clips -> <id>.mp4)
     python -I tools/video_cards/showcase.py category <NN>                (its features' videos -> NN.mp4)
 
@@ -22,8 +23,8 @@ The script (default research/showcase/SCRIPT.md) has a part for each category an
     Still: the ramp close up.
 
 Card is the one line of the feature's card (on the page and in the video). Tags name the audiences (melee, ums, eud,
-mods, all) and the states (new, experimental, mod, windows, network). Map names a file of research/showcase/maps (or
-"none": the start page). Each numbered line is a scene: its caption (the text on the screen, [Q] = a key cap), then
+mods) and the states (tour: in the tour video; new, experimental, needs-mod, windows, network). Map names a map of
+research/showcase/maps (MAPS below; "none": the start page). Each numbered line is a scene: its caption (the text on the screen, [Q] = a key cap), then
 what the recording does. A scene is recorded with tools/demo_video.py from <dir>/<id>/<n>.json ("draw_captions": false),
 which gives <n>.mp4 and <n>.captions.tsv; build puts the card before the clips.
 """
@@ -37,8 +38,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 DIR = os.path.join(ROOT, "research", "showcase")
-AUDIENCES = {"melee", "ums", "eud", "mods", "all"}
-STATES = {"new", "experimental", "mod", "windows", "network"}
+AUDIENCES = {"melee", "ums", "eud", "mods"}
+STATES = {"tour", "new", "experimental", "needs-mod", "windows", "network"}
+MAPS = {"none", "blank40", "plateau40", "sym40", "melee64", "ladder", "space40", "umsmap", "probe", "ashen", "modmap"}
 CARD_MAX, CAPTION_MAX, TITLE_MAX, SCENES_MAX = 80, 48, 30, 3
 SCENE_S = 5.0  # a scene's planned length, for the estimates
 
@@ -111,8 +113,8 @@ def check(cats, problems, path):
             bad = [t for t in f["tags"] if t not in AUDIENCES | STATES]
             if bad or not set(f["tags"]) & AUDIENCES:
                 problems.append(f"{at}: Tags need an audience ({', '.join(sorted(AUDIENCES))}); unknown: {bad}")
-            if not f["map"]:
-                problems.append(f"{at}: no Map")
+            if f["map"] not in MAPS:
+                problems.append(f"{at}: Map \"{f['map']}\" is not one of {', '.join(sorted(MAPS))}")
             if not f["still"]:
                 problems.append(f"{at}: no Still")
     return problems
@@ -142,7 +144,10 @@ def video(f):
 
 
 def state(f):
-    return "done" if os.path.exists(video(f)) else "recorded" if clips(f) else "to do"
+    """to do, recorded (all clips are there), video (built, no still yet) or done (the video and the still)."""
+    if os.path.exists(video(f)):
+        return "done" if os.path.exists(os.path.join(DIR, "stills", f["id"] + ".webp")) else "video"
+    return "recorded" if clips(f) else "to do"
 
 
 def seconds(f):
@@ -167,7 +172,8 @@ def cmd_list(cats, a):
 def cmd_json(cats, out):
     data = [{"id": c["id"], "name": c["name"], "chips": c["chips"], "features": [
         {"id": f["id"], "name": f["name"], "card": f["card"], "tags": f["tags"], "captions": [s[0] for s in f["scenes"]],
-         "video": f["id"] + ".mp4" if os.path.exists(video(f)) else None} for f in c["features"]]} for c in cats]
+         "video": f["id"] + ".mp4" if os.path.exists(video(f)) else None,
+         "still": f["id"] + ".webp" if os.path.exists(os.path.join(DIR, "stills", f["id"] + ".webp")) else None} for f in c["features"]]} for c in cats]
     with open(out, "w", encoding="utf-8", newline="\n") as fp:
         json.dump(data, fp, ensure_ascii=False, indent=1)
     print(out)
@@ -199,7 +205,7 @@ def find(cats, fid):
 
 
 def label(f):
-    return "Experimental" if "experimental" in f["tags"] else "New" if "new" in f["tags"] else ""
+    return " · ".join(t.capitalize() for t in ("new", "experimental") if t in f["tags"])
 
 
 def cmd_build(cats, ids):
@@ -236,7 +242,7 @@ def cmd_category(cats, cid):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["check", "list", "json", "demos", "card", "build", "category"])
+    p.add_argument("command", choices=["check", "list", "json", "demos", "card", "still", "build", "category"])
     p.add_argument("args", nargs="*")
     p.add_argument("--script", default=os.path.join(ROOT, "research", "showcase", "SCRIPT.md"))
     p.add_argument("--dir", help="the folder of the recordings and the videos (default: research/showcase)")
@@ -267,6 +273,13 @@ def main():
         import make_cards
         f = find(cats, a.args[0])
         print(make_cards.render("feature", a.args[1], category=f["name"], number=f["id"], text=f["card"], label=label(f)))
+    elif a.command == "still":
+        f = find(cats, a.args[0])
+        os.makedirs(os.path.join(DIR, "stills"), exist_ok=True)
+        base = os.path.join(DIR, "stills", f["id"])
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", a.args[1], "-vf", "scale=1600:1016", base + ".png"], check=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", base + ".png", "-quality", "82", base + ".webp"], check=True)
+        print(base + ".webp")
     elif a.command == "build":
         cmd_build(cats, [f["id"] for f in features(cats)] if a.all else a.args)
     elif a.command == "category":
