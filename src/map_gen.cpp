@@ -1965,6 +1965,7 @@ static bool generateRemix(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
     p.flips = s.remixFlip && s.remixIsom, p.isom = s.remixIsom, p.symmetry = s.remixIsom ? std::clamp(s.remixSymmetry, 0, 4) : 0;
     p.layout = s.remixKeepLayout;
     p.attempts = s.remixAttempts, p.goBack = s.remixGoBack, p.restarts = s.remixRestarts;
+    p.tileRepairs = s.remixTileRepairs, p.tileFixes = s.remixTileFixes, p.tileTries = s.remixTileTries;
     p.corpus = learnedSampleFolder();  // (Tiles: the pairs of the tileset's sample maps are allowed too)
     RemixResult r;
     auto sketch = [&](const std::vector<uint16_t>& t) {

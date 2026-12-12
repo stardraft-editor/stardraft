@@ -540,7 +540,7 @@ Users (STRATEGY.md, "Users"):
   area (its bounds and 2 tiles more), the area gets new tiles as in the other kinds (an isometric fill would make the
   tiles there again from that ISOM). Other kinds: remixFill (TER-113's
   tile model on the reference's tiles; pairs of the reference, the whole map and the sample maps; the tiles round the
-  area stay). A new seed each time. No symmetry copies (the strip shows no mirror controls for the Remix brush). At
+  area stay). A new seed each time. No symmetry copies (the Remix brush does not use the top bar's symmetry). At
   exit the thread stops before main returns (remixShutdown). `learned_gen_test` checks the isometric fill on two maps: new
   terrain in the area, no new invalid diamonds, the corners round it stay, the same seed gives the same terrain.
   `--check remix-brush` (on the open map): in Isometric and in Rectangle, a stroke with no reference and no selection
@@ -562,6 +562,12 @@ Users (STRATEGY.md, "Users"):
   release on Stop stop a remix with no change and the bar goes.
 - TER-118: Create on the Generate page with Remix uses the preview's map when the preview is done for the page's
   choices (the same seed gives the same map): it makes no new remix. While the preview is not done, Create makes the map.
+- TER-119: Contradictions in a Remix of the map's own tiles (Enforce valid isometric terrain clear; RemixParams::tileRepairs,
+  tileFixes, tileTries; terrain_learn.cpp RemixTileSolver). It does not start again: when no tile fits a place, it makes
+  the area round it again; after Repairs before forcing a tile (1 to 1000; the default value 12) at one place, it puts a
+  tile there that does not fit. Then Fix passes (0 to 50; the default value 5) make the areas with such tiles again.
+  When the result's terrain shares are far from the source's, it makes the map again, up to Tries (1 to 100; the
+  default value 4), and keeps the best. The Generate page shows the three in Contradictions when the box is clear.
 - TER-117: Contradictions in an isometric Remix (RemixParams::attempts, goBack, restarts; terrain_learn.cpp RemixWave).
   When no pattern fits a place, the solve goes back to its last checkpoint (one each 4% of the map's places) and tries
   again with other picks; a checkpoint that fails 4 times goes, and the one before it is used. It keeps up to Go back

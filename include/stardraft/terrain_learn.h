@@ -117,6 +117,9 @@ struct RemixParams {
     // again; `attempts` times (0: it starts again at once), going back up to `goBack` checkpoints. Then it starts again,
     // up to `restarts` times.
     int attempts = 400, goBack = 3, restarts = 100;
+    // The map's own tiles (not isometric, TER-119): the repairs at one place before a tile that does not fit is placed there,
+    // the passes that make the places with such tiles again, and the tries when the result's terrain is far from the source's.
+    int tileRepairs = 12, tileFixes = 5, tileTries = 4;
 };
 struct RemixResult {
     uint16_t era = 0;                  // the source's tileset (the new map has it)

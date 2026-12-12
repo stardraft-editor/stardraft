@@ -496,7 +496,8 @@ private:
              std::to_string(int(s.learnDoodads));
         k += "," + std::to_string(int(s.learnRemix)) + "," + std::to_string(int(s.remixFlip)) + "," + std::to_string(s.remixSymmetry) + "," +
              std::to_string(int(s.remixIsom)) + "," + std::to_string(int(s.remixKeepLayout)) + "," + std::to_string(s.remixAttempts) + "," +
-             std::to_string(s.remixGoBack) + "," + std::to_string(s.remixRestarts) + "," +
+             std::to_string(s.remixGoBack) + "," + std::to_string(s.remixRestarts) + "," + std::to_string(s.remixTileRepairs) + "," +
+             std::to_string(s.remixTileFixes) + "," + std::to_string(s.remixTileTries) + "," +
              (s.learnFrom.empty() ? std::string() : imageTime(s.learnFrom.front()));
         k += "," + std::to_string(s.shapeSymmetry) + "," + std::to_string(s.shapeBases) + "," + std::to_string(int(s.shapePaths)) + "," +
              std::to_string(int(s.shapeBasesHigh)) + "," + std::to_string(int(s.shapeHalf)) + "," + narrow(s.image.wstring()) + "," +
@@ -1622,6 +1623,17 @@ void GenPageView::paint(draw::Canvas& c) {
                 cy = numberRow(c, cx, cy, labelW, cr, "rrestarts", L"Restarts", s.remixRestarts, 1, 1000, 10, nullptr,
                                [this](int v) { settings.remixRestarts = v, changed(); }, L"",
                                L"How many times the remix starts the map again before it stops. Stop ends it at any time.");
+            } else {  // (the map's own tiles: it repairs in place, and does not start again: TER-119)
+                cy = sectionRow(c, cx, cr, cy, L"Contradictions");
+                cy = numberRow(c, cx, cy, labelW, cr, "rtrepairs", L"Repairs before forcing a tile", s.remixTileRepairs, 1, 1000, 4, nullptr,
+                               [this](int v) { settings.remixTileRepairs = v, changed(); }, L"",
+                               L"When no tile fits, the remix makes the area round it again. After this many repairs at one place, it puts a tile there that does not fit.");
+                cy = numberRow(c, cx, cy, labelW, cr, "rtfixes", L"Fix passes", s.remixTileFixes, 0, 50, 1, nullptr,
+                               [this](int v) { settings.remixTileFixes = v, changed(); }, L"",
+                               L"After the map is filled, how many times the remix makes the areas with tiles that do not fit again.");
+                cy = numberRow(c, cx, cy, labelW, cr, "rttries", L"Tries", s.remixTileTries, 1, 100, 1, nullptr,
+                               [this](int v) { settings.remixTileTries = v, changed(); }, L"",
+                               L"When the result's terrain is far from the source map's, the remix makes the map again, up to this many times, and keeps the best.");
             }
         }
     }

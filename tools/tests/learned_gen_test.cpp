@@ -549,6 +549,31 @@ int main(int argc, char** argv) {
         std::printf("%d runs, %d started again after a contradiction, %d extra tries\n", runs, restarted, extra);
         return 0;
     }
+    if (argc > 6 && std::string(argv[2]) == "remixtiles") {  // remixtiles <size> <seeds> <layout 0|1> <maps...>: the map's own tiles, the time of each seed
+        GameData data;
+        std::string error;
+        if (!data.open(install, error)) return std::printf("cannot open the install: %s\n", error.c_str()), 2;
+        const int size = std::atoi(argv[3]), seeds = std::atoi(argv[4]);
+        for (int k = 6; k < argc; ++k) {
+            const fs::path map = fs::u8path(argv[k]);
+            const int era = sampleMapEra(map);
+            Tileset ts;
+            if (era < 0 || !ts.load(data, uint16_t(era), error)) continue;
+            RemixParams p;
+            p.isom = false, p.layout = std::atoi(argv[5]) != 0, p.corpus = install / "Maps";
+            for (int s = 1; s <= seeds; ++s) {
+                RemixResult r;
+                std::string err;
+                const auto t0 = std::chrono::steady_clock::now();
+                const bool ok = remixGenerate(map, ts, size, size, uint32_t(s), r, err, nullptr, p, {});
+                const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+                std::printf("%-28s seed %2d: %s %7.0f ms learn %6.0f solve %7.0f repairs %d rejects %d broken %d/%d\n", map.stem().string().substr(0, 28).c_str(), s,
+                            ok ? "ok" : ("FAILED " + err).c_str(), ms, r.ms.learn, r.ms.solve, r.repairs, r.rejects, r.brokenPairs, r.pairs);
+                std::fflush(stdout);
+            }
+        }
+        return 0;
+    }
     if (argc > 3 && std::string(argv[2]) == "remix") {
         GameData data;
         std::string error;
