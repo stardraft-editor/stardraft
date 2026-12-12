@@ -591,6 +591,9 @@ add_executable(platform_test tools/tests/platform_test.cpp)
 # Shared maps: two programs through a relay (needs Node and the game's files; not run by GitHub): collab_test <relay.mjs>
 add_executable(collab_test tools/tests/collab_test.cpp)
 target_link_libraries(collab_test PRIVATE stardraft_platform)
+# A scripted second person in a shared map, for demo videos (tools/collab_demo_peer.cpp): collab_demo_peer <StarCraft folder> <script> --clipboard
+add_executable(collab_demo_peer tools/collab_demo_peer.cpp)
+target_link_libraries(collab_demo_peer PRIVATE stardraft_platform)
 # The WebSocket client: the protocol's parts with no network; with a relay's address, this system's client through it
 # (CI's Linux job starts relay.mjs): websocket_test [<relay address>]
 add_executable(websocket_test tools/tests/websocket_test.cpp)

@@ -713,8 +713,9 @@ int main(int argc, char** argv) {
         else if (a == "--size") std::sscanf(next().c_str(), "%dx%d", &width, &height), sizeArg = true;
         else if (a == "--scale") scaleArg = float(std::atof(next().c_str()));
         else if (a == "--install") installArg = next();
-        else if (a == "--clipboard") {  // a file: the clipboard's text in a test (shell_sdl.inc shellClipboardText)
-            std::ifstream in(fs::u8path(next()), std::ios::binary);
+        else if (a == "--clipboard") {  // a file: the clipboard's text in a test (shell_sdl.inc shellClipboardText); a Copy writes it
+            gClipboardFile = next();
+            std::ifstream in(fs::u8path(gClipboardFile), std::ios::binary);
             gClipboardArg.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
         }
         else if (a == "--noinstall") noInstallArg = true;  // no StarCraft install is searched for (the start page's banner asks for it), for a snapshot

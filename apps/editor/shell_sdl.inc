@@ -201,13 +201,18 @@ void showFeedbackFilledSdl(const std::wstring& on, const std::wstring& text);  /
 void showFeedbackFilledSdl(const std::wstring& on, const std::wstring& text, draw::View* owner);
 // The text on the system's clipboard; a test run (--clipboard <file>): that file's text, never the system's.
 std::string gClipboardArg;
+std::string gClipboardFile;  // --clipboard <file>: a Copy in a test or a demo also writes the text there (a demo's second program reads it)
 std::string shellClipboardText() {
     if (gSilent) return gClipboardArg;
     return gHost ? gHost->clipboardText() : std::string();
 }
 // Text to the system's clipboard; a test run: to the test's clipboard (shellClipboardText gives it back).
 void shellSetClipboardText(const std::string& utf8) {
-    if (gSilent) return void(gClipboardArg = utf8);
+    if (gSilent) {
+        gClipboardArg = utf8;
+        if (!gClipboardFile.empty()) std::ofstream(fs::u8path(gClipboardFile), std::ios::binary) << utf8;
+        return;
+    }
     if (gHost) gHost->setClipboardText(utf8);
 }
 // Report feedback on `on`, the box holding `text` already (Report feedback on the selected terrain: its tiles).

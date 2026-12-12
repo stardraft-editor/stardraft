@@ -163,7 +163,9 @@ def main():
         with open(settings, "w", encoding="utf-8") as f:
             json.dump(demo.get("settings", {}), f)
         rect, go = os.path.join(folder, "rect.txt"), os.path.join(folder, "go")
-        program = subprocess.Popen([exe, *([map_copy] if map_copy else []), "--settings", settings, "--silent"], cwd=folder)
+        # ("args": more of the program's options; "--clipboard" with a file: a Copy writes the text there, for a second
+        # program such as tools/collab_demo_peer.cpp)
+        program = subprocess.Popen([exe, *([map_copy] if map_copy else []), "--settings", settings, "--silent", *demo.get("args", [])], cwd=folder)
         script = os.path.join(folder, "demo.ahk")
         with open(script, "w", encoding="utf-8") as f:
             capx, capy, capw = demo.get("caption_at", [w // 2, h - 120, 1200])  # the caption box's middle and top, in the client area

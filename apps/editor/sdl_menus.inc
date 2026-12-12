@@ -1365,7 +1365,7 @@ std::string sdlDialogLocation(const fs::path& folder, const std::wstring& fileNa
 // sdlDialogLocation; `filters` must stay until the answer.
 void sdlFileDialog(SDL_FileDialogType type, SDL_DialogFileCallback answered, void* data, const SDL_DialogFileFilter* filters,
                    int filterCount, const std::string& location, const std::string& title, bool many = false) {
-    if (gShotDialogs) {
+    if (gShotDialogs || !gShotPicks.empty()) {  // (a demo's --pick answers too, while it has answers left)
         static const char* const kKinds[] = {"open", "save", "folder"};
         std::string list;
         for (int i = 0; i < filterCount; ++i) list += std::string(i ? " | " : "") + filters[i].name + " (" + filters[i].pattern + ")";
