@@ -132,8 +132,8 @@ enum : int {
     ID_FILE_GENERATE = 1112,  // File > New > Generated map (the Generate map page: core/views_gen_page.inc)
     ID_FILE_NEWCLASSIC = 1109,  // File > New classic map (the New page of a classic map, as the start page's card)
     ID_CMBW_NEW = 1108,  // File > New Cosmonarchy map (the mod installed: the New page of such a map, sdl_new_page.inc)
-    ID_CMBW_OPEN = 1107,  // File > Reopen as > Cosmonarchy map (the mod installed: core/cmbw.inc cmbwReopenActive)
-    ID_CMBW_OPEN_CLASSIC = 1129,  // File > Reopen as > Classic map
+    ID_CMBW_OPEN = 1107,  // File > Reopen as > Cosmonarchy map (the mod installed: core/cmbw.inc reopenActiveAs)
+    ID_FILE_REOPEN_SCR = 1116, ID_FILE_REOPEN_SC,  // File > Reopen as > StarCraft: Remastered map, StarCraft 1.16.1 map
     ID_OPT_TERRAINOVERRIDE = 1110, ID_OPT_TERRAINOVERRIDEFILE,  // Program options > Plugins > Terrain rules override, and its Browse
     ID_OPT_CMBWFOLDER = 1097,  // Program options > Cosmonarchy folder's Browse (Cosmonarchy only: shell_sdl.inc)
     ID_CMBW_CHECKCOMMENTS = 1098,  // Tools > Cosmonarchy > Check the CRIG commands (a Cosmonarchy map's tab only: core/cmbw.inc)
@@ -169,6 +169,7 @@ enum : int {
     ID_TERRAIN_FLAGS_COVER = 1602, ID_TERRAIN_FLAGS_DOODADS = 1603,  // View > Overlays > Provides cover, Doodad tiles
     ID_VIEW_HITBOXES = 1604,  // View > Overlays > Unit collision boxes (core/unit_hitboxes.inc)
     ID_OPT_ANIMATESPRITES = 1605,  // View > Animate sprites (core/map_scene.inc)
+    ID_LAYER_STARTS = 1607,  // Display > Start locations (the start location units: drawn and picked, or not)
     ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
     // The SC:R Enhanced page (the plugin on: core/views_scr_enhanced.inc, core/scr_enhanced.inc): Link a script folder,
     // New JavaScript project, New TypeScript project, Open the script folder, Open the main script, Check the script,

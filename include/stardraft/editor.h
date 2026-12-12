@@ -69,6 +69,22 @@ inline int snapOnMap(float v, int g, int o, int size) {
     return c >= 0 && c < size ? c : int(v);
 }
 
+// The game that a save writes the map for (Editor::mapFormat). Remastered: StarCraft: Remastered (VER 206, or 64 for a
+// StarCraft map; the strings in STR or STRx). Classic: the 1.16.1 game (VER 205, or 63 for a StarCraft map; the strings
+// in STR, at most kClassicStrMax bytes). Only the version and the strings change: the terrain and the other data stay as
+// they are (a Remastered tile or color can show wrong in the 1.16.1 game).
+enum class MapFormat : uint8_t { Remastered, Classic };
+constexpr size_t kClassicStrMax = 0xFFFF;  // the 1.16.1 game's STR: 16-bit offsets
+// The format of a scenario's VER: 206 or 64 Remastered; 205, 63, 59 or 57 (the older versions) Classic; others
+// Remastered.
+MapFormat mapFormatOf(const Chk& chk);
+// The scenario's VER for the format. Classic: 206 -> 205, 64 -> 63. Remastered: 205 -> 206, 63 -> 64 (59 and 57, the
+// original game's, stay: Remastered reads them). Other versions stay as they are.
+void setMapFormatVersion(Chk& chk, MapFormat format);
+// The scenario's strings for the format: Classic writes them as STR (false, with nothing changed: still STRx, when they
+// need more than kClassicStrMax bytes there); Remastered leaves them as they are.
+bool setMapFormatStrings(Chk& chk, MapFormat format);
+
 enum class Arrange { Left, Center, Right, Top, Middle, Bottom, SpreadH, SpreadV, Row, Column, Grid, Circle };  // (Editor::arrangeSelection)
 
 struct Rect {
@@ -520,6 +536,9 @@ public:
     // Replace every unit of type `from` (only selected ones if `selectionOnly`) with type `to`,
     // keeping owner and applicable properties; returns how many were replaced. One undo step.
     int replaceUnits(uint16_t from, uint16_t to, bool selectionOnly);
+    // The selected mineral fields (Mineral Field Type 1 to 3, units 176 to 178) each get one of the three types at random
+    // (another look; the same size and resources); returns how many. One undo step (OBJ-103).
+    int randomizeMineralFields(uint32_t seed);
     // Give the selected units to player `owner` (0..11); the ones that stay neutral (staysNeutral) keep their owner; the
     // owner is valid from then on. Returns how many changed. One undo step.
     int setSelectionOwner(uint8_t owner);
@@ -641,8 +660,13 @@ public:
     // View > Layers > Map revealers off: the revealers are not picked (unitAt, unitsAt, selectRect, selectAll) while hidden.
     // (Hiding them drops the revealers from the selection; a change is a new revision, so the lists are made again.)
     void setMapRevealersHidden(bool hidden);
-    // Whether unit `i` can be picked: false for a hidden map revealer. The map keeps it either way.
-    bool pickable(int unit) const { return !(revealersHidden_ && units_[size_t(unit)].type == kMapRevealerUnit); }
+    // Display > Start locations off: as the revealers, the start locations are not picked while hidden (VIEW-79).
+    void setStartLocationsHidden(bool hidden);
+    // Whether unit `i` can be picked: false for a hidden map revealer or start location. The map keeps it either way.
+    bool pickable(int unit) const {
+        const uint16_t t = units_[size_t(unit)].type;
+        return !(revealersHidden_ && t == kMapRevealerUnit) && !(startsHidden_ && t == 214);
+    }
     // Options > Doodads > Move to the nearest place where it fits: the center (px) nearest (x, y), within `radiusTiles`
     // tiles, where doodad `id` fits (on the map, not on another doodad, dddata.bin when `checkTerrain`), or nullopt.
     std::optional<std::pair<int, int>> nearestDoodadFit(uint16_t id, int x, int y, bool checkTerrain, int radiusTiles = 8) const;
@@ -783,10 +807,19 @@ public:
     Bytes gameSlots() const;
     Bytes editorSlots() const;  // the slots the Players page shows (OWNR; IOWN's when the map has none, and its Computer)
     bool slotsSaved() const;    // whether the map's OWNR is gameSlots already
-    Bytes savedChk() const;  // the scenario.chk that a save writes (OWNR: gameSlots)
-    // Saves for a game on the 1.16.1 engine (a mod such as Cosmonarchy BW): a Remastered map (VER 206) is always written
-    // as a Brood War map (205), the version that game opens.
-    void setBroodWarSaves(bool on) { broodWarSaves_ = on; }
+    Bytes savedChk() const;  // the scenario.chk that a save writes (OWNR: gameSlots; the version and strings of mapFormat)
+    // The game that a save writes the map for: from the VER of the map when it opens (mapFormatOf), then as the program
+    // sets it (File > Reopen as, Save as, the New page; a mod on the 1.16.1 engine such as Cosmonarchy BW: Classic). The
+    // working scenario does not change: only what a save (savedChk) writes. A Classic save writes the strings in STR when
+    // they fit (kClassicStrMax), else in STRx as they are.
+    MapFormat mapFormat() const { return format_; }
+    void setMapFormat(MapFormat f) { format_ = f; }
+    // On: a Classic save is refused when the strings do not fit STR (the program's File > Save and Save as of a map that
+    // is not a project's). Off (the default): they stay in STRx.
+    void setClassicStringsRequired(bool on) { classicStringsRequired_ = on; }
+    // On: a save for a mod on the 1.16.1 engine (Cosmonarchy BW): only VER 206 -> 205, the strings as they are (the
+    // format is not used).
+    void setModSaves(bool on) { modSaves_ = on; }
     // Players 1-8 (index 0-7): who controls the slot (IOWN, the editor's copy; OWNR when the map has no IOWN), the race (SIDE) and the
     // force (FORC). Players 9-12 (index 8-11): the slot and the race only (no force, no color). Forces 1-4: a name (a
     // map string) and their properties. A byte with no name here stays as it is (Controller(9), Race(69)).
@@ -1260,7 +1293,8 @@ private:
     int moveUnitsTo(const std::vector<int>& sel, std::vector<Unit> to);
 
     const GameData& data_;
-    bool broodWarSaves_ = false;  // (setBroodWarSaves)
+    MapFormat format_ = MapFormat::Remastered;  // (mapFormat)
+    bool classicStringsRequired_ = false, modSaves_ = false;  // (setClassicStringsRequired, setModSaves)
     std::filesystem::path path_;
     mutable std::vector<ArchiveFile> files_;
     // The archive's files while they are read (after open); filesError_: why they could not be (save refuses then).
@@ -1306,7 +1340,7 @@ private:
     DoodadTypes doodadTypes_;
     UnitSprites unitSprites_;
     bool allowIllegalUnits_ = false;
-    bool revealersHidden_ = false;
+    bool revealersHidden_ = false, startsHidden_ = false;
     int unitLimit_ = 0;
     bool allowStacking_ = false;
     bool resourceDistance_ = true;

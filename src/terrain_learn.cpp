@@ -675,6 +675,21 @@ struct RemixWave {
     // The progress (RemixProgress): the active positions with one pattern left (placedOne), after prepare and now.
     int decided = 0, decided0 = 0, nActive = 0;
     RemixProgress* prog = nullptr;
+    // Rollback: a contradiction goes back to the last checkpoint (the state after about each 4% of the positions), not
+    // to the start; a checkpoint that fails kCkFails times goes, and the one before it is used. With no checkpoint left
+    // (or maxRollbacks in one try) the try ends as before (0). Up to maxCheckpoints checkpoints, at most about 192 MB
+    // (RemixParams::attempts and goBack).
+    struct Checkpoint {
+        std::vector<uint64_t> wave;
+        std::vector<int> count, par, sz;
+        std::vector<double> sw, swlw, placed, tp;
+        std::vector<uint8_t> cv;
+        double tpn = 0;
+        int decided = 0, fails = 0;
+    };
+    static constexpr int kCkFails = 4;
+    int maxRollbacks = 400, maxCheckpoints = 3;
+    int rollbacks = 0;  // (all tries')
     int root(int a) {
         while (par[size_t(a)] != a) a = par[size_t(a)] = par[size_t(par[size_t(a)])];
         return a;
@@ -824,12 +839,31 @@ struct RemixWave {
         for (size_t i = 0; i < P; ++i)
             if (active[i] && count[i] > 1) heap.push({entropy(i), int(i)});
         std::vector<double> wt(size_t(T), 0);
+        const size_t ckBytes = wave.size() * 8 + count.size() * 4 + (sw.size() + swlw.size()) * 8 + cv.size() * 9 + 1;
+        const size_t maxCk = std::clamp<size_t>((size_t(192) << 20) / ckBytes, 1, size_t(std::max(1, maxCheckpoints)));
+        const int every = std::max(32, nActive / 25);
+        std::vector<Checkpoint> ck;  // (oldest first)
+        int nextCk = decided + every, tryRollbacks = 0;
+        auto save = [&] {
+            if (ck.size() == maxCk) ck.erase(ck.begin());
+            Checkpoint& c = ck.emplace_back();
+            c.wave = wave, c.count = count, c.par = par, c.sz = sz, c.sw = sw, c.swlw = swlw, c.placed = placed, c.tp = tp, c.cv = cv;
+            c.tpn = tpn, c.decided = decided;
+        };
+        auto restore = [&](const Checkpoint& c) {
+            wave = c.wave, count = c.count, par = c.par, sz = c.sz, sw = c.sw, swlw = c.swlw, placed = c.placed, tp = c.tp, cv = c.cv;
+            tpn = c.tpn, decided = c.decided;
+            heap = {};
+            for (size_t i = 0; i < P; ++i)
+                if (active[i] && count[i] > 1) heap.push({entropy(i), int(i)});
+        };
         for (long step = 1;; ++step) {
             if ((step & 63) == 0) {
                 if (cancel && cancel->load()) return -1;
                 if (prog) prog->done.store(decided, std::memory_order_relaxed);
                 if (progress && remixMs(lastSketch) >= kSketchMs) progress(), lastSketch = RemixClock::now();
             }
+            if (decided >= nextCk) save(), nextCk = decided + every;
             int best = -1;
             while (!heap.empty()) {
                 const auto [e, i] = heap.top();
@@ -916,7 +950,15 @@ struct RemixWave {
                 if (ok && count[size_t(i)] > 1) heap.push({entropy(size_t(i)), i});
             }
             dirty.clear();
-            if (!ok) return stack.clear(), 0;
+            if (!ok) {
+                stack.clear();
+                if (std::getenv("STARDRAFT_REMIX_TRACE")) std::fprintf(stderr, "  contradiction: decided %d of %d, every %d, checkpoints %zu (max %zu), bytes %zu\n", decided, nActive, every, ck.size(), maxCk, ckBytes);
+                while (!ck.empty() && ck.back().fails >= kCkFails) ck.pop_back();
+                if (ck.empty() || tryRollbacks >= maxRollbacks) return 0;
+                ++ck.back().fails, ++tryRollbacks, ++rollbacks;
+                restore(ck.back());
+                nextCk = decided + every;
+            }
         }
     }
 };
@@ -1034,6 +1076,7 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
                 for (int a = 0; a < N; ++a)
                     if (L.in[size_t(j + b) * size_t(L.W) + size_t(i + a)]) act[size_t(j) * size_t(PW) + size_t(i)] = 1;
     RemixWave wv(M, PW, PH, std::move(act));
+    wv.maxRollbacks = std::max(0, P.attempts), wv.maxCheckpoints = std::clamp(P.goBack, 1, 10);
     const std::map<uint16_t, int> areas = remixLargestAreas(SL.val, known, SL.W, SL.H);
     remixShares(wv, M, share, &areas);
     if (!wv.prepare()) return error = "The map's terrain has too few patterns to remix", false;
@@ -1091,7 +1134,8 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
         };
     // Solve (up to kTries tries); a result whose terrain shares are far from the source's (a runaway area of one terrain)
     // is made again (up to kRejects times).
-    constexpr int kTries = 100, kRejects = 5;
+    const int kTries = std::max(1, P.restarts);
+    constexpr int kRejects = 5;
     constexpr double kMaxShareDiff = 0.15;
     bool solved = false;
     for (int rej = 0; rej <= kRejects; ++rej) {
@@ -1099,7 +1143,7 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
         for (int k = 0; k < kTries && !solved; ++k) {
             const int r = wv.run(rng, cancel, progress, lastSketch);
             if (r < 0) return error = "cancelled", false;
-            solved = r == 1, ++out.tries;
+            solved = r == 1, ++out.tries, out.rollbacks = wv.rollbacks;
         }
         if (!solved) return error = "The remix did not finish. Try another seed", false;
         std::map<uint16_t, double> sh;
@@ -1156,6 +1200,7 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
                 }
             }
         RemixWave w2(M, PW, PH, std::move(act2));
+        w2.maxRollbacks = wv.maxRollbacks, w2.maxCheckpoints = wv.maxCheckpoints;
         remixShares(w2, M, share, &areas);
         w2.fixedAt = std::move(fixedAt);
         w2.seedCv.assign(rv.size(), 0);
@@ -1406,8 +1451,13 @@ using RemixGuide = std::vector<std::array<float, kTileClasses>>;
 // kCap possible tiles). A cell with no possible tile clears a square round it (larger when that place fails again) and
 // its domains are made again.
 struct RemixTileSolver {
-    static constexpr int kCap = 64, kGrow = 3, kRMax = 6, kGiveUp = 12;  // (kGiveUp: the fails at one place before force)
+    static constexpr int kGrow = 3, kRMax = 6;
+    static constexpr int kCap = 64;
+    int giveUp = 12;  // the fails at one place before force (RemixParams::tileRepairs)
     int forced = 0;  // (places that force gave a tile)
+    long stepsUsed = 0;  // (the last run's steps: for the trace)
+    // (a clear computes the open places again up to kClearRim round it: 2 is enough, and 4 took a third longer)
+    static constexpr int kClearRim = 2;
     static constexpr long kPropCells = 100000;
     static constexpr double kGuide = 6, kSmooth = 0.05, kForeign = 0.01;  // (kForeign: a tile not in the sample)
     const RemixTileModel& M;
@@ -1471,7 +1521,11 @@ struct RemixTileSolver {
         }
         count(c);
     }
-    double weight(int c, int t) const {
+    // `gf`: the guide's factor of each class at c (guideFactors), so that exp is not computed for each tile.
+    void guideFactors(int c, double* gf) const {
+        for (int k = 0; k < kTileClasses; ++k) gf[k] = guide ? std::exp(kGuide * ((*guide)[size_t(c)][k] - 1.0)) : 1.0;
+    }
+    double weight(int c, int t, const double* gf) const {
         double w = 1;  // (the pair counts beside the placed neighbors: they carry the frequency, so not the tile's own share)
         for (int d = 0; d < 4; ++d) {
             const int n = nb(c, d);
@@ -1481,7 +1535,7 @@ struct RemixTileSolver {
             const auto it = M.pc.find(RemixTileModel::pk(a, (d + 2) & 3, t));
             w *= ((it == M.pc.end() ? 0.0 : it->second) + kSmooth) / (M.count[size_t(a)] + 1.0);
         }
-        if (guide) w *= std::exp(kGuide * ((*guide)[size_t(c)][M.cls[size_t(t)]] - 1.0));
+        w *= gf[M.cls[size_t(t)]];
         if (M.count[size_t(t)] <= 0) w *= kForeign;
         return w;
     }
@@ -1493,7 +1547,8 @@ struct RemixTileSolver {
     // A tile for c whose open neighbors keep a possible tile (`check`), by weight; -1 none.
     int pickTile(int c, bool check) {
         cand.clear();
-        double sum = 0;
+        double sum = 0, gf[kTileClasses];
+        guideFactors(c, gf);
         const uint64_t* dc = D(c);
         for (size_t k = 0; k < words; ++k)
             for (uint64_t b = dc[k]; b; b &= b - 1) {
@@ -1509,7 +1564,7 @@ struct RemixTileSolver {
                     ok = any;
                 }
                 if (!ok) continue;
-                const double w = weight(c, t);
+                const double w = weight(c, t, gf);
                 cand.push_back({t, w}), sum += w;
             }
         if (cand.empty()) return -1;
@@ -1536,12 +1591,21 @@ struct RemixTileSolver {
                 if (n < 0 || asg[size_t(n)] != -1) continue;
                 std::fill(mask.begin(), mask.end(), 0);
                 const uint64_t* da = D(a);
-                for (size_t k = 0; k < words; ++k)
-                    for (uint64_t b = da[k]; b; b &= b - 1) {
+                uint64_t* dn = D(n);
+                // (the supports of a's tiles; it stops when they cover all of n's tiles: no change, the usual case for a
+                // large domain, so a large domain propagates too at little cost)
+                bool covered = false;
+                int sinceCheck = 0;
+                for (size_t k = 0; k < words && !covered; ++k)
+                    for (uint64_t b = da[k]; b && !covered; b &= b - 1) {
                         const uint64_t* cm = &M.compat[d][(k * 64 + size_t(std::countr_zero(b))) * words];
                         for (size_t j = 0; j < words; ++j) mask[j] |= cm[j];
+                        if (++sinceCheck == 8) {
+                            sinceCheck = 0, covered = true;
+                            for (size_t j = 0; j < words && covered; ++j) covered = (dn[j] & ~mask[j]) == 0;
+                        }
                     }
-                uint64_t* dn = D(n);
+                if (covered) continue;
                 bool changed = false;
                 for (size_t j = 0; j < words; ++j) {
                     const uint64_t v = dn[j] & mask[j];
@@ -1562,27 +1626,44 @@ struct RemixTileSolver {
                 int& a = asg[size_t(y) * size_t(W) + size_t(x)];
                 if (a >= 0 && !fixedCell[size_t(y) * size_t(W) + size_t(x)]) a = -1, --filledN;
             }
-        for (int y = std::max(0, cy - r - 4); y <= std::min(H - 1, cy + r + 4); ++y)
-            for (int x = std::max(0, cx - r - 4); x <= std::min(W - 1, cx + r + 4); ++x)
+        const int rw = r + kClearRim;
+        for (int y = std::max(0, cy - rw); y <= std::min(H - 1, cy + rw); ++y)
+            for (int x = std::max(0, cx - rw); x <= std::min(W - 1, cx + rw); ++x)
                 if (asg[size_t(y) * size_t(W) + size_t(x)] == -1) recompute(y * W + x);
     }
     void deadEnd(int c) {
         const int f = ++failAt[size_t(c)];
-        if (f > kGiveUp && asg[size_t(c)] == -1 && !fixedCell[size_t(c)]) return force(c);
+        if (f > giveUp && asg[size_t(c)] == -1 && !fixedCell[size_t(c)]) return force(c);
         clearArea(c % W, c / W, std::min(1 + f / kGrow, kRMax));
     }
     // A place that fails again and again (the clearing goes round in a loop there): the tile that most of its placed
     // neighbors allow (the most frequent of those), a pair or more not in the rules; its open neighbors are computed again.
     void force(int c) {
         int best = 0, bestN = -1;
+        double bestW = -1, gf[kTileClasses];
+        guideFactors(c, gf);
+        // (the tiles that a placed neighbor allows: only they can have a neighbor's support; none: every tile)
+        std::fill(mask.begin(), mask.end(), 0);
+        bool anyNb = false;
+        for (int k = 0; k < 4; ++k)
+            if (const int o = nb(c, k); o >= 0 && asg[size_t(o)] >= 0) {
+                const uint64_t* cm = &M.compat[(k + 2) & 3][size_t(asg[size_t(o)]) * words];
+                for (size_t j = 0; j < words; ++j) mask[j] |= cm[j];
+                anyNb = true;
+            }
         for (size_t t = 0; t < M.key.size(); ++t) {
+            if (anyNb && !(mask[t / 64] >> (t % 64) & 1)) continue;
             int n = 0;
             for (int k = 0; k < 4; ++k) {
                 const int o = nb(c, k);
                 if (o >= 0 && asg[size_t(o)] >= 0) n += int(M.compat[(k + 2) & 3][size_t(asg[size_t(o)]) * words + t / 64] >> (t % 64) & 1);
             }
-            if (n > bestN || (n == bestN && M.baseW[t] > M.baseW[size_t(best)])) best = int(t), bestN = n;
+            // (equal: the guide's class here, then the frequent tile, so the forced tiles keep the canvas's terrain)
+            const double w = M.baseW[t] * gf[M.cls[t]];
+            if (n > bestN || (n == bestN && w > bestW)) best = int(t), bestN = n, bestW = w;
         }
+        // (not kept as fixed: a later clear can take it away, so the pairs round it can be made to fit; kept, a
+        // 128 x 128 map had 2000 such pairs in place of 0 to 100)
         unbucket(c);
         asg[size_t(c)] = best, ++forced, ++filledN;
         std::fill_n(D(c), words, 0);
@@ -1647,6 +1728,7 @@ struct RemixTileSolver {
         const long maxSteps = long(cells) * 40;
         int result = 0;
         for (long steps = 1;; ++steps) {
+            stepsUsed = steps;
             if (steps > maxSteps) break;
             if ((steps & 255) == 0) {
                 if (cancel && cancel->load()) return -1;
@@ -1732,7 +1814,8 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
     // guide), so that the water, the levels and the cliffs, also those inside a block, are where the canvas has them;
     // every tile new. A block with no fit to the blocks round it can keep pairs not in the rules: up to kFixes passes
     // more make a square round them again (3 tiles round them, then 3 more each pass).
-    constexpr int kBlock = 16, kFixes = 5, kKeepR = 2;
+    constexpr int kBlock = 16, kKeepR = 2;
+    const int kFixes = std::clamp(P.tileFixes, 0, 50);
     std::vector<uint16_t> canvas;
     if (P.layout) {
         std::vector<uint8_t> target(size_t(W) * size_t(H));
@@ -1758,7 +1841,7 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
     out.ms.learn = remixMs(t0), t0 = RemixClock::now();
     // Up to kTries solves (another seed each): a result whose classes' shares are far from the source's (a runaway area of
     // one class, as grass where the source has water: from inside it, no tiles lead back) is made again; the best is kept.
-    const int kTries = size_t(W) * size_t(H) > 128 * 128 ? 2 : 4;  // (fewer on large maps: each try takes longer)
+    const int kTries = std::clamp(P.tileTries, 1, 100);
     constexpr double kMaxDev = 0.35;
     double srcShare[kTileClasses] = {};
     for (uint8_t c : cls) srcShare[c] += 1.0 / double(cls.size());
@@ -1768,29 +1851,49 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
         std::vector<uint16_t> tiles = canvas;
         std::optional<RemixTileSolver> last;
         int repairs = 0;  // (all passes')
+        // (the fix passes: the result with the fewest pairs not in the rules is kept; a pass that does not make it better
+        // ends them, as more passes open larger areas and take longer for no gain)
+        std::vector<uint16_t> bestTiles;
+        int bestPairs = 0, bestBroken = -1;
         for (int pass = 0; pass < 2 + kFixes; ++pass) {
             std::vector<uint8_t> open(size_t(W) * size_t(H), 0);  // (the cells made again)
+            const std::vector<uint8_t>& open_ = open;
             if (pass < 2) {
                 for (int y = 0; y < H; ++y)
                     for (int x = 0; x < W; ++x) open[size_t(y) * size_t(W) + size_t(x)] = ((x / kBlock + y / kBlock) & 1) == pass;
             } else {
                 const std::vector<int> bad = last->brokenCells();
                 if (bad.empty()) break;
-                const int kFixR = 3 * (pass - 1);
+                const int kFixR = std::min(3 * (pass - 1), 9);
                 for (int c : bad)
                     for (int y = std::max(0, c / W - kFixR); y <= std::min(H - 1, c / W + kFixR); ++y)
                         for (int x = std::max(0, c % W - kFixR); x <= std::min(W - 1, c % W + kFixR); ++x) open[size_t(y) * size_t(W) + size_t(x)] = 1;
             }
             RemixTileSolver& sv = last.emplace(M, W, H, s + uint32_t(pass));
-            sv.guide = &guide;
+            sv.guide = &guide, sv.giveUp = std::clamp(P.tileRepairs, 1, 1000);
             for (size_t i = 0; i < tiles.size(); ++i) sv.asg[i] = open[i] ? -1 : remixBanned(ts, tiles[i]) ? -2 : M.idOf(tiles[i]);
+            const auto tp = RemixClock::now();
             const int r = sv.run(cancel, onSketch);
+            if (std::getenv("STARDRAFT_REMIX_TRACE")) {
+                int pairs = 0, brokenN = 0;
+                sv.broken(pairs, brokenN);
+                int open = 0;
+                for (uint8_t o : open_) open += o;
+                std::fprintf(stderr, "  tiles try %d pass %d: %s %.0f ms, open %d, steps %ld, repairs %d, forced %d, broken %d, vocab %zu\n", k, pass,
+                             r == 1 ? "done" : r == 0 ? "LIMIT" : "?", remixMs(tp), open, sv.stepsUsed, sv.repairs, sv.forced, brokenN, M.key.size());
+            }
             if (r == -2) return error = "The map's tiles have too few pairs to remix", false;
             if (r < 0) return error = "cancelled", false;
             tiles = sv.tiles();
             repairs += sv.repairs;
+            if (pass >= 1) {
+                int pairs = 0, brokenN = 0;
+                sv.broken(pairs, brokenN);
+                if (bestBroken >= 0 && brokenN >= bestBroken) break;  // (no better: the best stays)
+                bestTiles = tiles, bestPairs = pairs, bestBroken = brokenN;
+            }
         }
-        RemixTileSolver& sv = *last;
+        if (bestBroken >= 0) tiles = bestTiles;
         double share[kTileClasses] = {}, dev = 0;
         for (uint16_t t : tiles) share[remixTileClass(ts, t)] += 1.0 / double(tiles.size());
         for (int c = 0; c < kTileClasses; ++c) dev += std::abs(share[c] - srcShare[c]);
@@ -1799,10 +1902,7 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
             for (int c = 0; c < kTileClasses; ++c) std::fprintf(stderr, " %.2f/%.2f", share[c], srcShare[c]);
             std::fprintf(stderr, " (made/source) off %.2f\n", dev);
         }
-        if (dev < bestDev) {
-            bestDev = dev, out.repairs = repairs, out.tiles = std::move(tiles);
-            sv.broken(out.pairs, out.brokenPairs);
-        }
+        if (dev < bestDev) bestDev = dev, out.repairs = repairs, out.tiles = std::move(tiles), out.pairs = bestPairs, out.brokenPairs = std::max(0, bestBroken);
         if (dev <= kMaxDev) break;
         ++out.rejects;
     }
@@ -2045,7 +2145,7 @@ bool remixFillIsom(const std::function<uint16_t(int, int)>& cornerAt, int cols, 
             if (progress) progress->attempt.store(out.tries + 1, std::memory_order_relaxed);
             const int r = wv.run(rng, cancel, {}, lastSketch);
             if (r < 0) return error = "cancelled", false;
-            solved = r == 1, ++out.tries;
+            solved = r == 1, ++out.tries, out.rollbacks = wv.rollbacks;
         }
     }
     if (!solved) return error = "The fill did not finish. Try again or mark another reference", false;

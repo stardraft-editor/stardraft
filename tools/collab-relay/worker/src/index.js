@@ -54,17 +54,41 @@ const SECURITY_HEADERS = {
   'Strict-Transport-Security': 'max-age=31536000',
 };
 
+const SITE = 'https://stardraft.app';  // (the program's site: the invite page takes its logo and look)
+
 function landingPage() {
   const nonce = randomId();
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StarDraft collaborative editing</title><style nonce="${nonce}">
-body{font:16px/1.5 system-ui,sans-serif;background:#16181d;color:#e6e6e6;margin:0;display:grid;place-items:center;min-height:100vh}
-main{max-width:34em;padding:24px}a.b{display:inline-block;background:#3d7bfd;color:#fff;padding:.6em 1.2em;border-radius:6px;text-decoration:none}
-p.s{color:#9aa0aa;font-size:14px}</style></head>
-<body><main><h1>StarDraft collaborative editing</h1><p id="what">You have an invite to a StarDraft 2 session.</p>
-<p><a class="b" id="open" href="#">Open in StarDraft 2</a></p>
+<title>StarDraft 2 collaborative editing</title>
+<link rel="icon" type="image/png" sizes="32x32" href="${SITE}/assets/app-32.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style nonce="${nonce}">
+:root{--bg:#0c0e11;--raise:#13161a;--line:#252a31;--grid:rgba(92,224,150,0.06);--text:#e9e5dc;--muted:#8e939b;--accent:#5ce096;--on-accent:#04130a;
+--display:"Chakra Petch",system-ui,sans-serif;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;position:relative}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+background-size:32px 32px;background-position:-1px -1px;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+nav,main,footer{position:relative;width:100%;max-width:40em;margin:0 auto;padding:0 24px}
+nav{padding-top:20px;padding-bottom:20px}
+.home{display:inline-flex;align-items:center;gap:10px;font:600 1rem var(--display);color:var(--text);text-decoration:none}
+.home img{width:24px;height:24px}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:32px;padding-bottom:48px;border-top:1px solid var(--line)}
+h1{font:600 clamp(1.8rem,5vw,2.4rem)/1.2 var(--display);letter-spacing:.01em;margin:0 0 16px;display:flex;align-items:center;gap:14px}
+h1 img{width:1.1em;height:1.1em;filter:drop-shadow(0 0 24px rgba(92,224,150,.25))}
+.lede{font-size:1.2rem;margin:0 0 24px}
+.btn{display:inline-block;padding:12px 20px;text-decoration:none;font-weight:600;font-size:.95rem;border:1px solid var(--accent);border-radius:2px;background:var(--accent);color:var(--on-accent)}
+.btn:hover{filter:brightness(1.08)}
+p.s{color:var(--muted);font-size:.9rem;margin:16px 0 0}
+p.s b{color:var(--text);font-weight:500}
+footer{padding-top:16px;padding-bottom:24px;color:var(--muted);font-size:.85rem}
+footer a{color:inherit;text-underline-offset:2px}footer a:hover{color:var(--accent)}</style></head>
+<body><nav><a class="home" href="${SITE}/"><img src="${SITE}/assets/app-32.png" alt="">StarDraft 2</a></nav>
+<main><h1><img src="${SITE}/assets/app-256.png" alt="">Collaborative editing</h1><p class="lede" id="what">You have an invite to a StarDraft 2 session.</p>
+<p><a class="btn" id="open" href="#">Open in StarDraft 2</a></p>
 <p class="s">Nothing happens? Start StarDraft 2, select <b>File &gt; Collaborative editing &gt; Join session</b> and paste the address of this page.</p>
 <p class="s">The map goes between the programs end to end encrypted. This server cannot read it.</p></main>
+<footer>No StarDraft 2 yet? <a href="${SITE}/">Get it at stardraft.app</a></footer>
 <script nonce="${nonce}">
 const f = location.hash.slice(1);
 if (/^[ev][A-Za-z0-9_-]{22}$/.test(f)) {
@@ -82,7 +106,7 @@ if (/^[ev][A-Za-z0-9_-]{22}$/.test(f)) {
     headers: {
       ...SECURITY_HEADERS,
       'Content-Type': 'text/html; charset=utf-8',
-      'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+      'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src ${SITE}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
     },
   });
 }

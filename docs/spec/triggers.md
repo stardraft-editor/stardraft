@@ -112,6 +112,9 @@ Users:
 - TRG-37: A sentence binds its slots by name, never by position.
 - TRG-38: Blocks of the tiers `hidden` and `replaced` are not offered in the block picker or the quick picker. The
   timing blocks (After a delay, Every so often, Sequence, Pause) are hidden for now.
+- TRG-154: A block can have other words that find it in the block picker and Quick add (`blockAliases`): the words
+  people type for it that are not in its title. Any of these has "or" and "either". In the block picker a typed word
+  that is one of them puts the block first.
 - TRG-39: A value has one type. The type decides the picker, the check and the help (`TriggerPicker`). A value with a
   type that has no clear picker shows purple, and the checker gives an Info for it.
 - TRG-40: A number value can be a value block instead (a value from the game, such as a unit's hit points). Files with

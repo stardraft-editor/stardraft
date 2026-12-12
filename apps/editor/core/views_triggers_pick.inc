@@ -17,6 +17,19 @@ public:
 std::vector<std::string> gRecentBlocks;  // the blocks added last, newest first (the picker's Recent)
 const char* const kRecentCategory = "\x01Recent";
 
+// Other words that find a block (TRG-154): the words people type for it that are not in its title. A typed word that is
+// one of them puts the block first, before the titles that start with it.
+std::wstring blockAliases(const std::string& id) {
+    if (id == "cond.anyof") return L"or either";
+    return L"";
+}
+inline bool aliasWord(const std::wstring& aliases, const std::wstring& w) {
+    std::wistringstream in(aliases);
+    for (std::wstring a; in >> a;)
+        if (a == w) return true;
+    return false;
+}
+
 // The category each picker (actions, conditions) last showed, while StarDraft runs.
 std::string gLastBlockCategory[2];
 
@@ -221,7 +234,7 @@ private:
             const bool recent = category == kRecentCategory;
             if (recent && ws.empty() && std::find(gRecentBlocks.begin(), gRecentBlocks.end(), d.id) == gRecentBlocks.end()) continue;
             if (!recent && !category.empty() && ws.empty() && d.category != category) continue;
-            std::wstring hay = widen(d.title + " " + d.sentence + " " + d.category + " " + d.docs);
+            std::wstring hay = widen(d.title + " " + d.sentence + " " + d.category + " " + d.docs) + L" " + blockAliases(d.id);
             std::transform(hay.begin(), hay.end(), hay.begin(), ::towlower);
             bool ok = true;
             for (const auto& w : ws) ok &= hay.find(w) != std::wstring::npos;
@@ -231,7 +244,7 @@ private:
             auto rank = [&](const TriggerDef* d) {
                 std::wstring title = widen(d->title);
                 std::transform(title.begin(), title.end(), title.begin(), ::towlower);
-                return title.rfind(ws[0], 0) == 0 ? 0 : title.find(ws[0]) != std::wstring::npos ? 1 : 2;
+                return aliasWord(blockAliases(d->id), ws[0]) ? 0 : title.rfind(ws[0], 0) == 0 ? 1 : title.find(ws[0]) != std::wstring::npos ? 2 : 3;
             };
             std::stable_sort(shown_.begin(), shown_.end(), [&](const TriggerDef* a, const TriggerDef* b) { return rank(a) < rank(b); });
         }

@@ -145,6 +145,12 @@ int scaled(int v) { return scale(v); }
 // (draw::wheelMayStep), so that a scroll of the page past one changes nothing.
 using NewPageDropdown = stardraft::kit::Dropdown;
 
+// The Format row's choices (NewPageView::format): the game that the map is saved for. Cosmonarchy BW: with the mod
+// installed, for a map (not an EUD project); the map is made with the mod's data.
+const wchar_t* const kNewFormatNames[] = {L"StarCraft: Remastered", L"StarCraft 1.16.1", L"Cosmonarchy BW"};
+bool cmbwInstalled();  // (core/cmbw.inc)
+bool cmbwMode();
+
 // The New page's view: the choices, the tileset's generator, the preview, and the painting and the clicks of the page.
 class NewPageView final : public draw::View {
 public:
@@ -192,6 +198,9 @@ public:
     // Generate map page (views_gen_page.inc), which the Start column's card opens.
     bool project = false;
     bool cosmonarchy = false;  // a Cosmonarchy BW map (the start page's card): a blank map only, made with the mod's data
+    // The Format row: 0 StarCraft: Remastered, 1 StarCraft 1.16.1, 2 Cosmonarchy BW (the same as cosmonarchy).
+    int format = 0;
+    int kind = 0;  // the kind of the page: 0 a classic map, 1 an EUD project, 2 a Cosmonarchy BW map (setKind)
     bool copyMap = false;      // an EUD project: Start "Import an existing map" (a copy of the map in fromMap)
     bool terrainOnly = false;  // a classic project: Start "The terrain of a map" (a new map with only the terrain of the map in fromMap)
     int card = 0;              // the start page's card that the keyboard is on (0 or 1)
@@ -222,6 +231,7 @@ public:
     bool projectShown = false, createEnabled = true;
     std::string startOffered;  // the Start choices shown (blank, import, terrain), joined with commas
     draw::Rect terrainBox{}, footer{};  // the Blank row's terrain box; the Create and Cancel row (in the page's area)
+    draw::Rect formatBox{};  // the Format row's box
     draw::Rect previewRect{}, genCard{};  // the preview; the Generate map card
     int sizeX0 = 0, sizeX1 = 0, sizeY[2] = {0, 0};  // the Width and Height sliders: the track's ends and the middle of each
     bool footerStuck = false;  // the Create and Cancel row is held at the bottom of the page (the content scrolls under it)
@@ -246,8 +256,8 @@ public:
 
     // The tab's kind and fresh choices (the open map's tileset, 128 x 128, blank). kind: 0 a classic project, 1 an EUD
     // project, 2 a Cosmonarchy BW map.
-    void reset(int kind) {
-        project = kind == 1, cosmonarchy = kind == 2, card = kind == 1 ? 1 : 0;
+    void reset(int k) {
+        setKind(k);
         copyMap = false, terrainOnly = false;
         era = openEra_;
         terrain = 0, w = h = 128, scroll = 0;
@@ -259,6 +269,26 @@ public:
     }
     // The era of the open map (for the fresh choices of a map that is open); set by the host.
     void setOpenEra(uint16_t e) { openEra_ = e; }
+    // The page's kind (0 a classic map, 1 an EUD project, 2 a Cosmonarchy BW map) and its default format: StarCraft:
+    // Remastered; Cosmonarchy BW for a Cosmonarchy map, and for a classic map while a Cosmonarchy map's tab is active.
+    void setKind(int k) {
+        kind = k, project = k == 1, card = k == 1 ? 1 : 0;
+        setFormat(k == 2 || (k == 0 && cmbwMode() && cmbwInstalled()) ? 2 : 0);
+    }
+    // The formats that the Format row offers: Cosmonarchy BW too for a map, with the mod installed; only Cosmonarchy BW on
+    // a Cosmonarchy map's page when the game's data is not open.
+    std::vector<int> formatsOffered() const {
+        extern bool gDataOk;  // (sdl_main_view.inc)
+        if (cosmonarchy && !gDataOk) return {2};
+        if (!project && (cmbwInstalled() || cosmonarchy)) return {0, 1, 2};
+        return {0, 1};
+    }
+    void setFormat(int f) {
+        format = std::clamp(f, 0, 2);
+        const bool mod = format == 2;
+        if (mod != cosmonarchy) cosmonarchy = mod, loadedEra = 0xFFFF, terrain = 0, changed();  // (the tilesets of the other data)
+        invalidate();
+    }
 
     // The choices that the preview's map is made with, as text (the size, the tileset, the terrain).
     std::string choicesText() {
@@ -467,6 +497,7 @@ private:
     void paintPreview(draw::Canvas& c, draw::Rect pv);
     void paintSizeRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* name, uint16_t& value, int which, int footerTop);
     void pickTerrain(draw::Rect b);
+    void pickFormat(draw::Rect b);
     int openEra_ = 0;
     NewPageHost& host_;
     stardraft::kit::TextField name_, location_, output_, fromMap_;

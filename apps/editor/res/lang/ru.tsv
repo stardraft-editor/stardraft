@@ -3959,7 +3959,6 @@ Start &page\tCtrl+N	&Начальная страница\tCtrl+N
 &Reopen as	&Открыть заново как
 Map &only\tF11	&Только карта\tF11
 Reopen as Cosmonarchy map	Открыть заново как карту Cosmonarchy
-Reopen as classic map	Открыть заново как классическую карту
 Invalid area for town halls	Недопустимая зона для главных зданий
 Invalid area for resources	Недопустимая зона для ресурсов
 Selected unit vision and ranges	Обзор и дальность выбранных юнитов
@@ -4530,3 +4529,15 @@ Add layer	Добавить слой
 Blank: Melee	Пусто: мили
 Blank: Scenario	Пусто: сценарий
 Blank: RPG	Пусто: RPG
+StarCraft: &Remastered map	Карта StarCraft: &Remastered
+StarCraft &1.16.1 map	Карта StarCraft &1.16.1
+Reopen as StarCraft: Remastered map	Открыть заново как карту StarCraft: Remastered
+Reopen as StarCraft 1.16.1 map	Открыть заново как карту StarCraft 1.16.1
+ opened again as a StarCraft: Remastered map	 открыта заново как карта StarCraft: Remastered
+ opened again as a StarCraft 1.16.1 map	 открыта заново как карта StarCraft 1.16.1
+ opened again as a Cosmonarchy BW map	 открыта заново как карта Cosmonarchy BW
+ opened again as a StarCraft map: the Cosmonarchy BW data did not open (see the log)	 открыта заново как карта StarCraft: данные Cosmonarchy BW не открылись (см. журнал)
+Format	Формат
+StarCraft: Remastered	StarCraft: Remastered
+StarCraft 1.16.1	StarCraft 1.16.1
+The game that the map is saved for	Игра, для которой сохраняется карта

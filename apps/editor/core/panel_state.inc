@@ -17,7 +17,7 @@ struct PanelState {
     int tool = 0;                     // (AppState::toolByMode of its mode)
     int density = 10;
     CopyOptions copyOptions;
-    int mirrors = 0;                  // (the Editor's)
+    int mirrors = 0;                  // (not used: the symmetry is the map's, VIEW-80; kept in the file's columns)
     int turns = 1;                    // (the Editor's: the number of positions, feedback #111)
     int turnScale = 2;           // (the Editor's: Map 0, Isometric 1, Tile 2; a saved 0 or 1 from before Tile: as it was)
     bool stableTurns = false;  // (the Editor's: Stable / Precise rotation)
@@ -39,7 +39,6 @@ void panelStore(PanelState& s) {
     s.otherBrushSize = a.otherBrushSize, s.otherBrushHeight = a.otherBrushHeight, s.otherBrushShape = a.otherBrushShape;
     s.tool = a.toolByMode[int(s.mode)], s.density = a.sprayDensity, s.terrainRect = a.terrainRect;
     s.rotateBrush = a.rotateBrush;
-    if (a.ed) s.mirrors = a.ed->mirrors(), s.turns = a.ed->turns(), s.turnScale = a.ed->turnScale(), s.stableTurns = a.ed->stableTurns();
     if (a.ed) s.copyOptions = a.ed->copyOptions();
 }
 void panelLoad(const PanelState& s) {
@@ -50,7 +49,6 @@ void panelLoad(const PanelState& s) {
     a.otherBrushSize = s.otherBrushSize, a.otherBrushHeight = s.otherBrushHeight, a.otherBrushShape = s.otherBrushShape;
     a.toolByMode[int(s.mode)] = s.tool, a.sprayDensity = s.density, a.terrainRect = s.terrainRect;
     a.rotateBrush = s.rotateBrush;
-    if (a.ed) a.ed->setMirrors(s.mirrors), a.ed->setTurns(s.turns), a.ed->setTurnScale(s.turnScale), a.ed->setStableTurns(s.stableTurns);
     if (a.ed) a.ed->setCopyOptions(s.copyOptions);
     if (s.tiles && s.tilesGrid && s.tilesPanel) gTiles = s.tiles, gTilesGrid = s.tilesGrid, gTilesPanel = s.tilesPanel;
 }

@@ -164,9 +164,16 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     if (!app.ed) return err = "No map is open.", false;
     mapPrefsIntoMap(*app.ed, path);
     bool cmbwMode();  // (core/cmbw.inc)
-    app.ed->setBroodWarSaves(cmbwMode());  // (the mod runs on the 1.16.1 engine: it does not open Remastered maps)
+    // The mod runs on the 1.16.1 engine (it does not open Remastered maps): VER 206 -> 205, the strings as they are. A
+    // classic map that is not a project's: a 1.16.1 save stops when the strings do not fit STR (here only: the user can
+    // make them shorter or select StarCraft: Remastered; projects, exports and builds keep STRx).
+    if (cmbwMode()) app.ed->setMapFormat(MapFormat::Classic);
+    app.ed->setModSaves(cmbwMode());
+    app.ed->setClassicStringsRequired(!cmbwMode() && !activeProject());
     const fs::path before = app.ed->path();
-    if (!app.ed->save(path, err)) return false;
+    const bool saved = app.ed->save(path, err);
+    app.ed->setClassicStringsRequired(false);  // (the other saves: projects, exports; a mod's tab stays a mod's)
+    if (!saved) return false;
     scrEnhancedKeepLink(before, path);  // (Save as: the SC:R Enhanced script folder's link too, core/scr_enhanced.inc)
     bool cmbwInstalled();
     void cmbwRememberMap(const fs::path& path, bool cmbw);  // (core/cmbw.inc: it opens as the same kind of map)
@@ -373,7 +380,7 @@ void registerMapCommands() {
     addCommand(ID_VIEW_CARBOT, "view.carbot", L"&Carbot (cartooned)", "View", [] { setGraphics(GraphicsQuality::HD, true); }, [] { return shellState().carbot; },
                true);
     // View: what shows
-    addCommand(ID_VIEW_LOCATIONS, "view.locations", L"Show &locations in all modes", "View", [] {
+    addCommand(ID_VIEW_LOCATIONS, "view.locations", L"Show &locations", "View", [] {
         extern int gLayerShows;
         shellState().showLocations = !shellState().showLocations;
         if (shellState().showLocations) ++gLayerShows;
@@ -420,6 +427,13 @@ void registerMapCommands() {
     addCommand(ID_LAYER + 1, "view.layer.doodads", L"&Doodads", "View/Layers", [] { toggleLayer(1); }, [] { return gLayers.doodads; });
     addCommand(ID_LAYER + 2, "view.layer.sprites", L"&Sprites", "View/Layers", [] { toggleLayer(2); }, [] { return gLayers.sprites; });
     addCommand(ID_LAYER + 3, "view.layer.units", L"&Units", "View/Layers", [] { toggleLayer(3); }, [] { return gLayers.units; });
+    addCommand(ID_LAYER_STARTS, "view.layer.starts", L"S&tart locations", "View/Layers", [] {
+        gLayers.starts = !gLayers.starts;
+        if (AppState& app = shellState(); app.ed) app.ed->setStartLocationsHidden(!gLayers.starts);
+        setMessage(gLayers.starts ? std::wstring(tr(L"Start locations show")) : std::wstring(tr(L"Start locations are hidden (View > Display shows them again)")));
+        shellMenusChanged();
+        shellState().dirty = true;
+    }, [] { return gLayers.starts; });
     addCommand(ID_LAYER_REVEALERS, "view.layer.revealers", L"Map &revealers", "View/Layers", [] { toggleRevealers(); }, [] { return gLayers.revealers; });
     addCommand(ID_LAYER_CREEP, "view.layer.creep", L"&Creep", "View/Layers", [] { toggleCreep(); }, [] { return gLayers.creep; });
     addCommand(ID_LAYER_PROTECTED, "view.layer.protected", L"&Protected terrain", "View/Layers", [] { toggleProtectedLayer(); },
@@ -452,7 +466,7 @@ void registerMapCommands() {
                    [] { return terrainFlagsView() == TerrainFlagsView(8); });
     }
     // View > Overlays > Overlays window: all the overlays in a window that stays open (sdl_overlays_panel.inc).
-    addCommand(ID_OVERLAYS_WINDOW, "view.overlays.window", L"Show overlay &options", "View/Overlays window", [] { toggleOverlaysWindow(); },
+    addCommand(ID_OVERLAYS_WINDOW, "view.overlays.window", L"Show &display options", "View/Overlays window", [] { toggleOverlaysWindow(); },
                [] { return gOverlaysVisible; });
     addCommand(ID_FOG, "view.fog", L"&Fog of war of the selected player", "View/Fog", [] { fogToggle(); }, [] { return gShowFog; });
     addCommand(ID_LAYER + 6, "view.pathing.areas", L"Connected &areas", "View/Pathing", [] {
@@ -567,14 +581,15 @@ void registerMapCommands() {
     addCommand(ID_CMBW_REPAIRISOM, "edit.cmbw.repairIsom", L"Try to repair the &ISOM", "Cosmonarchy", [] { cmbwRepairIsomCommand(); });
     addCommand(ID_CMBW_CHECKCOMMENTS, "scen.cmbw.checkComments", L"&Check the CRIG commands", "Cosmonarchy", [] { cmbwCheckCommentsCommand(); });
     addCommand(ID_CMBW_TERRAINMAPPER, "tools.cmbw.terrainMapper", L"&Mod terrain mapper\x2026", "Cosmonarchy", [] { terrainMapperShow(); });
-    void cmbwReopenActive(bool cmbw);  // (core/cmbw.inc: File > Reopen as > Cosmonarchy map, or Classic map)
+    void reopenActiveAs(int kind);  // (core/cmbw.inc: File > Reopen as > StarCraft: Remastered map, 1.16.1 map, Cosmonarchy map)
     void openNewPageSdl(int kind);  // (sdl_new_page.inc: 2, the New page of a Cosmonarchy map)
     addCommand(ID_CMBW_NEW, "file.cmbw.new", L"New &Cosmonarchy map", "File", [] { openNewPageSdl(2); });
     addCommand(ID_FILE_NEWCLASSIC, "file.newClassic", L"New classic ma&p", "File", [] { openNewPageSdl(0); });
     void openGenPageSdl();  // (sdl_new_page.inc: the Generate map page)
     addCommand(ID_FILE_GENERATE, "file.generate", L"New &generated map", "File", [] { openGenPageSdl(); });
-    addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy map", "File", [] { cmbwReopenActive(true); });
-    addCommand(ID_CMBW_OPEN_CLASSIC, "file.cmbw.reopenClassic", L"Reopen as classic map", "File", [] { cmbwReopenActive(false); });
+    addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy map", "File", [] { reopenActiveAs(2); });
+    addCommand(ID_FILE_REOPEN_SCR, "file.reopenRemastered", L"Reopen as StarCraft: Remastered map", "File", [] { reopenActiveAs(0); });
+    addCommand(ID_FILE_REOPEN_SC, "file.reopenClassic", L"Reopen as StarCraft 1.16.1 map", "File", [] { reopenActiveAs(1); });
     addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", [] { recolorShow(); });
     if (kBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", [] { passagesShow(); });
     // The SC:R Enhanced page's commands (core/views_scr_enhanced.inc, core/scr_enhanced.inc): in no menu; --command runs them

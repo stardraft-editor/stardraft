@@ -25,7 +25,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   the start. A new folder is used after a restart.
 - MOD-4: In a test run or a snapshot run, the mod counts as installed only with `--cmbw` or `--cmbwstart`, so that the run is the same on every computer.
 - MOD-5: With the mod installed, File > New has a "Cosmonarchy map" item first, the start page has a Cosmonarchy card, File
-  has "Reopen as", and Tools has a Cosmonarchy submenu. Without it, none of these exist.
+  > Reopen as has "Cosmonarchy map" (SHL-144), and Tools has a Cosmonarchy submenu. Without it, none of these exist.
 - MOD-6: The mods line of a feedback report and of a crash report says "Cosmonarchy BW (CMBW) installed" or "not installed".
   It names the install folder by its last part only (Cosmonarchy, Prerelease or Release), never the whole path.
 
@@ -50,7 +50,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-15: A Cosmonarchy map is never a project, and a project's map always has the game's data (see projects.md, PRJ-74).
   The mod's maps use no EUD.
 - MOD-16: On a Cosmonarchy map the unit limit is 4095 and the owner list has 249 entries. The message names "the limit of Cosmonarchy BW".
-- MOD-17: A save of a Cosmonarchy map writes a Brood War map (the mod runs on the 1.16.1 engine and does not open Remastered maps).
+- MOD-17: A save of a Cosmonarchy map writes VER 205 for 206 (the mod runs on the 1.16.1 engine and does not open Remastered maps); the strings stay as they are (FMT-25).
 - MOD-18: A window title of a Cosmonarchy map ends with " - Cosmonarchy BW".
 - MOD-19: A collaborative session records the map's mod ("cmbw"), and members open the map with the mod's data.
 - MOD-20: A unit's ranges are worked out from the mod's tables (`units.datex`, `weapons.datex`; its turret's weapons when it
@@ -78,8 +78,9 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-28: The program keeps only a choice, never what the map shows: a Reopen or a save remembers the kind of the map (the settings
   `CosmonarchyMaps` and `StarCraftMaps`: full paths, lower case, 2000 at most, the newest first). The signs are looked at again at each open, so that a better test fixes a map that an older test got wrong.
 - MOD-29: A project's map is never tested for the mod.
-- MOD-30: File > Reopen as Cosmonarchy map (or as Classic map) is for a map with a file, not a project. It shows only the other
-  kind. It asks the save question, opens the file in a new tab with the other game data, and closes the old tab.
+- MOD-30: File > Reopen as Cosmonarchy map (or as a StarCraft: Remastered or StarCraft 1.16.1 map, SHL-144) is for a map with
+  a file, not a project. Only the items of another kind than the tab's are on. It asks the save question, opens the file in
+  a new tab with the other game data, and closes the old tab.
 - MOD-31: When the mod's data does not open on Reopen, the map opens as a StarCraft map and the status bar says so.
 - MOD-32: A save remembers the kind of the map when the mod is installed.
 - MOD-33: File > New > Cosmonarchy map makes a 128 x 128 Badlands map with the mod's units, in a tab of its own.

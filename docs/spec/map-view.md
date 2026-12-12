@@ -72,7 +72,23 @@ translates events and shows windows.
   and player commands are gray. The cursor is the hand over what a click selects, else No. A right click stops the
   pick, as Esc.
 - VIEW-78: The map's menu has Copy position in every mode (not Map layers): the menu's map point in pixels as "x, y"
-  (on a unit: the unit's place). The status bar says what was copied.
+  (on a unit: the unit's place). With more than one unit, doodad or sprite selected in its mode, it copies the place
+  of each, one "x, y" for each line. The status bar says what was copied.
+
+- VIEW-79: What the map shows (View > Modes, and Map content on the Display card): Terrain, Doodads, Sprites, Units,
+  Start locations, Locations, all on by default. Start locations off: the start locations are not drawn or picked
+  (as Map revealers). Locations on: the locations show in every mode (View > Show locations); off: only in Locations
+  mode. The View menu's overlays submenu and the card are named Display.
+
+- VIEW-80: The symmetry is the map's (each map tab's, kept in its map's file), in every mode: it does not change with the
+  mode or the palette. Its control is in the top tool bar after the modes (where it fits): the mirrors' button (its row
+  of No symmetry and the six mirrors; Alt+0 to Alt+6), the Brushes (dots; the arrows and the mouse wheel change them, 1
+  to 64), then ... (the symmetry options). The palettes' tool strips have no symmetry row.
+
+- VIEW-81: A floating palette window or a floating card (Display, Symmetry options, Mining simulation, Measure area) may
+  go partly off the screen (a card: partly out of the map's area, in the window) where the user moves it. Its top and 96 px
+  of its width (its strip or header) stay on the screen, so the mouse can always take it again; a new screen or window
+  size moves it in only that far.
 
 ### Camera and zoom
 

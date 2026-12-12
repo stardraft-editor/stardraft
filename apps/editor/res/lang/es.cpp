@@ -3958,7 +3958,6 @@ constexpr UiText kRows[] = {
     {L"&Reopen as", L"&Reabrir como"},
     {L"Map &only\tF11", L"&Solo el mapa\tF11"},
     {L"Reopen as Cosmonarchy map", L"Reabrir como mapa de Cosmonarchy"},
-    {L"Reopen as classic map", L"Reabrir como mapa cl\u00E1sico"},
     {L"Invalid area for town halls", L"Zona no v\u00E1lida para centros de mando"},
     {L"Invalid area for resources", L"Zona no v\u00E1lida para recursos"},
     {L"Selected unit vision and ranges", L"Visi\u00F3n y alcances de las unidades seleccionadas"},
@@ -4527,6 +4526,18 @@ constexpr UiText kRows[] = {
     {L"Blank: Melee", L"Vac\u00EDo: Melee"},
     {L"Blank: Scenario", L"Vac\u00EDo: Escenario"},
     {L"Blank: RPG", L"Vac\u00EDo: RPG"},
+    {L"StarCraft: &Remastered map", L"Mapa de StarCraft: &Remastered"},
+    {L"StarCraft &1.16.1 map", L"Mapa de StarCraft &1.16.1"},
+    {L"Reopen as StarCraft: Remastered map", L"Reabrir como mapa de StarCraft: Remastered"},
+    {L"Reopen as StarCraft 1.16.1 map", L"Reabrir como mapa de StarCraft 1.16.1"},
+    {L" opened again as a StarCraft: Remastered map", L" se abri\u00F3 de nuevo como mapa de StarCraft: Remastered"},
+    {L" opened again as a StarCraft 1.16.1 map", L" se abri\u00F3 de nuevo como mapa de StarCraft 1.16.1"},
+    {L" opened again as a Cosmonarchy BW map", L" se abri\u00F3 de nuevo como mapa de Cosmonarchy BW"},
+    {L" opened again as a StarCraft map: the Cosmonarchy BW data did not open (see the log)", L" se abri\u00F3 de nuevo como mapa de StarCraft: los datos de Cosmonarchy BW no se abrieron (ver el registro)"},
+    {L"Format", L"Formato"},
+    {L"StarCraft: Remastered", L"StarCraft: Remastered"},
+    {L"StarCraft 1.16.1", L"StarCraft 1.16.1"},
+    {L"The game that the map is saved for", L"El juego para el que se guarda el mapa"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

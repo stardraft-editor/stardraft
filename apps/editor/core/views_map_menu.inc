@@ -129,7 +129,7 @@ void locationMenuPick(int loc, int pick) {
 enum { ID_MAPMENU_PROPS = 9001, ID_MAPMENU_SELECT, ID_MAPMENU_REPLACE, ID_MAPMENU_SAMETYPE, ID_MAPMENU_SAMETYPE_PLAYER, ID_MAPMENU_TOTERRAIN,
        ID_MAPMENU_FILLSEL, ID_MAPMENU_STACK, ID_MAPMENU_SAVESTAMP, ID_MAPMENU_COPYTILE, ID_MAPMENU_FEEDBACKSEL,
        ID_MAPMENU_PROTECT, ID_MAPMENU_UNPROTECT, ID_MAPMENU_ADDANCHOR, ID_MAPMENU_REMOVEANCHOR, ID_MAPMENU_CENTERANCHOR, ID_MAPMENU_CLEARMASK, ID_MAPMENU_COPYTEXT,
-       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF };
+       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS };
 bool collabPing(int x, int y);  // (sdl_collab.inc: a ping at that map point; false: no session shows this map)
 bool collabPingable();
 // Drawing areas (sdl_collab.inc): only the host of a session has people to give an area; a member's protected tiles
@@ -394,6 +394,10 @@ MenuModel mapMenuModel(float wx, float wy) {
     item(ID_EDIT_DELETE, L"&Delete", L"Del", has && !terrain);
     item(ID_MAPMENU_REPLACE, L"&Replace with\x2026", L"", has && (app.mode == Mode::Units || app.mode == Mode::Doodads || app.mode == Mode::Sprites));
     if (app.mode == Mode::Doodads) item(ID_MAPMENU_TOTERRAIN, L"Convert to t&errain", L"", has);
+    if (app.mode == Mode::Units && std::any_of(ed.selection().begin(), ed.selection().end(), [&](int i) {  // (OBJ-103)
+            return i >= 0 && i < int(ed.units().size()) && ed.units()[size_t(i)].type >= 176 && ed.units()[size_t(i)].type <= 178;
+        }))
+        item(ID_MAPMENU_MINERALS, L"Randomi&ze mineral fields", L"", true);
     if (canSnapToGrid(app)) item(ID_EDIT_SNAPGRID, L"Snap to the &grid", L"", true);
     if (canArrange(app)) m.push_back(menuPopup(L"&Arrange", arrangeMenuModel()));
     if (terrain && app.terrainRect)  // (#114; Solid: the tiles inside its terrain)
@@ -531,12 +535,35 @@ void mapMenuPick(int pick) {
         const Rect sel = selTileBox();
         return collabAreasRemove(sel.left, sel.top, sel.right, sel.bottom);
     }
-    if (pick == ID_MAPMENU_COPYPOS && app.ed) {  // (VIEW-78)
+    if (pick == ID_MAPMENU_COPYPOS && app.ed) {  // (VIEW-78: several selected units, doodads or sprites: one line each)
+        const Editor& e = *app.ed;
+        std::vector<std::string> lines;
+        if (app.mode == Mode::Units && e.selection().size() > 1) {
+            for (int i : e.selection())
+                if (i >= 0 && i < int(e.units().size())) lines.push_back(mapPointText(e.units()[size_t(i)].x, e.units()[size_t(i)].y));
+        } else if (app.mode == Mode::Doodads && app.selDoodads.size() > 1) {
+            for (int i : app.selDoodads)
+                if (i >= 0 && i < int(e.doodads().size())) lines.push_back(mapPointText(e.doodads()[size_t(i)].x, e.doodads()[size_t(i)].y));
+        } else if (app.mode == Mode::Sprites && app.selSprites.size() > 1) {
+            for (int i : app.selSprites)
+                if (i >= 0 && i < int(e.sprites().size())) lines.push_back(mapPointText(e.sprites()[size_t(i)].x, e.sprites()[size_t(i)].y));
+        }
+        if (lines.size() > 1) {
+            std::string text;
+            for (const std::string& l : lines) text += (text.empty() ? "" : "\n") + l;
+            shellSetClipboardText(text);
+            return setMessage(tr(L"Copied ") + std::to_wstring(lines.size()) + tr(L" positions"));
+        }
         int x = std::max(0, int(gMapMenuWX)), y = std::max(0, int(gMapMenuWY));
-        if (gMapMenuUnit >= 0 && gMapMenuUnit < int(app.ed->units().size())) x = app.ed->units()[size_t(gMapMenuUnit)].x, y = app.ed->units()[size_t(gMapMenuUnit)].y;
+        if (gMapMenuUnit >= 0 && gMapMenuUnit < int(e.units().size())) x = e.units()[size_t(gMapMenuUnit)].x, y = e.units()[size_t(gMapMenuUnit)].y;
         const std::string text = mapPointText(x, y);
         shellSetClipboardText(text);
         return setMessage(tr(L"Copied ") + widen(text));
+    }
+    if (pick == ID_MAPMENU_MINERALS && app.ed) {  // (OBJ-103)
+        const int n = app.ed->randomizeMineralFields(uint32_t(std::chrono::steady_clock::now().time_since_epoch().count()));
+        app.dirty = true;
+        return setMessage(tr(L"Randomized ") + std::to_wstring(n) + tr(n == 1 ? L" mineral field" : L" mineral fields"));
     }
     if (pick == ID_MAPMENU_FINDUNIT && app.ed && gMapMenuUnit >= 0 && gMapMenuUnit < int(app.ed->units().size())) {  // (OBJ-100)
         const Unit& u = app.ed->units()[size_t(gMapMenuUnit)];

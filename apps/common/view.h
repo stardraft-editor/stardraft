@@ -5,6 +5,7 @@
 //
 // Coordinates in events and in paint() are the view's own: (0, 0) is its top left corner.
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <cstdint>
@@ -368,11 +369,16 @@ public:
         local = pt;
         return this;
     }
-    // The views Tab goes through, in order (visible, focusable).
+    // The views Tab goes through, in order (visible, focusable). A view that is in its own tabChildren takes that
+    // place in the order (a list between its search field and its buttons); else it comes before its children.
     void focusChain(std::vector<View*>& out) {
         if (!visible_) return;
-        if (focusable()) out.push_back(this);
-        for (View* ch : tabChildren()) ch->focusChain(out);
+        const std::vector<View*> kids = tabChildren();
+        const bool placed = std::find(kids.begin(), kids.end(), this) != kids.end();
+        if (focusable() && !placed) out.push_back(this);
+        for (View* ch : kids)
+            if (ch != this) ch->focusChain(out);
+            else if (focusable()) out.push_back(this);
     }
 
 private:

@@ -102,7 +102,8 @@ MenuModel buildMenuModel() {
     if (cmbwInstalled()) newItems.insert(newItems.begin(), menuItem(ID_CMBW_NEW, L"&Cosmonarchy map"));
     MenuModel file{menuPopup(L"&New", newItems),
                    menuItem(ID_FILE_OPEN, L"&Open\x2026"),
-                   menuPopup(L"&Reopen as", {menuItem(ID_CMBW_OPEN, L"&Cosmonarchy map"), menuItem(ID_CMBW_OPEN_CLASSIC, L"C&lassic map")}),  // (the mod installed: removed below)
+                   menuPopup(L"&Reopen as", {menuItem(ID_FILE_REOPEN_SCR, L"StarCraft: &Remastered map"), menuItem(ID_FILE_REOPEN_SC, L"StarCraft &1.16.1 map"),
+                                             menuItem(ID_CMBW_OPEN, L"&Cosmonarchy map")}),  // (Cosmonarchy map: the mod installed, removed below)
                    menuItem(ID_QUICKOPEN, L"&Quick open\x2026"),
                    menuPopup(L"Recent &maps", {}, "maps"),  // (the lists are filled by refreshRecentMenus)
                    menuPopup(L"Recent pro&jects", {}, "projects"),
@@ -127,7 +128,9 @@ MenuModel buildMenuModel() {
                    menuSeparator(),
                    menuItem(ID_FILE_EXIT, L"E&xit")};
     if (!cmbwInstalled())
-        std::erase_if(file, [](const MenuItem& it) { return !it.items.empty() && it.items.front().id == ID_CMBW_OPEN; });
+        for (MenuItem& it : file)
+            if (!it.items.empty() && it.items.front().id == ID_FILE_REOPEN_SCR)
+                std::erase_if(it.items, [](const MenuItem& sub) { return sub.id == ID_CMBW_OPEN; });
     if (kCollab && !collabUi())  // (File > Collaborative editing and the separator over it: hidden, ids.inc)
         for (size_t i = 0; i < file.size(); ++i)
             if (!file[i].items.empty() && file[i].items.front().id == ID_COLLAB_SHARE) {
@@ -233,7 +236,7 @@ MenuModel buildMenuModel() {
         for (const char* id : {"view.flags.doodads", "view.flags.isom"}) menuCommand(overlays, id);
         overlays.push_back(menuSeparator());
         menuCommand(overlays, "view.overlays.off");
-        view.push_back(menuPopup(L"&Overlays", overlays));
+        view.push_back(menuPopup(L"&Display", overlays));
     }
     {  // the map's layers that show (GitHub feedback #117)
         MenuModel layers;

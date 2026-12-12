@@ -3958,7 +3958,6 @@ constexpr UiText kRows[] = {
     {L"&Reopen as", L"\u91CD\u65B0\u6253\u5F00\u4E3A(&R)"},
     {L"Map &only\tF11", L"\u4EC5\u5730\u56FE(&O)\tF11"},
     {L"Reopen as Cosmonarchy map", L"\u91CD\u65B0\u6253\u5F00\u4E3A Cosmonarchy \u5730\u56FE"},
-    {L"Reopen as classic map", L"\u91CD\u65B0\u6253\u5F00\u4E3A\u7ECF\u5178\u5730\u56FE"},
     {L"Invalid area for town halls", L"\u4E3B\u57FA\u5730\u65E0\u6548\u533A\u57DF"},
     {L"Invalid area for resources", L"\u8D44\u6E90\u65E0\u6548\u533A\u57DF"},
     {L"Selected unit vision and ranges", L"\u6240\u9009\u5355\u4F4D\u7684\u89C6\u91CE\u548C\u5C04\u7A0B"},
@@ -4527,6 +4526,18 @@ constexpr UiText kRows[] = {
     {L"Blank: Melee", L"\u7A7A\u767D\uFF1A\u5BF9\u6218"},
     {L"Blank: Scenario", L"\u7A7A\u767D\uFF1A\u5267\u60C5"},
     {L"Blank: RPG", L"\u7A7A\u767D\uFF1ARPG"},
+    {L"StarCraft: &Remastered map", L"StarCraft: Remastered \u5730\u56FE(&R)"},
+    {L"StarCraft &1.16.1 map", L"StarCraft 1.16.1 \u5730\u56FE(&1)"},
+    {L"Reopen as StarCraft: Remastered map", L"\u91CD\u65B0\u6253\u5F00\u4E3A StarCraft: Remastered \u5730\u56FE"},
+    {L"Reopen as StarCraft 1.16.1 map", L"\u91CD\u65B0\u6253\u5F00\u4E3A StarCraft 1.16.1 \u5730\u56FE"},
+    {L" opened again as a StarCraft: Remastered map", L" \u5DF2\u91CD\u65B0\u6253\u5F00\u4E3A StarCraft: Remastered \u5730\u56FE"},
+    {L" opened again as a StarCraft 1.16.1 map", L" \u5DF2\u91CD\u65B0\u6253\u5F00\u4E3A StarCraft 1.16.1 \u5730\u56FE"},
+    {L" opened again as a Cosmonarchy BW map", L" \u5DF2\u91CD\u65B0\u6253\u5F00\u4E3A Cosmonarchy BW \u5730\u56FE"},
+    {L" opened again as a StarCraft map: the Cosmonarchy BW data did not open (see the log)", L" \u5DF2\u91CD\u65B0\u6253\u5F00\u4E3A StarCraft \u5730\u56FE\uFF1ACosmonarchy BW \u6570\u636E\u672A\u80FD\u6253\u5F00\uFF08\u8BF7\u67E5\u770B\u65E5\u5FD7\uFF09"},
+    {L"Format", L"\u683C\u5F0F"},
+    {L"StarCraft: Remastered", L"StarCraft: Remastered"},
+    {L"StarCraft 1.16.1", L"StarCraft 1.16.1"},
+    {L"The game that the map is saved for", L"\u5730\u56FE\u4FDD\u5B58\u6240\u9488\u5BF9\u7684\u6E38\u620F"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

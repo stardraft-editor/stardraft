@@ -113,6 +113,13 @@ struct RemixParams {
     // Tiles: the folder of sample maps (and sub-folders) whose pairs are allowed too (read once per folder and tileset
     // while the program runs: an input like the source); empty: the source's pairs only.
     std::filesystem::path corpus;
+    // Isometric terrain: after a contradiction the fill goes back to a checkpoint (each about 4% of the map) and tries
+    // again; `attempts` times (0: it starts again at once), going back up to `goBack` checkpoints. Then it starts again,
+    // up to `restarts` times.
+    int attempts = 400, goBack = 3, restarts = 100;
+    // The map's own tiles (not isometric, TER-119): the repairs at one place before a tile that does not fit is placed there,
+    // the passes that make the places with such tiles again, and the tries when the result's terrain is far from the source's.
+    int tileRepairs = 12, tileFixes = 5, tileTries = 4;
 };
 struct RemixResult {
     uint16_t era = 0;                  // the source's tileset (the new map has it)
@@ -122,7 +129,8 @@ struct RemixResult {
     int sourceInvalid = 0;             // Isometric: the source's diamonds still with no shape (their windows are not learned)
     int invalid = 0;                   // Isometric: the new map's invalid diamonds
     int misfits = 0;                   // Isometric: countTileMisfits of the new map's tiles
-    int tries = 0, rejects = 0;        // The fills started (isometric: a contradiction starts again), and those made again for their shares
+    int tries = 0, rejects = 0;        // The fills started (isometric: no checkpoint left after a contradiction), and those made again for their shares
+    int rollbacks = 0;                 // Isometric: the contradictions that went back to a checkpoint
     int areaFixes = 0;                 // Isometric: the rounds that made again the areas far larger than the source's
     int pairs = 0, brokenPairs = 0;    // Tiles: the tile pairs of the new map, and those not in the rules (0 unless the step limit came)
     int repairs = 0;                   // Tiles: the dead ends cleared
@@ -175,7 +183,7 @@ void remixPrepareCorpus(const std::filesystem::path& folder, uint16_t era, const
 // (a thread with no table: remixKnownCorners).
 struct RemixFillIsomResult {
     std::vector<CornerValue> corners;  // each free corner and its terrain (apply them: IsomGrid::apply)
-    int free = 0, changed = 0, tries = 0;
+    int free = 0, changed = 0, tries = 0, rollbacks = 0;
     bool joined = false;
 };
 // `refCorners` (remixKnownCorners' layout), when not empty: the reference's windows and terrain shares are from these

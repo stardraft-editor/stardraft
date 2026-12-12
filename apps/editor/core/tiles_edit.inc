@@ -11,6 +11,10 @@ void tilesPanelClearSearch();       // the search box is emptied (its change reb
 void tilesPanelShowAllFilter();     // the filter box shows its first entry, All tiles
 
 constexpr uint16_t kTilesNone = 0xFFFF;  // a slot of the grid with no tile: one that the filter hides
+// The tile grid's right-click menu, Zoom without resizing the panel (TER-120): Ctrl+wheel in the side bar's grid makes
+// the tiles bigger in the panel's width (a horizontal scroll bar), as in a floating panel; off, the side bar grows.
+bool gTilesZoomInPlace = false;
+
 struct TilesView {
     // The grid's slots, 16 in a row (views_tiles.inc): the tile values shown (group << 4 | index) in the tileset's
     // order, each group in a row of its own (kTilesNone: a tile that the filter hides).

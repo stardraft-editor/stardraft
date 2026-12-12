@@ -151,17 +151,23 @@ bool GenHostSdl::make() {
     std::string err;
     if (gGenView.kind == 1)  // (an EUD project: the New page's name and folder)
         if (const std::wstring p = gNewView.problem(); !p.empty()) return setMessage(p), false;
+    const std::optional<Chk> remixed = gGenView.finishedRemix() ? std::optional<Chk>(*gGenView.finishedRemix()) : std::nullopt;
     gGenView.stopPreview();  // (one thread plans ramps at a time)
     loadingStart(tr(L"Generating the map\x2026"), std::wstring());
     auto ed = std::make_unique<Editor>(gState.data);
     MeleeResult r;
-    const bool ok = loadingTimed(tr(L"Generating terrain, ramps and resources\x2026"), 0.8f,
-                                 [&] { return generateMelee(*ed, gGenView.settings, gGenView.seed, gGenView.pins, r, err); });
+    const bool ok = remixed ? loadingTimed(tr(L"Showing the map\x2026"), 0.8f, [&] {  // (Remix: the preview's map, not a new remix)
+        if (!ed->openChk(*remixed, err)) return false;
+        return ed->finishGenerated({}), true;
+    })
+                            : loadingTimed(tr(L"Generating terrain, ramps and resources\x2026"), 0.8f,
+                                           [&] { return generateMelee(*ed, gGenView.settings, gGenView.seed, gGenView.pins, r, err); });
     if (!ok) {
         loadingEnd();
         shellErrorBox(widen(err), shellTr(L"Could not generate the map"));
         return false;
     }
+    if (!gGenView.fromMenu && gNewView.format == 1) ed->setMapFormat(MapFormat::Classic);  // (the New page's Format row)
     const std::wstring what = std::wstring(kTilesetNames[ed->era() & 7]) + L" " + std::to_wstring(ed->width()) + L" x " + std::to_wstring(ed->height());
     const std::wstring message = tr(L"Generated a map: ") + what + L" (" + tr(L"seed") + L" " + widen(meleeSeedCode(gGenView.seed, gGenView.pins)) + L")";
     return newPageFinish(std::move(ed), message, gGenView.kind == 1);
@@ -191,6 +197,7 @@ bool NewHostSdl::make() {
         shellErrorBox(widen(err), shellTr(copy ? L"Could not open the map" : L"Could not create the map"));
         return false;
     }
+    if (!gNewView.cosmonarchy) ed->setMapFormat(gNewView.format == 1 ? MapFormat::Classic : MapFormat::Remastered);  // (the Format row)
     // What it is: the tileset and the size (as the Windows program's message says).
     const std::wstring what = std::wstring(kTilesetNames[ed->era() & 7]) + L" " + std::to_wstring(ed->width()) + L" x " + std::to_wstring(ed->height());
     return newPageFinish(std::move(ed), L"Created a map: " + what, gNewView.project);
@@ -219,7 +226,7 @@ void openNewPageSdl(int kind) {
         gNewView.reset(kind);
     }
     gNewView.tallest = 0;
-    gNewView.project = kind == 1, gNewView.cosmonarchy = kind == 2, gNewView.card = kind == 2 ? 0 : kind;
+    if (gNewView.kind != kind) gNewView.setKind(kind);  // (the same kind: the choices stay, the format too)
     gNewView.changed(false);
     gNewOpen = true;
     if (!gNewView.importing() && !gNewView.previewMade) gNewView.schedule(10);

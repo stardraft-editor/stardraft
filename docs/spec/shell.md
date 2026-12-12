@@ -293,6 +293,18 @@ SHL-74: The New page has the columns Project (an EUD project only: name, locatio
 start terrain) and Start (Blank, Generate, and for an EUD project Import an existing map). A footer that does not scroll
 has Create and Cancel.
 
+SHL-143: The Terrain column of the New page has a Format row: a list of StarCraft: Remastered and StarCraft 1.16.1, and
+for a map (not an EUD project) Cosmonarchy BW when the mod is installed; only Cosmonarchy BW on a Cosmonarchy map's
+page when the game's data is not open. The default is StarCraft: Remastered, and
+Cosmonarchy BW for a Cosmonarchy map and for a classic map while a Cosmonarchy map's tab is active. Cosmonarchy BW makes
+the page a Cosmonarchy map's page (MOD-33). The map that Create makes, or a generated map of the Generate map card, has
+the format (FMT-88).
+
+SHL-144: File > Reopen as is there for every map: StarCraft: Remastered map, StarCraft 1.16.1 map, and Cosmonarchy map
+when the mod is installed. An item is on for a map with a file, not a project's, of another kind than the tab's (another
+format, or a Cosmonarchy map). It asks the save question, opens the file in a new tab and closes the old tab; the map
+then has the format of the item (FMT-88). Map properties shows the format of the open map in its Terrain section.
+
 SHL-75: Create is off while the choices have a problem. The problem shows under the fields, and the tooltip of Create
 gives it. Create makes the map, or the project folder around it, in the same tab.
 

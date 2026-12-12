@@ -95,6 +95,13 @@ void NewPageView::pickTerrain(draw::Rect b) {
         host_.pickList(L"Terrain", items, std::to_string(terrainId()), b, [this](const std::string& v) { terrain = uint16_t(std::stoi(v)), changed(); });
 }
 
+// The Format row's list: the game that the map is saved for.
+void NewPageView::pickFormat(draw::Rect b) {
+    std::vector<NewListItem> items;
+    for (int k : formatsOffered()) items.push_back({kNewFormatNames[k], std::to_string(k)});
+    host_.pickList(L"Format", items, std::to_string(format), b, [this](const std::string& v) { setFormat(std::stoi(v)); });
+}
+
 void NewPageView::paint(draw::Canvas& c) {
     if (covered) return;  // (the start page's window is over this one)
     if (!cosmonarchy) makeSwatches();  // (a Cosmonarchy map: the tilesets' names only, no pictures of the game's)
@@ -225,6 +232,23 @@ void NewPageView::paint(draw::Canvas& c) {
         y += scale(stardraft::kit::kFormRowH);
         paintSizeRow(c, x2, y, std::min(scale(120), w2 * 2 / 5), x2 + w2, L"Height", h, 1, footerTop);
         y += scale(stardraft::kit::kFormRowH);
+        bottom = std::max(bottom, y);
+    }
+    // Format: the game that the map is saved for (a list: StarCraft: Remastered, StarCraft 1.16.1, Cosmonarchy BW).
+    {
+        const int labelW = std::min(scale(120), w2 * 2 / 5), formRowH = scale(stardraft::kit::kFormRowH);
+        c.text({x2, y, x2 + labelW, y + formRowH}, L"Format", kDim, draw::kMiddle | draw::kEllipsis);
+        formatBox = {x2 + labelW + scale(8), y + (formRowH - fieldH) / 2, x2 + w2, y + (formRowH - fieldH) / 2 + fieldH};
+        kitpaint::drawPickFace(c, formatBox, kNewFormatNames[std::clamp(format, 0, 2)], false, hot(formatBox));
+        hitAdd(formatBox, [this] { pickFormat(formatBox); }, L"The game that the map is saved for");
+        hits.back().name = L"Format";
+        hits.back().wheel = [this](int dir) {  // the wheel: the next or the previous format
+            const std::vector<int> offered = formatsOffered();
+            const auto at = std::find(offered.begin(), offered.end(), format);
+            const int i = at == offered.end() ? 0 : int(at - offered.begin()) + dir;
+            if (i >= 0 && i < int(offered.size())) setFormat(offered[size_t(i)]);
+        };
+        y += formRowH;
         bottom = std::max(bottom, y);
     }
 

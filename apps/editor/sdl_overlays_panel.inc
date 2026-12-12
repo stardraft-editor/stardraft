@@ -74,6 +74,7 @@ struct OverlayRow {
     std::vector<uint32_t> fixed = {};  // the colors it draws with that are not settings (0xRRGGBB): its dots too
     std::function<std::wstring()> detail = {};  // the drop-down's text while the overlay is on (none: no drop-down)
     std::function<std::vector<kit::MenuItem>()> detailMenu = {};  // its menu
+    int indent = 0;  // (a row under another: Start locations under Units)
     static int detailH() { return scale(34); }
     bool showsDetail(bool preview) const { return detail && on() && !preview; }  // (a preview: none, the card keeps its height)
     int height(int rowH, bool preview = false) const { return rowH + (showsDetail(preview) ? detailH() : 0); }
@@ -102,6 +103,11 @@ std::vector<OverlayGroup> overlayGroups() {
         // (the grid first, in a group with no heading: its size from the drop-down while it shows)
         {L"", {OverlayRow{L"Grid", overlayCommand("view.grid"), overlayChecked("view.grid"), {}, {}, [] { return gridSizeText(); },
                           [] { return gridSizeMenu(); }}}},
+        // (what the map shows: the layers of View > Modes, on by default; VIEW-79)
+        {L"Map content",
+         {cmd(L"Terrain", "view.layer.terrain"), cmd(L"Doodads", "view.layer.doodads"), cmd(L"Sprites", "view.layer.sprites"),
+          cmd(L"Units", "view.layer.units"), OverlayRow{L"Start locations", overlayCommand("view.layer.starts"), overlayChecked("view.layer.starts"), {}, {}, {}, {}, 1},
+          cmd(L"Locations", "view.locations")}},
         {L"Ground",
          {cmd(L"Walkable", "view.flags.walkable", {kOcUnwalkable}), cmd(L"Height", "view.flags.height", {kOcLow, kOcMiddle, kOcHigh}),
           cmd(L"Blocks vision", "view.flags.blocksview", {kOcBlocksView}), cmd(L"Provides cover", "view.flags.cover", {kOcCover})}},
@@ -130,6 +136,9 @@ class OverlaysPanel final : public draw::View {
     std::vector<draw::Rect> details_;  // each row's drop-down (empty: none)
     std::vector<std::wstring> detailTexts_;  // the drop-downs' texts that show
     draw::Rect offRect_{};
+    // (a card taller than the map's area: the rows scroll, by the wheel or the bar at the right)
+    stardraft::kit::ScrollBar bar_;
+    int scroll_ = 0;
     int hover_ = -1;  // the row under the mouse (-1: none; rows_.size(): Turn off all)
     // A preview: the row under the mouse shows its overlay on the map while the mouse is on it; the overlays as they
     // were come back when it leaves. A click keeps the preview's state (the overlay stays on).
@@ -179,6 +188,8 @@ class OverlaysPanel final : public draw::View {
 
 public:
     OverlaysPanel() {
+        add(bar_, {0, 0, 0, 0});
+        bar_.onScroll = [this](int p) { scroll_ = p, invalidate(); };
         groups_ = overlayGroups();
         for (OverlayGroup& g : groups_)
             for (OverlayRow& r : g.rows) rows_.push_back(&r);
@@ -214,7 +225,11 @@ public:
         const int W = width(), H = height();
         c.fill({0, 0, W, H}, kPanel);
         rects_.clear(), details_.clear();
-        int y = topPad();
+        const int full = currentSize().y;
+        scroll_ = std::clamp(scroll_, 0, std::max(0, full - H));
+        bar_.setFrame({W - scale(stardraft::kit::kScrollBarW), 0, W, H});
+        bar_.setRange(full, H), bar_.setPos(scroll_);
+        int y = topPad() - scroll_;
         size_t i = 0;
         for (const OverlayGroup& g : groups_) {
             if (*g.name) c.text({pad(), y + scale(8), W - pad(), y + headerH()}, tr(g.name), kFaint, draw::kMiddle);
@@ -227,8 +242,9 @@ public:
                 // (a preview: the eye shows the overlay as off; a click keeps it on)
                 const bool on = r.on() && !(over && previewing_);
                 const std::wstring label = tr(r.label);
-                c.text({pad(), y, W - scale(72), y + rowH()}, label, on || over ? kText : kDim, draw::kMiddle | draw::kEllipsis);
-                int dx = pad() + c.measure(label) + scale(8);
+                const int lx = pad() + r.indent * scale(16);
+                c.text({lx, y, W - scale(72), y + rowH()}, label, on || over ? kText : kDim, draw::kMiddle | draw::kEllipsis);
+                int dx = lx + c.measure(label) + scale(8);
                 const int d = scale(8);
                 std::vector<uint32_t> dots;  // (the dots: only while the overlay shows on the map, a preview too)
                 for (int k : r.colors) dots.push_back(overlayRgb(k));
@@ -258,7 +274,7 @@ public:
 };
 OverlaysPanel gOverlays;
 // The card that holds it (sdl_floating_card.inc): its close button or Esc close it as View > Overlays does.
-FloatingCard gOverlaysCard{L"Overlays", gOverlays, [] {
+FloatingCard gOverlaysCard{L"Display", gOverlays, [] {
     gOverlays.closing();
     gOverlaysVisible = false;
     shellMenusChanged();
@@ -266,6 +282,12 @@ FloatingCard gOverlaysCard{L"Overlays", gOverlays, [] {
 }};
 
 bool OverlaysPanel::mouse(const draw::MouseEvent& e) {
+    if (e.kind == draw::MouseKind::Wheel && !e.horizontal) {
+        const int before = scroll_;
+        scroll_ = std::clamp(scroll_ - int(std::lround(draw::wheelDistance(e, float(rowH() * 3)))), 0, std::max(0, currentSize().y - height()));
+        if (scroll_ != before) hover_ = -1, endPreview(), invalidate();
+        return true;
+    }
     if (e.kind == draw::MouseKind::Leave) {
         hover_ = -1;
         endPreview();
@@ -313,6 +335,7 @@ void toggleOverlaysWindow() {  // (gOverlaysVisible: core/menu_model.inc)
     if (gOverlaysVisible) {
         gOverlays.refresh();
         gOverlaysCard.show(OverlaysPanel::preferredSize());
+        if (shellViewShown()) shellRelayout();  // (its place in the map's area now: a wheel or a click at once reaches it)
         if (gNoBoxes) std::printf("overlays: opened\n");
     } else {
         gOverlays.closing();

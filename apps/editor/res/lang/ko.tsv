@@ -3989,7 +3989,6 @@ Start &page\tCtrl+N	시작 페이지(&P)\tCtrl+N
 &Reopen as	다시 열기 형식(&R)
 Map &only\tF11	맵만 보기(&O)\tF11
 Reopen as Cosmonarchy map	Cosmonarchy 맵으로 다시 열기
-Reopen as classic map	클래식 맵으로 다시 열기
 Invalid area for town halls	본진 건물 불가 지역
 Invalid area for resources	자원 불가 지역
 Selected unit vision and ranges	선택한 유닛의 시야와 사거리
@@ -4560,6 +4559,18 @@ Add layer	레이어 추가
 Blank: Melee	빈 지형: 근접전
 Blank: Scenario	빈 지형: 시나리오
 Blank: RPG	빈 지형: RPG
+StarCraft: &Remastered map	StarCraft: Remastered 맵(&R)
+StarCraft &1.16.1 map	StarCraft 1.16.1 맵(&1)
+Reopen as StarCraft: Remastered map	StarCraft: Remastered 맵으로 다시 열기
+Reopen as StarCraft 1.16.1 map	StarCraft 1.16.1 맵으로 다시 열기
+ opened again as a StarCraft: Remastered map	을(를) StarCraft: Remastered 맵으로 다시 열었습니다
+ opened again as a StarCraft 1.16.1 map	을(를) StarCraft 1.16.1 맵으로 다시 열었습니다
+ opened again as a Cosmonarchy BW map	을(를) Cosmonarchy BW 맵으로 다시 열었습니다
+ opened again as a StarCraft map: the Cosmonarchy BW data did not open (see the log)	을(를) StarCraft 맵으로 다시 열었습니다: Cosmonarchy BW 데이터가 열리지 않았습니다(로그 참조)
+Format	형식
+StarCraft: Remastered	StarCraft: Remastered
+StarCraft 1.16.1	StarCraft 1.16.1
+The game that the map is saved for	맵을 저장할 대상 게임
 # SC:R Enhanced (core/scr_enhanced.inc): Program options > Plugins, the rail's SC:R Enhanced page
 Link a script folder	스크립트 폴더 연결
 New JavaScript project	새 JavaScript 프로젝트

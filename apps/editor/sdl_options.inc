@@ -371,6 +371,17 @@ public:
 OptionsProgramSdl gOptionsProgram;
 OptionsView gOptionsView(gOptionsProgram);
 
+// --click shortcut=<part> (sdl_menus.inc): the middle of a part of the Keyboard shortcuts tab (ShortcutsView::part), in
+// the dialog's pixels, as at the last paint. The clicks of the tests then do not depend on each system's text widths
+// or on the tab strip (none on macOS).
+bool sdlShortcutPartCenter(const std::string& part, int& x, int& y) {
+    const auto& s = gOptionsView.shortcuts();
+    draw::Rect r;
+    if (!s.visible() || !s.part(part, r)) return false;
+    x = s.frame().left + (r.left + r.right) / 2, y = s.frame().top + (r.top + r.bottom) / 2;
+    return true;
+}
+
 // Find command's rows of Program options (sdl_menus.inc): the options that are on or off, and the theme. Not the ones
 // that need a file or a folder, a number or a restart.
 std::vector<ProgramOptionRow> sdlProgramOptionRows() {

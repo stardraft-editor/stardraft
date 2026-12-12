@@ -286,8 +286,8 @@ bool sdlEnabled(int id) {
     if ((id == ID_FILE_NEWCLASSIC || id == ID_FILE_GENERATE || id == ID_PROJ_NEW) && !gDataOk) return false;  // (the game's files: the start page says why)
     if (id == ID_CMBW_RECOLOR && !cmbwMode()) return false;  // (a Cosmonarchy map's tab)
     if (id >= ID_SCRENHANCED_LINK && id <= ID_SCRENHANCED_COPYURL && !scrEnhancedEnabled(id)) return false;  // (the plugin on: core/scr_enhanced.inc)
-    if ((id == ID_CMBW_OPEN || id == ID_CMBW_OPEN_CLASSIC) && (!cmbwCanReopen() || cmbwMode() == (id == ID_CMBW_OPEN)))
-        return false;  // (a map with a file, not a project's; the other kind than the tab's)
+    if (id == ID_CMBW_OPEN || id == ID_FILE_REOPEN_SCR || id == ID_FILE_REOPEN_SC)  // (a map with a file, not a project's; another kind than the tab's)
+        if (!reopenAsEnabled(id == ID_CMBW_OPEN ? 2 : id == ID_FILE_REOPEN_SC ? 1 : 0)) return false;
     if ((id == ID_VIEW_HD || id == ID_VIEW_HD2 || id == ID_VIEW_CARBOT) && cmbwMode()) return false;  // (SD art only: cmbwKeepSd)
     if (simBarShown() && simLocksCommand(id)) return false;
     if (simBarShown() && id == ID_SYMMETRY_OPTIONS) return false;
@@ -881,6 +881,7 @@ void sdlInputLine(const std::string& what) {
 }
 
 void sdlMouseShot(const std::string& spec, char kind);
+bool sdlShortcutPartCenter(const std::string& part, int& x, int& y);  // (sdl_options.inc)
 bool popShotOpen(const std::function<void()>& open);  // (sdl_popshot.inc)
 bool tilesSlotCenter(int k, int& x, int& y);  // (core/views_tiles.inc)
 void sdlWheelShot(const std::string& spec);
@@ -1007,6 +1008,13 @@ void sdlMouseShot(const std::string& spec, char kind) {
         gHost->snapshotLayout(*gRoot);
         if (tilesSlotCenter(std::atoi(at.c_str() + 4), x0, y0)) got = 2;
         else return void(std::printf("%s%s: the Tiles list does not show that slot (WRONG)\n", name.c_str(), spec.c_str()));
+    }
+    if (!drag && at.rfind("shortcut=", 0) == 0) {  // shortcut=<part>: the middle of a part of Program options > Keyboard shortcuts ('@' for ':')
+        std::string part = at.substr(9);
+        for (char& ch : part)
+            if (ch == '@') ch = ':';
+        if (sdlShortcutPartCenter(part, x0, y0)) got = 2;
+        else return void(std::printf("%s%s: Keyboard shortcuts does not show that part (WRONG)\n", name.c_str(), spec.c_str()));
     }
     if (!drag && at.rfind("custom=", 0) == 0 && gRoot && gHost) {  // custom=<name>: the middle of that row of the Custom list (an item, or a heading's groups)
         gHost->snapshotLayout(*gRoot);
@@ -1272,17 +1280,18 @@ void sdlCommandShot(const std::string& name) {
 
 // --- File dialogs -----------------------------------------------------------------------------------------------------
 
-// A system file dialog's request: its result goes to `done` (an empty path when canceled) on the UI thread.
+// A system file dialog's request: its result goes to `done` (an empty path when canceled) on the UI thread, with the
+// index of the filter that the user selected (-1: the system does not say).
 struct DialogCall {
-    std::function<void(const fs::path&)> done;
+    std::function<void(const fs::path&, int)> done;
 };
 
 // SDL's callback: another thread. The result is posted to the UI thread; the call's memory goes with it.
-void dialogDone(void* data, const char* const* list, int) {
+void dialogDone(void* data, const char* const* list, int filter) {
     std::unique_ptr<DialogCall> call(static_cast<DialogCall*>(data));
     const std::string picked = list && list[0] ? list[0] : std::string();
-    const std::function<void(const fs::path&)> done = call->done;
-    shellPost([done, picked] { done(picked.empty() ? fs::path() : fs::path(widen(picked))); });  // (UTF-8)
+    const std::function<void(const fs::path&, int)> done = call->done;
+    shellPost([done, picked, filter] { done(picked.empty() ? fs::path() : fs::path(widen(picked)), filter); });  // (UTF-8)
 }
 
 // The window the dialogs belong to: the main window (nullptr when there is none). (SDL_GetWindows' first window is the
@@ -1324,8 +1333,8 @@ bool sdlShotDeferredAnswer() {
 }
 
 // A snapshot's file and folder dialogs (main_sdl.cpp: --pick): none shows. Each answers at once with the next --pick
-// in order (a path; "cancel", or none left: canceled), and the output says what it asked: the kind, the title, the
-// filters and where it starts.
+// in order (a path; "cancel", or none left: canceled; "filter<n>:<path>": the path with the filter n selected, from 0;
+// else filter 0), and the output says what it asked: the kind, the title, the filters and where it starts.
 bool gShotDialogs = false;
 std::deque<std::string> gShotPicks;
 // --box <n> in a snapshot: the answer of the next message box (its button n, from 0; the output says which button it took).
@@ -1373,10 +1382,13 @@ void sdlFileDialog(SDL_FileDialogType type, SDL_DialogFileCallback answered, voi
         auto* wrap = new FileDialogWrap{answered, data};
         const bool later = answer.rfind("defer:", 0) == 0;
         if (later) answer = answer.substr(6);
-        auto give = [wrap, answer] {
+        int filter = 0;
+        if (answer.rfind("filter", 0) == 0 && answer.size() > 7 && std::isdigit(static_cast<unsigned char>(answer[6])) && answer.find(':') != std::string::npos)
+            filter = std::atoi(answer.c_str() + 6), answer = answer.substr(answer.find(':') + 1);
+        auto give = [wrap, answer, filter] {
             const char* const none[] = {nullptr};
             const char* const picked[] = {answer.c_str(), nullptr};
-            fileDialogAnswered(wrap, answer == "cancel" ? none : picked, 0);  // (SDL: an empty list is a cancel)
+            fileDialogAnswered(wrap, answer == "cancel" ? none : picked, filter);  // (SDL: an empty list is a cancel)
         };
         if (later) gShotDeferred = give, gShotDeferredAt = gShotInputCount;
         else give();
@@ -1397,8 +1409,11 @@ void sdlFileDialog(SDL_FileDialogType type, SDL_DialogFileCallback answered, voi
     SDL_DestroyProperties(props);
 }
 
-// Opens the system's open or save dialog (asynchronous: `done` runs later, on the UI thread).
-void showFileDialog(bool save, std::function<void(const fs::path&)> done) {
+// Opens the system's open or save dialog (asynchronous: `done` runs later, on the UI thread). `formats`: a save of the
+// open map (File > Save as): the filters are the map formats, the open map's first (SDL cannot select a filter), and
+// `picked` gets the format of the filter that the user selected (int(MapFormat); -1: Scenario data, All files, a
+// Cosmonarchy map, or a system that does not say).
+void showFileDialog(bool save, std::function<void(const fs::path&)> done, std::function<void(const fs::path&, int)> picked = {}) {
     // (.sce: an SC:R Enhanced map, the same archive as .scm and .scx: stardraft/mods/scr_enhanced.h)
     static const SDL_DialogFileFilter kOpen[] = {{"Maps and projects", "scx;scm;sce;chk;stardraft;eds"},
                                                  {"StarCraft maps", "scx;scm;sce"},
@@ -1406,8 +1421,20 @@ void showFileDialog(bool save, std::function<void(const fs::path&)> done) {
                                                  {"Scenario data", "chk"},
                                                  {"All files", "*"}};
     static const SDL_DialogFileFilter kSave[] = {{"StarCraft maps", "scx;scm;sce"}, {"Scenario data", "chk"}, {"All files", "*"}};
+    static const SDL_DialogFileFilter kSaveRemastered[] = {
+        {"StarCraft: Remastered maps", "scx;scm;sce"}, {"StarCraft 1.16.1 maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
+    static const SDL_DialogFileFilter kSaveClassic[] = {
+        {"StarCraft 1.16.1 maps", "scx;scm"}, {"StarCraft: Remastered maps", "scx;scm;sce"}, {"Scenario data", "chk"}, {"All files", "*"}};
     const std::wstring untitled = L"Untitled.scx";
-    auto* call = new DialogCall{std::move(done)};
+    bool cmbwMode();  // (core/cmbw.inc: a Cosmonarchy map is always saved for the 1.16.1 game)
+    const bool formats = save && picked && gState.ed && !cmbwMode();
+    const bool classicFirst = formats && gState.ed->mapFormat() == MapFormat::Classic;
+    auto* call = new DialogCall{[done = std::move(done), picked = std::move(picked), formats, classicFirst](const fs::path& p, int filter) {
+        if (!picked) return done(p);
+        int format = -1;
+        if (formats && (filter == 0 || filter == 1)) format = int((filter == 0) == classicFirst ? MapFormat::Classic : MapFormat::Remastered);
+        picked(p, format);
+    }};
     // StarCraft's maps folder, where the game lists the maps (macOS: ~/Library/Application Support/Blizzard/StarCraft/
     // Maps), when it is there; else "" (the system chooses).
     auto mapsFolder = []() -> fs::path {
@@ -1425,7 +1452,8 @@ void showFileDialog(bool save, std::function<void(const fs::path&)> done) {
         const std::string where = !path.empty() ? sdlDialogLocation(path.parent_path(), path.filename().wstring())
                                   : maps.empty() ? narrow(untitled)
                                                  : sdlDialogLocation(maps, untitled);
-        sdlFileDialog(SDL_FILEDIALOG_SAVEFILE, dialogDone, call, kSave, 3, where, "");
+        if (formats) sdlFileDialog(SDL_FILEDIALOG_SAVEFILE, dialogDone, call, classicFirst ? kSaveClassic : kSaveRemastered, 4, where, "");
+        else sdlFileDialog(SDL_FILEDIALOG_SAVEFILE, dialogDone, call, kSave, 3, where, "");
     } else {
         const fs::path maps = mapsFolder();
         sdlFileDialog(SDL_FILEDIALOG_OPENFILE, dialogDone, call, kOpen, 5, maps.empty() ? std::string() : sdlDialogLocation(maps), "");
@@ -1478,9 +1506,15 @@ void saveOpenMap(bool as, std::function<void(bool)> done = {}) {
     }
     if (!as && !path.empty()) setMessage(L"Could not write to the map's folder. Select another place for the map.");
     const Editor* asked = gState.ed.get();  // (the answer saves this map, not the tab that is active then)
-    showFileDialog(true, [done, asked](const fs::path& picked) {
+    // The filter that the user selected gives the map's format (a format filter: the map is saved for that game from
+    // now on; a save that fails keeps the format the map had).
+    showFileDialog(true, nullptr, [done, asked](const fs::path& picked, int format) {
         const fs::path p = withMapExtension(picked);  // (a name without a map's extension is a StarCraft map)
+        Editor* ed = !p.empty() && gState.ed.get() == asked ? gState.ed.get() : nullptr;
+        const MapFormat before = ed ? ed->mapFormat() : MapFormat::Remastered;
+        if (ed && format >= 0) ed->setMapFormat(MapFormat(format));
         const bool ok = !p.empty() && saveTo(p, asked);
+        if (!ok && ed && gState.ed.get() == ed) ed->setMapFormat(before);
         if (done) done(ok);
     });
 }

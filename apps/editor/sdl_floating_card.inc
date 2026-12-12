@@ -58,8 +58,11 @@ public:
         if (on) {
             const int w = std::min(size_.x + 2, a.width()), h = std::min(size_.y + headerH() + 1, a.height());
             if (at_.x < 0) at_ = {a.width() - w - scale(16), scale(16)};
-            at_.x = std::clamp(at_.x, 0, std::max(0, a.width() - w));
-            at_.y = std::clamp(at_.y, 0, std::max(0, a.height() - h));
+            // Partly out of the map's area if the user moves it there (VIEW-81): 96 px of its header stay in the
+            // window, and its header's top in the map's area, so the mouse can always take it again.
+            const int winW = parent() ? parent()->width() : a.right, keep = std::min(w, scale(96));
+            at_.x = std::clamp(at_.x, -a.left - (w - keep), std::max(-a.left - (w - keep), winW - a.left - keep));
+            at_.y = std::clamp(at_.y, 0, std::max(0, a.height() - headerH()));
             setFrame({a.left + at_.x, a.top + at_.y, a.left + at_.x + w, a.top + at_.y + h});
             content_.setFrame({1, headerH(), w - 1, h - 1});
         }

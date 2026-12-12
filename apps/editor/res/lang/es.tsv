@@ -3959,7 +3959,6 @@ Start &page\tCtrl+N	&Página de inicio\tCtrl+N
 &Reopen as	&Reabrir como
 Map &only\tF11	&Solo el mapa\tF11
 Reopen as Cosmonarchy map	Reabrir como mapa de Cosmonarchy
-Reopen as classic map	Reabrir como mapa clásico
 Invalid area for town halls	Zona no válida para centros de mando
 Invalid area for resources	Zona no válida para recursos
 Selected unit vision and ranges	Visión y alcances de las unidades seleccionadas
@@ -4530,3 +4529,15 @@ Add layer	Añadir capa
 Blank: Melee	Vacío: Melee
 Blank: Scenario	Vacío: Escenario
 Blank: RPG	Vacío: RPG
+StarCraft: &Remastered map	Mapa de StarCraft: &Remastered
+StarCraft &1.16.1 map	Mapa de StarCraft &1.16.1
+Reopen as StarCraft: Remastered map	Reabrir como mapa de StarCraft: Remastered
+Reopen as StarCraft 1.16.1 map	Reabrir como mapa de StarCraft 1.16.1
+ opened again as a StarCraft: Remastered map	 se abrió de nuevo como mapa de StarCraft: Remastered
+ opened again as a StarCraft 1.16.1 map	 se abrió de nuevo como mapa de StarCraft 1.16.1
+ opened again as a Cosmonarchy BW map	 se abrió de nuevo como mapa de Cosmonarchy BW
+ opened again as a StarCraft map: the Cosmonarchy BW data did not open (see the log)	 se abrió de nuevo como mapa de StarCraft: los datos de Cosmonarchy BW no se abrieron (ver el registro)
+Format	Formato
+StarCraft: Remastered	StarCraft: Remastered
+StarCraft 1.16.1	StarCraft 1.16.1
+The game that the map is saved for	El juego para el que se guarda el mapa

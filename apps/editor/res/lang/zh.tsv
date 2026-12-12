@@ -3959,7 +3959,6 @@ Start &page\tCtrl+N	起始页(&P)\tCtrl+N
 &Reopen as	重新打开为(&R)
 Map &only\tF11	仅地图(&O)\tF11
 Reopen as Cosmonarchy map	重新打开为 Cosmonarchy 地图
-Reopen as classic map	重新打开为经典地图
 Invalid area for town halls	主基地无效区域
 Invalid area for resources	资源无效区域
 Selected unit vision and ranges	所选单位的视野和射程
@@ -4530,3 +4529,15 @@ Add layer	添加图层
 Blank: Melee	空白：对战
 Blank: Scenario	空白：剧情
 Blank: RPG	空白：RPG
+StarCraft: &Remastered map	StarCraft: Remastered 地图(&R)
+StarCraft &1.16.1 map	StarCraft 1.16.1 地图(&1)
+Reopen as StarCraft: Remastered map	重新打开为 StarCraft: Remastered 地图
+Reopen as StarCraft 1.16.1 map	重新打开为 StarCraft 1.16.1 地图
+ opened again as a StarCraft: Remastered map	 已重新打开为 StarCraft: Remastered 地图
+ opened again as a StarCraft 1.16.1 map	 已重新打开为 StarCraft 1.16.1 地图
+ opened again as a Cosmonarchy BW map	 已重新打开为 Cosmonarchy BW 地图
+ opened again as a StarCraft map: the Cosmonarchy BW data did not open (see the log)	 已重新打开为 StarCraft 地图：Cosmonarchy BW 数据未能打开（请查看日志）
+Format	格式
+StarCraft: Remastered	StarCraft: Remastered
+StarCraft 1.16.1	StarCraft 1.16.1
+The game that the map is saved for	地图保存所针对的游戏

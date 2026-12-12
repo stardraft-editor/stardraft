@@ -101,9 +101,33 @@ FMT-24: A save writes the scenario that `savedChk` gives: OWNR is what the game 
 units and no start location is Inactive there), and IOWN keeps the type that the Players page shows. When OWNR is
 already right, the scenario is written as it is.
 
-FMT-25: For a game on the 1.16.1 engine (Cosmonarchy mode), a Remastered map (VER 206) is written as a Brood War map
-(VER 205; see MOD-17). Other versions stay as they are. The campaign build for the Classic target also writes VER 206 maps
-the same way (PRJ-107).
+FMT-25: For a game on the 1.16.1 engine (Cosmonarchy mode), a save writes VER 205 for 206 and leaves the other versions
+and the strings as they are (see MOD-17); the format of the map is not used. The campaign build for the Classic target
+writes the versions of the 1.16.1 format (FMT-89) and keeps its own check of the strings (PRJ-107).
+
+FMT-88: An open map has a format: StarCraft: Remastered or StarCraft 1.16.1 (`MapFormat`). When the map opens, it comes
+from VER: 206 and 64 are Remastered; 205, 63, 59 and 57 are 1.16.1; any other version is Remastered. A new map is
+Remastered unless the New page's Format row says 1.16.1. File > Reopen as and Save as change the format.
+
+FMT-89: A save in the 1.16.1 format writes VER 205 for 206 and 63 for 64, and the strings in STR when they fit in 65535
+bytes there (else in STRx, as they are: FMT-90). A save in the Remastered format writes VER 206 for 205 and 64 for 63,
+and the strings as they are (STR or STRx, FMT-34). 59 and 57 (the original game's) stay: Remastered reads them.
+Other versions stay as they are. The format changes only the saved file: the open map keeps its own version and
+strings, and its undo steps.
+
+FMT-90: File > Save and Save as of a map that is not a project's map, not in Cosmonarchy mode, are refused in the 1.16.1
+format, with the reason, when the strings need more than 65535 bytes in STR (the 1.16.1 game reads no more); the user
+can make the texts shorter or save in the Remastered format. The strings of the dynamic triggers that the save builds
+count too. Every other save (a project's map and its build, Export, the command line) keeps such strings in STRx, as
+before.
+
+FMT-91: The format changes only the version and the strings. The terrain, the tiles, the colors and the other data that
+only Remastered reads stay as they are: a map saved for the 1.16.1 game can show them wrong there.
+
+FMT-92: The Save as dialog's filters are the formats (StarCraft: Remastered maps, StarCraft 1.16.1 maps), Scenario data
+and All files. The open map's format is first, because the system's dialog cannot select a filter. A format filter that
+the user selected becomes the map's format; Scenario data, All files, a system that does not tell the filter and a
+Cosmonarchy map keep the format. A save that fails keeps the format that the map had.
 
 FMT-26: A protected map (the rules of `mapProtection`: scenario only in another locale, a jump to before the start,
 a loop, a cut-off header, a fixed-size section that is too large, an MRGN that is not whole locations, a later MTXM
@@ -361,7 +385,7 @@ FMT-31 and FMT-68 to FMT-76 hold.)
 - Scenario: `src/chk.cpp`, `include/stardraft/chk.h`, `src/byteio.h`, `src/new_map.cpp`, `include/stardraft/new_map.h`,
   `src/vcod.inc`, `src/map_protection.cpp`, `include/stardraft/map_protection.h`
 - Map files: `src/map_file.cpp`, `include/stardraft/map_file.h`, `src/file_write.h`, `src/editor.cpp` (open, save,
-  savedChk, export), `include/stardraft/editor.h`, `src/editor_history.cpp`, `include/stardraft/layers.h`,
+  savedChk, mapFormat, export), `include/stardraft/editor.h`, `apps/editor/sdl_menus.inc` (Save as), `src/editor_history.cpp`, `include/stardraft/layers.h`,
   `src/layers.cpp`, `apps/editor/core/map_prefs.inc`, `apps/editor/sdl_scmscx.inc`
 - Strings: `src/strings.cpp`, `include/stardraft/strings.h`, `src/tbl.h`, `apps/editor/core/strings.inc`,
   `apps/common/text_codec.h`, `apps/common/cp949_table.inc`, `tools/gen_cp949.py`
@@ -391,7 +415,11 @@ FMT-31 and FMT-68 to FMT-76 hold.)
 - `tools/tests/import_test.cpp` (NRBF, also cut and damaged streams), `tools/tests/kit/text_codec_test.cpp`
   (UTF-8, CP949, Windows-1252, against Win32 on Windows), `tools/tests/layers_test.cpp`.
 - `tools/probes/chk_raw.cpp`, `chk_sections.cpp`, `protection_scan.cpp` (surveys of the corpus).
+- `editor_test <install> <map> <dir> format`: the formats of the versions, a 1.16.1 save (VER 205, STR), a Remastered
+  save of a 205 map (206), 1.16.1 saves of strings of more than 65535 bytes (STRx kept, or refused when required), and
+  a mod's save (FMT-25, FMT-88 to FMT-90).
 - Snapshot cases in `tools/sdl_snapshots.py`: `map-save-roundtrip`, `map-save-edited`, `map-text-korean-save`,
+  `map-saveas-format`, `map-reopen-format`,
   `map-save-start-dialog`, `map-undo-saved`, `start-noinstall`, `start-noinstall-pick`, `start-noinstall-nodata`,
   `update-settings`, `update-registry`, `project-script-reopen`, `check-bundle`.
 

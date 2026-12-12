@@ -68,6 +68,10 @@ struct MeleeSettings {
     int remixSymmetry = 0;          // Remix (Isometric terrain only): GenSymmetry, as shapeSymmetry
     bool remixIsom = true;          // Remix: Isometric terrain (valid ISOM), else the map's own tiles and no ISOM
     bool remixKeepLayout = true;    // Remix (the map's own tiles only): keep the map's layout, else a mix (RemixParams::layout)
+    int remixAttempts = 400;        // Remix (Isometric terrain only): RemixParams::attempts, goBack and restarts
+    int remixGoBack = 3;
+    int remixRestarts = 100;
+    int remixTileRepairs = 12, remixTileFixes = 5, remixTileTries = 4;  // (the map's own tiles: RemixParams::tileRepairs, ...)
     int world = 0;                  // RPG: 0 fields (water between the areas), 1 islands (each area land in the sea)
     int areas = 10;                 // RPG: areas (3 to 24)
     int towns = 3;                  // RPG: towns (1 to 8), each in an area

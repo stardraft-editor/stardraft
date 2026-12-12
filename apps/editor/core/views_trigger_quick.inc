@@ -21,7 +21,7 @@ std::vector<PaletteUnit> trigQuickAddRows() {
         const TriggerDef& d = all[i];
         if (d.value || d.tier == "replaced" || d.tier == "hidden") continue;
         out.push_back(quickRow(int(i), widen(d.title), std::wstring(tr(d.condition ? L"Condition" : L"Action")) + L"  \x00B7  " + tr(widen(d.category).c_str()),
-                               widen(d.sentence)));
+                               widen(d.sentence) + L" " + blockAliases(d.id)));  // (TRG-154: also its other words)
     }
     return out;
 }
