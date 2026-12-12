@@ -1430,7 +1430,18 @@ bool collabOpenLink(const std::filesystem::path& path) {
         setMessage(L"This version of StarDraft cannot join collaborative editing sessions");
         return true;
     }
-    shellPost([s] { collabui::join(s); });
+    shellPost([s] {
+        // The question first, with the server that the link names: a web page can open such a link, and the program
+        // connects to that server. (A link that is not valid, or a session that is open: join() says so.)
+        stardraft::collab::InviteLink link;
+        std::string err;
+        if (stardraft::collab::parseInviteLink(s, link, err) && !collabui::gSession && gRoot) {
+            const std::wstring text = shellTr(L"Join this session?") + L"\n\n" + shellTr(L"Server: ") + widen(link.server) + L"\n" +
+                                      shellTr(L"Join only if you know who sent the link.");
+            if (msgbox::ask(*gRoot, shellTr(L"Collaborative editing"), text, {shellTr(L"Join"), shellTr(L"Cancel")}, msgbox::Icon::Question) != 0) return;
+        }
+        collabui::join(s);
+    });
     return true;
 }
 

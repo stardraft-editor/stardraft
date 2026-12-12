@@ -438,6 +438,14 @@ int main(int argc, char** argv) {
                   cb::relayUrl("https://a.b", "AAAAAAAAAAAA") == "wss://a.b/relay/AAAAAAAAAAAA" && cb::relayUrl("https://a.b", "../x").empty(),
               "links: relay URLs");
     }
+    {  // A server's text of arrays inside each other (4095 deep: it used up the stack): the session ends, the program runs.
+        cb::InviteLink l;
+        l.server = "https://a.b", l.room = "AAAAAAAAAAAA", l.role = cb::Role::Edit;
+        Program p;
+        p.s = cb::Session::join(l, "Ann", "test", p, p.events());
+        p.s->received(std::string(4095, '['));
+        CHECK(!p.s->running() && !p.ended.empty(), "server text: arrays 4095 deep end the session");
+    }
     // --- Patches -----------------------------------------------------------------------------------------------------
     {
         cb::Terrain t;

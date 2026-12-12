@@ -210,7 +210,9 @@ cells stay.
 
 SVC-54: An invite link is `https://<server>/j/<room>#<e|v><secret>` (the role letter, then the secret, with no dot) or `stardraft://join?link=<link>`. `e` gives the right
 to edit, `v` the right to view. The secret is in the part after `#`, which browsers never send to a server. The room has 12
-characters (72 bits); the secret (128 bits) is what keeps a room closed.
+characters (72 bits); the secret (128 bits) is what keeps a room closed. A `stardraft://` link that the system gives to
+the program asks before it joins, with the server's address (a web page can open such a link); a link that the user
+pastes joins at once.
 
 SVC-55: Messages go through a relay that cannot read them. Members and host agree on keys (X25519) bound to the link's
 secret, and each message is sealed (XChaCha20-Poly1305) with counters. The relay cannot read, change, replay or reorder them.

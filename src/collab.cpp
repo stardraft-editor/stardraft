@@ -1528,8 +1528,11 @@ void Session::guestMessage(const Bytes& m) {
     case mAreas: {
         const uint16_t w = r.u16(), h = r.u16();
         const uint32_t runs = r.u32();
+        if (!r.ok) return bad();
+        // (a map of another size: not this one's. Before the mask: its size is the host's number, up to 4 GB.)
+        if (w != base_.width || h != base_.height) return;
         const size_t cells = size_t(w) * h;
-        if (!r.ok || runs > cells) return bad();
+        if (runs > cells) return bad();
         std::vector<uint8_t> mask;
         if (runs) mask.assign(cells, 0);
         for (uint32_t k = 0; k < runs; ++k) {
@@ -1549,7 +1552,6 @@ void Session::guestMessage(const Bytes& m) {
             areas.push_back(std::move(a));
         }
         if (!r.done()) return bad();
-        if (w != base_.width || h != base_.height) return;  // (a map of another size: not this one's)
         hostProtected_ = std::move(mask), areas_ = std::move(areas);
         if (ev_.peersChanged) ev_.peersChanged();  // (the program shows the areas again)
         return;
