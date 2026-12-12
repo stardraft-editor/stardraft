@@ -471,10 +471,13 @@ Users (STRATEGY.md, "Users"):
   map (maps of another tileset are removed), and the map's tileset is the tileset of the new map (the Tileset row does
   not show while there is a map). With no map, the preview is blank with the warning "Add a map to remix." and Create
   gives an error. Controls:
-  Enforce valid isometric terrain (check box, default selected; a label wider than the label column goes at the right
-  of its box), Flip (check box, default clear; only with Isometric terrain) and Layout (Keep or Mix, default Keep;
-  only with the check box clear: TER-113). Map size works with a source of any size. Terrain only: no start locations,
-  units, resources or doodad sprites. Under the preview: "Remix of <map name>". Random settings: Flip, the symmetry
+  Tiles (a segmented choice, Isometric | Map's tiles, default Isometric; it replaces the former check box Enforce valid
+  isometric terrain). Isometric shows Symmetry (TER-112) and Upside-down parts (check box, default clear: the parts can
+  also be mirrored top to bottom; it was Flip). Map's tiles shows Layout (Keep or Mix, default Keep: TER-113) and Tiles
+  of other maps (check box, default selected: the tileset's sample maps' tile pairs are allowed too, TER-113;
+  MeleeSettings::remixCorpus). Contradictions is a row with a chevron, folded by default (remixMore_): open, it shows
+  the settings of TER-117 (Isometric) or TER-119 (Map's tiles). Map size works with a source of any size. Terrain only: no start locations,
+  units, resources or doodad sprites. Under the preview: "Remix of <map name>". Random settings: Upside-down parts, the symmetry
   and Layout random, a new seed. The same map, settings, size and seed give the same tiles (the
   solver's limits count steps, not time). A change of a setting stops the remix being made (cancel).
 - TER-111: Remix's solver: the cell with the fewest possible values first (a random one of those), a value by its
@@ -483,8 +486,8 @@ Users (STRATEGY.md, "Users"):
   (local repair, no backtracking). No seams: every cell is made with all of its neighbors. About every 100 ms the
   preview shows the cells made so far. The largest area that is a straight copy of the source is less than 5% of the
   map (learned_gen_test).
-- TER-112: Remix with Enforce valid isometric terrain: the patterns are 3 x 3 points of the source's ISOM corners
-  (overlapping model; left-right mirrors always, Flip adds top-bottom mirrors). A source whose ISOM is missing or
+- TER-112: Remix with Tiles: Isometric: the patterns are 3 x 3 points of the source's ISOM corners
+  (overlapping model; left-right mirrors always, Upside-down parts adds top-bottom mirrors). A source whose ISOM is missing or
   has diamonds with no shape gets its corners from its tiles (IsomGrid::rebuildFromTiles) where that gives fewer such
   diamonds; corners round the diamonds that still have no shape are not used. A source whose ISOM could give fewer than
   9 in 10 of its tiles (tileFromIsom: tiles placed over an ISOM of other terrain, such as all dirt) gets its corners
@@ -497,14 +500,14 @@ Users (STRATEGY.md, "Users"):
   fixed, their areas counted), up to 2 times; an area that is still larger after that stays. So a bridge or a narrow
   raised strip of the source does not become a straight line across the map. With Symmetry, the limit is for the
   remixed part (an area at the axis can be 2 times as large after the copy). Symmetry (None, Mirror
-  left-right, top-bottom or both, Turn 180°; Enforce valid isometric terrain only): each corner of the copied part gets
+  left-right, top-bottom or both, Turn 180°; Isometric only): each corner of the copied part gets
   its mirror corner's terrain, and the terrain engine makes the tiles at the axis. When some diamonds stay invalid, the try is not ok and the page shows the
   warning of TER-104. The map has its ISOM. A source larger than 256 x 256 (a damaged DIM) is not read; a source whose tileset changed after
   it was added gives an error ("Add the map again"). Under the
   preview, when the source's corners came from its tiles: "Isometric terrain rebuilt in N places" (N: the source's
   diamonds with no shape).
-- TER-113: Remix with Enforce valid isometric terrain clear: the values are the source's own tiles (no null tiles, no
-  Flip). Two tiles may be neighbors when the source or a map of the same tileset in the sample maps folder has them so
+- TER-113: Remix with Tiles: Map's tiles: the values are the source's own tiles (no null tiles, no
+  Upside-down parts). Two tiles may be neighbors when the source or a map of the same tileset in the sample maps folder has them so
   (the sample pairs are read once per folder and tileset while the program runs). A tile's weight is the product of
   how often the source has it beside each placed neighbor. The start: Layout Keep (RemixParams::layout): a quilt of
   the source's 16 x 16 parts that agree best with the source (scaled to the map size: the nearest tile), so that
@@ -559,7 +562,12 @@ Users (STRATEGY.md, "Users"):
   sample maps), the text is "Remixing…" and the track is empty. Stop is as Esc: the thread stops and the terrain does
   not change. A press on the bar does not go to the map. The bar goes when the result is on the map or the remix
   stops. `--check remix-brush` checks that the progress is at its total when a remix is done, and that a press and a
-  release on Stop stop a remix with no change and the bar goes.
+  release on Stop stop a remix with no change and the bar goes. On the Generate page, Remix (kind 3) has the same bar at
+  the bottom of the preview while it runs (GenPageView::paintRemixProgress): "Reading the map…" until the solver
+  starts, then "Remixing… N%" (", try N" from the second try), the time in seconds from 1 s on, a track and Stop.
+  Stop keeps the tiles so far in the preview, and no new preview starts by itself until a setting changes or Generate
+  is selected again. The line under the preview shows "Made in X s" when the remix is done (", N tries" when it made more than one try), and "Stopped.
+  Select Generate again or change a setting." after Stop.
 - TER-118: Create on the Generate page with Remix uses the preview's map when the preview is done for the page's
   choices (the same seed gives the same map): it makes no new remix. While the preview is not done, Create makes the map.
 - TER-121: The Measure tools are the last group of the Terrain tool strip (the ruler), in every terrain kind: Measure
@@ -580,19 +588,19 @@ Users (STRATEGY.md, "Users"):
   400%, the tile under the pointer stays) and the panel keeps its width, as in a floating panel. Tiles wider than the
   panel: a horizontal scroll bar above the footer, and Shift+wheel or a horizontal scroll moves the grid to the side.
   Off: Ctrl+wheel makes the side bar wider or narrower, and the side bar's grid fits its width.
-- TER-119: Contradictions in a Remix of the map's own tiles (Enforce valid isometric terrain clear; RemixParams::tileRepairs,
+- TER-119: Contradictions in a Remix of the map's own tiles (Tiles: Map's tiles; RemixParams::tileRepairs,
   tileFixes, tileTries; terrain_learn.cpp RemixTileSolver). It does not start again: when no tile fits a place, it makes
   the area round it again; after Repairs before forcing a tile (1 to 1000; the default value 12) at one place, it puts a
   tile there that does not fit. Then Fix passes (0 to 50; the default value 5) make the areas with such tiles again.
   When the result's terrain shares are far from the source's, it makes the map again, up to Tries (1 to 100; the
-  default value 4), and keeps the best. The Generate page shows the three in Contradictions when the box is clear.
+  default value 4), and keeps the best. The Generate page shows the three under Contradictions (folded) when Tiles is Map's tiles.
 - TER-117: Contradictions in an isometric Remix (RemixParams::attempts, goBack, restarts; terrain_learn.cpp RemixWave).
   When no pattern fits a place, the solve goes back to its last checkpoint (one each 4% of the map's places) and tries
   again with other picks; a checkpoint that fails 4 times goes, and the one before it is used. It keeps up to Go back
   checkpoints (1 to 10, 4% to 40% of the map; at most about 192 MB). After Attempts before restarting (0 to 10000; the
   default value 400) in one try, or with no checkpoint left, the map starts again; after Restarts tries (1 to 1000;
   the default value 100) it stops with "The remix did not finish. Try another seed". The Generate page shows the three
-  under Contradictions when Enforce valid isometric terrain is selected. The Remix brush uses the default values.
+  under Contradictions (folded) when Tiles is Isometric. The Remix brush uses the default values.
   `learned_gen_test <install> remixtries <size> <seeds> <maps...>` gives each seed's tries and attempts.
 - TER-114: Terrain layers (MeleeSettings::layers; GenLayer in terrain_gen.h). A layer is a terrain (any of the
   tileset's generator terrains but the base ground), an amount (0 to 60% of the map), a size (Tiny, Small, Medium, Large,

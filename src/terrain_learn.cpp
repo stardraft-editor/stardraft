@@ -1479,6 +1479,7 @@ struct RemixTileSolver {
     // The progress (RemixProgress): the open cells at the start, and those of them that have a tile now.
     int openN = 0, filledN = 0;
     RemixProgress* prog = nullptr;
+    int progDone = 0, progTotal = 0, progAttempt = 1;  // (the bar: the cells of the earlier passes, the try; RemixTileSolver's passes add to them)
 
     RemixTileSolver(const RemixTileModel& m, int w, int h, uint32_t seed) : M(m), W(w), H(h), words(m.words), rng{uint64_t(seed) * 0x9E3779B97F4A7C15ull + 1} {
         asg.assign(size_t(W) * size_t(H), -1), fixedCell.assign(asg.size(), 0);
@@ -1723,7 +1724,7 @@ struct RemixTileSolver {
             }
         openN = int(std::count(asg.begin(), asg.end(), -1)), filledN = 0;
         if (prog)
-            prog->total.store(openN, std::memory_order_relaxed), prog->done.store(0, std::memory_order_relaxed), prog->attempt.store(1, std::memory_order_relaxed);
+            prog->total.store(progTotal + openN, std::memory_order_relaxed), prog->done.store(progDone, std::memory_order_relaxed), prog->attempt.store(progAttempt, std::memory_order_relaxed);
         const auto t0 = RemixClock::now();
         auto lastSketch = t0;
         const long maxSteps = long(cells) * 40;
@@ -1733,7 +1734,7 @@ struct RemixTileSolver {
             if (steps > maxSteps) break;
             if ((steps & 255) == 0) {
                 if (cancel && cancel->load()) return -1;
-                if (prog) prog->done.store(filledN, std::memory_order_relaxed);
+                if (prog) prog->done.store(progDone + filledN, std::memory_order_relaxed);
                 if (onSketch && remixMs(lastSketch) >= kSketchMs) onSketch(tiles()), lastSketch = RemixClock::now();
             }
             const int c = pickCell();
@@ -1748,7 +1749,7 @@ struct RemixTileSolver {
             }
             if (const int e = assign(c, t); e >= 0) deadEnd(e);
         }
-        if (prog) prog->done.store(openN, std::memory_order_relaxed);  // (solved, or the limit: each cell left gets a tile now)
+        if (prog) prog->done.store(progDone + openN, std::memory_order_relaxed);  // (solved, or the limit: each cell left gets a tile now)
         if (result == 1) return 1;
         // (the limit: each cell left, in order, a tile of its domain, else the vocabulary's most frequent)
         int most = 0;
@@ -1848,6 +1849,7 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
     for (uint8_t c : cls) srcShare[c] += 1.0 / double(cls.size());
     double bestDev = 1e9;
     for (int k = 0; k < kTries; ++k) {
+        out.tries = k + 1;  // (the tries made, also a try that is not kept)
         const uint32_t s = (seed ? seed : 1) + uint32_t(k) * 0x9E3779B9u;
         if (P.progress) P.progress->attempt.store(k + 1, std::memory_order_relaxed);
         std::vector<uint16_t> tiles = canvas;
@@ -1857,6 +1859,7 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
         // ends them, as more passes open larger areas and take longer for no gain)
         std::vector<uint16_t> bestTiles;
         int bestPairs = 0, bestBroken = -1;
+        int doneAcc = 0, totAcc = 0;  // (this try's bar: the cells of the passes so far, and the cells that the passes made open)
         for (int pass = 0; pass < 2 + kFixes; ++pass) {
             std::vector<uint8_t> open(size_t(W) * size_t(H), 0);  // (the cells made again)
             const std::vector<uint8_t>& open_ = open;
@@ -1872,6 +1875,7 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
                         for (int x = std::max(0, c % W - kFixR); x <= std::min(W - 1, c % W + kFixR); ++x) open[size_t(y) * size_t(W) + size_t(x)] = 1;
             }
             RemixTileSolver& sv = last.emplace(M, W, H, s + uint32_t(pass));
+            sv.prog = P.progress, sv.progDone = doneAcc, sv.progTotal = totAcc, sv.progAttempt = k + 1;
             sv.guide = &guide, sv.giveUp = std::clamp(P.tileRepairs, 1, 1000);
             for (size_t i = 0; i < tiles.size(); ++i) sv.asg[i] = open[i] ? -1 : remixBanned(ts, tiles[i]) ? -2 : M.idOf(tiles[i]);
             const auto tp = RemixClock::now();
@@ -1886,6 +1890,11 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
             }
             if (r == -2) return error = "The map's tiles have too few pairs to remix", false;
             if (r < 0) return error = "cancelled", false;
+            {
+                int openCells = 0;
+                for (uint8_t o : open) openCells += o;
+                totAcc += openCells, doneAcc += openCells;  // (the pass's cells are all made now)
+            }
             tiles = sv.tiles();
             repairs += sv.repairs;
             if (pass >= 1) {

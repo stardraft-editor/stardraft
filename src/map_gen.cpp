@@ -1971,7 +1971,7 @@ static bool generateRemix(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
     p.progress = progress;
     RemixResult r;
     auto sketch = [&](const std::vector<uint16_t>& t) {
-        if (progress) {  // (the tiles that have their value: 0 where none yet)
+        if (progress && p.isom) {  // (Isometric: the tiles that have their value; Map's tiles: the solver counts its own cells)
             int n = 0;
             for (uint16_t v : t) n += v != 0;
             progress->done.store(n, std::memory_order_relaxed), progress->total.store(int(t.size()), std::memory_order_relaxed);

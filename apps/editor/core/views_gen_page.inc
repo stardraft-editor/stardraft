@@ -87,7 +87,7 @@ const Step kImageFit[] = {{L"Stretch", 0, L"All of the image, stretched to the m
 const Step kWorlds[] = {{L"Fields", 0, L"Land areas with water between them"}, {L"Islands", 1, L"Each area an island in the sea, joined by causeways"}};
 // Remix: the terrain of the result (MeleeSettings::remixIsom).
 const Step kRemixTerrain[] = {{L"Isometric", 0, L"Terrain that the terrain brush can edit, in the map's look"},
-                              {L"Map's tiles", 1, L"The map's own tiles, also those that are not isometric terrain. No isometric terrain"}};
+                              {L"Map's tiles", 1, L"The map's own tiles, also those that are not isometric terrain. No isometric terrain."}};
 // Remix with the map's own tiles: keep the map's layout or mix its parts (MeleeSettings::remixKeepLayout).
 const Step kRemixLayouts[] = {{L"Keep", 1, L"The new map has the map's water, levels and cliffs at the same places, with new tiles"},
                                {L"Mix", 0, L"The new map has parts of the map at random places: a new layout each time"}};
@@ -629,6 +629,7 @@ private:
             tiles = std::move(t), tilesW = w, tilesH = h, ++tilesVersion;
             result = std::move(r);
             resultKey_ = j.key;
+            userStop_ = false;  // (a finished result: the line shows it, not Stopped)
             if (j.s.kind == 3 && result.learnedMaps > 0) resultChk_ = previewEd_->chk();  // (the worker is done; no map to remix: none, Create gives the error)
             else resultChk_.reset();
             resultFor = j.key == jobKey(settings, seed, pins);
@@ -1373,7 +1374,7 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
     }
 }
 
-// Remix (TER-110): while the remix is made, a bar at the bottom of the preview: the part of the map's tiles that have
+// Remix (TER-116): while the remix is made, a bar at the bottom of the preview: the part of the map's tiles that have
 // their value (the tiles show in the preview as they come), the try after the first, the time, and Stop (its tiles so
 // far stay). As the Remix brush's bar on the map (core/remix_tool.inc).
 void GenPageView::paintRemixProgress(draw::Canvas& c, draw::Rect pv) {
@@ -1414,7 +1415,7 @@ void GenPageView::paintRemixProgress(draw::Canvas& c, draw::Rect pv) {
     const int iw = scale(16), gap = scale(6), lw = iw + gap + c.measure(label), lx = (stop.left + stop.right - lw) / 2;
     c.icon({lx, stop.top, lx + iw, stop.bottom}, int(UiIcon::Stop), kText, iw);
     c.text({lx + iw + gap, stop.top, stop.right, stop.bottom}, label, kText, draw::kMiddle);
-    hitAdd(stop, [this] { stopRemix(); }, L"Stop the remix. Its tiles so far stay in the preview");
+    hitAdd(stop, [this] { stopRemix(); }, L"Stop the remix. Its tiles so far stay in the preview.");
     hits_.back().name = L"Stop";
 }
 
@@ -1500,7 +1501,7 @@ void GenPageView::paint(draw::Canvas& c) {
                     if (result.remixTries > 1) line += L", " + std::to_wstring(result.remixTries) + L" " + tr(L"tries");
                 }
             }
-            if (userStop_ && !running_) line = tr(L"Stopped. Select Generate again or change a setting");
+            if (userStop_ && !running_) line = tr(L"Stopped. Select Generate again or change a setting.");
         } else if (settings.kind >= 4) {  // (Shapes: the bases; Image: the water)
             if (resultFor && settings.kind == 4 && result.bases > 0) line = std::to_wstring(result.bases) + L" " + tr(L"bases");
             if (resultFor && settings.kind == 5 && !settings.imageTiles && result.problem.empty())  // (tiles: no water as such)
@@ -1687,7 +1688,7 @@ void GenPageView::paint(draw::Canvas& c) {
                 cy = stepsRow(c, cx, cy, labelW, cr, L"Layout", genpage::kRemixLayouts, s.remixKeepLayout ? 1 : 0,
                               [this](int v) { settings.remixKeepLayout = v == 1, changed(); });
                 cy = checkRow(c, cx, cy, labelW, cr, L"Tiles of other maps", s.remixCorpus, [this](bool v) { settings.remixCorpus = v, changed(); },
-                              L"Tile pairs from the game's maps of this tileset are allowed too: fewer tiles that do not fit, a little less like the map");
+                              L"Tile pairs from the game's maps of this tileset are used too: fewer tiles do not fit, and the result is a little less like the map");
             }
             {  // Contradictions (when no tile fits: TER-117, TER-119): folded, as their default values suit most maps
                 const draw::Rect mr{cx, cy + scale(6), cr, cy + scale(6) + rowH};
