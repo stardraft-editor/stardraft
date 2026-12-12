@@ -2,7 +2,7 @@
 // Windows program shows it in its own view window under the menu; the SDL program places it under its menu bar.
 //
 // The bar: file and edit commands as icons, then (in the Map workspace) the modes' control (its own view, placed at
-// topBarModesRect), the turn and mirror buttons while something is on the cursor to place, then Build and Debug mode (a
+// topBarModesRect), the turn and mirror buttons while something is on the cursor to place, the symmetry, then Build and Debug mode (a
 // project), and Report feedback at the right end.
 
 // Collaborative editing (sdl_collab.inc): the others in the session, as the bar shows them; the Invite button's place in
@@ -63,6 +63,7 @@ bool anyOverlayOn();  // (core/map_commands.inc)
 struct TopBarView final : stardraft::draw::View {
     kitui::Surface surface;
     RECT updateRc{};  // the Update button at the last paint (empty: not shown)
+    stardraft::draw::Rect brushesRc{};  // the symmetry's brushes at the last paint (the mouse wheel changes them)
     void paint(stardraft::draw::Canvas& c) override {
         using stardraft::draw::Font;
         using stardraft::draw::kMiddle;
@@ -126,6 +127,59 @@ struct TopBarView final : stardraft::draw::View {
                 tx += side + scale(3);
             }
             afterModes = tx - scale(3);
+        }
+        // The symmetry (the map's, in every mode: VIEW-80): the mirrors' button (its row of mirrors: stripMirrorPopout),
+        // the brushes that go round the symmetry center (dots, and arrows that change them), then its options (...).
+        brushesRc = {};
+        if (topBarModesShown() && appState().ed && appState().ed->isOpen()) {
+            using P = draw::Canvas::PointF;
+            const Editor& ed = *appState().ed;
+            const RECT mr = topBarModesRect();
+            const int side = int(mr.bottom - mr.top), aw = scale(14), dw = scale(40), og = scale(4);
+            const int sx = afterModes + scale(10);
+            if (sx + side + scale(2) + dw + aw + og + side <= turnsRoom) {
+                const draw::Rect br{sx, int(mr.top), sx + side + scale(2), int(mr.bottom)};
+                const draw::Rect joined{sx, br.top, br.right + dw + aw, br.bottom};
+                const int mask = ed.mirrors();
+                const bool on = mask != 0, overB = surface.hot(br) || gMirrorPopout.open;
+                c.roundBox(joined, kCtl, kBorder, float(scale(kModeBoxRadius)));
+                if (on || overB) {  // (the button's part: its fill inside the frame, the left corners round)
+                    c.pushClip(br);
+                    c.roundBox({br.left, br.top, br.right + scale(8), br.bottom}, on ? kSel : kCtlHot, on ? kAccentLine : stripLook::kNoLine, float(scale(kModeBoxRadius)));
+                    c.popClip();
+                }
+                c.fill({br.right, br.top + 1, br.right + 1, br.bottom - 1}, kBorder);  // (the line between the two)
+                stripLook::mirrorIcon(c, stripLook::square(br), mask, on ? kAccentBright : overB ? kText : kDim, on ? kSel : overB ? kCtlHot : kCtl);
+                surface.add({br, nullptr, [this, br] { stripMirrorPopout(*this, br); }, tr(L"Symmetry: the mirrors (Alt+0 to Alt+6)"), draw::Cursor::Hand});
+                // The brushes: as many dots as brushes in a ring (more than 12: the number), and the arrows.
+                const int n = ed.turns();
+                const draw::Rect dots{br.right + 1, br.top, joined.right - aw, br.bottom};
+                brushesRc = {dots.left, dots.top, joined.right, dots.bottom};
+                if (n <= 12) stripLook::turnDots(c, dots, n, n > 1 ? kText : kDim);
+                else c.text(dots, std::to_wstring(n), kText, draw::kCenter | kMiddle);
+                static const wchar_t* const kBrushesTip = L"Brushes: the brushes go round the symmetry center in equal steps, 1 to 64. The arrows and the mouse wheel change it.";
+                surface.add({dots, nullptr, [] { stripNumberStep(kNumTurns, 1); }, tr(kBrushesTip), draw::Cursor::Hand});
+                for (int k = 0; k < 2; ++k) {
+                    const int mid = (br.top + br.bottom) / 2;
+                    const draw::Rect r = k == 0 ? draw::Rect{joined.right - aw, br.top, joined.right, mid} : draw::Rect{joined.right - aw, mid, joined.right, br.bottom};
+                    const bool over = surface.hot(r);
+                    const float cx = (r.left + r.right) / 2.0f, cy = (r.top + r.bottom) / 2.0f + (k == 0 ? scale(1) : -scale(1)), s = float(scale(3)), t = k == 0 ? -s / 2 : s / 2;
+                    const draw::Color col = over ? kText : kDim;
+                    c.smoothLine(P{cx - s, cy - t}, P{cx, cy + t}, col, 1.5f);
+                    c.smoothLine(P{cx, cy + t}, P{cx + s, cy - t}, col, 1.5f);
+                    const int dir = k == 0 ? 1 : -1;
+                    surface.add({r, nullptr, [dir] { stripNumberStep(kNumTurns, dir); }, tr(kBrushesTip), draw::Cursor::Hand});
+                }
+                // The options: the rotation (Isometric or Tile, Stable or Precise) and, in Terrain, the copies.
+                const draw::Rect o{joined.right + og, br.top, joined.right + og + side, br.bottom};
+                const bool overO = surface.hot(o);
+                c.roundBox(o, overO ? kCtlHot : kCtl, kBorder, float(scale(kModeBoxRadius)));
+                const float s = float(scale(14)), x0 = (o.left + o.right - s) / 2.0f, y0 = (o.top + o.bottom - s) / 2.0f, d = s / 6;
+                for (int k = 0; k < 3; ++k) c.smoothEllipse(P{x0 + s / 2 - d / 2 + (k - 1) * s / 3, y0 + s / 2 - d / 2}, d, d, overO ? kText : kDim);
+                surface.add({o, nullptr, [this, o] { symmetryOptionsMenu(*this, {o.left, o.bottom}); },
+                             tr(L"Symmetry options: the rotation, and in Terrain the copies to place and the terrain of each copy"), draw::Cursor::Hand});
+                afterModes = o.right;
+            }
         }
         // The right end: Build (a project; its icon and name), then Report feedback in the corner.
         int usedRight = (topBarModesShown() ? afterModes : topBarIconsWidth()) + scale(8);  // (the session's circles stay right of it)
@@ -263,6 +317,11 @@ struct TopBarView final : stardraft::draw::View {
         surface.paintFocus(c, *this);
     }
     bool mouse(const stardraft::draw::MouseEvent& e) override {
+        if (e.kind == stardraft::draw::MouseKind::Wheel && !e.horizontal && brushesRc.contains(e.pt) && e.wheel != 0) {
+            stripNumberStep(kNumTurns, e.wheel > 0 ? 1 : -1);
+            invalidate();
+            return true;
+        }
         // The bar has the focus while the part runs (a press); the release gives it to the map view.
         if (e.kind == stardraft::draw::MouseKind::Up) {
             if (e.button != 0) return false;

@@ -516,6 +516,13 @@ std::vector<std::string> sidePanelsText(int doc) {
     DockedPanels& d = dockedPanelsOf(doc);
     for (PanelState& st : d.modes) out.push_back(panelStateText(st));
     for(auto& line:d.terrainCopies.text())out.push_back(std::move(line));
+    {  // (the map's symmetry, VIEW-80: mirrors, brushes, rotation)
+        const auto at = std::find_if(gDocs.begin(), gDocs.end(), [&](const auto& item) { return item.key == doc; });
+        const Editor* ed = doc == activeDocKey() ? gState.ed.get() : at == gDocs.end() ? nullptr : at->ed.get();
+        if (ed)
+            out.push_back("symmetry\t" + std::to_string(ed->mirrors()) + "\t" + std::to_string(ed->turns()) + "\t" + std::to_string(ed->turnScale()) + "\t" +
+                          std::to_string(int(ed->stableTurns())));
+    }
     return out;
 }
 
@@ -542,6 +549,13 @@ void palettePanelsLoad(int doc) {
             for (size_t b; (b = line.find('\t', a)) != std::string::npos; a = b + 1) part.push_back(line.substr(a, b - a));
             part.push_back(line.substr(a));
             if(d.terrainCopies.read(part))continue;
+            if (part.size() >= 5 && part[0] == "symmetry") {  // (the map's symmetry: sidePanelsText)
+                const auto at = std::find_if(gDocs.begin(), gDocs.end(), [&](const auto& item) { return item.key == doc; });
+                if (Editor* ed = doc == activeDocKey() ? gState.ed.get() : at == gDocs.end() ? nullptr : at->ed.get())
+                    ed->setMirrors(std::atoi(part[1].c_str())), ed->setTurns(std::atoi(part[2].c_str())), ed->setTurnScale(std::atoi(part[3].c_str())),
+                        ed->setStableTurns(part[4] == "1");
+                continue;
+            }
             const int m = part.empty() ? -1 : std::atoi(part[0].c_str());
             if (m >= 0 && m < kModeCount) panelStateRead(d.modes[size_t(m)], part, 0, Mode(m));
         }

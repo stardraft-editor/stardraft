@@ -513,8 +513,8 @@ bool commandMapEdit(AppState& app, int id) {
         return done();
     }
     if (id == ID_SYMMETRY_OPTIONS) { toggleSymmetryOptions(); return true; }
-    if (id >= ID_MIRROR_KEY && id < ID_MIRROR_KEY + 7) {  // (as the tool strip's mirror buttons: in the modes that have them)
-        if (!app.ed || !app.ed->isOpen() || !stripHasMirrors()) return done();
+    if (id >= ID_MIRROR_KEY && id < ID_MIRROR_KEY + 7) {  // (as the top bar's symmetry: the map's, VIEW-80)
+        if (!app.ed || !app.ed->isOpen()) return done();
         static const int kFlags[7] = {0, Mirror::LeftRight, Mirror::TopBottom, Mirror::Diagonal, Mirror::AntiDiagonal, Mirror::IsoDiagonal, Mirror::IsoAntiDiagonal};
         static const wchar_t* const kNames[7] = {L"none", L"left and right", L"top and bottom", L"top left to bottom right", L"top right to bottom left", L"the 2:1 line from top left to bottom right", L"the 2:1 line from bottom left to top right"};
         const int k = id - ID_MIRROR_KEY, flag = kFlags[k];

@@ -113,7 +113,7 @@ bool& stripMoreOpen() {
     }();
     return open;
 }
-// The mirrors: the modes whose edits repeat with them (Rectangle too: its tiles at the mirror images; sprites as units do).
+// The mirrors (the top bar's symmetry, map-level: VIEW-80): the modes whose edits repeat with them (Rectangle too: its tiles at the mirror images; sprites as units do).
 // Not the fog tools: the fog has no mirrors. Not the Remix tools: a remix changes only its area (TER-115).
 bool stripHasMirrors() {
     const AppState& app = appState();
@@ -346,24 +346,13 @@ std::wstring stripMaskText() {
 void symmetryOptionsMenu(draw::View& from, draw::Point at);  // (sdl_symmetry_options.inc)
 // The symmetry's ... button (its options' menu: the rotation, and in Terrain the copies): only while the symmetry is in
 // use (more than one brush; Terrain: a mirror too).
-bool stripSymmetryMore() {  // (always, also with no symmetry: the rotation can be set first; feedback)
-    return appState().ed != nullptr;
-}
-int stripRotationButtons() { return stripSymmetryMore() ? 1 : 0; }
-bool stripRotationWraps(int width) {
-    const int mb = scale(28), og = scale(4), right = std::min(width, mb + scale(2) + scale(68));  // (the symmetry control's right edge, as paint has it)
-    return right + og + stripRotationButtons() * (mb + og) > width;
-}
-
 int toolStripHeight(int width, bool titled) {
     const AppState& app = appState();
     const int b = scale(30), gap = scale(4);
     const int perRow = std::max(1, (width + gap) / (b + gap));
     const int tools = int(stripTools(app.mode).size());
     const int rows = (tools + perRow - 1) / perRow;  // (Terrain: the brush's shape is in its size field)
-    // (the mirrors' row: Turns on it where it fits, as paint puts it; else a row of its own below)
-    const bool turnsBeside = true;  // (the symmetry button and the Brushes field are one control on one row)
-    const int extra = (stripHasSize() ? scale(26) + gap : 0) + (stripHasMirrors() ? scale(28) + gap + (turnsBeside ? 0 : scale(26) + gap) + (stripRotationWraps(width) ? scale(28) + gap : 0) : 0) +
+    const int extra = (stripHasSize() ? scale(26) + gap : 0) + 
                       (stripHasDensity() ? scale(26) + gap : 0) +
                       (stripHasMix() ? scale(26) + gap : 0) + (app.mode == Mode::Terrain ? scale(26) + gap : 0) +  // Terrain: Isometric | Rectangle
                       (stripHasFog() ? 2 * (scale(26) + gap) : 0) +  // (the fog tools' rows)
@@ -863,8 +852,6 @@ public:
             y += h + gap;
         };
         static const wchar_t* const kSizeTip = L"Brush size: 1 to 32. Click to type a size. The arrows and the mouse wheel change it (Alt+wheel on the map too).";  // (typed: up to 999, kBrushTypedMax)
-        static const wchar_t* const kTurnsTip =
-            L"Brushes: the brushes go round the symmetry center in equal steps. 1: one brush, 2: two (a half turn), 4: four (quarter turns), 1 to 64. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).";
         static const wchar_t* const kHeightTip =
             L"Brush height: 1 to 32. Click to type a height (empty: the same as the size). The arrows and the mouse wheel change it.";  // (typed: up to 999)
         if (stripHasSize() && app.mode == Mode::Terrain) {
@@ -956,44 +943,6 @@ public:
         if (stripHasMix())
             numberRow(kNumMix, L"Mix",
                       L"Mix: with several terrains or tiles selected, how Fill puts them in patches, 1 (large patches) to 10 (the smallest: each tile at random; Isometric: 2 diamonds). Click to type a number. The arrows and the mouse wheel change it.");
-        // The symmetry: one button that shows the mirrors in use together (their axes in one square); a click opens
-        // the row of No symmetry and the four mirrors (stripMirrorPopout), which combine.
-        if (stripHasMirrors() && app.ed) {
-            // One control: the symmetry button, a line, then the brushes (its dots and arrows), in one frame.
-            const int mb = scale(28);
-            const int mask = app.ed->mirrors();
-            const draw::Rect br{0, y, mb + scale(2), y + mb}, joined{0, y, std::min(W, br.right + scale(68)), y + mb};
-            const bool on = mask != 0, over2 = hot(br) || gMirrorPopout.open;
-            c.roundBox(joined, kCtl, editing_ == kNumTurns ? kAccent : kBorder, float(scale(kModeBoxRadius)));
-            if (on || over2) {  // (the button's part: its fill inside the frame, the left corners round)
-                c.pushClip({br.left, br.top, br.right, br.bottom});
-                c.roundBox({br.left, br.top, br.right + scale(8), br.bottom}, on ? kSel : kCtlHot, on ? kAccentLine : kNoLine, float(scale(kModeBoxRadius)));
-                c.popClip();
-            }
-            c.fill({br.right, br.top + 1, br.right + 1, br.bottom - 1}, kBorder);  // (the line between the two)
-            mirrorIcon(c, square(br), mask, on ? kAccentBright : over2 ? kText : kDim, on ? kSel : over2 ? kCtlHot : kCtl);
-            addHit(br, [this, br] { stripMirrorPopout(*this, br); }, tr(L"Symmetry: click to select the mirrors (Alt+0 to Alt+6)"));
-            spinner(kNumTurns, {br.right + 1, y, joined.right, y + mb}, L"Brushes", L"", kTurnsTip, false);
-            // The symmetry's options (sdl_symmetry_options.inc: symmetryOptionsMenu): the rotation (Isometric or Tile,
-            // around the cell or the pointer, the brush's tiles turned) and, in Terrain, the copies to place and their
-            // terrain. A ... button after the brushes, also with no symmetry; in the next row when there is no space.
-            if (stripSymmetryMore()) {
-                using P = Canvas::PointF;
-                const int og = scale(4);
-                int ox = joined.right + og, oy = y;
-                if (stripRotationWraps(W)) ox = 0, oy = y + mb + gap;
-                const draw::Rect r{ox, oy, ox + mb, oy + mb};
-                const bool over = hot(r);
-                c.roundBox(r, over ? kCtlHot : kCtl, kBorder, float(scale(kModeBoxRadius)));
-                const float s = float(scale(14)), x0 = (r.left + r.right - s) / 2.0f, y0 = (r.top + r.bottom - s) / 2.0f, d = s / 6;
-                for (int k = 0; k < 3; ++k) c.smoothEllipse(P{x0 + s / 2 - d / 2 + (k - 1) * s / 3, y0 + s / 2 - d / 2}, d, d, over ? kText : kDim);
-                addHit(r, [this, r] { symmetryOptionsMenu(*this, {r.left, r.bottom}); },
-                       tr(app.mode == Mode::Terrain ? L"Symmetry options: the rotation, the copies to place and the terrain of each copy"
-                                                    : L"Symmetry options: the rotation"));
-                if (oy != y) y += mb + gap;  // (the button's own row)
-            }
-            y += mb + gap;
-        }
         // More: a fold (a chevron and its name, then a line), and its rows when it is open.
         if (stripHasMore()) {
             const int fh = scale(22);

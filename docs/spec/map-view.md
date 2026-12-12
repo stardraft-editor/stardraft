@@ -80,6 +80,11 @@ translates events and shows windows.
   (as Map revealers). Locations on: the locations show in every mode (View > Show locations); off: only in Locations
   mode. The View menu's overlays submenu and the card are named Display.
 
+- VIEW-80: The symmetry is the map's (each map tab's, kept in its map's file), in every mode: it does not change with the
+  mode or the palette. Its control is in the top tool bar after the modes (where it fits): the mirrors' button (its row
+  of No symmetry and the six mirrors; Alt+0 to Alt+6), the Brushes (dots; the arrows and the mouse wheel change them, 1
+  to 64), then ... (the symmetry options). The palettes' tool strips have no symmetry row.
+
 ### Camera and zoom
 
 - VIEW-20: The camera stays near the map: at most half a view past each edge. A map smaller than the view keeps its
