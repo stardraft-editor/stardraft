@@ -14,8 +14,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### New
 
-- New map: one page makes every new map. Start from Blank, Noise, an Image, a Remix of another map or a copy of a
-  map, with a live preview that you can zoom and move, and Back and Forward through your tries.
+- Generate a map in seconds: terrain, bases and doodads from Noise, an Image or a Remix of another map, with a live
+  preview that you can zoom and move, and Back and Forward through your tries.
 - New map, Bases: add start locations, expansions, minerals and geysers to the terrain you made, the same for each
   player. Drag a base to move it, or its handle to change its size.
 - New map, Image as tiles: Hue, Saturation, Brightness and Contrast change the tiles that the image gives.
