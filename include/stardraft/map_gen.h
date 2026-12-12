@@ -62,6 +62,7 @@ struct MeleeSettings {
     // image's three main color groups, dark to light, are water, ground and high ground in the order of
     // imageColorOrder, 0 to 5).
     int imageColorRule = 4;
+    bool previewDoodads = false;    // the preview's map has the doodads too (the New map page; not part of the map's choices)
     int imageColorOrder = 0;
     int imageContrast = 50;         // light and dark: 0 to 100, 50 as the image is; more: the light and the dark parts further apart
     bool imageNullClear = false;    // the image's transparent parts are null tiles (else ground)

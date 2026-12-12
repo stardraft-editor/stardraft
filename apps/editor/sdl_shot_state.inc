@@ -352,7 +352,7 @@ std::string shotNewPageState() {
     if (v.advancedRect.right > 0) s += " advanced@" + mid(v.advancedRect);
     if (v.terrainRect.right > 0) s += " terrain@" + mid(v.terrainRect);
     if (v.seedRect.right > 0) s += " seed@" + mid(v.seedRect);
-    s += " preview@" + mid(v.previewRect) + " zoom=" + std::to_string(v.zoom);
+    s += " preview@" + mid(v.previewRect) + " zoom=" + std::to_string(v.zoom) + " pan=" + std::to_string(int(std::lround(v.panX * 1000))) + "," + std::to_string(int(std::lround(v.panY * 1000)));
     return s;
 }
 // The window's own parts after an input, on a line of their own ("  ui: ..."): what the Map workspace shows (the map,

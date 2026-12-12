@@ -2059,7 +2059,7 @@ std::vector<MeleeSettings::Layer> randomLayers(uint16_t era, const Tileset& ts, 
 // Doodads on a map of a terrain type (not on the preview), away from `avoid`; then the map's first state.
 static void terrainDoodads(Editor& ed, const MeleeSettings& s, uint32_t seed, const std::vector<Rect>& avoid, const std::vector<Unit>& units, bool preview) {
     ed.finishGenerated(units);
-    if (preview || meleeDoodadSpacing(s.doodads) <= 0) return;
+    if ((preview && !s.previewDoodads) || meleeDoodadSpacing(s.doodads) <= 0) return;
     std::srand(mix(seed, 9));
     std::vector<uint16_t> ids;
     for (const DoodadType& t : ed.doodadTypes().all())
@@ -2925,7 +2925,7 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
         if (result.ok || attempt + 1 == kMeleeTries) {
             // Doodads (not for the preview) after the check, so that the map is the preview's: away from the bases, the
             // ramps and the chokes; where they part two bases, the map has none.
-            if (!preview && meleeDoodadSpacing(s.doodads) > 0) {
+            if ((!preview || s.previewDoodads) && meleeDoodadSpacing(s.doodads) > 0) {
                 std::srand(mix(sub, 9));
                 std::vector<uint16_t> ids;
                 for (const DoodadType& t : ed.doodadTypes().all())

@@ -223,7 +223,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     };
     auto doodadsRow = [&] {
         cy = numberRow(c, cx, cy, labelW, cr, "doodads", L"Doodads", s.doodads, 0, 100, 1, nullptr, setter(&MeleeSettings::doodads), L"",
-                       L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.");
+                       L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2");
     };
     // A segment of a Symmetry row with the map editor's pictures (stripLook::mirrorIcon: a square and its axes; turns:
     // stripLook::turnDots, a dot for each part), and its name after the picture (empty: the picture alone).
@@ -771,6 +771,16 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
     case draw::MouseKind::Down:
     case draw::MouseKind::DoubleClick: {
         if (e.button == 1 && drag_.on) return true;  // (not while a drag is open: its widget's index stays)
+        // The middle button on the zoomed preview: a drag moves the map, as in the map's view (on a base too: the left
+        // button moves a base).
+        if (e.button == 2) {
+            if (!previewRect.contains(e.pt) || zoom <= 1 || drag_.on || copyMap) return previewRect.contains(e.pt);
+            panning_ = true, panButton_ = 2, panFrom_ = e.pt;
+            panX0_ = panX = float((previewRect.left + previewRect.right) / 2 - mb.left) / float(std::max(1, mb.width()));
+            panY0_ = panY = float((previewRect.top + previewRect.bottom) / 2 - mb.top) / float(std::max(1, mb.height()));
+            if (host()) host()->capture(*this, true);
+            return true;
+        }
         if (e.button == 1) {  // right: unpin a pinned widget, else remove a base
             const int wi = widgetAt(e.pt);
             if (wi < 0) return false;
@@ -844,7 +854,7 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
             return true;
         }
         if (previewRect.contains(e.pt) && zoom > 1) {  // the zoomed map's ground: a drag moves it
-            panning_ = true, panFrom_ = e.pt, panX0_ = panX, panY0_ = panY;
+            panning_ = true, panButton_ = 0, panFrom_ = e.pt, panX0_ = panX, panY0_ = panY;
             // (the pan's place as the box has it now: the edges clamp it)
             panX0_ = panX = float((previewRect.left + previewRect.right) / 2 - mb.left) / float(std::max(1, mb.width()));
             panY0_ = panY = float((previewRect.top + previewRect.bottom) / 2 - mb.top) / float(std::max(1, mb.height()));
@@ -876,6 +886,7 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
     }
     case draw::MouseKind::Up:
         if (panning_) {
+            if (e.button != panButton_) return true;  // (another button's release: the drag goes on)
             panning_ = false;
             if (host()) host()->capture(*this, false);
             return true;

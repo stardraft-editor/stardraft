@@ -452,7 +452,7 @@ Users (STRATEGY.md, "Users"):
   blue is high ground, ground or water; a gray is ground). Transparent (shown when the image has pixels with alpha
   below 128): Ground (the default value) or Null: the map's tiles under the transparent parts are null tiles (tile 0),
   in Isometric terrain and in Tiles. The levels are a level field (TER-52) with no locks: the
-  patches (the terrain layers, TER-114, without the sea's and the high ground's) go anywhere on the ground and the high ground. Doodads on Create only.
+  patches (the terrain layers, TER-114, without the sea's and the high ground's) go anywhere on the ground and the high ground. Doodads: on the page's preview and on Create (TER-122).
   With no image the preview is a blank map with "Select an image." and Create gives an error; a file that does not
   decode: "Could not read the image. Select a PNG, BMP, GIF or JPEG image.". Under the preview: the water's share (none in a tileset with no sea: there the dark parts are low ground).
   Random settings: Water below 10 to 40, High ground above 55 to 85, a random Colors as and Order.
@@ -599,7 +599,8 @@ Users (STRATEGY.md, "Users"):
     and the wheel on the preview zoom it as the map's view (VIEW-21 to VIEW-26), from 1 to 8 times: the wheel 1.2 times a
     notch with the place under the mouse staying; the buttons, Ctrl++ and Ctrl+- 1.25 and 0.8 times round the middle;
     Ctrl+0 is 1; with Smooth zoom on the zoom glides to its goal. A drag of the zoomed map's ground moves it (a
-    Melee preview's parts are dragged to pin them, TER-93). There is no larger preview in a dialog (taken out 2026-12-12). Copy a map
+    Melee preview's parts are dragged to pin them, TER-93); a drag with the middle button moves it from any place.
+    The preview's map has the doodads that Create puts on the map (MeleeSettings::previewDoodads). There is no larger preview in a dialog (taken out 2026-12-12). Copy a map
     shows the map's picture.
   - **Under the preview**, for a source with a seed (not Blank with Scenario, not Copy a map): Previous generation, Next generation, New seed
     (Space) and, at the right, Randomize settings; with Melee, the buttons that add a feature (Base, High ground, Lake:

@@ -817,6 +817,11 @@ CASES += [
                       "--click", "1444,922", "--wait", "500"], "data"),
     # The preview's zoom: the wheel over the preview zooms in one notch (1.2, as the map's).
     ("newpage-zoom", ["--newpage", "generate", "--wait", "3000", "--wheel", "567,461,0,1"], "data"),
+    # The zoomed preview: a drag with the middle button moves the map (the pan changes), on a Melee preview too.
+    ("newpage-zoom-middle", ["--newpage", "generate", "--wait", "3000", "--wheel", "567,461,0,1", "--wheel", "567,461,0,1", "--wheel", "567,461,0,1",
+                             "--drag", "600,500-500,420:Middle"], "data"),
+    # Create's map has doodads (Noise with Scenario; the preview shows them too).
+    ("newpage-noise-doodads", ["--newpage", "classic", "--click", "130,261", "--wait", "2500", "--click", "1444,922", "--wait", "500"], "data"),
     # The wheel over a number's box steps it (Players 4 to 3).
     ("newpage-number-wheel", ["--newpage", "generate", "--wait", "3000", "--move", "1060,296", "--wheel", "1060,296,0,-1", "--wait", "2000"], "data"),
     # The terrain fields' bar: a drag of the first part's handle makes the field larger.
@@ -2826,6 +2831,30 @@ def check_newpage_zoom(output):
     m = re.search(r" zoom=([\d.]+)", last)
     if not m or abs(float(m.group(1)) - 1.2) > 0.011:
         return f"zoom {m.group(1) if m else 'none'} (not 1.2)"
+    return None
+
+
+def check_newpage_zoom_middle(output):
+    """None when the middle button's drag moved the zoomed preview (the pan after the drag is not the pan before)."""
+    pans = re.findall(r" zoom=([\d.]+) pan=(\d+),(\d+)", output)
+    if len(pans) < 2:
+        return f"{len(pans)} pan values, not 2 or more"
+    if float(pans[-1][0]) <= 1:
+        return f"the preview is not zoomed in ({pans[-1][0]})"
+    if pans[-1][1:] == pans[-2][1:]:
+        return f"the pan did not change ({pans[-1][1]},{pans[-1][2]})"
+    if not (int(pans[-1][1]) > int(pans[-2][1]) and int(pans[-1][2]) > int(pans[-2][2])):
+        return f"the map did not follow the mouse: pan {pans[-2][1:]} to {pans[-1][1:]}"
+    return None
+
+
+def check_newpage_doodads(output):
+    """None when Create made a map with doodads."""
+    m = re.findall(r"^  ui: page=map .* doodads=(\d+)", output, re.M)
+    if not m:
+        return "no map after Create"
+    if int(m[-1]) < 10:
+        return f"the map has {m[-1]} doodads (not 10 or more)"
     return None
 
 
@@ -5274,7 +5303,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
           "genpage-pin": check_genpage_pin, "genpage-neutral": check_genpage_neutral, "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-add": check_genpage_add, "genpage-image-colors": check_genpage_image_colors,
-          "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom,
+          "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
           "newpage-number-wheel": check_newpage_number_wheel, "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
           "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",

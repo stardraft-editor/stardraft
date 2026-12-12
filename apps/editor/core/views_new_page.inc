@@ -995,6 +995,7 @@ private:
         if (!seeded()) return;
         stopped_ = false, userStop_ = false;
         Job j{settings, seed, p, ++jobId_, pageKey(p)};
+        j.s.previewDoodads = true;  // (the preview shows the doodads that Create puts on the map)
         wantKey_ = j.key;
         if (running_) {
             if (j.key == runningKey_) {  // (back to the choices being made: it goes on)
@@ -1275,6 +1276,7 @@ private:
     std::vector<Widget> widgets_;
     Drag drag_;
     bool panning_ = false;  // a drag of the zoomed preview's ground moves it
+    int panButton_ = 0;     // the button of that drag (0 left, 2 middle)
     std::string retryKey_;  // the choices of the last retry with a new seed (retrySeeds)
     float zoomGoal_ = 1;    // the zoom that a glide goes to (zoom, when none runs)
     draw::Point zoomAt_{-1, -1};
