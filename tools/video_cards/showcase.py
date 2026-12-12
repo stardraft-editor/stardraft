@@ -1,6 +1,6 @@
 """The feature showcase: one short card and one short video for each feature of the program, from one script file.
 
-    python -I tools/video_cards/showcase.py check  [--script <SCRIPT.md>]
+    python -I tools/video_cards/showcase.py check  [--script <SCRIPT.md>] [--dir <folder of the recordings>]
     python -I tools/video_cards/showcase.py list   [--category 03] [--tag new] [--todo]
     python -I tools/video_cards/showcase.py json   <out.json>            (the website's Features section reads it)
     python -I tools/video_cards/showcase.py demos  [<id>...]             (a demo JSON skeleton for each scene with none)
@@ -238,12 +238,15 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("command", choices=["check", "list", "json", "demos", "card", "build", "category"])
     p.add_argument("args", nargs="*")
-    p.add_argument("--script", default=os.path.join(DIR, "SCRIPT.md"))
+    p.add_argument("--script", default=os.path.join(ROOT, "research", "showcase", "SCRIPT.md"))
+    p.add_argument("--dir", help="the folder of the recordings and the videos (default: research/showcase)")
     p.add_argument("--category")
     p.add_argument("--tag")
     p.add_argument("--todo", action="store_true")
     p.add_argument("--all", action="store_true")
     a = p.parse_args()
+    if a.dir:
+        globals()["DIR"] = os.path.abspath(a.dir)
     cats, problems = parse(a.script)
     problems = check(cats, problems, a.script)
     if a.command == "check" or problems:
