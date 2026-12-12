@@ -180,7 +180,7 @@ Users (STRATEGY.md, "Users"):
   scales, roughness (0 to 1), a share for each terrain, smallest feature (1 or 0.5 brush), symmetry (None, Left-right,
   Top-bottom, Both, Rotate 180), and a level field (the Melee generator's, TER-88): a level for each ISOM corner (low,
   high, water) that takes the place of the noise's sea and high ground, and a lock (no patches; only natural patches
-  that can be walked); with no level field, bases and paths (roadmap R49, TER-105). The New page has no generator settings: its Generate map card opens the Generate map page.
+  that can be walked); with no level field, bases and paths (roadmap R49, TER-105). The New page's sources Noise, Image and Remix use the generators (TER-122).
 - TER-53: Built terrain (structure, plating, temples) is placed in blocks. Natural terrain has rims of one diamond.
   Smallest feature 1 builds from whole diamonds as StarEdit's smallest brush; 0.5 allows single corners.
 - TER-54: Generated terrain goes through the ISOM engine, so it has valid shapes, transitions and cliff stacks. A mirror
@@ -261,7 +261,7 @@ Users (STRATEGY.md, "Users"):
 
 ### Melee generator
 
-- TER-85: The Generate map page (File > New > Generated map, and the New page's Generate map card) makes a Melee map for
+- TER-85: The New page (TER-122) with the features Melee makes a Melee map for
   2 to 4 players. Tileset (a dropdown); Symmetry (joined segmented choices); each other value, Players (2 to 4) too, is a row with a
   number box (type a number: Enter or leaving the box sets it, a number out of the range is refused; the arrows and the
   mouse wheel step it), its unit and a slider (a click, a drag or the wheel). Map size (96 to 256 tiles, steps of 16).
@@ -330,7 +330,7 @@ Users (STRATEGY.md, "Users"):
   it; a base added by a double-click goes when it is unpinned); Unpin all unpins every widget. A pin that breaks a rule
   of TER-87 snaps to the nearest valid place and the page says why (the map's edge, another base, its own copy, its main).
 - TER-94: The seed code is the seed and the pins as text (for example `12345 n1=40.0,30.0,0.0 l0=0.50,2.0`). Copy puts it
-  on the clipboard; a code typed in the seed field is used at Enter or when the field is left. Generate again takes a new
+  on the clipboard; a code typed in the seed field is used at Enter or when the field is left. New seed takes a new
   seed (the settings and the pins stay); Back and Forward go through the page's last 20 seeds with their pins.
 - TER-95: The read-out under the preview: the rush distance (each start's nearest other start by ground, the median), the
   natural distance, the bases, the ramps and the water, in tiles and percent. The preview is made on a worker thread, one
@@ -389,7 +389,7 @@ Users (STRATEGY.md, "Users"):
   covers a kept place, or no ramp fit) is named under the preview, with a hint to drag it to open ground. Esc, a change of the features or of the base, Random settings and Unpin
   all end the wait for a place; a click on the preview while waiting places the feature even on a widget.
   A double-click on the preview adds a base, as before.
-- TER-101: Make from (step 1, the base: joined segments beside the page's title, each with its icon) selects what the map is made
+- TER-101: (The page's layout is now TER-122; the kinds and the keys of this rule stay.) Make from (step 1, the base: joined segments beside the page's title, each with its icon) selects what the map is made
   from: Noise (the default value: terrain layers, TER-114), Image (kind 5), Remix (kind 3: other maps) or Blank (the
   ground alone: MeleeSettings::blank, no layers). Noise and Blank have Features (step 2: the first row of the controls,
   above Tileset): Melee (kind 0, the default value), Scenario (kind 1), RPG (kind 2) or None (kind 4); Noise or Blank
@@ -397,7 +397,7 @@ Users (STRATEGY.md, "Users"):
   Scenario and RPG; Advanced shows only with them. The subtitle names the base and the features ("Noise: Melee",
   "Noise", "Blank: Scenario", "Blank", "From an image", "From other maps"). The seed row has Random settings (with the
   dice icon) at the right of the seed field, and Unpin all (N) at its left while something is pinned. Keys, when no
-  field has the keyboard: Space is Generate again, Alt+Left and Alt+Right are Back and Forward. Back and Forward go
+  field has the keyboard: Space is New seed, Alt+Left and Alt+Right are Back and Forward. Back and Forward go
   through the tries: each try keeps its seed, its pins and its settings (at most 20 tries).
   Make from Remix (terrain_learn.h): terrain only, no units, no symmetry, always by the Remix method (TER-110; the page
   has no Method row). Tile patterns (wave function collapse from the tile pairs of the game's maps or of added maps,
@@ -425,7 +425,7 @@ Users (STRATEGY.md, "Users"):
   that is ok, else the one with the fewest cells left. The same rules, size and seed give the same tiles.
 - TER-104: The map has the tiles as MTXM and TILE and no ISOM (made from the tiles when the isometric brush needs it).
   Under the preview: "Made from <n> <tileset> maps"; a warning when a tile breaks a learned pair ("Some tiles do not
-  fit their neighbors. Select Generate again.").
+  fit their neighbors. Select New seed.").
   `learned_gen_test` checks the rules and the fill, a 128 x 128 map of each tileset that has maps in the install's Maps
   folder, the settings, one map, and a cancel. A cancelled preview stops while the maps are read or learned too.
 - TER-105: Noise with Layout None (terrain_gen.h, the first generator): the noise and the shares, with no level field.
@@ -438,17 +438,26 @@ Users (STRATEGY.md, "Users"):
   away from the bases and the paths.
   Random settings: any Symmetry, Bases 0 one time in 2 (else 2 to 8), Paths Off one time in 4, Bases on High ground one
   time in 3, Half diamond one time in 4. Under the preview: the number of bases.
-- TER-106: Make from Image: Select image... (PNG, BMP, GIF or JPEG); the file name shows above the button. Each
+- TER-106: Make from Image: Select image... (PNG, BMP, GIF or JPEG); the image shows in a card above the button. Each
   point of the tile grid ((size + 1) x (size + 1)) is the average of the image's pixels round it (transparent pixels
   are middle gray); Fit Stretch (the default value: all of the image) or Crop (the middle square). Read as Light and
   dark (the default value): the light (0.299 R + 0.587 G + 0.114 B) in percent below Water below (default 25) is water,
   above High ground above (default 65) is high ground, else ground; the two values do not cross (a change pushes the
-  other); Invert On uses 100 - light. Colors: blue (B > R + 24 and B >= G) is water, white or light gray (light above
-  72%, the channels within 48) is high ground, else ground. The levels are a level field (TER-52) with no locks: the
+  other); Invert On uses 100 - light. Contrast (0 to 100, default 50: as the image is) moves the light away from the
+  middle (0.5 + (light - 0.5) x 2^((contrast - 50) / 25)) before the two values are used. Colors has Colors as, the
+  way the colors are read (MeleeSettings::imageColorRule): Own colors (the default value: the image's three main color
+  groups, by k-means from its dark, middle and light pixels; Order 1 to 6 sets which of the dark, middle and light
+  group is water, ground and high ground; order 1 is water, ground, high ground); Map (blue (B > R + 24 and B >= G) is
+  water, white or light gray (light above 72%, the channels within 48) is high ground, else ground); Satellite (blue is
+  water, green is ground, the other colors lighter than 35% are high ground); Heat map (by the hue: 170° to 290° is
+  water, 70° to 170° is ground, the rest is high ground; a gray by its light); RGB (the strongest of red, green and
+  blue is high ground, ground or water; a gray is ground). Transparent (shown when the image has pixels with alpha
+  below 128): Ground (the default value) or Null: the map's tiles under the transparent parts are null tiles (tile 0),
+  in Isometric terrain and in Tiles. The levels are a level field (TER-52) with no locks: the
   patches (the terrain layers, TER-114, without the sea's and the high ground's) go anywhere on the ground and the high ground. Doodads on Create only.
   With no image the preview is a blank map with "Select an image." and Create gives an error; a file that does not
   decode: "Could not read the image. Select a PNG, BMP, GIF or JPEG image.". Under the preview: the water's share (none in a tileset with no sea: there the dark parts are low ground).
-  Random settings: Water below 10 to 40, High ground above 55 to 85.
+  Random settings: Water below 10 to 40, High ground above 55 to 85, a random Colors as and Order.
   `melee_gen_test` checks Shapes (the same seed gives the same tiles, 4 bases with 4 start locations, another seed other
   tiles) and Image (the same seed, the water of a dark third, Invert, no image).
 - TER-107: Image, Make as: Isometric terrain (the default value: TER-106) or Tiles. Tiles makes each map tile the
@@ -458,7 +467,7 @@ Users (STRATEGY.md, "Users"):
   quarter, the hue left out). A map of tiles has no ISOM, no doodads and no patches: Read as, the light rows, Invert,
   the Terrain rows and Advanced do not show. Fit is in both. The preview shows the map that Create makes. `melee_gen_test`
   checks that a black part gets darker tiles than a white part, in both Match ways, in less than 4 s for 96 x 96.
-- TER-108: The Generate map page fills the workspace (not the map view's room between the side columns). The preview is
+- TER-108: (The columns are now TER-122's.) The Generate map page fills the workspace (not the map view's room between the side columns). The preview is
   as high as the page lets it be, less two text rows under it; the controls column at its right is 440 to 640 wide (the
   rest stays empty at the right). The types share their rows: Doodads, High ground and Water, Land shape (Land scale,
   Uneven edges), Terrain layers and Symmetry with Mirror are the same rows, with the same tips, in
@@ -565,13 +574,73 @@ Users (STRATEGY.md, "Users"):
   not change. A press on the bar does not go to the map. The bar goes when the result is on the map or the remix
   stops. `--check remix-brush` checks that the progress is at its total when a remix is done, and that a press and a
   release on Stop stop a remix with no change and the bar goes. On the Generate page, Remix (kind 3) has the same bar at
-  the bottom of the preview while it runs (GenPageView::paintRemixProgress): "Reading the map…" until the solver
+  the bottom of the preview while it runs (NewPageView::paintProgress): "Reading the map…" until the solver
   starts, then "Remixing… N%" (", try N" from the second try), the time in seconds from 1 s on, a track and Stop.
   Stop keeps the tiles so far in the preview, and no new preview starts by itself until a setting changes or Generate
   is selected again. The line under the preview shows "Made in X s" when the remix is done (", N tries" when it made more than one try), and "Stopped.
-  Select Generate again or change a setting." after Stop.
+  Select New seed or change a setting." after Stop.
 - TER-118: Create on the Generate page with Remix uses the preview's map when the preview is done for the page's
   choices (the same seed gives the same map): it makes no new remix. While the preview is not done, Create makes the map.
+- TER-122: The New page is the one page that makes a map (docs/dev/new-map-page-plan.md; SHL-74). It takes the place of
+  the New page of before and of the Generate map page; File > New > Generated map and the Generate map card are gone.
+  - **Start from** (the left column, a list row each with its icon): Blank (the default value), Noise, Image, Remix, Copy
+    a map. They are TER-101's bases (Blank: MeleeSettings::blank; Noise: layers; Image: kind 5; Remix: kind 3) and Copy
+    a map: a new map with the size, tileset, terrain and doodads of a map file (Editor::newMapFromTerrain; the file does
+    not change). A Cosmonarchy map's page has the same sources and features: its generators use the game's terrains
+    with the mod's data (the mod's own terrains are not generated yet).
+  - **Features** (under Start from, for Blank and Noise only): Scenario (the default value: kind 4, no player parts) or
+    Melee (kind 0). Blank and Noise select the features used last. The page does not offer the kinds 1 (TER-98) and 2
+    (TER-99): the owner's decision of 2026-12-12. The generator still has them.
+  - **Blank with Scenario** is a flat map: Width and Height (16 to 256 tiles; the slider, the arrows and the wheel go to
+    the sizes of TER-50, a typed number can be between them) and Terrain (a dropdown of the tileset's terrains: the
+    terrain on the whole map). It uses no generator and has no seed. The preview shows its tiles at once.
+  - **The preview** is a square in the middle, as large as the page's height lets it be. It is made again after each
+    change, on a worker thread: the map and its picture are made there, so the page's controls answer while it works.
+    A preview that takes more than half a second shows one status, "Generating…", on the preview (Remix shows its
+    progress bar, TER-113); no other text says that the page works. Zoom out and Zoom in (buttons at its bottom right)
+    and the wheel on the preview zoom it as the map's view (VIEW-21 to VIEW-26), from 1 to 8 times: the wheel 1.2 times a
+    notch with the place under the mouse staying; the buttons, Ctrl++ and Ctrl+- 1.25 and 0.8 times round the middle;
+    Ctrl+0 is 1; with Smooth zoom on the zoom glides to its goal. A drag of the zoomed map's ground moves it (a
+    Melee preview's parts are dragged to pin them, TER-93). There is no larger preview in a dialog (taken out 2026-12-12). Copy a map
+    shows the map's picture.
+  - **Under the preview**, for a source with a seed (not Blank with Scenario, not Copy a map): Previous generation, Next generation, New seed
+    (Space) and, at the right, Randomize settings; with Melee, the buttons that add a feature (Base, High ground, Lake:
+    TER-100); the read-out and the problem (TER-95). Copy a map shows the map's details there.
+  - **The right column** scrolls; the preview and the left column stay. The shared settings: an EUD project's Name,
+    Location and Output file; Tileset (not for Remix with a map, not for Copy a map); Width, Height and Terrain (Blank
+    with Scenario) or Map size; Players (Melee); Format (SHL-143). Then the source's and the features' main settings:
+    - Melee: Bases (Symmetry, Bases per player, Rush distance) and Terrain (High ground, Water, Openness, Doodads); with
+      Noise, the Terrain fields after them. Symmetry's choices have the pictures of the map editor's symmetry tools
+      (the mirror line and the turn dots) with their names.
+    - Noise with Scenario: the Terrain fields, then Layout (Symmetry: a row of the same pictures for None, Mirror
+      left-right, Mirror top-bottom, Mirror both and Turn 180°; Doodads). A Scenario has no bases and no paths (taken
+      out 2026-12-12; the generator still has them).
+    - Image: the image's card (its picture, name and size in pixels, as a Remix map's card) with Select image..., then
+      Fit, Make as, and Read as or Match; with Read as Light and dark: Contrast, Water below, High ground above and
+      Invert; with Read as Colors: Colors as, and Order for Own colors; Transparent (Ground or Null) when the image has
+      transparent pixels (TER-106).
+    - Remix: the map's card, Add map..., Tiles, and Symmetry (Isometric) or Layout (Map's tiles).
+    - Copy a map: Map (a field with Browse...).
+  - **Advanced** (closed by default; only for a source with a seed) has the other settings: Melee: Water place, Land
+    scale, Uneven edges, Main size, Ramp width, Choke width, the minerals and geysers (Main minerals, Natural
+    minerals, Other minerals). Noise with Scenario: Smallest shape. Image: Doodads, the Terrain fields. Remix: Upside-down parts
+    or Tiles of other maps, and the Contradictions rows (TER-117, TER-119). Then Seed: the seed code's field with Copy,
+    Unpin all (N) while something is pinned (TER-93, TER-94), and Retry with new seeds (a checkbox, off by default; not
+    for Image): a generation that fails (an error, or a Melee map whose check found a problem in every attempt) is
+    made again with a new seed, up to 5 times in a row; the message line names the attempt. Each retry is a generation
+    of the list (Previous generation goes back to it).
+  - **Terrain fields** (TER-114's layers; the page calls them fields) start with a bar of the fields' amounts in their
+    terrains' colors (the rest is the ground), and the names of the rows' columns: Terrain, Amount, Size, Edges. Each
+    part of the bar has a handle at its right end (the width cursor): a drag, or the wheel on it, makes the field's
+    amount larger or smaller (1 to 60). Fields that the features set (the sea and the high ground with Melee and
+    Image) have no handle. A field's terrain dropdown shows each terrain with a picture of its tiles. Add field adds one.
+  - **Number rows**: the wheel anywhere on a number's row steps it (SHL-142), the box, the label and the unit too.
+  - **Report feedback** (the right-click menu, the top bar) from the page carries the page's choices: the kind of map,
+    the format, Start from, the features and the settings' state line (SHL-39).
+  - **The bottom bar** has Cancel and Create, and at its left the problem that keeps Create off (SHL-75). Create with a
+    seed makes the generator's map (TER-118 for Remix); the Format row applies to each source. Create after the
+    Remix bar's Stop makes the map of the tiles made so far, with null tiles where the remix made none (no new
+    remix runs; the map's isometric terrain is not that of the tiles).
 - TER-121: Measure (the ruler) is in the Select group of the Terrain tool strip, after Select, Lasso and Magic wand, in
   every terrain kind. The Measure card
   has its shape (Brush, Rectangle, Polygon), which is the Measure tool in use: Measure
@@ -725,7 +794,7 @@ Users (STRATEGY.md, "Users"):
   `terrain_shapes.inc`, `tiles_edit.inc`, `tile_variations.inc`, `views_tiles.inc`, `views_toolstrip.inc`,
   `remix_tool.inc` (the Remix brush and fill).
 - Generation and new map: `src/terrain_gen.cpp`, `src/new_map.cpp`, `apps/editor/core/views_new_page.inc`.
-- Melee generator: `src/map_gen.cpp`, `include/stardraft/map_gen.h`, `apps/editor/core/views_gen_page.inc`,
+- Melee generator: `src/map_gen.cpp`, `include/stardraft/map_gen.h`, `apps/editor/core/views_new_page.inc`, `views_new_page_rows.inc`, `views_new_page_paint.inc`,
   `apps/editor/sdl_new_page.inc`, `tools/tests/melee_gen_test.cpp`.
 - Learned terrain (Make from Remix; Tile patterns in the generator only): `src/terrain_learn.cpp`, `include/stardraft/terrain_learn.h`,
   `tools/tests/learned_gen_test.cpp`.

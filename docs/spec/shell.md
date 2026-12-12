@@ -157,7 +157,8 @@ edits: their gray state changes the menus.
 
 SHL-39: A context menu is a popup of kit items made through `sdlPopupMenu`. It ends with "Report feedback on <the
 thing>…". A right click that no view takes, in a dialog or a pop-out, opens a menu with only that item. A text field has
-its own menu and gets none.
+its own menu and gets none. On the New page the report names the page and its choices (the kind of map, the format,
+Start from, the features, the settings), not only the workspace.
 
 SHL-40: View > Find command (Ctrl+P) lists each item of the menu bar and the on-or-off options of Program options.
 It finds by name, by menu or by key. Enter runs the item as its menu item does. An item that cannot run is gray.
@@ -294,26 +295,32 @@ SHL-72: Left and Right move between the cards, and Enter and Space open the card
 the cards and the list. Down and Up move in the list.
 
 SHL-73: A card opens the New page for its kind. The New page shows in the Map workspace until Create or Cancel (or Esc).
-Its tab is "New classic map", "New EUD project" or "New Cosmonarchy map".
+Its tab is "New classic map", "New EUD project" or "New Cosmonarchy map". The page fills the workspace. Its choices stay
+from the last time it was open in this session (the first time: Blank, the open map's tileset); an EUD project's name
+and location are new each time.
 
-SHL-74: The New page has the columns Project (an EUD project only: name, location, output file), Terrain (tileset, size,
-start terrain) and Start (Blank, Generate, and for an EUD project Import existing map). A footer that does not scroll
-has Create and Cancel.
+SHL-74: The New page is one page for each way to make a map (docs/dev/new-map-page-plan.md). At the left: Start from
+(Blank, Noise, Image, Remix, Copy a map), and for Blank and Noise the Features (Scenario, Melee). In the middle: the
+preview, made again after each change (TER-122). At the right, in a column that scrolls: the shared settings (an EUD
+project's Name, Location and Output file; Tileset; the size; Players for Melee; Format), then the source's main
+settings, then the features' settings, then Advanced (closed) with all other settings and the seed code. A bar at the
+bottom, which does not scroll, has Create and Cancel. A Cosmonarchy map's page has the same sources and Features
+(TER-122).
 
-SHL-143: The Terrain column of the New page has a Format row: a list of StarCraft: Remastered and StarCraft 1.16.1, and
+SHL-143: The shared settings of the New page have a Format row: a list of StarCraft: Remastered and StarCraft 1.16.1, and
 for a map (not an EUD project) Cosmonarchy BW when the mod is installed; only Cosmonarchy BW on a Cosmonarchy map's
 page when the game's data is not open. The default is StarCraft: Remastered, and
 Cosmonarchy BW for a Cosmonarchy map and for a classic map while a Cosmonarchy map's tab is active. Cosmonarchy BW makes
-the page a Cosmonarchy map's page (MOD-33). The map that Create makes, or a generated map of the Generate map card, has
-the format (FMT-88).
+the page a Cosmonarchy map's page (MOD-33). The map that Create makes, from each source, has the format (FMT-88).
 
 SHL-144: File > Reopen as is there for every map: StarCraft: Remastered map, StarCraft 1.16.1 map, and Cosmonarchy map
 when the mod is installed. An item is on for a map with a file, not a project's, of another kind than the tab's (another
 format, or a Cosmonarchy map). It asks the save question, opens the file in a new tab and closes the old tab; the map
 then has the format of the item (FMT-88). Map properties shows the format of the open map in its Terrain section.
 
-SHL-75: Create is off while the choices have a problem. The problem shows under the fields, and the tooltip of Create
-gives it. Create makes the map, or the project folder around it, in the same tab.
+SHL-75: Create is off while the choices have a problem (an EUD project's name or folder; Copy a map with no map). The
+problem shows at the left of the bottom bar, and the tooltip of Create gives it. Create makes the map, or the project
+folder around it, in a tab of its own. A classic map and a Cosmonarchy map get their names at the first save.
 
 SHL-76: While the New page or the start page over a map covers the Map workspace, the rail's workspace items and the map
 commands are gray.
@@ -592,7 +599,11 @@ field's page, a trigger check's part), else the contents.
   of each view and the mouse's modifier keys stay: they go by the key's place, are held, or mean the same in each tool
   (UX-53). The two-key shortcuts of the menus (Ctrl+K and others) give a key to every item without a key of its own.
 - **The cards are on the start page.** The New page has only the settings of one kind. This saves a screen between "New"
-  and the settings.
+  and the settings. The kind is not a row of the New page: the owner's decision of 2026-12-12
+  (docs/dev/new-map-page-plan.md).
+- **One page for a new map.** The Generate map page was a page of its own, behind a card of the New page and a menu
+  item. Now Start from on the New page selects the source, so a blank map and a generated map are one step apart and
+  the settings that all sources share show once. File > New > Generated map is gone.
 - **Hidden extras.** Immersive mode and collaborative editing show only after the About window's 20 clicks in a public
   build. This keeps the program simple for all other users and lets a tester use them.
 - **A review gate for new tools.** The ramp and bridge tools are only in builds that are not public, until they are
@@ -620,7 +631,7 @@ field's page, a trigger check's part), else the contents.
 | Document tabs | `apps/editor/core/views_tabs.inc`, `apps/editor/core/documents.inc` |
 | Top bar | `apps/editor/core/views_topbar.inc` |
 | Start page | `apps/editor/core/views_start.inc`, `apps/editor/sdl_start.inc`, `apps/editor/core/recent.inc`, `apps/editor/sdl_recent_previews.inc` |
-| New page | `apps/editor/core/views_new_page.inc`, `apps/editor/core/views_new_page_paint.inc`, `apps/editor/sdl_new_page.inc` |
+| New page | `apps/editor/core/views_new_page.inc`, `apps/editor/core/views_new_page_rows.inc`, `apps/editor/core/views_new_page_paint.inc`, `apps/editor/sdl_new_page.inc` |
 | Program options | `apps/editor/core/views_options.inc`, `apps/editor/sdl_options.inc`, `apps/editor/core/app_settings.inc`, `apps/editor/core/prefs.inc`, `include/stardraft/settings.h` |
 | Themes, colors | `apps/editor/theme.inc`, `apps/editor/core/colors.inc` |
 | Languages, text rules | `apps/editor/core/tr.h`, `apps/editor/ui_lang.h`, `apps/editor/res/lang/*.tsv`, `tools/ui_lang_gen.py`, `tools/ui_text_lint.py` |

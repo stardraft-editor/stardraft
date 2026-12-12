@@ -2157,6 +2157,83 @@ bool readImage(const std::filesystem::path& file, int& w, int& h, std::vector<ui
 }
 }  // namespace
 
+bool readImageFile(const std::filesystem::path& file, int& w, int& h, std::vector<uint8_t>& rgba) { return readImage(file, w, h, rgba); }
+
+// The level that a colors' rule gives a color (MeleeSettings::imageColorRule).
+static uint8_t colorRuleLevel(int rule, double r, double g, double b) {
+    const double light = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0, hi = std::max({r, g, b}), lo = std::min({r, g, b});
+    const bool gray = hi - lo < 40;
+    if (rule == 1) {  // Satellite: blue water, green ground, the rest (rock, sand, snow) high ground
+        if (b > r + 16 && b >= g) return kGenWater;
+        if (g >= r && g > b && !gray) return kGenLow;
+        return light > 0.35 ? kGenHigh : kGenLow;
+    }
+    if (rule == 2) {  // Heat map: by the hue (cold: water; warm: high ground); a gray by its light
+        if (gray) return light < 0.33 ? kGenWater : light > 0.66 ? kGenHigh : kGenLow;
+        double hue = hi == r ? std::fmod((g - b) / (hi - lo), 6.0) : hi == g ? (b - r) / (hi - lo) + 2 : (r - g) / (hi - lo) + 4;
+        hue *= 60;
+        if (hue < 0) hue += 360;
+        if (hue >= 170 && hue < 290) return kGenWater;   // (cyan, blue, violet)
+        if (hue >= 70 && hue < 170) return kGenLow;      // (green)
+        return kGenHigh;                                 // (yellow, orange, red, magenta)
+    }
+    if (rule == 3) {  // Red, green, blue: the strongest of the three
+        if (gray) return kGenLow;
+        return hi == b ? kGenWater : hi == r ? kGenHigh : kGenLow;
+    }
+    if (b > r + 24 && b >= g) return kGenWater;  // Map: blue; white, light gray
+    if (light > 0.72 && hi - lo < 48) return kGenHigh;
+    return kGenLow;
+}
+
+bool imageHasClear(const std::filesystem::path& file) {
+    int w = 0, h = 0;
+    std::vector<uint8_t> rgba;
+    if (file.empty() || !readImage(file, w, h, rgba)) return false;
+    for (size_t i = 0; i < size_t(w) * size_t(h); ++i)
+        if (rgba[i * 4 + 3] < 128) return true;
+    return false;
+}
+
+// The image's three main color groups, dark to light (the Own colors rule): k-means from the dark, middle and light
+// pixels of at most 64 x 64 samples (transparent pixels are left out). False: the image has no pixel that shows.
+static bool imageGroups(int iw, int ih, const std::vector<uint8_t>& rgba, double c[3][3]) {
+    std::vector<std::array<double, 3>> px;
+    const int stepX = std::max(1, iw / 64), stepY = std::max(1, ih / 64);
+    for (int y = stepY / 2; y < ih; y += stepY)
+        for (int x = stepX / 2; x < iw; x += stepX) {
+            const uint8_t* q = &rgba[(size_t(y) * size_t(iw) + size_t(x)) * 4];
+            if (q[3] >= 128) px.push_back({double(q[0]), double(q[1]), double(q[2])});
+        }
+    if (px.empty()) return false;
+    auto light = [](const std::array<double, 3>& p) { return 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]; };
+    std::sort(px.begin(), px.end(), [&](const auto& a, const auto& b) { return light(a) < light(b); });
+    for (int k = 0; k < 3; ++k) {
+        const auto& p = px[std::min(px.size() - 1, px.size() * size_t(1 + 2 * k) / 6)];
+        c[k][0] = p[0], c[k][1] = p[1], c[k][2] = p[2];
+    }
+    for (int it = 0; it < 12; ++it) {
+        double sum[3][3] = {}, n[3] = {};
+        for (const auto& p : px) {
+            int best = 0;
+            double bd = 1e30;
+            for (int k = 0; k < 3; ++k) {
+                const double d = (p[0] - c[k][0]) * (p[0] - c[k][0]) + (p[1] - c[k][1]) * (p[1] - c[k][1]) + (p[2] - c[k][2]) * (p[2] - c[k][2]);
+                if (d < bd) bd = d, best = k;
+            }
+            sum[best][0] += p[0], sum[best][1] += p[1], sum[best][2] += p[2], ++n[best];
+        }
+        for (int k = 0; k < 3; ++k)
+            if (n[k] > 0) c[k][0] = sum[k][0] / n[k], c[k][1] = sum[k][1] / n[k], c[k][2] = sum[k][2] / n[k];
+    }
+    // (dark to light)
+    auto lightOf = [&](int k) { return 0.299 * c[k][0] + 0.587 * c[k][1] + 0.114 * c[k][2]; };
+    for (int a = 0; a < 3; ++a)
+        for (int b = a + 1; b < 3; ++b)
+            if (lightOf(b) < lightOf(a)) std::swap(c[a][0], c[b][0]), std::swap(c[a][1], c[b][1]), std::swap(c[a][2], c[b][2]);
+    return true;
+}
+
 // The image's average color in a rectangle of it (transparent pixels: middle gray).
 static void imageAverage(int iw, int ih, const std::vector<uint8_t>& rgba, double x0d, double y0d, double x1d, double y1d, double out[3]) {
     const int x0 = std::clamp(int(x0d), 0, iw - 1), x1 = std::clamp(int(std::ceil(x1d)), x0 + 1, iw);
@@ -2180,6 +2257,12 @@ static std::vector<uint8_t> imageLevels(const MeleeSettings& s, int size, int iw
         const double side = std::min(iw, ih);
         ox = (iw - side) / 2, oy = (ih - side) / 2, sw = sh = side;
     }
+    // Own colors: the three color groups (dark, middle, light) and the level of each, in one of the 6 orders.
+    static const uint8_t kOrders[6][3] = {{kGenWater, kGenLow, kGenHigh}, {kGenLow, kGenWater, kGenHigh}, {kGenLow, kGenHigh, kGenWater},
+                                          {kGenHigh, kGenLow, kGenWater}, {kGenHigh, kGenWater, kGenLow}, {kGenWater, kGenHigh, kGenLow}};
+    double groups[3][3];
+    const bool own = s.imageColors && s.imageColorRule == 4 && imageGroups(iw, ih, rgba, groups);
+    const uint8_t* order = kOrders[std::clamp(s.imageColorOrder, 0, 5)];
     for (int y = 0; y <= size; ++y)
         for (int x = 0; x <= size; ++x) {
             const double cx = ox + sw * x / size, cy = oy + sh * y / size, rx = std::max(0.5, sw / size / 2), ry = std::max(0.5, sh / size / 2);
@@ -2188,17 +2271,48 @@ static std::vector<uint8_t> imageLevels(const MeleeSettings& s, int size, int iw
             const double r = avg[0], g = avg[1], b = avg[2];
             const double light = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
             uint8_t level = kGenLow;
-            if (s.imageColors) {
-                const double hi = std::max({r, g, b}), lo = std::min({r, g, b});
-                if (b > r + 24 && b >= g) level = kGenWater;                    // (blue)
-                else if (light > 0.72 && hi - lo < 48) level = kGenHigh;         // (white, light gray)
+            if (own) {
+                int best = 0;
+                double bd = 1e30;
+                for (int k = 0; k < 3; ++k) {
+                    const double d = (r - groups[k][0]) * (r - groups[k][0]) + (g - groups[k][1]) * (g - groups[k][1]) + (b - groups[k][2]) * (b - groups[k][2]);
+                    if (d < bd) bd = d, best = k;
+                }
+                level = order[best];
+            } else if (s.imageColors) {
+                level = colorRuleLevel(s.imageColorRule, r, g, b);
             } else {
-                const int v = int(std::lround((s.imageInvert ? 1 - light : light) * 100));
+                // (the contrast: the light and the dark parts further from the middle, or nearer)
+                const double k = std::pow(2.0, (std::clamp(s.imageContrast, 0, 100) - 50) / 25.0);
+                const double lit = std::clamp(0.5 + (light - 0.5) * k, 0.0, 1.0);
+                const int v = int(std::lround((s.imageInvert ? 1 - lit : lit) * 100));
                 level = v < s.imageWater ? kGenWater : v > s.imageHigh ? kGenHigh : kGenLow;
             }
             levels[size_t(y) * size_t(size + 1) + size_t(x)] = level;
         }
     return levels;
+}
+
+// The map tiles that are null (1), `size` x `size`: the image's transparent parts (MeleeSettings::imageNullClear).
+// Empty: none.
+static std::vector<uint8_t> imageNulls(const MeleeSettings& s, int size, int iw, int ih, const std::vector<uint8_t>& rgba) {
+    if (!s.imageNullClear) return {};
+    std::vector<uint8_t> out(size_t(size) * size_t(size), 0);
+    double ox = 0, oy = 0, sw = iw, sh = ih;
+    if (s.imageCrop) {
+        const double side = std::min(iw, ih);
+        ox = (iw - side) / 2, oy = (ih - side) / 2, sw = sh = side;
+    }
+    bool any = false;
+    for (int y = 0; y < size; ++y)
+        for (int x = 0; x < size; ++x) {
+            const double x0 = ox + sw * x / size, y0 = oy + sh * y / size, x1 = ox + sw * (x + 1) / size, y1 = oy + sh * (y + 1) / size;
+            // (the middle pixel's alpha)
+            const int px = std::clamp(int((x0 + x1) / 2), 0, iw - 1), py = std::clamp(int((y0 + y1) / 2), 0, ih - 1);
+            const bool null = rgba[(size_t(py) * size_t(iw) + size_t(px)) * 4 + 3] < 128;
+            out[size_t(y) * size_t(size) + size_t(x)] = null, any |= null;
+        }
+    return any ? out : std::vector<uint8_t>{};
 }
 
 // What a tile is matched by: the colors of its 4 quarters (12 values), or their light and saturation (0 to 255 each,
@@ -2323,7 +2437,10 @@ static bool generateImage(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
     }
     if (s.imageTiles) {  // (raw tiles: no ISOM, no doodads)
         if (!ed.newMap(uint16_t(size), uint16_t(size), s.era, 1, error)) return false;
-        const std::vector<uint16_t> tiles = imageTiles(ed.tileset(), s, size, iw, ih, rgba);
+        std::vector<uint16_t> tiles = imageTiles(ed.tileset(), s, size, iw, ih, rgba);
+        const std::vector<uint8_t> nulls = imageNulls(s, size, iw, ih, rgba);
+        for (size_t i = 0; i < nulls.size() && i < tiles.size(); ++i)
+            if (nulls[i]) tiles[i] = 0;
         if (!ed.newMapFromTiles(uint16_t(size), uint16_t(size), s.era, tiles, error)) return false;
         ed.finishGenerated({});
         result.ok = true;
@@ -2344,6 +2461,14 @@ static bool generateImage(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
     size_t wet = 0;
     for (uint8_t l : p.levels) wet += sea && l == kGenWater;
     result.water = float(wet) / float(p.levels.size());
+    // (the null parts: null tiles in one edit, before the doodads)
+    if (const std::vector<uint8_t> nulls = imageNulls(s, size, iw, ih, rgba); !nulls.empty()) {
+        std::vector<Editor::TileAt> cells;
+        for (int y = 0; y < size; ++y)
+            for (int x = 0; x < size; ++x)
+                if (nulls[size_t(y) * size_t(size) + size_t(x)]) cells.push_back({x, y, 0});
+        ed.placeTileValues(cells);
+    }
     terrainDoodads(ed, s, p.seed, {}, {}, preview);
     result.ok = true;
     result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();

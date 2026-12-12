@@ -1,48 +1,55 @@
-// The New page (portable, core.inc; docs/dev/CONTROLS.md, "New page and start page"): the settings of a kind that a card
-// on the start page selected. Three columns: Project (the name, the folder and the output file, only for an EUD project),
-// Terrain (the tileset and the size) and Start (a blank map filled with a terrain, an imported map (an EUD project) or the
-// terrain of a map (a classic project)), with a preview of the map under the Start choices, and the Generate map card
-// that opens the generator's page (views_gen_page.inc). Create makes the map or the project, Cancel (or Esc) leaves the page. A view: it paints on a Canvas; its text
-// fields are kit text fields (children); the host (new_page.inc on Windows) makes the maps and projects, picks files and
-// folders, shows the list pickers, and switches the tab's page.
+// The New map page (portable, core.inc; docs/dev/new-map-page-plan.md; docs/spec/terrain.md TER-85 to TER-96, TER-122): one
+// page makes a map. The start page's card selected its kind (a classic map, an EUD project, a Cosmonarchy BW map). Left:
+// Start from (Blank, Noise, Image, Remix, Copy a map) and, for Blank and Noise, Features (None, Melee, Scenario, RPG).
+// Middle: a large live preview, made again after each change (the generator's on a worker thread), with widgets for the
+// layout's large features: each player's main (drag; its size handle), the natural and the other bases (drag; a
+// double-click on the preview adds one, a right-click removes one), the main's ramp and the natural's choke (drag round
+// their edge; the wheel sets their width), and the symmetry's middle (a click: the next symmetry). A moved or set widget
+// is pinned: New seed keeps it (a right-click unpins it; Unpin all). Under the preview: Back, Forward, New seed and
+// Random settings. Right: the shared settings (an EUD project's name and folder, the tileset, the size, the players, the
+// format), the source's main settings, the features' settings, and Advanced (closed) with the rest, the terrain layers
+// and the seed code. Bottom: Cancel and Create (the same map, with doodads, in a tab of its own).
+// This file: the page's choices and its class. views_new_page_rows.inc: the rows and the preview.
+// views_new_page_paint.inc: the page's layout and its input. The host (sdl_new_page.inc) makes the map, picks the files
+// and closes the page.
 
+#include <atomic>
 #include <chrono>
+#include <climits>
 #include <cmath>
 #include <cstring>
+#include <map>
+#include <mutex>
+#include <set>
+#include <thread>
 
 
-// The list the Terrain picker shows: a label and the value that comes back.
-struct NewListItem {
-    std::wstring label;
-    std::string value;
-};
-
-// The program's part of the New page (new_page.inc): the folders and files, the list pickers, the page's own changes,
-// and making the map or the project.
+// The program's part of the New map page (sdl_new_page.inc).
 class NewPageHost {
 public:
     virtual ~NewPageHost() = default;
-    // The folder that new projects and maps go into (the default location of the Location field).
+    // The folder that new projects go into (the default of the Location field).
     virtual std::filesystem::path defaultFolder() = 0;
     // A folder chosen by the user (""): the folder for the project.
     virtual std::wstring pickFolder() = 0;
     // An output file's name chosen by the user, starting from `name` ("": none).
     virtual std::wstring pickOutputFile(const std::wstring& name) = 0;
-    // A map file chosen by the user ("": none).
+    // A map file chosen by the user ("": none): Copy a map's map, Remix's Add map.
     virtual std::wstring pickMapFile() = 0;
-    // A list picker under the rectangle `below` (the page's coordinates); `picked` gets the value chosen.
-    virtual void pickList(const std::wstring& title, const std::vector<NewListItem>& items, const std::string& current, draw::Rect below,
-                          const std::function<void(const std::string&)>& picked) = 0;
+    // An image file chosen by the user ("": none): Image's Select image.
+    virtual std::wstring pickImageFile() = 0;
     // Cancel: the page closes (the open map or the start page shows again).
     virtual void cancel() = 0;
     // Makes the map (or the project) with the page's choices (NewPageView's members).
     virtual bool make() = 0;
-    // The Generate map card: the generator's page (views_gen_page.inc) shows, with the page's tileset.
-    virtual void generate() = 0;
     // Shows a message in the status bar (what is wrong with the choices, what was made).
     virtual void message(const std::wstring& text) = 0;
-    // The page's height or its place changed: the host scrolls or repaints.
+    virtual void copyText(const std::wstring& text) = 0;
+    // The page's height or its place changed: the host repaints.
     virtual void pageChanged() {}
+    // A map file's small picture (as the start page's recent maps; nullptr until it is made) and its details.
+    virtual draw::Bitmap* mapPicture(const std::filesystem::path&) { return nullptr; }
+    virtual std::wstring mapDetails(const std::filesystem::path&) { return {}; }
 };
 
 namespace newpage {
@@ -151,128 +158,217 @@ const wchar_t* const kNewFormatNames[] = {L"StarCraft: Remastered", L"StarCraft 
 bool cmbwInstalled();  // (core/cmbw.inc)
 bool cmbwMode();
 
-// The New page's view: the choices, the tileset's generator, the preview, and the painting and the clicks of the page.
+inline float genpageDist(float ax, float ay, float bx, float by) { return std::hypot(ax - bx, ay - by); }
+// Player 0's node of `slot` (a scenario: the node of `slot`, whoever's it is; -1 none).
+inline int slotNode(const MeleeLayout& L, int slot) {
+    if (L.symmetry != MeleeSymmetry::None) return L.nodeOf(0, slot);
+    for (size_t i = 0; i < L.nodes.size(); ++i)
+        if (L.nodes[i].slot == slot) return int(i);
+    return -1;
+}
+
+namespace genpage {
+
+// A control's named steps: the label shown, the value, and the tip (the numbers the step stands for).
+struct Step {
+    const wchar_t* label;
+    int value;
+    const wchar_t* tip;
+};
+const Step kWaterPlace[] = {{L"Lakes", 0, L"Lakes away from the bases"}, {L"Coast", 1, L"Water along the map's edge"}};
+// Start from (the left column; TER-114, TER-122): Blank (6: one terrain, or with features the ground alone), Noise (0:
+// terrain layers), Image (5), Remix (3: another map) or Copy a map (7: a map's terrain). Blank and Noise take features.
+const Step kBases[] = {{L"Blank", 6, L"One terrain on the whole map"},
+                       {L"Noise", 0, L"Terrain fields of random shapes"},
+                       {L"Image", 5, L"The light and dark parts, or the colors, of an image"},
+                       {L"Remix", 3, L"A new map that looks like another map"},
+                       {L"Copy a map", 7, L"The size, tileset, terrain and doodads of a map that you have"}};
+const UiIcon kBaseIcons[] = {UiIcon::New, UiIcon::Terrain, UiIcon::DatImages, UiIcon::Remix, UiIcon::Copy};  // (Remix: the Remix brush's icon)
+// Features (the left column, for Blank and Noise): where the bases or areas are.
+const Step kLayouts[] = {{L"Scenario", 4, L"No player parts"},
+                         {L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"}};
+// The base of a kind: Noise (0) or Blank (6) for the features' kinds, else the kind.
+inline int wayOf(int kind, bool blank = false) { return kind == 3 || kind == 5 ? kind : blank ? 6 : 0; }
+// A layer's sizes (MeleeSettings::Layer::size): the tips; the page draws them as dots of growing size.
+const wchar_t* const kLayerSizeTips[5] = {L"Tiny shapes (about 6 tiles)", L"Small shapes (about 12 tiles)", L"Medium shapes (about 24 tiles)",
+                                          L"Large shapes (about 48 tiles)", L"Huge shapes (about 96 tiles)"};
+const Step kSmallest[] = {{L"Diamond", 0, L"Shapes of whole diamonds, as the smallest brush of the isometric tool paints"},
+                          {L"Half diamond", 1, L"Thin ridges and spurs and one-step rims are possible"}};
+const Step kImageRead[] = {{L"Light and dark", 0, L"Dark parts are water, light parts are high ground, the rest is ground"},  // (Colors: the image's main colors, each with what it makes)
+                           {L"Colors", 1, L"The colors are water, ground and high ground (Colors as: the way to read them)"}};
+const Step kImageMake[] = {{L"Isometric terrain", 0, L"Water, ground and high ground with their edges: the map can be edited as usual"},
+                           {L"Tiles", 1, L"Each tile is the tileset's tile with the nearest colors: no edges, no isometric terrain"}};
+const Step kImageMatch[] = {{L"Colors", 0, L"The tiles nearest to the image's colors"},
+                            {L"Light and saturation", 1, L"The tiles as light and as gray or colorful as the image, in any hue"}};
+const Step kImageRules[] = {{L"Own colors", 4, L"The image's three main color groups are water, ground and high ground (Order: which is which)"},
+                            {L"Map", 0, L"Blue is water, white and light gray are high ground, the rest is ground"},
+                            {L"Satellite", 1, L"Blue is water, green is ground; brown, gray and white are high ground"},
+                            {L"Heat map", 2, L"Cold colors (blue, violet) are water, green is ground, warm colors (yellow, red) are high ground"},
+                            {L"RGB", 3, L"The strongest of red, green and blue: red is high ground, green is ground, blue is water"}};
+const Step kImageClear[] = {{L"Ground", 0, L"The image's transparent parts are ground"}, {L"Null", 1, L"The image's transparent parts are null tiles (no terrain)"}};
+const Step kImageFit[] = {{L"Stretch", 0, L"All of the image, stretched to the map"}, {L"Crop", 1, L"The middle square of the image"}};
+const Step kWorlds[] = {{L"Fields", 0, L"Land areas with water between them"}, {L"Islands", 1, L"Each area an island in the sea, joined by causeways"}};
+// Remix: the terrain of the result (MeleeSettings::remixIsom).
+const Step kRemixTerrain[] = {{L"Isometric", 0, L"Terrain that the terrain brush can edit, in the map's look"},
+                              {L"Map's tiles", 1, L"The map's own tiles, also those that are not isometric terrain. No isometric terrain."}};
+// Remix with the map's own tiles: keep the map's layout or mix its parts (MeleeSettings::remixKeepLayout).
+const Step kRemixLayouts[] = {{L"Keep", 1, L"The new map has the map's water, levels and cliffs at the same places, with new tiles"},
+                               {L"Mix", 0, L"The new map has parts of the map at random places: a new layout each time"}};
+
+// The players' colors (the preview's starts and widgets).
+const COLORREF kPlayerColor[8] = {RGB(244, 4, 4),   RGB(12, 72, 204),  RGB(44, 180, 148), RGB(136, 64, 156),
+                                  RGB(248, 140, 20), RGB(112, 48, 20), RGB(204, 224, 208), RGB(252, 252, 56)};
+
+// A base that no player owns (about as near another player's main as its own): the neutral color.
+const COLORREF kNeutralColor = RGB(170, 170, 170);
+inline bool neutralBase(const MeleeLayout& L, const MeleeNode& n) {
+    if (n.kind != MeleeNode::Base) return false;
+    float own = 1e9f, other = 1e9f;
+    for (const MeleeNode& m : L.nodes)
+        if (m.kind == MeleeNode::Main) {
+            const float d = genpageDist(n.x, n.y, m.x, m.y);
+            float& to = m.player == n.player ? own : other;
+            to = std::min(to, d);
+        }
+    return other < own * 1.15f;
+}
+inline COLORREF nodeColor(const MeleeLayout& L, const MeleeNode& n) {
+    // (an RPG's area middles and its other towns: no player's)
+    return n.kind == MeleeNode::Area || (!L.regions.empty() && n.kind == MeleeNode::Base) || neutralBase(L, n) ? kNeutralColor : kPlayerColor[std::clamp(n.player, 0, 7)];
+}
+
+}  // namespace genpage
+
 class NewPageView final : public draw::View {
 public:
-    // The start page covers the page (its window is over this one): nothing is painted or loaded under it.
-    bool covered = false;
-
     explicit NewPageView(NewPageHost& host) : host_(host) {
-        for (draw::View* f : {static_cast<draw::View*>(&name_), static_cast<draw::View*>(&location_), static_cast<draw::View*>(&output_),
-                              static_cast<draw::View*>(&sizeField_[0]), static_cast<draw::View*>(&sizeField_[1]),
-                              static_cast<draw::View*>(&fromMap_)})
-            add(*f, {0, 0, 0, 0}), f->setVisible(false);
-        add(bar_, {0, 0, 0, 0}), bar_.setVisible(false);  // the page's scroll bar: when it is taller than its place
+        add(seed_, {0, 0, 0, 0}), seed_.setVisible(false), seed_.setTabStop(true);
+        for (stardraft::kit::TextField* f : {&name_, &location_, &output_, &fromMap_}) {
+            add(*f, {0, 0, 0, 0}), f->setVisible(false), f->setTabStop(true);
+            f->onChange = [this] { invalidate(); };
+        }
+        output_.setPlaceholder(L"MyMap_EUD.scx");
+        fromMap_.setPlaceholder(L"Map (.scm or .scx)");
+        add(tileset_, {0, 0, 0, 0}), tileset_.setVisible(false);
+        add(terrain_, {0, 0, 0, 0}), terrain_.setVisible(false);
+        add(format_, {0, 0, 0, 0}), format_.setVisible(false);
+        terrain_.onChange = [this](int i) {  // Blank: the terrain on the whole map
+            if (i >= 0 && size_t(i) < terrainIds_.size()) terrain = terrainIds_[size_t(i)], changed();
+        };
+        format_.onChange = [this](int i) {
+            const std::vector<int> offered = formatsOffered();
+            if (i >= 0 && size_t(i) < offered.size()) setFormat(offered[size_t(i)]);
+        };
+        add(bar_, {0, 0, 0, 0}), bar_.setVisible(false);
         bar_.onScroll = [this](int pos) {
-            scroll = std::clamp(pos, 0, std::max(0, height_ - height()));
+            scroll = std::clamp(pos, 0, std::max(0, height_ - bodyH_));
             invalidate();
         };
-        name_.onChange = location_.onChange = output_.onChange = fromMap_.onChange = [this] { invalidate(); };
-        output_.setPlaceholder(L"MyMap_EUD.scx");
-        fromMap_.setPlaceholder(L"The map to copy (.scm or .scx)");
-        for (auto* f : {&name_, &location_, &output_, &sizeField_[0], &sizeField_[1], &fromMap_}) f->setTabStop(true);
-        // Width and Height: number boxes, 16 to the largest side (as Crop or extend takes). A typed size in the range
-        // changes the map at once; Enter or leaving the box puts a size out of the range back in it.
-        for (int k = 0; k < 2; ++k) {
-            stardraft::kit::TextField& f = sizeField_[k];
-            f.setFilter([](wchar_t c) { return c >= L'0' && c <= L'9'; });
-            f.setMaxLength(4), f.setAlignRight(true);
-            f.onChange = [this, k] {
-                const long n = std::wcstol(sizeField_[k].text().c_str(), nullptr, 10);
-                uint16_t& v = k ? h : w;
-                if (n >= 16 && n <= maxMapSide() && n != v) v = uint16_t(n), changed();
-            };
-            f.onEnter = f.onFocusLost = [this, k] {
-                stardraft::kit::TextField& e = sizeField_[k];
-                uint16_t& v = k ? h : w;
-                if (!e.text().empty()) {
-                    const int n = std::clamp(int(std::wcstol(e.text().c_str(), nullptr, 10)), 16, maxMapSide());
-                    if (n != v) v = uint16_t(n), changed();
-                }
-                setFieldText(e, std::to_wstring(v));
-            };
-        }
+        std::vector<stardraft::kit::DropdownItem> eras;
+        for (int e = 0; e < 8; ++e) eras.push_back({kTilesetNames[e], -1, -1});
+        tileset_.setItems(std::move(eras));
+        tileset_.onChange = [this](int i) {
+            settings.era = uint16_t(i), terrain = 0;
+            loadTileset(), changed();
+        };
+        // The seed field: a seed, or a seed code with pins (Copy gives one); a typed one is used at Enter or when the
+        // field is left.
+        seed_.setMaxLength(2000);
+        seed_.onEnter = seed_.onFocusLost = [this] { useSeedText(); };
+    }
+    ~NewPageView() override {
+        cancel_ = true;
+        if (worker_.joinable()) worker_.join();
+        if (timer_)
+            if (draw::Host* h = host()) h->cancelTimer(timer_);
+        if (progressTimer_)
+            if (draw::Host* h = host()) h->cancelTimer(progressTimer_);
     }
 
-    // The page's choices (the host reads them to make the map; the self-tests set them). A generated map is made on the
-    // Generate map page (views_gen_page.inc), which the Start column's card opens.
-    bool project = false;
-    bool cosmonarchy = false;  // a Cosmonarchy BW map (the start page's card): a blank map only, made with the mod's data
+    // The start page covers the page (its window is over this one): nothing is painted or made under it.
+    bool covered = false;
+    // The page's kind (the start page's card): 0 a classic map, 1 an EUD project, 2 a Cosmonarchy BW map (setKind).
+    int kind = 0;
+    bool project = false;      // an EUD project: Create makes the project's folder round the map
+    bool cosmonarchy = false;  // a Cosmonarchy BW map: made with the mod's data (the generators use the game's terrains of its tilesets)
     // The Format row: 0 StarCraft: Remastered, 1 StarCraft 1.16.1, 2 Cosmonarchy BW (the same as cosmonarchy).
     int format = 0;
-    int kind = 0;  // the kind of the page: 0 a classic map, 1 an EUD project, 2 a Cosmonarchy BW map (setKind)
-    bool copyMap = false;      // an EUD project: Start "Import an existing map" (a copy of the map in fromMap)
-    bool terrainOnly = false;  // a classic project: Start "The terrain of a map" (a new map with only the terrain of the map in fromMap)
-    int card = 0;              // the start page's card that the keyboard is on (0 or 1)
-    uint16_t era = 0, terrain = 0, w = 128, h = 128;  // terrain 0: the tileset's base ground
-    // The map's tiles of the preview (blank), and the terrain the blank map is filled with.
+    // Copy a map: the new map has the size, tileset, terrain and doodads of the map in fromMapText().
+    bool copyMap = false;
+    // Blank with no features: the terrain on the whole map (0: the tileset's base ground) and the map's size.
+    uint16_t terrain = 0, w = 128, h = 128;
+    int flatMaps = 0;  // the flat previews made (the self-tests read it)
+    // The page's choices (the host reads them to make the map; the self-tests read them).
+    MeleeSettings settings;
+    uint32_t seed = 12345;
+    MeleePins pins;
+    bool advancedOpen = false;
+    // The seeds (and their pins) of this page: Back and Forward go through the last 20.
+    std::vector<std::pair<uint32_t, MeleePins>> history;
+    std::vector<MeleeSettings> historySettings;  // (each entry's settings: Back and Forward bring them back too)
+    int historyAt = 0;
+    // The last preview: the map's tiles and the generator's result.
     std::vector<uint16_t> tiles;
     int tilesW = 0, tilesH = 0, tilesVersion = 0;
-    bool previewMade = false;  // the tiles are made for the current choices
-    Tileset tileset;
-    std::vector<GenTerrain> roles;
-    uint16_t terrainId();
-    // The text of the Name, Location, Output file and map fields (kit text fields).
-    std::wstring nameText() const { return name_.text(); }
-    std::wstring locationText() const { return location_.text(); }
-    std::wstring outputText() const { return output_.text(); }
-    std::wstring fromMapText() const { return fromMap_.text(); }
-    // A field's text as the program sets it: the caret goes to the start (as SetWindowText left it).
-    static void setFieldText(stardraft::kit::TextField& f, const std::wstring& t) {
-        f.setText(t);
-        f.model().setCaret(0);
-    }
-    void setNameText(const std::wstring& t) { setFieldText(name_, t); }
-    void setLocationText(const std::wstring& t) { setFieldText(location_, t); }
-    void setFromMapText(const std::wstring& t) { setFieldText(fromMap_, t); }
-    void setOutputText(const std::wstring& t) { setFieldText(output_, t); }
-
+    MeleeResult result;
+    bool resultFor = false;  // the result is for the current choices
+    int previews = 0;        // previews made (the self-tests read it)
+    // Advanced > Retry with new seeds: a generation that fails (an error, or a Melee map whose check found a problem in
+    // every attempt) is made again with a new seed, up to kSeedRetries times in a row. Not for Image (no seed in it).
+    bool retrySeeds = false;
+    int seedRetries = 0;     // the retries in a row now (the self-tests read it)
+    static constexpr int kSeedRetries = 5;
+    std::wstring snapMessage;  // why the last drag snapped ("" none)
     // What the last paint showed (the self-tests read these).
-    bool projectShown = false, createEnabled = true;
-    std::string startOffered;  // the Start choices shown (blank, import, terrain), joined with commas
-    draw::Rect terrainBox{}, footer{};  // the Blank row's terrain box; the Create and Cancel row (in the page's area)
-    draw::Rect formatBox{};  // the Format row's box
-    draw::Rect previewRect{}, genCard{};  // the preview; the Generate map card
-    int sizeX0 = 0, sizeX1 = 0, sizeY[2] = {0, 0};  // the Width and Height sliders: the track's ends and the middle of each
-    bool footerStuck = false;  // the Create and Cancel row is held at the bottom of the page (the content scrolls under it)
-    std::wstring warning;
-    int tallest = 0;   // the highest bottom the page had since it opened: Create stays there (the page does not jump)
-    int blockH = 0;    // the settings: the height of the block at the last paint (to put it in the middle)
-    int aboveH = 0;    // at the last paint: from the top of the block to the top of the preview
-    int height_ = 0;   // the page's content height at the last paint
-    int scroll = 0;
-    // The preview: the map's tiles as a picture at the size they have on the page (made again when they change).
-    std::vector<uint32_t> pixels;
-    draw::Bitmap previewBitmap;
-    int previewW = 0, previewH = 0, pixelsVersion = -1;
-    // A picture of each tileset (a small generated map), made the first time the page shows.
-    std::vector<uint32_t> swatch[8];
-    int swatchSide = 0;
-    bool swatchesMade = false;
-    draw::Bitmap swatchBitmap[8];
-    // The generator's tileset: loaded for `loadedEra`; the colors of its megatiles.
-    uint16_t loadedEra = 0xFFFF;
-    std::vector<uint32_t> megaColor, tileColor;
+    draw::Rect previewRect{}, footer{}, seedRect{};
+    std::vector<std::pair<std::string, draw::Rect>> shownWidgets;  // the widgets' names and boxes (window pixels of the page)
+    int scroll = 0;  // of the right column (the settings)
+    draw::Rect createRect{}, cancelRect{}, advancedRect{}, formatRect{}, terrainRect{}, randomRect{};
+    std::vector<std::pair<std::string, draw::Rect>> shownChoices;  // the left column's rows: "from <name>", "features <name>"
+    bool createEnabled = true;
+    std::wstring warning;  // why Create cannot make the map ("": it can)
 
-    // The tab's kind and fresh choices (the open map's tileset, 128 x 128, blank). kind: 0 a classic project, 1 an EUD
-    // project, 2 a Cosmonarchy BW map.
-    void reset(int k) {
+    // The source (genpage::kBases' values): 6 Blank, 0 Noise, 5 Image, 3 Remix, 7 Copy a map.
+    int source() const { return copyMap ? 7 : genpage::wayOf(settings.kind, settings.blank); }
+    // Blank with no features: one terrain on a map of any size; no generator.
+    bool flat() const { return !copyMap && settings.kind == 4 && settings.blank; }
+    // The source has a seed: New seed, Back, Forward and Random settings apply.
+    bool seeded() const { return !copyMap && !flat(); }
+
+    // Fresh choices for a page of `k` (0 a classic map, 1 an EUD project, 2 a Cosmonarchy BW map): the tileset `era`,
+    // Blank with no features, 128 x 128, seed 12345.
+    void reset(int k, uint16_t era) {
+        stopPreview();
+        settings = MeleeSettings{};
+        layoutKind_ = 4;
+        settings.era = era;
+        settings.symmetry = meleeSymmetries(settings.players).front();
+        settings.kind = 4, settings.blank = true;
+        copyMap = false, terrain = 0, w = h = 128;
+        seed = 12345, pins = {};
+        advancedOpen = false, scroll = 0, snapMessage.clear(), placing_ = -1;
+        setSeedField();
+        loadedEra_ = 0xFFFF;
         setKind(k);
-        copyMap = false, terrainOnly = false;
-        era = openEra_;
-        terrain = 0, w = h = 128, scroll = 0;
-        loadedEra = 0xFFFF;
+        loadTileset();
+        history = {{seed, pins}}, historySettings = {settings}, historyAt = 0;
+        resultFor = false, userStop_ = false;
+        tiles.clear(), tilesW = tilesH = 0, ++tilesVersion;
+        result = {}, resultKey_.clear(), resultChk_.reset(), liveOn_ = false;
+        resetProjectFields();
+        setFromMapText(L"");
+    }
+    // The page opens again: the choices of the last time stay; a project's name and folder are new.
+    void resetProjectFields() {
         setNameText(newFreeName(L"MyMap", host_.defaultFolder()));
         setLocationText(host_.defaultFolder().make_preferred().wstring());
         setOutputText(L"");
-        previewMade = false;
+        scroll = 0;
     }
-    // The era of the open map (for the fresh choices of a map that is open); set by the host.
-    void setOpenEra(uint16_t e) { openEra_ = e; }
-    // The page's kind (0 a classic map, 1 an EUD project, 2 a Cosmonarchy BW map) and its default format: StarCraft:
-    // Remastered; Cosmonarchy BW for a Cosmonarchy map, and for a classic map while a Cosmonarchy map's tab is active.
+    // The page's kind and its default format: StarCraft: Remastered; Cosmonarchy BW for a Cosmonarchy map, and for a
+    // classic map while a Cosmonarchy map's tab is active.
     void setKind(int k) {
-        kind = k, project = k == 1, card = k == 1 ? 1 : 0;
+        kind = k, project = k == 1;
         setFormat(k == 2 || (k == 0 && cmbwMode() && cmbwInstalled()) ? 2 : 0);
     }
     // The formats that the Format row offers: Cosmonarchy BW too for a map, with the mod installed; only Cosmonarchy BW on
@@ -286,56 +382,84 @@ public:
     void setFormat(int f) {
         format = std::clamp(f, 0, 2);
         const bool mod = format == 2;
-        if (mod != cosmonarchy) cosmonarchy = mod, loadedEra = 0xFFFF, terrain = 0, changed();  // (the tilesets of the other data)
-        invalidate();
-    }
-
-    // The choices that the preview's map is made with, as text (the size, the tileset, the terrain).
-    std::string choicesText() {
-        return std::to_string(w) + "x" + std::to_string(h) + " era " + std::to_string(era) + " terrain " + std::to_string(terrainId());
-    }
-    int generations = 0;  // the preview's maps made (the self-tests read it)
-
-    // The preview again, a moment after the last change (a slider drag changes it many times).
-    void changed(bool regenerate = true) {
-        if (regenerate) previewMade = false;
-        if (regenerate && !importing()) schedule(60);
-        invalidate();
-    }
-    // The preview's map: blank (filled with the selected terrain).
-    void regenerate() {
-        if (importing()) return;
-        TerrainGenParams p;
-        p.width = w, p.height = h, p.era = era;
-        previewMade = newpage::makeTiles(tileset, p, false, terrainId(), tiles, tilesW, tilesH);
-        ++tilesVersion, ++generations;
-        invalidate();
-    }
-    // Import an existing map (an EUD project) or a map's terrain: the map has the terrain, so there is no preview.
-    bool importing() const { return (project && copyMap) || terrainOnly; }
-
-    // The page's problem: "" when Create can make the map or project (else what is wrong, shown under the fields).
-    std::wstring problem() {
-        if (!project) {  // a classic project: only the map whose terrain it takes
-            std::error_code ec;
-            const std::wstring map = fromMapText();
-            if (terrainOnly && map.empty()) return L"Select the map whose terrain to use";
-            if (terrainOnly && !fs::is_regular_file(fs::path(map), ec)) return tr(L"The map ") + map + tr(L" is not found");
-            return L"";
+        if (mod != cosmonarchy) {  // (the tilesets of the other data)
+            stopPreview();
+            cosmonarchy = mod, loadedEra_ = 0xFFFF, terrain = 0;
+            previewEd_.reset(), wantKey_.clear(), resultKey_.clear(), resultFor = false;  // (the worker's map: of the other data)
+            loadTileset(), changed();
         }
-        const std::wstring name = nameText();
-        if (name.empty()) return L"Type name for project";
-        if (name.find_first_of(L"\\/:*?\"<>|") != std::wstring::npos) return L"The name cannot hold \\ / : * ? \" < > |";
-        if (locationText().empty()) return L"Type folder for project";
+        invalidate();
+    }
+    // Start from: `v` of genpage::kBases. The pins and the seeds' list are of the other source's places.
+    void setSource(int v) {
+        if (v == source()) return;
+        const bool wasFlat = flat();
+        copyMap = v == 7;
+        if (v == 7) return placing_ = -1, snapMessage.clear(), changed();
+        if (v == 0 || v == 6) {  // (Noise and Blank: the features used last)
+            settings.blank = v == 6;
+            if (genpage::wayOf(settings.kind) != 0) settings.kind = layoutKind_;
+        } else {
+            settings.blank = false;  // (Image and Remix: no features)
+            if (v == 3) settings.learnRemix = true;  // (Remix: always the Remix method, TER-110)
+            settings.kind = v;
+        }
+        if (wasFlat && !flat()) settings.size = std::clamp((std::max(w, h) + 8) / 16 * 16, 96, 256);  // (the size goes with it)
+        newTries();
+    }
+    // Features: `v` of genpage::kLayouts (0 Melee, 1 Scenario, 2 RPG, 4 None), for Blank and Noise.
+    void setFeatures(int v) {
+        if (copyMap || genpage::wayOf(settings.kind) != 0 || settings.kind == v) return;
+        const bool wasFlat = flat();
+        layoutKind_ = v, settings.kind = v;
+        if (wasFlat && !flat()) settings.size = std::clamp((std::max(w, h) + 8) / 16 * 16, 96, 256);
+        newTries();
+    }
+    // Noise with Melee, from any choices (the self-tests' first page).
+    void startNoiseMelee() {
+        copyMap = false, settings.blank = false, settings.kind = 0, layoutKind_ = 0;
+        newTries();
+    }
+    // Another source or other features: the pins go and the seeds' list starts again.
+    void newTries() {
+        pins = {}, snapMessage.clear(), placing_ = -1;
+        history = {{seed, pins}}, historySettings = {settings}, historyAt = 0;
+        setSeedField();
+        changed();
+    }
+
+    // The text of the Name, Location, Output file and map fields (kit text fields).
+    std::wstring nameText() const { return name_.text(); }
+    std::wstring locationText() const { return location_.text(); }
+    std::wstring outputText() const { return output_.text(); }
+    std::wstring fromMapText() const { return fromMap_.text(); }
+    // A field's text as the program sets it: the caret goes to the start.
+    static void setFieldText(stardraft::kit::TextField& f, const std::wstring& t) {
+        f.setText(t);
+        f.model().setCaret(0);
+    }
+    void setNameText(const std::wstring& t) { setFieldText(name_, t); }
+    void setLocationText(const std::wstring& t) { setFieldText(location_, t); }
+    void setFromMapText(const std::wstring& t) { setFieldText(fromMap_, t); }
+    void setOutputText(const std::wstring& t) { setFieldText(output_, t); }
+
+    // The page's problem: "" when Create can make the map or project (else what is wrong, shown beside Create).
+    std::wstring problem() {
         std::error_code ec;
-        const fs::path dir = projectFolder();
-        if (fs::exists(dir, ec) && !fs::is_empty(dir, ec))
-            return L"There is already a folder " + fs::path(dir).make_preferred().wstring() + L". Type another name, for example " +
-                   newFreeName(name, fs::path(locationText())) + L".";
-        if (copyMap || terrainOnly) {
+        if (project) {
+            const std::wstring name = nameText();
+            if (name.empty()) return L"Type name for project";
+            if (name.find_first_of(L"\\/:*?\"<>|") != std::wstring::npos) return L"The name cannot hold \\ / : * ? \" < > |";
+            if (locationText().empty()) return L"Type folder for project";
+            const fs::path dir = projectFolder();
+            if (fs::exists(dir, ec) && !fs::is_empty(dir, ec))
+                return tr(L"There is already a folder ") + fs::path(dir).make_preferred().wstring() + tr(L". Type another name, for example ") +
+                       newFreeName(name, fs::path(locationText())) + L".";
+        }
+        if (copyMap) {
             const std::wstring map = fromMapText();
-            if (map.empty()) return terrainOnly ? L"Select the map whose terrain to use" : L"Select the map to copy into the project";
-            if (!fs::is_regular_file(fs::path(map), ec)) return L"The map " + map + L" is not found";
+            if (map.empty()) return L"Select the map to copy";
+            if (!fs::is_regular_file(fs::path(map), ec)) return tr(L"The map ") + map + tr(L" is not found");
         }
         return L"";
     }
@@ -351,240 +475,831 @@ public:
         }
         return base;
     }
+    // The tileset's terrain that a Blank map is filled with (or the base ground).
+    uint16_t terrainId() {
+        loadTileset();
+        if (terrain) return terrain;
+        return roles.empty() ? uint16_t(1) : roles[0].id;
+    }
+    // Blank with no features: the map's tiles, made at once (the page's own picture of them: no generator).
+    void makeFlat() {
+        TerrainGenParams p;
+        p.width = w, p.height = h, p.era = settings.era;
+        flatKey_ = flatKey();
+        if (newpage::makeTiles(tileset, p, false, terrainId(), tiles, tilesW, tilesH)) ++tilesVersion, ++flatMaps;
+    }
+    std::string flatKey() { return std::to_string(w) + "x" + std::to_string(h) + " era " + std::to_string(settings.era) + " terrain " + std::to_string(terrainId()) + (cosmonarchy ? " mod" : ""); }
+    // The preview's zoom (1 to 8 times the fitted map, in small steps as the map view's) and the place of the map that
+    // is at its middle (0 to 1).
+    float zoom = 1;
+    // The picture's size for the zoom: 1, 2 or 4 times the fitted size (made again only when this changes; the canvas
+    // makes it larger or smaller between them).
+    int zoomTier() const { return zoom > 2.0f ? 4 : zoom > 1.0f ? 2 : 1; }
+    // The picture's side for a preview of `base` pixels: the tier's times, at most 4096 (memory, the GPU's textures).
+    int pictureSide(int base) const { return std::max(1, std::min(base * zoomTier(), std::max(base, 4096))); }
+    float panX = 0.5f, panY = 0.5f;
+    // The map's box on the screen for a map of mw x mh tiles: fitted into the preview at zoom 1 (in its middle), `zoom`
+    // times as large and moved to the pan's place when zoomed (it always covers the preview).
+    draw::Rect mapBox(int mw, int mh) const {
+        const draw::Rect pv = previewRect;
+        if (mw <= 0 || mh <= 0 || pv.width() <= 0) return pv;
+        const float k = float(std::min(pv.width(), pv.height())) / float(std::max(mw, mh)) * zoom;
+        const int bw = std::max(1, int(float(mw) * k)), bh = std::max(1, int(float(mh) * k));
+        int left = pv.left + (pv.width() - bw) / 2, top = pv.top + (pv.height() - bh) / 2;
+        if (bw > pv.width()) left = std::clamp(pv.left + pv.width() / 2 - int(panX * float(bw)), pv.right - bw, pv.left);
+        if (bh > pv.height()) top = std::clamp(pv.top + pv.height() / 2 - int(panY * float(bh)), pv.bottom - bh, pv.top);
+        return {left, top, left + bw, top + bh};
+    }
+    // The box of the map that the preview shows now.
+    draw::Rect shownBox() const {
+        const int lw = shownLayout().width;
+        if (seeded() && lw > 0) return mapBox(lw, lw);
+        return mapBox(std::max(1, tilesW), std::max(1, tilesH));
+    }
+    // The preview's zoom, as the map's (VIEW-21 to VIEW-26): `factor` times the zoom's goal (the wheel: 1.2 a notch;
+    // the buttons and Ctrl++ and Ctrl+-: 1.25 and 0.8), from 1 to 8, with the map's place under `at` staying there (the
+    // preview's middle when not on it). With Smooth zoom on (Program options > Map; not in a test run) the zoom glides
+    // to the goal: paint steps it (zoomGlideStep).
+    bool smoothZoom = true;
+    void zoomBy(float factor, draw::Point at) {
+        float z = std::clamp(zoomGoal_ * factor, 1.0f, 8.0f);
+        if (z < 1.05f) z = 1;
+        zoomTo(z, at);
+    }
+    void zoomTo(float z, draw::Point at) {
+        zoomGoal_ = z, zoomAt_ = at;
+        if (!smoothZoom || !gMapMotion) return setZoomAt(z, at);
+        zoomLast_ = std::chrono::steady_clock::now();
+        invalidate();
+    }
+    // A frame's step of the glide (about a tenth of a second in all). True: it goes on.
+    bool zoomGlideStep() {
+        if (zoom == zoomGoal_) return false;
+        const auto now = std::chrono::steady_clock::now();
+        const float dt = std::clamp(std::chrono::duration<float>(now - zoomLast_).count(), 0.0f, 0.1f);
+        zoomLast_ = now;
+        float z = zoom * std::pow(zoomGoal_ / zoom, 1 - std::exp(-dt / 0.035f));
+        if (std::fabs(z - zoomGoal_) < 0.004f * zoomGoal_) z = zoomGoal_;
+        setZoomAt(z, zoomAt_);
+        return zoom != zoomGoal_;
+    }
+    void setZoomAt(float z, draw::Point at) {
+        if (z == zoom) return;
+        const draw::Rect pv = previewRect, mb = shownBox();
+        if (!pv.contains(at)) at = {(pv.left + pv.right) / 2, (pv.top + pv.bottom) / 2};
+        const float fx = float(at.x - mb.left) / float(std::max(1, mb.width())), fy = float(at.y - mb.top) / float(std::max(1, mb.height()));
+        zoom = z;
+        // (the middle's place, so that (fx, fy) is at `at` again)
+        const draw::Rect nb = shownBox();
+        panX = std::clamp(fx - float(at.x - (pv.left + pv.right) / 2) / float(std::max(1, nb.width())), 0.0f, 1.0f);
+        panY = std::clamp(fy - float(at.y - (pv.top + pv.bottom) / 2) / float(std::max(1, nb.height())), 0.0f, 1.0f);
+        invalidate();
+    }
 
-    // Create: the blank map in this tab; for a project, the project folder around it.
+    // The choices as text (the self-tests compare them).
+    std::string choicesText() const {
+        const MeleeSettings& s = settings;
+        if (copyMap) return "copy of " + (fromMapText().empty() ? std::string("none") : narrow(fs::path(fromMapText()).filename().wstring()));
+        if (flat())
+            return "blank " + std::to_string(w) + "x" + std::to_string(h) + " era " + std::to_string(s.era) + " terrain " +
+                   std::to_string(const_cast<NewPageView*>(this)->terrainId()) + "; " + std::to_string(flatMaps) + " maps made";
+        if (s.kind == 4)
+            return "shapes " + layersText(s) + " era " + std::to_string(s.era) + " symmetry " + std::to_string(s.shapeSymmetry) + " bases " + std::to_string(s.shapeBases) +
+                   " paths " + std::to_string(int(s.shapePaths)) + " high " + std::to_string(int(s.shapeBasesHigh)) + " half " + std::to_string(int(s.shapeHalf)) +
+                   " height " + std::to_string(s.height) + " water " + std::to_string(s.water) + " doodads " + std::to_string(s.doodads) + " land " +
+                   std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," + std::to_string(s.roughness) + " size " +
+                   std::to_string(s.size) + " seed " + meleeSeedCode(seed, pins);
+        if (s.kind == 5)
+            return "image " + (s.image.empty() ? std::string("none") : narrow(s.image.filename().wstring())) + " era " + std::to_string(s.era) + " colors " +
+                   std::to_string(int(s.imageColors)) + " water " + std::to_string(s.imageWater) + " high " + std::to_string(s.imageHigh) + " invert " +
+                   std::to_string(int(s.imageInvert)) + " crop " + std::to_string(int(s.imageCrop)) + " tiles " + std::to_string(int(s.imageTiles)) +
+                   " light " + std::to_string(int(s.imageMatchLight)) + " rule " + std::to_string(s.imageColorRule) + " order " + std::to_string(s.imageColorOrder) + " contrast " + std::to_string(s.imageContrast) + " clear " +
+                   std::to_string(int(s.imageNullClear)) + " doodads " + std::to_string(s.doodads) + " size " +
+                   std::to_string(s.size) + " seed " + meleeSeedCode(seed, pins);
+        if (s.kind == 3)
+            return "remix of " + (s.learnFrom.empty() ? std::string("none") : narrow(s.learnFrom.front().filename().wstring())) + " era " +
+                   std::to_string(s.era) + " flip " + std::to_string(int(s.remixFlip)) + " symmetry " + std::to_string(s.remixSymmetry) + " isom " +
+                   std::to_string(int(s.remixIsom)) + " layout " + std::to_string(int(s.remixKeepLayout)) + " size " + std::to_string(s.size) + " seed " +
+                   meleeSeedCode(seed, pins);
+        return std::string(s.kind == 2 ? "rpg world " + std::to_string(s.world) + " areas " + std::to_string(s.areas) + " towns " + std::to_string(s.towns) +
+                                             " corridor " + std::to_string(s.corridor) + " resources " + std::to_string(int(s.resources)) + " " : "") +
+               std::string(s.kind ? "scenario starts " + std::to_string(s.starts) + " total " + std::to_string(s.bases) + " choke " + std::to_string(s.chokeWidth) + " " : "") +
+               "era " + std::to_string(s.era) + " players " + std::to_string(s.players) + " size " + std::to_string(s.size) + " bases " +
+               std::to_string(s.basesPerPlayer) + " rush " + std::to_string(s.rush) + " openness " + std::to_string(s.openness) + " height " +
+               std::to_string(s.height) + " water " + std::to_string(s.water) + (s.waterCoast ? " coast" : "") + " doodads " + std::to_string(s.doodads) + " land " + std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," +
+               std::to_string(s.roughness) + " " + layersText(s) + " symmetry " +
+               meleeSymmetryName(s.symmetry) + " seed " + meleeSeedCode(seed, pins);
+    }
+    std::string stateText() const {
+        char buf[200];
+        std::string buf2;
+        std::snprintf(buf, sizeof buf, "; %d previews, %s; ok %d try %d rush %.0f natural %.0f bases %d ramps %d; history %d of %zu; %s", previews,
+                      resultFor ? "for these choices" : "for other choices", result.ok ? 1 : 0, result.tries, result.rushTiles, result.naturalTiles, result.bases,
+                      result.ramps, historyAt + 1, history.size(), busy() ? "busy" : "idle");
+        int neutral = 0;  // (the bases in the neutral color)
+        for (const MeleeNode& n : shownLayout().nodes) neutral += genpage::neutralBase(shownLayout(), n);
+        if (settings.kind == 3) buf2 = "; learned maps " + std::to_string(result.learnedMaps) + " repairs " + std::to_string(result.repairs);
+        if (settings.kind == 3) buf2 += " rebuilt " + std::to_string(result.remixRebuilt) + " problem " + result.problem;
+        if (!seeded()) return choicesText();
+        return choicesText() + buf + buf2 + "; neutral " + std::to_string(neutral) + (snapMessage.empty() ? "" : "; snapped: " + narrow(snapMessage));
+    }
+    bool busy() const { return running_; }
+    // The page closes or Create makes the map: the preview being made ends first (no other preview after it), so no
+    // two threads plan ramps at once.
+    // Remix: the preview's map when it is done for the page's choices (Create then makes no new remix, TER-110); else null.
+    const Chk* finishedRemix() const {
+        return seeded() && settings.kind == 3 && resultChk_ && !running_ && resultKey_ == pageKey(pins) ? &*resultChk_ : nullptr;
+    }
+    // Remix that Stop ended: the preview keeps the tiles made so far (0: a tile not made). Create makes the map of
+    // them, with null tiles where none was made, and runs no new remix.
+    bool stoppedRemix() const { return seeded() && settings.kind == 3 && userStop_ && !tiles.empty() && tilesW > 0 && tilesH > 0; }
+    // The tileset of the preview's map (Remix: the remixed map's). After stopPreview (the worker is done).
+    uint16_t previewEra() const { return previewEd_ && previewEd_->isOpen() ? uint16_t(previewEd_->era()) : settings.era; }
+    void stopPreview() {
+        stopped_ = true, hasPending_ = false, cancel_ = true;
+        if (worker_.joinable()) worker_.join();
+    }
+    // The Remix bar's Stop: the remix being made ends; its tiles so far stay in the preview. A change or New seed
+    // makes a new one.
+    void stopRemix() {
+        if (!running_) return;
+        userStop_ = true, hasPending_ = false, cancel_ = true;
+        invalidate();
+    }
+
+    // A choice changed: the layout at once (about 1 ms: the bases, ramps and chokes move now), then a new preview (the
+    // one being made stops).
+    void changed() {
+        if (!seeded()) {  // (Blank with no features, Copy a map: no generator; the one being made stops)
+            hasPending_ = false, cancel_ = true, liveOn_ = false;
+            wantKey_.clear(), resultKey_.clear(), resultFor = false;  // (the tiles are not the generator's: its next preview is made again)
+            if (flat() && loadedEra_ == settings.era) makeFlat();
+            return invalidate();
+        }
+        resultFor = false;
+        if (historyAt < int(historySettings.size())) historySettings[size_t(historyAt)] = settings;  // (the try keeps its settings)
+        live_ = liveLayout(pins), liveOn_ = true;
+        request();
+        invalidate();
+    }
+    // The layout for pins `p` (about 1 ms). Where the bases are where the last preview has them, its ramps and chokes
+    // not pinned too (a try of the generator may have turned the ramps): a change of the terrain only does not move them.
+    MeleeLayout liveLayout(const MeleePins& p) const {
+        MeleeLayout L = meleeLayout(settings, seed, p);
+        const MeleeLayout& R = result.layout;
+        bool same = R.width == L.width && R.nodes.size() == L.nodes.size() && R.links.size() == L.links.size();
+        for (size_t i = 0; same && i < L.nodes.size(); ++i)
+            same = std::fabs(L.nodes[i].x - R.nodes[i].x) < 0.01f && std::fabs(L.nodes[i].y - R.nodes[i].y) < 0.01f &&
+                   std::fabs(L.nodes[i].radius - R.nodes[i].radius) < 0.01f;
+        for (size_t i = 0; same && i < L.links.size(); ++i) same = L.links[i].kind == R.links[i].kind && L.links[i].width == R.links[i].width;
+        for (size_t i = 0; same && i < L.links.size(); ++i)  // (a pinned one is where its pin says)
+            if (!L.links[i].pinned) L.links[i] = R.links[i];
+        return L;
+    }
+    // The layout that the preview shows: the live one while the preview is not for the choices (or a drag is open).
+    const MeleeLayout& shownLayout() const { return liveOn_ ? live_ : result.layout; }
+    // A new seed for the same settings and pins (New seed).
+    void generateAgain() {
+        if (!seeded()) return;
+        rng_ = rng_ * 6364136223846793005ull + 1442695040888963407ull + uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
+        setSeed(uint32_t(rng_ >> 33) % 999999u + 1, pins);
+    }
+    void setSeed(uint32_t s, const MeleePins& p) {
+        seed = s, pins = p;
+        history.resize(size_t(historyAt) + 1), historySettings.resize(history.size(), settings);
+        if (history.empty() || history.back().first != seed || !(history.back().second == pins) || layersText(historySettings.back()) != layersText(settings))
+            history.push_back({seed, pins}), historySettings.push_back(settings);
+        while (history.size() > 20) history.erase(history.begin()), historySettings.erase(historySettings.begin());
+        historyAt = int(history.size()) - 1;
+        setSeedField();
+        changed();
+    }
+    // Back and Forward: the seed (and its pins) before or after in this page's list.
+    void historyStep(int dir) {
+        if (!seeded()) return;
+        const int at = std::clamp(historyAt + dir, 0, int(history.size()) - 1);
+        if (at == historyAt) return;
+        historyAt = at, seed = history[size_t(at)].first, pins = history[size_t(at)].second;
+        if (size_t(at) < historySettings.size()) {  // (the try's settings; its tileset's terrains)
+            const fs::path image = settings.image;
+            settings = historySettings[size_t(at)];
+            if (settings.image != image) imageClear_ = imageHasClear(settings.image);  // (the Transparent row is the image's)
+            loadTileset(true);
+        }
+        setSeedField();
+        changed();
+    }
+    void copySeed() {
+        host_.copyText(widen(meleeSeedCode(seed, pins)));
+        host_.message(tr(L"Copied the seed: ") + widen(meleeSeedCode(seed, pins)));
+    }
+    // The pins changed (a widget moved or was set): the history's entry takes them.
+    void pinsChanged() {
+        if (historyAt < int(history.size())) history[size_t(historyAt)].second = pins;
+        setSeedField();
+        changed();
+    }
+    // Random values for the settings (in the ranges of most ladder maps and a little past them) and a new seed; the
+    // tileset and the map size stay, the pins go (they are for other settings).
+    void randomSettings() {
+        if (!seeded()) return;
+        uint64_t r = uint64_t(seed) * 0x9E3779B97F4A7C15ull + 0x5241ull;  // (from the seed: the same seed gives the same settings)
+        auto next = [&r](int lo, int hi) {
+            r = r * 6364136223846793005ull + 1442695040888963407ull;
+            return lo + int((r >> 33) % uint64_t(hi - lo + 1));
+        };
+        MeleeSettings& s = settings;
+        if (s.kind == 1) s.starts = next(1, 4), s.bases = next(std::max(4, s.starts + 2), 12), s.chokeWidth = next(3, 6);
+        if (s.kind == 2) s.starts = next(1, 6), s.areas = next(6, 16), s.towns = next(1, 4), s.corridor = next(3, 7), s.world = next(0, 3) == 0 ? 1 : 0;
+        if (s.kind == 3) s.remixFlip = next(0, 1) == 1, s.remixSymmetry = next(0, 1) ? next(1, 4) : 0, s.remixKeepLayout = next(0, 1) == 1;
+        if (s.kind == 4)
+            s.shapeSymmetry = next(0, 4), s.shapeBases = 0,
+            s.shapeHalf = next(0, 3) == 0;
+        if (s.kind == 5) s.imageWater = next(10, 40), s.imageHigh = next(55, 85), s.imageColorRule = next(0, 4), s.imageColorOrder = next(0, 5);
+        s.players = next(2, 4);
+        const std::vector<MeleeSymmetry> syms = meleeSymmetries(s.players);
+        s.symmetry = syms[size_t(next(0, int(syms.size()) - 1))];
+        s.basesPerPlayer = next(3, 6);
+        s.rush = next(10, 90), s.openness = next(15, 85), s.height = next(20, 90);
+        s.water = next(0, 2) == 0 ? next(4, 15) : 0, s.waterCoast = next(0, 1) == 1;
+        s.doodads = next(40, 90);
+        s.landScale = next(14, 30) * 5, s.edges = next(15, 70), s.detail = next(20, 80), s.roughness = next(15, 65);
+        if (genpage::wayOf(s.kind, s.blank) == 0 || (s.kind == 5 && !s.imageTiles)) s.layers = randomLayers(s.era, tileset, uint32_t(next(1, 1 << 30)));
+        pins = {}, snapMessage.clear(), placing_ = -1;
+        setSeed(uint32_t(next(1, 999999)), pins);
+    }
+    void unpinAll() {
+        placing_ = -1;
+        if (pins.empty()) return;
+        pins = {};
+        snapMessage.clear();
+        pinsChanged();
+    }
+
     bool create() {
         if (const std::wstring p = problem(); !p.empty()) return host_.message(p), false;
         return host_.make();
     }
-    // Cancel (and Esc).
     void cancelPage() { host_.cancel(); }
-
-    // Each tileset's picture: a small generated map of it (once).
-    void makeSwatches() {
-        if (swatchesMade) return;
-        swatchesMade = true;
-        for (uint16_t era2 = 0; era2 < 8; ++era2) {
-            Tileset ts;
-            std::string err;
-            if (!ts.load(appState().data, era2, err)) continue;
-            TerrainGenParams p;
-            p.width = p.height = 64, p.era = era2, p.seed = 7 + era2;
-            std::vector<uint16_t> ts2;
-            int tw = 0, th = 0;
-            if (!newpage::makeTiles(ts, p, true, 1, ts2, tw, th)) continue;
-            const std::vector<uint32_t> mega = newpage::megaColors(ts);
-            newpage::paintTiles(ts, mega, newpage::tileColors(mega), ts2, tw, th, tw * 4, th * 4, swatch[era2]);
-            newpage::toBitmap(swatch[era2], tw * 4, th * 4, swatchBitmap[era2]);
-            swatchSide = tw * 4;
-        }
-    }
-
-    // Loads the tileset for the preview: its terrains and its colors.
-    void newLoadTileset() {
-        if (loadedEra == era) return;
-        std::string err;
-        // (a Cosmonarchy map: the mod's tilesets, as the map is made with them; the game's data need not be open)
-        const GameData* data = cosmonarchy ? cmbwGameData(err) : &appState().data;
-        if (!data || !tileset.load(*data, era, err)) return;
-        loadedEra = era;
-        roles = generatorTerrains(era, tileset);
-        megaColor = newpage::megaColors(tileset);
-        tileColor = newpage::tileColors(megaColor);
-        previewMade = false;
-    }
-
-    // The schedule of the preview's regeneration (a timer of the host).
-    void schedule(int ms) {
-        if (timer_) {
-            if (draw::Host* hs = host()) hs->cancelTimer(timer_);
-            timer_ = 0;
-        }
-        if (draw::Host* hs = host()) timer_ = hs->timer(ms, [this] {
-            timer_ = 0;
-            regenerate();
-        });
-    }
-
-    // The larger preview (a click on the preview, or its Larger preview button): the map in the tileset's tiles, in the
-    // art of View > graphics, in a dialog as large as the window; Export writes it as a PNG.
-    void showLargePreview();
-    int largePreviews = 0;  // (the self-tests read it)
-    // The HD2 tiles of the tileset for the larger preview (loaded the first time it opens, for its era and skin).
-    std::shared_ptr<const HdTiles> hdTiles;  // (sharedHdTiles)
-    int hdFor = -1;  // era * 2 + carbot of hdTiles; -1: none
-
-    // The page was shown again: it starts at the top.
-    void resetScroll() {
-        if (scroll) scroll = 0, invalidate();
+    // Esc: a feature that waits for its place does not (true), else false.
+    bool cancelPlacing() {
+        if (placing_ < 0) return false;
+        placing_ = -1, invalidate();
+        return true;
     }
 
     void paint(draw::Canvas& c) override;
     bool mouse(const draw::MouseEvent& e) override;
     bool key(const draw::KeyEvent& e) override {
+        if (e.down && e.key == draw::Key::Escape && placing_ >= 0) return placing_ = -1, invalidate(), true;
         if (e.down && e.key == draw::Key::Escape) return cancelPage(), true;
+        // (the map's zoom keys: Ctrl++, Ctrl+-, Ctrl+0)
+        if (e.down && (e.mods & draw::kCtrl) && !(e.mods & draw::kAlt) && !copyMap) {
+            if (e.key == draw::Key::Plus || e.key == draw::Key::Equals) return zoomBy(1.25f, {-1, -1}), true;
+            if (e.key == draw::Key::Minus) return zoomBy(0.8f, {-1, -1}), true;
+            if (e.key == draw::Key(int('0'))) return zoomTo(1, {-1, -1}), true;
+        }
+        // (to experiment: Space, a new seed; Alt+Left and Alt+Right, the try before and after)
+        if (e.down && e.key == draw::Key::Space && !(e.mods & (draw::kCtrl | draw::kAlt)) && seeded()) {
+            if (!e.repeat) generateAgain();  // (held: one new seed)
+            return true;
+        }
+        if (e.down && (e.mods & draw::kAlt) && (e.key == draw::Key::Left || e.key == draw::Key::Right) && seeded()) {
+            const int d = e.key == draw::Key::Left ? -1 : 1;
+            if (historyAt + d >= 0 && historyAt + d < int(history.size())) historyStep(d);
+            return true;
+        }
         return false;
     }
-    bool vscroll(int code, int pos, int track, int) override;
+    bool vscroll(int code, int pos, int track, int) override {
+        (void)pos;
+        int s = scroll;
+        if (!kitpaint::scrollRequest(code, s, scale(32), bodyH_, track)) return false;
+        const int s2 = std::clamp(s, 0, std::max(0, height_ - bodyH_));
+        if (s2 != scroll) scroll = s2, invalidate();
+        return true;
+    }
     bool windowScrollBar(int& range, int& page, int& pos) override {
-        range = std::max(0, height_ - 1), page = height(), pos = scroll;
+        range = std::max(0, height_ - 1), page = bodyH_, pos = scroll;
         return true;
     }
     void resized() override { host_.pageChanged(); }
     draw::Cursor cursor(draw::Point pt) override {
+        if (widgetAt(pt) >= 0) return draw::Cursor::Hand;
         const int hi = hitAt(pt);
-        return hi >= 0 ? hits[size_t(hi)].cursor : draw::Cursor::Arrow;
+        return hi >= 0 ? hits_[size_t(hi)].cursor : draw::Cursor::Arrow;
     }
     std::wstring tip(draw::Point pt) override {
-        const int hi = tipAt(pt);
-        return hi >= 0 ? hits[size_t(hi)].tip : std::wstring();
+        if (const int w = widgetAt(pt); w >= 0) return widgets_[size_t(w)].tip;
+        const int hi = hitAt(pt);
+        return hi >= 0 ? hits_[size_t(hi)].tip : std::wstring();
     }
     bool hoverTip() const override { return true; }
     std::wstring feedbackName(draw::Point pt) override {
-        const int hi = tipAt(pt);
-        if (hi >= 0 && !hits[size_t(hi)].name.empty()) return hits[size_t(hi)].name;
-        if (hi >= 0) return hits[size_t(hi)].tip;
-        return L"the New page";
+        if (const int w = widgetAt(pt); w >= 0) return widgets_[size_t(w)].tip;
+        const int hi = hitAt(pt);
+        if (hi >= 0 && !hits_[size_t(hi)].name.empty()) return hits_[size_t(hi)].name;
+        return L"the New map page";
     }
     bool focusable() const override { return false; }
-    void captureLost() override;
+    void captureLost() override {
+        panning_ = false;
+        if (drag_.on) {
+            drag_ = {};
+            if (timer_)
+                if (draw::Host* h = host()) h->cancelTimer(timer_), timer_ = 0;
+            live_ = liveLayout(pins), liveOn_ = true;
+            request();  // (the preview of the pins without the drag)
+            invalidate();
+        }
+        dragging_ = -1;
+    }
 
-    // The painted parts (what the last paint put under the mouse).
+    // The preview's tileset (its colors); loaded for the page's era.
+    Tileset tileset;
+    std::vector<GenTerrain> roles;
+
+private:
     struct Hit {
         draw::Rect r;
-        std::function<void()> click;            // a press that acts once
-        std::function<void(draw::Point)> press;  // a press at a point, and the drag after it (a slider)
-        std::function<void(int)> wheel;         // a notch of the wheel over it (up: 1)
-        std::function<void()> twice;            // a double click, after its click (a tileset: Create)
+        std::function<void()> click;
+        std::function<void(draw::Point)> press;
+        std::function<void(int)> wheel;
         std::wstring tip, name;
         draw::Cursor cursor = draw::Cursor::Arrow;
     };
-    std::vector<Hit> hits;
-    std::vector<std::pair<draw::Rect, std::function<void(int)>>> wheels;
+    // A widget on the preview: a base (node), the size handle of a main, a ramp or a choke (link), the symmetry's middle.
+    struct Widget {
+        enum Kind { Node, Size, Ramp, Choke, Center, Feature } kind = Node;
+        int index = -1;  // the layout's node or link; a feature: the pins' feature
+        int player = 0;  // a feature: the player whose copy it is
+        draw::Point at{};
+        int r = 0;
+        std::wstring tip;
+    };
+    // A drag of a widget: where it is now (tiles, in the dragging player's part).
+    struct Drag {
+        bool on = false, moved = false;
+        Widget w;
+        float x = 0, y = 0;
+        draw::Point from{};
+        MeleeLayout base;  // the layout when the drag began (w.index is its node or link)
+    };
 
-    // The text fields and the dropdown are placed by the paint (hidden where they do not show, and under the Create
-    // bar). A field that goes from view lets the keyboard go too (the keys do not change a field that is not shown).
-    void placeField(draw::View& f, draw::Rect r, bool show, int clipTop, int clipBottom) {
-        show = show && r.top >= clipTop && r.bottom <= clipBottom;
-        if (show) f.setFrame(r);
-        if (!show && f.hasFocus())
-            if (draw::Host* h = f.host()) h->focus(*this);  // (the page: its keys, then its parents')
-        if (f.visible() != show) f.setVisible(show);
+    void setSeedField() {
+        const std::wstring code = widen(meleeSeedCode(seed, pins));
+        if (seed_.text() != code) {
+            seed_.setText(code);
+            seed_.model().setCaret(0);
+        }
+    }
+    void useSeedText() {
+        uint32_t s = 0;
+        MeleePins p;
+        if (!parseMeleeSeedCode(narrow(seed_.text()), s, p)) {
+            host_.message(tr(L"Type a seed: a number, or a seed code that Copy gave"));
+            setSeedField();
+            return;
+        }
+        if (s != seed || !(p == pins)) setSeed(s, p);
+    }
+    void loadTileset(bool keepLayers = false) {
+        if (loadedEra_ == settings.era) return;
+        std::string err;
+        // (a Cosmonarchy map: the mod's tilesets, as the map is made with them; the game's data need not be open)
+        const GameData* data = cosmonarchy ? cmbwGameData(err) : &appState().data;
+        if (!data || !tileset.load(*data, settings.era, err)) return;
+        const bool newEra = loadedEra_ != 0xFFFF;  // (another tileset than the one loaded: not the page's first load)
+        loadedEra_ = settings.era;
+        roles = generatorTerrains(settings.era, tileset);
+        megaColor_ = newpage::megaColors(tileset);
+        tileColor_ = newpage::tileColors(megaColor_);
+        // (the terrain mix: the tileset's own shares to start; the layers: the tileset's default ones, as the terrains are the
+        // tileset's own)
+        bool other = !settings.shares.empty() || (newEra && !keepLayers);
+        for (const MeleeSettings::Layer& L : settings.layers) {
+            bool found = false;
+            for (const GenTerrain& g : roles) found |= g.id == L.terrain;
+            other |= !found;
+        }
+        if (settings.layers.empty() || other) settings.layers = defaultLayers(settings.era, tileset);
+        // (Blank's terrain list: the tileset's terrains by name)
+        std::vector<stardraft::kit::DropdownItem> items;
+        terrainIds_.clear();
+        const IsomTerrainTable* t = IsomTerrainTable::forEra(settings.era);
+        for (uint16_t k = 1; t && k <= t->terrainCount(); ++k)
+            if (t->isTerrain(k)) items.push_back({widen(t->terrainName(k)), -1, -1}), items.back().image = terrainImage(k), terrainIds_.push_back(k);
+        terrain_.setItems(std::move(items));
+        if (other) settings.shares.clear();
+        if (other || flat()) changed();
     }
 
-private:
-    int hitAt(draw::Point pt) const {
-        for (size_t i = hits.size(); i-- > 0;)
-            if (hits[i].r.contains(pt)) return int(i);
-        return -1;
+    // The preview: one job at a time on a worker thread; a change while one runs asks for the next after it.
+    struct Job {
+        MeleeSettings s;
+        uint32_t seed = 0;
+        MeleePins pins;
+        int id = 0;
+        std::string key;  // the choices it is for (jobKey)
+    };
+    // The page's choices now, with the data that makes the map (the game's or the mod's: a preview of the other
+    // data is not for these choices).
+    std::string pageKey(const MeleePins& p) const { return jobKey(settings, seed, p) + (cosmonarchy ? ",mod" : ""); }
+    static std::string jobKey(const MeleeSettings& s, uint32_t seed, const MeleePins& pins) {
+        std::string k = std::to_string(s.era) + "," + std::to_string(s.players) + "," + std::to_string(s.size) + "," + std::to_string(s.basesPerPlayer) + "," +
+                        std::to_string(s.rush) + "," + std::to_string(s.openness) + "," + std::to_string(s.height) + "," + std::to_string(s.water) + "," +
+                        std::to_string(int(s.symmetry)) + "," + std::to_string(s.mainSize) + "," + std::to_string(s.rampWidth) + "," +
+                        std::to_string(s.chokeWidth) + "," + std::to_string(s.mainFields) + "," + std::to_string(s.mainGeysers) + "," +
+                        std::to_string(s.naturalFields) + "," + std::to_string(s.naturalGeysers) + "," + std::to_string(s.otherFields) + "," +
+                        std::to_string(s.otherGeysers) + "," + std::to_string(s.doodads) + "," + std::to_string(int(s.waterCoast)) + "," +
+                        std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," + std::to_string(s.roughness) + "," +
+                        std::to_string(s.kind) + "," + std::to_string(s.starts) + "," + std::to_string(s.bases) + "," + std::to_string(s.world) + "," +
+                        std::to_string(s.areas) + "," + std::to_string(s.towns) + "," + std::to_string(s.corridor) + "," + std::to_string(int(s.resources));
+        for (float f : s.shares) k += "," + std::to_string(int(std::lround(f * 1000)));
+        for (const std::filesystem::path& f : s.learnFrom) k += "," + narrow(f.wstring());
+        k += "," + std::to_string(s.learnVariety) + "," + std::to_string(s.learnRare) + "," + std::to_string(int(s.learnColumns)) + "," +
+             std::to_string(int(s.learnDoodads));
+        k += "," + std::to_string(int(s.learnRemix)) + "," + std::to_string(int(s.remixFlip)) + "," + std::to_string(s.remixSymmetry) + "," +
+             std::to_string(int(s.remixIsom)) + "," + std::to_string(int(s.remixKeepLayout)) + "," + std::to_string(s.remixAttempts) + "," +
+             std::to_string(s.remixGoBack) + "," + std::to_string(s.remixRestarts) + "," + std::to_string(s.remixTileRepairs) + "," +
+             std::to_string(s.remixTileFixes) + "," + std::to_string(s.remixTileTries) + "," + std::to_string(int(s.remixCorpus)) + "," +
+             (s.learnFrom.empty() ? std::string() : imageTime(s.learnFrom.front()));
+        k += "," + std::to_string(s.shapeSymmetry) + "," + std::to_string(s.shapeBases) + "," + std::to_string(int(s.shapePaths)) + "," +
+             std::to_string(int(s.shapeBasesHigh)) + "," + std::to_string(int(s.shapeHalf)) + "," + narrow(s.image.wstring()) + "," +
+             imageTime(s.image) + "," +
+             std::to_string(int(s.imageColors)) + "," + std::to_string(s.imageWater) + "," + std::to_string(s.imageHigh) + "," +
+             std::to_string(int(s.imageInvert)) + "," + std::to_string(int(s.imageCrop)) + "," + std::to_string(int(s.imageTiles)) + "," +
+             std::to_string(int(s.imageMatchLight)) + "," + std::to_string(int(s.imageNullClear));
+        k += "," + std::to_string(s.imageColorRule) + "," + std::to_string(s.imageColorOrder) + "," + std::to_string(s.imageContrast);
+        return k + "," + layersText(s) + " " + meleeSeedCode(seed, pins);
     }
-    int tipAt(draw::Point pt) const {
-        for (size_t i = hits.size(); i-- > 0;)
-            if (hits[i].r.contains(pt) && (!hits[i].tip.empty() || !hits[i].name.empty())) return int(i);
-        return -1;
+    // The layers as text ("layers t:a:s:e:o,...", Blank: "blank").
+    static std::string layersText(const MeleeSettings& s) {
+        if (s.blank) return "blank";
+        std::string k = "layers";
+        for (const MeleeSettings::Layer& L : s.layers)
+            k += " " + std::to_string(L.terrain) + ":" + std::to_string(L.amount) + ":" + std::to_string(L.size) + ":" + std::to_string(L.edges) + ":" +
+                 std::to_string(int(L.on));
+        return k;
     }
-    bool hot(draw::Rect r) const { return host() && r.contains(host()->mouse(*this)); }
+    // The image file's time (a changed file: a new preview).
+    static std::string imageTime(const std::filesystem::path& f) {
+        std::error_code ec;
+        if (f.empty()) return {};
+        const auto t = std::filesystem::last_write_time(f, ec);
+        return ec ? std::string() : std::to_string(static_cast<long long>(t.time_since_epoch().count()));
+    }
+    // The Image type's Choose image: an image file (PNG, BMP, GIF or JPEG).
+    void chooseImage() {
+        const std::wstring picked = host_.pickImageFile();
+        if (picked.empty()) return;
+        setImage(std::filesystem::path(picked));
+    }
+    // The image to start from, and whether it has transparent parts.
+    void setImage(const std::filesystem::path& file) {
+        settings.image = file;
+        imageClear_ = imageHasClear(file);
+        if (!imageClear_) settings.imageNullClear = false;
+        imageBmpFor_.clear();
+        changed();
+    }
+    // The image's card (as a map's card of Remix): the picture, the file's name and its size. Returns the bottom.
+    int imageCard(draw::Canvas& c, int x, int y, int right);
+    bool imageClear_ = false;  // the image has transparent parts
+    draw::Bitmap imageBmp_;    // the image, 256 pixels at most on its long side
+    std::filesystem::path imageBmpFor_;
+    int imageW_ = 0, imageH_ = 0;
+    int layoutKind_ = 4;  // the features that Blank and Noise get (the last ones used; first Scenario)
+    // Copy a map's Browse: the map's file.
+    void browseCopyMap() {
+        const std::wstring file = host_.pickMapFile();
+        if (!file.empty()) setFromMapText(file), changed();
+    }
+    // Remix's Add map: a map file, the one remixed (the first); it sets the tileset.
+    void addLearnMap() {
+        const std::wstring picked = host_.pickMapFile();
+        if (picked.empty()) return;
+        const std::filesystem::path f(picked);
+        const int era = sampleMapEra(f);
+        if (era < 0) return host_.message(tr(L"Could not read the map: ") + f.filename().wstring());
+        auto& v = settings.learnFrom;
+        v.erase(std::remove(v.begin(), v.end(), f), v.end());
+        if (!v.empty() && sampleMapEra(v.front()) != era) v.clear();  // (the others: of one tileset with it)
+        v.insert(v.begin(), f);
+        settings.era = uint16_t(era);
+        loadTileset(), changed();
+    }
+    // A preview of the choices (or of `p`, the pins of an open drag): the one being made stops, unless it is for them.
+    void request() { request(pins); }
+    void request(const MeleePins& p) {
+        if (!seeded()) return;
+        stopped_ = false, userStop_ = false;
+        Job j{settings, seed, p, ++jobId_, pageKey(p)};
+        wantKey_ = j.key;
+        if (running_) {
+            if (j.key == runningKey_) {  // (back to the choices being made: it goes on)
+                hasPending_ = false, cancel_ = false;
+                return;
+            }
+            pending_ = j, hasPending_ = true, cancel_ = true;
+            return;
+        }
+        if (j.key == resultKey_ && previews > 0) {  // (the last preview is for these choices)
+            resultFor = j.key == pageKey(pins);
+            if (resultFor && !drag_.on) liveOn_ = false;
+            return;
+        }
+        start(j);
+    }
+    void start(const Job& j) {
+        if (worker_.joinable()) worker_.join();
+        // (the game's data is read on this thread: the worker's map has its tileset and unit data loaded)
+        std::string err;
+        if (!previewEd_) {
+            const GameData* data = cosmonarchy ? cmbwGameData(err) : &appState().data;
+            if (!data) return;
+            previewEd_ = std::make_unique<Editor>(*data);
+        }
+        if (previewEd_->era() != j.s.era || !previewEd_->isOpen()) previewEd_->newMap(16, 16, j.s.era, 1, err);
+        running_ = true, runningKey_ = j.key, cancel_ = false;
+        remixProgress_.done = 0, remixProgress_.total = 0, remixProgress_.attempt = 0;  // (the Remix's bar over the preview)
+        runStart_ = std::chrono::steady_clock::now();
+        // (the preview's picture is made on the worker too, at the size that the page showed last: the UI thread only
+        // copies it; Remix shows its tiles as they come, on the UI thread)
+        const bool picture = j.s.kind != 3 && loadedEra_ == j.s.era && wantSide_ > 0;
+        worker_ = std::thread([this, j, picture, side = wantSide_, mega = picture ? megaColor_ : std::vector<uint32_t>{},
+                               avg = picture ? tileColor_ : std::vector<uint32_t>{}] {
+            MeleeResult r;
+            std::string err;
+            // (the level field first: a sketch of the new map, shown until its tiles come)
+            auto sketch = [this, key = j.key](const MeleeField& F) {
+                shellPost([this, key, lv = F.levels, w = F.width, h = F.height]() mutable {
+                    if (key != wantKey_) return;
+                    sketch_ = std::move(lv), sketchW_ = w, sketchH_ = h, sketchKey_ = key, ++sketchVersion_;
+                    invalidate();
+                });
+            };
+            // (Remix: the blocks' tiles when they are placed, shown until the repaired tiles come)
+            auto firstTiles = [this, key = j.key](const std::vector<uint16_t>& t, int w, int h) {
+                shellPost([this, key, t, w, h]() mutable {
+                    if (key != wantKey_ || key == resultKey_) return;
+                    tiles = std::move(t), tilesW = w, tilesH = h, ++tilesVersion;
+                    invalidate();
+                });
+            };
+            const bool ok = generateMelee(*previewEd_, j.s, j.seed, j.pins, r, err, true, &cancel_, sketch, firstTiles,
+                                          j.s.kind == 3 ? &remixProgress_ : nullptr);
+            std::vector<uint16_t> t = ok ? previewEd_->terrain().tiles : std::vector<uint16_t>{};
+            const int w = previewEd_->width(), h = previewEd_->height();
+            std::vector<uint32_t> px;
+            if (ok && picture && !cancel_) newpage::paintTiles(previewEd_->tileset(), mega, avg, t, w, h, side, side, px);
+            shellPost([this, j, ok, r = std::move(r), t = std::move(t), w, h, err, px = std::move(px), side]() mutable {
+                done(j, ok, std::move(r), std::move(t), w, h, err, std::move(px), side);
+            });
+        });
+    }
+    void done(const Job& j, bool ok, MeleeResult r, std::vector<uint16_t> t, int w, int h, std::string err, std::vector<uint32_t> px, int pxSide) {
+        running_ = false, runningKey_.clear();
+        if (worker_.joinable()) worker_.join();
+        const bool cancelled = !ok && err == kMeleeCancelled;
+        if (!cancelled) lastRunMs_ = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - runStart_).count();
+        if (cancelled && j.key == wantKey_ && !stopped_ && !userStop_ && !hasPending_ && resultKey_ != wantKey_) {  // (asked for again after its stop)
+            start(j);
+            invalidate();
+            return;
+        }
+        if (!cancelled) ++previews;  // (a failed one too: the page does not ask again and again)
+        if (ok && seeded()) {
+            // (an open drag goes on: it works on the layout of its start, and the live layout shows it)
+            tiles = std::move(t), tilesW = w, tilesH = h, ++tilesVersion;
+            if (!px.empty()) pixels_ = std::move(px), pixelsSide_ = pxSide, pixelsFor_ = tilesVersion;
+            result = std::move(r);
+            resultKey_ = j.key;
+            userStop_ = false;  // (a finished result: the line shows it, not Stopped)
+            if (j.s.kind == 3 && result.learnedMaps > 0 && previewEd_) resultChk_ = previewEd_->chk();  // (the worker is done; no map to remix: none, Create gives the error)
+            else resultChk_.reset();
+            resultFor = j.key == pageKey(pins);
+            if (resultFor && !drag_.on) liveOn_ = false;
+            rebuildWidgets();  // (the new layout's widgets: a press before the next paint finds them)
+        } else if (!cancelled && !ok) {
+            resultKey_.clear(), sketchKey_.clear();  // (no sketch of a map that could not be made)
+            host_.message(tr(L"Could not generate the preview. ") + widen(err));
+        }
+        if (hasPending_ && !stopped_) {
+            hasPending_ = false;
+            start(pending_);
+        } else if (!cancelled && seeded() && j.key == wantKey_) {  // (the choices are still these: Retry with new seeds)
+            const bool failed = !ok || (result.layout.width > 0 && !result.ok);
+            if (j.key != retryKey_) seedRetries = 0;  // (not a retry's map: the count starts again)
+            if (failed && retrySeeds && j.s.kind != 5 && !drag_.on && !stopped_ && !userStop_ && seedRetries < kSeedRetries) {
+                ++seedRetries;
+                generateAgain();
+                retryKey_ = wantKey_;
+                host_.message(tr(L"Could not generate the map: a new seed, attempt ") + std::to_wstring(seedRetries + 1));
+            }
+        }
+        invalidate();
+    }
+
+    // Drawing helpers.
     void hitAdd(draw::Rect r, std::function<void()> click, std::wstring tip = L"", draw::Cursor cur = draw::Cursor::Hand) {
         Hit h;
         h.r = r, h.click = std::move(click), h.tip = std::move(tip), h.cursor = cur;
-        hits.push_back(std::move(h));
+        hits_.push_back(std::move(h));
     }
-    int dragging_ = -1;  // the hit with a press at a point (a slider) that the mouse holds
-    void button(draw::Canvas& c, draw::Rect r, const std::wstring& text, bool primary, std::function<void()> click, const std::wstring& tip = L"", bool enabled = true);
-    int smallButton(draw::Canvas& c, int x, int y, int h, const std::wstring& text, std::function<void()> click, const std::wstring& tip = L"");
-    int labelAt(draw::Canvas& c, int x, int yy, int w, const wchar_t* t, bool enabled = true);
-    int paragraph(draw::Canvas& c, draw::Rect r, const std::wstring& text, draw::Color color);
+    bool hot(draw::Rect r) const { return host() && r.contains(host()->mouse(*this)); }
+    int hitAt(draw::Point pt) const {
+        for (size_t i = hits_.size(); i-- > 0;)
+            if (hits_[i].r.contains(pt)) return int(i);
+        return -1;
+    }
+    int widgetAt(draw::Point pt) const {
+        if (!previewRect.contains(pt)) return -1;  // (zoomed in: the widgets out of the preview are not there)
+        for (size_t i = widgets_.size(); i-- > 0;) {
+            const Widget& w = widgets_[i];
+            const int dx = pt.x - w.at.x, dy = pt.y - w.at.y;
+            if (dx * dx + dy * dy <= w.r * w.r) return int(i);
+        }
+        return -1;
+    }
+    void button(draw::Canvas& c, draw::Rect r, const std::wstring& text, bool primary, std::function<void()> click, const std::wstring& tip = L"",
+                bool enabled = true) {
+        kitpaint::drawButtonFace(c, r, text, primary ? kitpaint::Tone::Primary : kitpaint::Tone::Normal,
+                                 !enabled ? kitpaint::ButtonState::Disabled : hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+        hitAdd(r, enabled ? std::move(click) : nullptr, tip, enabled ? draw::Cursor::Hand : draw::Cursor::Arrow);
+    }
+    // A row of named steps (a segmented control); returns the row's bottom.
+    template <size_t N>
+    int stepsRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* label, const genpage::Step (&steps)[N], int value,
+                 std::function<void(int)> set, const wchar_t* tip = L"");
+    // An on or off value: a check box (a click on the row changes it). Returns the row's bottom.
+    int checkRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* label, bool on, std::function<void(bool)> set,
+                 const wchar_t* tip = L"");
+    // A value with a number box (type it; the arrows and the wheel step it), its unit and a slider (lo to hi by step).
+    // `shown`: the number that the box shows for a value (null: the value), for the rush distance in tiles; a typed
+    // number takes the value that shows nearest to it. Returns the row's bottom.
+    struct NumberRow {
+        int lo = 0, hi = 0, step = 1, value = 0;
+        std::function<int(int)> shown;
+        std::function<void(int)> set;
+        std::wstring label;
+    };
+    int numberRow(draw::Canvas& c, int x, int y, int labelW, int right, const char* id, const wchar_t* label, int value, int lo, int hi, int step,
+                  std::function<int(int)> shown, std::function<void(int)> set, const wchar_t* unit, const wchar_t* tip,
+                  std::span<const uint16_t> stops = {});
+    void commitBox(const std::string& id);
+    std::map<std::string, std::unique_ptr<stardraft::kit::TextField>> boxes_;
+    std::map<std::string, NumberRow> rows_;
+    std::set<std::string> placed_;  // the boxes that the last paint placed (the others hide)
+    int sectionRow(draw::Canvas& c, int x, int right, int y, const wchar_t* title) {
+        return kitpaint::drawSectionHeader(c, x, right, y + scale(6), scale(stardraft::kit::kRowH), title);
+    }
     void paintPreview(draw::Canvas& c, draw::Rect pv);
-    void paintSizeRow(draw::Canvas& c, int x, int y, int labelW, int right, const wchar_t* name, uint16_t& value, int which, int footerTop);
-    void pickTerrain(draw::Rect b);
-    void pickFormat(draw::Rect b);
-    int openEra_ = 0;
+    void paintProgress(draw::Canvas& c, draw::Rect pv);
+    // The added maps (Remix: the first is the one remixed): a card each (its picture, name and details, a remove button
+    // on hover), side by side in a row that scrolls to the side (the wheel, Shift+wheel or the bar under it); returns the
+    // bottom.
+    int mapCards(draw::Canvas& c, int x, int y, int right);
+    draw::Rect mapsStrip_{};
+    int mapsScroll_ = 0, mapsMax_ = 0;
+    // The terrain layers (TER-114): their rows and Add layer; returns the bottom.
+    int layerRows(draw::Canvas& c, int x, int y, int labelW, int right);
+    // The layers' shares as one bar of the terrains' colors, and the names of the rows' columns; returns the bottom.
+    int layerShares(draw::Canvas& c, int x, int y, int right);
+    // A terrain's color (its solid tile's), for the layers' swatches.
+    COLORREF terrainColor(uint16_t terrain) const {
+        const int g = solidTileGroup(tileset, terrain);
+        if (g < 0 || size_t(g) >= tileset.groups.size()) return kFaint;
+        const size_t m = tileset.groups[size_t(g)].megatiles[0];
+        const uint32_t rgb = m < tileColor_.size() ? tileColor_[m] : 0;
+        return RGB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255);
+    }
+    // A terrain's picture (its solid tile, 32 x 32), for the dropdowns of terrains.
+    std::shared_ptr<draw::Bitmap> terrainImage(uint16_t terrain) {
+        const uint32_t key = uint32_t(settings.era) << 16 | terrain;
+        if (auto at = terrainImages_.find(key); at != terrainImages_.end()) return at->second;
+        std::shared_ptr<draw::Bitmap> out;
+        const int g = solidTileGroup(tileset, terrain);
+        if (g >= 0 && size_t(g) < tileset.groups.size()) {
+            const size_t m = tileset.groups[size_t(g)].megatiles[0];
+            if (m < tileset.megatiles.size()) {
+                std::vector<uint32_t> px(32 * 32, 0);
+                for (int k = 0; k < 16; ++k) {
+                    const uint32_t ref = tileset.megatiles[m][size_t(k)];
+                    const size_t mini = ref >> 1;
+                    if (mini >= tileset.minitiles.size()) continue;
+                    for (int y = 0; y < 8; ++y)
+                        for (int x = 0; x < 8; ++x) {
+                            const Rgb& col = tileset.palette[tileset.minitiles[mini][size_t(y * 8 + ((ref & 1) ? 7 - x : x))]];
+                            px[size_t((k / 4) * 8 + y) * 32 + size_t((k % 4) * 8 + x)] = uint32_t(col.r) << 16 | uint32_t(col.g) << 8 | col.b;
+                        }
+                }
+                out = std::make_shared<draw::Bitmap>();
+                newpage::toBitmap(px, 32, 32, *out);
+            }
+        }
+        return terrainImages_[key] = out;
+    }
+    std::map<uint32_t, std::shared_ptr<draw::Bitmap>> terrainImages_;
+    std::map<size_t, std::unique_ptr<NewPageDropdown>> layerDrops_;  // (each layer's terrain; the ones not shown are hidden)
+    std::map<size_t, uint16_t> layerDropEra_;                       // (the tileset of each dropdown's items)
+    std::set<size_t> placedDrops_;
+    void rebuildWidgets();
+    void dropWidget();
+    // Adding a feature (the buttons under the preview): which one waits for its place on the preview (-1 none):
+    // 0 a base (an RPG: a town), 1 high ground, 2 a lake, 3 an RPG area.
+    int placing_ = -1;
+    void placeAt(int what, float x, float y);
+    // The pins with the open drag's place (snapped to the rules); `why`: the snap's reason ("" none).
+    MeleePins dragPins(std::wstring* why) const;
+    // A drag moved: the live layout with its pins at once, and their preview after a short pause.
+    void dragMoved() {
+        std::wstring why;
+        const MeleePins p = dragPins(&why);
+        live_ = liveLayout(p), liveOn_ = true;
+        snapMessage = why;
+        draw::Host* h = host();
+        if (!h) return;
+        if (timer_) h->cancelTimer(timer_);
+        timer_ = h->timer(60, [this] {
+            timer_ = 0;
+            if (drag_.on) request(dragPins(nullptr));
+        });
+    }
+    int widgetsFor_ = -1;  // the preview (tilesVersion) that the widgets are made for
+    // The sketch: the level field of the preview being made (0 low, 1 high, 2 water), and its colors.
+    std::vector<uint8_t> sketch_;
+    int sketchW_ = 0, sketchH_ = 0, sketchVersion_ = 0, sketchBmpVersion_ = -1, sketchBmpSide_ = 0;
+    std::string sketchKey_, wantKey_;
+    uint32_t palette_[3] = {0x4A3C2C, 0x7A644C, 0x1E3A6A};
+    draw::Bitmap sketchBmp_;
+    MeleeLayout live_;     // the layout of the choices (or of an open drag), made at once
+    bool liveOn_ = false;  // the preview shows live_ (the tiles are of an earlier preview)
+    std::string resultKey_, runningKey_;  // the choices of `result` and of the preview being made
+    std::optional<Chk> resultChk_;        // Remix: the map of `result` (Create uses it: the same seed gives the same map)
+    std::atomic<bool> cancel_{false};
+    int timer_ = 0;
+
+    // The right column: its rows are placed from bodyTop_ to bodyBottom_ (window pixels); the fields and dropdowns of
+    // rows outside it hide.
+    int bodyTop_ = 0, bodyBottom_ = 0, bodyH_ = 0;
+    bool rowShows(draw::Rect r) const { return r.top >= bodyTop_ && r.bottom <= bodyBottom_; }
+    // A field or a dropdown of the right column at `r` (hidden where its row does not show; a hidden field lets the
+    // keyboard go).
+    void placeChild(draw::View& f, draw::Rect r, bool show) {
+        show = show && rowShows(r);
+        if (show) f.setFrame(r);
+        if (!show && f.hasFocus())
+            if (draw::Host* h = f.host()) h->focus(*this);
+        if (f.visible() != show) f.setVisible(show);
+    }
+    int leftColumn(draw::Canvas& c, int x, int y, int right);
+    void rightColumn(draw::Canvas& c, int cx, int cr, int top);
+    void underPreview(draw::Canvas& c, int x0, int right, int y);
+    void paintFlat(draw::Canvas& c, draw::Rect pv);
+    void paintCopy(draw::Canvas& c, draw::Rect pv);
+    draw::Bitmap flatBitmap_;
+    std::vector<uint32_t> flatPixels_;
+    int flatVersion_ = -1, flatW_ = 0, flatH_ = 0;
+    std::string flatKey_;
+    std::vector<uint16_t> terrainIds_;  // (the terrain dropdown's items)
+    std::vector<int> formatItems_;      // (the format dropdown's items: formatsOffered)
+
     NewPageHost& host_;
     stardraft::kit::TextField name_, location_, output_, fromMap_;
-    stardraft::kit::TextField sizeField_[2];  // the Width and Height number boxes
-    stardraft::kit::ScrollBar bar_;  // at the right edge, while the page is taller than its place
-    uint64_t rng_ = 0x9E3779B97F4A7C15ull;
-    int timer_ = 0;
-    int hover_ = -1;
+    NewPageDropdown terrain_, format_;
+    stardraft::kit::TextField seed_;
+    NewPageDropdown tileset_;
+    stardraft::kit::ScrollBar bar_;
+    std::vector<Hit> hits_;
+    std::vector<Widget> widgets_;
+    Drag drag_;
+    bool panning_ = false;  // a drag of the zoomed preview's ground moves it
+    std::string retryKey_;  // the choices of the last retry with a new seed (retrySeeds)
+    float zoomGoal_ = 1;    // the zoom that a glide goes to (zoom, when none runs)
+    draw::Point zoomAt_{-1, -1};
+    std::chrono::steady_clock::time_point zoomLast_{};
+    draw::Point panFrom_{};
+    float panX0_ = 0, panY0_ = 0;
+    void zoomButtons(draw::Canvas& c, draw::Rect pv);
+    int dragging_ = -1;
+    int height_ = 0;
+    uint16_t loadedEra_ = 0xFFFF;
+    std::vector<uint32_t> megaColor_, tileColor_, pixels_;
+    int wantSide_ = 0;                      // the preview picture's side at the last paint (the worker makes the next one at it)
+    int pixelsSide_ = 0, pixelsFor_ = -1;  // pixels_ from the worker: their side, and the tilesVersion that they show
+    draw::Bitmap bitmap_;
+    int bitmapVersion_ = -1, bitmapW_ = 0, bitmapH_ = 0;
+    uint64_t rng_ = 0x2545F4914F6CDD1Dull;
+    std::unique_ptr<Editor> previewEd_;
+    std::thread worker_;
+    bool running_ = false, hasPending_ = false, stopped_ = false;
+    bool userStop_ = false;  // (the Remix bar's Stop: no new preview until a change or New seed)
+    bool remixMore_ = false;  // (Remix: the Contradictions settings show)
+    RemixProgress remixProgress_;  // (the worker writes, the page reads)
+    std::chrono::steady_clock::time_point runStart_{};
+    double lastRunMs_ = 0;  // (the last preview that finished: its time)
+    int progressTimer_ = 0;  // (a repaint while a remix runs: the time goes on)
+    Job pending_;
+    int jobId_ = 0;
 };
-
-// The tileset's terrain that a blank map is filled with (or the base ground).
-uint16_t NewPageView::terrainId() {
-    newLoadTileset();
-    if (terrain) return terrain;
-    return roles.empty() ? uint16_t(1) : roles[0].id;
-}
-
-// Makes the view's preview picture from its tiles (at the size it has on the page).
-void NewPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
-    // (the first paint: a blank map's picture at once, not a black box until the timer)
-    if (tilesW <= 0 && !importing()) regenerate();
-    c.fill(pv, RGB(0, 0, 0));  // a picture of the game: dark in both themes
-    // The last picture stays until the new one is made (a change makes it again a moment later; no black frames).
-    if (tilesW > 0 && tilesH > 0) {
-        const int side = std::min(pv.width(), pv.height()), big = std::max(tilesW, tilesH);
-        const int pw = std::max(1, side * tilesW / big), ph = std::max(1, side * tilesH / big);
-        if (pixelsVersion != tilesVersion || previewW != pw || previewH != ph) {
-            newpage::paintTiles(tileset, megaColor, tileColor, tiles, tilesW, tilesH, pw, ph, pixels);
-            newpage::toBitmap(pixels, pw, ph, previewBitmap);
-            previewW = pw, previewH = ph, pixelsVersion = tilesVersion;
-        }
-        // Fitted into the preview, keeping the proportions, in the middle.
-        const int rw = pv.width(), rh = pv.height();
-        const double k = std::min(double(rw) / pw, double(rh) / ph);
-        const int bw = int(pw * k), bh2 = int(ph * k);
-        c.bitmap(previewBitmap, {0, 0, pw, ph}, {pv.left + (rw - bw) / 2, pv.top + (rh - bh2) / 2, pv.left + (rw - bw) / 2 + bw, pv.top + (rh - bh2) / 2 + bh2},
-                 true);
-    }
-    c.roundBox(pv, draw::kNone, kBorder, float(scale(2)));
-    if (tilesW <= 0 || tilesH <= 0) return;
-    // A click on the preview, or the button at its top right: the larger preview.
-    hitAdd(pv, [this] { shellPost([this] { showLargePreview(); }); }, L"Show the map larger, as it looks in the game");
-    const std::wstring label = L"Larger preview";
-    const int bw = c.measure(label) + scale(20), bh = scale(24);
-    const draw::Rect br{pv.right - bw - scale(8), pv.top + scale(8), pv.right - scale(8), pv.top + scale(8) + bh};
-    kitpaint::drawButtonFace(c, br, label, kitpaint::Tone::Normal, hot(br) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-    hitAdd(br, [this] { shellPost([this] { showLargePreview(); }); }, L"Show the map larger, as it looks in the game");
-}
-
-void NewPageView::showLargePreview() {
-    if (tilesW <= 0 || tilesH <= 0 || !host()) return;
-    ++largePreviews;
-    AppState& app = appState();
-    // The art of View > graphics: the HD2 tiles for the HD art (they have 64 pixels a tile), else the game's tiles.
-    const HdTiles* hd = nullptr;
-    if (app.quality != GraphicsQuality::SD) {
-        const int want = era * 2 + (app.carbot ? 1 : 0);
-        if (hdFor != want) {
-            std::string err;
-            hdTiles = sharedHdTiles(app.data, era, GraphicsQuality::HD2, app.carbot, &err);
-            hdFor = want;
-        }
-        if (hdTiles && !hdTiles->tiles.empty()) hd = hdTiles.get();
-    }
-    TerrainLayer t;
-    t.width = uint16_t(tilesW), t.height = uint16_t(tilesH), t.tiles = tiles;
-    const std::wstring info = std::wstring(tr(kTilesetNames[era & 7])) + L"  \x00B7  " + std::to_wstring(tilesW) + L" x " + std::to_wstring(tilesH) +
-                              L" " + tr(L"tiles");
-    NewPreviewView view(tileset, hd, t, info);
-    stardraft::kit::Dialog dlg;
-    const draw::View* top = this;
-    while (top->parent()) top = top->parent();
-    const draw::Point size = newPreviewDialogSetup(dlg, view, {top->width(), top->height()});
-    if (dlg.run(*this, tr(L"Larger preview"), size) != kNewPreviewExport) return;
-    const int px = view.exportPx();
-    const std::wstring name = std::wstring(kTilesetNames[era & 7]) + L" " + std::to_wstring(tilesW) + L"x" + std::to_wstring(tilesH) + L".png";
-    const fs::path file = pickPngFile(L"Export preview", name);
-    if (file.empty()) return;
-    std::string err;
-    if (!writeTerrainPng(file, tileset, hd, t, px, err)) {
-        host_.message(tr(L"Could not export the preview. ") + widen(err));
-        return;
-    }
-    const int ppx = px > 32 && !hd ? 32 : px, pw = tilesW * ppx, ph = tilesH * ppx;
-    shellMapImageWritten(file, pw, ph,
-                         "New page preview, " + std::to_string(ppx) + " px a tile, " + (hd ? "HD2" : "SD") + " art, shown at " + std::to_string(view.shownPx) +
-                             " px a tile (" + std::to_string(view.pictureSize().x) + " x " + std::to_string(view.pictureSize().y) + ")");
-    host_.message(tr(L"Exported the preview ") + file.filename().wstring() + L" (" + std::to_wstring(pw) + L" x " + std::to_wstring(ph) + L" " + tr(L"pixels") +
-                  L")");
-}

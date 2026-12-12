@@ -219,12 +219,10 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
 extern StartView gStartView;
 extern FilesPage gFilesPage;  // (core/views_files.inc)
 extern NewPageView gNewView;  // the New page (sdl_new_page.inc)
-extern GenPageView gGenView;  // the Generate map page (sdl_new_page.inc): in place of the New page
-extern bool gGenOpen;
 extern bool gNewOpen;         // the New page is open in the Map workspace (it shows in place of the start page)
 extern bool gStartOpen;       // File > New with a map open: the start page shows in place of the map
 bool newPageEscape();         // (sdl_new_page.inc: Esc closes the New page or that start page)
-bool genPageKey(const draw::KeyEvent& e);  // (sdl_new_page.inc: the Generate map page's keys, when no field has the keyboard)
+bool newPageKey(const draw::KeyEvent& e);  // (sdl_new_page.inc: the New map page's keys, when no field has the keyboard)
 bool newPageCovers();         // (sdl_new_page.inc: the New page, or the start page over the open map, holds the Map workspace)
 
 // The panes that have no view on this system yet.
@@ -679,7 +677,6 @@ struct MainView final : draw::View {
         }
         add(notHere, draw::Rect(0, 0, 0, 0));
         add(gStartView, draw::Rect(0, 0, 0, 0));  // the start page (sdl_start.inc): no map open
-        add(gGenView, draw::Rect(0, 0, 0, 0));  // the Generate map page (sdl_new_page.inc): the New page's card, File > New > Generated map
         add(gNewView, draw::Rect(0, 0, 0, 0));    // the New page (sdl_new_page.inc): File > New project, a card
         for (auto& [w, v] : gWorkspaceViews) add(*v, draw::Rect(0, 0, 0, 0));
         add(gLoadingView, draw::Rect(0, 0, 0, 0));  // (over the workspace's views)
@@ -822,7 +819,7 @@ struct MainView final : draw::View {
         // Esc with the New page (Cancel) or the start page over the open map (File > New): the page closes. (A field of the
         // New page that has the keyboard gives Esc to the page: core/views_new_page.inc.)
         if (e.down && !e.repeat && e.key == draw::Key::Escape && !e.mods && newPageEscape()) return true;
-        if (!typing && genPageKey(e)) return true;
+        if (!typing && newPageKey(e)) return true;
         // Esc on a control of the window that does not use it (a tool bar's button, a tab, a list): the keyboard goes
         // back to the map.
         if (e.down && !e.repeat && e.key == draw::Key::Escape && !e.mods && map.shown() && !map.hasFocus() && hasFocusIn(*this) && !hasFocus()) {
@@ -1348,8 +1345,7 @@ struct MainView final : draw::View {
         // The start page and "Not on this system yet" take the whole workspace too: the map's side columns are not
         // shown with them (L.view keeps their room, so a narrow window cut the start page's cards off).
         apply(gStartView, L.workspace, startShown);
-        apply(gNewView, L.view, newShown && !gGenOpen);
-        apply(gGenView, L.workspace, newShown && gGenOpen);  // (the whole workspace: a large preview, room for the controls)
+        apply(gNewView, L.workspace, newShown);  // (the whole workspace: a large preview, room for the settings)
         apply(notHere, L.workspace, !mapWs && !wsView && !startShown && !newShown);
         apply(gLoadingView, L.workspace, gLoading.on);
         floatingCardsPlace(mapWs && L.view.placed ? draw::Rect(L.view.rc) : draw::Rect{});  // (the floating cards stay over the map)

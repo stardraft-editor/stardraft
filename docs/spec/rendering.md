@@ -382,8 +382,7 @@ Other files of this area:
   and thumbnailer picture), `tools/tests/platform_test.cpp` (self-update parts, the crash report's title).
 - `tools/sdl_snapshots.py`: `start-scale2`, `map-tiles-grid-480-scale15`, `project-form-1600-scale2`,
   `project-form-2560-scale15`, `project-form-2560-scale2`, `assets-media-lists-scale2` (scale, and the icons' atlas cells in
-  its output), `check-window`, `check-window-system`, `check-bundle`, `map-check-desktop`, `map-check-preview`,
-  `dialog-newpreview`. The output lines `stardraft_editor: icons ...` and `fonts ...` show the atlas and the fonts that a
+  its output), `check-window`, `check-window-system`, `check-bundle`, `map-check-desktop`, `map-check-preview`. The output lines `stardraft_editor: icons ...` and `fonts ...` show the atlas and the fonts that a
   run used.
 - `tools/sdl_window_test.py` and the CI job `linux-appimage-run` (a real window and the packaged program).
 

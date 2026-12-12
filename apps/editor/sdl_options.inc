@@ -687,7 +687,9 @@ std::string sdlSystemName() {
 class FeedbackProgramSdl final : public FeedbackHost {
 public:
     void send(FeedbackView& v, const std::wstring& typed) override {
-        const fs::path file = feedbackWriteFile(v.on(), typed, reportWorkspaceName(gWorkspace), narrow(shellBuildStamp()), sdlSystemName());
+        // (the New map page: its choices go with the feedback, so that the map of the report can be made again)
+        const std::wstring where = gNewOpen && gWorkspace == Workspace::Map ? newPageReportText() : std::wstring(reportWorkspaceName(gWorkspace));
+        const fs::path file = feedbackWriteFile(v.on(), typed, where, narrow(shellBuildStamp()), sdlSystemName());
         const FeedbackView* sentFrom = &v;  // the dialog that sent it (and its open): the result goes only there
         const unsigned serial = gFbSerial;
         feedbackSend(v, file, [sentFrom, serial]() -> FeedbackView* { return gFbView && gFbView == sentFrom && gFbSerial == serial ? gFbView : nullptr; });
