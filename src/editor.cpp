@@ -1750,7 +1750,8 @@ std::vector<uint8_t> Editor::doodadsIntact() const {
                 intact = (terrain_.tiles[size_t(y) * width_ + x] >> 4) == g;
             }
         }
-        out[i] = intact;
+        // (2: intact, but it does not fit the terrain under it: placed so on purpose, it is kept as before)
+        out[i] = intact ? (doodadFits(chk_, *t, tx, ty, true) ? 1 : 2) : 0;
     }
     return out;
 }
@@ -1759,7 +1760,16 @@ int Editor::pruneDoodads(const std::vector<uint8_t>& intactBefore, bool keep) {
     const std::vector<uint8_t> now = doodadsIntact();
     std::vector<int> gone, back;
     for (size_t i = 0; i < now.size() && i < intactBefore.size(); ++i)
-        if (intactBefore[i] && !now[i]) (keep && keepDoodads_ ? back : gone).push_back(int(i));
+        if (intactBefore[i] && !now[i]) {
+            // A doodad that fitted the terrain under it stays only where the new terrain still fits it (a tree in a
+            // painted lake goes).
+            bool stays = keep && keepDoodads_;
+            if (stays && intactBefore[i] == 1)
+                if (const DoodadType* t = doodadTypes_.find(doodads_[i].id))
+                    stays = doodadFits(chk_, *t, doodadTileStart(int(doodads_[i].x), t->width),
+                                       doodadTileStart(int(doodads_[i].y), t->height), true);
+            (stays ? back : gone).push_back(int(i));
+        }
     if (gone.empty() && back.empty()) return 0;
     if (!back.empty()) {  // their tiles go back over the new terrain
         TerrainLayer mtxm = readTerrain(chk_, "MTXM");

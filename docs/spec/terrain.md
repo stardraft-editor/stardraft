@@ -148,8 +148,10 @@ Users (STRATEGY.md, "Users"):
   file. It is in the map's project (`protectedterrain`) or in the map's own settings, and comes back when the map
   opens. A mask of another size is not used. A resize moves the mask; a new tileset unprotects all.
 - TER-44: Doodads stay when terrain is painted over them (the default value): the doodad's tiles go back over the new
-  terrain, and TILE keeps the new terrain under it. With the option off, a painted doodad is removed. A tile placed in
-  the Tile or Custom tools over a doodad removes it.
+  terrain, and TILE keeps the new terrain under it. A doodad that fitted the terrain under it (`doodadFits`) stays only
+  where the new terrain still fits it: a tree in a painted lake, or a ramp whose cliff is painted away, is removed. A
+  doodad that did not fit before the edit (placed with the check off) stays. With the option off, a painted doodad is
+  removed. A tile placed in the Tile or Custom tools over a doodad removes it.
 - TER-45: A terrain edit removes the units that were placeable before and are not after it (`pruneUnits`). The status
   bar says how many units and doodads an edit removed.
 - TER-46: A terrain edit near a mod's tiles puts the mod's pieces where the mod has them (`sprinkleModTiles`). A doodad's
@@ -692,7 +694,8 @@ Users (STRATEGY.md, "Users"):
   stroke may replace it (TER-39). This keeps tile control exact and the ISOM valid.
 - The mirrored version is direct artwork mapping, not ISOM mirroring: reflected cliffs are not always valid terrain
   (TER-68), so the user checks the joins.
-- Doodads have priority over terrain edits (TER-44); a terrain edit can remove units (TER-45) and says so.
+- Doodads stay under terrain edits where the new terrain fits them (TER-44); a terrain edit can remove doodads that no
+  longer fit and units (TER-45), and says so.
 - Ramps and bridges are learned from the game's maps and approved examples, not drawn by a general rule; the Bridge tool
   is hidden in public builds until reviewed (TER-70).
 - The Melee generator makes a plateau that no ramp fits low ground rather than leave it cut off (TER-89), and places

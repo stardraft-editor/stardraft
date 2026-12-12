@@ -1010,11 +1010,18 @@ struct SessionView final : draw::View {
                                                 : gSession->link(cb::Role::Edit).empty() ? shellTr(L"Connecting\x2026") : shellTr(L"Waiting for people"))
                                           : (gSession->editor() ? (gSession->role() == cb::Role::Edit ? shellTr(L"Editing ") : shellTr(L"Viewing ")) + widen(gSession->hostName()) + shellTr(L"'s map")
                                                                 : shellTr(L"Waiting for the host\x2026"));
-        const int sh = std::max(bh, c.measureBox(state, w - 2 * pad - scale(20), draw::kWrap).y + scale(10));
+        // Collaborative editing is experimental (as in the File menu): a tag at the right of the state.
+        const std::wstring exp = shellTr(L"Experimental");
+        const int ew = c.measureBox(exp, w, 0).x + scale(12);
+        const int sh = std::max(bh, c.measureBox(state, w - 2 * pad - scale(28) - ew, draw::kWrap).y + scale(10));
         const draw::Rect stateR{pad, y, w - pad, y + sh};
         kitpaint::drawBox(c, stateR, lost ? kCtl : live ? kGoodFill : kCtl, lost ? kWarn : live ? kGoodLine : kBorder);
-        c.text({stateR.left + scale(10), stateR.top + scale(5), stateR.right - scale(10), stateR.bottom - scale(5)}, state, lost ? kWarn : live ? kGood : kText,
-               draw::kWrap | draw::kMiddle);
+        c.text({stateR.left + scale(10), stateR.top + scale(5), stateR.right - scale(18) - ew, stateR.bottom - scale(5)}, state,
+               lost ? kWarn : live ? kGood : kText, draw::kWrap | draw::kMiddle);
+        const int tagTop = stateR.top + (sh - scale(20)) / 2;
+        const draw::Rect tagR{stateR.right - scale(8) - ew, tagTop, stateR.right - scale(8), tagTop + scale(20)};
+        kitpaint::drawBox(c, tagR, kBg, kWarn);
+        c.text(tagR, exp, kWarn, draw::kCenter | draw::kMiddle);
         y += sh + scale(14);
         if (host) {
             header(shellTr(L"Invite"));

@@ -1188,11 +1188,12 @@ static void rampsStay(const GameData& data, const fs::path& install) {
     }
     std::printf("      %d strokes next to doodads: %d doodads went (%d with the ISOM of their tiles as before), %d stayed (%d "
                 "with another terrain at their tiles' corners)\n", tries, went, wentSame, stayed, stayedChanged);
-    // Doodads have priority over terrain edits: none goes, also where the stroke changed the terrain at its tiles.
-    CHECK(tries > 100 && went == 0, "ramps: a stroke near doodads removes none of them");
-    // Over it, with another terrain: the ramp and its tiles stay (the new terrain goes under them).
+    // A doodad stays where the new terrain still fits it (TER-44): one goes only where the stroke changed the terrain
+    // at its tiles, and one that stays has the terrain at its tiles' corners as before.
+    CHECK(tries > 100 && wentSame == 0 && stayedChanged == 0, "ramps: a stroke near doodads removes only those whose terrain it changed");
+    // Over it, with another terrain: the ramp's cliff is gone, so the ramp goes too (it no longer fits).
     e.paintBrush(ramp.x, ramp.y, side != center ? side : uint16_t(center == 1 ? 2 : 1), Brush{Brush::Diamond, 2.0f});
-    CHECK(has() && shown(), "ramps: another terrain painted over a ramp keeps it and its tiles");
+    CHECK(!has(), "ramps: another terrain painted over a ramp removes it (it no longer fits)");
 }
 
 // An ellipse's outline (180 lines, as Terrain's Ellipse tool gives them): paintTerrainPath paints it in one pass, with

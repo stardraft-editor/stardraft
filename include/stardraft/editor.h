@@ -1333,10 +1333,11 @@ private:
     bool manyStartLocations_ = true;
     bool keepDoodads_ = true;
     int doodadsRemovedByTerrain_ = 0;
-    // Per doodad: are all its tiles still in MTXM?
+    // Per doodad: are all its tiles still in MTXM? (1: yes; 2: yes, but the terrain under it does not fit it; 0: no)
     std::vector<uint8_t> doodadsIntact() const;
     // Doodads intact before an edit whose tiles it replaced: with `keep` (a terrain brush: Isometric, Rectangle, and
-    // keepDoodads) each stays and its tiles go back over the new terrain (TILE keeps the new terrain under it: deleting
+    // keepDoodads) each stays where the new terrain still fits it (doodadFits; one that did not fit before stays too) and
+    // its tiles go back over the new terrain (TILE keeps the new terrain under it: deleting
     // the doodad shows it; feedback: doodads have priority over terrain edits); else (a tile placed: Tile, Custom) it is
     // removed.
     int pruneDoodads(const std::vector<uint8_t>& intactBefore, bool keep);

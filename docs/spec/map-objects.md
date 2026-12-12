@@ -155,8 +155,8 @@ except that layers are flattened into the sections.
 - OBJ-54: Moving doodads is all or none: each moves by the same step, with the same rules as placing. After a move
   the moved doodads are the last ones of the list.
 - OBJ-55: Painting terrain over doodads keeps them by default (Options > Doodads > Keep doodads under painted
-  terrain): their tiles go back over the new terrain. Off, they are removed. A tile placed over a doodad (Tile,
-  Custom) removes it.
+  terrain): their tiles go back over the new terrain, where the new terrain still fits the doodad (TER-44). Off, they
+  are removed. A tile placed over a doodad (Tile, Custom) removes it.
 - OBJ-56: A doodad cannot be turned or mirrored (its tiles face one way). R and M on a doodad or sprite copy on the cursor
   move the places of the copied items only. Turning or mirroring a terrain copy drops its doodads.
 - OBJ-57: Replace with puts the new doodad where the old one was when it fits there. Else the old one stays.
