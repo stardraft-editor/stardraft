@@ -3,6 +3,11 @@
 // the host and each member and cannot read them; it keeps a room's two link tokens and its host token (hashes, not the
 // secrets) while the room is open, and nothing after. It logs no addresses, room ids or contents.
 //
+// Usage totals (Workers Analytics Engine, binding USAGE, dataset stardraft_collab), anonymous: a data point for each
+// room that starts, each room that ends and each request that a limit refuses, with numbers only. No address, room id,
+// token, display name, chat or map content goes in (the relay cannot read names, chat or maps: they are encrypted).
+// A room's end has its minutes, the most people in it at once, its joins and its host's reconnects. Query: ../usage.mjs.
+//
 // A host that loses its connection gets the room back with the host token ({"t":"resume"}) for HOST_GRACE_MS: the
 // members' connections close then (they come back and wait for the host); a resume also closes them (a new host).
 //
@@ -31,6 +36,11 @@ const RATE = {
   member: { bytes: 1 << 20, burstBytes: 2 << 20, msgs: 100, burstMsgs: 200 },
   none: { bytes: 8192, burstBytes: 8192, msgs: 4, burstMsgs: 4 },
 };
+// One usage data point (see the top): blob 1 the event, blob 2 a reason (a fixed word); doubles: the event's numbers.
+function usage(env, event, reason = '', numbers = []) {
+  try { env?.USAGE?.writeDataPoint({ indexes: [event], blobs: [event, reason], doubles: numbers }); } catch { /* (no usage is no error) */ }
+}
+
 const ROOM_RE = /^[A-Za-z0-9_-]{12}$/;
 const TOKEN_RE = /^[0-9a-f]{64}$/;
 
@@ -122,7 +132,10 @@ export default {
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket only\n', { status: 426 });
     const ip = req.headers.get('CF-Connecting-IP') || 'none';
     const limit = m[1] ? env.JOIN_LIMIT : env.CREATE_LIMIT;
-    if (limit && !(await limit.limit({ key: ip })).success) return new Response('Too many requests\n', { status: 429 });
+    if (limit && !(await limit.limit({ key: ip })).success) {
+      usage(env, 'refused', m[1] ? 'join-rate' : 'create-rate');
+      return new Response('Too many requests\n', { status: 429 });
+    }
     const room = m[1] || randomId();
     const stub = env.ROOMS.get(env.ROOMS.idFromName(room));
     const headers = new Headers(req.headers);
@@ -133,8 +146,9 @@ export default {
 };
 
 export class Room {
-  constructor(ctx) {
+  constructor(ctx, env) {
     this.ctx = ctx;
+    this.env = env;
     this.buckets = new Map();  // socket -> token bucket (in memory: a room that wakes from hibernation starts full)
     // The time of the last data. In memory it goes when the room hibernates, so it is also in storage ('lastData',
     // written at most each DATA_SAVE_MS): the alarm reads the newer of the two.
@@ -194,6 +208,10 @@ export class Room {
   close(ws, code, why) { try { ws.close(code, why); } catch { /* (gone) */ } }
 
   async end(why) {
+    const meta = await this.ctx.storage.get('meta');
+    if (meta) {  // (minutes, the most people at once with the host, joins, the host's reconnects)
+      usage(this.env, 'room-end', why, [(Date.now() - meta.created) / 60e3, meta.peak || 1, meta.joins || 0, meta.resumes || 0]);
+    }
     for (const w of this.ctx.getWebSockets()) this.close(w, 1000, why);
     await this.ctx.storage.deleteAll();
     await this.ctx.storage.deleteAlarm();
@@ -240,7 +258,8 @@ export class Room {
     if (!validToken(m.view) || !validToken(m.edit) || (!m.view && !m.edit) || !validToken(m.host ?? null) || !validToken(m.member ?? null)) return this.close(ws, 1003, 'token');
     if (await this.ctx.storage.get('meta')) return this.close(ws, 1008, 'exists');
     const created = Date.now();
-    await this.ctx.storage.put('meta', { view: m.view, edit: m.edit, host: m.host ?? null, member: m.member ?? null, created, next: 1, hostGone: 0 });
+    await this.ctx.storage.put('meta', { view: m.view, edit: m.edit, host: m.host ?? null, member: m.member ?? null, created, next: 1, hostGone: 0, peak: 1, joins: 0, resumes: 0 });
+    usage(this.env, 'room-start');
     ws.serializeAttachment({ ...a, role: 'host', id: 0 });
     this.lastSaved = 0;
     this.noteData(created);
@@ -256,11 +275,15 @@ export class Room {
     const meta = await this.ctx.storage.get('meta');
     const host = this.hostSocket();
     if (m.v !== 1 || m.room !== a.room || !meta || (!host && !meta.host) || !(sameToken(m.token, meta.view) || sameToken(m.token, meta.edit) || sameToken(m.token, meta.member))) return notFound();
-    if (this.sockets('member').length + this.sockets('waiting').length >= MAX_MEMBERS) {
+    const people = this.sockets('member').length + this.sockets('waiting').length;
+    if (people >= MAX_MEMBERS) {
+      usage(this.env, 'refused', 'full');
       this.send(ws, JSON.stringify({ t: 'error', code: 'full' }));
       return this.close(ws, 1008, 'full');
     }
     const id = meta.next++;
+    meta.joins = (meta.joins || 0) + 1;
+    meta.peak = Math.max(meta.peak || 1, people + 2);  // (the host, the others and this one)
     await this.ctx.storage.put('meta', meta);
     if (!host) {  // (the host's connection was lost: the member waits for it)
       ws.serializeAttachment({ ...a, role: 'waiting', id });
@@ -289,6 +312,7 @@ export class Room {
       this.close(w, 1012, 'new host');
     }
     meta.view = m.view, meta.edit = m.edit, meta.host = m.host, meta.member = m.member ?? meta.member ?? null, meta.hostGone = 0;
+    meta.resumes = (meta.resumes || 0) + 1;
     await this.ctx.storage.put('meta', meta);
     ws.serializeAttachment({ ...a, role: 'host', id: 0 });
     this.lastSaved = 0;

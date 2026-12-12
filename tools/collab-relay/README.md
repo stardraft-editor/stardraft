@@ -4,6 +4,12 @@ StarDraft's shared maps go through this relay. It forwards encrypted messages be
 people who join it. It cannot read them: the keys are in the invite links' fragments (the part after `#`), which browsers
 never send to a server. It keeps nothing on disk and logs no addresses, room ids or contents.
 
+The Cloudflare worker counts its use, anonymously (Workers Analytics Engine, dataset `stardraft_collab`): a data point
+for each room that starts, each room that ends (its minutes, the most people in it at once, its joins, its host's
+reconnects and why it ended) and each request that a limit refuses. There are numbers only: no address, room id,
+token, display name, chat or map. `node tools/collab-relay/usage.mjs [days]` shows them for each day (it needs
+`CLOUDFLARE_ACCOUNT_ID` and a `CLOUDFLARE_API_TOKEN` with Account Analytics: Read).
+
 Node 18 or later, no packages:
 
 ```

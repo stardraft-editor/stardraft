@@ -241,7 +241,10 @@ nothing on disk; 8 members in a room (the host is not counted), 200 rooms, 3 roo
 minute for an address, 1.5 MB a message. The Cloudflare worker (`tools/collab-relay/worker`, which runs
 `https://collab.stardraft.app`): keeps each room's tokens and times in its storage (also the time of the last data, so that a
 room that hibernates still ends after 30 minutes with no data); 8 members, 16 sockets in a room, 1 MiB a message, and for an
-address 5 new rooms and 30 joins a minute (`wrangler.toml`). Both: a room ends after 24 hours, after 30
+address 5 new rooms and 30 joins a minute (`wrangler.toml`). The worker keeps anonymous usage totals (Workers Analytics Engine): for each
+room, when it started and ended, its minutes, the most people in it at once, its joins, its host's reconnects and why it
+ended; and the requests that a limit refuses. They have no address, room id, token, display name, chat or map content
+(`tools/collab-relay/usage.mjs`). Both: a room ends after 24 hours, after 30
 minutes with no data, or when its host has been away for 120 s.
 
 SVC-63: The feature is in the program in every build with `STARDRAFT_COLLAB` on, and `stardraft://` links open a session in

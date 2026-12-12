@@ -26,5 +26,10 @@ name = "JOIN_LIMIT"
 namespace_id = "1002"
 simple = { limit = 30, period = 60 }
 
+# Usage totals: numbers only (src/index.js: usage), no addresses, room ids or contents. Query: ../usage.mjs.
+[[analytics_engine_datasets]]
+binding = "USAGE"
+dataset = "stardraft_collab"
+
 [observability]
 enabled = false  # (no request logs: no addresses or room ids are kept)
