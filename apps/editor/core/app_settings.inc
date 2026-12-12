@@ -64,6 +64,7 @@ const std::vector<AppSetting>& appSettings() {
         // (the one switch before the ranges had kinds: on, all of them; RangeKindsShown, read after it, decides once it is saved)
         {L"ShowRanges", [] { return int(gRangeKinds != 0); }, [](int v) { if (v && !gRangeKinds) gRangeKinds = kRangeAll; }},
         SD_SETTING("RangeKindsShown", gRangeKinds, int),
+        SD_SETTING("TilesZoomInPlace", gTilesZoomInPlace, bool),
         SD_SETTING("LayerTerrain", gLayers.terrain, bool),
         SD_SETTING("LayerDoodads", gLayers.doodads, bool),
         SD_SETTING("LayerSprites", gLayers.sprites, bool),

@@ -562,6 +562,11 @@ Users (STRATEGY.md, "Users"):
   release on Stop stop a remix with no change and the bar goes.
 - TER-118: Create on the Generate page with Remix uses the preview's map when the preview is done for the page's
   choices (the same seed gives the same map): it makes no new remix. While the preview is not done, Create makes the map.
+- TER-120: The tile grid's right-click menu (on a tile or an empty place) has Zoom without resizing the panel (off by
+  default; the settings file keeps it). On: Ctrl+wheel in the side bar's grid makes the tiles bigger or smaller (100% to
+  400%, the tile under the pointer stays) and the panel keeps its width, as in a floating panel. Tiles wider than the
+  panel: a horizontal scroll bar above the footer, and Shift+wheel or a horizontal scroll moves the grid to the side.
+  Off: Ctrl+wheel makes the side bar wider or narrower, and the side bar's grid fits its width.
 - TER-119: Contradictions in a Remix of the map's own tiles (Enforce valid isometric terrain clear; RemixParams::tileRepairs,
   tileFixes, tileTries; terrain_learn.cpp RemixTileSolver). It does not start again: when no tile fits a place, it makes
   the area round it again; after Repairs before forcing a tile (1 to 1000; the default value 12) at one place, it puts a
