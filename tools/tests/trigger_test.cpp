@@ -591,6 +591,18 @@ int main(int argc, char** argv) {
             check(code.find("setcurpl(2);") != std::string::npos && code.find("DisplayText(\"Hi\");") != std::string::npos,
                   "a message to one player: shown as that player's (the current player set to them, and back)");
         }
+        {
+            TriggerSet ts;
+            TriggerNode t = TriggerSet::newTrigger("give to current");
+            t.actions = {block("act.giveunits", {"1", "229", "P11", "64", "CurrentPlayer"}), block("act.giveunits", {"0", "229", "CurrentPlayer", "64", "P2"}),
+                         block("act.moveunit", {"0", "229", "CurrentPlayer", "64", "1"})};
+            ts.roots[1].children.push_back(t);
+            std::vector<TriggerIssue> is;
+            const std::string code = ts.generate({}, is);
+            check(code.find("GiveUnits(") != std::string::npos && code.find("MoveUnit(") != std::string::npos && code.find("cpTo") == std::string::npos &&
+                      code.find("setcurpl(CurrentPlayer)") == std::string::npos,
+                  "give units and move units: their \"to\" does not change the current player (setcurpl(CurrentPlayer) would make it 13)");
+        }
         {  // Show text: a text with values in it
             const std::string text = "a {{b}} {x + 1} {#2} {=val.kills} z";
             check(triggerTextJoin(triggerTextParts(text)) == text && triggerTextParts(text).size() == 7, "a text with values: read into words and values, and back");

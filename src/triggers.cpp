@@ -2238,7 +2238,7 @@ struct Gen {
         std::string out = actionBody(c);
         localDepth -= shows;
         if (d && !d->condition && d->param("who") >= 0 && !out.empty()) {  // for other players: as each of them, the current player
-            if (const std::string expr = whoExpr(c, *d); !expr.empty()) {  // one player from a value
+            if (const std::string expr = whoExpr(c, *d); !expr.empty() && expr != "CurrentPlayer" && expr != "getcurpl()") {  // one player from a value (the current player: as it is, TRG-71)
                 const std::string n = std::to_string(++endLoops);
                 out = "{\n    const cpWho" + n + " = getcurpl();\n    setcurpl(" + expr + ");\n" + indentLines(out, "    ") + "    setcurpl(cpWho" + n + ");\n}\n";
             } else if (const unsigned mask = whoMask(c, *d)) {
@@ -2251,8 +2251,11 @@ struct Gen {
             }
         }
         if (!d || d->condition || d->param("to") < 0 || out.empty()) return out;
-        const std::string to = raw(c, *d, "to");
         const int ti = d->param("to");
+        // Only "who sees it" sets the current player. Another "to" (Give units' player, a location, a number) is the
+        // action's own argument: setting the current player to it would change "the current player" in the action.
+        if (d->params[size_t(ti)].type != "DisplayTo") return out;
+        const std::string to = raw(c, *d, "to");
         std::string player;
         if (to.size() >= 2 && to[0] == 'P' && std::isdigit(static_cast<unsigned char>(to[1]))) {
             const int pl = std::atoi(to.c_str() + 1) - 1;
@@ -2265,6 +2268,8 @@ struct Gen {
         } else {
             return out;
         }
+        // To the current player: it is already the current player. setcurpl(CurrentPlayer) would write 13 (no player).
+        if (player == "CurrentPlayer" || player == "getcurpl()") return out;
         const std::string v = "cpTo" + std::to_string(++toPlayerBlocks);
         return "{\n    const " + v + " = getcurpl();\n    setcurpl(" + player + ");\n" + indentLines(out, "    ") + "    setcurpl(" + v + ");\n}\n";
     }
