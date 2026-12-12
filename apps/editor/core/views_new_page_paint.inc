@@ -80,9 +80,8 @@ void NewPageView::underPreview(draw::Canvas& c, int x0, int right, int ly) {
             std::function<void()> run;
             bool enabled, primary;
             const char* name;
-        } bs[3] = {{L"Previous generation", L"The generation before (Alt+Left)", [this] { historyStep(-1); }, historyAt > 0, false, "back"},
-                   {L"Next generation", L"The generation after (Alt+Right)", [this] { historyStep(1); }, historyAt + 1 < int(history.size()), false, "forward"},
-                   {L"New seed", L"Another map of the same settings; the pins stay (Space)", [this] { generateAgain(); }, true, true, "newseed"}};
+        } bs[2] = {{L"Previous generation", L"The generation before (Alt+Left)", [this] { historyStep(-1); }, historyAt > 0, false, "back"},
+                   {L"Next generation", L"The generation after (Alt+Right)", [this] { historyStep(1); }, historyAt + 1 < int(history.size()), false, "forward"}};
         int bx = x0;
         for (const auto& b : bs) {
             const int w = kitpaint::buttonWidth(c, tr(b.label));
@@ -92,17 +91,25 @@ void NewPageView::underPreview(draw::Canvas& c, int x0, int right, int ly) {
             shownChoices.push_back({b.name, r});
             bx = r.right + gapB;
         }
-        const std::wstring rt = tr(L"Randomize settings");
-        const int is = scale(16), w = c.measure(rt) + is + scale(30);
-        const draw::Rect rr{std::max(bx, right - w), ly, std::max(bx, right - w) + w, ly + bh};
-        kitpaint::drawButtonFace(c, rr, L"", kitpaint::Tone::Normal, hot(rr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-        const int gx = rr.left + scale(10);
-        c.icon({gx, (rr.top + rr.bottom - is) / 2, gx + is, (rr.top + rr.bottom + is) / 2}, int(UiIcon::Shuffle), hot(rr) ? kAccent : kText, is);
-        c.text({gx + is + scale(6), rr.top, rr.right, rr.bottom}, rt, kText, draw::kMiddle);
-        hitAdd(rr, [this] { randomSettings(); }, L"Random settings and a new seed. The tileset and map size stay, the pins go.");
-        hits_.back().name = L"Randomize settings";
-        randomRect = rr;
-        shownChoices.push_back({"random", rr});
+        // Randomize map and Randomize settings at the right, each with the shuffle icon.
+        const int is = scale(16);
+        int rx = right;
+        auto shuffle = [&](const wchar_t* label, const wchar_t* tip, std::function<void()> run, const char* name, bool primary) {
+            const std::wstring text = tr(label);
+            const int w = c.measure(text) + is + scale(30);
+            const draw::Rect rr{std::max(bx, rx - w), ly, std::max(bx, rx - w) + w, ly + bh};
+            kitpaint::drawButtonFace(c, rr, L"", primary ? kitpaint::Tone::Primary : kitpaint::Tone::Normal, hot(rr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            const int gx = rr.left + scale(10);
+            c.icon({gx, (rr.top + rr.bottom - is) / 2, gx + is, (rr.top + rr.bottom + is) / 2}, int(UiIcon::Shuffle), hot(rr) ? kAccent : kText, is);
+            c.text({gx + is + scale(6), rr.top, rr.right, rr.bottom}, text, kText, draw::kMiddle);
+            hitAdd(rr, std::move(run), tip);
+            hits_.back().name = label;
+            shownChoices.push_back({name, rr});
+            rx = rr.left - gapB;
+            return rr;
+        };
+        randomRect = shuffle(L"Randomize settings", L"Random settings and a new map. The tileset and map size stay, the pins go.", [this] { randomSettings(); }, "random", false);
+        shuffle(L"Randomize map", L"Another map of the same settings; the pins stay (Space)", [this] { generateAgain(); }, "newseed", true);
         ly += bh + scale(8);
     }
     // The numbers of the last preview (in tiles) and the check's problem.
@@ -119,7 +126,7 @@ void NewPageView::underPreview(draw::Canvas& c, int x0, int right, int ly) {
                 if (result.remixTries > 1) line += L", " + std::to_wstring(result.remixTries) + L" " + tr(L"attempts");
             }
         }
-        if (userStop_ && !running_) line = tr(L"Stopped. Select New seed or change a setting.");
+        if (userStop_ && !running_) line = tr(L"Stopped. Select Randomize map or change a setting.");
     } else if (settings.kind >= 4) {  // (Noise with no player parts: the bases; Image: the water)
         if (resultFor && settings.kind == 4 && result.bases > 0) line = std::to_wstring(result.bases) + L" " + tr(L"bases");
         if (resultFor && settings.kind == 4 && settings.addBases && result.rushTiles > 0)  // (the bases of the Bases section: the rush distance too)
@@ -137,13 +144,13 @@ void NewPageView::underPreview(draw::Canvas& c, int x0, int right, int ly) {
     ly += rowH;
     std::wstring warn;
     if (settings.kind == 3 && resultFor && result.learnedMaps == 0) warn = tr(settings.learnFrom.empty() ? L"Add a map to remix." : L"Could not read the map. Add another map.");
-    else if (settings.kind == 3 && resultFor && !result.ok) warn = tr(L"Some tiles do not fit their neighbors. Select New seed.");
+    else if (settings.kind == 3 && resultFor && !result.ok) warn = tr(L"Some tiles do not fit their neighbors. Select Randomize map.");
     else if (settings.kind == 5 && resultFor && result.problem == "no image") warn = tr(L"Select an image.");
     else if (settings.kind == 5 && resultFor && result.problem == "unreadable image") warn = tr(L"Could not read the image. Select a PNG, BMP, GIF or JPEG image.");
     else if (settings.kind == 4 && settings.addBases && resultFor && !result.ok)
-        warn = tr(result.problem.rfind("no room", 0) == 0 ? L"The terrain has no room for all the start locations. Select New seed, or set less water and high ground."
-                                                          : L"A start location cannot reach the others. Select New seed.");
-    else if (result.layout.width > 0 && !result.ok) warn = tr(L"The check found a problem in every attempt. Select New seed, or move a base, a ramp or a choke.");
+        warn = tr(result.problem.rfind("no room", 0) == 0 ? L"The terrain has no room for all the start locations. Select Randomize map, or set less water and high ground."
+                                                          : L"A start location cannot reach the others. Select Randomize map.");
+    else if (result.layout.width > 0 && !result.ok) warn = tr(L"The check found a problem in every attempt. Select Randomize map, or move a base, a ramp or a choke.");
     else if (result.tries > 0) warn = tr(L"Seed ") + std::to_wstring(seed) + L", " + tr(L"attempt ") + std::to_wstring(result.tries + 1);
     if (resultFor && !result.featuresLost.empty() && result.ok)
         warn = tr(L"Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.");
@@ -263,9 +270,13 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
         dropRow(terrain_, L"Terrain", L"The terrain on the whole map", &terrainRect);
     } else {
         placeChild(terrain_, {}, false), terrainRect = {};
-        if (!copyMap)
-            cy = numberRow(c, cx, cy, labelW, cr, "size", L"Map size", s.size, 96, 256, 16, nullptr, setter(&MeleeSettings::size), L"tiles",
-                           L"The map's side: 128 as most ladder maps");
+        if (!copyMap) {  // (the width and the height in one row: the sources with a seed make maps of any two sides)
+            const int hl = c.measure(tr(L"Height")) + scale(12), mid = (cx + labelW + cr - hl) / 2;  // (the two sliders as wide as each other)
+            numberRow(c, cx, cy, labelW, mid - scale(8), "size", L"Map size", s.size, 64, 256, 16, nullptr, setter(&MeleeSettings::size), L"",
+                      L"The map's width in tiles: 128 as most ladder maps");
+            cy = numberRow(c, mid + scale(8), cy, hl, cr, "sizeh", L"Height", s.sizeH > 0 ? s.sizeH : s.size, 64, 256, 16, nullptr,
+                           [this](int v) { settings.sizeH = v, changed(); }, L"", L"The map's height in tiles");
+        }
     }
     if (melee)
         cy = numberRow(c, cx, cy, labelW, cr, "players", L"Players", s.players, 2, 4, 1, nullptr, [this](int v) {
@@ -430,7 +441,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
                 const bool wasFlat = flat();
                 settings.addBases = v;
                 if (v && settings.shapeSymmetry == 0) settings.shapeSymmetry = settings.players == 2 ? 1 : 3;  // (the bases need a symmetry: equal for each player)
-                if (wasFlat && !flat()) settings.size = std::clamp((std::max(w, h) + 8) / 16 * 16, 96, 256);  // (the size goes with it)
+                if (wasFlat && !flat()) sizeFromFlat();  // (the size goes with it)
                 newTries();
             }, L"Start locations and bases with minerals and geysers, on open ground of the terrain");
             if (s.addBases) {
@@ -586,7 +597,7 @@ void NewPageView::paint(draw::Canvas& c) {
     int top = pad;
     {  // the title: the kind of the page, and what Create makes
         const IsomTerrainTable* table = IsomTerrainTable::forEra(settings.era);
-        const std::wstring size = flat() ? std::to_wstring(w) + L" x " + std::to_wstring(h) : std::to_wstring(settings.size) + L" x " + std::to_wstring(settings.size);
+        const std::wstring size = flat() ? std::to_wstring(w) + L" x " + std::to_wstring(h) : std::to_wstring(settings.size) + L" x " + std::to_wstring(settings.sizeH > 0 ? settings.sizeH : settings.size);
         std::wstring sub = std::wstring(tr(kTilesetNames[settings.era & 7])) + L"  \x00B7  " + size + L"  \x00B7  ";
         if (copyMap) sub = fromMapText().empty() ? std::wstring(tr(L"Copy of a map")) : std::wstring(tr(L"Copy of")) + L" " + fs::path(fromMapText()).filename().wstring();
         else if (flat()) sub += std::wstring(tr(L"Blank")) + L": " + widen(table ? table->terrainName(terrainId()) : "");
@@ -778,6 +789,10 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
             invalidate();
             return true;
         }
+        if (panning_ && panGlide_ && e.kind == draw::MouseKind::Move) {  // (Pan map: the timer moves the map toward the mouse)
+            panLast_ = e.pt;
+            return true;
+        }
         if (panning_ && e.kind == draw::MouseKind::Move) {  // (the zoomed map follows the mouse)
             panX = std::clamp(panX0_ - float(e.pt.x - panFrom_.x) / float(std::max(1, mb.width())), 0.0f, 1.0f);
             panY = std::clamp(panY0_ - float(e.pt.y - panFrom_.y) / float(std::max(1, mb.height())), 0.0f, 1.0f);
@@ -798,7 +813,8 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
         // button moves a base).
         if (e.button == 2) {
             if (!previewRect.contains(e.pt) || zoom <= 1 || drag_.on || copyMap) return previewRect.contains(e.pt);
-            panning_ = true, panButton_ = 2, panFrom_ = e.pt;
+            panning_ = true, panButton_ = 2, panFrom_ = panLast_ = e.pt, panGlide_ = !middleDrag;
+            if (panGlide_ && !panTimer_) panTick();  // (Pan map: the steps start)
             panX0_ = panX = float((previewRect.left + previewRect.right) / 2 - mb.left) / float(std::max(1, mb.width()));
             panY0_ = panY = float((previewRect.top + previewRect.bottom) / 2 - mb.top) / float(std::max(1, mb.height()));
             if (host()) host()->capture(*this, true);
@@ -943,7 +959,7 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
         }
         if (panning_) {
             if (e.button != panButton_) return true;  // (another button's release: the drag goes on)
-            panning_ = false;
+            panning_ = false, panGlide_ = false;
             if (host()) host()->capture(*this, false);
             return true;
         }

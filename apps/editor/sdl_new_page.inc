@@ -172,6 +172,11 @@ void openNewPageSdl(int kind) {
         return;
     }
     gStartOpen = false;
+    {  // (Program options > General > Middle button hold: the preview's middle button too)
+        bool drags = false;
+        prefs::flag(L"MiddleDrag", drags);
+        gNewView.middleDrag = drags;
+    }
     gNewView.smoothZoom = gState.smoothZoom;  // (Program options > Map > Smooth zoom: the preview's zoom too)
     static bool started = false;
     if (!started) {

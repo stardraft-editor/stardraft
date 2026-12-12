@@ -1950,18 +1950,22 @@ static bool generateLearned(Editor& ed, const MeleeSettings& s, uint32_t seed, M
 
 // Remix (TER-110 to TER-113): the blocks of the first map of learnFrom in a new order. The map has the source's
 // tileset; Isometric terrain: its ISOM too, else the tiles only (as Tile patterns: TER-104).
+// The map's height for the kinds that make maps of two sides (Shapes, Image, Remix): MeleeSettings::sizeH, or the side.
+static int mapHeight(const MeleeSettings& s) { return std::clamp((s.sizeH > 0 ? s.sizeH : s.size) / 4 * 4, 64, 256); }
+
 static bool generateRemix(Editor& ed, const MeleeSettings& s, uint32_t seed, MeleeResult& result, std::string& error, bool preview,
                           const std::atomic<bool>* cancel, const std::function<void(const std::vector<uint16_t>&, int, int)>& onTiles,
                           RemixProgress* progress) {
     const auto t0 = std::chrono::steady_clock::now();
     const int size = std::clamp(s.size / 4 * 4, 64, 256);
+    const int sizeH = mapHeight(s);
     const int era = s.learnFrom.empty() ? -1 : sampleMapEra(s.learnFrom.front());
     if (era < 0) {  // (the preview: a blank map and the page's warning; Create: an error)
         result.problem = "no remix map";
         if (!preview) return error = s.learnFrom.empty() ? "Add a map to remix" : "Could not read the map to remix", false;
-        return ed.newMap(uint16_t(size), uint16_t(size), s.era, 1, error);
+        return ed.newMap(uint16_t(size), uint16_t(sizeH), s.era, 1, error);
     }
-    if (!ed.newMap(uint16_t(size), uint16_t(size), uint16_t(era), 1, error)) return false;
+    if (!ed.newMap(uint16_t(size), uint16_t(sizeH), uint16_t(era), 1, error)) return false;
     RemixParams p;
     p.flips = s.remixFlip && s.remixIsom, p.isom = s.remixIsom, p.symmetry = s.remixIsom ? std::clamp(s.remixSymmetry, 0, 4) : 0;
     p.layout = s.remixKeepLayout;
@@ -1976,15 +1980,15 @@ static bool generateRemix(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
             for (uint16_t v : t) n += v != 0;
             progress->done.store(n, std::memory_order_relaxed), progress->total.store(int(t.size()), std::memory_order_relaxed);
         }
-        if (onTiles) onTiles(t, size, size);
+        if (onTiles) onTiles(t, size, sizeH);
     };
-    if (!remixGenerate(s.learnFrom.front(), ed.tileset(), size, size, seed ? seed : 1, r, error, cancel, p, sketch)) {
+    if (!remixGenerate(s.learnFrom.front(), ed.tileset(), size, sizeH, seed ? seed : 1, r, error, cancel, p, sketch)) {
         if (error == "cancelled") error = kMeleeCancelled;
         return false;
     }
     if (int(r.era) != era) return error = "The map's tileset changed. Add the map again", false;  // (the file changed after its tileset was read)
     if (r.isom.empty()) {
-        if (!ed.newMapFromTiles(uint16_t(size), uint16_t(size), uint16_t(era), r.tiles, error)) return false;
+        if (!ed.newMapFromTiles(uint16_t(size), uint16_t(sizeH), uint16_t(era), r.tiles, error)) return false;
     } else {
         Chk chk = ed.chk();
         Bytes t;
@@ -2124,10 +2128,12 @@ static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, c
         float radius;            // the ground made for it, tiles (9; a pin's radius: 6 to 20)
     };
     std::vector<Site> sites;
-    auto addOrbit = [&](int x, int y, int orbit, const std::function<void(Site&)>& set) {
+    auto addOrbit = [&](int x, int y, int orbit, const std::function<void(Site&)>& set, int only = 0) {
         const auto im = images(x, y);
         const int first = int(sites.size());
         for (size_t i = 0; i < im.size(); ++i) {
+            // (`only`: fewer places than copies, for the last start locations: 2 of 4 are the two opposite each other)
+            if (only > 0 && only < int(im.size()) && !(only == 2 && im.size() == 4 ? i == 0 || i == 3 : int(i) < only)) continue;
             const MeleePins::Node* pin = pins.node(orbit);
             Site st{im[i].first, im[i].second, 2, -1, orbit, false, false, first, pin && pin->radius > 0 ? std::clamp(pin->radius, 6.0f, 20.0f) : 9.0f};
             st.fx = i > 0 && (sym == 1 || (sym == 3 && i != 2) || sym == 4);
@@ -2148,6 +2154,7 @@ static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, c
                    sum[size_t(y) * size_t(W + 1) + size_t(x)] > 0;
     };
     Rng rr(mix(seed ? seed : 1, 31));
+    int pickKeep = 0;  // (the copies that get a base, when fewer than the symmetry's copies; 0: all)
     // The best place by `score` (less than -1e8: not a place) of the places on open ground whose box is open for 25% or
     // more; more open ground counts for the place.
     auto pick = [&](const std::function<float(float own, float other, int x, int y)>& score, int& bx, int& by) {
@@ -2158,8 +2165,10 @@ static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, c
                 if (share < 0.25f || !isOpen(x, y)) continue;  // (the middle tile is open ground: the base's terrain is the terrain there)
                 const auto im = images(x, y);
                 float own = 1e9f, other = 1e9f;
-                for (size_t a = 1; a < im.size(); ++a) own = std::min(own, float(std::hypot(im[a].first - x, im[a].second - y)));
-                if (im.size() == 4) own = std::min(own, float(std::hypot(im[1].first - im[2].first, im[1].second - im[2].second)));
+                const bool pair = pickKeep == 2 && im.size() == 4;  // (2 of 4 copies: the place and the copy opposite it)
+                for (size_t a = 1; a < im.size(); ++a)
+                    if (!pair || a == 3) own = std::min(own, float(std::hypot(im[a].first - x, im[a].second - y)));
+                if (im.size() == 4 && !pair) own = std::min(own, float(std::hypot(im[1].first - im[2].first, im[1].second - im[2].second)));
                 for (const Site& o : sites) other = std::min(other, float(std::hypot(o.x - x, o.y - y)));
                 const float v = score(own, other, x, y);
                 if (v < -1e8f) continue;
@@ -2173,8 +2182,12 @@ static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, c
     std::string problem;
     std::vector<std::pair<int, int>> mains;
     int player = 0;
+    // The copies of the place `k` of the start locations that have a player (0: all): the last place has fewer when the
+    // players do not fill the symmetry's copies. Its natural and its other bases are at the same copies.
+    auto keepOf = [&](int k) { return players - k * group < group ? std::max(1, players - k * group) : 0; };
     for (int k = 0; k < orbits; ++k) {
         int x = 0, y = 0;
+        pickKeep = keepOf(k);
         const bool got = pinned(k, x, y) || pick([&](float own, float other, int px, int py) {
             const float near = std::min(own, other);
             if (near < 24) return -1e9f;
@@ -2186,26 +2199,28 @@ static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, c
             break;
         }
         mains.push_back({x, y});
-        addOrbit(x, y, k, [&](Site& st) { st.kind = player < players ? 0 : 2, st.player = player < players ? player : -1, ++player; });
+        addOrbit(x, y, k, [&](Site& st) { st.kind = 0, st.player = player++; }, keepOf(k));  // (no base at a copy that no player has)
     }
     const float natWant = std::clamp(meleeNaturalTarget(s.rush) * 0.8f, 16.0f, 26.0f);
     for (size_t k = 0; k < mains.size() && s.basesPerPlayer >= 2; ++k) {
         int x = 0, y = 0;
         const auto [mx, my] = mains[k];
+        pickKeep = keepOf(int(k));
         if (!pinned(orbits + int(k), x, y) && !pick([&](float own, float other, int px, int py) {
                 const float d = float(std::hypot(px - mx, py - my));
                 if (d < 14 || d > 34 || own < 14 || other < 14) return -1e9f;
                 return -std::fabs(d - natWant);
             }, x, y))
             continue;
-        addOrbit(x, y, orbits + int(k), [](Site& st) { st.kind = 1; });
+        addOrbit(x, y, orbits + int(k), [](Site& st) { st.kind = 1; }, keepOf(int(k)));
     }
     for (int k = 0; k < std::max(0, s.basesPerPlayer - 2) * orbits; ++k) {
         int x = 0, y = 0;
+        pickKeep = keepOf(k % orbits);
         if (!pinned(2 * orbits + k, x, y) &&
             !pick([&](float own, float other, int, int) { return std::min(own, other) < 16 ? -1e9f : std::min({own, other, 64.0f}); }, x, y))
             break;
-        addOrbit(x, y, 2 * orbits + k, [](Site& st) { st.kind = 2; });
+        addOrbit(x, y, 2 * orbits + k, [](Site& st) { st.kind = 2; }, keepOf(k % orbits));
     }
     // Each base's ground: the terrain at its middle (not open ground there: the terrain of the nearest open ground), in
     // an area with 8 corners round it.
@@ -2326,31 +2341,87 @@ static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, c
     }
     for (size_t i = 0; i < units.size(); ++i) units[i].serial = uint32_t(i + 1);
     // The check (TER-95): each start reaches the others by ground, on a path wide enough for large units.
-    ed.finishGenerated(units);
-    PathingInput in2 = in;
-    in2.units = &ed.units(), in2.sprites = &ed.sprites();
-    const PathingAnalysis pb = analyzePathing(in2, PathingOptions{});
-    int region = -1;
-    result.connected = true;
-    for (const Base& b : pb.bases) {
-        if (!b.start || b.region < 0) continue;
-        if (region < 0) region = b.region;
-        else if (b.region != region) result.connected = false;
-    }
-    if (!result.connected && problem.empty()) problem = "a start location is not joined to the others by ground";
-    std::vector<double> rush;
-    for (const Base& b : pb.bases) {
-        if (!b.start) continue;
-        const int i = int(&b - pb.bases.data());
-        double best = 1e9;
+    // The check (TER-95): each start reaches the others by ground. Where one does not (water, cliffs or a way that is too
+    // narrow between them), a path of ground goes from each start location to the middle of the map (the same for each
+    // copy, so the map keeps its symmetry; its terrain: the ground of the lowest start location), and the check runs again.
+    for (int pass = 0; pass < 2; ++pass) {
+        std::string found = problem;
+        ed.finishGenerated(units);
+        PathingInput in2 = in;
+        in2.units = &ed.units(), in2.sprites = &ed.sprites();
+        const PathingAnalysis pb = analyzePathing(in2, PathingOptions{});
+        int region = -1;
+        result.connected = true;
+        for (const Base& b : pb.bases) {
+            if (!b.start || b.region < 0) continue;
+            if (region < 0) region = b.region;
+            else if (b.region != region) result.connected = false;
+        }
+        if (!result.connected && found.empty()) found = "a start location is not joined to the others by ground";
+        std::vector<double> rush;
+        for (const Base& b : pb.bases) {
+            if (!b.start) continue;
+            const int i = int(&b - pb.bases.data());
+            double best = 1e9;
+            for (const GroundPath& gp : pb.paths)
+                if (gp.found && (gp.from == i || gp.to == i)) best = std::min(best, gp.lengthTiles);
+            if (best < 1e8) rush.push_back(best);
+        }
+        std::sort(rush.begin(), rush.end());
+        result.rushTiles = rush.empty() ? 0 : rush[rush.size() / 2];
         for (const GroundPath& gp : pb.paths)
-            if (gp.found && (gp.from == i || gp.to == i)) best = std::min(best, gp.lengthTiles);
-        if (best < 1e8) rush.push_back(best);
+            if (!gp.found && found.empty()) found = "two starts are not joined by a path";
+        if (found == problem || pass == 1) {
+            problem = found;
+            break;
+        }
+        const Site* low = nullptr;
+        int lowE = 99;
+        for (const Site& st : sites) {
+            if (st.kind != 0) continue;
+            const int e = pb.grid.elevation(std::clamp(st.x * 4 + 2, 0, pb.grid.width - 1), std::clamp(st.y * 4 + 2, 0, pb.grid.height - 1));
+            if (e < lowE) lowE = e, low = &st;
+        }
+        const uint16_t terrain = low ? ed.terrainAt(low->x * 32 + 16, low->y * 32 + 16) : uint16_t(0);
+        if (!terrain) {
+            problem = found;
+            break;
+        }
+        Brush b;
+        b.shape = Brush::Circle, b.size = 8;
+        // (From each copy of a start location, also one with no player: the map keeps its symmetry. A base that is not
+        // a start location and is on a path gets the path's ground, so its units stay on flat ground; no doodads on a path.)
+        std::vector<std::pair<int, int>> from;
+        for (const Site& st : sites)
+            if (st.kind == 0)
+                for (const auto& im : images(st.x, st.y))
+                    if (std::find(from.begin(), from.end(), im) == from.end()) from.push_back(im);
+        for (const auto& [fx, fy] : from) {
+            ed.paintTerrainLine(fx * 32 + 16, fy * 32 + 16, W * 16, H * 16, terrain, b);
+            const int steps = std::max(1, int(std::hypot(W / 2 - fx, H / 2 - fy)) / 4);
+            for (int i = 0; i <= steps; ++i) {
+                const int px = (fx + (W / 2 - fx) * i / steps) * 32 + 16, py = (fy + (H / 2 - fy) * i / steps) * 32 + 16;
+                avoid.push_back({px - 5 * 32, py - 5 * 32, px + 5 * 32, py + 5 * 32});
+            }
+        }
+        for (const Site& st : sites) {
+            if (st.kind == 0) continue;
+            bool on = false;
+            for (const auto& [fx, fy] : from) {  // (the distance from the base to the path, in tiles)
+                const float dx = float(W / 2 - fx), dy = float(H / 2 - fy), l2 = std::max(1.0f, dx * dx + dy * dy);
+                const float t = std::clamp(((st.x - fx) * dx + (st.y - fy) * dy) / l2, 0.0f, 1.0f);
+                on = on || std::hypot(st.x - (fx + t * dx), st.y - (fy + t * dy)) < st.radius * 10 / 9 + 6;
+            }
+            if (!on) continue;
+            const int px = st.x * 32 + 16, py = st.y * 32 + 16;
+            const int ax = int(st.radius * 32 * 10 / 9), ay = int(st.radius * 32 * 8 / 9), c = int(st.radius * 32 * 4 / 9);
+            std::vector<std::pair<int, int>> pts;
+            for (const auto& [dx, dy] : {std::pair{-ax + c, -ay}, std::pair{ax - c, -ay}, std::pair{ax, -ay + c}, std::pair{ax, ay - c}, std::pair{ax - c, ay},
+                                         std::pair{-ax + c, ay}, std::pair{-ax, ay - c}, std::pair{-ax, -ay + c}})
+                pts.push_back({std::clamp(px + dx, 0, W * 32 - 1), std::clamp(py + dy, 0, H * 32 - 1)});
+            ed.fillTerrainPolygon(pts, terrain);
+        }
     }
-    std::sort(rush.begin(), rush.end());
-    result.rushTiles = rush.empty() ? 0 : rush[rush.size() / 2];
-    for (const GroundPath& gp : pb.paths)
-        if (!gp.found && problem.empty()) problem = "two starts are not joined by a path";
     result.bases = placed;
     result.problem = problem;
 }
@@ -2360,9 +2431,10 @@ static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, c
 static bool generateShapes(Editor& ed, const MeleeSettings& s, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error, bool preview) {
     const auto t0 = std::chrono::steady_clock::now();
     const int size = std::clamp(s.size / 4 * 4, 64, 256);
-    if (!ed.newMap(uint16_t(size), uint16_t(size), s.era, 1, error)) return false;
+    const int sizeH = mapHeight(s);
+    if (!ed.newMap(uint16_t(size), uint16_t(sizeH), s.era, 1, error)) return false;
     TerrainGenParams p;
-    p.width = p.height = uint16_t(size), p.era = s.era, p.seed = seed ? seed : 1;
+    p.width = uint16_t(size), p.height = uint16_t(sizeH), p.era = s.era, p.seed = seed ? seed : 1;
     p.shares = s.shares;
     const bool layered = applyLayers(s, p);
     p.got = &result.layerGot;
@@ -2538,12 +2610,12 @@ static void imageAverage(int iw, int ih, const std::vector<uint8_t>& rgba, doubl
 
 // The level of each point of the tile grid ((size + 1) x (size + 1)) from an image: each point is the average of the
 // image's pixels round it (transparent pixels count as ground).
-static std::vector<uint8_t> imageLevels(const MeleeSettings& s, int size, int iw, int ih, const std::vector<uint8_t>& rgba) {
-    std::vector<uint8_t> levels(size_t(size + 1) * size_t(size + 1), kGenLow);
+static std::vector<uint8_t> imageLevels(const MeleeSettings& s, int size, int sizeH, int iw, int ih, const std::vector<uint8_t>& rgba) {
+    std::vector<uint8_t> levels(size_t(size + 1) * size_t(sizeH + 1), kGenLow);
     double ox = 0, oy = 0, sw = iw, sh = ih;  // (the part of the image used: all, or the middle square)
     if (s.imageCrop) {
-        const double side = std::min(iw, ih);
-        ox = (iw - side) / 2, oy = (ih - side) / 2, sw = sh = side;
+        sw = std::min(double(iw), double(ih) * size / sizeH), sh = sw * sizeH / size;  // (the middle part with the map's proportions)
+        ox = (iw - sw) / 2, oy = (ih - sh) / 2;
     }
     // Own colors: the three color groups (dark, middle, light) and the level of each, in one of the 6 orders.
     static const uint8_t kOrders[6][3] = {{kGenWater, kGenLow, kGenHigh}, {kGenLow, kGenWater, kGenHigh}, {kGenLow, kGenHigh, kGenWater},
@@ -2551,9 +2623,9 @@ static std::vector<uint8_t> imageLevels(const MeleeSettings& s, int size, int iw
     double groups[3][3];
     const bool own = s.imageColors && s.imageColorRule == 4 && imageGroups(iw, ih, rgba, groups);
     const uint8_t* order = kOrders[std::clamp(s.imageColorOrder, 0, 5)];
-    for (int y = 0; y <= size; ++y)
+    for (int y = 0; y <= sizeH; ++y)
         for (int x = 0; x <= size; ++x) {
-            const double cx = ox + sw * x / size, cy = oy + sh * y / size, rx = std::max(0.5, sw / size / 2), ry = std::max(0.5, sh / size / 2);
+            const double cx = ox + sw * x / size, cy = oy + sh * y / sizeH, rx = std::max(0.5, sw / size / 2), ry = std::max(0.5, sh / sizeH / 2);
             double avg[3];
             imageAverage(iw, ih, rgba, cx - rx, cy - ry, cx + rx, cy + ry, avg);  // (transparent: middle gray, ground)
             const double r = avg[0], g = avg[1], b = avg[2];
@@ -2583,18 +2655,18 @@ static std::vector<uint8_t> imageLevels(const MeleeSettings& s, int size, int iw
 
 // The map tiles that are null (1), `size` x `size`: the image's transparent parts (MeleeSettings::imageNullClear).
 // Empty: none.
-static std::vector<uint8_t> imageNulls(const MeleeSettings& s, int size, int iw, int ih, const std::vector<uint8_t>& rgba) {
+static std::vector<uint8_t> imageNulls(const MeleeSettings& s, int size, int sizeH, int iw, int ih, const std::vector<uint8_t>& rgba) {
     if (!s.imageNullClear) return {};
-    std::vector<uint8_t> out(size_t(size) * size_t(size), 0);
+    std::vector<uint8_t> out(size_t(size) * size_t(sizeH), 0);
     double ox = 0, oy = 0, sw = iw, sh = ih;
     if (s.imageCrop) {
-        const double side = std::min(iw, ih);
-        ox = (iw - side) / 2, oy = (ih - side) / 2, sw = sh = side;
+        sw = std::min(double(iw), double(ih) * size / sizeH), sh = sw * sizeH / size;  // (the middle part with the map's proportions)
+        ox = (iw - sw) / 2, oy = (ih - sh) / 2;
     }
     bool any = false;
-    for (int y = 0; y < size; ++y)
+    for (int y = 0; y < sizeH; ++y)
         for (int x = 0; x < size; ++x) {
-            const double x0 = ox + sw * x / size, y0 = oy + sh * y / size, x1 = ox + sw * (x + 1) / size, y1 = oy + sh * (y + 1) / size;
+            const double x0 = ox + sw * x / size, y0 = oy + sh * y / sizeH, x1 = ox + sw * (x + 1) / size, y1 = oy + sh * (y + 1) / sizeH;
             // (the middle pixel's alpha)
             const int px = std::clamp(int((x0 + x1) / 2), 0, iw - 1), py = std::clamp(int((y0 + y1) / 2), 0, ih - 1);
             const bool null = rgba[(size_t(py) * size_t(iw) + size_t(px)) * 4 + 3] < 128;
@@ -2638,7 +2710,7 @@ static void imageAdjust(const MeleeSettings& s, double c[3]) {
 
 // Image as tiles: each map tile is the tileset's tile with the nearest 4 quarters (TER-107). The tiles: the terrain
 // groups (not the doodads' groups, from 1024), each megatile once.
-static std::vector<uint16_t> imageTiles(const Tileset& ts, const MeleeSettings& s, int size, int iw, int ih, const std::vector<uint8_t>& rgba) {
+static std::vector<uint16_t> imageTiles(const Tileset& ts, const MeleeSettings& s, int size, int sizeH, int iw, int ih, const std::vector<uint8_t>& rgba) {
     struct Cand {
         float f[12];
         float sum;
@@ -2669,19 +2741,19 @@ static std::vector<uint16_t> imageTiles(const Tileset& ts, const MeleeSettings& 
             cd.tile = uint16_t(gi * 16 + size_t(i));
             cands.push_back(cd);
         }
-    std::vector<uint16_t> tiles(size_t(size) * size_t(size), 0);
+    std::vector<uint16_t> tiles(size_t(size) * size_t(sizeH), 0);
     if (cands.empty()) return tiles;
     // (sorted by the sum of the values: |a - b|^2 >= (sum a - sum b)^2 / 12, so the search goes out from the nearest sum
     // and stops where that bound is more than the best found)
     std::sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) { return a.sum < b.sum; });
     double ox = 0, oy = 0, sw = iw, sh = ih;
     if (s.imageCrop) {
-        const double side = std::min(iw, ih);
-        ox = (iw - side) / 2, oy = (ih - side) / 2, sw = sh = side;
+        sw = std::min(double(iw), double(ih) * size / sizeH), sh = sw * sizeH / size;  // (the middle part with the map's proportions)
+        ox = (iw - sw) / 2, oy = (ih - sh) / 2;
     }
-    const double tw = sw / size, th = sh / size;
+    const double tw = sw / size, th = sh / sizeH;
     std::unordered_map<std::string, uint16_t> memo;  // (the same quarters, each value to a whole number: the same tile)
-    for (int y = 0; y < size; ++y)
+    for (int y = 0; y < sizeH; ++y)
         for (int x = 0; x < size; ++x) {
             double q[4][3];
             for (int k = 0; k < 4; ++k) {
@@ -2735,32 +2807,33 @@ static std::vector<uint16_t> imageTiles(const Tileset& ts, const MeleeSettings& 
 static bool generateImage(Editor& ed, const MeleeSettings& s, uint32_t seed, MeleeResult& result, std::string& error, bool preview) {
     const auto t0 = std::chrono::steady_clock::now();
     const int size = std::clamp(s.size / 4 * 4, 64, 256);
+    const int sizeH = mapHeight(s);
     int iw = 0, ih = 0;
     std::vector<uint8_t> rgba;
     if (s.image.empty() || !readImage(s.image, iw, ih, rgba)) {  // (the preview: a blank map and the page's warning; Create: an error)
         result.problem = s.image.empty() ? "no image" : "unreadable image";
         if (!preview) return error = s.image.empty() ? "Choose an image" : "Could not read the image (PNG, BMP, GIF or JPEG)", false;
-        return ed.newMap(uint16_t(size), uint16_t(size), s.era, 1, error);
+        return ed.newMap(uint16_t(size), uint16_t(sizeH), s.era, 1, error);
     }
     if (s.imageTiles) {  // (raw tiles: no ISOM, no doodads)
-        if (!ed.newMap(uint16_t(size), uint16_t(size), s.era, 1, error)) return false;
-        std::vector<uint16_t> tiles = imageTiles(ed.tileset(), s, size, iw, ih, rgba);
-        const std::vector<uint8_t> nulls = imageNulls(s, size, iw, ih, rgba);
+        if (!ed.newMap(uint16_t(size), uint16_t(sizeH), s.era, 1, error)) return false;
+        std::vector<uint16_t> tiles = imageTiles(ed.tileset(), s, size, sizeH, iw, ih, rgba);
+        const std::vector<uint8_t> nulls = imageNulls(s, size, sizeH, iw, ih, rgba);
         for (size_t i = 0; i < nulls.size() && i < tiles.size(); ++i)
             if (nulls[i]) tiles[i] = 0;
-        if (!ed.newMapFromTiles(uint16_t(size), uint16_t(size), s.era, tiles, error)) return false;
+        if (!ed.newMapFromTiles(uint16_t(size), uint16_t(sizeH), s.era, tiles, error)) return false;
         ed.finishGenerated({});
         result.ok = true;
         result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
         return true;
     }
     TerrainGenParams p;
-    p.width = p.height = uint16_t(size), p.era = s.era, p.seed = seed ? seed : 1;
+    p.width = uint16_t(size), p.height = uint16_t(sizeH), p.era = s.era, p.seed = seed ? seed : 1;
     p.shares = s.shares;
     patchShape(s, p);
     applyLayers(s, p);
     p.got = &result.layerGot;
-    p.levels = imageLevels(s, size, iw, ih, rgba);
+    p.levels = imageLevels(s, size, sizeH, iw, ih, rgba);
     std::srand(p.seed);
     if (!ed.generateMap(p, error)) return false;
     bool sea = false;  // (a tileset with no sea: the water points are low ground)
@@ -2769,9 +2842,9 @@ static bool generateImage(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
     for (uint8_t l : p.levels) wet += sea && l == kGenWater;
     result.water = float(wet) / float(p.levels.size());
     // (the null parts: null tiles in one edit, before the doodads)
-    if (const std::vector<uint8_t> nulls = imageNulls(s, size, iw, ih, rgba); !nulls.empty()) {
+    if (const std::vector<uint8_t> nulls = imageNulls(s, size, sizeH, iw, ih, rgba); !nulls.empty()) {
         std::vector<Editor::TileAt> cells;
-        for (int y = 0; y < size; ++y)
+        for (int y = 0; y < sizeH; ++y)
             for (int x = 0; x < size; ++x)
                 if (nulls[size_t(y) * size_t(size) + size_t(x)]) cells.push_back({x, y, 0});
         ed.placeTileValues(cells);

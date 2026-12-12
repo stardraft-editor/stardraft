@@ -53,7 +53,7 @@ struct MeleeSettings {
     int imageWater = 25;            // light and dark: darker than this (0 to 100) is water
     int imageHigh = 65;             // light and dark: lighter than this (0 to 100) is high ground
     bool imageInvert = false;       // light and dark: dark is high
-    bool imageCrop = false;         // the image's middle square, else the whole image stretched to the map
+    bool imageCrop = false;         // the image's middle part with the map's proportions, else the whole image stretched to the map
     bool imageTiles = false;        // make as tiles (each map tile the tileset's tile nearest in color), else isometric terrain
     bool imageMatchLight = false;   // tiles: match the light and the saturation only (not the hue), else the colors
     // The colors: how they are read (0 Map: blue is water, white or light gray is high ground; 1 Satellite: blue is
@@ -100,6 +100,7 @@ struct MeleeSettings {
     uint16_t era = 0;               // tileset
     int players = 4;                // 2 to 4 (more players later)
     int size = 128;                 // map side in tiles: 96 to 256, a multiple of 4 (exact mirrors)
+    int sizeH = 0;                  // Shapes, Image, Remix: the map's height in tiles (0: as size, which is the width then)
     int basesPerPlayer = 4;         // with the main and the natural: 2 to 8
     int rush = 50;                  // 0 short, 50 medium, 100 long: the ground distance between close starts
     int openness = 50;              // 0 tight, 50 normal, 100 open: path width and filler
