@@ -71,7 +71,7 @@ inline bool valuePopHint(const ValuePopSpec& spec, bool number, const std::strin
         return true;
     }
     if (spec.max >= spec.min && (r.value < spec.min || r.value > spec.max))
-        return hint = L"Use a value from " + std::to_wstring(spec.min) + L" to " + std::to_wstring(spec.max), bad = true, false;
+        return hint = L"Use value from " + std::to_wstring(spec.min) + L" to " + std::to_wstring(spec.max), bad = true, false;
     auto seconds = [](double s) {
         wchar_t b[48];
         if (s >= 60) std::swprintf(b, 48, L"%d:%02d", int(s) / 60, int(s) % 60);
@@ -443,7 +443,7 @@ public:
             add(game_, {0, 0, 0, 0});
         }
         if (spec.wantsMap && number_) {
-            map_.setText(tr(L"Select on the map\x2026"));
+            map_.setText(tr(L"Select on map\x2026"));
             map_.onClick = [this] {
                 *spec_.wantsMap = true;
                 finish(false);
@@ -877,7 +877,7 @@ private:
         }
         TriggerTextPart part = parts[0];
         const bool game = part.kind == TriggerTextPart::Kind::GameValue;
-        std::vector<ListPickItem> items{{game ? L"Another value from the game\x2026" : L"Change the value\x2026", L"", "value"}};
+        std::vector<ListPickItem> items{{game ? L"Another value from the game\x2026" : L"Change value\x2026", L"", "value"}};
         for (const auto& [code, name] : triggerTextFormats())
             if (code != "c") items.push_back({L"Show as " + widen(name), L"Show as", "f:" + code});  // (a player's color: the color row)
         items.push_back({L"Remove", L"", "remove"});
@@ -886,7 +886,7 @@ private:
         if (choice.rfind("f:", 0) == 0) part.format = choice.substr(2);
         else if (choice == "value" && game) {
             if (part.value < 0 || part.value >= int(values_.size())) return;
-            const std::string id = pick(tr(L"Search values from the game"), valueBlockPickItems(), values_[size_t(part.value)].def, box);
+            const std::string id = pick(tr(L"Search values from game"), valueBlockPickItems(), values_[size_t(part.value)].def, box);
             const TriggerDef* nd = id.empty() ? nullptr : TriggerDef::find(id);
             if (!nd || !nd->value) return;
             values_[size_t(part.value)] = TriggerCall::make(*nd);

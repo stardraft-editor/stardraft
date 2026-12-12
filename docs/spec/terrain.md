@@ -648,7 +648,7 @@ Users (STRATEGY.md, "Users"):
 - TER-81: Paint fog and Erase fog (Shift+F; tool group 6) change MASK for the players selected under the tools (1 to 8; at
   least one), with the brush, a rectangle or a fill. One edit is one undo step, "Change the fog of war". While a fog tool
   is on, the overlay shows the MASK of those players only: dark where all have fog, gray where some have it.
-- TER-82: View > Display > Fog of war of the selected player shows what that player sees at the start: units' sight (the
+- TER-82: View > Display > Fog of war shows what that player sees at the start: units' sight (the
   project's units.dat Sight Range, else the game's), shared vision of the force, a ground unit does not see higher ground,
   a flying unit sees all, start locations see nothing. Players 9 to 12 are unexplored where one of players 1 to 8 is.
 

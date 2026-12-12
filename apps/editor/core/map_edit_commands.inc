@@ -163,7 +163,7 @@ void pasteMapCopy(AppState& app) {
             return setMessage(dd ? L"Nothing copied: select doodads and press Ctrl+C" : L"Nothing copied: select sprites and press Ctrl+C");
         if (dd && app.doodadClipEra != app.ed->era())  // (another map's: its tileset's doodads)
             return setMessage(L"The copied doodads are " + std::wstring(kTilesetNames[app.doodadClipEra & 7]) +
-                              L" doodads. You can paste them only in a map of that tileset.");
+                              L"doodads. They paste only into a map of that tileset.");
         app.toolByMode[int(app.mode)] = 0;
         app.palette = -1, shellPaletteChosen().clear();
         app.pastingItems = true;
@@ -187,7 +187,7 @@ void pasteMapCopy(AppState& app) {
         if (app.terrainRect ? !app.ed->hasTileClipboard() : !app.ed->hasTerrainClipboard()) {
             if (otherTileset)
                 return setMessage(L"The copied terrain is " + std::wstring(kTilesetNames[gTerrainCopy.era & 7]) +
-                                  L" terrain. You can paste it only in a map of that tileset.");
+                                  L" terrain. It pastes only into a map of that tileset.");
             if (!(app.terrainRect ? app.ed->hasTerrainClipboard() : app.ed->hasTileClipboard()))
                 return setMessage(L"Nothing copied: select terrain with the Select tool and press Ctrl+C");
             setTerrainRect(!app.terrainRect);
@@ -289,7 +289,7 @@ void copyMapSelection(AppState& app) {
         setMessage(L"Copied " + std::to_wstring(items.size()) + (dd ? L" doodads" : L" sprites"));
     } else if (app.mode == Mode::Locations) {
         const std::vector<int> locs = app.ed->selectedLocations();
-        if (locs.empty()) return setMessage(L"Select a location first");
+        if (locs.empty()) return setMessage(L"Select location first");
         app.locationClip.clear();
         for (int l : locs) app.locationClip.push_back(locationCopyOf(*app.ed, l));
         setMessage(L"Copied " + locationsText(*app.ed, locs));
@@ -331,7 +331,7 @@ void cutMapSelection(AppState& app) {
     app.ed->endStroke();
     app.ed->takeUnitsRemovedByTerrain();  // (the next paint's message counts only what it removes)
     mapLayersSync();  // (on a layer: NULL in its place, at once; core/map_layers.inc)
-    setMessage(mapLayersOnLayer() ? L"Cut the terrain: what is under the layer shows in its place (one undo step)"
+    setMessage(mapLayersOnLayer() ? L"Cut the terrain"
                                   : L"Cut the terrain: " + std::to_wstring(n) + L" null tiles in its place (one undo step)");
     app.dirty = true;
 }
@@ -657,7 +657,7 @@ bool commandMapEdit(AppState& app, int id) {
         for (auto& d : gDocs)
             if (d.ed) d.ed->setAllowStacking(app.allowStacking);
         if (app.ed) app.ed->setAllowStacking(app.allowStacking);
-        setMessage(app.allowStacking ? L"Units: can be on top of others" : L"Units: cannot be on top of others (air units also)");
+        setMessage(app.allowStacking ? L"Units: can be on top of others" : L"Units: stacking off");
         break;
     case ID_OPT_ANIMATE:
         app.animate = !app.animate;

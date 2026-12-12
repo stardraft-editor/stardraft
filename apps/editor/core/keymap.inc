@@ -17,9 +17,9 @@ struct ProgramKey {
 };
 constexpr ProgramKey kFixedKeys[] = {
     {"Ctrl+Tab", ID_TAB_NEXT, false, L"Next tab"}, {"Ctrl+Shift+Tab", ID_TAB_PREV, false, L"Next tab"},
-    {"Ctrl+Shift+T", ID_GO_TRIGGERS, false, L"Pages of the tab"}, {"Ctrl+Shift+B", ID_GO_BRIEFING, false, L"Pages of the tab"},
-    {"Ctrl+Shift+Enter", ID_GO_PROPS, false, L"Pages of the tab"}, {"Ctrl+Shift+A", ID_GO_ASSETS, false, L"Pages of the tab"},
-    {"Ctrl+Shift+D", ID_GO_DATA, false, L"Pages of the tab"}, {"Ctrl+Shift+M", ID_CREATE_MIRRORED, false, L"Create mirrored version"},
+    {"Ctrl+Shift+T", ID_GO_TRIGGERS, false, L"Tab pages"}, {"Ctrl+Shift+B", ID_GO_BRIEFING, false, L"Tab pages"},
+    {"Ctrl+Shift+Enter", ID_GO_PROPS, false, L"Tab pages"}, {"Ctrl+Shift+A", ID_GO_ASSETS, false, L"Tab pages"},
+    {"Ctrl+Shift+D", ID_GO_DATA, false, L"Tab pages"}, {"Ctrl+Shift+M", ID_CREATE_MIRRORED, false, L"Create mirrored version"},
     // (before the tools' letters: on the Classic triggers page only)
     {"T", ID_CT_ADD_TRIGGER, false, L"Classic triggers"}, {"C", ID_CT_ADD_CONDITION, false, L"Classic triggers"},
     {"A", ID_CT_ADD_ACTION, false, L"Classic triggers"},
@@ -42,7 +42,7 @@ constexpr ProgramKey kFixedKeys[] = {
     {"Alt+6", ID_MIRROR_KEY + 6, true, L"Symmetry"},
 #ifdef __APPLE__  // macOS: Cmd+` (with Shift: back) is the next tab; Cmd+, is the application menu's Settings
     {"Ctrl+`", ID_TAB_NEXT, false, L"Next tab"}, {"Ctrl+Shift+`", ID_TAB_PREV, false, L"Next tab"},
-    {"Ctrl+,", ID_OPT_WINDOW, false, L"Keys of the system"},
+    {"Ctrl+,", ID_OPT_WINDOW, false, L"System keys"},
 #endif
     // The zoom (sdl_main_view.inc: MainView::key takes Ctrl with - + = in the Map workspace first)
     {"Ctrl++", ID_VIEW_ZOOMIN, false, L"Zoom"}, {"Ctrl+=", ID_VIEW_ZOOMIN, false, L"Zoom"}, {"Ctrl+-", ID_VIEW_ZOOMOUT, false, L"Zoom"},
@@ -67,18 +67,18 @@ constexpr OtherFixedKey kOtherFixedKeys[] = {
     {"-", L"Players"}, {"Shift+-", L"Players"}, {"+", L"Zoom"}, {"Shift++", L"Zoom"}, {"Ctrl+Shift++", L"Zoom"},
     {"Ctrl+Shift+=", L"Zoom"}, {"Ctrl+Shift+-", L"Zoom"},
     // (a text field takes these with no modifier: a one-key shortcut on them would run while it types)
-    {"Backspace", L"Keys of the window"}, {"Home", L"Keys of the window"}, {"End", L"Keys of the window"},
-    {"PgUp", L"Keys of the window"}, {"PgDn", L"Keys of the window"},
+    {"Backspace", L"Window keys"}, {"Home", L"Window keys"}, {"End", L"Keys of the window"},
+    {"PgUp", L"Window keys"}, {"PgDn", L"Window keys"},
     {"R", L"Turn and mirror"}, {"Shift+R", L"Turn and mirror"}, {"Shift+M", L"Turn and mirror"},
-    {"Left", L"Move the selection"}, {"Right", L"Move the selection"}, {"Up", L"Move the selection"}, {"Down", L"Move the selection"},
-    {"Shift+Left", L"Move the selection"}, {"Shift+Right", L"Move the selection"}, {"Shift+Up", L"Move the selection"},
-    {"Shift+Down", L"Move the selection"}, {"Ctrl+Left", L"Move the selection"}, {"Ctrl+Right", L"Move the selection"},
-    {"Ctrl+Up", L"Move the selection"}, {"Ctrl+Down", L"Move the selection"},
-    {"Esc", L"Keys of the window"}, {"Tab", L"Keys of the window"}, {"Shift+Tab", L"Keys of the window"}, {"Enter", L"Keys of the window"},
-    {"F10", L"Keys of the window"}, {"Alt+F4", L"Keys of the window"},
+    {"Left", L"Move selection"}, {"Right", L"Move selection"}, {"Up", L"Move the selection"}, {"Down", L"Move the selection"},
+    {"Shift+Left", L"Move selection"}, {"Shift+Right", L"Move selection"}, {"Shift+Up", L"Move the selection"},
+    {"Shift+Down", L"Move selection"}, {"Ctrl+Left", L"Move selection"}, {"Ctrl+Right", L"Move the selection"},
+    {"Ctrl+Up", L"Move selection"}, {"Ctrl+Down", L"Move selection"},
+    {"Esc", L"Window keys"}, {"Tab", L"Window keys"}, {"Shift+Tab", L"Keys of the window"}, {"Enter", L"Keys of the window"},
+    {"F10", L"Window keys"}, {"Alt+F4", L"Window keys"},
 #ifdef __APPLE__  // (the application menu's and the Window menu's keys: macOS takes them first)
-    {"Ctrl+Q", L"Keys of the system"}, {"Ctrl+M", L"Keys of the system"}, {"Ctrl+H", L"Keys of the system"},
-    {"Ctrl+Alt+H", L"Keys of the system"},
+    {"Ctrl+Q", L"System keys"}, {"Ctrl+M", L"System keys"}, {"Ctrl+H", L"Keys of the system"},
+    {"Ctrl+Alt+H", L"System keys"},
 #endif
 };
 

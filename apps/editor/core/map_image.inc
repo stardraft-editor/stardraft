@@ -375,7 +375,7 @@ public:
             auto label = [&](uint16_t t) {  // (its name, and its subtitle as the palette shows it: Mineral Field (Type 2))
                 return widen(types[t].name) + (types[t].subtitle.empty() ? L"" : L" (" + widen(types[t].subtitle) + L")");
             };
-            std::vector<stardraft::kit::DropdownItem> items{{tr(L"Add a unit\x2026"), -1, -1}};
+            std::vector<stardraft::kit::DropdownItem> items{{tr(L"Add unit\x2026"), -1, -1}};
             for (uint16_t t = 0; t < types.size(); ++t)
                 if (!types[t].name.empty()) items.push_back({label(t), -1, int(t)}), addTypes_.push_back(t);
             add_.setItems(std::move(items));

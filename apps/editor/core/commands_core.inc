@@ -102,7 +102,7 @@ bool commandPortable(AppState& app, int id) {
         return true;
     }
     if (!commandInMode(id)) {  // a shortcut or a command of the other mode
-        setMessage(app, classicMode() ? L"This tab is a classic map. This command needs a project. File > Project > Make this map a project makes one."
+        setMessage(app, classicMode() ? L"This tab is a classic map. This command needs a project. File > Project > Convert map to project makes one."
                                  : L"This command is for classic maps only");
         return true;
     }

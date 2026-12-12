@@ -10,7 +10,6 @@ error-words | apps/editor/core/map_commands.inc | 'Invalid resource &depot' | th
 error-words | apps/editor/core/map_commands.inc | 'Invalid resource &node' | the name of the view (Invalid resource depot, Invalid resource node), not an error text
 term:erase | apps/editor/core/map_input.inc | 'Could not erase: the map has no isometric terrain data' | the verb of the Erase tool (the tool's name)
 term:erase | apps/editor/core/map_input.inc | 'Erased' | the verb of the Erase tool (the tool's name)
-term:erase | apps/editor/core/palette_tools.inc | "Erase: the brush makes the terrain under it Dirt (where the tileset has no Dirt: its first terrain), with the brush's si" | the verb of the Erase tool (the tool's name)
 last-stop | apps/editor/core/releases.inc | ').\n\nThe release before the update is in its place again' | a part of a text: the next part continues the sentence
 error-words | apps/editor/core/resource_zones.inc | 'Invalid resource depot: the box of a town hall or a start location must not reach into the red areas' | the name of the view (Invalid resource depot, Invalid resource node), not an error text
 error-words | apps/editor/core/resource_zones.inc | 'Invalid resource node: the box of a resource must not reach into the orange areas' | the name of the view (Invalid resource depot, Invalid resource node), not an error text

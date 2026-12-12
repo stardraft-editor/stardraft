@@ -83,11 +83,11 @@ a title. Numbers in fields are right-aligned in the monospace font (the Data for
 
 | Control | Kit | Where |
 |---|---|---|
-| Button | `ui::button`, `ui::buttonFace`, `ui::buttonsRight` | Dialogs (Make this map a project, Unit properties, Location properties, rename), the map pages' Apply and Revert, the New page, the start page, pop-outs (value, button, block picker), the Project page, the triggers' empty category ("New trigger", ...), the Data list's Changed/All, the map's View. Tones: Normal; Primary for what a dialog or form is for (OK, Create, New trigger); Danger. Native push buttons: the default button is Primary. |
+| Button | `ui::button`, `ui::buttonFace`, `ui::buttonsRight` | Dialogs (Convert map to project, Unit properties, Location properties, rename), the map pages' Apply and Revert, the New page, the start page, pop-outs (value, button, block picker), the Project page, the triggers' empty category ("New trigger", ...), the Data list's Changed/All, the map's View. Tones: Normal; Primary for what a dialog or form is for (OK, Create, New trigger); Danger. Native push buttons: the default button is Primary. |
 | Segmented choice | `ui::buttonFace` (the chosen one Primary), joined | The map's modes in the top tool bar (Terrain, Units, Doodads, Sprites, Locations); Isometric and Rectangle at the top of the Terrain tool strip; the Generate map page's Players, Symmetry, Water place and geysers. |
 | Slider | `ui::sliderFace`, `ui::trackbarCustomDraw` | The Generate map page's values (each with a number box at its left: `GenPageView::numberRow`), the New page's map sizes. |
 | Number box | `ui::fieldBox` and the chevrons (`numberArrows`, `ui::glyph` E70E and E70D) | The tool strip's Size and Density (Terrain, and the sprays of Units and Doodads): the name, then the value in a field with up and down arrows at its right. The arrows and the mouse wheel step through the values (Size: 1, 2, ... 16, then 18 to 32; Density: 1 to 100%, in steps of 5); click the value to type a number (Enter or leaving the box sets it, into the range, Size to a whole number; Esc cancels; Up and Down step). Density is how much of the brush one spray puts down, each spray of a held spray too: that part of the terrain corners, rects or tiles, or one unit, doodad or sprite for that part of its tiles. Units, doodads and sprites go only where they fit, thus fewer can land; the status bar shows how many. The default value is 25% for Terrain and 10% for the others. The Data form's numbers have the same arrows. The simulation bar's mining panel has the same number box (`SimNumberBox`, sdl_mining_panel.inc) for the workers and each boost search's search time. |
-| Link | `ui::link` (`linkButton`) | Only to another entity (PRINCIPLES.md, "Buttons for actions, links for entities"). To change: these are actions and become quiet buttons with sentence case. A command inside text or under a list: "+ action", "+ button", "+ file", "+ new script", "Reset", "Make a list", "Copy a button from a set...". Quiet tone (dim) for second commands ("Rename", "Remove the list") and the triggers' "+ condition" / "+ action". |
+| Link | `ui::link` (`linkButton`) | Only to another entity (PRINCIPLES.md, "Buttons for actions, links for entities"). To change: these are actions and become quiet buttons with sentence case. A command inside text or under a list: "+ action", "+ button", "+ file", "+ new script", "Reset", "Make a list", "Copy button from set...". Quiet tone (dim) for second commands ("Rename", "Remove the list") and the triggers' "+ condition" / "+ action". |
 | Icon button | `ui::iconButton` (Bare or Boxed), `ui::iconFace` | Boxed: players and tool bars (the image player, the sound player, briefing playback, damage steps). Bare: beside fields (open an entry, another string), in table rows (play). |
 | Row actions | `ui::rowActions`, `ui::rowActionRect` + `ui::iconFace` | On the row under the mouse (or the selected one), at its right edge: Classic triggers (a trigger: turn off, duplicate, delete; a condition or action: turn off, move out, move in, duplicate, delete; a block: edit the block), trigger blocks (turn off, duplicate, delete), briefing actions (the same), buttons of a set (earlier, later, remove), scripts (open in your editor, show in folder, earlier, later, remove; a linked file: Remove link), files in memory, requirements and map sounds (remove), game sounds (add), Classic triggers (triggers: duplicate, delete; conditions and actions: turn off, duplicate, delete). Each has a tooltip. |
 | List row | `ui::listRow`, `ui::ownerRow`, `ui::rowText`, `ui::changedDot` | Every list: Data entries, the map palette, the quick picker, the list picker, the block picker, value suggestions, the image player's animations, briefing owners, buttons of a set, sound tables, scripts, the Map data lists, the Classic triggers lists. Selected: `kSel` and a 2 px accent bar; under the mouse: `kRowHot`. |
@@ -102,10 +102,10 @@ a title. Numbers in fields are right-aligned in the monospace font (the Data for
 | Section box | A native drop-down list (`gPal.sectionBox`; the Tiles grid's own `gTiles.filterBox`); the mouse wheel over the closed box goes to the next or the previous entry | Above the map palette's search box. Units, Doodads, Sprites: "All units" (doodads, sprites), then the palette's sections. Terrain in Rectangle mode: "All tiles", then the tileset's terrain types (the names of Isometric mode; the terrain types of a tile group come from the tile rules), "Doodad tiles" and "Null tiles". The grid shows only the tiles of that choice, still in one grid with no headings; the search box works together with it. |
 | Add row | `ui::addRow` (with `enabled`) | Under a list: Add a trigger, Add a condition, Add an action (the actions; the blocks first only when new blocks are on, `kClassicBatchesOffered`), Add values. At the limit it is gray, with no click; its tooltip gives the reason. |
 | Value chip | `ui::chipFace` | Values in a sentence: trigger blocks, briefing actions, Classic triggers' conditions and actions (a batch's variable: `variable "unit"`). Dim when the block is off; red when the value must be fixed; a 2 px accent line when Tab moved to it. Rich-text chips in the text pop-out are drawn by the rich text field (they hold a color and dashes for a player's color). |
-| Badge | `kit::Badge` (apps/kit/badge.h) | A state in a small box, kRadius corners, as wide as its text, at the left or the right of its frame: Neutral (kChipDim, kBorder, kDim), Good (kGoodFill, kGoodLine, kGood), Warn (kChipDim, kWarn), Bad (kBadFill, kBad). The text says the state; the tone repeats it. File > Import a project: Found, Not found, Included, From the build folder, Not imported: no build folder, Left out, Not supported. Not a value chip: it takes no input. |
-| Card | `kit::Card` (apps/kit/card.h) | A box in kPanel with a 1 px kBorder and kRadius corners, under a group of controls that belong together (its children, or views at its place added after it). File > Import a project: the step rail, the file, the new project, the map, the build folder, each part, the summary's counts. |
+| Badge | `kit::Badge` (apps/kit/badge.h) | A state in a small box, kRadius corners, as wide as its text, at the left or the right of its frame: Neutral (kChipDim, kBorder, kDim), Good (kGoodFill, kGoodLine, kGood), Warn (kChipDim, kWarn), Bad (kBadFill, kBad). The text says the state; the tone repeats it. File > Import project: Found, Not found, Included, From the build folder, Not imported: no build folder, Left out, Not supported. Not a value chip: it takes no input. |
+| Card | `kit::Card` (apps/kit/card.h) | A box in kPanel with a 1 px kBorder and kRadius corners, under a group of controls that belong together (its children, or views at its place added after it). File > Import project: the step rail, the file, the new project, the map, the build folder, each part, the summary's counts. |
 | Step box | `optionsview::StepBox`, `optionsview::paintStepBox` (core/views_options.inc) | A number with a - button at the box's left end and a + button at its right end (the signs as the simulation bar's speed has them); a click on one, or the mouse wheel on the box, steps the value by 1 within its range; a sign at its end of the range is faint. Program options > Simulation. |
-| Stepper | `kit::Stepper` (apps/kit/stepper.h) | The steps of a dialog that goes step by step, one under the other (`kit::kStepH`, 60 px): a 26 px circle, the name, a dim note. Done: a check mark (the check box's mark) on kAccentFill; the step that shows: its number on kAccentFill with a kAccent line; later: its number in kDim in a kBorderStrong circle; kAccentFill or kBorder lines join them. A click on a done step goes back to it (onSelect); it takes no keys (the dialog's Back and Next do). File > Import a project. |
+| Stepper | `kit::Stepper` (apps/kit/stepper.h) | The steps of a dialog that goes step by step, one under the other (`kit::kStepH`, 60 px): a 26 px circle, the name, a dim note. Done: a check mark (the check box's mark) on kAccentFill; the step that shows: its number on kAccentFill with a kAccent line; later: its number in kDim in a kBorderStrong circle; kAccentFill or kBorder lines join them. A click on a done step goes back to it (onSelect); it takes no keys (the dialog's Back and Next do). File > Import project. |
 | Title | `ui::title` (`formTitle`) | Data entries, the Strings and Buttons tabs, the Project page, the block help page (F1 in the Triggers workspace). Icon, name, and a dim line under it with "changed · Reset". |
 | Section heading | `ui::sectionHeader` | Data form sections, Buttons, Files, Project page sections, the block help page. |
 | Field label | `ui::fieldLabel` | Every form row: dim; green when the value is changed; faint when it cannot be changed. |
@@ -143,7 +143,7 @@ the rail's keys (Ctrl+1 to Ctrl+9) open them too. A page has three parts:
   Map properties (`map_properties.inc`), Players and forces (main.cpp), Classic triggers (`classic_triggers.inc`) or
   Map data (`classic_settings.inc`). Native controls (edit boxes, combo boxes, check boxes) are children of the
   page. Their rows use the kit's metrics: fields 24 high, rows 32 apart, `kDialogPad` at the edges.
-- *The bar*, which does not scroll: a hairline, then at the left a `ui::changedDot` and "Changes that are not applied"
+- *The bar*, which does not scroll: a hairline, then at the left a `ui::changedDot` and "Unapplied changes"
   (`kDim`) while the page has them; at the bottom right Apply (Primary) and Revert (`ui::button`, 28 high,
   `kButtonGap` apart). Both are off until something changed.
 
@@ -209,7 +209,7 @@ the Data workspace" (generated code), "euddraft plugin", or for a script file it
 14:02"). A file outside the project folder is a *linked file* (R5): "linked" starts its note, and its tooltip gives the
 full path. A file that is not found: "not found: Build stops" in `kWarn`. A change after the last build (the file is
 newer than the built map): "after the last build" in `kAccent`. The page reads the times again when StarDraft becomes
-the active program; it does not build by itself. Under the list: "+ new script" and "Link a file…" (`ui::link`). StarDraft
+the active program; it does not build by itself. Under the list: "+ new script" and "Link file…" (`ui::link`). StarDraft
 never writes to a linked file: Open in your editor (the system's "edit" verb for the file, else "open", else Notepad)
 and Remove link (the file stays) are its row actions.
 
@@ -247,7 +247,7 @@ these tabs. The tab holds a small blank map until it becomes a document.
   - A footer that does not scroll: a hairline, then Create (Primary, only in the settings) and Cancel at the bottom
     right. Create makes the map or the project in the same tab; Cancel closes the tab (the only tab goes back to the
     start page).
-- **Start page** (StarDraft starts with it when "Open the last project on start" is off, or nothing opened). One block
+- **Start page** (StarDraft starts with it when "Open last project on start" is off, or nothing opened). One block
   in the middle of the page (across, and up and down): the title and the version; New project (Primary; it shows the
   New page's cards) and Open… (a project or a map); then "Recent": the recent projects and maps in one list, the newest
   first. Each row has the icon (project or map), the name, the folder (dim, path ellipsis) and the date (dim; "Not
@@ -259,7 +259,7 @@ The `new:` (the cards), `new:map`, `new:project`, `new:generate`, `start:` and `
 
 ## Import a project
 
-File > Import a project… (`core/views_import_project.inc`, over `stardraft/project_import.h`): a kit Dialog, 880 x 584,
+File > Import project… (`core/views_import_project.inc`, over `stardraft/project_import.h`): a kit Dialog, 880 x 584,
 that makes a new EUD project from an EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project.
 
 - *The rail* at the left: a `kit::Card` with a `kit::Stepper` of the four steps (Project, Map, Parts, Summary); a click
@@ -271,7 +271,7 @@ that makes a new EUD project from an EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or
   Parts: a scrolled list with a card per part: its icon, a check box (Clear it to leave the part out), what it holds
   (dim) and a `kit::Badge` at the right (Included, From the build folder, Not imported: no build folder, Left out, Not supported);
   under Scripts, when there is a build folder, "Scripts from" as two radio buttons. Summary: three counts in cards
-  (parts to import, parts not imported, things to do), "Select the build folder…" (back to step 2) when a part needs
+  (parts to import, parts not imported, things to do), "Select build folder…" (back to step 2) when a part needs
   it, then the lists under their headings (To import, Not imported, To do), each line a `kit::Label` with an icon
   (`Check`, `Remove`, `Warning`); the new project's name and folder come first.
 - The keyboard: each step puts the focus on its first control (a field of a hidden step takes no keys).
@@ -287,7 +287,7 @@ folder>]`, `--importproject <file>|<folder>`).
 ## The map's right-click menu and Location properties
 
 Only the middle button moves the map: it scrolls it (the farther the mouse from where you pressed, the faster) or, with
-Program options > Mouse > Middle mouse click and hold > Drag map, moves it with the mouse. The left and the right button
+Program options > Mouse > Middle button hold > Drag map, moves it with the mouse. The left and the right button
 never move the map (2026-10-15: the right button is for clicks). While you place, paste or paint, a right click stops it and
 goes back to Select. In Select, a right click opens the map's menu through `popupMenu()` (`mapMenu`, `mapMenuPick`);
 the thing under the mouse is selected first when it is not selected.
@@ -302,7 +302,7 @@ the thing under the mouse is selected first when it is not selected.
 Cut, Copy, Copy position, Paste, Duplicate, Delete, Replace with… and Select all are in every mode's menu. Copy
 position copies the menu's map point as "x, y" (on a unit: its place).
 
-*Select on the map* (a trigger value's "Select on the map…", `core/map_pick.inc`): the Map workspace with the mode the
+*Select on the map* (a trigger value's "Select on map…", `core/map_pick.inc`): the Map workspace with the mode the
 value needs and a card at the top of the map (`sdl_map_pick.inc`: the value and its block as the title, Cancel). The
 mouse over what a click selects: the hand and a yellow outline; elsewhere the No cursor. A click sets the value and
 goes back; Esc, Cancel, the card's close button or a right click go back with no change. Only the camera works

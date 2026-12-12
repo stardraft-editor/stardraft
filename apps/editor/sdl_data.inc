@@ -866,7 +866,7 @@ void sdlTableExportCsv(const DatTable& t, const std::vector<DataTableColumn>& co
 // when values changed (one undo step).
 void sdlTableImportCsv(DatTable& t, const fs::path& folder, const std::wstring& what, const std::function<void()>& saved) {
     ShellFilePick d;
-    d.title = shellTr(L"Import a CSV file into ") + what;
+    d.title = shellTr(L"Import CSV file into ") + what;
     d.filters = {{L"CSV file (*.csv;*.tsv;*.txt)", L"*.csv;*.tsv;*.txt"}};
     d.initialDir = folder;
     const fs::path file = shellPickFile(d);

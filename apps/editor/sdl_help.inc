@@ -66,7 +66,7 @@ void sdlShowHelp(const std::string& topic) {
 // heading, its page's title and its text (each typed word as it is written); a pick shows it.
 std::vector<std::string> gHelpQuickTopics;  // the rows' topics, by the rows' values
 void sdlHelpQuick() {
-    gQuickCustom.cue = tr(L"Search the help");
+    gQuickCustom.cue = tr(L"Search help");
     gQuickCustom.exact = true;
     gQuickCustom.icon = UiIcon::Help;
     gQuickCustom.rows = [] {

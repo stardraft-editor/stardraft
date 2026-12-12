@@ -256,7 +256,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 
 ### Project import
 
-- PRJ-95: File > Import a project reads an EUD Editor 3 project (`.e3s`), an EUD Editor 2 project (`.e2s`, `.e2p`) or a
+- PRJ-95: File > Import project reads an EUD Editor 3 project (`.e3s`), an EUD Editor 2 project (`.e2s`, `.e2p`) or a
   euddraft project (`.eds`, `.edd`), and makes a new project from it.
 - PRJ-96: The import has two steps in the library: `scanImport` says what each part holds and how it comes over; `importProject`
   makes the project. The wizard has four steps: Project, Map, Parts, Summary. Next is off until the step is complete.

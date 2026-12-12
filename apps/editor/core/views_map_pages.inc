@@ -128,7 +128,7 @@ public:
         if (changed) {
             const int r = scale(3), cx = pad + scale(4), cy = by + bh / 2;
             c.ellipse({cx - r, cy - r, cx + r + 1, cy + r + 1}, kGood, draw::kNone);
-            c.text({pad + scale(16), by, width() / 2, by + bh}, L"Changes that are not applied", kDim, draw::kMiddle | draw::kEllipsis);
+            c.text({pad + scale(16), by, width() / 2, by + bh}, L"Unapplied changes", kDim, draw::kMiddle | draw::kEllipsis);
         }
         const int rw = revert_.preferredWidth(c), aw = apply_.preferredWidth(c);
         const draw::Rect rr{width() - pad - rw, by, width() - pad, by + bh};

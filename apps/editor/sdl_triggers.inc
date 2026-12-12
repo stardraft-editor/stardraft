@@ -277,7 +277,7 @@ bool trigPopValue(const ValuePopSpec& spec, draw::Point at, std::string& out) {
 }
 std::string trigPopValueBlock(draw::Point at, const std::string& current) {
     std::string picked;
-    return sdlTrigPickAt(L"Search values from the game", valueBlockPickItems(), current, sdlTrigPanePoint(at), picked) ? picked : std::string();
+    return sdlTrigPickAt(L"Search values from game", valueBlockPickItems(), current, sdlTrigPanePoint(at), picked) ? picked : std::string();
 }
 int trigPopAdvance() {
     const int d = gSdlTrigAdvance;

@@ -530,10 +530,7 @@ inline std::wstring crashStoppedText(const fs::path& dir, int mode) {
 
 // The question at the next start (Options > Crash reports: Ask), about the reports in `folder`.
 inline std::wstring crashAskText(const fs::path& folder) {
-    return L"An error stopped the program the last time. Send the crash report to the developers, so that they can "
-           L"repair the error?\n\nThe report has the version, the operating system, the video card, where it crashed and the last "
-           L"log lines. The log lines can have the names of maps and folders (your user folder shows as ~). The report is public "
-           L"on GitHub. It has no maps. It is in " + folder.wstring() + L".";
+    return L"StarDraft 2 stopped with an error last time. Send the crash report to the developers?\n\nThe report has the version, operating system, video card, crash location and last log lines. Log lines can have map and folder names (your user folder shows as ~). The report is public on GitHub and has no maps. It is in " + folder.wstring() + L".";
 }
 
 // Sends one report to GitHub; true when it arrived (apps/common/crash_report.cpp). `claimed`: the crashed program took

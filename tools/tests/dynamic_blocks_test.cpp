@@ -586,7 +586,7 @@ static DynBlock definition(DynBlock::Kind k, std::string name, std::string value
 
 // A program with each part of the language: a constant, globals (a value, an array), unit properties, a function with
 // template parameters (a player, a location) and a variable, On map start (Wait, then its own loop), and a trigger with
-// a repeat of its own whose conditions use the item, with If/Else, While, a local variable, Set a variable and Run a
+// a repeat of its own whose conditions use the item, with If/Else, While, a local variable, Set variable and Run a
 // function.
 static DynProgram languageProgram() {
     DynProgram p;
@@ -666,7 +666,7 @@ static void languageTests() {
     has("// Waves\nfor <player> in (Player1, Player2) {\n  bring(player, AtLeast, WAVE_SIZE, TerranMarine, \"Beacon\") => {\n    preserve();\n    players(player);\n"
         "    var n = random();\n    if (n < 128 && wave > 0) {\n      spawn_wave(player, \"Spawn 1\", wave * 2);\n    } else {\n      wave = wave + 1;\n"
         "      kills[Player1]++;\n    }\n    while (n > 0) {\n      n--;\n    }\n  }\n}\n",
-        "language: a trigger's own repeat around it, If/Else, While, a local variable, Set a variable, Run a function");
+        "language: a trigger's own repeat around it, If/Else, While, a local variable, Set variable, Run function");
     // The build: the runner for the variables (and the warning on the trigger), On map start's Wait too.
     {
         Chk m = map;
@@ -745,7 +745,7 @@ static void languageTests() {
                   std::any_of(fnNames.begin(), fnNames.end(), [](const DynName& x) { return x.name == "count" && x.runtime; }),
               "language: a function's parameters are names in it");
     }
-    // Rename: a global in expressions and Set a variable; a function in Run a function.
+    // Rename: a global in expressions and Set variable; a function in Run function.
     {
         DynProgram r = p;
         const int n = dynamicRename(r, "wave", "level") + dynamicRename(r, "spawn_wave", "spawn_level");
@@ -890,7 +890,7 @@ static void languageTests() {
         Chk m = map;
         CHECK(cycles == 2 && !buildDynamicProgram(m, r, {}).built, "language: a function that runs itself is an error, and nothing builds");
     }
-    // A rename does not change a text value of Run a function.
+    // A rename does not change a text value of Run function.
     {
         DynProgram r;
         DynBlock f = definition(DynBlock::Kind::Function, "say");

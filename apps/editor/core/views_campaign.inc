@@ -51,19 +51,19 @@ std::wstring campaignUnitName(int unit) {
 class CampaignView final : public draw::View {
 public:
     CampaignView()
-        : addOpen_(L"Add the open map", stardraft::kit::Tone::Normal, [this] { addOpenMap(); }),
-          addFile_(L"Add a map\x2026", stardraft::kit::Tone::Normal, [this] { addMapFile(); }),
+        : addOpen_(L"Add open map", stardraft::kit::Tone::Normal, [this] { addOpenMap(); }),
+          addFile_(L"Add map\x2026", stardraft::kit::Tone::Normal, [this] { addMapFile(); }),
           up_(L"Move up", stardraft::kit::Tone::Normal, [this] { move(-1); }),
           down_(L"Move down", stardraft::kit::Tone::Normal, [this] { move(1); }),
           remove_(L"Take out", stardraft::kit::Tone::Normal, [this] { takeOut(); }),
           open_(L"Open", stardraft::kit::Tone::Primary, [this] { openSelected(); }),
           copyData_(L"Copy its data into the open map", stardraft::kit::Tone::Normal, [this] { copyInto(false); }),
           copyTerrain_(L"Copy its terrain into the open map", stardraft::kit::Tone::Normal, [this] { copyInto(true); }),
-          addDecision_(L"Add a decision\x2026", stardraft::kit::Tone::Normal, [this] { addDecision(); }),
-          removeDecision_(L"Remove the decision", stardraft::kit::Tone::Normal, [this] { removeDecision(); }),
-          output_(L"Change the output folder\x2026", stardraft::kit::Tone::Normal, [this] { changeOutput(); }),
-          check_(L"Check the campaign", stardraft::kit::Tone::Normal, [this] { checkAll(); }),
-          build_(L"Build the campaign", stardraft::kit::Tone::Primary, [this] { buildAll(); }) {
+          addDecision_(L"Add decision\x2026", stardraft::kit::Tone::Normal, [this] { addDecision(); }),
+          removeDecision_(L"Remove decision", stardraft::kit::Tone::Normal, [this] { removeDecision(); }),
+          output_(L"Change output folder\x2026", stardraft::kit::Tone::Normal, [this] { changeOutput(); }),
+          check_(L"Check campaign", stardraft::kit::Tone::Normal, [this] { checkAll(); }),
+          build_(L"Build campaign", stardraft::kit::Tone::Primary, [this] { buildAll(); }) {
         title_.setFont(kitpaint::titleFontDesc());
         note_.setTone(stardraft::kit::LabelTone::Dim);
         note_.setWrap(true);
@@ -220,7 +220,7 @@ private:
             part.clear();
         }
         std::string err;
-        if (!gCampaign.addDecision(narrow(name), gCampaign.maps[size_t(i)], list, err)) return shellErrorBox(widen(err), L"Add a decision");
+        if (!gCampaign.addDecision(narrow(name), gCampaign.maps[size_t(i)], list, err)) return shellErrorBox(widen(err), L"Add decision");
         saved();
         decisions_.selectOnly(int(gCampaign.decisions.size()) - 1);
     }
@@ -231,7 +231,7 @@ private:
         saved();
     }
     void changeOutput() {
-        const std::wstring dir = shellPickFolder(L"Select the output folder");
+        const std::wstring dir = shellPickFolder(L"Select output folder");
         if (dir.empty()) return;
         std::error_code ec;
         const std::filesystem::path rel = std::filesystem::relative(dir, gCampaign.folder, ec);
@@ -245,14 +245,14 @@ private:
         std::string err;
         if (app.ed && app.ed->modified() && gCampaign.mapIndex(app.ed->path()) >= 0)
             return shellErrorBox(L"Could not build the campaign. The open map has changes that are not saved. Save it, then build again.",
-                                 L"Build the campaign");
+                                 L"Build campaign");
         setMessage(L"Building the campaign\x2026");
         const bool ok = stardraft::buildCampaign(app.data, gCampaign, report, err);
         // (a check that stops the build: its results are in the list; else the cause in a box)
         showResults(report, ok || !report.errors.empty() ? std::string() : err);
         if (!ok) {
             setMessage(L"Could not build the campaign. " + widen(err));
-            if (report.errors.empty()) shellErrorBox(L"Could not build the campaign. " + widen(err) + L".", L"Build the campaign");
+            if (report.errors.empty()) shellErrorBox(L"Could not build the campaign. " + widen(err) + L".", L"Build campaign");
             return;
         }
         setMessage(L"Built " + std::to_wstring(report.written.size()) + (report.written.size() == 1 ? L" map" : L" maps") + L" of the campaign");
@@ -276,7 +276,7 @@ private:
     }
     void addMapFile() {
         ShellFilePick p;
-        p.title = L"Add a map to the campaign";
+        p.title = L"Add map to campaign";
         p.filters = {{L"StarCraft maps (*.scx, *.scm)", L"*.scx;*.scm"}};
         p.initialDir = gCampaign.folder;
         const std::filesystem::path f = shellPickFile(p);
@@ -344,7 +344,7 @@ void campaignNew() {
 }
 // File > Campaign > Open campaign: a folder with campaign.json.
 void campaignOpen() {
-    const std::wstring dir = shellPickFolder(L"Select the campaign's folder");
+    const std::wstring dir = shellPickFolder(L"Select campaign's folder");
     if (dir.empty()) return;
     stardraft::Campaign c;
     std::string err;

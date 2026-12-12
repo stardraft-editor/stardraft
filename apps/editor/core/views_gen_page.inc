@@ -65,8 +65,8 @@ const UiIcon kBaseIcons[] = {UiIcon::Terrain, UiIcon::DatImages, UiIcon::Remix, 
 // The features (step 2, Noise and Blank): where the bases or areas are.
 const Step kLayouts[] = {{L"Melee", 0, L"Start locations in parts that are the same for each player (a symmetry), each with a main and a natural"},
                          {L"Scenario", 1, L"No symmetry: start locations and bases spread over the map, paths with chokes, high ground beside them"},
-                         {L"RPG", 2, L"Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together"},
-                         {L"None", 4, L"The base alone; bases round the map if you want them"}};
+                         {L"RPG", 2, L"Areas joined by corridors, with towns. The players start together."},
+                         {L"None", 4, L"The base alone, or bases round the map"}};
 // The base of a kind: Noise (0) or Blank (6) for the features' kinds, else the kind.
 inline int wayOf(int kind, bool blank = false) { return kind == 3 || kind == 5 ? kind : blank ? 6 : 0; }
 // A layer's sizes (MeleeSettings::Layer::size): the tips; the page draws them as dots of growing size.
@@ -1159,7 +1159,7 @@ void GenPageView::commitBox(const std::string& id) {
     const long n = std::wcstol(t.c_str(), &endp, 10);
     const int a = show(row.lo), z = show(row.hi), mn = std::min(a, z), mx = std::max(a, z);
     if (t.empty() || !endp || *endp || n < mn || n > mx) {
-        host_.message(tr(L"Type a number from ") + std::to_wstring(mn) + tr(L" to ") + std::to_wstring(mx) + L" (" + row.label + L")");
+        host_.message(tr(L"Type number from ") + std::to_wstring(mn) + tr(L" to ") + std::to_wstring(mx) + L" (" + row.label + L")");
         b->second->setText(L"");  // (the paint puts the value back)
         invalidate();
         return;
@@ -1188,8 +1188,8 @@ void GenPageView::rebuildWidgets() {
             if (q.feature < 0) continue;
             Widget w;
             w.kind = Widget::Feature, w.index = q.feature, w.player = q.player, w.at = toScreen(q.x, q.y), w.r = scale(9);  // (its middle: the bases, ramps and the middle mark keep theirs)
-            w.tip = lake ? tr(L"A lake: drag it; the wheel sets its size; right-click removes it")
-                         : tr(L"High ground: drag it; the wheel sets its size; right-click removes it");
+            w.tip = lake ? tr(L"Lake. Drag to move, wheel to resize, right-click to remove.")
+                         : tr(L"High ground. Drag to move, wheel to resize, right-click to remove.");
             widgets_.push_back(w);
             shownWidgets.push_back({(lake ? "lake" : "high") + std::to_string(q.feature) + "_" + std::to_string(q.player),
                                     {w.at.x - w.r, w.at.y - w.r, w.at.x + w.r, w.at.y + w.r}});
@@ -1206,9 +1206,9 @@ void GenPageView::rebuildWidgets() {
         if (l.kind == MeleeLink::Path) continue;
         Widget w;
         w.kind = l.kind == MeleeLink::Ramp ? Widget::Ramp : Widget::Choke, w.index = int(i), w.at = toScreen(l.x, l.y), w.r = scale(10);
-        w.tip = l.kind == MeleeLink::Ramp ? tr(L"The main's ramp: drag it along the main's edge; the wheel sets its width (") + std::to_wstring(int(l.width)) +
+        w.tip = l.kind == MeleeLink::Ramp ? tr(L"Main ramp. Drag along the main's edge, wheel to set the width (") + std::to_wstring(int(l.width)) +
                                                 tr(L" slopes)")
-                                          : tr(L"The natural's way out: drag it round the natural; the wheel sets its width (") + std::to_wstring(int(l.width)) +
+                                          : tr(L"Natural exit. Drag round the natural, wheel to set the width (") + std::to_wstring(int(l.width)) +
                                                 tr(L" tiles)");
         if (l.pinned) w.tip += pinned;
         widgets_.push_back(w);
@@ -1220,10 +1220,10 @@ void GenPageView::rebuildWidgets() {
         const int r = std::max(scale(6), int(n.radius * k));
         Widget w;
         w.kind = Widget::Node, w.index = int(i), w.at = p, w.r = std::max(scale(8), r / 2);
-        w.tip = n.kind == MeleeNode::Main      ? tr(L"A main and its start location: drag it; the handle sets its size")
+        w.tip = n.kind == MeleeNode::Main      ? tr(L"Main and start location. Drag to move, handle to resize.")
                 : n.kind == MeleeNode::Natural ? tr(L"A natural: drag it")
-                : n.kind == MeleeNode::Area    ? tr(L"An area's middle: drag it; right-click removes it")
-                                               : tr(L"A base: drag it; right-click removes it");
+                : n.kind == MeleeNode::Area    ? tr(L"Area middle. Drag to move, right-click to remove.")
+                                               : tr(L"Base. Drag to move, right-click to remove.");
         if (n.pinned) w.tip += pinned;
         widgets_.push_back(w);
         shownWidgets.push_back({(n.kind == MeleeNode::Main ? "main" : n.kind == MeleeNode::Natural ? "natural" : "base" + std::to_string(n.slot) + "_") +
@@ -1705,7 +1705,7 @@ void GenPageView::paint(draw::Canvas& c) {
             if (s.remixIsom && remixMore_) {  // (when no tile fits: how hard it tries before it starts the map again, TER-117)
                 cy = numberRow(c, cx, cy, labelW, cr, "rattempts", L"Attempts before restarting", s.remixAttempts, 0, 10000, 50, nullptr,
                                [this](int v) { settings.remixAttempts = v, changed(); }, L"",
-                               L"When no tile fits, the remix goes back a little and tries again. After this many attempts it starts the map again. 0 starts again at once.");
+                               L"When no tile fits, the remix backs up and retries. After this many attempts it restarts the map.");
                 cy = numberRow(c, cx, cy, labelW, cr, "rgoback", L"Go back", s.remixGoBack, 1, 10, 1, [](int v) { return v * 4; },
                                [this](int v) { settings.remixGoBack = v, changed(); }, L"%",
                                L"How far back an attempt can go, in parts of the map. Further back helps on hard maps, but takes longer.");
@@ -1806,7 +1806,7 @@ void GenPageView::paint(draw::Canvas& c) {
                        L"Tiles between the two plateaus that make a choke on a long path");
     } else {
         cy = numberRow(c, cx, cy, labelW, cr, "bases", L"Bases per player", s.basesPerPlayer, 2, 8, 1, nullptr, setter(&MeleeSettings::basesPerPlayer),
-                       L"", L"With the main and the natural; most ladder maps have 4 or 5");
+                       L"", L"Includes the main and the natural. Most ladder maps: 4 or 5.");
         cy = numberRow(c, cx, cy, labelW, cr, "rush", L"Rush distance", s.rush, 0, 100, 1,
                        [this](int v) { return meleeRushTarget(settings.players, v) * settings.size / 128; }, setter(&MeleeSettings::rush), L"tiles",
                        L"Start to start by ground, close positions");
@@ -1814,7 +1814,7 @@ void GenPageView::paint(draw::Canvas& c) {
     cy = sectionRow(c, cx, cr, cy, L"Terrain");
     cy = numberRow(c, cx, cy, labelW, cr, "open", L"Openness", s.openness, 0, 100, 1, nullptr, setter(&MeleeSettings::openness), L"",
                    L"Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100");
-    highWaterRows(L"The share of the walkable ground that is high ground; 42% as most ladder maps", !(s.kind == 2 && s.world == 1));  // (an RPG of islands: the sea is the World's)
+    highWaterRows(L"Share of walkable ground that is high ground. Most ladder maps: 42%.", !(s.kind == 2 && s.world == 1));  // (an RPG of islands: the sea is the World's)
     if (s.water > 0 && s.kind != 2)
         cy = stepsRow(c, cx, cy, labelW, cr, L"Water place", genpage::kWaterPlace, s.waterCoast ? 1 : 0,
                       [this](int v) { settings.waterCoast = v == 1, changed(); });
@@ -1844,7 +1844,7 @@ void GenPageView::paint(draw::Canvas& c) {
                 c.icon({gx, (rr.top + rr.bottom - is) / 2, gx + is, (rr.top + rr.bottom + is) / 2}, int(UiIcon::Shuffle), hot(rr) ? kAccent : kText, is);
                 c.text({gx + is + scale(6), rr.top, rr.right, rr.bottom}, rt, kText, draw::kMiddle);
             }
-            hitAdd(rr, [this] { randomSettings(); }, L"Random values for the settings and a new seed (the tileset and the map size stay; the pins go)");
+            hitAdd(rr, [this] { randomSettings(); }, L"Random settings and a new seed. The tileset and map size stay, the pins go.");
             hits_.back().name = L"Random settings";
             if (n) {
                 const int w = ur0.right - ur0.left;
@@ -1894,12 +1894,12 @@ void GenPageView::paint(draw::Canvas& c) {
         c.icon({cx, cy + (rowH - scale(16)) / 2, cx + scale(16), cy + (rowH + scale(16)) / 2}, int(advancedOpen ? UiIcon::ChevronDown : UiIcon::ChevronRight),
                kText, scale(16));
         c.text({cx + scale(22), cy, cr, cy + rowH}, L"Advanced", hot(hr) ? kAccent : kText, draw::kMiddle);
-        hitAdd(hr, [this] { advancedOpen = !advancedOpen, invalidate(); }, advancedOpen ? L"Hide the advanced settings" : L"Show the advanced settings");
+        hitAdd(hr, [this] { advancedOpen = !advancedOpen, invalidate(); }, advancedOpen ? L"Hide advanced settings" : L"Show advanced settings");
         cy += rowH;
         if (advancedOpen) {
             if (!scen) {
                 cy = numberRow(c, cx, cy, labelW, cr, "mainsize", L"Main size", s.mainSize, 500, 1200, 50, nullptr, setter(&MeleeSettings::mainSize),
-                               L"tiles", L"Tiles of the main's high ground; 800 as most ladder maps");
+                               L"tiles", L"Tiles of the main's high ground. Most ladder maps: 800.");
                 cy = numberRow(c, cx, cy, labelW, cr, "ramp", L"Ramp width", s.rampWidth, 1, 4, 1, nullptr, setter(&MeleeSettings::rampWidth), L"slopes",
                                L"Slopes of the main's ramp, where the cliff takes them");
                 cy = numberRow(c, cx, cy, labelW, cr, "choke", L"Choke width", s.chokeWidth, 2, 8, 1, nullptr, setter(&MeleeSettings::chokeWidth), L"tiles",
@@ -1932,7 +1932,7 @@ void GenPageView::paint(draw::Canvas& c) {
     // Create and Cancel: under the controls, at the right (the preview's column may go lower: its text rows).
     const int bottom = cy + scale(16);
     const int cw = kitpaint::buttonWidth(c, L"Cancel"), crw = kitpaint::buttonWidth(c, L"Create"), bgap = scale(stardraft::kit::kButtonGap);
-    button(c, {cr - cw, bottom, cr, bottom + bh}, L"Cancel", false, [this] { cancelPage(); }, fromMenu ? L"Close the page" : L"Back to the New page");
+    button(c, {cr - cw, bottom, cr, bottom + bh}, L"Cancel", false, [this] { cancelPage(); }, fromMenu ? L"Close page" : L"Back");
     button(c, {cr - cw - bgap - crw, bottom, cr - cw - bgap, bottom + bh}, L"Create", true, [this] { create(); },
            L"Make this map in a tab of its own, with its doodads");
     footer = {cr - cw - bgap - crw, bottom, cr, bottom + bh};

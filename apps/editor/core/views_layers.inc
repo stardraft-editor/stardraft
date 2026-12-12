@@ -152,7 +152,7 @@ public:
         if (newRect().contains(p)) return tipKey(L"New layer", nativeOfKeyId("layer.new"));
         if (deleteRect().contains(p)) return L"Delete the selected layers (Del in Map layers)";
         if (helpRect().contains(p)) return L"How layers get into the map that you play";
-        if (settingsRect().contains(p)) return L"Settings of the layers";
+        if (settingsRect().contains(p)) return L"Layer settings";
         for (const Row& rw : rows_)
             if (rw.r.contains(p)) {
                 if (eyeRect(rw.r.top).contains(p)) return tipKey(L"Show or hide", nativeOfKeyId("layer.hide")) + L". " + tr(L"With nothing showing, the map is black.");
@@ -184,7 +184,7 @@ private:
     // Settings: Show terrain outside of map boundaries (a layer's terrain can be outside of it: core/map_layers.inc).
     void settingsMenu() {
         MenuModel m;
-        m.push_back(menuItem(1, L"&Show terrain outside of map boundaries", {}, false, mapLayersShowOutside()));
+        m.push_back(menuItem(1, L"&Show terrain outside map", {}, false, mapLayersShowOutside()));
         void shellMenuAt(draw::View& from, draw::Point at, const MenuModel& m, const std::wstring& on, std::function<void(int)> pick);
         const draw::Rect r = settingsRect();
         shellMenuAt(*this, {r.left, r.bottom + scale(2)}, m, L"the Layers settings", [](int id) {
@@ -222,7 +222,7 @@ private:
         if (index >= -1) add(say((index >= 0 ? s.stack.layers[size_t(index)] : s.stack.background).visible ? L"Hide" : L"Show") + hideKey, [index] { mapLayersToggleVisible(index); });
         if (index >= -1 && !(index >= 0 && s.stack.layers[size_t(index)].linkedTo))  // (a linked duplicate: always locked)
             add(say((index >= 0 ? s.stack.layers[size_t(index)] : s.stack.background).locked ? L"Unlock" : L"Lock") + L"\tCtrl+Alt+L", [index] { mapLayersToggleLock(index); });
-        if (s.picked.size() > 1 && index >= -1) add(say(L"Merge the selected layers"), [] { mapLayersMerge(); });
+        if (s.picked.size() > 1 && index >= -1) add(say(L"Merge selected layers"), [] { mapLayersMerge(); });
         else if (index >= 0) add(say(L"Merge down") + L"\tCtrl+Alt+E", [index] { mapLayersMergeDown(index); });
         if (index == -2) add(say(L"New layer") + L"\tCtrl+Alt+N", [] { mapLayersNew(); });
         if (s.stack.layers.size() > 1) add(say(L"Sort by name"), [] { mapLayersSort(); });

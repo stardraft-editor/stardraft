@@ -90,7 +90,7 @@ public:
         std::vector<stardraft::kit::DropdownItem> names;
         for (int e = 0; e < 8; ++e) names.push_back({kTilesetNames[e], -1, -1});
         tileset_.setItems(names);
-        tileset_.setTip(L"The map's tileset: a change goes into the map at once (one undo step)");
+        tileset_.setTip(L"The map's tileset. A change applies immediately.");
         tileset_.wheelSteps = false;  // (each step would be a change of the map's tileset: the list or the keys only)
         crop_.setText(L"Crop or extend\x2026");
         crop_.setTip(L"Change the size on a picture of the map: drag the edges of a rectangle (one undo step)");

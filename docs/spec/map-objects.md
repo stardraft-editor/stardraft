@@ -29,7 +29,7 @@ except that layers are flattened into the sections.
 - OBJ-4: A unit gets the smallest serial that no unit has, counting from 0. Many new units in one edit (paste, spray)
   never give one serial twice (`SerialCounter`).
 - OBJ-5: A unit's place is its center in pixels, clamped to the map (0 to size minus 1).
-- OBJ-6: While Options > Units > Snap buildings to tile edges is on (the default value), a building snaps so that its
+- OBJ-6: While Options > Units > Snap buildings to tiles is on (the default value), a building snaps so that its
   placement box lies on the 32-pixel tile grid. Other units, and buildings with it off, keep their place. The snap
   applies to placing, pasting, moving and replacing.
 
@@ -45,15 +45,15 @@ except that layers are flattened into the sections.
 - OBJ-10: Air units and ground units never block each other. Two air units block each other unless stacking is on.
 - OBJ-11: A building may not overlap another building's placement box, also with stacking on. A building may not
   overlap a ground unit's collision box. A ground unit may not overlap another ground unit or a building.
-- OBJ-12: Options > Units > Can be on top of others (stacking) is off by default. With it on, only the rule that two
+- OBJ-12: Options > Units > Allow stacking (stacking) is off by default. With it on, only the rule that two
   buildings may not overlap stays.
 - OBJ-13: Town halls (resource depots, and start locations) and resources keep 3 tiles (96 pixels) between their
-  boxes, both ways. Options > Units > Keep resources 3 tiles from town halls turns it off; it is on by default. The
+  boxes, both ways. Options > Units > Enforce resource distance turns it off; it is on by default. The
   rule is between buildings only.
 - OBJ-14: A start location blocks no unit and no unit blocks it. Two start locations keep out of each other. A mod's
   marker unit type (`blocksNothing`) blocks nothing and nothing blocks it.
-- OBJ-15: With "Place only where it fits" (the default value), a click on a place that fails the check places
-  nothing. With "Move to the nearest place where it fits", the unit goes to the nearest valid place within 320
+- OBJ-15: With "Place only where valid" (the default value), a click on a place that fails the check places
+  nothing. With "Move to nearest valid place", the unit goes to the nearest valid place within 320
   pixels (steps of 8 pixels, buildings 32 pixels, rings of growing distance, nearest first), else it is refused. With
   "Place anywhere", no check runs and terrain edits leave units alone.
 - OBJ-16: With "Place anywhere" off, a terrain edit removes the units that it made unplaceable (units that were
@@ -79,7 +79,7 @@ except that layers are flattened into the sections.
 - OBJ-24: Map revealers are not picked while View > Layers > Map revealers is off: not by a click, a box, Select all or
   the list. They leave the selection. The map keeps them.
 - OBJ-25: Arrow keys move the selected units (Units mode, not while pasting) by 1 pixel, Shift by 8, Ctrl by 16. With
-  Options > Units > Snap units to the grid on, a step is a grid cell. A building that snaps to tiles moves at least one
+  Options > Units > Snap units to grid on, a step is a grid cell. A building that snaps to tiles moves at least one
   tile. A move that does not fit is refused as a whole, unless "Place anywhere" is on; the status bar says so.
 - OBJ-26: Arrow keys move selected sprites by 1 pixel (Shift: 8) and selected doodads by 1 tile (Shift: 4 tiles).
   With nothing selected, an arrow scrolls the map.
@@ -87,8 +87,8 @@ except that layers are flattened into the sections.
   correction, each unit goes to the nearest valid place and a unit with none stays. A move is one undo step. A
   building's linked add-on moves with it.
 - OBJ-28: When a move leaves an add-on off its building's add-on spot, the link is removed on both units.
-- OBJ-29: Options > Drag objects to move them is on by default. Off, a press selects and a drag moves nothing.
-  Options > Units > Dragged units go back to the last place where they fit is on by default.
+- OBJ-29: Options > Drag to move objects is on by default. Off, a press selects and a drag moves nothing.
+  Options > Units > Return dragged units to valid place is on by default.
 - OBJ-30: The number keys give the selected units to that player (1 to 0 are Players 1 to 10, - and = are 11 and 12;
   the keys go by their place on the keyboard). Resources and critters (`staysNeutral`) keep their owner. The owner
   becomes valid. It is one undo step. With nothing selected, the key picks the player for the next placement.
@@ -177,7 +177,7 @@ except that layers are flattened into the sections.
 - OBJ-62: A map has as many location slots as its MRGN section has entries: 255 in a new map (64 in a classic map). Location 64
   (slot 63) is Anywhere: it is not in the list, always covers the whole map, and keeps its edges.
 - OBJ-63: A drag in empty ground makes a location of at least 8 by 8 pixels in the first free slot, named "Location
-  <n>". With no free slot, the status bar says so. With Options > Snap locations to the grid on (the default value),
+  <n>". With no free slot, the status bar says so. With Options > Snap locations to grid on (the default value),
   edges go to the grid.
 - OBJ-64: Ctrl or Shift while drawing makes an inverted location: right left of left, or bottom above top. It holds air
   units only and is drawn red. A move or a resize keeps it inverted on the same axes.
@@ -273,7 +273,7 @@ except that layers are flattened into the sections.
   Ultralisk; "All unit sizes" marks a node by the highest grade of all the boxes. The choice is in the overlay's row of
   the Overlays card while the overlay is on. It is a view setting, not in the map.
 - OBJ-99: The nodes are made with the regions on the worker thread (OBJ-89), for all the unit sizes at once. On the
-  map's right-click menu, "Select the tiles at this pathing node" puts the tiles under the unwalkable minitiles of the
+  map's right-click menu, "Select tiles at node" puts the tiles under the unwalkable minitiles of the
   node's box into the terrain selection (Terrain mode). It changes no tile.
 
 ### Map protection

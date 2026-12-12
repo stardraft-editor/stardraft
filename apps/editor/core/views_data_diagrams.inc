@@ -826,7 +826,7 @@ int paintIscriptListing(draw::Canvas& c, DataPicturesHost& host, int image, int 
         const std::wstring follow = L"Follow";
         const draw::Rect br = kitpaint::smallButtonRect(c, x + w - c.measure(follow) - scale(20), y, scale(22), follow);
         kitpaint::drawButtonFace(c, br, follow, kitpaint::Tone::Normal, over(host, br) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-        host.pictureArea(br, [hp] { gIscriptListing.first = -1, hp->pictureRepaint(); }, nullptr, L"Follow the animation's current instruction", draw::Cursor::Hand);
+        host.pictureArea(br, [hp] { gIscriptListing.first = -1, hp->pictureRepaint(); }, nullptr, L"Follow animation's current instruction", draw::Cursor::Hand);
     }
     y += scale(24);
     const int rowH = scale(18), shown = std::min<int>(int(lines.size()), 24), h = shown * rowH + scale(16);
@@ -877,7 +877,7 @@ int paintIscriptListing(draw::Canvas& c, DataPicturesHost& host, int image, int 
                                              if (gl.lines[i].label && gl.lines[i].offset == size_t(target)) gl.first = std::min(int(i), std::max(0, int(gl.lines.size()) - gl.shown));
                                          hp->pictureRepaint();
                                      },
-                                     nullptr, L"Go to the label", draw::Cursor::Hand);
+                                     nullptr, L"Go to label", draw::Cursor::Hand);
                     ax += nw + scale(10);
                     continue;
                 }

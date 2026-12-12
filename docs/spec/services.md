@@ -117,7 +117,7 @@ another name (`stardraft-testing.exe`) gets the release page.
 SVC-27: A GET to GitHub's API uses the issues token. If GitHub refuses the token (401), the request goes again without it, so
 that Check for updates works after the token ends.
 
-SVC-28: The release notes (Help > What is new, and Update in the top bar) show the release's notes. GitHub's answers are kept
+SVC-28: The release notes (Help > Release notes, and Update in the top bar) show the release's notes. GitHub's answers are kept
 in the cache folder, so that the notes show when GitHub cannot be reached.
 
 ### Crash reports
@@ -242,7 +242,7 @@ address 5 new rooms and 30 joins a minute (`wrangler.toml`). Both: a room ends a
 minutes with no data, or when its host has been away for 120 s.
 
 SVC-63: The feature is in the program in every build with `STARDRAFT_COLLAB` on, and `stardraft://` links open a session in
-every such build. The entry points (the File menu items, Invite, Join session, View > Collaborators on the minimap) show in
+every such build. The entry points (the File menu items, Invite, Join session, View > Collaborators on minimap) show in
 every such build (TRD-13).
 
 SVC-64: A guest gets the session's controls while in a session. A build with `STARDRAFT_COLLAB` off says that it cannot join

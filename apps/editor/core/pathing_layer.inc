@@ -655,7 +655,7 @@ void pathingLayerMouseMove(float wx, float wy) {
 
 std::wstring pathingLegendText() {
     return gPathing.areas ? tr(L"Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here.")
-                          : tr(L"Pathing: the outlines of the game's pathing regions. Green line: ground units go between the two regions. Red line: the regions touch or a narrow gap is between them, but units cannot go across. Dark: units cannot walk here.");
+                          : tr(L"Pathing regions: units cross green lines and cannot cross red lines. Units cannot walk on dark ground.");
 }
 
 void pathingLayerToggle() {

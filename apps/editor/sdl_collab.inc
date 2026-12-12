@@ -364,7 +364,7 @@ void newLinks() {
     if (msgbox::ask(*gRoot, shellTr(L"Reset invite links"), shellTr(L"Reset the invite links? The old links stop working. The people in the session stay."),
                     {shellTr(L"Make new links"), shellTr(L"Cancel")}, msgbox::Icon::Question) == 0 &&
         gSession && !gEnded && gSession->newLinks())
-        setMessage(shellTr(L"Reset the invite links"));
+        setMessage(shellTr(L"Reset invite links"));
 }
 
 void endSession() {
@@ -445,7 +445,7 @@ struct JoinView final : draw::View {
         const std::string code = gSession->safetyCode();
         const bool map = gSession->editor() != nullptr, keyed = !code.empty();
         const int step = map ? 3 : keyed ? 1 : 0;
-        const std::wstring names[3] = {shellTr(L"Connect to the server"), shellTr(L"Wait for the host to let you in"), shellTr(L"Get the map")};
+        const std::wstring names[3] = {shellTr(L"Connect to server"), shellTr(L"Wait for the host to let you in"), shellTr(L"Get the map")};
         int y = 0;
         for (int i = 0; i < 3; ++i) {
             const bool done = i < step, now = i == step;
@@ -1119,7 +1119,7 @@ struct SessionView final : draw::View {
                              closePopover();
                              shellPost([ax, ay] { centerOn(float(ax), float(ay)); });
                          },
-                         shellTr(L"Show the place on the map"), draw::Cursor::Hand});
+                         shellTr(L"Show place on map"), draw::Cursor::Hand});
             y += sbh;
         }
         y += pad;

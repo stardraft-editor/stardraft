@@ -30,7 +30,7 @@ struct OptionsValues {
     int unitNames = 0;        // how lists name a unit with a custom name (0 to 3)
     int unitLimit[2] = {3400, 1700};  // standard maps, EUD projects
     bool openLast = false;
-    bool openSession = false;  // Open the last session's tabs on start
+    bool openSession = false;  // Open last session's tabs on start
     bool tintIcons = false;   // Appearance: the units' icons in the accent color, not the game's yellow (TintIcons)
     bool diagnostics = false; // Graphics and diagnostics: the frames a second and the memory in use in the status bar (ShowDiagnostics)
     bool immersive = false;   // Appearance: Immersive mode (FunMode: core/fun_mode.inc)
@@ -226,7 +226,7 @@ public:
         middleSeg_[0].setText(L"Drag map"), middleSeg_[0].setTip(L"The map moves with the mouse");
         middleSeg_[1].setText(L"Pan map"), middleSeg_[1].setTip(L"The farther the mouse is from where you pressed, the faster the map moves toward it (default)");
         crashSeg_[0].setText(L"Ask"), crashSeg_[0].setTip(L"Ask at the next start after a crash (default)");
-        crashSeg_[1].setText(L"Send"), crashSeg_[1].setTip(L"Send an anonymous report after a crash: the version, Windows, the video card, where it crashed and the last log lines; no maps");
+        crashSeg_[1].setText(L"Send"), crashSeg_[1].setTip(L"Send an anonymous report after a crash. It has no maps.");
         crashSeg_[2].setText(L"Do not send"), crashSeg_[2].setTip(L"The reports stay on this computer");
         for (int i = 0; i < 2; ++i) {
             lightSeg_[i].onClick = [this, i] { host_.command(i ? ID_THEME_LIGHT : ID_THEME_DARK); };
@@ -240,7 +240,7 @@ public:
         gpuSeg_[3].setText(L"Software"), gpuSeg_[3].setTip(L"Software drawing (WARP): slow, but it does not use the video card");
         for (int i = 0; i < 4; ++i) gpuSeg_[i].onClick = [this, i] { host_.command(ID_GPU_DRIVER + kGpuValue[i]); };
         for (auto* b : allButtons()) add(*b, {0, 0, 0, 0}), b->setVisible(false);
-        lastProject_.setLabel(L"Open the last project on start");
+        lastProject_.setLabel(L"Open last project on start");
         tintIcons_.setLabel(L"In the accent color");
         tintIcons_.setTip(L"The units' icons in the palettes and the Data workspace: in the accent color, not the game's yellow");
         tintIcons_.onChange = [this](bool) { host_.command(ID_OPT_TINTICONS); };
@@ -255,16 +255,16 @@ public:
         smoothPan_.setTip(L"A jump to a place on the map glides there");
         smoothPan_.onChange = [this](bool) { host_.command(ID_VIEW_SMOOTHPAN); };
         keyHints_.setLabel(L"Show key hints");
-        keyHints_.setTip(L"The keys of the tool that is on, in the middle of the status bar");
+        keyHints_.setTip(L"Show the active tool's keys in the status bar");
         keyHints_.onChange = [this](bool) { host_.command(ID_VIEW_KEYHINTS); };
         lastProject_.onChange = [this](bool) { host_.command(ID_OPT_LASTPROJECT); };
-        lastSession_.setLabel(L"Open the last session's tabs on start");
+        lastSession_.setLabel(L"Open last session's tabs on start");
         lastSession_.setTip(L"The maps and projects that were open when StarDraft 2 closed open again");
         lastSession_.onChange = [this](bool) { host_.command(ID_OPT_LASTSESSION); };
         askStart_.setLabel(L"Ask about missing start locations");
         askStart_.setTip(L"Before a save: a map that StarCraft will not start (players without start locations) asks to place them");
         askStart_.onChange = [this](bool) { host_.command(ID_OPT_ASKSTARTLOC); };
-        manyStarts_.setLabel(L"Many start locations for each player");
+        manyStarts_.setLabel(L"Allow extra start locations");
         manyStarts_.setTip(L"Off: a new start location for a player moves the start location that the player has");
         manyStarts_.onChange = [this](bool) { host_.command(ID_OPT_MANYSTARTS); };
         // The terrain rules override: on, the maps opened from then on use only its terrains, not the mod author's
@@ -276,7 +276,7 @@ public:
         passages_.setTip(L"The mod's ramps and bridges from a file (Tools > Cosmonarchy > Ramp and bridge mapper) for the Ramp brush and the Bridge tool");
         passages_.onChange = [this](bool) { host_.command(ID_OPT_PASSAGES); };
         updates_.setLabel(L"Look for updates");
-        updates_.setTip(L"At start and one time each hour (release builds only)");
+        updates_.setTip(L"At start and once each hour");
         updates_.onChange = [this](bool) { host_.command(ID_OPT_UPDATECHECK); };
         previews_.setLabel(L"Daily alpha builds");  // (the alpha track: releases.inc newest, .github/workflows/alpha.yml)
         previews_.setTip(L"The daily alpha builds too, not only the stable releases. They have the newest changes and can have more errors.");
@@ -361,13 +361,13 @@ public:
         passagesFile_.setReadOnly(true), passagesFile_.setTabStop(false);
         add(folder_, {0, 0, 0, 0}), add(install_, {0, 0, 0, 0}), add(cmbw_, {0, 0, 0, 0}), add(overrideFile_, {0, 0, 0, 0}), add(passagesFile_, {0, 0, 0, 0});
         folder_.setVisible(false), install_.setVisible(false), cmbw_.setVisible(false), overrideFile_.setVisible(false), passagesFile_.setVisible(false);
-        browse_.setText(L"Browse\x2026"), browse_.setTip(L"Select the folder for new projects");
+        browse_.setText(L"Browse\x2026"), browse_.setTip(L"Select folder for new projects");
         browse_.onClick = [this] { host_.browseWorkingFolder(); };
         defaultFolder_.setText(L"Default"), defaultFolder_.setTip(L"Documents\\StarDraft");
         defaultFolder_.onClick = [this] { host_.useDefaultWorkingFolder(); };
         installBrowse_.setText(L"Browse\x2026"), installBrowse_.setTip(L"Select the StarCraft: Remastered folder");
         installBrowse_.onClick = [this] { host_.command(ID_OPT_INSTALL); };
-        cmbwBrowse_.setText(L"Browse\x2026"), cmbwBrowse_.setTip(L"Select the Cosmonarchy BW folder");
+        cmbwBrowse_.setText(L"Browse\x2026"), cmbwBrowse_.setTip(L"Select Cosmonarchy BW folder");
         cmbwBrowse_.onClick = [this] { host_.command(ID_OPT_CMBWFOLDER); };
         overrideBrowse_.setText(L"Browse\x2026"), overrideBrowse_.setTip(L"Select a terrain rules file (*.isom)");
         overrideBrowse_.onClick = [this] { host_.command(ID_OPT_TERRAINOVERRIDEFILE); };
@@ -380,10 +380,10 @@ public:
         bar_.onScroll = [this](int pos) { scrollTo(pos); };  // (the scroll bar: shown when the content is taller than its room)
         add(bar_, {0, 0, 0, 0});
         bar_.setVisible(false);
-        reset_.setText(L"Reset all program settings\x2026"), reset_.setTone(stardraft::kit::Tone::Danger);
-        reset_.setTip(L"Give every program setting its default value and restart (a question first)");
+        reset_.setText(L"Reset all settings\x2026"), reset_.setTone(stardraft::kit::Tone::Danger);
+        reset_.setTip(L"Reset all settings and restart");
         reset_.onClick = [this] { host_.command(ID_OPT_RESETALL); };
-        maps_.setText(L"Open maps with StarDraft 2"), maps_.setTip(L"Make StarDraft 2 the program that opens .scm and .scx maps");
+        maps_.setText(L"Set as default app"), maps_.setTip(L"Make StarDraft 2 the program that opens .scm and .scx maps");
         maps_.onClick = [this] { host_.command(ID_OPT_MAPSDEFAULT); };
         close_.setText(L"Close"), close_.setTone(stardraft::kit::Tone::Primary);
         close_.onClick = [this] { host_.close(); };
@@ -901,7 +901,7 @@ void OptionsView::paint(draw::Canvas& c) {
     // Mouse: what holding the middle button does on the map (the middle button is the only one that moves it).
     if (shown & optionsview::kMouse) {
         header(L"Mouse");
-        label(L"Middle mouse click and hold");
+        label(L"Middle button hold");
         segmented(y, middleSeg_, 2, "middle");
         y += rowH + pad;
     }

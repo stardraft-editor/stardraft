@@ -160,7 +160,7 @@ inline std::vector<CtMenuItem> ctTriggerMenuItems(bool off, bool canPaste) {
             {kCtmCopy, L"Copy\tCtrl+C"},
             {kCtmPaste, L"Paste\tCtrl+V", canPaste},
             {0, L""},
-            {kCtmHeading, L"Add a heading\x2026"}};
+            {kCtmHeading, L"Add heading\x2026"}};
 }
 // What an entry's menu depends on: a condition or an action, a block (its edit replaces the turn off), the turn off state,
 // a Cosmonarchy command (CRIG: Edit as text, its line as typed text), the moves (actions only), and whether the clipboard
@@ -176,7 +176,7 @@ struct CtEntryMenuState {
 };
 inline std::vector<CtMenuItem> ctEntryMenuItems(const CtEntryMenuState& s) {
     std::vector<CtMenuItem> items;
-    if (s.block) items.push_back({kCtmBlock, L"Edit the block\x2026"});
+    if (s.block) items.push_back({kCtmBlock, L"Edit block\x2026"});
     else items.push_back({kCtmToggle, s.off ? L"Turn on" : L"Turn off"});
     if (s.crig) items.push_back({kCtmCrigText, L"Edit as text\x2026"});
     if (s.isAction) {
@@ -631,7 +631,7 @@ inline int ctModelApply(CtModel& m, Editor& ed, std::wstring& message) {
         message = L"Classic triggers: no change";
         return kCtApplyUnchanged;
     }
-    message = L"Set the classic triggers";
+    message = L"Set classic triggers";
     return kCtApplySet;
 }
 
@@ -1107,7 +1107,7 @@ private:
         rows_[0].clear();
         int y = -scroll_;
         const ClassicNames n = host_.names();
-        addRow(c, {scale(10), y + scale(2), w - scale(10), y + scale(32)}, L"Add a trigger", [this] { host_.addTrigger(); },
+        addRow(c, {scale(10), y + scale(2), w - scale(10), y + scale(32)}, L"Add trigger", [this] { host_.addTrigger(); },
                L"Add a trigger after the selected one (T)", true, L"T");
         y += scale(38);
         if (host_.shown().empty()) y = noneRow(c, scale(10), y, w);
@@ -1131,7 +1131,7 @@ private:
                 const draw::Rect arrow{scale(4), r.top, textX, r.bottom};
                 const bool folded = host_.headingFolded(i);
                 c.icon(arrow, int(folded ? UiIcon::ChevronRight : UiIcon::ChevronDown), kitpaint::rowText(lit), scale(12));
-                hit(arrow, [this, i] { host_.foldHeading(i); }, folded ? L"Show the triggers under the heading" : L"Fold the triggers under the heading");
+                hit(arrow, [this, i] { host_.foldHeading(i); }, folded ? L"Show triggers under heading" : L"Fold triggers under heading");
                 int under = 0;
                 for (int j = i + 1; j < int(host_.triggers().size()) && !ctIsHeading(host_.triggers()[size_t(j)]); ++j) ++under;
                 const std::string note = n.string ? n.string(t.actions[0].text) : std::string();
@@ -1227,14 +1227,14 @@ private:
                     const draw::Rect column{0, r.top, indent + scale(14), r.bottom};
                     const draw::Rect glyphBox{indent, r.top, indent + scale(14), r.bottom};
                     glyphText(c, glyphBox, shut ? UiIcon::ChevronRight : UiIcon::ChevronDown, kitpaint::rowText(sel), scale(12));
-                    hit(column, [this, i] { host_.toggleCollapsed(i); }, shut ? L"Show the actions of the block" : L"Hide the actions of the block",
+                    hit(column, [this, i] { host_.toggleCollapsed(i); }, shut ? L"Show actions of block" : L"Hide actions of block",
                         draw::Cursor::Hand);
                 }
                 // The row's actions: a block (edit, turn on or off, duplicate, delete); an action (turn on or off, move out
                 // and move in when it can go out of or into a For each block, duplicate, delete); a condition (turn on or
                 // off, duplicate, delete).
                 std::vector<CtAction> acts;
-                if (isBlock) acts.push_back({UiIcon::Edit, L"Edit the block", [this, i] { host_.editBlock(i); }});
+                if (isBlock) acts.push_back({UiIcon::Edit, L"Edit block", [this, i] { host_.editBlock(i); }});
                 acts.push_back({UiIcon::Power, off ? L"Turn on" : L"Turn off", [this, kind, i] { host_.toggleEntry(kind, i); }, stardraft::kit::Tone::Quiet, off, !isBlock});
                 if (const bool canOut = kind && ctCanMoveRow(*t, i, false), canIn = kind && ctCanMoveRow(*t, i, true); canOut || canIn) {
                     acts.push_back({UiIcon::Back, L"Move out (Ctrl+Left)", [this, i] { host_.moveRow(i, false); }, stardraft::kit::Tone::Normal, false, canOut});
@@ -1261,11 +1261,11 @@ private:
                 // (a mod's command rows: full when their Comments would make 64 actions)
                 const bool full = kind ? stardraft::cmbw::crigActionCount(*t) >= kClassicActions : count >= kClassicConditions;
                 const draw::Rect lr{scale(10), y, w - scale(10), y + scale(30)};
-                std::wstring text = kind ? L"Add an action\x2026" : L"Add a condition\x2026";
+                std::wstring text = kind ? L"Add action\x2026" : L"Add condition\x2026";
                 std::wstring tip = full ? (kind ? L"A trigger has at most 64 actions" : L"A trigger has at most 16 conditions") : L"";
                 if (kind && !full && host_.entryKind() == 1 && host_.entryIndex() >= 0 && host_.entryIndex() < count &&
                     t->actions[size_t(host_.entryIndex())].type == kClassicBlockType) {
-                    text = tr(L"Add an action to For each ") + widen(t->actions[size_t(host_.entryIndex())].batch->name) + L"\x2026";
+                    text = tr(L"Add action to For each ") + widen(t->actions[size_t(host_.entryIndex())].batch->name) + L"\x2026";
                     tip = L"Add an action inside the block (the end of its actions)";
                 }
                 addRow(c, lr, text, [this, kind, lr] { host_.addClick(kind, lr); }, tip.empty() ? (kind ? L"Add an action (A)" : L"Add a condition (C)") : tip,
@@ -1315,7 +1315,7 @@ public:
     };
     explicit CtHeadView(Callbacks cb)
         : turnOff(L"", false, std::move(cb.turnOff)),
-          deleteTrig(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Delete)), stardraft::kit::IconStyle::Bare, L"Delete the trigger", std::move(cb.deleteTrig),
+          deleteTrig(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Delete)), stardraft::kit::IconStyle::Bare, L"Delete trigger", std::move(cb.deleteTrig),
                      stardraft::kit::Tone::Danger),
           comment(L"", std::move(cb.comment), stardraft::kit::Tone::Quiet) {
         title.setFont(kitpaint::titleFontDesc());  // the page's title font (ui::titleFont: 1.5 times the UI size)

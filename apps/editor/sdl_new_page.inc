@@ -47,13 +47,13 @@ public:
     }
     std::wstring pickMapFile() override {
         ShellFilePick d;
-        d.title = L"Add a map to learn from";
+        d.title = L"Add map to learn from";
         d.filters = {{L"StarCraft maps (*.scx;*.scm)", L"*.scx;*.scm"}, {L"All files", L"*.*"}};
         return shellPickFile(d).wstring();
     }
     std::wstring pickImageFile() override {
         ShellFilePick d;
-        d.title = L"Select an image";
+        d.title = L"Select image";
         d.filters = {{L"Images (*.png;*.bmp;*.gif;*.jpg;*.jpeg)", L"*.png;*.bmp;*.gif;*.jpg;*.jpeg"}, {L"All files", L"*.*"}};
         return shellPickFile(d).wstring();
     }
@@ -69,7 +69,7 @@ draw::Bitmap* GenHostSdl::mapPicture(const std::filesystem::path& p) {
 }
 
 // The folders and files: the system's dialogs (shell_sdl.inc).
-std::wstring NewHostSdl::pickFolder() { return shellPickFolder(L"Select the folder for the project"); }
+std::wstring NewHostSdl::pickFolder() { return shellPickFolder(L"Select folder for project"); }
 std::wstring NewHostSdl::pickOutputFile(const std::wstring& name) { return shellPickOutputFile(name); }
 std::wstring NewHostSdl::pickMapFile() {
     ShellFilePick d;

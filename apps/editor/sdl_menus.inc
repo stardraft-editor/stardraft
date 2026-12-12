@@ -469,7 +469,7 @@ struct ProgramOptionRow {
 std::vector<ProgramOptionRow> sdlProgramOptionRows();  // (sdl_options.inc)
 std::vector<FindCommandRow> gFindCommandRows;
 void sdlFindCommand() {
-    gQuickCustom.cue = tr(L"Find a command or an option");
+    gQuickCustom.cue = tr(L"Find command or option");
     gQuickCustom.exact = false;
     gQuickCustom.icon = UiIcon::ChevronRight;  // (a command; an option has its check box)
     gQuickCustom.rows = [] {
@@ -1658,7 +1658,7 @@ void commandSdl(int id) {
         const std::wstring problems = playabilityText();
         if (problems.empty()) setMessage(L"StarCraft can start this map");
         else if (gRoot)
-            msgbox::ask(*gRoot, shellTr(L"Check that StarCraft can start the map"), shellTr(L"StarCraft will not start this map:") + L"\r\n\r\n" + problems,
+            msgbox::ask(*gRoot, shellTr(L"Check map"), shellTr(L"StarCraft will not start this map:") + L"\r\n\r\n" + problems,
                         {L"OK"}, msgbox::Icon::Warning);
         return;
     }

@@ -93,7 +93,7 @@ SHL-21: Map data is a classic-map command. The classic triggers page is there in
 when its map has classic triggers.
 
 SHL-22: A shortcut for a command that is not in the tab's mode gives a status message that says what to do: in a
-classic map, "File > Project > Make this map a project makes one".
+classic map, "File > Project > Convert map to project makes one".
 
 SHL-23: A command that cannot run now is gray, not hidden. Hidden items are only those that a build, an installed mod
 or an unlocked extra gives (SHL-31, SHL-79).
@@ -132,7 +132,7 @@ Options, Ctrl+Shift+K for File, Tools and Help, Ctrl+Shift+L for View > Map cont
 
 SHL-145: Menu item names. A command is a verb and its object with no article (Add script, Decorate terrain, Find
 command). An item that shows or hides a panel has the panel's name (Minimap, Unit list, Log). An item says what it
-changes when another menu has an item with the same words (Edit > Snap selection to the grid, Options > Units > Snap
+changes when another menu has an item with the same words (Edit > Snap selection to grid, Options > Units > Snap
 units to the grid). A submenu of experimental commands has "(experimental)" in its own name, not in each item. A text
 that names a menu path uses the menu's names as they are now.
 
@@ -354,7 +354,7 @@ macOS it is a Settings window with toolbar tabs and no footer.
 SHL-84: A change applies at once, through the command that the menu uses. The window has no OK and no Cancel. Close
 (Primary), Esc and Enter close it. Ctrl+Tab and Ctrl+Shift+Tab change the tab.
 
-SHL-85: General has Start (Open the last project on start, Open the last session's tabs on start; both off by default),
+SHL-85: General has Start (Open last project on start, Open last session's tabs on start; both off by default),
 Maps (the system's default program for .scm and .scx), Language and sound, Mouse (SHL-91), Updates and crash reports
 (SHL-94), and Reset.
 

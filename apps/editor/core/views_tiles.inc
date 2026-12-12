@@ -790,11 +790,11 @@ void TilesGridView::favoritesMenu(int v) {
     const std::wstring n = which.size() > 1 ? L" (" + std::to_wstring(which.size()) + L" tiles)" : L"";
     MenuModel m;
     if (v >= 0) m.push_back(menuItem(1, (in ? L"Remove from &favorites" : L"Add to &favorites") + n));
-    m.push_back(menuItem(2, L"&Show the favorites"));
+    m.push_back(menuItem(2, L"&Show favorites"));
     m.push_back(menuSeparator());
-    if (v >= 0) m.push_back(menuItem(4, (tilesMaskHas(which) ? L"Remove from the &mask" : L"Add to the &mask") + n, L"Alt+click")), m.push_back(menuSeparator());
-    m.push_back(menuItem(5, L"&Zoom without resizing the panel", L"Ctrl+wheel", false, gTilesZoomInPlace));
-    m.push_back(menuItem(3, paletteFloats(Mode::Terrain) ? L"&Dock in the side bar" : L"Make f&loating"));
+    if (v >= 0) m.push_back(menuItem(4, (tilesMaskHas(which) ? L"Remove from &mask" : L"Add to &mask") + n, L"Alt+click")), m.push_back(menuSeparator());
+    m.push_back(menuItem(5, L"&Zoom without resizing panel", L"Ctrl+wheel", false, gTilesZoomInPlace));
+    m.push_back(menuItem(3, paletteFloats(Mode::Terrain) ? L"&Dock in side bar" : L"Make f&loating"));
     shellMenu(*this, m, L"the Tiles list", [this, which, in, era](int pick) {
         const TilesScope scope = here();  // (the pick runs later: this panel's tiles again)
         if (pick == 3) shellFloatPalette(Mode::Terrain, !paletteFloats(Mode::Terrain));

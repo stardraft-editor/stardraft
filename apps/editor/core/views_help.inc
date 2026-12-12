@@ -58,7 +58,7 @@ public:
         html_.onScrollTo = [this](int y) { scroll_.setOffset(0, y); };
         html_.setExtraCss("body { padding: " + std::to_string(stardraft::kit::kDialogPad) + "px " + std::to_string(stardraft::kit::kDialogPad + 8) + "px; }");
         scroll_.setContent(&html_);
-        search_.setPlaceholder(L"Search the help");
+        search_.setPlaceholder(L"Search help");
         search_.onChange = [this] { fill(); };
         list_.setEmptyHint(L"No pages have these words");
         list_.paintRow = [this](draw::Canvas& c, int i, draw::Rect r, stardraft::kit::RowState s) { paintRow(c, i, r, s); };
@@ -73,8 +73,8 @@ public:
         feedback_.onClick = [this] {
             if (onFeedback) onFeedback(feedbackName());
         };
-        online_.setText(L"Open in the browser");
-        online_.setTip(L"Open this page on the web");
+        online_.setText(L"Open in browser");
+        online_.setTip(L"Open this page on web");
         online_.onClick = [this] {
             if (onOpenUrl) onOpenUrl(onlineUrl());
         };

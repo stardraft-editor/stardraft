@@ -1144,7 +1144,7 @@ private:
 
     // "Add a condition" / "Add an action" under a list: a row as wide as the blocks (the kit's add row).
     void drawAdd(draw::Canvas& c, const TrigListRef& ref, bool condition, int x, int w, int& y) {
-        const wchar_t* label = condition ? L"Add a condition" : L"Add an action";
+        const wchar_t* label = condition ? L"Add condition" : L"Add action";
         RECT r{x, y, x + w, y + scale(30)};
         const bool over = hot(r);
         kitpaint::drawAddRowFace(c, r, label, over);
@@ -1283,7 +1283,7 @@ private:
     // comment", dim. A click edits it.
     void drawComment(draw::Canvas& c, const TriggerNode& t, int x0, int w, int& y) {
         y -= scale(8);
-        const std::wstring shown = t.comment.empty() ? std::wstring(tr(L"Add a comment")) : widen(t.comment);
+        const std::wstring shown = t.comment.empty() ? std::wstring(tr(L"Add comment")) : widen(t.comment);
         const int tw = std::min(c.measure(shown), w - scale(30));
         RECT r{x0, y, x0 + tw, y + scale(24)};
         const bool over = hot(r);

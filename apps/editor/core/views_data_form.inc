@@ -301,7 +301,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
     } else if (!tp) {
         c.text({x0, scale(40), rc.right - x0, rc.bottom},
                host_.projectOpen() ? L"Could not read the .dat file of the game" :
-                                     L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Make this map a project makes one. "
+                                     L"To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. "
                                      L"File > Project > Open project opens one.",
                kDim, draw::kWrap);
     } else {
@@ -332,7 +332,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
             const int right = link(lx, ly, scale(22), L"Rename", [this, sid, renameLink] { host_.rename(sid, renameLink); },
                                    L"Change the name that the game shows. Each entry that uses this string gets the new name.");
             link(right + scale(16), ly, scale(22), L"String " + std::to_wstring(sid), [this, sid] { host_.openString(sid); },
-                 L"Open this string in the Strings tab");
+                 L"Open in Strings tab");
             y += scale(14);
         }
         int rightTop = y;  // where the right column is free

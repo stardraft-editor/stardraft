@@ -62,7 +62,7 @@ void sdlShowUndoHistory() {
     if (h.done.empty() && h.redo.empty()) return setMessage(L"There are no steps to undo or redo");
     std::string current;
     std::vector<ListPickItem> items = historyItems(h, current);
-    ListPickView v(tr(L"Search the steps"), std::move(items), current);
+    ListPickView v(tr(L"Search steps"), std::move(items), current);
     draw::Point at{scale(8), scale(40)};
     if (gRoot) {  // under the Undo icon (core/views_topbar.inc: the fourth icon, after the file group)
         const draw::Point o = gRoot->topBar.origin();

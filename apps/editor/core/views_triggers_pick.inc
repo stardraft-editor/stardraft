@@ -329,7 +329,7 @@ inline std::string runBlockPicker(draw::View& from, BlockPickHost& host, bool co
     BlockPickView view(host, condition, startCategory, search);
     view.focusSearch = focusSearch, view.onOpen = std::move(onOpen);
     shown = &view;
-    h->runModal(from, view, draw::WindowSpec{draw::WindowKind::Dialog, draw::Rect{0, 0, size.x, size.y}, condition ? L"Add a condition" : L"Add an action", true});
+    h->runModal(from, view, draw::WindowSpec{draw::WindowKind::Dialog, draw::Rect{0, 0, size.x, size.y}, condition ? L"Add condition" : L"Add action", true});
     shown = nullptr;
     return view.picked() ? view.result() : std::string();
 }

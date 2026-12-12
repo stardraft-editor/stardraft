@@ -174,7 +174,7 @@ void projectAddExistingScript() {
     if (!pr) return;
     ShellFilePick d;
     d.filters = {{L"epScript (*.eps)", L"*.eps"}, {L"Scripts (*.eps;*.py)", L"*.eps;*.py"}, {L"All files", L"*.*"}};
-    d.title = L"Link a file to the build";
+    d.title = L"Link file to build";
     if (const fs::path picked = shellPickFile(d); !picked.empty()) triggersAddFile(*pr, picked);
 }
 
@@ -648,7 +648,7 @@ bool createProject(const fs::path& parent, const std::string& name, bool fromOpe
                          std::any_of(g.upgrades.begin(), g.upgrades.end(), [](const auto& x) { return !x.useDefault; }) ||
                          std::any_of(t.techs.begin(), t.techs.end(), [](const auto& x) { return !x.useDefault; });
         move = own && (moveValues >= 0 ? moveValues == 1
-                                       : shellAskYesNo(projectValuesQuestion(), shellTr(L"Make this map a project"), shellTr(L"Move the values"),
+                                       : shellAskYesNo(projectValuesQuestion(), shellTr(L"Convert map to project"), shellTr(L"Move values"),
                                                        shellTr(L"Keep them in the map")));
     }
     EudProject pr;

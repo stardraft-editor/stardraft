@@ -33,13 +33,13 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
         }
         if (isMeasureTool(tool)) {  // (core/area_measure.inc)
             add(tool == TMeasurePoly ? L"Ctrl+click" : L"Ctrl+drag", L"Take tiles out", draw::kCtrl);
-            if (tool == TMeasurePoly) add(L"Enter", L"Close the polygon");
+            if (tool == TMeasurePoly) add(L"Enter", L"Close polygon");
             add(L"Esc", L"Clear");
             if (tool == TMeasure) add(L"Alt+wheel", L"Brush size", draw::kAlt);
             break;
         }
         if (isRemixTool(tool)) {  // (core/remix_tool.inc)
-            if (remixBusy()) add(L"Esc", L"Stop the remix");
+            if (remixBusy()) add(L"Esc", L"Stop remix");
             add(L"Alt+wheel", L"Brush size", draw::kAlt);
             break;
         }
@@ -85,7 +85,7 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
     case Mode::Locations:
         if (tool == LErase) break;
         add(L"Shift+drag", L"Inverted location", draw::kShift);
-        add(L"Alt+drag", L"Select in a box", draw::kAlt);
+        add(L"Alt+drag", L"Select in box", draw::kAlt);
         if (!app.ed->selectedLocations().empty()) add(L"Shift+click", L"Add or remove", draw::kShift);
         break;
     default: break;

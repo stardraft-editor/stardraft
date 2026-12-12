@@ -94,8 +94,8 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     // A choice from a list, with Type a value... first (its value: "\x01").
     const bool onMap = mapSet && (arg.kind == "area" || arg.kind == "position");
     auto pick = [&](std::vector<ListPickItem> items) {
-        items.insert(items.begin(), {tr(L"Type a value\x2026"), L"", "\x01"});
-        if (onMap) items.insert(items.begin() + 1, {tr(L"Select on the map\x2026"), L"", "\x01map"});  // (TRG-138)
+        items.insert(items.begin(), {tr(L"Type value\x2026"), L"", "\x01"});
+        if (onMap) items.insert(items.begin() + 1, {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-138)
         std::string got;
         if (!h.pickOne(title, std::move(items), v, from, at, got)) return false;
         if (got == "\x01map") {
@@ -353,7 +353,7 @@ public:
         }
         if (single_) return;  // (a row: the lists' Add adds commands)
         const draw::Rect addRow{0, y, std::min(width(), scale(320)), y + rowH};
-        kitpaint::drawAddRowFace(c, addRow, tr(L"Add a command"), surface_.hot(addRow));
+        kitpaint::drawAddRowFace(c, addRow, tr(L"Add command"), surface_.hot(addRow));
         surface_.add({addRow, nullptr, [this] { addCommand(); }, tr(L"A Cosmonarchy command or condition, as a new line of the comment")});
     }
 
@@ -434,7 +434,7 @@ private:
     // A choice from a list; `typeIt` adds Type a value... (its value: "\x01").
     bool pick(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, bool typeIt, std::string& out) {
         if (!host_) return false;
-        if (typeIt) items.insert(items.begin(), {tr(L"Type a value\x2026"), L"", "\x01"});
+        if (typeIt) items.insert(items.begin(), {tr(L"Type value\x2026"), L"", "\x01"});
         return host_->pickOne(title, std::move(items), current, *this, {lastChip_.left, lastChip_.bottom + scale(2)}, out);
     }
     void editArg(int i, int k) {
@@ -496,7 +496,7 @@ private:
         }
         lastChip_ = {0, height() - scale(stardraft::kit::kFormRowH), scale(320), height()};
         std::string got;
-        if (!pick(tr(L"Add a Cosmonarchy command"), std::move(items), "", false, got)) return;
+        if (!pick(tr(L"Add Cosmonarchy command"), std::move(items), "", false, got)) return;
         const size_t pickIndex = size_t(std::strtoul(got.c_str(), nullptr, 10));
         if (pickIndex >= all.size()) return;
         const auto& c = all[pickIndex];

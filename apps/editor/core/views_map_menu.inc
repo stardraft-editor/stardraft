@@ -345,7 +345,7 @@ MenuModel mapMenuModel(float wx, float wy) {
     // On a marked node of View > Display > Pathing > Pathing problems: Select the tiles first (its tiles into the
     // terrain selection, in Terrain mode; core/pathing_layer.inc).
     if (pathingProblemsMenuNode(wx, wy, gMapMenuPathX, gMapMenuPathY)) {
-        m.push_back(menuItem(ID_MAPMENU_PATHNODE, L"Select the &tiles at this pathing node"));
+        m.push_back(menuItem(ID_MAPMENU_PATHNODE, L"Selec&t tiles at node"));
         m.push_back(menuSeparator());
     }
     gMapMenuWX = wx, gMapMenuWY = wy;  // (Copy position, in every mode)
@@ -398,15 +398,15 @@ MenuModel mapMenuModel(float wx, float wy) {
             return i >= 0 && i < int(ed.units().size()) && ed.units()[size_t(i)].type >= 176 && ed.units()[size_t(i)].type <= 178;
         }))
         item(ID_MAPMENU_MINERALS, L"Randomi&ze mineral fields", L"", true);
-    if (canSnapToGrid(app)) item(ID_EDIT_SNAPGRID, L"Snap to the &grid", L"", true);
+    if (canSnapToGrid(app)) item(ID_EDIT_SNAPGRID, L"Snap to &grid", L"", true);
     if (canArrange(app)) m.push_back(menuPopup(L"&Arrange", arrangeMenuModel()));
     if (terrain && app.terrainRect)  // (#114; Solid: the tiles inside its terrain)
-        item(ID_MAPMENU_FILLSEL, gTiles->solid ? L"&Fill selection with the selected terrain" : L"&Fill selection with the selected tiles", L"", has && tilesHavePick());
+        item(ID_MAPMENU_FILLSEL, gTiles->solid ? L"&Fill selection" : L"&Fill selection", L"", has && tilesHavePick());
     if (terrain && has) item(ID_CREATE_MIRRORED, L"Create mirrored version", L"Ctrl+Shift+M", true);
     if (terrain && has) item(ID_MAPMENU_REMIXREF, L"Use as re&mix reference", L"", true);  // (the Remix brush: core/remix_tool.inc)
     if (terrain) item(ID_MAPMENU_SAVESTAMP, L"Save as custom &terrain\x2026", L"", has);  // (core/stamps.inc)
     // (while a mask is on: painting that changes nothing may be the mask's; GitHub #248)
-    if (terrain && (!ed.terrainMask().empty() || !ed.tileMask().empty())) item(ID_MAPMENU_CLEARMASK, L"Clear the mas&k", L"", true);
+    if (terrain && (!ed.terrainMask().empty() || !ed.tileMask().empty())) item(ID_MAPMENU_CLEARMASK, L"Clear mas&k", L"", true);
     gMapMenuAnchor = -1;
     if (terrain && (ed.mirrors() || ed.turns() > 1)) {  // (with mirrors or turns: more points they go round)
         const int anchors = int(ed.symmetryAnchors().size());
@@ -436,7 +436,7 @@ MenuModel mapMenuModel(float wx, float wy) {
             }
             if (collabAreasIn(sel.left, sel.top, sel.right, sel.bottom)) {
                 sub.push_back(menuSeparator());
-                sub.push_back(menuItem(ID_MAPMENU_AREAREMOVE, L"&Remove the drawing areas here"));
+                sub.push_back(menuItem(ID_MAPMENU_AREAREMOVE, L"&Remove drawing areas here"));
             }
             m.push_back(menuPopup(L"&Drawing area for", std::move(sub)));
         }
@@ -444,10 +444,10 @@ MenuModel mapMenuModel(float wx, float wy) {
     m.push_back(menuSeparator());
     item(ID_EDIT_SELECTALL, L"Select &all", L"Ctrl+A", true);  // (terrain: every tile of the map)
     // On a unit, doodad or sprite: all of its type on the map (units: also only its player's).
-    if (gMapMenuUnit >= 0 || gMapMenuDoodad >= 0 || gMapMenuSprite >= 0) item(ID_MAPMENU_SAMETYPE, L"Select all of this t&ype", L"", true);
+    if (gMapMenuUnit >= 0 || gMapMenuDoodad >= 0 || gMapMenuSprite >= 0) item(ID_MAPMENU_SAMETYPE, L"Select same t&ype", L"", true);
     if (gMapMenuUnit >= 0)
-        m.push_back(menuItem(ID_MAPMENU_SAMETYPE_PLAYER, L"Select all of this type for Player " + std::to_wstring(ed.units()[size_t(gMapMenuUnit)].owner + 1)));
-    if (gMapMenuStack > 1) item(ID_MAPMENU_STACK, L"Select a unit &here\x2026", L"Alt+click", true);  // (a stack: the list of its units)
+        m.push_back(menuItem(ID_MAPMENU_SAMETYPE_PLAYER, L"Select same type for Player " + std::to_wstring(ed.units()[size_t(gMapMenuUnit)].owner + 1)));
+    if (gMapMenuStack > 1) item(ID_MAPMENU_STACK, L"Select unit &here\x2026", L"Alt+click", true);  // (a stack: the list of its units)
     if (app.mode == Mode::Units && !ed.units().empty()) {  // (more ways to select; the usual ones stay above)
         MenuModel more{menuItem(ID_MAPMENU_SELVIEW, L"Units in the &view")};
         if (gMapMenuUnit >= 0) more.push_back(menuItem(ID_MAPMENU_SELPLAYER, L"All units of &Player " + std::to_wstring(ed.units()[size_t(gMapMenuUnit)].owner + 1)));
@@ -464,7 +464,7 @@ MenuModel mapMenuModel(float wx, float wy) {
             for (size_t at = name.find(L'&'); at != std::wstring::npos; at = name.find(L'&', at + 2)) name.insert(at, 1, L'&');
             here.push_back(menuItem(ID_MAPMENU_LOCROW + l, name, {}, false, l == ed.selectedLocation()));
         }
-        if (under.size() > 1) m.push_back(menuPopup(L"Select a location &here", std::move(here)));
+        if (under.size() > 1) m.push_back(menuPopup(L"Select location &here", std::move(here)));
     }
     item(ID_MAPMENU_SELECT, L"&Select (no placing)", L"Esc", !inSelection());
     // The selected units to another player (as the number keys do with a selection and no unit to place).
@@ -500,7 +500,7 @@ MenuModel mapMenuModel(float wx, float wy) {
     }
     if (terrain && has) {
         m.push_back(menuSeparator());
-        item(ID_MAPMENU_FEEDBACKSEL, L"Report feedback on the selected terrain\x2026", L"", true);
+        item(ID_MAPMENU_FEEDBACKSEL, L"Report feedback on terrain\x2026", L"", true);
     }
     return m;
 }

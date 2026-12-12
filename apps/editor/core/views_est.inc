@@ -10,10 +10,10 @@ public:
     static constexpr int kShotW = 1920, kShotH = 1080;
 
     EstShotView() {
-        add_.setText(tr(L"Add an establishing shot"));
+        add_.setText(tr(L"Add establishing shot"));
         add_.setTip(tr(L"Pages with a picture and text that Cosmonarchy shows before the map starts"));
         add_.onClick = [this] { create(); };
-        picture_.setText(tr(L"Select a picture\x2026"));
+        picture_.setText(tr(L"Select picture\x2026"));
         picture_.setTip(tr(L"An 8-bit PCX picture of 1920 x 1080 pixels, the game's screen. It goes into the map as it is."));
         picture_.onClick = [this] { choosePicture(); };
         text_.setText(tr(L"Edit text\x2026"));
@@ -137,7 +137,7 @@ public:
         picture_.setFrame({x, y, x + w, y + bh}), y += bh + scale(4);
         c.text({x, y, x + w, y + rowH}, tr(L"1920 x 1080, 8-bit PCX"), kDim, draw::kMiddle), y += rowH + scale(6);
         text_.setFrame({x, y, x + w, y + bh}), y += bh + scale(8);
-        c.text({x, y, x + w, y + rowH}, tr(L"Place of the text"), kDim, draw::kMiddle), y += rowH;
+        c.text({x, y, x + w, y + rowH}, tr(L"Place of text"), kDim, draw::kMiddle), y += rowH;
         int placeIndex = 0;
         const auto& places = stardraft::cmbw::establishingShotPlaces();
         for (size_t i = 0; i < places.size(); ++i)

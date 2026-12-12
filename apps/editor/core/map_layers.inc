@@ -689,9 +689,7 @@ void mapLayersFrame() {
 
 // What to do with the layers to play the map. The panel's (?), and once by itself with the first new layer.
 void mapLayersInfo() {
-    shellInfoBox(L"Map layers are experimental. Keep a copy of your map, and report what does not work (Report feedback).\n\n"
-                 L"Layers stay in this map file while you work on them.\n\nTo make the map that you play in StarCraft, use File > Export map. "
-                 L"All layers that show become one map, and the layer data stays out of it.",
+    shellInfoBox(L"Map layers are experimental. Keep a copy of your map. Layers stay in this map file. File > Export map makes the map for StarCraft.",
                  L"Map layers (experimental)");
 }
 
@@ -863,7 +861,7 @@ void mapLayersRename(int row) {
     MapLayersState& s = gMapLayers;
     if (row < 0 || row >= int(s.stack.layers.size())) return;
     std::wstring name = widen(s.stack.layers[size_t(row)].name);
-    if (!shellPromptText(L"Rename the layer", name) || name.empty()) return;
+    if (!shellPromptText(L"Rename layer", name) || name.empty()) return;
     layersEdit([row, name](Editor&) {
         MapLayersState& m = gMapLayers;
         if (row >= int(m.stack.layers.size())) return false;
@@ -963,7 +961,7 @@ void mapLayersMerge() {
 static bool layersHaveCurrent() {
     const MapLayersState& s = gMapLayers;
     if (s.on && s.active >= 0 && s.active < int(s.stack.layers.size())) return true;
-    setMessage(L"Select a layer first");
+    setMessage(L"Select layer first");
     return false;
 }
 // All the layers are selected (not the Background, which does not move): Move Layer moves them, and Merge merges them.

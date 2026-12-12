@@ -415,7 +415,7 @@ void deleteSelectedLocations() {
     AppState& app = appState();
     Editor& ed = *app.ed;
     const std::vector<int> locs = ed.selectedLocations();
-    if (locs.empty()) return setMessage(L"Select a location first");
+    if (locs.empty()) return setMessage(L"Select location first");
     const std::wstring what = locationsText(ed, locs);
     ed.beginStroke();
     for (int l : locs) ed.deleteLocation(l);
@@ -784,7 +784,7 @@ bool modeLayerHidden() {
 }
 
 void modeLayerHiddenMessage() {
-    setMessage(std::wstring(kModeNames[int(appState().mode)]) + L": this layer is hidden. View > Map content shows it again (then you can edit it).");
+    setMessage(std::wstring(kModeNames[int(appState().mode)]) + L": this layer is hidden. Show it in View > Map content to edit it.");
 }
 
 // A click on the map while the mode's layer is hidden (Discord feedback #88): the first time after the layer went
@@ -798,7 +798,7 @@ void modeLayerHiddenClick() {
     if (asked[int(app.mode)] == gLayerShows || gSelfTest) return modeLayerHiddenMessage();
     asked[int(app.mode)] = gLayerShows;
     const std::wstring name = kModeNames[int(app.mode)];
-    if (!shellAskYesNo(name + L": this layer is hidden (View > Map content), so you cannot edit it. Show the layer?", L"Hidden layer", L"Show the layer", L"Cancel"))
+    if (!shellAskYesNo(name + L": this layer is hidden (View > Map content), so you cannot edit it. Show the layer?", L"Hidden layer", L"Show layer", L"Cancel"))
         return modeLayerHiddenMessage();
     switch (app.mode) {
     case Mode::Terrain: gLayers.terrain = true; break;

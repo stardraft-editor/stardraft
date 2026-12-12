@@ -119,7 +119,7 @@ Start from	Começar de
 The open map (	O mapa aberto (
 A new blank map (128 x 128 Badlands)	Um novo mapa em branco (128 x 128 Badlands)
 Create	Criar
-Select the folder for the project	Selecione a pasta do projeto
+Select folder for project	Selecione a pasta do projeto
 Created the project 	Projeto criado: 
  (Build: Ctrl+B)	 (Compilar: Ctrl+B)
 . The project's map keeps its classic triggers, unit, upgrade and technology settings, and briefings. The side bar's Classic shows the triggers.	. O mapa do projeto mantém seus gatilhos clássicos, as configurações de unidades, melhorias e tecnologias, e os briefings. Clássico, na barra lateral, mostra os gatilhos.
@@ -152,7 +152,7 @@ Player's choice	Escolha do jogador
 Custom 	Personalizado 
  (multiplayer only)	 (somente multijogador)
 ✓  StarCraft can start this map	✓  O StarCraft pode iniciar este mapa
-Set the players and forces	Definir os jogadores e as forças
+Set players and forces	Definir os jogadores e as forças
 Could not open the project	Não foi possível abrir o projeto
 Opened the project 	Projeto aberto: 
  scripts; Build: Ctrl+B)	 scripts; Compilar: Ctrl+B)
@@ -196,13 +196,13 @@ Paste terrain: click to place it. Press R to turn it. Shift+click pastes again. 
 Paste 	Colar 
  units: click to place them. Shift+click pastes again. Esc or right-click cancels.	 unidades: clique para posicioná-las. Shift+clique cola de novo. Esc ou clique direito cancela.
  is gone; removed from the list	 não existe mais; removido da lista
-This tab is a classic map. This command needs a project. File > Project > Make this map a project makes one.	Esta aba é um mapa clássico. Este comando precisa de um projeto. Arquivo > Projeto > Transformar este mapa em projeto cria um.
+This tab is a classic map. This command needs a project. File > Project > Convert map to project makes one.	Esta aba é um mapa clássico. Este comando precisa de um projeto. Arquivo > Projeto > Transformar este mapa em projeto cria um.
 This command is for classic maps only	Este comando é só para mapas clássicos
 StarDraft 2 project (*.stardraft;*.eds)*.stardraft;*.eds	Projeto do StarDraft 2 (*.stardraft;*.eds)*.stardraft;*.eds
 StarDraft 2	StarDraft 2
 Trigger code needs an EUD project	O código de gatilhos precisa de um projeto EUD
 StarCraft can start this map	O StarCraft pode iniciar este mapa
-Check that StarCraft can start the map	Verificar se o StarCraft pode iniciar o mapa
+Check map	Verificar mapa
  toolbar on the 	 barra de ferramentas na 
 Gave 	Atribuídas 
  selected units to Player 	 unidades selecionadas ao jogador 
@@ -218,7 +218,7 @@ Copied the terrain selection	Seleção de terreno copiada
 Select doodads first	Selecione adornos primeiro
 Select sprites first	Selecione sprites primeiro
 Copied the location	Local copiado
-Select a location first	Selecione um local primeiro
+Select location first	Selecione um local primeiro
 Nothing to cut there: make the selection larger	Nada para recortar ali: aumente a seleção
 Cut the terrain: 	Terreno recortado: 
  null tiles in its place (one undo step)	 blocos nulos no lugar (um passo de desfazer)
@@ -234,7 +234,7 @@ At start: open no project	Ao iniciar: não abrir nenhum projeto
 At start: open the last session's tabs	Ao iniciar: abrir as abas da última sessão
 At start: do not open the last session's tabs	Ao iniciar: não abrir as abas da última sessão
 Units: can be on top of others	Unidades: podem ficar sobre outras
-Units: cannot be on top of others (air units also)	Unidades: não podem ficar sobre outras (nem as aéreas)
+Units: stacking off	Unidades: sem sobreposição
 Units: place anywhere (terrain edits do not move them)	Unidades: colocar em qualquer lugar (edições de terreno não as movem)
 Units: place only where it fits	Unidades: colocar só onde couberem
 Units: move to the nearest place where it fits	Unidades: mover para o lugar mais próximo onde couberem
@@ -256,7 +256,7 @@ Cannot place here:	Não é possível colocar aqui:
 Sprayed 	Spray aplicado: 
 Replaced 	Substituído: 
  (selection)	 (seleção)
-Replace: select the new type in the list. Then click a unit. All units of the clicked unit's type change to the new type. If the clicked unit is one of several selected units, only the selected units of that type change.	Substituir: selecione o novo tipo na lista. Depois, clique em uma unidade. Todas as unidades do tipo da unidade clicada mudam para o novo tipo. Se a unidade clicada for uma de várias unidades selecionadas, só mudam as unidades selecionadas desse tipo.
+Replace: select the new type in the list, then click a unit. All units of its type change, or only the selected ones.	Substituir: selecione o novo tipo na lista e clique em uma unidade. Todas as unidades desse tipo mudam, ou só as selecionadas.
 Painting 	Pintando 
  (selected with Ctrl+click)	 (selecionado com Ctrl+clique)
 Pasted terrain	Terreno colado
@@ -309,15 +309,15 @@ Location 	Local
  units with 	 unidades com 
  doodads (the others: the new one does not fit there)	 adornos (os outros: o novo não cabe ali)
  sprites with 	 sprites com 
-Paint a terrain	Pintar um terreno
-Place a unit	Colocar uma unidade
-Place a doodad	Colocar um adorno
-Go to a location	Ir para um local
-Place a sprite	Colocar um sprite
-Place a tile	Colocar um bloco
-Replace with a unit	Substituir por uma unidade
-Replace with a doodad	Substituir por um adorno
-Replace with a sprite	Substituir por um sprite
+Paint terrain	Pintar um terreno
+Place unit	Colocar uma unidade
+Place doodad	Colocar um adorno
+Go to location	Ir para um local
+Place sprite	Colocar um sprite
+Place tile	Colocar um bloco
+Replace with unit	Substituir por uma unidade
+Replace with doodad	Substituir por um adorno
+Replace with sprite	Substituir por um sprite
 Go to a .dat entry	Ir para uma entrada .dat
 Map	Mapa
 the Map workspace	a área de trabalho Mapa
@@ -347,10 +347,10 @@ Reset 	Restaurar
 &Copy values\tCtrl+C	&Copiar valores\tCtrl+C
 &Paste values	&Colar valores
 \tCtrl+V	\tCtrl+V
-&Reset to the game's values	&Restaurar para os valores do jogo
+&Reset to game values	&Restaurar os valores do jogo
 &Copy 	&Copiar 
 &Paste 	&Colar 
-&Reset to the game's value	&Restaurar para o valor do jogo
+&Reset to game's value	&Restaurar para o valor do jogo
  to the game's value	 para o valor do jogo
 (no title)	(sem título)
    (not a title)	   (não é um título)
@@ -381,7 +381,7 @@ Left	Esquerda
 Top	Superior
 Right	Direita
 Bottom	Inferior
-Type a number in each edge	Digite um número em cada borda
+Type number in each edge	Digite um número em cada borda
 Right must be more than left	Direita deve ser maior que esquerda
 Bottom must be more than top	Inferior deve ser maior que superior
  pixels  ·  	 pixels  ·  
@@ -470,8 +470,8 @@ gap: %d x %d walk tiles	vão: %d x %d blocos de movimento
 The unit size is rounded up to walk tiles (8 pixels each). Going up or down, the unit needs a gap of %d walk tiles (%d pixels). Going left or right, it needs a gap of %d walk tiles (%d pixels).	O tamanho da unidade é arredondado para cima em blocos de movimento (8 pixels cada). Para cima ou para baixo, a unidade precisa de um vão de %d blocos de movimento (%d pixels). Para a esquerda ou para a direita, ela precisa de um vão de %d blocos de movimento (%d pixels).
 Iscript 	Iscript 
 Follow	Seguir
-Follow the animation's current instruction	Seguir a instrução atual da animação
-Go to the label	Ir para o rótulo
+Follow animation's current instruction	Seguir a instrução atual da animação
+Go to label	Ir para o rótulo
 Open it	Abri-lo
 Images	Imagens
 Sounds	Sons
@@ -514,11 +514,10 @@ Yes	Sim
 A level from 0 to 255	Um nível de 0 a 255
 Default	Padrão
 On: this player has the default's values	Ativado: este jogador tem os valores padrão
-Can the player build this unit	Se o jogador pode construir esta unidade
-Is the technology available to the player	Se a tecnologia está disponível para o jogador
-Does the player start with it researched	Se o jogador começa com ela pesquisada
+Buildable	Construível
+Researched at start	Pesquisada no início
 Could not read the .dat file of the game	Não foi possível ler o arquivo .dat do jogo
-To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Make this map a project makes one. File > Project > Open project opens one.	Para editar arquivos .dat, use um projeto EUD.\r\n\r\nArquivo > Projeto > Transformar este mapa em projeto cria um. Arquivo > Projeto > Abrir projeto abre um.
+To edit .dat files, use an EUD project.\r\n\r\nFile > Project > Convert map to project makes one. File > Project > Open project opens one.	Para editar arquivos .dat, use um projeto EUD.\r\n\r\nArquivo > Projeto > Transformar este mapa em projeto cria um. Arquivo > Projeto > Abrir projeto abre um.
 .dat entry 	Entrada .dat 
 Yes (	Sim (
 not used by this entry	não usado por esta entrada
@@ -540,7 +539,7 @@ Changed	Alterado
 Triggers are in the Triggers workspace of a project.	Os gatilhos ficam na área de trabalho Gatilhos de um projeto.
 Not available yet: graphics, sounds, portraits and fonts that you import into the map.	Ainda não disponível: gráficos, sons, retratos e fontes que você importa para o mapa.
 Project: 	Projeto: 
-No project is open. File > Project > Make this map a project makes one. File > Project > Open project opens one.	Nenhum projeto está aberto. Arquivo > Projeto > Transformar este mapa em projeto cria um. Arquivo > Projeto > Abrir projeto abre um.
+No project is open. File > Project > Convert map to project makes one. File > Project > Open project opens one.	Nenhum projeto está aberto. Arquivo > Projeto > Transformar este mapa em projeto cria um. Arquivo > Projeto > Abrir projeto abre um.
 Did not save the triggers: a newer version of StarDraft saved them	Os gatilhos não foram salvos: uma versão mais nova do StarDraft os salvou
   (off)	  (desativado)
 Added a variable. Press F2 to rename it.	Uma variável foi adicionada. Pressione F2 para renomeá-la.
@@ -572,12 +571,10 @@ Unit names	Nomes de unidades
 a value of the property's type	um valor do tipo da propriedade
 Everything	Tudo
 Recent	Recente
-Add a condition	Adicionar uma condição
-Add an action	Adicionar uma ação
+Add condition	Adicionar uma condição
+Add action	Adicionar uma ação
 Search conditions	Buscar condições
 Search actions	Buscar ações
-Add condition	Adicionar condição
-Add action	Adicionar ação
  (Player 	 (Jogador 
 unit #	unidade #
  (gone from the map)	 (não está mais no mapa)
@@ -633,7 +630,7 @@ There is already a variable with the name 	Já existe uma variável com o nome
 Renamed the variable and 	A variável foi renomeada e 
  uses of it	 usos dela
 Renamed the trigger and 	O gatilho foi renomeado e 
- Run a trigger blocks	 blocos Executar um gatilho
+ Run trigger blocks	 blocos Executar um gatilho
 Redo	Refazer
 Undo	Desfazer
 Add a &condition…	Adicionar uma &condição…
@@ -644,11 +641,11 @@ Add to 	Adicionar a
 Move &up\tAlt+Up	Mover para &cima\tAlt+Up
 Move &down\tAlt+Down	Mover para &baixo\tAlt+Down
 Turn o&ff	Desati&var
-Show the &code	Mostrar o &código
+Show &code	Mostrar o &código
 Click the unit to use. Esc goes back to the triggers.	Clique na unidade que deseja usar. Esc volta para os gatilhos.
 There is no unit there. Click a unit, or press Esc to go back.	Não há unidade ali. Clique em uma unidade ou pressione Esc para voltar.
 Variables	Variáveis
-Search values from the game	Buscar valores do jogo
+Search values from game	Buscar valores do jogo
 Another value from the game…	Outro valor do jogo…
 A number or variable instead…	Um número ou uma variável…
 ). Type it as a number.	). Digite-o como número.
@@ -658,14 +655,13 @@ Buttons of 	Botões de
 Buttons	Botões
 Search: button	Buscar: botão
 Advanced (eudplib names)	Avançado (nomes do eudplib)
-Search the 	Buscar propriedades de 
 's properties	propriedades de
 All, by number	Todos, por número
 Search: 	Buscar: 
  (or a variable)	 (ou uma variável)
 On a specific line	Em uma linha específica
 line 12 (center of the screen)	linha 12 (centro da tela)
-Type a number or an expression…	Digite um número ou uma expressão…
+Type number or expression…	Digite um número ou uma expressão…
 A value from the game…	Um valor do jogo…
 Groups	Grupos
 Search unit types	Buscar tipos de unidade
@@ -684,7 +680,7 @@ For each unit	Para cada unidade
 the next created unit	a próxima unidade criada
 Created	Criada
 Unit variables	Variáveis de unidade
-Select on the map…	Selecionar no mapa…
+Select on map…	Selecionar no mapa…
 One unit	Uma unidade
 Type a number of seconds, for example 2.5	Digite um número de segundos, por exemplo 2.5
 Build puts this code into generated\\triggers.eps unchanged.	Compilar coloca este código em generated\\triggers.eps sem alterações.
@@ -693,7 +689,7 @@ Build makes sure that this file is in the map	Compilar garante que este arquivo 
 a number or a constant here	aqui, um número ou uma constante
 a plain number here	aqui, um número simples
 The game calculates this value while it runs	O jogo calcula este valor enquanto roda
-Use a value from 	Usar um valor de 
+Use value from 	Usar um valor de 
 %.2g seconds	%.2g segundos
  at Fastest (24 frames a second)	 na velocidade máxima (24 quadros por segundo)
  of game time	 de tempo de jogo
@@ -752,7 +748,7 @@ Search: a text of the game	Buscar: um texto do jogo
 Show as 	Mostrar como 
 Show as	Mostrar como
 Remove	Remover
-Change the value…	Alterar o valor…
+Change value…	Alterar o valor…
 A value in the text	Um valor no texto
 Visual	Visual
 Raw	Bruto
@@ -770,7 +766,7 @@ Which player of 	Qual jogador de
 Text   @ puts in a value. Click a value to change it.	Texto   @ insere um valor. Clique em um valor para alterá-lo.
 Name   letters, digits and _	Nome   letras, dígitos e _
 Templates	Modelos
-Select another unit on the map…	Selecionar outra unidade no mapa…
+Select another unit on map…	Selecionar outra unidade no mapa…
 No unit (empty)	Nenhuma unidade (vazio)
 Maximum length (letters)   1 to 	Comprimento máximo (letras)   1 a 
 Each text variable reserves space in the map for this many letters. A longer text overwrites other data in the map.	Cada variável de texto reserva espaço no mapa para essa quantidade de letras. Um texto mais longo sobrescreve outros dados do mapa.
@@ -787,7 +783,7 @@ Duplicated	Duplicado
 Pasted	Colado
 This project's map has no classic triggers. Use the Triggers workspace.	O mapa deste projeto não tem gatilhos clássicos. Use a área de trabalho Gatilhos.
 The Map data page is for classic maps. In a project, use the Data workspace.	A página Dados do mapa é para mapas clássicos. Em um projeto, use a área de trabalho Dados.
-This tab is a classic map. Data, Triggers and Project need a project. File > Project > Make this map a project makes one.	Esta aba é um mapa clássico. Dados, Gatilhos e Projeto precisam de um projeto. Arquivo > Projeto > Transformar este mapa em projeto cria um.
+This tab is a classic map. Data, Triggers and Project need a project. File > Project > Convert map to project makes one.	Esta aba é um mapa clássico. Dados, Gatilhos e Projeto precisam de um projeto. Arquivo > Projeto > Transformar este mapa em projeto cria um.
 Let go: no change	Solte: sem alterações
  unit (	 unidade (
  units (	 unidades (
@@ -798,8 +794,8 @@ Let go: no change	Solte: sem alterações
  sprites (	 sprites (
 &Replace with…	&Substituir por…
 Convert to t&errain	Converter em t&erreno
-Select all of this t&ype	Selecionar tudo deste &tipo
-Select all of this type for Player 	Selecionar tudo deste tipo do Jogador
+Select same t&ype	Selecionar mesmo &tipo
+Select same type for Player 	Selecionar mesmo tipo para o Jogador 
 &Select (no placing)\tEsc	&Selecionar (sem colocar)\tEsc
 P&roperties…	P&ropriedades…
 : select	: selecionar
@@ -820,16 +816,16 @@ Select: drag a shape of terrain to copy (Ctrl+C) or move. Esc returns to the Sel
 Brush: paint the terrain selected in the list	Pincel: pinta o terreno selecionado na lista
 Spray: random dabs of the terrain (Density). Hold the button to spray more.	Spray: toques aleatórios do terreno (Densidade). Mantenha o botão pressionado para aplicar mais.
 Fill: the connected area of one terrain. Shift+click: every place of that terrain (in the selection, if there is one).	Preenchimento: a área conectada de um mesmo terreno. Shift+clique: todos os lugares desse terreno (na seleção, se houver).
-Select units: click or drag a box; drag them to move. Esc returns to the Select tool.	Selecionar unidades: clique ou arraste uma caixa; arraste-as para mover. Esc volta à ferramenta Selecionar.
+Select units: click or drag a box. Drag units to move them.	Selecionar unidades: clique ou arraste uma caixa. Arraste unidades para movê-las.
 Place the unit selected in the list	Coloca a unidade selecionada na lista
-Spray: random units of the selected kinds (Density). Hold the button to spray more.	Spray: unidades aleatórias dos tipos selecionados (Densidade). Mantenha o botão pressionado para aplicar mais.
-Select a doodad: click it; drag it to move. Esc returns to the Select tool.	Selecionar um adorno: clique nele; arraste para mover. Esc volta à ferramenta Selecionar.
+Spray: place the selected units at random in the brush. Hold to spray more.	Spray: coloca as unidades selecionadas aleatoriamente no pincel. Mantenha pressionado para espalhar mais.
+Select a doodad: click it. Drag it to move it.	Selecionar um adorno: clique nele. Arraste-o para mover.
 Place the doodads selected in the list	Coloca os adornos selecionados na lista
-Spray: random doodads of the selected kinds (Density). Hold the button to spray more.	Spray: adornos aleatórios dos tipos selecionados (Densidade). Mantenha o botão pressionado para aplicar mais.
-Select a sprite: click it; drag it to move. Esc returns to the Select tool.	Selecionar um sprite: clique nele; arraste para mover. Esc volta à ferramenta Selecionar.
-Place the sprites selected in the list (several: each one at random); drag to place more	Coloca os sprites selecionados na lista (vários: cada um aleatoriamente); arraste para colocar mais
-Spray: random sprites of the selected kinds (Density). Hold the button to spray more.	Spray: sprites aleatórios dos tipos selecionados (Densidade). Mantenha o botão pressionado para aplicar mais.
-Select, move and resize locations; drag on empty ground to make one; Alt and a drag selects several	Selecione, mova e redimensione locais; arraste em uma área vazia para criar um; Alt e arrastar seleciona vários
+Spray: place the selected doodads at random in the brush. Hold to spray more.	Spray: coloca os adornos selecionados aleatoriamente no pincel. Mantenha pressionado para espalhar mais.
+Select a sprite: click it. Drag it to move it.	Selecionar um sprite: clique nele. Arraste-o para mover.
+Place the selected sprites. Drag to place more.	Colocar os sprites selecionados. Arraste para colocar mais.
+Spray: place the selected sprites at random in the brush. Hold to spray more.	Spray: coloca os sprites selecionados aleatoriamente no pincel. Mantenha pressionado para espalhar mais.
+Select, move and resize locations. Drag on empty ground to make one.	Selecione, mova e redimensione locais. Arraste em um terreno vazio para criar um.
 Tile: the tools place tiles as they are. Select a tile in the Tiles list.	Bloco: as ferramentas colocam os blocos como são. Selecione um bloco na lista Blocos.
 Isometric: the tools paint terrains and correct the edges between them	Isométrico: as ferramentas pintam terrenos e corrigem as bordas entre eles
 Isometric	Isométrico
@@ -844,7 +840,7 @@ Brush shape: square	Formato do pincel: quadrado
 Brush shape: circle	Formato do pincel: círculo
 One step more	Um passo a mais
 One step less	Um passo a menos
-Brush size: 1 to 32. Click to type a size. The arrows and the mouse wheel change it (Alt+wheel on the map too).	Tamanho do pincel: de 1 a 32. Clique para digitar um tamanho. As setas e a roda do mouse o alteram (Alt+roda também no mapa).
+Brush size: 1 to 32 (Alt+wheel on the map)	Tamanho do pincel: de 1 a 32 (Alt+roda no mapa)
 Density	Densidade
 No symmetry	Sem simetria
 Mirror left and right	Espelhar esquerda e direita
@@ -875,7 +871,7 @@ Debug mode is on: Build adds index checks and the trace for epTrace (turn it off
 Debug mode: Build adds index checks and the trace for epTrace (Project page > Build)	Modo de depuração: Compilar adiciona verificações de índice e o rastreamento para epTrace (página Projeto > Compilar)
 &New EUD project\tCtrl+Shift+N	&Novo projeto EUD\tCtrl+Shift+N
 &Open project…	&Abrir projeto…
-&Make this map a project…	&Transformar este mapa em projeto…
+Convert &map to project…	Converter o &mapa em projeto…
 &Build\tCtrl+B	&Compilar\tCtrl+B
 &Add script…	&Adicionar um script…
 Open project &folder	Abrir &pasta do projeto
@@ -930,20 +926,20 @@ Control &kit	&Kit de controles
 &Map properties (title, size, tileset)\tCtrl+M	&Propriedades do mapa (título, tamanho, conjunto de blocos)\tCtrl+M
 &Players and forces\tCtrl+P	&Jogadores e forças\tCtrl+P
 Classic &triggers	&Gatilhos clássicos
-&Check that StarCraft can start the map	&Verificar se o StarCraft consegue iniciar o mapa
+&Check map	&Verificar mapa
 &Scenario	&Cenário
 &Do not snap	&Não encaixar
 Snap to &tiles (32 px)	Encaixar nos &blocos (32 px)
-Snap &buildings to tile edges	Encaixar &construções nas bordas dos blocos
+Snap &buildings to tiles	Encaixar &construções nas bordas dos blocos
 Buildings: snap to tile edges	Construções: encaixar nas bordas dos blocos
 Buildings: do not snap	Construções: não encaixar
 Snap to &half tiles (16 px)	Encaixar em &meios blocos (16 px)
 Snap to &quarter tiles (8 px)	Encaixar em &quartos de bloco (8 px)
-Place &only where it fits	Colocar &somente onde couber
-&Move to the nearest place where it fits	&Mover para o lugar mais próximo onde couber
+Place &only where valid	Colocar &somente onde couber
+&Move to nearest valid place	&Mover para o lugar mais próximo onde couber
 Place &anywhere	Colocar em &qualquer lugar
-&Can be on top of others	&Pode ficar sobre outros
-Dragged units &go back to the last place where they fit	Unidades arrastadas &voltam ao último lugar onde cabiam
+Allow sta&cking	Permitir so&breposição
+Return dra&gged units to valid place	Devolver unidades a&rrastadas ao lugar válido
 Snap to tiles (32 px): always, a doodad is made of tiles	Encaixar nos blocos (32 px): sempre, um adorno é feito de blocos
 Can be on top of others: no, a doodad replaces the tiles under it	Pode ficar sobre outros: não, um adorno substitui os blocos que estão embaixo dele
 Place anywhere: always	Colocar em qualquer lugar: sempre
@@ -1011,7 +1007,7 @@ mouse move	movimento do mouse
 the map's frame	o quadro do mapa
 Slow frame: 	Quadro lento:
 GitHub: github.com/stardraft-editor/stardraft	GitHub: github.com/stardraft-editor/stardraft
-Join the Discord server	Entrar no servidor do Discord
+Join Discord server	Entrar no servidor do Discord
 Close	Fechar
 About StarDraft 2	Sobre o StarDraft 2
 Force 	Força
@@ -1060,19 +1056,19 @@ seconds. Display the following text:	segundos. Exibir o seguinte texto:
 Enable Skip Tutorial button.	Ativar o botão Pular tutorial.
 New briefing	Novo briefing
 Show a new briefing for the first player with no briefing of their own	Mostrar um novo briefing para o primeiro jogador sem briefing próprio
-Delete the briefing for 	Excluir o briefing de
+Delete briefing for 	Excluir o briefing de
 Delete briefing	Excluir briefing
-Delete the briefing and its actions	Excluir o briefing e suas ações
+Delete briefing and its actions	Excluir o briefing e suas ações
 For	Para
 A briefing for these players already exists. The actions of both briefings are now in the existing briefing.	Já existe um briefing para esses jogadores. As ações dos dois briefings agora estão no briefing existente.
 Every player	Todos os jogadores
-The players of this force	Os jogadores desta força
+Force players	Jogadores da força
 Duplicate (Ctrl+D)	Duplicar (Ctrl+D)
 This briefing has no actions. Add actions to show text, portraits and sounds before the game starts.	Este briefing não tem ações. Adicione ações para mostrar texto, retratos e sons antes do início do jogo.
 Action	Ação
 Preview as	Pré-visualizar como
 The player to preview. The preview plays the briefings for that player, for its force and for all players.	O jogador a pré-visualizar. A pré-visualização reproduz os briefings desse jogador, de sua força e de todos os jogadores.
-Go to the start	Ir para o início
+Go to start	Ir para o início
 Pause (Space)	Pausar (Space)
 Play (Space)	Reproduzir (Space)
 Technologies	Tecnologias
@@ -1091,7 +1087,7 @@ Weapon	Arma
 Damage	Dano
 Bonus	Bônus
 Map data: no change	Dados do mapa: sem alterações
-Set the map data	Definir os dados do mapa
+Set map data	Definir os dados do mapa
 No sound	Sem som
  (EUD value)	 (valor EUD)
 To player	Para o jogador
@@ -1126,7 +1122,7 @@ Pasted the action	Ação colada
 Pasted the condition	Condição colada
   EUD	  EUD
 No players	Nenhum jogador
-Add a trigger	Adicionar um gatilho
+Add trigger	Adicionar um gatilho
 Add a trigger after the selected one	Adicionar um gatilho após o selecionado
 Always show	Sempre mostrar
 Show the triggers of	Mostrar os gatilhos de
@@ -1134,7 +1130,7 @@ All triggers	Todos os gatilhos
 The project's map has these classic triggers. The built map keeps them; they run with the project's triggers.	O mapa do projeto tem estes gatilhos clássicos. O mapa compilado os mantém; eles são executados junto com os gatilhos do projeto.
  conditions and actions have EUD values. They stay as they are.	 condições e ações têm valores EUD. Elas permanecem como estão.
 Classic triggers: no change	Gatilhos clássicos: sem alterações
-Set the classic triggers	Definir os gatilhos clássicos
+Set classic triggers	Definir os gatilhos clássicos
 Hello from StarDraft 2	Olá do StarDraft 2
 the menu item 	o item de menu
 the menu item Copy	o item de menu Copiar
@@ -1167,8 +1163,8 @@ Disabled	Desativado
 No list: the entry's offset is 0, as EUD Editor's "Do not use". Not checked in the game yet.	Sem lista: o deslocamento da entrada é 0, como o "Do not use" do EUD Editor. Ainda não verificado no jogo.
 Custom	Personalizado
 Your own steps. Change a step below, or click here to start from the game's list.	Seus próprios passos. Altere um passo abaixo ou clique aqui para começar pela lista do jogo.
-Remove the step	Remover o passo
-Add a step	Adicionar um passo
+Remove step	Remover o passo
+Add step	Adicionar um passo
 Memory all requirement lists use together	Memória que todas as listas de requisitos usam juntas
 Wireframe	Wireframe
 Group	Grupo
@@ -1194,11 +1190,11 @@ Transport wireframe	Wireframe de transporte
 The picture inside a transport	A imagem dentro de um transporte
 (no text)	(sem texto)
  buttons in this place. The game shows the first whose condition holds. Click again for the next one.	 botões neste lugar. O jogo mostra o primeiro cuja condição é verdadeira. Clique novamente para ver o próximo.
-Add a button here	Adicionar um botão aqui
+Add button here	Adicionar um botão aqui
 Shares its place with another button: the game shows the first whose condition holds (the higher one in this list)	Divide o lugar com outro botão: o jogo mostra o primeiro cuja condição é verdadeira (o mais alto desta lista)
 Move up: checked before the one above	Subir: verificado antes do de cima
-Remove the button	Remover o botão
-Add a button	Adicionar um botão
+Remove button	Remover o botão
+Add button	Adicionar um botão
 Button	Botão
 Button 	Botão
 No buttons	Sem botões
@@ -1219,8 +1215,8 @@ Edit the text (string 	Editar o texto (texto
 ; every button that uses it changes)	; todos os botões que o usam mudam)
 Another string	Outro texto
 String 	Texto
-Open this string in the Strings tab	Abrir este texto na aba Textos
-Copy a button from a set…	Copiar um botão de um conjunto…
+Open in Strings tab	Abrir na aba Textos
+Copy button from set…	Copiar um botão de um conjunto…
 Top left	Superior esquerdo
 Top center	Superior central
 Top right	Superior direito
@@ -1240,9 +1236,9 @@ stat_txt.tbl string 	Texto de stat_txt.tbl
 Game preview	Pré-visualização do jogo
 Game preview: the text as the game shows it	Pré-visualização do jogo: o texto como o jogo o mostra
 Command	Comando
-Make a unit	Fabricar uma unidade
+Make unit	Fabricar uma unidade
 Upgrade	Melhoria
-Use a technology	Usar uma tecnologia
+Use technology	Usar uma tecnologia
 Research a technology	Pesquisar uma tecnologia
 Morph a unit	Transformar uma unidade
 Hotkey	Tecla de atalho
@@ -1269,7 +1265,7 @@ Report feedback on 	Enviar feedback sobre
 %zu B	%zu B
 %.0f KB	%.0f KB
 %.1f MB	%.1f MB
-Rename the sound	Renomear o som
+Rename sound	Renomear o som
 A file of that name is in the map already	Já existe um arquivo com esse nome no mapa
 Length	Duração
 Stop	Parar
@@ -1279,8 +1275,8 @@ Game 	Jogo
 Removed the sound. 	Som removido.
  briefings still use it.	 briefings ainda o usam.
 Removed the sound	Som removido
-Remove the file from the map	Remover o arquivo do mapa
-Remove the reference from the map	Remover a referência do mapa
+Remove file from map	Remover o arquivo do mapa
+Remove reference from map	Remover a referência do mapa
 The map has it	O mapa o tem
 Add to the map's sounds, by reference: the game plays its own file, the map does not hold it	Adicionar aos sons do mapa, por referência: o jogo reproduz seu próprio arquivo, o mapa não o contém
 The map has no sounds of its own. Import sounds adds WAV or OGG files.	O mapa não tem sons próprios. Importar sons adiciona arquivos WAV ou OGG.
@@ -1292,7 +1288,7 @@ Game sounds	Sons do jogo
 No game sounds found. Select the StarCraft folder in Options > Program options.	Nenhum som do jogo encontrado. Selecione a pasta do StarCraft em Opções > Opções do programa.
 No game sound name contains the search text	Nenhum nome de som do jogo contém o texto da pesquisa
 Briefings	Briefings
-Open it in the Briefing workspace	Abrir na área de trabalho de Briefing
+Open it in Briefing workspace	Abrir na área de trabalho de Briefing
 Search game sounds	Pesquisar sons do jogo
 Controller	Controlador
 Race	Raça
@@ -1310,7 +1306,7 @@ Reset	Redefinir
 Set the new size and tileset in the map (one undo step)	Aplica o novo tamanho e conjunto de blocos ao mapa (um passo de desfazer)
 Map properties	Propriedades do mapa
 Players and forces	Jogadores e forças
-Changes that are not applied	Alterações não aplicadas
+Unapplied changes	Alterações não aplicadas
 Apply	Aplicar
 Revert	Reverter
 Set these values in the map (one undo step)	Aplica estes valores ao mapa (um passo de desfazer)
@@ -1327,9 +1323,9 @@ Each terrain becomes the 	Cada terreno passa a ser o terreno do conjunto de bloc
  terrain of the same name or of the same kind (for example water or high ground). If there is none, it becomes the new ground's terrain. The doodads are deleted, because each tileset has its own doodads.\r\n	 de mesmo nome ou do mesmo tipo (por exemplo, água ou terreno alto). Se não houver nenhum, passa a ser o terreno do novo solo. Os adornos são excluídos, porque cada conjunto de blocos tem seus próprios adornos.\r\n
 The map keeps its size and tileset: 	O mapa mantém seu tamanho e conjunto de blocos:
 Set the map properties: 	Definir as propriedades do mapa:
-Set the map properties	Definir as propriedades do mapa
+Set map properties	Definir as propriedades do mapa
 &Restart now	&Reiniciar agora
-&Open maps with StarDraft 2	&Abrir mapas com o StarDraft 2
+&Set as default app	&Definir como app padrão
 Do &not restart	&Não reiniciar
 Do &not change	&Não alterar
 &Retry	&Tentar novamente
@@ -1355,8 +1351,8 @@ Brush 0.5 (single corners)	Pincel 0.5 (cantos isolados)
  (high ground)	 (terreno alto)
 Select the map whose terrain to use	Selecione o mapa cujo terreno será usado
 The map 	Não foi possível encontrar o mapa
-Type a name for the project	Digite um nome para o projeto
-Type the folder for the project	Digite a pasta do projeto
+Type name for project	Digite um nome para o projeto
+Type folder for project	Digite a pasta do projeto
 There is already a folder 	Já existe uma pasta
 . Type another name, for example 	. Digite outro nome, por exemplo
 Select the map to copy into the project	Selecione o mapa a ser copiado para o projeto
@@ -1374,7 +1370,7 @@ the tileset 	o conjunto de blocos
 Width	Largura
 Height	Altura
 The terrain of a map	O terreno de um mapa
-Import an existing map	Importar um mapa existente
+Import existing map	Importar um mapa existente
 Generate	Gerar
 Blank map filled with	Mapa em branco preenchido com
 The terrain, tiles and doodads of a map that you have (.scm or .scx); no units, locations or triggers	O terreno, os blocos e os adornos de um mapa que você tem (.scm ou .scx); sem unidades, locais nem gatilhos
@@ -1392,15 +1388,15 @@ Randomize all	Tudo aleatório
 Randomize the tileset, the amounts, the shape and the seed (not the size)	Aleatorizar o conjunto de blocos, as quantidades, o formato e a semente (não o tamanho)
 Amounts	Quantidades
 Shape	Formato
-Make the project folder and its map	Criar a pasta do projeto e seu mapa
-Make the map in this tab	Criar o mapa nesta aba
+Create project	Criar projeto
+Create map	Criar mapa
 Removed 	Removido
  from the list	 da lista
 Alpha software: back up your maps and projects before you edit them.\nFeedback helps: right-click anything and select "Report feedback on …".	Software alfa: faça backup dos seus mapas e projetos antes de editá-los.\nSeu feedback ajuda: clique com o botão direito em qualquer item e selecione "Enviar feedback sobre …".
 Coming later	Em breve
 Campaign projects come in a later version	Os projetos de campanha chegam em uma versão futura
 Mod projects come in a later version	Os projetos de mod chegam em uma versão futura
-Remove from the list	Remover da lista
+Remove from list	Remover da lista
 Open…	Abrir…
 A project or a map (Ctrl+O)	Um projeto ou um mapa (Ctrl+O)
 The map to copy (.scm or .scx)	O mapa a ser copiado (.scm ou .scx)
@@ -1415,8 +1411,8 @@ Accent color	Cor de destaque
 A&nimate units	A&nimar unidades
 Custom names	Nomes personalizados
 How lists name a unit that has a custom name in the map	Como as listas nomeiam uma unidade que tem um nome personalizado no mapa
-Open the last project on start	Abrir o último projeto ao iniciar
-Open the last session's tabs on start	Abrir as abas da última sessão ao iniciar
+Open last project on start	Abrir o último projeto ao iniciar
+Open last session's tabs on start	Abrir as abas da última sessão ao iniciar
 The maps and projects that were open when StarDraft 2 closed open again	Os mapas e projetos que estavam abertos quando o StarDraft 2 foi fechado são abertos novamente
 Look for updates on start	Procurar atualizações ao iniciar
 Release builds only	Somente versões de lançamento
@@ -1427,7 +1423,7 @@ The version, Windows, the video card, where it crashed and the last log lines; n
 Working folder	Pasta de trabalho
 The working folder: where new projects go	A pasta de trabalho: onde ficam os novos projetos
 New projects go to 	Os novos projetos ficam em
-Select the folder for new projects	Selecione a pasta dos novos projetos
+Select folder for new projects	Selecione a pasta dos novos projetos
 Documents\\StarDraft	Documents\\StarDraft
 New projects go into this folder. A project that you open from another folder stays where it is.	Os novos projetos vão para esta pasta. Um projeto que você abre de outra pasta permanece onde está.
 Select the StarCraft: Remastered folder	Selecione a pasta do StarCraft: Remastered
@@ -1455,7 +1451,7 @@ Removed the link to 	O vínculo com  foi removido:
 euddraft found an error in 	O euddraft encontrou um erro em
 , line 	, linha
 epScript (*.eps)*.epsScripts (*.eps;*.py)*.eps;*.pyAll files*.*	epScript (*.eps)*.epsScripts (*.eps;*.py)*.eps;*.pyTodos os arquivos*.*
-Link a file to the build	Vincular um arquivo à compilação
+Link file to build	Vincular um arquivo à compilação
 Build now writes 	Agora a compilação grava
 Sounds (*.ogg;*.wav)*.ogg;*.wav	Sons (*.ogg;*.wav)*.ogg;*.wav
 Background music	Música de fundo
@@ -1481,12 +1477,12 @@ None yet: close epTrace's window to write it	Ainda não há: feche a janela do e
 No samples: no script line ran each trigger cycle while epTrace looked	Sem amostras: nenhuma linha de script foi executada em cada ciclo de gatilhos enquanto o epTrace observava
  samples on 	 amostras em
  lines  ·  	 linhas  ·
-Open the report	Abrir o relatório
+Open report	Abrir o relatório
 Open the report in Notepad, which shows how often epTrace found each script line running	Abrir o relatório no Bloco de Notas, que mostra quantas vezes o epTrace encontrou cada linha do script em execução
  (click: the block in the Triggers workspace)	 (clique: o bloco na área de trabalho Gatilhos)
  (click: open the script)	 (clique: abrir o script)
-Hide the script's code	Ocultar o código do script
-Show the selected script's code	Mostrar o código do script selecionado
+Hide script's code	Ocultar o código do script
+Show selected script's code	Mostrar o código do script selecionado
 EUD project  ·  built	Projeto EUD  ·  compilado
 EUD project  ·  not built yet	Projeto EUD  ·  ainda não compilado
 Files	Arquivos
@@ -1514,7 +1510,7 @@ Air units push apart	Unidades aéreas se empurram
 Debug build	Compilação de depuração
 Debug build off	Compilação de depuração desativada
 Debug build on	Compilação de depuração ativada
-The triggers check each list index that the game calculates. An index out of range shows a message on the screen, and the triggers use the first item. Turn it off for the map that you release.	Os gatilhos verificam cada índice de lista que o jogo calcula. Um índice fora do intervalo mostra uma mensagem na tela, e os gatilhos usam o primeiro item. Desative-a no mapa que você publicar.
+Checks each list index in the game and shows a message when one is out of range. Turn it off for a release.	Verifica cada índice de lista no jogo e mostra uma mensagem quando um está fora do intervalo. Desative para publicar.
 Trace build (epTrace)	Compilação de rastreamento (epTrace)
 Trace build off	Compilação de rastreamento desativada
 Trace build on: build the map again to use epTrace	Rastreamento ativado: compile o mapa de novo para usar o epTrace
@@ -1523,7 +1519,7 @@ Plays again and again for every player (euddraft's bgmplayer)	Repete sem parar p
 No background music	Sem música de fundo
 Files in memory	Arquivos na memória
 Take it out	Remover
-Add a file…	Adicionar um arquivo…
+Add file…	Adicionar um arquivo…
 All files*.*	Todos os arquivos*.*
 A file to load into memory	Um arquivo para carregar na memória
 Memory address (for example 0x58A364)	Endereço de memória (por exemplo 0x58A364)
@@ -1544,14 +1540,14 @@ Comes from the Data workspace	Vem da área de trabalho Dados
 Remove the link (the file stays on the disk)	Remover o vínculo (o arquivo permanece no disco)
 Remove from the build (the file stays in the project folder)	Remover da compilação (o arquivo permanece na pasta do projeto)
 New script	Novo script
-Link a file…	Vincular um arquivo…
+Link file…	Vincular um arquivo…
 Add an .eps or .py file from anywhere on disk to the build. The file stays where it is and does not change.	Adicione à compilação um arquivo .eps ou .py de qualquer lugar do disco. O arquivo permanece onde está e não muda.
 Could not read the sound	Não foi possível ler o som
 Sounds (WAV, OGG)*.wav;*.ogg	Sons (WAV, OGG)*.wav;*.ogg
 Could not read the sound: 	Não foi possível ler o som:
 Imported 	Importado
 Game	Jogo
-Select a game sound…	Selecionar um som do jogo…
+Select game sound…	Selecionar um som do jogo…
 Game sound	Som do jogo
 Null tiles	Blocos nulos
 Doodad #	Adorno #
@@ -1576,7 +1572,7 @@ The tiles are the same already	Os blocos já são iguais
  units that cannot stand there	 unidades que não podem ficar ali
 Replaced	Substituído
 Filled	Preenchido
-Select a tile in the Tiles list first (or Ctrl+click a tile on the map)	Primeiro selecione um bloco na lista de Blocos (ou Ctrl+clique em um bloco no mapa)
+Select a tile in the Tiles list first, or Ctrl+click a tile on the map	Primeiro selecione um bloco na lista de Blocos, ou Ctrl+clique em um bloco no mapa
 Placed	Colocado
 Only the player on this computer sees or hears it.	Somente o jogador neste computador vê ou ouve isso.
 It acts for the current player. Put it in For each player.	Age para o jogador atual. Coloque-o em Para cada jogador.
@@ -1616,7 +1612,7 @@ Drag to move	Arraste para mover
 (empty)	(vazio)
 changed  ·  	alterado  ·
   ·  changed  ·  	  ·  alterado  ·
-Put back the game's values	Restaurar os valores do jogo
+Reset to game values	Restaurar os valores do jogo
 No other data uses this entry	Nenhum outro dado usa esta entrada
 StarDraft 2 project	Projeto do StarDraft 2
 StarDraft 2.Project\\DefaultIcon	StarDraft 2.Project\\DefaultIcon
@@ -1626,7 +1622,7 @@ Could not get the newest release from GitHub. Make sure that the computer is con
 Check for updates	Verificar atualizações
 Up to date (	Atualizado (
 .\n\nThis is not a release build. Open the release page?	.\n\nEsta não é uma versão de lançamento. Abrir a página da versão?
-&Open the release page	&Abrir a página da versão
+&Open release page	&Abrir a página da versão
 Download and install it, then restart StarDraft 2?	Baixá-la, instalá-la e reiniciar o StarDraft 2?
 &Install	&Instalar
 Downloading 	Baixando
@@ -1752,7 +1748,7 @@ Ranges of the selected units: sight (yellow), target acquisition (orange), groun
 Favorites	Favoritos
 Add to favorites	Adicionar aos favoritos
 Show the favorites	Mostrar os favoritos
-&Fill selection with the selected tiles	&Preencher a seleção com os blocos selecionados
+&Fill selection with selected tiles	&Preencher a seleção com os blocos selecionados
 Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles that match the clicked tile. Shift+click fills every matching tile (in the selection, if there is one). With several tiles selected in the Tiles list, Fill repeats them as a pattern.	Preencher: clique dentro da seleção para preenchê-la inteira. Clique fora dela para preencher os blocos conectados iguais ao bloco clicado. Shift+clique preenche todos os blocos iguais (dentro da seleção, se houver). Com vários blocos selecionados na lista de Blocos, Preencher os repete como um padrão.
 Crash reports	Relatórios de falha
 Ask	Perguntar
@@ -1773,8 +1769,8 @@ If ▾	Se ▾
 For each ▾	Para cada ▾
 Add an If block: one of the kinds of If	Adicionar um bloco Se: um dos tipos de Se
 Add a loop: For each player, unit, number or item, or Repeat	Adicionar um laço: Para cada jogador, unidade, número ou item, ou Repetir
-Add a &condition	Adicionar uma &condição
-Add an &action	Adicionar uma &ação
+Add &condition	Adicionar uma &condição
+Add &action	Adicionar uma &ação
 &Search…	&Pesquisar…
 Loops	Laços
 If	Se
@@ -1786,7 +1782,7 @@ Buizz, for EUD Editor 3 and its EUD logic	Buizz, pelo EUD Editor 3 e sua lógica
 Mouse	Mouse
 The farther the mouse is from where you pressed, the faster the map moves toward it (default)	Quanto mais longe o mouse está do ponto em que você pressionou, mais rápido o mapa se move em direção a ele (padrão)
 The map moves with the mouse	O mapa se move com o mouse
-Middle mouse click and hold	Clicar e segurar com o botão do meio
+Middle button hold	Manter o botão do meio pressionado
 Drag map	Arrastar mapa
 Pan map	Deslocar mapa
 Middle mouse click and hold drags the map	Clicar e segurar com o botão do meio arrasta o mapa
@@ -1800,13 +1796,13 @@ Open tab: project	Aba aberta: projeto
 Open tab: map	Aba aberta: mapa
 Recent project	Projeto recente
 Recent map	Mapa recente
-Browse for a project…	Procurar um projeto…
+Browse for project…	Procurar um projeto…
 File > Project > Open project	Arquivo > Projeto > Abrir projeto
 Maps	Mapas
-Open maps with StarDraft 2	Abrir mapas com o StarDraft 2
+Set as default app	Definir como app padrão
 Make StarDraft 2 the program that opens .scm and .scx maps	Tornar o StarDraft 2 o programa que abre os mapas .scm e .scx
 Maps (.scm, .scx) open with StarDraft 2	Os mapas (.scm, .scx) abrem com o StarDraft 2
-Open .scm and .scx maps with StarDraft 2 when you double-click them? You can change this later in Options > Program options > Maps.	Abrir os mapas .scm e .scx com o StarDraft 2 ao dar um clique duplo neles? Você pode alterar isso depois em Opções > Opções do programa > Mapas.
+Open .scm and .scx maps with StarDraft 2 when you double-click them? Program options > Maps changes this later.	Abrir mapas .scm e .scx com o StarDraft 2 ao dar clique duplo neles? Opções do programa > Mapas altera isso depois.
 Windows keeps the program that you selected for .scm or .scx maps. In Default apps, search for .scm and .scx and select StarDraft 2.	O Windows mantém o programa que você selecionou para mapas .scm ou .scx. Em Aplicativos padrão, procure .scm e .scx e selecione o StarDraft 2.
 Default apps	Aplicativos padrão
 The new language shows after a restart. Restart now? Your open maps and projects open again.	O novo idioma aparece após reiniciar. Reiniciar agora? Seus mapas e projetos abertos serão abertos de novo.
@@ -1815,9 +1811,9 @@ Restart now	Reiniciar agora
 Start StarDraft 2 again in the new language. Your open maps and projects open again.	Iniciar o StarDraft 2 de novo no novo idioma. Seus mapas e projetos abertos serão abertos de novo.
 The new language shows after a restart	O novo idioma aparece após reiniciar
 Text color	Cor do texto
-Brush: place the tile selected in the Tiles list, with the brush's size and shape. With several tiles selected, the Brush places them as they are in the list; hold Shift to place them at random.	Pincel: coloca o bloco selecionado na lista de Blocos, com o tamanho e o formato do pincel. Com vários blocos selecionados, o Pincel os coloca como estão na lista; segure Shift para colocá-los aleatoriamente.
+Brush: paint the selected tiles. Hold Shift to place them at random.	Pincel: pinta os blocos selecionados. Segure Shift para colocá-los aleatoriamente.
 . At the next start, you can send the crash report.	. Na próxima inicialização, você poderá enviar o relatório de falha.
-&Pin to the top	&Fixar no topo
+&Pin to top	&Fixar no topo
 Un&pin	&Desafixar
 \r\nThe first build downloads euddraft from GitHub into its own folder.\r\nOther copies of euddraft on this computer do not change. A map that you open\r\nstays a regular map. Only a project can be built.	\r\nA primeira compilação baixa o euddraft do GitHub para sua própria pasta.\r\nAs outras cópias do euddraft neste computador não mudam. Um mapa que você abrir\r\ncontinua sendo um mapa comum. Somente um projeto pode ser compilado.
  accepts the current player or Player 1 to Player 12	 aceita o jogador atual ou Jogador 1 a Jogador 12
@@ -1853,9 +1849,9 @@ Paste tiles: click to place them, and again to place more. Right-click or Esc st
 Paste: click to place the copy, and again to place more. Right-click or Esc stops.	Colar: clique para colocar a cópia e clique de novo para colocar mais. Clique direito ou Esc para parar.
 Removed from the favorites: 	Removido dos favoritos:
 Run local block: it is not known what 	Executar bloco local: não se sabe o que
-Send an anonymous report after a crash: the version, Windows, the video card, where it crashed and the last log lines; no maps	Enviar um relatório anônimo após uma falha: a versão, o Windows, a placa de vídeo, onde ocorreu a falha e as últimas linhas do registro; sem mapas
+Send an anonymous report after a crash. It has no maps.	Enviar um relatório anônimo após uma falha. Não contém mapas.
 StarDraft 2 - v	StarDraft 2 - v
-An error stopped the program the last time. Send the crash report to the developers, so that they can repair the error?\n\nThe report has the version, the operating system, the video card, where it crashed and the last log lines. The log lines can have the names of maps and folders (your user folder shows as ~). The report is public on GitHub. It has no maps. It is in 	Um erro interrompeu o programa da última vez. Enviar o relatório de falha aos desenvolvedores, para que eles possam corrigir o erro?\n\nO relatório contém a versão, o sistema operacional, a placa de vídeo, onde ocorreu a falha e as últimas linhas do registro. As linhas do registro podem ter nomes de mapas e pastas (sua pasta de usuário aparece como ~). O relatório é público no GitHub. Ele não contém mapas. Está em
+StarDraft 2 stopped with an error last time. Send the crash report to the developers?\n\nThe report has the version, operating system, video card, crash location and last log lines. Log lines can have map and folder names (your user folder shows as ~). The report is public on GitHub and has no maps. It is in 	O StarDraft 2 parou com um erro da última vez. Enviar o relatório de falha aos desenvolvedores?\n\nO relatório tem a versão, o sistema operacional, a placa de vídeo, o local da falha e as últimas linhas do registro. As linhas do registro podem ter nomes de mapas e pastas (sua pasta de usuário aparece como ~). O relatório é público no GitHub e não contém mapas. Ele está em 
 Terran Marine	Marine Terran
 The language of the program's texts	O idioma dos textos do programa
 The map has 	O mapa tem
@@ -1914,11 +1910,11 @@ Align right (code 12)	Alinhar à direita (código 12)
 : search unit types	: pesquisar tipos de unidade
 : search the map's locations	: pesquisar os locais do mapa
 : default value	: valor padrão
-Brush height: 1 to 32. Click to type a height (empty: the same as the size). The arrows and the mouse wheel change it.	Altura do pincel: 1 a 32. Clique para digitar uma altura (vazio: igual ao tamanho). As setas e a roda do mouse a alteram.
+Brush height: 1 to 32. Empty is the same as the size.	Altura do pincel: de 1 a 32. Vazio é igual ao tamanho.
 Diamond	Losango
 Square	Quadrado
 Circle	Círculo
-Brush shape: diamond, square or circle. Click to select one; the mouse wheel changes it.	Formato do pincel: losango, quadrado ou círculo. Clique para selecionar um; a roda do mouse o altera.
+Brush shape: diamond, square or circle	Formato do pincel: losango, quadrado ou círculo
 The height is the same as the size. Click to give the height a value of its own.	A altura é igual ao tamanho. Clique para dar à altura um valor próprio.
 The height has a value of its own. Click to make it the same as the size.	A altura tem um valor próprio. Clique para torná-la igual ao tamanho.
 Unit name   (empty: 	Nome da unidade   (vazio:
@@ -1943,37 +1939,36 @@ Duplicate\tCtrl+D	Duplicar\tCtrl+D
 Delete\tDel	Excluir\tDel
 Copy\tCtrl+C	Copiar\tCtrl+C
 Paste\tCtrl+V	Colar\tCtrl+V
-Edit the block…	Editar o bloco…
+Edit block…	Editar o bloco…
 Move out\tCtrl+Left	Mover para fora\tCtrl+Left
 Move in\tCtrl+Right	Mover para dentro\tCtrl+Right
 Always: 	Sempre:
 Becomes 	Torna-se
  triggers in the map. 	 gatilhos no mapa.
 Off	Desativado
-Show the actions of the block	Mostrar as ações do bloco
-Hide the actions of the block	Ocultar as ações do bloco
-Edit the block	Editar o bloco
+Show actions of block	Mostrar as ações do bloco
+Hide actions of block	Ocultar as ações do bloco
+Edit block	Editar o bloco
 Move out (Ctrl+Left)	Mover para fora (Ctrl+Left)
 Move in (Ctrl+Right)	Mover para dentro (Ctrl+Right)
-Add an action…	Adicionar uma ação…
-Add a condition…	Adicionar uma condição…
+Add action…	Adicionar uma ação…
+Add condition…	Adicionar uma condição…
 A trigger has at most 64 actions	Um gatilho tem no máximo 64 ações
 A trigger has at most 16 conditions	Um gatilho tem no máximo 16 condições
-Add an action to For each 	Adicionar uma ação a Para cada
+Add action to For each 	Adicionar uma ação a Para cada
 Add an action inside the block (the end of its actions)	Adicionar uma ação dentro do bloco (no fim de suas ações)
-Add a block	Adicionar um bloco
+Add block	Adicionar um bloco
 Save	Salvar
-Add the block	Adicionar o bloco
-Remove the block	Remover o bloco
+Remove block	Remover o bloco
 Search values	Pesquisar valores
 A block repeats the actions in it for each value. The variable is the value of each copy.	Um bloco repete as ações nele para cada valor. A variável é o valor de cada cópia.
 Variable name	Nome da variável
 Add values…	Adicionar valores…
-Remove the value	Remover o valor
+Remove value	Remover o valor
 Removed the block	O bloco foi removido
 Changed the block	O bloco foi alterado
 Added a block	Um bloco adicionado
-Delete the trigger	Excluir o gatilho
+Delete trigger	Excluir o gatilho
 Players: the players and forces that run the trigger	Jogadores: os jogadores e as forças que executam o gatilho
 The condition or action does nothing in the game (Turn off)	A condição ou ação não faz nada no jogo (Desativar)
 The game's Always display flag for this action	O sinalizador Sempre exibir do jogo para esta ação
@@ -2022,7 +2017,7 @@ Select Browse to find your StarCraft folder, or Load mod to use a mod (Options >
 Load mod…	Carregar mod…
 Load a mod, as Cosmonarchy BW (Options > Program options > Plugins)	Carregar um mod, como Cosmonarchy BW (Opções > Opções do programa > Plugins)
 That folder has no StarCraft game data.	Essa pasta não tem dados do jogo StarCraft.
-Select the StarCraft folder	Selecione a pasta do StarCraft
+Select StarCraft folder	Selecione a pasta do StarCraft
 Services	Serviços
 Hide StarDraft 2	Ocultar StarDraft 2
 Hide others	Ocultar outros
@@ -2054,7 +2049,7 @@ Map data: all the entries show	Dados do mapa: todas as entradas aparecem
 Copy the values of an entry on this tab first	Copie primeiro os valores de uma entrada desta aba
 # Edit > Undo history: the steps' names
 Undo &history…\tCtrl+Shift+H	&Histórico de desfazer…\tCtrl+Shift+H
-Search the steps	Pesquisar os passos
+Search steps	Pesquisar os passos
 Start of the history	Início do histórico
 There are no steps to undo or redo	Não há passos para desfazer ou refazer
 Undo: %s	Desfazer: %s
@@ -2066,12 +2061,12 @@ Delete %s	Excluir %s
 Rename %s	Renomear %s
 Change %s	Alterar %s
 Move %s	Mover %s
-Change the triggers	Alterar os gatilhos
+Change triggers	Alterar os gatilhos
 %s: Add %s	%s: adicionar %s
 %s: Delete %s	%s: excluir %s
 %s: Change %s	%s: alterar %s
 %s: Move the blocks	%s: mover os blocos
-Change the data	Alterar os dados
+Change data	Alterar os dados
 Change the map size	Alterar o tamanho do mapa
 Change the tileset	Alterar o conjunto de blocos
 Change the terrain (%d tiles)	Alterar o terreno (%d blocos)
@@ -2117,7 +2112,7 @@ Delete 1 location	Excluir 1 local
 Delete %d locations	Excluir %d locais
 Change 1 location	Alterar 1 local
 Change %d locations	Alterar %d locais
-&What is new	&Novidades
+&Release notes	&Notas da versão
 Update	Atualizar
 Show the release notes of the newer release	Mostrar as notas da versão mais recente
 Release notes	Notas da versão
@@ -2135,7 +2130,7 @@ Pre-release	Pré-lançamento
 GitHub cannot be reached: this is the copy from before	Não foi possível acessar o GitHub: esta é a cópia de antes
 Open the release page on GitHub to read the release notes.	Abra a página da versão no GitHub para ler as notas da versão.
 Look for updates	Procurar atualizações
-At start and one time each hour (release builds only)	Ao iniciar e uma vez por hora (somente versões de lançamento)
+At start and once each hour	Ao iniciar e uma vez por hora
 Daily alpha builds	Builds alfa diárias
 The daily alpha builds too, not only the stable releases. They have the newest changes and can have more errors.	Também as builds alfa diárias, não só os lançamentos estáveis. Elas têm as mudanças mais recentes e podem ter mais erros.
 Updates	Atualizações
@@ -2165,15 +2160,15 @@ Exported the map image 	Imagem do mapa exportada:
 Could not export the map image	Não foi possível exportar a imagem do mapa
 Larger preview	Prévia maior
 Show the map larger, as it looks in the game	Mostra o mapa maior, como ele fica no jogo
-Export the preview	Exportar a prévia
+Export preview	Exportar a prévia
 Could not export the preview. 	Não foi possível exportar a prévia. 
 Exported the preview 	Prévia exportada: 
 Part %d of %d	Parte %d de %d
 Canceled the map image export	Exportação da imagem do mapa cancelada
 %d units here (Alt+click: list)	%d unidades aqui (Alt+clique: lista)
-Select a unit &here…	Selecionar uma unidade &aqui…
-Select a location &here	Selecionar um local &aqui
-Search the units here	Pesquisar as unidades daqui
+Select unit &here…	Selecionar uma unidade &aqui…
+Select location &here	Selecionar um local &aqui
+Search units here	Pesquisar as unidades daqui
 Selected unit 	Unidade selecionada 
 Added unit 	Unidade adicionada 
  of 	 de 
@@ -2190,8 +2185,8 @@ Docked the terrain palette	A paleta de terreno foi encaixada
 &Pathing	&Caminhos
 Pathing shows the &regions	Caminhos mostram as &regiões
 Pathing shows the connected &areas	Caminhos mostram as &áreas conectadas
-Check &pathing (nooks and crannies)	Verificar &caminhos (cantos e frestas)
-Search the pathing problems	Pesquisar os problemas de caminhos
+Check &pathing	Verificar &caminhos
+Search pathing problems	Pesquisar os problemas de caminhos
 %d more problems are not in the list	Mais %d problemas não estão na lista
 A doodad is on this tile: the fix would remove it. Change the tile in Terrain > Tile.	Há um adorno neste bloco: a correção o removeria. Altere o bloco em Terreno > Bloco.
 Apply the fix: tile %d, %d gets no walkable minitile there	Aplicar a correção: o bloco %d, %d fica sem minibloco andável ali
@@ -2213,7 +2208,7 @@ Pathing is hidden (View > Display)	Os caminhos estão ocultos (Exibir > Exibiç�
 Pathing region %d: %d tiles, %ls; connected area %d (%d regions)	Região de caminhos %d: %d blocos, %ls; área conectada %d (%d regiões)
 Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map.	Caminhos: %d problemas (%d regiões, %d áreas conectadas). Selecione um para mostrá-lo no mapa.
 Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here.	Caminhos: cada área conectada (o chão por onde as unidades podem andar) tem a sua própria cor. Escuro: as unidades não podem andar aqui.
-Pathing: the outlines of the game's pathing regions. Green line: ground units go between the two regions. Red line: the regions touch or a narrow gap is between them, but units cannot go across. Dark: units cannot walk here.	Caminhos: os contornos das regiões de caminhos do jogo. Linha verde: as unidades terrestres andam entre as duas regiões. Linha vermelha: as regiões tocam-se ou há uma passagem estreita entre elas, mas as unidades não podem passar. Escuro: as unidades não podem andar aqui.
+Pathing regions: units cross green lines and cannot cross red lines. Units cannot walk on dark ground.	Regiões de caminhos: unidades cruzam linhas verdes e não cruzam linhas vermelhas. Unidades não podem andar em terreno escuro.
 Pathing: units cannot walk here	Caminhos: as unidades não podem andar aqui
 Pockets	Bolsões
 Small pathing region of %d minitiles, at tile %d, %d	Região de caminhos pequena de %d miniblocos, no bloco %d, %d
@@ -2229,13 +2224,13 @@ high ground	terreno alto
 low ground	terreno baixo
 middle ground	terreno médio
 &Documentation\tF1	&Documentação\tF1
-Search the help	Pesquisar na ajuda
+Search help	Pesquisar na ajuda
 No pages have these words	Nenhuma página tem estas palavras
 Go back to the page before	Voltar para a página anterior
 Send feedback about this page	Enviar feedback sobre esta página
 Tell the developers what is not correct or not clear on this page	Diga aos desenvolvedores o que não está correto ou claro nesta página
-Open in the browser	Abrir no navegador
-Open this page on the web	Abrir esta página na web
+Open in browser	Abrir no navegador
+Open this page on web	Abrir esta página na web
 Contents	Conteúdo
 Help	Ajuda
 The help pages are not in this build. Open in the browser shows them on the web.	As páginas de ajuda não estão nesta compilação. Abrir no navegador as mostra na web.
@@ -2272,7 +2267,7 @@ Docked the unit palette	A paleta de unidades foi encaixada
 Docked the doodad palette	A paleta de adornos foi encaixada
 Docked the sprite palette	A paleta de sprites foi encaixada
 Docked the location list	A lista de locais foi encaixada
-&Dock in the side bar	&Encaixar na barra lateral
+&Dock in side bar	&Encaixar na barra lateral
 Make &floating	Tornar &flutuante
 Dock in the side bar	Encaixar na barra lateral
 Make floating	Tornar flutuante
@@ -2314,7 +2309,7 @@ Moved Sprites to its own window	Sprites movidos para a sua própria janela
 Moved Sprites back to the side bar	Sprites movidos de volta para a barra lateral
 &Walkable ground	Chão &andável
 Ground &height	&Altura do chão
-Ground that blocks the line of &sight	Chão que bloqueia a linha de &visão
+&Sight-blocking ground	Terreno que bloqueia a &visão
 &Buildable ground	Chão &construível
 Terrain flags are hidden (View > Display)	As propriedades do terreno estão ocultas (Exibir > Exibição)
 Terrain flags: walkable (green), not walkable (red)	Propriedades do terreno: andável (verde), não andável (vermelho)
@@ -2324,31 +2319,31 @@ Terrain flags: buildable (green), not buildable (red)	Propriedades do terreno: c
 Grap&hics	G&ráficos
 &Overlays	&Sobreposições
 &Workspaces	Áreas de &trabalho
-Select a trigger first	Selecione primeiro um gatilho
+Select trigger first	Selecione primeiro um gatilho
 Add a block after the selected one	Adicionar um bloco após o selecionado
 Condition	Condição
 Add a condition or an action after the selected one	Adicionar uma condição ou uma ação após a selecionada
-Keep &resources 3 tiles from town halls	Manter os &recursos a 3 blocos das bases principais
+Enfo&rce resource distance	Impor distância dos &recursos
 Town halls and resources keep 3 tiles apart	As bases principais e os recursos ficam a 3 blocos de distância
 Town halls and resources can be near each other	As bases principais e os recursos podem ficar perto uns dos outros
 Hidden layer	Camada oculta
-Show the layer	Mostrar a camada
+Show layer	Mostrar a camada
 &Find in triggers…	&Localizar nos gatilhos…
 Find a trigger, a condition, an action or a block	Localizar um gatilho, uma condição, uma ação ou um bloco
 Find a trigger, a condition or an action	Localizar um gatilho, uma condição ou uma ação
 Trigger	Gatilho
-Add a comment	Adicionar um comentário
+Add comment	Adicionar um comentário
 Comment	Comentário
 The trigger's comment: the text of its Comment action	O comentário do gatilho: o texto da sua ação Comentário
-Add a heading…	Adicionar um título…
-Add a heading	Adicionar um título
+Add heading…	Adicionar um título…
+Add heading	Adicionar um título
 Heading	Título
-Show the triggers under the heading	Mostrar os gatilhos sob o título
-Fold the triggers under the heading	Recolher os gatilhos sob o título
+Show triggers under heading	Mostrar os gatilhos sob o título
+Fold triggers under heading	Recolher os gatilhos sob o título
  trigger	 gatilho
  triggers	 gatilhos
 Click: what the check looks at (Help)	Clique: o que a verificação examina (Ajuda)
-&Fog of war of the selected player	&Névoa de guerra do jogador selecionado
+&Fog of war	&Névoa de guerra
 Fog of war: what the selected player (the Units palette's) sees when the game starts	Névoa de guerra: o que o jogador selecionado (o da paleta de unidades) vê quando o jogo começa
 Fog of war is hidden	A névoa de guerra está oculta
  actions deleted	 ações excluídas
@@ -2364,8 +2359,8 @@ After the terrain, put doodads where they fit the terrain	Depois do terreno, col
 &New campaign…	&Nova campanha…
 &Open campaign…	&Abrir campanha…
 &Show the campaign	&Mostrar a campanha
-Add the open map	Adicionar o mapa aberto
-Add a map…	Adicionar um mapa…
+Add open map	Adicionar o mapa aberto
+Add map…	Adicionar um mapa…
 Move up	Mover para cima
 Move down	Mover para baixo
 Take out	Retirar
@@ -2373,19 +2368,19 @@ Copy its data into the open map	Copiar seus dados para o mapa aberto
 Copy its terrain into the open map	Copiar seu terreno para o mapa aberto
 No maps yet: add the open map, or a map file	Ainda não há mapas: adicione o mapa aberto ou um arquivo de mapa
 Select or make a folder for the campaign	Selecione ou crie uma pasta para a campanha
-Select the campaign's folder	Selecione a pasta da campanha
-Add a decision…	Adicionar uma decisão…
-Add a decision	Adicionar uma decisão
-Remove the decision	Remover a decisão
+Select campaign's folder	Selecione a pasta da campanha
+Add decision…	Adicionar uma decisão…
+Add decision	Adicionar uma decisão
+Remove decision	Remover a decisão
 Decisions	Decisões
 Decision name	Nome da decisão
 Outcomes (separated by commas)	Resultados (separados por vírgulas)
 No decisions: select the map that sets one, then Add a decision	Nenhuma decisão: selecione o mapa que define uma e depois Adicionar uma decisão
-Change the output folder…	Alterar a pasta de saída…
-Select the output folder	Selecione a pasta de saída
-Check the campaign	Verificar a campanha
+Change output folder…	Alterar a pasta de saída…
+Select output folder	Selecione a pasta de saída
+Check campaign	Verificar a campanha
 Checking the campaign…	Verificando a campanha…
-Build the campaign	Compilar a campanha
+Build campaign	Compilar a campanha
 Building the campaign…	Compilando a campanha…
 Could not build the campaign. The open map has changes that are not saved. Save it, then build again.	Não foi possível compilar a campanha. O mapa aberto tem alterações não salvas. Salve-o e compile novamente.
 Target	Alvo
@@ -2395,7 +2390,7 @@ Not checked yet	Ainda não verificada
 The checks found no problems	As verificações não encontraram problemas
 Stops the build: 	Para a compilação: 
 Warning: 	Aviso: 
-Import a project	Importar um projeto
+Import project	Importar um projeto
 Imported:	Importado:
 Not imported (do these again in StarDraft):	Não importado (faça isto de novo no StarDraft):
 The project is imported	O projeto foi importado
@@ -2440,7 +2435,7 @@ Index	Índice
 Unit ID	ID da unidade
 Lifted	Elevada
 Link selected units	Vincular as unidades selecionadas
-Go to the linked unit	Ir para a unidade vinculada
+Go to linked unit	Ir para a unidade vinculada
  locations	 locais
 Brushes	Pincéis
 Brushes: the brushes go round the symmetry center in equal steps. 1: one brush, 2: two (a half turn), 4: four (quarter turns), 1 to 64. Click to type a number. The arrows and the mouse wheel change it. On isometric terrain, a copy goes to the nearest diamond unless the turn keeps the diamonds (2, and 4 on a map twice as wide as high).	Pincéis: os pincéis giram em torno do centro de simetria em passos iguais. 1: um pincel, 2: dois (meia volta), 4: quatro (quartos de volta), de 1 a 64. Clique para digitar um número. As setas e a roda do mouse o alteram. Em terreno isométrico, uma cópia vai para o losango mais próximo, a menos que a rotação preserve os losangos (2, e 4 em um mapa com o dobro da largura da altura).
@@ -2458,22 +2453,22 @@ Creep shows	O creep aparece
 Creep is hidden (View > Layers shows it again)	O creep está oculto (Exibir > Camadas o mostra de novo)
 &Creep	&Creep
 Simulate melee &mining	Simular &mineração padrão
-Simulate com&bat of the selected units	Simular o com&bate das unidades selecionadas
+Simulate com&bat	Simular com&bate
 &Tools	&Ferramentas
 press the second key (Esc: none)	pressione a segunda tecla (Esc: nenhuma)
 that command is not available here	esse comando não está disponível aqui
 no command has that second key	nenhum comando tem essa segunda tecla
 &Cosmonarchy	&Cosmonarchy
-Try to repair the &ISOM	Tentar reparar o &ISOM
-&Check the CRIG commands	&Verificar os comandos CRIG
-Check the CRIG commands	Verificar os comandos CRIG
+Repa&ir ISOM	Repa&rar ISOM
+&Check CRIG commands	&Verificar os comandos CRIG
+Check CRIG commands	Verificar os comandos CRIG
 Standard (StarCraft: Brood War)	Padrão (StarCraft: Brood War)
 Cosmonarchy BW	Cosmonarchy BW
 Mods	Mods
 Cosmonarchy folder	Pasta do Cosmonarchy
-Select the Cosmonarchy BW folder	Selecione a pasta do Cosmonarchy BW
+Select Cosmonarchy BW folder	Selecione a pasta do Cosmonarchy BW
 That folder has no Cosmonarchy BW data (mpq\arr\units.datex).	Essa pasta não tem dados do Cosmonarchy BW (mpq\arr\units.datex).
-Set the Cosmonarchy folder	Pasta do Cosmonarchy definida
+Set Cosmonarchy folder	Pasta do Cosmonarchy definida
 The Prerelease or Release folder	A pasta Prerelease ou Release
 The Prerelease or Release folder. A new folder is used after a restart.	A pasta Prerelease ou Release. Uma pasta nova é usada após reiniciar.
 The CRIG commands have no problems	Os comandos CRIG não têm problemas
@@ -2516,14 +2511,14 @@ Gas a minute	Gás por minuto
 Round trip of each field, nearest first (frames)	Ida e volta de cada campo, do mais próximo (quadros)
 Mining	Mineração
 Combat	Combate
-Skip to the end	Ir para o fim
+Skip to end	Ir para o fim
 Restart	Reiniciar
 Slower	Mais lento
 Faster	Mais rápido
 Speed	Velocidade
-Show the report	Mostrar o relatório
-Cancel the simulation	Cancelar a simulação
-Report feedback on the simulation	Enviar feedback sobre a simulação
+Show report	Mostrar o relatório
+Cancel simulation	Cancelar a simulação
+Report feedback on simulation	Enviar feedback sobre a simulação
 Who fights whom	Quem luta contra quem
 Computers together, each human alone	Computadores juntos, cada humano sozinho
 Humans against computers	Humanos contra computadores
@@ -2555,15 +2550,15 @@ Lost (minerals + gas): %ls	Perdido (minerais + gás): %ls
 =All	=Todos
 %d unit was out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unidade ficou fora de alcance: nenhum inimigo pôde chegar a ela nem atacá-la (uma ilha, só armas aéreas ou terrestres, ou camuflada)
 %d units were out of reach: no enemy could get to it or attack it (an island, only air or ground weapons, or cloaked)	%d unidades ficaram fora de alcance: nenhum inimigo pôde chegar a elas nem atacá-las (uma ilha, só armas aéreas ou terrestres, ou camufladas)
-Fastest, with the map's upgrades; every unit fights every other unit; each unit attacks the enemies it can reach until none are left, for 10 game minutes at most.	Mais rápido, com as melhorias do mapa; cada unidade luta contra todas as outras; cada unidade ataca os inimigos que consegue alcançar até não restar nenhum, por 10 minutos de jogo no máximo.
-Fastest, with the map's upgrades; the map's forces fight each other; each unit attacks the enemies it can reach until none are left, for 10 game minutes at most.	Mais rápido, com as melhorias do mapa; as forças do mapa lutam entre si; cada unidade ataca os inimigos que consegue alcançar até não restar nenhum, por 10 minutos de jogo no máximo.
-Fastest, with the map's upgrades; the human players fight the computer players; each unit attacks the enemies it can reach until none are left, for 10 game minutes at most.	Mais rápido, com as melhorias do mapa; os jogadores humanos lutam contra os jogadores de computador; cada unidade ataca os inimigos que consegue alcançar até não restar nenhum, por 10 minutos de jogo no máximo.
-Fastest, with the map's upgrades; each player fights alone; each unit attacks the enemies it can reach until none are left, for 10 game minutes at most.	Mais rápido, com as melhorias do mapa; cada jogador luta sozinho; cada unidade ataca os inimigos que consegue alcançar até não restar nenhum, por 10 minutos de jogo no máximo.
-Fastest, with the map's upgrades; the computer players are allies, each other player fights alone; each unit attacks the enemies it can reach until none are left, for 10 game minutes at most.	Mais rápido, com as melhorias do mapa; os jogadores de computador são aliados, cada outro jogador luta sozinho; cada unidade ataca os inimigos que consegue alcançar até não restar nenhum, por 10 minutos de jogo no máximo.
+Fastest speed, with the map's upgrades. Every unit fights every other unit for at most 10 game minutes.	Velocidade máxima, com as melhorias do mapa. Cada unidade luta contra todas as outras por no máximo 10 minutos de jogo.
+Fastest speed, with the map's upgrades. The map's forces fight each other for at most 10 game minutes.	Velocidade máxima, com as melhorias do mapa. As forças do mapa lutam entre si por no máximo 10 minutos de jogo.
+Fastest speed, with the map's upgrades. The human players fight the computer players for at most 10 game minutes.	Velocidade máxima, com as melhorias do mapa. Os jogadores humanos lutam contra os jogadores de computador por no máximo 10 minutos de jogo.
+Fastest speed, with the map's upgrades. Each player fights alone for at most 10 game minutes.	Velocidade máxima, com as melhorias do mapa. Cada jogador luta sozinho por no máximo 10 minutos de jogo.
+Fastest speed, with the map's upgrades. The computer players are allies and each other player fights alone, for at most 10 game minutes.	Velocidade máxima, com as melhorias do mapa. Os jogadores de computador são aliados e cada outro jogador luta sozinho, por no máximo 10 minutos de jogo.
 %ls lost nothing	%ls não perdeu nada
 %ls traded %ls to 1	%ls trocou %ls por 1
 %ls wins (%ls has only units that cannot attack)	%ls vence (%ls só tem unidades que não podem atacar)
-Fastest, no upgrades or research; each side attack-moves to the other's middle, for 2 game minutes at most.	Mais rápido, sem melhorias nem pesquisa; cada lado ataca em movimento até o meio do outro, por 2 minutos de jogo no máximo.
+Fastest speed, no upgrades or research. Each side attack-moves to the other's middle for at most 2 game minutes.	Velocidade máxima, sem melhorias nem pesquisa. Cada lado ataca em movimento até o meio do outro, por no máximo 2 minutos de jogo.
 Base %d	Base %d
 Base %d (start)	Base %d (inicial)
 %ls minerals a minute	%ls minerais por minuto
@@ -2596,9 +2591,9 @@ Connected &areas	Áreas &conectadas
 Town a&reas	Áreas de &cidade
 &Terrain flags	&Propriedades do terreno
 Copied: 	Copiado:
-Report feedback on the selected terrain…	Enviar feedback sobre o terreno selecionado…
+Report feedback on terrain…	Enviar feedback sobre o terreno…
 The selected terrain (tile x, y):	O terreno selecionado (bloco x, y):
-Randomize unit &direction when placed	&Direção aleatória ao colocar unidades
+Ran&dom unit direction	Direção &aleatória das unidades
 Units get a random direction when placed	As unidades recebem uma direção aleatória ao serem colocadas
 Units face down and right	As unidades ficam voltadas para baixo e para a direita
 more	mais
@@ -2624,7 +2619,7 @@ Generating terrain (ISOM, MTXM)…	Gerando terreno (ISOM, MTXM)…
 Copying the terrain…	Copiando o terreno…
 Map loading	Carregamento do mapa
 Find &command…	Localizar um &comando…
-Find a command or an option	Localizar um comando ou uma opção
+Find command or option	Localizar um comando ou uma opção
 Not available now: 	Indisponível agora:
 Turn &off all overlays	&Desativar todas as sobreposições
 Hid all overlays	Todas as sobreposições foram ocultadas
@@ -2632,21 +2627,21 @@ Terrain &pie palette	&Paleta circular de terreno
 The pie palette has no terrains for this tileset	A paleta circular não tem terrenos para este conjunto de blocos
 Select the StarCraft folder first (Browse, on the start page): a new map needs the game's files	Selecione primeiro a pasta do StarCraft (Procurar, na página inicial): um mapa novo precisa dos arquivos do jogo
 No StarCraft game files found. Select the StarCraft folder on the start page (Browse).	Nenhum arquivo do jogo StarCraft encontrado. Selecione a pasta do StarCraft na página inicial (Procurar).
-Reset all program settings…	Redefinir todas as configurações do programa…
-Give every program setting its default value and restart (a question first)	Dar a cada configuração do programa o seu valor padrão e reiniciar (antes há uma pergunta)
+Reset all settings…	Redefinir todas as configurações do programa…
+Reset all settings and restart	Redefinir todas as configurações e reiniciar
 Your maps, projects and recent lists stay as they are	Seus mapas, projetos e listas recentes não mudam
-Reset all program settings	Redefinir todas as configurações do programa
-Give every program setting its default value, then restart? Your maps, projects and recent lists stay as they are.	Dar a cada configuração do programa o seu valor padrão e reiniciar? Seus mapas, projetos e listas recentes não mudam.
+Reset all settings	Redefinir configurações
+Reset all settings and restart? Your maps, projects and recent lists stay.	Redefinir todas as configurações e reiniciar? Seus mapas, projetos e listas recentes permanecem.
 &Reset and restart	&Redefinir e reiniciar
 The program settings have their default values. Close StarDraft 2 and start it again to use them.	As configurações do programa têm seus valores padrão. Feche o StarDraft 2 e inicie-o novamente para usá-las.
 Rectangle	Retângulo
 Rectangle (Ctrl+Alt+2): place the tiles inside a terrain, with no edges, in rects of 2 x 1 tiles. Ctrl+Alt+T selects the next choice.	Retângulo (Ctrl+Alt+2): coloca os blocos do interior de um terreno, sem bordas, em retângulos de 2 x 1 blocos. Ctrl+Alt+T seleciona a próxima opção.
 Rectangle: the tools place the tiles inside a terrain. Select a terrain in the list.	Retângulo: as ferramentas colocam os blocos do interior de um terreno. Selecione um terreno na lista.
-Select a terrain in the list first (or Ctrl+click the map)	Selecione primeiro um terreno na lista (ou Ctrl+clique no mapa)
+Select a terrain in the list first, or Ctrl+click the map	Selecione primeiro um terreno na lista, ou Ctrl+clique no mapa
 Brush: place the tiles inside the terrain selected in the list, in rects of 2 x 1 tiles, with the brush's size and shape	Pincel: coloca os blocos do interior do terreno selecionado na lista, em retângulos de 2 x 1 blocos, com o tamanho e o formato do pincel
 Spray: place the tiles inside the terrain in random rects of the brush (Density). Hold the button to spray more.	Spray: coloca os blocos do interior do terreno em retângulos aleatórios do pincel (Densidade). Mantenha o botão pressionado para espalhar mais.
 Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles of the clicked tile's terrain. Shift+click fills every tile of that terrain (in the selection, if there is one).	Preencher: clique na seleção para preencher toda a seleção. Clique em outro lugar para preencher os blocos conectados do terreno do bloco clicado. Shift+clique preenche todos os blocos desse terreno (na seleção, se houver uma).
-&Fill selection with the selected terrain	&Preencher a seleção com o terreno selecionado
+&Fill selection	&Preencher a seleção
 Select a terrain in the list first	Selecione primeiro um terreno na lista
 Could not select the terrain. The map has no isometric terrain data.	Não foi possível selecionar o terreno. O mapa não tem dados de terreno isométrico.
 Te&rrain tools	Ferramentas de &terreno
@@ -2693,48 +2688,47 @@ Filled the ground with 	Solo preenchido com
  sprites	 sprites
 : Spray and Fill put them at random	: Spray e Preencher os colocam aleatoriamente
 Spray: place the tiles inside the terrain in random rects of the brush (Density). With several terrains selected (Ctrl+click), each rect gets one of them at random. Hold the button to spray more.	Spray: coloca os blocos do interior do terreno em retângulos aleatórios do pincel (Densidade). Com vários terrenos selecionados (Ctrl+clique), cada retângulo recebe um deles aleatoriamente. Mantenha o botão pressionado para espalhar mais.
-Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles of the clicked tile's terrain. Shift+click fills every tile of that terrain (in the selection, if there is one). With several terrains selected (Ctrl+click), Fill puts them in patches at random (Mix).	Preencher: clique na seleção para preencher toda a seleção. Clique em outro lugar para preencher os blocos conectados do terreno do bloco clicado. Shift+clique preenche todos os blocos desse terreno (na seleção, se houver uma). Com vários terrenos selecionados (Ctrl+clique), Preencher os coloca em manchas aleatórias (Mistura).
-Spray: place the tile at random spots in the brush (Density). With several tiles selected, each spot gets one of them at random. Hold the button to spray more.	Spray: coloca o bloco em pontos aleatórios dentro do pincel (Densidade). Com vários blocos selecionados, cada ponto recebe um deles aleatoriamente. Mantenha o botão pressionado para espalhar mais.
-Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles that match the clicked tile. Shift+click fills every matching tile (in the selection, if there is one). With several tiles selected in the Tiles list, Fill puts them in patches at random (Mix).	Preencher: clique na seleção para preencher toda a seleção. Clique em outro lugar para preencher os blocos conectados iguais ao bloco clicado. Shift+clique preenche todos os blocos iguais (na seleção, se houver uma). Com vários blocos selecionados na lista Blocos, Preencher os coloca em manchas aleatórias (Mistura).
-Spray: random dabs of the terrain (Density). With several terrains selected (Ctrl+click), each dab is one of them at random. Hold the button to spray more.	Spray: toques aleatórios do terreno (Densidade). Com vários terrenos selecionados (Ctrl+clique), cada toque é um deles aleatoriamente. Mantenha o botão pressionado para espalhar mais.
-Fill: the connected area of one terrain. Shift+click: every place of that terrain (in the selection, if there is one). With several terrains selected (Ctrl+click), Fill puts them in patches at random (Mix).	Preencher: a área conectada de um terreno. Shift+clique: todos os lugares desse terreno (na seleção, se houver uma). Com vários terrenos selecionados (Ctrl+clique), Preencher os coloca em manchas aleatórias (Mistura).
-Fill: click a place to put units of the selected kinds at random on the connected ground of its terrain, where they fit (Density: how many).	Preencher: clique em um lugar para colocar unidades dos tipos selecionados aleatoriamente no solo conectado do seu terreno, onde couberem (Densidade: quantas).
-Fill: click a place to put doodads of the selected kinds at random on the connected ground of its terrain, where they fit (Density: how many).	Preencher: clique em um lugar para colocar adornos dos tipos selecionados aleatoriamente no solo conectado do seu terreno, onde couberem (Densidade: quantos).
+Fill: click to fill the connected area or the selection. Shift+click fills every tile of that terrain.	Preencher: clique para preencher a área conectada ou a seleção. Shift+clique preenche todos os blocos desse terreno.
+Spray: place the selected tiles at random in the brush. Hold to spray more.	Spray: coloca os blocos selecionados aleatoriamente no pincel. Mantenha pressionado para espalhar mais.
+Fill: click to fill the connected tiles or the selection. Shift+click fills every matching tile.	Preencher: clique para preencher os blocos conectados ou a seleção. Shift+clique preenche todos os blocos iguais.
+Spray: place the selected terrains at random in the brush. Hold to spray more.	Spray: coloca os terrenos selecionados aleatoriamente no pincel. Mantenha pressionado para espalhar mais.
+Fill: click to place the selected units at random on the connected ground	Preencher: clique para colocar as unidades selecionadas aleatoriamente no solo conectado
+Fill: click to place the selected doodads at random on the connected ground	Preencher: clique para colocar os adornos selecionados aleatoriamente no solo conectado
 Mix	Mistura
-Mix: with several terrains or tiles selected, how Fill puts them in patches, 1 (large patches) to 10 (the smallest: each tile at random; Isometric: 2 diamonds). Click to type a number. The arrows and the mouse wheel change it.	Mistura: com vários terrenos ou blocos selecionados, como Preencher os coloca em manchas, de 1 (manchas grandes) a 10 (a menor: cada bloco aleatório; isométrico: 2 losangos). Clique para digitar um número. As setas e a roda do mouse o alteram.
+Mix: patch size when Fill uses several terrains, 1 (large) to 10 (single tiles)	Mistura: tamanho das manchas quando Preencher usa vários terrenos, de 1 (grande) a 10 (blocos únicos)
 New floating 	Novo painel flutuante (
  panel	)
 Could not erase: the map has no isometric terrain data	Não foi possível apagar: o mapa não tem dados de terreno isométrico
 Erased 	Apagados:
 Erase	Apagar
-Erase: the brush makes the terrain under it Dirt (where the tileset has no Dirt: its first terrain), with the brush's size and shape. Drag to erase more.	Apagar: o pincel transforma o terreno embaixo dele em Terra (onde o conjunto de blocos não tem Terra: seu primeiro terreno), com o tamanho e o formato do pincel. Arraste para apagar mais.
-Erase: drag the brush over units to delete them (Size: the brush's size)	Apagar: arraste o pincel sobre unidades para excluí-las (Tamanho: o tamanho do pincel)
-Erase: drag the brush over doodads to delete them (Size: the brush's size)	Apagar: arraste o pincel sobre adornos para excluí-los (Tamanho: o tamanho do pincel)
-Erase: drag the brush over sprites to delete them (Size: the brush's size)	Apagar: arraste o pincel sobre sprites para excluí-los (Tamanho: o tamanho do pincel)
-Erase: drag the brush over locations to delete them (Size: the brush's size)	Apagar: arraste o pincel sobre locais para excluí-los (Tamanho: o tamanho do pincel)
+Erase: paint Dirt over the terrain.	Apagar: pinta Terra sobre o terreno.
+Erase: drag over units to delete them	Apagar: arraste sobre unidades para excluí-las
+Erase: drag over doodads to delete them	Apagar: arraste sobre adornos para excluí-los
+Erase: drag over sprites to delete them	Apagar: arraste sobre sprites para excluí-los
+Erase: drag over locations to delete them	Apagar: arraste sobre locais para excluí-los
  A click also shows the tools of this button.	 Um clique também mostra as ferramentas deste botão.
-The tools of this button	As ferramentas deste botão
+More tools	Mais ferramentas
 Filled rectangle	Retângulo preenchido
 Ellipse	Elipse
 Filled ellipse	Elipse preenchida
 Rectangle: drag from one corner to the other. The release paints its edges, with the brush's size and shape. Hold Shift for a square.	Retângulo: arraste de um canto ao outro. Ao soltar, suas bordas são pintadas, com o tamanho e o formato do pincel. Mantenha Shift para um quadrado.
-Filled rectangle: drag from one corner to the other. The release fills it. Hold Shift for a square.	Retângulo preenchido: arraste de um canto ao outro. Ao soltar, ele é preenchido. Mantenha Shift para um quadrado.
+Filled rectangle: drag from corner to corner. Hold Shift for a square.	Retângulo preenchido: arraste de canto a canto. Segure Shift para um quadrado.
 Ellipse: drag across the box it fits in. The release paints its edge, with the brush's size and shape. Hold Shift for a circle.	Elipse: arraste pela caixa em que ela se encaixa. Ao soltar, sua borda é pintada, com o tamanho e o formato do pincel. Mantenha Shift para um círculo.
-Filled ellipse: drag across the box it fits in. The release fills it. Hold Shift for a circle.	Elipse preenchida: arraste pela caixa em que ela se encaixa. Ao soltar, ela é preenchida. Mantenha Shift para um círculo.
+Filled ellipse: drag across its box. Hold Shift for a circle.	Elipse preenchida: arraste sobre sua caixa. Segure Shift para um círculo.
 Did not paint the shape: drag a larger box	A forma não foi pintada: arraste uma caixa maior
 Painted the rectangle	Retângulo pintado
 Filled the rectangle	Retângulo preenchido
 Painted the ellipse	Elipse pintada
 Filled the ellipse	Elipse preenchida
 Filled diamond	Losango preenchido
-Diamond: drag across the box it fits in. The release paints its edges, with the brush's size and shape. Hold Shift for a diamond of the map's shape.	Losango: arraste pela caixa em que ele se encaixa. Ao soltar, suas bordas são pintadas, com o tamanho e o formato do pincel. Mantenha Shift para um losango com o formato do mapa.
-Filled diamond: drag across the box it fits in. The release fills it. Hold Shift for a diamond of the map's shape.	Losango preenchido: arraste pela caixa em que ele se encaixa. Ao soltar, ele é preenchido. Mantenha Shift para um losango com o formato do mapa.
+Diamond: drag across its box. Hold Shift for the map's shape.	Losango: arraste sobre sua caixa. Segure Shift para o formato do mapa.
+Filled diamond: drag across its box. Hold Shift for the map's shape.	Losango preenchido: arraste sobre sua caixa. Segure Shift para o formato do mapa.
 Painted the diamond	Losango pintado
 Filled the diamond	Losango preenchido
 Release the button at the other corner. Hold Shift for a square, a circle or a diamond of the map's shape.	Solte o botão no outro canto. Mantenha Shift para um quadrado, um círculo ou um losango com o formato do mapa.
 Describe the issue and what you expect instead.	Descreva o problema e o que você espera no lugar.
 Bridge	Ponte
-Bridge: drag from the ground across the water to the ground on the other side. The bridge is as long as the water is wide; Size sets its width.	Ponte: arraste do solo, através da água, até o solo do outro lado. A ponte tem o comprimento da largura da água; Tamanho define a largura dela.
+Bridge: drag from ground across water to ground. Size sets the width.	Ponte: arraste do solo, sobre a água, até o solo. Tamanho define a largura.
 This tileset has no bridges	Este conjunto de blocos não tem pontes
 Could not make a bridge. The map has no isometric terrain data.	Não foi possível criar uma ponte. O mapa não tem dados de terreno isométrico.
 Bridge: drag across the %ls to the %ls on the other side	Ponte: arraste através de %ls até %ls do outro lado
@@ -2752,7 +2746,7 @@ Placed the bridge. Symmetry does not apply to bridges.	Ponte colocada. A simetri
 Placed the bridge. Removed the doodads and units under it that cannot stay there.	Ponte colocada. Os adornos e as unidades embaixo dela que não podem ficar ali foram removidos.
 Could not make the bridge: %ls	Não foi possível criar a ponte: %ls
 Ramp	Rampa
-Ramp: paint along a cliff edge. The ramp goes into the edge as far as you paint, and faces the way the edge faces. Hold Shift to make a ramp the cliff again.	Rampa: pinte ao longo da borda de um penhasco. A rampa entra na borda até onde você pintar e fica voltada para onde a borda está voltada. Mantenha Shift para transformar a rampa em penhasco novamente.
+Ramp: paint along a cliff edge. Hold Shift to make a ramp cliff again.	Rampa: pinte ao longo da borda de um penhasco. Segure Shift para transformar a rampa em penhasco novamente.
 This tileset has no ramps	Este conjunto de blocos não tem rampas
 Could not make a ramp. The map has no isometric terrain data.	Não foi possível criar uma rampa. O mapa não tem dados de terreno isométrico.
 Ramp: paint along a cliff edge between %ls and %ls	Rampa: pinte ao longo da borda de um penhasco entre %ls e %ls
@@ -2809,7 +2803,7 @@ Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges 
 Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Blocos espelhados da esquerda para a direita: a imagem de cada bloco não muda, então bordas e penhascos possivelmente não se encaixam
 Moved the symmetry center. Double-click it to put it in the middle of the map.	Centro de simetria movido. Clique duas vezes nele para colocá-lo no meio do mapa.
 The symmetry center is in the middle of the map	O centro de simetria está no meio do mapa
-Magic wand: click terrain to select what is reachable from there (Isometric: that terrain with its edges and cliffs; the other tools: the connected tiles of that terrain). Shift+click adds, Ctrl+click removes.	Varinha mágica: clique em um terreno para selecionar o que é alcançável a partir dali (Isométrico: esse terreno com suas bordas e penhascos; as outras ferramentas: os blocos conectados desse terreno). Shift+clique adiciona, Ctrl+clique remove.
+Magic wand: click terrain to select its connected area. Shift+click adds, Ctrl+click removes.	Varinha mágica: clique em um terreno para selecionar sua área conectada. Shift+clique adiciona, Ctrl+clique remove.
 Magic wand	Varinha mágica
 Nothing to copy there: make the selection larger	Nada para copiar ali: aumente a seleção
 Nothing to turn: copy first, then paste (Ctrl+C, Ctrl+V)	Nada para girar: copie primeiro e depois cole (Ctrl+C, Ctrl+V)
@@ -2818,7 +2812,7 @@ Mirrored the copy top and bottom	Cópia espelhada de cima para baixo
 Mirrored the copy left and right	Cópia espelhada da esquerda para a direita
 Paste: click to place the copy, and again to place more. R turns it, M mirrors it. Right-click or Esc stops.	Colar: clique para colocar a cópia e clique de novo para colocar mais. R a gira, M a espelha. Clique com o botão direito ou Esc para parar.
 Density: how much of the brush each spray paints, 1 to 100%. Click to type a number. The arrows and the mouse wheel change it.	Densidade: quanto do pincel cada spray pinta, de 1 a 100%. Clique para digitar um número. As setas e a roda do mouse a alteram.
-Density: how much of the brush each spray fills, 1 to 100% (only where things fit); Fill: how much of the ground. Click to type a number. The arrows and the mouse wheel change it.	Densidade: quanto do pincel cada spray preenche, de 1 a 100% (somente onde as coisas couberem); Preencher: quanto do solo. Clique para digitar um número. As setas e a roda do mouse a alteram.
+Density: how much of the brush each spray fills, 1 to 100%	Densidade: quanto do pincel cada spray preenche, de 1 a 100%
 Mask: painting changes only the terrains with an outline. Alt+click takes one out.	Máscara: pintar altera somente os terrenos com contorno. Alt+clique remove um.
 No mask: painting changes all terrains	Sem máscara: pintar altera todos os terrenos
 Mask: painting changes only the tiles with an outline. Alt+click takes one out.	Máscara: pintar altera somente os blocos com contorno. Alt+clique remove um.
@@ -2827,10 +2821,10 @@ Nothing changed: the mask keeps these tiles	Nada mudou: a máscara mantém estes
 Nothing changed: the mask keeps this terrain	Nada mudou: a máscara mantém este terreno
 # File > Import a project (core/views_import_project.inc)
 File	Arquivo
-Select the project to import	Selecione o projeto a importar
+Select project to import	Selecione o projeto a importar
 EUD Editor and euddraft projects (*.e3s, *.e2s, *.eds)	Projetos do EUD Editor e do euddraft (*.e3s, *.e2s, *.eds)
 Output map	Mapa de saída
-Select the map	Selecione o mapa
+Select map	Selecione o mapa
 StarCraft maps (*.scx, *.scm)	Mapas de StarCraft (*.scx, *.scm)
 Select the build folder of the old editor	Selecione a pasta de compilação do editor anterior
 Scripts from	Scripts de
@@ -2900,7 +2894,7 @@ The file to import	O arquivo a importar
 Map and build folder	Mapa e pasta de compilação
 What to import	O que importar
 Check, then import	Revise e depois importe
-Select the project	Selecione o projeto
+Select project	Selecione o projeto
 Select what to import	Selecione o que importar
 An EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project. StarDraft makes a new project from it. The old project does not change.	Um projeto do EUD Editor 3 (.e3s), do EUD Editor 2 (.e2s) ou do euddraft (.eds). O StarDraft cria um projeto novo a partir dele. O projeto anterior não muda.
 The new project gets a copy of the map.	O projeto novo recebe uma cópia do mapa.
@@ -2931,7 +2925,7 @@ New project %s, in %s	Projeto novo %s, em %s
 Build the project (Ctrl+B) and test the map	Compile o projeto (Ctrl+B) e teste o mapa
 To import	A importar
 To do	A fazer
-Select the build folder…	Selecionar a pasta de compilação…
+Select build folder…	Selecionar a pasta de compilação…
 1 file	1 arquivo
 %s files	%s arquivos
 the tileset edits: a feature of the original StarCraft, not of StarCraft: Remastered	as edições de conjunto de blocos: um recurso do StarCraft original, não do StarCraft: Remastered
@@ -2950,8 +2944,8 @@ Pictures of fewer than 1000 pixels. They go into the project (dots\\) and show i
 Rename the dot image (F2). The blocks that draw it also use the new name.	Renomear a imagem de pontos (F2). Os blocos que a desenham também usam o novo nome.
 Music	Música
 Dot images	Imagens de pontos
-Rename the music track	Renomear a faixa de música
-Rename the dot image	Renomear a imagem de pontos
+Rename music track	Renomear a faixa de música
+Rename dot image	Renomear a imagem de pontos
 The project lists this file, but the file is not in the project folder	O projeto lista este arquivo, mas o arquivo não está na pasta do projeto
 Remove the music track (Del)	Remover a faixa de música (Del)
 Remove the dot image (Del)	Remover a imagem de pontos (Del)
@@ -2974,12 +2968,12 @@ Renamed the music track to %s	Faixa de música renomeada para %s
 Renamed the dot image to %s	Imagem de pontos renomeada para %s
 Removed the music track %s	Faixa de música %s removida
 Removed the dot image %s	Imagem de pontos %s removida
-Add a music track	Adicionar uma faixa de música
+Add music track	Adicionar uma faixa de música
 Add music tracks	Adicionar faixas de música
-Add a dot image	Adicionar uma imagem de pontos
+Add dot image	Adicionar uma imagem de pontos
 Add dot images	Adicionar imagens de pontos
-Remove the music track	Remover a faixa de música
-Remove the dot image	Remover a imagem de pontos
+Remove music track	Remover a faixa de música
+Remove dot image	Remover a imagem de pontos
 Did not change the lists: media.json cannot be read (%s)	As listas não foram alteradas: não foi possível ler media.json (%s)
 No project is open	Nenhum projeto está aberto
 Could not save the lists: %s	Não foi possível salvar as listas: %s
@@ -3029,7 +3023,7 @@ Map conten&t	&Conteúdo do mapa
 : the game uses that name	: o jogo usa esse nome
 : the layers are flattened	: as camadas são achatadas
 : this layer is hidden (View > Map content), so you cannot edit it. Show the layer?	: esta camada está oculta (Exibir > Conteúdo do mapa), então você não pode editá-la. Mostrar a camada?
-: this layer is hidden. View > Map content shows it again (then you can edit it).	: esta camada está oculta. Exibir > Conteúdo do mapa a mostra de novo (depois você pode editá-la).
+: this layer is hidden. Show it in View > Map content to edit it.	: esta camada está oculta. Mostre-a em Exibir > Conteúdo do mapa para editá-la.
 A bridge or a ramp needs its ground in the same layer: paint the terrain in this layer, or select the layer that has it	Uma ponte ou rampa precisa do seu chão na mesma camada: pinte o terreno nesta camada ou selecione a camada que o tem
 A locked layer cannot be deleted	Uma camada bloqueada não pode ser excluída
 A locked layer cannot be merged	Uma camada bloqueada não pode ser mesclada
@@ -3046,7 +3040,7 @@ Could not export the map: 	Não foi possível exportar o mapa:
 Could not read the file: 	Não foi possível ler o arquivo:
 Could not save 	Não foi possível salvar
 Creep is hidden (View > Map content shows it again)	O creep está oculto (Exibir > Conteúdo do mapa o mostra de novo)
-Cut the terrain: what is under the layer shows in its place (one undo step)	Terreno recortado: o que está sob a camada aparece no lugar dele (uma etapa de desfazer)
+Cut the terrain	Recortar o terreno
 Delete the selected layers (Del in Map layers)	Excluir as camadas selecionadas (Del em Camadas do mapa)
 Did not add 	Não adicionado:
 Drag to move the layer in the list	Arraste para mover a camada na lista
@@ -3071,12 +3065,12 @@ Lock	Bloquear
 Lock or unlock: a locked layer does not change (Ctrl+Alt+L)	Bloquear ou desbloquear: uma camada bloqueada não muda (Ctrl+Alt+L)
 Map settings	Configurações do mapa
 Merge down	Mesclar para baixo
-Merge the selected layers	Mesclar as camadas selecionadas
+Merge selected layers	Mesclar as camadas selecionadas
 Merged the layers	Camadas mescladas
 Merged the layers into the Background	Camadas mescladas no Plano de fundo
 Move	Mover
 Move layer: a drag on the map moves the selected layers. The other modes' tools change the selected layer.	Mover camada: arrastar no mapa move as camadas selecionadas. As ferramentas dos outros modos alteram a camada selecionada.
-Move: drag the selected terrain to another place. Isometric: with its edges fitted there, and the terrain under it stays valid. The other kinds: its tiles as they are, with null tiles where they were. On a layer, what is under the layer shows where it was.	Mover: arraste o terreno selecionado para outro lugar. Isométrico: com suas bordas ajustadas ali, e o terreno sob ele continua válido. Os outros tipos: seus blocos como estão, com blocos nulos onde estavam. Em uma camada, o que está sob a camada aparece onde ela estava.
+Move: drag the selected terrain to another place.	Mover: arraste o terreno selecionado para outro lugar.
 Moved the layers back to the side bar	Camadas devolvidas à barra lateral
 Moved the layers to their own window	Camadas movidas para a própria janela
 Moved the terrain (one undo step)	Terreno movido (uma etapa de desfazer)
@@ -3097,14 +3091,14 @@ Put the layers back in the side bar	Devolver as camadas à barra lateral
 Remove this symmetry anchor	Remover esta âncora de simetria
 Removed the file	Arquivo removido
 Removed the symmetry anchor	Âncora de simetria removida
-Rename the file	Renomear o arquivo
-Rename the layer	Renomear a camada
+Rename file	Renomear o arquivo
+Rename layer	Renomear a camada
 Rename…	Renomear…
 Replace…	Substituir…
 Replaced the data of 	Dados substituídos de
 Save a copy of the file on the computer	Salvar uma cópia do arquivo no computador
 Search map files	Pesquisar arquivos do mapa
-Select a layer first	Selecione uma camada primeiro
+Select layer first	Selecione uma camada primeiro
 Select another file: an export over the open map would remove its layers	Selecione outro arquivo: uma exportação sobre o mapa aberto removeria suas camadas
 Select terrain first, with Select, the Lasso or the Magic wand	Selecione o terreno primeiro, com Selecionar, o Laço ou a Varinha mágica
 Selected all 	Selecionado tudo:
@@ -3147,20 +3141,20 @@ Symmetry anchor: drag it to move it, double-click it to remove it, right-click i
 Clear the terrain mas&k	Limpar a más&cara do terreno
 Do not &ask again	Não perguntar &novamente
 A save does not ask about missing start locations. To ask again: Program options > Saving maps.	Ao salvar, o programa não pergunta sobre locais iniciais ausentes. Para perguntar de novo: Opções do programa > Salvando mapas.
-D&rag objects to move them	A&rrastar objetos para movê-los
+D&rag to move objects	A&rrastar objetos para movê-los
 A drag moves units, doodads, sprites and locations	Arrastar move unidades, adornos, sprites e locais
 A drag does not move units, doodads, sprites or locations	Arrastar não move unidades, adornos, sprites nem locais
 A drag does not move objects. To move them: Options > Drag objects to move them.	Arrastar não move objetos. Para movê-los: Opções > Arrastar objetos para movê-los.
 Painting terrain	Pintando terreno
 Detailed tiles	Blocos detalhados
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	Com que frequência a pintura Isométrica e Retângulo coloca um bloco detalhado. StarCraft: 5%.
-Terrain pie palette: the terrains in a circle; click one to paint with it (on the map: hold Space)	Paleta circular de terreno: os terrenos em um círculo; clique em um para pintar com ele (no mapa: mantenha Espaço pressionado)
+Terrain pie palette (hold Space on the map)	Paleta circular de terrenos (no mapa: mantenha Espaço)
 Sort the custom terrain: by name or by date	Ordenar o terreno personalizado: por nome ou por data
 Date: &newest first	Data: mais &recente primeiro
 Rename folder…	Renomear pasta…
 Delete folder	Excluir pasta
 New folder…	Nova pasta…
-New folder in this folder…	Nova pasta nesta pasta…
+New folder here…	Nova pasta aqui…
 Rename folder	Renomear pasta
 Move custom terrain	Mover terreno personalizado
 A folder with this name is already there.	Já existe uma pasta com este nome.
@@ -3168,11 +3162,11 @@ The folder has custom terrain: drag it out of the folder first, or delete it	A p
 The folder has other files: it stays	A pasta tem outros arquivos: ela permanece
 Add to &favorites	Adicionar aos &favoritos
 Remove from &favorites	Remover dos &favoritos
-&Show the favorites	&Mostrar os favoritos
+&Show favorites	&Mostrar os favoritos
 Make f&loating	Tornar f&lutuante
-Clear the mas&k	Limpar a más&cara
-Add to the &mask	Adicionar à &máscara
-Remove from the &mask	Remover da &máscara
+Clear mas&k	Limpar a más&cara
+Add to &mask	Adicionar à &máscara
+Remove from &mask	Remover da &máscara
 Mask: 	Máscara:
 Cleared the masks: painting changes all terrains and tiles	Máscaras limpas: pintar altera todos os terrenos e blocos
 Cleared the tile mask: painting changes all tiles	Máscara de blocos limpa: pintar altera todos os blocos
@@ -3190,12 +3184,12 @@ Map size	Tamanho do mapa
 Custom grid	Grade personalizada
  to 	 a
 More	Mais
-Hide the less used values	Ocultar os valores menos usados
+Hide advanced values	Ocultar valores avançados
 Show the less used values: Detailed tiles	Mostrar os valores menos usados: Blocos detalhados
-Detailed tiles: how often Isometric and Rectangle painting places a detailed tile, 0 to 100%. StarCraft: 5%. Click to type a number. The arrows and the mouse wheel change it.	Blocos detalhados: com que frequência a pintura Isométrica e Retângulo coloca um bloco detalhado, de 0 a 100%. StarCraft: 5%. Clique para digitar um número. As setas e a roda do mouse o alteram.
+Detailed tiles: how often painting places a detailed tile, 0 to 100%. StarCraft: 5%.	Blocos detalhados: com que frequência a pintura coloca um bloco detalhado, de 0 a 100%. StarCraft: 5%.
 Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	Unidades, adornos e sprites ficam no mapa: só o terreno de uma camada sai dele
 &Hide what is outside of the map	&Ocultar o que está fora do mapa
-Settings of the layers	Configurações das camadas
+Layer settings	Configurações das camadas
 Layers: what is outside of the map is hidden	Camadas: o que está fora do mapa está oculto
 Layers: what is outside of the map shows	Camadas: o que está fora do mapa aparece
 Map layers	Camadas do mapa
@@ -3228,10 +3222,10 @@ Vulkan. If the video card cannot use it: Direct3D 12, then software drawing.	Vul
 Graphics: Vulkan after a restart	Gráficos: Vulkan após reiniciar
 Search upgrades	Pesquisar melhorias
 Search technologies	Pesquisar tecnologias
-&Show terrain outside of map boundaries	&Mostrar o terreno fora dos limites do mapa
+&Show terrain outside map	&Mostrar terreno fora do mapa
 Map layers: terrain outside of map boundaries shows	Camadas do mapa: o terreno fora dos limites do mapa aparece
 Map layers: terrain outside of map boundaries is hidden	Camadas do mapa: o terreno fora dos limites do mapa está oculto
-Terrain can be edited only on the map. To have terrain outside of it, paint it on a layer, then move the layer out (Map layers > Move layer).	O terreno só pode ser editado no mapa. Para ter terreno fora dele, pinte-o em uma camada e depois mova a camada para fora (Camadas do mapa > Mover camada).
+Terrain can be edited only inside the map. To go outside it, paint on a layer and move the layer.	O terreno só pode ser editado dentro do mapa. Para ter terreno fora dele, pinte em uma camada e mova a camada para fora.
 Simulate r&ush distance	Simular a distância de &rush
 Rush distance	Distância de rush
 Worker race	Raça do trabalhador
@@ -3336,7 +3330,7 @@ Worker of the race	Trabalhador da raça
 Start and end	Início e fim
 Two points of the map…	Dois pontos do mapa…
 Units, start and end	Unidades, início e fim
-Simulate rush distance between &two points… (experimental)	Simular a distância de rush entre &dois pontos… (experimental)
+Simula&te rush between points…	Simular &rush entre dois pontos…
 Looking for boosts…	Procurando melhorias…
 Each field	Cada campo
 In all	No total
@@ -3350,7 +3344,7 @@ A number of workers for each base	Um número de trabalhadores para cada base
 %d workers for each mineral field at each base, %d game minutes at Fastest	%d trabalhadores para cada campo de minerais em cada base, %d minutos de jogo na velocidade Mais rápida
 &Play or pause	&Reproduzir ou pausar
 &Restart	&Reiniciar
-S&kip to the end	Ir para o &fim
+S&kip to end	Ir para o &fim
 S&lower	Mais &lento
 &Faster	Mais &rápido
 Simulation &settings	&Configurações da simulação
@@ -3358,7 +3352,7 @@ Simulation &options…	&Opções de simulação…
 &Close simulation	&Fechar a simulação
 &Simulation (experimental)	&Simulação (experimental)
 Fog of war	Névoa de guerra
-Report feedback on the simulation…	Enviar feedback sobre a simulação…
+Report feedback on simulation…	Enviar feedback sobre a simulação…
 Unit: %ls	Unidade: %ls
 Other units	Outras unidades
 Each unit goes from A to B, at Fastest	Cada unidade vai de A a B, na velocidade Mais rápida
@@ -3377,7 +3371,7 @@ Search for the places where a worker returns its cargo sooner. The search runs b
 Search for trips that go to the next mineral field and back (mineral walking). The search runs before the game starts.	Pesquisar viagens que vão até o próximo campo de minerais e voltam (mineral walking). A pesquisa é executada antes de o jogo começar.
 Boost searches: they run before the game starts	Pesquisas de melhorias: são executadas antes de o jogo começar
 Each boost search runs before the game starts, for up to its search time.	Cada pesquisa de melhoria é executada antes de o jogo começar, por no máximo o seu tempo de pesquisa.
-Play again from the start	Jogar de novo desde o início
+Play again from start	Jogar de novo desde o início
 Language and sound	Idioma e som
 Graphics and diagnostics	Gráficos e diagnóstico
 Continue	Continuar
@@ -3410,8 +3404,8 @@ Variation %d on the tile (Ctrl+Z undoes it)	Variação %d no bloco (Ctrl+Z desfa
 No tile changed: the selected tiles are protected	Nenhum bloco mudou: os blocos selecionados estão protegidos
 Variations	Variações
 Drag to make Variations taller or shorter	Arraste para deixar Variações mais alto ou mais baixo
-Hide the variations	Ocultar as variações
-Show the variations	Mostrar as variações
+Hide variations	Ocultar as variações
+Show variations	Mostrar as variações
 Symmetry: click to select the mirrors (Alt+0 to Alt+4)	Simetria: clique para selecionar os espelhos (Alt+0 a Alt+4)
 Immersive mode on	Modo imersivo ativado
 Immersive mode off	Modo imersivo desativado
@@ -3424,9 +3418,9 @@ A hidden extra unlocks this option	Um extra oculto desbloqueia esta opção
 Show or hide the guides of this boost. The boost stays in use.	Mostrar ou ocultar as guias desta melhoria. A melhoria continua em uso.
 Search for this boost at the selected bases. Continue searches on from where it stopped.	Pesquisar esta melhoria nas bases selecionadas. Continuar prossegue a pesquisa a partir de onde parou.
 Workers that this boost made faster at the selected bases. A guide shows after its worker does its first command.	Trabalhadores que esta melhoria tornou mais rápidos nas bases selecionadas. Uma guia aparece depois que seu trabalhador executa o primeiro comando.
-The number of workers: 1 to 8 for each mineral field, 1 to 60 for each base. Click to type a number. The arrows and the mouse wheel change it.	O número de trabalhadores: de 1 a 8 para cada campo de minerais, de 1 a 60 para cada base. Clique para digitar um número. As setas e a roda do mouse o alteram.
-Search time in seconds for the next Search or Continue, 1 to 600. Click to type a number. The arrows and the mouse wheel change it.	Tempo de pesquisa em segundos para a próxima Pesquisa ou Continuação, de 1 a 600. Clique para digitar um número. As setas e a roda do mouse o alteram.
-Select a base	Selecione uma base
+Workers: 1 to 8 for each mineral field, 1 to 60 for each base	Trabalhadores: de 1 a 8 para cada campo de minerais, de 1 a 60 para cada base
+Search time in seconds for the next Search or Continue, 1 to 600	Tempo de pesquisa em segundos para a próxima Pesquisa ou Continuação, de 1 a 600
+Select base	Selecione uma base
 Searching…	Pesquisando…
 Not searched	Não pesquisado
 %d of %d guides show	%d de %d guias aparecem
@@ -3470,8 +3464,8 @@ Select a base in the panel to play	Selecione uma base no painel para jogar
  (resource area 	 (área de recursos 
  cells  ·  	 células  ·  
  columns (Columns… shows them again)	 colunas (Colunas… mostra de novo)
- doodads. You can paste them only in a map of that tileset.	 adornos. Você só pode colá-los em um mapa desse conjunto de blocos.
- terrain. You can paste it only in a map of that tileset.	 terreno. Você só pode colá-lo em um mapa desse conjunto de blocos.
+doodads. They paste only into a map of that tileset.	adornos. Só colam em um mapa desse conjunto de blocos.
+ terrain. It pastes only into a map of that tileset.	 terreno. Só cola em um mapa desse conjunto de blocos.
  tiles, in Rectangle: the selection has no whole isometric diamond. Ctrl+V pastes them.	 blocos, em Retângulo: a seleção não tem um losango isométrico inteiro. Ctrl+V cola os blocos.
  units. To stop, right-click or press Esc.	 unidades. Para parar, clique com o botão direito ou pressione Esc.
 " --noactivate "	" --noactivate "
@@ -3515,10 +3509,10 @@ All units of &Player 	Todas as unidades do &Jogador
 Amount   0–100	Quantidade   0–100
 Another program changed this map after its last save here: the layers are flattened into the map as it is	Outro programa alterou este mapa depois do último salvamento aqui: as camadas são mescladas no mapa como ele está
 Arran&ge	Organi&zar
-Arrange in a &grid	Organizar em &grade
-Arrange in a c&ircle	Organizar em c&írculo
-Arrange in a colum&n	Organizar em colu&na
-Arrange in a ro&w	Organizar em &linha
+Arrange in &grid	Organizar em &grade
+Arrange in c&ircle	Organizar em c&írculo
+Arrange in colum&n	Organizar em colu&na
+Arrange in ro&w	Organizar em &linha
 Badlands  ·  128 x 128 tiles	Badlands  ·  128 x 128 blocos
 Built-in mod terrains (deprecated)	Terrenos do mod incluídos (obsoleto)
 C&olumns…	C&olunas…
@@ -3536,7 +3530,7 @@ Crop or extend…	Cortar ou estender…
 Ctrl+Shift+G	Ctrl+Shift+G
 Custom isom &terrain editor…	&Editor de terreno isom personalizado…
 Custom terrain with the name "	O terreno personalizado com o nome "
-Delete the custom terrain "	Excluir o terreno personalizado "
+Delete custom terrain "	Excluir o terreno personalizado "
 Delete the trigger "Spawn the waves"?	Excluir o gatilho "Gerar as ondas"?
 Each color is a resource area (the game's areas for the towns of computer players): its resources, with a line from the area's position, and the buildable tiles near its town hall.	Cada cor é uma área de recursos (as áreas do jogo para as bases dos jogadores de computador): os recursos dela, com uma linha a partir da posição da área, e os blocos construíveis perto do centro de comando.
 Edit text…	Editar texto…
@@ -3570,7 +3564,7 @@ Inverted location	Local invertido
 Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them	Plugin do Hyperion carregado: os mapas também abrem e salvam como .hxm, e Ferramentas > Hyperion os testa
 Lock angle	Travar ângulo
 Make maps for Hyperion, up to 512 tiles a side, saved as .hxm.	Crie mapas para o Hyperion, com até 512 blocos de lado, salvos como .hxm.
-Map layers are experimental. Keep a copy of your map, and report what does not work (Report feedback).\n\nLayers stay in this map file while you work on them.\n\nTo make the map that you play in StarCraft, use File > Export map. All layers that show become one map, and the layer data stays out of it.	As camadas do mapa são experimentais. Guarde uma cópia do seu mapa e informe o que não funciona (Enviar feedback).\n\nAs camadas ficam neste arquivo de mapa enquanto você trabalha nelas.\n\nPara criar o mapa que você joga no StarCraft, use Arquivo > Exportar mapa. Todas as camadas visíveis viram um só mapa, e os dados das camadas ficam fora dele.
+Map layers are experimental. Keep a copy of your map. Layers stay in this map file. File > Export map makes the map for StarCraft.	As camadas do mapa são experimentais. Guarde uma cópia do seu mapa. As camadas ficam neste arquivo de mapa. Arquivo > Exportar mapa cria o mapa para o StarCraft.
 Map view	Vista do mapa
 Maps open and save as .hxm too, up to 512 tiles a side, and test in Hyperion	Os mapas também abrem e salvam como .hxm, com até 512 blocos de lado, e são testados no Hyperion
 Maps open and save as Hyperion maps (.hxm) too, up to 512 tiles a side, and test in Hyperion	Os mapas também abrem e salvam como mapas do Hyperion (.hxm), com até 512 blocos de lado, e são testados no Hyperion
@@ -3590,7 +3584,7 @@ No tiles are selected. Select tiles in the Tiles list.	Nenhum bloco selecionado.
 Not found: select the folder that has Hyperion.exe	Não encontrado: selecione a pasta que tem Hyperion.exe
 Only the isometric terrains of StarCraft. The mod's tiles are in the Tile and Custom tools.	Somente os terrenos isométricos do StarCraft. Os blocos do mod ficam nas ferramentas Bloco e Personalizado.
 Only the terrains of a terrain rules file (.isom, from the tools in Tools > Cosmonarchy)	Somente os terrenos de um arquivo de regras de terreno (.isom, das ferramentas em Ferramentas > Cosmonarchy)
-Open in a new &panel	Abrir em um novo &painel
+Open in new &panel	Abrir em um novo &painel
 Overview	Visão geral
 Pages that Cosmonarchy shows before the map starts: each a 1920 x 1080 picture with text (rez\\est.txt in the map).	Páginas que o Cosmonarchy mostra antes de o mapa começar: cada uma é uma imagem de 1920 x 1080 com texto (rez\\est.txt no mapa).
 Pie palette	Paleta circular
@@ -3606,8 +3600,8 @@ Save as custom &terrain…	Salvar como &terreno personalizado…
 Save the map first (File > Save as), then test it in Hyperion.	Salve o mapa primeiro (Arquivo > Salvar como) e depois teste-o no Hyperion.
 Search sounds	Pesquisar sons
 Select &more	Selecionar &mais
-Select a picture…	Selecionar uma imagem…
-Select in a box	Selecionar em uma caixa
+Select picture…	Selecionar uma imagem…
+Select in box	Selecionar em uma caixa
 Select the columns that show. A right-click on a column's header can hide it.	Selecione as colunas que aparecem. Um clique com o botão direito no cabeçalho de uma coluna pode ocultá-la.
 Select the folder with the Hyperion program	Selecione a pasta com o programa Hyperion
 Select units first	Selecione as unidades primeiro
@@ -3630,10 +3624,10 @@ Test in Hyperion	Testar no Hyperion
 Test in Hyperion (&Use Map Settings)	Testar no Hyperion (&usar as configurações do mapa)
 That folder has no Hyperion program (Hyperion.exe).	Essa pasta não tem o programa Hyperion (Hyperion.exe).
 The copied doodads are 	Os adornos copiados são 
-The first build downloads euddraft from GitHub into its own folder. Other copies of euddraft on this computer do not change. A map that you open stays a regular map. Only a project can be built.	A primeira compilação baixa o euddraft do GitHub para a própria pasta dele. Outras cópias do euddraft neste computador não mudam. Um mapa que você abre continua sendo um mapa comum. Só um projeto pode ser compilado.
+The first build downloads euddraft into its own folder. Only a project can be built.	A primeira compilação baixa o euddraft para a própria pasta. Só um projeto pode ser compilado.
 The folder that has Hyperion.exe	A pasta que tem Hyperion.exe
 The isometric terrains that come with the program and the mod. A later version removes them: use a terrain rules file.	Os terrenos isométricos que vêm com o programa e o mod. Uma versão futura os remove: use um arquivo de regras de terreno.
-The keys of the tool that is on, in the middle of the status bar	As teclas da ferramenta ativa, no meio da barra de status
+Show the active tool's keys in the status bar	Mostrar as teclas da ferramenta ativa na barra de status
 The last player owns units or sprites: give them to another player first	O último jogador tem unidades ou sprites: dê-os a outro jogador primeiro
 The map could not be saved:	Não foi possível salvar o mapa:
 The map could not be written as .hxm:	Não foi possível gravar o mapa como .hxm:
@@ -3645,7 +3639,7 @@ Theme: Light	Tema: Claro
 There are no sounds. Type the path of a sound.	Não há sons. Digite o caminho de um som.
 This tileset has no custom terrain	Este conjunto de blocos não tem terreno personalizado
 Turned the tiles, experimental: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Blocos girados, experimental: a imagem de cada bloco continua como está, então bordas e penhascos talvez não se encaixem
-Type a value…	Digitar um valor…
+Type value…	Digitar um valor…
 Undo &history…	&Histórico de desfazer…
 Units in the &view	Unidades na &vista
 Untitled.hxm	Untitled.hxm
@@ -3658,7 +3652,7 @@ Use this unit	Usar esta unidade
 Zoom and pan	Zoom e rolagem
 epTrace closed without a report. Start the map in StarCraft before you start epTrace, and close epTrace's window (not the game) to write the report.	O epTrace fechou sem um relatório. Inicie o mapa no StarCraft antes de iniciar o epTrace e feche a janela do epTrace (não o jogo) para gravar o relatório.
 epTrace report: no samples. epTrace did not find a script line that runs. Code in onPluginStart and in triggers that run once at map start runs before epTrace can see it; code that runs each trigger cycle (beforeTriggerExec, afterTriggerExec, triggers that repeat) shows in the report.	Relatório do epTrace: sem amostras. O epTrace não encontrou nenhuma linha de script em execução. O código em onPluginStart e em gatilhos que rodam uma vez no início do mapa roda antes de o epTrace poder vê-lo; o código que roda a cada ciclo de gatilhos (beforeTriggerExec, afterTriggerExec, gatilhos que se repetem) aparece no relatório.
-euddraft's freeze: the built map's file is protected, so that map editors cannot open it and take its triggers. Your project's own files stay as they are.	O congelamento do euddraft: o arquivo do mapa compilado é protegido, para que editores de mapas não possam abri-lo e pegar os gatilhos dele. Os arquivos do seu projeto ficam como estão.
+Protects the built map so that map editors cannot open it. Your project files do not change.	Protege o mapa compilado para que editores de mapas não possam abri-lo. Os arquivos do seu projeto não mudam.
 frame %d  ·  tick %d%ls	quadro %d  ·  tick %d%ls
 more in the Custom list	mais na lista Personalizado
 more in the palette	mais na paleta
@@ -3783,14 +3777,14 @@ Key:	Tecla:
 Player 1 to Player 8	Jogador 1 a Jogador 8
 Brush: paint with the brush size and shape. Drag to paint more.	Pincel: pinta com o tamanho e a forma do pincel. Arraste para pintar mais.
 Rectangle: drag from one corner to the other. Hold Shift for a square.	Retângulo: arraste de um canto ao outro. Segure Shift para um quadrado.
-Fill: click to fill the connected tiles that have the same fog. Shift+click fills every tile. A click in the selection fills the selection.	Preencher: clique para preencher os ladrilhos conectados que têm a mesma névoa. Shift+clique preenche todos os ladrilhos. Um clique na seleção preenche a seleção.
+Fill: click to fill the connected tiles or the selection. Shift+click fills every tile.	Preencher: clique para preencher os blocos conectados ou a seleção. Shift+clique preenche todos os blocos.
 1 to 9	1 a 9
 Fill every tile	Preencher todos os ladrilhos
 Paint fog	Pintar névoa
 Erase fog	Apagar névoa
-Paint fog: add fog of war to the tiles that you paint, for the players that you select under the tools. A tile with fog is black in the game until a unit of that player sees it.	Pintar névoa: adiciona névoa de guerra aos ladrilhos que você pinta, para os jogadores que você seleciona abaixo das ferramentas. Um ladrilho com névoa fica preto no jogo até que uma unidade desse jogador o veja.
-Erase fog: remove the fog of war from the tiles that you paint, for the players that you select under the tools. These tiles are explored when the game starts: their terrain shows, gray.	Apagar névoa: remove a névoa de guerra dos ladrilhos que você pinta, para os jogadores que você seleciona abaixo das ferramentas. Esses ladrilhos ficam explorados no início do jogo: o terreno aparece, em cinza.
-Players: the players whose fog of war the tool changes. Click to select one or more players. The keys 1 to 8 add or remove a player, and 9 selects all 8.	Jogadores: os jogadores cuja névoa de guerra a ferramenta muda. Clique para selecionar um ou mais jogadores. As teclas 1 a 8 adicionam ou removem um jogador, e 9 seleciona os 8.
+Paint fog: add fog of war for the selected players. A fogged tile is black in the game until a unit sees it.	Pintar névoa: adiciona névoa de guerra para os jogadores selecionados. Um bloco com névoa fica preto no jogo até que uma unidade o veja.
+Erase fog: remove fog of war for the selected players. These tiles start explored.	Apagar névoa: remove a névoa de guerra dos jogadores selecionados. Estes blocos começam explorados.
+Players: whose fog of war the tool changes. Keys 1 to 8 toggle a player, 9 selects all.	Jogadores: cuja névoa de guerra a ferramenta altera. As teclas 1 a 8 alternam um jogador, 9 seleciona todos.
 Resize on the map	Redimensionar no mapa
 Enter: change the size. Esc: cancel.	Enter: alterar o tamanho. Esc: cancelar.
  (protected map, view only)	 (mapa protegido, somente visualização)
@@ -3819,14 +3813,14 @@ Canceling…	Cancelando…
 Cannot connect to scmscx.com. Check the internet connection.	Não é possível conectar ao scmscx.com. Verifique a conexão com a internet.
 Cannot write the map into 	Não é possível gravar o mapa em 
 Colla&borative editing (experimental)	Edição co&laborativa (experimental)
-Colla&borators on the minimap	Cola&boradores no minimapa
+Colla&borators on minimap	Colabo&radores no minimapa
 Collaboration	Colaboração
 Collaborative editing	Edição colaborativa
 Collaborative editing (experimental)	Edição colaborativa (experimental)
 Collaborative editing (experimental): Map layers are not shared	Edição colaborativa (experimental): as camadas do mapa não são compartilhadas
 Collaborative editing (experimental): invited users edit the map only	Edição colaborativa (experimental): os usuários convidados editam somente o mapa
 Collaborative editing is not available on this system yet.	A edição colaborativa ainda não está disponível neste sistema.
-Connect to the server	Conectar ao servidor
+Connect to server	Conectar ao servidor
 Connecting to 	Conectando a 
 Connecting…	Conectando…
 Copied the edit invite link	Link de convite para edição copiado
@@ -3902,11 +3896,10 @@ Recent changes	Alterações recentes
 Reconnecting…	Reconectando…
 Reset invite links	Redefinir links de convite
 Reset links…	Redefinir links…
-Reset the invite links	Redefinir os links de convite
 Reset the invite links? The old links stop working. The people in the session stay.	Redefinir os links de convite? Os links antigos param de funcionar. As pessoas na sessão continuam.
 Resi&ze map	Redi&mensionar mapa
 Resize map	Redimensionar mapa
-Resize map: drag the edges or the corners; drag inside to move the map's content. Enter: change the size. Esc: cancel.	Redimensionar mapa: arraste as bordas ou os cantos; arraste dentro para mover o conteúdo do mapa. Enter: alterar o tamanho. Esc: cancelar.
+Resize map: drag an edge or a corner, or drag inside to move the content. Enter applies, Esc cancels.	Redimensionar mapa: arraste uma borda ou um canto, ou arraste por dentro para mover o conteúdo. Enter aplica, Esc cancela.
 Resize map: the map keeps its size	Redimensionar mapa: o mapa mantém seu tamanho
 S&tars in space	Es&trelas no espaço
 Safety code: 	Código de segurança: 
@@ -3916,8 +3909,8 @@ Session: connecting…	Sessão: conectando…
 Session: waiting for participants	Sessão: aguardando participantes
 Set edit	Permitir edição
 Set view	Somente visualização
-Show the collaborative editing session	Mostrar a sessão de edição colaborativa
-Show the place on the map	Mostrar o lugar no mapa
+Show collaborative editing session	Mostrar a sessão de edição colaborativa
+Show place on map	Mostrar o lugar no mapa
 Someone	Alguém
 Space platform	Space Platform
 Stop following	Parar de seguir
@@ -3932,7 +3925,7 @@ The map is protected: it cannot be shared	O mapa está protegido: não é possí
 The map is protected: it is view only, and it cannot be saved, exported or copied from	O mapa está protegido: é somente para visualização e não pode ser salvo, exportado nem copiado
 The map is protected: its data and terrain cannot be copied	O mapa está protegido: seus dados e seu terreno não podem ser copiados
 The map is shared: its size cannot change while the session is open	O mapa está compartilhado: seu tamanho não pode mudar enquanto a sessão estiver aberta
-The map's tileset: a change goes into the map at once (one undo step)	O conjunto de blocos do mapa: uma alteração vai para o mapa na hora (uma etapa de desfazer)
+The map's tileset. A change applies immediately.	O conjunto de blocos do mapa. Uma alteração se aplica na hora.
 The name that the other people in a session see	O nome que as outras pessoas veem em uma sessão
 The newest maps on scmscx.com	Os mapas mais recentes do scmscx.com
 The same code shows on their computer. Compare the codes if you do not know who sent the request.	O mesmo código aparece no computador da pessoa. Compare os códigos se você não souber quem enviou o pedido.
@@ -3963,7 +3956,7 @@ Invalid area for resources	Área inválida para recursos
 Selected unit vision and ranges	Visão e alcance das unidades selecionadas
 List	Lista
 Join Discord	Entrar no Discord
-Open the StarDraft website	Abrir o site do StarDraft
+Open StarDraft website	Abrir o site do StarDraft
 Join the StarDraft Discord server: news, help and feedback	Entre no servidor do Discord do StarDraft: novidades, ajuda e feedback
 What did you do before the crash? (optional)	O que você fez antes da falha? (opcional)
 Pathing problems	Problemas de pathing
@@ -3981,7 +3974,7 @@ It fits %d pixels away.	Cabe a %d pixels.
 Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	Os problemas de pathing mostram os nós onde a unidade não cabe. Unidades podem ficar presas num nó vermelho.
 Pathing problems are hidden (View > Display)	Os problemas de pathing estão ocultos (Exibir > Exibição)
 Pathing problems for %ls	Problemas de pathing para %ls
-Select the &tiles at this pathing node	Selecionar os &tiles deste nó de pathing
+Selec&t tiles at node	Selecionar os &blocos deste nó
 Selected 1 tile at the pathing node of region %d	1 tile selecionado no nó de pathing da região %d
 Selected %d tiles at the pathing node of region %d	%d tiles selecionados no nó de pathing da região %d
 The pathing node is not there now: the map changed	O nó de pathing não está mais lá: o mapa mudou
@@ -3992,11 +3985,11 @@ In the game, this unit keeps the old graphics. The Build log gives the reason.	N
 In the game, this unit keeps the old graphics. Turn on New graphics for preplaced units on the Project page.	No jogo, esta unidade mantém os gráficos antigos. Ative Gráficos novos para unidades pré-colocadas na página do projeto.
 Not shown on the map	Não mostrado no mapa
 The map view does not show this value. The game uses it.	A visão do mapa não mostra este valor. O jogo o usa.
-Show the next player's color	Mostrar a cor do próximo jogador
+Show next player's color	Mostrar a cor do próximo jogador
 The map's ground under the image: show or hide	O chão do mapa sob a imagem: mostrar ou ocultar
 Add a trigger after the selected block	Adicionar um gatilho após o bloco selecionado
 Add LangUMS code	Adicionar código LangUMS
-Add a block of LangUMS text	Adicionar um bloco de texto LangUMS
+Add block of LangUMS text	Adicionar um bloco de texto LangUMS
 Import a .l file…	Importar um arquivo .l…
 Generated triggers	Gatilhos gerados
 LangUMS text	Texto LangUMS
@@ -4014,7 +4007,7 @@ Added a condition	Condição adicionada
 Added an action	Ação adicionada
 Anywhere	Qualquer lugar
 Could not set the number: 	Não foi possível definir o número: 
-Set the value	Valor definido
+Set value	Valor definido
 Repeat	Repetição
 A text of its own…	Um texto próprio…
 The map has no sounds. Add them in the Assets workspace.	O mapa não tem sons. Adicione-os no espaço de trabalho Recursos.
@@ -4025,15 +4018,15 @@ Could not set the numbers: 	Não foi possível definir os números:
  is not a number or a range	 não é um número nem um intervalo
 Could not set the numbers: a list has at most 4096 numbers	Não foi possível definir os números: uma lista tem no máximo 4096 números
 One text on each line	Um texto por linha
-Set the list	Lista definida
-Add a list	Adicionar uma lista
+Set list	Lista definida
+Add list	Adicionar uma lista
 Added a list	Lista adicionada
 The blocks file could not be read. StarDraft does not save over it: 	Não foi possível ler o arquivo de blocos. O StarDraft não grava sobre ele: 
 Another program changed the generated triggers. They show as classic triggers, and a save does not build the blocks. Delete them on the Classic triggers page, then select Build again.	Outro programa alterou os gatilhos gerados. Eles aparecem como gatilhos clássicos, e salvar não compila os blocos. Exclua-os na página Gatilhos clássicos e selecione Compilar de novo.
 Build again	Compilar de novo
 Another program changed the LangUMS text in the map. Its triggers stay, and a save does not build the blocks.	Outro programa alterou o texto LangUMS do mapa. Seus gatilhos permanecem, e salvar não compila os blocos.
-Use the blocks	Usar os blocos
-Use the text	Usar o texto
+Use blocks	Usar os blocos
+Use text	Usar o texto
 The map has generated triggers with no blocks. They show as classic triggers.	O mapa tem gatilhos gerados sem blocos. Eles aparecem como gatilhos clássicos.
 Could not build again: delete the generated triggers on the Classic triggers page first	Não foi possível compilar de novo: exclua primeiro os gatilhos gerados na página Gatilhos clássicos
 The next save builds the dynamic triggers	O próximo salvamento compila os gatilhos dinâmicos
@@ -4048,11 +4041,11 @@ No condition	Sem condição
  time	 vez
  times	 vezes
 A block of a newer StarDraft (kept as it is)	Um bloco de um StarDraft mais novo (mantido como está)
-Set the comment	Comentário definido
+Set comment	Comentário definido
 The trigger runs once, as a classic trigger	O gatilho executa uma vez, como um gatilho clássico
 The trigger runs again	O gatilho executa de novo
 The trigger runs once	O gatilho executa uma vez
-Add a list…	Adicionar uma lista…
+Add list…	Adicionar uma lista…
 Fold	Recolher
 Dynamic triggers	Gatilhos dinâmicos
 Saved the map. The dynamic triggers have an error: the map keeps the last triggers that built.	Mapa salvo. Os gatilhos dinâmicos têm um erro: o mapa mantém os últimos gatilhos compilados.
@@ -4063,7 +4056,6 @@ The last generated triggers are in the map again, and a save does not build the 
 Saved the map. Its former dynamic triggers are not in it: an undo took them out.	Mapa salvo. Seus antigos gatilhos dinâmicos não estão nele: um desfazer os removeu.
 # The Generate map page (core/views_gen_page.inc)
 Generate map	Gerar mapa
-Generate a map	Gerar um mapa
 A Melee map from a seed: bases, ramps and resources	Um mapa Melee a partir de uma semente: bases, rampas e recursos
 Open the Generate map page: its settings, its seed and a large preview	Abrir a página Gerar mapa: configurações, semente e uma pré-visualização grande
 &Generated map	Mapa &gerado
@@ -4130,8 +4122,8 @@ The seed after	A semente seguinte
 Unpin all	Desafixar tudo
 The bases, ramps and chokes that you moved or set go back to the seed	As bases, rampas e passagens que você moveu ou ajustou voltam à semente
 Advanced	Avançado
-Show the advanced settings	Mostrar as configurações avançadas
-Hide the advanced settings	Ocultar as configurações avançadas
+Show advanced settings	Mostrar as configurações avançadas
+Hide advanced settings	Ocultar as configurações avançadas
 Main size	Tamanho da principal
 Ramp width	Largura da rampa
 Choke width	Largura da passagem
@@ -4151,8 +4143,7 @@ Tiles across the natural's way out, as most ladder maps	Blocos de largura da sa�
 Terrain mix	Mistura de terreno
 Rest	Resto
 The ground, the high ground and the water	O chão, o terreno alto e a água
-Back to the New page	Voltar à página Novo
-Close the page	Fechar a página
+Close page	Fechar a página
 Make this map in a tab of its own, with its doodads	Criar este mapa em uma aba própria, com os doodads
 Rush	Rush
 Natural	Natural
@@ -4171,12 +4162,12 @@ Moved: as far round as the layout lets it go	Movido: até onde o layout permite
 Moved: the new base went to the nearest free place	Movido: a nova base foi para o lugar livre mais próximo
 A click selects the next symmetry	Um clique seleciona a próxima simetria
 Pinned (a right-click unpins it)	Fixado (um clique direito o desafixa)
-The main's ramp: drag it along the main's edge; the wheel sets its width (	A rampa da principal: arraste-a pela borda da principal; a roda define a largura (
+Main ramp. Drag along the main's edge, wheel to set the width (	Rampa da principal. Arraste ao longo da borda da principal; a roda define a largura (
  slopes)	 declives)
-The natural's way out: drag it round the natural; the wheel sets its width (	A saída da natural: arraste-a ao redor da natural; a roda define a largura (
-A main and its start location: drag it; the handle sets its size	Uma principal e o local inicial: arraste-a; a alça define o tamanho
+Natural exit. Drag round the natural, wheel to set the width (	Saída da natural. Arraste ao redor da natural; a roda define a largura (
+Main and start location. Drag to move, handle to resize.	Principal e local inicial. Arraste para mover; a alça redimensiona.
 A natural: drag it	Uma natural: arraste-a
-A base: drag it; right-click removes it	Uma base: arraste-a; o clique direito a remove
+Base. Drag to move, right-click to remove.	Base. Arraste para mover; clique direito para remover.
 The main's size: drag it	O tamanho da principal: arraste
 Copied the seed: 	Semente copiada: 
 Type a seed: a number, or a seed code that Copy gave	Digite uma semente: um número ou um código de semente de Copiar
@@ -4206,24 +4197,24 @@ Triggers are read-only while this map is shared	Os gatilhos são somente leitura
 Keyboard shortcuts	Atalhos de teclado
 Search by name, menu or key	Pesquisar por nome, menu ou tecla
 Reset all…	Redefinir tudo…
-Give every command its default keys (a question first)	Dar a cada comando suas teclas padrão (com uma pergunta antes)
+Reset all shortcuts	Redefinir todos os atalhos
 Give every command its default keys?	Dar a cada comando suas teclas padrão?
 Reset all	Redefinir tudo
 Use here	Usar aqui
 Press the new key. Esc: no change.	Pressione a nova tecla. Esc: sem alteração.
 a fixed key	uma tecla fixa
 also the key of	também é a tecla de
-Give the default keys	Voltar às teclas padrão
+Reset keys	Voltar às teclas padrão
 A fixed key	Uma tecla fixa
-Add a key	Adicionar uma tecla
-Change the key	Alterar a tecla
-Remove the key	Remover a tecla
+Add key	Adicionar uma tecla
+Change key	Alterar a tecla
+Remove key	Remover a tecla
 Press a key	Pressione uma tecla
 A fixed key does not change	Uma tecla fixa não muda
 Right Alt (AltGr) types characters on many keyboards. Use the left Alt key.	Alt direito (AltGr) digita caracteres em muitos teclados. Use a tecla Alt esquerda.
 The Control key cannot be in a shortcut. Use Command.	A tecla Control não pode estar em um atalho. Use Command.
 This key cannot be in a shortcut	Esta tecla não pode estar em um atalho
-Pages of the tab	Páginas da aba
+Tab pages	Páginas da aba
 Create mirrored version	Criar versão espelhada
 Modes	Modos
 Tools	Ferramentas
@@ -4231,9 +4222,9 @@ Workspaces	Áreas de trabalho
 Pie palette (held)	Paleta circular (segurada)
 Overview (held)	Visão geral (segurada)
 Turn and mirror	Girar e espelhar
-Move the selection	Mover a seleção
-Keys of the window	Teclas da janela
-Keys of the system	Teclas do sistema
+Move selection	Mover a seleção
+Window keys	Teclas da janela
+System keys	Teclas do sistema
 No key	Sem tecla
 Your changed keys	Suas teclas alteradas
 Options > Program options > Keyboard shortcuts	Opções > Opções do programa > Atalhos de teclado
@@ -4259,11 +4250,11 @@ Duplicated the block	Bloco duplicado
 Duplicated the condition	Condição duplicada
 Force 3	Força 3
 Force 4	Força 4
-Hide the LangUMS text	Ocultar o texto LangUMS
-Show the LangUMS text	Mostrar o texto LangUMS
+Hide LangUMS text	Ocultar o texto LangUMS
+Show LangUMS text	Mostrar o texto LangUMS
 Rename (F2)	Renomear (F2)
 Renamed the block	Bloco renomeado
-Set the players	Jogadores definidos
+Set players	Jogadores definidos
 The classic triggers that a save puts into the map (read-only)	Os gatilhos clássicos que um salvamento coloca no mapa (somente leitura)
 The players that run the trigger. Automatic: the player of its conditions or actions, else Player 8.	Os jogadores que executam o gatilho. Automático: o jogador das suas condições ou ações; senão, Jogador 8.
 The text that StarDraft makes from the blocks (read-only)	O texto que o StarDraft faz a partir dos blocos (somente leitura)
@@ -4279,8 +4270,8 @@ A number, true, false or a constant	Um número, true, false ou uma constante
 A value of an array…	Um valor de uma matriz…
 A value of the game: the function can change it	Um valor do jogo: a função pode mudá-lo
 Add Else	Adicionar Senão
-Add a definition…	Adicionar uma definição…
-Add a parameter	Adicionar um parâmetro
+Add definition…	Adicionar uma definição…
+Add parameter	Adicionar um parâmetro
 Add the parts of a LangUMS file as blocks	Adicionar as partes de um arquivo LangUMS como blocos
 Added Else	Senão adicionado
 Added On map start	Ao iniciar o mapa adicionado
@@ -4297,7 +4288,7 @@ Could not set the value: a whole number	Não foi possível definir o valor: um n
 Could not set the variable: it is not a variable here	Não foi possível definir a variável: aqui não é uma variável
 Count of values (1: one value)	Número de valores (1: um valor)
 Delete Else	Excluir Senão
-Delete the repeat	Excluir a repetição
+Delete repeat	Excluir a repetição
 Deleted Else	Senão excluído
 Deleted the parameter	Parâmetro excluído
 Else	Senão
@@ -4331,13 +4322,12 @@ Renamed the variable	Variável renomeada
 Replace the blocks with the other program's text	Substituir os blocos pelo texto do outro programa
 Return	Retornar
 Run	Executar
-Run a function	Executar uma função
-Set a variable	Definir uma variável
-Set the function	Função definida
-Set the kind of the parameter	Tipo do parâmetro definido
-Set the operator	Operador definido
-Set the size	Tamanho definido
-Set the variable	Variável definida
+Run function	Executar uma função
+Set variable	Definir uma variável
+Set function	Função definida
+Set kind of parameter	Tipo do parâmetro definido
+Set operator	Operador definido
+Set size	Tamanho definido
 Shields (percent)	Escudos (porcentagem)
 The LangUMS text is the blocks now	O texto LangUMS agora são os blocos
 The actions when the condition is not true	As ações quando a condição não é verdadeira
@@ -4425,8 +4415,8 @@ Timer	Temporizador
 A new timer…	Um temporizador novo…
 The timer's name	O nome do temporizador
 The map has its own unit, weapon, upgrade and technology values. A project uses the values of the Data workspace and not these values.\r\n\r\nMove the map's values to the Data workspace?	O mapa tem os seus próprios valores de unidades, armas, melhorias e tecnologias. Um projeto usa os valores da área de trabalho Dados e não estes valores.\r\n\r\nMover os valores do mapa para a área de trabalho Dados?
-Make this map a project	Converter este mapa em projeto
-Move the values	Mover os valores
+Convert map to project	Converter este mapa em projeto
+Move values	Mover os valores
 Keep them in the map	Mantê-los no mapa
 0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.	0 nenhum, 67 cerca de 1 doodad a cada 100 quadrados (a maioria dos mapas de ladder), 100 cerca de 2. Os doodads vão no mapa que Criar faz, não na prévia.
 How much the patches' outlines bend	Quanto os contornos das manchas se curvam
@@ -4438,17 +4428,17 @@ Path width: 6 tiles at 0, 8 at 50 (most ladder maps), 10 at 100	Largura do camin
 Start to start by ground, close positions	De início a início por terra, posições próximas
 The map's side: 128 as most ladder maps	O lado do mapa: 128 como a maioria dos mapas de ladder
 The share of the map that is water	A parte do mapa que é água
-The share of the walkable ground that is high ground; 42% as most ladder maps	A parte do chão caminhável que é terreno alto; 42% como a maioria dos mapas de ladder
+Share of walkable ground that is high ground. Most ladder maps: 42%.	Parte do chão caminhável que é terreno alto. A maioria dos mapas de ladder: 42%.
 The size of the high ground's plateaus and of the lakes	O tamanho dos planaltos de terreno alto e dos lagos
-Tiles of the main's high ground; 800 as most ladder maps	Quadrados do terreno alto da base principal; 800 como a maioria dos mapas de ladder
-Type a number from 	Digite um número de 
+Tiles of the main's high ground. Most ladder maps: 800.	Blocos do terreno alto da principal. A maioria dos mapas de ladder: 800.
+Type number from 	Digite um número de 
 Uneven edges	Bordas irregulares
 Water along the map's edge	Água na borda do mapa
 Water place	Lugar da água
-With the main and the natural; most ladder maps have 4 or 5	Com a base principal e a natural; a maioria dos mapas de ladder tem 4 ou 5
+Includes the main and the natural. Most ladder maps: 4 or 5.	Inclui a principal e a natural. A maioria dos mapas de ladder: 4 ou 5.
 slopes	rampas
 Random settings	Configurações aleatórias
-Random values for the settings and a new seed (the tileset and the map size stay; the pins go)	Valores aleatórios para as configurações e uma nova semente (o tileset e o tamanho do mapa ficam; os pinos saem)
+Random settings and a new seed. The tileset and map size stay, the pins go.	Configurações aleatórias e uma nova semente. O conjunto de blocos e o tamanho do mapa ficam; os pinos saem.
 Left-right	Esquerda-direita
 Top-bottom	Cima-baixo
 Mirror left and right: each player's part is the same, exactly	Espelhar esquerda e direita: a parte de cada jogador é exatamente igual
@@ -4467,12 +4457,12 @@ Areas	Áreas
 Towns	Cidades
 Corridor width	Largura do corredor
 World	Mundo
-Areas joined by corridors (fields, highlands, lakes or islands), with towns; the players start together	Áreas ligadas por corredores (campos, terras altas, lagos ou ilhas), com cidades; os jogadores começam juntos
+Areas joined by corridors, with towns. The players start together.	Áreas ligadas por corredores, com cidades. Os jogadores começam juntos.
 Land areas with water between them	Áreas de terra com água entre elas
 Each area an island in the sea, joined by causeways	Cada área uma ilha no mar, ligadas por calçadas
 No minerals and gas	Sem minerais nem gás
 Each town has minerals and gas	Cada cidade tem minerais e gás
-An area's middle: drag it; right-click removes it	O centro de uma área: arraste-o; o clique direito o remove
+Area middle. Drag to move, right-click to remove.	Centro da área. Arraste para mover; clique direito para remover.
 The players' start locations, together in the first town	Os locais iniciais dos jogadores, juntos na primeira cidade
 Fields, highlands and lakes (Fields) or islands (Islands), each with its middle	Campos, terras altas e lagos (Campos) ou ilhas (Ilhas), cada uma com seu centro
 Areas with a town's flat ground, the farthest apart	Áreas com o chão plano de uma cidade, as mais distantes
@@ -4485,8 +4475,8 @@ Add high ground with a ramp: click the place on the preview	Adicionar terreno al
 Add a lake: click the place on the preview	Adicionar um lago: clique no lugar da prévia
 Add an area (a field): click the place on the preview	Adicionar uma área (um campo): clique no lugar da prévia
 Click the place on the preview (Esc: none)	Clique no lugar da prévia (Esc: nenhum)
-A lake: drag it; the wheel sets its size; right-click removes it	Um lago: arraste-o; a roda define o tamanho; o clique direito o remove
-High ground: drag it; the wheel sets its size; right-click removes it	Terreno alto: arraste-o; a roda define o tamanho; o clique direito o remove
+Lake. Drag to move, wheel to resize, right-click to remove.	Lago. Arraste para mover; roda para redimensionar; clique direito para remover.
+High ground. Drag to move, wheel to resize, right-click to remove.	Terreno alto. Arraste para mover; roda para redimensionar; clique direito para remover.
 At most 32 added features	No máximo 32 elementos adicionados
 Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.	O terreno alto adicionado foi omitido: cobre uma base, um caminho ou um gargalo, ou nenhuma rampa cabe. Arraste-o para terreno livre.
  pixels	 pixels
@@ -4540,10 +4530,10 @@ Format	Formato
 StarCraft: Remastered	StarCraft: Remastered
 StarCraft 1.16.1	StarCraft 1.16.1
 The game that the map is saved for	O jogo para o qual o mapa é salvo
-Snap &sprites to the grid	Ajustar &sprites à grade
-Snap &locations to the grid	Ajustar &locais à grade
-Location names in lines that &fit	Nomes de locais em linhas que &cabem
+&Snap sprites to grid	Ajustar &sprites à grade
+Snap &locations to grid	Ajustar &locais à grade
+&Wrap location names	&Quebrar nomes de locais em linhas
 Displa&y	&Exibição
 Displa&y options	&Opções de exibição
-&Snap selection to the grid	Aju&star a seleção à grade
-&Snap units to the grid	Aju&star as unidades à grade
+&Snap selection to grid	Aju&star a seleção à grade
+&Snap units to grid	Aju&star as unidades à grade

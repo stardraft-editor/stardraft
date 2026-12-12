@@ -71,7 +71,7 @@ public:
         y += std::max(cell, th) + scale(10);
         // Copy a button from a set: a small button.
         {
-            const std::wstring text = L"Copy a button from a set\x2026";
+            const std::wstring text = L"Copy button from set\x2026";
             const draw::Rect r = kitpaint::smallButtonRect(c, x0, y, rowH, text);
             kitpaint::drawButtonFace(c, r, text, kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
             const int ly = y;

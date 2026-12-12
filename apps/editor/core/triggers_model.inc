@@ -310,7 +310,7 @@ bool trigRenameNode(std::vector<int> path, const std::string& name) {
         setMessage(L"Renamed the variable and " + std::to_wstring(uses) + L" uses of it");
     } else if (n->kind == TriggerNode::Kind::Trigger && !path.empty() && path[0] == 0) {  // a trigger in Definitions: its Run a trigger blocks too
         const int uses = gTE.set.renameTrigger(n->name, name);
-        if (uses) setMessage(L"Renamed the trigger and " + std::to_wstring(uses) + L" Run a trigger blocks");
+        if (uses) setMessage(L"Renamed the trigger and " + std::to_wstring(uses) + L" Run trigger blocks");
     } else {
         n->name = name;
     }
@@ -516,7 +516,7 @@ MenuModel trigPaneMenuModel(std::vector<const TriggerDef*>& blocks) {
                 sub.push_back(menuPopup(name, std::move(cm)));
             }
         }
-        m.push_back(menuPopup(cond ? L"Add a &condition" : L"Add an &action", std::move(sub)));
+        m.push_back(menuPopup(cond ? L"Add &condition" : L"Add &action", std::move(sub)));
     };
     addMenu(true);
     addMenu(false);
@@ -536,7 +536,7 @@ MenuModel trigPaneMenuModel(std::vector<const TriggerDef*>& blocks) {
         m.push_back(menuItem(kTrigPaneDelete, L"De&lete", L"Del"));
     }
     m.push_back(menuSeparator());
-    m.push_back(menuItem(kTrigPaneCode, L"Show the &code"));
+    m.push_back(menuItem(kTrigPaneCode, L"Show &code"));
     return m;
 }
 

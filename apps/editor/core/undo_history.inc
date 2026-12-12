@@ -148,7 +148,7 @@ std::wstring trigStepName(const TriggerSet& a, const TriggerSet& b) {
             if (std::is_permutation(x.begin(), x.end(), y.begin(), y.end())) return historyText(L"Move %s", -1, widen(y[diff[0]].name));
         }
     }
-    return historyText(L"Change the triggers");
+    return historyText(L"Change triggers");
 }
 
 // --- The Data workspace's steps -------------------------------------------------------------------------------------
@@ -158,7 +158,7 @@ std::wstring trigStepName(const TriggerSet& a, const TriggerSet& b) {
 std::wstring dataStepName(const DataEditStep& s) {
     std::wstring what;
     if (s.tab >= 0 && s.tab < dataTabCount()) what = dataEntryName(gDataListProgram, s.tab, s.entry) + L" (" + tr(tabTitle(s.tab)) + L")";
-    if (what.empty()) return historyText(L"Change the data");
+    if (what.empty()) return historyText(L"Change data");
     const DatTable* t = s.extra ? nullptr : datTable(s.tab);
     if (t && s.before.size() == t->bytes().size() && s.after.size() == s.before.size()) {
         DatTable a = *t, b = *t;

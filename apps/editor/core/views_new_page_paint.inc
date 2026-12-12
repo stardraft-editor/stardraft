@@ -266,7 +266,7 @@ void NewPageView::paint(draw::Canvas& c) {
         const draw::Rect r{x3, y, x3 + w3, y + hgt};
         const bool over = hot(r);
         kitpaint::drawRadioMark(c, {x3 + scale(2), r.top + (hgt - scale(14)) / 2, x3 + scale(16), r.top + (hgt - scale(14)) / 2 + scale(14)}, on, over);
-        const wchar_t* text = k == 3 ? L"The terrain of a map" : k == 2 ? L"Import an existing map" : L"Blank map filled with";
+        const wchar_t* text = k == 3 ? L"The terrain of a map" : k == 2 ? L"Import existing map" : L"Blank map filled with";
         const draw::Rect t{x3 + scale(26), r.top, r.right, r.bottom};
         c.text(t, text, on || over ? kText : kDim, draw::kMiddle);
         const wchar_t* tipText = k == 3   ? L"The terrain, tiles and doodads of a map that you have (.scm or .scx); no units, locations or triggers"
@@ -337,14 +337,14 @@ void NewPageView::paint(draw::Canvas& c) {
         const bool over = hot(card);
         kitpaint::drawChipFace(c, card, over);
         c.icon({card.left + scale(14), card.top + scale(16), card.left + scale(46), card.top + scale(48)}, int(UiIcon::Map), over ? kAccent : kText, scale(32));
-        c.text({card.left + scale(60), card.top + scale(8), card.right - scale(12), card.top + scale(32)}, L"Generate a map", over ? kAccent : kText,
+        c.text({card.left + scale(60), card.top + scale(8), card.right - scale(12), card.top + scale(32)}, L"Generate map", over ? kAccent : kText,
                draw::kMiddle | draw::kEllipsis);
         const draw::Font of = c.setFont(c.font(kitpaint::smallFontDesc()));
         c.text({card.left + scale(60), card.top + scale(32), card.right - scale(12), card.bottom - scale(8)}, L"A Melee map from a seed: bases, ramps and resources",
                kDim, draw::kMiddle | draw::kEllipsis);
         c.setFont(of);
         hitAdd(card, [this] { host_.generate(); }, L"Open the Generate map page: its settings, its seed and a large preview");
-        hits.back().name = L"Generate a map";
+        hits.back().name = L"Generate map";
         genCard = card;
         y = card.bottom;
     }
@@ -366,7 +366,7 @@ void NewPageView::paint(draw::Canvas& c) {
     const int right = x3 + w3, cw = kitpaint::buttonWidth(c, L"Cancel"), crw = kitpaint::buttonWidth(c, L"Create"), bgap = scale(stardraft::kit::kButtonGap);
     button(c, {right - cw, by, right, by + bh}, L"Cancel", false, [this] { cancelPage(); });
     button(c, {right - cw - bgap - crw, by, right - cw - bgap, by + bh}, L"Create", true, [this] { create(); },
-           createEnabled ? (project ? L"Make the project folder and its map" : L"Make the map in this tab") : warning, createEnabled);
+           createEnabled ? (project ? L"Create project" : L"Create map") : warning, createEnabled);
     footer = {right - cw - bgap - crw, by, right, by + bh};
     const int hgt = natural + bh - blockTop;
     height_ = startY + hgt + pad;

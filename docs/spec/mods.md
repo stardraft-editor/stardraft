@@ -102,7 +102,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-41: Each command has a title ("set_race" is "Set race") and a help text from the mod's Scenario Setup page. New lines get a value for each argument that the command needs.
 - MOD-42: A location that is renamed changes in each command line that uses it as a location (any case; a name with a space is quoted).
   Other lines stay.
-- MOD-43: Tools > Cosmonarchy > Check the CRIG commands lists the lines that the game skips and the values that the Classic
+- MOD-43: Tools > Cosmonarchy > Check CRIG commands lists the lines that the game skips and the values that the Classic
   triggers page marks, in one list. The dialog shows at most 30 lines.
 - MOD-44: A line that the game skips is a line whose first word has a `_` and is one letter off a command's name. Turned-off Comments are left out.
 - MOD-45: Values are checked loosely, because the game reads them loosely (the mod's maps were used to decide what to mark). Only these are marked: a location that the
@@ -150,7 +150,7 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
   Its texts are terse and technical (not STE100).
 - MOD-64: The tile groups that the mod adds have terrains learned from the mod's maps (`cmbw_isom.inc`), so that the Tiles list's terrain filter and the terrain checks know them.
 - MOD-65: A Cosmonarchy tab has the mod's brushes as stamps named `Cosmonarchy_<folder>_<name>`, from the SCMDraft brush files in the StarCraft folder. They are the mod's, not the user's: they have no file of their own, and are read once for each tileset.
-- MOD-66: Tools > Cosmonarchy > Try to repair the ISOM makes the map's ISOM again from its tiles. It is one undo step, and the tiles stay.
+- MOD-66: Tools > Cosmonarchy > Repair ISOM makes the map's ISOM again from its tiles. It is one undo step, and the tiles stay.
 - MOD-67: Tools > Cosmonarchy > Ramp and bridge mapper edits the mod's ramps and bridges (`.scpass`). It is hidden in public builds (`STARDRAFT_PUBLIC_BUILD`) until it is reviewed.
   The mod's passages are in use only while a Cosmonarchy tab is active.
 

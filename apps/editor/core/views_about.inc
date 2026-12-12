@@ -186,7 +186,7 @@ public:
         const size_t first = links.size();
         links.push_back({{}, L"https://github.com/" + std::wstring(kIssueRepo)});
         links.push_back({{}, kDiscordInvite});
-        const wchar_t* labels[2] = {L"GitHub: github.com/stardraft-editor/stardraft", L"Join the Discord server"};
+        const wchar_t* labels[2] = {L"GitHub: github.com/stardraft-editor/stardraft", L"Join Discord server"};
         for (size_t k = 0; k < 2; ++k) {
             const size_t i = first + k;
             FontDesc ud;

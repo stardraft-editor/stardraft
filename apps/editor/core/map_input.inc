@@ -419,7 +419,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
                 setMessage(app, L"Replaced " + std::to_wstring(n) + L" " + unitShortName(ed.unitTypes()[from]) + L" with " +
                            unitShortName(ed.unitTypes()[uint16_t(app.palette)]) + (inSel ? L" (selection)" : L""));
             } else {
-                setMessage(app, L"Replace: select the new type in the list. Then click a unit. All units of the clicked unit's type change to the new type. If the clicked unit is one of several selected units, only the selected units of that type change.");
+                setMessage(app, L"Replace: select the new type in the list, then click a unit. All units of its type change, or only the selected ones.");
             }
             break;
         }
@@ -1200,7 +1200,7 @@ bool terrainEditBlockedAt(const AppState& app, float wx, float wy) {
     return wx < 0 || wy < 0 || wx >= app.ed->width() * 32.0f || wy >= app.ed->height() * 32.0f;
 }
 void terrainEditBlockedMessage() {
-    setMessage(L"Terrain can be edited only on the map. To have terrain outside of it, paint it on a layer, then move the layer out (Map layers > Move layer).");
+    setMessage(L"Terrain can be edited only inside the map. To go outside it, paint on a layer and move the layer.");
 }
 
 stardraft::draw::Cursor mapResizeCursor(AppState& app, int x, int y);  // (core/map_resize_mode.inc)

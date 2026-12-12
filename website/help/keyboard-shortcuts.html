@@ -88,7 +88,7 @@
 <tr><td>Alt+wheel</td><td>The brush one size up or down; Doodads mode with a doodad picked (no spray): the next or previous doodad; Terrain mode with no brush: the tile's next or previous variation; otherwise nothing (it never zooms)</td></tr>
 <tr><td>Ctrl+wheel</td><td>The Tiles list (Terrain mode, Tile): bigger or smaller tiles. In a floating panel, or with Zoom without resizing the panel on (the list's right-click menu), the panel keeps its width and a scroll bar moves the tiles to the side (also Shift+wheel); otherwise the side bar becomes wider or narrower</td></tr>
 </table>
-<p>The mouse: the wheel zooms the map at the mouse; a trackpad scrolls it with two fingers and zooms with a pinch; the middle button held pans it (Options &gt; Middle mouse click and hold).</p>
+<p>The mouse: the wheel zooms the map at the mouse; a trackpad scrolls it with two fingers and zooms with a pinch; the middle button held pans it (Options &gt; Middle button hold).</p>
 <h2 id="data-workspace">Data workspace</h2>
 <table>
 <tr><th>Key</th><th>What it does</th></tr>
@@ -190,7 +190,7 @@
 <tr><td>Ctrl+K, A</td><td>View &gt; Display &gt; Pathing &gt; Connected areas</td></tr>
 <tr><td>Ctrl+K, W</td><td>View &gt; Display &gt; Walkable ground</td></tr>
 <tr><td>Ctrl+K, H</td><td>View &gt; Display &gt; Ground height</td></tr>
-<tr><td>Ctrl+K, B</td><td>View &gt; Display &gt; Ground that blocks the line of sight</td></tr>
+<tr><td>Ctrl+K, B</td><td>View &gt; Display &gt; Sight-blocking ground</td></tr>
 <tr><td>Ctrl+K, G</td><td>View &gt; Display &gt; Buildable ground</td></tr>
 <tr><td>Ctrl+K, R</td><td>View &gt; Display &gt; Unit vision and ranges &gt; All ranges</td></tr>
 <tr><td>Ctrl+K, V</td><td>View &gt; Display &gt; Unit vision and ranges &gt; Sight</td></tr>
@@ -227,21 +227,21 @@
 <h3 id="ctrl-j-the-options-menu">Ctrl+J: the Options menu</h3>
 <table>
 <tr><th>Keys</th><th>Menu command</th></tr>
-<tr><td>Ctrl+J, 1</td><td>Options &gt; Units &gt; Snap units to the grid</td></tr>
-<tr><td>Ctrl+J, B</td><td>Options &gt; Units &gt; Snap buildings to tile edges</td></tr>
-<tr><td>Ctrl+J, F</td><td>Options &gt; Units &gt; Place only where it fits</td></tr>
-<tr><td>Ctrl+J, N</td><td>Options &gt; Units &gt; Move to the nearest place where it fits</td></tr>
+<tr><td>Ctrl+J, 1</td><td>Options &gt; Units &gt; Snap units to grid</td></tr>
+<tr><td>Ctrl+J, B</td><td>Options &gt; Units &gt; Snap buildings to tiles</td></tr>
+<tr><td>Ctrl+J, F</td><td>Options &gt; Units &gt; Place only where valid</td></tr>
+<tr><td>Ctrl+J, N</td><td>Options &gt; Units &gt; Move to nearest valid place</td></tr>
 <tr><td>Ctrl+J, A</td><td>Options &gt; Units &gt; Place anywhere</td></tr>
-<tr><td>Ctrl+J, T</td><td>Options &gt; Units &gt; Can be on top of others</td></tr>
-<tr><td>Ctrl+J, R</td><td>Options &gt; Units &gt; Keep resources 3 tiles from town halls</td></tr>
-<tr><td>Ctrl+J, D</td><td>Options &gt; Units &gt; Randomize unit direction when placed</td></tr>
-<tr><td>Ctrl+J, G</td><td>Options &gt; Units &gt; Dragged units go back to the last place where they fit</td></tr>
-<tr><td>Ctrl+J, P</td><td>Options &gt; Doodads &gt; Place only where it fits</td></tr>
-<tr><td>Ctrl+J, M</td><td>Options &gt; Doodads &gt; Move to the nearest place where it fits</td></tr>
+<tr><td>Ctrl+J, T</td><td>Options &gt; Units &gt; Allow stacking</td></tr>
+<tr><td>Ctrl+J, R</td><td>Options &gt; Units &gt; Enforce resource distance</td></tr>
+<tr><td>Ctrl+J, D</td><td>Options &gt; Units &gt; Random unit direction</td></tr>
+<tr><td>Ctrl+J, G</td><td>Options &gt; Units &gt; Return dragged units to valid place</td></tr>
+<tr><td>Ctrl+J, P</td><td>Options &gt; Doodads &gt; Place only where valid</td></tr>
+<tr><td>Ctrl+J, M</td><td>Options &gt; Doodads &gt; Move to nearest valid place</td></tr>
 <tr><td>Ctrl+J, Y</td><td>Options &gt; Doodads &gt; Place anywhere</td></tr>
-<tr><td>Ctrl+J, 5</td><td>Options &gt; Snap sprites to the grid</td></tr>
-<tr><td>Ctrl+J, Z</td><td>Options &gt; Snap locations to the grid</td></tr>
-<tr><td>Ctrl+J, L</td><td>Options &gt; Location names in lines that fit</td></tr>
+<tr><td>Ctrl+J, 5</td><td>Options &gt; Snap sprites to grid</td></tr>
+<tr><td>Ctrl+J, Z</td><td>Options &gt; Snap locations to grid</td></tr>
+<tr><td>Ctrl+J, L</td><td>Options &gt; Wrap location names</td></tr>
 <tr><td>Ctrl+J, U</td><td>Options &gt; Terrain copy includes units</td></tr>
 <tr><td>Ctrl+J, O</td><td>Options &gt; Terrain copy includes doodads</td></tr>
 </table>
@@ -249,26 +249,26 @@
 <table>
 <tr><th>Keys</th><th>Menu command</th></tr>
 <tr><td>Ctrl+Shift+K, O</td><td>File &gt; Project &gt; Open project</td></tr>
-<tr><td>Ctrl+Shift+K, M</td><td>File &gt; Project &gt; Make this map a project</td></tr>
-<tr><td>Ctrl+Shift+K, I</td><td>File &gt; Import a project (experimental)</td></tr>
+<tr><td>Ctrl+Shift+K, M</td><td>File &gt; Project &gt; Convert map to project</td></tr>
+<tr><td>Ctrl+Shift+K, I</td><td>File &gt; Import project (experimental)</td></tr>
 <tr><td>Ctrl+Shift+K, S</td><td>File &gt; Project &gt; Add script</td></tr>
 <tr><td>Ctrl+Shift+K, F</td><td>File &gt; Project &gt; Open project folder</td></tr>
 <tr><td>Ctrl+Shift+K, P</td><td>File &gt; Project &gt; Project settings</td></tr>
 <tr><td>Ctrl+Shift+K, X</td><td>File &gt; Exit</td></tr>
-<tr><td>Ctrl+Shift+K, C</td><td>Tools &gt; Check that StarCraft can start the map</td></tr>
-<tr><td>Ctrl+Shift+K, H</td><td>Tools &gt; Check pathing (nooks and crannies)</td></tr>
+<tr><td>Ctrl+Shift+K, C</td><td>Tools &gt; Check map</td></tr>
+<tr><td>Ctrl+Shift+K, H</td><td>Tools &gt; Check pathing</td></tr>
 <tr><td>Ctrl+Shift+K, 1</td><td>Tools &gt; Decorate terrain &gt; A few doodads</td></tr>
 <tr><td>Ctrl+Shift+K, 2</td><td>Tools &gt; Decorate terrain &gt; Some doodads</td></tr>
 <tr><td>Ctrl+Shift+K, 3</td><td>Tools &gt; Decorate terrain &gt; Many doodads</td></tr>
 <tr><td>Ctrl+Shift+K, R</td><td>Tools &gt; Place map revealers</td></tr>
 <tr><td>Ctrl+Shift+K, E</td><td>Tools &gt; Remove all map revealers</td></tr>
-<tr><td>Ctrl+Shift+K, Y</td><td>Tools &gt; Cosmonarchy &gt; Try to repair the ISOM</td></tr>
-<tr><td>Ctrl+Shift+K, K</td><td>Tools &gt; Cosmonarchy &gt; Check the CRIG commands</td></tr>
+<tr><td>Ctrl+Shift+K, Y</td><td>Tools &gt; Cosmonarchy &gt; Repair ISOM</td></tr>
+<tr><td>Ctrl+Shift+K, K</td><td>Tools &gt; Cosmonarchy &gt; Check CRIG commands</td></tr>
 <tr><td>Ctrl+Shift+K, B</td><td>Help &gt; Report feedback</td></tr>
 <tr><td>Ctrl+Shift+K, G</td><td>Help &gt; Report issue on GitHub</td></tr>
 <tr><td>Ctrl+Shift+K, D</td><td>Help &gt; Join Discord</td></tr>
 <tr><td>Ctrl+Shift+K, L</td><td>Help &gt; StarDraft 2 on GitHub</td></tr>
-<tr><td>Ctrl+Shift+K, W</td><td>Help &gt; What is new</td></tr>
+<tr><td>Ctrl+Shift+K, W</td><td>Help &gt; Release notes</td></tr>
 <tr><td>Ctrl+Shift+K, U</td><td>Help &gt; Check for updates</td></tr>
 <tr><td>Ctrl+Shift+K, A</td><td>Help &gt; About StarDraft 2</td></tr>
 </table>

@@ -26,7 +26,7 @@ public:
         search_.onChange = [this] { top_ = 0, filter(), invalidate(); };
         add(search_, {0, 0, 0, 0});
         resetAll_.setText(L"Reset all\x2026");
-        resetAll_.setTip(L"Give every command its default keys (a question first)");
+        resetAll_.setTip(L"Reset all shortcuts");
         resetAll_.onClick = [this] {
             if (!keymap().overrides().empty() &&
                 !shellAskYesNo(tr(L"Give every command its default keys?"), L"Keyboard shortcuts", tr(L"Reset all"), tr(L"Cancel")))
@@ -408,7 +408,7 @@ void ShortcutsView::paint(draw::Canvas& c) {
             const draw::Rect rr{x - w, cy, x, cy + chipH};
             const int hi = int(hits_.size());
             c.text(rr, t, hotHit_ == hi ? kAccent : kDim, draw::kCenter | draw::kMiddle);
-            hits_.push_back({Hit::Reset, rr, ri, -1, "reset:" + r.id, tr(L"Give the default keys")});
+            hits_.push_back({Hit::Reset, rr, ri, -1, "reset:" + r.id, tr(L"Reset keys")});
             x = rr.left - gap;
         }
         const auto& own = keymap().keys(r.id);
@@ -423,14 +423,14 @@ void ShortcutsView::paint(draw::Canvas& c) {
             if (kind == Hit::Key && !recordingThis) tr_.right -= scale(16);
             c.text(tr_, text, kind == Hit::Fixed ? kDim : recordingThis ? kAccent : kText, draw::kCenter | draw::kMiddle);
             if (kind == Hit::Fixed) hits_.push_back({kind, cr, ri, index, "fixed:" + r.id, tr(L"A fixed key")});
-            else if (kind == Hit::Add) hits_.push_back({kind, cr, ri, index, "add:" + r.id, tr(L"Add a key")});
+            else if (kind == Hit::Add) hits_.push_back({kind, cr, ri, index, "add:" + r.id, tr(L"Add key")});
             else {
-                hits_.push_back({kind, {cr.left, cr.top, tr_.right, cr.bottom}, ri, index, "chip:" + r.id + ":" + std::to_string(index), tr(L"Change the key")});
+                hits_.push_back({kind, {cr.left, cr.top, tr_.right, cr.bottom}, ri, index, "chip:" + r.id + ":" + std::to_string(index), tr(L"Change key")});
                 if (!recordingThis) {
                     const draw::Rect xr{tr_.right, cr.top, cr.right, cr.bottom};
                     const bool xhot = hotHit_ == int(hits_.size());
                     c.text(xr, L"\x00D7", xhot ? kText : kDim, draw::kCenter | draw::kMiddle);
-                    hits_.push_back({Hit::Remove, xr, ri, index, "remove:" + r.id + ":" + std::to_string(index), tr(L"Remove the key")});
+                    hits_.push_back({Hit::Remove, xr, ri, index, "remove:" + r.id + ":" + std::to_string(index), tr(L"Remove key")});
                 }
             }
             x = cr.left - scale(6);

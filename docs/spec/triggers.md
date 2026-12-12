@@ -269,7 +269,7 @@ Users:
 
 ### Imports from EUD Editor 2 and 3
 
-- TRG-106: File > Import a project turns EUD Editor 2's trigger editor into `triggers/TriggerEditor.eps`, EUD Editor
+- TRG-106: File > Import project turns EUD Editor 2's trigger editor into `triggers/TriggerEditor.eps`, EUD Editor
   3's classic triggers and block scripts into `.eps` files, and expands EUD Editor 3's Lua macros. The result is
   epScript files, not blocks.
 - TRG-107: The generators write the text that the old editor's own build writes, quirks included (CRLF line ends, the
@@ -484,7 +484,7 @@ Users:
 ### Select on the map
 
 - TRG-134: A location value, a one-unit value and a block's point can be selected on the map. The value's pop-out has
-  "Select on the map...": the first item of a location's list (Classic triggers, the Triggers workspace, a per-player
+  "Select on map...": the first item of a location's list (Classic triggers, the Triggers workspace, a per-player
   location's values, Dynamic triggers, a Cosmonarchy BW area or position) and of a one-unit value's list, and a button
   in the number pop-out of a point's x or y. The page's own list stays. A Repeat's list items are not selected on the
   map.

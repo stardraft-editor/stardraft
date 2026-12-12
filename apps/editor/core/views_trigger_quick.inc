@@ -27,7 +27,7 @@ std::vector<PaletteUnit> trigQuickAddRows() {
 }
 
 void trigQuickAdd() {
-    if (!trigSelected()) return setMessage(tr(L"Select a trigger first"));
+    if (!trigSelected()) return setMessage(tr(L"Select trigger first"));
     gQuickCustom.cue = tr(L"Add a block after the selected one");
     gQuickCustom.exact = false;
     gQuickCustom.icon = UiIcon::Triggers;
@@ -49,7 +49,7 @@ void trigQuickAdd() {
 inline void ctAddAfterSelected(CtPageHost& h, int kind, uint8_t type) {
     CtModel& m = h.model();
     const ClassicTrigger* t = ctModelSelected(m);
-    if (!t) return h.message(tr(L"Select a trigger first"));
+    if (!t) return h.message(tr(L"Select trigger first"));
     bool ok;
     if (kind) {
         int at = -1, depth = 0;
@@ -70,7 +70,7 @@ inline void ctAddCrigAfterSelected(CtPageHost& h, size_t i) {
     CtModel& m = h.model();
     const ClassicTrigger* t = ctModelSelected(m);
     const auto& all = stardraft::cmbw::crigCommands();
-    if (!t) return h.message(tr(L"Select a trigger first"));
+    if (!t) return h.message(tr(L"Select trigger first"));
     if (i >= all.size()) return;
     auto c = std::make_shared<ClassicCrig>();
     c->line = stardraft::cmbw::crigNewLine(all[i]);
@@ -106,7 +106,7 @@ inline std::vector<PaletteUnit> ctQuickAddRows() {
 }
 
 inline void ctQuickAdd(CtPageHost& h) {
-    if (!ctModelSelected(h.model())) return h.message(tr(L"Select a trigger first"));
+    if (!ctModelSelected(h.model())) return h.message(tr(L"Select trigger first"));
     gQuickCustom.cue = tr(L"Add a condition or an action after the selected one");
     gQuickCustom.exact = false;
     gQuickCustom.icon = UiIcon::Triggers;

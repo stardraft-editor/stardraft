@@ -83,7 +83,7 @@ public:
         for (auto* l : {&fileName_, &fileWhat_, &filePath_}) add(*l, {0, 0, 0, 0});
         fileBrowse_.onClick = [this] {
             ShellFilePick d;
-            d.title = tr(L"Select the project to import");
+            d.title = tr(L"Select project to import");
             d.filters = {{tr(L"EUD Editor and euddraft projects (*.e3s, *.e2s, *.eds)"), L"*.e3s;*.e2s;*.e2p;*.eds;*.edd"}};
             if (const fs::path f = shellPickFile(d); !f.empty()) setFile(f);
         };
@@ -99,7 +99,7 @@ public:
         add(location_, {0, 0, 0, 0});
         locBrowse_.setText(tr(L"Browse\x2026"));
         locBrowse_.onClick = [this] {
-            if (const std::wstring d = shellPickFolder(tr(L"Select the folder for the project")); !d.empty()) location_.setText(d), refresh();
+            if (const std::wstring d = shellPickFolder(tr(L"Select folder for project")); !d.empty()) location_.setText(d), refresh();
         };
         add(locBrowse_, {0, 0, 0, 0});
         noteHead_.setText(tr(L"This import is experimental")), noteHead_.setFont({draw::Face::Ui, 0, true});
@@ -124,7 +124,7 @@ public:
         mapBrowse_.setText(tr(L"Browse\x2026"));
         mapBrowse_.onClick = [this] {
             ShellFilePick d;
-            d.title = tr(L"Select the map");
+            d.title = tr(L"Select map");
             d.filters = {{tr(L"StarCraft maps (*.scx, *.scm)"), L"*.scx;*.scm"}};
             if (const fs::path f = shellPickFile(d); !f.empty()) choices_.map = f, refresh();
         };
@@ -162,7 +162,7 @@ public:
         
         summaryView_.setContent(&summaryPanel_);
         add(summaryView_, {0, 0, 0, 0});
-        toBuild_.setText(tr(L"Select the build folder\x2026"));
+        toBuild_.setText(tr(L"Select build folder\x2026"));
         toBuild_.onClick = [this] { go(1); };
         add(toBuild_, {0, 0, 0, 0});
         go(0);
@@ -468,7 +468,7 @@ private:
 
     void refresh() {
         using stardraft::kit::LabelTone;
-        static const wchar_t* const titles[4] = {L"Select the project", L"Map and build folder", L"Select what to import", L"Summary"};
+        static const wchar_t* const titles[4] = {L"Select project", L"Map and build folder", L"Select what to import", L"Summary"};
         title_.setText(tr(titles[step_]));
         subtitle_.setText(step_ == 0 ? tr(L"An EUD Editor 3 (.e3s), EUD Editor 2 (.e2s) or euddraft (.eds) project. StarDraft makes a new project from it. "
                                           L"The old project does not change.")
@@ -723,7 +723,7 @@ inline bool importFromWizard(const ImportWizardView& view) {
     stardraft::ImportReport rep;
     std::string err;
     if (!stardraft::importProject(view.scan(), view.choices(), fs::path(view.location()), narrow(view.name()), shellState().data, pr, rep, err)) {
-        shellErrorBox(importFmt(tr(L"Could not import the project. %s"), {widen(err)}), tr(L"Import a project"));
+        shellErrorBox(importFmt(tr(L"Could not import the project. %s"), {widen(err)}), tr(L"Import project"));
         return false;
     }
     std::string text = "Import of " + narrow(view.scan().file.filename().wstring()) +
@@ -748,5 +748,5 @@ inline void projectImportWizard(draw::View& from) {
     ImportWizardView view(defaultProjectsFolder().make_preferred().wstring());
     stardraft::kit::Dialog dlg;
     const draw::Point size = importWizardSetup(dlg, view);
-    if (dlg.run(from, tr(L"Import a project"), size) == kImportNext) importFromWizard(view);
+    if (dlg.run(from, tr(L"Import project"), size) == kImportNext) importFromWizard(view);
 }

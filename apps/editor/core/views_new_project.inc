@@ -60,7 +60,7 @@ public:
         for (stardraft::kit::TextField* f : {&name_, &location_, &output_}) f->onChange = [this] { refreshSketch(); };
         browse_.setText(tr(L"Browse\x2026"));
         browse_.onClick = [this] {
-            const std::wstring dir = shellPickFolder(tr(L"Select the folder for the project"));
+            const std::wstring dir = shellPickFolder(tr(L"Select folder for project"));
             if (!dir.empty()) location_.setText(dir), refreshSketch();
         };
         browseOut_.setText(tr(L"Browse\x2026"));
@@ -83,8 +83,7 @@ public:
         add(intro_, {0, 0, 0, 0});
         for (int i = 0; i < kSketchRows; ++i) files_[i].setTone(LabelTone::Dim), add(fileNames_[i], {0, 0, 0, 0}), add(files_[i], {0, 0, 0, 0});
         note_.setTone(LabelTone::Dim), note_.setWrap(true);
-        note_.setText(L"The first build downloads euddraft from GitHub into its own folder. Other copies of euddraft on this computer do "
-                      L"not change. A map that you open stays a regular map. Only a project can be built.");
+        note_.setText(L"The first build downloads euddraft into its own folder. Only a project can be built.");
         add(note_, {0, 0, 0, 0});
         refreshSketch();
     }

@@ -568,7 +568,7 @@ inline void ctPickValue(CtPageHost& h, int pi, const draw::View& from, draw::Poi
     const int vd = ctVarDepthOf(m, c, p.field);
     const uint32_t v = vd >= 0 ? kCtVariable + uint32_t(vd) : c ? classicValue(*c, p.field) : classicValue(*a, p.field);
     std::vector<ListPickItem> items;
-    if (p.kind == ClassicKind::Location) items.push_back({tr(L"Select on the map\x2026"), L"", "\x01map"});  // (TRG-134)
+    if (p.kind == ClassicKind::Location) items.push_back({tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
     for (const auto& [value, label] : ctChoices(h, p.kind, v, p.field)) {
         ListPickItem it;
         it.label = label, it.value = std::to_string(value);
@@ -819,7 +819,7 @@ inline void ctFoldHeading(CtPageHost& h, int i) {
 // Add a heading: a trigger with only a Comment action of the typed text, after the selected trigger.
 inline void ctAddHeading(CtPageHost& h) {
     std::string text;
-    if (!h.editText(tr(L"Add a heading"), tr(L"Heading"), text) || text.empty()) return;
+    if (!h.editText(tr(L"Add heading"), tr(L"Heading"), text) || text.empty()) return;
     CtModel& m = h.model();
     ClassicTrigger n = ClassicTrigger::make();
     if (m.filter >= 0) n.players[size_t(m.filter)] = 1;  // (it shows under the filter, as Add a trigger's)
@@ -1554,9 +1554,9 @@ inline void ctUpdateHead(CtHeadView& h, const CtModel& m) {
     h.title.setText(t ? tr(L"Trigger ") + std::to_wstring(m.sel + 1) : std::wstring(L"None"));
     h.count.setText(t && t->disabled() ? std::wstring(tr(L"Turned off")) : std::wstring());
     h.turnOff.setOn(t && !t->disabled());
-    h.turnOff.setTip(t && t->disabled() ? L"Turn on the trigger" : L"Turn off the trigger");
+    h.turnOff.setTip(t && t->disabled() ? L"Turn on trigger" : L"Turn off trigger");
     const std::string comment = t ? ctCommentText(m, *t) : std::string();
-    h.comment.setText(!t ? std::wstring() : comment.empty() ? std::wstring(tr(L"Add a comment")) : widen(comment));
+    h.comment.setText(!t ? std::wstring() : comment.empty() ? std::wstring(tr(L"Add comment")) : widen(comment));
     h.comment.setTip(tr(L"The trigger's comment: the text of its Comment action"));
     h.turnOff.setEnabled(t != nullptr), h.deleteTrig.setEnabled(t != nullptr);
 }

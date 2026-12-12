@@ -91,7 +91,7 @@ void sdlCheckForUpdates() {
     // A build made here, or no download for this system: the release page, to get it by hand.
     if (way == UpdateWay::Page) {
         if (updatesBox(shellTr(L"A newer release is available: ") + title + L".\n\n" + shellTr(L"This is not a release build. Open the release page?"),
-                       {shellTr(L"&Open the release page"), shellTr(L"Cancel")}, msgbox::Icon::Info) == 0)
+                       {shellTr(L"&Open release page"), shellTr(L"Cancel")}, msgbox::Icon::Info) == 0)
             openReleasePage(r);
         return;
     }

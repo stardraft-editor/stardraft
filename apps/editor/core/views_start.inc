@@ -75,7 +75,7 @@ public:
         browse_.onClick = [this] {
             if (onBrowseInstall) onBrowseInstall();
         };
-        browse_.setTip(L"Select the StarCraft folder");
+        browse_.setTip(L"Select StarCraft folder");
         browse_.setVisible(false);
         add(browse_, {0, 0, 0, 0});
     }
@@ -442,7 +442,7 @@ public:
                 return int(r.right);
             };
             int lx = link(int(dr.right) + scale(8), site, UiIcon::Link, kAccentBright, [] { shellOpenUrl(L"https://stardraft.app/"); },
-                          L"Open the StarDraft website");
+                          L"Open StarDraft website");
             link(lx + scale(4), feedback, UiIcon::Feedback, kFeedback, [] { command(ID_HELP_FEEDBACK); },
                  L"Report feedback: what works, what does not, ideas");
             y += bh;
@@ -581,7 +581,7 @@ private:
             // Set once, before the button has a host: a setter repaints the view, and a paint must not start another paint.
             rm->setTone(stardraft::kit::Tone::Danger);
             rm->setGlyph(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Close)));
-            rm->setTip(L"Remove from the list");
+            rm->setTip(L"Remove from list");
             removes_.push_back(std::move(rm));
             add(*removes_.back(), {0, 0, 0, 0});
         }

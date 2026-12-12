@@ -297,7 +297,7 @@ void installFolderPicked(const std::string& picked) {
         gStartView.invalidate();
     }
 }
-void browseInstallFolder() { installFolderPicked(narrow(shellPickFolder(shellTr(L"Select the StarCraft folder")))); }
+void browseInstallFolder() { installFolderPicked(narrow(shellPickFolder(shellTr(L"Select StarCraft folder")))); }
 // The plugin was unloaded (Program options > Plugins) and no game data is open (the start looked for none): the install
 // is looked for now; none found: the start page's banner asks for the folder, as at a start.
 void ensureGameData() {
@@ -355,7 +355,7 @@ bool useInstallFolder(const std::string& picked) {
             gStartView.dataError.clear(), gStartView.installMissing = false, gStartView.installNote.clear();
             if (gRoot) gRoot->relayout(), gRoot->invalidate(), gRoot->map.invalidate();
             gStartView.invalidate();
-            setMessage(L"Set the StarCraft folder");
+            setMessage(L"Set StarCraft folder");
             return true;
         }
     return false;
@@ -748,7 +748,7 @@ int main(int argc, char** argv) {
         else if (a == "--log") logArg = true;  // the Log open (View > Log), for a snapshot
         else if (a == "--build") buildArg = true;  // Build (Ctrl+B) runs first: its lines go to the Log; a snapshot waits for its end
         else if (a == "--importproject") importArg = next();
-        else if (a == "--newprojectmap") newProjectMapArg = next();  // a folder: File > Project > Make this map a project makes the project Sample from the open map in it, and its unit values move (PRJ-85), for a snapshot
+        else if (a == "--newprojectmap") newProjectMapArg = next();  // a folder: File > Project > Convert map to project makes the project Sample from the open map in it, and its unit values move (PRJ-85), for a snapshot
         else if (a == "--newproject") newProjectArg = next();  // a folder: File > Project > New EUD project makes the project Sample (a new map) in it, for a snapshot
         else if (a == "--saveas") saveAsArg = next();  // a file: File > Save as saves the map there, then it is compared with the map that opens from it, for a snapshot
         else if (a == "--command") commandArgs.push_back(next());  // a command by name (view.towns, view.grid...) as its menu item runs it, for a snapshot
@@ -1079,7 +1079,7 @@ int main(int argc, char** argv) {
         bool openLast = false;  // Program options > Open the last project on start (as the Win32 program)
         if (restartPid) restartReopen();  // what the old program had open (the setting Reopen: core/documents.inc)
         else if (mapArg.empty() && dropArg.empty() && !gSilent && sdlSessionReopen()) {
-            // (Program options > Open the last session's tabs on start: they are open)
+            // (Program options > Open last session's tabs on start: they are open)
         } else if (mapArg.empty() && dropArg.empty() && !gSilent && prefs::flag(L"OpenLastProject", openLast) && openLast && !gRecentProjects.empty()) {
             std::error_code ec;
             if (fs::exists(gRecentProjects.front(), ec)) openAny(gRecentProjects.front());
@@ -1385,9 +1385,9 @@ int main(int argc, char** argv) {
                 messageShot.b.cancel = 2;
                 const draw::Point sz = messageShot.layout(kit_sdl::measuringCanvas());
                 width = sz.x, height = sz.y;
-            } else if (dialogArg == "message:projectvalues") {  // Make this map a project, for a map with its own unit values (createProject)
+            } else if (dialogArg == "message:projectvalues") {  // Convert map to project, for a map with its own unit values (createProject)
                 shown = &messageShot;
-                messageShot.b = sdlYesNoBox(projectValuesQuestion(), shellTr(L"Move the values"), shellTr(L"Keep them in the map"));
+                messageShot.b = sdlYesNoBox(projectValuesQuestion(), shellTr(L"Move values"), shellTr(L"Keep them in the map"));
                 const draw::Point sz = messageShot.layout(kit_sdl::measuringCanvas());
                 width = sz.x, height = sz.y;
             } else if (dialogArg == "message:build" || dialogArg == "message:delete") {

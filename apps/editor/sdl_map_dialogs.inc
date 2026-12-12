@@ -184,7 +184,7 @@ draw::Image sdlDataImage(DataPicture p);
 bool shellPickStackUnit(std::vector<ListPickItem> items, const std::string& current, int sx, int sy, std::string& out, unsigned& mods) {
     if (!gRoot || items.empty()) return false;
     const draw::Point o = gRoot->map.origin();
-    ListPickView v(tr(L"Search the units here"), std::move(items), current);
+    ListPickView v(tr(L"Search units here"), std::move(items), current);
     v.iconOf = [](const ListPickItem& it) { return it.iconDat.empty() || it.icon < 0 ? draw::Image{} : sdlDataImage(dataRefPicture(it.iconDat, uint32_t(it.icon))); };
     if (!runListPick(v, {o.x + sx, o.y + sy})) return false;
     out = v.result(), mods = v.pickMods();
@@ -196,7 +196,7 @@ bool shellPickStackUnit(std::vector<ListPickItem> items, const std::string& curr
 bool shellPickPathingProblem(std::vector<ListPickItem> items, std::string& out) {
     if (!gRoot || items.empty()) return false;
     const draw::Point o = gRoot->map.origin();
-    ListPickView v(tr(L"Search the pathing problems"), std::move(items), "");
+    ListPickView v(tr(L"Search pathing problems"), std::move(items), "");
     if (!runListPick(v, {o.x + scale(16), o.y + scale(16)})) return false;
     out = v.result();
     return true;

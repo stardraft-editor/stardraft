@@ -26,7 +26,7 @@
 using namespace stardraft;
 namespace fs = std::filesystem;
 
-// L.4: a classic map made a project (as File > Project > Make this map a project does: the map saved as the project's
+// L.4: a classic map made a project (as File > Project > Convert map to project does: the map saved as the project's
 // map), then built by euddraft. The project's map keeps TRIG, MBRF and the settings sections byte-identical; the built
 // map keeps MBRF (euddraft writes the other sections again, see below).
 static int migrate(const GameData& data, const fs::path& map, const fs::path& dir) {

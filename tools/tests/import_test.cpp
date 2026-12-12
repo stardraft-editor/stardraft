@@ -1,4 +1,4 @@
-// File > Import a project (stardraft/project_import.h): the .NET BinaryFormatter reader (nrbf.h) on streams that the
+// File > Import project (stardraft/project_import.h): the .NET BinaryFormatter reader (nrbf.h) on streams that the
 // test writes, then imports of an EUD Editor 3 project (.e3s, written here with EUD Editor 3's class and member names),
 // an EUD Editor 2 project (.e2s) and a euddraft project (.eds) into new projects: each part, the scripts and their
 // folders, a script with macros from EUD Editor 3's build folder, and the report. With a samples folder, each .e3s and

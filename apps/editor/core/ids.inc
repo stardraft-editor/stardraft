@@ -78,7 +78,7 @@ enum : int {
     ID_OPT_MANYSTARTS,    // Options > Units > Many start locations for each player (a check item)
     ID_OPT_DRAGOBJECTS,   // Options > Drag objects to move them (units, doodads, sprites, locations; GitHub #256)
     ID_OPT_FUNMODE,       // Immersive mode on or off (Program options > Appearance, locked until a hidden extra unlocks it; core/fun_mode.inc)
-    ID_OPT_LASTSESSION,   // Program options > Start > Open the last session's tabs on start (GitHub feedback #270)
+    ID_OPT_LASTSESSION,   // Program options > Start > Open last session's tabs on start (GitHub feedback #270)
     // The Options menu: Snap to the grid of units, sprites and locations, the place rule of doodads,
     // and the items that show a rule that does not change (always grayed).
     ID_SNAP_UNITS = 910, ID_SNAP_SPRITES, ID_SNAP_LOCATIONS, ID_DOODAD_FIT = 922, ID_DOODAD_NEAREST, ID_DOODAD_ANYWHERE,
@@ -150,7 +150,7 @@ enum : int {
     ID_MIDDLE_MODE = 984,  // + Options > Middle mouse click and hold: 0 pan the map (the default), 1 drag the map
     ID_OPT_MAPSDEFAULT = 986,  // Options > Maps: .scm and .scx open with StarDraft 2
     ID_OPT_RESTART = 987,      // Options > Language > Restart now: StarDraft 2 starts again in the chosen language
-    ID_OPT_RESETALL = 1045,    // Program options > General > Reset all program settings (a question, then a restart)
+    ID_OPT_RESETALL = 1045,    // Program options > General > Reset all settings (a question, then a restart)
     ID_FILE_EXPORTMAP = 231,  // File > Export map: the layers flattened (core/views_layers.inc)
     ID_MODE_LAYERS = 233,     // Mode > Map Layers
     ID_LAYER_CMD = 234,       // + 0 to 9: Mode > Layer (core/map_layers.inc)

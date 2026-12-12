@@ -1268,7 +1268,7 @@ inline void DataTableView::contextMenu(const Hit& hit, draw::Point pt) {
     bool changed = false;
     const std::vector<std::pair<int, int>> cells = sel_.cells();
     for (const auto& [r, c] : cells) changed |= dataCellChanged(*t, cols_[size_t(c)], rows_[size_t(r)]);
-    item(1, L"&Reset to the game's values", L"Del", changed);
+    item(1, L"&Reset to game values", L"Del", changed);
     separator();
     item(2, L"&Copy", L"Ctrl+C");
     item(14, L"Copy &with headers");
@@ -1278,18 +1278,18 @@ inline void DataTableView::contextMenu(const Hit& hit, draw::Point pt) {
     const std::vector<int> hide = hit.header ? selectedColumns(hit.col) : std::vector<int>{};
     if (hit.number) {
         separator();
-        item(4, L"&Open the entry's form");
+        item(4, L"&Open entry's form");
     }
     if (hit.header) {
         separator();
         const bool nameOnly = hide.size() == 1 && cols_[size_t(hide[0])].kind == DataCellKind::Name;
-        item(5, hide.size() > 1 ? L"&Hide " + std::to_wstring(hide.size()) + L" columns" : L"&Hide the column", L"", !nameOnly);
+        item(5, hide.size() > 1 ? L"&Hide " + std::to_wstring(hide.size()) + L" columns" : L"&Hide column", L"", !nameOnly);
         item(6, L"&Show all columns", L"", !dataTableHidden(dat_).empty());
         item(11, L"Hide all c&olumns", L"", cols_.size() > 1);
         item(12, L"Default column o&rder", L"", !dataTableLayout(dat_).order.empty());
-        item(13, hide.size() > 1 ? L"&Fit " + std::to_wstring(hide.size()) + L" column widths" : L"&Fit the column width");
+        item(13, hide.size() > 1 ? L"&Fit " + std::to_wstring(hide.size()) + L" column widths" : L"&Fit column width");
         MenuItem only;
-        only.id = 17, only.label = L"Only the c&hanged columns", only.checked = changedOnly_;
+        only.id = 17, only.label = L"C&hanged columns only", only.checked = changedOnly_;
         m.push_back(only);
         item(7, L"C&olumns\x2026");
         separator();
@@ -1331,7 +1331,7 @@ inline void DataTableView::contextMenu(const Hit& hit, draw::Point pt) {
         else if (pick == 12) {
             dataTableLayout(dat_).order.clear();
             dataTableLayoutSave(dat_);
-            host_.status(L"Put the columns back in the default order");
+            host_.status(L"Reset column order");
             refresh();
         } else if (pick == 11) {
             std::vector<int> all;
@@ -1413,7 +1413,7 @@ inline void DataTableView::pickColumns(draw::Point pt) {
             for (int c = 0; c < int(cols_.size()); ++c)
                 if (narrow(dataColumnKey(sch, cols_[size_t(c)])) == value) return revealColumn(c);
     };
-    host_.pickMany(L"Columns that show", std::move(items), checked, pt, toggle);
+    host_.pickMany(L"Visible columns", std::move(items), checked, pt, toggle);
 }
 
 // The status bar under the table: at the left the active cell (its column, its entry, the value as the .dat stores

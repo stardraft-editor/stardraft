@@ -271,7 +271,7 @@ private:
     void renameSound(const std::string& from) {
         if (!mapEditor()) return;  // (no map is open: the sounds are the game's)
         std::wstring name = widen(from);
-        if (!svc().askName(tab_ == 1 ? L"Rename the file" : L"Rename the sound", name) || name.empty()) return;
+        if (!svc().askName(tab_ == 1 ? L"Rename file" : L"Rename sound", name) || name.empty()) return;
         const std::string to = narrow(name);
         if (to == from) return;
         std::string low = to;
@@ -321,7 +321,7 @@ private:
         if (!mediaItem(key, track, i)) return;
         const stardraft::ProjectMedia& m = projectMedia();
         std::wstring name = widen(track ? m.tracks[i].name : m.images[i].name);
-        if (!svc().askName(track ? L"Rename the music track" : L"Rename the dot image", name) || name.empty()) return;
+        if (!svc().askName(track ? L"Rename music track" : L"Rename dot image", name) || name.empty()) return;
         mediaRename(track, i, narrow(name));
         invalidate();
     }
@@ -893,13 +893,13 @@ std::wstring FilesPage::tip(draw::Point pt) {
         if (rw.kind == kFileRow && rw.own && rw.over && rw.last.contains(pt)) return L"";
         if (rw.over && rw.last.contains(pt)) {
             if (rw.kind == 2) return rw.hasCheck ? L"The map has it" : L"";
-            return rw.kind == 0 ? L"Remove the file from the map" : L"Remove the reference from the map";
+            return rw.kind == 0 ? L"Remove file from map" : L"Remove reference from map";
         }
         if (rw.over && rw.canAdd && rw.add.contains(pt))
             return L"Add to the map's sounds, by reference: the game plays its own file, the map does not hold it";
     }
     for (const auto& s : side_)
-        if (s.r.contains(pt)) return L"Open it in the Briefing workspace";
+        if (s.r.contains(pt)) return L"Open it in Briefing workspace";
     if (tabs_[1].contains(pt)) return L"All the files of the map: add, extract, replace, rename, remove, and what File > Export keeps";
     return {};
 }

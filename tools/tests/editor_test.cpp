@@ -53,7 +53,7 @@ static void townHallDistance(const UnitTypes& types) {
                    cc = *types.findByName("Terran Command Center"), nexus = *types.findByName("Protoss Nexus"),
                    start = *types.findByName("Start Location"), marine = *types.findByName("Terran Marine"),
                    depot = *types.findByName("Terran Supply Depot");
-    bool keep = true;  // Options > Units > Keep resources 3 tiles from town halls (Discord feedback #97)
+    bool keep = true;  // Options > Units > Enforce resource distance (Discord feedback #97)
     auto issues = [&](std::vector<Unit> placed, uint16_t type, int x, int y) {
         PlacementContext ctx{256, 256, nullptr, nullptr, &types, &placed};
         ctx.resourceDistance = keep;
@@ -281,7 +281,7 @@ static void placementOptions(const GameData& data, const char* map) {
 }
 
 // The Options menu's rules for each kind. Snap (units, sprites, locations): none, tiles, half and quarter tiles.
-// Doodads: Place only where it fits, Move to the nearest place where it fits, Place anywhere (the terrain is not
+// Doodads: Place only where valid, Move to nearest valid place, Place anywhere (the terrain is not
 // checked); never on top of another doodad. Sprites: anywhere on the map.
 static void placementRules(const GameData& data, const char* map) {
     // Snap: the middle of the grid cell (a click), the nearest grid line (a move, a location edge).
@@ -329,7 +329,7 @@ static void placementRules(const GameData& data, const char* map) {
         std::printf("      %ux%u doodad at %u,%u, the nearest free place %d,%d\n", type->width, type->height, a.x, a.y, spot->first, spot->second);
     }
     CHECK(pe.placeDoodads({{type->id, a.x, a.y, 0}}, false, true) == 1 && spot && pe.doodads().back().x == spot->first && pe.doodads().back().y == spot->second,
-          "doodads: with Move to the nearest place where it fits, a paste goes there");
+          "doodads: with Move to nearest valid place, a paste goes there");
     pe.undo();
     // Doodads overlap only where both have a tile: the empty corner of a ramp or cliff piece takes the next piece
     // (Discord 2026-10-14: the next segment of a ramp was refused).
@@ -399,7 +399,7 @@ static void placementRules(const GameData& data, const char* map) {
         std::printf("      %d of the map's %d doodads fit their terrain\n", fit, placed);
         CHECK(placed == 0 || fit * 10 >= placed * 9, "doodads: the map's own doodads fit the terrain check");
     }
-    // Place only where it fits: the terrain check; the nearest place with the check fits the terrain.
+    // Place only where valid: the terrain check; the nearest place with the check fits the terrain.
     if (const auto fit = pe.nearestDoodadFit(type->id, a.x, a.y, true)) {
         int tx, ty;
         pe.doodadOrigin(*type, fit->first, fit->second, tx, ty);
@@ -936,7 +936,7 @@ static void dynamicTriggersTest(const GameData& data, const char* map, const fs:
               "dynamic triggers: Build again is refused while the generated triggers are in the map (not last)");
     }
 
-    // stardraft-cli's text (a fingerprint with no source CRC) on a map with blocks: kept, not built over; Use the blocks,
+    // stardraft-cli's text (a fingerprint with no source CRC) on a map with blocks: kept, not built over; Use blocks,
     // then Undo: the save does not add a second copy.
     std::vector<ArchiveFile> cli = files;
     for (ArchiveFile& f : cli)
@@ -952,7 +952,7 @@ static void dynamicTriggersTest(const GameData& data, const char* map, const fs:
               fromCli.classicTriggers().triggers.size() == classic.triggers.size() + 3,
           "dynamic triggers: a text with no source CRC beside blocks stays (its triggers too)");
     Bytes saved5;
-    CHECK(fromCli.dynamicBuildAgain() && fromCli.classicTriggers().triggers == classic.triggers, "dynamic triggers: Use the blocks takes the text's triggers out");
+    CHECK(fromCli.dynamicBuildAgain() && fromCli.classicTriggers().triggers == classic.triggers, "dynamic triggers: Use blocks takes the text's triggers out");
     fromCli.undo();
     CHECK(fromCli.save(cliMap, err) && !fromCli.dynamicState().built && readMapChk(cliMap, saved5, err) &&
               readClassicTriggers(Chk::parse(saved5)).triggers.size() == classic.triggers.size() + 3,
@@ -2694,7 +2694,7 @@ int main(int argc, char** argv) {
                   "painting terrain over a doodad keeps it and its tiles");
             ed.undo();
             CHECK(ed.doodads().size() == dd, "and undo keeps it");
-            ed.setKeepDoodads(false);  // (Options > Doodads > Keep doodads under painted terrain: off)
+            ed.setKeepDoodads(false);  // (Options > Doodads > Keep doodads when painting: off)
             ed.paintTerrain(hx, hy, other, 3);
             const int removed = ed.takeDoodadsRemovedByTerrain();
             CHECK(removed >= 1 && ed.doodads().size() == dd - size_t(removed) && ed.doodadAt(hx, hy) < 0,
@@ -2852,7 +2852,7 @@ int main(int argc, char** argv) {
         CHECK(ed.sprites().size() == before + 1, "undo brings the sprite back");
     }
 
-    // Select all of this type: units (and of one player), doodads, sprites (not the doodads' overlays).
+    // Select same type: units (and of one player), doodads, sprites (not the doodads' overlays).
     if (!ed.units().empty()) {
         const Unit u0 = ed.units()[0];
         const auto n = std::count_if(ed.units().begin(), ed.units().end(), [&](const Unit& u) { return u.type == u0.type; });

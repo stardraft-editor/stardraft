@@ -575,16 +575,16 @@ StripItem stripGroup(int group, std::vector<StripItem> members) {
 constexpr const wchar_t* kLineTip = L"Line: drag from the start to the end of the line. The release paints the line, with the brush's size and shape.";
 constexpr const wchar_t* kContourTip = L"Contour: drag to draw a shape. The release closes the shape and fills it.";
 constexpr const wchar_t* kRectTip = L"Rectangle: drag from one corner to the other. The release paints its edges, with the brush's size and shape. Hold Shift for a square.";
-constexpr const wchar_t* kRectFillTip = L"Filled rectangle: drag from one corner to the other. The release fills it. Hold Shift for a square.";
+constexpr const wchar_t* kRectFillTip = L"Filled rectangle: drag from corner to corner. Hold Shift for a square.";
 constexpr const wchar_t* kEllipseTip = L"Ellipse: drag across the box it fits in. The release paints its edge, with the brush's size and shape. Hold Shift for a circle.";
-constexpr const wchar_t* kEllipseFillTip = L"Filled ellipse: drag across the box it fits in. The release fills it. Hold Shift for a circle.";
-constexpr const wchar_t* kDiamondTip = L"Diamond: drag across the box it fits in. The release paints its edges, with the brush's size and shape. Hold Shift for a diamond of the map's shape.";
-constexpr const wchar_t* kDiamondFillTip = L"Filled diamond: drag across the box it fits in. The release fills it. Hold Shift for a diamond of the map's shape.";
+constexpr const wchar_t* kEllipseFillTip = L"Filled ellipse: drag across its box. Hold Shift for a circle.";
+constexpr const wchar_t* kDiamondTip = L"Diamond: drag across its box. Hold Shift for the map's shape.";
+constexpr const wchar_t* kDiamondFillTip = L"Filled diamond: drag across its box. Hold Shift for the map's shape.";
 constexpr const wchar_t* kPolygonTip = L"Polygon: click to add points. Double-click to close the polygon and fill it. Esc stops the polygon.";
-constexpr const wchar_t* kBridgeTip = L"Bridge: drag from the ground across the water to the ground on the other side. The bridge is as long as the water is wide; Size sets its width.";
-constexpr const wchar_t* kRampTip = L"Ramp: paint along a cliff edge. The ramp goes into the edge as far as you paint, and faces the way the edge faces. Hold Shift to make a ramp the cliff again.";
-constexpr const wchar_t* kFogTip = L"Paint fog: add fog of war to the tiles that you paint, for the players that you select under the tools. A tile with fog is black in the game until a unit of that player sees it.";
-constexpr const wchar_t* kFogEraseTip = L"Erase fog: remove the fog of war from the tiles that you paint, for the players that you select under the tools. These tiles are explored when the game starts: their terrain shows, gray.";
+constexpr const wchar_t* kBridgeTip = L"Bridge: drag from ground across water to ground. Size sets the width.";
+constexpr const wchar_t* kRampTip = L"Ramp: paint along a cliff edge. Hold Shift to make a ramp cliff again.";
+constexpr const wchar_t* kFogTip = L"Paint fog: add fog of war for the selected players. A fogged tile is black in the game until a unit sees it.";
+constexpr const wchar_t* kFogEraseTip = L"Erase fog: remove fog of war for the selected players. These tiles start explored.";
 // The Terrain tools with the Bridge and the Ramp at their end, where the map's tileset has them (src/bridges.cpp,
 // src/ramps.cpp): one group's button when it has both. Then Paint fog and Erase fog, one group's button (6,
 // core/fog_layer.inc).
@@ -598,16 +598,16 @@ std::vector<StripItem> withBridge(std::vector<StripItem> tools) {
     const int now = app.toolByMode[int(Mode::Terrain)], last = app.lastInGroup[7];
     const int measure = isMeasureTool(now) ? now : isMeasureTool(last) ? last : int(TMeasure);
     tools.push_back({UiIcon::Ruler,
-                     measure == TMeasureRect ? L"Measure rectangle: drag a box to measure the terrain in it. Ctrl+drag takes tiles out. Esc clears. The map does not change."
-                     : measure == TMeasurePoly ? L"Measure polygon: click the corners, then click the first corner, double-click or press Enter to measure the terrain in it. Ctrl+click on the first corner takes tiles out. Right-click: the last corner goes. The map does not change."
-                     : L"Measure brush: drag over the terrain to measure its area (W x H tiles). Ctrl+drag takes tiles out. Esc clears. The map does not change.",
+                     measure == TMeasureRect ? L"Measure rectangle: drag a box to measure its terrain. Ctrl+drag takes tiles out."
+                     : measure == TMeasurePoly ? L"Measure polygon: click the corners, then press Enter. Ctrl+click on the first corner takes tiles out."
+                     : L"Measure brush: drag over terrain to measure its area. Ctrl+drag takes tiles out.",
                      measure, false});
     return tools;
 }
 std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools) {
     AppState& app = appState();
     // Move: first, beside Select, as it works on what Select selected.
-    tools.insert(tools.begin(), StripItem{UiIcon::MoveAll, L"Move: drag the selected terrain to another place. Isometric: with its edges fitted there, and the terrain under it stays valid. The other kinds: its tiles as they are, with null tiles where they were. On a layer, what is under the layer shows where it was.", TMoveSel, false});
+    tools.insert(tools.begin(), StripItem{UiIcon::MoveAll, L"Move: drag the selected terrain to another place.", TMoveSel, false});
     tools.front().disabled = !app.hasTerrainSel;
     std::vector<StripItem> group;
     if (kBridgeTools && app.ed && bridgesAvailable(*app.ed)) group.push_back({UiIcon::Bridge, kBridgeTip, TBridge, false});
@@ -620,7 +620,7 @@ std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools) {
 }
 // Terrain's Select and Magic wand: one group's button (4). Select stays the mode's selection (select: true).
 StripItem selectGroup(StripItem select) {
-    return stripGroup(4, {std::move(select), {UiIcon::Lasso, L"Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.", TLasso, false}, {UiIcon::Wand, L"Magic wand: click terrain to select what is reachable from there (Isometric: that terrain with its edges and cliffs; the other tools: the connected tiles of that terrain). Shift+click adds, Ctrl+click removes.", TWand, false}});
+    return stripGroup(4, {std::move(select), {UiIcon::Lasso, L"Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.", TLasso, false}, {UiIcon::Wand, L"Magic wand: click terrain to select its connected area. Shift+click adds, Ctrl+click removes.", TWand, false}});
 }
 // Terrain's Spray and Jumble, then the Remix brush (core/remix_tool.inc): one group's button (1). All three make
 // random terrain; one button keeps the Terrain tools in one row of the strip.
@@ -636,55 +636,55 @@ std::vector<StripItem> stripTools(Mode m) {
     case Mode::Terrain:
         if (app.terrainRect && tilesSolidOn())  // Solid: Rectangle's tools with the tiles inside the terrain selected in the list
             return withBridge({selectGroup({UiIcon::Select, L"Select: drag a shape of tiles to copy (Ctrl+C). Esc returns to the Select tool.", TSelect, true}),
-                    stripGroup(5, {{UiIcon::Brush, L"Brush: place the tiles inside the terrain selected in the list, with the brush's size and shape (each tile the left or right tile of its pair, as its column needs)", TBrush, false}, {UiIcon::Erase, L"Erase: the brush makes the terrain under it Dirt (where the tileset has no Dirt: its first terrain), with the brush's size and shape. Drag to erase more.", TErase, false}}),
-                    sprayGroup({{UiIcon::Spray, L"Spray: place the tiles inside the terrain at random spots in the brush (Density). With several terrains selected (Ctrl+click), each spot gets one of them at random. Hold the button to spray more.", TSpray, false},
+                    stripGroup(5, {{UiIcon::Brush, L"Brush: paint the selected terrain's tiles", TBrush, false}, {UiIcon::Erase, L"Erase: paint Dirt over the terrain.", TErase, false}}),
+                    sprayGroup({{UiIcon::Spray, L"Spray: place the selected terrains at random in the brush. Hold to spray more.", TSpray, false},
                                    {UiIcon::Jumble, L"Jumble: paint the brush's tiles at random with the terrains already under it. Drag to jumble more.", TJumble, false}}),
-                    {UiIcon::Fill, L"Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles of the clicked tile's terrain. Shift+click fills every tile of that terrain (in the selection, if there is one). With several terrains selected (Ctrl+click), Fill puts them in patches at random (Mix).", TFill, false},
+                    {UiIcon::Fill, L"Fill: click to fill the connected area or the selection. Shift+click fills every tile of that terrain.", TFill, false},
                     stripGroup(2, {{UiIcon::Line, kLineTip, TLine, false}, {UiIcon::Contour, kContourTip, TContour, false}, {UiIcon::Polygon, kPolygonTip, TPolygon, false},
                                    {UiIcon::Rect, kRectTip, TRect, false}, {UiIcon::RectFill, kRectFillTip, TRectFill, false},
                                    {UiIcon::Ellipse, kEllipseTip, TEllipse, false}, {UiIcon::EllipseFill, kEllipseFillTip, TEllipseFill, false},
                                    {UiIcon::Diamond, kDiamondTip, TDiamond, false}, {UiIcon::DiamondFill, kDiamondFillTip, TDiamondFill, false}})});
         if (app.terrainRect)  // Rectangle: the same tools on tiles as they are
             return withBridge({selectGroup({UiIcon::Select, L"Select: drag a shape of tiles to copy (Ctrl+C). Esc returns to the Select tool.", TSelect, true}),
-                    stripGroup(5, {{UiIcon::Brush, L"Brush: place the tile selected in the Tiles list, with the brush's size and shape. With several tiles selected, the Brush places them as they are in the list; hold Shift to place them at random.", TBrush, false}, {UiIcon::Erase, L"Erase: the brush makes the terrain under it Dirt (where the tileset has no Dirt: its first terrain), with the brush's size and shape. Drag to erase more.", TErase, false}}),
-                    sprayGroup({{UiIcon::Spray, L"Spray: place the tile at random spots in the brush (Density). With several tiles selected, each spot gets one of them at random. Hold the button to spray more.", TSpray, false},
+                    stripGroup(5, {{UiIcon::Brush, L"Brush: paint the selected tiles. Hold Shift to place them at random.", TBrush, false}, {UiIcon::Erase, L"Erase: paint Dirt over the terrain.", TErase, false}}),
+                    sprayGroup({{UiIcon::Spray, L"Spray: place the selected tiles at random in the brush. Hold to spray more.", TSpray, false},
                                    {UiIcon::Jumble, L"Jumble: paint the brush's tiles at random with the tiles already under it. Drag to jumble more.", TJumble, false}}),
-                    {UiIcon::Fill, L"Fill: click in the selection to fill the whole selection. Click elsewhere to fill the connected tiles that match the clicked tile. Shift+click fills every matching tile (in the selection, if there is one). With several tiles selected in the Tiles list, Fill puts them in patches at random (Mix).", TFill, false},
+                    {UiIcon::Fill, L"Fill: click to fill the connected tiles or the selection. Shift+click fills every matching tile.", TFill, false},
                     stripGroup(2, {{UiIcon::Line, kLineTip, TLine, false}, {UiIcon::Contour, kContourTip, TContour, false}, {UiIcon::Polygon, kPolygonTip, TPolygon, false},
                                    {UiIcon::Rect, kRectTip, TRect, false}, {UiIcon::RectFill, kRectFillTip, TRectFill, false},
                                    {UiIcon::Ellipse, kEllipseTip, TEllipse, false}, {UiIcon::EllipseFill, kEllipseFillTip, TEllipseFill, false},
                                    {UiIcon::Diamond, kDiamondTip, TDiamond, false}, {UiIcon::DiamondFill, kDiamondFillTip, TDiamondFill, false}})});
         return withBridge({selectGroup({UiIcon::Select, L"Select: drag a shape of terrain to copy (Ctrl+C) or move. Esc returns to the Select tool.", TSelect, true}),
-                stripGroup(5, {{UiIcon::Brush, L"Brush: paint the terrain selected in the list", TBrush, false}, {UiIcon::Erase, L"Erase: the brush makes the terrain under it Dirt (where the tileset has no Dirt: its first terrain), with the brush's size and shape. Drag to erase more.", TErase, false}}),
-                sprayGroup({{UiIcon::Spray, L"Spray: random dabs of the terrain (Density). With several terrains selected (Ctrl+click), each dab is one of them at random. Hold the button to spray more.", TSpray, false},
+                stripGroup(5, {{UiIcon::Brush, L"Brush: paint the terrain selected in the list", TBrush, false}, {UiIcon::Erase, L"Erase: paint Dirt over the terrain.", TErase, false}}),
+                sprayGroup({{UiIcon::Spray, L"Spray: place the selected terrains at random in the brush. Hold to spray more.", TSpray, false},
                                {UiIcon::Jumble, L"Jumble: mix the terrains in the brush at random. The edges between them are corrected. Drag to jumble more.", TJumble, false}}),
-                {UiIcon::Fill, L"Fill: the connected area of one terrain. Shift+click: every place of that terrain (in the selection, if there is one). With several terrains selected (Ctrl+click), Fill puts them in patches at random (Mix).", TFill, false},
+                {UiIcon::Fill, L"Fill: click to fill the connected area or the selection. Shift+click fills every tile of that terrain.", TFill, false},
                 stripGroup(2, {{UiIcon::Line, kLineTip, TLine, false}, {UiIcon::Contour, kContourTip, TContour, false}, {UiIcon::Polygon, kPolygonTip, TPolygon, false},
                                    {UiIcon::Rect, kRectTip, TRect, false}, {UiIcon::RectFill, kRectFillTip, TRectFill, false},
                                    {UiIcon::Ellipse, kEllipseTip, TEllipse, false}, {UiIcon::EllipseFill, kEllipseFillTip, TEllipseFill, false},
                                    {UiIcon::Diamond, kDiamondTip, TDiamond, false}, {UiIcon::DiamondFill, kDiamondFillTip, TDiamondFill, false}})});
     case Mode::Units:
-        return {{UiIcon::Select, L"Select units: click or drag a box; drag them to move. Esc returns to the Select tool.", UPlace, true},
+        return {{UiIcon::Select, L"Select units: click or drag a box. Drag units to move them.", UPlace, true},
                 {UiIcon::Add, L"Place the unit selected in the list", UPlace, false},
-                {UiIcon::Erase, L"Erase: drag the brush over units to delete them (Size: the brush's size)", UErase, false},
-                {UiIcon::Spray, L"Spray: random units of the selected kinds (Density). Hold the button to spray more.", USpray, false},
-                {UiIcon::Fill, L"Fill: click a place to put units of the selected kinds at random on the connected ground of its terrain, where they fit (Density: how many).", UFill, false}};
+                {UiIcon::Erase, L"Erase: drag over units to delete them", UErase, false},
+                {UiIcon::Spray, L"Spray: place the selected units at random in the brush. Hold to spray more.", USpray, false},
+                {UiIcon::Fill, L"Fill: click to place the selected units at random on the connected ground", UFill, false}};
     case Mode::Doodads:
-        return {{UiIcon::Select, L"Select a doodad: click it; drag it to move. Esc returns to the Select tool.", DPlace, true},
+        return {{UiIcon::Select, L"Select a doodad: click it. Drag it to move it.", DPlace, true},
                 {UiIcon::Add, L"Place the doodads selected in the list", DPlace, false},
-                {UiIcon::Erase, L"Erase: drag the brush over doodads to delete them (Size: the brush's size)", DErase, false},
-                {UiIcon::Spray, L"Spray: random doodads of the selected kinds (Density). Hold the button to spray more.", DSpray, false},
-                {UiIcon::Fill, L"Fill: click a place to put doodads of the selected kinds at random on the connected ground of its terrain, where they fit (Density: how many).", DFill, false}};
+                {UiIcon::Erase, L"Erase: drag over doodads to delete them", DErase, false},
+                {UiIcon::Spray, L"Spray: place the selected doodads at random in the brush. Hold to spray more.", DSpray, false},
+                {UiIcon::Fill, L"Fill: click to place the selected doodads at random on the connected ground", DFill, false}};
     case Mode::Sprites:
-        return {{UiIcon::Select, L"Select a sprite: click it; drag it to move. Esc returns to the Select tool.", SPlace, true},
-                {UiIcon::Add, L"Place the sprites selected in the list (several: each one at random); drag to place more", SPlace, false},
-                {UiIcon::Erase, L"Erase: drag the brush over sprites to delete them (Size: the brush's size)", SErase, false},
-                {UiIcon::Spray, L"Spray: random sprites of the selected kinds (Density). Hold the button to spray more.", SSpray, false}};
+        return {{UiIcon::Select, L"Select a sprite: click it. Drag it to move it.", SPlace, true},
+                {UiIcon::Add, L"Place the selected sprites. Drag to place more.", SPlace, false},
+                {UiIcon::Erase, L"Erase: drag over sprites to delete them", SErase, false},
+                {UiIcon::Spray, L"Spray: place the selected sprites at random in the brush. Hold to spray more.", SSpray, false}};
     case Mode::Layers:
         return {{UiIcon::MoveLayer, L"Move layer: a drag on the map moves the selected layers. The other modes' tools change the selected layer.", LayersMove, true}};
     case Mode::Locations:
-        return {{UiIcon::Select, L"Select, move and resize locations; drag on empty ground to make one; Alt and a drag selects several", LSelect, true},
-                {UiIcon::Erase, L"Erase: drag the brush over locations to delete them (Size: the brush's size)", LErase, false}};
+        return {{UiIcon::Select, L"Select, move and resize locations. Drag on empty ground to make one.", LSelect, true},
+                {UiIcon::Erase, L"Erase: drag over locations to delete them", LErase, false}};
     }
     return {};
 }

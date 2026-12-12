@@ -611,7 +611,7 @@ void shellChooseInstallFolder() {
     shellLogLine(L"StarCraft folder set to " + dir.wstring() + L" (from the next start)");
 }
 void shellChooseCmbwFolder() {
-    const std::wstring picked = shellPickFolder(shellTr(L"Select the Cosmonarchy BW folder"));
+    const std::wstring picked = shellPickFolder(shellTr(L"Select Cosmonarchy BW folder"));
     if (picked.empty() || !gRoot) return;
     const fs::path in = stardraft::cmbw::installIn(fs::path(picked));
     if (in.empty()) {
@@ -636,7 +636,7 @@ void shellChooseCmbwFolder() {
         gStartView.modReady = cmbwInstalled(), gStartView.invalidate();
         gMenusDirty = true;
         gCmbwNext.clear();
-        setMessage(L"Set the Cosmonarchy folder");
+        setMessage(L"Set Cosmonarchy folder");
         return;
     }
     gCmbwNext = in;
@@ -655,7 +655,7 @@ void shellUseTerrainOverride() {
 }
 void shellChooseTerrainOverride() {
     ShellFilePick d;
-    d.title = shellTr(L"Select a terrain rules file");
+    d.title = shellTr(L"Select terrain rules file");
     d.filters = {{L"Terrain rules (*.isom)", L"*.isom"}};
     if (!gTerrainOverride.empty()) d.initialDir = gTerrainOverride.parent_path();
     const fs::path picked = shellPickFile(d);

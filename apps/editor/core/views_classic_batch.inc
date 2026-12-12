@@ -63,7 +63,7 @@ public:
         values_.label = [this](int i) { return i >= 0 && i < int(vals_.size()) ? host_.valueText(shown_, vals_[size_t(i)]) : std::wstring(); };
         values_.onSelect = [this] { removeValue_.setEnabled(values_.selection().size() == 1); };
         addValues_.setText(tr(L"Add values…")), addValues_.onClick = [this] { addValues(); };
-        removeValue_.setText(tr(L"Remove the value")), removeValue_.onClick = [this] { removeSelected(); };
+        removeValue_.setText(tr(L"Remove value")), removeValue_.onClick = [this] { removeSelected(); };
         removeValue_.setEnabled(false);
         add(intro_, {0, 0, 0, 0}), add(name_, {0, 0, 0, 0}), add(kind_, {0, 0, 0, 0}), add(values_, {0, 0, 0, 0});
         add(addValues_, {0, 0, 0, 0}), add(removeValue_, {0, 0, 0, 0});
@@ -200,8 +200,8 @@ inline int runBatchDialog(draw::View& from, BatchHost& host, ClassicBatch& batch
     dlg.setContent(view);
     view.setDialog(&dlg);
     std::vector<stardraft::kit::DialogButton> buttons;
-    if (editing) buttons.push_back({tr(L"Remove the block"), kBatchRemove, false, false, true, 165});
-    buttons.push_back({tr(editing ? L"Save" : L"Add the block"), kBatchOk, true, false, false, 75});
+    if (editing) buttons.push_back({tr(L"Remove block"), kBatchRemove, false, false, true, 165});
+    buttons.push_back({tr(editing ? L"Save" : L"Add block"), kBatchOk, true, false, false, 75});
     buttons.push_back({tr(L"Cancel"), kBatchCancel, false, true, false, 75});
     dlg.setButtons(std::move(buttons));
     dlg.setInsets({12, 8, 9, 12, 0, 6});  // the native template's margins: 12 px left, 8 top, 9 right, 12 bottom; buttons 6 apart
@@ -209,7 +209,7 @@ inline int runBatchDialog(draw::View& from, BatchHost& host, ClassicBatch& batch
     dlg.setAllow([&view](int r) { return r != kBatchOk || view.canOk(); });
     dlg.setEnabledFor(kBatchOk, view.canOk());
     shown = &view;
-    const int r = dlg.run(from, tr(editing ? L"Edit the block" : L"Add a block"), draw::Point{scale(360), scale(412)});  // 240 x 206 dialog units
+    const int r = dlg.run(from, tr(editing ? L"Edit block" : L"Add block"), draw::Point{scale(360), scale(412)});  // 240 x 206 dialog units
     shown = nullptr;
     if (r == kBatchOk) view.collect(batch);
     return r;

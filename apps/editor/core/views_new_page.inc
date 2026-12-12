@@ -324,9 +324,9 @@ public:
             return L"";
         }
         const std::wstring name = nameText();
-        if (name.empty()) return L"Type a name for the project";
+        if (name.empty()) return L"Type name for project";
         if (name.find_first_of(L"\\/:*?\"<>|") != std::wstring::npos) return L"The name cannot hold \\ / : * ? \" < > |";
-        if (locationText().empty()) return L"Type the folder for the project";
+        if (locationText().empty()) return L"Type folder for project";
         std::error_code ec;
         const fs::path dir = projectFolder();
         if (fs::exists(dir, ec) && !fs::is_empty(dir, ec))
@@ -574,7 +574,7 @@ void NewPageView::showLargePreview() {
     if (dlg.run(*this, tr(L"Larger preview"), size) != kNewPreviewExport) return;
     const int px = view.exportPx();
     const std::wstring name = std::wstring(kTilesetNames[era & 7]) + L" " + std::to_wstring(tilesW) + L"x" + std::to_wstring(tilesH) + L".png";
-    const fs::path file = pickPngFile(L"Export the preview", name);
+    const fs::path file = pickPngFile(L"Export preview", name);
     if (file.empty()) return;
     std::string err;
     if (!writeTerrainPng(file, tileset, hd, t, px, err)) {

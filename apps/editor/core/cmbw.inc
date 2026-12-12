@@ -137,7 +137,7 @@ void cmbwCheckCommentsCommand() {
     std::wstring text = std::wstring(tr(L"These CRIG commands in the trigger Comments have problems:")) + nl + nl;
     for (size_t i = 0; i < problems.size() && i < 30; ++i) text += bullet + widen(problems[i]) + nl;
     if (problems.size() > 30) text += bullet + std::to_wstring(problems.size() - 30) + L" more" + nl;
-    shellWarningBox(text, tr(L"Check the CRIG commands"));
+    shellWarningBox(text, tr(L"Check CRIG commands"));
 }
 
 void cmbwRepairIsomCommand() {

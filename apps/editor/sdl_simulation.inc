@@ -870,11 +870,11 @@ void simMakeReport() {
         // (the whole paragraph is a template for each alliance, so that a translation can say it in its own way)
         const int al = simAlliances();
         std::wstring who;
-        if (al == kUnitFreeForAll) who = tr(L"Fastest, with the map's upgrades; every unit fights every other unit; each unit attacks the enemies it can reach until none are left, for 10 game minutes at most.");
-        else if (al == kMapForces) who = tr(L"Fastest, with the map's upgrades; the map's forces fight each other; each unit attacks the enemies it can reach until none are left, for 10 game minutes at most.");
-        else if (al == kHumansVsComputers) who = tr(L"Fastest, with the map's upgrades; the human players fight the computer players; each unit attacks the enemies it can reach until none are left, for 10 game minutes at most.");
-        else if (al == kFreeForAll) who = tr(L"Fastest, with the map's upgrades; each player fights alone; each unit attacks the enemies it can reach until none are left, for 10 game minutes at most.");
-        else who = tr(L"Fastest, with the map's upgrades; the computer players are allies, each other player fights alone; each unit attacks the enemies it can reach until none are left, for 10 game minutes at most.");
+        if (al == kUnitFreeForAll) who = tr(L"Fastest speed, with the map's upgrades. Every unit fights every other unit for at most 10 game minutes.");
+        else if (al == kMapForces) who = tr(L"Fastest speed, with the map's upgrades. The map's forces fight each other for at most 10 game minutes.");
+        else if (al == kHumansVsComputers) who = tr(L"Fastest speed, with the map's upgrades. The human players fight the computer players for at most 10 game minutes.");
+        else if (al == kFreeForAll) who = tr(L"Fastest speed, with the map's upgrades. Each player fights alone for at most 10 game minutes.");
+        else who = tr(L"Fastest speed, with the map's upgrades. The computer players are allies and each other player fights alone, for at most 10 game minutes.");
         d.para(who, true);
         gSim.report = gSimTitle + L"\r\n" + gSimLine + L"\r\n" + d.text;
     } else if (gSim.combat) {
@@ -932,7 +932,7 @@ void simMakeReport() {
         };
         side(a, gSim.players[0], r.a);
         side(b, gSim.players[1], r.b);
-        d.para(tr(L"Fastest, no upgrades or research; each side attack-moves to the other's middle, for 2 game minutes at most."), true);
+        d.para(tr(L"Fastest speed, no upgrades or research. Each side attack-moves to the other's middle for at most 2 game minutes."), true);
         gSim.report = gSimTitle + L"\r\n" + gSimLine + L"\r\n" + d.text;
     } else if (gSim.rush) {
         const std::vector<sim::RushRoute> routes = e.rushResult();
@@ -1460,7 +1460,7 @@ void simPaintBar(draw::Canvas& c, draw::Rect r) {
                 const int age = (lead - k + 8) % 8;
                 c.fill({px - dot / 2, py - dot / 2, px - dot / 2 + dot, py - dot / 2 + dot}, age == 0 ? kAccent : kDim, uint8_t(age == 0 ? 255 : 230 - age * 25));
             }
-            if (gSim.skipping && gSim.toEnd) c.text({cx + rad + scale(8), tr.top, tr.right, tr.bottom}, L"Skip to the end", kDim, draw::kMiddle | draw::kEllipsis);
+            if (gSim.skipping && gSim.toEnd) c.text({cx + rad + scale(8), tr.top, tr.right, tr.bottom}, L"Skip to end", kDim, draw::kMiddle | draw::kEllipsis);
         }
     }
     // The timeline (mining), along the bottom edge.
@@ -1550,7 +1550,7 @@ const wchar_t* const kSimInfoTip = L"Experimental: results can differ from the g
 void simMenuEnd(std::vector<stardraft::kit::MenuItem>& items) {
     items.push_back(stardraft::kit::MenuItem{}), items.back().separator = true;
     items.push_back(stardraft::kit::MenuItem{});
-    items.back().label = L"Report feedback on the simulation\x2026";
+    items.back().label = L"Report feedback on simulation\x2026";
     items.back().run = [] { shellPost([] { showFeedbackFilledSdl(L"the simulation", simDiagnostics()); }); };
     items.push_back(stardraft::kit::MenuItem{}), items.back().label = kSimInfoTip, items.back().enabled = false;
 }
@@ -1762,7 +1762,7 @@ std::wstring simBarTip(draw::Point pt, draw::Rect r) {
     auto in = [&](draw::Rect b) { return pt.x >= b.left && pt.x < b.right && pt.y >= b.top && pt.y < b.bottom; };
     if (in(l.chip)) return tr(kSimInfoTip);
     if (const int n = in(l.bar) ? 0 : simRushMarkerAt(pt.x, pt.y)) return n == 1 ? tr(L"The start point (drag it)") : tr(L"The end point (drag it)");
-    if (in(l.third)) return gSim.done ? tr(L"Play again from the start") : tr(L"Restart");
+    if (in(l.third)) return gSim.done ? tr(L"Play again from start") : tr(L"Restart");
     const bool mining = !gSim.combat && !gSim.rush;
     if (in(l.play)) {
         if (mining && !simMiningHasBases())
@@ -1771,11 +1771,11 @@ std::wstring simBarTip(draw::Point pt, draw::Rect r) {
     }
     if (in(l.minus)) return tr(L"Slower");
     if (in(l.plus)) return tr(L"Faster");
-    if (in(l.skip)) return mining && simEngine().lastFrame() == 0 ? tr(L"Show the report") : tr(L"Skip to the end");
+    if (in(l.skip)) return mining && simEngine().lastFrame() == 0 ? tr(L"Show report") : tr(L"Skip to end");
     if (in(l.gear)) return gSim.combat ? tr(L"Who fights whom") : gSim.rush ? tr(L"Units, start and end") : tr(L"Settings and boost searches");
-    if (in(l.feedback)) return tr(L"Report feedback on the simulation");
-    if (in(l.second)) return gSim.done ? tr(L"Show the report") : tr(L"Speed");
-    if (in(l.first)) return gSim.done ? tr(L"Close") : tr(L"Cancel the simulation");
+    if (in(l.feedback)) return tr(L"Report feedback on simulation");
+    if (in(l.second)) return gSim.done ? tr(L"Show report") : tr(L"Speed");
+    if (in(l.first)) return gSim.done ? tr(L"Close") : tr(L"Cancel simulation");
     return {};
 }
 

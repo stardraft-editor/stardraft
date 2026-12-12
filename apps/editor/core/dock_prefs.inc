@@ -53,7 +53,7 @@ constexpr FloatPaletteNames kFloatPalNames[kModeCount] = {
 // gFloatPal[m] keeps the place last used, where the next one opens. The location list's window is the program's one.)
 bool paletteFloats(Mode m);
 // The item of a palette's context menus that floats it, or docks it while it floats.
-const wchar_t* floatPaletteMenuLabel(Mode m) { return paletteFloats(m) ? L"&Dock in the side bar" : L"Make &floating"; }
+const wchar_t* floatPaletteMenuLabel(Mode m) { return paletteFloats(m) ? L"&Dock in side bar" : L"Make &floating"; }
 
 // The settings of the palette of `m`.
 FloatPalette floatPaletteLoad(const stardraft::Settings& s, Mode m) {

@@ -261,7 +261,7 @@ MenuModel dataEntryMenuModel(int u) {
         item(5, tr(L"Paste &everything") + (dataCanPasteAll(u) ? tr(L" of ") + entryName("units", gDatClip.entry) : std::wstring()) + tr(L" (values, display, buttons)"), L"",
              dataCanPasteAll(u));
     separator();
-    item(3, L"&Reset to the game's values", L"", changed);
+    item(3, L"&Reset to game values", L"", changed);
     separator();
     {  // (the list's selected entries, when u is one of them)
         const std::vector<int> es = dataMenuEntries(u);
@@ -309,7 +309,7 @@ MenuModel dataFieldMenuModel(const DatField& f) {
     MenuItem sep;
     sep.kind = MenuItem::Kind::Separator;
     m.push_back(std::move(sep));
-    item(3, L"&Reset to the game's value", f.covers(u) && t->changed(f, u));
+    item(3, L"&Reset to game's value", f.covers(u) && t->changed(f, u));
     if (!dataFieldHelpTopic(t->schema().name, f.name).empty()) {
         MenuItem sep2;
         sep2.kind = MenuItem::Kind::Separator;

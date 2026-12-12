@@ -161,11 +161,11 @@ is a **floating card** (apps/editor/sdl_floating_card.inc), not a system window:
 A mask or a filter changes what the next edit or the list does. The user must always see it.
 
 - **Set:** Alt+click on the item's row adds it to the mask or removes it (a toggle, the same in each list). The row's
-  right-click menu has the same action ("Add to the mask", "Remove from the mask").
+  right-click menu has the same action ("Add to mask", "Remove from mask").
 - **Show:** while a mask is on, the map shows a chip at its top left with what is in it and a close button. It is on
   the map, not in a panel, so that no list moves under the mouse when the mask starts. The items in the mask have an
   outline in their list.
-- **Clear:** the close button of the chip, and the map's right-click menu ("Clear the mask"). The message names what
+- **Clear:** the close button of the chip, and the map's right-click menu ("Clear mask"). The message names what
   was cleared.
 - One mask kind for each terrain kind: the terrain mask for Isometric and Rectangle, the tile mask for Tile and Custom.
 
@@ -224,7 +224,7 @@ Places that do not follow a pattern yet. Each has a reason, or it is work to do.
 
 **Texts**
 
-- "Add a ..." and "New ...": an add row (the row with a plus at the end of a list) says "Add a trigger", "Add an
+- "Add a ..." and "New ...": an add row (the row with a plus at the end of a list) says "Add trigger", "Add an
   action"; a button that makes a thing with its own name or file says "New trigger", "New folder", "New script" (kept:
   each is the pattern of its control).
 - "Open folder" and "Show in folder" are two commands (kept: the first opens the project's folder, the second shows

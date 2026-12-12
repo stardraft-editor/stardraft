@@ -48,7 +48,7 @@ translates events and shows windows.
 - VIEW-11: The left button uses the tool. The left and the right button never move the map.
 - VIEW-12: While you place, paste or paint, a right click stops it and goes back to Select. In Select, a right click opens
   the map's menu; the thing under the mouse is selected first when it is not selected.
-- VIEW-13: The middle button held moves the map. With Options > Middle mouse click and hold > Pan map, the camera moves
+- VIEW-13: The middle button held moves the map. With Options > Middle button hold > Pan map, the camera moves
   toward the mouse, faster the farther the mouse is from where the button went down, with no move inside 8 pixels
   (speed is 6 times the distance beyond that, in screen pixels a second). With Drag map (the default value), the map follows the mouse.
 - VIEW-14: Alt+click is the pipette: the item under the mouse becomes the pick (terrain, tile, unit kind and player,
@@ -146,7 +146,7 @@ translates events and shows windows.
   checked. A pick undoes or redoes every step to it at once, with one reload. It shows at most 300 steps on each side.
 - VIEW-45: A step's name comes from the sections that changed: "Move a string", "Change the map size", "Change the
   tileset", "Change the terrain (%d tiles)", "Add 3 units", "Delete 1 doodad", "Move 2 sprites", "Change 1 location",
-  "Change the players and forces", "Change the triggers", "Change the fog of war", "Protect the terrain (%d tiles)", and
+  "Change the players and forces", "Change triggers", "Change the fog of war", "Protect the terrain (%d tiles)", and
   "Change the map" when none fits. Edits have no name text at their call site.
 - VIEW-46: In a shared session, an undo keeps the terrain cells that the others changed.
 - VIEW-47: A step that changes archive files (layers, sound files, notes) holds those files too, so undo restores them.

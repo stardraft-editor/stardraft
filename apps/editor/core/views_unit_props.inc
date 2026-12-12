@@ -252,7 +252,7 @@ public:
         link_.setText(std::wstring(tr(L"Link selected units")));
         link_.onClick = [this] { linkSelected(); };
         add(link_, {0, 0, 0, 0});
-        jump_.setText(std::wstring(tr(L"Go to the linked unit")));
+        jump_.setText(std::wstring(tr(L"Go to linked unit")));
         jump_.onClick = [this] { jumpToLinked(); };
         add(jump_, {0, 0, 0, 0});
         link_.setEnabled(false), jump_.setEnabled(false);  // (greyed until a link applies)

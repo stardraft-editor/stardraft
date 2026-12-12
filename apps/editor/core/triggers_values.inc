@@ -164,7 +164,7 @@ void trigEditParam(TrigParamHit h) {
         for (const auto& pr : triggerProperties(type->of))
             if (pr.advanced) advanced.push_back({widen(pr.label) + L"   \x2192 " + widen(pr.code), L"Advanced (eudplib names)", pr.code});
         items.insert(items.end(), advanced.begin(), advanced.end());
-        got = trigPopList(L"Search the " + widen(triggerStructureLabel(type->of)) + L"'s properties", items, value, at, picked);
+        got = trigPopList(L"Search " + widen(triggerStructureLabel(type->of)) + L"'s properties", items, value, at, picked);
         if (got && picked != value) {
             // The values whose type follows this property start over when their type changes.
             if (TriggerCall* c = trigHitCall(h)) {
@@ -213,7 +213,7 @@ void trigEditParam(TrigParamHit h) {
         const bool player = triggerPlayerType(typeName);
         if (player) {  // a player can also be a number: a variable, a typed value, or a value from the game (Player 1 is 0)
             for (auto& it : trigVariableItems("Number")) items.push_back(it);
-            items.push_back({L"Type a number or an expression\x2026", L"Other", "\x01type"});
+            items.push_back({L"Type number or expression\x2026", L"Other", "\x01type"});
             items.push_back({L"A value from the game\x2026", L"Other", "\x01game"});
         }
         got = trigPopList(widen(type->label), items, value, at, picked);
@@ -254,7 +254,7 @@ void trigEditParam(TrigParamHit h) {
             for (int i = 0; i < ed->locationCount(); ++i)
                 if (ed->locationUsed(i) || i == kAnywhereLocation) items.push_back({widen(ed->locationName(i)), L"", std::to_string(i + 1)});
         for (auto& it : trigPerPlayerItems("Location")) items.insert(items.begin(), it);
-        items.insert(items.begin(), {tr(L"Select on the map\x2026"), L"", "\x01map"});  // (TRG-134)
+        items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
         got = trigPopList(L"Search map locations", items, value, at, picked);
         if (got && picked == "\x01map") return trigStartLocationPick(h.ref, h.param, h.inner);
         break;
@@ -325,7 +325,7 @@ void trigEditParam(TrigParamHit h) {
         if (trigInUnitLoop(*t, h.ref.list)) items.push_back({L"the unit", L"For each unit", "the unit"});
         items.push_back({L"the next created unit", L"Created", "the next created unit"});
         for (const auto& item : trigVariableItems("UnitRef")) items.push_back({widen(item.value), L"Unit variables", item.value});
-        items.push_back({L"Select on the map\x2026", L"Map", "\x01pick"});
+        items.push_back({L"Select on map\x2026", L"Map", "\x01pick"});
         got = trigPopList(L"One unit", items, value, at, picked);
         if (got && picked == "\x01pick") return trigStartUnitPick(h.ref, h.param, h.inner);
         break;
@@ -609,7 +609,7 @@ void trigEditVariableField(TrigVarHit h) {
             if (const Editor* ed = appState().ed.get())
                 for (int i = 0; i < ed->locationCount(); ++i)
                     if (ed->locationUsed(i) || i == kAnywhereLocation) items.push_back({widen(ed->locationName(i)), L"", std::to_string(i + 1)});
-            items.insert(items.begin(), {tr(L"Select on the map\x2026"), L"", "\x01map"});  // (TRG-134)
+            items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-134)
             if (!trigPopList(tr(L"Player ") + std::to_wstring(p + 1) + tr(L": search the map's locations"), items, val, at, pick) || pick.empty()) return;
             if (pick == "\x01map") return trigStartLocationPick({}, -10 - p);
         } else {
@@ -624,7 +624,7 @@ void trigEditVariableField(TrigVarHit h) {
     }
     if (h.field == 2 && v->variable.kind == TriggerVariable::Kind::Unit) {  // a unit picked on the map, or none
         if (v->variable.initial.empty()) return trigStartUnitPick({}, -1);
-        std::vector<ListPickItem> items = {{L"Select another unit on the map\x2026", L"", "pick"}, {L"No unit (empty)", L"", "none"}};
+        std::vector<ListPickItem> items = {{L"Select another unit on map\x2026", L"", "pick"}, {L"No unit (empty)", L"", "none"}};
         at.y += scale(4);
         std::string pick;
         if (!trigPopList(L"Default value", items, "", at, pick)) return;

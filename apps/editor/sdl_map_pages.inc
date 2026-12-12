@@ -205,7 +205,7 @@ bool sdlPropsApplyAll(MapPropsValues& d) {
     }
     updateTitle();
     setMessage(resize ? L"Set the map properties: " + std::to_wstring(d.w) + L" x " + std::to_wstring(d.h) + L" " + kTilesetNames[d.era & 7]
-                      : std::wstring(L"Set the map properties"));
+                      : std::wstring(L"Set map properties"));
     return true;
 }
 
@@ -262,7 +262,7 @@ bool SdlPlayersCopy::applyToMap() {
     if (!d) return false;
     gState.ed->setPlayersAndForces(d->players, d->forces);
     updateTitle();
-    setMessage(L"Set the players and forces");
+    setMessage(L"Set players and forces");
     return true;
 }
 void SdlPlayersCopy::rebase() {
@@ -304,7 +304,7 @@ bool SdlClassicCopy::applyToMap() {
     if (kinds > 1) ed.endStroke();
     updateTitle();
     if (units) shellPaletteRebuilt();  // the custom names in the palette
-    setMessage(L"Set the map data");
+    setMessage(L"Set map data");
     return true;
 }
 void SdlClassicCopy::rebase() {
@@ -1005,7 +1005,7 @@ bool sdlApplyResize(const ResizeValues& v, bool fromDialog) {
     const bool taken = fromDialog && resizeCopyHolds(gResizeRecord.preview, ed) && ed.takeScenario(resizeCopy(ed.gameData()), sx, sy);
     if (!taken && !ed.resizeMap(uint16_t(v.w), uint16_t(v.h), ed.era(), v.shiftX, v.shiftY, v.fill, err)) {
         mapLayersResizeFailed();
-        shellWarningBox(L"The map keeps its size: " + widen(err), fromDialog ? L"Crop or extend the map" : L"Resize map");
+        shellWarningBox(L"The map keeps its size: " + widen(err), fromDialog ? L"Crop or extend map" : L"Resize map");
         return false;
     }
     gResizeRecord.made = true, gResizeRecord.fromCopy = taken;
@@ -1353,7 +1353,7 @@ bool mapPagesConfirm() {
         if (all->kinds[k]->has() && all->kinds[k]->changed) names += (names.empty() ? L"" : L", ") + std::wstring(kNames[k]);
     if (names.empty()) return true;
     const std::wstring q = L"These pages have changes that are not applied: " + names + L".\n\nApply them to the map?";
-    const int r = shellAskUnapplied(q, L"Changes that are not applied");  // 0: Apply, 1: Do not apply, 2: Cancel
+    const int r = shellAskUnapplied(q, L"Unapplied changes");  // 0: Apply, 1: Do not apply, 2: Cancel
     if (r == 2) return false;
     for (int k = 0; k < kSdlPageCount; ++k) {
         SdlCopy& one = *all->kinds[k];

@@ -445,7 +445,7 @@ void registerMapCommands() {
             const wchar_t* label;
             int view;
         } flags[] = {{"view.flags.walkable", L"&Walkable ground", 1}, {"view.flags.height", L"Ground &height", 2},
-                     {"view.flags.blocksview", L"Ground that blocks the line of &sight", 3}, {"view.flags.buildable", L"&Buildable ground", 4},
+                     {"view.flags.blocksview", L"&Sight-blocking ground", 3}, {"view.flags.buildable", L"&Buildable ground", 4},
                      {"view.flags.isom", L"&Isometric terrain", 5}};
         // View > Display > Terrain flags: one of the five views (the one that shows, clicked again: off).
         for (int k = 0; k < 5; ++k) {
@@ -455,7 +455,7 @@ void registerMapCommands() {
         }
         addCommand(ID_TERRAIN_FLAGS_CREEP, "view.flags.creep", L"&Creep ground", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(6)); },
                    [] { return terrainFlagsView() == TerrainFlagsView(6); });
-        addCommand(ID_TERRAIN_FLAGS_COVER, "view.flags.cover", L"Ground that provides c&over", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(7)); },
+        addCommand(ID_TERRAIN_FLAGS_COVER, "view.flags.cover", L"C&over ground", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(7)); },
                    [] { return terrainFlagsView() == TerrainFlagsView(7); });
         addCommand(ID_TERRAIN_FLAGS_DOODADS, "view.flags.doodads", L"&Doodad tiles", "View/Terrain flags", [] { terrainFlagsSet(TerrainFlagsView(8)); },
                    [] { return terrainFlagsView() == TerrainFlagsView(8); });
@@ -463,7 +463,7 @@ void registerMapCommands() {
     // View > Display > Display options: all the overlays in a window that stays open (sdl_overlays_panel.inc).
     addCommand(ID_OVERLAYS_WINDOW, "view.overlays.window", L"Displa&y options", "View/Overlays window", [] { toggleOverlaysWindow(); },
                [] { return gOverlaysVisible; });
-    addCommand(ID_FOG, "view.fog", L"&Fog of war of the selected player", "View/Fog", [] { fogToggle(); }, [] { return gShowFog; });
+    addCommand(ID_FOG, "view.fog", L"&Fog of war", "View/Fog", [] { fogToggle(); }, [] { return gShowFog; });
     addCommand(ID_LAYER + 6, "view.pathing.areas", L"Connected &areas", "View/Pathing", [] {
         if (pathingLayerOn() && pathingLayerAreas()) pathingLayerToggle();
         else pathingLayerMode(true);
@@ -508,16 +508,16 @@ void registerMapCommands() {
 #ifdef STARDRAFT_SIMULATION  // (experimental: sdl_simulation.inc)
     addCommand(ID_SIM_MINING, "edit.simulate.mining", L"Simulate melee &mining", "Edit/Tools", [] { simulateMiningCommand(); });
     addCommand(ID_SIM_RUSH, "edit.simulate.rush", L"Simulate r&ush distance", "Edit/Tools", [] { simulateRushCommand(); });
-    addCommand(ID_SIM_RUSHPOINTS, "edit.simulate.rushpoints", L"Simulate rush distance between &two points\x2026 (experimental)", "",
+    addCommand(ID_SIM_RUSHPOINTS, "edit.simulate.rushpoints", L"Simula&te rush between points\x2026", "",
                [] { simulateRushPointsCommand(); });
     // The bar's commands (Tools > Simulation; no key of their own in the map: the bar's keys are Space and Esc)
     const std::tuple<int, const char*, const wchar_t*> bar[] = {
         {ID_SIM_PLAY, "sim.play", L"&Play or pause"}, {ID_SIM_RESTART, "sim.restart", L"&Restart"},
-        {ID_SIM_SKIP, "sim.skip", L"S&kip to the end"}, {ID_SIM_SLOWER, "sim.slower", L"S&lower"},
+        {ID_SIM_SKIP, "sim.skip", L"S&kip to end"}, {ID_SIM_SLOWER, "sim.slower", L"S&lower"},
         {ID_SIM_FASTER, "sim.faster", L"&Faster"}, {ID_SIM_SETTINGS, "sim.settings", L"Simulation &settings"},
         {ID_SIM_CLOSE, "sim.close", L"&Close simulation"}};
     for (const auto& [native, id, label] : bar) addCommand(native, id, label, "Edit/Simulation", [n = native] { simCommand(n); });
-    addCommand(ID_SIM_COMBAT, "edit.simulate.combat", L"Simulate com&bat of the selected units", "Edit/Tools", [] { simulateCombatCommand(); });
+    addCommand(ID_SIM_COMBAT, "edit.simulate.combat", L"Simulate com&bat", "Edit/Tools", [] { simulateCombatCommand(); });
 #endif
     addCommand(ID_EDIT_RESIZEMAP, "edit.resizeMap", L"Resi&ze map", "Edit/Tools", [] {
         void mapResizeStart();  // (core/map_resize_mode.inc)
@@ -525,7 +525,7 @@ void registerMapCommands() {
         if (gWorkspace != Workspace::Map) setWorkspace(Workspace::Map);
         mapResizeStart();
     });
-    addCommand(ID_EDIT_SNAPGRID, "edit.snapToGrid", L"&Snap selection to the grid", "Edit/Tools", [] {
+    addCommand(ID_EDIT_SNAPGRID, "edit.snapToGrid", L"&Snap selection to grid", "Edit/Tools", [] {
         AppState& app = shellState();
         if (!canSnapToGrid(app)) return;
         Editor& ed = *app.ed;
@@ -558,8 +558,8 @@ void registerMapCommands() {
             {"edit.arrange.left", L"Align &left"},        {"edit.arrange.center", L"Align &center"},     {"edit.arrange.right", L"Align &right"},
             {"edit.arrange.top", L"Align &top"},          {"edit.arrange.middle", L"Align &middle"},     {"edit.arrange.bottom", L"Align &bottom"},
             {"edit.arrange.spreadAcross", L"Equal spaces &across"}, {"edit.arrange.spreadDown", L"Equal spaces &down"},
-            {"edit.arrange.row", L"Arrange in a ro&w"},   {"edit.arrange.column", L"Arrange in a colum&n"},
-            {"edit.arrange.grid", L"Arrange in a &grid"}, {"edit.arrange.circle", L"Arrange in a c&ircle"}};
+            {"edit.arrange.row", L"Arrange in ro&w"},   {"edit.arrange.column", L"Arrange in colum&n"},
+            {"edit.arrange.grid", L"Arrange in &grid"}, {"edit.arrange.circle", L"Arrange in c&ircle"}};
         for (int k = 0; k < 12; ++k)
             addCommand(ID_EDIT_ARRANGE + k, arrange[k].id, arrange[k].label, "Edit/Arrange", [k] {
                 AppState& app = shellState();
@@ -573,8 +573,8 @@ void registerMapCommands() {
             });
     }
     addCommand(ID_REVEAL_REMOVE, "edit.revealers.removeAll", L"&Remove all map revealers", "Edit/Tools", [] { removeMapRevealersCommand(); });
-    addCommand(ID_CMBW_REPAIRISOM, "edit.cmbw.repairIsom", L"Try to repair the &ISOM", "Cosmonarchy", [] { cmbwRepairIsomCommand(); });
-    addCommand(ID_CMBW_CHECKCOMMENTS, "scen.cmbw.checkComments", L"&Check the CRIG commands", "Cosmonarchy", [] { cmbwCheckCommentsCommand(); });
+    addCommand(ID_CMBW_REPAIRISOM, "edit.cmbw.repairIsom", L"Repa&ir ISOM", "Cosmonarchy", [] { cmbwRepairIsomCommand(); });
+    addCommand(ID_CMBW_CHECKCOMMENTS, "scen.cmbw.checkComments", L"&Check CRIG commands", "Cosmonarchy", [] { cmbwCheckCommentsCommand(); });
     addCommand(ID_CMBW_TERRAINMAPPER, "tools.cmbw.terrainMapper", L"&Mod terrain mapper\x2026", "Cosmonarchy", [] { terrainMapperShow(); });
     void reopenActiveAs(int kind);  // (core/cmbw.inc: File > Reopen as > StarCraft: Remastered map, 1.16.1 map, Cosmonarchy map)
     void openNewPageSdl(int kind);  // (sdl_new_page.inc: 2, the New page of a Cosmonarchy map)
@@ -587,7 +587,7 @@ void registerMapCommands() {
     addCommand(ID_FILE_REOPEN_SC, "file.reopenClassic", L"Reopen as StarCraft 1.16.1 map", "File", [] { reopenActiveAs(1); });
     addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", [] { recolorShow(); });
     if (kBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", [] { passagesShow(); });
-    addCommand(ID_SCEN_PATHCHECK, "scen.checkPathing", L"Check &pathing (nooks and crannies)", "Scenario", [] { pathingCheckCommand(); });
+    addCommand(ID_SCEN_PATHCHECK, "scen.checkPathing", L"Check &pathing", "Scenario", [] { pathingCheckCommand(); });
     // View: the camera. Ctrl with + or - (the layout's keys), and the number pad's + and -, are the map view's own keys:
     // the number row's - is player 11 (sdl_main_view.inc).
     addCommand(ID_VIEW_ZOOMIN, "view.zoomIn", L"Zoom &in", "View", [] {

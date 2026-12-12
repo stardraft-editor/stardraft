@@ -133,7 +133,7 @@ std::vector<std::wstring> sdlOpenFiles() {
     }
     return files;
 }
-// The quit keeps what is open (the setting LastSession), for Program options > Open the last session's tabs on start
+// The quit keeps what is open (the setting LastSession), for Program options > Open last session's tabs on start
 // (GitHub feedback #270). Not a test run: it has no session of the user.
 void sdlSessionWrite() {
     if (!gSilent) prefs::setList(L"LastSession", sdlOpenFiles());
@@ -180,13 +180,13 @@ void restartProgramSdl() {
     });
 }
 
-// Program options > Reset all program settings: a question; then (each changed tab asked about, as a quit) every value
+// Program options > Reset all settings: a question; then (each changed tab asked about, as a quit) every value
 // of the settings file goes but the recent lists, this run saves nothing more (its values would come back), and
 // StarDraft 2 starts again with the default values.
 void resetSettingsSdl() {
     if (!gRoot || gNoBoxes) return;
-    if (msgbox::ask(*gRoot, shellTr(L"Reset all program settings"),
-                    shellTr(L"Give every program setting its default value, then restart? Your maps, projects and recent lists stay as they are."),
+    if (msgbox::ask(*gRoot, shellTr(L"Reset all settings"),
+                    shellTr(L"Reset all settings and restart? Your maps, projects and recent lists stay."),
                     {shellTr(L"&Reset and restart"), shellTr(L"Cancel")}, msgbox::Icon::Warning) != 0)
         return;
     confirmQuit([] {
@@ -382,8 +382,8 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
     OptionsValues v;
     gOptionsProgram.values(v);
     std::vector<ProgramOptionRow> out = {
-        {ID_OPT_LASTPROJECT, L"Open the last project on start", L"General", v.openLast},
-        {ID_OPT_LASTSESSION, L"Open the last session's tabs on start", L"General", v.openSession},
+        {ID_OPT_LASTPROJECT, L"Open last project on start", L"General", v.openLast},
+        {ID_OPT_LASTSESSION, L"Open last session's tabs on start", L"General", v.openSession},
         {ID_THEME_DARK, L"Theme: Dark", L"Appearance", !v.light && !v.themeAuto},
         {ID_THEME_LIGHT, L"Theme: Light", L"Appearance", v.light && !v.themeAuto},
         {ID_OPT_TINTICONS, L"Unit icons in the accent color", L"Appearance", v.tintIcons},
@@ -392,7 +392,7 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
         {ID_VIEW_SMOOTHZOOM, L"Smooth zoom", L"Map", v.smoothZoom},
         {ID_VIEW_SMOOTHPAN, L"Smooth pan", L"Map", v.smoothPan},
         {ID_OPT_ASKSTARTLOC, L"Ask about missing start locations", L"Map", v.askStartLocations},
-        {ID_OPT_MANYSTARTS, L"Many start locations for each player", L"Map", v.manyStartLocations},
+        {ID_OPT_MANYSTARTS, L"Allow extra start locations", L"Map", v.manyStartLocations},
         {ID_OPT_UPDATECHECK, L"Look for updates", L"General", v.checkUpdates},
     };
     if (v.systemTheme) out.insert(out.begin() + 4, {ID_THEME_SYSTEM, L"Theme: Automatic", L"Appearance", v.themeAuto});

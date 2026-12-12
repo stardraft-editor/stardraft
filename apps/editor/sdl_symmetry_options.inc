@@ -207,7 +207,7 @@ public:
     SymmetryOptionsPanel() {
         enabled_.setLabel(tr(L"Place this copy"));
         previous_.setText(L"\u2039");next_.setText(L"\u203a");
-        previous_.setTip(tr(L"Select the previous copy"));next_.setTip(tr(L"Select the next copy"));
+        previous_.setTip(tr(L"Select previous copy"));next_.setTip(tr(L"Select next copy"));
         copies_.setTip(tr(L"Select a symmetry copy to change its terrain or placement"));
         copies_.searchable=true;
         copies_.listInWindow=false;
@@ -312,7 +312,7 @@ public:
         int enabled=0;
         if(editor_)for(const auto& t:transforms_){const auto& o=editor_->copyOptions();const auto at=std::find_if(o.choices.begin(),o.choices.end(),[&](const auto& c){return c.key==t.key();});enabled+=at==o.choices.end()||at->enabled;}
         const auto source=editor_&&gState.mode==Mode::Terrain&&gState.palette>0?widen(editor_->terrainName(uint16_t(gState.palette)))+L" \u00b7 ":std::wstring();
-        c.text({x0+scale(90),scale(212),right,scale(238)},editor_?source+std::to_wstring(enabled)+L" / "+std::to_wstring(transforms_.size())+tr(L" copies placed"):tr(L"Open a map"),kDim,draw::kMiddle|draw::kRight|draw::kEllipsis);
+        c.text({x0+scale(90),scale(212),right,scale(238)},editor_?source+std::to_wstring(enabled)+L" / "+std::to_wstring(transforms_.size())+tr(L" copies placed"):tr(L"Open map"),kDim,draw::kMiddle|draw::kRight|draw::kEllipsis);
     }
     static bool check(std::string& out) {
         if(!gState.ed||!gState.ed->isOpen()){out="symmetry-options: open a map (WRONG)\n";return true;}
@@ -496,7 +496,7 @@ void symmetryOptionsMenu(draw::View& from, draw::Point at) {
     }
     items.push_back(Item{.separator = true});
     Item defaults;
-    defaults.label = tr(L"Default terrain of the copies");
+    defaults.label = tr(L"Default terrain for copies");
     defaults.enabled = copies.size() > 1;
     defaults.sub = terrainItems(options.terrain, L"Same as the brush", [](CopyOptions& o, int id) { o.terrain = id; });
     items.push_back(std::move(defaults));

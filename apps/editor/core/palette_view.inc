@@ -171,11 +171,11 @@ MenuModel paletteMenuModel(Mode mode, const PaletteView& v, int pin, PaletteSort
                            int mask = -1) {
     MenuModel m;
     if (mask >= 0) {  // (a terrain's row: its mask item, as Alt+click; mask 1: it is in the mask)
-        m.push_back(menuItem(kPalMask, mask ? L"Remove from the &mask" : L"Add to the &mask", L"Alt+click"));
+        m.push_back(menuItem(kPalMask, mask ? L"Remove from &mask" : L"Add to &mask", L"Alt+click"));
         m.push_back(menuSeparator());
     }
     if (pin >= 0) {
-        m.push_back(menuItem(kPalPin, pin ? L"Un&pin" : L"&Pin to the top"));
+        m.push_back(menuItem(kPalPin, pin ? L"Un&pin" : L"&Pin to top"));
         if (pin) {  // (a pinned doodad: its place in the pinned doodads; pinMove: up -1, down 1)
             m.push_back(menuItem(kPalPinUp, L"Move &up", {}, (pinMoves & 1) != 0));
             m.push_back(menuItem(kPalPinDown, L"Move &down", {}, (pinMoves & 2) != 0));

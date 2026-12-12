@@ -185,7 +185,7 @@ int simDrawnBoostWorkers(int kind) {
 }
 // A boost's state: searching, how many workers it made faster, or nothing yet.
 std::wstring simBoostState(int kind) {
-    if (!simMiningHasBases()) return tr(L"Select a base");
+    if (!simMiningHasBases()) return tr(L"Select base");
     const sim::BoostStatus st = simEngine().boostStatus(kind);
     if (st.running) return tr(L"Searching\x2026");
     if (!st.finished) return tr(kSimBoostAbout[kind]);  // (not searched yet: what it finds)
@@ -399,7 +399,7 @@ public:
             };
         }
         workers.keepOnLeave = false, workers.horizontal = true;
-        workers.tipText = tr(L"The number of workers: 1 to 8 for each mineral field, 1 to 60 for each base. Click to type a number. The arrows and the mouse wheel change it.");
+        workers.tipText = tr(L"Workers: 1 to 8 for each mineral field, 1 to 60 for each base");
         workers.onChange = [](int v) {
             prefs::setNumber(simSettings().kind == 0 ? L"SimWorkersPerField" : L"SimWorkers", v);
             shellPost([] { simMiningRestart(); });  // (the mining again: its boosts were for those workers)
@@ -425,7 +425,7 @@ public:
         for (int k = 0; k < 3; ++k) {
             budget[k].unit = L"s", budget[k].lo = optionsview::kSimSearchMin, budget[k].hi = optionsview::kSimSearchMax;
             budget[k].next = simSearchStep;
-            budget[k].tipText = tr(L"Search time in seconds for the next Search or Continue, 1 to 600. Click to type a number. The arrows and the mouse wheel change it.");
+            budget[k].tipText = tr(L"Search time in seconds for the next Search or Continue, 1 to 600");
             budget[k].onChange = [k](int v) { prefs::setNumber(optionsview::kSimSearchKeys[k], v), simRedraw(); };
             search[k].setTip(tr(L"Search for this boost at the selected bases. Continue searches on from where it stopped."));
             search[k].onClick = [k] {

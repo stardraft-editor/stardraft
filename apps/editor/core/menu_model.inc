@@ -83,7 +83,7 @@ void assignMenuKeys(MenuModel& items) {
 MenuModel buildMenuModel() {
     MenuModel project{menuItem(ID_PROJ_NEW, L"&New EUD project"),
                       menuItem(ID_PROJ_OPEN, L"&Open project\x2026"),
-                      menuItem(ID_PROJ_FROMMAP, L"&Make this map a project\x2026"),
+                      menuItem(ID_PROJ_FROMMAP, L"Convert &map to project\x2026"),
                       menuSeparator(),
                       menuItem(ID_PROJ_COMPILE, L"&Build"),
                       menuItem(ID_PROJ_ADDSCRIPT, L"&Add script\x2026"),
@@ -157,7 +157,7 @@ MenuModel buildMenuModel() {
     edit.push_back(menuSeparator());
     menuCommand(edit, "edit.resizeMap");
     // The Tools menu: the checks of the map, doodads where they fit (roadmap R37), the map revealers and the simulation.
-    MenuModel tools{menuItem(ID_SCEN_CHECK, L"&Check that StarCraft can start the map")};  // (Measure: a Terrain tool)
+    MenuModel tools{menuItem(ID_SCEN_CHECK, L"&Check map")};  // (Measure: a Terrain tool)
     {
         menuCommand(tools, "scen.checkPathing");
         tools.push_back(menuSeparator());
@@ -259,7 +259,7 @@ MenuModel buildMenuModel() {
     menuCommand(view, "view.minimap");
     menuCommand(view, "view.mapOnly");
     bool collabMapShared();  // (sdl_collab.inc: in a session; without the entry points (collabUi), the item only then)
-    if (collabUi() || (kCollab && collabMapShared())) view.push_back(menuItem(ID_COLLAB_MINIMAP, L"Colla&borators on the minimap"));  // (collaborative editing: their views)
+    if (collabUi() || (kCollab && collabMapShared())) view.push_back(menuItem(ID_COLLAB_MINIMAP, L"Colla&borators on minimap"));  // (collaborative editing: their views)
     {  // each mode's palette in a window of its own (Roadmap R40: core/dock_prefs.inc, kFloatPalNames)
         MenuModel floating;
         menuCommands(floating, "View/Floating palettes");
@@ -300,31 +300,31 @@ MenuModel buildMenuModel() {
     // Options: the snap and placement rules of units and of doodads (a submenu each), the sprites' and the locations'
     // own items, the terrain copy, then the program options (the window).
     auto placeItems = [](int fit, int nearest, int anywhere) {
-        return MenuModel{menuItem(fit, L"Place &only where it fits"), menuItem(nearest, L"&Move to the nearest place where it fits"),
+        return MenuModel{menuItem(fit, L"Place &only where valid"), menuItem(nearest, L"&Move to nearest valid place"),
                          menuItem(anywhere, L"Place &anywhere"), menuSeparator()};
     };
     auto append = [](MenuModel& to, MenuModel&& from) {
         for (MenuItem& it : from) to.push_back(std::move(it));
     };
     MenuModel units, doodads;
-    units.push_back(menuItem(ID_SNAP_UNITS, L"&Snap units to the grid"));
-    units.push_back(menuItem(ID_OPT_SNAPBUILDINGS, L"Snap &buildings to tile edges"));
+    units.push_back(menuItem(ID_SNAP_UNITS, L"&Snap units to grid"));
+    units.push_back(menuItem(ID_OPT_SNAPBUILDINGS, L"Snap &buildings to tiles"));
     units.push_back(menuSeparator());
     append(units, placeItems(ID_OPT_STRICT, ID_OPT_SNAPVALID, ID_OPT_ILLEGAL));
-    units.push_back(menuItem(ID_OPT_STACK, L"&Can be on top of others"));
-    units.push_back(menuItem(ID_OPT_RESDIST, L"Keep &resources 3 tiles from town halls"));
-    units.push_back(menuItem(ID_OPT_RANDOMFACING, L"Randomize unit &direction when placed"));
-    units.push_back(menuItem(ID_OPT_DRAGBACK, L"Dragged units &go back to the last place where they fit"));
-    units.push_back(menuItem(ID_OPT_MANYSTARTS, L"Many start &locations for each player"));
+    units.push_back(menuItem(ID_OPT_STACK, L"Allow sta&cking"));
+    units.push_back(menuItem(ID_OPT_RESDIST, L"Enfo&rce resource distance"));
+    units.push_back(menuItem(ID_OPT_RANDOMFACING, L"Ran&dom unit direction"));
+    units.push_back(menuItem(ID_OPT_DRAGBACK, L"Return dra&gged units to valid place"));
+    units.push_back(menuItem(ID_OPT_MANYSTARTS, L"A&llow extra start locations"));
     append(doodads, placeItems(ID_DOODAD_FIT, ID_DOODAD_NEAREST, ID_DOODAD_ANYWHERE));
-    doodads.push_back(menuItem(ID_DOODAD_KEEP, L"&Keep doodads under painted terrain"));
+    doodads.push_back(menuItem(ID_DOODAD_KEEP, L"&Keep doodads when painting"));
     MenuModel options{menuPopup(L"&Units", units),
                       menuPopup(L"&Doodads", doodads),
-                      menuItem(ID_SNAP_SPRITES, L"Snap &sprites to the grid"),
-                      menuItem(ID_SNAP_LOCATIONS, L"Snap &locations to the grid"),
+                      menuItem(ID_SNAP_SPRITES, L"&Snap sprites to grid"),
+                      menuItem(ID_SNAP_LOCATIONS, L"Snap &locations to grid"),
                       menuSeparator(),
-                      menuItem(ID_OPT_LOCWRAP, L"Location names in lines that &fit"),
-                      menuItem(ID_OPT_DRAGOBJECTS, L"D&rag objects to move them"),
+                      menuItem(ID_OPT_LOCWRAP, L"&Wrap location names"),
+                      menuItem(ID_OPT_DRAGOBJECTS, L"D&rag to move objects"),
                       menuSeparator(),
                       menuItem(ID_EDIT_TERRAINUNITS, L"Terrain copy includes u&nits"),
                       menuItem(ID_EDIT_TERRAINDOODADS, L"Terrain copy includes d&oodads"),
@@ -337,7 +337,7 @@ MenuModel buildMenuModel() {
                    menuItem(ID_HELP_DISCORD, L"&Join Discord"),
                    menuItem(ID_HELP_GITHUB, L"StarDraft 2 on &GitHub"),
                    menuSeparator(),
-                   menuItem(ID_HELP_WHATSNEW, L"&What is new"),
+                   menuItem(ID_HELP_WHATSNEW, L"&Release notes"),
                    menuItem(ID_HELP_UPDATES, L"Check for &updates"),
                    menuSeparator(),
                    menuItem(ID_HELP_CREDITS, L"&Credits"),

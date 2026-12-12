@@ -332,9 +332,9 @@ MenuModel classicEntryMenuModel(int tab, int e, const std::wstring& copied, cons
     item(kClassicMenuCopy, L"&Copy values", L"Ctrl+C", true);
     item(kClassicMenuPaste, tr(L"&Paste values") + (paste ? L" (" + copied + L")" : std::wstring()), L"Ctrl+V", paste);
     separator();
-    item(kClassicMenuReset, L"&Reset to the game's values", L"", classicEntryChanged(tab, e));
+    item(kClassicMenuReset, L"&Reset to game values", L"", classicEntryChanged(tab, e));
     separator();
-    item(kClassicMenuPin, classicPinned(tab, e) ? L"Un&pin" : L"&Pin to the top", L"", true);
+    item(kClassicMenuPin, classicPinned(tab, e) ? L"Un&pin" : L"&Pin to top", L"", true);
     if (classicPinned(tab, e)) {  // (its place in the pinned entries)
         item(kClassicMenuPinUp, L"Move &up", L"", pinCanMove(dataPins(classicDataTab(tab)), e, -1, shown));
         item(kClassicMenuPinDown, L"Move &down", L"", pinCanMove(dataPins(classicDataTab(tab)), e, 1, shown));

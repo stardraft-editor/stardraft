@@ -215,7 +215,7 @@ int paintImagePlayer(draw::Canvas& c, DataPicturesHost& host, int image, int x, 
         c.roundBox({r.left + in, r.top + in, r.right - in, r.bottom - in}, draw::rgb(uint8_t(rgb >> 16), uint8_t(rgb >> 8), uint8_t(rgb)), kDim,
                    float(scale(2)));
         host.pictureArea(r, [&host] { gImagePlayer.owner = (gImagePlayer.owner + 1) % 12, host.pictureRepaint(); }, nullptr,
-                         L"Show the next player's color", draw::Cursor::Hand);
+                         L"Show next player's color", draw::Cursor::Hand);
     }
     next();
     glyphButton(c, host, {bx, by, bx + bs, by + bs}, UiIcon::Grid, gImagePlayer.groundOn,

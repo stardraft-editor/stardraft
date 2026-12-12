@@ -157,7 +157,7 @@ struct TopBarView final : stardraft::draw::View {
                 brushesRc = {dots.left, dots.top, joined.right, dots.bottom};
                 if (n <= 12) stripLook::turnDots(c, dots, n, n > 1 ? kText : kDim);
                 else c.text(dots, std::to_wstring(n), kText, draw::kCenter | kMiddle);
-                static const wchar_t* const kBrushesTip = L"Brushes: the brushes go round the symmetry center in equal steps, 1 to 64. The arrows and the mouse wheel change it.";
+                static const wchar_t* const kBrushesTip = L"Brushes: how many go round the symmetry center, 1 to 64";
                 surface.add({dots, nullptr, [] { stripNumberStep(kNumTurns, 1); }, tr(kBrushesTip), draw::Cursor::Hand});
                 for (int k = 0; k < 2; ++k) {
                     const int mid = (br.top + br.bottom) / 2;
@@ -279,7 +279,7 @@ struct TopBarView final : stardraft::draw::View {
             c.setFont(ofi);
             if (on)
                 surface.add({ib, nullptr, [] { command(ID_COLLAB_SHARE); },
-                             state.empty() ? L"Invite people to edit this map with you (collaborative editing, experimental)" : L"Show the collaborative editing session",
+                             state.empty() ? L"Invite people to edit this map with you (collaborative editing, experimental)" : L"Show collaborative editing session",
                              draw::Cursor::Hand});
             gCollabAnchor = {ib.left + frame().left, ib.top + frame().top, ib.right + frame().left, ib.bottom + frame().top};
             // The others in the session: a circle each in their color with their initial (at most 5, then +N); a click

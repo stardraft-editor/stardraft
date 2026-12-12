@@ -61,7 +61,7 @@ std::wstring stringHotkeyText(const StringButtonParts& p) {
 
 // The button types, in the order of the type byte.
 const wchar_t* stringButtonTypeName(int type) {
-    static const wchar_t* types[] = {L"Command", L"Make a unit", L"Upgrade", L"Use a technology", L"Research a technology", L"Morph a unit"};
+    static const wchar_t* types[] = {L"Command", L"Make unit", L"Upgrade", L"Use technology", L"Research a technology", L"Morph a unit"};
     return type >= 0 && type < 6 ? types[type] : L"None";
 }
 

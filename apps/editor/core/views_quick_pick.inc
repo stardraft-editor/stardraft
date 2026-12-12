@@ -183,7 +183,7 @@ std::vector<PaletteUnit> quickPickFilter(std::vector<PaletteUnit> items, const s
     if (scored.size() > 400) scored.erase(scored.begin() + 400, scored.end());
     if (open) {
         PaletteUnit u;
-        u.value = kBrowseProjectRow, u.label = tr(L"Browse for a project\x2026"), u.section = tr(L"File > Project > Open project");
+        u.value = kBrowseProjectRow, u.label = tr(L"Browse for project\x2026"), u.section = tr(L"File > Project > Open project");
         scored.push_back({0, std::move(u)});
     }
     std::vector<PaletteUnit> out;
@@ -236,13 +236,13 @@ void quickPickRun(QuickPickKind kind, bool replace, int v) {
 
 // The search field's cue for the kind (the mode's, or Replace with's).
 std::wstring quickPickCue(QuickPickKind kind, bool replace, Mode mode) {
-    static const wchar_t* cues[kModeCount] = {L"Paint a terrain", L"Place a unit", L"Place a doodad", L"Go to a location", L"Place a sprite"};
-    static const wchar_t* replaceCues[kModeCount] = {L"", L"Replace with a unit", L"Replace with a doodad", L"", L"Replace with a sprite"};
+    static const wchar_t* cues[kModeCount] = {L"Paint terrain", L"Place unit", L"Place doodad", L"Go to location", L"Place sprite"};
+    static const wchar_t* replaceCues[kModeCount] = {L"", L"Replace with unit", L"Replace with doodad", L"", L"Replace with sprite"};
     if (kind == QuickPickKind::Open) return tr(L"Go to an open tab, or open a recent project or map");
     if (kind == QuickPickKind::Data) return L"Go to a .dat entry";
     if (kind == QuickPickKind::Custom) return gQuickCustom.cue;
     if (!replace && mode == Mode::Terrain && tilesOn() && gTiles->stamps) return tr(L"Place custom terrain");
-    if (!replace && mode == Mode::Terrain && tilesOn()) return tr(L"Place a tile");
+    if (!replace && mode == Mode::Terrain && tilesOn()) return tr(L"Place tile");
     return replace ? replaceCues[int(mode)] : cues[int(mode)];
 }
 

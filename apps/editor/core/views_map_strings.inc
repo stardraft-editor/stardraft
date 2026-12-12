@@ -234,7 +234,7 @@ public:
             gMapStrings.filter = v;
             fillList();
         };
-        add_.setTip(L"Add a string to the table");
+        add_.setTip(L"Add string to table");
         delete_.setTip(L"Delete the string when the map does not use it (Del)");
         up_.setTip(L"Give the string the id before it and change each use of it (Alt+Up)");
         down_.setTip(L"Give the string the id after it and change each use of it (Alt+Down)");

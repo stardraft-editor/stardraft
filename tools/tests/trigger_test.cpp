@@ -805,7 +805,7 @@ int main(int argc, char** argv) {
               "Run a trigger runs a trigger in Definitions");
         check(rs.renameTrigger("Give gold", "Give minerals") == 1 && rs.roots[0].children.back().name == "Give minerals" &&
                   rs.roots[1].children[0].actions.back().args[0] == "Give minerals",
-              "renaming a trigger in Definitions renames its Run a trigger blocks");
+              "renaming a trigger in Definitions renames its Run trigger blocks");
         rs.roots[0].children.back().actions.push_back(block("act.runtrigger", {"Give minerals"}));
         ri.clear();
         rs.generate(map, ri);
@@ -1023,10 +1023,10 @@ int main(int argc, char** argv) {
     check(hasIssue(found, "they can miss Exactly", TriggerIssue::Level::Warning), "checker: Exactly on game time");
     check(hasIssue(found, "has a value only in For each player", TriggerIssue::Level::Warning), "checker: current player outside For each player");
     check(hasIssue(found, "the other triggers of the player stop", TriggerIssue::Level::Warning), "checker: Wait");
-    check(hasIssue(found, "no location Nowhere") && hasIssue(found, "Use a value from 1 to 255") && hasIssue(found, "no variable with the name gld"),
+    check(hasIssue(found, "no location Nowhere") && hasIssue(found, "Use value from 1 to 255") && hasIssue(found, "no variable with the name gld"),
           "checker: unknown location, out of range, unknown variable");
     check(hasIssue(found, "no clear type", TriggerIssue::Level::Info), "unclear types are reported");
-    check(hasIssue(found, "is not a number. Use set to") && hasIssue(found, "Use a value from 0 to 129"), "checker: adding to a yes/no, a weapon past the last");
+    check(hasIssue(found, "is not a number. Use set to") && hasIssue(found, "Use value from 0 to 129"), "checker: adding to a yes/no, a weapon past the last");
     check(hasIssue(found, "Use an item of rounds from 0 to 9") && hasIssue(found, "MAX_WAVES is a constant. You cannot change it"),
           "checker: an index past a list's end (through a constant), changing a constant");
     check(hasIssue(found, "Put Leave the loop in a loop"), "checker: leaving a loop outside one");
@@ -1074,7 +1074,7 @@ int main(int argc, char** argv) {
              TriggerIssue::Level::Error},
             {"an unknown variable", [&](TriggerNode& t) { t.actions = {block("act.setvar", {"SetTo", "1", "nope"})}; }, "no variable with the name nope",
              TriggerIssue::Level::Error},
-            {"a value out of range", [&](TriggerNode& t) { t.actions = {block("act.createunit", {"999"})}; }, "Use a value from", TriggerIssue::Level::Error},
+            {"a value out of range", [&](TriggerNode& t) { t.actions = {block("act.createunit", {"999"})}; }, "Use value from", TriggerIssue::Level::Error},
             {"an index out of range", [&](TriggerNode& t) { t.actions = {block("act.listset", {"waves", "4", "SetTo", "1"})}; }, "from 0 to 3",
              TriggerIssue::Level::Error},
             {"division by zero", [&](TriggerNode& t) { t.actions = {block("act.setvar", {"SetTo", "gold / 0", "gold"})}; }, "Do not divide by zero",
@@ -1725,7 +1725,7 @@ H1: 00
         }
     }
 
-    // Select on the map (TRG-137, TRG-139): the blocks' points, the uses of a location or a unit, the point's text.
+    // Select on map (TRG-137, TRG-139): the blocks' points, the uses of a location or a unit, the point's text.
     {
         int points = 0;
         for (const TriggerDef& d : TriggerDef::all()) {
