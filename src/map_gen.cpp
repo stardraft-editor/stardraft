@@ -2330,6 +2330,24 @@ static void tileFeature(const double q[4][3], bool light, float f[12]) {
     }
 }
 
+// The image's color after the Tiles adjustments (TER-107): brightness, contrast, saturation, then the hue's turn round
+// the gray axis.
+static void imageAdjust(const MeleeSettings& s, double c[3]) {
+    if (s.imageHue == 0 && s.imageSaturation == 100 && s.imageBrightness == 0 && s.imageContrast == 50) return;
+    const double add = std::clamp(s.imageBrightness, -50, 50) * 2.55, k = std::pow(2.0, (std::clamp(s.imageContrast, 0, 100) - 50) / 25.0);
+    for (int i = 0; i < 3; ++i) c[i] = 128 + (c[i] + add - 128) * k;
+    const double sat = std::clamp(s.imageSaturation, 0, 200) / 100.0, gray = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    for (int i = 0; i < 3; ++i) c[i] = gray + (c[i] - gray) * sat;
+    if (s.imageHue != 0) {
+        const double a = s.imageHue * 3.14159265358979323846 / 180, cs = std::cos(a), sn = std::sin(a);
+        const double r = c[0], g = c[1], b = c[2];
+        c[0] = r * (0.213 + cs * 0.787 - sn * 0.213) + g * (0.715 - cs * 0.715 - sn * 0.715) + b * (0.072 - cs * 0.072 + sn * 0.928);
+        c[1] = r * (0.213 - cs * 0.213 + sn * 0.143) + g * (0.715 + cs * 0.285 + sn * 0.140) + b * (0.072 - cs * 0.072 - sn * 0.283);
+        c[2] = r * (0.213 - cs * 0.213 - sn * 0.787) + g * (0.715 - cs * 0.715 + sn * 0.715) + b * (0.072 + cs * 0.928 + sn * 0.072);
+    }
+    for (int i = 0; i < 3; ++i) c[i] = std::clamp(c[i], 0.0, 255.0);
+}
+
 // Image as tiles: each map tile is the tileset's tile with the nearest 4 quarters (TER-107). The tiles: the terrain
 // groups (not the doodads' groups, from 1024), each megatile once.
 static std::vector<uint16_t> imageTiles(const Tileset& ts, const MeleeSettings& s, int size, int iw, int ih, const std::vector<uint8_t>& rgba) {
@@ -2381,6 +2399,7 @@ static std::vector<uint16_t> imageTiles(const Tileset& ts, const MeleeSettings& 
             for (int k = 0; k < 4; ++k) {
                 const double qx = ox + (x + (k % 2) * 0.5) * tw, qy = oy + (y + (k / 2) * 0.5) * th;
                 imageAverage(iw, ih, rgba, qx, qy, qx + tw / 2, qy + th / 2, q[k]);
+                imageAdjust(s, q[k]);
             }
             float f[12];
             tileFeature(q, s.imageMatchLight, f);

@@ -352,6 +352,13 @@ std::string shotNewPageState() {
     if (v.advancedRect.right > 0) s += " advanced@" + mid(v.advancedRect);
     if (v.terrainRect.right > 0) s += " terrain@" + mid(v.terrainRect);
     if (v.seedRect.right > 0) s += " seed@" + mid(v.seedRect);
+    {  // (FNV-1a of the preview's tiles: two previews with other tiles differ)
+        std::uint32_t h = 2166136261u;
+        for (uint16_t t : v.tiles) h = (h ^ (t & 0xFF)) * 16777619u, h = (h ^ (t >> 8)) * 16777619u;
+        char hex[16];
+        std::snprintf(hex, sizeof hex, "%08x", h);
+        s += std::string(" tileshash=") + hex;
+    }
     s += " preview@" + mid(v.previewRect) + " zoom=" + std::to_string(v.zoom) + " pan=" + std::to_string(int(std::lround(v.panX * 1000))) + "," + std::to_string(int(std::lround(v.panY * 1000)));
     return s;
 }

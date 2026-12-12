@@ -573,7 +573,8 @@ public:
             return "image " + (s.image.empty() ? std::string("none") : narrow(s.image.filename().wstring())) + " era " + std::to_string(s.era) + " colors " +
                    std::to_string(int(s.imageColors)) + " water " + std::to_string(s.imageWater) + " high " + std::to_string(s.imageHigh) + " invert " +
                    std::to_string(int(s.imageInvert)) + " crop " + std::to_string(int(s.imageCrop)) + " tiles " + std::to_string(int(s.imageTiles)) +
-                   " light " + std::to_string(int(s.imageMatchLight)) + " rule " + std::to_string(s.imageColorRule) + " order " + std::to_string(s.imageColorOrder) + " contrast " + std::to_string(s.imageContrast) + " clear " +
+                   " light " + std::to_string(int(s.imageMatchLight)) + " rule " + std::to_string(s.imageColorRule) + " order " + std::to_string(s.imageColorOrder) + " contrast " + std::to_string(s.imageContrast) + " hue " + std::to_string(s.imageHue) + " saturation " + std::to_string(s.imageSaturation) +
+                   " brightness " + std::to_string(s.imageBrightness) + " clear " +
                    std::to_string(int(s.imageNullClear)) + " doodads " + std::to_string(s.doodads) + " size " +
                    std::to_string(s.size) + " seed " + meleeSeedCode(seed, pins);
         if (s.kind == 3)
@@ -931,6 +932,7 @@ private:
              std::to_string(int(s.imageInvert)) + "," + std::to_string(int(s.imageCrop)) + "," + std::to_string(int(s.imageTiles)) + "," +
              std::to_string(int(s.imageMatchLight)) + "," + std::to_string(int(s.imageNullClear));
         k += "," + std::to_string(s.imageColorRule) + "," + std::to_string(s.imageColorOrder) + "," + std::to_string(s.imageContrast);
+        k += "," + std::to_string(s.imageHue) + "," + std::to_string(s.imageSaturation) + "," + std::to_string(s.imageBrightness);
         return k + "," + layersText(s) + " " + meleeSeedCode(seed, pins);
     }
     // The layers as text ("layers t:a:s:e:o,...", Blank: "blank").

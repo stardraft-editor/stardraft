@@ -62,6 +62,9 @@ struct MeleeSettings {
     // image's three main color groups, dark to light, are water, ground and high ground in the order of
     // imageColorOrder, 0 to 5).
     int imageColorRule = 4;
+    // Tiles (imageTiles): the image's colors are changed before each part is matched to a tile. Hue: -180 to 180 degrees;
+    // saturation: 0 to 200 percent; brightness: -50 to 50; 0, 100 and 0 are the image as it is. imageContrast applies too.
+    int imageHue = 0, imageSaturation = 100, imageBrightness = 0;
     bool previewDoodads = false;    // the preview's map has the doodads too (the New map page; not part of the map's choices)
     int imageColorOrder = 0;
     int imageContrast = 50;         // light and dark: 0 to 100, 50 as the image is; more: the light and the dark parts further apart

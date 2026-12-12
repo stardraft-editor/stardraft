@@ -852,6 +852,11 @@ CASES += [
     ("genpage-image-light", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
                              "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
                              "--click", "1368,612", "--wait", "1500", "--click", "1368,644", "--wait", "4000"], "data"),
+    # The same image as tiles, then Hue 120 typed (TER-107): other tiles than with Hue 0.
+    ("genpage-image-hue", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
+                           "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
+                           "--click", "1368,612", "--wait", "3000", "--wait", "300", "--click", "1095,676", "--key", "Ctrl+A", "--type", "120", "--key", "Enter",
+                           "--wait", "3000", "--wait", "300"], "data"),
     # The same image, Read as Colors (TER-106), then Colors as Satellite (the third way).
     ("genpage-image-colors", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,295",
                               "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
@@ -2972,6 +2977,19 @@ def check_genpage_image_tiles(output, light=False):
 
 def check_genpage_image_light(output):
     return check_genpage_image_tiles(output, True)
+
+
+def check_genpage_image_hue(output):
+    """None when the tiles of the image at Hue 120 are not the tiles at Hue 0."""
+    at = {}
+    for hue, which, h in re.findall(r" tiles 1 .*? hue (-?\d+) .*?for (these|other) choices[\s\S]*?tileshash=([0-9a-f]{8})", output):
+        if which == "these":
+            at[int(hue)] = h
+    if 0 not in at or 120 not in at:
+        return f"no preview for Hue 0 and Hue 120 (have {sorted(at)})"
+    if at[0] == at[120]:
+        return f"Hue 120 gives the same tiles as Hue 0 ({at[0]})"
+    return None
 
 
 def check_genpage_image_colors(output):
@@ -5302,7 +5320,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
-          "genpage-pin": check_genpage_pin, "genpage-neutral": check_genpage_neutral, "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-add": check_genpage_add, "genpage-image-colors": check_genpage_image_colors,
+          "genpage-pin": check_genpage_pin, "genpage-neutral": check_genpage_neutral, "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-add": check_genpage_add, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
           "newpage-number-wheel": check_newpage_number_wheel, "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,

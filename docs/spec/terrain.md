@@ -462,7 +462,11 @@ Users (STRATEGY.md, "Users"):
   tileset's tile whose 4 quarters (16 x 16 pixels each) are nearest to the 4 quarters of the image's part for that
   tile (squared distance): the tiles of the terrain groups (2 to 1023, not the doodads' groups), each megatile once.
   Match: Colors (the default value: R, G and B) or Light and saturation (the light and 0.6 times the saturation of each
-  quarter, the hue left out). A map of tiles has no ISOM, no doodads and no patches: Read as, the light rows, Invert,
+  quarter, the hue left out). Under Match, four values change the image's colors before the match (imageAdjust), so
+  the same image gives other tiles: Hue (-180 to 180 degrees, 0 as the image is: a turn round the gray axis), Saturation
+  (0 to 200%, 100 as it is, 0 gray), Brightness (-50 to 50, 0 as it is: 2.55 a step on each channel) and Contrast (0 to
+  100, 50 as it is: TER-106's value and formula, on each channel round 128). The order: brightness, contrast, saturation,
+  hue. They are part of the page's choices (the preview is made again; the state line has them). A map of tiles has no ISOM, no doodads and no patches: Read as, the light rows, Invert,
   the Terrain rows and Advanced do not show. Fit is in both. The preview shows the map that Create makes. `melee_gen_test`
   checks that a black part gets darker tiles than a white part, in both Match ways, in less than 4 s for 96 x 96.
 - TER-108: (The columns are now TER-122's.) The Generate map page fills the workspace (not the map view's room between the side columns). The preview is

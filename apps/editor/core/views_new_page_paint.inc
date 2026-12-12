@@ -357,10 +357,19 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
         if (!s.image.empty()) {  // (the image's choices: once there is an image)
             cy = stepsRow(c, cx, cy, labelW, cr, L"Fit", genpage::kImageFit, s.imageCrop ? 1 : 0, [this](int v) { settings.imageCrop = v == 1, changed(); });
             cy = stepsRow(c, cx, cy, labelW, cr, L"Make as", genpage::kImageMake, s.imageTiles ? 1 : 0, [this](int v) { settings.imageTiles = v == 1, changed(); });
-            if (s.imageTiles)
+            if (s.imageTiles) {
                 cy = stepsRow(c, cx, cy, labelW, cr, L"Match", genpage::kImageMatch, s.imageMatchLight ? 1 : 0,
                               [this](int v) { settings.imageMatchLight = v == 1, changed(); });
-            else
+                // (the image's colors before the match: other tiles for the same image)
+                cy = numberRow(c, cx, cy, labelW, cr, "ihue", L"Hue", s.imageHue, -180, 180, 1, nullptr, [this](int v) { settings.imageHue = v, changed(); },
+                               L"\x00B0", L"Turns the image's colors round the color wheel before the tiles are matched (0: as the image is)");
+                cy = numberRow(c, cx, cy, labelW, cr, "isat", L"Saturation", s.imageSaturation, 0, 200, 1, nullptr,
+                               [this](int v) { settings.imageSaturation = v, changed(); }, L"%", L"100: the colors of the image; 0: gray; more than 100: stronger colors");
+                cy = numberRow(c, cx, cy, labelW, cr, "ibright", L"Brightness", s.imageBrightness, -50, 50, 1, nullptr,
+                               [this](int v) { settings.imageBrightness = v, changed(); }, L"", L"Less than 0: darker tiles; more than 0: lighter tiles");
+                cy = numberRow(c, cx, cy, labelW, cr, "icontrast", L"Contrast", s.imageContrast, 0, 100, 1, nullptr,
+                               [this](int v) { settings.imageContrast = v, changed(); }, L"", L"More than 50: the light and the dark parts are further apart");
+            } else
                 cy = stepsRow(c, cx, cy, labelW, cr, L"Read as", genpage::kImageRead, s.imageColors ? 1 : 0,
                               [this](int v) { settings.imageColors = v == 1, changed(); });
             if (!s.imageTiles && s.imageColors)  // the colors: the way to read them
