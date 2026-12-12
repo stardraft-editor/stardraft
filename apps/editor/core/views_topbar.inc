@@ -237,6 +237,7 @@ struct TopBarView final : stardraft::draw::View {
         c.icon({fb.left + scale(4), y, fb.left + scale(4) + b - scale(8), y + b}, int(UiIcon::Feedback), fhot ? kFeedback : kDim, scale(16));  // quiet; its color under the mouse
         c.text({fb.left + b - scale(2), y, fb.right - scale(6), y + b}, fbText, fhot ? kText : kDim, kMiddle);
         c.setFont(ofb);
+        const size_t rightAt = surface.hits.size();  // (Tab: the parts at the right end in the screen's order, below)
         surface.add({fb, nullptr, [] { command(ID_HELP_FEEDBACK); }, L"Report feedback: what works, what does not, ideas", draw::Cursor::Hand});
         // Update, before it: a newer release is out (the update check at start and each hour found it). Tinted with the
         // accent; a click shows its release notes, with Install.
@@ -262,6 +263,7 @@ struct TopBarView final : stardraft::draw::View {
         std::wstring collabStatusText(bool& live);  // (sdl_collab.inc)
         bool collabShownHere();  // (sdl_collab.inc: not in a tab of another map than the session's)
         bool live = false;
+        const size_t collabAt = surface.hits.size();
         const std::wstring state = kCollab ? collabStatusText(live) : std::wstring();
         if ((collabUi() || !state.empty()) && (!kCollab || collabShownHere())) {
             std::vector<CollabAvatar> collabAvatars();
@@ -312,7 +314,13 @@ struct TopBarView final : stardraft::draw::View {
                 c.text(r, L"+" + std::to_wstring(avatars.size() - size_t(shown)), kText, draw::kCenter | kMiddle);
             }
             c.setFont(ofa);
+            // (Tab: the circles at the left of the button come before it)
+            if (on && surface.hits.size() > collabAt + 1)
+                std::rotate(surface.hits.begin() + std::ptrdiff_t(collabAt), surface.hits.begin() + std::ptrdiff_t(collabAt) + 1, surface.hits.end());
         }
+        // Tab in the screen's order: the session's parts and Invite, then Update and Report feedback (added first).
+        if (surface.hits.size() > collabAt)
+            std::rotate(surface.hits.begin() + std::ptrdiff_t(rightAt), surface.hits.begin() + std::ptrdiff_t(collabAt), surface.hits.end());
         c.fill({0, h - 1, w, h}, kBorder);  // the line under the bar
         surface.paintFocus(c, *this);
     }

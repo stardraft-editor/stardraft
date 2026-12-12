@@ -631,7 +631,7 @@ CASES += [
     ("map-brush-diamond-height", ["--mode", "terrain", "--click", "330,519", "--click", "296,517:Repeat2", "--click", "198,517",
                                   "--click", "246,427", "--click", "198,519"], "map"),
     # The Circle's and the Diamond's brush in Rectangle mode drawn as their outline on the tile edges, not as tiles
-    # (GitHub #135, #136): size 7 (five clicks on the size's up arrow) with the height linked (330,487: the link; the
+    # (GitHub #135, #136): size 7 (five clicks on the size's up arrow) with the height linked (330,519: the link; the
     # Rectangle brush is 2 x 1 at first), the mouse over the map. The Square (Rectangle's first shape) stays as it
     # was: its tiles and a box.
     ("map-tiles-brush-diamond", ["--rect", "--click", "tile16", "--key", "B", "--wheel", "90,523,0,-1", "--click", "330,519",
@@ -653,11 +653,11 @@ CASES += [
     # tile of that terrain), the tiles counted (--histbox: tilehist=).
     ("map-rect-variants", ["{maps}/(2)Road War.scm", "--histbox", "0,0,255,255", "--solid", "--click", "800,500:Ctrl", "--click", "221,459",
                            "--click", "800,500:Shift"], "data"),
-    # Rectangle painted over its own tiles again and again (60 clicks at one place, brush 4 x 4: the height linked at 330,487;
+    # Rectangle painted over its own tiles again and again (60 clicks at one place, brush 4 x 4: the height linked at 330,519;
     # one row takes the tiles above it, the map's: the same ones each time): the rare variants stay
     # rare (the tiles in the brush counted after each click: --histbox mouse,2,1).
     ("map-rect-variants-repeat", ["{maps}/(2)Road War.scm", "--histbox", "mouse,2,1", "--solid", "--click", "800,500:Ctrl", "--key", "B",
-                                  "--wheel", "800,500,0,1:Alt", "--wheel", "800,500,0,1:Alt", "--click", "330,487"] + ["--click", "800,500"] * 60, "data"),
+                                  "--wheel", "800,500,0,1:Alt", "--wheel", "800,500,0,1:Alt", "--click", "330,519"] + ["--click", "800,500"] * 60, "data"),
     # Mode > Terrain tools' keys: from Units mode, Ctrl+Alt+3 is Terrain mode with Tile, then Ctrl+Alt+2 Rectangle, Ctrl+Alt+4
     # Custom and Ctrl+Alt+1 Isometric; the picture: Find command (Ctrl+P) with the items, their keys and the one on.
     ("map-terrain-kind-keys", ["--mode", "units", "--key", "Ctrl+Alt+3", "--key", "Ctrl+Alt+2", "--key", "Ctrl+Alt+4", "--key", "Ctrl+Alt+1",
@@ -1084,9 +1084,9 @@ CASES += [
     ("map-tab-focus", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 100 + ["--key", "Shift+Tab"] * 100 +
      ["--key", "Tab", "--key", "Tab", "--key", "Esc"], "map"),
     # Enter and Space press the part with the focus, and the focus stays on it: Tab from the map to the modes in the top
-    # bar (32 stops in Units mode), Enter picks Terrain; Shift+Tab twice (past the Overlays eye) to the top bar's Quick search, Space opens the quick
+    # bar (26 stops in Units mode), Enter picks Terrain; Shift+Tab twice (past the Overlays eye) to the top bar's Quick search, Space opens the quick
     # picker, Esc closes it, and Esc on Quick search gives the keyboard to the map (CHECKS: check_tab_press).
-    ("map-tab-press", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 30 + ["--key", "Enter", "--key", "Shift+Tab", "--key", "Shift+Tab",
+    ("map-tab-press", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 26 + ["--key", "Enter", "--key", "Shift+Tab", "--key", "Shift+Tab",
                        "--key", "Space", "--key", "Esc", "--key", "Esc"], "map"),
     # The save question (msgbox::ask: Save, Do not save, Cancel) after a change and Ctrl+W: Tab and Shift+Tab move the
     # focus between the buttons, round again at the ends; Enter presses Cancel (the tab stays); the second time, Tab to
@@ -1107,7 +1107,7 @@ CASES += [
     # (not to a hidden option of the tab before).
     ("map-options-ctrltab", ["--key", "Ctrl+,", "--key", "Tab", "--key", "Tab", "--key", "Ctrl+Tab", "--key", "Ctrl+Shift+Tab",
                              "--key", "Esc"], "map"),
-    ("map-feedback-cycle", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 36 + ["--key", "Enter"] +
+    ("map-feedback-cycle", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 38 + ["--key", "Enter"] +
      ["--key", "Tab"] * 10 + ["--key", "Shift+Tab"] * 3 + ["--key", "Esc"], "map"),
     # The Triggers tree takes typed letters (type-ahead) after a text field of the window had the keyboard: New trigger
     # (its name's field), Enter, then "o" goes to On every trigger cycle.
@@ -1378,7 +1378,7 @@ def check_korean_save(output):
     """The title and the unit's name typed in Korean (with an emoji) are the map's again after Save as into a folder with
     a Korean name and File > Open of that file; the save dialog asked for a StarCraft map."""
     title, unit = "\ubcd1\ubaa9 \uc9c0\ub3c4 \U0001f600", "\ub9c8\ub9b0 \ud574\ubcd1"
-    if not re.search(r"^dialog: save, title \"\", filters StarCraft maps \(scx;scm\)", output, re.M):
+    if not re.search(r"^dialog: save, title \"\", filters StarCraft (1\.16\.1|: Remastered) maps \(scx;scm\)", output, re.M):
         return "no save dialog for a StarCraft map"
     m = re.search(r'^names: map "([^"]*)"', output, re.M)
     if not m or not m.group(1).endswith("\ubcd1\ubaa9 \uc9c0\ub3c4.scx") or "\ud55c\uad6d" not in m.group(1):
@@ -1973,7 +1973,7 @@ stats
     # (map-palette-float-settings: nothing floats at the start; popped out, each mode's palette opens at its kept size and
     # stays in the other modes)
     "floatpaltwo": "wait 0\ncommand view.floatPalette.terrain\nwait 0\nmode units\ncommand view.floatPalette.units\nwait 0\nmode doodads\nmode terrain\n",
-    "panelsown": "mode terrain\npanel new\nwait 0\nclick 1144,196\nclick 1157,254\nclick pal=Space\nclick 1157,254\nkey U\nkey T\n",
+    "panelsown": "mode terrain\npanel new\nwait 0\nclick 1144,196\nclick 1158,288\nclick pal=Space\nclick 1158,288\nkey U\nkey T\n",
     "panelsfloat": "mode terrain\nclick 246,427\nclick 198,517\ncommand view.floatPalette.terrain\nwait 0\nclick 400,196\n"
                    "command view.floatPalette.terrain\nwait 0\n",
     "locmulti": "mode locations\ndrag 500,200-600,280\ndrag 650,200-760,300\ndrag 520,500-640,600\nclick 540,240\n"
@@ -5305,7 +5305,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-prompt-cycle": check_dialog_cycle(["Location 2", "OK", "Cancel"]),
           "map-options-ctrltab": check_options_ctrltab,
           "map-options-cycle": check_dialog_cycle(["General", "Open last project on start", "Reset all settings…", "Close"]),
-          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Cancel"], skip=40),
+          "map-feedback-cycle": check_dialog_cycle(["StarDraft Discord server", "Cancel"], skip=42),
           "data-tree-typeahead": check_tree_typeahead, "data-file-dialogs": check_file_dialogs,
           "map-script-session": check_session, "map-script-dialogs": check_dialogs, "project-script-reopen": check_reopen,
           "text-input-cjk": check_text_cjk, "script-nodata": check_soak_nodata,
@@ -6298,7 +6298,7 @@ CASES += [
     # nothing; a text field with the keyboard gets Ctrl+Alt first; a two-key shortcut that --bind gives runs.
     ("map-keys-bind", ["--bind", "view.grid=Ctrl+Alt+G", "--key", "Ctrl+Alt+G", "--check", "menus"], "map"),
     ("map-keys-altgr", ["--bind", "view.grid=Ctrl+Alt+G", "--key", "RAlt+G", "--check", "menus"], "map"),
-    ("map-keys-field", ["--bind", "view.grid=Ctrl+Alt+G", "--click", "1410,280", "--key", "Ctrl+Alt+G", "--check", "menus"], "map"),
+    ("map-keys-field", ["--bind", "view.grid=Ctrl+Alt+G", "--click", "1410,248", "--key", "Ctrl+Alt+G", "--check", "menus"], "map"),
     ("map-keys-sequence", ["--bind", "view.grid=Ctrl+J, Q", "--key", "Ctrl+J", "--key", "Q", "--check", "menus"], "map"),
     ("map-keys-unbound", ["--bind", "view.grid=", "--key", "G", "--check", "menus"], "map"),
     # Saved keys that are fixed keys are left out (a Log line names them): R still turns, Save has no key.
