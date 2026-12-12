@@ -11,7 +11,7 @@
 //   wait <ms>                                     do nothing
 //   move <x> <y> <ms>                             the cursor glides to the place
 //   paint <terrain> <size> <x> <y> <x> <y> ... <ms>  a brush stroke along the points (the cursor with it)
-//   unit <type> <player 1-12> <x> <y>             place a unit
+//   unit <type> <player 1-12> <x> <y> [ms]        place a unit (the cursor glides there in ms, 450 by default)
 //   say <text>                                    a chat message
 //   chat <text>                                   text at the cursor ("chat" with no text: none)
 //   ping <x> <y>                                  point at a place
@@ -265,9 +265,10 @@ int main(int argc, char** argv) {
             }
             ed.endTerrainStroke();
         } else if (cmd == "unit") {
-            int type = 0, player = 1, x = 0, y = 0;
+            int type = 0, player = 1, x = 0, y = 0, ms = 450;
             args >> type >> player >> x >> y;
-            glide(x, y, 450);
+            if (!(args >> ms)) ms = 450;
+            glide(x, y, ms);
             ed.placeUnit(uint16_t(type), uint8_t(std::max(1, player) - 1), x, y);
             p.run(0.1);
         } else if (cmd == "say") {

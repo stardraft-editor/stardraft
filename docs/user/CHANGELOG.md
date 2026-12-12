@@ -2,64 +2,69 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
-## Next
+## 0.9.5
+
+[Video: the new features of 0.9.5](images/0.9.5/whats-new.mp4)
+
+### Collaborative editing, for everyone (experimental)
+
+- Invite people to edit your map with you: Invite in the top bar, then send the link.
+- See each other's cursors, chat and edits as they happen. Shared maps are end-to-end encrypted.
+- Works on Windows, macOS and Linux, also with large maps.
 
 ### New
 
-- Dynamic triggers (classic maps): a second page beside Classic triggers, with the layout of the Triggers workspace:
-  the triggers at the left, the selected trigger's conditions and actions in the middle, and the LangUMS text or the
-  generated triggers at the right. Each trigger has its players and Preserve trigger. For each puts actions into a
-  trigger for each player, location, unit type, number, text, resource, score type, comparison, order, switch, alliance
-  state, AI script, unit value, sound or unit properties, with the loop variable and its index (from 1) in the values
-  and in expressions such as 20 + 5 * N; a repeat can hold repeats. A save puts the triggers after the map's classic triggers. Import a .l
-  file for LangUMS code.
-- Dynamic triggers: all of LangUMS as blocks. Definitions in the list (functions with parameters, global variables
-  and arrays, constants, unit properties), On map start, and actions for If and Else, While, New variable, Set a
-  variable, Run a function and Return. Values can calculate with variables, random() and comparisons. A trigger can
-  have its own For each over players or other items, with the loop variable in its conditions. All LangUMS actions and conditions are blocks,
-  also the countdown timer, alliances, shared vision, AI scripts, leaderboards with a goal and units with properties.
-  Import a .l file makes blocks from the file (Defend the Probe imports with no code block). Triggers and functions
-  with known values, and On map start with known values, stay plain classic triggers.
-- Select on the map: a trigger's location, unit or point comes from a click on the map ("Select on the map..." in the
-  value's list or pop-out). This works on Classic triggers, Dynamic triggers, in the Triggers workspace and for
-  Cosmonarchy BW areas and positions. A point sets x and y together.
-- The map's right-click menu: Copy position ("x, y" in pixels). A location's menu: Copy edges and Find in triggers
-  (the triggers that use it); a unit's menu in a project: Find in triggers.
-- Symmetry rotation: Tile 1:1 (the default), Isometric 2:1 or Map X:Y, in the symmetry's ... menu.
-- Symmetry: Stable turns the brush after it goes to its grid. Precise turns the exact cursor, then each copy goes to
-  its grid.
-- Symmetry: Brush rotation for Brush, Erase, Spray and Jumble in the Tile, Custom and Rectangle modes.
-- Erase and Jumble in the Tile, Custom and Rectangle modes.
-- Symmetry: each copy of a shape is drawn again from its turned points, and Fill fills again at each copy.
-- Symmetry: pasted doodads, sprites and tiles get their copies too.
-- Symmetry: the ... button after the symmetry row is always there, so the rotation can be set first.
-- One set of outline colors: the brush white and its copies gray, Erase red and its copies a darker red, a selection
-  yellow (also units, doodads and sprites), the part a drag adds green and the part it takes out red.
+- New map: one page makes every new map. Start from Blank, Noise, an Image, a Remix of another map or a copy of a
+  map, with a live preview that you can zoom and move, and Back and Forward through your tries.
+- New map, Bases: add start locations, expansions, minerals and geysers to the terrain you made, the same for each
+  player. Drag a base to move it, or its handle to change its size.
+- New map, Image as tiles: Hue, Saturation, Brightness and Contrast change the tiles that the image gives.
+- Remix: a new map that looks like a map you pick, with its isometric terrain or its own tiles, symmetry, and a
+  progress bar with Stop.
+- Terrain: the Remix brush paints new terrain like the map's (or like a selection).
+- Dynamic triggers (classic maps): triggers as blocks with For each loops, variables, functions and timers. A save
+  makes classic triggers from them. Import a LangUMS .l file.
+- Select on the map: pick a trigger's location, unit or point with a click on the map.
+- Map formats: save for StarCraft: Remastered or StarCraft 1.16.1 (the New page, Save as, File > Reopen as).
+- Campaigns: decisions that choose the next map, and Build the campaign.
+- Program options > Keyboard shortcuts: change the keys of the menu commands.
+- Measure tools: brush, rectangle and polygon, in the Select group of the terrain tool strip.
+- View > Display: show or hide terrain, doodads, sprites, units, start locations and locations.
+- New overlay: Pathing problems, where a unit does not fit through.
+- View > Edited graphics: see a project's .dat graphics changes on the map.
+- Symmetry is in the top tool bar, in every mode, with rotation options and copies for every tool.
 
-### Fixed
+### Map and data
 
-- Symmetry: the straight edges of Isometric rectangles and lines stay straight in every copy (no teeth or notches).
-- Symmetry: the copies of the Isometric brush have the brush's shape and are mirror images.
-- Symmetry: an extra anchor repeats the main anchor's copies exactly.
-- Symmetry: the preview of a shape with copy terrains is fast again.
-- Symmetry: the copies of the tile brushes, the stamps, the shapes and a terrain paste show their outline.
-- Rectangle: a tile at the brush's edge gets a variant at random again (the same one came each time).
-- Select a unit on the map for a trigger: it works when Units is hidden, on a stack of units and with a unit on the
-  cursor. The keys do not change the map during it, and the mode, the tool and the unit on the cursor come back after
-  it.
-- Collaborative editing: Invite and Join session are in the File menu and the top bar for all users.
-- Collaborative editing on Linux.
-- Collaborative editing: large maps can be shared.
+- Units: Randomize mineral fields in the right-click menu. Copy position for many objects.
+- A location's right-click menu: Find in triggers, with the number of triggers.
+- Map data, Table view: a Weapons tab, and the same column names as the Data workspace.
+- Copy values and Paste values between a classic map's Map data and a project's Data workspace.
+- Make this map a project moves the map's unit, weapon, upgrade and technology values to the Data workspace.
+- Help for a field from its right-click menu in the Data workspace.
+- Cosmonarchy BW: the newest trigger comment commands, with their values.
+- Terrain painted over a doodad removes the doodad when the new terrain does not fit it (a tree in a painted lake).
 
-### Collaborative editing
+### The program
 
-- A program of another version is told which program to update.
-- A refused join says why: the map is too large, or the session is full.
-- A quiet session no longer drops.
-- While a map is shared, its triggers are read-only, and each triggers page says so.
-- Program options > Keyboard shortcuts: change the keys of the menu commands, with a search by name, menu or key.
-  Program options > Mouse and keyboard is now Mouse.
-- Right Alt (AltGr) with a key types its character and runs no shortcut. In a text field, Ctrl+Alt keys type too.
+- Shorter menus and Program options: fewer submenus and tabs, and shorter labels.
+- Program options: more space round the page list and the settings.
+- Menus taller than the screen scroll, and pop-outs stay on the screen.
+- The mouse wheel no longer changes a control while you scroll the page.
+- Floating cards and palettes open in view and have one look.
+- Tiles list: Ctrl+wheel zooms the tiles.
+- Help on the web: https://stardraft.app/help/
+- Crash reports: write what you did before the crash.
+- Start page: Join Discord and stardraft.app links.
+
+### Fixes
+
+- Triggers: Give units inside For each player gives the units.
+- Triggers: New variable > A text and A unit group no longer crash.
+- Keyboard shortcuts: Tab no longer closes the program.
+- Doodads 1 tile high from SCMDraft maps are in the correct row.
+- Renaming a unit with a map-made name changes the name that the game shows.
+- No "Could not find StarCraft" banner when Cosmonarchy BW is set up.
 
 ## 0.9.4
 
