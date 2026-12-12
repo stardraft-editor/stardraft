@@ -334,18 +334,26 @@ void sdlNamesCheck() {
             std::printf("names: unit %d \"%s\" (%s)\n", u, narrow(gameTextPlain(n)).c_str(), kind(n));
 }
 
-// The New page: the choices it shows and the preview's maps made; the Generate map page: its choices and seed code, the
-// previews made, the last one's numbers, the seed history, and the widgets shown on the preview (their middles).
+// The New map page: its choices (Blank and Copy a map: "new page: ..."; the generator's sources: "gen page: ..." with the
+// seed code, the previews made, the last one's numbers and the seed history), then the places of its controls (their
+// middles): the left column's rows, the buttons, and the widgets shown on the preview.
 std::string shotNewPageState() {
-    if (gGenOpen) {
-        std::string s = "gen page: " + gGenView.stateText() + "; widgets";
-        for (const auto& [name, r] : gGenView.shownWidgets)
-            if (name.find("main") == 0 || name.find("natural") == 0 || name.find("ramp") == 0 || name.find("choke") == 0 || name == "center" || name.find("high") == 0 ||
-                name.find("lake") == 0)
-                s += " " + name + "@" + std::to_string((r.left + r.right) / 2) + "," + std::to_string((r.top + r.bottom) / 2);
-        return s;
+    const NewPageView& v = gNewView;
+    std::string s = (v.seeded() ? "gen page: " : "new page: ") + v.stateText() + "; widgets";
+    auto mid = [](const draw::Rect& r) { return std::to_string((r.left + r.right) / 2) + "," + std::to_string((r.top + r.bottom) / 2); };
+    for (const auto& [name, r] : v.shownWidgets) s += " " + name + "@" + mid(r);
+    s += "; controls";
+    for (const auto& [name, r] : v.shownChoices) {
+        std::string n = name;
+        std::replace(n.begin(), n.end(), ' ', '_');
+        s += " " + n + "@" + mid(r);
     }
-    return "new page: " + gNewView.choicesText() + "; " + std::to_string(gNewView.generations) + " maps made";
+    s += " create@" + mid(v.createRect) + " cancel@" + mid(v.cancelRect) + " format@" + mid(v.formatRect);
+    if (v.advancedRect.right > 0) s += " advanced@" + mid(v.advancedRect);
+    if (v.terrainRect.right > 0) s += " terrain@" + mid(v.terrainRect);
+    if (v.seedRect.right > 0) s += " seed@" + mid(v.seedRect);
+    s += " preview@" + mid(v.previewRect) + " zoom=" + std::to_string(v.zoom);
+    return s;
 }
 // The window's own parts after an input, on a line of their own ("  ui: ..."): what the Map workspace shows (the map,
 // the start page, the New page or another workspace's view), the workspace, the side bars' widths (the dock settings,
@@ -354,7 +362,7 @@ std::string shotNewPageState() {
 const char* sdlCursorName(draw::Cursor c);
 std::string sdlShotUi() {
     if (!gRoot) return "no window";
-    const char* page = gGenView.shown() ? "generate" : gNewView.shown() ? "new" : gStartView.shown() ? "start" : gRoot->map.shown() ? "map" : "other";
+    const char* page = gNewView.shown() ? "new" : gStartView.shown() ? "start" : gRoot->map.shown() ? "map" : "other";
     const int ws = int(gWorkspace);
     std::string s = std::string("page=") + page + " ws=" + (ws >= 0 && ws < kWorkspaceNameCount ? kWorkspaceNames[ws] : "?");
     s += " left=" + std::to_string(gDock.leftW) + " right=" + std::to_string(gDock.rightW);
@@ -398,8 +406,10 @@ std::string sdlShotUi() {
     s += std::string(" showlocs=") + (gState.showLocations ? "1" : "0") + " unitslayer=" + (gLayers.units ? "1" : "0") +
          " uimode=" + narrow(kModeNames[int(gState.mode)]) + " uipalette=" + std::to_string(gState.palette);
     if (gNewView.shown()) {
-        const char* start = gNewView.copyMap ? "import" : gNewView.terrainOnly ? "terrain" : "blank";
-        s += std::string(" new=") + (gNewView.project ? "eud" : "classic") + " start=" + start + " offered=" + gNewView.startOffered;
+        const int from = gNewView.source();
+        const char* start = from == 7 ? "copy" : from == 6 ? "blank" : from == 5 ? "image" : from == 3 ? "remix" : "noise";
+        s += std::string(" new=") + (gNewView.cosmonarchy ? "cosmonarchy" : gNewView.project ? "eud" : "classic") + " start=" + start + " features=" +
+             (gNewView.settings.kind == 0 ? "melee" : "scenario") + " create=" + (gNewView.createEnabled ? "1" : "0");
         // (the Format row: its choice and the number of choices)
         s += " format=" + std::string(gNewView.format == 2 ? "cosmonarchy" : gNewView.format == 1 ? "1.16.1" : "remastered") + " formats=" + std::to_string(gNewView.formatsOffered().size());
     }

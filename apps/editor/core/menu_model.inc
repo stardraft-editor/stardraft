@@ -95,7 +95,6 @@ MenuModel buildMenuModel() {
     // File > New: the start page's cards, in their order (Cosmonarchy map first when the mod is installed), then the
     // start page itself.
     MenuModel newItems{menuItem(ID_FILE_NEWCLASSIC, L"C&lassic map"),
-                       menuItem(ID_FILE_GENERATE, L"&Generated map"),
                        menuItem(ID_PROJ_NEW, L"&EUD project"),
                        menuSeparator(),
                        menuItem(ID_FILE_NEW, L"Start &page")};

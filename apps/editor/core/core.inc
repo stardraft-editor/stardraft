@@ -78,7 +78,7 @@
 #include "resource_zones.inc"  // View > Display > Invalid resource depot, Invalid resource node (GitHub feedback #181)
 #include "remix_tool.inc"  // Terrain's Remix brush (TER-115)
 #include "fog_layer.inc"  // View > Display > Fog of war of the selected player (roadmap R32)  // the map's scene: the grid, the sprites, the units and their animations, the locations, the selection, the ghosts (buildScene)
-#include "map_image.inc"  // File > Export map image and the New page's larger preview: the options, the dialog, the terrain pictures
+#include "map_image.inc"  // File > Export map image: the options, the dialog
 #include "views_data_pictures.inc"  // the Data pictures on the Canvas: the image player, the timeline, the portrait (the SDL form's)
 #include "views_data_diagrams.inc"  // the Data diagrams on the Canvas: footprint, ranges, damage, speed, sprite, sound player, script code
 #include "game_text_model.inc"
@@ -140,8 +140,8 @@
 #include "views_briefing_page.inc"  // the Briefing workspace's page (BriefingPageView; the SDL host is sdl_briefing.inc)
 #include "views_start.inc"
 #include "views_new_page.inc"
+#include "views_new_page_rows.inc"
 #include "views_new_page_paint.inc"
-#include "views_gen_page.inc"
 #include "views_shortcuts.inc"  // Program options > Keyboard shortcuts (core/keymap.inc)
 #include "views_options.inc"
 #include "views_feedback.inc"

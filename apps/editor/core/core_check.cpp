@@ -78,7 +78,7 @@
 #include "stardraft/campaign.h"
 #include "stardraft/campaign_build.h"  // the campaign's build (core/views_campaign.inc)
 #include "stardraft/dat_preview.h"  // the .dat preview (core/views_data_form.inc, core/map_scene.inc)
-#include "stardraft/map_gen.h"  // the Generate map page (core/views_gen_page.inc)
+#include "stardraft/map_gen.h"  // the Generate map page (core/views_new_page.inc)
 #include "stardraft/terrain_learn.h"  // (the Generate map page: Other maps' tilesets)
 #include "stardraft/project_import.h"
 #include "stardraft/creep.h"

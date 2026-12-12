@@ -154,7 +154,7 @@
 #include "stardraft/terrain.h"
 #include "stardraft/terrain_mirror.h"
 #include "stardraft/creep.h"
-#include "stardraft/map_gen.h"  // the Melee generator (core/views_gen_page.inc, sdl_new_page.inc)
+#include "stardraft/map_gen.h"  // the Melee generator (core/views_new_page.inc, sdl_new_page.inc)
 #include "stardraft/terrain_gen.h"  // the New page's previews (core/views_new_page.inc)
 #include "stardraft/terrain_stamp.h"  // the user's terrain stamps (core/stamps.inc)
 #include "stardraft/bridges.h"  // the Terrain tool strip's Bridge (core/terrain_shapes.inc)
@@ -733,7 +733,7 @@ int main(int argc, char** argv) {
         else if (a == "--campaign") campaignArg = next();  // a campaign's folder: it is open (its maps' outcome rows show by name), for a snapshot
         else if (a == "--classictrig") ctArg = next();  // trigger:kind:entry[:value] (2:1:0): the Classic triggers page selects it (and shows the value's pop-out), for a snapshot
         else if (a == "--briefing") briefArg = next();  // row[:ms]: the Briefing page selects that row of the first briefing, the preview at that time, for a snapshot
-        else if (a == "--newpage") newPageArg = next();  // classic or eud: the New page's choices; generate: the Generate map page, for a snapshot
+        else if (a == "--newpage") newPageArg = next();  // classic, eud or cosmonarchy: the New map page for that kind; generate: with Noise and Melee, for a snapshot
         else if (a == "--dialog") dialogArg = next();  // options, feedback, newproject, prompt or listpick (--size its size), or blockpick, blockhelp:<block id>, unitprops, locprops, quick, valuepop[:number|:colors|:text|:code|:code:put|:sound], about, message, message:build, message:delete, error or tip: that view is the snapshot
         else if (a == "--rect") rectArg = true;  // Terrain mode's Rectangle (the Tiles panel), for a snapshot
         else if (a == "--kpi") gKpi = true;  // the startup's and each scripted input's times (tools/kpi.py)
@@ -1131,8 +1131,8 @@ int main(int argc, char** argv) {
         if (!trigArg.empty() || !trigSelArg.empty()) sdlTrigSelect(trigArg, trigSelArg);
         if (trigCodeArg) trigCodeRefresh(true);
         if (!briefArg.empty()) sdlBriefingSelect(briefArg);
-        if (newPageArg == "classic" || newPageArg == "eud") openNewPageSdl(newPageArg == "eud" ? 1 : 0);
-        if (newPageArg == "generate") openGenPageSdl();
+        if (newPageArg == "classic" || newPageArg == "eud" || newPageArg == "cosmonarchy") openNewPageSdl(newPageArg == "eud" ? 1 : newPageArg == "cosmonarchy" ? 2 : 0);
+        if (newPageArg == "generate") openNewPageGenerateSdl();
         if (buildArg) snapshot.empty() ? command(ID_PROJ_COMPILE) : sdlBuildShot();  // (a snapshot: until the build ends, sdl_build.inc)
         if (logArg) gLogPane.setExpanded(true);
         if (!gDataOk) setMessage(widen(gDataError));
@@ -1359,18 +1359,6 @@ int main(int argc, char** argv) {
                 gCampaignView.setFrame({0, 0, width, height});
                 shown = &gCampaignView;
             }
-            // newpreview: the New page's larger preview of a blank map (the default choices) at 1200 x 900.
-            std::unique_ptr<NewPreviewView> previewShot;
-            stardraft::kit::Dialog previewDlg;
-            if (dialogArg == "newpreview") {
-                gNewView.reset(0);
-                gNewView.regenerate();
-                TerrainLayer t;
-                t.width = uint16_t(gNewView.tilesW), t.height = uint16_t(gNewView.tilesH), t.tiles = gNewView.tiles;
-                previewShot = std::make_unique<NewPreviewView>(gNewView.tileset, nullptr, t, L"Badlands  \x00B7  128 x 128 tiles");
-                newPreviewDialogSetup(previewDlg, *previewShot, {width, height});
-                shown = &previewDlg, width = 1200, height = 900;
-            }
             msgbox::MessageView messageShot;
             TipView tipShot;
             if (dialogArg == "about") {
@@ -1594,7 +1582,7 @@ int main(int argc, char** argv) {
         }
         // The map view's texture and the scene's state go before the device; the views before the host.
         isomRulesShutdown();  // (the isom terrain editor's worker: before the views and the game data go)
-        gGenView.stopPreview();  // (the Generate map page's preview worker: before the ramp planner's caches go at exit)
+        gNewView.stopPreview();  // (the New map page's preview worker: before the ramp planner's caches go at exit)
         releaseMapTexture();
         gRoot = nullptr;
         gHost = nullptr;

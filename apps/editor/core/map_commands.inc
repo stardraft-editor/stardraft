@@ -580,8 +580,6 @@ void registerMapCommands() {
     void openNewPageSdl(int kind);  // (sdl_new_page.inc: 2, the New page of a Cosmonarchy map)
     addCommand(ID_CMBW_NEW, "file.cmbw.new", L"New &Cosmonarchy map", "File", [] { openNewPageSdl(2); });
     addCommand(ID_FILE_NEWCLASSIC, "file.newClassic", L"New classic ma&p", "File", [] { openNewPageSdl(0); });
-    void openGenPageSdl();  // (sdl_new_page.inc: the Generate map page)
-    addCommand(ID_FILE_GENERATE, "file.generate", L"New &generated map", "File", [] { openGenPageSdl(); });
     addCommand(ID_CMBW_OPEN, "file.cmbw.reopen", L"Reopen as Cosmonarchy map", "File", [] { reopenActiveAs(2); });
     addCommand(ID_FILE_REOPEN_SCR, "file.reopenRemastered", L"Reopen as StarCraft: Remastered map", "File", [] { reopenActiveAs(0); });
     addCommand(ID_FILE_REOPEN_SC, "file.reopenClassic", L"Reopen as StarCraft 1.16.1 map", "File", [] { reopenActiveAs(1); });

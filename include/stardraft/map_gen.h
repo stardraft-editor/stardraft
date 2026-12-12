@@ -56,6 +56,15 @@ struct MeleeSettings {
     bool imageCrop = false;         // the image's middle square, else the whole image stretched to the map
     bool imageTiles = false;        // make as tiles (each map tile the tileset's tile nearest in color), else isometric terrain
     bool imageMatchLight = false;   // tiles: match the light and the saturation only (not the hue), else the colors
+    // The colors: how they are read (0 Map: blue is water, white or light gray is high ground; 1 Satellite: blue is
+    // water, green is ground, brown, gray and white are high ground; 2 Heat map: cold colors are water, warm colors are
+    // high ground; 3 Red, green, blue: the strongest of the three is high ground, ground or water; 4 Own colors: the
+    // image's three main color groups, dark to light, are water, ground and high ground in the order of
+    // imageColorOrder, 0 to 5).
+    int imageColorRule = 4;
+    int imageColorOrder = 0;
+    int imageContrast = 50;         // light and dark: 0 to 100, 50 as the image is; more: the light and the dark parts further apart
+    bool imageNullClear = false;    // the image's transparent parts are null tiles (else ground)
     std::vector<std::filesystem::path> learnFrom;  // Learned: the maps to learn from (empty: the game's maps of the tileset)
     int learnVariety = 0;           // Learned: 0 to 100 (WfcParams::variety)
     int learnRare = 0;              // Learned: 0 to 50 (WfcParams::rare)
@@ -191,6 +200,10 @@ struct MeleePins {
 // A seed and its pins as one code (the seed row's Copy): "12345" or "12345 m=... r=...". parse: false when the text is
 // not one.
 std::string meleeSeedCode(uint32_t seed, const MeleePins& pins);
+// An image file's pixels (PNG, BMP, GIF or JPEG; RGBA, 4 bytes a pixel). False: it cannot be read.
+bool readImageFile(const std::filesystem::path& file, int& w, int& h, std::vector<uint8_t>& rgba);
+// The image has transparent pixels (false too when it cannot be read).
+bool imageHasClear(const std::filesystem::path& file);
 bool parseMeleeSeedCode(const std::string& text, uint32_t& seed, MeleePins& pins);
 
 // A plateau of high ground away from the bases (the Height step's high ground beside the mains'): round, with its ramp
