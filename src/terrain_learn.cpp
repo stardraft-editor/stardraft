@@ -1141,6 +1141,7 @@ bool remixIsom(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t s
     for (int rej = 0; rej <= kRejects; ++rej) {
         solved = false;
         for (int k = 0; k < kTries && !solved; ++k) {
+            if (P.progress) P.progress->attempt.store(out.tries + 1, std::memory_order_relaxed);
             const int r = wv.run(rng, cancel, progress, lastSketch);
             if (r < 0) return error = "cancelled", false;
             solved = r == 1, ++out.tries, out.rollbacks = wv.rollbacks;
@@ -1848,6 +1849,7 @@ bool remixTiles(const RemixSource& S, const Tileset& ts, int W, int H, uint32_t 
     double bestDev = 1e9;
     for (int k = 0; k < kTries; ++k) {
         const uint32_t s = (seed ? seed : 1) + uint32_t(k) * 0x9E3779B9u;
+        if (P.progress) P.progress->attempt.store(k + 1, std::memory_order_relaxed);
         std::vector<uint16_t> tiles = canvas;
         std::optional<RemixTileSolver> last;
         int repairs = 0;  // (all passes')

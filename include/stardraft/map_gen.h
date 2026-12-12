@@ -72,6 +72,7 @@ struct MeleeSettings {
     int remixGoBack = 3;
     int remixRestarts = 100;
     int remixTileRepairs = 12, remixTileFixes = 5, remixTileTries = 4;  // (the map's own tiles: RemixParams::tileRepairs, ...)
+    bool remixCorpus = true;        // Remix (the map's own tiles only): the pairs of the tileset's sample maps are allowed too (RemixParams::corpus)
     int world = 0;                  // RPG: 0 fields (water between the areas), 1 islands (each area land in the sea)
     int areas = 10;                 // RPG: areas (3 to 24)
     int towns = 3;                  // RPG: towns (1 to 8), each in an area
@@ -284,6 +285,7 @@ struct MeleeResult {
     std::vector<int> featuresLost;  // the added high ground (MeleePins::features) that got no high ground (TER-100)
     int learnedMaps = 0;            // Learned: the sample maps of the tileset (0: none; then no map)
     int repairs = 0;                // Learned: regions filled again after a contradiction
+    int remixTries = 0;             // Remix: the fills started (RemixResult::tries)
     int remixRebuilt = 0;           // Remix: the source's diamonds with no shape that were made again from its tiles
     std::vector<float> layerGot;    // Noise layers: the share of the map that each terrain got, alone (index: terrain id)
 };
@@ -296,9 +298,10 @@ std::filesystem::path learnedSampleFolder();
 // `cancel`: when it becomes true, the work stops soon (false, error kMeleeCancelled; `ed` then has a part-made map).
 // `onField`: called with the first try's level field, before its terrain (a sketch of the map, some milliseconds in).
 // `onTiles`: Remix: called with a first look at the tiles (width, height) when its blocks are placed.
+// `progress`: Remix: the tiles that have their value of all (done, total; total 0 while the map is read) and the try.
 inline constexpr const char* kMeleeCancelled = "cancelled";
 bool generateMelee(Editor& ed, const MeleeSettings& s, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error,
                    bool preview = false, const std::atomic<bool>* cancel = nullptr, const std::function<void(const MeleeField&)>& onField = {},
-                   const std::function<void(const std::vector<uint16_t>&, int, int)>& onTiles = {});
+                   const std::function<void(const std::vector<uint16_t>&, int, int)>& onTiles = {}, RemixProgress* progress = nullptr);
 
 }  // namespace stardraft

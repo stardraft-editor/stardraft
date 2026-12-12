@@ -1951,7 +1951,8 @@ static bool generateLearned(Editor& ed, const MeleeSettings& s, uint32_t seed, M
 // Remix (TER-110 to TER-113): the blocks of the first map of learnFrom in a new order. The map has the source's
 // tileset; Isometric terrain: its ISOM too, else the tiles only (as Tile patterns: TER-104).
 static bool generateRemix(Editor& ed, const MeleeSettings& s, uint32_t seed, MeleeResult& result, std::string& error, bool preview,
-                          const std::atomic<bool>* cancel, const std::function<void(const std::vector<uint16_t>&, int, int)>& onTiles) {
+                          const std::atomic<bool>* cancel, const std::function<void(const std::vector<uint16_t>&, int, int)>& onTiles,
+                          RemixProgress* progress) {
     const auto t0 = std::chrono::steady_clock::now();
     const int size = std::clamp(s.size / 4 * 4, 64, 256);
     const int era = s.learnFrom.empty() ? -1 : sampleMapEra(s.learnFrom.front());
@@ -1966,9 +1967,15 @@ static bool generateRemix(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
     p.layout = s.remixKeepLayout;
     p.attempts = s.remixAttempts, p.goBack = s.remixGoBack, p.restarts = s.remixRestarts;
     p.tileRepairs = s.remixTileRepairs, p.tileFixes = s.remixTileFixes, p.tileTries = s.remixTileTries;
-    p.corpus = learnedSampleFolder();  // (Tiles: the pairs of the tileset's sample maps are allowed too)
+    if (s.remixCorpus) p.corpus = learnedSampleFolder();  // (Tiles: the pairs of the tileset's sample maps are allowed too)
+    p.progress = progress;
     RemixResult r;
     auto sketch = [&](const std::vector<uint16_t>& t) {
+        if (progress) {  // (the tiles that have their value: 0 where none yet)
+            int n = 0;
+            for (uint16_t v : t) n += v != 0;
+            progress->done.store(n, std::memory_order_relaxed), progress->total.store(int(t.size()), std::memory_order_relaxed);
+        }
         if (onTiles) onTiles(t, size, size);
     };
     if (!remixGenerate(s.learnFrom.front(), ed.tileset(), size, size, seed ? seed : 1, r, error, cancel, p, sketch)) {
@@ -1990,7 +1997,7 @@ static bool generateRemix(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
     }
     ed.finishGenerated({});
     result.learnedMaps = 1, result.ok = r.invalid == 0 && r.brokenPairs == 0;  // (not ok: the page's warning, TER-104)
-    result.remixRebuilt = r.sourceRebuilt;
+    result.remixRebuilt = r.sourceRebuilt, result.remixTries = r.tries;
     result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     return true;
 }
@@ -2345,8 +2352,8 @@ static bool generateImage(Editor& ed, const MeleeSettings& s, uint32_t seed, Mel
 
 bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error, bool preview,
                    const std::atomic<bool>* cancel, const std::function<void(const MeleeField&)>& onField,
-                   const std::function<void(const std::vector<uint16_t>&, int, int)>& onTiles) {
-    if (s0.kind == 3 && s0.learnRemix) return result = {}, generateRemix(ed, s0, seed, result, error, preview, cancel, onTiles);
+                   const std::function<void(const std::vector<uint16_t>&, int, int)>& onTiles, RemixProgress* progress) {
+    if (s0.kind == 3 && s0.learnRemix) return result = {}, generateRemix(ed, s0, seed, result, error, preview, cancel, onTiles, progress);
     if (s0.kind == 3) return result = {}, generateLearned(ed, s0, seed, result, error, preview, cancel);
     if (s0.kind == 4) return result = {}, generateShapes(ed, s0, seed, result, error, preview);
     if (s0.kind == 5) return result = {}, generateImage(ed, s0, seed, result, error, preview);

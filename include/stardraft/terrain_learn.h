@@ -99,6 +99,7 @@ bool wfcGenerate(const TileRules& rules, int width, int height, uint32_t seed, W
 //   by the source's pair counts beside the placed neighbors and a layout of the source's levels (low, middle, high,
 //   water, other): the classes of a start (see RemixParams::layout) near each tile. A dead end clears a square round
 //   it. No ISOM (as Tile patterns: TER-104).
+struct RemixProgress;
 struct RemixParams {
     int block = 24;        // (not used: from the block remix; kept for the page's setting)
     bool flips = false;    // Isometric terrain: the patterns mirrored top-bottom too (left-right mirrors always)
@@ -120,6 +121,9 @@ struct RemixParams {
     // The map's own tiles (not isometric, TER-119): the repairs at one place before a tile that does not fit is placed there,
     // the passes that make the places with such tiles again, and the tries when the result's terrain is far from the source's.
     int tileRepairs = 12, tileFixes = 5, tileTries = 4;
+    // Optional: remixGenerate writes the try in it (RemixProgress::attempt: Isometric, the start; Tiles, the try) for
+    // another thread to show. Its caller counts done and total from the sketches.
+    RemixProgress* progress = nullptr;
 };
 struct RemixResult {
     uint16_t era = 0;                  // the source's tileset (the new map has it)

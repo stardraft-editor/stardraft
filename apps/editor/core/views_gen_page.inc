@@ -85,6 +85,9 @@ const Step kImageMatch[] = {{L"Colors", 0, L"The tiles nearest to the image's co
                             {L"Light and saturation", 1, L"The tiles as light and as gray or colorful as the image, in any hue"}};
 const Step kImageFit[] = {{L"Stretch", 0, L"All of the image, stretched to the map"}, {L"Crop", 1, L"The middle square of the image"}};
 const Step kWorlds[] = {{L"Fields", 0, L"Land areas with water between them"}, {L"Islands", 1, L"Each area an island in the sea, joined by causeways"}};
+// Remix: the terrain of the result (MeleeSettings::remixIsom).
+const Step kRemixTerrain[] = {{L"Isometric", 0, L"Terrain that the terrain brush can edit, in the map's look"},
+                              {L"Map's tiles", 1, L"The map's own tiles, also those that are not isometric terrain. No isometric terrain"}};
 // Remix with the map's own tiles: keep the map's layout or mix its parts (MeleeSettings::remixKeepLayout).
 const Step kRemixLayouts[] = {{L"Keep", 1, L"The new map has the map's water, levels and cliffs at the same places, with new tiles"},
                                {L"Mix", 0, L"The new map has parts of the map at random places: a new layout each time"}};
@@ -141,6 +144,8 @@ public:
         if (worker_.joinable()) worker_.join();
         if (timer_)
             if (draw::Host* h = host()) h->cancelTimer(timer_);
+        if (progressTimer_)
+            if (draw::Host* h = host()) h->cancelTimer(progressTimer_);
     }
 
     // The page's choices (the host reads them to make the map; the self-tests read them).
@@ -234,6 +239,13 @@ public:
     void stopPreview() {
         stopped_ = true, hasPending_ = false, cancel_ = true;
         if (worker_.joinable()) worker_.join();
+    }
+    // The Remix bar's Stop: the remix being made ends; its tiles so far stay in the preview. A change or Generate again
+    // makes a new one.
+    void stopRemix() {
+        if (!running_) return;
+        userStop_ = true, hasPending_ = false, cancel_ = true;
+        invalidate();
     }
 
     // A choice changed: the layout at once (about 1 ms: the bases, ramps and chokes move now), then a new preview (the
@@ -497,7 +509,7 @@ private:
         k += "," + std::to_string(int(s.learnRemix)) + "," + std::to_string(int(s.remixFlip)) + "," + std::to_string(s.remixSymmetry) + "," +
              std::to_string(int(s.remixIsom)) + "," + std::to_string(int(s.remixKeepLayout)) + "," + std::to_string(s.remixAttempts) + "," +
              std::to_string(s.remixGoBack) + "," + std::to_string(s.remixRestarts) + "," + std::to_string(s.remixTileRepairs) + "," +
-             std::to_string(s.remixTileFixes) + "," + std::to_string(s.remixTileTries) + "," +
+             std::to_string(s.remixTileFixes) + "," + std::to_string(s.remixTileTries) + "," + std::to_string(int(s.remixCorpus)) + "," +
              (s.learnFrom.empty() ? std::string() : imageTime(s.learnFrom.front()));
         k += "," + std::to_string(s.shapeSymmetry) + "," + std::to_string(s.shapeBases) + "," + std::to_string(int(s.shapePaths)) + "," +
              std::to_string(int(s.shapeBasesHigh)) + "," + std::to_string(int(s.shapeHalf)) + "," + narrow(s.image.wstring()) + "," +
@@ -548,7 +560,7 @@ private:
     // A preview of the choices (or of `p`, the pins of an open drag): the one being made stops, unless it is for them.
     void request() { request(pins); }
     void request(const MeleePins& p) {
-        stopped_ = false;
+        stopped_ = false, userStop_ = false;
         Job j{settings, seed, p, ++jobId_, jobKey(settings, seed, p)};
         wantKey_ = j.key;
         if (running_) {
@@ -573,6 +585,8 @@ private:
         std::string err;
         if (previewEd_->era() != j.s.era || !previewEd_->isOpen()) previewEd_->newMap(16, 16, j.s.era, 1, err);
         running_ = true, runningKey_ = j.key, cancel_ = false;
+        remixProgress_.done = 0, remixProgress_.total = 0, remixProgress_.attempt = 0;  // (the Remix's bar over the preview)
+        runStart_ = std::chrono::steady_clock::now();
         worker_ = std::thread([this, j] {
             MeleeResult r;
             std::string err;
@@ -592,7 +606,8 @@ private:
                     invalidate();
                 });
             };
-            const bool ok = generateMelee(*previewEd_, j.s, j.seed, j.pins, r, err, true, &cancel_, sketch, firstTiles);
+            const bool ok = generateMelee(*previewEd_, j.s, j.seed, j.pins, r, err, true, &cancel_, sketch, firstTiles,
+                                          j.s.kind == 3 ? &remixProgress_ : nullptr);
             std::vector<uint16_t> t = ok ? previewEd_->terrain().tiles : std::vector<uint16_t>{};
             const int w = previewEd_->width(), h = previewEd_->height();
             shellPost([this, j, ok, r = std::move(r), t = std::move(t), w, h, err]() mutable { done(j, ok, std::move(r), std::move(t), w, h, err); });
@@ -602,7 +617,8 @@ private:
         running_ = false, runningKey_.clear();
         if (worker_.joinable()) worker_.join();
         const bool cancelled = !ok && err == kMeleeCancelled;
-        if (cancelled && j.key == wantKey_ && !stopped_ && !hasPending_ && resultKey_ != wantKey_) {  // (asked for again after its stop)
+        if (!cancelled) lastRunMs_ = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - runStart_).count();
+        if (cancelled && j.key == wantKey_ && !stopped_ && !userStop_ && !hasPending_ && resultKey_ != wantKey_) {  // (asked for again after its stop)
             start(j);
             invalidate();
             return;
@@ -681,6 +697,7 @@ private:
         return kitpaint::drawSectionHeader(c, x, right, y + scale(6), scale(stardraft::kit::kRowH), title);
     }
     void paintPreview(draw::Canvas& c, draw::Rect pv);
+    void paintRemixProgress(draw::Canvas& c, draw::Rect pv);
     // The added maps (Remix: the first is the one remixed): a card each (its picture, name and details, a remove button
     // on hover), side by side in a row that scrolls to the side (the wheel, Shift+wheel or the bar under it); returns the
     // bottom.
@@ -753,6 +770,12 @@ private:
     std::unique_ptr<Editor> previewEd_;
     std::thread worker_;
     bool running_ = false, hasPending_ = false, stopped_ = false;
+    bool userStop_ = false;  // (the Remix bar's Stop: no new preview until a change or Generate again)
+    bool remixMore_ = false;  // (Remix: the Contradictions settings show)
+    RemixProgress remixProgress_;  // (the worker writes, the page reads)
+    std::chrono::steady_clock::time_point runStart_{};
+    double lastRunMs_ = 0;  // (the last preview that finished: its time)
+    int progressTimer_ = 0;  // (a repaint while a remix runs: the time goes on)
     Job pending_;
     int jobId_ = 0;
 };
@@ -1278,7 +1301,7 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
                 const int r = std::max(2, int(k * 1.6f));
                 c.ellipse({p.x - r, p.y - r, p.x + r, p.y + r}, genpage::kPlayerColor[std::clamp(d.player, 0, 7)], RGB(255, 255, 255));
             }
-        c.text(pv, running_ ? tr(L"Generating the preview\x2026") : L"", kDim, draw::kCenter | draw::kMiddle);
+        c.text(pv, running_ && settings.kind != 3 ? tr(L"Generating the preview\x2026") : L"", kDim, draw::kCenter | draw::kMiddle);  // (Remix: its bar)
         return;
     }
     const float k = float(std::min(pv.width(), pv.height())) / float(L.width);
@@ -1350,9 +1373,54 @@ void GenPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
     }
 }
 
+// Remix (TER-110): while the remix is made, a bar at the bottom of the preview: the part of the map's tiles that have
+// their value (the tiles show in the preview as they come), the try after the first, the time, and Stop (its tiles so
+// far stay). As the Remix brush's bar on the map (core/remix_tool.inc).
+void GenPageView::paintRemixProgress(draw::Canvas& c, draw::Rect pv) {
+    if (!running_ || settings.kind != 3 || userStop_) return;
+    if (draw::Host* h = host(); h && !progressTimer_)  // (the time goes on when no new tiles come)
+        progressTimer_ = h->timer(250, [this] {
+            progressTimer_ = 0;
+            invalidate();
+        });
+    const int bh = scale(40), pad = scale(5), w = std::min(pv.width() - scale(32), scale(440));
+    if (w < scale(220)) return;
+    const int x = (pv.left + pv.right - w) / 2, y = pv.bottom - scale(16) - bh;
+    const draw::Rect bar{x, y, x + w, y + bh};
+    c.roundBox(bar, kPanel, kBorderStrong, float(bh / 2));
+    const int done = remixProgress_.done.load(std::memory_order_relaxed), total = remixProgress_.total.load(std::memory_order_relaxed);
+    const int attempt = remixProgress_.attempt.load(std::memory_order_relaxed);
+    wchar_t m[160];
+    if (total <= 0) std::swprintf(m, 160, L"%ls", tr(L"Reading the map\x2026"));
+    else if (attempt > 1) std::swprintf(m, 160, tr(L"Remixing\x2026 %d%%, try %d"), std::clamp(int(int64_t(done) * 100 / total), 0, 100), attempt);
+    else std::swprintf(m, 160, tr(L"Remixing\x2026 %d%%"), std::clamp(int(int64_t(done) * 100 / total), 0, 100));
+    const draw::Rect stop{bar.right - pad - scale(76), y + pad, bar.right - pad, bar.bottom - pad};
+    const draw::Rect text{x + scale(18), y, stop.left - scale(10), bar.bottom - scale(4)};
+    wchar_t t[32];
+    const int secs = int(std::chrono::duration<double>(std::chrono::steady_clock::now() - runStart_).count());
+    if (secs >= 1) std::swprintf(t, 32, L"%d s", secs);
+    else t[0] = 0;  // (the first second: no time)
+    const int tw = c.measure(t);
+    c.text({text.left, text.top, text.right - tw - scale(8), text.bottom}, m, kText, draw::kMiddle | draw::kEllipsis);
+    c.text(text, t, kDim, draw::kMiddle | draw::kRight);
+    const draw::Rect track{x + bh / 2, bar.bottom - scale(6), bar.right - bh / 2, bar.bottom - scale(3)};
+    const float rr = float((track.bottom - track.top) / 2);
+    c.roundBox(track, kBorder, draw::kNone, rr);
+    const int fill = track.left + int(int64_t(track.right - track.left) * std::clamp(done, 0, std::max(1, total)) / std::max(1, total));
+    if (total > 0 && fill > track.left) c.roundBox({track.left, track.top, fill, track.bottom}, kAccent, draw::kNone, rr);
+    const bool over = hot(stop);
+    c.roundBox(stop, over ? kCtlHot : kCtl, draw::kNone, float(stop.height() / 2));
+    const std::wstring label = tr(L"Stop");
+    const int iw = scale(16), gap = scale(6), lw = iw + gap + c.measure(label), lx = (stop.left + stop.right - lw) / 2;
+    c.icon({lx, stop.top, lx + iw, stop.bottom}, int(UiIcon::Stop), kText, iw);
+    c.text({lx + iw + gap, stop.top, stop.right, stop.bottom}, label, kText, draw::kMiddle);
+    hitAdd(stop, [this] { stopRemix(); }, L"Stop the remix. Its tiles so far stay in the preview");
+    hits_.back().name = L"Stop";
+}
+
 void GenPageView::paint(draw::Canvas& c) {
     loadTileset();
-    if (!resultFor && !running_ && (previews == 0 || stopped_)) request();  // (the first preview, or one that a close stopped)
+    if (!resultFor && !running_ && !userStop_ && (previews == 0 || stopped_)) request();  // (the first preview, or one that a close stopped)
     hits_.clear();
     const int W = width(), H = height();
     c.fill({0, 0, W, H}, kBg);
@@ -1381,6 +1449,7 @@ void GenPageView::paint(draw::Canvas& c) {
     const draw::Rect pv{x0, top, x0 + side, top + side};
     previewRect = pv;
     paintPreview(c, pv);
+    paintRemixProgress(c, pv);
     int ly = pv.bottom + scale(8);
     {  // Add a feature: a button for each, then a click on the preview places it (Esc: none)
         struct AddButton {
@@ -1424,8 +1493,14 @@ void GenPageView::paint(draw::Canvas& c) {
                 line = std::wstring(tr(L"Remix of")) + L" " + settings.learnFrom.front().stem().wstring();
                 if (settings.remixIsom && result.remixRebuilt > 0)
                     line += L"  \x00B7  " + std::wstring(tr(L"Isometric terrain rebuilt in")) + L" " + std::to_wstring(result.remixRebuilt) + L" " + tr(L"places");
+                if (lastRunMs_ > 0) {  // (how long it took, and the tries after the first)
+                    wchar_t t[64];
+                    std::swprintf(t, 64, L"%.1f s", lastRunMs_ / 1000);
+                    line += std::wstring(L"  \x00B7  ") + tr(L"Made in") + L" " + t;
+                    if (result.remixTries > 1) line += L", " + std::to_wstring(result.remixTries) + L" " + tr(L"tries");
+                }
             }
-            if (running_) line += std::wstring(line.empty() ? L"" : L"  \x00B7  ") + tr(L"Generating\x2026");
+            if (userStop_ && !running_) line = tr(L"Stopped. Select Generate again or change a setting");
         } else if (settings.kind >= 4) {  // (Shapes: the bases; Image: the water)
             if (resultFor && settings.kind == 4 && result.bases > 0) line = std::to_wstring(result.bases) + L" " + tr(L"bases");
             if (resultFor && settings.kind == 5 && !settings.imageTiles && result.problem.empty())  // (tiles: no water as such)
@@ -1602,18 +1677,31 @@ void GenPageView::paint(draw::Canvas& c) {
         {
             cy += rowH;
             cy = sectionRow(c, cx, cr, cy, L"Terrain");
-            cy = checkRow(c, cx, cy, labelW, cr, L"Enforce valid isometric terrain", s.remixIsom, [this](bool v) { settings.remixIsom = v, changed(); },
-                          L"When selected, the result has correct isometric terrain that the brush can edit. When clear, the result has the "
-                          L"map's own tiles and no isometric terrain.");
-            if (s.remixIsom)
-                cy = checkRow(c, cx, cy, labelW, cr, L"Flip", s.remixFlip, [this](bool v) { settings.remixFlip = v, changed(); },
-                              L"Parts can also be mirrored top to bottom: more variety");
-            else  // (the map's own tiles: keep the map's layout or mix its parts)
+            cy = stepsRow(c, cx, cy, labelW, cr, L"Tiles", genpage::kRemixTerrain, s.remixIsom ? 0 : 1,
+                          [this](int v) { settings.remixIsom = v == 0, changed(); });
+            if (s.remixIsom) {
+                symmetryRows(s.remixSymmetry, [this](int v) { settings.remixSymmetry = v, changed(); });
+                cy = checkRow(c, cx, cy, labelW, cr, L"Upside-down parts", s.remixFlip, [this](bool v) { settings.remixFlip = v, changed(); },
+                              L"Parts of the map can also show top to bottom: more variety, less like the map");
+            } else {  // (the map's own tiles: keep the map's layout or mix its parts)
                 cy = stepsRow(c, cx, cy, labelW, cr, L"Layout", genpage::kRemixLayouts, s.remixKeepLayout ? 1 : 0,
                               [this](int v) { settings.remixKeepLayout = v == 1, changed(); });
-            if (s.remixIsom) symmetryRows(s.remixSymmetry, [this](int v) { settings.remixSymmetry = v, changed(); });
-            if (s.remixIsom) {  // (when no tile fits: how hard it tries before it starts the map again, TER-117)
-                cy = sectionRow(c, cx, cr, cy, L"Contradictions");
+                cy = checkRow(c, cx, cy, labelW, cr, L"Tiles of other maps", s.remixCorpus, [this](bool v) { settings.remixCorpus = v, changed(); },
+                              L"Tile pairs from the game's maps of this tileset are allowed too: fewer tiles that do not fit, a little less like the map");
+            }
+            {  // Contradictions (when no tile fits: TER-117, TER-119): folded, as their default values suit most maps
+                const draw::Rect mr{cx, cy + scale(6), cr, cy + scale(6) + rowH};
+                const bool over = hot(mr);
+                c.icon({mr.left, mr.top, mr.left + scale(16), mr.bottom}, int(remixMore_ ? UiIcon::ChevronDown : UiIcon::ChevronRight), over ? kText : kDim, scale(14));
+                const std::wstring more = tr(L"Contradictions");
+                c.text({mr.left + scale(22), mr.top, mr.right, mr.bottom}, more, over ? kText : kDim, draw::kMiddle);
+                const int lx = mr.left + scale(30) + c.measure(more);
+                c.fill({lx, (mr.top + mr.bottom) / 2, mr.right, (mr.top + mr.bottom) / 2 + 1}, kBorder);
+                hitAdd(mr, [this] { remixMore_ = !remixMore_, invalidate(); }, remixMore_ ? L"Hide the settings for tiles that do not fit" : L"Show the settings for tiles that do not fit");
+                hits_.back().name = L"Contradictions";
+                cy = mr.bottom + scale(6);
+            }
+            if (s.remixIsom && remixMore_) {  // (when no tile fits: how hard it tries before it starts the map again, TER-117)
                 cy = numberRow(c, cx, cy, labelW, cr, "rattempts", L"Attempts before restarting", s.remixAttempts, 0, 10000, 50, nullptr,
                                [this](int v) { settings.remixAttempts = v, changed(); }, L"",
                                L"When no tile fits, the remix goes back a little and tries again. After this many attempts it starts the map again. 0 starts again at once.");
@@ -1623,8 +1711,7 @@ void GenPageView::paint(draw::Canvas& c) {
                 cy = numberRow(c, cx, cy, labelW, cr, "rrestarts", L"Restarts", s.remixRestarts, 1, 1000, 10, nullptr,
                                [this](int v) { settings.remixRestarts = v, changed(); }, L"",
                                L"How many times the remix starts the map again before it stops. Stop ends it at any time.");
-            } else {  // (the map's own tiles: it repairs in place, and does not start again: TER-119)
-                cy = sectionRow(c, cx, cr, cy, L"Contradictions");
+            } else if (remixMore_) {  // (the map's own tiles: it repairs in place, and does not start again: TER-119)
                 cy = numberRow(c, cx, cy, labelW, cr, "rtrepairs", L"Repairs before forcing a tile", s.remixTileRepairs, 1, 1000, 4, nullptr,
                                [this](int v) { settings.remixTileRepairs = v, changed(); }, L"",
                                L"When no tile fits, the remix makes the area round it again. After this many repairs at one place, it puts a tile there that does not fit.");
