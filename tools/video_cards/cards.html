@@ -3,6 +3,8 @@
      caption bar over a clip, and the end card. The look is the website's (stardraft-editor.github.io): its colors, its
      fonts (Chakra Petch for titles, IBM Plex Sans for text, IBM Plex Mono for keys) and the app's logo.
      The page's query string picks the card and its texts: ?card=title&version=0.9.4&items=Overlays|Map only|Start page,
+     ?card=title&category=Paint terrain&number=01&items=... (a feature showcase video's title card),
+     ?card=feature&category=Ramps&number=01.03&text=One line&label=New (a feature's card: tools/video_cards/showcase.py),
      ?card=caption&label=New&text=...&keys=F11, ?card=end&version=0.9.4. -->
 <html>
 <head>
@@ -27,7 +29,11 @@ html, body { width: 1600px; height: 1016px; overflow: hidden; background: transp
 .name { font-family: "Chakra Petch"; font-weight: 600; font-size: 34px; letter-spacing: .32em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 .version { font-family: "Chakra Petch"; font-weight: 700; font-size: 132px; line-height: 1; letter-spacing: .02em;
   background: linear-gradient(180deg, #e9fff2 0%, var(--accent) 100%); -webkit-background-clip: text; color: transparent; }
-.sub { font-family: "Chakra Petch"; font-weight: 500; font-size: 30px; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+.version.category { font-size: 104px; text-align: center; max-width: 1400px; padding-bottom: .08em; }
+.version.feature { font-size: 92px; }
+.line { font-size: 34px; font-weight: 500; color: var(--text); max-width: 1200px; text-align: center; line-height: 1.3; }
+.mark { position: absolute; left: 48px; bottom: 44px; width: 56px; height: 56px; opacity: .9; }
+.sub {font-family: "Chakra Petch"; font-weight: 500; font-size: 30px; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
 .items { display: flex; gap: 14px; margin-top: 18px; flex-wrap: wrap; justify-content: center; max-width: 1200px; }
 .chip { font-size: 22px; font-weight: 500; padding: 10px 20px; border: 1px solid var(--line); background: rgba(19,22,26,.85); border-radius: 999px; color: var(--text); }
 .chip b { color: var(--accent); font-weight: 600; margin-right: 10px; font-family: "IBM Plex Mono"; }
@@ -65,8 +71,18 @@ if (card === "title") {
   const items = (q.get("items") || "").split("|").filter(Boolean);
   root.innerHTML = `<div class="full"><div class="grid"></div><div class="glow"></div><div class="vignette"></div>
     <div class="title"><img class="logo" src="logo.png"><div class="name">StarDraft 2</div>
-    <div class="version">${esc(q.get("version") || "")}</div><div class="sub">What's new</div>
+    ${q.get("category")
+      ? `<div class="sub">Feature ${esc(q.get("number") || "")}</div><div class="version category">${esc(q.get("category"))}</div>`
+      : `<div class="version">${esc(q.get("version") || "")}</div><div class="sub">What's new</div>`}
     <div class="items">${items.map((t, i) => `<div class="chip"><b>${String(i + 1).padStart(2, "0")}</b>${esc(t)}</div>`).join("")}</div></div></div>`;
+} else if (card === "feature") {
+  // a feature's card (the showcase): its number, its name, one line, and New or Experimental
+  const label = q.get("label");
+  root.innerHTML = `<div class="full"><div class="grid"></div><div class="glow"></div><div class="vignette"></div>
+    <div class="title"><div class="sub">${esc(q.get("number") || "")}${label ? ` · ${esc(label)}` : ""}</div>
+    <div class="version category feature">${esc(q.get("category") || "")}</div>
+    <div class="line">${keys(q.get("text") || "")}</div></div>
+    <img class="mark" src="logo.png"></div>`;
 } else if (card === "caption") {
   const label = q.get("label");
   root.innerHTML = `<div class="caption"><div class="bar"></div><div class="body">

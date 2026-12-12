@@ -2,6 +2,14 @@
 its captions as caption bars (from <clip>.captions.tsv), then the end card. Cards: cards.html, rendered by make_cards.py.
 
     python -I tools/video_cards/stitch.py --version 0.9.4 --out whats-new.mp4 <clip.mp4>... [--items "Overlays|Map only|..."]
+    python -I tools/video_cards/stitch.py --category "Paint terrain" --number 01 --out 01.mp4 <clip.mp4>... [--items ...]
+
+    python -I tools/video_cards/stitch.py --feature "Ramps" --number 01.08 --line "One line" --out 01.08.mp4 <clip.mp4>...
+
+With --feature (one feature's short video, from tools/video_cards/showcase.py), a short card with the feature's name,
+number and one line comes first, and there is no end card.
+With --category (a feature showcase video: the website's Features section and the tour video), the title card has the
+feature's name and number in place of the version, and there is no end card.
 
 Each clip runs from its first caption (less a moment) to its end; a caption bar fades in when its caption starts and
 out when the next one does. Segments fade from and to black. The clips must be 1600 x 1016 (the demo tool's size).
@@ -16,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_cards  # noqa: E402
 
 W, H, FPS = 1600, 1016, 30
-TITLE_S, END_S, FADE = 3.2, 3.0, 0.35
+TITLE_S, FEATURE_S, END_S, FADE = 3.2, 1.8, 3.0, 0.35
 
 
 def captions(clip):
@@ -32,13 +40,25 @@ def captions(clip):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("clips", nargs="+")
-    p.add_argument("--version", required=True)
+    p.add_argument("--version")
+    p.add_argument("--category", help="a feature showcase video: the feature's name (no end card)")
+    p.add_argument("--number", help="the feature's number, with --category or --feature")
+    p.add_argument("--feature", help="one feature's short video: the feature's name (a short card, no end card)")
+    p.add_argument("--line", help="the feature card's one line, with --feature")
+    p.add_argument("--label", help="New or Experimental on the feature card, with --feature")
     p.add_argument("--out", required=True)
     p.add_argument("--items", help="the clips' names on the title card, with |")
     a = p.parse_args()
+    if not a.version and not a.category and not a.feature:
+        p.error("--version, --category or --feature is needed")
+    title_s = FEATURE_S if a.feature else TITLE_S
     with tempfile.TemporaryDirectory() as tmp:
-        title = make_cards.render("title", os.path.join(tmp, "title.png"), version=a.version, items=a.items)
-        end = make_cards.render("end", os.path.join(tmp, "end.png"), version=a.version)
+        if a.feature:
+            title = make_cards.render("feature", os.path.join(tmp, "title.png"), category=a.feature, number=a.number,
+                                      text=a.line, label=a.label)
+        else:
+            title = make_cards.render("title", os.path.join(tmp, "title.png"), version=a.version, items=a.items,
+                                      category=a.category, number=a.number)
         inputs, chains, labels, n = [], [], [], 0
 
         def add_input(args):
@@ -48,9 +68,9 @@ def main():
             return n - 1
 
         # the title card: there from the first frame (a video's preview is its first frame), with a slow push in
-        i = add_input(["-loop", "1", "-t", f"{TITLE_S}", "-i", title])
-        chains.append(f"[{i}:v]scale={W * 2}:{H * 2},zoompan=z='1+0.035*on/({TITLE_S}*{FPS})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-                      f":d=1:s={W}x{H}:fps={FPS},fade=t=out:st={TITLE_S - FADE}:d={FADE},setsar=1[s0]")
+        i = add_input(["-loop", "1", "-t", f"{title_s}", "-i", title])
+        chains.append(f"[{i}:v]scale={W * 2}:{H * 2},zoompan=z='1+0.035*on/({title_s}*{FPS})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+                      f":d=1:s={W}x{H}:fps={FPS},fade=t=out:st={title_s - FADE}:d={FADE},setsar=1[s0]")
         labels.append("[s0]")
         for k, clip in enumerate(a.clips, 1):
             caps = captions(clip)
@@ -73,9 +93,11 @@ def main():
                 cur = f"c{k}_{j + 1}"
             chains.append(f"[{cur}]fade=t=in:d={FADE},fade=t=out:st={dur - FADE:.2f}:d={FADE},format=yuv420p[s{k}]")
             labels.append(f"[s{k}]")
-        e = add_input(["-loop", "1", "-t", f"{END_S}", "-i", end])
-        chains.append(f"[{e}:v]scale={W}:{H},fps={FPS},fade=t=in:d={FADE},setsar=1,format=yuv420p[s{len(a.clips) + 1}]")
-        labels.append(f"[s{len(a.clips) + 1}]")
+        if not a.category and not a.feature:
+            end = make_cards.render("end", os.path.join(tmp, "end.png"), version=a.version)
+            e = add_input(["-loop", "1", "-t", f"{END_S}", "-i", end])
+            chains.append(f"[{e}:v]scale={W}:{H},fps={FPS},fade=t=in:d={FADE},setsar=1,format=yuv420p[s{len(a.clips) + 1}]")
+            labels.append(f"[s{len(a.clips) + 1}]")
         chains = [c if "format=yuv420p" in c else c.replace("setsar=1[s0]", "setsar=1,format=yuv420p[s0]") for c in chains]
         graph = ";".join(chains) + ";" + "".join(labels) + f"concat=n={len(labels)}:v=1:a=0[out]"
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[out]", "-r", str(FPS),

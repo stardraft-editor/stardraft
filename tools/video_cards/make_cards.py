@@ -3,6 +3,7 @@
     python -I tools/video_cards/make_cards.py title <out.png> --version 0.9.4 --items "Overlays|Map only|Start page"
     python -I tools/video_cards/make_cards.py caption <out.png> --text "View > Map only [F11]: only the map" [--label New]
     python -I tools/video_cards/make_cards.py end <out.png> --version 0.9.4
+    python -I tools/video_cards/make_cards.py feature <out.png> --category "Ramps" --number 01.03 --text "One line" [--label New]
 
 A caption is transparent around its bar (it goes over a clip). The page loads its fonts from Google Fonts, as the website
 does; a key in brackets ([F11]) is drawn as a key cap.
@@ -36,14 +37,17 @@ def render(card, out, **params):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("card", choices=["title", "caption", "end"])
+    p.add_argument("card", choices=["title", "feature", "caption", "end"])
     p.add_argument("out")
     p.add_argument("--version")
     p.add_argument("--items")
     p.add_argument("--text")
     p.add_argument("--label")
+    p.add_argument("--category")
+    p.add_argument("--number")
     a = p.parse_args()
-    print(render(a.card, a.out, version=a.version, items=a.items, text=a.text, label=a.label))
+    print(render(a.card, a.out, version=a.version, items=a.items, text=a.text, label=a.label, category=a.category,
+                 number=a.number))
 
 
 if __name__ == "__main__":
