@@ -438,14 +438,15 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
                     symmetryRows(s.shapeSymmetry, [this](int v) { settings.shapeSymmetry = v, settings.addBases = v != 0, changed(); });
                 cy = numberRow(c, cx, cy, labelW, cr, "players", L"Players", s.players, 2, 8, 1, nullptr, [this](int v) { settings.players = v, pins = {}, changed(); }, L"",
                                L"The start locations of the map: 2 to 8");  // (the pins are of the bases' numbers for the players before)
-                cy = numberRow(c, cx, cy, labelW, cr, "bases", L"Bases per player", s.basesPerPlayer, 1, 8, 1, nullptr, setter(&MeleeSettings::basesPerPlayer), L"",
-                               L"Includes the main and the natural. Most ladder maps: 4 or 5.");
+                // (basesPerPlayer is the main and the expansions)
+                cy = numberRow(c, cx, cy, labelW, cr, "bases", L"Expansions", s.basesPerPlayer - 1, 0, 7, 1, nullptr,
+                               [this](int v) { settings.basesPerPlayer = v + 1, changed(); }, L"", L"Bases with no start location, for each player. The first is near the start location.");
                 cy = numberRow(c, cx, cy, labelW, cr, "rush", L"Rush distance", s.rush, 0, 100, 1,
                                [this](int v) { return meleeRushTarget(std::clamp(settings.players, 2, 4), v) * settings.size / 128; }, setter(&MeleeSettings::rush),
                                L"tiles", L"Start to start by ground, close positions");
                 cy = numberRow(c, cx, cy, labelW, cr, "mainf", L"Main minerals", s.mainFields, 5, 10, 1, nullptr, setter(&MeleeSettings::mainFields), L"", L"");
-                cy = numberRow(c, cx, cy, labelW, cr, "natf", L"Natural minerals", s.naturalFields, 5, 10, 1, nullptr, setter(&MeleeSettings::naturalFields), L"", L"");
-                cy = numberRow(c, cx, cy, labelW, cr, "othf", L"Other minerals", s.otherFields, 5, 10, 1, nullptr, setter(&MeleeSettings::otherFields), L"", L"");
+                cy = numberRow(c, cx, cy, labelW, cr, "expf", L"Expansion minerals", s.otherFields, 5, 10, 1, nullptr,
+                               [this](int v) { settings.naturalFields = settings.otherFields = v, changed(); }, L"", L"");
             }
         }
     }
@@ -757,24 +758,15 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
     const draw::Rect mb = shownBox();
     const float k = previewRect.width() > 0 && L.width > 0 ? float(mb.width()) / float(L.width) : 1.0f;
     auto toTiles = [&](draw::Point p, float& x, float& y) { x = float(p.x - mb.left) / k, y = float(p.y - mb.top) / k; };
-    // The bases of the Bases section (TER-123): the ring under a point (-1: none). A drag moves the base (a pin).
     const float rk = tilesW > 0 ? float(mb.width()) / float(tilesW) : 1.0f;
-    auto ringAt = [&](draw::Point p) {
-        if (settings.kind != 4 || !settings.addBases || copyMap || !resultFor || running_ || tilesW <= 0 || !previewRect.contains(p)) return -1;
-        for (size_t i = 0; i < result.rings.size(); ++i) {
-            const MeleeResult::Ring& g = result.rings[i];
-            const float dx = mb.left + (g.x + 0.5f) * rk - p.x, dy = mb.top + (g.y + 0.5f) * rk - p.y;
-            const float r = std::max(float(scale(10)), g.radius * rk * 0.6f);
-            if (dx * dx + dy * dy <= r * r) return int(i);
-        }
-        return -1;
-    };
     if (baseDrag_ >= int(result.rings.size())) baseDrag_ = -1;
     switch (e.kind) {
     case draw::MouseKind::Move:
     case draw::MouseKind::Leave:
         if (baseDrag_ >= 0 && e.kind == draw::MouseKind::Move) {
-            baseDragX_ = float(e.pt.x - mb.left) / rk - 0.5f, baseDragY_ = float(e.pt.y - mb.top) / rk - 0.5f;
+            const MeleeResult::Ring& g = result.rings[size_t(baseDrag_)];
+            if (baseDragSize_) baseDragR_ = std::clamp(float(std::hypot(e.pt.x - (mb.left + (g.x + 0.5f) * rk), e.pt.y - (mb.top + (g.y + 0.5f) * rk))) / rk, 6.0f, 20.0f);
+            else baseDragX_ = float(e.pt.x - mb.left) / rk - 0.5f, baseDragY_ = float(e.pt.y - mb.top) / rk - 0.5f;
             baseDragMoved_ |= std::abs(e.pt.x - baseDragFrom_.x) + std::abs(e.pt.y - baseDragFrom_.y) > scale(3);
             invalidate();
             return true;
@@ -813,7 +805,7 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
             return true;
         }
         if (e.button == 1) {  // right: unpin a pinned widget, else remove a base
-            if (const int ri = ringAt(e.pt); ri >= 0) {  // (a base of the Bases section: back to the place that the seed gives)
+            if (const int ri = ringAt(e.pt, false); ri >= 0) {  // (a base of the Bases section: back to the place that the seed gives)
                 if (MeleePins::Node* p = pins.node(result.rings[size_t(ri)].orbit)) pins.nodes.erase(pins.nodes.begin() + (p - pins.nodes.data())), pinsChanged();
                 return true;
             }
@@ -856,8 +848,9 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
             invalidate();
             return true;
         }
-        if (const int ri = ringAt(e.pt); ri >= 0) {  // a base of the Bases section: a drag moves it
-            baseDrag_ = ri, baseDragFrom_ = e.pt, baseDragMoved_ = false;
+        const int handle = ringAt(e.pt, true);  // a base of the Bases section: a drag of its handle sets its size, a drag of it moves it
+        if (const int ri = handle >= 0 ? handle : ringAt(e.pt, false); ri >= 0) {
+            baseDrag_ = ri, baseDragFrom_ = e.pt, baseDragMoved_ = false, baseDragSize_ = handle >= 0, baseDragR_ = result.rings[size_t(ri)].radius;
             baseDragX_ = result.rings[size_t(ri)].x, baseDragY_ = result.rings[size_t(ri)].y;
             if (host()) host()->capture(*this, true);
             return true;
@@ -936,8 +929,13 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
                 const float y = std::clamp(g.flipY ? tilesH - 1 - baseDragY_ : baseDragY_, 8.0f, float(tilesH - 9));
                 for (const MeleeResult::Ring& o : result.rings)  // (the other bases stay where they are: each gets a pin at its place)
                     if (!o.flipX && !o.flipY && !pins.node(o.orbit)) pins.nodes.push_back({o.orbit, o.x, o.y, 0, false});
-                if (MeleePins::Node* p = pins.node(g.orbit)) p->x = x, p->y = y, p->removed = false;
-                else pins.nodes.push_back({g.orbit, x, y, 0, false});
+                if (baseDragSize_) {  // (the size: the base's place stays)
+                    if (MeleePins::Node* p = pins.node(g.orbit)) p->radius = baseDragR_;
+                } else if (MeleePins::Node* p = pins.node(g.orbit)) {
+                    p->x = x, p->y = y, p->removed = false;
+                } else {
+                    pins.nodes.push_back({g.orbit, x, y, 0, false});
+                }
                 pinsChanged();
             }
             invalidate();

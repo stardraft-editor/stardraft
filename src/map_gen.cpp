@@ -2121,13 +2121,15 @@ static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, c
         int orbit;               // the place's number (MeleePins::Node::slot): the mains, then the naturals, then the others
         bool fx, fy;             // the copy of the orbit's first place: mirrored left-right, top-bottom
         int first;               // the orbit's first place (index into sites)
+        float radius;            // the ground made for it, tiles (9; a pin's radius: 6 to 20)
     };
     std::vector<Site> sites;
     auto addOrbit = [&](int x, int y, int orbit, const std::function<void(Site&)>& set) {
         const auto im = images(x, y);
         const int first = int(sites.size());
         for (size_t i = 0; i < im.size(); ++i) {
-            Site st{im[i].first, im[i].second, 2, -1, orbit, false, false, first};
+            const MeleePins::Node* pin = pins.node(orbit);
+            Site st{im[i].first, im[i].second, 2, -1, orbit, false, false, first, pin && pin->radius > 0 ? std::clamp(pin->radius, 6.0f, 20.0f) : 9.0f};
             st.fx = i > 0 && (sym == 1 || (sym == 3 && i != 2) || sym == 4);
             st.fy = i > 0 && (sym == 2 || (sym == 3 && i != 1) || sym == 4);
             set(st);
@@ -2219,7 +2221,7 @@ static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, c
         const uint16_t terrain = ed.terrainAt(gx * 32 + 16, gy * 32 + 16);
         if (!terrain) continue;
         std::vector<std::pair<int, int>> pts;
-        const int ax = 10 * 32, ay = 8 * 32, c = 4 * 32;
+        const int ax = int(st.radius * 32 * 10 / 9), ay = int(st.radius * 32 * 8 / 9), c = int(st.radius * 32 * 4 / 9);  // (20 x 16 tiles for the radius 9)
         for (const auto& [dx, dy] : {std::pair{-ax + c, -ay}, std::pair{ax - c, -ay}, std::pair{ax, -ay + c}, std::pair{ax, ay - c}, std::pair{ax - c, ay},
                                      std::pair{-ax + c, ay}, std::pair{-ax, ay - c}, std::pair{-ax, -ay + c}})
             pts.push_back({std::clamp(px + dx, 0, W * 32 - 1), std::clamp(py + dy, 0, H * 32 - 1)});
@@ -2303,9 +2305,10 @@ static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, c
         if (st.kind == 0) units.push_back(hall);
         block.insert(block.end(), mine.begin(), mine.end());
         made[si] = mine;
-        avoid.push_back({hall.x - 11 * 32, hall.y - 10 * 32, hall.x + 11 * 32, hall.y + 10 * 32});
+        const int keep = int(st.radius + 2) * 32;
+        avoid.push_back({hall.x - keep, hall.y - keep, hall.x + keep, hall.y + keep});
         MeleeResult::Ring ring;
-        ring.x = float(st.x), ring.y = float(st.y), ring.radius = 9, ring.kind = st.kind, ring.player = st.player;
+        ring.x = float(st.x), ring.y = float(st.y), ring.radius = st.radius, ring.kind = st.kind, ring.player = st.player;
         ring.orbit = st.orbit, ring.flipX = st.fx, ring.flipY = st.fy;
         if (st.kind == 1) {  // (a natural: its main's player)
             float bd = 1e9f;

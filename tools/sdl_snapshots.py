@@ -830,6 +830,8 @@ CASES += [
                        "--wait", "2500", "--wait", "300", "--click", "946,712", "--click", "1078,744", "--wait", "3500", "--wait", "300"], "data"),
     # TER-123: a drag of a base on the preview pins it (the seed code has n2); the map is made again and the check passes.
     ("newpage-base-drag", ["--newpage", "generate", "--wait", "4000", "--drag", "493,547-555,505", "--wait", "4000", "--wait", "300"], "data"),
+    # TER-123: a drag of a base's size handle makes its ground larger (the pin n2 has a radius of 10 or more).
+    ("newpage-base-size", ["--newpage", "generate", "--wait", "4000", "--drag", "535,547-562,547", "--wait", "4000", "--wait", "300"], "data"),
     # TER-123: Blank with Bases > Add bases is a flat map with start locations and bases.
     ("newpage-blank-bases", ["--newpage", "classic", "--click", "1014,400", "--click", "1146,432", "--wait", "3500", "--wait", "300"], "data"),
     # The terrain fields' bar: a drag of the first part's handle makes the field larger.
@@ -2885,6 +2887,14 @@ def check_newpage_base_drag(output):
     last = newpage_last(output)
     if " n2=" not in last or "for these choices" not in last or " ok 1 " not in last:
         return f"no pinned base n2 with a map that passes: {last[:300]}"
+    return None
+
+
+def check_newpage_base_size(output):
+    """None when the drag of a base's handle gave its pin a larger radius and the map passes the check."""
+    last = newpage_last(output)
+    if not re.search(r" n2=[0-9.]+,[0-9.]+,1[0-9]\.", last) or "for these choices" not in last or " ok 1 " not in last:
+        return f"no pin n2 with a radius of 10 or more and a map that passes: {last[:300]}"
     return None
 
 
@@ -5347,7 +5357,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
           "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
-          "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,
+          "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-base-size": check_newpage_base_size, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
           "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",
           "map-dyntrig-units": lambda o: None if "1 generated triggers, 8 generated actions" in o else "For each over unit types does not give 8 actions",

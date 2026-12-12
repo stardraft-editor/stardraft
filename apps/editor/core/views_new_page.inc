@@ -778,7 +778,24 @@ public:
         return true;
     }
     void resized() override { host_.pageChanged(); }
+    // The bases of the Bases section (TER-123): the ring under a point (-1: none), or with `handle` the ring whose size
+    // handle is there. A drag moves the base or sets its size (a pin).
+    int ringAt(draw::Point p, bool handle) {
+        if (settings.kind != 4 || !settings.addBases || copyMap || !resultFor || running_ || tilesW <= 0 || !previewRect.contains(p)) return -1;
+        const draw::Rect mb = shownBox();
+        const float rk = float(mb.width()) / float(tilesW);
+        for (size_t i = 0; i < result.rings.size(); ++i) {
+            const MeleeResult::Ring& g = result.rings[i];
+            const float dx = mb.left + (g.x + 0.5f) * rk + (handle ? g.radius * rk : 0.0f) - p.x, dy = mb.top + (g.y + 0.5f) * rk - p.y;
+            const float r = handle ? float(scale(7)) : std::max(float(scale(10)), g.radius * rk * 0.6f);
+            if (dx * dx + dy * dy <= r * r) return int(i);
+        }
+        return -1;
+    }
     draw::Cursor cursor(draw::Point pt) override {
+        if (baseDrag_ >= 0) return baseDragSize_ ? draw::Cursor::SizeWE : draw::Cursor::SizeAll;
+        if (ringAt(pt, true) >= 0) return draw::Cursor::SizeWE;  // (a base's size handle, then the base: a drag moves it)
+        if (ringAt(pt, false) >= 0 && hitAt(pt) < 0) return draw::Cursor::SizeAll;
         if (widgetAt(pt) >= 0) return draw::Cursor::Hand;
         const int hi = hitAt(pt);
         return hi >= 0 ? hits_[size_t(hi)].cursor : draw::Cursor::Arrow;
@@ -1272,6 +1289,8 @@ private:
     int baseDrag_ = -1;  // the base (index into result.rings) that a drag moves (TER-123), at baseDragX_, baseDragY_ (tiles)
     float baseDragX_ = 0, baseDragY_ = 0;
     bool baseDragMoved_ = false;
+    bool baseDragSize_ = false;  // the drag is of the base's size handle: its radius is baseDragR_ (tiles)
+    float baseDragR_ = 9;
     draw::Point baseDragFrom_{};
     bool panning_ = false;  // a drag of the zoomed preview's ground moves it
     int panButton_ = 0;     // the button of that drag (0 left, 2 middle)

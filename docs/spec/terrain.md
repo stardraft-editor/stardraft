@@ -645,8 +645,9 @@ Users (STRATEGY.md, "Users"):
     remix runs; the map's isometric terrain is not that of the tiles).
 - TER-123: Bases (the New page's section for Blank and Noise, above Advanced; closed and off by default). Its header
   opens it; Add bases (MeleeSettings::addBases) puts bases on the terrain that the source makes, and then shows
-  Players (2 to 8 start locations), Bases per player (1 to 8, with the main and the natural), Rush distance, and Main (9 by
-  default), Natural and Other minerals (5 to 10). Each base has a geyser (no switch: the owner's decision of 2026-12-12). The bases need a symmetry (the owner's decision of
+  Players (2 to 8 start locations), Expansions (0 to 7 for each player: basesPerPlayer less the main), Rush distance,
+  Main minerals (9 by default) and Expansion minerals (5 to 10; naturalFields and otherFields). An expansion is no
+  player's base. Each base has a geyser (no switch: the owner's decision of 2026-12-12). The bases need a symmetry (the owner's decision of
   2026-12-12): Add bases with Symmetry None selects Mirror left-right (2 players) or Mirror both; Symmetry None sets
   Add bases off; Blank with bases shows the Symmetry row in the section. The places: walkable ground of the largest
   walkable area (the middle tile open, and 25% or more of a box of 17 x 13 tiles round it walkable on one level; more
@@ -661,13 +662,15 @@ Users (STRATEGY.md, "Users"):
   of a place gets the units of the orbit's first place, mirrored exactly (where they do not fit, its own). The town
   hall places of the naturals and the other bases stay free of other bases' resources. There
   are no cliffs round the bases and no ramps are made. The preview shows the bases as a Melee preview did: a ring for
-  each base's ground (the player's color for a main and its natural, a dashed gray ring for the other bases), a dot in
+  each base's ground (the player's color for a main, the neutral gray for an expansion), with a size handle at its
+  right, a dot in
   the player's color for a start location, and small dots for the mineral fields and the geysers
   (MeleeResult::rings, dots). A drag of a ring moves that base (and its copies, by the symmetry): its place is a
   pin (MeleePins::Node, slot: the place's number; in the seed code as n<number>), the map is made again, and the base
   makes its ground at the new place, on water or cliffs too (not open ground there: the terrain of the nearest open
-  ground, joined to it). The drop also pins the other bases at their places, so they stay. A right-click on a ring
-  takes its pin away. Another number of Players takes all pins away. The check: each start location is joined to the others by
+  ground, joined to it). The drop also pins the other bases at their places, so they stay. A drag of a ring's handle sets the size of the base's ground (the
+  pin's radius, 6 to 20 tiles; 9 with no pin: an area of 20 x 16 tiles, larger and smaller in proportion). The mouse
+  pointer over a ring is the move pointer, over a handle the size pointer. A right-click on a ring takes its pin away. Another number of Players takes all pins away. The check: each start location is joined to the others by
   ground and a path joins each pair (analyzePathing); no room for a start location is a problem too. A problem shows
   under the preview, and Retry with new seeds makes the map again. The read-out: the rush distance (TER-95's) and the
   bases. Blank with bases is a flat map of the first terrain, a square of Map size (96 to 256), made by the generator
