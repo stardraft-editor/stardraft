@@ -676,9 +676,7 @@ Users (STRATEGY.md, "Users"):
   ground, joined to it). The drop also pins the other bases at their places, so they stay. A drag of a ring's handle sets the size of the base's ground (the
   pin's radius, 6 to 20 tiles; 9 with no pin: an area of 20 x 16 tiles, larger and smaller in proportion). The mouse
   pointer over a ring is the move pointer, over a handle the size pointer. A right-click on a ring takes its pin away. Another number of Players takes all pins away. The check: each start location is joined to the others by
-  ground and a path joins each pair (analyzePathing). Where one is not, a path of ground (8 tiles wide, the ground of
-  the lowest start location) is made from each copy of a start location (also a copy with no player) to the middle of the map, a base on a path gets the path's ground, no doodads go on a path, and
-  the check runs again. No room for a start location is a problem too. A problem shows
+  ground and a path joins each pair (analyzePathing). No ground is made to join them (a path between the bases is not wanted): the page shows the warning. No room for a start location is a problem too. A problem shows
   under the preview, and Retry with new seeds makes the map again. The read-out: the rush distance (TER-95's) and the
   bases. Blank with bases is a flat map of the first terrain, of Map size by Height (each 64 to 256), made by the generator
   (it has a seed). Image and Remix have no Bases section: the same placing fits their maps of isometric terrain, but
