@@ -172,6 +172,7 @@ namespace kit_sdl = stardraft::kit_sdl;
 
 // Test runs play no sound: the user may be at the computer (the Windows program's gSilent, main.cpp).
 bool gSilent = false;
+bool gDemoRun = false;  // --demo: a recording for a video (tools/demo_video.py): the Log names no hardware of this computer
 // A snapshot run: no message box waits for the user (errors go to the status bar and the log).
 bool gNoBoxes = false;
 bool gFailDeviceArg = false;  // --fail-device: the graphics device is not made (a test of a computer without one)
@@ -761,6 +762,7 @@ int main(int argc, char** argv) {
         else if (a == "--lang") langArg = next();  // en, ko, es, ru, zh, fr, pt or de: the language for this run (not saved), for a snapshot
         else if (a == "--drop") dropArg = next();  // a file dropped on the window (as from Finder on macOS), for a snapshot
         else if (a == "--silent") gSilent = true;
+        else if (a == "--demo") gDemoRun = true;  // a demo video: no video card in the Log
         else if (a == "--fail-device") gFailDeviceArg = true;  // the graphics device is not made, as on a computer without one (a test)
         else if (a == "--settings") gSettingsFileArg = widen(next()), settingsArg = true;  // a settings file: the run reads it as a start reads the user's (a snapshot saves nothing in it), for a snapshot
         else if (a == "--stamps") gStampsFolderArg = widen(next());  // a folder: the custom terrain's folder of this run (shell_sdl.inc: shellStampsFolder), for a test
@@ -1139,7 +1141,7 @@ int main(int argc, char** argv) {
         if (!gDataOk) setMessage(widen(gDataError));
         std::printf("stardraft_editor: GPU %s, %s\n", renderer.driver(), gDataOk ? "game data" : gDataError.c_str());
         // (a report's Log says which driver and video card; not on the Log's bar: Program options shows it)
-        sdlLogQuiet(L"Graphics: " + sdlGraphicsInUse());
+        if (!gDemoRun) sdlLogQuiet(L"Graphics: " + sdlGraphicsInUse());
         // --check: one list for all the checks. Each part of the program takes its own values (false: not its value);
         // a value that no part takes is WRONG. (A new check: one more "||" here, not one more --check option.) The
         // window's, the menu bar's and the Dock's lines come after the snapshot (hasCheck).

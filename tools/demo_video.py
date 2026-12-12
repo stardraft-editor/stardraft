@@ -81,8 +81,14 @@ label := caption.AddText("Center x0 y12 w{capw} h48", "")
 Guard() {{
     if A_TimeIdlePhysical < 200
         ExitApp 3
-    if WinGetPID("A") != pid
-        ExitApp 4
+    ; (another window: it stops, unless the program's own window comes back within a second: between two of its
+    ; dialogs, no window or another one is in front for a moment)
+    loop 10 {{
+        if WinExist("A") && WinGetPID("A") = pid
+            return
+        Sleep 100
+    }}
+    ExitApp 4
 }}
 Say(text, tag := "") {{
     FileAppend (A_TickCount - started) "`t" tag "`t" text "`n", "{captions}", "UTF-8"  ; (the captions' timeline: the video tools draw them)
@@ -165,7 +171,7 @@ def main():
         rect, go = os.path.join(folder, "rect.txt"), os.path.join(folder, "go")
         # ("args": more of the program's options; "--clipboard" with a file: a Copy writes the text there, for a second
         # program such as tools/collab_demo_peer.cpp)
-        program = subprocess.Popen([exe, *([map_copy] if map_copy else []), "--settings", settings, "--silent", *demo.get("args", [])], cwd=folder)
+        program = subprocess.Popen([exe, *([map_copy] if map_copy else []), "--settings", settings, "--silent", "--demo", *demo.get("args", [])], cwd=folder)
         script = os.path.join(folder, "demo.ahk")
         with open(script, "w", encoding="utf-8") as f:
             capx, capy, capw = demo.get("caption_at", [w // 2, h - 120, 1200])  # the caption box's middle and top, in the client area
