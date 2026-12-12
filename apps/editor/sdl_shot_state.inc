@@ -352,7 +352,14 @@ std::string shotNewPageState() {
     if (v.advancedRect.right > 0) s += " advanced@" + mid(v.advancedRect);
     if (v.terrainRect.right > 0) s += " terrain@" + mid(v.terrainRect);
     if (v.seedRect.right > 0) s += " seed@" + mid(v.seedRect);
-    s += " preview@" + mid(v.previewRect) + " zoom=" + std::to_string(v.zoom);
+    {  // (FNV-1a of the preview's tiles: two previews with other tiles differ)
+        std::uint32_t h = 2166136261u;
+        for (uint16_t t : v.tiles) h = (h ^ (t & 0xFF)) * 16777619u, h = (h ^ (t >> 8)) * 16777619u;
+        char hex[16];
+        std::snprintf(hex, sizeof hex, "%08x", h);
+        s += std::string(" tileshash=") + hex;
+    }
+    s += " preview@" + mid(v.previewRect) + " zoom=" + std::to_string(v.zoom) + " pan=" + std::to_string(int(std::lround(v.panX * 1000))) + "," + std::to_string(int(std::lround(v.panY * 1000)));
     return s;
 }
 // The window's own parts after an input, on a line of their own ("  ui: ..."): what the Map workspace shows (the map,
@@ -408,8 +415,8 @@ std::string sdlShotUi() {
     if (gNewView.shown()) {
         const int from = gNewView.source();
         const char* start = from == 7 ? "copy" : from == 6 ? "blank" : from == 5 ? "image" : from == 3 ? "remix" : "noise";
-        s += std::string(" new=") + (gNewView.cosmonarchy ? "cosmonarchy" : gNewView.project ? "eud" : "classic") + " start=" + start + " features=" +
-             (gNewView.settings.kind == 0 ? "melee" : "scenario") + " create=" + (gNewView.createEnabled ? "1" : "0");
+        s += std::string(" new=") + (gNewView.cosmonarchy ? "cosmonarchy" : gNewView.project ? "eud" : "classic") + " start=" + start + " bases=" +
+             (gNewView.settings.addBases ? "on" : "off") + " create=" + (gNewView.createEnabled ? "1" : "0");
         // (the Format row: its choice and the number of choices)
         s += " format=" + std::string(gNewView.format == 2 ? "cosmonarchy" : gNewView.format == 1 ? "1.16.1" : "remastered") + " formats=" + std::to_string(gNewView.formatsOffered().size());
     }

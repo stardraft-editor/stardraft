@@ -330,9 +330,9 @@ Users (STRATEGY.md, "Users"):
   it; a base added by a double-click goes when it is unpinned); Unpin all unpins every widget. A pin that breaks a rule
   of TER-87 snaps to the nearest valid place and the page says why (the map's edge, another base, its own copy, its main).
 - TER-94: The seed code is the seed and the pins as text (for example `12345 n1=40.0,30.0,0.0 l0=0.50,2.0`). Copy puts it
-  on the clipboard; a code typed in the seed field is used at Enter or when the field is left. New seed takes a new
+  on the clipboard; a code typed in the seed field is used at Enter or when the field is left. Randomize map takes a new
   seed (the settings and the pins stay); Back and Forward go through the page's last 20 seeds with their pins.
-- TER-95: The read-out under the preview: the rush distance (each start's nearest other start by ground, the median), the
+- TER-95: (The Melee layout, which the New page no longer offers; the page's read-out with bases is TER-123.) The read-out under the preview: the rush distance (each start's nearest other start by ground, the median), the
   natural distance, the bases, the ramps and the water, in tiles and percent. The preview is made on a worker thread, one
   at a time; a change while one is made stops it and asks for one for the new choices (none when the last preview is
   for them already). The layout (the bases, ramps and chokes) shows at once after each change and while a widget is
@@ -376,7 +376,7 @@ Users (STRATEGY.md, "Users"):
   first"). The read-out has no rush distance; the other towns are in the neutral color. Random settings in an RPG:
   Start locations 1 to 6, Areas 6 to 16, Towns 1 to 4, Corridor width 3 to 7, Islands 1 time in 4. CLI: --template
   rpg, --world, --areas, --towns, --corridor, --resources.
-- TER-100: Under the preview, a button for each feature to add (each with its own icon): Base (an RPG: Town), High
+- TER-100: (The New page no longer has these buttons: they are part of the Melee layout, TER-123.) Under the preview, a button for each feature to add (each with its own icon): Base (an RPG: Town), High
   ground, Lake, and in an RPG Area. A click on a button waits for a click on the preview (the button is lit; Esc or
   the button again: none); the feature goes there, in player 0's part of the player whose main is nearest, and each
   player gets a copy by the symmetry. A base, a town or an area is a pinned node (TER-93; an area's pin is `a`). High
@@ -395,9 +395,9 @@ Users (STRATEGY.md, "Users"):
   above Tileset): Melee (kind 0, the default value), Scenario (kind 1), RPG (kind 2) or None (kind 4); Noise or Blank
   selects the features used last. The feature buttons and the preview's widgets show only with the features Melee,
   Scenario and RPG; Advanced shows only with them. The subtitle names the base and the features ("Noise: Melee",
-  "Noise", "Blank: Scenario", "Blank", "From an image", "From other maps"). The seed row has Random settings (with the
-  dice icon) at the right of the seed field, and Unpin all (N) at its left while something is pinned. Keys, when no
-  field has the keyboard: Space is New seed, Alt+Left and Alt+Right are Back and Forward. Back and Forward go
+  "Noise", "Blank: Scenario", "Blank", "From an image", "From other maps"). The seed row had Random settings (with the
+  dice icon; now Randomize settings under the preview, with the shuffle icon) at the right of the seed field, and Unpin all (N) at its left while something is pinned. Keys, when no
+  field has the keyboard: Space is Randomize map, Alt+Left and Alt+Right are Back and Forward. Back and Forward go
   through the tries: each try keeps its seed, its pins and its settings (at most 20 tries).
   Make from Remix (terrain_learn.h): terrain only, no units, no symmetry, always by the Remix method (TER-110; the page
   has no Method row). Tile patterns (wave function collapse from the tile pairs of the game's maps or of added maps,
@@ -425,7 +425,7 @@ Users (STRATEGY.md, "Users"):
   that is ok, else the one with the fewest cells left. The same rules, size and seed give the same tiles.
 - TER-104: The map has the tiles as MTXM and TILE and no ISOM (made from the tiles when the isometric brush needs it).
   Under the preview: "Made from <n> <tileset> maps"; a warning when a tile breaks a learned pair ("Some tiles do not
-  fit their neighbors. Select New seed.").
+  fit their neighbors. Select Randomize map.").
   `learned_gen_test` checks the rules and the fill, a 128 x 128 map of each tileset that has maps in the install's Maps
   folder, the settings, one map, and a cancel. A cancelled preview stops while the maps are read or learned too.
 - TER-105: Noise with Layout None (terrain_gen.h, the first generator): the noise and the shares, with no level field.
@@ -440,7 +440,7 @@ Users (STRATEGY.md, "Users"):
   time in 3, Half diamond one time in 4. Under the preview: the number of bases.
 - TER-106: Make from Image: Select image... (PNG, BMP, GIF or JPEG); the image shows in a card above the button. Each
   point of the tile grid ((size + 1) x (size + 1)) is the average of the image's pixels round it (transparent pixels
-  are middle gray); Fit Stretch (the default value: all of the image) or Crop (the middle square). Read as Light and
+  are middle gray); Fit Stretch (the default value: all of the image) or Crop (the middle part of the image that has the map's proportions). Read as Light and
   dark (the default value): the light (0.299 R + 0.587 G + 0.114 B) in percent below Water below (default 25) is water,
   above High ground above (default 65) is high ground, else ground; the two values do not cross (a change pushes the
   other); Invert On uses 100 - light. Contrast (0 to 100, default 50: as the image is) moves the light away from the
@@ -454,7 +454,7 @@ Users (STRATEGY.md, "Users"):
   blue is high ground, ground or water; a gray is ground). Transparent (shown when the image has pixels with alpha
   below 128): Ground (the default value) or Null: the map's tiles under the transparent parts are null tiles (tile 0),
   in Isometric terrain and in Tiles. The levels are a level field (TER-52) with no locks: the
-  patches (the terrain layers, TER-114, without the sea's and the high ground's) go anywhere on the ground and the high ground. Doodads on Create only.
+  patches (the terrain layers, TER-114, without the sea's and the high ground's) go anywhere on the ground and the high ground. Doodads: on the page's preview and on Create (TER-122).
   With no image the preview is a blank map with "Select an image." and Create gives an error; a file that does not
   decode: "Could not read the image. Select a PNG, BMP, GIF or JPEG image.". Under the preview: the water's share (none in a tileset with no sea: there the dark parts are low ground).
   Random settings: Water below 10 to 40, High ground above 55 to 85, a random Colors as and Order.
@@ -464,7 +464,11 @@ Users (STRATEGY.md, "Users"):
   tileset's tile whose 4 quarters (16 x 16 pixels each) are nearest to the 4 quarters of the image's part for that
   tile (squared distance): the tiles of the terrain groups (2 to 1023, not the doodads' groups), each megatile once.
   Match: Colors (the default value: R, G and B) or Light and saturation (the light and 0.6 times the saturation of each
-  quarter, the hue left out). A map of tiles has no ISOM, no doodads and no patches: Read as, the light rows, Invert,
+  quarter, the hue left out). Under Match, four values change the image's colors before the match (imageAdjust), so
+  the same image gives other tiles: Hue (-180 to 180 degrees, 0 as the image is: a turn round the gray axis), Saturation
+  (0 to 200%, 100 as it is, 0 gray), Brightness (-50 to 50, 0 as it is: 2.55 a step on each channel) and Contrast (0 to
+  100, 50 as it is: TER-106's value and formula, on each channel round 128). The order: brightness, contrast, saturation,
+  hue. They are part of the page's choices (the preview is made again; the state line has them). A map of tiles has no ISOM, no doodads and no patches: Read as, the light rows, Invert,
   the Terrain rows and Advanced do not show. Fit is in both. The preview shows the map that Create makes. `melee_gen_test`
   checks that a black part gets darker tiles than a white part, in both Match ways, in less than 4 s for 96 x 96.
 - TER-108: (The columns are now TER-122's.) The Generate map page fills the workspace (not the map view's room between the side columns). The preview is
@@ -578,7 +582,7 @@ Users (STRATEGY.md, "Users"):
   starts, then "Remixing… N%" (", try N" from the second try), the time in seconds from 1 s on, a track and Stop.
   Stop keeps the tiles so far in the preview, and no new preview starts by itself until a setting changes or Generate
   is selected again. The line under the preview shows "Made in X s" when the remix is done (", N tries" when it made more than one try), and "Stopped.
-  Select New seed or change a setting." after Stop.
+  Select Randomize map or change a setting." after Stop.
 - TER-118: Create on the Generate page with Remix uses the preview's map when the preview is done for the page's
   choices (the same seed gives the same map): it makes no new remix. While the preview is not done, Create makes the map.
 - TER-122: The New page is the one page that makes a map (docs/dev/new-map-page-plan.md; SHL-74). It takes the place of
@@ -588,10 +592,10 @@ Users (STRATEGY.md, "Users"):
     a map: a new map with the size, tileset, terrain and doodads of a map file (Editor::newMapFromTerrain; the file does
     not change). A Cosmonarchy map's page has the same sources and features: its generators use the game's terrains
     with the mod's data (the mod's own terrains are not generated yet).
-  - **Features** (under Start from, for Blank and Noise only): Scenario (the default value: kind 4, no player parts) or
-    Melee (kind 0). Blank and Noise select the features used last. The page does not offer the kinds 1 (TER-98) and 2
-    (TER-99): the owner's decision of 2026-12-12. The generator still has them.
-  - **Blank with Scenario** is a flat map: Width and Height (16 to 256 tiles; the slider, the arrows and the wheel go to
+  - There is no Features choice (Scenario or Melee: taken out 2026-12-12, the owner's decision): Blank and Noise are
+    kind 4, and the Bases section (TER-123) adds the bases. The page does not offer the kinds 0 (the Melee layout,
+    TER-85), 1 (TER-98) and 2 (TER-99). The generator still has them.
+  - **Blank** with no bases is a flat map: Width and Height (16 to 256 tiles; the slider, the arrows and the wheel go to
     the sizes of TER-50, a typed number can be between them) and Terrain (a dropdown of the tileset's terrains: the
     terrain on the whole map). It uses no generator and has no seed. The preview shows its tiles at once.
   - **The preview** is a square in the middle, as large as the page's height lets it be. It is made again after each
@@ -600,21 +604,25 @@ Users (STRATEGY.md, "Users"):
     progress bar, TER-113); no other text says that the page works. Zoom out and Zoom in (buttons at its bottom right)
     and the wheel on the preview zoom it as the map's view (VIEW-21 to VIEW-26), from 1 to 8 times: the wheel 1.2 times a
     notch with the place under the mouse staying; the buttons, Ctrl++ and Ctrl+- 1.25 and 0.8 times round the middle;
-    Ctrl+0 is 1; with Smooth zoom on the zoom glides to its goal. A drag of the zoomed map's ground moves it (a
-    Melee preview's parts are dragged to pin them, TER-93). There is no larger preview in a dialog (taken out 2026-12-12). Copy a map
+    Ctrl+0 is 1; with Smooth zoom on the zoom glides to its goal. A drag of the zoomed map moves it, with the left
+    button; the middle button does what Program options > Middle button hold says: Drag map (the map follows the
+    mouse) or Pan map (the map moves toward the mouse, faster the farther the mouse is from where the button went
+    down, as in the map view).
+    The preview's map has the doodads that Create puts on the map (MeleeSettings::previewDoodads). There is no larger preview in a dialog (taken out 2026-12-12). Copy a map
     shows the map's picture.
-  - **Under the preview**, for a source with a seed (not Blank with Scenario, not Copy a map): Previous generation, Next generation, New seed
-    (Space) and, at the right, Randomize settings; with Melee, the buttons that add a feature (Base, High ground, Lake:
-    TER-100); the read-out and the problem (TER-95). Copy a map shows the map's details there.
+  - **Under the preview**, for a source with a seed (not Blank with no bases, not Copy a map): Previous generation and Next generation at the left; Randomize map
+    (Space; "New seed" before 2026-12-13) and Randomize settings at the right, each with the shuffle icon; the read-out and the problem (with bases: TER-123). The buttons that
+    add a feature (Base, High ground, Lake: TER-100) are gone with the Melee layout. Copy a map shows the map's details
+    there.
   - **The right column** scrolls; the preview and the left column stay. The shared settings: an EUD project's Name,
     Location and Output file; Tileset (not for Remix with a map, not for Copy a map); Width, Height and Terrain (Blank
-    with Scenario) or Map size; Players (Melee); Format (SHL-143). Then the source's and the features' main settings:
-    - Melee: Bases (Symmetry, Bases per player, Rush distance) and Terrain (High ground, Water, Openness, Doodads); with
-      Noise, the Terrain fields after them. Symmetry's choices have the pictures of the map editor's symmetry tools
-      (the mirror line and the turn dots) with their names.
-    - Noise with Scenario: the Terrain fields, then Layout (Symmetry: a row of the same pictures for None, Mirror
-      left-right, Mirror top-bottom, Mirror both and Turn 180°; Doodads). A Scenario has no bases and no paths (taken
-      out 2026-12-12; the generator still has them).
+    with no bases) or Map size and Height in one row (the width and the height, each 64 to 256 tiles in steps of 16:
+    Noise, Image and Remix make maps of any two sides, MeleeSettings::size and sizeH; the preview shows the map in its
+    proportions); Format (SHL-143). Then the source's main settings:
+    - Noise: the Terrain fields, then Layout (Symmetry: a row of the pictures of the map editor's symmetry tools, the
+      mirror line and the turn dots, for None, Mirror left-right, Mirror top-bottom, Mirror both and Turn 180°;
+      Doodads). The generator's own bases and paths (shapeBases) are not used.
+    - Blank and Noise: the Bases section (TER-123), above Advanced.
     - Image: the image's card (its picture, name and size in pixels, as a Remix map's card) with Select image..., then
       Fit, Make as, and Read as or Match; with Read as Light and dark: Contrast, Water below, High ground above and
       Invert; with Read as Colors: Colors as, and Order for Own colors; Transparent (Ground or Null) when the image has
@@ -641,6 +649,42 @@ Users (STRATEGY.md, "Users"):
     seed makes the generator's map (TER-118 for Remix); the Format row applies to each source. Create after the
     Remix bar's Stop makes the map of the tiles made so far, with null tiles where the remix made none (no new
     remix runs; the map's isometric terrain is not that of the tiles).
+- TER-123: Bases (the New page's section for Blank and Noise, above Advanced; closed and off by default). Its header
+  opens it; Add bases (MeleeSettings::addBases) puts bases on the terrain that the source makes, and then shows
+  Players (2 to 8 start locations), Expansions (0 to 7 for each player: basesPerPlayer less the main), Rush distance,
+  Main minerals (9 by default) and Expansion minerals (5 to 10; naturalFields and otherFields). An expansion is no
+  player's base. Each base has a geyser (no switch: the owner's decision of 2026-12-12). The bases need a symmetry (the owner's decision of
+  2026-12-12): Add bases with Symmetry None selects Mirror left-right (2 players) or Mirror both; Symmetry None sets
+  Add bases off; Blank with bases shows the Symmetry row in the section. The places: walkable ground of the largest
+  walkable area (the middle tile open, and 25% or more of a box of 17 x 13 tiles round it walkable on one level; more
+  open ground counts for a place), picked by the seed. Each base makes the ground that it needs: the terrain at its
+  middle fills an area of 20 x 16 tiles with 8 corners round it (Editor::fillTerrainPolygon: the ISOM fits the
+  terrain round it), so water, cliffs and other levels in it go. The rest of the terrain is the same with and without
+  the bases for the same seed and settings (the doodads keep off the bases). The mains are as far apart as the rush distance
+  asks (0.8 of its tiles in a straight line, 24 tiles or more), each gets a natural 14 to 34 tiles from it, and the
+  other bases go far from all bases (16 tiles or more). The terrain's symmetry (Layout > Symmetry) copies each place,
+  so the map has the same bases for each player. The bases have no symmetry of their own. Each base gets its minerals, geyser and town hall place as the Melee
+  generator's bases (the fields on the side away from the middle of the map); a main gets a start location. A copy
+  of a place gets the units of the orbit's first place, mirrored exactly (where they do not fit, its own). The town
+  hall places of the naturals and the other bases stay free of other bases' resources. There
+  are no cliffs round the bases and no ramps are made. Fewer players than the symmetry's copies (2 players with
+  Mirror both): the start locations are at the copies opposite each other, the other copies get no base, and Rush distance is the distance between those two. The preview shows the bases as a Melee preview did: a ring for
+  each base's ground (the player's color for a main, the neutral gray for an expansion), with a size handle at its
+  right, a dot in
+  the player's color for a start location, and small dots for the mineral fields and the geysers
+  (MeleeResult::rings, dots). A drag of a ring moves that base (and its copies, by the symmetry): its place is a
+  pin (MeleePins::Node, slot: the place's number; in the seed code as n<number>), the map is made again, and the base
+  makes its ground at the new place, on water or cliffs too (not open ground there: the terrain of the nearest open
+  ground, joined to it). The drop also pins the other bases at their places, so they stay. A drag of a ring's handle sets the size of the base's ground (the
+  pin's radius, 6 to 20 tiles; 9 with no pin: an area of 20 x 16 tiles, larger and smaller in proportion). The mouse
+  pointer over a ring is the move pointer, over a handle the size pointer. A right-click on a ring takes its pin away. Another number of Players takes all pins away. The check: each start location is joined to the others by
+  ground and a path joins each pair (analyzePathing). Where one is not, a path of ground (8 tiles wide, the ground of
+  the lowest start location) is made from each copy of a start location (also a copy with no player) to the middle of the map, a base on a path gets the path's ground, no doodads go on a path, and
+  the check runs again. No room for a start location is a problem too. A problem shows
+  under the preview, and Retry with new seeds makes the map again. The read-out: the rush distance (TER-95's) and the
+  bases. Blank with bases is a flat map of the first terrain, of Map size by Height (each 64 to 256), made by the generator
+  (it has a seed). Image and Remix have no Bases section: the same placing fits their maps of isometric terrain, but
+  it is not offered yet.
 - TER-121: Measure (the ruler) is in the Select group of the Terrain tool strip, after Select, Lasso and Magic wand, in
   every terrain kind. The Measure card
   has its shape (Brush, Rectangle, Polygon), which is the Measure tool in use: Measure

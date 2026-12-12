@@ -602,6 +602,36 @@ void NewPageView::paintPreview(draw::Canvas& c, draw::Rect pv) {
         }
     } unclip{c, pv};
     if (L.width <= 0) {
+        if (!liveOn_ && tilesW > 0 && !result.rings.empty()) {  // (the bases of the Bases section, TER-123: as a Melee preview's)
+            const float k = float(mb.width()) / float(tilesW);
+            auto at = [&](float x, float y) { return draw::Point{mb.left + int(std::lround(x * k)), mb.top + int(std::lround(y * k))}; };
+            for (const MeleeResult::Dot& d : result.dots) {
+                const draw::Point p = at(d.x / 32, d.y / 32);
+                const int r = std::max(2, int(k * (d.kind == 2 ? 1.6f : 0.6f)));
+                if (d.kind == 2) c.ellipse({p.x - r, p.y - r, p.x + r, p.y + r}, genpage::kPlayerColor[std::clamp(d.player, 0, 7)], RGB(255, 255, 255));
+                else c.ellipse({p.x - r, p.y - r, p.x + r, p.y + r}, d.kind == 1 ? RGB(60, 200, 90) : RGB(90, 170, 255), draw::kNone);
+            }
+            const bool drag = baseDrag_ >= 0 && baseDrag_ < int(result.rings.size()) && baseDragMoved_;
+            for (const MeleeResult::Ring& g : result.rings) {  // (a ring as large as the base's ground: the player's color, or gray for no player)
+                float gx = g.x, gy = g.y;
+                if (drag && !baseDragSize_ && g.orbit == result.rings[size_t(baseDrag_)].orbit) {  // (the base that a drag moves, and its copies: at the mouse)
+                    const MeleeResult::Ring& d = result.rings[size_t(baseDrag_)];
+                    const float fx = d.flipX ? tilesW - 1 - baseDragX_ : baseDragX_, fy = d.flipY ? tilesH - 1 - baseDragY_ : baseDragY_;
+                    gx = g.flipX ? tilesW - 1 - fx : fx, gy = g.flipY ? tilesH - 1 - fy : fy;
+                }
+                const draw::Point p = at(gx + 0.5f, gy + 0.5f);
+                const bool sized = drag && baseDragSize_ && g.orbit == result.rings[size_t(baseDrag_)].orbit;  // (the size that a drag of the handle sets)
+                const int r = std::max(scale(6), int((sized ? baseDragR_ : g.radius) * k));
+                shownWidgets.push_back({"ring" + std::to_string(g.orbit) + "_" + std::to_string(int(g.flipX) + 2 * int(g.flipY)), {p.x - r / 2, p.y - r / 2, p.x + r / 2, p.y + r / 2}});
+                // (a player's main: the player's color; an expansion is no player's: the neutral color)
+                const COLORREF col = g.kind == 0 && g.player >= 0 ? genpage::kPlayerColor[std::clamp(g.player, 0, 7)] : RGB(190, 190, 190);
+                c.ring({p.x - r, p.y - r, p.x + r, p.y + r}, col, std::max(1, scale(2)), draw::LineStyle::Solid);
+                const draw::Point h{p.x + r, p.y};  // (the size handle: on the ring at the right)
+                c.fill({h.x - scale(4), h.y - scale(4), h.x + scale(4), h.y + scale(4)}, RGB(255, 255, 255));
+                c.frame({h.x - scale(4), h.y - scale(4), h.x + scale(4), h.y + scale(4)}, col, 1);
+            }
+            return;
+        }
         if (!liveOn_ && tilesW > 0)  // (the terrain types: Shapes' start locations, one on each base)
             for (const MeleeResult::Dot& d : result.dots) {
                 const float k = float(mb.width()) / float(tilesW);

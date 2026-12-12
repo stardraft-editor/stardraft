@@ -7,8 +7,8 @@
 <li><strong>Remix</strong>: a new map that looks like one map (see <a href="#remix">Remix</a>).</li>
 <li><strong>Copy a map</strong>: the terrain and the doodads of a map file.</li>
 </ul>
-<p>With Blank and Noise, select the <strong>Features</strong>: <strong>Scenario</strong> (terrain only) or <strong>Melee</strong> (start locations, bases and ramps for 2 to 4 players). With Melee, the buttons under the preview add a base, high ground or a lake.</p>
-<p>The preview in the middle shows the map that <strong>Create</strong> makes. The mouse wheel and the two buttons at its bottom right zoom it, and a drag moves it. To experiment, change a value and look at the preview. <strong>Randomize settings</strong> gives random values. Press Space for a new seed (<strong>New seed</strong>). <strong>Previous generation</strong> and <strong>Next generation</strong> (Alt+Left and Alt+Right) go to the generations before and after, each with its settings. <strong>Advanced</strong>, at the bottom of the settings, has the settings that you need less often and the seed code. Select <strong>Retry with new seeds</strong> there to make the page try up to 5 new seeds when a generation fails.</p>
+<p>With Blank and Noise, the <strong>Bases</strong> section adds start locations and bases to the map (see below).</p>
+<p>The preview in the middle shows the map that <strong>Create</strong> makes. The mouse wheel and the two buttons at its bottom right zoom it, and a drag moves it. To experiment, change a value and look at the preview. <strong>Randomize settings</strong> gives random values. Press Space for a new seed (<strong>Randomize map</strong>). <strong>Previous generation</strong> and <strong>Next generation</strong> (Alt+Left and Alt+Right) go to the generations before and after, each with its settings. <strong>Advanced</strong>, at the bottom of the settings, has the settings that you need less often and the seed code. Select <strong>Retry with new seeds</strong> there to make the page try up to 5 new seeds when a generation fails.</p>
 <h2 id="terrain-layers">Terrain fields</h2>
 <p>Each field puts one terrain in random shapes. A field has:</p>
 <ul>
@@ -20,23 +20,32 @@
 <p>Two fields of one terrain at two sizes give large shapes and small shapes together. The order of the fields has no effect. Point to a field to show its dice (random amount, size and edges) and its remove button. The eye hides a field, or shows it again. <strong>Add field</strong> adds a field.</p>
 <p>The bar above the fields shows the share of each. Drag the handle at the right end of a part to make that field larger or smaller.</p>
 <p>After each preview, a field shows the share of the map that its terrain got. A terrain goes only on the terrain under it (grass on dirt, for example), so with little of that terrain it gets less. The warning icon shows when a terrain got less than half of its amount. Point to it to see why.</p>
-<p>With Melee, <strong>High ground</strong> and <strong>Water</strong> set the high ground and the water, and the fields set the other terrains.</p>
-<h2 id="noise-with-no-features">Noise with Scenario</h2>
+<h2 id="noise-with-no-features">Noise</h2>
 <p>All terrain has the correct isometric edges and cliffs.</p>
 <ul>
 <li><strong>Symmetry</strong>: None, Mirror left-right, Mirror top-bottom, Mirror both or Turn 180° (the pictures of the map's symmetry tools). With a symmetry, the parts of the map are the same.</li>
-<li><strong>Doodads</strong>: how many doodads Create puts on the map (the preview has none).</li>
+<li><strong>Doodads</strong>: how many doodads the map gets.</li>
 <li><strong>Smallest shape</strong>: Diamond (as the smallest brush of the isometric tool paints) or Half diamond (thin ridges and one-step rims are possible).</li>
 </ul>
+<h2 id="bases">Bases</h2>
+<p>Open <strong>Bases</strong> and set <strong>Add bases</strong>. The map gets a start location for each player, with minerals and a geyser, a natural near it, and other bases. Each base makes the flat ground that it needs; the rest of the terrain stays the same. The preview shows a ring for each base, with dots for its start location, mineral fields and geyser. Blank with bases is a flat map with bases. A ring in a player's color is a start location; a gray ring is an expansion. Drag a ring to move that base: it makes its ground at the new place, and the other bases stay. Drag the handle at the right of a ring to make its ground larger or smaller. Right-click a ring to put the base back.</p>
+<ul>
+<li><strong>Players</strong>: the start locations, 2 to 8.</li>
+<li><strong>Expansions</strong>: the bases with no start location, for each player. The first is near the start location.</li>
+<li><strong>Rush distance</strong>: how far apart the start locations are.</li>
+<li><strong>Main minerals</strong> and <strong>Expansion minerals</strong>. Each base has a geyser.</li>
+</ul>
+<p>The bases need a <strong>Symmetry</strong>, so that each player gets the same bases: Add bases selects one when the symmetry is None, and the symmetry None sets Add bases off. When water or cliffs are between the start locations, a path of ground joins each of them to the middle of the map. A warning under the preview shows when the terrain has no room for the start locations, or when a start location still cannot reach the others. Select <strong>Randomize map</strong> then, or set less water and high ground.</p>
 <h2 id="image">Image</h2>
 <p>Select <strong>Select image...</strong> and select a PNG, BMP, GIF or JPEG image: a drawing, a photo or a height map. The image shows in a card above the button.</p>
 <ul>
 <li><strong>Read as</strong>: <strong>Light and dark</strong>: the parts darker than <strong>Water below</strong> are water, the parts lighter than <strong>High ground above</strong> are high ground, and the rest is ground. <strong>Contrast</strong> above 50 moves the light and the dark parts further apart, so an image with little contrast gives more water and high ground. <strong>Invert</strong> makes dark parts high ground and light parts water.</li>
 <li><strong>Read as Colors</strong>, with <strong>Colors as</strong>: <strong>Own colors</strong> finds the three main color groups of the image and makes them water, ground and high ground; <strong>Order</strong> (1 to 6) sets which group is which. <strong>Map</strong>: blue is water, white or light gray is high ground, and the other colors are ground. <strong>Satellite</strong>: blue is water, green is ground, and brown, gray and white are high ground. <strong>Heat map</strong>: cold colors are water, green is ground and warm colors are high ground. <strong>RGB</strong>: red is high ground, green is ground and blue is water.</li>
 <li><strong>Transparent</strong> (an image with transparent parts): <strong>Ground</strong>, or <strong>Null</strong> for null tiles (no terrain) under the transparent parts.</li>
-<li><strong>Fit</strong>: Stretch uses all of the image, stretched to the square map. Crop uses the middle square of the image.</li>
+<li><strong>Fit</strong>: Stretch uses all of the image, stretched to the map. Crop uses the middle part of the image that has the map's proportions.</li>
 <li><strong>Make as</strong>: <strong>Isometric terrain</strong> makes water, ground and high ground with their edges, and you can edit the map as usual. <strong>Tiles</strong> makes each tile the tileset's tile with the nearest colors. It has no edges and no isometric terrain, so it looks like the image but the terrain tools do not fit it.</li>
 <li><strong>Match</strong> (Tiles only): <strong>Colors</strong> uses the tiles nearest to the image's colors. <strong>Light and saturation</strong> uses tiles that are as light and as gray or colorful as the image, in any hue. Use it when the tileset has none of the image's colors.</li>
+<li><strong>Hue</strong>, <strong>Saturation</strong>, <strong>Brightness</strong> and <strong>Contrast</strong> (Tiles only): change the image's colors before the tiles are matched, so the same image gives other tiles. Hue turns the colors round the color wheel (0: as the image is). Saturation 100, Brightness 0 and Contrast 50 are the image as it is.</li>
 <li><strong>Doodads</strong> and <strong>Terrain fields</strong> (Isometric terrain only, in Advanced): as for Noise. The image sets the water and the high ground; the fields of the other terrains go on the ground and the high ground.</li>
 </ul>
 <p>Under the preview, the page shows how much of the map is water. With no image, the page tells you to choose one.</p>
@@ -54,7 +63,7 @@
 <li><strong>Seed</strong>: the same map, settings, map size and seed give the same terrain. <strong>Randomize settings</strong> gives random upside-down parts, a random symmetry, a random layout and a new seed.</li>
 </ul>
 <p>Under the preview, the page shows the name of the map. When the map has no isometric terrain, or terrain that is not correct, Remix makes it from the map's tiles first, and the page shows in how many places.</p>
-<p>While Remix makes the map, a bar at the bottom of the preview shows its progress, the time and the tries. <strong>Stop</strong> ends the remix: the preview keeps the tiles made so far, and no new preview starts until you change a setting or select <strong>New seed</strong>. <strong>Create</strong> then makes a map of the tiles made so far, with null tiles in the other places. The line under the preview then shows how long the remix took, and how many tries it made when it made more than one.</p>
+<p>While Remix makes the map, a bar at the bottom of the preview shows its progress, the time and the tries. <strong>Stop</strong> ends the remix: the preview keeps the tiles made so far, and no new preview starts until you change a setting or select <strong>Randomize map</strong>. <strong>Create</strong> then makes a map of the tiles made so far, with null tiles in the other places. The line under the preview then shows how long the remix took, and how many tries it made when it made more than one.</p>
 <p>Limits of Remix:</p>
 <ul>
 <li>It makes terrain only: no start locations, units, resources or doodad sprites.</li>

@@ -22,15 +22,6 @@ int NewPageView::leftColumn(draw::Canvas& c, int x, int y, int right) {
         const int v = st.value;
         row(st, genpage::kBaseIcons[k], v == from, "Start from", [this, v] { setSource(v); });
     }
-    if (!copyMap && genpage::wayOf(settings.kind) == 0) {  // (Blank and Noise)
-        y = kitpaint::drawSectionHeader(c, x, right, y + scale(12), scale(stardraft::kit::kRowH), L"Features");
-        const UiIcon icons[] = {UiIcon::Map, UiIcon::GenBase};
-        for (size_t k = 0; k < std::size(genpage::kLayouts); ++k) {
-            const genpage::Step& st = genpage::kLayouts[k];
-            const int v = st.value;
-            row(st, icons[k], settings.kind == v, "Features", [this, v] { setFeatures(v); });
-        }
-    }
     return y;
 }
 
@@ -89,9 +80,8 @@ void NewPageView::underPreview(draw::Canvas& c, int x0, int right, int ly) {
             std::function<void()> run;
             bool enabled, primary;
             const char* name;
-        } bs[3] = {{L"Previous generation", L"The generation before (Alt+Left)", [this] { historyStep(-1); }, historyAt > 0, false, "back"},
-                   {L"Next generation", L"The generation after (Alt+Right)", [this] { historyStep(1); }, historyAt + 1 < int(history.size()), false, "forward"},
-                   {L"New seed", L"Another map of the same settings; the pins stay (Space)", [this] { generateAgain(); }, true, true, "newseed"}};
+        } bs[2] = {{L"Previous generation", L"The generation before (Alt+Left)", [this] { historyStep(-1); }, historyAt > 0, false, "back"},
+                   {L"Next generation", L"The generation after (Alt+Right)", [this] { historyStep(1); }, historyAt + 1 < int(history.size()), false, "forward"}};
         int bx = x0;
         for (const auto& b : bs) {
             const int w = kitpaint::buttonWidth(c, tr(b.label));
@@ -101,45 +91,25 @@ void NewPageView::underPreview(draw::Canvas& c, int x0, int right, int ly) {
             shownChoices.push_back({b.name, r});
             bx = r.right + gapB;
         }
-        const std::wstring rt = tr(L"Randomize settings");
-        const int is = scale(16), w = c.measure(rt) + is + scale(30);
-        const draw::Rect rr{std::max(bx, right - w), ly, std::max(bx, right - w) + w, ly + bh};
-        kitpaint::drawButtonFace(c, rr, L"", kitpaint::Tone::Normal, hot(rr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-        const int gx = rr.left + scale(10);
-        c.icon({gx, (rr.top + rr.bottom - is) / 2, gx + is, (rr.top + rr.bottom + is) / 2}, int(UiIcon::Shuffle), hot(rr) ? kAccent : kText, is);
-        c.text({gx + is + scale(6), rr.top, rr.right, rr.bottom}, rt, kText, draw::kMiddle);
-        hitAdd(rr, [this] { randomSettings(); }, L"Random settings and a new seed. The tileset and map size stay, the pins go.");
-        hits_.back().name = L"Randomize settings";
-        randomRect = rr;
-        shownChoices.push_back({"random", rr});
-        ly += bh + scale(8);
-    }
-    if (settings.kind == 0) {  // Melee: add a feature. A button for each, then a click on the preview places it (Esc: none)
-        const struct {
-            int what;
-            UiIcon icon;
-            const wchar_t* label;
-            const wchar_t* tip;
-        } adds[3] = {{0, UiIcon::GenBase, L"Base", L"Add a base: click the place on the preview (each player gets one)"},
-                     {1, UiIcon::GenPlateau, L"High ground", L"Add high ground with a ramp: click the place on the preview"},
-                     {2, UiIcon::GenLake, L"Lake", L"Add a lake: click the place on the preview"}};
-        int bx = x0;
-        for (const auto& a : adds) {
-            const std::wstring label = tr(a.label);
-            const int w = scale(34) + c.measure(label);
-            const draw::Rect r{bx, ly, bx + w, ly + bh};
-            const bool on = placing_ == a.what;
-            kitpaint::drawButtonFace(c, r, L"", on ? kitpaint::Tone::Primary : kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-            if (on) c.roundBox(r, draw::kNone, kAccent, float(scale(stardraft::kit::kRadius)), std::max(1, scale(2)));
-            c.icon({r.left + scale(8), r.top + (bh - scale(16)) / 2, r.left + scale(24), r.top + (bh + scale(16)) / 2}, int(a.icon), on ? kAccent : kText, scale(16));
-            c.text({r.left + scale(28), r.top, r.right - scale(6), r.bottom}, label, kText, draw::kMiddle);
-            const int what = a.what;
-            hitAdd(r, [this, what] { placing_ = placing_ == what ? -1 : what, invalidate(); }, a.tip);
-            hits_.back().name = std::wstring(L"Add: ") + a.label;
-            shownChoices.push_back({"add" + std::to_string(what), r});
-            bx = r.right + scale(6);
-        }
-        if (placing_ >= 0) c.text({bx + scale(6), ly, right, ly + bh}, tr(L"Click the place on the preview (Esc: none)"), kDim, draw::kMiddle | draw::kEllipsis);
+        // Randomize map and Randomize settings at the right, each with the shuffle icon.
+        const int is = scale(16);
+        int rx = right;
+        auto shuffle = [&](const wchar_t* label, const wchar_t* tip, std::function<void()> run, const char* name, bool primary) {
+            const std::wstring text = tr(label);
+            const int w = c.measure(text) + is + scale(30);
+            const draw::Rect rr{std::max(bx, rx - w), ly, std::max(bx, rx - w) + w, ly + bh};
+            kitpaint::drawButtonFace(c, rr, L"", primary ? kitpaint::Tone::Primary : kitpaint::Tone::Normal, hot(rr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            const int gx = rr.left + scale(10);
+            c.icon({gx, (rr.top + rr.bottom - is) / 2, gx + is, (rr.top + rr.bottom + is) / 2}, int(UiIcon::Shuffle), hot(rr) ? kAccent : kText, is);
+            c.text({gx + is + scale(6), rr.top, rr.right, rr.bottom}, text, kText, draw::kMiddle);
+            hitAdd(rr, std::move(run), tip);
+            hits_.back().name = label;
+            shownChoices.push_back({name, rr});
+            rx = rr.left - gapB;
+            return rr;
+        };
+        randomRect = shuffle(L"Randomize settings", L"Random settings and a new map. The tileset and map size stay, the pins go.", [this] { randomSettings(); }, "random", false);
+        shuffle(L"Randomize map", L"Another map of the same settings; the pins stay (Space)", [this] { generateAgain(); }, "newseed", true);
         ly += bh + scale(8);
     }
     // The numbers of the last preview (in tiles) and the check's problem.
@@ -156,9 +126,11 @@ void NewPageView::underPreview(draw::Canvas& c, int x0, int right, int ly) {
                 if (result.remixTries > 1) line += L", " + std::to_wstring(result.remixTries) + L" " + tr(L"attempts");
             }
         }
-        if (userStop_ && !running_) line = tr(L"Stopped. Select New seed or change a setting.");
+        if (userStop_ && !running_) line = tr(L"Stopped. Select Randomize map or change a setting.");
     } else if (settings.kind >= 4) {  // (Noise with no player parts: the bases; Image: the water)
         if (resultFor && settings.kind == 4 && result.bases > 0) line = std::to_wstring(result.bases) + L" " + tr(L"bases");
+        if (resultFor && settings.kind == 4 && settings.addBases && result.rushTiles > 0)  // (the bases of the Bases section: the rush distance too)
+            line = std::wstring(tr(L"Rush")) + L" " + std::to_wstring(int(std::lround(result.rushTiles))) + L" " + tr(L"tiles") + L"  \x00B7  " + line;
         if (resultFor && settings.kind == 5 && !settings.imageTiles && result.problem.empty())  // (tiles: no water as such)
             line = std::wstring(tr(L"Water")) + L" " + std::to_wstring(int(std::lround(result.water * 100))) + L"%";
     } else if (result.layout.width > 0) {
@@ -172,10 +144,13 @@ void NewPageView::underPreview(draw::Canvas& c, int x0, int right, int ly) {
     ly += rowH;
     std::wstring warn;
     if (settings.kind == 3 && resultFor && result.learnedMaps == 0) warn = tr(settings.learnFrom.empty() ? L"Add a map to remix." : L"Could not read the map. Add another map.");
-    else if (settings.kind == 3 && resultFor && !result.ok) warn = tr(L"Some tiles do not fit their neighbors. Select New seed.");
+    else if (settings.kind == 3 && resultFor && !result.ok) warn = tr(L"Some tiles do not fit their neighbors. Select Randomize map.");
     else if (settings.kind == 5 && resultFor && result.problem == "no image") warn = tr(L"Select an image.");
     else if (settings.kind == 5 && resultFor && result.problem == "unreadable image") warn = tr(L"Could not read the image. Select a PNG, BMP, GIF or JPEG image.");
-    else if (result.layout.width > 0 && !result.ok) warn = tr(L"The check found a problem in every attempt. Select New seed, or move a base, a ramp or a choke.");
+    else if (settings.kind == 4 && settings.addBases && resultFor && !result.ok)
+        warn = tr(result.problem.rfind("no room", 0) == 0 ? L"The terrain has no room for all the start locations. Select Randomize map, or set less water and high ground."
+                                                          : L"A start location cannot reach the others. Select Randomize map.");
+    else if (result.layout.width > 0 && !result.ok) warn = tr(L"The check found a problem in every attempt. Select Randomize map, or move a base, a ramp or a choke.");
     else if (result.tries > 0) warn = tr(L"Seed ") + std::to_wstring(seed) + L", " + tr(L"attempt ") + std::to_wstring(result.tries + 1);
     if (resultFor && !result.featuresLost.empty() && result.ok)
         warn = tr(L"Added high ground was left out: it covers a base, a path or a choke, or no ramp fits. Drag it to open ground.");
@@ -223,7 +198,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     };
     auto doodadsRow = [&] {
         cy = numberRow(c, cx, cy, labelW, cr, "doodads", L"Doodads", s.doodads, 0, 100, 1, nullptr, setter(&MeleeSettings::doodads), L"",
-                       L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2. Doodads go on the map that Create makes, not on the preview.");
+                       L"0 none, 67 about 1 doodad for each 100 tiles (most ladder maps), 100 about 2");
     };
     // A segment of a Symmetry row with the map editor's pictures (stripLook::mirrorIcon: a square and its axes; turns:
     // stripLook::turnDots, a dot for each part), and its name after the picture (empty: the picture alone).
@@ -295,9 +270,13 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
         dropRow(terrain_, L"Terrain", L"The terrain on the whole map", &terrainRect);
     } else {
         placeChild(terrain_, {}, false), terrainRect = {};
-        if (!copyMap)
-            cy = numberRow(c, cx, cy, labelW, cr, "size", L"Map size", s.size, 96, 256, 16, nullptr, setter(&MeleeSettings::size), L"tiles",
-                           L"The map's side: 128 as most ladder maps");
+        if (!copyMap) {  // (the width and the height in one row: the sources with a seed make maps of any two sides)
+            const int hl = c.measure(tr(L"Height")) + scale(12), mid = (cx + labelW + cr - hl) / 2;  // (the two sliders as wide as each other)
+            numberRow(c, cx, cy, labelW, mid - scale(8), "size", L"Map size", s.size, 64, 256, 16, nullptr, setter(&MeleeSettings::size), L"",
+                      L"The map's width in tiles: 128 as most ladder maps");
+            cy = numberRow(c, mid + scale(8), cy, hl, cr, "sizeh", L"Height", s.sizeH > 0 ? s.sizeH : s.size, 64, 256, 16, nullptr,
+                           [this](int v) { settings.sizeH = v, changed(); }, L"", L"The map's height in tiles");
+        }
     }
     if (melee)
         cy = numberRow(c, cx, cy, labelW, cr, "players", L"Players", s.players, 2, 4, 1, nullptr, [this](int v) {
@@ -357,10 +336,19 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
         if (!s.image.empty()) {  // (the image's choices: once there is an image)
             cy = stepsRow(c, cx, cy, labelW, cr, L"Fit", genpage::kImageFit, s.imageCrop ? 1 : 0, [this](int v) { settings.imageCrop = v == 1, changed(); });
             cy = stepsRow(c, cx, cy, labelW, cr, L"Make as", genpage::kImageMake, s.imageTiles ? 1 : 0, [this](int v) { settings.imageTiles = v == 1, changed(); });
-            if (s.imageTiles)
+            if (s.imageTiles) {
                 cy = stepsRow(c, cx, cy, labelW, cr, L"Match", genpage::kImageMatch, s.imageMatchLight ? 1 : 0,
                               [this](int v) { settings.imageMatchLight = v == 1, changed(); });
-            else
+                // (the image's colors before the match: other tiles for the same image)
+                cy = numberRow(c, cx, cy, labelW, cr, "ihue", L"Hue", s.imageHue, -180, 180, 1, nullptr, [this](int v) { settings.imageHue = v, changed(); },
+                               L"\x00B0", L"Turns the image's colors round the color wheel before the tiles are matched (0: as the image is)");
+                cy = numberRow(c, cx, cy, labelW, cr, "isat", L"Saturation", s.imageSaturation, 0, 200, 1, nullptr,
+                               [this](int v) { settings.imageSaturation = v, changed(); }, L"%", L"100: the colors of the image; 0: gray; more than 100: stronger colors");
+                cy = numberRow(c, cx, cy, labelW, cr, "ibright", L"Brightness", s.imageBrightness, -50, 50, 1, nullptr,
+                               [this](int v) { settings.imageBrightness = v, changed(); }, L"", L"Less than 0: darker tiles; more than 0: lighter tiles");
+                cy = numberRow(c, cx, cy, labelW, cr, "icontrast", L"Contrast", s.imageContrast, 0, 100, 1, nullptr,
+                               [this](int v) { settings.imageContrast = v, changed(); }, L"", L"More than 50: the light and the dark parts are further apart");
+            } else
                 cy = stepsRow(c, cx, cy, labelW, cr, L"Read as", genpage::kImageRead, s.imageColors ? 1 : 0,
                               [this](int v) { settings.imageColors = v == 1, changed(); });
             if (!s.imageTiles && s.imageColors)  // the colors: the way to read them
@@ -434,8 +422,44 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
     if (!copyMap && noise && s.kind == 4 && !s.blank) {  // Noise with no player parts: the layers, the symmetry, the bases round the map
         cy = layerRows(c, cx, cy, labelW, cr);
         cy = sectionRow(c, cx, cr, cy, L"Layout");
-        symmetryRows(s.shapeSymmetry, [this](int v) { settings.shapeSymmetry = v, changed(); });
+        symmetryRows(s.shapeSymmetry, [this](int v) { settings.shapeSymmetry = v, settings.addBases = settings.addBases && v != 0, changed(); });  // (None: no bases, TER-123)
         doodadsRow();
+    }
+
+    // --- Bases (closed and off by default, TER-123): start locations and bases on the terrain of Blank and Noise.
+    if (!copyMap && s.kind == 4) {
+        cy += scale(8);
+        const draw::Rect hr{cx, cy, cr, cy + rowH};
+        c.icon({cx, cy + (rowH - scale(16)) / 2, cx + scale(16), cy + (rowH + scale(16)) / 2}, int(basesOpen ? UiIcon::ChevronDown : UiIcon::ChevronRight), kText, scale(16));
+        c.text({cx + scale(22), cy, cr, cy + rowH}, L"Bases", hot(hr) ? kAccent : kText, draw::kMiddle);
+        hitAdd(hr, [this] { basesOpen = !basesOpen, invalidate(); }, basesOpen ? L"Hide the bases' settings" : L"Show the bases' settings");
+        hits_.back().name = L"Bases";
+        shownChoices.push_back({"bases section", hr});
+        cy += rowH;
+        if (basesOpen) {
+            cy = checkRow(c, cx, cy, labelW, cr, L"Add bases", s.addBases, [this](bool v) {
+                const bool wasFlat = flat();
+                settings.addBases = v;
+                if (v && settings.shapeSymmetry == 0) settings.shapeSymmetry = settings.players == 2 ? 1 : 3;  // (the bases need a symmetry: equal for each player)
+                if (wasFlat && !flat()) sizeFromFlat();  // (the size goes with it)
+                newTries();
+            }, L"Start locations and bases with minerals and geysers, on open ground of the terrain");
+            if (s.addBases) {
+                if (s.blank)  // (Noise has the row in Layout)
+                    symmetryRows(s.shapeSymmetry, [this](int v) { settings.shapeSymmetry = v, settings.addBases = v != 0, changed(); });
+                cy = numberRow(c, cx, cy, labelW, cr, "players", L"Players", s.players, 2, 8, 1, nullptr, [this](int v) { settings.players = v, pins = {}, changed(); }, L"",
+                               L"The start locations of the map: 2 to 8");  // (the pins are of the bases' numbers for the players before)
+                // (basesPerPlayer is the main and the expansions)
+                cy = numberRow(c, cx, cy, labelW, cr, "bases", L"Expansions", s.basesPerPlayer - 1, 0, 7, 1, nullptr,
+                               [this](int v) { settings.basesPerPlayer = v + 1, changed(); }, L"", L"Bases with no start location, for each player. The first is near the start location.");
+                cy = numberRow(c, cx, cy, labelW, cr, "rush", L"Rush distance", s.rush, 0, 100, 1,
+                               [this](int v) { return meleeRushTarget(std::clamp(settings.players, 2, 4), v) * settings.size / 128; }, setter(&MeleeSettings::rush),
+                               L"tiles", L"Start to start by ground, close positions");
+                cy = numberRow(c, cx, cy, labelW, cr, "mainf", L"Main minerals", s.mainFields, 5, 10, 1, nullptr, setter(&MeleeSettings::mainFields), L"", L"");
+                cy = numberRow(c, cx, cy, labelW, cr, "expf", L"Expansion minerals", s.otherFields, 5, 10, 1, nullptr,
+                               [this](int v) { settings.naturalFields = settings.otherFields = v, changed(); }, L"", L"");
+            }
+        }
     }
 
     // --- Advanced (closed by default): the rest of the settings, and the seed code.
@@ -573,11 +597,11 @@ void NewPageView::paint(draw::Canvas& c) {
     int top = pad;
     {  // the title: the kind of the page, and what Create makes
         const IsomTerrainTable* table = IsomTerrainTable::forEra(settings.era);
-        const std::wstring size = flat() ? std::to_wstring(w) + L" x " + std::to_wstring(h) : std::to_wstring(settings.size) + L" x " + std::to_wstring(settings.size);
+        const std::wstring size = flat() ? std::to_wstring(w) + L" x " + std::to_wstring(h) : std::to_wstring(settings.size) + L" x " + std::to_wstring(settings.sizeH > 0 ? settings.sizeH : settings.size);
         std::wstring sub = std::wstring(tr(kTilesetNames[settings.era & 7])) + L"  \x00B7  " + size + L"  \x00B7  ";
         if (copyMap) sub = fromMapText().empty() ? std::wstring(tr(L"Copy of a map")) : std::wstring(tr(L"Copy of")) + L" " + fs::path(fromMapText()).filename().wstring();
         else if (flat()) sub += std::wstring(tr(L"Blank")) + L": " + widen(table ? table->terrainName(terrainId()) : "");
-        else sub += tr(settings.kind == 5 ? L"From an image" : settings.kind == 3 ? L"Remix" : settings.blank ? L"Blank: Melee" : settings.kind == 4 ? L"Noise" : L"Noise: Melee");
+        else sub += tr(settings.kind == 5 ? L"From an image" : settings.kind == 3 ? L"Remix" : settings.blank ? L"Blank" : L"Noise");
         top = kitpaint::drawTitle(c, x0, pad, right, {}, true, project ? UiIcon::Project : UiIcon::Map, cosmonarchy ? kCosmonarchyName : kKindNames[project ? 1 : 0],
                                   sub, false)
                   .next +
@@ -745,14 +769,28 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
     const draw::Rect mb = shownBox();
     const float k = previewRect.width() > 0 && L.width > 0 ? float(mb.width()) / float(L.width) : 1.0f;
     auto toTiles = [&](draw::Point p, float& x, float& y) { x = float(p.x - mb.left) / k, y = float(p.y - mb.top) / k; };
+    const float rk = tilesW > 0 ? float(mb.width()) / float(tilesW) : 1.0f;
+    if (baseDrag_ >= int(result.rings.size())) baseDrag_ = -1;
     switch (e.kind) {
     case draw::MouseKind::Move:
     case draw::MouseKind::Leave:
+        if (baseDrag_ >= 0 && e.kind == draw::MouseKind::Move) {
+            const MeleeResult::Ring& g = result.rings[size_t(baseDrag_)];
+            if (baseDragSize_) baseDragR_ = std::clamp(float(std::hypot(e.pt.x - (mb.left + (g.x + 0.5f) * rk), e.pt.y - (mb.top + (g.y + 0.5f) * rk))) / rk, 6.0f, 20.0f);
+            else baseDragX_ = float(e.pt.x - mb.left) / rk - 0.5f, baseDragY_ = float(e.pt.y - mb.top) / rk - 0.5f;
+            baseDragMoved_ |= std::abs(e.pt.x - baseDragFrom_.x) + std::abs(e.pt.y - baseDragFrom_.y) > scale(3);
+            invalidate();
+            return true;
+        }
         if (drag_.on && e.kind == draw::MouseKind::Move) {
             toTiles(e.pt, drag_.x, drag_.y);
             drag_.moved |= std::abs(e.pt.x - drag_.from.x) + std::abs(e.pt.y - drag_.from.y) > scale(3);
             if (drag_.moved) dragMoved();
             invalidate();
+            return true;
+        }
+        if (panning_ && panGlide_ && e.kind == draw::MouseKind::Move) {  // (Pan map: the timer moves the map toward the mouse)
+            panLast_ = e.pt;
             return true;
         }
         if (panning_ && e.kind == draw::MouseKind::Move) {  // (the zoomed map follows the mouse)
@@ -771,7 +809,22 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
     case draw::MouseKind::Down:
     case draw::MouseKind::DoubleClick: {
         if (e.button == 1 && drag_.on) return true;  // (not while a drag is open: its widget's index stays)
+        // The middle button on the zoomed preview: a drag moves the map, as in the map's view (on a base too: the left
+        // button moves a base).
+        if (e.button == 2) {
+            if (!previewRect.contains(e.pt) || zoom <= 1 || drag_.on || copyMap) return previewRect.contains(e.pt);
+            panning_ = true, panButton_ = 2, panFrom_ = panLast_ = e.pt, panGlide_ = !middleDrag;
+            if (panGlide_ && !panTimer_) panTick();  // (Pan map: the steps start)
+            panX0_ = panX = float((previewRect.left + previewRect.right) / 2 - mb.left) / float(std::max(1, mb.width()));
+            panY0_ = panY = float((previewRect.top + previewRect.bottom) / 2 - mb.top) / float(std::max(1, mb.height()));
+            if (host()) host()->capture(*this, true);
+            return true;
+        }
         if (e.button == 1) {  // right: unpin a pinned widget, else remove a base
+            if (const int ri = ringAt(e.pt, false); ri >= 0) {  // (a base of the Bases section: back to the place that the seed gives)
+                if (MeleePins::Node* p = pins.node(result.rings[size_t(ri)].orbit)) pins.nodes.erase(pins.nodes.begin() + (p - pins.nodes.data())), pinsChanged();
+                return true;
+            }
             const int wi = widgetAt(e.pt);
             if (wi < 0) return false;
             const Widget& w = widgets_[size_t(wi)];
@@ -811,6 +864,13 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
             invalidate();
             return true;
         }
+        const int handle = ringAt(e.pt, true);  // a base of the Bases section: a drag of its handle sets its size, a drag of it moves it
+        if (const int ri = handle >= 0 ? handle : ringAt(e.pt, false); ri >= 0) {
+            baseDrag_ = ri, baseDragFrom_ = e.pt, baseDragMoved_ = false, baseDragSize_ = handle >= 0, baseDragR_ = result.rings[size_t(ri)].radius;
+            baseDragX_ = result.rings[size_t(ri)].x, baseDragY_ = result.rings[size_t(ri)].y;
+            if (host()) host()->capture(*this, true);
+            return true;
+        }
         // A feature waiting for its place: here.
         if (placing_ >= 0 && previewRect.contains(e.pt) && L.width > 0 && seeded()) {
             float x, y;
@@ -844,7 +904,7 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
             return true;
         }
         if (previewRect.contains(e.pt) && zoom > 1) {  // the zoomed map's ground: a drag moves it
-            panning_ = true, panFrom_ = e.pt, panX0_ = panX, panY0_ = panY;
+            panning_ = true, panButton_ = 0, panFrom_ = e.pt, panX0_ = panX, panY0_ = panY;
             // (the pan's place as the box has it now: the edges clamp it)
             panX0_ = panX = float((previewRect.left + previewRect.right) / 2 - mb.left) / float(std::max(1, mb.width()));
             panY0_ = panY = float((previewRect.top + previewRect.bottom) / 2 - mb.top) / float(std::max(1, mb.height()));
@@ -875,8 +935,31 @@ bool NewPageView::mouse(const draw::MouseEvent& e) {
         return false;
     }
     case draw::MouseKind::Up:
+        if (baseDrag_ >= 0) {  // the base's new place: a pin of its orbit's first place (the copies follow by the symmetry)
+            const MeleeResult::Ring g = result.rings[size_t(baseDrag_)];
+            const bool moved = baseDragMoved_;
+            baseDrag_ = -1, baseDragMoved_ = false;
+            if (host()) host()->capture(*this, false);
+            if (moved) {
+                const float x = std::clamp(g.flipX ? tilesW - 1 - baseDragX_ : baseDragX_, 10.0f, float(tilesW - 11));
+                const float y = std::clamp(g.flipY ? tilesH - 1 - baseDragY_ : baseDragY_, 8.0f, float(tilesH - 9));
+                for (const MeleeResult::Ring& o : result.rings)  // (the other bases stay where they are: each gets a pin at its place)
+                    if (!o.flipX && !o.flipY && !pins.node(o.orbit)) pins.nodes.push_back({o.orbit, o.x, o.y, 0, false});
+                if (baseDragSize_) {  // (the size: the base's place stays)
+                    if (MeleePins::Node* p = pins.node(g.orbit)) p->radius = baseDragR_;
+                } else if (MeleePins::Node* p = pins.node(g.orbit)) {
+                    p->x = x, p->y = y, p->removed = false;
+                } else {
+                    pins.nodes.push_back({g.orbit, x, y, 0, false});
+                }
+                pinsChanged();
+            }
+            invalidate();
+            return true;
+        }
         if (panning_) {
-            panning_ = false;
+            if (e.button != panButton_) return true;  // (another button's release: the drag goes on)
+            panning_ = false, panGlide_ = false;
             if (host()) host()->capture(*this, false);
             return true;
         }

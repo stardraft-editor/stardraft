@@ -1042,7 +1042,7 @@ void sdlMouseShot(const std::string& spec, char kind) {
         else if (m == "Undo" && drag) undoHalfway = true;
         else if (m == "Hold" && drag && !lost) hold = true;
         else if (m == "Right" && !drag && !moveOnly) right = true;
-        else if (m == "Middle" && !drag && !moveOnly) middle = true;
+        else if (m == "Middle" && !moveOnly) middle = true, gNewView.middleDrag = true;  // (the test's drag: Drag map, whatever the setting is)  // (a drag too: the middle button held)
         else if (m.rfind("Menu", 0) == 0 && m.size() > 4 && !drag && !moveOnly) right = true, menuPick = std::atoi(m.c_str() + 4);
         else if (m.rfind("Pick", 0) == 0 && m.size() > 4 && !drag && !moveOnly) menuPick = std::atoi(m.c_str() + 4);
         else return void(std::fprintf(stderr, "--%s%s: %s is not Shift, Ctrl, Alt, Double, Quick, Repeat<n>, Right, Middle, Menu<n>, Pick<n>, Undo or Hold\n", name.c_str(), spec.c_str(), m.c_str()));
@@ -1053,7 +1053,7 @@ void sdlMouseShot(const std::string& spec, char kind) {
         SDL_Event e{};
         e.type = SDL_EVENT_MOUSE_MOTION;
         e.motion.x = x, e.motion.y = y, e.motion.xrel = x - px, e.motion.yrel = y - py;
-        e.motion.state = down ? SDL_BUTTON_LMASK : 0;
+        e.motion.state = down ? (middle ? SDL_BUTTON_MMASK : SDL_BUTTON_LMASK) : 0;
         events.push_back(e);
         px = x, py = y;
     };
