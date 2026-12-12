@@ -80,8 +80,9 @@ kit::MenuItem sdlPaletteFloatItem(Mode m) {
 }
 
 // A palette window on a screen (the floating palette, the panels): it may be anywhere, over the main window or outside
-// it, on any screen; it moves in when a part of it is outside the usable area of the screen it is most on (the main
-// window's screen when it is on none), or as much as fits. False: it was on the screen.
+// it, on any screen, also partly off the screen (VIEW-81); it moves in only as far as its strip stays on the usable area
+// of the screen it is most on (the main window's screen when it is on none): its top on the screen, and 96 px of its
+// width at least, so the mouse can always take it again. False: it was in that area.
 bool sdlPanelKeepOnScreen(SDL_Window* w, int* x = nullptr, int* y = nullptr) {
     SDL_Window* main = gHost ? gHost->mainWindow() : nullptr;
     if (!w || !main) return false;
@@ -94,7 +95,8 @@ bool sdlPanelKeepOnScreen(SDL_Window* w, int* x = nullptr, int* y = nullptr) {
     if (!display) display = SDL_GetDisplayForWindow(main);
     SDL_Rect area{};
     if (!display || !SDL_GetDisplayUsableBounds(display, &area) || area.w <= 0 || area.h <= 0) return false;
-    const int nx = std::max(area.x, std::min(px, area.x + area.w - pw)), ny = std::max(area.y, std::min(py, area.y + area.h - ph));
+    const int keepW = std::min(pw, scale(96)), keepH = std::min(ph, scale(32));  // (a part of the strip: the mouse takes it)
+    const int nx = std::max(area.x - (pw - keepW), std::min(px, area.x + area.w - keepW)), ny = std::max(area.y, std::min(py, area.y + area.h - keepH));
     int cx = 0, cy = 0;
     SDL_GetWindowPosition(w, &cx, &cy);
     if (nx == cx && ny == cy) return false;
