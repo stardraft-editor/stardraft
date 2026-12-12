@@ -1722,7 +1722,7 @@ constexpr UiText kRows[] = {
     {L"&Project page", L"\u9879\u76EE\u9875\u9762(&P)"},
     {L". At the next start, StarDraft 2 asks if it can send it.", L". \u4E0B\u6B21\u542F\u52A8\u65F6\uFF0CStarDraft 2 \u4F1A\u8BE2\u95EE\u80FD\u5426\u53D1\u9001\u5B83\u3002"},
     {L". The Favorites filter shows them.", L". \u201C\u6536\u85CF\u201D\u7B5B\u9009\u4F1A\u663E\u793A\u5B83\u4EEC\u3002"},
-    {L": the file is not a map (.scm, .scx, .chk) or a project", L": \u8BE5\u6587\u4EF6\u4E0D\u662F\u5730\u56FE\uFF08.scm, .scx, .chk\uFF09\u6216\u9879\u76EE"},
+    {L": the file is not a map (.scm, .scx, .sce, .chk) or a project", L": \u8BE5\u6587\u4EF6\u4E0D\u662F\u5730\u56FE\uFF08.scm, .scx, .sce, .chk\uFF09\u6216\u9879\u76EE"},
     {L": this block cannot be built yet", L": \u6B64\u5757\u6682\u65F6\u65E0\u6CD5\u6784\u5EFA"},
     {L": this layer is hidden. View > Layers shows it again (then you can edit it).", L": \u6B64\u56FE\u5C42\u5DF2\u9690\u85CF\u3002\u67E5\u770B > \u56FE\u5C42\u53EF\u518D\u6B21\u663E\u793A\u5B83\uFF08\u7136\u540E\u5373\u53EF\u7F16\u8F91\uFF09\u3002"},
     {L"Add a script", L"\u6DFB\u52A0\u811A\u672C"},

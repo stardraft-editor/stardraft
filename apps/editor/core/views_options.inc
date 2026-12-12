@@ -59,6 +59,12 @@ struct OptionsValues {
     std::wstring overrideFile;    // ... its file ("": none chosen)
     bool passagesOn = false;      // ... Ramp and bridge mappings: a passages file (the Ramp and bridge mapper's) for the tools
     std::wstring passagesFile;    // ... its file ("": none chosen)
+    bool scrEnhancedOn = false;         // SC:R Enhanced (core/scr_enhanced.inc): the plugin is on (the rail's SC:R Enhanced page)
+    std::wstring scrEnhancedFolder;     // ... the SC4J folder ("": none chosen)
+    int scrEnhancedState = 0;           // ... its check: 0 not checked, 1 checking, 2 ready, 3 a problem
+    std::wstring scrEnhancedStateText;  // ... what the check found
+    int scrEnhancedBrowser = 0;         // ... the DevTools browser: 0 Automatic, 1 Chrome, 2 Microsoft Edge
+    int scrEnhancedPort = 9339;         // ... the DevTools port
     std::wstring collabName;      // Collaboration: the display name in sessions ("": asked at the next host or join)
     std::wstring collabServer;    // ... the server for new sessions (the default one when none is set)
 };
@@ -84,6 +90,8 @@ public:
     virtual void setCollabName(const std::wstring& name) { (void)name; }
     // (setCollabServer gives back the server that is saved now: the old one after a wrong address)
     virtual std::wstring setCollabServer(const std::wstring& server) { return server; }
+    // Plugins > SC:R Enhanced's DevTools port (1024 to 65535).
+    virtual void setScrEnhancedPort(int port) { (void)port; }
     // The working folder: a folder chosen by the user, or the default one.
     virtual void browseWorkingFolder() = 0;
     virtual void useDefaultWorkingFolder() = 0;
@@ -277,13 +285,16 @@ public:
         passages_.setLabel(L"Ramp and bridge mappings");
         passages_.setTip(L"The mod's ramps and bridges from a file (Tools > Cosmonarchy > Ramp and bridge mapper) for the Ramp brush and the Bridge tool");
         passages_.onChange = [this](bool) { host_.command(ID_OPT_PASSAGES); };
+        scrEnhanced_.setLabel(L"SC:R Enhanced");
+        scrEnhanced_.setTip(L"Map scripts of the SC4J mod SC:R Enhanced: the rail's SC:R Enhanced page links, checks, runs and exports them");
+        scrEnhanced_.onChange = [this](bool) { host_.command(ID_OPT_SCRENHANCED); };
         updates_.setLabel(L"Look for updates");
         updates_.setTip(L"At start and one time each hour (release builds only)");
         updates_.onChange = [this](bool) { host_.command(ID_OPT_UPDATECHECK); };
         previews_.setLabel(L"Daily alpha builds");  // (the alpha track: releases.inc newest, .github/workflows/alpha.yml)
         previews_.setTip(L"The daily alpha builds too, not only the stable releases. They have the newest changes and can have more errors.");
         previews_.onChange = [this](bool) { host_.command(ID_OPT_PREVIEWS); };
-        for (auto* c : {static_cast<draw::View*>(&lastProject_), static_cast<draw::View*>(&lastSession_), static_cast<draw::View*>(&tintIcons_), static_cast<draw::View*>(&diagnostics_), static_cast<draw::View*>(&immersive_), static_cast<draw::View*>(&askStart_), static_cast<draw::View*>(&manyStarts_), static_cast<draw::View*>(&fileTerrains_), static_cast<draw::View*>(&passages_),
+        for (auto* c : {static_cast<draw::View*>(&lastProject_), static_cast<draw::View*>(&lastSession_), static_cast<draw::View*>(&tintIcons_), static_cast<draw::View*>(&diagnostics_), static_cast<draw::View*>(&immersive_), static_cast<draw::View*>(&askStart_), static_cast<draw::View*>(&manyStarts_), static_cast<draw::View*>(&fileTerrains_), static_cast<draw::View*>(&passages_), static_cast<draw::View*>(&scrEnhanced_),
                         static_cast<draw::View*>(&updates_), static_cast<draw::View*>(&previews_), static_cast<draw::View*>(&smoothZoom_), static_cast<draw::View*>(&smoothPan_),
                         static_cast<draw::View*>(&keyHints_)})
             add(*c, {0, 0, 0, 0}), c->setVisible(false);
@@ -361,6 +372,14 @@ public:
         install_.setReadOnly(true), install_.setTabStop(false);
         cmbw_.setReadOnly(true), cmbw_.setTabStop(false), overrideFile_.setReadOnly(true), overrideFile_.setTabStop(false);
         passagesFile_.setReadOnly(true), passagesFile_.setTabStop(false);
+        scrEnhancedFolder_.setReadOnly(true), scrEnhancedFolder_.setTabStop(false);
+        add(scrEnhancedFolder_, {0, 0, 0, 0}), scrEnhancedFolder_.setVisible(false);
+        // SC:R Enhanced's DevTools port: a change applies on Enter or when the field loses the focus.
+        scrEnhancedPort_.setFilter([](wchar_t c) { return c >= L'0' && c <= L'9'; });
+        scrEnhancedPort_.setMaxLength(5);
+        scrEnhancedPort_.onEnter = scrEnhancedPort_.onFocusLost = [this] { commitScrEnhancedPort(); };
+        scrEnhancedPort_.onEscape = [this] { scrEnhancedPort_.setText(std::to_wstring(scrEnhancedPortValue_)); };
+        add(scrEnhancedPort_, {0, 0, 0, 0}), scrEnhancedPort_.setVisible(false);
         add(folder_, {0, 0, 0, 0}), add(install_, {0, 0, 0, 0}), add(cmbw_, {0, 0, 0, 0}), add(overrideFile_, {0, 0, 0, 0}), add(passagesFile_, {0, 0, 0, 0});
         folder_.setVisible(false), install_.setVisible(false), cmbw_.setVisible(false), overrideFile_.setVisible(false), passagesFile_.setVisible(false);
         browse_.setText(L"Browse\x2026"), browse_.setTip(L"Select the folder for new projects");
@@ -375,6 +394,12 @@ public:
         overrideBrowse_.onClick = [this] { host_.command(ID_OPT_TERRAINOVERRIDEFILE); };
         passagesBrowse_.setText(L"Browse\x2026"), passagesBrowse_.setTip(L"Select a passages file (*.scpass)");
         passagesBrowse_.onClick = [this] { host_.command(ID_OPT_PASSAGESFILE); };
+        scrEnhancedBrowse_.setText(L"Browse\x2026"), scrEnhancedBrowse_.setTip(L"Select the SC4J folder (the folder of the SC4J launcher)");
+        scrEnhancedBrowse_.onClick = [this] { host_.command(ID_OPT_SCRENHANCED_FOLDER); };
+        scrEnhancedCheck_.setText(L"Check"), scrEnhancedCheck_.setTip(L"Check the installation: SC:R Enhanced and its script tool in the SC4J folder");
+        scrEnhancedCheck_.onClick = [this] { host_.command(ID_OPT_SCRENHANCED_CHECK); };
+        scrEnhancedBrowserSeg_[0].setText(L"Automatic"), scrEnhancedBrowserSeg_[1].setText(L"Chrome"), scrEnhancedBrowserSeg_[2].setText(L"Microsoft Edge");
+        for (int i = 0; i < 3; ++i) scrEnhancedBrowserSeg_[i].onClick = [this, i] { host_.command(ID_OPT_SCRENHANCED_BROWSER + i); };
         check_.setText(L"Check now"), check_.setTip(L"Look for a newer release now");
         check_.onClick = [this] { host_.command(ID_HELP_UPDATES); };
         restart_.setText(L"Restart now"), restart_.setTip(L"Start StarDraft 2 again in the new language. Your open maps and projects open again.");
@@ -389,7 +414,7 @@ public:
         maps_.onClick = [this] { host_.command(ID_OPT_MAPSDEFAULT); };
         close_.setText(L"Close"), close_.setTone(stardraft::kit::Tone::Primary);
         close_.onClick = [this] { host_.close(); };
-        for (auto* b : {&browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) b->setVisible(false);
+        for (auto* b : {&browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &scrEnhancedBrowse_, &scrEnhancedCheck_, &scrEnhancedBrowserSeg_[0], &scrEnhancedBrowserSeg_[1], &scrEnhancedBrowserSeg_[2], &check_, &restart_, &reset_, &maps_, &close_}) b->setVisible(false);
         // The tabs (showTabStrip): fixed pages, in the order of kTabs.
         std::vector<stardraft::kit::Tab> tabs;
         for (const optionsview::Tab& t : optionsview::kTabs) tabs.push_back({t.name});
@@ -519,7 +544,7 @@ private:
         out.push_back(&lightSeg_[2]);
         for (int i = 0; i < 3; ++i) out.push_back(&crashSeg_[i]);
         for (int i = 0; i < 4; ++i) out.push_back(&gpuSeg_[i]);
-        for (auto* b : {&browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) out.push_back(b);
+        for (auto* b : {&browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &scrEnhancedBrowse_, &scrEnhancedCheck_, &scrEnhancedBrowserSeg_[0], &scrEnhancedBrowserSeg_[1], &scrEnhancedBrowserSeg_[2], &check_, &restart_, &reset_, &maps_, &close_}) out.push_back(b);
         return out;
     }
     int maxScroll() const { return std::max(0, height_ - std::max(0, contentBottom_ - contentTop_)); }
@@ -535,6 +560,12 @@ private:
         if (v != limitValue_[k]) host_.setUnitLimit(k, v);
         limitValue_[k] = v;
         limit_[k].setText(std::to_wstring(v));
+    }
+    void commitScrEnhancedPort() {  // (out of 1024 to 65535: the saved port again)
+        const std::wstring t = scrEnhancedPort_.text();
+        const int p = t.empty() || t.size() > 5 ? 0 : std::stoi(t);
+        if (p >= 1024 && p <= 65535 && p != scrEnhancedPortValue_) host_.setScrEnhancedPort(p), scrEnhancedPortValue_ = p;
+        scrEnhancedPort_.setText(std::to_wstring(scrEnhancedPortValue_));
     }
     void commitDetail() {
         const std::wstring t = detail_.text();
@@ -565,6 +596,10 @@ private:
     static constexpr int kGpuValue[4] = {0, 1, 3, 2};
     stardraft::kit::Button lightSeg_[3], middleSeg_[2], crashSeg_[3], gpuSeg_[4];  // (lightSeg_[2]: Automatic, with systemTheme)
     stardraft::kit::Button browse_, defaultFolder_, installBrowse_, cmbwBrowse_, overrideBrowse_, passagesBrowse_, check_, restart_, reset_, maps_, close_;
+    stardraft::kit::Button scrEnhancedBrowse_, scrEnhancedCheck_, scrEnhancedBrowserSeg_[3];  // (SC:R Enhanced)
+    stardraft::kit::CheckBox scrEnhanced_;
+    stardraft::kit::TextField scrEnhancedFolder_, scrEnhancedPort_;
+    int scrEnhancedPortValue_ = 9339, scrEnhancedBrowserChosen_ = -1;
     stardraft::kit::ScrollBar bar_;  // at the content's right when it is taller than its room
     stardraft::kit::CheckBox lastProject_, lastSession_, tintIcons_, diagnostics_, immersive_, askStart_, manyStarts_, passages_, updates_, previews_, smoothZoom_, smoothPan_, keyHints_;
     // The terrain rules override (Cosmonarchy BW): on or off, its file under it
@@ -630,6 +665,14 @@ void OptionsView::sync(const OptionsValues& v) {
     if (const std::wstring f = v.overrideFile.empty() ? std::wstring(L"\x2014") : v.overrideFile; overrideFile_.text() != f) overrideFile_.setText(f);
     passages_.setOn(v.passagesOn);
     if (const std::wstring f = v.passagesFile.empty() ? std::wstring(L"\x2014") : v.passagesFile; passagesFile_.text() != f) passagesFile_.setText(f);
+    scrEnhanced_.setOn(v.scrEnhancedOn);
+    if (const std::wstring f = v.scrEnhancedFolder.empty() ? std::wstring(L"\x2014") : v.scrEnhancedFolder; scrEnhancedFolder_.text() != f) scrEnhancedFolder_.setText(f);
+    if (v.scrEnhancedBrowser != scrEnhancedBrowserChosen_) {
+        scrEnhancedBrowserChosen_ = v.scrEnhancedBrowser;
+        for (int i = 0; i < 3; ++i) scrEnhancedBrowserSeg_[i].setTone(i == v.scrEnhancedBrowser ? stardraft::kit::Tone::Primary : stardraft::kit::Tone::Normal);
+    }
+    scrEnhancedPortValue_ = v.scrEnhancedPort;
+    if (!scrEnhancedPort_.hasFocus() && scrEnhancedPort_.text() != std::to_wstring(v.scrEnhancedPort)) scrEnhancedPort_.setText(std::to_wstring(v.scrEnhancedPort));
     accents_ = v.accents;
     // Immersive mode: locked (disabled, "Locked") until the hidden extra unlocks it.
     immersive_.setOn(v.immersiveUnlocked && v.immersive);
@@ -1072,6 +1115,36 @@ void OptionsView::paint(draw::Canvas& c) {
                 for (draw::View* v : {static_cast<draw::View*>(&passages_), static_cast<draw::View*>(&passagesFile_), static_cast<draw::View*>(&passagesBrowse_)})
                     if (v->visible()) v->setVisible(false);
             }
+        }
+        // SC:R Enhanced (core/scr_enhanced.inc): on or off; on, its settings: the SC4J folder (Check, Browse) and what the
+        // check found, the DevTools browser and port.
+        y += scale(6);
+        checkRow(y, scrEnhanced_, "plugin.scrEnhanced");
+        y += rowH;
+        note(x0 + scale(24), y - scale(4), v.scrEnhancedOn ? L"On: the rail's SC:R Enhanced page links the map to its scripts, checks, runs and exports them"
+                                                         : L"Off: maps with scripts keep them when StarDraft saves them");
+        y += scale(20);
+        if (v.scrEnhancedOn) {
+            c.text({x0 + scale(24), y, x0 + labelW, y + rowH}, L"SC4J folder", kDim, draw::kMiddle | draw::kEllipsis);
+            const int bw = scrEnhancedBrowse_.preferredWidth(c), kw = scrEnhancedCheck_.preferredWidth(c);
+            place(scrEnhancedFolder_, {fx, fieldTop(y), colRight - bw - kw - 2 * gap, fieldTop(y) + fieldH}, true);
+            buttonAt(scrEnhancedCheck_, colRight - bw - gap - kw, buttonTop(y), btnH, "scrEnhanced.check");
+            buttonAt(scrEnhancedBrowse_, colRight - bw, buttonTop(y), btnH, "scrEnhanced.folder");
+            y += rowH;
+            note(fx, y - scale(4), v.scrEnhancedFolder.empty()     ? std::wstring(L"Select the folder of the SC4J launcher")
+                                   : v.scrEnhancedState == 0       ? std::wstring(L"Not checked")
+                                   : v.scrEnhancedState == 3       ? L"Problem: " + v.scrEnhancedStateText
+                                                                : v.scrEnhancedStateText);
+            y += scale(20);
+            c.text({x0 + scale(24), y, x0 + labelW, y + rowH}, L"DevTools browser", kDim, draw::kMiddle | draw::kEllipsis);
+            segmented(y, scrEnhancedBrowserSeg_, 3, "scrEnhanced.browser");
+            y += rowH;
+            c.text({x0 + scale(24), y, x0 + labelW, y + rowH}, L"DevTools port", kDim, draw::kMiddle | draw::kEllipsis);
+            place(scrEnhancedPort_, {fx, fieldTop(y), fx + scale(80), fieldTop(y) + fieldH}, true);
+            parts_["scrEnhanced.port"] = scrEnhancedPort_.frame();
+            y += rowH;
+            note(fx, y - scale(4), L"Run with DevTools uses this port. The default value is 9339.");
+            y += scale(20);
         }
         y += pad;
     }

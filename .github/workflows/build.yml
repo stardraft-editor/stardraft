@@ -428,6 +428,7 @@ jobs:
           build-gcc/import_ee3_classic_test
           build-gcc/import_ee3_blocks_test
           build-gcc/media_test "$RUNNER_TEMP/media_test"
+          build-gcc/scr_enhanced_test "$RUNNER_TEMP/scr_enhanced_test"
 
       # Shared maps on Linux (apps/common/websocket_posix.cpp): the WebSocket client through the Node relay (a ping and
       # its pong, a room, messages of each frame length both ways), then a secure connection to the public relay (TLS
@@ -865,6 +866,7 @@ jobs:
           build/import_ee3_classic_test
           build/import_ee3_blocks_test
           build/media_test "$RUNNER_TEMP/media_test"
+          build/scr_enhanced_test "$RUNNER_TEMP/scr_enhanced_test"
 
       # The renderer on Metal. GitHub's macOS machines may have no Metal device: a failure here does not stop the run.
       - name: Run the renderer on Metal

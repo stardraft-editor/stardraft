@@ -193,6 +193,13 @@ bool sdlRuns(int id) {
     case ID_OPT_GAMETERRAINS:
     case ID_OPT_PASSAGES:
     case ID_OPT_PASSAGESFILE:
+    case ID_SCRENHANCED_PAGE:  // (the rail's SC:R Enhanced page: core/views_scr_enhanced.inc)
+    case ID_OPT_SCRENHANCED:   // (core/scr_enhanced.inc)
+    case ID_OPT_SCRENHANCED_FOLDER:
+    case ID_OPT_SCRENHANCED_CHECK:
+    case ID_OPT_SCRENHANCED_BROWSER:
+    case ID_OPT_SCRENHANCED_BROWSER + 1:
+    case ID_OPT_SCRENHANCED_BROWSER + 2:
     case ID_SCEN_CHECK:
     case ID_RECENT_CLEAR_MAPS:
     case ID_RECENT_CLEAR_PROJECTS:
@@ -278,6 +285,7 @@ bool sdlEnabled(int id) {
     if ((id == ID_CMBW_TERRAINMAPPER || id == ID_CMBW_PASSAGES || id == ID_CMBW_NEW) && !cmbwInstalled()) return false;  // (the mod installed)
     if ((id == ID_FILE_NEWCLASSIC || id == ID_FILE_GENERATE || id == ID_PROJ_NEW) && !gDataOk) return false;  // (the game's files: the start page says why)
     if (id == ID_CMBW_RECOLOR && !cmbwMode()) return false;  // (a Cosmonarchy map's tab)
+    if (id >= ID_SCRENHANCED_LINK && id <= ID_SCRENHANCED_COPYURL && !scrEnhancedEnabled(id)) return false;  // (the plugin on: core/scr_enhanced.inc)
     if (id == ID_CMBW_OPEN || id == ID_FILE_REOPEN_SCR || id == ID_FILE_REOPEN_SC)  // (a map with a file, not a project's; another kind than the tab's)
         if (!reopenAsEnabled(id == ID_CMBW_OPEN ? 2 : id == ID_FILE_REOPEN_SC ? 1 : 0)) return false;
     if ((id == ID_VIEW_HD || id == ID_VIEW_HD2 || id == ID_VIEW_CARBOT) && cmbwMode()) return false;  // (SD art only: cmbwKeepSd)
@@ -1406,16 +1414,17 @@ void sdlFileDialog(SDL_FileDialogType type, SDL_DialogFileCallback answered, voi
 // `picked` gets the format of the filter that the user selected (int(MapFormat); -1: Scenario data, All files, a
 // Cosmonarchy map, or a system that does not say).
 void showFileDialog(bool save, std::function<void(const fs::path&)> done, std::function<void(const fs::path&, int)> picked = {}) {
-    static const SDL_DialogFileFilter kOpen[] = {{"Maps and projects", "scx;scm;chk;stardraft;eds"},
-                                                 {"StarCraft maps", "scx;scm"},
+    // (.sce: an SC:R Enhanced map, the same archive as .scm and .scx: stardraft/mods/scr_enhanced.h)
+    static const SDL_DialogFileFilter kOpen[] = {{"Maps and projects", "scx;scm;sce;chk;stardraft;eds"},
+                                                 {"StarCraft maps", "scx;scm;sce"},
                                                  {"StarDraft 2 projects", "stardraft;eds"},
                                                  {"Scenario data", "chk"},
                                                  {"All files", "*"}};
-    static const SDL_DialogFileFilter kSave[] = {{"StarCraft maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
+    static const SDL_DialogFileFilter kSave[] = {{"StarCraft maps", "scx;scm;sce"}, {"Scenario data", "chk"}, {"All files", "*"}};
     static const SDL_DialogFileFilter kSaveRemastered[] = {
-        {"StarCraft: Remastered maps", "scx;scm"}, {"StarCraft 1.16.1 maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
+        {"StarCraft: Remastered maps", "scx;scm;sce"}, {"StarCraft 1.16.1 maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
     static const SDL_DialogFileFilter kSaveClassic[] = {
-        {"StarCraft 1.16.1 maps", "scx;scm"}, {"StarCraft: Remastered maps", "scx;scm"}, {"Scenario data", "chk"}, {"All files", "*"}};
+        {"StarCraft 1.16.1 maps", "scx;scm"}, {"StarCraft: Remastered maps", "scx;scm;sce"}, {"Scenario data", "chk"}, {"All files", "*"}};
     const std::wstring untitled = L"Untitled.scx";
     bool cmbwMode();  // (core/cmbw.inc: a Cosmonarchy map is always saved for the 1.16.1 game)
     const bool formats = save && picked && gState.ed && !cmbwMode();
@@ -1465,13 +1474,13 @@ bool saveTo(const fs::path& path, const Editor* asked = nullptr) {
 // File > Save (the map's own file, or a new one when it has none) and Save as (always asks). `done` gets whether the map
 // was saved; it runs later when a dialog answers.
 bool sdlSaveUnsavedProject();  // (shell_sdl.inc: Save for an unsaved project, as on Windows)
-// A map's file name as typed in a save dialog, with a map's extension: .scx added unless it ends in .scx, .scm or .chk
+// A map's file name as typed in a save dialog, with a map's extension: .scx added unless it ends in .scx, .scm, .sce or .chk
 // (any case). "Map v1.2" is "Map v1.2.scx": the part after the last dot is not a map's extension.
 fs::path withMapExtension(fs::path p) {
     if (p.empty()) return p;
     std::wstring ext = p.extension().wstring();
     for (wchar_t& c : ext) c = wchar_t(std::towlower(c));
-    if (ext != L".scx" && ext != L".scm" && ext != L".chk") p += ".scx";
+    if (ext != L".scx" && ext != L".scm" && ext != L".sce" && ext != L".chk") p += ".scx";
     return p;
 }
 void saveOpenMap(bool as, std::function<void(bool)> done = {}) {
@@ -1651,6 +1660,13 @@ void commandSdl(int id) {
     case ID_OPT_TERRAINOVERRIDEFILE: shellChooseTerrainOverride(); return;
     case ID_OPT_PASSAGES: passagesToggle(); return;  // (core/views_passages.inc)
     case ID_OPT_PASSAGESFILE: passagesChoose(); return;
+    case ID_SCRENHANCED_PAGE: setWorkspace(Workspace::ScrEnhanced); return;
+    case ID_OPT_SCRENHANCED: scrEnhancedToggle(); return;  // (core/scr_enhanced.inc)
+    case ID_OPT_SCRENHANCED_FOLDER: scrEnhancedChooseFolder(); return;
+    case ID_OPT_SCRENHANCED_CHECK: scrEnhancedCheckInstall(); return;
+    case ID_OPT_SCRENHANCED_BROWSER:
+    case ID_OPT_SCRENHANCED_BROWSER + 1:
+    case ID_OPT_SCRENHANCED_BROWSER + 2: scrEnhancedChooseBrowser(id - ID_OPT_SCRENHANCED_BROWSER); return;
     case ID_SCEN_CHECK: {
         const std::wstring problems = playabilityText();
         if (problems.empty()) setMessage(L"StarCraft can start this map");

@@ -83,7 +83,7 @@ a title. Numbers in fields are right-aligned in the monospace font (the Data for
 
 | Control | Kit | Where |
 |---|---|---|
-| Button | `ui::button`, `ui::buttonFace`, `ui::buttonsRight` | Dialogs (Make this map a project, Unit properties, Location properties, rename), the map pages' Apply and Revert, the New page, the start page, pop-outs (value, button, block picker), the Project page, the triggers' empty category ("New trigger", ...), the Data list's Changed/All, the map's View. Tones: Normal; Primary for what a dialog or form is for (OK, Create, New trigger); Danger. Native push buttons: the default button is Primary. |
+| Button | `ui::button`, `ui::buttonFace`, `ui::buttonsRight` | Dialogs (Make this map a project, Unit properties, Location properties, rename), the map pages' Apply and Revert, the New page, the start page, pop-outs (value, button, block picker), the Project page, the triggers' empty category ("New trigger", ...), the Data list's Changed/All, the map's View. Tones: Normal; Primary for what a dialog or form is for (OK, Create, New trigger); Danger. Native push buttons: the default button is Primary. `kit::Button::setIcon`: a UI icon before the text, in its color (the SC:R Enhanced page: Check, Run, Run with DevTools). |
 | Segmented choice | `ui::buttonFace` (the chosen one Primary), joined | The map's modes in the top tool bar (Terrain, Units, Doodads, Sprites, Locations); Isometric and Rectangle at the top of the Terrain tool strip; the Generate map page's Players, Symmetry, Water place and geysers. |
 | Slider | `ui::sliderFace`, `ui::trackbarCustomDraw` | The Generate map page's values (each with a number box at its left: `GenPageView::numberRow`), the New page's map sizes. |
 | Number box | `ui::fieldBox` and the chevrons (`numberArrows`, `ui::glyph` E70E and E70D) | The tool strip's Size and Density (Terrain, and the sprays of Units and Doodads): the name, then the value in a field with up and down arrows at its right. The arrows and the mouse wheel step through the values (Size: 1, 2, ... 16, then 18 to 32; Density: 1 to 100%, in steps of 5); click the value to type a number (Enter or leaving the box sets it, into the range, Size to a whole number; Esc cancels; Up and Down step). Density is how much of the brush one spray puts down, each spray of a held spray too: that part of the terrain corners, rects or tiles, or one unit, doodad or sprite for that part of its tiles. Units, doodads and sprites go only where they fit, thus fewer can land; the status bar shows how many. The default value is 25% for Terrain and 10% for the others. The Data form's numbers have the same arrows. The simulation bar's mining panel has the same number box (`SimNumberBox`, sdl_mining_panel.inc) for the workers and each boost search's search time. |
@@ -126,12 +126,14 @@ of its own does the same: `View::tabbedTo`, `tabWithin`, `focusOnClick` (`apps/c
 ## The rail and the map pages
 
 The rail (`paintWsBar`) is down the left edge, under the tabs. At the top: the workspaces of the tab's mode (a
-project: Map, Data, Triggers, Briefing, Assets, Project; a classic map: Map, Briefing, Assets). Under a hairline: the
+project: Map, Data, Triggers, Briefing, Assets, Project; a classic map: Map, Briefing, Assets; then SC:R Enhanced while
+the plugin is on). Under a hairline: the
 map's pages: Properties (with Players and forces in it) in every mode; Classic triggers for a classic map, or a project
 whose map has them; Map data (the unit, upgrade and tech settings) for a classic map only (never in a project, also
 when its map has these settings: the built map keeps them, and the Data workspace is the project's editor). Each item is an icon over its label. The item of the page that shows is
 on (`kSel`, the accent, a 3 px accent bar at the left edge); under the mouse: `kHot`. A `ui::changedDot` at the top
-right of an item: its page has changes that are not applied.
+right of an item: its page has changes that are not applied. A label wider than its item (SC:R Enhanced, a long
+translation) is drawn in a smaller font, to fit.
 
 The map pages (`apps/editor/map_pages.inc`) are workspaces (`Workspace::Properties`, `Players`, `ClassicTriggers`,
 `ClassicSettings`) in the main area, as the other workspaces are. No popup windows. The Scenario menu's items and
@@ -200,6 +202,39 @@ Play music track and Draw dot image select from them.
 - An empty table shows None. F2 renames the selected item, Del removes it, Space plays the selected track, a double
   click plays a track or renames a dot image. Each edit is one undo step of the lists: in the Assets workspace, Undo
   takes the newest step, the lists' or the map's.
+
+## The SC:R Enhanced page
+
+The SC:R Enhanced page (`core/views_scr_enhanced.inc`, `Workspace::ScrEnhanced`) is the rail's SC:R Enhanced item,
+there while Program options > Plugins > SC:R Enhanced is on and a map is open. It is the plugin's only place: the
+plugin has no menu (its commands have ids and names, for `--command` and the keyboard settings). The map's settings
+are in a file beside the map, `<map name>.screnhanced`: JSON `{"script": "<folder>", "run": "melee"}`. "script" is
+relative to the map's folder (with /), or a full path on another drive; "run" is "ums" (the default) or "melee".
+Fields that StarDraft does not know are kept; settings that are all the defaults remove the file. Save as writes the
+file beside the new map, with the same settings.
+
+The page is laid out as the Project page (`views_project.inc`): the title SC:R Enhanced (`kitpaint::drawTitle`) with
+the kind of script project under it ("JavaScript project", "TypeScript project · not built", "No script folder"), then
+three sections (`kitpaint::drawSectionHeader`), at most 1000 px wide. Each row has a dim label (170 px), a value, and
+buttons at the right; the page scrolls with the wheel. Only Check, Run and Run with DevTools have icons
+(`kit::Button::setIcon`), as the Project page's buttons have none.
+
+- *Script folder*: Folder, relative to the map, None (Link a script folder…, New JavaScript project…, New TypeScript
+  project…), or "Save the map first" for a map without a file. With a folder: Open folder and Remove the link (Quiet;
+  the folder stays); to link another folder, remove the link first. Main script (Open it). What is wrong with a linked
+  folder: a Problem row in `kWarn`. A TypeScript project: Build, in `kWarn` when tsc did not build it or a .ts changed
+  after the build.
+- *Run configuration*: Game, a dropdown (Use Map Settings, Melee: a melee game against a computer), kept in the map's
+  file. Scripts: Check, Run (Primary) and Run with DevTools; while a run with DevTools runs, Open the inspect page and
+  Copy the DevTools address (Quiet) after them.
+- *Export*: Kind, a dropdown (Automatic, Enhanced only (.sce), Compatible (.scx, .scm)), and Export… at the right.
+
+A button is gray when its command cannot run. Check, Run and Export read a TypeScript project's script/, which tsc
+writes (StarDraft does not run tsc): not built, a box says to build it; a .ts changed after the build, a question (Use
+the last build, Cancel). In an EUD project, Run and Export build the map first (as Build, Ctrl+B) and read the built
+map (the project's output, with the EUD code); a build that fails stops them. They are gray while a build runs.
+
+The map's assets come to this page later.
 
 ## The Project page's scripts
 
@@ -401,7 +436,7 @@ The window has ten tabs (`optionsview::kTabs`, core/views_options.inc; nine in a
 | Keyboard shortcuts | One view that fills the tab (core/views_shortcuts.inc) | A search field and Reset all; the menu commands under their menus' names, each with its keys as chips (a fixed key dim; + adds a key, x removes one, a click records a new key: "Press a key" in the accent); a changed command has the changed dot and Reset; a line under the list says why a key is refused, or asks Use here (Primary) or Cancel for a key that another command has |
 | Map | Unit names; Map unit limit; Saving maps | Radio rows; a number field (right-aligned, the heading names the unit); check boxes |
 | Overlays | Overlay colors | Color swatches |
-| Plugins | Plugins | A list with check boxes |
+| Plugins | Plugins: Cosmonarchy BW, SC:R Enhanced | A list with check boxes; SC:R Enhanced on: the SC4J folder with Check and Browse… and a note with what the check found, the DevTools browser (segmented choice: Automatic, the first that is installed of Chrome, Microsoft Edge and Chromium; Chrome; Microsoft Edge) and port (a number field) |
 | Collaboration | Collaborative editing (not in a public build) | Fields and check boxes |
 | Folders | Working folder; StarCraft folder | A read-only field and Browse… (a button) for each folder |
 | Updates | Updates and crash reports | Check boxes, radio rows and "Check now" (a button) |

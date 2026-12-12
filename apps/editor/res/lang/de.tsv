@@ -1832,7 +1832,7 @@ Un&pin	&Lösen
 &Project page	&Projektseite
 . At the next start, StarDraft 2 asks if it can send it.	. Beim nächsten Start fragt StarDraft 2, ob er ihn senden darf.
 . The Favorites filter shows them.	. Der Filter Favoriten zeigt sie an.
-: the file is not a map (.scm, .scx, .chk) or a project	: Die Datei ist keine Karte (.scm, .scx, .chk) und kein Projekt
+: the file is not a map (.scm, .scx, .sce, .chk) or a project	: Die Datei ist keine Karte (.scm, .scx, .sce, .chk) und kein Projekt
 : this block cannot be built yet	: Dieser Block kann noch nicht erstellt werden
 : this layer is hidden. View > Layers shows it again (then you can edit it).	: Diese Ebene ist ausgeblendet. Ansicht > Ebenen zeigt sie wieder an (dann kann sie bearbeitet werden).
 Add a script	Skript hinzufügen

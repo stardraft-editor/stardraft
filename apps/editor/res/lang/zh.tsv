@@ -1718,7 +1718,7 @@ Text color	文字颜色
 &Project page	项目页面(&P)
 . At the next start, StarDraft 2 asks if it can send it.	. 下次启动时，StarDraft 2 会询问能否发送它。
 . The Favorites filter shows them.	. “收藏”筛选会显示它们。
-: the file is not a map (.scm, .scx, .chk) or a project	: 该文件不是地图（.scm, .scx, .chk）或项目
+: the file is not a map (.scm, .scx, .sce, .chk) or a project	: 该文件不是地图（.scm, .scx, .sce, .chk）或项目
 : this block cannot be built yet	: 此块暂时无法构建
 : this layer is hidden. View > Layers shows it again (then you can edit it).	: 此图层已隐藏。查看 > 图层可再次显示它（然后即可编辑）。
 Add a script	添加脚本

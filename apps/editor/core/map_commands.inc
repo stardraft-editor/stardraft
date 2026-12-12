@@ -170,9 +170,11 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     if (cmbwMode()) app.ed->setMapFormat(MapFormat::Classic);
     app.ed->setModSaves(cmbwMode());
     app.ed->setClassicStringsRequired(!cmbwMode() && !activeProject());
+    const fs::path before = app.ed->path();
     const bool saved = app.ed->save(path, err);
     app.ed->setClassicStringsRequired(false);  // (the other saves: projects, exports; a mod's tab stays a mod's)
     if (!saved) return false;
+    scrEnhancedKeepLink(before, path);  // (Save as: the SC:R Enhanced script folder's link too, core/scr_enhanced.inc)
     bool cmbwInstalled();
     void cmbwRememberMap(const fs::path& path, bool cmbw);  // (core/cmbw.inc: it opens as the same kind of map)
     if (cmbwInstalled()) cmbwRememberMap(path, cmbwMode());
@@ -590,6 +592,20 @@ void registerMapCommands() {
     addCommand(ID_FILE_REOPEN_SC, "file.reopenClassic", L"Reopen as StarCraft 1.16.1 map", "File", [] { reopenActiveAs(1); });
     addCommand(ID_CMBW_RECOLOR, "tools.cmbw.recolor", L"Recolor &preview\x2026", "Cosmonarchy", [] { recolorShow(); });
     if (kBridgeTools) addCommand(ID_CMBW_PASSAGES, "tools.cmbw.passages", L"Ramp and &bridge mapper\x2026", "Cosmonarchy", [] { passagesShow(); });
+    // The SC:R Enhanced page's commands (core/views_scr_enhanced.inc, core/scr_enhanced.inc): in no menu; --command runs them
+    addCommand(ID_SCRENHANCED_LINK, "scrEnhanced.link", L"&Link a script folder\x2026", "SC:R Enhanced", [] { scrEnhancedLinkCommand(); });
+    addCommand(ID_SCRENHANCED_NEWJS, "scrEnhanced.newJavaScript", L"&New JavaScript project\x2026", "SC:R Enhanced", [] { scrEnhancedNewCommand(false); });
+    addCommand(ID_SCRENHANCED_NEWTS, "scrEnhanced.newTypeScript", L"New &TypeScript project\x2026", "SC:R Enhanced", [] { scrEnhancedNewCommand(true); });
+    addCommand(ID_SCRENHANCED_OPENFOLDER, "scrEnhanced.openFolder", L"Open the script &folder", "SC:R Enhanced", [] { scrEnhancedOpenFolderCommand(); });
+    addCommand(ID_SCRENHANCED_OPENMAIN, "scrEnhanced.openMain", L"Open the &main script", "SC:R Enhanced", [] { scrEnhancedOpenMainCommand(); });
+    addCommand(ID_SCRENHANCED_CHECK, "scrEnhanced.check", L"&Check the script", "SC:R Enhanced", [] { scrEnhancedCheckCommand(); });
+    addCommand(ID_SCRENHANCED_RUN, "scrEnhanced.run", L"&Run", "SC:R Enhanced", [] { scrEnhancedRunCommand(false); });
+    addCommand(ID_SCRENHANCED_RUNDEVTOOLS, "scrEnhanced.runDevtools", L"Run with &DevTools", "SC:R Enhanced", [] { scrEnhancedRunCommand(true); });
+    addCommand(ID_SCRENHANCED_EXPORT, "scrEnhanced.export", L"&Automatic\x2026", "SC:R Enhanced/Export", [] { scrEnhancedExportCommand(0); });
+    addCommand(ID_SCRENHANCED_EXPORT + 1, "scrEnhanced.exportEnhancedOnly", L"&Enhanced only (.sce)\x2026", "SC:R Enhanced/Export", [] { scrEnhancedExportCommand(1); });
+    addCommand(ID_SCRENHANCED_EXPORT + 2, "scrEnhanced.exportCompatible", L"&Compatible (.scx, .scm)\x2026", "SC:R Enhanced/Export", [] { scrEnhancedExportCommand(2); });
+    addCommand(ID_SCRENHANCED_INSPECTPAGE, "scrEnhanced.inspectPage", L"Open the &inspect page", "SC:R Enhanced", [] { scrEnhancedInspectPageCommand(); });
+    addCommand(ID_SCRENHANCED_COPYURL, "scrEnhanced.copyDevtoolsUrl", L"Cop&y the DevTools address", "SC:R Enhanced", [] { scrEnhancedCopyUrlCommand(); });
     addCommand(ID_SCEN_PATHCHECK, "scen.checkPathing", L"Check &pathing (nooks and crannies)", "Scenario", [] { pathingCheckCommand(); });
     // View: the camera. Ctrl with + or - (the layout's keys), and the number pad's + and -, are the map view's own keys:
     // the number row's - is player 11 (sdl_main_view.inc).

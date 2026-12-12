@@ -29,7 +29,7 @@ Area specs (technical and behavior):
 | [assets.md](assets.md) | Sounds, music, strings, images and the Assets workspace |
 | [projects.md](projects.md) | EUD projects, Build (euddraft), debug and trace, campaigns, project import |
 | [ai-scripts.md](ai-scripts.md) | AI scripts (aiscript.bin) and their block editor |
-| [mods.md](mods.md) | Mod support (Cosmonarchy BW), mod detection, game data from mods |
+| [mods.md](mods.md) | Mod support (Cosmonarchy BW, SC:R Enhanced), mod detection, game data from mods |
 | [formats.md](formats.md) | File formats and game data: CHK, MPQ, CASC, tilesets, HD assets, settings |
 | [shell.md](shell.md) | The program's frame: workspaces, rail, menus, tabs, start and New pages, options, themes, languages |
 | [rendering.md](rendering.md) | Rendering and platforms: SDL3 GPU, shaders, scale, Windows, macOS, Linux |

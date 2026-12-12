@@ -107,6 +107,9 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
         // The scenario now; the other files (sounds can be megabytes) on a thread, ready when something needs them.
         if (!readMapChk(path, raw, error, &otherLocale)) return false;
         step("read the scenario");
+        // (an SC:R Enhanced script package after the archive: on every map, whatever its extension)
+        scrEnhancedError_.clear();
+        if (std::string trailerError; !screnhanced::readTrailer(path, scrEnhancedPackage_, trailerError)) scrEnhancedPackage_.reset(), scrEnhancedError_ = trailerError;
     } else {
         std::ifstream in(path, std::ios::binary);
         if (!in) {
@@ -114,6 +117,7 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
             return false;
         }
         raw.assign(std::istreambuf_iterator<char>(in), {});
+        scrEnhancedPackage_.reset(), scrEnhancedError_.clear();
     }
     ParseReport report;
     Chk chk = Chk::parse(raw, &report);
@@ -183,6 +187,7 @@ bool Editor::openChk(const Chk& chk, std::string& error) {
     format_ = mapFormatOf(chk_);
     files_.clear();
     filesError_.clear();
+    scrEnhancedPackage_.reset(), scrEnhancedError_.clear();
     asArchive_ = true;
     path_.clear();
     dyn_ = {}, staleCount_ = 0;
@@ -246,6 +251,7 @@ bool Editor::newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terr
     chk_ = std::move(chk);
     format_ = mapFormatOf(chk_);
     files_.clear();
+    scrEnhancedPackage_.reset(), scrEnhancedError_.clear();
     asArchive_ = true;
     path_.clear();
     dyn_ = {}, staleCount_ = 0;
@@ -408,8 +414,21 @@ Bytes Editor::savedChk() const {
     return out.serialize();
 }
 
+MapWriteFinish Editor::scrEnhancedFinish() const {
+    if (!scrEnhancedPackage_) return {};
+    return [trailer = *scrEnhancedPackage_](const std::filesystem::path& written, std::string& error) {
+        if (screnhanced::appendTrailer(written, trailer, error)) return true;
+        error = "Could not keep the SC:R Enhanced script package: " + error;
+        return false;
+    };
+}
+
 bool Editor::save(const std::filesystem::path& path, std::string& error) {
     if (isProtectedMap()) return error = "The map is protected: StarDraft does not save it", false;
+    if (!scrEnhancedError_.empty())
+        return error = "The SC:R Enhanced script package at the end of the map is damaged (" + scrEnhancedError_ + "). StarDraft does not save over it", false;
+    if (scrEnhancedPackage_ && lower(path.extension().string()) == ".chk")
+        return error = "A .chk file cannot hold the SC:R Enhanced script package. Save the map as .scx, .scm or .sce", false;
     if (format_ == MapFormat::Classic && classicStringsRequired_ && !modSaves_)  // (the strings in STR, as the 1.16.1 game reads them)
         if (const Section* s = chk_.find("STRx")) {
             Chk strings;
@@ -479,7 +498,7 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
         }
     }
     if (archive) {
-        if (!writeMap(path, raw, dynamic ? files : files_, error)) return false;
+        if (!writeMap(path, raw, dynamic ? files : files_, error, scrEnhancedFinish())) return false;
     } else if (!writeFile(path, std::string_view(reinterpret_cast<const char*>(raw.data()), raw.size()), error)) {
         return false;
     }
@@ -490,6 +509,18 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
     savedState_ = state_;
     savedSlots_ = slots;
     return true;
+}
+
+bool Editor::writeCopy(const std::filesystem::path& path, std::string& error) const {
+    if (isProtectedMap()) return error = "The map is protected: StarDraft does not save it", false;
+    if (!scrEnhancedError_.empty()) return error = "The SC:R Enhanced script package at the end of the map is damaged (" + scrEnhancedError_ + ")", false;
+    finishFiles();
+    if (!filesError_.empty()) return error = filesError_ + " (the copy would lose them)", false;
+    Bytes chk = savedChk();
+    std::vector<ArchiveFile> files = files_;
+    DynamicState state = dyn_;
+    dynamicSave(chk, files_, files, true, true, state);  // (the copy plays its dynamic triggers too)
+    return writeMap(path, chk, files, error, scrEnhancedFinish());
 }
 
 void Editor::reloadTerrain() {
@@ -5600,7 +5631,8 @@ void Editor::amendLastStep(std::vector<ArchiveFile> files, const std::vector<std
 bool Editor::exportFlattened(const std::filesystem::path& path, std::string& error, std::vector<std::string>* leftOut, std::vector<std::string>* leftOutInUse) {
     Bytes chk;
     std::vector<ArchiveFile> keep;
-    return exportContent(chk, keep, error, leftOut, leftOutInUse) && writeMap(path, chk, keep, error);
+    if (!scrEnhancedError_.empty()) return error = "The SC:R Enhanced script package at the end of the map is damaged (" + scrEnhancedError_ + ")", false;
+    return exportContent(chk, keep, error, leftOut, leftOutInUse) && writeMap(path, chk, keep, error, scrEnhancedFinish());
 }
 
 bool Editor::exportContent(Bytes& chk, std::vector<ArchiveFile>& keep, std::string& error, std::vector<std::string>* leftOut,

@@ -89,6 +89,8 @@
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
 #include "stardraft/game_data.h"
 #include "stardraft/mods/cmbw.h"
+#include "stardraft/process.h"  // runProcess (core/scr_enhanced.inc: the SC4J launcher and the script tool)
+#include "stardraft/mods/scr_enhanced.h"  // SC:R Enhanced's script package and tool (core/scr_enhanced.inc)
 #include "stardraft/mods/terrain_rules.h"
 #include "stardraft/mods/tile_match.h"
 #include "stardraft/pathing.h"

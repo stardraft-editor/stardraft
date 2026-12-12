@@ -171,6 +171,16 @@ enum : int {
     ID_OPT_ANIMATESPRITES = 1605,  // View > Animate sprites (core/map_scene.inc)
     ID_LAYER_STARTS = 1607,  // Display > Start locations (the start location units: drawn and picked, or not)
     ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
+    // The SC:R Enhanced page (the plugin on: core/views_scr_enhanced.inc, core/scr_enhanced.inc): Link a script folder,
+    // New JavaScript project, New TypeScript project, Open the script folder, Open the main script, Check the script,
+    // Run, Run with DevTools; Export an Enhanced map + 0 Automatic, 1 Enhanced only, 2 Compatible; Open the inspect
+    // page, Copy the DevTools address
+    ID_SCRENHANCED_LINK = 1520, ID_SCRENHANCED_NEWJS, ID_SCRENHANCED_NEWTS, ID_SCRENHANCED_OPENFOLDER, ID_SCRENHANCED_OPENMAIN, ID_SCRENHANCED_CHECK, ID_SCRENHANCED_RUN, ID_SCRENHANCED_RUNDEVTOOLS,
+    ID_SCRENHANCED_EXPORT = 1528, ID_SCRENHANCED_INSPECTPAGE = 1531, ID_SCRENHANCED_COPYURL,
+    ID_SCRENHANCED_PAGE = 1541,  // the rail's SC:R Enhanced page (Workspace::ScrEnhanced: core/views_scr_enhanced.inc)
+    // Program options > Plugins > SC:R Enhanced: on or off, the SC4J folder's Browse and Check the installation, the
+    // DevTools browser + 0 Automatic, 1 Chrome, 2 Microsoft Edge
+    ID_OPT_SCRENHANCED = 1533, ID_OPT_SCRENHANCED_FOLDER, ID_OPT_SCRENHANCED_CHECK, ID_OPT_SCRENHANCED_BROWSER = 1542,
 };
 // View > Grid: the sizes of the map grid (GitHub feedback #87), then Custom (width, height and offsets).
 struct GridPreset {
@@ -232,7 +242,7 @@ inline std::vector<Mode> dockTabOrder(const Dock& d) {
     std::stable_sort(out.begin(), out.end(), [&](Mode a, Mode b) { return d.tabOrder[int(a)] < d.tabOrder[int(b)]; });
     return out;
 }
-enum class Workspace { Map, Data, Triggers, Assets, Project, Briefing, Files, Help, Properties, Players, ClassicTriggers, ClassicSettings };
+enum class Workspace { Map, Data, Triggers, Assets, Project, Briefing, Files, Help, Properties, Players, ClassicTriggers, ClassicSettings, ScrEnhanced };
 // The recent maps and the recent projects: kRecentMax of each are kept (the start page and the quick pick show them
 // all); a menu shows the newest kRecentMenu.
 constexpr int kRecentMax = 50, kRecentMenu = 15;

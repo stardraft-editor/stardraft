@@ -55,10 +55,14 @@ HttpReply httpRequest(const HttpRequest& request, std::string* text, const std::
     host.resize(uc.dwHostNameLength), path.resize(uc.dwUrlPathLength), extra.resize(uc.dwExtraInfoLength);
     const std::wstring object = path + extra, method = wide(request.method);
     const std::wstring agent = wide(request.userAgent.empty() ? std::string("StarDraft") : request.userAgent);
-    HINTERNET s = request.keepAlive ? sharedSession(agent)
-                                    : WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    const bool loopback = httpLoopback(request.url);  // (plain HTTP to this computer: no proxy, no TLS, a short wait)
+    const bool shared = request.keepAlive && !loopback;
+    HINTERNET s = shared     ? sharedSession(agent)
+                  : loopback ? WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_NO_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0)
+                             : WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (s && loopback) WinHttpSetTimeouts(s, 2000, 2000, 2000, 2000);
     HINTERNET c = s ? WinHttpConnect(s, host.c_str(), uc.nPort, 0) : nullptr;
-    HINTERNET q = c ? WinHttpOpenRequest(c, method.c_str(), object.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE)
+    HINTERNET q = c ? WinHttpOpenRequest(c, method.c_str(), object.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, loopback ? 0 : WINHTTP_FLAG_SECURE)
                     : nullptr;
     if (q) {
         std::wstring headers = L"Accept: " + wide(request.accept) + L"\r\n";
@@ -115,7 +119,7 @@ HttpReply httpRequest(const HttpRequest& request, std::string* text, const std::
         WinHttpCloseHandle(q);
     }
     if (c) WinHttpCloseHandle(c);
-    if (s && !request.keepAlive) WinHttpCloseHandle(s);
+    if (s && !shared) WinHttpCloseHandle(s);
     return r;
 }
 

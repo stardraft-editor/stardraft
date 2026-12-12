@@ -23,7 +23,9 @@ void setWorkspace(Workspace w) {
     if (w != Workspace::Files) previewStopSdl();
     if (w != Workspace::Briefing) briefingStopSdl();
     if (!commandInMode(mapPageCommandOf(w))) {
-        if (w == Workspace::ClassicTriggers || w == Workspace::ClassicSettings)
+        if (w == Workspace::ScrEnhanced)
+            setMessage(L"Turn on the SC:R Enhanced plugin in Program options > Plugins");
+        else if (w == Workspace::ClassicTriggers || w == Workspace::ClassicSettings)
             setMessage(w == Workspace::ClassicTriggers ? L"This project's map has no classic triggers. Use the Triggers workspace."
                                                        : L"The Map data page is for classic maps. In a project, use the Data workspace.");
         else setMessage(L"This tab is a classic map. Data, Triggers and Project need a project. File > Project > Make this map a project makes one.");
@@ -41,6 +43,7 @@ void setWorkspace(Workspace w) {
         sdlHelpWorkspaceShown();
     }
     if (w == Workspace::Triggers) sdlTriggersShown();
+    if (w == Workspace::ScrEnhanced) gScrEnhancedPage.shown();
     shellStatusChanged();  // the map's parts show in Map only
     shellRelayout();
     shellMenusChanged();  // Edit's items follow the workspace (and with them Ctrl+C / X / V)

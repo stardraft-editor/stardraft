@@ -40,7 +40,7 @@ std::string gShotFrameFile;      // frame <file>: the picture of the frame after
 
 // The workspaces' names, in the order of the Workspace enum (--workspace, the script's workspace verb).
 const char* const kWorkspaceNames[] = {"map",    "data",     "triggers",        "assets",  "project",
-                                       "briefing", "files", "help", "props", "players", "classictriggers", "classic"};
+                                       "briefing", "files", "help", "props", "players", "classictriggers", "classic", "screnhanced"};
 constexpr int kWorkspaceNameCount = int(sizeof kWorkspaceNames / sizeof kWorkspaceNames[0]);
 
 bool sdlWorkspaceByName(const std::string& name) {

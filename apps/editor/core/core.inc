@@ -21,6 +21,7 @@
 #include "documents.inc"
 #include "keymap.inc"  // the menu commands' keys: the defaults, the user's changes, the fixed keys (roadmap R57)
 #include "cmbw.inc"  // Cosmonarchy BW maps: tabs with the mod's data (src/mods/cmbw.cpp)
+#include "scr_enhanced.inc"  // SC:R Enhanced: map scripts, their test and export (src/mods/scr_enhanced.cpp)
 #include "layout.inc"
 #include "menu_model.inc"
 #include "commands_core.inc"
@@ -144,6 +145,7 @@
 #include "views_gen_page.inc"
 #include "views_shortcuts.inc"  // Program options > Keyboard shortcuts (core/keymap.inc)
 #include "views_options.inc"
+#include "views_scr_enhanced.inc"  // SC:R Enhanced: the rail's page of a map with scripts (core/scr_enhanced.inc)
 #include "views_feedback.inc"
 #include "feedback_send.inc"  // the feedback's files and sending (both programs' Send)
 #include "views_new_project.inc"

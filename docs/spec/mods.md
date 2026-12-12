@@ -1,6 +1,7 @@
 # Mods
 
-Status: current (master, December 2026). The only mod that is supported is Cosmonarchy BW (CMBW).
+Status: current (master, December 2026). The mods that are supported are Cosmonarchy BW (CMBW) and, as a plugin,
+SC:R Enhanced (map scripts).
 
 ## Purpose and users
 
@@ -156,6 +157,38 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-67: Tools > Cosmonarchy > Ramp and bridge mapper edits the mod's ramps and bridges (`.scpass`). It is hidden in public builds (`STARDRAFT_PUBLIC_BUILD`) until it is reviewed.
   The mod's passages are in use only while a Cosmonarchy tab is active.
 
+### SC:R Enhanced
+
+SC:R Enhanced is a mod of SC4J that runs map scripts (JavaScript, or TypeScript built by tsc) in StarCraft: Remastered
+maps. Its format is the mod's (`ScriptStorageUtils.java`); StarDraft calls the mod's launcher and script tool and does
+not implement its script runtime.
+
+- MOD-100: A map's script package is a trailer after the MPQ archive: padding, the stored files, a directory and a
+  28-byte footer that ends with the magic `53 43 45 53 1A 0D 0A 00` (`screnhanced::readTrailer`). A file that does not
+  end with the magic has no package. A file that ends with it but whose package is not valid is an error, never "no
+  package".
+- MOD-101: The open of any .scm, .scx or .sce map reads the trailer. A save keeps its bytes and its protection flag,
+  with or without the plugin; only the padding is calculated again for the new archive (`screnhanced::withTrailer`). The
+  written file is read again: when the package is not the same or the map does not open, the old file stays.
+- MOD-102: A map with a damaged package opens, but a save over it is refused. A save as .chk of a map with a package is
+  refused. Export flattened and `Editor::writeCopy` keep the package as a save does.
+- MOD-103: A .sce map is a .scm or .scx map that only SC:R Enhanced plays. It opens from the file dialog and from drag
+  and drop; a save keeps the extension.
+- MOD-104: The plugin is Program options > Plugins > SC:R Enhanced (the setting `ScrEnhancedPlugin`), off by default.
+  Its other settings: `ScrEnhancedSc4jFolder`, `ScrEnhancedBrowser` (0 Automatic, 1 Chrome, 2 Microsoft Edge) and
+  `ScrEnhancedDevToolsPort` (9339 by default). In a snapshot run the plugin is on only with `--scr-enhanced`.
+- MOD-105: While the plugin is on and a map is open, the rail has the SC:R Enhanced page (`Workspace::ScrEnhanced`):
+  the map's script folder (link, new JavaScript or TypeScript project, open, remove the link), the run configuration
+  (Use Map Settings or Melee; Check, Run, Run with DevTools) and Export (Automatic, Enhanced only, Compatible).
+- MOD-106: A map's script settings are a file beside the map, `<map name>.screnhanced` (`screnhanced::linkFile`): the
+  script folder relative to the map's folder, and `run` (`ums` or `melee`). Unknown fields stay. With only default
+  values the file is deleted. Save as writes it beside the new map.
+- MOD-107: Run and Export read a copy of the map as it is now (`Editor::writeCopy`); an EUD project is built first.
+  StarDraft does not run tsc: a TypeScript project that is not built gives a message, and a .ts file changed after the
+  build asks Use the last build or Cancel.
+- MOD-108: Run with DevTools waits for the target "SC:R Enhanced script" on `http://127.0.0.1:<port>/json/list`, then
+  opens its DevTools over HTTP in Chrome or Microsoft Edge with a profile of StarDraft's own.
+
 ### Classic pages on a mod map
 
 - MOD-68: The Classic triggers page of a Cosmonarchy map has no Upgrades tab. Unit ids above 232 are units when the mod's table names them.
@@ -204,6 +237,8 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - `apps/editor/core/cmbw.inc`: install, detection, Reopen as, settings, game data, Tools > Cosmonarchy commands.
 - `apps/editor/core/views_isom_rules.inc` (Mod terrain mapper), `views_crigs.inc` (CRIG editor), `views_passages.inc`, `views_est.inc`, `views_recolor.inc`.
 - `tools/plugins/cmbw/`: the research probes (`-Dcmbw_probes=ON`), `cmbw_update.py`, `fetch_mapper_rules.py`, `cmbw_test`.
+- `include/stardraft/mods/scr_enhanced.h`, `src/mods/scr_enhanced.cpp`: SC:R Enhanced's trailer, link file, install check, command lines and output.
+- `apps/editor/core/scr_enhanced.inc` (settings, commands, runs, DevTools), `apps/editor/core/views_scr_enhanced.inc` (the SC:R Enhanced page).
 - `docs/dev/cmbw-update.md` (a mod update, a new terrain row), `docs/dev/cmbw-resource-areas.md` (on hold).
 - Not part of this area: `apps/editor/core/map_mod_mark.inc` is the mark for the modifier keys (Shift, Ctrl, Alt) next to the mouse, not mod support.
 
@@ -214,6 +249,8 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - Snapshot cases (`tools/sdl_snapshots.py`, need `--cmbwmap`): `cmbw-players-askosi`, `cmbw-solid-brush`, `cmbw-rect-variants`,
   `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-file`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
   `cmbw-crig-words`, `cmbw-crig-quickadd`.
+- `tools/plugins/scr-enhanced/tests/scr_enhanced_test.cpp` (`scr_enhanced_test <scratch dir> [<SC4J folder>]`): the trailer's read, write and
+  padding, a save that keeps it, damaged packages, command lines and output, script folders and the link file; with an SC4J folder, the real tool.
 - The probes in `tools/plugins/cmbw/probes/` are research tools, not tests, except those that `docs/dev/cmbw-update.md` names for a mod update.
 
 ## Open questions

@@ -193,6 +193,9 @@ std::uint32_t shellProcessId();
 bool shellProcessRunning(std::uint32_t pid);
 // File > Options > StarCraft folder: another install is chosen (used from the next start).
 void shellChooseInstallFolder();
+// Another program started on its own (SC:R Enhanced: the DevTools browser): args[0] with the other arguments, in
+// `dir`; StarDraft does not wait for it. False: it did not start (`error`).
+bool shellStartProgram(const std::vector<std::string>& args, const std::filesystem::path& dir, std::wstring& error);
 // Program options > Cosmonarchy folder's Browse: the folder of the Cosmonarchy BW install (Prerelease, Release or the
 // Cosmonarchy folder that holds them), at once when the mod's data is not open yet, else from the next start.
 void shellChooseCmbwFolder();

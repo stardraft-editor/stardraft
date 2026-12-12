@@ -35,7 +35,8 @@ bool mapPageChangesFor(int id);  // map_pages.inc: the page of rail item `id` ha
 int mapPageCommandOf(Workspace w) {
     return w == Workspace::Properties ? ID_SCEN_PROPS : w == Workspace::Players ? ID_SCEN_PLAYERS : w == Workspace::ClassicTriggers ? ID_SCEN_CLASSICTRIG
          : w == Workspace::ClassicSettings                                                     ? ID_SCEN_CLASSIC
-                                                                                                : ID_WS_MAP + int(w);  // ID_WS_* follow the Workspace order
+         : w == Workspace::ScrEnhanced                                                         ? ID_SCRENHANCED_PAGE
+                                                                                               : ID_WS_MAP + int(w);  // ID_WS_* follow the Workspace order
 }
 
 // The side bar's items for the active tab, in their order (Ctrl+1 to Ctrl+9 are their places; View > Workspaces lists
@@ -63,6 +64,7 @@ std::vector<RailItem> railItems() {
         {trigWs ? ID_SCEN_CLASSICTRIG : 0, UiIcon::Log, L"Classic", L"Classic triggers (the map's own triggers)", true},
         {ID_WS_BRIEFING, UiIcon::Briefing, L"Briefing", L"the Briefing workspace", false, Workspace::Briefing},
         {ID_WS_FILES, UiIcon::Assets, L"Assets", L"the Assets workspace", false, Workspace::Files},
+        {ID_SCRENHANCED_PAGE, UiIcon::Code, L"SC:R Enhanced", L"SC:R Enhanced: the map's scripts, run and export", true},  // (the plugin on)
         {ID_SCEN_PROPS, UiIcon::Tag, L"Properties", L"Map properties: the title, size and tileset, players and forces", true},
         {ID_WS_PROJECT, UiIcon::Project, L"Project", L"the Project page", false, Workspace::Project},  // after Properties: the classic map's order, then the project's own
     };
@@ -94,6 +96,9 @@ struct RailView final : stardraft::draw::View {
         auto item = [&](RECT r, UiIcon icon, const wchar_t* name, COLORREF color, COLORREF labelColor) {
             c.icon({r.left, r.top + scale(6), r.right, r.top + scale(30)}, int(icon), color, scale(16));
             const stardraft::draw::Font of = c.setFont(label);
+            // A label wider than the item (SC:R Enhanced, a long translation): a smaller font, to fit.
+            const int w = c.measure(tr(name)), room = int(r.right - r.left) - scale(4);
+            if (w > room) c.setFont(c.font({stardraft::draw::Face::Ui, -(railLabelHeight() * room / w)}));
             c.text({r.left, r.top + scale(30), r.right, r.bottom - scale(4)}, name, labelColor, stardraft::draw::kCenter | stardraft::draw::kMiddle);
             c.setFont(of);
         };

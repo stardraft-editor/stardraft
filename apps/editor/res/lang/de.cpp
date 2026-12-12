@@ -1836,7 +1836,7 @@ constexpr UiText kRows[] = {
     {L"&Project page", L"&Projektseite"},
     {L". At the next start, StarDraft 2 asks if it can send it.", L". Beim n\u00E4chsten Start fragt StarDraft 2, ob er ihn senden darf."},
     {L". The Favorites filter shows them.", L". Der Filter Favoriten zeigt sie an."},
-    {L": the file is not a map (.scm, .scx, .chk) or a project", L": Die Datei ist keine Karte (.scm, .scx, .chk) und kein Projekt"},
+    {L": the file is not a map (.scm, .scx, .sce, .chk) or a project", L": Die Datei ist keine Karte (.scm, .scx, .sce, .chk) und kein Projekt"},
     {L": this block cannot be built yet", L": Dieser Block kann noch nicht erstellt werden"},
     {L": this layer is hidden. View > Layers shows it again (then you can edit it).", L": Diese Ebene ist ausgeblendet. Ansicht > Ebenen zeigt sie wieder an (dann kann sie bearbeitet werden)."},
     {L"Add a script", L"Skript hinzuf\u00FCgen"},
