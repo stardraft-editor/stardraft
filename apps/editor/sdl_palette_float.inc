@@ -80,10 +80,11 @@ kit::MenuItem sdlPaletteFloatItem(Mode m) {
 }
 
 // A palette window on a screen (the floating palette, the panels): it may be anywhere, over the main window or outside
-// it, on any screen, also partly off the screen (VIEW-81); it moves in only as far as its strip stays on the usable area
-// of the screen it is most on (the main window's screen when it is on none): its top on the screen, and 96 px of its
-// width at least, so the mouse can always take it again. False: it was in that area.
-bool sdlPanelKeepOnScreen(SDL_Window* w, int* x = nullptr, int* y = nullptr) {
+// it, on any screen; it moves in when a part of it is outside the usable area of the screen it is most on (the main
+// window's screen when it is on none), or as much as fits. `partly` (the end of the user's move, VIEW-81): it may stay
+// partly off the screen; it moves in only as far as its top and 96 px of its width are on the screen, so the mouse can
+// always take its strip again. False: it was in that area.
+bool sdlPanelKeepOnScreen(SDL_Window* w, int* x = nullptr, int* y = nullptr, bool partly = false) {
     SDL_Window* main = gHost ? gHost->mainWindow() : nullptr;
     if (!w || !main) return false;
     int px = 0, py = 0, pw = 0, ph = 0;
@@ -95,7 +96,7 @@ bool sdlPanelKeepOnScreen(SDL_Window* w, int* x = nullptr, int* y = nullptr) {
     if (!display) display = SDL_GetDisplayForWindow(main);
     SDL_Rect area{};
     if (!display || !SDL_GetDisplayUsableBounds(display, &area) || area.w <= 0 || area.h <= 0) return false;
-    const int keepW = std::min(pw, scale(96)), keepH = std::min(ph, scale(32));  // (a part of the strip: the mouse takes it)
+    const int keepW = partly ? std::min(pw, scale(96)) : pw, keepH = partly ? std::min(ph, scale(32)) : ph;  // (partly: a part of the strip)
     const int nx = std::max(area.x - (pw - keepW), std::min(px, area.x + area.w - keepW)), ny = std::max(area.y, std::min(py, area.y + area.h - keepH));
     int cx = 0, cy = 0;
     SDL_GetWindowPosition(w, &cx, &cy);
@@ -150,7 +151,7 @@ void sdlPanelWindowSetup(PanelStripView& v) {
 }
 // After a drag (no mouse button down): the window back on its screen.
 void sdlPanelKeepOnScreenAfterDrag(SDL_Window* w) {
-    if (!(SDL_GetGlobalMouseState(nullptr, nullptr) & SDL_BUTTON_LMASK)) sdlPanelKeepOnScreen(w);
+    if (!(SDL_GetGlobalMouseState(nullptr, nullptr) & SDL_BUTTON_LMASK)) sdlPanelKeepOnScreen(w, nullptr, nullptr, true);  // (the user's move)
 }
 
 // The screens' usable areas, in SDL's window coordinates.
