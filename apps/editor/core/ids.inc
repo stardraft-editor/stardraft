@@ -16,8 +16,8 @@ constexpr bool kImmersiveMode = true;
 
 // Collaborative editing (sdl_collab.inc): off in a build with -DSTARDRAFT_COLLAB=OFF: no stardraft:// links, nothing
 // of it. collabUi(): its entry points (the File menu's items, the Invite button, Join session, View > Collaborators on
-// the minimap) show in every build that has the feature (TRD-13). A public build (a release's) has no Collaboration tab
-// in Program options. An invite link opens the session in every build; a guest gets the session's controls while in it.
+// the minimap, the Collaboration tab in Program options) show in every build that has the feature (TRD-13).
+// An invite link opens the session in every build; a guest gets the session's controls while in it.
 #if defined(STARDRAFT_COLLAB) && !STARDRAFT_COLLAB
 constexpr bool kCollab = false;
 #else

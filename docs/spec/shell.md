@@ -324,7 +324,7 @@ runs read and write none of them.
 ### Public builds and hidden extras
 
 SHL-78: A build is public when CI gives it a version name (`STARDRAFT_PUBLIC_BUILD`). Public builds hide the tools that
-wait for a review (the ramp and bridge tools), and have no Collaboration tab in Program options.
+wait for a review (the ramp and bridge tools).
 
 SHL-79: Immersive mode is hidden in a public build until the About window's extra is unlocked. The entry points of
 collaborative editing show in every build that has the feature (`collabUi()`, `apps/editor/core/fun_mode.inc`; TRD-13).
@@ -346,7 +346,7 @@ SHL-82: Program options > Appearance > Immersive mode is disabled and says "Lock
 ### Program options
 
 SHL-83: The Program options window shows one tab at a time, in this order: General, Appearance, Keyboard
-shortcuts, Map, Overlays, Plugins, Collaboration (not in a public build), Folders. The tabs are a list at the left
+shortcuts, Map, Overlays, Plugins, Collaboration, Folders. The tabs are a list at the left
 side of the window; a click on a row shows that tab at its right. General has the mouse's setting and the updates and
 crash reports, then Reset. The Plugins tab is in every build (there is no `STARDRAFT_PLUGINS` option in the code). On
 macOS it is a Settings window with toolbar tabs and no footer.

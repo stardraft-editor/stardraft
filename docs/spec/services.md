@@ -220,7 +220,7 @@ stop, people who joined stay) and hand the session over to an editor. A viewer's
 
 SVC-57: Each pair of host and member shows a safety code (6 digits) that both can compare.
 
-SVC-58: The default server is `https://collab.stardraft.app`. Program options > Collaboration (not in a public build) sets
+SVC-58: The default server is `https://collab.stardraft.app`. Program options > Collaboration sets
 the display name and the server. A server address is `https://host[:port]` with no path, or `http://` for this computer
 only. A wrong address is not kept. The display name is asked once, when there is none, and has at most 32 characters.
 

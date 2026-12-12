@@ -738,8 +738,7 @@ endif()
 # before it is offered. STARDRAFT_COLLAB (on): the feature is in the program: stardraft:// invite links are registered
 # (Windows; macOS's Info.plist URL type) and open the session, so a user of the build can be invited. Off: none of it.
 # Its entry points (the File menu's items, the Invite button, Join session on the Start page, the Collaboration tab in
-# Program options, View > Collaborators on the minimap) are only in the builds that are not public (core/ids.inc
-# kCollabUi): a release's user cannot host, and a guest gets the session's controls while in it.
+# Program options, View > Collaborators on the minimap) are in every build that has it (core/ids.inc collabUi, TRD-13).
 option(STARDRAFT_COLLAB "Collaborative editing (off: the feature is not in the program)" ON)
 if(STARDRAFT_COLLAB)
     set(STARDRAFT_PLIST_URL_TYPES "<key>CFBundleURLTypes</key>
