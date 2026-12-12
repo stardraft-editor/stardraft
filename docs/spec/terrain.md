@@ -549,7 +549,7 @@ Users (STRATEGY.md, "Users"):
   terrain engine fits), and Esc stops a remix with no change. `--check remix-brush-shot:before` and `:after` make the help's pictures.
   TER-116 has the remix's progress bar.
 - TER-116: The Remix brush's progress bar (apps/editor/core/remix_tool.inc, remixBarPaint). While the
-  thread of TER-115 makes the terrain, a bar shows at the bottom middle of the map view (over the map, 400 px wide at
+  thread of TER-115 makes the terrain, a bar shows at the top middle of the map view (over the map, 400 px wide at
   the most; none in a view too small for it): "Remixing… 1234 of 2000 tiles", a track along its bottom edge with the
   same part filled, and Stop. The total is the area's tiles; the tiles done are the solver's cells that have their
   value (RemixProgress, terrain_learn.h; Tiles: the area's open tiles; Isometric: the windows of the corner lattice, as

@@ -145,9 +145,9 @@ class OverlaysPanel final : public draw::View {
     bool previewing_ = false;
     std::vector<bool> before_;
     std::vector<bool> shown_;
-    static int pad() { return scale(14); }
+    static int pad() { return FloatingCard::pad(); }
     static int topPad() { return scale(4); }
-    static int headerH() { return scale(28); }
+    static int headerH() { return scale(32); }
     static int headerH(const OverlayGroup& g) { return *g.name ? headerH() : scale(6); }  // (a group with no heading: a small gap)
     static int rowH() { return scale(30); }
     std::vector<std::wstring> detailTexts() const {
@@ -232,7 +232,7 @@ public:
         int y = topPad() - scroll_;
         size_t i = 0;
         for (const OverlayGroup& g : groups_) {
-            if (*g.name) c.text({pad(), y + scale(8), W - pad(), y + headerH()}, tr(g.name), kFaint, draw::kMiddle);
+            if (*g.name) kitpaint::drawSectionHeader(c, pad(), W - pad(), y + scale(4), scale(24), tr(g.name));  // (the cards' group heading)
             y += headerH(g);
             for (const OverlayRow& r : g.rows) {
                 const bool preview = hover_ == int(i) && previewing_;

@@ -1,7 +1,8 @@
-// Floating cards: the program's own panels over the map in the main window (the Overlays card, Symmetry options, the
-// Mining simulation, Measure), in place of the system's tool windows. Each card has a header with its title, which moves
-// it (it stays in the map's area; it does not dock), and a quiet close button; Esc closes it too. The content is a view
-// of its own under the header. The cards are the main window's last children (over the map and the pies); the layout
+// Floating cards: the program's own panels over the map in the main window (the Display card, Symmetry options, the
+// Mining simulation, Measure, a trigger value's pick), in place of the system's tool windows. Each card has a header
+// with its title, which moves it (it stays in the map's area; it does not dock), and a quiet close button; Esc closes it
+// too. The content is a view of its own under the header, with the same look in each card (SHL-122): pad() at its
+// edges, and its groups under kitpaint::drawSectionHeader (the name and a line under it). The cards are the main window's last children (over the map and the pies); the layout
 // gives them the map's area (floatingCardsPlace) and each keeps its place in it while it is open and after.
 class FloatingCard;
 std::vector<FloatingCard*>& floatingCards() {
@@ -19,6 +20,7 @@ public:
         floatingCards().push_back(this);
     }
     static int headerH() { return scale(40); }
+    static int pad() { return scale(12); }  // (the content's margin in each card)
     bool isShown() const { return shown_; }
     // A new title (the card of a trigger value's pick names the value: sdl_map_pick.inc).
     void setTitle(std::wstring title) {
@@ -27,12 +29,14 @@ public:
     }
     const std::wstring& title() const { return title_; }
     // Shows the card with its content `size` (the card adds its header and border). `at`: the place in the map's area
-    // the first time (-1: at its top right); after that the card's own place. `focus`: the card takes the keyboard (the
+    // the first time (-1: at its top left, below and right of the cards that show there); after that its own place. `focus`: the card takes the keyboard (the
     // Measure card does not: the map keeps Esc and Enter).
     void show(draw::Point size, draw::Point at = {-1, -1}, bool focus = true) {
         size_ = size;
         if (at_.x < 0) at_ = at;
         const bool was = shown_;
+        if (!was)  // (a card that shows goes in front of the others: its header is not under them)
+            if (draw::View* p = parent()) p->toFront(*this);
         shown_ = true;
         place();
         if (!was && focus)
@@ -58,7 +62,7 @@ public:
         const bool on = shown_ && a.width() > 0 && a.height() > 0;
         if (on) {
             const int w = std::min(size_.x + 2, a.width()), h = std::min(size_.y + headerH() + 1, a.height());
-            if (at_.x < 0) at_ = {a.width() - w - scale(16), scale(16)};
+            if (at_.x < 0) at_ = firstPlace();
             // Partly out of the map's area if the user moves it there (VIEW-81): 96 px of its header stay in the
             // window, and its header's top in the map's area, so the mouse can always take it again.
             const int winW = parent() ? parent()->width() : a.right, keep = std::min(w, scale(96));
@@ -124,6 +128,18 @@ public:
     }
 
 private:
+    // The first place: the top left of the map's area, 16 px in; past each card that shows there, a header's height down
+    // and right, so that each title stays in view.
+    draw::Point firstPlace() const {
+        draw::Point p{scale(16), scale(16)};
+        for (bool moved = true; moved;) {
+            moved = false;
+            for (const FloatingCard* c : floatingCards())
+                if (c != this && c->shown_ && std::abs(c->at_.x - p.x) < scale(8) && std::abs(c->at_.y - p.y) < scale(8))
+                    p.x += headerH(), p.y += headerH(), moved = true;
+        }
+        return p;
+    }
     draw::Rect closeRect() const {
         const int cs = scale(28), W = width();
         return {W - scale(8) - cs, (headerH() - cs) / 2, W - scale(8), (headerH() + cs) / 2};

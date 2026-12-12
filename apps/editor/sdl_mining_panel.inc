@@ -694,7 +694,7 @@ void simMiningControlsFrame() {
         const auto map = gRoot->map.frame();
         gSimMiningWindowAt = {map.left + scale(16), map.top + scale(16)};
         const int room = std::max(scale(280), map.height() - FloatingCard::headerH() - scale(48));
-        gSimMiningCard.show({scale(540), std::min(full + scale(8), room)}, {scale(16), scale(16)});
+        gSimMiningCard.show({scale(540), std::min(full + scale(8), room)});
     }
     gSimPanelView.setContentHeight(full);
     ImDrawList list(ImGui::GetDrawListSharedData());

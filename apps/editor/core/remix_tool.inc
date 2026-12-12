@@ -293,7 +293,7 @@ void remixScene(render::Scene& s, float wx, float wy) {
 
 // The bar under the map while a remix is made (TER-116): the tiles done of the area's tiles (the thread's progress,
 // RemixProgress: a step back or a new try makes it go back), the try after the first, and Stop (as Esc: the terrain
-// does not change). In the map view's pixels, at the bottom middle.
+// does not change). In the map view's pixels, at the top middle (as the live simulation's bar).
 struct RemixBarLayout {
     draw::Rect bar, text, stop, track;
 };
@@ -303,7 +303,7 @@ RemixBarLayout remixBarLayout(draw::Rect view) {
     const int h = scale(40), pad = scale(5), ib = h - 2 * pad;
     const int w = std::min(int(view.right - view.left) - scale(16), scale(400));
     if (w < scale(160) || int(view.bottom - view.top) < h + scale(20)) return l;
-    const int x = (view.left + view.right - w) / 2, y = view.bottom - scale(12) - h;
+    const int x = (view.left + view.right - w) / 2, y = view.top + scale(10);
     l.bar = {x, y, x + w, y + h};
     l.stop = {l.bar.right - pad - scale(76), y + pad, l.bar.right - pad, y + pad + ib};
     l.text = {x + pad + scale(10), y, l.stop.left - scale(8), y + h - scale(4)};
@@ -332,7 +332,7 @@ int gRemixBarHot = 0, gRemixBarPressed = 0;  // (1: Stop under the mouse, presse
 void remixBarPaint(draw::Canvas& c, draw::Rect view) {
     const RemixBarLayout l = remixBarLayout(view);
     if (l.bar.empty()) return;
-    c.roundBox(l.bar, kPanel, kBorder, float((l.bar.bottom - l.bar.top) / 2));
+    c.roundBox(l.bar, kPanel, kBorderStrong, float((l.bar.bottom - l.bar.top) / 2));  // (the floating cards' border)
     c.text(l.text, remixBarText(), kText, draw::kMiddle | draw::kEllipsis);
     int done = 0, total = 0, attempt = 0;
     remixProgressTiles(done, total, attempt);

@@ -85,7 +85,7 @@ translates events and shows windows.
   of No symmetry and the six mirrors; Alt+0 to Alt+6), the Brushes (dots; the arrows and the mouse wheel change them, 1
   to 64), then ... (the symmetry options). The palettes' tool strips have no symmetry row.
 
-- VIEW-81: A floating palette window or a floating card (Display, Symmetry options, Mining simulation) may
+- VIEW-81: A floating palette window or a floating card (Display, Symmetry options, Mining simulation, Measure) may
   go partly off the screen (a card: partly out of the map's area, in the window) where the user moves it. Its top and 96 px
   of its width (its strip or header) stay on the screen, so the mouse can always take it again. A palette window that
   opens (or comes back) is on the screen whole, as far as it fits; a card keeps its place, and a smaller window moves

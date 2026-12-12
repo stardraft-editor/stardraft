@@ -1048,7 +1048,7 @@ CASES += [
     # Delete and D (a mode's key) do nothing during it; after it the layer is hidden again and the palette's unit is
     # back.
     ("data-trig-pickunit-hidden", ["--newproject", "{newdir}", "--mode", "units", "--workspace", "triggers", "--trig", "1", "--key", "Ctrl+1",
-                                   "--click", "1386,429", "--click", "900,600", "--key", "Ctrl+A", "--key", "Ctrl+Shift+L",
+                                   "--click", "1386,398", "--click", "900,600", "--key", "Ctrl+A", "--key", "Ctrl+Shift+L",
                                    "--key", "U", "--key", "Ctrl+3", "--click", "433,169", "--key", "Enter", "--click", "900,700", "--type", "q",
                                    "--type", "order one unit to a point", "--key", "Enter", "--click", "475,377", "--type", "select on",
                                    "--key", "Enter", "--key", "Del", "--key", "D", "--click", "900,600"], "data"),
@@ -6165,7 +6165,8 @@ def check_pick_classic(output, esc=False):
     want = "location 64" if esc else "location 2 "
     if "entry action 1 type 44 " + want not in last:
         return f"after the pick: {last} (not {want.strip()})"
-    if ui.get("pick") != "none" or ui.get("ws") != "classictriggers" or ui.get("showlocs") != "0" or ui.get("uimode") != "Locations":
+    before = s[0][2].get("showlocs")  # (Show locations as it was before the pick: on by default since VIEW-79)
+    if ui.get("pick") != "none" or ui.get("ws") != "classictriggers" or ui.get("showlocs") != before or ui.get("uimode") != "Locations":
         return f"after the pick: {ui}"
     return None
 

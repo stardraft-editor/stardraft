@@ -14,7 +14,7 @@ public:
         };
         add(clear_, {});
     }
-    static draw::Point preferredSize() { return {scale(420), scale(76)}; }
+    static draw::Point preferredSize() { return {scale(420), scale(80)}; }
     void refresh() {
         clear_.setEnabled(areaMeasureAny());
         invalidate();
@@ -50,7 +50,7 @@ public:
     }
 
 private:
-    static int pad() { return scale(10); }
+    static int pad() { return FloatingCard::pad(); }
     int clearW() const { return scale(72); }
     draw::Rect resultRect(int i) const {
         const int gap = scale(6), w = (width() - 2 * pad() - clearW() - 3 * gap) / 3, x = pad() + i * (w + gap);
@@ -62,7 +62,7 @@ private:
         return -1;
     }
     void resized() override {
-        const int bh = scale(28), y = (height() - bh) / 2;
+        const int bh = scale(kit::kButtonH), y = (height() - bh) / 2;
         clear_.setFrame({width() - pad() - clearW(), y, width() - pad(), y + bh});
     }
     void paint(draw::Canvas& c) override {
@@ -104,7 +104,7 @@ void sdlAreaMeasureFrame() {
     if (on && !wasOn) gAreaBarClosed = false;
     wasOn = on;
     if (on && !gAreaBarClosed) {
-        if (!gAreaCard.isShown()) gAreaBar.refresh(), gAreaCard.show(AreaMeasureBar::preferredSize(), {scale(16), scale(16)}, false);
+        if (!gAreaCard.isShown()) gAreaBar.refresh(), gAreaCard.show(AreaMeasureBar::preferredSize(), {-1, -1}, false);
     } else if (gAreaCard.isShown()) gAreaCard.hide();
 }
 

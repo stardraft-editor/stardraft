@@ -319,6 +319,16 @@ public:
         children_.push_back(&c);
         c.setFrame(frame);
     }
+    // A child goes in front of the others (painted last, found first); its focus, capture and hover stay.
+    void toFront(View& c) {
+        for (size_t i = 0; i + 1 < children_.size(); ++i)
+            if (children_[i] == &c) {
+                children_.erase(children_.begin() + std::ptrdiff_t(i));
+                children_.push_back(&c);
+                invalidate();
+                return;
+            }
+    }
     void remove(View& c) {
         for (size_t i = 0; i < children_.size(); ++i)
             if (children_[i] == &c) {

@@ -1431,7 +1431,7 @@ void simPaintBar(draw::Canvas& c, draw::Rect r) {
     const SimBarLayout l = simLayout(r);
     if (l.bar.empty()) return;
     const float round = float((l.bar.bottom - l.bar.top) / 2);
-    c.roundBox(l.bar, kPanel, kBorder, round);
+    c.roundBox(l.bar, kPanel, kBorderStrong, round);  // (the floating cards' border)
     sim::Simulator& e = simEngine();
     // The info icon (its tooltip: an early preview).
     if (!l.chip.empty()) c.icon(l.chip, int(UiIcon::Info), gSim.hot == 3 ? kText : kDim, scale(16));

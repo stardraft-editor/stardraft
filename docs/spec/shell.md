@@ -478,9 +478,13 @@ presses the cancel button, and the letter after "&" presses a button.
 SHL-121: A core view asks through `shellAskYesNo`, `shellErrorBox` and `shellAskSaveChanges`. Only the host calls
 `msgbox::ask`.
 
-SHL-122: A floating card (Overlays, Symmetry options, Mining simulation) is a child of the main window over
-the map. Its header has the title and a close button, and moves the card inside the map's area. Esc closes it. It does not
-dock and keeps its place while the program runs.
+SHL-122: A floating card (Display, Symmetry options, Mining simulation, Measure, a trigger value's pick) is a child of
+the main window over the map. Its header has the title and a close button, and moves the card inside the map's area. Esc
+closes it. It does not dock and keeps its place while the program runs. All cards have the same look: the content has a
+12 px margin, and its groups have the forms' section heading (the name, and a line under it). A card shows first at the
+top left of the map's area, 16 px in; when a card already shows there, a header's height down and right of it (a
+trigger value's pick: at the top middle). The bars over the map (the live simulation, the remix's progress) are pills
+at the top middle, 10 px in, with the cards' border.
 
 SHL-123: Tab and Shift+Tab go through each part that a click uses, in the order of the screen: the menu bar, the top bar,
 the document tabs, the rail, the left side bar from the top down, the map, the right side bar, the Log's bar. Enter and
