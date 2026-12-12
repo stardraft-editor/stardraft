@@ -220,7 +220,8 @@ secret, and each message is sealed (XChaCha20-Poly1305) with counters. The relay
 SVC-56: The host accepts each request to join. The host can change a role, remove a person, make new links (the old links
 stop, people who joined stay) and hand the session over to an editor. A viewer's edits are put back.
 
-SVC-57: Each pair of host and member shows a safety code (6 digits) that both can compare.
+SVC-57: Each pair of host and member has a safety code (6 digits) in the session's data (`Peer::code`,
+`Session::safetyCode()`). The program does not show it.
 
 SVC-58: The default server is `https://collab.stardraft.app`. Program options > Collaboration sets
 the display name and the server. A server address is `https://host[:port]` with no path, or `http://` for this computer

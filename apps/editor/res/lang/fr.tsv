@@ -3902,7 +3902,6 @@ Resize map	Redimensionner la carte
 Resize map: drag an edge or a corner, or drag inside to move the content. Enter applies, Esc cancels.	Redimensionner la carte: faites glisser un bord ou un coin, ou faites glisser à l'intérieur pour déplacer le contenu. Entrée applique, Échap annule.
 Resize map: the map keeps its size	Redimensionner la carte : la carte garde sa taille
 S&tars in space	É&toiles dans l'espace
-Safety code: 	Code de sécurité : 
 Say something	Écrivez quelque chose
 Search maps on scmscx.com	Rechercher des cartes sur scmscx.com
 Session: connecting…	Session : connexion…
@@ -3918,7 +3917,6 @@ Stop following 	Arrêter de suivre
 Stopped following	Suivi arrêté
 The download stopped before the end. Try again.	Le téléchargement s'est arrêté avant la fin. Réessayez.
 The file from scmscx.com is not a StarCraft map.	Le fichier de scmscx.com n'est pas une carte StarCraft.
-The host sees the same code. If the codes are not the same, cancel.	L'hôte voit le même code. Si les codes ne sont pas identiques, annulez.
 The invite links are not ready yet	Les liens d'invitation ne sont pas encore prêts
 The map is protected: it cannot be copied from	La carte est protégée : impossible de copier depuis elle
 The map is protected: it cannot be shared	La carte est protégée : impossible de la partager
@@ -3928,12 +3926,10 @@ The map is shared: its size cannot change while the session is open	La carte est
 The map's tileset. A change applies immediately.	Le jeu de tuiles de la carte. Un changement s'applique tout de suite.
 The name that the other people in a session see	Le nom que voient les autres personnes d'une session
 The newest maps on scmscx.com	Les cartes les plus récentes sur scmscx.com
-The same code shows on their computer. Compare the codes if you do not know who sent the request.	Le même code s'affiche sur son ordinateur. Comparez les codes si vous ne savez pas qui a envoyé la demande.
 This program hosts a session, so it cannot join one. An invite link opens the StarDraft that runs first. To try a session on one computer, paste the link in the other program: File > Collaborative editing > Join session.	Ce programme héberge une session, il ne peut donc pas en rejoindre une. Un lien d'invitation ouvre le StarDraft lancé en premier. Pour essayer une session sur un seul ordinateur, collez le lien dans l'autre programme : Fichier > Édition collaborative > Rejoindre une session.
 This version of StarDraft cannot join collaborative editing sessions	Cette version de StarDraft ne peut pas rejoindre de sessions d'édition collaborative
 Uploaded 	Envoyé 
 Changed 	Modifié 
-Verification code: 	Code de vérification : 
 Join this session?	Rejoindre cette session ?
 Server: 	Serveur : 
 Join only if you know who sent the link.	Ne rejoignez la session que si vous savez qui a envoyé le lien.

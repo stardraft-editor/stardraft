@@ -1231,7 +1231,7 @@ void Session::guestFrame(const uint8_t* p, size_t n) {
         Writer w;
         w.u8(mJoin), w.u8(proto_), w.str(name_), w.str(version_), w.str(ticket_);
         sendSealed(l, 0, w.b);
-        if (ev_.status) ev_.status("Waiting for the host to let you in (safety code " + l.code + ")");
+        if (ev_.status) ev_.status("Waiting for the host to let you in");
         return;
     }
     Bytes plain;

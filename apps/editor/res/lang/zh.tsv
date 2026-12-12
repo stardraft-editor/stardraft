@@ -3902,7 +3902,6 @@ Resize map	调整地图大小
 Resize map: drag an edge or a corner, or drag inside to move the content. Enter applies, Esc cancels.	调整地图大小：拖动边缘或角；在内部拖动可移动内容。Enter 应用，Esc 取消。
 Resize map: the map keeps its size	调整地图大小：地图保持原大小
 S&tars in space	太空中的星星(&T)
-Safety code: 	安全码：
 Say something	说点什么
 Search maps on scmscx.com	在 scmscx.com 上搜索地图
 Session: connecting…	会话：正在连接…
@@ -3918,7 +3917,6 @@ Stop following 	停止跟随
 Stopped following	已停止跟随
 The download stopped before the end. Try again.	下载在完成前中断。请重试。
 The file from scmscx.com is not a StarCraft map.	来自 scmscx.com 的文件不是 StarCraft 地图。
-The host sees the same code. If the codes are not the same, cancel.	房主看到的是同一个代码。如果代码不同，请取消。
 The invite links are not ready yet	邀请链接尚未就绪
 The map is protected: it cannot be copied from	地图受保护：无法从中复制
 The map is protected: it cannot be shared	地图受保护：无法共享
@@ -3928,12 +3926,10 @@ The map is shared: its size cannot change while the session is open	地图正在
 The map's tileset. A change applies immediately.	地图的图块集。更改会立即应用。
 The name that the other people in a session see	会话中其他人看到的名称
 The newest maps on scmscx.com	scmscx.com 上的最新地图
-The same code shows on their computer. Compare the codes if you do not know who sent the request.	对方的电脑上会显示相同的代码。如果不知道是谁发送的请求，请比较代码。
 This program hosts a session, so it cannot join one. An invite link opens the StarDraft that runs first. To try a session on one computer, paste the link in the other program: File > Collaborative editing > Join session.	此程序正在主持会话，因此无法加入会话。邀请链接会打开最先运行的 StarDraft。若要在一台电脑上试用会话，请将链接粘贴到另一个程序中：文件 > 协作编辑 > 加入会话。
 This version of StarDraft cannot join collaborative editing sessions	此版本的 StarDraft 无法加入协作编辑会话
 Uploaded 	上传于 
 Changed 	更改于 
-Verification code: 	验证码：
 Join this session?	加入此会话？
 Server: 	服务器：
 Join only if you know who sent the link.	仅在您知道链接发送者时加入。

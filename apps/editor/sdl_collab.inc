@@ -302,9 +302,7 @@ cb::Session::Events events() {
             });
             return;
         }
-        const std::wstring text = widen(p.name) + (p.role == cb::Role::Edit ? shellTr(L" requests edit access.") : shellTr(L" requests view access.")) +
-                                  L"\n\n" + shellTr(L"Verification code: ") + widen(p.code) + L"\n" +
-                                  shellTr(L"The same code shows on their computer. Compare the codes if you do not know who sent the request.");
+        const std::wstring text = widen(p.name) + (p.role == cb::Role::Edit ? shellTr(L" requests edit access.") : shellTr(L" requests view access."));
         shellPost([id, text] {
             if (!gSession || !gRoot) return;
             const int k = msgbox::ask(*gRoot, shellTr(L"Join request"), text, {shellTr(L"Accept"), shellTr(L"Decline")}, msgbox::Icon::Question);
@@ -435,7 +433,7 @@ void join(const std::string& text) {
 }
 
 // --- Joining: the steps, until the map opens ------------------------------------------------------------------------------
-// A box with the steps of a join (connect, the host's answer with the safety code, the map) and Cancel. It closes when
+// A box with the steps of a join (connect, the host's answer, the map) and Cancel. It closes when
 // the map opens or the join ends.
 struct JoinView final : draw::View {
     void paint(draw::Canvas& c) override {
@@ -455,10 +453,6 @@ struct JoinView final : draw::View {
             else c.ring(mark, kBorder);
             c.text({scale(24), y, w, y + rowH}, names[i], done ? kDim : now ? kText : kFaint, draw::kMiddle);
             y += rowH;
-        }
-        if (keyed && !map) {
-            const std::wstring t = shellTr(L"Safety code: ") + widen(code) + L"\n" + shellTr(L"The host sees the same code. If the codes are not the same, cancel.");
-            c.text({0, y + scale(8), w, height()}, t, kDim, draw::kWrap);
         }
     }
 };

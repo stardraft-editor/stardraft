@@ -3902,7 +3902,6 @@ Resize map	Изменить размер карты
 Resize map: drag an edge or a corner, or drag inside to move the content. Enter applies, Esc cancels.	Изменить размер карты: перетащите край или угол; внутри перетащите, чтобы сдвинуть содержимое. Enter: применить. Esc: отмена.
 Resize map: the map keeps its size	Изменить размер карты: размер карты не изменился
 S&tars in space	&Звёзды в космосе
-Safety code: 	Код безопасности: 
 Say something	Напишите что-нибудь
 Search maps on scmscx.com	Поиск карт на scmscx.com
 Session: connecting…	Сеанс: подключение…
@@ -3918,7 +3917,6 @@ Stop following 	Перестать следовать за
 Stopped following	Следование остановлено
 The download stopped before the end. Try again.	Скачивание прервалось до конца. Попробуйте ещё раз.
 The file from scmscx.com is not a StarCraft map.	Файл с scmscx.com не является картой StarCraft.
-The host sees the same code. If the codes are not the same, cancel.	Хост видит тот же код. Если коды не совпадают, отмените.
 The invite links are not ready yet	Ссылки-приглашения ещё не готовы
 The map is protected: it cannot be copied from	Карта защищена: из неё нельзя копировать
 The map is protected: it cannot be shared	Карта защищена: ею нельзя поделиться
@@ -3928,12 +3926,10 @@ The map is shared: its size cannot change while the session is open	Карта �
 The map's tileset. A change applies immediately.	Тайлсет карты. Изменение сразу применяется.
 The name that the other people in a session see	Имя, которое видят другие участники сеанса
 The newest maps on scmscx.com	Новейшие карты на scmscx.com
-The same code shows on their computer. Compare the codes if you do not know who sent the request.	Тот же код показан на компьютере этого человека. Сравните коды, если не знаете, кто отправил запрос.
 This program hosts a session, so it cannot join one. An invite link opens the StarDraft that runs first. To try a session on one computer, paste the link in the other program: File > Collaborative editing > Join session.	Эта программа проводит сеанс, поэтому не может присоединиться к другому. Ссылка-приглашение открывает StarDraft, запущенный первым. Чтобы попробовать сеанс на одном компьютере, вставьте ссылку в другую программу: Файл > Совместное редактирование > Присоединиться к сеансу.
 This version of StarDraft cannot join collaborative editing sessions	Эта версия StarDraft не может присоединяться к сеансам совместного редактирования
 Uploaded 	Загружено 
 Changed 	Изменено 
-Verification code: 	Код проверки: 
 Join this session?	Присоединиться к этому сеансу?
 Server: 	Сервер: 
 Join only if you know who sent the link.	Присоединяйтесь, только если знаете, кто отправил ссылку.

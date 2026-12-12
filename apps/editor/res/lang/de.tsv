@@ -3902,7 +3902,6 @@ Resize map	Kartengröße ändern
 Resize map: drag an edge or a corner, or drag inside to move the content. Enter applies, Esc cancels.	Kartengröße ändern: einen Rand oder eine Ecke ziehen, oder innen ziehen, um den Inhalt zu verschieben. Enter übernimmt, Esc bricht ab.
 Resize map: the map keeps its size	Kartengröße ändern: Die Karte behält ihre Größe
 S&tars in space	&Sterne im Weltraum
-Safety code: 	Sicherheitscode: 
 Say something	Etwas schreiben
 Search maps on scmscx.com	Karten auf scmscx.com suchen
 Session: connecting…	Sitzung: Verbindung wird hergestellt…
@@ -3918,7 +3917,6 @@ Stop following 	Nicht mehr folgen:
 Stopped following	Folgen beendet
 The download stopped before the end. Try again.	Der Download hat vor dem Ende aufgehört. Versuchen Sie es erneut.
 The file from scmscx.com is not a StarCraft map.	Die Datei von scmscx.com ist keine StarCraft-Karte.
-The host sees the same code. If the codes are not the same, cancel.	Der Host sieht denselben Code. Wenn die Codes nicht gleich sind, brechen Sie ab.
 The invite links are not ready yet	Die Einladungslinks sind noch nicht bereit
 The map is protected: it cannot be copied from	Die Karte ist geschützt: Aus ihr kann nicht kopiert werden
 The map is protected: it cannot be shared	Die Karte ist geschützt: Sie kann nicht geteilt werden
@@ -3928,12 +3926,10 @@ The map is shared: its size cannot change while the session is open	Die Karte is
 The map's tileset. A change applies immediately.	Das Tileset der Karte. Eine Änderung gilt sofort.
 The name that the other people in a session see	Der Name, den die anderen in einer Sitzung sehen
 The newest maps on scmscx.com	Die neuesten Karten auf scmscx.com
-The same code shows on their computer. Compare the codes if you do not know who sent the request.	Derselbe Code erscheint auf dem Computer der Person. Vergleichen Sie die Codes, wenn Sie nicht wissen, wer die Anfrage gesendet hat.
 This program hosts a session, so it cannot join one. An invite link opens the StarDraft that runs first. To try a session on one computer, paste the link in the other program: File > Collaborative editing > Join session.	Dieses Programm ist Host einer Sitzung und kann daher keiner beitreten. Ein Einladungslink öffnet das StarDraft, das zuerst läuft. Um eine Sitzung auf einem Computer zu testen, fügen Sie den Link im anderen Programm ein: Datei > Gemeinsames Bearbeiten > Sitzung beitreten.
 This version of StarDraft cannot join collaborative editing sessions	Diese Version von StarDraft kann Sitzungen für gemeinsames Bearbeiten nicht beitreten
 Uploaded 	Hochgeladen 
 Changed 	Geändert 
-Verification code: 	Bestätigungscode: 
 Join this session?	Dieser Sitzung beitreten?
 Server: 	Server: 
 Join only if you know who sent the link.	Treten Sie nur bei, wenn Sie wissen, wer den Link gesendet hat.
