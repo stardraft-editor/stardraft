@@ -708,7 +708,8 @@ void OptionsView::paint(draw::Canvas& c) {
     const int stripW = stripOn_ ? scale(170) : 0;  // (the list of tabs at the left side)
     contentTop_ = 0;
     contentBottom_ = std::max(contentTop_, H - footerH);
-    const int x0 = stripOn_ ? pad + stripW + pad : pad, labelW = scale(210), colRight = W - pad, fx = x0 + labelW;
+    const int divX = pad + stripW + pad;  // (the list's edge, a pad, the divider, a pad, the content)
+    const int x0 = stripOn_ ? divX + pad : pad, labelW = scale(210), colRight = W - pad, fx = x0 + labelW;
     int y = contentTop_ + pad - scroll_;
     parts_.clear();
     accentRects_.clear();
@@ -752,7 +753,7 @@ void OptionsView::paint(draw::Canvas& c) {
         }
     };
     auto checkRow = [&](int rowY, stardraft::kit::ChoiceBox& cb, const std::string& part, int indent = 0) {
-        const draw::Rect cr{x0 + indent, rowY, x0 + indent + scale(24) + c.measure(cb.label()), rowY + rowH};  // as ui::check: the box and the label
+        const draw::Rect cr{fx + indent, rowY, fx + indent + scale(24) + c.measure(cb.label()), rowY + rowH};  // as ui::check: the box and the label, in the value column
         place(cb, cr, true);
         parts_[part] = cr;
     };
@@ -760,7 +761,7 @@ void OptionsView::paint(draw::Canvas& c) {
     tabOrder_.clear();
     if (stripOn_) {
         place(strip_, {pad, pad, pad + stripW, contentBottom_ - pad}, true, H);
-        c.fill({pad + stripW + pad / 2, 0, pad + stripW + pad / 2 + 1, contentBottom_}, kBorder);
+        c.fill({divX, pad, divX + 1, contentBottom_ - pad}, kBorder);
     }
     c.pushClip({0, contentTop_, W, contentBottom_});  // the content scrolls above the footer
 
@@ -806,15 +807,15 @@ void OptionsView::paint(draw::Canvas& c) {
         }
         y += rowH;
         if (v.restartDue) {  // (only while the chosen language waits for a restart: Restart now is beside it)
-            note(fx, y - scale(4), L"The new language shows after a restart");
+            note(fx, y, L"The new language shows after a restart");
             y += scale(20);
         }
         // The volume: its name and value, a slider.
         {
             const int rowH = scale(stardraft::kit::kRowH);  // a dense row, as the Data form's volume row
             const int right = std::min<int>(colRight, fx + scale(260));
-            c.text({x0, y, x0 + labelW - scale(48), y + rowH}, L"Volume", kDim, draw::kMiddle);
-            c.text({x0 + labelW - scale(56), y, x0 + labelW - scale(4), y + rowH}, std::to_wstring(v.volume) + L"%", kText, draw::kMiddle | draw::kRight);
+            c.text({x0, y, fx - scale(stardraft::kit::kButtonGap), y + rowH}, L"Volume", kDim, draw::kMiddle);
+            c.text({fx - scale(56) - scale(stardraft::kit::kButtonGap), y, fx - scale(stardraft::kit::kButtonGap), y + rowH}, std::to_wstring(v.volume) + L"%", kText, draw::kMiddle | draw::kRight);
             const int x1 = std::max(fx + scale(8) + scale(60), right - scale(8));
             const draw::Rect area{fx + scale(8) - scale(8), y, x1 + scale(8), y + rowH};
             place(slider_, area, true);
@@ -886,7 +887,7 @@ void OptionsView::paint(draw::Canvas& c) {
             label(L"Graphics");
             segmented(y, gpuSeg_, 4, "graphics");
             y += rowH;
-            note(fx, y - scale(4), shellTr(L"In use") + L": " + v.gpuInUse);  // (the driver and card: their names; a new choice shows here after a restart)
+            note(fx, y, shellTr(L"In use") + L": " + v.gpuInUse);  // (the driver and card: their names; a new choice shows here after a restart)
             y += scale(20);
         }
         label(L"Diagnostics");
@@ -965,7 +966,7 @@ void OptionsView::paint(draw::Canvas& c) {
             parts_[k == 0 ? "unitlimit.classic" : "unitlimit.eud"] = box;
             y += rowH;
         }
-        note(x0, y - scale(4), L"StarCraft without mods takes at most 3400 units in a map.");
+        note(x0, y, L"StarCraft without mods takes at most 3400 units in a map.");
         y += scale(20) + pad;
         header(L"Saving maps");
         checkRow(y, askStart_, "askstartlocations");
@@ -984,7 +985,7 @@ void OptionsView::paint(draw::Canvas& c) {
         parts_["workfolder"] = field;
         parts_["browse.workfolder"] = browse_.frame(), parts_["default.workfolder"] = defaultFolder_.frame();
         y += rowH;
-        note(x0, y - scale(4), L"New projects go into this folder. A project that you open from another folder stays where it is.");
+        note(x0, y, L"New projects go into this folder. A project that you open from another folder stays where it is.");
         y += scale(20) + pad;
     }
 
@@ -998,7 +999,7 @@ void OptionsView::paint(draw::Canvas& c) {
         place(installBrowse_, {colRight - bw, by, colRight, by + btnH}, true);
         parts_["install"] = {colRight - bw, by, colRight, by + btnH};
         y += rowH;
-        note(x0, y - scale(4),
+        note(x0, y,
              !v.installNext.empty() ? L"After a restart: " + v.installNext : std::wstring(L"A new folder is used after a restart"));
         y += scale(20) + pad;
     }
@@ -1007,7 +1008,7 @@ void OptionsView::paint(draw::Canvas& c) {
     if (shown & optionsview::kUpdates) {
         header(L"Updates and crash reports");
         {
-            const draw::Rect cr{x0, y, x0 + scale(24) + c.measure(updates_.label()), y + rowH};  // as ui::check
+            const draw::Rect cr{fx, y, fx + scale(24) + c.measure(updates_.label()), y + rowH};  // as ui::check, in the value column
             place(updates_, cr, true);
             parts_["updatecheck"] = cr;
             smallAt(check_, cr.right + scale(16), y, "check");
@@ -1027,7 +1028,7 @@ void OptionsView::paint(draw::Canvas& c) {
         header(L"Reset");
         smallAt(reset_, x0, y, "reset");
         y += rowH;
-        note(x0, y - scale(4), L"Your maps, projects and recent lists stay as they are");
+        note(x0, y, L"Your maps, projects and recent lists stay as they are");
         y += scale(20) + pad;
     }
 
@@ -1037,11 +1038,11 @@ void OptionsView::paint(draw::Canvas& c) {
         header(L"Plugins");
         c.text({x0, y, colRight, y + rowH}, L"Cosmonarchy BW (CMBW)", kText, draw::kMiddle | draw::kEllipsis);
         y += rowH;
-        note(x0 + scale(24), y - scale(4), v.cmbwFound ? L"Found: the start page makes CMBW maps, and CMBW maps open with its data"
+        note(x0, y, v.cmbwFound ? L"Found: the start page makes CMBW maps, and CMBW maps open with its data"
                                                        : L"Not found: select its folder to make and open CMBW maps");
         y += scale(20);
         {  // (the mod's settings)
-            c.text({x0 + scale(24), y, x0 + labelW, y + rowH}, L"Cosmonarchy folder", kDim, draw::kMiddle | draw::kEllipsis);
+            c.text({x0, y, x0 + labelW, y + rowH}, L"Cosmonarchy folder", kDim, draw::kMiddle | draw::kEllipsis);
             const int cw = cmbwBrowse_.preferredWidth(c);
             const draw::Rect cf{fx, fieldTop(y), colRight - cw - gap, fieldTop(y) + fieldH};
             place(cmbw_, cf, true);
@@ -1049,36 +1050,36 @@ void OptionsView::paint(draw::Canvas& c) {
             place(cmbwBrowse_, {colRight - cw, cy, colRight, cy + btnH}, true);
             parts_["cmbwfolder"] = {colRight - cw, cy, colRight, cy + btnH};
             y += rowH;
-            note(fx, y - scale(4),
+            note(fx, y,
                  !v.cmbwNext.empty() ? L"After a restart: " + v.cmbwNext
                  : v.cmbwOpen        ? std::wstring(L"Crown Launcher's Cosmonarchy folder, or Prerelease or Release. A new folder is used after a restart.")
                                      : std::wstring(L"Crown Launcher's Cosmonarchy folder, or Prerelease or Release"));
             y += scale(20);
             // ISOM terrains: the mod author's terrain rules (built in, the newest at each release); the override, with its
             // file and Browse under it, replaces them (the maps opened from then on).
-            checkRow(y, fileTerrains_, "plugin.override", scale(24));
+            checkRow(y, fileTerrains_, "plugin.override");
             y += rowH;
             const int ow = overrideBrowse_.preferredWidth(c);
-            const draw::Rect of{x0 + scale(48), fieldTop(y), colRight - ow - gap, fieldTop(y) + fieldH};
+            const draw::Rect of{fx, fieldTop(y), colRight - ow - gap, fieldTop(y) + fieldH};
             place(overrideFile_, of, true);
             const int oy = buttonTop(y);
             place(overrideBrowse_, {colRight - ow, oy, colRight, oy + btnH}, true);
             parts_["overridefile"] = {colRight - ow, oy, colRight, oy + btnH};
             y += rowH;
-            note(x0 + scale(48), y - scale(4), L"Maps opened after a change use it");
+            note(fx, y, L"Maps opened after a change use it");
             y += scale(20);
             // Ramp and bridge mappings: a passages file for the Ramp brush and the Bridge tool (at once, in the open maps too;
             // hidden with the tools: ids.inc).
             if (kBridgeTools) {
-                checkRow(y, passages_, "plugin.passages", scale(24));
+                checkRow(y, passages_, "plugin.passages");
                 y += rowH;
                 const int pw = passagesBrowse_.preferredWidth(c);
-                place(passagesFile_, {x0 + scale(48), fieldTop(y), colRight - pw - gap, fieldTop(y) + fieldH}, true);
+                place(passagesFile_, {fx, fieldTop(y), colRight - pw - gap, fieldTop(y) + fieldH}, true);
                 const int py = buttonTop(y);
                 place(passagesBrowse_, {colRight - pw, py, colRight, py + btnH}, true);
                 parts_["passagesfile"] = {colRight - pw, py, colRight, py + btnH};
                 y += rowH;
-                note(x0 + scale(48), y - scale(4), L"The Ramp brush and the Bridge tool use its ramps and bridges at once");
+                note(fx, y, L"The Ramp brush and the Bridge tool use its ramps and bridges at once");
                 y += scale(20);
             } else {
                 for (draw::View* v : {static_cast<draw::View*>(&passages_), static_cast<draw::View*>(&passagesFile_), static_cast<draw::View*>(&passagesBrowse_)})
@@ -1095,13 +1096,13 @@ void OptionsView::paint(draw::Canvas& c) {
         place(collabName_, {fx, fieldTop(y), std::min<int>(colRight, fx + scale(240)), fieldTop(y) + fieldH}, true);
         parts_["collabname"] = collabName_.frame();
         y += rowH;
-        note(fx, y - scale(4), L"The name that the other people in a session see");
+        note(fx, y, L"The name that the other people in a session see");
         y += scale(20);
         label(L"Server");
         place(collabServer_, {fx, fieldTop(y), colRight, fieldTop(y) + fieldH}, true);
         parts_["collabserver"] = collabServer_.frame();
         y += rowH;
-        note(fx, y - scale(4), L"For new sessions. The default value is collab.stardraft.app.");
+        note(fx, y, L"For new sessions. The default value is collab.stardraft.app.");
         y += scale(20) + pad;
     }
 
