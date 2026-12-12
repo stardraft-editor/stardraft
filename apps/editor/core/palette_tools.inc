@@ -592,16 +592,6 @@ std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools);
 std::vector<StripItem> withBridge(std::vector<StripItem> tools) {
     tools = withBridgeOnly(std::move(tools));
     tools.push_back(stripGroup(6, {{UiIcon::Fog, kFogTip, TFog, false}, {UiIcon::FogErase, kFogEraseTip, TFogErase, false}}));
-    // Measure (core/area_measure.inc): the last button, as it does not change the map. One button: the Measure card
-    // has its shapes (brush, rectangle, polygon); the button is the shape in use, else the one used last.
-    const AppState& app = appState();
-    const int now = app.toolByMode[int(Mode::Terrain)], last = app.lastInGroup[7];
-    const int measure = isMeasureTool(now) ? now : isMeasureTool(last) ? last : int(TMeasure);
-    tools.push_back({UiIcon::Ruler,
-                     measure == TMeasureRect ? L"Measure rectangle: drag a box to measure its terrain. Ctrl+drag takes tiles out."
-                     : measure == TMeasurePoly ? L"Measure polygon: click the corners, then press Enter. Ctrl+click on the first corner takes tiles out."
-                     : L"Measure brush: drag over terrain to measure its area. Ctrl+drag takes tiles out.",
-                     measure, false});
     return tools;
 }
 std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools) {
@@ -618,9 +608,20 @@ std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools) {
     else if (group.size() == 2) tools.push_back(stripGroup(3, std::move(group)));
     return tools;
 }
-// Terrain's Select and Magic wand: one group's button (4). Select stays the mode's selection (select: true).
+// Terrain's Select, Lasso, Magic wand and Measure: one group's button (4). Select stays the mode's selection (select:
+// true). Measure (core/area_measure.inc) is one member: the Measure card has its shapes (brush, rectangle, polygon); the
+// member is the shape in use, else the one used last (lastInGroup[7]).
 StripItem selectGroup(StripItem select) {
-    return stripGroup(4, {std::move(select), {UiIcon::Lasso, L"Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.", TLasso, false}, {UiIcon::Wand, L"Magic wand: click terrain to select its connected area. Shift+click adds, Ctrl+click removes.", TWand, false}});
+    AppState& app = appState();
+    const int now = app.toolByMode[int(Mode::Terrain)], last = app.lastInGroup[7];
+    const int measure = isMeasureTool(now) ? now : isMeasureTool(last) ? last : int(TMeasure);
+    if (isMeasureTool(app.lastInGroup[4])) app.lastInGroup[4] = measure;  // (the shape may have changed on the card)
+    return stripGroup(4, {std::move(select), {UiIcon::Lasso, L"Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.", TLasso, false}, {UiIcon::Wand, L"Magic wand: click terrain to select its connected area. Shift+click adds, Ctrl+click removes.", TWand, false},
+                          {UiIcon::Ruler,
+                           measure == TMeasureRect ? L"Measure rectangle: drag a box to measure its terrain. Ctrl+drag takes tiles out."
+                           : measure == TMeasurePoly ? L"Measure polygon: click the corners, then press Enter. Ctrl+click on the first corner takes tiles out."
+                           : L"Measure brush: drag over terrain to measure its area. Ctrl+drag takes tiles out.",
+                           measure, false}});
 }
 // Terrain's Spray and Jumble, then the Remix brush (core/remix_tool.inc): one group's button (1). All three make
 // random terrain; one button keeps the Terrain tools in one row of the strip.
