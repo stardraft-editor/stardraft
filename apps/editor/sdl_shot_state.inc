@@ -415,8 +415,8 @@ std::string sdlShotUi() {
     if (gNewView.shown()) {
         const int from = gNewView.source();
         const char* start = from == 7 ? "copy" : from == 6 ? "blank" : from == 5 ? "image" : from == 3 ? "remix" : "noise";
-        s += std::string(" new=") + (gNewView.cosmonarchy ? "cosmonarchy" : gNewView.project ? "eud" : "classic") + " start=" + start + " features=" +
-             (gNewView.settings.kind == 0 ? "melee" : "scenario") + " create=" + (gNewView.createEnabled ? "1" : "0");
+        s += std::string(" new=") + (gNewView.cosmonarchy ? "cosmonarchy" : gNewView.project ? "eud" : "classic") + " start=" + start + " bases=" +
+             (gNewView.settings.addBases ? "on" : "off") + " create=" + (gNewView.createEnabled ? "1" : "0");
         // (the Format row: its choice and the number of choices)
         s += " format=" + std::string(gNewView.format == 2 ? "cosmonarchy" : gNewView.format == 1 ? "1.16.1" : "remastered") + " formats=" + std::to_string(gNewView.formatsOffered().size());
     }

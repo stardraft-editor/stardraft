@@ -303,6 +303,7 @@ public:
     uint32_t seed = 12345;
     MeleePins pins;
     bool advancedOpen = false;
+    bool basesOpen = false;  // the Bases section shows its settings (TER-123)
     // The seeds (and their pins) of this page: Back and Forward go through the last 20.
     std::vector<std::pair<uint32_t, MeleePins>> history;
     std::vector<MeleeSettings> historySettings;  // (each entry's settings: Back and Forward bring them back too)
@@ -331,7 +332,7 @@ public:
     // The source (genpage::kBases' values): 6 Blank, 0 Noise, 5 Image, 3 Remix, 7 Copy a map.
     int source() const { return copyMap ? 7 : genpage::wayOf(settings.kind, settings.blank); }
     // Blank with no features: one terrain on a map of any size; no generator.
-    bool flat() const { return !copyMap && settings.kind == 4 && settings.blank; }
+    bool flat() const { return !copyMap && settings.kind == 4 && settings.blank && !settings.addBases; }
     // The source has a seed: New seed, Back, Forward and Random settings apply.
     bool seeded() const { return !copyMap && !flat(); }
 
@@ -340,13 +341,12 @@ public:
     void reset(int k, uint16_t era) {
         stopPreview();
         settings = MeleeSettings{};
-        layoutKind_ = 4;
         settings.era = era;
         settings.symmetry = meleeSymmetries(settings.players).front();
         settings.kind = 4, settings.blank = true;
         copyMap = false, terrain = 0, w = h = 128;
         seed = 12345, pins = {};
-        advancedOpen = false, scroll = 0, snapMessage.clear(), placing_ = -1;
+        advancedOpen = false, basesOpen = false, scroll = 0, snapMessage.clear(), placing_ = -1;
         setSeedField();
         loadedEra_ = 0xFFFF;
         setKind(k);
@@ -396,9 +396,9 @@ public:
         const bool wasFlat = flat();
         copyMap = v == 7;
         if (v == 7) return placing_ = -1, snapMessage.clear(), changed();
-        if (v == 0 || v == 6) {  // (Noise and Blank: the features used last)
+        if (v == 0 || v == 6) {  // (Noise and Blank: the terrain; the Bases section adds the bases)
             settings.blank = v == 6;
-            if (genpage::wayOf(settings.kind) != 0) settings.kind = layoutKind_;
+            settings.kind = 4;
         } else {
             settings.blank = false;  // (Image and Remix: no features)
             if (v == 3) settings.learnRemix = true;  // (Remix: always the Remix method, TER-110)
@@ -407,17 +407,9 @@ public:
         if (wasFlat && !flat()) settings.size = std::clamp((std::max(w, h) + 8) / 16 * 16, 96, 256);  // (the size goes with it)
         newTries();
     }
-    // Features: `v` of genpage::kLayouts (0 Melee, 1 Scenario, 2 RPG, 4 None), for Blank and Noise.
-    void setFeatures(int v) {
-        if (copyMap || genpage::wayOf(settings.kind) != 0 || settings.kind == v) return;
-        const bool wasFlat = flat();
-        layoutKind_ = v, settings.kind = v;
-        if (wasFlat && !flat()) settings.size = std::clamp((std::max(w, h) + 8) / 16 * 16, 96, 256);
-        newTries();
-    }
-    // Noise with Melee, from any choices (the self-tests' first page).
+    // Noise with bases, the Bases section open, from any choices (the self-tests' first page).
     void startNoiseMelee() {
-        copyMap = false, settings.blank = false, settings.kind = 0, layoutKind_ = 0;
+        copyMap = false, settings.blank = false, settings.kind = 4, settings.addBases = true, settings.shapeSymmetry = 3, basesOpen = true;
         newTries();
     }
     // Another source or other features: the pins go and the seeds' list starts again.
@@ -564,7 +556,8 @@ public:
             return "blank " + std::to_string(w) + "x" + std::to_string(h) + " era " + std::to_string(s.era) + " terrain " +
                    std::to_string(const_cast<NewPageView*>(this)->terrainId()) + "; " + std::to_string(flatMaps) + " maps made";
         if (s.kind == 4)
-            return "shapes " + layersText(s) + " era " + std::to_string(s.era) + " symmetry " + std::to_string(s.shapeSymmetry) + " bases " + std::to_string(s.shapeBases) +
+            return "shapes " + layersText(s) + " era " + std::to_string(s.era) + " symmetry " + std::to_string(s.shapeSymmetry) + " addbases " + std::to_string(int(s.addBases)) + " players " + std::to_string(s.players) +
+                   " perplayer " + std::to_string(s.basesPerPlayer) + " blank " + std::to_string(int(s.blank)) + " bases " + std::to_string(s.shapeBases) +
                    " paths " + std::to_string(int(s.shapePaths)) + " high " + std::to_string(int(s.shapeBasesHigh)) + " half " + std::to_string(int(s.shapeHalf)) +
                    " height " + std::to_string(s.height) + " water " + std::to_string(s.water) + " doodads " + std::to_string(s.doodads) + " land " +
                    std::to_string(s.landScale) + "," + std::to_string(s.edges) + "," + std::to_string(s.detail) + "," + std::to_string(s.roughness) + " size " +
@@ -714,7 +707,7 @@ public:
         if (s.kind == 2) s.starts = next(1, 6), s.areas = next(6, 16), s.towns = next(1, 4), s.corridor = next(3, 7), s.world = next(0, 3) == 0 ? 1 : 0;
         if (s.kind == 3) s.remixFlip = next(0, 1) == 1, s.remixSymmetry = next(0, 1) ? next(1, 4) : 0, s.remixKeepLayout = next(0, 1) == 1;
         if (s.kind == 4)
-            s.shapeSymmetry = next(0, 4), s.shapeBases = 0,
+            s.shapeSymmetry = next(s.addBases ? 1 : 0, 4), s.shapeBases = 0,  // (bases need a symmetry, TER-123)
             s.shapeHalf = next(0, 3) == 0;
         if (s.kind == 5) s.imageWater = next(10, 40), s.imageHigh = next(55, 85), s.imageColorRule = next(0, 4), s.imageColorOrder = next(0, 5);
         s.players = next(2, 4);
@@ -925,7 +918,7 @@ private:
              std::to_string(s.remixGoBack) + "," + std::to_string(s.remixRestarts) + "," + std::to_string(s.remixTileRepairs) + "," +
              std::to_string(s.remixTileFixes) + "," + std::to_string(s.remixTileTries) + "," + std::to_string(int(s.remixCorpus)) + "," +
              (s.learnFrom.empty() ? std::string() : imageTime(s.learnFrom.front()));
-        k += "," + std::to_string(s.shapeSymmetry) + "," + std::to_string(s.shapeBases) + "," + std::to_string(int(s.shapePaths)) + "," +
+        k += "," + std::to_string(int(s.addBases)) + "," + std::to_string(s.shapeSymmetry) + "," + std::to_string(s.shapeBases) + "," + std::to_string(int(s.shapePaths)) + "," +
              std::to_string(int(s.shapeBasesHigh)) + "," + std::to_string(int(s.shapeHalf)) + "," + narrow(s.image.wstring()) + "," +
              imageTime(s.image) + "," +
              std::to_string(int(s.imageColors)) + "," + std::to_string(s.imageWater) + "," + std::to_string(s.imageHigh) + "," +
@@ -971,7 +964,6 @@ private:
     draw::Bitmap imageBmp_;    // the image, 256 pixels at most on its long side
     std::filesystem::path imageBmpFor_;
     int imageW_ = 0, imageH_ = 0;
-    int layoutKind_ = 4;  // the features that Blank and Noise get (the last ones used; first Scenario)
     // Copy a map's Browse: the map's file.
     void browseCopyMap() {
         const std::wstring file = host_.pickMapFile();
@@ -1092,7 +1084,7 @@ private:
             hasPending_ = false;
             start(pending_);
         } else if (!cancelled && seeded() && j.key == wantKey_) {  // (the choices are still these: Retry with new seeds)
-            const bool failed = !ok || (result.layout.width > 0 && !result.ok);
+            const bool failed = !ok || (result.layout.width > 0 && !result.ok) || (j.s.kind == 4 && j.s.addBases && !result.ok);
             if (j.key != retryKey_) seedRetries = 0;  // (not a retry's map: the count starts again)
             if (failed && retrySeeds && j.s.kind != 5 && !drag_.on && !stopped_ && !userStop_ && seedRetries < kSeedRetries) {
                 ++seedRetries;
@@ -1277,6 +1269,10 @@ private:
     std::vector<Hit> hits_;
     std::vector<Widget> widgets_;
     Drag drag_;
+    int baseDrag_ = -1;  // the base (index into result.rings) that a drag moves (TER-123), at baseDragX_, baseDragY_ (tiles)
+    float baseDragX_ = 0, baseDragY_ = 0;
+    bool baseDragMoved_ = false;
+    draw::Point baseDragFrom_{};
     bool panning_ = false;  // a drag of the zoomed preview's ground moves it
     int panButton_ = 0;     // the button of that drag (0 left, 2 middle)
     std::string retryKey_;  // the choices of the last retry with a new seed (retrySeeds)

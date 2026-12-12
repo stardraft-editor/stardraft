@@ -65,6 +65,10 @@ struct MeleeSettings {
     // Tiles (imageTiles): the image's colors are changed before each part is matched to a tile. Hue: -180 to 180 degrees;
     // saturation: 0 to 200 percent; brightness: -50 to 50; 0, 100 and 0 are the image as it is. imageContrast applies too.
     int imageHue = 0, imageSaturation = 100, imageBrightness = 0;
+    // Bases on the terrain of Shapes (TER-123): start locations for `players`, each with its minerals and geyser, a natural
+    // and the other bases (basesPerPlayer, rush, mainFields ... otherGeysers); the terrain's symmetry (shapeSymmetry)
+    // copies them. Each base makes the ground that it needs; the rest of the terrain is the same with and without them.
+    bool addBases = false;
     bool previewDoodads = false;    // the preview's map has the doodads too (the New map page; not part of the map's choices)
     int imageColorOrder = 0;
     int imageContrast = 50;         // light and dark: 0 to 100, 50 as the image is; more: the light and the dark parts further apart
@@ -298,6 +302,17 @@ struct MeleeResult {
         int player = -1;
     };
     std::vector<Dot> dots;
+    // The bases that addBases put on the terrain (TER-123): the middle and the radius of the ground made for each
+    // (tiles), its kind (0 main, 1 natural, 2 other) and its player (-1: none).
+    // `orbit`: the place's number (its pin is MeleePins::Node::slot: the mains, then the naturals, then the others);
+    // `flipX`, `flipY`: the copy of the orbit's first place that it is (mirrored left-right, top-bottom).
+    struct Ring {
+        float x = 0, y = 0, radius = 0;
+        int kind = 0, player = -1;
+        int orbit = 0;
+        bool flipX = false, flipY = false;
+    };
+    std::vector<Ring> rings;
     double ms = 0;
     std::vector<int> featuresLost;  // the added high ground (MeleePins::features) that got no high ground (TER-100)
     int learnedMaps = 0;            // Learned: the sample maps of the tileset (0: none; then no map)

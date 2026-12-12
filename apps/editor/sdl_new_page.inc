@@ -156,7 +156,7 @@ std::wstring newPageReportText() {
     const int from = v.source();
     std::string t = std::string("New map page (") + kinds[std::clamp(v.kind, 0, 2)] + ", format " + formats[std::clamp(v.format, 0, 2)] + ", start from " +
                     (from == 6 ? "Blank" : from == 0 ? "Noise" : from == 5 ? "Image" : from == 3 ? "Remix" : "Copy a map");
-    if (!v.copyMap && (from == 6 || from == 0)) t += v.settings.kind == 0 ? ", features Melee" : ", features Scenario";
+    if (!v.copyMap && (from == 6 || from == 0)) t += v.settings.addBases ? ", with bases" : ", no bases";
     return widen(t + "): " + v.stateText());
 }
 void openNewPageSdl(int kind) {

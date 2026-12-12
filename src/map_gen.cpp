@@ -2068,9 +2068,293 @@ static void terrainDoodads(Editor& ed, const MeleeSettings& s, uint32_t seed, co
     ed.finishGenerated(ed.units());  // (the doodads are part of the new map's first state)
 }
 
+// Bases on a finished terrain (TER-123): the places are walkable ground of the largest walkable area (more open ground
+// in a box of 17 x 13 tiles counts for a place), picked by the seed and copied by the terrain's symmetry. Mains: as far
+// apart as the rush distance asks; a natural near each main; the other bases far from all. Each base then makes its
+// ground: the terrain at its middle fills an area of 20 x 16 tiles round it (the ISOM fits the terrain round that), so
+// the base has the room it needs; the rest of the terrain does not change. Then each base's resources and town hall
+// place (as the Melee generator's), and the boxes that the doodads keep free. A pin (MeleePins::Node, its slot the
+// place's number) puts a place where the user dragged it: its ground is made there, on water too.
+static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::vector<Unit>& units,
+                            std::vector<Rect>& avoid) {
+    const int W = ed.width(), H = ed.height();
+    ed.finishGenerated({});
+    const std::vector<Unit> none;
+    PathingInput in;
+    in.terrain = &ed.terrain(), in.tileset = &ed.tileset(), in.types = &ed.unitTypes(), in.units = &none, in.sprites = &ed.sprites();
+    const PathingAnalysis pa = analyzePathing(in, PathingOptions{});
+    const WalkGrid& g = pa.grid;
+    int big = -1;
+    for (size_t i = 0; i < pa.regions.size.size(); ++i)
+        if (big < 0 || pa.regions.size[i] > pa.regions.size[size_t(big)]) big = int(i);
+    // (a tile is open: its 16 cells are walkable, in the largest area, on one level)
+    std::vector<int> sum(size_t(W + 1) * size_t(H + 1), 0);
+    for (int y = 0; y < H; ++y)
+        for (int x = 0; x < W; ++x) {
+            bool open = big >= 0 && g.width >= W * 4 && g.height >= H * 4;
+            const int e = open ? g.elevation(x * 4, y * 4) : 0;
+            for (int m = 0; m < 16 && open; ++m) {
+                const int cx = x * 4 + m % 4, cy = y * 4 + m / 4;
+                open = g.walkable(cx, cy) && pa.regions.id[size_t(cy) * size_t(g.width) + size_t(cx)] == big && g.elevation(cx, cy) == e;
+            }
+            sum[size_t(y + 1) * size_t(W + 1) + size_t(x + 1)] =
+                int(open) + sum[size_t(y) * size_t(W + 1) + size_t(x + 1)] + sum[size_t(y + 1) * size_t(W + 1) + size_t(x)] - sum[size_t(y) * size_t(W + 1) + size_t(x)];
+        }
+    auto openShare = [&](int x, int y) {
+        const int x0 = x - 8, y0 = y - 6, x1 = x + 9, y1 = y + 7;
+        if (x0 < 1 || y0 < 1 || x1 > W - 1 || y1 > H - 1) return 0.0f;
+        const int n = sum[size_t(y1) * size_t(W + 1) + size_t(x1)] - sum[size_t(y0) * size_t(W + 1) + size_t(x1)] - sum[size_t(y1) * size_t(W + 1) + size_t(x0)] +
+                      sum[size_t(y0) * size_t(W + 1) + size_t(x0)];
+        return float(n) / float((x1 - x0) * (y1 - y0));
+    };
+    const int sym = std::clamp(s.shapeSymmetry, 0, 4);
+    auto images = [&](int x, int y) {
+        std::vector<std::pair<int, int>> v{{x, y}};
+        if (sym == 1 || sym == 3) v.push_back({W - 1 - x, y});
+        if (sym == 2 || sym == 3) v.push_back({x, H - 1 - y});
+        if (sym == 3 || sym == 4) v.push_back({W - 1 - x, H - 1 - y});
+        return v;
+    };
+    const int group = int(images(0, 0).size());
+    struct Site {
+        int x, y, kind, player;  // kind: 0 main, 1 natural, 2 other
+        int orbit;               // the place's number (MeleePins::Node::slot): the mains, then the naturals, then the others
+        bool fx, fy;             // the copy of the orbit's first place: mirrored left-right, top-bottom
+        int first;               // the orbit's first place (index into sites)
+    };
+    std::vector<Site> sites;
+    auto addOrbit = [&](int x, int y, int orbit, const std::function<void(Site&)>& set) {
+        const auto im = images(x, y);
+        const int first = int(sites.size());
+        for (size_t i = 0; i < im.size(); ++i) {
+            Site st{im[i].first, im[i].second, 2, -1, orbit, false, false, first};
+            st.fx = i > 0 && (sym == 1 || (sym == 3 && i != 2) || sym == 4);
+            st.fy = i > 0 && (sym == 2 || (sym == 3 && i != 1) || sym == 4);
+            set(st);
+            sites.push_back(st);
+        }
+    };
+    // A place that the user put (a drag on the preview, TER-123): the orbit's first place.
+    auto pinned = [&](int orbit, int& x, int& y) {
+        const MeleePins::Node* p = pins.node(orbit);
+        if (!p || p->removed) return false;
+        x = std::clamp(int(std::lround(p->x)), 10, W - 11), y = std::clamp(int(std::lround(p->y)), 8, H - 9);
+        return true;
+    };
+    auto isOpen = [&](int x, int y) {
+        return sum[size_t(y + 1) * size_t(W + 1) + size_t(x + 1)] - sum[size_t(y) * size_t(W + 1) + size_t(x + 1)] - sum[size_t(y + 1) * size_t(W + 1) + size_t(x)] +
+                   sum[size_t(y) * size_t(W + 1) + size_t(x)] > 0;
+    };
+    Rng rr(mix(seed ? seed : 1, 31));
+    // The best place by `score` (less than -1e8: not a place) of the places on open ground whose box is open for 25% or
+    // more; more open ground counts for the place.
+    auto pick = [&](const std::function<float(float own, float other, int x, int y)>& score, int& bx, int& by) {
+        float best = -1e9f;
+        for (int y = 8; y < H - 8; y += 2)
+            for (int x = 10; x < W - 10; x += 2) {
+                const float share = openShare(x, y);
+                if (share < 0.25f || !isOpen(x, y)) continue;  // (the middle tile is open ground: the base's terrain is the terrain there)
+                const auto im = images(x, y);
+                float own = 1e9f, other = 1e9f;
+                for (size_t a = 1; a < im.size(); ++a) own = std::min(own, float(std::hypot(im[a].first - x, im[a].second - y)));
+                if (im.size() == 4) own = std::min(own, float(std::hypot(im[1].first - im[2].first, im[1].second - im[2].second)));
+                for (const Site& o : sites) other = std::min(other, float(std::hypot(o.x - x, o.y - y)));
+                const float v = score(own, other, x, y);
+                if (v < -1e8f) continue;
+                const float j = v + (share - 0.25f) * 16 + rr.unit() * 2;  // (all open: as good as 12 tiles nearer the wanted distance)
+                if (j > best) best = j, bx = x, by = y;
+            }
+        return best > -1e8f;
+    };
+    const int players = std::clamp(s.players, 1, 8), orbits = (players + group - 1) / group;
+    const float rushWant = std::min(meleeRushTarget(std::clamp(players, 2, 4), s.rush) * W / 128 * 0.8f, W * 0.7f);
+    std::string problem;
+    std::vector<std::pair<int, int>> mains;
+    int player = 0;
+    for (int k = 0; k < orbits; ++k) {
+        int x = 0, y = 0;
+        const bool got = pinned(k, x, y) || pick([&](float own, float other, int px, int py) {
+            const float near = std::min(own, other);
+            if (near < 24) return -1e9f;
+            if (near > 1e8f) return -std::fabs(float(std::hypot(px - W / 2, py - H / 2)) - rushWant / 2);  // (the first, no symmetry: from the middle)
+            return -std::fabs(near - rushWant);
+        }, x, y);
+        if (!got) {
+            problem = "no room for the start locations";
+            break;
+        }
+        mains.push_back({x, y});
+        addOrbit(x, y, k, [&](Site& st) { st.kind = player < players ? 0 : 2, st.player = player < players ? player : -1, ++player; });
+    }
+    const float natWant = std::clamp(meleeNaturalTarget(s.rush) * 0.8f, 16.0f, 26.0f);
+    for (size_t k = 0; k < mains.size() && s.basesPerPlayer >= 2; ++k) {
+        int x = 0, y = 0;
+        const auto [mx, my] = mains[k];
+        if (!pinned(orbits + int(k), x, y) && !pick([&](float own, float other, int px, int py) {
+                const float d = float(std::hypot(px - mx, py - my));
+                if (d < 14 || d > 34 || own < 14 || other < 14) return -1e9f;
+                return -std::fabs(d - natWant);
+            }, x, y))
+            continue;
+        addOrbit(x, y, orbits + int(k), [](Site& st) { st.kind = 1; });
+    }
+    for (int k = 0; k < std::max(0, s.basesPerPlayer - 2) * orbits; ++k) {
+        int x = 0, y = 0;
+        if (!pinned(2 * orbits + k, x, y) &&
+            !pick([&](float own, float other, int, int) { return std::min(own, other) < 16 ? -1e9f : std::min({own, other, 64.0f}); }, x, y))
+            break;
+        addOrbit(x, y, 2 * orbits + k, [](Site& st) { st.kind = 2; });
+    }
+    // Each base's ground: the terrain at its middle (not open ground there: the terrain of the nearest open ground), in
+    // an area with 8 corners round it.
+    for (const Site& st : sites) {
+        int gx = st.x, gy = st.y;
+        if (!isOpen(gx, gy)) {
+            int bd = 1 << 30;
+            for (int y = 0; y < H; ++y)
+                for (int x = 0; x < W; ++x)
+                    if (const int d = (x - st.x) * (x - st.x) + (y - st.y) * (y - st.y); d < bd && isOpen(x, y)) bd = d, gx = x, gy = y;
+        }
+        const int px = st.x * 32 + 16, py = st.y * 32 + 16;
+        const uint16_t terrain = ed.terrainAt(gx * 32 + 16, gy * 32 + 16);
+        if (!terrain) continue;
+        std::vector<std::pair<int, int>> pts;
+        const int ax = 10 * 32, ay = 8 * 32, c = 4 * 32;
+        for (const auto& [dx, dy] : {std::pair{-ax + c, -ay}, std::pair{ax - c, -ay}, std::pair{ax, -ay + c}, std::pair{ax, ay - c}, std::pair{ax - c, ay},
+                                     std::pair{-ax + c, ay}, std::pair{-ax, ay - c}, std::pair{-ax, -ay + c}})
+            pts.push_back({std::clamp(px + dx, 0, W * 32 - 1), std::clamp(py + dy, 0, H * 32 - 1)});
+        if (gx != st.x || gy != st.y) {  // (ground from the open ground to the base, so that the base is joined to it)
+            Brush b;
+            b.shape = Brush::Circle, b.size = 6;
+            ed.paintTerrainLine(gx * 32 + 16, gy * 32 + 16, px, py, terrain, b);
+        }
+        ed.fillTerrainPolygon(pts, terrain);
+    }
+    // Each base's resources and its town hall place: the fields on the side away from the middle of the map. A copy of
+    // an orbit's first place gets the first place's units, mirrored (the same base for each player); where they do not
+    // fit, its own.
+    const UnitTypes& types = ed.unitTypes();
+    auto unit = [&](uint16_t type, uint8_t owner, int x, int y, uint32_t amount) {
+        Unit u = makeUnit(types[type], owner, uint16_t(std::max(0, x)), uint16_t(std::max(0, y)));
+        u.resources = amount;
+        return u;
+    };
+    std::vector<Unit> block = units;  // (the units, and the town hall places of the bases that are not mains)
+    std::vector<std::vector<Unit>> made(sites.size());  // (each place's units, its hall last)
+    auto fits = [&](const std::vector<Unit>& mine) {
+        std::vector<Unit> all = block;
+        PlacementContext c2 = ed.placementContext(&all);
+        for (const Unit& u : mine) {
+            c2.units = &all;
+            if (!placementOk(c2, u)) return false;
+            all.push_back(u);
+        }
+        return true;
+    };
+    int placed = 0;
+    for (size_t si = 0; si < sites.size(); ++si) {
+        const Site& st = sites[si];
+        const uint16_t hallType = st.kind == 0 ? kStartLocation : kCommandCenter;
+        const uint8_t hallOwner = st.kind == 0 ? uint8_t(st.player) : uint8_t(0);
+        std::vector<Unit> mine;
+        bool done = false;
+        if (int(si) != st.first && !made[size_t(st.first)].empty()) {
+            for (Unit u : made[size_t(st.first)]) {
+                if (st.fx) u.x = uint16_t(W * 32 - u.x);
+                if (st.fy) u.y = uint16_t(H * 32 - u.y);
+                mine.push_back(u);
+            }
+            mine.back() = unit(hallType, hallOwner, mine.back().x, mine.back().y, 0);
+            done = fits(mine);
+        }
+        float ex = W / 2.0f - st.x, ey = H / 2.0f - st.y;
+        const float el = std::max(1e-3f, float(std::hypot(ex, ey)));
+        ex /= el, ey /= el;
+        const float dirs[4][2] = {{1, 0}, {-1, 0}, {0, -1}, {0, 1}};
+        std::vector<std::pair<float, int>> order;
+        for (int d = 0; d < 4; ++d) order.push_back({-(dirs[d][0] * ex + dirs[d][1] * ey) + (d >= 2 ? -0.05f : 0.0f), d});
+        std::sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+        const int fields = st.kind == 0 ? s.mainFields : st.kind == 1 ? s.naturalFields : s.otherFields;
+        const int geysers = st.kind == 0 ? s.mainGeysers : st.kind == 1 ? s.naturalGeysers : s.otherGeysers;
+        for (int shift = 0; shift <= 8 && !done; ++shift)
+            for (int a = 0; a < (shift ? 8 : 1) && !done; ++a)
+                for (const auto& [score, d] : order) {
+                    if (done) break;
+                    for (int other = 0; other < 2 && !done; ++other) {
+                        const int hx = int(std::lround(st.x + shift * std::cos(a * kPi / 4) - 2)), hy = int(std::lround(st.y + shift * std::sin(a * kPi / 4) - 1.5f));
+                        const ResourceLayout lay = resourceLayout(d, other == 1);
+                        mine.clear();
+                        const int nf = std::clamp(fields, 0, int(lay.fields.size()));
+                        for (int f = 0; f < nf; ++f)
+                            mine.push_back(unit(uint16_t(176 + (mix(seed, uint32_t(st.orbit * 16 + f)) % 3)), kNeutral, (hx + lay.fields[size_t(f)].first) * 32 + 32,
+                                                (hy + lay.fields[size_t(f)].second) * 32 + 16, 1500));
+                        for (int k = 0; k < std::clamp(geysers, 0, 1); ++k)
+                            mine.push_back(unit(kGeyser, kNeutral, (hx + lay.geyser.first) * 32 + 64, (hy + lay.geyser.second) * 32 + 32, 5000));
+                        mine.push_back(unit(hallType, hallOwner, hx * 32 + 64, hy * 32 + 48, 0));
+                        done = fits(mine);
+                    }
+                }
+        if (!done) {
+            if (st.kind == 0 && problem.empty()) problem = "no room for a start location and its resources";
+            continue;
+        }
+        const Unit hall = mine.back();
+        for (size_t i = 0; i + 1 < mine.size(); ++i) units.push_back(mine[i]);
+        if (st.kind == 0) units.push_back(hall);
+        block.insert(block.end(), mine.begin(), mine.end());
+        made[si] = mine;
+        avoid.push_back({hall.x - 11 * 32, hall.y - 10 * 32, hall.x + 11 * 32, hall.y + 10 * 32});
+        MeleeResult::Ring ring;
+        ring.x = float(st.x), ring.y = float(st.y), ring.radius = 9, ring.kind = st.kind, ring.player = st.player;
+        ring.orbit = st.orbit, ring.flipX = st.fx, ring.flipY = st.fy;
+        if (st.kind == 1) {  // (a natural: its main's player)
+            float bd = 1e9f;
+            for (const Site& m : sites)
+                if (m.kind == 0 && std::hypot(m.x - st.x, m.y - st.y) < bd) bd = float(std::hypot(m.x - st.x, m.y - st.y)), ring.player = m.player;
+        }
+        result.rings.push_back(ring);
+        ++placed;
+    }
+    result.dots.clear();
+    for (const Unit& u : units) {
+        MeleeResult::Dot d;
+        d.x = u.x, d.y = u.y, d.kind = u.type == kGeyser ? 1 : u.type == kStartLocation ? 2 : 0, d.player = u.type == kStartLocation ? u.owner : -1;
+        result.dots.push_back(d);
+    }
+    for (size_t i = 0; i < units.size(); ++i) units[i].serial = uint32_t(i + 1);
+    // The check (TER-95): each start reaches the others by ground, on a path wide enough for large units.
+    ed.finishGenerated(units);
+    PathingInput in2 = in;
+    in2.units = &ed.units(), in2.sprites = &ed.sprites();
+    const PathingAnalysis pb = analyzePathing(in2, PathingOptions{});
+    int region = -1;
+    result.connected = true;
+    for (const Base& b : pb.bases) {
+        if (!b.start || b.region < 0) continue;
+        if (region < 0) region = b.region;
+        else if (b.region != region) result.connected = false;
+    }
+    if (!result.connected && problem.empty()) problem = "a start location is not joined to the others by ground";
+    std::vector<double> rush;
+    for (const Base& b : pb.bases) {
+        if (!b.start) continue;
+        const int i = int(&b - pb.bases.data());
+        double best = 1e9;
+        for (const GroundPath& gp : pb.paths)
+            if (gp.found && (gp.from == i || gp.to == i)) best = std::min(best, gp.lengthTiles);
+        if (best < 1e8) rush.push_back(best);
+    }
+    std::sort(rush.begin(), rush.end());
+    result.rushTiles = rush.empty() ? 0 : rush[rush.size() / 2];
+    for (const GroundPath& gp : pb.paths)
+        if (!gp.found && problem.empty()) problem = "two starts are not joined by a path";
+    result.bases = placed;
+    result.problem = problem;
+}
+
 // Shapes: the first generator (terrain_gen.h): noise shapes cut into the terrains' shares, with the bases and paths of
 // its rules. Water and High ground are the sea's and the high ground's shares of the map.
-static bool generateShapes(Editor& ed, const MeleeSettings& s, uint32_t seed, MeleeResult& result, std::string& error, bool preview) {
+static bool generateShapes(Editor& ed, const MeleeSettings& s, uint32_t seed, const MeleePins& pins, MeleeResult& result, std::string& error, bool preview) {
     const auto t0 = std::chrono::steady_clock::now();
     const int size = std::clamp(s.size / 4 * 4, 64, 256);
     if (!ed.newMap(uint16_t(size), uint16_t(size), s.era, 1, error)) return false;
@@ -2092,7 +2376,7 @@ static bool generateShapes(Editor& ed, const MeleeSettings& s, uint32_t seed, Me
     patchShape(s, p);
     p.minFeature = s.shapeHalf ? 0.5f : 1.0f;
     p.symmetry = GenSymmetry(std::clamp(s.shapeSymmetry, 0, 4));
-    p.bases = std::clamp(s.shapeBases, 0, 8), p.paths = s.shapePaths, p.basesHigh = s.shapeBasesHigh;
+    p.bases = s.addBases ? 0 : std::clamp(s.shapeBases, 0, 8), p.paths = s.shapePaths, p.basesHigh = s.shapeBasesHigh;  // (addBases: its own bases, after the terrain)
     std::srand(p.seed);  // (the ISOM core picks tile variants with std::rand: the same seed, the same tiles)
     if (!ed.generateMap(p, error)) return false;
     // A start location on each base (player 1 on the first), and the bases' open ground free of doodads.
@@ -2119,8 +2403,9 @@ static bool generateShapes(Editor& ed, const MeleeSettings& s, uint32_t seed, Me
         }
     }
     result.bases = int(units.size());
+    if (s.addBases) addTerrainBases(ed, s, p.seed, pins, result, units, avoid);
     terrainDoodads(ed, s, p.seed, avoid, units, preview);
-    result.ok = true;
+    result.ok = !s.addBases || result.problem.empty();
     result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     return true;
 }
@@ -2499,7 +2784,7 @@ bool generateMelee(Editor& ed, const MeleeSettings& s0, uint32_t seed, const Mel
                    const std::function<void(const std::vector<uint16_t>&, int, int)>& onTiles, RemixProgress* progress) {
     if (s0.kind == 3 && s0.learnRemix) return result = {}, generateRemix(ed, s0, seed, result, error, preview, cancel, onTiles, progress);
     if (s0.kind == 3) return result = {}, generateLearned(ed, s0, seed, result, error, preview, cancel);
-    if (s0.kind == 4) return result = {}, generateShapes(ed, s0, seed, result, error, preview);
+    if (s0.kind == 4) return result = {}, generateShapes(ed, s0, seed, pins, result, error, preview);
     if (s0.kind == 5) return result = {}, generateImage(ed, s0, seed, result, error, preview);
     auto cancelled = [&] { return cancel && cancel->load() ? (error = kMeleeCancelled, true) : false; };
     const auto t0 = std::chrono::steady_clock::now();

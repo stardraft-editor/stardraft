@@ -808,32 +808,32 @@ CASES += [
     ("newpage-format", ["--newpage", "classic", "--click", "1338,360"], "data"),
     # The New map page (TER-122): Create with the first choices makes a blank Badlands map (128 x 128).
     ("newpage-create", ["--newpage", "classic", "--click", "1444,922"], "data"),
-    # Start from Noise: a preview of the terrain fields with no player parts (Features Scenario).
+    # Start from Noise: a preview of the terrain fields with no bases (the Bases section is off).
     ("newpage-noise", ["--newpage", "classic", "--click", "130,261", "--wait", "2500", "--wait", "500"], "data"),
-    # Noise with Melee: Create makes the generator's map.
+    # Noise with bases (TER-123): Create makes the generator's map.
     ("newpage-melee-create", ["--newpage", "generate", "--wait", "3000", "--click", "1444,922", "--wait", "500"], "data"),
     # Copy a map: Browse... with Crescent Moon, then Create makes a map of its terrain.
     ("newpage-copy", ["--newpage", "classic", "--click", "130,363", "--click", "1493,302", "--pick", "{maps}/BroodWar/(4)Crescent Moon.scx",
                       "--click", "1444,922", "--wait", "500"], "data"),
     # The preview's zoom: the wheel over the preview zooms in one notch (1.2, as the map's).
     ("newpage-zoom", ["--newpage", "generate", "--wait", "3000", "--wheel", "567,461,0,1"], "data"),
-    # The zoomed preview: a drag with the middle button moves the map (the pan changes), on a Melee preview too.
+    # The zoomed preview: a drag with the middle button moves the map (the pan changes).
     ("newpage-zoom-middle", ["--newpage", "generate", "--wait", "3000", "--wheel", "567,461,0,1", "--wheel", "567,461,0,1", "--wheel", "567,461,0,1",
                              "--drag", "600,500-500,420:Middle"], "data"),
     # Create's map has doodads (Noise with Scenario; the preview shows them too).
     ("newpage-noise-doodads", ["--newpage", "classic", "--click", "130,261", "--wait", "2500", "--click", "1444,922", "--wait", "500"], "data"),
-    # The wheel over a number's box steps it (Players 4 to 3).
-    ("newpage-number-wheel", ["--newpage", "generate", "--wait", "3000", "--move", "1060,296", "--wheel", "1060,296,0,-1", "--wait", "2000"], "data"),
+    # The wheel over a number's box steps it (Players 4 to 3, in the Bases section).
+    ("newpage-number-wheel", ["--newpage", "generate", "--wait", "3000", "--move", "1095,776", "--wheel", "1095,776,0,-1", "--wait", "2000"], "data"),
+    # TER-123: Noise with no doodads, then Bases > Add bases: a symmetry is selected, the map has start locations and
+    # bases on ground made for them (other tiles than with no bases), and the check passes (each start reaches the others).
+    ("newpage-bases", ["--newpage", "classic", "--click", "130,261", "--wait", "500", "--click", "1095,672", "--key", "Ctrl+A", "--type", "0", "--key", "Enter",
+                       "--wait", "2500", "--wait", "300", "--click", "946,712", "--click", "1078,744", "--wait", "3500", "--wait", "300"], "data"),
+    # TER-123: a drag of a base on the preview pins it (the seed code has n2); the map is made again and the check passes.
+    ("newpage-base-drag", ["--newpage", "generate", "--wait", "4000", "--drag", "493,547-555,505", "--wait", "4000", "--wait", "300"], "data"),
+    # TER-123: Blank with Bases > Add bases is a flat map with start locations and bases.
+    ("newpage-blank-bases", ["--newpage", "classic", "--click", "1014,400", "--click", "1146,432", "--wait", "3500", "--wait", "300"], "data"),
     # The terrain fields' bar: a drag of the first part's handle makes the field larger.
     ("newpage-field-handle", ["--newpage", "classic", "--click", "130,261", "--wait", "2000", "--drag", "1005,360-1080,360", "--wait", "2000"], "data"),
-    # The page with Noise and Melee (TER-85 to TER-95): the first preview; a drag of player 1's natural pins it (the seed
-    # code has it); New seed (Space) keeps the pin with a new seed; Back (Alt+Left) gives the first seed with the pin.
-    ("genpage-pin", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--drag", "454,349-473,368", "--wait", "3000",
-                     "--key", "Space", "--wait", "3000", "--key", "Alt+Left", "--wait", "3000"], "data"),
-    # TER-100: High ground, then a click on the preview; Lake, then a click: each player gets their copies (the seed
-    # code has h0 and w1).
-    ("genpage-add", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "400,802", "--click", "305,440", "--wait", "3000",
-                     "--click", "486,802", "--click", "520,330", "--wait", "4000"], "data"),
     # Start from Remix (TER-110 to TER-113): Add map... with Crescent Moon; its patterns in a new order.
     ("genpage-remix", ["--size", "1600x1000", "--newpage", "classic", "--click", "130,329", "--wait", "500",
                        "--click", "949,366", "--pick", "{maps}/BroodWar/(4)Crescent Moon.scx",
@@ -862,11 +862,7 @@ CASES += [
                               "--wait", "500", "--click", "918,366", "--pick", "{root}/docs/user/images/0.5.0.3/korean_map.png", "--wait", "2000",
                               "--click", "1368,644", "--wait", "1500", "--click", "1270,676", "--wait", "4000"], "data"),
     # Random settings gives other settings and a new seed, and a preview of them.
-    ("genpage-random", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "782,766", "--wait", "5000"], "data"),
-    # TER-85, TER-97: 2 players, then the up arrow of Bases per player 4 times (8 bases): the bases that no player owns
-    # have the neutral color.
-    ("genpage-neutral", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "1165,296", "--click", "1096,424",
-                         "--click", "1096,424", "--click", "1096,424", "--click", "1096,424", "--wait", "4000"], "data"),
+    ("genpage-random", ["--size", "1600x1000", "--newpage", "generate", "--wait", "3000", "--click", "810,802", "--wait", "5000"], "data"),
     # A Cosmonarchy BW map's page with Noise: the generator's preview with the mod's data.
     ("cmbw-newpage-noise", ["--cmbwstart", "--newpage", "cosmonarchy", "--click", "130,261", "--wait", "3000", "--wait", "500"], "cmbw"),
     # The Data form of the Marine in a new project: Hit points typed (50, Enter), Shield enable clicked, Unit size picked
@@ -2814,8 +2810,8 @@ def check_newpage_noise(output):
     last = newpage_last(output)
     if not last.startswith("gen page: shapes ") or "for these choices" not in last or " ok 1 " not in last or " bases 0 paths" not in last:
         return f"not a Noise preview with no bases: {last[:240]}"
-    if "start=noise features=scenario" not in output:
-        return "the ui line has no start=noise features=scenario"
+    if "start=noise bases=off" not in output:
+        return "the ui line has no start=noise bases=off"
     return None
 
 
@@ -2860,6 +2856,35 @@ def check_newpage_doodads(output):
         return "no map after Create"
     if int(m[-1]) < 10:
         return f"the map has {m[-1]} doodads (not 10 or more)"
+    return None
+
+
+def check_newpage_bases(output, blank=False):
+    """None when Add bases put start locations and bases on the terrain, and each start reaches the others."""
+    at = {}
+    for on, ok, rush, bases, h in re.findall(r" addbases ([01]) .*?for these choices; ok ([01]) try \d+ rush (\d+) natural \d+ bases (\d+)[\s\S]*?tileshash=([0-9a-f]{8})", output):
+        at[int(on)] = (int(ok), int(rush), int(bases), h)
+    if 1 not in at:
+        return f"no preview with bases (have {sorted(at)})"
+    ok, rush, bases, h = at[1]
+    if not ok or rush <= 0 or bases < 4:
+        return f"the map with bases: ok {ok}, rush {rush}, {bases} bases"
+    if blank:
+        return None
+    if 0 not in at:
+        return "no preview with no bases"
+    if at[0][3] == h:
+        return f"the bases made no ground: the tiles with bases are the tiles with no bases ({h})"
+    if not re.search(r" symmetry [1-4] addbases 1 ", output):
+        return "Add bases selected no symmetry"
+    return None
+
+
+def check_newpage_base_drag(output):
+    """None when the drag of a base pinned it and the map with the pin passes the check."""
+    last = newpage_last(output)
+    if " n2=" not in last or "for these choices" not in last or " ok 1 " not in last:
+        return f"no pinned base n2 with a map that passes: {last[:300]}"
     return None
 
 
@@ -2947,7 +2972,7 @@ def check_genpage_shapes(output):
     if not s:
         return "no Generate map page state lines"
     last = s[-1]
-    if not last.startswith("gen page: shapes ") or " era 0 symmetry 1 bases 0 " not in last or "for these choices" not in last or " ok 1 " not in last:
+    if not last.startswith("gen page: shapes ") or " era 0 symmetry 1 addbases 0 " not in last or "for these choices" not in last or " ok 1 " not in last:
         return f"not a Noise preview with a mirror: {last[:240]}"
     return None
 
@@ -5320,9 +5345,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-paste-ghost-red": check_paste_ghost_red, "map-paste-placed": check_paste_placed, "map-paste-owner": check_paste_owner,
           "map-player-keys": check_player_keys, "map-terrain-keys": check_terrain_keys, "map-tabs": check_tabs, "map-quick-click": check_quick_click, "map-quick-typing": check_quick_typing, "map-terrain-brush-sizes": check_brush_sizes, "map-terrain-off-map": check_terrain_off_map, "map-terrain-paste-other-map": check_terrain_other_map, "map-units-paste-other-map": check_units_other_map,
           "newpage-create": check_newpage_create, "data-form-edits": check_data_edits,
-          "genpage-pin": check_genpage_pin, "genpage-neutral": check_genpage_neutral, "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-add": check_genpage_add, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
+          "genpage-random": check_genpage_random, "genpage-remix": check_genpage_remix, "genpage-shapes": check_genpage_shapes, "genpage-image": check_genpage_image, "genpage-image-tiles": check_genpage_image_tiles, "genpage-image-light": check_genpage_image_light, "genpage-image-colors": check_genpage_image_colors, "genpage-image-hue": check_genpage_image_hue,
           "newpage-noise": check_newpage_noise, "newpage-melee-create": check_newpage_made, "newpage-copy": check_newpage_made, "newpage-zoom": check_newpage_zoom, "newpage-zoom-middle": check_newpage_zoom_middle, "newpage-noise-doodads": check_newpage_doodads,
-          "newpage-number-wheel": check_newpage_number_wheel, "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,
+          "newpage-number-wheel": check_newpage_number_wheel, "newpage-bases": check_newpage_bases, "newpage-base-drag": check_newpage_base_drag, "newpage-blank-bases": lambda o: check_newpage_bases(o, True), "newpage-field-handle": check_newpage_field_handle, "cmbw-newpage-noise": check_newpage_cmbw_noise,
           "data-triggers-edits": check_trigger_edits, "map-classictrig-edits": check_classic_edits, "map-dyntrig": check_dynamic_triggers,
           "map-dyntrig-repeat": lambda o: None if "actions 3, repeats 1" in o and "1 generated triggers, 16 generated actions" in o else "Show text is not in the repeat",
           "map-dyntrig-units": lambda o: None if "1 generated triggers, 8 generated actions" in o else "For each over unit types does not give 8 actions",
