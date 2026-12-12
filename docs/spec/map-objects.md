@@ -231,7 +231,8 @@ except that layers are flattened into the sections.
   The first row, with no group heading, is Grid (View > Show grid): while the grid shows, a drop-down under it sets its size (the
   sizes of View > Grid, then Custom...). The grid is not an overlay for Turn off all and the dot.
   Then Map content (VIEW-79): Terrain, Doodads, Sprites, Units, Start locations (under Units) and Locations, each with
-  its eye; they are not overlays for Turn off all and the dot.
+  its eye; they are not overlays for Turn off all and the dot. A card taller than the map's area scrolls (the wheel, the
+  bar at its right).
 - OBJ-78: The terrain views (walkable, height, blocks view, buildable, creep, cover, doodad tiles, tiles outside the
   isometric terrain) show one at a time; a new one replaces the one on.
 - OBJ-79: View > Display > Turn off all overlays turns off the town areas, fog of war, resource zones, psi power, unit

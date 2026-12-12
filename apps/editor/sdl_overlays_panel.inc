@@ -136,6 +136,9 @@ class OverlaysPanel final : public draw::View {
     std::vector<draw::Rect> details_;  // each row's drop-down (empty: none)
     std::vector<std::wstring> detailTexts_;  // the drop-downs' texts that show
     draw::Rect offRect_{};
+    // (a card taller than the map's area: the rows scroll, by the wheel or the bar at the right)
+    stardraft::kit::ScrollBar bar_;
+    int scroll_ = 0;
     int hover_ = -1;  // the row under the mouse (-1: none; rows_.size(): Turn off all)
     // A preview: the row under the mouse shows its overlay on the map while the mouse is on it; the overlays as they
     // were come back when it leaves. A click keeps the preview's state (the overlay stays on).
@@ -185,6 +188,8 @@ class OverlaysPanel final : public draw::View {
 
 public:
     OverlaysPanel() {
+        add(bar_, {0, 0, 0, 0});
+        bar_.onScroll = [this](int p) { scroll_ = p, invalidate(); };
         groups_ = overlayGroups();
         for (OverlayGroup& g : groups_)
             for (OverlayRow& r : g.rows) rows_.push_back(&r);
@@ -220,7 +225,11 @@ public:
         const int W = width(), H = height();
         c.fill({0, 0, W, H}, kPanel);
         rects_.clear(), details_.clear();
-        int y = topPad();
+        const int full = currentSize().y;
+        scroll_ = std::clamp(scroll_, 0, std::max(0, full - H));
+        bar_.setFrame({W - scale(stardraft::kit::kScrollBarW), 0, W, H});
+        bar_.setRange(full, H), bar_.setPos(scroll_);
+        int y = topPad() - scroll_;
         size_t i = 0;
         for (const OverlayGroup& g : groups_) {
             if (*g.name) c.text({pad(), y + scale(8), W - pad(), y + headerH()}, tr(g.name), kFaint, draw::kMiddle);
@@ -273,6 +282,12 @@ FloatingCard gOverlaysCard{L"Display", gOverlays, [] {
 }};
 
 bool OverlaysPanel::mouse(const draw::MouseEvent& e) {
+    if (e.kind == draw::MouseKind::Wheel && !e.horizontal) {
+        const int before = scroll_;
+        scroll_ = std::clamp(scroll_ - int(std::lround(draw::wheelDistance(e, float(rowH() * 3)))), 0, std::max(0, currentSize().y - height()));
+        if (scroll_ != before) hover_ = -1, endPreview(), invalidate();
+        return true;
+    }
     if (e.kind == draw::MouseKind::Leave) {
         hover_ = -1;
         endPreview();
@@ -320,6 +335,7 @@ void toggleOverlaysWindow() {  // (gOverlaysVisible: core/menu_model.inc)
     if (gOverlaysVisible) {
         gOverlays.refresh();
         gOverlaysCard.show(OverlaysPanel::preferredSize());
+        if (shellViewShown()) shellRelayout();  // (its place in the map's area now: a wheel or a click at once reaches it)
         if (gNoBoxes) std::printf("overlays: opened\n");
     } else {
         gOverlays.closing();
