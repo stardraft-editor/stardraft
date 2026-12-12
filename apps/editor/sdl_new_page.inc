@@ -81,6 +81,8 @@ bool NewHostSdl::make() {
     NewPageView& v = gNewView;
     if (v.seeded()) {
         const std::optional<Chk> remixed = v.finishedRemix() ? std::optional<Chk>(*v.finishedRemix()) : std::nullopt;
+        // (Remix that Stop ended: the tiles made so far, not a new remix: that one would run here with no Stop)
+        const bool partial = !remixed && v.stoppedRemix();
         v.stopPreview();  // (one thread plans ramps at a time)
         loadingStart(tr(L"Creating the map\x2026"), std::wstring());
         const GameData* gen = &gState.data;
@@ -93,6 +95,17 @@ bool NewHostSdl::make() {
         MeleeResult r;
         const bool ok = remixed ? loadingTimed(tr(L"Showing the map\x2026"), 0.8f, [&] {  // (Remix: the preview's map, not a new remix)
             if (!ed->openChk(*remixed, err)) return false;
+            return ed->finishGenerated({}), true;
+        })
+                        : partial ? loadingTimed(tr(L"Showing the map\x2026"), 0.8f, [&] {  // (null tiles where the remix made none)
+            bool made = false;  // (the first terrain of the tileset: the tiles come next)
+            for (uint16_t t = 1; t < 32 && !made; ++t) made = ed->newMap(uint16_t(v.tilesW), uint16_t(v.tilesH), v.previewEra(), t, err);
+            if (!made) return false;
+            std::vector<Editor::TileAt> cells;
+            cells.reserve(v.tiles.size());
+            for (int y = 0; y < v.tilesH; ++y)
+                for (int x = 0; x < v.tilesW; ++x) cells.push_back({x, y, v.tiles[size_t(y) * size_t(v.tilesW) + size_t(x)]});
+            ed->placeTileValues(cells);
             return ed->finishGenerated({}), true;
         })
                                 : loadingTimed(tr(L"Making the terrain\x2026"), 0.8f,

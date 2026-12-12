@@ -534,6 +534,9 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
             hits_.back().name = L"Unpin all";
             cy += rowH;
         }
+        if (settings.kind != 5)
+            cy = checkRow(c, cx, cy, labelW, cr, L"Retry with new seeds", retrySeeds, [this](bool v) { retrySeeds = v, seedRetries = 0, invalidate(); },
+                          L"When a generation fails, the page tries new seeds (up to 5)");
     } else {
         placeChild(seed_, {}, false);
     }

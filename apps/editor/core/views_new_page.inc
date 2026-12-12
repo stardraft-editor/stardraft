@@ -313,6 +313,11 @@ public:
     MeleeResult result;
     bool resultFor = false;  // the result is for the current choices
     int previews = 0;        // previews made (the self-tests read it)
+    // Advanced > Retry with new seeds: a generation that fails (an error, or a Melee map whose check found a problem in
+    // every attempt) is made again with a new seed, up to kSeedRetries times in a row. Not for Image (no seed in it).
+    bool retrySeeds = false;
+    int seedRetries = 0;     // the retries in a row now (the self-tests read it)
+    static constexpr int kSeedRetries = 5;
     std::wstring snapMessage;  // why the last drag snapped ("" none)
     // What the last paint showed (the self-tests read these).
     draw::Rect previewRect{}, footer{}, seedRect{};
@@ -605,6 +610,11 @@ public:
     const Chk* finishedRemix() const {
         return seeded() && settings.kind == 3 && resultChk_ && !running_ && resultKey_ == pageKey(pins) ? &*resultChk_ : nullptr;
     }
+    // Remix that Stop ended: the preview keeps the tiles made so far (0: a tile not made). Create makes the map of
+    // them, with null tiles where none was made, and runs no new remix.
+    bool stoppedRemix() const { return seeded() && settings.kind == 3 && userStop_ && !tiles.empty() && tilesW > 0 && tilesH > 0; }
+    // The tileset of the preview's map (Remix: the remixed map's). After stopPreview (the worker is done).
+    uint16_t previewEra() const { return previewEd_ && previewEd_->isOpen() ? uint16_t(previewEd_->era()) : settings.era; }
     void stopPreview() {
         stopped_ = true, hasPending_ = false, cancel_ = true;
         if (worker_.joinable()) worker_.join();
@@ -1078,6 +1088,15 @@ private:
         if (hasPending_ && !stopped_) {
             hasPending_ = false;
             start(pending_);
+        } else if (!cancelled && seeded() && j.key == wantKey_) {  // (the choices are still these: Retry with new seeds)
+            const bool failed = !ok || (result.layout.width > 0 && !result.ok);
+            if (j.key != retryKey_) seedRetries = 0;  // (not a retry's map: the count starts again)
+            if (failed && retrySeeds && j.s.kind != 5 && !drag_.on && !stopped_ && !userStop_ && seedRetries < kSeedRetries) {
+                ++seedRetries;
+                generateAgain();
+                retryKey_ = wantKey_;
+                host_.message(tr(L"Could not generate the map: a new seed, attempt ") + std::to_wstring(seedRetries + 1));
+            }
         }
         invalidate();
     }
@@ -1256,6 +1275,7 @@ private:
     std::vector<Widget> widgets_;
     Drag drag_;
     bool panning_ = false;  // a drag of the zoomed preview's ground moves it
+    std::string retryKey_;  // the choices of the last retry with a new seed (retrySeeds)
     float zoomGoal_ = 1;    // the zoom that a glide goes to (zoom, when none runs)
     draw::Point zoomAt_{-1, -1};
     std::chrono::steady_clock::time_point zoomLast_{};

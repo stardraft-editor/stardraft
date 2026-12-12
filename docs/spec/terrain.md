@@ -623,7 +623,10 @@ Users (STRATEGY.md, "Users"):
     scale, Uneven edges, Main size, Ramp width, Choke width, the minerals and geysers (Main minerals, Natural
     minerals, Other minerals). Noise with Scenario: Smallest shape. Image: Doodads, the Terrain fields. Remix: Upside-down parts
     or Tiles of other maps, and the Contradictions rows (TER-117, TER-119). Then Seed: the seed code's field with Copy,
-    and Unpin all (N) while something is pinned (TER-93, TER-94).
+    Unpin all (N) while something is pinned (TER-93, TER-94), and Retry with new seeds (a checkbox, off by default; not
+    for Image): a generation that fails (an error, or a Melee map whose check found a problem in every attempt) is
+    made again with a new seed, up to 5 times in a row; the message line names the attempt. Each retry is a generation
+    of the list (Previous generation goes back to it).
   - **Terrain fields** (TER-114's layers; the page calls them fields) start with a bar of the fields' amounts in their
     terrains' colors (the rest is the ground), and the names of the rows' columns: Terrain, Amount, Size, Edges. Each
     part of the bar has a handle at its right end (the width cursor): a drag, or the wheel on it, makes the field's
@@ -633,7 +636,9 @@ Users (STRATEGY.md, "Users"):
   - **Report feedback** (the right-click menu, the top bar) from the page carries the page's choices: the kind of map,
     the format, Start from, the features and the settings' state line (SHL-39).
   - **The bottom bar** has Cancel and Create, and at its left the problem that keeps Create off (SHL-75). Create with a
-    seed makes the generator's map (TER-118 for Remix); the Format row applies to each source.
+    seed makes the generator's map (TER-118 for Remix); the Format row applies to each source. Create after the
+    Remix bar's Stop makes the map of the tiles made so far, with null tiles where the remix made none (no new
+    remix runs; the map's isometric terrain is not that of the tiles).
 - TER-121: Measure is the last button of the Terrain tool strip (the ruler), in every terrain kind. The Measure card
   has its shape (Brush, Rectangle, Polygon), which is the Measure tool in use: Measure
   brush (a drag marks tiles with a brush of W x H tiles, the strip's size; Alt+wheel: its size), Measure rectangle (a
