@@ -1,4 +1,4 @@
-// The Overlays card (View > Overlays > Show overlay options, the tool bar's eye): a floating card over the map
+// The Overlays card (View > Display > Display options, the tool bar's eye): a floating card over the map
 // (sdl_floating_card.inc: its header moves it; its x, the eye again or Esc close it). Every overlay of the map is a row with an eye (open: on), in groups by what they answer: the ground (where units can
 // walk, its height, what blocks the line of sight, what gives cover), building (where buildings and creep can go),
 // movement (the pathing, the ranges of the selected units, the psi power), the map (the town areas, the fog of war, the
@@ -92,7 +92,7 @@ std::function<bool()> overlayChecked(const char* id) {
         return c && c->isChecked();
     };
 }
-// The ranges row (any kind of View > Overlays > Unit vision and ranges): off keeps the kinds that were on, and on gives
+// The ranges row (any kind of View > Display > Unit vision and ranges): off keeps the kinds that were on, and on gives
 // them back (else all), so that a preview leaves the user's own choice as it was.
 int gOverlayRangesKept = 0;
 std::vector<OverlayGroup> overlayGroups() {
@@ -103,7 +103,7 @@ std::vector<OverlayGroup> overlayGroups() {
         // (the grid first, in a group with no heading: its size from the drop-down while it shows)
         {L"", {OverlayRow{L"Grid", overlayCommand("view.grid"), overlayChecked("view.grid"), {}, {}, [] { return gridSizeText(); },
                           [] { return gridSizeMenu(); }}}},
-        // (what the map shows: the layers of View > Modes, on by default; VIEW-79)
+        // (what the map shows: the layers of View > Map content, on by default; VIEW-79)
         {L"Map content",
          {cmd(L"Terrain", "view.layer.terrain"), cmd(L"Doodads", "view.layer.doodads"), cmd(L"Sprites", "view.layer.sprites"),
           cmd(L"Units", "view.layer.units"), OverlayRow{L"Start locations", overlayCommand("view.layer.starts"), overlayChecked("view.layer.starts"), {}, {}, {}, {}, 1},
@@ -273,7 +273,7 @@ public:
     }
 };
 OverlaysPanel gOverlays;
-// The card that holds it (sdl_floating_card.inc): its close button or Esc close it as View > Overlays does.
+// The card that holds it (sdl_floating_card.inc): its close button or Esc close it as View > Display does.
 FloatingCard gOverlaysCard{L"Display", gOverlays, [] {
     gOverlays.closing();
     gOverlaysVisible = false;

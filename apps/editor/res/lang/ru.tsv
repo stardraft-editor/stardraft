@@ -101,7 +101,7 @@ the project file	файл проекта
 the map you edit here (Brood War format)	карта, которую вы редактируете здесь (формат Brood War)
 euddraft's build file: Build writes it	файл сборки euddraft: его записывает «Сборка»
 the built map: Build (Ctrl+B) writes it	собранная карта: «Сборка» (Ctrl+B) записывает её
-your code (epScript). To add more, use File > Project > Add a script.	ваш код (epScript). Чтобы добавить ещё, используйте Файл > Проект > Добавить скрипт.
+your code (epScript). To add more, use File > Project > Add script.	ваш код (epScript). Чтобы добавить ещё, используйте Файл > Проект > Добавить скрипт.
 The project goes into the new folder 	Проект будет в новой папке 
 \\ in the location above:\r\n\r\n	\\ в указанном выше месте:\r\n\r\n
 \r\nOn the first build, StarDraft 2 downloads euddraft from GitHub into its own folder.\r\nStarDraft does not change other copies on this computer. A map that you open\r\nstays a regular map. Only a project can be built.	\r\nПри первой сборке StarDraft 2 загружает euddraft с GitHub в свою папку.\r\nStarDraft 2 не меняет другие копии на этом компьютере. Карта, которую вы открываете,\r\nостаётся обычной картой. Собрать можно только проект.
@@ -148,7 +148,7 @@ Set the players and forces	Задайте игроков и команды
 Could not open the project	Не удалось открыть проект
 Opened the project 	Открыт проект 
  scripts; Build: Ctrl+B)	 скрипт(ов); Сборка: Ctrl+B)
-Add a script: select one, or type the name of a new one	Добавить скрипт: выберите один или введите имя нового
+Add script: select one, or type the name of a new one	Добавить скрипт: выберите один или введите имя нового
 Could not save the project	Не удалось сохранить проект
 Added 	Добавлен 
  to the project	 в проект
@@ -531,6 +531,7 @@ the trigger "	триггер "
 Delete 	Удалить 
 Delete	Удалить
 &Delete	&Удалить
+De&lete	&Удалить
 New &trigger	Новый &триггер
 New trigger from a te&mplate	Новый триггер по &шаблону
 New &folder	Новая &папка
@@ -840,7 +841,7 @@ Debug mode: Build adds index checks and the trace for epTrace (Project page > Bu
 &Open project…	&Открыть проект…
 &Make this map a project…	&Сделать эту карту проектом…
 &Build\tCtrl+B	Со&брать\tCtrl+B
-&Add a script…	&Добавить скрипт…
+&Add script…	&Добавить скрипт…
 Open project &folder	Открыть &папку проекта
 Project &settings	&Настройки проекта
 &New project\tCtrl+N	&Новый проект\tCtrl+N
@@ -905,7 +906,7 @@ Place &only where it fits	Размещать &только там, где пом
 &Move to the nearest place where it fits	&Переместить к ближайшему месту, где помещается
 Place &anywhere	Размещать &где угодно
 &Can be on top of others	&Можно ставить поверх других
-Dragged units go &back to the last place where they fit	Перетаскиваемые юниты &возвращаются к последнему месту, где помещались
+Dragged units &go back to the last place where they fit	Перетаскиваемые юниты &возвращаются к последнему месту, где помещались
 Snap to tiles (32 px): always, a doodad is made of tiles	Привязка к клеткам (32 пикс.): всегда, декорация состоит из клеток
 Can be on top of others: no, a doodad replaces the tiles under it	Можно ставить поверх других: нет, декорация заменяет клетки под собой
 Place anywhere: always	Размещать где угодно: всегда
@@ -920,8 +921,8 @@ Terrain copy includes d&oodads	Копия местности включает д
 &Program options…\tCtrl+,	&Параметры программы…\tCtrl+,
 &Options	Пар&аметры
 Report &feedback…	Отправить о&тзыв…
-Report an &issue on GitHub	Сообщить о &проблеме на GitHub
-Join &Discord	Присоединиться к &Discord
+Report &issue on GitHub	Сообщить о &проблеме на GitHub
+&Join Discord	Присоединиться к &Discord
 StarDraft 2 on &GitHub	StarDraft 2 на &GitHub
 Check for &updates	Проверить &обновления
 &About StarDraft 2	О про&грамме StarDraft 2
@@ -1653,7 +1654,7 @@ Do &not send	&Не отправлять
 Crash report	Отчёт о сбое
 Ask at the next start after a crash (default)	Спрашивать при следующем запуске после сбоя (по умолчанию)
 The reports stay on this computer	Отчёты остаются на этом компьютере
-Show &minimap	Показать &миникарту
+&Minimap	&Миникарта
 Hide	Скрыть
 La&yers	С&лои
 &Terrain	&Рельеф
@@ -1721,7 +1722,7 @@ Text color	Цвет текста
 : the file is not a map (.scm, .scx, .chk) or a project	: файл не является картой (.scm, .scx, .chk) или проектом
 : this block cannot be built yet	: этот блок пока нельзя собрать
 : this layer is hidden. View > Layers shows it again (then you can edit it).	: этот слой скрыт. Вид > Слои снова его показывает (тогда его можно редактировать).
-Add a script	Добавить скрипт
+Add script	Добавить скрипт
 Added to the favorites: 	Добавлено в избранное: 
 Crash reports: ask at the next start after a crash	Отчёты о сбоях: спрашивать при следующем запуске после сбоя
 Automatic (the language of Windows)	Автоматически (язык Windows)
@@ -1744,7 +1745,7 @@ An error stopped the program the last time. Send the crash report to the develop
 Terran Marine	Терранский морпех
 The language of the program's texts	Язык текстов программы
 The map has 	Карта содержит 
-The minimap is hidden (View > Show minimap shows it again)	Миникарта скрыта (Вид > Показать миникарту: она снова появится)
+The minimap is hidden (View > Minimap shows it again)	Миникарта скрыта (Вид > Миникарта: она снова появится)
 The minimap shows	Миникарта показана
 Segoe UI	Segoe UI
 StarCraft maps (*.scx;*.scm)*.scx;*.scmScenario data (*.chk)*.chkAll files*.*	Карты StarCraft (*.scx;*.scm)*.scx;*.scmДанные сценария (*.chk)*.chkВсе файлы*.*
@@ -1980,10 +1981,10 @@ The game's Always display flag for this action	Флаг игры «Всегда 
 Could not set the classic triggers. A long trigger needs a switch that no trigger uses.	Не удалось задать классические триггеры. Длинному триггеру нужен переключатель, который не использует ни один триггер.
 Show &grid	Показать с&етку
 Zoom &in	&Увеличить
-Zoom &out	У&меньшить
+&Zoom out	У&меньшить
 &Actual size	&Реальный размер
 &Fit map	&Вписать карту
-In-&game view (experimental)	Вид как в &игре (экспериментально)
+In-game &view (experimental)	Вид как в &игре (экспериментально)
  The total is more than the game has room for. Build stops.	 Сумма больше, чем есть места в игре. Сборка останавливается.
 Feedback is anonymous. It goes on the StarDraft Discord server for review. Do not include sensitive or private information. Ctrl+Enter sends it.	Отзывы анонимны. Они публикуются на сервере Discord StarDraft для рассмотрения. Не добавляйте личную или конфиденциальную информацию. Ctrl+Enter отправляет их.
 Open the Discord server	Открыть сервер Discord
@@ -2208,7 +2209,7 @@ Gaps	Щели
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	Земля, на которую юниты могут зайти, но проходимость игры её не соединяет, тайл %d, %d
 No pathing problems: %d regions, %d connected areas	Проблем проходимости нет: регионов %d, связанных областей %d
 Passage that only small units fit through, at tile %d, %d	Проход, в который проходят только малые юниты, тайл %d, %d
-Pathing is hidden (View > Overlays)	Проходимость скрыта (Вид > Наложения)
+Pathing is hidden (View > Display)	Проходимость скрыта (Вид > Отображение)
 Pathing region %d: %d tiles, %ls; connected area %d (%d regions)	Регион проходимости %d: тайлов %d, %ls; связанная область %d (регионов %d)
 Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map.	Проходимость: проблем %d (регионов %d, связанных областей %d). Выберите одну, чтобы показать её на карте.
 Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here.	Проходимость: у каждой связанной области (земли, по которой юниты могут пройти) свой цвет. Тёмное: здесь юниты не ходят.
@@ -2239,7 +2240,7 @@ Contents	Содержание
 Help	Справка
 The help pages are not in this build. Open in the browser shows them on the web.	В этой сборке нет страниц справки. «Открыть в браузере» показывает их в интернете.
 Open the help page of this field (F1)	Открыть страницу справки этого поля (F1)
-Floating &palettes	&Плавающие палитры
+Floating palette&s	&Плавающие палитры
 &Floating palette	&Плавающая палитра
 &Terrain palette	Палитра &местности
 &Unit palette	Палитра &юнитов
@@ -2315,12 +2316,12 @@ Moved Sprites back to the side bar	Спрайты: возвращено на б�
 Ground &height	&Высота земли
 Ground that blocks the line of &sight	Земля, закрывающая &обзор
 &Buildable ground	&Земля для строительства
-Terrain flags are hidden (View > Overlays)	Свойства местности скрыты (Вид > Наложения)
+Terrain flags are hidden (View > Display)	Свойства местности скрыты (Вид > Отображение)
 Terrain flags: walkable (green), not walkable (red)	Свойства местности: проходимо (зелёный), непроходимо (красный)
 Terrain flags: low ground (blue), middle ground (yellow), high ground (red)	Свойства местности: низина (синий), средний уровень (жёлтый), возвышенность (красный)
 Terrain flags: the ground that blocks the line of sight (purple)	Свойства местности: земля, закрывающая обзор (фиолетовый)
 Terrain flags: buildable (green), not buildable (red)	Свойства местности: можно строить (зелёный), нельзя строить (красный)
-G&raphics	&Графика
+Grap&hics	&Графика
 &Overlays	&Наложения
 &Workspaces	&Рабочие области
 Select a trigger first	Сначала выберите триггер
@@ -2352,7 +2353,7 @@ Fog of war: what the selected player (the Units palette's) sees when the game st
 Fog of war is hidden	Туман войны скрыт
  actions deleted	 действий удалено
  conditions deleted	 условий удалено
-&Decorate the terrain	&Украсить местность
+&Decorate terrain	&Украсить местность
 A &few doodads	&Мало декораций
 &Some doodads	&Немного декораций
 &Many doodads	&Много декораций
@@ -2428,7 +2429,7 @@ Map revealers show	Открыватели карты показываются
 Map revealers are hidden (View > Layers shows them again)	Открыватели карты скрыты (Вид > Слои показывает их снова)
 Nothing placed: each selected player has a map revealer on every square	Ничего не размещено: у каждого выбранного игрока уже есть открыватель в каждом квадрате
 There are no map revealers on the map	На карте нет открывателей карты
-&Units list	Список &юнитов
+&Unit list	Список &юнитов
 Search the units	Поиск юнитов
 No.	№
 X	X
@@ -2457,9 +2458,7 @@ Creep shows	Слизь показана
 Creep is hidden (View > Layers shows it again)	Слизь скрыта (Вид > Слои снова её показывают)
 &Creep	&Слизь
 Simulate melee &mining	Моделировать ближнюю &добычу
-Simulate melee &mining (experimental)	Моделировать ближнюю &добычу (экспериментально)
 Simulate com&bat of the selected units	Моделировать &бой выбранных юнитов
-Simulate com&bat of the selected units (experimental)	Моделировать &бой выбранных юнитов (экспериментально)
 &Tools	&Инструменты
 press the second key (Esc: none)	нажмите вторую клавишу (Esc: отмена)
 that command is not available here	эта команда здесь недоступна
@@ -2599,7 +2598,7 @@ Town a&reas	Зоны &баз
 Copied: 	Скопировано: 
 Report feedback on the selected terrain…	Отзыв о выбранной местности…
 The selected terrain (tile x, y):	Выбранная местность (тайл x, y):
-&Randomize unit direction when placed	Случайное &направление юнитов при размещении
+Randomize unit &direction when placed	Случайное &направление юнитов при размещении
 Units get a random direction when placed	Юниты получают случайное направление при размещении
 Units face down and right	Юниты смотрят вниз и вправо
 more	ещё
@@ -2624,7 +2623,7 @@ Making the terrain…	Создание местности…
 Generating terrain (ISOM, MTXM)…	Генерация местности (ISOM, MTXM)…
 Copying the terrain…	Копирование местности…
 Map loading	Загрузка карты
-Find a &command…	Найти &команду…
+Find &command…	Найти &команду…
 Find a command or an option	Найти команду или параметр
 Not available now: 	Сейчас недоступно: 
 Turn &off all overlays	&Выключить все наложения
@@ -3018,7 +3017,7 @@ Report feedback…	Отправить отзыв…
 &Lock or unlock	&Заблокировать или разблокировать
 &Map Layers	&Слои карты
 &Merge down	Слить &вниз
-&Modes	&Режимы
+Map conten&t	&Содержимое карты
 &New layer	&Новый слой
 &Select all layers	Выбрать &все слои
 , and more	 и другие
@@ -3029,8 +3028,8 @@ Report feedback…	Отправить отзыв…
 : the Sounds tab imports only sounds (WAV, OGG). The All files tab takes any file.	: вкладка «Звуки» импортирует только звуки (WAV, OGG). Вкладка «Все файлы» принимает любые файлы.
 : the game uses that name	: игра использует это имя
 : the layers are flattened	: слои сводятся в один
-: this layer is hidden (View > Modes), so you cannot edit it. Show the layer?	: этот слой скрыт (Вид > Режимы), поэтому его нельзя изменять. Показать слой?
-: this layer is hidden. View > Modes shows it again (then you can edit it).	: этот слой скрыт. Вид > Режимы снова показывает его (тогда его можно изменять).
+: this layer is hidden (View > Map content), so you cannot edit it. Show the layer?	: этот слой скрыт (Вид > Содержимое карты), поэтому его нельзя изменять. Показать слой?
+: this layer is hidden. View > Map content shows it again (then you can edit it).	: этот слой скрыт. Вид > Содержимое карты снова показывает его (тогда его можно изменять).
 A bridge or a ramp needs its ground in the same layer: paint the terrain in this layer, or select the layer that has it	Мосту или пандусу нужна поверхность в том же слое: нарисуйте рельеф в этом слое или выберите слой, где он есть
 A locked layer cannot be deleted	Заблокированный слой нельзя удалить
 A locked layer cannot be merged	Заблокированный слой нельзя слить
@@ -3046,12 +3045,12 @@ Background	Фон
 Could not export the map: 	Не удалось экспортировать карту:
 Could not read the file: 	Не удалось прочитать файл:
 Could not save 	Не удалось сохранить
-Creep is hidden (View > Modes shows it again)	Слизь скрыта (Вид > Режимы снова показывает его)
+Creep is hidden (View > Map content shows it again)	Слизь скрыта (Вид > Содержимое карты снова показывает его)
 Cut the terrain: what is under the layer shows in its place (one undo step)	Рельеф вырезан: на его месте показывается то, что под слоем (один шаг отмены)
 Delete the selected layers (Del in Map layers)	Удалить выбранные слои (Del в «Слоях карты»)
 Did not add 	Не добавлено:
 Drag to move the layer in the list	Перетащите, чтобы переместить слой в списке
-E&xport map…	&Экспорт карты…
+Expor&t map…	&Экспорт карты…
 Establishing shot	Общий план
 Export settings	Параметры экспорта
 Exported 	Экспортировано:
@@ -3093,7 +3092,7 @@ Nothing to move there: this layer has no terrain in the selection	Там неч�
 Open a map first: the files go into the map	Сначала откройте карту: файлы попадают в карту
 Paste on the layer: click to place it, and then drag to move it. R turns it, M mirrors it. Right-click or Esc stops.	Вставка в слой: щёлкните, чтобы разместить, затем перетащите для перемещения. R поворачивает, M отражает. Правый щелчок или Esc отменяет.
 Pasted on the layer. Drag to move it. Ctrl+V pastes again.	Вставлено в слой. Перетащите для перемещения. Ctrl+V вставляет снова.
-Protected terrain is hidden (View > Modes shows it again)	Защищённый рельеф скрыт (Вид > Режимы снова показывает его)
+Protected terrain is hidden (View > Map content shows it again)	Защищённый рельеф скрыт (Вид > Содержимое карты снова показывает его)
 Put the layers back in the side bar	Вернуть слои на боковую панель
 Remove this symmetry anchor	Удалить этот якорь симметрии
 Removed the file	Файл удалён
@@ -3115,8 +3114,8 @@ That belongs to a locked layer, or the active layer is locked: nothing changed	�
 The Background does not move. Select a layer in the list.	«Фон» не перемещается. Выберите слой в списке.
 The Background is hidden: nothing changed	«Фон» скрыт: ничего не изменилось
 The game or StarDraft uses that name: select another name	Игра или StarDraft использует это имя: выберите другое имя
-The layer &above	Слой &выше
-The layer &below	Слой &ниже
+Select layer &above	Выбрать слой &выше
+Select layer &below	Выбрать слой &ниже
 The layer is hidden: nothing changed	Слой скрыт: ничего не изменилось
 The layer is locked	Слой заблокирован
 The layer is locked: nothing changed	Слой заблокирован: ничего не изменилось
@@ -3233,7 +3232,7 @@ Search technologies	Поиск технологий
 Map layers: terrain outside of map boundaries shows	Слои карты: местность за границами карты показана
 Map layers: terrain outside of map boundaries is hidden	Слои карты: местность за границами карты скрыта
 Terrain can be edited only on the map. To have terrain outside of it, paint it on a layer, then move the layer out (Map layers > Move layer).	Местность можно редактировать только на карте. Чтобы местность была за её пределами, нарисуйте её на слое, затем вынесите слой (Слои карты > Переместить слой).
-Simulate r&ush distance (experimental)	Моделировать расстояние &раша (экспериментально)
+Simulate r&ush distance	Моделировать расстояние &раша
 Rush distance	Расстояние раша
 Worker race	Раса рабочего
 Reached	Дошёл
@@ -3329,7 +3328,7 @@ The units' icons in the palettes and the Data workspace: in the accent color, no
 Unit icons	Значки юнитов
 Unit icons: in the accent color	Значки юнитов: в цвете акцента
 Unit icons: in the game's yellow	Значки юнитов: в жёлтом цвете игры
-Duplicate &linked	Дублировать со &связью
+Duplicate lin&ked	Дублировать со &связью
 No unit reached its end	Ни один юнит не дошёл до конца
 Rush distance: no unit reached its end	Дистанция раша: ни один юнит не дошёл до конца
 Each unit goes from each start location to each other start location, at Fastest	Каждый юнит идёт от каждой стартовой позиции к каждой другой, на самой быстрой скорости
@@ -3356,8 +3355,8 @@ S&lower	&Медленнее
 &Faster	&Быстрее
 Simulation &settings	&Настройки симуляции
 Simulation &options…	&Параметры симуляции…
-&Close the simulation	&Закрыть симуляцию
-&Simulation	&Симуляция
+&Close simulation	&Закрыть симуляцию
+&Simulation (experimental)	&Симуляция (экспериментально)
 Fog of war	Туман войны
 Report feedback on the simulation…	Отправить отзыв о моделировании…
 Unit: %ls	Юнит: %ls
@@ -3489,7 +3488,7 @@ Select a base in the panel to play	Выберите базу на панели, 
 &Mod terrain mapper…	&Маппер местности мода…
 &New Hyperion map	&Новая карта Hyperion
 &Open…	&Открыть…
-&Pie palette	&Круговая палитра
+Pie palett&e	&Круговая палитра
 &Program options…	&Параметры программы…
 &Quick open…	&Быстрое открытие…
 &Quick picker…	&Быстрый выбор…
@@ -3819,7 +3818,7 @@ A session is open. Leave it first.	Открыт сеанс. Сначала вы�
 Canceling…	Отмена…
 Cannot connect to scmscx.com. Check the internet connection.	Не удаётся подключиться к scmscx.com. Проверьте подключение к интернету.
 Cannot write the map into 	Не удаётся записать карту в 
-Co&llaborative editing (experimental)	&Совместное редактирование (экспериментально)
+Colla&borative editing (experimental)	&Совместное редактирование (экспериментально)
 Colla&borators on the minimap	Со&авторы на миникарте
 Collaboration	Совместная работа
 Collaborative editing	Совместное редактирование
@@ -3980,7 +3979,7 @@ It does not fit within %d pixels.	В пределах %d пикселей она
 It fits less than 8 pixels away.	Она помещается ближе чем в 8 пикселях.
 It fits %d pixels away.	Она помещается в %d пикселях.
 Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	Проблемы поиска пути показывают узлы пути, где юнит не помещается. На красном узле юниты могут застрять.
-Pathing problems are hidden (View > Overlays)	Проблемы поиска пути скрыты (Вид > Наложения)
+Pathing problems are hidden (View > Display)	Проблемы поиска пути скрыты (Вид > Отображение)
 Pathing problems for %ls	Проблемы поиска пути для %ls
 Select the &tiles at this pathing node	Выбрать &тайлы у этого узла пути
 Selected 1 tile at the pathing node of region %d	Выбран 1 тайл у узла пути региона %d
@@ -4544,3 +4543,7 @@ The game that the map is saved for	Игра, для которой сохран�
 Snap &sprites to the grid	Привязка спрайтов к сетке (&S)
 Snap &locations to the grid	Привязка местоположений к сетке (&L)
 Location names in lines that &fit	Имена местоположений в строках по размеру (&F)
+Displa&y	&Отображение
+Displa&y options	&Параметры отображения
+&Snap selection to the grid	Привязать выделение к &сетке
+&Snap units to the grid	Привязать юниты к &сетке

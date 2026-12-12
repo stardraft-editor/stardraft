@@ -429,7 +429,7 @@ std::vector<kit::MenuItem> toKit(const MenuModel& items) {
             if (it.recent == "maps") k.sub = recentItems(false);
             else if (it.recent == "projects") k.sub = recentItems(true);
             else k.sub = toKit(it.items);
-            // (gray when none of its items can run: Tools > Decorate the terrain with no map)
+            // (gray when none of its items can run: Tools > Decorate terrain with no map)
             k.enabled = std::any_of(k.sub.begin(), k.sub.end(), [](const kit::MenuItem& s) { return !s.separator && s.enabled; });
             break;
         case MenuItem::Kind::Command: {
@@ -447,7 +447,7 @@ std::vector<kit::MenuItem> toKit(const MenuModel& items) {
     return out;
 }
 
-// Find a command (Ctrl+P): each item of the menu bar in the quick picker's list, found by its name, its menus or its
+// Find command (Ctrl+P): each item of the menu bar in the quick picker's list, found by its name, its menus or its
 // keys. Out of its menu a name can say too little: an item of a submenu ("Regions") or one whose name another item has
 // too ("Units": Mode, Layers, Workspaces) starts with its menu's name ("Pathing: Regions", "Mode: Units"), unless it has
 // it already ("Show grid"). Under it, the row's menus and keys; an option has a check box (on or off); an item that
@@ -481,7 +481,7 @@ void sdlFindCommand() {
         };
         struct Found {
             const MenuItem* it;
-            std::wstring path, menu;  // its menus ("View > Overlays > Pathing"), the last of them
+            std::wstring path, menu;  // its menus ("View > Display > Pathing"), the last of them
         };
         std::vector<Found> found;
         std::map<std::wstring, int> names;  // how many items have each name
@@ -1254,7 +1254,7 @@ void sdlCommandShot(const std::string& name) {
                                                          {"edit.undo", ID_EDIT_UNDO}, {"edit.redo", ID_EDIT_REDO}, {"edit.history", ID_EDIT_HISTORY},
                                                          {"project.open", ID_PROJ_OPEN}, {"project.frommap", ID_PROJ_FROMMAP}, {"project.addscript", ID_PROJ_ADDSCRIPT}, {"project.addmusic", ID_PROJ_ADDMUSIC}, {"project.adddots", ID_PROJ_ADDDOTS},
                                                          {"file.exit", ID_FILE_EXIT}, {"file.scmscx", ID_FILE_SCMSCX},{"file.save", ID_FILE_SAVE}, {"tab.next", ID_TAB_NEXT}, {"options.restart", ID_OPT_RESTART},
-                                                         {"options.unitsnap", ID_SNAP_UNITS},  // (Options > Units > Snap to the grid)
+                                                         {"options.unitsnap", ID_SNAP_UNITS},  // (Options > Units > Snap units to the grid)
                                                          {"options.stack", ID_OPT_STACK},  // (Options > Units > Can be on top of others)
                                                          {"options.tinticons", ID_OPT_TINTICONS},
                                                          {"options.diagnostics", ID_OPT_DIAGNOSTICS},  // (Program options > Appearance > Unit icons)
@@ -1269,7 +1269,7 @@ void sdlCommandShot(const std::string& name) {
     command(id);
     runPosted();
     pathOverlayPoll(true);  // (a pathing overlay: its analysis is done before the picture)
-    if (pathingAnyOn()) pathingLayerPoll(true);  // (View > Overlays > Pathing: its regions too, and its problems)
+    if (pathingAnyOn()) pathingLayerPoll(true);  // (View > Display > Pathing: its regions too, and its problems)
     std::printf("command %s: ran (yes): %s\n", name.c_str(), narrow(gState.message).c_str());
 }
 
@@ -1547,7 +1547,7 @@ void requestQuit() { confirmQuit(quitNow); }
 
 // Runs a command by its id: the core's command path first (the table, the recent lists, the checks of the tab's mode),
 // then the commands the core leaves to the shell.
-bool sdlProjectCommand(int id);  // (sdl_project.inc: Open project, New EUD project, Add a script, the folder, the settings)
+bool sdlProjectCommand(int id);  // (sdl_project.inc: Open project, New EUD project, Add script, the folder, the settings)
 bool sdlUpdatesCommand(int id);  // (sdl_updates.inc: Check for updates, Look for updates on start, Crash reports, Maps)
 bool sdlHelpCommand(int id);  // (sdl_help.inc: Help > Documentation, F1)
 void commandSdl(int id);

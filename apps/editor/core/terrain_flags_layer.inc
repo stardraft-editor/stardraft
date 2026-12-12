@@ -1,4 +1,4 @@
-// View > Overlays > Terrain flags (roadmap R34; portable, core.inc): what the tileset says about each place of the
+// View > Display > Terrain flags (roadmap R34; portable, core.inc): what the tileset says about each place of the
 // terrain, in one of four views:
 //   - Walkable: the minitiles (8 px) that ground units cannot walk on, dark (VF4 flag 0x1); the walkable ground as it is.
 //   - Height: low (blue), middle (yellow) and high ground (red), VF4 flags 0x2 and 0x4. Units on lower ground do not
@@ -241,7 +241,7 @@ void terrainFlagsSet(TerrainFlagsView v) {
     appState().dirty = true;
     shellPaletteRebuilt();  // (the Tiles list shows the overlay on its tiles too)
     switch (gTerrainFlags.view) {
-    case TerrainFlagsView::Off: setMessage(tr(L"Terrain flags are hidden (View > Overlays)")); break;
+    case TerrainFlagsView::Off: setMessage(tr(L"Terrain flags are hidden (View > Display)")); break;
     case TerrainFlagsView::Walkable: setMessage(tr(L"Terrain flags: the ground that units cannot walk on is dark")); break;
     case TerrainFlagsView::Height: setMessage(tr(L"Terrain flags: low ground (blue), middle ground (yellow), high ground (red)")); break;
     case TerrainFlagsView::BlocksView: setMessage(tr(L"Terrain flags: the ground that blocks the line of sight (purple)")); break;

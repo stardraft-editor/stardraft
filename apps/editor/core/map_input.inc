@@ -352,7 +352,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         // units are not selected, so the next paste does not move them. A drag pastes the copy again along the way,
         // each time the mouse is a whole copy away from the last one (one undo step).
         float pwx = wx, pwy = wy;
-        snapUnitPoint(pwx, pwy);  // Options > Units > Snap to the grid: the middle of the copy on the grid lines
+        snapUnitPoint(pwx, pwy);  // Options > Units > Snap units to the grid: the middle of the copy on the grid lines
         ed.beginStroke();
         applyUnitLimit(ed);
         const int copied = int(ed.pasteUnits(int(pwx), int(pwy)).size());  // (the symmetric copies too)
@@ -1397,7 +1397,7 @@ void mapTurnOrMirror(AppState& app, int turn, bool upDown) {
 void mapTurnPaste(AppState& app, bool back) { mapTurnOrMirror(app, back ? -1 : 1, false); }
 void mapMirrorPaste(AppState& app, bool upDown) { mapTurnOrMirror(app, 0, upDown); }
 
-// An arrow key (dx, dy: -1, 0 or 1): selected units move (1 pixel, Shift: 8, Ctrl: 16, with Options > Units > Snap to the grid a
+// An arrow key (dx, dy: -1, 0 or 1): selected units move (1 pixel, Shift: 8, Ctrl: 16, with Options > Units > Snap units to the grid a
 // grid cell; a building that snaps to the tiles: a tile at least; a unit that does not fit there makes the move refused, unless "Units anywhere" is on); else the view moves.
 // False: Ctrl and no units to move (the key is not the map's).
 bool mapArrowKey(AppState& app, int dx, int dy, bool big, bool ctrl) {

@@ -79,7 +79,7 @@ except that layers are flattened into the sections.
 - OBJ-24: Map revealers are not picked while View > Layers > Map revealers is off: not by a click, a box, Select all or
   the list. They leave the selection. The map keeps them.
 - OBJ-25: Arrow keys move the selected units (Units mode, not while pasting) by 1 pixel, Shift by 8, Ctrl by 16. With
-  Options > Units > Snap to the grid on, a step is a grid cell. A building that snaps to tiles moves at least one
+  Options > Units > Snap units to the grid on, a step is a grid cell. A building that snaps to tiles moves at least one
   tile. A move that does not fit is refused as a whole, unless "Place anywhere" is on; the status bar says so.
 - OBJ-26: Arrow keys move selected sprites by 1 pixel (Shift: 8) and selected doodads by 1 tile (Shift: 4 tiles).
   With nothing selected, an arrow scrolls the map.
@@ -223,7 +223,7 @@ except that layers are flattened into the sections.
 ### Overlays
 
 - OBJ-76: Overlays are views only. No overlay changes the map or adds an undo step.
-- OBJ-77: The Display card (View > Display > Show display options, the eye in the tool bar) lists every overlay as a row
+- OBJ-77: The Display card (View > Display > Display options, the eye in the tool bar) lists every overlay as a row
   with an eye, in groups. An overlay that is on shows dots with its colors. The mouse over a row shows the overlay
   at once; a click keeps it. Each eye runs the overlay's own command, so the card, the menu and the keys agree.
   While an overlay is on, the eye in the tool bar has a dot, so that a map that looks wrong (all dark under the fog of
@@ -261,7 +261,7 @@ except that layers are flattened into the sections.
   The map shows the last result until the new one is ready.
 - OBJ-90: Pathing regions and connected areas follow the game's regions. Scenario > Check pathing lists nooks and
   crannies; a pick marks the place; "Apply the fix" for a one-tile pocket is one undo step.
-- OBJ-96: Pathing problems (View > Overlays > Pathing, Ctrl+Shift+L, V) marks the pathing nodes where a unit's units.dat
+- OBJ-96: Pathing problems (View > Display > Pathing, Ctrl+Shift+L, V) marks the pathing nodes where a unit's units.dat
   collision box does not fit. A node is the middle pixel of its region's center tile. The box at pixel x covers the
   pixels x - left to x + right; it fits when each minitile under it on the map is walkable. It is a model of the "vortex" (units
   in collision that loop at a node), not a test in the game.
@@ -280,7 +280,7 @@ except that layers are flattened into the sections.
 
 - OBJ-91: A map that uses the protection tricks of Chkdraft's rules opens as view only. It cannot be saved, exported or
   copied from, in the program and in stardraft-cli. The log and status bar give the first rule it breaks.
-- OBJ-92: Protected terrain (View > Modes > Protected terrain) is a set of tiles that no terrain edit changes. It is
+- OBJ-92: Protected terrain (View > Map content > Protected terrain) is a set of tiles that no terrain edit changes. It is
   not in the map file: the project or the map's own settings keep it. It has undo steps.
 
 ## Invariants

@@ -1,4 +1,4 @@
-// View > Overlays > Fog of war of the selected player (roadmap R32; portable, core.inc): what the player of the Units
+// View > Display > Fog of war of the selected player (roadmap R32; portable, core.inc): what the player of the Units
 // palette (Player 1 to 8) sees when the game starts. The map is dark where none of the player's units sees, nor the
 // units of the players of its force when the force has Shared vision (Scenario > Players and forces). Each unit sees
 // the tiles of its sight mask (units.dat Sight Range: the project's value, else the game's); a ground unit does not see
@@ -10,7 +10,7 @@
 // Terrain's Paint fog (TFog) and Erase fog (TFogErase) tools change the MASK of the players that the tool strip selects
 // (one or more): they add fog or remove it, with the brush, a rectangle or a fill. While a fog tool is on, the overlay
 // shows the MASK of those players only (no units' sight), so each painted tile shows: dark where all of them have fog,
-// gray where some of them have it (View > Overlays > Fog of war stays as it is).
+// gray where some of them have it (View > Display > Fog of war stays as it is).
 
 bool gShowFog = false;
 

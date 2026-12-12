@@ -3,7 +3,7 @@
 
 bool gSymmetryOptionsVisible = false;  // Window visibility is local to this editor session.
 void toggleSymmetryOptions();
-bool gOverlaysVisible = false;  // View > Overlays > Overlays window shows (sdl_overlays_panel.inc)
+bool gOverlaysVisible = false;  // View > Display > Display options shows (sdl_overlays_panel.inc)
 void toggleOverlaysWindow();
 
 struct MenuItem {
@@ -86,7 +86,7 @@ MenuModel buildMenuModel() {
                       menuItem(ID_PROJ_FROMMAP, L"&Make this map a project\x2026"),
                       menuSeparator(),
                       menuItem(ID_PROJ_COMPILE, L"&Build"),
-                      menuItem(ID_PROJ_ADDSCRIPT, L"&Add a script\x2026"),
+                      menuItem(ID_PROJ_ADDSCRIPT, L"&Add script\x2026"),
                       menuItem(ID_PROJ_ADDMUSIC, L"Add m&usic\x2026"),
                       menuItem(ID_PROJ_ADDDOTS, L"Add do&t images\x2026"),
                       menuItem(ID_PROJ_FOLDER, L"Open project &folder"),
@@ -115,11 +115,11 @@ MenuModel buildMenuModel() {
                    menuSeparator(),
                    menuItem(ID_FILE_SAVE, L"&Save"),
                    menuItem(ID_FILE_SAVEAS, L"Save &as\x2026"),
-                   menuItem(ID_FILE_EXPORTMAP, L"E&xport map\x2026"),
+                   menuItem(ID_FILE_EXPORTMAP, L"Expor&t map\x2026"),
                    menuItem(ID_FILE_EXPORTIMAGE, L"&Export map image\x2026"),
 #if !defined(STARDRAFT_COLLAB) || STARDRAFT_COLLAB  // (shown with collabUi: below)
                    menuSeparator(),
-                   menuPopup(L"Co&llaborative editing (experimental)", {menuItem(ID_COLLAB_SHARE, L"&Invite\x2026"),
+                   menuPopup(L"Colla&borative editing (experimental)", {menuItem(ID_COLLAB_SHARE, L"&Invite\x2026"),
                                                          menuItem(ID_COLLAB_JOIN, L"&Join session\x2026")}),
 #endif
                    menuSeparator(),
@@ -146,13 +146,16 @@ MenuModel buildMenuModel() {
                    menuItem(ID_EDIT_COPY, L"&Copy"),
                    menuItem(ID_EDIT_PASTE, L"&Paste"),
                    menuItem(ID_EDIT_DUPLICATE, L"&Duplicate"),
-                   menuItem(ID_TRIG_FIND, L"&Find in triggers\x2026"),
-                   menuItem(ID_EDIT_DELETE, L"&Delete"),
+                   menuItem(ID_EDIT_DELETE, L"De&lete"),
+                   menuSeparator(),
                    menuItem(ID_EDIT_SELECTALL, L"Select &all"),
+                   menuItem(ID_TRIG_FIND, L"&Find in triggers\x2026"),
+                   menuSeparator(),
                    menuItem(ID_EDIT_RENAME, L"Re&name location")};
     menuCommand(edit, "edit.snapToGrid");
-    menuCommand(edit, "edit.resizeMap");
     edit.push_back(menuPopup(L"Arran&ge", arrangeMenuModel()));
+    edit.push_back(menuSeparator());
+    menuCommand(edit, "edit.resizeMap");
     // The Tools menu: the checks of the map, doodads where they fit (roadmap R37), the map revealers and the simulation.
     MenuModel tools{menuItem(ID_SCEN_CHECK, L"&Check that StarCraft can start the map")};  // (Measure: a Terrain tool)
     {
@@ -160,7 +163,7 @@ MenuModel buildMenuModel() {
         tools.push_back(menuSeparator());
         MenuModel decorate;
         menuCommands(decorate, "Edit/Decorate");
-        tools.push_back(menuPopup(L"&Decorate the terrain", decorate));
+        tools.push_back(menuPopup(L"&Decorate terrain", decorate));
         tools.push_back(menuSeparator());  // the map revealers (Discord feedback #125)
         menuCommand(tools, "edit.revealers.place");
         menuCommand(tools, "edit.revealers.removeAll");
@@ -174,7 +177,7 @@ MenuModel buildMenuModel() {
         for (const char* id : {"sim.play", "sim.restart", "sim.skip", "sim.slower", "sim.faster"}) menuCommand(simulation, id);
         simulation.push_back(menuSeparator());
         for (const char* id : {"sim.settings", "sim.close"}) menuCommand(simulation, id);
-        tools.push_back(menuPopup(L"&Simulation", simulation));
+        tools.push_back(menuPopup(L"&Simulation (experimental)", simulation));
 #endif
     }
     // The View menu in groups: the graphics, the grid, what shows on the map (overlays, layers), the zoom, the panels,
@@ -185,7 +188,7 @@ MenuModel buildMenuModel() {
         for (const char* id : {"view.hd2", "view.hd", "view.sd", "view.carbot"}) menuCommand(graphics, id);
         graphics.push_back(menuSeparator());
         menuCommand(graphics, "view.stars");
-        view.push_back(menuPopup(L"G&raphics", graphics));
+        view.push_back(menuPopup(L"Grap&hics", graphics));
     }
     view.push_back(menuSeparator());
     {  // Grid: Show grid, then the grid's sizes (GitHub feedback #87)
@@ -233,13 +236,13 @@ MenuModel buildMenuModel() {
         for (const char* id : {"view.flags.doodads", "view.flags.isom"}) menuCommand(overlays, id);
         overlays.push_back(menuSeparator());
         menuCommand(overlays, "view.overlays.off");
-        view.push_back(menuPopup(L"&Display", overlays));
+        view.push_back(menuPopup(L"Displa&y", overlays));
     }
     {  // the map's layers that show (GitHub feedback #117)
         MenuModel layers;
         menuCommands(layers, "View/Layers");
         layers.push_back(menuItem(ID_VIEW_LOCATIONS, L"&Locations"));
-        view.push_back(menuPopup(L"&Modes", layers));
+        view.push_back(menuPopup(L"Map conten&t", layers));
     }
     view.push_back(menuItem(ID_OPT_ANIMATE, L"A&nimate units"));  // (the units' idle animations on the map)
     view.push_back(menuItem(ID_OPT_ANIMATESPRITES, L"Animate s&prites"));  // (the map's sprites play their iscript)
@@ -250,8 +253,8 @@ MenuModel buildMenuModel() {
     view.push_back(menuSeparator());
     view.push_back(menuItem(ID_QUICKPICK, L"&Quick picker\x2026"));
     // (Space is held on the map: the text says it, no key of the menu's)
-    view.push_back(menuItem(ID_PIE_PALETTE, L"&Pie palette", L"Space (held)"));
-    view.push_back(menuItem(ID_COMMANDS, L"Find a &command\x2026"));  // (each menu item, on or off: sdl_menus.inc)
+    view.push_back(menuItem(ID_PIE_PALETTE, L"Pie palett&e", L"Space (held)"));
+    view.push_back(menuItem(ID_COMMANDS, L"Find &command\x2026"));  // (each menu item, on or off: sdl_menus.inc)
     view.push_back(menuSeparator());
     menuCommand(view, "view.minimap");
     menuCommand(view, "view.mapOnly");
@@ -260,7 +263,7 @@ MenuModel buildMenuModel() {
     {  // each mode's palette in a window of its own (Roadmap R40: core/dock_prefs.inc, kFloatPalNames)
         MenuModel floating;
         menuCommands(floating, "View/Floating palettes");
-        view.push_back(menuPopup(L"Floating &palettes", floating));
+        view.push_back(menuPopup(L"Floating palette&s", floating));
     }
     menuCommand(view, "view.unitsList");  // (the Units mode's side bar: the list of the units; Discord feedback #126)
     view.push_back(menuItem(ID_VIEW_LOG, L"&Log"));
@@ -304,14 +307,14 @@ MenuModel buildMenuModel() {
         for (MenuItem& it : from) to.push_back(std::move(it));
     };
     MenuModel units, doodads;
-    units.push_back(menuItem(ID_SNAP_UNITS, L"&Snap to the grid"));
+    units.push_back(menuItem(ID_SNAP_UNITS, L"&Snap units to the grid"));
     units.push_back(menuItem(ID_OPT_SNAPBUILDINGS, L"Snap &buildings to tile edges"));
     units.push_back(menuSeparator());
     append(units, placeItems(ID_OPT_STRICT, ID_OPT_SNAPVALID, ID_OPT_ILLEGAL));
     units.push_back(menuItem(ID_OPT_STACK, L"&Can be on top of others"));
     units.push_back(menuItem(ID_OPT_RESDIST, L"Keep &resources 3 tiles from town halls"));
-    units.push_back(menuItem(ID_OPT_RANDOMFACING, L"&Randomize unit direction when placed"));
-    units.push_back(menuItem(ID_OPT_DRAGBACK, L"Dragged units go &back to the last place where they fit"));
+    units.push_back(menuItem(ID_OPT_RANDOMFACING, L"Randomize unit &direction when placed"));
+    units.push_back(menuItem(ID_OPT_DRAGBACK, L"Dragged units &go back to the last place where they fit"));
     units.push_back(menuItem(ID_OPT_MANYSTARTS, L"Many start &locations for each player"));
     append(doodads, placeItems(ID_DOODAD_FIT, ID_DOODAD_NEAREST, ID_DOODAD_ANYWHERE));
     doodads.push_back(menuItem(ID_DOODAD_KEEP, L"&Keep doodads under painted terrain"));
@@ -319,8 +322,8 @@ MenuModel buildMenuModel() {
                       menuPopup(L"&Doodads", doodads),
                       menuItem(ID_SNAP_SPRITES, L"Snap &sprites to the grid"),
                       menuItem(ID_SNAP_LOCATIONS, L"Snap &locations to the grid"),
-                      menuItem(ID_OPT_LOCWRAP, L"Location names in lines that &fit"),
                       menuSeparator(),
+                      menuItem(ID_OPT_LOCWRAP, L"Location names in lines that &fit"),
                       menuItem(ID_OPT_DRAGOBJECTS, L"D&rag objects to move them"),
                       menuSeparator(),
                       menuItem(ID_EDIT_TERRAINUNITS, L"Terrain copy includes u&nits"),
@@ -330,12 +333,13 @@ MenuModel buildMenuModel() {
     MenuModel help{menuItem(ID_HELP_DOCS, L"&Documentation"),
                    menuSeparator(),
                    menuItem(ID_HELP_FEEDBACK, L"Report &feedback\x2026"),
-                   menuItem(ID_HELP_ISSUE, L"Report an &issue on GitHub"),
-                   menuItem(ID_HELP_DISCORD, L"Join &Discord"),
+                   menuItem(ID_HELP_ISSUE, L"Report &issue on GitHub"),
+                   menuItem(ID_HELP_DISCORD, L"&Join Discord"),
                    menuItem(ID_HELP_GITHUB, L"StarDraft 2 on &GitHub"),
                    menuSeparator(),
                    menuItem(ID_HELP_WHATSNEW, L"&What is new"),
                    menuItem(ID_HELP_UPDATES, L"Check for &updates"),
+                   menuSeparator(),
                    menuItem(ID_HELP_CREDITS, L"&Credits"),
                    menuItem(ID_HELP_ABOUT, L"&About StarDraft 2")};
     if (cmbwInstalled()) {  // (the mod installed: its own tools, a submenu at the end of Tools)

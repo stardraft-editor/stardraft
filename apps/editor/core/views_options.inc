@@ -930,7 +930,7 @@ void OptionsView::paint(draw::Canvas& c) {
         y += pad;
     }
 
-    // Overlay colors: the colors of View > Overlays (the ground, building and tiles overlays), each its own.
+    // Overlay colors: the colors of View > Display (the ground, building and tiles overlays), each its own.
     if (shown & optionsview::kOverlayColors) {
         header(L"Overlay colors");
         for (int k = 0; k < kOcCount; ++k) {

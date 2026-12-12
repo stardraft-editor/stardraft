@@ -51,7 +51,7 @@ void campaignShow();
 void trigFind(std::optional<TriggerObjectRef> only = std::nullopt, const std::wstring& name = L"");  // (core/views_trigger_quick.inc; `only`: TRG-139)
 
 bool commandPortable(AppState& app, int id) {
-    // The active mode's layer is hidden (View > Modes): the edits of the map are refused.
+    // The active mode's layer is hidden (View > Map content): the edits of the map are refused.
     if (gWorkspace == Workspace::Map && modeLayerHidden() &&
         (id == ID_EDIT_SELECTALL || id == ID_EDIT_DELETE || id == ID_EDIT_CUT || id == ID_EDIT_COPY || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE))
         return modeLayerHiddenMessage(), true;

@@ -1,7 +1,7 @@
 // The Project workspace's program parts (portable core; moved from project_view.inc): the active project's facts for the
 // page (core/views_project.inc: ProjectPageView), what its buttons do (the build options, the scripts in build order,
 // the output file, the background music, the files loaded into memory, epTrace's report), the script preview's text, and
-// the commands that make a project (createProject, File > Project > Add a script). The host shows the page and the
+// the commands that make a project (createProject, File > Project > Add script). The host shows the page and the
 // preview (project_view.inc on Windows, sdl_project.inc on SDL): it defines projectPreviewPlace and the Triggers
 // workspace's two functions below. Included by core.inc at its end, and by main.cpp before project_view.inc.
 
@@ -139,7 +139,7 @@ bool projectShowScriptError(const std::string& log) {
     return true;
 }
 
-// File > Project > Add a script: a script in the project (a new one gets an empty onPluginStart), from the save dialog.
+// File > Project > Add script: a script in the project (a new one gets an empty onPluginStart), from the save dialog.
 void addProjectScript() {
     EudProject* pr = activeProject();
     if (!pr) return;
@@ -147,7 +147,7 @@ void addProjectScript() {
     d.filters = {{L"epScript (*.eps)", L"*.eps"}, {L"eudplib Python (*.py)", L"*.py"}};
     d.fileName = L"new.eps";
     d.initialDir = pr->folder() / "scripts";
-    d.title = L"Add a script: select one, or type the name of a new one";
+    d.title = L"Add script: select one, or type the name of a new one";
     d.defaultExtension = L"eps";
     d.save = true;
     const fs::path file = shellPickFile(d);
@@ -157,7 +157,7 @@ void addProjectScript() {
         std::ofstream f(file, std::ios::binary);
         f << "// " << file.filename().string() << "\n\nfunction onPluginStart() {\n}\n";
         f.close();
-        if (!f) return shellErrorBox(L"Could not write " + file.wstring(), L"Add a script");
+        if (!f) return shellErrorBox(L"Could not write " + file.wstring(), L"Add script");
     }
     fs::path rel = fs::relative(file, pr->folder(), ec);
     if (ec || rel.empty() || rel.native().rfind(fs::path("..").native(), 0) == 0) rel = file;  // outside the folder: keep the full path

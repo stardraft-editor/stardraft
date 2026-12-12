@@ -106,7 +106,7 @@ the map you edit here (Brood War format)	die Karte, die hier bearbeitet wird (Br
 euddraft's build file: Build writes it	Erstelldatei von euddraft: Erstellen schreibt sie
 the built map: Build (Ctrl+B) writes it to the Output file	die erstellte Karte: Erstellen (Strg+B) schreibt sie in die Ausgabedatei
 the built map: Build (Ctrl+B) writes it	die erstellte Karte: Erstellen (Strg+B) schreibt sie
-your code (epScript). To add more, use File > Project > Add a script.	Ihr Code (epScript). Zum Ergänzen Datei > Projekt > Skript hinzufügen verwenden.
+your code (epScript). To add more, use File > Project > Add script.	Ihr Code (epScript). Zum Ergänzen Datei > Projekt > Skript hinzufügen verwenden.
 The project goes into the new folder 	Das Projekt kommt in den neuen Ordner
 \\ in the location above:\r\n\r\n	\\ im oben gewählten Speicherort:\r\n\r\n
 \r\nOn the first build, StarDraft 2 downloads euddraft from GitHub into its own folder.\r\nStarDraft does not change other copies on this computer. A map that you open\r\nstays a regular map. Only a project can be built.	\r\nBeim ersten Erstellen lädt StarDraft 2 euddraft von GitHub in einen eigenen Ordner herunter.\r\nStarDraft ändert keine anderen Kopien auf diesem Computer. Eine geöffnete Karte\r\nbleibt eine normale Karte. Nur ein Projekt kann erstellt werden.
@@ -157,7 +157,7 @@ Could not open the project	Projekt konnte nicht geöffnet werden
 Opened the project 	Projekt geöffnet:
  scripts; Build: Ctrl+B)	 Skripte; Erstellen: Strg+B)
 epScript (*.eps)*.epseudplib Python (*.py)*.py	epScript (*.eps)*.epseudplib Python (*.py)*.py
-Add a script: select one, or type the name of a new one	Skript hinzufügen: eines auswählen oder den Namen eines neuen eingeben
+Add script: select one, or type the name of a new one	Skript hinzufügen: eines auswählen oder den Namen eines neuen eingeben
 Could not save the project	Projekt konnte nicht gespeichert werden
 Added 	Hinzugefügt:
  to the project	 zum Projekt
@@ -552,6 +552,7 @@ the trigger "	der Auslöser "
 Delete 	Löschen:
 Delete	Löschen
 &Delete	&Löschen
+De&lete	&Löschen
 New &trigger	Neuer &Auslöser
 New trigger from a te&mplate	Neuer Auslöser aus &Vorlage
 New &folder	Neuer &Ordner
@@ -876,7 +877,7 @@ Debug mode: Build adds index checks and the trace for epTrace (Project page > Bu
 &Open project…	Projekt &öffnen…
 &Make this map a project…	Diese Karte in ein &Projekt umwandeln…
 &Build\tCtrl+B	&Erstellen\tStrg+B
-&Add a script…	&Skript hinzufügen…
+&Add script…	&Skript hinzufügen…
 Open project &folder	Projekt&ordner öffnen
 Project &settings	Projekt&einstellungen
 &New project\tCtrl+N	&Neues Projekt\tStrg+N
@@ -942,7 +943,7 @@ Place &only where it fits	Nur platzieren, &wo es passt
 &Move to the nearest place where it fits	An den &nächsten passenden Platz verschieben
 Place &anywhere	&Überall platzieren
 &Can be on top of others	&Kann auf anderen liegen
-Dragged units go &back to the last place where they fit	Gezogene Einheiten gehen &zurück an den letzten passenden Platz
+Dragged units &go back to the last place where they fit	Gezogene Einheiten gehen &zurück an den letzten passenden Platz
 Snap to tiles (32 px): always, a doodad is made of tiles	An Feldern einrasten (32 px): immer, ein Doodad besteht aus Feldern
 Can be on top of others: no, a doodad replaces the tiles under it	Kann auf anderen liegen: nein, ein Doodad ersetzt die Felder darunter
 Place anywhere: always	Überall platzieren: immer
@@ -957,8 +958,8 @@ Terrain copy includes d&oodads	Geländekopie enthält D&oodads
 &Program options…\tCtrl+,	&Programmoptionen…\tStrg+,
 &Options	&Optionen
 Report &feedback…	&Feedback melden…
-Report an &issue on GitHub	&Problem auf GitHub melden
-Join &Discord	&Discord beitreten
+Report &issue on GitHub	&Problem auf GitHub melden
+&Join Discord	&Discord beitreten
 StarDraft 2 on &GitHub	StarDraft 2 auf &GitHub
 Check for &updates	Nach &Updates suchen
 &About StarDraft 2	&Über StarDraft 2
@@ -1762,7 +1763,7 @@ Do &not send	&Nicht senden
 Crash report	Absturzbericht
 Ask at the next start after a crash (default)	Beim nächsten Start nach einem Absturz fragen (Standard)
 The reports stay on this computer	Die Berichte bleiben auf diesem Computer
-Show &minimap	&Minikarte anzeigen
+&Minimap	&Minikarte
 Hide	Ausblenden
 La&yers	&Ebenen
 &Terrain	&Gelände
@@ -1835,7 +1836,7 @@ Un&pin	&Lösen
 : the file is not a map (.scm, .scx, .chk) or a project	: Die Datei ist keine Karte (.scm, .scx, .chk) und kein Projekt
 : this block cannot be built yet	: Dieser Block kann noch nicht erstellt werden
 : this layer is hidden. View > Layers shows it again (then you can edit it).	: Diese Ebene ist ausgeblendet. Ansicht > Ebenen zeigt sie wieder an (dann kann sie bearbeitet werden).
-Add a script	Skript hinzufügen
+Add script	Skript hinzufügen
 Added to the favorites: 	Zu den Favoriten hinzugefügt:
 Crash reports: ask at the next start after a crash	Absturzberichte: Beim nächsten Start nach einem Absturz fragen
 Automatic (the language of Windows)	Automatisch (die Sprache von Windows)
@@ -1858,7 +1859,7 @@ An error stopped the program the last time. Send the crash report to the develop
 Terran Marine	Terranischer Marine
 The language of the program's texts	Die Sprache der Programmtexte
 The map has 	Die Karte hat
-The minimap is hidden (View > Show minimap shows it again)	Die Minikarte ist ausgeblendet (Ansicht > Minikarte anzeigen blendet sie wieder ein)
+The minimap is hidden (View > Minimap shows it again)	Die Minikarte ist ausgeblendet (Ansicht > Minikarte blendet sie wieder ein)
 The minimap shows	Die Minikarte zeigt
 player array	Spielerfeld
 Player arrays	Spielerfelder
@@ -1979,10 +1980,10 @@ The game's Always display flag for this action	Die Markierung „Immer anzeigen�
 Could not set the classic triggers. A long trigger needs a switch that no trigger uses.	Die klassischen Auslöser konnten nicht gesetzt werden. Ein langer Auslöser braucht einen Schalter, den kein Auslöser verwendet.
 Show &grid	&Raster anzeigen
 Zoom &in	&Vergrößern
-Zoom &out	Ver&kleinern
+&Zoom out	Ver&kleinern
 &Actual size	&Originalgröße
 &Fit map	Karte &einpassen
-In-&game view (experimental)	&Spielansicht (experimentell)
+In-game &view (experimental)	&Spielansicht (experimentell)
  The total is more than the game has room for. Build stops.	 Die Summe ist größer als der Platz im Spiel. Die Erstellung stoppt.
 Feedback is anonymous. It goes on the StarDraft Discord server for review. Do not include sensitive or private information. Ctrl+Enter sends it.	Feedback ist anonym. Es wird auf dem StarDraft-Discord-Server zur Prüfung veröffentlicht. Geben Sie keine sensiblen oder privaten Informationen an. Strg+Eingabe sendet es.
 Open the Discord server	Den Discord-Server öffnen
@@ -2208,7 +2209,7 @@ Gaps	Lücken
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	Boden, den Einheiten betreten können, den die Wegfindung des Spiels aber nicht verbindet, bei Feld %d, %d
 No pathing problems: %d regions, %d connected areas	Keine Wegfindungsprobleme: %d Regionen, %d verbundene Bereiche
 Passage that only small units fit through, at tile %d, %d	Durchgang, durch den nur kleine Einheiten passen, bei Feld %d, %d
-Pathing is hidden (View > Overlays)	Die Wegfindung ist ausgeblendet (Ansicht > Überlagerungen)
+Pathing is hidden (View > Display)	Die Wegfindung ist ausgeblendet (Ansicht > Anzeige)
 Pathing region %d: %d tiles, %ls; connected area %d (%d regions)	Wegfindungsregion %d: %d Felder, %ls; verbundener Bereich %d (%d Regionen)
 Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map.	Wegfindung: %d Probleme (%d Regionen, %d verbundene Bereiche). Wählen Sie eines aus, um es auf der Karte anzuzeigen.
 Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here.	Wegfindung: Jeder verbundene Bereich (der Boden, über den Einheiten laufen können) hat seine eigene Farbe. Dunkel: Hier können Einheiten nicht laufen.
@@ -2239,7 +2240,7 @@ Contents	Inhalt
 Help	Hilfe
 The help pages are not in this build. Open in the browser shows them on the web.	Die Hilfeseiten sind nicht in diesem Build enthalten. „Im Browser öffnen“ zeigt sie im Web.
 Open the help page of this field (F1)	Die Hilfeseite dieses Feldes öffnen (F1)
-Floating &palettes	Schwebende &Paletten
+Floating palette&s	Schwebende &Paletten
 &Floating palette	&Schwebende Palette
 &Terrain palette	&Geländepalette
 &Unit palette	&Einheitenpalette
@@ -2315,12 +2316,12 @@ Moved Sprites back to the side bar	Sprites zurück in die Seitenleiste verschobe
 Ground &height	Boden&höhe
 Ground that blocks the line of &sight	Boden, der die &Sichtlinie blockiert
 &Buildable ground	&Bebaubarer Boden
-Terrain flags are hidden (View > Overlays)	Geländeeigenschaften sind ausgeblendet (Ansicht > Überlagerungen)
+Terrain flags are hidden (View > Display)	Geländeeigenschaften sind ausgeblendet (Ansicht > Anzeige)
 Terrain flags: walkable (green), not walkable (red)	Geländeeigenschaften: begehbar (grün), nicht begehbar (rot)
 Terrain flags: low ground (blue), middle ground (yellow), high ground (red)	Geländeeigenschaften: niedriges Gelände (blau), mittleres Gelände (gelb), hohes Gelände (rot)
 Terrain flags: the ground that blocks the line of sight (purple)	Geländeeigenschaften: der Boden, der die Sichtlinie blockiert (violett)
 Terrain flags: buildable (green), not buildable (red)	Geländeeigenschaften: bebaubar (grün), nicht bebaubar (rot)
-G&raphics	&Grafik
+Grap&hics	&Grafik
 &Overlays	&Überlagerungen
 &Workspaces	&Arbeitsbereiche
 Select a trigger first	Wählen Sie zuerst einen Auslöser aus
@@ -2352,7 +2353,7 @@ Fog of war: what the selected player (the Units palette's) sees when the game st
 Fog of war is hidden	Der Kriegsnebel ist ausgeblendet
  actions deleted	 Aktionen gelöscht
  conditions deleted	 Bedingungen gelöscht
-&Decorate the terrain	Gelände &dekorieren
+&Decorate terrain	Gelände &dekorieren
 A &few doodads	&Wenige Doodads
 &Some doodads	&Einige Doodads
 &Many doodads	&Viele Doodads
@@ -2428,7 +2429,7 @@ Map revealers show	Kartenaufdecker werden angezeigt
 Map revealers are hidden (View > Layers shows them again)	Kartenaufdecker sind ausgeblendet (Ansicht > Ebenen zeigt sie wieder an)
 Nothing placed: each selected player has a map revealer on every square	Nichts platziert: Jeder ausgewählte Spieler hat auf jedem Quadrat einen Kartenaufdecker
 There are no map revealers on the map	Auf der Karte gibt es keine Kartenaufdecker
-&Units list	&Einheitenliste
+&Unit list	&Einheitenliste
 Search the units	Einheiten durchsuchen
 No.	Nr.
 X	X
@@ -2457,9 +2458,7 @@ Creep shows	Kriecher wird angezeigt
 Creep is hidden (View > Layers shows it again)	Der Kriecher ist ausgeblendet (Ansicht > Ebenen zeigt ihn wieder an)
 &Creep	&Kriecher
 Simulate melee &mining	Melee-&Abbau simulieren
-Simulate melee &mining (experimental)	Melee-&Abbau simulieren (experimentell)
 Simulate com&bat of the selected units	Ge&fecht der ausgewählten Einheiten simulieren
-Simulate com&bat of the selected units (experimental)	Ge&fecht der ausgewählten Einheiten simulieren (experimentell)
 &Tools	&Werkzeuge
 press the second key (Esc: none)	Drücken Sie die zweite Taste (Esc: keine)
 that command is not available here	Dieser Befehl ist hier nicht verfügbar
@@ -2599,7 +2598,7 @@ Town a&reas	Basis&gebiete
 Copied: 	Kopiert: 
 Report feedback on the selected terrain…	Feedback zum ausgewählten Gelände senden…
 The selected terrain (tile x, y):	Das ausgewählte Gelände (Feld x, y):
-&Randomize unit direction when placed	Einheitenrichtung beim Platzieren &zufällig
+Randomize unit &direction when placed	Einheitenrichtung beim Platzieren &zufällig
 Units get a random direction when placed	Einheiten erhalten beim Platzieren eine zufällige Richtung
 Units face down and right	Einheiten blicken nach unten rechts
 more	mehr
@@ -2624,7 +2623,7 @@ Making the terrain…	Gelände wird erstellt…
 Generating terrain (ISOM, MTXM)…	Gelände (ISOM, MTXM) wird generiert…
 Copying the terrain…	Gelände wird kopiert…
 Map loading	Karte laden
-Find a &command…	&Befehl suchen…
+Find &command…	&Befehl suchen…
 Find a command or an option	Befehl oder Option suchen
 Not available now: 	Jetzt nicht verfügbar: 
 Turn &off all overlays	&Alle Überlagerungen ausschalten
@@ -3018,7 +3017,7 @@ Report feedback…	Feedback melden…
 &Lock or unlock	S&perren oder entsperren
 &Map Layers	&Kartenebenen
 &Merge down	Nach unten &zusammenführen
-&Modes	&Modi
+Map conten&t	&Karteninhalt
 &New layer	&Neue Ebene
 &Select all layers	&Alle Ebenen auswählen
 , and more	, und mehr
@@ -3029,8 +3028,8 @@ Report feedback…	Feedback melden…
 : the Sounds tab imports only sounds (WAV, OGG). The All files tab takes any file.	: Die Registerkarte Sounds importiert nur Sounds (WAV, OGG). Die Registerkarte Alle Dateien nimmt jede Datei an.
 : the game uses that name	: Das Spiel verwendet diesen Namen
 : the layers are flattened	: Die Ebenen werden zusammengefügt
-: this layer is hidden (View > Modes), so you cannot edit it. Show the layer?	: Diese Ebene ist ausgeblendet (Ansicht > Modi), daher können Sie sie nicht bearbeiten. Ebene einblenden?
-: this layer is hidden. View > Modes shows it again (then you can edit it).	: Diese Ebene ist ausgeblendet. Mit Ansicht > Modi blenden Sie sie wieder ein (dann können Sie sie bearbeiten).
+: this layer is hidden (View > Map content), so you cannot edit it. Show the layer?	: Diese Ebene ist ausgeblendet (Ansicht > Karteninhalt), daher können Sie sie nicht bearbeiten. Ebene einblenden?
+: this layer is hidden. View > Map content shows it again (then you can edit it).	: Diese Ebene ist ausgeblendet. Mit Ansicht > Karteninhalt blenden Sie sie wieder ein (dann können Sie sie bearbeiten).
 A bridge or a ramp needs its ground in the same layer: paint the terrain in this layer, or select the layer that has it	Eine Brücke oder Rampe braucht ihren Boden in derselben Ebene: Malen Sie das Gelände in dieser Ebene oder wählen Sie die Ebene aus, die es enthält
 A locked layer cannot be deleted	Eine gesperrte Ebene kann nicht gelöscht werden
 A locked layer cannot be merged	Eine gesperrte Ebene kann nicht zusammengeführt werden
@@ -3046,12 +3045,12 @@ Background	Hintergrund
 Could not export the map: 	Die Karte konnte nicht exportiert werden: 
 Could not read the file: 	Die Datei konnte nicht gelesen werden: 
 Could not save 	Konnte nicht gespeichert werden: 
-Creep is hidden (View > Modes shows it again)	Kriecher ist ausgeblendet (Ansicht > Modi blendet ihn wieder ein)
+Creep is hidden (View > Map content shows it again)	Kriecher ist ausgeblendet (Ansicht > Karteninhalt blendet ihn wieder ein)
 Cut the terrain: what is under the layer shows in its place (one undo step)	Gelände ausgeschnitten: Was unter der Ebene liegt, wird an ihrer Stelle angezeigt (ein Rückgängig-Schritt)
 Delete the selected layers (Del in Map layers)	Ausgewählte Ebenen löschen (Entf in Kartenebenen)
 Did not add 	Nicht hinzugefügt: 
 Drag to move the layer in the list	Ziehen, um die Ebene in der Liste zu verschieben
-E&xport map…	Karte e&xportieren…
+Expor&t map…	Karte e&xportieren…
 Establishing shot	Totale
 Export settings	Exporteinstellungen
 Exported 	Exportiert: 
@@ -3093,7 +3092,7 @@ Nothing to move there: this layer has no terrain in the selection	Dort gibt es n
 Open a map first: the files go into the map	Öffnen Sie zuerst eine Karte: Die Dateien kommen in die Karte
 Paste on the layer: click to place it, and then drag to move it. R turns it, M mirrors it. Right-click or Esc stops.	Auf der Ebene einfügen: Klicken zum Platzieren, dann Ziehen zum Verschieben. R dreht, M spiegelt. Rechtsklick oder Esc bricht ab.
 Pasted on the layer. Drag to move it. Ctrl+V pastes again.	Auf der Ebene eingefügt. Ziehen zum Verschieben. Strg+V fügt erneut ein.
-Protected terrain is hidden (View > Modes shows it again)	Geschütztes Gelände ist ausgeblendet (Ansicht > Modi blendet es wieder ein)
+Protected terrain is hidden (View > Map content shows it again)	Geschütztes Gelände ist ausgeblendet (Ansicht > Karteninhalt blendet es wieder ein)
 Put the layers back in the side bar	Ebenen zurück in die Seitenleiste setzen
 Remove this symmetry anchor	Diesen Symmetrieanker entfernen
 Removed the file	Datei entfernt
@@ -3115,8 +3114,8 @@ That belongs to a locked layer, or the active layer is locked: nothing changed	D
 The Background does not move. Select a layer in the list.	Der Hintergrund lässt sich nicht verschieben. Wählen Sie eine Ebene in der Liste aus.
 The Background is hidden: nothing changed	Der Hintergrund ist ausgeblendet: Nichts wurde geändert
 The game or StarDraft uses that name: select another name	Das Spiel oder StarDraft verwendet diesen Namen: Wählen Sie einen anderen Namen
-The layer &above	Die Ebene &darüber
-The layer &below	Die Ebene da&runter
+Select layer &above	Ebene &darüber auswählen
+Select layer &below	Ebene da&runter auswählen
 The layer is hidden: nothing changed	Die Ebene ist ausgeblendet: Nichts wurde geändert
 The layer is locked	Die Ebene ist gesperrt
 The layer is locked: nothing changed	Die Ebene ist gesperrt: Nichts wurde geändert
@@ -3233,7 +3232,7 @@ Search technologies	Technologien suchen
 Map layers: terrain outside of map boundaries shows	Kartenebenen: Gelände außerhalb der Kartengrenzen wird angezeigt
 Map layers: terrain outside of map boundaries is hidden	Kartenebenen: Gelände außerhalb der Kartengrenzen ist ausgeblendet
 Terrain can be edited only on the map. To have terrain outside of it, paint it on a layer, then move the layer out (Map layers > Move layer).	Gelände lässt sich nur auf der Karte bearbeiten. Um Gelände außerhalb davon zu haben, malen Sie es auf einer Ebene und verschieben Sie die Ebene dann nach außen (Kartenebenen > Ebene verschieben).
-Simulate r&ush distance (experimental)	Rush-Distanz &simulieren (experimentell)
+Simulate r&ush distance	Rush-Distanz &simulieren
 Rush distance	Rush-Distanz
 Worker race	Arbeiter-Volk
 Reached	Erreicht
@@ -3329,7 +3328,7 @@ The units' icons in the palettes and the Data workspace: in the accent color, no
 Unit icons	Einheitensymbole
 Unit icons: in the accent color	Einheitensymbole: in der Akzentfarbe
 Unit icons: in the game's yellow	Einheitensymbole: im Gelb des Spiels
-Duplicate &linked	&Verknüpft duplizieren
+Duplicate lin&ked	&Verknüpft duplizieren
 No unit reached its end	Keine Einheit hat ihr Ziel erreicht
 Rush distance: no unit reached its end	Rush-Distanz: Keine Einheit hat ihr Ziel erreicht
 Each unit goes from each start location to each other start location, at Fastest	Jede Einheit geht von jedem Startort zu jedem anderen Startort, mit Schnellste
@@ -3356,8 +3355,8 @@ S&lower	&Langsamer
 &Faster	&Schneller
 Simulation &settings	&Einstellungen der Simulation
 Simulation &options…	Simulations&optionen…
-&Close the simulation	Simulation &schließen
-&Simulation	&Simulation
+&Close simulation	Simulation &schließen
+&Simulation (experimental)	&Simulation (experimentell)
 Fog of war	Kriegsnebel
 Report feedback on the simulation…	Feedback zur Simulation melden…
 Unit: %ls	Einheit: %ls
@@ -3489,7 +3488,7 @@ Select a base in the panel to play	Wählen Sie im Panel eine Basis zum Spielen a
 &Mod terrain mapper…	&Mod-Geländezuordnung…
 &New Hyperion map	Neue &Hyperion-Karte
 &Open…	&Öffnen…
-&Pie palette	&Kreispalette
+Pie palett&e	&Kreispalette
 &Program options…	&Programmoptionen…
 &Quick open…	&Schnell öffnen…
 &Quick picker…	&Schnellauswahl…
@@ -3819,7 +3818,7 @@ A session is open. Leave it first.	Eine Sitzung ist offen. Verlassen Sie sie zue
 Canceling…	Wird abgebrochen…
 Cannot connect to scmscx.com. Check the internet connection.	Keine Verbindung zu scmscx.com. Prüfen Sie die Internetverbindung.
 Cannot write the map into 	Die Karte kann nicht geschrieben werden in 
-Co&llaborative editing (experimental)	&Gemeinsames Bearbeiten (experimentell)
+Colla&borative editing (experimental)	&Gemeinsames Bearbeiten (experimentell)
 Colla&borators on the minimap	&Mitarbeitende auf der Minikarte
 Collaboration	Zusammenarbeit
 Collaborative editing	Gemeinsames Bearbeiten
@@ -3980,7 +3979,7 @@ It does not fit within %d pixels.	Sie passt in %d Pixeln Umkreis nirgends.
 It fits less than 8 pixels away.	Sie passt weniger als 8 Pixel entfernt.
 It fits %d pixels away.	Sie passt %d Pixel entfernt.
 Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	Wegfindungsprobleme zeigen die Wegfindungsknoten, an denen die Einheit nicht passt. An einem roten Knoten können Einheiten hängen bleiben.
-Pathing problems are hidden (View > Overlays)	Wegfindungsprobleme sind ausgeblendet (Ansicht > Überlagerungen)
+Pathing problems are hidden (View > Display)	Wegfindungsprobleme sind ausgeblendet (Ansicht > Anzeige)
 Pathing problems for %ls	Wegfindungsprobleme für %ls
 Select the &tiles at this pathing node	&Felder an diesem Wegfindungsknoten auswählen
 Selected 1 tile at the pathing node of region %d	1 Feld am Wegfindungsknoten von Region %d ausgewählt
@@ -4544,3 +4543,7 @@ The game that the map is saved for	Das Spiel, für das die Karte gespeichert wir
 Snap &sprites to the grid	&Sprites am Raster ausrichten
 Snap &locations to the grid	Orte am Raster ausrichten (&L)
 Location names in lines that &fit	Orts&namen in Zeilen, die passen
+Displa&y	&Anzeige
+Displa&y options	&Anzeigeoptionen
+&Snap selection to the grid	Auswahl am Raster au&srichten
+&Snap units to the grid	Einheiten am Raster au&srichten

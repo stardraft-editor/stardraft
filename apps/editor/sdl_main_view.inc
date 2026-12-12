@@ -86,8 +86,8 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
     }
     Editor& ed = *gState.ed;
     clampCamera();
-    // The terrain when it changed, or a layer (View > Modes: no terrain, or no doodads' tiles) went on or off.
-    // (and the creep when it changed: View > Modes > Creep, core/creep_layer.inc)
+    // The terrain when it changed, or a layer (View > Map content: no terrain, or no doodads' tiles) went on or off.
+    // (and the creep when it changed: View > Map content > Creep, core/creep_layer.inc)
     static MapLayers uploaded;
     static uint64_t uploadedCreep = 0, uploadedOutside = 0, uploadedClear = 0;
     const uint64_t creepRev = creepRevision(ed);

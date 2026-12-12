@@ -632,7 +632,7 @@ Users (STRATEGY.md, "Users"):
 
 ### Creep and fog
 
-- TER-77: Creep (View > Modes > Creep) shows the creep at the start of a game. Makers are Hatchery, Lair, Hive, Creep
+- TER-77: Creep (View > Map content > Creep) shows the creep at the start of a game. Makers are Hatchery, Lair, Hive, Creep
   Colony, Sunken Colony and Spore Colony (by type); a Hatchery and a Creep Colony make creep only when complete. A maker's
   area has half axes 320 x 200 pixels. A tile can carry creep when it is not unbuildable, not partly walkable, and the
   tile south of it is not unbuildable. The bottom row and five tiles at each end of the row above are unbuildable.
@@ -648,13 +648,13 @@ Users (STRATEGY.md, "Users"):
 - TER-81: Paint fog and Erase fog (Shift+F; tool group 6) change MASK for the players selected under the tools (1 to 8; at
   least one), with the brush, a rectangle or a fill. One edit is one undo step, "Change the fog of war". While a fog tool
   is on, the overlay shows the MASK of those players only: dark where all have fog, gray where some have it.
-- TER-82: View > Overlays > Fog of war of the selected player shows what that player sees at the start: units' sight (the
+- TER-82: View > Display > Fog of war of the selected player shows what that player sees at the start: units' sight (the
   project's units.dat Sight Range, else the game's), shared vision of the force, a ground unit does not see higher ground,
   a flying unit sees all, start locations see nothing. Players 9 to 12 are unexplored where one of players 1 to 8 is.
 
 ### Terrain overlays
 
-- TER-83: View > Overlays > Terrain flags has these views: Walkable, Height, Blocks view, Buildable, Creep, Provides cover,
+- TER-83: View > Display > Terrain flags has these views: Walkable, Height, Blocks view, Buildable, Creep, Provides cover,
   Doodad tiles, Isometric terrain. They come from the tileset (VF4 and CV5 flags) and the map's tiles. The colors are in
   Program options > Overlays. The shapes are made again when the terrain, tileset or view changes.
 

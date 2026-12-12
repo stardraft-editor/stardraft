@@ -1,7 +1,7 @@
-// The Units list (View > Units list; Discord feedback #126; portable, core.inc): the list of the map's units in the left
+// The Units list (View > Unit list; Discord feedback #126; portable, core.inc): the list of the map's units in the left
 // column of the Unit properties window (views_unit_props.inc), with a search by type or owner. A pick selects the unit on
 // the map, the view goes to it and the window shows that unit. Delete deletes the selected units, Ctrl+Z and Ctrl+Y do
-// the map's undo and redo, and the list follows the map. View > Units list opens the window (showUnitsList).
+// the map's undo and redo, and the list follows the map. View > Unit list opens the window (showUnitsList).
 
 // The owner's name in the list: Player 1 to Player 12, the twelfth being the neutral player (owner 11: Neutral).
 std::wstring unitsListOwner(int owner) {
@@ -75,7 +75,7 @@ void unitsListCenter(int unit) {
 // window is closed for good).
 void showUnitProperties(int index);
 
-// View > Units list: the Unit properties window with the list (its first selected unit, else the first unit).
+// View > Unit list: the Unit properties window with the list (its first selected unit, else the first unit).
 void showUnitsList() {
     AppState& app = shellState();
     if (!app.ed || !app.ed->isOpen()) return;

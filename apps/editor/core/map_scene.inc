@@ -1,6 +1,6 @@
 // The map's scene (portable, core.inc; moved from main.cpp's buildScene and tiles_view.inc): what the renderer draws on
 // the terrain each frame. The grid (View > Show grid, Grid size), the pathing overlays, the doodads' overlays and the
-// sprites (View > Modes), the units with their overlays, shadows, add-on connectors, turrets and idle animations (the
+// sprites (View > Map content), the units with their overlays, shadows, add-on connectors, turrets and idle animations (the
 // game's ticks: advanceAnims), a moved selection in red where it does not fit, the locations with their names, the
 // selection circles, the terrain selection, the ranges (View > Show ranges), the symmetry axes, the paste ghosts, the
 // unit, sprite or doodad to place (the doodad's tiles: ghostTiles, the renderer's terrain preview), the Rectangle mode's
@@ -12,7 +12,7 @@ void dataLoadForProject();
 void applyProjectGraphics(UnitSprites& sp);  // the project's graphics edits on `sp` (core/project_build.inc)
 int gUnitGraphics = 0;  // changes when syncMapUnitGraphics gives the map other unit graphics
 
-// View > Modes: the terrain the renderer gets when a layer is off: no terrain (black), or the terrain without the
+// View > Map content: the terrain the renderer gets when a layer is off: no terrain (black), or the terrain without the
 // doodads' tiles (StarEdit's copy, TILE); with the start creep's tiles (Creep: core/creep_layer.inc).
 TerrainLayer terrainWithLayers(const Editor& ed) {
     TerrainLayer t = !gLayers.terrain || gLayers.doodads ? ed.terrain()
@@ -801,14 +801,14 @@ render::Scene buildScene() {
         for (float x = std::ceil((x0 - ox) / gw) * gw + ox; x <= x1; x += gw) s.rects.push_back({x, y0, x + t, y1, rgba, true});
         for (float y = std::ceil((y0 - oy) / gh) * gh + oy; y <= y1; y += gh) s.rects.push_back({x0, y, x1, y + t, rgba, true});
     }
-    // View > Overlays: Terrain flags, Pathing (core/pathing_layer.inc), then Show town areas.
-    addTerrainFlagsLayer(s);  // (View > Overlays > Terrain flags: core/terrain_flags_layer.inc)
+    // View > Display: Terrain flags, Pathing (core/pathing_layer.inc), then Show town areas.
+    addTerrainFlagsLayer(s);  // (View > Display > Terrain flags: core/terrain_flags_layer.inc)
     addPathingLayer(s);
     addPathOverlays(s);
     addStarsLayer(ed, s);  // (the stars behind space: core/stars_layer.inc)
-    addCreepEdges(ed, s);  // (View > Modes > Creep: core/creep_layer.inc)
+    addCreepEdges(ed, s);  // (View > Map content > Creep: core/creep_layer.inc)
     addMapLayersOverlay(ed, s);  // (core/map_layers.inc)
-    addProtectedLayer(ed, s);  // (View > Modes > Protected terrain: core/protected_layer.inc)
+    addProtectedLayer(ed, s);  // (View > Map content > Protected terrain: core/protected_layer.inc)
     void addMapResizeOverlay(render::Scene & s);  // (Edit > Resize map: core/map_resize_mode.inc)
     addMapResizeOverlay(s);
 
@@ -825,7 +825,7 @@ render::Scene buildScene() {
     const float viewLeft = app.camX, viewTop = app.camY, viewRight = app.camX + float(viewW) / viewZoom, viewBottom = app.camY + float(viewH) / viewZoom;
     auto inView = [&](float x, float y) { return x >= viewX0 && x <= viewX1 && y >= viewY0 && y <= viewY1; };
 
-    // Doodad overlays and other map sprites (THG2). View > Modes: a doodad's overlay goes with the doodads, the rest with
+    // Doodad overlays and other map sprites (THG2). View > Map content: a doodad's overlay goes with the doodads, the rest with
     // the sprites.
     // (x, y, sprite) of the doodads' overlays: made again when the map changes
     static std::set<std::tuple<uint16_t, uint16_t, uint32_t>> overlays;
@@ -991,10 +991,10 @@ render::Scene buildScene() {
     terrainSelScene(s, wx, wy);  // Terrain selection (copy area)
     mapPickScene(s);  // a trigger value's pick: what a click selects, and the value now (core/map_pick.inc)
 
-    addPsiPower(s);  // View > Overlays > Psi power (core/psi_power.inc)
-    addUnitHitboxes(s);  // View > Overlays > Unit collision boxes (core/unit_hitboxes.inc)
-    addResourceZones(s);  // View > Overlays > Invalid resource depot, node (core/resource_zones.inc)
-    addFogLayer(s);  // View > Overlays > Fog of war (core/fog_layer.inc)
+    addPsiPower(s);  // View > Display > Psi power (core/psi_power.inc)
+    addUnitHitboxes(s);  // View > Display > Unit collision boxes (core/unit_hitboxes.inc)
+    addResourceZones(s);  // View > Display > Invalid resource depot, node (core/resource_zones.inc)
+    addFogLayer(s);  // View > Display > Fog of war (core/fog_layer.inc)
     if (gRangeKinds && app.mode == Mode::Units) rangesScene(s, moveDX, moveDY);  // (they follow a unit being moved)
 
     // Symmetry axes.

@@ -1,7 +1,7 @@
 // The pathing layer and the pathing check (roadmap R35, feedback #75; portable, core.inc), from the library's regions
 // (stardraft/pathing_regions.h): StarCraft's ground pathing as the game computes it when a game starts.
-//   - View > Overlays > Pathing: the walkable minitiles, each region of the game in its own tint with its borders, and
-//     the ground that units cannot walk on dark. View > Overlays > Pathing shows the connected areas: each group of
+//   - View > Display > Pathing: the walkable minitiles, each region of the game in its own tint with its borders, and
+//     the ground that units cannot walk on dark. View > Display > Pathing shows the connected areas: each group of
 //     regions that ground units can go between in its own tint (the game's region groups).
 //   - Scenario > Check pathing: the nooks and crannies (checkPathing) in a list picker, each with its place and a fix.
 //     A pick shows the place on the map (the layer goes on, the problem has a mark) and the status bar tells the fix;
@@ -57,7 +57,7 @@ struct PathingLayer {
     // The map that Scenario > Check pathing ran for (its problems show then); the problem picked (-1 none).
     const Editor* checkFor = nullptr;
     int shown = -1;
-    // View > Overlays > Pathing > Pathing problems: the nodes where the unit's box does not fit. `unit`: the unit whose
+    // View > Display > Pathing > Pathing problems: the nodes where the unit's box does not fit. `unit`: the unit whose
     // box it checks (default the Zerg Ultralisk; -1 all unit sizes); `lowToo`: the Low and Info grades show too.
     bool problems = false;
     int unit = 39;
@@ -539,7 +539,7 @@ void pathingProblemsToggle() {
     pathingLayerPoll();
     shellMenusChanged();
     appState().dirty = true;
-    setMessage(gPathing.problems ? pathingProblemsLegendText() : tr(L"Pathing problems are hidden (View > Overlays)"));
+    setMessage(gPathing.problems ? pathingProblemsLegendText() : tr(L"Pathing problems are hidden (View > Display)"));
 }
 
 // The unit whose box the overlay checks (-1: all unit sizes).
@@ -663,7 +663,7 @@ void pathingLayerToggle() {
     pathingLayerPoll();
     shellMenusChanged();
     appState().dirty = true;
-    setMessage(gPathing.on ? pathingLegendText() : tr(L"Pathing is hidden (View > Overlays)"));
+    setMessage(gPathing.on ? pathingLegendText() : tr(L"Pathing is hidden (View > Display)"));
 }
 
 void pathingLayerMode(bool areas) {

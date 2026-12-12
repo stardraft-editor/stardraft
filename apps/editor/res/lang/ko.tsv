@@ -106,7 +106,7 @@ the map you edit here (Brood War format)	여기서 편집하는 맵 (Brood War �
 euddraft's build file: Build writes it	euddraft의 빌드 파일: 빌드가 이 파일을 씁니다
 the built map: Build (Ctrl+B) writes it to the Output file	빌드된 맵: 빌드(Ctrl+B)가 출력 파일에 씁니다
 the built map: Build (Ctrl+B) writes it	빌드된 맵: 빌드(Ctrl+B)가 이 파일을 씁니다
-your code (epScript). To add more, use File > Project > Add a script.	사용자 코드(epScript). 더 추가하려면 파일 > 프로젝트 > 스크립트 추가를 사용하세요.
+your code (epScript). To add more, use File > Project > Add script.	사용자 코드(epScript). 더 추가하려면 파일 > 프로젝트 > 스크립트 추가를 사용하세요.
 The project goes into the new folder 	프로젝트가 들어갈 새 폴더: 
 \\ in the location above:\r\n\r\n	\\ 위 로케이션에:\r\n\r\n
 \r\nOn the first build, StarDraft 2 downloads euddraft from GitHub into its own folder.\r\nStarDraft does not change other copies on this computer. A map that you open\r\nstays a regular map. Only a project can be built.	\r\n첫 빌드에서 StarDraft 2는 GitHub에서 euddraft를 자신의 폴더로 내려받습니다.\r\nStarDraft 2는 이 컴퓨터의 다른 사본을 변경하지 않습니다. 열어 둔 맵은\r\n일반 맵으로 유지됩니다. 프로젝트만 빌드할 수 있습니다.
@@ -157,7 +157,7 @@ Could not open the project	프로젝트를 열 수 없습니다
 Opened the project 	프로젝트를 열었습니다: 
  scripts; Build: Ctrl+B)	 스크립트; 빌드: Ctrl+B)
 epScript (*.eps)*.epseudplib Python (*.py)*.py	epScript (*.eps)*.epseudplib Python (*.py)*.py
-Add a script: select one, or type the name of a new one	스크립트 추가: 하나를 선택하거나 새 스크립트의 이름을 입력하세요
+Add script: select one, or type the name of a new one	스크립트 추가: 하나를 선택하거나 새 스크립트의 이름을 입력하세요
 Could not save the project	프로젝트를 저장할 수 없습니다
 Added 	추가함: 
  to the project	 (프로젝트에)
@@ -552,6 +552,7 @@ the trigger "	트리거 "
 Delete 	삭제: 
 Delete	삭제
 &Delete	삭제(&D)
+De&lete	삭제(&L)
 New &trigger	새 트리거(&T)
 New trigger from a te&mplate	템플릿에서 새 트리거(&M)
 New &folder	새 폴더(&F)
@@ -876,7 +877,7 @@ Debug mode: Build adds index checks and the trace for epTrace (Project page > Bu
 &Open project…	프로젝트 열기(&O)…
 &Make this map a project…	이 맵을 프로젝트로 만들기(&M)…
 &Build\tCtrl+B	빌드(&B)\tCtrl+B
-&Add a script…	스크립트 추가(&A)…
+&Add script…	스크립트 추가(&A)…
 Open project &folder	프로젝트 폴더 열기(&F)
 Project &settings	프로젝트 설정(&S)
 &New project\tCtrl+N	새 프로젝트(&N)\tCtrl+N
@@ -942,7 +943,7 @@ Place &only where it fits	들어맞는 곳에만 배치(&O)
 &Move to the nearest place where it fits	들어맞는 가장 가까운 곳으로 이동(&M)
 Place &anywhere	어디든 배치(&A)
 &Can be on top of others	다른 것 위에 놓을 수 있음(&C)
-Dragged units go &back to the last place where they fit	끌어온 유닛은 마지막으로 들어맞은 곳으로 돌아감(&B)
+Dragged units &go back to the last place where they fit	끌어온 유닛은 마지막으로 들어맞은 곳으로 돌아감(&G)
 Snap to tiles (32 px): always, a doodad is made of tiles	타일에 맞춤 (32 px): 항상, 장식물은 타일로 이루어져 있습니다
 Can be on top of others: no, a doodad replaces the tiles under it	다른 것 위에 놓을 수 있음: 아니요, 장식물은 아래의 타일을 대체합니다
 Place anywhere: always	어디든 배치: 항상
@@ -957,8 +958,8 @@ Terrain copy includes d&oodads	지형 복사에 장식물 포함(&O)
 &Program options…\tCtrl+,	프로그램 옵션(&P)…\tCtrl+,
 &Options	옵션(&O)
 Report &feedback…	피드백 보내기(&F)…
-Report an &issue on GitHub	GitHub에 문제 보고(&I)
-Join &Discord	Discord 참여(&D)
+Report &issue on GitHub	GitHub에 문제 보고(&I)
+&Join Discord	Discord 참여(&J)
 StarDraft 2 on &GitHub	GitHub의 StarDraft 2(&G)
 Check for &updates	업데이트 확인(&U)
 &About StarDraft 2	StarDraft 2 정보(&A)
@@ -1763,7 +1764,7 @@ Do &not send	보내지 않기(&N)
 Crash report	충돌 보고서
 Ask at the next start after a crash (default)	충돌 후 다음 시작 때 묻습니다(기본값)
 The reports stay on this computer	보고서는 이 컴퓨터에 남습니다
-Show &minimap	미니맵 표시(&M)
+&Minimap	미니맵(&M)
 Hide	숨기기
 La&yers	레이어(&Y)
 &Terrain	지형(&T)
@@ -1836,7 +1837,7 @@ Un&pin	고정 해제(&P)
 : the file is not a map (.scm, .scx, .chk) or a project	: 이 파일은 맵(.scm, .scx, .chk)이나 프로젝트가 아닙니다
 : this block cannot be built yet	: 이 블록은 아직 빌드할 수 없습니다
 : this layer is hidden. View > Layers shows it again (then you can edit it).	: 이 레이어는 숨겨져 있습니다. 보기 > 레이어에서 다시 표시하면 편집할 수 있습니다.
-Add a script	스크립트 추가
+Add script	스크립트 추가
 Added to the favorites: 	즐겨찾기에 추가함: 
 Crash reports: ask at the next start after a crash	충돌 보고서: 충돌 후 다음 시작 때 묻기
 Automatic (the language of Windows)	자동(Windows 언어)
@@ -1859,7 +1860,7 @@ An error stopped the program the last time. Send the crash report to the develop
 Terran Marine	테란 마린
 The language of the program's texts	프로그램 텍스트의 언어
 The map has 	맵에 
-The minimap is hidden (View > Show minimap shows it again)	미니맵이 숨겨져 있습니다 (보기 > 미니맵 표시로 다시 표시합니다)
+The minimap is hidden (View > Minimap shows it again)	미니맵이 숨겨져 있습니다 (보기 > 미니맵으로 다시 표시합니다)
 The minimap shows	미니맵이 표시됩니다
 player array	플레이어 배열
 Player arrays	플레이어 배열
@@ -1980,10 +1981,10 @@ The game's Always display flag for this action	이 동작에 대한 게임의 �
 Could not set the classic triggers. A long trigger needs a switch that no trigger uses.	클래식 트리거를 설정할 수 없습니다. 긴 트리거에는 어떤 트리거도 사용하지 않는 스위치가 필요합니다.
 Show &grid	격자 표시(&G)
 Zoom &in	확대(&I)
-Zoom &out	축소(&O)
+&Zoom out	축소(&Z)
 &Actual size	실제 크기(&A)
 &Fit map	맵 맞춤(&F)
-In-&game view (experimental)	인게임 화면으로 보기(실험적)(&G)
+In-game &view (experimental)	인게임 화면으로 보기(실험적)(&V)
  The total is more than the game has room for. Build stops.	 합계가 게임의 공간보다 큽니다. 빌드가 멈춥니다.
 Feedback is anonymous. It goes on the StarDraft Discord server for review. Do not include sensitive or private information. Ctrl+Enter sends it.	피드백은 익명입니다. 검토를 위해 StarDraft Discord 서버에 게시됩니다. 민감한 정보나 개인 정보를 넣지 마십시오. Ctrl+Enter로 보냅니다.
 Open the Discord server	Discord 서버 열기
@@ -2208,7 +2209,7 @@ Gaps	틈
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	유닛이 걸어 들어갈 수 있지만 게임의 경로가 잇지 않는 땅, 타일 %d, %d
 No pathing problems: %d regions, %d connected areas	경로 문제 없음: 지역 %d개, 연결된 영역 %d개
 Passage that only small units fit through, at tile %d, %d	소형 유닛만 지나갈 수 있는 통로, 타일 %d, %d
-Pathing is hidden (View > Overlays)	경로가 숨겨졌습니다 (보기 > 오버레이)
+Pathing is hidden (View > Display)	경로가 숨겨졌습니다 (보기 > 표시)
 Pathing region %d: %d tiles, %ls; connected area %d (%d regions)	경로 지역 %d: 타일 %d개, %ls; 연결된 영역 %d (지역 %d개)
 Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map.	경로: 문제 %d개 (지역 %d개, 연결된 영역 %d개). 하나를 선택하면 맵에 표시합니다.
 Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here.	경로: 연결된 영역(유닛이 걸어서 지나갈 수 있는 땅)마다 색이 다릅니다. 어두운 곳: 유닛이 걸을 수 없습니다.
@@ -2239,7 +2240,7 @@ Contents	목차
 Help	도움말
 The help pages are not in this build. Open in the browser shows them on the web.	이 빌드에는 도움말 페이지가 없습니다. 브라우저에서 열기를 누르면 웹에서 볼 수 있습니다.
 Open the help page of this field (F1)	이 필드의 도움말 페이지를 엽니다 (F1)
-Floating &palettes	떠 있는 팔레트(&P)
+Floating palette&s	떠 있는 팔레트(&S)
 &Floating palette	떠 있는 팔레트(&F)
 &Terrain palette	지형 팔레트(&T)
 &Unit palette	유닛 팔레트(&U)
@@ -2315,12 +2316,12 @@ Moved Sprites back to the side bar	스프라이트을(를) 사이드바로 되�
 Ground &height	지형 높이(&H)
 Ground that blocks the line of &sight	시야를 가리는 지형(&S)
 &Buildable ground	건설 가능한 지형(&B)
-Terrain flags are hidden (View > Overlays)	지형 속성이 숨겨졌습니다 (보기 > 오버레이)
+Terrain flags are hidden (View > Display)	지형 속성이 숨겨졌습니다 (보기 > 표시)
 Terrain flags: walkable (green), not walkable (red)	지형 속성: 걸을 수 있음(초록), 걸을 수 없음(빨강)
 Terrain flags: low ground (blue), middle ground (yellow), high ground (red)	지형 속성: 낮은 지형(파랑), 중간 지형(노랑), 높은 지형(빨강)
 Terrain flags: the ground that blocks the line of sight (purple)	지형 속성: 시야를 가리는 지형(보라)
 Terrain flags: buildable (green), not buildable (red)	지형 속성: 건설 가능(초록), 건설 불가(빨강)
-G&raphics	그래픽(&R)
+Grap&hics	그래픽(&H)
 &Overlays	오버레이(&O)
 &Workspaces	작업 공간(&W)
 Select a trigger first	먼저 트리거를 선택하세요
@@ -2352,7 +2353,7 @@ Fog of war: what the selected player (the Units palette's) sees when the game st
 Fog of war is hidden	전장의 안개가 숨겨졌습니다
  actions deleted	개 동작을 삭제했습니다
  conditions deleted	개 조건을 삭제했습니다
-&Decorate the terrain	지형 꾸미기(&D)
+&Decorate terrain	지형 꾸미기(&D)
 A &few doodads	장식물 조금(&F)
 &Some doodads	장식물 보통(&S)
 &Many doodads	장식물 많이(&M)
@@ -2428,7 +2429,7 @@ Map revealers show	맵 리비일러를 표시합니다
 Map revealers are hidden (View > Layers shows them again)	맵 리비일러를 숨겼습니다 (보기 > 레이어에서 다시 표시)
 Nothing placed: each selected player has a map revealer on every square	배치하지 않음: 고른 플레이어마다 모든 칸에 맵 리비일러가 이미 있습니다
 There are no map revealers on the map	맵에 맵 리비일러가 없습니다
-&Units list	유닛 목록(&U)
+&Unit list	유닛 목록(&U)
 Search the units	유닛 검색
 No.	번호
 X	X
@@ -2457,9 +2458,7 @@ Creep shows	점막이 표시됩니다
 Creep is hidden (View > Layers shows it again)	점막이 숨겨졌습니다 (보기 > 레이어에서 다시 표시)
 &Creep	점막(&C)
 Simulate melee &mining	근접 채취 시뮬레이션(&M)
-Simulate melee &mining (experimental)	근접 채취 시뮬레이션(&M) (실험적)
 Simulate com&bat of the selected units	선택한 유닛의 전투 시뮬레이션(&B)
-Simulate com&bat of the selected units (experimental)	선택한 유닛의 전투 시뮬레이션(&B) (실험적)
 &Tools	도구(&T)
 press the second key (Esc: none)	두 번째 키를 누르십시오 (Esc: 취소)
 that command is not available here	여기서는 그 명령을 사용할 수 없습니다
@@ -2599,7 +2598,7 @@ Town a&reas	기지 구역(&R)
 Copied: 	복사함: 
 Report feedback on the selected terrain…	피드백 보고: 선택한 지형…
 The selected terrain (tile x, y):	선택한 지형 (타일 x, y):
-&Randomize unit direction when placed	배치할 때 유닛 방향 무작위(&R)
+Randomize unit &direction when placed	배치할 때 유닛 방향 무작위(&D)
 Units get a random direction when placed	배치할 때 유닛 방향이 무작위로 정해집니다
 Units face down and right	유닛이 오른쪽 아래를 봅니다
 more	나머지
@@ -2624,7 +2623,7 @@ Making the terrain…	지형 만드는 중…
 Generating terrain (ISOM, MTXM)…	지형 생성 중 (ISOM, MTXM)…
 Copying the terrain…	지형 복사 중…
 Map loading	맵 불러오기
-Find a &command…	명령 찾기(&C)…
+Find &command…	명령 찾기(&C)…
 Find a command or an option	명령 또는 옵션 찾기
 Not available now: 	지금은 사용할 수 없음: 
 Turn &off all overlays	모든 오버레이 끄기(&O)
@@ -3048,7 +3047,7 @@ Report feedback…	피드백 보내기…
 &Lock or unlock	잠금/해제(&L)
 &Map Layers	맵 레이어(&M)
 &Merge down	아래로 병합(&M)
-&Modes	모드(&M)
+Map conten&t	맵 내용(&T)
 &New layer	새 레이어(&N)
 &Select all layers	모든 레이어 선택(&S)
 , and more	 외 더 있음
@@ -3059,8 +3058,8 @@ Report feedback…	피드백 보내기…
 : the Sounds tab imports only sounds (WAV, OGG). The All files tab takes any file.	: 사운드 탭은 사운드(WAV, OGG)만 가져옵니다. 모든 파일 탭은 어떤 파일이든 받습니다.
 : the game uses that name	: 게임이 그 이름을 사용합니다
 : the layers are flattened	: 레이어가 평탄화됩니다
-: this layer is hidden (View > Modes), so you cannot edit it. Show the layer?	: 이 레이어는 숨겨져 있어 편집할 수 없습니다 (보기 > 모드). 레이어를 표시하시겠습니까?
-: this layer is hidden. View > Modes shows it again (then you can edit it).	: 이 레이어는 숨겨져 있습니다. 보기 > 모드에서 다시 표시할 수 있습니다 (그러면 편집할 수 있습니다).
+: this layer is hidden (View > Map content), so you cannot edit it. Show the layer?	: 이 레이어는 숨겨져 있어 편집할 수 없습니다 (보기 > 맵 내용). 레이어를 표시하시겠습니까?
+: this layer is hidden. View > Map content shows it again (then you can edit it).	: 이 레이어는 숨겨져 있습니다. 보기 > 맵 내용에서 다시 표시할 수 있습니다 (그러면 편집할 수 있습니다).
 A bridge or a ramp needs its ground in the same layer: paint the terrain in this layer, or select the layer that has it	다리나 경사로는 같은 레이어에 지반이 있어야 합니다: 이 레이어에 지형을 칠하거나, 지반이 있는 레이어를 선택하십시오
 A locked layer cannot be deleted	잠긴 레이어는 삭제할 수 없습니다
 A locked layer cannot be merged	잠긴 레이어는 병합할 수 없습니다
@@ -3076,12 +3075,12 @@ Background	배경
 Could not export the map: 	맵을 내보낼 수 없습니다:
 Could not read the file: 	파일을 읽을 수 없습니다:
 Could not save 	저장할 수 없음:
-Creep is hidden (View > Modes shows it again)	점막이 숨겨졌습니다 (보기 > 모드에서 다시 표시)
+Creep is hidden (View > Map content shows it again)	점막이 숨겨졌습니다 (보기 > 맵 내용에서 다시 표시)
 Cut the terrain: what is under the layer shows in its place (one undo step)	지형을 잘라냈습니다: 레이어 아래에 있던 것이 그 자리에 표시됩니다 (실행 취소 1단계)
 Delete the selected layers (Del in Map layers)	선택한 레이어 삭제 (맵 레이어에서 Del)
 Did not add 	추가하지 못함:
 Drag to move the layer in the list	끌어서 목록에서 레이어 이동
-E&xport map…	맵 내보내기(&X)…
+Expor&t map…	맵 내보내기(&T)…
 Establishing shot	설정 샷
 Export settings	내보내기 설정
 Exported 	내보냄:
@@ -3123,7 +3122,7 @@ Nothing to move there: this layer has no terrain in the selection	그곳에는 �
 Open a map first: the files go into the map	먼저 맵을 여십시오: 파일이 맵에 들어갑니다
 Paste on the layer: click to place it, and then drag to move it. R turns it, M mirrors it. Right-click or Esc stops.	레이어에 붙여넣기: 클릭하여 놓고, 끌어서 이동합니다. R은 회전, M은 좌우 반전입니다. 오른쪽 클릭 또는 Esc로 중지합니다.
 Pasted on the layer. Drag to move it. Ctrl+V pastes again.	레이어에 붙여넣었습니다. 끌어서 이동합니다. Ctrl+V로 다시 붙여넣을 수 있습니다.
-Protected terrain is hidden (View > Modes shows it again)	보호된 지형이 숨겨져 있습니다 (보기 > 모드에서 다시 표시)
+Protected terrain is hidden (View > Map content shows it again)	보호된 지형이 숨겨져 있습니다 (보기 > 맵 내용에서 다시 표시)
 Put the layers back in the side bar	레이어를 사이드바로 되돌립니다
 Remove this symmetry anchor	이 대칭 앵커 제거
 Removed the file	파일을 제거했습니다
@@ -3145,8 +3144,8 @@ That belongs to a locked layer, or the active layer is locked: nothing changed	�
 The Background does not move. Select a layer in the list.	배경은 이동하지 않습니다. 목록에서 레이어를 선택하십시오.
 The Background is hidden: nothing changed	배경이 숨겨져 있습니다: 변경되지 않았습니다
 The game or StarDraft uses that name: select another name	게임 또는 StarDraft가 그 이름을 사용합니다: 다른 이름을 선택하십시오
-The layer &above	위 레이어(&A)
-The layer &below	아래 레이어(&B)
+Select layer &above	위 레이어 선택(&A)
+Select layer &below	아래 레이어 선택(&B)
 The layer is hidden: nothing changed	레이어가 숨겨져 있습니다: 변경되지 않았습니다
 The layer is locked	레이어가 잠겨 있습니다
 The layer is locked: nothing changed	레이어가 잠겨 있습니다: 변경되지 않았습니다
@@ -3263,7 +3262,7 @@ Search technologies	기술 검색
 Map layers: terrain outside of map boundaries shows	지도 레이어: 지도 경계 밖의 지형이 표시됩니다
 Map layers: terrain outside of map boundaries is hidden	지도 레이어: 지도 경계 밖의 지형이 숨겨집니다
 Terrain can be edited only on the map. To have terrain outside of it, paint it on a layer, then move the layer out (Map layers > Move layer).	지형은 지도 위에서만 편집할 수 있습니다. 지도 밖에 지형을 두려면 레이어에 칠한 다음 레이어를 밖으로 옮기세요 (지도 레이어 > 레이어 이동).
-Simulate r&ush distance (experimental)	러시 거리 시뮬레이션(&U) (실험적)
+Simulate r&ush distance	러시 거리 시뮬레이션(&U)
 Rush distance	러시 거리
 Worker race	일꾼 종족
 Reached	도착
@@ -3359,7 +3358,7 @@ The units' icons in the palettes and the Data workspace: in the accent color, no
 Unit icons	유닛 아이콘
 Unit icons: in the accent color	유닛 아이콘: 강조 색
 Unit icons: in the game's yellow	유닛 아이콘: 게임의 노란색
-Duplicate &linked	연결 복제(&L)
+Duplicate lin&ked	연결 복제(&K)
 No unit reached its end	도착한 유닛 없음
 Rush distance: no unit reached its end	러시 거리: 도착한 유닛 없음
 Each unit goes from each start location to each other start location, at Fastest	각 유닛이 각 시작 위치에서 다른 시작 위치까지 이동, 가장 빠름
@@ -3386,8 +3385,8 @@ S&lower	더 느리게(&L)
 &Faster	더 빠르게(&F)
 Simulation &settings	시뮬레이션 설정(&S)
 Simulation &options…	시뮬레이션 옵션(&O)…
-&Close the simulation	시뮬레이션 닫기(&C)
-&Simulation	시뮬레이션(&S)
+&Close simulation	시뮬레이션 닫기(&C)
+&Simulation (experimental)	시뮬레이션(&S) (실험적)
 Fog of war	전장의 안개
 Report feedback on the simulation…	시뮬레이션에 대한 피드백 보내기…
 Unit: %ls	유닛: %ls
@@ -3519,7 +3518,7 @@ Select a base in the panel to play	재생하려면 패널에서 기지를 선택
 &Mod terrain mapper…	모드 지형 매퍼(&M)…
 &New Hyperion map	새 Hyperion 맵(&N)
 &Open…	열기(&O)…
-&Pie palette	파이 팔레트(&P)
+Pie palett&e	파이 팔레트(&E)
 &Program options…	프로그램 옵션(&P)…
 &Quick open…	빠른 열기(&Q)…
 &Quick picker…	빠른 선택기(&Q)…
@@ -3847,7 +3846,7 @@ A session is open. Leave it first.	세션이 열려 있습니다. 먼저 세션�
 Canceling…	취소하는 중…
 Cannot connect to scmscx.com. Check the internet connection.	scmscx.com에 연결할 수 없습니다. 인터넷 연결을 확인하십시오.
 Cannot write the map into 	다음 위치에 맵을 쓸 수 없습니다: 
-Co&llaborative editing (experimental)	공동 편집 (실험적)(&L)
+Colla&borative editing (experimental)	공동 편집 (실험적)(&B)
 Colla&borators on the minimap	미니맵의 공동 작업자(&B)
 Collaboration	공동 작업
 Collaborative editing	공동 편집
@@ -4008,7 +4007,7 @@ It does not fit within %d pixels.	%d 픽셀 이내에는 맞는 곳이 없습니
 It fits less than 8 pixels away.	8 픽셀 미만 떨어진 곳에 맞습니다.
 It fits %d pixels away.	%d 픽셀 떨어진 곳에 맞습니다.
 Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	경로 문제는 유닛이 맞지 않는 경로 노드를 표시합니다. 빨간 노드에서 유닛이 갇힐 수 있습니다.
-Pathing problems are hidden (View > Overlays)	경로 문제가 숨겨짐 (보기 > 오버레이)
+Pathing problems are hidden (View > Display)	경로 문제가 숨겨짐 (보기 > 표시)
 Pathing problems for %ls	%ls의 경로 문제
 Select the &tiles at this pathing node	이 경로 노드의 타일 선택(&T)
 Selected 1 tile at the pathing node of region %d	지역 %d의 경로 노드에서 타일 1개를 선택함
@@ -4572,3 +4571,7 @@ The game that the map is saved for	맵을 저장할 대상 게임
 Snap &sprites to the grid	스프라이트를 격자에 맞춤(&S)
 Snap &locations to the grid	로케이션을 격자에 맞춤(&L)
 Location names in lines that &fit	로케이션 이름을 맞는 줄로 표시(&F)
+Displa&y	표시(&Y)
+Displa&y options	표시 옵션(&Y)
+&Snap selection to the grid	선택 항목을 격자에 맞추기(&S)
+&Snap units to the grid	유닛을 격자에 맞추기(&S)

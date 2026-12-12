@@ -106,7 +106,7 @@ the map you edit here (Brood War format)	o mapa que você edita aqui (formato Br
 euddraft's build file: Build writes it	arquivo de compilação do euddraft: Compilar o grava
 the built map: Build (Ctrl+B) writes it to the Output file	o mapa compilado: Compilar (Ctrl+B) o grava no arquivo de saída
 the built map: Build (Ctrl+B) writes it	o mapa compilado: Compilar (Ctrl+B) o grava
-your code (epScript). To add more, use File > Project > Add a script.	seu código (epScript). Para adicionar mais, use Arquivo > Projeto > Adicionar um script.
+your code (epScript). To add more, use File > Project > Add script.	seu código (epScript). Para adicionar mais, use Arquivo > Projeto > Adicionar um script.
 The project goes into the new folder 	O projeto vai para a nova pasta 
 \\ in the location above:\r\n\r\n	\\ no local acima:\r\n\r\n
 \r\nOn the first build, StarDraft 2 downloads euddraft from GitHub into its own folder.\r\nStarDraft does not change other copies on this computer. A map that you open\r\nstays a regular map. Only a project can be built.	\r\nNa primeira compilação, o StarDraft 2 baixa o euddraft do GitHub para sua própria pasta.\r\nO StarDraft não altera outras cópias neste computador. Um mapa que você abre\r\ncontinua sendo um mapa comum. Só um projeto pode ser compilado.
@@ -157,7 +157,7 @@ Could not open the project	Não foi possível abrir o projeto
 Opened the project 	Projeto aberto: 
  scripts; Build: Ctrl+B)	 scripts; Compilar: Ctrl+B)
 epScript (*.eps)*.epseudplib Python (*.py)*.py	epScript (*.eps)*.epseudplib Python (*.py)*.py
-Add a script: select one, or type the name of a new one	Adicionar um script: selecione um ou digite o nome de um novo
+Add script: select one, or type the name of a new one	Adicionar um script: selecione um ou digite o nome de um novo
 Could not save the project	Não foi possível salvar o projeto
 Added 	Adicionado: 
  to the project	 ao projeto
@@ -552,6 +552,7 @@ the trigger "	o gatilho "
 Delete 	Excluir 
 Delete	Excluir
 &Delete	&Excluir
+De&lete	&Excluir
 New &trigger	Novo &gatilho
 New trigger from a te&mplate	Novo gatilho a partir de um mo&delo
 New &folder	Nova &pasta
@@ -876,7 +877,7 @@ Debug mode: Build adds index checks and the trace for epTrace (Project page > Bu
 &Open project…	&Abrir projeto…
 &Make this map a project…	&Transformar este mapa em projeto…
 &Build\tCtrl+B	&Compilar\tCtrl+B
-&Add a script…	&Adicionar um script…
+&Add script…	&Adicionar um script…
 Open project &folder	Abrir &pasta do projeto
 Project &settings	&Configurações do projeto
 &New project\tCtrl+N	&Novo projeto\tCtrl+N
@@ -942,7 +943,7 @@ Place &only where it fits	Colocar &somente onde couber
 &Move to the nearest place where it fits	&Mover para o lugar mais próximo onde couber
 Place &anywhere	Colocar em &qualquer lugar
 &Can be on top of others	&Pode ficar sobre outros
-Dragged units go &back to the last place where they fit	Unidades arrastadas &voltam ao último lugar onde cabiam
+Dragged units &go back to the last place where they fit	Unidades arrastadas &voltam ao último lugar onde cabiam
 Snap to tiles (32 px): always, a doodad is made of tiles	Encaixar nos blocos (32 px): sempre, um adorno é feito de blocos
 Can be on top of others: no, a doodad replaces the tiles under it	Pode ficar sobre outros: não, um adorno substitui os blocos que estão embaixo dele
 Place anywhere: always	Colocar em qualquer lugar: sempre
@@ -957,8 +958,8 @@ Terrain copy includes d&oodads	A cópia de terreno inclui &adornos
 &Program options…\tCtrl+,	&Opções do programa…\tCtrl+,
 &Options	&Opções
 Report &feedback…	Enviar &feedback…
-Report an &issue on GitHub	Relatar um &problema no GitHub
-Join &Discord	Entrar no &Discord
+Report &issue on GitHub	Relatar um &problema no GitHub
+&Join Discord	Entrar no &Discord
 StarDraft 2 on &GitHub	StarDraft 2 no &GitHub
 Check for &updates	Verificar &atualizações
 &About StarDraft 2	&Sobre o StarDraft 2
@@ -1762,7 +1763,7 @@ Do &not send	&Não enviar
 Crash report	Relatório de falha
 Ask at the next start after a crash (default)	Perguntar na próxima inicialização após uma falha (padrão)
 The reports stay on this computer	Os relatórios permanecem neste computador
-Show &minimap	Mostrar &minimapa
+&Minimap	&Minimapa
 Hide	Ocultar
 La&yers	&Camadas
 &Terrain	&Terreno
@@ -1835,7 +1836,7 @@ Un&pin	&Desafixar
 : the file is not a map (.scm, .scx, .chk) or a project	: o arquivo não é um mapa (.scm, .scx, .chk) nem um projeto
 : this block cannot be built yet	: este bloco ainda não pode ser compilado
 : this layer is hidden. View > Layers shows it again (then you can edit it).	: esta camada está oculta. Exibir > Camadas a mostra de novo (assim você pode editá-la).
-Add a script	Adicionar um script
+Add script	Adicionar um script
 Added to the favorites: 	Adicionado aos favoritos:
 Crash reports: ask at the next start after a crash	Relatórios de falha: perguntar na próxima inicialização após uma falha
 Automatic (the language of Windows)	Automático (o idioma do Windows)
@@ -1858,7 +1859,7 @@ An error stopped the program the last time. Send the crash report to the develop
 Terran Marine	Marine Terran
 The language of the program's texts	O idioma dos textos do programa
 The map has 	O mapa tem
-The minimap is hidden (View > Show minimap shows it again)	O minimapa está oculto (Exibir > Mostrar minimapa o mostra de novo)
+The minimap is hidden (View > Minimap shows it again)	O minimapa está oculto (Exibir > Minimapa o mostra de novo)
 The minimap shows	O minimapa mostra
 player array	matriz por jogador
 Player arrays	Matrizes por jogador
@@ -1979,10 +1980,10 @@ The game's Always display flag for this action	O sinalizador Sempre exibir do jo
 Could not set the classic triggers. A long trigger needs a switch that no trigger uses.	Não foi possível definir os gatilhos clássicos. Um gatilho longo precisa de um interruptor que nenhum gatilho use.
 Show &grid	Mostrar &grade
 Zoom &in	&Aumentar zoom
-Zoom &out	&Diminuir zoom
+&Zoom out	&Diminuir zoom
 &Actual size	Tamanho &real
 &Fit map	A&justar mapa
-In-&game view (experimental)	Visão no &jogo (experimental)
+In-game &view (experimental)	Visão no &jogo (experimental)
  The total is more than the game has room for. Build stops.	 O total é maior que o espaço que o jogo tem. A compilação é interrompida.
 Feedback is anonymous. It goes on the StarDraft Discord server for review. Do not include sensitive or private information. Ctrl+Enter sends it.	O feedback é anônimo. Ele vai para o servidor do Discord do StarDraft para revisão. Não inclua informações sensíveis ou privadas. Ctrl+Enter envia.
 Open the Discord server	Abrir o servidor do Discord
@@ -2208,7 +2209,7 @@ Gaps	Vãos
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	Chão em que unidades podem andar, mas que os caminhos do jogo não conectam, no bloco %d, %d
 No pathing problems: %d regions, %d connected areas	Nenhum problema de caminhos: %d regiões, %d áreas conectadas
 Passage that only small units fit through, at tile %d, %d	Passagem em que só unidades pequenas cabem, no bloco %d, %d
-Pathing is hidden (View > Overlays)	Os caminhos estão ocultos (Exibir > Sobreposições)
+Pathing is hidden (View > Display)	Os caminhos estão ocultos (Exibir > Exibição)
 Pathing region %d: %d tiles, %ls; connected area %d (%d regions)	Região de caminhos %d: %d blocos, %ls; área conectada %d (%d regiões)
 Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map.	Caminhos: %d problemas (%d regiões, %d áreas conectadas). Selecione um para mostrá-lo no mapa.
 Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here.	Caminhos: cada área conectada (o chão por onde as unidades podem andar) tem a sua própria cor. Escuro: as unidades não podem andar aqui.
@@ -2239,7 +2240,7 @@ Contents	Conteúdo
 Help	Ajuda
 The help pages are not in this build. Open in the browser shows them on the web.	As páginas de ajuda não estão nesta compilação. Abrir no navegador as mostra na web.
 Open the help page of this field (F1)	Abrir a página de ajuda deste campo (F1)
-Floating &palettes	&Paletas flutuantes
+Floating palette&s	&Paletas flutuantes
 &Floating palette	&Paleta flutuante
 &Terrain palette	Paleta de &terreno
 &Unit palette	Paleta de &unidades
@@ -2315,12 +2316,12 @@ Moved Sprites back to the side bar	Sprites movidos de volta para a barra lateral
 Ground &height	&Altura do chão
 Ground that blocks the line of &sight	Chão que bloqueia a linha de &visão
 &Buildable ground	Chão &construível
-Terrain flags are hidden (View > Overlays)	As propriedades do terreno estão ocultas (Exibir > Sobreposições)
+Terrain flags are hidden (View > Display)	As propriedades do terreno estão ocultas (Exibir > Exibição)
 Terrain flags: walkable (green), not walkable (red)	Propriedades do terreno: andável (verde), não andável (vermelho)
 Terrain flags: low ground (blue), middle ground (yellow), high ground (red)	Propriedades do terreno: chão baixo (azul), chão médio (amarelo), chão alto (vermelho)
 Terrain flags: the ground that blocks the line of sight (purple)	Propriedades do terreno: o chão que bloqueia a linha de visão (roxo)
 Terrain flags: buildable (green), not buildable (red)	Propriedades do terreno: construível (verde), não construível (vermelho)
-G&raphics	G&ráficos
+Grap&hics	G&ráficos
 &Overlays	&Sobreposições
 &Workspaces	Áreas de &trabalho
 Select a trigger first	Selecione primeiro um gatilho
@@ -2352,7 +2353,7 @@ Fog of war: what the selected player (the Units palette's) sees when the game st
 Fog of war is hidden	A névoa de guerra está oculta
  actions deleted	 ações excluídas
  conditions deleted	 condições excluídas
-&Decorate the terrain	&Decorar o terreno
+&Decorate terrain	&Decorar o terreno
 A &few doodads	&Poucos adornos
 &Some doodads	&Alguns adornos
 &Many doodads	&Muitos adornos
@@ -2428,7 +2429,7 @@ Map revealers show	Os reveladores do mapa aparecem
 Map revealers are hidden (View > Layers shows them again)	Os reveladores do mapa estão ocultos (Exibir > Camadas os mostra de novo)
 Nothing placed: each selected player has a map revealer on every square	Nada colocado: cada jogador selecionado já tem um revelador do mapa em cada quadrado
 There are no map revealers on the map	Não há reveladores do mapa no mapa
-&Units list	Lista de &unidades
+&Unit list	Lista de &unidades
 Search the units	Pesquisar as unidades
 No.	Nº
 X	X
@@ -2457,9 +2458,7 @@ Creep shows	O creep aparece
 Creep is hidden (View > Layers shows it again)	O creep está oculto (Exibir > Camadas o mostra de novo)
 &Creep	&Creep
 Simulate melee &mining	Simular &mineração padrão
-Simulate melee &mining (experimental)	Simular &mineração padrão (experimental)
 Simulate com&bat of the selected units	Simular o com&bate das unidades selecionadas
-Simulate com&bat of the selected units (experimental)	Simular o com&bate das unidades selecionadas (experimental)
 &Tools	&Ferramentas
 press the second key (Esc: none)	pressione a segunda tecla (Esc: nenhuma)
 that command is not available here	esse comando não está disponível aqui
@@ -2599,7 +2598,7 @@ Town a&reas	Áreas de &cidade
 Copied: 	Copiado:
 Report feedback on the selected terrain…	Enviar feedback sobre o terreno selecionado…
 The selected terrain (tile x, y):	O terreno selecionado (bloco x, y):
-&Randomize unit direction when placed	&Direção aleatória ao colocar unidades
+Randomize unit &direction when placed	&Direção aleatória ao colocar unidades
 Units get a random direction when placed	As unidades recebem uma direção aleatória ao serem colocadas
 Units face down and right	As unidades ficam voltadas para baixo e para a direita
 more	mais
@@ -2624,7 +2623,7 @@ Making the terrain…	Criando o terreno…
 Generating terrain (ISOM, MTXM)…	Gerando terreno (ISOM, MTXM)…
 Copying the terrain…	Copiando o terreno…
 Map loading	Carregamento do mapa
-Find a &command…	Localizar um &comando…
+Find &command…	Localizar um &comando…
 Find a command or an option	Localizar um comando ou uma opção
 Not available now: 	Indisponível agora:
 Turn &off all overlays	&Desativar todas as sobreposições
@@ -3018,7 +3017,7 @@ Report feedback…	Enviar feedback…
 &Lock or unlock	Bl&oquear ou desbloquear
 &Map Layers	Camadas do &mapa
 &Merge down	&Mesclar para baixo
-&Modes	M&odos
+Map conten&t	&Conteúdo do mapa
 &New layer	&Nova camada
 &Select all layers	&Selecionar todas as camadas
 , and more	, e mais
@@ -3029,8 +3028,8 @@ Report feedback…	Enviar feedback…
 : the Sounds tab imports only sounds (WAV, OGG). The All files tab takes any file.	: a aba Sons importa apenas sons (WAV, OGG). A aba Todos os arquivos aceita qualquer arquivo.
 : the game uses that name	: o jogo usa esse nome
 : the layers are flattened	: as camadas são achatadas
-: this layer is hidden (View > Modes), so you cannot edit it. Show the layer?	: esta camada está oculta (Exibir > Modos), então você não pode editá-la. Mostrar a camada?
-: this layer is hidden. View > Modes shows it again (then you can edit it).	: esta camada está oculta. Exibir > Modos a mostra de novo (depois você pode editá-la).
+: this layer is hidden (View > Map content), so you cannot edit it. Show the layer?	: esta camada está oculta (Exibir > Conteúdo do mapa), então você não pode editá-la. Mostrar a camada?
+: this layer is hidden. View > Map content shows it again (then you can edit it).	: esta camada está oculta. Exibir > Conteúdo do mapa a mostra de novo (depois você pode editá-la).
 A bridge or a ramp needs its ground in the same layer: paint the terrain in this layer, or select the layer that has it	Uma ponte ou rampa precisa do seu chão na mesma camada: pinte o terreno nesta camada ou selecione a camada que o tem
 A locked layer cannot be deleted	Uma camada bloqueada não pode ser excluída
 A locked layer cannot be merged	Uma camada bloqueada não pode ser mesclada
@@ -3046,12 +3045,12 @@ Background	Plano de fundo
 Could not export the map: 	Não foi possível exportar o mapa:
 Could not read the file: 	Não foi possível ler o arquivo:
 Could not save 	Não foi possível salvar
-Creep is hidden (View > Modes shows it again)	O creep está oculto (Exibir > Modos o mostra de novo)
+Creep is hidden (View > Map content shows it again)	O creep está oculto (Exibir > Conteúdo do mapa o mostra de novo)
 Cut the terrain: what is under the layer shows in its place (one undo step)	Terreno recortado: o que está sob a camada aparece no lugar dele (uma etapa de desfazer)
 Delete the selected layers (Del in Map layers)	Excluir as camadas selecionadas (Del em Camadas do mapa)
 Did not add 	Não adicionado:
 Drag to move the layer in the list	Arraste para mover a camada na lista
-E&xport map…	E&xportar mapa…
+Expor&t map…	E&xportar mapa…
 Establishing shot	Plano geral
 Export settings	Configurações de exportação
 Exported 	Exportado:
@@ -3093,7 +3092,7 @@ Nothing to move there: this layer has no terrain in the selection	Nada para move
 Open a map first: the files go into the map	Abra um mapa primeiro: os arquivos entram no mapa
 Paste on the layer: click to place it, and then drag to move it. R turns it, M mirrors it. Right-click or Esc stops.	Colar na camada: clique para posicionar e depois arraste para mover. R gira, M espelha. Clique com o botão direito ou Esc cancela.
 Pasted on the layer. Drag to move it. Ctrl+V pastes again.	Colado na camada. Arraste para mover. Ctrl+V cola de novo.
-Protected terrain is hidden (View > Modes shows it again)	O terreno protegido está oculto (Exibir > Modos o mostra de novo)
+Protected terrain is hidden (View > Map content shows it again)	O terreno protegido está oculto (Exibir > Conteúdo do mapa o mostra de novo)
 Put the layers back in the side bar	Devolver as camadas à barra lateral
 Remove this symmetry anchor	Remover esta âncora de simetria
 Removed the file	Arquivo removido
@@ -3115,8 +3114,8 @@ That belongs to a locked layer, or the active layer is locked: nothing changed	I
 The Background does not move. Select a layer in the list.	O Plano de fundo não se move. Selecione uma camada na lista.
 The Background is hidden: nothing changed	O Plano de fundo está oculto: nada mudou
 The game or StarDraft uses that name: select another name	O jogo ou o StarDraft usa esse nome: selecione outro nome
-The layer &above	A camada de &cima
-The layer &below	A camada de &baixo
+Select layer &above	Selecionar a camada de &cima
+Select layer &below	Selecionar a camada de &baixo
 The layer is hidden: nothing changed	A camada está oculta: nada mudou
 The layer is locked	A camada está bloqueada
 The layer is locked: nothing changed	A camada está bloqueada: nada mudou
@@ -3233,7 +3232,7 @@ Search technologies	Pesquisar tecnologias
 Map layers: terrain outside of map boundaries shows	Camadas do mapa: o terreno fora dos limites do mapa aparece
 Map layers: terrain outside of map boundaries is hidden	Camadas do mapa: o terreno fora dos limites do mapa está oculto
 Terrain can be edited only on the map. To have terrain outside of it, paint it on a layer, then move the layer out (Map layers > Move layer).	O terreno só pode ser editado no mapa. Para ter terreno fora dele, pinte-o em uma camada e depois mova a camada para fora (Camadas do mapa > Mover camada).
-Simulate r&ush distance (experimental)	Simular a distância de &rush (experimental)
+Simulate r&ush distance	Simular a distância de &rush
 Rush distance	Distância de rush
 Worker race	Raça do trabalhador
 Reached	Alcançou
@@ -3329,7 +3328,7 @@ The units' icons in the palettes and the Data workspace: in the accent color, no
 Unit icons	Ícones de unidades
 Unit icons: in the accent color	Ícones de unidades: na cor de destaque
 Unit icons: in the game's yellow	Ícones de unidades: no amarelo do jogo
-Duplicate &linked	Duplicar &vinculada
+Duplicate lin&ked	Duplicar &vinculada
 No unit reached its end	Nenhuma unidade chegou ao seu destino
 Rush distance: no unit reached its end	Distância de rush: nenhuma unidade chegou ao seu destino
 Each unit goes from each start location to each other start location, at Fastest	Cada unidade vai de cada local inicial a cada outro local inicial, na velocidade Mais rápida
@@ -3356,8 +3355,8 @@ S&lower	Mais &lento
 &Faster	Mais &rápido
 Simulation &settings	&Configurações da simulação
 Simulation &options…	&Opções de simulação…
-&Close the simulation	&Fechar a simulação
-&Simulation	&Simulação
+&Close simulation	&Fechar a simulação
+&Simulation (experimental)	&Simulação (experimental)
 Fog of war	Névoa de guerra
 Report feedback on the simulation…	Enviar feedback sobre a simulação…
 Unit: %ls	Unidade: %ls
@@ -3489,7 +3488,7 @@ Select a base in the panel to play	Selecione uma base no painel para jogar
 &Mod terrain mapper…	&Mapeador de terrenos do mod…
 &New Hyperion map	&Novo mapa do Hyperion
 &Open…	&Abrir…
-&Pie palette	&Paleta circular
+Pie palett&e	&Paleta circular
 &Program options…	Opções do &programa…
 &Quick open…	Abertura &rápida…
 &Quick picker…	Seletor &rápido…
@@ -3819,7 +3818,7 @@ A session is open. Leave it first.	Há uma sessão aberta. Saia dela primeiro.
 Canceling…	Cancelando…
 Cannot connect to scmscx.com. Check the internet connection.	Não é possível conectar ao scmscx.com. Verifique a conexão com a internet.
 Cannot write the map into 	Não é possível gravar o mapa em 
-Co&llaborative editing (experimental)	Edição co&laborativa (experimental)
+Colla&borative editing (experimental)	Edição co&laborativa (experimental)
 Colla&borators on the minimap	Cola&boradores no minimapa
 Collaboration	Colaboração
 Collaborative editing	Edição colaborativa
@@ -3980,7 +3979,7 @@ It does not fit within %d pixels.	Não cabe em nenhum lugar a %d pixels.
 It fits less than 8 pixels away.	Cabe a menos de 8 pixels.
 It fits %d pixels away.	Cabe a %d pixels.
 Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	Os problemas de pathing mostram os nós onde a unidade não cabe. Unidades podem ficar presas num nó vermelho.
-Pathing problems are hidden (View > Overlays)	Os problemas de pathing estão ocultos (Exibir > Sobreposições)
+Pathing problems are hidden (View > Display)	Os problemas de pathing estão ocultos (Exibir > Exibição)
 Pathing problems for %ls	Problemas de pathing para %ls
 Select the &tiles at this pathing node	Selecionar os &tiles deste nó de pathing
 Selected 1 tile at the pathing node of region %d	1 tile selecionado no nó de pathing da região %d
@@ -4544,3 +4543,7 @@ The game that the map is saved for	O jogo para o qual o mapa é salvo
 Snap &sprites to the grid	Ajustar &sprites à grade
 Snap &locations to the grid	Ajustar &locais à grade
 Location names in lines that &fit	Nomes de locais em linhas que &cabem
+Displa&y	&Exibição
+Displa&y options	&Opções de exibição
+&Snap selection to the grid	Aju&star a seleção à grade
+&Snap units to the grid	Aju&star as unidades à grade

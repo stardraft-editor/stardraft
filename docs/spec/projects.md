@@ -66,7 +66,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-23: A script row shows when its file changed, and says "after the last build" when the file is newer than the output map.
 - PRJ-24: A script whose file is not there is marked on the page. Build stops before euddraft and names the file ("the
   linked file ... is not found"), and tells the user to put the file back or to remove it.
-- PRJ-25: File > Project > Add a script makes a new script with an empty `onPluginStart` (when the file does not exist),
+- PRJ-25: File > Project > Add script makes a new script with an empty `onPluginStart` (when the file does not exist),
   or adds an existing one. A file outside the project folder keeps its full path.
 - PRJ-26: A failed build whose log names a module and a line ("Module "x" Line 3") selects that script on the Project
   page and writes the file and the line to the log and the status bar. An error in the triggers' generated code selects
@@ -169,7 +169,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 
 - PRJ-70: A tab is a map. A tab is in project mode when it has a project, else in classic mode. A page tab (the start page,
   the New page) is neither.
-- PRJ-71: The project commands (Build, project folder, Add a script, Project settings, the Data, Triggers, Project and AI
+- PRJ-71: The project commands (Build, project folder, Add script, Project settings, the Data, Triggers, Project and AI
   scripts workspaces, the triggers' code view, the Data table and entry commands) are only for project mode. They are
   gray in a classic map.
 - PRJ-72: A classic-data command (Map data, classic triggers) is for a classic map. In a project, it is there only when the

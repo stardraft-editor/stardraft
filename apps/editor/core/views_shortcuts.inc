@@ -71,7 +71,7 @@ public:
                     if (id.empty() || !keymap().command(id) || !seen.insert(id).second) continue;
                     if (!header) rows_.push_back({group, {}, {}, 0, true}), header = true;
                     std::wstring name = shortcutsLabel(it.label);
-                    if (path != group && name.find(menu) == std::wstring::npos) name = menu + L": " + name;  // (as Find a command: "Grid: Custom")
+                    if (path != group && name.find(menu) == std::wstring::npos) name = menu + L": " + name;  // (as Find command: "Grid: Custom")
                     rows_.push_back({name, path, id, it.id, false});
                 }
             };

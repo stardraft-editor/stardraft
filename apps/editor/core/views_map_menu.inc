@@ -342,7 +342,7 @@ MenuModel mapMenuModel(float wx, float wy) {
         m.push_back(menuItem(ID_MAPMENU_LAYERROW, tr(L"Background"), {}, false, s.active < 0));
         return m;
     }
-    // On a marked node of View > Overlays > Pathing > Pathing problems: Select the tiles first (its tiles into the
+    // On a marked node of View > Display > Pathing > Pathing problems: Select the tiles first (its tiles into the
     // terrain selection, in Terrain mode; core/pathing_layer.inc).
     if (pathingProblemsMenuNode(wx, wy, gMapMenuPathX, gMapMenuPathY)) {
         m.push_back(menuItem(ID_MAPMENU_PATHNODE, L"Select the &tiles at this pathing node"));

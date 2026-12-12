@@ -117,8 +117,8 @@ is a **floating card** (apps/editor/sdl_floating_card.inc), not a system window:
   the title and a quiet close button (UiIcon::Close, a round fill under the mouse). Esc closes it too.
 - **The header moves it.** The card stays in the map's area and keeps its place while the program runs. It does not
   dock.
-- **A menu item and a tool bar button open it** (the Overlays card: View > Overlays > Show overlay options and the
-  eye). The menu keeps its items, so the keys and Find a command work as before.
+- **A menu item and a tool bar button open it** (the Overlays card: View > Display > Display options and the
+  eye). The menu keeps its items, so the keys and Find command work as before.
 - **Groups by question.** The rows are in groups by what the user wants to know or do ("Ground", "Building",
   "Select", "Area", "Setup", "Boost searches"), each with a section heading. Not one long list of options.
 - **The names say what the user gets**, in the user's words: "Worker start places", "Trip time", "Per base". Not the

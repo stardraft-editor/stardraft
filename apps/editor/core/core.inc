@@ -65,19 +65,19 @@
 #include "data_model.inc"
 #include "data_nav.inc"  // the Data workspace's pins, back and forward, clipboard, menus and entry pictures
 #include "data_pictures.inc"  // the Data pictures' model: the game's images, the image player, the timeline, the portraits
-#include "pathing_layer.inc"  // View > Overlays > Pathing, Scenario > Check pathing (the game's regions, the nooks and crannies)
-#include "terrain_flags_layer.inc"  // View > Overlays > Terrain flags (walkable, height, blocks view, buildable)
-#include "creep_layer.inc"  // View > Modes > Creep: the start creep of the map's Zerg buildings
+#include "pathing_layer.inc"  // View > Display > Pathing, Scenario > Check pathing (the game's regions, the nooks and crannies)
+#include "terrain_flags_layer.inc"  // View > Display > Terrain flags (walkable, height, blocks view, buildable)
+#include "creep_layer.inc"  // View > Map content > Creep: the start creep of the map's Zerg buildings
 #include "map_layers.inc"  // Map layers (a prototype): the active layer, flattening, the map's mouse
-#include "protected_layer.inc"  // Protected terrain: the menu, View > Modes > Protected terrain, kept in the project
+#include "protected_layer.inc"  // Protected terrain: the menu, View > Map content > Protected terrain, kept in the project
 #include "stars_layer.inc"  // View > Graphics > Stars in space: the game's parallax stars behind space (Space Platform)
 #include "map_scene.inc"
 #include "fun_mode.inc"  // Immersive mode (a hidden extra): sounds, particles and pops when the map is edited
-#include "psi_power.inc"  // View > Overlays > Psi power: the buildings with and without power from Pylons
-#include "unit_hitboxes.inc"  // View > Overlays > Unit collision boxes: each unit's collision box
-#include "resource_zones.inc"  // View > Overlays > Invalid resource depot, Invalid resource node (GitHub feedback #181)
+#include "psi_power.inc"  // View > Display > Psi power: the buildings with and without power from Pylons
+#include "unit_hitboxes.inc"  // View > Display > Unit collision boxes: each unit's collision box
+#include "resource_zones.inc"  // View > Display > Invalid resource depot, Invalid resource node (GitHub feedback #181)
 #include "remix_tool.inc"  // Terrain's Remix brush (TER-115)
-#include "fog_layer.inc"  // View > Overlays > Fog of war of the selected player (roadmap R32)  // the map's scene: the grid, the sprites, the units and their animations, the locations, the selection, the ghosts (buildScene)
+#include "fog_layer.inc"  // View > Display > Fog of war of the selected player (roadmap R32)  // the map's scene: the grid, the sprites, the units and their animations, the locations, the selection, the ghosts (buildScene)
 #include "map_image.inc"  // File > Export map image and the New page's larger preview: the options, the dialog, the terrain pictures
 #include "views_data_pictures.inc"  // the Data pictures on the Canvas: the image player, the timeline, the portrait (the SDL form's)
 #include "views_data_diagrams.inc"  // the Data diagrams on the Canvas: footprint, ranges, damage, speed, sprite, sound player, script code
@@ -124,7 +124,7 @@
 #include "views_triggers_help.inc"  // the block help page, the code pane, the build errors' line map
 #include "views_value_pop.inc"
 #include "triggers_values.inc"  // the Triggers pane's values: which pop-out each one opens, Tab, the value block's menu
-#include "units_list.inc"  // View > Units list: the units of the map, in the left column of the Unit properties window (Discord feedback #126)
+#include "units_list.inc"  // View > Unit list: the units of the map, in the left column of the Unit properties window (Discord feedback #126)
 #include "views_unit_props.inc"
 #include "views_sprite_props.inc"  // Sprites mode: right-click a sprite > Properties
 #include "views_location_props.inc"

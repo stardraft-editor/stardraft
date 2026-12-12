@@ -417,7 +417,7 @@ bool mapDialogShot(const std::string& name, MapDialogShot& s) {
         s.size = unitPropsDialogSetup(s.dlg, *s.unit), s.view = &s.dlg;
         return true;
     }
-    if ((name == "unitslist" || name.rfind("unitslist:", 0) == 0) && !ed.units().empty()) {  // the window with the Units list (View > Units list): the first selected unit
+    if ((name == "unitslist" || name.rfind("unitslist:", 0) == 0) && !ed.units().empty()) {  // the window with the Units list (View > Unit list): the first selected unit
         // unitslist:move=<unit>:<before>: a move in the map's order first (one undo step, as a drop in the list gives it).
         if (name.find("move=") != std::string::npos) {
             int from = -1, before = -1;

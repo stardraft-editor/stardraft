@@ -101,7 +101,7 @@ the project file	项目文件
 the map you edit here (Brood War format)	在此编辑的地图(Brood War 格式)
 euddraft's build file: Build writes it	euddraft 的构建文件：构建会写入它
 the built map: Build (Ctrl+B) writes it	构建后的地图：构建(Ctrl+B)会写入它
-your code (epScript). To add more, use File > Project > Add a script.	你的代码 (epScript)。要添加更多，请使用 文件 > 项目 > 添加脚本。
+your code (epScript). To add more, use File > Project > Add script.	你的代码 (epScript)。要添加更多，请使用 文件 > 项目 > 添加脚本。
 The project goes into the new folder 	项目将放入新文件夹 
 \\ in the location above:\r\n\r\n	\\ 在上面的位置：\r\n\r\n
 \r\nOn the first build, StarDraft 2 downloads euddraft from GitHub into its own folder.\r\nStarDraft does not change other copies on this computer. A map that you open\r\nstays a regular map. Only a project can be built.	\r\n首次编译时，StarDraft 2 会从 GitHub 把 euddraft 下载到它自己的文件夹。\r\nStarDraft 2 不会改动这台电脑上的其他副本。你打开的地图\r\n仍然是普通地图。只能编译项目。
@@ -148,7 +148,7 @@ Set the players and forces	设置玩家和势力
 Could not open the project	无法打开项目
 Opened the project 	已打开项目 
  scripts; Build: Ctrl+B)	 个脚本；编译：Ctrl+B)
-Add a script: select one, or type the name of a new one	添加脚本：选择一个，或输入新脚本的名称
+Add script: select one, or type the name of a new one	添加脚本：选择一个，或输入新脚本的名称
 Could not save the project	无法保存项目
 Added 	已添加 
  to the project	 到项目中
@@ -531,6 +531,7 @@ the trigger "	触发器 "
 Delete 	删除 
 Delete	删除
 &Delete	删除(&D)
+De&lete	删除(&L)
 New &trigger	新建触发器(&T)
 New trigger from a te&mplate	从模板新建触发器(&M)
 New &folder	新建文件夹(&F)
@@ -842,7 +843,7 @@ Debug mode: Build adds index checks and the trace for epTrace (Project page > Bu
 &Open project…	打开项目(&O)…
 &Make this map a project…	将此地图设为项目(&M)…
 &Build\tCtrl+B	生成(&B)\tCtrl+B
-&Add a script…	添加脚本(&A)…
+&Add script…	添加脚本(&A)…
 Open project &folder	打开项目文件夹(&F)
 Project &settings	项目设置(&S)
 &New project\tCtrl+N	新建项目(&N)\tCtrl+N
@@ -907,7 +908,7 @@ Place &only where it fits	仅在合适处放置(&O)
 &Move to the nearest place where it fits	移到最近的合适位置(&M)
 Place &anywhere	放置在任意位置(&A)
 &Can be on top of others	可以叠放在其他对象上(&C)
-Dragged units go &back to the last place where they fit	拖动的单位返回到上一个合适位置(&B)
+Dragged units &go back to the last place where they fit	拖动的单位返回到上一个合适位置(&G)
 Snap to tiles (32 px): always, a doodad is made of tiles	对齐到图块（32 像素）：始终对齐，装饰物由图块组成
 Can be on top of others: no, a doodad replaces the tiles under it	可以叠放在其他对象上：否，装饰物会替换其下的图块
 Place anywhere: always	放置在任意位置：始终
@@ -922,8 +923,8 @@ Terrain copy includes d&oodads	地形复制包含装饰物(&O)
 &Program options…\tCtrl+,	程序选项(&P)…\tCtrl+,
 &Options	选项(&O)
 Report &feedback…	发送反馈(&F)…
-Report an &issue on GitHub	在 GitHub 上报告问题(&I)
-Join &Discord	加入 Discord(&D)
+Report &issue on GitHub	在 GitHub 上报告问题(&I)
+&Join Discord	加入 Discord(&J)
 StarDraft 2 on &GitHub	GitHub 上的 StarDraft 2(&G)
 Check for &updates	检查更新(&U)
 &About StarDraft 2	关于 StarDraft 2(&A)
@@ -1653,7 +1654,7 @@ Do &not send	不发送(&N)
 Crash report	崩溃报告
 Ask at the next start after a crash (default)	崩溃后在下次启动时询问（默认）
 The reports stay on this computer	报告保留在这台计算机上
-Show &minimap	显示小地图(&M)
+&Minimap	小地图(&M)
 Hide	隐藏
 La&yers	图层(&Y)
 &Terrain	地形(&T)
@@ -1721,7 +1722,7 @@ Text color	文字颜色
 : the file is not a map (.scm, .scx, .chk) or a project	: 该文件不是地图（.scm, .scx, .chk）或项目
 : this block cannot be built yet	: 此块暂时无法构建
 : this layer is hidden. View > Layers shows it again (then you can edit it).	: 此图层已隐藏。查看 > 图层可再次显示它（然后即可编辑）。
-Add a script	添加脚本
+Add script	添加脚本
 Added to the favorites: 	已加入收藏: 
 Crash reports: ask at the next start after a crash	崩溃报告：崩溃后在下次启动时询问
 Automatic (the language of Windows)	自动（Windows 语言）
@@ -1744,7 +1745,7 @@ An error stopped the program the last time. Send the crash report to the develop
 Terran Marine	人类机枪兵
 The language of the program's texts	程序文本的语言
 The map has 	地图有 
-The minimap is hidden (View > Show minimap shows it again)	小地图已隐藏（视图 > 显示小地图即可再次显示）
+The minimap is hidden (View > Minimap shows it again)	小地图已隐藏（视图 > 小地图即可再次显示）
 The minimap shows	小地图已显示
 Segoe UI	Segoe UI
 StarCraft maps (*.scx;*.scm)*.scx;*.scmScenario data (*.chk)*.chkAll files*.*	StarCraft 地图 (*.scx;*.scm)*.scx;*.scm场景数据 (*.chk)*.chk所有文件*.*
@@ -1978,10 +1979,10 @@ The game's Always display flag for this action	游戏中此动作的“始终显
 Could not set the classic triggers. A long trigger needs a switch that no trigger uses.	无法设置经典触发器。长触发器需要一个没有触发器使用的开关。
 Show &grid	显示网格(&G)
 Zoom &in	放大(&I)
-Zoom &out	缩小(&O)
+&Zoom out	缩小(&Z)
 &Actual size	实际大小(&A)
 &Fit map	适应地图(&F)
-In-&game view (experimental)	游戏内视图（实验性）(&G)
+In-game &view (experimental)	游戏内视图（实验性）(&V)
  The total is more than the game has room for. Build stops.	 总数超过游戏的容量。构建会停止。
 Feedback is anonymous. It goes on the StarDraft Discord server for review. Do not include sensitive or private information. Ctrl+Enter sends it.	反馈是匿名的，会发布到 StarDraft 的 Discord 服务器上以供审阅。请勿包含敏感或私人信息。按 Ctrl+Enter 发送。
 Open the Discord server	打开 Discord 服务器
@@ -2208,7 +2209,7 @@ Gaps	缝隙
 Ground that units can walk onto, but the game's pathing does not connect, at tile %d, %d	单位可以走上去、但游戏寻路未连通的地面，位于图块 %d, %d
 No pathing problems: %d regions, %d connected areas	没有寻路问题：%d 个区域，%d 个连通区域
 Passage that only small units fit through, at tile %d, %d	只有小型单位能通过的通道，位于图块 %d, %d
-Pathing is hidden (View > Overlays)	寻路已隐藏（视图 > 叠加层）
+Pathing is hidden (View > Display)	寻路已隐藏（视图 > 显示）
 Pathing region %d: %d tiles, %ls; connected area %d (%d regions)	寻路区域 %d：%d 个图块，%ls；连通区域 %d（%d 个区域）
 Pathing: %d problems (%d regions, %d connected areas). Select one to show it on the map.	寻路：%d 个问题（%d 个区域，%d 个连通区域）。选择一个以在地图上显示。
 Pathing: each connected area (the ground that units can walk across) has its own color. Dark: units cannot walk here.	寻路：每个连通区域（单位可以走遍的地面）各有其颜色。暗处：单位不能在此行走。
@@ -2239,7 +2240,7 @@ Contents	目录
 Help	帮助
 The help pages are not in this build. Open in the browser shows them on the web.	此版本不包含帮助页面。“在浏览器中打开”会在网上显示它们。
 Open the help page of this field (F1)	打开此字段的帮助页面 (F1)
-Floating &palettes	浮动调色板(&P)
+Floating palette&s	浮动调色板(&S)
 &Floating palette	浮动调色板(&F)
 &Terrain palette	地形调色板(&T)
 &Unit palette	单位调色板(&U)
@@ -2315,12 +2316,12 @@ Moved Sprites back to the side bar	已将精灵放回侧栏
 Ground &height	地面高度(&H)
 Ground that blocks the line of &sight	阻挡视线的地面(&S)
 &Buildable ground	可建造地面(&B)
-Terrain flags are hidden (View > Overlays)	地形属性已隐藏（视图 > 叠加层）
+Terrain flags are hidden (View > Display)	地形属性已隐藏（视图 > 显示）
 Terrain flags: walkable (green), not walkable (red)	地形属性：可行走（绿色）、不可行走（红色）
 Terrain flags: low ground (blue), middle ground (yellow), high ground (red)	地形属性：低地（蓝色）、中地（黄色）、高地（红色）
 Terrain flags: the ground that blocks the line of sight (purple)	地形属性：阻挡视线的地面（紫色）
 Terrain flags: buildable (green), not buildable (red)	地形属性：可建造（绿色）、不可建造（红色）
-G&raphics	图形(&R)
+Grap&hics	图形(&H)
 &Overlays	叠加层(&O)
 &Workspaces	工作区(&W)
 Select a trigger first	请先选择一个触发器
@@ -2352,7 +2353,7 @@ Fog of war: what the selected player (the Units palette's) sees when the game st
 Fog of war is hidden	战争迷雾已隐藏
  actions deleted	 个动作已删除
  conditions deleted	 个条件已删除
-&Decorate the terrain	装饰地形(&D)
+&Decorate terrain	装饰地形(&D)
 A &few doodads	少量装饰物(&F)
 &Some doodads	一些装饰物(&S)
 &Many doodads	大量装饰物(&M)
@@ -2428,7 +2429,7 @@ Map revealers show	显示地图揭示器
 Map revealers are hidden (View > Layers shows them again)	地图揭示器已隐藏（视图 > 图层可再次显示）
 Nothing placed: each selected player has a map revealer on every square	未放置：所选玩家的每个方格都已有地图揭示器
 There are no map revealers on the map	地图上没有地图揭示器
-&Units list	单位列表(&U)
+&Unit list	单位列表(&U)
 Search the units	搜索单位
 No.	编号
 X	X
@@ -2457,9 +2458,7 @@ Creep shows	显示菌毯
 Creep is hidden (View > Layers shows it again)	菌毯已隐藏（“视图 > 图层”可再次显示）
 &Creep	&菌毯
 Simulate melee &mining	模拟近战&采矿
-Simulate melee &mining (experimental)	模拟近战&采矿（实验性）
 Simulate com&bat of the selected units	模拟所选单位的战斗(&B)
-Simulate com&bat of the selected units (experimental)	模拟所选单位的战斗(&B)（实验性）
 &Tools	工具(&T)
 press the second key (Esc: none)	请按第二个键（Esc：取消）
 that command is not available here	此命令在这里不可用
@@ -2599,7 +2598,7 @@ Town a&reas	基地区域(&R)
 Copied: 	已复制：
 Report feedback on the selected terrain…	对所选地形报告反馈…
 The selected terrain (tile x, y):	所选地形（图块 x, y）：
-&Randomize unit direction when placed	放置时随机单位朝向(&R)
+Randomize unit &direction when placed	放置时随机单位朝向(&D)
 Units get a random direction when placed	放置时单位朝向随机
 Units face down and right	单位朝向右下
 more	更多
@@ -2624,7 +2623,7 @@ Making the terrain…	正在生成地形…
 Generating terrain (ISOM, MTXM)…	正在生成地形 (ISOM, MTXM)…
 Copying the terrain…	正在复制地形…
 Map loading	地图加载
-Find a &command…	查找命令(&C)…
+Find &command…	查找命令(&C)…
 Find a command or an option	查找命令或选项
 Not available now: 	现在不可用：
 Turn &off all overlays	关闭所有叠加层(&O)
@@ -3018,7 +3017,7 @@ Report feedback…	发送反馈…
 &Lock or unlock	锁定或解锁(&L)
 &Map Layers	地图图层(&M)
 &Merge down	向下合并(&M)
-&Modes	模式(&M)
+Map conten&t	地图内容(&T)
 &New layer	新建图层(&N)
 &Select all layers	选择所有图层(&S)
 , and more	 等
@@ -3029,8 +3028,8 @@ Report feedback…	发送反馈…
 : the Sounds tab imports only sounds (WAV, OGG). The All files tab takes any file.	: “声音”选项卡只导入声音 (WAV、OGG)。“所有文件”选项卡接受任何文件。
 : the game uses that name	: 游戏使用该名称
 : the layers are flattened	: 图层会被拼合
-: this layer is hidden (View > Modes), so you cannot edit it. Show the layer?	: 此图层已隐藏 (视图 > 模式)，因此无法编辑。显示该图层吗？
-: this layer is hidden. View > Modes shows it again (then you can edit it).	: 此图层已隐藏。视图 > 模式可再次显示它 (然后就能编辑)。
+: this layer is hidden (View > Map content), so you cannot edit it. Show the layer?	: 此图层已隐藏 (视图 > 地图内容)，因此无法编辑。显示该图层吗？
+: this layer is hidden. View > Map content shows it again (then you can edit it).	: 此图层已隐藏。视图 > 地图内容可再次显示它 (然后就能编辑)。
 A bridge or a ramp needs its ground in the same layer: paint the terrain in this layer, or select the layer that has it	桥或坡道的地面需要在同一图层: 请在此图层绘制地形，或选择含有该地面的图层
 A locked layer cannot be deleted	已锁定的图层无法删除
 A locked layer cannot be merged	已锁定的图层无法合并
@@ -3046,12 +3045,12 @@ Background	背景
 Could not export the map: 	无法导出地图:
 Could not read the file: 	无法读取文件:
 Could not save 	无法保存
-Creep is hidden (View > Modes shows it again)	菌毯已隐藏 (视图 > 模式可再次显示)
+Creep is hidden (View > Map content shows it again)	菌毯已隐藏 (视图 > 地图内容可再次显示)
 Cut the terrain: what is under the layer shows in its place (one undo step)	已剪切地形: 图层下方的内容显示在其位置 (一步撤销)
 Delete the selected layers (Del in Map layers)	删除所选图层 (在地图图层中按 Del)
 Did not add 	未添加
 Drag to move the layer in the list	拖动可在列表中移动图层
-E&xport map…	导出地图(&X)…
+Expor&t map…	导出地图(&T)…
 Establishing shot	定场镜头
 Export settings	导出设置
 Exported 	已导出
@@ -3093,7 +3092,7 @@ Nothing to move there: this layer has no terrain in the selection	那里没有�
 Open a map first: the files go into the map	请先打开地图: 文件会放入地图
 Paste on the layer: click to place it, and then drag to move it. R turns it, M mirrors it. Right-click or Esc stops.	粘贴到图层: 点击放置，然后拖动移动。R 旋转，M 镜像。右键单击或 Esc 停止。
 Pasted on the layer. Drag to move it. Ctrl+V pastes again.	已粘贴到图层。拖动可移动。Ctrl+V 可再次粘贴。
-Protected terrain is hidden (View > Modes shows it again)	受保护的地形已隐藏 (视图 > 模式可再次显示)
+Protected terrain is hidden (View > Map content shows it again)	受保护的地形已隐藏 (视图 > 地图内容可再次显示)
 Put the layers back in the side bar	将图层放回侧栏
 Remove this symmetry anchor	移除此对称锚点
 Removed the file	已移除文件
@@ -3115,8 +3114,8 @@ That belongs to a locked layer, or the active layer is locked: nothing changed	�
 The Background does not move. Select a layer in the list.	背景不能移动。请在列表中选择图层。
 The Background is hidden: nothing changed	背景已隐藏: 未做更改
 The game or StarDraft uses that name: select another name	游戏或 StarDraft 使用该名称: 请选择其他名称
-The layer &above	上方的图层(&A)
-The layer &below	下方的图层(&B)
+Select layer &above	选择上方图层(&A)
+Select layer &below	选择下方图层(&B)
 The layer is hidden: nothing changed	图层已隐藏: 未做更改
 The layer is locked	图层已锁定
 The layer is locked: nothing changed	图层已锁定: 未做更改
@@ -3233,7 +3232,7 @@ Search technologies	搜索科技
 Map layers: terrain outside of map boundaries shows	地图图层：显示地图边界外的地形
 Map layers: terrain outside of map boundaries is hidden	地图图层：已隐藏地图边界外的地形
 Terrain can be edited only on the map. To have terrain outside of it, paint it on a layer, then move the layer out (Map layers > Move layer).	只能在地图上编辑地形。要在地图外放置地形，请先在图层上绘制，然后把图层移出去（地图图层 > 移动图层）。
-Simulate r&ush distance (experimental)	模拟 Rush 距离(&U)（实验性）
+Simulate r&ush distance	模拟 Rush 距离(&U)
 Rush distance	Rush 距离
 Worker race	工人种族
 Reached	已到达
@@ -3329,7 +3328,7 @@ The units' icons in the palettes and the Data workspace: in the accent color, no
 Unit icons	单位图标
 Unit icons: in the accent color	单位图标：强调色
 Unit icons: in the game's yellow	单位图标：游戏的黄色
-Duplicate &linked	链接复制(&L)
+Duplicate lin&ked	链接复制(&K)
 No unit reached its end	没有单位到达终点
 Rush distance: no unit reached its end	Rush 距离：没有单位到达终点
 Each unit goes from each start location to each other start location, at Fastest	每个单位从每个出生点走到其他每个出生点，最快速度
@@ -3356,8 +3355,8 @@ S&lower	更慢(&L)
 &Faster	更快(&F)
 Simulation &settings	模拟设置(&S)
 Simulation &options…	模拟选项(&O)…
-&Close the simulation	关闭模拟(&C)
-&Simulation	模拟(&S)
+&Close simulation	关闭模拟(&C)
+&Simulation (experimental)	模拟(&S) (实验性)
 Fog of war	战争迷雾
 Report feedback on the simulation…	发送关于模拟的反馈…
 Unit: %ls	单位：%ls
@@ -3489,7 +3488,7 @@ Select a base in the panel to play	在面板中选择一个基地以播放
 &Mod terrain mapper…	Mod 地形映射器(&M)…
 &New Hyperion map	新建 Hyperion 地图(&N)
 &Open…	打开(&O)…
-&Pie palette	饼形调色板(&P)
+Pie palett&e	饼形调色板(&E)
 &Program options…	程序选项(&P)…
 &Quick open…	快速打开(&Q)…
 &Quick picker…	快速选取器(&Q)…
@@ -3819,7 +3818,7 @@ A session is open. Leave it first.	已有会话打开。请先离开该会话。
 Canceling…	正在取消…
 Cannot connect to scmscx.com. Check the internet connection.	无法连接到 scmscx.com。请检查网络连接。
 Cannot write the map into 	无法将地图写入 
-Co&llaborative editing (experimental)	协作编辑（实验性）(&L)
+Colla&borative editing (experimental)	协作编辑（实验性）(&B)
 Colla&borators on the minimap	小地图上的协作者(&B)
 Collaboration	协作
 Collaborative editing	协作编辑
@@ -3980,7 +3979,7 @@ It does not fit within %d pixels.	在 %d 像素内都放不下。
 It fits less than 8 pixels away.	在不到 8 像素外放得下。
 It fits %d pixels away.	在 %d 像素外放得下。
 Pathing problems show the pathing nodes where the unit does not fit. Units can get stuck at a red node.	寻路问题显示单位放不下的寻路节点。单位可能会卡在红色节点处。
-Pathing problems are hidden (View > Overlays)	寻路问题已隐藏（视图 > 叠加层）
+Pathing problems are hidden (View > Display)	寻路问题已隐藏（视图 > 显示）
 Pathing problems for %ls	%ls 的寻路问题
 Select the &tiles at this pathing node	选择此寻路节点的图块(&T)
 Selected 1 tile at the pathing node of region %d	已选择区域 %d 寻路节点处的 1 个图块
@@ -4544,3 +4543,7 @@ The game that the map is saved for	地图保存所针对的游戏
 Snap &sprites to the grid	精灵对齐到网格(&S)
 Snap &locations to the grid	位置对齐到网格(&L)
 Location names in lines that &fit	位置名称按宽度换行(&F)
+Displa&y	显示(&Y)
+Displa&y options	显示选项(&Y)
+&Snap selection to the grid	将所选内容对齐到网格(&S)
+&Snap units to the grid	将单位对齐到网格(&S)

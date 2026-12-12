@@ -355,7 +355,7 @@ CASES += [
     ("map-pathing-areas", ["--command", "view.pathing.areas"], "map"),
     # View > Layers > Terrain flags (core/terrain_flags_layer.inc): walkable ground, the ground's height, the ground
     # that blocks the line of sight, buildable ground; the status bar tells what the colors are.
-    # View > Overlays > Fog of war of the selected player (core/fog_layer.inc, roadmap R32): the map is dark where the
+    # View > Display > Fog of war of the selected player (core/fog_layer.inc, roadmap R32): the map is dark where the
     # Units palette's player sees nothing when the game starts (here: only a start location, which sees nothing).
     ("map-view-fog", ["--mode", "units", "--command", "view.fog"], "map"),
     ("map-terrain-flags-walkable", ["--command", "view.flags.walkable"], "map"),
@@ -373,7 +373,7 @@ CASES += [
     ("map-terrain-paste-other-map", ["--script", "{script:terraincrossmap}"], "map"),
     ("map-units-paste-other-map", ["--script", "{script:unitscrossmap}"], "map"),
     ("map-revealers-hidden", ["--script", "{script:revealersHidden}"], "map"),
-    # View > Units list: the Unit properties window with the list in its left column (the first unit, its picture and fields
+    # View > Unit list: the Unit properties window with the list in its left column (the first unit, its picture and fields
     # on the right), and the pick, Delete and undo of the list (the script).
     ("map-units-list", ["--dialog", "unitslist"], "map"),
     # The same window sorted by a header (a click gives the same order): by owner, and by index descending.
@@ -393,7 +393,7 @@ CASES += [
     # (2)Boxer of the install has one pocket with a fix: the list's second row is its "Apply the fix"; the pick changes
     # the tile (one undo step, no pocket left), Ctrl+Z gives the pocket back.
     ("map-pathing-fix", ["--script", "{script:pathingfix}"], "map"),
-    # View > Overlays > Pathing > Pathing problems (core/pathing_layer.inc): the pathing nodes where the Zerg Ultralisk's
+    # View > Display > Pathing > Pathing problems (core/pathing_layer.inc): the pathing nodes where the Zerg Ultralisk's
     # box does not fit (High only), zoomed in (each box with its unwalkable minitiles); the mouse on the first one gives
     # its text in the status bar. The card shows the row's drop-down (the unit) while the overlay is on.
     ("map-pathing-problems", ["--script", "{script:pathingproblems}"], "map"),
@@ -659,7 +659,7 @@ CASES += [
     ("map-rect-variants-repeat", ["{maps}/(2)Road War.scm", "--histbox", "mouse,2,1", "--solid", "--click", "800,500:Ctrl", "--key", "B",
                                   "--wheel", "800,500,0,1:Alt", "--wheel", "800,500,0,1:Alt", "--click", "330,487"] + ["--click", "800,500"] * 60, "data"),
     # Mode > Terrain tools' keys: from Units mode, Ctrl+Alt+3 is Terrain mode with Tile, then Ctrl+Alt+2 Rectangle, Ctrl+Alt+4
-    # Custom and Ctrl+Alt+1 Isometric; the picture: Find a command (Ctrl+P) with the items, their keys and the one on.
+    # Custom and Ctrl+Alt+1 Isometric; the picture: Find command (Ctrl+P) with the items, their keys and the one on.
     ("map-terrain-kind-keys", ["--mode", "units", "--key", "Ctrl+Alt+3", "--key", "Ctrl+Alt+2", "--key", "Ctrl+Alt+4", "--key", "Ctrl+Alt+1",
                                "--key", "Ctrl+Alt+2", "--key", "Ctrl+P", "--type", "terrain tools"], "map"),
     # Solid with the left-right mirror: the same stroke without it, Undo, then with it puts twice the tiles.
@@ -1113,7 +1113,7 @@ CASES += [
     # (its name's field), Enter, then "o" goes to On every trigger cycle.
     ("data-tree-typeahead", ["--newproject", "{newdir}", "--workspace", "triggers", "--trig", "1", "--click", "433,169",
                              "--key", "Enter", "--wait", "1200", "--type", "o"], "data"),
-    # The file and folder dialogs as the program asks for them (--pick: none shows, each is canceled): Add a script (a
+    # The file and folder dialogs as the program asks for them (--pick: none shows, each is canceled): Add script (a
     # save dialog in the project's scripts folder, new.eps) and Open project (in the projects' folder, its path ending
     # with a separator: else the dialogs of Windows and macOS take the folder's name as the file's).
     ("data-file-dialogs", ["--newproject", "{newdir}", "--command", "project.addscript", "--command", "project.open"], "data"),
@@ -1592,16 +1592,16 @@ def check_tree_typeahead(output):
 
 
 def check_file_dialogs(output):
-    """Add a script: a save dialog with its title and filters, starting at scripts/new.eps; Open project: an open dialog
+    """Add script: a save dialog with its title and filters, starting at scripts/new.eps; Open project: an open dialog
     for project files, starting in a folder (its path ends with a separator)."""
     dialogs = re.findall(r'^dialog: (\w+), title "(.*?)", filters (.*?), starts at "(.*)": (.*)$', output, re.M)
     if len(dialogs) != 2:
         return f"{len(dialogs)} dialogs, not 2: {dialogs}"
     (k1, t1, f1, at1, _), (k2, _, f2, at2, _) = dialogs
-    if k1 != "save" or not t1.startswith("Add a script") or not f1.startswith("epScript (*.eps) (eps)"):
-        return f"Add a script: {dialogs[0]}"
+    if k1 != "save" or not t1.startswith("Add script") or not f1.startswith("epScript (*.eps) (eps)"):
+        return f"Add script: {dialogs[0]}"
     if not re.search(r"[\\/]scripts[\\/]new\.eps$", at1):
-        return f"Add a script starts at {at1}"
+        return f"Add script starts at {at1}"
     if k2 != "open" or "(stardraft;eds)" not in f2 or not at2 or at2[-1] not in "\\/":
         return f"Open project: {dialogs[1]}"
     return None
@@ -1680,7 +1680,7 @@ rect
     "revealers": """command edit.revealers.place
 key Enter
 """,
-    # View > Units list: the search types "mineral" (the rows that match), a pick (Enter on the first row) shows that unit
+    # View > Unit list: the search types "mineral" (the rows that match), a pick (Enter on the first row) shows that unit
     # again in the window, Delete deletes it (the map has one unit less, and the window shows the map again), and Ctrl+Z
     # gives it back.
     "unitslist": """command view.unitsList
@@ -3875,8 +3875,8 @@ def check_menubar(output):
         m = re.search(r"\[[^\]]*, ([^\]]*)\]", l)
         if m and not (len(m.group(1)) == 1 and m.group(1).isalnum()):
             return f"the second key of {l!r} is not one letter or digit"
-    if sys.platform != "darwin" and not any(l.startswith("View > Modes > Terrain [Ctrl+Shift+L, T]") for l in lines):
-        return "no item View > Modes > Terrain [Ctrl+Shift+L, T]"
+    if sys.platform != "darwin" and not any(l.startswith("View > Map content > Terrain [Ctrl+Shift+L, T]") for l in lines):
+        return "no item View > Map content > Terrain [Ctrl+Shift+L, T]"
     snap = [l for l in lines if l.startswith("Options > Units > Snap buildings to tile edges")]
     if not snap or "(checked)" not in snap[0]:
         return f"no checked item Options > Units > Snap buildings to tile edges: {snap}"
@@ -4498,12 +4498,12 @@ CASES += [("map-fill-mix", ["--mode", "terrain", "--click", "pal=Rusty Pit", "--
           ("map-french", ["--mode", "terrain", "--lang", "fr"], "map"),
           ("map-portuguese", ["--mode", "terrain", "--lang", "pt"], "map"),
           ("map-german", ["--mode", "terrain", "--lang", "de"], "map")]
-# View > Overlays: a pathing or terrain flags view turns off when its item is chosen again (Ctrl+K, P twice; W twice);
+# View > Display: a pathing or terrain flags view turns off when its item is chosen again (Ctrl+K, P twice; W twice);
 # Turn off all overlays (Ctrl+K, O) hides the pathing, the town areas and the ranges that are on.
 CASES += [("map-overlay-toggles", ["--key", "Ctrl+K", "--key", "P", "--key", "Ctrl+K", "--key", "P", "--key", "Ctrl+K", "--key", "W", "--key", "Ctrl+K", "--key", "W", "--key", "Ctrl+K", "--key", "A",
                                    "--key", "Ctrl+K", "--key", "T", "--key", "Ctrl+K", "--key", "R", "--key", "Ctrl+K", "--key", "O", "--check", "menus"], "map")]
 # The map's loading view (--loading: as the open of the map left it): the file, the bar and each step with its time.
-# Find a command (Ctrl+P): "connected areas" and Enter turn on View > Overlays > Pathing > Connected areas; the
+# Find command (Ctrl+P): "connected areas" and Enter turn on View > Display > Pathing > Connected areas; the
 # list of "walk" with Walkable ground on (its check box on, the picture).
 CASES += [("map-find-command", ["--key", "Ctrl+P", "--type", "connected areas", "--key", "Enter", "--check", "menus"], "map"),
           ("map-loading-view", ["--loading"], "map"),
@@ -4703,7 +4703,7 @@ def check_overlay_toggles(output):
         return f"{len(status)} status lines of P, W and O: {status}"
     if not status[1].startswith("Pathing is hidden") or not status[3].startswith("Terrain flags are hidden"):
         return f"the second P and W did not hide their overlay: {status[1][:40]!r}, {status[3][:40]!r}"
-    on = [l for l in output.splitlines() if l.startswith("menubar: View > Overlays") and l.endswith("(checked)")]
+    on = [l for l in output.splitlines() if l.startswith("menubar: View > Display") and l.endswith("(checked)")]
     if not status[4].startswith("Hid all overlays") or on:
         return f"Turn off all overlays: {status[4][:40]!r}, still on: {on}"
     return None
@@ -4711,7 +4711,7 @@ def check_overlay_toggles(output):
 
 def check_find_command(output):
     """None when Enter on the found Connected areas turned that pathing view on (its menu item is checked)."""
-    return None if "View > Overlays > Pathing > Connected areas [Ctrl+K, A] (checked)" in output else "Connected areas is not on"
+    return None if "View > Display > Pathing > Connected areas [Ctrl+K, A] (checked)" in output else "Connected areas is not on"
 
 
 def check_flags_decimal(output):

@@ -207,7 +207,7 @@ std::wstring shellPickFolder(const std::wstring& title);
 std::wstring shellPickOutputFile(const std::wstring& name);
 // The user's Documents folder (new projects go into its StarDraft folder by default); empty when the system has none.
 std::filesystem::path shellDocumentsFolder();
-// A file from the system's open or save dialog (the Project page's Link a file, Add a script, the background music, a
+// A file from the system's open or save dialog (the Project page's Link a file, Add script, the background music, a
 // file to load into memory): the file, or empty when none is picked. The call waits for the answer.
 struct ShellFilePick {
     std::wstring title;

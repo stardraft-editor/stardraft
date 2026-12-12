@@ -260,7 +260,7 @@ drawing areas: the map's menu on a terrain selection has Drawing area for, with 
 selection's box is an area for the people checked; no people, no area) and Remove the drawing areas here. In an area only
 its people and the host can change the terrain. At most 32 areas, 16 people each; an area keeps a person who leaves and
 comes back with the ticket, and goes only when it has no people, also none away. Each member's editor has the tiles that it cannot change as its protected tiles (its tools
-keep off them; View > Modes > Protected terrain shows them), and members have no Protect terrain. The host checks each
+keep off them; View > Map content > Protected terrain shows them), and members have no Protect terrain. The host checks each
 terrain edit of a member: an edit that changes a tile (not only its ISOM) that the member cannot change goes back with
 the reason, and so does a doodad placed or removed on such a tile. The areas show
 on the map of all as a frame in the color of their first person, with the names. The session's end gives a member's map
@@ -322,7 +322,7 @@ CLI.
 
 ### Simulation
 
-SVC-78: The simulation is experimental (`STARDRAFT_SIMULATION`). Tools > Simulation has mining, rush distance and combat and the
+SVC-78: The simulation is experimental (`STARDRAFT_SIMULATION`). Tools > Simulation (experimental) has mining, rush distance and combat and the
 bar's commands (Play or pause, Restart, Skip to the end, Slower, Faster, Simulation settings, Close).
 
 SVC-79: The editor and the CLI use one engine interface (`maplab::createBarSimulator()`, `tools/map_lab/bar_sim.h`). Mining

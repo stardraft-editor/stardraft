@@ -1,7 +1,7 @@
 // The keymap (roadmap R57; portable, core.inc): the one source of the menu commands' keys. Its defaults are the table
 // kDefaultKeys below, by command id; the user's changes (Program options > Keyboard shortcuts) are differences from
 // them, kept in the settings as Keys/<id> (a list of key texts; empty: no key) with Keys/Version. The menus, the keys
-// (sdl_menus.inc: shortcutRun), Find a command, the tooltips (tipKey), the key hints and the help page read it.
+// (sdl_menus.inc: shortcutRun), Find command, the tooltips (tipKey), the key hints and the help page read it.
 // The keys that do not change are kFixedKeys (they run) and kOtherFixedKeys (the map's and the window's own keys):
 // a key of one of them cannot be recorded (Keymap::clashes).
 
@@ -170,7 +170,7 @@ constexpr DefaultKey kDefaultKeys[] = {
 #endif
     {"view.data.table", kAll, {"Ctrl+E"}}, {"help.docs", kAll, {"F1"}},
     // The two-key shortcuts (sdl_menus.inc: the first key, then the second: one letter or digit, with no Shift): Ctrl+K
-    // the View menu's (View > Modes, View > Floating palettes and the newer View items: Ctrl+Shift+L), Ctrl+J the
+    // the View menu's (View > Map content, View > Floating palettes and the newer View items: Ctrl+Shift+L), Ctrl+J the
     // Options menu's, Ctrl+Shift+K the others' (File, Tools, Help).
     {"project.open", kAll, {"Ctrl+Shift+K, O"}}, {"project.fromMap", kAll, {"Ctrl+Shift+K, M"}}, {"file.importProject", kAll, {"Ctrl+Shift+K, I"}},
     {"project.addScript", kAll, {"Ctrl+Shift+K, S"}}, {"project.openFolder", kAll, {"Ctrl+Shift+K, F"}},

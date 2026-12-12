@@ -29,7 +29,7 @@ translates events and shows windows.
   Sprites: Place, Spray, Erase. Locations: Select, Erase. Map layers: Move layer.
 - VIEW-4: V, B, A and F pick the tools Select, Brush (place), Spray and Fill. E picks Erase in every mode.
 - VIEW-5: Terrain mode has four kinds, in this order: Isometric, Rectangle, Tile, Custom. Ctrl+Alt+T goes to the next one.
-- VIEW-6: View > Modes shows or hides a kind of object (terrain, doodads, sprites, units, map revealers, creep, protected
+- VIEW-6: View > Map content shows or hides a kind of object (terrain, doodads, sprites, units, map revealers, creep, protected
   terrain); locations have View > Show locations (off by default). A click in a mode whose kind is hidden edits
   nothing and the status bar says so.
 - VIEW-7: A press that is an undo step (a stroke) ends where it is when the mode or the tab changes. The step is kept.
@@ -75,7 +75,7 @@ translates events and shows windows.
   (on a unit: the unit's place). With more than one unit, doodad or sprite selected in its mode, it copies the place
   of each, one "x, y" for each line. The status bar says what was copied.
 
-- VIEW-79: What the map shows (View > Modes, and Map content on the Display card): Terrain, Doodads, Sprites, Units,
+- VIEW-79: What the map shows (View > Map content, and Map content on the Display card): Terrain, Doodads, Sprites, Units,
   Start locations, Locations, all on by default. Start locations off: the start locations are not drawn or picked
   (as Map revealers). Locations on: the locations show in every mode (View > Show locations); off: only in Locations
   mode. The View menu's overlays submenu and the card are named Display.
@@ -127,7 +127,7 @@ translates events and shows windows.
 - VIEW-34: A click on the minimap glides the view there. A drag moves the view at once. A right click opens the dock's
   menu. Alt+click makes a ping for the others in a shared session.
 - VIEW-35: The arrow keys on the focused minimap move the view by a quarter of its size. The minimap is one Tab stop.
-- VIEW-36: View > Show minimap shows or hides it. It is shown by default.
+- VIEW-36: View > Minimap shows or hides it. It is shown by default.
 
 ### Undo and redo
 

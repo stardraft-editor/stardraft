@@ -80,7 +80,7 @@ constexpr double kPaletteArtBudgetMs = 8;
 std::chrono::steady_clock::time_point gPaletteArtDeadline{};  // (set only while a palette paints)
 int gPaletteArtLeft = 0;                                       // pictures left for a next frame
 
-// The terrain overlay that the map shows (View > Overlays: Walkable, Height, Blocks vision, Provides cover, Buildable,
+// The terrain overlay that the map shows (View > Display: Walkable, Height, Blocks vision, Provides cover, Buildable,
 // Doodad tiles), on the tiles of a terrain's or a doodad's picture too, as the Tiles list has it.
 void tintPicture(Sprite& art, const Tileset& ts, const PictureTiles& shown) {
     if (terrainFlagsView() == TerrainFlagsView::Off || !art.width || shown.w <= 0 || shown.h <= 0) return;

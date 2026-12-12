@@ -105,7 +105,7 @@ SHL-25: Cut, Copy, Paste, Duplicate, Delete, Select all, Rename location, the qu
 the map only in the Map workspace. Data, Map data, Triggers, AI Scripts and Briefing each take the subset that they
 have; elsewhere these commands are gray.
 
-SHL-26: While the active mode's layer is hidden (View > Modes), the Edit commands of the map are refused with a
+SHL-26: While the active mode's layer is hidden (View > Map content), the Edit commands of the map are refused with a
 message.
 
 SHL-27: While a build runs, Build is gray. While a simulation bar shows, the commands that change the map are gray
@@ -123,12 +123,18 @@ SHL-30: The menus are File, Edit, View, Mode, Tools, Options and Help, in this o
 pages are rail items.
 
 SHL-31: These items are in the menu only when their condition holds: the Cosmonarchy items when the mod is installed;
-File > Collaborative editing when `collabUi()` is true (SHL-79); Tools > Simulation in a build with
+File > Collaborative editing when `collabUi()` is true (SHL-79); Tools > Simulation (experimental) in a build with
 `STARDRAFT_SIMULATION`; View > Control kit in a debug build; the Ramp and bridge tools not in a public build.
 
 SHL-32: Every menu item has an access key (`&`), and its shortcut after a tab. A menu command with no single key of
 its own has a default two-key shortcut in the keymap (`kDefaultKeys`, by its command id): Ctrl+K for View, Ctrl+J for
-Options, Ctrl+Shift+K for File, Tools and Help, Ctrl+Shift+L for View > Modes and View > Floating palettes.
+Options, Ctrl+Shift+K for File, Tools and Help, Ctrl+Shift+L for View > Map content and View > Floating palettes.
+
+SHL-145: Menu item names. A command is a verb and its object with no article (Add script, Decorate terrain, Find
+command). An item that shows or hides a panel has the panel's name (Minimap, Unit list, Log). An item says what it
+changes when another menu has an item with the same words (Edit > Snap selection to the grid, Options > Units > Snap
+units to the grid). A submenu of experimental commands has "(experimental)" in its own name, not in each item. A text
+that names a menu path uses the menu's names as they are now.
 
 SHL-33: After the first key of a two-key shortcut, the status message says "press the second key (Esc: none)". Esc ends
 the wait. A key with no command gives the message "no command has that second key".
@@ -153,7 +159,7 @@ SHL-39: A context menu is a popup of kit items made through `sdlPopupMenu`. It e
 thing>…". A right click that no view takes, in a dialog or a pop-out, opens a menu with only that item. A text field has
 its own menu and gets none.
 
-SHL-40: View > Find a command (Ctrl+P) lists each item of the menu bar and the on-or-off options of Program options.
+SHL-40: View > Find command (Ctrl+P) lists each item of the menu bar and the on-or-off options of Program options.
 It finds by name, by menu or by key. Enter runs the item as its menu item does. An item that cannot run is gray.
 
 SHL-41: The Options menu has a submenu for Units and one for Doodads (their snap and placement rules, the same items in
@@ -510,7 +516,7 @@ SHL-127: The start steps record their time (`startMark`) for the `perf:` output.
 ### Keyboard shortcuts
 
 SHL-128: One keymap (`apps/editor/core/keymap.inc`, `stardraft::Keymap`) is the only source of the menu commands' keys.
-The menus, the keys (`shortcutRun`), the two-key shortcuts, Find a command, the tooltips (`tipKey`), the status bar's key
+The menus, the keys (`shortcutRun`), the two-key shortcuts, Find command, the tooltips (`tipKey`), the status bar's key
 hints and the help page read it. Each menu item has a string id (the command table's, or `kMenuKeyIds`) that does not
 change when its label changes.
 

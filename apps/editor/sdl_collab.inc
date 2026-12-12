@@ -726,7 +726,7 @@ void awarenessPaint(draw::Canvas& c, draw::Rect view) {
         c.text(r, text, draw::rgb(16, 16, 16), draw::kCenter | draw::kMiddle);
     };
     // The drawing areas: a frame in the color of the first of their people, with their names (the tiles that this user
-    // cannot change are its protected tiles: View > Modes > Protected terrain shows them as it does in a map of one person).
+    // cannot change are its protected tiles: View > Map content > Protected terrain shows them as it does in a map of one person).
     for (const cb::DrawArea& a : gSession->areas()) {
         const cb::Peer* first = a.members.empty() ? nullptr : findPeer(a.members[0]);
         const bool mine = std::find(a.members.begin(), a.members.end(), gSession->me()) != a.members.end();

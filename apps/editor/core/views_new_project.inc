@@ -40,7 +40,7 @@ inline std::array<std::pair<std::wstring, std::wstring>, kSketchRows> newProject
              {n + L".scx", L"The map you edit here (Brood War format)"},
              {n + L".eds", L"euddraft's build file: Build writes it"},
              {n + L"_EUD.scx", output ? L"The built map: Build (Ctrl+B) writes it to the Output file" : L"The built map: Build (Ctrl+B) writes it"},
-             {L"scripts\\main.eps", L"Your code (epScript). To add more, use File > Project > Add a script."}}};
+             {L"scripts\\main.eps", L"Your code (epScript). To add more, use File > Project > Add script."}}};
 }
 
 // The dialog's content: the labels, the fields, the Browse buttons, the start dropdown and the sketch.
