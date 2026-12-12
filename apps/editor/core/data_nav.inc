@@ -309,7 +309,7 @@ MenuModel dataFieldMenuModel(const DatField& f) {
     MenuItem sep;
     sep.kind = MenuItem::Kind::Separator;
     m.push_back(std::move(sep));
-    item(3, L"&Reset to game's value", f.covers(u) && t->changed(f, u));
+    item(3, L"&Reset to game value", f.covers(u) && t->changed(f, u));
     if (!dataFieldHelpTopic(t->schema().name, f.name).empty()) {
         MenuItem sep2;
         sep2.kind = MenuItem::Kind::Separator;

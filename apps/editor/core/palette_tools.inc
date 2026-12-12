@@ -636,7 +636,7 @@ std::vector<StripItem> stripTools(Mode m) {
     case Mode::Terrain:
         if (app.terrainRect && tilesSolidOn())  // Solid: Rectangle's tools with the tiles inside the terrain selected in the list
             return withBridge({selectGroup({UiIcon::Select, L"Select: drag a shape of tiles to copy (Ctrl+C). Esc returns to the Select tool.", TSelect, true}),
-                    stripGroup(5, {{UiIcon::Brush, L"Brush: paint the selected terrain's tiles", TBrush, false}, {UiIcon::Erase, L"Erase: paint Dirt over the terrain.", TErase, false}}),
+                    stripGroup(5, {{UiIcon::Brush, L"Brush: paint the selected terrain's tiles", TBrush, false}, {UiIcon::Erase, L"Erase: paint the tileset's base terrain.", TErase, false}}),
                     sprayGroup({{UiIcon::Spray, L"Spray: place the selected terrains at random in the brush. Hold to spray more.", TSpray, false},
                                    {UiIcon::Jumble, L"Jumble: paint the brush's tiles at random with the terrains already under it. Drag to jumble more.", TJumble, false}}),
                     {UiIcon::Fill, L"Fill: click to fill the connected area or the selection. Shift+click fills every tile of that terrain.", TFill, false},
@@ -646,7 +646,7 @@ std::vector<StripItem> stripTools(Mode m) {
                                    {UiIcon::Diamond, kDiamondTip, TDiamond, false}, {UiIcon::DiamondFill, kDiamondFillTip, TDiamondFill, false}})});
         if (app.terrainRect)  // Rectangle: the same tools on tiles as they are
             return withBridge({selectGroup({UiIcon::Select, L"Select: drag a shape of tiles to copy (Ctrl+C). Esc returns to the Select tool.", TSelect, true}),
-                    stripGroup(5, {{UiIcon::Brush, L"Brush: paint the selected tiles. Hold Shift to place them at random.", TBrush, false}, {UiIcon::Erase, L"Erase: paint Dirt over the terrain.", TErase, false}}),
+                    stripGroup(5, {{UiIcon::Brush, L"Brush: paint the selected tiles. Hold Shift to place them at random.", TBrush, false}, {UiIcon::Erase, L"Erase: paint the tileset's base terrain.", TErase, false}}),
                     sprayGroup({{UiIcon::Spray, L"Spray: place the selected tiles at random in the brush. Hold to spray more.", TSpray, false},
                                    {UiIcon::Jumble, L"Jumble: paint the brush's tiles at random with the tiles already under it. Drag to jumble more.", TJumble, false}}),
                     {UiIcon::Fill, L"Fill: click to fill the connected tiles or the selection. Shift+click fills every matching tile.", TFill, false},
@@ -655,7 +655,7 @@ std::vector<StripItem> stripTools(Mode m) {
                                    {UiIcon::Ellipse, kEllipseTip, TEllipse, false}, {UiIcon::EllipseFill, kEllipseFillTip, TEllipseFill, false},
                                    {UiIcon::Diamond, kDiamondTip, TDiamond, false}, {UiIcon::DiamondFill, kDiamondFillTip, TDiamondFill, false}})});
         return withBridge({selectGroup({UiIcon::Select, L"Select: drag a shape of terrain to copy (Ctrl+C) or move. Esc returns to the Select tool.", TSelect, true}),
-                stripGroup(5, {{UiIcon::Brush, L"Brush: paint the terrain selected in the list", TBrush, false}, {UiIcon::Erase, L"Erase: paint Dirt over the terrain.", TErase, false}}),
+                stripGroup(5, {{UiIcon::Brush, L"Brush: paint the terrain selected in the list", TBrush, false}, {UiIcon::Erase, L"Erase: paint the tileset's base terrain.", TErase, false}}),
                 sprayGroup({{UiIcon::Spray, L"Spray: place the selected terrains at random in the brush. Hold to spray more.", TSpray, false},
                                {UiIcon::Jumble, L"Jumble: mix the terrains in the brush at random. The edges between them are corrected. Drag to jumble more.", TJumble, false}}),
                 {UiIcon::Fill, L"Fill: click to fill the connected area or the selection. Shift+click fills every tile of that terrain.", TFill, false},

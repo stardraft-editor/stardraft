@@ -163,8 +163,8 @@ SHL-40: View > Find command (Ctrl+P) lists each item of the menu bar and the on-
 It finds by name, by menu or by key. Enter runs the item as its menu item does. An item that cannot run is gray.
 
 SHL-41: The Options menu has a submenu for Units and one for Doodads (their snap and placement rules, the same items in
-the same words). The sprites' and the locations' items are in the menu itself: Snap sprites to the grid, Snap locations
-to the grid, Location names in lines that fit. A rule that does not change for a kind has no item.
+the same words). The sprites' and the locations' items are in the menu itself: Snap sprites to grid, Snap locations
+to the grid, Wrap location names. A rule that does not change for a kind has no item.
 
 SHL-138: A menu stays on the screen's work area. A menu taller than the work area is as high as it, and its rows
 scroll: the mouse wheel, and the arrow keys, Home, End and a letter show the highlighted row. An arrow at the top or
@@ -281,7 +281,7 @@ each 5 s.
 SHL-68: The list has two views, List and Grid, with the choice kept in the settings. The grid shows a picture of each map
 (made on a worker thread, kept on disk) or its icon. A row's tooltip gives its path.
 
-SHL-69: A click on a recent row opens it. Its right-click menu has Open, Show in folder and Remove from the list. A remove
+SHL-69: A click on a recent row opens it. Its right-click menu has Open, Show in folder and Remove from list. A remove
 button shows on the row under the mouse, and always on a row that is not found.
 
 SHL-70: The page has Open… for a file that is not in the list, and Join session… only when `collabUi()` is true.
@@ -297,7 +297,7 @@ SHL-73: A card opens the New page for its kind. The New page shows in the Map wo
 Its tab is "New classic map", "New EUD project" or "New Cosmonarchy map".
 
 SHL-74: The New page has the columns Project (an EUD project only: name, location, output file), Terrain (tileset, size,
-start terrain) and Start (Blank, Generate, and for an EUD project Import an existing map). A footer that does not scroll
+start terrain) and Start (Blank, Generate, and for an EUD project Import existing map). A footer that does not scroll
 has Create and Cancel.
 
 SHL-143: The Terrain column of the New page has a Format row: a list of StarCraft: Remastered and StarCraft 1.16.1, and
@@ -448,7 +448,7 @@ SHL-111: Help > Documentation opens the index. F1 opens the page of what has the
 With a tab open, the pages show in the Help workspace. Without a tab, they show in the help window.
 
 SHL-112: The help view has a search box (it finds sections), a list of pages, Back and Forward (Alt+Left, Alt+Right),
-Send feedback about this page, Open in the browser and Close. A link to a help page opens in the view. Any other link
+Send feedback about this page, Open in browser and Close. A link to a help page opens in the view. Any other link
 opens in the browser.
 
 SHL-113: "Send feedback about this page" opens Report feedback with the page named ("Help page: <title>"). A build with no

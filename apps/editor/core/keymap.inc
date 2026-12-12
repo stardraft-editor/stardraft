@@ -67,17 +67,17 @@ constexpr OtherFixedKey kOtherFixedKeys[] = {
     {"-", L"Players"}, {"Shift+-", L"Players"}, {"+", L"Zoom"}, {"Shift++", L"Zoom"}, {"Ctrl+Shift++", L"Zoom"},
     {"Ctrl+Shift+=", L"Zoom"}, {"Ctrl+Shift+-", L"Zoom"},
     // (a text field takes these with no modifier: a one-key shortcut on them would run while it types)
-    {"Backspace", L"Window keys"}, {"Home", L"Window keys"}, {"End", L"Keys of the window"},
+    {"Backspace", L"Window keys"}, {"Home", L"Window keys"}, {"End", L"Window keys"},
     {"PgUp", L"Window keys"}, {"PgDn", L"Window keys"},
     {"R", L"Turn and mirror"}, {"Shift+R", L"Turn and mirror"}, {"Shift+M", L"Turn and mirror"},
-    {"Left", L"Move selection"}, {"Right", L"Move selection"}, {"Up", L"Move the selection"}, {"Down", L"Move the selection"},
-    {"Shift+Left", L"Move selection"}, {"Shift+Right", L"Move selection"}, {"Shift+Up", L"Move the selection"},
-    {"Shift+Down", L"Move selection"}, {"Ctrl+Left", L"Move selection"}, {"Ctrl+Right", L"Move the selection"},
+    {"Left", L"Move selection"}, {"Right", L"Move selection"}, {"Up", L"Move selection"}, {"Down", L"Move selection"},
+    {"Shift+Left", L"Move selection"}, {"Shift+Right", L"Move selection"}, {"Shift+Up", L"Move selection"},
+    {"Shift+Down", L"Move selection"}, {"Ctrl+Left", L"Move selection"}, {"Ctrl+Right", L"Move selection"},
     {"Ctrl+Up", L"Move selection"}, {"Ctrl+Down", L"Move selection"},
-    {"Esc", L"Window keys"}, {"Tab", L"Window keys"}, {"Shift+Tab", L"Keys of the window"}, {"Enter", L"Keys of the window"},
+    {"Esc", L"Window keys"}, {"Tab", L"Window keys"}, {"Shift+Tab", L"Window keys"}, {"Enter", L"Window keys"},
     {"F10", L"Window keys"}, {"Alt+F4", L"Window keys"},
 #ifdef __APPLE__  // (the application menu's and the Window menu's keys: macOS takes them first)
-    {"Ctrl+Q", L"System keys"}, {"Ctrl+M", L"System keys"}, {"Ctrl+H", L"Keys of the system"},
+    {"Ctrl+Q", L"System keys"}, {"Ctrl+M", L"System keys"}, {"Ctrl+H", L"System keys"},
     {"Ctrl+Alt+H", L"System keys"},
 #endif
 };

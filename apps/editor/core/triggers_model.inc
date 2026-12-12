@@ -310,7 +310,7 @@ bool trigRenameNode(std::vector<int> path, const std::string& name) {
         setMessage(L"Renamed the variable and " + std::to_wstring(uses) + L" uses of it");
     } else if (n->kind == TriggerNode::Kind::Trigger && !path.empty() && path[0] == 0) {  // a trigger in Definitions: its Run a trigger blocks too
         const int uses = gTE.set.renameTrigger(n->name, name);
-        if (uses) setMessage(L"Renamed the trigger and " + std::to_wstring(uses) + L" Run trigger blocks");
+        if (uses) setMessage(L"Renamed the trigger and " + std::to_wstring(uses) + L" Run a trigger blocks");
     } else {
         n->name = name;
     }

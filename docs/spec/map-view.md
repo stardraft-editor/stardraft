@@ -259,7 +259,7 @@ translates events and shows windows.
 
 - Input and camera: `apps/editor/core/map_input.inc`, `map_commands.inc`, `map_edit_commands.inc`, `map_scene.inc`,
   `map_image.inc`, `apps/editor/sdl_main_view.inc`, `core/map_mod_mark.inc`.
-- Select on the map (VIEW-77): `apps/editor/core/map_pick.inc`, `apps/editor/sdl_map_pick.inc` (the card),
+- Select on map (VIEW-77): `apps/editor/core/map_pick.inc`, `apps/editor/sdl_map_pick.inc` (the card),
   `sdl_main_view.inc` (its keys), `sdl_menus.inc` (`mapPickBlocks`: the gray commands).
 - Modes and tools: `core/modes.inc`, `views_modebar.inc`, `views_toolstrip.inc`, `views_palette.inc`, `palette_view.inc`,
   `palette_tools.inc`, `views_pick_pie.inc`, `views_quick_pick.inc`, `views_search.inc`.

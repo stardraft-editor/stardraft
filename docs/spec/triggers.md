@@ -59,7 +59,7 @@ Users:
 - TRG-14: A search shows all triggers, also those under a folded heading. A selected trigger under a folded heading
   stays in the list.
 - TRG-15: A folded heading moves together with the triggers under it.
-- TRG-16: Add a heading makes a trigger with only a Comment action. Its text is a new string of its own, so another
+- TRG-16: Add heading makes a trigger with only a Comment action. Its text is a new string of its own, so another
   text with the same words does not fold with it.
 - TRG-17: A Cosmonarchy BW map has no headings. Its Comment actions hold mod commands (CRIGs) that the mod runs. The
   page shows each command line as its own row, and writes the rows back into Comments.
@@ -376,7 +376,7 @@ Users:
   `stardraft-cli` writes it), or the map has no blocks and no text, they stay as classic triggers and a save does not
   build. The page says so; Build again (refused while the generated triggers are found in TRIG by their CRC, while the
   changed triggers that the open found at the fingerprint's place are in TRIG unchanged, or when the fingerprint does
-  not read), Use the blocks or Use the text decide.
+  not read), Use blocks or Use text decide.
 - TRG-130: Each save (and File > Export) builds the blocks into the saved map, after the classic triggers, and keeps the
   text (`stardraft\dynamic-triggers.l`) and the fingerprint with the text's CRC (`source <crc>`) as files of no undo
   step. Blocks that do not build: the save builds the last text that built, else no dynamic triggers, and says why.
@@ -395,7 +395,7 @@ Users:
   blocks is one undo step. The page builds the blocks on a copy of the map after each change: what a save makes, and
   the issues on their blocks. A For each reads "For each player in Player 1, Player 2, index i"; a click on a list's items
   opens the picker of its kind (the values of the action fields; numbers and texts are typed), and a list of locations
-  has Select on the map (TRG-134) in its menu, which adds the location to the list. A new list has the first values of
+  has Select on map (TRG-134) in its menu, which adds the location to the list. A new list has the first values of
   its kind, as many as the first list has.
 - TRG-133: Import a .l file adds the file's parts as blocks after the selected block (TRG-148).
 
@@ -408,13 +408,13 @@ Users:
   HitPoints = 50, Invincible = true }`: hit points, shields and energy in percent, resources, hangar, and the flags
   cloaked, burrowed, in transit, hallucinated, invincible; at least one). A definition's name is an identifier that no
   other definition has and that is not a word of LangUMS; a rename changes each use in the program (values,
-  expressions, Run a function, Set a variable, Create units with properties). On map start is `fn main()`: one for each
+  expressions, Run function, Set variable, Create units with properties). On map start is `fn main()`: one for each
   program.
 - TRG-142: The program's actions: If (a condition; its actions; Else's actions when it has Else), While (a condition;
-  its actions), New variable (`var name = value;`, a name that the place does not have), Set a variable (a variable of
+  its actions), New variable (`var name = value;`, a name that the place does not have), Set variable (a variable of
   the place or an array's value `name[index]`; to `=`, plus, minus, times, divided by: `x = x op (value);`, plus 1
-  `x++;`, minus 1 `x--;`), Run a function (the function, then a value for each parameter, of the parameter's kind; a
-  change of the function's parameters changes each Run a function of it), Return (`return;` or `return value;`), Wait
+  `x++;`, minus 1 `x--;`), Run function (the function, then a value for each parameter, of the parameter's kind; a
+  change of the function's parameters changes each Run function of it), Return (`return;` or `return value;`), Wait
   (`sleep`), Run the waiting triggers (`poll_events()`) and Clear the waiting triggers (`clear_buffered_events()`).
   If, While and For each hold actions; an action is dragged into them and out of them; they fold.
 - TRG-143: A value can use the names of its place: the constants, the global variables, the function's parameters,
@@ -446,7 +446,7 @@ Users:
   trigger; its owner as TRG-116), and the program needs no runner for them; else On map start goes through the runner
   with a warning on it. Pausing and continuing the countdown timer, unit speech and the game, and the next scenario
   are direct actions too.
-- TRG-148: Import (also Use the text, TRG-129) reads the file's parts as blocks: `#define` lines (constants), globals,
+- TRG-148: Import (also Use text, TRG-129) reads the file's parts as blocks: `#define` lines (constants), globals,
   unit properties, functions (the template parameters' kinds from their uses in built-in functions), `main` (On map
   start; its `while (true) { poll_events(); }` at the end is not an action, and a `main` with only that loop is no
   block), handlers, and a repeat template around handlers (a trigger with its own repeat for each handler). The `//`
@@ -459,7 +459,7 @@ Users:
 - TRG-149: The list at the left has three categories: Definitions (the functions, global variables, constants and unit
   properties), On map start, and Triggers (the triggers and the code blocks). A block moves only in its category (the
   program keeps the order of the categories' blocks). A category with no block selected shows its New buttons; On map
-  start before it has a block shows Add an action (the first action makes it). Add a definition... in the commands
+  start before it has a block shows Add action (the first action makes it). Add definition... in the commands
   adds a function, a global variable, a constant, unit properties or (when there is none) On map start.
 - TRG-150: LangUMS's preprocessor replaces a `#define` name as a whole word, not in a string (a constant `P` does not
   change `Player1`); `pause_countdown`, `unpause_countdown`, `mute_unit_speech` and `unmute_unit_speech` are known
@@ -481,7 +481,7 @@ Users:
   no runner adds LangUMS's 5 hyper triggers (Always, Preserve trigger, 63 x Wait 0) for Player 8, so a trigger cycle
   is 2 frames (84 ms at Fastest). Wait stays the classic Wait. Unit test `timers`; snapshot case `map-dyntrig-timer`.
 
-### Select on the map
+### Select on map
 
 - TRG-134: A location value, a one-unit value and a block's point can be selected on the map. The value's pop-out has
   "Select on map...": the first item of a location's list (Classic triggers, the Triggers workspace, a per-player
@@ -592,7 +592,7 @@ EUD blocks:
 - `src/data/trigger_blocks.inc`: the block library (generated by `research/gen_trigger_blocks.py`: do not edit).
 - `apps/editor/core/triggers_model.inc`: load, save, undo, tree commands, clipboard, values selected on the map
   (`trigStartUnitPick`, `trigStartLocationPick`, `trigStartPointPick`).
-- `apps/editor/core/map_pick.inc`, `apps/editor/sdl_map_pick.inc`: Select on the map (the pick, its card, what comes
+- `apps/editor/core/map_pick.inc`, `apps/editor/sdl_map_pick.inc`: Select on map (the pick, its card, what comes
   back after it); `triggerUsesOf`, `parseMapPoint` (`src/triggers.cpp`), `classicUsesOfLocation`
   (`src/classic_triggers.cpp`) and `cmbw::crigLineUsesLocation` (`src/mods/cmbw.cpp`): the uses of a map object.
 - `apps/editor/core/triggers_values.inc`, `views_value_pop.inc`: value pickers and the value pop-out.
@@ -672,7 +672,7 @@ Other files of this area:
   code pane), `map-dyntrig-repeat` (an action dragged into a repeat), `map-dyntrig-import` (TRG-132, TRG-133),
   `map-dyntrig-tour-trigger`, `map-dyntrig-tour-function`, `map-dyntrig-tour-main`, `map-dyntrig-tour-units` (the
   example `tools/tests/data/langums/examples/e_blocks_tour.l` imported, a block of each kind with the code pane),
-  `map-dyntrig-adddef` (New function, Run a function) (TRG-141 to TRG-149); Select on the map (TRG-134 to TRG-139): `map-classictrig-pickloc`,
+  `map-dyntrig-adddef` (New function, Run function) (TRG-141 to TRG-149); Select on map (TRG-134 to TRG-139): `map-classictrig-pickloc`,
   `map-classictrig-pickloc-esc`, `map-locmenu-find`, `data-trig-pickloc`, `data-trig-pickpoint`,
   `data-trig-pickunit-hidden`, `map-dyntrig-pickloc`, `cmbw-crig-pickarea`. `cmbw_test` checks
   `crigLineUsesLocation`. Shared maps (TRG-140): `map-classictrig-shared`, `map-dyntrig-shared`, `project-trig-shared`
@@ -699,7 +699,7 @@ Other files of this area:
 - `TriggerSet::kHeavy` (500) and the cost numbers: are they measured, or a rough guess? The code does not say.
 - The schema lock (`research/data/`) is ignored by git, and `trigger_test` skips the lock check when the file is
   missing, so CI does not enforce TRG-I4. Is that on purpose?
-- Select on the map (TRG-134 to TRG-139): a point is the exact pixel of the click (no snap to the grid; a click on a
+- Select on map (TRG-134 to TRG-139): a point is the exact pixel of the click (no snap to the grid; a click on a
   unit does not give the unit's middle). An area pick cannot draw a new location yet. The point field is in
   `src/data/trigger_blocks.inc` only: the generator's data (`research/data/trigger_blocks.json`, not in git) needs it
   too before the next generate.

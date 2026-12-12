@@ -178,7 +178,7 @@ Users (STRATEGY.md, "Users"):
   scales, roughness (0 to 1), a share for each terrain, smallest feature (1 or 0.5 brush), symmetry (None, Left-right,
   Top-bottom, Both, Rotate 180), and a level field (the Melee generator's, TER-88): a level for each ISOM corner (low,
   high, water) that takes the place of the noise's sea and high ground, and a lock (no patches; only natural patches
-  that can be walked); with no level field, bases and paths (roadmap R49, TER-105). The New page has no generator settings: its Generate a map card opens the Generate map page.
+  that can be walked); with no level field, bases and paths (roadmap R49, TER-105). The New page has no generator settings: its Generate map card opens the Generate map page.
 - TER-53: Built terrain (structure, plating, temples) is placed in blocks. Natural terrain has rims of one diamond.
   Smallest feature 1 builds from whole diamonds as StarEdit's smallest brush; 0.5 allows single corners.
 - TER-54: Generated terrain goes through the ISOM engine, so it has valid shapes, transitions and cliff stacks. A mirror
@@ -259,7 +259,7 @@ Users (STRATEGY.md, "Users"):
 
 ### Melee generator
 
-- TER-85: The Generate map page (File > New > Generated map, and the New page's Generate a map card) makes a Melee map for
+- TER-85: The Generate map page (File > New > Generated map, and the New page's Generate map card) makes a Melee map for
   2 to 4 players. Tileset (a dropdown); Symmetry (joined segmented choices); each other value, Players (2 to 4) too, is a row with a
   number box (type a number: Enter or leaving the box sets it, a number out of the range is refused; the arrows and the
   mouse wheel step it), its unit and a slider (a click, a drag or the wheel). Map size (96 to 256 tiles, steps of 16).
@@ -584,7 +584,7 @@ Users (STRATEGY.md, "Users"):
   stops first). The marks never change the map and are not in its undo history. Another tool hides them; a change of
   the map (an edit, a new selection) or another map tab clears them. The command area.draw picks the Measure tool used
   last (Terrain mode); area.clear clears the marks.
-- TER-120: The tile grid's right-click menu (on a tile or an empty place) has Zoom without resizing the panel (off by
+- TER-120: The tile grid's right-click menu (on a tile or an empty place) has Zoom without resizing panel (off by
   default; the settings file keeps it). On: Ctrl+wheel in the side bar's grid makes the tiles bigger or smaller (100% to
   400%, the tile under the pointer stays) and the panel keeps its width, as in a floating panel. Tiles wider than the
   panel: a horizontal scroll bar above the footer, and Shift+wheel or a horizontal scroll moves the grid to the side.

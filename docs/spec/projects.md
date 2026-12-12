@@ -219,7 +219,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-88: A map in the campaign folder is kept by its path relative to the folder; any other map keeps its full path.
 - PRJ-89: A map is in a campaign once. Adding the same file again does nothing; the status bar says it is in the campaign.
 - PRJ-90: A new campaign needs a folder with no `campaign.json`. The folder is made when it does not exist, and the name is the folder's name.
-- PRJ-91: The campaign window changes the file at once: Add the open map, Add a map, Move up, Move down, Take out. Take
+- PRJ-91: The campaign window changes the file at once: Add open map, Add a map, Move up, Move down, Take out. Take
   out keeps the map's file.
 - PRJ-92: Open opens the selected map in a tab. The maps of a campaign are classic maps, not projects.
 - PRJ-93: Copy its data and Copy its terrain put the selected map's unit, upgrade and technology settings, or its
@@ -227,7 +227,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-94: One campaign is open at a time.
 - PRJ-105: A campaign has one target: StarCraft: Remastered (the default value) or Classic (the 1.16.1 game and
   Remastered). The Campaign window shows it in a dropdown at the top; a change is saved at once and clears the checks.
-- PRJ-106: Build the campaign (CLI `campaign-build`) writes into the output folder each map, and one copy of a map for
+- PRJ-106: Build campaign (CLI `campaign-build`) writes into the output folder each map, and one copy of a map for
   each outcome that it carries (docs/dev/campaign-outcomes.md): a first trigger sets the decisions' death counters, and
   each Set next scenario gets the name of the correct copy. The source maps do not change. The output folder must not
   hold a source map, and two maps must not have the same name (in any case).
@@ -243,7 +243,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-109: Warnings do not stop the build: a map before the last with no Set next scenario, a decision that no map reads,
   an outcome that no map goes to, a map that sets a decision's counter itself. For Classic also: a CRGB color that is
   random, the player's choice or an RGB value (1.16.1 shows the COLR color), and an Ogg Vorbis sound (1.16.1 plays WAV only).
-- PRJ-110: Check the campaign (CLI `campaign-build --check`) runs the same checks and writes nothing. The Campaign window
+- PRJ-110: Check campaign (CLI `campaign-build --check`) runs the same checks and writes nothing. The Campaign window
   lists the results of the last check or build: first the problems that stop the build, then the warnings. A changed
   campaign clears the list.
 - PRJ-111: A map needs at most 8 copies; a map that needs more stops the build with the count. A map that does not open

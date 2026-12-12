@@ -163,7 +163,7 @@ void pasteMapCopy(AppState& app) {
             return setMessage(dd ? L"Nothing copied: select doodads and press Ctrl+C" : L"Nothing copied: select sprites and press Ctrl+C");
         if (dd && app.doodadClipEra != app.ed->era())  // (another map's: its tileset's doodads)
             return setMessage(L"The copied doodads are " + std::wstring(kTilesetNames[app.doodadClipEra & 7]) +
-                              L"doodads. They paste only into a map of that tileset.");
+                              L" doodads. They paste only into a map of that tileset.");
         app.toolByMode[int(app.mode)] = 0;
         app.palette = -1, shellPaletteChosen().clear();
         app.pastingItems = true;
@@ -657,7 +657,7 @@ bool commandMapEdit(AppState& app, int id) {
         for (auto& d : gDocs)
             if (d.ed) d.ed->setAllowStacking(app.allowStacking);
         if (app.ed) app.ed->setAllowStacking(app.allowStacking);
-        setMessage(app.allowStacking ? L"Units: can be on top of others" : L"Units: stacking off");
+        setMessage(app.allowStacking ? L"Units: stacking on" : L"Units: stacking off");
         break;
     case ID_OPT_ANIMATE:
         app.animate = !app.animate;
@@ -679,8 +679,8 @@ bool commandMapEdit(AppState& app, int id) {
             if (d.ed) d.ed->setAllowIllegalUnits(app.allowIllegalUnits);
         if (app.ed) app.ed->setAllowIllegalUnits(app.allowIllegalUnits);
         setMessage(id == ID_OPT_ILLEGAL ? L"Units: place anywhere (terrain edits do not move them)"
-                   : id == ID_OPT_STRICT ? L"Units: place only where it fits"
-                                         : L"Units: move to the nearest place where it fits");
+                   : id == ID_OPT_STRICT ? L"Units: place only where valid"
+                                         : L"Units: move to nearest valid place");
         break;
     case ID_EDIT_DOODADCHECK: app.doodadCheck = !app.doodadCheck, app.doodadNearest = false; break;
     case ID_EDIT_SNAPLOC: command(ID_SNAP_LOCATIONS); return true;
@@ -690,8 +690,8 @@ bool commandMapEdit(AppState& app, int id) {
     case ID_DOODAD_ANYWHERE:
         app.doodadCheck = id != ID_DOODAD_ANYWHERE, app.doodadNearest = id == ID_DOODAD_NEAREST;
         setMessage(id == ID_DOODAD_ANYWHERE ? L"Doodads: place anywhere on the map (no terrain check)"
-                   : id == ID_DOODAD_NEAREST ? L"Doodads: move to the nearest place where it fits"
-                                             : L"Doodads: place only where it fits");
+                   : id == ID_DOODAD_NEAREST ? L"Doodads: move to nearest valid place"
+                                             : L"Doodads: place only where valid");
         break;
     case ID_TOOL_KEY:
     case ID_TOOL_KEY + 1:

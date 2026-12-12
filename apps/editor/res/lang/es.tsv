@@ -233,14 +233,14 @@ At start: open the last project	Al iniciar: abrir el último proyecto
 At start: open no project	Al iniciar: no abrir ningún proyecto
 At start: open the last session's tabs	Al iniciar: abrir las pestañas de la última sesión
 At start: do not open the last session's tabs	Al iniciar: no abrir las pestañas de la última sesión
-Units: can be on top of others	Unidades: pueden estar encima de otras
+Units: stacking on	Unidades: permitir apilar
 Units: stacking off	Unidades: no pueden estar encima de otras
 Units: place anywhere (terrain edits do not move them)	Unidades: colocar en cualquier lugar (las ediciones de terreno no las mueven)
-Units: place only where it fits	Unidades: colocar solo donde quepan
-Units: move to the nearest place where it fits	Unidades: mover al lugar más cercano donde quepan
+Units: place only where valid	Unidades: colocar solo donde quepan
+Units: move to nearest valid place	Unidades: mover al sitio más cercano donde quepa
 Doodads: place anywhere on the map (no terrain check)	Decorados: colocar en cualquier lugar del mapa (sin comprobar el terreno)
-Doodads: move to the nearest place where it fits	Decorados: mover al lugar más cercano donde quepan
-Doodads: place only where it fits	Decorados: colocar solo donde quepan
+Doodads: move to nearest valid place	Decorados: mover al sitio más cercano donde quepa
+Doodads: place only where valid	Decorados: colocar solo donde quepan
 Carbot (cartooned) graphics	Gráficos Carbot (estilo dibujo animado)
 Grid: width, height, x offset, y offset (map pixels)	Cuadrícula: ancho, alto, desplazamiento x, desplazamiento y (píxeles del mapa)
 Type the width and the height (and the offsets), for example 48, 48, 16, 0	Escriba el ancho y el alto (y los desplazamientos), por ejemplo 48, 48, 16, 0
@@ -350,7 +350,7 @@ Reset 	Restablecer
 &Reset to game values	&Restablecer a los valores del juego
 &Copy 	&Copiar 
 &Paste 	&Pegar 
-&Reset to game's value	&Restablecer al valor del juego
+&Reset to game value	&Restablecer al valor del juego
  to the game's value	 al valor del juego
 (no title)	(sin título)
    (not a title)	   (no es un título)
@@ -630,7 +630,7 @@ There is already a variable with the name 	Ya existe una variable con el nombre
 Renamed the variable and 	Se renombró la variable y 
  uses of it	 usos de ella
 Renamed the trigger and 	Se renombró el disparador y 
- Run trigger blocks	 bloques Ejecutar un disparador
+ Run a trigger blocks	 bloques Ejecutar un disparador
 Redo	Rehacer
 Undo	Deshacer
 Add a &condition…	Añadir una &condición…
@@ -1239,8 +1239,8 @@ Command	Comando
 Make unit	Fabricar una unidad
 Upgrade	Mejora
 Use technology	Usar una tecnología
-Research a technology	Investigar una tecnología
-Morph a unit	Transformar una unidad
+Research technology	Investigar una tecnología
+Morph unit	Transformar una unidad
 Hotkey	Tecla rápida
 Esc	Esc
 Space	Espacio
@@ -1785,8 +1785,8 @@ The map moves with the mouse	El mapa se mueve con el ratón
 Middle button hold	Mantener pulsado el botón central
 Drag map	Arrastrar mapa
 Pan map	Desplazar mapa
-Middle mouse click and hold drags the map	Mantener pulsado el botón central arrastra el mapa
-Middle mouse click and hold pans the map	Mantener pulsado el botón central desplaza el mapa
+Middle button hold drags the map	Mantener pulsado el botón central arrastra el mapa
+Middle button hold pans the map	Mantener pulsado el botón central desplaza el mapa
 Mouse and keyboard	Ratón y teclado
 Keyboard	Teclado
 Soon you can change the shortcuts here	Pronto podrá cambiar los atajos aquí
@@ -1849,7 +1849,7 @@ Paste tiles: click to place them, and again to place more. Right-click or Esc st
 Paste: click to place the copy, and again to place more. Right-click or Esc stops.	Pegar: haga clic para colocar la copia, y otra vez para colocar más. Clic derecho o Esc detiene.
 Removed from the favorites: 	Quitado de favoritos: 
 Run local block: it is not known what 	Ejecutar bloque local: no se sabe qué cambia 
-Send an anonymous report after a crash. It has no maps.	Enviar un informe anónimo tras un error. No incluye mapas.
+Send an anonymous report after a crash. It has the last log lines, no maps.	Enviar un informe anónimo tras un error. Incluye las últimas líneas del registro, no mapas.
 StarDraft 2 - v	StarDraft 2 - v
 StarDraft 2 stopped with an error last time. Send the crash report to the developers?\n\nThe report has the version, operating system, video card, crash location and last log lines. Log lines can have map and folder names (your user folder shows as ~). The report is public on GitHub and has no maps. It is in 	StarDraft 2 se detuvo con un error la última vez. ¿Enviar el informe de error a los desarrolladores?\n\nEl informe incluye la versión, el sistema operativo, la tarjeta gráfica, el lugar del fallo y las últimas líneas del registro. Las líneas del registro pueden tener nombres de mapas y carpetas (su carpeta de usuario aparece como ~). El informe es público en GitHub y no incluye mapas. Está en 
 Terran Marine	Marine Terran
@@ -2695,13 +2695,13 @@ Spray: place the selected terrains at random in the brush. Hold to spray more.	S
 Fill: click to place the selected units at random on the connected ground	Relleno: haga clic para colocar las unidades seleccionadas al azar en el suelo conectado.
 Fill: click to place the selected doodads at random on the connected ground	Relleno: haga clic para colocar los decorados seleccionados al azar en el suelo conectado.
 Mix	Mezcla
-Mix: patch size when Fill uses several terrains, 1 (large) to 10 (single tiles)	Mezcla: tamaño de los parches cuando Relleno usa varios terrenos, de 1 (grandes) a 10 (tiles sueltos)
+Mix: patch size when Fill uses several terrains, 1 (large) to 10 (small)	Mezcla: tamaño de los parches cuando Relleno usa varios terrenos, de 1 (grandes) a 10 (pequeños)
 New floating 	Nuevo panel flotante (
  panel	)
 Could not erase: the map has no isometric terrain data	No se pudo borrar: el mapa no tiene datos de terreno isométrico
 Erased 	Se borraron 
 Erase	Borrar
-Erase: paint Dirt over the terrain.	Borrar: pinta Tierra sobre el terreno.
+Erase: paint the tileset's base terrain.	Borrar: pinta el terreno base del Tileset.
 Erase: drag over units to delete them	Borrar: arrastre el pincel sobre unidades para eliminarlas
 Erase: drag over doodads to delete them	Borrar: arrastre el pincel sobre decorados para eliminarlos
 Erase: drag over sprites to delete them	Borrar: arrastre el pincel sobre sprites para eliminarlos
@@ -3144,7 +3144,7 @@ A save does not ask about missing start locations. To ask again: Program options
 D&rag to move objects	A&rrastrar para mover objetos
 A drag moves units, doodads, sprites and locations	Arrastrar mueve unidades, doodads, sprites y ubicaciones
 A drag does not move units, doodads, sprites or locations	Arrastrar no mueve unidades, doodads, sprites ni ubicaciones
-A drag does not move objects. To move them: Options > Drag objects to move them.	Arrastrar no mueve objetos. Para moverlos: Opciones > Arrastrar objetos para moverlos.
+A drag does not move objects. To move them: Options > Drag to move objects.	Arrastrar no mueve objetos. Para moverlos: Opciones > Arrastrar objetos para moverlos.
 Painting terrain	Pintar terreno
 Detailed tiles	Casillas detalladas
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	Con qué frecuencia la pintura isométrica y rectangular coloca una casilla detallada. StarCraft: 5%.
@@ -3185,7 +3185,7 @@ Custom grid	Cuadrícula personalizada
  to 	 a 
 More	Más
 Hide advanced values	Ocultar los valores menos usados
-Show the less used values: Detailed tiles	Mostrar los valores menos usados: Casillas detalladas
+Show advanced values	Mostrar valores avanzados
 Detailed tiles: how often painting places a detailed tile, 0 to 100%. StarCraft: 5%.	Casillas detalladas: con qué frecuencia la pintura coloca una casilla detallada, de 0 a 100%. StarCraft: 5%.
 Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	Las unidades, doodads y sprites se quedan en el mapa: solo el terreno de una capa sale de él
 &Hide what is outside of the map	&Ocultar lo que está fuera del mapa
@@ -3464,7 +3464,7 @@ Select a base in the panel to play	Seleccione una base en el panel para jugar
  (resource area 	 (área de recursos 
  cells  ·  	 celdas  ·  
  columns (Columns… shows them again)	 columnas (Columnas… las muestra de nuevo)
-doodads. They paste only into a map of that tileset.	 decorados. Solo puede pegarlos en un mapa de ese tileset.
+ doodads. They paste only into a map of that tileset.	 decorados. Solo puede pegarlos en un mapa de ese tileset.
  terrain. It pastes only into a map of that tileset.	 terreno. Solo puede pegarlo en un mapa de ese tileset.
  tiles, in Rectangle: the selection has no whole isometric diamond. Ctrl+V pastes them.	 tiles, en Rectángulo: la selección no tiene ningún rombo isométrico completo. Ctrl+V los pega.
  units. To stop, right-click or press Esc.	 unidades. Para detener, haga clic derecho o pulse Esc.

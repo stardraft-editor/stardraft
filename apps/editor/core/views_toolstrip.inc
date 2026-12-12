@@ -942,7 +942,7 @@ public:
                                                 : L"Density: how much of the brush each spray fills, 1 to 100%", L"%");
         if (stripHasMix())
             numberRow(kNumMix, L"Mix",
-                      L"Mix: patch size when Fill uses several terrains, 1 (large) to 10 (single tiles)");
+                      L"Mix: patch size when Fill uses several terrains, 1 (large) to 10 (small)");
         // More: a fold (a chevron and its name, then a line), and its rows when it is open.
         if (stripHasMore()) {
             const int fh = scale(22);
@@ -959,7 +959,7 @@ public:
                 shellToolsChanged();
                 void shellRelayout();
                 shellRelayout();
-            }, open ? L"Hide advanced values" : L"Show the less used values: Detailed tiles");
+            }, open ? L"Hide advanced values" : L"Show advanced values");
             y += fh + gap;
             if (open)
                 numberRow(kNumDetail, L"Detailed tiles",

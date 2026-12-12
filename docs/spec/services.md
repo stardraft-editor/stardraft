@@ -257,7 +257,7 @@ from the menu or a key in another tab brings the session's map to the front firs
 
 SVC-107: The host's protected tiles (Protect terrain, TER-42) are protected for all in the session, and the host makes
 drawing areas: the map's menu on a terrain selection has Drawing area for, with each member who can edit (a check: the
-selection's box is an area for the people checked; no people, no area) and Remove the drawing areas here. In an area only
+selection's box is an area for the people checked; no people, no area) and Remove drawing areas here. In an area only
 its people and the host can change the terrain. At most 32 areas, 16 people each; an area keeps a person who leaves and
 comes back with the ticket, and goes only when it has no people, also none away. Each member's editor has the tiles that it cannot change as its protected tiles (its tools
 keep off them; View > Map content > Protected terrain shows them), and members have no Protect terrain. The host checks each
@@ -323,7 +323,7 @@ CLI.
 ### Simulation
 
 SVC-78: The simulation is experimental (`STARDRAFT_SIMULATION`). Tools > Simulation (experimental) has mining, rush distance and combat and the
-bar's commands (Play or pause, Restart, Skip to the end, Slower, Faster, Simulation settings, Close).
+bar's commands (Play or pause, Restart, Skip to end, Slower, Faster, Simulation settings, Close).
 
 SVC-79: The editor and the CLI use one engine interface (`maplab::createBarSimulator()`, `tools/map_lab/bar_sim.h`). Mining
 and rush distance run on the Map Simulation engine (`third_party/map-simulation/`, MIT), used unchanged. Combat runs on
@@ -344,7 +344,7 @@ each fresh session.
 
 SVC-84: The Cosmonarchy BW maps mine on StarDraft's own engine and have no boost searches.
 
-SVC-85: Restart, Skip to the end and the timeline run the game on a thread of their own, so that the window stays usable.
+SVC-85: Restart, Skip to end and the timeline run the game on a thread of their own, so that the window stays usable.
 
 SVC-86: The CLI has `simulate-mining` and `simulate-combat` (`apps/cli/simulate.inc`) on the same engines.
 

@@ -301,7 +301,7 @@ int symmetryAnchorNear(const Editor& ed, float wx, float wy, float zoom);  // (v
 std::chrono::steady_clock::time_point gSymmetryPressAt{};  // the handle's last click (a drag is not one: a double click's)
 int gSymmetryDragged = 0;                                    // the anchor that the drag moves
 int gSymmetryHover = -1;
-bool gDragOffTold = false;  // (Options > Drag objects to move them off: the status bar told it in this press)                                     // the anchor under the mouse at the last move, or -1
+bool gDragOffTold = false;  // (Options > Drag to move objects off: the status bar told it in this press)                                     // the anchor under the mouse at the last move, or -1
 std::pair<int, int> gSymmetryFrom{-1, -1};                  // the center when its drag began (Esc puts it back)
 // The symmetry center's handle (Terrain's Select tool, with a mirror or turns on): the screen point (sx, sy) is on it.
 // The anchor whose handle is at this place of the window (Terrain's Select tool), or -1. The last one first: on top.
@@ -758,10 +758,10 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
         mapPickHover(hx, hy, mods);
     }
     if (std::abs(sx - app.dragSX) + std::abs(sy - app.dragSY) > 4) {
-        // (Options > Drag objects to move them off: a press on an object selects it and a drag does not move it)
+        // (Options > Drag to move objects off: a press on an object selects it and a drag does not move it)
         const bool objectMove = app.drag == Drag::MoveUnits || app.drag == Drag::MoveDoodad || app.drag == Drag::MoveSprite || app.drag == Drag::LocMove;
         if (!objectMove || app.dragObjects) app.dragMoved = true;
-        else if (!std::exchange(gDragOffTold, true)) setMessage(app, L"A drag does not move objects. To move them: Options > Drag objects to move them.");
+        else if (!std::exchange(gDragOffTold, true)) setMessage(app, L"A drag does not move objects. To move them: Options > Drag to move objects.");
     }
     float wx, wy;
     toWorld(app, sx, sy, wx, wy);

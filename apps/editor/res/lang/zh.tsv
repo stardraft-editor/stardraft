@@ -220,14 +220,14 @@ At start: open the last project	启动时：打开上次的项目
 At start: open no project	启动时：不打开任何项目
 At start: open the last session's tabs	启动时：打开上次会话的标签页
 At start: do not open the last session's tabs	启动时：不打开上次会话的标签页
-Units: can be on top of others	单位: 可以叠放在其他单位上
+Units: stacking on	单位: 允许叠放
 Units: stacking off	单位: 不能叠放
 Units: place anywhere (terrain edits do not move them)	单位: 可放在任何位置 (修改地形不会移动它们)
-Units: place only where it fits	单位: 只放在能容纳的位置
-Units: move to the nearest place where it fits	单位: 移动到最近的可用位置
+Units: place only where valid	单位: 只放在能容纳的位置
+Units: move to nearest valid place	单位: 移到最近的有效位置
 Doodads: place anywhere on the map (no terrain check)	装饰物: 可放在地图任意位置 (不检查地形)
-Doodads: move to the nearest place where it fits	装饰物: 移动到最近的可用位置
-Doodads: place only where it fits	装饰物: 只放在能容纳的位置
+Doodads: move to nearest valid place	装饰物: 移到最近的有效位置
+Doodads: place only where valid	装饰物: 只放在能容纳的位置
 Carbot (cartooned) graphics	Carbot (卡通风格) 图形
 Grid: width, height, x offset, y offset (map pixels)	网格: 宽度, 高度, x 偏移, y 偏移 (地图像素)
 Type the width and the height (and the offsets), for example 48, 48, 16, 0	输入宽度和高度 (以及偏移), 例如 48, 48, 16, 0
@@ -333,7 +333,7 @@ Reset 	重置
 &Reset to game values	重置为游戏的值(&R)
 &Copy 	复制(&C) 
 &Paste 	粘贴(&P) 
-&Reset to game's value	重置为游戏的值(&R)
+&Reset to game value	重置为游戏的值(&R)
  to the game's value	 为游戏的值
 (no title)	(无标题)
    (not a title)	   (不是标题)
@@ -608,7 +608,7 @@ There is already a variable with the name 	已有同名变量:
 Renamed the variable and 	已重命名变量，并更新了 
  uses of it	 处引用
 Renamed the trigger and 	已重命名触发器，并更新了 
- Run trigger blocks	 个执行触发器块
+ Run a trigger blocks	 个执行触发器块
 Redo	重做
 Undo	撤销
 Add a &condition…	添加条件(&C)…
@@ -1171,8 +1171,8 @@ Command	命令
 Make unit	制造单位
 Upgrade	升级
 Use technology	使用科技
-Research a technology	研究科技
-Morph a unit	变形单位
+Research technology	研究科技
+Morph unit	变形单位
 Hotkey	快捷键
 Esc	Esc
 Space	空格
@@ -1676,8 +1676,8 @@ The map moves with the mouse	地图随鼠标移动
 Middle button hold	按住鼠标中键
 Drag map	拖动地图
 Pan map	平移地图
-Middle mouse click and hold drags the map	按住鼠标中键拖动地图
-Middle mouse click and hold pans the map	按住鼠标中键平移地图
+Middle button hold drags the map	按住鼠标中键拖动地图
+Middle button hold pans the map	按住鼠标中键平移地图
 Mouse and keyboard	鼠标和键盘
 Keyboard	键盘
 Soon you can change the shortcuts here	很快即可在此更改快捷键
@@ -1735,7 +1735,7 @@ Paste tiles: click to place them, and again to place more. Right-click or Esc st
 Paste: click to place the copy, and again to place more. Right-click or Esc stops.	粘贴：单击放置副本，再次单击可继续放置。右键单击或 Esc 停止。
 Removed from the favorites: 	已移出收藏: 
 Run local block: it is not known what 	运行本地块：无法判断 
-Send an anonymous report after a crash. It has no maps.	崩溃后发送匿名报告。报告不含地图。
+Send an anonymous report after a crash. It has the last log lines, no maps.	崩溃后发送匿名报告。报告含最后的日志行，不含地图。
 StarDraft 2 - v	StarDraft 2 - v
 StarDraft 2 stopped with an error last time. Send the crash report to the developers?\n\nThe report has the version, operating system, video card, crash location and last log lines. Log lines can have map and folder names (your user folder shows as ~). The report is public on GitHub and has no maps. It is in 	StarDraft 2 上次因错误而停止。是否将崩溃报告发送给开发者？\n\n报告包含版本、操作系统、显卡、崩溃位置和最后的日志行。日志行中可能包含地图和文件夹名称（你的用户文件夹显示为 ~）。报告在 GitHub 上公开，不包含地图。报告位于 
 Terran Marine	人类机枪兵
@@ -2695,13 +2695,13 @@ Spray: place the selected terrains at random in the brush. Hold to spray more.	�
 Fill: click to place the selected units at random on the connected ground	填充：单击即可在相连的地面上随机放置所选单位。
 Fill: click to place the selected doodads at random on the connected ground	填充：单击即可在相连的地面上随机放置所选装饰物。
 Mix	混合
-Mix: patch size when Fill uses several terrains, 1 (large) to 10 (single tiles)	混合：填充使用多种地形时的色块大小，1（大）到 10（单个图块）
+Mix: patch size when Fill uses several terrains, 1 (large) to 10 (small)	混合：填充使用多种地形时的色块大小，1（大）到 10（小）
 New floating 	新建浮动
  panel	面板
 Could not erase: the map has no isometric terrain data	无法擦除：地图没有等距地形数据
 Erased 	已擦除 
 Erase	擦除
-Erase: paint Dirt over the terrain.	擦除：将地形涂为泥土。
+Erase: paint the tileset's base terrain.	擦除：涂上图块集的基础地形。
 Erase: drag over units to delete them	擦除：拖过单位即可删除它们
 Erase: drag over doodads to delete them	擦除：拖过装饰物即可删除它们
 Erase: drag over sprites to delete them	擦除：拖过精灵即可删除它们
@@ -3144,7 +3144,7 @@ A save does not ask about missing start locations. To ask again: Program options
 D&rag to move objects	拖动对象以移动(&R)
 A drag moves units, doodads, sprites and locations	拖动会移动单位、装饰物、精灵和位置
 A drag does not move units, doodads, sprites or locations	拖动不会移动单位、装饰物、精灵或位置
-A drag does not move objects. To move them: Options > Drag objects to move them.	拖动不会移动对象。要移动：选项 > 拖动对象以移动。
+A drag does not move objects. To move them: Options > Drag to move objects.	拖动不会移动对象。要移动：选项 > 拖动对象以移动。
 Painting terrain	绘制地形
 Detailed tiles	细节图块
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	等距和矩形绘制放置细节图块的频率。星际争霸：5%。
@@ -3185,7 +3185,7 @@ Custom grid	自定义网格
  to 	 至 
 More	更多
 Hide advanced values	隐藏不常用的值
-Show the less used values: Detailed tiles	显示不常用的值：细节图块
+Show advanced values	显示高级值
 Detailed tiles: how often painting places a detailed tile, 0 to 100%. StarCraft: 5%.	细节图块：绘制时放置细节图块的频率，0 到 100%。星际争霸：5%。
 Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	单位、装饰物和精灵留在地图上：只有图层的地形可以移出地图
 &Hide what is outside of the map	隐藏地图外的内容(&H)
@@ -3464,7 +3464,7 @@ Select a base in the panel to play	在面板中选择一个基地以播放
  (resource area 	（资源区 
  cells  ·  	 格  ·  
  columns (Columns… shows them again)	 列（“列…”可再次显示）
-doodads. They paste only into a map of that tileset.	装饰物。只能粘贴到使用该图块集的地图中。
+ doodads. They paste only into a map of that tileset.	装饰物。只能粘贴到使用该图块集的地图中。
  terrain. It pastes only into a map of that tileset.	 地形。只能粘贴到使用该图块集的地图中。
  tiles, in Rectangle: the selection has no whole isometric diamond. Ctrl+V pastes them.	 图块，在“矩形”中：所选内容没有完整的等距菱形。按 Ctrl+V 粘贴。
  units. To stop, right-click or press Esc.	 单位。要停止，请右键单击或按 Esc。

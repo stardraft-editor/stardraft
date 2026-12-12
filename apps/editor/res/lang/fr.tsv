@@ -233,14 +233,14 @@ At start: open the last project	Au démarrage: ouvrir le dernier projet
 At start: open no project	Au démarrage: n'ouvrir aucun projet
 At start: open the last session's tabs	Au démarrage : ouvrir les onglets de la dernière session
 At start: do not open the last session's tabs	Au démarrage : ne pas ouvrir les onglets de la dernière session
-Units: can be on top of others	Unités: peuvent se superposer à d'autres
+Units: stacking on	Unités: autoriser la superposition
 Units: stacking off	Unités: superposition désactivée
 Units: place anywhere (terrain edits do not move them)	Unités: placer n'importe où (les modifications du terrain ne les déplacent pas)
-Units: place only where it fits	Unités: placer uniquement là où elles tiennent
-Units: move to the nearest place where it fits	Unités: déplacer vers l'endroit le plus proche où elles tiennent
+Units: place only where valid	Unités: placer uniquement là où elles tiennent
+Units: move to nearest valid place	Unités: déplacer vers l'endroit libre le plus proche
 Doodads: place anywhere on the map (no terrain check)	Décors: placer n'importe où sur la carte (sans vérifier le terrain)
-Doodads: move to the nearest place where it fits	Décors: déplacer vers l'endroit le plus proche où ils tiennent
-Doodads: place only where it fits	Décors: placer uniquement là où ils tiennent
+Doodads: move to nearest valid place	Décors: déplacer vers l'endroit libre le plus proche
+Doodads: place only where valid	Décors: placer uniquement là où ils tiennent
 Carbot (cartooned) graphics	Graphismes Carbot (style dessin animé)
 Grid: width, height, x offset, y offset (map pixels)	Grille: largeur, hauteur, décalage x, décalage y (pixels de la carte)
 Type the width and the height (and the offsets), for example 48, 48, 16, 0	Saisissez la largeur et la hauteur (et les décalages), par exemple 48, 48, 16, 0
@@ -350,7 +350,7 @@ Reset 	Réinitialiser
 &Reset to game values	&Réinitialiser aux valeurs du jeu
 &Copy 	&Copier 
 &Paste 	Co&ller 
-&Reset to game's value	&Réinitialiser à la valeur du jeu
+&Reset to game value	&Réinitialiser à la valeur du jeu
  to the game's value	 à la valeur du jeu
 (no title)	(sans titre)
    (not a title)	   (pas un titre)
@@ -630,7 +630,7 @@ There is already a variable with the name 	Il existe déjà une variable nommée
 Renamed the variable and 	Variable renommée, ainsi que 
  uses of it	 de ses utilisations
 Renamed the trigger and 	Déclencheur renommé, ainsi que 
- Run trigger blocks	 blocs Exécuter un déclencheur
+ Run a trigger blocks	 blocs Exécuter un déclencheur
 Redo	Rétablir
 Undo	Annuler
 Add a &condition…	Ajouter une &condition…
@@ -1239,8 +1239,8 @@ Command	Commande
 Make unit	Produire une unité
 Upgrade	Amélioration
 Use technology	Utiliser une technologie
-Research a technology	Rechercher une technologie
-Morph a unit	Transformer une unité
+Research technology	Rechercher une technologie
+Morph unit	Transformer une unité
 Hotkey	Raccourci
 Esc	Échap
 Space	Espace
@@ -1785,8 +1785,8 @@ The map moves with the mouse	La carte se déplace avec la souris
 Middle button hold	Maintenir le bouton central
 Drag map	Faire glisser la carte
 Pan map	Faire défiler la carte
-Middle mouse click and hold drags the map	Maintenir le bouton central de la souris fait glisser la carte
-Middle mouse click and hold pans the map	Maintenir le bouton central de la souris fait défiler la carte
+Middle button hold drags the map	Maintenir le bouton central fait glisser la carte
+Middle button hold pans the map	Maintenir le bouton central fait défiler la carte
 Mouse and keyboard	Souris et clavier
 Keyboard	Clavier
 Soon you can change the shortcuts here	Bientôt, vous pourrez modifier les raccourcis ici
@@ -1849,7 +1849,7 @@ Paste tiles: click to place them, and again to place more. Right-click or Esc st
 Paste: click to place the copy, and again to place more. Right-click or Esc stops.	Coller: cliquez pour placer la copie, puis à nouveau pour en placer d'autres. Clic droit ou Échap pour arrêter.
 Removed from the favorites: 	Retiré des favoris: 
 Run local block: it is not known what 	Exécuter le bloc local: on ne sait pas ce que 
-Send an anonymous report after a crash. It has no maps.	Envoyer un rapport anonyme après un plantage. Il ne contient aucune carte.
+Send an anonymous report after a crash. It has the last log lines, no maps.	Envoyer un rapport anonyme après un plantage. Il contient les dernières lignes du journal, aucune carte.
 StarDraft 2 - v	StarDraft 2 - v
 StarDraft 2 stopped with an error last time. Send the crash report to the developers?\n\nThe report has the version, operating system, video card, crash location and last log lines. Log lines can have map and folder names (your user folder shows as ~). The report is public on GitHub and has no maps. It is in 	StarDraft 2 s'est arrêté avec une erreur la dernière fois. Envoyer le rapport de plantage aux développeurs?\n\nLe rapport contient la version, le système d'exploitation, la carte graphique, l'endroit du plantage et les dernières lignes du journal. Les lignes du journal peuvent contenir des noms de cartes et de dossiers (votre dossier utilisateur apparaît comme ~). Le rapport est public sur GitHub et ne contient aucune carte. Il se trouve dans 
 Terran Marine	Marine terran
@@ -2695,13 +2695,13 @@ Spray: place the selected terrains at random in the brush. Hold to spray more.	A
 Fill: click to place the selected units at random on the connected ground	Remplissage: cliquez pour placer au hasard les unités sélectionnées sur le sol connecté
 Fill: click to place the selected doodads at random on the connected ground	Remplissage: cliquez pour placer au hasard les décors sélectionnés sur le sol connecté
 Mix	Mélange
-Mix: patch size when Fill uses several terrains, 1 (large) to 10 (single tiles)	Mélange: taille des plaques pour plusieurs terrains, de 1 (grandes) à 10 (petites)
+Mix: patch size when Fill uses several terrains, 1 (large) to 10 (small)	Mélange: taille des plaques pour plusieurs terrains, de 1 (grandes) à 10 (petites)
 New floating 	Nouveau panneau 
  panel	 flottant
 Could not erase: the map has no isometric terrain data	Impossible d'effacer: la carte n'a pas de données de terrain isométrique
 Erased 	Effacé: 
 Erase	Effacer
-Erase: paint Dirt over the terrain.	Effacer: peindre de la Terre sur le terrain.
+Erase: paint the tileset's base terrain.	Effacer: peindre le terrain de base du jeu de tuiles.
 Erase: drag over units to delete them	Effacer: faites glisser le pinceau sur des unités pour les supprimer
 Erase: drag over doodads to delete them	Effacer: faites glisser le pinceau sur des décors pour les supprimer
 Erase: drag over sprites to delete them	Effacer: faites glisser le pinceau sur des sprites pour les supprimer
@@ -3144,7 +3144,7 @@ A save does not ask about missing start locations. To ask again: Program options
 D&rag to move objects	Faire &glisser les objets pour les déplacer
 A drag moves units, doodads, sprites and locations	Un glisser déplace les unités, doodads, sprites et emplacements
 A drag does not move units, doodads, sprites or locations	Un glisser ne déplace pas les unités, doodads, sprites ni emplacements
-A drag does not move objects. To move them: Options > Drag objects to move them.	Un glisser ne déplace pas les objets. Pour les déplacer : Options > Faire glisser les objets pour les déplacer.
+A drag does not move objects. To move them: Options > Drag to move objects.	Un glisser ne déplace pas les objets. Pour les déplacer : Options > Faire glisser les objets pour les déplacer.
 Painting terrain	Peindre le terrain
 Detailed tiles	Tuiles détaillées
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	La fréquence à laquelle la peinture isométrique et rectangulaire place une tuile détaillée. StarCraft : 5 %.
@@ -3185,7 +3185,7 @@ Custom grid	Grille personnalisée
  to 	 à 
 More	Plus
 Hide advanced values	Masquer les valeurs avancées
-Show the less used values: Detailed tiles	Afficher les valeurs moins utilisées : Tuiles détaillées
+Show advanced values	Afficher les valeurs avancées
 Detailed tiles: how often painting places a detailed tile, 0 to 100%. StarCraft: 5%.	Tuiles détaillées: fréquence de pose d'une tuile détaillée, de 0 à 100 %. StarCraft: 5 %.
 Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	Les unités, doodads et sprites restent sur la carte : seul le terrain d'un calque en sort
 &Hide what is outside of the map	&Masquer ce qui est hors de la carte
@@ -3464,7 +3464,7 @@ Select a base in the panel to play	Sélectionnez une base dans le panneau pour l
  (resource area 	 (zone de ressources 
  cells  ·  	 cellules  ·  
  columns (Columns… shows them again)	 colonnes (Colonnes… les affiche à nouveau)
-doodads. They paste only into a map of that tileset.	décors. Ils ne se collent que dans une carte de ce jeu de tuiles.
+ doodads. They paste only into a map of that tileset.	 décors. Ils ne se collent que dans une carte de ce jeu de tuiles.
  terrain. It pastes only into a map of that tileset.	 terrain. Il ne se colle que dans une carte de ce jeu de tuiles.
  tiles, in Rectangle: the selection has no whole isometric diamond. Ctrl+V pastes them.	 tuiles, en Rectangle : la sélection ne contient aucun losange isométrique entier. Ctrl+V les colle.
  units. To stop, right-click or press Esc.	 unités. Pour arrêter, faites un clic droit ou appuyez sur Esc.

@@ -220,14 +220,14 @@ At start: open the last project	При запуске: открывать пос
 At start: open no project	При запуске: не открывать проект
 At start: open the last session's tabs	При запуске: открывать вкладки последнего сеанса
 At start: do not open the last session's tabs	При запуске: не открывать вкладки последнего сеанса
-Units: can be on top of others	Юниты: могут стоять поверх других
+Units: stacking on	Юниты: разрешить наложение
 Units: stacking off	Юниты: без наложения
 Units: place anywhere (terrain edits do not move them)	Юниты: размещать где угодно (изменения рельефа их не перемещают)
-Units: place only where it fits	Юниты: размещать только там, где они помещаются
-Units: move to the nearest place where it fits	Юниты: перемещать на ближайшее подходящее место
+Units: place only where valid	Юниты: размещать только там, где они помещаются
+Units: move to nearest valid place	Юниты: переместить к ближайшему месту, где помещается
 Doodads: place anywhere on the map (no terrain check)	Декорации: размещать где угодно на карте (без проверки рельефа)
-Doodads: move to the nearest place where it fits	Декорации: перемещать на ближайшее подходящее место
-Doodads: place only where it fits	Декорации: размещать только там, где они помещаются
+Doodads: move to nearest valid place	Декорации: переместить к ближайшему месту, где помещается
+Doodads: place only where valid	Декорации: размещать только там, где они помещаются
 Carbot (cartooned) graphics	Графика Carbot (мультяшная)
 Grid: width, height, x offset, y offset (map pixels)	Сетка: ширина, высота, смещение по x, смещение по y (пиксели карты)
 Type the width and the height (and the offsets), for example 48, 48, 16, 0	Введите ширину и высоту (и смещения), например 48, 48, 16, 0
@@ -333,7 +333,7 @@ Reset 	Сбросить
 &Reset to game values	&Сбросить к значениям игры
 &Copy 	&Копировать 
 &Paste 	&Вставить 
-&Reset to game's value	&Сбросить к значению игры
+&Reset to game value	&Сбросить к значению игры
  to the game's value	 к значению игры
 (no title)	(без названия)
    (not a title)	   (не название)
@@ -607,7 +607,7 @@ Use only letters, digits and _ in a variable name. Not accepted: 	В имени 
 There is already a variable with the name 	Переменная с таким именем уже есть: 
 Renamed the variable and 	Переменная переименована, обновлено ссылок на неё: 
 Renamed the trigger and 	Триггер переименован. Обновлено блоков «Запустить триггер»: 
- Run trigger blocks	 
+ Run a trigger blocks	 
 Redo	Повторить
 Undo	Отменить
 Add a &condition…	Добавить услови&е…
@@ -1169,8 +1169,8 @@ Command	Действие
 Make unit	Создать юнит
 Upgrade	Улучшение
 Use technology	Использовать технологию
-Research a technology	Исследовать технологию
-Morph a unit	Трансформировать юнит
+Research technology	Исследовать технологию
+Morph unit	Трансформировать юнит
 Hotkey	Горячая клавиша
 Esc	Esc
 Space	Пробел
@@ -1676,8 +1676,8 @@ The map moves with the mouse	Карта движется вместе с мыш�
 Middle button hold	Зажатие средней кнопки мыши
 Drag map	Перетаскивание карты
 Pan map	Прокрутка карты
-Middle mouse click and hold drags the map	Зажатие средней кнопки мыши перетаскивает карту
-Middle mouse click and hold pans the map	Зажатие средней кнопки мыши прокручивает карту
+Middle button hold drags the map	Зажатие средней кнопки мыши перетаскивает карту
+Middle button hold pans the map	Зажатие средней кнопки мыши прокручивает карту
 Mouse and keyboard	Мышь и клавиатура
 Keyboard	Клавиатура
 Soon you can change the shortcuts here	Скоро здесь можно будет изменить сочетания клавиш
@@ -1735,7 +1735,7 @@ Paste tiles: click to place them, and again to place more. Right-click or Esc st
 Paste: click to place the copy, and again to place more. Right-click or Esc stops.	Вставка: щёлкните, чтобы разместить копию, и снова, чтобы разместить ещё. Правый клик или Esc — остановка.
 Removed from the favorites: 	Удалено из избранного: 
 Run local block: it is not known what 	Локальный блок: неизвестно, что 
-Send an anonymous report after a crash. It has no maps.	Отправлять анонимный отчёт после сбоя. Карты не отправляются.
+Send an anonymous report after a crash. It has the last log lines, no maps.	Отправлять анонимный отчёт после сбоя. Он содержит последние строки журнала, карты не отправляются.
 StarDraft 2 - v	StarDraft 2 - v
 StarDraft 2 stopped with an error last time. Send the crash report to the developers?\n\nThe report has the version, operating system, video card, crash location and last log lines. Log lines can have map and folder names (your user folder shows as ~). The report is public on GitHub and has no maps. It is in 	В прошлый раз StarDraft 2 остановился из-за ошибки. Отправить отчёт о сбое разработчикам?\n\nВ отчёте есть версия, операционная система, видеокарта, место сбоя и последние строки журнала. В строках журнала могут быть имена карт и папок (папка пользователя показана как ~). Отчёт публикуется на GitHub, карт в нём нет. Он находится в 
 Terran Marine	Терранский морпех
@@ -2695,13 +2695,13 @@ Spray: place the selected terrains at random in the brush. Hold to spray more.	�
 Fill: click to place the selected units at random on the connected ground	Заливка: щелкните, чтобы поставить выбранные юниты случайно на связанной земле.
 Fill: click to place the selected doodads at random on the connected ground	Заливка: щелкните, чтобы поставить выбранные декорации случайно на связанной земле.
 Mix	Смесь
-Mix: patch size when Fill uses several terrains, 1 (large) to 10 (single tiles)	Смесь: размер пятен при заливке нескольких местностей, от 1 (большие) до 10 (одиночные тайлы).
+Mix: patch size when Fill uses several terrains, 1 (large) to 10 (small)	Смесь: размер пятен при заливке нескольких местностей, от 1 (большие) до 10 (мелкие)
 New floating 	Новая плавающая панель (
  panel	)
 Could not erase: the map has no isometric terrain data	Не удалось стереть: на карте нет данных изометрической местности
 Erased 	Стёрто: 
 Erase	Ластик
-Erase: paint Dirt over the terrain.	Ластик: кисть заменяет местность землёй.
+Erase: paint the tileset's base terrain.	Ластик: кисть рисует базовую местность тайлсета.
 Erase: drag over units to delete them	Ластик: проведите кистью по юнитам, чтобы удалить их.
 Erase: drag over doodads to delete them	Ластик: проведите кистью по декорациям, чтобы удалить их.
 Erase: drag over sprites to delete them	Ластик: проведите кистью по спрайтам, чтобы удалить их.
@@ -3144,7 +3144,7 @@ A save does not ask about missing start locations. To ask again: Program options
 D&rag to move objects	Пе&ретаскивать объекты
 A drag moves units, doodads, sprites and locations	Перетаскивание перемещает юниты, дудады, спрайты и локации
 A drag does not move units, doodads, sprites or locations	Перетаскивание не перемещает юниты, дудады, спрайты и локации
-A drag does not move objects. To move them: Options > Drag objects to move them.	Перетаскивание не перемещает объекты. Чтобы перемещать: Параметры > Перетаскивать объекты для перемещения.
+A drag does not move objects. To move them: Options > Drag to move objects.	Перетаскивание не перемещает объекты. Чтобы перемещать: Параметры > Перетаскивать объекты для перемещения.
 Painting terrain	Рисование местности
 Detailed tiles	Детальные тайлы
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	Как часто изометрическое и прямоугольное рисование ставит детальный тайл. StarCraft: 5%.
@@ -3185,7 +3185,7 @@ Custom grid	Своя сетка
  to 	 до 
 More	Ещё
 Hide advanced values	Скрыть редко используемые значения
-Show the less used values: Detailed tiles	Показать редко используемые значения: Детальные тайлы
+Show advanced values	Показать дополнительные значения
 Detailed tiles: how often painting places a detailed tile, 0 to 100%. StarCraft: 5%.	Детальные тайлы: как часто рисование ставит детальный тайл, от 0 до 100%. StarCraft: 5%.
 Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	Юниты, дудады и спрайты остаются на карте: за её пределы выходит только местность слоя
 &Hide what is outside of the map	&Скрыть то, что за пределами карты
@@ -3464,7 +3464,7 @@ Select a base in the panel to play	Выберите базу на панели, 
  (resource area 	 (область ресурсов 
  cells  ·  	 клеток  ·  
  columns (Columns… shows them again)	 столбцов («Столбцы…» покажет их снова)
-doodads. They paste only into a map of that tileset.	декораций. Их можно вставить только в карту с этим тайлсетом.
+ doodads. They paste only into a map of that tileset.	 декораций. Их можно вставить только в карту с этим тайлсетом.
  terrain. It pastes only into a map of that tileset.	 местность. Её можно вставить только в карту с этим тайлсетом.
  tiles, in Rectangle: the selection has no whole isometric diamond. Ctrl+V pastes them.	 тайлов в режиме «Прямоугольник»: в выделении нет целого изометрического ромба. Ctrl+V вставляет их.
  units. To stop, right-click or press Esc.	 юнитов. Чтобы остановить, щёлкните правой кнопкой или нажмите Esc.

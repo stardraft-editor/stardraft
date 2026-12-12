@@ -59,7 +59,7 @@ at its start.
 - DAT-17: A click selects one entry. Ctrl+click adds or removes one. Shift+click (and Shift+Up, Shift+Down) selects the
   rows from the anchor. Ctrl+A selects every row. Up, Down, PageUp and PageDown move the selection by 1 and by 15.
 - DAT-18: Right-click on an entry opens its menu: Copy values, Paste values, Paste everything (units only), Reset to
-  the game's values (gray when nothing changed), and Pin to the top (Unpin). A pinned entry also has Move up and Move
+  the game's values (gray when nothing changed), and Pin to top (Unpin). A pinned entry also has Move up and Move
   down. With 2 or more selected entries, Pin works on all of them.
 - DAT-19: Pinned entries come first in their list, in the order they were pinned. They are stored in the user's
   settings (`DataPins/<table>`), not in the project. Test runs and snapshot runs do not read or write the pins.
@@ -71,7 +71,7 @@ at its start.
   buttons for Paste everything.
 - DAT-21: Paste everything (units) also gives the copied unit's status panel, wireframes and button set to the target.
   A function or wireframe that is the target's own is not stored as a change.
-- DAT-22: Reset to the game's values puts the stock value back in every field of the entry.
+- DAT-22: Reset to game values puts the stock value back in every field of the entry.
 - DAT-23: A double click on an SFX data row plays or stops its sound.
 
 ### The form
@@ -107,7 +107,7 @@ at its start.
 - DAT-36: A field that a map cannot change is read-only: it is gray, a click does nothing, and its tooltip says why.
   These are: the fields marked read-only in the EUD book (the `readOnly` set in `core/data_model.inc`), the Sound File
   of a sound that has the Preload flag, and a field with no known address in the game's memory.
-- DAT-37: Right-click on a field opens Copy, Paste and Reset to the game's value. Paste works for the same field of the
+- DAT-37: Right-click on a field opens Copy, Paste and Reset to game value. Paste works for the same field of the
   same .dat.
 - DAT-38: The row under the mouse shows a help icon at the label's end. A click on it, and F1, open the field's help
   page (`website/help/<dat>-dat.html`, anchor from the field's name). F1 uses the field under the mouse, else the field
@@ -182,7 +182,7 @@ at its start.
 - DAT-61: The editor is the game text editor: Preview (the text in the game's colors, lines aligned as the game aligns
   them) and Raw (the codes). The palette is the in-game one. The Strings page also has a "Game preview" box.
 - DAT-62: A button text has a hotkey and a type as its first two bytes. The Strings page shows them as fields (Hotkey,
-  Type: Command, Make a unit, Upgrade, Use a technology, Research a technology, Morph a unit) and the editor holds only
+  Type: Command, Make unit, Upgrade, Use technology, Research technology, Morph unit) and the editor holds only
   the text after them. A commit writes the old prefix first.
 - DAT-63: A bar shows how many bytes all the strings use and how many the game has room for. The game copies the
   rebuilt table over its own copy when it fits. When it is larger, the game points to the new table.

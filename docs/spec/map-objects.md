@@ -127,7 +127,7 @@ except that layers are flattened into the sections.
   partner.
 - OBJ-43: Select all (Ctrl+A) selects every pickable unit, every doodad, every sprite that is not a doodad's overlay,
   every location except Anywhere, or every tile of the map, by mode.
-- OBJ-44: Select all of this type (the right-click menu, also for one player's units) selects in the whole map, in place
+- OBJ-44: Select same type (the right-click menu, also for one player's units) selects in the whole map, in place
   of the selection, and the status bar says how many.
 - OBJ-45: In a protected map, Copy, Cut and Duplicate give the status message that the map cannot be copied from.
 
@@ -142,7 +142,7 @@ except that layers are flattened into the sections.
   reason.
 - OBJ-48: A doodad cell that puts no tile on the map needs nothing under it. A cell that needs a tile group also fits
   on another variant of the same piece. The top row of a doodad taller than one row is not checked.
-- OBJ-49: Options > Doodads has three modes: Place only where it fits (the default value), Move to the nearest place
+- OBJ-49: Options > Doodads has three modes: Place only where valid (the default value), Move to the nearest place
   where it fits (within 8 tiles), Place anywhere. Place anywhere skips the terrain check only: the map edge and the
   overlap check stay.
 - OBJ-50: A click places one doodad; a drag keeps placing as one undo step. With several doodads picked in the palette
@@ -166,7 +166,7 @@ except that layers are flattened into the sections.
 - OBJ-58: A map sprite is a THG2 entry: a sprites.dat sprite (draw as sprite) or a unit's sprite (flags 0). A place off
   the map is refused. Symmetry places copies.
 - OBJ-59: A sprite is picked as the nearest within 24 pixels. A doodad's own overlay is not a sprite of its own here:
-  it is not picked, not selected by Select all, and not in Select all of this type.
+  it is not picked, not selected by Select all, and not in Select same type.
 - OBJ-60: Sprite properties edit owner (player color), X, Y and Disabled. The type stays (use Replace with). With
   several sprites selected, owner and Disabled go to all and the place only to a single sprite. A place off the map is
   not taken. It is one undo step.
@@ -295,7 +295,7 @@ except that layers are flattened into the sections.
 
 ## Deliberate tradeoffs
 
-- Placement is strict by default (Place only where it fits), as StarEdit is: a refused click with a reason is better than a
+- Placement is strict by default (Place only where valid), as StarEdit is: a refused click with a reason is better than a
   unit in a bad place. EUD mappers can switch to nearest or anywhere in Options.
 - The arrow keys refuse a whole move that does not fit, in place of moving each unit to a free place: a one-pixel step
   must not scatter units.

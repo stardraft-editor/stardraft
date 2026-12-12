@@ -233,14 +233,14 @@ At start: open the last project	시작할 때: 마지막 프로젝트 열기
 At start: open no project	시작할 때: 프로젝트를 열지 않음
 At start: open the last session's tabs	시작할 때: 마지막 세션의 탭 열기
 At start: do not open the last session's tabs	시작할 때: 마지막 세션의 탭을 열지 않음
-Units: can be on top of others	유닛: 다른 유닛 위에 놓을 수 있음
+Units: stacking on	유닛: 겹치기 허용
 Units: stacking off	유닛: 겹치기 끔
 Units: place anywhere (terrain edits do not move them)	유닛: 어디에나 배치 (지형을 편집해도 유닛은 이동하지 않음)
-Units: place only where it fits	유닛: 맞는 곳에만 배치
-Units: move to the nearest place where it fits	유닛: 맞는 가장 가까운 곳으로 이동
+Units: place only where valid	유닛: 맞는 곳에만 배치
+Units: move to nearest valid place	유닛: 가장 가까운 유효한 곳으로 이동
 Doodads: place anywhere on the map (no terrain check)	장식물: 맵의 어디에나 배치 (지형 확인 없음)
-Doodads: move to the nearest place where it fits	장식물: 맞는 가장 가까운 곳으로 이동
-Doodads: place only where it fits	장식물: 맞는 곳에만 배치
+Doodads: move to nearest valid place	장식물: 가장 가까운 유효한 곳으로 이동
+Doodads: place only where valid	장식물: 맞는 곳에만 배치
 Carbot (cartooned) graphics	Carbot (만화풍) 그래픽
 Grid: width, height, x offset, y offset (map pixels)	격자: 너비, 높이, x 오프셋, y 오프셋 (맵 픽셀)
 Type the width and the height (and the offsets), for example 48, 48, 16, 0	너비와 높이(및 오프셋)를 입력하세요. 예: 48, 48, 16, 0
@@ -350,7 +350,7 @@ Reset 	초기화:
 &Reset to game values	게임 값으로 초기화(&R)
 &Copy 	복사(&C) 
 &Paste 	붙여넣기(&P) 
-&Reset to game's value	게임 값으로 초기화(&R)
+&Reset to game value	게임 값으로 초기화(&R)
  to the game's value	 (게임 값으로)
 (no title)	(제목 없음)
    (not a title)	   (제목이 아님)
@@ -630,7 +630,7 @@ There is already a variable with the name 	이미 이름이 같은 변수가 있
 Renamed the variable and 	변수 이름을 바꿨고 
  uses of it	 곳의 사용처도 바꿨습니다
 Renamed the trigger and 	트리거 이름을 바꿨고 
- Run trigger blocks	 개의 트리거 실행 블록도 바꿨습니다
+ Run a trigger blocks	 개의 트리거 실행 블록도 바꿨습니다
 Redo	다시 실행
 Undo	실행 취소
 Add a &condition…	조건 추가(&C)…
@@ -1239,8 +1239,8 @@ Command	명령
 Make unit	유닛 생산
 Upgrade	업그레이드
 Use technology	기술 사용
-Research a technology	기술 연구
-Morph a unit	유닛 변이
+Research technology	기술 연구
+Morph unit	유닛 변이
 Hotkey	단축키
 Esc	Esc
 Space	스페이스
@@ -1786,8 +1786,8 @@ The map moves with the mouse	맵이 마우스를 따라 움직입니다
 Middle button hold	가운데 버튼 누르고 있기
 Drag map	맵 끌기
 Pan map	맵 패닝
-Middle mouse click and hold drags the map	마우스 가운데 버튼을 누르고 있으면 맵을 끕니다
-Middle mouse click and hold pans the map	마우스 가운데 버튼을 누르고 있으면 맵을 패닝합니다
+Middle button hold drags the map	가운데 버튼 누르고 있기로 맵을 끕니다
+Middle button hold pans the map	가운데 버튼 누르고 있기로 맵을 패닝합니다
 Mouse and keyboard	마우스 및 키보드
 Keyboard	키보드
 Soon you can change the shortcuts here	곧 여기에서 단축키를 바꿀 수 있습니다
@@ -1850,7 +1850,7 @@ Paste tiles: click to place them, and again to place more. Right-click or Esc st
 Paste: click to place the copy, and again to place more. Right-click or Esc stops.	붙여넣기: 클릭하여 복사본을 배치합니다. 다시 클릭하면 더 배치합니다. 오른쪽 클릭 또는 Esc를 누르면 중지합니다.
 Removed from the favorites: 	즐겨찾기에서 제거함: 
 Run local block: it is not known what 	로컬 블록 실행: 무엇을 바꾸는지 알 수 없습니다: 
-Send an anonymous report after a crash. It has no maps.	충돌 후 익명 보고서를 보냅니다. 맵은 포함되지 않습니다.
+Send an anonymous report after a crash. It has the last log lines, no maps.	충돌 후 익명 보고서를 보냅니다. 마지막 로그 줄이 들어 있으며 맵은 포함되지 않습니다.
 StarDraft 2 - v	StarDraft 2 - v
 StarDraft 2 stopped with an error last time. Send the crash report to the developers?\n\nThe report has the version, operating system, video card, crash location and last log lines. Log lines can have map and folder names (your user folder shows as ~). The report is public on GitHub and has no maps. It is in 	지난번에 StarDraft 2가 오류로 멈췄습니다. 개발자에게 충돌 보고서를 보낼까요?\n\n보고서에는 버전, 운영 체제, 그래픽 카드, 충돌 위치와 마지막 로그 줄이 있습니다. 로그 줄에는 맵과 폴더 이름이 있을 수 있습니다(사용자 폴더는 ~로 표시됩니다). 보고서는 GitHub에 공개되며 맵은 없습니다. 보고서는 다음 위치에 있습니다: 
 Terran Marine	테란 마린
@@ -2725,13 +2725,13 @@ Spray: place the selected terrains at random in the brush. Hold to spray more.	�
 Fill: click to place the selected units at random on the connected ground	채우기: 클릭한 곳의 이어진 땅에 선택한 유닛을 무작위로 놓습니다
 Fill: click to place the selected doodads at random on the connected ground	채우기: 클릭한 곳의 이어진 땅에 선택한 장식물을 무작위로 놓습니다
 Mix	혼합
-Mix: patch size when Fill uses several terrains, 1 (large) to 10 (single tiles)	혼합: 채우기에 지형을 여러 개 쓸 때의 조각 크기, 1(큰 조각)~10(타일 하나씩)
+Mix: patch size when Fill uses several terrains, 1 (large) to 10 (small)	혼합: 채우기에 지형을 여러 개 쓸 때의 조각 크기, 1(큰 조각)~10(작은 조각)
 New floating 	새 떠 있는 
  panel	 패널
 Could not erase: the map has no isometric terrain data	지울 수 없습니다: 맵에 아이소메트릭 지형 데이터가 없습니다
 Erased 	지웠습니다: 
 Erase	지우개
-Erase: paint Dirt over the terrain.	지우개: 지형 위에 흙을 칠합니다.
+Erase: paint the tileset's base terrain.	지우개: 타일셋의 기본 지형을 칠합니다.
 Erase: drag over units to delete them	지우개: 유닛 위로 드래그하면 삭제합니다
 Erase: drag over doodads to delete them	지우개: 장식물 위로 드래그하면 삭제합니다
 Erase: drag over sprites to delete them	지우개: 스프라이트 위로 드래그하면 삭제합니다
@@ -3174,7 +3174,7 @@ A save does not ask about missing start locations. To ask again: Program options
 D&rag to move objects	끌어서 개체 이동(&R)
 A drag moves units, doodads, sprites and locations	끌면 유닛, 두대드, 스프라이트, 로케이션이 이동합니다
 A drag does not move units, doodads, sprites or locations	끌어도 유닛, 두대드, 스프라이트, 로케이션이 이동하지 않습니다
-A drag does not move objects. To move them: Options > Drag objects to move them.	끌어도 개체가 이동하지 않습니다. 이동하려면: 옵션 > 끌어서 개체 이동.
+A drag does not move objects. To move them: Options > Drag to move objects.	끌어도 개체가 이동하지 않습니다. 이동하려면: 옵션 > 끌어서 개체 이동.
 Painting terrain	지형 칠하기
 Detailed tiles	세부 타일
 How often Isometric and Rectangle painting places a detailed tile. StarCraft: 5%.	아이소메트릭과 사각형 칠하기가 세부 타일을 놓는 빈도. 스타크래프트: 5%.
@@ -3215,7 +3215,7 @@ Custom grid	사용자 격자
  to 	 ~ 
 More	더 보기
 Hide advanced values	고급 값 숨기기
-Show the less used values: Detailed tiles	덜 쓰는 값 보기: 세부 타일
+Show advanced values	고급 값 보기
 Detailed tiles: how often painting places a detailed tile, 0 to 100%. StarCraft: 5%.	세부 타일: 칠할 때 세부 타일을 놓는 빈도, 0~100%. 스타크래프트: 5%.
 Units, doodads and sprites stay on the map: only a layer's terrain goes outside of it	유닛, 두대드, 스프라이트는 맵에 남습니다: 레이어의 지형만 맵 밖으로 나갑니다
 &Hide what is outside of the map	맵 밖에 있는 것 숨기기(&H)
@@ -3494,7 +3494,7 @@ Select a base in the panel to play	재생하려면 패널에서 기지를 선택
  (resource area 	 (자원 지역 
  cells  ·  	 칸  ·  
  columns (Columns… shows them again)	 열 (열… 에서 다시 표시)
-doodads. They paste only into a map of that tileset.	장식물. 같은 타일셋의 맵에만 붙여넣을 수 있습니다.
+ doodads. They paste only into a map of that tileset.	 장식물. 같은 타일셋의 맵에만 붙여넣을 수 있습니다.
  terrain. It pastes only into a map of that tileset.	 지형. 같은 타일셋의 맵에만 붙여넣을 수 있습니다.
  tiles, in Rectangle: the selection has no whole isometric diamond. Ctrl+V pastes them.	 타일, 사각형: 선택 영역에 온전한 아이소메트릭 마름모가 없습니다. Ctrl+V로 붙여넣습니다.
  units. To stop, right-click or press Esc.	 유닛. 중지하려면 오른쪽 클릭하거나 Esc를 누르세요.

@@ -76,7 +76,7 @@ enum : int {
     ID_OPT_RANDOMFACING,  // Options > Units > Randomize unit direction when placed (a check item)
     ID_OPT_ASKSTARTLOC,   // Program options > Saving maps > Ask about missing start locations (a check box)
     ID_OPT_MANYSTARTS,    // Options > Units > Many start locations for each player (a check item)
-    ID_OPT_DRAGOBJECTS,   // Options > Drag objects to move them (units, doodads, sprites, locations; GitHub #256)
+    ID_OPT_DRAGOBJECTS,   // Options > Drag to move objects (units, doodads, sprites, locations; GitHub #256)
     ID_OPT_FUNMODE,       // Immersive mode on or off (Program options > Appearance, locked until a hidden extra unlocks it; core/fun_mode.inc)
     ID_OPT_LASTSESSION,   // Program options > Start > Open last session's tabs on start (GitHub feedback #270)
     // The Options menu: Snap to the grid of units, sprites and locations, the place rule of doodads,

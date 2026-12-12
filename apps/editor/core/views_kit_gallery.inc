@@ -118,13 +118,13 @@ public:
         section(L"Links");
         {
             label(L"Primary");
-            int x = kitui::smallButton(c, s_, col, y, rowH, L"Add an action", click, L"A small button: an action in a row or under a list");
+            int x = kitui::smallButton(c, s_, col, y, rowH, L"Add action", click, L"A small button: an action in a row or under a list");
             x = kitui::smallButton(c, s_, x + gap, y, rowH, L"Reset", click);
-            x = kitui::smallButton(c, s_, x + gap, y, rowH, L"Copy a button from a set\x2026", click);
+            x = kitui::smallButton(c, s_, x + gap, y, rowH, L"Copy button from set\x2026", click);
             kitui::link(c, s_, x + gap * 2, y, rowH, L"Terran Marine", click, L"A link: only to an entity, by its name; underlined under the mouse");
             y += rowH;
             label(L"Quiet, Danger");
-            x = kitui::smallButton(c, s_, col, y, rowH, L"Add a condition", click);
+            x = kitui::smallButton(c, s_, col, y, rowH, L"Add condition", click);
             x = kitui::smallButton(c, s_, x + gap, y, rowH, L"Rename", click);
             kitui::smallButton(c, s_, x + gap, y, rowH, L"Remove the list", click, L"", Tone::Danger);
             y += rowH + scale(6);
@@ -325,7 +325,7 @@ public:
                 if (pickValues && pickValues()) ++clicks;
                 invalidate();
             }, L"Add a value (the list stays open while values are checked)");
-            kitui::addRow(c, s_, {col + scale(280), y + scale(3), col + scale(540), y + scale(3) + scale(30)}, L"Add a trigger", click, L"Not usable: the list is full",
+            kitui::addRow(c, s_, {col + scale(280), y + scale(3), col + scale(540), y + scale(3) + scale(30)}, L"Add trigger", click, L"Not usable: the list is full",
                           false);
             caption(col, y + scale(36),
                     L"left: the row; right: not usable (gray, its tooltip gives the reason). Click the left one: a multi-pick list. In it: Space checks a row, Enter confirms (OK), Esc cancels, Tab does nothing");

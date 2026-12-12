@@ -226,7 +226,7 @@ bool sdlOptionsCommand(int id) {
     case ID_MIDDLE_MODE:
     case ID_MIDDLE_MODE + 1:
         prefs::setNumber(L"MiddleDrag", id == ID_MIDDLE_MODE + 1 ? 1 : 0);
-        setMessage(id == ID_MIDDLE_MODE + 1 ? L"Middle mouse click and hold drags the map" : L"Middle mouse click and hold pans the map");
+        setMessage(id == ID_MIDDLE_MODE + 1 ? L"Middle button hold drags the map" : L"Middle button hold pans the map");
         break;
     case ID_OPT_ASKSTARTLOC:
         flag = true;
