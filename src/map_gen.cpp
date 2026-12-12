@@ -2341,10 +2341,9 @@ static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, c
     }
     for (size_t i = 0; i < units.size(); ++i) units[i].serial = uint32_t(i + 1);
     // The check (TER-95): each start reaches the others by ground, on a path wide enough for large units.
-    // The check (TER-95): each start reaches the others by ground. Where one does not (water, cliffs or a way that is too
-    // narrow between them), a path of ground goes from each start location to the middle of the map (the same for each
-    // copy, so the map keeps its symmetry; its terrain: the ground of the lowest start location), and the check runs again.
-    for (int pass = 0; pass < 2; ++pass) {
+    // The check (TER-95): each start reaches the others by ground. (No ground is made between them: the terrain stays as
+    // the settings made it, and the page shows a warning.)
+    {
         std::string found = problem;
         ed.finishGenerated(units);
         PathingInput in2 = in;
@@ -2371,56 +2370,7 @@ static void addTerrainBases(Editor& ed, const MeleeSettings& s, uint32_t seed, c
         result.rushTiles = rush.empty() ? 0 : rush[rush.size() / 2];
         for (const GroundPath& gp : pb.paths)
             if (!gp.found && found.empty()) found = "two starts are not joined by a path";
-        if (found == problem || pass == 1) {
-            problem = found;
-            break;
-        }
-        const Site* low = nullptr;
-        int lowE = 99;
-        for (const Site& st : sites) {
-            if (st.kind != 0) continue;
-            const int e = pb.grid.elevation(std::clamp(st.x * 4 + 2, 0, pb.grid.width - 1), std::clamp(st.y * 4 + 2, 0, pb.grid.height - 1));
-            if (e < lowE) lowE = e, low = &st;
-        }
-        const uint16_t terrain = low ? ed.terrainAt(low->x * 32 + 16, low->y * 32 + 16) : uint16_t(0);
-        if (!terrain) {
-            problem = found;
-            break;
-        }
-        Brush b;
-        b.shape = Brush::Circle, b.size = 8;
-        // (From each copy of a start location, also one with no player: the map keeps its symmetry. A base that is not
-        // a start location and is on a path gets the path's ground, so its units stay on flat ground; no doodads on a path.)
-        std::vector<std::pair<int, int>> from;
-        for (const Site& st : sites)
-            if (st.kind == 0)
-                for (const auto& im : images(st.x, st.y))
-                    if (std::find(from.begin(), from.end(), im) == from.end()) from.push_back(im);
-        for (const auto& [fx, fy] : from) {
-            ed.paintTerrainLine(fx * 32 + 16, fy * 32 + 16, W * 16, H * 16, terrain, b);
-            const int steps = std::max(1, int(std::hypot(W / 2 - fx, H / 2 - fy)) / 4);
-            for (int i = 0; i <= steps; ++i) {
-                const int px = (fx + (W / 2 - fx) * i / steps) * 32 + 16, py = (fy + (H / 2 - fy) * i / steps) * 32 + 16;
-                avoid.push_back({px - 5 * 32, py - 5 * 32, px + 5 * 32, py + 5 * 32});
-            }
-        }
-        for (const Site& st : sites) {
-            if (st.kind == 0) continue;
-            bool on = false;
-            for (const auto& [fx, fy] : from) {  // (the distance from the base to the path, in tiles)
-                const float dx = float(W / 2 - fx), dy = float(H / 2 - fy), l2 = std::max(1.0f, dx * dx + dy * dy);
-                const float t = std::clamp(((st.x - fx) * dx + (st.y - fy) * dy) / l2, 0.0f, 1.0f);
-                on = on || std::hypot(st.x - (fx + t * dx), st.y - (fy + t * dy)) < st.radius * 10 / 9 + 6;
-            }
-            if (!on) continue;
-            const int px = st.x * 32 + 16, py = st.y * 32 + 16;
-            const int ax = int(st.radius * 32 * 10 / 9), ay = int(st.radius * 32 * 8 / 9), c = int(st.radius * 32 * 4 / 9);
-            std::vector<std::pair<int, int>> pts;
-            for (const auto& [dx, dy] : {std::pair{-ax + c, -ay}, std::pair{ax - c, -ay}, std::pair{ax, -ay + c}, std::pair{ax, ay - c}, std::pair{ax - c, ay},
-                                         std::pair{-ax + c, ay}, std::pair{-ax, ay - c}, std::pair{-ax, -ay + c}})
-                pts.push_back({std::clamp(px + dx, 0, W * 32 - 1), std::clamp(py + dy, 0, H * 32 - 1)});
-            ed.fillTerrainPolygon(pts, terrain);
-        }
+        problem = found;
     }
     result.bases = placed;
     result.problem = problem;

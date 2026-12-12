@@ -832,8 +832,7 @@ CASES += [
     ("newpage-base-drag", ["--newpage", "generate", "--wait", "4000", "--drag", "493,547-555,505", "--wait", "4000", "--wait", "300"], "data"),
     # TER-123: a drag of a base's size handle makes its ground larger (the pin n2 has a radius of 10 or more).
     ("newpage-base-size", ["--newpage", "generate", "--wait", "4000", "--drag", "535,547-562,547", "--wait", "4000", "--wait", "300"], "data"),
-    # TER-122, TER-123: Noise with bases, Height 192, 2 players and no expansions: a map of 128 x 192 with 2 bases, and
-    # the check passes (the start locations are joined).
+    # TER-122, TER-123: Noise with bases, Height 192, 2 players and no expansions: a map of 128 x 192 with 2 bases.
     ("newpage-tall", ["--newpage", "generate", "--wait", "2000", "--click", "1320,264", "--key", "Ctrl+A", "--type", "192", "--key", "Enter", "--wait", "500",
                       "--click", "1095,776", "--key", "Ctrl+A", "--type", "2", "--key", "Enter", "--wait", "500", "--click", "1095,808", "--key", "Ctrl+A",
                       "--type", "0", "--key", "Enter", "--wait", "4500", "--wait", "300"], "data"),
@@ -2904,10 +2903,10 @@ def check_newpage_base_size(output):
 
 
 def check_newpage_tall(output):
-    """None when the page made a map of 128 x 192 with 2 bases (2 players, no expansions) that passes the check."""
+    """None when the page made a map of 128 x 192 with 2 bases (2 players, no expansions)."""
     last = newpage_last(output)
-    if " tall 192 " not in last or " players 2 perplayer 1 " not in last or "for these choices" not in last or " ok 1 " not in last or " bases 2 ramps" not in last:
-        return f"not a map of 128 x 192 with 2 bases that passes: {last[:400]}"
+    if " tall 192 " not in last or " players 2 perplayer 1 " not in last or "for these choices" not in last or " bases 2 ramps" not in last:
+        return f"not a map of 128 x 192 with 2 bases: {last[:400]}"
     return None
 
 
