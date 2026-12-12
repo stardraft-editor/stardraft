@@ -1,7 +1,14 @@
 <h1 id="measure-terrain-area">Measure terrain area</h1>
-<p>Open <strong>Tools &gt; Measure area &gt; Draw area</strong>. The small tool window measures a tile-snapped selection without changing the map or its undo history.</p>
-<p><strong>Outline</strong> accepts corners or freehand parts across separate gestures. Click the first corner, double-click, press Enter or use <strong>Finish</strong> to close it. Right-click removes the last corner; Escape stops editing. Closing the window keeps the selected area.</p>
-<p><strong>Mark tiles</strong> and <strong>Remove tiles</strong> paint or erase a selection across repeated strokes. Change the brush width to cover more tiles. Selections can contain disconnected areas and holes. <strong>Undo selection</strong> restores up to 20 previous mask edits, including <strong>Clear</strong>; <strong>Resume selection</strong> lets you edit a completed selection.</p>
-<p><strong>All area</strong>, <strong>Walkable</strong> and <strong>Buildable</strong> show terrain-only totals in Nexus equivalents (one Nexus is 4×3 tiles). Walkability counts the 8-pixel minitiles from the loaded VF4 data. Buildability uses CV5 flags and excludes the reserved bottom map edge. Units and resource exclusion zones are not subtracted, and the result does not count how many buildings can be packed into the shape. Editing or switching the map clears the old measurement.</p>
+<p>In Terrain mode, the last tools (the ruler) measure terrain. Click the ruler to open its group:</p>
+<ul>
+<li><strong>Measure brush</strong>: drag over the terrain to mark tiles. The brush is the tool strip's size, in tiles (W x H); Alt+wheel changes it.</li>
+<li><strong>Measure rectangle</strong>: drag a box. Its tiles are marked when you release the button.</li>
+<li><strong>Measure polygon</strong>: click the corners. Click the first corner, double-click or press Enter to mark the tiles in it. A right click takes the last corner away.</li>
+</ul>
+<p>Each new mark adds to the area. Hold <strong>Ctrl</strong> (Ctrl+drag, or Ctrl+click on a polygon's first corner) to take tiles out. The area can have parts that are not connected, and holes.</p>
+<h2 id="the-measure-card">The Measure card</h2>
+<p>While a Measure tool is in use, the Measure card shows the size of the marked area in Nexus areas (one Nexus is 4×3 tiles): <strong>All</strong>, <strong>Walkable</strong> and <strong>Buildable</strong>. Put the mouse on a result to show that area on the map; click it to keep it. Move the card by its header. <strong>Clear</strong> removes the marks.</p>
+<p>Walkable counts the 8-pixel minitiles from the tileset's VF4 data. Buildable uses the CV5 flags and does not count the bottom edge of the map that the game keeps free. Units and the areas near resources are not subtracted, and the result does not tell how many buildings fit in the shape.</p>
+<p><strong>Ctrl+Z</strong> takes back the last step while a Measure tool is in use. <strong>Esc</strong> takes away the polygon's corners, else clears the marks. The marks never change the map and are not in its undo history. Another tool hides them; a change of the map or another map clears them.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <p>Uses StarDraft's existing map data and editing APIs.</p>

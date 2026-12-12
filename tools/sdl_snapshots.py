@@ -144,7 +144,7 @@ CASES += [
     # Terrain's fog tools: Paint fog (Shift+F); keys 3 and 1 make Player 3 the only player; Erase fog (the button's
     # tools) with a Rectangle, then Paint fog with the Brush.
     ("map-terrain-fog", ["--mode", "terrain", "--key", "Shift+F", "--key", "3", "--key", "1", "--click", "333,470", "--wait", "200",
-                         "--click", "352,494", "--click", "203,521", "--drag", "480,180-1180,860", "--key", "Shift+F", "--click", "113,521",
+                         "--click", "352,494", "--click", "203,553", "--drag", "480,180-1180,860", "--key", "Shift+F", "--click", "113,553",
                          "--drag", "600,400-1000,400", "--wait", "200"], "map"),
     ("map-classictrig", ["--workspace", "classictriggers", "--classictrig", "1:1:0"], "map"),
     ("map-dialog-unitprops", ["--dialog", "unitprops"], "map"),
@@ -627,17 +627,17 @@ CASES += [
     # The Diamond's height (#dev, 2026-10-27): two clicks on the height's up arrow make it 2 x 4 (no longer linked), the
     # size's up arrow makes it 3 x 4 (diamonds, Isometric); Rectangle keeps its own brush (GitHub #155): 2 x 1 tiles,
     # its up arrow makes it 3 x 1.
-    ("map-brush-diamond-height", ["--mode", "terrain", "--click", "330,487", "--click", "296,485:Repeat2", "--click", "198,485",
-                                  "--click", "246,427", "--click", "198,487"], "map"),
+    ("map-brush-diamond-height", ["--mode", "terrain", "--click", "330,519", "--click", "296,517:Repeat2", "--click", "198,517",
+                                  "--click", "246,427", "--click", "198,519"], "map"),
     # The Circle's and the Diamond's brush in Rectangle mode drawn as their outline on the tile edges, not as tiles
     # (GitHub #135, #136): size 7 (five clicks on the size's up arrow) with the height linked (330,487: the link; the
     # Rectangle brush is 2 x 1 at first), the mouse over the map. The Square (Rectangle's first shape) stays as it
     # was: its tiles and a box.
-    ("map-tiles-brush-diamond", ["--rect", "--click", "tile16", "--key", "B", "--wheel", "90,491,0,-1", "--click", "330,487",
-                                 "--click", "296,487:Repeat5", "--move", "700,600"], "map"),
-    ("map-tiles-brush-circle", ["--rect", "--click", "tile16", "--key", "B", "--wheel", "90,491,0,1", "--click", "330,487", "--click", "296,487:Repeat5",
+    ("map-tiles-brush-diamond", ["--rect", "--click", "tile16", "--key", "B", "--wheel", "90,523,0,-1", "--click", "330,519",
+                                 "--click", "296,519:Repeat5", "--move", "700,600"], "map"),
+    ("map-tiles-brush-circle", ["--rect", "--click", "tile16", "--key", "B", "--wheel", "90,523,0,1", "--click", "330,519", "--click", "296,519:Repeat5",
                                 "--move", "700,600"], "map"),
-    ("map-tiles-brush-square", ["--rect", "--click", "tile16", "--key", "B", "--click", "330,487", "--click", "296,487:Repeat5",
+    ("map-tiles-brush-square", ["--rect", "--click", "tile16", "--key", "B", "--click", "330,519", "--click", "296,519:Repeat5",
                                 "--move", "700,600"], "map"),
     # Rect (the code's Solid, docs/dev/solid-terrain-brush.md): Solar Array from the terrain list (the quick picker), the
     # Brush at size 1 (1 x 1: the brush is in tiles) puts one tile of Solar Array's own; Undo takes it back; Ctrl+Alt+T
@@ -668,9 +668,9 @@ CASES += [
     # The terrain selection (V) of the Diamond and of the Circle: its outline (Isometric: on the diamonds' edges;
     # Rectangle: on the tile edges), as the rectangle's (GitHub #135, #136).
     ("map-terrain-select-square", ["--mode", "terrain", "--key", "V", "--drag", "520,600-700,720"], "map"),
-    ("map-terrain-select-diamond", ["--mode", "terrain", "--key", "V", "--wheel", "90,485,0,-1", "--drag", "520,600-700,720"], "map"),
-    ("map-terrain-select-circle", ["--mode", "terrain", "--key", "V", "--wheel", "90,485,0,1", "--drag", "520,600-700,720"], "map"),
-    ("map-tiles-select-circle", ["--rect", "--key", "V", "--wheel", "90,491,0,1", "--drag", "520,600-700,720"], "map"),  # (Select's own shape: Square, then Circle)
+    ("map-terrain-select-diamond", ["--mode", "terrain", "--key", "V", "--wheel", "90,517,0,-1", "--drag", "520,600-700,720"], "map"),
+    ("map-terrain-select-circle", ["--mode", "terrain", "--key", "V", "--wheel", "90,517,0,1", "--drag", "520,600-700,720"], "map"),
+    ("map-tiles-select-circle", ["--rect", "--key", "V", "--wheel", "90,523,0,1", "--drag", "520,600-700,720"], "map"),  # (Select's own shape: Square, then Circle)
     # Isometric: the outline of the diamonds that a copy takes, also while the Square is dragged (bright: the box as
     # dragged), with Shift (the result and the added part), after Shift, and after the Lasso.
     ("map-terrain-select-square-drag", ["--mode", "terrain", "--key", "V", "--drag", "520,600-700,720:Hold"], "map"),
@@ -678,7 +678,7 @@ CASES += [
     ("map-terrain-select-added", ["--mode", "terrain", "--key", "V", "--drag", "520,600-700,720", "--drag", "640,680-820,780:Shift"], "map"),
     ("map-terrain-select-lasso", ["--mode", "terrain", "--key", "K", "--drag", "520,600-720,580-760,760-540,740-520,600"], "map"),
     # Rectangle's Diamond: a diamond of whole tiles, its rows in steps of 2 tiles, as the map's diamonds.
-    ("map-tiles-select-diamond", ["--rect", "--key", "V", "--wheel", "90,491,0,-1", "--drag", "520,600-680,680"], "map"),
+    ("map-tiles-select-diamond", ["--rect", "--key", "V", "--wheel", "90,523,0,-1", "--drag", "520,600-680,680"], "map"),
     # Rectangle: Ctrl+C of a box makes the copied tiles the Brush's stamp (Discord feedback #49): a click places them there.
     ("map-rect-copy-stamp", ["--mode", "terrain", "--click", "246,427", "--wait", "300", "--key", "V", "--drag", "520,640-600,700",
                              "--key", "Ctrl+C", "--click", "900,800", "--move", "1000,850", "--wait", "200"], "map"),
@@ -878,7 +878,7 @@ CASES += [
                                   "--click", "1157,746", "--click", "1195,746", "--wait", "300"], "data"),
     ("map-edited-graphics-remake", ["--newproject", "{newdir}", "--check", "editedgraphics:remake", "--wheel", "832,522,0,8", "--wait", "600"], "data"),
     ("data-quick-toggle", ["--newproject", "{newdir}", "--workspace", "data", "--data", "units:0", "--click", "554,285:Repeat8"], "data"),
-    ("map-quick-arrow", ["--mode", "terrain", "--wheel", "90,485,0,1", "--click", "296,485:Repeat8"], "map"),
+    ("map-quick-arrow", ["--mode", "terrain", "--wheel", "90,517,0,1", "--click", "296,517:Repeat8"], "map"),
     # A double click needs both clicks on the same row (--click x,y:Quick: a click that comes quickly after the one
     # before, which SDL counts as a double click): two quick clicks on two rows select the second one and play nothing;
     # a double click on one row plays its sound. The Assets page's game sounds and the SFX data list.
@@ -1964,16 +1964,16 @@ stats
     # (map-palette-float-keys: the window's search box, then High Platform's row in the list that it filters)
     # (map-palette-float-units: the window over the map at the right side bar: the Marine's row, then the map; then
     # Locations mode with the location list floating, and back in Units mode)
-    "floatpalshared": "click 1420,281\ntype marine\ncommand view.floatPalette.units\nwait 0\npanel search goliath\n"
+    "floatpalshared": "click 1420,248\ntype marine\ncommand view.floatPalette.units\nwait 0\npanel search goliath\n"
                       "command view.floatPalette.units\nwait 0\n",
-    "floatpalmulti": "command view.floatPalette.units\nwait 0\nclick 1100,442\nclick 1100,502:Ctrl\nclick 1100,562:Shift\n",
-    "floatpalunits": "command view.floatPalette.units\nwait 0\nclick 1100,442\nclick 600,500\n"
+    "floatpalmulti": "command view.floatPalette.units\nwait 0\nclick 1100,411\nclick 1100,471:Ctrl\nclick 1100,531:Shift\n",
+    "floatpalunits": "command view.floatPalette.units\nwait 0\nclick 1100,411\nclick 600,500\n"
                      "command view.floatPalette.locations\nmode locations\nmode units\n",
     # (map-palette-float-settings: nothing floats at the start; popped out, each mode's palette opens at its kept size and
     # stays in the other modes)
     "floatpaltwo": "wait 0\ncommand view.floatPalette.terrain\nwait 0\nmode units\ncommand view.floatPalette.units\nwait 0\nmode doodads\nmode terrain\n",
     "panelsown": "mode terrain\npanel new\nwait 0\nclick 1144,196\nclick 1157,254\nclick pal=Space\nclick 1157,254\nkey U\nkey T\n",
-    "panelsfloat": "mode terrain\nclick 246,427\nclick 198,485\ncommand view.floatPalette.terrain\nwait 0\nclick 400,196\n"
+    "panelsfloat": "mode terrain\nclick 246,427\nclick 198,517\ncommand view.floatPalette.terrain\nwait 0\nclick 400,196\n"
                    "command view.floatPalette.terrain\nwait 0\n",
     "locmulti": "mode locations\ndrag 500,200-600,280\ndrag 650,200-760,300\ndrag 520,500-640,600\nclick 540,240\n"
                 "click 700,250:Ctrl\nclick 560,540:Shift\ndrag 560,540-620,600\nkey Ctrl+C\nmove 900,700\nkey Ctrl+V\nclick 900,700\nkey Esc\nkey Del\n"
@@ -5156,7 +5156,7 @@ def check_palette_float_shared(output):
 
 def check_palette_float_multi(output):
     """Ctrl+click and Shift+click in the floating unit palette pick several units (the side bar's palette does)."""
-    if "click 1100,502:Ctrl: " not in output or "Placing Terran SCV and 1 more" not in output:
+    if "click 1100,471:Ctrl: " not in output or "Placing Terran SCV and 1 more" not in output:
         return "Ctrl+click in the floating unit palette did not add the SCV to the pick"
     if "Selected 3 units" not in output:
         return "Shift+click in the floating unit palette did not pick the units from the SCV to the Siege Tank"
@@ -5168,7 +5168,7 @@ def check_palette_units(output):
     picks the Marine and a click on the map places one; the location list floats too: Locations mode shows its window,
     Units mode the unit palette's window again."""
     s = palette_steps(output)
-    want = ["wait 0", "click 1100,442", "click 600,500", "mode locations", "mode units"]  # (a command has no input line)
+    want = ["wait 0", "click 1100,411", "click 600,500", "mode locations", "mode units"]  # (a command has no input line)
     got = [d["input"] for d in s]
     if got != want:
         return f"the inputs are {got}, not {want}"

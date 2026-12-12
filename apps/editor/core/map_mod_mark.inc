@@ -87,6 +87,7 @@ UiIcon terrainModMark(AppState& app, float wx, float wy, bool shift, bool ctrl) 
     const Editor& ed = *app.ed;
     const int tool = currentTool(app);
     if (tool == TMoveSel || tool == TErase || isFogTool(tool)) return kNoModMark;
+    if (isMeasureTool(tool)) return ctrl ? UiIcon::Remove : kNoModMark;  // (Ctrl: the tiles come out of the marks)
     if (isShapeTool(tool) && !(ctrl && !gTiles->stamps)) {
         if (!shift) return kNoModMark;
         if (tool == TBridge || tool == TRamp || !app.terrainRect) {

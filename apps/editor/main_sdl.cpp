@@ -203,11 +203,11 @@ bool gKeysFromOpener = false;
 #include "sdl_window.inc"  // the main window as the system's document window, the system's look (mac_window.h)
 #include "sdl_options.inc"  // Program options and Report feedback (core/views_options.inc, core/views_feedback.inc)
 #include "sdl_map_dialogs.inc"  // Unit and Location properties, the text prompt, the quick picker and the map's menu
-#include "sdl_floating_card.inc"  // (the panels over the map: Overlays, Symmetry options, Mining simulation, Measure area)
+#include "sdl_floating_card.inc"  // (the panels over the map: Overlays, Symmetry options, Mining simulation, Measure)
 #include "sdl_symmetry_options.inc"
 #include "sdl_overlays_panel.inc"  // (View > Overlays > Overlays window)
 #include "sdl_simulation.inc"  // Tools > Simulate mining and combat: a live game run by StarDraft's simulation (experimental)
-#include "sdl_area_measure.inc"  // Tools > Measure area: read-only local selection and totals
+#include "sdl_area_measure.inc"  // Terrain's Measure tools: the Measure card and the check
 #include "sdl_map_pick.inc"  // Select on the map: the card over the map while a trigger value is selected (core/map_pick.inc)
 #include "sdl_map_image.inc"  // File > Export map image: the picture drawn in parts with the map's renderer (core/map_image.inc)
 #include "sdl_briefing.inc"  // the Briefing workspace's page (the edit model is core/views_briefing.inc)
@@ -1049,6 +1049,7 @@ int main(int argc, char** argv) {
             gpustart::shown(gHost ? gHost->presentedFrames() : 0);  // (the driver showed the window)
             sdlFloatPaletteFrame();  // (the floating palette's place as the user moves it: sdl_palette_float.inc)
             sdlTerrainMapperFrame();  // (the Mod terrain mapper's)
+            sdlAreaMeasureFrame();  // (the Measure card shows with a Measure tool: sdl_area_measure.inc)
             sdlPassagesFrame();   // (the Ramp and bridge mapper's window place)
             sdlRecolorFrame();    // (the Recolor preview's window place)
             sdlPalettePanelsFrame();  // (the palette panels of the active tab show, and their places: sdl_palette_panels.inc)

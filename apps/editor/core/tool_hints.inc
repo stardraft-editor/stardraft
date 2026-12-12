@@ -31,6 +31,13 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
             if (gFogTool.shape == 0) add(L"Alt+wheel", L"Brush size", draw::kAlt);
             break;
         }
+        if (isMeasureTool(tool)) {  // (core/area_measure.inc)
+            add(tool == TMeasurePoly ? L"Ctrl+click" : L"Ctrl+drag", L"Take tiles out", draw::kCtrl);
+            if (tool == TMeasurePoly) add(L"Enter", L"Close the polygon");
+            add(L"Esc", L"Clear");
+            if (tool == TMeasure) add(L"Alt+wheel", L"Brush size", draw::kAlt);
+            break;
+        }
         if (isRemixTool(tool)) {  // (core/remix_tool.inc)
             if (remixBusy()) add(L"Esc", L"Stop the remix");
             add(L"Alt+wheel", L"Brush size", draw::kAlt);

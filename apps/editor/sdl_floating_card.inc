@@ -1,5 +1,5 @@
 // Floating cards: the program's own panels over the map in the main window (the Overlays card, Symmetry options, the
-// Mining simulation, Measure area), in place of the system's tool windows. Each card has a header with its title, which moves
+// Mining simulation, Measure), in place of the system's tool windows. Each card has a header with its title, which moves
 // it (it stays in the map's area; it does not dock), and a quiet close button; Esc closes it too. The content is a view
 // of its own under the header. The cards are the main window's last children (over the map and the pies); the layout
 // gives them the map's area (floatingCardsPlace) and each keeps its place in it while it is open and after.
@@ -27,14 +27,15 @@ public:
     }
     const std::wstring& title() const { return title_; }
     // Shows the card with its content `size` (the card adds its header and border). `at`: the place in the map's area
-    // the first time (-1: at its top right); after that the card's own place.
-    void show(draw::Point size, draw::Point at = {-1, -1}) {
+    // the first time (-1: at its top right); after that the card's own place. `focus`: the card takes the keyboard (the
+    // Measure card does not: the map keeps Esc and Enter).
+    void show(draw::Point size, draw::Point at = {-1, -1}, bool focus = true) {
         size_ = size;
         if (at_.x < 0) at_ = at;
         const bool was = shown_;
         shown_ = true;
         place();
-        if (!was)
+        if (!was && focus)
             if (draw::Host* h = host()) h->focus(content_.focusable() ? content_ : *this);
     }
     // A new size of the content while the card shows (its place stays).

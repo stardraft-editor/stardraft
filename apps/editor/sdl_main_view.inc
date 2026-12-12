@@ -307,7 +307,6 @@ struct MapView final : draw::View {
             collabCursorsPaint(c, all);  // (a shared map: the others' cursors, sdl_collab.inc)
             pathOverlayPaint(c, all);  // (the pathing overlays' labels: core/path_overlay.inc)
             if (simBarShown()) simPaintBar(c, all);
-            else areaMeasurePaint(c, all);
             return;
         }
         const std::wstring text = open() ? std::wstring(L"") : gDataOk ? shellTr(L"No map is open. Start with a map file: stardraft_editor <map>") : widen(gDataError);
@@ -462,7 +461,7 @@ struct MapView final : draw::View {
         case draw::MouseKind::Up:
             if (panning) {
                 // Another button during it: nothing (the press goes on). A left drag from before the pan ends with it.
-                if (e.button == 0 && gState.drag != Drag::None && gState.drag != Drag::Pan && gState.drag != Drag::AutoPan)
+                if (e.button == 0 && ((gState.drag != Drag::None && gState.drag != Drag::Pan && gState.drag != Drag::AutoPan) || gAreaMeasure.held))
                     leftUpInPan = true;
                 if (e.button != 2) return true;
                 panEnd();
@@ -545,7 +544,7 @@ struct MapView final : draw::View {
             if (gState.drag == Drag::Pan || gState.drag == Drag::AutoPan) gState.drag = Drag::None;
             gState.dirty = true;
         }
-        if (gState.drag != Drag::None) mapMouseUp(gState, gState.mouseX, gState.mouseY, 0);
+        if (gState.drag != Drag::None || gAreaMeasure.held) mapMouseUp(gState, gState.mouseX, gState.mouseY, 0);  // (a Measure stroke too)
         invalidate();
     }
     // The release of the middle button: the press ends. A left drag from before the pan (move units, paint, a Shift
@@ -556,8 +555,9 @@ struct MapView final : draw::View {
         panning = false;
         if (gState.drag == Drag::Pan || gState.drag == Drag::AutoPan) gState.drag = Drag::None;
         gState.dirty = true;
-        if (gState.drag != Drag::None && !leftUpInPan) return;
-        if (gState.drag != Drag::None) captureLost();  // (the left release of the pan: the drag ends where the mouse was last)
+        const bool pressed = gState.drag != Drag::None || gAreaMeasure.held;  // (a Measure stroke has no drag of its own)
+        if (pressed && !leftUpInPan) return;
+        if (pressed) captureLost();  // (the left release of the pan: the drag ends where the mouse was last)
         leftUpInPan = false;
         if (rushCaptured) return;  // (the rush's A or B still moves: its left release lets the mouse go)
         if (draw::Host* h = host()) h->capture(*this, false);
@@ -1009,7 +1009,6 @@ struct MainView final : draw::View {
     // or clears the selection, R and Shift+R turn what is on the cursor (M and Shift+M mirror it), the arrows move the
     // selected units or the view.
     bool mapKey(const draw::KeyEvent& e) {
-        if (areaMeasureKey(e.key)) return true;
         const bool arrow = e.key == draw::Key::Left || e.key == draw::Key::Right || e.key == draw::Key::Up || e.key == draw::Key::Down;
         if (!map.open() || (e.mods & draw::kAlt) || ((e.mods & draw::kCtrl) && !arrow)) return false;
         const bool shift = (e.mods & draw::kShift) != 0, ctrl = (e.mods & draw::kCtrl) != 0;
@@ -1021,6 +1020,7 @@ struct MainView final : draw::View {
             cancelRemix();
             return true;
         }
+        if (!e.mods && areaMeasureKey(e.key)) return true;  // (the Measure tools: Esc clears, Enter closes a polygon)
 
         switch (e.key) {
         case draw::Key::Escape:

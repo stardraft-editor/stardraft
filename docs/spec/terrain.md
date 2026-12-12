@@ -562,6 +562,19 @@ Users (STRATEGY.md, "Users"):
   release on Stop stop a remix with no change and the bar goes.
 - TER-118: Create on the Generate page with Remix uses the preview's map when the preview is done for the page's
   choices (the same seed gives the same map): it makes no new remix. While the preview is not done, Create makes the map.
+- TER-121: The Measure tools are the last group of the Terrain tool strip (the ruler), in every terrain kind: Measure
+  brush (a drag marks tiles with a brush of W x H tiles, the strip's size; Alt+wheel: its size), Measure rectangle (a
+  drag marks the tiles in a box, at the release) and Measure polygon (clicks put corners on tile corners; a click on the
+  first corner, a double click or Enter closes it and marks the tiles in it; a right click takes the last corner away).
+  Ctrl (Ctrl+drag; Ctrl+click on a polygon's first corner) takes tiles out. While a Measure tool is in use, the Measure
+  card (a floating card, top left of the map's area at first) shows the marked area in Nexus areas (12 tiles): All,
+  Walkable, Buildable (terrain only), and Clear. The mouse on a result shows that area on the map; a click keeps it. The
+  card does not take the keyboard; its x closes it until a Measure tool is picked again. Ctrl+Z takes back a step (a
+  corner, a stroke, a clear; 20 steps) while a Measure tool is in use and there are marks, never the map's steps. Esc
+  takes the polygon's corners away, else clears the marks (Esc with neither: as in the other tools; a running remix
+  stops first). The marks never change the map and are not in its undo history. Another tool hides them; a change of
+  the map (an edit, a new selection) or another map tab clears them. The command area.draw picks the Measure tool used
+  last (Terrain mode); area.clear clears the marks.
 - TER-120: The tile grid's right-click menu (on a tile or an empty place) has Zoom without resizing the panel (off by
   default; the settings file keeps it). On: Ctrl+wheel in the side bar's grid makes the tiles bigger or smaller (100% to
   400%, the tile under the pointer stays) and the panel keeps its width, as in a floating panel. Tiles wider than the

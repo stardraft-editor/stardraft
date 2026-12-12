@@ -140,10 +140,12 @@ void shellPanelsChanged() {
     palettePanelsChanged();
     if (gFloatPalOpen) gFloatPalView.invalidate();
 }
+void sdlAreaMeasureFrame();  // (sdl_area_measure.inc)
 void shellToolsChanged() {
     if (gRoot) gRoot->topBar.invalidate();  // (its turn and mirror buttons)
     gToolStripView.invalidate(), gToolStripView2.invalidate(), gToolStripView3.invalidate();
     palettePanelsToolsChanged();
+    sdlAreaMeasureFrame();  // (a Measure tool picked or left: the Measure card shows or hides at once)
 }
 // A menu of `items` at `at` of `from` that waits for the pick (the Windows paintedMenu with TPM_RETURNCMD): the item's
 // index, or -1. feedback: "Report feedback on ..." at the end (the Windows popupMenu's context menus).

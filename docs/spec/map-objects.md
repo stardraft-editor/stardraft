@@ -246,7 +246,7 @@ except that layers are flattened into the sections.
   no marks.
 - OBJ-83: Unit collision boxes draws each unit's units.dat box. It is off by default.
 - OBJ-84: Stars in space (View > Graphics) is on by default and draws the game's parallax stars over tiles that are all space.
-- OBJ-85: The area measure tool is read only: its outlines and marked tiles are not in the undo.
+- OBJ-85: The Measure tools are read only: their marked tiles are not in the map's undo (TER-121).
 
 ### Pathing
 
@@ -334,8 +334,8 @@ except that layers are flattened into the sections.
 
 Other files of this area:
 
-- `src/area_measurement.cpp`: the area measurement: a tile mask, its totals (Tools > Measure area).
-- `apps/editor/sdl_area_measure.inc`: the area measurement's window on this system.
+- `src/area_measurement.cpp`: the area measurement: a tile mask, its totals (Terrain's Measure tool).
+- `apps/editor/sdl_area_measure.inc`: the Measure card on this system.
 - `apps/editor/core/path_overlay.inc`: the Paths and Town areas overlays (View menu).
 - `apps/editor/core/views_map_menu.inc`: the map's right-click menu and a location's menu (Copy position, Copy edges,
   Find in triggers: `shellFindInTriggers` in `apps/editor/sdl_classic_triggers.inc`).

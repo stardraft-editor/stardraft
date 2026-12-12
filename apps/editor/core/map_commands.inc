@@ -324,13 +324,10 @@ bool commandMapEdit(AppState&, int);
 
 void registerMapCommands() {
     const struct { int id; const char* name; const wchar_t* text; } areaCommands[] = {
-        {ID_MEASURE_AREA, "area.draw", L"Measure area"},
-        {ID_MEASURE_AREA_ALL, "area.all", L"Show all area"},
-        {ID_MEASURE_AREA_WALK, "area.walkable", L"Show walkable area"},
-        {ID_MEASURE_AREA_BUILD, "area.buildable", L"Show buildable area"},
+        {ID_MEASURE_AREA, "area.draw", L"Measure terrain area"},
         {ID_MEASURE_AREA_CLEAR, "area.clear", L"Clear measured area"}};
     for (const auto& c : areaCommands)
-        addCommand(c.id, c.name, c.text, "Tools/Measure area", [id=c.id] { areaMeasureCommand(id); });
+        addCommand(c.id, c.name, c.text, "Mode/Terrain", [id=c.id] { areaMeasureCommand(id); });
 
     // Mode
     addCommand(ID_SYMMETRY_OPTIONS, "mode.symmetry.options", L"More symmetry options", "Mode/Symmetry", [] { toggleSymmetryOptions(); }, [] { return gSymmetryOptionsVisible; });

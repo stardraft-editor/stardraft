@@ -328,7 +328,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
     // A trigger value's pick takes the click before everything else: the stack list, the pipette, a hidden layer
     // (TRG-135).
     if (mapPickClick(wx, wy, mods)) return;
-    if (areaMeasureDown(wx, wy)) return;
+    if (areaMeasureDown(wx, wy, mods)) return;
     gStackNext = -1;
     // Alt+click (macOS: Option+click) on two or more units: the list of the units there (on one unit, or while a unit
     // type is selected for placing: the pipette).
@@ -1446,7 +1446,7 @@ bool mapArrowKey(AppState& app, int dx, int dy, bool big, bool ctrl) {
 // spray) one size up or down (brushSizes). False when no brush is active.
 bool mapBrushActive(const AppState& app) {
     return (app.mode == Mode::Terrain && (currentTool() == TBrush || currentTool() == TSpray || isStrokeShape(currentTool()) || currentTool() == TRemix ||
-                                          currentTool() == TBridge || currentTool() == TRamp || (currentTool() == TJumble && !app.terrainRect))) ||
+                                          currentTool() == TBridge || currentTool() == TRamp || currentTool() == TMeasure || (currentTool() == TJumble && !app.terrainRect))) ||
            objectSprayOn() || objectEraseOn() || (app.mode == Mode::Terrain && (currentTool() == TErase || (isFogTool(currentTool()) && gFogTool.shape == 0)));
 }
 bool mapBrushWheel(AppState& app, bool up) {

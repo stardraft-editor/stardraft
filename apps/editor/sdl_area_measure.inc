@@ -1,79 +1,24 @@
-// Small nonmodal controls for the read-only area mask. Closing the window retains the selection.
+// Terrain's Measure tools on this system (core/area_measure.inc): the Measure card, a floating bar over the map with the
+// marked area's size, and the --check of the tools.
 namespace {
-std::wstring areaMeasureTotals(const MeasuredArea& area) {
-    wchar_t totals[160];
-    std::swprintf(totals, std::size(totals), tr(L"All %.2f  /  Walkable %.2f  /  Buildable %.2f"),
-                  area.totalNexus(), area.walkableNexus(), area.buildableNexus());
-    return totals;
-}
-
-// The card's content (the Overlays card's patterns): Select (the method as joined buttons; the brush width only for the
-// methods that paint tiles; one line on what to do; the actions), then Area: the three results as tiles. The mouse on a
-// result shows that area on the map at once (a preview); a click keeps it.
-class AreaMeasurePanel final : public draw::View {
+// The card's content: the three results (All, Walkable, Buildable, in Nexus areas) as tiles, then Clear. The mouse on a
+// result shows that area on the map (a preview); a click keeps it.
+class AreaMeasureBar final : public draw::View {
 public:
-    AreaMeasurePanel() {
-        const wchar_t* const methods[3] = {L"Outline", L"Mark tiles", L"Remove tiles"};
-        for (int i = 0; i < 3; ++i) {
-            method[i].setText(tr(methods[i]));
-            method[i].setJoined(i > 0, i < 2);
-            method[i].onClick = [this, i] {
-                areaMeasureBegin();
-                gAreaMeasure.tool = i, gAreaMeasure.held = false;
-                gAreaMeasure.points.clear();
-                refresh();
-                shellFocusView();
-            };
-            add(method[i], {});
-        }
-        brush.setRange(1, 16), brush.setValue(1);
-        brush.onChange = [this](int value) {
-            gAreaMeasure.brush = value;
-            areaMeasureChanged();
-        };
-        edit.setText(tr(L"Start"));
-        edit.setTip(tr(L"Start a selection on the map"));
-        edit.onClick = [this] {
-            areaMeasureBegin();
-            refresh();
-            shellFocusView();
-        };
-        finish.setText(tr(L"Finish"));
-        finish.onClick = [this] {
-            areaMeasureClose();
-            refresh();
-            shellFocusView();
-        };
-        clear.setText(tr(L"Clear"));
-        clear.onClick = [this] {
+    AreaMeasureBar() {
+        clear_.setText(tr(L"Clear"));
+        clear_.setTip(tr(L"Clear the marks (Esc)"));
+        clear_.onClick = [] {
             areaMeasureClear();
-            refresh();
+            shellFocusView();
         };
-        for (auto* v : std::vector<draw::View*>{&brush, &edit, &finish, &clear}) add(*v, {});  // (no Undo: Edit > Undo takes back a step)
+        add(clear_, {});
     }
+    static draw::Point preferredSize() { return {scale(420), scale(76)}; }
     void refresh() {
-        const bool active = areaMeasureCurrent();
-        if (active) {
-            areaMeasureRecount();
-            brush.setValue(gAreaMeasure.brush);
-        }
-        for (int i = 0; i < 3; ++i) method[i].setTone(gAreaMeasure.tool == i ? kit::Tone::Primary : kit::Tone::Normal);
-        brush.setVisible(gAreaMeasure.tool != 0);  // (Outline has no brush)
-        edit.setEnabled(gState.ed && gState.ed->isOpen() && (!active || !gAreaMeasure.drawing));
-        finish.setEnabled(active && gAreaMeasure.drawing && (gAreaMeasure.tool != 0 || gAreaMeasure.points.size() >= 3));
-        clear.setEnabled(active && (!gAreaMeasure.points.empty() || gAreaMeasure.closed));
+        clear_.setEnabled(areaMeasureAny());
         invalidate();
     }
-
-    bool key(const draw::KeyEvent& e) override {
-        // The card receives its own keys, also the snapshots' input. Enter must finish here too, rather than depend on
-        // the main map keeping the keyboard focus.
-        if (!e.down || e.repeat || e.mods) return false;
-        if (!areaMeasureKey(e.key)) return false;
-        refresh();
-        return true;
-    }
-    // The result tiles: the mouse on one shows that area on the map (a preview); a click keeps it.
     bool mouse(const draw::MouseEvent& e) override {
         const int at = resultAt(e.pt);
         if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) {
@@ -99,13 +44,17 @@ public:
         return false;
     }
     draw::Cursor cursor(draw::Point pt) override { return resultAt(pt) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
+    std::wstring tip(draw::Point pt) override {
+        return resultAt(pt) >= 0 ? tr(L"In Nexus areas (12 tiles), terrain only: units and resources are not subtracted. Click to show this area on the map.")
+                                 : std::wstring();
+    }
 
 private:
-    static int pad() { return scale(14); }
-    int resultsTop() const { return scale(198); }
+    static int pad() { return scale(10); }
+    int clearW() const { return scale(72); }
     draw::Rect resultRect(int i) const {
-        const int w = (width() - 2 * pad() - 2 * scale(8)) / 3, x = pad() + i * (w + scale(8));
-        return {x, resultsTop(), x + w, resultsTop() + scale(68)};
+        const int gap = scale(6), w = (width() - 2 * pad() - clearW() - 3 * gap) / 3, x = pad() + i * (w + gap);
+        return {x, pad(), x + w, height() - pad()};
     }
     int resultAt(draw::Point pt) const {
         for (int i = 0; i < 3; ++i)
@@ -113,106 +62,54 @@ private:
         return -1;
     }
     void resized() override {
-        const int right = width() - pad(), bh = scale(28);
-        int x = pad();
-        for (int i = 0; i < 3; ++i) {
-            const int w = (right - pad()) / 3;
-            method[i].setFrame({x, scale(44), i == 2 ? right : x + w, scale(44) + bh});
-            x += w;
-        }
-        brush.setFrame({pad() + scale(150), scale(80), right, scale(104)});
-        const int w = (right - pad() - 2 * scale(8)) / 3;
-        edit.setFrame({pad(), scale(116), pad() + w, scale(116) + bh});
-        finish.setFrame({pad() + (w + scale(8)), scale(116), pad() + 2 * w + scale(8), scale(116) + bh});
-        clear.setFrame({pad() + 2 * (w + scale(8)), scale(116), right, scale(116) + bh});
+        const int bh = scale(28), y = (height() - bh) / 2;
+        clear_.setFrame({width() - pad() - clearW(), y, width() - pad(), y + bh});
     }
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, kPanel);
-        const int right = width() - pad();
-        kitpaint::drawSectionHeader(c, pad(), right, scale(8), scale(28), tr(L"Select"));
-        // (one line: what to do with the method in use; the brush's width only for the tile methods)
-        if (gAreaMeasure.tool == 0)
-            c.text({pad(), scale(80), right, scale(104)}, tr(L"Click the corners on the map, then Finish"), kDim, draw::kMiddle | draw::kEllipsis);
-        else
-            c.text({pad(), scale(80), pad() + scale(146), scale(104)},
-                   tr(L"Brush ") + std::to_wstring(gAreaMeasure.brush) + (gAreaMeasure.brush == 1 ? tr(L" tile") : tr(L" tiles")), kDim,
-                   draw::kMiddle);
-        kitpaint::drawSectionHeader(c, pad(), right, scale(160), scale(28), tr(L"Area"));
-        const bool active = areaMeasureCurrent();
-        if (active) areaMeasureRecount();
+        if (areaMeasureCurrent()) areaMeasureRecount();
+        const bool any = areaMeasureCurrent() && gAreaMeasure.closed;
         const double values[3] = {gAreaMeasure.result.totalNexus(), gAreaMeasure.result.walkableNexus(), gAreaMeasure.result.buildableNexus()};
         const wchar_t* const names[3] = {L"All", L"Walkable", L"Buildable"};
         for (int i = 0; i < 3; ++i) {
             const draw::Rect r = resultRect(i);
             const bool shown = gAreaMeasure.mode == i, over = hover_ == i;
-            c.roundBox(r, over ? kRowHot : kCtl, shown ? kAccent : kBorder, float(scale(8)));
+            c.roundBox(r, over ? kRowHot : kCtl, shown ? kAccent : kBorder, float(scale(6)));
             wchar_t v[32];
-            std::swprintf(v, 32, L"%.2f", active ? values[i] : 0.0);
-            c.text({r.left + scale(12), r.top + scale(8), r.right - scale(8), r.top + scale(38)}, v, active ? kText : kFaint, draw::kMiddle);
-            c.text({r.left + scale(12), r.top + scale(38), r.right - scale(8), r.bottom - scale(8)}, tr(names[i]), shown ? kText : kDim, draw::kMiddle);
+            std::swprintf(v, 32, L"%.2f", any ? values[i] : 0.0);
+            const int mid = (r.top + r.bottom) / 2;
+            c.text({r.left + scale(10), r.top + scale(2), r.right - scale(6), mid + scale(2)}, v, any ? kText : kFaint, draw::kMiddle);
+            c.text({r.left + scale(10), mid, r.right - scale(6), r.bottom - scale(4)}, tr(names[i]), shown ? kText : kDim, draw::kMiddle);
         }
-        const std::wstring note = !gState.ed || !gState.ed->isOpen() ? tr(L"Open a map to measure its terrain.")
-                                  : !active                        ? tr(L"Start, then select an area on the map.")
-                                                                   : tr(L"In Nexus areas (12 tiles). Terrain only.");
-        c.text({pad(), resultsTop() + scale(76), right, resultsTop() + scale(98)}, note, kDim, draw::kMiddle | draw::kEllipsis);
     }
-    kit::Button method[3];
-    kit::Slider brush;
-    kit::Button edit, finish, clear;
+    kit::Button clear_;
     int hover_ = -1, kept_ = -1;  // the result under the mouse; the area shown before its preview (-1: none)
 };
-AreaMeasurePanel gAreaPanel;
-bool gAreaPanelOpen = false;
+AreaMeasureBar gAreaBar;
+bool gAreaBarClosed = false;  // (its x or Esc closed it: it comes back when a Measure tool is picked again)
 // A floating card over the map (sdl_floating_card.inc): its header moves it, its x or Esc close it.
-FloatingCard gAreaCard{L"Measure area", gAreaPanel, [] {
-    gAreaPanelOpen = false;
-    gAreaMeasure.drawing = false, gAreaMeasure.held = false;
-    areaMeasureChanged();
-}};
-void showAreaMeasurePanel() {
-    if (!gRoot || gAreaPanelOpen) return;
-    gAreaPanel.refresh();
-    gAreaPanelOpen = true;
-    gAreaCard.show({scale(480), scale(316)}, {scale(16), scale(16)});
-}
+FloatingCard gAreaCard{L"Measure", gAreaBar, [] { gAreaBarClosed = true; }};
 struct AreaMeasureUiHooks {
     AreaMeasureUiHooks() {
-        gShowAreaMeasurePanel = showAreaMeasurePanel;
-        gAreaMeasureChanged = [] { gAreaPanel.refresh(); };
+        gAreaMeasureChanged = [] { gAreaBar.refresh(); };
     }
 } gAreaMeasureUiHooks;
 } // namespace
 
-void areaMeasurePaint(draw::Canvas& c, draw::Rect view) {
-    if (!areaMeasureCurrent() || !gAreaMeasure.closed) return;
-
-    const int margin = scale(8), pad = scale(10), gap = scale(2);
-    const int maxWidth = view.width() - 2 * (margin + pad);
-    if (maxWidth <= 0) return;
-
-    const std::wstring title = tr(L"Area (1 Nexus = 12 tiles)");
-    const std::wstring totals = areaMeasureTotals(gAreaMeasure.result);
-    const std::wstring note = tr(L"Terrain only. Objects are not subtracted.");
-    const int width = std::min(maxWidth, std::max({c.measure(title), c.measure(totals), c.measure(note)}));
-    const int x = view.left + margin + pad, y = view.top + margin + pad;
-    const unsigned flags = draw::kLeft | draw::kWrap;
-    const int titleHeight = c.measureBox(title, width, flags).y;
-    const int totalsHeight = c.measureBox(totals, width, flags).y;
-    const int noteHeight = c.measureBox(note, width, flags).y;
-    const int totalsY = y + titleHeight + gap, noteY = totalsY + totalsHeight + gap;
-    c.roundBox({x - pad, y - pad, x + width + pad, noteY + noteHeight + pad}, kPanel, kBorder, float(scale(4)));
-    c.text({x, y, x + width, y + titleHeight}, title, kDim, flags);
-    c.text({x, totalsY, x + width, totalsY + totalsHeight}, totals, kText, flags);
-    c.text({x, noteY, x + width, noteY + noteHeight}, note, kDim, flags);
+// Each frame: the Measure card shows while a Measure tool is in use (not when the user closed it), else it is hidden.
+// It does not take the keyboard: Esc and Enter stay the map's.
+void sdlAreaMeasureFrame() {
+    static bool wasOn = false;
+    const bool on = gRoot && areaMeasureOn();
+    if (on && !wasOn) gAreaBarClosed = false;
+    wasOn = on;
+    if (on && !gAreaBarClosed) {
+        if (!gAreaCard.isShown()) gAreaBar.refresh(), gAreaCard.show(AreaMeasureBar::preferredSize(), {scale(16), scale(16)}, false);
+    } else if (gAreaCard.isShown()) gAreaCard.hide();
 }
 
-draw::View* areaMeasureShot(draw::Point& size) {
-    areaMeasureBegin();
-    size = {scale(480), scale(346)};
-    gAreaPanel.setSize(size.x, size.y);
-    gAreaPanel.refresh();
-    return &gAreaPanel;
-}
+// --check area-measure-controls: the Measure tools' strokes, the rectangle, the polygon, Ctrl, undo, Esc, the card, and
+// that the map does not change.
 bool areaMeasureControlsCheck(const std::string& name, std::string& out) {
     if (name != "area-measure-controls") return false;
     if (!gState.ed || gState.ed->width() < 20 || gState.ed->height() < 20) {
@@ -220,75 +117,75 @@ bool areaMeasureControlsCheck(const std::string& name, std::string& out) {
         return true;
     }
     auto saved = std::move(gAreaMeasure);
-    const auto chk = gState.ed->chk().serialize();
-    const auto revision = gState.ed->revision();
+    const Mode mode = gState.mode;
+    const int tool = gState.toolByMode[int(Mode::Terrain)], last = gState.lastInGroup[7];
+    const float size = gState.brushSize, height = gState.brushHeight;
     int count = 0, failures = 0;
     auto check = [&](bool yes, const char* why) {
         ++count;
         if (!yes) ++failures, out += std::string("area-measure-controls: ") + why + " (WRONG)\n";
     };
-    areaMeasureBegin();
-    areaMeasureDown(64, 64);
-    areaMeasureUp();
-    areaMeasureDown(192, 64);
-    areaMeasureUp();
-    check(gAreaMeasure.points.size() == 2 && gAreaMeasure.drawing, "separate clicks lost outline");
-    areaMeasureDown(192, 160);
-    areaMeasureMove(64, 160);
-    areaMeasureUp();
-    check(gAreaMeasure.drawing && !gAreaMeasure.closed, "drag release closed outline");
-    // Route Enter through the floating tool's router, as the real host and the
-    // snapshot driver do after opening the nonmodal panel.
-    draw::Router toolKeys(gAreaPanel);
-    draw::KeyEvent enter;
-    enter.key = draw::Key::Enter, enter.down = false;
-    check(!toolKeys.key(enter) && gAreaMeasure.drawing, "Enter key-up finished selection");
-    enter.down = true;
-    check(toolKeys.key(enter), "tool window did not take Enter");
-    check(gAreaMeasure.result.tiles.size() == 12 && !gAreaMeasure.drawing, "outline did not measure one Nexus");
-    areaMeasureBegin();
-    gAreaMeasure.tool = 1;
-    areaMeasureDown(336, 336);
+    auto tiles = [] {
+        areaMeasureRecount();
+        return gAreaMeasure.result.tiles.size();
+    };
+    gAreaMeasure = {};
+    check(!areaMeasureDown(64, 64, 0), "another tool measured");
+    gState.lastInGroup[7] = TMeasure;
+    areaMeasureCommand(ID_MEASURE_AREA);
+    check(areaMeasureOn() && currentTool() == TMeasure, "area.draw did not pick the Measure brush");
+    sdlAreaMeasureFrame();
+    check(gAreaCard.isShown(), "the Measure card did not show");
+    const auto chk = gState.ed->chk().serialize();  // (after the switch to Terrain mode: only the strokes count)
+    const auto revision = gState.ed->revision();
+    gState.brushSize = 1, gState.brushHeight = 0;
+    areaMeasureDown(336, 336, 0);  // (tile 10,10 to 14,10: 5 tiles)
     areaMeasureMove(464, 336);
     areaMeasureUp();
-    areaMeasureRecount();
-    check(gAreaMeasure.result.tiles.size() == 17, "mark stroke has gaps or lost existing area");
-    check(gAreaMeasure.drawing, "mark stroke cannot continue");
-    areaMeasureDown(336, 400);
+    check(tiles() == 5, "a stroke has gaps");
+    gState.brushSize = 3, gState.brushHeight = 2;
+    areaMeasureDown(80, 80, 0);  // (a 3 x 2 brush at tile 2,2)
     areaMeasureUp();
-    areaMeasureRecount();
-    check(gAreaMeasure.result.tiles.size() == 18, "second stroke was not retained");
-    gAreaMeasure.tool = 2;
-    areaMeasureDown(112, 112);
+    check(tiles() == 11, "the W x H brush or the second stroke is wrong");
+    gState.brushSize = 1, gState.brushHeight = 0;
+    areaMeasureDown(336, 336, draw::kCtrl);
     areaMeasureUp();
-    areaMeasureRecount();
-    check(gAreaMeasure.result.tiles.size() == 17, "erase did not make a hole");
+    check(tiles() == 10, "Ctrl+drag did not take a tile out");
+    check(areaMeasureCanUndo(), "no undo step");
     areaMeasureUndo();
-    areaMeasureRecount();
-    check(gAreaMeasure.result.tiles.size() == 18, "local undo did not restore erased tile");
-    areaMeasureClose();
-    areaMeasureBegin();
-    areaMeasureRecount();
-    check(gAreaMeasure.result.tiles.size() == 18 && gAreaMeasure.drawing, "resume lost selected area");
+    check(tiles() == 11, "undo did not bring the tile back");
+    check(areaMeasureKey(draw::Key::Escape) && tiles() == 0, "Esc did not clear");
+    check(!areaMeasureKey(draw::Key::Escape), "Esc with no marks was taken");
+    areaMeasureUndo();
+    check(tiles() == 11, "the clear could not be undone");
     areaMeasureClear();
-    areaMeasureRecount();
-    check(gAreaMeasure.result.tiles.empty(), "clear left selected tiles");
-    areaMeasureUndo();
-    areaMeasureRecount();
-    check(gAreaMeasure.result.tiles.size() == 18, "clear could not be undone");
-    areaMeasureBegin();
-    gAreaMeasure.tool = 0;
-    areaMeasureDown(64, 64);
+    gState.toolByMode[int(Mode::Terrain)] = TMeasureRect;
+    areaMeasureDown(16 * 32 + 5, 16 * 32 + 5, 0);  // (tiles 16,16 to 19,18: 4 x 3)
+    areaMeasureMove(19 * 32 + 5, 18 * 32 + 5);
+    check(tiles() == 0, "the rectangle marked before the release");
     areaMeasureUp();
-    areaMeasureDown(192, 64);
-    areaMeasureUp();
-    areaMeasureDown(192, 160);
-    areaMeasureMove(64, 160);
-    areaMeasureUp();
-    check(mapEnterSdl() && !gAreaMeasure.drawing && gAreaMeasure.closed, "main map Enter did not finish outline");
-    check(gState.ed->revision() == revision && gState.ed->chk().serialize() == chk, "area selection changed saved map");
+    check(tiles() == 12, "the rectangle did not mark 4 x 3 tiles");
+    areaMeasureClear();
+    gState.toolByMode[int(Mode::Terrain)] = TMeasurePoly;
+    areaMeasureDown(64, 64, 0);  // (corners 2,2 6,2 6,5 2,5: one Nexus)
+    areaMeasureDown(192, 64, 0);
+    areaMeasureDown(192, 160, 0);
+    check(areaMeasureRight() && gAreaMeasure.points.size() == 2, "a right click did not take the last corner");
+    areaMeasureDown(192, 160, 0);
+    areaMeasureDown(64, 160, 0);
+    check(areaMeasureKey(draw::Key::Enter) && tiles() == 12 && gAreaMeasure.points.empty(), "Enter did not close the polygon as one Nexus");
+    areaMeasureDown(64, 64, draw::kCtrl);  // (Ctrl on the first corner: the next polygon takes tiles out)
+    areaMeasureDown(128, 64, 0);
+    areaMeasureDown(128, 128, 0);
+    areaMeasureDown(64, 128, 0);
+    areaMeasureDown(64, 64, 0);  // (a click on the first corner closes it)
+    check(tiles() == 8 && gAreaMeasure.points.empty(), "the Ctrl polygon did not take 2 x 2 tiles out");
+    check(gState.ed->revision() == revision && gState.ed->chk().serialize() == chk, "measuring changed the map");
+    gState.toolByMode[int(Mode::Terrain)] = tool, gState.lastInGroup[7] = last, gState.brushSize = size, gState.brushHeight = height;
+    if (gState.mode != mode) setMode(mode);
     gAreaMeasure = std::move(saved);
-    gAreaPanel.refresh();
+    sdlAreaMeasureFrame();
+    check(!gAreaCard.isShown() || areaMeasureOn(), "the Measure card stayed after the tool");
     out += "area-measure-controls: " + std::to_string(count) + " checks, " + std::to_string(failures) + " failed\n";
     return true;
 }
