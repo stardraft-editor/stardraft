@@ -183,13 +183,11 @@ CASES += [
     ("check-dock", ["--check", "dock", "--check", "bundle"], ""),
     ("dialog-options-tab-general", ["--dialog", "options:0", "--size", "720x480"], ""),
     ("dialog-options-tab-appearance", ["--dialog", "options:1", "--size", "720x480"], ""),
-    ("dialog-options-tab-mouse", ["--dialog", "options:2", "--size", "720x480"], ""),
-    ("dialog-options-tab-shortcuts", ["--dialog", "options:3", "--size", "720x480"], ""),
-    ("dialog-options-tab-map", ["--dialog", "options:4", "--size", "720x480"], ""),
-    ("dialog-options-tab-overlays", ["--dialog", "options:5", "--size", "720x480"], ""),
-    ("dialog-options-tab-plugins", ["--dialog", "options:6", "--size", "720x480"], ""),
+    ("dialog-options-tab-shortcuts", ["--dialog", "options:2", "--size", "720x480"], ""),
+    ("dialog-options-tab-map", ["--dialog", "options:3", "--size", "720x480"], ""),
+    ("dialog-options-tab-overlays", ["--dialog", "options:4", "--size", "720x480"], ""),
+    ("dialog-options-tab-plugins", ["--dialog", "options:5", "--size", "720x480"], ""),
     ("dialog-options-tab-folders", ["--dialog", "options:7", "--size", "720x480", "--theme", "light"], ""),
-    ("dialog-options-tab-updates", ["--dialog", "options:8", "--size", "720x480"], ""),
     # What the program sets up for the system (--check, sdl_dist.inc). bundle: on macOS the app's document types,
     # exported types, Quick Look extensions and signatures (elsewhere "not macOS"). preview: the map's Quick Look
     # picture (every system), its terrain the same as the minimap's. spotlight: on macOS the map's Spotlight entry,
@@ -348,6 +346,9 @@ CASES += [
     ("map-reopen-menu", ["--check", "menus"], "map"),
     # A menu command by its name (--command): View > Show town areas (the item is not gray, the areas show).
     ("map-view-towns", ["--command", "view.towns"], "map"),
+    # The Measure card with its shape choice (one Measure button in the tool strip), and the Options menu.
+    ("map-measure-card", ["--size", "1400x900", "--command", "area.draw", "--check", "area-measure-controls"], "map"),
+    ("map-options-menu", ["--size", "1400x900", "--click", "257,14"], "map"),
     # View > Layers > Pathing (core/pathing_layer.inc): the game's pathing regions, each in its own tint with its borders;
     # Pathing shows the connected areas: each area that ground units can walk across in its own tint.
     ("map-pathing-layer", ["--command", "view.layer.pathing", "--key", "+", "--key", "+"], "map"),
@@ -451,7 +452,7 @@ CASES += [
     ("cmbw-terrain-mapper-new", ["--cmbw", "--dialog", "terrainmapper:0/+1", "--size", "1500x900"], "cmbw"),
     ("cmbw-terrain-mapper-file", ["--cmbw", "--dialog", "terrainmapper:0@{mapperfile}", "--size", "1500x900"], "cmbw"),
     # Program options > Plugins with the mod: the Terrain rules override (on or off, its file under it)
-    ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:6", "--size", "720x900"], "cmbw"),
+    ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:5", "--size", "720x900"], "cmbw"),
     # The mod installed: the start page's first card is Cosmonarchy map, then the projects (core/views_start.inc).
     # A side panel too narrow for all the modes' names: the chosen tab has its name, the others their icons.
     ("map-panel-tabs-narrow", ["--size", "1400x900"], "map"),
@@ -1475,11 +1476,11 @@ def check_message_tab(output):
 
 
 def check_options_ctrltab(output):
-    """None when Ctrl+Tab and Ctrl+Shift+Tab put the keyboard on the tab strip at the next tab and back."""
+    """None when Ctrl+Tab and Ctrl+Shift+Tab put the keyboard on the list of tabs at the next tab and back."""
     got = {inp: (kind, text) for inp, kind, text, _, _ in focus_lines(output)}
     for key, tab in (("key Ctrl+Tab", "Appearance"), ("key Ctrl+Shift+Tab", "General")):
-        if got.get(key) != ("tab strip", tab):
-            return f"{key}: focus {got.get(key)}, not the tab strip at {tab!r}"
+        if got.get(key) != ("tab list", tab):
+            return f"{key}: focus {got.get(key)}, not the list of tabs at {tab!r}"
     return None
 
 
@@ -3935,11 +3936,11 @@ def check_dock(output):
 
 
 def check_options_tab(output):
-    """None when the tab's content fits in the picture (520 px): macOS's Settings window is as high as it."""
+    """None when the tab's content fits in the window (680 px: General, the tallest): macOS's Settings window is as high as it."""
     m = re.search(r"^options tab (\d+): content (\d+) px high\r?$", output, re.M)
     if not m:
         return "no options tab line"
-    return None if 100 < int(m.group(2)) <= 520 else f"the tab is {m.group(2)} px high"
+    return None if 100 < int(m.group(2)) <= 680 else f"the tab is {m.group(2)} px high"
 def check_bundle(output):
     """None when the app bundle (macOS) has the map types, the Quick Look extensions in their sandbox; or not macOS."""
     if "bundle: not macOS" in output:
@@ -5293,8 +5294,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-terrain-mapper-new": lambda o: None if re.search(r"^isom rules: Test, ", o, re.M) else "the mapper did not open the new terrain",
           "cmbw-terrain-mapper-file": lambda o: None if re.search(r"^isom rules: (?!no terrain)[^,]+, ", o, re.M) else "the mapper did not open the mod author's rules",
           "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
-          "dialog-options-tab-mouse": check_options_tab, "dialog-options-tab-shortcuts": check_options_tab, "dialog-options-tab-folders": check_options_tab,
-          "dialog-options-tab-updates": check_options_tab, "dialog-options-tab-plugins": check_options_tab,
+          "dialog-options-tab-shortcuts": check_options_tab, "dialog-options-tab-folders": check_options_tab,
+          "dialog-options-tab-plugins": check_options_tab,
           "update-settings": check_update_settings, "update-checks": check_update_checks, "update-release": check_release,
           "update-registry": check_settings_read(LEGACY_LINES),
           "map-text-input": check_text_input, "map-text-korean-save": check_korean_save, "map-dialog-tab": check_dialog_tab,
@@ -6249,7 +6250,7 @@ def crig_map(cmbwmap):
 # The tab at 720 x 480 with "save" in its search: Save's key chip is at 620,149, its x at 653,149, its + at 679,149; a
 # conflict's Use here at 564,384; after the x, Reset at 671,149 (--check shortcuts prints the parts' places). Each run prints the commands that show
 # ("shortcuts: Save [Ctrl+S]") and the line under the list ("shortcuts: notice: ...").
-SHORTCUTS_SAVE = ["--dialog", "options:3", "--size", "720x480", "--click", "shortcut=search", "--type", "save"]
+SHORTCUTS_SAVE = ["--dialog", "options:2", "--size", "720x480", "--click", "shortcut=search", "--type", "save"]
 
 
 def mac_keys(text):
@@ -6279,9 +6280,9 @@ def check_shortcuts(want, never=()):
 
 
 CASES += [
-    ("dialog-options-tab-shortcuts-light", ["--dialog", "options:3", "--size", "720x480", "--theme", "light"], ""),
+    ("dialog-options-tab-shortcuts-light", ["--dialog", "options:2", "--size", "720x480", "--theme", "light"], ""),
     ("dialog-options-shortcuts-search", SHORTCUTS_SAVE, ""),
-    ("dialog-options-shortcuts-searchkey", ["--dialog", "options:3", "--size", "720x480", "--click", "shortcut=search", "--type", "ctrl+d"], ""),
+    ("dialog-options-shortcuts-searchkey", ["--dialog", "options:2", "--size", "720x480", "--click", "shortcut=search", "--type", "ctrl+d"], ""),
     ("dialog-options-shortcuts-record", SHORTCUTS_SAVE + ["--click", "shortcut=chip@file.save@0", "--key", "Ctrl+Shift+Q"], ""),
     ("dialog-options-shortcuts-conflict", SHORTCUTS_SAVE + ["--click", "shortcut=chip@file.save@0", "--key", "Ctrl+D"], ""),
     ("dialog-options-shortcuts-usehere", SHORTCUTS_SAVE + ["--click", "shortcut=chip@file.save@0", "--key", "Ctrl+D", "--click", "shortcut=usehere"], ""),

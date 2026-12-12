@@ -4569,3 +4569,6 @@ Format	형식
 StarCraft: Remastered	StarCraft: Remastered
 StarCraft 1.16.1	StarCraft 1.16.1
 The game that the map is saved for	맵을 저장할 대상 게임
+Snap &sprites to the grid	스프라이트를 격자에 맞춤(&S)
+Snap &locations to the grid	로케이션을 격자에 맞춤(&L)
+Location names in lines that &fit	로케이션 이름을 맞는 줄로 표시(&F)

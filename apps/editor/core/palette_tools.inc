@@ -592,10 +592,16 @@ std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools);
 std::vector<StripItem> withBridge(std::vector<StripItem> tools) {
     tools = withBridgeOnly(std::move(tools));
     tools.push_back(stripGroup(6, {{UiIcon::Fog, kFogTip, TFog, false}, {UiIcon::FogErase, kFogEraseTip, TFogErase, false}}));
-    // The Measure tools (core/area_measure.inc): the last group, as they do not change the map.
-    tools.push_back(stripGroup(7, {{UiIcon::Ruler, L"Measure brush: drag over the terrain to measure its area (W x H tiles). Ctrl+drag takes tiles out. Esc clears. The map does not change.", TMeasure, false},
-                                   {UiIcon::MeasureRect, L"Measure rectangle: drag a box to measure the terrain in it. Ctrl+drag takes tiles out. Esc clears. The map does not change.", TMeasureRect, false},
-                                   {UiIcon::MeasurePolygon, L"Measure polygon: click the corners, then click the first corner, double-click or press Enter to measure the terrain in it. Ctrl+click on the first corner takes tiles out. Right-click: the last corner goes. The map does not change.", TMeasurePoly, false}}));
+    // Measure (core/area_measure.inc): the last button, as it does not change the map. One button: the Measure card
+    // has its shapes (brush, rectangle, polygon); the button is the shape in use, else the one used last.
+    const AppState& app = appState();
+    const int now = app.toolByMode[int(Mode::Terrain)], last = app.lastInGroup[7];
+    const int measure = isMeasureTool(now) ? now : isMeasureTool(last) ? last : int(TMeasure);
+    tools.push_back({UiIcon::Ruler,
+                     measure == TMeasureRect ? L"Measure rectangle: drag a box to measure the terrain in it. Ctrl+drag takes tiles out. Esc clears. The map does not change."
+                     : measure == TMeasurePoly ? L"Measure polygon: click the corners, then click the first corner, double-click or press Enter to measure the terrain in it. Ctrl+click on the first corner takes tiles out. Right-click: the last corner goes. The map does not change."
+                     : L"Measure brush: drag over the terrain to measure its area (W x H tiles). Ctrl+drag takes tiles out. Esc clears. The map does not change.",
+                     measure, false});
     return tools;
 }
 std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools) {

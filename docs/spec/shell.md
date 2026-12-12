@@ -156,8 +156,9 @@ its own menu and gets none.
 SHL-40: View > Find a command (Ctrl+P) lists each item of the menu bar and the on-or-off options of Program options.
 It finds by name, by menu or by key. Enter runs the item as its menu item does. An item that cannot run is gray.
 
-SHL-41: The Options menu has one submenu for each kind (Units, Doodads, Sprites, Locations) with the same items in the
-same words. A rule that does not change for a kind is a gray item that shows its value and the reason.
+SHL-41: The Options menu has a submenu for Units and one for Doodads (their snap and placement rules, the same items in
+the same words). The sprites' and the locations' items are in the menu itself: Snap sprites to the grid, Snap locations
+to the grid, Location names in lines that fit. A rule that does not change for a kind has no item.
 
 SHL-138: A menu stays on the screen's work area. A menu taller than the work area is as high as it, and its rows
 scroll: the mouse wheel, and the arrow keys, Home, End and a letter show the highlighted row. An arrow at the top or
@@ -338,16 +339,18 @@ SHL-82: Program options > Appearance > Immersive mode is disabled and says "Lock
 
 ### Program options
 
-SHL-83: The Program options window shows one tab at a time, in this order: General, Appearance, Mouse, Keyboard
-shortcuts, Map, Overlays, Plugins, Collaboration (not in a public build), Folders, Updates. The Plugins tab is in every build (there is no
-`STARDRAFT_PLUGINS` option in the code). On macOS it is a Settings window with toolbar
-tabs and no footer.
+SHL-83: The Program options window shows one tab at a time, in this order: General, Appearance, Keyboard
+shortcuts, Map, Overlays, Plugins, Collaboration (not in a public build), Folders. The tabs are a list at the left
+side of the window; a click on a row shows that tab at its right. General has the mouse's setting and the updates and
+crash reports, then Reset. The Plugins tab is in every build (there is no `STARDRAFT_PLUGINS` option in the code). On
+macOS it is a Settings window with toolbar tabs and no footer.
 
 SHL-84: A change applies at once, through the command that the menu uses. The window has no OK and no Cancel. Close
 (Primary), Esc and Enter close it. Ctrl+Tab and Ctrl+Shift+Tab change the tab.
 
 SHL-85: General has Start (Open the last project on start, Open the last session's tabs on start; both off by default),
-Maps (the system's default program for .scm and .scx), Language and sound, and Reset.
+Maps (the system's default program for .scm and .scx), Language and sound, Mouse (SHL-91), Updates and crash reports
+(SHL-94), and Reset.
 
 SHL-86: A language choice applies at the next start. The program asks "Restart now" or "Do not restart"; Restart now
 writes the open maps and projects to the setting `Reopen` and starts again with `--restart <process id>`. The new
@@ -365,7 +368,7 @@ SHL-90: Appearance has Theme (Dark | Light; with Automatic on macOS and Linux), 
 Automatic on macOS and Linux), Unit icons, Immersive mode, Status bar (key hints), Graphics (the driver: Automatic,
 Direct3D 12, Vulkan, Software; Windows) and Diagnostics (frames a second and memory in the status bar).
 
-SHL-91: Mouse has the choice of what holding the middle button does (scroll, or drag the map). Keyboard shortcuts is
+SHL-91: General's Mouse section has the choice of what holding the middle button does (scroll, or drag the map). Keyboard shortcuts is
 one view that fills the tab (SHL-131).
 
 SHL-92: Map has Smooth zoom and Smooth pan, Unit names, Map unit limit (one number for standard maps and one for EUD
@@ -374,7 +377,7 @@ projects) and Ask about missing start locations.
 SHL-93: Folders has the working folder (where new projects go; default `Documents/StarDraft`; Browse and Default) and
 the StarCraft folder. A new StarCraft folder is used after a restart.
 
-SHL-94: Updates has Look for updates, Daily alpha builds, Check now and Crash reports (Ask, Send, Do not send).
+SHL-94: General's Updates and crash reports section has Look for updates, Daily alpha builds, Check now and Crash reports (Ask, Send, Do not send).
 
 ### Settings
 

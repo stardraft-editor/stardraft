@@ -393,7 +393,7 @@ std::vector<ProgramOptionRow> sdlProgramOptionRows() {
         {ID_VIEW_SMOOTHPAN, L"Smooth pan", L"Map", v.smoothPan},
         {ID_OPT_ASKSTARTLOC, L"Ask about missing start locations", L"Map", v.askStartLocations},
         {ID_OPT_MANYSTARTS, L"Many start locations for each player", L"Map", v.manyStartLocations},
-        {ID_OPT_UPDATECHECK, L"Look for updates", L"Updates", v.checkUpdates},
+        {ID_OPT_UPDATECHECK, L"Look for updates", L"General", v.checkUpdates},
     };
     if (v.systemTheme) out.insert(out.begin() + 4, {ID_THEME_SYSTEM, L"Theme: Automatic", L"Appearance", v.themeAuto});
     if (v.immersiveUnlocked) out.insert(out.begin() + 2, {ID_OPT_FUNMODE, L"Immersive mode", L"Appearance", v.immersive});

@@ -70,7 +70,7 @@ entry first, with the owner's decision, then the code.
 ## Releases
 
 - TRD-20: **Releases only when the owner asks.** Scheduled feedback rounds release only with at least 5 changes of
-  note. A daily alpha build is an opt-in track (Program options > Updates > Daily alpha builds). Gave up: a release
+  note. A daily alpha build is an opt-in track (Program options > General > Daily alpha builds). Gave up: a release
   for each fix. Why: fewer, larger releases are easier to test and to announce.
 - TRD-21: **Quality as numbers.** Performance and consistency have KPI targets; a release meets them or names the
   accepted miss (`docs/dev/KPI.md`). Gave up: quick releases that skip the measurement.

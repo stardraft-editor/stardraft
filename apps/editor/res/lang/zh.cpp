@@ -4538,6 +4538,9 @@ constexpr UiText kRows[] = {
     {L"StarCraft: Remastered", L"StarCraft: Remastered"},
     {L"StarCraft 1.16.1", L"StarCraft 1.16.1"},
     {L"The game that the map is saved for", L"\u5730\u56FE\u4FDD\u5B58\u6240\u9488\u5BF9\u7684\u6E38\u620F"},
+    {L"Snap &sprites to the grid", L"\u7CBE\u7075\u5BF9\u9F50\u5230\u7F51\u683C(&S)"},
+    {L"Snap &locations to the grid", L"\u4F4D\u7F6E\u5BF9\u9F50\u5230\u7F51\u683C(&L)"},
+    {L"Location names in lines that &fit", L"\u4F4D\u7F6E\u540D\u79F0\u6309\u5BBD\u5EA6\u6362\u884C(&F)"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

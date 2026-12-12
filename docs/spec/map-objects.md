@@ -177,7 +177,7 @@ except that layers are flattened into the sections.
 - OBJ-62: A map has as many location slots as its MRGN section has entries: 255 in a new map (64 in a classic map). Location 64
   (slot 63) is Anywhere: it is not in the list, always covers the whole map, and keeps its edges.
 - OBJ-63: A drag in empty ground makes a location of at least 8 by 8 pixels in the first free slot, named "Location
-  <n>". With no free slot, the status bar says so. With Options > Locations > Snap to the grid on (the default value),
+  <n>". With no free slot, the status bar says so. With Options > Snap locations to the grid on (the default value),
   edges go to the grid.
 - OBJ-64: Ctrl or Shift while drawing makes an inverted location: right left of left, or bottom above top. It holds air
   units only and is drawn red. A move or a resize keeps it inverted on the same axes.

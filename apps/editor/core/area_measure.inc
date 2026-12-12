@@ -102,6 +102,7 @@ void areaMeasureClear() {
 }
 void setMode(Mode m);
 void fillToolCombo(AppState& app);
+void shellToolsChanged();  // (the shell)
 // area.draw: the Measure tool used last (Terrain mode); area.clear: no marks.
 bool areaMeasureCommand(int id) {
     if (id != ID_MEASURE_AREA && id != ID_MEASURE_AREA_CLEAR) return false;
@@ -114,6 +115,17 @@ bool areaMeasureCommand(int id) {
     }
     areaMeasureChanged();
     return true;
+}
+// The Measure card's shape choice: that Measure tool, in Terrain mode.
+void areaMeasurePick(int tool) {
+    AppState& app = appState();
+    if (!isMeasureTool(tool) || app.mode != Mode::Terrain) return;
+    app.toolByMode[int(Mode::Terrain)] = tool, app.lastInGroup[7] = tool;
+    app.terrainPasting = false;
+    fillToolCombo(app);
+    updateStatus();  // (the tool's name and its key hints)
+    shellToolsChanged();
+    areaMeasureChanged();
 }
 std::pair<int, int> areaMeasurePoint(float x, float y) {  // the nearest tile corner
     const auto& ed = *appState().ed;

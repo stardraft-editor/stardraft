@@ -570,7 +570,8 @@ Users (STRATEGY.md, "Users"):
   Select Generate again or change a setting." after Stop.
 - TER-118: Create on the Generate page with Remix uses the preview's map when the preview is done for the page's
   choices (the same seed gives the same map): it makes no new remix. While the preview is not done, Create makes the map.
-- TER-121: The Measure tools are the last group of the Terrain tool strip (the ruler), in every terrain kind: Measure
+- TER-121: Measure is the last button of the Terrain tool strip (the ruler), in every terrain kind. The Measure card
+  has its shape (Brush, Rectangle, Polygon), which is the Measure tool in use: Measure
   brush (a drag marks tiles with a brush of W x H tiles, the strip's size; Alt+wheel: its size), Measure rectangle (a
   drag marks the tiles in a box, at the release) and Measure polygon (clicks put corners on tile corners; a click on the
   first corner, a double click or Enter closes it and marks the tiles in it; a right click takes the last corner away).

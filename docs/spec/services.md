@@ -87,7 +87,7 @@ runner, so that a release never waits for it.
 
 ### Updates
 
-SVC-19: A release build with Program options > Updates > Look for updates on (the default) looks for the newest release at
+SVC-19: A release build with Program options > General > Look for updates on (the default) looks for the newest release at
 the start and each hour, on a thread. It asks nothing. When the release is newer than the build, the top bar shows Update.
 
 SVC-20: A build made here (no issues token) does not look for updates by itself.

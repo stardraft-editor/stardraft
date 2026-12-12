@@ -4541,3 +4541,6 @@ Format	Формат
 StarCraft: Remastered	StarCraft: Remastered
 StarCraft 1.16.1	StarCraft 1.16.1
 The game that the map is saved for	Игра, для которой сохраняется карта
+Snap &sprites to the grid	Привязка спрайтов к сетке (&S)
+Snap &locations to the grid	Привязка местоположений к сетке (&L)
+Location names in lines that &fit	Имена местоположений в строках по размеру (&F)

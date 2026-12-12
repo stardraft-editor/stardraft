@@ -109,9 +109,8 @@ struct Tab {
 // (by what they are about: the program's start, language and sound; how it looks and draws; the input; the maps; the
 // simulation; the plugins; the folders; the updates and crash reports)
 inline const Tab kTabs[] = {
-    {L"General", kStart | kLanguage | kReset},
+    {L"General", kStart | kLanguage | kMouse | kUpdates | kReset},
     {L"Appearance", kAppearance | kGraphics},
-    {L"Mouse", kMouse},
     {L"Keyboard shortcuts", kKeyboard},  // (one view that fills the tab: core/views_shortcuts.inc)
     {L"Map", kMapView | kUnitNames | kUnitLimit},
     {L"Overlays", kOverlayColors},
@@ -120,7 +119,6 @@ inline const Tab kTabs[] = {
     {L"Collaboration", kCollab},
 #endif
     {L"Folders", kWorkingFolder | kStarCraftFolder},
-    {L"Updates", kUpdates},
 };
 constexpr int kTabCount = int(sizeof kTabs / sizeof kTabs[0]);
 
@@ -390,12 +388,12 @@ public:
         close_.setText(L"Close"), close_.setTone(stardraft::kit::Tone::Primary);
         close_.onClick = [this] { host_.close(); };
         for (auto* b : {&browse_, &defaultFolder_, &installBrowse_, &cmbwBrowse_, &overrideBrowse_, &passagesBrowse_, &check_, &restart_, &reset_, &maps_, &close_}) b->setVisible(false);
-        // The tabs (showTabStrip): fixed pages, in the order of kTabs.
-        std::vector<stardraft::kit::Tab> tabs;
-        for (const optionsview::Tab& t : optionsview::kTabs) tabs.push_back({t.name});
-        strip_.setTabs(std::move(tabs));
-        strip_.movable = false, strip_.fitText = true;
-        strip_.onSelect = [this](int i) { setTab(i); };
+        // The tabs (showTabStrip): fixed pages, in the order of kTabs, as a list at the left side.
+        strip_.label = [](int i) { return tr(optionsview::kTabs[i].name); };
+        strip_.setCount(optionsview::kTabCount);
+        strip_.onSelect = [this] {
+            if (strip_.cursor() >= 0) setTab(strip_.cursor());
+        };
         add(strip_, {0, 0, 0, 0}), strip_.setVisible(false);
         add(shortcuts_, {0, 0, 0, 0}), shortcuts_.setVisible(false);
     }
@@ -407,7 +405,7 @@ public:
     // window's close button closes it). -1: every section and Close (the tests' whole page).
     void setTab(int t) {
         t = t >= 0 && t < optionsview::kTabCount ? t : -1;
-        if (t >= 0) strip_.select(t);
+        if (t >= 0 && strip_.cursor() != t) strip_.selectOnly(t);
         if (t == tab_) return;
         tab_ = t, scroll_ = 0, tabHeight_ = 0;
         if (t < 0 || (optionsview::kTabs[t].sections & optionsview::kKeyboard)) shortcuts_.refresh();  // (the menus' commands now)
@@ -416,8 +414,10 @@ public:
     // The Keyboard shortcuts tab's view (the tests type into its search and click its parts).
     ShortcutsView& shortcuts() { return shortcuts_; }
     int tab() const { return tab_; }
-    // Windows and Linux: the tabs in a strip at the top, above the tab's sections, with Close in the footer (a tab is
-    // shown: setTab). Ctrl+Tab and Ctrl+Shift+Tab go to the next tab and the one before.
+    // True: `v` is the list of tabs (the tests' focus lines name it).
+    bool isTabList(const draw::View* v) const { return v == &strip_; }
+    // Windows and Linux: the tabs in a list at the left side, the tab's sections at its right, with Close in the footer
+    // (a tab is shown: setTab). Ctrl+Tab and Ctrl+Shift+Tab go to the next tab and the one before.
     void showTabStrip(bool on) {
         if (on == stripOn_) return;
         stripOn_ = on, scroll_ = 0;
@@ -464,8 +464,8 @@ public:
     }
     // Tab through the options in the order of the rows, also to the ones that are scrolled out of view: the content
     // scrolls to show the next one (the window's Tab knows only the shown ones). After the last option: Close (the
-    // window's Tab); from Close: the first option (Shift+Tab: the last). With the tab strip: from Close the strip, from
-    // the strip the first option. false: the window's Tab does it.
+    // window's Tab); from Close: the first option (Shift+Tab: the last). With the list of tabs: from Close the list, from
+    // the list the first option (Shift+Tab: Close). false: the window's Tab does it.
     bool tabScroll(bool back) {
         const int n = int(tabOrder_.size());
         if (n == 0) return false;
@@ -474,11 +474,15 @@ public:
             if (focusIn(*tabOrder_[size_t(k)].first)) i = k;
         int j;
         if (i >= 0) j = i + (back ? -1 : 1);
-        else if (close_.hasFocus() && stripOn_ && !back) return false;  // (the window's Tab goes round to the tab strip)
+        else if (close_.hasFocus() && stripOn_ && !back) return focusPart(strip_);  // (round to the list of tabs)
         else if (close_.hasFocus()) j = back ? n - 1 : 0;
-        else if (stripOn_ && strip_.hasFocus() && !back) j = 0;
-        else return false;
+        else if (stripOn_ && strip_.hasFocus()) {
+            if (back) return focusPart(close_);
+            j = 0;
+        } else return false;
         while (j >= 0 && j < n && !tabOrder_[size_t(j)].first->focusable()) j += back ? -1 : 1;  // (a read-only path, a gray button)
+        if (stripOn_ && j < 0) return focusPart(strip_);  // (before the first option: the list of tabs)
+        if (stripOn_ && j >= n) return focusPart(close_);  // (after the last option: Close)
         if (j < 0 || j >= n) return false;
         auto [v, r] = tabOrder_[size_t(j)];
         const int pad = scale(stardraft::kit::kDialogPad);
@@ -488,6 +492,11 @@ public:
         if (!v->visible()) v->setVisible(true);  // (the next paint places it where the scroll shows it)
         v->focus();
         if (v->hasFocus()) v->tabbedTo(back);
+        invalidate();
+        return true;
+    }
+    bool focusPart(draw::View& v) {
+        v.focus();
         invalidate();
         return true;
     }
@@ -569,7 +578,7 @@ private:
     stardraft::kit::CheckBox lastProject_, lastSession_, tintIcons_, diagnostics_, immersive_, askStart_, manyStarts_, passages_, updates_, previews_, smoothZoom_, smoothPan_, keyHints_;
     // The terrain rules override (Cosmonarchy BW): on or off, its file under it
     stardraft::kit::CheckBox fileTerrains_;
-    stardraft::kit::TabStrip strip_;
+    stardraft::kit::ListView strip_;  // the tabs, a list at the left side
     ShortcutsView shortcuts_;  // Keyboard shortcuts: the whole tab
     stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1};
     stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, then kOverlayPalette
@@ -593,7 +602,7 @@ private:
     int tabHeight_ = 0;     // the height that onTabHeight got last
     int scroll_ = 0;        // the content's scroll position (px)
     int height_ = 0;        // the content's full height (px), at the last paint
-    int contentTop_ = 0;    // the top of the content (under the tab strip), at the last paint
+    int contentTop_ = 0;    // the top of the content, at the last paint
     int contentBottom_ = 0; // the bottom of the content (above the footer), at the last paint
     bool lightShown_ = false, lightKnown_ = false;
     bool uiBuilt_ = false;
@@ -696,10 +705,10 @@ void OptionsView::paint(draw::Canvas& c) {
     const bool tabbed = tab_ >= 0, settings = tabbed && !stripOn_;  // (settings: macOS's Settings window, no footer)
     const unsigned shown = tabbed ? optionsview::kTabs[tab_].sections : optionsview::kAllSections;
     const int footerH = settings ? 0 : pad + btnH + pad;
-    const int stripH = stripOn_ ? scale(32) : 0;
-    contentTop_ = stripOn_ ? pad + stripH : 0;
+    const int stripW = stripOn_ ? scale(170) : 0;  // (the list of tabs at the left side)
+    contentTop_ = 0;
     contentBottom_ = std::max(contentTop_, H - footerH);
-    const int x0 = pad, labelW = scale(210), colRight = W - pad, fx = x0 + labelW;
+    const int x0 = stripOn_ ? pad + stripW + pad : pad, labelW = scale(210), colRight = W - pad, fx = x0 + labelW;
     int y = contentTop_ + pad - scroll_;
     parts_.clear();
     accentRects_.clear();
@@ -749,8 +758,11 @@ void OptionsView::paint(draw::Canvas& c) {
     };
     placed_.clear();
     tabOrder_.clear();
-    if (stripOn_) place(strip_, {pad, pad, colRight, pad + stripH}, true, H);
-    c.pushClip({0, contentTop_, W, contentBottom_});  // the content scrolls under the tab strip, above the footer
+    if (stripOn_) {
+        place(strip_, {pad, pad, pad + stripW, contentBottom_ - pad}, true, H);
+        c.fill({pad + stripW + pad / 2, 0, pad + stripW + pad / 2 + 1, contentBottom_}, kBorder);
+    }
+    c.pushClip({0, contentTop_, W, contentBottom_});  // the content scrolls above the footer
 
     // Start.
     if (shown & optionsview::kStart) {
@@ -886,15 +898,6 @@ void OptionsView::paint(draw::Canvas& c) {
         y += rowH + pad;
     }
 
-    // Reset: every program setting back to its default value, then StarDraft 2 starts again (a question first).
-    if (shown & optionsview::kReset) {
-        header(L"Reset");
-        smallAt(reset_, x0, y, "reset");
-        y += rowH;
-        note(x0, y - scale(4), L"Your maps, projects and recent lists stay as they are");
-        y += scale(20) + pad;
-    }
-
     // Mouse: what holding the middle button does on the map (the middle button is the only one that moves it).
     if (shown & optionsview::kMouse) {
         header(L"Mouse");
@@ -1017,6 +1020,15 @@ void OptionsView::paint(draw::Canvas& c) {
         segmented(y, crashSeg_, 3, "crashreports");
         y += rowH;
         y += pad;
+    }
+
+    // Reset: every program setting back to its default value, then StarDraft 2 starts again (a question first).
+    if (shown & optionsview::kReset) {
+        header(L"Reset");
+        smallAt(reset_, x0, y, "reset");
+        y += rowH;
+        note(x0, y - scale(4), L"Your maps, projects and recent lists stay as they are");
+        y += scale(20) + pad;
     }
 
     // Plugins: Cosmonarchy BW, found or not, and its settings: the mod's folder (core/cmbw.inc; found: the start page

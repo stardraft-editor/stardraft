@@ -1,8 +1,9 @@
 // Terrain's Measure tools on this system (core/area_measure.inc): the Measure card, a floating bar over the map with the
 // marked area's size, and the --check of the tools.
 namespace {
-// The card's content: the three results (All, Walkable, Buildable, in Nexus areas) as tiles, then Clear. The mouse on a
-// result shows that area on the map (a preview); a click keeps it.
+// The card's content: the shape (Brush, Rectangle, Polygon: the Measure tool), then the three results (All, Walkable,
+// Buildable, in Nexus areas) as tiles and Clear. The mouse on a result shows that area on the map (a preview); a click
+// keeps it.
 class AreaMeasureBar final : public draw::View {
 public:
     AreaMeasureBar() {
@@ -13,9 +14,21 @@ public:
             shellFocusView();
         };
         add(clear_, {});
+        for (int i = 0; i < 3; ++i) {
+            shape_[i].setJoined(i > 0, i < 2);
+            shape_[i].onClick = [i] {
+                areaMeasurePick(kShapeTools[i]);
+                shellFocusView();
+            };
+            add(shape_[i], {});
+        }
     }
-    static draw::Point preferredSize() { return {scale(420), scale(80)}; }
+    static draw::Point preferredSize() { return {scale(420), scale(80 + kit::kButtonH + 8)}; }
     void refresh() {
+        const wchar_t* const names[3] = {L"Brush", L"Rectangle", L"Polygon"};
+        const int tool = currentTool();
+        for (int i = 0; i < 3; ++i) shape_[i].setText(tr(names[i]));  // (here, not in the constructor: the language is set by now)
+        for (int i = 0; i < 3; ++i) shape_[i].setTone(tool == kShapeTools[i] ? kit::Tone::Primary : kit::Tone::Normal);
         clear_.setEnabled(areaMeasureAny());
         invalidate();
     }
@@ -51,10 +64,12 @@ public:
 
 private:
     static int pad() { return FloatingCard::pad(); }
+    static constexpr int kShapeTools[3] = {TMeasure, TMeasureRect, TMeasurePoly};
     int clearW() const { return scale(72); }
+    int resultsTop() const { return pad() + scale(kit::kButtonH + 8); }  // (under the shape row)
     draw::Rect resultRect(int i) const {
         const int gap = scale(6), w = (width() - 2 * pad() - clearW() - 3 * gap) / 3, x = pad() + i * (w + gap);
-        return {x, pad(), x + w, height() - pad()};
+        return {x, resultsTop(), x + w, height() - pad()};
     }
     int resultAt(draw::Point pt) const {
         for (int i = 0; i < 3; ++i)
@@ -62,8 +77,10 @@ private:
         return -1;
     }
     void resized() override {
-        const int bh = scale(kit::kButtonH), y = (height() - bh) / 2;
+        const int bh = scale(kit::kButtonH), y = (resultsTop() + height() - pad() - bh) / 2;
         clear_.setFrame({width() - pad() - clearW(), y, width() - pad(), y + bh});
+        const int sw = (width() - 2 * pad()) / 3;
+        for (int i = 0; i < 3; ++i) shape_[i].setFrame({pad() + i * sw, pad(), i == 2 ? width() - pad() : pad() + (i + 1) * sw, pad() + bh});
     }
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, kPanel);
@@ -82,7 +99,7 @@ private:
             c.text({r.left + scale(10), mid, r.right - scale(6), r.bottom - scale(4)}, tr(names[i]), shown ? kText : kDim, draw::kMiddle);
         }
     }
-    kit::Button clear_;
+    kit::Button clear_, shape_[3];
     int hover_ = -1, kept_ = -1;  // the result under the mouse; the area shown before its preview (-1: none)
 };
 AreaMeasureBar gAreaBar;

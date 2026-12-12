@@ -4541,3 +4541,6 @@ Format	格式
 StarCraft: Remastered	StarCraft: Remastered
 StarCraft 1.16.1	StarCraft 1.16.1
 The game that the map is saved for	地图保存所针对的游戏
+Snap &sprites to the grid	精灵对齐到网格(&S)
+Snap &locations to the grid	位置对齐到网格(&L)
+Location names in lines that &fit	位置名称按宽度换行(&F)

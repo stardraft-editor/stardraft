@@ -294,8 +294,8 @@ MenuModel buildMenuModel() {
     mode.push_back(menuPopup(L"La&yer", layerCommands));
     // (No Scenario menu: Map properties, Players and forces, Map data and Classic triggers are the side bar's items
     // (their keys: Ctrl+1 to Ctrl+9; Players and forces is part of Properties), and the checks are in Tools.)
-    // Options: the snap and placement rules of each kind (the same items for each; a rule that does not change is
-    // grayed), the terrain copy, then the program options (the window).
+    // Options: the snap and placement rules of units and of doodads (a submenu each), the sprites' and the locations'
+    // own items, the terrain copy, then the program options (the window).
     auto placeItems = [](int fit, int nearest, int anywhere) {
         return MenuModel{menuItem(fit, L"Place &only where it fits"), menuItem(nearest, L"&Move to the nearest place where it fits"),
                          menuItem(anywhere, L"Place &anywhere"), menuSeparator()};
@@ -303,7 +303,7 @@ MenuModel buildMenuModel() {
     auto append = [](MenuModel& to, MenuModel&& from) {
         for (MenuItem& it : from) to.push_back(std::move(it));
     };
-    MenuModel units, doodads, sprites, locations;
+    MenuModel units, doodads;
     units.push_back(menuItem(ID_SNAP_UNITS, L"&Snap to the grid"));
     units.push_back(menuItem(ID_OPT_SNAPBUILDINGS, L"Snap &buildings to tile edges"));
     units.push_back(menuSeparator());
@@ -313,28 +313,13 @@ MenuModel buildMenuModel() {
     units.push_back(menuItem(ID_OPT_RANDOMFACING, L"&Randomize unit direction when placed"));
     units.push_back(menuItem(ID_OPT_DRAGBACK, L"Dragged units go &back to the last place where they fit"));
     units.push_back(menuItem(ID_OPT_MANYSTARTS, L"Many start &locations for each player"));
-    doodads.push_back(menuItem(ID_FIXED_DOODAD_SNAP, L"Snap to tiles (32 px): always, a doodad is made of tiles", {}, true, true, true));
-    doodads.push_back(menuSeparator());
     append(doodads, placeItems(ID_DOODAD_FIT, ID_DOODAD_NEAREST, ID_DOODAD_ANYWHERE));
     doodads.push_back(menuItem(ID_DOODAD_KEEP, L"&Keep doodads under painted terrain"));
-    doodads.push_back(menuSeparator());
-    doodads.push_back(menuItem(ID_FIXED_DOODAD_STACK, L"Can be on top of others: no, a doodad replaces the tiles under it", {}, true, false, true));
-    sprites.push_back(menuItem(ID_SNAP_SPRITES, L"&Snap to the grid"));
-    sprites.push_back(menuSeparator());
-    sprites.push_back(menuItem(ID_FIXED_SPRITE_PLACE, L"Place anywhere: always", {}, true, true, true));
-    sprites.push_back(menuSeparator());
-    sprites.push_back(menuItem(ID_FIXED_SPRITE_STACK, L"Can be on top of others: always", {}, true, true, true));
-    locations.push_back(menuItem(ID_SNAP_LOCATIONS, L"&Snap to the grid"));
-    locations.push_back(menuSeparator());
-    locations.push_back(menuItem(ID_FIXED_LOC_PLACE, L"Place anywhere: always", {}, true, true, true));
-    locations.push_back(menuSeparator());
-    locations.push_back(menuItem(ID_FIXED_LOC_STACK, L"Can be on top of others: always", {}, true, true, true));
-    locations.push_back(menuSeparator());
-    locations.push_back(menuItem(ID_OPT_LOCWRAP, L"&Names in lines that fit in the location"));
     MenuModel options{menuPopup(L"&Units", units),
                       menuPopup(L"&Doodads", doodads),
-                      menuPopup(L"&Sprites", sprites),
-                      menuPopup(L"&Locations", locations),
+                      menuItem(ID_SNAP_SPRITES, L"Snap &sprites to the grid"),
+                      menuItem(ID_SNAP_LOCATIONS, L"Snap &locations to the grid"),
+                      menuItem(ID_OPT_LOCWRAP, L"Location names in lines that &fit"),
                       menuSeparator(),
                       menuItem(ID_OPT_DRAGOBJECTS, L"D&rag objects to move them"),
                       menuSeparator(),

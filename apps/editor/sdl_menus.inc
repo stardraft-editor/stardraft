@@ -709,6 +709,7 @@ draw::View& sdlShotTarget(draw::Point& size) {
 // whether the input method is on with its area at the caret (SDL_SetTextInputArea: the system's composition and
 // candidate windows show there): "(WRONG)" when it is off or not at the caret.
 bool gCaretCheck = false;  // --check caret (main_sdl.cpp)
+extern OptionsView gOptionsView;  // (sdl_options.inc: its list of tabs has a name in the focus line)
 void sdlFocusLine() {
     if (!gRoot || !gHost) return;
     draw::Point size;
@@ -736,6 +737,8 @@ void sdlFocusLine() {
         kind = "dropdown";
     } else if (const auto* ts = dynamic_cast<const kit::TabStrip*>(f)) {
         kind = "tab strip", text = ts->selected() >= 0 ? narrow(ts->tabs()[size_t(ts->selected())].text) : "";
+    } else if (gOptionsView.isTabList(f)) {  // Program options' list of tabs: the tab that shows
+        kind = "tab list", text = gOptionsView.tab() >= 0 ? narrow(optionsview::kTabs[gOptionsView.tab()].name) : "";
     } else {  // a view with parts of its own: which view, and the part with the focus (View::focusedItem)
         if (dynamic_cast<const kit::MenuBar*>(f)) kind = "menu bar";
         else if (dynamic_cast<const TopBarView*>(f)) kind = "top bar";

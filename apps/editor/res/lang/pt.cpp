@@ -4538,6 +4538,9 @@ constexpr UiText kRows[] = {
     {L"StarCraft: Remastered", L"StarCraft: Remastered"},
     {L"StarCraft 1.16.1", L"StarCraft 1.16.1"},
     {L"The game that the map is saved for", L"O jogo para o qual o mapa \u00E9 salvo"},
+    {L"Snap &sprites to the grid", L"Ajustar &sprites \u00E0 grade"},
+    {L"Snap &locations to the grid", L"Ajustar &locais \u00E0 grade"},
+    {L"Location names in lines that &fit", L"Nomes de locais em linhas que &cabem"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }
