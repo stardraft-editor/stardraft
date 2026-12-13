@@ -661,7 +661,10 @@ bool readE3s(const fs::path& file, const GameData& data, Model& m, std::string& 
             int made = 0;
             std::vector<std::string> probs;
             const std::string name = u8(pathOf(s.path).stem());
-            if (ee3ClassicTriggerSet(s.text, name, s.classic, mapper, m.triggers, mainEps, made, probs)) {
+            std::string others;  // (the project's other scripts: a global they name stays in the code)
+            for (const Script& o : m.scripts)
+                if (&o != &s) others += o.text + "\n";
+            if (ee3ClassicTriggerSet(s.text, name, s.classic, mapper, m.triggers, mainEps, made, probs, others)) {
                 s.text = mainEps;
                 m.hasTriggers = true, m.triggersScript = s.path;
                 m.triggerReport.push_back("the classic triggers of " + s.path + " as the project's triggers (Definitions / " + name +
@@ -940,7 +943,10 @@ bool readE2s(const fs::path& file, const GameData& data, Model& m, std::string& 
                 ImportBlockMapper mapper(ctx.triggerMap, ctx.switchNames);
                 int made = 0;
                 std::vector<std::string> setProbs;
-                if (ee2TriggerSet(marked, info, mapper, m.triggers, mainEps, made, setProbs)) {
+                std::string others;  // (the project's other scripts and the modules: a global they name stays in the code)
+                for (const Script& o : m.scripts) others += o.text + "\n";
+                for (const auto& [mn, mt] : modules) others += mt + "\n";
+                if (ee2TriggerSet(marked, info, mapper, m.triggers, mainEps, made, setProbs, others)) {
                     main.text = mainEps;
                     m.hasTriggers = true, m.triggersScript = main.path;
                     m.triggerReport.push_back("the classic triggers of the trigger editor as the project's triggers (Definitions / TriggerEditor): " +

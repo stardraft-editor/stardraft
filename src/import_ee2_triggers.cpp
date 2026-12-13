@@ -1778,11 +1778,17 @@ bool ee2TriggerEditorCodeMarked(const std::vector<std::string>& lines, const Imp
     return ok;
 }
 
-bool ee2TriggerSet(const std::string& eps, const Ee2ClassicTriggers& info, ImportBlockMapper& mapper, TriggerSet& set, std::string& mainEps,
-                   int& made, std::vector<std::string>& problems) {
+bool ee2TriggerSet(const std::string& epsIn, const Ee2ClassicTriggers& info, ImportBlockMapper& mapper, TriggerSet& set, std::string& mainEps,
+                   int& made, std::vector<std::string>& problems, const std::string& others) {
     made = 0;
     const std::string kFile = "TriggerEditor";
     const size_t n = info.triggers.size();
+    // The file's plain globals as the project's variables (each use renamed to Build's name).
+    std::string eps = epsIn;
+    std::vector<TriggerNode> globals;
+    if (const size_t head = eps.find(n ? "\nconst ClassicTriggerExecTimer0 = [" : "\nfunction ClassicTriggerExec() {"); head != std::string::npos)
+        globals = importLiftGlobals(eps, head, others);
+    mapper.setVariables(globals);
     const auto fail = [&](const std::string& why) { return problems.push_back("classic triggers: " + why + ", so the triggers stay in the code"), false; };
 
     // Where each part is: the triggers' Exec functions, their Starter functions, then ClassicTriggerExec and the others.
@@ -1910,7 +1916,7 @@ bool ee2TriggerSet(const std::string& eps, const Ee2ClassicTriggers& info, Impor
             for (const auto& [k, a] : aparts) {
                 const std::string code = trimmedText(a);
                 if (code == "PreserveTrigger();") continue;  // (a trigger that is not preserved runs once: below)
-                acts.push_back(mapper.action(replaceAll(code, "\r\n", "\n")));
+                for (const TriggerCall& x : mapper.actions(replaceAll(code, "\r\n", "\n"))) acts.push_back(x);
             }
             if (!ti.preserved) {
                 if (runs[t] > 1) {  // once for each player: a flag for each player
@@ -1949,6 +1955,11 @@ bool ee2TriggerSet(const std::string& eps, const Ee2ClassicTriggers& info, Impor
         if (!waitExecs.empty()) body += "function ClassicTriggerExec() {\n" + waitExecs + "}\n";
         if (!waitable.empty() || !waitExecs.empty()) body += "function WaitableTriggerExec() {\n    " + waitable + "\n}\n";
         code.variable.initial = replaceAll(body, "\r\n", "\n");
+        if (!globals.empty()) {
+            TriggerNode f = TriggerSet::newFolder("Variables");
+            f.children = globals;
+            folder.children.push_back(f);
+        }
         folder.children.push_back(code);
     }
     if (!flags.empty()) {  // (after the triggers, in a folder of their own)
@@ -2014,8 +2025,8 @@ bool ee2TriggerSet(const std::string& eps, const Ee2ClassicTriggers& info, Impor
             std::string c = replaceAll(codes[k], "\r\n", "\n"), name;
             if (c.rfind("//", 0) == 0) name = trimmedText(c.substr(2, c.find('\n') == std::string::npos ? std::string::npos : c.find('\n') - 2));
             TriggerNode s = TriggerSet::newTrigger(unique(name.empty() ? label + " " + std::to_string(k + 1) : name));
-            if (k == 0) c = first + c;
-            s.actions.push_back(ImportBlockMapper::rawAction(c));
+            if (k == 0 && !first.empty()) s.actions.push_back(ImportBlockMapper::rawAction(first));
+            for (const TriggerCall& a : mapper.actions(c)) s.actions.push_back(a);
             set.roots[size_t(root)].children.push_back(s);
             ++made;
         }
@@ -2023,7 +2034,7 @@ bool ee2TriggerSet(const std::string& eps, const Ee2ClassicTriggers& info, Impor
     sectionTriggers(start, "Map start", 1, "");
     // (EUD Editor 2 runs the rest of beforeTriggerExec with the last player in the game as the current player: For each
     // player gives it back)
-    sectionTriggers(before, "Before the map's triggers", 3, "for (var p = 0; p < 8; p++) {\n    if (playerexist(p)) {\n        setcurpl(p);\n    }\n}\n");
+    sectionTriggers(before, "Before the map's triggers", 3, "for (var p = 0; p < 8; p++) {\n    if (playerexist(p)) {\n        setcurpl(p);\n    }\n}");
     sectionTriggers(cycle, "Every trigger cycle", 2, "");
     mainEps = "// EUD Editor 2's trigger editor: its triggers are in the Triggers workspace now (Definitions / " + kFile +
               "). Its imports stay here: this file comes before the triggers' code in the build, so that they find these modules.\r\n" + imports;

@@ -284,15 +284,28 @@ Users:
   N"). A condition or action becomes a block when the block's own code is the same call with the same values (a unit
   type or location by number or by name, a player, a choice by its eudplib name or number, a text, unit properties)
   and the checker finds no problem in it (`ImportBlockMapper`). A block whose code Build makes itself with "who sees
-  it" (Minimap ping, Play a sound, ...) maps from `X(value)` (the current player) and `XAll(value)` (all players). Any other becomes an epScript block (epScript condition, epScript) that holds the code the old
-  editor's build writes, after its Lua macros. A trigger that waits (Wait) is one epScript block. A trigger's code text
-  before its conditions is an epScript block, then an If with its conditions.
+  it" (Minimap ping, Play a sound, ...) maps from `X(value)` (the current player) and `XAll(value)` (all players). Any
+  other becomes an epScript block (epScript condition, epScript) that holds the code the old editor's build writes,
+  after its Lua macros. A trigger that waits (Wait) is one epScript block. A trigger's code text before its conditions
+  is an epScript block, then an If with its conditions.
+- TRG-106g: The plain globals of the file (`var X = 5;`, `var X;`, `var A, B;`, `const X = 5;`, `const X = PVariable();`,
+  and `const X = [8 numbers];` when each use takes an item) become the project's variables (Number, Constant, Per
+  player with its 8 values) in Definitions / <file> / Variables, and each use in the code is renamed to Build's name
+  (`v_X`). A global that another file of the project names, or that a call uses as a value's name (`f(X = 1)`), stays in
+  the code. With them, a number value can be an expression of the variables (`+ - * / %`, brackets, `X[i]`, the current
+  player), the same tree as the code's (brackets and spaces do not count; constants are worked out); a comparison of
+  two numbers is Compare numbers; `X = a`, `X += a`, `X -= a`, `X++` and `X--` are Change a variable.
+- TRG-106h: An action's code that is more than one statement is a block for each statement, in order: `if (...) {...}
+  else {...}` is If / else (If without else; `else if` an If in Else) with a condition for each part of an "and" (an
+  "or" at the top: one condition; a condition left as epScript keeps its brackets) and its statements as its blocks;
+  `once {...}` is Once; a `//` comment line is a Comment block (not counted as a block of its own in the report). Any
+  other statement is mapped as one action. The parts of the sections (TRG-106f) are split the same way.
 - TRG-106b: Definitions / <file> also has a variable of the kind Code (TRG-44a) with the file's imports, its variables
-  and the code after its triggers. When the code reads `cp` (EUD Editor 3: the player whose triggers run), it has `var
-  cp` too.
+  (other than those of TRG-106g) and the code after its triggers. When the code reads `cp` (EUD Editor 3: the player
+  whose triggers run), the project has a variable `cp` (TRG-106g), else `var cp` is in the code.
 - TRG-106c: A trigger in Before the map's triggers, "<file>: each player's triggers", runs them as EUD Editor 3 does:
   For each player with Player 1, its triggers by Run a trigger in their order, then Player 2, and so on (first `cp =
-  getcurpl()` when the code reads `cp`). The players of a trigger whose copies are the same and keep nothing from one
+  getcurpl()` when the code reads `cp`: Change a variable, cp set to the current player). The players of a trigger whose copies are the same and keep nothing from one
   run to the next share it; else each player has their own copy, "<name> (Player N)". A trigger that is not preserved
   runs once for each player: Once around its actions, or, when players share it, a player array `<name>_done` that a
   condition tests (EUD Editor 3: the first; EUD Editor 2: the last) and its last action sets. onPluginStart and afterTriggerExec code of the file go to On map start
@@ -308,7 +321,7 @@ Users:
   does; a trigger that is off is off. The flags' names are unique. A trigger that waits keeps its actions in the code with their step counters (its conditions are
   blocks, and an epScript block starts it), and the trigger first runs the steps for each player, as EUD Editor 2 does.
   Each part at the top of onPluginStart, of the rest of beforeTriggerExec and of afterTriggerExec (a folder, an If, an
-  action) is a trigger of one epScript block in On map start, Before the map's triggers and On every trigger cycle, in
+  action) is a trigger in On map start, Before the map's triggers and On every trigger cycle, in
   their order; a folder's name is its name. A part that declares a variable of the section (also in a folder, which
   is no scope) is one trigger with the parts after it. The first part of beforeTriggerExec first makes the last player in the game the current player, as
   EUD Editor 2's run of the triggers leaves it (EUD Editor 3's code after its triggers: the same). The flags of

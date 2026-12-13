@@ -297,6 +297,26 @@ void testClassic() {
 
 // The classic triggers as StarDraft triggers (ee2TriggerSet): the marked code is the code; each trigger, its blocks, the
 // run for each player in order; a trigger that waits keeps its actions in the code.
+// A folder's children, without the Variables folder that an import makes for the file's globals.
+std::vector<const TriggerNode*> kidsOf(const TriggerNode& f) {
+    std::vector<const TriggerNode*> out;
+    for (const TriggerNode& c : f.children)
+        if (!(c.kind == TriggerNode::Kind::Folder && c.name == "Variables")) out.push_back(&c);
+    return out;
+}
+// The blocks as text: each one's id and values, and the blocks inside it.
+std::string codeOf(const std::vector<TriggerCall>& calls) {
+    std::string s;
+    for (const TriggerCall& c : calls) {
+        s += c.def + "(";
+        for (const std::string& a : c.args) s += a + ";";
+        s += ")";
+        for (const auto& l : c.lists) s += "{" + codeOf(l) + "}";
+        s += "\n";
+    }
+    return s;
+}
+
 // The review's cases: "or" conditions with the once flag keep their meaning; two names give two flags; a turned-off
 // PreserveTrigger still preserves; a variable declared in a folder of a section stays with the parts that use it.
 void testTriggerSetEdges() {
@@ -321,13 +341,13 @@ void testTriggerSetEdges() {
     int made = 0;
     std::vector<std::string> probs;
     check(ee2TriggerSet(marked, info, mapper, set, mainEps, made, probs), "edges: the triggers are made");
-    const auto& f = set.roots[0].children[0].children;
-    check(f.size() >= 4 && f[1].conditions.size() == 2 && f[1].conditions[0].def == "cond.raw" && f[1].conditions[0].args[0].front() == '(',
+    const auto f = kidsOf(set.roots[0].children[0]);
+    check(f.size() >= 4 && f[1]->conditions.size() == 2 && f[1]->conditions[0].def == "cond.raw" && f[1]->conditions[0].args[0].front() == '(',
           "edges: the \"or\" conditions in brackets, then the flag");
-    const TriggerNode& flags = f.back();
+    const TriggerNode& flags = *f.back();
     check(flags.children.size() == 2 && flags.children[0].name != flags.children[1].name, "edges: two flags, two names");
-    check(set.roots[1].children.size() == 2 && set.roots[1].children[1].actions[0].args[0].find("hp = 500") != std::string::npos &&
-              set.roots[1].children[1].actions[0].args[0].find("Victory") != std::string::npos,
+    check(set.roots[1].children.size() == 2 && codeOf(set.roots[1].children[1].actions).find("hp = 500") != std::string::npos &&
+              codeOf(set.roots[1].children[1].actions).find("act.victory") != std::string::npos,
           "edges: the folder that declares hp and the part after it are one trigger");
     std::vector<TriggerIssue> issues;
     set.generate(map, issues);
@@ -357,7 +377,7 @@ void testSectionTriggers() {
     check(ee2TriggerSet(marked, info, mapper, set, mainEps, made, probs), "sections: the triggers are made");
     const auto& cycle = set.roots[2].children;
     check(cycle.size() == 2 && cycle[0].name == "Economy" && cycle[1].name == "Every trigger cycle 2", "sections: two parts, the folder's by its name");
-    check(cycle.size() == 2 && cycle[1].actions[0].args[0].find("Defeat()") != std::string::npos, "sections: the second part's code");
+    check(cycle.size() == 2 && codeOf(cycle[1].actions).find("act.defeat") != std::string::npos, "sections: the second part's code (Defeat as a block)");
     check(set.roots[3].children.empty(), "sections: no classic triggers to run");
 }
 
@@ -394,25 +414,28 @@ void testTriggerSet() {
           "set: On map start: onPluginStart's code");
     check(mainEps.find("import punitloop as lp;") != std::string::npos && mainEps.find("function") == std::string::npos, "set: the file keeps its imports");
     const TriggerNode* folder = set.roots[0].children.empty() ? nullptr : &set.roots[0].children[0];
-    check(folder && folder->name == "TriggerEditor" && folder->children.size() == 6, "set: Definitions / TriggerEditor: code, 4 triggers, flags");
-    if (!folder || folder->children.size() != 6) return;
-    const TriggerNode& code = folder->children[0];
+    const auto kids = folder ? kidsOf(*folder) : std::vector<const TriggerNode*>();
+    check(folder && folder->name == "TriggerEditor" && kids.size() == 6, "set: Definitions / TriggerEditor: code, 4 triggers, flags");
+    if (!folder || kids.size() != 6) return;
+    check(folder->children[0].name == "Variables" && !folder->children[0].children.empty() && folder->children[0].children[0].name == "txtPtr",
+          "set: the file's plain globals are variables");
+    const TriggerNode& code = *kids[0];
     check(code.kind == TriggerNode::Kind::Variable && code.variable.kind == TriggerVariable::Kind::Code &&
               code.variable.initial.find("function ClassicTriggerExec1()") != std::string::npos &&
               code.variable.initial.find("function ClassicTriggerExec0()") == std::string::npos,
           "set: the code keeps only the waiting trigger's actions");
-    const TriggerNode& t1 = folder->children[1];
+    const TriggerNode& t1 = *kids[1];
     check(t1.name == "Trigger 1" && t1.conditions.size() == 2 && t1.conditions[0].def == "cond.always" && t1.conditions[1].def == "cond.compare",
           "set: trigger 1: its condition, then its flag");
     check(t1.actions.size() == 2 && t1.actions[0].def != "act.raw" && t1.actions[1].def == "act.setvar", "set: trigger 1: Victory is a block, then the flag");
-    const TriggerNode& t2 = folder->children[2];
+    const TriggerNode& t2 = *kids[2];
     check(t2.actions.size() == 1 && t2.actions[0].def == "act.raw" && t2.actions[0].args[0].find("ClassicTriggerExec1();") != std::string::npos,
           "set: trigger 2 waits: it starts its actions in the code");
-    const TriggerNode& t3 = folder->children[3];
+    const TriggerNode& t3 = *kids[3];
     check(t3.conditions.size() == 1 && t3.conditions[0].def == "cond.always" && t3.actions.size() == 1 && t3.actions[0].def != "act.raw",
           "set: trigger 3 is preserved: no flag, Defeat without PreserveTrigger");
-    check(!folder->children[4].enabled, "set: trigger 4 is off");
-    check(folder->children[5].kind == TriggerNode::Kind::Folder && folder->children[5].children.size() == 1, "set: the flags' folder");
+    check(!kids[4]->enabled, "set: trigger 4 is off");
+    check(kids[5]->kind == TriggerNode::Kind::Folder && kids[5]->children.size() == 1, "set: the flags' folder");
     const TriggerNode* runs = set.roots[3].children.empty() ? nullptr : &set.roots[3].children[0];
     check(runs && runs->actions.size() == 3 && runs->actions[0].def == "act.raw" && runs->actions[1].def == "act.foreachplayer" &&
               runs->actions[1].args[0] == "P1" && runs->actions[1].lists[0].size() == 3 && runs->actions[2].args[0] == "P3" &&

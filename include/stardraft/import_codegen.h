@@ -65,14 +65,20 @@ struct Ee2ClassicTriggers {
 };
 bool ee2TriggerEditorCodeMarked(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps, Ee2ClassicTriggers& info,
                                 std::vector<std::string>& problems);
+// `others`: the project's other code (a global it names stays in the code).
 bool ee2TriggerSet(const std::string& eps, const Ee2ClassicTriggers& info, ImportBlockMapper& mapper, TriggerSet& set, std::string& mainEps,
-                   int& made, std::vector<std::string>& problems);
+                   int& made, std::vector<std::string>& problems, const std::string& others = {});
 
 // Helpers of the two: the position after the "}" that closes the "{" at `open` (npos: none), past strings and comments;
 // a name for code made of `s`.
 size_t importCloseOf(const std::string& t, size_t open);
 std::string importIdent(const std::string& s);
 std::string importUniqueIdent(const std::string& s, std::set<std::string>& taken);  // (not one of `taken`; added to it)
+// The plain globals at the level of an imported file (before `headEnd`) as StarDraft variables: "var X = 5;", "var X;" and
+// "var A, B;" (numbers), "const X = 5;" (a constant), "const X = PVariable();" and "const X = [8 numbers];" (per player;
+// such a list only when each use of it takes an item). Each use in `eps` gets Build's name (v_X) and their lines leave
+// the code. A name that `others` (the project's other code) uses, or that a call names as a value (f(X = 1)), stays.
+std::vector<TriggerNode> importLiftGlobals(std::string& eps, size_t headEnd, const std::string& others);
 
 // The marks of ee3ClassicTriggerCodeMarked taken out: the code that ee3ClassicTriggerCode makes (also after the macro step).
 std::string ee3ClassicStripMarks(const std::string& eps);
@@ -97,7 +103,7 @@ struct Ee3ClassicTrigger {
 bool ee3ClassicTriggerCodeMarked(const nrbf::Graph& g, const nrbf::Object* scripter, const ImportCodeContext& ctx, std::string& eps,
                                  std::vector<Ee3ClassicTrigger>& triggers, std::vector<std::string>& problems);
 bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, const std::vector<Ee3ClassicTrigger>& triggers, ImportBlockMapper& mapper,
-                          TriggerSet& set, std::string& mainEps, int& made, std::vector<std::string>& problems);
+                          TriggerSet& set, std::string& mainEps, int& made, std::vector<std::string>& problems, const std::string& others = {});
 
 // EUD Editor 3: a GUIScriptEditor (a TEFile's _Scripter of type GUIEps or GUIPy) to its epScript or Python.
 bool ee3BlockScriptCode(const nrbf::Graph& g, const nrbf::Object* scripter, const std::string& fileName, bool python, const ImportCodeContext& ctx,

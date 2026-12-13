@@ -29,6 +29,13 @@ public:
     ImportBlockMapper(const TriggerMapInfo& map, std::vector<std::string> switchNames);
     TriggerCall condition(const std::string& code);  // an epScript condition (an expression)
     TriggerCall action(const std::string& code);     // an epScript statement (with or without its ";")
+    // epScript statements: each one's block; "if (...) {...} else {...}" an If block (its conditions and actions each a
+    // block), "once {...}" a Once block, a "//" comment line a Comment block.
+    std::vector<TriggerCall> actions(const std::string& code);
+    // The project's variables that the code names by Build's names (v_<name>: importLiftGlobals). A number value can then
+    // be an expression of them, a comparison of numbers a Compare numbers block, and "X = ...", "X += ..." a Change a
+    // variable block.
+    void setVariables(std::vector<TriggerNode> variables);
     static TriggerCall rawCondition(const std::string& code);
     static TriggerCall rawAction(const std::string& code);
     ImportBlockStats stats;
@@ -38,6 +45,17 @@ private:
     // (types: each value's type, when the block's code is not one call of its values)
     bool check(const TriggerCall& c, bool condition, const std::string& name, const std::vector<std::string>& args,
                const std::vector<std::string>* types = nullptr);
+    // The code Build makes for the block (a condition: its expression; an action: its one line), when the checker finds
+    // no problem in it.
+    bool generated(const TriggerCall& c, bool condition, std::string& body);
+    std::string tree(const std::string& code) const;                 // a number expression as a tree ("" none)
+    bool toExpression(const std::string& code, std::string& out) const;  // epScript (v_X) -> StarDraft's expression (X)
+    bool number(const std::string& code, std::string& out) const;        // a whole number, or toExpression
+    bool compare(const std::string& code, TriggerCall& out);       // "a >= b"
+    bool assign(const std::string& code, TriggerCall& out);        // "X = a", "X += a", "X++"
+    std::vector<TriggerNode> vars_;
+    std::map<std::string, const TriggerNode*> varMap_;
+    std::map<std::string, long long> consts_;  // v_<name> of each constant: its value
     std::string canon(const std::string& type, const std::string& text) const;
     bool value(const std::string& type, const std::string& text, std::string& out) const;
     int unitId(const std::string& name) const;

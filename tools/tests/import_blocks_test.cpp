@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "stardraft/import_blocks.h"
+#include "stardraft/import_codegen.h"
 
 using namespace stardraft;
 
@@ -84,12 +85,83 @@ void testRaw() {
     check(m.stats.line(2).find("2 triggers: 5 conditions and actions, 0 as blocks, 5 as epScript") == 0, m.stats.line(2));
 }
 
+// The project's variables: comparisons, changes and number values of them are blocks; the code's own meaning stays.
+void testVariables() {
+    ImportBlockMapper m(mapInfo(), std::vector<std::string>(256));
+    TriggerNode gold = TriggerSet::newVariable("gold", TriggerVariable::Kind::Number);
+    TriggerNode pts = TriggerSet::newVariable("pts", TriggerVariable::Kind::PerPlayer);
+    TriggerNode k = TriggerSet::newVariable("K", TriggerVariable::Kind::Constant);
+    k.variable.initial = "5";
+    m.setVariables({gold, pts, k});
+    TriggerCall c = m.condition("v_pts[getcurpl()] >= 1");
+    check(c.def == "cond.compare" && c.args[0] == "pts" && c.args[1] == ">=" && c.args[2] == "1", "variables: a comparison is Compare numbers");
+    c = m.condition("v_gold * 2 + 1 == v_pts[3]");
+    check(c.def == "cond.compare" && c.args[0] == "gold * 2 + 1" && c.args[2] == "pts[3]", "variables: expressions on both sides");
+    c = m.action("v_gold += v_K * 2");
+    check(c.def == "act.setvar" && c.args[0] == "Add" && c.args[1] == "K * 2" && c.args[2] == "gold", "variables: += is Change a variable: add");
+    c = m.action("v_pts[getcurpl()]++;");
+    check(c.def == "act.setvar" && c.args[0] == "Add" && c.args[1] == "1" && c.args[2] == "pts", "variables: ++ adds 1");
+    c = m.action("v_pts[2] = v_gold - 1;");
+    check(c.def == "act.setvar" && c.args[0] == "SetTo" && c.args[2] == "pts[2]", "variables: an item of a player array");
+    c = m.action("SetDeaths(P1, SetTo, v_gold / 2, \"Terran Marine\")");
+    check(c.def == "act.setdeaths" && c.args[1] == "gold / 2", "variables: a number value can be an expression");
+    check(m.action("v_K = 1").def == "act.raw", "variables: a constant does not change");
+    check(m.action("v_gold *= 2").def == "act.raw", "variables: *= has no block");
+    check(m.condition("v_gold >= 1 && v_gold <= 5").def == "cond.raw", "variables: two comparisons are not one block");
+    check(m.action("v_other = 1").def == "act.raw" && m.condition("dwread(0x58A364) >= 1").def == "cond.raw", "variables: other names stay code");
+    check(m.condition("v_pts >= 1").def == "cond.raw", "variables: a player array without an item stays code");
+}
+
+// Statements: each one its block; if / else as If blocks, once as Once, comment lines as Comment blocks.
+void testStatements() {
+    ImportBlockMapper m(mapInfo(), std::vector<std::string>(256));
+    TriggerNode gold = TriggerSet::newVariable("gold", TriggerVariable::Kind::Number);
+    m.setVariables({gold});
+    const auto a = m.actions("// Pay\nif (v_gold >= 10 && Deaths(P1, AtLeast, 1, 0)) {\n    v_gold -= 10;\n    Victory();\n} else if (v_gold == 0) Defeat();\n"
+                             "else { var x = 1; }\nonce {\n    Draw();\n}\nfoo(1, 2);");
+    check(a.size() == 4 && a[0].def == "act.comment" && a[0].args[0] == "Pay", "statements: a comment line is a Comment block");
+    check(a.size() == 4 && a[1].def == "act.if" && a[1].lists[0].size() == 2 && a[1].lists[0][0].def == "cond.compare" &&
+              a[1].lists[0][1].def == "cond.deaths" && a[1].lists[1].size() == 2 && a[1].lists[1][0].def == "act.setvar" && a[1].lists[1][1].def == "act.victory",
+          "statements: if: its conditions and actions as blocks");
+    check(a.size() == 4 && a[1].lists[2].size() == 1 && a[1].lists[2][0].def == "act.if" && a[1].lists[2][0].lists[1][0].def == "act.defeat" &&
+              a[1].lists[2][0].lists[2].size() == 1 && a[1].lists[2][0].lists[2][0].def == "act.raw",
+          "statements: else if: an If in Else; a statement without braces");
+    check(a.size() == 4 && a[2].def == "act.once" && a[2].lists[0].size() == 1 && a[2].lists[0][0].def == "act.draw", "statements: once is a Once block");
+    check(a.size() == 4 && a[3].def == "act.raw" && a[3].args[0] == "foo(1, 2)", "statements: other code stays code");
+    const auto o = m.actions("if (v_gold == 1 || v_gold == 2) { Victory(); }");
+    check(o.size() == 1 && o[0].def == "act.ifthen" && o[0].lists[0].size() == 1 && o[0].lists[0][0].def == "cond.raw", "statements: an or is one condition");
+    const auto b = m.actions("if (v_gold == 1 && (v_gold == 2 || Never())) { Victory(); }");
+    check(b.size() == 1 && b[0].lists[0].size() == 2 && b[0].lists[0][1].def == "cond.raw" && b[0].lists[0][1].args[0].front() == '(',
+          "statements: a condition left as code keeps its brackets");
+}
+
+// The plain globals of a file: StarDraft's variables, each use renamed.
+void testLiftGlobals() {
+    std::string eps = "import x;\nvar a = 5;\nvar b, c;\nconst K = 3;\nconst L = [1, 2, 3, 4, 5, 6, 7, 8];\nconst M = [0, 0, 0, 0, 0, 0, 0, 0];\n"
+                      "const P = PVariable();\nvar kw = 0;\nvar d = dwread(0);\nfunction f() {\n    var inner = 1;\n}\n"
+                      "//END\nfunction g() { a = b + c + K + L[getcurpl()] + P[1] + M + inner; foo(kw = 1); \"a\"; x.a; }\n";
+    const auto vars = importLiftGlobals(eps, eps.find("//END"), "uses c here");
+    std::vector<std::string> names;
+    for (const auto& v : vars) names.push_back(v.name);
+    check(names == std::vector<std::string>({"a", "K", "L", "P"}), "globals: plain ones, not one used elsewhere, used as a call's value, or a list used whole");
+    check(eps.find("v_a = b + c + v_K + v_L[getcurpl()] + v_P[1] + M + inner") != std::string::npos, "globals: each use renamed");
+    check(eps.find("\"a\"") != std::string::npos && eps.find("x.a;") != std::string::npos, "globals: not in strings or after a dot");
+    check(eps.find("var a = 5;") == std::string::npos && eps.find("var b, c;") != std::string::npos && eps.find("const M = [") != std::string::npos,
+          "globals: their declarations leave the code; the others stay");
+    check(vars.size() == 4 && vars[2].variable.kind == TriggerVariable::Kind::PerPlayer && vars[2].variable.playerValues.size() == 8 &&
+              vars[2].variable.playerValues[7] == "8" && vars[1].variable.kind == TriggerVariable::Kind::Constant && vars[1].variable.initial == "3",
+          "globals: a list of 8 is a player array with its values; a const a constant");
+}
+
 }  // namespace
 
 int main() {
     testSplit();
     testMapped();
     testRaw();
+    testVariables();
+    testStatements();
+    testLiftGlobals();
     std::printf(failed ? "FAILED (%d)\n" : "PASSED (%d failed)\n", failed);
     return failed ? 1 : 0;
 }

@@ -109,6 +109,308 @@ bool constantNumber(const std::string& t, const TriggerType& tt, long long& v) {
     return false;
 }
 
+// A number expression of epScript (numbers, names, name[index], getcurpl(), + - * / %, brackets) as a tree, with the
+// constants worked out as the game works them out (32 bits): two texts with the same tree have the same value. The
+// brackets and spaces do not count.
+struct ExprTree {
+    const std::string& t;
+    const std::map<std::string, long long>& consts;
+    size_t i = 0;
+    struct Node {
+        std::string s;
+        bool k = false;  // a constant
+        uint32_t v = 0;
+        std::string text() const { return k ? "#" + std::to_string(v) : s; }
+    };
+    void ws() {
+        while (i < t.size() && std::isspace(static_cast<unsigned char>(t[i]))) ++i;
+    }
+    static Node combine(char op, const Node& a, const Node& b) {
+        if (a.k && b.k && !((op == '/' || op == '%') && b.v == 0)) {
+            Node n;
+            n.k = true;
+            n.v = op == '+' ? a.v + b.v : op == '-' ? a.v - b.v : op == '*' ? a.v * b.v : op == '/' ? a.v / b.v : a.v % b.v;
+            return n;
+        }
+        return {std::string("(") + op + " " + a.text() + " " + b.text() + ")"};
+    }
+    bool expr(Node& out) {
+        if (!term(out)) return false;
+        for (;;) {
+            ws();
+            if (i >= t.size() || (t[i] != '+' && t[i] != '-') || (i + 1 < t.size() && (t[i + 1] == '=' || t[i + 1] == t[i]))) return true;
+            const char op = t[i++];
+            Node r;
+            if (!term(r)) return false;
+            out = combine(op, out, r);
+        }
+    }
+    bool term(Node& out) {
+        if (!unary(out)) return false;
+        for (;;) {
+            ws();
+            if (i >= t.size() || (t[i] != '*' && t[i] != '/' && t[i] != '%') || (i + 1 < t.size() && (t[i + 1] == '=' || t[i + 1] == '/' || t[i + 1] == '*')))
+                return true;
+            const char op = t[i++];
+            Node r;
+            if (!unary(r)) return false;
+            out = combine(op, out, r);
+        }
+    }
+    bool unary(Node& out) {
+        ws();
+        if (i < t.size() && t[i] == '-' && !(i + 1 < t.size() && (t[i + 1] == '-' || t[i + 1] == '='))) {
+            ++i;
+            Node r;
+            if (!unary(r)) return false;
+            Node zero;
+            zero.k = true;
+            out = combine('-', zero, r);
+            return true;
+        }
+        return primary(out);
+    }
+    bool primary(Node& out) {
+        ws();
+        if (i >= t.size()) return false;
+        if (t[i] == '(') {
+            ++i;
+            if (!expr(out)) return false;
+            ws();
+            if (i >= t.size() || t[i] != ')') return false;
+            ++i;
+            return true;
+        }
+        if (std::isdigit(static_cast<unsigned char>(t[i]))) {
+            size_t e = i;
+            while (e < t.size() && std::isalnum(static_cast<unsigned char>(t[e]))) ++e;
+            long long v = 0;
+            if (!integer(t.substr(i, e - i), v)) return false;
+            i = e;
+            out = {};
+            out.k = true, out.v = uint32_t(v);
+            return true;
+        }
+        if (!identStart(t[i])) return false;
+        size_t e = i;
+        while (e < t.size() && identChar(t[e])) ++e;
+        const std::string name = t.substr(i, e - i);
+        i = e;
+        ws();
+        if (i < t.size() && t[i] == '(') {  // getcurpl() only
+            ++i;
+            ws();
+            if (name != "getcurpl" || i >= t.size() || t[i] != ')') return false;
+            ++i;
+            out = {"getcurpl()"};
+            return true;
+        }
+        if (i < t.size() && t[i] == '[') {
+            ++i;
+            Node idx;
+            if (!expr(idx)) return false;
+            ws();
+            if (i >= t.size() || t[i] != ']') return false;
+            ++i;
+            out = {name + "[" + idx.text() + "]"};
+            return true;
+        }
+        if (const auto it = consts.find(name); it != consts.end()) {
+            out = {};
+            out.k = true, out.v = uint32_t(it->second);
+            return true;
+        }
+        out = {name};
+        return true;
+    }
+};
+
+// The places of `ops` in `t` outside brackets and strings (the longest operator first at each place).
+std::vector<std::pair<size_t, std::string>> topLevel(const std::string& t, const std::vector<std::string>& ops) {
+    std::vector<std::pair<size_t, std::string>> out;
+    int depth = 0;
+    for (size_t i = 0; i < t.size(); ++i) {
+        const char c = t[i];
+        if (c == '"' || c == '\'') {
+            size_t e = i + 1;
+            while (e < t.size() && t[e] != c) e += t[e] == '\\' ? 2 : 1;
+            i = e;
+            continue;
+        }
+        if (c == '(' || c == '[' || c == '{') ++depth;
+        else if (c == ')' || c == ']' || c == '}') --depth;
+        else if (depth == 0)
+            for (const std::string& op : ops)
+                if (t.compare(i, op.size(), op) == 0) {
+                    out.push_back({i, op});
+                    i += op.size() - 1;
+                    break;
+                }
+    }
+    return out;
+}
+
+// A comparison "a >= b": its two sides and its operator (one comparison, nothing else at the top).
+bool splitCompare(const std::string& t, std::string& a, std::string& op, std::string& b) {
+    const auto at = topLevel(t, {"&&", "||", ">>", "<<", ">=", "<=", "==", "!=", ">", "<"});
+    if (at.size() != 1 || at[0].second == "&&" || at[0].second == "||" || at[0].second == ">>" || at[0].second == "<<") return false;
+    a = trim(t.substr(0, at[0].first)), op = at[0].second, b = trim(t.substr(at[0].first + op.size()));
+    return !a.empty() && !b.empty();
+}
+
+// A statement "X = a;", "X += a;", "X -= a;", "X++;", "X--;" (a "//" comment after it left out): X, the change (= += -=)
+// and the value.
+bool splitAssign(std::string t, std::string& target, std::string& op, std::string& value) {
+    t = trim(t);
+    if (const auto c = topLevel(t, {"//"}); !c.empty()) t = trim(t.substr(0, c[0].first));
+    if (!t.empty() && t.back() == ';') t = trim(t.substr(0, t.size() - 1));
+    if (t.size() > 2 && (t.compare(t.size() - 2, 2, "++") == 0 || t.compare(t.size() - 2, 2, "--") == 0)) {
+        target = trim(t.substr(0, t.size() - 2)), op = t[t.size() - 1] == '+' ? "+=" : "-=", value = "1";
+        return !target.empty();
+    }
+    const auto at = topLevel(t, {"==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "|=", "&=", "^=", "="});
+    if (at.size() != 1 || (at[0].second != "=" && at[0].second != "+=" && at[0].second != "-=")) return false;
+    target = trim(t.substr(0, at[0].first)), op = at[0].second, value = trim(t.substr(at[0].first + op.size()));
+    return !target.empty() && !value.empty();
+}
+
+// The end of the bracket that opens at `open` ("(", "[" or "{"), past strings and comments: the place after it.
+size_t closeAt(const std::string& t, size_t open) {
+    int depth = 0;
+    for (size_t i = open; i < t.size(); ++i) {
+        const char c = t[i];
+        if (c == '"' || c == '\'') {
+            size_t e = i + 1;
+            while (e < t.size() && t[e] != c) e += t[e] == '\\' ? 2 : 1;
+            i = e;
+        } else if (c == '/' && i + 1 < t.size() && t[i + 1] == '/') {
+            i = t.find('\n', i);
+            if (i == std::string::npos) return i;
+        } else if (c == '/' && i + 1 < t.size() && t[i + 1] == '*') {
+            i = t.find("*/", i + 2);
+            if (i == std::string::npos) return i;
+            ++i;
+        } else if (c == '(' || c == '[' || c == '{') {
+            ++depth;
+        } else if ((c == ')' || c == ']' || c == '}') && --depth == 0) {
+            return i + 1;
+        }
+    }
+    return std::string::npos;
+}
+
+bool startsWord(const std::string& t, size_t i, const char* w) {
+    const size_t n = std::char_traits<char>::length(w);
+    return t.compare(i, n, w) == 0 && (i + n >= t.size() || !identChar(t[i + n]));
+}
+
+// The statements of epScript code, in order: each one's text, and the "//" comment lines (comment: their text).
+struct Statement {
+    std::string text;
+    bool comment = false;
+};
+std::vector<Statement> statementsOf(const std::string& t) {
+    std::vector<Statement> out;
+    size_t i = 0;
+    const auto ws = [&] {
+        while (i < t.size() && std::isspace(static_cast<unsigned char>(t[i]))) ++i;
+    };
+    for (;;) {
+        ws();
+        if (i >= t.size()) return out;
+        if (t.compare(i, 2, "//") == 0) {
+            size_t e = t.find('\n', i);
+            if (e == std::string::npos) e = t.size();
+            out.push_back({trim(t.substr(i + 2, e - i - 2)), true});
+            i = e;
+            continue;
+        }
+        const size_t start = i;
+        const bool block = t[i] == '{' || startsWord(t, i, "if") || startsWord(t, i, "for") || startsWord(t, i, "while") ||
+                           startsWord(t, i, "foreach") || startsWord(t, i, "once") || startsWord(t, i, "function") || startsWord(t, i, "switch");
+        bool done = false;
+        while (!done && i < t.size()) {
+            const char c = t[i];
+            if (c == '"' || c == '\'' || (c == '/' && i + 1 < t.size() && (t[i + 1] == '/' || t[i + 1] == '*'))) {
+                if (c == '/' && t[i + 1] == '/') {
+                    i = t.find('\n', i);
+                    if (i == std::string::npos) i = t.size();
+                } else if (c == '/') {
+                    const size_t e = t.find("*/", i + 2);
+                    i = e == std::string::npos ? t.size() : e + 2;
+                } else {
+                    size_t e = i + 1;
+                    while (e < t.size() && t[e] != c) e += t[e] == '\\' ? 2 : 1;
+                    i = e + 1;
+                }
+                continue;
+            }
+            if (c == '(' || c == '[' || c == '{') {
+                const size_t e = closeAt(t, i);
+                if (e == std::string::npos) {
+                    i = t.size();
+                    break;
+                }
+                i = e;
+                if (c == '{' && block) {  // a block's end, unless "else" follows
+                    size_t j = i;
+                    while (j < t.size() && std::isspace(static_cast<unsigned char>(t[j]))) ++j;
+                    if (j < t.size() && t[j] == ';') i = j + 1, done = true;
+                    else if (!startsWord(t, j, "else")) done = true;
+                }
+                continue;
+            }
+            ++i;
+            if (c == ';') {
+                size_t j = i;
+                while (j < t.size() && std::isspace(static_cast<unsigned char>(t[j]))) ++j;
+                if (!(block && startsWord(t, j, "else"))) done = true;
+            }
+        }
+        out.push_back({trim(t.substr(start, i - start)), false});
+    }
+}
+
+// "if (c) {a} else {b}": c, a and b (b: maybe another if).
+bool splitIf(const std::string& t, std::string& cond, std::string& then, std::string& otherwise, bool& hasElse) {
+    if (!startsWord(t, 0, "if")) return false;
+    size_t i = 2;
+    while (i < t.size() && std::isspace(static_cast<unsigned char>(t[i]))) ++i;
+    if (i >= t.size() || t[i] != '(') return false;
+    const size_t ce = closeAt(t, i);
+    if (ce == std::string::npos) return false;
+    cond = trim(t.substr(i + 1, ce - i - 2));
+    i = ce;
+    while (i < t.size() && std::isspace(static_cast<unsigned char>(t[i]))) ++i;
+    size_t te;
+    if (i < t.size() && t[i] == '{') {
+        te = closeAt(t, i);
+        if (te == std::string::npos) return false;
+        then = t.substr(i + 1, te - i - 2);
+    } else {
+        const auto s = statementsOf(t.substr(i));
+        if (s.empty() || s[0].comment) return false;
+        const size_t at = t.find(s[0].text, i);
+        if (at == std::string::npos) return false;
+        te = at + s[0].text.size();
+        then = s[0].text;
+    }
+    i = te;
+    while (i < t.size() && std::isspace(static_cast<unsigned char>(t[i]))) ++i;
+    hasElse = startsWord(t, i, "else");
+    if (!hasElse) return i == t.size();
+    i += 4;
+    while (i < t.size() && std::isspace(static_cast<unsigned char>(t[i]))) ++i;
+    if (i < t.size() && t[i] == '{') {
+        const size_t ee = closeAt(t, i);
+        if (ee == std::string::npos || !trim(t.substr(ee)).empty()) return false;
+        otherwise = t.substr(i + 1, ee - i - 2);
+        return true;
+    }
+    otherwise = t.substr(i);
+    return !trim(otherwise).empty();
+}
+
 }  // namespace
 
 bool importSplitCall(const std::string& code, std::string& name, std::vector<std::string>& args) {
@@ -261,6 +563,8 @@ std::string ImportBlockMapper::canon(const std::string& type, const std::string&
         if (known) return "p:" + unitPropsValue(unitPropsRead(t));
     }
     if (tt && !tt->choices.empty() && constantNumber(t, *tt, v)) return "n:" + std::to_string(v);
+    if (picker == TriggerPicker::Number)  // an expression: its tree
+        if (const std::string e = tree(t); !e.empty()) return e[0] == '#' ? "n:" + std::to_string(int32_t(std::stoul(e.substr(1)))) : "e:" + e;
     if (stringLiteral(t, s)) {
         if (picker == TriggerPicker::UnitType || picker == TriggerPicker::UnitFilter) {
             if (const int id = unitId(s); id >= 0) return "n:" + std::to_string(id);
@@ -303,8 +607,9 @@ bool ImportBlockMapper::value(const std::string& type, const std::string& text, 
         return out = std::to_string(n + 1), true;
     case TriggerPicker::Number: {
         long long v = 0;
-        if (!integer(unwrap(text), v) && !(type == "Count" && unwrap(text) == "All")) return false;
-        return out = std::to_string(v), true;
+        if (integer(unwrap(text), v)) return out = std::to_string(v), true;
+        if (type == "Count" && unwrap(text) == "All") return out = "0", true;
+        return toExpression(text, out);  // (the project's variables)
     }
     case TriggerPicker::Code:
         if (type != "UnitProperties" || c.rfind("p:", 0) != 0) return false;
@@ -334,13 +639,17 @@ bool ImportBlockMapper::value(const std::string& type, const std::string& text, 
 
 // The block's code, made as Build makes it (in Definitions, run from For each player as the import runs it), is the same
 // call with the same values, and the checker finds no problem in it.
-bool ImportBlockMapper::check(const TriggerCall& c, bool condition, const std::string& name, const std::vector<std::string>& args,
-                              const std::vector<std::string>* types) {
+bool ImportBlockMapper::generated(const TriggerCall& c, bool condition, std::string& body) {
     TriggerSet set;
     TriggerNode t = TriggerSet::newTrigger("x");
     if (condition) t.conditions = {c};
     else t.actions = {c};
     set.roots[0].children.push_back(t);
+    if (!vars_.empty()) {
+        TriggerNode f = TriggerSet::newFolder("variables");
+        f.children = vars_;
+        set.roots[0].children.push_back(f);
+    }
     TriggerNode runner = TriggerSet::newTrigger("run");
     TriggerCall loop = TriggerCall::make(*TriggerDef::find("act.foreachplayer"));
     TriggerCall run = TriggerCall::make(*TriggerDef::find("act.runtrigger"));
@@ -358,15 +667,22 @@ bool ImportBlockMapper::check(const TriggerCall& c, bool condition, const std::s
     const size_t a = code.find(head);
     if (a == std::string::npos) return false;
     const size_t e = code.find("\n}\n", a);
-    std::string body = code.substr(a + head.size(), e == std::string::npos ? std::string::npos : e - a - head.size());
+    body = code.substr(a + head.size(), e == std::string::npos ? std::string::npos : e - a - head.size());
     if (condition) {
         const std::string open = "    if (", close = ") {\n    }";
         if (body.rfind(open, 0) != 0 || body.size() < open.size() + close.size() || body.compare(body.size() - close.size(), close.size(), close) != 0)
             return false;
         body = body.substr(open.size(), body.size() - open.size() - close.size());
     } else if (body.find('\n') != std::string::npos) {
-        return false;  // (more than one line: the block's code is not one call)
+        return false;  // (more than one line: the block's code is not one statement)
     }
+    return true;
+}
+
+bool ImportBlockMapper::check(const TriggerCall& c, bool condition, const std::string& name, const std::vector<std::string>& args,
+                              const std::vector<std::string>* types) {
+    std::string body;
+    if (!generated(c, condition, body)) return false;
     std::string gname;
     std::vector<std::string> gargs;
     if (!importSplitCall(body, gname, gargs) || gname != name || gargs.size() != args.size()) return false;
@@ -429,8 +745,206 @@ TriggerCall ImportBlockMapper::map(const std::string& code, bool condition) {
                     return cache[key] = c;
                 }
             }
+    if (!call && !vars_.empty()) {
+        TriggerCall c;
+        if (condition ? compare(key, c) : assign(key, c)) {
+            ++stats.mapped;
+            return cache[key] = c;
+        }
+    }
     ++stats.raw, ++stats.unmapped[call ? name : "code"];
     return cache[key] = condition ? rawCondition(key) : rawAction(code);
+}
+
+void ImportBlockMapper::setVariables(std::vector<TriggerNode> variables) {
+    vars_ = std::move(variables);
+    varMap_.clear(), consts_.clear();
+    for (const TriggerNode& v : vars_) {
+        varMap_[v.name] = &v;
+        long long n = 0;
+        if (v.variable.kind == TriggerVariable::Kind::Constant && integer(trim(v.variable.initial), n)) consts_[triggerVariableCode(v.name)] = n;
+    }
+    made_[0].clear(), made_[1].clear();
+}
+
+std::string ImportBlockMapper::tree(const std::string& code) const {
+    const std::string t = trim(code);
+    ExprTree p{t, consts_};
+    ExprTree::Node n;
+    if (!p.expr(n)) return {};
+    p.ws();
+    return p.i == t.size() ? n.text() : std::string();
+}
+
+bool ImportBlockMapper::toExpression(const std::string& code, std::string& out) const {
+    if (vars_.empty()) return false;
+    const std::string t = trim(code);
+    out.clear();
+    for (size_t i = 0; i < t.size();) {
+        const char c = t[i];
+        if (std::isdigit(static_cast<unsigned char>(c))) {
+            size_t e = i;
+            while (e < t.size() && std::isalnum(static_cast<unsigned char>(t[e]))) ++e;
+            out += t.substr(i, e - i);
+            i = e;
+            continue;
+        }
+        if (std::isspace(static_cast<unsigned char>(c)) || c == '+' || c == '-' || c == '*' || c == '/' || c == '%' || c == '(' || c == ')') {
+            out += c, ++i;
+            continue;
+        }
+        if (!identStart(c)) return false;
+        size_t e = i;
+        while (e < t.size() && identChar(t[e])) ++e;
+        const std::string name = t.substr(i, e - i);
+        size_t j = e;
+        while (j < t.size() && std::isspace(static_cast<unsigned char>(t[j]))) ++j;
+        i = e;
+        if (name == "getcurpl") {
+            if (t.compare(j, 2, "()") != 0) return false;
+            out += "current player";
+            i = j + 2;
+            continue;
+        }
+        if (name.rfind("v_", 0) != 0) return false;
+        const auto it = varMap_.find(name.substr(2));
+        if (it == varMap_.end()) return false;
+        const TriggerVariable::Kind kind = it->second->variable.kind;
+        const bool list = kind == TriggerVariable::Kind::PerPlayer || kind == TriggerVariable::Kind::Array;
+        const bool indexed = j < t.size() && t[j] == '[';
+        if (list != indexed) return false;
+        if (!indexed) {
+            out += name.substr(2);
+            continue;
+        }
+        const size_t close = closeAt(t, j);
+        if (close == std::string::npos) return false;
+        const std::string inner = trim(t.substr(j + 1, close - j - 2));
+        i = close;
+        if (kind == TriggerVariable::Kind::PerPlayer && inner == "getcurpl()") {  // (the current player's: the variable alone)
+            out += name.substr(2);
+            continue;
+        }
+        std::string idx;
+        if (!toExpression(inner, idx)) return false;
+        out += name.substr(2) + "[" + idx + "]";
+    }
+    out = trim(out);
+    return triggerExpression(out, varMap_, 0).ok;
+}
+
+bool ImportBlockMapper::number(const std::string& t, std::string& out) const {
+    long long v = 0;
+    if (integer(unwrap(t), v)) return out = std::to_string(v), true;
+    return toExpression(t, out);
+}
+
+bool ImportBlockMapper::compare(const std::string& code, TriggerCall& out) {
+    std::string a, op, b;
+    if (!splitCompare(code, a, op, b)) return false;
+    std::string ea, eb;
+    if (!number(a, ea) || !number(b, eb)) return false;
+    const TriggerDef* d = TriggerDef::find("cond.compare");
+    TriggerCall c = TriggerCall::make(*d);
+    c.args[size_t(d->param("a"))] = ea, c.args[size_t(d->param("cmp"))] = op, c.args[size_t(d->param("b"))] = eb;
+    std::string body, ga, gop, gb;
+    if (!generated(c, true, body) || !splitCompare(body, ga, gop, gb) || gop != op) return false;
+    const std::string ta = tree(a), tb = tree(b);
+    if (ta.empty() || tb.empty() || tree(ga) != ta || tree(gb) != tb) return false;
+    out = c;
+    return true;
+}
+
+bool ImportBlockMapper::assign(const std::string& code, TriggerCall& out) {
+    std::string target, op, value;
+    if (!splitAssign(code, target, op, value)) return false;
+    size_t e = 0;
+    while (e < target.size() && identChar(target[e])) ++e;
+    const std::string name = target.substr(0, e), rest = trim(target.substr(e));
+    if (name.rfind("v_", 0) != 0) return false;
+    const auto it = varMap_.find(name.substr(2));
+    if (it == varMap_.end()) return false;
+    const TriggerVariable::Kind kind = it->second->variable.kind;
+    std::string var = name.substr(2);
+    if (rest.empty()) {
+        if (kind != TriggerVariable::Kind::Number) return false;
+    } else {
+        if (rest.front() != '[' || closeAt(rest, 0) != rest.size()) return false;
+        if (kind != TriggerVariable::Kind::PerPlayer && kind != TriggerVariable::Kind::Array) return false;
+        const std::string inner = trim(rest.substr(1, rest.size() - 2));
+        if (!(kind == TriggerVariable::Kind::PerPlayer && inner == "getcurpl()")) {
+            std::string idx;
+            if (!number(inner, idx)) return false;
+            var += "[" + idx + "]";
+        }
+    }
+    std::string v;
+    if (!number(value, v)) return false;
+    const TriggerDef* d = TriggerDef::find("act.setvar");
+    TriggerCall c = TriggerCall::make(*d);
+    c.args[size_t(d->param("var"))] = var, c.args[size_t(d->param("mod"))] = op == "=" ? "SetTo" : op == "+=" ? "Add" : "Subtract";
+    c.args[size_t(d->param("value"))] = v;
+    std::string body, gt, gop, gv;
+    if (!generated(c, false, body) || !splitAssign(body, gt, gop, gv) || gop != op) return false;
+    const std::string tt = tree(target), tv = tree(value);
+    if (tt.empty() || tv.empty() || tree(gt) != tt || tree(gv) != tv) return false;
+    out = c;
+    return true;
+}
+
+std::vector<TriggerCall> ImportBlockMapper::actions(const std::string& code) {
+    std::vector<TriggerCall> out;
+    for (const Statement& s : statementsOf(code)) {
+        if (s.comment) {  // (a note: not counted)
+            TriggerCall c = TriggerCall::make(*TriggerDef::find("act.comment"));
+            c.args[0] = s.text;
+            out.push_back(c);
+            continue;
+        }
+        std::string cond, then, otherwise;
+        bool hasElse = false;
+        if (splitIf(s.text, cond, then, otherwise, hasElse)) {
+            TriggerCall c = TriggerCall::make(*TriggerDef::find(hasElse ? "act.if" : "act.ifthen"));
+            c.lists[0].clear();
+            // Each part of an "and" its condition; an "or" at the top: one condition. A condition left as epScript keeps
+            // its brackets (Build joins them with "&&").
+            const auto part = [&](const std::string& p) {
+                TriggerCall x = condition(unwrap(p));
+                if (x.def == "cond.raw") x.args[0] = trim(p);
+                return x;
+            };
+            const auto ands = topLevel(cond, {"&&", "||"});
+            const bool ors = std::any_of(ands.begin(), ands.end(), [](const auto& a) { return a.second == "||"; });
+            if (ors || ands.empty()) {
+                c.lists[0].push_back(part(cond));
+            } else {
+                size_t from = 0;
+                for (const auto& [at, op] : ands) {
+                    c.lists[0].push_back(part(cond.substr(from, at - from)));
+                    from = at + 2;
+                }
+                c.lists[0].push_back(part(cond.substr(from)));
+            }
+            c.lists[1] = actions(then);
+            if (hasElse) c.lists[2] = actions(otherwise);
+            ++stats.blocks, ++stats.mapped;
+            out.push_back(c);
+            continue;
+        }
+        if (startsWord(s.text, 0, "once")) {
+            size_t i = 4;
+            while (i < s.text.size() && std::isspace(static_cast<unsigned char>(s.text[i]))) ++i;
+            if (i < s.text.size() && s.text[i] == '{' && closeAt(s.text, i) == s.text.size()) {
+                TriggerCall c = TriggerCall::make(*TriggerDef::find("act.once"));
+                c.lists[0] = actions(s.text.substr(i + 1, s.text.size() - i - 2));
+                ++stats.blocks, ++stats.mapped;
+                out.push_back(c);
+                continue;
+            }
+        }
+        out.push_back(action(s.text));
+    }
+    return out;
 }
 
 }  // namespace stardraft

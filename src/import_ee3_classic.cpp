@@ -10,6 +10,7 @@
 // The lines end in CRLF, as EUD Editor 3's StringBuilder.AppendLine writes them. Where EUD Editor 3 writes code that
 // does not build, or stops with an error, the text here gets an epScript comment and `problems` gets a line.
 
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <functional>
@@ -671,10 +672,222 @@ std::string importUniqueIdent(const std::string& s, std::set<std::string>& taken
     return u;
 }
 
-bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, const std::vector<Ee3ClassicTrigger>& triggers, ImportBlockMapper& mapper,
-                          TriggerSet& set, std::string& mainEps, int& made, std::vector<std::string>& problems) {
+namespace {
+// Each name in code outside strings and comments, not after a ".": its place and length.
+template <class F>
+void eachNameAt(const std::string& t, F&& f) {
+    for (size_t i = 0; i < t.size();) {
+        const char c = t[i];
+        if (c == '"' || c == '\'') {
+            size_t e = i + 1;
+            while (e < t.size() && t[e] != c) e += t[e] == '\\' ? 2 : 1;
+            i = e + 1;
+        } else if (c == '/' && i + 1 < t.size() && t[i + 1] == '/') {
+            i = t.find('\n', i);
+            if (i == std::string::npos) return;
+        } else if (c == '/' && i + 1 < t.size() && t[i + 1] == '*') {
+            i = t.find("*/", i + 2);
+            if (i == std::string::npos) return;
+            i += 2;
+        } else if (std::isalpha(static_cast<unsigned char>(c)) || c == '_') {
+            size_t e = i;
+            while (e < t.size() && (std::isalnum(static_cast<unsigned char>(t[e])) || t[e] == '_')) ++e;
+            size_t b = i;
+            while (b > 0 && (t[b - 1] == ' ' || t[b - 1] == '\t')) --b;
+            if (b == 0 || t[b - 1] != '.') f(i, e - i);
+            i = e;
+        } else if (std::isdigit(static_cast<unsigned char>(c))) {
+            while (i < t.size() && (std::isalnum(static_cast<unsigned char>(t[i])) || t[i] == '_')) ++i;
+        } else {
+            ++i;
+        }
+    }
+}
+
+bool plainInt(const std::string& s) {
+    std::string t = trimmed(s);
+    if (!t.empty() && t[0] == '-') t = t.substr(1);
+    if (t.size() > 2 && t[0] == '0' && (t[1] == 'x' || t[1] == 'X'))
+        return std::all_of(t.begin() + 2, t.end(), [](char c) { return std::isxdigit(static_cast<unsigned char>(c)); });
+    return !t.empty() && t.size() < 11 && std::all_of(t.begin(), t.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)); });
+}
+bool plainName(const std::string& s) {
+    return !s.empty() && (std::isalpha(static_cast<unsigned char>(s[0])) || s[0] == '_') &&
+           std::all_of(s.begin(), s.end(), [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; });
+}
+}  // namespace
+
+std::vector<TriggerNode> importLiftGlobals(std::string& eps, size_t headEnd, const std::string& others) {
+    struct Global {
+        std::string name;
+        TriggerVariable::Kind kind;
+        std::string initial;
+        std::vector<std::string> items;
+        size_t line = 0;  // its declaration's line (the place of its first letter)
+        bool list = false;
+    };
+    std::vector<Global> found;
+    std::map<std::string, int> declared;
+    // The lines at the level of the file: depth 0 at their start.
+    headEnd = std::min(headEnd, eps.size());
+    int depth = 0;
+    for (size_t at = 0; at < headEnd;) {
+        size_t end = eps.find('\n', at);
+        if (end == std::string::npos || end > headEnd) end = headEnd;
+        std::string line = eps.substr(at, end - at);
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        const std::string t = trimmed(line);
+        if (depth == 0) {
+            const auto decl = [&](const char* kw) { return t.rfind(kw, 0) == 0 && t.size() > 1 && t.back() == ';'; };
+            if (decl("var ")) {
+                const std::string body = trimmed(t.substr(4, t.size() - 5));
+                const size_t eq = body.find('=');
+                if (eq == std::string::npos) {  // var A, B, C;
+                    std::stringstream in(body);
+                    std::vector<std::string> names;
+                    bool ok = true;
+                    for (std::string n; std::getline(in, n, ',');) ok = ok && plainName(trimmed(n)), names.push_back(trimmed(n));
+                    if (ok)
+                        for (const auto& n : names) found.push_back({n, TriggerVariable::Kind::Number, "0", {}, at});
+                } else if (plainName(trimmed(body.substr(0, eq))) && plainInt(body.substr(eq + 1)) && body.find(',') == std::string::npos) {
+                    found.push_back({trimmed(body.substr(0, eq)), TriggerVariable::Kind::Number, trimmed(body.substr(eq + 1)), {}, at});
+                }
+            } else if (decl("const ")) {
+                const std::string body = trimmed(t.substr(6, t.size() - 7));
+                const size_t eq = body.find('=');
+                const std::string name = eq == std::string::npos ? "" : trimmed(body.substr(0, eq)), v = eq == std::string::npos ? "" : trimmed(body.substr(eq + 1));
+                if (plainName(name)) {
+                    if (plainInt(v)) {
+                        found.push_back({name, TriggerVariable::Kind::Constant, v, {}, at});
+                    } else if (v == "PVariable()") {
+                        found.push_back({name, TriggerVariable::Kind::PerPlayer, "", {}, at});
+                    } else if (v.size() > 2 && v.front() == '[' && v.back() == ']') {
+                        std::stringstream in(v.substr(1, v.size() - 2));
+                        std::vector<std::string> items;
+                        bool ok = true;
+                        for (std::string x; std::getline(in, x, ',');) ok = ok && plainInt(x), items.push_back(trimmed(x));
+                        if (ok && items.size() == 8) found.push_back({name, TriggerVariable::Kind::PerPlayer, "", items, at, true});
+                    }
+                }
+            }
+        }
+        // (the depth after this line, past strings and comments)
+        for (size_t i = 0; i < line.size(); ++i) {
+            const char c = line[i];
+            if (c == '"' || c == '\'') {
+                size_t e = i + 1;
+                while (e < line.size() && line[e] != c) e += line[e] == '\\' ? 2 : 1;
+                i = e;
+            } else if (c == '/' && i + 1 < line.size() && line[i + 1] == '/') {
+                break;
+            } else if (c == '{') {
+                ++depth;
+            } else if (c == '}') {
+                --depth;
+            }
+        }
+        at = end + 1;
+    }
+    for (const auto& g : found) ++declared[g.name];
+
+    // Which of them can be StarDraft's: each use is one Build's name can take.
+    std::map<std::string, bool> ok;
+    for (const auto& g : found)
+        ok[g.name] = declared[g.name] == 1 && g.name.rfind("ClassicTriggerExec", 0) != 0 && !usesName(others, g.name);
+    std::set<std::string> taken;
+    eachNameAt(eps, [&](size_t at, size_t n) { taken.insert(eps.substr(at, n)); });
+    for (auto& [name, good] : ok) good = good && !taken.count("v_" + name);
+    std::vector<std::string> before;  // the word before each open bracket ("for", a function's name, ...)
+    eachNameAt(eps, [&](size_t at, size_t n) {
+        const std::string name = eps.substr(at, n);
+        const auto it = ok.find(name);
+        if (it == ok.end() || !it->second) return;
+        size_t a = at, b = at + n;
+        while (a > 0 && (eps[a - 1] == ' ' || eps[a - 1] == '\t')) --a;
+        while (b < eps.size() && (eps[b] == ' ' || eps[b] == '\t')) ++b;
+        const bool assigns = b < eps.size() && eps[b] == '=' && (b + 1 >= eps.size() || eps[b + 1] != '=');
+        if (assigns && a > 0 && eps[a - 1] == ',') it->second = false;  // f(a, X = 1): a value's name
+        if (assigns && a > 0 && eps[a - 1] == '(') {
+            size_t w = a - 1;
+            while (w > 0 && (eps[w - 1] == ' ' || eps[w - 1] == '\t')) --w;
+            if (!(w >= 3 && eps.compare(w - 3, 3, "for") == 0)) it->second = false;
+        }
+    });
+    for (const auto& g : found)
+        if (g.list && ok[g.name])  // a list for each player: each use takes an item
+            eachNameAt(eps, [&](size_t at, size_t n) {
+                if (eps.compare(at, n, g.name) != 0 || n != g.name.size() || (at >= g.line && at < eps.find('\n', g.line))) return;
+                size_t b = at + n;
+                while (b < eps.size() && (eps[b] == ' ' || eps[b] == '\t')) ++b;
+                if (b >= eps.size() || eps[b] != '[') ok[g.name] = false;
+            });
+
+    // A line with a name that stays keeps all of its names ("var a, b;").
+    for (const auto& g : found)
+        if (!ok[g.name])
+            for (const auto& h : found)
+                if (h.line == g.line) ok[h.name] = false;
+
+    std::vector<TriggerNode> out;
+    std::set<size_t> lines;
+    for (const auto& g : found) {
+        if (!ok[g.name]) continue;
+        TriggerNode v = TriggerSet::newVariable(g.name, g.kind);
+        v.variable.initial = g.kind == TriggerVariable::Kind::PerPlayer ? "" : g.initial;
+        if (!g.items.empty()) v.variable.playerValues = g.items;
+        out.push_back(v);
+        lines.insert(g.line);
+    }
+    if (out.empty()) return out;
+    // The new text: the declarations' lines out (a line with some names that stay keeps them), each use renamed.
+    std::string text;
+    size_t last = 0;
+    std::vector<std::pair<size_t, size_t>> cut;  // the lines to drop
+    for (size_t l : lines) {
+        size_t e = eps.find('\n', l);
+        cut.push_back({l, e == std::string::npos ? eps.size() : e + 1});
+    }
+    std::vector<std::pair<size_t, size_t>> uses;
+    eachNameAt(eps, [&](size_t at, size_t n) {
+        const auto it = ok.find(eps.substr(at, n));
+        if (it != ok.end() && it->second) uses.push_back({at, n});
+    });
+    size_t c = 0, u = 0;
+    while (last < eps.size()) {
+        if (c < cut.size() && cut[c].first <= last) {
+            last = std::max(last, cut[c].second);
+            while (u < uses.size() && uses[u].first < last) ++u;
+            ++c;
+            continue;
+        }
+        const size_t nextCut = c < cut.size() ? cut[c].first : eps.size();
+        if (u < uses.size() && uses[u].first < nextCut) {
+            text += eps.substr(last, uses[u].first - last) + "v_" + eps.substr(uses[u].first, uses[u].second);
+            last = uses[u].first + uses[u].second;
+            ++u;
+            continue;
+        }
+        text += eps.substr(last, nextCut - last);
+        last = nextCut;
+    }
+    eps = text;
+    return out;
+}
+
+bool ee3ClassicTriggerSet(const std::string& epsIn, const std::string& fileName, const std::vector<Ee3ClassicTrigger>& triggers, ImportBlockMapper& mapper,
+                          TriggerSet& set, std::string& mainEps, int& made, std::vector<std::string>& problems, const std::string& others) {
     made = 0;
     const std::string fnHead = "function ClassicTriggerExec(){";
+    // The file's plain globals as the project's variables (with cp, the player whose triggers run, when the code reads it).
+    std::string eps = epsIn;
+    std::vector<TriggerNode> globals;
+    if (const size_t f0 = eps.find(fnHead); f0 != std::string::npos) {
+        if (usesName(eps.substr(f0), "cp") && !usesName(eps.substr(0, f0), "cp"))
+            eps.insert(0, "// The player whose triggers run (EUD Editor 3: cp)\nvar cp = 0;\n");
+        globals = importLiftGlobals(eps, eps.find(fnHead), others);
+    }
+    mapper.setVariables(globals);
+    const bool cpVar = std::any_of(globals.begin(), globals.end(), [](const TriggerNode& v) { return v.name == "cp"; });
     const size_t fn = eps.find(fnHead);
     if (fn == std::string::npos) return problems.push_back("classic triggers: the code has no ClassicTriggerExec"), false;
     const size_t fnEnd = closeOf(eps, fn + fnHead.size() - 1);
@@ -760,7 +973,7 @@ bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, c
 
     bool cp = false;  // the code reads cp (EUD Editor 3: the player whose triggers run, a constant in each player's part)
     for (const auto& [t, byPlayer] : copies)
-        for (const auto& [p, c] : byPlayer) cp = cp || usesName(c.all(), "cp");
+        for (const auto& [p, c] : byPlayer) cp = cp || usesName(c.all(), cpVar ? "v_cp" : "cp");
 
     // Definitions / <file>: its code, and its triggers; Before the map's triggers: each player's triggers, in their order.
     TriggerNode folder = TriggerSet::newFolder(fileName);
@@ -779,7 +992,12 @@ bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, c
     {
         TriggerNode code = TriggerSet::newVariable(identOf(fileName) + "_code", TriggerVariable::Kind::Code);
         code.comment = "EUD Editor 3's " + fileName + ": its imports, variables and functions, which its triggers use";
-        code.variable.initial = imports + other + (cp ? "// The player whose triggers run (EUD Editor 3: cp)\nvar cp = 0;\n" : "");
+        code.variable.initial = imports + other;
+        if (!globals.empty()) {
+            TriggerNode f = TriggerSet::newFolder("Variables");
+            f.children = globals;
+            folder.children.push_back(f);
+        }
         folder.children.push_back(code);
     }
     std::map<std::pair<int, size_t>, std::string> runName;  // (player, trigger): the trigger in Definitions that runs
@@ -807,14 +1025,15 @@ bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, c
             const TriggerCall always = TriggerCall::make(*TriggerDef::find("cond.always"));
             if (!c.whole.empty()) {
                 node.conditions = {always};
-                node.actions = {mapper.action(c.whole)};
+                node.actions = mapper.actions(c.whole);
             } else if (info.onlyCode) {
                 node.conditions = {always};
-                if (!trimmed(c.text).empty()) node.actions = {mapper.action(c.text)};
+                if (!trimmed(c.text).empty()) node.actions = mapper.actions(c.text);
             } else {
                 std::vector<TriggerCall> conds, acts;
                 for (const auto& x : c.conditions) conds.push_back(mapper.condition(x));
-                for (const auto& x : c.actions) acts.push_back(mapper.action(x));
+                for (const auto& x : c.actions)
+                    for (const TriggerCall& a : mapper.actions(x)) acts.push_back(a);
                 if (!info.preserved) {
                     if (players.size() > 1) {  // once for each player: a flag for each player
                         const std::string flag = importUniqueIdent(name + "_done", flagNames);
@@ -842,7 +1061,8 @@ bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, c
                     TriggerCall iff = TriggerCall::make(*TriggerDef::find("act.ifthen"));
                     iff.lists[0] = conds, iff.lists[1] = acts;
                     node.conditions = {always};
-                    node.actions = {mapper.action(c.text), iff};
+                    node.actions = mapper.actions(c.text);
+                    node.actions.push_back(iff);
                 }
             }
             folder.children.push_back(node);
@@ -859,7 +1079,14 @@ bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, c
     for (int p = 0; p < 8; ++p) {
         TriggerCall loop = TriggerCall::make(*TriggerDef::find("act.foreachplayer"));
         loop.args[0] = "P" + std::to_string(p + 1);
-        if (cp) loop.lists[0].push_back(ImportBlockMapper::rawAction("cp = getcurpl();"));
+        if (cp && cpVar) {
+            const TriggerDef* sd = TriggerDef::find("act.setvar");
+            TriggerCall setCp = TriggerCall::make(*sd);
+            setCp.args[size_t(sd->param("var"))] = "cp", setCp.args[size_t(sd->param("mod"))] = "SetTo", setCp.args[size_t(sd->param("value"))] = "current player";
+            loop.lists[0].push_back(setCp);
+        } else if (cp) {
+            loop.lists[0].push_back(ImportBlockMapper::rawAction("cp = getcurpl();"));
+        }
         for (const auto& [pl, t] : order)
             if (pl == p) {
                 TriggerCall run = TriggerCall::make(*TriggerDef::find("act.runtrigger"));
@@ -868,17 +1095,19 @@ bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, c
             }
         if (loop.lists[0].size() > (cp ? 1u : 0u)) runs.actions.push_back(loop);
     }
-    if (!after.empty())  // (EUD Editor 3 runs it with the last player in the game as the current player: For each player gives it back)
-        runs.actions.push_back(ImportBlockMapper::rawAction("for (var p = 0; p < 8; p++) {\n    if (playerexist(p)) {\n        setcurpl(p);\n    }\n}\n" + after));
+    if (!after.empty()) {  // (EUD Editor 3 runs it with the last player in the game as the current player: For each player gives it back)
+        runs.actions.push_back(ImportBlockMapper::rawAction("for (var p = 0; p < 8; p++) {\n    if (playerexist(p)) {\n        setcurpl(p);\n    }\n}"));
+        for (const TriggerCall& a : mapper.actions(after)) runs.actions.push_back(a);
+    }
     set.roots[3].children.push_back(runs);
     if (!start.empty()) {
         TriggerNode n = TriggerSet::newTrigger(unique(fileName + ": map start"));
-        n.actions.push_back(ImportBlockMapper::rawAction(start));
+        n.actions = mapper.actions(start);
         set.roots[1].children.push_back(n);
     }
     if (!cycle.empty()) {
         TriggerNode n = TriggerSet::newTrigger(unique(fileName + ": every trigger cycle"));
-        n.actions.push_back(ImportBlockMapper::rawAction(cycle));
+        n.actions = mapper.actions(cycle);
         set.roots[2].children.push_back(n);
     }
     // What stays in the file: its imports (it comes before generated/triggers.eps in the build, so that the triggers find
