@@ -216,6 +216,7 @@ bool gKeysFromOpener = false;
 #include "sdl_classic_table.inc"  // Map data's Table view (the model is core/classic_table.inc)
 #include "sdl_tips.inc"  // the hover tooltips (core/views_tip.inc)
 #include "sdl_build.inc"  // Build's parts of this system (core/project_build.inc)
+#include "sdl_ai_scripts.inc"  // the AI scripts workspace (core/views_ai_scripts.inc)
 #include "sdl_triggers.inc"  // the Triggers workspace (the tree, the pane and the block picker are core/views_triggers_*.inc; the model core/triggers_model.inc)
 #include "sdl_history.inc"  // Undo, Redo and Edit > Undo history (the model is core/undo_history.inc)
 #include "sdl_collab.inc"  // File > Shared map: shared maps (include/stardraft/collab.h)
@@ -670,7 +671,7 @@ int main(int argc, char** argv) {
     std::string passagesArg;  // --passages: a passages file the tools use, for a snapshot (Program options' Ramp and bridge mappings)
     std::string driverArg;  // --driver
     std::string campaignArg;
-    std::string mapArg, snapshot, installArg, modeArg, workspaceArg, newPageArg, dialogArg, dataArg, ctArg, themeArg, langArg, trigArg, trigSelArg, briefArg, dropArg;
+    std::string mapArg, snapshot, installArg, modeArg, workspaceArg, newPageArg, dialogArg, dataArg, ctArg, themeArg, langArg, trigArg, trigSelArg, briefArg, dropArg, aiArg;
     int accentArg = -1;
     gSelfPath = argc > 0 ? argv[0] : "";  // (Restart now starts it again, sdl_options.inc)
     bool rectArg = false, customArg = false, solidArg = false, previewArg = false, logArg = false, buildArg = false, trigCodeArg = false;
@@ -734,6 +735,7 @@ int main(int argc, char** argv) {
         else if (a == "--trigcode") trigCodeArg = true;  // the Triggers workspace's code pane on (not saved), for a snapshot
         else if (a == "--campaign") campaignArg = next();  // a campaign's folder: it is open (its maps' outcome rows show by name), for a snapshot
         else if (a == "--classictrig") ctArg = next();  // trigger:kind:entry[:value] (2:1:0): the Classic triggers page selects it (and shows the value's pop-out), for a snapshot
+        else if (a == "--aiscripts") aiArg = next();  // demo[:block]: the AI scripts workspace with a demo script, that block selected, for a snapshot
         else if (a == "--briefing") briefArg = next();  // row[:ms]: the Briefing page selects that row of the first briefing, the preview at that time, for a snapshot
         else if (a == "--newpage") newPageArg = next();  // classic, eud or cosmonarchy: the New map page for that kind; generate: with Noise and Melee, for a snapshot
         else if (a == "--dialog") dialogArg = next();  // options, feedback, newproject, prompt or listpick (--size its size), or blockpick, blockhelp:<block id>, unitprops, locprops, quick, valuepop[:number|:colors|:text|:code|:code:put|:sound], about, message, message:build, message:delete, error or tip: that view is the snapshot
@@ -1029,6 +1031,7 @@ int main(int argc, char** argv) {
         registerWorkspaceView(Workspace::Data, gSdlData);  // the Data workspace (sdl_data.inc)
         registerWorkspaceView(Workspace::Project, gSdlProject);  // the Project workspace (sdl_project.inc)
         registerWorkspaceView(Workspace::Triggers, gSdlTriggers);  // the Triggers workspace (sdl_triggers.inc)
+        registerWorkspaceView(Workspace::AiScripts, gSdlAiScripts);  // the AI scripts workspace (sdl_ai_scripts.inc)
         registerWorkspaceView(Workspace::Help, gHelpWsView);  // the Help workspace (sdl_help.inc)
         initStartPage();  // the start page's callbacks (sdl_start.inc)
         MainView root;
@@ -1119,6 +1122,7 @@ int main(int argc, char** argv) {
         }
         // A workspace by name (the order of the Workspace enum): its view shows, or "Not on this system yet" where none is.
         if (!workspaceArg.empty()) sdlWorkspaceByName(workspaceArg);  // (sdl_soak.inc: kWorkspaceNames)
+        if (!aiArg.empty()) sdlAiScriptsDemo(aiArg);  // (sdl_ai_scripts.inc)
         if (!dropArg.empty()) {  // (after the workspace: in the Assets workspace a sound imports)
             dropFile(dropArg);
             sdlFlushAssetDrops();
@@ -1586,11 +1590,11 @@ int main(int argc, char** argv) {
         // The map view's texture and the scene's state go before the device; the views before the host.
         isomRulesShutdown();  // (the isom terrain editor's worker: before the views and the game data go)
         gNewView.stopPreview();  // (the New map page's preview worker: before the ramp planner's caches go at exit)
+        remixShutdown();  // (the Remix brush's worker: before the caches it uses go at exit; core/remix_tool.inc)
         releaseMapTexture();
         gRoot = nullptr;
         gHost = nullptr;
     }
-        remixShutdown();  // (the Remix brush's worker: before the caches it uses go at exit; core/remix_tool.inc)
     releasePaletteArt();  // its pictures' textures: before the device goes
     releaseDataPictures();  // the Data pictures' textures too (core/views_data_pictures.inc)
     sdlDataExtrasRelease();  // the Display section's wireframes (sdl_data_extras.inc)

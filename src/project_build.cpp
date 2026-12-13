@@ -5,6 +5,7 @@
 #include <map>
 #include <set>
 
+#include "stardraft/ai_blocks.h"
 #include "stardraft/editor.h"
 #include "stardraft/game_data.h"
 #include "stardraft/locations.h"
@@ -75,7 +76,14 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
     if (!any) return pr.writeGeneratedScript("triggers.eps", "", err) && setInputs("");
     std::vector<TriggerIssue> issues;
     std::vector<TriggerCodeLine> lines;
-    const std::string code = set.generate(triggerMapInfo(ed, media), issues, TriggerBuildOptions{pr.debugBuild()}, &lines);
+    TriggerMapInfo info = triggerMapInfo(ed, media);
+    {  // (the project's AI scripts: Run AI script may run them)
+        aiscript::Project ais;
+        std::string aiErr;
+        if (ais.load(aiScriptsFileOf(pr), aiErr))
+            for (const aiscript::Doc& d : ais.scripts) info.aiScripts.push_back(d.id);
+    }
+    const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild()}, &lines);
     report.codeGenerated = true;
     report.triggerLines = lines;  // (the caller keeps the code map: a euddraft error in a line selects its block)
     int errors = 0;
@@ -117,6 +125,40 @@ bool writeExtrasEdits(EudProject& pr, const GameData& data, const BuildOpen& ope
     return pr.writeGeneratedScript("strings.eps", sCode, err) && pr.writeGeneratedScript("requirements.eps", rCode, err) &&
            pr.writeGeneratedScript("buttons.eps", b.editsScript(), err) && pr.writeGeneratedScript("unit_display.eps", lk.editsScript(), err);
 }
+
+// The project's AI scripts (aiscripts.json, the AI scripts workspace): generated/aiscript.bin, the game's aiscript.bin
+// with the project's scripts, and the dataDumper line that copies it over the game's when the map starts. No scripts:
+// no file and no line.
+bool writeAiScripts(EudProject& pr, const GameData& data, std::string& err) {
+    aiscript::Project p;
+    if (!p.load(aiScriptsFileOf(pr), err)) return false;
+    const std::string rel = "generated/aiscript.bin";
+    std::vector<std::string> lines;
+    for (const std::string& l : pr.sectionLines("dataDumper"))
+        if (l.rfind(rel, 0) != 0) lines.push_back(l);
+    const std::filesystem::path out = pr.folder() / "generated" / "aiscript.bin";
+    std::error_code ec;
+    if (p.scripts.empty()) {
+        std::filesystem::remove(out, ec);
+        pr.setPlugin("dataDumper", !lines.empty(), lines);
+        return true;
+    }
+    Bytes game, bin;
+    if (!data.readFile("scripts\\aiscript.bin", game, err)) return err = "AI scripts: cannot read the game's aiscript.bin: " + err, false;
+    if (!aiscript::buildProject(p, game, bin, err)) return err = "AI scripts: " + err, false;
+    std::filesystem::create_directories(out.parent_path(), ec);
+    std::ofstream f(out, std::ios::binary);
+    if (!f.write(reinterpret_cast<const char*>(bin.data()), std::streamsize(bin.size()))) return err = "AI scripts: cannot write " + rel, false;
+    lines.push_back(aiscript::dataDumperLine(rel));
+    pr.setPlugin("dataDumper", true, lines);
+    return true;
+}
+
+}  // namespace
+
+std::filesystem::path aiScriptsFileOf(const EudProject& pr) { return pr.folder() / "aiscripts.json"; }
+
+namespace {
 
 // The .dat edits: every table's edits saved, and generated/<name>.eps written for each that has some; then the extras.
 bool writeDatEdits(EudProject& pr, const GameData& data, const BuildOpen& open, BuildReport& report, std::string& err) {
@@ -309,6 +351,7 @@ bool prepareBuild(EudProject& pr, Editor& ed, const GameData& data, const BuildO
     if (!media.load(mediaFileOf(pr), error) || !writeMediaCode(pr, media, report.media, error)) return report.failedStep = "media", false;
     if (!writeTriggerCode(pr, ed, media, open.triggers, report, error)) return report.failedStep = "triggers", false;
     if (!writeDatEdits(pr, data, open, report, error)) return report.failedStep = "dat", false;
+    if (!writeAiScripts(pr, data, error)) return report.failedStep = "aiscripts", false;
     if (!writeRemakeCode(pr, ed, data, open, report, error)) return report.failedStep = "remake", false;
     if ((ed.modified() || ed.path() != pr.inputMap() || !ed.slotsSaved()) && !ed.save(pr.inputMap(), error)) return report.failedStep = "save", false;
     // The map that euddraft gets: the project's map without the units that the remake code makes.

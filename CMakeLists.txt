@@ -202,6 +202,8 @@ add_library(stardraft
     src/classic_triggers.cpp
     src/dynamic_triggers.cpp
     src/dynamic_blocks.cpp
+    src/ai_script.cpp
+    src/ai_blocks.cpp
     src/portraits.cpp
     src/smacker.cpp
     src/briefing.cpp
@@ -368,6 +370,8 @@ target_compile_definitions(dynamic_triggers_test PRIVATE STARDRAFT_SOURCE_DIR="$
 add_executable(dynamic_blocks_test tools/tests/dynamic_blocks_test.cpp)  # dynamic triggers' blocks: file, text, build, errors on blocks
 target_link_libraries(dynamic_blocks_test PRIVATE stardraft)
 target_compile_definitions(dynamic_blocks_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_executable(ai_script_test tools/tests/ai_script_test.cpp)
+target_link_libraries(ai_script_test PRIVATE stardraft)
 
 add_executable(new_map_test tools/tests/new_map_test.cpp)
 target_link_libraries(new_map_test PRIVATE stardraft)

@@ -1,0 +1,1027 @@
+// The AI scripts workspace (EUD projects; portable view, the SDL program shows it: sdl_ai_scripts.inc). An EUD map can
+// have AI scripts of its own: Build writes them into one aiscript.bin (the game's scripts and the project's) that the
+// map copies over the game's when it starts (src/project_build.cpp), and "Run AI script" in the triggers runs them.
+//  Left: the project's scripts (New script, Copy a game script). Right: the selected script's name, its ID and its
+//  settings, then its blocks as in the Triggers workspace: each block a sentence with its values as chips (a click picks
+//  or types the value), blocks that hold blocks (If / Else, Repeat, In parallel, ...), the Add row under each list, the
+//  grip to drag a block, and on/off, duplicate and delete on the row under the mouse. Under the blocks: what the
+//  selected block does, the problems that stop a build, and the space left in the file.
+// The model is stardraft::aiscript (include/stardraft/ai_blocks.h); the project keeps it in aiscripts.json, saved on
+// every change, with Undo and Redo in the Edit menu.
+
+#include "stardraft/ai_blocks.h"
+
+namespace ai = stardraft::aiscript;
+
+// --- The model ----------------------------------------------------------------------------------------------------
+
+struct AiScriptsState {
+    ai::Project proj;
+    const stardraft::EudProject* project = nullptr;  // the project the scripts are from
+    bool loaded = false;
+    std::string loadError;  // aiscripts.json did not read: it is not saved over
+    std::vector<std::pair<std::string, std::wstring>> steps;  // the file's text after each step, and the step's name
+    size_t at = 0;
+    int sel = 0;  // the script shown
+    std::vector<std::string> problems;
+    size_t space = 0;
+    stardraft::Bytes game;  // the game's aiscript.bin
+    std::vector<ai::Entry> gameEntries;
+};
+inline AiScriptsState gAi;
+
+inline std::filesystem::path aiFileOf(const stardraft::EudProject& p) { return p.folder() / "aiscripts.json"; }
+
+inline void aiCheck() {
+    gAi.problems = ai::checkProject(gAi.proj, gAi.game);
+    std::vector<ai::Script> compiled;
+    for (const ai::Doc& d : gAi.proj.scripts) {
+        ai::Script s;
+        std::vector<std::string> p;
+        ai::compile(d, s, p);
+        compiled.push_back(std::move(s));
+    }
+    gAi.space = ai::spaceLeft(gAi.proj.keepGame ? gAi.game : stardraft::Bytes{}, compiled, gAi.game.empty() ? 0 : gAi.game.size() + ai::kGameBufferExtra);
+}
+
+// A project closes: its scripts are forgotten (a new project may get the same address).
+inline void aiForgetProject(const stardraft::EudProject* pr) {
+    if (gAi.project == pr) gAi = {};
+}
+
+// The active project's scripts (read again when another project is active).
+inline void aiRefresh() {
+    const stardraft::EudProject* pr = activeProject();
+    if (gAi.loaded && pr == gAi.project) return;
+    gAi = {};
+    gAi.project = pr, gAi.loaded = true;
+    if (const AppState& app = shellState(); app.ed) {
+        std::string err;
+        app.ed->gameData().readFile("scripts\\aiscript.bin", gAi.game, err);
+        gAi.gameEntries = ai::gameEntries(app.ed->gameData());
+    }
+    if (pr && !gAi.proj.load(aiFileOf(*pr), gAi.loadError)) gAi.proj = {};
+    gAi.steps = {{gAi.proj.text(), L""}};
+    aiCheck();
+}
+
+// A change: `f` on the scripts, saved, one undo step named `name`.
+inline void aiEdit(const std::wstring& name, const std::function<void(ai::Project&)>& f) {
+    if (!gAi.project) return;
+    if (!gAi.loadError.empty()) return setMessage(L"aiscripts.json did not read, so StarDraft does not change it: " + widen(gAi.loadError));
+    f(gAi.proj);
+    const std::string text = gAi.proj.text();
+    if (text == gAi.steps[gAi.at].first) return;
+    gAi.steps.resize(gAi.at + 1);
+    gAi.steps.push_back({text, name});
+    ++gAi.at;
+    std::string err;
+    if (!gAi.proj.save(aiFileOf(*gAi.project), err)) setMessage(L"Could not save aiscripts.json: " + widen(err));
+    aiCheck();
+}
+inline bool aiCanUndo(bool redo) { return redo ? gAi.at + 1 < gAi.steps.size() : gAi.at > 0; }
+inline std::wstring aiStepName(bool redo) {
+    if (!aiCanUndo(redo)) return {};
+    return redo ? gAi.steps[gAi.at + 1].second : gAi.steps[gAi.at].second;
+}
+// Undo (redo: Redo) `steps` steps; false when there is none.
+inline bool aiUndo(bool redo, size_t steps) {
+    size_t done = 0;
+    while (done < steps && aiCanUndo(redo)) gAi.at += redo ? 1 : size_t(-1), ++done;
+    if (!done) return false;
+    std::string err;
+    gAi.proj.fromText(gAi.steps[gAi.at].first, err);
+    if (gAi.project) gAi.proj.save(aiFileOf(*gAi.project), err);
+    if (gAi.sel >= int(gAi.proj.scripts.size())) gAi.sel = std::max(0, int(gAi.proj.scripts.size()) - 1);
+    aiCheck();
+    return true;
+}
+
+// The project's scripts for "Run AI script" (name and ID).
+std::vector<std::pair<std::string, std::string>> aiProjectScripts() {
+    aiRefresh();
+    std::vector<std::pair<std::string, std::string>> out;
+    for (const ai::Doc& d : gAi.proj.scripts) out.push_back({d.name, d.id});
+    return out;
+}
+
+// --- Values -------------------------------------------------------------------------------------------------------
+
+inline std::wstring aiUnitName(uint32_t v) {
+    const std::wstring n = entryName("units", int(v));
+    return n.empty() ? L"unit #" + std::to_wstring(v) : n;
+}
+// A time in game frames, as seconds at Fastest speed (24 frames).
+inline std::wstring aiSecondsText(uint32_t frames) {
+    if (frames < 24) return std::to_wstring(frames) + (frames == 1 ? L" frame" : L" frames");  // (the game's "wait 1": one frame)
+    wchar_t b[32];
+    std::swprintf(b, 32, L"%g s", std::round(frames / 2.4) / 10.0);
+    return b;
+}
+// A value as its chip shows it.
+inline std::wstring aiValueText(const ai::ParamInfo& p, uint32_t v) {
+    switch (p.type) {
+    case ai::Param::Unit:
+    case ai::Param::Building:
+    case ai::Param::Military: return aiUnitName(v);
+    case ai::Param::Upgrade: {
+        const std::wstring n = entryName("upgrades", int(v));
+        return n.empty() ? L"upgrade #" + std::to_wstring(v) : n;
+    }
+    case ai::Param::Tech: {
+        const std::wstring n = entryName("techdata", int(v));
+        return n.empty() ? L"technology #" + std::to_wstring(v) : n;
+    }
+    case ai::Param::Frames: return aiSecondsText(v);
+    case ai::Param::Compare: return v ? L"more than" : L"less than";
+    case ai::Param::Player: return L"Player " + std::to_wstring(v + 1);
+    default: return std::to_wstring(v);
+    }
+}
+
+// --- The view -----------------------------------------------------------------------------------------------------
+
+class AiScriptsView final : public draw::View {
+public:
+    bool focusable() const override { return true; }
+
+    // Edit's commands (core/commands_core.inc: editInWorkspace).
+    bool command(int id) {
+        switch (id) {
+        case ID_EDIT_DELETE: removeSelected(); return true;
+        case ID_EDIT_DUPLICATE: duplicateSelected(); return true;
+        case ID_EDIT_COPY: copySelected(false); return true;
+        case ID_EDIT_CUT: copySelected(true); return true;
+        case ID_EDIT_PASTE: paste(); return true;
+        }
+        return false;
+    }
+
+    void paint(draw::Canvas& c) override {
+        aiRefresh();
+        hits_.clear();
+        c.fill({0, 0, width(), height()}, kBg);
+        if (!gAi.project) {
+            c.text({scale(24), scale(24), width(), scale(48)}, tr(L"AI scripts need an EUD project. Use File > Project > New EUD project."), kDim, draw::kLeft | draw::kMiddle);
+            return;
+        }
+        if (gAi.sel >= int(gAi.proj.scripts.size())) gAi.sel = std::max(0, int(gAi.proj.scripts.size()) - 1);
+        paintSide(c);
+        paintScript(c);
+    }
+
+    bool mouse(const draw::MouseEvent& e) override {
+        mouse_ = e.pt;
+        if (e.kind == draw::MouseKind::Wheel) {
+            if (e.pt.x < sideW()) return true;
+            scroll_ = std::max(0, std::min(scroll_ - int(e.wheel * float(scale(60))), std::max(0, contentH_ - viewH_)));
+            invalidate();
+            return true;
+        }
+        if (e.kind == draw::MouseKind::Leave) return invalidate(), true;
+        if (e.kind == draw::MouseKind::Move) {
+            if (drag_.on) {
+                drag_.moved = drag_.moved || std::abs(e.pt.y - drag_.from.y) > scale(4);
+                if (drag_.moved) dropAt(e.pt);
+            }
+            invalidate();
+            return true;
+        }
+        if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0) {
+            if (!hasFocus()) focus();
+            const Hit* h = hitAt(e.pt);
+            if (!h) return true;
+            if (h->drag) {
+                drag_ = {};
+                drag_.on = true, drag_.from = e.pt, drag_.list = h->list, drag_.index = h->index, drag_.click = h->click;
+                if (host()) host()->capture(*this, true);
+                return true;
+            }
+            if (h->click) {
+                auto f = h->click;
+                f();
+            }
+            return true;
+        }
+        if (e.kind == draw::MouseKind::Up && e.button == 0 && drag_.on) {
+            Drag d = drag_;
+            drag_ = {};
+            if (host()) host()->capture(*this, false);
+            if (d.moved && d.dropOk) moveBlock(d.list, d.index, d.dropList, d.dropIndex);
+            else if (!d.moved && d.click) d.click();
+            invalidate();
+            return true;
+        }
+        return false;
+    }
+    void captureLost() override { drag_ = {}; }
+
+    bool key(const draw::KeyEvent& e) override {
+        if (!e.down) return false;
+        if ((e.mods & draw::kAlt) && (e.key == draw::Key::Up || e.key == draw::Key::Down)) return nudge(e.key == draw::Key::Up ? -1 : 1), true;
+        if (e.mods & (draw::kCtrl | draw::kAlt | draw::kSuper)) return false;
+        if (e.key == draw::Key::Delete) return removeSelected(), true;
+        if (e.key == draw::Key::Up || e.key == draw::Key::Down) return step(e.key == draw::Key::Up ? -1 : 1), true;
+        if (e.key == draw::Key::Enter && sel_.index >= 0) return editFirstValue(), true;
+        return false;
+    }
+    draw::Cursor cursor(draw::Point pt) override {
+        const Hit* h = hitAt(pt);
+        return h && (h->click || h->drag) ? draw::Cursor::Hand : draw::Cursor::Arrow;
+    }
+    std::wstring tip(draw::Point pt) override {
+        const Hit* h = hitAt(pt);
+        return h ? h->tip : std::wstring();
+    }
+
+    // For a snapshot: the selected script and block (by index in its body).
+    void select(int script, int block) {
+        gAi.sel = script;
+        sel_ = {{}, block};
+        invalidate();
+    }
+    // The state line of a snapshot (sdl_shot_state.inc).
+    std::string state() const {
+        aiRefresh();
+        std::string s = "aiscripts=" + std::to_string(gAi.proj.scripts.size()) + " sel=" + std::to_string(gAi.sel) + " problems=" + std::to_string(gAi.problems.size()) +
+                        " space=" + std::to_string(gAi.space) + " steps=" + std::to_string(gAi.at);
+        if (const ai::Doc* d = doc()) s += " id=" + d->id + " blocks=" + std::to_string(d->body.size());
+        return s;
+    }
+
+private:
+    // A list of blocks: (block index, list index) steps from the script's body; a block: its list and index.
+    using ListPath = std::vector<int>;
+    struct Sel {
+        ListPath list;
+        int index = -1;
+    };
+    struct Hit {
+        draw::Rect r;
+        std::function<void()> click;
+        std::wstring tip;
+        bool drag = false;  // a block's row: drags it (click: selects it)
+        ListPath list;
+        int index = -1;
+    };
+    struct Drag {
+        bool on = false, moved = false, dropOk = false;
+        draw::Point from;
+        ListPath list;
+        int index = -1;
+        ListPath dropList;
+        int dropIndex = -1;
+        std::function<void()> click;
+    };
+    struct Slot {  // a place a dragged block can go: before block `index` of `list`, at y
+        ListPath list;
+        int index;
+        int y, x, w;
+    };
+
+    std::vector<Hit> hits_;
+    std::vector<Slot> slots_;
+    draw::Point mouse_{-1, -1};
+    Sel sel_;
+    Drag drag_;
+    int scroll_ = 0, contentH_ = 0, viewH_ = 0;
+    std::vector<ai::Node> clip_;
+
+    static int sideW() { return scale(230); }
+    const Hit* hitAt(draw::Point p) const {
+        for (auto it = hits_.rbegin(); it != hits_.rend(); ++it)
+            if (it->r.contains(p)) return &*it;
+        return nullptr;
+    }
+    bool hot(draw::Rect r) const { return r.contains(mouse_) && !drag_.moved; }
+    void hit(draw::Rect r, std::function<void()> click, const std::wstring& tip = L"") { hits_.push_back({r, std::move(click), tip}); }
+
+    static ai::Doc* doc() { return gAi.sel >= 0 && gAi.sel < int(gAi.proj.scripts.size()) ? &gAi.proj.scripts[size_t(gAi.sel)] : nullptr; }
+    static std::vector<ai::Node>* listIn(ai::Doc& d, const ListPath& p) {
+        std::vector<ai::Node>* l = &d.body;
+        for (size_t k = 0; k + 1 < p.size(); k += 2) {
+            if (p[k] < 0 || p[k] >= int(l->size())) return nullptr;
+            ai::Node& n = (*l)[size_t(p[k])];
+            if (p[k + 1] < 0 || p[k + 1] >= int(n.lists.size())) return nullptr;
+            l = &n.lists[size_t(p[k + 1])];
+        }
+        return l;
+    }
+    static ai::Node* nodeIn(ai::Doc& d, const ListPath& p, int i) {
+        std::vector<ai::Node>* l = listIn(d, p);
+        return l && i >= 0 && i < int(l->size()) ? &(*l)[size_t(i)] : nullptr;
+    }
+    // An edit of the shown script's block (list, index): one undo step.
+    void editNode(const ListPath& list, int index, const std::wstring& name, const std::function<void(ai::Node&)>& f) {
+        const int s = gAi.sel;
+        aiEdit(name, [&](ai::Project& p) {
+            if (s < 0 || s >= int(p.scripts.size())) return;
+            if (ai::Node* n = nodeIn(p.scripts[size_t(s)], list, index)) f(*n);
+        });
+        invalidate();
+    }
+    void editList(const ListPath& list, const std::wstring& name, const std::function<void(std::vector<ai::Node>&)>& f) {
+        const int s = gAi.sel;
+        aiEdit(name, [&](ai::Project& p) {
+            if (s < 0 || s >= int(p.scripts.size())) return;
+            if (std::vector<ai::Node>* l = listIn(p.scripts[size_t(s)], list)) f(*l);
+        });
+        invalidate();
+    }
+
+    // --- Pickers ----------------------------------------------------------------------------------------------------
+    bool pick(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, draw::Rect under, std::string& out) {
+        ListPickView v(title, std::move(items), current);
+        const draw::Point o = origin();
+        if (!runListPick(v, {o.x + under.left, o.y + under.bottom + scale(2)})) return false;
+        out = v.result();
+        return true;
+    }
+    bool type(const std::wstring& title, const std::string& initial, draw::Rect field, std::string& out, const std::wstring& help = L"") {
+        ValuePopSpec spec;
+        spec.type = "Text", spec.title = title, spec.initial = initial, spec.help = help;
+        return shellEditValue(*this, field, spec, out);
+    }
+    static std::vector<ListPickItem> unitItems() {
+        std::vector<ListPickItem> items;
+        for (const auto& u : paletteUnits(appState())) items.push_back({u.label, u.section, std::to_string(u.value), "units", u.value});
+        return items;
+    }
+    static std::vector<ListPickItem> datItems(const std::string& dat, int count) {
+        dataLoadForProject();
+        const bool icons = datHasIcons(dat);
+        std::vector<ListPickItem> items;
+        for (int i = 0; i < count; ++i) {
+            const std::wstring n = entryName(dat, i);
+            items.push_back({(n.empty() ? L"(unnamed)" : n) + L"   #" + std::to_wstring(i), L"", std::to_string(i), dat, icons ? i : -1});
+        }
+        return items;
+    }
+    // The labels of the shown script, for a jump.
+    static void labelsOf(const std::vector<ai::Node>& l, std::vector<std::string>& out) {
+        for (const ai::Node& n : l) {
+            if (n.kind == ai::Node::Kind::Label && std::find(out.begin(), out.end(), n.text) == out.end()) out.push_back(n.text);
+            for (const auto& sub : n.lists) labelsOf(sub, out);
+        }
+    }
+    // A click on value `p` of a block: its picker or its pop-out. `blockParam`: the index among the block parameters.
+    void editValue(const ListPath& list, int index, int p, draw::Rect chip) {
+        ai::Doc* d = doc();
+        ai::Node* n = d ? nodeIn(*d, list, index) : nullptr;
+        if (!n) return;
+        const std::vector<ai::ParamInfo> params = ai::nodeParams(*n);
+        if (p < 0 || p >= int(params.size()) || p >= int(n->args.size())) return;
+        const ai::ParamInfo pi = params[size_t(p)];
+        const uint32_t now = n->args[size_t(p)];
+        const std::wstring what = widen(pi.name);
+        std::string picked;
+        auto set = [&](uint32_t v) { editNode(list, index, L"Set " + what, [&](ai::Node& x) { x.args[size_t(p)] = v; }); };
+        switch (pi.type) {
+        case ai::Param::Unit:
+        case ai::Param::Building:
+        case ai::Param::Military:
+            if (pick(L"Search unit types", unitItems(), std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
+            return;
+        case ai::Param::Upgrade:
+            if (pick(L"Search upgrades", datItems("upgrades", 61), std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
+            return;
+        case ai::Param::Tech:
+            if (pick(L"Search technologies", datItems("techdata", 44), std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
+            return;
+        case ai::Param::Compare:
+            if (pick(L"Compare", {{L"less than", L"", "0"}, {L"more than", L"", "1"}}, std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
+            return;
+        case ai::Param::Player: {
+            std::vector<ListPickItem> items;
+            for (int k = 0; k < 12; ++k) items.push_back({L"Player " + std::to_wstring(k + 1), L"", std::to_string(k)});
+            if (pick(L"Player", items, std::to_string(now), chip, picked)) set(uint32_t(std::atoi(picked.c_str())));
+            return;
+        }
+        case ai::Param::Frames: {
+            wchar_t b[32];
+            std::swprintf(b, 32, L"%g", std::round(now / 2.4) / 10.0);
+            std::string text;
+            if (!type(L"Seconds", narrow(b), chip, text, L"Seconds at Fastest speed (24 game frames each). The script keeps the time in frames.")) return;
+            char* end = nullptr;
+            const double s = std::strtod(text.c_str(), &end);
+            if (text.empty() || *end || s < 0 || s > 2730) return setMessage(L"Type a number of seconds from 0 to 2730");
+            set(uint32_t(s * 24 + 0.5));
+            return;
+        }
+        default: {
+            const uint32_t max = pi.type == ai::Param::Dword ? 0xFFFFFFFFu : pi.type == ai::Param::Word ? 0xFFFFu : 0xFFu;
+            std::string text;
+            if (!type(what, std::to_string(now), chip, text, L"A number from 0 to " + std::to_wstring(max))) return;
+            char* end = nullptr;
+            const unsigned long long v = std::strtoull(text.c_str(), &end, 10);
+            if (text.empty() || *end || v > max) return setMessage(L"Type a number from 0 to " + std::to_wstring(max));
+            set(uint32_t(v));
+            return;
+        }
+        }
+    }
+    // A jump's label (its k-th block parameter).
+    void editLabel(const ListPath& list, int index, int k, draw::Rect chip) {
+        ai::Doc* d = doc();
+        ai::Node* n = d ? nodeIn(*d, list, index) : nullptr;
+        if (!n || k >= int(n->labels.size())) return;
+        std::vector<std::string> labels;
+        labelsOf(d->body, labels);
+        std::vector<ListPickItem> items;
+        for (const auto& l : labels) items.push_back({widen(l), L"Labels of the script", l});
+        items.push_back({L"New label\x2026", L"", "\x01"});
+        std::string picked;
+        if (!pick(L"Go to a label", items, n->labels[size_t(k)], chip, picked)) return;
+        if (picked == "\x01") {
+            std::string name;
+            if (!type(L"New label", "", chip, name, L"A Label block with this name goes at the end of the script") || name.empty()) return;
+            const int s = gAi.sel;
+            aiEdit(L"New label", [&](ai::Project& p) {
+                ai::Doc& dd = p.scripts[size_t(s)];
+                if (ai::Node* x = nodeIn(dd, list, index)) x->labels[size_t(k)] = name;
+                ai::Node l = ai::makeNode(ai::Node::Kind::Label);
+                l.text = name;
+                dd.body.push_back(l);
+            });
+            invalidate();
+            return;
+        }
+        editNode(list, index, L"Set the label", [&](ai::Node& x) { x.labels[size_t(k)] = picked; });
+    }
+    // An If's condition.
+    void editCondition(const ListPath& list, int index, draw::Rect r) {
+        ai::Doc* d = doc();
+        ai::Node* n = d ? nodeIn(*d, list, index) : nullptr;
+        if (!n) return;
+        std::vector<ListPickItem> items;
+        for (uint8_t op : ai::conditions()) items.push_back({conditionTitle(op), L"", std::to_string(op)});
+        std::string picked;
+        if (!pick(L"If", items, std::to_string(n->op), r, picked)) return;
+        const uint8_t op = uint8_t(std::atoi(picked.c_str()));
+        editNode(list, index, L"Set the condition", [&](ai::Node& x) {
+            if (x.op == op) return;
+            const ai::Node fresh = [&] {
+                ai::Node t = ai::makeNode(ai::Node::Kind::If);
+                t.op = op, t.args.clear();
+                for (const ai::ParamInfo& pi : ai::conditionParams(op)) t.args.push_back(pi.type == ai::Param::Unit ? 0u : pi.type == ai::Param::Percent ? 128u : 1u);
+                return t;
+            }();
+            x.op = op, x.args = fresh.args;
+        });
+    }
+    static std::wstring conditionTitle(uint8_t op) {
+        std::wstring s = widen(ai::conditionSentence(op));
+        // ({unit} -> "…": a title for the list)
+        std::wstring out;
+        bool in = false;
+        for (wchar_t ch : s) {
+            if (ch == L'{') in = true, out += L"\x2026";
+            else if (ch == L'}') in = false;
+            else if (!in) out += ch;
+        }
+        return L"If " + out;
+    }
+
+    // --- Adding and changing blocks -----------------------------------------------------------------------------------
+    static std::wstring commandTitle(const ai::CommandInfo& ci) {
+        std::wstring out;
+        bool in = false;
+        for (wchar_t ch : widen(ci.sentence)) {
+            if (ch == L'{') in = true, out += L"\x2026";
+            else if (ch == L'}') in = false;
+            else if (!in) out += ch;
+        }
+        return out + L"   (" + widen(ci.name) + L")";
+    }
+    void addBlock(const ListPath& list, draw::Rect under) {
+        std::vector<ListPickItem> items;
+        for (const ai::KindInfo& k : ai::kinds())
+            if (k.kind != ai::Node::Kind::Command) items.push_back({widen(k.title), L"Blocks", std::string("k") + k.key});
+        // (in an Attack's list: the attack commands first)
+        for (const ai::CommandInfo& ci : ai::commands())
+            items.push_back({commandTitle(ci), widen(ci.group), "c" + std::to_string(ci.op)});
+        std::string picked;
+        if (!pick(L"Add a block", items, "", under, picked) || picked.empty()) return;
+        ai::Node n;
+        if (picked[0] == 'c') n = ai::makeCommand(uint8_t(std::atoi(picked.c_str() + 1)));
+        else
+            for (const ai::KindInfo& k : ai::kinds())
+                if (picked.substr(1) == k.key) n = ai::makeNode(k.kind);
+        if (n.kind == ai::Node::Kind::Label) {
+            std::string name;
+            if (!type(L"Label", "", under, name, L"The jump commands go to the label by its name") || name.empty()) return;
+            n.text = name;
+        }
+        int at = 0;
+        editList(list, L"Add a block", [&](std::vector<ai::Node>& l) {
+            l.push_back(n);
+            at = int(l.size()) - 1;
+        });
+        sel_ = {list, at};
+    }
+    void removeSelected() {
+        if (sel_.index < 0) return;
+        const Sel s = sel_;
+        editList(s.list, L"Delete a block", [&](std::vector<ai::Node>& l) {
+            if (s.index < int(l.size())) l.erase(l.begin() + s.index);
+        });
+        ai::Doc* d = doc();
+        std::vector<ai::Node>* l = d ? listIn(*d, s.list) : nullptr;
+        sel_.index = l && !l->empty() ? std::min(s.index, int(l->size()) - 1) : -1;
+    }
+    void duplicateSelected() {
+        if (sel_.index < 0) return;
+        const Sel s = sel_;
+        editList(s.list, L"Duplicate a block", [&](std::vector<ai::Node>& l) {
+            if (s.index < int(l.size())) l.insert(l.begin() + s.index + 1, l[size_t(s.index)]);
+        });
+        sel_.index = s.index + 1;
+    }
+    void copySelected(bool cut) {
+        ai::Doc* d = doc();
+        ai::Node* n = d && sel_.index >= 0 ? nodeIn(*d, sel_.list, sel_.index) : nullptr;
+        if (!n) return;
+        clip_ = {*n};
+        if (cut) removeSelected();
+        else setMessage(L"Copied 1 block");
+    }
+    void paste() {
+        if (clip_.empty() || !doc()) return;
+        const ListPath list = sel_.index >= 0 ? sel_.list : ListPath{};
+        int at = 0;
+        editList(list, L"Paste", [&](std::vector<ai::Node>& l) {
+            at = sel_.index >= 0 ? std::min(sel_.index + 1, int(l.size())) : int(l.size());
+            l.insert(l.begin() + at, clip_.begin(), clip_.end());
+        });
+        sel_ = {list, at};
+    }
+    void toggle(const ListPath& list, int index) {
+        editNode(list, index, L"Turn a block on or off", [](ai::Node& n) { n.enabled = !n.enabled; });
+    }
+    void nudge(int delta) {
+        if (sel_.index < 0) return;
+        ai::Doc* d = doc();
+        std::vector<ai::Node>* l = d ? listIn(*d, sel_.list) : nullptr;
+        const int to = sel_.index + delta;
+        if (!l || to < 0 || to >= int(l->size())) return;
+        const Sel s = sel_;
+        editList(s.list, L"Move a block", [&](std::vector<ai::Node>& x) { std::swap(x[size_t(s.index)], x[size_t(to)]); });
+        sel_.index = to;
+    }
+    void step(int delta) {
+        ai::Doc* d = doc();
+        std::vector<ai::Node>* l = d ? listIn(*d, sel_.list) : nullptr;
+        if (!l || l->empty()) return;
+        sel_.index = std::clamp(sel_.index + delta, 0, int(l->size()) - 1);
+        invalidate();
+    }
+    void editFirstValue() {
+        for (const Hit& h : hits_)
+            if (h.click && !h.drag && h.list == sel_.list && h.index == sel_.index) {
+                auto f = h.click;
+                return f();
+            }
+    }
+    // A dragged block goes before block `to` of list `dest` (not into itself).
+    void moveBlock(const ListPath& from, int index, const ListPath& dest, int to) {
+        ListPath self = from;
+        self.push_back(index);
+        if (dest.size() >= self.size() && std::equal(self.begin(), self.end(), dest.begin())) return;  // (into itself)
+        const int s = gAi.sel;
+        int at = to;
+        aiEdit(L"Move a block", [&](ai::Project& p) {
+            ai::Doc& d = p.scripts[size_t(s)];
+            std::vector<ai::Node>* a = listIn(d, from);
+            if (!a || index >= int(a->size())) return;
+            ai::Node n = (*a)[size_t(index)];
+            // (the destination's path before the source goes: a list after it in the same list moves up one)
+            ListPath dp = dest;
+            if (from.size() < dp.size() && std::equal(from.begin(), from.end(), dp.begin()) && dp[from.size()] > index) --dp[from.size()];
+            if (dest == from && to > index) --at;
+            a->erase(a->begin() + index);
+            std::vector<ai::Node>* b = listIn(d, dp);
+            if (!b) return;
+            at = std::clamp(at, 0, int(b->size()));
+            b->insert(b->begin() + at, std::move(n));
+            sel_ = {dp, at};
+        });
+        invalidate();
+    }
+    void dropAt(draw::Point pt) {
+        drag_.dropOk = false;
+        int best = INT_MAX;
+        for (const Slot& s : slots_) {
+            if (pt.x < s.x - scale(20)) continue;
+            const int dist = std::abs(pt.y - s.y);
+            if (dist < best) best = dist, drag_.dropList = s.list, drag_.dropIndex = s.index, drag_.dropOk = true;
+        }
+    }
+
+    // --- Scripts ------------------------------------------------------------------------------------------------------
+    static std::string freeId() {
+        for (int n = 1; n < 1000; ++n) {
+            char b[8];
+            std::snprintf(b, sizeof b, "S%03d", n);
+            if (std::none_of(gAi.proj.scripts.begin(), gAi.proj.scripts.end(), [&](const ai::Doc& d) { return d.id == b; }) &&
+                std::none_of(gAi.gameEntries.begin(), gAi.gameEntries.end(), [&](const ai::Entry& e) { return e.id == b; }))
+                return b;
+        }
+        return "S999";
+    }
+    void newScript() {
+        aiEdit(L"New script", [&](ai::Project& p) {
+            ai::Doc d;
+            d.id = freeId(), d.name = "New script";
+            d.body.push_back(ai::makeNode(ai::Node::Kind::StartTown));
+            p.scripts.push_back(std::move(d));
+            gAi.sel = int(p.scripts.size()) - 1;
+        });
+        sel_ = {};
+        invalidate();
+    }
+    void copyGameScript(draw::Rect under) {
+        std::vector<ListPickItem> items;
+        for (size_t i = 0; i < gAi.gameEntries.size(); ++i) {
+            const ai::Entry& e = gAi.gameEntries[i];
+            items.push_back({widen(e.name) + L"   (" + widen(e.id) + L")", e.flags & 2 ? L"Not shown in the game's editor" : e.bw ? L"Brood War" : L"StarCraft",
+                             std::to_string(i)});
+        }
+        std::string picked;
+        if (!pick(L"Copy a game script", items, "", under, picked)) return;
+        const size_t i = size_t(std::atoi(picked.c_str()));
+        if (i >= gAi.gameEntries.size() || !shellState().ed) return;
+        ai::Script s;
+        std::string err;
+        if (!ai::decodeGame(shellState().ed->gameData(), gAi.gameEntries[i], s, err)) return setMessage(L"Could not read the script: " + widen(err));
+        const std::string id = freeId();
+        aiEdit(L"Copy a game script", [&](ai::Project& p) {
+            ai::Doc d = ai::fromScript(s);
+            d.id = id;
+            p.scripts.push_back(std::move(d));
+            gAi.sel = int(p.scripts.size()) - 1;
+        });
+        sel_ = {};
+        setMessage(L"Copied " + widen(s.name) + L" (" + widen(s.id) + L") as " + widen(id));
+        invalidate();
+    }
+    void deleteScript(int i) {
+        if (i < 0 || i >= int(gAi.proj.scripts.size())) return;
+        aiEdit(L"Delete a script", [&](ai::Project& p) { p.scripts.erase(p.scripts.begin() + i); });
+        sel_ = {};
+        invalidate();
+    }
+
+    // --- Painting -----------------------------------------------------------------------------------------------------
+    void paintSide(draw::Canvas& c) {
+        const int w = sideW();
+        c.fill({0, 0, w, height()}, kPanel);
+        c.fill({w - 1, 0, w, height()}, kBorder);
+        int y = scale(12);
+        c.text({scale(12), y, w, y + scale(24)}, tr(L"Scripts"), kDim, draw::kLeft | draw::kMiddle);
+        y += scale(30);
+        for (int i = 0; i < int(gAi.proj.scripts.size()); ++i) {
+            const ai::Doc& d = gAi.proj.scripts[size_t(i)];
+            const draw::Rect r{scale(6), y, w - scale(6), y + scale(40)};
+            const bool on = i == gAi.sel, over = hot(r);
+            if (on || over) c.roundBox(r, on ? kSel : kCtlHot, on ? kAccent : kBorderHot, float(scale(4)));
+            c.text({r.left + scale(8), r.top + scale(2), r.right - scale(30), r.top + scale(21)}, widen(d.name.empty() ? std::string("(no name)") : d.name), kText,
+                   draw::kLeft | draw::kMiddle | draw::kEllipsis);
+            bool bad = false;
+            for (const std::string& p : gAi.problems) bad = bad || p.rfind(d.id + ":", 0) == 0;
+            c.text({r.left + scale(8), r.top + scale(20), r.right - scale(30), r.bottom - scale(2)}, widen(d.id) + (bad ? tr(L"   has problems") : L""), bad ? kTrigRed : kDim,
+                   draw::kLeft | draw::kMiddle);
+            hit(r, [this, i] { gAi.sel = i, sel_ = {}, scroll_ = 0, invalidate(); }, widen(d.name) + L" (" + widen(d.id) + L")");
+            if (over || on) {
+                const draw::Rect del{r.right - scale(28), r.top + scale(8), r.right - scale(4), r.top + scale(32)};
+                kitpaint::drawIconFace(c, del, UiIcon::Delete, kitpaint::Tone::Danger, false, hot(del));
+                hit(del, [this, i] {
+                    if (gRoot && msgbox::ask(*gRoot, tr(L"Delete the script"), tr(L"Delete the script? Undo brings it back."), {tr(L"Delete"), tr(L"Cancel")},
+                                             msgbox::Icon::Warning) != 0)
+                        return;
+                    deleteScript(i);
+                }, tr(L"Delete the script"));
+            }
+            y += scale(44);
+        }
+        if (gAi.proj.scripts.empty()) {
+            c.text({scale(14), y, w, y + scale(24)}, tr(L"None"), kFaint, draw::kLeft | draw::kMiddle);
+            y += scale(30);
+        }
+        y += scale(6);
+        const draw::Rect add{scale(6), y, w - scale(6), y + scale(30)};
+        kitpaint::drawAddRowFace(c, add, tr(L"New script"), hot(add));
+        hit(add, [this] { newScript(); });
+        y += scale(36);
+        const draw::Rect copy{scale(6), y, w - scale(6), y + scale(30)};
+        kitpaint::drawAddRowFace(c, copy, tr(L"Copy a game script\x2026"), hot(copy));
+        hit(copy, [this, copy] { copyGameScript(copy); }, tr(L"A script of the game as blocks, to change"));
+        // (the file's settings and its room, at the bottom)
+        const int by = height() - scale(78);
+        c.fill({0, by, w - 1, by + 1}, kBorder);
+        const draw::Rect keep{scale(12), by + scale(10), w - scale(8), by + scale(34)};
+        const std::wstring keepText = gAi.proj.keepGame ? tr(L"Game scripts: kept") : tr(L"Game scripts: left out");
+        kitpaint::drawChipFace(c, keep, hot(keep));
+        c.text({keep.left + scale(6), keep.top, keep.right, keep.bottom}, keepText, kTrigBlue, draw::kLeft | draw::kMiddle);
+        hit(keep, [this, keep] {
+            std::string picked;
+            if (!pick(L"The game's scripts", {{L"Kept (Run AI script with a game script still works)", L"", "1"}, {L"Left out (more room for this project's scripts)", L"", "0"}},
+                      gAi.proj.keepGame ? "1" : "0", keep, picked))
+                return;
+            aiEdit(L"Game scripts", [&](ai::Project& p) { p.keepGame = picked == "1"; });
+            invalidate();
+        }, tr(L"Keep the game's scripts in the file that the map copies, or leave them out"));
+        wchar_t b[96];
+        std::swprintf(b, 96, tr(L"Room left: %zu bytes"), gAi.space);
+        c.text({scale(12), by + scale(42), w - scale(8), by + scale(66)}, b, gAi.space < 512 ? kTrigRed : kDim, draw::kLeft | draw::kMiddle);
+    }
+
+    void paintScript(draw::Canvas& c) {
+        const int x0 = sideW() + scale(24), w = width() - x0 - scale(24);
+        const int infoH = scale(96);
+        viewH_ = height() - infoH;
+        ai::Doc* d = doc();
+        if (!d) {
+            c.text({x0, scale(24), x0 + w, scale(48)}, tr(L"No AI scripts yet. Make one with New script, or Copy a game script to change it."), kDim, draw::kLeft | draw::kMiddle);
+            return;
+        }
+        slots_.clear();
+        c.pushClip({sideW(), 0, width(), viewH_});
+        int y = scale(16) - scroll_;
+        // The name (large; a click renames it), then the ID and the settings as chips.
+        {
+            draw::FontDesc fd;
+            fd.px = scale(20), fd.bold = true;
+            const draw::Font of = c.setFont(c.font(fd));
+            const std::wstring name = widen(d->name.empty() ? std::string("(no name)") : d->name);
+            const draw::Rect t{x0, y, x0 + std::min(w, c.measure(name) + scale(4)), y + scale(32)};
+            c.text(t, name, hot(t) ? kTrigBlue : kText, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+            c.setFont(of);
+            hit(t, [this, t] {
+                std::string name;
+                if (ai::Doc* dd = doc(); dd && type(L"Script name", dd->name, t, name)) aiEdit(L"Rename the script", [&](ai::Project& p) { p.scripts[size_t(gAi.sel)].name = name; });
+                invalidate();
+            }, tr(L"Rename (the name shows only in StarDraft)"));
+            y += scale(40);
+        }
+        {
+            int x = x0;
+            auto word = [&](const std::wstring& s) {
+                const int tw = c.measure(s);
+                c.text({x, y, x + tw, y + scale(24)}, s, kText, draw::kLeft | draw::kMiddle);
+                x += tw + scale(4);
+            };
+            auto chip = [&](const std::wstring& s, std::function<void(draw::Rect)> f, const std::wstring& tip, bool bad = false) {
+                const int tw = c.measure(s) + scale(10);
+                const draw::Rect r{x, y + scale(1), x + tw, y + scale(23)};
+                kitpaint::drawChipFace(c, r, hot(r), false, bad);
+                c.text(r, s, bad ? kTrigRed : kTrigBlue, draw::kCenter | draw::kMiddle);
+                hit(r, [f, r] { f(r); }, tip);
+                x += tw + scale(12);
+            };
+            bool badId = d->id.size() != 4;
+            word(tr(L"ID"));
+            chip(widen(d->id), [this](draw::Rect r) {
+                std::string id;
+                if (ai::Doc* dd = doc(); dd && type(L"Script ID", dd->id, r, id, L"4 letters or digits. Run AI script runs the script by it. With a game script's ID, this script replaces that script in the map."))
+                    aiEdit(L"Set the ID", [&](ai::Project& p) { p.scripts[size_t(gAi.sel)].id = id; });
+                invalidate();
+            }, tr(L"The 4-letter ID that Run AI script uses"), badId);
+            word(tr(L"Needs a location:"));
+            chip(d->flags & 1 ? tr(L"Yes") : tr(L"No"), [this](draw::Rect r) { setFlag(1, r, L"Needs a location"); },
+                 tr(L"Yes: run it with Run AI script at location. The commands \"at the location\" use that location."));
+            word(tr(L"Brood War:"));
+            chip(d->flags & 4 ? tr(L"Yes") : tr(L"No"), [this](draw::Rect r) { setFlag(4, r, L"Brood War"); }, tr(L"A Brood War script"));
+            y += scale(36);
+        }
+        // The script's problems.
+        for (const std::string& p : gAi.problems)
+            if (p.rfind(d->id + ":", 0) == 0 || p.find(':') == std::string::npos || d->id.size() != 4) {
+                c.icon({x0, y, x0 + scale(18), y + scale(22)}, int(UiIcon::Error), kTrigRed, scale(16));
+                c.text({x0 + scale(24), y, x0 + w, y + scale(22)}, widen(p), kTrigRed, draw::kLeft | draw::kMiddle | draw::kEllipsis);
+                y += scale(24);
+            }
+        y += scale(6);
+        paintList(c, *d, d->body, {}, x0, w, y, false);
+        contentH_ = y + scroll_ + scale(40);
+        c.popClip();
+        if (drag_.moved && drag_.dropOk)
+            for (const Slot& s : slots_)
+                if (s.list == drag_.dropList && s.index == drag_.dropIndex) kitpaint::drawDropLine(c, s.x, s.x + s.w, s.y);
+        paintInfo(c, {sideW(), viewH_, width(), height()});
+    }
+    void setFlag(uint32_t bit, draw::Rect r, const wchar_t* what) {
+        ai::Doc* d = doc();
+        if (!d) return;
+        std::string picked;
+        if (!pick(what, {{L"Yes", L"", "1"}, {L"No", L"", "0"}}, d->flags & bit ? "1" : "0", r, picked)) return;
+        aiEdit(L"Set the script's settings", [&](ai::Project& p) {
+            auto& f = p.scripts[size_t(gAi.sel)].flags;
+            f = picked == "1" ? f | bit : f & ~bit;
+        });
+        invalidate();
+    }
+
+    // A block's sentence: its words, its values as chips. Returns the height.
+    int sentence(draw::Canvas& c, ai::Node& n, const ListPath& list, int index, int x0, int y0, int width, bool dim) {
+        const int lineH = scale(24);
+        int x = x0, y = y0;
+        const std::vector<ai::ParamInfo> params = ai::nodeParams(n);
+        const std::wstring s = widen(ai::nodeSentence(n));
+        int blockK = 0;
+        auto put = [&](const std::wstring& word, bool chip, std::function<void(draw::Rect)> click, bool bad, const std::wstring& tip) {
+            const int pad = chip ? scale(5) : 0, tw = c.measure(word) + 2 * pad;
+            if (!chip && !word.empty() && std::wstring(L",.)/").find(word[0]) != std::wstring::npos && x > x0) x -= scale(4);  // (", priority": no gap after the chip)
+            if (x > x0 && x + tw > x0 + width) x = x0, y += lineH;
+            const draw::Rect r{x, y, x + tw, y + lineH};
+            if (chip) {
+                const draw::Rect cr{r.left, r.top + scale(2), r.right, r.bottom - scale(2)};
+                kitpaint::drawChipFace(c, cr, hot(cr), dim, bad && !dim);
+                c.text({r.left + pad, r.top, r.right - pad, r.bottom}, word, dim ? kFaint : bad ? kTrigRed : kTrigBlue, draw::kLeft | draw::kMiddle);
+                hits_.push_back({cr, [click, cr] { click(cr); }, tip, false, list, index});
+            } else if (click) {
+                const bool over = hot(r);
+                c.text(r, word, dim ? kFaint : over ? kTrigBlue : kAccent, draw::kLeft | draw::kMiddle);
+                if (over) c.line(r.left, r.bottom - scale(4), r.right, r.bottom - scale(4), kTrigBlue);
+                hits_.push_back({r, [click, r] { click(r); }, tip, false, list, index});
+            } else {
+                c.text(r, word, dim ? kFaint : kText, draw::kLeft | draw::kMiddle);
+            }
+            x += tw + (chip ? scale(4) : 0);
+        };
+        // (the words; "{name}": a value)
+        size_t i = 0;
+        std::wstring word;
+        const bool isIf = n.kind == ai::Node::Kind::If;
+        auto flush = [&] {
+            if (word.empty()) return;
+            if (isIf && word != L"If ") {  // (an If's condition words: a link that changes the condition)
+                std::wstringstream ss(word);
+                std::wstring w;
+                while (ss >> w) put(w + L" ", false, [this, list, index](draw::Rect r) { editCondition(list, index, r); }, false, tr(L"Change the condition"));
+            } else {
+                std::wstringstream ss(word);
+                std::wstring w;
+                while (ss >> w) put(w + L" ", false, nullptr, false, L"");
+            }
+            word.clear();
+        };
+        while (i < s.size()) {
+            if (s[i] == L'{') {
+                const size_t e = s.find(L'}', i);
+                if (e == std::wstring::npos) break;
+                flush();
+                const std::string name = narrow(s.substr(i + 1, e - i - 1));
+                i = e + 1;
+                int p = -1;
+                for (size_t k = 0; k < params.size(); ++k)
+                    if (name == params[k].name) p = int(k);
+                if (n.kind == ai::Node::Kind::Label) {
+                    put(widen(n.text.empty() ? std::string("(no name)") : n.text), true, [this, list, index](draw::Rect r) {
+                        std::string text;
+                        ai::Doc* d = doc();
+                        ai::Node* x = d ? nodeIn(*d, list, index) : nullptr;
+                        if (!x || !type(L"Label", x->text, r, text, L"The jump commands go to the label by its name")) return;
+                        // (the jumps to it follow the new name)
+                        const std::string old = x->text;
+                        aiEdit(L"Rename the label", [&](ai::Project& pr) {
+                            ai::Doc& dd = pr.scripts[size_t(gAi.sel)];
+                            std::function<void(std::vector<ai::Node>&)> walk = [&](std::vector<ai::Node>& l) {
+                                for (ai::Node& m : l) {
+                                    for (std::string& t : m.labels)
+                                        if (t == old) t = text;
+                                    for (auto& sub : m.lists) walk(sub);
+                                }
+                            };
+                            walk(dd.body);
+                            if (ai::Node* y = nodeIn(dd, list, index)) y->text = text;
+                        });
+                        invalidate();
+                    }, n.text.empty(), tr(L"Rename the label (the jumps to it follow)"));
+                    continue;
+                }
+                if (p < 0) continue;
+                const ai::ParamInfo& pi = params[size_t(p)];
+                if (pi.type == ai::Param::Block) {
+                    const int k = blockK++;
+                    const std::string l = k < int(n.labels.size()) ? n.labels[size_t(k)] : std::string();
+                    std::vector<std::string> labels;
+                    if (ai::Doc* d = doc()) labelsOf(d->body, labels);
+                    const bool bad = l.empty() || std::find(labels.begin(), labels.end(), l) == labels.end();
+                    put(l.empty() ? tr(L"(a label)") : widen(l), true, [this, list, index, k](draw::Rect r) { editLabel(list, index, k, r); }, bad,
+                        bad ? tr(L"The script has no label with this name") : tr(L"The label it goes to"));
+                } else if (pi.type == ai::Param::Text) {
+                    put(L"\"" + widen(n.text) + L"\"", true, [this, list, index](draw::Rect r) {
+                        std::string text;
+                        ai::Doc* d = doc();
+                        ai::Node* x = d ? nodeIn(*d, list, index) : nullptr;
+                        if (x && type(L"Text", x->text, r, text)) editNode(list, index, L"Set the text", [&](ai::Node& m) { m.text = text; });
+                    }, false, L"");
+                } else {
+                    const uint32_t v = p < int(n.args.size()) ? n.args[size_t(p)] : 0;
+                    put(aiValueText(pi, v), true, [this, list, index, p](draw::Rect r) { editValue(list, index, p, r); }, false, pi.type == ai::Param::Frames ? std::to_wstring(v) + tr(L" game frames") : widen(pi.name));
+                }
+                continue;
+            }
+            word += s[i++];
+        }
+        flush();
+        return y + lineH - y0;
+    }
+
+    void paintList(draw::Canvas& c, ai::Doc& d, std::vector<ai::Node>& l, const ListPath& path, int x, int w, int& y, bool dimAll) {
+        const int padY = scale(8);
+        for (int i = 0; i < int(l.size()); ++i) {
+            ai::Node& n = l[size_t(i)];
+            slots_.push_back({path, i, y - scale(2), x, w});
+            const bool on = sel_.index == i && sel_.list == path;
+            const bool moving = drag_.moved && drag_.index == i && drag_.list == path;
+            const bool dim = dimAll || !n.enabled || moving;
+            const ai::KindInfo& ki = ai::kindInfo(n.kind);
+            const bool container = !ki.lists.empty();
+            const int textX = x + scale(26);
+            // (measured: the sentence's height, then the block and the text)
+            const size_t hitsBefore = hits_.size();
+            const int h = sentence(c, n, path, i, textX, -10000, w - scale(120), dim);
+            hits_.resize(hitsBefore);
+            const draw::Rect head{x, y, x + w, y + h + 2 * padY};
+            const bool rowHot = hot(head);
+            c.roundBox(head, moving ? kCtlDown : on ? kSel : container ? kCtlHot : kCtl, on ? kTrigBlue : kBorder, float(scale(4)));
+            if (!dim) c.fill({head.left + scale(2), head.top + scale(5), head.left + scale(4), head.bottom - scale(5)}, container ? kGood : kTrigBlue);
+            // (the row: a click selects it, a drag moves it; its values are hits of their own, over it)
+            hits_.push_back({head, [this, path, i] { sel_ = {path, i}, invalidate(); }, L"", true, path, i});
+            if (on || rowHot) kitpaint::drawGrip(c, head.left + scale(7), head.top + scale(9 + 12 - 6), on);
+            sentence(c, n, path, i, textX, y + padY, w - scale(120), dim);
+            if ((on || rowHot) && !drag_.moved) {
+                const kitpaint::Ico glyphs[3] = {UiIcon::Power, UiIcon::Duplicate, UiIcon::Delete};
+                const wchar_t* tips[3] = {n.enabled ? L"Turn off" : L"Turn on", L"Duplicate", L"Delete (Del)"};
+                const kitpaint::Tone tones[3] = {kitpaint::Tone::Quiet, kitpaint::Tone::Normal, kitpaint::Tone::Danger};
+                const draw::Rect line{head.left, head.top + padY - scale(2), head.right - scale(4), head.top + padY + scale(26)};
+                for (int k = 0; k < 3; ++k) {
+                    const draw::Rect br = kitpaint::rowActionRect(line, k, 3);
+                    kitpaint::drawIconFace(c, br, glyphs[k], tones[k], k == 0 && !n.enabled, hot(br));
+                    hits_.push_back({br, [this, path, i, k] {
+                                         sel_ = {path, i};
+                                         if (k == 0) toggle(path, i);
+                                         else if (k == 1) duplicateSelected();
+                                         else removeSelected();
+                                     },
+                                     tr(tips[k]), false, path, i});
+                }
+            }
+            y = head.bottom + scale(4);
+            if (container) {
+                const int ix = x + scale(28), iw = w - scale(28);
+                for (size_t li = 0; li < n.lists.size() && li < ki.lists.size(); ++li) {
+                    if (ki.lists.size() > 1) {
+                        c.text({ix, y, ix + iw, y + scale(24)}, tr(widen(ki.lists[li]).c_str()), std::string(ki.lists[li]) == "Else" ? kDim : kGood, draw::kLeft | draw::kMiddle);
+                        y += scale(26);
+                    }
+                    ListPath sub = path;
+                    sub.push_back(i), sub.push_back(int(li));
+                    paintList(c, d, n.lists[li], sub, ix, iw, y, dim);
+                }
+                c.fill({x + scale(10), head.bottom, x + scale(12), y - scale(4)}, on ? kTrigBlue : kBorder);
+            }
+            y += scale(2);
+        }
+        slots_.push_back({path, int(l.size()), y - scale(2), x, w});
+        const draw::Rect add{x, y, x + w, y + scale(28)};
+        kitpaint::drawAddRowFace(c, add, tr(L"Add a block"), hot(add));
+        hit(add, [this, path, add] { addBlock(path, add); });
+        y += scale(34);
+    }
+
+    // Under the blocks: what the selected block does, and the room in the file.
+    void paintInfo(draw::Canvas& c, draw::Rect r) {
+        c.fill(r, kPanel);
+        c.fill({r.left, r.top, r.right, r.top + 1}, kBorder);
+        ai::Doc* d = doc();
+        ai::Node* n = d && sel_.index >= 0 ? nodeIn(*d, sel_.list, sel_.index) : nullptr;
+        const int x = r.left + scale(24);
+        if (!n) {
+            c.text({x, r.top + scale(10), r.right - scale(12), r.top + scale(34)}, tr(L"Select a block to see what it does. Build puts the scripts into the map."), kDim,
+                   draw::kLeft | draw::kMiddle);
+            return;
+        }
+        std::wstring title, help;
+        if (n->kind == ai::Node::Kind::Command) {
+            const ai::CommandInfo* ci = ai::command(n->op);
+            title = ci ? widen(ci->name) : L"?";
+            help = ci ? widen(ci->help) : L"";
+            if (ci && ci->location) help += tr(L" Needs Run AI script at location.");
+        } else if (n->kind == ai::Node::Kind::If) {
+            const ai::CommandInfo* ci = ai::command(n->op);
+            title = L"If (" + (ci ? widen(ci->name) : L"?") + L")";
+            help = widen(ai::kindInfo(n->kind).help);
+        } else {
+            title = widen(ai::kindInfo(n->kind).title);
+            help = widen(ai::kindInfo(n->kind).help);
+        }
+        draw::FontDesc fd;
+        fd.bold = true;
+        const draw::Font of = c.setFont(c.font(fd));
+        c.text({x, r.top + scale(10), r.right - scale(12), r.top + scale(32)}, title, kText, draw::kLeft | draw::kMiddle);
+        c.setFont(of);
+        c.text({x, r.top + scale(36), r.right - scale(24), r.bottom - scale(8)}, help, kDim, draw::kLeft);
+    }
+};

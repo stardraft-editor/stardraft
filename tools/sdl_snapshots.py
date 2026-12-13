@@ -45,7 +45,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (name, arguments, needs): needs is "" (nothing), "data" (--install), "map" (--map and --install) or "project".
 # Dialog sizes are those of the dialogs on Windows at scale 1 (a map's dialog sets its own size).
-WORKSPACES = ["map", "data", "triggers", "assets", "project", "briefing", "files", "props", "players",
+WORKSPACES = ["map", "data", "triggers", "assets", "project", "briefing", "files", "aiscripts", "props", "players",
               "classictriggers", "classic"]  # main_sdl.cpp, kWorkspaceNames
 MODES = ["units", "terrain", "doodads", "sprites", "locations"]  # main_sdl.cpp, --mode
 

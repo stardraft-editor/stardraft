@@ -342,12 +342,16 @@ bool trigIsPerPlayer(const std::string& v, const char* holds) {
     return it != vars.end() && it->second->variable.kind == TriggerVariable::Kind::PerPlayer && it->second->variable.holds == holds;
 }
 
+std::vector<std::pair<std::string, std::string>> aiProjectScripts();  // (core/views_ai_scripts.inc: name, ID)
 // How a value reads in a sentence (type: the value's type, which may follow a property).
 std::wstring trigValueText(const std::string& type, const std::string& v) {
     if (type == "UnitProperties") {
         const std::string text = unitPropsText(v);
         return text.empty() ? L"(default properties)" : widen(text);
     }
+    if (type == "AIScript" && v.size() == 4)  // (an AI script of the project: its name)
+        for (const auto& [name, id] : aiProjectScripts())
+            if (id == v) return widen(name);
     const TriggerType* t = triggerType(type);
     const Editor* ed = appState().ed.get();
     if (!t) return v.empty() ? L"(" + widen(type) + L")" : widen(v);

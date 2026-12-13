@@ -247,6 +247,11 @@ void trigEditParam(TrigParamHit h) {
             }
             items.push_back({widen(ch.label), L"", ch.code});
         }
+        if (typeName == "AIScript") {  // the project's own AI scripts first (the AI scripts workspace), by ID
+            std::vector<ListPickItem> mine;
+            for (const auto& [name, id] : aiProjectScripts()) mine.push_back({widen(name) + L"   (" + widen(id) + L")", L"This project's AI scripts", id});
+            items.insert(items.begin(), mine.begin(), mine.end());
+        }
         const bool player = triggerPlayerType(typeName);
         if (player) {  // a player can also be a number: a variable, a typed value, or a value from the game (Player 1 is 0)
             for (auto& it : trigVariableItems("Number")) items.push_back(it);

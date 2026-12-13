@@ -56,6 +56,7 @@ enum : int {
     ID_PROJ_ADDMUSIC, ID_PROJ_ADDDOTS,  // File > Project > Add music, Add dot images (the Assets workspace: core/media_model.inc)
     ID_FILE_SCMSCX,  // File > Import from SCMSCX: maps from scmscx.com (sdl_scmscx.inc)
     ID_WS_MAP = 720, ID_WS_DATA, ID_WS_TRIGGERS, ID_WS_ASSETS, ID_WS_PROJECT, ID_WS_BRIEFING, ID_WS_FILES, ID_WS_HELP,
+    ID_WS_AISCRIPTS,  // the AI scripts workspace (EUD projects: core/views_ai_scripts.inc); follows the Workspace order
     ID_DOCK_MINI_LEFT = 740, ID_DOCK_MINI_RIGHT, ID_DOCK_TOOLS_LEFT, ID_DOCK_TOOLS_RIGHT,
     ID_SCEN_PLAYERS = 760, ID_SCEN_CHECK, ID_OPT_INSTALL, ID_VIEW_LOG, ID_VIEW_TRIGCODE, ID_VIEW_KIT, ID_SCEN_REPLAY,
     ID_RECENT_MAP = 1200,      // + index, up to kRecentMax
@@ -204,8 +205,8 @@ struct Dock {
     bool triggerCode = false;                          // the Triggers workspace's code pane is shown
     int triggerCodeW = 0;                              // its width, 96-dpi pixels (0: 2/5 of the workspace); drag its edge
     bool scriptPreview = false;                        // the Project page's preview of the selected script is shown
-    int triggerZoom = 100;                             // the trigger pane's size, percent (Ctrl+mouse wheel)
     bool recentList = false;                           // the Start page lists the recent maps and projects as rows (else a grid of cards)
+    int triggerZoom = 100;                             // the trigger pane's size, percent (Ctrl+mouse wheel)
     int unitWinX = 0, unitWinY = 0, unitWinW = 0, unitWinH = 0;  // the Unit properties window: its place (screen points) and size (pixels); W 0: none kept
     int volume = 100;                                  // every sound StarDraft plays, percent (Program options, an SFX entry)
     int unitNames = 2;  // how lists name a unit with a custom name: 0 game, 1 game (custom), 2 custom (game), 3 custom
@@ -232,7 +233,7 @@ inline std::vector<Mode> dockTabOrder(const Dock& d) {
     std::stable_sort(out.begin(), out.end(), [&](Mode a, Mode b) { return d.tabOrder[int(a)] < d.tabOrder[int(b)]; });
     return out;
 }
-enum class Workspace { Map, Data, Triggers, Assets, Project, Briefing, Files, Help, Properties, Players, ClassicTriggers, ClassicSettings };
+enum class Workspace { Map, Data, Triggers, Assets, Project, Briefing, Files, Help, AiScripts, Properties, Players, ClassicTriggers, ClassicSettings };
 // The recent maps and the recent projects: kRecentMax of each are kept (the start page and the quick pick show them
 // all); a menu shows the newest kRecentMenu.
 constexpr int kRecentMax = 50, kRecentMenu = 15;

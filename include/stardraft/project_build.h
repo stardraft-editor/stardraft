@@ -44,7 +44,7 @@ struct RemakeCounts {
 
 // What the steps before euddraft found and made.
 struct BuildReport {
-    std::string failedStep;                     // "media", "triggers", "dat", "remake", "save" or "map" when prepareBuild failed
+    std::string failedStep;                     // "media", "triggers", "dat", "aiscripts", "remake", "save" or "map" when prepareBuild failed
     std::vector<std::string> triggerErrors;     // "Trigger \"name\": message" for each error of the checker
     bool codeGenerated = false;                 // the triggers' code was made: triggerSet and triggerLines are set
     TriggerSet triggerSet;                      // the triggers the code is made from (triggerLines point into its nodes: keep the report where it is)
@@ -65,6 +65,9 @@ const std::vector<std::string>& gameSoundFiles(const GameData& data);
 TriggerMapInfo triggerMapInfo(const Editor& ed);
 // The same, with the project's music tracks and dot images (media.json).
 TriggerMapInfo triggerMapInfo(const Editor& ed, const ProjectMedia& media);
+
+// The project's AI scripts file (aiscripts.json; stardraft/ai_blocks.h).
+std::filesystem::path aiScriptsFileOf(const EudProject& pr);
 
 // The project's triggers file (triggers.json).
 std::filesystem::path triggersFileOf(const EudProject& pr);

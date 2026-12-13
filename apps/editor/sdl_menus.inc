@@ -146,6 +146,7 @@ bool sdlRuns(int id) {
     case ID_WS_BRIEFING:
     case ID_WS_FILES:
     case ID_WS_HELP:
+    case ID_WS_AISCRIPTS:
     case ID_GO_TRIGGERS:  // Ctrl+Shift+T, B, Enter, A, D: the tab's triggers, briefing, properties, assets, data
     case ID_GO_BRIEFING:
     case ID_GO_PROPS:
@@ -294,7 +295,7 @@ bool sdlEnabled(int id) {
     if (mapCommand(id) && (gStartOpen || gNewOpen) && gWorkspace == Workspace::Map) return false;
     // ...and the other workspaces (the side bar's items, Ctrl+1 to 9, View and Scenario's pages): the page stays until
     // Create or Cancel.
-    if (newPageCovers() && ((id > ID_WS_MAP && id <= ID_WS_FILES) || id == ID_SCEN_PROPS || id == ID_SCEN_PLAYERS || id == ID_SCEN_CLASSIC ||
+    if (newPageCovers() && ((id > ID_WS_MAP && id <= ID_WS_FILES) || id == ID_WS_AISCRIPTS || id == ID_SCEN_PROPS || id == ID_SCEN_PLAYERS || id == ID_SCEN_CLASSIC ||
                             id == ID_SCEN_CLASSICTRIG))
         return false;
     if (id == ID_PROJ_COMPILE && gBuilding) return false;  // (a build runs)
@@ -1693,7 +1694,7 @@ void commandSdl(int id) {
     default:
         // (the workspaces in their order; a command this system does not run is gray in the menus, and its key does nothing)
         if (id == ID_WS_HELP) return sdlShowHelp("");  // (the Help workspace; on the start page, the window)
-        if (id >= ID_WS_MAP && id <= ID_WS_FILES) return setWorkspace(Workspace(id - ID_WS_MAP));
+        if ((id >= ID_WS_MAP && id <= ID_WS_FILES) || id == ID_WS_AISCRIPTS) return setWorkspace(Workspace(id - ID_WS_MAP));
         return;
     }
 }

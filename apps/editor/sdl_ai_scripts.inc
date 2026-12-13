@@ -1,0 +1,84 @@
+// The AI scripts workspace on this system: the core's view (core/views_ai_scripts.inc) fills the workspace area
+// (registered with registerWorkspaceView in main_sdl.cpp). Edit's commands and Undo come here from the shell
+// (core/commands_core.inc, sdl_history.inc). Included by main_sdl.cpp before sdl_triggers.inc.
+
+#include "core/views_ai_scripts.inc"
+
+AiScriptsView gSdlAiScripts;
+
+// The workspace shows: the active project's scripts are read again when the project changed.
+void sdlAiScriptsShown() {
+    aiRefresh();
+    gSdlAiScripts.invalidate();
+}
+bool aiScriptsCommand(int id) { return gSdlAiScripts.command(id); }
+bool aiScriptsCanUndo(bool redo) {
+    aiRefresh();
+    return aiCanUndo(redo);
+}
+std::wstring aiScriptsStepName(bool redo) { return aiStepName(redo); }
+// Edit > Undo history: the steps, the newest first (as the other workspaces' lists).
+UndoHistory aiScriptsHistory() {
+    UndoHistory h;
+    for (size_t i = gAi.at; i > 0 && h.done.size() < kHistoryShown; --i) h.done.push_back(gAi.steps[i].second);
+    for (size_t i = gAi.at + 1; i < gAi.steps.size() && h.redo.size() < kHistoryShown; ++i) h.redo.push_back(gAi.steps[i].second);
+    return h;
+}
+
+// --aiscripts demo[bad][:<block>] (bad: a jump to no label): the active project gets a script of each kind of block (saved in its aiscripts.json), and
+// the workspace shows it with that block (of the script's top list) selected; for a snapshot.
+void sdlAiScriptsDemo(const std::string& arg) {
+    aiRefresh();
+    using K = ai::Node::Kind;
+    if (arg.rfind("demo", 0) == 0) {
+        aiEdit(L"Demo", [&](ai::Project& p) {
+            ai::Doc d;
+            d.id = "S001", d.name = "Terran attack waves";
+            d.body.push_back(ai::makeNode(K::StartTown));
+            ai::Node b = ai::makeCommand(0x06);
+            b.args = {2, 111, 80};  // 2 Barracks
+            d.body.push_back(b);
+            ai::Node iff = ai::makeNode(K::If);
+            iff.args = {111};  // the AI has a Barracks
+            ai::Node t = ai::makeCommand(0x4C);
+            t.args = {12, 0};
+            iff.lists[0].push_back(t);
+            ai::Node w = ai::makeCommand(0x02);
+            w.args = {120};
+            iff.lists[1].push_back(w);
+            d.body.push_back(iff);
+            ai::Node every = ai::makeNode(K::Every);
+            every.args = {24 * 90};
+            ai::Node att = ai::makeNode(K::Attack);
+            ai::Node a1 = ai::makeCommand(0x0C), a2 = ai::makeCommand(0x0C);
+            a1.args = {12, 0}, a2.args = {4, 34};
+            att.lists[0] = {a1, a2};
+            every.lists[0].push_back(att);
+            ai::Node par = ai::makeNode(K::Parallel);
+            par.lists[0].push_back(every);
+            d.body.push_back(par);
+            ai::Node lab = ai::makeNode(K::Label);
+            lab.text = "defend";
+            d.body.push_back(lab);
+            ai::Node def = ai::makeCommand(0x13);
+            def.args = {2, 0};
+            d.body.push_back(def);
+            ai::Node go = ai::makeCommand(0x00);
+            ai::Node w2 = ai::makeCommand(0x02);
+            w2.args = {24 * 30};
+            d.body.push_back(w2);
+            go.labels = {arg.find("bad") != std::string::npos ? "nowhere" : "defend"};
+            d.body.push_back(go);
+            p.scripts.push_back(std::move(d));
+        });
+    }
+    if (arg.rfind("game:", 0) == 0 && gState.ed)  // game:<id>[:block]: a copy of that game script
+        for (const ai::Entry& e : gAi.gameEntries)
+            if (e.id == arg.substr(5, 4)) {
+                ai::Script s;
+                std::string err;
+                if (ai::decodeGame(gState.ed->gameData(), e, s, err)) aiEdit(L"Copy a game script", [&](ai::Project& p) { p.scripts.push_back(ai::fromScript(s)); });
+            }
+    const size_t c = arg.find(':', arg.rfind("game:", 0) == 0 ? 5 : 0);
+    gSdlAiScripts.select(int(gAi.proj.scripts.size()) - 1, c == std::string::npos ? -1 : std::atoi(arg.c_str() + c + 1));
+}

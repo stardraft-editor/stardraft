@@ -807,19 +807,22 @@ int mapMenuCheck(int id) {
 bool trigCanUndo(bool redo);  // core/views_triggers_pane.inc
 bool dataCanUndo(bool redo);  // core/data_model.inc
 bool mediaCanUndo(bool redo);  // core/media_model.inc
+bool aiScriptsCanUndo(bool redo);  // (sdl_ai_scripts.inc)
 bool mapMenuGrayed(int id) {
     const AppState& app = shellState();
     if (id == ID_EDIT_UNDO || id == ID_EDIT_REDO) {  // a step to undo (or redo) in the workspace that shows
         const bool redo = id == ID_EDIT_REDO;
         if (gWorkspace == Workspace::Triggers) return !trigCanUndo(redo);
         if (gWorkspace == Workspace::Data) return !dataCanUndo(redo);
+        if (gWorkspace == Workspace::AiScripts) return !aiScriptsCanUndo(redo);
         if (gWorkspace == Workspace::Files && mediaCanUndo(redo)) return false;  // (the music tracks' and dot images' steps)
         if (!redo && gWorkspace == Workspace::Map && areaMeasureCanUndo()) return false;  // (Measure area's selection steps)
         return !(app.ed && app.ed->isOpen() && (redo ? app.ed->canRedo() : app.ed->canUndo()));
     }
     if (id == ID_EDIT_HISTORY) return mapMenuGrayed(ID_EDIT_UNDO) && mapMenuGrayed(ID_EDIT_REDO);  // (no step either way)
     if (id == ID_EDIT_PASTE) {
-        if (gWorkspace == Workspace::Triggers || gWorkspace == Workspace::Briefing || gWorkspace == Workspace::Data || gWorkspace == Workspace::ClassicSettings)
+        if (gWorkspace == Workspace::Triggers || gWorkspace == Workspace::Briefing || gWorkspace == Workspace::Data || gWorkspace == Workspace::ClassicSettings ||
+            gWorkspace == Workspace::AiScripts)
             return false;
         const bool open = app.ed && app.ed->isOpen();
         // Every kind of copy (a gray item also stops Ctrl+V): units, terrain, tiles, locations, doodads, sprites (#83).

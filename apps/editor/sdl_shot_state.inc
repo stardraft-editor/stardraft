@@ -436,6 +436,7 @@ std::string sdlShotState() {
         return "files: search \"" + narrow(gFilesPage.searchText()) + "\", " + std::to_string(gFilesPage.gameSoundsShown()) + " game sounds; selected \"" +
                gFilesPage.selected() + "\"; " + std::to_string(gSoundAsks) + " plays, last \"" + gSoundAsked + "\"";
     case Workspace::Briefing: return map ? shotBriefingState() : "";
+    case Workspace::AiScripts: return gSdlAiScripts.state();
     default: return map ? shotMapState() : "";
     }
 }

@@ -187,8 +187,10 @@ size_t dataMapStepsShown(bool redo) {
 
 // The history of the workspace that shows: the same steps, in the same order, as Ctrl+Z and Ctrl+Y take them there.
 // Data: the Players steps of the map first (Data's Undo takes them first), then the Data steps.
+UndoHistory aiScriptsHistory();  // (sdl_ai_scripts.inc)
 UndoHistory workspaceHistory() {
     UndoHistory h;
+    if (gWorkspace == Workspace::AiScripts) return aiScriptsHistory();
     if (gWorkspace == Workspace::Triggers) {
         if (!trigCanUndo(false) && !trigCanUndo(true)) return h;
         const auto& st = gTrigHist.steps;
@@ -230,7 +232,9 @@ std::vector<ListPickItem> historyItems(const UndoHistory& h, std::string& curren
 
 // The name of the step that Undo (redo: Redo) takes next in the workspace that shows ("" when there is none), for the
 // status bar ("Undo: Add 3 units").
+std::wstring aiScriptsStepName(bool redo);  // (sdl_ai_scripts.inc)
 std::wstring workspaceNextStep(bool redo) {
+    if (gWorkspace == Workspace::AiScripts) return aiScriptsStepName(redo);
     if (gWorkspace == Workspace::Triggers) {
         if (!trigCanUndo(redo)) return {};
         const auto& st = gTrigHist.steps;

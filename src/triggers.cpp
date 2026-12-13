@@ -1851,6 +1851,13 @@ struct Gen {
                 issue(TriggerIssue::Level::Error, &c, i, "\"" + v + "\" is not a player, a variable or a number");
                 return "0";
             }
+            if (p.type == "AIScript" && v.size() == 4) {  // an AI script of the project (the AI scripts workspace): its ID, as a number
+                if (std::find(map.aiScripts.begin(), map.aiScripts.end(), v) == map.aiScripts.end())
+                    issue(TriggerIssue::Level::Error, &c, i, "The project has no AI script with the ID " + v);
+                uint32_t id = 0;
+                for (int k = 0; k < 4; ++k) id |= uint32_t(uint8_t(v[size_t(k)])) << (8 * k);
+                return std::to_string(id);
+            }
             issue(TriggerIssue::Level::Error, &c, i, "\"" + v + "\" is not a " + t->label);
             return v;
         case TriggerPicker::Number: {

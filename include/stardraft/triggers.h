@@ -235,6 +235,7 @@ struct TriggerMapInfo {
     int playerForce[8] = {};             // force (0-3) of players 1-8
     bool playerActive[8] = {};           // human or computer
     bool known = false;                  // false: no map to check names against
+    std::vector<std::string> aiScripts;  // the IDs of the project's AI scripts (aiscripts.json)
 };
 
 struct TriggerIssue {

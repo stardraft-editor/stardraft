@@ -50,10 +50,13 @@ void trigPaste();
 std::filesystem::path triggersFile(const EudProject& pr) { return stardraft::triggersFileOf(pr); }  // (project_build.h)
 
 // What the checker and the code need from the map: its locations, sounds, units and players (the library's).
+std::vector<std::pair<std::string, std::string>> aiProjectScripts();  // (core/views_ai_scripts.inc: name, ID)
 TriggerMapInfo trigMapInfo() {
     AppState& st = appState();
     if (!st.ed || !st.ed->isOpen()) return TriggerMapInfo{};
-    return stardraft::triggerMapInfo(*st.ed, projectMedia());  // (with the project's music tracks and dot images)
+    TriggerMapInfo m = stardraft::triggerMapInfo(*st.ed, projectMedia());  // (with the project's music tracks and dot images)
+    for (const auto& [name, id] : aiProjectScripts()) m.aiScripts.push_back(id);  // (Run AI script may run them)
+    return m;
 }
 
 void trigRecheck() { gTE.issues = gTE.set.check(trigMapInfo()); }
