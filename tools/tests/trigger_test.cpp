@@ -773,7 +773,7 @@ int main(int argc, char** argv) {
               code.find(" + 0 + (2) * 24 + (3) * 24) {") != std::string::npos && code.find("Wait(") == std::string::npos,
           "a Sequence: three steps at 0, 2 and 5 seconds, without Wait");
     check(code.find("// The mineral cost per unit produced\nvar v_gold = 0;") != std::string::npos, "a variable's description is the comment above it");
-    check(code.find("const v_greeting = StringBuffer(218);  // greeting (text, at most 218 letters)") != std::string::npos &&
+    check(code.find("const v_greeting = StringBuffer(876);  // greeting (text, at most 218 letters)") != std::string::npos &&
               code.find("v_greeting.insert(0, \"Welcome, commander\");") != std::string::npos &&
               code.find("println(\"{:t}, {:s}!\", v_greeting.epd, (0x57EEEB + 36 * getcurpl()));") != std::string::npos,
           "a text variable (a StringBuffer with its default text), and a player's name, shown with {:t} and {:s}");
@@ -790,7 +790,7 @@ int main(int argc, char** argv) {
         std::vector<TriggerIssue> ti;
         const std::string tc = ts.generate(map, ti);
         const bool err = std::any_of(ti.begin(), ti.end(), [](const TriggerIssue& x) { return x.level == TriggerIssue::Level::Error && x.message.find("maximum length is 5") != std::string::npos; });
-        check(defaults && err && tc.find("const v_short = StringBuffer(5);") != std::string::npos,
+        check(defaults && err && tc.find("const v_short = StringBuffer(24);") != std::string::npos,
               "a text variable's maximum length (218 by default) sizes it; a longer default text is an error");
     }
     check(code.find("printAll(\"{:s} and {:s}\", GetTBLAddr(1), GetTBLAddr(11));") != std::string::npos &&

@@ -3516,7 +3516,9 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                     issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1,
                                       "the default text has " + std::to_string(n.variable.initial.size()) + " letters; the maximum length is " +
                                           std::to_string(room)});
-                decls += "const " + code + " = StringBuffer(" + std::to_string(room) + ");  // " + n.name + " (text, at most " +
+                // eudplib writes each part of a text (a text between two values, or a value) in whole groups of 4 bytes
+                // and ends the text with one group more. So a text of n letters takes at most 4 * n + 4 bytes.
+                decls += "const " + code + " = StringBuffer(" + std::to_string(4 * room + 4) + ");  // " + n.name + " (text, at most " +
                          std::to_string(room) + " letters)\n";
                 textStarts += "    " + code + ".insert(0, " + quote(n.variable.initial) + ");\n    " + code + ".append(\"\");\n";
                 break;
