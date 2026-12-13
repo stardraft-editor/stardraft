@@ -25,6 +25,22 @@ int main(int argc, char** argv) {
     std::string err;
     if (!data.open(argv[1], err)) return std::fprintf(stderr, "%s\n", err.c_str()), 1;
     const std::vector<ai::Entry> entries = ai::gameEntries(data);
+    if (argc >= 4 && std::string(argv[2]) == "--dump") {  // (every game script as text, to one file: for study)
+        FILE* f = std::fopen(argv[3], "wb");
+        if (!f) return std::fprintf(stderr, "cannot write %s\n", argv[3]), 1;
+        for (const ai::Entry& e : entries) {
+            ai::Script s;
+            if (!ai::decodeGame(data, e, s, err)) {
+                std::fprintf(f, "# %s: %s\n", e.id.c_str(), err.c_str());
+                continue;
+            }
+            s.name = e.name;
+            std::fprintf(f, "# %s offset %u%s, %zu bytes\n%s\n", e.id.c_str(), e.offset, e.bw ? " (bwscript.bin)" : "",
+                         ai::codeSize(s), ai::toText({s}).c_str());
+        }
+        std::fclose(f);
+        return 0;
+    }
     check(entries.size() == 293, "the game has 293 scripts (" + std::to_string(entries.size()) + ")");
     int decoded = 0, same = 0, bw = 0;
     std::vector<ai::Script> all;
