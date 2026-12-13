@@ -8,13 +8,13 @@ its target the new number.
 ## Commands
 
 ```
-python -I tools/kpi.py measure [--areas perf,ux,code,docs] [--quick] [--rebuild]
+python -I tools/kpi.py measure [--areas perf,ux,code,docs,import] [--quick] [--rebuild]
 python -I tools/kpi.py record <version>
 python -I tools/kpi.py gate <version>
 python -I tools/kpi.py show
 ```
 
-- `measure`: all the KPIs now, with each one's target. `--areas perf` (or `ux`, `code`, `docs`) measures one area.
+- `measure`: all the KPIs now, with each one's target. `--areas perf` (or `ux`, `code`, `docs`, `import`) measures one area.
   `--quick`: one run of each timing, no snapshots and no tests (to see a change while optimizing; not for a
   release). `--rebuild`: also the compiler warnings (a clean build of `stardraft_editor`: slow).
 - `record <version>`: everything, kept in `docs/dev/kpi/<version>.json`. Commit the file with the release.
@@ -54,6 +54,7 @@ settings of the computer that measures.
 | code | Compiler warnings in our code | `--rebuild` only |
 | docs | Help pages check | `tools/help_build.py --check` |
 | docs | Links to files that are not there | The relative links of `docs/**/*.md` |
+| import | Import score of the sample EUD Editor projects | `tools/import_score.py`: each .e2s, .e3s and .eds in `~/devel/EUDEditor-testdata` (or the folder in `STARDRAFT_IMPORT_SAMPLES`) is imported and built with `stardraft-cli`; a score out of 100 for each (import 10, build 30, data 20, triggers as blocks 30, a true report 10), and their mean. The target only rises. With no sample projects it is not measured |
 
 ## Targets
 

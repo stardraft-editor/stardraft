@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """StarDraft's quality numbers (KPIs): measured the same way each time, compared with their targets.
 
-usage: python -I tools/kpi.py measure [--areas perf,ux,code,docs] [--quick] [--out FILE]
+usage: python -I tools/kpi.py measure [--areas perf,ux,code,docs,import] [--quick] [--out FILE]
        python -I tools/kpi.py record <version>      measure everything, keep it as docs/dev/kpi/<version>.json
        python -I tools/kpi.py gate <version>        the release check: that version's numbers meet the targets
        python -I tools/kpi.py show                  the targets and the numbers of each release (as KPI.md has them)
@@ -22,6 +22,8 @@ What each area measures (the program with no window, SDL_VIDEODRIVER=offscreen, 
   code  the test programs that need no game data, unused static functions, files of more than 3,000 lines, and with
         --rebuild the compiler warnings in our own code (a clean build of stardraft_editor: slow)
   docs  the help pages' check (tools/help_build.py --check) and links in docs/ to files that are not there
+  import  tools/import_score.py: how well real EUD Editor 2 and 3 projects import and build (the projects in
+        ~/devel/EUDEditor-testdata or STARDRAFT_IMPORT_SAMPLES; none there: not measured)
 --quick: no snapshots, no tests, one run of each timing (a quick look while optimizing: not for a release).
 """
 
@@ -340,6 +342,24 @@ def measure_docs(log):
 
 # --- Targets and reports ---------------------------------------------------------------------------------------------
 
+def measure_import(exe, log):
+    """The mean import score of the sample projects (tools/import_score.py), out of 100."""
+    cli = Path(exe).parent / ("stardraft-cli.exe" if os.name == "nt" else "stardraft-cli")
+    if not cli.exists():
+        log(f"no {cli}: not measured")
+        return {"import_score": None}
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "score.json"
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "import_score.py"), "--cli", str(cli), "--out", str(Path(tmp) / "imports"),
+                            "--json", str(out)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode or not out.exists():
+            log("no sample projects (or the score stops): not measured")
+            return {"import_score": None}
+        total = json.loads(out.read_text(encoding="utf-8"))["total"]
+    log(f"import score: {total} / 100")
+    return {"import_score": total}
+
+
 def load_targets():
     return json.loads(TARGETS.read_text(encoding="utf-8"))
 
@@ -387,6 +407,9 @@ def measure_all(a):
     if "docs" in areas:
         print("docs:")
         values.update(measure_docs(log))
+    if "import" in areas:
+        print("import:")
+        values.update(measure_import(exe, log))
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     return {"commit": commit, "date": time.strftime("%Y-%m-%d"), "quick": a.quick, "seconds": round(time.time() - t), "values": values}
 
@@ -477,7 +500,7 @@ def main():
             p.add_argument("version")
         p.add_argument("--exe", default=str(ROOT / "build" / "Release" / "stardraft-testing.exe"))
         p.add_argument("--install", default=DEFAULT_INSTALL)
-        p.add_argument("--areas", default="perf,ux,code,docs")
+        p.add_argument("--areas", default="perf,ux,code,docs,import")
         p.add_argument("--runs", type=int, default=3)
         p.add_argument("--quick", action="store_true")
         p.add_argument("--rebuild", action="store_true")
