@@ -2677,7 +2677,14 @@ struct Gen {
             // A unit type's name is the text with the unit type's number + 1.
             const std::string s = id == "act.unitname" ? arg(c, *d, "unit") + " + 1" : arg(c, *d, "string"), lang = raw(c, *d, "lang");
             if (id == "act.settbl" && isNumber(s) && std::atoi(s.c_str()) < 1) issue(TriggerIssue::Level::Error, &c, d->param("string"), "Select a text of the game");
-            const std::string set = "settblf(" + s + ", 0, " + quote(fmt) + values + ");";
+            std::string set = "settblf(" + s + ", 0, " + quote(fmt) + values + ");";
+            // eudplib writes a text in groups of 4 bytes and fills the last group with a thin space (3 bytes) before
+            // the end of the text. A text of plain letters with no values has a known length: the end goes right after
+            // its last letter, so no fill shows.
+            const std::string plain = raw(c, *d, "text");
+            if (values.empty() && !plain.empty() && plain.find_first_of("{}\\") == std::string::npos &&
+                std::all_of(plain.begin(), plain.end(), [](unsigned char ch) { return ch >= 0x20 && ch < 0x7F; }))
+                set += " bwrite(GetTBLAddr(" + s + ") + " + std::to_string(plain.size()) + ", 0);";
             if (lang.empty() || lang == "any") return set + tag + "\n";
             return "if (LocalLocale == " + lang + ") {" + tag + "\n    " + set + "\n}\n";
         }

@@ -246,7 +246,9 @@ Users:
   They give the tile's number or its tile group (the number / 16). A place is in pixels: the center of the location
   or of the unit. A place outside the map gives the tile at the nearest edge.
 - TRG-169: Rename a unit type is Change a game text for the text with the unit type's number + 1 (the game's name of
-  the unit type in stat_txt.tbl), with the same language choice, and it is allowed in Run local block as that block
+  the unit type in stat_txt.tbl), with the same language choice. Both blocks end a text of plain ASCII letters with
+  no values right after its last letter (eudplib fills the last group of 4 bytes with a thin space, which shows as
+  stray letters in some fonts). Rename a unit type is allowed in Run local block as that block
   is. The game is multiplayer reads the byte at 0x57F0B4, and The game is a replay reads 0x6D0F14 (not 0: true).
   Both are the same on every computer.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows

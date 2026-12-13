@@ -1098,7 +1098,7 @@ int main(int argc, char** argv) {
                 ns.roots[1].children.push_back(nt);
                 std::vector<TriggerIssue> nis;
                 const std::string ncode = ns.generate(map, nis);
-                check(ncode.find(" + 1, 0, \"Soldier\");") != std::string::npos && ncode.find("if (LocalLocale == \"deDE\") {") != std::string::npos &&
+                check(ncode.find(" + 1, 0, \"Soldier\"); bwrite(GetTBLAddr($U(\"Terran Marine\") + 1) + 7, 0);") != std::string::npos && ncode.find("if (LocalLocale == \"deDE\") {") != std::string::npos &&
                           ncode.find(" + 1, 0, \"Arbeiter\");") != std::string::npos && ncode.find("MemoryX(0x57F0B4, AtLeast, 1, 0xFF)") != std::string::npos &&
                           ncode.find("Memory(0x6D0F14, AtLeast, 1)") != std::string::npos && nis.empty(),
                       "Rename a unit type writes the unit type's game text; the multiplayer and replay conditions read their flags (" + std::to_string(nis.size()) + " issues)");
