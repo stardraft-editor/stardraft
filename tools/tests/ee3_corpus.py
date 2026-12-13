@@ -206,7 +206,26 @@ def case_basic():
     return "basic", root, expect
 
 
-CASES = [case_basic]
+def case_scripts():
+    """Nested folders, Korean and duplicate file names, Python and Lua files, BGM entries, EDS text blocks."""
+    dat = {0: [("Hit Points", 0, [5, 6, 7])], 6: [("Race", 2, [1])]}
+    inner = script_file("함수 모음", 1, "function b() {\r\n}\r\n")
+    dup = script_file("main", 1, "// second main\r\n")
+    py = script_file("helper", 2, "print('hi')\r\n")
+    lua = script_file("macro", 7, "function Foo()\r\nend\r\n")
+    sub = script_file("sub", 0, None, folder=True, files=[inner])
+    root_folder = script_file("TriggerEditor", 0, None, folder=True, files=[dup, py, lua], folders=[sub])
+    root = project(
+        "{MAP}", "{MAP}", dat, ["Korean \u4e2d\u6587", "tab\there"],
+        scripts_root=(root_folder, dup),
+        bgm=[("music1", "C:\\BGM\\music1.ogg"), ("한국어 음악", "C:\\BGM\\ko.ogg")],
+        eds=[(0, "// user plugin text\r\n"), (6, "print(1)\r\n")],
+    )
+    expect = {"units": 3, "techdata": 1, "text": 2}
+    return "scripts", root, expect
+
+
+CASES = [case_basic, case_scripts]
 MAP_SOURCE = ""  # set by main: a map that the importer can open (any .scx)
 
 
