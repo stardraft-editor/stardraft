@@ -68,6 +68,10 @@ TriggerMapInfo triggerMapInfo(const Editor& ed, const ProjectMedia& media);
 
 // The project's AI scripts file (aiscripts.json; stardraft/ai_blocks.h).
 std::filesystem::path aiScriptsFileOf(const EudProject& pr);
+// The ids of the game's AI scripts that the map's triggers run: the classic triggers' Run AI script (at location), the
+// project's triggers (triggers.json) and the names of game scripts in the project's .eps and .py files. For the AI
+// scripts' "Game scripts: automatic" (aiscript::Keep::Auto).
+std::vector<std::string> gameAiScriptsRun(const EudProject& pr, const Editor& ed);
 
 // The project's triggers file (triggers.json).
 std::filesystem::path triggersFileOf(const EudProject& pr);

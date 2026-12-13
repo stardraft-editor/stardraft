@@ -9,11 +9,28 @@ script" (or "Run AI script at location"): your scripts are in its list under "Th
 The game keeps its AI scripts in one file, aiscript.bin. A map cannot carry that file, but an EUD map can copy a file
 of its own over the game's copy in memory when the map starts. Build does this for you:
 
-1. It makes generated/aiscript.bin in the project folder: the game's scripts and your scripts.
+1. It makes generated/aiscript.bin in the project folder: your scripts and the game's scripts that you keep (see Game
+   scripts below). This file is for this map only: other maps and the game's files do not change.
 2. It adds the line `generated/aiscript.bin : 0x68C104, copy` to the project's dataDumper plugin. euddraft then copies
    the file over the game's when the map starts.
 
 When the project has no AI scripts, Build makes no file and no line.
+
+## What you can do
+
+- Give a computer player a build order: New script, then Add a block > Ready-made > "Terran opening" (or Zerg or
+  Protoss). Change the counts and the units. Then run the script with a trigger.
+- Send attack waves: Add a block > Ready-made > "Attack waves". Change the units in Units and the time of Repeat every.
+- Change how the game's computer plays: Copy a game script, for example "Terran Expansion Custom Level", and change its
+  build order, its attacks or its defense. Set its ID to the game's ID (TMCx) to replace the game's script in this map.
+- Play differently by difficulty or by the enemy's race: If (with "the difficulty is") or By enemy race.
+- Give the computer units: "Make a unit at" puts a unit on the map at once, as campaign scripts do.
+- Guard or attack a place: set Needs a location to Yes, and run the script with "Run AI script at location". The
+  blocks "at the location" use that location.
+- Use the AI of a mod or of another map: Import from a file, and pick its aiscript.bin.
+
+Each block shows what it does when you select it. Type in the search box of Add a block to find a block or a
+command.
 
 ## Scripts
 
@@ -25,7 +42,11 @@ When the project has no AI scripts, Build makes no file and no line.
 - Needs a location: Yes for a script that you run with "Run AI script at location". The blocks "at the location" use
   that location.
 - Game scripts: which of the game's scripts go in the file with yours.
-  - All (the default): "Run AI script" with any game script still works.
+  - Automatic (the default): all of them while your scripts fit. When they do not fit, the script shows the problem
+    and a "Free up room" button. Click it to keep only the game scripts that the map's triggers run.
+  - Only the ones that the map's triggers run: the classic triggers, the project's triggers and the names of game
+    scripts in the project's code. This gives almost all of the file to your scripts.
+  - All: "Run AI script" with any game script works.
   - Trigger actions and melee AI: the scripts that classic triggers use (Turn ON Shared Vision, Set Player to Enemy,
     ...) and the computer players of melee games. About 35 KB more room.
   - Trigger actions only: about 57 KB more room.
@@ -69,8 +90,8 @@ Label and a Go to it with no Wait between them).
 ## Room
 
 The file can have at most 65,536 bytes of code (the game's jumps are 16-bit). With all the game's scripts, about 8,000
-bytes are left for your scripts. A copy of a melee AI uses 3,000 to 5,000 bytes, so set Game scripts to keep fewer of
-the game's scripts when you need more room. The workspace shows the room that is left. The game's copy of the file has about
+bytes are left for your scripts. A copy of a melee AI uses 3,000 to 5,000 bytes. When you need more room, click Free
+up room, or set Game scripts to keep fewer of the game's scripts. The workspace shows the room that is left. The game's copy of the file has about
 24,000 bytes more room in memory, so a file in this limit always fits.
 
 ## Limits

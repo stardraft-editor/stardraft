@@ -268,6 +268,29 @@ int main(int argc, char** argv) {
               "the triggers' names of the kept game scripts");
         check(ai::gameScriptId("Set Player to Enemy") == "Enmy" && ai::gameScriptId("Zerg Custom Level") == "ZMCu" && ai::gameScriptId("S001") == "S001",
               "a game script's id by its name");
+        {  // (the triggers' game scripts only; automatic: all of the game's while there is room)
+            ai::Project au = k;
+            au.keep = ai::Keep::Used;
+            au.used = {ai::actionScriptIds()[0], ai::actionScriptIds()[1], "TMCx"};
+            Bytes ab;
+            std::string aerr;
+            const bool ok = ai::buildProject(au, game, ab, aerr);
+            const size_t n = ok ? ai::readEntries(ab).size() : 0;
+            check(ok && n == 3 + k.scripts.size() && ai::projectSpaceLeft(au, game) > 55000,
+                  "Game scripts: the triggers' keeps the 3 game scripts the triggers run: " + std::to_string(n) + " scripts, " +
+                      std::to_string(ai::projectSpaceLeft(au, game)) + " bytes of room" + (ok ? "" : ": " + aerr));
+            au.keep = ai::Keep::Auto;
+            check(ai::buildProject(au, game, ab, aerr) && ai::readEntries(ab).size() == entries.size() + k.scripts.size(),
+                  "Game scripts: automatic keeps all of the game's scripts while there is room");
+            for (int i = 0; i < 12; ++i) au.scripts.push_back(ai::fromScript(*std::find_if(all.begin(), all.end(), [](const ai::Script& s) { return s.id == "TMCx"; })));
+            for (size_t i = 0; i < au.scripts.size(); ++i) au.scripts[i].id = "Q" + std::to_string(100 + i);
+            const bool full = !ai::buildProject(au, game, ab, aerr) && ai::isRoomProblem(aerr);
+            au.keep = ai::Keep::Used;
+            check(full && ai::buildProject(au, game, ab, aerr), "automatic with no room is a room problem; the triggers' only then fits" + (full ? "" : ": " + aerr));
+            ai::Project fresh;
+            check(fresh.fromText("{\"version\": 1, \"scripts\": []}", aerr) && fresh.keep == ai::Keep::Auto && ai::Project{}.keep == ai::Keep::Auto,
+                  "a new project's Game scripts are automatic");
+        }
         ai::Project back;
         k.keep = ai::Keep::Melee;
         check(back.fromText(k.text(), err) && back.keep == ai::Keep::Melee, "aiscripts.json keeps the Game scripts choice");

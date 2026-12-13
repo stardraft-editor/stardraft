@@ -841,7 +841,7 @@ int main(int argc, char** argv) {
         check(hasIssue(aiIssues("Zerg Custom Level", "actions"), "leave out the game's script Zerg Custom Level") &&
                   !hasIssue(aiIssues("Terran Custom Level", "none"), "leave out") &&  // (the project has TMCu: it replaces the game's)
                   !hasIssue(aiIssues("Set Player to Enemy", "actions"), "leave out") && !hasIssue(aiIssues("Terran Custom Level", "melee"), "leave out") &&
-                  !hasIssue(aiIssues("Terran Custom Level", "all"), "leave out"),
+                  !hasIssue(aiIssues("Terran Custom Level", "all"), "leave out") && !hasIssue(aiIssues("Zerg Custom Level", "auto"), "leave out"),
               "Run AI script with a game script that the map's AI scripts leave out is an error");
     }
     {

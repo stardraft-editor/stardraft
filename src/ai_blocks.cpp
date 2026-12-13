@@ -601,8 +601,8 @@ bool Project::fromText(const std::string& text, std::string& error) {
     if (!p.ok || j.type != Json::Type::Object) return error = "aiscripts.json is not valid", false;
     if (j.integer("version", 1) > kVersion) return error = "aiscripts.json is from a newer version of StarDraft", false;
     Project out;
-    out.keep = j.boolean("keepGame", true) ? Keep::All : Keep::None;  // (the first files: kept or left out)
-    for (Keep k : {Keep::All, Keep::Melee, Keep::Actions, Keep::None})
+    if (j.get("keepGame")) out.keep = j.boolean("keepGame", true) ? Keep::All : Keep::None;  // (the first files: kept or left out)
+    for (Keep k : {Keep::Auto, Keep::Used, Keep::All, Keep::Melee, Keep::Actions, Keep::None})
         if (j.str("keep") == keepKey(k)) out.keep = k;
     if (const Json* ss = j.get("scripts"))
         for (const Json& s : ss->items) {
@@ -632,6 +632,8 @@ bool Project::save(const std::filesystem::path& file, std::string& error) const 
 
 const char* keepKey(Keep k) {
     switch (k) {
+    case Keep::Auto: return "auto";
+    case Keep::Used: return "used";
     case Keep::All: return "all";
     case Keep::Melee: return "melee";
     case Keep::Actions: return "actions";
@@ -677,11 +679,15 @@ std::string gameScriptId(const std::string& name) {
     return name;
 }
 
+bool isRoomProblem(const std::string& p) { return p.find("too large") != std::string::npos; }
+
 bool keepsGameScript(Keep k, const std::string& id) {
     auto in = [&](const std::vector<std::string>& l) { return std::find(l.begin(), l.end(), id) != l.end(); };
     if (k == Keep::Melee && (in(actionScriptNames()) || in(meleeScriptNames()))) return true;
     if (k == Keep::Actions && in(actionScriptNames())) return true;
     switch (k) {
+    case Keep::Auto:
+    case Keep::Used:
     case Keep::All: return true;
     case Keep::Melee: return in(actionScriptIds()) || in(meleeScriptIds());
     case Keep::Actions: return in(actionScriptIds());
@@ -694,11 +700,13 @@ namespace {
 // The base file and the scripts that go in the file: the project's, after the game's that it keeps (when it does not
 // keep them all: decoded from the game's file, so that they move to new places).
 void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Script>& scripts, std::vector<std::string>& problems) {
-    base = p.keep == Keep::All ? game : Bytes{};
+    const bool whole = p.keep == Keep::All || p.keep == Keep::Auto;
+    base = whole ? game : Bytes{};
     scripts.clear();
-    if (p.keep != Keep::All && p.keep != Keep::None && !game.empty())
+    if (!whole && p.keep != Keep::None && !game.empty())
         for (const Entry& e : readEntries(game)) {
-            if (!e.offset || !keepsGameScript(p.keep, e.id)) continue;
+            if (!e.offset) continue;
+            if (p.keep == Keep::Used ? std::find(p.used.begin(), p.used.end(), e.id) == p.used.end() : !keepsGameScript(p.keep, e.id)) continue;
             if (std::any_of(p.scripts.begin(), p.scripts.end(), [&](const Doc& d) { return d.id == e.id; })) continue;
             Script s;
             std::string err;

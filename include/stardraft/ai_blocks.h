@@ -93,18 +93,23 @@ std::vector<Template> templates(const std::vector<Script>& melee);
 
 // Which of the game's scripts go in the file with the project's (aiscripts.json "keep").
 enum class Keep : uint8_t {
+    Auto,     // the default: as All while the project's scripts fit; when they do not, the build stops and asks to free up
+              // room (the workspace: Used)
+    Used,     // only the game scripts that the map's triggers run (Project::used)
     All,      // the game's file as it is (Run AI script with any game script works)
     Melee,    // the trigger action scripts and the melee scripts (Custom Level, Expansion Custom Level)
     Actions,  // only the trigger action scripts (shared vision, Set Player to Enemy, ...): 34 small scripts
     None,     // only the project's scripts
 };
-const char* keepKey(Keep k);  // "all", "melee", "actions", "none"
+const char* keepKey(Keep k);  // "auto", "used", "all", "melee", "actions", "none"
+// True when this problem (of checkProject or buildProject) is that the scripts do not fit in the file.
+bool isRoomProblem(const std::string& problem);
 // The ids of the game scripts that the trigger actions run (Turn ON Shared Vision, Set Player to Enemy, ...), and of the
 // melee scripts.
 const std::vector<std::string>& actionScriptIds();
 const std::vector<std::string>& meleeScriptIds();
 // True when a game script with this id, or this name (as the triggers' Run AI script has it: "Set Player to Enemy"), is
-// in the file with that choice.
+// in the file with that choice (Auto and Used: always, as they keep what the triggers run).
 bool keepsGameScript(Keep k, const std::string& idOrName);
 // The id of a game script that the trigger actions or the melee games use, by its name ("Set Player to Enemy": "Enmy"); the
 // text itself when it is no such name.
@@ -113,7 +118,10 @@ std::string gameScriptId(const std::string& idOrName);
 struct Project {
     static constexpr int kVersion = 1;
     std::vector<Doc> scripts;
-    Keep keep = Keep::All;  // which of the game's scripts stay in the file
+    Keep keep = Keep::Auto;  // which of the game's scripts stay in the file
+    // Keep::Used: the ids of the game scripts that the map's triggers run (set by the caller, gameAiScriptsRun in
+    // project_build.h; not saved).
+    std::vector<std::string> used;
     // aiscripts.json; a missing file: no scripts.
     bool load(const std::filesystem::path& file, std::string& error);
     bool save(const std::filesystem::path& file, std::string& error) const;

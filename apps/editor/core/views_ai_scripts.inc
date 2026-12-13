@@ -34,6 +34,7 @@ inline AiScriptsState gAi;
 inline std::filesystem::path aiFileOf(const stardraft::EudProject& p) { return p.folder() / "aiscripts.json"; }
 
 inline void aiCheck() {
+    if (const AppState& app = shellState(); app.ed && gAi.project) gAi.proj.used = stardraft::gameAiScriptsRun(*gAi.project, *app.ed);
     gAi.problems = ai::checkProject(gAi.proj, gAi.game);
     gAi.space = ai::projectSpaceLeft(gAi.proj, gAi.game);
 }
@@ -794,7 +795,11 @@ private:
         c.fill({0, by, w - 1, by + 1}, kBorder);
         const draw::Rect keep{scale(12), by + scale(10), w - scale(8), by + scale(34)};
         const ai::Keep kp = gAi.proj.keep;
-        const std::wstring keepText = kp == ai::Keep::All      ? tr(L"Game scripts: all")
+        wchar_t usedText[96];
+        std::swprintf(usedText, 96, tr(L"Game scripts: the triggers' (%zu)"), gAi.proj.used.size());
+        const std::wstring keepText = kp == ai::Keep::Auto     ? tr(L"Game scripts: automatic")
+                                      : kp == ai::Keep::Used   ? std::wstring(usedText)
+                                      : kp == ai::Keep::All      ? tr(L"Game scripts: all")
                                       : kp == ai::Keep::Melee  ? tr(L"Game scripts: actions and melee")
                                       : kp == ai::Keep::Actions ? tr(L"Game scripts: actions")
                                                                : tr(L"Game scripts: none");
@@ -803,14 +808,16 @@ private:
         hit(keep, [this, keep] {
             std::string picked;
             if (!pick(L"The game's scripts in the map",
-                      {{L"All (Run AI script with any game script works)", L"", "all"},
+                      {{L"Automatic: all while there is room", L"", "auto"},
+                       {L"Only the ones that the map's triggers run", L"", "used"},
+                       {L"All (Run AI script with any game script works)", L"", "all"},
                        {L"Trigger actions and melee AI (about 35 KB more room)", L"", "melee"},
                        {L"Trigger actions only (about 57 KB more room)", L"", "actions"},
                        {L"None (Run AI script with a game script does nothing)", L"", "none"}},
                       ai::keepKey(gAi.proj.keep), keep, picked))
                 return;
             aiEdit(L"Game scripts", [&](ai::Project& p) {
-                for (ai::Keep k : {ai::Keep::All, ai::Keep::Melee, ai::Keep::Actions, ai::Keep::None})
+                for (ai::Keep k : {ai::Keep::Auto, ai::Keep::Used, ai::Keep::All, ai::Keep::Melee, ai::Keep::Actions, ai::Keep::None})
                     if (picked == ai::keepKey(k)) p.keep = k;
             });
             invalidate();
@@ -879,12 +886,24 @@ private:
             y += scale(36);
         }
         // The script's problems.
+        bool roomProblem = false;
         for (const std::string& p : gAi.problems)
             if (p.rfind(d->id + ":", 0) == 0 || p.find(':') == std::string::npos || d->id.size() != 4) {
+                roomProblem = roomProblem || ai::isRoomProblem(p);
                 c.icon({x0, y, x0 + scale(18), y + scale(22)}, int(UiIcon::Error), kTrigRed, scale(16));
                 c.text({x0 + scale(24), y, x0 + w, y + scale(22)}, widen(p), kTrigRed, draw::kLeft | draw::kMiddle | draw::kEllipsis);
                 y += scale(24);
             }
+        // (no room with all the game's scripts: keep only those that the triggers run)
+        if (roomProblem && gAi.proj.keep == ai::Keep::Auto) {
+            const draw::Rect fr{x0, y + scale(2), x0 + std::min(w, scale(520)), y + scale(32)};
+            kitpaint::drawAddRowFace(c, fr, tr(L"Free up room: keep only the game scripts that the triggers run"), hot(fr));
+            hit(fr, [this] {
+                aiEdit(L"Free up room", [](ai::Project& p) { p.keep = ai::Keep::Used; });
+                invalidate();
+            }, tr(L"Run AI script with a game script that no trigger runs now then does nothing"));
+            y += scale(38);
+        }
         y += scale(6);
         paintList(c, *d, d->body, {}, x0, w, y, false);
         contentH_ = y + scroll_ + scale(40);
