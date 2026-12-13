@@ -661,6 +661,9 @@ struct Copy {
 
 }  // namespace
 
+size_t importCloseOf(const std::string& t, size_t open) { return closeOf(t, open); }
+std::string importIdent(const std::string& s) { return identOf(s); }
+
 bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, const std::vector<Ee3ClassicTrigger>& triggers, ImportBlockMapper& mapper,
                           TriggerSet& set, std::string& mainEps, int& made, std::vector<std::string>& problems) {
     made = 0;
@@ -773,6 +776,7 @@ bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, c
         folder.children.push_back(code);
     }
     std::map<std::pair<int, size_t>, std::string> runName;  // (player, trigger): the trigger in Definitions that runs
+    TriggerNode flags = TriggerSet::newFolder("Once for each player");  // (after the triggers)
     for (const auto& [t, byPlayer] : copies) {
         const Ee3ClassicTrigger& info = triggers[t];
         std::string base = trimmed(info.name.substr(0, info.name.find('\n')));
@@ -808,7 +812,7 @@ bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, c
                         const std::string flag = identOf(name) + "_done";
                         TriggerNode v = TriggerSet::newVariable(flag, TriggerVariable::Kind::PerPlayer);
                         v.comment = "1 when \"" + name + "\" ran for the player (EUD Editor 3: a trigger that is not preserved runs once)";
-                        folder.children.push_back(v);
+                        flags.children.push_back(v);
                         TriggerCall test = TriggerCall::make(*TriggerDef::find("cond.compare"));
                         const TriggerDef* cd = TriggerDef::find("cond.compare");
                         test.args[size_t(cd->param("a"))] = flag, test.args[size_t(cd->param("cmp"))] = "==", test.args[size_t(cd->param("b"))] = "0";
@@ -838,6 +842,7 @@ bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, c
             for (int p : players) runName[{p, t}] = name;
         }
     }
+    if (!flags.children.empty()) folder.children.push_back(flags);
     set.roots[0].children.push_back(folder);
 
     TriggerNode runs = TriggerSet::newTrigger(unique(fileName + ": each player's triggers"));
@@ -855,7 +860,8 @@ bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, c
             }
         if (loop.lists[0].size() > (cp ? 1u : 0u)) runs.actions.push_back(loop);
     }
-    if (!after.empty()) runs.actions.push_back(ImportBlockMapper::rawAction(after));
+    if (!after.empty())  // (EUD Editor 3 runs it with the last player in the game as the current player: For each player gives it back)
+        runs.actions.push_back(ImportBlockMapper::rawAction("for (var p = 0; p < 8; p++) {\n    if (playerexist(p)) {\n        setcurpl(p);\n    }\n}\n" + after));
     set.roots[3].children.push_back(runs);
     if (!start.empty()) {
         TriggerNode n = TriggerSet::newTrigger(unique(fileName + ": map start"));

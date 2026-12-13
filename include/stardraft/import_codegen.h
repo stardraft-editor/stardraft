@@ -48,6 +48,30 @@ std::string renameEudplibGlobals(const std::string& eps, std::vector<std::string
 bool ee2TriggerEditorCode(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps,
                           std::vector<std::pair<std::string, std::string>>& modules, std::vector<std::string>& problems);
 
+// EUD Editor 2's classic triggers as StarDraft triggers. ee2TriggerEditorCodeMarked makes the code of
+// ee2TriggerEditorCode with marks (comments: ee3ClassicStripMarks takes them out) around each classic trigger's
+// conditions and, for a trigger with no wait, its actions; and what each trigger is. ee2TriggerSet makes the triggers
+// from it (as ee3ClassicTriggerSet): a trigger in Definitions / TriggerEditor for each one, run for each player in EUD
+// Editor 2's order from Before the map's triggers; a trigger that waits keeps its actions in the code (its conditions are
+// blocks). The rest of the code (variables, functions) is a Code variable; `mainEps` gets what stays in the file.
+struct Ee2ClassicTrigger {
+    std::string name;
+    bool enabled = true, preserved = false, waits = false;
+};
+struct Ee2ClassicTriggers {
+    std::vector<Ee2ClassicTrigger> triggers;
+    std::vector<std::vector<size_t>> order;  // for each player (0-7): the triggers that run for them, in their order
+};
+bool ee2TriggerEditorCodeMarked(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps, Ee2ClassicTriggers& info,
+                                std::vector<std::string>& problems);
+bool ee2TriggerSet(const std::string& eps, const Ee2ClassicTriggers& info, ImportBlockMapper& mapper, TriggerSet& set, std::string& mainEps,
+                   int& made, std::vector<std::string>& problems);
+
+// Helpers of the two: the position after the "}" that closes the "{" at `open` (npos: none), past strings and comments;
+// a name for code made of `s`.
+size_t importCloseOf(const std::string& t, size_t open);
+std::string importIdent(const std::string& s);
+
 // The marks of ee3ClassicTriggerCodeMarked taken out: the code that ee3ClassicTriggerCode makes (also after the macro step).
 std::string ee3ClassicStripMarks(const std::string& eps);
 

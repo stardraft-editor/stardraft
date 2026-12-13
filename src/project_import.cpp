@@ -933,6 +933,23 @@ bool readE2s(const fs::path& file, const GameData& data, Model& m, std::string& 
         if (ee2TriggerEditorCode(trig, ctx, eps, modules, probs)) {
             Script main;
             main.path = "triggers/TriggerEditor.eps", main.text = eps, main.main = true;  // (triggers/: the user's scripts keep scripts/)
+            // The classic triggers as the project's triggers (import_codegen.h); else they stay in the code.
+            std::string marked, mainEps;
+            Ee2ClassicTriggers info;
+            if (ee2TriggerEditorCodeMarked(trig, ctx, marked, info, m.codeProblems) && ee3ClassicStripMarks(marked) == eps) {
+                ImportBlockMapper mapper(ctx.triggerMap, ctx.switchNames);
+                int made = 0;
+                std::vector<std::string> setProbs;
+                if (ee2TriggerSet(marked, info, mapper, m.triggers, mainEps, made, setProbs)) {
+                    main.text = mainEps;
+                    m.hasTriggers = true, m.triggersScript = main.path;
+                    m.triggerReport.push_back("the classic triggers of the trigger editor as the project's triggers (Definitions / TriggerEditor): " +
+                                              mapper.stats.line(made));
+                }
+                for (const std::string& pl : setProbs) m.codeProblems.push_back("TriggerEditor.eps: " + pl);
+            } else if (!info.triggers.empty()) {
+                m.codeProblems.push_back("TriggerEditor.eps: classic triggers: the code with marks is not the same code, so the triggers stay in the code");
+            }
             m.scripts.insert(m.scripts.begin(), main);
             for (const auto& [name, text] : modules) {
                 Script mod;
@@ -1330,10 +1347,15 @@ bool applyScripts(const Model& m, const ImportChoices& c, const fs::path& build,
             }
             if (!writeText(dir / pathOf(s.path), s.text, error)) return false;
             if (s.main) pr.addScript(s.path);
+            if (m.hasTriggers && s.path == m.triggersScript) pr.addScript("generated/triggers.eps");  // (after it: as for EUD Editor 3)
             if (!s.from.empty()) copyModules(pathOf(s.from), (dir / pathOf(s.path)).parent_path(), rep);
             rep.imported.push_back(s.main ? "the script " + pathOf(s.path).filename().string() : "the module " + pathOf(s.path).filename().string());
             any = true;
         }
+    if (m.kind != "e3s" && on("scripts") && m.hasTriggers) {
+        if (!m.triggers.save(triggersFileOf(pr), error)) return false;
+        for (const std::string& l : m.triggerReport) rep.imported.push_back(l);
+    }
     if (m.kind == "e2s" && on("generated") && !build.empty()) {
         // EUD Editor 2 writes the trigger editor's code (TriggerEditor.eps) when it builds, and the modules it imports.
         const fs::path eps = build / "TriggerEditor.eps";

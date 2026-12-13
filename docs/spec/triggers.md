@@ -277,13 +277,14 @@ Users:
 
 ### Imports from EUD Editor 2 and 3
 
-- TRG-106: File > Import project turns the classic triggers of EUD Editor 3's main file into the project's triggers
-  (TRG-106a to TRG-106e), EUD Editor 2's trigger editor into `triggers/TriggerEditor.eps`, EUD Editor 3's block scripts
-  and its other classic trigger files into `.eps` files, and expands EUD Editor 3's Lua macros.
+- TRG-106: File > Import project turns the classic triggers of EUD Editor 3's main file and of EUD Editor 2's trigger
+  editor into the project's triggers (TRG-106a to TRG-106f). The rest of EUD Editor 2's trigger editor, EUD Editor 3's
+  block scripts and its other classic trigger files become `.eps` files, and EUD Editor 3's Lua macros are expanded.
 - TRG-106a: Each EUD Editor 3 trigger becomes a trigger in Definitions / <file> (its comment as its name, else "Trigger
   N"). A condition or action becomes a block when the block's own code is the same call with the same values (a unit
-  type or location by number or by name, a player, a text) and the checker finds no problem in it
-  (`ImportBlockMapper`). Any other becomes an epScript block (epScript condition, epScript) that holds the code the old
+  type or location by number or by name, a player, a choice by its eudplib name or number, a text, unit properties)
+  and the checker finds no problem in it (`ImportBlockMapper`). A block whose code Build makes itself with "who sees
+  it" (Minimap ping, Play a sound, ...) maps from `X(value)` (the current player) and `XAll(value)` (all players). Any other becomes an epScript block (epScript condition, epScript) that holds the code the old
   editor's build writes, after its Lua macros. A trigger that waits (Wait) is one epScript block. A trigger's code text
   before its conditions is an epScript block, then an If with its conditions.
 - TRG-106b: Definitions / <file> also has a variable of the kind Code (TRG-44a) with the file's imports, its variables
@@ -293,12 +294,24 @@ Users:
   For each player with Player 1, its triggers by Run a trigger in their order, then Player 2, and so on (first `cp =
   getcurpl()` when the code reads `cp`). The players of a trigger whose copies are the same and keep nothing from one
   run to the next share it; else each player has their own copy, "<name> (Player N)". A trigger that is not preserved
-  runs once for each player: Once around its actions, or, when players share it, a player array `<name>_done` that its
-  first condition tests and its last action sets. onPluginStart and afterTriggerExec code of the file go to On map start
+  runs once for each player: Once around its actions, or, when players share it, a player array `<name>_done` that a
+  condition tests (EUD Editor 3: the first; EUD Editor 2: the last) and its last action sets. onPluginStart and afterTriggerExec code of the file go to On map start
   and On every trigger cycle as epScript blocks.
 - TRG-106d: The file keeps only its imports, and it comes before `generated/triggers.eps` in the build: euddraft finds a
   module in the folder of a file it has loaded. When the marks cannot be read, or the macros are not expanded, the file
   keeps the code of its triggers (TRG-106) as before.
+- TRG-106f: EUD Editor 2's classic triggers become triggers in Definitions / TriggerEditor the same way: a block for
+  each condition and action that maps, else an epScript block (the conditions are one epScript condition when they are
+  not all joined by "and"). For Player 1 to 8 in turn, "TriggerEditor: each player's triggers" runs the player's
+  triggers in EUD Editor 2's order. A trigger that is not preserved runs once for each player (TRG-106c); a trigger
+  that is off is off. A trigger that waits keeps its actions in the code with their step counters (its conditions are
+  blocks, and an epScript block starts it), and the trigger first runs the steps for each player, as EUD Editor 2 does.
+  Each part at the top of onPluginStart, of the rest of beforeTriggerExec and of afterTriggerExec (a folder, an If, an
+  action) is a trigger of one epScript block in On map start, Before the map's triggers and On every trigger cycle, in
+  their order; a folder's name is its name. A part that declares a variable of the section is one trigger with the
+  parts after it. The first part of beforeTriggerExec first makes the last player in the game the current player, as
+  EUD Editor 2's run of the triggers leaves it (EUD Editor 3's code after its triggers: the same). The flags of
+  TRG-106c are in the folder "Once for each player", after the triggers.
 - TRG-106e: The import report says, for each file: the triggers made, the conditions and actions, how many are blocks
   and how many epScript, and the functions most often left as epScript.
 - TRG-107: The generators write the text that the old editor's own build writes, quirks included (CRLF line ends, the

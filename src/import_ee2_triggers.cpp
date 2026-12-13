@@ -27,7 +27,9 @@
 #include <cstdlib>
 #include <map>
 #include <memory>
+#include <functional>
 #include <set>
+#include <sstream>
 #include <string_view>
 
 #include "stardraft/dat_extras.h"
@@ -271,6 +273,11 @@ struct Gen {
 
     int waitCounter = 0;
     std::string variableName;
+    // ee2TriggerEditorCodeMarked: marks around each classic trigger's conditions, and around its actions when it has no
+    // wait (markActs: the trigger in hand); `info` gets what each trigger is.
+    bool marking = false, markActs = false;
+    const Element* markParts = nullptr;  // (a section: marks around each of its parts)
+    Ee2ClassicTriggers* info = nullptr;
     std::string fail;  // set when a value cannot be made (the element becomes a comment)
     std::set<std::string> loading;  // (TEFunction functions being read)
     // Limits for a file that is not what EUD Editor 2 writes: the elements' depth, and the size of an element's code.
@@ -1263,13 +1270,15 @@ struct Gen {
             if (e.type == TriggerAct) --intend;
 
             const std::string code = getCode(e);
+            const bool mark = marking && e.parent && e.parent->type == TriggerCond && (e.type == Cond || e.type == FuncCall);
             if (code.find('\r') != std::string::npos) {
                 const auto parts = split(code, "\r");
-                sb += spaces(intend) + trim(parts[0]);
+                sb += spaces(intend) + (mark ? "/*@sd:c*/" : "") + trim(parts[0]);
                 for (size_t i = 1; i < parts.size(); ++i) sb += kNl + spaces(intend) + trim(parts[i]);
             } else {
-                sb += spaces(intend) + code;
+                sb += spaces(intend) + (mark ? "/*@sd:c*/" : "") + code;
             }
+            if (mark) sb += "/*@sd:e*/";
 
             if (e.type == FuncDef && vbBool(e.v(1))) {
                 ++intend;
@@ -1301,7 +1310,12 @@ struct Gen {
         else if (e.type == Folder) intend -= 2;
 
         if (e.type != FuncArgs) {
-            for (size_t i = 0; i < e.kids.size(); ++i) sb += toCode(*e.kids[i], intend, i + 1 == e.kids.size());
+            for (size_t i = 0; i < e.kids.size(); ++i) {
+                std::string kid = toCode(*e.kids[i], intend, i + 1 == e.kids.size());
+                if (markActs && e.type == TriggerAct && !kid.empty()) kid = "/*@sd:a*/" + kid + "/*@sd:e*/";
+                if (marking && &e == markParts && !kid.empty()) kid = "/*@sd:s*/" + kid + "/*@sd:e*/";
+                sb += kid;
+            }
             if (sb.size() >= 5 && !e.kids.empty() && trim(sb.substr(sb.size() - 5)) == "&&") sb.erase(sb.size() - 5, 2);
         }
 
@@ -1401,6 +1415,7 @@ struct Gen {
                 else for (int p = 0; p < 8; ++p) add(p, i);
             }
         }
+        if (info) info->order = players;
         std::string sb;
         for (int i = 0; i < 8; ++i) {
             sb += spaces(1) + "//\xED\x94\x8C\xEB\xA0\x88\xEC\x9D\xB4\xEC\x96\xB4 " + std::to_string(i + 1) + kNl;  // ("//player N" in Korean)
@@ -1462,7 +1477,28 @@ struct Gen {
             variableName = "ClassicTriggerExecTimer" + is + "[getcurpl()]";
             line("const ClassicTriggerExecTimer" + is + " = [0, 0, 0, 0, 0, 0, 0, 0];");
             line("function ClassicTriggerExec" + is + "() {");
+            if (info) {
+                Ee2ClassicTrigger ti;
+                ti.enabled = !t.disabled;
+                std::function<bool(const Element&)> waits = [&](const Element& x) {
+                    if (x.disabled) return false;
+                    if (x.type == Wait) return true;
+                    for (const auto& k : x.kids)
+                        if (waits(*k)) return true;
+                    return false;
+                };
+                if (t.kids.size() > 1)
+                    for (const auto& k : t.kids[1]->kids) {
+                        if (k->disabled || k->type != Act) continue;
+                        if (k->acName == "PreserveTrigger") ti.preserved = true;
+                        if (k->acName == "Comment" && ti.name.empty() && k->values.size() > 1) ti.name = trim(k->values[1]);
+                    }
+                ti.waits = t.kids.size() > 1 && waits(*t.kids[1]);
+                info->triggers.push_back(ti);
+                markActs = marking && !ti.waits;
+            }
             line(t.kids.size() > 1 ? toCode(*t.kids[1], 2) : "");
+            markActs = false;
             line("}");
         }
         for (size_t i = 0; i < n; ++i) {
@@ -1492,6 +1528,7 @@ struct Gen {
         where = "onPluginStart";
         line("function onPluginStart() {");
         line(spaces(1) + "randomize();");
+        markParts = start.get();
         line(toCode(*start, 0));
         line("}");
         where = "beforeTriggerExec";
@@ -1501,10 +1538,13 @@ struct Gen {
         line(spaces(2) + "ClassicTriggerExec();");
         line(spaces(1) + "EUDEndPlayerLoop();");
         line(spaces(1) + "ClassicTriggerStarter();");
+        markParts = before.get();
         line(toCode(*before, 0) + "}");
         line("function afterTriggerExec() {");
         where = "afterTriggerExec";
+        markParts = after.get();
         line(toCode(*after, 0) + "}");
+        markParts = nullptr;
         where.clear();
         return made;
     }
@@ -1636,11 +1676,14 @@ std::string renameEudplibGlobals(const std::string& eps, std::vector<std::string
     return out;
 }
 
-bool ee2TriggerEditorCode(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps,
-                          std::vector<std::pair<std::string, std::string>>& modules, std::vector<std::string>& problems) {
+namespace {
+
+bool triggerEditorCode(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps,
+                       std::vector<std::pair<std::string, std::string>>& modules, std::vector<std::string>& problems, Ee2ClassicTriggers* info) {
     eps.clear();
     Gen g{ctx, problems};
     g.lines = lines;
+    g.marking = info != nullptr, g.info = info;
     for (const char* key : {"&functions&", "&GlobalVar&", "&onPluginStart&", "&beforeTriggerExec&", "&afterTriggerExec&"})
         if (g.section(key) == std::string::npos) return false;
     try {
@@ -1694,6 +1737,281 @@ bool ee2TriggerEditorCode(const std::vector<std::string>& lines, const ImportCod
         problems.push_back(n > 1 ? p + " (" + std::to_string(n) + " times)" : p);
     }
     return g.complete;
+}
+
+std::string trimmedText(const std::string& s) {
+    const size_t a = s.find_first_not_of(" \t\r\n");
+    return a == std::string::npos ? std::string() : s.substr(a, s.find_last_not_of(" \t\r\n") - a + 1);
+}
+
+// The marked parts in `t`, in order: (kind, text); false when the marks are not as made.
+bool markedParts(const std::string& t, std::vector<std::pair<char, std::string>>& parts, std::vector<std::string>* between = nullptr) {
+    size_t last = 0;
+    for (size_t at = t.find("/*@sd:"); at != std::string::npos; at = t.find("/*@sd:", at)) {
+        if (at + 9 > t.size() || t.compare(at + 7, 2, "*/") != 0) return false;
+        const char kind = t[at + 6];
+        const size_t end = t.find("/*@sd:e*/", at + 9);
+        if (end == std::string::npos || kind == 'e') return false;
+        if (between) between->push_back(t.substr(last, at - last));
+        parts.push_back({kind, t.substr(at + 9, end - at - 9)});
+        at = last = end + 9;
+    }
+    if (between) between->push_back(t.substr(last));
+    return true;
+}
+
+}  // namespace
+
+bool ee2TriggerEditorCode(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps,
+                          std::vector<std::pair<std::string, std::string>>& modules, std::vector<std::string>& problems) {
+    return triggerEditorCode(lines, ctx, eps, modules, problems, nullptr);
+}
+
+bool ee2TriggerEditorCodeMarked(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps, Ee2ClassicTriggers& info,
+                                std::vector<std::string>& problems) {
+    info = {};
+    std::vector<std::pair<std::string, std::string>> modules;
+    std::vector<std::string> probs;  // (the same as ee2TriggerEditorCode's)
+    const bool ok = triggerEditorCode(lines, ctx, eps, modules, probs, &info);
+    if (!ok) problems.push_back("classic triggers: the code with marks could not be made, so the triggers stay in the code");
+    return ok;
+}
+
+bool ee2TriggerSet(const std::string& eps, const Ee2ClassicTriggers& info, ImportBlockMapper& mapper, TriggerSet& set, std::string& mainEps,
+                   int& made, std::vector<std::string>& problems) {
+    made = 0;
+    const std::string kFile = "TriggerEditor";
+    const size_t n = info.triggers.size();
+    const auto fail = [&](const std::string& why) { return problems.push_back("classic triggers: " + why + ", so the triggers stay in the code"), false; };
+
+    // Where each part is: the triggers' Exec functions, their Starter functions, then ClassicTriggerExec and the others.
+    std::vector<size_t> exec(n + 1), starter(n + 1);
+    size_t from = 0;
+    for (size_t i = 0; i < n; ++i) {
+        exec[i] = eps.find("\nconst ClassicTriggerExecTimer" + std::to_string(i) + " = [", from);
+        if (exec[i] == std::string::npos) return fail("trigger " + std::to_string(i + 1) + " is not in the code");
+        from = ++exec[i];
+    }
+    for (size_t i = 0; i < n; ++i) {
+        starter[i] = eps.find("\nfunction ClassicTriggerStarter" + std::to_string(i) + "() {", from);
+        if (starter[i] == std::string::npos) return fail("trigger " + std::to_string(i + 1) + " has no start");
+        from = ++starter[i];
+    }
+    starter[n] = eps.find("\nfunction ClassicTriggerExec() {", from);
+    if (starter[n] == std::string::npos) return fail("the code has no ClassicTriggerExec");
+    ++starter[n];
+    exec[n] = starter[0];  // (no classic triggers: where ClassicTriggerExec is)
+
+    // The file's level: imports, variables and functions (before the triggers), and after them the other functions.
+    std::string imports, other;
+    {
+        std::istringstream in(eps.substr(0, exec[0]));
+        for (std::string l; std::getline(in, l);) {
+            if (!l.empty() && l.back() == '\r') l.pop_back();
+            (trimmedText(l).rfind("import ", 0) == 0 ? imports : other) += l + "\n";
+        }
+    }
+    std::string waitable, start, before, cycle;
+    {
+        const std::string rest = eps.substr(starter[n]);
+        size_t i = 0;
+        while (i < rest.size()) {
+            const size_t f = rest.find("function ", i);
+            const size_t open = f == std::string::npos ? std::string::npos : rest.find('{', f);
+            const size_t endf = open == std::string::npos ? std::string::npos : importCloseOf(rest, open);
+            if (f == std::string::npos || endf == std::string::npos) {
+                if (!trimmedText(rest.substr(i)).empty()) other += rest.substr(i);
+                break;
+            }
+            if (!trimmedText(rest.substr(i, f - i)).empty()) other += rest.substr(i, f - i);
+            const std::string name = trimmedText(rest.substr(f + 9, rest.find('(', f) - f - 9));
+            const std::string inside = rest.substr(open + 1, endf - open - 2);
+            if (name == "WaitableTriggerExec") {
+                waitable = trimmedText(inside);
+            } else if (name == "onPluginStart") {
+                start = inside;
+            } else if (name == "beforeTriggerExec") {
+                const std::string call = "ClassicTriggerStarter();";
+                const size_t c = inside.find(call);
+                if (c == std::string::npos) return fail("beforeTriggerExec does not start the triggers");
+                before = inside.substr(c + call.size());
+            } else if (name == "afterTriggerExec") {
+                cycle = inside;
+            } else if (name != "ClassicTriggerExec" && name != "ClassicTriggerStarter") {
+                other += rest.substr(f, endf - f) + "\n";
+            }
+            i = endf;
+        }
+    }
+
+    TriggerNode folder = TriggerSet::newFolder(kFile);
+    std::set<std::string> names;
+    std::function<void(const TriggerNode&)> taken = [&](const TriggerNode& x) {
+        if (x.kind == TriggerNode::Kind::Trigger) names.insert(x.name);
+        for (const auto& c : x.children) taken(c);
+    };
+    taken(set.roots[0]);
+    auto unique = [&](std::string s) {
+        std::string u = s;
+        for (int k = 2; names.count(u); ++k) u = s + " (" + std::to_string(k) + ")";
+        names.insert(u);
+        return u;
+    };
+    std::vector<int> runs(n);  // the number of players each trigger runs for
+    for (const auto& list : info.order)
+        for (size_t t : list) ++runs[t];
+
+    std::string waitCode, waitExecs;  // the triggers that wait: their code stays (the timers and Exec functions)
+    std::vector<std::string> runName(n);
+    std::vector<TriggerNode> nodes, flags;
+    const TriggerCall always = TriggerCall::make(*TriggerDef::find("cond.always"));
+    for (size_t t = 0; t < n; ++t) {
+        const Ee2ClassicTrigger& ti = info.triggers[t];
+        const std::string execText = eps.substr(exec[t], exec[t + 1] - exec[t]);
+        const std::string startText = eps.substr(starter[t], starter[t + 1] - starter[t]);
+        std::string base = trimmedText(ti.name.substr(0, ti.name.find('\n')));
+        if (base.size() >= 2 && base.front() == '"' && base.back() == '"') base = trimmedText(base.substr(1, base.size() - 2));
+        if (base.empty()) base = "Trigger " + std::to_string(t + 1);
+        const std::string name = unique(base);
+        runName[t] = name;
+        TriggerNode node = TriggerSet::newTrigger(name);
+        node.enabled = ti.enabled;
+
+        // The conditions: each one a block when they are all joined by "&&", else all of it as one.
+        const size_t ifAt = startText.find("if(");
+        const size_t thenAt = startText.find("){\r\n        if (ClassicTriggerExecTimer");
+        if (ifAt == std::string::npos || thenAt == std::string::npos || thenAt < ifAt)
+            return fail("the start of trigger " + std::to_string(t + 1) + " is not as made");
+        const std::string condText = startText.substr(ifAt + 3, thenAt - ifAt - 3);
+        std::vector<std::pair<char, std::string>> cparts;
+        std::vector<std::string> between;
+        if (!markedParts(condText, cparts, &between)) return fail("the marks of trigger " + std::to_string(t + 1) + " are not in order");
+        bool joined = trimmedText(between.front()).empty() && trimmedText(between.back()).empty();
+        for (size_t k = 1; k + 1 < between.size(); ++k) joined = joined && trimmedText(between[k]) == "&&";
+        std::vector<TriggerCall> conds;
+        if (joined) {
+            for (const auto& [k, c] : cparts) conds.push_back(mapper.condition(replaceAll(trimmedText(c), "\r\n", "\n")));
+        } else {  // (or-joined, or other code: one epScript condition)
+            conds.push_back(ImportBlockMapper::rawCondition(replaceAll(trimmedText(ee3ClassicStripMarks(condText)), "\r\n", "\n")));
+        }
+
+        std::vector<TriggerCall> acts;
+        if (ti.waits) {  // its actions stay in the code: started as EUD Editor 2 starts them
+            waitCode += ee3ClassicStripMarks(execText);
+            waitExecs += "    ClassicTriggerExec" + std::to_string(t) + "();\n";
+            const std::string timer = "ClassicTriggerExecTimer" + std::to_string(t) + "[getcurpl()]";
+            acts.push_back(ImportBlockMapper::rawAction("if (" + timer + " == 0) {\n    " + timer + " = 1;\n    ClassicTriggerExec" + std::to_string(t) +
+                                                        "();\n}"));
+        } else {
+            std::vector<std::pair<char, std::string>> aparts;
+            if (!markedParts(execText, aparts)) return fail("the marks of trigger " + std::to_string(t + 1) + " are not in order");
+            for (const auto& [k, a] : aparts) {
+                const std::string code = trimmedText(a);
+                if (code == "PreserveTrigger();") continue;  // (a trigger that is not preserved runs once: below)
+                acts.push_back(mapper.action(replaceAll(code, "\r\n", "\n")));
+            }
+            if (!ti.preserved) {
+                if (runs[t] > 1) {  // once for each player: a flag for each player
+                    const std::string flag = importIdent(name) + "_done";
+                    TriggerNode v = TriggerSet::newVariable(flag, TriggerVariable::Kind::PerPlayer);
+                    v.comment = "1 when \"" + name + "\" ran for the player (EUD Editor 2: a trigger that is not preserved runs once)";
+                    flags.push_back(v);
+                    const TriggerDef* cd = TriggerDef::find("cond.compare");
+                    TriggerCall test = TriggerCall::make(*cd);
+                    test.args[size_t(cd->param("a"))] = flag, test.args[size_t(cd->param("cmp"))] = "==", test.args[size_t(cd->param("b"))] = "0";
+                    conds.push_back(test);
+                    const TriggerDef* sd = TriggerDef::find("act.setvar");
+                    TriggerCall set1 = TriggerCall::make(*sd);
+                    set1.args[size_t(sd->param("var"))] = flag, set1.args[size_t(sd->param("mod"))] = "SetTo", set1.args[size_t(sd->param("value"))] = "1";
+                    acts.push_back(set1);
+                } else {
+                    TriggerCall once = TriggerCall::make(*TriggerDef::find("act.once"));
+                    once.lists[0] = acts;
+                    acts = {once};
+                }
+            }
+        }
+        if (conds.empty()) conds.push_back(always);
+        node.conditions = conds, node.actions = acts;
+        nodes.push_back(node);
+        ++made;
+    }
+
+    {
+        TriggerNode code = TriggerSet::newVariable(importIdent(kFile) + "_code", TriggerVariable::Kind::Code);
+        code.comment = "EUD Editor 2's trigger editor: its imports, variables and functions, which its triggers use";
+        std::string body = imports + other;
+        if (!waitCode.empty()) body += "// The classic triggers that wait: their actions, step by step\n" + waitCode;
+        if (!waitExecs.empty()) body += "function ClassicTriggerExec() {\n" + waitExecs + "}\n";
+        if (!waitable.empty() || !waitExecs.empty()) body += "function WaitableTriggerExec() {\n    " + waitable + "\n}\n";
+        code.variable.initial = replaceAll(body, "\r\n", "\n");
+        folder.children.push_back(code);
+    }
+    if (!flags.empty()) {  // (after the triggers, in a folder of their own)
+        TriggerNode f = TriggerSet::newFolder("Once for each player");
+        f.children = flags;
+        nodes.push_back(f);
+    }
+    for (auto& x : nodes) folder.children.push_back(x);
+    set.roots[0].children.push_back(folder);
+
+    TriggerNode r = TriggerSet::newTrigger(unique(kFile + ": each player's triggers"));
+    r.comment = "EUD Editor 2 runs the classic triggers before the map's triggers: Player 1's in their order, then Player 2's, ...";
+    if (!waitable.empty() || !waitExecs.empty())
+        r.actions.push_back(ImportBlockMapper::rawAction(std::string("EUDPlayerLoop()();\n    WaitableTriggerExec();\n") +
+                                                         (waitExecs.empty() ? "" : "    ClassicTriggerExec();\n") + "EUDEndPlayerLoop();"));
+    for (int p = 0; p < 8; ++p) {
+        TriggerCall loop = TriggerCall::make(*TriggerDef::find("act.foreachplayer"));
+        loop.args[0] = "P" + std::to_string(p + 1);
+        if (size_t(p) < info.order.size())
+            for (size_t t : info.order[size_t(p)])
+                if (info.triggers[t].enabled) {
+                    TriggerCall run = TriggerCall::make(*TriggerDef::find("act.runtrigger"));
+                    run.args[0] = runName[t];
+                    loop.lists[0].push_back(run);
+                }
+        if (!loop.lists[0].empty()) r.actions.push_back(loop);
+    }
+    if (!r.actions.empty()) set.roots[3].children.push_back(r);
+
+    // onPluginStart, the rest of beforeTriggerExec and afterTriggerExec: each of their parts (an element at the top of
+    // the section: a folder, an If, an action, ...) a trigger in its category, in their order. A part that starts with a
+    // comment (a folder's name) has it as its name.
+    const auto sectionTriggers = [&](const std::string& text, const std::string& label, int root, const std::string& first) {
+        std::vector<std::pair<char, std::string>> parts;
+        std::vector<std::string> between;
+        if (!markedParts(text, parts, &between)) parts.clear(), between = {text};
+        std::vector<std::string> codes;
+        for (size_t k = 0; k < between.size(); ++k) {
+            const std::string b = trimmedText(ee3ClassicStripMarks(between[k]));
+            if (!b.empty()) codes.push_back(b);
+            if (k < parts.size() && !trimmedText(parts[k].second).empty()) codes.push_back(trimmedText(parts[k].second));
+        }
+        // A part that declares a variable of the section: it and the parts after it (which can use it) are one trigger.
+        for (size_t k = 0; k < codes.size(); ++k)
+            if (codes[k].rfind("var ", 0) == 0 || codes[k].rfind("const ", 0) == 0 || codes[k].rfind("static ", 0) == 0) {
+                for (size_t j = k + 1; j < codes.size(); ++j) codes[k] += "\n" + codes[j];
+                codes.resize(k + 1);
+                break;
+            }
+        for (size_t k = 0; k < codes.size(); ++k) {
+            std::string c = replaceAll(codes[k], "\r\n", "\n"), name;
+            if (c.rfind("//", 0) == 0) name = trimmedText(c.substr(2, c.find('\n') == std::string::npos ? std::string::npos : c.find('\n') - 2));
+            TriggerNode s = TriggerSet::newTrigger(unique(name.empty() ? label + " " + std::to_string(k + 1) : name));
+            if (k == 0) c = first + c;
+            s.actions.push_back(ImportBlockMapper::rawAction(c));
+            set.roots[size_t(root)].children.push_back(s);
+            ++made;
+        }
+    };
+    sectionTriggers(start, "Map start", 1, "");
+    // (EUD Editor 2 runs the rest of beforeTriggerExec with the last player in the game as the current player: For each
+    // player gives it back)
+    sectionTriggers(before, "Before the map's triggers", 3, "for (var p = 0; p < 8; p++) {\n    if (playerexist(p)) {\n        setcurpl(p);\n    }\n}\n");
+    sectionTriggers(cycle, "Every trigger cycle", 2, "");
+    mainEps = "// EUD Editor 2's trigger editor: its triggers are in the Triggers workspace now (Definitions / " + kFile +
+              "). Its imports stay here: this file comes before the triggers' code in the build, so that they find these modules.\r\n" + imports;
+    return true;
 }
 
 }  // namespace stardraft

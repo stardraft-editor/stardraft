@@ -35,13 +35,21 @@ public:
 
 private:
     TriggerCall map(const std::string& code, bool condition);
-    bool check(const TriggerCall& c, bool condition, const std::string& name, const std::vector<std::string>& args);
+    // (types: each value's type, when the block's code is not one call of its values)
+    bool check(const TriggerCall& c, bool condition, const std::string& name, const std::vector<std::string>& args,
+               const std::vector<std::string>* types = nullptr);
     std::string canon(const std::string& type, const std::string& text) const;
     bool value(const std::string& type, const std::string& text, std::string& out) const;
     int unitId(const std::string& name) const;
     TriggerMapInfo map_;
     std::vector<std::string> switches_;
     std::map<std::string, std::vector<const TriggerDef*>> byName_[2];  // [condition]: the blocks whose code is one call
+    struct Shown {
+        const TriggerDef* def;
+        int param;  // its value (the other one is "to")
+        bool all;   // the call for all players
+    };
+    std::map<std::string, Shown> shown_;  // eudplib call -> a block whose code Build makes, with "who sees it"
     std::map<std::string, TriggerCall> made_[2];
 };
 

@@ -92,6 +92,23 @@ bool playerNumber(const std::string& t, long long& v) {
     return integer(t, v);
 }
 
+// eudplib's names of the values of a trigger's choices (comparisons, modifiers, switch states, ...): their numbers, which
+// EUD Editor 2 writes. "Set" is 2 for a switch's state and 4 for a switch action (whose choices have "Clear").
+bool constantNumber(const std::string& t, const TriggerType& tt, long long& v) {
+    static const std::map<std::string, int> names = {
+        {"AtLeast", 0}, {"AtMost", 1},    {"Exactly", 10}, {"SetTo", 7},   {"Add", 8},       {"Subtract", 9},   {"Cleared", 3},
+        {"Clear", 5},   {"Toggle", 6},    {"Random", 11},  {"Enable", 4},  {"Disable", 5},   {"Ore", 0},        {"Gas", 1},
+        {"OreAndGas", 2}, {"Total", 0},   {"Units", 1},    {"Buildings", 2}, {"UnitsAndBuildings", 3}, {"Kills", 4}, {"Razings", 5},
+        {"KillsAndRazings", 6}, {"Custom", 7}, {"Enemy", 0}, {"Ally", 1}, {"AlliedVictory", 2}, {"Move", 0}, {"Patrol", 1},
+        {"Attack", 2},  {"All", 0}};
+    if (t == "Set") {
+        const bool action = std::any_of(tt.choices.begin(), tt.choices.end(), [](const TriggerChoice& c) { return c.code == "Clear"; });
+        return v = action ? 4 : 2, true;
+    }
+    if (const auto it = names.find(t); it != names.end()) return v = it->second, true;
+    return false;
+}
+
 }  // namespace
 
 bool importSplitCall(const std::string& code, std::string& name, std::vector<std::string>& args) {
@@ -172,6 +189,16 @@ ImportBlockMapper::ImportBlockMapper(const TriggerMapInfo& map, std::vector<std:
             plain = plain && s.size() > 2 && s.front() == '{' && s.back() == '}' && d.param(s.substr(1, s.size() - 2)) >= 0;
         if (plain) byName_[d.condition ? 1 : 0][name].push_back(&d);
     }
+    // Blocks whose code Build makes in its own way, with one value and "who sees it": X(value) for the current player,
+    // XAll(value) for all players (their eudplib calls).
+    for (const TriggerDef& d : TriggerDef::all()) {
+        if (!d.code.empty() || d.condition || d.tier == "hidden" || d.tier == "replaced" || d.params.size() != 2 || d.param("to") < 0 ||
+            d.params[size_t(d.param("to"))].type != "DisplayTo" || d.eudplib.size() != 2 || d.eudplib[1] != d.eudplib[0] + "All")
+            continue;
+        const int p = d.param("to") == 0 ? 1 : 0;
+        shown_[d.eudplib[0]] = {&d, p, false};
+        shown_[d.eudplib[1]] = {&d, p, true};
+    }
 }
 
 TriggerCall ImportBlockMapper::rawCondition(const std::string& code) {
@@ -217,6 +244,23 @@ std::string ImportBlockMapper::canon(const std::string& type, const std::string&
     std::string s;
     if (triggerPlayerType(type) && playerNumber(t, v)) return "n:" + std::to_string(v);
     if (integer(t, v)) return "n:" + std::to_string(v);
+    if (type == "Count" && t == "All") return "n:0";  // (0 = all)
+    if (type == "UnitProperties" && t.rfind("UnitProperty(", 0) == 0 && t.back() == ')') {
+        // Each value a number in its field's range or True/False: the fields that are not as default (unitPropsRead).
+        std::string name;
+        std::vector<std::string> parts;
+        bool known = importSplitCall(t, name, parts) || t == "UnitProperty()";
+        for (const std::string& part : parts) {
+            const size_t eq = part.find('=');
+            const std::string key = eq == std::string::npos ? "" : trim(part.substr(0, eq)), val = eq == std::string::npos ? "" : trim(part.substr(eq + 1));
+            const auto f = std::find_if(unitPropFields().begin(), unitPropFields().end(), [&](const UnitPropField& x) { return x.key == key; });
+            long long n = 0;
+            known = known && f != unitPropFields().end() &&
+                    (f->state ? (val == "True" || val == "False" || val == "true" || val == "false" || val == "1" || val == "0") : integer(val, n) && n >= 0 && n <= f->max);
+        }
+        if (known) return "p:" + unitPropsValue(unitPropsRead(t));
+    }
+    if (tt && !tt->choices.empty() && constantNumber(t, *tt, v)) return "n:" + std::to_string(v);
     if (stringLiteral(t, s)) {
         if (picker == TriggerPicker::UnitType || picker == TriggerPicker::UnitFilter) {
             if (const int id = unitId(s); id >= 0) return "n:" + std::to_string(id);
@@ -259,9 +303,12 @@ bool ImportBlockMapper::value(const std::string& type, const std::string& text, 
         return out = std::to_string(n + 1), true;
     case TriggerPicker::Number: {
         long long v = 0;
-        if (!integer(unwrap(text), v)) return false;
+        if (!integer(unwrap(text), v) && !(type == "Count" && unwrap(text) == "All")) return false;
         return out = std::to_string(v), true;
     }
+    case TriggerPicker::Code:
+        if (type != "UnitProperties" || c.rfind("p:", 0) != 0) return false;
+        return out = c.substr(2), true;
     case TriggerPicker::Text:
     case TriggerPicker::Sound: {
         if (c.rfind("s:", 0) != 0) return false;
@@ -278,13 +325,17 @@ bool ImportBlockMapper::value(const std::string& type, const std::string& text, 
         const std::string t = unwrap(text);
         for (const TriggerChoice& ch : tt->choices)
             if (ch.code == t) return out = ch.code, true;
+        if (number)  // (a choice by its number: EUD Editor 2)
+            for (const TriggerChoice& ch : tt->choices)
+                if (canon(type, ch.code) == c) return out = ch.code, true;
     }
     return false;
 }
 
 // The block's code, made as Build makes it (in Definitions, run from For each player as the import runs it), is the same
 // call with the same values, and the checker finds no problem in it.
-bool ImportBlockMapper::check(const TriggerCall& c, bool condition, const std::string& name, const std::vector<std::string>& args) {
+bool ImportBlockMapper::check(const TriggerCall& c, bool condition, const std::string& name, const std::vector<std::string>& args,
+                              const std::vector<std::string>* types) {
     TriggerSet set;
     TriggerNode t = TriggerSet::newTrigger("x");
     if (condition) t.conditions = {c};
@@ -322,10 +373,10 @@ bool ImportBlockMapper::check(const TriggerCall& c, bool condition, const std::s
     const TriggerDef* d = TriggerDef::find(c.def);
     std::string slotName;
     std::vector<std::string> slots;
-    importSplitCall(d->code, slotName, slots);
+    if (!types) importSplitCall(d->code, slotName, slots);
     for (size_t i = 0; i < args.size(); ++i) {
-        const int p = d->param(slots[i].substr(1, slots[i].size() - 2));
-        if (canon(d->params[size_t(p)].type, args[i]) != canon(d->params[size_t(p)].type, gargs[i])) return false;
+        const std::string type = types ? (*types)[i] : d->params[size_t(d->param(slots[i].substr(1, slots[i].size() - 2)))].type;
+        if (canon(type, args[i]) != canon(type, gargs[i])) return false;
     }
     return true;
 }
@@ -346,6 +397,20 @@ TriggerCall ImportBlockMapper::map(const std::string& code, bool condition) {
         ++stats.mapped;
         return cache[key] = TriggerCall::make(*TriggerDef::find(name == "Always" ? "cond.always" : "cond.never"));
     }
+    if (call && !condition && args.size() == 1)
+        if (const auto it = shown_.find(name); it != shown_.end()) {
+            const TriggerDef* d = it->second.def;
+            TriggerCall c = TriggerCall::make(*d);
+            const int p = it->second.param;
+            if (value(d->params[size_t(p)].type, args[0], c.args[size_t(p)])) {
+                c.args[size_t(d->param("to"))] = it->second.all ? "all" : "current";
+                const std::vector<std::string> types = {d->params[size_t(p)].type};
+                if (check(c, false, name, args, &types)) {
+                    ++stats.mapped;
+                    return cache[key] = c;
+                }
+            }
+        }
     if (call)
         if (const auto it = byName_[condition ? 1 : 0].find(name); it != byName_[condition ? 1 : 0].end())
             for (const TriggerDef* d : it->second) {

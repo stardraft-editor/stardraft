@@ -295,6 +295,97 @@ void testClassic() {
     check(problems.empty(), "classic: no problems");
 }
 
+// The classic triggers as StarDraft triggers (ee2TriggerSet): the marked code is the code; each trigger, its blocks, the
+// run for each player in order; a trigger that waits keeps its actions in the code.
+// A trigger editor with no classic triggers: each part of its sections is a trigger (a folder's name as its name).
+void testSectionTriggers() {
+    Tree t;
+    t.after.kids = {node(21, {"Economy"}, {act("Victory", "None")}), act("Defeat", "None")};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    ImportCodeContext ctx;
+    std::string marked;
+    Ee2ClassicTriggers info;
+    check(ee2TriggerEditorCodeMarked(t.lines(), ctx, marked, info, problems), "sections: the marked code is made");
+    check(ee3ClassicStripMarks(marked) == eps, "sections: without its marks it is the code");
+    TriggerMapInfo map;
+    ImportBlockMapper mapper(map, {});
+    TriggerSet set;
+    std::string mainEps;
+    int made = 0;
+    std::vector<std::string> probs;
+    check(ee2TriggerSet(marked, info, mapper, set, mainEps, made, probs), "sections: the triggers are made");
+    const auto& cycle = set.roots[2].children;
+    check(cycle.size() == 2 && cycle[0].name == "Economy" && cycle[1].name == "Every trigger cycle 2", "sections: two parts, the folder's by its name");
+    check(cycle.size() == 2 && cycle[1].actions[0].args[0].find("Defeat()") != std::string::npos, "sections: the second part's code");
+    check(set.roots[3].children.empty(), "sections: no classic triggers to run");
+}
+
+void testTriggerSet() {
+    Tree t;
+    t.rawTriggers.kids = {
+        node(24, {"5"}, {node(26, {"And"}, {con("Always", "None")}), node(27, {}, {act("Victory", "None")})}),
+        node(24, {"1"}, {node(26, {"And"}, {con("Always", "None")}), node(27, {}, {act("Victory", "None"), node(20, {"3"}), act("PreserveTrigger", "None")})}),
+        node(24, {"1"}, {node(26, {"And"}, {}), node(27, {}, {act("Defeat", "None"), act("PreserveTrigger", "None")})}),
+        node(24, {"1"}, {node(26, {"And"}, {}), node(27, {}, {})}),
+    };
+    t.rawTriggers.kids[3].disabled = true;
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    ImportCodeContext ctx;
+    std::string marked;
+    Ee2ClassicTriggers info;
+    check(ee2TriggerEditorCodeMarked(t.lines(), ctx, marked, info, problems), "set: the marked code is made");
+    check(ee3ClassicStripMarks(marked) == eps, "set: without its marks it is the code");
+    check(marked.find("/*@sd:c*/") != std::string::npos && marked.find("/*@sd:a*/") != std::string::npos, "set: the code has marks");
+    check(info.triggers.size() == 4 && !info.triggers[0].preserved && !info.triggers[0].waits && info.triggers[1].waits && info.triggers[2].preserved &&
+              !info.triggers[3].enabled,
+          "set: what each trigger is");
+    TriggerMapInfo map;
+    ImportBlockMapper mapper(map, {});
+    TriggerSet set;
+    std::string mainEps;
+    int made = 0;
+    std::vector<std::string> probs;
+    check(ee2TriggerSet(marked, info, mapper, set, mainEps, made, probs), "set: the triggers are made");
+    check(made == 5 && probs.empty(), "set: four triggers and onPluginStart's one, no problems");
+    check(set.roots[1].children.size() == 1 && set.roots[1].children[0].actions.size() == 1 &&
+              set.roots[1].children[0].actions[0].args[0].find("randomize()") != std::string::npos,
+          "set: On map start: onPluginStart's code");
+    check(mainEps.find("import punitloop as lp;") != std::string::npos && mainEps.find("function") == std::string::npos, "set: the file keeps its imports");
+    const TriggerNode* folder = set.roots[0].children.empty() ? nullptr : &set.roots[0].children[0];
+    check(folder && folder->name == "TriggerEditor" && folder->children.size() == 6, "set: Definitions / TriggerEditor: code, 4 triggers, flags");
+    if (!folder || folder->children.size() != 6) return;
+    const TriggerNode& code = folder->children[0];
+    check(code.kind == TriggerNode::Kind::Variable && code.variable.kind == TriggerVariable::Kind::Code &&
+              code.variable.initial.find("function ClassicTriggerExec1()") != std::string::npos &&
+              code.variable.initial.find("function ClassicTriggerExec0()") == std::string::npos,
+          "set: the code keeps only the waiting trigger's actions");
+    const TriggerNode& t1 = folder->children[1];
+    check(t1.name == "Trigger 1" && t1.conditions.size() == 2 && t1.conditions[0].def == "cond.always" && t1.conditions[1].def == "cond.compare",
+          "set: trigger 1: its condition, then its flag");
+    check(t1.actions.size() == 2 && t1.actions[0].def != "act.raw" && t1.actions[1].def == "act.setvar", "set: trigger 1: Victory is a block, then the flag");
+    const TriggerNode& t2 = folder->children[2];
+    check(t2.actions.size() == 1 && t2.actions[0].def == "act.raw" && t2.actions[0].args[0].find("ClassicTriggerExec1();") != std::string::npos,
+          "set: trigger 2 waits: it starts its actions in the code");
+    const TriggerNode& t3 = folder->children[3];
+    check(t3.conditions.size() == 1 && t3.conditions[0].def == "cond.always" && t3.actions.size() == 1 && t3.actions[0].def != "act.raw",
+          "set: trigger 3 is preserved: no flag, Defeat without PreserveTrigger");
+    check(!folder->children[4].enabled, "set: trigger 4 is off");
+    check(folder->children[5].kind == TriggerNode::Kind::Folder && folder->children[5].children.size() == 1, "set: the flags' folder");
+    const TriggerNode* runs = set.roots[3].children.empty() ? nullptr : &set.roots[3].children[0];
+    check(runs && runs->actions.size() == 3 && runs->actions[0].def == "act.raw" && runs->actions[1].def == "act.foreachplayer" &&
+              runs->actions[1].args[0] == "P1" && runs->actions[1].lists[0].size() == 3 && runs->actions[2].args[0] == "P3" &&
+              runs->actions[2].lists[0].size() == 1,
+          "set: Before the map's triggers: the waits, then Player 1's three triggers, then Player 3's one");
+    std::vector<TriggerIssue> issues;
+    set.generate(map, issues);
+    int errors = 0;
+    for (const TriggerIssue& i : issues)
+        if (i.level == TriggerIssue::Level::Error) ++errors, std::printf("    %s\n", i.message.c_str());
+    check(errors == 0, "set: the triggers have no errors");
+}
+
 // Parts that need data outside the trigger editor's section: a comment, and a problem each.
 void testLeftOut() {
     Tree t;
@@ -671,6 +762,8 @@ int main(int argc, char** argv) {
     testChatWrite();
     testConditionsThatDoNotBuild();
     testClassic();
+    testTriggerSet();
+    testSectionTriggers();
     testLeftOut();
     testWithData();
     testBadInput();
