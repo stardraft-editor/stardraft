@@ -75,7 +75,8 @@ uint32_t zcrc(const std::string& s) {
 void be32(std::string& s, uint32_t v) {
     for (int k = 3; k >= 0; --k) s += char(v >> (8 * k));
 }
-std::string png(int w, int h, const std::vector<uint32_t>& rgb) {
+// transparent: an RGB color that the PNG marks as transparent (a tRNS chunk), or -1 for none.
+std::string png(int w, int h, const std::vector<uint32_t>& rgb, int64_t transparent = -1) {
     std::string raw;
     for (int y = 0; y < h; ++y) {
         raw += char(0);
@@ -99,7 +100,13 @@ std::string png(int w, int h, const std::vector<uint32_t>& rgb) {
     be32(ihdr, uint32_t(w)), be32(ihdr, uint32_t(h));
     ihdr += std::string("\x08\x02\x00\x00\x00", 5);
     std::string out = "\x89PNG\r\n\x1a\n";
-    chunk(out, "IHDR", ihdr), chunk(out, "IDAT", z), chunk(out, "IEND", "");
+    chunk(out, "IHDR", ihdr);
+    if (transparent >= 0) {
+        std::string trns;
+        for (int k = 2; k >= 0; --k) trns += char(0), trns += char(transparent >> (8 * k));
+        chunk(out, "tRNS", trns);
+    }
+    chunk(out, "IDAT", z), chunk(out, "IEND", "");
     return out;
 }
 
@@ -288,6 +295,17 @@ void testDots() {
         if (files.size() == 1)
             checkText(files[0].bytes, "\r\nconst arrdata = EUDArray(list(\r\nEUDArray(list(1,3,2,0,11,8,18,6,13))" + kDotTail, "dot images: the text");
         checkProblems(problems, {}, "dot images: no problems");
+    }
+    {  // A transparent pixel is background (11, no dot), as in Build: here the black pixel.
+        nrbf::Graph g;
+        const std::string clear = png(3, 2, {0xf70400, 0xffffff, 0x000000, 0x808080, 0x3c0000, 0xfa8280}, 0x000000);
+        if (!graphOf(triggerEditor({dotData("heart", 3, 2, clear)}, {}), g)) return;
+        std::vector<ImportFile> files;
+        std::vector<std::string> problems;
+        check(ee3DotImages(g, g.root(), files, problems), "dot images (transparent): made");
+        if (files.size() == 1)
+            checkText(files[0].bytes, "\r\nconst arrdata = EUDArray(list(\r\nEUDArray(list(1,3,2,0,11,11,18,6,13))" + kDotTail,
+                      "dot images (transparent): the transparent pixel is 11");
     }
     {  // A picture that cannot be read keeps its place (the numbers of the others do not change).
         nrbf::Graph g;
