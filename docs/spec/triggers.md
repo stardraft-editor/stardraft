@@ -251,8 +251,7 @@ Users:
   the unit type in stat_txt.tbl), with the same language choice. Both blocks end a text of plain ASCII letters with
   no values right after its last letter (eudplib fills the last group of 4 bytes with a thin space, which shows as
   stray letters in some fonts). Rename a unit type is allowed in Run local block as that block
-  is. The game is multiplayer reads the byte at 0x57F0B4, and The game is a replay reads 0x6D0F14 (not 0: true).
-  Both are the same on every computer.
+  is. The game is multiplayer reads the byte at 0x57F0B4. It is the same on every computer.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.
