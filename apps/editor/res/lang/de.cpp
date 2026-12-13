@@ -4534,6 +4534,10 @@ constexpr UiText kRows[] = {
     {L"Displa&y options", L"&Anzeigeoptionen"},
     {L"&Snap selection to grid", L"Auswahl am Raster &ausrichten"},
     {L"&Snap units to grid", L"Einheiten am Raster au&srichten"},
+    {L"States", L"Zust\u00E4nde"},
+    {L"Default values", L"Standardwerte"},
+    {L"Hangar units", L"Hangar-Einheiten"},
+    {L"Hallucination", L"Halluzination"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

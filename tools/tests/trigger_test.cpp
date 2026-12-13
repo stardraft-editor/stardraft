@@ -581,6 +581,20 @@ int main(int argc, char** argv) {
             for (const auto& i : is) many += i.message.find("more than two {}") != std::string::npos;
             check(code.find("printAll(\"Wave {}\", 7);") != std::string::npos && many == 1, "and the code passes only those; more than two {} is an error");
         }
+        {  // Create units with properties: the block's properties go into the code (feedback #366: they were left out)
+            TriggerSet ts;
+            TriggerNode t = TriggerSet::newTrigger("props");
+            t.actions = {block("act.createunitprops", {"1", "Terran Civilian", "64", "P1", "invincible=true, hitpoint=50, bogus=3, shield=900"}),
+                         block("act.createunitprops", {"1", "Terran Civilian", "64", "P1", ""})};
+            ts.roots[1].children.push_back(t);
+            std::vector<TriggerIssue> is;
+            const std::string code = ts.generate({}, is);
+            check(code.find("UnitProperty(hitpoint=50, invincible=true)") != std::string::npos && code.find("UnitProperty())") != std::string::npos,
+                  "unit properties: the set ones in the code (unknown names and values out of range left out), none: UnitProperty()");
+            check(unitPropsText("UnitProperty(hitpoint=50, cloaked=True)") == "50% hit points, cloaked" && unitPropsText("hitpoint=100").empty() &&
+                      unitPropsCode("resource=100000") == "UnitProperty(resource=100000)",
+                  "unit properties: their text (defaults: none), and a value in the UnitProperty(...) form is read");
+        }
         {
             TriggerSet ts;
             TriggerNode t = TriggerSet::newTrigger("to player 3");
@@ -1025,7 +1039,7 @@ int main(int argc, char** argv) {
     check(hasIssue(found, "the other triggers of the player stop", TriggerIssue::Level::Warning), "checker: Wait");
     check(hasIssue(found, "no location Nowhere") && hasIssue(found, "Use a value from 1 to 255") && hasIssue(found, "no variable with the name gld"),
           "checker: unknown location, out of range, unknown variable");
-    check(hasIssue(found, "no clear type", TriggerIssue::Level::Info), "unclear types are reported");
+    check(!hasIssue(found, "no clear type"), "every block's values have a clear type (Create units with properties too)");
     check(hasIssue(found, "is not a number. Use set to") && hasIssue(found, "Use a value from 0 to 129"), "checker: adding to a yes/no, a weapon past the last");
     check(hasIssue(found, "Use an item of rounds from 0 to 9") && hasIssue(found, "MAX_WAVES is a constant. You cannot change it"),
           "checker: an index past a list's end (through a constant), changing a constant");

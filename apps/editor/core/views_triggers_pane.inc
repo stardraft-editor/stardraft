@@ -344,6 +344,10 @@ bool trigIsPerPlayer(const std::string& v, const char* holds) {
 
 // How a value reads in a sentence (type: the value's type, which may follow a property).
 std::wstring trigValueText(const std::string& type, const std::string& v) {
+    if (type == "UnitProperties") {
+        const std::string text = unitPropsText(v);
+        return text.empty() ? L"(default properties)" : widen(text);
+    }
     const TriggerType* t = triggerType(type);
     const Editor* ed = appState().ed.get();
     if (!t) return v.empty() ? L"(" + widen(type) + L")" : widen(v);
@@ -1109,7 +1113,7 @@ private:
                             const std::wstring label = dd.params[size_t(p)].type == "Index"         ? trigIndexText(dd, cc, v)
                                                        : dd.params[size_t(p)].type == "ButtonIndex" ? trigButtonIndexText(dd, cc, v, &chipIcon)
                                                        : dd.params[size_t(p)].type == "GameString"  ? trigGameStringText(v)
-                                                       : triggerType(vtype) && triggerType(vtype)->picker == TriggerPicker::Code && !v.empty()
+                                                       : vtype != "UnitProperties" && triggerType(vtype) && triggerType(vtype)->picker == TriggerPicker::Code && !v.empty()
                                                            ? trigCodeLines(v)
                                                            : trigValueText(vtype, v);
                             if (const TriggerType* tt = triggerType(vtype); tt && trigIsNumberText(v) && v.size() <= 9 && gTrigPaneHost) {  // the entry's icon in the chip (a longer number is no entry: no icon)

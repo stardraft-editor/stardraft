@@ -4534,6 +4534,10 @@ constexpr UiText kRows[] = {
     {L"Displa&y options", L"\u663E\u793A\u9009\u9879(&Y)"},
     {L"&Snap selection to grid", L"\u5C06\u6240\u9009\u5185\u5BB9\u5BF9\u9F50\u5230\u7F51\u683C(&S)"},
     {L"&Snap units to grid", L"\u5C06\u5355\u4F4D\u5BF9\u9F50\u5230\u7F51\u683C(&S)"},
+    {L"States", L"\u72B6\u6001"},
+    {L"Default values", L"\u9ED8\u8BA4\u503C"},
+    {L"Hangar units", L"\u673A\u5E93\u5355\u4F4D"},
+    {L"Hallucination", L"\u5E7B\u8C61"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

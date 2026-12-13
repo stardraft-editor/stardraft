@@ -390,6 +390,10 @@ Users:
 - TRG-155: The Triggers workspace and the Dynamic triggers page have a splitter (an 8 px gap with a line; 5 px in the
   Triggers workspace) at each edge of the middle: a drag of the left one changes the list's width, a drag of the right
   one the code pane's width (kept in the settings; the middle keeps 240 px).
+- TRG-156: Create units with properties: a click on its properties opens a list of them (Hit points, Shields and Energy
+  in percent, Resources, Hangar units; the states Cloaked, Burrowed, In transit, Hallucination and Invincible). A click on a
+  state turns it on or off, on a value asks for it; the list stays open until Esc. The block shows the properties that are
+  not their defaults, and the build puts them into UnitProperty(...) (only these names, values in range).
 - TRG-132: The page is Classic triggers | Dynamic triggers in the Classic triggers page's title, for a classic map
   only. It has the layout of the Triggers workspace: the blocks as a list at the left in categories (TRG-149; drag to
   move, F2 renames, Delete), the selected block in the middle (a trigger's conditions and actions as blocks; a For each holds its

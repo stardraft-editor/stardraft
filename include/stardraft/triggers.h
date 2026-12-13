@@ -59,6 +59,23 @@ bool triggerPlayerType(const std::string& name);
 // A starting value for a value of the type ("0", the first choice, ...).
 std::string triggerTypeDefault(const std::string& name);
 
+// A Create units with properties block's value (type UnitProperties): "hitpoint=50, invincible=true", with the names of
+// eudplib's UnitProperty. Each field: its name, its title, whether it is a state (yes or no), its default and maximum.
+struct UnitPropField {
+    const char* key;
+    const char* title;
+    bool state;
+    int def, max;
+    bool percent;
+};
+const std::vector<UnitPropField>& unitPropFields();
+// The value's fields that are not their defaults (names it does not know, and numbers out of range, are left out). A
+// value in the form UnitProperty(...) is read too.
+std::map<std::string, std::string> unitPropsRead(const std::string& value);
+std::string unitPropsValue(const std::map<std::string, std::string>& fields);  // the value, in the fields' order
+std::string unitPropsCode(const std::string& value);                           // UnitProperty(hitpoint=50, invincible=true)
+std::string unitPropsText(const std::string& value);                           // "50% hit points, invincible"; "": defaults
+
 // A property the property blocks offer: eudplib's member (code), how it reads, its value type and scale.
 struct TriggerProperty {
     std::string structure;  // "CUnit", "TrgUnit", "Weapon", ...

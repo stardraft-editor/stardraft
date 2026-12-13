@@ -292,6 +292,7 @@ int trigPopAdvance() {
     gSdlTrigAdvance = 0;
     return d;
 }
+void trigPopSetAdvance(int dir) { gSdlTrigAdvance = dir; }
 void trigPanePaintNow() {}  // (the window paints every frame)
 
 // The button pop-out's program parts (the Windows ones are data_extras.inc's ButtonPop): the pictures and names of the

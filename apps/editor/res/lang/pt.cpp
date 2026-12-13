@@ -4534,6 +4534,10 @@ constexpr UiText kRows[] = {
     {L"Displa&y options", L"&Op\u00E7\u00F5es de exibi\u00E7\u00E3o"},
     {L"&Snap selection to grid", L"Aju&star a sele\u00E7\u00E3o \u00E0 grade"},
     {L"&Snap units to grid", L"Aju&star as unidades \u00E0 grade"},
+    {L"States", L"Estados"},
+    {L"Default values", L"Valores padr\u00E3o"},
+    {L"Hangar units", L"Unidades do hangar"},
+    {L"Hallucination", L"Alucina\u00E7\u00E3o"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

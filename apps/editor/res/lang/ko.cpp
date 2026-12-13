@@ -4562,6 +4562,10 @@ constexpr UiText kRows[] = {
     {L"Displa&y options", L"\uD45C\uC2DC \uC635\uC158(&Y)"},
     {L"&Snap selection to grid", L"\uC120\uD0DD \uD56D\uBAA9\uC744 \uACA9\uC790\uC5D0 \uB9DE\uCD94\uAE30(&S)"},
     {L"&Snap units to grid", L"\uC720\uB2DB\uC744 \uACA9\uC790\uC5D0 \uB9DE\uCD94\uAE30(&S)"},
+    {L"States", L"\uC0C1\uD0DC"},
+    {L"Default values", L"\uAE30\uBCF8\uAC12"},
+    {L"Hangar units", L"\uACA9\uB0A9\uACE0 \uC720\uB2DB"},
+    {L"Hallucination", L"\uD658\uC0C1"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

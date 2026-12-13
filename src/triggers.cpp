@@ -146,7 +146,7 @@ std::map<std::string, TriggerType> makeTypes() {
     add("ListTarget", "list (or player array)", TriggerPicker::Variable, {}, "A list of numbers, or a player array (a list of 8, one per player).");
     add("Index", "which item", TriggerPicker::Number, {},
         "Which item: counted from 0. A number, a variable or constant, the loop's counter, or the current player (Player 1 is 0).");
-    add("UnitProperties", "unit properties", TriggerPicker::Unclear, {}, "Hit points, shields, energy and states of created units: no picker yet.");
+    add("UnitProperties", "unit properties", TriggerPicker::Code, {}, "Hit points, shields, energy and states (such as invincible) of created units.");
     add("YesNo", "yes or no", TriggerPicker::Choice, {{"1", "yes"}, {"0", "no"}});
     add("Locale", "language", TriggerPicker::Choice,
         {{"\"enUS\"", "English"}, {"\"frFR\"", "French"}, {"\"itIT\"", "Italian"}, {"\"deDE\"", "German"}, {"\"esES\"", "Spanish (Spain)"},
@@ -334,6 +334,76 @@ const TriggerProperty* triggerCallProperty(const TriggerDef& d, const std::vecto
 }
 
 bool triggerPlayerType(const std::string& name) { return name == "Player" || name == "PlayerGroup" || name == "PlayerId" || name == "DisplayTo"; }
+
+const std::vector<UnitPropField>& unitPropFields() {
+    static const std::vector<UnitPropField> fields = {
+        {"hitpoint", "Hit points", false, 100, 100, true},   {"shield", "Shields", false, 100, 100, true},
+        {"energy", "Energy", false, 100, 100, true},         {"resource", "Resources", false, 0, 2147483647, false},
+        {"hanger", "Hangar units", false, 0, 255, false},    {"cloaked", "Cloaked", true, 0, 1, false},
+        {"burrowed", "Burrowed", true, 0, 1, false},         {"intransit", "In transit", true, 0, 1, false},
+        {"hallucinated", "Hallucination", true, 0, 1, false}, {"invincible", "Invincible", true, 0, 1, false},
+    };
+    return fields;
+}
+
+std::map<std::string, std::string> unitPropsRead(const std::string& value) {
+    std::string v = value;
+    if (const size_t a = v.find("UnitProperty("); a != std::string::npos) {
+        const size_t b = v.rfind(')');
+        v = b != std::string::npos && b > a ? v.substr(a + 13, b - a - 13) : v.substr(a + 13);
+    }
+    const auto trim = [](std::string s) {
+        while (!s.empty() && std::isspace(uint8_t(s.front()))) s.erase(s.begin());
+        while (!s.empty() && std::isspace(uint8_t(s.back()))) s.pop_back();
+        return s;
+    };
+    std::map<std::string, std::string> out;
+    size_t at = 0;
+    while (at <= v.size()) {
+        const size_t comma = std::min(v.find(',', at), v.size());
+        const std::string part = v.substr(at, comma - at);
+        at = comma + 1;
+        const size_t eq = part.find('=');
+        if (eq == std::string::npos) continue;
+        const std::string key = trim(part.substr(0, eq));
+        std::string val = trim(part.substr(eq + 1));
+        for (char& ch : val) ch = char(std::tolower(uint8_t(ch)));
+        for (const UnitPropField& f : unitPropFields()) {
+            if (key != f.key) continue;
+            if (f.state) {
+                if (val == "true" || val == "1") out[key] = "true";
+            } else if (!val.empty() && val.size() < 11 && std::all_of(val.begin(), val.end(), [](char ch) { return ch >= '0' && ch <= '9'; })) {
+                const long long n = std::atoll(val.c_str());
+                if (n <= f.max && n != f.def) out[key] = std::to_string(n);
+            }
+        }
+    }
+    return out;
+}
+
+static std::string unitPropsJoin(const std::map<std::string, std::string>& fields) {
+    std::string out;
+    for (const UnitPropField& f : unitPropFields())
+        if (const auto it = fields.find(f.key); it != fields.end()) out += (out.empty() ? "" : ", ") + std::string(f.key) + "=" + it->second;
+    return out;
+}
+std::string unitPropsValue(const std::map<std::string, std::string>& fields) { return unitPropsJoin(unitPropsRead(unitPropsJoin(fields))); }
+
+std::string unitPropsCode(const std::string& value) { return "UnitProperty(" + unitPropsValue(unitPropsRead(value)) + ")"; }
+
+std::string unitPropsText(const std::string& value) {
+    const auto m = unitPropsRead(value);
+    std::string out;
+    for (const UnitPropField& f : unitPropFields()) {
+        const auto it = m.find(f.key);
+        if (it == m.end()) continue;
+        std::string part = f.title;
+        for (char& ch : part) ch = char(std::tolower(uint8_t(ch)));
+        if (!f.state) part = f.percent ? it->second + "% " + part : part + " " + it->second;
+        out += (out.empty() ? "" : ", ") + part;
+    }
+    return out;
+}
 
 bool triggerTypeClear(const std::string& name) {
     const TriggerType* t = triggerType(name);
@@ -1762,9 +1832,9 @@ struct Gen {
             if (prop) p.min = prop->min, p.max = prop->max;
         }
         const TriggerType* t = triggerType(p.type);
+        if (p.type == "UnitProperties") return unitPropsCode(v);
         if (!t || t->picker == TriggerPicker::Unclear) {
             issue(TriggerIssue::Level::Info, &c, i, "\"" + p.name + "\" has no clear type yet (" + p.type + "). Type it as a number");
-            if (p.type == "UnitProperties") return "UnitProperty()";
             const TriggerExprResult r = gx(v.empty() ? "0" : v);
             return r.ok ? r.code : "0";
         }
