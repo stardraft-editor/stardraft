@@ -111,9 +111,9 @@ struct RemixParams {
     // shares). Then the start is made again in blocks of 16 x 16 tiles in a
     // checkerboard, two passes: each block joined to the blocks round it, each tile weighted by the start's levels near it.
     bool layout = true;
-    // Tiles: the folder of sample maps (and sub-folders) whose pairs are allowed too (read once per folder and tileset
-    // while the program runs: an input like the source); empty: the source's pairs only.
-    std::filesystem::path corpus;
+    // Tiles: the reference maps whose pairs are allowed too (those of the tileset; read once per list and tileset while
+    // the program runs: an input like the source); empty: the source's pairs only. Only maps that the user picked.
+    std::vector<std::filesystem::path> corpus;
     // Isometric terrain: after a contradiction the fill goes back to a checkpoint (each about 4% of the map) and tries
     // again; `attempts` times (0: it starts again at once), going back up to `goBack` checkpoints. Then it starts again,
     // up to `restarts` times.
@@ -153,7 +153,7 @@ bool remixGenerate(const std::filesystem::path& source, const struct Tileset& ti
 // The Tiles way's fill of a part of a map (the Remix brush in the kinds other than Isometric, TER-115): the cells of `mask` (width * height, not 0:
 // fill) get new tiles; the other cells stay, and the fill fits the ones round it (their null tiles do not count). The
 // tiles to place and their weights come from the reference rect; the pairs from the reference, the whole map and the
-// sample maps of `corpus` (those of the tileset's era).
+// reference maps of `corpus` (those of the tileset's era).
 // The progress of a remixFill or remixFillIsom, for another thread to show (relaxed atomics: the fill writes, the
 // other thread reads). done of total: the fill's cells that have their value (Tiles: the tiles of the area; Isometric:
 // the windows of the corner lattice). A step back or a new try makes done smaller. total 0: the fill did not start yet.
@@ -163,7 +163,7 @@ struct RemixProgress {
 };
 struct RemixFillParams {
     int refX = 0, refY = 0, refW = 0, refH = 0;  // the reference rect, in tiles
-    std::filesystem::path corpus;
+    std::vector<std::filesystem::path> corpus;    // reference maps (empty: the map itself only)
 };
 struct RemixFillResult {
     int filled = 0;       // the cells filled
@@ -173,9 +173,9 @@ struct RemixFillResult {
 bool remixFill(std::vector<uint16_t>& tiles, int width, int height, const std::vector<uint8_t>& mask, const struct Tileset& tileset, uint32_t seed,
                const RemixFillParams& params, RemixFillResult& out, std::string& error, const std::atomic<bool>* cancel = nullptr,
                RemixProgress* progress = nullptr);
-// Reads the pairs of the sample maps of tileset `era` under `folder` now (they are kept while the program runs), so that
-// the first remixFill does not wait for them (a thread may call it).
-void remixPrepareCorpus(const std::filesystem::path& folder, uint16_t era, const std::atomic<bool>* cancel = nullptr);
+// Reads the pairs of the reference maps of tileset `era` now (they are kept while the program runs), so that the first
+// remixFill does not wait for them (a thread may call it).
+void remixPrepareCorpus(const std::vector<std::filesystem::path>& maps, uint16_t era, const std::atomic<bool>* cancel = nullptr);
 
 // The Isometric terrain way's fill of a part of a map (the Remix brush, TER-115): the ISOM corners of the rects (2 x 1
 // tiles) that `mask` (tiles, width * height) covers get new terrains, by the overlapping model on the corner lattice: the

@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cwctype>
 #include <filesystem>
 #include <set>
 #include <string>
@@ -25,6 +26,19 @@
 
 using namespace stardraft;
 namespace fs = std::filesystem;
+
+// The map files of a folder and its sub-folders (the reference maps of a remix are a list of maps).
+static std::vector<fs::path> mapFiles(const fs::path& folder) {
+    std::vector<fs::path> out;
+    std::error_code ec;
+    for (fs::recursive_directory_iterator it(folder, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+        std::wstring x = it->path().extension().wstring();
+        for (wchar_t& ch : x) ch = wchar_t(std::towlower(ch));
+        if (it->is_regular_file(ec) && (x == L".scm" || x == L".scx")) out.push_back(it->path());
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
 
 static int failures = 0;
 static void check(bool ok, const std::string& what) {
@@ -250,7 +264,7 @@ static void remixChecks(const GameData& data, const fs::path& install) {
         const TerrainLayer src = readLayer(tmap);
         const std::string way = std::string(keep ? "remix tiles, keep layout, " : "remix tiles, mix, ") + tmap.stem().string();
         RemixParams p;
-        p.isom = false, p.corpus = maps, p.layout = keep;
+        p.isom = false, p.corpus = mapFiles(maps), p.layout = keep;
         RemixResult a, b, c;
         std::string err;
         const auto t0 = std::chrono::steady_clock::now();
@@ -280,7 +294,7 @@ static void remixChecks(const GameData& data, const fs::path& install) {
             for (int x = 0; x < w; ++x)
                 if ((x - w / 2) * (x - w / 2) + (y - h / 2) * (y - h / 2) <= 12 * 12) mask[size_t(y) * w + x] = 1, ++masked;
         RemixFillParams fp;
-        fp.refX = w / 2 - 46, fp.refY = h / 2 - 24, fp.refW = 32, fp.refH = 48, fp.corpus = maps;  // (left of the disc)
+        fp.refX = w / 2 - 46, fp.refY = h / 2 - 24, fp.refW = 32, fp.refH = 48, fp.corpus = mapFiles(maps);  // (left of the disc)
         std::vector<uint16_t> a = t.tiles, b = t.tiles;
         RemixFillResult ra, rb;
         std::string err;
@@ -326,7 +340,7 @@ static int layoutReport(const GameData& data, const fs::path& install, const fs:
             std::vector<Image> ims{renderTerrain(ts, source, 4)};
             for (bool keep : {false, true}) {
                 RemixParams p;
-                p.isom = false, p.layout = keep, p.corpus = install / "Maps";
+                p.isom = false, p.layout = keep, p.corpus = mapFiles(install / "Maps");
                 RemixResult r;
                 std::string err;
                 const auto t0 = std::chrono::steady_clock::now();
@@ -360,7 +374,7 @@ static int remixReport(const GameData& data, const fs::path& install, const fs::
         const std::string name = map.stem().string();
         for (int way = 0; way < 2; ++way) {
             RemixParams p;
-            p.isom = way == 0, p.corpus = install / "Maps";
+            p.isom = way == 0, p.corpus = mapFiles(install / "Maps");
             for (int size : {128, 256}) {
                 RemixResult r;
                 std::string err;
@@ -422,7 +436,7 @@ static int fillReport(const GameData& data, const fs::path& install, const fs::p
     const int cx = a.size() >= 3 ? a[0] : w / 2, cy = a.size() >= 3 ? a[1] : h / 2, r = a.size() >= 3 ? a[2] : std::min(w, h) / 8;
     RemixFillParams fp;
     fp.refX = a.size() >= 7 ? a[3] : std::max(0, cx - r - 2 * r - 4), fp.refY = a.size() >= 7 ? a[4] : std::max(0, cy - 2 * r);
-    fp.refW = a.size() >= 7 ? a[5] : 2 * r, fp.refH = a.size() >= 7 ? a[6] : 4 * r, fp.corpus = install / "Maps";
+    fp.refW = a.size() >= 7 ? a[5] : 2 * r, fp.refH = a.size() >= 7 ? a[6] : 4 * r, fp.corpus = mapFiles(install / "Maps");
     std::vector<uint8_t> mask(size_t(w) * h, 0);
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x)
@@ -533,7 +547,7 @@ int main(int argc, char** argv) {
             Tileset ts;
             if (era < 0 || !ts.load(data, uint16_t(era), error)) continue;
             RemixParams p;
-            p.isom = true, p.corpus = install / "Maps";
+            p.isom = true, p.corpus = mapFiles(install / "Maps");
             for (int s = 1; s <= seeds; ++s) {
                 RemixResult r;
                 std::string err;
@@ -560,7 +574,7 @@ int main(int argc, char** argv) {
             Tileset ts;
             if (era < 0 || !ts.load(data, uint16_t(era), error)) continue;
             RemixParams p;
-            p.isom = false, p.layout = std::atoi(argv[5]) != 0, p.corpus = install / "Maps";
+            p.isom = false, p.layout = std::atoi(argv[5]) != 0, p.corpus = mapFiles(install / "Maps");
             for (int s = 1; s <= seeds; ++s) {
                 RemixResult r;
                 std::string err;

@@ -308,10 +308,13 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
         cy = sectionRow(c, cx, cr, cy, L"Remix");
         if (s.learnFrom.empty()) mapsStrip_ = {};
         else cy = mapCards(c, cx, cy, cr) + scale(8);
-        const std::wstring at = tr(L"Add map\x2026");
+        const bool reference = !s.learnFrom.empty();  // (after the map to remix: reference maps)
+        const std::wstring at = tr(reference ? L"Add reference map\x2026" : L"Add map\x2026");
         const draw::Rect ar = kitpaint::smallButtonRect(c, cx, cy, rowH, at);
         kitpaint::drawButtonFace(c, ar, at, kitpaint::Tone::Normal, hot(ar) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
-        hitAdd(ar, [this] { addLearnMap(); }, L"Select the map to remix. Its tileset is the tileset of the new map.");
+        hitAdd(ar, [this] { addLearnMap(); },
+               reference ? L"Select a map of the same tileset. With Map's tiles, its tile neighbors are allowed too."
+                         : L"Select the map to remix. Its tileset is the tileset of the new map.");
         hits_.back().name = L"Add map";
         shownChoices.push_back({"addmap", ar});
         cy += rowH;
@@ -511,9 +514,6 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
         if (s.remixIsom)
             cy = checkRow(c, cx, cy, labelW, cr, L"Upside-down parts", s.remixFlip, [this](bool v) { settings.remixFlip = v, changed(); },
                           L"Parts of the map can also show top to bottom: more variety, less like the map");
-        else
-            cy = checkRow(c, cx, cy, labelW, cr, L"Tiles of other maps", s.remixCorpus, [this](bool v) { settings.remixCorpus = v, changed(); },
-                          L"Tile pairs from the game's maps of this tileset are used too: fewer tiles do not fit, and the result is a little less like the map");
         cy = sectionRow(c, cx, cr, cy, L"Contradictions");  // (when no tile fits: TER-117, TER-119)
         if (s.remixIsom) {
             cy = numberRow(c, cx, cy, labelW, cr, "rattempts", L"Attempts before restarting", s.remixAttempts, 0, 10000, 50, nullptr,

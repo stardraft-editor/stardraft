@@ -3703,7 +3703,7 @@ epScript: Deaths(P1, AtLeast, 1, "Terran Marine"): write a condition in epScript
 game seconds since the game started	segundos de jogo desde o começo do jogo
 note: "This trigger starts wave 2": tell other map makers what the trigger does.	nota: "Este gatilho inicia a onda 2": dizer a outros criadores de mapas o que o gatilho faz.
 play "music\\theme.ogg" as music, again every 95 seconds, for all players: the map's own music.	tocar "music\\theme.ogg" como música, de novo a cada 95 segundos, para todos os jogadores: a música própria do mapa.
-send transmission from Jim Raynor (Marine) at Base: play hello.wav, show "Hold the line": a classic message with a portrait.	enviar transmissão de Jim Raynor (Marine) em Base: tocar hello.wav, mostrar "Hold the line": uma mensagem clássica com retrato.
+send transmission from Jim Raynor (Marine) at Base for 3000 milliseconds: play hello.wav, show "Hold the line": a classic message with a portrait.	enviar transmissão de Jim Raynor (Marine) em Base durante 3000 milissegundos: tocar hello.wav, mostrar "Hold the line": uma mensagem clássica com retrato.
 set Player 8's name to "The Swarm": the enemy has a name in the chat and on the leaderboard.	definir o nome do Jogador 8 como "The Swarm": o inimigo tem um nome no chat e no placar.
 set the mission objectives to "Kill the boss" for all players: the players can read the goal in the Objectives menu.	definir os objetivos da missão como "Kill the boss" para todos os jogadores: os jogadores podem ler a meta no menu Objetivos.
 set the next map to "Mission 2": the next mission of the campaign loads after this map.	definir o próximo mapa como "Mission 2": a próxima missão da campanha carrega depois deste mapa.

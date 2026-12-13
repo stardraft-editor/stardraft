@@ -99,7 +99,6 @@ void remixStart(std::vector<uint8_t> mask, bool isom) {
     const RemixTool ref = remixHasRef() ? remixRef() : RemixTool{0, 0, w, h};  // (no reference: the whole map)
     gRemixLastRef = ref;
     fp.refX = ref.refX, fp.refY = ref.refY, fp.refW = ref.refW, fp.refH = ref.refH;
-    fp.corpus = learnedSampleFolder();
     const uint32_t seed = gRemixSeed++;
     gRemixJobFor = &ed, gRemixJobRevision = ed.revision();
     gRemixStop = std::make_shared<std::atomic<bool>>(false);
@@ -263,6 +262,27 @@ void remixMouseUp() {
     app.dirty = true;
 }
 
+// The map's menu on a terrain selection, Remix terrain (TER-124): the selection's tiles are the area, as at a release
+// of the brush (the same reference, thread, bar and undo step). Protected tiles are not in the area: they stay
+// (TER-42), and the new terrain fits them. The selection stays, so that the same pick makes another result.
+void remixSelection() {
+    AppState& app = appState();
+    if (!app.ed || !app.ed->isOpen() || !app.hasTerrainSel) return;
+    Editor& ed = *app.ed;
+    if (remixBusy()) return setMessage(tr(L"Remix: the last remix is not finished. Esc stops it."));
+    const bool isom = !app.terrainRect;
+    if (isom && (!ed.canPaintTerrain() || !ed.isomTable()))
+        return setMessage(tr(L"Could not remix: the map has no isometric terrain data. To remix its tiles, click Tile above the tools."));
+    if (mapLayersActiveRefuses()) return;
+    const int w = int(ed.width()), h = int(ed.height());
+    std::vector<uint8_t> mask(size_t(w) * size_t(h), 0);
+    int n = 0;
+    for (const auto& [x, y] : terrainSelTiles())
+        if (x >= 0 && y >= 0 && x < w && y < h && !ed.tileProtected(x, y)) mask[size_t(y) * size_t(w) + size_t(x)] = 1, ++n;
+    if (!n) return setMessage(tr(L"Could not remix: the selected terrain is protected"));
+    remixStart(std::move(mask), isom);
+}
+
 void remixStrokeCancel() {
     gRemixStroke = {};
     appState().dirty = true;
@@ -384,7 +404,8 @@ bool remixBarMouse(const draw::MouseEvent& e, draw::Rect view) {
 // a drag in the middle of the map use the whole map as the reference; then a selection becomes the reference when the
 // Remix brush is picked, and a stroke uses it. Each time the release's thread makes the terrain, and the result is on
 // the map as one undo step that changes only the area (Isometric: and the rects next to it), and undo gives the tiles
-// back. Esc's cancel and Stop: the terrain does not change.
+// back. Then the map's menu item Remix terrain on a selection with protected tiles in it (remixSelection). Esc's cancel
+// and Stop: the terrain does not change.
 constexpr int kRemixNearX = 4, kRemixNearY = 3;  // (Isometric: the tiles near the area that the terrain engine may change)
 void remixShotRelease() {  // (a held remix of remix-brush-shot:running: stopped, so that another check can remix)
     if (!gRemixShotHold) return;
@@ -476,6 +497,48 @@ bool remixCheck(const std::string& name, std::string& out) {
             expect(outside == 0, what + (kind == 0 ? ": nothing changes far from the area" : ": nothing changes outside the area"));
             ed.undo();
             expect(ed.terrain().tiles == before, what + ": one undo step gives the tiles back");
+        }
+        {  // The map's menu, Remix terrain (remixSelection, TER-124): the selection's tiles, but not its protected tiles.
+            const std::string what = way + " selection";
+            std::vector<std::pair<int, int>> sel, keep;
+            for (int y = std::max(0, h / 2 - 5); y < std::min(h, h / 2 + 5); ++y)
+                for (int x = std::max(0, w / 2 - 10); x < std::min(w, w / 2 + 10); ++x) sel.push_back({x, y});
+            for (int y = std::max(0, h / 2 - 1); y < std::min(h, h / 2 + 1); ++y)
+                for (int x = std::max(0, w / 2 - 2); x < std::min(w, w / 2 + 2); ++x) keep.push_back({x, y});
+            setTerrainSelTiles(sel);
+            const uint64_t rev0 = ed.revision();
+            const int newlyProtected = ed.protectTiles(keep, true);
+            std::set<std::pair<int, int>> want;
+            for (const auto& t : terrainSelTiles())
+                if (!ed.tileProtected(t.first, t.second)) want.insert(t);
+            const std::vector<uint16_t> before = ed.terrain().tiles;
+            const uint64_t rev = ed.revision();
+            remixSelection();
+            const std::set<std::pair<int, int>> area(gRemixArea.begin(), gRemixArea.end());
+            finish();
+            expect(!want.empty() && area == want, what + ": the area is the selection's tiles that are not protected");
+            const std::vector<uint16_t>& after = ed.terrain().tiles;
+            const int nx = kind == 0 ? kRemixNearX : 0, ny = kind == 0 ? kRemixNearY : 0;
+            int inside = 0, outside = 0, kept = 0;
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x) {
+                    if (before[size_t(y) * size_t(w) + size_t(x)] == after[size_t(y) * size_t(w) + size_t(x)]) continue;
+                    if (ed.tileProtected(x, y)) ++kept;
+                    bool nearArea = false;
+                    for (int dy = -ny; dy <= ny && !nearArea; ++dy)
+                        for (int dx = -nx; dx <= nx && !nearArea; ++dx) nearArea = area.count({x + dx, y + dy}) != 0;
+                    (nearArea ? inside : outside) += 1;
+                }
+            lines += "  " + what + ": " + std::to_string(area.size()) + " tiles in the area, " + std::to_string(inside) + " changed, " + std::to_string(outside) +
+                     " changed outside, " + std::to_string(kept) + " protected tiles changed\n";
+            expect(ed.revision() != rev && inside > 0, what + ": new terrain in the selection");
+            expect(outside == 0, what + ": nothing changes outside the selection");
+            expect(kept == 0, what + ": the protected tiles stay");
+            expect(app.hasTerrainSel && terrainSelTiles().size() == sel.size(), what + ": the selection stays");
+            if (ed.revision() != rev) ed.undo();
+            expect(ed.terrain().tiles == before, what + ": one undo step gives the tiles back");
+            if (newlyProtected && ed.revision() != rev0) ed.undo();  // (the check's protection)
+            setTerrainSelTiles({});
         }
         // Esc's cancel while the thread runs: the terrain does not change.
         const std::vector<uint16_t> before = ed.terrain().tiles;

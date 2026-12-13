@@ -232,6 +232,7 @@ struct TriggerMapInfo {
     };
     std::vector<PlacedUnit> units;
     std::vector<std::string> unitNames;  // the game's unit type names, by id
+    std::vector<uint8_t> unitNotMade;    // by id: 1 for a type that the game's Create units does not make (units.dat in use)
     int playerForce[8] = {};             // force (0-3) of players 1-8
     bool playerActive[8] = {};           // human or computer
     bool known = false;                  // false: no map to check names against

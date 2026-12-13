@@ -65,6 +65,10 @@ const std::vector<std::string>& gameSoundFiles(const GameData& data);
 TriggerMapInfo triggerMapInfo(const Editor& ed);
 // The same, with the project's music tracks and dot images (media.json).
 TriggerMapInfo triggerMapInfo(const Editor& ed, const ProjectMedia& media);
+// The unit types that the game's Create units does not make (TriggerMapInfo::unitNotMade), from the units.dat that the
+// built map runs with: the game's, with the project's edits (`unitsDat`, EudProject::datFile("units"); no file: no
+// edits). A file that does not load leaves `m` as it is.
+void applyProjectUnitFlags(TriggerMapInfo& m, const GameData& data, const std::filesystem::path& unitsDat);
 
 // The project's AI scripts file (aiscripts.json; stardraft/ai_blocks.h).
 std::filesystem::path aiScriptsFileOf(const EudProject& pr);

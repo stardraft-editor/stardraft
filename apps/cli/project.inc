@@ -253,7 +253,9 @@ static Json cmdCheck(Session& s) {
     if (fs::exists(stardraft::triggersFileOf(pr), ec) && !set.load(stardraft::triggersFileOf(pr), err)) {
         problems.items.push_back(Obj().add("kind", "triggers").add("problem", "the triggers file does not load: " + err));
     } else {
-        for (const TriggerIssue& i : set.check(stardraft::triggerMapInfo(ed))) {
+        stardraft::TriggerMapInfo info = stardraft::triggerMapInfo(ed);
+        stardraft::applyProjectUnitFlags(info, s.data, pr.datFile("units"));
+        for (const TriggerIssue& i : set.check(info)) {
             if (i.level == TriggerIssue::Level::Info) continue;
             const Json item = Obj().add("kind", "triggers").add("trigger", i.node ? i.node->name : std::string()).add("problem", i.message);
             (i.level == TriggerIssue::Level::Error ? problems : warnings).items.push_back(item);

@@ -737,8 +737,8 @@ def failed_summary(run_id, env):
 
 PLATFORM_TRIES = 3  # the preflight's tries of another system's failed jobs before that system is left out
 BAD_CONCLUSIONS = ("failure", "cancelled", "timed_out", "startup_failure")
-# The jobs that only report (continue-on-error) or run elsewhere: their result does not count.
-PREFLIGHT_IGNORED = {"wine", "linux-data"}
+# The jobs that only report (continue-on-error): their result does not count.
+PREFLIGHT_IGNORED = {"wine"}
 
 
 def platform_var(job):

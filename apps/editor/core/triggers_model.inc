@@ -58,6 +58,8 @@ TriggerMapInfo trigMapInfo() {
     TriggerMapInfo m = stardraft::triggerMapInfo(*st.ed, projectMedia());  // (with the project's music tracks and dot images)
     for (const auto& [name, id] : aiProjectScripts()) m.aiScripts.push_back(id);  // (Run AI script may run them)
     m.aiKeep = aiProjectKeep();
+    // (the unit list flags of the project's units.dat: the Data workspace saves each change to that file)
+    if (gTE.project) stardraft::applyProjectUnitFlags(m, st.ed->gameData(), gTE.project->datFile("units"));
     return m;
 }
 

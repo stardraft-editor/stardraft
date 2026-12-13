@@ -67,6 +67,8 @@ int NewPageView::mapCards(draw::Canvas& c, int x, int y, int right) {
         if (r.right <= strip.left || r.left >= strip.right) continue;
         const draw::Rect seen{std::max(r.left, strip.left), r.top, std::min(r.right, strip.right), r.bottom};
         const bool over = hot(seen), first = i == 0;
+        const bool otherTileset = !first && sampleMapEra(maps[i]) != sampleMapEra(maps[0]);  // (a reference map of another tileset)
+        const bool unused = !first && (otherTileset || settings.remixIsom);  // (Isometric uses no reference maps)
         c.roundBox(r, over ? kCtlHot : kCtl, first ? kAccent : over ? kBorderHot : kBorder, float(scale(6)));
         const draw::Rect pic{r.left + pad, r.top + pad, r.right - pad, r.top + pad + imgH};
         c.fill(pic, kBg);
@@ -80,8 +82,9 @@ int NewPageView::mapCards(draw::Canvas& c, int x, int y, int right) {
             c.icon({mx - side / 2, my - side / 2, mx + side / 2, my + side / 2}, int(UiIcon::Map), kFaint, side);
         }
         const int ty = pic.bottom + scale(4);
-        c.text({r.left + pad + scale(2), ty, r.right - pad, ty + lineH}, maps[i].stem().wstring(), kText, draw::kMiddle | draw::kEllipsis);
-        c.text({r.left + pad + scale(2), ty + lineH, r.right - pad, ty + 2 * lineH}, host_.mapDetails(maps[i]), kDim, draw::kMiddle | draw::kEllipsis);
+        c.text({r.left + pad + scale(2), ty, r.right - pad, ty + lineH}, maps[i].stem().wstring(), unused ? kDim : kText, draw::kMiddle | draw::kEllipsis);
+        c.text({r.left + pad + scale(2), ty + lineH, r.right - pad, ty + 2 * lineH}, otherTileset ? tr(L"Not used: other tileset") : unused ? tr(L"Not used with Isometric") : host_.mapDetails(maps[i]),
+               kDim, draw::kMiddle | draw::kEllipsis);
         hitAdd(seen, nullptr, maps[i].wstring(), draw::Cursor::Arrow);
         if (over) {  // (remove: on hover, at the picture's top right)
             const int is = scale(stardraft::kit::kIconBox);
@@ -91,7 +94,10 @@ int NewPageView::mapCards(draw::Canvas& c, int x, int y, int right) {
                 c.icon(rm, int(UiIcon::Close), hot(rm) ? kAccent : kDim, scale(14));
                 hitAdd(rm, [this, f = maps[i]] {
                     auto& v = settings.learnFrom;
+                    const bool front = !v.empty() && v.front() == f;
                     v.erase(std::remove(v.begin(), v.end(), f), v.end());
+                    if (front && !v.empty())  // (the next map is the one remixed: its tileset)
+                        if (const int era = sampleMapEra(v.front()); era >= 0) settings.era = uint16_t(era), loadTileset();
                     changed();
                 }, L"Remove this map");
             }

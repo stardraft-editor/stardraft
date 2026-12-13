@@ -188,11 +188,79 @@ Users:
   "who sees it" player sets the current player; another "to" (Give units' player, a location, a number) does not. An
   action to the current player does not set it (`setcurpl(CurrentPlayer)` would make it 13, no player). Constants are written by
   name (`AtLeast`, `SetTo`, `P1`).
+- TRG-157: Show text as a message to all players with no value in it is `printAll("text")` with single braces: eudplib
+  shows that text as it is, not as a format. Every other place, player or text with a value gets the format, where a
+  brace is `{{` or `}}`.
+- TRG-158: For each player of a kind compares the player's slot as a game has it (0x57EEE0, 36 bytes each): the type
+  is 2 for a human and 1 for a computer (the map's 6 and 5 are from before the game starts), 3 rescuable, 7 neutral;
+  the race is 0 to 2; the force is 1 for Force 1. The file keeps the map's numbers.
+- TRG-159: A direction (between two units, between two locations, a location turned around another) is
+  `atan2_256(y, x)`: y before x. 0 is up and 64 is right, as A point at a direction and Shift a location in a
+  direction count them.
+- TRG-160: Clear the messages prints character 13 (a text that shows nothing) on each of the 11 message lines. The game
+  does not show an empty text: the line keeps what it has.
+- TRG-161: Give this unit is the helper `sd_giveUnit`: the game's Give units for one unit of the unit's type at the
+  unit's place, so the units owned, the supply and the color change too. Location 255 goes onto the unit for the action
+  (all elevations) and back after it. Give units runs only when exactly one unit of the type and owner is on the point.
+  With more units there, or for a unit in a transport or a bunker, the unit gets the new owner and color only (`cgive`,
+  `set_color`): the counts stay. Other units cannot be hidden for that moment with `cgive`: Bring and Give units still
+  find them for the old player.
+- TRG-162: Transmission has a time in milliseconds (3000 by default) and goes into the code as
+  `Transmission(unit, where, sound, Add, time, text, 4)`. eudplib writes the time into the action's own time, and the
+  game uses that only with Add: with Set to, the time is the action's amount, which eudplib leaves 0.
+- TRG-163: A camera block for all players (Center the camera, Center the camera on a unit, Pan, Shake) calls the helper
+  `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
+  `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game
+  can hold a trigger at CenterView, and the actions after it in the same trigger then do not run.
+- TRG-164: Create units, Create units with properties and Create a unit and set a unit variable give a warning for a
+  unit type that the game does not create with a trigger: a type without "Unit Listing & Palette" in the Staredit
+  Availability Flags of the units.dat that the map runs with: the game's or the mod's, with the project's edits
+  (Build, the project check and the editor read the project's dat/units.dat) (larva, eggs, interceptor, scarab, turrets, spells, start location, the
+  doors and traps of Installation). The pitfalls say this, that a resource belongs to Player 12, and that a building
+  is made only where it can be placed.
+- TRG-165: A text block for the chat lines (Show text, Show text on a line, and their variants with values) with an
+  empty text prints character 13: an empty line, or an empty line in place of the line's text. With an empty string
+  the current player sees no change and all players see another text of the map. A text of values that are all empty
+  (an empty text variable) shows nothing.
+- TRG-166: An empty text for an action that takes a text of the map's string table (Set mission objectives, a
+  Transmission's text or sound, Set the next map, a leaderboard's label) is string 0: no text. For an empty string
+  eudplib gives the number of another text of the map.
+- TRG-167: Blocks that read or write game data at its address (the layouts are the game's):
+  - Finished units a player has: 0x584DE4, 4 bytes for each unit type and player (12 players for a type).
+  - A player's count (units and buildings made, owned, lost, killed or razed; factories): one array of 12 players
+    (4 bytes each) for each count, from 0x581E14 to 0x582114.
+  - Countdown timer (value): 0x58D6F4, in seconds. Start location X and Y: 0x58D720, 2 bytes each, 4 for a player,
+    for Player 1 to Player 8.
+  - A player can make a unit type (condition and action): 0x57F27C, 1 byte for each unit type, 228 for a player.
+  - A player is allied with a player: 0x58D634, 1 byte for each other player, 12 for a player; 0 is enemy.
+  - Shared vision (condition and action): 0x57F1EC, 4 bytes for a player: a bit for each player that its units see for (the giver's entry has the taker's bit). The other player sees the change when the giver's units next update their sight.
+  - Units a player has selected, A unit is selected, For each selected unit: 0x6284E8, 12 unit pointers for a player;
+    the first 0 ends the selection. The game has selections for Player 1 to Player 8: another player is an error
+    when it is a constant, and has no selection (and a start location of 0, 0) when it comes from a value. The loop's
+    unit is "the unit". The loop is a flow block in Run local block (TRG-94): it changes nothing itself.
+  - Screen brightness: 0x657A9C (0 to 31), local data: for one player it is written on that player's computer only.
+  - Damage against a unit size (value and action): 0x515B88, 20 bytes for a damage type and 4 for a size; 256 is all
+    of the damage, and the blocks use percent.
+- TRG-168: The tile at a location, The tile at a point and The tile under a unit read the map's tiles in the game's
+  memory (the pointer at 0x5993C4, 2 bytes for a tile; the map's width and height in tiles at 0x57F1D4 and 0x57F1D6).
+  They give the tile's number or its tile group (the number / 16). A place is in pixels: the center of the location
+  or of the unit. A place outside the map gives the tile at the nearest edge.
+- TRG-169: Rename a unit type is Change a game text for the text with the unit type's number + 1 (the game's name of
+  the unit type in stat_txt.tbl), with the same language choice. Both blocks end a text of plain ASCII letters with
+  no values right after its last letter (eudplib fills the last group of 4 bytes with a thin space, which shows as
+  stray letters in some fonts). Rename a unit type is allowed in Run local block as that block
+  is. The game is multiplayer reads the byte at 0x57F0B4, and The game is a replay reads 0x6D0F14 (not 0: true).
+  Both are the same on every computer.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.
 - TRG-73: Variables of the kind Text become a `StringBuffer`. Their default text is set in `onPluginStart` as each
-  player, on that player's computer.
+  player, on that player's computer. The buffer has 4 bytes for each letter of the maximum length and 4 more: eudplib
+  writes each part of a text (a text between values, or a value) in whole groups of 4 bytes and ends it with one more
+  group, so a text of the maximum length cannot write past the buffer. Set a text variable and Add to a text variable
+  with a text that always has more letters than the variable's maximum length (its words, and 1 for each number) are
+  errors. The generator cannot know the length of a text that is put together in the game: such a text can still
+  write past the buffer.
 - TRG-74: Chat commands go into the code as `// chatEvent` lines. Build writes the `[chatEvent]` section from them,
   and writes the `[MSQC]` lines for the keys and buttons that the triggers read. Lines written by hand stay.
 - TRG-75: A music track or dot image block imports `sdmusic` or `sddots`, which Build makes from the Assets workspace.

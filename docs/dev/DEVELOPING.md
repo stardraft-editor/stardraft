@@ -389,9 +389,9 @@ release of a tag. The jobs of build.yml:
 | linux-appimage-run, flatpak, wine | Only when the job extras says so. Each night `.github/workflows/nightly.yml` starts build.yml on `master` (a run by hand) when no run had them for its newest commit. |
 | release-test-macos | Only on `port/kit`, the `port/t-*` branches and runs by hand. |
 
-The tests with the game data (the job linux-data, on the owner's self-hosted runner: repository variable
-`STARDRAFT_DATA_RUNNER`) are a workflow of their own, `.github/workflows/data.yml`: a release never waits for that
-runner.
+The tests with the game data do not run on GitHub: each job is on a runner of GitHub, and no runner has the game
+data. Run them on a PC that has the game. `tools/ci/linux_data_tests.sh <build dir> <install dir> <scratch dir>` runs
+them all on Linux.
 
 - A push that changes only docs (`docs/`, `*.md`) starts no run. `README.md`, `docs/user/CHANGELOG.md` (the UI text
   check reads them), `docs/user/images/` and `tools/preview_notes.md` (a release reads them) still start one.

@@ -3731,7 +3731,7 @@ epScript: Deaths(P1, AtLeast, 1, "Terran Marine"): write a condition in epScript
 game seconds since the game started	게임 시작 후 게임 초
 note: "This trigger starts wave 2": tell other map makers what the trigger does.	메모: "This trigger starts wave 2": 이 트리거가 하는 일을 다른 맵 제작자에게 알립니다.
 play "music\\theme.ogg" as music, again every 95 seconds, for all players: the map's own music.	"music\\theme.ogg"를 음악으로 재생, 95초마다 다시, 모든 플레이어에게: 맵 고유의 음악.
-send transmission from Jim Raynor (Marine) at Base: play hello.wav, show "Hold the line": a classic message with a portrait.	Base에서 Jim Raynor(Marine)의 전송 보내기: hello.wav를 재생하고 "Hold the line"을 표시: 초상화가 있는 전형적인 메시지.
+send transmission from Jim Raynor (Marine) at Base for 3000 milliseconds: play hello.wav, show "Hold the line": a classic message with a portrait.	Base에서 Jim Raynor(Marine)의 전송을 3000밀리초 동안 보내기: hello.wav를 재생하고 "Hold the line"을 표시: 초상화가 있는 전형적인 메시지.
 set Player 8's name to "The Swarm": the enemy has a name in the chat and on the leaderboard.	플레이어 8의 이름을 "The Swarm"으로 설정: 적에게 채팅과 순위표에 표시되는 이름이 생깁니다.
 set the mission objectives to "Kill the boss" for all players: the players can read the goal in the Objectives menu.	모든 플레이어의 임무 목표를 "Kill the boss"로 설정: 플레이어가 목표 메뉴에서 목표를 읽을 수 있습니다.
 set the next map to "Mission 2": the next mission of the campaign loads after this map.	다음 맵을 "Mission 2"로 설정: 이 맵 다음에 캠페인의 다음 임무가 로드됩니다.

@@ -89,7 +89,6 @@ struct MeleeSettings {
     int remixGoBack = 3;
     int remixRestarts = 100;
     int remixTileRepairs = 12, remixTileFixes = 5, remixTileTries = 4;  // (the map's own tiles: RemixParams::tileRepairs, ...)
-    bool remixCorpus = true;        // Remix (the map's own tiles only): the pairs of the tileset's sample maps are allowed too (RemixParams::corpus)
     int world = 0;                  // RPG: 0 fields (water between the areas), 1 islands (each area land in the sea)
     int areas = 10;                 // RPG: areas (3 to 24)
     int towns = 3;                  // RPG: towns (1 to 8), each in an area

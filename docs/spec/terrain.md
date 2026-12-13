@@ -482,15 +482,18 @@ Users (STRATEGY.md, "Users"):
 - TER-110: Make from Remix (MeleeSettings::learnRemix, true: the default value, and the page sets it with Make from Remix;
   remixGenerate in terrain_learn.h): a new map made by
   wave function collapse from the patterns of ONE map (the first map of Learn from), so the result looks like that map. The section label
-  is "Remix of" and shows that map's name; the game's maps are not used. Add map... makes the selected map the first
-  map (maps of another tileset are removed), and the map's tileset is the tileset of the new map (the Tileset row does
-  not show while there is a map). With no map, the preview is blank with the warning "Add a map to remix." and Create
+  is "Remix of" and shows that map's name; no map is read that the user did not add. Add map... adds the map to
+  remix (the first card, with the accent border), and the map's tileset is the tileset of the new map (the Tileset row
+  does not show while there is a map). Then the button is Add reference map...: each next map is a reference map. A
+  reference map of another tileset stays in the list, dimmed, with "Not used: other tileset", and is not used. With Tiles Isometric, the reference maps are dimmed with
+  "Not used with Isometric": only Map's tiles uses them. Remove
+  (the x of a card) of the first map makes the next map the map to remix, and its tileset the new map's. With no map, the preview is blank with the warning "Add a map to remix." and Create
   gives an error. Controls:
   Tiles (a segmented choice, Isometric | Map's tiles, default Isometric; it replaces the former check box Enforce valid
   isometric terrain). Isometric shows Symmetry (TER-112) and Upside-down parts (check box, default clear: the parts can
-  also be mirrored top to bottom; it was Flip). Map's tiles shows Layout (Keep or Mix, default Keep: TER-113) and Tiles
-  of other maps (check box, default selected: the tileset's sample maps' tile pairs are allowed too, TER-113;
-  MeleeSettings::remixCorpus). Contradictions is a row with a chevron, folded by default (remixMore_): open, it shows
+  also be mirrored top to bottom; it was Flip). Map's tiles shows Layout (Keep or Mix, default Keep: TER-113); the tile pairs of the
+  reference maps of the tileset are allowed too (TER-113; RemixParams::corpus). The check boxes Use Maps folder and
+  Tiles of other maps, which read every map of <StarCraft folder>/Maps, are removed. Contradictions is a row with a chevron, folded by default (remixMore_): open, it shows
   the settings of TER-117 (Isometric) or TER-119 (Map's tiles). Map size works with a source of any size. Terrain only: no start locations,
   units, resources or doodad sprites. Under the preview: "Remix of <map name>". Random settings: Upside-down parts, the symmetry
   and Layout random, a new seed. The same map, settings, size and seed give the same tiles (the
@@ -522,8 +525,8 @@ Users (STRATEGY.md, "Users"):
   preview, when the source's corners came from its tiles: "Isometric terrain rebuilt in N places" (N: the source's
   diamonds with no shape).
 - TER-113: Remix with Tiles: Map's tiles: the values are the source's own tiles (no null tiles, no
-  Upside-down parts). Two tiles may be neighbors when the source or a map of the same tileset in the sample maps folder has them so
-  (the sample pairs are read once per folder and tileset while the program runs). A tile's weight is the product of
+  Upside-down parts). Two tiles may be neighbors when the source or a reference map of the same tileset has them so
+  (the reference pairs are read once per list of maps and tileset while the program runs). A tile's weight is the product of
   how often the source has it beside each placed neighbor. The start: Layout Keep (RemixParams::layout): a quilt of
   the source's 16 x 16 parts that agree best with the source (scaled to the map size: the nearest tile), so that
   cliffs and shores keep the source's widths and the result is not a copy of the source. Layout Mix: a quilt of the source's
@@ -557,7 +560,7 @@ Users (STRATEGY.md, "Users"):
   corners made from the map's tiles (remixTileCorners). When it could give fewer than 9 in 10 of the tiles round the
   area (its bounds and 2 tiles more), the area gets new tiles as in the other kinds (an isometric fill would make the
   tiles there again from that ISOM). Other kinds: remixFill (TER-113's
-  tile model on the reference's tiles; pairs of the reference, the whole map and the sample maps; the tiles round the
+  tile model on the reference's tiles; pairs of the reference and the whole map, no other maps; the tiles round the
   area stay). A new seed each time. No symmetry copies (the Remix brush does not use the top bar's symmetry). At
   exit the thread stops before main returns (remixShutdown). `learned_gen_test` checks the isometric fill on two maps: new
   terrain in the area, no new invalid diamonds, the corners round it stay, the same seed gives the same terrain.
@@ -573,8 +576,7 @@ Users (STRATEGY.md, "Users"):
   value (RemixProgress, terrain_learn.h; Tiles: the area's open tiles; Isometric: the windows of the corner lattice, as
   the same part of the area's tiles). The number goes back when the solver steps back (a dead end clears tiles) or
   starts a new try (TER-117: a contradiction goes back to a checkpoint); from the second try (Isometric) the text
-  adds ", try 3". Before the solver starts (it reads the
-  sample maps), the text is "Remixing…" and the track is empty. Stop is as Esc: the thread stops and the terrain does
+  adds ", try 3". Before the solver starts, the text is "Remixing…" and the track is empty. Stop is as Esc: the thread stops and the terrain does
   not change. A press on the bar does not go to the map. The bar goes when the result is on the map or the remix
   stops. `--check remix-brush` checks that the progress is at its total when a remix is done, and that a press and a
   release on Stop stop a remix with no change and the bar goes. On the Generate page, Remix (kind 3) has the same bar at
@@ -585,6 +587,15 @@ Users (STRATEGY.md, "Users"):
   Select Randomize map or change a setting." after Stop.
 - TER-118: Create on the Generate page with Remix uses the preview's map when the preview is done for the page's
   choices (the same seed gives the same map): it makes no new remix. While the preview is not done, Create makes the map.
+- TER-124: Remix terrain, the map's menu on a terrain selection (Terrain mode, every kind; the item shows only with a
+  selection; remixSelection, apps/editor/core/remix_tool.inc). The area is the selection's tiles (its shape or mask,
+  as Protect terrain's) that are not protected. The rest is as a release of the Remix brush (TER-115): the same
+  reference (the one set on the map, else the whole map), thread, bar (TER-116) and Stop, a new seed each time, and one
+  undo step. Protected tiles stay (TER-42), and the new terrain fits them. The selection stays, so the same item makes
+  another result. The tool does not change. No options. A selection of only protected tiles: a message, and no remix.
+  `--check remix-brush` checks, in Isometric and in Rectangle, that the area is the selection's tiles that are not
+  protected, that nothing else changes (Isometric: but the tiles near the area, as TER-115), that the protected tiles
+  and the selection stay, and that one undo step gives the tiles back.
 - TER-122: The New page is the one page that makes a map (docs/dev/new-map-page-plan.md; SHL-74). It takes the place of
   the New page of before and of the Generate map page; File > New > Generated map and the Generate map card are gone.
   - **Start from** (the left column, a list row each with its icon): Blank (the default value), Noise, Image, Remix, Copy
@@ -632,7 +643,7 @@ Users (STRATEGY.md, "Users"):
   - **Advanced** (closed by default; only for a source with a seed) has the other settings: Melee: Water place, Land
     scale, Uneven edges, Main size, Ramp width, Choke width, the minerals and geysers (Main minerals, Natural
     minerals, Other minerals). Noise with Scenario: Smallest shape. Image: Doodads, the Terrain fields. Remix: Upside-down parts
-    or Tiles of other maps, and the Contradictions rows (TER-117, TER-119). Then Seed: the seed code's field with Copy,
+    and the Contradictions rows (TER-117, TER-119). Then Seed: the seed code's field with Copy,
     Unpin all (N) while something is pinned (TER-93, TER-94), and Retry with new seeds (a checkbox, off by default; not
     for Image): a generation that fails (an error, or a Melee map whose check found a problem in every attempt) is
     made again with a new seed, up to 5 times in a row; the message line names the attempt. Each retry is a generation
