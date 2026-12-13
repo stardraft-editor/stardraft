@@ -814,7 +814,7 @@ private:
                     if (picked == ai::keepKey(k)) p.keep = k;
             });
             invalidate();
-        }, tr(L"Which of the game's AI scripts stay in the map with the project's. Trigger actions: Turn ON Shared Vision, Set Player to Enemy, and the other scripts that classic triggers run"));
+        }, tr(L"Which of the game's AI scripts stay in the map with this project's scripts"));
         wchar_t b[96];
         std::swprintf(b, 96, tr(L"Room left: %zu bytes"), gAi.space);
         c.text({scale(12), by + scale(42), w - scale(8), by + scale(66)}, b, gAi.space < 512 ? kTrigRed : kDim, draw::kLeft | draw::kMiddle);

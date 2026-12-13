@@ -67,7 +67,7 @@ the workspace is only for a project.
 
 - AIS-23: A script in the project is a list of nodes (`Doc`: id, name, flags, body). A node is a game command or a block that
   holds lists of nodes: If (Then, Else), Repeat (Do), Repeat every (Do), In parallel (Do), By enemy race (Terran, Zerg, Protoss),
-  Attack (Units), Start town, and Label.
+  Attack (Units, Before the attack), Build order (Steps), Start town, Build step, and Label.
 - AIS-24: A node can be turned off. A node that is off is not built.
 - AIS-25: A new command node has default values: 0 for numbers, 1 for counts, levels, numbers and minutes, unit 0 (Terran
   Marine), 24 frames for a wait, 128 for a chance. A new Build is 1 Supply Depot, priority 80.
@@ -80,22 +80,38 @@ the workspace is only for a project.
 - AIS-29: In parallel builds as `multirun` to a place. The thread's blocks go after the rest of the script, and end with
   `stop` when the flow does not end there already.
 - AIS-30: By enemy race builds as `race_jump`, a place for each race, and a `goto` to the end after the Terran and Zerg lists.
-- AIS-31: Attack builds as `attack_clear`, its list (the `attack_add` blocks), `attack_prepare` and `attack_do`.
+- AIS-31: Attack builds as `attack_clear`, its Units list (the `attack_add` blocks), `attack_prepare`, its Before the attack list
+  (for example a `wait`), and `attack_do`.
 - AIS-32: Start town builds as `wait 1`, `start_town`, `defaultbuild_off`, `default_min 0`, `wait 1`.
 - AIS-33: A script ends with `stop` when its last command does not end the flow.
+- AIS-33a: Build step (count, unit, priority) builds as `build count unit priority`, then `wait_buildstart count unit`. The count
+  is the total that the town has, not more of them. A new Build step is 1 Supply Depot, priority 80.
+- AIS-33b: Build order builds as its Steps list, as it is. It only groups the blocks of a build order.
 - AIS-34: A jump command names its target by the name of a Label. A Label name that is empty, that starts with `@`, or that
   another Label has is a problem. A jump to a name that no Label has is a problem and names the jump command and the name.
 - AIS-35: A Repeat needs a wait in it. A wait is `wait` with a value above 0, Repeat every, Start town, or a Repeat or
   Attack whose list has one. An If or By enemy race counts only when each of its lists has a wait. The `wait_*` commands do
   not count. Without a wait, the build fails ("the AI never lets the game go on").
+- AIS-35a: After a compile, the built commands are checked for a loop with no wait (`waitlessLoops`): a circle of commands,
+  through the next command and the jumps, with no `wait` above 0 and no `wait_*` command in it. Each loop is a problem that
+  names the loop's label ("the loop at "again" has no Wait"). This finds a Label and a Go to with nothing that waits between
+  them. No game script has such a loop.
 - AIS-36: A game script as blocks (`fromScript`) puts a Label at each block after the first, and at the first block when a jump
-  goes to it. Every game script, as blocks, builds to the same bytes as the decoded script.
-- AIS-37: `aiscripts.json` has `version` (1), `keepGame` and `scripts`. Each node is saved with its kind key, the command's
+  goes to it. Then it shows the usual shapes as blocks: the 5 commands of Start town; `build` then `wait_buildstart` of the
+  same count and unit as a Build step; `attack_clear`, commands, `attack_prepare`, commands, `attack_do` as an Attack (the
+  commands: no jumps, nothing that ends the flow); and a run of 3 or more Build steps with the build, research and defense
+  commands between them as a Build order. Every game script, as blocks, builds to the same bytes as the decoded script.
+- AIS-37: `aiscripts.json` has `version` (1), `keep` and `scripts`. Each node is saved with its kind key, the command's
   name, its values, its labels, its text, its lists and `off` when it is off.
 - AIS-38: A missing `aiscripts.json` is a project with no scripts. A file from a newer version does not load. A node with an
   unknown kind or command makes the file not load, with the script's id.
-- AIS-39: `keepGame` is true by default. With it, the file is made on the game's `aiscript.bin`, so Run AI script with a
-  game script still works. Without it, the file has only the project's scripts and there is more room.
+- AIS-39: `keep` says which of the game's scripts go in the file: `all` (the default: the file is made on the game's
+  `aiscript.bin`, so Run AI script with any game script still works), `melee` (the 34 trigger action scripts and the 6 melee
+  scripts), `actions` (the 34 trigger action scripts: shared vision, Set Player to Enemy, ...), or `none`. With `melee` or
+  `actions`, the kept scripts are decoded and built again after one another, before the project's. A project script with
+  the id of a kept game script replaces it. A file with `keepGame` (the first files) reads as `all` (true) or `none`.
+- AIS-39a: With the game's file of today, the room left is about 8,100 bytes with `all`, 43,300 with `melee`, 65,400 with
+  `actions` (the code limit of 64 KB) and 65,500 with `none`.
 
 ### Build
 
@@ -108,21 +124,28 @@ the workspace is only for a project.
   and ids. The code uses the id as a number (the four characters as a 32-bit value).
 - AIS-44: A Run AI script with an id that the project does not have is an error in the triggers' checker: "The project has no AI
   script with the ID ...".
+- AIS-44a: When the project has AI scripts and `keep` is not `all`, a Run AI script with a game script that the file leaves out
+  (by its name, as the trigger has it) is an error: "The map's AI scripts leave out the game's script ...".
 
 ### The AI Scripts workspace
 
 - AIS-45: The workspace is only for an EUD project. In a classic map it is gray, and with no project the page says it needs one.
   It is the last item on the left side bar.
-- AIS-46: Left: the project's scripts (name and id; "has problems" in red). New script, Copy a game script, "Game scripts: kept" or
-  "left out", and "Room left: N bytes" (red below 512). Right: the script's name, id and settings, its blocks, then what the
+- AIS-46: Left: the project's scripts (name and id; "has problems" in red). New script, Copy a game script, Import from a file,
+  "Game scripts: all", "actions and melee", "actions" or "none", and "Room left: N bytes" (red below 512). Right: the script's name, id and settings, its blocks, then what the
   selected block does.
 - AIS-47: New script makes a script with a Start town block, the name "New script" and a free id. A free id is the first
   `S001`, `S002`, ... that neither the project nor the game uses.
 - AIS-48: Copy a game script lists the game's scripts, with the name and id, and makes a copy as blocks with a new free id.
+- AIS-48a: Import from a file asks for an `aiscript.bin` (a mod's, another map's), lists its scripts that have code in it (with
+  the game's name for an id of the game), and makes a copy as blocks. The copy keeps its id when no project script has it,
+  else it gets a free id. Its name is "<id> from <file>".
 - AIS-49: Delete a script asks first; Undo brings it back.
 - AIS-50: Each block is a sentence with its values as chips. A click on a chip picks or types the value. A unit value shows the
   unit's name; a frame value shows seconds at Fastest speed (24 frames); a player shows as "Player N".
-- AIS-51: The block's Add row picks a block kind or a command from a list. Blocks can be moved by dragging the grip,
+- AIS-51: The block's Add row picks a block kind, a ready-made group of blocks or a command from a list. The ready-made groups
+  (`templates`): attack waves in parallel every 90 seconds, and for each race the opening (the first Build order), an attack
+  wave, the defense and the army limits of the game's melee AI (TMCx, ZMCx, PMCx, as blocks, from the game's files). Blocks can be moved by dragging the grip,
   also into or out of a block that holds blocks, but not into itself. Alt+Up and Alt+Down move the selected block,
   Up and Down select, Enter edits its first value, Delete removes it.
 - AIS-52: Copy, Cut and Paste work on one block. Duplicate puts a copy after the block. A block can be turned on or off.
@@ -151,7 +174,10 @@ the workspace is only for a project.
   uses Label and the jump commands.
 - AIS-T3: A Repeat with no wait stops the build, because an AI script that never waits stops the game. The check is on the
   blocks, so it can refuse some scripts that would work (a wait inside a called block).
-- AIS-T4: `keepGame` is on by default, so that Run AI script with a game script still works. The cost: less room.
+- AIS-T4: `keep` is `all` by default, so that Run AI script with a game script still works. The cost: less room. The other
+  choices keep the scripts that maps use most (the trigger actions, the melee AI) for much more room.
+- AIS-T7: The loop check counts the `wait_*` commands as a wait, because they wait while what they wait for is not there. So
+  it does not find a loop whose only wait is a `wait_*` that is already met.
 - AIS-T5: The game's file is a base that is never rewritten. The new code goes after it, so there is no relocation.
 - AIS-T6: The workspace has its own undo (the file's text after each step), not the map's undo history.
 
@@ -177,9 +203,15 @@ the workspace is only for a project.
   again to the same text; the text reads back; a build on the game's file keeps its bytes and adds the new script; an id
   of the game is replaced; `spaceLeft`; `check` finds 4 problems; each game script as blocks compiles to the same bytes; each kind
   of block compiles and has its commands; a jump to no label is a problem; `aiscripts.json` reads back the same;
-  the project builds.
+  the project builds; no game script has a loop with no wait, and a Label and Go to with none is a problem; the game's
+  scripts as blocks have build orders, build steps, attacks and start towns; a Build step is build and wait_buildstart;
+  each `keep` choice has its scripts and more room than the one before, and a kept game script decodes the same; the
+  triggers' names of kept scripts; each ready-made group compiles. `ai_script_test <install> --dump <file>` writes every
+  game script as text.
+- `tools/tests/trigger_test.cpp`: Run AI script with a game script that the file leaves out is an error.
 - Snapshots: the workspaces list in `tools/sdl_snapshots.py` has `aiscripts`; `--aiscripts demo[bad][:<block>]` and
-  `--aiscripts game:<id>` set up the workspace for a snapshot.
+  `--aiscripts game:<id>` set up the workspace for a snapshot. With `--popclick`, the workspace's lists (Add a block, Game
+  scripts, Import) show in the picture; `--pick <file>` answers Import's file dialog.
 
 ## Open questions
 
@@ -187,6 +219,4 @@ the workspace is only for a project.
   in the repository now.
 - The help page says that all AI scripts of a map run as campaign scripts, that they do not desync, and that the game may
   keep the copied file for the next game. The code does not show these. The help page says the last one is not tested.
-- The help page says "about 8,000 bytes" are left with the game's scripts kept. The code works the number out
-  (`spaceLeft`) and does not state it.
 - The workspace has no snapshot case of its own yet in `tools/sdl_snapshots.py` beyond the generic workspace list.

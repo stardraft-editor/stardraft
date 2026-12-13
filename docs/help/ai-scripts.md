@@ -18,13 +18,20 @@ When the project has no AI scripts, Build makes no file and no line.
 ## Scripts
 
 - New script makes a script that starts a town. Copy a game script makes a copy of one of the game's scripts as
-  blocks, so that you can change it.
+  blocks, so that you can change it. Import from a file makes a copy of a script from an aiscript.bin file, for example
+  of a mod.
 - Each script has an ID of 4 letters or digits. "Run AI script" runs the script by its ID. A script with the ID of a
   game script replaces the game's script in your map. A copy of a game script gets a new ID.
 - Needs a location: Yes for a script that you run with "Run AI script at location". The blocks "at the location" use
   that location.
-- Game scripts: kept (the default) puts the game's scripts in the file too, so "Run AI script" with a game script
-  still works. Left out gives your scripts more room.
+- Game scripts: which of the game's scripts go in the file with yours.
+  - All (the default): "Run AI script" with any game script still works.
+  - Trigger actions and melee AI: the scripts that classic triggers use (Turn ON Shared Vision, Set Player to Enemy,
+    ...) and the computer players of melee games. About 35 KB more room.
+  - Trigger actions only: about 57 KB more room.
+  - None: only your scripts.
+
+  A trigger that runs a game script that the file leaves out is an error in the Triggers workspace.
 
 ## Blocks
 
@@ -39,16 +46,31 @@ that holds blocks:
   them in frames: 24 frames are about 1 second).
 - In parallel: runs its blocks as a new thread of the script, at the same time as the blocks after it.
 - By enemy race: runs the blocks of the enemy's race.
-- Attack: clears the attack group, adds the units in it, gathers them and attacks.
+- Attack: clears the attack group, adds the units in Units, gathers them, runs Before the attack (for example a Wait)
+  and attacks.
+- Build step: builds until the town has the count in all (not that many more), then waits until the last one starts.
+- Build order: a group of Build steps and the build and research blocks between them, in order.
 - Start town: the usual start of a town script (wait, start the town, no default build, wait).
 - Label: a name for a place in the script. The jump commands (Go to, Run and come back, Also run, ...) go to it.
 
+A copy of a game script shows these blocks where the game's commands have their shapes, so a game script reads as its
+build order, its attacks and its defense.
+
+Add a block also has ready-made groups: attack waves every 90 seconds, and for each race the opening, an attack wave,
+the defense and the army limits of the game's melee AI.
+
 Click a value to change it. Drag a block by its grip to move it, also into or out of a block that holds blocks.
+
+## Loops
+
+A loop that never waits stops the game. Build stops when a script can run in a circle with no Wait in it (for example a
+Label and a Go to it with no Wait between them).
 
 ## Room
 
-The file can have at most 65,536 bytes of code (the game's jumps are 16-bit). With the game's scripts kept, about 8,000
-bytes are left for your scripts. The workspace shows the room that is left. The game's copy of the file has about
+The file can have at most 65,536 bytes of code (the game's jumps are 16-bit). With all the game's scripts, about 8,000
+bytes are left for your scripts. A copy of a melee AI uses 3,000 to 5,000 bytes, so set Game scripts to keep fewer of
+the game's scripts when you need more room. The workspace shows the room that is left. The game's copy of the file has about
 24,000 bytes more room in memory, so a file in this limit always fits.
 
 ## Limits
