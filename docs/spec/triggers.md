@@ -241,6 +241,10 @@ Users:
   - Screen brightness: 0x657A9C (0 to 31), local data: for one player it is written on that player's computer only.
   - Damage against a unit size (value and action): 0x515B88, 20 bytes for a damage type and 4 for a size; 256 is all
     of the damage, and the blocks use percent.
+- TRG-168: The tile at a location, The tile at a point and The tile under a unit read the map's tiles in the game's
+  memory (the pointer at 0x5993C4, 2 bytes for a tile; the map's width and height in tiles at 0x57F1D4 and 0x57F1D6).
+  They give the tile's number or its tile group (the number / 16). A place is in pixels: the center of the location
+  or of the unit. A place outside the map gives the tile at the nearest edge.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.

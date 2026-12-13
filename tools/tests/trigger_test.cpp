@@ -443,6 +443,12 @@ int main(int argc, char** argv) {
             setP.argBlocks[1] = {tp};
             trains.lists[1].push_back(setT);
             trains.lists[1].push_back(setP);
+            TriggerCall setU = block("act.setvar", {"SetTo", "0", "gold"});  // (the tile group under a unit variable)
+            TriggerCall tu = make("val.tileatunit");
+            tu.args = {"group", "boss"};
+            setU.argBlocks.resize(setU.args.size());
+            setU.argBlocks[1] = {tu};
+            trains.lists[1].push_back(setU);
             // chat parsing and the music (roadmap R51)
             TriggerCall setC = block("act.setvar", {"SetTo", "0", "gold"});
             TriggerCall cn = make("val.chatnumber");
@@ -1083,6 +1089,16 @@ int main(int argc, char** argv) {
             int p8 = 0;
             for (const auto& i : pis) p8 += i.level == TriggerIssue::Level::Error && i.message.find("accepts Player 1 to Player 8") != std::string::npos;
             check(p8 == 5, "game data: the selection and the start location accept Player 1 to Player 8 (" + std::to_string(p8) + " errors of 5)");
+            TriggerSet us;  // the tile under a unit: the tile helper at the unit's place
+            us.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
+            TriggerNode ut = TriggerSet::newTrigger("tile");
+            ut.actions = {setTo("val.tileatunit", {"group", "@1"}), setTo("val.tileatunit", {"tile", "@1"})};
+            us.roots[1].children.push_back(ut);
+            std::vector<TriggerIssue> uis;
+            const std::string ucode = us.generate(map, uis);
+            check(ucode.find(".posY, 1)") != std::string::npos && ucode.find(".posY, 0)") != std::string::npos && ucode.find("sd_tileAt(") != std::string::npos &&
+                      ucode.find("import .sdlib.f_sd_tileAt;") != std::string::npos,
+                  "The tile under a unit reads the tile or the tile group at the unit's place");
             const std::string lib2 = TriggerSet::helperLibrary();
             check(lib2.find("function sd_sharesVision(giver, taker)") != std::string::npos && lib2.find("(from") == std::string::npos && lib2.find("function sd_selected(ptr, p)") != std::string::npos,
                   "game data: the helpers (no parameter named from: a reserved word)");

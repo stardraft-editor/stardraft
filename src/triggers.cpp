@@ -1706,9 +1706,13 @@ struct Gen {
             globals += "const " + w + " = Db(u2utf8(" + quote(text) + "));\n";
             return "sd_chatNumber(sd_chatptr, sd_chatlen, " + w + ", " + std::to_string(text.size()) + ")";
         }
-        if (id == "val.tileat" || id == "val.tileatxy") {  // the map's tiles in the game's memory (roadmap R58)
+        if (id == "val.tileat" || id == "val.tileatxy" || id == "val.tileatunit") {  // the map's tiles in the game's memory (roadmap R58)
             helpers.insert("tile");
             const std::string group = raw(c, *d, "part") == "group" ? "1" : "0";
+            if (id == "val.tileatunit") {
+                const std::string u = unitRef(c, d->param("unit"), raw(c, *d, "unit"));
+                return "sd_tileAt(" + u + ".posX, " + u + ".posY, " + group + ")";
+            }
             if (id == "val.tileat") return "sd_tileAtLoc(" + arg(c, *d, "where") + ", " + group + ")";
             return "sd_tileAt(" + arg(c, *d, "x") + ", " + arg(c, *d, "y") + ", " + group + ")";
         }
