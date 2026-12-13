@@ -5,36 +5,176 @@
 <p><a href="images-dat.html">Images.dat</a> index for the sprite's main graphic.</p>
 <ul>
 <li>Raw value: an images.dat entry.</li>
+<li>Type: u16 (0 to 65,535).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game makes the main image with direction 0 and offset (0, 0) when it makes the sprite. The image's frame width and height are kept in one byte each (at most 255).</li>
+<li>When a unit is cloaked, the image script commands sprul and spruluselo make no sprite if the new sprite's main image has Draw if cloaked 0. The other sprite commands do not check this.</li>
 </ul>
 <h3 id="health-bar">Health bar</h3>
 <p>Length of the health bar in pixels. StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
 <ul>
 <li>Raw value: pixels.</li>
+<li>Type: u8 (0 to 255).</li>
+<li>Entries: 130 to 516 only. The other sprites have no value for this field.</li>
+<li>In StarCraft: Remastered, it is read-only: a map cannot change it.</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The bar is (value - (value - 1) mod 3) pixels wide, and at least 19.</li>
+<li>Only sprites 130 to 516 have this field. See <a href="#unit-sprite-range">Unit Sprite Range</a>.</li>
 </ul>
 <h3 id="is-visible">Is visible</h3>
 <p>If not set, the sprite will start off as invisible until something unhides it, such as training/construction completion. Due to frequent hardcoding with sprite showing and hiding, this setting tends to have little to no effect, with very few exceptions like buildings being constructed and unit transformations (e.g. Siege Tank).</p>
 <ul>
 <li>Raw value: 0 (no) or 1 (yes).</li>
+<li>Type: u8 (0 to 255).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game reads it only when it makes the sprite. Only 0 or not 0 matters. With 0, the sprite starts hidden: no player sees it.</li>
 </ul>
 <h3 id="sel-circle-image">Sel.circle image</h3>
 <p><a href="images-dat.html">Images.dat</a> index for the selection circle image. This value is an offset from index 561, and the recommended range is between 0 and 9. StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
 <ul>
 <li>Raw value: a selection circle (the form shows its images.dat entry). The images.dat entry is 561 + the raw value. Use a value from 0 to 9.</li>
+<li>Type: u8 (0 to 255).</li>
+<li>Entries: 130 to 516 only. The other sprites have no value for this field.</li>
+<li>In StarCraft: Remastered, it is read-only: a map cannot change it.</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game adds the value to 561 to get the images.dat entry of the circle. Use 0 to 9: with another value, the game does not find the circle when it removes it.</li>
+<li>The height of the circle image also sets the place of the health bar.</li>
+<li>Only sprites 130 to 516 have this field. See <a href="#unit-sprite-range">Unit Sprite Range</a>.</li>
 </ul>
 <h3 id="sel-circle-offset">Sel.circle offset</h3>
 <p>Vertical position of the selection circle and health bar relative to the sprite's center (the source calls it Y Position). StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
 <ul>
 <li>Raw value: pixels, signed (a negative value moves the circle and the bar up).</li>
+<li>Type: u8 (0 to 255).</li>
+<li>Entries: 130 to 516 only. The other sprites have no value for this field.</li>
+<li>In StarCraft: Remastered, it is read-only: a map cannot change it.</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>A signed value (-128 to 127). The health bar is at 8 + half the circle's height + this value.</li>
+<li>Only sprites 130 to 516 have this field. See <a href="#unit-sprite-range">Unit Sprite Range</a>.</li>
 </ul>
 <h3 id="unknown2">Unknown2</h3>
 <p>Unused.</p>
 <ul>
 <li>Raw value: a number.</li>
+<li>Type: u8 (0 to 255).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game never reads this field. A value has no effect.</li>
+</ul>
+<h2 id="hardcoded-behavior-by-sprite">Hardcoded behavior by sprite</h2>
+<p>The game's code treats the sprites below differently from the others. No sprites.dat value can give these behaviors to another sprite, or take them away. A link is a behavior that more than one sprite has: its full explanation and the list of all its sprites are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code; a line marked <em>Needs a game test</em> is not yet seen in a game.</p>
+<p>All sprites also follow these ID rules: 130 to 516 are the <a href="#unit-sprite-range">Unit Sprite Range</a>. The sprites 0 to 129 and 386 to 480 have the <a href="#doodad-fog">Doodad Fog</a> rule.</p>
+<h3 id="140-drone-194-probe-and-239-scv">140 Drone, 194 Probe and 239 SCV</h3>
+<ul>
+<li>Sprites are <a href="#worker-sprite">Worker Sprites</a>.</li>
+</ul>
+<h3 id="178-extractor-204-assimilator-and-263-refinery">178 Extractor, 204 Assimilator and 263 Refinery</h3>
+<ul>
+<li>Sprites are <a href="#resource-sprite">Resource Sprites</a>: under the fog of war, the game treats them as a Vespene Geyser (unit 188).</li>
+</ul>
+<h3 id="182-zerg-building-spawn-small">182 Zerg Building Spawn (Small)</h3>
+<ul>
+<li>Sprite is a <a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: the game makes it when a Zerg building under construction is cancelled (the Drone comes back).</li>
+</ul>
+<h3 id="267-nuke-hit">267 Nuke Hit</h3>
+<ul>
+<li>Sprite is a <a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: in a single player game, a critter that the player selects 10 times dies, and the game makes this sprite at its place.</li>
+</ul>
+<h3 id="275-vespene-geyser">275 Vespene Geyser</h3>
+<ul>
+<li>Sprite is a <a href="#resource-sprite">Resource Sprite</a>. The game looks for this sprite under the fog of war at the place of a new refinery.</li>
+</ul>
+<h3 id="279-280-and-281-mineral-field-type1-to-type3">279, 280 and 281 Mineral Field Type1 to Type3</h3>
+<ul>
+<li>Sprites are <a href="#resource-sprite">Resource Sprites</a>: under the fog of war, the game treats them as the unit (sprite ID - 103), that is units 176 to 178.</li>
+</ul>
+<h3 id="300-white-circle-invisible">300 White Circle (Invisible)</h3>
+<ul>
+<li>Sprite is a <a href="#burrow-sprite">Burrow Sprite</a> of each unit but the Lurker.</li>
+</ul>
+<h3 id="318-cursor-marker">318 Cursor Marker</h3>
+<ul>
+<li>Sprite is a <a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: the game makes one at the start of the game (the X marker of a target point) and moves it to each new target. It plays animation 2 at the new place.</li>
+</ul>
+<h3 id="321-psi-field-right-upper">321 Psi Field (Right Upper)</h3>
+<ul>
+<li>Sprite is a <a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: the game makes one at the start for the shape of the psi field, owned by player 0.</li>
+</ul>
+<h3 id="323-to-331-building-dust">323 to 331 (building dust)</h3>
+<ul>
+<li>Sprites are <a href="#fixed-effect-sprite">Fixed Effect Sprites</a>: the game makes sprite 323 + n as the dust of slot n (0 to 8) when a building lands or lifts off, only when the main image has a Landing dust overlay or a Lift-off overlay (images.dat). It makes a second set, mirrored. A slot with the offset (127, 127) gets no dust.</li>
+</ul>
+<h3 id="361-stasis-field-hit-364-ensnare-and-514-maelstrom-hit">361 Stasis Field Hit, 364 Ensnare and 514 Maelstrom Hit</h3>
+<ul>
+<li>Sprites are <a href="#fixed-effect-sprite">Fixed Effect Sprites</a> of their spells (elevation 17 for 361 and 514, 19 for 364).</li>
+</ul>
+<h3 id="374-hallucination-death1">374 Hallucination Death1</h3>
+<ul>
+<li>Sprite is a <a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: a hallucination that dies makes it, with sound 619.</li>
+</ul>
+<h3 id="377-bunker-overlay-and-378-flamethrower">377 Bunker Overlay and 378 FlameThrower</h3>
+<ul>
+<li>Sprites are <a href="#fixed-effect-sprite">Fixed Effect Sprites</a>: a unit that fires from a bunker makes 377 at the bunker's Attack overlay offset (8 directions). A Firebat (32) or Gui Montag (10) makes 378 instead (16 directions).</li>
+</ul>
+<h3 id="379-recall-field">379 Recall Field</h3>
+<ul>
+<li>Sprite is a <a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: Recall makes it at the target point and at the new place of each recalled unit.</li>
+</ul>
+<h3 id="489-medic">489 Medic</h3>
+<ul>
+<li>When the Medic's main image runs animation 13, the game sends animation 12 to all its images. Other sprites ignore animation 13 here.</li>
+</ul>
+<h3 id="500-501-and-502-feedback-hit-small-medium-large">500, 501 and 502 Feedback Hit (Small, Medium, Large)</h3>
+<ul>
+<li>Sprites are <a href="#fixed-effect-sprite">Fixed Effect Sprites</a>: a unit that Feedback kills makes 500 + its size type.</li>
+</ul>
+<h3 id="504-white-circle2">504 White Circle2</h3>
+<ul>
+<li>Sprite is the <a href="#burrow-sprite">Burrow Sprite</a> of the Lurker (103).</li>
+</ul>
+<h3 id="505-halo-rockets-trail">505 Halo Rockets Trail</h3>
+<ul>
+<li>Sprite is a <a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: the image script command sprol makes it in place of the script's sprite, when the bullet's attacker is a Goliath (3) or Alan Schezar (17) with Charon Booster (upgrade 54), or a hero in a Brood War game. The other sprite commands do not do this.</li>
+</ul>
+<h2 id="behaviors">Behaviors</h2>
+<p>Each behavior below is the same rule for every sprite in its list. The game's code names the sprites by ID, so a .dat value cannot add a sprite to the list or remove one.</p>
+<h3 id="unit-sprite-range">Unit Sprite Range</h3>
+<p>Only these sprites have a <a href="#health-bar">Health bar</a>, a <a href="#sel-circle-image">Sel.circle image</a> and a <a href="#sel-circle-offset">Sel.circle offset</a>. The game reads them at (sprite ID - 130) with no check: a sprite below 130 that is selected or shows a health bar reads data before these tables. <em>Needs a game test.</em></p>
+<p>Applies to: 130 to 516.</p>
+<h3 id="doodad-fog">Doodad Fog</h3>
+<p>At each frame, the game updates the fog of war for a sprite with no unit (a doodad or a remembered sprite). For these sprites, it uses the size of the main image's frame in tiles; for the other sprites, it uses the sprite's width and height. <em>Needs a game test.</em></p>
+<p>Applies to: 0 to 129, 386 to 480.</p>
+<h3 id="worker-sprite">Worker Sprite</h3>
+<p>When the main image runs animation 15, the game sends animation 8 to all images of the sprite. Other sprites ignore animation 15 here.</p>
+<p>Applies to: 140 Drone, 194 Probe, 239 SCV.</p>
+<h3 id="resource-sprite">Resource Sprite</h3>
+<p>Under the fog of war, the game treats the remembered sprite as a resource unit: it uses that unit's placement size when it checks a new resource depot or refinery. The sprites 275, 279, 280 and 281 also get the resource color on the minimap; other remembered sprites get the player color.</p>
+<p>Applies to: 178, 204, 263 and 275 (as unit 188 Vespene Geyser); 279, 280, 281 (as units 176, 177, 178).</p>
+<h3 id="burrow-sprite">Burrow Sprite</h3>
+<p>A unit that burrows changes to this sprite. It gets the sprite of its flingy back when it unburrows.</p>
+<p>Applies to: 300 White Circle (Invisible) (each unit but the Lurker), 504 White Circle2 (103 Lurker).</p>
+<h3 id="fixed-effect-sprite">Fixed Effect Sprite</h3>
+<p>The game makes this sprite by its ID for an effect. A change of the sprite's data changes how the effect looks, but not which sprite the game makes.</p>
+<p>Applies to: 182, 267, 318, 321, 323 to 331, 361, 364, 374, 377, 378, 379, 500, 501, 502, 505, 514.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
 <li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
 <li>The fields, their names and their places in the game's memory: EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
 <li>The fields that a map can change: the EUD Book's offset table (<a href="https://armoha.github.io/eud-book/offset_table.html">https://armoha.github.io/eud-book/offset_table.html</a>).</li>
 <li>The field descriptions are from the StarCraft DAT page of Darkened Fantasies. The rest of this page is from the other sources and from the game's data.</li>
+<li>What a map can change in StarCraft: Remastered: the SC:R EUD whitelist (<a href="https://docs.google.com/spreadsheets/d/195jZK7Ap71eO1-qdVskC2xsVl7EbNdVp0hbh7N3D38A">https://docs.google.com/spreadsheets/d/195jZK7Ap71eO1-qdVskC2xsVl7EbNdVp0hbh7N3D38A</a>) and eudplib (<a href="https://github.com/armoha/eudplib">https://github.com/armoha/eudplib</a>, MIT license).</li>
 </ul>
