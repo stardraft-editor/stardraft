@@ -22,6 +22,12 @@ Make StarDraft 2 a more powerful creation suite.
   Custom terrain is in the user's folder, one file for each item (TER-60). To share it, mappers must find the files and
   copy them by hand. A second copy of the same tiles, or different tiles with a name that is already used, gives
   duplicates.
+- [ ] **R67 Ground where moved terrain was.** *Tag:* Terrain.
+  A terrain move fills the place that it leaves with the tileset's standard ground (Dirt on most tilesets), not with
+  null tiles. An option keeps the null tiles.
+
+  Today a move of tiles leaves null tiles (black) where the tiles were (TER-30), except in Isometric. Mappers must
+  paint ground over them by hand.
 - [ ] **R36 Clickable build errors.** *Tag:* EUD.
   Click a build error in the Log to open its trigger and block in the Triggers workspace.
 
