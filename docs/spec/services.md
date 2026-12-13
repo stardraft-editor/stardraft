@@ -82,8 +82,8 @@ SVC-17: A push that changes only docs starts no CI run, except `README.md`, `doc
 `docs/help/` and `tools/preview_notes.md`. A newer push to a branch stops that branch's older run. Runs of `master` and of tags always
 go to their end.
 
-SVC-18: The tests that need the game's data are a workflow of their own (`.github/workflows/data.yml`) on a self-hosted
-runner, so that a release never waits for it.
+SVC-18: Each job of each workflow runs on a runner of GitHub (no self-hosted runner). The tests that need the game's
+data are not in a workflow: they run on a PC that has the game.
 
 ### Updates
 

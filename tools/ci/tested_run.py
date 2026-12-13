@@ -19,9 +19,9 @@ import time
 REPO = os.environ.get("GITHUB_REPOSITORY", "stardraft-editor/stardraft")
 # The jobs whose files a release has, or that test them: each one must have passed (not skipped).
 REQUIRED = {"windows", "windows-targets", "macos", "linux-appimage", "linux", "linux-clang"}
-# Not waited for: linux-data (now in data.yml; its runner is usually off); wine only reports (continue-on-error).
+# Not waited for: wine only reports (continue-on-error).
 # (The job extras only decides whether the heavy extras run: it must pass.)
-IGNORED = {"linux-data", "wine"}
+IGNORED = {"wine"}
 VERSIONS = ("windows", "macos")  # (the jobs that build with the version name: build-version-<job>-<commit>)
 # RELEASE_MAC not "on" (the release has no macOS disk image: GitHub's macOS runners can be out of capacity for hours):
 # the macOS jobs are not waited for and need not pass.
