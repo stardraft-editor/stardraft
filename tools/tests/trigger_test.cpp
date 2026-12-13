@@ -456,7 +456,9 @@ int main(int argc, char** argv) {
         dx.args = {"64", "32"};
         setX.argBlocks.resize(setX.args.size());
         setX.argBlocks[1] = {dx};
-        t.actions = {local, ifChat, newUnits, group, humans, trains, block("act.dilateloc", {"1", "16", "16"}), block("act.polarloc", {"1", "16", "64"}),
+        TriggerCall computers = block("act.foreachplayerof", {"5", "1", "0"});
+        computers.lists[0] = {block("act.donothing", {})};
+        t.actions = {local, ifChat, newUnits, group, humans, computers, trains, block("act.dilateloc", {"1", "16", "16"}), block("act.polarloc", {"1", "16", "64"}),
                      block("act.srand", {"42"}), setX,
                      block("act.victory", {"P2"}), block("act.defeat", {"AllPlayers"}), make("act.ifthen")};
         t.actions.back().lists[1] = {block("act.srand", {"7"})};  // If (no Else): if (...) { ... }
@@ -937,6 +939,10 @@ int main(int argc, char** argv) {
                   code.find("import .sdlib.f_sd_unitHotkey;") != std::string::npos && lib.find("function sd_unitBuild(u: CUnit, b, loc)") != std::string::npos &&
                   lib.find("if (k == 41) o = 25;") != std::string::npos && lib.find("u.secondaryOrder = 38;") != std::string::npos,
               "TETools: a worker builds (its race's order), a larva morphs, a unit trains, a unit goes in a control group");
+        // In a game a human's slot has the type 2 and a computer's 1 (not the map's 6 and 5), and Force 1 is 1.
+        check(code.find("if (playerexist(pl1) && bread(0x57EEE8 + 36 * pl1) == 2) {") != std::string::npos &&
+                  code.find("bread(0x57EEE8 + 36 * pl1) == 1 && bread(0x57EEE9 + 36 * pl1) == 1 && bread(0x57EEEA + 36 * pl1) == 1) {") != std::string::npos,
+              "For each player of a kind: the player's type and force as a game has them");
         check(code.find("sd_rotateLoc(1, 64, 8);") != std::string::npos && code.find("sd_attackFx($U(\"Terran Marine\"), 7, 1, $U(\"Terran Marine\"), 64);") != std::string::npos &&
                   code.find("v_gold = sd_countAt(P8, $U(\"Zerg Zergling\"), 64);") != std::string::npos && code.find("v_gold = sd_locDistance(1, 64);") != std::string::npos &&
                   code.find("v_gold = sd_pointDistance(0, 0, 96, 128);") != std::string::npos && code.find("v_gold = sd_locAngle(1, 64);") != std::string::npos &&

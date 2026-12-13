@@ -2602,11 +2602,15 @@ struct Gen {
             --playerLoops, --loops;
             const std::string pl = "pl" + n;
             std::string test = "playerexist(" + pl + ")";
-            if (!kind.empty() && kind != "any") test += " && bread(0x57EEE8 + 36 * " + pl + ") == " + kind;
+            // The kind is saved as the map has it (6 human, 5 computer). In a game, a slot that a human plays is 2 and
+            // one that a computer plays is 1; rescuable (3) and neutral (7) stay. The force byte is 1 for Force 1.
+            const std::string type = kind == "6" ? "2" : kind == "5" ? "1" : kind;
+            if (!kind.empty() && kind != "any") test += " && bread(0x57EEE8 + 36 * " + pl + ") == " + type;
             if (!race.empty() && race != "any") test += " && bread(0x57EEE9 + 36 * " + pl + ") == " + race;
-            if (!force.empty() && force != "any") test += " && bread(0x57EEEA + 36 * " + pl + ") == " + force;
+            if (!force.empty() && force != "any")
+                test += " && bread(0x57EEEA + 36 * " + pl + ") == " + (isNumber(force) ? std::to_string(std::atoi(force.c_str()) + 1) : force);
             return "{" + tag + "\n    const cp" + n + " = getcurpl();\n    for (var " + pl + " = 0; " + pl + " < 8; " + pl + "++) {\n        if (" + test +
-                   ") {" + (test.find("bread(") != std::string::npos ? "  // the player's type, race and force: bytes 8, 9 and 10 of its slot (0x57EEE0, 36 bytes each)" : "") +
+                   ") {" + (test.find("bread(") != std::string::npos ? "  // the player's type, race and force in a game: bytes 8, 9 and 10 of its slot (0x57EEE0, 36 bytes each)" : "") +
                    "\n            setcurpl(" + pl + ");\n" + indentLines(b, "        ") + "        }\n    }\n    setcurpl(cp" + n + ");\n}\n";
         }
         if (id == "act.share") {  // this computer's value, sent to every computer by MSQC: arrives a few frames later

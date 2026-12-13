@@ -191,6 +191,9 @@ Users:
 - TRG-157: Show text as a message to all players with no value in it is `printAll("text")` with single braces: eudplib
   shows that text as it is, not as a format. Every other place, player or text with a value gets the format, where a
   brace is `{{` or `}}`.
+- TRG-158: For each player of a kind compares the player's slot as a game has it (0x57EEE0, 36 bytes each): the type
+  is 2 for a human and 1 for a computer (the map's 6 and 5 are from before the game starts), 3 rescuable, 7 neutral;
+  the race is 0 to 2; the force is 1 for Force 1. The file keeps the map's numbers.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.
