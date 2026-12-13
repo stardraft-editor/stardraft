@@ -4046,10 +4046,11 @@ def check_dock(output):
         if w not in output:
             return f"no {w!r}"
     # (a build without collaborative editing, STARDRAFT_COLLAB off as in a release: no Collaboration tab)
-    tabs = ["settings: toolbar style preference; 10 items: \"General\" \"Appearance\" \"Mouse\" \"Keyboard shortcuts\" "
-            "\"Map\" \"Overlays\" \"Plugins\" \"Collaboration\" \"Folders\" \"Updates\"; selected",
-            "settings: toolbar style preference; 9 items: \"General\" \"Appearance\" \"Mouse\" \"Keyboard shortcuts\" "
-            "\"Map\" \"Overlays\" \"Plugins\" \"Folders\" \"Updates\"; selected"]
+    # (the Mouse and the Updates tabs' settings are on General: SHL-41)
+    tabs = ["settings: toolbar style preference; 8 items: \"General\" \"Appearance\" \"Keyboard shortcuts\" "
+            "\"Map\" \"Overlays\" \"Plugins\" \"Collaboration\" \"Folders\"; selected",
+            "settings: toolbar style preference; 7 items: \"General\" \"Appearance\" \"Keyboard shortcuts\" "
+            "\"Map\" \"Overlays\" \"Plugins\" \"Folders\"; selected"]
     if not any(t in output for t in tabs):
         return f"no {tabs[0]!r}"
     return None
