@@ -234,6 +234,7 @@ struct Model {
     std::vector<Req> reqs;
     std::map<int, UnitLooks::Unit> looks;
     std::vector<Script> scripts, files;
+    std::vector<std::string> mainLines;  // extra lines for euddraft's [main] (EUD Editor 2's extramainsettings)
     bool libraryUsed = false;  // a script imports EUD Editor 3's TriggerEditor library
     Sections plugins;
     std::vector<std::string> generated;  // the parts that only the old editor's build makes, in words
@@ -829,7 +830,27 @@ bool readE2s(const fs::path& file, const GameData& data, Model& m, std::string& 
         m.plugins.push_back({"unpatcher", {"resetCond : [" + conds + "]"}});
     }
     {
-        std::string extra = plugins["extraedssetting"];
+        // extraedssetting runs over lines, up to extramainsettings (or the end); extramainsettings, to the end (EUD
+        // Editor 2's FindSetting). Its first line is only the start of the text.
+        const auto& ps = sec["PluginSET"];
+        std::string extra, mainText;
+        std::string* into = nullptr;
+        for (const std::string& l : ps) {
+            if (l.rfind("extraedssetting ", 0) == 0) {
+                const size_t at = l.find(':');
+                extra = at == std::string::npos ? std::string() : trim(l.substr(at + 1)), into = &extra;
+            } else if (l.rfind("extramainsettings ", 0) == 0) {
+                const size_t at = l.find(':');
+                mainText = at == std::string::npos ? std::string() : trim(l.substr(at + 1)), into = &mainText;
+            } else if (into) {
+                *into += "\n" + l;
+            }
+        }
+        for (size_t a = 0; a <= mainText.size();) {
+            const size_t e = std::min(mainText.find('\n', a), mainText.size());
+            if (const std::string l = trim(mainText.substr(a, e - a)); !l.empty()) m.mainLines.push_back(l);
+            a = e + 1;
+        }
         for (size_t at; (at = extra.find("##")) != std::string::npos;) extra.replace(at, 2, "\n");
         for (auto& [s, body] : edsSections(extra)) {
             if (const fs::path p = pathOf(s); p.extension() == ".eps" || p.extension() == ".py") {  // (a script of the user's)
@@ -1418,6 +1439,13 @@ bool importProject(const ImportScan& scan, const ImportChoices& c, const fs::pat
         rep.imported.push_back("the output map " + u8(scan.output));
     }
     if (m.trace) pr.setTraceBuild(true);
+    if (!m.mainLines.empty()) {
+        std::vector<std::string> skipped;
+        pr.addMainLines(m.mainLines, skipped);
+        if (m.mainLines.size() > skipped.size())
+            rep.imported.push_back(count(m.mainLines.size() - skipped.size(), "extra [main] setting", "extra [main] settings") + " for euddraft");
+        for (const std::string& l : skipped) rep.notImported.push_back("the [main] setting \"" + l + "\": the project sets it itself");
+    }
     if (!applyData(m, c, data, pr, rep, error)) return false;
     if (!applyScripts(m, c, build, pr, rep, error)) return false;
     if (!applyPlugins(m, c, build, pr, rep)) return false;

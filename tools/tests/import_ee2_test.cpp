@@ -264,7 +264,7 @@ void testFunctions() {
                       "        BarTimer[getcurpl()] += 1;", "    }", "}"},
                 "function that waits");
     expectLines(eps, {"function WaitableTriggerExec() {", "    Bar(Barp[getcurpl()]);", "}"}, "waitable functions");
-    expectLines(eps, {"    randomize();", "    Foo(4,7);", "    if (BarTimer[getcurpl()] == 0) {", "        BarTimer[getcurpl()] = 1;",
+    expectLines(eps, {"    randomize();", "    Foo(5,7);", "    if (BarTimer[getcurpl()] == 0) {", "        BarTimer[getcurpl()] = 1;",
                       "        Barp[getcurpl()] = getcurpl();", "        Bar(Barp[getcurpl()]);", "    }"},
                 "function calls");
     check(problems.empty(), "functions: no problems");
@@ -570,6 +570,16 @@ void testLaterActions() {
     check(problems.empty(), "0.18.1.7 actions: no problems (" + std::to_string(problems.size()) + ")");
 }
 
+void testLocationNumbers() {
+    // A location number is written as it is: eudplib's locations are 1-based, as EUD Editor 2 0.18 writes them.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {
+        act("MoveLocation", vals({"55", "0", "P1", "7"}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("MoveLocation((55), (0), (P1), (7))") != std::string::npos, "location numbers: written as they are");
+}
+
 void testValueNamesAParameter() {
     // A value that holds its kind's name and is also a parameter of the function (Corona TD: upgradePerk(Upgrade, Number)):
     // it names that parameter, so the code is written as EUD Editor 2 writes it, with no problem.
@@ -600,6 +610,7 @@ int main(int argc, char** argv) {
     testUnsetUsedValue();
     testLaterActions();
     testValueNamesAParameter();
+    testLocationNumbers();
     testClassic();
     testLeftOut();
     testWithData();

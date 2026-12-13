@@ -275,6 +275,9 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-103: The result lists what came in and what did not, with the reason. A part that the user left out is listed as "not selected".
 - PRJ-104: The import is marked "Experimental" on each step. The first step says that the old project does not change and
   has Report feedback.
+- PRJ-104a: EUD Editor 2's extra .eds text (`extraedssetting`) is all its lines, up to `extramainsettings` or the end of
+  the plugin settings, as EUD Editor 2 reads it. Its sections become plugins or scripts. The lines of `extramainsettings`
+  go into [main]; a line for a setting that the project sets itself (input, output, debug) is reported, not added.
 
 ## Invariants
 

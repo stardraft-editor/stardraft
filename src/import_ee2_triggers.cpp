@@ -650,11 +650,9 @@ struct Gen {
                 return r;
             }
         } else if (kind == "Location") {
-            if (isNumber) {
-                double d;
-                if (vbNumber(r, d)) r = vbText(d - 1);
-                return r;
-            }
+            // A number stays as it is (eudplib's locations are 1-based). EUD Editor 2 0.17 wrote it 1 lower; its
+            // 0.18 releases (made with the eudplib that euddraft 0.10 and later use) no longer do.
+            if (isNumber) return r;
         } else if (kind == "CText") {
             return ctextEncode(r);
         } else if (kind == "DBText") {

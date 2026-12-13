@@ -424,6 +424,19 @@ void EudProject::setTraceBuild(bool on) {
     if (on) lines.push_back("trace: 1");
 }
 
+void EudProject::addMainLines(const std::vector<std::string>& add, std::vector<std::string>& skipped) {
+    if (sections_.empty()) return;
+    auto& lines = sections_.front().lines;
+    for (const std::string& l : add) {
+        std::string k, v;
+        if (l.find_first_not_of(" \t") == std::string::npos) continue;
+        const bool own = splitLine(l, k, v) && (k == "input" || k == "output" || k == "name" || k == "map" || k == "debug" || k == "trace" ||
+                                                k == "remake" || k == "doodadpins" || k == "protectedterrain" || !mainValue(k).empty());
+        if (own) skipped.push_back(l);
+        else lines.push_back(l);
+    }
+}
+
 bool EudProject::remakeUnits() const { return mainValue("remake") == "1"; }
 void EudProject::setRemakeUnits(bool on) {
     if (on == remakeUnits() || sections_.empty()) return;
