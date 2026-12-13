@@ -234,6 +234,8 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
     }
     m.gameSounds = &gameSoundFiles(ed.gameData());
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNames.push_back(ed.unitTypes()[i].name);
+    // Create units makes only a type with "Unit Listing & Palette" (2) in its Staredit Availability Flags.
+    for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNotMade.push_back((ed.unitTypes()[i].availability & 2) == 0);
     for (const auto& u : ed.units()) m.units.push_back({u.serial, u.type, u.owner, u.x, u.y});
     for (int p = 0; p < 8; ++p) {
         const auto pl = ed.player(p);

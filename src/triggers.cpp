@@ -2412,17 +2412,14 @@ struct Gen {
         auto shown = [](const std::string& quoted) { return quoted == "\"\"" ? std::string("\"\\x0D\"") : quoted; };
         if (id == "act.createunit" || id == "act.createunitprops" || id == "act.createunitvar") {
             // The game's Create units makes only a unit type that has "Unit Listing & Palette" in its Staredit
-            // Availability Flags (units.dat); for the other types it does nothing and shows no message. The types of
-            // the game's own units.dat that do not have it:
-            static const std::set<int> kNotMade = {4,   6,   14,  18,  24,  26,  27,  31,  33,  35,  36,  59,  73,  85,  87,  91,  92,  97,  98,  102,
-                                                   105, 119, 121, 145, 153, 158, 161, 179, 180, 181, 182, 183, 184, 185, 186, 187, 191, 192, 193, 202,
-                                                   203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 220, 221, 222, 223, 224, 225, 226, 227};
-            if (const std::string u = raw(c, *d, "unit"); isNumber(u) && kNotMade.count(std::atoi(u.c_str())))
-                issue(TriggerIssue::Level::Warning, &c, d->param("unit"), "The game does not create this unit type with a trigger: the block makes no unit");
+            // Availability Flags (the units.dat in use); for the other types it does nothing and shows no message.
+            if (const std::string u = raw(c, *d, "unit"); isNumber(u))
+                if (const size_t n = size_t(std::strtoul(u.c_str(), nullptr, 10)); n < map.unitNotMade.size() && map.unitNotMade[n])
+                    issue(TriggerIssue::Level::Warning, &c, d->param("unit"), "The game does not create this unit type with a trigger: the block makes no unit");
         }
         const bool all = raw(c, *d, "to") == "all";
         if (id == "act.display") return std::string(all ? "DisplayTextAll(" : "DisplayText(") + shown(arg(c, *d, "text")) + ");" + tag + "\n";
-        if (id == "act.objectives") return std::string(all ? "SetMissionObjectivesAll(" : "SetMissionObjectives(") + arg(c, *d, "text") + ");" + tag + "\n";
+        if (id == "act.objectives") return std::string(all ? "SetMissionObjectivesAll(" : "SetMissionObjectives(") + (raw(c, *d, "text").empty() ? std::string("0") : arg(c, *d, "text")) + ");" + tag + "\n";
         if (id == "act.playsound") return std::string(all ? "PlayWAVAll(" : "PlayWAV(") + arg(c, *d, "sound") + ");" + tag + "\n";
         // For all players: sd_centerViewAll, not eudplib's CenterViewAll. The game can hold a trigger at CenterView (it
         // scrolls the view in a single-player game), and then the actions after it in that trigger do not run: with
@@ -2989,6 +2986,15 @@ struct Gen {
         if (d->code.empty()) {
             issue(TriggerIssue::Level::Error, &c, -1, d->title + ": this block cannot be built yet");
             return "";
+        }
+        // A text of the map's string table that is empty (objectives above, a transmission's text or sound, the next
+        // map, a leaderboard's label): string 0, no text. For "" eudplib gives the number of another text of the map.
+        if (id == "act.transmission" || id == "act.nextscenario" || id.rfind("act.lb.", 0) == 0) {
+            std::string code = d->code;
+            for (const char* name : {"text", "label", "sound"})
+                if (const size_t at = code.find("{" + std::string(name) + "}"); at != std::string::npos && d->param(name) >= 0 && raw(c, *d, name).empty())
+                    code.replace(at, std::string(name).size() + 2, "0");
+            return fill(c, *d, code) + ";" + tag + "\n";
         }
         return fill(c, *d, d->code) + ";" + tag + "\n";
     }

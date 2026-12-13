@@ -1001,12 +1001,19 @@ int main(int argc, char** argv) {
             et.actions = {block("act.showtext", {"", "chat", "all"}), block("act.showtext", {"", "chat", "current"}), block("act.showtext", {"", "line5", "all"}),
                           block("act.showtext", {"Hi", "chat", "all"})};
             for (size_t k = 0; k < 3; ++k) et.actions[k].args[0].clear();  // block() gives an empty value its default
+            et.actions.push_back(block("act.objectives", {"x", "all"}));
+            et.actions.push_back(block("act.transmission", {"0", "64", "3000", "", ""}));
+            et.actions.push_back(block("act.nextscenario", {"x"}));
+            et.actions[4].args[0].clear(), et.actions[6].args[0].clear();
             es.roots[1].children.push_back(et);
             std::vector<TriggerIssue> eis;
             const std::string ec = es.generate(map, eis);
             check(ec.find("printAll(\"\\x0D\");") != std::string::npos && ec.find("println(\"\\x0D\");") != std::string::npos &&
                       ec.find("printAllAt(5, \"\\x0D\");") != std::string::npos && ec.find("printAll(\"Hi\");") != std::string::npos,
                   "An empty text for the chat lines: character 13");
+            check(ec.find("SetMissionObjectivesAll(0);") != std::string::npos && ec.find(", Add, 3000, 0, 4);") != std::string::npos && ec.find("SetNextScenario(0);") != std::string::npos &&
+                      ec.find("\"\"") == std::string::npos,
+                  "An empty text of the string table: string 0");
         }
         // Create units: the game makes no unit of a type that StarEdit does not list (a trap, a larva); a mineral field is made.
         TriggerSet made;
@@ -1015,7 +1022,10 @@ int main(int argc, char** argv) {
                       block("act.createunit", {"1", "0", "64", "P1"})};
         made.roots[1].children.push_back(mt);
         std::vector<TriggerIssue> mis;
-        made.generate(map, mis);
+        TriggerMapInfo flagged = map;  // as the game's units.dat: the trap and the larva are not in StarEdit's unit list
+        flagged.unitNotMade = std::vector<uint8_t>(228);
+        flagged.unitNotMade[203] = flagged.unitNotMade[35] = 1;
+        made.generate(flagged, mis);
         int notMade = 0;
         for (const auto& i : mis) notMade += i.level == TriggerIssue::Level::Warning && i.message.rfind("The game does not create this unit type", 0) == 0;
         check(notMade == 2, "Create units: a warning for a unit type that the game does not create (" + std::to_string(notMade) + " of 2)");
