@@ -405,8 +405,10 @@ static void e2sNativeTest(const GameData& data, const char* map, const fs::path&
     ImportReport rep;
     const bool ok = importProject(scan, defaultChoices(scan), dir, "FromNative", data, pr, rep, err);
     const auto names = pr.scripts();
+    // (the code is the project's triggers now, TRG-106f: TriggerEditor.eps keeps the imports)
     CHECK(ok && std::find(names.begin(), names.end(), "triggers/TriggerEditor.eps") != names.end() &&
-              readFile(pr.folder() / "triggers" / "TriggerEditor.eps").find("// from the trigger editor") != std::string::npos,
+              (readFile(pr.folder() / "triggers" / "TriggerEditor.eps") + readFile(pr.folder() / "triggers.json")).find("from the trigger editor") !=
+                  std::string::npos,
           ("e2s native: TriggerEditor.eps, made from the tree, is the project's script " + err).c_str());
     CHECK(ok && std::find(names.begin(), names.end(), "triggers/tempcustomText.py") == names.end() &&
               readFile(pr.folder() / "triggers" / "tempcustomText.py").find("customText 0.5.2") != std::string::npos &&
