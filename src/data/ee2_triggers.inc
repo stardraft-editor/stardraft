@@ -118,6 +118,28 @@ const Ee2ActCon kEe2Actions[] = {
     {"SCDB:LoadData", "scdb.isLoadStart[getcurpl()] = 1", "None"},
     {"SCDB:UseCustomMsg", "scdb.UseCustomMsg($Boolean$)", "Boolean"},
     {"SCDB:LastMsgReset", "scdb.msgReset()", "None"},
+    {"SetMemoryX", "SetMemoryX($Offset$, $Modifier$, $Number$, $Bitmask$)", "Offset,Number,Modifier,Bitmask"},
+    {"SetMemoryXEPD", "SetMemoryXEPD($Epd$, $Modifier$, $Number$, $Bitmask$)", "Epd,Number,Modifier,Bitmask"},
+    {"SetDeathsX", "SetDeathsX($Player$, $Modifier$, $Number$, $Unit$, $Bitmask$)", "Player,Modifier,Number,Unit,Bitmask"},
+    {"CreateArrayVariableEmpty", "const $Name$ = EUDArray($Count$);", "Name,Count"},
+    {"SetWireframes", "SetWireframes($Unit$, $Wireframe$);", "Unit,Wireframe"},
+    {"SetWirefram", "SetWirefram($Unit$, $Wireframe$);", "Unit,Wireframe"},
+    {"SetGrpWire", "SetGrpWire($Unit$, $Wireframe$);", "Unit,Wireframe"},
+    {"SetTranWire", "SetTranWire($Unit$, $Wireframe$);", "Unit,Wireframe"},
+    {"DisplayTextAll", "DisplayTextAll($Text$)", "Text"},
+    {"PlayWAVAll", "PlayWAVAll($WAVName$)", "WAVName"},
+    {"MinimapPingAll", "MinimapPingAll($Where$)", "Where"},
+    {"CenterViewAll", "CenterViewAll($Where$)", "Where"},
+    {"SetMissionObjectivesAll", "SetMissionObjectivesAll($Text$)", "Text"},
+    {"TalkingPortraitAll", "TalkingPortraitAll($Unit$, $Time$)", "Unit,Time"},
+    {"DisplayTextToAll", "f_printAll($Text$)", "Text"},
+    {"KillUnitEPD", "bwrite_epd($UnitEPD$ + 0x04D / 4,  0x04D % 4, 0)", "UnitEPD"},
+    {"StopUnitEPD", "bwrite_epd($UnitEPD$ + 0x04D / 4,  0x04D % 4, 1)", "UnitEPD"},
+    {"SetUnitHitpointsEPD", "SetMemoryEPD($UnitEPD$ + 0x008 / 4, SetTo, $Number$ * 256)", "UnitEPD,Count"},
+    {"SetUnitEnergyEPD", "SetMemoryXEPD($UnitEPD$ + 0xA0 / 4, SetTo, $Number$ << 24, 0xFFFF0000)", "UnitEPD,Count"},
+    {"SetVariableToNewUnitEPD", "$UnitEPD$ = cunitepdread_epd(EPD(0x628438))[[1]]; CreateUnit(1, $Unit$, $Where$, $ForPlayer$)", "UnitEPD,Unit,Where,ForPlayer"},
+    {"CreateVariableWithNewUnitEPD", "var $Name$ = cunitepdread_epd(EPD(0x628438))[[1]]; CreateUnit(1, $Unit$, $Where$, $ForPlayer$)", "Name,Unit,Where,ForPlayer"},
+    {"CenterLocationOnUnit", "setloc_epd($Location$, $UnitEPD$ + 0x028 / 4)", "Location,UnitEPD"},
 };
 
 const Ee2ActCon kEe2Conditions[] = {
@@ -165,6 +187,9 @@ const Ee2ActCon kEe2Conditions[] = {
     {"SCDB:Msg", "scdb.GetLastMsg() == $SCDBMsgType$", "SCDBMsgType"},
     {"SCDB:Connect", "scdb.GetStatus() == $SCDBConnectStatus$", "SCDBConnectStatus"},
     {"SCDB:Loadable", "scdb.isLoadable() == 1", "None"},
+    {"MemoryX", "MemoryX($Offset$, $Comparison$, $Number$, $Bitmask$)", "Offset,Number,Comparison,Bitmask"},
+    {"MemoryXEPD", "MemoryXEPD($Epd$, $Comparison$, $Number$, $Bitmask$)", "Epd,Number,Comparison,Bitmask"},
+    {"DeathsX", "DeathsX($Player$, $Comparison$, $Number$, $Unit$, $Bitmask$)", "Player,Comparison,Number,Unit,Bitmask"},
 };
 
 struct Ee2DatField {

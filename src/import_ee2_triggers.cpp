@@ -15,7 +15,7 @@
 // editor's section (the sound list) or a service that is gone (SCDB), so they are left out, and `problems` says so.
 // The project's button sets and stat_txt.tbl text edits come from its other sections (ctx.ee2Sections), the map's
 // forces from ctx.playerForces and ctx.playerControls, and the game's stat_txt.tbl from ctx.data. Where that data is
-// missing, or an element has a name that this EUD Editor 2 (0.17.8.2) does not know, the text gets an epScript comment
+// missing, or an element has a name that EUD Editor 2 (up to 0.18.1.7) does not know, the text gets an epScript comment
 // and `problems` gets a line.
 
 #include <cctype>
@@ -255,6 +255,14 @@ struct Gen {
     std::map<std::string, int> said;  // problem -> times
     std::vector<std::string> order;   // (problems in the order they came)
     std::string where;                // the part being written ("onPluginStart", "function Foo")
+    // An element with a value that still holds the name of its kind: that is a variable or a parameter of that name, or
+    // a value the editor never set. Which one is known only when all the code is made (resolveUnset), so the element is a
+    // mark in the text until then.
+    struct Unset {
+        std::string code, comment, problem;  // the code, the comment in its place, and the problem it then makes
+        std::vector<std::string> names;      // the values that hold their kind's name
+    };
+    std::vector<Unset> unset;
 
     std::vector<std::string> lines;
     std::unique_ptr<Element> addText, functions, globalVar, rawTriggers, start, before, after;
@@ -840,15 +848,85 @@ struct Gen {
     }
 
     // An element that cannot be made: a comment, and a problem.
-    std::string comment(const Element& e, const std::string& why) {
+    std::string commentText(const Element& e, const std::string& why) const {
         const std::string what = std::string(e.type == Act ? "action " : "condition ") + e.acName;
-        problem(what + ": " + why + "; it is a comment in TriggerEditor.eps");
         const std::string text = "EUD Editor 2 " + what + "(" + valuesText(e) + "): " + why;
         return e.type == Act ? "// " + text : "/* " + text + " */";
     }
+    std::string comment(const Element& e, const std::string& why) {
+        problem(std::string(e.type == Act ? "action " : "condition ") + e.acName + ": " + why + "; it is a comment in TriggerEditor.eps");
+        return commentText(e, why);
+    }
+
+    // The names that the code declares: var and const names, function parameters, foreach names.
+    static std::set<std::string> declaredNames(const std::string& code) {
+        std::set<std::string> out;
+        auto names = [&](std::string_view list) {
+            std::string word;
+            for (size_t i = 0; i <= list.size(); ++i) {
+                const char c = i < list.size() ? list[i] : ',';
+                if (std::isalnum(uint8_t(c)) || c == '_') word += c;
+                else {
+                    if (!word.empty() && !std::isdigit(uint8_t(word[0]))) out.insert(word);
+                    word.clear();
+                    if (c == '=' || c == ':') {  // (an initial value or a foreach source: up to the next comma)
+                        int depth = 0;
+                        while (i < list.size() && !(depth == 0 && list[i] == ',')) {
+                            if (list[i] == '(' || list[i] == '[') ++depth;
+                            else if (list[i] == ')' || list[i] == ']') --depth;
+                            ++i;
+                        }
+                    }
+                }
+            }
+        };
+        auto isWord = [&](size_t at, std::string_view w) {
+            return code.compare(at, w.size(), w) == 0 && (at == 0 || !(std::isalnum(uint8_t(code[at - 1])) || code[at - 1] == '_')) &&
+                   at + w.size() < code.size() && !(std::isalnum(uint8_t(code[at + w.size()])) || code[at + w.size()] == '_');
+        };
+        for (size_t i = 0; i < code.size(); ++i) {
+            if (isWord(i, "var") || isWord(i, "const")) {  // up to the end of the statement
+                const size_t from = i + (code[i] == 'v' ? 3 : 5), end = code.find_first_of(";\n", from);
+                names(std::string_view(code).substr(from, (end == std::string::npos ? code.size() : end) - from));
+            } else if (isWord(i, "function") || isWord(i, "foreach")) {  // its parameters, or its names before ":"
+                const size_t open = code.find('(', i), close = open == std::string::npos ? open : code.find(')', open);
+                if (close != std::string::npos && code.find_first_of("{;", i) > open) names(std::string_view(code).substr(open + 1, close - open - 1));
+            }
+        }
+        return out;
+    }
+
+    // Each mark of an element with unset values: its code when every such value names a variable or a parameter that the
+    // code declares (EUD Editor 2 writes the name, and it builds), else a comment that is reported.
+    std::string resolveUnset(const std::string& code) {
+        if (unset.empty()) return code;
+        const std::set<std::string> declared = declaredNames(code);
+        std::string out;
+        out.reserve(code.size());
+        for (size_t i = 0; i < code.size(); ++i) {
+            if (code[i] != '\x01') {
+                out += code[i];
+                continue;
+            }
+            const size_t end = code.find('\x01', i + 1);
+            if (end == std::string::npos) break;
+            const size_t n = size_t(std::strtoul(code.c_str() + i + 1, nullptr, 10));
+            i = end;
+            if (n >= unset.size()) continue;
+            const Unset& u = unset[n];
+            bool all = true;
+            for (const std::string& name : u.names) all = all && declared.count(name);
+            if (all) out += u.code;
+            else {
+                out += u.comment;
+                if (said[u.problem]++ == 0) order.push_back(u.problem);
+            }
+        }
+        return out;
+    }
 
     std::string actConCode(const Element& e) {
-        if (!e.ac) return comment(e, "this EUD Editor 2 (0.17.8.2) has no " + std::string(e.type == Act ? "action" : "condition") + " of that name");
+        if (!e.ac) return comment(e, "EUD Editor 2 (up to 0.18.1.7) has no " + std::string(e.type == Act ? "action" : "condition") + " of that name");
         const std::string name = e.ac->name;
         std::string t = e.ac->code;
         fail.clear();
@@ -1006,14 +1084,24 @@ struct Gen {
             fail.clear();
             return comment(e, why);
         }
-        // Values that the editor never set (they still hold the name of their kind). Only a value whose place the
-        // code template uses can leave a placeholder in the code: EUD Editor 2 lists some values (for example
-        // ChatAnnouncement's Player) that its code never reads, and those do not break the build. Such an action
-        // becomes an epScript comment (it builds), reported as a problem.
+        // Values that still hold the name of their kind: a variable or parameter of that name (a function's UnitPTR), or a
+        // value the editor never set. Only a value whose place the code template uses matters (EUD Editor 2 lists some
+        // values, for example ChatAnnouncement's Player, that its code never reads). The element is a mark until all the
+        // code is made; then resolveUnset writes the code, or a comment that is reported.
+        Unset u;
         for (size_t i = 0; i < e.defs.size() && i < e.values.size(); ++i)
             if (e.defs[i] != "None" && e.values[i] == e.defs[i] && std::string(e.ac->code).find("$" + e.defs[i] + "$") != std::string::npos)
-                return comment(e, "its value " + e.defs[i] + " is not set");
-        return t;
+                u.names.push_back(e.defs[i]);
+        if (u.names.empty()) return t;
+        std::string why = "its value " + u.names[0];
+        for (size_t i = 1; i < u.names.size(); ++i) why += (i + 1 == u.names.size() ? " and " : ", ") + u.names[i];
+        why += u.names.size() > 1 ? " are not set" : " is not set";
+        u.code = t;
+        u.comment = commentText(e, why);
+        u.problem = (where.empty() ? "" : where + ": ") + std::string(e.type == Act ? "action " : "condition ") + e.acName + ": " + why +
+                    "; it is a comment in TriggerEditor.eps";
+        unset.push_back(std::move(u));
+        return "\x01" + std::to_string(unset.size() - 1) + "\x01";
     }
 
     std::string getCode(Element& e) {
@@ -1480,11 +1568,12 @@ bool ee2TriggerEditorCode(const std::vector<std::string>& lines, const ImportCod
             eps = g.made + "\r\n// EUD Editor 2 stops its build here: a value that it cannot read\r\n";
             g.complete = false;
         }
+        eps = g.resolveUnset(eps);
     } catch (const std::bad_alloc&) {
         throw;
     } catch (...) {
         g.problem("the trigger editor's code could not be made");
-        eps = g.made;
+        eps = g.resolveUnset(g.made);
         g.complete = false;
     }
 

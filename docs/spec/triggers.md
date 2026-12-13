@@ -277,7 +277,10 @@ Users:
 - TRG-108: What a generator cannot make goes to `problems` (one line each, English) and into the import report. The
   rest is still written. A name or value that is not known gets an epScript comment. A value that EUD Editor 2 lists but its code never uses
   (ChatAnnouncement's Player) is not a problem when it is left unset. An unset value whose place the code uses makes
-  the action an epScript comment that is reported, never a placeholder that does not build.
+  the action an epScript comment that is reported, never a placeholder that does not build. A value that names a variable or
+  parameter the code declares (a function's `Upgrade`) is that variable, so the action is code.
+- TRG-108b: The actions and conditions are those of EUD Editor 2 up to 0.18.1.7: 0.17.8.2's, then those that
+  0.18.1.7 adds.
 - TRG-108a: An EUD Editor 2 text whose number is past the end of stat_txt.tbl is left out and reported; it is never
   silently dropped (StarCraft has no such string).
 - TRG-109: When EUD Editor 2's trigger code is only partly made, the importer uses the old build folder's

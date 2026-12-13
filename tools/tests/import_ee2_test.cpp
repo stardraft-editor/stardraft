@@ -231,7 +231,7 @@ void testElements() {
     expectLines(eps, {"    SetMemoryEPD(epd + 0x008 / 4, SetTo, 100);"}, "CUnit write");
     expectLines(eps, {"    SetMemory(0x58A364, (7), 7);"}, "memory");
     expectLines(eps, {"    Transmission((0), (1), \"sound\\\\a.wav\", (8), 2000, \"hi\", (4));"}, "transmission");
-    expectLines(eps, {"    // EUD Editor 2 action NoSuchAction(1): this EUD Editor 2 (0.17.8.2) has no action of that name;", "", "}"},
+    expectLines(eps, {"    // EUD Editor 2 action NoSuchAction(1): EUD Editor 2 (up to 0.18.1.7) has no action of that name;", "", "}"},
                 "unknown action, and BGM left out");
     check(hasProblem(problems, "NoSuchAction"), "problem: unknown action");
     check(hasProblem(problems, "BGMPlay"), "problem: BGM");
@@ -556,6 +556,35 @@ void testUnsetUsedValue() {
     check(hasProblem(problems, "its value Upgrade is not set"), "unset used value: reported");
 }
 
+void testLaterActions() {
+    // Actions that EUD Editor 2 0.18.1.7 added (projects saved by it use them): code, not a comment.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {
+        act("SetVariableToNewUnitEPD", vals({"brush", "UnitBrush", "Location", "PlayerID"})),
+        act("DisplayTextAll", vals({"\"hi\""}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("brush = cunitepdread_epd(EPD(0x628438))[[1]]; CreateUnit(1, (UnitBrush), (Location), (PlayerID))") != std::string::npos,
+          "0.18.1.7 action: SetVariableToNewUnitEPD is code");
+    check(eps.find("DisplayTextAll(\"hi\")") != std::string::npos, "0.18.1.7 action: DisplayTextAll is code");
+    check(problems.empty(), "0.18.1.7 actions: no problems (" + std::to_string(problems.size()) + ")");
+}
+
+void testValueNamesAParameter() {
+    // A value that holds its kind's name and is also a parameter of the function (Corona TD: upgradePerk(Upgrade, Number)):
+    // it names that parameter, so the code is written as EUD Editor 2 writes it, with no problem.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"upgradePerk", "False"})},
+                             {node(17, {}, {act("CreateVariableWithNoini", vals({"Upgrade", "0"})), act("CreateVariableWithNoini", vals({"Count", "0"}))}),
+                              node(18, {}, {act("SetUpgrade", vals({"0", "Upgrade", "0", "Count", "0"}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("SetMemoryEPD(") != std::string::npos || eps.find("bwrite(") != std::string::npos, "value names a parameter: the code is written");
+    check(eps.find("// EUD Editor 2 action SetUpgrade") == std::string::npos, "value names a parameter: no comment");
+    check(eps.find('\x01') == std::string::npos, "value names a parameter: no mark is left");
+    check(problems.empty(), "value names a parameter: no problems (" + std::to_string(problems.size()) + ")");
+}
+
 int main(int argc, char** argv) {
     std::filesystem::path samples, out;
     if (argc > 3) out = argv[3];
@@ -569,6 +598,8 @@ int main(int argc, char** argv) {
     testFunctions();
     testUnusedValues();
     testUnsetUsedValue();
+    testLaterActions();
+    testValueNamesAParameter();
     testClassic();
     testLeftOut();
     testWithData();
