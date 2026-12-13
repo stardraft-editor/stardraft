@@ -33,7 +33,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - View > Display: show or hide terrain, doodads, sprites, units, start locations and locations.
 - New overlay: Pathing problems, where a unit does not fit through.
 - View > Edited graphics: see a project's .dat graphics changes on the map.
-- Symmetry is in the top tool bar, in every mode, with rotation options and copies for every tool.
+- Symmetry: rotation options, and copies for every tool.
 
 ### Map and data
 

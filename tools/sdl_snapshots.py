@@ -1066,7 +1066,7 @@ CASES += [
     # Delete and D (a mode's key) do nothing during it; after it the layer is hidden again and the palette's unit is
     # back.
     ("data-trig-pickunit-hidden", ["--newproject", "{newdir}", "--mode", "units", "--workspace", "triggers", "--trig", "1", "--key", "Ctrl+1",
-                                   "--click", "1386,398", "--click", "900,600", "--key", "Ctrl+A", "--key", "Ctrl+Shift+L",
+                                   "--click", "1386,430", "--click", "900,600", "--key", "Ctrl+A", "--key", "Ctrl+Shift+L",
                                    "--key", "U", "--key", "Ctrl+3", "--click", "433,169", "--key", "Enter", "--click", "900,700", "--type", "q",
                                    "--type", "order one unit to a point", "--key", "Enter", "--click", "475,377", "--type", "select on",
                                    "--key", "Enter", "--key", "Del", "--key", "D", "--click", "900,600"], "data"),
@@ -1103,7 +1103,7 @@ CASES += [
     # Enter and Space press the part with the focus, and the focus stays on it: Tab from the map to the modes in the top
     # bar (26 stops in Units mode), Enter picks Terrain; Shift+Tab twice (past the Overlays eye) to the top bar's Quick search, Space opens the quick
     # picker, Esc closes it, and Esc on Quick search gives the keyboard to the map (CHECKS: check_tab_press).
-    ("map-tab-press", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 31 + ["--key", "Enter"] + ["--key", "Shift+Tab"] * 7 + [
+    ("map-tab-press", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 31 + ["--key", "Enter"] + ["--key", "Shift+Tab"] * 2 + [
                        "--key", "Space", "--key", "Esc", "--key", "Esc"], "map"),
     # The save question (msgbox::ask: Save, Do not save, Cancel) after a change and Ctrl+W: Tab and Shift+Tab move the
     # focus between the buttons, round again at the ends; Enter presses Cancel (the tab stays); the second time, Tab to
@@ -1982,10 +1982,10 @@ stats
     # (map-palette-float-keys: the window's search box, then High Platform's row in the list that it filters)
     # (map-palette-float-units: the window over the map at the right side bar: the Marine's row, then the map; then
     # Locations mode with the location list floating, and back in Units mode)
-    "floatpalshared": "click 1420,248\ntype marine\ncommand view.floatPalette.units\nwait 0\npanel search goliath\n"
+    "floatpalshared": "click 1420,281\ntype marine\ncommand view.floatPalette.units\nwait 0\npanel search goliath\n"
                       "command view.floatPalette.units\nwait 0\n",
-    "floatpalmulti": "command view.floatPalette.units\nwait 0\nclick 1100,411\nclick 1100,471:Ctrl\nclick 1100,531:Shift\n",
-    "floatpalunits": "command view.floatPalette.units\nwait 0\nclick 1100,411\nclick 600,500\n"
+    "floatpalmulti": "command view.floatPalette.units\nwait 0\nclick 1100,442\nclick 1100,502:Ctrl\nclick 1100,562:Shift\n",
+    "floatpalunits": "command view.floatPalette.units\nwait 0\nclick 1100,442\nclick 600,500\n"
                      "command view.floatPalette.locations\nmode locations\nmode units\n",
     # (map-palette-float-settings: nothing floats at the start; popped out, each mode's palette opens at its kept size and
     # stays in the other modes)
@@ -1996,7 +1996,7 @@ stats
     "locmulti": "mode locations\ndrag 500,200-600,280\ndrag 650,200-760,300\ndrag 520,500-640,600\nclick 540,240\n"
                 "click 700,250:Ctrl\nclick 560,540:Shift\ndrag 560,540-620,600\nkey Ctrl+C\nmove 900,700\nkey Ctrl+V\nclick 900,700\nkey Esc\nkey Del\n"
                 "key Ctrl+Z\nkey Ctrl+A\nkey Esc\nclick 200,495\nclick 200,525:Ctrl\n",
-    "floatpalkeys": "command view.floatPalette.terrain\nwait 0\nclick 400,317\ntype plat\nclick pal=High Platform\nkey F\npalette scale 150\n",
+    "floatpalkeys": "command view.floatPalette.terrain\nwait 0\nclick 400,349\ntype plat\nclick pal=High Platform\nkey F\npalette scale 150\n",
     "stackpipette": "command options.stack\nclick 1386,429\nclick 700,650\nclick 700,650\nclick 700,650\nclick 700,650:Alt\nkey Esc\n",
 }
 
@@ -5151,7 +5151,7 @@ def check_palette_keys(output):
     """A pick after typing in the window's search box: the search box loses the keyboard, F goes to the map (Fill) and
     the search keeps its text; the window on a screen of 150 % leaves the program's scale at 1."""
     s = palette_steps(output)
-    want = ["wait 0", "click 400,317", "type plat", "click pal=High Platform", "key F", "palette scale 150"]
+    want = ["wait 0", "click 400,349", "type plat", "click pal=High Platform", "key F", "palette scale 150"]
     got = [d["input"] for d in s]
     if got != want:
         return f"the inputs are {got}, not {want}"
@@ -5277,7 +5277,7 @@ def check_palette_float_shared(output):
 
 def check_palette_float_multi(output):
     """Ctrl+click and Shift+click in the floating unit palette pick several units (the side bar's palette does)."""
-    if "click 1100,471:Ctrl: " not in output or "Placing Terran SCV and 1 more" not in output:
+    if "click 1100,502:Ctrl: " not in output or "Placing Terran SCV and 1 more" not in output:
         return "Ctrl+click in the floating unit palette did not add the SCV to the pick"
     if "Selected 3 units" not in output:
         return "Shift+click in the floating unit palette did not pick the units from the SCV to the Siege Tank"
@@ -5289,7 +5289,7 @@ def check_palette_units(output):
     picks the Marine and a click on the map places one; the location list floats too: Locations mode shows its window,
     Units mode the unit palette's window again."""
     s = palette_steps(output)
-    want = ["wait 0", "click 1100,411", "click 600,500", "mode locations", "mode units"]  # (a command has no input line)
+    want = ["wait 0", "click 1100,442", "click 600,500", "mode locations", "mode units"]  # (a command has no input line)
     got = [d["input"] for d in s]
     if got != want:
         return f"the inputs are {got}, not {want}"
