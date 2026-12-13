@@ -555,6 +555,8 @@ def cmd_check(args, quiet_build=False):
         if not path.startswith(allowed) and not line.startswith("??"):
             problems.append(f"a change that is not committed: {path}")
     git("fetch", "--quiet", "origin", "master", check=False)
+    if git("rev-list", "--count", "HEAD..origin/master", check=False) not in ("", "0") and merge_docs_only_master():
+        print("merged GitHub's master (roadmap and website commits only)")
     if git("rev-list", "--count", "HEAD..origin/master", check=False) not in ("", "0"):
         problems.append("GitHub's master has commits that are not here: git pull --ff-only")
     # The section and its pictures
@@ -649,8 +651,11 @@ def cmd_publish(args):
 
 def publish_tag(version, tag, env, dry):
     steps = [["git", "tag", tag], ["git", *push_git_args(), "push", "--atomic", "origin", "HEAD:refs/heads/master", tag]]
-    # master can move during the build: look again just before the tag
+    # master can move during the build: look again just before the tag (roadmap and website commits only: merged; then
+    # the Release run builds the merge itself, as the preflight's files are of the commit before it)
     git("fetch", "--quiet", "origin", "master", check=False)
+    if git("rev-list", "--count", "HEAD..origin/master", check=False) not in ("", "0") and merge_docs_only_master():
+        print("merged GitHub's master (roadmap and website commits only)")
     if git("rev-list", "--count", "HEAD..origin/master", check=False) not in ("", "0"):
         raise Fail("GitHub's master has new commits: git pull --rebase, then publish again")
     pushed_at = time.time()
@@ -789,11 +794,30 @@ def bad_jobs(run_id, env):
         return []
 
 
+# The files that other sessions change on master while a release is made (the roadmap and its Korean on the website):
+# such commits are merged into the release by check, and are no reason to record the KPIs again (tools/kpi.py gate).
+DOCS_ONLY = ("docs/project/", "website/build.py", "website/ko/")
+
+
+def merge_docs_only_master():
+    """origin/master's new commits change only DOCS_ONLY files: merge them into HEAD (no conflict). True when merged."""
+    files = git("diff", "--name-only", "HEAD...origin/master", check=False).split()
+    if not files or any(not f.startswith(DOCS_ONLY) for f in files):
+        return False
+    r = subprocess.run(["git", "merge", "--no-edit", "--quiet", "origin/master"], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode:
+        subprocess.run(["git", "merge", "--abort"], cwd=ROOT, capture_output=True)
+        return False
+    return True
+
+
 def preflight(version, env, dry):
     """The commit to release, built and tested by build.yml on the branch release-check/<version> before any tag: a
     break of the Windows build that this computer's build does not see stops the release with its errors, and nothing
-    is tagged. Only its Windows job is waited for: then the run is cancelled (the other systems are master's run's,
-    after the release: add_other_systems; their runners are free for it). The branch is deleted after."""
+    is tagged. Only its Windows jobs (windows, windows-targets) are waited for: then the run is cancelled (the other
+    systems are master's run's, after the release: add_other_systems; their runners are free for it). It builds as the
+    release's version (tools/ci/version_name.sh), so the tag's Release run takes its files at once (tested_run.py) and
+    does not wait for master's build. The branch is deleted after."""
     sha = git("rev-parse", "HEAD")
     branch = f"release-check/{version}"
     push = ["git", *push_git_args(), "push", "--force", "origin", f"HEAD:refs/heads/{branch}"]
@@ -808,11 +832,13 @@ def preflight(version, env, dry):
             raise Fail(f"no preflight build for {branch} after 5 minutes: gh run list --workflow build.yml --branch {branch}")
         print(f"preflight build {run_id}: https://github.com/{REPO}/actions/runs/{run_id} (its Windows job: about 15 minutes)")
         conclusion = wait_job(run_id, "windows", env)
+        if conclusion == "success":  # (the Release run needs both Windows jobs of one run)
+            conclusion = wait_job(run_id, "windows-targets", env)
         if conclusion != "success":
             run(["gh", "run", "cancel", str(run_id), "--repo", REPO], env=env, check=False)
             raise Fail(f"the preflight build's Windows job: {conclusion}; nothing is tagged.\n{failed_summary(run_id, env)}\n"
                        f"Fix it, commit, then publish {version} --yes again.")
-        print("preflight build: Windows passed (the run's other jobs are cancelled)")
+        print("preflight build: Windows passed (the run's other jobs are cancelled; the Release run takes its files)")
         run(["gh", "run", "cancel", str(run_id), "--repo", REPO], env=env, check=False)
     finally:
         run(["git", *push_git_args(), "push", "origin", f":refs/heads/{branch}"], env=env, check=False)
