@@ -99,7 +99,6 @@ void remixStart(std::vector<uint8_t> mask, bool isom) {
     const RemixTool ref = remixHasRef() ? remixRef() : RemixTool{0, 0, w, h};  // (no reference: the whole map)
     gRemixLastRef = ref;
     fp.refX = ref.refX, fp.refY = ref.refY, fp.refW = ref.refW, fp.refH = ref.refH;
-    fp.corpus = learnedSampleFolder();
     const uint32_t seed = gRemixSeed++;
     gRemixJobFor = &ed, gRemixJobRevision = ed.revision();
     gRemixStop = std::make_shared<std::atomic<bool>>(false);

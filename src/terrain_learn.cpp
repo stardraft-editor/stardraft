@@ -1294,19 +1294,20 @@ uint8_t remixTileClass(const Tileset& ts, uint16_t tile) {
     return k > 0 && b / k > r / k + 8 && b / k > gr / k ? 3 : 4;
 }
 
-// The tile pairs (right and down) of the sample maps of a tileset: (a << 18 | dir << 16 | b), sorted. The last ones
-// kept (reading a tileset's maps takes some 0.4 s). Null tiles left out.
-std::shared_ptr<const std::vector<uint64_t>> remixCorpus(const fs::path& folder, int era, const std::atomic<bool>* cancel) {
+// The tile pairs (right and down) of the reference maps of a tileset: (a << 18 | dir << 16 | b), sorted. Maps of
+// another tileset are left out. The last ones kept (reading a tileset's maps takes some 0.4 s). Null tiles left out.
+std::shared_ptr<const std::vector<uint64_t>> remixCorpus(const std::vector<fs::path>& maps, int era, const std::atomic<bool>* cancel) {
     static std::vector<std::pair<std::wstring, std::shared_ptr<const std::vector<uint64_t>>>> cache;
-    if (folder.empty()) return std::make_shared<std::vector<uint64_t>>();
-    const std::wstring key = folder.wstring() + L"\n" + std::to_wstring(era);
+    if (maps.empty()) return std::make_shared<std::vector<uint64_t>>();
+    std::wstring key = std::to_wstring(era);
+    for (const fs::path& f : maps) key += L"\n" + f.wstring();
     {
         std::lock_guard<std::mutex> lock(gLock);
         for (const auto& [k, c] : cache)
             if (k == key) return c;
     }
     std::vector<uint64_t> pairs;
-    for (const fs::path& f : sampleMaps(folder, uint16_t(era), INT_MAX, cancel)) {
+    for (const fs::path& f : maps) {
         if (cancel && cancel->load()) return nullptr;
         TerrainLayer t;
         if (readSample(f, &t) != era) continue;
@@ -1938,7 +1939,7 @@ bool remixGenerate(const fs::path& source, const Tileset& ts, int width, int hei
                        : remixTiles(*S, ts, width, height, seed, out, error, cancel, params, onSketch);
 }
 
-void remixPrepareCorpus(const fs::path& folder, uint16_t era, const std::atomic<bool>* cancel) { remixCorpus(folder, era & 7, cancel); }
+void remixPrepareCorpus(const std::vector<fs::path>& maps, uint16_t era, const std::atomic<bool>* cancel) { remixCorpus(maps, era & 7, cancel); }
 
 bool remixFill(std::vector<uint16_t>& tiles, int width, int height, const std::vector<uint8_t>& mask, const Tileset& ts, uint32_t seed,
                const RemixFillParams& params, RemixFillResult& out, std::string& error, const std::atomic<bool>* cancel,

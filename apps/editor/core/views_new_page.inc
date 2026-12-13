@@ -938,7 +938,7 @@ private:
         k += "," + std::to_string(int(s.learnRemix)) + "," + std::to_string(int(s.remixFlip)) + "," + std::to_string(s.remixSymmetry) + "," +
              std::to_string(int(s.remixIsom)) + "," + std::to_string(int(s.remixKeepLayout)) + "," + std::to_string(s.remixAttempts) + "," +
              std::to_string(s.remixGoBack) + "," + std::to_string(s.remixRestarts) + "," + std::to_string(s.remixTileRepairs) + "," +
-             std::to_string(s.remixTileFixes) + "," + std::to_string(s.remixTileTries) + "," + std::to_string(int(s.remixCorpus)) + "," +
+             std::to_string(s.remixTileFixes) + "," + std::to_string(s.remixTileTries) + "," +
              (s.learnFrom.empty() ? std::string() : imageTime(s.learnFrom.front()));
         k += "," + std::to_string(int(s.addBases)) + "," + std::to_string(s.shapeSymmetry) + "," + std::to_string(s.shapeBases) + "," + std::to_string(int(s.shapePaths)) + "," +
              std::to_string(int(s.shapeBasesHigh)) + "," + std::to_string(int(s.shapeHalf)) + "," + narrow(s.image.wstring()) + "," +
@@ -991,7 +991,8 @@ private:
         const std::wstring file = host_.pickMapFile();
         if (!file.empty()) setFromMapText(file), changed();
     }
-    // Remix's Add map: a map file, the one remixed (the first); it sets the tileset.
+    // Remix's Add map: the first map is the one remixed (it sets the tileset); the next ones are reference maps of the
+    // same tileset, whose tile pairs are allowed too (Tiles: Map's tiles). Nothing is read that the user did not add.
     void addLearnMap() {
         const std::wstring picked = host_.pickMapFile();
         if (picked.empty()) return;
@@ -999,11 +1000,10 @@ private:
         const int era = sampleMapEra(f);
         if (era < 0) return host_.message(tr(L"Could not read the map: ") + f.filename().wstring());
         auto& v = settings.learnFrom;
-        v.erase(std::remove(v.begin(), v.end(), f), v.end());
-        if (!v.empty() && sampleMapEra(v.front()) != era) v.clear();  // (the others: of one tileset with it)
-        v.insert(v.begin(), f);
-        settings.era = uint16_t(era);
-        loadTileset(), changed();
+        if (std::find(v.begin(), v.end(), f) != v.end()) return;
+        v.push_back(f);  // (a reference map of another tileset stays in the list, marked, and is not used)
+        if (v.size() == 1) settings.era = uint16_t(era), loadTileset();
+        changed();
     }
     // A preview of the choices (or of `p`, the pins of an open drag): the one being made stops, unless it is for them.
     void request() { request(pins); }
