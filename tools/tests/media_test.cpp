@@ -209,6 +209,8 @@ int main(int argc, char** argv) {
         check(fs::exists(gen / "music" / "1" / "st2.ogg") && readText(gen / "music" / "0" / "st0.ogg").compare(0, 4, "OggS") == 0, "the parts are Ogg Vorbis files");
         check(readText(gen / "sdmusic.eps") == musicPlayerText() && readText(gen / "sddots.eps") == dotDrawText() && readText(gen / "sd_mpqadd.py") == mpqAddText(),
               "the player, the drawing and the helper");
+        check(contains(dotDrawText(), "const arrepd = dD.GetData(id) + 3;") && !contains(dotDrawText(), "= EPD(arr)"),
+              "the drawing reads the dots through the list's value (the array's EPD), with no second EPD");
         const std::string dots = readText(gen / "dotData.eps");
         check(contains(dots, "EUDArray(list(1, 3, 2,0,11,1,20,2,18))  // Small") && contains(dots, "function GetData(id)"), "dotData.eps: each picture's size and colors");
         check(contains(mpqAddText(), "builtins") && !contains(mpqAddText(), "duplicate"), "the MPQ helper keeps the added names on builtins (both copies see them)");

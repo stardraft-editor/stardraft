@@ -121,6 +121,9 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
   so Play music track is allowed in a Run local block.
 - AST-40: Draw dot image makes units (every dot is a unit that has a nuke dot's color). Every computer makes the same
   units, so the checker refuses it in a Run local block.
+- AST-65: The drawing reads a picture's dots through the value that the list of pictures keeps for it. That value is the
+  EPD of the picture's array, so the code adds to it and does not call `EPD` on it again. The copy of EUD Editor 3's
+  dotTool.eps that an import writes (AST-43) gets the same change.
 - AST-41: A dot takes the nearest of the 21 colors (the squared RGB distance; the first of equal ones).
 - AST-42: Build stops and names the track or the picture when its file cannot be read, decoded or written.
 - AST-43: An imported project whose scripts call EUD Editor 3's BGMPlayer or dotTool by name keeps its module names: its scripts
