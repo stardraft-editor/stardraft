@@ -488,8 +488,8 @@ Users (STRATEGY.md, "Users"):
   gives an error. Controls:
   Tiles (a segmented choice, Isometric | Map's tiles, default Isometric; it replaces the former check box Enforce valid
   isometric terrain). Isometric shows Symmetry (TER-112) and Upside-down parts (check box, default clear: the parts can
-  also be mirrored top to bottom; it was Flip). Map's tiles shows Layout (Keep or Mix, default Keep: TER-113) and Tiles
-  of other maps (check box, default selected: the tileset's sample maps' tile pairs are allowed too, TER-113;
+  also be mirrored top to bottom; it was Flip). Map's tiles shows Layout (Keep or Mix, default Keep: TER-113) and Use
+  Maps folder (check box, default selected: the tile pairs of every map of the tileset in StarCraft's Maps folder and its subfolders are allowed too, TER-113; it was Tiles of other maps;
   MeleeSettings::remixCorpus). Contradictions is a row with a chevron, folded by default (remixMore_): open, it shows
   the settings of TER-117 (Isometric) or TER-119 (Map's tiles). Map size works with a source of any size. Terrain only: no start locations,
   units, resources or doodad sprites. Under the preview: "Remix of <map name>". Random settings: Upside-down parts, the symmetry
@@ -632,7 +632,7 @@ Users (STRATEGY.md, "Users"):
   - **Advanced** (closed by default; only for a source with a seed) has the other settings: Melee: Water place, Land
     scale, Uneven edges, Main size, Ramp width, Choke width, the minerals and geysers (Main minerals, Natural
     minerals, Other minerals). Noise with Scenario: Smallest shape. Image: Doodads, the Terrain fields. Remix: Upside-down parts
-    or Tiles of other maps, and the Contradictions rows (TER-117, TER-119). Then Seed: the seed code's field with Copy,
+    or Use Maps folder, and the Contradictions rows (TER-117, TER-119). Then Seed: the seed code's field with Copy,
     Unpin all (N) while something is pinned (TER-93, TER-94), and Retry with new seeds (a checkbox, off by default; not
     for Image): a generation that fails (an error, or a Melee map whose check found a problem in every attempt) is
     made again with a new seed, up to 5 times in a row; the message line names the attempt. Each retry is a generation

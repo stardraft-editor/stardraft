@@ -512,8 +512,8 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
             cy = checkRow(c, cx, cy, labelW, cr, L"Upside-down parts", s.remixFlip, [this](bool v) { settings.remixFlip = v, changed(); },
                           L"Parts of the map can also show top to bottom: more variety, less like the map");
         else
-            cy = checkRow(c, cx, cy, labelW, cr, L"Tiles of other maps", s.remixCorpus, [this](bool v) { settings.remixCorpus = v, changed(); },
-                          L"Tile pairs from the game's maps of this tileset are used too: fewer tiles do not fit, and the result is a little less like the map");
+            cy = checkRow(c, cx, cy, labelW, cr, L"Use Maps folder", s.remixCorpus, [this](bool v) { settings.remixCorpus = v, changed(); },
+                          L"Also allow tile neighbors from all maps in StarCraft's Maps folder and its subfolders");
         cy = sectionRow(c, cx, cr, cy, L"Contradictions");  // (when no tile fits: TER-117, TER-119)
         if (s.remixIsom) {
             cy = numberRow(c, cx, cy, labelW, cr, "rattempts", L"Attempts before restarting", s.remixAttempts, 0, 10000, 50, nullptr,
