@@ -994,6 +994,31 @@ int main(int argc, char** argv) {
         int warn = 0;
         for (const auto& i : is) warn += i.level == TriggerIssue::Level::Warning && (i.message.rfind("Only a Terran SCV", 0) == 0 || i.message.rfind("Only a Zerg Larva", 0) == 0);
         check(warn == 2, "TETools: a Command Center on the map cannot build or morph: a warning for each (" + std::to_string(warn) + " of 2)");
+        // An empty text for the chat lines is character 13 (an empty line), not an empty string.
+        {
+            TriggerSet es;
+            TriggerNode et = TriggerSet::newTrigger("empty text");
+            et.actions = {block("act.showtext", {"", "chat", "all"}), block("act.showtext", {"", "chat", "current"}), block("act.showtext", {"", "line5", "all"}),
+                          block("act.showtext", {"Hi", "chat", "all"})};
+            for (size_t k = 0; k < 3; ++k) et.actions[k].args[0].clear();  // block() gives an empty value its default
+            es.roots[1].children.push_back(et);
+            std::vector<TriggerIssue> eis;
+            const std::string ec = es.generate(map, eis);
+            check(ec.find("printAll(\"\\x0D\");") != std::string::npos && ec.find("println(\"\\x0D\");") != std::string::npos &&
+                      ec.find("printAllAt(5, \"\\x0D\");") != std::string::npos && ec.find("printAll(\"Hi\");") != std::string::npos,
+                  "An empty text for the chat lines: character 13");
+        }
+        // Create units: the game makes no unit of a type that StarEdit does not list (a trap, a larva); a mineral field is made.
+        TriggerSet made;
+        TriggerNode mt = TriggerSet::newTrigger("not made");
+        mt.actions = {block("act.createunit", {"1", "203", "64", "P1"}), block("act.createunit", {"1", "35", "64", "P1"}), block("act.createunit", {"1", "176", "64", "P1"}),
+                      block("act.createunit", {"1", "0", "64", "P1"})};
+        made.roots[1].children.push_back(mt);
+        std::vector<TriggerIssue> mis;
+        made.generate(map, mis);
+        int notMade = 0;
+        for (const auto& i : mis) notMade += i.level == TriggerIssue::Level::Warning && i.message.rfind("The game does not create this unit type", 0) == 0;
+        check(notMade == 2, "Create units: a warning for a unit type that the game does not create (" + std::to_string(notMade) + " of 2)");
     }
     check(code.find("PVariable(list($U(\"Terran Marine\"), $U(\"Zerg Zergling\"), $U(\"Protoss Zealot\"), 228, 228, 228, 228, 228))") != std::string::npos &&
               code.find("PVariable(list(1, 1, 1, 1, 1, 1, 1, 1))") != std::string::npos && code.find("[getcurpl()], ") != std::string::npos,

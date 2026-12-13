@@ -212,6 +212,14 @@ Users:
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game
   can hold a trigger at CenterView, and the actions after it in the same trigger then do not run.
+- TRG-164: Create units, Create units with properties and Create a unit and set a unit variable give a warning for a
+  unit type that the game does not create with a trigger: a type without "Unit Listing & Palette" in the Staredit
+  Availability Flags of the game's units.dat (larva, eggs, interceptor, scarab, turrets, spells, start location, the
+  doors and traps of Installation). The pitfalls say this, that a resource belongs to Player 12, and that a building
+  is made only where it can be placed.
+- TRG-165: A text block for the chat lines (Show text, Show text on a line, and their variants with values) with an
+  empty text prints character 13: an empty line, or an empty line in place of the line's text. With an empty string
+  the current player sees no change and all players see another text of the map.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.

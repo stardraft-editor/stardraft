@@ -2407,8 +2407,21 @@ struct Gen {
                    arg(c, *d, "n") + ");" + tag + "\n";
         }
         if (id == "act.comment") return "// " + raw(c, *d, "text") + "\n";
+        // An empty text for the chat lines: character 13, an empty line. With "" the game or eudplib shows nothing for
+        // the current player and another text of the map for all players.
+        auto shown = [](const std::string& quoted) { return quoted == "\"\"" ? std::string("\"\\x0D\"") : quoted; };
+        if (id == "act.createunit" || id == "act.createunitprops" || id == "act.createunitvar") {
+            // The game's Create units makes only a unit type that has "Unit Listing & Palette" in its Staredit
+            // Availability Flags (units.dat); for the other types it does nothing and shows no message. The types of
+            // the game's own units.dat that do not have it:
+            static const std::set<int> kNotMade = {4,   6,   14,  18,  24,  26,  27,  31,  33,  35,  36,  59,  73,  85,  87,  91,  92,  97,  98,  102,
+                                                   105, 119, 121, 145, 153, 158, 161, 179, 180, 181, 182, 183, 184, 185, 186, 187, 191, 192, 193, 202,
+                                                   203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 220, 221, 222, 223, 224, 225, 226, 227};
+            if (const std::string u = raw(c, *d, "unit"); isNumber(u) && kNotMade.count(std::atoi(u.c_str())))
+                issue(TriggerIssue::Level::Warning, &c, d->param("unit"), "The game does not create this unit type with a trigger: the block makes no unit");
+        }
         const bool all = raw(c, *d, "to") == "all";
-        if (id == "act.display") return std::string(all ? "DisplayTextAll(" : "DisplayText(") + arg(c, *d, "text") + ");" + tag + "\n";
+        if (id == "act.display") return std::string(all ? "DisplayTextAll(" : "DisplayText(") + shown(arg(c, *d, "text")) + ");" + tag + "\n";
         if (id == "act.objectives") return std::string(all ? "SetMissionObjectivesAll(" : "SetMissionObjectives(") + arg(c, *d, "text") + ");" + tag + "\n";
         if (id == "act.playsound") return std::string(all ? "PlayWAVAll(" : "PlayWAV(") + arg(c, *d, "sound") + ");" + tag + "\n";
         // For all players: sd_centerViewAll, not eudplib's CenterViewAll. The game can hold a trigger at CenterView (it
@@ -2658,15 +2671,15 @@ struct Gen {
             formatText(fmt, values);
             const std::string where = raw(c, *d, "where");
             if (where.rfind("line", 0) == 0)
-                return std::string(all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + quote(fmt) + values + ");" + tag + "\n";
+                return std::string(all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + shown(quote(fmt)) + values + ");" + tag + "\n";
             if (where == "middle") return std::string(all ? "eprintAll(" : "eprintf(") + quote(fmt) + values + ");" + tag + "\n";
             if (all && values.empty()) {  // printAll with no values shows the text as it is (not as a format): braces are single
                 std::string plain;
                 for (const auto& p : triggerTextParts(raw(c, *d, "text")))
                     if (p.kind == TriggerTextPart::Kind::Words) plain += p.text;
-                return "printAll(" + quote(plain) + ");" + tag + "\n";
+                return "printAll(" + shown(quote(plain)) + ");" + tag + "\n";
             }
-            return std::string(all ? "printAll(" : "println(") + quote(fmt) + values + ");" + tag + "\n";
+            return std::string(all ? "printAll(" : "println(") + shown(quote(fmt)) + values + ");" + tag + "\n";
         }
         // A text with values: as many values as the text has {} (two at most).
         auto textArgs = [&] {
@@ -2678,7 +2691,7 @@ struct Gen {
             return out;
         };
         if (id == "act.eprintf") return std::string(all ? "eprintAll(" : "eprintf(") + arg(c, *d, "text") + textArgs() + ");" + tag + "\n";
-        if (id == "act.print") return std::string(all ? "printAll(" : "println(") + arg(c, *d, "text") + textArgs() + ");" + tag + "\n";
+        if (id == "act.print") return std::string(all ? "printAll(" : "println(") + shown(arg(c, *d, "text")) + textArgs() + ");" + tag + "\n";
         if (id == "act.setvar") {
             const std::string t = arg(c, *d, "var"), v = arg(c, *d, "value"), mod = raw(c, *d, "mod");
             return t + (mod == "Add" ? " += " : mod == "Subtract" ? " -= " : " = ") + v + ";" + tag + "\n";
@@ -2929,7 +2942,7 @@ struct Gen {
             return arg(c, *d, "var") + " = CUnit.from_next();\nCreateUnit(1, " + arg(c, *d, "unit") + ", " + arg(c, *d, "where") + ", " + arg(c, *d, "player") +
                    ");" + tag + "\n" + arg(c, *d, "var") + "_gen = " + arg(c, *d, "var") + ".uniquenessIdentifier;\n";
         if (id == "act.printat") {
-            return std::string(all ? "printAllAt(" : "printAt(") + arg(c, *d, "line") + ", " + arg(c, *d, "text") + textArgs() + ");" + tag + "\n";
+            return std::string(all ? "printAllAt(" : "printAt(") + arg(c, *d, "line") + ", " + shown(arg(c, *d, "text")) + textArgs() + ");" + tag + "\n";
         }
         if (id == "act.eprint") return std::string(all ? "eprintAll(" : "eprintln(") + arg(c, *d, "text") + ");" + tag + "\n";
         if (id == "act.runtrigger") {
@@ -2942,7 +2955,7 @@ struct Gen {
             return "break;" + tag + "\n";
         }
         if (id == "act.displayat")
-            return std::string(all ? "DisplayTextAllAt(" : "DisplayTextAt(") + arg(c, *d, "line") + ", " + arg(c, *d, "text") + ");" + tag + "\n";
+            return std::string(all ? "DisplayTextAllAt(" : "DisplayTextAt(") + arg(c, *d, "line") + ", " + shown(arg(c, *d, "text")) + ");" + tag + "\n";
         if (id == "act.upgrade") {
             const std::string a = upgradeAddr(playerNumber(c, d->param("player"), raw(c, *d, "player")), arg(c, *d, "upgrade")), n = arg(c, *d, "n");
             const std::string mod = raw(c, *d, "mod");
