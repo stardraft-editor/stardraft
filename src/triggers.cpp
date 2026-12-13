@@ -1844,8 +1844,8 @@ struct Gen {
         case TriggerPicker::Choice:
             for (const auto& ch : t->choices)
                 if (ch.code == v) {
-                    if (p.type == "AIScript" && map.aiKeep != "all" &&
-                        std::find(map.aiScripts.begin(), map.aiScripts.end(), v) == map.aiScripts.end()) {
+                    if (p.type == "AIScript" && map.aiKeep != "all" &&  // (a project script with the game script's id replaces it)
+                        std::find(map.aiScripts.begin(), map.aiScripts.end(), aiscript::gameScriptId(v)) == map.aiScripts.end()) {
                         aiscript::Keep k = aiscript::Keep::All;
                         for (aiscript::Keep x : {aiscript::Keep::Melee, aiscript::Keep::Actions, aiscript::Keep::None})
                             if (map.aiKeep == aiscript::keepKey(x)) k = x;

@@ -104,7 +104,8 @@ size_t codeSize(const Script& s);
 std::vector<std::string> check(const std::vector<Script>& scripts);
 // The places where the script can run in a circle and never wait (a wait of 0 frames or none): the AI's thread never
 // gives the game its turn, so the game stops. Each: the label of a block in such a circle (one for each circle). The
-// wait_* commands count as a wait: they wait while what they wait for is not there.
+// wait_* commands and attack_do count as a wait: they wait while what they wait for is not there. A call goes on after it
+// only when the part it runs can reach return with no wait.
 std::vector<std::string> waitlessLoops(const Script& s);
 
 // The complete aiscript.bin: the game's file (base: kept byte for byte, its scripts still work) with the new scripts

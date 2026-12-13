@@ -407,6 +407,7 @@ std::vector<std::string> waitlessLoops(const Script& s) {
     // in it: a circle in it has no wait)
     auto waits = [](const Command& c) {
         if (c.op == 0x02) return !c.args.empty() && c.args[0] > 0;
+        if (c.op == 0x0E) return true;  // (attack_do: waits until the group attacks)
         const CommandInfo* ci = command(c.op);
         return ci && std::string_view(ci->name).rfind("wait_", 0) == 0;
     };
@@ -415,6 +416,29 @@ std::vector<std::string> waitlessLoops(const Script& s) {
     const size_t n = first.back();
     std::vector<std::vector<size_t>> next(n);
     std::vector<char> skip(n, 0);
+    // (from command `from`: a return can be reached with no wait on the way (the flow, the jumps; calls in it count as
+    // coming back))
+    auto returnsWithoutWait = [&](size_t from) {
+        std::vector<char> seen(n, 0);
+        std::vector<size_t> todo{from};
+        while (!todo.empty()) {
+            const size_t i = todo.back();
+            todo.pop_back();
+            if (i >= n || seen[i]) continue;
+            seen[i] = 1;
+            size_t b = 0;
+            while (first[b + 1] <= i) ++b;
+            const Command& c = s.blocks[b].commands[i - first[b]];
+            if (waits(c)) continue;
+            if (c.op == 0x41) return true;
+            const CommandInfo* ci = command(c.op);
+            if (!ci || !ci->endsFlow) todo.push_back(i + 1);
+            if (ci)
+                for (size_t p = 0; p < ci->params.size() && p < c.args.size(); ++p)
+                    if (ci->params[p].type == Param::Block && c.args[p] < s.blocks.size() && c.op != 0x40) todo.push_back(first[c.args[p]]);
+        }
+        return false;
+    };
     std::vector<size_t> blockOf(n, 0);
     for (size_t b = 0; b < s.blocks.size(); ++b)
         for (size_t k = 0; k < s.blocks[b].commands.size(); ++k) {
@@ -426,7 +450,9 @@ std::vector<std::string> waitlessLoops(const Script& s) {
                 continue;
             }
             const CommandInfo* ci = command(c.op);
-            if ((!ci || !ci->endsFlow) && i + 1 < n) next[i].push_back(i + 1);  // (the next command, in the next block too)
+            // (the next command, in the next block too. A call: only when the part it runs can come back without a wait)
+            if ((!ci || !ci->endsFlow) && i + 1 < n && (c.op != 0x40 || c.args.empty() || c.args[0] >= s.blocks.size() || returnsWithoutWait(first[c.args[0]])))
+                next[i].push_back(i + 1);
             // (its blocks; an empty block: the next block's first command, as in the file)
             if (ci)
                 for (size_t p = 0; p < ci->params.size() && p < c.args.size(); ++p)

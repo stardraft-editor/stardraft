@@ -833,12 +833,13 @@ int main(int argc, char** argv) {
             t.actions = {block("act.ai", {script})};
             as.roots[1].children.push_back(t);
             TriggerMapInfo m = map;
-            m.aiScripts = {"S001"}, m.aiKeep = keep;
+            m.aiScripts = {"S001", "TMCu"}, m.aiKeep = keep;
             std::vector<TriggerIssue> is;
             as.generate(m, is);
             return is;
         };
-        check(hasIssue(aiIssues("Terran Custom Level", "actions"), "leave out the game's script Terran Custom Level") &&
+        check(hasIssue(aiIssues("Zerg Custom Level", "actions"), "leave out the game's script Zerg Custom Level") &&
+                  !hasIssue(aiIssues("Terran Custom Level", "none"), "leave out") &&  // (the project has TMCu: it replaces the game's)
                   !hasIssue(aiIssues("Set Player to Enemy", "actions"), "leave out") && !hasIssue(aiIssues("Terran Custom Level", "melee"), "leave out") &&
                   !hasIssue(aiIssues("Terran Custom Level", "all"), "leave out"),
               "Run AI script with a game script that the map's AI scripts leave out is an error");

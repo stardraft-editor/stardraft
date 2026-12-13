@@ -174,6 +174,23 @@ int main(int argc, char** argv) {
         check(!ai::compile(spin, sc, sp) && !sp.empty() && sp.front().find("no Wait") != std::string::npos,
               "a loop of a Label and a Go to with no wait is a problem" + (sp.empty() ? std::string() : ": " + sp.front()));
     }
+    {  // (a loop whose wait is in a called part, or in Attack's attack_do: no problem)
+        ai::Doc cl;
+        cl.id = "SDc1";
+        N again = ai::makeNode(N::Kind::Label), sub = ai::makeNode(N::Kind::Label), call = ai::makeCommand(0x40), back = ai::makeCommand(0x00),
+          w = ai::makeCommand(0x02), ret = ai::makeCommand(0x41), at = ai::makeNode(N::Kind::Attack);
+        again.text = "again", sub.text = "sub", call.labels = {"sub"}, back.labels = {"again"}, w.args = {240};
+        cl.body = {again, call, at, back, sub, w, ret};
+        ai::Script cs;
+        std::vector<std::string> cp;
+        check(ai::compile(cl, cs, cp), "a loop that waits in a called part is no problem" + (cp.empty() ? std::string() : ": " + cp.front()));
+        cl.body = {again, at, back};
+        cp.clear();
+        check(ai::compile(cl, cs, cp), "a loop with an Attack (attack_do waits) is no problem" + (cp.empty() ? std::string() : ": " + cp.front()));
+        cl.body = {again, call, back, sub, ret};
+        cp.clear();
+        check(!ai::compile(cl, cs, cp), "a loop that calls a part with no wait is a problem");
+    }
     N w5 = ai::makeCommand(0x02);
     w5.args = {120};
     d.body.push_back(w5);
@@ -249,6 +266,8 @@ int main(int argc, char** argv) {
         check(ai::keepsGameScript(ai::Keep::Actions, "Set Player to Enemy") && ai::keepsGameScript(ai::Keep::Melee, "Zerg Expansion Custom Level") &&
                   !ai::keepsGameScript(ai::Keep::Actions, "Zerg Expansion Custom Level") && !ai::keepsGameScript(ai::Keep::None, "Enmy"),
               "the triggers' names of the kept game scripts");
+        check(ai::gameScriptId("Set Player to Enemy") == "Enmy" && ai::gameScriptId("Zerg Custom Level") == "ZMCu" && ai::gameScriptId("S001") == "S001",
+              "a game script's id by its name");
         ai::Project back;
         k.keep = ai::Keep::Melee;
         check(back.fromText(k.text(), err) && back.keep == ai::Keep::Melee, "aiscripts.json keeps the Game scripts choice");

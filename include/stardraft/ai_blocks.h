@@ -106,6 +106,9 @@ const std::vector<std::string>& meleeScriptIds();
 // True when a game script with this id, or this name (as the triggers' Run AI script has it: "Set Player to Enemy"), is
 // in the file with that choice.
 bool keepsGameScript(Keep k, const std::string& idOrName);
+// The id of a game script that the trigger actions or the melee games use, by its name ("Set Player to Enemy": "Enmy"); the
+// text itself when it is no such name.
+std::string gameScriptId(const std::string& idOrName);
 
 struct Project {
     static constexpr int kVersion = 1;

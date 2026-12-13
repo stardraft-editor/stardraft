@@ -93,7 +93,8 @@ the workspace is only for a project.
   Attack whose list has one. An If or By enemy race counts only when each of its lists has a wait. The `wait_*` commands do
   not count. Without a wait, the build fails ("the AI never lets the game go on").
 - AIS-35a: After a compile, the built commands are checked for a loop with no wait (`waitlessLoops`): a circle of commands,
-  through the next command and the jumps, with no `wait` above 0 and no `wait_*` command in it. Each loop is a problem that
+  through the next command and the jumps, with no `wait` above 0, no `wait_*` command and no `attack_do` (it waits until
+  the group attacks) in it. A `call` goes on to the next command only when the part it runs can reach `return` with no wait. Each loop is a problem that
   names the loop's label ("the loop at "again" has no Wait"). This finds a Label and a Go to with nothing that waits between
   them. No game script has such a loop.
 - AIS-36: A game script as blocks (`fromScript`) puts a Label at each block after the first, and at the first block when a jump
@@ -125,7 +126,8 @@ the workspace is only for a project.
 - AIS-44: A Run AI script with an id that the project does not have is an error in the triggers' checker: "The project has no AI
   script with the ID ...".
 - AIS-44a: When the project has AI scripts and `keep` is not `all`, a Run AI script with a game script that the file leaves out
-  (by its name, as the trigger has it) is an error: "The map's AI scripts leave out the game's script ...".
+  (by its name, as the trigger has it) is an error: "The map's AI scripts leave out the game's script ...". A project script
+  with that game script's id replaces it, so it is no error.
 
 ### The AI Scripts workspace
 

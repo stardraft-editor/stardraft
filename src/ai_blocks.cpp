@@ -670,6 +670,13 @@ const std::vector<std::string>& meleeScriptNames() {
 }
 }  // namespace
 
+std::string gameScriptId(const std::string& name) {
+    for (const auto& [names, ids] : {std::pair{&actionScriptNames(), &actionScriptIds()}, std::pair{&meleeScriptNames(), &meleeScriptIds()}})
+        for (size_t i = 0; i < names->size() && i < ids->size(); ++i)
+            if ((*names)[i] == name) return (*ids)[i];
+    return name;
+}
+
 bool keepsGameScript(Keep k, const std::string& id) {
     auto in = [&](const std::vector<std::string>& l) { return std::find(l.begin(), l.end(), id) != l.end(); };
     if (k == Keep::Melee && (in(actionScriptNames()) || in(meleeScriptNames()))) return true;
