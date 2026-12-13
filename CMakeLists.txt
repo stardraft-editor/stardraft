@@ -343,6 +343,8 @@ add_executable(import_ee3_macros_test tools/tests/import_ee3_macros_test.cpp)  #
 target_link_libraries(import_ee3_macros_test PRIVATE stardraft)
 add_executable(import_ee3_media_test tools/tests/import_ee3_media_test.cpp)  # EUD Editor 3's dot images and BGM player
 target_link_libraries(import_ee3_media_test PRIVATE stardraft)
+add_executable(nrbf_roundtrip_test tools/tests/nrbf_roundtrip_test.cpp)  # reads an NRBF (.e3s) file and prints its leaves
+target_link_libraries(nrbf_roundtrip_test PRIVATE stardraft)
 add_executable(media_test tools/tests/media_test.cpp)  # the project's music tracks and dot images (media.h)
 target_link_libraries(media_test PRIVATE stardraft)
 target_compile_definitions(media_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
