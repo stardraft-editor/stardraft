@@ -26,7 +26,7 @@ When the project has no AI scripts, Build makes no file and no line.
 - Play differently by difficulty or by the enemy's race: If (with "the difficulty is") or By enemy race.
 - Give the computer units: "Make a unit at" puts a unit on the map at once, as campaign scripts do.
 - Guard or attack a place: set Needs a location to Yes, and run the script with "Run AI script at location". The
-  blocks "at the location" use that location. Add a block > Ready-made has Nuke here, Recall here (an Arbiter brings
+  blocks "at the location" use that location. New script... starts a script from the same list: Empty, or a ready-made behavior with its blocks, its name and, for the location ones, Needs a location. Add a block > Ready-made has Nuke here, Recall here (an Arbiter brings
   the AI's units at the location to itself), Recall then nuke here, Keep nuking here, Harass here, Defend here and
   Disruption Web here: they set Needs a location to Yes.
 - A spell that the AI has no block for (Dark Swarm, Psionic Storm, Plague, ...): use the trigger block "Order one unit

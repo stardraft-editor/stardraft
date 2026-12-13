@@ -658,11 +658,26 @@ private:
         }
         return "S999";
     }
-    void newScript() {
+    // (an empty script, or one that does a ready-made behavior: its name, and Needs a location for the location ones,
+    // which need no town)
+    void newScript(draw::Rect under) {
+        std::vector<ListPickItem> items{{tr(L"Empty"), L"", "e"}};
+        for (size_t t = 0; t < gAi.templates.size(); ++t)
+            items.push_back({widen(gAi.templates[t].title) + (gAi.templates[t].from.empty() ? L"" : L"   (" + widen(gAi.templates[t].from) + L")"),
+                             ai::usesLocation(gAi.templates[t].nodes) ? L"At a location" : L"Ready-made", "t" + std::to_string(t)});
+        std::string picked;
+        if (!pick(L"New script", items, "", under, picked) || picked.empty()) return;
+        const size_t t = picked[0] == 't' ? size_t(std::atoi(picked.c_str() + 1)) : gAi.templates.size();
         aiEdit(L"New script", [&](ai::Project& p) {
             ai::Doc d;
             d.id = freeId(), d.name = "New script";
-            d.body.push_back(ai::makeNode(ai::Node::Kind::StartTown));
+            if (t < gAi.templates.size()) {
+                const ai::Template& tp = gAi.templates[t];
+                d.name = tp.title;
+                if (ai::usesLocation(tp.nodes)) d.flags |= 1;
+                else d.body.push_back(ai::makeNode(ai::Node::Kind::StartTown));
+                d.body.insert(d.body.end(), tp.nodes.begin(), tp.nodes.end());
+            } else d.body.push_back(ai::makeNode(ai::Node::Kind::StartTown));
             p.scripts.push_back(std::move(d));
             gAi.sel = int(p.scripts.size()) - 1;
         });
@@ -782,8 +797,8 @@ private:
         }
         y += scale(6);
         const draw::Rect add{scale(6), y, w - scale(6), y + scale(30)};
-        kitpaint::drawAddRowFace(c, add, tr(L"New script"), hot(add));
-        hit(add, [this] { newScript(); });
+        kitpaint::drawAddRowFace(c, add, tr(L"New script\x2026"), hot(add));
+        hit(add, [this, add] { newScript(add); }, tr(L"An empty script, or one that does a ready-made behavior"));
         y += scale(36);
         const draw::Rect copy{scale(6), y, w - scale(6), y + scale(30)};
         kitpaint::drawAddRowFace(c, copy, tr(L"Copy a game script\x2026"), hot(copy));
