@@ -4539,7 +4539,7 @@ CASES += [
     ("map-building-snap", ["--mode", "units", "--key", "Q", "--type", "Command Center", "--key", "Enter",
                            "--click", "701,651", "--key", "Esc", "--drag", "701,651-713,659"], "map"),
 ]
-# Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 11); then the
+# Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 12); then the
 # isometric brush (Solar Array) is dragged over it and around it, the fill clicks in it (nothing) and next to it, and
 # Rectangle's brush puts a tile of the Tiles list in it (nothing) and next to it. --check protect: none of the
 # protected tiles has another tile than the map file, the tiles around them do; the right click at the end shows
@@ -4547,7 +4547,7 @@ CASES += [
 SCRIPTS["protectterrain"] = """mode terrain
 key V
 drag 540,630-640,700
-rclick 590,665:11
+rclick 590,665:12
 click pal=Solar Array
 key B
 drag 470,600-710,740
@@ -4567,18 +4567,18 @@ click 720,730
 SCRIPTS["protectundo"] = """mode terrain
 key V
 drag 540,630-640,700
-rclick 590,665:11
+rclick 590,665:12
 key Ctrl+Z
 key Ctrl+Y
 """
 # Edit > Select all (Ctrl+A) in Terrain mode selects every tile of the map: its menu's Unprotect terrain (item
-# 12) then unprotects every protected tile.
+# 13) then unprotects every protected tile.
 SCRIPTS["protectselectall"] = """mode terrain
 key V
 drag 540,630-640,700
-rclick 590,665:11
+rclick 590,665:12
 key Ctrl+A
-rclick 900,300:12
+rclick 900,300:13
 """
 CASES += [("map-protect-selectall", ["--script", "{script:protectselectall}", "--check", "protect"], "map")]
 CASES += [("map-protect-terrain", ["--script", "{script:protectterrain}", "--check", "protect", "--mode", "terrain", "--key", "V",
