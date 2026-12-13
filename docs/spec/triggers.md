@@ -194,6 +194,9 @@ Users:
 - TRG-158: For each player of a kind compares the player's slot as a game has it (0x57EEE0, 36 bytes each): the type
   is 2 for a human and 1 for a computer (the map's 6 and 5 are from before the game starts), 3 rescuable, 7 neutral;
   the race is 0 to 2; the force is 1 for Force 1. The file keeps the map's numbers.
+- TRG-159: A direction (between two units, between two locations, a location turned around another) is
+  `atan2_256(y, x)`: y before x. 0 is up and 64 is right, as A point at a direction and Shift a location in a
+  direction count them.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.

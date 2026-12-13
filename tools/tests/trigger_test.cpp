@@ -943,6 +943,11 @@ int main(int argc, char** argv) {
         check(code.find("if (playerexist(pl1) && bread(0x57EEE8 + 36 * pl1) == 2) {") != std::string::npos &&
                   code.find("bread(0x57EEE8 + 36 * pl1) == 1 && bread(0x57EEE9 + 36 * pl1) == 1 && bread(0x57EEEA + 36 * pl1) == 1) {") != std::string::npos,
               "For each player of a kind: the player's type and force as a game has them");
+        // atan2_256 takes y, then x: up is 0 and right is 64, as StarCraft counts directions.
+        check(lib.find("atan2_256(dx, dy)") == std::string::npos && lib.find("(atan2_256(dy, dx) + a) % 256") != std::string::npos &&
+                  lib.find("return atan2_256(dy, dx);") != std::string::npos && TriggerDef::find("val.angle") &&
+                  TriggerDef::find("val.angle")->code == "atan2_256({b}.posY - {a}.posY, {b}.posX - {a}.posX)",
+              "directions: atan2_256 gets y before x (between units, between locations, a location turned)");
         check(code.find("sd_rotateLoc(1, 64, 8);") != std::string::npos && code.find("sd_attackFx($U(\"Terran Marine\"), 7, 1, $U(\"Terran Marine\"), 64);") != std::string::npos &&
                   code.find("v_gold = sd_countAt(P8, $U(\"Zerg Zergling\"), 64);") != std::string::npos && code.find("v_gold = sd_locDistance(1, 64);") != std::string::npos &&
                   code.find("v_gold = sd_pointDistance(0, 0, 96, 128);") != std::string::npos && code.find("v_gold = sd_locAngle(1, 64);") != std::string::npos &&
