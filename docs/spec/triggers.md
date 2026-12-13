@@ -285,7 +285,9 @@ Users:
 - TRG-108c: The made TriggerEditor.eps builds with euddraft 0.11. It declares `txtPtr, btnPtr, btnPos, oldCP` as 0.18
   does. A global var or const whose name eudplib also has (a variable `Gas`) is renamed in the whole file (`Gas_`),
   and the rename is reported. A player value that is a name (`PlayerID`) is written as it is, not as the value's index.
-  ChatWrite, whose function no customText has, is a reported comment.
+  ChatWrite, whose function no customText has, is a reported comment, and so is an action whose code has a place that
+  none of its values fills. A condition that is left out or has no eudplib function (Briefing) is false (`/* ... */ 0`),
+  so its if still builds; it is reported.
 - TRG-108a: An EUD Editor 2 text whose number is past the end of stat_txt.tbl is left out and reported; it is never
   silently dropped (StarCraft has no such string).
 - TRG-109: When EUD Editor 2's trigger code is only partly made, the importer uses the old build folder's

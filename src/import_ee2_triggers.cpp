@@ -18,6 +18,7 @@
 // missing, or an element has a name that EUD Editor 2 (up to 0.18.1.7) does not know, the text gets an epScript comment
 // and `problems` gets a line.
 
+#include <algorithm>
 #include <cctype>
 #include <cerrno>
 #include <charconv>
@@ -853,7 +854,8 @@ struct Gen {
     std::string commentText(const Element& e, const std::string& why) const {
         const std::string what = std::string(e.type == Act ? "action " : "condition ") + e.acName;
         const std::string text = "EUD Editor 2 " + what + "(" + valuesText(e) + "): " + why;
-        return e.type == Act ? "// " + text : "/* " + text + " */";
+        // A condition's comment is false (0), so that its if still builds and its actions do not run.
+        return e.type == Act ? "// " + text : "/* " + replaceAll(text, "*/", "* /") + " */ 0";
     }
     std::string comment(const Element& e, const std::string& why) {
         problem(std::string(e.type == Act ? "action " : "condition ") + e.acName + ": " + why + "; it is a comment in TriggerEditor.eps");
@@ -930,6 +932,10 @@ struct Gen {
     std::string actConCode(const Element& e) {
         if (!e.ac) return comment(e, "EUD Editor 2 (up to 0.18.1.7) has no " + std::string(e.type == Act ? "action" : "condition") + " of that name");
         const std::string name = e.ac->name;
+        // A condition left out (toCode reported it): false, so that its if still builds.
+        if (e.type == Cond && (name == "CurrentBGM" || name == "BGMPlaying" || name.rfind("SCDB:", 0) == 0)) return commentText(e, "left out");
+        if (e.type == Cond && name == "Briefing")
+            return comment(e, "eudplib has no Briefing condition (it is true only in a briefing, where a map's code does not run)");
         // ChatWrite calls tct.chatwrite, which no customText of EUD Editor 2 has: its build fails there too.
         if (e.type == Act && name == "ChatWrite") return comment(e, "EUD Editor 2's customText has no chatwrite, so this action never builds");
         std::string t = e.ac->code;
@@ -1088,6 +1094,18 @@ struct Gen {
             fail.clear();
             return comment(e, why);
         }
+        // A place in the code that is not one of its values (SetUnitHitpointsEPD's $Number$, where EUD Editor 2 lists Count):
+        // nothing fills it, so the code would not build.
+        for (size_t a = std::string_view(e.ac->code).find('$'); a != std::string::npos;) {
+            const std::string code(e.ac->code);
+            const size_t b = code.find('$', a + 1);
+            if (b == std::string::npos) break;
+            const std::string place = code.substr(a + 1, b - a - 1);
+            const bool word = !place.empty() && std::all_of(place.begin(), place.end(), [](char c) { return std::isalpha(uint8_t(c)) != 0; });
+            if (word && std::find(e.defs.begin(), e.defs.end(), place) == e.defs.end() && t.find("$" + place + "$") != std::string::npos)
+                return comment(e, "its code uses a value " + place + " that the action does not have (an error in EUD Editor 2's list)");
+            a = word ? code.find('$', b + 1) : b;
+        }
         // Values that still hold the name of their kind: a variable or parameter of that name (a function's UnitPTR), or a
         // value the editor never set. Only a value whose place the code template uses matters (EUD Editor 2 lists some
         // values, for example ChatAnnouncement's Player, that its code never reads). The element is a mark until all the
@@ -1209,11 +1227,9 @@ struct Gen {
                 problem("action " + name + " left out: SCDB (an online save service for the original StarCraft) does not work in StarCraft: Remastered");
             }
         } else if (e.type == Cond) {
-            if (name == "CurrentBGM" || name == "BGMPlaying") {
-                abled = false;
+            if (name == "CurrentBGM" || name == "BGMPlaying") {  // (false: actConCode)
                 problem("condition " + name + " left out: EUD Editor 2's BGM player needs the project's sound list and sound files");
             } else if (name.rfind("SCDB:", 0) == 0) {
-                abled = false;
                 problem("condition " + name + " left out: SCDB (an online save service for the original StarCraft) does not work in StarCraft: Remastered");
             }
         }

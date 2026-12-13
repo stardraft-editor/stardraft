@@ -618,6 +618,23 @@ void testChatWrite() {
           "ChatWrite: a comment, reported");
 }
 
+void testConditionsThatDoNotBuild() {
+    // A condition left out (BGM) or with no eudplib function (Briefing) is false in its if, so the if still builds; an
+    // action whose code has a place none of its values fills (SetUnitHitpointsEPD's $Number$) is a comment. All reported.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {
+        node(1, {}, {node(3, {"And"}, {con("CurrentBGM", vals({"0", "0"}))}), node(5, {}, {act("RawCode", "a();")})}),
+        node(1, {}, {node(3, {"And"}, {con("Briefing", "None")}), node(5, {}, {act("RawCode", "b();")})}),
+        act("SetUnitHitpointsEPD", vals({"u", "5"}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("left out */ 0") != std::string::npos && eps.find("Briefing condition") != std::string::npos &&
+              eps.find("Briefing()") == std::string::npos,
+          "conditions that do not build: false in the if\n" + eps.substr(eps.find("function Foo() {")));
+    check(eps.find("$Number$") == std::string::npos && hasProblem(problems, "a value Number that the action does not have"),
+          "an unfilled code place: a comment, reported");
+}
+
 void testValueNamesAParameter() {
     // A value that holds its kind's name and is also a parameter of the function (Corona TD: upgradePerk(Upgrade, Number)):
     // it names that parameter, so the code is written as EUD Editor 2 writes it, with no problem.
@@ -652,6 +669,7 @@ int main(int argc, char** argv) {
     testEudplibGlobals();
     testPlayerName();
     testChatWrite();
+    testConditionsThatDoNotBuild();
     testClassic();
     testLeftOut();
     testWithData();
