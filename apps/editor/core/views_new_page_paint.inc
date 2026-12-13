@@ -513,7 +513,7 @@ void NewPageView::rightColumn(draw::Canvas& c, int cx, int cr, int top) {
                           L"Parts of the map can also show top to bottom: more variety, less like the map");
         else
             cy = checkRow(c, cx, cy, labelW, cr, L"Use Maps folder", s.remixCorpus, [this](bool v) { settings.remixCorpus = v, changed(); },
-                          L"Also allow tile neighbors from all maps in StarCraft's Maps folder and its subfolders");
+                          L"Also allow tile neighbors from the maps in the StarCraft folder's Maps folder");
         cy = sectionRow(c, cx, cr, cy, L"Contradictions");  // (when no tile fits: TER-117, TER-119)
         if (s.remixIsom) {
             cy = numberRow(c, cx, cy, labelW, cr, "rattempts", L"Attempts before restarting", s.remixAttempts, 0, 10000, 50, nullptr,

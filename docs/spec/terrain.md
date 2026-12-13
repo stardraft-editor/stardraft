@@ -489,7 +489,7 @@ Users (STRATEGY.md, "Users"):
   Tiles (a segmented choice, Isometric | Map's tiles, default Isometric; it replaces the former check box Enforce valid
   isometric terrain). Isometric shows Symmetry (TER-112) and Upside-down parts (check box, default clear: the parts can
   also be mirrored top to bottom; it was Flip). Map's tiles shows Layout (Keep or Mix, default Keep: TER-113) and Use
-  Maps folder (check box, default selected: the tile pairs of every map of the tileset in StarCraft's Maps folder and its subfolders are allowed too, TER-113; it was Tiles of other maps;
+  Maps folder (check box, default selected: the tile pairs of every map of the tileset in <StarCraft folder>/Maps and its subfolders are allowed too; Documents/StarCraft/Maps is not read, TER-113; it was Tiles of other maps;
   MeleeSettings::remixCorpus). Contradictions is a row with a chevron, folded by default (remixMore_): open, it shows
   the settings of TER-117 (Isometric) or TER-119 (Map's tiles). Map size works with a source of any size. Terrain only: no start locations,
   units, resources or doodad sprites. Under the preview: "Remix of <map name>". Random settings: Upside-down parts, the symmetry
