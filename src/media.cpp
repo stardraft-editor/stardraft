@@ -218,7 +218,9 @@ bool dotPixels(const std::string& bytes, int& width, int& height, std::vector<ui
         return false;
     }
     colors.reserve(size_t(width) * size_t(height));
-    for (size_t i = 0; i + 3 < rgba.size(); i += 4) colors.push_back(uint8_t(dotColorIndex(rgba[i], rgba[i + 1], rgba[i + 2])));
+    // A pixel that is more transparent than not is the background (white: no dot); its hidden color does not count.
+    const uint8_t background = uint8_t(dotColorIndex(255, 255, 255));
+    for (size_t i = 0; i + 3 < rgba.size(); i += 4) colors.push_back(rgba[i + 3] < 128 ? background : uint8_t(dotColorIndex(rgba[i], rgba[i + 1], rgba[i + 2])));
     return true;
 }
 
