@@ -2568,6 +2568,17 @@ struct Gen {
             if (v.empty()) return "";
             std::string fmt, values;
             formatText(fmt, values);
+            // The letters that the block always writes (its words, and 1 for each number): more than the variable's
+            // maximum length writes past its buffer in the game.
+            size_t letters = 0;
+            for (const auto& p : triggerTextParts(raw(c, *d, "text"))) {
+                const auto tv = p.kind == TriggerTextPart::Kind::Expression ? vars.find(p.text) : vars.end();
+                letters += p.kind == TriggerTextPart::Kind::Words ? p.text.size() : tv != vars.end() && tv->second->variable.kind == TriggerVariable::Kind::Text ? 0 : 1;
+            }
+            const std::string name = raw(c, *d, "var");
+            const int room = std::clamp(vars.find(name)->second->variable.size, 1, TriggerVariable::kTextRoomMax);
+            if (letters > size_t(room))
+                issue(TriggerIssue::Level::Error, &c, d->param("text"), "The text has " + std::to_string(letters) + " letters; the maximum length of " + name + " is " + std::to_string(room));
             if (id == "act.text.add") return v + ".appendf(" + quote(fmt) + values + ");" + tag + "\n";
             return v + ".insertf(0, " + quote(fmt) + values + ");" + tag + "\n" + v + ".append(\"\");\n";
         }

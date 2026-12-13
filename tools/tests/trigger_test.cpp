@@ -795,6 +795,26 @@ int main(int argc, char** argv) {
         const bool err = std::any_of(ti.begin(), ti.end(), [](const TriggerIssue& x) { return x.level == TriggerIssue::Level::Error && x.message.find("maximum length is 5") != std::string::npos; });
         check(defaults && err && tc.find("const v_short = StringBuffer(24);") != std::string::npos,
               "a text variable's maximum length (218 by default) sizes it; a longer default text is an error");
+        // A text that a block sets or adds: longer than the maximum length is an error; 5 letters of 5 are not.
+        TriggerSet ls;
+        TriggerNode lv = TriggerSet::newVariable("short", TriggerVariable::Kind::Text);
+        lv.variable.size = 5;
+        ls.roots[0].children.push_back(lv);
+        ls.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
+        auto textBlock = [](const char* id, const std::string& text) {
+            TriggerCall b = make(id);
+            b.args[size_t(TriggerDef::find(id)->param("var"))] = "short";
+            b.args[size_t(TriggerDef::find(id)->param("text"))] = text;
+            return b;
+        };
+        TriggerNode lt = TriggerSet::newTrigger("long");
+        lt.actions = {textBlock("act.text.set", "abcdef"), textBlock("act.text.add", "abcd{n}{n}"), textBlock("act.text.set", "abcde"), textBlock("act.text.add", "abc{n}{short}")};
+        ls.roots[1].children.push_back(lt);
+        std::vector<TriggerIssue> li;
+        ls.generate(map, li);
+        int tooLong = 0;
+        for (const auto& x : li) tooLong += x.level == TriggerIssue::Level::Error && x.message.find("letters; the maximum length of short is 5") != std::string::npos;
+        check(tooLong == 2, "a text that is always longer than its text variable's maximum length is an error (" + std::to_string(tooLong) + " of 2)");
     }
     check(code.find("printAll(\"{:s} and {:s}\", GetTBLAddr(1), GetTBLAddr(11));") != std::string::npos &&
               !triggerExpression("tbl(0)", {}, 0).ok,
