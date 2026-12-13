@@ -15,6 +15,13 @@ Until the 1.0 release, the work is stabilization (fixes), so the roadmap has no 
 
 Make StarDraft 2 a more powerful creation suite.
 
+- [ ] **R70 Unit vision overlay.** *Tag:* Capability.
+  Cover the map with fog of war and cut out the area that the units can see. A list above the map selects the player:
+  All players (the default) or one player.
+
+  The Fog of war overlay (R32) shows the sight of the Units palette's player only. To see the vision of all the
+  players, or of a different player, mappers must change the palette's player. The overlay can use R32's sight
+  calculation (sight circles, Shared vision, ground units do not see higher ground).
 - [ ] **R69 Display options for each map.** *Tag:* UI.
   Each map has its own display: the overlays, the grid and Map content of the Display card. A change in one map does
   not change the other open maps, and a map opens again with the display that it had (kept by StarDraft 2, not in the
