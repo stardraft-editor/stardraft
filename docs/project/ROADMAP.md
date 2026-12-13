@@ -15,6 +15,13 @@ Until the 1.0 release, the work is stabilization (fixes), so the roadmap has no 
 
 Make StarDraft 2 a more powerful creation suite.
 
+- [ ] **R69 Display options for each map.** *Tag:* UI.
+  Each map has its own display: the overlays, the grid and Map content of the Display card. A change in one map does
+  not change the other open maps, and a map opens again with the display that it had (kept by StarDraft 2, not in the
+  map file).
+
+  The display is the same for all maps: an overlay turned on for one map shows in every map's tab, and mappers must
+  turn overlays on and off when they go from one map to another.
 - [ ] **R66 Custom terrain export and import.** *Tag:* Terrain.
   Export custom terrain as .scterrain files to share it, and import the files of other mappers. Import finds the
   duplicates, by the tiles and by the name, and offers to skip, rename or replace them.
