@@ -795,6 +795,26 @@ int main(int argc, char** argv) {
         const bool err = std::any_of(ti.begin(), ti.end(), [](const TriggerIssue& x) { return x.level == TriggerIssue::Level::Error && x.message.find("maximum length is 5") != std::string::npos; });
         check(defaults && err && tc.find("const v_short = StringBuffer(24);") != std::string::npos,
               "a text variable's maximum length (218 by default) sizes it; a longer default text is an error");
+        // A text that a block sets or adds: longer than the maximum length is an error; 5 letters of 5 are not.
+        TriggerSet ls;
+        TriggerNode lv = TriggerSet::newVariable("short", TriggerVariable::Kind::Text);
+        lv.variable.size = 5;
+        ls.roots[0].children.push_back(lv);
+        ls.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
+        auto textBlock = [](const char* id, const std::string& text) {
+            TriggerCall b = make(id);
+            b.args[size_t(TriggerDef::find(id)->param("var"))] = "short";
+            b.args[size_t(TriggerDef::find(id)->param("text"))] = text;
+            return b;
+        };
+        TriggerNode lt = TriggerSet::newTrigger("long");
+        lt.actions = {textBlock("act.text.set", "abcdef"), textBlock("act.text.add", "abcd{n}{n}"), textBlock("act.text.set", "abcde"), textBlock("act.text.add", "abc{n}{short}")};
+        ls.roots[1].children.push_back(lt);
+        std::vector<TriggerIssue> li;
+        ls.generate(map, li);
+        int tooLong = 0;
+        for (const auto& x : li) tooLong += x.level == TriggerIssue::Level::Error && x.message.find("letters; the maximum length of short is 5") != std::string::npos;
+        check(tooLong == 2, "a text that is always longer than its text variable's maximum length is an error (" + std::to_string(tooLong) + " of 2)");
     }
     check(code.find("printAll(\"{:s} and {:s}\", GetTBLAddr(1), GetTBLAddr(11));") != std::string::npos &&
               !triggerExpression("tbl(0)", {}, 0).ok,
@@ -1048,7 +1068,7 @@ int main(int argc, char** argv) {
             check(has("(bread(0x57F27C + 228 * 0 + $U(\"Terran SCV\")) != 0)") && has("(bread(0x58D634 + 12 * 0 + 2) != 0)") && has("(sd_sharesVision(1, 0) != 0)"),
                   "game data: a player can make a unit type, is allied, shares vision");
             check(has("bwrite(0x57F27C + 228 * 0 + $U(\"Terran SCV\"), 0);") && has("sd_shareVision(1, 0, 2);") && has("dwwrite(0x657A9C, 10);") && has("if (IsUserCP()) { dwwrite(0x657A9C, 0); }") &&
-                      has("sd_setDamagePct(2, 3, 50);") && has("const sel1 = 0x6284E8 + 48 * 0;") && has("if (0 > 7) si1 = 12;") && has("const cu1 = CUnit.from_ptr(sp1);") &&
+                      has("sd_setDamagePct(2, 3, 50);") && has("const pl1 = 0;") && has("const sel1 = 0x6284E8 + 48 * pl1;") && has("if (pl1 > 7) si1 = 12;") && has("const cu1 = CUnit.from_ptr(sp1);") &&
                       has("import .sdlib.f_sd_shareVision;") && has("import .sdlib.f_sd_selCount;") && has("import .sdlib.f_sd_setDamagePct;"),
                   "game data: stop a unit type, share vision, the screen brightness, a damage percent, For each selected unit");
             TriggerSet ps;  // the selections and start locations are for Player 1 to Player 8
@@ -1056,13 +1076,13 @@ int main(int argc, char** argv) {
             TriggerNode pt = TriggerSet::newTrigger("player 9");
             TriggerCall sel9 = block("act.ifthen", {});
             sel9.lists[0] = {block("cond.unitselected", {"@1", "P9"})};
-            pt.actions = {setTo("val.selcount", {"P9"}), setTo("val.startx", {"P12"}), block("act.foreachselected", {"P10"}), sel9, setTo("val.selcount", {"P8"})};
+            pt.actions = {setTo("val.selcount", {"P9"}), setTo("val.startx", {"P12"}), block("act.foreachselected", {"P10"}), sel9, setTo("val.selcount", {"P8"}), setTo("val.selcount", {"0x9"}), setTo("val.selcount", {"0x7"})};
             ps.roots[1].children.push_back(pt);
             std::vector<TriggerIssue> pis;
             ps.generate(map, pis);
             int p8 = 0;
             for (const auto& i : pis) p8 += i.level == TriggerIssue::Level::Error && i.message.find("accepts Player 1 to Player 8") != std::string::npos;
-            check(p8 == 4, "game data: the selection and the start location accept Player 1 to Player 8 (" + std::to_string(p8) + " errors of 4)");
+            check(p8 == 5, "game data: the selection and the start location accept Player 1 to Player 8 (" + std::to_string(p8) + " errors of 5)");
             const std::string lib2 = TriggerSet::helperLibrary();
             check(lib2.find("function sd_sharesVision(giver, taker)") != std::string::npos && lib2.find("(from") == std::string::npos && lib2.find("function sd_selected(ptr, p)") != std::string::npos,
                   "game data: the helpers (no parameter named from: a reserved word)");

@@ -1629,7 +1629,13 @@ struct Gen {
     // The player of a block whose game table has Player 1 to Player 8 only (the selections, the start locations).
     std::string player8(const TriggerCall& c, const TriggerDef& d) {
         const std::string p = playerNumber(c, d.param("player"), raw(c, d, "player"));
-        if (isNumber(p) && std::atoi(p.c_str()) > 7) issue(TriggerIssue::Level::Error, &c, d.param("player"), d.title + " accepts Player 1 to Player 8");
+        // A constant can be a number, a constant variable or a hex number: its value counts, not its text.
+        const int i = d.param("player");
+        const std::string v = raw(c, d, "player");
+        bool past = isNumber(p) && std::atoi(p.c_str()) > 7;
+        if (!past && !(i >= 0 && i < int(c.argBlocks.size()) && !c.argBlocks[size_t(i)].empty()) && !v.empty() && v != "getcurpl()" && v != "CurrentPlayer" && !playerGroupName(v))
+            if (const TriggerExprResult r = gx(v); r.ok && r.constant) past = r.value > 7;
+        if (past) issue(TriggerIssue::Level::Error, &c, i, d.title + " accepts Player 1 to Player 8");
         return p;
     }
     std::string playerNumber(const TriggerCall& c, int i, const std::string& v) {
@@ -2473,12 +2479,12 @@ struct Gen {
             return "sd_setDamagePct(" + raw(c, *d, "dtype") + ", " + raw(c, *d, "size") + ", " + arg(c, *d, "pct") + ");" + tag + "\n";
         }
         if (id == "act.foreachselected") {  // the player's selection: up to 12 unit pointers, the first 0 ends it
-            const std::string p = player8(c, *d);  // (a player from a value that is not Player 1 to 8: no units)
+            const std::string p = player8(c, *d);  // (a player from a value that is not Player 1 to 8: no units; the value is read one time)
             ++unitLoops, ++loops;
             const std::string n = std::to_string(unitLoops), each = body(c, 0);
             --unitLoops, --loops;
             const std::string i = "si" + n, cu = "cu" + n;
-            return "{" + tag + "\n    const sel" + n + " = 0x6284E8 + 48 * " + p + ";\n    var " + i + " = 0;\n    if (" + p + " > 7) " + i + " = 12;\n    while (" + i + " < 12) {\n        const sp" + n + " = dwread(sel" + n +
+            return "{" + tag + "\n    const pl" + n + " = " + p + ";\n    const sel" + n + " = 0x6284E8 + 48 * pl" + n + ";\n    var " + i + " = 0;\n    if (pl" + n + " > 7) " + i + " = 12;\n    while (" + i + " < 12) {\n        const sp" + n + " = dwread(sel" + n +
                    " + 4 * " + i + ");\n        if (sp" + n + " == 0) break;\n        const " + cu + " = CUnit.from_ptr(sp" + n + ");\n" + indentLines(each, "    ") + "        " + i +
                    " += 1;\n    }\n}\n";
         }
@@ -2643,6 +2649,17 @@ struct Gen {
             if (v.empty()) return "";
             std::string fmt, values;
             formatText(fmt, values);
+            // The letters that the block always writes (its words, and 1 for each number): more than the variable's
+            // maximum length writes past its buffer in the game.
+            size_t letters = 0;
+            for (const auto& p : triggerTextParts(raw(c, *d, "text"))) {
+                const auto tv = p.kind == TriggerTextPart::Kind::Expression ? vars.find(p.text) : vars.end();
+                letters += p.kind == TriggerTextPart::Kind::Words ? p.text.size() : tv != vars.end() && tv->second->variable.kind == TriggerVariable::Kind::Text ? 0 : 1;
+            }
+            const std::string name = raw(c, *d, "var");
+            const int room = std::clamp(vars.find(name)->second->variable.size, 1, TriggerVariable::kTextRoomMax);
+            if (letters > size_t(room))
+                issue(TriggerIssue::Level::Error, &c, d->param("text"), "The text has " + std::to_string(letters) + " letters; the maximum length of " + name + " is " + std::to_string(room));
             if (id == "act.text.add") return v + ".appendf(" + quote(fmt) + values + ");" + tag + "\n";
             return v + ".insertf(0, " + quote(fmt) + values + ");" + tag + "\n" + v + ".append(\"\");\n";
         }

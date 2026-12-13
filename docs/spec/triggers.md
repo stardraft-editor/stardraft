@@ -247,7 +247,10 @@ Users:
 - TRG-73: Variables of the kind Text become a `StringBuffer`. Their default text is set in `onPluginStart` as each
   player, on that player's computer. The buffer has 4 bytes for each letter of the maximum length and 4 more: eudplib
   writes each part of a text (a text between values, or a value) in whole groups of 4 bytes and ends it with one more
-  group, so a text of the maximum length cannot write past the buffer.
+  group, so a text of the maximum length cannot write past the buffer. Set a text variable and Add to a text variable
+  with a text that always has more letters than the variable's maximum length (its words, and 1 for each number) are
+  errors. The generator cannot know the length of a text that is put together in the game: such a text can still
+  write past the buffer.
 - TRG-74: Chat commands go into the code as `// chatEvent` lines. Build writes the `[chatEvent]` section from them,
   and writes the `[MSQC]` lines for the keys and buttons that the triggers read. Lines written by hand stay.
 - TRG-75: A music track or dot image block imports `sdmusic` or `sddots`, which Build makes from the Assets workspace.
