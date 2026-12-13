@@ -1787,7 +1787,7 @@ bool ee2TriggerSet(const std::string& epsIn, const Ee2ClassicTriggers& info, Imp
     std::string eps = epsIn;
     std::vector<TriggerNode> globals;
     if (const size_t head = eps.find(n ? "\nconst ClassicTriggerExecTimer0 = [" : "\nfunction ClassicTriggerExec() {"); head != std::string::npos)
-        globals = importLiftGlobals(eps, head, others);
+        globals = importLiftGlobals(eps, head, others + "\n" + importIdent(kFile) + "_code\n");
     mapper.setVariables(globals);
     const auto fail = [&](const std::string& why) { return problems.push_back("classic triggers: " + why + ", so the triggers stay in the code"), false; };
 
@@ -1871,6 +1871,7 @@ bool ee2TriggerSet(const std::string& epsIn, const Ee2ClassicTriggers& info, Imp
     std::string waitCode, waitExecs;  // the triggers that wait: their code stays (the timers and Exec functions)
     std::vector<std::string> runName(n);
     std::set<std::string> flagNames;
+    for (const TriggerNode& g : globals) flagNames.insert(g.name);
     std::vector<TriggerNode> nodes, flags;
     const TriggerCall always = TriggerCall::make(*TriggerDef::find("cond.always"));
     for (size_t t = 0; t < n; ++t) {

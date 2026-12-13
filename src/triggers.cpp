@@ -785,7 +785,7 @@ struct ExprParser {
         }
         // EPD(address), bread(address), wread(address), dwread(address), dwread_epd(epd): an address as eudplib counts it ((address -
         // 0x58A364) / 4), and the byte, 2 bytes or 4 bytes at an address (as the memory blocks, for EUD maps).
-        if (name == "EPD" || name == "bread" || name == "wread" || name == "dwread" || name == "dwread_epd") {
+        if ((name == "EPD" || name == "bread" || name == "wread" || name == "dwread" || name == "dwread_epd") && !vars.count(name)) {
             ws();
             if (i >= t.size() || t[i] != '(') return fail(name + " needs an address: " + name + "(0x58A364)");
             ++i;

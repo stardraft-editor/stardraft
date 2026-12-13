@@ -293,8 +293,9 @@ Users:
 - TRG-106g: The plain globals of the file (`var X = 5;`, `var X;`, `var A, B;`, `const X = 5;`, `const X = PVariable();`,
   and `const X = [8 numbers];` when each use takes an item) become the project's variables (Number, Constant, Per
   player with its 8 values) in Definitions / <file> / Variables, and each use in the code is renamed to Build's name
-  (`v_X`). A global that another file of the project names, or that a call uses as a value's name (`f(X = 1)`), stays in
-  the code. With them, a number value can be an expression of the variables (`+ - * / %`, brackets, `X[i]`, the current
+  (`v_X`). A global stays in the code when another file of the project names it, a call uses it as a value's name
+  (`f(X = 1)`), it is also a field's name (after a "."), or StarDraft keeps the name (`counter`, `current`, `P1` to
+  `P8`, the functions of expressions); also when a variable the import makes has its name. With them, a number value can be an expression of the variables (`+ - * / %`, brackets, `X[i]`, the current
   player), the same tree as the code's (brackets and spaces do not count; constants are worked out); a comparison of
   two numbers is Compare numbers; `X = a`, `X += a`, `X -= a`, `X++` and `X--` are Change a variable. Memory calls are
   the memory blocks (Write a byte, Write 2 bytes, Write 4 bytes, Change memory (EPD), Set memory bits (EPD), Memory
@@ -307,7 +308,8 @@ Users:
   other statement is mapped as one action. The parts of the sections (TRG-106f) are split the same way.
 - TRG-106b: Definitions / <file> also has a variable of the kind Code (TRG-44a) with the file's imports, its variables
   (other than those of TRG-106g) and the code after its triggers. When the code reads `cp` (EUD Editor 3: the player
-  whose triggers run), the project has a variable `cp` (TRG-106g), else `var cp` is in the code.
+  whose triggers run), the project has a variable `cp` (TRG-106g). When the file has a `cp` of its own, the triggers'
+  `cp` is renamed (`cp_2`), as EUD Editor 3's `cp` hides the file's own in its triggers.
 - TRG-106c: A trigger in Before the map's triggers, "<file>: each player's triggers", runs them as EUD Editor 3 does:
   For each player with Player 1, its triggers by Run a trigger in their order, then Player 2, and so on (first `cp =
   getcurpl()` when the code reads `cp`: Change a variable, cp set to the current player). The players of a trigger whose copies are the same and keep nothing from one

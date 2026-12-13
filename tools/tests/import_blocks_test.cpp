@@ -154,18 +154,22 @@ void testStatements() {
 void testLiftGlobals() {
     std::string eps = "import x;\nvar a = 5;\nvar b, c;\nconst K = 3;\nconst L = [1, 2, 3, 4, 5, 6, 7, 8];\nconst M = [0, 0, 0, 0, 0, 0, 0, 0];\n"
                       "const P = PVariable();\nvar kw = 0;\nvar d = dwread(0);\nfunction f() {\n    var inner = 1;\n}\n"
-                      "//END\nfunction g() { a = b + c + K + L[getcurpl()] + P[1] + M + inner; foo(kw = 1); \"a\"; x.a; }\n";
+                      "//END\nfunction g() { a = b + c + K + L[getcurpl()] + P[1] + M + inner; foo(kw = 1); \"a\"; x.q; }\n";
     const auto vars = importLiftGlobals(eps, eps.find("//END"), "uses c here");
     std::vector<std::string> names;
     for (const auto& v : vars) names.push_back(v.name);
     check(names == std::vector<std::string>({"a", "K", "L", "P"}), "globals: plain ones, not one used elsewhere, used as a call's value, or a list used whole");
     check(eps.find("v_a = b + c + v_K + v_L[getcurpl()] + v_P[1] + M + inner") != std::string::npos, "globals: each use renamed");
-    check(eps.find("\"a\"") != std::string::npos && eps.find("x.a;") != std::string::npos, "globals: not in strings or after a dot");
+    check(eps.find("\"a\"") != std::string::npos && eps.find("x.q;") != std::string::npos, "globals: not in strings or after a dot");
     check(eps.find("var a = 5;") == std::string::npos && eps.find("var b, c;") != std::string::npos && eps.find("const M = [") != std::string::npos,
           "globals: their declarations leave the code; the others stay");
     check(vars.size() == 4 && vars[2].variable.kind == TriggerVariable::Kind::PerPlayer && vars[2].variable.playerValues.size() == 8 &&
               vars[2].variable.playerValues[7] == "8" && vars[1].variable.kind == TriggerVariable::Kind::Constant && vars[1].variable.initial == "3",
           "globals: a list of 8 is a player array with its values; a const a constant");
+    std::string e2 = "var counter = 0;\nvar P1 = 0;\nvar hp = 0;\n/* } */\nfunction f() {\n/* { */\nvar n = 0;\n}\n/*\nvar z = 1;\n*/\nvar ok = 2;\n"
+                     "//END\nobject H { var hp; function g() { this.hp += counter + P1 + n + ok; } };\n";
+    const auto v2 = importLiftGlobals(e2, e2.find("//END"), "");
+    check(v2.size() == 1 && v2[0].name == "ok", "globals: not counter or P1, not a field's name, not in a function or a /* */ comment");
 }
 
 }  // namespace

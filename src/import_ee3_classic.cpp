@@ -731,13 +731,14 @@ std::vector<TriggerNode> importLiftGlobals(std::string& eps, size_t headEnd, con
     // The lines at the level of the file: depth 0 at their start.
     headEnd = std::min(headEnd, eps.size());
     int depth = 0;
+    bool inComment = false;  // (in a /* */ comment at the line's start)
     for (size_t at = 0; at < headEnd;) {
         size_t end = eps.find('\n', at);
         if (end == std::string::npos || end > headEnd) end = headEnd;
         std::string line = eps.substr(at, end - at);
         if (!line.empty() && line.back() == '\r') line.pop_back();
         const std::string t = trimmed(line);
-        if (depth == 0) {
+        if (depth == 0 && !inComment) {
             const auto decl = [&](const char* kw) { return t.rfind(kw, 0) == 0 && t.size() > 1 && t.back() == ';'; };
             if (decl("var ")) {
                 const std::string body = trimmed(t.substr(4, t.size() - 5));
@@ -774,12 +775,16 @@ std::vector<TriggerNode> importLiftGlobals(std::string& eps, size_t headEnd, con
         // (the depth after this line, past strings and comments)
         for (size_t i = 0; i < line.size(); ++i) {
             const char c = line[i];
-            if (c == '"' || c == '\'') {
+            if (inComment) {
+                if (c == '*' && i + 1 < line.size() && line[i + 1] == '/') inComment = false, ++i;
+            } else if (c == '"' || c == '\'') {
                 size_t e = i + 1;
                 while (e < line.size() && line[e] != c) e += line[e] == '\\' ? 2 : 1;
                 i = e;
             } else if (c == '/' && i + 1 < line.size() && line[i + 1] == '/') {
                 break;
+            } else if (c == '/' && i + 1 < line.size() && line[i + 1] == '*') {
+                inComment = true, ++i;
             } else if (c == '{') {
                 ++depth;
             } else if (c == '}') {
@@ -791,9 +796,23 @@ std::vector<TriggerNode> importLiftGlobals(std::string& eps, size_t headEnd, con
     for (const auto& g : found) ++declared[g.name];
 
     // Which of them can be StarDraft's: each use is one Build's name can take.
+    // Not: a name that StarDraft's expressions or variables keep for themselves, one that is also a field (after a "."),
+    // or one that other code names.
+    static const std::set<std::string> reserved = {"counter", "current", "name", "tbl", "EPD", "bread", "wread", "dwread", "dwread_epd"};
+    std::set<std::string> fields;
+    for (size_t i = eps.find('.'); i != std::string::npos; i = eps.find('.', i + 1)) {
+        size_t a = i + 1;
+        while (a < eps.size() && (eps[a] == ' ' || eps[a] == '\t')) ++a;
+        size_t e = a;
+        while (e < eps.size() && (std::isalnum(static_cast<unsigned char>(eps[e])) || eps[e] == '_')) ++e;
+        if (e > a) fields.insert(eps.substr(a, e - a));
+    }
     std::map<std::string, bool> ok;
-    for (const auto& g : found)
-        ok[g.name] = declared[g.name] == 1 && g.name.rfind("ClassicTriggerExec", 0) != 0 && !usesName(others, g.name);
+    for (const auto& g : found) {
+        const bool player = g.name.size() == 2 && (g.name[0] == 'P' || g.name[0] == 'p') && g.name[1] >= '1' && g.name[1] <= '8';
+        ok[g.name] = declared[g.name] == 1 && g.name.rfind("ClassicTriggerExec", 0) != 0 && !usesName(others, g.name) && !reserved.count(g.name) &&
+                     !player && !fields.count(g.name);
+    }
     std::set<std::string> taken;
     eachNameAt(eps, [&](size_t at, size_t n) { taken.insert(eps.substr(at, n)); });
     for (auto& [name, good] : ok) good = good && !taken.count("v_" + name);
@@ -881,13 +900,31 @@ bool ee3ClassicTriggerSet(const std::string& epsIn, const std::string& fileName,
     // The file's plain globals as the project's variables (with cp, the player whose triggers run, when the code reads it).
     std::string eps = epsIn;
     std::vector<TriggerNode> globals;
+    // EUD Editor 3's cp: declared here. When the file has a cp of its own (which EUD Editor 3's cp hides in the
+    // triggers), the triggers' cp gets another name.
+    bool cpMade = false;
+    std::string cpName = "cp";
     if (const size_t f0 = eps.find(fnHead); f0 != std::string::npos) {
-        if (usesName(eps.substr(f0), "cp") && !usesName(eps.substr(0, f0), "cp"))
-            eps.insert(0, "// The player whose triggers run (EUD Editor 3: cp)\nvar cp = 0;\n");
-        globals = importLiftGlobals(eps, eps.find(fnHead), others);
+        if (usesName(eps.substr(f0), "cp")) {
+            if (usesName(eps.substr(0, f0), "cp")) {
+                std::set<std::string> taken;
+                eachNameAt(eps, [&](size_t at, size_t n) { taken.insert(eps.substr(at, n)); });
+                for (int k = 2; taken.count(cpName) || taken.count("v_" + cpName); ++k) cpName = "cp_" + std::to_string(k);
+                std::string text = eps.substr(0, f0);
+                size_t last = f0;
+                eachNameAt(eps, [&](size_t at, size_t n) {
+                    if (at < f0 || eps.compare(at, n, "cp") != 0 || n != 2) return;
+                    text += eps.substr(last, at - last) + cpName;
+                    last = at + n;
+                });
+                eps = text + eps.substr(last);
+            }
+            eps.insert(0, "// The player whose triggers run (EUD Editor 3: cp)\nvar " + cpName + " = 0;\n"), cpMade = true;
+        }
+        globals = importLiftGlobals(eps, eps.find(fnHead), others + "\n" + identOf(fileName) + "_code\n");
     }
     mapper.setVariables(globals);
-    const bool cpVar = std::any_of(globals.begin(), globals.end(), [](const TriggerNode& v) { return v.name == "cp"; });
+    const bool cpVar = cpMade && std::any_of(globals.begin(), globals.end(), [&](const TriggerNode& v) { return v.name == cpName; });
     const size_t fn = eps.find(fnHead);
     if (fn == std::string::npos) return problems.push_back("classic triggers: the code has no ClassicTriggerExec"), false;
     const size_t fnEnd = closeOf(eps, fn + fnHead.size() - 1);
@@ -973,7 +1010,7 @@ bool ee3ClassicTriggerSet(const std::string& epsIn, const std::string& fileName,
 
     bool cp = false;  // the code reads cp (EUD Editor 3: the player whose triggers run, a constant in each player's part)
     for (const auto& [t, byPlayer] : copies)
-        for (const auto& [p, c] : byPlayer) cp = cp || usesName(c.all(), cpVar ? "v_cp" : "cp");
+        for (const auto& [p, c] : byPlayer) cp = cp || usesName(c.all(), cpVar ? "v_" + cpName : cpName);
 
     // Definitions / <file>: its code, and its triggers; Before the map's triggers: each player's triggers, in their order.
     TriggerNode folder = TriggerSet::newFolder(fileName);
@@ -1003,6 +1040,7 @@ bool ee3ClassicTriggerSet(const std::string& epsIn, const std::string& fileName,
     std::map<std::pair<int, size_t>, std::string> runName;  // (player, trigger): the trigger in Definitions that runs
     TriggerNode flags = TriggerSet::newFolder("Once for each player");  // (after the triggers)
     std::set<std::string> flagNames;
+    for (const TriggerNode& g : globals) flagNames.insert(g.name);
     for (const auto& [t, byPlayer] : copies) {
         const Ee3ClassicTrigger& info = triggers[t];
         std::string base = trimmed(info.name.substr(0, info.name.find('\n')));
@@ -1082,10 +1120,10 @@ bool ee3ClassicTriggerSet(const std::string& epsIn, const std::string& fileName,
         if (cp && cpVar) {
             const TriggerDef* sd = TriggerDef::find("act.setvar");
             TriggerCall setCp = TriggerCall::make(*sd);
-            setCp.args[size_t(sd->param("var"))] = "cp", setCp.args[size_t(sd->param("mod"))] = "SetTo", setCp.args[size_t(sd->param("value"))] = "current player";
+            setCp.args[size_t(sd->param("var"))] = cpName, setCp.args[size_t(sd->param("mod"))] = "SetTo", setCp.args[size_t(sd->param("value"))] = "current player";
             loop.lists[0].push_back(setCp);
         } else if (cp) {
-            loop.lists[0].push_back(ImportBlockMapper::rawAction("cp = getcurpl();"));
+            loop.lists[0].push_back(ImportBlockMapper::rawAction(cpName + " = getcurpl();"));
         }
         for (const auto& [pl, t] : order)
             if (pl == p) {
