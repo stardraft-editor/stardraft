@@ -49,6 +49,7 @@ inline bool isMeasureTool(int tool) { return tool == TMeasure || tool == TMeasur
 bool remixToolOn();                                   // Terrain mode, Remix brush, a map open
 void remixToolPicked();                               // (the strip: the tool picked; the selection becomes the reference)
 bool remixUseSelection();                             // (the selection becomes the reference; false: no selection)
+void remixSelection();                                // (the map's menu, Remix terrain: new terrain in the terrain selection)
 void remixMouseDown(float wx, float wy, unsigned mods);
 void remixMouseMove(float wx, float wy);
 void remixMouseUp();
