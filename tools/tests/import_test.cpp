@@ -409,10 +409,10 @@ static void e2sNativeTest(const GameData& data, const char* map, const fs::path&
               readFile(pr.folder() / "triggers" / "TriggerEditor.eps").find("// from the trigger editor") != std::string::npos,
           ("e2s native: TriggerEditor.eps, made from the tree, is the project's script " + err).c_str());
     CHECK(ok && std::find(names.begin(), names.end(), "triggers/tempcustomText.py") == names.end() &&
-              readFile(pr.folder() / "triggers" / "tempcustomText.py").find("from eudplib.memio.rwcommon import br1, bw1") != std::string::npos &&
+              readFile(pr.folder() / "triggers" / "tempcustomText.py").find("customText 0.5.2") != std::string::npos &&
               fs::exists(pr.folder() / "triggers" / "punitloop.py") &&
               !fs::exists(pr.folder() / "scripts" / "TriggerEditor.eps"),
-          "e2s native: its modules beside it (not sections), with the new eudplib places");
+          "e2s native: its modules beside it (not sections), customText 0.5.2 (it builds with euddraft 0.11)");
 }
 
 static void edsTest(const GameData& data, const char* map, const fs::path& dir) {

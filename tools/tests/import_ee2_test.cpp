@@ -138,7 +138,7 @@ void testEmpty() {
         "import punitloop as lp;\r\n"
         "import tempcustomText as tct;\r\n"
         "\r\n"
-        "var txtPtr;\r\n"
+        "var txtPtr, btnPtr, btnPos, oldCP;\r\n"
         "const trgk = $T('Artanis & safhfh');\r\n"
         "\r\n"     // GlobalVar
         "\r\n\r\n"  // AddText
@@ -580,6 +580,33 @@ void testLocationNumbers() {
     check(eps.find("MoveLocation((55), (0), (P1), (7))") != std::string::npos, "location numbers: written as they are");
 }
 
+void testEudplibGlobals() {
+    // A global variable named as an eudplib name (Gas): euddraft 0.11 refuses it, so it is renamed everywhere in the code,
+    // but not in strings, comments, members or other names; a parameter or a local of that name stays.
+    std::vector<std::string> renamed;
+    const std::string in = "var a, Gas = f(1, 2), Ore;\nconst Score = [0, 0];\nfunction g(Upgrade) { var Image = Gas + Ore; Score[1] = tct.Gas;\n"
+                           "  // Gas here\n  DisplayText(\"Gas\"); Gas_ = 1; GasX = 2; }\nvar Gas_;\n";
+    const std::string out = renameEudplibGlobals(in, renamed);
+    const std::string want = "var a, Gas_2 = f(1, 2), Ore_;\nconst Score_ = [0, 0];\nfunction g(Upgrade) { var Image = Gas_2 + Ore_; Score_[1] = tct.Gas;\n"
+                             "  // Gas here\n  DisplayText(\"Gas\"); Gas_ = 1; GasX = 2; }\nvar Gas_;\n";
+    check(out == want, "eudplib globals: renamed\n" + out);
+    check(renamed.size() == 3 && renamed[0] == "Gas is renamed Gas_2", "eudplib globals: each rename is said (" + std::to_string(renamed.size()) + ")");
+    std::vector<std::string> none;
+    check(renameEudplibGlobals("function f() { var Gas = 1; }\n", none) == "function f() { var Gas = 1; }\n" && none.empty(),
+          "eudplib globals: a local keeps its name");
+}
+
+void testPlayerName() {
+    // A player that is a variable's name (const PlayerID = getcurpl()): the name, not the value's index.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {
+        act("SetSupply", vals({"PlayerID", "1", "2", "limit * 2", "0"}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("SetMemoryEPD(EPD(0x582144) + (1) * 36 + (2) * 12 + (PlayerID), (7), limit * 2)") != std::string::npos,
+          "player name: written as it is\n" + eps.substr(eps.find("function Foo() {")));
+}
+
 void testValueNamesAParameter() {
     // A value that holds its kind's name and is also a parameter of the function (Corona TD: upgradePerk(Upgrade, Number)):
     // it names that parameter, so the code is written as EUD Editor 2 writes it, with no problem.
@@ -611,6 +638,8 @@ int main(int argc, char** argv) {
     testLaterActions();
     testValueNamesAParameter();
     testLocationNumbers();
+    testEudplibGlobals();
+    testPlayerName();
     testClassic();
     testLeftOut();
     testWithData();

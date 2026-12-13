@@ -36,6 +36,7 @@ namespace stardraft {
 namespace {
 
 #include "data/ee2_triggers.inc"
+#include "data/eudplib_globals.inc"
 
 constexpr const char* kNl = "\r\n";
 constexpr const char* kSep = "\xE0\xAE\x90";  // EUD Editor 2's value separator (U+0B90)
@@ -535,7 +536,10 @@ struct Gen {
     std::string parse(const Element& e, const std::string& value, const std::string& kind, bool isNumber) {
         std::string r = value;
         if (kind == "PlayerX") {
-            if (vbIs(value, 13)) r = "getcurpl()";
+            // EUD Editor 2 compares the value with 13; a name (a variable PlayerID) makes that throw, and it then writes the
+            // value's index, a player that the trigger does not mean. The name is written, as later forks of it write it.
+            double d;
+            if (vbNumber(value, d) && d == 13) r = "getcurpl()";
         } else if (kind == "VariableModifier") {
             static const char* const k[] = {"=", "+=", "-=", "*=", "/="};
             for (int i = 0; i < 5; ++i)
@@ -1409,7 +1413,7 @@ struct Gen {
         const auto line = [&](const std::string& s) { made += s + kNl; };
         line("import punitloop as lp;");
         line("import tempcustomText as tct;");
-        line(std::string(kNl) + "var txtPtr;");
+        line(std::string(kNl) + "var txtPtr, btnPtr, btnPos, oldCP;");  // (0.18 declares the last three for raw code to use)
         line("const trgk = $T('Artanis & safhfh');");
         where = "GlobalVar";
         line(toCode(*globalVar, -1));
@@ -1527,6 +1531,93 @@ struct Gen {
 
 }  // namespace
 
+// Calls f(at, length, depth) for each name of the code (not in a string or a comment; depth: the { } level).
+template <class F>
+static void eachName(const std::string& s, F&& f) {
+    int depth = 0;
+    auto isName = [](char c) { return std::isalnum(uint8_t(c)) || c == '_'; };
+    for (size_t i = 0; i < s.size();) {
+        const char c = s[i];
+        if (c == '/' && i + 1 < s.size() && s[i + 1] == '/') {
+            i = s.find('\n', i);
+            if (i == std::string::npos) return;
+        } else if (c == '/' && i + 1 < s.size() && s[i + 1] == '*') {
+            i = s.find("*/", i + 2);
+            if (i == std::string::npos) return;
+            i += 2;
+        } else if (c == '"' || c == '\'') {
+            for (++i; i < s.size() && s[i] != c && s[i] != '\n'; ++i)
+                if (s[i] == '\\') ++i;
+            ++i;
+        } else if (c == '{') {
+            ++depth, ++i;
+        } else if (c == '}') {
+            --depth, ++i;
+        } else if (isName(c) && !std::isdigit(uint8_t(c))) {
+            size_t e = i;
+            while (e < s.size() && isName(s[e])) ++e;
+            f(i, e - i, depth);
+            i = e;
+        } else if (std::isdigit(uint8_t(c))) {
+            while (i < s.size() && isName(s[i])) ++i;
+        } else {
+            ++i;
+        }
+    }
+}
+
+std::string renameEudplibGlobals(const std::string& eps, std::vector<std::string>& renamed) {
+    static const std::set<std::string_view> kGlobals(std::begin(kEudplibGlobals), std::end(kEudplibGlobals));
+    // The names of the global var and const statements: each name after var/const or after a "," at the statement's
+    // own level, up to its ";" (an initial value can hold calls and lists with commas).
+    std::set<std::string> all, clash;
+    eachName(eps, [&](size_t at, size_t n, int) { all.insert(eps.substr(at, n)); });
+    eachName(eps, [&](size_t at, size_t n, int depth) {
+        const std::string_view w(eps.data() + at, n);
+        if (depth != 0 || (w != "var" && w != "const")) return;
+        const size_t end = eps.find(';', at);
+        int level = 0;
+        bool expectName = true;
+        for (size_t i = at + n; i < (end == std::string::npos ? eps.size() : end); ++i) {
+            const char c = eps[i];
+            if (c == '(' || c == '[' || c == '{') ++level;
+            else if (c == ')' || c == ']' || c == '}') --level;
+            else if (c == '=' && level == 0) expectName = false;
+            else if (c == ',' && level == 0) expectName = true;
+            else if (expectName && (std::isalpha(uint8_t(c)) || c == '_')) {
+                size_t e = i;
+                while (e < eps.size() && (std::isalnum(uint8_t(eps[e])) || eps[e] == '_')) ++e;
+                if (const std::string name = eps.substr(i, e - i); kGlobals.count(name)) clash.insert(name);
+                expectName = false;
+                i = e - 1;
+            }
+        }
+    });
+    if (clash.empty()) return eps;
+    std::map<std::string, std::string> to;
+    for (const std::string& name : clash) {
+        std::string n = name + "_";
+        for (int k = 2; all.count(n) || kGlobals.count(n); ++k) n = name + "_" + std::to_string(k);
+        all.insert(n);
+        to[name] = n;
+        renamed.push_back(name + " is renamed " + n);
+    }
+    std::string out;
+    size_t last = 0;
+    eachName(eps, [&](size_t at, size_t n, int) {
+        const auto it = to.find(eps.substr(at, n));
+        if (it == to.end()) return;
+        size_t p = at;
+        while (p > 0 && (eps[p - 1] == ' ' || eps[p - 1] == '\t')) --p;
+        if (p > 0 && eps[p - 1] == '.') return;  // (a member: tct.Gas is the module's)
+        out.append(eps, last, at - last);
+        out += it->second;
+        last = at + n;
+    });
+    out.append(eps, last, std::string::npos);
+    return out;
+}
+
 bool ee2TriggerEditorCode(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps,
                           std::vector<std::pair<std::string, std::string>>& modules, std::vector<std::string>& problems) {
     eps.clear();
@@ -1567,6 +1658,10 @@ bool ee2TriggerEditorCode(const std::vector<std::string>& lines, const ImportCod
             g.complete = false;
         }
         eps = g.resolveUnset(eps);
+        std::vector<std::string> renamed;
+        eps = renameEudplibGlobals(eps, renamed);
+        for (const std::string& r : renamed)
+            g.problem("the global variable " + r + ": euddraft 0.10 and later refuse the old name, which eudplib now has");
     } catch (const std::bad_alloc&) {
         throw;
     } catch (...) {

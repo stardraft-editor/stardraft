@@ -11,7 +11,8 @@ trigger editor:
   it, size in bytes) with their StarCraft: Remastered addresses (Data/OffsetRemastered.txt; 0: none).
 - kEe2CUnitFields: the CUnit fields of the "struct" actions (Data/CUnitToTriggerEditor.txt).
 - kEe2Modules: the modules that EUD Editor 2 writes beside TriggerEditor.eps (Resources/punitloop.txt as
-  punitloop.py, Resources/customText.txt as tempcustomText.py).
+  punitloop.py; customText 0.5.2 of EUD Editor 2 0.18.1.7, Resources-0.18.1.7/customText.txt, as tempcustomText.py:
+  0.17.8.2's customText 0.2.1 needs eudplib functions that euddraft 0.10 and later no longer have).
 - kEe2Functions: the functions that EUD Editor 2 adds from its TEFunction folder when a trigger calls one that the
   project does not define (TEFunction/*.tfn).
 """
@@ -124,8 +125,9 @@ def main():
 
     parts += ["struct Ee2TextFile {", "    const char* name;", "    const char* text;", "};", "",
               "const Ee2TextFile kEe2Modules[] = {"]
-    for name, file, enc in (("punitloop.py", "punitloop.txt", "cp949"), ("tempcustomText.py", "customText.txt", "utf-8-sig")):
-        text = (src / "Resources" / file).read_bytes().decode(enc)
+    for name, file, enc in (("punitloop.py", "Resources/punitloop.txt", "cp949"),
+                            ("tempcustomText.py", "Resources-0.18.1.7/customText.txt", "utf-8-sig")):
+        text = (src / file).read_bytes().decode(enc)
         parts.append(f"    {{{cstr(name)},\n{literal(text)}}},")
     parts.append("};")
     parts.append("")

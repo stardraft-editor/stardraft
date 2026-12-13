@@ -280,7 +280,11 @@ Users:
   the action an epScript comment that is reported, never a placeholder that does not build. A value that names a variable or
   parameter the code declares (a function's `Upgrade`) is that variable, so the action is code.
 - TRG-108b: The actions and conditions are those of EUD Editor 2 up to 0.18.1.7: 0.17.8.2's, then those that
-  0.18.1.7 adds.
+  0.18.1.7 adds. The text module beside TriggerEditor.eps (tempcustomText.py) is 0.18.1.7's customText 0.5.2, which
+  builds with euddraft 0.11; a location number is written as it is, as 0.18 writes it.
+- TRG-108c: The made TriggerEditor.eps builds with euddraft 0.11. It declares `txtPtr, btnPtr, btnPos, oldCP` as 0.18
+  does. A global var or const whose name eudplib also has (a variable `Gas`) is renamed in the whole file (`Gas_`),
+  and the rename is reported. A player value that is a name (`PlayerID`) is written as it is, not as the value's index.
 - TRG-108a: An EUD Editor 2 text whose number is past the end of stat_txt.tbl is left out and reported; it is never
   silently dropped (StarCraft has no such string).
 - TRG-109: When EUD Editor 2's trigger code is only partly made, the importer uses the old build folder's
