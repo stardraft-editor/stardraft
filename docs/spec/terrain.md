@@ -684,7 +684,12 @@ Users (STRATEGY.md, "Users"):
   (it has a seed). Image and Remix have no Bases section: the same placing fits their maps of isometric terrain, but
   it is not offered yet.
 - TER-121: Measure (the ruler) is in the Select group of the Terrain tool strip, after Select, Lasso and Magic wand, in
-  every terrain kind. The Measure card
+  every terrain kind. It is Measure line: a drag draws a line on the map (free, in pixels, in the map), with its length in
+  tiles (32 pixels, one decimal) at its end, in the locations' names' font, while it is drawn and after. With Shift
+  its two ends go on the lines of View > Grid (32 x 32 at first), the tiles it goes through fill (one in each step of
+  the longer axis, as the Line tool's in Rectangle terrain), and the label is their number; the line stays until the next drag or Esc, and
+  Measure line has no card. The area's Measure tools are in Tools > Measure terrain area (area.draw: the area's tool
+  used last, Measure brush at first). Their Measure card
   has its shape (Brush, Rectangle, Polygon), which is the Measure tool in use: Measure
   brush (a drag marks tiles with a brush of W x H tiles, the strip's size; Alt+wheel: its size), Measure rectangle (a
   drag marks the tiles in a box, at the release) and Measure polygon (clicks put corners on tile corners; a click on the
@@ -759,7 +764,8 @@ Users (STRATEGY.md, "Users"):
   own creep.
 - TER-80: Fog at the start is the CHK MASK section: one byte for each tile, bit p set means unexplored (black) for player
   p + 1. Tiles that MASK does not have are 0xFF.
-- TER-81: Paint fog and Erase fog (Shift+F; tool group 6) change MASK for the players selected under the tools (1 to 8; at
+- TER-81: Paint fog and Erase fog (Shift+F; in the Spray group of the tool strip, after Spray, Jumble and the Remix
+  brush) change MASK for the players selected under the tools (1 to 8; at
   least one), with the brush, a rectangle or a fill. One edit is one undo step, "Change the fog of war". While a fog tool
   is on, the overlay shows the MASK of those players only: dark where all have fog, gray where some have it.
 - TER-82: View > Display > Fog of war shows what that player sees at the start: units' sight (the

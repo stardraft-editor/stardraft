@@ -1,9 +1,9 @@
 // The top tool bar (portable, core.inc): moved from main.cpp. Its instance (gTopBarView) is made by each program: the
 // Windows program shows it in its own view window under the menu; the SDL program places it under its menu bar.
 //
-// The bar: file and edit commands as icons, then (in the Map workspace) the modes' control (its own view, placed at
-// topBarModesRect), the turn and mirror buttons while something is on the cursor to place, the symmetry, then Build and Debug mode (a
-// project), and Report feedback at the right end.
+// The bar: file and edit commands as icons, then (in the Map workspace) the symmetry, the modes' control (its own view,
+// placed at topBarModesRect), the turn and mirror buttons while something is on the cursor to place, then Build and Debug
+// mode (a project), and Report feedback at the right end.
 
 // Collaborative editing (sdl_collab.inc): the others in the session, as the bar shows them; the Invite button's place in
 // the main window (the session's pop-out opens under it).
@@ -44,9 +44,17 @@ int topBarIconsWidth() {
     const int b = scale(32), gap = scale(2), group = scale(14);
     return scale(8) + int(std::size(kTopItems)) * (b + gap) + 5 * group;
 }
-// Where the modes' control is in the bar (the bar's coordinates): after the icons; Build goes after it, past a divider.
+// The symmetry's width in the bar (between the icons and the modes; its place is kept while the modes show): the
+// mirrors' button, the brushes and their arrows, the options' button, and the gap after it.
+int topBarSymmetryWidth() {
+    const int side = scale(stardraft::kit::kButtonH);
+    return topBarModesShown() ? side + scale(2) + scale(40) + scale(14) + scale(4) + side + scale(10) : 0;
+}
+// Where the modes' control is in the bar (the bar's coordinates): after the icons and the symmetry; Build goes after it,
+// past a divider.
 RECT topBarModesRect() {
-    const int bw = scale(112), bh = scale(stardraft::kit::kButtonH), by = (topBarHeight() - bh) / 2, bx = topBarIconsWidth() + scale(10);
+    const int bw = scale(112), bh = scale(stardraft::kit::kButtonH), by = (topBarHeight() - bh) / 2;
+    const int bx = topBarIconsWidth() + scale(10) + topBarSymmetryWidth();
     return {bx, by, bx + kModeCount * bw, by + bh};
 }
 
@@ -128,16 +136,17 @@ struct TopBarView final : stardraft::draw::View {
             }
             afterModes = tx - scale(3);
         }
-        // The symmetry (the map's, in every mode: VIEW-80): the mirrors' button (its row of mirrors: stripMirrorPopout),
-        // the brushes that go round the symmetry center (dots, and arrows that change them), then its options (...).
+        // The symmetry (the map's, in every mode: VIEW-80), before the modes: the mirrors' button (its row of mirrors:
+        // stripMirrorPopout), the brushes that go round the symmetry center (dots, and arrows that change them), then its
+        // options (...).
         brushesRc = {};
         if (topBarModesShown() && appState().ed && appState().ed->isOpen()) {
             using P = draw::Canvas::PointF;
             const Editor& ed = *appState().ed;
             const RECT mr = topBarModesRect();
             const int side = int(mr.bottom - mr.top), aw = scale(14), dw = scale(40), og = scale(4);
-            const int sx = afterModes + scale(10);
-            if (sx + side + scale(2) + dw + aw + og + side <= turnsRoom) {
+            const int sx = topBarIconsWidth() + scale(10);
+            {
                 const draw::Rect br{sx, int(mr.top), sx + side + scale(2), int(mr.bottom)};
                 const draw::Rect joined{sx, br.top, br.right + dw + aw, br.bottom};
                 const int mask = ed.mirrors();
@@ -178,7 +187,6 @@ struct TopBarView final : stardraft::draw::View {
                 for (int k = 0; k < 3; ++k) c.smoothEllipse(P{x0 + s / 2 - d / 2 + (k - 1) * s / 3, y0 + s / 2 - d / 2}, d, d, overO ? kText : kDim);
                 surface.add({o, nullptr, [this, o] { symmetryOptionsMenu(*this, {o.left, o.bottom}); },
                              tr(L"Symmetry options: the rotation, and in Terrain the copies to place and the terrain of each copy"), draw::Cursor::Hand});
-                afterModes = o.right;
             }
         }
         // The right end: Build (a project; its icon and name), then Report feedback in the corner.

@@ -794,7 +794,7 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
             else if (on > 0) setMessage(app, L"Symmetry anchor: drag it to move it, double-click it to remove it, right-click it for more");
         }
     }
-    if (areaMeasureMove(wx, wy)) return;
+    if (areaMeasureMove(wx, wy, mods)) return;
     if (app.drag == Drag::Paint && app.ed) {
         const uint16_t paint = currentTool(app) == TErase ? eraseTerrain(*app.ed) : uint16_t(app.palette);  // (Erase: Dirt)
         // Over the same terrain: new variants each half brush along the drag (not on every small move).

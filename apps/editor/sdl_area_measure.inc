@@ -1,9 +1,9 @@
 // Terrain's Measure tools on this system (core/area_measure.inc): the Measure card, a floating bar over the map with the
 // marked area's size, and the --check of the tools.
 namespace {
-// The card's content: the shape (Brush, Rectangle, Polygon: the Measure tool), then the three results (All, Walkable,
-// Buildable, in Nexus areas) as tiles and Clear. The mouse on a result shows that area on the map (a preview); a click
-// keeps it.
+// The card's content (the area's Measure tools; Measure line has no card: its length is on the map): the shape (Brush,
+// Rectangle, Polygon: the Measure tool), then the three results (All, Walkable, Buildable, in Nexus areas) as tiles and
+// Clear. The mouse on a result shows that area on the map (a preview); a click keeps it.
 class AreaMeasureBar final : public draw::View {
 public:
     AreaMeasureBar() {
@@ -14,8 +14,8 @@ public:
             shellFocusView();
         };
         add(clear_, {});
-        for (int i = 0; i < 3; ++i) {
-            shape_[i].setJoined(i > 0, i < 2);
+        for (int i = 0; i < kShapes; ++i) {
+            shape_[i].setJoined(i > 0, i < kShapes - 1);
             shape_[i].onClick = [i] {
                 areaMeasurePick(kShapeTools[i]);
                 shellFocusView();
@@ -25,10 +25,10 @@ public:
     }
     static draw::Point preferredSize() { return {scale(420), scale(80 + kit::kButtonH + 8)}; }
     void refresh() {
-        const wchar_t* const names[3] = {L"Brush", L"Rectangle", L"Polygon"};
+        const wchar_t* const names[kShapes] = {L"Brush", L"Rectangle", L"Polygon"};
         const int tool = currentTool();
-        for (int i = 0; i < 3; ++i) shape_[i].setText(tr(names[i]));  // (here, not in the constructor: the language is set by now)
-        for (int i = 0; i < 3; ++i) shape_[i].setTone(tool == kShapeTools[i] ? kit::Tone::Primary : kit::Tone::Normal);
+        for (int i = 0; i < kShapes; ++i) shape_[i].setText(tr(names[i]));  // (here, not in the constructor: the language is set by now)
+        for (int i = 0; i < kShapes; ++i) shape_[i].setTone(tool == kShapeTools[i] ? kit::Tone::Primary : kit::Tone::Normal);
         clear_.setEnabled(areaMeasureAny());
         invalidate();
     }
@@ -64,7 +64,8 @@ public:
 
 private:
     static int pad() { return FloatingCard::pad(); }
-    static constexpr int kShapeTools[3] = {TMeasure, TMeasureRect, TMeasurePoly};
+    static constexpr int kShapes = 3;
+    static constexpr int kShapeTools[kShapes] = {TMeasure, TMeasureRect, TMeasurePoly};
     int clearW() const { return scale(72); }
     int resultsTop() const { return pad() + scale(kit::kButtonH + 8); }  // (under the shape row)
     draw::Rect resultRect(int i) const {
@@ -79,8 +80,9 @@ private:
     void resized() override {
         const int bh = scale(kit::kButtonH), y = (resultsTop() + height() - pad() - bh) / 2;
         clear_.setFrame({width() - pad() - clearW(), y, width() - pad(), y + bh});
-        const int sw = (width() - 2 * pad()) / 3;
-        for (int i = 0; i < 3; ++i) shape_[i].setFrame({pad() + i * sw, pad(), i == 2 ? width() - pad() : pad() + (i + 1) * sw, pad() + bh});
+        const int sw = (width() - 2 * pad()) / kShapes;
+        for (int i = 0; i < kShapes; ++i)
+            shape_[i].setFrame({pad() + i * sw, pad(), i == kShapes - 1 ? width() - pad() : pad() + (i + 1) * sw, pad() + bh});
     }
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, kPanel);
@@ -99,7 +101,7 @@ private:
             c.text({r.left + scale(10), mid, r.right - scale(6), r.bottom - scale(4)}, tr(names[i]), shown ? kText : kDim, draw::kMiddle);
         }
     }
-    kit::Button clear_, shape_[3];
+    kit::Button clear_, shape_[kShapes];
     int hover_ = -1, kept_ = -1;  // the result under the mouse; the area shown before its preview (-1: none)
 };
 AreaMeasureBar gAreaBar;
@@ -113,11 +115,12 @@ struct AreaMeasureUiHooks {
 } gAreaMeasureUiHooks;
 } // namespace
 
-// Each frame: the Measure card shows while a Measure tool is in use (not when the user closed it), else it is hidden.
+// Each frame: the Measure card shows while an area's Measure tool is in use (not when the user closed it), else it is
+// hidden (Measure line has no card).
 // It does not take the keyboard: Esc and Enter stay the map's.
 void sdlAreaMeasureFrame() {
     static bool wasOn = false;
-    const bool on = gRoot && areaMeasureOn();
+    const bool on = gRoot && areaMeasureOn() && currentTool() != TMeasureLine;
     if (on && !wasOn) gAreaBarClosed = false;
     wasOn = on;
     if (on && !gAreaBarClosed) {
@@ -148,6 +151,18 @@ bool areaMeasureControlsCheck(const std::string& name, std::string& out) {
     };
     gAreaMeasure = {};
     check(!areaMeasureDown(64, 64, 0), "another tool measured");
+    gState.lastInGroup[7] = TMeasureLine;
+    areaMeasureCommand(ID_MEASURE_AREA);
+    check(currentTool() == TMeasure, "area.draw did not pick an area tool");
+    gState.toolByMode[int(Mode::Terrain)] = TMeasureLine;
+    sdlAreaMeasureFrame();
+    check(!gAreaCard.isShown(), "Measure line showed the card");
+    areaMeasureDown(64, 64, 0);  // (3 x 4 tiles: 5 tiles long)
+    areaMeasureMove(64 + 96, 64 + 128, 0);
+    areaMeasureUp();
+    check(std::abs(areaMeasureLineLength() - 160) < 0.01, "the line is not 160 pixels long");
+    check(areaMeasureKey(draw::Key::Escape) && areaMeasureLineLength() == 0, "Esc did not clear the line");
+    check(!areaMeasureKey(draw::Key::Escape), "Esc with no line was taken");
     gState.lastInGroup[7] = TMeasure;
     areaMeasureCommand(ID_MEASURE_AREA);
     check(areaMeasureOn() && currentTool() == TMeasure, "area.draw did not pick the Measure brush");
@@ -157,7 +172,7 @@ bool areaMeasureControlsCheck(const std::string& name, std::string& out) {
     const auto revision = gState.ed->revision();
     gState.brushSize = 1, gState.brushHeight = 0;
     areaMeasureDown(336, 336, 0);  // (tile 10,10 to 14,10: 5 tiles)
-    areaMeasureMove(464, 336);
+    areaMeasureMove(464, 336, 0);
     areaMeasureUp();
     check(tiles() == 5, "a stroke has gaps");
     gState.brushSize = 3, gState.brushHeight = 2;
@@ -178,7 +193,7 @@ bool areaMeasureControlsCheck(const std::string& name, std::string& out) {
     areaMeasureClear();
     gState.toolByMode[int(Mode::Terrain)] = TMeasureRect;
     areaMeasureDown(16 * 32 + 5, 16 * 32 + 5, 0);  // (tiles 16,16 to 19,18: 4 x 3)
-    areaMeasureMove(19 * 32 + 5, 18 * 32 + 5);
+    areaMeasureMove(19 * 32 + 5, 18 * 32 + 5, 0);
     check(tiles() == 0, "the rectangle marked before the release");
     areaMeasureUp();
     check(tiles() == 12, "the rectangle did not mark 4 x 3 tiles");

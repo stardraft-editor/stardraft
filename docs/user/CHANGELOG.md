@@ -28,7 +28,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Map formats: save for StarCraft: Remastered or StarCraft 1.16.1 (the New page, Save as, File > Reopen as).
 - Campaigns: decisions that choose the next map, and Build the campaign.
 - Program options > Keyboard shortcuts: change the keys of the menu commands.
-- Measure tools: brush, rectangle and polygon, in the Select group of the terrain tool strip.
+- Ruler: in the Select group of the terrain tool strip, it measures a line in tiles. Tools > Measure terrain area
+  measures an area with a brush, a rectangle or a polygon.
 - View > Display: show or hide terrain, doodads, sprites, units, start locations and locations.
 - New overlay: Pathing problems, where a unit does not fit through.
 - View > Edited graphics: see a project's .dat graphics changes on the map.

@@ -156,9 +156,10 @@ MenuModel buildMenuModel() {
     edit.push_back(menuSeparator());
     menuCommand(edit, "edit.resizeMap");
     // The Tools menu: the checks of the map, doodads where they fit (roadmap R37), the map revealers and the simulation.
-    MenuModel tools{menuItem(ID_SCEN_CHECK, L"&Check map")};  // (Measure: a Terrain tool)
+    MenuModel tools{menuItem(ID_SCEN_CHECK, L"&Check map")};
     {
         menuCommand(tools, "scen.checkPathing");
+        menuCommand(tools, "area.draw");  // (the area's Measure tools; the ruler, Measure line, is in the tool strip)
         tools.push_back(menuSeparator());
         MenuModel decorate;
         menuCommands(decorate, "Edit/Decorate");

@@ -586,13 +586,10 @@ constexpr const wchar_t* kRampTip = L"Ramp: paint along a cliff edge. Hold Shift
 constexpr const wchar_t* kFogTip = L"Paint fog: add fog of war for the selected players. A fogged tile is black in the game until a unit sees it.";
 constexpr const wchar_t* kFogEraseTip = L"Erase fog: remove fog of war for the selected players. These tiles start explored.";
 // The Terrain tools with the Bridge and the Ramp at their end, where the map's tileset has them (src/bridges.cpp,
-// src/ramps.cpp): one group's button when it has both. Then Paint fog and Erase fog, one group's button (6,
-// core/fog_layer.inc).
+// src/ramps.cpp): one group's button when it has both. (Paint fog and Erase fog are in the Spray group: sprayGroup.)
 std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools);
 std::vector<StripItem> withBridge(std::vector<StripItem> tools) {
-    tools = withBridgeOnly(std::move(tools));
-    tools.push_back(stripGroup(6, {{UiIcon::Fog, kFogTip, TFog, false}, {UiIcon::FogErase, kFogEraseTip, TFogErase, false}}));
-    return tools;
+    return withBridgeOnly(std::move(tools));
 }
 std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools) {
     AppState& app = appState();
@@ -608,25 +605,18 @@ std::vector<StripItem> withBridgeOnly(std::vector<StripItem> tools) {
     else if (group.size() == 2) tools.push_back(stripGroup(3, std::move(group)));
     return tools;
 }
-// Terrain's Select, Lasso, Magic wand and Measure: one group's button (4). Select stays the mode's selection (select:
-// true). Measure (core/area_measure.inc) is one member: the Measure card has its shapes (brush, rectangle, polygon); the
-// member is the shape in use, else the one used last (lastInGroup[7]).
+// Terrain's Select, Lasso, Magic wand and Measure (the ruler: Measure line, core/area_measure.inc): one group's button
+// (4). Select stays the mode's selection (select: true). The area's Measure tools are in the Tools menu (area.draw).
 StripItem selectGroup(StripItem select) {
-    AppState& app = appState();
-    const int now = app.toolByMode[int(Mode::Terrain)], last = app.lastInGroup[7];
-    const int measure = isMeasureTool(now) ? now : isMeasureTool(last) ? last : int(TMeasure);
-    if (isMeasureTool(app.lastInGroup[4])) app.lastInGroup[4] = measure;  // (the shape may have changed on the card)
     return stripGroup(4, {std::move(select), {UiIcon::Lasso, L"Lasso: draw round the tiles to select. Shift adds, Ctrl removes. Then Ctrl+C copies, and Move moves them.", TLasso, false}, {UiIcon::Wand, L"Magic wand: click terrain to select its connected area. Shift+click adds, Ctrl+click removes.", TWand, false},
-                          {UiIcon::Ruler,
-                           measure == TMeasureRect ? L"Measure rectangle: drag a box to measure its terrain. Ctrl+drag takes tiles out."
-                           : measure == TMeasurePoly ? L"Measure polygon: click the corners, then press Enter. Ctrl+click on the first corner takes tiles out."
-                           : L"Measure brush: drag over terrain to measure its area. Ctrl+drag takes tiles out.",
-                           measure, false}});
+                          {UiIcon::Ruler, L"Measure: drag a line to see its length in tiles. Hold Shift to snap to the grid and fill the tiles.", TMeasureLine, false}});
 }
-// Terrain's Spray and Jumble, then the Remix brush (core/remix_tool.inc): one group's button (1). All three make
-// random terrain; one button keeps the Terrain tools in one row of the strip.
+// Terrain's Spray and Jumble, then the Remix brush (core/remix_tool.inc), Paint fog and Erase fog (core/fog_layer.inc):
+// one group's button (1), which keeps the Terrain tools in one row of the strip.
 StripItem sprayGroup(std::vector<StripItem> members) {
     members.push_back({UiIcon::Remix, L"Remix brush: paint terrain like the map's terrain. To paint terrain like an area, select the area, then click this tool.", TRemix, false});
+    members.push_back({UiIcon::Fog, kFogTip, TFog, false});
+    members.push_back({UiIcon::FogErase, kFogEraseTip, TFogErase, false});
     return stripGroup(1, std::move(members));
 }
 // Every mode's tools, Select first. Select is the mode's tool with nothing picked (Terrain has a Select tool of its

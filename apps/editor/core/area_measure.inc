@@ -1,4 +1,6 @@
-// Terrain's Measure tools (the ruler's group; docs/spec/terrain.md TER-121): Measure brush (TMeasure: a drag marks tiles
+// Terrain's Measure tools (docs/spec/terrain.md TER-121): Measure line (TMeasureLine, the ruler in the tool strip: a
+// drag draws a line with its length in tiles at its end; the line stays until the next drag or Esc), and the area's
+// tools (Tools > Measure terrain area): Measure brush (TMeasure: a drag marks tiles
 // with the brush, W x H tiles), Measure rectangle (TMeasureRect: a drag marks the tiles in a box) and Measure polygon
 // (TMeasurePoly: clicks put corners; a click on the first corner, a double click or Enter closes it and marks the tiles
 // in it). Ctrl (Ctrl+drag; Ctrl on a polygon's first corner) takes tiles out. The Measure card (sdl_area_measure.inc)
@@ -14,6 +16,11 @@ struct AreaMeasureState {
     int left = 0, top = 0, right = 0, bottom = 0;
     std::pair<int, int> lastTile, rectFrom;  // (the brush's last tile; the rectangle's first tile)
     std::vector<std::pair<int, int>> points;  // the polygon's corners (tile corners) while it is drawn
+    bool line = false;  // Measure line: a line is there (from lineFrom to lineTo, in pixels)
+    float lineFrom[2] = {}, lineTo[2] = {};
+    bool lineTiles = false;  // Shift: the line's two ends on the lines of View > Grid (32 x 32 at first), and its tiles fill
+    float lineStart[2] = {};  // (the press's place: Shift snaps it, and its release puts it back)
+    float lineMouse[2] = {};  // (the mouse's place: Shift's press or release moves the end again)
     MeasuredArea result;
     std::vector<uint8_t> selected;
     std::vector<std::vector<uint8_t>> history;
@@ -103,14 +110,15 @@ void areaMeasureClear() {
 void setMode(Mode m);
 void fillToolCombo(AppState& app);
 void shellToolsChanged();  // (the shell)
-// area.draw: the Measure tool used last (Terrain mode); area.clear: no marks.
+// area.draw: the area's Measure tool used last (Terrain mode); area.clear: no marks.
 bool areaMeasureCommand(int id) {
     if (id != ID_MEASURE_AREA && id != ID_MEASURE_AREA_CLEAR) return false;
     AppState& app = appState();
     if (id == ID_MEASURE_AREA_CLEAR) areaMeasureClear();
     else if (app.ed && app.ed->isOpen()) {
         if (app.mode != Mode::Terrain) setMode(Mode::Terrain);
-        app.toolByMode[int(Mode::Terrain)] = isMeasureTool(app.lastInGroup[7]) ? app.lastInGroup[7] : TMeasure;
+        const int last = app.lastInGroup[7];
+        app.toolByMode[int(Mode::Terrain)] = isMeasureTool(last) && last != TMeasureLine ? last : TMeasure;
         fillToolCombo(app);
     }
     areaMeasureChanged();
@@ -182,9 +190,67 @@ void areaMeasureAddPoint(std::pair<int, int> p) {
     if (!points.empty() && points.back() == p) return;
     points.push_back(p);
 }
+// Measure line's tiles with Shift: the tiles that the line goes through, one in each step of the longer axis (as the
+// Line tool's in Rectangle terrain). An end on a tile's edge is in the tile on the line's side.
+std::vector<std::pair<int, int>> areaMeasureLineTileList() {
+    std::vector<std::pair<int, int>> out;
+    const float* a = gAreaMeasure.lineFrom;
+    const float* b = gAreaMeasure.lineTo;
+    const auto& ed = *appState().ed;
+    auto tile = [&](const float* p, const float* q, int i, int tiles) {  // (half a pixel toward the other end)
+        const float v = p[i] + (q[i] > p[i] ? .5f : q[i] < p[i] ? -.5f : 0);
+        return std::clamp(int(std::floor(v / 32)), 0, tiles - 1);
+    };
+    const int x0 = tile(a, b, 0, ed.width()), y0 = tile(a, b, 1, ed.height()), x1 = tile(b, a, 0, ed.width()), y1 = tile(b, a, 1, ed.height());
+    const int steps = std::max(std::abs(x1 - x0), std::abs(y1 - y0));
+    for (int n = 0; n <= steps; ++n)
+        out.push_back({x0 + (steps ? int(std::lround(double(x1 - x0) * n / steps)) : 0), y0 + (steps ? int(std::lround(double(y1 - y0) * n / steps)) : 0)});
+    return out;
+}
+// Measure line's ends: the press's place and the mouse at (x, y), in the map; with Shift (lineTiles) each on the nearest
+// line of the grid (View > Grid: snapGridX, snapGridY).
+void areaMeasureLineEnd(float x, float y) {
+    const auto& ed = *appState().ed;
+    const float w = float(ed.width() * 32), h = float(ed.height() * 32);
+    const bool snap = gAreaMeasure.lineTiles;
+    gAreaMeasure.lineFrom[0] = std::clamp(snapGridX(gAreaMeasure.lineStart[0], snap), 0.0f, w);
+    gAreaMeasure.lineFrom[1] = std::clamp(snapGridY(gAreaMeasure.lineStart[1], snap), 0.0f, h);
+    gAreaMeasure.lineTo[0] = std::clamp(snapGridX(x, snap), 0.0f, w), gAreaMeasure.lineTo[1] = std::clamp(snapGridY(y, snap), 0.0f, h);
+}
+// Measure line's length in pixels (0: no line).
+double areaMeasureLineLength() {
+    if (!areaMeasureCurrent() || !gAreaMeasure.line) return 0;
+    return std::hypot(double(gAreaMeasure.lineTo[0] - gAreaMeasure.lineFrom[0]), double(gAreaMeasure.lineTo[1] - gAreaMeasure.lineFrom[1]));
+}
+// Measure line's label: the line's length in tiles, at its end (map pixels). False: no line shows.
+bool areaMeasureLineLabel(float& x, float& y, std::wstring& text) {
+    if (!areaMeasureOn() || currentTool(appState()) != TMeasureLine || !areaMeasureCurrent() || !gAreaMeasure.line) return false;
+    wchar_t v[32];
+    if (gAreaMeasure.lineTiles) {  // (Shift: the number of tiles it fills)
+        const size_t n = areaMeasureLineTileList().size();
+        std::swprintf(v, 32, L"%zu", n);
+        text = std::wstring(v) + L" " + tr(n == 1 ? L"tile" : L"tiles");
+    } else {
+        const double tiles = areaMeasureLineLength() / 32;
+        std::swprintf(v, 32, L"%.1f", tiles);
+        text = std::wstring(v) + L" " + tr(tiles == 1 ? L"tile" : L"tiles");
+    }
+    const float zoom = std::max(.01f, appState().zoom);
+    x = gAreaMeasure.lineTo[0] + 8 / zoom, y = gAreaMeasure.lineTo[1] + 8 / zoom;
+    return true;
+}
 bool areaMeasureDown(float x, float y, unsigned mods) {
     if (!areaMeasureOn() || !areaMeasureBegin()) return false;
     const int tool = currentTool(appState());
+    if (tool == TMeasureLine) {  // (a new line from here; the old one goes)
+        const auto& ed = *appState().ed;
+        x = std::clamp(x, 0.0f, float(ed.width() * 32)), y = std::clamp(y, 0.0f, float(ed.height() * 32));
+        gAreaMeasure.line = true, gAreaMeasure.held = true, gAreaMeasure.lineTiles = (mods & draw::kShift) != 0;
+        gAreaMeasure.lineStart[0] = x, gAreaMeasure.lineStart[1] = y;
+        areaMeasureLineEnd(x, y);
+        areaMeasureChanged();
+        return true;
+    }
     if (tool == TMeasurePoly) {
         const auto p = areaMeasurePoint(x, y);
         if (gAreaMeasure.points.empty()) gAreaMeasure.erase = (mods & draw::kCtrl) != 0;
@@ -201,10 +267,16 @@ bool areaMeasureDown(float x, float y, unsigned mods) {
     areaMeasureChanged();
     return true;
 }
-bool areaMeasureMove(float x, float y) {
+bool areaMeasureMove(float x, float y, unsigned mods) {
     if (!areaMeasureOn()) return false;
     appState().dirty = true;  // (the brush's outline, the box and the polygon's next side follow the mouse)
     if (!gAreaMeasure.held || !areaMeasureCurrent()) return false;
+    if (currentTool(appState()) == TMeasureLine) {
+        gAreaMeasure.lineTiles = (mods & draw::kShift) != 0;
+        areaMeasureLineEnd(x, y);
+        areaMeasureChanged();
+        return true;
+    }
     const auto next = areaMeasureTile(x, y);
     if (currentTool(appState()) == TMeasure) areaMeasureMarkLine(gAreaMeasure.lastTile, next);
     gAreaMeasure.lastTile = next;
@@ -218,6 +290,7 @@ bool areaMeasureUp() {
     gAreaMeasure.held = false;
     if (!areaMeasureOn()) return false;
     if (!areaMeasureCurrent()) return true;
+    if (currentTool(appState()) == TMeasureLine) return areaMeasureChanged(), true;
     if (currentTool(appState()) == TMeasureRect) {
         int l, t, r, b;
         areaMeasureRectOf(gAreaMeasure.lastTile, l, t, r, b);
@@ -235,12 +308,18 @@ bool areaMeasureRight() {
     areaMeasureChanged();
     return true;
 }
-// Enter with Measure polygon closes the polygon. Esc with a Measure tool: the polygon's corners go, else the marks
-// (Ctrl+Z brings them back); with no marks, Esc does what it does elsewhere.
+// Enter with Measure polygon closes the polygon. Esc with a Measure tool: Measure line's line goes, else the polygon's
+// corners, else the marks (Ctrl+Z brings them back); with none of them, Esc does what it does elsewhere.
 bool areaMeasureKey(draw::Key key) {
     if (!areaMeasureOn() || !areaMeasureCurrent()) return false;
     if (key == draw::Key::Enter) return areaMeasurePolyClose();
     if (key != draw::Key::Escape) return false;
+    if (currentTool(appState()) == TMeasureLine) {
+        if (!gAreaMeasure.line) return false;
+        gAreaMeasure.line = gAreaMeasure.held = false;
+        areaMeasureChanged();
+        return true;
+    }
     if (!gAreaMeasure.points.empty()) {
         gAreaMeasure.points.clear();
         areaMeasureChanged();
@@ -276,6 +355,19 @@ void areaMeasureScene(render::Scene& s) {
         }
     }
     const int tool = currentTool(app);
+    if (tool == TMeasureLine) {  // the line, its two ends, and its length in tiles at its end
+        if (!gAreaMeasure.line) return;
+        const uint32_t lc = 0x8CE7C9F0;
+        if (gAreaMeasure.lineTiles)  // (Shift: its tiles, as the marked area's)
+            for (const auto& [tx, ty] : areaMeasureLineTileList())
+                s.rects.push_back({float(tx * 32), float(ty * 32), float(tx * 32 + 32), float(ty * 32 + 32), 0x8CE7C960, true});
+        const float* a = gAreaMeasure.lineFrom;
+        const float* b = gAreaMeasure.lineTo;
+        s.rects.push_back({a[0], a[1], b[0], b[1], lc, false, 2.0f, true, true});
+        const float half = 3 / std::max(.01f, app.zoom);
+        for (const float* p : {a, b}) s.rects.push_back({p[0] - half, p[1] - half, p[0] + half, p[1] + half, lc, true});
+        return;  // (its length: areaMeasureLineLabel, drawn as the locations' names are)
+    }
     const uint32_t color = gAreaMeasure.erase && (gAreaMeasure.held || !gAreaMeasure.points.empty()) ? 0xEFA995B0 : 0x8CE7C9B0;
     if (tool == TMeasurePoly) {  // the corners, their sides and the next side to the mouse
         const auto& p = gAreaMeasure.points;
