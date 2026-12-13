@@ -233,7 +233,7 @@ Users:
     for Player 1 to Player 8.
   - A player can make a unit type (condition and action): 0x57F27C, 1 byte for each unit type, 228 for a player.
   - A player is allied with a player: 0x58D634, 1 byte for each other player, 12 for a player; 0 is enemy.
-  - Shared vision (condition and action): 0x57F1EC, 4 bytes for a player: a bit for each player that gives it vision.
+  - Shared vision (condition and action): 0x57F1EC, 4 bytes for a player: a bit for each player that its units see for (the giver's entry has the taker's bit). The other player sees the change when the giver's units next update their sight.
   - Units a player has selected, A unit is selected, For each selected unit: 0x6284E8, 12 unit pointers for a player;
     the first 0 ends the selection. The game has selections for Player 1 to Player 8: another player is an error
     when it is a constant, and has no selection (and a start location of 0, 0) when it comes from a value. The loop's

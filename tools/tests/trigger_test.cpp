@@ -1114,7 +1114,8 @@ int main(int argc, char** argv) {
                       ucode.find("import .sdlib.f_sd_tileAt;") != std::string::npos,
                   "The tile under a unit reads the tile or the tile group at the unit's place");
             const std::string lib2 = TriggerSet::helperLibrary();
-            check(lib2.find("function sd_sharesVision(giver, taker)") != std::string::npos && lib2.find("(from") == std::string::npos && lib2.find("function sd_selected(ptr, p)") != std::string::npos,
+            check(lib2.find("function sd_sharesVision(giver, taker)") != std::string::npos && lib2.find("const at = 0x57F1EC + 4 * giver;\n    const bit = 1 << taker;") != std::string::npos &&
+                      lib2.find("return (dwread(0x57F1EC + 4 * giver) >> taker) & 1;") != std::string::npos && lib2.find("(from") == std::string::npos && lib2.find("function sd_selected(ptr, p)") != std::string::npos,
                   "game data: the helpers (no parameter named from: a reserved word)");
         }
         // Create units: the game makes no unit of a type that StarEdit does not list (a trap, a larva); a mineral field is made.

@@ -3311,8 +3311,9 @@ std::string TriggerSet::helperLibrary() {
     out += "function sd_centerViewAll(where) {  // the view of this computer's player\n"
            "    const cp = getcurpl();\n    setcurpl(getuserplayerid());\n    CenterView(where);\n    setcurpl(cp);\n}\n";
     // Shared vision: for each player, a bit for each player that gives it vision (0x57F1EC, 4 bytes for a player).
-    out += "function sd_sharesVision(giver, taker) {\n    return (dwread(0x57F1EC + 4 * taker) >> giver) & 1;\n}\n"
-           "function sd_shareVision(giver, taker, mode) {  // mode 1: on, 0: off, 2: the other way\n    const at = 0x57F1EC + 4 * taker;\n    const bit = 1 << giver;\n"
+    // Shared vision: each player has the set of players that its units see for (0x57F1EC, a bit for a player).
+    out += "function sd_sharesVision(giver, taker) {\n    return (dwread(0x57F1EC + 4 * giver) >> taker) & 1;\n}\n"
+           "function sd_shareVision(giver, taker, mode) {  // mode 1: on, 0: off, 2: the other way\n    const at = 0x57F1EC + 4 * giver;\n    const bit = 1 << taker;\n"
            "    const v = dwread(at);\n    if (mode == 1) dwwrite(at, v | bit);\n    else if (mode == 0) dwwrite(at, v & ~bit);\n    else dwwrite(at, v ^ bit);\n}\n";
     // The selections: 12 unit pointers for each player (0x6284E8), the first 0 ends a selection.
     out += "function sd_startX(p) {  // the start locations: x and y (2 bytes each) for Player 1 to Player 8\n    if (p > 7) return 0;\n    return wread(0x58D720 + 4 * p);\n}\n"
