@@ -533,6 +533,16 @@ void testSamples(const std::filesystem::path& folder, const std::filesystem::pat
 
 }  // namespace
 
+void testUnusedValues() {
+    // ChatAnnouncement lists a Player value its code never reads: left unset, it must not be reported as a placeholder.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {act("ChatAnnouncement", vals({"Player", "Hi"}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("chatAnnouncement") != std::string::npos, "unused value: the action is written");
+    check(problems.empty(), "unused value: an unset value the code does not use is not a problem (" + std::to_string(problems.size()) + ")");
+}
+
 int main(int argc, char** argv) {
     std::filesystem::path samples, out;
     if (argc > 3) out = argv[3];
@@ -544,6 +554,7 @@ int main(int argc, char** argv) {
     testEmpty();
     testElements();
     testFunctions();
+    testUnusedValues();
     testClassic();
     testLeftOut();
     testWithData();
