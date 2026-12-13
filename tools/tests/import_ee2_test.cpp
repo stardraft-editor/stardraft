@@ -607,6 +607,17 @@ void testPlayerName() {
           "player name: written as it is\n" + eps.substr(eps.find("function Foo() {")));
 }
 
+void testChatWrite() {
+    // ChatWrite calls a function that no customText has: a comment, reported.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {act("ChatWrite", vals({"11", "\"hi\""}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("tct.chatwrite") == std::string::npos && eps.find("// EUD Editor 2 action ChatWrite") != std::string::npos &&
+              hasProblem(problems, "no chatwrite"),
+          "ChatWrite: a comment, reported");
+}
+
 void testValueNamesAParameter() {
     // A value that holds its kind's name and is also a parameter of the function (Corona TD: upgradePerk(Upgrade, Number)):
     // it names that parameter, so the code is written as EUD Editor 2 writes it, with no problem.
@@ -640,6 +651,7 @@ int main(int argc, char** argv) {
     testLocationNumbers();
     testEudplibGlobals();
     testPlayerName();
+    testChatWrite();
     testClassic();
     testLeftOut();
     testWithData();

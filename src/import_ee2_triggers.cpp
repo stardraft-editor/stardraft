@@ -930,6 +930,8 @@ struct Gen {
     std::string actConCode(const Element& e) {
         if (!e.ac) return comment(e, "EUD Editor 2 (up to 0.18.1.7) has no " + std::string(e.type == Act ? "action" : "condition") + " of that name");
         const std::string name = e.ac->name;
+        // ChatWrite calls tct.chatwrite, which no customText of EUD Editor 2 has: its build fails there too.
+        if (e.type == Act && name == "ChatWrite") return comment(e, "EUD Editor 2's customText has no chatwrite, so this action never builds");
         std::string t = e.ac->code;
         fail.clear();
         if (e.type == Act) {
