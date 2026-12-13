@@ -1708,7 +1708,7 @@ struct Gen {
             globals += "const " + w + " = Db(u2utf8(" + quote(text) + "));\n";
             return "sd_chatNumber(sd_chatptr, sd_chatlen, " + w + ", " + std::to_string(text.size()) + ")";
         }
-        if (id == "val.tileat" || id == "val.tileatxy" || id == "val.tileatunit") {  // the map's tiles in the game's memory (roadmap R58)
+        if (id == "val.tileat" || id == "val.tileatxy" || id == "val.tileatunit") {  // the map's tiles, a copy made at Build (roadmap R58)
             helpers.insert("tile");
             const std::string group = raw(c, *d, "part") == "group" ? "1" : "0";
             if (id == "val.tileatunit") {
@@ -3390,13 +3390,18 @@ std::string TriggerSet::helperLibrary() {
            "        if (k == wl) {\n            var q = p + i + wl;\n            while (q < p + n && bread(q) == 32) q++;\n            var v = 0;\n"
            "            while (q < p + n) {\n                const ch = bread(q);\n                if (ch < 48 || ch > 57) break;\n"
            "                v = v * 10 + ch - 48;\n                q++;\n            }\n            return v;\n        }\n    }\n    return 0;\n}\n";
-    // The tile at a point (roadmap R58): the map's tile values (MTXM: group x 16 + subtile, 2 bytes each, row by row) at
-    // the address that 0x5993C4 holds; the map's width and height in tiles at 0x57F1D4 and 0x57F1D6 (the EUD Book; EUD
-    // Editor's offsets). A point outside the map takes the nearest edge (a negative one, an unsigned value of 2^31 or
-    // more, the left or top edge).
-    out += "function sd_tileAt(x, y, group) {\n    const w = wread(0x57F1D4);\n    const h = wread(0x57F1D6);\n    var tx = x / 32;\n    var ty = y / 32;\n"
+    // The tile at a point (roadmap R58): the map's tile values (MTXM: group x 16 + subtile, 2 bytes each, row by row)
+    // and the map's width and height in tiles (DIM). A point outside the map takes the nearest edge (a negative one,
+    // an unsigned value of 2^31 or more, the left or top edge).
+    // The tiles come from the map file at Build (a copy in the map's own data): StarCraft: Remastered gives 0 for the
+    // game's tile memory (behind the pointer at 0x5993C4). A short MTXM section gets zeros to the map's size.
+    out += "const sd_mapChk = GetChkTokenized();\n"
+           "const sd_mapW = b2i2(sd_mapChk.getsection(\"DIM\"));\n"
+           "const sd_mapH = b2i2(sd_mapChk.getsection(\"DIM\"), 2);\n"
+           "const sd_mapTiles = Db(sd_mapChk.getsection(\"MTXM\").ljust(2 * sd_mapW * sd_mapH + 4, py_eval(\"bytes(1)\")));\n"
+           "function sd_tileAt(x, y, group) {\n    const w = sd_mapW;\n    const h = sd_mapH;\n    var tx = x / 32;\n    var ty = y / 32;\n"
            "    if (x >= 0x80000000) tx = 0;\n    if (y >= 0x80000000) ty = 0;\n"
-           "    if (tx >= w) tx = w - 1;\n    if (ty >= h) ty = h - 1;\n    const v = wread(dwread(0x5993C4) + 2 * (ty * w + tx));\n"
+           "    if (tx >= w) tx = w - 1;\n    if (ty >= h) ty = h - 1;\n    const v = wread(sd_mapTiles + 2 * (ty * w + tx));\n"
            "    if (group) return v / 16;\n    return v;\n}\n"
            "function sd_tileAtLoc(loc, group) {\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
            "    return sd_tileAt((dwread(a) + dwread(a + 8)) / 2, (dwread(a + 4) + dwread(a + 12)) / 2, group);\n}\n";
