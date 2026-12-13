@@ -893,6 +893,13 @@ int main(int argc, char** argv) {
               code.find("bwrite(sd_techAddr(getcurpl(), EncodeTech(\"Stim Packs\")), 1);") != std::string::npos && code.find("import .sdlib.f_sd_upgradeAddr;") != std::string::npos && TriggerSet::helperLibrary().find("function sd_upgradeAddr(pl, u)") != std::string::npos &&
               code.find("(bread(sd_techAddr(getcurpl(), EncodeTech(\"Stim Packs\"))) != 0)") != std::string::npos && code.find("(bread(sd_upgradeAddr(getcurpl(), EncodeUpgrade(\"Terran Infantry Weapons\"))) < 3)") != std::string::npos,
           "upgrades and technology: set, add, check (with their helper functions)");
+    {
+        const std::string lib = TriggerSet::helperLibrary();
+        // The game does not show an empty text, so the lines get a text that shows nothing (character 13).
+        check(lib.find("printAt(line, \"\\x0D\");") != std::string::npos && lib.find("printAllAt(line, \"\\x0D\");") != std::string::npos &&
+                  lib.find("printAt(line, \"\");") == std::string::npos,
+              "Clear the messages: each line gets a text that is not empty");
+    }
     check(code.find(", 0, 1, 20);") != std::string::npos && code.find(", 2, 0, 5);") != std::string::npos && code.find("import .sdlib.f_sd_vital;") != std::string::npos && TriggerSet::helperLibrary().find("function sd_vital(u: CUnit") != std::string::npos &&
               TriggerSet::helperLibrary().find("function sd_maxEnergy(u: CUnit)") != std::string::npos,
           "a unit's hit points, shields or energy: increase (up to the most) and decrease (no hit points: dies)");

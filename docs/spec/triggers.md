@@ -197,6 +197,8 @@ Users:
 - TRG-159: A direction (between two units, between two locations, a location turned around another) is
   `atan2_256(y, x)`: y before x. 0 is up and 64 is right, as A point at a direction and Shift a location in a
   direction count them.
+- TRG-160: Clear the messages prints character 13 (a text that shows nothing) on each of the 11 message lines. The game
+  does not show an empty text: the line keeps what it has.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.

@@ -2507,7 +2507,7 @@ struct Gen {
             helpers.insert("refresh");
             return "sd_refreshButtons();" + tag + "\n";
         }
-        if (id == "act.clearmessages") {  // an empty text on each of the 11 message lines (not the center line)
+        if (id == "act.clearmessages") {  // a text that shows nothing on each of the 11 message lines (not the center line)
             helpers.insert("clearmsg");
             return std::string(all ? "sd_clearMessagesAll();" : "sd_clearMessages();") + tag + "\n";
         }
@@ -3267,9 +3267,10 @@ std::string TriggerSet::helperLibrary() {
            "function sd_clamp(a, low, high) {\n    if (a < low) return low;\n    if (a > high) return high;\n    return a;\n}\n"
            "function sd_playerCount() {  // Player 1 to Player 8 in the game\n    var n = 0;\n"
            "    for (var pl = 0; pl < 8; pl++) {\n        if (playerexist(pl)) n += 1;\n    }\n    return n;\n}\n";
-    out += "function sd_clearMessages() {  // an empty text on each of the 11 message lines (not the center line)\n"
-           "    for (var line = 0; line < 11; line++) printAt(line, \"\");\n}\n"
-           "function sd_clearMessagesAll() {\n    for (var line = 0; line < 11; line++) printAllAt(line, \"\");\n}\n";
+    // The game does not show an empty text: the line keeps what it has. Character 13 shows nothing, and the text is not empty.
+    out += "function sd_clearMessages() {  // a text that shows nothing on each of the 11 message lines (not the center line)\n"
+           "    for (var line = 0; line < 11; line++) printAt(line, \"\\x0D\");\n}\n"
+           "function sd_clearMessagesAll() {\n    for (var line = 0; line < 11; line++) printAllAt(line, \"\\x0D\");\n}\n";
     out += "function sd_locX(loc) {  // the middle of a location\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    return (dwread(a) + dwread(a + 8)) / 2;\n}\n"
            "function sd_locY(loc) {\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    return (dwread(a + 4) + dwread(a + 12)) / 2;\n}\n";
     out += "function sd_unitIn(u: CUnit, loc) {  // 1: the unit's middle is in the location\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    const x = u.posX;\n    const y = u.posY;\n"
