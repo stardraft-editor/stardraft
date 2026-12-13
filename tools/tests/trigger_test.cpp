@@ -905,6 +905,10 @@ int main(int argc, char** argv) {
                   lib.find("if (Bring(old, Exactly, 1, t, 255)) GiveUnits(1, t, old, 255, pl);") != std::string::npos &&
                   lib.find("if (pl == 13) pl = getcurpl();") != std::string::npos && lib.find("if (u.owner != pl) {") != std::string::npos,
               "Give this unit: Give units at the unit's place, the owner only for a unit that is not taken");
+        // The camera for all players: CenterView is the last action of its trigger, and the current player comes back after it.
+        check(lib.find("function sd_centerViewAll(where) {") != std::string::npos &&
+                  lib.find("setcurpl(getuserplayerid());\n    CenterView(where);\n    setcurpl(cp);") != std::string::npos && lib.find("CenterViewAll(") == std::string::npos,
+              "Center the camera for all players: its own helper, not CenterViewAll");
         // Transmission: eudplib puts the time into the action's own time, which counts only with Add (Set to takes
         // the action's amount, 0: the portrait did not talk and the triggers were not held).
         const TriggerDef* tx = TriggerDef::find("act.transmission");

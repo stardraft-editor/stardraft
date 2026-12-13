@@ -208,6 +208,10 @@ Users:
 - TRG-162: Transmission has a time in milliseconds (3000 by default) and goes into the code as
   `Transmission(unit, where, sound, Add, time, text, 4)`. eudplib writes the time into the action's own time, and the
   game uses that only with Add: with Set to, the time is the action's amount, which eudplib leaves 0.
+- TRG-163: A camera block for all players (Center the camera, Center the camera on a unit, Pan, Shake) calls the helper
+  `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
+  `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game
+  can hold a trigger at CenterView, and the actions after it in the same trigger then do not run.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.

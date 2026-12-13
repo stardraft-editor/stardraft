@@ -2411,10 +2411,14 @@ struct Gen {
         if (id == "act.display") return std::string(all ? "DisplayTextAll(" : "DisplayText(") + arg(c, *d, "text") + ");" + tag + "\n";
         if (id == "act.objectives") return std::string(all ? "SetMissionObjectivesAll(" : "SetMissionObjectives(") + arg(c, *d, "text") + ");" + tag + "\n";
         if (id == "act.playsound") return std::string(all ? "PlayWAVAll(" : "PlayWAV(") + arg(c, *d, "sound") + ");" + tag + "\n";
-        if (id == "act.centerview") return std::string(all ? "CenterViewAll(" : "CenterView(") + arg(c, *d, "where") + ");" + tag + "\n";
+        // For all players: sd_centerViewAll, not eudplib's CenterViewAll. The game can hold a trigger at CenterView (it
+        // scrolls the view in a single-player game), and then the actions after it in that trigger do not run: with
+        // CenterViewAll that is the action that gives the current player back, and the blocks after it went wrong.
+        if (all && (id == "act.centerview" || id == "act.camerafollow" || id == "act.camerapan" || id == "act.camerashake")) helpers.insert("centerall");
+        if (id == "act.centerview") return std::string(all ? "sd_centerViewAll(" : "CenterView(") + arg(c, *d, "where") + ");" + tag + "\n";
         if (id == "act.camerafollow")  // the location to the unit, then the view to the location (CenterView knows the screen's size)
             return unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ".setloc(" + arg(c, *d, "where") + ");" + tag + "\n" +
-                   (all ? "CenterViewAll(" : "CenterView(") + arg(c, *d, "where") + ");\n";
+                   (all ? "sd_centerViewAll(" : "CenterView(") + arg(c, *d, "where") + ");\n";
         if (id == "act.camerapan" || id == "act.camerashake") {  // one step on each trigger cycle, from when the trigger first reaches it
             // tm: the start (game tick + 1; 0: not started); tmend: the tick + 1 of the last step (inside For each player,
             // each player gets that step); tmk: the steps so far (the shake's phase, also when triggers do not run on
@@ -2433,7 +2437,7 @@ struct Gen {
                 step += "    if (" + tm + "end != 0) sd_camShake(" + arg(c, *d, "center") + ", " + where + ", 0, 0);\n    else sd_camShake(" + arg(c, *d, "center") + ", " +
                         where + ", " + arg(c, *d, "px") + ", " + tm + "k);\n";
             return "if (" + tm + "end == 0 || " + tm + "end == getgametick() + 1) {" + tag + "\n    if (" + tm + " == 0) " + tm + " = getgametick() + 1;\n" + step + "    " +
-                   (all ? "CenterViewAll(" : "CenterView(") + where + ");\n}\n";
+                   (all ? "sd_centerViewAll(" : "CenterView(") + where + ");\n}\n";
         }
         if (id == "act.musicplay") {  // R51: the sound again each time its length passed, on each computer (as euddraft's bgmplayer)
             const int n = ++musics;
@@ -3185,6 +3189,10 @@ std::string TriggerSet::helperLibrary() {
            "    }\n"
            "    if (u.owner != pl) {  // Give units did not take it: the owner and the color only\n"
            "        u.cgive(pl);\n        u.set_color(pl);\n    }\n}\n";
+    // Center the camera for all players: CenterView as this computer's player, the last action of its own trigger (the
+    // game can hold a trigger there), and the current player back in a trigger after it.
+    out += "function sd_centerViewAll(where) {  // the view of this computer's player\n"
+           "    const cp = getcurpl();\n    setcurpl(getuserplayerid());\n    CenterView(where);\n    setcurpl(cp);\n}\n";
     out += "function sd_max(a, b) {\n    if (a > b) return a;\n    return b;\n}\n";
     out += "function sd_ldirX(d, a) {  // the x of a point d pixels away in direction a (0-255, 0 is up)\n    const x, y = lengthdir_256(d, a);\n    return x;\n}\n"
                "function sd_ldirY(d, a) {\n    const x, y = lengthdir_256(d, a);\n    return y;\n}\n";
@@ -3640,6 +3648,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"order", "sd_order sd_orderAt"},
             {"vital", "sd_vital"},
             {"giveunit", "sd_giveUnit"},
+            {"centerall", "sd_centerViewAll"},
             {"max", "sd_max"},
             {"ldir", "sd_ldirX sd_ldirY"},
             {"polarloc", "sd_polarLoc"},
