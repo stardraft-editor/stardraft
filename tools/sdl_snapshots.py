@@ -143,8 +143,8 @@ CASES += [
     # Brush puts it back on part of the top. The overlay shows while the entry is picked; the output counts the tiles.
     # Terrain's fog tools: Paint fog (Shift+F); keys 3 and 1 make Player 3 the only player; Erase fog (the button's
     # tools) with a Rectangle, then Paint fog with the Brush.
-    ("map-terrain-fog", ["--mode", "terrain", "--key", "Shift+F", "--key", "3", "--key", "1", "--click", "333,470", "--wait", "200",
-                         "--click", "352,494", "--click", "203,521", "--drag", "480,180-1180,860", "--key", "Shift+F", "--click", "113,521",
+    ("map-terrain-fog", ["--mode", "terrain", "--key", "Shift+F", "--key", "3", "--key", "1", "--click", "187,459", "--wait", "200",
+                         "--click", "307,493", "--click", "203,521", "--drag", "480,180-1180,860", "--key", "Shift+F", "--click", "113,521",
                          "--drag", "600,400-1000,400", "--wait", "200"], "map"),
     ("map-classictrig", ["--workspace", "classictriggers", "--classictrig", "1:1:0"], "map"),
     ("map-dialog-unitprops", ["--dialog", "unitprops"], "map"),
@@ -1103,7 +1103,7 @@ CASES += [
     # Enter and Space press the part with the focus, and the focus stays on it: Tab from the map to the modes in the top
     # bar (26 stops in Units mode), Enter picks Terrain; Shift+Tab twice (past the Overlays eye) to the top bar's Quick search, Space opens the quick
     # picker, Esc closes it, and Esc on Quick search gives the keyboard to the map (CHECKS: check_tab_press).
-    ("map-tab-press", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 26 + ["--key", "Enter", "--key", "Shift+Tab", "--key", "Shift+Tab",
+    ("map-tab-press", ["--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 31 + ["--key", "Enter"] + ["--key", "Shift+Tab"] * 7 + [
                        "--key", "Space", "--key", "Esc", "--key", "Esc"], "map"),
     # The save question (msgbox::ask: Save, Do not save, Cancel) after a change and Ctrl+W: Tab and Shift+Tab move the
     # focus between the buttons, round again at the ends; Enter presses Cancel (the tab stays); the second time, Tab to
