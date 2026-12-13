@@ -4,7 +4,7 @@
     python -I tools/video_cards/make_cards.py caption <out.png> --text "View > Map only [F11]: only the map" [--label New]
     python -I tools/video_cards/make_cards.py end <out.png> --version 0.9.4
 
-stitch.py animates the title card with title_frames (the page's t=: the logo and the texts come in).
+stitch.py animates the title card with title_frames (the page's t=: the logo and the texts fade in).
 
 A caption is transparent around its bar (it goes over a clip). The page loads its fonts from Google Fonts, as the website
 does; a key in brackets ([F11]) is drawn as a key cap.

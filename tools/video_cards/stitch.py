@@ -46,7 +46,7 @@ def main():
             n += 1
             return n - 1
 
-        # the title card, animated (make_cards.title_frames): the logo turns in, then the texts
+        # the title card, animated (make_cards.title_frames): the logo comes into focus, then the texts fade up
         frames = os.path.join(tmp, "title")
         os.makedirs(frames)
         pattern = make_cards.title_frames(frames, TITLE_S, FPS, version=a.version, items=a.items)

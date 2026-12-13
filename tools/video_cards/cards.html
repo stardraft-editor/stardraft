@@ -78,35 +78,26 @@ if (card === "title") {
     <div class="url">stardraft.app</div></div></div>`;
 }
 // ?t=<seconds>: the title card at that moment of its animation (make_cards.py title_frames renders it frame by frame):
-// the logo turns and grows in with a ring of light, then the name, the version, "What's new" and the items come in
-// one after another; the grid drifts and the glow breathes.
+// a quiet reveal. The logo comes into focus, then the name, the version, "What's new" and the items fade up one after
+// another; the whole card moves in slowly.
 if (card === "title" && q.has("t")) {
   const t = parseFloat(q.get("t"));
   const clamp = x => Math.min(1, Math.max(0, x));
-  const outCubic = x => 1 - Math.pow(1 - x, 3);
-  const outBack = x => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-  const span = (a, b) => clamp((t - a) / (b - a));
+  const ease = x => x * x * (3 - 2 * x);  // (smoothstep)
+  const span = (a, b) => ease(clamp((t - a) / (b - a)));
   const $ = s => root.querySelector(s);
-  $(".grid").style.backgroundPosition = `${t * 14}px ${t * 8}px`;
-  $(".grid").style.opacity = .55 * outCubic(span(0, 1.2));
-  $(".glow").style.opacity = outCubic(span(0.2, 1.4)) * (0.85 + 0.15 * Math.sin(t * 2.4));
-  $(".glow").style.transform = `translate(-50%, -50%) scale(${0.6 + 0.4 * outCubic(span(0.2, 1.6))})`;
-  const l = span(0, 1.0), logo = $(".logo");
-  logo.style.opacity = clamp(l * 2.5);
-  logo.style.transform = `scale(${0.25 + 0.75 * outBack(l)}) rotate(${-140 * (1 - outCubic(l)) + 4 * Math.sin(t * 1.3)}deg)`;
-  logo.style.filter = `drop-shadow(0 0 ${40 + 50 * Math.max(0, 1 - Math.abs(t - 0.9) * 2)}px rgba(92,224,150,${.45 + .35 * Math.max(0, 1 - Math.abs(t - 0.9) * 2)}))`;
-  const ring = document.createElement("div");  // (a ring of light that goes out from the logo as it lands)
-  const r = span(0.75, 1.6);
-  Object.assign(ring.style, {position: "absolute", left: "50%", top: `${(b => b.top + b.height / 2)(logo.getBoundingClientRect())}px`, width: "168px", height: "168px",
-    borderRadius: "50%", border: "2px solid rgba(92,224,150,.8)", boxShadow: "0 0 30px rgba(92,224,150,.6)",
-    transform: `translate(-50%, -50%) scale(${1 + 3.5 * outCubic(r)})`, opacity: r > 0 && r < 1 ? (1 - r) * .9 : 0});
-  root.querySelector(".full").appendChild(ring);
-  const rise = (el, a, b, dy = 26) => { const k = outCubic(span(a, b)); el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * dy}px)`; };
-  rise($(".name"), 0.55, 1.15);
-  const v = outCubic(span(0.8, 1.5)), ver = $(".version");
-  ver.style.opacity = v; ver.style.transform = `scale(${1.25 - 0.25 * v})`; ver.style.letterSpacing = `${0.02 + 0.25 * (1 - v)}em`;
-  rise($(".sub"), 1.15, 1.7);
-  root.querySelectorAll(".chip").forEach((c, i) => rise(c, 1.5 + 0.2 * i, 2.1 + 0.2 * i, 34));
+  $(".grid").style.opacity = .55 * span(0, 1.6);
+  $(".glow").style.opacity = span(0.2, 2.0);
+  $(".title").style.transform = `scale(${1 + 0.025 * t / 4})`;
+  const l = span(0.1, 1.3), logo = $(".logo");
+  logo.style.opacity = l;
+  logo.style.transform = `scale(${0.94 + 0.06 * l})`;
+  logo.style.filter = `blur(${(1 - l) * 8}px) drop-shadow(0 0 40px rgba(92,224,150,${.45 * l}))`;
+  const rise = (el, a, b) => { const k = span(a, b); el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * 10}px)`; };
+  rise($(".name"), 0.7, 1.5);
+  rise($(".version"), 0.9, 1.8);
+  rise($(".sub"), 1.3, 2.1);
+  root.querySelectorAll(".chip").forEach((c, i) => rise(c, 1.7 + 0.25 * i, 2.5 + 0.25 * i));
 }
 document.fonts.ready.then(() => document.body.setAttribute("data-ready", "1"));
 </script>
