@@ -15,6 +15,14 @@ Until the 1.0 release, the work is stabilization (fixes), so the roadmap has no 
 
 Make StarDraft 2 a more powerful creation suite.
 
+- [ ] **R71 Ramp fixes.** *Tag:* Terrain.
+  The ramps that StarDraft 2 makes (the Ramp brush, Terrain > Custom ramps, map generation and symmetry) have the
+  correct tiles on each tileset, are walkable from the low ground to the high ground, and have no places where units get
+  stuck. Before 1.0.
+
+  Mappers report ramps where units get stuck: a ramp is a narrow way, and a single minitile that units cannot walk on
+  is enough. A mirrored ramp must face the other way (feedback #165), and a ramp must follow the cliff edge
+  (#273).
 - [x] **R70 Unit vision overlay.** *Tag:* Capability.
   Cover the map with fog of war and cut out the area that the units can see. A list in the Overlays card selects the
   player: All players (the default) or one player.
