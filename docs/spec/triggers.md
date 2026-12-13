@@ -225,6 +225,19 @@ Users:
 - TRG-166: An empty text for an action that takes a text of the map's string table (Set mission objectives, a
   Transmission's text or sound, Set the next map, a leaderboard's label) is string 0: no text. For an empty string
   eudplib gives the number of another text of the map.
+- TRG-167: Blocks that read or write game data at its address (the layouts are the game's):
+  - Finished units a player has: 0x584DE4, 4 bytes for each unit type and player (12 players for a type).
+  - A player's count (units and buildings made, owned, lost, killed or razed; factories): one array of 12 players
+    (4 bytes each) for each count, from 0x581E14 to 0x582114.
+  - Countdown timer (value): 0x58D6F4, in seconds. Start location X and Y: 0x58D720, 2 bytes each, 4 for a player.
+  - A player can make a unit type (condition and action): 0x57F27C, 1 byte for each unit type, 228 for a player.
+  - A player is allied with a player: 0x58D634, 1 byte for each other player, 12 for a player; 0 is enemy.
+  - Shared vision (condition and action): 0x57F1EC, 4 bytes for a player: a bit for each player that gives it vision.
+  - Units a player has selected, A unit is selected, For each selected unit: 0x6284E8, 12 unit pointers for a player;
+    the first 0 ends the selection. The loop's unit is "the unit".
+  - Screen brightness: 0x657A9C (0 to 31), local data: for one player it is written on that player's computer only.
+  - Damage against a unit size (value and action): 0x515B88, 20 bytes for a damage type and 4 for a size; 256 is all
+    of the damage, and the blocks use percent.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.

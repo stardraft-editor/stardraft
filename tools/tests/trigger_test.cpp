@@ -1019,6 +1019,42 @@ int main(int argc, char** argv) {
                       ec.find("\"\"") == std::string::npos,
                   "An empty text of the string table: string 0");
         }
+        {  // Game data at its address (TRG-167): each block's code.
+            TriggerSet gs;
+            gs.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
+            TriggerNode gt = TriggerSet::newTrigger("game data");
+            auto setTo = [&](const std::string& def, const std::vector<std::string>& args) {
+                TriggerCall s = block("act.setvar", {"SetTo", "0", "n"});
+                s.argBlocks[size_t(TriggerDef::find("act.setvar")->param("value"))] = {block(def.c_str(), args)};
+                return s;
+            };
+            TriggerCall iff = block("act.ifthen", {});
+            iff.lists[0] = {block("cond.unitallowed", {"P1", "7"}), block("cond.allied", {"P1", "P3"}), block("cond.sharesvision", {"P2", "P1"})};
+            TriggerCall each = block("act.foreachselected", {"P1"});
+            each.lists[0] = {block("act.unitkill", {"the unit"})};
+            gt.actions = {setTo("val.unitcountdone", {"0", "P1"}), setTo("val.playerstat", {"P2", "0x581EA4"}), setTo("val.countdown", {}), setTo("val.startx", {"P1"}),
+                          setTo("val.starty", {"P3"}), setTo("val.selcount", {"P1"}), setTo("val.damagemult", {"1", "2"}), iff, each,
+                          block("act.unitallow", {"P1", "0", "7"}), block("act.sharevision", {"Toggle", "P2", "P1"}), block("act.brightness", {"10", "all"}),
+                          block("act.brightness", {"0", "current"}), block("act.damagemult", {"2", "3", "50"})};
+            gs.roots[1].children.push_back(gt);
+            std::vector<TriggerIssue> gis;
+            const std::string gc = gs.generate(map, gis);
+            int gerr = 0;
+            for (const auto& i : gis) gerr += i.level == TriggerIssue::Level::Error;
+            auto has = [&](const char* s) { return gc.find(s) != std::string::npos; };
+            check(gerr == 0 && has("dwread_epd(EPD(0x584DE4) + 12 * $U(\"Terran Marine\") + 0)") && has("dwread_epd(EPD(0x581EA4) + 1)") && has("dwread(0x58D6F4)") && has("wread(0x58D720 + 4 * 0)") &&
+                      has("wread(0x58D722 + 4 * 2)") && has("sd_selCount(0)") && has("sd_damagePct(1, 2)"),
+                  "game data: finished units, a player's count, the countdown timer, a start location, the selection's size, a damage percent");
+            check(has("(bread(0x57F27C + 228 * 0 + $U(\"Terran SCV\")) != 0)") && has("(bread(0x58D634 + 12 * 0 + 2) != 0)") && has("(sd_sharesVision(1, 0) != 0)"),
+                  "game data: a player can make a unit type, is allied, shares vision");
+            check(has("bwrite(0x57F27C + 228 * 0 + $U(\"Terran SCV\"), 0);") && has("sd_shareVision(1, 0, 2);") && has("dwwrite(0x657A9C, 10);") && has("if (IsUserCP()) { dwwrite(0x657A9C, 0); }") &&
+                      has("sd_setDamagePct(2, 3, 50);") && has("const sel1 = 0x6284E8 + 48 * 0;") && has("const cu1 = CUnit.from_ptr(sp1);") &&
+                      has("import .sdlib.f_sd_shareVision;") && has("import .sdlib.f_sd_selCount;") && has("import .sdlib.f_sd_setDamagePct;"),
+                  "game data: stop a unit type, share vision, the screen brightness, a damage percent, For each selected unit");
+            const std::string lib2 = TriggerSet::helperLibrary();
+            check(lib2.find("function sd_sharesVision(giver, taker)") != std::string::npos && lib2.find("(from") == std::string::npos && lib2.find("function sd_selected(ptr, p)") != std::string::npos,
+                  "game data: the helpers (no parameter named from: a reserved word)");
+        }
         // Create units: the game makes no unit of a type that StarEdit does not list (a trap, a larva); a mineral field is made.
         TriggerSet made;
         TriggerNode mt = TriggerSet::newTrigger("not made");
