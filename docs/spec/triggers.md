@@ -214,7 +214,8 @@ Users:
   can hold a trigger at CenterView, and the actions after it in the same trigger then do not run.
 - TRG-164: Create units, Create units with properties and Create a unit and set a unit variable give a warning for a
   unit type that the game does not create with a trigger: a type without "Unit Listing & Palette" in the Staredit
-  Availability Flags of the units.dat in use (larva, eggs, interceptor, scarab, turrets, spells, start location, the
+  Availability Flags of the units.dat that the map runs with: the game's or the mod's, with the project's edits
+  (Build, the project check and the editor read the project's dat/units.dat) (larva, eggs, interceptor, scarab, turrets, spells, start location, the
   doors and traps of Installation). The pitfalls say this, that a resource belongs to Player 12, and that a building
   is made only where it can be placed.
 - TRG-165: A text block for the chat lines (Show text, Show text on a line, and their variants with values) with an

@@ -5,6 +5,7 @@
 #include <map>
 #include <set>
 
+#include "stardraft/dat_edit.h"
 #include "stardraft/editor.h"
 #include "stardraft/game_data.h"
 #include "stardraft/locations.h"
@@ -75,7 +76,9 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
     if (!any) return pr.writeGeneratedScript("triggers.eps", "", err) && setInputs("");
     std::vector<TriggerIssue> issues;
     std::vector<TriggerCodeLine> lines;
-    const std::string code = set.generate(triggerMapInfo(ed, media), issues, TriggerBuildOptions{pr.debugBuild()}, &lines);
+    TriggerMapInfo info = triggerMapInfo(ed, media);
+    applyProjectUnitFlags(info, ed.gameData(), pr.datFile("units"));
+    const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild()}, &lines);
     report.codeGenerated = true;
     report.triggerLines = lines;  // (the caller keeps the code map: a euddraft error in a line selects its block)
     int errors = 0;
@@ -235,7 +238,7 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
     m.gameSounds = &gameSoundFiles(ed.gameData());
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNames.push_back(ed.unitTypes()[i].name);
     // Create units makes only a type with "Unit Listing & Palette" (2) in its Staredit Availability Flags.
-    for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNotMade.push_back((ed.unitTypes()[i].availability & 2) == 0);
+    for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNotMade.push_back((ed.unitTypes()[i].availability & UnitAvail::Palette) == 0);
     for (const auto& u : ed.units()) m.units.push_back({u.serial, u.type, u.owner, u.x, u.y});
     for (int p = 0; p < 8; ++p) {
         const auto pl = ed.player(p);
@@ -243,6 +246,16 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
         m.playerActive[p] = pl.controller == Editor::Controller::Human || pl.controller == Editor::Controller::Computer;
     }
     return m;
+}
+
+void applyProjectUnitFlags(TriggerMapInfo& m, const GameData& data, const std::filesystem::path& unitsDat) {
+    const DatSchema* schema = DatSchema::find("units");
+    DatTable table;
+    std::string error;
+    if (!schema || !table.load(data, *schema, error) || !table.loadEdits(unitsDat, error)) return;
+    const DatField* avail = table.field("Staredit Availability Flags");
+    if (!avail) return;
+    for (size_t i = 0; i < m.unitNotMade.size(); ++i) m.unitNotMade[i] = (table.value(*avail, int(i)) & UnitAvail::Palette) == 0;
 }
 
 TriggerMapInfo triggerMapInfo(const Editor& ed, const ProjectMedia& media) {

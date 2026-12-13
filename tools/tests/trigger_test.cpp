@@ -11,11 +11,14 @@
 #include <sstream>
 #include <string>
 
+#include "stardraft/dat_edit.h"
 #include "stardraft/editor.h"
 #include "stardraft/eptrace.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_data.h"
 #include "stardraft/msqc.h"
+#include "stardraft/project_build.h"
+#include "stardraft/units.h"
 #include "stardraft/triggers.h"
 
 using namespace stardraft;
@@ -1004,14 +1007,15 @@ int main(int argc, char** argv) {
             et.actions.push_back(block("act.objectives", {"x", "all"}));
             et.actions.push_back(block("act.transmission", {"0", "64", "3000", "", ""}));
             et.actions.push_back(block("act.nextscenario", {"x"}));
-            et.actions[4].args[0].clear(), et.actions[6].args[0].clear();
+            et.actions.push_back(block("act.lb.kills", {"x", "229"}));
+            et.actions[4].args[0].clear(), et.actions[6].args[0].clear(), et.actions[7].args[0].clear();
             es.roots[1].children.push_back(et);
             std::vector<TriggerIssue> eis;
             const std::string ec = es.generate(map, eis);
             check(ec.find("printAll(\"\\x0D\");") != std::string::npos && ec.find("println(\"\\x0D\");") != std::string::npos &&
                       ec.find("printAllAt(5, \"\\x0D\");") != std::string::npos && ec.find("printAll(\"Hi\");") != std::string::npos,
                   "An empty text for the chat lines: character 13");
-            check(ec.find("SetMissionObjectivesAll(0);") != std::string::npos && ec.find(", Add, 3000, 0, 4);") != std::string::npos && ec.find("SetNextScenario(0);") != std::string::npos &&
+            check(ec.find("SetMissionObjectivesAll(0);") != std::string::npos && ec.find(", Add, 3000, 0, 4);") != std::string::npos && ec.find("SetNextScenario(0);") != std::string::npos && ec.find("LeaderBoardKills(") != std::string::npos &&
                       ec.find("\"\"") == std::string::npos,
                   "An empty text of the string table: string 0");
         }
@@ -1681,6 +1685,34 @@ H1: 00
             for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) real.unitNames.push_back(ed.unitTypes()[i].name);
             for (const auto& u : ed.units()) real.units.push_back({u.serial, u.type, u.owner, u.x, u.y});
             for (int p = 0; p < 8; ++p) real.playerForce[p] = ed.player(p).force, real.playerActive[p] = true;
+            {  // Create units: the warning follows the project's units.dat (the map runs with it), not the game's.
+                TriggerMapInfo info = triggerMapInfo(ed);
+                const bool stock = info.unitNotMade.size() > 203 && info.unitNotMade[35] && info.unitNotMade[203] && !info.unitNotMade[0];
+                DatTable units;
+                std::string e3;
+                const DatSchema* us = DatSchema::find("units");
+                bool wrote = us && units.load(ed.gameData(), *us, e3);
+                if (wrote) {
+                    const DatField* av = units.field("Staredit Availability Flags");
+                    units.set(*av, 35, units.value(*av, 35) | UnitAvail::Palette);
+                    units.set(*av, 0, units.value(*av, 0) & ~uint32_t(UnitAvail::Palette));
+                    std::error_code dec;
+                    std::filesystem::create_directories(pr.datFile("units").parent_path(), dec);
+                    wrote = units.saveEdits(pr.datFile("units"), e3);
+                }
+                applyProjectUnitFlags(info, ed.gameData(), pr.datFile("units"));
+                TriggerSet cs;
+                TriggerNode ct = TriggerSet::newTrigger("edited units");
+                ct.actions = {block("act.createunit", {"1", "0", "64", "P1"}), block("act.createunit", {"1", "35", "64", "P1"}), block("act.createunit", {"1", "203", "64", "P1"})};
+                cs.roots[1].children.push_back(ct);
+                int warned = 0, onMarine = 0;
+                for (const auto& i : cs.check(info))
+                    if (i.message.rfind("The game does not create this unit type", 0) == 0) ++warned, onMarine += i.call == &cs.roots[1].children[0].actions[0];
+                std::error_code rec;
+                std::filesystem::remove(pr.datFile("units"), rec);
+                check(stock && wrote && warned == 2 && onMarine == 1 && !info.unitNotMade[35] && info.unitNotMade[0],
+                      "Create units: the warning reads the project's units.dat (a Marine taken out of the unit list, a Larva put in)");
+            }
             TriggerSet built = set;
             if (!real.units.empty()) built.roots[1].children[0].actions[1].args[0] = "@" + std::to_string(real.units[0].serial);
             std::vector<TriggerIssue> builtIssues;

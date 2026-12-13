@@ -53,7 +53,10 @@ std::filesystem::path triggersFile(const EudProject& pr) { return stardraft::tri
 TriggerMapInfo trigMapInfo() {
     AppState& st = appState();
     if (!st.ed || !st.ed->isOpen()) return TriggerMapInfo{};
-    return stardraft::triggerMapInfo(*st.ed, projectMedia());  // (with the project's music tracks and dot images)
+    TriggerMapInfo info = stardraft::triggerMapInfo(*st.ed, projectMedia());  // (with the project's music tracks and dot images)
+    // (the unit list flags of the project's units.dat: the Data workspace saves each change to that file)
+    if (gTE.project) stardraft::applyProjectUnitFlags(info, st.ed->gameData(), gTE.project->datFile("units"));
+    return info;
 }
 
 void trigRecheck() { gTE.issues = gTE.set.check(trigMapInfo()); }
