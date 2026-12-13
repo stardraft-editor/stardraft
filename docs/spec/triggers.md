@@ -278,6 +278,8 @@ Users:
   rest is still written. A name or value that is not known gets an epScript comment. A value that EUD Editor 2 lists but its code never uses
   (ChatAnnouncement's Player) is not a problem when it is left unset. An unset value whose place the code uses makes
   the action an epScript comment that is reported, never a placeholder that does not build.
+- TRG-108a: An EUD Editor 2 text whose number is past the end of stat_txt.tbl is left out and reported; it is never
+  silently dropped (StarCraft has no such string).
 - TRG-109: When EUD Editor 2's trigger code is only partly made, the importer uses the old build folder's
   `TriggerEditor.eps` if there is one. Without it the import says what is missing.
 - TRG-110: A GUIPy block script gives no code (EUD Editor 3 has no Python maker for block scripts). It is reported.

@@ -1131,9 +1131,13 @@ bool applyData(const Model& m, const ImportChoices& c, const GameData& data, Eud
         StatTxt s;
         if (!s.load(data, err)) rep.notImported.push_back("the texts of stat_txt.tbl: " + err);
         else {
-            int n = 0;
-            for (const auto& [i, text] : m.strings)
+            int n = 0, past = 0;
+            for (const auto& [i, text] : m.strings) {
                 if (i >= 0 && i < s.count()) s.set(i, text), ++n;
+                else ++past;  // a string index that stat_txt.tbl does not have: StarCraft never shows it
+            }
+            if (past) rep.notImported.push_back(count(size_t(past), "text", "texts") + " of EUD Editor 2's strings: the string number is past the end of stat_txt.tbl ("
+                                                + std::to_string(s.count()) + " strings), so they are left out");
             if (n && !s.saveEdits(pr.folder() / "dat" / "strings.json", err)) return error = err, false;
             if (n) rep.imported.push_back(count(size_t(n), "text", "texts") + " of stat_txt.tbl");
         }
