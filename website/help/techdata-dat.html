@@ -5,42 +5,99 @@
 <p>The mineral cost (Ore Cost).</p>
 <ul>
 <li>Raw value: minerals.</li>
+<li>Type: u16 (0 to 65,535).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>A cancel gives back all of it. When the building is destroyed or given to another player during the research, the player gets back 3/4.</li>
+<li>A map's technology settings (the TECS and TECx sections) change the Mineral cost, Vespene cost, Research time and Energy required of each technology that does not use the default settings. A map cannot change the other techdata.dat fields this way.</li>
+<li>A saved game keeps only these four fields of techdata.dat. The other fields come from the .dat again when the game is loaded.</li>
 </ul>
 <h3 id="vespene-cost">Vespene cost</h3>
 <p>The vespene cost (Gas Cost).</p>
 <ul>
 <li>Raw value: vespene gas.</li>
+<li>Type: u16 (0 to 65,535).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>A cancel gives back all of it; a destroyed or given building gives back 3/4.</li>
+<li>A map's technology settings change it, and a saved game keeps it, as the <a href="#mineral-cost">Mineral cost</a>.</li>
 </ul>
 <h3 id="research-time">Research time</h3>
 <p>Research time in logical frames. 1 is equal to 42 milliseconds at fastest game speed.</p>
 <ul>
 <li>Raw value: frames.</li>
 <li>The form shows: seconds at Fastest (raw / 24).</li>
+<li>Type: u16 (0 to 65,535).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The research counts down from this value, 1 at each frame.</li>
+<li>The status panel shows the progress as (time - remaining) x 100 / time. With the value 0, this divides by zero while the technology is researched. <em>Needs a game test.</em></li>
+<li>A map's technology settings change it, and a saved game keeps it, as the <a href="#mineral-cost">Mineral cost</a>.</li>
 </ul>
 <h3 id="energy-required">Energy required</h3>
 <p>Energy cost for casting the spell, if used as a unit ability.</p>
 <ul>
 <li>Raw value: energy points.</li>
+<li>Type: u16 (0 to 65,535).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game uses the value x 256 (energy in 1/256 of a point) in 16 bits. A value above 255 overflows and gives an incorrect cost.</li>
+<li>The AI scripts compare the caster's whole energy with the value.</li>
+<li>Some orders read the cost of a fixed technology, not of their own Energy field: Cast Recall (technology 21) and Cast Scanner Sweep (4). The AI scripts read Disruption Web (25) and Recall (21). See <a href="orders-dat.html#fixed-tech-cost">Fixed Tech Cost</a>.</li>
+<li>The energy that a cloaked unit loses while it stays cloaked is fixed, not this value. See <a href="#cloak-tech">Cloak Tech</a>.</li>
+<li>A map's technology settings change it, and a saved game keeps it, as the <a href="#mineral-cost">Mineral cost</a>.</li>
 </ul>
 <h3 id="icon">Icon</h3>
 <p>Frame index within cmdicons.grp for the command card button.</p>
 <ul>
 <li>Raw value: an icon (a frame of cmdicons.grp).</li>
+<li>Type: u16 (0 to 65,535).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The status panel shows it while the technology is researched. The command buttons do not read it.</li>
 </ul>
 <h3 id="label">Label</h3>
 <p>String index within stat_txt.tbl for the command card tooltip.</p>
 <ul>
 <li>Raw value: a stat_txt.tbl string.</li>
+<li>Type: u16 (0 to 65,535).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The name of the technology in the tooltip of the status panel.</li>
 </ul>
 <h3 id="race">Race</h3>
 <p>Used only by StarEdit.</p>
 <ul>
 <li>Raw value: a choice: Zerg, Terran, Protoss or neutral.</li>
+<li>Type: u8 (0 to 255).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game never reads this field. The tooltip uses the race of the unit.</li>
 </ul>
 <h3 id="brood-war-flag">Brood War flag</h3>
 <p>Unused in the game (BroodWar).</p>
 <ul>
 <li>Raw value: 0 (no) or 1 (yes).</li>
+<li>Type: u8 (0 to 255).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game never reads this field. The Brood War technologies are the IDs 24 to 43: see <a href="#brood-war-tech">Brood War Tech</a>.</li>
 </ul>
 <h3 id="unknown-4">Unknown 4</h3>
 <p>These bytes are two arrays of 16-bit values, one value for each technology:</p>
@@ -52,16 +109,293 @@
 <p>This field shows the bytes in groups of 4, so one value of this field does not agree with one technology: it holds the 16-bit values of two technologies.</p>
 <ul>
 <li>Raw value: a number (4 bytes).</li>
+<li>Type: u32 (0 to 4,294,967,295).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game writes these words itself: each one is the start of a technology's rule list (research and use). 65535 makes the game find the start the first time that it checks the technology. 0 means no rules.</li>
 </ul>
 <h3 id="unused">Unused</h3>
 <p>Researched: unused in the game.</p>
 <ul>
 <li>Raw value: a number.</li>
+<li>Type: u8 (0 to 255).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game never reads this field. A value has no effect.</li>
+</ul>
+<h2 id="hardcoded-behavior-by-technology">Hardcoded behavior by technology</h2>
+<p>The game's code treats the technologies below differently from the others. No techdata.dat value can give these behaviors to another technology, or take them away. A link is a behavior that more than one technology has: its full explanation and the list of all its technologies are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code; a line marked <em>Needs a game test</em> is not yet seen in a game.</p>
+<p>All technologies also follow these ID rules: 24 to 43 are <a href="#brood-war-tech">Brood War Techs</a>. The value 44 means "no technology": a building with 44 in its research slot researches nothing (with upgrade 61 too, it is idle and can lift off), and 44 in the orders.dat <a href="orders-dat.html#energy">Energy</a> field means no technology. There is no entry 44. The computer AI casts each spell with one unit type only: see <a href="#ai-fixed-caster">AI Fixed Caster</a>.</p>
+<h3 id="0-stim-packs">0 Stim Packs</h3>
+<ul>
+<li>Technology is a <a href="#command-tech">Command Tech</a> (the Stim command) and a <a href="#weapon-target-tech">Weapon Target Tech</a>.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 0 Marine and 32 Firebat.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>The AI uses Stim Packs only with this technology.</li>
+</ul>
+<h3 id="1-lockdown">1 Lockdown</h3>
+<ul>
+<li>Technology is a <a href="#weapon-target-tech">Weapon Target Tech</a>. Its <a href="#spell-button-order">spell button</a> gives order 115.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 1 Ghost.</li>
+</ul>
+<h3 id="2-emp-shockwave">2 EMP Shockwave</h3>
+<ul>
+<li>Technology has an <a href="#always-pass-target">Always-Pass Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 122.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 9 Science Vessel.</li>
+</ul>
+<h3 id="3-spider-mines">3 Spider Mines</h3>
+<ul>
+<li>Its target check passes only on a place where the map's tile flags 0x410000 are set.</li>
+<li>Its <a href="#spell-button-order">spell button</a> gives order 132. Without this technology, the Vulture's mine order ends at once, and the status panel does not show the mine count.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 2 Vulture.</li>
+</ul>
+<h3 id="4-scanner-sweep">4 Scanner Sweep</h3>
+<ul>
+<li>Technology has an <a href="#always-pass-target">Always-Pass Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 139.</li>
+<li>Cast Scanner Sweep always uses this technology's Energy required. See <a href="orders-dat.html#fixed-tech-cost">Fixed Tech Cost</a>.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>The AI compares a Comsat Station's energy with this technology's cost before it scans.</li>
+</ul>
+<h3 id="5-tank-siege-mode">5 Tank Siege Mode</h3>
+<ul>
+<li>Technology is a <a href="#command-tech">Command Tech</a> (Siege and Unsiege) and a <a href="#weapon-target-tech">Weapon Target Tech</a>.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 5 Siege Tank (Tank Mode) and 30 Siege Tank (Siege Mode).</li>
+</ul>
+<h3 id="6-defensive-matrix">6 Defensive Matrix</h3>
+<ul>
+<li>Technology has a <a href="#no-building-target">No Building Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 141.</li>
+<li>The matrix lasts a fixed 168 x 8 frames (1,344 frames) and absorbs a fixed 250 hit points, not values from the data. It ends when the unit that has it is a building.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 9 Science Vessel.</li>
+</ul>
+<h3 id="7-irradiate">7 Irradiate</h3>
+<ul>
+<li>Technology has a <a href="#no-building-target">No Building Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 143.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 9 Science Vessel.</li>
+</ul>
+<h3 id="8-yamato-gun">8 Yamato Gun</h3>
+<ul>
+<li>Technology is a <a href="#weapon-target-tech">Weapon Target Tech</a>. Its <a href="#spell-button-order">spell button</a> gives order 113 (114 on a unit under the fog of war).</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 12 Battlecruiser.</li>
+</ul>
+<h3 id="9-cloaking-field">9 Cloaking Field</h3>
+<ul>
+<li>Technology is a <a href="#cloak-tech">Cloak Tech</a> (8 Wraith, 21 Tom Kazansky) and a <a href="#weapon-target-tech">Weapon Target Tech</a>.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 8 Wraith.</li>
+</ul>
+<h3 id="10-personnel-cloaking">10 Personnel Cloaking</h3>
+<ul>
+<li>Technology is a <a href="#cloak-tech">Cloak Tech</a> (1, 16, 51, 99, 100, 104) and a <a href="#weapon-target-tech">Weapon Target Tech</a>.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 1 Ghost.</li>
+</ul>
+<h3 id="11-burrowing">11 Burrowing</h3>
+<ul>
+<li>Technology is a <a href="#command-tech">Command Tech</a> (Burrow and Unburrow) and a <a href="#weapon-target-tech">Weapon Target Tech</a>. Only units with the units.dat Burrowable flag can burrow.</li>
+<li>A Lurker (103) passes a "technology researched" requirement for Burrowing with no research.</li>
+<li>A map's "burrowed" unit property works only when this technology is allowed.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 37 Zergling, 38 Hydralisk, 41 Drone, 46 Defiler and 50 Infested Terran.</li>
+</ul>
+<h3 id="12-infestation">12 Infestation</h3>
+<ul>
+<li>Its target check needs a unit that can be infested. Its <a href="#spell-button-order">spell button</a> gives order 27 on a unit (6 or 28 in other cases).</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 45 Queen.</li>
+</ul>
+<h3 id="13-spawn-broodlings">13 Spawn Broodlings</h3>
+<ul>
+<li>Technology is a <a href="#weapon-target-tech">Weapon Target Tech</a>. Its <a href="#spell-button-order">spell button</a> gives order 121.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 45 Queen.</li>
+</ul>
+<h3 id="14-dark-swarm-and-15-plague">14 Dark Swarm and 15 Plague</h3>
+<ul>
+<li>Technologies have an <a href="#always-pass-target">Always-Pass Target</a>. Their <a href="#spell-button-order">spell buttons</a> give orders 119 and 144.</li>
+<li>Technologies are <a href="#owner-change-gift">Owner Change Gifts</a> of 46 Defiler.</li>
+</ul>
+<h3 id="16-consume">16 Consume</h3>
+<ul>
+<li>Its target check needs a unit of the caster's player that is Zerg, not a building and not a Larva (35). Its <a href="#spell-button-order">spell button</a> gives order 145.</li>
+<li>The caster gets a fixed 50 energy (not from a hallucination), up to its maximum energy.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 46 Defiler.</li>
+</ul>
+<h3 id="17-ensnare">17 Ensnare</h3>
+<ul>
+<li>Technology has an <a href="#always-pass-target">Always-Pass Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 146.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 45 Queen.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>The AI sends a Queen to help only when this technology is allowed.</li>
+</ul>
+<h3 id="18-parasite">18 Parasite</h3>
+<ul>
+<li>Technology is a <a href="#weapon-target-tech">Weapon Target Tech</a>. Its <a href="#spell-button-order">spell button</a> gives order 120.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 45 Queen.</li>
+</ul>
+<h3 id="19-psionic-storm">19 Psionic Storm</h3>
+<ul>
+<li>Technology has an <a href="#always-pass-target">Always-Pass Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 142.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 67 High Templar.</li>
+</ul>
+<h3 id="20-hallucination">20 Hallucination</h3>
+<ul>
+<li>Its target check refuses 73 Interceptor and buildings. Its <a href="#spell-button-order">spell button</a> gives order 148.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 67 High Templar.</li>
+</ul>
+<h3 id="21-recall">21 Recall</h3>
+<ul>
+<li>Technology has an <a href="#always-pass-target">Always-Pass Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 137.</li>
+<li>Cast Recall always uses this technology's Energy required, and so does the AI script Recall Location. See <a href="orders-dat.html#fixed-tech-cost">Fixed Tech Cost</a>.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 71 Arbiter.</li>
+</ul>
+<h3 id="22-stasis-field">22 Stasis Field</h3>
+<ul>
+<li>Technology has an <a href="#always-pass-target">Always-Pass Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 147.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 71 Arbiter.</li>
+</ul>
+<h3 id="23-archon-warp">23 Archon Warp</h3>
+<ul>
+<li>Technology is a <a href="#command-tech">Command Tech</a> (Summon Archon, only High Templar 67) and a <a href="#weapon-target-tech">Weapon Target Tech</a>. The command tests it on the first selected unit only.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 67 High Templar.</li>
+</ul>
+<h3 id="24-restoration">24 Restoration</h3>
+<ul>
+<li>Technology is a <a href="#brood-war-tech">Brood War Tech</a> and has a <a href="#no-building-target">No Building Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 180.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 34 Medic.</li>
+</ul>
+<h3 id="25-disruption-web">25 Disruption Web</h3>
+<ul>
+<li>Technology is a <a href="#brood-war-tech">Brood War Tech</a> and has an <a href="#always-pass-target">Always-Pass Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 181.</li>
+<li>The AI script Disruption Web always uses this technology's Energy required.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 60 Corsair.</li>
+</ul>
+<h3 id="27-mind-control">27 Mind Control</h3>
+<ul>
+<li>Technology is a <a href="#brood-war-tech">Brood War Tech</a>. Its target check refuses an own unit, a building, and units 13, 35, 36, 59, 73, 85 and 97. Its <a href="#spell-button-order">spell button</a> gives order 182.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 63 Dark Archon.</li>
+</ul>
+<h3 id="28-dark-archon-meld">28 Dark Archon Meld</h3>
+<ul>
+<li>Technology is a <a href="#brood-war-tech">Brood War Tech</a>, a <a href="#command-tech">Command Tech</a> (Summon Dark Archon, only Dark Templar 61) and a <a href="#weapon-target-tech">Weapon Target Tech</a>.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 61 Dark Templar.</li>
+</ul>
+<h3 id="29-feedback">29 Feedback</h3>
+<ul>
+<li>Technology is a <a href="#brood-war-tech">Brood War Tech</a>. Its target check needs a unit with energy that is not a building. Its <a href="#spell-button-order">spell button</a> gives order 184.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 63 Dark Archon.</li>
+</ul>
+<h3 id="30-optical-flare">30 Optical Flare</h3>
+<ul>
+<li>Technology is a <a href="#brood-war-tech">Brood War Tech</a> and has a <a href="#no-building-target">No Building Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 185.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 34 Medic.</li>
+</ul>
+<h3 id="31-maelstrom">31 Maelstrom</h3>
+<ul>
+<li>Technology is a <a href="#brood-war-tech">Brood War Tech</a> and has an <a href="#always-pass-target">Always-Pass Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 186.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 63 Dark Archon.</li>
+</ul>
+<h3 id="32-lurker-aspect">32 Lurker Aspect</h3>
+<ul>
+<li>Technology is a <a href="#brood-war-tech">Brood War Tech</a>, a <a href="#command-tech">Command Tech</a> and a <a href="#weapon-target-tech">Weapon Target Tech</a>. A Hydralisk (38) can morph to the Lurker (103) only with this technology. The game calculates the ID as the Hydralisk's unit ID - 6.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 38 Hydralisk and 103 Lurker.</li>
+</ul>
+<h3 id="34-healing">34 Healing</h3>
+<ul>
+<li>Technology is a <a href="#brood-war-tech">Brood War Tech</a>, a <a href="#command-tech">Command Tech</a> and a <a href="#weapon-target-tech">Weapon Target Tech</a>. A Medic heals only when this technology is allowed.</li>
+<li>Technology is an <a href="#owner-change-gift">Owner Change Gift</a> of 34 Medic.</li>
+</ul>
+<h3 id="26-33-and-35-to-43-no-technology-of-the-game">26, 33 and 35 to 43 (no technology of the game)</h3>
+<ul>
+<li>These IDs are <a href="#brood-war-tech">Brood War Techs</a> and <a href="#weapon-target-tech">Weapon Target Techs</a>. No unit, button or command of the game uses them.</li>
+</ul>
+<h2 id="behaviors">Behaviors</h2>
+<p>Each behavior below is the same rule for every technology in its list. The game's code names the technologies by ID, so a .dat value cannot add a technology to the list or remove one.</p>
+<h3 id="brood-war-tech">Brood War Tech</h3>
+<p>The game keeps each player's technologies in two tables: IDs 0 to 23 in one, IDs 24 to 43 in the other. A Brood War technology is kept as researched only in a Brood War game.</p>
+<p>Applies to: 24 to 43.</p>
+<h3 id="always-pass-target">Always-Pass Target</h3>
+<p>The game's target check for a cast on a unit or a place always passes for this technology: it tests nothing.</p>
+<p>Applies to: 2 EMP Shockwave, 4 Scanner Sweep, 14 Dark Swarm, 15 Plague, 17 Ensnare, 19 Psionic Storm, 21 Recall, 22 Stasis Field, 25 Disruption Web, 31 Maelstrom.</p>
+<h3 id="no-building-target">No Building Target</h3>
+<p>The game's target check refuses a building for this technology. It tests nothing else. Hallucination (20) has this check after its own.</p>
+<p>Applies to: 6 Defensive Matrix, 7 Irradiate, 24 Restoration, 30 Optical Flare.</p>
+<h3 id="weapon-target-tech">Weapon Target Tech</h3>
+<p>The game's target check by technology has no case for these IDs: it always fails. So a cast on a target works for them only through an order that checks the target with its weapon (orders.dat <a href="orders-dat.html#use-weapon-targeting">Use weapon targeting</a>).</p>
+<p>Applies to: 0, 1, 5, 8, 9, 10, 11, 13, 18, 23, 26, 28, 32, 33, 34, 35 to 43.</p>
+<h3 id="spell-button-order">Spell Button Order</h3>
+<p>A spell button gives a fixed order for each technology. A technology that is not in this list does nothing with a spell button.</p>
+<table>
+<tr><th>Technology</th><th>Order</th></tr>
+<tr><td>1 Lockdown</td><td>115</td></tr>
+<tr><td>2 EMP Shockwave</td><td>122</td></tr>
+<tr><td>3 Spider Mines</td><td>132</td></tr>
+<tr><td>4 Scanner Sweep</td><td>139</td></tr>
+<tr><td>6 Defensive Matrix</td><td>141</td></tr>
+<tr><td>7 Irradiate</td><td>143</td></tr>
+<tr><td>8 Yamato Gun</td><td>113 (114)</td></tr>
+<tr><td>12 Infestation</td><td>27 (6, 28)</td></tr>
+<tr><td>13 Spawn Broodlings</td><td>121</td></tr>
+<tr><td>14 Dark Swarm</td><td>119</td></tr>
+<tr><td>15 Plague</td><td>144</td></tr>
+<tr><td>16 Consume</td><td>145</td></tr>
+<tr><td>17 Ensnare</td><td>146</td></tr>
+<tr><td>18 Parasite</td><td>120</td></tr>
+<tr><td>19 Psionic Storm</td><td>142</td></tr>
+<tr><td>20 Hallucination</td><td>148</td></tr>
+<tr><td>21 Recall</td><td>137</td></tr>
+<tr><td>22 Stasis Field</td><td>147</td></tr>
+<tr><td>24 Restoration</td><td>180</td></tr>
+<tr><td>25 Disruption Web</td><td>181</td></tr>
+<tr><td>27 Mind Control</td><td>182</td></tr>
+<tr><td>29 Feedback</td><td>184</td></tr>
+<tr><td>30 Optical Flare</td><td>185</td></tr>
+<tr><td>31 Maelstrom</td><td>186</td></tr>
+</table>
+<p>Applies to: the technologies in the table. No order: 0, 5, 9, 10, 11, 23, 26, 28, 32, 33, 34.</p>
+<h3 id="command-tech">Command Tech</h3>
+<p>A command of the game checks this technology by its ID, whatever unit gives the command: Stim (0), Siege and Unsiege (5, only units 5, 23, 25 and 30), Burrow and Unburrow (11), Summon Archon (23), Summon Dark Archon (28), the Lurker morph (32) and the Medic's heal (34).</p>
+<p>Applies to: 0, 5, 11, 23, 28, 32, 34.</p>
+<h3 id="cloak-tech">Cloak Tech</h3>
+<p>The game picks the cloak technology by the unit type: Personnel Cloaking (10) for 1 Ghost, 16 Sarah Kerrigan, 51 Infested Kerrigan, 99 Samir Duran, 100 Alexei Stukov and 104 Infested Duran; Cloaking Field (9) for 8 Wraith and 21 Tom Kazansky. The cast costs the technology's Energy required. While the unit stays cloaked, it gets no energy back, and at each frame it loses a fixed 10/256 of a point (the units of technology 10) or 13/256 of a point (the units of technology 9). When it does not have enough energy, the cloak stops.</p>
+<p>All other unit types get the value 44 ("none"). The check of the cloak button then reads the word after the energy table for a unit with no cloak (for example a Marine selected with a Ghost). <em>Needs a game test.</em></p>
+<p>Applies to: 9 Cloaking Field, 10 Personnel Cloaking.</p>
+<h3 id="owner-change-gift">Owner Change Gift</h3>
+<p>When a unit changes owner, the new owner gets each technology of the unit's list as researched. See also the <a href="units-dat.html#owner-change-gifts">Owner Change Gifts</a> of units.dat.</p>
+<table>
+<tr><th>Unit</th><th>Technologies</th></tr>
+<tr><td>0 Marine, 32 Firebat</td><td>0</td></tr>
+<tr><td>1 Ghost</td><td>1, 10</td></tr>
+<tr><td>2 Vulture</td><td>3</td></tr>
+<tr><td>5 and 30 Siege Tank</td><td>5</td></tr>
+<tr><td>8 Wraith</td><td>9</td></tr>
+<tr><td>9 Science Vessel</td><td>2, 6, 7</td></tr>
+<tr><td>12 Battlecruiser</td><td>8</td></tr>
+<tr><td>34 Medic</td><td>24, 30, 34</td></tr>
+<tr><td>37 Zergling, 41 Drone, 50 Infested Terran</td><td>11</td></tr>
+<tr><td>38 Hydralisk</td><td>11, 32</td></tr>
+<tr><td>45 Queen</td><td>12, 13, 17, 18</td></tr>
+<tr><td>46 Defiler</td><td>11, 14, 15, 16</td></tr>
+<tr><td>60 Corsair</td><td>25</td></tr>
+<tr><td>61 Dark Templar</td><td>28</td></tr>
+<tr><td>63 Dark Archon</td><td>27, 29, 31</td></tr>
+<tr><td>67 High Templar</td><td>19, 20, 23</td></tr>
+<tr><td>71 Arbiter</td><td>21, 22</td></tr>
+<tr><td>103 Lurker</td><td>32</td></tr>
+</table>
+<p>Applies to: 0 to 32 and 34, except 4 and 26.</p>
+<h3 id="ai-fixed-caster">AI Fixed Caster</h3>
+<p>The computer player casts each spell only with one unit type and one order: Yamato Gun with 12 Battlecruiser; Plague and Dark Swarm with 46 Defiler; Spawn Broodlings, Ensnare and Parasite with 45 Queen; Stasis Field and Recall with 71 Arbiter; Psionic Storm and Hallucination with 67 High Templar; Lockdown with 1 Ghost; EMP Shockwave, Defensive Matrix and Irradiate with 9 Science Vessel; Disruption Web with 60 Corsair; Restoration and Optical Flare with 34 Medic; Feedback, Mind Control and Maelstrom with 63 Dark Archon. See also the <a href="orders-dat.html#ai-fixed-caster">AI Fixed Caster</a> of orders.dat.</p>
+<p>Applies to: 1, 2, 6, 7, 8, 13, 14, 15, 17, 18, 19, 20, 21, 22, 24, 25, 27, 29, 30, 31.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
 <li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
 <li>The fields, their names and their places in the game's memory: EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
 <li>The fields that a map can change, and the units of the values: the EUD Book (<a href="https://armoha.github.io/eud-book/">https://armoha.github.io/eud-book/</a>), the community's book about the game's memory and data.</li>
 <li>The field descriptions are from the StarCraft DAT page of Darkened Fantasies. The rest of this page is from the other sources and from the game's data.</li>
+<li>What a map can change in StarCraft: Remastered: the SC:R EUD whitelist (<a href="https://docs.google.com/spreadsheets/d/195jZK7Ap71eO1-qdVskC2xsVl7EbNdVp0hbh7N3D38A">https://docs.google.com/spreadsheets/d/195jZK7Ap71eO1-qdVskC2xsVl7EbNdVp0hbh7N3D38A</a>) and eudplib (<a href="https://github.com/armoha/eudplib">https://github.com/armoha/eudplib</a>, MIT license).</li>
 </ul>

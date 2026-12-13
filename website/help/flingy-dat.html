@@ -5,35 +5,73 @@
 <p><a href="sprites-dat.html">Sprites.dat</a> index for the entity's sprite.</p>
 <ul>
 <li>Raw value: a sprites.dat entry.</li>
+<li>Type: u16 (0 to 65,535).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game reads it once, when it makes the flingy: it makes the sprite at the flingy's place, for the flingy's owner.</li>
+<li>The image script command uflunstable makes a flingy of any ID, with no check. The new flingy has a random direction.</li>
 </ul>
 <h3 id="speed">Speed</h3>
 <p>Speed at which acceleration will cease (the source calls it Top Speed). A top speed of 256 is equal to 1 pixel per logical step, which is also equal to a movement of 1 in Iscript.</p>
 <ul>
 <li>Raw value: 1/256 pixels per frame. A raw speed of 1024 is 4 pixels each frame.</li>
 <li>The form shows: pixels each second at Fastest (raw x 24 / 256).</li>
+<li>Type: u32 (0 to 4,294,967,295).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game keeps it as a signed 32-bit value, in 1/256 of a pixel each frame. A speed upgrade or Stim Packs double it; Ensnare takes away a quarter.</li>
+<li>With the <a href="#movement-control">Movement control</a> 2, a unit's top speed does not come from this field.</li>
 </ul>
 <h3 id="acceleration">Acceleration</h3>
 <p>Amount by which speed is incremented per logical step until Top Speed is reached. It is also the amount by which speed is decremented when decelerating until speed is 0. If the destination has been reached before the entity has fully decelerated, the unit will stop instantly.</p>
 <ul>
 <li>Raw value: 1/256 pixels per frame, each frame.</li>
 <li>The form shows: pixels each second, each second, at Fastest (raw x 24 x 24 / 256).</li>
+<li>Type: u16 (0 to 65,535).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>A speed upgrade or Stim Packs double it; Ensnare takes away a quarter.</li>
+<li>With Acceleration 0 and a Speed above 0, the game divides by zero when it calculates the stopping distance, and it crashes.</li>
 </ul>
 <h3 id="halt-distance">Halt distance</h3>
 <p>Distance at which the entity will begin decelerating when moving at top speed. A value of 256 is equal to a distance of 1 pixel. The value used by most units in the stock game is Top Speed <em> Top Speed / (Acceleration </em> 2), rounded to the nearest integer. This is the formula the game uses to calculate the halt distance when the unit is not moving at top speed.</p>
 <ul>
 <li>Raw value: 1/256 pixels.</li>
 <li>The form shows: pixels (raw / 256).</li>
+<li>Type: u32 (0 to 4,294,967,295).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game uses it only with the <a href="#movement-control">Movement control</a> 0, and only while the flingy's speed and acceleration are its flingy.dat values (no upgrade, Stim Packs or Ensnare). In all other cases, the game calculates speed x speed / (2 x acceleration) and ignores this field.</li>
 </ul>
 <h3 id="turn-radius">Turn radius</h3>
 <p>Maximum amount of angles the entity can turn per logical step (the source calls it Turn Rate). 256 angles make up 360 degrees, and a turn rate of at least 127 will provide instantaneous 180-degree turns.</p>
 <ul>
 <li>Raw value: 1/256 of a full turn each frame.</li>
 <li>The form shows: degrees each second at Fastest (raw x 360 / 256 x 24).</li>
+<li>Type: u8 (0 to 255).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
+</ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>A speed upgrade or Stim Packs double it; Ensnare takes away a quarter. The result is cut to 0 to 255.</li>
+<li>Unless the <a href="#movement-control">Movement control</a> is 2, the flingy turns at half of this value.</li>
+<li>The game divides by this value when the flingy turns: the value 0 can crash the game. <em>Needs a game test.</em></li>
+<li>Flingies 141 to 171 and 201 to 206 get +1 at each turn. See <a href="#flingy-turn-growth">Flingy Turn Growth</a>.</li>
 </ul>
 <h3 id="movement-control">Movement control</h3>
 <p>Defines whether the entity will use Flingy physics or Iscript animation for movement. Iscript movement is achieved with the move opcode, which advances the entity by a specified amount of pixels. Flingy movement calculates the entity's velocity each frame based on the Top Speed, Acceleration, and Halt Distance.</p>
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
+<li>Type: u8 (0 to 255).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <ul>
 <li>0 Flingy control (the form calls it flingy.dat control)</li>
@@ -41,15 +79,39 @@
 <li>2 Iscript control (the form calls it iscript.bin control)</li>
 <li>Other values have undefined behavior.</li>
 </ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>Only 0, 1 and 2 have code. 0: the flingy accelerates and brakes by its flingy.dat values (with the <a href="#halt-distance">Halt distance</a>). 1: the flingy stops at the move target, with a speed of 0. 2: the image script moves the flingy; it stops after each step and turns at the full Turn radius. A value above 2 acts as 1, without the stop.</li>
+<li>With 2, a unit's top speed is the average speed of 32 runs of its Walking animation (image script animation 11), not the <a href="#speed">Speed</a>. Its acceleration and turn radius come from flingy.dat.</li>
+<li>Only with 0 and 1, the game sets the speed again for upgrades, Stim Packs and Ensnare.</li>
+</ul>
 <h3 id="unused">Unused</h3>
 <p>Unused.</p>
 <ul>
 <li>Raw value: a number.</li>
+<li>Type: u8 (0 to 255).</li>
+<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
+<p><strong>Hardcoded in the game:</strong></p>
+<ul>
+<li>The game never reads this field. A value has no effect.</li>
+</ul>
+<h2 id="hardcoded-behavior-by-flingy">Hardcoded behavior by flingy</h2>
+<p>The game's code treats the flingies below differently from the others. No flingy.dat value can give these behaviors to another flingy, or take them away. A link is a behavior that more than one flingy has: its full explanation and the list of all its flingies are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code.</p>
+<h3 id="141-to-171-and-201-to-206">141 to 171 and 201 to 206</h3>
+<ul>
+<li>Flingies have <a href="#flingy-turn-growth">Flingy Turn Growth</a>. They are the flingies of bullets and hit effects: 141 Fusion Cutter Hit to 171 Needle Spine Hit, and 201 Optical Flare Grenade to 206 Neutron Flare.</li>
+</ul>
+<h2 id="behaviors">Behaviors</h2>
+<p>Each behavior below is the same rule for every flingy in its list. The game's code names the flingies by ID, so a .dat value cannot add a flingy to the list or remove one.</p>
+<h3 id="flingy-turn-growth">Flingy Turn Growth</h3>
+<p>At each turn update, the game adds 1 to the flingy's turn radius. The value is one byte, so the flingy turns faster and faster (up to 255, then it starts again from 0). Other flingies keep their <a href="#turn-radius">Turn radius</a>. A unit whose units.dat <a href="units-dat.html#graphics">Graphics</a> is one of these flingies gets this behavior too.</p>
+<p>Applies to: 141 to 171, 201 to 206.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
 <li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>
 <li>The fields, their names and their places in the game's memory: EUD Editor 2 (<a href="https://github.com/Buizz/EUDEditor">https://github.com/Buizz/EUDEditor</a>, MIT license, LeeJungHun).</li>
 <li>The fields that a map can change, and the units of the values: the EUD Book (<a href="https://armoha.github.io/eud-book/">https://armoha.github.io/eud-book/</a>), the community's book about the game's memory and data.</li>
 <li>The field descriptions are from the Darkened Fantasies page. The rest of this page is from the other sources and from the game's data.</li>
+<li>What a map can change in StarCraft: Remastered: the SC:R EUD whitelist (<a href="https://docs.google.com/spreadsheets/d/195jZK7Ap71eO1-qdVskC2xsVl7EbNdVp0hbh7N3D38A">https://docs.google.com/spreadsheets/d/195jZK7Ap71eO1-qdVskC2xsVl7EbNdVp0hbh7N3D38A</a>) and eudplib (<a href="https://github.com/armoha/eudplib">https://github.com/armoha/eudplib</a>, MIT license).</li>
 </ul>
