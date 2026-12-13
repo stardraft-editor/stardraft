@@ -2397,6 +2397,10 @@ struct Gen {
             return "sd_attackFx(" + arg(c, *d, "attacker") + ", " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + arg(c, *d, "src") + ", " +
                    arg(c, *d, "target") + ", " + arg(c, *d, "dst") + ");" + tag + "\n";
         }
+        if (id == "act.unitgive") {  // the game's Give units on this one unit (counts, supply and color follow)
+            helpers.insert("giveunit");
+            return "sd_giveUnit(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + arg(c, *d, "player") + ");" + tag + "\n";
+        }
         if (id == "act.unitvital") {  // up to the unit's most; down to 0 (no hit points: the unit dies)
             helpers.insert("vital"), helpers.insert("upgrade");
             return "sd_vital(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + raw(c, *d, "vital") + ", " + raw(c, *d, "mod") + ", " +
@@ -3161,6 +3165,26 @@ std::string TriggerSet::helperLibrary() {
                "        if (kind == 0) { u.die(); return; }  // no hit points: the unit dies\n        now = 0;\n"
                "    } else now -= d;\n"
                "    if (kind == 0) u.hp = now;\n    else if (kind == 1) u.shield = now;\n    else u.energy = now;\n}\n";
+    // Give this unit: eudplib's cgive changes the owner only (the game's counts, the supply and the color stay with the old player).
+    // The game's Give units does all of it, so the helper puts location 255 on the unit and gives one unit of its type there.
+    // That is this unit only when no other unit of the type and owner is on the point. (To move the others to another
+    // player with cgive for that moment does not work: Bring and Give units still find them for the old player.)
+    out += "function sd_giveUnit(u: CUnit, pl) {  // the game's Give units for this one unit\n"
+           "    if (pl == 13) pl = getcurpl();  // the current player, as a number\n"
+           "    var old = u.owner;\n    if (old == pl) return;\n"
+           "    if ((u.statusFlags & 0x60) == 0) {  // not in a bunker or a transport (Give units does not find a unit there)\n"
+           "        var t = u.unitType;\n"
+           "        const la = EPD(0x58DC60) + 5 * 254;  // location 255: kept here, put back below\n"
+           "        var l0 = dwread_epd(la);\n        var l1 = dwread_epd(la + 1);\n        var l2 = dwread_epd(la + 2);\n        var l3 = dwread_epd(la + 3);\n"
+           "        var l4 = dwread_epd(la + 4);  // the name (2 bytes) and the elevations that are off (2 bytes)\n"
+           "        var x = u.posX;\n        var y = u.posY;\n"
+           "        dwwrite_epd(la, x);\n        dwwrite_epd(la + 1, y);\n        dwwrite_epd(la + 2, x);\n        dwwrite_epd(la + 3, y);\n"
+           "        dwwrite_epd(la + 4, l4 & 0xFFFF);  // every elevation\n"
+           "        if (Bring(old, Exactly, 1, t, 255)) GiveUnits(1, t, old, 255, pl);  // one unit on the point: this one\n"
+           "        dwwrite_epd(la, l0);\n        dwwrite_epd(la + 1, l1);\n        dwwrite_epd(la + 2, l2);\n        dwwrite_epd(la + 3, l3);\n        dwwrite_epd(la + 4, l4);\n"
+           "    }\n"
+           "    if (u.owner != pl) {  // Give units did not take it: the owner and the color only\n"
+           "        u.cgive(pl);\n        u.set_color(pl);\n    }\n}\n";
     out += "function sd_max(a, b) {\n    if (a > b) return a;\n    return b;\n}\n";
     out += "function sd_ldirX(d, a) {  // the x of a point d pixels away in direction a (0-255, 0 is up)\n    const x, y = lengthdir_256(d, a);\n    return x;\n}\n"
                "function sd_ldirY(d, a) {\n    const x, y = lengthdir_256(d, a);\n    return y;\n}\n";
@@ -3613,6 +3637,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"tech", "sd_techAddr"},
             {"order", "sd_order sd_orderAt"},
             {"vital", "sd_vital"},
+            {"giveunit", "sd_giveUnit"},
             {"max", "sd_max"},
             {"ldir", "sd_ldirX sd_ldirY"},
             {"polarloc", "sd_polarLoc"},

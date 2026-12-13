@@ -899,6 +899,18 @@ int main(int argc, char** argv) {
         check(lib.find("printAt(line, \"\\x0D\");") != std::string::npos && lib.find("printAllAt(line, \"\\x0D\");") != std::string::npos &&
                   lib.find("printAt(line, \"\");") == std::string::npos,
               "Clear the messages: each line gets a text that is not empty");
+        // Give this unit: the game's Give units on the one unit (cgive changes the owner only).
+        const TriggerDef* give = TriggerDef::find("act.unitgive");
+        check(give && give->code.empty() && lib.find("function sd_giveUnit(u: CUnit, pl)") != std::string::npos &&
+                  lib.find("if (Bring(old, Exactly, 1, t, 255)) GiveUnits(1, t, old, 255, pl);") != std::string::npos &&
+                  lib.find("if (pl == 13) pl = getcurpl();") != std::string::npos && lib.find("if (u.owner != pl) {") != std::string::npos,
+              "Give this unit: Give units at the unit's place, the owner only for a unit that is not taken");
+        // No other unit changes owner (none goes to a spare player), a unit in a transport gets the owner and the color
+        // only, and the location's elevations are all on for the action and back after it.
+        check(lib.find("cgive(10)") == std::string::npos && lib.find("if ((u.statusFlags & 0x60) == 0) {") != std::string::npos &&
+                  lib.find("u.cgive(pl);\n        u.set_color(pl);") != std::string::npos && lib.find("dwwrite_epd(la + 4, l4 & 0xFFFF);") != std::string::npos &&
+                  lib.find("dwwrite_epd(la + 4, l4);") != std::string::npos,
+              "Give this unit: no other unit moves, a loaded unit, the location's elevations");
     }
     check(code.find(", 0, 1, 20);") != std::string::npos && code.find(", 2, 0, 5);") != std::string::npos && code.find("import .sdlib.f_sd_vital;") != std::string::npos && TriggerSet::helperLibrary().find("function sd_vital(u: CUnit") != std::string::npos &&
               TriggerSet::helperLibrary().find("function sd_maxEnergy(u: CUnit)") != std::string::npos,

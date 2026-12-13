@@ -199,6 +199,12 @@ Users:
   direction count them.
 - TRG-160: Clear the messages prints character 13 (a text that shows nothing) on each of the 11 message lines. The game
   does not show an empty text: the line keeps what it has.
+- TRG-161: Give this unit is the helper `sd_giveUnit`: the game's Give units for one unit of the unit's type at the
+  unit's place, so the units owned, the supply and the color change too. Location 255 goes onto the unit for the action
+  (all elevations) and back after it. Give units runs only when exactly one unit of the type and owner is on the point.
+  With more units there, or for a unit in a transport or a bunker, the unit gets the new owner and color only (`cgive`,
+  `set_color`): the counts stay. Other units cannot be hidden for that moment with `cgive`: Bring and Give units still
+  find them for the old player.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.
