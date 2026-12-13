@@ -19,6 +19,7 @@
 #include "stardraft/import_ee3_extras.h"
 #include "stardraft/nrbf.h"
 #include "stardraft/project_build.h"
+#include "stardraft/units.h"
 
 namespace fs = std::filesystem;
 
@@ -1521,10 +1522,37 @@ void mergeMapSettings(const Model& m, const GameData& data, EudProject& pr, Impo
     std::string err;
     SettingDefaults defaults;
     const std::string ext = lower(u8(map.extension()));
-    if ((ext != ".scx" && ext != ".scm") || !readMapChk(map, bytes, err) || !defaults.load(data, err)) return;
+    bool otherLocale = false;
+    if ((ext != ".scx" && ext != ".scm") || !readMapChk(map, bytes, err, &otherLocale) || !defaults.load(data, err)) return;
     err.clear();
     Chk chk = Chk::parse(bytes);
     if (!settingsBroodWar(chk)) return;
+    // The map is written again: only when each of its files can be read back (not a protected map).
+    std::vector<std::string> unreadable;
+    if (!readMapFiles(map, files, err, {}, &unreadable) || otherLocale || !unreadable.empty()) {
+        const UnitSettings own = readUnitSettings(chk, defaults);
+        if (std::any_of(own.units.begin(), own.units.end(), [](const auto& x) { return !x.useDefault; }))
+            rep.notImported.push_back("the map's own unit, upgrade and technology values in the Data workspace: the map has files that StarDraft cannot "
+                                      "read back, so it stays as it is (the map keeps the values)");
+        return;
+    }
+    std::erase_if(files, [](const ArchiveFile& f) { return lower(f.name) == lower(kChkArchivePath); });  // (writeMap puts the new one)
+    // The unit types the map places, and their subunits: they keep the map's hit points and shields.
+    std::set<int> placed;
+    {
+        DatTable units;
+        const DatSchema* s = DatSchema::find("units");
+        const bool have = s && units.load(data, *s, err);
+        const DatField* sub = have ? units.field("Subunit 1") : nullptr;
+        for (const Unit& x : readUnits(chk)) {
+            placed.insert(x.type);
+            if (sub && x.type <= sub->last) {
+                const uint32_t su = units.value(*sub, x.type);
+                if (su < 228) placed.insert(int(su));
+            }
+        }
+        err.clear();
+    }
     const UnitSettings u0 = readUnitSettings(chk, defaults);
     const UpgradeSettings g0 = readUpgradeSettings(chk, defaults);
     const TechSettings t0 = readTechSettings(chk, defaults);
@@ -1533,20 +1561,18 @@ void mergeMapSettings(const Model& m, const GameData& data, EudProject& pr, Impo
     TechSettings t = t0;
     int moved = 0;
     const SettingsMerge merge = m.kind == "e2s" ? SettingsMerge::AddDifference : SettingsMerge::EditsWin;
-    if (!classicSettingsToDat(u, g, t, defaults, data, [&pr](const std::string& dat) { return pr.datFile(dat); }, moved, err, merge)) {
+    if (!classicSettingsToDat(u, g, t, defaults, data, [&pr](const std::string& dat) { return pr.datFile(dat); }, moved, err, merge, &placed)) {
         rep.notImported.push_back("the map's own unit, upgrade and technology values in the Data workspace: " + err + ". The map keeps them");
         return;
     }
     const bool changed = writeUnitSettings(chk, u0, u) | writeUpgradeSettings(chk, g0, g) | writeTechSettings(chk, t0, t);
     if (!changed) return;
-    if (readMapFiles(map, files, err))
-        std::erase_if(files, [](const ArchiveFile& f) { return lower(f.name) == lower(kChkArchivePath); });  // (writeMap puts the new one)
-    if (!err.empty() || !writeMap(map, chk.serialize(), files, err)) {
+    if (!writeMap(map, chk.serialize(), files, err)) {
         rep.notImported.push_back("the map's own unit, upgrade and technology values in the Data workspace: " + err);
         return;
     }
     if (moved) rep.imported.push_back("the map's own values of " + count(size_t(moved), "unit, weapon, upgrade or technology", "units, weapons, upgrades and technologies") +
-                                      " (in the Data workspace; the map's settings use the game's values)");
+                                      " (in the Data workspace; the map's settings use the game's values, but for the hit points and shields of the units it places)");
 }
 
 bool importProject(const ImportScan& scan, const ImportChoices& c, const fs::path& parent, const std::string& name, const GameData& data,

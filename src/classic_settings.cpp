@@ -393,7 +393,7 @@ bool writeTechSettings(Chk& chk, const TechSettings& from, const TechSettings& t
 
 bool classicSettingsToDat(UnitSettings& units, UpgradeSettings& upgrades, TechSettings& techs, const SettingDefaults& defaults,
                           const GameData& data, const std::function<std::filesystem::path(const std::string&)>& datFile, int& moved,
-                          std::string& error, SettingsMerge merge) {
+                          std::string& error, SettingsMerge merge, const std::set<int>* placed) {
     moved = 0;
     struct Table {
         const char* dat;
@@ -415,7 +415,11 @@ bool classicSettingsToDat(UnitSettings& units, UpgradeSettings& upgrades, TechSe
             if (entry < f->first || entry > f->last) continue;
             const uint32_t mask = f->size >= 4 ? 0xFFFFFFFFu : (1u << (8 * f->size)) - 1;
             if (merge == SettingsMerge::EditsWin && tb.t.changed(*f, entry)) continue;
-            const uint32_t put = merge == SettingsMerge::AddDifference ? v + tb.t.value(*f, entry) - tb.t.stock(*f, entry) : v;  // (wraps as the game's Add)
+            uint32_t put = v;
+            if (merge == SettingsMerge::AddDifference) {  // (the game's Add wraps; its Subtract stops at 0)
+                const long long r = static_cast<long long>(v) + tb.t.value(*f, entry) - static_cast<long long>(tb.t.stock(*f, entry));
+                put = f->size >= 4 && r < 0 ? 0 : static_cast<uint32_t>(r);
+            }
             tb.t.set(*f, entry, put & mask);
         }
         tb.used = true;
@@ -435,7 +439,8 @@ bool classicSettingsToDat(UnitSettings& units, UpgradeSettings& upgrades, TechSe
                                 {"Build Time", x.buildTime}, {"Mineral Cost", x.minerals}, {"Vespene Cost", x.gas}}))
             return false;
         const UnitSettings::Unit& d = defaults.units.units[size_t(u)];  // (the name stays: it needs the own settings)
-        x.hitPoints = d.hitPoints, x.shields = d.shields, x.armor = d.armor, x.buildTime = d.buildTime, x.minerals = d.minerals, x.gas = d.gas;
+        if (!placed || !placed->count(u)) x.hitPoints = d.hitPoints, x.shields = d.shields;
+        x.armor = d.armor, x.buildTime = d.buildTime, x.minerals = d.minerals, x.gas = d.gas;
     }
     for (int w = 0; w < kSettingWeapons; ++w) {
         UnitSettings::Weapon& x = units.weapons[size_t(w)];

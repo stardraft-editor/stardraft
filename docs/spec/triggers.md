@@ -166,8 +166,9 @@ Users:
   has at most two values.
 - TRG-60: A number can be an expression: whole numbers, variables, `array[index]`, `perPlayer[player]`, the counter,
   the current player, `+ - * / %` and brackets. A constant expression is calculated in the editor. For EUD maps it can
-  also have `EPD(address)`, `bread(address)`, `wread(address)`, `dwread(address)` and `dwread_epd(epd)`, which Build
-  writes as eudplib's functions of these names.
+  also have `EPD(address)`, `bread(address)`, `wread(address)`, `dwread(address)`, `dwread_epd(epd)`, `dwrand()`,
+  `rand()`, `bitlshift(a, b)`, `bitrshift(a, b)`, `bitand(a, b)`, `bitor(a, b)` and `bitxor(a, b)`, which Build writes
+  as eudplib's functions of these names. A variable of one of these names is the variable.
 - TRG-61: A value of the type "one unit" can be only the unit of For each unit, a unit variable or a unit picked on the
   map. It cannot be typed.
 - TRG-62: Values and units follow `website/help/values-and-units.html`: the raw value of the game stays the value in the
@@ -295,15 +296,19 @@ Users:
   player with its 8 values) in Definitions / <file> / Variables, and each use in the code is renamed to Build's name
   (`v_X`). A global stays in the code when another file of the project names it, a call uses it as a value's name
   (`f(X = 1)`), it is also a field's name (after a "."), or StarDraft keeps the name (`counter`, `current`, `P1` to
-  `P8`, the functions of expressions); also when a variable the import makes has its name. With them, a number value can be an expression of the variables (`+ - * / %`, brackets, `X[i]`, the current
+  `P8`, the functions of expressions); also when a variable the import makes has its name. In a function of the file
+  that has a value or a variable of the same name, the name is the function's and stays as it is. With them, a number value can be an expression of the variables (`+ - * / %`, brackets, `X[i]`, the current
   player), the same tree as the code's (brackets and spaces do not count; constants are worked out); a comparison of
   two numbers is Compare numbers; `X = a`, `X += a`, `X -= a`, `X++` and `X--` are Change a variable. Memory calls are
   the memory blocks (Write a byte, Write 2 bytes, Write 4 bytes, Change memory (EPD), Set memory bits (EPD), Memory
   value (EPD), Memory bits (EPD)), with expressions as addresses and values. A block that maps may have a checker
-  warning (advice on the same code, such as the deaths of a unit type); never an error.
+  warning (advice on the same code, such as the deaths of a unit type); never an error. eudplib's text calls
+  (`println`, `printAll`, `eprintf`, `eprintAll`, `printAt`, `printAllAt`) with one text and no values are Display
+  text. An AI script given by its name is Run an AI script.
 - TRG-106h: An action's code that is more than one statement is a block for each statement, in order: `if (...) {...}
-  else {...}` is If / else (If without else; `else if` an If in Else) with a condition for each part of an "and" (an
-  "or" at the top: one condition; a condition left as epScript keeps its brackets) and its statements as its blocks;
+  else {...}` is If / else (If without else; `else if` an If in Else) with a condition for each part of an "and" (only
+  "or" at the top: Any of these with a condition for each part; "and" and "or" together: one condition; a condition
+  left as epScript keeps its brackets) and its statements as its blocks;
   `once {...}` is Once; a `//` comment line is a Comment block (not counted as a block of its own in the report). Any
   other statement is mapped as one action. The parts of the sections (TRG-106f) are split the same way.
 - TRG-106b: Definitions / <file> also has a variable of the kind Code (TRG-44a) with the file's imports, its variables

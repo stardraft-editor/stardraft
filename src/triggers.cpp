@@ -421,6 +421,13 @@ std::string listKey(const std::string& title) {
 }
 }  // namespace
 
+int exprFunctionValues(const std::string& name) {
+    static const std::map<std::string, int> n = {{"EPD", 1},       {"bread", 1},     {"wread", 1},  {"dwread", 1}, {"dwread_epd", 1}, {"dwrand", 0},
+                                                 {"rand", 0},      {"bitlshift", 2}, {"bitrshift", 2}, {"bitand", 2}, {"bitor", 2},     {"bitxor", 2}};
+    const auto it = n.find(name);
+    return it == n.end() ? -1 : it->second;
+}
+
 int triggerPlaceholders(const std::string& text) {
     int n = 0;
     for (size_t i = 0; i + 1 < text.size(); ++i) {
@@ -783,18 +790,29 @@ struct ExprParser {
             out = {"GetTBLAddr(" + n.code + ")"};
             return true;
         }
-        // EPD(address), bread(address), wread(address), dwread(address), dwread_epd(epd): an address as eudplib counts it ((address -
-        // 0x58A364) / 4), and the byte, 2 bytes or 4 bytes at an address (as the memory blocks, for EUD maps).
-        if ((name == "EPD" || name == "bread" || name == "wread" || name == "dwread" || name == "dwread_epd") && !vars.count(name)) {
+        // eudplib's functions, for EUD maps (Build writes them as they are): EPD(address) (an address as eudplib counts it:
+        // (address - 0x58A364) / 4); bread, wread, dwread(address) and dwread_epd(epd) (the byte, 2 bytes or 4 bytes
+        // there); dwrand() and rand() (a random number, the same on each computer); bitlshift, bitrshift, bitand, bitor,
+        // bitxor(a, b).
+        if (const int n = exprFunctionValues(name); n >= 0 && !vars.count(name)) {
             ws();
-            if (i >= t.size() || t[i] != '(') return fail(name + " needs an address: " + name + "(0x58A364)");
+            if (i >= t.size() || t[i] != '(') return fail(name + " needs ( )");
             ++i;
-            Val a;
-            if (!expr(a)) return false;
+            std::string code = name + "(";
+            for (int k = 0; k < n; ++k) {
+                if (k) {
+                    ws();
+                    if (i >= t.size() || t[i] != ',') return fail(name + " needs " + std::to_string(n) + " values");
+                    ++i, code += ", ";
+                }
+                Val a;
+                if (!expr(a)) return false;
+                code += a.code;
+            }
             ws();
             if (i >= t.size() || t[i] != ')') return fail("A ) is missing");
             ++i;
-            out = {name + "(" + a.code + ")"};
+            out = {code + ")"};
             return true;
         }
         // A player's property: P1.ore, P2.gas, P3.killScore (the names of the player's properties; ore for minerals).

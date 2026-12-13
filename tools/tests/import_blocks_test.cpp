@@ -127,6 +127,32 @@ void testMemory() {
     check(m.action("dwwrite(foo + 4, 1)").def == "act.raw", "memory: a name that is not a variable stays code");
 }
 
+// The rest that has blocks: eudplib's functions in expressions, its text calls, an AI script by name, an "or" of
+// conditions.
+void testMore() {
+    ImportBlockMapper m(mapInfo(), std::vector<std::string>(256));
+    TriggerNode math = TriggerSet::newVariable("Math", TriggerVariable::Kind::Number);
+    m.setVariables({math});
+    TriggerCall c = m.action("v_Math = dwrand() % (15 + 1)");
+    check(c.def == "act.setvar" && c.args[1] == "dwrand() % (15 + 1)", "functions: dwrand() in a value");
+    c = m.action("SetMemoryEPD(EPD(0x58D2B0) + getcurpl(), (8), bitlshift(1, 8 * (getcurpl() % 4)))");
+    check(c.def == "act.setmemoryepd", "functions: bitlshift(a, b) in a value");
+    c = m.action("printAt(1, '\\x12\\x04 NOT enough Energy!')");
+    check(c.def == "act.showtext" && c.args[1] == "line1" && c.args[2] == "current", "texts: printAt is Display text on a line (" + c.def + " " + c.args[0] + ")");
+    check(m.action("printAt(2, \"Hi\")").def == "act.showtext", "texts: printAt, plain");
+    check(m.action("printAt(2, 'Hi')").def == "act.showtext", "texts: printAt, single quotes");
+    check(m.action("printAt(2, \"\\x12Hi\")").def == "act.showtext", "texts: printAt, an escape");
+    check(m.action("printAt(2, \"Hi!\")").def == "act.showtext", "texts: printAt, !");
+    c = m.action("printAll(\"Wave 1\")");
+    check(c.def == "act.showtext" && c.args[1] == "chat" && c.args[2] == "all", "texts: printAll");
+    check(m.action("printAllAt(0, \"Hi {:c}\", 0, 0)").def == "act.raw", "texts: a text with values stays code");
+    c = m.action("RunAIScriptAt(\"Send All Units on Random Suicide Missions\", (1))");
+    check(c.def == "act.aiat", "an AI script by its name");
+    const auto a = m.actions("if (Deaths((0), (10), 1, (204)) || Deaths((1), (10), 1, (204))) { Victory(); }");
+    check(a.size() == 1 && a[0].lists[0].size() == 1 && a[0].lists[0][0].def == "cond.anyof" && a[0].lists[0][0].lists[0].size() == 2,
+          "an or of conditions: Any of these");
+}
+
 // Statements: each one its block; if / else as If blocks, once as Once, comment lines as Comment blocks.
 void testStatements() {
     ImportBlockMapper m(mapInfo(), std::vector<std::string>(256));
@@ -144,7 +170,9 @@ void testStatements() {
     check(a.size() == 4 && a[2].def == "act.once" && a[2].lists[0].size() == 1 && a[2].lists[0][0].def == "act.draw", "statements: once is a Once block");
     check(a.size() == 4 && a[3].def == "act.raw" && a[3].args[0] == "foo(1, 2)", "statements: other code stays code");
     const auto o = m.actions("if (v_gold == 1 || v_gold == 2) { Victory(); }");
-    check(o.size() == 1 && o[0].def == "act.ifthen" && o[0].lists[0].size() == 1 && o[0].lists[0][0].def == "cond.raw", "statements: an or is one condition");
+    check(o.size() == 1 && o[0].def == "act.ifthen" && o[0].lists[0].size() == 1 && o[0].lists[0][0].def == "cond.anyof" &&
+              o[0].lists[0][0].lists[0].size() == 2 && o[0].lists[0][0].lists[0][1].def == "cond.compare",
+          "statements: an or is Any of these");
     const auto b = m.actions("if (v_gold == 1 && (v_gold == 2 || Never())) { Victory(); }");
     check(b.size() == 1 && b[0].lists[0].size() == 2 && b[0].lists[0][1].def == "cond.raw" && b[0].lists[0][1].args[0].front() == '(',
           "statements: a condition left as code keeps its brackets");
@@ -170,6 +198,19 @@ void testLiftGlobals() {
                      "//END\nobject H { var hp; function g() { this.hp += counter + P1 + n + ok; } };\n";
     const auto v2 = importLiftGlobals(e2, e2.find("//END"), "");
     check(v2.size() == 1 && v2[0].name == "ok", "globals: not counter or P1, not a field's name, not in a function or a /* */ comment");
+    std::string e3 = "const U = [0, 0, 0, 0, 0, 0, 0, 0];\nfunction f(U, p);\nfunction f(U, p) { return EPD(U) + p; }\n"
+                     "function g() { var U = 1; return U; }\n//END\nfunction h() { U[getcurpl()] = f(U[getcurpl()], 1) + g(); }\n";
+    const auto v3 = importLiftGlobals(e3, e3.find("//END"), "");
+    check(v3.size() == 1 && v3[0].name == "U" && e3.find("function f(U, p) { return EPD(U) + p; }") != std::string::npos &&
+              e3.find("var U = 1; return U;") != std::string::npos && e3.find("v_U[getcurpl()] = f(v_U[getcurpl()], 1)") != std::string::npos,
+          "globals: a function's own value or variable of the same name stays its own");
+    std::string e4 = "var i = 0;\nvar X = 0;\nfunction f() {\n    i += 1;\n    for (var i = 0; i < 8; i++) { i; }\n    i -= 1;\n"
+                     "    if (i) { var X = 1; X; }\n    X = 2;\n}\n//END\n";
+    const auto v4 = importLiftGlobals(e4, e4.find("//END"), "");
+    check(v4.size() == 2 && e4.find("    v_i += 1;") != std::string::npos && e4.find("for (var i = 0; i < 8; i++) { i; }") != std::string::npos &&
+              e4.find("    v_i -= 1;") != std::string::npos && e4.find("if (v_i) { var X = 1; X; }") != std::string::npos &&
+              e4.find("    v_X = 2;") != std::string::npos,
+          "globals: a function's variable counts from its declaration to the end of its block (a for's: of the for)");
 }
 
 }  // namespace
@@ -181,6 +222,7 @@ int main() {
     testVariables();
     testStatements();
     testMemory();
+    testMore();
     testLiftGlobals();
     std::printf(failed ? "FAILED (%d)\n" : "PASSED (%d failed)\n", failed);
     return failed ? 1 : 0;

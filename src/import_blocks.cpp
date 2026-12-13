@@ -58,6 +58,17 @@ bool stringLiteral(const std::string& t, std::string& out) {
                 out += "\\x";
             }
             break;
+        case 'u':  // \uXXXX (as Build writes a control letter)
+            if (i + 4 < t.size() - 1 && std::all_of(t.begin() + long(i) + 1, t.begin() + long(i) + 5, [](char h) { return std::isxdigit(static_cast<unsigned char>(h)) != 0; })) {
+                const unsigned long u = std::strtoul(t.substr(i + 1, 4).c_str(), nullptr, 16);
+                if (u < 0x80) out += char(u);
+                else if (u < 0x800) out += char(0xC0 | (u >> 6)), out += char(0x80 | (u & 0x3F));
+                else out += char(0xE0 | (u >> 12)), out += char(0x80 | ((u >> 6) & 0x3F)), out += char(0x80 | (u & 0x3F));
+                i += 4;
+            } else {
+                out += "\\u";
+            }
+            break;
         default: out += c;
         }
     }
@@ -206,13 +217,23 @@ struct ExprTree {
                 out = {"getcurpl()"};
                 return true;
             }
-            if (name != "EPD" && name != "bread" && name != "wread" && name != "dwread" && name != "dwread_epd") return false;
-            Node a;
-            if (!expr(a)) return false;
+            const int n = exprFunctionValues(name);
+            if (n < 0) return false;
+            std::string s = name + "(";
+            for (int k = 0; k < n; ++k) {
+                if (k) {
+                    ws();
+                    if (i >= t.size() || t[i] != ',') return false;
+                    ++i, s += ",";
+                }
+                Node a;
+                if (!expr(a)) return false;
+                s += a.text();
+            }
             ws();
             if (i >= t.size() || t[i] != ')') return false;
             ++i;
-            out = {name + "(" + a.text() + ")"};
+            out = {s + ")"};
             return true;
         }
         if (i < t.size() && t[i] == '[') {
@@ -639,7 +660,7 @@ bool ImportBlockMapper::value(const std::string& type, const std::string& text, 
     if (!tt->choices.empty()) {
         const std::string t = unwrap(text);
         for (const TriggerChoice& ch : tt->choices)
-            if (ch.code == t) return out = ch.code, true;
+            if (ch.code == t || (c.rfind("s:", 0) == 0 && ch.code == c.substr(2))) return out = ch.code, true;  // (or as a string: an AI script's name)
         if (number)  // (a choice by its number: EUD Editor 2)
             for (const TriggerChoice& ch : tt->choices)
                 if (canon(type, ch.code) == c) return out = ch.code, true;
@@ -737,6 +758,34 @@ TriggerCall ImportBlockMapper::map(const std::string& code, bool condition) {
                 }
             }
         }
+    // eudplib's text calls: Display text (Build writes the same call): println/printAll(text), eprintf/eprintAll(text),
+    // printAt/printAllAt(line, text). A text with values ({} and more values) stays code.
+    if (call && !condition) {
+        static const std::map<std::string, std::pair<std::string, bool>> texts = {
+            {"println", {"chat", false}}, {"printAll", {"chat", true}}, {"eprintf", {"middle", false}},
+            {"eprintAll", {"middle", true}}, {"printAt", {"line", false}}, {"printAllAt", {"line", true}}};
+        const auto it = texts.find(name);
+        const bool line = it != texts.end() && it->second.first == "line";
+        if (it != texts.end() && args.size() == (line ? 2u : 1u)) {
+            const TriggerDef* d = TriggerDef::find("act.showtext");
+            TriggerCall c = TriggerCall::make(*d);
+            std::string where = it->second.first;
+            const std::string n = line ? canon("Number", args[0]) : "";
+            if (line && n.rfind("n:", 0) == 0) {
+                const long long k = std::atoll(n.c_str() + 2);
+                where = k >= 0 && k <= 10 ? "line" + std::to_string(k) : "";
+            }
+            const std::string& text = args.back();
+            c.args[size_t(d->param("where"))] = where;
+            c.args[size_t(d->param("to"))] = it->second.second ? "all" : "current";
+            std::vector<std::string> types = {"TextValues"};
+            if (line) types.insert(types.begin(), "Number");
+            if (!where.empty() && where != "line" && value("TextValues", text, c.args[size_t(d->param("text"))]) && check(c, false, name, args, &types)) {
+                ++stats.mapped;
+                return cache[key] = c;
+            }
+        }
+    }
     if (call)
         if (const auto it = byName_[condition ? 1 : 0].find(name); it != byName_[condition ? 1 : 0].end())
             for (const TriggerDef* d : it->second) {
@@ -815,13 +864,20 @@ bool ImportBlockMapper::toExpression(const std::string& code, std::string& out) 
             i = j + 2;
             continue;
         }
-        if (name == "EPD" || name == "bread" || name == "wread" || name == "dwread" || name == "dwread_epd") {  // (StarDraft's expressions have them)
+        if (const int n = exprFunctionValues(name); n >= 0) {  // (StarDraft's expressions have them)
             if (j >= t.size() || t[j] != '(') return false;
             const size_t close = closeAt(t, j);
             if (close == std::string::npos) return false;
-            std::string inner;
-            if (!number(t.substr(j + 1, close - j - 2), inner)) return false;
-            out += name + "(" + inner + ")";
+            std::string fn;
+            std::vector<std::string> args;
+            if (!importSplitCall(name + t.substr(j, close - j), fn, args) || int(args.size()) != n) return false;
+            out += name + "(";
+            for (size_t k = 0; k < args.size(); ++k) {
+                std::string inner;
+                if (!number(args[k], inner)) return false;
+                out += (k ? ", " : "") + inner;
+            }
+            out += ")";
             i = close;
             continue;
         }
@@ -934,7 +990,20 @@ std::vector<TriggerCall> ImportBlockMapper::actions(const std::string& code) {
             };
             const auto ands = topLevel(cond, {"&&", "||"});
             const bool ors = std::any_of(ands.begin(), ands.end(), [](const auto& a) { return a.second == "||"; });
-            if (ors || ands.empty()) {
+            const bool onlyOrs = ors && std::all_of(ands.begin(), ands.end(), [](const auto& a) { return a.second == "||"; });
+            if (onlyOrs) {  // a || b || c: Any of these (Build writes (a || b || c))
+                TriggerCall any = TriggerCall::make(*TriggerDef::find("cond.anyof"));
+                any.lists.resize(1);
+                any.lists[0].clear();
+                size_t from = 0;
+                for (const auto& [at, op] : ands) {
+                    any.lists[0].push_back(part(cond.substr(from, at - from)));
+                    from = at + 2;
+                }
+                any.lists[0].push_back(part(cond.substr(from)));
+                ++stats.blocks, ++stats.mapped;
+                c.lists[0].push_back(any);
+            } else if (ors || ands.empty()) {
                 c.lists[0].push_back(part(cond));
             } else {
                 size_t from = 0;

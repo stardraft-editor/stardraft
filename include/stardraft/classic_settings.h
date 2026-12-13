@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <set>
 #include <string>
 
 #include "stardraft/chk.h"
@@ -128,6 +129,9 @@ bool writeTechSettings(Chk& chk, const TechSettings& from, const TechSettings& t
 enum class SettingsMerge { MapWins, EditsWin, AddDifference };
 bool classicSettingsToDat(UnitSettings& units, UpgradeSettings& upgrades, TechSettings& techs, const SettingDefaults& defaults,
                           const GameData& data, const std::function<std::filesystem::path(const std::string&)>& datFile, int& moved,
-                          std::string& error, SettingsMerge merge = SettingsMerge::MapWins);
+                          std::string& error, SettingsMerge merge = SettingsMerge::MapWins, const std::set<int>* placed = nullptr);
+// `placed`: the unit types that the map places (and their subunits). The game makes those units before the .dat edits
+// run, with the hit points and shields of the map's settings, so for them the map keeps its hit points and shields (the
+// .dat values get the same values).
 
 }  // namespace stardraft

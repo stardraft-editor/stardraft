@@ -574,6 +574,19 @@ int main(int argc, char** argv) {
                   mode == SettingsMerge::AddDifference ? "EUD Editor 2: the map's value plus the change" : "EUD Editor 3: its own value stays");
             check(r.value(*r.field("Armor"), 50) == 7, "a value only the map changes: the map's");
         }
+        {  // A unit type the map places keeps its hit points in the map (the game makes those units before the .dat edits).
+            UnitSettings mu = def.units;
+            UpgradeSettings mg = def.upgrades;
+            TechSettings mt = def.techs;
+            mu.units[50].useDefault = false, mu.units[50].hitPoints = 100 * 256, mu.units[50].armor = 7;
+            const std::set<int> placed = {50};
+            int n = 0;
+            const fs::path d4 = scratch / "settings_merge_placed";
+            fs::create_directories(d4, ec);
+            check(classicSettingsToDat(mu, mg, mt, def, data, [&](const std::string& d) { return d4 / (d + ".dat"); }, n, err, SettingsMerge::EditsWin, &placed) &&
+                      mu.units[50].hitPoints == 100 * 256 && mu.units[50].armor == def.units.units[50].armor,
+                  "a placed unit type: the map keeps its hit points, the other values go");
+        }
     }
 
     std::printf("\n%d failures\n", failures);

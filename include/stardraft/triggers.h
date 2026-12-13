@@ -106,6 +106,9 @@ struct TriggerListDef {
 
 // The values a text takes: its {} (and {:...}) places; "{{" is a brace, not a place.
 int triggerPlaceholders(const std::string& text);
+// eudplib's functions that a number expression can use (EPD, bread, dwrand, bitlshift, ...): how many values each takes;
+// -1 for another name.
+int exprFunctionValues(const std::string& name);
 
 // A text with values in it (Show text): its words, and values in braces. "{gold}" or "{wave + 1}": a number,
 // variable or sum; "{#1}": the first value from the game kept with the block (triggerTextValues); "{=val.kills}":

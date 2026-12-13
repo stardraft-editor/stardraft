@@ -798,7 +798,7 @@ std::vector<TriggerNode> importLiftGlobals(std::string& eps, size_t headEnd, con
     // Which of them can be StarDraft's: each use is one Build's name can take.
     // Not: a name that StarDraft's expressions or variables keep for themselves, one that is also a field (after a "."),
     // or one that other code names.
-    static const std::set<std::string> reserved = {"counter", "current", "name", "tbl", "EPD", "bread", "wread", "dwread", "dwread_epd"};
+    static const std::set<std::string> reserved = {"counter", "current", "name", "tbl"};  // (and the functions of expressions)
     std::set<std::string> fields;
     for (size_t i = eps.find('.'); i != std::string::npos; i = eps.find('.', i + 1)) {
         size_t a = i + 1;
@@ -811,8 +811,96 @@ std::vector<TriggerNode> importLiftGlobals(std::string& eps, size_t headEnd, con
     for (const auto& g : found) {
         const bool player = g.name.size() == 2 && (g.name[0] == 'P' || g.name[0] == 'p') && g.name[1] >= '1' && g.name[1] <= '8';
         ok[g.name] = declared[g.name] == 1 && g.name.rfind("ClassicTriggerExec", 0) != 0 && !usesName(others, g.name) && !reserved.count(g.name) &&
-                     !player && !fields.count(g.name);
+                     exprFunctionValues(g.name) < 0 && !player && !fields.count(g.name);
     }
+    // The functions whose own values or variables have a global's name: there the name is theirs, and it stays as it is.
+    struct Scope {
+        size_t from, to;
+        std::set<std::string> names;
+    };
+    std::vector<Scope> scopes;
+    {
+        std::vector<std::pair<size_t, size_t>> words;
+        eachNameAt(eps, [&](size_t at, size_t n) { words.push_back({at, n}); });
+        const auto word = [&](size_t k) { return eps.substr(words[k].first, words[k].second); };
+        for (size_t k = 0; k + 1 < words.size(); ++k) {
+            if (word(k) != "function" || words[k].first >= headEnd) continue;  // (the file's own functions: the triggers' are the import's)
+            size_t p = eps.find('(', words[k + 1].first);
+            if (p == std::string::npos) continue;
+            const size_t pe = eps.find(')', p);
+            if (pe == std::string::npos) continue;
+            Scope s{p, pe + 1, {}};
+            for (size_t q = k + 2; q < words.size() && words[q].first < pe; ++q) {  // a value's name: the first name after ( or ,
+                size_t b = words[q].first;
+                while (b > 0 && (eps[b - 1] == ' ' || eps[b - 1] == '\t' || eps[b - 1] == '\n' || eps[b - 1] == '\r')) --b;
+                if (b > 0 && (eps[b - 1] == '(' || eps[b - 1] == ',')) s.names.insert(word(q));
+            }
+            size_t b = pe + 1;
+            while (b < eps.size() && std::isspace(static_cast<unsigned char>(eps[b]))) ++b;
+            if (b < eps.size() && eps[b] == ':') b = eps.find('{', b);  // (a return type)
+            std::vector<std::pair<size_t, size_t>> blocks;  // each { } in the function: its open and close
+            if (b != std::string::npos && b < eps.size() && eps[b] == '{') {
+                int depth = 0;
+                std::vector<size_t> open;
+                size_t e = b;
+                for (e = b; e < eps.size(); ++e) {
+                    const char ch = eps[e];
+                    if (ch == '"' || ch == '\'') {
+                        size_t z = e + 1;
+                        while (z < eps.size() && eps[z] != ch) z += eps[z] == '\\' ? 2 : 1;
+                        e = z;
+                    } else if (ch == '/' && e + 1 < eps.size() && eps[e + 1] == '/') {
+                        e = eps.find('\n', e);
+                        if (e == std::string::npos) e = eps.size();
+                    } else if (ch == '/' && e + 1 < eps.size() && eps[e + 1] == '*') {
+                        e = eps.find("*/", e + 2);
+                        if (e == std::string::npos) e = eps.size();
+                        else ++e;
+                    } else if (ch == '{') {
+                        ++depth, open.push_back(e);
+                    } else if (ch == '}') {
+                        if (!open.empty()) blocks.push_back({open.back(), e}), open.pop_back();
+                        if (--depth == 0) break;
+                    }
+                }
+                s.to = std::min(e + 1, eps.size());
+                // Its variables (var X, const X): from the declaration to the end of its block; a for's own, to the end of
+                // the for.
+                for (size_t q = k + 2; q + 1 < words.size() && words[q].first < s.to; ++q) {
+                    if (words[q].first <= b || (word(q) != "var" && word(q) != "const")) continue;
+                    const size_t at = words[q].first;
+                    size_t end = s.to;
+                    size_t inner = std::string::npos;
+                    for (const auto& [o, c] : blocks)
+                        if (o < at && c > at && (inner == std::string::npos || o > inner)) inner = o, end = c + 1;
+                    size_t p0 = at;
+                    while (p0 > 0 && std::isspace(static_cast<unsigned char>(eps[p0 - 1]))) --p0;
+                    size_t w0 = p0 > 0 ? p0 - 1 : 0;
+                    while (w0 > 0 && std::isspace(static_cast<unsigned char>(eps[w0 - 1]))) --w0;
+                    if (p0 > 0 && eps[p0 - 1] == '(' && w0 >= 3 && eps.compare(w0 - 3, 3, "for") == 0) {
+                        int pd = 0;
+                        size_t c = p0 - 1;
+                        for (; c < eps.size(); ++c)
+                            if (eps[c] == '(') ++pd;
+                            else if (eps[c] == ')' && --pd == 0) break;
+                        size_t nb = c + 1;
+                        while (nb < eps.size() && std::isspace(static_cast<unsigned char>(eps[nb]))) ++nb;
+                        if (nb < eps.size() && eps[nb] == '{') {
+                            for (const auto& [o, cl] : blocks)
+                                if (o == nb) end = cl + 1;
+                        } else {
+                            end = std::min(end, eps.find(';', nb) == std::string::npos ? end : eps.find(';', nb) + 1);
+                        }
+                    }
+                    scopes.push_back({at, end, {word(q + 1)}});
+                }
+            }
+            if (!s.names.empty()) scopes.push_back(std::move(s));
+        }
+    }
+    const auto shadowed = [&](size_t at, const std::string& name) {
+        return std::any_of(scopes.begin(), scopes.end(), [&](const Scope& s) { return at >= s.from && at < s.to && s.names.count(name); });
+    };
     std::set<std::string> taken;
     eachNameAt(eps, [&](size_t at, size_t n) { taken.insert(eps.substr(at, n)); });
     for (auto& [name, good] : ok) good = good && !taken.count("v_" + name);
@@ -820,7 +908,7 @@ std::vector<TriggerNode> importLiftGlobals(std::string& eps, size_t headEnd, con
     eachNameAt(eps, [&](size_t at, size_t n) {
         const std::string name = eps.substr(at, n);
         const auto it = ok.find(name);
-        if (it == ok.end() || !it->second) return;
+        if (it == ok.end() || !it->second || shadowed(at, name)) return;
         size_t a = at, b = at + n;
         while (a > 0 && (eps[a - 1] == ' ' || eps[a - 1] == '\t')) --a;
         while (b < eps.size() && (eps[b] == ' ' || eps[b] == '\t')) ++b;
@@ -835,7 +923,7 @@ std::vector<TriggerNode> importLiftGlobals(std::string& eps, size_t headEnd, con
     for (const auto& g : found)
         if (g.list && ok[g.name])  // a list for each player: each use takes an item
             eachNameAt(eps, [&](size_t at, size_t n) {
-                if (eps.compare(at, n, g.name) != 0 || n != g.name.size() || (at >= g.line && at < eps.find('\n', g.line))) return;
+                if (eps.compare(at, n, g.name) != 0 || n != g.name.size() || (at >= g.line && at < eps.find('\n', g.line)) || shadowed(at, g.name)) return;
                 size_t b = at + n;
                 while (b < eps.size() && (eps[b] == ' ' || eps[b] == '\t')) ++b;
                 if (b >= eps.size() || eps[b] != '[') ok[g.name] = false;
@@ -869,7 +957,7 @@ std::vector<TriggerNode> importLiftGlobals(std::string& eps, size_t headEnd, con
     std::vector<std::pair<size_t, size_t>> uses;
     eachNameAt(eps, [&](size_t at, size_t n) {
         const auto it = ok.find(eps.substr(at, n));
-        if (it != ok.end() && it->second) uses.push_back({at, n});
+        if (it != ok.end() && it->second && !shadowed(at, it->first)) uses.push_back({at, n});
     });
     size_t c = 0, u = 0;
     while (last < eps.size()) {
