@@ -826,6 +826,23 @@ int main(int argc, char** argv) {
         check(hasIssue(ri, "This trigger runs itself through Run a trigger"), "a trigger that runs itself is an error");
     }
     check(code.find("pu_7 = cu;") != std::string::npos && code.find("v_boss = pu_7;") != std::string::npos, "a picked unit is found at map start");
+    {  // (Run AI script with a game script that the map's AI scripts leave out: an error; one they keep: none)
+        auto aiIssues = [&](const char* script, const char* keep) {
+            TriggerSet as;
+            TriggerNode t = TriggerSet::newTrigger("AI");
+            t.actions = {block("act.ai", {script})};
+            as.roots[1].children.push_back(t);
+            TriggerMapInfo m = map;
+            m.aiScripts = {"S001"}, m.aiKeep = keep;
+            std::vector<TriggerIssue> is;
+            as.generate(m, is);
+            return is;
+        };
+        check(hasIssue(aiIssues("Terran Custom Level", "actions"), "leave out the game's script Terran Custom Level") &&
+                  !hasIssue(aiIssues("Set Player to Enemy", "actions"), "leave out") && !hasIssue(aiIssues("Terran Custom Level", "melee"), "leave out") &&
+                  !hasIssue(aiIssues("Terran Custom Level", "all"), "leave out"),
+              "Run AI script with a game script that the map's AI scripts leave out is an error");
+    }
     {
         TriggerMapInfo twins = map;
         twins.units.push_back({8, 106, 0, 1024, 960});  // the same type, owner and position as unit #7

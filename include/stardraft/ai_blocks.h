@@ -23,9 +23,11 @@ struct Node {
         Every,      // args[0]: the wait (tenths of a second); lists: Do (then the wait, again and again)
         Parallel,   // lists: Do (as a new thread of the script; this one goes on)
         ByRace,     // lists: Terran, Zerg, Protoss (the enemy's race)
-        Attack,     // lists: Units (attack_add blocks); clear the group first, then prepare and attack
+        Attack,     // lists: Units (attack_add blocks), Before the attack; clear the group, Units, prepare, Before the attack, attack
         StartTown,  // the usual start of a town script
         Label,      // text: a name that the jump commands (goto, call, ...) use
+        BuildStep,  // args: count, unit, priority: build (to that count in all), then wait until it has started
+        BuildOrder, // lists: Steps (built as they are: a group of Build steps and the commands between them)
     };
     Kind kind = Kind::Command;
     uint8_t op = 0;
@@ -73,13 +75,42 @@ struct Doc {
 
 // Blocks to the game's commands. Problems: a jump to no Label, two Labels with one name, a value too large.
 bool compile(const Doc& d, Script& out, std::vector<std::string>& problems);
-// A script of the game (decoded) as blocks: a Label at each of its blocks, its commands as they are.
+// A script of the game (decoded) as blocks: a Label at each of its blocks, its commands as they are, then the usual
+// shapes as the blocks that hold them: Start town, Build step (build and wait_buildstart of one unit and count),
+// Attack (attack_clear, the commands, attack_prepare, attack_do), and Build order (3 or more Build steps in a row, with
+// the build and research commands between them). It compiles to the same bytes.
 Doc fromScript(const Script& s);
+
+// Ready-made blocks for the Add a block list: attack waves in parallel, and for each race the opening (Build order), an
+// attack wave, the defense and the army limits of the game's own melee AI (from its scripts, as blocks).
+struct Template {
+    std::string title;  // "Terran opening"
+    std::string from;   // where it comes from ("the game's melee AI, TMCx"), or empty
+    std::vector<Node> nodes;
+};
+// melee: the game's melee scripts, decoded (TMCx, ZMCx, PMCx; any that are there).
+std::vector<Template> templates(const std::vector<Script>& melee);
+
+// Which of the game's scripts go in the file with the project's (aiscripts.json "keep").
+enum class Keep : uint8_t {
+    All,      // the game's file as it is (Run AI script with any game script works)
+    Melee,    // the trigger action scripts and the melee scripts (Custom Level, Expansion Custom Level)
+    Actions,  // only the trigger action scripts (shared vision, Set Player to Enemy, ...): 34 small scripts
+    None,     // only the project's scripts
+};
+const char* keepKey(Keep k);  // "all", "melee", "actions", "none"
+// The ids of the game scripts that the trigger actions run (Turn ON Shared Vision, Set Player to Enemy, ...), and of the
+// melee scripts.
+const std::vector<std::string>& actionScriptIds();
+const std::vector<std::string>& meleeScriptIds();
+// True when a game script with this id, or this name (as the triggers' Run AI script has it: "Set Player to Enemy"), is
+// in the file with that choice.
+bool keepsGameScript(Keep k, const std::string& idOrName);
 
 struct Project {
     static constexpr int kVersion = 1;
     std::vector<Doc> scripts;
-    bool keepGame = true;  // the game's scripts stay in the file (the map's Run AI Script with a game script still works)
+    Keep keep = Keep::All;  // which of the game's scripts stay in the file
     // aiscripts.json; a missing file: no scripts.
     bool load(const std::filesystem::path& file, std::string& error);
     bool save(const std::filesystem::path& file, std::string& error) const;
@@ -89,7 +120,9 @@ struct Project {
 
 // Every problem of the project's scripts ("<id>: <what>"): ids, values, jumps, size.
 std::vector<std::string> checkProject(const Project& p, const Bytes& gameAiscript);
-// The aiscript.bin of the project (on the game's file when keepGame). False: a problem (err).
+// The aiscript.bin of the project (on the game's file with Keep::All). False: a problem (err).
 bool buildProject(const Project& p, const Bytes& gameAiscript, Bytes& out, std::string& err);
+// The room left in the file for more code (spaceLeft, with the game's scripts that the project keeps).
+size_t projectSpaceLeft(const Project& p, const Bytes& gameAiscript);
 
 }  // namespace stardraft::aiscript

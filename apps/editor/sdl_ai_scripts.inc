@@ -5,6 +5,16 @@
 #include "core/views_ai_scripts.inc"
 
 AiScriptsView gSdlAiScripts;
+// (a snapshot with --popclick: the workspace's lists show in the picture, sdl_popshot.inc)
+const bool gAiPickShotSet = [] {
+    gAiPickShot = [](std::unique_ptr<ListPickView> v, draw::Point at) {
+        if (!gPopShot.wanted) return false;
+        const draw::Point size = v->outerSize();
+        popShotTake(std::move(v), at, size);
+        return true;
+    };
+    return true;
+}();
 
 // The workspace shows: the active project's scripts are read again when the project changed.
 void sdlAiScriptsShown() {

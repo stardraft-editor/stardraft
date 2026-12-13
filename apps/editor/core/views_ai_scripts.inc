@@ -27,6 +27,7 @@ struct AiScriptsState {
     size_t space = 0;
     stardraft::Bytes game;  // the game's aiscript.bin
     std::vector<ai::Entry> gameEntries;
+    std::vector<ai::Template> templates;  // Add a block's ready-made blocks (from the game's melee scripts)
 };
 inline AiScriptsState gAi;
 
@@ -34,14 +35,7 @@ inline std::filesystem::path aiFileOf(const stardraft::EudProject& p) { return p
 
 inline void aiCheck() {
     gAi.problems = ai::checkProject(gAi.proj, gAi.game);
-    std::vector<ai::Script> compiled;
-    for (const ai::Doc& d : gAi.proj.scripts) {
-        ai::Script s;
-        std::vector<std::string> p;
-        ai::compile(d, s, p);
-        compiled.push_back(std::move(s));
-    }
-    gAi.space = ai::spaceLeft(gAi.proj.keepGame ? gAi.game : stardraft::Bytes{}, compiled, gAi.game.empty() ? 0 : gAi.game.size() + ai::kGameBufferExtra);
+    gAi.space = ai::projectSpaceLeft(gAi.proj, gAi.game);
 }
 
 // A project closes: its scripts are forgotten (a new project may get the same address).
@@ -59,6 +53,14 @@ inline void aiRefresh() {
         std::string err;
         app.ed->gameData().readFile("scripts\\aiscript.bin", gAi.game, err);
         gAi.gameEntries = ai::gameEntries(app.ed->gameData());
+        std::vector<ai::Script> melee;
+        for (const char* id : {"TMCx", "ZMCx", "PMCx"})
+            for (const ai::Entry& e : gAi.gameEntries)
+                if (e.id == id) {
+                    ai::Script s;
+                    if (ai::decodeGame(app.ed->gameData(), e, s, err)) melee.push_back(std::move(s));
+                }
+        gAi.templates = ai::templates(melee);
     }
     if (pr && !gAi.proj.load(aiFileOf(*pr), gAi.loadError)) gAi.proj = {};
     gAi.steps = {{gAi.proj.text(), L""}};
@@ -105,6 +107,12 @@ std::vector<std::pair<std::string, std::string>> aiProjectScripts() {
     return out;
 }
 
+// Which game scripts the map keeps ("all" when the project has no scripts: no file, the game's own).
+std::string aiProjectKeep() {
+    aiRefresh();
+    return gAi.proj.scripts.empty() ? "all" : ai::keepKey(gAi.proj.keep);
+}
+
 // --- Values -------------------------------------------------------------------------------------------------------
 
 inline std::wstring aiUnitName(uint32_t v) {
@@ -138,6 +146,10 @@ inline std::wstring aiValueText(const ai::ParamInfo& p, uint32_t v) {
     default: return std::to_wstring(v);
     }
 }
+
+// A snapshot's hook (the SDL program's sdl_popshot.inc): the list goes into the picture in place of running it. True
+// when it went.
+inline bool (*gAiPickShot)(std::unique_ptr<ListPickView>, draw::Point) = nullptr;
 
 // --- The view -----------------------------------------------------------------------------------------------------
 
@@ -331,8 +343,9 @@ private:
 
     // --- Pickers ----------------------------------------------------------------------------------------------------
     bool pick(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, draw::Rect under, std::string& out) {
-        ListPickView v(title, std::move(items), current);
         const draw::Point o = origin();
+        if (gAiPickShot && gAiPickShot(std::make_unique<ListPickView>(title, items, current), {o.x + under.left, o.y + under.bottom + scale(2)})) return false;
+        ListPickView v(title, std::move(items), current);
         if (!runListPick(v, {o.x + under.left, o.y + under.bottom + scale(2)})) return false;
         out = v.result();
         return true;
@@ -497,11 +510,25 @@ private:
         std::vector<ListPickItem> items;
         for (const ai::KindInfo& k : ai::kinds())
             if (k.kind != ai::Node::Kind::Command) items.push_back({widen(k.title), L"Blocks", std::string("k") + k.key});
+        for (size_t t = 0; t < gAi.templates.size(); ++t)
+            items.push_back({widen(gAi.templates[t].title) + (gAi.templates[t].from.empty() ? L"" : L"   (" + widen(gAi.templates[t].from) + L")"), L"Ready-made",
+                             "t" + std::to_string(t)});
         // (in an Attack's list: the attack commands first)
         for (const ai::CommandInfo& ci : ai::commands())
             items.push_back({commandTitle(ci), widen(ci.group), "c" + std::to_string(ci.op)});
         std::string picked;
         if (!pick(L"Add a block", items, "", under, picked) || picked.empty()) return;
+        if (picked[0] == 't') {  // (a ready-made group of blocks)
+            const size_t t = size_t(std::atoi(picked.c_str() + 1));
+            if (t >= gAi.templates.size()) return;
+            int at = 0;
+            editList(list, L"Add " + widen(gAi.templates[t].title), [&](std::vector<ai::Node>& l) {
+                at = int(l.size());
+                l.insert(l.end(), gAi.templates[t].nodes.begin(), gAi.templates[t].nodes.end());
+            });
+            sel_ = {list, at};
+            return;
+        }
         ai::Node n;
         if (picked[0] == 'c') n = ai::makeCommand(uint8_t(std::atoi(picked.c_str() + 1)));
         else
@@ -664,6 +691,49 @@ private:
         setMessage(L"Copied " + widen(s.name) + L" (" + widen(s.id) + L") as " + widen(id));
         invalidate();
     }
+    // A script of an aiscript.bin file (a mod's, another map's): picked from the file's scripts, as blocks. Its ID stays
+    // when no script of the project has it (a game script's ID: it replaces that script in the map).
+    void importFile(draw::Rect under) {
+        ShellFilePick fp;
+        fp.title = tr(L"Import AI scripts");
+        fp.filters = {{tr(L"AI script files (*.bin)"), L"*.bin"}};
+        const std::filesystem::path f = shellPickFile(fp);
+        if (f.empty()) return;
+        stardraft::Bytes bytes;
+        {
+            std::ifstream in(f, std::ios::binary);
+            bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+        }
+        std::vector<ai::Entry> entries;
+        for (const ai::Entry& e : ai::readEntries(bytes))
+            if (e.offset) entries.push_back(e);
+        if (entries.empty()) return setMessage(L"The file has no AI scripts that StarDraft can read: " + f.filename().wstring());
+        std::vector<ListPickItem> items;
+        for (size_t i = 0; i < entries.size(); ++i) {
+            std::wstring name;
+            for (const ai::Entry& g : gAi.gameEntries)
+                if (g.id == entries[i].id) name = widen(g.name);
+            items.push_back({widen(entries[i].id) + (name.empty() ? L"" : L"   " + name), L"", std::to_string(i)});
+        }
+        std::string picked;
+        if (!pick(L"Import a script", items, "", under, picked)) return;
+        const size_t i = size_t(std::atoi(picked.c_str()));
+        if (i >= entries.size()) return;
+        ai::Script s;
+        std::string err;
+        if (!ai::decode(bytes, entries[i], s, err)) return setMessage(L"Could not read the script: " + widen(err));
+        const bool taken = std::any_of(gAi.proj.scripts.begin(), gAi.proj.scripts.end(), [&](const ai::Doc& d) { return d.id == s.id; });
+        const std::string id = taken ? freeId() : s.id;
+        aiEdit(L"Import a script", [&](ai::Project& p) {
+            ai::Doc d = ai::fromScript(s);
+            d.id = id, d.name = s.id + " from " + narrow(f.filename().wstring());
+            p.scripts.push_back(std::move(d));
+            gAi.sel = int(p.scripts.size()) - 1;
+        });
+        sel_ = {};
+        setMessage(L"Imported " + widen(s.id) + L" as " + widen(id));
+        invalidate();
+    }
     void deleteScript(int i) {
         if (i < 0 || i >= int(gAi.proj.scripts.size())) return;
         aiEdit(L"Delete a script", [&](ai::Project& p) { p.scripts.erase(p.scripts.begin() + i); });
@@ -715,21 +785,36 @@ private:
         const draw::Rect copy{scale(6), y, w - scale(6), y + scale(30)};
         kitpaint::drawAddRowFace(c, copy, tr(L"Copy a game script\x2026"), hot(copy));
         hit(copy, [this, copy] { copyGameScript(copy); }, tr(L"A script of the game as blocks, to change"));
+        y += scale(36);
+        const draw::Rect imp{scale(6), y, w - scale(6), y + scale(30)};
+        kitpaint::drawAddRowFace(c, imp, tr(L"Import from a file\x2026"), hot(imp));
+        hit(imp, [this, imp] { importFile(imp); }, tr(L"A script of an aiscript.bin file (of a mod or another map) as blocks"));
         // (the file's settings and its room, at the bottom)
         const int by = height() - scale(78);
         c.fill({0, by, w - 1, by + 1}, kBorder);
         const draw::Rect keep{scale(12), by + scale(10), w - scale(8), by + scale(34)};
-        const std::wstring keepText = gAi.proj.keepGame ? tr(L"Game scripts: kept") : tr(L"Game scripts: left out");
+        const ai::Keep kp = gAi.proj.keep;
+        const std::wstring keepText = kp == ai::Keep::All      ? tr(L"Game scripts: all")
+                                      : kp == ai::Keep::Melee  ? tr(L"Game scripts: actions and melee")
+                                      : kp == ai::Keep::Actions ? tr(L"Game scripts: actions")
+                                                               : tr(L"Game scripts: none");
         kitpaint::drawChipFace(c, keep, hot(keep));
-        c.text({keep.left + scale(6), keep.top, keep.right, keep.bottom}, keepText, kTrigBlue, draw::kLeft | draw::kMiddle);
+        c.text({keep.left + scale(6), keep.top, keep.right, keep.bottom}, keepText, kTrigBlue, draw::kLeft | draw::kMiddle | draw::kEllipsis);
         hit(keep, [this, keep] {
             std::string picked;
-            if (!pick(L"The game's scripts", {{L"Kept (Run AI script with a game script still works)", L"", "1"}, {L"Left out (more room for this project's scripts)", L"", "0"}},
-                      gAi.proj.keepGame ? "1" : "0", keep, picked))
+            if (!pick(L"The game's scripts in the map",
+                      {{L"All (Run AI script with any game script works)", L"", "all"},
+                       {L"Trigger actions and melee AI (about 35 KB more room)", L"", "melee"},
+                       {L"Trigger actions only (about 57 KB more room)", L"", "actions"},
+                       {L"None (Run AI script with a game script does nothing)", L"", "none"}},
+                      ai::keepKey(gAi.proj.keep), keep, picked))
                 return;
-            aiEdit(L"Game scripts", [&](ai::Project& p) { p.keepGame = picked == "1"; });
+            aiEdit(L"Game scripts", [&](ai::Project& p) {
+                for (ai::Keep k : {ai::Keep::All, ai::Keep::Melee, ai::Keep::Actions, ai::Keep::None})
+                    if (picked == ai::keepKey(k)) p.keep = k;
+            });
             invalidate();
-        }, tr(L"Keep the game's scripts in the file that the map copies, or leave them out"));
+        }, tr(L"Which of the game's AI scripts stay in the map with the project's. Trigger actions: Turn ON Shared Vision, Set Player to Enemy, and the other scripts that classic triggers run"));
         wchar_t b[96];
         std::swprintf(b, 96, tr(L"Room left: %zu bytes"), gAi.space);
         c.text({scale(12), by + scale(42), w - scale(8), by + scale(66)}, b, gAi.space < 512 ? kTrigRed : kDim, draw::kLeft | draw::kMiddle);

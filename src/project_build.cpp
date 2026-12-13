@@ -82,6 +82,7 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
         std::string aiErr;
         if (ais.load(aiScriptsFileOf(pr), aiErr))
             for (const aiscript::Doc& d : ais.scripts) info.aiScripts.push_back(d.id);
+        if (!ais.scripts.empty()) info.aiKeep = aiscript::keepKey(ais.keep);
     }
     const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild()}, &lines);
     report.codeGenerated = true;

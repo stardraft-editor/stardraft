@@ -1,5 +1,7 @@
 #include "stardraft/triggers.h"
 
+#include "stardraft/ai_blocks.h"
+
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "file_write.h"
@@ -1841,7 +1843,18 @@ struct Gen {
         switch (t->picker) {
         case TriggerPicker::Choice:
             for (const auto& ch : t->choices)
-                if (ch.code == v) return p.type == "AIScript" ? quote(v) : v;
+                if (ch.code == v) {
+                    if (p.type == "AIScript" && map.aiKeep != "all" &&
+                        std::find(map.aiScripts.begin(), map.aiScripts.end(), v) == map.aiScripts.end()) {
+                        aiscript::Keep k = aiscript::Keep::All;
+                        for (aiscript::Keep x : {aiscript::Keep::Melee, aiscript::Keep::Actions, aiscript::Keep::None})
+                            if (map.aiKeep == aiscript::keepKey(x)) k = x;
+                        if (!aiscript::keepsGameScript(k, v))
+                            issue(TriggerIssue::Level::Error, &c, i,
+                                  "The map's AI scripts leave out the game's script " + v + ". In the AI Scripts workspace, set Game scripts to All");
+                    }
+                    return p.type == "AIScript" ? quote(v) : v;
+                }
             if (triggerPlayerType(t->name)) {  // a player as a number: a variable or an expression (Player 1 is 0)
                 const TriggerExprResult r = gx(v.empty() ? "0" : v);
                 if (r.ok) {

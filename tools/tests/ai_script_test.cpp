@@ -3,7 +3,9 @@
 // game's aiscript.bin keeps the game's bytes and scripts and adds the new ones.
 //   ai_script_test <install>
 // The exit code is 1 when a check fails.
+#include <algorithm>
 #include <cstdio>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -120,6 +122,25 @@ int main(int argc, char** argv) {
         else if (sameBytes + 3 > int(all.size()) || failed < 5) check(false, s.id + ": as blocks it compiles to other bytes" + (pr.empty() ? std::string() : ": " + pr.front()));
     }
     check(sameBytes == int(all.size()), "each game script as blocks compiles to the same bytes (" + std::to_string(sameBytes) + ")");
+    // (no game script has a loop without a wait; the shapes the blocks show)
+    int loops = 0, orders = 0, attacks = 0, steps = 0, towns = 0;
+    std::function<void(const std::vector<ai::Node>&)> count = [&](const std::vector<ai::Node>& l) {
+        for (const ai::Node& n : l) {
+            orders += n.kind == ai::Node::Kind::BuildOrder, attacks += n.kind == ai::Node::Kind::Attack;
+            steps += n.kind == ai::Node::Kind::BuildStep, towns += n.kind == ai::Node::Kind::StartTown;
+            for (const auto& sub : n.lists) count(sub);
+        }
+    };
+    for (const ai::Script& s : all) {
+        if (!ai::waitlessLoops(s).empty()) {
+            ++loops;
+            check(false, s.id + ": a loop without a wait at " + ai::waitlessLoops(s).front());
+        }
+        count(ai::fromScript(s).body);
+    }
+    check(loops == 0, "no game script has a loop without a wait");
+    check(orders > 50 && attacks > 900 && steps > 500, "the game's scripts as blocks: " + std::to_string(orders) + " build orders, " + std::to_string(steps) +
+                                                            " build steps, " + std::to_string(attacks) + " attacks, " + std::to_string(towns) + " start towns");
 
     // (the blocks that hold blocks)
     using N = ai::Node;
@@ -145,6 +166,17 @@ int main(int argc, char** argv) {
     d.body.push_back(lab);
     N go = ai::makeCommand(0x00);
     go.labels = {"again"};
+    ai::Doc spin = d;  // (Label, then Go to it: a loop with no wait)
+    spin.body.push_back(go);
+    {
+        ai::Script sc;
+        std::vector<std::string> sp;
+        check(!ai::compile(spin, sc, sp) && !sp.empty() && sp.front().find("no Wait") != std::string::npos,
+              "a loop of a Label and a Go to with no wait is a problem" + (sp.empty() ? std::string() : ": " + sp.front()));
+    }
+    N w5 = ai::makeCommand(0x02);
+    w5.args = {120};
+    d.body.push_back(w5);
     d.body.push_back(go);
     ai::Script c;
     std::vector<std::string> pr;
@@ -163,6 +195,84 @@ int main(int argc, char** argv) {
     d2.body.push_back(nowhere);
     pr.clear();
     check(!ai::compile(d2, c, pr) && !pr.empty() && pr.front().find("nowhere") != std::string::npos, "a jump to no label is a problem");
+
+    // (Build step and Build order: build, wait_buildstart)
+    {
+        ai::Doc b;
+        b.id = "SDb2", b.name = "Order";
+        N order = ai::makeNode(N::Kind::BuildOrder);
+        N st = ai::makeNode(N::Kind::BuildStep);
+        st.args = {2, 111, 90};
+        order.lists[0] = {st, ai::makeCommand(0x4C)};
+        b.body = {ai::makeNode(N::Kind::StartTown), order};
+        ai::Script bs;
+        std::vector<std::string> bp;
+        check(ai::compile(b, bs, bp), "a Build order compiles" + (bp.empty() ? std::string() : ": " + bp.front()));
+        const std::string bt = ai::toText({bs});
+        check(bt.find("build 2 111 90\n  wait_buildstart 2 111\n  train 1 0") != std::string::npos, "a Build step is build and wait_buildstart");
+    }
+    // (the game scripts the file keeps)
+    {
+        ai::Project k;
+        k.scripts = {d};
+        size_t prev = 0;
+        for (ai::Keep kp : {ai::Keep::All, ai::Keep::Melee, ai::Keep::Actions, ai::Keep::None}) {
+            k.keep = kp;
+            Bytes kb;
+            const bool ok = ai::buildProject(k, game, kb, err);
+            const auto ke = ai::readEntries(kb);
+            size_t actions = 0, melee = 0;
+            for (const ai::Entry& e : ke) {
+                actions += ai::keepsGameScript(ai::Keep::Actions, e.id);
+                melee += std::find(ai::meleeScriptIds().begin(), ai::meleeScriptIds().end(), e.id) != ai::meleeScriptIds().end();
+            }
+            const size_t room = ai::projectSpaceLeft(k, game);
+            const bool want = kp == ai::Keep::All ? ke.size() == entries.size() + 1
+                              : kp == ai::Keep::Melee ? actions == 34 && melee == 6 && ke.size() == 41
+                              : kp == ai::Keep::Actions ? actions == 34 && melee == 0 && ke.size() == 35
+                                                        : ke.size() == 1;
+            check(ok && want && room > prev, std::string("Game scripts: ") + ai::keepKey(kp) + ": " + std::to_string(ke.size()) + " scripts, " + std::to_string(room) +
+                                                 " bytes left" + (ok ? std::string() : ": " + err));
+            prev = room;
+            // (each kept game script still runs the same code)
+            if (kp == ai::Keep::Melee)
+                for (const ai::Entry& e : ke)
+                    if (e.id == "TMCx") {
+                        ai::Script a2, g2;
+                        for (const ai::Entry& g : entries)
+                            if (g.id == "TMCx") ai::decodeGame(data, g, g2, err);
+                        const bool dec = ai::decode(kb, e, a2, err);
+                        a2.name = g2.name;
+                        check(dec && ai::toText({a2}) == ai::toText({g2}), "a kept game script (TMCx) decodes the same in the new file");
+                    }
+        }
+        check(ai::keepsGameScript(ai::Keep::Actions, "Set Player to Enemy") && ai::keepsGameScript(ai::Keep::Melee, "Zerg Expansion Custom Level") &&
+                  !ai::keepsGameScript(ai::Keep::Actions, "Zerg Expansion Custom Level") && !ai::keepsGameScript(ai::Keep::None, "Enmy"),
+              "the triggers' names of the kept game scripts");
+        ai::Project back;
+        k.keep = ai::Keep::Melee;
+        check(back.fromText(k.text(), err) && back.keep == ai::Keep::Melee, "aiscripts.json keeps the Game scripts choice");
+    }
+    // (ready-made blocks from the game's melee scripts)
+    {
+        std::vector<ai::Script> melee;
+        for (const ai::Script& s : all)
+            if (s.id == "TMCx" || s.id == "ZMCx" || s.id == "PMCx") melee.push_back(s);
+        const auto ts = ai::templates(melee);
+        int good = 0;
+        for (const ai::Template& t : ts) {
+            ai::Doc td;
+            td.id = "SDt1";
+            td.body.push_back(ai::makeNode(N::Kind::StartTown));
+            td.body.insert(td.body.end(), t.nodes.begin(), t.nodes.end());
+            ai::Script ts2;
+            std::vector<std::string> tp;
+            if (ai::compile(td, ts2, tp)) ++good;
+            else check(false, "the ready-made \"" + t.title + "\" does not compile: " + (tp.empty() ? std::string() : tp.front()));
+            std::printf("      %s (%s): %zu blocks\n", t.title.c_str(), t.from.c_str(), t.nodes.size());
+        }
+        check(ts.size() >= 10 && good == int(ts.size()), "ready-made blocks: " + std::to_string(ts.size()) + ", each compiles");
+    }
 
     // (the file)
     ai::Project p;

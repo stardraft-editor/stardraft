@@ -22,11 +22,17 @@ const std::vector<KindInfo>& kinds() {
         {K::Parallel, "parallel", "In parallel", "In parallel", {"Do"},
          "Run the blocks as a new thread of the script (multirun). The blocks after this one run at the same time."},
         {K::ByRace, "race", "By enemy race", "By enemy race", {"Terran", "Zerg", "Protoss"}, "Run the blocks of the enemy's race."},
-        {K::Attack, "attack", "Attack", "Attack with", {"Units"},
-         "Clear the attack group, add the units in it (Add to the attack), train and gather them, then attack."},
+        {K::Attack, "attack", "Attack", "Attack with", {"Units", "Before the attack"},
+         "Clear the attack group, add the units in Units (Add to the attack), train and gather them, run Before the attack (for "
+         "example a Wait), then attack."},
         {K::StartTown, "starttown", "Start town", "Start town", {},
          "The usual start of a town script: wait 1, start_town, defaultbuild_off, default_min 0, wait 1."},
         {K::Label, "label", "Label", "Label {name}", {}, "A name for the place. The jump commands (Go to, Run and come back, ...) go to it."},
+        {K::BuildStep, "step", "Build step", "Build {count} {unit}, priority {priority}, and wait until it starts", {},
+         "Build until the town has this count in all (not this many more), then wait until the last one has started (build and "
+         "wait_buildstart). The usual step of a build order."},
+        {K::BuildOrder, "buildorder", "Build order", "Build order", {"Steps"},
+         "Its blocks in order: each Build step waits until its unit starts, so the next step comes after it."},
     };
     return k;
 }
@@ -102,6 +108,7 @@ Node makeNode(K kind) {
     }
     if (kind == K::Every) n.args = {24 * 60};
     if (kind == K::Label) n.text = "label";
+    if (kind == K::BuildStep) n.args = {1, 109, 80};  // (1 Supply Depot)
     return n;
 }
 std::vector<ParamInfo> nodeParams(const Node& n) {
@@ -111,6 +118,7 @@ std::vector<ParamInfo> nodeParams(const Node& n) {
         return {};
     case K::If: return conditionParams(n.op);
     case K::Every: return {{Param::Frames, "time"}};
+    case K::BuildStep: return {{Param::Byte, "count"}, {Param::Unit, "unit"}, {Param::Priority, "priority"}};
     default: return {};
     }
 }
@@ -216,10 +224,20 @@ struct Emit {
             cmd(0x0B, {});
             list(L(0));
             cmd(0x0D, {});
+            list(L(1));
             cmd(0x0E, {});
             break;
         case K::StartTown:
             cmd(0x02, {1}), cmd(0x03, {}), cmd(0x23, {}), cmd(0x22, {0}), cmd(0x02, {1});
+            break;
+        case K::BuildStep: {
+            const uint32_t count = n.args.size() > 0 ? n.args[0] : 1, unit = n.args.size() > 1 ? n.args[1] : 0, pri = n.args.size() > 2 ? n.args[2] : 80;
+            cmd(0x06, {count, unit, pri});
+            cmd(0x0A, {count, unit});
+            break;
+        }
+        case K::BuildOrder:
+            list(L(0));
             break;
         }
     }
@@ -242,7 +260,9 @@ bool hasWait(const std::vector<Node>& l) {
         if ((n.kind == K::If || n.kind == K::ByRace) && !n.lists.empty() &&
             std::all_of(n.lists.begin(), n.lists.end(), [](const std::vector<Node>& sub) { return hasWait(sub); }))
             return true;
-        if (n.kind == K::Attack && !n.lists.empty() && hasWait(n.lists[0])) return true;
+        if ((n.kind == K::Attack || n.kind == K::BuildOrder) &&
+            std::any_of(n.lists.begin(), n.lists.end(), [](const std::vector<Node>& sub) { return hasWait(sub); }))
+            return true;
     }
     return false;
 }
@@ -319,7 +339,135 @@ bool compile(const Doc& d, Script& out, std::vector<std::string>& problems) {
     for (const auto& [l, b] : blockOf)
         if (!l.empty() && l[0] != '@' && out.blocks[b].label[0] == '@') out.blocks[b].label = l;
     for (const std::string& p : check({out})) problems.push_back(p);
+    if (problems.empty())
+        for (const std::string& l : waitlessLoops(out))
+            problems.push_back(who + (l[0] == '@' ? std::string("a loop") : "the loop at \"" + l + "\"") +
+                               " has no Wait: the AI never lets the game go on (put a Wait in it)");
     return problems.empty();
+}
+
+namespace {
+bool isCmd(const Node& n, uint8_t op) { return n.kind == K::Command && n.op == op; }
+// (a command that may be in an Attack or a Build order: not a jump, not the end of the flow)
+bool plainCommand(const Node& n) {
+    if (n.kind == K::BuildStep) return true;
+    if (n.kind != K::Command) return false;
+    const CommandInfo* ci = command(n.op);
+    if (!ci || ci->endsFlow) return false;
+    return std::none_of(ci->params.begin(), ci->params.end(), [](const ParamInfo& p) { return p.type == Param::Block; });
+}
+bool buildCommand(const Node& n) {
+    if (n.kind == K::BuildStep) return true;
+    const CommandInfo* ci = n.kind == K::Command ? command(n.op) : nullptr;
+    return ci && plainCommand(n) && (std::string_view(ci->group) == "Build and research" || std::string_view(ci->group) == "Defense");
+}
+// The usual shapes of the game's scripts as the blocks that hold them (each compiles to the same commands).
+std::vector<Node> liftShapes(std::vector<Node> in) {
+    std::vector<Node> a;
+    // (Start town, Build step)
+    for (size_t i = 0; i < in.size(); ++i) {
+        if (i + 4 < in.size() && isCmd(in[i], 0x02) && in[i].args == std::vector<uint32_t>{1} && isCmd(in[i + 1], 0x03) && isCmd(in[i + 2], 0x23) &&
+            isCmd(in[i + 3], 0x22) && in[i + 3].args == std::vector<uint32_t>{0} && isCmd(in[i + 4], 0x02) && in[i + 4].args == std::vector<uint32_t>{1}) {
+            a.push_back(makeNode(K::StartTown));
+            i += 4;
+            continue;
+        }
+        if (i + 1 < in.size() && isCmd(in[i], 0x06) && isCmd(in[i + 1], 0x0A) && in[i].args.size() == 3 && in[i + 1].args.size() == 2 &&
+            in[i].args[0] == in[i + 1].args[0] && in[i].args[1] == in[i + 1].args[1]) {
+            Node st = makeNode(K::BuildStep);
+            st.args = in[i].args;
+            a.push_back(std::move(st));
+            ++i;
+            continue;
+        }
+        a.push_back(std::move(in[i]));
+    }
+    // (Attack: attack_clear, plain commands, attack_prepare, plain commands, attack_do)
+    std::vector<Node> b;
+    const auto plainHere = [&](size_t j) { return plainCommand(a[j]) && !isCmd(a[j], 0x0B) && !isCmd(a[j], 0x0D) && !isCmd(a[j], 0x0E); };
+    for (size_t i = 0; i < a.size(); ++i) {
+        if (isCmd(a[i], 0x0B)) {
+            size_t j = i + 1;
+            while (j < a.size() && plainHere(j)) ++j;
+            size_t k = j + 1;
+            while (k < a.size() && plainHere(k)) ++k;
+            if (j < a.size() && isCmd(a[j], 0x0D) && k < a.size() && isCmd(a[k], 0x0E)) {
+                Node at = makeNode(K::Attack);
+                for (size_t m = i + 1; m < j; ++m) at.lists[0].push_back(std::move(a[m]));
+                for (size_t m = j + 1; m < k; ++m) at.lists[1].push_back(std::move(a[m]));
+                b.push_back(std::move(at));
+                i = k;
+                continue;
+            }
+        }
+        b.push_back(std::move(a[i]));
+    }
+    // (Build order: 3 or more Build steps in a run of build commands)
+    std::vector<Node> c;
+    for (size_t i = 0; i < b.size();) {
+        size_t j = i, steps = 0;
+        while (j < b.size() && buildCommand(b[j])) steps += b[j++].kind == K::BuildStep;
+        if (steps >= 3) {
+            Node bo = makeNode(K::BuildOrder);
+            for (size_t k = i; k < j; ++k) bo.lists[0].push_back(std::move(b[k]));
+            c.push_back(std::move(bo));
+            i = j;
+            continue;
+        }
+        if (j == i) ++j;
+        for (size_t k = i; k < j; ++k) c.push_back(std::move(b[k]));
+        i = j;
+    }
+    return c;
+}
+}  // namespace
+
+std::vector<Template> templates(const std::vector<Script>& melee) {
+    std::vector<Template> out;
+    {
+        Node par = makeNode(K::Parallel), every = makeNode(K::Every), att = makeNode(K::Attack), add = makeCommand(0x0C);
+        every.args = {24 * 90};
+        add.args = {6, 0};  // (6 Terran Marines)
+        att.lists[0].push_back(add);
+        every.lists[0].push_back(att);
+        par.lists[0].push_back(every);
+        out.push_back({"Attack waves (in parallel, every 90 s)", "", {par}});
+    }
+    for (const Script& s : melee) {
+        const char* race = s.id.size() == 4 ? (s.id[0] == 'T' ? "Terran" : s.id[0] == 'Z' ? "Zerg" : s.id[0] == 'P' ? "Protoss" : nullptr) : nullptr;
+        if (!race) continue;
+        const Doc d = fromScript(s);
+        const std::string from = "the game's melee AI, " + s.id;
+        // (the first of a kind in the script)
+        auto firstOf = [&](K k) -> const Node* {
+            for (const Node& n : d.body)
+                if (n.kind == k && (n.lists.empty() || !n.lists[0].empty())) return &n;
+            return nullptr;
+        };
+        if (const Node* bo = firstOf(K::BuildOrder)) out.push_back({std::string(race) + " opening", from, {*bo}});
+        if (const Node* at = firstOf(K::Attack)) out.push_back({std::string(race) + " attack wave", from, {*at}});
+        // (the first run of `least` or more commands of one kind, in any list: the defense, the army limits)
+        std::function<std::vector<Node>(const std::vector<Node>&, const std::function<bool(const Node&)>&, size_t)> runOf =
+            [&](const std::vector<Node>& l, const std::function<bool(const Node&)>& is, size_t least) -> std::vector<Node> {
+            for (size_t i = 0; i < l.size(); ++i) {
+                size_t j = i;
+                while (j < l.size() && is(l[j])) ++j;
+                if (j - i >= least) return std::vector<Node>(l.begin() + long(i), l.begin() + long(j));
+                if (j > i) i = j - 1;
+                for (const auto& sub : l[i].lists)
+                    if (auto r = runOf(sub, is, least); !r.empty()) return r;
+            }
+            return {};
+        };
+        const auto defense = runOf(d.body, [](const Node& n) {
+            const CommandInfo* ci = n.kind == K::Command ? command(n.op) : nullptr;
+            return ci && (std::string_view(ci->name).rfind("defensebuild", 0) == 0 || std::string_view(ci->name).rfind("defenseuse", 0) == 0);
+        }, 2);
+        if (!defense.empty()) out.push_back({std::string(race) + " defense", from, defense});
+        const auto limits = runOf(d.body, [](const Node& n) { return isCmd(n, 0x4B); }, 4);
+        if (!limits.empty()) out.push_back({std::string(race) + " army limits", from, limits});
+    }
+    return out;
 }
 
 Doc fromScript(const Script& s) {
@@ -352,6 +500,7 @@ Doc fromScript(const Script& s) {
         l.text = s.blocks[0].label;
         d.body.insert(d.body.begin(), std::move(l));
     }
+    d.body = liftShapes(std::move(d.body));
     return d;
 }
 
@@ -424,6 +573,7 @@ bool nodeFrom(const Json& j, Node& n, std::string& err) {
     const size_t want = n.kind == K::Command ? (command(n.op) ? command(n.op)->params.size() : 0)
                         : n.kind == K::If    ? conditionParams(n.op).size()
                         : n.kind == K::Every ? 1
+                        : n.kind == K::BuildStep ? 3
                                              : 0;
     n.args.resize(want, 0);
     if (n.kind == K::Command) {
@@ -436,7 +586,7 @@ bool nodeFrom(const Json& j, Node& n, std::string& err) {
 }  // namespace
 
 std::string Project::text() const {
-    std::string o = "{\n  \"version\": " + std::to_string(kVersion) + ",\n  \"keepGame\": " + (keepGame ? "true" : "false") + ",\n  \"scripts\": [";
+    std::string o = "{\n  \"version\": " + std::to_string(kVersion) + ",\n  \"keep\": " + quote(keepKey(keep)) + ",\n  \"scripts\": [";
     for (size_t i = 0; i < scripts.size(); ++i) {
         const Doc& d = scripts[i];
         o += std::string(i ? "," : "") + "\n    {\"id\": " + quote(d.id) + ", \"name\": " + quote(d.name) + ", \"flags\": " + std::to_string(d.flags) +
@@ -451,7 +601,9 @@ bool Project::fromText(const std::string& text, std::string& error) {
     if (!p.ok || j.type != Json::Type::Object) return error = "aiscripts.json is not valid", false;
     if (j.integer("version", 1) > kVersion) return error = "aiscripts.json is from a newer version of StarDraft", false;
     Project out;
-    out.keepGame = j.boolean("keepGame", true);
+    out.keep = j.boolean("keepGame", true) ? Keep::All : Keep::None;  // (the first files: kept or left out)
+    for (Keep k : {Keep::All, Keep::Melee, Keep::Actions, Keep::None})
+        if (j.str("keep") == keepKey(k)) out.keep = k;
     if (const Json* ss = j.get("scripts"))
         for (const Json& s : ss->items) {
             Doc d;
@@ -478,14 +630,96 @@ bool Project::load(const std::filesystem::path& file, std::string& error) {
 }
 bool Project::save(const std::filesystem::path& file, std::string& error) const { return writeFile(file, text(), error); }
 
-std::vector<std::string> checkProject(const Project& p, const Bytes& game) {
-    std::vector<std::string> problems;
-    std::vector<Script> scripts;
+const char* keepKey(Keep k) {
+    switch (k) {
+    case Keep::All: return "all";
+    case Keep::Melee: return "melee";
+    case Keep::Actions: return "actions";
+    case Keep::None: return "none";
+    }
+    return "all";
+}
+const std::vector<std::string>& actionScriptIds() {
+    static const std::vector<std::string> ids = {
+        "Suic", "SuiR", "Rscu", "+Vi0", "+Vi1", "+Vi2", "+Vi3", "+Vi4", "+Vi5", "+Vi6", "+Vi7", "-Vi0", "-Vi1", "-Vi2", "-Vi3", "-Vi4", "-Vi5",
+        "-Vi6", "-Vi7", "MvTe", "ClrC", "Enmy", "Ally", "VluA", "EnBk", "StTg", "StPt", "EnTr", "ExTr", "NuHe", "HaHe", "JYDg", "DWHe", "ReHe"};
+    return ids;
+}
+const std::vector<std::string>& meleeScriptIds() {
+    static const std::vector<std::string> ids = {"TMCu", "ZMCu", "PMCu", "TMCx", "ZMCx", "PMCx"};
+    return ids;
+}
+namespace {
+// (the names of the scripts above, in their order, as the triggers' Run AI script has them)
+const std::vector<std::string>& actionScriptNames() {
+    static const std::vector<std::string> n = {
+        "Send All Units on Strategic Suicide Missions", "Send All Units on Random Suicide Missions", "Switch Computer Player to Rescue Passive",
+        "Turn ON Shared Vision for Player 1", "Turn ON Shared Vision for Player 2", "Turn ON Shared Vision for Player 3", "Turn ON Shared Vision for Player 4",
+        "Turn ON Shared Vision for Player 5", "Turn ON Shared Vision for Player 6", "Turn ON Shared Vision for Player 7", "Turn ON Shared Vision for Player 8",
+        "Turn OFF Shared Vision for Player 1", "Turn OFF Shared Vision for Player 2", "Turn OFF Shared Vision for Player 3", "Turn OFF Shared Vision for Player 4",
+        "Turn OFF Shared Vision for Player 5", "Turn OFF Shared Vision for Player 6", "Turn OFF Shared Vision for Player 7", "Turn OFF Shared Vision for Player 8",
+        "Move Dark Templars to Region", "Clear Previous Combat Data", "Set Player to Enemy", "Set Player to Ally", "Value This Area Higher", "Enter Closest Bunker",
+        "Set Generic Command Target", "Make These Units Patrol", "Enter Transport", "Exit Transport", "AI Nuke Here", "AI Harass Here",
+        "Set Unit Order To: Junk Yard Dog", "Disruption Web Here", "Recall Here"};
+    return n;
+}
+const std::vector<std::string>& meleeScriptNames() {
+    static const std::vector<std::string> n = {"Terran Custom Level",           "Zerg Custom Level",           "Protoss Custom Level",
+                                               "Terran Expansion Custom Level", "Zerg Expansion Custom Level", "Protoss Expansion Custom Level"};
+    return n;
+}
+}  // namespace
+
+bool keepsGameScript(Keep k, const std::string& id) {
+    auto in = [&](const std::vector<std::string>& l) { return std::find(l.begin(), l.end(), id) != l.end(); };
+    if (k == Keep::Melee && (in(actionScriptNames()) || in(meleeScriptNames()))) return true;
+    if (k == Keep::Actions && in(actionScriptNames())) return true;
+    switch (k) {
+    case Keep::All: return true;
+    case Keep::Melee: return in(actionScriptIds()) || in(meleeScriptIds());
+    case Keep::Actions: return in(actionScriptIds());
+    case Keep::None: return false;
+    }
+    return true;
+}
+
+namespace {
+// The base file and the scripts that go in the file: the project's, after the game's that it keeps (when it does not
+// keep them all: decoded from the game's file, so that they move to new places).
+void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Script>& scripts, std::vector<std::string>& problems) {
+    base = p.keep == Keep::All ? game : Bytes{};
+    scripts.clear();
+    if (p.keep != Keep::All && p.keep != Keep::None && !game.empty())
+        for (const Entry& e : readEntries(game)) {
+            if (!e.offset || !keepsGameScript(p.keep, e.id)) continue;
+            if (std::any_of(p.scripts.begin(), p.scripts.end(), [&](const Doc& d) { return d.id == e.id; })) continue;
+            Script s;
+            std::string err;
+            if (decode(game, e, s, err)) scripts.push_back(std::move(s));
+            else problems.push_back(e.id + ": the game's script does not read: " + err);
+        }
     for (const Doc& d : p.scripts) {
         Script s;
         compile(d, s, problems);
         scripts.push_back(std::move(s));
     }
+}
+size_t limitOf(const Bytes& game) { return game.empty() ? 0 : game.size() + kGameBufferExtra; }
+}  // namespace
+
+size_t projectSpaceLeft(const Project& p, const Bytes& game) {
+    Bytes base;
+    std::vector<Script> scripts;
+    std::vector<std::string> problems;
+    assemble(p, game, base, scripts, problems);
+    return spaceLeft(base, scripts, limitOf(game));
+}
+
+std::vector<std::string> checkProject(const Project& p, const Bytes& game) {
+    std::vector<std::string> problems;
+    std::vector<Script> scripts;
+    Bytes base;
+    assemble(p, game, base, scripts, problems);
     // (ids: a compile checks one script; two with one id, here)
     std::set<std::string> ids;
     for (const Doc& d : p.scripts)
@@ -493,7 +727,7 @@ std::vector<std::string> checkProject(const Project& p, const Bytes& game) {
     if (problems.empty()) {
         Bytes out;
         std::string err;
-        if (!build(p.keepGame ? game : Bytes{}, scripts, out, err, game.empty() ? 0 : game.size() + kGameBufferExtra)) problems.push_back(err);
+        if (!build(base, scripts, out, err, limitOf(game))) problems.push_back(err);
     }
     return problems;
 }
@@ -501,13 +735,10 @@ std::vector<std::string> checkProject(const Project& p, const Bytes& game) {
 bool buildProject(const Project& p, const Bytes& game, Bytes& out, std::string& err) {
     std::vector<std::string> problems;
     std::vector<Script> scripts;
-    for (const Doc& d : p.scripts) {
-        Script s;
-        compile(d, s, problems);
-        scripts.push_back(std::move(s));
-    }
+    Bytes base;
+    assemble(p, game, base, scripts, problems);
     if (!problems.empty()) return err = problems.front(), false;
-    return build(p.keepGame ? game : Bytes{}, scripts, out, err, game.empty() ? 0 : game.size() + kGameBufferExtra);
+    return build(base, scripts, out, err, limitOf(game));
 }
 
 }  // namespace stardraft::aiscript

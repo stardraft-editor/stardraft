@@ -402,6 +402,80 @@ std::vector<std::string> check(const std::vector<Script>& scripts) {
     return out;
 }
 
+std::vector<std::string> waitlessLoops(const Script& s) {
+    // (a graph of the commands: each goes on to the next (when the flow does not end) and to its blocks. A wait is not
+    // in it: a circle in it has no wait)
+    auto waits = [](const Command& c) {
+        if (c.op == 0x02) return !c.args.empty() && c.args[0] > 0;
+        const CommandInfo* ci = command(c.op);
+        return ci && std::string_view(ci->name).rfind("wait_", 0) == 0;
+    };
+    std::vector<size_t> first(s.blocks.size() + 1, 0);
+    for (size_t b = 0; b < s.blocks.size(); ++b) first[b + 1] = first[b] + s.blocks[b].commands.size();
+    const size_t n = first.back();
+    std::vector<std::vector<size_t>> next(n);
+    std::vector<char> skip(n, 0);
+    std::vector<size_t> blockOf(n, 0);
+    for (size_t b = 0; b < s.blocks.size(); ++b)
+        for (size_t k = 0; k < s.blocks[b].commands.size(); ++k) {
+            const size_t i = first[b] + k;
+            const Command& c = s.blocks[b].commands[k];
+            blockOf[i] = b;
+            if (waits(c)) {
+                skip[i] = 1;
+                continue;
+            }
+            const CommandInfo* ci = command(c.op);
+            if ((!ci || !ci->endsFlow) && i + 1 < n) next[i].push_back(i + 1);  // (the next command, in the next block too)
+            // (its blocks; an empty block: the next block's first command, as in the file)
+            if (ci)
+                for (size_t p = 0; p < ci->params.size() && p < c.args.size(); ++p)
+                    if (ci->params[p].type == Param::Block && c.args[p] < s.blocks.size() && first[c.args[p]] < n) next[i].push_back(first[c.args[p]]);
+        }
+    // (Tarjan: the strongly connected parts; a part of more than one command, or a command that goes to itself, is a circle)
+    std::vector<int> index(n, -1), low(n, 0);
+    std::vector<char> on(n, 0);
+    std::vector<size_t> stack;
+    int counter = 0;
+    std::vector<std::string> out;
+    std::vector<std::pair<size_t, size_t>> work;
+    for (size_t root = 0; root < n; ++root) {
+        if (skip[root] || index[root] >= 0) continue;
+        work.push_back({root, 0});
+        index[root] = low[root] = counter++, on[root] = 1, stack.push_back(root);
+        while (!work.empty()) {
+            auto& [v, e] = work.back();
+            if (e < next[v].size()) {
+                const size_t w = next[v][e++];
+                if (skip[w]) continue;
+                if (index[w] < 0) {
+                    index[w] = low[w] = counter++, on[w] = 1, stack.push_back(w);
+                    work.push_back({w, 0});
+                } else if (on[w]) low[v] = std::min(low[v], index[w]);
+                continue;
+            }
+            const size_t vv = v;
+            work.pop_back();
+            if (!work.empty()) low[work.back().first] = std::min(low[work.back().first], low[vv]);
+            if (low[vv] != index[vv]) continue;
+            std::vector<size_t> part;
+            size_t w;
+            do {
+                w = stack.back();
+                stack.pop_back();
+                on[w] = 0;
+                part.push_back(w);
+            } while (w != vv);
+            const bool self = part.size() == 1 && std::find(next[vv].begin(), next[vv].end(), vv) != next[vv].end();
+            if (part.size() > 1 || self) {
+                size_t b = blockOf[*std::min_element(part.begin(), part.end())];
+                out.push_back(s.blocks[b].label);
+            }
+        }
+    }
+    return out;
+}
+
 namespace {
 constexpr size_t kReach = 0x10000;  // (a jump is a u16 offset)
 size_t baseCodeEnd(const Bytes& base) { return base.size() >= 4 ? std::min<size_t>(get32(base, 0), base.size()) : 4; }

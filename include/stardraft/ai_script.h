@@ -102,6 +102,10 @@ size_t codeSize(const Script& s);
 // Problems that stop a build: an id that is not 4 characters or is used twice, a jump to no block, an unknown
 // command, a value too large for its parameter. Each: "<script id>: <what>".
 std::vector<std::string> check(const std::vector<Script>& scripts);
+// The places where the script can run in a circle and never wait (a wait of 0 frames or none): the AI's thread never
+// gives the game its turn, so the game stops. Each: the label of a block in such a circle (one for each circle). The
+// wait_* commands count as a wait: they wait while what they wait for is not there.
+std::vector<std::string> waitlessLoops(const Script& s);
 
 // The complete aiscript.bin: the game's file (base: kept byte for byte, its scripts still work) with the new scripts
 // after its code, then the header table of all. An id that the game has too: the new script replaces it. Base empty:

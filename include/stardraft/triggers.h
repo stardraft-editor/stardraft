@@ -236,6 +236,7 @@ struct TriggerMapInfo {
     bool playerActive[8] = {};           // human or computer
     bool known = false;                  // false: no map to check names against
     std::vector<std::string> aiScripts;  // the IDs of the project's AI scripts (aiscripts.json)
+    std::string aiKeep = "all";  // which game scripts the map's AI script file keeps (aiscript::keepKey; with no project scripts: all)
 };
 
 struct TriggerIssue {
