@@ -44,7 +44,7 @@ StarEdit grows it down and left. The rest: where painted areas meet, or near an 
 ## Tests (the old engine goes only when all pass)
 
 - IsomTerrain's 10 StarEdit reference brush tests: perfect.
-- The 296-map regen (`isom_test`, the linux-data job): at least 0.9498 overall and per tileset no worse.
+- The 296-map regen (`isom_test`, with the game data): at least 0.9498 overall and per tileset no worse.
 - The random brush test (204 Blizzard maps x 40 strokes): no new invalid diamonds; misfits no more than today with
   repair on.
 - All `tools/sdl_snapshots.py` cases: brush tools, Rectangle mode, fill, undo, Generate terrain, resize.

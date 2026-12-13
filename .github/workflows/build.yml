@@ -4,8 +4,7 @@
 # The jobs: windows (StarDraft 2.exe, CMake target stardraft_editor: built with MSVC and Ninja, snapshotted, then all the
 # other targets), linux and linux-clang (the library, the tools and the tests with GCC and with Clang, and the editor's
 # snapshots), linux-appimage (the AppImage), macos (the app and its disk image). Most tests need a StarCraft:
-# Remastered install, so they are not run here (.github/workflows/data.yml: a self-hosted runner with the game data,
-# off by default; a workflow of its own, so that a release never waits for that runner).
+# Remastered install, so they are not run here: no workflow has the game data (docs/dev/DEVELOPING.md).
 # The heavy extras (flatpak, linux-appimage-run, wine) run on port/kit, tags and runs by hand, and on a push to master
 # only for a release's commit or a change to what they build (the job extras; .github/workflows/nightly.yml runs them
 # each night for master's newest commit when no run had them). The release test of the macOS app (release-test-macos):
