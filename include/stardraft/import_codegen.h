@@ -12,7 +12,9 @@
 #include <string>
 #include <vector>
 
+#include "stardraft/import_blocks.h"
 #include "stardraft/nrbf.h"
+#include "stardraft/triggers.h"
 
 namespace stardraft {
 
@@ -27,6 +29,7 @@ struct ImportCodeContext {
     // Players 1-8 (index 0-7): the force (0-3, FORC) and who controls the slot (the map's controller byte: 5 computer,
     // 6 human, ...: Editor::Controller). Empty when the map was not read.
     std::vector<int> playerForces, playerControls;
+    TriggerMapInfo triggerMap;  // the map as the trigger checker has it (names of locations and unit types, sounds)
     // EUD Editor 2: all the sections of the .e2s ("BtnSET", "FileManagerSET", "PluginSET", ...: their lines, trimmed), for
     // the code that uses the project's other settings (button sets, texts). Null for EUD Editor 3.
     const std::map<std::string, std::vector<std::string>>* ee2Sections = nullptr;
@@ -45,10 +48,30 @@ std::string renameEudplibGlobals(const std::string& eps, std::vector<std::string
 bool ee2TriggerEditorCode(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps,
                           std::vector<std::pair<std::string, std::string>>& modules, std::vector<std::string>& problems);
 
+// The marks of ee3ClassicTriggerCodeMarked taken out: the code that ee3ClassicTriggerCode makes (also after the macro step).
+std::string ee3ClassicStripMarks(const std::string& eps);
+
 // EUD Editor 3: a ClassicTriggerEditor (a TEFile's _Scripter of type ClassicTrigger) to its epScript. `fileName` is the
 // TEFile's name (EUD Editor 3 passes it to GetFileText).
 bool ee3ClassicTriggerCode(const nrbf::Graph& g, const nrbf::Object* scripter, const std::string& fileName, const ImportCodeContext& ctx,
                            std::string& eps, std::vector<std::string>& problems);
+
+// EUD Editor 3's classic triggers as StarDraft triggers (for the project's main file only). First the same code as
+// ee3ClassicTriggerCode, with marks around each trigger's conditions, actions and code, so that the Lua macro step expands
+// the same text in the same order; `triggers` gets what each trigger is. Then, after the macro step, ee3ClassicTriggerSet
+// reads the marks: each trigger becomes a trigger in Definitions / <file> (its conditions and actions as blocks where a
+// block's code is the same, else epScript blocks), with a code item for the file's imports, variables and functions; a
+// trigger in Before the map's triggers runs them for each player in EUD Editor 3's order (Player 1's triggers, then Player
+// 2's, ...). `mainEps` gets what stays in the file (its imports); `made` the number of triggers made.
+struct Ee3ClassicTrigger {
+    std::string name;  // its comment (EUD Editor 3 shows it as its name)
+    bool enabled = true, preserved = true, onlyCode = false, waitable = false;
+    std::vector<int> players;  // 0-7, the players it runs for
+};
+bool ee3ClassicTriggerCodeMarked(const nrbf::Graph& g, const nrbf::Object* scripter, const ImportCodeContext& ctx, std::string& eps,
+                                 std::vector<Ee3ClassicTrigger>& triggers, std::vector<std::string>& problems);
+bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, const std::vector<Ee3ClassicTrigger>& triggers, ImportBlockMapper& mapper,
+                          TriggerSet& set, std::string& mainEps, int& made, std::vector<std::string>& problems);
 
 // EUD Editor 3: a GUIScriptEditor (a TEFile's _Scripter of type GUIEps or GUIPy) to its epScript or Python.
 bool ee3BlockScriptCode(const nrbf::Graph& g, const nrbf::Object* scripter, const std::string& fileName, bool python, const ImportCodeContext& ctx,

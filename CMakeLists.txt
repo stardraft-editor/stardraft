@@ -257,6 +257,7 @@ add_library(stardraft
     src/import_ee3_blocks.cpp
     src/import_ee3_macros.cpp
     src/import_ee3_media.cpp
+    src/import_blocks.cpp
     src/media.cpp
     src/map_gen.cpp
     src/terrain_learn.cpp
@@ -341,6 +342,8 @@ add_executable(import_ee3_blocks_test tools/tests/import_ee3_blocks_test.cpp)  #
 target_link_libraries(import_ee3_blocks_test PRIVATE stardraft)
 add_executable(import_ee3_macros_test tools/tests/import_ee3_macros_test.cpp)  # EUD Editor 3's Lua macros
 target_link_libraries(import_ee3_macros_test PRIVATE stardraft)
+add_executable(import_blocks_test tools/tests/import_blocks_test.cpp)  # imported conditions and actions as blocks
+target_link_libraries(import_blocks_test PRIVATE stardraft)
 add_executable(import_ee3_media_test tools/tests/import_ee3_media_test.cpp)  # EUD Editor 3's dot images and BGM player
 target_link_libraries(import_ee3_media_test PRIVATE stardraft)
 add_executable(nrbf_roundtrip_test tools/tests/nrbf_roundtrip_test.cpp)  # reads an NRBF (.e3s) file and prints its leaves

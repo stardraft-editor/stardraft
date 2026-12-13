@@ -294,7 +294,7 @@ inline std::vector<ListPickItem> valuePopInsertItems(const ValuePopSpec& spec) {
     if (spec.inPlayerLoop) items.push_back({L"current player", L"This loop", "current player"});
     for (const auto& [name, node] : gTE.set.variables()) {
         const auto k = node->variable.kind;
-        if (k == TriggerVariable::Kind::Unit) continue;
+        if (k == TriggerVariable::Kind::Unit || k == TriggerVariable::Kind::Code) continue;
         const std::string v = k == TriggerVariable::Kind::PerPlayer ? name + "[current player]"
                               : k == TriggerVariable::Kind::Array   ? name + "[0]"
                               : k == TriggerVariable::Kind::Text    ? name + ":s"

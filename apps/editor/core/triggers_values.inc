@@ -39,7 +39,7 @@ std::vector<ListPickItem> trigVariableItems(const std::string& type) {
         else if (type == "UnitTarget" || type == "UnitRef") fits = k == TriggerVariable::Kind::Unit;
         else if (type == "UnitGroupTarget") fits = k == TriggerVariable::Kind::UnitGroup;
         else if (type == "TextTarget") fits = k == TriggerVariable::Kind::Text;
-        else if (k == TriggerVariable::Kind::UnitGroup) fits = false;
+        else if (k == TriggerVariable::Kind::UnitGroup || k == TriggerVariable::Kind::Code) fits = false;
         else if (type == "ListTarget") fits = k == TriggerVariable::Kind::Array || k == TriggerVariable::Kind::PerPlayer;
         else fits = k == TriggerVariable::Kind::Number || k == TriggerVariable::Kind::PerPlayer || k == TriggerVariable::Kind::Array ||
                     (k == TriggerVariable::Kind::Flag && type != "NumberTarget") || (k == TriggerVariable::Kind::Constant && type == "Number");

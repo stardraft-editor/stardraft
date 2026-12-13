@@ -655,6 +655,7 @@ const char* TriggerVariable::kindLabel(Kind k) {
     case Kind::Constant: return "constant number";
     case Kind::Text: return "text";
     case Kind::UnitGroup: return "unit group";
+    case Kind::Code: return "epScript code";
     }
     return "number";
 }
@@ -858,6 +859,7 @@ struct ExprParser {
         }
         case TriggerVariable::Kind::Unit: return fail(name + " is a unit, not a number");
         case TriggerVariable::Kind::UnitGroup: return fail(name + " is a unit group, not a number");
+        case TriggerVariable::Kind::Code: return fail(name + " is epScript code, not a number");
         case TriggerVariable::Kind::Text:
             if (indexed) return fail(name + " is a text, not a list");
             out = {code + ".epd"};  // the text's place in memory (a StringBuffer; shown with :t)
@@ -901,7 +903,7 @@ TriggerExprResult triggerExpression(const std::string& text, const std::map<std:
 // --- The set and its file ------------------------------------------------------------------------------------------
 
 TriggerSet::TriggerSet() {
-    for (const char* n : {"Definitions", "On map start", "On every trigger cycle"}) {
+    for (const char* n : {"Definitions", "On map start", "On every trigger cycle", "Before the map's triggers"}) {
         TriggerNode c;
         c.kind = TriggerNode::Kind::Category;
         c.name = n;
@@ -953,6 +955,7 @@ const char* varKindName(TriggerVariable::Kind k) {
     case TriggerVariable::Kind::Constant: return "constant";
     case TriggerVariable::Kind::Text: return "text";
     case TriggerVariable::Kind::UnitGroup: return "unitgroup";
+    case TriggerVariable::Kind::Code: return "code";
     default: return "number";
     }
 }
@@ -964,6 +967,7 @@ TriggerVariable::Kind varKindOf(const std::string& s) {
     if (s == "constant") return TriggerVariable::Kind::Constant;
     if (s == "text") return TriggerVariable::Kind::Text;
     if (s == "unitgroup") return TriggerVariable::Kind::UnitGroup;
+    if (s == "code") return TriggerVariable::Kind::Code;
     return TriggerVariable::Kind::Number;
 }
 
@@ -1014,7 +1018,7 @@ void writeCalls(std::ostringstream& o, const std::vector<TriggerCall>& calls, co
     o << (calls.empty() ? "]" : "\n" + pad + "]");
 }
 
-const char* const kCategoryIds[3] = {"definitions", "map_start", "trigger_cycle"};
+const char* const kCategoryIds[TriggerSet::kCategories] = {"definitions", "map_start", "trigger_cycle", "before_triggers"};
 
 void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& pad, const char* id = nullptr) {
     o << pad << "{\"kind\": \"" << kindName(n.kind) << "\"";
@@ -1258,7 +1262,7 @@ bool TriggerSet::load(const fs::path& file, std::string& error) {
             // By id (version 3), else by name (and the third's first name).
             const std::string id = c.str("id");
             int at = -1;
-            for (int i = 0; i < 3; ++i)
+            for (int i = 0; i < kCategories; ++i)
                 if (id == kCategoryIds[i] || (id.empty() && (n.name == roots[size_t(i)].name || (i == 2 && n.name == "On every frame")))) at = i;
             if (at >= 0) roots[size_t(at)].children = std::move(n.children), roots[size_t(at)].extra = n.extra;
         }
@@ -1269,8 +1273,9 @@ std::string TriggerSet::text() const {
     std::ostringstream o;
     o << "{\"format\": \"stardraft-triggers\", \"version\": " << kFormatVersion << ",\n\"categories\": [\n";
     for (size_t i = 0; i < roots.size(); ++i) {
+        if (i == 3 && roots[i].children.empty() && roots[i].extra.empty()) continue;  // (Before the map's triggers: only when used)
         if (i) o << ",\n";
-        writeNode(o, roots[i], "", i < 3 ? kCategoryIds[i] : nullptr);
+        writeNode(o, roots[i], "", i < size_t(kCategories) ? kCategoryIds[i] : nullptr);
     }
     o << "\n]}\n";
     return o.str();
@@ -1556,6 +1561,8 @@ struct Gen {
     int counters = 0;     // Repeat depth
     int unitLoops = 0;    // For each unit depth
     int playerLoops = 0;  // For each player depth
+    // A trigger in Definitions that only For each player runs (through Run a trigger): it has a current player too.
+    bool cpGiven = false;
     int loops = 0;        // any loop's depth (Leave the loop)
     int sequenceDepth = 0;  // inside a Sequence (its Pauses belong to it)
     bool atMapStart = false;  // the trigger is in On map start (it runs one time: a timer there never goes on)
@@ -1620,7 +1627,7 @@ struct Gen {
     // A player as a number: P1 -> 0, the current player -> getcurpl().
     std::string playerNumber(const TriggerCall& c, int i, const std::string& v) {
         if (v == "getcurpl()" || v == "CurrentPlayer") {
-            if (!playerLoops) issue(TriggerIssue::Level::Warning, &c, i, "\"the current player\" has a value only in For each player");
+            if (!playerLoops && !cpGiven) issue(TriggerIssue::Level::Warning, &c, i, "\"the current player\" has a value only in For each player");
             return "getcurpl()";
         }
         if (v.size() >= 2 && v[0] == 'P' && std::isdigit(static_cast<unsigned char>(v[1]))) return std::to_string(std::atoi(v.c_str() + 1) - 1);
@@ -2093,9 +2100,9 @@ struct Gen {
 
     void blockChecks(const TriggerCall& c, const TriggerDef& d) {
         // (Victory, Defeat: their "who" value has its own warning when it is the current player outside For each player)
-        if (d.has("cp") && !playerLoops && d.param("who") < 0)
+        if (d.has("cp") && !playerLoops && !cpGiven && d.param("who") < 0)
             issue(TriggerIssue::Level::Warning, &c, -1, d.title + " acts for the current player. Put it in For each player");
-        if (d.has("local") && raw(c, d, "to") == "current" && !playerLoops)
+        if (d.has("local") && raw(c, d, "to") == "current" && !playerLoops && !cpGiven)
             issue(TriggerIssue::Level::Warning, &c, d.param("to"), "\"the current player\" has a value only in For each player");
         if (d.has("blocking"))
             issue(TriggerIssue::Level::Warning, &c, -1,
@@ -2116,7 +2123,7 @@ struct Gen {
         if ((d.id == "cond.elapsed" || d.id == "cond.countdown") && raw(c, d, "cmp") == "Exactly")
             issue(TriggerIssue::Level::Warning, &c, d.param("cmp"), "Triggers do not run each second, so they can miss Exactly. Use At least or At most");
         for (size_t i = 0; i < d.params.size() && i < c.args.size(); ++i)
-            if ((d.params[i].type == "Player" || d.params[i].type == "PlayerGroup") && c.args[i] == "CurrentPlayer" && !playerLoops &&
+            if ((d.params[i].type == "Player" || d.params[i].type == "PlayerGroup") && c.args[i] == "CurrentPlayer" && !playerLoops && !cpGiven &&
                 !(i < c.argBlocks.size() && !c.argBlocks[i].empty()))  // (a value block in its place: that value)
                 issue(TriggerIssue::Level::Warning, &c, int(i), "\"the current player\" has a value only in For each player");
     }
@@ -3393,6 +3400,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     for (const auto& r : roots) madeIn(r);
     // Variables (Definitions), in tree order.
     std::string decls, constDecls;
+    std::string codeImports, codeBody;  // the epScript code items: their import lines, and the rest
     std::string textStarts;  // the text variables' default texts, set at the start for every player
     std::set<std::string> seen;
     std::function<void(const TriggerNode&)> declare = [&](const TriggerNode& n) {
@@ -3402,6 +3410,20 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             if (!valid) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "\"" + n.name + "\" cannot be a variable name: letters, digits and _ only"});
             if (!seen.insert(n.name).second) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "two variables are called " + n.name});
             const std::string code = triggerVariableCode(n.name);
+            if (n.variable.kind == TriggerVariable::Kind::Code) {
+                // epScript of the file's level, as written: its imports go with the other imports (euddraft takes them
+                // only before the other statements), the rest after the variables, before the triggers that use it.
+                codeBody += g.nodeMark(n) + "// " + n.name + "\n";
+                std::istringstream in(n.variable.initial);
+                for (std::string line; std::getline(in, line);) {
+                    if (!line.empty() && line.back() == '\r') line.pop_back();
+                    const size_t at = line.find_first_not_of(" \t");
+                    (at != std::string::npos && line.compare(at, 7, "import ") == 0 ? codeImports : codeBody) += line + "\n";
+                }
+                codeBody += "\n";
+                for (const auto& c : n.children) declare(c);
+                return;
+            }
             std::string& out = n.variable.kind == TriggerVariable::Kind::Constant ? constDecls : decls;
             out += g.nodeMark(n);
             if (n.variable.kind == TriggerVariable::Kind::Unit && map.known && n.variable.initial.size() > 1 && n.variable.initial[0] == '@') {
@@ -3498,7 +3520,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     };
     for (const auto& r : roots) declare(r);
     // Triggers: one function each, called in tree order from the category's hook.
-    std::string functions, calls[3];
+    std::string functions, calls[kCategories];
     std::set<std::string> fnNames;
     // A trigger's function is named after it, so the code is easy to search: "Starting resources" -> t_Starting_resources.
     auto functionName = [&](const std::string& name) {
@@ -3527,12 +3549,48 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         if (n.kind == TriggerNode::Kind::Folder && !n.enabled) return;
         for (const auto& c : n.children) name(c, cat);
     };
-    for (size_t i = 0; i < roots.size() && i < 3; ++i) name(roots[i], int(i));
+    for (size_t i = 0; i < roots.size() && i < size_t(kCategories); ++i) name(roots[i], int(i));
+    // The triggers in Definitions that only For each player runs: the Run a trigger blocks of each, and how many of them are
+    // in a player loop (or in a trigger in Definitions that has a current player in this way itself).
+    std::map<std::string, std::pair<int, int>> runsOf;  // name: (runs, runs with a current player)
+    std::map<const TriggerNode*, std::vector<std::pair<std::string, bool>>> runsIn;  // a trigger's runs: (name, in a player loop)
+    {
+        std::function<void(const std::vector<TriggerCall>&, bool, std::vector<std::pair<std::string, bool>>&)> scan =
+            [&](const std::vector<TriggerCall>& list, bool inLoop, std::vector<std::pair<std::string, bool>>& out) {
+                for (const auto& c : list) {
+                    if (!c.enabled) continue;
+                    if (c.def == "act.runtrigger" && !c.args.empty()) out.push_back({c.args[0], inLoop});
+                    const bool loop = inLoop || c.def == "act.foreachplayer" || c.def == "act.foreachplayerof";
+                    for (const auto& l : c.lists) scan(l, loop, out);
+                }
+            };
+        std::function<void(const TriggerNode&)> visit = [&](const TriggerNode& n) {
+            if (n.kind == TriggerNode::Kind::Trigger && n.enabled) scan(n.actions, false, runsIn[&n]);
+            if (n.kind != TriggerNode::Kind::Folder || n.enabled)
+                for (const auto& ch : n.children) visit(ch);
+        };
+        for (const auto& r : roots) visit(r);
+    }
+    std::set<const TriggerNode*> withCp;  // (in Definitions)
+    for (bool more = true; more;) {  // until no more: a trigger that only such triggers and player loops run
+        more = false;
+        runsOf.clear();
+        for (const auto& [from, runs] : runsIn)
+            for (const auto& [to, loop] : runs) {
+                auto& r = runsOf[to];
+                ++r.first;
+                if (loop || withCp.count(from)) ++r.second;
+            }
+        for (const auto& [nm, node] : g.definitions)
+            if (const auto it = runsOf.find(nm); it != runsOf.end() && it->second.first == it->second.second && !withCp.count(node))
+                withCp.insert(node), more = true;
+    }
     std::function<void(const TriggerNode&, int, const std::string&)> walk = [&](const TriggerNode& n, int cat, const std::string& where) {
         if (n.kind == TriggerNode::Kind::Trigger) {
             if (!n.enabled) return;
             g.trigger = &n;
             g.counters = g.unitLoops = g.playerLoops = 0;
+            g.cpGiven = withCp.count(&n) > 0;
             g.atMapStart = cat == 1;
             const std::string fn = g.fnOf[&n];
             std::string cond = g.conditions(n.conditions, "&&");
@@ -3555,7 +3613,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         const std::string inner = n.kind == TriggerNode::Kind::Folder ? where + n.name + " / " : where;
         for (const auto& c : n.children) walk(c, cat, inner);
     };
-    for (size_t i = 0; i < roots.size() && i < 3; ++i) walk(roots[i], int(i), roots[i].name + " / ");
+    for (size_t i = 0; i < roots.size() && i < size_t(kCategories); ++i) walk(roots[i], int(i), roots[i].name + " / ");
     // Run a trigger: a trigger that runs itself (directly or through others) never ends. Unused Definitions triggers.
     std::string forward;
     std::set<const TriggerNode*> runTargets;
@@ -3639,6 +3697,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 for (std::string n; in >> n;) imports += "import .sdlib.f_" + n + ";\n";  // a function of the file next to this one (epScript's name: f_ + its name)
             }
         if (!imports.empty()) out += "// Helpers (generated/sdlib.eps)\n" + imports + "\n";
+        if (!codeImports.empty()) out += "// Imports of the epScript code items\n" + codeImports + "\n";
         if (g.musicTracks || g.dotImages) {  // the project's music tracks and dot images (Assets): Build makes their modules
             out += "// Music tracks and dot images (the Assets workspace; generated/sdmusic.eps, generated/sddots.eps)\n";
             if (g.musicTracks) out += "import .sdmusic as sd_music;\n";
@@ -3648,6 +3707,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     }
     if (!constDecls.empty()) out += "// Constants\n" + constDecls + "\n";
     if (!decls.empty()) out += "// Variables\n" + decls + "\n";
+    out += codeBody;
     // Keys and mouse buttons the triggers read: euddraft's MSQC plugin fills these (Build writes its [MSQC] lines).
     if (const std::string inputs = msqcDeclarations(stripMarks(functions + calls[1] + calls[2])); !inputs.empty())
         out += "// Keyboard and mouse (sent to every player by euddraft's MSQC plugin; msqc_Here: this computer only)\n" + inputs + "\n";
@@ -3687,6 +3747,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         out += "    const sd_cp = getcurpl();\n    setcurpl(getuserplayerid());\n" + textStarts + "    setcurpl(sd_cp);\n";
     out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + calls[1] + "}\n\n";
     const bool mouse = (functions + calls[1] + calls[2]).find("msqc_Mouse") != std::string::npos;
+    if (!calls[3].empty()) out += "function beforeTriggerExec() {\n" + calls[3] + "}\n\n";  // Before the map's triggers
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + g.perCycle +
            (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + calls[2] + "}\n";
     std::string code = stripMarks(out, g.marks, lines);

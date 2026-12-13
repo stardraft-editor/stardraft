@@ -162,7 +162,7 @@ void trigAdd(const std::vector<int>& at, bool folder) {
 }
 
 void trigAddVariable(const std::vector<int>& at, TriggerVariable::Kind kind) {
-    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units"};
+    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "code"};
     static_assert(std::size(bases) == TriggerVariable::kKinds, "a name for each kind of variable");
     TriggerNode* n = gTE.set.at(at);
     if (!n) return;
@@ -246,7 +246,7 @@ MenuModel trigTreeMenuModel(const std::vector<int>& path) {
     if (path[0] == 0) {  // variables live in Definitions
         MenuModel vars;
         for (int k = 0; k < TriggerVariable::kKinds; ++k)
-            if (TriggerVariable::Kind(k) != TriggerVariable::Kind::UnitGroup)  // unit groups: hidden (a map that has one keeps it)
+            if (TriggerVariable::Kind(k) != TriggerVariable::Kind::UnitGroup && TriggerVariable::Kind(k) != TriggerVariable::Kind::Code)  // unit groups: hidden (a map that has one keeps it); code: from imports
                 vars.push_back(menuItem(kTrigTreeNewVar + k, widen(std::string("A ") + TriggerVariable::kindLabel(TriggerVariable::Kind(k)))));
         m.push_back(menuPopup(L"New &variable", std::move(vars)));
     }
@@ -471,7 +471,7 @@ void trigAddFromPane(int action, RECT button) {
             if (trigTemplates()[i].category == at[0]) items.push_back({trigTemplates()[i].title, L"", std::to_string(i)});
     } else {
         for (int k = 0; k < TriggerVariable::kKinds; ++k)
-            if (TriggerVariable::Kind(k) != TriggerVariable::Kind::UnitGroup)
+            if (TriggerVariable::Kind(k) != TriggerVariable::Kind::UnitGroup && TriggerVariable::Kind(k) != TriggerVariable::Kind::Code)
                 items.push_back({widen(std::string("A ") + TriggerVariable::kindLabel(TriggerVariable::Kind(k))), L"", std::to_string(k)});
     }
     std::string pick;

@@ -1312,7 +1312,22 @@ private:
             y += scale(30);
         };
         drawTitle(c, widen(v.name), x0, w, y);
-        row(L"Kind", widen(TriggerVariable::kindLabel(v.variable.kind)), 0, true);
+        const bool code = v.variable.kind == TriggerVariable::Kind::Code;
+        row(L"Kind", widen(TriggerVariable::kindLabel(v.variable.kind)), 0, !code);  // (epScript code keeps its kind)
+        if (code) {  // its lines, as Build puts them into the code (the first ones; it is edited in the project's files)
+            std::istringstream in(v.variable.initial);
+            int shown = 0, more = 0;
+            for (std::string line; std::getline(in, line);) {
+                if (!line.empty() && line.back() == '\r') line.pop_back();
+                if (shown >= 40) {
+                    ++more;
+                    continue;
+                }
+                text(c, {x0, y, x0 + w, y + scale(20)}, widen(line), kText, draw::kMiddle);
+                y += scale(20), ++shown;
+            }
+            if (more) text(c, {x0, y, x0 + w, y + scale(20)}, L"\x2026 " + std::to_wstring(more) + L" more lines", kDim, draw::kMiddle), y += scale(20);
+        }
         if (v.variable.kind == TriggerVariable::Kind::Array) {
             const int size = triggerListSize(v.variable, gTE.set.variables());
             row(L"Size", (v.variable.sizeConstant.empty() ? L"" : widen(v.variable.sizeConstant) + L" = ") + std::to_wstring(size) + L" items (0 to " +

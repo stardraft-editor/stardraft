@@ -194,8 +194,10 @@ const TriggerProperty* triggerCallProperty(const TriggerDef& d, const std::vecto
 struct TriggerVariable {
     // (New kinds go at the end: the editor lists them in this order.)
     // Text: a text of the map's own (its value, kept as a string in the map; shown with {name:s}).
-    enum class Kind { Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup } kind = Kind::Number;
-    static constexpr int kKinds = 8;
+    // Code: epScript of the file's own level (imports, globals, functions), as written in `initial`: what an import from EUD
+    // Editor 2 or 3 keeps for its epScript blocks to use (its names are its own, not v_<name>). Not offered for new variables.
+    enum class Kind { Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Code } kind = Kind::Number;
+    static constexpr int kKinds = 9;
     int size = 8;              // arrays; unit groups: how many units they hold at most; texts: the most letters (bytes)
     static constexpr int kTextRoom = 218, kTextRoomMax = 2000;  // a text's default and largest maximum length
     std::string sizeConstant;  // arrays: the constant giving the size ("" = size)
@@ -276,9 +278,11 @@ struct TriggerCostFix {
 class TriggerSet {
 public:
     static constexpr int kFormatVersion = 4;  // 4: values can be value blocks
-    TriggerSet();  // the three empty categories
-    // The categories: Definitions, On map start, On every trigger cycle.
+    TriggerSet();  // the four empty categories
+    // The categories: Definitions, On map start, On every trigger cycle, Before the map's triggers (every cycle, before the
+    // map's own triggers: beforeTriggerExec; the file has it only when it holds something).
     std::vector<TriggerNode> roots;
+    static constexpr int kCategories = 4;
 
     static TriggerNode newTrigger(const std::string& name);  // condition Always, no actions
     static TriggerNode newFolder(const std::string& name);

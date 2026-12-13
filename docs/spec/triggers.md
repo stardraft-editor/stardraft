@@ -103,8 +103,9 @@ Users:
 
 ### EUD blocks: model and file
 
-- TRG-34: The trigger set has three fixed categories in this order: Definitions, On map start, On every trigger
-  cycle. They hold folders, triggers and (in Definitions) variables. A category cannot be moved, renamed or deleted.
+- TRG-34: The trigger set has four fixed categories in this order: Definitions, On map start, On every trigger
+  cycle, Before the map's triggers. They hold folders, triggers and (in Definitions) variables. A category cannot be
+  moved, renamed or deleted. The file has Before the map's triggers only when it holds something.
 - TRG-35: A new trigger has the condition Always and no actions.
 - TRG-36: Every block comes from the block library (`TriggerDef`). A block has an id, a category, a title, a sentence
   with named slots, typed parameters, effects, a tier, a cost, a code template, the eudplib calls it needs, and its
@@ -124,8 +125,12 @@ Users:
 - TRG-42: Unit types are saved by id (groups 229-232 are Any unit, Men, Buildings, Factories). Locations are saved by
   number (1-255, Anywhere 64). Names in older files are changed to ids when the file opens (`upgradeNames`).
 - TRG-43: `triggers.json` is the source of the triggers. `generated/triggers.eps` is output and is never read back.
-- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text or UnitGroup. New kinds go at
-  the end of the list.
+- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup or Code. New kinds
+  go at the end of the list.
+- TRG-44a: A variable of the kind Code ("epScript code") holds epScript of the file's own level: imports, variables and
+  functions, as an import brings them (TRG-106b). Build writes its import lines with the other imports and the rest
+  after the variables, as written: its names are its own (no `v_`). It is not offered for new variables or as a value,
+  and its kind does not change. The Triggers workspace shows its first 40 lines.
 - TRG-45: A variable name has letters, digits and `_`, does not start with a digit, and is not `counter` or `current`.
   A rename changes every use of the variable in values and expressions.
 - TRG-46: Renaming a trigger in Definitions also renames its Run a trigger blocks.
@@ -175,7 +180,8 @@ Users:
   `generated/sdlib.eps`. Only the helpers that the triggers use are imported.
 - TRG-65: The same triggers always give byte-identical code. The code, not the built map, is what you compare.
 - TRG-66: Each trigger is one function named after it (`t_Starting_resources`). A name that is taken gets `_2`, `_3`.
-  Triggers run in tree order from `onPluginStart` (On map start) or `afterTriggerExec` (On every trigger cycle).
+  Triggers run in tree order from `onPluginStart` (On map start), `afterTriggerExec` (On every trigger cycle) or
+  `beforeTriggerExec` (Before the map's triggers: every cycle, before the map's own triggers).
 - TRG-67: A trigger in Definitions has a forward declaration and runs only from a Run a trigger block. One that no
   block runs gets an Info.
 - TRG-68: Disabled triggers, folders, and blocks are not emitted. A trigger with no conditions is not called by an
@@ -214,6 +220,8 @@ Users:
   right kind, a constant that is not changed, a list index in range.
 - TRG-81: "The unit" has a value only inside For each unit or For each new unit. "The current player" gives a warning
   outside For each player. Leave the loop is an error outside a loop. Pause is an error outside a Sequence.
+- TRG-81a: A trigger in Definitions that only For each player runs (each of its Run a trigger blocks is in For each
+  player, or in a trigger in Definitions of this kind itself) has a current player: no warning about it there.
 - TRG-82: A trigger in Definitions that runs itself, directly or through other triggers, is an error. Run a trigger
   must name a trigger that exists and is on.
 - TRG-83: Two variables with one name, or two triggers in Definitions with one name, are errors.
@@ -269,9 +277,30 @@ Users:
 
 ### Imports from EUD Editor 2 and 3
 
-- TRG-106: File > Import project turns EUD Editor 2's trigger editor into `triggers/TriggerEditor.eps`, EUD Editor
-  3's classic triggers and block scripts into `.eps` files, and expands EUD Editor 3's Lua macros. The result is
-  epScript files, not blocks.
+- TRG-106: File > Import project turns the classic triggers of EUD Editor 3's main file into the project's triggers
+  (TRG-106a to TRG-106e), EUD Editor 2's trigger editor into `triggers/TriggerEditor.eps`, EUD Editor 3's block scripts
+  and its other classic trigger files into `.eps` files, and expands EUD Editor 3's Lua macros.
+- TRG-106a: Each EUD Editor 3 trigger becomes a trigger in Definitions / <file> (its comment as its name, else "Trigger
+  N"). A condition or action becomes a block when the block's own code is the same call with the same values (a unit
+  type or location by number or by name, a player, a text) and the checker finds no problem in it
+  (`ImportBlockMapper`). Any other becomes an epScript block (epScript condition, epScript) that holds the code the old
+  editor's build writes, after its Lua macros. A trigger that waits (Wait) is one epScript block. A trigger's code text
+  before its conditions is an epScript block, then an If with its conditions.
+- TRG-106b: Definitions / <file> also has a variable of the kind Code (TRG-44a) with the file's imports, its variables
+  and the code after its triggers. When the code reads `cp` (EUD Editor 3: the player whose triggers run), it has `var
+  cp` too.
+- TRG-106c: A trigger in Before the map's triggers, "<file>: each player's triggers", runs them as EUD Editor 3 does:
+  For each player with Player 1, its triggers by Run a trigger in their order, then Player 2, and so on (first `cp =
+  getcurpl()` when the code reads `cp`). The players of a trigger whose copies are the same and keep nothing from one
+  run to the next share it; else each player has their own copy, "<name> (Player N)". A trigger that is not preserved
+  runs once for each player: Once around its actions, or, when players share it, a player array `<name>_done` that its
+  first condition tests and its last action sets. onPluginStart and afterTriggerExec code of the file go to On map start
+  and On every trigger cycle as epScript blocks.
+- TRG-106d: The file keeps only its imports, and it comes before `generated/triggers.eps` in the build: euddraft finds a
+  module in the folder of a file it has loaded. When the marks cannot be read, or the macros are not expanded, the file
+  keeps the code of its triggers (TRG-106) as before.
+- TRG-106e: The import report says, for each file: the triggers made, the conditions and actions, how many are blocks
+  and how many epScript, and the functions most often left as epScript.
 - TRG-107: The generators write the text that the old editor's own build writes, quirks included (CRLF line ends, the
   same names). They need no build folder.
 - TRG-108: What a generator cannot make goes to `problems` (one line each, English) and into the import report. The
@@ -293,6 +322,8 @@ Users:
 - TRG-109: When EUD Editor 2's trigger code is only partly made, the importer uses the old build folder's
   `TriggerEditor.eps` if there is one. Without it the import says what is missing.
 - TRG-110: A GUIPy block script gives no code (EUD Editor 3 has no Python maker for block scripts). It is reported.
+- TRG-111a: When a script's macros are expanded in the import, the report has no "uses the macro X: needs EUD Editor
+  3's build" line for it (the code makers say so before the macro step).
 - TRG-111: The Lua of an imported project runs in a sandbox: only the base, string, table and math libraries
   (no io, os, package or debug), no loading of binary chunks, a memory limit, an instruction limit and a time limit
   for each script, and a limit on the pattern matcher. Past a limit the block stops with an error and stays as
@@ -579,8 +610,10 @@ Users:
   itself (marker Comments, a Comment action), so that other editors and the game see a valid map. The cost: a batch
   trigger needs a free switch to split, and Apply refuses when none is free (TRG-25).
 - **Headings are not available in a Cosmonarchy BW map.** Its Comment actions are mod commands (TRG-17).
-- **Imports write epScript, not blocks.** An import does not guess a block for an old editor's action. It writes the
-  code that the old editor would build, and reports what it could not make.
+- **Imports make triggers and blocks, with epScript where no block is the same** (the user's decision of
+  2026-12-13). An import does not guess a block for an old editor's action: a block only when its code is the same
+  call, else an epScript block with the code that the old editor would build. The triggers keep the old editor's order
+  (Before the map's triggers, Run a trigger for each player), so the map does what the old build did.
 - **Cost numbers are rough.** A unit loop counts 1,700 units, a type filter a sixteenth of them, a loop over one
   player's units an eighth. The numbers feed a warning, not a proof.
 
