@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_cards  # noqa: E402
 
 W, H, FPS = 1600, 1016, 30
-TITLE_S, END_S, FADE = 3.2, 3.0, 0.35
+TITLE_S, END_S, FADE = 4.2, 3.0, 0.35
 
 
 def captions(clip):
@@ -37,7 +37,6 @@ def main():
     p.add_argument("--items", help="the clips' names on the title card, with |")
     a = p.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        title = make_cards.render("title", os.path.join(tmp, "title.png"), version=a.version, items=a.items)
         end = make_cards.render("end", os.path.join(tmp, "end.png"), version=a.version)
         inputs, chains, labels, n = [], [], [], 0
 
@@ -47,10 +46,12 @@ def main():
             n += 1
             return n - 1
 
-        # the title card: there from the first frame (a video's preview is its first frame), with a slow push in
-        i = add_input(["-loop", "1", "-t", f"{TITLE_S}", "-i", title])
-        chains.append(f"[{i}:v]scale={W * 2}:{H * 2},zoompan=z='1+0.035*on/({TITLE_S}*{FPS})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-                      f":d=1:s={W}x{H}:fps={FPS},fade=t=out:st={TITLE_S - FADE}:d={FADE},setsar=1[s0]")
+        # the title card, animated (make_cards.title_frames): the logo turns in, then the texts
+        frames = os.path.join(tmp, "title")
+        os.makedirs(frames)
+        pattern = make_cards.title_frames(frames, TITLE_S, FPS, version=a.version, items=a.items)
+        i = add_input(["-framerate", str(FPS), "-i", pattern])
+        chains.append(f"[{i}:v]scale={W}:{H},fps={FPS},fade=t=out:st={TITLE_S - FADE}:d={FADE},setsar=1[s0]")
         labels.append("[s0]")
         for k, clip in enumerate(a.clips, 1):
             caps = captions(clip)

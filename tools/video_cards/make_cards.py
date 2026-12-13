@@ -4,6 +4,8 @@
     python -I tools/video_cards/make_cards.py caption <out.png> --text "View > Map only [F11]: only the map" [--label New]
     python -I tools/video_cards/make_cards.py end <out.png> --version 0.9.4
 
+stitch.py animates the title card with title_frames (the page's t=: the logo and the texts come in).
+
 A caption is transparent around its bar (it goes over a clip). The page loads its fonts from Google Fonts, as the website
 does; a key in brackets ([F11]) is drawn as a key cap.
 """
@@ -32,6 +34,16 @@ def render(card, out, **params):
                     "--default-background-color=00000000", "--virtual-time-budget=4000", "--window-size=1600,1016",
                     "--screenshot=" + os.path.abspath(out), url], check=True, capture_output=True)
     return out
+
+
+def title_frames(folder, seconds, fps, **params):
+    """The title card's animation as PNGs folder/f0000.png ... (cards.html with t=), a few at a time; the pattern. The first
+    frame is the finished card (a video's preview is its first frame; 1/30 s does not show when it plays)."""
+    from concurrent.futures import ThreadPoolExecutor
+    n = int(round(seconds * fps))
+    with ThreadPoolExecutor(6) as pool:
+        list(pool.map(lambda i: render("title", os.path.join(folder, f"f{i:04d}.png"), t=f"{(i if i else n - fps // 2) / fps:.4f}", **params), range(n)))
+    return os.path.join(folder, "f%04d.png")
 
 
 def main():
