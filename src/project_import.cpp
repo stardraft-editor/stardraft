@@ -8,7 +8,10 @@
 #include <map>
 #include <sstream>
 
+#include "stardraft/chk.h"
+#include "stardraft/classic_settings.h"
 #include "stardraft/dat_edit.h"
+#include "stardraft/map_file.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/editor.h"
 #include "stardraft/game_data.h"
@@ -1507,6 +1510,45 @@ ImportChoices defaultChoices(const ImportScan& scan) {
     return c;
 }
 
+// The map's own unit, weapon, upgrade and technology values (its settings sections) go into the project's .dat values,
+// and the map's settings get the game's values in their place: one place for each value, so the Data workspace shows
+// what the game has and an edit there is not hidden by the map. Where the old editor also changed a value, the value
+// is the one its build gave: EUD Editor 2 added its change to the map's value, EUD Editor 3 set its own.
+void mergeMapSettings(const Model& m, const GameData& data, EudProject& pr, ImportReport& rep) {
+    const fs::path map = pr.inputMap();
+    Bytes bytes;
+    std::vector<ArchiveFile> files;
+    std::string err;
+    SettingDefaults defaults;
+    const std::string ext = lower(u8(map.extension()));
+    if ((ext != ".scx" && ext != ".scm") || !readMapChk(map, bytes, err) || !defaults.load(data, err)) return;
+    err.clear();
+    Chk chk = Chk::parse(bytes);
+    if (!settingsBroodWar(chk)) return;
+    const UnitSettings u0 = readUnitSettings(chk, defaults);
+    const UpgradeSettings g0 = readUpgradeSettings(chk, defaults);
+    const TechSettings t0 = readTechSettings(chk, defaults);
+    UnitSettings u = u0;
+    UpgradeSettings g = g0;
+    TechSettings t = t0;
+    int moved = 0;
+    const SettingsMerge merge = m.kind == "e2s" ? SettingsMerge::AddDifference : SettingsMerge::EditsWin;
+    if (!classicSettingsToDat(u, g, t, defaults, data, [&pr](const std::string& dat) { return pr.datFile(dat); }, moved, err, merge)) {
+        rep.notImported.push_back("the map's own unit, upgrade and technology values in the Data workspace: " + err + ". The map keeps them");
+        return;
+    }
+    const bool changed = writeUnitSettings(chk, u0, u) | writeUpgradeSettings(chk, g0, g) | writeTechSettings(chk, t0, t);
+    if (!changed) return;
+    if (readMapFiles(map, files, err))
+        std::erase_if(files, [](const ArchiveFile& f) { return lower(f.name) == lower(kChkArchivePath); });  // (writeMap puts the new one)
+    if (!err.empty() || !writeMap(map, chk.serialize(), files, err)) {
+        rep.notImported.push_back("the map's own unit, upgrade and technology values in the Data workspace: " + err);
+        return;
+    }
+    if (moved) rep.imported.push_back("the map's own values of " + count(size_t(moved), "unit, weapon, upgrade or technology", "units, weapons, upgrades and technologies") +
+                                      " (in the Data workspace; the map's settings use the game's values)");
+}
+
 bool importProject(const ImportScan& scan, const ImportChoices& c, const fs::path& parent, const std::string& name, const GameData& data,
                    EudProject& pr, ImportReport& rep, std::string& error) {
     Model m;
@@ -1530,6 +1572,7 @@ bool importProject(const ImportScan& scan, const ImportChoices& c, const fs::pat
         for (const std::string& l : skipped) rep.notImported.push_back("the [main] setting \"" + l + "\": the project sets it itself");
     }
     if (!applyData(m, c, data, pr, rep, error)) return false;
+    if (!c.skip.count("dat")) mergeMapSettings(m, data, pr, rep);
     if (!applyScripts(m, c, build, pr, rep, error)) return false;
     if (!applyPlugins(m, c, build, pr, rep)) return false;
     if (!c.skip.count("media") && !m.media.empty()) {  // the music tracks and dot images (the Assets workspace)

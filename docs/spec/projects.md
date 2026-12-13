@@ -278,6 +278,11 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-104a: EUD Editor 2's extra .eds text (`extraedssetting`) is all its lines, up to `extramainsettings` or the end of
   the plugin settings, as EUD Editor 2 reads it. Its sections become plugins or scripts. The lines of `extramainsettings`
   go into [main]; a line for a setting that the project sets itself (input, output, debug) is reported, not added.
+- PRJ-104b: The map's own unit, weapon, upgrade and technology values (its settings sections, as in PRJ-85) go into the
+  project's .dat values, and the map's settings get the game's values in their place: each value is in one place, and
+  the Data workspace shows the value that the game uses. Where the old project also changes a value, the value is the
+  one its build gave: EUD Editor 2 adds its change to the map's value (its writes are Add and Subtract); EUD Editor 3's
+  value stays (it sets its values). `tools/import_data_check.py` applies the map's settings, then EUD Editor 2's writes.
 
 ## Invariants
 

@@ -84,6 +84,46 @@ def owner(fields):
     return out
 
 
+# The map's own settings (UNIx, UPGx, TECx) as .dat fields: the game puts them in place of the .dat values when the map
+# starts, before EUD Editor 2's writes. (stardraft-cli get: hit points in whole points.) The weapons are not compared.
+SETTINGS = {
+    "unit-settings": ("units", "unit", [("hit_points", "Hit Points", 256), ("shields", "Shield Amount", 1), ("armor", "Armor", 1),
+                                         ("build_time", "Build Time", 1), ("minerals", "Mineral Cost", 1), ("gas", "Vespene Cost", 1)]),
+    "upgrade-settings": ("upgrades", "upgrade", [("minerals", "Mineral Cost Base", 1), ("minerals_per_level", "Mineral Cost Factor", 1),
+                                                  ("gas", "Vespene Cost Base", 1), ("gas_per_level", "Vespene Cost Factor", 1),
+                                                  ("time", "Research Time Base", 1), ("time_per_level", "Research Time Factor", 1)]),
+    "tech-settings": ("techdata", "tech", [("minerals", "Mineral Cost", 1), ("gas", "Vespene Cost", 1), ("time", "Resarch Time", 1),
+                                          ("energy", "Energy Required", 1)]),
+}
+
+
+def map_settings(cli, chk_map, fields, mem):
+    """Put the map's own settings into `mem` (address -> byte); the count of entries."""
+    n = 0
+    for part, (table, key, pairs) in SETTINGS.items():
+        r = subprocess.run([str(cli), "get", str(chk_map), part], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        try:
+            rows = json.loads(r.stdout[r.stdout.find("{"):]).get(part, [])
+        except ValueError:
+            continue
+        for row in rows:
+            if row.get("use_default", True):
+                continue
+            n += 1
+            for k, field, scale in pairs:
+                spec = fields.get((table, field))
+                if not spec or k not in row:
+                    continue
+                size, first, last, stride, addr = spec
+                e = row[key]
+                if not first <= e <= last:
+                    continue
+                v = int(round(row[k] * scale)) & ((1 << (8 * size)) - 1)
+                for b in range(size):
+                    mem[addr + (e - first) * stride + b] = (v >> (8 * b)) & 0xFF
+    return n
+
+
 def check(cli, e2s, out, n, fields, names):
     ref = e2s.parent / ".reference-files" / "EUDEditor.py"
     name = f"d{n}"
@@ -97,8 +137,19 @@ def check(cli, e2s, out, n, fields, names):
     game = memory(cli, blank / "game" / "project.stardraft", fields)
     ours = memory(cli, proj, fields)
 
-    # EUD Editor 2's writes on the game's values (dwords, little-endian).
+    # EUD Editor 2's writes on the game's values with the map's own settings (dwords, little-endian). The import moves
+    # those settings into the .dat values; the map it imported is the one that its report names, beside the .e2s.
     theirs = dict(game)
+    rep = r.stdout[r.stdout.find("{"):]
+    original = None
+    try:
+        for item in json.loads(rep).get("imported", []):
+            if item.startswith("the map ") and (e2s.parent / item[len("the map "):]).exists():
+                original = e2s.parent / item[len("the map "):]
+                break
+    except ValueError:
+        pass
+    own = map_settings(cli, original, fields, theirs) if original else 0
     outside, pointers = 0, 0
     wrapped = set()  # bytes where an Add or Subtract goes past its field's bytes: EUD Editor 2's default is not the game's
     for line in ref.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -127,7 +178,15 @@ def check(cli, e2s, out, n, fields, names):
         for k in range(4):
             if addr + k in game:
                 theirs[addr + k] = (cur >> (8 * k)) & 0xFF
-    diff = [a for a in sorted(game) if theirs.get(a) != ours.get(a)]
+    # (bytes that two fields share in memory, as techdata.dat's Unknown 4 and Vespene Cost: their value depends on the
+    # order the fields are read in, so they are not compared)
+    seen, shared = set(), set()
+    for (size, first, last, stride, addr) in fields.values():
+        for e in range(first, last + 1):
+            for k in range(size):
+                a = addr + (e - first) * stride + k
+                (shared if a in seen else seen).add(a)
+    diff = [a for a in sorted(game) if theirs.get(a) != ours.get(a) and a not in shared]
     wraps = [a for a in diff if a in wrapped]
     diff = [a for a in diff if a not in wrapped]
     by_field = Counter((names[a][0], names[a][1]) for a in diff if a in names)
@@ -137,7 +196,7 @@ def check(cli, e2s, out, n, fields, names):
         if len(examples[(t, f)]) < 3:
             examples[(t, f)].append(f"entry {e}: EUD Editor 2 {theirs.get(a)}, imported {ours.get(a)}, game {game.get(a)} (byte 0x{a:06X})")
     changed = sum(1 for a in game if theirs.get(a) != game.get(a))
-    return {"project": e2s.name, "bytes": len(game), "changed_by_ee2": changed, "differ": len(diff), "wrapped": len(wraps), "outside": outside, "pointers": pointers,
+    return {"project": e2s.name, "bytes": len(game), "map_settings": own, "changed_by_ee2": changed, "differ": len(diff), "wrapped": len(wraps), "outside": outside, "pointers": pointers,
             "fields": [{"table": t, "field": f, "bytes": c, "examples": examples[(t, f)]} for (t, f), c in by_field.most_common()]}
 
 
@@ -163,7 +222,7 @@ def main():
         if "error" in row:
             print(f"{p.name}: {row['error']}")
             continue
-        print(f"{p.name}: {row['bytes']} bytes of .dat data, {row['changed_by_ee2']} changed by EUD Editor 2's build; {row['differ']} differ "
+        print(f"{p.name}: {row['bytes']} bytes of .dat data, the map's own settings of {row['map_settings']} entries, {row['changed_by_ee2']} changed by them and EUD Editor 2's build; {row['differ']} differ "
               f"(and {row['wrapped']} where EUD Editor 2's build goes past a field: its default is not the game's); "
               f"not compared: {row['outside']} writes outside the .dat tables, {row['pointers']} pointers to new data")
         for f in row["fields"][:8]:

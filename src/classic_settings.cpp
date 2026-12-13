@@ -393,7 +393,7 @@ bool writeTechSettings(Chk& chk, const TechSettings& from, const TechSettings& t
 
 bool classicSettingsToDat(UnitSettings& units, UpgradeSettings& upgrades, TechSettings& techs, const SettingDefaults& defaults,
                           const GameData& data, const std::function<std::filesystem::path(const std::string&)>& datFile, int& moved,
-                          std::string& error) {
+                          std::string& error, SettingsMerge merge) {
     moved = 0;
     struct Table {
         const char* dat;
@@ -413,7 +413,10 @@ bool classicSettingsToDat(UnitSettings& units, UpgradeSettings& upgrades, TechSe
             const DatField* f = tb.t.field(name);
             if (!f) return error = std::string(tb.dat) + ".dat has no field " + name, false;
             if (entry < f->first || entry > f->last) continue;
-            tb.t.set(*f, entry, v);
+            const uint32_t mask = f->size >= 4 ? 0xFFFFFFFFu : (1u << (8 * f->size)) - 1;
+            if (merge == SettingsMerge::EditsWin && tb.t.changed(*f, entry)) continue;
+            const uint32_t put = merge == SettingsMerge::AddDifference ? v + tb.t.value(*f, entry) - tb.t.stock(*f, entry) : v;  // (wraps as the game's Add)
+            tb.t.set(*f, entry, put & mask);
         }
         tb.used = true;
         moved += tb.t.entryChanged(entry);

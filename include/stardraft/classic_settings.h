@@ -121,8 +121,13 @@ bool writeTechSettings(Chk& chk, const TechSettings& from, const TechSettings& t
 // edits, which `datFile(name)` gives (dat/<name>.dat), on top of the edits there. The settings get the default
 // values in their place (a unit keeps its own settings for its name; upgrades and technologies use the defaults), so
 // the map and the .dat edits do not both set a value. `moved`: the entries with values that differ from the game's.
+// `merge`: what a value becomes where the .dat edits already change it. MapWins: the map's value (a map that becomes a
+// project). EditsWin: the edit stays (an editor that wrote its .dat values with SetTo after the game read the map:
+// EUD Editor 3). AddDifference: the map's value plus the edit's difference from the game's value (an editor that
+// wrote each change as an Add or Subtract on the map's values: EUD Editor 2).
+enum class SettingsMerge { MapWins, EditsWin, AddDifference };
 bool classicSettingsToDat(UnitSettings& units, UpgradeSettings& upgrades, TechSettings& techs, const SettingDefaults& defaults,
                           const GameData& data, const std::function<std::filesystem::path(const std::string&)>& datFile, int& moved,
-                          std::string& error);
+                          std::string& error, SettingsMerge merge = SettingsMerge::MapWins);
 
 }  // namespace stardraft
