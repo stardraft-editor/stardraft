@@ -3813,6 +3813,7 @@ constexpr UiText kRows[] = {
     {L"Cannot write the map into ", L"\u65E0\u6CD5\u5C06\u5730\u56FE\u5199\u5165 "},
     {L"Colla&borative editing (experimental)", L"\u534F\u4F5C\u7F16\u8F91\uFF08\u5B9E\u9A8C\u6027\uFF09(&B)"},
     {L"Colla&borators on minimap", L"\u5C0F\u5730\u56FE\u4E0A\u7684\u534F\u4F5C\u8005(&B)"},
+    {L"Collaborators' cha&nges", L"\u534F\u4F5C\u8005\u7684\u66F4\u6539(&N)"},
     {L"Collaboration", L"\u534F\u4F5C"},
     {L"Collaborative editing", L"\u534F\u4F5C\u7F16\u8F91"},
     {L"Collaborative editing (experimental)", L"\u534F\u4F5C\u7F16\u8F91\uFF08\u5B9E\u9A8C\u6027\uFF09"},

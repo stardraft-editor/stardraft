@@ -3813,6 +3813,7 @@ constexpr UiText kRows[] = {
     {L"Cannot write the map into ", L"Die Karte kann nicht geschrieben werden in "},
     {L"Colla&borative editing (experimental)", L"&Gemeinsames Bearbeiten (experimentell)"},
     {L"Colla&borators on minimap", L"&Mitarbeitende auf der Minikarte"},
+    {L"Collaborators' cha&nges", L"\u00C4&nderungen der Mitarbeitenden"},
     {L"Collaboration", L"Zusammenarbeit"},
     {L"Collaborative editing", L"Gemeinsames Bearbeiten"},
     {L"Collaborative editing (experimental)", L"Gemeinsames Bearbeiten (experimentell)"},

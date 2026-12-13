@@ -7,6 +7,7 @@
 
 void collabFollowToggle(uint32_t id);  // (below: the top bar's circles, the pop-out)
 
+bool collabFlashesShown();  // (below: View > Collaborators' changes)
 namespace collabui {
 
 namespace cb = stardraft::collab;
@@ -525,6 +526,7 @@ struct Flash {
 };
 std::vector<Flash> gFlashes;
 constexpr double kFlashFor = 1.2;
+bool gFlashesOn = true;  // View > Collaborators' changes (prefs CollabFlashes)
 struct Activity {
     uint32_t who = 0;
     std::wstring name;
@@ -568,7 +570,7 @@ void addChange(const cb::Change& c) {
     if (!p) return;
     const double now = clockNow();
     const draw::Color col = personColor(*p);
-    if (!c.rects.empty()) {
+    if (!c.rects.empty() && ::collabFlashesShown()) {
         gFlashes.push_back({c.rects, col, now});
         if (gFlashes.size() > 64) gFlashes.erase(gFlashes.begin());
         invalidateMapView();
@@ -705,12 +707,23 @@ void awarenessPaint(draw::Canvas& c, draw::Rect view) {
     auto sx = [&](float x) { return view.left + int(std::lround((x - gState.camX) * z)); };
     auto sy = [&](float y) { return view.top + int(std::lround((y - gState.camY) * z)); };
     bool animate = false;
+    // A changed place: a faint tint and a thin edge in the person's color that fade out (no bright flash over the
+    // view: a large paste or fill changes much of the map at once).
     for (const Flash& f : gFlashes) {
         const double t = (now - f.at) / kFlashFor;
         if (t >= 1) continue;
         animate = true;
-        const uint8_t a = uint8_t(110 * (1 - t));
-        for (const auto& r : f.rects) c.fill({sx(float(r[0])), sy(float(r[1])), sx(float(r[2])), sy(float(r[3]))}, f.color, a);
+        const double fade = (1 - t) * (1 - t);
+        const uint8_t tint = uint8_t(28 * fade), edge = uint8_t(150 * fade);
+        const int w = std::max(1, scale(1));
+        for (const auto& rr : f.rects) {
+            const draw::Rect r{sx(float(rr[0])), sy(float(rr[1])), sx(float(rr[2])), sy(float(rr[3]))};
+            c.fill(r, f.color, tint);
+            c.fill({r.left, r.top, r.right, r.top + w}, f.color, edge);
+            c.fill({r.left, r.bottom - w, r.right, r.bottom}, f.color, edge);
+            c.fill({r.left, r.top + w, r.left + w, r.bottom - w}, f.color, edge);
+            c.fill({r.right - w, r.top + w, r.right, r.bottom - w}, f.color, edge);
+        }
     }
     const auto old = c.setFont(c.font({draw::Face::Ui, scale(11)}));
     auto tag = [&](int x, int y, const std::wstring& text, draw::Color col) {
@@ -1332,13 +1345,19 @@ void toSessionTab() {
 
 // --- What the rest of the program asks ----------------------------------------------------------------------------------
 
-bool sdlCollabRuns(int id) { return id >= ID_COLLAB_SHARE && id <= ID_COLLAB_MINIMAP; }
+bool sdlCollabRuns(int id) { return (id >= ID_COLLAB_SHARE && id <= ID_COLLAB_MINIMAP) || id == ID_COLLAB_FLASHES; }
 
 // View > Collaborators on the minimap (the default: on).
 bool collabMinimapShown() {
     static bool read = false;
     if (!read) read = true, prefs::flag(L"CollabMinimap", collabui::gMinimapOthers);
     return collabui::gMinimapOthers;
+}
+// View > Collaborators' changes: the others' changes show for a moment in their colors (the default: on).
+bool collabFlashesShown() {
+    static bool read = false;
+    if (!read) read = true, prefs::flag(L"CollabFlashes", collabui::gFlashesOn);
+    return collabui::gFlashesOn;
 }
 
 bool sdlCollabEnabled(int id) {
@@ -1355,7 +1374,8 @@ bool sdlCollabEnabled(int id) {
     case ID_COLLAB_LEAVE: return on && !host;
     case ID_COLLAB_JOIN: return !on && collabUi();  // (an invite link joins without it: collabOpenLink)
     case ID_COLLAB_SERVER:
-    case ID_COLLAB_MINIMAP: return true;
+    case ID_COLLAB_MINIMAP:
+    case ID_COLLAB_FLASHES: return true;
     default: return false;
     }
 }
@@ -1412,6 +1432,12 @@ bool sdlCollabCommand(int id) {
         gMinimapOthers = !collabMinimapShown();
         prefs::setNumber(L"CollabMinimap", gMinimapOthers ? 1 : 0);
         minimapChanged();
+        break;
+    case ID_COLLAB_FLASHES:
+        gFlashesOn = !collabFlashesShown();
+        prefs::setNumber(L"CollabFlashes", gFlashesOn ? 1 : 0);
+        if (!gFlashesOn) gFlashes.clear();
+        invalidateMapView();
         break;
     }
     shellMenusChanged();

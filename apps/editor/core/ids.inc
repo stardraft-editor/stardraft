@@ -158,7 +158,8 @@ enum : int {
     ID_DATA_ENTRY = 1081,  // View > Data > Entry view: the form of the open entry
     // File > Collaborative editing (sdl_collab.inc): invite, the invite links, the session window, end, leave, join, the server
     ID_COLLAB_SHARE = 1400, ID_COLLAB_COPYEDIT, ID_COLLAB_COPYVIEW, ID_COLLAB_PEOPLE, ID_COLLAB_NEWLINKS, ID_COLLAB_STOP, ID_COLLAB_LEAVE,
-    ID_COLLAB_JOIN, ID_COLLAB_SERVER, ID_COLLAB_MINIMAP,
+    ID_COLLAB_JOIN, ID_COLLAB_SERVER, ID_COLLAB_MINIMAP,  // (1400-1409: 1410 is ID_CREATE_MIRRORED)
+    ID_COLLAB_FLASHES = 1419,  // View > Collaborators' changes (sdl_collab.inc)
     ID_EDIT_RESIZEMAP = 1420,  // Edit > Resize map (core/map_resize_mode.inc)
     ID_VIEW_STARS = 1421,  // View > Graphics > Stars in space (core/stars_layer.inc)
     ID_VIEW_PSI_POWER = 1422,  // View > Display > Psi power (core/psi_power.inc)

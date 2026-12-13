@@ -248,11 +248,15 @@ ended; and the requests that a limit refuses. They have no address, room id, tok
 minutes with no data, or when its host has been away for 120 s.
 
 SVC-63: The feature is in the program in every build with `STARDRAFT_COLLAB` on, and `stardraft://` links open a session in
-every such build. The entry points (the File menu items, Invite, Join session, View > Collaborators on minimap) show in
+every such build. The entry points (the File menu items, Invite, Join session, View > Collaborators on minimap and Collaborators' changes) show in
 every such build (TRD-13).
 
 SVC-64: A guest gets the session's controls while in a session. A build with `STARDRAFT_COLLAB` off says that it cannot join
 sessions.
+
+SVC-108: Another member's change shows for 1.2 seconds on the changed places as a faint tint and a thin edge in that
+member's color, which fade out. View > Collaborators' changes (on by default) turns this off; turning it off removes the
+marks that show.
 
 SVC-65: A shared Cosmonarchy map has its mod in the welcome, and each member opens the map with that mod's data.
 

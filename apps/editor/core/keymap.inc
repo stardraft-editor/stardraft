@@ -101,7 +101,7 @@ constexpr MenuKeyId kMenuKeyIds[] = {
     {ID_EDIT_DELETE, "edit.delete"}, {ID_EDIT_SELECTALL, "edit.selectAll"}, {ID_EDIT_RENAME, "edit.renameLocation"},
     {ID_SCEN_CHECK, "tools.checkMap"}, {ID_GRID_CUSTOM, "view.grid.custom"}, {ID_VIEW_TOWNS, "view.townAreas"},
     {ID_OPT_ANIMATE, "view.animateUnits"}, {ID_OPT_ANIMATESPRITES, "view.animateSprites"}, {ID_QUICKPICK, "view.quickPicker"},
-    {ID_PIE_PALETTE, "view.piePalette"}, {ID_COMMANDS, "view.findCommand"}, {ID_COLLAB_MINIMAP, "view.collabMinimap"}, {ID_VIEW_LOG, "view.log"},
+    {ID_PIE_PALETTE, "view.piePalette"}, {ID_COMMANDS, "view.findCommand"}, {ID_COLLAB_MINIMAP, "view.collabMinimap"}, {ID_COLLAB_FLASHES, "view.collabChanges"}, {ID_VIEW_LOG, "view.log"},
     {ID_DATA_ENTRY, "view.data.entry"}, {ID_DATA_TABLE, "view.data.table"}, {ID_VIEW_TRIGCODE, "view.triggers.codePane"},
     {ID_VIEW_KIT, "view.controlKit"},
     {ID_WS_MAP, "workspace.map"}, {ID_WS_DATA, "workspace.data"}, {ID_WS_TRIGGERS, "workspace.triggers"}, {ID_WS_BRIEFING, "workspace.briefing"},

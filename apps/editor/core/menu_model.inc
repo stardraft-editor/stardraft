@@ -259,7 +259,10 @@ MenuModel buildMenuModel() {
     menuCommand(view, "view.minimap");
     menuCommand(view, "view.mapOnly");
     bool collabMapShared();  // (sdl_collab.inc: in a session; without the entry points (collabUi), the item only then)
-    if (collabUi() || (kCollab && collabMapShared())) view.push_back(menuItem(ID_COLLAB_MINIMAP, L"Colla&borators on minimap"));  // (collaborative editing: their views)
+    if (collabUi() || (kCollab && collabMapShared())) {  // (collaborative editing: their views, and a mark on their changes)
+        view.push_back(menuItem(ID_COLLAB_MINIMAP, L"Colla&borators on minimap"));
+        view.push_back(menuItem(ID_COLLAB_FLASHES, L"Collaborators' cha&nges"));
+    }
     {  // each mode's palette in a window of its own (Roadmap R40: core/dock_prefs.inc, kFloatPalNames)
         MenuModel floating;
         menuCommands(floating, "View/Floating palettes");
