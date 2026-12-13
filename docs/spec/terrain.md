@@ -587,6 +587,15 @@ Users (STRATEGY.md, "Users"):
   Select Randomize map or change a setting." after Stop.
 - TER-118: Create on the Generate page with Remix uses the preview's map when the preview is done for the page's
   choices (the same seed gives the same map): it makes no new remix. While the preview is not done, Create makes the map.
+- TER-124: Remix terrain, the map's menu on a terrain selection (Terrain mode, every kind; the item shows only with a
+  selection; remixSelection, apps/editor/core/remix_tool.inc). The area is the selection's tiles (its shape or mask,
+  as Protect terrain's) that are not protected. The rest is as a release of the Remix brush (TER-115): the same
+  reference (the one set on the map, else the whole map), thread, bar (TER-116) and Stop, a new seed each time, and one
+  undo step. Protected tiles stay (TER-42), and the new terrain fits them. The selection stays, so the same item makes
+  another result. The tool does not change. No options. A selection of only protected tiles: a message, and no remix.
+  `--check remix-brush` checks, in Isometric and in Rectangle, that the area is the selection's tiles that are not
+  protected, that nothing else changes (Isometric: but the tiles near the area, as TER-115), that the protected tiles
+  and the selection stay, and that one undo step gives the tiles back.
 - TER-122: The New page is the one page that makes a map (docs/dev/new-map-page-plan.md; SHL-74). It takes the place of
   the New page of before and of the Generate map page; File > New > Generated map and the Generate map card are gone.
   - **Start from** (the left column, a list row each with its icon): Blank (the default value), Noise, Image, Remix, Copy
