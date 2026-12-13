@@ -15,6 +15,13 @@ Until the 1.0 release, the work is stabilization (fixes), so the roadmap has no 
 
 Make StarDraft 2 a more powerful creation suite.
 
+- [ ] **R66 Custom terrain export and import.** *Tag:* Terrain.
+  Export custom terrain as .scterrain files to share it, and import the files of other mappers. Import finds the
+  duplicates, by the tiles and by the name, and offers to skip, rename or replace them.
+
+  Custom terrain is in the user's folder, one file for each item (TER-60). To share it, mappers must find the files and
+  copy them by hand. A second copy of the same tiles, or different tiles with a name that is already used, gives
+  duplicates.
 - [ ] **R36 Clickable build errors.** *Tag:* EUD.
   Click a build error in the Log to open its trigger and block in the Triggers workspace.
 
