@@ -201,6 +201,7 @@ struct Dock {
     int tabOrder[kModeCount] = {0, 1, 2, 4, 3, 5};  // each mode's place in the side bars' tabs (by int(Mode); a drag of a tab changes it)
     int leftW = 280, rightW = 280, dataListW = 300;    // column widths, 96-dpi pixels; drag their edges
     bool triggerCode = false;                          // the Triggers workspace's code pane is shown
+    int triggerCodeW = 0;                              // its width, 96-dpi pixels (0: 2/5 of the workspace); drag its edge
     bool scriptPreview = false;                        // the Project page's preview of the selected script is shown
     int triggerZoom = 100;                             // the trigger pane's size, percent (Ctrl+mouse wheel)
     bool recentList = false;                           // the Start page lists the recent maps and projects as rows (else a grid of cards)

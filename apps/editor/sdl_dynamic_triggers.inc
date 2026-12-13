@@ -275,10 +275,11 @@ public:
     void resized() override { place(); }
     void place() {
         const int top = stripHeight(), w = width(), h = height();
-        const int tw = std::min(scale(gDock.dataListW), std::max(scale(160), w / 3)), gap = scale(5);
-        const int cw = gShowCode ? std::min(w / 2, std::max(scale(420), w * 2 / 5)) : 0;
+        // (the gaps between the parts are the splitters: 8 px, a line in the middle)
+        const int tw = std::min(scale(gDock.dataListW), std::max(scale(160), w / 3)), gap = kSplitGap();
+        const int cw = gShowCode ? triggerCodeWidth(w, tw + gap) : 0;
         tree_.setFrame({0, top, tw, std::max(top + 1, h)});
-        scroll_.setFrame({tw + gap, top, std::max(tw + gap + 1, w - cw), std::max(top + 1, h)});
+        scroll_.setFrame({tw + gap, top, std::max(tw + gap + 1, w - cw - (cw > 0 ? gap : 0)), std::max(top + 1, h)});
         const int head = codeHeadH();
         codePane_.setFrame({w - cw + scale(1), top + head, std::max(w - cw + scale(2), w), std::max(top + head + 1, h)});
         codePane_.setVisible(cw > 0);
@@ -319,11 +320,52 @@ public:
         // The lines between the parts, and the code pane's pages.
         const int top = tree_.frame().top;
         c.fill({0, top - 1, width(), top}, kBorder);
-        c.fill({tree_.frame().right + scale(2), top, tree_.frame().right + scale(3), height()}, kBorder);
-        if (codePane_.visible()) paintCodeHead(c, {codePane_.frame().left - scale(1), top, width(), top + codeHeadH()});
+        const int mid = kSplitGap() / 2;
+        c.fill({tree_.frame().right + mid, top, tree_.frame().right + mid + 1, height()}, kBorder);
+        if (codePane_.visible()) {
+            c.fill({scroll_.frame().right + mid - 1, top, scroll_.frame().right + mid, height()}, kBorder);
+            paintCodeHead(c, {codePane_.frame().left - scale(1), top, width(), top + codeHeadH()});
+        }
     }
 
+    // The splitters (the gaps): 1 the list's edge (its width is the Data list's), 2 the code pane's edge. 0: none.
+    static int kSplitGap() { return scale(8); }
+    int splitterAt(draw::Point pt) const {
+        if (pt.y < tree_.frame().top) return 0;
+        if (pt.x >= tree_.frame().right && pt.x < scroll_.frame().left) return 1;
+        if (codePane_.visible() && pt.x >= scroll_.frame().right && pt.x <= codePane_.frame().left) return 2;
+        return 0;
+    }
+    bool splitterMouse(const draw::MouseEvent& e) {
+        if (e.kind == draw::MouseKind::Down && e.button == 0 && splitterAt(e.pt)) {
+            split_ = splitterAt(e.pt);
+            if (draw::Host* h = host()) h->capture(*this, true);
+            return true;
+        }
+        if (!split_) return false;
+        const int dpi = std::max(1, int(shellDpi()));
+        if (e.kind == draw::MouseKind::Move) {
+            if (split_ == 1) {
+                const int nw = std::clamp(e.pt.x * 96 / dpi, kMinSideW, kMaxSideW);
+                if (nw != gDock.dataListW) gDock.dataListW = nw, place();
+            } else {
+                const int nw = std::max(1, (width() - e.pt.x - kSplitGap() / 2) * 96 / dpi);
+                if (nw != gDock.triggerCodeW) gDock.triggerCodeW = nw, place();
+            }
+            return true;
+        }
+        if (e.kind == draw::MouseKind::Up) {
+            split_ = 0;
+            if (draw::Host* h = host()) h->capture(*this, false);
+            saveDock();
+            return true;
+        }
+        return true;
+    }
+    void captureLost() override { split_ = 0; }
+
     bool mouse(const draw::MouseEvent& e) override {
+        if (splitterMouse(e)) return true;
         if (e.kind == draw::MouseKind::Move || e.kind == draw::MouseKind::Leave) {
             const draw::Point p = e.kind == draw::MouseKind::Leave ? draw::Point{-1, -1} : e.pt;
             if (p.x != mouse_.x || p.y != mouse_.y) mouse_ = p, invalidate();
@@ -340,6 +382,7 @@ public:
         return false;
     }
     draw::Cursor cursor(draw::Point pt) override {
+        if (split_ || splitterAt(pt)) return draw::Cursor::SizeWE;
         for (const Hit& h : hits_)
             if (h.r.contains(pt) && h.run) return draw::Cursor::Hand;
         return draw::Cursor::Arrow;
@@ -2489,6 +2532,7 @@ private:
     std::vector<Hit> hits_, flowHits_;
     std::vector<Slot> slots_;
     draw::Point mouse_{-1, -1}, flowMouse_{-1, -1};
+    int split_ = 0;  // the splitter being dragged (splitterAt)
     int flowH_ = 0;
     bool flowScrollTop_ = false;
     // A drag of a condition or action in the flow.

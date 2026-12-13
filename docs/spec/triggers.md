@@ -387,6 +387,9 @@ Users:
   fingerprint updated), says so, and never builds again, also when the write fails; when they do not build, the save is
   refused with the reason. A later save into that map that does not find them (an undo) says so and adds nothing.
 - TRG-131: File > Export keeps the three dynamic triggers files by default ("keep in export").
+- TRG-155: The Triggers workspace and the Dynamic triggers page have a splitter (an 8 px gap with a line; 5 px in the
+  Triggers workspace) at each edge of the middle: a drag of the left one changes the list's width, a drag of the right
+  one the code pane's width (kept in the settings; the middle keeps 240 px).
 - TRG-132: The page is Classic triggers | Dynamic triggers in the Classic triggers page's title, for a classic map
   only. It has the layout of the Triggers workspace: the blocks as a list at the left in categories (TRG-149; drag to
   move, F2 renames, Delete), the selected block in the middle (a trigger's conditions and actions as blocks; a For each holds its

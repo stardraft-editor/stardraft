@@ -101,6 +101,7 @@ void loadDock() {
     number(L"DataListWidth", gDock.dataListW, kMinSideW, kMaxSideW);
     number(L"MinimapHeight", gDock.minimapH, 0, 4000);
     get(L"TriggerCode", gDock.triggerCode);
+    number(L"TriggerCodeWidth", gDock.triggerCodeW, 0, 4000);
     number(L"UnitNames", gDock.unitNames, 0, 3);
     number(L"Volume", gDock.volume, 0, 100);
     get(L"ScriptPreview", gDock.scriptPreview);
@@ -112,6 +113,15 @@ void loadDock() {
     number(L"UnitWinX", gDock.unitWinX, -20000, 20000), number(L"UnitWinY", gDock.unitWinY, -20000, 20000);
     number(L"UnitWinW", gDock.unitWinW, 0, 16000), number(L"UnitWinH", gDock.unitWinH, 0, 16000);
     for (int m = 0; m < kModeCount; ++m) gFloatPal[m] = floatPaletteLoad(prefs::store(), Mode(m));
+}
+
+// The Triggers workspaces' code pane width in pixels, in a workspace `w` pixels wide whose list ends at `listRight`:
+// the width that a drag of its edge gave (the flow keeps 240 px), else 2/5 of the workspace (at least 420 px, at most half).
+int scale(int v);  // (core/palette_tools.inc)
+int triggerCodeWidth(int w, int listRight) {
+    if (gDock.triggerCodeW <= 0) return std::min(w / 2, std::max(scale(420), w * 2 / 5));
+    const int lo = scale(240), hi = std::max(lo, w - listRight - scale(240));
+    return std::clamp(scale(gDock.triggerCodeW), lo, hi);
 }
 
 void saveDock() {
@@ -128,6 +138,7 @@ void saveDock() {
     put(L"LogHeight", gDock.logH);
     put(L"GridWidth", gDock.gridW), put(L"GridHeight", gDock.gridH), put(L"GridX", gDock.gridX), put(L"GridY", gDock.gridY);
     put(L"TriggerCode", gDock.triggerCode);
+    put(L"TriggerCodeWidth", gDock.triggerCodeW);
     put(L"ScriptPreview", gDock.scriptPreview);
     put(L"RecentList", gDock.recentList);
     put(L"TriggerZoom", gDock.triggerZoom);
