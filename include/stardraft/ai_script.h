@@ -113,8 +113,10 @@ std::vector<std::string> waitlessLoops(const Script& s);
 // only the new scripts. False when the code is larger than a jump can reach (64 KB), the file is larger than `limit`
 // (0: none), or check() finds a problem.
 bool build(const Bytes& base, const std::vector<Script>& scripts, Bytes& out, std::string& err, size_t limit = 0);
-// The game's buffer for aiscript.bin: the game's file and this much more (the EUD emulator's room for custom scripts).
-constexpr size_t kGameBufferExtra = 0x6000;
+// The game's buffer for aiscript.bin: the game's file and this much more. 0: the buffer is as large as the file that
+// the game loaded (as Hyperion serves it to EUD maps); a file that the map copies over it must not be larger. A larger
+// room in Remastered's EUD emulator was assumed before and is not known.
+constexpr size_t kGameBufferExtra = 0;
 // The room left for more code: within 65,536 bytes of code, and within `limit` (0: none) with the header table.
 size_t spaceLeft(const Bytes& base, const std::vector<Script>& scripts, size_t limit = 0);
 

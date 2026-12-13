@@ -26,8 +26,9 @@ When the project has no AI scripts, Build makes no file and no line.
 - Play differently by difficulty or by the enemy's race: If (with "the difficulty is") or By enemy race.
 - Give the computer units: "Make a unit at" puts a unit on the map at once, as campaign scripts do.
 - Guard or attack a place: set Needs a location to Yes, and run the script with "Run AI script at location". The
-  blocks "at the location" use that location. Add a block > Ready-made has Nuke here, Recall here, Nuke then recall
-  here, Keep nuking here, Harass here, Defend here and Disruption Web here: they set Needs a location to Yes.
+  blocks "at the location" use that location. Add a block > Ready-made has Nuke here, Recall here (an Arbiter brings
+  the AI's units at the location to itself), Recall then nuke here, Keep nuking here, Harass here, Defend here and
+  Disruption Web here: they set Needs a location to Yes.
 - A spell that the AI has no block for (Dark Swarm, Psionic Storm, Plague, ...): use the trigger block "Order one unit
   to a location" in the Triggers workspace.
 - Use the AI of a mod or of another map: Import from a file, and pick its aiscript.bin.
@@ -45,14 +46,14 @@ command.
 - Needs a location: Yes for a script that you run with "Run AI script at location". The blocks "at the location" use
   that location.
 - Game scripts: which of the game's scripts go in the file with yours.
-  - Automatic (the default): all of them while your scripts fit. When they do not fit, the script shows the problem
-    and a "Free up room" button. Click it to keep only the game scripts that the map's triggers run.
+  - Automatic (the default): the game scripts that the map's triggers run, then as many of the others as there is room
+    for (the trigger action scripts and the melee AI first). Your scripts always get the room they need; when even
+    they and the triggers' game scripts do not fit, the script shows how many bytes are too many.
   - Only the ones that the map's triggers run: the classic triggers, the project's triggers and the names of game
-    scripts in the project's code. This gives almost all of the file to your scripts.
-  - All: "Run AI script" with any game script works.
+    scripts in the project's code.
   - Trigger actions and melee AI: the scripts that classic triggers use (Turn ON Shared Vision, Set Player to Enemy,
-    ...) and the computer players of melee games. About 35 KB more room.
-  - Trigger actions only: about 57 KB more room.
+    ...) and the computer players of melee games.
+  - Trigger actions only.
   - None: only your scripts.
 
   A trigger that runs a game script that the file leaves out is an error in the Triggers workspace.
@@ -92,10 +93,9 @@ Label and a Go to it with no Wait between them).
 
 ## Room
 
-The file can have at most 65,536 bytes of code (the game's jumps are 16-bit). With all the game's scripts, about 8,000
-bytes are left for your scripts. A copy of a melee AI uses 3,000 to 5,000 bytes. When you need more room, click Free
-up room, or set Game scripts to keep fewer of the game's scripts. The workspace shows the room that is left. The game's copy of the file has about
-24,000 bytes more room in memory, so a file in this limit always fits.
+The map copies its file into the game's own buffer for AI scripts, which is as large as the game's file (about 62,000
+bytes). So the map's file can be no larger: about 57,000 bytes are left for your scripts with only the game scripts
+that the triggers run. A copy of a melee AI uses 3,000 to 5,000 bytes. The workspace shows the room that is left.
 
 ## Limits
 

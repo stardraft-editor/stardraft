@@ -476,7 +476,7 @@ std::vector<Template> templates(const std::vector<Script>& melee) {
     const Node nuke = cmd(0x59), recall = cmd(0x68), make = cmd(0x6B);
     out.push_back({"Nuke here", "at the location", {make, nuke}});
     out.push_back({"Recall here", "at the location", {recall}});
-    out.push_back({"Nuke, then recall here", "at the location", {make, nuke, cmd(0x02, {24 * 15}), recall}});
+    out.push_back({"Recall, then nuke here", "at the location", {recall, cmd(0x02, {24 * 2}), make, nuke}});
     {
         Node every = makeNode(K::Every);
         every.args = {24 * 180};
@@ -630,9 +630,9 @@ bool Project::fromText(const std::string& text, std::string& error) {
     if (!p.ok || j.type != Json::Type::Object) return error = "aiscripts.json is not valid", false;
     if (j.integer("version", 1) > kVersion) return error = "aiscripts.json is from a newer version of StarDraft", false;
     Project out;
-    if (j.get("keepGame")) out.keep = j.boolean("keepGame", true) ? Keep::All : Keep::None;  // (the first files: kept or left out)
-    for (Keep k : {Keep::Auto, Keep::Used, Keep::All, Keep::Melee, Keep::Actions, Keep::None})
-        if (j.str("keep") == keepKey(k)) out.keep = k;
+    if (j.get("keepGame")) out.keep = j.boolean("keepGame", true) ? Keep::Auto : Keep::None;  // (the first files: kept or left out)
+    for (Keep k : {Keep::Auto, Keep::Used, Keep::Melee, Keep::Actions, Keep::None})
+        if (j.str("keep") == keepKey(k)) out.keep = k;  // ("all": Auto)
     if (const Json* ss = j.get("scripts"))
         for (const Json& s : ss->items) {
             Doc d;
@@ -728,34 +728,63 @@ bool keepsGameScript(Keep k, const std::string& id) {
 namespace {
 // The base file and the scripts that go in the file: the project's, after the game's that it keeps (when it does not
 // keep them all: decoded from the game's file, so that they move to new places).
+size_t limitOf(const Bytes& game) { return game.empty() ? 0 : game.size() + kGameBufferExtra; }
+
 void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Script>& scripts, std::vector<std::string>& problems) {
-    const bool whole = p.keep == Keep::All || p.keep == Keep::Auto;
-    base = whole ? game : Bytes{};
+    base.clear();
     scripts.clear();
-    if (!whole && p.keep != Keep::None && !game.empty())
-        for (const Entry& e : readEntries(game)) {
-            if (!e.offset) continue;
-            if (p.keep == Keep::Used ? std::find(p.used.begin(), p.used.end(), e.id) == p.used.end() : !keepsGameScript(p.keep, e.id)) continue;
-            if (std::any_of(p.scripts.begin(), p.scripts.end(), [&](const Doc& d) { return d.id == e.id; })) continue;
-            Script s;
-            std::string err;
-            if (decode(game, e, s, err)) scripts.push_back(std::move(s));
-            else problems.push_back(e.id + ": the game's script does not read: " + err);
-        }
+    std::vector<Script> mine;
     for (const Doc& d : p.scripts) {
         Script s;
         compile(d, s, problems);
-        scripts.push_back(std::move(s));
+        mine.push_back(std::move(s));
     }
+    const bool automatic = p.keep == Keep::Auto || p.keep == Keep::All;
+    auto mineHas = [&](const std::string& id) { return std::any_of(p.scripts.begin(), p.scripts.end(), [&](const Doc& d) { return d.id == id; }); };
+    auto inList = [](const std::vector<std::string>& l, const std::string& id) { return std::find(l.begin(), l.end(), id) != l.end(); };
+    if (p.keep != Keep::None && !game.empty()) {
+        // (the game scripts to keep, in order: those that the triggers run first)
+        std::vector<Entry> pick;
+        for (int pass = 0; pass < (automatic ? 4 : 1); ++pass)
+            for (const Entry& e : readEntries(game)) {
+                if (!e.offset || mineHas(e.id)) continue;
+                const bool used = inList(p.used, e.id), action = inList(actionScriptIds(), e.id), melee = inList(meleeScriptIds(), e.id);
+                const bool take = !automatic ? (p.keep == Keep::Used ? used : keepsGameScript(p.keep, e.id))
+                                  : pass == 0 ? used
+                                  : pass == 1 ? action && !used
+                                  : pass == 2 ? melee && !used
+                                              : !used && !action && !melee;
+                if (take) pick.push_back(e);
+            }
+        // (automatic: the triggers' scripts always; the others while they fit with the project's)
+        size_t code = 0, count = mine.size(), usedCount = 0;
+        for (const Script& s : mine) code += codeSize(s);
+        for (const Entry& e : pick) usedCount += inList(p.used, e.id);
+        const size_t limit = limitOf(game);
+        for (size_t i = 0; i < pick.size(); ++i) {
+            Script s;
+            std::string err;
+            if (!decode(game, pick[i], s, err)) {
+                problems.push_back(pick[i].id + ": the game's script does not read: " + err);
+                continue;
+            }
+            const size_t c = codeSize(s);
+            if (automatic && i >= usedCount && (code + c > 0x10000 || code + c + 16 * (count + 1) + 4 > limit)) continue;
+            code += c, ++count;
+            scripts.push_back(std::move(s));
+        }
+    }
+    for (Script& s : mine) scripts.push_back(std::move(s));
 }
-size_t limitOf(const Bytes& game) { return game.empty() ? 0 : game.size() + kGameBufferExtra; }
 }  // namespace
 
 size_t projectSpaceLeft(const Project& p, const Bytes& game) {
     Bytes base;
     std::vector<Script> scripts;
     std::vector<std::string> problems;
-    assemble(p, game, base, scripts, problems);
+    Project q = p;
+    if (q.keep == Keep::Auto || q.keep == Keep::All) q.keep = Keep::Used;  // (automatic: the others fill what is left)
+    assemble(q, game, base, scripts, problems);
     return spaceLeft(base, scripts, limitOf(game));
 }
 

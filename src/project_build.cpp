@@ -149,8 +149,7 @@ bool writeAiScripts(EudProject& pr, const Editor& ed, const GameData& data, std:
     Bytes game, bin;
     if (!data.readFile("scripts\\aiscript.bin", game, err)) return err = "AI scripts: cannot read the game's aiscript.bin: " + err, false;
     if (!aiscript::buildProject(p, game, bin, err)) {
-        if (p.keep == aiscript::Keep::Auto && aiscript::isRoomProblem(err))
-            err += ". In the AI Scripts workspace, click Free up room: the map then keeps only the game's AI scripts that its triggers run";
+        if (aiscript::isRoomProblem(err)) err += ". Make a script shorter, or delete one";
         return err = "AI scripts: " + err, false;
     }
     std::filesystem::create_directories(out.parent_path(), ec);

@@ -233,7 +233,7 @@ int main(int argc, char** argv) {
         ai::Project k;
         k.scripts = {d};
         size_t prev = 0;
-        for (ai::Keep kp : {ai::Keep::All, ai::Keep::Melee, ai::Keep::Actions, ai::Keep::None}) {
+        for (ai::Keep kp : {ai::Keep::Melee, ai::Keep::Actions, ai::Keep::None}) {
             k.keep = kp;
             Bytes kb;
             const bool ok = ai::buildProject(k, game, kb, err);
@@ -244,8 +244,7 @@ int main(int argc, char** argv) {
                 melee += std::find(ai::meleeScriptIds().begin(), ai::meleeScriptIds().end(), e.id) != ai::meleeScriptIds().end();
             }
             const size_t room = ai::projectSpaceLeft(k, game);
-            const bool want = kp == ai::Keep::All ? ke.size() == entries.size() + 1
-                              : kp == ai::Keep::Melee ? actions == 34 && melee == 6 && ke.size() == 41
+            const bool want = kp == ai::Keep::Melee ? actions == 34 && melee == 6 && ke.size() == 41
                               : kp == ai::Keep::Actions ? actions == 34 && melee == 0 && ke.size() == 35
                                                         : ke.size() == 1;
             check(ok && want && room > prev, std::string("Game scripts: ") + ai::keepKey(kp) + ": " + std::to_string(ke.size()) + " scripts, " + std::to_string(room) +
@@ -279,14 +278,34 @@ int main(int argc, char** argv) {
             check(ok && n == 3 + k.scripts.size() && ai::projectSpaceLeft(au, game) > 55000,
                   "Game scripts: the triggers' keeps the 3 game scripts the triggers run: " + std::to_string(n) + " scripts, " +
                       std::to_string(ai::projectSpaceLeft(au, game)) + " bytes of room" + (ok ? "" : ": " + aerr));
+            // (automatic: the triggers' 3, the trigger actions and the melee AI, then others while they fit in the game's
+            // own size; more project scripts leave out more of the others, until the triggers' ones and the project's do
+            // not fit: a room problem)
             au.keep = ai::Keep::Auto;
-            check(ai::buildProject(au, game, ab, aerr) && ai::readEntries(ab).size() == entries.size() + k.scripts.size(),
-                  "Game scripts: automatic keeps all of the game's scripts while there is room");
-            for (int i = 0; i < 12; ++i) au.scripts.push_back(ai::fromScript(*std::find_if(all.begin(), all.end(), [](const ai::Script& s) { return s.id == "TMCx"; })));
-            for (size_t i = 0; i < au.scripts.size(); ++i) au.scripts[i].id = "Q" + std::to_string(100 + i);
-            const bool full = !ai::buildProject(au, game, ab, aerr) && ai::isRoomProblem(aerr);
-            au.keep = ai::Keep::Used;
-            check(full && ai::buildProject(au, game, ab, aerr), "automatic with no room is a room problem; the triggers' only then fits" + (full ? "" : ": " + aerr));
+            bool fits = ai::buildProject(au, game, ab, aerr) && ab.size() <= game.size();
+            size_t first = 0, act = 0, mel = 0;
+            for (const ai::Entry& e : ai::readEntries(ab)) {
+                ++first;
+                act += ai::keepsGameScript(ai::Keep::Actions, e.id);
+                mel += std::find(ai::meleeScriptIds().begin(), ai::meleeScriptIds().end(), e.id) != ai::meleeScriptIds().end();
+            }
+            check(fits && act == 34 && mel == 6 && first > 100 && ai::projectSpaceLeft(au, game) == ai::projectSpaceLeft(au, game) && ai::Project{}.keep == ai::Keep::Auto,
+                  "Game scripts: automatic: " + std::to_string(first) + " scripts in " + std::to_string(ab.size()) + " bytes (the game's file: " + std::to_string(game.size()) + ")" + (fits ? "" : ": " + aerr));
+            const ai::Script& tm = *std::find_if(all.begin(), all.end(), [](const ai::Script& s) { return s.id == "TMCx"; });
+            int copies = 0;
+            bool allFit = true, shrink = true;
+            size_t prevCount = first;
+            for (; copies < 40; ++copies) {
+                au.scripts.push_back(ai::fromScript(tm));
+                au.scripts.back().id = "Q" + std::to_string(100 + copies);
+                if (!ai::buildProject(au, game, ab, aerr)) break;
+                const size_t c = ai::readEntries(ab).size();
+                allFit = allFit && ab.size() <= game.size();
+                shrink = shrink && c <= prevCount + 1;
+                prevCount = c;
+            }
+            check(copies > 3 && copies < 40 && allFit && shrink && ai::isRoomProblem(aerr),
+                  "automatic leaves out more game scripts as the project grows; " + std::to_string(copies) + " copies of TMCx fit, then a room problem: " + aerr);
             ai::Project fresh;
             check(fresh.fromText("{\"version\": 1, \"scripts\": []}", aerr) && fresh.keep == ai::Keep::Auto && ai::Project{}.keep == ai::Keep::Auto,
                   "a new project's Game scripts are automatic");

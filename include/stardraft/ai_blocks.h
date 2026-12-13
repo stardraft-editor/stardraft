@@ -96,10 +96,10 @@ bool usesLocation(const std::vector<Node>& nodes);
 
 // Which of the game's scripts go in the file with the project's (aiscripts.json "keep").
 enum class Keep : uint8_t {
-    Auto,     // the default: as All while the project's scripts fit; when they do not, the build stops and asks to free up
-              // room (the workspace: Used)
+    Auto,     // the default: the game scripts that the map's triggers run (Project::used), then as many of the others as
+              // there is room for (the trigger actions, the melee AI, then the rest in the file's order)
     Used,     // only the game scripts that the map's triggers run (Project::used)
-    All,      // the game's file as it is (Run AI script with any game script works)
+    All,      // the first files' "keep all": reads as Auto (the game's buffer has no room for more than its own file)
     Melee,    // the trigger action scripts and the melee scripts (Custom Level, Expansion Custom Level)
     Actions,  // only the trigger action scripts (shared vision, Set Player to Enemy, ...): 34 small scripts
     None,     // only the project's scripts

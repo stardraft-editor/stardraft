@@ -183,7 +183,7 @@ std::vector<CommandInfo> makeCommands() {
     add(0x65, "junkyard_dog", L, "Units at the location wander", {}, "The units in the location junkyard-dog.", false, true);
     add(0x66, "fake_nuke", A, "Reset the nuke timer", {}, "Reset the nuke timer.");
     add(0x67, "disruption_web", L, "Disruption Web at the location", {}, "Cast Disruption Web at the location.", false, true);
-    add(0x68, "recall_location", L, "Recall to the location", {}, "Recall to the location.", false, true);
+    add(0x68, "recall_location", L, "Recall the units at the location", {}, "An Arbiter of the AI recalls the AI's units at the location to itself.", false, true);
     add(0x69, "set_randomseed", O, "Random seed {number}", {{P::Dword, "number"}}, "Set the random seed.");
     add(0x6A, "if_owned", F, "If it has {unit}, go to {block}", {{P::Unit, "unit"}, {P::Block, "block"}}, "Go to the block when the AI has the unit (also unfinished).");
     add(0x6B, "create_nuke", A, "Make a nuke", {}, "Put a nuke in a free silo (campaign).");
@@ -570,7 +570,8 @@ bool build(const Bytes& base, const std::vector<Script>& scripts, Bytes& out, st
         put32(out, idValue(scripts[si].id)), put32(out, entry[si]), put32(out, ns), put32(out, scripts[si].flags);
     }
     put32(out, 0);
-    if (limit && out.size() > limit) return err = "the file is too large for the game's buffer (the game's file + 24,576 bytes)", false;
+    if (limit && out.size() > limit)
+        return err = "the scripts are too large for the game's buffer: " + std::to_string(out.size() - limit) + " bytes too many", false;
     return true;
 }
 

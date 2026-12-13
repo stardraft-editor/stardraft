@@ -52,8 +52,9 @@ the workspace is only for a project.
 - AIS-16: The code can be at most 65,536 bytes, because a jump is a 16-bit offset. A build that is larger fails with the
   script's id.
 - AIS-17: With a `limit`, the whole file (the code, 16 bytes for each script, and 4 bytes for the end) must be at most the
-  limit, else the build fails. The project's limit is the game's file size plus 0x6000 (24,576) bytes, the room that the game's buffer
-  has for custom scripts.
+  limit, else the build fails. The project's limit is the game's file size (`kGameBufferExtra` 0): dataDumper's `copy`
+  writes the file into the buffer that 0x68C104 points to, with no size check, and that buffer is as large as the file
+  that the game loaded (Hyperion serves it so to EUD maps; a larger room in Remastered is not known).
 - AIS-18: `spaceLeft` is the smaller of the room within 65,536 bytes of code and the room within the limit.
 - AIS-19: A script's code size is 1 byte for each command plus the size of each of its parameters.
 - AIS-20: The text form (`toText`, `fromText`) is one file of scripts: `script "ID" flags N "Name"`, then `block "label"`, then
@@ -106,21 +107,21 @@ the workspace is only for a project.
   name, its values, its labels, its text, its lists and `off` when it is off.
 - AIS-38: A missing `aiscripts.json` is a project with no scripts. A file from a newer version does not load. A node with an
   unknown kind or command makes the file not load, with the script's id.
-- AIS-39: `keep` says which of the game's scripts go in the file: `auto` (the default: as `all` while the project's
-  scripts fit; when they do not, the size problem stops the build and its text names Free up room), `used` (only the
-  game scripts that the map's triggers run, AIS-39b), `all` (the file is made on the game's
-  `aiscript.bin`, so Run AI script with any game script still works), `melee` (the 34 trigger action scripts and the 6 melee
+- AIS-39: `keep` says which of the game's scripts go in the file: `auto` (the default: the game scripts that the map's
+  triggers run, then the trigger action scripts, the melee scripts and the rest in the file's order, each while it fits
+  with the project's scripts in the limit), `used` (only the game scripts that the map's triggers run, AIS-39b),
+  `melee` (the 34 trigger action scripts and the 6 melee
   scripts), `actions` (the 34 trigger action scripts: shared vision, Set Player to Enemy, ...), or `none`. With `melee` or
   `actions`, the kept scripts are decoded and built again after one another, before the project's. A project script with
-  the id of a kept game script replaces it. A file with `keepGame` (the first files) reads as `all` (true) or `none`; a
-  file with neither reads as `auto`.
+  the id of a kept game script replaces it. `all` and `keepGame` true (the first files) read as `auto`, `keepGame` false
+  as `none`; a file with neither reads as `auto`.
 - AIS-39b: The game scripts that the map's triggers run (`gameAiScriptsRun`): the 4 characters of each classic Run AI
   script (at location) action, the id of each game script name in the project triggers' Run AI script blocks, and each
   game script name in quotes in a project `.eps` or `.py` file that has `RunAIScript`.
-- AIS-39c: With `auto` and a size problem, the workspace shows "Free up room" under the problem. It sets `keep` to
-  `used` (one undo step).
-- AIS-39a: With the game's file of today, the room left is about 8,100 bytes with `all`, 43,300 with `melee`, 65,400 with
-  `actions` (the code limit of 64 KB) and 65,500 with `none`.
+- AIS-39c: The room left with `auto` is the room with `used` (the other game scripts fill what is left). A size problem
+  says how many bytes are too many.
+- AIS-39a: With the game's file of today (62,050 bytes), the room left is about 39,200 bytes with `melee`, 61,300 with
+  `actions` and 62,000 with `none`.
 
 ### Build
 
@@ -133,7 +134,7 @@ the workspace is only for a project.
   and ids. The code uses the id as a number (the four characters as a 32-bit value).
 - AIS-44: A Run AI script with an id that the project does not have is an error in the triggers' checker: "The project has no AI
   script with the ID ...".
-- AIS-44a: When the project has AI scripts and `keep` is not `all`, `auto` or `used`, a Run AI script with a game script that the file leaves out
+- AIS-44a: When the project has AI scripts and `keep` is not `auto` or `used`, a Run AI script with a game script that the file leaves out
   (by its name, as the trigger has it) is an error: "The map's AI scripts leave out the game's script ...". A project script
   with that game script's id replaces it, so it is no error.
 
@@ -142,7 +143,7 @@ the workspace is only for a project.
 - AIS-45: The workspace is only for an EUD project. In a classic map it is gray, and with no project the page says it needs one.
   It is the last item on the left side bar.
 - AIS-46: Left: the project's scripts (name and id; "has problems" in red). New script, Copy a game script, Import from a file,
-  "Game scripts: automatic", "the triggers' (N)", "all", "actions and melee", "actions" or "none", and "Room left: N bytes" (red below 512). Right: the script's name, id and settings, its blocks, then what the
+  "Game scripts: automatic", "the triggers' (N)", "actions and melee", "actions" or "none", and "Room left: N bytes" (red below 512). Right: the script's name, id and settings, its blocks, then what the
   selected block does.
 - AIS-47: New script makes a script with a Start town block, the name "New script" and a free id. A free id is the first
   `S001`, `S002`, ... that neither the project nor the game uses.
@@ -156,7 +157,7 @@ the workspace is only for a project.
 - AIS-51: The block's Add row picks a block kind, a ready-made group of blocks or a command from a list. The ready-made groups
   (`templates`): attack waves in parallel every 90 seconds, and for each race the opening (the first Build order), an attack
   wave, the defense and the army limits of the game's melee AI (TMCx, ZMCx, PMCx, as blocks, from the game's files);
-  and 7 groups at the location (Nuke here, Recall here, Nuke then recall here, Keep nuking here, Harass here, Defend
+  and 7 groups at the location (Nuke here, Recall here, Recall then nuke here, Keep nuking here, Harass here, Defend
   here, Disruption Web here). Adding a group that uses the location (`usesLocation`) sets Needs a location. Blocks can be moved by dragging the grip,
   also into or out of a block that holds blocks, but not into itself. Alt+Up and Alt+Down move the selected block,
   Up and Down select, Enter edits its first value, Delete removes it.
@@ -186,9 +187,8 @@ the workspace is only for a project.
   uses Label and the jump commands.
 - AIS-T3: A Repeat with no wait stops the build, because an AI script that never waits stops the game. The check is on the
   blocks, so it can refuse some scripts that would work (a wait inside a called block).
-- AIS-T4: `keep` is `auto` by default: Run AI script with any game script works while there is room, and when there is
-  not, one click keeps only what the triggers run. The other choices keep the scripts that maps use most (the trigger
-  actions, the melee AI) for much more room.
+- AIS-T4: `keep` is `auto` by default: the triggers' game scripts are always there, and the project's scripts take the
+  room before the other game scripts. A game script that no trigger runs can be left out with no effect on the map.
 - AIS-T7: The loop check counts the `wait_*` commands as a wait, because they wait while what they wait for is not there. So
   it does not find a loop whose only wait is a `wait_*` that is already met.
 - AIS-T5: The game's file is a base that is never rewritten. The new code goes after it, so there is no relocation.
