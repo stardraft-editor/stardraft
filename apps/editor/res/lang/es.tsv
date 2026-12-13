@@ -2344,7 +2344,8 @@ Fold triggers under heading	Plegar los disparadores bajo el título
  triggers	 disparadores
 Click: what the check looks at (Help)	Clic: lo que comprueba la verificación (Ayuda)
 &Fog of war	&Niebla de guerra
-Fog of war: what the selected player (the Units palette's) sees when the game starts	Niebla de guerra: lo que ve el jugador seleccionado (el de la paleta de unidades) al empezar la partida
+Fog of war: what all players see when the game starts	Niebla de guerra: lo que ven todos los jugadores al empezar la partida
+Fog of war: what %ls sees when the game starts	Niebla de guerra: lo que ve %ls al empezar la partida
 Fog of war is hidden	La niebla de guerra está oculta
  actions deleted	 acciones eliminadas
  conditions deleted	 condiciones eliminadas

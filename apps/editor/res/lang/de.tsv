@@ -2344,7 +2344,8 @@ Fold triggers under heading	Die Auslöser unter der Überschrift einklappen
  triggers	 Auslöser
 Click: what the check looks at (Help)	Klicken: was die Prüfung untersucht (Hilfe)
 &Fog of war	&Kriegsnebel
-Fog of war: what the selected player (the Units palette's) sees when the game starts	Kriegsnebel: was der ausgewählte Spieler (der der Einheitenpalette) beim Spielstart sieht
+Fog of war: what all players see when the game starts	Kriegsnebel: was alle Spieler beim Spielstart sehen
+Fog of war: what %ls sees when the game starts	Kriegsnebel: was %ls beim Spielstart sieht
 Fog of war is hidden	Der Kriegsnebel ist ausgeblendet
  actions deleted	 Aktionen gelöscht
  conditions deleted	 Bedingungen gelöscht

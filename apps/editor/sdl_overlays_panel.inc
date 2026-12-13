@@ -65,6 +65,25 @@ std::vector<kit::MenuItem> pathingProblemsMenu() {
     return items;
 }
 
+// The Fog of war row's drop-down: All players, then Players 1 to 8 (the one in use checked).
+std::vector<kit::MenuItem> fogViewMenu() {
+    std::vector<kit::MenuItem> items;
+    for (int p = -1; p < 8; ++p) {
+        kit::MenuItem it;
+        if (p < 0) it.label = tr(L"All players");
+        else {
+            wchar_t buf[48];
+            std::swprintf(buf, 48, tr(L"Player %d"), p + 1);
+            it.label = buf;
+        }
+        it.radio = true, it.checked = gFogView == p;
+        it.run = [p] { fogSetView(p); };
+        items.push_back(std::move(it));
+        if (p < 0) items.push_back(kit::MenuItem{}), items.back().separator = true;
+    }
+    return items;
+}
+
 namespace {
 struct OverlayRow {
     const wchar_t* label;
@@ -123,7 +142,9 @@ std::vector<OverlayGroup> overlayGroups() {
           cmd(L"Unit collision boxes", "view.hitboxes", {kOcHitbox}), cmd(L"Psi power", "view.psiPower", {}, {0x60D0FF, 0xF04040})}},
         {L"Map",
          {OverlayRow{L"Town areas", [] { pathOverlayToggle(ID_VIEW_TOWNS); shellMenusChanged(); }, [] { return gPath.towns; }, {}, {0xFFD040}},
-          cmd(L"Fog of war", "view.fog", {}, {0x101010}), cmd(L"Invalid area for town halls", "view.resourceDepot", {}, {0xE04030}),
+          OverlayRow{L"Fog of war", overlayCommand("view.fog"), overlayChecked("view.fog"), {}, {0x101010}, [] { return fogViewText(); },
+                     [] { return fogViewMenu(); }},  // (core/fog_layer.inc: the player, All players by default)
+          cmd(L"Invalid area for town halls", "view.resourceDepot", {}, {0xE04030}),
           cmd(L"Invalid area for resources", "view.resourceNode", {}, {0xE0A020})}},
         {L"Tiles", {cmd(L"Doodad tiles", "view.flags.doodads", {kOcDoodads}), cmd(L"Not isometric terrain", "view.flags.isom", {kOcIsom})}},
     };

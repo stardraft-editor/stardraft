@@ -2344,7 +2344,8 @@ Fold triggers under heading	Replier les déclencheurs sous le titre
  triggers	 déclencheurs
 Click: what the check looks at (Help)	Clic: ce que la vérification examine (Aide)
 &Fog of war	&Brouillard de guerre
-Fog of war: what the selected player (the Units palette's) sees when the game starts	Brouillard de guerre: ce que voit le joueur sélectionné (celui de la palette Unités) au début de la partie
+Fog of war: what all players see when the game starts	Brouillard de guerre: ce que voient tous les joueurs au début de la partie
+Fog of war: what %ls sees when the game starts	Brouillard de guerre: ce que voit %ls au début de la partie
 Fog of war is hidden	Le brouillard de guerre est masqué
  actions deleted	 actions supprimées
  conditions deleted	 conditions supprimées

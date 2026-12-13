@@ -2344,7 +2344,8 @@ Fold triggers under heading	Recolher os gatilhos sob o título
  triggers	 gatilhos
 Click: what the check looks at (Help)	Clique: o que a verificação examina (Ajuda)
 &Fog of war	&Névoa de guerra
-Fog of war: what the selected player (the Units palette's) sees when the game starts	Névoa de guerra: o que o jogador selecionado (o da paleta de unidades) vê quando o jogo começa
+Fog of war: what all players see when the game starts	Névoa de guerra: o que todos os jogadores veem quando o jogo começa
+Fog of war: what %ls sees when the game starts	Névoa de guerra: o que %ls vê quando o jogo começa
 Fog of war is hidden	A névoa de guerra está oculta
  actions deleted	 ações excluídas
  conditions deleted	 condições excluídas

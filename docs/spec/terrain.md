@@ -768,9 +768,12 @@ Users (STRATEGY.md, "Users"):
   brush) change MASK for the players selected under the tools (1 to 8; at
   least one), with the brush, a rectangle or a fill. One edit is one undo step, "Change the fog of war". While a fog tool
   is on, the overlay shows the MASK of those players only: dark where all have fog, gray where some have it.
-- TER-82: View > Display > Fog of war shows what that player sees at the start: units' sight (the
-  project's units.dat Sight Range, else the game's), shared vision of the force, a ground unit does not see higher ground,
-  a flying unit sees all, start locations see nothing. Players 9 to 12 are unexplored where one of players 1 to 8 is.
+- TER-82: View > Display > Fog of war shows what the players see at the start. The Overlays card's Fog of war row has a
+  drop-down: All players (the default: what any of players 1 to 8 sees; unexplored where all of them have it unexplored)
+  or one of players 1 to 8 (with the shared vision of its force). Units' sight: the project's units.dat Sight Range, else
+  the game's. A ground unit does not see higher ground, nor past higher ground or a tile that blocks vision (VF4); a
+  flying unit sees all of its sight; start locations see nothing. The edges of the units' sight are soft (8-pixel cells
+  that blend between the tiles); the fog tools' view (TER-81) stays in whole tiles.
 
 ### Terrain overlays
 

@@ -1,9 +1,11 @@
-// View > Display > Fog of war of the selected player (roadmap R32; portable, core.inc): what the player of the Units
-// palette (Player 1 to 8) sees when the game starts. The map is dark where none of the player's units sees, nor the
-// units of the players of its force when the force has Shared vision (Scenario > Players and forces). Each unit sees
-// the tiles of its sight mask (units.dat Sight Range: the project's value, else the game's); a ground unit does not see
-// a tile higher than the ground it stands on, as in the game; a flying unit sees all of its tiles. The start locations
-// see nothing (the game puts a town hall there in melee only).
+// View > Display > Fog of war (roadmap R32, R70; portable, core.inc): what the players see when the game starts. The
+// Overlays card's Fog of war row has a drop-down for the player: All players (the default; what any of Players 1 to 8
+// sees) or one of Players 1 to 8. The map is dark where none of the player's units sees, nor the units of the players
+// of its force when the force has Shared vision (Scenario > Players and forces). Each unit sees the tiles of its sight
+// mask (units.dat Sight Range: the project's value, else the game's), as far as the line of sight goes: a ground unit
+// does not see a tile higher than the ground it stands on, nor past it, nor past a tile that blocks vision (VF4); a
+// flying unit sees all of its tiles. The start locations see nothing (the game puts a town hall there in melee only).
+// The edges of the fog are soft, as in the game: 8-pixel cells that blend between the tiles.
 // The map's fog of war at the start (CHK MASK, Editor::fogMask) shows through: a tile that no unit sees is dark where
 // it starts unexplored (black in the game) and gray where it starts explored; the terrain shows under both. A unit's
 // tile is clear. Players 9 to 12: a tile is unexplored when it is unexplored for one of the players 1 to 8.
@@ -13,23 +15,38 @@
 // gray where some of them have it (View > Display > Fog of war stays as it is).
 
 bool gShowFog = false;
+int gFogView = -1;  // the overlay's player: -1 all players, else 0 to 7
 
 struct FogLayer {
-    std::vector<render::RectDraw> fills;
+    std::vector<render::RectDraw> fills;  // whole tiles (the fog tools; the units' sight when zoomed out)
+    std::vector<render::RectDraw> soft;   // the units' sight: 8-pixel cells, rows of cells in order
+    std::vector<size_t> softRows;         // where each row of cells starts in `soft` (one more: the end)
     const Editor* shapesFor = nullptr;
     uint64_t shapesRev = 0;
-    int player = -1, key = -1;
+    int player = -2, key = -1;
     bool maskOnly = false;
 };
 FogLayer gFog;
 
-// The player of the Units palette (0 to 11): the app state's while a Units panel is the active one, else the Units
-// panel's own (each panel keeps its player: core/panel_state.inc).
-int fogPlayer() {
-    const AppState& app = appState();
-    if (app.mode == Mode::Units) return std::clamp(app.playerOwner, 0, 11);
-    const PanelState* units = panelHomeOf(Mode::Units);
-    return std::clamp(units && units != gActivePanel ? units->owner : app.playerOwner, 0, 11);
+// The overlay's player as the drop-down shows it: "All players", "Player 3".
+std::wstring fogViewText() {
+    if (gFogView < 0) return tr(L"All players");
+    wchar_t buf[48];
+    std::swprintf(buf, 48, tr(L"Player %d"), gFogView + 1);
+    return buf;
+}
+void fogViewMessage() {
+    if (gFogView < 0) return setMessage(tr(L"Fog of war: what all players see when the game starts"));
+    wchar_t buf[256];
+    std::swprintf(buf, 256, tr(L"Fog of war: what %ls sees when the game starts"), fogViewText().c_str());
+    setMessage(buf);
+}
+// The drop-down's choice: -1 all players, else 0 to 7.
+void fogSetView(int player) {
+    gFogView = std::clamp(player, -1, 7);
+    appState().dirty = true;
+    shellMenusChanged();
+    fogViewMessage();
 }
 // The bits of MASK that the fog tools change: their players' (one at least).
 uint8_t fogToolBits() { return gFogTool.players ? gFogTool.players : uint8_t(1); }
@@ -68,14 +85,20 @@ inline int fogTileLevel(const Editor& ed, int tx, int ty) {
     const uint16_t f = ts.minitileFlags[size_t(mega)][5];  // (row 1, column 1 of the 4 x 4)
     return (f & 4) ? 2 : (f & 2) ? 1 : 0;
 }
+// A tile that blocks the line of sight: its middle minitile's VF4 flag (as the Blocks vision overlay shows it).
+inline bool fogTileBlocks(const Editor& ed, int tx, int ty) {
+    const Tileset& ts = ed.tileset();
+    const int mega = ts.megatileFor(ed.terrain().tiles[size_t(ty) * ed.width() + tx]);
+    return mega >= 0 && size_t(mega) < ts.minitileFlags.size() && (ts.minitileFlags[size_t(mega)][5] & 8);
+}
 
 // The class of each tile by MASK, before the units' sight: 1 explored, 2 unexplored (0, clear, is for the seen tiles).
-
+// All players (-1): unexplored where it is unexplored for each of Players 1 to 8.
 std::vector<uint8_t> fogStartClasses(const Editor& ed, int player) {
     const std::vector<uint8_t> mask = ed.fogMask();
-    const uint8_t bits = player < 8 ? uint8_t(1u << player) : uint8_t(0xFF);
+    const uint8_t bits = player >= 0 && player < 8 ? uint8_t(1u << player) : uint8_t(0xFF);
     std::vector<uint8_t> out(mask.size());
-    for (size_t i = 0; i < mask.size(); ++i) out[i] = (mask[i] & bits) ? 2 : 1;
+    for (size_t i = 0; i < mask.size(); ++i) out[i] = player < 0 ? ((mask[i] & 0xFF) == 0xFF ? 2 : 1) : (mask[i] & bits) ? 2 : 1;
     return out;
 }
 
@@ -94,14 +117,16 @@ void makeFogShapes(const Editor& ed, int player, bool maskOnly) {
     const int key = gLightTheme ? 1 : 0;
     if (gFog.shapesFor == &ed && gFog.shapesRev == ed.revision() && gFog.player == player && gFog.key == key && gFog.maskOnly == maskOnly) return;
     gFog.shapesFor = &ed, gFog.shapesRev = ed.revision(), gFog.player = player, gFog.key = key, gFog.maskOnly = maskOnly;
-    gFog.fills.clear();
+    gFog.fills.clear(), gFog.soft.clear(), gFog.softRows.clear();
     const int w = ed.width(), h = ed.height();
     std::vector<uint8_t> seen = maskOnly ? fogMaskClasses(ed, uint8_t(player)) : fogStartClasses(ed, player);  // (then 0 where a unit sees)
     if (seen.size() != size_t(w) * h) seen.assign(size_t(w) * h, maskOnly ? 0 : 2);
     // The players whose units the player sees with: itself, and its force when the force shares vision.
     bool with[12] = {};
-    if (!maskOnly) with[std::clamp(player, 0, 11)] = true;
-    if (!maskOnly && player < 8) {
+    if (!maskOnly && player < 0)
+        for (int p = 0; p < 8; ++p) with[p] = true;
+    else if (!maskOnly) with[std::clamp(player, 0, 11)] = true;
+    if (!maskOnly && player >= 0 && player < 8) {
         const int f = ed.player(player).force;
         if (f >= 0 && f < 4 && (ed.force(f).flags & Editor::SharedVision))
             for (int p = 0; p < 8; ++p) with[p] |= ed.player(p).force == f;
@@ -109,8 +134,9 @@ void makeFogShapes(const Editor& ed, int player, bool maskOnly) {
     const DatTable* units = maskOnly ? nullptr : rangeTable("units");
     const DatField* sight = units ? units->field("Sight Range") : nullptr;
     std::vector<int> levels(size_t(w) * h);
-    for (int ty = 0; ty < h; ++ty)
-        for (int tx = 0; tx < w; ++tx) levels[size_t(ty) * w + tx] = fogTileLevel(ed, tx, ty);
+    std::vector<uint8_t> blocks(size_t(w) * h);
+    for (int ty = 0; ty < h && !maskOnly; ++ty)
+        for (int tx = 0; tx < w; ++tx) levels[size_t(ty) * w + tx] = fogTileLevel(ed, tx, ty), blocks[size_t(ty) * w + tx] = fogTileBlocks(ed, tx, ty);
     for (const Unit& u : ed.units()) {
         if (maskOnly) break;
         if (u.owner >= 12 || !with[u.owner] || u.type >= ed.unitTypes().size() || u.type == 214 /* Start Location */) continue;
@@ -125,13 +151,76 @@ void makeFogShapes(const Editor& ed, int player, bool maskOnly) {
         for (int y = 0; y < n; ++y)
             for (int x = 0; x < n; ++x) {
                 const int X = tx0 + x, Y = ty0 + y;
-                if (!mask[size_t(y * n + x)] || X < 0 || Y < 0 || X >= w || Y >= h) continue;
+                if (!mask[size_t(y * n + x)] || X < 0 || Y < 0 || X >= w || Y >= h || !seen[size_t(Y) * w + X]) continue;  // (seen already: no line to walk)
                 if (!flyer && levels[size_t(Y) * w + X] > level) continue;  // higher ground: not seen from below
-                seen[size_t(Y) * w + X] = 0;
+                bool clear = true;  // (a ground unit: no higher ground, no tile that blocks vision, between it and the tile)
+                const int dx = X - cx, dy = Y - cy, steps = std::max(std::abs(dx), std::abs(dy));
+                for (int k = 1; k < steps && clear && !flyer; ++k) {
+                    const int ix = cx + int(std::lround(double(dx) * k / steps)), iy = cy + int(std::lround(double(dy) * k / steps));
+                    if (ix < 0 || iy < 0 || ix >= w || iy >= h) continue;
+                    const size_t j = size_t(iy) * w + ix;
+                    clear = !blocks[j] && levels[j] <= level;
+                }
+                if (clear) seen[size_t(Y) * w + X] = 0;
             }
     }
-    // Runs of the same class on each row: unexplored dark, explored gray (the terrain shows under both).
+    // Unexplored dark, explored gray (the terrain shows under both).
     const uint32_t dark = gLightTheme ? 0x10101880u : 0x00000080u, gray = gLightTheme ? 0x30303848u : 0x20202448u;
+    if (!maskOnly) {
+        // The units' sight, soft edges. Each tile's darkness is blurred with the tiles around it (1 2 1 weights), and
+        // each 8-pixel cell's darkness blends between the middles of the tiles around it; runs of the same darkness on
+        // each row of cells.
+        const int cw = w * 4, ch = h * 4;
+        auto rawAlpha = [&](int tx, int ty) {
+            const uint8_t c = seen[size_t(std::clamp(ty, 0, h - 1)) * w + size_t(std::clamp(tx, 0, w - 1))];
+            return c == 2 ? float(dark & 0xFF) : c == 1 ? float(gray & 0xFF) : 0.0f;
+        };
+        std::vector<float> blurred(static_cast<size_t>(w) * h);
+        for (int ty = 0; ty < h; ++ty)
+            for (int tx = 0; tx < w; ++tx) {
+                float sum = 0;
+                for (int dy = -1; dy <= 1; ++dy)
+                    for (int dx = -1; dx <= 1; ++dx) sum += rawAlpha(tx + dx, ty + dy) * float((dx ? 1 : 2) * (dy ? 1 : 2));
+                blurred[size_t(ty) * w + tx] = sum / 16;
+            }
+        auto tileAlpha = [&](int tx, int ty) { return blurred[size_t(std::clamp(ty, 0, h - 1)) * w + size_t(std::clamp(tx, 0, w - 1))]; };
+        // (the color too goes from the explored gray to the unexplored dark with the darkness)
+        auto colorOf = [&](uint8_t a) {
+            const float lo = float(gray & 0xFF), hi = float(dark & 0xFF), k = std::clamp((a - lo) / (hi - lo), 0.0f, 1.0f);
+            uint32_t rgb = 0;
+            for (int s = 8; s < 32; s += 8) rgb |= uint32_t(std::lround(((gray >> s) & 0xFF) * (1 - k) + ((dark >> s) & 0xFF) * k)) << s;
+            return rgb | a;
+        };
+        std::vector<uint8_t> alphas(static_cast<size_t>(cw));
+        for (int cy = 0; cy < ch; ++cy) {
+            const float v = (cy * 8 + 4) / 32.0f - 0.5f;
+            const int ty = int(std::floor(v));
+            const float fy = v - ty, sy = fy * fy * (3 - 2 * fy);
+            for (int cx = 0; cx < cw; ++cx) {
+                const float u = (cx * 8 + 4) / 32.0f - 0.5f;
+                const int tx = int(std::floor(u));
+                const float fx = u - tx, sx = fx * fx * (3 - 2 * fx);
+                const float top = tileAlpha(tx, ty) * (1 - sx) + tileAlpha(tx + 1, ty) * sx;
+                const float bottom = tileAlpha(tx, ty + 1) * (1 - sx) + tileAlpha(tx + 1, ty + 1) * sx;
+                alphas[size_t(cx)] = uint8_t(std::lround((top * (1 - sy) + bottom * sy) / 16) * 16);  // (steps of 16: longer runs)
+            }
+            gFog.softRows.push_back(gFog.soft.size());
+            for (int x = 0; x < cw;) {
+                const uint8_t a = alphas[size_t(x)];
+                int e = x + 1;
+                while (e < cw && alphas[size_t(e)] == a) ++e;
+                if (a) {
+                    render::RectDraw d;
+                    d.x0 = x * 8.0f, d.y0 = cy * 8.0f, d.x1 = e * 8.0f, d.y1 = cy * 8.0f + 8, d.rgba = colorOf(a), d.fill = true;
+                    gFog.soft.push_back(d);
+                }
+                x = e;
+            }
+        }
+        gFog.softRows.push_back(gFog.soft.size());
+    }
+    // Whole tiles, runs of the same class on each row: the fog tools (each painted tile shows), and the units' sight
+    // when the map is zoomed out (cells smaller than 4 screen pixels: the soft edges do not show).
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w;) {
             const uint8_t c = seen[size_t(y) * w + x];
@@ -150,11 +239,20 @@ void addFogLayer(render::Scene& s) {
     const AppState& app = appState();
     if (!app.ed || !app.ed->isOpen()) return;
     if (fogToolOn()) makeFogShapes(*app.ed, fogToolBits(), true);
-    else if (gShowFog) makeFogShapes(*app.ed, fogPlayer(), false);
+    else if (gShowFog) makeFogShapes(*app.ed, gFogView, false);
     else return;
     int vw, vh;
     viewSize(vw, vh);
     const float vx0 = app.camX, vy0 = app.camY, vx1 = app.camX + vw / app.zoom, vy1 = app.camY + vh / app.zoom;
+    if (!gFog.softRows.empty() && !gFog.maskOnly && app.zoom * 8 >= 4) {  // (the rows of cells in the view only)
+        const int rows = int(gFog.softRows.size()) - 1;
+        const int r0 = std::clamp(int(std::floor(vy0 / 8)), 0, rows), r1 = std::clamp(int(std::floor(vy1 / 8)) + 1, 0, rows);
+        for (size_t i = gFog.softRows[size_t(r0)]; i < gFog.softRows[size_t(r1)]; ++i) {
+            const render::RectDraw& d = gFog.soft[i];
+            if (d.x1 >= vx0 && d.x0 <= vx1) s.rects.push_back(d);
+        }
+        return;
+    }
     for (const render::RectDraw& d : gFog.fills)
         if (d.x1 >= vx0 && d.x0 <= vx1 && d.y1 >= vy0 && d.y0 <= vy1) s.rects.push_back(d);
 }
@@ -164,8 +262,8 @@ void fogToggle() {
     gFog.key = -1;
     shellMenusChanged();
     appState().dirty = true;
-    setMessage(gShowFog ? std::wstring(tr(L"Fog of war: what the selected player (the Units palette's) sees when the game starts"))
-                        : std::wstring(tr(L"Fog of war is hidden")));
+    if (gShowFog) fogViewMessage();
+    else setMessage(tr(L"Fog of war is hidden"));
 }
 
 // --- Painting the fog of war (Paint fog, Erase fog) ----------------------------------------------------------------

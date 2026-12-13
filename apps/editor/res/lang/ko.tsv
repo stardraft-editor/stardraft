@@ -2344,7 +2344,8 @@ Fold triggers under heading	제목 아래의 트리거 접기
  triggers	개 트리거
 Click: what the check looks at (Help)	클릭: 검사가 확인하는 내용(도움말)
 &Fog of war	전장의 안개(&F)
-Fog of war: what the selected player (the Units palette's) sees when the game starts	전장의 안개: 게임이 시작될 때 선택한 플레이어(유닛 팔레트의)가 보는 것
+Fog of war: what all players see when the game starts	전장의 안개: 게임이 시작될 때 모든 플레이어가 보는 것
+Fog of war: what %ls sees when the game starts	전장의 안개: 게임이 시작될 때 %ls이(가) 보는 것
 Fog of war is hidden	전장의 안개가 숨겨졌습니다
  actions deleted	개 동작을 삭제했습니다
  conditions deleted	개 조건을 삭제했습니다
