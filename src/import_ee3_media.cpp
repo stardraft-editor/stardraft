@@ -72,7 +72,7 @@ bool dotEps(const nrbf::Graph& g, const nrbf::Object* d, std::string& out, std::
         for (int64_t y = 0; y < h; ++y)
             for (int64_t x = 0; x < w; ++x) {
                 const uint8_t* p = rgba.data() + (size_t(y) * size_t(bw) + size_t(x)) * 4;
-                list += "," + std::to_string(dotColorIndex(p[0], p[1], p[2]));
+                list += "," + std::to_string(p[3] < 128 ? dotColorIndex(255, 255, 255) : dotColorIndex(p[0], p[1], p[2]));  // (as dotPixels: transparent is the background)
             }
     }
     out = "EUDArray(list(" + list + "))";

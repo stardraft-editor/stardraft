@@ -207,7 +207,8 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
 - **Dot images have fewer than 1000 pixels** (AST-28). EUD Editor 3 refuses more, and a bigger picture makes too many
   units for the game.
 - **The music parts and the dot colors follow EUD Editor 3** (AST-37, AST-38, AST-41). Maps and scripts made with that
-  program keep working (AST-43). Gave up: a cleaner music format of our own.
+  program keep working (AST-43). One difference: a transparent pixel makes no dot (AST-41), where that program
+  counts its hidden color. An import and Build use the same rule. Gave up: a cleaner music format of our own.
 - **A removed file goes to the trash, not to nothing** (AST-31). Gave up: disk space until the project closes.
 - **Add by reference** (AST-16). The map names a game sound and does not hold it. Gave up: the map's independence from the
   game's files.
