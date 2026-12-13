@@ -165,7 +165,9 @@ Users:
   that is kept with the block, and `{{` and `}}` for braces. A format code can follow a colon (`{gold:x}`). A text
   has at most two values.
 - TRG-60: A number can be an expression: whole numbers, variables, `array[index]`, `perPlayer[player]`, the counter,
-  the current player, `+ - * / %` and brackets. A constant expression is calculated in the editor.
+  the current player, `+ - * / %` and brackets. A constant expression is calculated in the editor. For EUD maps it can
+  also have `EPD(address)`, `bread(address)`, `wread(address)`, `dwread(address)` and `dwread_epd(epd)`, which Build
+  writes as eudplib's functions of these names.
 - TRG-61: A value of the type "one unit" can be only the unit of For each unit, a unit variable or a unit picked on the
   map. It cannot be typed.
 - TRG-62: Values and units follow `website/help/values-and-units.html`: the raw value of the game stays the value in the
@@ -294,7 +296,10 @@ Users:
   (`v_X`). A global that another file of the project names, or that a call uses as a value's name (`f(X = 1)`), stays in
   the code. With them, a number value can be an expression of the variables (`+ - * / %`, brackets, `X[i]`, the current
   player), the same tree as the code's (brackets and spaces do not count; constants are worked out); a comparison of
-  two numbers is Compare numbers; `X = a`, `X += a`, `X -= a`, `X++` and `X--` are Change a variable.
+  two numbers is Compare numbers; `X = a`, `X += a`, `X -= a`, `X++` and `X--` are Change a variable. Memory calls are
+  the memory blocks (Write a byte, Write 2 bytes, Write 4 bytes, Change memory (EPD), Set memory bits (EPD), Memory
+  value (EPD), Memory bits (EPD)), with expressions as addresses and values. A block that maps may have a checker
+  warning (advice on the same code, such as the deaths of a unit type); never an error.
 - TRG-106h: An action's code that is more than one statement is a block for each statement, in order: `if (...) {...}
   else {...}` is If / else (If without else; `else if` an If in Else) with a condition for each part of an "and" (an
   "or" at the top: one condition; a condition left as epScript keeps its brackets) and its statements as its blocks;

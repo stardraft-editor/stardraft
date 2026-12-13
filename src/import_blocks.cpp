@@ -197,12 +197,22 @@ struct ExprTree {
         const std::string name = t.substr(i, e - i);
         i = e;
         ws();
-        if (i < t.size() && t[i] == '(') {  // getcurpl() only
+        if (i < t.size() && t[i] == '(') {  // getcurpl(), EPD(a), bread(a), wread(a), dwread(a)
             ++i;
             ws();
-            if (name != "getcurpl" || i >= t.size() || t[i] != ')') return false;
+            if (name == "getcurpl") {
+                if (i >= t.size() || t[i] != ')') return false;
+                ++i;
+                out = {"getcurpl()"};
+                return true;
+            }
+            if (name != "EPD" && name != "bread" && name != "wread" && name != "dwread" && name != "dwread_epd") return false;
+            Node a;
+            if (!expr(a)) return false;
+            ws();
+            if (i >= t.size() || t[i] != ')') return false;
             ++i;
-            out = {"getcurpl()"};
+            out = {name + "(" + a.text() + ")"};
             return true;
         }
         if (i < t.size() && t[i] == '[') {
@@ -662,7 +672,7 @@ bool ImportBlockMapper::generated(const TriggerCall& c, bool condition, std::str
     const TriggerNode& made = set.roots[0].children[0];
     const TriggerCall* block = condition ? &made.conditions[0] : &made.actions[0];
     for (const TriggerIssue& i : issues)
-        if (i.level != TriggerIssue::Level::Info && (i.call == block || (i.node == &made && !i.call))) return false;
+        if (i.level == TriggerIssue::Level::Error && (i.call == block || (i.node == &made && !i.call))) return false;  // (a warning: advice on the same code)
     const std::string head = "function t_x() {\n";
     const size_t a = code.find(head);
     if (a == std::string::npos) return false;
@@ -777,7 +787,6 @@ std::string ImportBlockMapper::tree(const std::string& code) const {
 }
 
 bool ImportBlockMapper::toExpression(const std::string& code, std::string& out) const {
-    if (vars_.empty()) return false;
     const std::string t = trim(code);
     out.clear();
     for (size_t i = 0; i < t.size();) {
@@ -804,6 +813,16 @@ bool ImportBlockMapper::toExpression(const std::string& code, std::string& out) 
             if (t.compare(j, 2, "()") != 0) return false;
             out += "current player";
             i = j + 2;
+            continue;
+        }
+        if (name == "EPD" || name == "bread" || name == "wread" || name == "dwread" || name == "dwread_epd") {  // (StarDraft's expressions have them)
+            if (j >= t.size() || t[j] != '(') return false;
+            const size_t close = closeAt(t, j);
+            if (close == std::string::npos) return false;
+            std::string inner;
+            if (!number(t.substr(j + 1, close - j - 2), inner)) return false;
+            out += name + "(" + inner + ")";
+            i = close;
             continue;
         }
         if (name.rfind("v_", 0) != 0) return false;

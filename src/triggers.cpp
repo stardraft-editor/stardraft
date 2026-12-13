@@ -783,6 +783,20 @@ struct ExprParser {
             out = {"GetTBLAddr(" + n.code + ")"};
             return true;
         }
+        // EPD(address), bread(address), wread(address), dwread(address), dwread_epd(epd): an address as eudplib counts it ((address -
+        // 0x58A364) / 4), and the byte, 2 bytes or 4 bytes at an address (as the memory blocks, for EUD maps).
+        if (name == "EPD" || name == "bread" || name == "wread" || name == "dwread" || name == "dwread_epd") {
+            ws();
+            if (i >= t.size() || t[i] != '(') return fail(name + " needs an address: " + name + "(0x58A364)");
+            ++i;
+            Val a;
+            if (!expr(a)) return false;
+            ws();
+            if (i >= t.size() || t[i] != ')') return fail("A ) is missing");
+            ++i;
+            out = {name + "(" + a.code + ")"};
+            return true;
+        }
         // A player's property: P1.ore, P2.gas, P3.killScore (the names of the player's properties; ore for minerals).
         if (name.size() == 2 && (name[0] == 'P' || name[0] == 'p') && name[1] >= '1' && name[1] <= '8' && i < t.size() && t[i] == '.') {
             ++i;

@@ -71,8 +71,8 @@ void testMapped() {
 
 void testRaw() {
     ImportBlockMapper m(mapInfo(), std::vector<std::string>(256));
-    TriggerCall c = m.action("SetMemoryEPD(EPD(0x58A364) + 12, SetTo, 5);");
-    check(c.def == "act.raw" && c.args[0] == "SetMemoryEPD(EPD(0x58A364) + 12, SetTo, 5)", "no block: epScript as it is (" + c.args[0] + ")");
+    TriggerCall c = m.action("SetMemoryEPD(EPDOf(0x58A364) + 12, SetTo, 5);");
+    check(c.def == "act.raw" && c.args[0] == "SetMemoryEPD(EPDOf(0x58A364) + 12, SetTo, 5)", "no block: epScript as it is (" + c.args[0] + ")");
     c = m.condition("Deaths(CurrentPlayer, AtLeast, dimTimer, 10)");
     check(c.def == "cond.raw" && c.args[0] == "Deaths(CurrentPlayer, AtLeast, dimTimer, 10)", "a value from the code's own variable: epScript");
     c = m.action("Help[cp] = 1;");
@@ -108,8 +108,23 @@ void testVariables() {
     check(m.action("v_K = 1").def == "act.raw", "variables: a constant does not change");
     check(m.action("v_gold *= 2").def == "act.raw", "variables: *= has no block");
     check(m.condition("v_gold >= 1 && v_gold <= 5").def == "cond.raw", "variables: two comparisons are not one block");
-    check(m.action("v_other = 1").def == "act.raw" && m.condition("dwread(0x58A364) >= 1").def == "cond.raw", "variables: other names stay code");
+    check(m.action("v_other = 1").def == "act.raw" && m.condition("getuserplayerid() >= 1").def == "cond.raw", "variables: other names stay code");
+    check(m.condition("dwread(0x58A364) >= v_gold").def == "cond.compare", "variables: a memory read in a comparison");
     check(m.condition("v_pts >= 1").def == "cond.raw", "variables: a player array without an item stays code");
+}
+
+// Memory: the EUD blocks, with addresses and values that are expressions (EPD, bread, dwread_epd in them).
+void testMemory() {
+    ImportBlockMapper m(mapInfo(), std::vector<std::string>(256));
+    TriggerCall c = m.action("bwrite(0x58D088 + 0x21F0 * ((46) / 46) + (getcurpl()) * 46, 32)");
+    check(c.def == "act.bwrite" && c.args[1] == "32", "memory: bwrite with an expression address");
+    c = m.action("bwrite(0x65FD00 + 456, bread(0x65FD00 + 456) + 1)");
+    check(c.def == "act.bwrite" && c.args[1] == "bread(0x65FD00 + 456) + 1", "memory: a value that reads memory");
+    c = m.action("SetMemoryEPD(EPD(0x582144) + 2 * 36 + getcurpl(), (8), 30)");
+    check(c.def == "act.setmemoryepd" && c.args[0] == "Add", "memory: SetMemoryEPD, its modifier by number");
+    c = m.condition("MemoryXEPD(dwread_epd(EPD(0x6284B8)) + 38, 10, 10, 0xFFFF)");
+    check(c.def == "cond.memoryxepd", "memory: MemoryXEPD");
+    check(m.action("dwwrite(foo + 4, 1)").def == "act.raw", "memory: a name that is not a variable stays code");
 }
 
 // Statements: each one its block; if / else as If blocks, once as Once, comment lines as Comment blocks.
@@ -161,6 +176,7 @@ int main() {
     testRaw();
     testVariables();
     testStatements();
+    testMemory();
     testLiftGlobals();
     std::printf(failed ? "FAILED (%d)\n" : "PASSED (%d failed)\n", failed);
     return failed ? 1 : 0;
