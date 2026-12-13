@@ -663,6 +663,13 @@ struct Copy {
 
 size_t importCloseOf(const std::string& t, size_t open) { return closeOf(t, open); }
 std::string importIdent(const std::string& s) { return identOf(s); }
+std::string importUniqueIdent(const std::string& s, std::set<std::string>& taken) {
+    const std::string base = identOf(s);
+    std::string u = base;
+    for (int k = 2; taken.count(u); ++k) u = base + "_" + std::to_string(k);
+    taken.insert(u);
+    return u;
+}
 
 bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, const std::vector<Ee3ClassicTrigger>& triggers, ImportBlockMapper& mapper,
                           TriggerSet& set, std::string& mainEps, int& made, std::vector<std::string>& problems) {
@@ -777,6 +784,7 @@ bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, c
     }
     std::map<std::pair<int, size_t>, std::string> runName;  // (player, trigger): the trigger in Definitions that runs
     TriggerNode flags = TriggerSet::newFolder("Once for each player");  // (after the triggers)
+    std::set<std::string> flagNames;
     for (const auto& [t, byPlayer] : copies) {
         const Ee3ClassicTrigger& info = triggers[t];
         std::string base = trimmed(info.name.substr(0, info.name.find('\n')));
@@ -809,7 +817,7 @@ bool ee3ClassicTriggerSet(const std::string& eps, const std::string& fileName, c
                 for (const auto& x : c.actions) acts.push_back(mapper.action(x));
                 if (!info.preserved) {
                     if (players.size() > 1) {  // once for each player: a flag for each player
-                        const std::string flag = identOf(name) + "_done";
+                        const std::string flag = importUniqueIdent(name + "_done", flagNames);
                         TriggerNode v = TriggerSet::newVariable(flag, TriggerVariable::Kind::PerPlayer);
                         v.comment = "1 when \"" + name + "\" ran for the player (EUD Editor 3: a trigger that is not preserved runs once)";
                         flags.children.push_back(v);

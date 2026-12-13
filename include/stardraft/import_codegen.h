@@ -9,6 +9,7 @@
 //   - EUD Editor 3's block scripts (a TEFile of type GUIEps or GUIPy): its .eps or .py (src/import_ee3_blocks.cpp)
 
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -71,6 +72,7 @@ bool ee2TriggerSet(const std::string& eps, const Ee2ClassicTriggers& info, Impor
 // a name for code made of `s`.
 size_t importCloseOf(const std::string& t, size_t open);
 std::string importIdent(const std::string& s);
+std::string importUniqueIdent(const std::string& s, std::set<std::string>& taken);  // (not one of `taken`; added to it)
 
 // The marks of ee3ClassicTriggerCodeMarked taken out: the code that ee3ClassicTriggerCode makes (also after the macro step).
 std::string ee3ClassicStripMarks(const std::string& eps);

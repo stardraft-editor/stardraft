@@ -297,6 +297,46 @@ void testClassic() {
 
 // The classic triggers as StarDraft triggers (ee2TriggerSet): the marked code is the code; each trigger, its blocks, the
 // run for each player in order; a trigger that waits keeps its actions in the code.
+// The review's cases: "or" conditions with the once flag keep their meaning; two names give two flags; a turned-off
+// PreserveTrigger still preserves; a variable declared in a folder of a section stays with the parts that use it.
+void testTriggerSetEdges() {
+    Tree t;
+    t.rawTriggers.kids = {
+        node(24, {"5"}, {node(26, {"Or"}, {con("Always", "None"), con("Never", "None")}), node(27, {}, {act("Victory", "None")})}),
+        node(24, {"5"}, {node(26, {"And"}, {}), node(27, {}, {act("Defeat", "None")})}),
+        node(24, {"5"}, {node(26, {"And"}, {}), node(27, {}, {act("Draw", "None"), act("PreserveTrigger", "None", true)})}),
+    };
+    t.start.kids = {node(21, {"Init"}, {node(23, {"var hp = 500;"})}), act("Victory", "None")};
+    std::vector<std::string> problems;
+    run(t, problems);
+    ImportCodeContext ctx;
+    std::string marked;
+    Ee2ClassicTriggers info;
+    check(ee2TriggerEditorCodeMarked(t.lines(), ctx, marked, info, problems), "edges: the marked code is made");
+    check(info.triggers.size() == 3 && info.triggers[2].preserved, "edges: a turned-off PreserveTrigger preserves");
+    TriggerMapInfo map;
+    ImportBlockMapper mapper(map, {});
+    TriggerSet set;
+    std::string mainEps;
+    int made = 0;
+    std::vector<std::string> probs;
+    check(ee2TriggerSet(marked, info, mapper, set, mainEps, made, probs), "edges: the triggers are made");
+    const auto& f = set.roots[0].children[0].children;
+    check(f.size() >= 4 && f[1].conditions.size() == 2 && f[1].conditions[0].def == "cond.raw" && f[1].conditions[0].args[0].front() == '(',
+          "edges: the \"or\" conditions in brackets, then the flag");
+    const TriggerNode& flags = f.back();
+    check(flags.children.size() == 2 && flags.children[0].name != flags.children[1].name, "edges: two flags, two names");
+    check(set.roots[1].children.size() == 2 && set.roots[1].children[1].actions[0].args[0].find("hp = 500") != std::string::npos &&
+              set.roots[1].children[1].actions[0].args[0].find("Victory") != std::string::npos,
+          "edges: the folder that declares hp and the part after it are one trigger");
+    std::vector<TriggerIssue> issues;
+    set.generate(map, issues);
+    int errors = 0;
+    for (const TriggerIssue& i : issues)
+        if (i.level == TriggerIssue::Level::Error) ++errors, std::printf("    %s\n", i.message.c_str());
+    check(errors == 0, "edges: no errors");
+}
+
 // A trigger editor with no classic triggers: each part of its sections is a trigger (a folder's name as its name).
 void testSectionTriggers() {
     Tree t;
@@ -764,6 +804,7 @@ int main(int argc, char** argv) {
     testClassic();
     testTriggerSet();
     testSectionTriggers();
+    testTriggerSetEdges();
     testLeftOut();
     testWithData();
     testBadInput();

@@ -303,13 +303,14 @@ Users:
 - TRG-106f: EUD Editor 2's classic triggers become triggers in Definitions / TriggerEditor the same way: a block for
   each condition and action that maps, else an epScript block (the conditions are one epScript condition when they are
   not all joined by "and"). For Player 1 to 8 in turn, "TriggerEditor: each player's triggers" runs the player's
-  triggers in EUD Editor 2's order. A trigger that is not preserved runs once for each player (TRG-106c); a trigger
-  that is off is off. A trigger that waits keeps its actions in the code with their step counters (its conditions are
+  triggers in EUD Editor 2's order. A trigger that is not preserved runs once for each player (TRG-106c; an epScript
+  condition is in brackets before the flag's test), also with a PreserveTrigger that is off, as EUD Editor 2's code
+  does; a trigger that is off is off. The flags' names are unique. A trigger that waits keeps its actions in the code with their step counters (its conditions are
   blocks, and an epScript block starts it), and the trigger first runs the steps for each player, as EUD Editor 2 does.
   Each part at the top of onPluginStart, of the rest of beforeTriggerExec and of afterTriggerExec (a folder, an If, an
   action) is a trigger of one epScript block in On map start, Before the map's triggers and On every trigger cycle, in
-  their order; a folder's name is its name. A part that declares a variable of the section is one trigger with the
-  parts after it. The first part of beforeTriggerExec first makes the last player in the game the current player, as
+  their order; a folder's name is its name. A part that declares a variable of the section (also in a folder, which
+  is no scope) is one trigger with the parts after it. The first part of beforeTriggerExec first makes the last player in the game the current player, as
   EUD Editor 2's run of the triggers leaves it (EUD Editor 3's code after its triggers: the same). The flags of
   TRG-106c are in the folder "Once for each player", after the triggers.
 - TRG-106e: The import report says, for each file: the triggers made, the conditions and actions, how many are blocks

@@ -1489,8 +1489,9 @@ struct Gen {
                 };
                 if (t.kids.size() > 1)
                     for (const auto& k : t.kids[1]->kids) {
-                        if (k->disabled || k->type != Act) continue;
-                        if (k->acName == "PreserveTrigger") ti.preserved = true;
+                        if (k->type != Act) continue;
+                        if (k->acName == "PreserveTrigger") ti.preserved = true;  // (off too: EUD Editor 2's code resets the timer all the same)
+                        if (k->disabled) continue;
                         if (k->acName == "Comment" && ti.name.empty() && k->values.size() > 1) ti.name = trim(k->values[1]);
                     }
                 ti.waits = t.kids.size() > 1 && waits(*t.kids[1]);
@@ -1863,6 +1864,7 @@ bool ee2TriggerSet(const std::string& eps, const Ee2ClassicTriggers& info, Impor
 
     std::string waitCode, waitExecs;  // the triggers that wait: their code stays (the timers and Exec functions)
     std::vector<std::string> runName(n);
+    std::set<std::string> flagNames;
     std::vector<TriggerNode> nodes, flags;
     const TriggerCall always = TriggerCall::make(*TriggerDef::find("cond.always"));
     for (size_t t = 0; t < n; ++t) {
@@ -1912,7 +1914,9 @@ bool ee2TriggerSet(const std::string& eps, const Ee2ClassicTriggers& info, Impor
             }
             if (!ti.preserved) {
                 if (runs[t] > 1) {  // once for each player: a flag for each player
-                    const std::string flag = importIdent(name) + "_done";
+                    const std::string flag = importUniqueIdent(name + "_done", flagNames);
+                    for (TriggerCall& c : conds)  // (an "or" in it: its own brackets, before the flag's "and")
+                        if (c.def == "cond.raw") c.args[0] = "(" + c.args[0] + ")";
                     TriggerNode v = TriggerSet::newVariable(flag, TriggerVariable::Kind::PerPlayer);
                     v.comment = "1 when \"" + name + "\" ran for the player (EUD Editor 2: a trigger that is not preserved runs once)";
                     flags.push_back(v);
@@ -1987,9 +1991,21 @@ bool ee2TriggerSet(const std::string& eps, const Ee2ClassicTriggers& info, Impor
             if (!b.empty()) codes.push_back(b);
             if (k < parts.size() && !trimmedText(parts[k].second).empty()) codes.push_back(trimmedText(parts[k].second));
         }
-        // A part that declares a variable of the section: it and the parts after it (which can use it) are one trigger.
+        // A part that declares a variable of the section (a line at its own level: a folder is no scope): it and the parts
+        // after it (which can use it) are one trigger.
+        const auto declares = [](const std::string& c) {
+            int depth = 0;
+            std::istringstream in(c);
+            for (std::string l; std::getline(in, l);) {
+                const std::string t = trimmedText(l);
+                if (depth == 0 && (t.rfind("var ", 0) == 0 || t.rfind("const ", 0) == 0 || t.rfind("static ", 0) == 0)) return true;
+                if (t.rfind("//", 0) == 0) continue;
+                for (char ch : t) depth += ch == '{' ? 1 : ch == '}' ? -1 : 0;
+            }
+            return false;
+        };
         for (size_t k = 0; k < codes.size(); ++k)
-            if (codes[k].rfind("var ", 0) == 0 || codes[k].rfind("const ", 0) == 0 || codes[k].rfind("static ", 0) == 0) {
+            if (declares(codes[k])) {
                 for (size_t j = k + 1; j < codes.size(); ++j) codes[k] += "\n" + codes[j];
                 codes.resize(k + 1);
                 break;
