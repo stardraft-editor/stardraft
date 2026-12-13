@@ -512,8 +512,8 @@ private:
         for (const ai::KindInfo& k : ai::kinds())
             if (k.kind != ai::Node::Kind::Command) items.push_back({widen(k.title), L"Blocks", std::string("k") + k.key});
         for (size_t t = 0; t < gAi.templates.size(); ++t)
-            items.push_back({widen(gAi.templates[t].title) + (gAi.templates[t].from.empty() ? L"" : L"   (" + widen(gAi.templates[t].from) + L")"), L"Ready-made",
-                             "t" + std::to_string(t)});
+            items.push_back({widen(gAi.templates[t].title) + (gAi.templates[t].from.empty() ? L"" : L" (" + widen(gAi.templates[t].from) + L")"),
+                             ai::usesLocation(gAi.templates[t].nodes) ? L"Ready-made at the location" : L"Ready-made", "t" + std::to_string(t)});
         // (in an Attack's list: the attack commands first)
         for (const ai::CommandInfo& ci : ai::commands())
             items.push_back({commandTitle(ci), widen(ci.group), "c" + std::to_string(ci.op)});
@@ -663,8 +663,8 @@ private:
     void newScript(draw::Rect under) {
         std::vector<ListPickItem> items{{tr(L"Empty"), L"", "e"}};
         for (size_t t = 0; t < gAi.templates.size(); ++t)
-            items.push_back({widen(gAi.templates[t].title) + (gAi.templates[t].from.empty() ? L"" : L"   (" + widen(gAi.templates[t].from) + L")"),
-                             ai::usesLocation(gAi.templates[t].nodes) ? L"At a location" : L"Ready-made", "t" + std::to_string(t)});
+            items.push_back({widen(gAi.templates[t].title) + (gAi.templates[t].from.empty() ? L"" : L" (" + widen(gAi.templates[t].from) + L")"),
+                             ai::usesLocation(gAi.templates[t].nodes) ? L"Ready-made at the location" : L"Ready-made", "t" + std::to_string(t)});
         std::string picked;
         if (!pick(L"New script", items, "", under, picked) || picked.empty()) return;
         const size_t t = picked[0] == 't' ? size_t(std::atoi(picked.c_str() + 1)) : gAi.templates.size();
@@ -798,7 +798,7 @@ private:
         y += scale(6);
         const draw::Rect add{scale(6), y, w - scale(6), y + scale(30)};
         kitpaint::drawAddRowFace(c, add, tr(L"New script\x2026"), hot(add));
-        hit(add, [this, add] { newScript(add); }, tr(L"An empty script, or one that does a ready-made behavior"));
+        hit(add, [this, add] { newScript(add); }, tr(L"Add an empty script or a ready-made one"));
         y += scale(36);
         const draw::Rect copy{scale(6), y, w - scale(6), y + scale(30)};
         kitpaint::drawAddRowFace(c, copy, tr(L"Copy a game script\x2026"), hot(copy));
@@ -813,22 +813,22 @@ private:
         const draw::Rect keep{scale(12), by + scale(10), w - scale(8), by + scale(34)};
         const ai::Keep kp = gAi.proj.keep;
         wchar_t usedText[96];
-        std::swprintf(usedText, 96, tr(L"Game scripts: the triggers' (%zu)"), gAi.proj.used.size());
+        std::swprintf(usedText, 96, tr(L"Game scripts: run by triggers (%zu)"), gAi.proj.used.size());
         const std::wstring keepText = kp == ai::Keep::Auto || kp == ai::Keep::All ? tr(L"Game scripts: automatic")
                                       : kp == ai::Keep::Used   ? std::wstring(usedText)
-                                      : kp == ai::Keep::Melee  ? tr(L"Game scripts: actions and melee")
-                                      : kp == ai::Keep::Actions ? tr(L"Game scripts: actions")
+                                      : kp == ai::Keep::Melee  ? tr(L"Game scripts: trigger actions and melee AI")
+                                      : kp == ai::Keep::Actions ? tr(L"Game scripts: trigger actions")
                                                                : tr(L"Game scripts: none");
         kitpaint::drawChipFace(c, keep, hot(keep));
         c.text({keep.left + scale(6), keep.top, keep.right, keep.bottom}, keepText, kTrigBlue, draw::kLeft | draw::kMiddle | draw::kEllipsis);
         hit(keep, [this, keep] {
             std::string picked;
             if (!pick(L"The game's scripts in the map",
-                      {{L"Automatic: the ones that the triggers run, then the others while there is room", L"", "auto"},
-                       {L"Only the ones that the map's triggers run", L"", "used"},
-                       {L"Trigger actions and melee AI (about 35 KB more room)", L"", "melee"},
-                       {L"Trigger actions only (about 57 KB more room)", L"", "actions"},
-                       {L"None (Run AI script with a game script does nothing)", L"", "none"}},
+                      {{L"Automatic", L"", "auto"},
+                       {L"Run by triggers", L"", "used"},
+                       {L"Trigger actions and melee AI", L"", "melee"},
+                       {L"Trigger actions", L"", "actions"},
+                       {L"None", L"", "none"}},
                       ai::keepKey(gAi.proj.keep), keep, picked))
                 return;
             aiEdit(L"Game scripts", [&](ai::Project& p) {

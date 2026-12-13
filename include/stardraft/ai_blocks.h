@@ -85,7 +85,7 @@ Doc fromScript(const Script& s);
 // attack wave, the defense and the army limits of the game's own melee AI (from its scripts, as blocks).
 struct Template {
     std::string title;  // "Terran opening"
-    std::string from;   // where it comes from ("the game's melee AI, TMCx"), or empty
+    std::string from;   // the game script that it comes from ("TMCx"), or empty
     std::vector<Node> nodes;
 };
 // melee: the game's melee scripts, decoded (TMCx, ZMCx, PMCx; any that are there). Also the location groups (Nuke here,

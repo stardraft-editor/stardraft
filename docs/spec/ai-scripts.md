@@ -144,7 +144,7 @@ the workspace is only for a project.
 - AIS-45: The workspace is only for an EUD project. In a classic map it is gray, and with no project the page says it needs one.
   It is the last item on the left side bar.
 - AIS-46: Left: the project's scripts (name and id; "has problems" in red). New script, Copy a game script, Import from a file,
-  "Game scripts: automatic", "the triggers' (N)", "actions and melee", "actions" or "none", and "Room left: N bytes" (red below 512). Right: the script's name, id and settings, its blocks, then what the
+  "Game scripts: automatic", "run by triggers (N)", "trigger actions and melee AI", "trigger actions" or "none", and "Room left: N bytes" (red below 512). Right: the script's name, id and settings, its blocks, then what the
   selected block does.
 - AIS-47: New script lists Empty and the ready-made groups (AIS-51). Empty makes a script with a Start town block, the
   name "New script" and a free id. A group makes a script with the group's title as its name and a free id: a group at
@@ -160,7 +160,7 @@ the workspace is only for a project.
 - AIS-51: The block's Add row picks a block kind, a ready-made group of blocks or a command from a list. The ready-made groups
   (`templates`): attack waves in parallel every 90 seconds, and for each race the opening (the first Build order), an attack
   wave, the defense and the army limits of the game's melee AI (TMCx, ZMCx, PMCx, as blocks, from the game's files);
-  and 7 groups at the location (Nuke here, Recall here, Recall then nuke here, Keep nuking here, Harass here, Defend
+  and 7 groups at the location (Nuke here, Recall here, Recall then nuke here, Nuke here every 3 minutes, Harass here, Defend
   here, Disruption Web here). Adding a group that uses the location (`usesLocation`) sets Needs a location. Blocks can be moved by dragging the grip,
   also into or out of a block that holds blocks, but not into itself. Alt+Up and Alt+Down move the selected block,
   Up and Down select, Enter edits its first value, Delete removes it.

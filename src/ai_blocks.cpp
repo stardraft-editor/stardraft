@@ -433,13 +433,13 @@ std::vector<Template> templates(const std::vector<Script>& melee) {
         att.lists[0].push_back(add);
         every.lists[0].push_back(att);
         par.lists[0].push_back(every);
-        out.push_back({"Attack waves (in parallel, every 90 s)", "", {par}});
+        out.push_back({"Attack every 90 seconds", "", {par}});
     }
     for (const Script& s : melee) {
         const char* race = s.id.size() == 4 ? (s.id[0] == 'T' ? "Terran" : s.id[0] == 'Z' ? "Zerg" : s.id[0] == 'P' ? "Protoss" : nullptr) : nullptr;
         if (!race) continue;
         const Doc d = fromScript(s);
-        const std::string from = "the game's melee AI, " + s.id;
+        const std::string from = s.id;  // (shown after the title as "(TMCx)")
         // (the first of a kind in the script)
         auto firstOf = [&](K k) -> const Node* {
             for (const Node& n : d.body)
@@ -476,18 +476,18 @@ std::vector<Template> templates(const std::vector<Script>& melee) {
         return n;
     };
     const Node nuke = cmd(0x59), recall = cmd(0x68), make = cmd(0x6B);
-    out.push_back({"Nuke here", "at the location", {make, nuke}});
-    out.push_back({"Recall here", "at the location", {recall}});
-    out.push_back({"Recall, then nuke here", "at the location", {recall, cmd(0x02, {24 * 2}), make, nuke}});
+    out.push_back({"Nuke here", "", {make, nuke}});
+    out.push_back({"Recall here", "", {recall}});
+    out.push_back({"Recall, then nuke here", "", {recall, cmd(0x02, {24 * 2}), make, nuke}});
     {
         Node every = makeNode(K::Every);
         every.args = {24 * 180};
         every.lists[0] = {make, nuke};
-        out.push_back({"Keep nuking here (every 3 minutes)", "at the location", {every}});
+        out.push_back({"Nuke here every 3 minutes", "", {every}});
     }
-    out.push_back({"Harass here", "at the location", {cmd(0x5A)}});
-    out.push_back({"Defend here", "at the location", {cmd(0x2A)}});
-    out.push_back({"Disruption Web here", "at the location", {cmd(0x67)}});
+    out.push_back({"Harass here", "", {cmd(0x5A)}});
+    out.push_back({"Defend here", "", {cmd(0x2A)}});
+    out.push_back({"Disruption Web here", "", {cmd(0x67)}});
     return out;
 }
 

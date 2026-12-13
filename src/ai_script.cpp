@@ -571,7 +571,7 @@ bool build(const Bytes& base, const std::vector<Script>& scripts, Bytes& out, st
     }
     put32(out, 0);
     if (limit && out.size() > limit)
-        return err = "the scripts are too large for the game's buffer: " + std::to_string(out.size() - limit) + " bytes too many", false;
+        return err = "the scripts are " + std::to_string(out.size() - limit) + (out.size() - limit == 1 ? " byte" : " bytes") + " too large for the game's buffer", false;
     return true;
 }
 

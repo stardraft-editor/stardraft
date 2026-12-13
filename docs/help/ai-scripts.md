@@ -20,14 +20,14 @@ When the project has no AI scripts, Build makes no file and no line.
 
 - Give a computer player a build order: New script, then Add a block > Ready-made > "Terran opening" (or Zerg or
   Protoss). Change the counts and the units. Then run the script with a trigger.
-- Send attack waves: Add a block > Ready-made > "Attack waves". Change the units in Units and the time of Repeat every.
+- Send attack waves: Add a block > Ready-made > "Attack every 90 seconds". Change the units in Units and the time of Repeat every.
 - Change how the game's computer plays: Copy a game script, for example "Terran Expansion Custom Level", and change its
   build order, its attacks or its defense. Set its ID to the game's ID (TMCx) to replace the game's script in this map.
 - Play differently by difficulty or by the enemy's race: If (with "the difficulty is") or By enemy race.
 - Give the computer units: "Make a unit at" puts a unit on the map at once, as campaign scripts do.
 - Guard or attack a place: set Needs a location to Yes, and run the script with "Run AI script at location". The
-  blocks "at the location" use that location. New script... starts a script from the same list: Empty, or a ready-made behavior with its blocks, its name and, for the location ones, Needs a location. Add a block > Ready-made has Nuke here, Recall here (an Arbiter brings
-  the AI's units at the location to itself), Recall then nuke here, Keep nuking here, Harass here, Defend here and
+  blocks "at the location" use that location. New script… starts a script from the same list: Empty, or a ready-made group with its blocks, its name and, for the groups at the location, Needs a location. Add a block > Ready-made has Nuke here, Recall here (an Arbiter brings
+  the AI's units at the location to itself), Recall then nuke here, Nuke here every 3 minutes, Harass here, Defend here and
   Disruption Web here: they set Needs a location to Yes.
 - A spell that the AI has no block for (Dark Swarm, Psionic Storm, Plague, ...): use the trigger block "Order one unit
   to a location" in the Triggers workspace.
@@ -49,11 +49,10 @@ command.
   - Automatic (the default): the game scripts that the map's triggers run, then as many of the others as there is room
     for (the trigger action scripts and the melee AI first). Your scripts always get the room they need; when even
     they and the triggers' game scripts do not fit, the script shows how many bytes are too many.
-  - Only the ones that the map's triggers run: the classic triggers, the project's triggers and the names of game
-    scripts in the project's code.
+  - Run by triggers: the game scripts that the classic triggers, the project's triggers and the project's code run.
   - Trigger actions and melee AI: the scripts that classic triggers use (Turn ON Shared Vision, Set Player to Enemy,
     ...) and the computer players of melee games.
-  - Trigger actions only.
+  - Trigger actions: only the scripts that classic triggers use.
   - None: only your scripts.
 
   A trigger that runs a game script that the file leaves out is an error in the Triggers workspace.
