@@ -76,7 +76,7 @@
 {"action", "kill", "area area,players players,units unit_ids,number count,bool remove", false},
 {"action", "set_unit_stat", "area area,players players,units unit_ids,number count", true},
 {"action", "set_unit_behavior", "area area,players players,units unit_ids,number count,word trigger_behavior,number enable", false},
-{"action", "modify_control_group", "number control_group_index,area area,players players,units unit_ids,number count,bool remove", true},
+{"action", "modify_control_group", "number control_group_index", true},
 {"action", "move_unit", "area area,players players,units unit_ids,area area_dest,number count,bool overlay", false},
 {"action", "give_unit", "area area,players players,units unit_ids,number count,player target_player", false},
 {"action", "issue_order", "area source area,players source players,units source unit_ids,area target area,players target players,units target unit_ids,number count,number order_id,number secondary_unit_id", false},
