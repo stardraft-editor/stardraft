@@ -22,6 +22,12 @@ Make StarDraft 2 a more powerful creation suite.
   Custom terrain is in the user's folder, one file for each item (TER-60). To share it, mappers must find the files and
   copy them by hand. A second copy of the same tiles, or different tiles with a name that is already used, gives
   duplicates.
+- [ ] **R68 Middle button in the Tiles list.** *Tag:* UI.
+  Hold the middle button to move the Tiles list, as in the map: the tiles follow the mouse (Drag map) or move toward
+  it (Pan map), as Program options > Middle button hold says.
+
+  The Tiles list moves only with the wheel and the scroll bars (Shift+wheel to the side). In a zoomed list, a tile
+  far away takes many wheel steps, and the middle button works differently in the map and in the list.
 - [ ] **R67 Ground where moved terrain was.** *Tag:* Terrain.
   A terrain move fills the place that it leaves with the tileset's standard ground (Dirt on most tilesets), not with
   null tiles. An option keeps the null tiles.
