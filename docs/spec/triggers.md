@@ -188,6 +188,9 @@ Users:
   "who sees it" player sets the current player; another "to" (Give units' player, a location, a number) does not. An
   action to the current player does not set it (`setcurpl(CurrentPlayer)` would make it 13, no player). Constants are written by
   name (`AtLeast`, `SetTo`, `P1`).
+- TRG-157: Show text as a message to all players with no value in it is `printAll("text")` with single braces: eudplib
+  shows that text as it is, not as a format. Every other place, player or text with a value gets the format, where a
+  brace is `{{` or `}}`.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.

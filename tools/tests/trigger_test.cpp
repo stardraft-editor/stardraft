@@ -639,7 +639,7 @@ int main(int argc, char** argv) {
                   "the old text blocks become Show text: values in the text, where, who");
             std::vector<TriggerIssue> is;
             const std::string code = back.generate({}, is);
-            check(code.find("printAt(2, \"Gold: {} of {}\", v_gold, dwread_epd(") != std::string::npos && code.find("printAll(\"Hi {{there}}\");") != std::string::npos &&
+            check(code.find("printAt(2, \"Gold: {} of {}\", v_gold, dwread_epd(") != std::string::npos && code.find("printAll(\"Hi {there}\");") != std::string::npos &&
                       code.find("eprintf(\"Hurry\");") != std::string::npos,
                   "Show text's code: the text as a format, its values after it");
             TriggerCall nt = make("act.showtext");

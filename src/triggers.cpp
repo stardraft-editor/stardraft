@@ -2648,6 +2648,12 @@ struct Gen {
             if (where.rfind("line", 0) == 0)
                 return std::string(all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + quote(fmt) + values + ");" + tag + "\n";
             if (where == "middle") return std::string(all ? "eprintAll(" : "eprintf(") + quote(fmt) + values + ");" + tag + "\n";
+            if (all && values.empty()) {  // printAll with no values shows the text as it is (not as a format): braces are single
+                std::string plain;
+                for (const auto& p : triggerTextParts(raw(c, *d, "text")))
+                    if (p.kind == TriggerTextPart::Kind::Words) plain += p.text;
+                return "printAll(" + quote(plain) + ");" + tag + "\n";
+            }
             return std::string(all ? "printAll(" : "println(") + quote(fmt) + values + ");" + tag + "\n";
         }
         // A text with values: as many values as the text has {} (two at most).
