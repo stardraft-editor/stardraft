@@ -314,7 +314,8 @@ Users:
   EUD Editor 2's run of the triggers leaves it (EUD Editor 3's code after its triggers: the same). The flags of
   TRG-106c are in the folder "Once for each player", after the triggers.
 - TRG-106e: The import report says, for each file: the triggers made, the conditions and actions, how many are blocks
-  and how many epScript, and the functions most often left as epScript.
+  and how many epScript, and the functions most often left as epScript. What came in with a change (a global renamed
+  for euddraft, a text place counted in UTF-8) is listed as "Imported with a change", not as not imported.
 - TRG-107: The generators write the text that the old editor's own build writes, quirks included (CRLF line ends, the
   same names). They need no build folder.
 - TRG-108: What a generator cannot make goes to `problems` (one line each, English) and into the import report. The

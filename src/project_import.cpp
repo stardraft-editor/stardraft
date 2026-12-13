@@ -1548,7 +1548,9 @@ bool importProject(const ImportScan& scan, const ImportChoices& c, const fs::pat
                                    "the folder TriggerEditor from the Assets workspace's lists");
     }
     for (const std::string& u : m.unsupported) rep.notImported.push_back(u);
-    for (const std::string& pl : m.codeProblems) rep.notImported.push_back(pl);
+    for (const std::string& pl : m.codeProblems)  // (a renamed name or a place counted anew came in, with a change)
+        (pl.find(" is renamed ") != std::string::npos || pl.find("so the place differs from") != std::string::npos ? rep.changed : rep.notImported)
+            .push_back(pl);
     for (const ImportPart& p : scan.parts)
         if (c.skip.count(p.id)) rep.notImported.push_back("the part \"" + p.id + "\": not selected");
     return pr.save(error) && pr.writeEds(error);

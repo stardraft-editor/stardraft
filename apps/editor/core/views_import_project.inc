@@ -731,6 +731,8 @@ inline bool importFromWizard(const ImportWizardView& view) {
                        "parts below, a build, and a test of the map in the game. If a part is not imported correctly, tell us: "
                        "Report feedback, at the top right of the window.\n\nImported:\n";
     for (const std::string& l : rep.imported) text += "  - " + l + "\n";
+    if (!rep.changed.empty()) text += "\nImported with a change:\n";
+    for (const std::string& l : rep.changed) text += "  - " + l + "\n";
     text += "\nNot imported:\n";
     for (const std::string& l : rep.notImported) text += "  - " + l + "\n";
     if (rep.notImported.empty()) text += "  (nothing)\n";

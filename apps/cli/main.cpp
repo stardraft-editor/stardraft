@@ -1472,12 +1472,13 @@ Json cmdImport(Session& s) {
     ImportChoices choices = defaultChoices(scan);
     if (!s.args.get("map").empty()) choices.map = upath(s.args.get("map"));
     if (!importProject(scan, choices, upath(s.args.positional[1]), s.args.positional[2], s.data, pr, rep, err)) fail(err);
-    Json in = jarr(), out = jarr();
+    Json in = jarr(), out = jarr(), changed = jarr();
     for (const std::string& l : rep.imported) in.items.push_back(jstr(l));
     for (const std::string& l : rep.notImported) out.items.push_back(jstr(l));
+    for (const std::string& l : rep.changed) changed.items.push_back(jstr(l));
     const auto u8 = pr.file().u8string();
     return Obj().add("project", std::string(u8.begin(), u8.end()))
-        .add("imported", in).add("notImported", out);
+        .add("imported", in).add("changed", changed).add("notImported", out);
 }
 
 // add-file <map> <name in the map> <file> [--remove]: puts a file (a sound) into the map, or takes one out. It is

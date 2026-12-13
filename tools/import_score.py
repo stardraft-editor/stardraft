@@ -12,7 +12,7 @@ STARDRAFT_IMPORT_SAMPLES), its subfolders included, and each project given. For 
 The parts of the score:
   imports   10  the import ends without an error
   builds    30  the build makes the map, with no errors
-  data      20  the import report's parts: imported / (imported + not imported)
+  data      20  the import report's parts: imported (also with a change) / (those + not imported)
   triggers  30  the old editor's triggers are in the Triggers workspace (15), and the share of their conditions and
                 actions that are blocks, not epScript (15); a project whose triggers stay code gets 0
   report    10  the report says nothing false: a line that says code needs the old editor's build, or does not
@@ -75,7 +75,8 @@ def score(cli, project, out, n):
         return row
     row["imports"] = 10
     imported, missing = rep.get("imported", []), rep.get("notImported", [])
-    row["data"] = round(20 * len(imported) / max(1, len(imported) + len(missing)), 1)
+    came = len(imported) + len(rep.get("changed", []))  # (with a change: it came in all the same)
+    row["data"] = round(20 * came / max(1, came + len(missing)), 1)
     code, text = run([str(cli), "project-build", "project.stardraft"], cwd=out / name)
     b = as_json(text) or {}
     built = bool(b.get("built")) and not b.get("errors")
