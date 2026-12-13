@@ -110,6 +110,7 @@ the workspace is only for a project.
 - AIS-39: `keep` says which of the game's scripts go in the file: `auto` (the default: the game scripts that the map's
   triggers run, then the trigger action scripts, the melee scripts and the rest in the file's order, each while it fits
   with the project's scripts in the limit), `used` (only the game scripts that the map's triggers run, AIS-39b),
+  (a Brood War game script, whose code is in bwscript.bin, is kept as its header entry only: 16 bytes, no code),
   `melee` (the 34 trigger action scripts and the 6 melee
   scripts), `actions` (the 34 trigger action scripts: shared vision, Set Player to Enemy, ...), or `none`. With `melee` or
   `actions`, the kept scripts are decoded and built again after one another, before the project's. A project script with
@@ -145,7 +146,9 @@ the workspace is only for a project.
 - AIS-46: Left: the project's scripts (name and id; "has problems" in red). New script, Copy a game script, Import from a file,
   "Game scripts: automatic", "the triggers' (N)", "actions and melee", "actions" or "none", and "Room left: N bytes" (red below 512). Right: the script's name, id and settings, its blocks, then what the
   selected block does.
-- AIS-47: New script makes a script with a Start town block, the name "New script" and a free id. A free id is the first
+- AIS-47: New script lists Empty and the ready-made groups (AIS-51). Empty makes a script with a Start town block, the
+  name "New script" and a free id. A group makes a script with the group's title as its name and a free id: a group at
+  the location gets its blocks and Needs a location; another group gets a Start town block, then its blocks. A free id is the first
   `S001`, `S002`, ... that neither the project nor the game uses.
 - AIS-48: Copy a game script lists the game's scripts, with the name and id, and makes a copy as blocks with a new free id.
 - AIS-48a: Import from a file asks for an `aiscript.bin` (a mod's, another map's), lists its scripts that have code in it (with

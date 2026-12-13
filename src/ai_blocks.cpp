@@ -4,6 +4,8 @@
 #include <fstream>
 #include <functional>
 #include <map>
+#include <mutex>
+#include <string_view>
 #include <set>
 
 #include "file_write.h"
@@ -743,11 +745,35 @@ void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Scri
     auto mineHas = [&](const std::string& id) { return std::any_of(p.scripts.begin(), p.scripts.end(), [&](const Doc& d) { return d.id == id; }); };
     auto inList = [](const std::vector<std::string>& l, const std::string& id) { return std::find(l.begin(), l.end(), id) != l.end(); };
     if (p.keep != Keep::None && !game.empty()) {
-        // (the game scripts to keep, in order: those that the triggers run first)
+        // (the game's file read once: its entries and its scripts as decoded (each edit checks the project again))
+        struct Cache {
+            size_t key = 0;
+            std::vector<Entry> entries;
+            std::map<std::string, Script> scripts;
+            std::map<std::string, std::string> errors;
+        };
+        static std::mutex lock;
+        static Cache cache;
+        std::lock_guard<std::mutex> hold(lock);
+        const size_t key = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char*>(game.data()), game.size())) ^ game.size();
+        if (cache.key != key || cache.entries.empty()) {
+            cache = Cache{};
+            cache.key = key;
+            cache.entries = readEntries(game);
+            for (const Entry& e : cache.entries) {
+                if (!e.offset) continue;
+                Script s;
+                std::string err;
+                if (decode(game, e, s, err)) cache.scripts[e.id] = std::move(s);
+                else cache.errors[e.id] = err;
+            }
+        }
+        // (the game scripts to keep, in order: those that the triggers run first. An entry with no offset has its code
+        // in bwscript.bin (Brood War): it is kept as its header entry only)
         std::vector<Entry> pick;
         for (int pass = 0; pass < (automatic ? 4 : 1); ++pass)
-            for (const Entry& e : readEntries(game)) {
-                if (!e.offset || mineHas(e.id)) continue;
+            for (const Entry& e : cache.entries) {
+                if (mineHas(e.id)) continue;
                 const bool used = inList(p.used, e.id), action = inList(actionScriptIds(), e.id), melee = inList(meleeScriptIds(), e.id);
                 const bool take = !automatic ? (p.keep == Keep::Used ? used : keepsGameScript(p.keep, e.id))
                                   : pass == 0 ? used
@@ -756,22 +782,41 @@ void assemble(const Project& p, const Bytes& game, Bytes& base, std::vector<Scri
                                               : !used && !action && !melee;
                 if (take) pick.push_back(e);
             }
-        // (automatic: the triggers' scripts always; the others while they fit with the project's)
-        size_t code = 0, count = mine.size(), usedCount = 0;
+        // (automatic: the triggers' scripts always; the others while they fit with the project's. The file: 4 bytes,
+        // the code, 16 bytes a script, 4 bytes)
+        size_t code = 4, count = mine.size(), usedCount = 0;
         for (const Script& s : mine) code += codeSize(s);
         for (const Entry& e : pick) usedCount += inList(p.used, e.id);
         const size_t limit = limitOf(game);
+        std::vector<Entry> headerOnly;
         for (size_t i = 0; i < pick.size(); ++i) {
-            Script s;
-            std::string err;
-            if (!decode(game, pick[i], s, err)) {
-                problems.push_back(pick[i].id + ": the game's script does not read: " + err);
-                continue;
+            const Entry& e = pick[i];
+            const Script* s = nullptr;
+            if (e.offset) {
+                if (const auto it = cache.scripts.find(e.id); it != cache.scripts.end()) s = &it->second;
+                else {
+                    problems.push_back(e.id + ": the game's script does not read: " + cache.errors[e.id]);
+                    continue;
+                }
             }
-            const size_t c = codeSize(s);
+            const size_t c = s ? codeSize(*s) : 0;
             if (automatic && i >= usedCount && (code + c > 0x10000 || code + c + 16 * (count + 1) + 4 > limit)) continue;
             code += c, ++count;
-            scripts.push_back(std::move(s));
+            if (s) scripts.push_back(*s);
+            else headerOnly.push_back(e);
+        }
+        // (the base: no code, a header with the Brood War entries as they are)
+        if (!headerOnly.empty()) {
+            auto put = [&](uint32_t v) {
+                for (int b = 0; b < 4; ++b) base.push_back(uint8_t(v >> (8 * b)));
+            };
+            put(4);
+            for (const Entry& e : headerOnly) {
+                uint32_t id = 0;
+                for (size_t b = 0; b < 4 && b < e.id.size(); ++b) id |= uint32_t(uint8_t(e.id[b])) << (8 * b);
+                put(id), put(0), put(e.nameString), put(e.flags);
+            }
+            put(0);
         }
     }
     for (Script& s : mine) scripts.push_back(std::move(s));

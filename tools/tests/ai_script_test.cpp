@@ -278,6 +278,21 @@ int main(int argc, char** argv) {
             check(ok && n == 3 + k.scripts.size() && ai::projectSpaceLeft(au, game) > 55000,
                   "Game scripts: the triggers' keeps the 3 game scripts the triggers run: " + std::to_string(n) + " scripts, " +
                       std::to_string(ai::projectSpaceLeft(au, game)) + " bytes of room" + (ok ? "" : ": " + aerr));
+            {  // (a Brood War game script that the triggers run: its header entry, with no code (bwscript.bin has it))
+                const auto bwIt = std::find_if(entries.begin(), entries.end(), [](const ai::Entry& e) { return e.bw; });
+                ai::Project bp = au;
+                bp.used = {bwIt != entries.end() ? bwIt->id : std::string("none")};
+                bool kept = false, autoKept = false;
+                for (ai::Keep kp : {ai::Keep::Used, ai::Keep::Auto}) {
+                    bp.keep = kp;
+                    Bytes bb;
+                    std::string berr;
+                    if (ai::buildProject(bp, game, bb, berr))
+                        for (const ai::Entry& e : ai::readEntries(bb))
+                            if (bwIt != entries.end() && e.id == bwIt->id && e.offset == 0) (kp == ai::Keep::Used ? kept : autoKept) = true;
+                }
+                check(bwIt != entries.end() && kept && autoKept, "a Brood War game script that the triggers run is kept as its header entry");
+            }
             // (automatic: the triggers' 3, the trigger actions and the melee AI, then others while they fit in the game's
             // own size; more project scripts leave out more of the others, until the triggers' ones and the project's do
             // not fit: a room problem)
@@ -301,11 +316,13 @@ int main(int argc, char** argv) {
                 if (!ai::buildProject(au, game, ab, aerr)) break;
                 const size_t c = ai::readEntries(ab).size();
                 allFit = allFit && ab.size() <= game.size();
-                shrink = shrink && c <= prevCount + 1;
+                size_t usedThere = 0;  // (the triggers' game scripts are always there)
+                for (const ai::Entry& e : ai::readEntries(ab)) usedThere += std::find(au.used.begin(), au.used.end(), e.id) != au.used.end();
+                shrink = shrink && usedThere == au.used.size() && c <= first + size_t(copies) + 1;
                 prevCount = c;
             }
             check(copies > 3 && copies < 40 && allFit && shrink && ai::isRoomProblem(aerr),
-                  "automatic leaves out more game scripts as the project grows; " + std::to_string(copies) + " copies of TMCx fit, then a room problem: " + aerr);
+                  "automatic keeps the triggers' game scripts and fits as the project grows; " + std::to_string(copies) + " copies of TMCx fit, then a room problem: " + aerr);
             ai::Project fresh;
             check(fresh.fromText("{\"version\": 1, \"scripts\": []}", aerr) && fresh.keep == ai::Keep::Auto && ai::Project{}.keep == ai::Keep::Auto,
                   "a new project's Game scripts are automatic");
