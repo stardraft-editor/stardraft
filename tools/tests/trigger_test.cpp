@@ -905,6 +905,11 @@ int main(int argc, char** argv) {
                   lib.find("if (Bring(old, Exactly, 1, t, 255)) GiveUnits(1, t, old, 255, pl);") != std::string::npos &&
                   lib.find("if (pl == 13) pl = getcurpl();") != std::string::npos && lib.find("if (u.owner != pl) {") != std::string::npos,
               "Give this unit: Give units at the unit's place, the owner only for a unit that is not taken");
+        // Transmission: eudplib puts the time into the action's own time, which counts only with Add (Set to takes
+        // the action's amount, 0: the portrait did not talk and the triggers were not held).
+        const TriggerDef* tx = TriggerDef::find("act.transmission");
+        check(tx && tx->code == "Transmission({unit}, {where}, {sound}, Add, {ms}, {text}, 4)" && tx->param("ms"),
+              "Transmission: the time is a value of the block, added to the action's time");
         // No other unit changes owner (none goes to a spare player), a unit in a transport gets the owner and the color
         // only, and the location's elevations are all on for the action and back after it.
         check(lib.find("cgive(10)") == std::string::npos && lib.find("if ((u.statusFlags & 0x60) == 0) {") != std::string::npos &&

@@ -205,6 +205,9 @@ Users:
   With more units there, or for a unit in a transport or a bunker, the unit gets the new owner and color only (`cgive`,
   `set_color`): the counts stay. Other units cannot be hidden for that moment with `cgive`: Bring and Give units still
   find them for the old player.
+- TRG-162: Transmission has a time in milliseconds (3000 by default) and goes into the code as
+  `Transmission(unit, where, sound, Add, time, text, 4)`. eudplib writes the time into the action's own time, and the
+  game uses that only with Add: with Set to, the time is the action's amount, which eudplib leaves 0.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.
