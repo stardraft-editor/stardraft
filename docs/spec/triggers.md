@@ -245,6 +245,10 @@ Users:
   memory (the pointer at 0x5993C4, 2 bytes for a tile; the map's width and height in tiles at 0x57F1D4 and 0x57F1D6).
   They give the tile's number or its tile group (the number / 16). A place is in pixels: the center of the location
   or of the unit. A place outside the map gives the tile at the nearest edge.
+- TRG-169: Rename a unit type is Change a game text for the text with the unit type's number + 1 (the game's name of
+  the unit type in stat_txt.tbl), with the same language choice, and it is allowed in Run local block as that block
+  is. The game is multiplayer reads the byte at 0x57F0B4, and The game is a replay reads 0x6D0F14 (not 0: true).
+  Both are the same on every computer.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code.

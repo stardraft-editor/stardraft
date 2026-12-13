@@ -1089,6 +1089,20 @@ int main(int argc, char** argv) {
             int p8 = 0;
             for (const auto& i : pis) p8 += i.level == TriggerIssue::Level::Error && i.message.find("accepts Player 1 to Player 8") != std::string::npos;
             check(p8 == 5, "game data: the selection and the start location accept Player 1 to Player 8 (" + std::to_string(p8) + " errors of 5)");
+            {  // a unit type's name, and the multiplayer and replay conditions
+                TriggerSet ns;
+                TriggerNode nt = TriggerSet::newTrigger("names");
+                TriggerCall nif = block("act.ifthen", {});
+                nif.lists[0] = {block("cond.multiplayer", {}), block("cond.replay", {})};
+                nt.actions = {block("act.unitname", {"0", "Soldier", "any"}), block("act.unitname", {"7", "Arbeiter", "\"deDE\""}), nif};
+                ns.roots[1].children.push_back(nt);
+                std::vector<TriggerIssue> nis;
+                const std::string ncode = ns.generate(map, nis);
+                check(ncode.find(" + 1, 0, \"Soldier\");") != std::string::npos && ncode.find("if (LocalLocale == \"deDE\") {") != std::string::npos &&
+                          ncode.find(" + 1, 0, \"Arbeiter\");") != std::string::npos && ncode.find("MemoryX(0x57F0B4, AtLeast, 1, 0xFF)") != std::string::npos &&
+                          ncode.find("Memory(0x6D0F14, AtLeast, 1)") != std::string::npos && nis.empty(),
+                      "Rename a unit type writes the unit type's game text; the multiplayer and replay conditions read their flags (" + std::to_string(nis.size()) + " issues)");
+            }
             TriggerSet us;  // the tile under a unit: the tile helper at the unit's place
             us.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
             TriggerNode ut = TriggerSet::newTrigger("tile");

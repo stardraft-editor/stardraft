@@ -2671,11 +2671,12 @@ struct Gen {
             const std::string v = textVar("var");
             return v.empty() ? std::string() : v + ".insert(0, \"\");" + tag + "\n" + v + ".append(\"\");\n";
         }
-        if (id == "act.settbl") {  // a text of the game (stat_txt.tbl) written again, on every computer or in one language
+        if (id == "act.settbl" || id == "act.unitname") {  // a text of the game (stat_txt.tbl) written again, on every computer or in one language
             std::string fmt, values;
             formatText(fmt, values);
-            const std::string s = arg(c, *d, "string"), lang = raw(c, *d, "lang");
-            if (isNumber(s) && std::atoi(s.c_str()) < 1) issue(TriggerIssue::Level::Error, &c, d->param("string"), "Select a text of the game");
+            // A unit type's name is the text with the unit type's number + 1.
+            const std::string s = id == "act.unitname" ? arg(c, *d, "unit") + " + 1" : arg(c, *d, "string"), lang = raw(c, *d, "lang");
+            if (id == "act.settbl" && isNumber(s) && std::atoi(s.c_str()) < 1) issue(TriggerIssue::Level::Error, &c, d->param("string"), "Select a text of the game");
             const std::string set = "settblf(" + s + ", 0, " + quote(fmt) + values + ");";
             if (lang.empty() || lang == "any") return set + tag + "\n";
             return "if (LocalLocale == " + lang + ") {" + tag + "\n    " + set + "\n}\n";
@@ -2939,7 +2940,7 @@ struct Gen {
             // colors) is safe; what the game sends over the network or simulates is not.
             static const std::set<std::string> safe = {"act.comment", "act.donothing", "act.break",   "act.stop",
                                                        "act.unitcolor", "act.wireframe", "act.prop.image", "act.playername",
-                                                       "act.btnreplace", "act.unitbuttons", "act.settbl", "act.share"};
+                                                       "act.btnreplace", "act.unitbuttons", "act.settbl", "act.unitname", "act.share"};
             static const std::set<std::string> variables = {"act.setvar", "act.setflag", "act.listset", "act.setunitvar", "act.setunitvartarget"};
             static const std::set<std::string> unknown = {"act.setmemory", "act.setmemoryx", "act.raw", "act.runtrigger"};
             // A random number moves the game's random numbers: on one computer only, they are no longer the same.
