@@ -1626,6 +1626,12 @@ struct Gen {
     }
 
     // A player as a number: P1 -> 0, the current player -> getcurpl().
+    // The player of a block whose game table has Player 1 to Player 8 only (the selections, the start locations).
+    std::string player8(const TriggerCall& c, const TriggerDef& d) {
+        const std::string p = playerNumber(c, d.param("player"), raw(c, d, "player"));
+        if (isNumber(p) && std::atoi(p.c_str()) > 7) issue(TriggerIssue::Level::Error, &c, d.param("player"), d.title + " accepts Player 1 to Player 8");
+        return p;
+    }
     std::string playerNumber(const TriggerCall& c, int i, const std::string& v) {
         if (v == "getcurpl()" || v == "CurrentPlayer") {
             if (!playerLoops) issue(TriggerIssue::Level::Warning, &c, i, "\"the current player\" has a value only in For each player");
@@ -1755,11 +1761,13 @@ struct Gen {
             return "dwread_epd(EPD(0x584DE4) + 12 * " + value(c, *d, d->param("unit")) + " + " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ")";
         if (id == "val.playerstat") return "dwread_epd(EPD(" + raw(c, *d, "stat") + ") + " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ")";
         if (id == "val.countdown") return "dwread(0x58D6F4)";
-        if (id == "val.startx" || id == "val.starty")
-            return std::string("wread(") + (id == "val.startx" ? "0x58D720" : "0x58D722") + " + 4 * " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ")";
+        if (id == "val.startx" || id == "val.starty") {  // (the game has these tables for Player 1 to Player 8)
+            helpers.insert("startloc");
+            return std::string(id == "val.startx" ? "sd_startX(" : "sd_startY(") + player8(c, *d) + ")";
+        }
         if (id == "val.selcount") {
             helpers.insert("selection");
-            return "sd_selCount(" + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ")";
+            return "sd_selCount(" + player8(c, *d) + ")";
         }
         if (id == "val.damagemult") {
             helpers.insert("damagemult");
@@ -2200,7 +2208,7 @@ struct Gen {
         }
         if (d->id == "cond.unitselected") {
             helpers.insert("selection");
-            return "(sd_selected(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ".ptr, " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ") != 0)";
+            return "(sd_selected(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ".ptr, " + player8(c, *d) + ") != 0)";
         }
         if (d->id == "cond.anyof" || d->id == "cond.not") {
             std::string inner = c.lists.empty() ? "" : conditions(c.lists[0], "||");
@@ -2465,12 +2473,12 @@ struct Gen {
             return "sd_setDamagePct(" + raw(c, *d, "dtype") + ", " + raw(c, *d, "size") + ", " + arg(c, *d, "pct") + ");" + tag + "\n";
         }
         if (id == "act.foreachselected") {  // the player's selection: up to 12 unit pointers, the first 0 ends it
-            const std::string p = playerNumber(c, d->param("player"), raw(c, *d, "player"));
+            const std::string p = player8(c, *d);  // (a player from a value that is not Player 1 to 8: no units)
             ++unitLoops, ++loops;
             const std::string n = std::to_string(unitLoops), each = body(c, 0);
             --unitLoops, --loops;
             const std::string i = "si" + n, cu = "cu" + n;
-            return "{" + tag + "\n    const sel" + n + " = 0x6284E8 + 48 * " + p + ";\n    var " + i + " = 0;\n    while (" + i + " < 12) {\n        const sp" + n + " = dwread(sel" + n +
+            return "{" + tag + "\n    const sel" + n + " = 0x6284E8 + 48 * " + p + ";\n    var " + i + " = 0;\n    if (" + p + " > 7) " + i + " = 12;\n    while (" + i + " < 12) {\n        const sp" + n + " = dwread(sel" + n +
                    " + 4 * " + i + ");\n        if (sp" + n + " == 0) break;\n        const " + cu + " = CUnit.from_ptr(sp" + n + ");\n" + indentLines(each, "    ") + "        " + i +
                    " += 1;\n    }\n}\n";
         }
@@ -2904,7 +2912,8 @@ struct Gen {
             // desyncs. What only shows or plays here is safe; variables are safe only while nothing that changes
             // the game reads them.
             static const std::set<std::string> flow = {"act.if", "act.ifthen",        "act.repeat", "act.forrange", "act.foreachitem", "act.foreachplayer", "act.while",
-                                                       "act.foreachunit", "act.foreachnewunit", "act.once", "act.local", "act.after", "act.every", "act.sequence"};
+                                                       "act.foreachunit", "act.foreachnewunit", "act.once", "act.local", "act.after", "act.every", "act.sequence",
+                                                       "act.foreachselected"};  // (it reads the selection, which all computers have)
             // Data only this computer uses (what it draws or plays: images, strings, sounds, wireframes, buttons, names,
             // colors) is safe; what the game sends over the network or simulates is not.
             static const std::set<std::string> safe = {"act.comment", "act.donothing", "act.break",   "act.stop",
@@ -3284,8 +3293,10 @@ std::string TriggerSet::helperLibrary() {
            "function sd_shareVision(giver, taker, mode) {  // mode 1: on, 0: off, 2: the other way\n    const at = 0x57F1EC + 4 * taker;\n    const bit = 1 << giver;\n"
            "    const v = dwread(at);\n    if (mode == 1) dwwrite(at, v | bit);\n    else if (mode == 0) dwwrite(at, v & ~bit);\n    else dwwrite(at, v ^ bit);\n}\n";
     // The selections: 12 unit pointers for each player (0x6284E8), the first 0 ends a selection.
-    out += "function sd_selCount(p) {\n    var n = 0;\n    while (n < 12) {\n        if (dwread(0x6284E8 + 48 * p + 4 * n) == 0) break;\n        n += 1;\n    }\n    return n;\n}\n"
-           "function sd_selected(ptr, p) {\n    if (ptr == 0) return 0;\n    for (var k = 0; k < 12; k++) {\n        const s = dwread(0x6284E8 + 48 * p + 4 * k);\n"
+    out += "function sd_startX(p) {  // the start locations: x and y (2 bytes each) for Player 1 to Player 8\n    if (p > 7) return 0;\n    return wread(0x58D720 + 4 * p);\n}\n"
+           "function sd_startY(p) {\n    if (p > 7) return 0;\n    return wread(0x58D722 + 4 * p);\n}\n";
+    out += "function sd_selCount(p) {\n    if (p > 7) return 0;\n    var n = 0;\n    while (n < 12) {\n        if (dwread(0x6284E8 + 48 * p + 4 * n) == 0) break;\n        n += 1;\n    }\n    return n;\n}\n"
+           "function sd_selected(ptr, p) {\n    if (ptr == 0 || p > 7) return 0;\n    for (var k = 0; k < 12; k++) {\n        const s = dwread(0x6284E8 + 48 * p + 4 * k);\n"
            "        if (s == 0) return 0;\n        if (s == ptr) return 1;\n    }\n    return 0;\n}\n";
     // Damage of a damage type against a unit size: 256 is all of it (0x515B88, 20 bytes for a damage type, 4 for a size).
     out += "function sd_damagePct(dtype, size) {\n    return dwread(0x515B88 + 20 * dtype + 4 * size) * 100 / 256;\n}\n"
@@ -3748,6 +3759,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"centerall", "sd_centerViewAll"},
             {"vision", "sd_sharesVision sd_shareVision"},
             {"selection", "sd_selCount sd_selected"},
+            {"startloc", "sd_startX sd_startY"},
             {"damagemult", "sd_damagePct sd_setDamagePct"},
             {"max", "sd_max"},
             {"ldir", "sd_ldirX sd_ldirY"},

@@ -1042,15 +1042,27 @@ int main(int argc, char** argv) {
             int gerr = 0;
             for (const auto& i : gis) gerr += i.level == TriggerIssue::Level::Error;
             auto has = [&](const char* s) { return gc.find(s) != std::string::npos; };
-            check(gerr == 0 && has("dwread_epd(EPD(0x584DE4) + 12 * $U(\"Terran Marine\") + 0)") && has("dwread_epd(EPD(0x581EA4) + 1)") && has("dwread(0x58D6F4)") && has("wread(0x58D720 + 4 * 0)") &&
-                      has("wread(0x58D722 + 4 * 2)") && has("sd_selCount(0)") && has("sd_damagePct(1, 2)"),
+            check(gerr == 0 && has("dwread_epd(EPD(0x584DE4) + 12 * $U(\"Terran Marine\") + 0)") && has("dwread_epd(EPD(0x581EA4) + 1)") && has("dwread(0x58D6F4)") && has("sd_startX(0)") &&
+                      has("sd_startY(2)") && has("sd_selCount(0)") && has("sd_damagePct(1, 2)"),
                   "game data: finished units, a player's count, the countdown timer, a start location, the selection's size, a damage percent");
             check(has("(bread(0x57F27C + 228 * 0 + $U(\"Terran SCV\")) != 0)") && has("(bread(0x58D634 + 12 * 0 + 2) != 0)") && has("(sd_sharesVision(1, 0) != 0)"),
                   "game data: a player can make a unit type, is allied, shares vision");
             check(has("bwrite(0x57F27C + 228 * 0 + $U(\"Terran SCV\"), 0);") && has("sd_shareVision(1, 0, 2);") && has("dwwrite(0x657A9C, 10);") && has("if (IsUserCP()) { dwwrite(0x657A9C, 0); }") &&
-                      has("sd_setDamagePct(2, 3, 50);") && has("const sel1 = 0x6284E8 + 48 * 0;") && has("const cu1 = CUnit.from_ptr(sp1);") &&
+                      has("sd_setDamagePct(2, 3, 50);") && has("const sel1 = 0x6284E8 + 48 * 0;") && has("if (0 > 7) si1 = 12;") && has("const cu1 = CUnit.from_ptr(sp1);") &&
                       has("import .sdlib.f_sd_shareVision;") && has("import .sdlib.f_sd_selCount;") && has("import .sdlib.f_sd_setDamagePct;"),
                   "game data: stop a unit type, share vision, the screen brightness, a damage percent, For each selected unit");
+            TriggerSet ps;  // the selections and start locations are for Player 1 to Player 8
+            ps.roots[0].children.push_back(TriggerSet::newVariable("n", TriggerVariable::Kind::Number));
+            TriggerNode pt = TriggerSet::newTrigger("player 9");
+            TriggerCall sel9 = block("act.ifthen", {});
+            sel9.lists[0] = {block("cond.unitselected", {"@1", "P9"})};
+            pt.actions = {setTo("val.selcount", {"P9"}), setTo("val.startx", {"P12"}), block("act.foreachselected", {"P10"}), sel9, setTo("val.selcount", {"P8"})};
+            ps.roots[1].children.push_back(pt);
+            std::vector<TriggerIssue> pis;
+            ps.generate(map, pis);
+            int p8 = 0;
+            for (const auto& i : pis) p8 += i.level == TriggerIssue::Level::Error && i.message.find("accepts Player 1 to Player 8") != std::string::npos;
+            check(p8 == 4, "game data: the selection and the start location accept Player 1 to Player 8 (" + std::to_string(p8) + " errors of 4)");
             const std::string lib2 = TriggerSet::helperLibrary();
             check(lib2.find("function sd_sharesVision(giver, taker)") != std::string::npos && lib2.find("(from") == std::string::npos && lib2.find("function sd_selected(ptr, p)") != std::string::npos,
                   "game data: the helpers (no parameter named from: a reserved word)");

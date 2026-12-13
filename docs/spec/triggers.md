@@ -229,12 +229,15 @@ Users:
   - Finished units a player has: 0x584DE4, 4 bytes for each unit type and player (12 players for a type).
   - A player's count (units and buildings made, owned, lost, killed or razed; factories): one array of 12 players
     (4 bytes each) for each count, from 0x581E14 to 0x582114.
-  - Countdown timer (value): 0x58D6F4, in seconds. Start location X and Y: 0x58D720, 2 bytes each, 4 for a player.
+  - Countdown timer (value): 0x58D6F4, in seconds. Start location X and Y: 0x58D720, 2 bytes each, 4 for a player,
+    for Player 1 to Player 8.
   - A player can make a unit type (condition and action): 0x57F27C, 1 byte for each unit type, 228 for a player.
   - A player is allied with a player: 0x58D634, 1 byte for each other player, 12 for a player; 0 is enemy.
   - Shared vision (condition and action): 0x57F1EC, 4 bytes for a player: a bit for each player that gives it vision.
   - Units a player has selected, A unit is selected, For each selected unit: 0x6284E8, 12 unit pointers for a player;
-    the first 0 ends the selection. The loop's unit is "the unit".
+    the first 0 ends the selection. The game has selections for Player 1 to Player 8: another player is an error
+    when it is a constant, and has no selection (and a start location of 0, 0) when it comes from a value. The loop's
+    unit is "the unit". The loop is a flow block in Run local block (TRG-94): it changes nothing itself.
   - Screen brightness: 0x657A9C (0 to 31), local data: for one player it is written on that player's computer only.
   - Damage against a unit size (value and action): 0x515B88, 20 bytes for a damage type and 4 for a size; 256 is all
     of the damage, and the blocks use percent.
