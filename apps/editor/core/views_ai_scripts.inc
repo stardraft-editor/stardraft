@@ -523,9 +523,11 @@ private:
             const size_t t = size_t(std::atoi(picked.c_str() + 1));
             if (t >= gAi.templates.size()) return;
             int at = 0;
+            const bool loc = ai::usesLocation(gAi.templates[t].nodes);
             editList(list, L"Add " + widen(gAi.templates[t].title), [&](std::vector<ai::Node>& l) {
                 at = int(l.size());
                 l.insert(l.end(), gAi.templates[t].nodes.begin(), gAi.templates[t].nodes.end());
+                if (ai::Doc* d = doc(); d && loc) d->flags |= 1;  // (Needs a location: Yes, with it)
             });
             sel_ = {list, at};
             return;

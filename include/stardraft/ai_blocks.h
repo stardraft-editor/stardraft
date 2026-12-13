@@ -88,8 +88,11 @@ struct Template {
     std::string from;   // where it comes from ("the game's melee AI, TMCx"), or empty
     std::vector<Node> nodes;
 };
-// melee: the game's melee scripts, decoded (TMCx, ZMCx, PMCx; any that are there).
+// melee: the game's melee scripts, decoded (TMCx, ZMCx, PMCx; any that are there). Also the location groups (Nuke here,
+// Recall here, ...): a script with one needs a location.
 std::vector<Template> templates(const std::vector<Script>& melee);
+// True when a node in these lists uses the location of "Run AI script at location" (CommandInfo::location).
+bool usesLocation(const std::vector<Node>& nodes);
 
 // Which of the game's scripts go in the file with the project's (aiscripts.json "keep").
 enum class Keep : uint8_t {

@@ -295,6 +295,13 @@ int main(int argc, char** argv) {
         k.keep = ai::Keep::Melee;
         check(back.fromText(k.text(), err) && back.keep == ai::Keep::Melee, "aiscripts.json keeps the Game scripts choice");
     }
+    // (the location groups: they use the location; a melee group does not)
+    {
+        const auto ts = ai::templates({});
+        int loc = 0;
+        for (const auto& t : ts) loc += ai::usesLocation(t.nodes);
+        check(loc == 7 && !ai::usesLocation(ts.front().nodes), "7 ready-made groups at the location, and they need a location");
+    }
     // (ready-made blocks from the game's melee scripts)
     {
         std::vector<ai::Script> melee;

@@ -467,7 +467,36 @@ std::vector<Template> templates(const std::vector<Script>& melee) {
         const auto limits = runOf(d.body, [](const Node& n) { return isCmd(n, 0x4B); }, 4);
         if (!limits.empty()) out.push_back({std::string(race) + " army limits", from, limits});
     }
+    // (at the location: run the script with "Run AI script at location")
+    auto cmd = [](uint8_t op, std::vector<uint32_t> args = {}) {
+        Node n = makeCommand(op);
+        if (!args.empty()) n.args = std::move(args);
+        return n;
+    };
+    const Node nuke = cmd(0x59), recall = cmd(0x68), make = cmd(0x6B);
+    out.push_back({"Nuke here", "at the location", {make, nuke}});
+    out.push_back({"Recall here", "at the location", {recall}});
+    out.push_back({"Nuke, then recall here", "at the location", {make, nuke, cmd(0x02, {24 * 15}), recall}});
+    {
+        Node every = makeNode(K::Every);
+        every.args = {24 * 180};
+        every.lists[0] = {make, nuke};
+        out.push_back({"Keep nuking here (every 3 minutes)", "at the location", {every}});
+    }
+    out.push_back({"Harass here", "at the location", {cmd(0x5A)}});
+    out.push_back({"Defend here", "at the location", {cmd(0x2A)}});
+    out.push_back({"Disruption Web here", "at the location", {cmd(0x67)}});
     return out;
+}
+
+bool usesLocation(const std::vector<Node>& nodes) {
+    for (const Node& n : nodes) {
+        if (n.kind == K::Command)
+            if (const CommandInfo* ci = command(n.op); ci && ci->location) return true;
+        for (const auto& l : n.lists)
+            if (usesLocation(l)) return true;
+    }
+    return false;
 }
 
 Doc fromScript(const Script& s) {

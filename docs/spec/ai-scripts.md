@@ -155,7 +155,9 @@ the workspace is only for a project.
   unit's name; a frame value shows seconds at Fastest speed (24 frames); a player shows as "Player N".
 - AIS-51: The block's Add row picks a block kind, a ready-made group of blocks or a command from a list. The ready-made groups
   (`templates`): attack waves in parallel every 90 seconds, and for each race the opening (the first Build order), an attack
-  wave, the defense and the army limits of the game's melee AI (TMCx, ZMCx, PMCx, as blocks, from the game's files). Blocks can be moved by dragging the grip,
+  wave, the defense and the army limits of the game's melee AI (TMCx, ZMCx, PMCx, as blocks, from the game's files);
+  and 7 groups at the location (Nuke here, Recall here, Nuke then recall here, Keep nuking here, Harass here, Defend
+  here, Disruption Web here). Adding a group that uses the location (`usesLocation`) sets Needs a location. Blocks can be moved by dragging the grip,
   also into or out of a block that holds blocks, but not into itself. Alt+Up and Alt+Down move the selected block,
   Up and Down select, Enter edits its first value, Delete removes it.
 - AIS-52: Copy, Cut and Paste work on one block. Duplicate puts a copy after the block. A block can be turned on or off.

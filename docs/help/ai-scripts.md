@@ -26,7 +26,10 @@ When the project has no AI scripts, Build makes no file and no line.
 - Play differently by difficulty or by the enemy's race: If (with "the difficulty is") or By enemy race.
 - Give the computer units: "Make a unit at" puts a unit on the map at once, as campaign scripts do.
 - Guard or attack a place: set Needs a location to Yes, and run the script with "Run AI script at location". The
-  blocks "at the location" use that location.
+  blocks "at the location" use that location. Add a block > Ready-made has Nuke here, Recall here, Nuke then recall
+  here, Keep nuking here, Harass here, Defend here and Disruption Web here: they set Needs a location to Yes.
+- A spell that the AI has no block for (Dark Swarm, Psionic Storm, Plague, ...): use the trigger block "Order one unit
+  to a location" in the Triggers workspace.
 - Use the AI of a mod or of another map: Import from a file, and pick its aiscript.bin.
 
 Each block shows what it does when you select it. Type in the search box of Add a block to find a block or a
