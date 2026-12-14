@@ -12,6 +12,10 @@
 <ul>
 <li>Raw value: a portdata.tbl string.</li>
 <li>Type: u32 (0 to 4,294,967,295).</li>
+<li>Valid values: 1 to the last string of portdata.tbl.</li>
+<li>Special values: 0 is no string. The game then makes the file name from a name that does not exist. <em>Needs a game test.</em></li>
+<li>A bad value: a string number past the end of portdata.tbl gives an empty name, so no clip opens and the portrait shows no video.</li>
+<li>A bad value: in patch 1.17, the game loads portdata.dat again for each game. When it makes the console, it turns each string number into a pointer to the name text. A value that a map writes after that is read as an address.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>

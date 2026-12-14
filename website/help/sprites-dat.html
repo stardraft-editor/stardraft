@@ -6,6 +6,11 @@
 <ul>
 <li>Raw value: an images.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
+<li>A bad value: the patch 1.17 game does not check the value. 999 or more reads past the end of the images.dat tables. <em>Needs a game test.</em></li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>The image needs a script (<a href="images-dat.html#iscript-id">Iscript ID</a>), <a href="images-dat.html#gfx-turns">Gfx turns</a> and <a href="images-dat.html#use-full-iscript">Use full iscript</a> that suit the unit. Else, in StarCraft: Remastered, the game crashes within 2 frames.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>

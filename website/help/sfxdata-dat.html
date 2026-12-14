@@ -7,13 +7,16 @@
 <ul>
 <li>Raw value: a sfxdata.tbl string (1 is the first string; 0: no file).</li>
 <li>Type: u32 (0 to 4,294,967,295).</li>
+<li>Valid values: 1 to the last string of sfxdata.tbl.</li>
+<li>A bad value: a string number past the end of sfxdata.tbl gives an empty name. The file <code>sound\</code> does not open, and the game plays nothing.</li>
+<li>A bad value: when the program starts, the game turns each string number other than 0 into a pointer to the name text. In StarCraft: Remastered, the field holds this pointer. In patch 1.17, a value that a map writes after the start is read as an address.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>An empty name plays nothing. The file is "sound\" + the name.</li>
 <li>Entry 15 is the click sound of all buttons: the game loads it one time, and plays it with no priority or minimum volume test.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
+<p><strong>StarCraft: Remastered:</strong> The field holds a pointer to the text in sfxdata.tbl. The sources do not agree whether a map can change it: one says that the game does not support EUD access to it; one says that a new value works for a sound that the game has not loaded yet. <em>Needs a game test.</em></p>
 <h3 id="priority">Priority</h3>
 <p>When all sound channels are full, sounds with a higher priority value will not be preempted by those with a lower value.</p>
 <ul>

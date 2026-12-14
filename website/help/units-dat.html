@@ -7,6 +7,13 @@
 <ul>
 <li>Raw value: a flingy.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 208 (flingy.dat entries).</li>
+<li>A new value: the game reads the value when it makes a unit.</li>
+<li>A bad value: the patch 1.17 game does not check the value. 209 to 255 read past the ends of the flingy.dat tables. <em>Needs a game test.</em></li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>The flingy's sprite must suit a unit: a sprite from 130 to 516 (see <a href="flingy-dat.html#sprite">flingy.dat Sprite</a>).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -19,6 +26,13 @@
 <ul>
 <li>Raw value: a units.dat entry. 228 is none.</li>
 <li>Type: u16 (0 to 65,535).</li>
+<li>Valid values: 0 to 227 (units.dat entries). The game makes a subunit only for a unit of type 0 to 105: for a unit of type 106 to 227, it ignores this value.</li>
+<li>A bad value: when the game cannot make the subunit, it destroys the base unit, so no unit is made.</li>
+<li>A bad value: 229 to 65535 makes a unit of a type that does not exist. <em>Needs a game test.</em></li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>The base unit's main image needs an <a href="images-dat.html#special-overlay">images.dat Special overlay</a>: the game puts the subunit at the overlay's offset for the current frame. With no overlay file, the game reads the offsets from a file that it did not load.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -46,6 +60,11 @@
 <li>Raw value: a units.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 106 to 201 only. The other units have no value for this field.</li>
+<li>A bad value: the game does not check the value: the Command Center becomes that unit type. A value of 228 or more is not a unit type. <em>Needs a game test.</em></li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>When a Queen infests the building, the game adds the new type's <a href="#construction-animation">Construction animation</a> as an overlay, sets the hit points to the new type's maximum, and gives the button set of the new type. If the building is a rally building, the game sets its rally target to the building itself.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -57,6 +76,13 @@
 <ul>
 <li>Raw value: an images.dat entry.</li>
 <li>Type: u32 (0 to 4,294,967,295).</li>
+<li>Valid values: 0 to 998 (images.dat entries).</li>
+<li>Special values: when a Queen infests a Command Center, the game adds the new type's value as an overlay with no test for 0, so 0 adds image 0.</li>
+<li>A bad value: the game does not check the value. 999 or more reads past the images.dat tables. <em>Needs a game test.</em></li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>For a Zerg unit that is not a building, the image's script needs animation 13 (SpecialState1). When the morph in an egg or a cocoon ends and the new type has a value other than 0, the game shows this image, plays animation 13 and gives order 41 Zerg Birth.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -219,6 +245,7 @@
 <ul>
 <li>Raw value: a portdata.dat entry. 65535 is no portrait.</li>
 <li>Type: u16 (0 to 65,535).</li>
+<li>A new value: in StarCraft: Remastered, the portrait of a selected unit changes at once. Its name, rank and buttons change only when the player selects the unit again.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -302,6 +329,10 @@
 <ul>
 <li>Raw value: an upgrades.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 60 (upgrades.dat entries).</li>
+<li>Special values: with 60, the armor bonus still uses the player's level of upgrade 60.</li>
+<li>A bad value: the game does not check the value. Each player has the levels of the 46 original upgrades in one table and of the 15 Brood War upgrades in a second table. A value of 61 or more reads the Brood War levels of a later player (61 for player 1 reads upgrade 46 of player 2). Past the last player, it reads past the table. <em>Needs a game test.</em></li>
+<li>A bad value: for 61 or more, the status panel reads the icon and the name past the end of the upgrades.dat tables. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -344,6 +375,13 @@
 <ul>
 <li>Raw value: a weapons.dat entry. 130 is none.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 129 (weapons.dat entries).</li>
+<li>A new value: a unit that exists uses it from its next attack.</li>
+<li>A bad value: 131 to 255 fail every target test. The other code tests only for 130, so the range, cooldown and bullet code read past the ends of the weapons.dat tables. <em>Needs a game test.</em></li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>The unit's main image script needs GndAttkInit (animation 2) and GndAttkRpt (animation 5), and <a href="images-dat.html#use-full-iscript">images.dat Use full iscript</a> 1. The game only starts these animations: the script's attack command makes the bullet.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -378,6 +416,13 @@
 <ul>
 <li>Raw value: a weapons.dat entry. 130 is none.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 129 (weapons.dat entries).</li>
+<li>A new value: the game reads the value again at each attack check and each shot.</li>
+<li>A bad value: as for <a href="#ground-weapon">Ground weapon</a>, 131 to 255 fail every target test, and the range, cooldown and bullet code read past the ends of the weapons.dat tables. <em>Needs a game test.</em></li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>The unit's main image script needs AirAttkInit (animation 3) and AirAttkRpt (animation 6), and <a href="images-dat.html#use-full-iscript">images.dat Use full iscript</a> 1. The game only starts these animations: the script's attack command makes the bullet.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -461,6 +506,15 @@
 <ul>
 <li>Raw value: an orders.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 188 (orders.dat entries).</li>
+<li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value. <em>Needs a game test.</em></li>
+<li>A bad value: an order that plays an animation that the unit's main image script does not have can give a unit that the game does not draw, or a crash.</li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>The game gives this order only to a unit of a computer slot. A rescuable slot gets order 161 and a neutral slot gets order 162.</li>
+<li>A unit with <a href="#special-ability-flags">Special ability flags</a> Single entity (0x800) gets <a href="#human-ai-idle">Human AI idle</a> when the game makes it, also for a computer.</li>
+<li>When a unit changes owner, the game gives it the idle order of the new owner's slot type. It skips a Single entity unit, 73 Protoss Interceptor, 85 Protoss Scarab, 14 Terran Nuclear Missile and a unit that is not complete.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -472,6 +526,14 @@
 <ul>
 <li>Raw value: an orders.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 188 (orders.dat entries).</li>
+<li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value. <em>Needs a game test.</em></li>
+<li>A bad value: an order that plays an animation that the unit's main image script does not have can give a unit that the game does not draw, or a crash.</li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>The game gives this order to a unit of each slot type other than computer, rescuable and neutral. A unit with Single entity (0x800) always gets it when the game makes it.</li>
+<li>When the game makes a building, the building's first order is this value. Another unit has order 23 Nothing until it is complete.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -483,6 +545,8 @@
 <ul>
 <li>Raw value: an orders.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 188 (orders.dat entries).</li>
+<li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value, and 189 or more gives an order that the game has no code for. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -495,6 +559,13 @@
 <ul>
 <li>Raw value: an orders.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 188 (orders.dat entries).</li>
+<li>Special values: a spell order makes the unit use the cast and range rules of the spell, not the weapon cooldown.</li>
+<li>A bad value: as for <a href="#attack-move">Attack move</a>, the game does not check the value, and 189 or more gives an order that the game has no code for. <em>Needs a game test.</em></li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>A fog target order with <a href="orders-dat.html#obscured-order">orders.dat Obscured order</a> 8 also gives this order.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -506,6 +577,8 @@
 <ul>
 <li>Raw value: an orders.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 188 (orders.dat entries).</li>
+<li>A bad value: the game does not check an order when it gives it. With 189 or more, the game has no code for the order: the unit does nothing with it, and the game reads the orders.dat fields past their ends. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -530,6 +603,8 @@
 </ul>
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
+<li>Special values: on a <a href="#rally-building">Rally Building</a>, 0 acts as 2. A hallucination uses 1 in place of 4 or 5.</li>
+<li>A bad value: 7 to 255 make the game call a function from past the end of its list of 7 click functions. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -606,6 +681,12 @@
 </ul>
 <ul>
 <li>Raw value: a set of 32 flags.</li>
+<li>Valid values: any set of the 32 bits. No bit makes the game crash. In patch 1.17, no code tests the bits 0x40000 and 0x800000.</li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>Cloakable (0x200) works only for the 8 types that have a cloak technology: 1, 8, 16, 21, 51, 99, 100 and 104 (see <a href="#cloaker">Cloaker</a>). For another type, the cloak command asks for technology 44 (none), and the game refuses it.</li>
+<li>Burrowable (0x100000): the burrow and unburrow commands also need the tech use check of technology 11 Burrowing to pass for the unit.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -682,6 +763,8 @@
 <li>0x40 Independent: Unused.</li>
 <li>0x80 Neutral: Preplaced units will not be removed in non-UMS game modes.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Special values: with more than one race bit, the parts of the game do not agree. The race test of a unit takes Zerg, then Protoss, then Terran. The supply count and the race count by type take Zerg, then Terran, then Protoss. The game does not crash.</li>
+<li>Special values: with no race bit, the race is 4 (none), and the supply limit for the unit is 0.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -758,6 +841,9 @@
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
+<li>Valid values: 1 to 1143 (sfxdata.dat entries).</li>
+<li>Special values: 0 is no sound: the game plays nothing for the sound 0.</li>
+<li>A bad value: for 1144 or more, the game reads the minimum volume, the flags and the sound cache data past the ends of their tables (1144 rows) before it refuses the sound. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -769,6 +855,8 @@
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
+<li>Valid values: 1 to 1143 (sfxdata.dat entries); for 1144 or more, see <a href="#ready-sound">Ready sound</a>. The sound plays only for the player who selected the unit.</li>
+<li>Special values: 0 gives no sound: the game plays nothing for the sound 0, so Start = End = 0 gives no sound.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -780,6 +868,8 @@
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
+<li>Valid values: a sfxdata.dat entry not below <a href="#what-sound-start">What sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
+<li>A bad value: End = Start - 1 makes the random pick divide by 0 (End - Start + 1), so the game crashes when a player selects the unit. A lower End makes the pick take a sound from Start upward.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -792,6 +882,8 @@
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
+<li>Valid values: 1 to 1143 (sfxdata.dat entries); for 1144 or more, see <a href="#ready-sound">Ready sound</a>.</li>
+<li>Special values: with 0, the unit plays only What sounds.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -804,6 +896,8 @@
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
+<li>Valid values: a sfxdata.dat entry not below <a href="#piss-sound-start">Piss sound start</a>.</li>
+<li>A bad value: an End below Start never plays a Piss sound: the click count test always fails, so the game resets the count and plays a What sound. The game does not crash.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -816,6 +910,7 @@
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
+<li>Valid values: 1 to 1143 (sfxdata.dat entries); for 1144 or more, see <a href="#ready-sound">Ready sound</a>. No sound plays when the player's voice setting is off.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -828,6 +923,8 @@
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
+<li>Valid values: a sfxdata.dat entry not below <a href="#yes-sound-start">Yes sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
+<li>A bad value: End = Start - 1 makes the random pick divide by 0, so the game crashes when the player gives the unit an order.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>

@@ -43,6 +43,8 @@
 <ul>
 <li>Raw value: an <a href="upgrades-dat.html">upgrades.dat</a> entry.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 60 (upgrades.dat entries).</li>
+<li>A bad value: the game does not check the value. As for <a href="units-dat.html#armor-upgrade">units.dat Armor upgrade</a>, 61 or more reads the Brood War upgrade levels of a later player, and past the last player it reads past the table. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -132,6 +134,10 @@
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
 <li>Type: u8 (0 to 255).</li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>The bullet's image script must run <code>domissiledmg</code> or <code>dogrddamage</code>: the hit action of the Explosion type runs only then.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -286,6 +292,8 @@
 <ul>
 <li>Raw value: a set of flags.</li>
 <li>Type: u16 (0 to 65,535).</li>
+<li>Valid values: the 9 bits 0x001 to 0x100. The game tests no higher bit, so such a bit has no effect. No bit makes the game crash.</li>
+<li>Special values: without Air (0x001) and Ground (0x002), the weapon cannot target any unit.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -335,6 +343,12 @@
 <ul>
 <li>Raw value: a flingy.dat entry.</li>
 <li>Type: u32 (0 to 4,294,967,295).</li>
+<li>Valid values: 1 to 208 (flingy.dat entries).</li>
+<li>A bad value: the patch 1.17 game does not check the value when it makes the bullet. It cuts the value to 16 bits, and 209 or more reads past the ends of the flingy.dat tables. <em>Needs a game test.</em></li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>The flingy's sprite must have a bullet image: the image's script must run <code>domissiledmg</code> or <code>dogrddamage</code>, else the bullet deals no damage.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>

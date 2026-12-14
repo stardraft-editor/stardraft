@@ -7,6 +7,9 @@
 <ul>
 <li>Raw value: an images.tbl string.</li>
 <li>Type: u32 (0 to 4,294,967,295).</li>
+<li>Valid values: 1 to the last string of images.tbl. The game loads each file one time, when the program starts. Images with the same value share one loaded file.</li>
+<li>Special values: 0 is no file: the image has no frames. In patch 1.17, the game then reads the frame count of the lowest image with 0 from a file that it did not load, so a crash at start-up is likely. <em>Needs a game test.</em></li>
+<li>A bad value: a string number past the end of images.tbl gives an empty name (the file <code>unit\</code>).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -106,6 +109,10 @@
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 17 (18 functions). The game reads the value only when it makes an image.</li>
+<li>Special values: 11 uses the image's color data as its unit, and an image that the game makes from images.dat has 0 there. In StarCraft: Remastered, the game crashes when it makes a unit with such an image.</li>
+<li>Special values: 17 moves the flash from step 48 to step 63, one step each 3 frames. Then the image plays its Death animation (1). In StarCraft: Remastered, the game crashes when a unit with such an image stays for about 2 seconds or more.</li>
+<li>A bad value: in patch 1.17, 18 or more makes the game take its update and draw functions from past the end of its two lists of 18 functions, so it calls a wrong address. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -144,6 +151,12 @@
 <ul>
 <li>Raw value: a choice. The form names the values 0 to 5.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: each of 1 to 7 is a light table of the tileset, the file <code>Tileset\&lt;tileset&gt;\&lt;name&gt;.pcx</code>.</li>
+<li>A bad value: when the game saves or loads a game, it reads light table (value - 1) with no range check, so 0 reads the 4 bytes before the list (patch 1.17). <em>Needs a game test.</em></li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li><a href="#draw-function">Draw function</a> 9. In StarCraft: Remastered, Draw function 9 draws as Draw function 0, so this value changes no color.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -164,6 +177,12 @@
 <ul>
 <li>Raw value: an iscript entry.</li>
 <li>Type: u32 (0 to 4,294,967,295).</li>
+<li>A bad value: an ID that iscript.bin does not have stops the game with the error "script N does not exist" when the game makes an image with it.</li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>The script must have each animation that the game asks for. The game does not check an animation number against the script's header type (2 to 28 animations): for a missing animation, it reads other bytes as the start position, and 0 starts the script at the first byte of iscript.bin. The result can be wrong behavior or a crash. See <a href="iscript-bin.html#header-types">Header types</a>.</li>
+<li>Animations other than 0 (Init) and 1 (Death) play only when <a href="#use-full-iscript">Use full iscript</a> is 1.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>

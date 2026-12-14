@@ -72,6 +72,9 @@
 <ul>
 <li>Raw value: a <a href="weapons-dat.html">weapons.dat</a> entry. 130 is none.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 129 (weapons.dat entries).</li>
+<li>Special values: 130 is no weapon. For an order with <a href="#use-weapon-targeting">Use weapon targeting</a> set, 130 makes the click check use the own weapons of each selected unit. When no unit can act, the game shows the error but sends the order all the same.</li>
+<li>A bad value: 130 or more fails the target test. So a click spell with Use weapon targeting set always stops with an error, and the image script command <code>castspell</code> does nothing. The range test does not check the value: 130 or more reads past the end of the weapons.dat range data.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -85,6 +88,8 @@
 <ul>
 <li>Raw value: a <a href="techdata-dat.html">techdata.dat</a> entry. 44 is none.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 43 (techdata.dat entries).</li>
+<li>A bad value: when the player gives the order, a value from 45 to 255 goes to the tech use check. The check refuses it (error 0x11), so no selected unit takes the order. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -118,6 +123,12 @@
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: the animation numbers of the image script, 0 to 27. Each script header type has 2 to 28 of them.</li>
+<li>A bad value: the game does not check the value against the caster's script. For an animation that the script does not have, the game reads a wrong start position (see <a href="images-dat.html#iscript-id">images.dat Iscript ID</a>), and a crash can occur.</li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>Each image of the caster needs <a href="images-dat.html#use-full-iscript">images.dat Use full iscript</a> 1 for an animation other than 0 and 1: else the image does not play it.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -156,6 +167,9 @@
 <ul>
 <li>Raw value: an orders.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
+<li>Valid values: 0 to 188 (orders.dat entries).</li>
+<li>Special values: 189 is no order. When the player clicks a unit under the fog of war with an order whose value is 189, the game drops the unit type of the fog image (it uses 228, none) before it checks the target.</li>
+<li>A bad value: the game does not check the value: the unit gets it as its next order when the fog target becomes a unit. With 190 or more, the game has no code for the order: the unit does nothing with it, and the game reads the orders.dat fields past their ends. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>

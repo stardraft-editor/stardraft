@@ -6,6 +6,12 @@
 <ul>
 <li>Raw value: a sprites.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
+<li>Valid values: 0 to 516 (the 517 sprites.dat entries).</li>
+<li>A bad value: the patch 1.17 game does not check the value. 517 or more reads past the end of the sprites.dat tables. <em>Needs a game test.</em></li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>A unit that a player can select needs a sprite from 130 to 516: only these sprites have the sprites.dat fields <a href="sprites-dat.html#sel-circle-image">Sel.circle image</a>, <a href="sprites-dat.html#sel-circle-offset">Sel.circle offset</a> and <a href="sprites-dat.html#health-bar">Health bar</a>. For a sprite from 0 to 129, the game reads data before the start of these fields.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -89,6 +95,11 @@
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
 <li>Type: u8 (0 to 255).</li>
+<li>A bad value: the game does not check the value. No value from 3 to 255 makes the game crash.</li>
+</ul>
+<p><strong>Needs:</strong></p>
+<ul>
+<li>With 2, the game measures the top speed from animation 11 (Walking) of the script of the main image (<a href="images-dat.html#iscript-id">images.dat Iscript ID</a>). If the script gives animation 11 the position 0, the game does not measure it: the unit keeps its top speed from before.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
