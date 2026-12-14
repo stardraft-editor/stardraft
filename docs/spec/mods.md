@@ -150,6 +150,10 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-62: Tools > Cosmonarchy > Mod terrain mapper edits the rules: the list of terrains, the example painted with the real brush, the target rect, a checklist of the
   template's rects, the tileset's tiles, Load and Save for `.isom` files. Closing with changes asks Save, Do not save or Cancel.
   Its texts are terse and technical (not STE100).
+- MOD-71: The mapper's New terrain keeps the template picked. When the Border needs another border of this tileset with the same shapes (one at
+  the Border's level), the rects pair with the picked border's by their shapes: the variants, the Template tiles, Rectangle match and Match by
+  offset show the picked border's tiles. A template of another tileset with no border of its shapes here gets a stand-in on the Border
+  itself when the Border is a game terrain with borders on it, so that the canvas puts no other ground between the Border and the terrain.
 - MOD-64: The tile groups that the mod adds have terrains learned from the mod's maps (`cmbw_isom.inc`), so that the Tiles list's terrain filter and the terrain checks know them.
 - MOD-65: A Cosmonarchy tab has the mod's brushes as stamps named `Cosmonarchy_<folder>_<name>`, from the SCMDraft brush files in the StarCraft folder. They are the mod's, not the user's: they have no file of their own, and are read once for each tileset.
 - MOD-66: Tools > Cosmonarchy > Repair ISOM makes the map's ISOM again from its tiles. It is one undo step, and the tiles stay.
