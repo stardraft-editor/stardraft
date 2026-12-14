@@ -119,7 +119,10 @@ public:
             html_.setHtml(narrow(shellKeysText(widen(withYourKeys(page_, p->html)))), stardraft::helpOnlineUrl(page_));
         pendingAnchor_ = true;
         scrollToAnchor();
-        if (search_.text().empty()) selectPageRow();
+        if (search_.text().empty()) {
+            if (!samePage) fill();  // (the new page's headings under its row)
+            else selectPageRow();
+        }
         relayout();
     }
     // Back: the page before (false: none); the page shown goes to Forward's list.
@@ -158,19 +161,29 @@ public:
     // The search's words (as typed: the list follows).
     void setSearch(const std::wstring& t) { search_.setText(t); }
     std::wstring searchText() const { return search_.text(); }
-    // The list's rows: the pages (no search), or the places that have the words.
+    // The list's rows: the pages (no search), with the headings (h2 and h3) of the page shown under its row, as the web
+    // help's side bar has them; or the places that have the words.
     bool searching() const { return !hits_.empty() || !search_.text().empty(); }
     int rows() const { return list_.count(); }
     std::wstring rowTitle(int i) const {
         if (searching()) return i >= 0 && i < int(hits_.size()) ? widen(hits_[size_t(i)].title) : L"";
+        const stardraft::HelpSection* s = rowSection(i);
+        if (s) return widen(s->title);
         const auto& pages = stardraft::helpPages();
         if (i == 0 && !pages.empty()) return L"Contents";  // (the index)
-        return i >= 0 && i < int(pages.size()) ? widen(pages[size_t(i)].title) : L"";
+        return i >= 0 && i < int(rows_.size()) ? widen(pages[size_t(rows_[size_t(i)].page)].title) : L"";
     }
     std::string rowTopic(int i) const {
         if (searching()) return i >= 0 && i < int(hits_.size()) ? hits_[size_t(i)].page + (hits_[size_t(i)].anchor.empty() ? "" : "#" + hits_[size_t(i)].anchor) : "";
-        const auto& pages = stardraft::helpPages();
-        return i >= 0 && i < int(pages.size()) ? pages[size_t(i)].name : "";
+        if (i < 0 || i >= int(rows_.size())) return "";
+        const std::string& name = stardraft::helpPages()[size_t(rows_[size_t(i)].page)].name;
+        const stardraft::HelpSection* s = rowSection(i);
+        return s ? name + "#" + s->id : name;
+    }
+    // The heading of row `i` when it is a heading's row (not a page's), else null.
+    const stardraft::HelpSection* rowSection(int i) const {
+        if (searching() || i < 0 || i >= int(rows_.size()) || rows_[size_t(i)].section < 0) return nullptr;
+        return &stardraft::helpPages()[size_t(rows_[size_t(i)].page)].sections[size_t(rows_[size_t(i)].section)];
     }
     int selectedRow() const { return list_.isSelected(list_.cursor()) ? list_.cursor() : -1; }
     // A click on row `i` (as the list's click: it selects the row, and the window shows its place).
@@ -208,6 +221,7 @@ public:
             c.setFont(of);
         }
         if (pendingAnchor_) scrollToAnchor();
+        followScroll();
     }
     void resized() override {
         relayout();
@@ -248,20 +262,58 @@ private:
         pendingAnchor_ = false;
         invalidate();
     }
-    // The list: the pages, or the search's places.
+    // The list: the pages with the shown page's headings, or the search's places.
     void fill() {
         hits_ = stardraft::helpSearch(narrow(search_.text()));
+        rows_.clear();
+        const auto& pages = stardraft::helpPages();
+        for (size_t i = 0; i < pages.size(); ++i) {
+            rows_.push_back({int(i), -1});
+            if (pages[i].name != page_) continue;
+            for (size_t k = 0; k < pages[i].sections.size(); ++k)
+                if (pages[i].sections[k].level == 2 || pages[i].sections[k].level == 3) rows_.push_back({int(i), int(k)});
+        }
+        headingY_.clear(), headingYWidth_ = -1;
         list_.setCount(0);  // (a new list: the old rows' selection goes)
         list_.setRowHeight(searching() ? 46 : 30);
-        list_.setCount(searching() ? int(hits_.size()) : int(stardraft::helpPages().size()));
+        list_.setCount(searching() ? int(hits_.size()) : int(rows_.size()));
         list_.setScrollTop(0);
         if (!searching()) selectPageRow();
         invalidate();
     }
+    // The row of the place shown (its heading's row), else the page's row.
+    int placeRow() const {
+        int pageRow = -1;
+        for (size_t i = 0; i < rows_.size(); ++i) {
+            if (stardraft::helpPages()[size_t(rows_[i].page)].name != page_) continue;
+            if (rows_[i].section < 0) pageRow = int(i);
+            else if (!anchor_.empty() && rowSection(int(i))->id == anchor_) return int(i);
+        }
+        return pageRow;
+    }
     void selectPageRow() {
-        const auto& pages = stardraft::helpPages();
-        for (size_t i = 0; i < pages.size(); ++i)
-            if (pages[i].name == page_) list_.selectOnly(int(i)), list_.ensureVisible(int(i));
+        const int r = placeRow();
+        if (r >= 0) list_.selectOnly(r), list_.ensureVisible(r);
+    }
+    // While the page scrolls, the row of the last heading above the top of the view is selected (the page's row above
+    // the first heading), as on the web.
+    void followScroll() {
+        if (searching() || rows_.empty() || html_.contentHeight() <= 0) return;
+        const int w = html_.width();
+        if (w != headingYWidth_) {
+            headingY_.assign(rows_.size(), -1);
+            for (size_t i = 0; i < rows_.size(); ++i)
+                if (const stardraft::HelpSection* s = rowSection(int(i)); s) headingY_[i] = html_.anchorY(s->id);
+            headingYWidth_ = w;
+        }
+        int r = -1;
+        const int top = scroll_.offsetY() + scale(16);
+        for (size_t i = 0; i < rows_.size(); ++i) {
+            if (stardraft::helpPages()[size_t(rows_[i].page)].name != page_) continue;
+            if (rows_[i].section < 0) r = r < 0 ? int(i) : r;
+            else if (headingY_[i] >= 0 && headingY_[i] <= top) r = int(i);
+        }
+        if (r >= 0 && !list_.isSelected(r)) list_.selectOnly(r), list_.ensureVisible(r);
     }
     void pick(int i) {
         const std::string t = rowTopic(i);
@@ -275,6 +327,11 @@ private:
             const int mid = (r.top + r.bottom) / 2;
             c.text({x, r.top + scale(4), right, mid + scale(1)}, widen(hit.title), kitpaint::rowText(s.selected), draw::kMiddle | draw::kEllipsis);
             c.text({x, mid, right, r.bottom - scale(4)}, widen(hit.pageTitle), kDim, draw::kMiddle | draw::kEllipsis);
+            return;
+        }
+        if (const stardraft::HelpSection* h = rowSection(i)) {  // a heading of the page shown: under its row, dim
+            const int in = scale(h->level == 2 ? 14 : 26);
+            c.text({x + in, r.top, right, r.bottom}, rowTitle(i), s.selected ? kitpaint::rowText(true) : kDim, draw::kMiddle | draw::kEllipsis);
             return;
         }
         c.text({x, r.top, right, r.bottom}, rowTitle(i), kitpaint::rowText(s.selected), draw::kMiddle | draw::kEllipsis);
@@ -322,6 +379,12 @@ private:
     std::vector<std::string> history_;  // the topics before, the newest last (Back)
     std::vector<std::string> ahead_;    // the topics that Back left, the nearest last (Forward)
     std::vector<stardraft::HelpHit> hits_;
+    struct Row {
+        int page, section;  // the page's index in helpPages(); its heading's index in its sections, -1: the page's row
+    };
+    std::vector<Row> rows_;       // the rows when there is no search
+    std::vector<int> headingY_;   // each heading row's place in the laid-out page (-1: a page's row)
+    int headingYWidth_ = -1;      // the page width that headingY_ is for
     bool pendingAnchor_ = false;  // the page's place is to be shown once the page is laid out
     bool inWorkspace_ = false;
     SearchBox search_;

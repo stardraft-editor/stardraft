@@ -5538,7 +5538,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
 HELP_PAGES = ["index", "getting-started", "symmetry-copies", "values-and-units", "terrain-mirror", "learned-terrain", "remix-brush",
               "area-measurement", "keyboard-shortcuts", "classic-triggers", "eud-triggers", "trigger-checks", "dynamic-triggers", "ai-scripts", "units-dat", "weapons-dat",
               "flingy-dat", "sprites-dat", "images-dat", "upgrades-dat", "techdata-dat", "orders-dat", "sfxdata-dat",
-              "portdata-dat", "cunit", "cbullet", "cflingy", "cthingy", "csprite", "cimage", "corder", "credits"]  # (website/help/index.html's order)
+              "portdata-dat", "iscript-bin", "cunit", "cbullet", "cflingy", "cthingy", "csprite", "cimage", "corder", "credits"]  # (website/help/index.html's order)
 
 
 def help_lines(output):
@@ -5586,10 +5586,22 @@ def check_help_page(page, place, title, opened=None, rows="pages"):
         if h["list"] != rows:
             return f"the list has the {h['list']}, not the {rows}"
         if rows == "pages":
-            if [t for _, t in h["row"]] != HELP_PAGES:
-                return f"the list's pages are {[t for _, t in h['row']]}"
-            if h["row"][0][0] != "Contents" or h["selected"] != HELP_PAGES.index(page):
-                return f"the first row is \"{h['row'][0][0]}\", the row {h['selected']} is selected (not {HELP_PAGES.index(page)})"
+            # The pages' rows, and under the shown page's row its headings (h2 and h3), as on the web.
+            pages = [t for _, t in h["row"] if "#" not in t]
+            if pages != HELP_PAGES:
+                return f"the list's pages are {pages}"
+            topics = [t for _, t in h["row"]]
+            at = topics.index(page)
+            heads = []
+            for t in topics[at + 1:]:
+                if not t.startswith(page + "#"):
+                    break
+                heads.append(t)
+            if len(topics) != len(HELP_PAGES) + len(heads) or (page != "index" and not heads):
+                return f"the list has {len(topics) - len(HELP_PAGES)} heading rows, {len(heads)} under {page}"
+            want = topics.index(page + "#" + place) if place and page + "#" + place in topics else at
+            if h["row"][0][0] != "Contents" or h["selected"] != want:
+                return f"the first row is \"{h['row'][0][0]}\", the row {h['selected']} is selected (not {want})"
         if "Send feedback about this page" not in h["buttons"] or "Open in browser" not in h["buttons"]:
             return f"the buttons are {h['buttons']}"
         if h["feedback"] != "Help page: " + title:

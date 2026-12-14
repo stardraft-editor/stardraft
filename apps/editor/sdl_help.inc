@@ -181,7 +181,7 @@ void sdlHelpShotLines(bool any) {
                     v.scroller().maxOffsetY());
     std::printf("help: laid out %d x %d px, online %s\n", v.html().width(), v.html().contentHeight(), v.onlineUrl().c_str());
     std::printf("help: list of %d rows (%s), selected %d\n", v.rows(), v.searching() ? "search" : "pages", v.selectedRow());
-    for (int i = 0; i < v.rows() && i < 40; ++i) std::printf("help: row %d \"%s\" %s\n", i, narrow(v.rowTitle(i)).c_str(), v.rowTopic(i).c_str());
+    for (int i = 0; i < v.rows() && i < 400; ++i) std::printf("help: row %d \"%s\" %s\n", i, narrow(v.rowTitle(i)).c_str(), v.rowTopic(i).c_str());
     std::string buttons;
     for (const std::wstring& b : v.buttons()) buttons += (buttons.empty() ? "" : ", ") + narrow(b);
     std::printf("help: buttons %s; feedback names \"%s\"\n", buttons.c_str(), narrow(v.feedbackName()).c_str());
