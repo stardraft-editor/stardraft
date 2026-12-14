@@ -131,6 +131,12 @@
 <ul>
 <li>The Middle Splash radius is the <a href="#medium-splash-range">Medium splash range</a> on the form. The Removal Timer of a bullet is its <a href="#remove-after">Remove after</a> field.</li>
 </ul>
+<p><strong>Correction:</strong> 5 Nuclear Missile: the damage is 2/3 of the target's maximum hit points (not a third) plus its maximum shields, and at least 500.</p>
+<p><strong>Correction:</strong> 8 EMP Shockwave: the area is the Inner splash range of weapon 33 EMP Shockwave, whatever weapon hits. A hallucination in the area dies. A unit in Stasis keeps its shields and energy.</p>
+<p><strong>Correction:</strong> 10 Ensnare: it lasts 75 steps of 8 frames (600 frames), not 71.</p>
+<p><strong>Correction:</strong> 11 Plague: it lasts 75 steps of 8 frames (600 frames). Each step deals the Damage amount of weapon 60 x 256 / 76 (not 71), in 1/256 of a point.</p>
+<p><strong>Correction:</strong> 18 Corrosive Acid: the acid spores go only on air units of other players that are not buildings, and a unit has at most 9. Each spore lasts 150 steps of 8 frames.</p>
+<p><strong>Correction:</strong> 24 Splash (Air): the target takes full damage when it is inside the Inner splash range. Else one random unit inside the Outer splash range takes full damage. Then each other unit inside the Outer splash range takes 1/2 damage inside the Medium splash range and 1/4 outside it. The game skips the target, the unit 73 Interceptor, burrowed units and the units of the bullet's owner, but not the random unit. The weapon's Target flags select the units.</p>
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
 <li>Type: u8 (0 to 255).</li>
@@ -142,7 +148,7 @@
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game has a hit action only for the values 0 to 18, 21, 22 and 24. A bullet with another value (19, 20, 23, or 25 and more) stops the game with an error.</li>
-<li>The value 5 (Nuclear Missile) deals 2/3 of the target's current hit points plus its maximum shields (at least 500), not the Damage amount. (The table above says a third.)</li>
+<li>The value 5 (Nuclear Missile) deals 2/3 of the target's maximum hit points (units.dat <a href="units-dat.html#hit-points">Hit points</a>) plus its maximum shields (units.dat <a href="units-dat.html#shield-amount">Shield amount</a>, only when <a href="units-dat.html#shield-enable">Shield enable</a> is set), and at least 500. It does not use the Damage amount. The game uses the current hit points only when the units.dat Hit points of the target is 0.</li>
 <li>The values 3 and 24 do not damage the units of the bullet's owner, but they damage the target.</li>
 <li>The value 8 (EMP Shockwave) always uses the <a href="#inner-splash-range">Inner splash range</a> of weapon 33. The value 9 (Irradiate) always uses the time and the damage of weapon 34. The value 11 (Plague) always uses the damage of weapon 60, divided by 76 (fixed in the game; the table above says 71). See <a href="#fixed-spell-weapon">Fixed Spell Weapon</a>.</li>
 <li>Weapon 109 (Subterranean Spines) with the value 2, 3 or 5 uses a splash of its own. See <a href="#109-subterranean-spines">109 Subterranean Spines</a>.</li>
@@ -157,8 +163,9 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>Each Acid Spore on the unit adds 1/8 of the value (at least 3). The game then keeps the result in its limits and adds a random -1, 0 or +1.</li>
+<li>Each Acid Spore on the unit adds 1/8 of the value (at least 3). Then the game halves the result when the unit attacks faster (Stim Packs or the attack speed flag of Adrenal Glands), and adds 1/4 when it attacks slower (Ensnare). Stim Packs and the flag together halve it only once, and a faster attack and Ensnare together cancel. The game keeps the result from 5 to 250 and adds a random -1, 0, +1 or +2.</li>
 <li>The value of weapon 34 is the time of Irradiate for each weapon with the Explosion type 9: Irradiate lasts this value x 8 frames. See <a href="#fixed-spell-weapon">Fixed Spell Weapon</a>.</li>
+<li>Weapon 34: the game divides each Irradiate damage by this value, with no check for 0. When the value is 0 from the start of the game, an Irradiate gets a time of 0 and deals no damage, so the game does not divide. When the value becomes 0 while a unit has Irradiate (for example by an EUD write), the next damage divides by 0, and the game stops with an error. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h2 id="range-and-splash">Range and splash</h2>
@@ -190,7 +197,7 @@
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game adds the range upgrades of some units to it. See <a href="#range-bonus-weapon">Range Bonus Weapon</a> and the <a href="units-dat.html#range-upgrade">Range Upgrade</a> of units.dat.</li>
-<li>When the game makes a unit, the unit's <a href="units-dat.html#target-acquisition-range">Target acquisition range</a> becomes at least this value / 32 (whole tiles: the rest is dropped). The game does this for the ground and air weapons of the unit and of its Subunit 1.</li>
+<li>When a game starts, the game sets the <a href="units-dat.html#target-acquisition-range">Target acquisition range</a> of each unit type to at least this value / 32 (whole tiles: the rest is dropped), for the ground and air weapons of the type. For a unit with a Subunit 1, the game uses only the subunit's weapons and the subunit's Target acquisition range, and writes the result to the base unit. The base unit's own value and weapons are not used.</li>
 <li>The radius of a unit's cloaking field (the Arbiter's) is the Maximum range of the unit's air weapon.</li>
 <li>With the <a href="#weapon-behavior">Weapon behavior</a> 9, the bullet flies to this range + 20 pixels.</li>
 </ul>
@@ -257,9 +264,9 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The radius of quarter damage in a splash. Weapon 109 (Subterranean Spines) does not use it with its splash.</li>
-<li>The value of weapon 54 is the distance at which an Infested Terran explodes, whatever its own weapon is. See <a href="#fixed-spell-weapon">Fixed Spell Weapon</a>.</li>
-<li>Computer AI: the AI uses it as the distance when it looks for a group of targets.</li>
+<li>The radius of quarter damage in a splash. The game looks for the units of a splash only in a square around the hit, with this distance on each side. For weapon <a href="#109-subterranean-spines">109 Subterranean Spines</a>, the units take damage only inside the Inner splash range, and only inside this square.</li>
+<li>The value of weapon 54 is the largest distance at which a unit with a suicide attack (orders 134 and 135) explodes, whatever its own weapon is. See <a href="#fixed-spell-weapon">Fixed Spell Weapon</a>.</li>
+<li>Computer AI: the AI does not read this field. When it looks for a group of targets for Plague or Psionic Storm, it uses a fixed distance of 96 pixels.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
@@ -352,7 +359,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The value 0 means "no bullet": the weapon makes nothing, and the unit counts as unable to attack with it.</li>
+<li>The value 0 means "no bullet": the image script commands <code>attack</code>, <code>attackwith</code>, <code>castspell</code> and <code>useweapon</code> make nothing. The command <code>attackmelee</code> still deals the damage. When a unit's ground weapon has 0, the unit aims ahead of a moving target when it chases it, as the unit 47 Scourge does.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="weapon-behavior">Weapon behavior</h3>
@@ -370,6 +377,8 @@
 <tr><td>8</td><td>Attack Target 3x3 Area (the form calls it Attack target area)</td><td>Same as Fly and Follow Target, but each use of the weapon cycles through a list of predefined offset points, which are set relative to the target. (e.g. Valkyrie)</td></tr>
 <tr><td>9</td><td>Go to Max. Range (the form calls it Go to maximum range)</td><td>Bullet aims at the point that is at the weapon's Max Range, aligned with the attacker and target. (e.g. Lurker)</td></tr>
 </table>
+<p><strong>Correction:</strong> 3 Persist on Target Site: the bullet deals its damage each 7 frames, not each 8, while its <a href="#remove-after">Remove after</a> counts down.</p>
+<p><strong>Correction:</strong> 4 Appear on Target Site: it is not the same as 2. The bullet starts at the target place and needs no target unit.</p>
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
 <li>Type: u8 (0 to 255).</li>
@@ -377,12 +386,12 @@
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>Only the values 0 to 9 have an effect. Another value makes no bullet.</li>
-<li>With 2, the bullet starts at the target, and it needs a target unit: with no target, there is no bullet. With 4, it starts at the target place. With the other values, it starts at the attacker, moved by the <a href="#forward-offset">Forward offset</a> and the <a href="#upward-offset">Upward offset</a>.</li>
+<li>With 2, the bullet starts at the target, and it needs a target unit: with no target, there is no bullet. With 4, it starts at the target place. With the other values, it starts at the attacker, moved by the <a href="#forward-offset">Forward offset</a> and the <a href="#upward-offset">Upward offset</a>. The image script command <code>useweapon</code> always makes the bullet at the target place, with no offset and no target check.</li>
 <li>With 6, the attacker destroys itself.</li>
-<li>With 7, the bullet hits up to 3 units. Each bounce deals 1/3 of the damage of the hit before it.</li>
+<li>With 7, the bullet hits up to 3 units. With the <a href="#explosion-type">Explosion type</a> 1, each bounce deals 1/3 of the damage of the hit before it (full, 1/3, 1/9). With another Explosion type, each hit has the full effect.</li>
 <li>With 8, the bullet aims at the points of a fixed list around the target, one after the other.</li>
 <li>With 9, the bullet flies to the <a href="#maximum-range">Maximum range</a> + 20 pixels.</li>
-<li>Computer AI: the AI casts Dark Swarm on an enemy that attacks one of its ground units whose ground weapon has the value 5 (a melee unit), and only when the enemy's ground weapon has the value 0, 1, 2, 4 or 7 (not 3, 5 or 6).</li>
+<li>Computer AI: the AI casts Dark Swarm on an enemy that attacks a ground unit (with no subunit) of the AI or of an ally, when that unit's ground weapon has the value 5. The ground weapon of the enemy (or of its turret) must have the value 0, 1, 2, 4 or 7 (not 3, 5 or 6). The enemy must also have no chance to miss that unit (for example, the enemy is not on lower ground than that unit).</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
@@ -407,7 +416,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>When the time ends, the game removes the bullet.</li>
+<li>When the time ends, the bullet stops its flight and runs its hit (image script animation 1, Death) at its place, as when it reaches its target. A bullet that leaves the map ends at once. With the <a href="#weapon-behavior">Weapon behavior</a> 3, the bullet deals its damage each 7 frames while the time counts down. The behaviors 2, 4, 5, 6 and 7 do not use the time.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
@@ -425,7 +434,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The value 0 gives no turn. Another value turns the new bullet by this amount, to the left or to the right. The side changes from one shot to the next of the same attacker.</li>
+<li>The value 0 gives no turn. Another value turns the new bullet by this amount, to the left or to the right. When the same attacker made the last turned bullet, the side changes; else the game picks the side at random.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
@@ -514,7 +523,7 @@
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h2 id="hardcoded-behavior-by-weapon">Hardcoded behavior by weapon</h2>
 <p>The game's code treats the weapons below differently from the others. No weapons.dat value can give these behaviors to another weapon, or take them away. A link is a behavior that more than one weapon has: its full explanation and the list of all its weapons are under <a href="#behaviors">Behaviors</a>.</p>
-<p>All weapons also follow these ID rules: weapons 100 to 129 have the <a href="#unis-overflow">UNIS Overflow</a> rule. The value 130 in a unit's weapon field means "no weapon": the computer AI then counts no damage for that weapon, and a strength of 1.</p>
+<p>All weapons also follow these ID rules: weapons 100 to 129 have the <a href="#unis-overflow">UNIS Overflow</a> rule. The value 130 in a unit's weapon field means "no weapon". The computer AI then gives that weapon a strength of 1, or 0 when the unit's other weapon has a higher strength.</p>
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <hr>
 <h3 id="006-spider-mines">#006 Spider Mines</h3>
@@ -554,9 +563,11 @@
 <p><strong>Behaviors:</strong> <a href="#disruption-web-weapon">Disruption Web Weapon</a></p>
 <ul>
 <li><a href="#fixed-spell-weapon">Fixed Spell Weapon</a>: its Weapon cooldown is the time of each Irradiate (Explosion type 9), and its damage is the damage of each Irradiate.</li>
-<li>Irradiate damages the units with the units.dat Organic flag near the irradiated unit (32 pixels), the irradiated unit too, but not buildings, burrowed units, 35 Larva, 36 Egg and 97 Lurker Egg. A burrowed irradiated unit damages only itself.</li>
+<li>Irradiate damages the units with the units.dat Organic flag near the irradiated unit (32 pixels), the irradiated unit too, but not buildings, burrowed units, 35 Larva, 36 Egg and 97 Lurker Egg. A burrowed irradiated unit damages only itself. An irradiated unit in a transport damages the organic units in the same transport, at any distance.</li>
 <li>Its hits are silent: the owner of the target does not get the "under attack" alert. The flash on the shields still shows.</li>
 <li>Its Target flags decide if Irradiate stays on a unit that is moved or loaded.</li>
+<li>Its hits also do not show a hidden attacker to the owner of the target for a short time. A hit of a hallucination with this weapon is silent too.</li>
+<li>Its hits do not make the target or the computer AI attack back. The 1.17 game code: the target and the computer AI still react to its hits. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -572,7 +583,7 @@
 <h3 id="054-suicide-infested-terran">#054 Suicide (Infested Terran)</h3>
 <p><strong>Behaviors:</strong> <a href="#disruption-web-weapon">Disruption Web Weapon</a></p>
 <ul>
-<li><a href="#fixed-spell-weapon">Fixed Spell Weapon</a>: an Infested Terran explodes at its Outer splash range from the target, whatever weapon the Infested Terran has.</li>
+<li><a href="#fixed-spell-weapon">Fixed Spell Weapon</a>: its Outer splash range is the largest distance at which a unit with a suicide attack (orders 134 and 135) explodes, whatever weapon the unit has.</li>
 </ul>
 <hr>
 <h3 id="056-parasite">#056 Parasite</h3>
@@ -659,6 +670,8 @@
 <ul>
 <li>The game refuses a new bullet of this weapon when 80 of the 100 bullet places are in use. No other weapon has this limit.</li>
 <li>Its damage tooltip in the status panel adds one more text after the damage. No other weapon has it.</li>
+<li>The added text is stat_txt.tbl string 1301 (per rocket in the default file). It shows with and without a damage bonus.</li>
+<li>In StarCraft: Remastered, the limit of this weapon is 80% of the bullet limit: 320 of 400 bullets when the game uses the larger bullet limit.</li>
 </ul>
 <hr>
 <h3 id="105-mind-control">#105 Mind Control</h3>
@@ -683,8 +696,8 @@
 <hr>
 <h3 id="109-subterranean-spines">#109 Subterranean Spines</h3>
 <ul>
-<li>With the Explosion type 2, 3 or 5, it uses a splash of its own: only the Inner splash range (no half or quarter damage), and no damage to the attacker's own units except its target (allies take damage).</li>
-<li>The game keeps a list of (attacker, unit) hits, so one spine attack hits a unit only one time.</li>
+<li>With the Explosion type 2, 3 or 5, it uses a splash of its own: only the Inner splash range (no half or quarter damage), and no damage to the attacker's own units except its target (allies take damage). The game looks for these units only in a square around the hit, with the Outer splash range on each side.</li>
+<li>The game keeps each (attacker, unit) hit for 32 frames. In this time, the same attacker cannot damage the same unit again, also with a new spine. The game keeps at most 16 new hits in each frame: a unit hit after these is not kept, so it can take damage again.</li>
 </ul>
 <h2 id="behaviors">Behaviors</h2>
 <p>Each behavior below is the same rule for every weapon in its list. The game's code names the weapons by ID, so a .dat value cannot add a weapon to the list or remove one.</p>
@@ -699,10 +712,12 @@
 <ul>
 <li>33 EMP Shockwave: its Inner splash range is the area of each Explosion type 8.</li>
 <li>34 Irradiate: each Explosion type 9 lasts its Weapon cooldown x 8 frames. Every 8 frames, Irradiate deals its Damage amount x 256 / its Weapon cooldown, in 1/256 of a point.</li>
-<li>54 Suicide (Infested Terran): an Infested Terran explodes at its Outer splash range from the target.</li>
+<li>54 Suicide (Infested Terran): each unit that runs the order 134 Attack Unit (Infested Terran) or 135 Attack Ground (Infested Terran) uses the Outer splash range of this weapon, whatever its own weapon is (also 55 Suicide (Scourge)). With 134, the unit moves until it is 4 pixels from its target or cannot move nearer. It then explodes only when the target is inside this range; else the order ends. With 135, the unit explodes when it reaches the point. When its move stops before the point, it explodes only when the point is inside this range.</li>
 <li>60 Plague: every 8 frames, an Explosion type 11 deals its Damage amount x 256 / 76, in 1/256 of a point. A Plague lasts 75 x 8 frames (600 frames). The 76 and the 75 are fixed in the game. Plague does no damage when the unit's hit points are not more than this damage: it cannot kill.</li>
 <li>106 Feedback: Feedback deals damage with its Weapon type. The damage is the target's energy.</li>
 </ul>
+<p>Irradiate damage also uses the <a href="#weapon-type">Weapon type</a> of 34 Irradiate, whatever weapon applies the Irradiate. This value decides the damage for the unit size, the skip of the armor (value 4) and the flash on the shields (none with value 0).</p>
+<p>Plague damage goes directly to the hit points. Defensive Matrix, shields, armor and the Weapon type do not change it. Plague does no damage to an invincible unit.</p>
 <p>Applies to: 33, 34, 54, 60, 106.</p>
 <h3 id="status-panel-weapon">Status Panel Weapon</h3>
 <p>Some icons in the status panel show the damage of a fixed weapon in their tooltip: the Interceptors of a Carrier show weapon 79, the Scarabs of a Reaver show weapon 82, and the Spider Mines of a Vulture show weapon 6. A change of the weapon fields of these units does not change the tooltips.</p>
@@ -717,9 +732,11 @@
 <p>Applies to: 8, 10.</p>
 <h3 id="ai-target-weapon">AI Target Weapon</h3>
 <p>The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has.</p>
+<p>The AI uses these weapon IDs also when the <a href="orders-dat.html#targeting">Targeting</a> field of the spell's order in orders.dat names a different weapon. The cast itself uses the weapon of the order: when that weapon cannot target the unit that the AI picked, the cast stops.</p>
 <p>Applies to: 32 Lockdown, 33 EMP Shockwave (energy and shields), 34 Irradiate, 56 Parasite, 57 Spawn Broodlings, 58 Ensnare, 60 Plague, 83 Stasis Field, 84 Psionic Storm, 102 Restoration (also to remove a Parasite), 108 Maelstrom.</p>
 <h3 id="ai-recast-check">AI Recast Check</h3>
 <p>When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast. The effects: Lockdown and Maelstrom (a disabled unit), Irradiate, Parasite, Ensnare, Plague and Optical Flare.</p>
+<p>The game takes the weapon of the cast from the <a href="orders-dat.html#targeting">Targeting</a> field of the spell's order in orders.dat, and it checks the effect of that weapon. For each of these weapons, a target that has Irradiate also stops the cast. The order stops before the caster pays the energy.</p>
 <p>Applies to: 32 Lockdown, 34 Irradiate, 56 Parasite, 58 Ensnare, 60 Plague, 107 Optical Flare, 108 Maelstrom.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>

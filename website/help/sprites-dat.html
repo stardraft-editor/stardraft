@@ -108,6 +108,11 @@
 <p>All sprites also follow these ID rules: 130 to 516 are the <a href="#unit-sprite-range">Unit Sprite Range</a>. The sprites 0 to 129 and 386 to 480 have the <a href="#doodad-fog">Doodad Fog</a> rule.</p>
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <hr>
+<h3 id="000-ash">#000 Ash</h3>
+<ul>
+<li>When an image with images.dat <a href="images-dat.html#use-full-iscript">Use full iscript</a> 1 gets an animation that its image script does not have, the game does not check this and runs other script data. With the default iscript.bin, this data makes this sprite (2/38 Ash) 124 pixels above the unit. So a change of this sprite changes what appears. <em>Needs a game test.</em></li>
+</ul>
+<hr>
 <h3 id="140-drone-194-probe-and-239-scv">#140 Drone, #194 Probe and #239 SCV</h3>
 <ul>
 <li>Sprites are <a href="#worker-sprite">Worker Sprites</a>.</li>
@@ -123,9 +128,15 @@
 <li><a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: the game makes it when a Zerg building under construction is cancelled (the Drone comes back).</li>
 </ul>
 <hr>
+<h3 id="231-nuke-target-dot">#231 Nuke Target Dot</h3>
+<ul>
+<li><a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: when a unit aims a nuclear strike (a Ghost, for example), the game makes it at the target point. Its owner is the player of that unit, and its elevation is one above the unit.</li>
+</ul>
+<hr>
 <h3 id="267-nuke-hit">#267 Nuke Hit</h3>
 <ul>
-<li><a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: in a single player game, a critter that the player selects 10 times dies, and the game makes this sprite at its place.</li>
+<li><a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: in a single player game, a critter that the player selects again and again dies, and the game makes this sprite at its place. The game counts only the repeated selections that play a sound, so the unit speech must be on. The critter dies at about the 14th selection.</li>
+<li>The critters are the units 89 Rhynadon, 90 Bengalaas, 93 Scantid, 94 Kakaru, 95 Ragnasaur and 96 Ursadon.</li>
 </ul>
 <hr>
 <h3 id="275-vespene-geyser">#275 Vespene Geyser</h3>
@@ -150,12 +161,14 @@
 <hr>
 <h3 id="321-psi-field-right-upper">#321 Psi Field (Right Upper)</h3>
 <ul>
-<li><a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: the game makes one at the start for the shape of the psi field, owned by player 0.</li>
+<li><a href="#fixed-effect-sprite">Fixed Effect Sprite</a>: the game makes one for each psi provider (for example a Pylon) when its psi field starts, at its place, owned by player 0. The provider keeps this sprite. The game shows it only to the provider's owner, when it shows the psi fields.</li>
+<li>The game also makes it again after a saved game is loaded, and when it shows the psi fields and the provider has no such sprite.</li>
 </ul>
 <hr>
 <h3 id="323-to-331-building-dust">#323 to #331 (building dust)</h3>
 <ul>
 <li>Sprites are <a href="#fixed-effect-sprite">Fixed Effect Sprites</a>: the game makes sprite 323 + n as the dust of slot n (0 to 8) when a building lands or lifts off, only when the main image has a Landing dust overlay or a Lift-off overlay (images.dat). It makes a second set, mirrored. A slot with the offset (127, 127) gets no dust.</li>
+<li>The first set of dust uses the entries 0 to 8 of the overlay's .lo file. The second set uses the entries 16 to 24: entry 16 + n gets sprite 323 + n, with all its images flipped.</li>
 </ul>
 <hr>
 <h3 id="361-stasis-field-hit-364-ensnare-and-514-maelstrom-hit">#361 Stasis Field Hit, #364 Ensnare and #514 Maelstrom Hit</h3>
@@ -181,11 +194,13 @@
 <h3 id="489-medic">#489 Medic</h3>
 <ul>
 <li>When the Medic's main image runs animation 13, the game sends animation 12 to all its images. Other sprites ignore animation 13 here.</li>
+<li>The game does this when the Medic goes idle, at the same times as for a <a href="#worker-sprite">Worker Sprite</a>.</li>
 </ul>
 <hr>
 <h3 id="500-501-and-502-feedback-hit-small-medium-large">#500, #501 and #502 Feedback Hit (Small, Medium, Large)</h3>
 <ul>
 <li>Sprites are <a href="#fixed-effect-sprite">Fixed Effect Sprites</a>: a unit that Feedback kills makes 500 + its size type.</li>
+<li>Feedback has no effect on a hallucination: the order stops before the caster pays the energy, so a hallucination does not make these sprites.</li>
 </ul>
 <hr>
 <h3 id="504-white-circle2">#504 White Circle2</h3>
@@ -200,23 +215,30 @@
 <h2 id="behaviors">Behaviors</h2>
 <p>Each behavior below is the same rule for every sprite in its list. The game's code names the sprites by ID, so a .dat value cannot add a sprite to the list or remove one.</p>
 <h3 id="unit-sprite-range">Unit Sprite Range</h3>
-<p>Only these sprites have a <a href="#health-bar">Health bar</a>, a <a href="#sel-circle-image">Sel.circle image</a> and a <a href="#sel-circle-offset">Sel.circle offset</a>. The game reads them at (sprite ID - 130) with no check: a sprite below 130 that is selected or shows a health bar reads data before these tables. <em>Needs a game test.</em></p>
+<p>Only these sprites have a <a href="#health-bar">Health bar</a>, a <a href="#sel-circle-image">Sel.circle image</a> and a <a href="#sel-circle-offset">Sel.circle offset</a>. The game reads them at (sprite ID - 130) with no check: a sprite below 130 that is selected or shows a health bar reads data before these tables.</p>
+<p>For a sprite from 0 to 129, the game reads these fields in the table before each one. The Health bar of the sprites 0 to 123 is one byte of the <a href="#image-file">Image file</a> values of the sprites 455 to 516. The Sel.circle image of the sprites 0 to 126 is the <a href="#is-visible">Is visible</a> value of the sprites 390 to 516. The Sel.circle offset of the sprites 0 to 124 is the Sel.circle image value of the sprites 392 to 516. The sprites after these, up to 129, read the unused bytes between the tables.</p>
 <p>Applies to: 130 to 516.</p>
 <h3 id="doodad-fog">Doodad Fog</h3>
-<p>At each frame, the game updates the fog of war for a sprite with no unit (a doodad or a remembered sprite). For these sprites, it uses the size of the main image's frame in tiles; for the other sprites, it uses the sprite's width and height. <em>Needs a game test.</em></p>
+<p>At each frame, the game updates the fog of war for a sprite with no unit (a doodad or an effect). For the sprites 0 to 129 and 386 to 480, a player sees the sprite when the player has explored its place, so it stays visible under the fog of war. For the other sprites, a player sees it only while the player sees its place. In both cases, the game uses the sprite's width and height, in whole tiles.</p>
+<p>In StarCraft: Remastered, in observer or replay mode with the vision of some players, the game always draws the sprites 1 to 128 and 387 to 479, also when the fog of war hides them from these players.</p>
+<p>In StarCraft: Remastered, in this mode the fog of war still hides the sprites 0, 129, 386 and 480: they are in the ranges of this rule, but not in the ranges that the mode always draws.</p>
 <p>Applies to: 0 to 129, 386 to 480.</p>
 <h3 id="worker-sprite">Worker Sprite</h3>
 <p>When the main image runs animation 15, the game sends animation 8 to all images of the sprite. Other sprites ignore animation 15 here.</p>
+<p>The game does this when the unit goes idle: at the Stop order, when the unit gets a new order, when a no-break part of its image script ends while orders wait, and when the target of its attack is gone.</p>
 <p>Applies to: 140 Drone, 194 Probe, 239 SCV.</p>
 <h3 id="resource-sprite">Resource Sprite</h3>
 <p>Under the fog of war, the game treats the remembered sprite as a resource unit: it uses that unit's placement size when it checks a new resource depot or refinery. The sprites 275, 279, 280 and 281 also get the resource color on the minimap; other remembered sprites get the player color.</p>
+<p>Under the fog of war, the game does not let a player place a resource depot (units.dat <a href="units-dat.html#special-ability-flags">Special ability flags</a> 0x1000) within 3 tiles of the placement size of such a remembered sprite.</p>
+<p>Under the fog of war, the minimap always shows the sprites 275, 279, 280 and 281: the game does not do its fog check for them. The 1.17 game code: in a game, the minimap shows each remembered sprite with no fog check, not only these 4. In a replay, it shows a remembered sprite, also one of these 4, only when the game finds no unexplored tile in the area of its placement size. For these 4, only the color is different. <em>Needs a game test.</em></p>
 <p>Applies to: 178, 204, 263 and 275 (as unit 188 Vespene Geyser); 279, 280, 281 (as units 176, 177, 178).</p>
 <h3 id="burrow-sprite">Burrow Sprite</h3>
 <p>A unit that burrows changes to this sprite. It gets the sprite of its flingy back when it unburrows.</p>
+<p>The game changes only the sprite ID: the unit keeps its images, and it gets the health bar and the selection circle of the new sprite (from its <a href="#health-bar">Health bar</a>, <a href="#sel-circle-image">Sel.circle image</a> and <a href="#sel-circle-offset">Sel.circle offset</a>). The game does the same for a Spider Mine that burrows, for a unit that the map places burrowed, and with the flingy's sprite when the unit unburrows.</p>
 <p>Applies to: 300 White Circle (Invisible) (each unit but the Lurker), 504 White Circle2 (103 Lurker).</p>
 <h3 id="fixed-effect-sprite">Fixed Effect Sprite</h3>
 <p>The game makes this sprite by its ID for an effect. A change of the sprite's data changes how the effect looks, but not which sprite the game makes.</p>
-<p>Applies to: 182, 267, 318, 321, 323 to 331, 361, 364, 374, 377, 378, 379, 500, 501, 502, 505, 514.</p>
+<p>Applies to: 182, 231, 267, 318, 321, 323 to 331, 361, 364, 374, 377, 378, 379, 500, 501, 502, 505, 514.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
 <li>The meaning of the fields and their values: the StarCraft DAT page of Darkened Fantasies (<a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>).</li>

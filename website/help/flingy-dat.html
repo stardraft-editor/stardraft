@@ -15,7 +15,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The game reads it once, when it makes the flingy: it makes the sprite at the flingy's place, for the flingy's owner.</li>
+<li>The game makes this sprite when it makes the flingy, at the flingy's place, for the flingy's owner. For a unit, the game reads it again later. A unit that unburrows gets this sprite again. The placement preview of a building or an add-on shows the main image of this sprite. When the morph of 59 Cocoon or 97 Lurker Egg is canceled, the unit gets back the main image of its old type's sprite.</li>
 <li>The image script command uflunstable makes a flingy of any ID, with no check. The new flingy has a random direction.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
@@ -28,8 +28,8 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The game keeps it as a signed 32-bit value, in 1/256 of a pixel each frame. A speed upgrade or Stim Packs double it; Ensnare takes away a quarter.</li>
-<li>With the <a href="#movement-control">Movement control</a> 2, a unit's top speed does not come from this field.</li>
+<li>The game keeps it as a signed 32-bit value, in 1/256 of a pixel each frame. With a speed bonus (the speed flag of an upgrade, or Stim Packs), the top speed is x1.5, and at least 853 (3.33 pixels each frame). With a speed bonus, the units 70 Scout, 80 Mojo and 88 Artanis get 1707 (6.67 pixels each frame) instead. Ensnare halves the top speed. A speed bonus and Ensnare together cancel. This is for the <a href="#movement-control">Movement control</a> 0 and 1; for 2, see Movement control.</li>
+<li>With the <a href="#movement-control">Movement control</a> 2, a unit's top speed does not come from this field, but from its Walking animation (see Movement control). When the script of the main image has no Walking animation (11), the unit keeps this Speed.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="acceleration">Acceleration</h3>
@@ -42,7 +42,7 @@
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>A speed upgrade or Stim Packs double it; Ensnare takes away a quarter.</li>
-<li>With Acceleration 0 and a Speed above 0, the game divides by zero when it calculates the stopping distance, and it crashes.</li>
+<li>With Acceleration 0, the game divides by zero when it calculates the stopping distance, and it crashes. This occurs only with the <a href="#movement-control">Movement control</a> 0, while the flingy has a target speed above 0 that is not its flingy.dat Speed, or an acceleration that is not its flingy.dat value (for example with a speed upgrade, Stim Packs or Ensnare). With the flingy.dat values, the game uses the <a href="#halt-distance">Halt distance</a> and does not divide. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="halt-distance">Halt distance</h3>
@@ -54,7 +54,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The game uses it only with the <a href="#movement-control">Movement control</a> 0, and only while the flingy's speed and acceleration are its flingy.dat values (no upgrade, Stim Packs or Ensnare). In all other cases, the game calculates speed x speed / (2 x acceleration) and ignores this field.</li>
+<li>The game uses it only with the <a href="#movement-control">Movement control</a> 0, and only while the flingy's target speed and acceleration are its flingy.dat values (no upgrade, Stim Packs or Ensnare). Else, with the Movement control 0, the game calculates target speed x target speed / (2 x acceleration) and ignores this field. With the other Movement control values, the stopping distance is 0.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="turn-radius">Turn radius</h3>
@@ -66,9 +66,9 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>A speed upgrade or Stim Packs double it; Ensnare takes away a quarter. The result is cut to 0 to 255.</li>
-<li>Unless the <a href="#movement-control">Movement control</a> is 2, the flingy turns at half of this value.</li>
-<li>The game divides by this value when the flingy turns: the value 0 can crash the game. <em>Needs a game test.</em></li>
+<li>A speed upgrade or Stim Packs double it; Ensnare takes away a quarter. The game keeps only the low 8 bits of the result: for example, 200 doubled is 400, which becomes 144. This is only for the <a href="#movement-control">Movement control</a> 0 and 1.</li>
+<li>Unless the <a href="#movement-control">Movement control</a> is 2, the flingy changes its move direction at half of this value. Its facing turns at the full value.</li>
+<li>The game divides by this value when the flingy must turn within 32 pixels of its next waypoint, with the <a href="#movement-control">Movement control</a> 0 or 1 (or above 2). The value 0 can then crash the game. The flingies with <a href="#flingy-turn-growth">Flingy Turn Growth</a> reach 0 after 255. <em>Needs a game test.</em></li>
 <li>Flingies 141 to 171 and 201 to 206 get +1 at each turn. See <a href="#flingy-turn-growth">Flingy Turn Growth</a>.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
@@ -103,9 +103,9 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>Only 0, 1 and 2 have code. 0: the flingy accelerates and brakes by its flingy.dat values (with the <a href="#halt-distance">Halt distance</a>). 1: the flingy stops at the move target, with a speed of 0. 2: the image script moves the flingy; it stops after each step and turns at the full Turn radius. A value above 2 acts as 1, without the stop.</li>
-<li>With 2, a unit's top speed is the average speed of 32 runs of its Walking animation (image script animation 11), not the <a href="#speed">Speed</a>. Its acceleration and turn radius come from flingy.dat.</li>
-<li>Only with 0 and 1, the game sets the speed again for upgrades, Stim Packs and Ensnare.</li>
+<li>Only 0, 1 and 2 have code. 0: the flingy accelerates and brakes by its flingy.dat values (with the <a href="#halt-distance">Halt distance</a>). 1: the flingy stops at the move target, with a speed of 0. 2: the image script moves the flingy; it stops after each step and turns at the full Turn radius. A value above 2 acts as 1, but without the stop at the move target and without the speed changes of upgrades, Stim Packs and Ensnare.</li>
+<li>With 2, a unit's top speed is the average speed of 32 runs of its Walking animation (image script animation 11), not the <a href="#speed">Speed</a>. With a speed bonus (speed upgrade or Stim Packs), the game doubles the speed of each run; with Ensnare it takes away a quarter. Its acceleration and turn radius come from flingy.dat, and upgrades do not change them.</li>
+<li>With 0 and 1, the game sets the top speed, the acceleration and the turn radius again for upgrades, Stim Packs and Ensnare. With 2, it measures only the top speed again (see above); the acceleration and the turn radius keep their flingy.dat values. With a value above 2, none of them change.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
@@ -145,7 +145,8 @@
 <h2 id="behaviors">Behaviors</h2>
 <p>Each behavior below is the same rule for every flingy in its list. The game's code names the flingies by ID, so a .dat value cannot add a flingy to the list or remove one.</p>
 <h3 id="flingy-turn-growth">Flingy Turn Growth</h3>
-<p>At each turn update, the game adds 1 to the flingy's turn radius. The value is one byte, so the flingy turns faster and faster (up to 255, then it starts again from 0). Other flingies keep their <a href="#turn-radius">Turn radius</a>. A unit whose units.dat <a href="units-dat.html#graphics">Graphics</a> is one of these flingies gets this behavior too.</p>
+<p>At each turn update, the game adds 1 to the flingy's turn radius. The value is one byte, so after 255 it starts again from 0. The facing turn reads the value as signed: up to 127 the flingy turns faster and faster; from 128 to 255 the facing jumps by the whole radius at each update, also the wrong way; at 0 it does not turn. Other flingies keep their <a href="#turn-radius">Turn radius</a>. A unit whose units.dat <a href="units-dat.html#graphics">Graphics</a> is one of these flingies gets this behavior too.</p>
+<p>The turn of the move direction reads the value as unsigned (0 to 255).</p>
 <p>Applies to: 141 to 171, 201 to 206.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
