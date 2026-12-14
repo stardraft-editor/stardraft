@@ -12,7 +12,6 @@
 <ul>
 <li>Raw value: a portdata.tbl string.</li>
 <li>Type: u32 (0 to 4,294,967,295).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -21,6 +20,7 @@
 <li>A talking clip is a random one of 0 to 2, but not the last one that started: a pick equal to the last one becomes (pick + 2) mod 3.</li>
 <li>With the portrait option "still", the game uses only clip 0 and shows its first frame. With "off", no clip plays. Only "animated" picks clips.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="smk-change">SMK Change</h3>
 <p>The field name comes from EUD Editor 2. The StarCraft DAT page of Darkened Fantasies gives each portrait four values, Idle Change 0 to 3:</p>
 <ul>
@@ -37,12 +37,20 @@
 <ul>
 <li>Raw value: a number (0 to 255).</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, it is not in the EUD whitelist: a change may have no effect.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The idle roll is 0 to 100 (not 0 to 99). The game adds the weights from idle clip 0 up; the first clip whose total reaches the roll plays. When the four weights together are less than the roll, clip 0 plays.</li>
 <li>The talking clips do not use these values: they are random.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>85: 85 (0 tmarine\TMaFid0, 1 tghost\TGhFid0, ...)</li>
+<li>87: 1 (7 tSCV\TSCFid0)</li>
+<li>89: 1 (9 tvessel\TVeFid0)</li>
+<li>90: 1 (10 tdropshi\TDrFid0)</li>
+<li>100: 22 (58 Ukhad\NCrFid0, 75 NGasTank\NGTFid0, ...)</li>
 </ul>
 <h3 id="unknown1">Unknown1</h3>
 <p>This field has Idle Change 2 and Idle Change 3 (see <a href="#smk-change">SMK Change</a>):</p>
@@ -54,32 +62,43 @@
 <ul>
 <li>Raw value: a number (0 to 255).</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, it is not in the EUD whitelist: a change may have no effect.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The same as <a href="#smk-change">SMK Change</a>, for idle clips 2 and 3.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 23 (10 tdropshi\TDrFid0, 58 Ukhad\NCrFid0, ...)</li>
+<li>5: 87 (0 tmarine\TMaFid0, 1 tghost\TGhFid0, ...)</li>
+</ul>
 <h2 id="hardcoded-behavior-by-portrait">Hardcoded behavior by portrait</h2>
 <p>The game's code treats the portraits below differently from the others. No portdata.dat value can give these behaviors to another portrait, or take them away. A link is a behavior that more than one portrait has: its full explanation and the list of all its portraits are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code.</p>
 <p>All portraits also follow these ID rules: only portraits 0 to 109 exist (see <a href="#portrait-file">Portrait file</a>). The value 65535 in a unit's <a href="units-dat.html#portrait">Portrait</a> means no portrait: the panel hides.</p>
-<h3 id="17-terran-advisor">17 Terran Advisor</h3>
+<p>Each heading starts with the entry's number: #034 is entry 34.</p>
+<hr>
+<h3 id="017-terran-advisor">#017 Terran Advisor</h3>
 <ul>
-<li>Portrait is a <a href="#race-default-portrait">Race Default Portrait</a> (Terran).</li>
+<li><a href="#race-default-portrait">Race Default Portrait</a> (Terran).</li>
 </ul>
-<h3 id="38-overmind">38 Overmind</h3>
+<hr>
+<h3 id="038-overmind">#038 Overmind</h3>
 <ul>
-<li>Portrait is a <a href="#race-default-portrait">Race Default Portrait</a> (Zerg) and has a <a href="#campaign-portrait-swap">Campaign Portrait Swap</a>: after mission 31, the game shows the portrait of unit 152 (Daggoth).</li>
+<li><a href="#race-default-portrait">Race Default Portrait</a> (Zerg) and has a <a href="#campaign-portrait-swap">Campaign Portrait Swap</a>: after mission 31, the game shows the portrait of unit 152 (Daggoth).</li>
 </ul>
-<h3 id="60-protoss-advisor">60 Protoss Advisor</h3>
+<hr>
+<h3 id="060-protoss-advisor">#060 Protoss Advisor</h3>
 <ul>
-<li>Portrait is a <a href="#race-default-portrait">Race Default Portrait</a> (Protoss) and has a <a href="#campaign-portrait-swap">Campaign Portrait Swap</a>: from mission 28, the game shows the portrait of unit 78 (Fenix (Dragoon)).</li>
+<li><a href="#race-default-portrait">Race Default Portrait</a> (Protoss) and has a <a href="#campaign-portrait-swap">Campaign Portrait Swap</a>: from mission 28, the game shows the portrait of unit 78 (Fenix (Dragoon)).</li>
 </ul>
-<h3 id="82-flag-p1">82 Flag P1</h3>
+<hr>
+<h3 id="082-flag-p1">#082 Flag P1</h3>
 <ul>
-<li>Portrait is a <a href="#player-flag-portrait">Player Flag Portrait</a>: a unit with this portrait shows the flag of its owner.</li>
+<li><a href="#player-flag-portrait">Player Flag Portrait</a>: a unit with this portrait shows the flag of its owner.</li>
 </ul>
-<h3 id="83-to-89-and-106-to-109-flag-p2-to-p12">83 to 89 and 106 to 109 (Flag P2 to P12)</h3>
+<hr>
+<h3 id="083-to-089-and-106-to-109-flag-p2-to-p12">#083 to #089 and #106 to #109 (Flag P2 to P12)</h3>
 <ul>
 <li>Portraits are <a href="#player-flag-portrait">Player Flag Portraits</a>: the game picks them by the player, not by the unit.</li>
 </ul>

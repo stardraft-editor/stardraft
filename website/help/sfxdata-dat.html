@@ -7,23 +7,30 @@
 <ul>
 <li>Raw value: a sfxdata.tbl string (1 is the first string; 0: no file).</li>
 <li>Type: u32 (0 to 4,294,967,295).</li>
-<li>In StarCraft: Remastered, it is not in the EUD whitelist: a change may have no effect.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>An empty name plays nothing. The file is "sound\" + the name.</li>
 <li>Entry 15 is the click sound of all buttons: the game loads it one time, and plays it with no priority or minimum volume test.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
 <h3 id="priority">Priority</h3>
 <p>When all sound channels are full, sounds with a higher priority value will not be preempted by those with a lower value.</p>
 <ul>
 <li>Raw value: a number (0 to 255).</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, it is not in the EUD whitelist: a change may have no effect.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>A new sound takes one of 8 free places. When no place is free, it stops the playing sound with the lowest priority, if that priority is lower than its own.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 12 (0 None, 35 terran\SCV\EDrRep00.wav, ...)</li>
+<li>1: 986 (1 Zerg\Drone\ZDrErr00.WAV, 2 Misc\Buzz.wav, ...)</li>
+<li>2: 145 (4 Misc\ZBldgPlc.wav, 5 Misc\TBldgPlc.wav, ...)</li>
+<li>3: 1 (23 Misc\Transmission.wav)</li>
 </ul>
 <h3 id="flags">Flags</h3>
 <p>The sound's Properties flags:</p>
@@ -40,7 +47,6 @@
 <ul>
 <li>Raw value: a set of 8 flags.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, it is not in the EUD whitelist: a change may have no effect.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -50,17 +56,33 @@
 <li>0x10: only one copy of the sound plays at one time.</li>
 <li>0x20: a sound with a higher priority cannot stop it.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 223 (0 None, 1 Zerg\Drone\ZDrErr00.WAV, ...)</li>
+<li>1: 13 (4 Misc\ZBldgPlc.wav, 5 Misc\TBldgPlc.wav, ...)</li>
+<li>16: 9 (35 terran\SCV\EDrRep00.wav, 36 terran\SCV\EDrRep01.wav, ...)</li>
+<li>32: 38 (24 Misc\Door\Door1Opn.wav, 25 Misc\Door\Door1Cls.wav, ...)</li>
+<li>34: 843 (46 Misc\CRITTERS\JCrWht00.wav, 47 Misc\CRITTERS\JCrWht01.wav, ...)</li>
+<li>48: 18 (147 Zerg\Advisor\ZAdErr00.WAV, 148 Terran\Advisor\tAdErr00.WAV, ...)</li>
+</ul>
 <h3 id="length-adjust">Length Adjust</h3>
 <p>Portrait Duration: adjusts the speaking portrait time during transmissions (advisor alerts, building placement error, etc.), which is based on the sound length.</p>
 <ul>
 <li>Raw value: a signed 16-bit number (-32768 to 32767).</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, it is not in the EUD whitelist: a change may have no effect.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game reads it only for a sound that starts a talking portrait. See <a href="#talking-portrait-sound">Talking Portrait Sound</a>.</li>
 <li>The portrait talks for the sound's length in whole seconds (the rest is dropped) + this value in milliseconds.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 1142 (0 None, 1 Zerg\Drone\ZDrErr00.WAV, ...)</li>
+<li>1: 1 (5 Misc\TBldgPlc.wav)</li>
+<li>2: 1 (6 Misc\PBldgPlc.wav)</li>
 </ul>
 <h3 id="minimum-volume">Minimum Volume</h3>
 <p>Defines the minimum volume percentage the sound will be played at when heard from a distance.</p>
@@ -68,74 +90,99 @@
 <ul>
 <li>Raw value: a percentage, a signed 8-bit number (-128 to 127).</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, it is not in the EUD whitelist: a change may have no effect.</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game reads it as unsigned (0 to 255), not signed.</li>
 <li>The volume is the largest of the requested volume, this value and the distance volume (99 on the screen). The sound plays only when the volume is more than 10.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 1132 (0 None, 1 Zerg\Drone\ZDrErr00.WAV, ...)</li>
+<li>10: 5 (10 Misc\Explo1.wav, 11 Misc\Explo2.wav, ...)</li>
+<li>20: 2 (9 Misc\ExploSm.wav, 84 Bullet\TNsFir00.wav)</li>
+<li>30: 1 (8 Misc\ExploMed.wav)</li>
+<li>40: 1 (7 Misc\ExploLrg.wav)</li>
+<li>50: 2 (85 Bullet\TNsHit00.wav, 388 Terran\bldg\tcsSca00.WAV)</li>
+<li>100: 1 (20 Misc\OutOfGas.wav)</li>
+</ul>
 <h2 id="hardcoded-behavior-by-sound">Hardcoded behavior by sound</h2>
 <p>The game's code treats the sounds below differently from the others. No sfxdata.dat value can give these behaviors to another sound, or take them away. A link is a behavior that more than one sound has: its full explanation and the list of all its sounds are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code.</p>
 <p>All sounds also follow these ID rules: only the IDs 0 to 1143 are sounds. The game loads some sounds early by ID range: see <a href="#preload-range">Preload Range</a>. In the lists below, "+ race" means the game adds the race: 0 Zerg, 1 Terran, 2 Protoss (see <a href="#race-sound">Race Sound</a>).</p>
-<h3 id="0-no-sound">0 No sound</h3>
+<p>Each heading starts with the entry's number: #0034 is entry 34.</p>
+<hr>
+<h3 id="0000-no-sound">#0000 No sound</h3>
 <ul>
 <li>The game plays nothing for the sound ID 0.</li>
 </ul>
-<h3 id="1-to-3-error">1 to 3 (error)</h3>
+<hr>
+<h3 id="0001-to-0003-error">#0001 to #0003 (error)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a>: the error sound (an order or a spell that is not possible), and the sound when the supply is too low.</li>
 </ul>
-<h3 id="2-misc-buzz-wav-1">2 Misc\Buzz.wav (1)</h3>
+<hr>
+<h3 id="0002-misc-buzz-wav-0001">#0002 Misc\Buzz.wav (#0001)</h3>
 <ul>
-<li>Sound is a <a href="#fixed-game-sound">Fixed Game Sound</a>: the map plays it with each map error message.</li>
+<li><a href="#fixed-game-sound">Fixed Game Sound</a>: the map plays it with each map error message.</li>
 </ul>
-<h3 id="4-to-6-building-placement">4 to 6 (building placement)</h3>
+<hr>
+<h3 id="0004-to-0006-building-placement">#0004 to #0006 (building placement)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a>: a building placement that is accepted.</li>
 <li>Sound 4 is also a <a href="#fixed-game-sound">Fixed Game Sound</a>: a Zerg building morph and a cancel play it.</li>
 </ul>
-<h3 id="15-misc-button-wav">15 Misc\Button.wav</h3>
+<hr>
+<h3 id="0015-misc-button-wav">#0015 Misc\Button.wav</h3>
 <ul>
-<li>Sound is a <a href="#fixed-game-sound">Fixed Game Sound</a>: the click of all buttons, and the sound when the player selects a disabled unit that is not a building.</li>
+<li><a href="#fixed-game-sound">Fixed Game Sound</a>: the click of all buttons, and the sound when the player selects a disabled unit that is not a building.</li>
 </ul>
-<h3 id="16-to-23-game-events">16 to 23 (game events)</h3>
+<hr>
+<h3 id="0016-to-0023-game-events">#0016 to #0023 (game events)</h3>
 <ul>
 <li>Sounds are <a href="#fixed-game-sound">Fixed Game Sounds</a>: 16 Burrow, 17 Unburrow, 18 a selected burning building, 19 the Nydus Canal (at the entrance and the exit), 20 a worker with less than a full load of gas (with an error message), 21 victory, 22 defeat, 23 a chat message. 21 and 22 play as files, with no volume or priority test.</li>
 </ul>
-<h3 id="32-to-34-rescue">32 to 34 (rescue)</h3>
+<hr>
+<h3 id="0032-to-0034-rescue">#0032 to #0034 (rescue)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a> of the console race: a rescued unit, and a flag that is taken or captured.</li>
 </ul>
-<h3 id="40-to-45-transports">40 to 45 (transports)</h3>
+<hr>
+<h3 id="0040-to-0045-transports">#0040 to #0045 (transports)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a> of the transport's race: 40 + race when a unit goes in, 43 + race when it comes out.</li>
 </ul>
-<h3 id="84-bullet-tnsfir00-wav-2">84 Bullet\TNsFir00.wav (2)</h3>
+<hr>
+<h3 id="0084-bullet-tnsfir00-wav-0002">#0084 Bullet\TNsFir00.wav (#0002)</h3>
 <ul>
-<li>Sound is a <a href="#fixed-game-sound">Fixed Game Sound</a>: the nuke launch.</li>
+<li><a href="#fixed-game-sound">Fixed Game Sound</a>: the nuke launch.</li>
 </ul>
-<h3 id="114-to-116-power-down">114 to 116 (power down)</h3>
+<hr>
+<h3 id="0114-to-0116-power-down">#0114 to #0116 (power down)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a>: the player selects a disabled building.</li>
 </ul>
-<h3 id="117-to-136-advisor">117 to 136 (advisor)</h3>
+<hr>
+<h3 id="0117-to-0136-advisor">#0117 to #0136 (advisor)</h3>
 <ul>
 <li>117 + race and 120 + race (the two "under attack" alerts; the game selects one by a flag of the attacked unit) are <a href="#race-sound">Race Sounds</a> and <a href="#talking-portrait-sound">Talking Portrait Sounds</a>.</li>
 <li>123 + race (research complete) and 131 + race (upgrade complete) are <a href="#race-sound">Race Sounds</a> and <a href="#talking-portrait-sound">Talking Portrait Sounds</a>.</li>
 <li>127 + race (nuclear launch detected) is a <a href="#race-sound">Race Sound</a> of the console race.</li>
 <li>126 (a Terran building is complete), 130 (a building lifts off, all races), 135 (a Zerg building is complete; a Protoss building shows the portrait with no sound) and 136 (an SCV completes a building) are <a href="#fixed-game-sound">Fixed Game Sounds</a> and <a href="#talking-portrait-sound">Talking Portrait Sounds</a>.</li>
 </ul>
-<h3 id="138-to-164-advisor-errors">138 to 164 (advisor errors)</h3>
+<hr>
+<h3 id="0138-to-0164-advisor-errors">#0138 to #0164 (advisor errors)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a>: 138 cannot attack the target, 141 cannot place a building here, 144 cannot land here, 147 not enough minerals, 150 not enough gas, 153 not enough supply, 156 not enough energy, 159 a placement error with a message, 162 a build error with a message (each + race).</li>
 <li>141 to 146 and 159 to 164 are <a href="#talking-portrait-sound">Talking Portrait Sounds</a>.</li>
 </ul>
-<h3 id="165-to-173-menus">165 to 173 (menus)</h3>
+<hr>
+<h3 id="0165-to-0173-menus">#0165 to #0173 (menus)</h3>
 <ul>
 <li>Sounds are <a href="#menu-sound">Menu Sounds</a>.</li>
 </ul>
-<h3 id="239-to-1064-unit-and-spell-effects">239 to 1064 (unit and spell effects)</h3>
+<hr>
+<h3 id="0239-to-1064-unit-and-spell-effects">#0239 to #1064 (unit and spell effects)</h3>
 <ul>
 <li>Sounds are <a href="#fixed-game-sound">Fixed Game Sounds</a>: 239 a Ghost takes the nuke from the silo, 273 cloak, 274 decloak, 278 or 279 Stim Packs (at random, only above 10 hit points), 349 Defensive Matrix, 351 Irradiate hit, 388 Scanner Sweep, 403 a selected burning building, 528 a Probe starts a warp-in, 529 a Protoss building starts to warp in, 550 or 551 Recall cast, 552 or 553 a Recall that moves units, 616 Interceptor launch, 618 Hallucination, 619 a hallucination dies, 921 Parasite hit, 998 Restoration hit, 1019 Optical Flare hit, 1061 Feedback, 1062 Mind Control, 1064 Maelstrom.</li>
 </ul>

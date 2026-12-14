@@ -7,19 +7,18 @@
 <ul>
 <li>Raw value: a flingy.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The unit's flingy gives its speed, acceleration, turn radius and sprite. A flingy with Acceleration 0 and a Speed above 0 crashes the game (a division by zero).</li>
 <li>Flingies 141-171 and 201-206 turn faster over time: their turn radius grows by 1 at each facing update. See <a href="#flingy-turn-growth">Flingy turn growth</a>.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="subunit-1">Subunit 1</h3>
 <p>Units.dat index for the unit to be used as a turret.</p>
 <ul>
 <li>Raw value: a units.dat entry. 228 is none.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -27,17 +26,19 @@
 <li>When a unit has a Subunit 1, the game uses the subunit's weapons for range, attack angle, target acquisition range and the computer AI's strength.</li>
 <li>A map's UNIS section (weapon damage settings) changes the weapons of the Subunit 1, not the unit's own weapons.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="subunit-2">Subunit 2</h3>
 <p>Unused. No unit of the game uses it.</p>
 <ul>
 <li>Raw value: a units.dat entry. 228 is none.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> all default entries have 228.</p>
 <h3 id="infestation">Infestation</h3>
 <p>Units.dat index for the unit to transform into after being infested.</p>
 <p>This field only has 96 entries, pertaining to unit IDs 106-201.</p>
@@ -45,35 +46,47 @@
 <li>Raw value: a units.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 106 to 201 only. The other units have no value for this field.</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game reads it only when a Queen infests a Command Center.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="construction-animation">Construction animation</h3>
 <p><a href="images-dat.html">Images.dat</a> index for the image used for the generic construction graphic for Zerg and Terran structures being built, the Zerg birth animation, and the overlay created after infestation.</p>
 <ul>
 <li>Raw value: an images.dat entry.</li>
 <li>Type: u32 (0 to 4,294,967,295).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The value 0 means "none": the unit then uses its own sprite while it is built.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-direction">Unit direction</h3>
 <p>The visual direction the unit will be facing when created, and the direction the siege tank base and turret will face before switching mode.</p>
 <p>A valid range of 0 to 31 for a specific direction, and 32 for a random direction. 0-16 are the angles matching the GRP frameset angles (clockwise turntable), and 17-31 are the mirrored angles of angles 1-15. Values above 32 will wrap around, but only 32 will give a random direction.</p>
 <ul>
 <li>Raw value: one of 32 directions (0 is up; the numbers go clockwise). 32 is a random direction.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game turns the value into a facing by multiplying it by 8 (256 facings). Only 0 to 31 give a fixed facing; 32 gives a random one.</li>
 <li>The Siege Tank and its turret use this value as their facing when they change mode.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 124 (47 Zerg Scourge, 59 Mutalisk Cocoon, ...)</li>
+<li>8: 1 (215 Flag)</li>
+<li>10: 2 (37 Zerg Zergling, 54 Devouring One (Zergling))</li>
+<li>12: 10 (5 Terran Siege Tank (Tank Mode), 6 Siege Tank Turret (Tank Mode), ...)</li>
+<li>13: 5 (41 Zerg Drone, 42 Zerg Overlord, ...)</li>
+<li>14: 4 (39 Zerg Ultralisk, 44 Zerg Guardian, ...)</li>
+<li>15: 4 (43 Zerg Mutalisk, 45 Zerg Queen, ...)</li>
+<li>28: 2 (26 Edmund Duke Turret (Siege Mode), 31 Siege Tank Turret (Siege Mode))</li>
+<li>32: 76 (0 Terran Marine, 1 Terran Ghost, ...)</li>
 </ul>
 <h3 id="elevation-level">Elevation level</h3>
 <p>Z-sorting for the unit's sprite, determining which unit appears above or below others. Other criteria come into play for sprites on the same elevation level, which can be described as:</p>
@@ -81,7 +94,6 @@
 <ul>
 <li>Raw value: a number from 0 to 19.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -89,12 +101,23 @@
 <li>A building that lifts off gets elevation 12; when it lands, it gets 4. A preplaced building that the map sets as lifted starts at 12, whatever this value is.</li>
 <li>A unit that unburrows gets this value back.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 6 (194 Zerg Beacon, 195 Terran Beacon, ...)</li>
+<li>1: 5 (191 Zerg Marker, 192 Terran Marker, ...)</li>
+<li>2: 2 (35 Zerg Larva, 142 Zerg Spawning Pool)</li>
+<li>3: 1 (125 Terran Bunker)</li>
+<li>4: 172 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>16: 15 (9 Terran Science Vessel, 11 Terran Dropship, ...)</li>
+<li>18: 25 (8 Terran Wraith, 14 Nuclear Missile, ...)</li>
+<li>19: 2 (105 Disruption Web, 202 Dark Swarm)</li>
+</ul>
 <h3 id="staredit-placement-box-width">StarEdit placement box width</h3>
 <p>Width of a rectangle centered on the unit, used mostly for building placement.</p>
 <ul>
 <li>Raw value: pixels.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -102,17 +125,18 @@
 <li>The game uses it for building placement, creep, the minimap dot (cut to 0-255) and to choose between two units under a click (the smaller box wins).</li>
 <li>A placement box wider than 6 tiles or taller than 8 tiles overflows the placement preview and can corrupt memory. Keep boxes at 6 x 8 tiles or less.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="staredit-placement-box-height">StarEdit placement box height</h3>
 <p>Height of a rectangle centered on the unit, used mostly for building placement.</p>
 <ul>
 <li>Raw value: pixels.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>Same rules as the width: divided by 32, at most 8 tiles tall for the placement preview.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="addon-horizontal-x-position">Addon horizontal (X) position</h3>
 <p>X position of the unit as an add-on, in pixels, relative to the upper-left corner of the building it connects to.</p>
 <p>This field only has 96 entries, pertaining to unit IDs 106-201.</p>
@@ -120,11 +144,16 @@
 <li>Raw value: pixels.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 106 to 201 only. The other units have no value for this field.</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game adds the add-on's own offset to its parent building's position, then divides by 32 for the tile.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 90 (106 Terran Command Center, 109 Terran Supply Depot, ...)</li>
+<li>2097280: 6 (107 Terran Comsat Station, 108 Terran Nuclear Silo, ...)</li>
 </ul>
 <h3 id="addon-vertical-y-position">Addon vertical (Y) position</h3>
 <p>Y position of the unit as an add-on, in pixels, relative to the upper-left corner of the building it connects to.</p>
@@ -133,64 +162,63 @@
 <li>Raw value: pixels.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 106 to 201 only. The other units have no value for this field.</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>Same rules as the X position.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-size-left">Unit size left</h3>
 <p>Distance in pixels of the left rectangle edge around the unit, shaping its collision box (the four Unit size fields are the Unit Dimensions). While the collision box may be asymmetrical, it does not change the position of the unit's center point.</p>
 <ul>
 <li>Raw value: pixels.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game reads all four sides as signed 16-bit values: a value above 32767 counts as negative.</li>
 <li>The four sides are the unit's collision box. The game uses them for movement, pathing, clicks, selection and to keep the unit inside the map.</li>
-<li>The Nuclear Missile (14) uses its own box as fixed limits for its flight. See <a href="#14-terran-nuclear-missile">Nuclear Missile</a>.</li>
+<li>The Nuclear Missile (14) uses its own box as fixed limits for its flight. See <a href="#014-terran-nuclear-missile">Nuclear Missile</a>.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-size-up">Unit size up</h3>
 <p>Distance in pixels of the top rectangle edge around the unit, shaping its collision box.</p>
 <ul>
 <li>Raw value: pixels.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>See Unit size left.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-size-right">Unit size right</h3>
 <p>Distance in pixels of the right rectangle edge around the unit, shaping its collision box. Units inherently have a size of 1x1, so consider 1 pixel to be added to the right and bottom lengths.</p>
 <ul>
 <li>Raw value: pixels.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>See Unit size left.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-size-down">Unit size down</h3>
 <p>Distance in pixels of the bottom rectangle edge around the unit, shaping its collision box. Units inherently have a size of 1x1, so consider 1 pixel to be added to the right and bottom lengths.</p>
 <ul>
 <li>Raw value: pixels.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>See Unit size left.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="portrait">Portrait</h3>
 <p><a href="portdata-dat.html">Portdata.dat</a> index for the unit's portrait. A value of 65535 is defined as having no portrait.</p>
 <ul>
 <li>Raw value: a portdata.dat entry. 65535 is no portrait.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -198,13 +226,13 @@
 <li>The game has only 110 portraits (0 to 109). A value of 110 or more reads data past the portrait tables.</li>
 <li>In the campaign, portrait 38 is replaced by the portrait of unit 152 (Daggoth) after mission 31, and portrait 60 by the portrait of unit 78 (Fenix, Dragoon) from mission 28. <em>Needs a game test.</em></li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h2 id="health-and-armor">Health and armor</h2>
 <h3 id="shield-enable">Shield enable</h3>
 <p>If set, the unit will use shield points (the source calls it Has Shields).</p>
 <ul>
 <li>Raw value: 0 (no) or 1 (yes).</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -212,12 +240,17 @@
 <li>A unit takes shield damage only while it has at least 1 whole shield point.</li>
 <li>A unit with shields has a taller health bar (7 pixels, not 5).</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 181 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>1: 47 (60 Protoss Corsair, 61 Protoss Dark Templar (Unit), ...)</li>
+</ul>
 <h3 id="shield-amount">Shield amount</h3>
 <p>How much shields the unit has.</p>
 <ul>
 <li>Raw value: shield points.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -226,13 +259,13 @@
 <li>A Shield Battery restores at most 1280/256 shields (5 points) each frame, for 640/256 energy (2.5 points): 512/256 shields for each 256/256 energy. When less is missing, it uses less energy.</li>
 <li>The status panel shows the shield and life numbers only when both maximums are 9999 or less.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="hit-points">Hit points</h3>
 <p>How much health the unit has. 256 is equal to 1 full point.</p>
 <ul>
 <li>Raw value: 1/256 hit points. A Marine has 40 hit points: the raw value is 10240.</li>
 <li>The form shows: hit points (raw / 256).</li>
 <li>Type: u32 (0 to 4,294,967,295).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -242,34 +275,41 @@
 <li>A unit is on fire (small flames) from 34% to 66% of its life, and burning (large flames) at 33% or less. A burning Terran building loses life over time.</li>
 <li>Stim Packs cost 10 hit points and need more than 10.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="armor">Armor</h3>
 <p>Base armor level. Damage taken by the unit is reduced by armor points. In the event that armor exceeds the damage received, units cannot take less than half a point of damage.</p>
 <ul>
 <li>Raw value: armor points.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>Each point of armor removes 1 point of damage from each hit. A hit never goes below 0.5 damage.</li>
 <li>Armor does not apply when the weapon's Weapon Type is 4 (Ignore Armor).</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 99 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>1: 85 (3 Terran Goliath, 5 Terran Siege Tank (Tank Mode), ...)</li>
+<li>2: 10 (44 Zerg Guardian, 51 Infested Kerrigan (Infested Terran), ...)</li>
+<li>3: 20 (10 Gui Montag (Firebat), 12 Terran Battlecruiser, ...)</li>
+<li>4: 11 (21 Tom Kazansky (Wraith), 22 Magellan (Science Vessel), ...)</li>
+<li>10: 3 (35 Zerg Larva, 36 Zerg Egg, ...)</li>
+</ul>
 <h3 id="armor-upgrade">Armor upgrade</h3>
 <p><a href="upgrades-dat.html">Upgrades.dat</a> index that will increase the unit's armor.</p>
 <ul>
 <li>Raw value: an upgrades.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The value 60 means "no upgrade": the status panel then hides the armor icon.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-size">Unit size</h3>
 <p>Modifies the amount of damage taken by certain weapon types.</p>
-<ul>
-<li>Raw value: 0 (independent), 1 (small), 2 (medium) or 3 (large).</li>
-</ul>
 <table>
 <tr><th>Value</th><th>Size</th><th>Damage taken</th></tr>
 <tr><td>0</td><td>None (the form calls it Independent)</td><td>Takes 0% damage from all sources.</td></tr>
@@ -283,10 +323,20 @@
 <li>Type: u8 (0 to 255).</li>
 <li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
+<ul>
+<li>Raw value: 0 (independent), 1 (small), 2 (medium) or 3 (large).</li>
+</ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The value is a row of the damage table: 0 Independent, 1 Small, 2 Medium, 3 Large. A value above 3 reads past the table.</li>
 <li>Spell overlays (Stasis, Mind Control, Feedback, Plague, recharge) are not chosen by this field. They use the unit-size flags in Special ability flags (Use Medium Overlays, Use Large Overlays).</li>
+</ul>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0 Independent: 58 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
+<li>1 Small: 41 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>2 Medium: 15 (2 Terran Vulture, 19 Jim Raynor (Vulture), ...)</li>
+<li>3 Large: 114 (3 Terran Goliath, 5 Terran Siege Tank (Tank Mode), ...)</li>
 </ul>
 <h2 id="weapons-and-ai">Weapons and AI</h2>
 <h3 id="ground-weapon">Ground weapon</h3>
@@ -294,7 +344,6 @@
 <ul>
 <li>Raw value: a weapons.dat entry. 130 is none.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -302,12 +351,12 @@
 <li>The Lurker (103) has no ground weapon until it burrows, whatever this value is. See <a href="#103-zerg-lurker">Lurker</a>.</li>
 <li>When the air weapon is the same as the ground weapon, the status panel shows only one weapon.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="max-ground-hits">Max ground hits</h3>
 <p>Used only by StarEdit. The console shows it as the number of hits of the ground weapon (for example "x2"); the hits that an attack really does come from the unit's animation script.</p>
 <ul>
 <li>Raw value: hits.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -316,27 +365,41 @@
 <li>The damage that the status panel shows on the weapon icon is Damage Amount × Damage Factor, with fixed exceptions (see <a href="#double-hit-display">Double-Hit Display</a>). This field is not part of it.</li>
 <li>The stock values match the iscripts: for example, the Firebat has 3 here and its iscript fires 3 flames. The game itself does not use the value.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 158 (3 Terran Goliath, 5 Terran Siege Tank (Tank Mode), ...)</li>
+<li>1: 66 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>2: 2 (65 Protoss Zealot, 77 Fenix (Zealot))</li>
+<li>3: 2 (10 Gui Montag (Firebat), 32 Terran Firebat)</li>
+</ul>
 <h3 id="air-weapon">Air weapon</h3>
 <p><a href="weapons-dat.html">Weapons.dat</a> index for the air attack.</p>
 <ul>
 <li>Raw value: a weapons.dat entry. 130 is none.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The value 130 means "no weapon".</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="max-air-hits">Max air hits</h3>
 <p>Used only by StarEdit. The console shows it as the number of hits of the air weapon.</p>
 <ul>
 <li>Raw value: hits.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect. See Max ground hits.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 190 (2 Terran Vulture, 3 Terran Goliath, ...)</li>
+<li>1: 37 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>4: 1 (58 Terran Valkyrie)</li>
 </ul>
 <h3 id="target-acquisition-range">Target acquisition range</h3>
 <p>Radius in tiles (32 pixels) at which an enemy unit will be automatically acquired. If this value is 0, the ground weapon's Max Range in tiles will be used, or that of the air weapon if no ground weapon is specified.</p>
@@ -344,12 +407,26 @@
 <li>Raw value: tiles.</li>
 <li>The form shows: pixels (raw x 32).</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>At game start, the game raises this value to at least the unit's longest weapon range (in tiles). A lower value has no effect.</li>
 <li>When the unit has a Subunit 1, the game uses the subunit's weapon ranges.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 176 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>1: 1 (7 Terran SCV)</li>
+<li>2: 2 (211 Left Wall Flame Trap, 213 Right Wall Flame Trap)</li>
+<li>3: 24 (10 Gui Montag (Firebat), 13 Spider Mine, ...)</li>
+<li>4: 1 (92 Mercenary Gunship (Unused))</li>
+<li>5: 6 (3 Terran Goliath, 17 Alan Schezar (Goliath), ...)</li>
+<li>6: 1 (103 Zerg Lurker)</li>
+<li>7: 2 (62 Zerg Devourer, 63 Protoss Dark Archon)</li>
+<li>8: 10 (5 Terran Siege Tank (Tank Mode), 6 Siege Tank Turret (Tank Mode), ...)</li>
+<li>9: 3 (34 Terran Medic, 60 Protoss Corsair, ...)</li>
+<li>12: 2 (26 Edmund Duke Turret (Siege Mode), 31 Siege Tank Turret (Siege Mode))</li>
 </ul>
 <h3 id="sight-range">Sight range</h3>
 <p>Radius in tiles (32 pixels) that the fog will be revealed around the unit.</p>
@@ -358,7 +435,6 @@
 <li>Raw value: tiles.</li>
 <li>The form shows: pixels (raw x 32).</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
@@ -366,66 +442,77 @@
 <li>Some upgrades set the sight to 11 for fixed units. See <a href="#sight-upgrade">Sight Upgrade</a>.</li>
 <li>The Nuclear Missile (14) gives no vision, whatever this value is.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>1: 5 (205 Left Upper Level Door, 206 Right Upper Level Door, ...)</li>
+<li>3: 4 (13 Spider Mine, 14 Nuclear Missile, ...)</li>
+<li>4: 4 (35 Zerg Larva, 36 Zerg Egg, ...)</li>
+<li>5: 21 (37 Zerg Zergling, 40 Zerg Broodling, ...)</li>
+<li>6: 6 (38 Zerg Hydralisk, 73 Protoss Interceptor, ...)</li>
+<li>7: 33 (0 Terran Marine, 7 Terran SCV, ...)</li>
+<li>8: 63 (2 Terran Vulture, 3 Terran Goliath, ...)</li>
+<li>9: 24 (1 Terran Ghost, 34 Terran Medic, ...)</li>
+<li>10: 53 (5 Terran Siege Tank (Tank Mode), 6 Siege Tank Turret (Tank Mode), ...)</li>
+<li>11: 15 (12 Terran Battlecruiser, 16 Sarah Kerrigan (Ghost), ...)</li>
+</ul>
 <h3 id="comp-ai-idle">Comp AI idle</h3>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when the unit is initially created or changes ownership, if owned by a Computer player (the source calls it Computer Idle Order).</p>
 <ul>
 <li>Raw value: an orders.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The order that a computer-owned unit gets when the game makes it or when it is finished.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="human-ai-idle">Human AI idle</h3>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when the unit is initially created or changes ownership, if the unit is (generally) owned by a Human player (the source calls it Human Idle Order).</p>
 <ul>
 <li>Raw value: an orders.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The order that a human-owned unit gets when the game makes it or when it is finished.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="return-to-idle">Return to idle</h3>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when the unit is made to become idle.</p>
 <ul>
 <li>Raw value: an orders.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game gives this order after most finished actions: a build, a morph, an interrupted order, a lift-off. A worker gets it after it places a building.</li>
 <li>A unit with a turret copies this order, Attack unit and Attack move to the turret from the turret's own values.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="attack-unit">Attack unit</h3>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when using Attack on a unit.</p>
 <ul>
 <li>Raw value: an orders.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The order that the game gives to attack a target: a right-click, an automatic attack, and the computer AI.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="attack-move">Attack move</h3>
 <p><a href="orders-dat.html">Orders.dat</a> entry: the order to be performed when using Attack on the ground.</p>
 <ul>
 <li>Raw value: an orders.dat entry.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game gives this order when the player uses Attack on the ground. A unit with a turret also copies it to the turret, from the turret's own value.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="right-click-action">Right-click action</h3>
-<ul>
-<li>Raw value: a choice (the form names each one).</li>
-</ul>
 <table>
 <tr><th>Value</th><th>Right-click action</th></tr>
 <tr><td>0</td><td>No Commands/Auto Attack</td></tr>
@@ -441,10 +528,23 @@
 <li>Type: u8 (0 to 255).</li>
 <li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
+<ul>
+<li>Raw value: a choice (the form names each one).</li>
+</ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game has 7 right-click actions (0 to 6). A value of 7 or more reads past the game's list of actions, so its effect is undefined.</li>
 <li>A burrowed Lurker (103) always uses action 3 (attack only), whatever this value is.</li>
+</ul>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 122 (13 Spider Mine, 33 Scanner Sweep, ...)</li>
+<li>1: 67 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>2: 29 (9 Terran Science Vessel, 11 Terran Dropship, ...)</li>
+<li>3: 6 (25 Edmund Duke (Siege Mode), 30 Terran Siege Tank (Siege Mode), ...)</li>
+<li>4: 2 (41 Zerg Drone, 64 Protoss Probe)</li>
+<li>5: 1 (7 Terran SCV)</li>
+<li>6: 1 (107 Terran Comsat Station)</li>
 </ul>
 <h3 id="ai-internal">AI internal</h3>
 <p>The AI Action Flags.</p>
@@ -453,18 +553,20 @@
 <li>0x01: Unit will not be included in Strategic Suicide Mission.</li>
 <li>0x02: Unit will not be assigned as a guard by Computer players.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game reads only the two lowest bits. Bit 1 (value 1): the computer AI does not use the unit to harass. Bit 2 (value 2): a new computer unit joins the first town, not a guard post.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 40 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>3: 188 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
+</ul>
 <h2 id="flags">Flags</h2>
 <h3 id="special-ability-flags">Special ability flags</h3>
 <p>The general attributes of the unit (the source calls them Base Properties), some of which have too many effects for an exhaustive list here.</p>
-<ul>
-<li>Raw value: a set of 32 flags.</li>
-</ul>
 <p>The flags (where the form uses another name, it is in parentheses):</p>
 <ul>
 <li>0x00000001 Building: Considered to be a building for weapon targeting and other various behaviors. Also does not take cover from Dark Swarm.</li>
@@ -502,12 +604,49 @@
 <li>Type: u32 (0 to 4,294,967,295).</li>
 <li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
+<ul>
+<li>Raw value: a set of 32 flags.</li>
+</ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>Each flag is a fixed rule in the game code, read in many places (about 350).</li>
 <li>A unit with the Hero flag (0x40) gets a maximum energy of 250, and a Carrier or Reaver type with it gets a full hangar of 8.</li>
 <li>A unit with the Subunit flag (0x10) gets no minimap dot, and a click on it selects its parent.</li>
 <li>The unit-size flags (Use Medium Overlays 0x2000000, Use Large Overlays 0x4000000) choose the spell overlay images, which must exist in 3 images in a row.</li>
+</ul>
+<p><strong>Default values:</strong> the number of default entries that have each flag:</p>
+<ul>
+<li>0x1: 95 (106 Terran Command Center, 107 Terran Comsat Station, ...)</li>
+<li>0x2: 7 (107 Terran Comsat Station, 108 Terran Nuclear Silo, ...)</li>
+<li>0x4: 38 (8 Terran Wraith, 9 Terran Science Vessel, ...)</li>
+<li>0x8: 3 (7 Terran SCV, 41 Zerg Drone, ...)</li>
+<li>0x10: 6 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
+<li>0x20: 7 (106 Terran Command Center, 111 Terran Barracks, ...)</li>
+<li>0x40: 37 (10 Gui Montag (Firebat), 16 Sarah Kerrigan (Ghost), ...)</li>
+<li>0x80: 50 (35 Zerg Larva, 37 Zerg Zergling, ...)</li>
+<li>0x100: 6 (9 Terran Science Vessel, 22 Magellan (Science Vessel), ...)</li>
+<li>0x200: 8 (1 Terran Ghost, 8 Terran Wraith, ...)</li>
+<li>0x400: 3 (37 Zerg Zergling, 47 Zerg Scourge, ...)</li>
+<li>0x800: 15 (128 Uraj Crystal, 129 Khalis Crystal, ...)</li>
+<li>0x1000: 6 (106 Terran Command Center, 131 Zerg Hatchery, ...)</li>
+<li>0x2000: 10 (110 Terran Refinery, 145 Unused Zerg Building1, ...)</li>
+<li>0x4000: 5 (64 Protoss Probe, 69 Protoss Shuttle, ...)</li>
+<li>0x8000: 20 (9 Terran Science Vessel, 22 Magellan (Science Vessel), ...)</li>
+<li>0x10000: 76 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>0x20000: 18 (134 Zerg Nydus Canal, 135 Zerg Hydralisk Den, ...)</li>
+<li>0x80000: 15 (155 Protoss Robotics Facility, 158 Unused Protoss Building1, ...)</li>
+<li>0x100000: 9 (37 Zerg Zergling, 38 Zerg Hydralisk, ...)</li>
+<li>0x200000: 30 (1 Terran Ghost, 8 Terran Wraith, ...)</li>
+<li>0x400000: 4 (61 Protoss Dark Templar (Unit), 74 Protoss Dark Templar (Hero), ...)</li>
+<li>0x800000: 12 (216 Young Chrysalis, 217 Psi Emitter, ...)</li>
+<li>0x1000000: 27 (44 Zerg Guardian, 56 Kukulza (Guardian), ...)</li>
+<li>0x2000000: 28 (5 Terran Siege Tank (Tank Mode), 8 Terran Wraith, ...)</li>
+<li>0x4000000: 108 (12 Terran Battlecruiser, 27 Arcturus Mengsk (Battlecruiser), ...)</li>
+<li>0x8000000: 91 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>0x10000000: 103 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>0x20000000: 38 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
+<li>0x40000000: 91 (2 Terran Vulture, 3 Terran Goliath, ...)</li>
+<li>0x80000000: 10 (106 Terran Command Center, 111 Terran Barracks, ...)</li>
 </ul>
 <h3 id="unknown-old-movement">Unknown (old movement)</h3>
 <p>The Movement Flags. The form names the flags as the community does.</p>
@@ -516,11 +655,19 @@
 <ul>
 <li>Raw value: a set of flags.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game only tests for the value 193. With 193, Spider Mines do not target the unit, and a unit born from an egg is placed 7 pixels higher. Every other value does nothing.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 106 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
+<li>64: 3 (35 Zerg Larva, 36 Zerg Egg, ...)</li>
+<li>65: 48 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>193: 9 (2 Terran Vulture, 7 Terran SCV, ...)</li>
+<li>197: 62 (8 Terran Wraith, 9 Terran Science Vessel, ...)</li>
 </ul>
 <h3 id="staredit-group-flags">Staredit group flags</h3>
 <p>The Group Flags. The race flags determine which supply type the unit will use and some race-specific text, among some other things. The other flags generally are for the purpose of triggers.</p>
@@ -535,13 +682,24 @@
 <li>0x40 Independent: Unused.</li>
 <li>0x80 Neutral: Preplaced units will not be removed in non-UMS game modes.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The race bits (Zerg, Terran, Protoss) are the unit's race in the game. The race decides which supply the unit uses and gives, the load and unload sounds, Nydus travel (Zerg only), repair and Bunker entry (Terran only), the add-on link (Terran only) and the burning sounds.</li>
 <li>The Men, Building and Factory bits decide how trigger conditions and actions count the unit ("Men", "Buildings", "Factories").</li>
 <li>The Neutral bit (0x80): in a scenario game, a preplaced unit of a player with a selectable race is not made unless this bit is set.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each flag:</p>
+<ul>
+<li>0x1: 58 (35 Zerg Larva, 36 Zerg Egg, ...)</li>
+<li>0x2: 66 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>0x4: 55 (60 Protoss Corsair, 61 Protoss Dark Templar (Unit), ...)</li>
+<li>0x8: 98 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>0x10: 81 (106 Terran Command Center, 107 Terran Comsat Station, ...)</li>
+<li>0x20: 12 (106 Terran Command Center, 111 Terran Barracks, ...)</li>
+<li>0x40: 2 (183 Independent Command Center (Unused), 184 Independent Starport (Unused))</li>
+<li>0x80: 47 (89 Rhynadon (Badlands Critter), 90 Bengalaas (Jungle Critter), ...)</li>
 </ul>
 <h3 id="staredit-availability-flags">Staredit availability flags</h3>
 <p>The usage of these flags is mostly related to StarEdit, with only the first two having in-game behavior.</p>
@@ -558,22 +716,40 @@
 <li>0x0100 Location Triggers.</li>
 <li>0x0200 BroodWar Only.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game reads only three bits. Bit 0x1: the unit takes part in the sprite sync check. Bit 0x2: a trigger can create the unit. Bit 0x200 (BroodWar Only): the game does not make a preplaced or trigger-made unit when the game is not Brood War.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each flag:</p>
+<ul>
+<li>0x1: 159 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>0x2: 168 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>0x4: 169 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>0x8: 87 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>0x10: 9 (101 Map Revealer, 128 Uraj Crystal, ...)</li>
+<li>0x20: 10 (203 Floor Missile Trap, 205 Left Upper Level Door, ...)</li>
+<li>0x40: 166 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>0x80: 159 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>0x100: 165 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>0x200: 21 (34 Terran Medic, 58 Terran Valkyrie, ...)</li>
 </ul>
 <h3 id="broodwar-unit-flag">Broodwar unit flag</h3>
 <p>Unused in the game.</p>
 <ul>
 <li>Raw value: 0 (no) or 1 (yes).</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game never reads this field. A value has no effect. The Brood War limit is bit 0x200 of Staredit availability flags.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 207 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>1: 21 (34 Terran Medic, 58 Terran Valkyrie, ...)</li>
 </ul>
 <h2 id="sounds">Sounds</h2>
 <h3 id="ready-sound">Ready sound</h3>
@@ -582,105 +758,105 @@
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>Only units 0 to 105 have a value here. See <a href="#voice-sounds">Voice Sounds</a>.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="what-sound-start">What sound start</h3>
 <p>First <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is selected.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game picks a random sound between Start and End. A value of 0 is not "none": it plays sound 0.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="what-sound-end">What sound end</h3>
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is selected.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>See What sound start.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="piss-sound-start">Piss sound start</h3>
 <p>First <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is being excessively selected (the source calls it Annoyed Start). Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>Only units 0 to 105 have a value here. A value of 0 means "none". See <a href="#voice-sounds">Voice Sounds</a>.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="piss-sound-end">Piss sound end</h3>
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is being excessively selected (the source calls it Annoyed End). Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>See Piss sound start.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="yes-sound-start">Yes sound start</h3>
 <p>First <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is ordered. Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>Only units 0 to 105 have a value here. A value of 0 means "none". The game never plays the same sound twice in a row. See <a href="#voice-sounds">Voice Sounds</a>.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="yes-sound-end">Yes sound end</h3>
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is ordered. Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Raw value: a sfxdata.dat entry.</li>
 <li>Type: u16 (0 to 65,535).</li>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>See Yes sound start.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h2 id="costs-and-score">Costs and score</h2>
 <h3 id="mineral-cost">Mineral cost</h3>
 <p>Mineral cost to be trained/constructed.</p>
 <ul>
 <li>Raw value: minerals.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>A cancelled unit or building gives back the full cost; a cancelled build that has started gives back 3/4.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="vespene-cost">Vespene cost</h3>
 <p>Vespene cost to be trained/constructed.</p>
 <ul>
 <li>Raw value: vespene gas.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>Same rules as Mineral cost.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="build-time">Build time</h3>
 <p>Training/construction time in logical frames. 1 is equal to 42 milliseconds at fastest game speed.</p>
 <p>A value of 0 will crash the game.</p>
@@ -688,13 +864,13 @@
 <li>Raw value: frames.</li>
 <li>The form shows: seconds at Fastest (raw / 24).</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>A build time of 0 can crash the game: the build progress divides by it. (A few places treat 0 as 1.)</li>
 <li>A Zerg morph uses the build time of the new unit, with animation stages at 3/4 and 1/2 of the build time.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="supply-provided">Supply provided</h3>
 <p>How much supply the unit adds to the total supply pool.</p>
 <p>A value of 1 is equal to half a supply point in-game (e.g. Zerglings and Scourge), whereas 2 is one full supply point. Meaning even numbers are integral supply points, and odd numbers are so-and-a-half points.</p>
@@ -702,12 +878,21 @@
 <li>Raw value: half supply. A Supply Depot gives 8 supply: the raw value is 16.</li>
 <li>The form shows: supply (raw / 2).</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The status panel shows (value + 1) / 2: the value is in half-supplies.</li>
 <li>The computer AI divides by the supply of its race's supply building: a value of 0 there can crash the game.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 219 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>2: 3 (131 Zerg Hatchery, 132 Zerg Lair, ...)</li>
+<li>16: 3 (42 Zerg Overlord, 109 Terran Supply Depot, ...)</li>
+<li>18: 1 (154 Protoss Nexus)</li>
+<li>20: 1 (106 Terran Command Center)</li>
+<li>60: 1 (57 Yggdrasill (Overlord))</li>
 </ul>
 <h3 id="supply-required">Supply required</h3>
 <p>How much the unit uses from the available supply pool.</p>
@@ -716,58 +901,82 @@
 <li>Raw value: half supply. A Marine takes 1 supply: the raw value is 2. A Zergling takes half a supply: the raw value is 1.</li>
 <li>The form shows: supply (raw / 2).</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The value is in half-supplies.</li>
 <li>A unit with the Two Units in 1 Egg flag (0x400) uses twice its supply while it is in the egg.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 186 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
+<li>1: 2 (37 Zerg Zergling, 47 Zerg Scourge)</li>
+<li>2: 11 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>4: 19 (2 Terran Vulture, 3 Terran Goliath, ...)</li>
+<li>6: 2 (58 Terran Valkyrie, 70 Protoss Scout)</li>
+<li>8: 5 (39 Zerg Ultralisk, 63 Protoss Dark Archon, ...)</li>
+<li>12: 2 (12 Terran Battlecruiser, 72 Protoss Carrier)</li>
+<li>16: 1 (14 Nuclear Missile)</li>
+</ul>
 <h3 id="space-required">Space required</h3>
 <p>How much room the unit takes up when entering a transport (a Marine takes 1, a Siege Tank takes 4).</p>
 <ul>
 <li>Raw value: transport slots.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>A building transport (a Bunker) takes only a Terran unit with a Space required of 1 or less.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>1: 19 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>2: 16 (2 Terran Vulture, 3 Terran Goliath, ...)</li>
+<li>4: 12 (5 Terran Siege Tank (Tank Mode), 23 Edmund Duke (Tank Mode), ...)</li>
+<li>255: 181 (4 Goliath Turret, 6 Siege Tank Turret (Tank Mode), ...)</li>
 </ul>
 <h3 id="space-provided">Space provided</h3>
 <p>How much room the unit has to carry other units (a Dropship has 8).</p>
 <ul>
 <li>Raw value: transport slots.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>A transport holds at most 8 units, whatever this value is.</li>
-<li>The Overlord (42) carries units only with Ventral Sacs. See <a href="#42-zerg-overlord">Overlord</a>.</li>
+<li>The Overlord (42) carries units only with Ventral Sacs. See <a href="#042-zerg-overlord">Overlord</a>.</li>
+</ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> the number of default entries that have each value:</p>
+<ul>
+<li>0: 223 (0 Terran Marine, 1 Terran Ghost, ...)</li>
+<li>4: 1 (125 Terran Bunker)</li>
+<li>8: 4 (11 Terran Dropship, 42 Zerg Overlord, ...)</li>
 </ul>
 <h3 id="build-score">Build score</h3>
 <p>The score points given for training the unit, for the purpose of the Score triggers and the post-game scoreboard.</p>
 <ul>
 <li>Raw value: points.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game adds it to the player's score when the unit is made. Morphs do not raise the "units produced" count. See <a href="#morph-result">Morph Result</a>.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="destroy-score">Destroy score</h3>
 <p>The score points given for killing the unit, for the purpose of the Score triggers and the post-game scoreboard.</p>
 <ul>
 <li>Raw value: points.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game adds it to the killer's score.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h2 id="strings">Strings</h2>
 <h3 id="rank-sublabel">Rank/sublabel</h3>
 <p>The unit with the highest rank will have its portrait and unit responses used when multiple units are selected.</p>
@@ -775,95 +984,105 @@
 <ul>
 <li>Raw value: a rank number (0 is none). The game reads the title from stat_txt.tbl.</li>
 <li>Type: u8 (0 to 255).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>Only Terran units show a rank. The game adds the unit's kills to this value (it wraps at 256).</li>
 <li>The unit with the highest rank in a selection speaks for the selection.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="unit-map-string">Unit map string</h3>
 <p>Intended to be set internally by the game, and should be left as 0. If not, the unit name will use the specified string index from the map, provided it contains at least that many strings.</p>
 <ul>
 <li>Raw value: a string number.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The value 0 means "use the default name".</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> all default entries have 0.</p>
 <h3 id="unknown1">Unknown1</h3>
 <p>The DatReqs Index. Intended to be set internally by the game, and should be left as 65535.</p>
 <ul>
 <li>Raw value: a number.</li>
 <li>Type: u16 (0 to 65,535).</li>
-<li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game rebuilds this value from the requirement data at game start. A value here has no effect.</li>
 </ul>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>Default values:</strong> all default entries have 65535.</p>
 <h2 id="hardcoded-behavior-by-unit">Hardcoded behavior by unit</h2>
 <p>The game's code treats the units below differently from the others. No units.dat value can give these behaviors to another unit, or take them away. A link is a behavior that more than one unit has: its full explanation and the list of all its units are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code; a line marked <em>Needs a game test</em> is not yet seen in a game.</p>
 <p>All units also follow these ID rules: units 0 to 105 have the <a href="#unit-id-0-105">Unit ID 0-105</a> rules and the <a href="#voice-sounds">Voice Sounds</a> rules.</p>
-<h3 id="0-terran-marine">0 Terran Marine</h3>
+<p>Each heading starts with the entry's number: #034 is entry 34.</p>
+<hr>
+<h3 id="000-terran-marine">#000 Terran Marine</h3>
+<p><strong>Behaviors:</strong> <a href="#bunker-shooter">Bunker Shooter</a></p>
 <ul>
-<li>Unit is a <a href="#bunker-shooter">Bunker Shooter</a>.</li>
-<li>Unit gets the <a href="#range-upgrade">Range Upgrade</a> of U-238 Shells (upgrade 16): +1 tile.</li>
+<li><a href="#range-upgrade">Range Upgrade</a> of U-238 Shells (upgrade 16): +1 tile.</li>
 <li>When it changes owner, the new owner gets Stim Packs and the U-238 Shells level of the old owner. See <a href="#owner-change-gifts">Owner Change Gifts</a>.</li>
 </ul>
-<p><strong>Computer AI</strong></p>
+<p><strong>Computer AI:</strong> <a href="#ai-stim-user">AI Stim User</a> &middot; <a href="#ai-bunker-crew">AI Bunker Crew</a> &middot; <a href="#ai-always-recruitable">AI Always Recruitable</a></p>
 <ul>
-<li>Unit is an <a href="#ai-stim-user">AI Stim User</a>, an <a href="#ai-bunker-crew">AI Bunker Crew</a> unit and <a href="#ai-always-recruitable">AI Always Recruitable</a>.</li>
 <li>A Barracks of the AI trains Marines first. See <a href="#ai-trainer">AI Trainer</a>.</li>
 <li>The AI's rush decisions count the enemy's Marines and Bunkers.</li>
 </ul>
-<h3 id="1-terran-ghost">1 Terran Ghost</h3>
+<hr>
+<h3 id="001-terran-ghost">#001 Terran Ghost</h3>
+<p><strong>Behaviors:</strong> <a href="#ghost-type">Ghost Type</a> &middot; <a href="#bunker-shooter">Bunker Shooter</a></p>
 <ul>
-<li>Unit is a <a href="#ghost-type">Ghost Type</a> and a <a href="#bunker-shooter">Bunker Shooter</a>.</li>
-<li>Unit is a <a href="#cloaker">Cloaker</a> with Personnel Cloaking.</li>
-<li>Unit gets the <a href="#sight-upgrade">Sight Upgrade</a> of Ocular Implants and the <a href="#energy-upgrade">Energy Upgrade</a> of Moebius Reactor.</li>
+<li><a href="#cloaker">Cloaker</a> with Personnel Cloaking.</li>
+<li><a href="#sight-upgrade">Sight Upgrade</a> of Ocular Implants and the <a href="#energy-upgrade">Energy Upgrade</a> of Moebius Reactor.</li>
 <li>When it changes owner, the new owner gets Lockdown and Personnel Cloaking. See <a href="#owner-change-gifts">Owner Change Gifts</a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-caster">AI Caster</a>: the AI casts Lockdown and launches nukes only with unit 1.</li>
+<li><a href="#ai-caster">AI Caster</a>: the AI casts Lockdown and launches nukes only with unit 1.</li>
 </ul>
-<h3 id="2-terran-vulture">2 Terran Vulture</h3>
+<hr>
+<h3 id="002-terran-vulture">#002 Terran Vulture</h3>
 <ul>
 <li>A new Vulture gets 3 Spider Mines. <em>An EUD can change the count on each unit after.</em></li>
 <li>Only this unit and Jim Raynor (Vulture, 19) show the Spider Mine count in the status panel.</li>
-<li>Unit gets the <a href="#speed-upgrade">Speed Upgrade</a> of Ion Thrusters (upgrade 17).</li>
+<li><a href="#speed-upgrade">Speed Upgrade</a> of Ion Thrusters (upgrade 17).</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li>Only Vultures lay Spider Mines for the AI. The AI does not lay a mine within 96 pixels of another of its mines.</li>
 </ul>
-<h3 id="3-terran-goliath">3 Terran Goliath</h3>
+<hr>
+<h3 id="003-terran-goliath">#003 Terran Goliath</h3>
+<p><strong>Behaviors:</strong> <a href="#goliath-type">Goliath Type</a></p>
 <ul>
-<li>Unit is a <a href="#goliath-type">Goliath Type</a>.</li>
-<li>Unit gets the <a href="#range-upgrade">Range Upgrade</a> of Charon Boosters (upgrade 54): +3 tiles, for its air weapon (weapon 8) only.</li>
+<li><a href="#range-upgrade">Range Upgrade</a> of Charon Boosters (upgrade 54): +3 tiles, for its air weapon (weapon 8) only.</li>
 </ul>
-<h3 id="4-goliath-turret">4 Goliath Turret</h3>
+<hr>
+<h3 id="004-goliath-turret">#004 Goliath Turret</h3>
 <ul>
 <li>When the Goliath turns, this turret keeps its facing aligned with the base. Other turrets turn with the base without this alignment. <em>Shared only with 18 (Alan Schezar's turret).</em></li>
-<li>Unit gets the <a href="#range-upgrade">Range Upgrade</a> of Charon Boosters (upgrade 54).</li>
+<li><a href="#range-upgrade">Range Upgrade</a> of Charon Boosters (upgrade 54).</li>
 </ul>
-<h3 id="5-terran-siege-tank-tank-mode">5 Terran Siege Tank (Tank Mode)</h3>
+<hr>
+<h3 id="005-terran-siege-tank-tank-mode">#005 Terran Siege Tank (Tank Mode)</h3>
 <ul>
-<li>Unit is a <a href="#siege-tank">Siege Tank</a>: it can change to Siege Mode (30).</li>
+<li><a href="#siege-tank">Siege Tank</a>: it can change to Siege Mode (30).</li>
 <li>The game reads its Attack unit order at a fixed index when the tank turret attacks.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li>The AI treats Tank Mode and Siege Mode as one unit: see <a href="#ai-tank">AI Tank</a>.</li>
 </ul>
-<h3 id="6-tank-turret-tank-mode">6 Tank Turret (Tank Mode)</h3>
+<hr>
+<h3 id="006-tank-turret-tank-mode">#006 Tank Turret (Tank Mode)</h3>
 <ul>
 <li>The game compares the ranges of this turret and of the Siege Mode turret (31) at fixed indexes to decide when an AI tank sieges.</li>
 </ul>
-<h3 id="7-terran-scv">7 Terran SCV</h3>
+<hr>
+<h3 id="007-terran-scv">#007 Terran SCV</h3>
 <ul>
 <li>An SCV that is building refuses every order except Stop, and has no right-click action.</li>
 <li>A completed Terran unit plays sound 136 when it is an SCV, and sound 126 for every other Terran unit.</li>
@@ -874,52 +1093,56 @@
 <li>Unit is the Terran <a href="#ai-worker">AI Worker</a>.</li>
 <li>The AI does not ask for a transport for an SCV that repairs a flying unit.</li>
 </ul>
-<h3 id="8-terran-wraith">8 Terran Wraith</h3>
+<hr>
+<h3 id="008-terran-wraith">#008 Terran Wraith</h3>
 <ul>
-<li>Unit is a <a href="#cloaker">Cloaker</a> with Cloaking Field.</li>
-<li>Unit gets the <a href="#energy-upgrade">Energy Upgrade</a> of Apollo Reactor.</li>
+<li><a href="#cloaker">Cloaker</a> with Cloaking Field.</li>
+<li><a href="#energy-upgrade">Energy Upgrade</a> of Apollo Reactor.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li>When the AI's Wraith picks its target, a cloaked target gets +1000 to its score. <em>Needs a game test.</em></li>
 <li>The AI's Wraith retreats at 3/4 of its toughness or less.</li>
 </ul>
-<h3 id="9-terran-science-vessel">9 Terran Science Vessel</h3>
+<hr>
+<h3 id="009-terran-science-vessel">#009 Terran Science Vessel</h3>
 <ul>
-<li>Unit gets the <a href="#energy-upgrade">Energy Upgrade</a> of Titan Reactor.</li>
+<li><a href="#energy-upgrade">Energy Upgrade</a> of Titan Reactor.</li>
 <li>When it changes owner, the new owner gets Defensive Matrix, Irradiate and EMP Shockwave. See <a href="#owner-change-gifts">Owner Change Gifts</a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-caster">AI Caster</a> of EMP Shockwave, Defensive Matrix and Irradiate, and an <a href="#ai-detector">AI Detector</a>.</li>
+<li><a href="#ai-caster">AI Caster</a> of EMP Shockwave, Defensive Matrix and Irradiate, and an <a href="#ai-detector">AI Detector</a>.</li>
 </ul>
-<h3 id="10-gui-montag-firebat">10 Gui Montag (Firebat)</h3>
+<hr>
+<h3 id="010-gui-montag-firebat">#010 Gui Montag (Firebat)</h3>
 <ul>
-<li>Unit has a <a href="#double-hit-display">Double-Hit Display</a> and is a <a href="#bunker-shooter">Bunker Shooter</a>.</li>
+<li><a href="#double-hit-display">Double-Hit Display</a> and is a <a href="#bunker-shooter">Bunker Shooter</a>.</li>
 <li>Its attack in a Bunker shows a flame at 16 facings (sprite 378), not the usual flash. <em>Shared only with 32 Firebat.</em></li>
 </ul>
-<h3 id="11-terran-dropship">11 Terran Dropship</h3>
-<p><strong>Computer AI</strong></p>
-<ul>
-<li>Unit is an <a href="#ai-transport">AI Transport</a>.</li>
-</ul>
-<h3 id="12-terran-battlecruiser">12 Terran Battlecruiser</h3>
+<hr>
+<h3 id="011-terran-dropship">#011 Terran Dropship</h3>
+<p><strong>Computer AI:</strong> <a href="#ai-transport">AI Transport</a></p>
+<hr>
+<h3 id="012-terran-battlecruiser">#012 Terran Battlecruiser</h3>
 <ul>
 <li>With the Hero flag and a custom name, it shows a fixed string instead of a rank. <em>Shared with 28 Norad II and 29 Hyperion.</em></li>
-<li>Unit gets the <a href="#energy-upgrade">Energy Upgrade</a> of Colossus Reactor.</li>
+<li><a href="#energy-upgrade">Energy Upgrade</a> of Colossus Reactor.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-caster">AI Caster</a> of Yamato Gun. The AI's Battlecruiser retreats at 2/3 of its toughness or less.</li>
+<li><a href="#ai-caster">AI Caster</a> of Yamato Gun. The AI's Battlecruiser retreats at 2/3 of its toughness or less.</li>
 </ul>
-<h3 id="13-spider-mine">13 Spider Mine</h3>
+<hr>
+<h3 id="013-spider-mine">#013 Spider Mine</h3>
 <ul>
 <li>Unit is <a href="#not-group-selectable">Not Group-Selectable</a> and <a href="#mind-control-proof">Mind-Control-Proof</a>.</li>
 <li>The Vulture's mine order makes this unit, with the Vulture's Spider Mines tech.</li>
 <li>It never shows a rank. <em>Shared with 15.</em></li>
 <li>A computer-owned burrowed Spider Mine does not unburrow when it gets a new order.</li>
 </ul>
-<h3 id="14-terran-nuclear-missile">14 Terran Nuclear Missile</h3>
+<hr>
+<h3 id="014-terran-nuclear-missile">#014 Terran Nuclear Missile</h3>
 <ul>
 <li>Unit is <a href="#unselectable">Unselectable</a>, <a href="#trigger-proof">Trigger-Proof</a>, <a href="#cloak-field-proof">Cloak-Field-Proof</a> and a <a href="#stray-unit">Stray Unit</a>.</li>
 <li>It gives no vision, whatever its Sight Range is.</li>
@@ -927,246 +1150,279 @@
 <li>Its launch uses its own Unit Size (Up and Left) as fixed flight limits: it climbs to its top bound, appears 320 pixels above the target and falls.</li>
 <li>A Nuclear Silo (108) that holds it counts it as a completed unit, and kills it when the silo dies.</li>
 </ul>
-<h3 id="15-civilian">15 Civilian</h3>
+<hr>
+<h3 id="015-civilian">#015 Civilian</h3>
 <ul>
 <li>It never shows a rank. <em>Shared with 13.</em></li>
 </ul>
-<h3 id="16-sarah-kerrigan-ghost">16 Sarah Kerrigan (Ghost)</h3>
+<hr>
+<h3 id="016-sarah-kerrigan-ghost">#016 Sarah Kerrigan (Ghost)</h3>
 <ul>
-<li>Unit is a <a href="#ghost-type">Ghost Type</a>, a <a href="#bunker-shooter">Bunker Shooter</a> and a <a href="#cloaker">Cloaker</a> with Personnel Cloaking.</li>
+<li><a href="#ghost-type">Ghost Type</a>, a <a href="#bunker-shooter">Bunker Shooter</a> and a <a href="#cloaker">Cloaker</a> with Personnel Cloaking.</li>
 </ul>
-<h3 id="17-alan-schezar-goliath">17 Alan Schezar (Goliath)</h3>
+<hr>
+<h3 id="017-alan-schezar-goliath">#017 Alan Schezar (Goliath)</h3>
+<p><strong>Behaviors:</strong> <a href="#goliath-type">Goliath Type</a></p>
 <ul>
-<li>Unit is a <a href="#goliath-type">Goliath Type</a>.</li>
 <li>In Brood War it has the <a href="#range-upgrade">Range Upgrade</a> +3 tiles for its air weapon (weapon 10), with no upgrade.</li>
 </ul>
-<h3 id="18-alan-schezar-turret">18 Alan Schezar Turret</h3>
+<hr>
+<h3 id="018-alan-schezar-turret">#018 Alan Schezar Turret</h3>
 <ul>
 <li>In Brood War it has the <a href="#range-upgrade">Range Upgrade</a> +3 tiles, with no upgrade.</li>
 <li>When the Goliath turns, this turret keeps its facing aligned with the base. <em>Shared only with 4.</em></li>
 </ul>
-<h3 id="19-jim-raynor-vulture">19 Jim Raynor (Vulture)</h3>
+<hr>
+<h3 id="019-jim-raynor-vulture">#019 Jim Raynor (Vulture)</h3>
 <ul>
 <li>A new unit gets 3 Spider Mines, and the status panel shows the mine count. <em>Shared with 2.</em></li>
-<li>Unit gets the <a href="#speed-upgrade">Speed Upgrade</a> of Ion Thrusters.</li>
+<li><a href="#speed-upgrade">Speed Upgrade</a> of Ion Thrusters.</li>
 </ul>
-<h3 id="20-jim-raynor-marine">20 Jim Raynor (Marine)</h3>
+<hr>
+<h3 id="020-jim-raynor-marine">#020 Jim Raynor (Marine)</h3>
+<p><strong>Behaviors:</strong> <a href="#bunker-shooter">Bunker Shooter</a></p>
+<hr>
+<h3 id="021-tom-kazansky-wraith">#021 Tom Kazansky (Wraith)</h3>
 <ul>
-<li>Unit is a <a href="#bunker-shooter">Bunker Shooter</a>.</li>
+<li><a href="#cloaker">Cloaker</a> with Cloaking Field.</li>
 </ul>
-<h3 id="21-tom-kazansky-wraith">21 Tom Kazansky (Wraith)</h3>
+<hr>
+<h3 id="023-edmund-duke-tank-mode">#023 Edmund Duke (Tank Mode)</h3>
 <ul>
-<li>Unit is a <a href="#cloaker">Cloaker</a> with Cloaking Field.</li>
+<li><a href="#siege-tank">Siege Tank</a>: it changes to Edmund Duke (Siege Mode, 25).</li>
 </ul>
-<h3 id="23-edmund-duke-tank-mode">23 Edmund Duke (Tank Mode)</h3>
+<hr>
+<h3 id="025-edmund-duke-siege-mode">#025 Edmund Duke (Siege Mode)</h3>
 <ul>
-<li>Unit is a <a href="#siege-tank">Siege Tank</a>: it changes to Edmund Duke (Siege Mode, 25).</li>
+<li><a href="#siege-tank">Siege Tank</a>: it changes back to Edmund Duke (Tank Mode, 23).</li>
 </ul>
-<h3 id="25-edmund-duke-siege-mode">25 Edmund Duke (Siege Mode)</h3>
-<ul>
-<li>Unit is a <a href="#siege-tank">Siege Tank</a>: it changes back to Edmund Duke (Tank Mode, 23).</li>
-</ul>
-<h3 id="28-norad-ii-battlecruiser-and-29-hyperion-battlecruiser">28 Norad II (Battlecruiser) and 29 Hyperion (Battlecruiser)</h3>
+<hr>
+<h3 id="028-norad-ii-battlecruiser-and-029-hyperion-battlecruiser">#028 Norad II (Battlecruiser) and #029 Hyperion (Battlecruiser)</h3>
 <ul>
 <li>With the Hero flag and a custom name, they show a fixed string instead of a rank. <em>Shared with 12.</em></li>
 </ul>
-<h3 id="30-terran-siege-tank-siege-mode">30 Terran Siege Tank (Siege Mode)</h3>
+<hr>
+<h3 id="030-terran-siege-tank-siege-mode">#030 Terran Siege Tank (Siege Mode)</h3>
 <ul>
-<li>Unit is a <a href="#siege-tank">Siege Tank</a>: it changes back to Tank Mode (5).</li>
+<li><a href="#siege-tank">Siege Tank</a>: it changes back to Tank Mode (5).</li>
 <li>When a selection holds a Siege Mode tank, the siege button is off and the move buttons do not work.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li>See <a href="#ai-tank">AI Tank</a>. The AI's Siege Mode tank adds 25% to its threat.</li>
 </ul>
-<h3 id="31-tank-turret-siege-mode">31 Tank Turret (Siege Mode)</h3>
+<hr>
+<h3 id="031-tank-turret-siege-mode">#031 Tank Turret (Siege Mode)</h3>
 <ul>
 <li>The game reads its Attack unit order and range at fixed indexes in the siege code.</li>
 </ul>
-<h3 id="32-terran-firebat">32 Terran Firebat</h3>
+<hr>
+<h3 id="032-terran-firebat">#032 Terran Firebat</h3>
 <ul>
-<li>Unit has a <a href="#double-hit-display">Double-Hit Display</a> and is a <a href="#bunker-shooter">Bunker Shooter</a>.</li>
+<li><a href="#double-hit-display">Double-Hit Display</a> and is a <a href="#bunker-shooter">Bunker Shooter</a>.</li>
 <li>Its attack in a Bunker shows a flame at 16 facings (sprite 378), not the usual flash. <em>Shared only with 10.</em></li>
 <li>When it changes owner, the new owner gets Stim Packs. See <a href="#owner-change-gifts">Owner Change Gifts</a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-stim-user">AI Stim User</a>, an <a href="#ai-bunker-crew">AI Bunker Crew</a> unit, <a href="#ai-always-recruitable">AI Always Recruitable</a> and an <a href="#ai-double-threat">AI Double Threat</a>.</li>
+<li><a href="#ai-stim-user">AI Stim User</a>, an <a href="#ai-bunker-crew">AI Bunker Crew</a> unit, <a href="#ai-always-recruitable">AI Always Recruitable</a> and an <a href="#ai-double-threat">AI Double Threat</a>.</li>
 </ul>
-<h3 id="33-scanner-sweep">33 Scanner Sweep</h3>
+<hr>
+<h3 id="033-scanner-sweep">#033 Scanner Sweep</h3>
 <ul>
 <li>The Scanner Sweep order makes this unit at the target, with the energy cost of tech 4 (Scanner Sweep).</li>
 <li>The game keeps it in its scanner list when it is made and when it dies. <em>Shared with 101 Map Revealer.</em></li>
 </ul>
-<h3 id="34-terran-medic">34 Terran Medic</h3>
+<hr>
+<h3 id="034-terran-medic">#034 Terran Medic</h3>
 <ul>
 <li>Hold Position gives it the Medic hold order (178). Every other unit gets order 107.</li>
 <li>An Attack or Attack Move given to a selection gives a Medic the Heal Move order (177) instead.</li>
 <li>A right-click on the ground gives it Heal Move. Other units get Follow.</li>
 <li>Its Patrol order and its computer-AI return order also heal nearby units.</li>
-<li>Unit gets the <a href="#energy-upgrade">Energy Upgrade</a> of Caduceus Reactor.</li>
+<li><a href="#energy-upgrade">Energy Upgrade</a> of Caduceus Reactor.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-caster">AI Caster</a> of Restoration and Optical Flare. The AI keeps one Medic for each player as its healer, and moves Medics with their captain.</li>
+<li><a href="#ai-caster">AI Caster</a> of Restoration and Optical Flare. The AI keeps one Medic for each player as its healer, and moves Medics with their captain.</li>
 </ul>
-<h3 id="35-zerg-larva">35 Zerg Larva</h3>
+<hr>
+<h3 id="035-zerg-larva">#035 Zerg Larva</h3>
 <ul>
-<li>Unit is a <a href="#morph-source">Morph Source</a>, <a href="#queue-locked">Queue Locked</a>, <a href="#mind-control-proof">Mind-Control-Proof</a> and <a href="#recall-proof">Recall-Proof</a>.</li>
+<li><a href="#morph-source">Morph Source</a>, <a href="#queue-locked">Queue Locked</a>, <a href="#mind-control-proof">Mind-Control-Proof</a> and <a href="#recall-proof">Recall-Proof</a>.</li>
 <li>It never blocks moving units, and moving units never block it. It blocks only buildings. <em>Needs a game test.</em></li>
 <li>When it is attacked, it does nothing: it does not flee and does not remember the attacker.</li>
 <li>Consume cannot target it.</li>
 <li>A <a href="#zerg-town-hall">Zerg Town Hall</a> makes only this unit as larva. "Select Larva" picks only this unit.</li>
-<li>It is a <a href="#starting-unit">Starting Unit</a> of a Zerg player (two Larvae).</li>
+<li><a href="#starting-unit">Starting Unit</a> of a Zerg player (two Larvae).</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li>Unit is <a href="#ai-ignored">AI Ignored</a>. The AI trains an idle Larva by its own rules: a Hydralisk if allowed, else a Mutalisk.</li>
 </ul>
-<h3 id="36-zerg-egg">36 Zerg Egg</h3>
+<hr>
+<h3 id="036-zerg-egg">#036 Zerg Egg</h3>
 <ul>
-<li>Unit is a <a href="#morph-egg">Morph Egg</a>, <a href="#not-group-selectable">Not Group-Selectable</a>, <a href="#mind-control-proof">Mind-Control-Proof</a> and <a href="#recall-proof">Recall-Proof</a>.</li>
+<li><a href="#morph-egg">Morph Egg</a>, <a href="#not-group-selectable">Not Group-Selectable</a>, <a href="#mind-control-proof">Mind-Control-Proof</a> and <a href="#recall-proof">Recall-Proof</a>.</li>
 <li>When a selected unit morphs into an Egg, it stays in the selection.</li>
 <li>A hatched unit goes to its Hatchery's rally point.</li>
 </ul>
-<h3 id="37-zerg-zergling">37 Zerg Zergling</h3>
+<hr>
+<h3 id="037-zerg-zergling">#037 Zerg Zergling</h3>
 <ul>
-<li>Unit gets the <a href="#speed-upgrade">Speed Upgrade</a> of Metabolic Boost. Adrenal Glands (upgrade 28) gives it faster attacks.</li>
+<li><a href="#speed-upgrade">Speed Upgrade</a> of Metabolic Boost. Adrenal Glands (upgrade 28) gives it faster attacks.</li>
 <li>A twin birth turns the second Zergling to face direction 144.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li>Unit is <a href="#ai-always-recruitable">AI Always Recruitable</a>. When a Zergling attacks, the AI's workers fight back.</li>
 </ul>
-<h3 id="38-zerg-hydralisk">38 Zerg Hydralisk</h3>
+<hr>
+<h3 id="038-zerg-hydralisk">#038 Zerg Hydralisk</h3>
 <ul>
-<li>Unit is a <a href="#morph-source">Morph Source</a> (into the Lurker, 103) and <a href="#queue-locked">Queue Locked</a>.</li>
-<li>Unit gets the <a href="#speed-upgrade">Speed Upgrade</a> of Muscular Augments and the <a href="#range-upgrade">Range Upgrade</a> of Grooved Spines (+1 tile).</li>
+<li><a href="#morph-source">Morph Source</a> (into the Lurker, 103) and <a href="#queue-locked">Queue Locked</a>.</li>
+<li><a href="#speed-upgrade">Speed Upgrade</a> of Muscular Augments and the <a href="#range-upgrade">Range Upgrade</a> of Grooved Spines (+1 tile).</li>
 <li>A burrowed Hydralisk that gets the morph order unburrows first.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li>Unit is <a href="#ai-always-recruitable">AI Always Recruitable</a>.</li>
 </ul>
-<h3 id="39-zerg-ultralisk">39 Zerg Ultralisk</h3>
+<hr>
+<h3 id="039-zerg-ultralisk">#039 Zerg Ultralisk</h3>
 <ul>
-<li>Unit gets the <a href="#speed-upgrade">Speed Upgrade</a> of Anabolic Synthesis.</li>
+<li><a href="#speed-upgrade">Speed Upgrade</a> of Anabolic Synthesis.</li>
 <li>In Brood War, Chitinous Plating (upgrade 52) gives it +2 armor. <em>Shared with 48 Torrasque.</em></li>
 </ul>
-<h3 id="40-zerg-broodling">40 Zerg Broodling</h3>
+<hr>
+<h3 id="040-zerg-broodling">#040 Zerg Broodling</h3>
 <ul>
 <li>It has a life timer of 1800 frames. The status panel and the health bar show the time left.</li>
 <li>Spawn Broodlings makes two of this unit.</li>
 <li>Set Hit Points resets its time to live when it is 0 or above the maximum.</li>
 </ul>
-<h3 id="41-zerg-drone">41 Zerg Drone</h3>
+<hr>
+<h3 id="041-zerg-drone">#041 Zerg Drone</h3>
 <ul>
 <li>Cancelling a Zerg building gives back a Drone (41), with the building's hit points.</li>
 <li>When a Drone becomes a building, the game takes the Drone's Build Score off the player's score.</li>
-<li>Unit is a <a href="#starting-unit">Starting Unit</a> of a Zerg player.</li>
+<li><a href="#starting-unit">Starting Unit</a> of a Zerg player.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li>Unit is the Zerg <a href="#ai-worker">AI Worker</a>. The AI never burrows a Drone.</li>
 </ul>
-<h3 id="42-zerg-overlord">42 Zerg Overlord</h3>
+<hr>
+<h3 id="042-zerg-overlord">#042 Zerg Overlord</h3>
 <ul>
 <li>It carries units only when its owner has Ventral Sacs (upgrade 24). Every other unit carries units whenever its Space Provided is above 0.</li>
-<li>Unit gets the <a href="#speed-upgrade">Speed Upgrade</a> of Pneumatized Carapace and the <a href="#sight-upgrade">Sight Upgrade</a> of Antennae.</li>
+<li><a href="#speed-upgrade">Speed Upgrade</a> of Pneumatized Carapace and the <a href="#sight-upgrade">Sight Upgrade</a> of Antennae.</li>
 <li>Its supply panel shows an armor row. <em>Shared only with 57 Yggdrasill.</em></li>
-<li>It is a <a href="#starting-unit">Starting Unit</a> of a Zerg player, placed with the Hatchery's box.</li>
+<li><a href="#starting-unit">Starting Unit</a> of a Zerg player, placed with the Hatchery's box.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-detector">AI Detector</a>, an <a href="#ai-transport">AI Transport</a> and the Zerg <a href="#ai-supply-building">AI Supply Building</a>.</li>
+<li><a href="#ai-detector">AI Detector</a>, an <a href="#ai-transport">AI Transport</a> and the Zerg <a href="#ai-supply-building">AI Supply Building</a>.</li>
 </ul>
-<h3 id="43-zerg-mutalisk">43 Zerg Mutalisk</h3>
+<hr>
+<h3 id="043-zerg-mutalisk">#043 Zerg Mutalisk</h3>
 <ul>
-<li>Unit is a <a href="#morph-source">Morph Source</a> (into the Guardian and the Devourer) and <a href="#queue-locked">Queue Locked</a>.</li>
+<li><a href="#morph-source">Morph Source</a> (into the Guardian and the Devourer) and <a href="#queue-locked">Queue Locked</a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-double-threat">AI Double Threat</a>. It retreats at 3/4 of its toughness or less.</li>
+<li><a href="#ai-double-threat">AI Double Threat</a> . It retreats at 3/4 of its toughness or less.</li>
 </ul>
-<h3 id="44-zerg-guardian">44 Zerg Guardian</h3>
+<hr>
+<h3 id="044-zerg-guardian">#044 Zerg Guardian</h3>
+<p><strong>Behaviors:</strong> <a href="#morph-result">Morph Result</a></p>
+<hr>
+<h3 id="045-zerg-queen">#045 Zerg Queen</h3>
+<p><strong>Behaviors:</strong> <a href="#queen-type">Queen Type</a></p>
 <ul>
-<li>Unit is a <a href="#morph-result">Morph Result</a>.</li>
-</ul>
-<h3 id="45-zerg-queen">45 Zerg Queen</h3>
-<ul>
-<li>Unit is a <a href="#queen-type">Queen Type</a>.</li>
-<li>Unit gets the <a href="#energy-upgrade">Energy Upgrade</a> of Gamete Meiosis.</li>
+<li><a href="#energy-upgrade">Energy Upgrade</a> of Gamete Meiosis.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-caster">AI Caster</a> of Parasite, Spawn Broodlings and Ensnare.</li>
+<li><a href="#ai-caster">AI Caster</a> of Parasite, Spawn Broodlings and Ensnare.</li>
 </ul>
-<h3 id="46-zerg-defiler">46 Zerg Defiler</h3>
+<hr>
+<h3 id="046-zerg-defiler">#046 Zerg Defiler</h3>
 <ul>
 <li>A Defiler may target itself with Dark Swarm. Other units drop a self-target. <em>Shared with 52.</em></li>
-<li>Unit gets the <a href="#energy-upgrade">Energy Upgrade</a> of Metasynaptic Node.</li>
+<li><a href="#energy-upgrade">Energy Upgrade</a> of Metasynaptic Node.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-caster">AI Caster</a> of Plague and Dark Swarm.</li>
+<li><a href="#ai-caster">AI Caster</a> of Plague and Dark Swarm.</li>
 </ul>
-<h3 id="47-zerg-scourge">47 Zerg Scourge</h3>
+<hr>
+<h3 id="047-zerg-scourge">#047 Zerg Scourge</h3>
+<p><strong>Behaviors:</strong> <a href="#suicide-unit">Suicide Unit</a></p>
 <ul>
-<li>Unit is a <a href="#suicide-unit">Suicide Unit</a>.</li>
 <li>When it chases a target, it never stops to wait.</li>
 <li>A twin birth turns the second Scourge to face direction 16.</li>
 </ul>
-<h3 id="48-torrasque-ultralisk">48 Torrasque (Ultralisk)</h3>
+<hr>
+<h3 id="048-torrasque-ultralisk">#048 Torrasque (Ultralisk)</h3>
 <ul>
 <li>In Brood War it has the <a href="#free-speed">Free Speed</a> bonus, and +2 armor. <em>Shared with 39 for the armor.</em></li>
 </ul>
-<h3 id="49-matriarch-queen">49 Matriarch (Queen)</h3>
+<hr>
+<h3 id="049-matriarch-queen">#049 Matriarch (Queen)</h3>
+<p><strong>Behaviors:</strong> <a href="#queen-type">Queen Type</a></p>
+<hr>
+<h3 id="050-zerg-infested-terran">#050 Zerg Infested Terran</h3>
+<p><strong>Behaviors:</strong> <a href="#suicide-unit">Suicide Unit</a></p>
 <ul>
-<li>Unit is a <a href="#queen-type">Queen Type</a>.</li>
-</ul>
-<h3 id="50-zerg-infested-terran">50 Zerg Infested Terran</h3>
-<ul>
-<li>Unit is a <a href="#suicide-unit">Suicide Unit</a>.</li>
 <li>An attack order on empty ground always works for it.</li>
 </ul>
-<h3 id="51-samir-duran-infested-terran">51 Samir Duran (Infested Terran)</h3>
+<hr>
+<h3 id="051-samir-duran-infested-terran">#051 Samir Duran (Infested Terran)</h3>
 <ul>
-<li>Unit is a <a href="#cloaker">Cloaker</a> with Personnel Cloaking.</li>
+<li><a href="#cloaker">Cloaker</a> with Personnel Cloaking.</li>
 </ul>
-<h3 id="52-unclean-one-defiler">52 Unclean One (Defiler)</h3>
+<hr>
+<h3 id="052-unclean-one-defiler">#052 Unclean One (Defiler)</h3>
 <ul>
 <li>It may target itself with Dark Swarm. <em>Shared with 46.</em></li>
 </ul>
-<h3 id="53-hunter-killer-hydralisk-57-yggdrasill-overlord-77-fenix-zealot-80-mojo-scout-88-artanis-scout">53 Hunter Killer (Hydralisk), 57 Yggdrasill (Overlord), 77 Fenix (Zealot), 80 Mojo (Scout), 88 Artanis (Scout)</h3>
+<hr>
+<h3 id="053-hunter-killer-hydralisk-057-yggdrasill-overlord-077-fenix-zealot-080-mojo-scout-088-artanis-scout">#053 Hunter Killer (Hydralisk), #057 Yggdrasill (Overlord), #077 Fenix (Zealot), #080 Mojo (Scout), #088 Artanis (Scout)</h3>
 <ul>
 <li>Unit has <a href="#free-speed">Free Speed</a>.</li>
 <li>57 Yggdrasill's supply panel shows an armor row. <em>Shared only with 42.</em></li>
 <li>77 Fenix (Zealot) also has a <a href="#double-hit-display">Double-Hit Display</a>.</li>
 </ul>
-<h3 id="54-devouring-one-zergling">54 Devouring One (Zergling)</h3>
+<hr>
+<h3 id="054-devouring-one-zergling">#054 Devouring One (Zergling)</h3>
 <ul>
 <li>It always has its speed bonus and fast attacks, with no upgrade.</li>
 </ul>
-<h3 id="58-terran-valkyrie">58 Terran Valkyrie</h3>
+<hr>
+<h3 id="058-terran-valkyrie">#058 Terran Valkyrie</h3>
 <ul>
 <li>The status panel always shows its damage ×1, whatever the weapon's Damage Factor is. This is display only.</li>
 <li>Its 8 rockets come from its iscript (4 attacks) and Damage Factor 2 (two bullets for each attack).</li>
 </ul>
-<h3 id="59-mutalisk-cocoon">59 Mutalisk Cocoon</h3>
+<hr>
+<h3 id="059-mutalisk-cocoon">#059 Mutalisk Cocoon</h3>
 <ul>
-<li>Unit is a <a href="#morph-egg">Morph Egg</a>, <a href="#mind-control-proof">Mind-Control-Proof</a> and <a href="#not-group-selectable">Not Group-Selectable</a> while it morphs.</li>
+<li><a href="#morph-egg">Morph Egg</a>, <a href="#mind-control-proof">Mind-Control-Proof</a> and <a href="#not-group-selectable">Not Group-Selectable</a> while it morphs.</li>
 <li>A recalled Cocoon gets no idle order when it arrives.</li>
 <li>A cancelled Cocoon becomes a Mutalisk (43) again.</li>
 </ul>
-<h3 id="60-protoss-corsair">60 Protoss Corsair</h3>
+<hr>
+<h3 id="060-protoss-corsair">#060 Protoss Corsair</h3>
 <ul>
-<li>Unit gets the <a href="#energy-upgrade">Energy Upgrade</a> of Argus Jewel.</li>
+<li><a href="#energy-upgrade">Energy Upgrade</a> of Argus Jewel.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-caster">AI Caster</a> of Disruption Web.</li>
+<li><a href="#ai-caster">AI Caster</a> of Disruption Web.</li>
 </ul>
-<h3 id="61-protoss-dark-templar">61 Protoss Dark Templar</h3>
+<hr>
+<h3 id="061-protoss-dark-templar">#061 Protoss Dark Templar</h3>
 <ul>
 <li>The Summon Dark Archon command pairs only Dark Templar (61).</li>
 </ul>
@@ -1174,88 +1430,96 @@
 <ul>
 <li>The AI makes a Dark Archon by merging two of this unit (only type 61, not the heroes).</li>
 </ul>
-<h3 id="63-protoss-dark-archon">63 Protoss Dark Archon</h3>
+<hr>
+<h3 id="063-protoss-dark-archon">#063 Protoss Dark Archon</h3>
+<p><strong>Behaviors:</strong> <a href="#morph-result">Morph Result</a></p>
 <ul>
-<li>Unit is a <a href="#morph-result">Morph Result</a>.</li>
 <li>Merging two Dark Templar always makes this unit, with 50 energy. While it forms, its maximum energy is 50 and it refuses every order.</li>
 <li>When it is mind controlled, its energy becomes 0.</li>
-<li>Unit gets the <a href="#energy-upgrade">Energy Upgrade</a> of Argus Talisman.</li>
+<li><a href="#energy-upgrade">Energy Upgrade</a> of Argus Talisman.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-caster">AI Caster</a> of Feedback, Mind Control and Maelstrom.</li>
+<li><a href="#ai-caster">AI Caster</a> of Feedback, Mind Control and Maelstrom.</li>
 </ul>
-<h3 id="65-protoss-zealot">65 Protoss Zealot</h3>
+<hr>
+<h3 id="065-protoss-zealot">#065 Protoss Zealot</h3>
+<p><strong>Behaviors:</strong> <a href="#double-hit-display">Double-Hit Display</a></p>
 <ul>
-<li>Unit has a <a href="#double-hit-display">Double-Hit Display</a>.</li>
-<li>Unit gets the <a href="#speed-upgrade">Speed Upgrade</a> of Leg Enhancements.</li>
+<li><a href="#speed-upgrade">Speed Upgrade</a> of Leg Enhancements.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li>Unit is <a href="#ai-always-recruitable">AI Always Recruitable</a> and an <a href="#ai-double-threat">AI Double Threat</a>.</li>
 <li>The AI's rush decisions count the enemy's Zealots.</li>
 </ul>
-<h3 id="66-protoss-dragoon">66 Protoss Dragoon</h3>
+<hr>
+<h3 id="066-protoss-dragoon">#066 Protoss Dragoon</h3>
 <ul>
-<li>Unit gets the <a href="#range-upgrade">Range Upgrade</a> of Singularity Charge (+2 tiles).</li>
+<li><a href="#range-upgrade">Range Upgrade</a> of Singularity Charge (+2 tiles).</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li>Unit is <a href="#ai-always-recruitable">AI Always Recruitable</a>.</li>
 </ul>
-<h3 id="67-protoss-high-templar">67 Protoss High Templar</h3>
+<hr>
+<h3 id="067-protoss-high-templar">#067 Protoss High Templar</h3>
 <ul>
 <li>The Summon Archon command pairs only High Templar (67).</li>
-<li>Unit gets the <a href="#energy-upgrade">Energy Upgrade</a> of Khaydarin Amulet.</li>
+<li><a href="#energy-upgrade">Energy Upgrade</a> of Khaydarin Amulet.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-caster">AI Caster</a> of Psionic Storm and Hallucination. The AI makes an Archon by merging two of this unit.</li>
+<li><a href="#ai-caster">AI Caster</a> of Psionic Storm and Hallucination. The AI makes an Archon by merging two of this unit.</li>
 </ul>
-<h3 id="68-protoss-archon">68 Protoss Archon</h3>
+<hr>
+<h3 id="068-protoss-archon">#068 Protoss Archon</h3>
+<p><strong>Behaviors:</strong> <a href="#morph-result">Morph Result</a></p>
 <ul>
-<li>Unit is a <a href="#morph-result">Morph Result</a>.</li>
 <li>Merging two High Templar always makes this unit. While it forms, it refuses every order and has no right-click action.</li>
 </ul>
-<h3 id="69-protoss-shuttle">69 Protoss Shuttle</h3>
+<hr>
+<h3 id="069-protoss-shuttle">#069 Protoss Shuttle</h3>
 <ul>
-<li>Unit gets the <a href="#speed-upgrade">Speed Upgrade</a> of Gravitic Drive.</li>
+<li><a href="#speed-upgrade">Speed Upgrade</a> of Gravitic Drive.</li>
 </ul>
-<p><strong>Computer AI</strong></p>
+<p><strong>Computer AI:</strong> <a href="#ai-transport">AI Transport</a></p>
+<hr>
+<h3 id="070-protoss-scout">#070 Protoss Scout</h3>
 <ul>
-<li>Unit is an <a href="#ai-transport">AI Transport</a>.</li>
-</ul>
-<h3 id="70-protoss-scout">70 Protoss Scout</h3>
-<ul>
-<li>Unit gets the <a href="#speed-upgrade">Speed Upgrade</a> of Gravitic Thrusters and the <a href="#sight-upgrade">Sight Upgrade</a> of Apial Sensors.</li>
+<li><a href="#speed-upgrade">Speed Upgrade</a> of Gravitic Thrusters and the <a href="#sight-upgrade">Sight Upgrade</a> of Apial Sensors.</li>
 <li>With a speed bonus, it moves at a fixed speed (1707/256) instead of ×1.5. <em>Shared with 80 and 88.</em></li>
 </ul>
-<h3 id="71-protoss-arbiter">71 Protoss Arbiter</h3>
+<hr>
+<h3 id="071-protoss-arbiter">#071 Protoss Arbiter</h3>
 <ul>
 <li>Unit makes the cloaking field. See <a href="#cloak-field-proof">Cloak-Field-Proof</a>.</li>
 <li>The game reads the Arbiter's own values at fixed index 71 for the cloaking field order.</li>
-<li>Unit gets the <a href="#energy-upgrade">Energy Upgrade</a> of Khaydarin Core.</li>
+<li><a href="#energy-upgrade">Energy Upgrade</a> of Khaydarin Core.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-caster">AI Caster</a> of Stasis Field and Recall. A computer-owned Arbiter does not auto-attack.</li>
+<li><a href="#ai-caster">AI Caster</a> of Stasis Field and Recall. A computer-owned Arbiter does not auto-attack.</li>
 </ul>
-<h3 id="72-protoss-carrier">72 Protoss Carrier</h3>
+<hr>
+<h3 id="072-protoss-carrier">#072 Protoss Carrier</h3>
 <ul>
-<li>Unit is a <a href="#hangar-unit">Hangar Unit</a> with Interceptors.</li>
+<li><a href="#hangar-unit">Hangar Unit</a> with Interceptors.</li>
 <li>Hold Position gives it the Carrier hold order (57).</li>
 <li>It can attack whenever it has an Interceptor, whatever its weapons are.</li>
 </ul>
-<h3 id="73-protoss-interceptor">73 Protoss Interceptor</h3>
+<hr>
+<h3 id="073-protoss-interceptor">#073 Protoss Interceptor</h3>
+<p><strong>Behaviors:</strong> <a href="#fighter">Fighter</a> &middot; <a href="#stray-unit">Stray Unit</a> &middot; <a href="#mind-control-proof">Mind-Control-Proof</a></p>
 <ul>
-<li>Unit is a <a href="#fighter">Fighter</a>, a <a href="#stray-unit">Stray Unit</a> and <a href="#mind-control-proof">Mind-Control-Proof</a>.</li>
 <li>Splash damage hurts it only by a direct hit or the inner ring.</li>
 <li>Hallucination cannot target it.</li>
 <li>A unit that targets an Interceptor targets its Carrier instead.</li>
 </ul>
-<h3 id="81-warbringer-reaver-and-83-protoss-reaver">81 Warbringer (Reaver) and 83 Protoss Reaver</h3>
+<hr>
+<h3 id="081-warbringer-reaver-and-083-protoss-reaver">#081 Warbringer (Reaver) and #083 Protoss Reaver</h3>
 <ul>
-<li>Unit is a <a href="#hangar-unit">Hangar Unit</a> with Scarabs.</li>
+<li><a href="#hangar-unit">Hangar Unit</a> with Scarabs.</li>
 <li>Hold Position gives it the Reaver hold order (62).</li>
 <li>It cannot target air units.</li>
 <li>83: Unit gets Reaver Capacity (upgrade 36) and Scarab Damage (upgrade 35).</li>
@@ -1265,49 +1529,58 @@
 <li>A Reaver that leaves a transport gets no weapon cooldown, so it can fire at once. Other units get a cooldown. <em>Needs a game test.</em></li>
 <li>The AI moves a Reaver by transport even when it can walk.</li>
 </ul>
-<h3 id="82-gantrithor-carrier">82 Gantrithor (Carrier)</h3>
+<hr>
+<h3 id="082-gantrithor-carrier">#082 Gantrithor (Carrier)</h3>
 <ul>
-<li>Unit is a <a href="#hangar-unit">Hangar Unit</a> with Interceptors.</li>
+<li><a href="#hangar-unit">Hangar Unit</a> with Interceptors.</li>
 <li>It never shows a rank: it shows a fixed string when its Unit map string is 0.</li>
 </ul>
-<h3 id="84-protoss-observer">84 Protoss Observer</h3>
+<hr>
+<h3 id="084-protoss-observer">#084 Protoss Observer</h3>
 <ul>
-<li>Unit gets the <a href="#speed-upgrade">Speed Upgrade</a> of Gravitic Boosters and the <a href="#sight-upgrade">Sight Upgrade</a> of Sensor Array.</li>
+<li><a href="#speed-upgrade">Speed Upgrade</a> of Gravitic Boosters and the <a href="#sight-upgrade">Sight Upgrade</a> of Sensor Array.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>Unit is an <a href="#ai-detector">AI Detector</a>. A Protoss AI keeps 2 Observers.</li>
+<li><a href="#ai-detector">AI Detector</a> . A Protoss AI keeps 2 Observers.</li>
 </ul>
-<h3 id="85-protoss-scarab">85 Protoss Scarab</h3>
+<hr>
+<h3 id="085-protoss-scarab">#085 Protoss Scarab</h3>
 <ul>
 <li>Unit is <a href="#unselectable">Unselectable</a>, a <a href="#fighter">Fighter</a>, a <a href="#stray-unit">Stray Unit</a> and <a href="#mind-control-proof">Mind-Control-Proof</a>.</li>
 <li>The kills of its bullet go to its Reaver.</li>
 </ul>
-<h3 id="86-danimoth-arbiter">86 Danimoth (Arbiter)</h3>
+<hr>
+<h3 id="086-danimoth-arbiter">#086 Danimoth (Arbiter)</h3>
 <ul>
 <li>Unit is <a href="#cloak-field-proof">Cloak-Field-Proof</a>.</li>
 </ul>
-<h3 id="89-90-93-94-95-96-critters">89, 90, 93, 94, 95, 96 Critters</h3>
+<hr>
+<h3 id="089-090-093-094-095-096-critters">#089, #090, #093, #094, #095, #096 Critters</h3>
+<p><strong>Behaviors:</strong> <a href="#critter">Critter</a></p>
 <ul>
-<li>Unit is a <a href="#critter">Critter</a>.</li>
 <li>94 Kakaru walks 160 to 640 pixels when it wanders (other critters walk 32).</li>
 </ul>
-<h3 id="97-lurker-egg">97 Lurker Egg</h3>
+<hr>
+<h3 id="097-lurker-egg">#097 Lurker Egg</h3>
 <ul>
-<li>Unit is a <a href="#morph-egg">Morph Egg</a>, <a href="#mind-control-proof">Mind-Control-Proof</a> and <a href="#recall-proof">Recall-Proof</a>.</li>
+<li><a href="#morph-egg">Morph Egg</a>, <a href="#mind-control-proof">Mind-Control-Proof</a> and <a href="#recall-proof">Recall-Proof</a>.</li>
 <li>A cancelled Lurker Egg becomes a Hydralisk (38) again.</li>
 </ul>
-<h3 id="99-alexei-stukov-100-samir-duran-104-infested-duran-ghosts">99 Alexei Stukov, 100 Samir Duran, 104 Infested Duran (Ghosts)</h3>
+<hr>
+<h3 id="099-alexei-stukov-100-samir-duran-104-infested-duran-ghosts">#099 Alexei Stukov, #100 Samir Duran, #104 Infested Duran (Ghosts)</h3>
 <ul>
-<li>Unit is a <a href="#ghost-type">Ghost Type</a>, a <a href="#bunker-shooter">Bunker Shooter</a> and a <a href="#cloaker">Cloaker</a> with Personnel Cloaking.</li>
+<li><a href="#ghost-type">Ghost Type</a>, a <a href="#bunker-shooter">Bunker Shooter</a> and a <a href="#cloaker">Cloaker</a> with Personnel Cloaking.</li>
 </ul>
-<h3 id="101-map-revealer">101 Map Revealer</h3>
+<hr>
+<h3 id="101-map-revealer">#101 Map Revealer</h3>
 <ul>
 <li>The game keeps it in its scanner list. <em>Shared with 33.</em></li>
 </ul>
-<h3 id="103-zerg-lurker">103 Zerg Lurker</h3>
+<hr>
+<h3 id="103-zerg-lurker">#103 Zerg Lurker</h3>
 <ul>
-<li>Unit is a <a href="#morph-result">Morph Result</a> and has <a href="#free-speed">Free Speed</a>.</li>
+<li><a href="#morph-result">Morph Result</a> and has <a href="#free-speed">Free Speed</a>.</li>
 <li>It has no ground weapon until it burrows, whatever its Ground Weapon is.</li>
 <li>When burrowed, it can still take any order and right-click (always "attack"). Every other burrowed unit can only unburrow.</li>
 <li>When burrowed and attacked, it does not unburrow.</li>
@@ -1319,98 +1592,111 @@
 <ul>
 <li>The AI makes it by morphing a spare Hydralisk, and does not unburrow it to give it orders.</li>
 </ul>
-<h3 id="105-disruption-web">105 Disruption Web</h3>
+<hr>
+<h3 id="105-disruption-web">#105 Disruption Web</h3>
 <ul>
-<li>Unit is a <a href="#spell-unit">Spell Unit</a>, <a href="#unselectable">Unselectable</a>, <a href="#not-group-selectable">Not Group-Selectable</a> and has <a href="#no-minimap-dot">No Minimap Dot</a>.</li>
+<li><a href="#spell-unit">Spell Unit</a>, <a href="#unselectable">Unselectable</a>, <a href="#not-group-selectable">Not Group-Selectable</a> and has <a href="#no-minimap-dot">No Minimap Dot</a>.</li>
 <li>Each frame, ground units inside it cannot attack.</li>
 </ul>
-<h3 id="106-terran-command-center">106 Terran Command Center</h3>
+<hr>
+<h3 id="106-terran-command-center">#106 Terran Command Center</h3>
 <ul>
 <li>Only this unit can be infested: a Queen infests it when it has less than half of its hit points.</li>
-<li>Unit is a <a href="#starting-unit">Starting Unit</a>, a <a href="#rally-building">Rally Building</a> and takes an add-on.</li>
+<li><a href="#starting-unit">Starting Unit</a>, a <a href="#rally-building">Rally Building</a> and takes an add-on.</li>
 </ul>
-<h3 id="108-terran-nuclear-silo">108 Terran Nuclear Silo</h3>
+<hr>
+<h3 id="108-terran-nuclear-silo">#108 Terran Nuclear Silo</h3>
 <ul>
 <li>It has its own status panel: the nuke progress, or a nuke count of 0 or 1.</li>
 <li>Its stored nuke takes the silo's owner, counts as a completed Nuclear Missile, and dies with the silo.</li>
 </ul>
-<h3 id="110-terran-refinery-149-zerg-extractor-157-protoss-assimilator">110 Terran Refinery, 149 Zerg Extractor, 157 Protoss Assimilator</h3>
+<hr>
+<h3 id="110-terran-refinery-149-zerg-extractor-157-protoss-assimilator">#110 Terran Refinery, #149 Zerg Extractor, #157 Protoss Assimilator</h3>
+<p><strong>Behaviors:</strong> <a href="#gas-building">Gas Building</a></p>
 <ul>
-<li>Unit is a <a href="#gas-building">Gas Building</a>.</li>
 <li>110: an SCV builds it on a geyser. 149: a Drone needs a Vespene Geyser within 32 pixels. 157: a Probe builds it from 88 pixels (other buildings: 70).</li>
 </ul>
-<h3 id="114-terran-starport-155-protoss-robotics-facility-167-protoss-stargate">114 Terran Starport, 155 Protoss Robotics Facility, 167 Protoss Stargate</h3>
-<ul>
-<li>Unit is a <a href="#launch-bay">Launch Bay</a>.</li>
-</ul>
-<h3 id="125-terran-bunker">125 Terran Bunker</h3>
+<hr>
+<h3 id="114-terran-starport-155-protoss-robotics-facility-167-protoss-stargate">#114 Terran Starport, #155 Protoss Robotics Facility, #167 Protoss Stargate</h3>
+<p><strong>Behaviors:</strong> <a href="#launch-bay">Launch Bay</a></p>
+<hr>
+<h3 id="125-terran-bunker">#125 Terran Bunker</h3>
 <ul>
 <li>When a Bunker dies, the units inside leave alive. Every other transport kills its units.</li>
 <li>A Bunker with units inside counts as attackable even when it cannot target the attacker.</li>
 </ul>
-<h3 id="128-129-powerups">128, 129 Powerups</h3>
+<hr>
+<h3 id="128-129-powerups">#128, #129 Powerups</h3>
 <ul>
 <li>A unit that carries them shows the overlay images 958 and 959.</li>
 </ul>
-<h3 id="130-infested-command-center">130 Infested Command Center</h3>
+<hr>
+<h3 id="130-infested-command-center">#130 Infested Command Center</h3>
 <ul>
 <li>It is the only Zerg unit that can train units, and the only one whose lift-off clears creep.</li>
 </ul>
-<h3 id="131-zerg-hatchery-132-zerg-lair-133-zerg-hive">131 Zerg Hatchery, 132 Zerg Lair, 133 Zerg Hive</h3>
+<hr>
+<h3 id="131-zerg-hatchery-132-zerg-lair-133-zerg-hive">#131 Zerg Hatchery, #132 Zerg Lair, #133 Zerg Hive</h3>
+<p><strong>Behaviors:</strong> <a href="#zerg-town-hall">Zerg Town Hall</a> &middot; <a href="#creep-building">Creep Building</a></p>
 <ul>
-<li>Unit is a <a href="#zerg-town-hall">Zerg Town Hall</a> and a <a href="#creep-building">Creep Building</a>.</li>
 <li>131 is a <a href="#starting-unit">Starting Unit</a> and <a href="#queue-locked">Queue Locked</a>; 132 and 133 are <a href="#morph-building">Morph Buildings</a>.</li>
 </ul>
-<h3 id="134-zerg-nydus-canal">134 Zerg Nydus Canal</h3>
+<hr>
+<h3 id="134-zerg-nydus-canal">#134 Zerg Nydus Canal</h3>
 <ul>
 <li>It is linked to its exit canal. When it dies, the exit dies. Give Units gives both.</li>
 <li>It does not block a build cell.</li>
 <li>Its exit is placed with its own placement box.</li>
 </ul>
-<h3 id="156-protoss-pylon">156 Protoss Pylon</h3>
+<hr>
+<h3 id="156-protoss-pylon">#156 Protoss Pylon</h3>
 <ul>
 <li>It is the only power source: the psi field, its picture and the loss of power on death all follow unit 156.</li>
 </ul>
-<h3 id="160-protoss-gateway-167-protoss-stargate">160 Protoss Gateway, 167 Protoss Stargate</h3>
+<hr>
+<h3 id="160-protoss-gateway-167-protoss-stargate">#160 Protoss Gateway, #167 Protoss Stargate</h3>
 <ul>
 <li>The training panel shows "warping" instead of "training". <em>Needs a game test.</em></li>
 </ul>
-<h3 id="172-protoss-shield-battery">172 Protoss Shield Battery</h3>
+<hr>
+<h3 id="172-protoss-shield-battery">#172 Protoss Shield Battery</h3>
 <ul>
 <li>A new Shield Battery starts with 100 energy. Every other unit starts with a quarter of its maximum energy.</li>
 <li>A unit that follows it gets the recharge order.</li>
 </ul>
-<h3 id="176-177-178-mineral-field-types-1-to-3">176, 177, 178 Mineral Field (Types 1 to 3)</h3>
+<hr>
+<h3 id="176-177-178-mineral-field-types-001-to-003">#176, #177, #178 Mineral Field (Types #001 to #003)</h3>
+<p><strong>Behaviors:</strong> <a href="#mineral-source">Mineral Source</a> &middot; <a href="#neutral-resource">Neutral Resource</a></p>
+<hr>
+<h3 id="188-vespene-geyser">#188 Vespene Geyser</h3>
 <ul>
-<li>Unit is a <a href="#mineral-source">Mineral Source</a> and a <a href="#neutral-resource">Neutral Resource</a>.</li>
-</ul>
-<h3 id="188-vespene-geyser">188 Vespene Geyser</h3>
-<ul>
-<li>Unit is a <a href="#neutral-resource">Neutral Resource</a>. A <a href="#gas-building">Gas Building</a> is built on it, and becomes it again when destroyed.</li>
+<li><a href="#neutral-resource">Neutral Resource</a> . A <a href="#gas-building">Gas Building</a> is built on it, and becomes it again when destroyed.</li>
 <li>A worker that right-clicks it gets the "build a refinery first" error.</li>
 </ul>
-<h3 id="194-to-199-beacons">194 to 199 Beacons</h3>
+<hr>
+<h3 id="194-to-199-beacons">#194 to #199 Beacons</h3>
+<p><strong>Behaviors:</strong> <a href="#beacon">Beacon</a></p>
+<hr>
+<h3 id="202-dark-swarm">#202 Dark Swarm</h3>
 <ul>
-<li>Unit is a <a href="#beacon">Beacon</a>.</li>
-</ul>
-<h3 id="202-dark-swarm">202 Dark Swarm</h3>
-<ul>
-<li>Unit is a <a href="#spell-unit">Spell Unit</a>, <a href="#unselectable">Unselectable</a>, <a href="#trigger-proof">Trigger-Proof</a>, <a href="#not-group-selectable">Not Group-Selectable</a> and has <a href="#no-minimap-dot">No Minimap Dot</a>.</li>
+<li><a href="#spell-unit">Spell Unit</a>, <a href="#unselectable">Unselectable</a>, <a href="#trigger-proof">Trigger-Proof</a>, <a href="#not-group-selectable">Not Group-Selectable</a> and has <a href="#no-minimap-dot">No Minimap Dot</a>.</li>
 <li>A ground unit inside it that is not a building is hard to hit.</li>
 </ul>
-<h3 id="203-to-213-doodad-units-traps-and-doors">203 to 213 Doodad units (traps and doors)</h3>
-<ul>
-<li>Unit is a <a href="#doodad-unit">Doodad Unit</a>.</li>
-</ul>
-<h3 id="214-start-location">214 Start Location</h3>
+<hr>
+<h3 id="203-to-213-doodad-units-traps-and-doors">#203 to #213 Doodad units (traps and doors)</h3>
+<p><strong>Behaviors:</strong> <a href="#doodad-unit">Doodad Unit</a></p>
+<hr>
+<h3 id="214-start-location">#214 Start Location</h3>
 <ul>
 <li>It makes no unit: the map uses its position as the owner's start location.</li>
 </ul>
-<h3 id="215-flag">215 Flag</h3>
+<hr>
+<h3 id="215-flag">#215 Flag</h3>
 <ul>
 <li>It is the capture-the-flag item. A unit that carries it gives vision to all players. Its portrait (82) shows the owner's color.</li>
 </ul>
-<h3 id="215-to-227-powerups">215 to 227 Powerups</h3>
+<hr>
+<h3 id="215-to-227-powerups">#215 to #227 Powerups</h3>
 <ul>
 <li>A unit that carries one shows the overlay image with ID unit + 177.</li>
 </ul>
