@@ -1,6 +1,6 @@
 <h1 id="technologies-techdata-dat">Technologies (techdata.dat)</h1>
 <p>techdata.dat has one entry for each technology (44 entries): the spells and abilities, for example Stim Packs or Psionic Storm. For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
-<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h3 id="mineral-cost">Mineral cost</h3>
 <p>The mineral cost (Ore Cost).</p>
 <ul>
@@ -171,7 +171,7 @@
 <li>1: 10 (4 Scanner Sweep, 6 Defensive Matrix, ...)</li>
 </ul>
 <h2 id="hardcoded-behavior-by-technology">Hardcoded behavior by technology</h2>
-<p>The game's code treats the technologies below differently from the others. No techdata.dat value can give these behaviors to another technology, or take them away. A link is a behavior that more than one technology has: its full explanation and the list of all its technologies are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code; a line marked <em>Needs a game test</em> is not yet seen in a game.</p>
+<p>The game's code treats the technologies below differently from the others. No techdata.dat value can give these behaviors to another technology, or take them away. A link is a behavior that more than one technology has: its full explanation and the list of all its technologies are under <a href="#behaviors">Behaviors</a>.</p>
 <p>All technologies also follow these ID rules: 24 to 43 are <a href="#brood-war-tech">Brood War Techs</a>. The value 44 means "no technology": a building with 44 in its research slot researches nothing (with upgrade 61 too, it is idle and can lift off), and 44 in the orders.dat <a href="orders-dat.html#energy">Energy</a> field means no technology. There is no entry 44. The computer AI casts each spell with one unit type only: see <a href="#ai-fixed-caster">AI Fixed Caster</a>.</p>
 <p>Each heading starts with the entry's number: #34 is entry 34.</p>
 <hr>

@@ -20,9 +20,9 @@
 <li>A talking clip is a random one of 0 to 2, but not the last one that started: a pick equal to the last one becomes (pick + 2) mod 3.</li>
 <li>With the portrait option "still", the game uses only clip 0 and shows its first frame. With "off", no clip plays. Only "animated" picks clips.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>StarCraft: Remastered:</strong> A map's EUD write goes to a separate copy, not to the value that the game uses: the change has no effect. (The EUD whitelist lists the field as writable.) <em>Needs a game test.</em></p>
 <h3 id="smk-change">SMK Change</h3>
-<p>The field name comes from EUD Editor 2. The StarCraft DAT page of Darkened Fantasies gives each portrait four values, Idle Change 0 to 3:</p>
+<p>The field name comes from EUD Editor 2. The StarCraft DAT page of Darkened Fantasies gives each portrait four values, Idle Change 0 to 3: The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <ul>
 <li>entries 0 to 109 of this field are Idle Change 0 of portraits 0 to 109;</li>
 <li>entries 110 to 219 of this field are Idle Change 1 of portraits 0 to 109, not values of the talking animations.</li>
@@ -43,7 +43,7 @@
 <li>The idle roll is 0 to 100 (not 0 to 99). The game adds the weights from idle clip 0 up; the first clip whose total reaches the roll plays. When the four weights together are less than the roll, clip 0 plays.</li>
 <li>The talking clips do not use these values: they are random.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>85: 85 (0 tmarine\TMaFid0, 1 tghost\TGhFid0, ...)</li>
@@ -67,7 +67,7 @@
 <ul>
 <li>The same as <a href="#smk-change">SMK Change</a>, for idle clips 2 and 3.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 23 (10 tdropshi\TDrFid0, 58 Ukhad\NCrFid0, ...)</li>

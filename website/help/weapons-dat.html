@@ -1,6 +1,6 @@
 <h1 id="weapons-weapons-dat">Weapons (weapons.dat)</h1>
 <p>weapons.dat has one entry for each weapon (130 entries). A unit uses a weapon through its ground weapon and air weapon fields in <a href="units-dat.html#ground-weapon">units.dat</a>; spells and some orders use weapons too. For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
-<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h2 id="damage">Damage</h2>
 <h3 id="damage-amount">Damage amount</h3>
 <p>Base damage of the weapon.</p>
@@ -499,7 +499,7 @@
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h2 id="hardcoded-behavior-by-weapon">Hardcoded behavior by weapon</h2>
-<p>The game's code treats the weapons below differently from the others. No weapons.dat value can give these behaviors to another weapon, or take them away. A link is a behavior that more than one weapon has: its full explanation and the list of all its weapons are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code; a line marked <em>Needs a game test</em> is not yet seen in a game.</p>
+<p>The game's code treats the weapons below differently from the others. No weapons.dat value can give these behaviors to another weapon, or take them away. A link is a behavior that more than one weapon has: its full explanation and the list of all its weapons are under <a href="#behaviors">Behaviors</a>.</p>
 <p>All weapons also follow these ID rules: weapons 100 to 129 have the <a href="#unis-overflow">UNIS Overflow</a> rule. The value 130 in a unit's weapon field means "no weapon": the computer AI then counts no damage for that weapon, and a strength of 1.</p>
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <hr>

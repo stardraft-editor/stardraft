@@ -1,6 +1,6 @@
 <h1 id="units-units-dat">Units (units.dat)</h1>
 <p>units.dat has one entry for each unit type (228 entries: 0 is the Terran Marine). Each field below tells what it does in the game, its raw value, and the value that the Data form shows after the box. For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
-<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h2 id="graphics-and-parts">Graphics and parts</h2>
 <h3 id="graphics">Graphics</h3>
 <p><a href="flingy-dat.html">Flingy.dat</a> index for the unit's flingy property.</p>
@@ -13,7 +13,7 @@
 <li>The unit's flingy gives its speed, acceleration, turn radius and sprite. A flingy with Acceleration 0 and a Speed above 0 crashes the game (a division by zero).</li>
 <li>Flingies 141-171 and 201-206 turn faster over time: their turn radius grows by 1 at each facing update. See <a href="#flingy-turn-growth">Flingy turn growth</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD), only to a value from 0 to 208. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 209 or more.</p>
 <h3 id="subunit-1">Subunit 1</h3>
 <p>Units.dat index for the unit to be used as a turret.</p>
 <ul>
@@ -1016,7 +1016,7 @@
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> all default entries have 65535.</p>
 <h2 id="hardcoded-behavior-by-unit">Hardcoded behavior by unit</h2>
-<p>The game's code treats the units below differently from the others. No units.dat value can give these behaviors to another unit, or take them away. A link is a behavior that more than one unit has: its full explanation and the list of all its units are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code; a line marked <em>Needs a game test</em> is not yet seen in a game.</p>
+<p>The game's code treats the units below differently from the others. No units.dat value can give these behaviors to another unit, or take them away. A link is a behavior that more than one unit has: its full explanation and the list of all its units are under <a href="#behaviors">Behaviors</a>.</p>
 <p>All units also follow these ID rules: units 0 to 105 have the <a href="#unit-id-0-105">Unit ID 0-105</a> rules and the <a href="#voice-sounds">Voice Sounds</a> rules.</p>
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <hr>

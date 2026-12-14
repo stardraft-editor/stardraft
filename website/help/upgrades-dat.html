@@ -1,6 +1,6 @@
 <h1 id="upgrades-upgrades-dat">Upgrades (upgrades.dat)</h1>
 <p>upgrades.dat has one entry for each upgrade (61 entries), for example Terran Infantry Weapons. An upgrade can have more than one level. The cost and the time of a level are the base value plus the factor for each level after the first: level n costs base + factor x (n - 1). For the units of the values, see <a href="values-and-units.html">Values and units</a>.</p>
-<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h3 id="mineral-cost-base">Mineral cost base</h3>
 <p>The initial mineral cost (Ore Cost).</p>
 <ul>
@@ -202,7 +202,7 @@
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> all default entries have 65535.</p>
 <h2 id="hardcoded-behavior-by-upgrade">Hardcoded behavior by upgrade</h2>
-<p>The game's code treats the upgrades below differently from the others. No upgrades.dat value can give these behaviors to another upgrade, or take them away. A link is a behavior that more than one upgrade has: its full explanation and the list of all its upgrades are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code; a line marked <em>Needs a game test</em> is not yet seen in a game.</p>
+<p>The game's code treats the upgrades below differently from the others. No upgrades.dat value can give these behaviors to another upgrade, or take them away. A link is a behavior that more than one upgrade has: its full explanation and the list of all its upgrades are under <a href="#behaviors">Behaviors</a>.</p>
 <p>All upgrades also follow these ID rules: 46 to 60 are <a href="#brood-war-upgrade">Brood War Upgrades</a>. The armor and weapon upgrades (0 to 14) have no fixed unit: units.dat <a href="units-dat.html#armor-upgrade">Armor upgrade</a> and weapons.dat <a href="weapons-dat.html#damage-upgrade">Damage upgrade</a> select them. The value 61 means "no upgrade": a building with 61 in its upgrade slot upgrades nothing, and its Cancel button does not show. There is no entry 61.</p>
 <p>Each heading starts with the entry's number: #34 is entry 34.</p>
 <hr>

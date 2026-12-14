@@ -1,6 +1,6 @@
 <h1 id="sprites-sprites-dat">Sprites (sprites.dat)</h1>
 <p>sprites.dat has one entry for each sprite (517 entries). A sprite is a thing that the game draws on the map: a unit, a missile, an effect or a doodad. A <a href="flingy-dat.html#sprite">flingy.dat</a> entry gives a unit its sprite.</p>
-<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h3 id="image-file">Image file</h3>
 <p><a href="images-dat.html">Images.dat</a> index for the sprite's main graphic.</p>
 <ul>
@@ -12,7 +12,7 @@
 <li>The game makes the main image with direction 0 and offset (0, 0) when it makes the sprite. The image's frame width and height are kept in one byte each (at most 255).</li>
 <li>When a unit is cloaked, the image script commands sprul and spruluselo make no sprite if the new sprite's main image has Draw if cloaked 0. The other sprite commands do not check this.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD), only to a value from 0 to 998. The game keeps 2 entries in one 4-byte value, and it ignores a write of that value when one of the 2 entries is 999 or more.</p>
 <h3 id="health-bar">Health bar</h3>
 <p>Length of the health bar in pixels. StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
 <ul>
@@ -99,7 +99,7 @@
 <li>1: 165 (130 Scourge, 131 Scourge Death, ...)</li>
 </ul>
 <h2 id="hardcoded-behavior-by-sprite">Hardcoded behavior by sprite</h2>
-<p>The game's code treats the sprites below differently from the others. No sprites.dat value can give these behaviors to another sprite, or take them away. A link is a behavior that more than one sprite has: its full explanation and the list of all its sprites are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code; a line marked <em>Needs a game test</em> is not yet seen in a game.</p>
+<p>The game's code treats the sprites below differently from the others. No sprites.dat value can give these behaviors to another sprite, or take them away. A link is a behavior that more than one sprite has: its full explanation and the list of all its sprites are under <a href="#behaviors">Behaviors</a>.</p>
 <p>All sprites also follow these ID rules: 130 to 516 are the <a href="#unit-sprite-range">Unit Sprite Range</a>. The sprites 0 to 129 and 386 to 480 have the <a href="#doodad-fog">Doodad Fog</a> rule.</p>
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <hr>

@@ -1,6 +1,6 @@
 <h1 id="sounds-sfxdata-dat">Sounds (sfxdata.dat)</h1>
 <p>sfxdata.dat has one entry for each sound (1144 entries), for example a unit's answer when you select it. Other .dat files use these entries: for example, the sounds of a unit in <a href="units-dat.html#ready-sound">units.dat</a>.</p>
-<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>.</p>
+<p>The descriptions are from the StarCraft DAT page of Darkened Fantasies (game version 1.16.1): <a href="https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat">https://www.darkenedfantasies.com/resources/?i=sc_fmt_dat</a>. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <h3 id="sound-file">Sound File</h3>
 <p>Sfxdata.tbl string index for the WAV path and filename, in the MPQ <code>sound\</code> directory. The value 0 gives the sound no file.</p>
 <p>The game loads a sound when it plays the sound for the first time. A sound with the Preload flag (see <a href="#flags">Flags</a>) loads before the map's code starts. Thus a change to the file of such a sound has no effect.</p>
@@ -13,7 +13,7 @@
 <li>An empty name plays nothing. The file is "sound\" + the name.</li>
 <li>Entry 15 is the click sound of all buttons: the game loads it one time, and plays it with no priority or minimum volume test.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <h3 id="priority">Priority</h3>
 <p>When all sound channels are full, sounds with a higher priority value will not be preempted by those with a lower value.</p>
 <ul>
@@ -24,7 +24,7 @@
 <ul>
 <li>A new sound takes one of 8 free places. When no place is free, it stops the playing sound with the lowest priority, if that priority is lower than its own.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 12 (0 None, 35 terran\SCV\EDrRep00.wav, ...)</li>
@@ -56,7 +56,7 @@
 <li>0x10: only one copy of the sound plays at one time.</li>
 <li>0x20: a sound with a higher priority cannot stop it.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 223 (0 None, 1 Zerg\Drone\ZDrErr00.WAV, ...)</li>
@@ -77,7 +77,7 @@
 <li>The game reads it only for a sound that starts a talking portrait. See <a href="#talking-portrait-sound">Talking Portrait Sound</a>.</li>
 <li>The portrait talks for the sound's length in whole seconds (the rest is dropped) + this value in milliseconds.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 1142 (0 None, 1 Zerg\Drone\ZDrErr00.WAV, ...)</li>
@@ -96,7 +96,7 @@
 <li>The game reads it as unsigned (0 to 255), not signed.</li>
 <li>The volume is the largest of the requested volume, this value and the distance volume (99 on the screen). The sound plays only when the volume is more than 10.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> It is not in the EUD whitelist: a change may have no effect.</p>
+<p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 1132 (0 None, 1 Zerg\Drone\ZDrErr00.WAV, ...)</li>

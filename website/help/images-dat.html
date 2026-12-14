@@ -113,7 +113,7 @@
 <li>Some values have a fixed use in the game: 11 the health bar, 12 the warp flash, 13 the selection circle, 15 the placement mask, 16 hallucination. A sprite that is copied does not copy its images with 11 and 13.</li>
 <li>14 gives the image the player color of the sprite's creator. 17 starts the image at frame 48 with a wait of 2.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD), only to a value from 0 to 17. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 18 or more.</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
 <ul>
 <li>0: 546 (0 Scourge, 2 Scourge Birth, ...)</li>
@@ -169,7 +169,7 @@
 <ul>
 <li>A unit whose flingy has the Movement control 2 gets its top speed from the Walking animation (11) of its main image: the game runs it 32 times and takes the average. See flingy.dat <a href="flingy-dat.html#movement-control">Movement control</a>.</li>
 </ul>
-<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
+<p><strong>StarCraft: Remastered:</strong> A map can change it (EUD), only to a value from 0 to 410. The game ignores a larger value.</p>
 <h3 id="shield-overlay">Shield overlay</h3>
 <p>Images.tbl string index defining the LO filename for the positioning of the shield hit overlay. Normally 0 for None, 2 for Medium, 133 for Small, and 184 for Large.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
@@ -269,7 +269,7 @@
 <li>357: 1 (322 Engineering Bay)</li>
 </ul>
 <h3 id="lift-off-overlay">Lift-off overlay</h3>
-<p>Darkened Fantasies name: Liftoff Dust Overlay.</p>
+<p>Darkened Fantasies name: Liftoff Dust Overlay. The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <p>Used for the landing and liftoff smoke puffs.</p>
 <p>StarCraft: Remastered does not use a change to this value.</p>
 <ul>
@@ -294,7 +294,7 @@
 <li>358: 1 (322 Engineering Bay)</li>
 </ul>
 <h2 id="hardcoded-behavior-by-image">Hardcoded behavior by image</h2>
-<p>The game's code treats the images below differently from the others. No images.dat value can give these behaviors to another image, or take them away. A link is a behavior that more than one image has: its full explanation and the list of all its images are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code; a line marked <em>Needs a game test</em> is not yet seen in a game.</p>
+<p>The game's code treats the images below differently from the others. No images.dat value can give these behaviors to another image, or take them away. A link is a behavior that more than one image has: its full explanation and the list of all its images are under <a href="#behaviors">Behaviors</a>.</p>
 <p>In the lists below, "+ size" means the game adds the unit's size type: 0 small, 1 medium (units.dat flag 0x2000000), 2 large (units.dat flag 0x4000000).</p>
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <hr>
