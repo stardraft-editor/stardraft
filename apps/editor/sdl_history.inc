@@ -43,6 +43,7 @@ void sdlUndoSteps(bool redo, size_t steps) {
     const std::wstring name = steps == 1 ? workspaceNextStep(redo) : std::wstring();
     const std::vector<Doodad> doodads = ed.doodads();
     const std::vector<MapSprite> sprites = ed.sprites();
+    const auto pins = ed.mapValue("DoodadPins");  // (a step of the pinned doodads: the palette shows them again)
     if (redo) ed.redo(steps);
     else ed.undo(steps);
     void collabAfterUndo();  // (sdl_collab.inc: in a collaborative session, the others' terrain cells stay)
@@ -51,6 +52,7 @@ void sdlUndoSteps(bool redo, size_t steps) {
     keepItemSelection(gState, doodads, sprites);
     gState.terrainRev = 0;
     rebuildList(gState);
+    if (ed.mapValue("DoodadPins") != pins) shellPaletteRebuilt(), shellPaletteChanged();
     gState.dirty = true;
     updateTitle();
     setMessage(historyMessage(redo, std::min(steps, can), name));

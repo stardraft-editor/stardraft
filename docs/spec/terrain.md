@@ -144,9 +144,10 @@ Users (STRATEGY.md, "Users"):
 - TER-42: Protected tiles keep their tiles through every terrain edit (brush, spray, fill, replace, paste, the tile
   tools, reroll, copy terrain). An ISOM edit keeps the corners of the protected rects as they are and fits the terrain
   around them.
-- TER-43: Protecting and unprotecting (right click on a terrain selection) is one undo step. The mask is not in the map
-  file. It is in the map's project (`protectedterrain`) or in the map's own settings, and comes back when the map
-  opens. A mask of another size is not used. A resize moves the mask; a new tileset unprotects all.
+- TER-43: Protecting and unprotecting (right click on a terrain selection) is one undo step. The mask is in the map's
+  data in its archive (`ProtectedTerrain`, FMT-93), which each save writes as the mask is then, and comes back when the
+  map opens, also in another folder or on another computer. The game and other editors do not read it. A mask of
+  another size is not used. A resize moves the mask; a new tileset unprotects all. A `.chk` map does not keep it.
 - TER-44: Doodads stay when terrain is painted over them (the default value): the doodad's tiles go back over the new
   terrain, and TILE keeps the new terrain under it. A doodad that fitted the terrain under it (`doodadFits`) stays only
   where the new terrain still fits it: a tree in a painted lake, or a ramp whose cliff is painted away, is removed. A

@@ -49,7 +49,7 @@
 #include "startup.inc"
 #include "names.inc"
 #include "palette_items.inc"
-#include "map_prefs.inc"  // each map's own settings in the user's folder (Maps next to the settings): doodad pins, panels
+#include "map_prefs.inc"  // each map's palette panels in the user's folder (Maps next to the settings); the doodad pins (map data)
 #include "palette_view.inc"  // the palette's views: list or grid, the View menu, the pins, the rows' places, the pie's terrains
 #include "stamps.inc"  // custom terrain: the user's own saved tiles (Terrain's Custom), its files, save, rename, delete
 #include "data_list.inc"
@@ -69,7 +69,7 @@
 #include "terrain_flags_layer.inc"  // View > Display > Terrain flags (walkable, height, blocks view, buildable)
 #include "creep_layer.inc"  // View > Map content > Creep: the start creep of the map's Zerg buildings
 #include "map_layers.inc"  // Map layers (a prototype): the active layer, flattening, the map's mouse
-#include "protected_layer.inc"  // Protected terrain: the menu, View > Map content > Protected terrain, kept in the project
+#include "protected_layer.inc"  // Protected terrain: the menu, View > Map content > Protected terrain, kept in the map's data
 #include "stars_layer.inc"  // View > Graphics > Stars in space: the game's parallax stars behind space (Space Platform)
 #include "map_scene.inc"
 #include "fun_mode.inc"  // Immersive mode (a hidden extra): sounds, particles and pops when the map is edited

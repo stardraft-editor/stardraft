@@ -140,6 +140,13 @@ FMT-28: StarDraft keeps its own data in the archive in files under `stardraft\`:
 `layers-map.txt`, `notes.txt`, `map.json` and `export.txt`. The scenario sections always hold the flattened map, so
 other editors and the game see the map without the layers.
 
+FMT-93: `stardraft\map.json` is the map's data: what StarDraft keeps about the map that the game does not read, so
+that it goes with the map file (another folder, another computer, a repository). It is a JSON object with
+`ProtectedTerrain` (the protected tiles, as `<width>,<height>:<first>+<count>,...`, written by each save),
+`DoodadPins` (the pinned doodads, a list of ids) and `Mod` (`cmbw` or `none`, written by a save with Cosmonarchy BW
+installed). The program's own settings (how a map shows, its palette panels) are never in it: they stay on the computer.
+A `.chk` map has no archive and no map data.
+
 FMT-29: File > Export writes the flattened map without the layers' files. A file that the user set not to export stays
 out, and the layers' files and the list itself never go.
 
@@ -286,8 +293,9 @@ comment.
 FMT-70: Its first section is `[project]` (`name`, `map`, `output` and StarDraft's own keys). In the `.eds` it is
 `[main]`, with `map` as `input`, and without `name`.
 
-FMT-71: StarDraft's own keys (`debug`, `trace`, `remake`, `doodadpins`, `protectedterrain`) are not written to the
-`.eds`. A trace build writes `debug: 1` there.
+FMT-71: StarDraft's own keys (`debug`, `trace`, `remake`) are not written to the `.eds`. A trace build writes
+`debug: 1` there. An older project's `doodadpins` and `protectedterrain` lines are not written to it either (the map's
+data has them now: FMT-93).
 
 FMT-72: A section that StarDraft does not write (euddraft plugins, other people's scripts) is kept as its lines.
 

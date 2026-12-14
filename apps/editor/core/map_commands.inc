@@ -130,7 +130,6 @@ void mapLayersCurrentMergeDown();
 void mapLayersSelectStep(int step);
 void mapLayersMoveStep(int step);
 void toggleProtectedLayer();  // View > Layers > Protected terrain (core/protected_layer.inc)
-void protectedTerrainSync();  // (core/protected_layer.inc)
 
 void toggleLayer(int k) {
     bool* layer[4] = {&gLayers.terrain, &gLayers.doodads, &gLayers.sprites, &gLayers.units};
@@ -156,14 +155,15 @@ void zoomAt(float factor, int sx, int sy) {
     app.dirty = true;
 }
 
-void mapPrefsIntoMap(Editor& ed, const fs::path& savedAs);  // (core/map_prefs.inc)
 // The save of the open map (File > Save and Save as): the Editor writes the file, then the title, the recent list and
 // the message follow. False, with the error text in err, when the file could not be written.
 bool saveMapFile(const fs::path& path, std::string& err) {
     AppState& app = shellState();
     if (!app.ed) return err = "No map is open.", false;
-    mapPrefsIntoMap(*app.ed, path);
     bool cmbwMode();  // (core/cmbw.inc)
+    bool cmbwInstalled();
+    // The game the map is for, in its data (it opens as that game on another computer too). Without the mod: as it was.
+    if (cmbwInstalled()) app.ed->setMapValue("Mod", std::string(cmbwMode() ? "cmbw" : "none"), false);
     // The mod runs on the 1.16.1 engine (it does not open Remastered maps): VER 206 -> 205, the strings as they are. A
     // classic map that is not a project's: a 1.16.1 save stops when the strings do not fit STR (here only: the user can
     // make them shorter or select StarCraft: Remastered; projects, exports and builds keep STRx).
@@ -173,10 +173,8 @@ bool saveMapFile(const fs::path& path, std::string& err) {
     const bool saved = app.ed->save(path, err);
     app.ed->setClassicStringsRequired(false);  // (the other saves: projects, exports; a mod's tab stays a mod's)
     if (!saved) return false;
-    bool cmbwInstalled();
     void cmbwRememberMap(const fs::path& path, bool cmbw);  // (core/cmbw.inc: it opens as the same kind of map)
     if (cmbwInstalled()) cmbwRememberMap(path, cmbwMode());
-    protectedTerrainSync();  // (the protected terrain of the saved map: core/protected_layer.inc)
     updateTitle();
     if (!activeProject()) addRecent(gRecentMaps, path);
     // The dynamic triggers that the save built (or why it kept the last ones), when the map has them.

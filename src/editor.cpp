@@ -2,6 +2,7 @@
 #include "stardraft/isom_core.h"
 
 #include <climits>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <numeric>
@@ -149,7 +150,8 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
     if (archive && protection.empty()) dynamicOpen(path);  // (the generated triggers go out of the map in memory)
     undo_.clear();
     redo_.clear();
-    protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
+    protected_.clear();  // (the map's data has them: read below)
+    openMapData_.clear();
     mapProtection_.clear();  // (open() sets it again)
     protectedChanged();
     selection_.clear();
@@ -162,6 +164,15 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
         return false;
     }
     mapProtection_ = protection;
+    // The map's data now (its protected tiles are there before the first edit), not with the other files.
+    if (std::string err; archive && readMapFile(path, openMapData_, err, kMapSettingsFile)) {
+        std::vector<uint8_t> mask;
+        if (const auto v = mapValue("ProtectedTerrain"))
+            if (const std::string* text = std::get_if<std::string>(&*v); text && protectedTilesFromText(*text, width(), height(), mask))
+                setProtectedTiles(std::move(mask));
+    } else {
+        openMapData_.clear();
+    }
     open_ = true;
     modified_ = false;
     state_ = savedState_ = nextRevision();
@@ -188,7 +199,8 @@ bool Editor::openChk(const Chk& chk, std::string& error) {
     dyn_ = {}, staleCount_ = 0;
     undo_.clear();
     redo_.clear();
-    protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
+    protected_.clear();
+    openMapData_.clear();
     mapProtection_.clear();  // (open() sets it again)
     protectedChanged();
     selection_.clear();
@@ -251,7 +263,8 @@ bool Editor::newMap(uint16_t width, uint16_t height, uint16_t era, uint16_t terr
     dyn_ = {}, staleCount_ = 0;
     undo_.clear();
     redo_.clear();
-    protected_.clear();  // (the editor gives a map's protected tiles after the open: setProtectedTiles)
+    protected_.clear();
+    openMapData_.clear();
     mapProtection_.clear();  // (open() sets it again)
     protectedChanged();
     selection_.clear();
@@ -453,6 +466,10 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
     if (archive && !filesError_.empty()) {
         error = filesError_ + " (saving would lose them)";
         return false;
+    }
+    if (archive) {  // the protected tiles as they are now, in the map's data
+        const std::string text = protectedTilesText(saveProtected_ ? *saveProtected_ : protected_, width(), height());
+        setMapValue("ProtectedTerrain", text.empty() ? std::nullopt : std::optional<Settings::Value>(text), false);
     }
     if (filesError_.empty() && archiveFile(kLayersFile)) {  // (what the layers made: another editor's save differs)
         const std::string check = terrainCheck();
@@ -788,6 +805,85 @@ int Editor::protectTiles(const std::vector<std::pair<int, int>>& cells, bool on)
     protectedChanged();
     commit(false);
     return changed;
+}
+
+std::string Editor::protectedTilesText(const std::vector<uint8_t>& mask, int width, int height) {
+    if (mask.empty() || mask.size() != size_t(width) * size_t(height)) return {};
+    std::string out = std::to_string(width) + "," + std::to_string(height) + ":";
+    bool first = true;
+    for (size_t i = 0; i < mask.size();) {
+        if (!mask[i]) {
+            ++i;
+            continue;
+        }
+        size_t e = i;
+        while (e < mask.size() && mask[e]) ++e;
+        out += (first ? "" : ",") + std::to_string(i) + "+" + std::to_string(e - i);
+        first = false;
+        i = e;
+    }
+    return first ? std::string() : out;
+}
+
+bool Editor::protectedTilesFromText(const std::string& text, int width, int height, std::vector<uint8_t>& mask) {
+    int w = 0, h = 0, used = 0;
+    if (std::sscanf(text.c_str(), "%d,%d:%n", &w, &h, &used) < 2 || w != width || h != height || !used || w <= 0 || h <= 0) return false;
+    mask.assign(size_t(w) * size_t(h), 0);
+    size_t at = size_t(used);
+    while (at < text.size()) {
+        size_t end = text.find(',', at);
+        if (end == std::string::npos) end = text.size();
+        unsigned long long from = 0, n = 0;
+        if (std::sscanf(text.substr(at, end - at).c_str(), "%llu+%llu", &from, &n) != 2 || from > mask.size() || n > mask.size() - from) return false;
+        std::fill(mask.begin() + long(from), mask.begin() + long(from + n), uint8_t(1));
+        at = end + 1;
+    }
+    return true;
+}
+
+// --- The map's data ------------------------------------------------------------------------------
+
+namespace {
+std::map<std::string, Settings::Value> mapDataOf(const Bytes* data, std::map<std::string, std::string>* foreign = nullptr) {
+    std::map<std::string, Settings::Value> values;
+    if (data && !Settings::fromText(std::string(data->begin(), data->end()), values, foreign)) values.clear();
+    return values;
+}
+}  // namespace
+
+std::optional<Settings::Value> Editor::mapValue(const std::string& name) const {
+    // (an open's other files not read yet: the map's data as the open read it; no wait)
+    const bool read = filesRead();
+    const ArchiveFile* f = read ? archiveFile(kMapSettingsFile) : nullptr;
+    const std::map<std::string, Settings::Value> values = mapDataOf(f ? &f->data : read || openMapData_.empty() ? nullptr : &openMapData_);
+    const auto it = values.find(name);
+    if (it == values.end()) return std::nullopt;
+    return it->second;
+}
+
+void Editor::setMapValue(const std::string& name, std::optional<Settings::Value> value, bool undoStep) {
+    finishFiles();
+    std::map<std::string, std::string> foreign;
+    const ArchiveFile* f = archiveFile(kMapSettingsFile);
+    std::map<std::string, Settings::Value> values = mapDataOf(f ? &f->data : nullptr, &foreign);
+    bool changed = false;
+    for (const char* old : {"Panels", "SidePanels"})  // (an older save copied the program's palette panels in here)
+        changed |= values.erase(old) + foreign.erase(old) > 0;
+    const auto it = values.find(name);
+    if (!changed && (value ? it != values.end() && it->second == *value : it == values.end())) return;
+    if (value) values[name] = std::move(*value);
+    else values.erase(name);
+    foreign.erase(name);
+    const bool none = values.empty() && foreign.empty();
+    const std::string text = Settings::toText(values, &foreign);
+    if (undoStep) {
+        if (none) removeArchiveFile(kMapSettingsFile);
+        else setArchiveFiles({{kMapSettingsFile, Bytes(text.begin(), text.end())}});
+    } else if (none) {
+        removeQuietArchiveFiles({kMapSettingsFile});
+    } else {
+        setQuietArchiveFile(kMapSettingsFile, Bytes(text.begin(), text.end()));
+    }
 }
 
 std::vector<uint8_t> Editor::fogMask() const {

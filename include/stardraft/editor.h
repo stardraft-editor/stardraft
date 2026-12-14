@@ -32,6 +32,7 @@
 #include "stardraft/layers.h"
 #include "stardraft/locations.h"
 #include "stardraft/map_file.h"
+#include "stardraft/settings.h"
 #include "stardraft/sprites.h"
 #include "stardraft/strings.h"
 #include "stardraft/terrain.h"
@@ -321,8 +322,9 @@ public:
     // --- Protected terrain ------------------------------------------------------------------------
     // Protected tiles (one per tile, 1: protected; empty: none) keep their tiles (MTXM and TILE) through every terrain
     // edit: the brush, spray, fill, replace, paste, the tiles of Rectangle mode, reroll and Copy terrain. An edit of the
-    // ISOM keeps the ISOM corners of the protected tiles' rects as they are and fits the terrain around them. The map
-    // file does not have them: the editor keeps them in the map's project (setProtectedTiles when the map opens).
+    // ISOM keeps the ISOM corners of the protected tiles' rects as they are and fits the terrain around them. The game
+    // does not read them: they are in the map's data ("ProtectedTerrain", mapValue), written by each save and read by
+    // the open.
     bool tileProtected(int tx, int ty) const {
         return tx >= 0 && ty >= 0 && tx < int(width_) && ty < int(height_) && protected_.size() == size_t(width_) * height_ &&
                protected_[size_t(ty) * width_ + size_t(tx)];
@@ -336,6 +338,23 @@ public:
     void setProtectedTiles(std::vector<uint8_t> mask);
     // Changes when the mask changes (also by undo and redo).
     uint64_t protectedRevision() const { return protectedRevision_; }
+
+    // --- The map's data (kMapSettingsFile, stardraft\map.json in the map archive) -----------------------------------
+    // What StarDraft keeps about the map that the game does not read, so that it goes with the map file (another folder,
+    // another computer, a repository): "ProtectedTerrain" (the protected tiles: each save writes them), "DoodadPins"
+    // (the doodads pinned to the top of the Doodads palette), "Mod" (the game the map is for). Not the program's
+    // settings: those stay on the computer. A .chk map has no archive, so it has no map data. The open reads it at once
+    // (it does not wait for the map's other files).
+    std::optional<Settings::Value> mapValue(const std::string& name) const;
+    // Sets a value (nullopt: removes it). undoStep: one undo step (the map is changed); else no edit (as a save writes).
+    void setMapValue(const std::string& name, std::optional<Settings::Value> value, bool undoStep);
+    // The protected tiles that a save writes in place of protectedTiles (a shared map's guest: the host's, not the
+    // drawing areas that lock tiles for it; include/stardraft/collab.h). nullopt: protectedTiles.
+    void setProtectedTilesForSave(std::optional<std::vector<uint8_t>> mask) { saveProtected_ = std::move(mask); }
+    // The protected tiles as the map's data has them: "<width>,<height>:<first>+<count>,..." (runs, by index row by
+    // row); "": none. FromText: false for a text that is no mask of this size.
+    static std::string protectedTilesText(const std::vector<uint8_t>& mask, int width, int height);
+    static bool protectedTilesFromText(const std::string& text, int width, int height, std::vector<uint8_t>& mask);
 
     // --- Fog of war at the game start (CHK MASK) ---------------------------------------------------
     // One byte per tile (width x height, row by row): bit p set (p 0 to 7: Player 1 to 8) = the tile is unexplored
@@ -1222,6 +1241,8 @@ private:
     std::vector<uint8_t> protected_;
     size_t protectedCount_ = 0;
     uint64_t protectedRevision_ = 0;
+    Bytes openMapData_;  // the map's data as the open read it (mapValue while the other files are being read)
+    std::optional<std::vector<uint8_t>> saveProtected_;  // setProtectedTilesForSave
     void protectedChanged();  // (the count and the revision again)
     // A rect (rx, ry) of the ISOM with a protected tile.
     bool rectProtected(int rx, int ry) const { return tileProtected(rx * 2, ry) || tileProtected(rx * 2 + 1, ry); }

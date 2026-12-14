@@ -18,8 +18,8 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-1: A project is a folder with `project.stardraft`, a text file in euddraft's `.eds` syntax: `[section]` headers
   and `key : value` lines.
 - PRJ-2: `[project]` is the first section. It holds `name` and `map` (the map to edit), and may hold `output`, `debug`,
-  `trace`, `remake`, `doodadpins` and `protectedterrain`. Inside the program, `[project]` is the `.eds`'s `[main]`, and
-  `map` is its `input`.
+  `trace` and `remake`. Inside the program, `[project]` is the `.eds`'s `[main]`, and `map` is its `input`. The protected
+  terrain and the doodad pins are in the map's data (FMT-93), as for any map.
 - PRJ-3: Every other section is one euddraft plugin or one script. A section whose name ends in `.eps` or `.py` is a
   script; the section name is the script's path.
 - PRJ-4: The file is written as UTF-8 without a byte order mark, with CR LF line ends, and a header comment.
@@ -33,7 +33,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   project file without `[project]` do not open.
 - PRJ-9: A project whose `name` is missing or is "project" is named after its folder.
 - PRJ-10: `<name>.eds` is made by Build from `project.stardraft`. Changes to the `.eds` are lost.
-- PRJ-11: The settings that only StarDraft knows (`debug`, `trace`, `remake`, `doodadpins`, `protectedterrain`) are not
+- PRJ-11: The settings that only StarDraft knows (`debug`, `trace`, `remake`; an older project's `doodadpins`, `protectedterrain`) are not
   written to the `.eds`.
 - PRJ-12: `output` is kept relative to the project folder when the file is inside it, else as a full path. The Project
   page sets it, adds `.scx` when there is no extension, and the folder is made at build time.

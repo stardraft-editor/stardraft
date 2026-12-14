@@ -281,7 +281,10 @@ except that layers are flattened into the sections.
 - OBJ-91: A map that uses the protection tricks of Chkdraft's rules opens as view only. It cannot be saved, exported or
   copied from, in the program and in stardraft-cli. The log and status bar give the first rule it breaks.
 - OBJ-92: Protected terrain (View > Map content > Protected terrain) is a set of tiles that no terrain edit changes. It is
-  not in the map file: the project or the map's own settings keep it. It has undo steps.
+  in the map's data in the map file (FMT-93), not in the sections the game reads. It has undo steps.
+- OBJ-104: The doodads pinned to the top of the Doodads palette are in the map's data (FMT-93). A pin, an unpin and a move
+  of a pin are each one undo step ("Change the pinned doodads"), and a save keeps them. A `.chk` map and a protected map
+  have no pins.
 
 ## Invariants
 
@@ -304,7 +307,8 @@ except that layers are flattened into the sections.
 - A start location blocks nothing and nothing blocks it, as StarEdit.
 - Layers are a prototype: the map's sections are the flattened result, so other editors work, at the cost of
   flattening after each edit.
-- Protected terrain is not in the map file, so another editor does not see it.
+- Protected terrain is in a file of StarDraft's in the map archive, not in a section: another editor does not see or
+  keep it, but it goes with the map file.
 
 ## Non-goals
 

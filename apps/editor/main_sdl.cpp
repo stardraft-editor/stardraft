@@ -1060,7 +1060,6 @@ int main(int argc, char** argv) {
             sdlRecolorFrame();    // (the Recolor preview's window place)
             sdlPalettePanelsFrame();  // (the palette panels of the active tab show, and their places: sdl_palette_panels.inc)
             mapLayersFrame();  // (the map's layers: core/map_layers.inc)
-            protectedTerrainSync();  // (the active tab's protected terrain kept in its project: core/protected_layer.inc)
             sdlFollowSystemLook();  // (macOS, Linux: the system's look changed; also while no frame comes: sdl_window.inc)
         });
         host.setFrameHook([](SDL_GPUCommandBuffer* cmd) {

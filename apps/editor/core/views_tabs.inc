@@ -150,7 +150,6 @@ void activateDoc(int i) {
     shellInvalidateWorkspaceBar();
     setMessage(L"Switched to " + docTitle(i));
 }
-void protectedTerrainSync();  // (core/protected_layer.inc)
 bool closeDocAsked(int i);
 // Closes tab i (asking to save it if modified). Returns false if the user canceled.
 bool closeDoc(int i) {
@@ -165,7 +164,6 @@ bool closeDocAsked(int i) {
     AppState& app = shellState();
     if (i < 0 || i >= int(gDocs.size())) return true;
     activateDoc(i);
-    protectedTerrainSync();  // (its protected terrain kept when its question saved it: core/protected_layer.inc)
     const std::wstring closed = docTitle(i);
     mapPageClose();
     mapLayersDragStop();  // (before its editor goes)

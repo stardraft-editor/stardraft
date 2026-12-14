@@ -75,7 +75,9 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 - MOD-27: A tile that the map's tileset has in StarCraft: Remastered (its `.cv5`) is not the mod's, because Remastered's newer
   tile groups are past 1.16.1's too.
 - MOD-28: The program keeps only a choice, never what the map shows: a Reopen or a save remembers the kind of the map (the settings
-  `CosmonarchyMaps` and `StarCraftMaps`: full paths, lower case, 2000 at most, the newest first). The signs are looked at again at each open, so that a better test fixes a map that an older test got wrong.
+  `CosmonarchyMaps` and `StarCraftMaps`: full paths, lower case, 2000 at most, the newest first). A save with the mod
+  installed also writes it in the map's data (`Mod`: `cmbw` or `none`, FMT-93), so a moved map or one from another
+  computer opens as the same kind; the settings come first. The signs are looked at again at each open, so that a better test fixes a map that an older test got wrong.
 - MOD-29: A project's map is never tested for the mod.
 - MOD-30: File > Reopen as Cosmonarchy map (or as a StarCraft: Remastered or StarCraft 1.16.1 map, SHL-144) is for a map with
   a file, not a project. Only the items of another kind than the tab's are on. It asks the save question, opens the file in
@@ -217,4 +219,3 @@ group (STRATEGY.md, STR-3). Mod support is built into the program: there are no 
 ## Open questions
 
 - MOD-22 gives the rule as `docs/dev/cmbw-resource-areas.md` and `src/pathing.cpp` state it (owner 11 is Player 12; the area limit is `kAreaLimit`). Its details were read only in part.
-- The code does not say what happens to the setting `CosmonarchyMaps` when the user moves a map file: the key is the full path.

@@ -153,6 +153,39 @@ int main(int argc, char** argv) {
         ed.setQuietArchiveFile(kMapSettingsFile, Bytes{9});
         check(!ed.keepInExport(kMapSettingsFile) && ed.archiveFile(kMapSettingsFile), "the map's settings are a file that does not go");
     }
+    // The map's data (stardraft\map.json): the protected tiles and the doodad pins go with the map file.
+    {
+        namespace fs = std::filesystem;
+        Editor ed(data);
+        check(ed.newMap(64, 64, 0, Dirt, err), "a new map");
+        check(ed.protectTiles({{1, 2}, {2, 2}, {3, 2}, {10, 40}}, true) == 4, "four tiles protected");
+        ed.setMapValue("DoodadPins", std::vector<std::string>{"12", "45"}, true);
+        check(ed.modified() && ed.undoStepName(0).text == "Change the pinned doodads", "a pin is an undo step");
+        ed.setMapValue("Mod", std::string("none"), false);
+        const fs::path saved = fs::path(argv[2]) / "map-data.scx";
+        check(ed.save(saved, err), "the map saves");
+        const auto text = ed.mapValue("ProtectedTerrain");
+        check(text && std::get<std::string>(*text) == "64,64:129+3,2570+1", "the save wrote the protected tiles");
+        const fs::path moved = fs::path(argv[2]) / "moved" / "map-data.scx";
+        fs::create_directories(moved.parent_path());
+        fs::copy_file(saved, moved, fs::copy_options::overwrite_existing);
+        Editor back(data);
+        check(back.open(moved, err), "the moved map opens");
+        check(back.protectedTiles() == ed.protectedTiles() && back.tileProtected(3, 2) && back.tileProtected(10, 40), "the moved map has its protected tiles");
+        const auto pins = back.mapValue("DoodadPins");
+        check(pins && std::get<std::vector<std::string>>(*pins) == std::vector<std::string>{"12", "45"}, "and its doodad pins");
+        const auto mod = back.mapValue("Mod");
+        check(mod && std::get<std::string>(*mod) == "none", "and its game");
+        back.setProtectedTilesForSave(std::vector<uint8_t>{});
+        check(back.save(moved, err) && !back.mapValue("ProtectedTerrain") && back.hasProtectedTiles(), "a save of other tiles (a shared map's guest)");
+        back.setProtectedTilesForSave(std::nullopt);
+        check(back.protectTiles({{1, 2}, {2, 2}, {3, 2}, {10, 40}}, false) == 4, "all unprotected");
+        check(back.save(moved, err) && !back.mapValue("ProtectedTerrain"), "a save with none: no protected tiles in the data");
+        Bytes chk;
+        check(readMapChk(saved, chk, err) && Chk::parse(chk).find("DIM ") != nullptr, "the game's part of the map is as before");
+        std::vector<uint8_t> mask;
+        check(!Editor::protectedTilesFromText("64,64:4090+100", 64, 64, mask) && !Editor::protectedTilesFromText("32,64:1+1", 64, 64, mask), "a mask out of the map or of another size is not read");
+    }
     // A save's check of the terrain; and a layered map whose terrain is not as at its last save (open it to see the message).
     {
         namespace fs = std::filesystem;

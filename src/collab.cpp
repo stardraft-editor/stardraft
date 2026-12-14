@@ -2260,6 +2260,7 @@ void Session::tick() {
     if (!ended_ && !host_ && ed_ && ed_->isOpen() && !ed_->inStroke()) {  // (also after an undo that brought back another mask)
         std::vector<uint8_t> locked = lockedTiles(me());
         if (locked != ed_->protectedTiles()) ed_->setProtectedTiles(std::move(locked));
+        ed_->setProtectedTilesForSave(hostProtected_);  // (a save keeps the host's, not the drawing areas that lock tiles here)
     }
     inTick_ = false;
 }
@@ -2621,7 +2622,7 @@ bool Session::handOver(uint32_t id) {
 
 bool Session::becomeHost(const uint8_t* p, size_t n) {
     // (the new host: its protected tiles are the old host's; the drawing areas end with the old host)
-    if (ed_ && ed_->isOpen()) ed_->setProtectedTiles(hostProtected_);
+    if (ed_ && ed_->isOpen()) ed_->setProtectedTiles(hostProtected_), ed_->setProtectedTilesForSave(std::nullopt);
     hostProtected_.clear(), areas_.clear();
     Reader r{p, n};
     Secret s[4];

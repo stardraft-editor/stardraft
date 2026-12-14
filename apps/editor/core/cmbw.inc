@@ -64,17 +64,35 @@ std::wstring cmbwMapKey(const fs::path& path) {
     for (wchar_t& c : s) c = wchar_t(std::towlower(c));
     return s;
 }
-// 1: a Cosmonarchy map, 0: a StarCraft map, -1: not known.
-int cmbwMapKnown(const fs::path& path) {
-    if (gSettingsOff || gSelfTest) return -1;
-    const std::wstring k = cmbwMapKey(path);
-    std::vector<std::wstring> l;
-    if (prefs::list(L"CosmonarchyMaps", l) && std::find(l.begin(), l.end(), k) != l.end()) return 1;
-    if (prefs::list(L"StarCraftMaps", l) && std::find(l.begin(), l.end(), k) != l.end()) return 0;
+// 1: a Cosmonarchy map, 0: a StarCraft map, -1: not known. This computer's lists first (the last save or File > Reopen
+// as here), then the map's data ("Mod": a save with the mod installed writes it, so it goes with the map to another
+// folder or computer). lookInMap false: only the lists (no archive read: the start page's pictures, as it paints).
+int cmbwMapKnown(const fs::path& path, bool lookInMap = true) {
+    if (!gSettingsOff && !gSelfTest) {
+        const std::wstring k = cmbwMapKey(path);
+        std::vector<std::wstring> l;
+        if (prefs::list(L"CosmonarchyMaps", l) && std::find(l.begin(), l.end(), k) != l.end()) return 1;
+        if (prefs::list(L"StarCraftMaps", l) && std::find(l.begin(), l.end(), k) != l.end()) return 0;
+    }
+    if (!lookInMap) return -1;
+    std::wstring ext = path.extension().wstring();
+    for (wchar_t& c : ext) c = wchar_t(std::towlower(c));
+    if (Bytes data; ext != L".chk" && [&] {
+            std::string err;
+            return readMapFile(path, data, err, stardraft::kMapSettingsFile);
+        }()) {
+        std::map<std::string, stardraft::Settings::Value> values;
+        if (stardraft::Settings::fromText(std::string(data.begin(), data.end()), values))
+            if (const auto it = values.find("Mod"); it != values.end())
+                if (const std::string* mod = std::get_if<std::string>(&it->second)) {
+                    if (*mod == "cmbw") return 1;
+                    if (*mod == "none") return 0;
+                }
+    }
     return -1;
 }
 void cmbwRememberMap(const fs::path& path, bool cmbw) {
-    if (gSettingsOff || gSelfTest || cmbwMapKnown(path) == int(cmbw)) return;
+    if (gSettingsOff || gSelfTest || cmbwMapKnown(path, false) == int(cmbw)) return;
     const std::wstring k = cmbwMapKey(path);
     for (const wchar_t* name : {L"CosmonarchyMaps", L"StarCraftMaps"}) {
         const bool mine = cmbw == (name[0] == L'C');
