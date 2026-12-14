@@ -4,7 +4,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ## Unreleased
 
-- Terrain: Remix selection previews different layouts in the selected area. Use weighted reference maps, pin tiles,
+- Terrain: Terrain remix preview shows different layouts in the selected area. Use weighted reference maps, pin tiles,
   and set the search direction and seam weights. Apply the preview in one undo step.
 
 ## 0.9.5

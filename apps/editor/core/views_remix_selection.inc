@@ -209,7 +209,7 @@ public:
         ed.beginStroke();
         const int placed = ed.placeTileValues(cells, false, true);
         ed.endStroke();
-        setMessage(tr(L"Remix Selection changed ") + std::to_wstring(placed) + tr(L" tiles."));
+        setMessage(tr(L"Remix changed ") + std::to_wstring(placed) + tr(L" tiles."));
         appState().dirty = true;
         invalidateMapView();
         return true;
@@ -802,7 +802,7 @@ private:
                   : L""));
         c.text({width() - scale(157), 0, width() - scale(80), scale(26)},
                tr(L"Page ") + std::to_wstring(currentPage_ + 1), kText, draw::kMiddle | draw::kCenter | draw::kEllipsis);
-        std::wstring status = !current() ? tr(L"Map or layer changed. Reopen Remix Selection for the current terrain.") :
+        std::wstring status = !current() ? tr(L"Map or layer changed. Reopen Terrain remix preview.") :
                               !editable_ ? tr(L"All editable tiles are pinned.") : status_;
         draw::Color statusColor = kDim;
         if (status.empty() && active_ >= 0) {
@@ -955,7 +955,7 @@ void runRemixSelection(draw::View& from) {
     gRemixSelection = std::make_unique<RemixSelectionWindow>(*ed, std::move(mask), int(selection.size()));
     auto& tool = *gRemixSelection;
     const int x = std::max(0, from.width() - scale(972)), y = scale(48);
-    from.host()->openWindow(from, tool.frame, {draw::WindowKind::Tool, {x, y, x + scale(952), y + scale(669)}, tr(L"Remix selection")},
+    from.host()->openWindow(from, tool.frame, {draw::WindowKind::Tool, {x, y, x + scale(952), y + scale(669)}, tr(L"Terrain remix preview")},
                            [&tool] { tool.view.finish(); });
     tool.view.watchMap();
     invalidateMapView();

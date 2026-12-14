@@ -503,7 +503,7 @@ MenuModel mapMenuModel(float wx, float wy) {
         item(ID_MAPMENU_PING, L"&Ping here", L"", true);
     }
     if (terrain && has) {
-        item(ID_MAPMENU_REMIX_SELECTION, L"Remix &selection\x2026", L"", true);
+        item(ID_MAPMENU_REMIX_SELECTION, L"Terrain remix pre&view\x2026", L"", true);
         m.push_back(menuSeparator());
         item(ID_MAPMENU_FEEDBACKSEL, L"Report feedback on terrain\x2026", L"", true);
     }

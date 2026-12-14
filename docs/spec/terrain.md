@@ -597,7 +597,7 @@ Users (STRATEGY.md, "Users"):
   `--check remix-brush` checks, in Isometric and in Rectangle, that the area is the selection's tiles that are not
   protected, that nothing else changes (Isometric: but the tiles near the area, as TER-115), that the protected tiles
   and the selection stay, and that one undo step gives the tiles back.
-- TER-125: Remix selection in the terrain selection menu opens a tool window while the map remains usable. Add and
+- TER-125: Terrain remix preview in the terrain selection menu opens a tool window while the map remains usable. Add and
   weight same-tileset maps or add a folder of them. Pin tiles in the selection to keep them. The solver fits the fixed
   surroundings and pins, ranks joins with reference patterns, and blocks direct joins between different solid base
   terrains. Search can start with the fewest legal choices, near pins, or along the perimeter. The scoring controls
