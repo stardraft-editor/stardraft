@@ -82,6 +82,204 @@ static void unitChecks() {
     check(!wfcGenerate(none, 8, 8, 1, a), "fill: no rules, no map");
 }
 
+static int selectionChecks(const fs::path& outDir) {
+    fs::create_directories(outDir);
+    const auto writeReference = [&](const fs::path& file, uint8_t mainTile, uint8_t otherTile, int size, int era) {
+        Chk chk;
+        chk.set("DIM ", {uint8_t(size), 0, uint8_t(size), 0});
+        chk.set("ERA ", {uint8_t(era), 0});
+        Bytes tiles(size_t(size) * size * 2, 0);
+        for (int y = 0; y < size; ++y)
+            for (int x = 0; x < size; ++x)
+                tiles[size_t(y * size + x) * 2] = x % 8 >= 2 && x % 8 <= 3 && y % 8 >= 2 && y % 8 <= 3 ? otherTile : mainTile;
+        chk.set("MTXM", std::move(tiles));
+        std::string error;
+        return writeMap(file, chk.serialize(), {}, error);
+    };
+    const fs::path nested = outDir / "nested";
+    fs::create_directories(nested);
+    const fs::path a = outDir / "a.scx", b = nested / "b.scx", other = outDir / "other-tileset.scx";
+    if (!writeReference(a, 0x10, 0x20, 64, 0) || !writeReference(b, 0x20, 0x10, 16, 0) || !writeReference(other, 0x10, 0x20, 16, 1))
+        return std::printf("Could not write reference fixtures\n"), 2;
+    check(sampleMaps(outDir, 0) == std::vector<fs::path>{a, b}, "selection: folder scan finds nested maps of the matching tileset");
+    Tileset ts;
+    ts.groups.resize(4);
+    constexpr int w = 32, h = 32;
+    std::vector<uint16_t> before(w * h, 0x10);
+    before[16 * w + 16] = 0x30;
+    std::vector<uint8_t> mask(w * h, 0);
+    for (int y = 3; y < h - 3; ++y)
+        for (int x = 3; x < w - 3; ++x)
+            if (x != 16 || y != 16) mask[y * w + x] = 1;
+    RemixSelectionParams settings;
+    settings.keepLayout = false;
+    settings.references = {{a, 1000}, {b, 1}};
+    RemixSelectionResult first, heavyB, again;
+    std::string error;
+    const bool made = remixSelection(before, w, h, mask, ts, 47, settings, first, error);
+    check(made && first.brokenAtEdge == 0 && first.brokenInside == 0, "selection: a weighted fill joins the fixed context");
+    check(remixSelection(before, w, h, mask, ts, 47, settings, again, error) && first.tiles == again.tiles,
+          "selection: the same inputs and seed repeat the preview");
+    settings.references = {{a, 1}, {b, 1000}};
+    const bool shifted = remixSelection(before, w, h, mask, ts, 47, settings, heavyB, error);
+    check(made && shifted && std::count(heavyB.tiles.begin(), heavyB.tiles.end(), 0x20) > std::count(first.tiles.begin(), first.tiles.end(), 0x20) + 100,
+          "selection: relative weight can favor the smaller reference map");
+    bool fixed = shifted, palette = shifted;
+    if (shifted)
+        for (size_t i = 0; i < before.size(); ++i)
+            if (!mask[i]) fixed &= heavyB.tiles[i] == before[i];
+            else palette &= heavyB.tiles[i] == 0x10 || heavyB.tiles[i] == 0x20;
+    check(fixed, "selection: the outside and the hole remain unchanged");
+    check(palette, "selection: fixed context does not introduce outside tile IDs into the palette");
+    std::vector<RemixSelectionResult> gallery;
+    const uint32_t firstSeed = UINT32_MAX - 1;
+    const bool madeGallery = remixSelectionGallery(before, w, h, mask, ts, firstSeed, 4, settings,
+                                                  [&](RemixSelectionResult result) { gallery.push_back(std::move(result)); }, error);
+    check(madeGallery && gallery.size() == 4 && gallery[0].seed == firstSeed && gallery[1].seed == UINT32_MAX &&
+          gallery[2].seed == 0 && gallery[3].seed == 1, "selection gallery: the requested distinct seeds are published in order");
+    check(gallery.size() == 4 && remixSelection(before, w, h, mask, ts, 0, settings, again, error) && gallery[2].tiles == again.tiles,
+          "selection gallery: a candidate matches an individual preview of its seed");
+    std::atomic<bool> stopGallery(false);
+    int completed = 0;
+    const bool finished = remixSelectionGallery(before, w, h, mask, ts, firstSeed, 4, settings, [&](RemixSelectionResult) {
+        ++completed;
+        stopGallery.store(true);
+    }, error, &stopGallery);
+    check(!finished && completed == 1, "selection gallery: cancellation keeps the candidate already published");
+    std::atomic<bool> stop(true);
+    check(sampleMaps(outDir, 0, 120, &stop).empty(), "selection: a cancelled folder scan imports nothing");
+    check(!remixSelection(before, w, h, mask, ts, 47, settings, again, error, &stop) && again.tiles.empty(),
+          "selection: a cancelled generation returns no preview");
+    settings.references = {{other, 100}};
+    check(!remixSelection(before, w, h, mask, ts, 47, settings, again, error), "selection: a reference from another tileset is rejected");
+
+    // Both center tiles can meet every exact edge. Only one completes the
+    // repeated checkerboard corners when the additional reference is supplied.
+    ts.era = 2;
+    const std::vector<uint16_t> cut{0x20, 0x10, 0x20, 0x10, 0x10, 0x10, 0x20, 0x10, 0x20};
+    const std::vector<uint8_t> center{0, 0, 0, 0, 1, 0, 0, 0, 0};
+    auto shapeReference = [&](const fs::path& file, int side, const std::vector<uint16_t>& layout) {
+        Chk chk;
+        chk.set("DIM ", {uint8_t(side), 0, uint8_t(side), 0});
+        chk.set("ERA ", {2, 0});
+        Bytes raw;
+        for (auto tile : layout) raw.push_back(uint8_t(tile)), raw.push_back(uint8_t(tile >> 8));
+        chk.set("MTXM", std::move(raw));
+        return writeMap(file, chk.serialize(), {}, error);
+    };
+    std::vector<uint16_t> repeating(16 * 16);
+    for (size_t i = 0; i < repeating.size(); ++i)
+        repeating[i] = ((i / 16 + i % 16) & 1) ? 0x10 : 0x20;
+    const fs::path sparse = outDir / "sparse.scx", coherent = outDir / "coherent.scx";
+    if (!shapeReference(sparse, 3, cut) || !shapeReference(coherent, 16, repeating))
+        return std::printf("Could not write shape fixtures: %s\n", error.c_str()), 2;
+    settings.references = {{sparse, 100}};
+    settings.fixPasses = 0;
+    settings.tries = 16;
+    RemixSelectionResult weak, joined;
+    check(remixSelection(cut, 3, 3, center, ts, 61, settings, weak, error) &&
+          weak.brokenAtEdge == 0 && weak.weakAtEdge == 4,
+          "selection: one-off corner patterns are flagged even when all exact pairs were seen");
+    auto scoreSettings = settings;
+    scoreSettings.weights.layout = 0;
+    scoreSettings.pins.assign(center.size(), 0);
+    scoreSettings.pins[0] = 1;  // corner contact without native fitting
+    RemixSelectionResult weighted, noPinCost, noEdgeCost;
+    const bool scored = remixSelection(cut, 3, 3, center, ts, 61, scoreSettings, weighted, error);
+    scoreSettings.weights.borderPinContact = 0;
+    const bool pinScored = remixSelection(cut, 3, 3, center, ts, 61, scoreSettings, noPinCost, error);
+    scoreSettings.weights.outer = 0;
+    const bool edgeScored = remixSelection(cut, 3, 3, center, ts, 61, scoreSettings, noEdgeCost, error);
+    check(scored && pinScored && edgeScored && weighted.score > noPinCost.score && noPinCost.score > noEdgeCost.score &&
+          noEdgeCost.score == 0 && noEdgeCost.weakAtEdge == 4,
+          "selection: pin and outer scoring weights work independently and preserve diagnostics");
+    settings.references.push_back({coherent, 100});
+    auto repaired = cut;
+    repaired[4] = 0x20;
+    check(remixSelection(cut, 3, 3, center, ts, 61, settings, joined, error) &&
+          joined.tiles == repaired && joined.weakAtEdge == 0 && joined.tries == settings.tries,
+          "selection: search uses the requested tries and prefers repeated corner patterns with fixed neighbors");
+
+    settings.tries = 1;
+    std::vector<uint16_t> oneTileResults;
+    for (uint32_t seed = 0; seed < 100; ++seed) {
+        if (!remixSelection(cut, 3, 3, center, ts, seed, settings, again, error))
+            return std::printf("Could not solve the duplicate preview fixture: %s\n", error.c_str()), 2;
+        oneTileResults.push_back(again.tiles[4]);
+    }
+    bool replacedDuplicate = false;
+    for (size_t seed = 0; seed + 5 < oneTileResults.size(); ++seed) {
+        if (oneTileResults[seed] != oneTileResults[seed + 1]) continue;
+        const auto first = oneTileResults.begin() + seed;
+        const auto different = std::find_if(first + 2, first + 6, [&](uint16_t tile) { return tile != *first; });
+        if (different == first + 6) continue;
+        gallery.clear();
+        replacedDuplicate = remixSelectionGallery(cut, 3, 3, center, ts, uint32_t(seed), 2, settings,
+            [&](RemixSelectionResult result) { gallery.push_back(std::move(result)); }, error) &&
+            gallery.size() == 2 && gallery[0].seed == seed && gallery[1].seed == size_t(different - oneTileResults.begin()) &&
+            gallery[0].tiles != gallery[1].tiles;
+        break;
+    }
+    check(replacedDuplicate, "selection gallery: an extra seed replaces a duplicate result");
+
+    const auto uniformRef = outDir / "uniform.scx";
+    if (!shapeReference(uniformRef, 4, std::vector<uint16_t>(16, 0x10)))
+        return std::printf("Could not write uniform reference: %s\n", error.c_str()), 2;
+    settings.references = {{uniformRef, 100}};
+    const std::vector<uint16_t> uniformTarget(9, 0x10);
+    RemixSelectionGalleryState pages;
+    int unique = 0;
+    const auto nextPage = [&] {
+        return remixSelectionGallery(uniformTarget, 3, 3, center, ts, 10, 9, settings,
+            [&](RemixSelectionResult) { ++unique; }, error, nullptr, nullptr, {}, &pages);
+    };
+    check(nextPage() && unique == 1 && pages.seedsTried == 27,
+          "selection gallery: a uniform result stops at the per-page seed limit");
+    check(nextPage() && unique == 1 && pages.seedsTried == 54,
+          "selection gallery: later pages continue from the next untried seed and suppress earlier results");
+
+    constexpr int side = 9, pin = 4 * side + 4;
+    std::vector<uint8_t> region(side * side, 0);
+    std::vector<uint16_t> unfilled(region.size(), 0);
+    unfilled[pin] = 0x10;
+    settings.pins.assign(region.size(), 0);
+    settings.pins[pin] = 1;
+    for (int y = 1; y < side - 1; ++y)
+        for (int x = 1; x < side - 1; ++x)
+            region[y * side + x] = y * side + x != pin;
+    const auto firstPlaced = [&](RemixSearchDirection direction) {
+        settings.direction = direction;
+        int first = -1;
+        bool held = false;
+        const bool ok = remixSelectionGallery(unfilled, side, side, region, ts, 71, 1, settings,
+            [&](RemixSelectionResult result) {
+                held = result.tiles[pin] == unfilled[pin] && result.tiles[0] == unfilled[0];
+            }, error, nullptr, nullptr, [&](int, std::vector<uint16_t> sketch) {
+                if (first >= 0) return;
+                for (int c = 0; c < int(sketch.size()); ++c)
+                    if (region[c] && sketch[c]) first = c;
+            });
+        return ok && held ? first : -1;
+    };
+    const int pinFirst = firstPlaced(RemixSearchDirection::PinsOutward);
+    const int rimFirst = firstPlaced(RemixSearchDirection::OutsideIn);
+    check(pinFirst >= 0 && std::abs(pinFirst % side - 4) + std::abs(pinFirst / side - 4) == 1,
+          "selection: Pins outward starts against a pin");
+    check(rimFirst >= 0 && (rimFirst % side == 1 || rimFirst % side == side - 2 ||
+                           rimFirst / side == 1 || rimFirst / side == side - 2),
+          "selection: Outside in starts at the outer rim, away from enclosed pins");
+
+    ts.era = 0;
+    settings.pins.clear();
+    settings.references = {{a, 100}, {b, 100}};
+    settings.direction = RemixSearchDirection::Auto;
+    const bool madeAuto = remixSelection(before, w, h, mask, ts, 71, settings, first, error);
+    settings.direction = RemixSearchDirection::PinsOutward;
+    check(madeAuto && remixSelection(before, w, h, mask, ts, 71, settings, again, error) && first.tiles == again.tiles,
+          "selection: Pins outward without pins uses the same search order as Auto");
+    return failures ? 1 : 0;
+}
+
 // Pictures side by side (8 px apart, white between).
 static Image sideBySide(const std::vector<Image>& ims) {
     Image o;
@@ -166,6 +364,113 @@ static TerrainLayer readLayer(const fs::path& map) {
     TerrainLayer t = readTerrain(Chk::parse(bytes));
     t.tiles.resize(size_t(t.width) * t.height, 0);
     return t;
+}
+
+static int pinTransitionChecks(const fs::path& install, const fs::path& scratch, const fs::path& reference) {
+    GameData data;
+    Tileset ts;
+    std::string error;
+    constexpr uint16_t era = uint16_t(Era::Jungle), side = 40;
+    Chk low, high;
+    IsomGrid grid;
+    if (!data.open(install, error) || !ts.load(data, era, error) ||
+        !grid.create(high, side, side, era, 2, ts, error) || !grid.create(low, side, side, era, 1, ts, error))
+        return std::printf("Could not build the Dirt / High Dirt fixture: %s\n", error.c_str()), 2;
+    auto ground = readTerrain(high), dirt = readTerrain(low);
+    std::vector<uint8_t> mask(ground.tiles.size(), 0), pins(mask.size(), 0);
+    for (int y = 8; y < 32; ++y)
+        for (int x = 8; x < 32; ++x) {
+            const int i = y * side + x;
+            if (x >= 18 && x < 22 && y >= 19 && y < 21) ground.tiles[i] = dirt.tiles[i], pins[i] = 1;
+            else mask[i] = 1;
+        }
+    RemixSelectionParams params;
+    if (!reference.empty()) params.references.push_back({reference, 100});
+    RemixSelectionResult unfitted, fitted;
+    auto unfittedParams = params;
+    unfittedParams.tries = 1;
+    unfittedParams.fixPasses = 0;
+    const bool madeUnfitted = remixSelection(ground.tiles, side, side, mask, ts, 71, unfittedParams, unfitted, error);
+    error.clear();
+    params.fitPins = pins;
+    const bool made = remixSelection(ground.tiles, side, side, mask, ts, 71, params, fitted, error);
+    check(made && fitted.fittedTiles > 0, "pins: native High Dirt cliffs are generated around the low pocket (" + error + ")");
+    if (made) {
+        RemixSelectionResult repeated;
+        check(remixSelection(ground.tiles, side, side, mask, ts, 71, params, repeated, error) && repeated.tiles == fitted.tiles,
+              "pins: native fitting and the preview repeat for the same seed");
+        bool fixed = true;
+        for (size_t i = 0; i < mask.size(); ++i)
+            if (!mask[i] && fitted.tiles[i] != ground.tiles[i]) fixed = false;
+        check(fixed, "pins: the eight original pocket tiles and the rest of the map are held");
+        check(!madeUnfitted || fitted.tiles != unfitted.tiles, "pins: native fitting produces a different result for the same seed");
+        const auto groups = tileGroupTerrains(ts);
+        auto cliff = [&](uint16_t tile) {
+            const size_t group = tile >> 4;
+            return group < groups.size() && (groups[group] == std::array<uint16_t, 2>{1, 2} || groups[group] == std::array<uint16_t, 2>{2, 1});
+        };
+        check(std::count_if(fitted.tiles.begin(), fitted.tiles.end(), cliff) >= 8, "pins: the fitted terrain includes native Dirt / High Dirt transitions");
+        fs::create_directories(scratch);
+        const auto original = renderTerrain(ts, ground, 2);
+        const auto output = renderTerrain(ts, layerOf(side, side, fitted.tiles), 2);
+        writePng(scratch / "pinned-dirt.png", sideBySide({original, output}));
+    }
+    // The target map contains all four pairs across the hard cut. The solver
+    // must still refuse to force a low Dirt tile against the fixed High Dirt.
+    fs::create_directories(scratch);
+    auto oneTile = readTerrain(high).tiles;
+    const int cell = side * 20 + 20;
+    oneTile[cell] = dirt.tiles[cell];
+    std::vector<uint8_t> oneTileMask(oneTile.size(), 0);
+    oneTileMask[cell] = 1;
+    const auto lowReference = scratch / "solid-dirt-reference.scx";
+    RemixSelectionParams oneTileParams;
+    oneTileParams.references = {{lowReference, 100}};
+    oneTileParams.tries = 1;
+    oneTileParams.fixPasses = 0;
+    RemixSelectionResult cut;
+    check(writeMap(lowReference, low.serialize(), {}, error) &&
+          !remixSelection(oneTile, side, side, oneTileMask, ts, 71, oneTileParams, cut, error) &&
+          cut.tiles.empty() && error.find("solid terrains") != std::string::npos,
+          "selection: a learned solid Dirt / High Dirt cut is forbidden even in the forced fallback");
+    const auto highReference = scratch / "solid-high-dirt-reference.scx";
+    oneTileParams.references = {{lowReference, 1000}, {highReference, 1}};
+    error.clear();
+    check(writeMap(highReference, high.serialize(), {}, error) &&
+          remixSelection(oneTile, side, side, oneTileMask, ts, 71, oneTileParams, cut, error) &&
+          cut.hardCuts == 0 && (cut.tiles[cell] >> 4) == (readTerrain(high).tiles[cell] >> 4),
+          "selection: the matching solid terrain can join through its left and right groups despite a heavier conflicting reference");
+    Chk jungle;
+    const auto jungleReference = scratch / "solid-jungle-reference.scx";
+    if (!grid.create(jungle, side, side, era, 4, ts, error) || !writeMap(jungleReference, jungle.serialize(), {}, error))
+        return std::printf("Could not build the Jungle reference: %s\n", error.c_str()), 2;
+    oneTile = dirt.tiles;
+    oneTile[cell] = readTerrain(jungle).tiles[cell];
+    oneTileParams.references = {{jungleReference, 100}};
+    check(!remixSelection(oneTile, side, side, oneTileMask, ts, 71, oneTileParams, cut, error) && cut.tiles.empty(),
+          "selection: equal-height Dirt and Jungle still require a transition");
+    Chk guideMap, originalMap;
+    constexpr int guideSide = 8;
+    RemixSelectionParams guideParams;
+    guideParams.references = {{lowReference, 100}, {highReference, 100}};
+    guideParams.weights.isom = 600;
+    guideParams.weights.layout = 0;
+    guideParams.weights.patterns = 0;
+    guideParams.fixPasses = 0;
+    guideParams.tries = 16;
+    if (!grid.create(guideMap, guideSide, guideSide, era, 2, ts, error) ||
+        !grid.create(originalMap, guideSide, guideSide, era, 1, ts, error))
+        return std::printf("Could not build the ISOM guide fixture: %s\n", error.c_str()), 2;
+    guideParams.mapIsom = guideMap.find("ISOM")->data;
+    const auto source = readTerrain(originalMap).tiles;
+    const auto expected = readTerrain(guideMap).tiles;
+    std::vector<uint8_t> all(source.size(), 1);
+    RemixSelectionResult guided;
+    check(remixSelection(source, guideSide, guideSide, all, ts, 71, guideParams, guided, error) &&
+          guided.score == 0 && std::equal(guided.tiles.begin(), guided.tiles.end(), expected.begin(),
+                                         [](uint16_t a, uint16_t b) { return (a >> 4) == (b >> 4); }),
+          "selection: the optional map ISOM guide can prefer native groups throughout the editable area");
+    return failures ? 1 : 0;
 }
 
 // Remix (TER-110 to TER-113) of maps of the install: each way keeps its promises (a valid ISOM; only pairs of the
@@ -514,6 +819,9 @@ static int fillReport(const GameData& data, const fs::path& install, const fs::p
 
 int main(int argc, char** argv) {
     unitChecks();
+    if (argc >= 4 && std::string(argv[2]) == "pin-transition")
+        return pinTransitionChecks(fs::u8path(argv[1]), fs::u8path(argv[3]), argc > 4 ? fs::u8path(argv[4]) : fs::path());
+    if (argc == 3 && std::string(argv[1]) == "selection") return selectionChecks(fs::u8path(argv[2]));
     if (argc < 2) return failures ? 1 : 0;
     const fs::path install = fs::u8path(argv[1]);
     if (argc > 4 && std::string(argv[2]) == "fill") {

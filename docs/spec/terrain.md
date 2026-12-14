@@ -597,6 +597,12 @@ Users (STRATEGY.md, "Users"):
   `--check remix-brush` checks, in Isometric and in Rectangle, that the area is the selection's tiles that are not
   protected, that nothing else changes (Isometric: but the tiles near the area, as TER-115), that the protected tiles
   and the selection stay, and that one undo step gives the tiles back.
+- TER-125: Remix selection in the terrain selection menu opens a tool window while the map remains usable. Add and
+  weight same-tileset maps or add a folder of them. Pin tiles in the selection to keep them. The solver fits the fixed
+  surroundings and pins, ranks joins with reference patterns, and blocks direct joins between different solid base
+  terrains. Search can start with the fewest legal choices, near pins, or along the perimeter. The scoring controls
+  set the influence of seams, pins, patterns, terrain balance and ISOM. A page keeps distinct, seeded previews, with a
+  fixed limit on extra seeds. Preview draws on the map. Apply changes only editable tiles in one undo step.
 - TER-122: The New page is the one page that makes a map (docs/dev/new-map-page-plan.md; SHL-74). It takes the place of
   the New page of before and of the Generate map page; File > New > Generated map and the Generate map card are gone.
   - **Start from** (the left column, a list row each with its icon): Blank (the default value), Noise, Image, Remix, Copy

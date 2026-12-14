@@ -129,7 +129,10 @@ void locationMenuPick(int loc, int pick) {
 enum { ID_MAPMENU_PROPS = 9001, ID_MAPMENU_SELECT, ID_MAPMENU_REPLACE, ID_MAPMENU_SAMETYPE, ID_MAPMENU_SAMETYPE_PLAYER, ID_MAPMENU_TOTERRAIN,
        ID_MAPMENU_FILLSEL, ID_MAPMENU_STACK, ID_MAPMENU_SAVESTAMP, ID_MAPMENU_COPYTILE, ID_MAPMENU_FEEDBACKSEL,
        ID_MAPMENU_PROTECT, ID_MAPMENU_UNPROTECT, ID_MAPMENU_ADDANCHOR, ID_MAPMENU_REMOVEANCHOR, ID_MAPMENU_CENTERANCHOR, ID_MAPMENU_CLEARMASK, ID_MAPMENU_COPYTEXT,
-       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS, ID_MAPMENU_REMIXSEL };
+       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS,
+       ID_MAPMENU_REMIXSEL, ID_MAPMENU_REMIX_SELECTION };
+
+void showRemixSelection();
 bool collabPing(int x, int y);  // (sdl_collab.inc: a ping at that map point; false: no session shows this map)
 bool collabPingable();
 // Drawing areas (sdl_collab.inc): only the host of a session has people to give an area; a member's protected tiles
@@ -500,6 +503,7 @@ MenuModel mapMenuModel(float wx, float wy) {
         item(ID_MAPMENU_PING, L"&Ping here", L"", true);
     }
     if (terrain && has) {
+        item(ID_MAPMENU_REMIX_SELECTION, L"Remix &selection\x2026", L"", true);
         m.push_back(menuSeparator());
         item(ID_MAPMENU_FEEDBACKSEL, L"Report feedback on terrain\x2026", L"", true);
     }
@@ -510,6 +514,7 @@ MenuModel mapMenuModel(float wx, float wy) {
 void mapMenuPick(int pick) {
     AppState& app = appState();
     if (pick == ID_MAPMENU_REMIXSEL) return remixSelection();
+    if (pick == ID_MAPMENU_REMIX_SELECTION) return showRemixSelection();
     if (pick == ID_MAPMENU_REMIXREF) {  // (the reference, and the Remix brush)
         if (!remixUseSelection()) return;
         app.toolByMode[int(Mode::Terrain)] = TRemix, app.lastInGroup[1] = TRemix;

@@ -204,7 +204,9 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
     funModeScene(scene);  // (Options > Fun mode: core/fun_mode.inc)
     static const std::vector<std::pair<int, uint16_t>> kNoTiles;
     // (both lists by reference: no copy each frame; the mouse over a variation in the side bar: that preview)
-    gRenderer->setTerrainPreview(!gVarPreview.empty() ? gVarPreview : gState.mouseIn ? ghostTiles : kNoTiles);
+    const auto& remixPreview = remixSelectionMapPreview();
+    gRenderer->setTerrainPreview(!remixPreview.empty() ? remixPreview :
+                                 remixSelectionPinMode() ? kNoTiles : !gVarPreview.empty() ? gVarPreview : gState.mouseIn ? ghostTiles : kNoTiles);
     gRenderer->drawTo(cmd, gMapTex, uint32_t(w), uint32_t(h), scene);
     {  // (the map's frames of the last second: the debug build's status bar shows them as fps)
         const auto now = std::chrono::steady_clock::now();
@@ -458,6 +460,7 @@ struct MapView final : draw::View {
             return true;
         case draw::MouseKind::Up:
             if (panning) {
+                if (e.button == 0) remixSelectionPinInput(2, 0, 0, e.mods);
                 // Another button during it: nothing (the press goes on). A left drag from before the pan ends with it.
                 if (e.button == 0 && ((gState.drag != Drag::None && gState.drag != Drag::Pan && gState.drag != Drag::AutoPan) || gAreaMeasure.held))
                     leftUpInPan = true;
@@ -536,6 +539,7 @@ struct MapView final : draw::View {
     // a Shift stroke. After a release (the view lets the capture go itself) there is nothing left to end.
     void captureLost() override {
         rightDown = false, leftUpInPan = false;
+        remixSelectionPinInput(2, 0, 0, 0);
         rushCaptured = false, simRushDragLost();
         if (panning) {
             panning = false;

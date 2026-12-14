@@ -1590,6 +1590,7 @@ int main(int argc, char** argv) {
         isomRulesShutdown();  // (the isom terrain editor's worker: before the views and the game data go)
         gNewView.stopPreview();  // (the New map page's preview worker: before the ramp planner's caches go at exit)
         remixShutdown();  // (the Remix brush's worker: before the caches it uses go at exit; core/remix_tool.inc)
+        remixSelectionShutdown();
         releaseMapTexture();
         gRoot = nullptr;
         gHost = nullptr;

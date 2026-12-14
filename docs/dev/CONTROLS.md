@@ -22,6 +22,13 @@ measurement running and shows the compact simulation bar; Simulation settings re
   race dropdown, searchable unit picker, playback speed, measurement summary and report/playback buttons.
   Player vision starts off in a fresh session; its toggle changes the view without restarting the route.
 
+## Remix selection
+
+The terrain selection menu opens a modeless tool window. Its reference list has an editable weight and buttons to add a
+map or folder. The preview gallery has seed labels and page buttons. The map shows the selected preview and accepts pin
+strokes while Edit pins is on. Direction sets the search order. Scoring opens sliders for seams, pins, patterns, terrain
+balance and ISOM. Apply commits the selected preview.
+
 ## Colors
 
 | Token | Use |

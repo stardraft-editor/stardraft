@@ -317,6 +317,7 @@ bool symmetryHandleAt(const AppState& app, int sx, int sy) { return symmetryHand
 
 // (A modifier key that changes what a press does here has its mark next to the mouse: core/map_mod_mark.inc.)
 int gPastePressed = 0;  // (the units that the press of a paste stroke pasted)
+bool remixSelectionPinInput(int phase, float wx, float wy, unsigned mods);
 void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
     LayersLiveAfter live{app};
     if (!app.ed || !app.ed->isOpen()) return;
@@ -325,6 +326,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
     mapLayersSync();  // (the last edit is in its layer before the next one)
     float wx, wy;
     toWorld(app, sx, sy, wx, wy);
+    if (remixSelectionPinInput(0, wx, wy, mods)) return;
     // A trigger value's pick takes the click before everything else: the stack list, the pipette, a hidden layer
     // (TRG-135).
     if (mapPickClick(wx, wy, mods)) return;
@@ -765,6 +767,7 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
     }
     float wx, wy;
     toWorld(app, sx, sy, wx, wy);
+    if (remixSelectionPinInput(1, wx, wy, mods)) return;
     if (app.drag == Drag::TerrainLasso) {
         if (std::hypot(wx - gLassoPoints.back().first, wy - gLassoPoints.back().second) * app.zoom >= 3) gLassoPoints.push_back({wx, wy}), app.dirty = true;
         updateStatus(app);
@@ -915,6 +918,7 @@ std::vector<std::pair<int, int>> terrainReachable(const Editor& ed, float wx, fl
 }
 
 void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
+    if (remixSelectionPinInput(2, 0, 0, mods)) return;
     if (mapResizeMouse(app, 2, sx, sy)) return;
     if (areaMeasureUp()) return;
     if (!app.ed || !app.ed->isOpen()) {
