@@ -211,7 +211,8 @@ the help is at https://stardraft.app/help/). `index.html` links to each page, in
   of other characters ("Rank/sublabel": `id="rank-sublabel"`). Links between pages are `page.html#id` (`#id` on the
   same page). The help window shows `<p>`, `<ul>`/`<ol>` with `<li>`, `<table>` with `<tr>`, `<th>` and `<td>`,
   `<pre><code>`, `<blockquote>`, `<hr>`, and in a line `<code>`, `<strong>`, `<em>` and `<a>`; escape `<`, `>` and `&`
-  in text (`&lt;`, `&gt;`, `&amp;`).
+  in text (`&lt;`, `&gt;`, `&amp;`). The side bar (web and help window) shows the `<h2>` and `<h3>` headings as a tree
+  that opens and closes; `<h2 class="sub">` is a group under the `<h2>` before it (units.dat: Fields > topic > field).
 - **The rules.** Each page other than the index has a heading "Sources and credits" (`id="sources-and-credits"`) at
   the end, with the sources of the page. Each field of the .dat files has a heading on its page,
   `<dat>-dat.html`, with the id that F1 opens (the field's name as an id, for example `id="hit-points"`). Write the
