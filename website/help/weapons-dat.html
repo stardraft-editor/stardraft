@@ -72,11 +72,11 @@
 <h3 id="weapon-type">Weapon type</h3>
 <p>The damage type of the weapon.</p>
 <ul>
-<li>0 None (the form calls it Independent): deals 0% damage to all sizes. All other damage types also deal 0% to None unit size.</li>
+<li>0 None (the form calls it Independent): deals 0% damage to all sizes. All other damage types also deal 0% to None unit size. <strong>The game:</strong> The value 0 shows no flash on the shields when they take damage.</li>
 <li>1 Explosive: deals 50% to Small, 75% to Medium, and 100% to Large.</li>
 <li>2 Concussive: deals 100% to Small, 50% to Medium, and 25% to Large.</li>
 <li>3 Normal: deals 100% to Small, Medium, and Large.</li>
-<li>4 Ignore Armor: same as Normal but damage is not reduced by armor (including shields upgrades).</li>
+<li>4 Ignore Armor: same as Normal but damage is not reduced by armor (including shields upgrades). <strong>The game:</strong> The value 4 (Ignore Armor) skips the target's armor and its shield upgrade.</li>
 <li>Other values are undefined and will result in out-of-bounds array access.</li>
 </ul>
 <ul>
@@ -86,8 +86,6 @@
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The value is the column in the damage-for-size table. The values 1, 2 and 3 are different only in that table.</li>
-<li>The value 4 (Ignore Armor) skips the target's armor and its shield upgrade.</li>
-<li>The value 0 shows no flash on the shields when they take damage.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
@@ -101,42 +99,36 @@
 <h3 id="explosion-type">Explosion type</h3>
 <p>Defines how the weapon affects the target on hit.</p>
 <table>
-<tr><th>Value</th><th>Name</th><th>What it does</th></tr>
-<tr><td>0</td><td>None</td><td>No effect on target. Used for the weapon uses from SCVs and Probes while mining.</td></tr>
-<tr><td>1</td><td>Normal Hit</td><td>Deals full damage to the target, or none if the bullet misses.</td></tr>
-<tr><td>2</td><td>Splash (Radial)</td><td>Deals splash damage to all vulnerable units around the point of impact, as defined by the weapon's splash radii.</td></tr>
-<tr><td>3</td><td>Splash (Enemy)</td><td>Same as above, but doesn't damage the player's own units.</td></tr>
-<tr><td>4</td><td>Lockdown</td><td>Freezes the unit for 1044 +/- 4 ticks (~43.848s on fastest).</td></tr>
-<tr><td>5</td><td>Nuclear Missile</td><td>Same as Splash (Radial), but deals damage equal to a third of the unit's Hit Points (plus Shield Points if Has Shields is set), down to a minimum of 500.</td></tr>
-<tr><td>6</td><td>Parasite</td><td>Marks the unit with parasite.</td></tr>
-<tr><td>7</td><td>Broodlings</td><td>Instantly kills the target and creates two Broodlings at its position, with a Removal Timer of 1800.</td></tr>
-<tr><td>8</td><td>EMP Shockwave</td><td>Sets shields and energy to 0 for all vulnerable units around the point of impact, within a rectangular area defined by the weapon's Inner Splash radius.</td></tr>
-<tr><td>9</td><td>Irradiate</td><td>Irradiates the target for a duration equal to 8 times the cooldown of irradiate +/- 4 ticks, and deals damage equal to irradiate's weapon damage divided by the cooldown of irradiate every 8th tick.</td></tr>
-<tr><td>10</td><td>Ensnare</td><td>Slows down all vulnerable non-burrowed units within a 128x128 pixels rectangle around the point of impact, for a duration of 71 +/- 4 ticks (~23.856s on fastest).</td></tr>
-<tr><td>11</td><td>Plague</td><td>Plagues all vulnerable non-burrowed units within a 128x128 pixels rectangle around the point of impact, for a duration of 71 +/- 4 ticks (~23.856s on fastest), and deals damage equal to plague's weapon damage times 256 divided by 71, every 8th tick.</td></tr>
-<tr><td>12</td><td>Stasis Field</td><td>Freezes all vulnerable non-building non-burrowed units within a 96x96 pixels rectangle around the point of impact for 1044 +/- 4 ticks (~43.848s on fastest), and makes them invulnerable for the duration.</td></tr>
-<tr><td>13</td><td>Dark Swarm</td><td>Creates a Dark Swarm at the point of impact, with a Removal Timer of 900.</td></tr>
-<tr><td>14</td><td>Consume</td><td>Instantly kills the target and gives +50 energy to the attacker.</td></tr>
-<tr><td>15</td><td>Yamato Gun</td><td>Same as Normal Hit, but deals full damage even if the bullet misses the target.</td></tr>
-<tr><td>16</td><td>Restoration</td><td>Removes parasite, blindness, ensnare, plague, irradiate, lockdown, maelstrom, and acid spores from the target.</td></tr>
-<tr><td>17</td><td>Disruption Web</td><td>Creates a Disruption Web at the point of impact, with a Removal Timer of 360.</td></tr>
-<tr><td>18</td><td>Corrosive Acid</td><td>Deals damage to the target, and adds 1 point of acid spores to all vulnerable units within a 128x128 pixels rectangle around the point of impact, for a duration of 150 +/- 4 ticks (~50.4s on fastest).</td></tr>
-<tr><td>19</td><td>Mind Control</td><td>Intended to be used directly by the order, and results in an error if used with a bullet.</td></tr>
-<tr><td>20</td><td>Feedback</td><td>Same as above.</td></tr>
-<tr><td>21</td><td>Optical Flare</td><td>Marks the unit with blindness.</td></tr>
-<tr><td>22</td><td>Maelstrom</td><td>Freezes all vulnerable organic non-building non-burrowed units within a 96x96 pixels rectangle around the point of impact for 22 +/- 4 ticks (~7.392s on fastest).</td></tr>
-<tr><td>23</td><td>Unknown (Crash) (the form calls it Unused)</td><td>Unused.</td></tr>
-<tr><td>24</td><td>Splash (Air)</td><td>Deals full damage to the targeted unit if it's the only one found within the Outer Splash radius. Otherwise, deals full damage to one random vulnerable unit within the Outer Splash radius, and all other air units that are not Interceptors and are not the player's own are dealt reduced damage according to the Middle Splash and Outer Splash radii.</td></tr>
+<tr><th>Value</th><th>Name</th><th>What it does</th><th>The game</th></tr>
+<tr><td>0</td><td>None</td><td>No effect on target. Used for the weapon uses from SCVs and Probes while mining.</td><td></td></tr>
+<tr><td>1</td><td>Normal Hit</td><td>Deals full damage to the target, or none if the bullet misses.</td><td></td></tr>
+<tr><td>2</td><td>Splash (Radial)</td><td>Deals splash damage to all vulnerable units around the point of impact, as defined by the weapon's splash radii.</td><td></td></tr>
+<tr><td>3</td><td>Splash (Enemy)</td><td>Same as above, but doesn't damage the player's own units.</td><td>It does not damage the units of the bullet's owner, but it damages the target.</td></tr>
+<tr><td>4</td><td>Lockdown</td><td>Freezes the unit for 1044 +/- 4 ticks (~43.848s on fastest).</td><td></td></tr>
+<tr><td>5</td><td>Nuclear Missile</td><td>Same as Splash (Radial), but deals damage equal to a third of the unit's Hit Points (plus Shield Points if Has Shields is set), down to a minimum of 500.</td><td><strong>Correction:</strong> the damage is 2/3 of the target's maximum hit points (units.dat <a href="units-dat.html#hit-points">Hit points</a>), not a third, plus its maximum shields (only when <a href="units-dat.html#shield-enable">Shield enable</a> is set), and at least 500. It does not use the Damage amount. The game uses the current hit points only when the units.dat Hit points of the target is 0.</td></tr>
+<tr><td>6</td><td>Parasite</td><td>Marks the unit with parasite.</td><td></td></tr>
+<tr><td>7</td><td>Broodlings</td><td>Instantly kills the target and creates two Broodlings at its position, with a Removal Timer of 1800.</td><td></td></tr>
+<tr><td>8</td><td>EMP Shockwave</td><td>Sets shields and energy to 0 for all vulnerable units around the point of impact, within a rectangular area defined by the weapon's Inner Splash radius.</td><td>The area is always the Inner splash range of weapon 33 EMP Shockwave, whatever weapon hits. See <a href="#fixed-spell-weapon">Fixed Spell Weapon</a>. A hallucination in the area dies. A unit in Stasis keeps its shields and energy.</td></tr>
+<tr><td>9</td><td>Irradiate</td><td>Irradiates the target for a duration equal to 8 times the cooldown of irradiate +/- 4 ticks, and deals damage equal to irradiate's weapon damage divided by the cooldown of irradiate every 8th tick.</td><td>The value 9 (Irradiate) always uses the time and the damage of weapon 34. See <a href="#fixed-spell-weapon">Fixed Spell Weapon</a>.</td></tr>
+<tr><td>10</td><td>Ensnare</td><td>Slows down all vulnerable non-burrowed units within a 128x128 pixels rectangle around the point of impact, for a duration of 71 +/- 4 ticks (~23.856s on fastest).</td><td><strong>Correction:</strong> it lasts 75 steps of 8 frames (600 frames), not 71.</td></tr>
+<tr><td>11</td><td>Plague</td><td>Plagues all vulnerable non-burrowed units within a 128x128 pixels rectangle around the point of impact, for a duration of 71 +/- 4 ticks (~23.856s on fastest), and deals damage equal to plague's weapon damage times 256 divided by 71, every 8th tick.</td><td><strong>Correction:</strong> Plague always uses the damage of weapon 60, divided by 76, not 71. It lasts 75 steps of 8 frames (600 frames). Each step deals the Damage amount of weapon 60 x 256 / 76, in 1/256 of a point. See <a href="#fixed-spell-weapon">Fixed Spell Weapon</a>.</td></tr>
+<tr><td>12</td><td>Stasis Field</td><td>Freezes all vulnerable non-building non-burrowed units within a 96x96 pixels rectangle around the point of impact for 1044 +/- 4 ticks (~43.848s on fastest), and makes them invulnerable for the duration.</td><td></td></tr>
+<tr><td>13</td><td>Dark Swarm</td><td>Creates a Dark Swarm at the point of impact, with a Removal Timer of 900.</td><td></td></tr>
+<tr><td>14</td><td>Consume</td><td>Instantly kills the target and gives +50 energy to the attacker.</td><td></td></tr>
+<tr><td>15</td><td>Yamato Gun</td><td>Same as Normal Hit, but deals full damage even if the bullet misses the target.</td><td></td></tr>
+<tr><td>16</td><td>Restoration</td><td>Removes parasite, blindness, ensnare, plague, irradiate, lockdown, maelstrom, and acid spores from the target.</td><td></td></tr>
+<tr><td>17</td><td>Disruption Web</td><td>Creates a Disruption Web at the point of impact, with a Removal Timer of 360.</td><td></td></tr>
+<tr><td>18</td><td>Corrosive Acid</td><td>Deals damage to the target, and adds 1 point of acid spores to all vulnerable units within a 128x128 pixels rectangle around the point of impact, for a duration of 150 +/- 4 ticks (~50.4s on fastest).</td><td><strong>Correction:</strong> the acid spores go only on air units of other players that are not buildings, and a unit has at most 9. Each spore lasts 150 steps of 8 frames.</td></tr>
+<tr><td>19</td><td>Mind Control</td><td>Intended to be used directly by the order, and results in an error if used with a bullet.</td><td>The game has no hit action for this value: a bullet with it stops the game with an error.</td></tr>
+<tr><td>20</td><td>Feedback</td><td>Same as above.</td><td>The game has no hit action for this value: a bullet with it stops the game with an error.</td></tr>
+<tr><td>21</td><td>Optical Flare</td><td>Marks the unit with blindness.</td><td></td></tr>
+<tr><td>22</td><td>Maelstrom</td><td>Freezes all vulnerable organic non-building non-burrowed units within a 96x96 pixels rectangle around the point of impact for 22 +/- 4 ticks (~7.392s on fastest).</td><td></td></tr>
+<tr><td>23</td><td>Unknown (Crash) (the form calls it Unused)</td><td>Unused.</td><td>The game has no hit action for this value: a bullet with it stops the game with an error.</td></tr>
+<tr><td>24</td><td>Splash (Air)</td><td>Deals full damage to the targeted unit if it's the only one found within the Outer Splash radius. Otherwise, deals full damage to one random vulnerable unit within the Outer Splash radius, and all other air units that are not Interceptors and are not the player's own are dealt reduced damage according to the Middle Splash and Outer Splash radii.</td><td><strong>Correction:</strong> the target takes full damage when it is inside the Inner splash range. Else one random unit inside the Outer splash range takes full damage. Then each other unit inside the Outer splash range takes 1/2 damage inside the Medium splash range and 1/4 outside it. This splash does not hit the target again, the unit 73 Interceptor, burrowed units or the units of the bullet's owner. The weapon's Target flags select the units.</td></tr>
 </table>
 <ul>
 <li>The Middle Splash radius is the <a href="#medium-splash-range">Medium splash range</a> on the form. The Removal Timer of a bullet is its <a href="#remove-after">Remove after</a> field.</li>
 </ul>
-<p><strong>Correction:</strong> 5 Nuclear Missile: the damage is 2/3 of the target's maximum hit points (not a third) plus its maximum shields, and at least 500.</p>
-<p><strong>Correction:</strong> 8 EMP Shockwave: the area is the Inner splash range of weapon 33 EMP Shockwave, whatever weapon hits. A hallucination in the area dies. A unit in Stasis keeps its shields and energy.</p>
-<p><strong>Correction:</strong> 10 Ensnare: it lasts 75 steps of 8 frames (600 frames), not 71.</p>
-<p><strong>Correction:</strong> 11 Plague: it lasts 75 steps of 8 frames (600 frames). Each step deals the Damage amount of weapon 60 x 256 / 76 (not 71), in 1/256 of a point.</p>
-<p><strong>Correction:</strong> 18 Corrosive Acid: the acid spores go only on air units of other players that are not buildings, and a unit has at most 9. Each spore lasts 150 steps of 8 frames.</p>
-<p><strong>Correction:</strong> 24 Splash (Air): the target takes full damage when it is inside the Inner splash range. Else one random unit inside the Outer splash range takes full damage. Then each other unit inside the Outer splash range takes 1/2 damage inside the Medium splash range and 1/4 outside it. The game skips the target, the unit 73 Interceptor, burrowed units and the units of the bullet's owner, but not the random unit. The weapon's Target flags select the units.</p>
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
 <li>Type: u8 (0 to 255).</li>
@@ -147,10 +139,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The game has a hit action only for the values 0 to 18, 21, 22 and 24. A bullet with another value (19, 20, 23, or 25 and more) stops the game with an error.</li>
-<li>The value 5 (Nuclear Missile) deals 2/3 of the target's maximum hit points (units.dat <a href="units-dat.html#hit-points">Hit points</a>) plus its maximum shields (units.dat <a href="units-dat.html#shield-amount">Shield amount</a>, only when <a href="units-dat.html#shield-enable">Shield enable</a> is set), and at least 500. It does not use the Damage amount. The game uses the current hit points only when the units.dat Hit points of the target is 0.</li>
-<li>The values 3 and 24 do not damage the units of the bullet's owner, but they damage the target.</li>
-<li>The value 8 (EMP Shockwave) always uses the <a href="#inner-splash-range">Inner splash range</a> of weapon 33. The value 9 (Irradiate) always uses the time and the damage of weapon 34. The value 11 (Plague) always uses the damage of weapon 60, divided by 76 (fixed in the game; the table above says 71). See <a href="#fixed-spell-weapon">Fixed Spell Weapon</a>.</li>
+<li>The game has a hit action only for the values 0 to 18, 21, 22 and 24. A bullet with the value 25 or more stops the game with an error.</li>
 <li>Weapon 109 (Subterranean Spines) with the value 2, 3 or 5 uses a splash of its own. See <a href="#109-subterranean-spines">109 Subterranean Spines</a>.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
@@ -285,16 +274,16 @@
 <h3 id="target-flags">Target flags</h3>
 <p>Defines what the weapon can be used on.</p>
 <table>
-<tr><th>Flag</th><th>Name</th><th>Meaning</th></tr>
-<tr><td>0x0001</td><td>Air</td><td>Can target air units.</td></tr>
-<tr><td>0x0002</td><td>Ground</td><td>Can target ground units.</td></tr>
-<tr><td>0x0004</td><td>Mechanical</td><td>Must target a mechanical unit.</td></tr>
-<tr><td>0x0008</td><td>Organic</td><td>Must target an organic unit.</td></tr>
-<tr><td>0x0010</td><td>Non-Building</td><td>Cannot target buildings.</td></tr>
-<tr><td>0x0020</td><td>Non-Robotic</td><td>Cannot target robotic units.</td></tr>
-<tr><td>0x0040</td><td>Terrain</td><td>Can target terrain.</td></tr>
-<tr><td>0x0080</td><td>Organic or Mechanical (the form calls it Org. or Mech.)</td><td>Must target a mechanical OR organic unit. Note that ticking both Mechanical and Organic flags requires the target to be both types, whereas this flag only requires the target to be either one.</td></tr>
-<tr><td>0x0100</td><td>Own</td><td>Must target a player's own units.</td></tr>
+<tr><th>Flag</th><th>Name</th><th>Meaning</th><th>The game</th></tr>
+<tr><td>0x0001</td><td>Air</td><td>Can target air units.</td><td></td></tr>
+<tr><td>0x0002</td><td>Ground</td><td>Can target ground units.</td><td></td></tr>
+<tr><td>0x0004</td><td>Mechanical</td><td>Must target a mechanical unit.</td><td></td></tr>
+<tr><td>0x0008</td><td>Organic</td><td>Must target an organic unit.</td><td></td></tr>
+<tr><td>0x0010</td><td>Non-Building</td><td>Cannot target buildings.</td><td></td></tr>
+<tr><td>0x0020</td><td>Non-Robotic</td><td>Cannot target robotic units.</td><td></td></tr>
+<tr><td>0x0040</td><td>Terrain</td><td>Can target terrain.</td><td>The weapon can be used with no target unit (on a place) only with Terrain (0x0040).</td></tr>
+<tr><td>0x0080</td><td>Organic or Mechanical (the form calls it Org. or Mech.)</td><td>Must target a mechanical OR organic unit. Note that ticking both Mechanical and Organic flags requires the target to be both types, whereas this flag only requires the target to be either one.</td><td></td></tr>
+<tr><td>0x0100</td><td>Own</td><td>Must target a player's own units.</td><td>With Own (0x0100), the target must belong to the attacker's player.</td></tr>
 </table>
 <ul>
 <li>Raw value: a set of flags.</li>
@@ -304,8 +293,6 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>With Own (0x0100), the target must belong to the attacker's player.</li>
-<li>The weapon can be used with no target unit (on a place) only with Terrain (0x0040).</li>
 <li>The game always refuses a target that is invincible.</li>
 <li>The flags of weapon 34 also decide if Irradiate stays on a unit that is moved or loaded: when they do not allow the unit, the Irradiate stops.</li>
 <li>Computer AI: the AI picks the targets of a spell with the flags of the spell's weapon. See <a href="#ai-target-weapon">AI Target Weapon</a>.</li>
@@ -365,20 +352,18 @@
 <h3 id="weapon-behavior">Weapon behavior</h3>
 <p>Defines how the weapon behaves when used.</p>
 <table>
-<tr><th>Value</th><th>Name</th><th>What it does</th></tr>
-<tr><td>0</td><td>Fly and Don't Follow Target</td><td>Bullet aims at the point where the target was when fired at. (e.g. Vulture)</td></tr>
-<tr><td>1</td><td>Fly and Follow Target</td><td>Bullet homes in on the target until it hits it. (e.g. Dragoon)</td></tr>
-<tr><td>2</td><td>Appear on Target Unit</td><td>Bullet instantly hits on top of the target. (e.g. Gauss Rifle)</td></tr>
-<tr><td>3</td><td>Persist on Target Site</td><td>Bullet appears on top of the target and deals damage every 8th tick until Removal Timer (the form calls it <a href="#remove-after">Remove after</a>) runs out. Plays the SpecialState2 Iscript animation. (e.g. Psi Storm)</td></tr>
-<tr><td>4</td><td>Appear on Target Site</td><td>Identical to Appear on Target Unit.</td></tr>
-<tr><td>5</td><td>Appear on Attacker</td><td>Bullet instantly hits on top of the attacker. (e.g. Infested Terran)</td></tr>
-<tr><td>6</td><td>Attack and Self-Destruct</td><td>Same as above, but the attacker is also removed without a death animation. (e.g. Scourge)</td></tr>
-<tr><td>7</td><td>Bounce</td><td>Bullet will bounce up to 2 times, each time on a vulnerable unit within a 192x192 pixels rectangle around the currently hit unit. (e.g. Mutalisk)</td></tr>
-<tr><td>8</td><td>Attack Target 3x3 Area (the form calls it Attack target area)</td><td>Same as Fly and Follow Target, but each use of the weapon cycles through a list of predefined offset points, which are set relative to the target. (e.g. Valkyrie)</td></tr>
-<tr><td>9</td><td>Go to Max. Range (the form calls it Go to maximum range)</td><td>Bullet aims at the point that is at the weapon's Max Range, aligned with the attacker and target. (e.g. Lurker)</td></tr>
+<tr><th>Value</th><th>Name</th><th>What it does</th><th>The game</th></tr>
+<tr><td>0</td><td>Fly and Don't Follow Target</td><td>Bullet aims at the point where the target was when fired at. (e.g. Vulture)</td><td></td></tr>
+<tr><td>1</td><td>Fly and Follow Target</td><td>Bullet homes in on the target until it hits it. (e.g. Dragoon)</td><td></td></tr>
+<tr><td>2</td><td>Appear on Target Unit</td><td>Bullet instantly hits on top of the target. (e.g. Gauss Rifle)</td><td>With 2, the bullet starts at the target, and it needs a target unit: with no target, there is no bullet.</td></tr>
+<tr><td>3</td><td>Persist on Target Site</td><td>Bullet appears on top of the target and deals damage every 8th tick until Removal Timer (the form calls it <a href="#remove-after">Remove after</a>) runs out. Plays the SpecialState2 Iscript animation. (e.g. Psi Storm)</td><td><strong>Correction:</strong> the bullet deals its damage each 7 frames, not each 8, while its <a href="#remove-after">Remove after</a> counts down.</td></tr>
+<tr><td>4</td><td>Appear on Target Site</td><td>Identical to Appear on Target Unit.</td><td><strong>Correction:</strong> it is not the same as 2. The bullet starts at the target place and needs no target unit.</td></tr>
+<tr><td>5</td><td>Appear on Attacker</td><td>Bullet instantly hits on top of the attacker. (e.g. Infested Terran)</td><td></td></tr>
+<tr><td>6</td><td>Attack and Self-Destruct</td><td>Same as above, but the attacker is also removed without a death animation. (e.g. Scourge)</td><td>With 6, the attacker destroys itself.</td></tr>
+<tr><td>7</td><td>Bounce</td><td>Bullet will bounce up to 2 times, each time on a vulnerable unit within a 192x192 pixels rectangle around the currently hit unit. (e.g. Mutalisk)</td><td>With 7, the bullet hits up to 3 units. With the <a href="#explosion-type">Explosion type</a> 1, each bounce deals 1/3 of the damage of the hit before it (full, 1/3, 1/9). With another Explosion type, each hit has the full effect.</td></tr>
+<tr><td>8</td><td>Attack Target 3x3 Area (the form calls it Attack target area)</td><td>Same as Fly and Follow Target, but each use of the weapon cycles through a list of predefined offset points, which are set relative to the target. (e.g. Valkyrie)</td><td>With 8, the bullet aims at the points of a fixed list around the target, one after the other.</td></tr>
+<tr><td>9</td><td>Go to Max. Range (the form calls it Go to maximum range)</td><td>Bullet aims at the point that is at the weapon's Max Range, aligned with the attacker and target. (e.g. Lurker)</td><td>With 9, the bullet flies to the <a href="#maximum-range">Maximum range</a> + 20 pixels.</td></tr>
 </table>
-<p><strong>Correction:</strong> 3 Persist on Target Site: the bullet deals its damage each 7 frames, not each 8, while its <a href="#remove-after">Remove after</a> counts down.</p>
-<p><strong>Correction:</strong> 4 Appear on Target Site: it is not the same as 2. The bullet starts at the target place and needs no target unit.</p>
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
 <li>Type: u8 (0 to 255).</li>
@@ -386,11 +371,7 @@
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>Only the values 0 to 9 have an effect. Another value makes no bullet.</li>
-<li>With 2, the bullet starts at the target, and it needs a target unit: with no target, there is no bullet. With 4, it starts at the target place. With the other values, it starts at the attacker, moved by the <a href="#forward-offset">Forward offset</a> and the <a href="#upward-offset">Upward offset</a>. The image script command <code>useweapon</code> always makes the bullet at the target place, with no offset and no target check.</li>
-<li>With 6, the attacker destroys itself.</li>
-<li>With 7, the bullet hits up to 3 units. With the <a href="#explosion-type">Explosion type</a> 1, each bounce deals 1/3 of the damage of the hit before it (full, 1/3, 1/9). With another Explosion type, each hit has the full effect.</li>
-<li>With 8, the bullet aims at the points of a fixed list around the target, one after the other.</li>
-<li>With 9, the bullet flies to the <a href="#maximum-range">Maximum range</a> + 20 pixels.</li>
+<li>With the values other than 2 and 4, the bullet starts at the attacker, moved by the <a href="#forward-offset">Forward offset</a> and the <a href="#upward-offset">Upward offset</a>. The image script command <code>useweapon</code> always makes the bullet at the target place, with no offset and no target check.</li>
 <li>Computer AI: the AI casts Dark Swarm on an enemy that attacks a ground unit (with no subunit) of the AI or of an ally, when that unit's ground weapon has the value 5. The ground weapon of the enemy (or of its turret) must have the value 0, 1, 2, 4 or 7 (not 3, 5 or 6). The enemy must also have no chance to miss that unit (for example, the enemy is not on lower ground than that unit).</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>

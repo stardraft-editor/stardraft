@@ -35,8 +35,8 @@
 <p>Idle Change 0 defines how likely the first idle portrait (index 0) will play. If the next random number (between 0-99) is higher than this value, one of the other idle animations will play. Which animation will play depends on the value of the random number and the other Idle Change fields.</p>
 <p>Idle Change 1, 2 and 3: each of these values help determine which idle animation will play. Let R be the random number, C be the value of Idle Change 0, and N be 0:</p>
 <ol>
-<li>While R is greater than C, increment N by 1 and add the value of IdleChange[N] to C.</li>
-<li>If N is greater than 3, animation index 0 is played. Otherwise animation index N is played.</li>
+<li>While R is greater than C, increment N by 1 and add the value of IdleChange[N] to C. <strong>The game:</strong> The idle roll is 0 to 100 (not 0 to 99). The game adds the weights from idle clip 0 up; the first clip whose total reaches the roll plays.</li>
+<li>If N is greater than 3, animation index 0 is played. Otherwise animation index N is played. <strong>The game:</strong> When the four weights together are less than the roll, clip 0 plays.</li>
 </ol>
 <ul>
 <li>Raw value: a number (0 to 255).</li>
@@ -44,7 +44,6 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The idle roll is 0 to 100 (not 0 to 99). The game adds the weights from idle clip 0 up; the first clip whose total reaches the roll plays. When the four weights together are less than the roll, clip 0 plays.</li>
 <li>The talking clips do not use these values: they are random.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>

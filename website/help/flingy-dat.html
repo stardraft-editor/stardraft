@@ -87,10 +87,10 @@
 <h3 id="movement-control">Movement control</h3>
 <p>Defines whether the entity will use Flingy physics or Iscript animation for movement. Iscript movement is achieved with the move opcode, which advances the entity by a specified amount of pixels. Flingy movement calculates the entity's velocity each frame based on the Top Speed, Acceleration, and Halt Distance.</p>
 <ul>
-<li>0 Flingy control (the form calls it flingy.dat control)</li>
-<li>1 Flingy control without deceleration (the form calls it Partially mobile, weapon)</li>
-<li>2 Iscript control (the form calls it iscript.bin control)</li>
-<li>Other values have undefined behavior.</li>
+<li>0 Flingy control (the form calls it flingy.dat control) <strong>The game:</strong> The flingy accelerates and brakes by its flingy.dat values (with the <a href="#halt-distance">Halt distance</a>). The game sets the top speed, the acceleration and the turn radius again for upgrades, Stim Packs and Ensnare.</li>
+<li>1 Flingy control without deceleration (the form calls it Partially mobile, weapon) <strong>The game:</strong> The flingy stops at the move target, with a speed of 0. The game sets the top speed, the acceleration and the turn radius again for upgrades, Stim Packs and Ensnare.</li>
+<li>2 Iscript control (the form calls it iscript.bin control) <strong>The game:</strong> The image script moves the flingy; it stops after each step and turns at the full Turn radius. A unit's top speed is the average speed of 32 runs of its Walking animation (image script animation 11), not the <a href="#speed">Speed</a>. With a speed bonus (speed upgrade or Stim Packs), the game doubles the speed of each run; with Ensnare it takes away a quarter. Its acceleration and turn radius come from flingy.dat, and upgrades do not change them. For upgrades, Stim Packs and Ensnare, the game measures only the top speed again; the acceleration and the turn radius keep their flingy.dat values.</li>
+<li>Other values have undefined behavior. <strong>The game:</strong> A value above 2 acts as 1, but without the stop at the move target and without the speed changes of upgrades, Stim Packs and Ensnare: the top speed, the acceleration and the turn radius do not change.</li>
 </ul>
 <ul>
 <li>Raw value: a choice (the form names each one).</li>
@@ -103,9 +103,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>Only 0, 1 and 2 have code. 0: the flingy accelerates and brakes by its flingy.dat values (with the <a href="#halt-distance">Halt distance</a>). 1: the flingy stops at the move target, with a speed of 0. 2: the image script moves the flingy; it stops after each step and turns at the full Turn radius. A value above 2 acts as 1, but without the stop at the move target and without the speed changes of upgrades, Stim Packs and Ensnare.</li>
-<li>With 2, a unit's top speed is the average speed of 32 runs of its Walking animation (image script animation 11), not the <a href="#speed">Speed</a>. With a speed bonus (speed upgrade or Stim Packs), the game doubles the speed of each run; with Ensnare it takes away a quarter. Its acceleration and turn radius come from flingy.dat, and upgrades do not change them.</li>
-<li>With 0 and 1, the game sets the top speed, the acceleration and the turn radius again for upgrades, Stim Packs and Ensnare. With 2, it measures only the top speed again (see above); the acceleration and the turn radius keep their flingy.dat values. With a value above 2, none of them change.</li>
+<li>Only 0, 1 and 2 have code.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>

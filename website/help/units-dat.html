@@ -344,12 +344,12 @@
 <h3 id="unit-size">Unit size</h3>
 <p>Modifies the amount of damage taken by certain weapon types.</p>
 <table>
-<tr><th>Value</th><th>Size</th><th>Damage taken</th></tr>
-<tr><td>0</td><td>None (the form calls it Independent)</td><td>Takes 0% damage from all sources.</td></tr>
-<tr><td>1</td><td>Small</td><td>Takes 50% damage from Explosive.</td></tr>
-<tr><td>2</td><td>Medium</td><td>Takes 75% damage from Explosive and 50% from Concussive.</td></tr>
-<tr><td>3</td><td>Large</td><td>Takes 25% damage from Concussive.</td></tr>
-<tr><td>Other</td><td></td><td>Other values are undefined and will result in out-of-bounds array access.</td></tr>
+<tr><th>Value</th><th>Size</th><th>Damage taken</th><th>The game</th></tr>
+<tr><td>0</td><td>None (the form calls it Independent)</td><td>Takes 0% damage from all sources.</td><td></td></tr>
+<tr><td>1</td><td>Small</td><td>Takes 50% damage from Explosive.</td><td></td></tr>
+<tr><td>2</td><td>Medium</td><td>Takes 75% damage from Explosive and 50% from Concussive.</td><td></td></tr>
+<tr><td>3</td><td>Large</td><td>Takes 25% damage from Concussive.</td><td></td></tr>
+<tr><td>Other</td><td></td><td>Other values are undefined and will result in out-of-bounds array access.</td><td>A value above 3 reads past the table.</td></tr>
 </table>
 <p>The unit takes 100% damage from all other weapon types.</p>
 <ul>
@@ -361,7 +361,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The value is a row of the damage table: 0 Independent, 1 Small, 2 Medium, 3 Large. A value above 3 reads past the table.</li>
+<li>The value is a row of the damage table: 0 Independent, 1 Small, 2 Medium, 3 Large.</li>
 <li>Spell overlays (Stasis, Mind Control, Feedback, Plague, recharge) are not chosen by this field. They use the unit-size flags in Special ability flags (Use Medium Overlays, Use Large Overlays).</li>
 </ul>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>

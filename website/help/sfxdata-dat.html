@@ -38,26 +38,18 @@
 <h3 id="flags">Flags</h3>
 <p>The sound's Properties flags:</p>
 <ul>
-<li>0x01 Permanently Loaded (the form: Preload): The sound will never be freed from memory.</li>
-<li>0x02 Unit Response (the form: Unit Speech): Depending on the sound event, it will not play if either the "Unit Speech", "Unit Acknowledgements", or "Building Sounds" settings are turned off.</li>
-<li>0x04 Recently Used (the form: Unused (0x04)): Managed by the game internally. Set when the game demands the sound to be played (is queued to be loaded in memory), and cleared on the first attempt to be freed from memory. The sound will be freed from memory on the next attempt if the flag remains cleared.</li>
-<li>0x08 Buffer Creation Queued (the form: Unused (0x08)): Managed by the game internally. Set when the sound is queued to be loaded in memory, and cleared when the sound thread has loaded the sound. If this flag is manually set in the DAT file, the sound will never be loaded or played.</li>
-<li>0x10 One At A Time: The sound will not play while an instance of this sound is already playing.</li>
-<li>0x20 Never Preempt: When all sound channels are full, the sound will never be cut off regardless of priority value.</li>
+<li>0x01 Permanently Loaded (the form: Preload): The sound will never be freed from memory. <strong>The game:</strong> The sound stays loaded and does not count in the memory of the sound cache. With sound on, the game loads it at the start of a game when its ID is in the <a href="#preload-range">Preload Range</a> of the console race.</li>
+<li>0x02 Unit Response (the form: Unit Speech): Depending on the sound event, it will not play if either the "Unit Speech", "Unit Acknowledgements", or "Building Sounds" settings are turned off. <strong>The game:</strong> When the sound plays for a unit, only one sound with this flag plays at one time for each unit type.</li>
+<li>0x04 Recently Used (the form: Unused (0x04)): Managed by the game internally. Set when the game demands the sound to be played (is queued to be loaded in memory), and cleared on the first attempt to be freed from memory. The sound will be freed from memory on the next attempt if the flag remains cleared. <strong>The game:</strong> The game sets and clears this bit itself. A value in the .dat is lost or has no effect.</li>
+<li>0x08 Buffer Creation Queued (the form: Unused (0x08)): Managed by the game internally. Set when the sound is queued to be loaded in memory, and cleared when the sound thread has loaded the sound. If this flag is manually set in the DAT file, the sound will never be loaded or played. <strong>The game:</strong> The game sets and clears this bit itself. A value in the .dat is lost or has no effect.</li>
+<li>0x10 One At A Time: The sound will not play while an instance of this sound is already playing. <strong>The game:</strong> Only one copy of the sound plays at one time.</li>
+<li>0x20 Never Preempt: When all sound channels are full, the sound will never be cut off regardless of priority value. <strong>The game:</strong> A sound with a higher priority cannot stop it.</li>
 <li>0x40 and 0x80 (the form: Unused (0x40), Unused (0x80)): the game does not use these flags.</li>
 </ul>
 <p>Our names "Unused (0x04)" and "Unused (0x08)" are not fully correct: the game uses these flags, but only for its own work. Do not set them. A set 0x08 flag makes the sound silent.</p>
 <ul>
 <li>Raw value: a set of 8 flags.</li>
 <li>Type: u8 (0 to 255).</li>
-</ul>
-<p><strong>Hardcoded in the game:</strong></p>
-<ul>
-<li>0x01: the sound stays loaded and does not count in the memory of the sound cache. With sound on, the game loads it at the start of a game when its ID is in the <a href="#preload-range">Preload Range</a> of the console race.</li>
-<li>0x02: when the sound plays for a unit, only one sound with this flag plays at one time for each unit type.</li>
-<li>0x04 and 0x08: the game sets and clears these bits itself. A value in the .dat is lost or has no effect.</li>
-<li>0x10: only one copy of the sound plays at one time.</li>
-<li>0x20: a sound with a higher priority cannot stop it.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map cannot change it: the game does not support EUD access to this field (an access gives an EUD error).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
