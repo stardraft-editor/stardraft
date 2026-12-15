@@ -17,10 +17,12 @@ namespace stardraft {
 extern const char* const kHelpOnline;
 
 // A part of a page: a heading (its id and text, level 1 to 3) and the text under it up to the next heading (plain
-// text, for the search).
+// text, for the search). depth: its place in the side bar's tree (1 the title, 2 an <h2>, 3 an <h3> or an
+// <h2 class="sub">, a group under the <h2> before it; 4 an <h3> in such a group).
 struct HelpSection {
     std::string id, title, text;
     int level = 0;
+    int depth = 0;
 };
 
 struct HelpPage {
@@ -80,6 +82,7 @@ struct Section {
     const char* title;
     int level;
     const char* const* text;
+    int depth;
 };
 struct Page {
     const char* name;

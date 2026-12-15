@@ -65,7 +65,9 @@
 <tr><td>0x664898</td><td>223565</td><td><a href="#return-to-idle">Return to idle</a></td><td>u8</td><td>0 to 227</td><td>Read &amp; write</td></tr>
 <tr><td>0x664980</td><td>223623</td><td><a href="#infestation">Infestation</a></td><td>u16</td><td>106 to 201</td><td>Read &amp; write</td></tr>
 </table>
-<h2 id="graphics-and-parts">Graphics and parts</h2>
+<h2 id="fields">Fields</h2>
+<p>The fields in groups by topic.</p>
+<h2 id="graphics-and-parts" class="sub">Graphics and parts</h2>
 <h3 id="graphics">Graphics</h3>
 <blockquote><p>Address: 0x6644F8 &middot; EPD: 223333</p><p>Size: u8 x 228 &middot; SC:R: Limited read &amp; write (see EUD)</p><p>Stores: <a href="flingy-dat.html">flingy.dat</a> ID.</p></blockquote>
 <ul>
@@ -238,7 +240,7 @@
 <li>The game has only 110 portraits (0 to 109). A value of 110 or more reads data past the portrait tables. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 <li>In the campaign, portrait 38 is replaced by the portrait of unit 152 (Daggoth) after mission 31, and portrait 60 by the portrait of unit 78 (Fenix, Dragoon) from mission 28. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
-<h2 id="health-and-armor">Health and armor</h2>
+<h2 id="health-and-armor" class="sub">Health and armor</h2>
 <h3 id="shield-enable">Shield enable</h3>
 <blockquote><p>Address: 0x6647B0 &middot; EPD: 223507</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
 <p>If set, the unit will use shield points (the source calls it Has Shields).</p>
@@ -312,7 +314,7 @@
 <li>The value is a row of the damage table: 0 Independent, 1 Small, 2 Medium, 3 Large.</li>
 <li>Spell overlays (Stasis, Mind Control, Feedback, Plague, recharge) are not chosen by this field. They use the unit-size flags in Special ability flags (Use Medium Overlays, Use Large Overlays).</li>
 </ul>
-<h2 id="weapons-and-ai">Weapons and AI</h2>
+<h2 id="weapons-and-ai" class="sub">Weapons and AI</h2>
 <h3 id="ground-weapon">Ground weapon</h3>
 <blockquote><p>Address: 0x6636B8 &middot; EPD: 222421</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p></blockquote>
 <ul>
@@ -490,7 +492,7 @@
 <ul>
 <li>The game reads only the two lowest bits. Bit 1 (value 1): the computer AI does not count the unit in its captain counts. Bit 2 (value 2): a new computer unit joins the first town, not a guard post.</li>
 </ul>
-<h2 id="flags">Flags</h2>
+<h2 id="flags" class="sub">Flags</h2>
 <h3 id="special-ability-flags">Special ability flags</h3>
 <blockquote><p>Address: 0x664080 &middot; EPD: 223047</p><p>SC:R: Read &amp; write</p><p>Stores: a set of 32 flags.</p></blockquote>
 <p>The general attributes of the unit (the source calls them Base Properties), some of which have too many effects for an exhaustive list here.</p>
@@ -606,7 +608,7 @@
 <ul>
 <li>The game never reads this field. A value has no effect. The Brood War limit is bit 0x200 of Staredit availability flags.</li>
 </ul>
-<h2 id="sounds">Sounds</h2>
+<h2 id="sounds" class="sub">Sounds</h2>
 <h3 id="ready-sound">Ready sound</h3>
 <blockquote><p>Address: 0x661FC0 &middot; EPD: 220951</p><p>Size: u16 x 106 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p></blockquote>
 <p><a href="sfxdata-dat.html">Sfxdata.dat</a> index for the sound played when the unit finishes training. Only entries 0 to 105 have this field.</p>
@@ -688,7 +690,7 @@
 <ul>
 <li>See Yes sound start.</li>
 </ul>
-<h2 id="costs-and-score">Costs and score</h2>
+<h2 id="costs-and-score" class="sub">Costs and score</h2>
 <h3 id="mineral-cost">Mineral cost</h3>
 <blockquote><p>Address: 0x663888 &middot; EPD: 222537</p><p>Size: u16 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: minerals.</p></blockquote>
 <p>Mineral cost to be trained/constructed.</p>
@@ -768,7 +770,7 @@
 <ul>
 <li>The game adds it to the kill score of the killer when the killer is another active player (1 to 8). The dead unit must count as Men or as a Building, or be 35 Larva or 36 Egg.</li>
 </ul>
-<h2 id="strings">Strings</h2>
+<h2 id="strings" class="sub">Strings</h2>
 <h3 id="rank-sublabel">Rank/sublabel</h3>
 <blockquote><p>Address: 0x663DD0 &middot; EPD: 222875</p><p>Size: u8 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: a rank number (0 is none). The game reads the title from stat_txt.tbl.</p></blockquote>
 <p>The unit with the highest rank will have its portrait and unit responses used when multiple units are selected.</p>

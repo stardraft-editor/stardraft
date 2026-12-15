@@ -30,7 +30,9 @@
 <tr><td>0x657910</td><td>210283</td><td><a href="#forward-offset">Forward offset</a></td><td>u8</td><td>0 to 129</td><td>Read &amp; write</td></tr>
 <tr><td>0x657998</td><td>210317</td><td><a href="#target-flags">Target flags</a></td><td>u16</td><td>0 to 129</td><td>Read &amp; write</td></tr>
 </table>
-<h2 id="damage">Damage</h2>
+<h2 id="fields">Fields</h2>
+<p>The fields in groups by topic.</p>
+<h2 id="damage" class="sub">Damage</h2>
 <h3 id="damage-amount">Damage amount</h3>
 <blockquote><p>Address: 0x656EB0 &middot; EPD: 209619</p><p>Size: u16 x 130 &middot; SC:R: Read &amp; write</p><p>Stores: damage points.</p></blockquote>
 <p>Base damage of the weapon.</p>
@@ -140,7 +142,7 @@
 <li>The value of weapon 34 is the time of Irradiate for each weapon with the Explosion type 9: Irradiate lasts this value x 8 frames. See <a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>.</li>
 <li>Weapon 34: the game divides each Irradiate damage by this value, with no check for 0. When the value is 0 from the start of the game, an Irradiate gets a time of 0 and deals no damage, so the game does not divide. When the value becomes 0 while a unit has Irradiate (for example by an EUD write), the next damage divides by 0, and the game stops with an error. <a href="values-and-units.html#unconfirmed"><em>Unconfirmed</em></a>.</li>
 </ul>
-<h2 id="range-and-splash">Range and splash</h2>
+<h2 id="range-and-splash" class="sub">Range and splash</h2>
 <h3 id="minimum-range">Minimum range</h3>
 <blockquote><p>Address: 0x656A18 &middot; EPD: 209325</p><p>Size: u32 x 130 &middot; SC:R: Read &amp; write</p><p>Stores: pixels.</p></blockquote>
 <p>Minimum range, in pixels, at which the weapon may be used (the Siege Tank in siege mode has one).</p>
@@ -235,7 +237,7 @@
 <ul>
 <li>A unit cannot fire when the difference between its facing and the direction to the target is more than this value.</li>
 </ul>
-<h2 id="the-missile">The missile</h2>
+<h2 id="the-missile" class="sub">The missile</h2>
 <h3 id="graphics">Graphics</h3>
 <blockquote><p>Address: 0x656CA8 &middot; EPD: 209489</p><p>Size: u32 x 130 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="flingy-dat.html">flingy.dat</a> ID.</p></blockquote>
 <ul>
@@ -313,7 +315,7 @@
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
 </ul>
-<h2 id="names-and-messages">Names and messages</h2>
+<h2 id="names-and-messages" class="sub">Names and messages</h2>
 <h3 id="label">Label</h3>
 <blockquote><p>Address: 0x6572E0 &middot; EPD: 209887</p><p>Size: u16 x 130 &middot; SC:R: Read &amp; write</p><p>Stores: a stat_txt.tbl string.</p></blockquote>
 <p>Stat_txt.tbl string index for the weapon name in the console unit status area.</p>

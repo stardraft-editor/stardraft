@@ -5623,9 +5623,9 @@ def check_help_search(output):
 
 
 def check_help_links(output):
-    """None when --check helplinks has its five lines, each (yes)."""
+    """None when --check helplinks has its six lines, each (yes)."""
     lines = [x for x in output.splitlines() if x.startswith("helplinks: ")]
-    if len(lines) != 5 or not all(x.rstrip().endswith("(yes)") for x in lines):
+    if len(lines) != 6 or not all(x.rstrip().endswith("(yes)") for x in lines):
         return f"--check helplinks: {lines}"
     return None
 

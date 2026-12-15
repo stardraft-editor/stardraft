@@ -226,5 +226,27 @@ bool sdlHelpCheck(const std::string& what, std::string& out) {
     out += "helplinks: the search \"cooldown\" has " + std::to_string(v.rows()) + " rows; the first, " + first + ", shows " + v.page() + "#" + v.anchor() +
            (first == "weapons-dat#weapon-cooldown" && v.anchor() == "weapon-cooldown" ? " (yes)" : " (WRONG)") + "\n";
     out += "helplinks: the feedback names \"" + narrow(v.feedbackName()) + "\"" + (v.feedbackName() == L"Help page: Weapons (weapons.dat)" ? " (yes)" : " (WRONG)") + "\n";
+    // The side bar's tree: on units-dat (at its top) the groups are closed; the arrow of Fields shows its topics (not
+    // their fields), the arrow of a topic its fields, and the arrow of Fields again hides them all.
+    v.setSearch(L"");
+    v.show("units-dat");
+    auto under = [&] {
+        int n = 0, deepest = 0;
+        for (int i = 0; i < v.rows(); ++i)
+            if (v.rowTopic(i).rfind("units-dat#", 0) == 0) ++n, deepest = std::max(deepest, v.rowDepth(i));
+        return std::pair<int, int>{n, deepest};
+    };
+    const auto closed = under();
+    const bool f = v.toggleHeading("fields");
+    const auto fields = under();
+    const bool t = v.toggleHeading("health-and-armor");
+    const auto topic = under();
+    v.toggleHeading("fields");
+    const auto again = under();
+    const bool ok = closed.second == 2 && f && fields.first > closed.first && fields.second == 3 && t && topic.second == 4 &&
+                    topic.first > fields.first && again == closed;
+    out += "helplinks: the side bar of units-dat has " + std::to_string(closed.first) + " rows closed, " + std::to_string(fields.first) +
+           " with Fields open, " + std::to_string(topic.first) + " with Health and armor open, " + std::to_string(again.first) +
+           " with Fields closed again" + (ok ? " (yes)" : " (WRONG)") + "\n";
     return true;
 }

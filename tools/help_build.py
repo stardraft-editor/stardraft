@@ -151,7 +151,7 @@ def convert(page, lines, problems):
             page.links += [(n, h) for h in links]
             if level == 1 and not page.title:
                 page.title = plain(body)
-            section = [hid, plain(body), level, []]
+            section = [hid, plain(body), level, [], level]
             page.sections.append(section)
             out.append('<h%d id="%s">%s</h%d>\n' % (level, hid, body, level))
             i += 1
@@ -245,6 +245,7 @@ def read_html(page, text, problems):
     for m in HTML_HREF.finditer(text):
         page.links.append((line(m.start()), html.unescape(m.group(1))))
     heads = list(HTML_HEADING.finditer(text))
+    h2depth = 2  # the side bar's depth of the last <h2>: 3 for an <h2 class="sub">, a group under the <h2> before it
     for k, m in enumerate(heads):
         own = HTML_ID.search(m.group(2))
         if not own:
@@ -254,7 +255,14 @@ def read_html(page, text, problems):
         if m.group(1) == "1" and not page.title:
             page.title = title
         end = heads[k + 1].start() if k + 1 < len(heads) else len(text)
-        page.sections.append([html.unescape(own.group(1)), title, int(m.group(1)), [plain(text[m.end():end])]])
+        level = int(m.group(1))
+        if level == 2:
+            sub = re.search(r"""\bclass\s*=\s*["']sub["']""", m.group(2))
+            if sub and not any(s[2] == 2 and s[4] == 2 for s in page.sections):
+                problems.append(page.problem(line(m.start()), 'an <h2 class="sub"> must come after an <h2> that has no class'))
+            h2depth = 3 if sub else 2
+        depth = 1 if level == 1 else 2 if level == 2 and h2depth == 2 else h2depth if level == 2 else h2depth + 1
+        page.sections.append([html.unescape(own.group(1)), title, level, [plain(text[m.end():end])], depth])
     if not heads or plain(text[:heads[0].start()]).strip():
         problems.append(page.problem(1, "the page does not start with its title (an <h1> with an id)"))
     page.html = text.strip("\n") + "\n"
@@ -396,7 +404,7 @@ def write_cpp(pages, order, path):
             out.append("static const char* const kText%d_%d[] = %s;\n" % (k, j, c_parts(" ".join(" ".join(s[3]).split()))))
         out.append("static const Section kSections%d[] = {\n" % k)
         for j, s in enumerate(p.sections):
-            out.append("    {%s, %s, %d, kText%d_%d},\n" % (c_str(s[0]), c_str(s[1]), s[2], k, j))
+            out.append("    {%s, %s, %d, kText%d_%d, %d},\n" % (c_str(s[0]), c_str(s[1]), s[2], k, j, s[4]))
         out.append("};\n\n")
     out.append("const Page kPages[] = {\n")
     for k, name in enumerate(order):
@@ -434,9 +442,18 @@ nav ul { list-style: none; padding: 0; margin: 14px 0 0; }
 nav li a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); }
 nav li a.here { background: var(--line); font-weight: 600; }
 nav ul.toc { margin: 2px 0 8px 12px; border-left: 1px solid var(--line); }
-nav ul.toc a { padding: 2px 8px; border-radius: 0 6px 6px 0; color: var(--dim); font-size: 14px; line-height: 1.4; }
-nav ul.toc li.h3 a { padding-left: 20px; font-size: 13px; }
+nav ul.toc ul { margin: 0 0 0 14px; }
+nav ul.toc li { position: relative; }
+nav ul.toc a { padding: 2px 8px 2px 22px; border-radius: 0 6px 6px 0; color: var(--dim); font-size: 14px; line-height: 1.4; }
+nav ul.toc li.d3 > a, nav ul.toc li.d4 > a { font-size: 13px; }
 nav ul.toc a.on { color: var(--accent); font-weight: 600; }
+nav ul.toc li.has > ul { display: none; }
+nav ul.toc li.has.open > ul { display: block; }
+nav ul.toc .tw { position: absolute; left: 2px; top: 2px; width: 18px; height: 20px; padding: 0; border: 0; border-radius: 4px;
+                 background: none; color: var(--dim); cursor: pointer; font-size: 11px; line-height: 20px; }
+nav ul.toc .tw::before { content: "\\25B8"; }
+nav ul.toc li.open > .tw::before { content: "\\25BE"; }
+nav ul.toc .tw:hover { background: var(--line); color: var(--text); }
 h2, h3 { scroll-margin-top: 12px; }
 nav li .in { display: block; padding: 0 8px 4px; color: var(--dim); font-size: 13px; }
 main { flex: 1; min-width: 0; max-width: 900px; padding: 24px 40px 60px; }
@@ -482,10 +499,40 @@ SEARCH_JS = """
   while ((n = walk.nextNode())) if (/(Ctrl|Cmd|Shift|Alt)\\+/.test(n.nodeValue)) n.nodeValue = mac(n.nodeValue);
 })();
 // The page's index in the side bar (the headings of the page under its name): the heading that shows is marked, and
-// its link stays in view in the side bar.
+// its link stays in view in the side bar. A heading with headings under it has an arrow: a click shows or hides them.
+// They are hidden at first; the groups that hold the marked heading open by themselves, and close again when the
+// mark leaves them (not the ones that the reader opened).
 (function () {
   var nav = document.querySelector("nav"), heads = document.querySelectorAll("main h2[id], main h3[id]"), on = null;
   if (!nav || !heads.length) return;
+  var auto = [];  // the groups that the mark opened
+  function setOpen(li, open) {
+    li.classList.toggle("open", open);
+    var b = li.querySelector(":scope > .tw");
+    if (b) b.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  nav.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("ul.toc .tw") : null;
+    if (!b) return;
+    var li = b.parentNode, open = !li.classList.contains("open");
+    setOpen(li, open);
+    li.dataset.user = open ? "1" : "";
+    var k = auto.indexOf(li);
+    if (k >= 0) auto.splice(k, 1);
+  });
+  function follow(a) {
+    var keep = [];
+    for (var li = a ? a.parentNode.parentNode.closest("li.has") : null; li; li = li.parentNode.closest("li.has")) {
+      if (!nav.contains(li) || !li.closest("ul.toc")) break;
+      keep.push(li);
+      if (!li.classList.contains("open")) { setOpen(li, true); auto.push(li); }
+    }
+    auto = auto.filter(function (li) {
+      if (keep.indexOf(li) >= 0) return true;
+      if (!li.dataset.user) setOpen(li, false);
+      return false;
+    });
+  }
   function mark() {
     var id = null;
     for (var i = 0; i < heads.length; i++) {
@@ -496,6 +543,7 @@ SEARCH_JS = """
     if (a === on) return;
     if (on) on.classList.remove("on");
     on = a;
+    follow(a);
     if (!a) return;
     a.classList.add("on");
     var r = a.getBoundingClientRect(), n = nav.getBoundingClientRect();
@@ -533,6 +581,32 @@ SEARCH_JS = """
 """
 
 
+def toc_tree(sections):
+    """The side bar's index of a page: nested lists by the sections' depth (2, 3, 4)."""
+    out, k = [], 0
+
+    def items(depth):
+        nonlocal k
+        parts = []
+        while k < len(sections) and sections[k][4] >= depth:
+            s = sections[k]
+            k += 1
+            if s[4] > depth:  # (a deeper heading with no parent: shown at this depth)
+                s = s[:4] + [depth]
+            kids = items(depth + 1) if k < len(sections) and sections[k][4] > depth else ""
+            link = '<a href="#%s">%s</a>' % (html.escape(s[0]), html.escape(s[1]))
+            if kids:
+                parts.append('<li class="d%d has"><button class="tw" type="button" aria-expanded="false" aria-label="Show or hide">'
+                             '</button>%s<ul>%s</ul></li>' % (depth, link, kids))
+            else:
+                parts.append('<li class="d%d">%s</li>' % (depth, link))
+        return "".join(parts)
+
+    while k < len(sections):
+        out.append(items(min(s[4] for s in sections[k:])))
+    return "".join(out)
+
+
 def write_site(pages, order, folder):
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "style.css"), "w", encoding="utf-8", newline="\n") as fh:
@@ -540,7 +614,8 @@ def write_site(pages, order, folder):
     with open(os.path.join(folder, "search.js"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(SEARCH_JS.lstrip())
     index = [{"name": n, "title": pages[n].title,
-              "sections": [{"id": s[0], "title": s[1], "level": s[2], "text": " ".join(" ".join(s[3]).split())} for s in pages[n].sections]}
+              "sections": [{"id": s[0], "title": s[1], "level": s[2], "depth": s[4], "text": " ".join(" ".join(s[3]).split())}
+                           for s in pages[n].sections]}
              for n in order]
     with open(os.path.join(folder, "search.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(index, fh, ensure_ascii=False, separators=(",", ":"))
@@ -551,9 +626,10 @@ def write_site(pages, order, folder):
         json.dump(bundle, fh, ensure_ascii=False, separators=(",", ":"))
     for name in order:
         p = pages[name]
-        # The side bar: the pages; under this page's name, its index (its h2 and h3 headings: a click goes there).
-        toc = "".join('<li class="h%d"><a href="#%s">%s</a></li>' % (s[2], html.escape(s[0]), html.escape(s[1]))
-                      for s in p.sections if s[2] in (2, 3))
+        # The side bar: the pages; under this page's name, its index (its h2 and h3 headings: a click goes there), a
+        # tree by the headings' depth. A heading with headings under it has an arrow that shows or hides them (closed at
+        # first; the script opens the one that has the heading in view).
+        toc = toc_tree([s for s in p.sections if s[2] in (2, 3)])
         toc = '<ul class="toc">%s</ul>' % toc if toc else ""
         nav = "".join('<li><a href="%s.html"%s>%s</a>%s</li>' % (n, ' class="here"' if n == name else "", html.escape(pages[n].title),
                                                                toc if n == name else "")

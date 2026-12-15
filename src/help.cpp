@@ -54,7 +54,7 @@ std::vector<HelpPage>& currentPages() {
             p.name = d.name, p.title = d.title, p.html = joined(d.html);
             for (int k = 0; k < d.sectionCount; ++k) {
                 const help_data::Section& s = d.sections[k];
-                p.sections.push_back({s.id, s.title, joined(s.text), s.level});
+                p.sections.push_back({s.id, s.title, joined(s.text), s.level, s.depth});
             }
             out.push_back(std::move(p));
         }
@@ -81,7 +81,10 @@ bool helpPagesFromJson(const std::string& text, std::vector<HelpPage>& out) {
         page.name = j.str("name"), page.title = j.str("title"), page.html = j.str("html");
         if (page.name.empty() || page.title.empty() || page.html.empty()) return false;
         if (const Json* ss = j.get("sections"); ss && ss->type == Json::Type::Array)
-            for (const Json& s : ss->items) page.sections.push_back({s.str("id"), s.str("title"), s.str("text"), s.integer("level", 0)});
+            for (const Json& s : ss->items) {
+                const int level = int(s.integer("level", 0));
+                page.sections.push_back({s.str("id"), s.str("title"), s.str("text"), level, int(s.integer("depth", level))});
+            }
         pages.push_back(std::move(page));
     }
     if (pages.front().name != "index") return false;

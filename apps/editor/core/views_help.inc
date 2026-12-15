@@ -64,6 +64,7 @@ public:
         list_.paintRow = [this](draw::Canvas& c, int i, draw::Rect r, stardraft::kit::RowState s) { paintRow(c, i, r, s); };
         list_.onSelect = [this] { pick(list_.cursor()); };
         list_.onActivate = [this](int i) { pick(i); };
+        list_.onPress = [this](int i, int x) { return !searching() && pressRow(i, x); };
         back_ = stardraft::kit::IconButton(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Back)), stardraft::kit::IconStyle::Boxed,
                                            L"Back: the page before (Alt+Left)", [this] { back(); });
         forward_ = stardraft::kit::IconButton(stardraft::kit::IconGlyph::ofIcon(int(UiIcon::Forward)), stardraft::kit::IconStyle::Boxed,
@@ -265,15 +266,15 @@ private:
     // The list: the pages with the shown page's headings, or the search's places.
     void fill() {
         hits_ = stardraft::helpSearch(narrow(search_.text()));
-        rows_.clear();
-        const auto& pages = stardraft::helpPages();
-        for (size_t i = 0; i < pages.size(); ++i) {
-            rows_.push_back({int(i), -1});
-            if (pages[i].name != page_) continue;
-            for (size_t k = 0; k < pages[i].sections.size(); ++k)
-                if (pages[i].sections[k].level == 2 || pages[i].sections[k].level == 3) rows_.push_back({int(i), int(k)});
+        if (page_ != filledPage_) {  // another page: its groups are closed, but the ones that hold the place shown
+            filledPage_ = page_;
+            userOpen_.clear(), autoOpen_.clear(), current_ = -1;
+            headingY_.clear(), headingYWidth_ = -1;
+            if (const stardraft::HelpPage* p = stardraft::helpPage(page_); p && !anchor_.empty())
+                for (size_t k = 0; k < p->sections.size(); ++k)
+                    if (p->sections[k].id == anchor_) setCurrent(int(k));
         }
-        headingY_.clear(), headingYWidth_ = -1;
+        makeRows();
         list_.setCount(0);  // (a new list: the old rows' selection goes)
         list_.setRowHeight(searching() ? 46 : 30);
         list_.setCount(searching() ? int(hits_.size()) : int(rows_.size()));
@@ -281,6 +282,112 @@ private:
         if (!searching()) selectPageRow();
         invalidate();
     }
+    // The rows with no search: each page; under the shown page, its headings (h2 and h3) that are not in a closed group.
+    void makeRows() {
+        rows_.clear();
+        const auto& pages = stardraft::helpPages();
+        for (size_t i = 0; i < pages.size(); ++i) {
+            rows_.push_back({int(i), -1});
+            if (pages[i].name != page_) continue;
+            for (size_t k = 0; k < pages[i].sections.size(); ++k)
+                if (inToc(pages[i].sections[k]) && shownInToc(int(k))) rows_.push_back({int(i), int(k)});
+        }
+    }
+    // The rows again after a group opened or closed: the list keeps its place, and the row of the place shown is selected.
+    void remakeRows() {
+        if (searching()) return;
+        makeRows();
+        list_.setCount(int(rows_.size()));
+        int r = -1;
+        for (size_t i = 0; i < rows_.size(); ++i)
+            if (rows_[i].section == current_ && stardraft::helpPages()[size_t(rows_[i].page)].name == page_) r = int(i);
+        if (r < 0) r = placeRow();
+        if (r >= 0) list_.selectOnly(r);
+        invalidate();
+    }
+
+    // The side bar's tree of the shown page's headings (stardraft::HelpSection::depth): a heading with deeper headings
+    // after it is a group; its arrow shows or hides them. Groups are closed at first; the groups that hold the heading in
+    // view open by themselves and close when it leaves them (not the ones that the reader opened).
+    static bool inToc(const stardraft::HelpSection& s) { return s.level == 2 || s.level == 3; }
+    static int depthOf(const stardraft::HelpSection& s) { return s.depth > 0 ? s.depth : s.level; }
+    const std::vector<stardraft::HelpSection>* shownSections() const {
+        const stardraft::HelpPage* p = stardraft::helpPage(page_);
+        return p ? &p->sections : nullptr;
+    }
+    // The group that heading k is in (-1: none).
+    int parentOf(int k) const {
+        const auto* ss = shownSections();
+        if (!ss || k < 0 || k >= int(ss->size())) return -1;
+        const int d = depthOf((*ss)[size_t(k)]);
+        for (int j = k - 1; j >= 0; --j)
+            if (inToc((*ss)[size_t(j)]) && depthOf((*ss)[size_t(j)]) < d) return depthOf((*ss)[size_t(j)]) >= 2 ? j : -1;
+        return -1;
+    }
+    bool isGroup(int k) const {
+        const auto* ss = shownSections();
+        if (!ss || k < 0) return false;
+        for (size_t j = size_t(k) + 1; j < ss->size(); ++j)
+            if (inToc((*ss)[j])) return depthOf((*ss)[j]) > depthOf((*ss)[size_t(k)]);
+        return false;
+    }
+    bool isOpen(int k) const { return userOpen_.count(k) || autoOpen_.count(k); }
+    bool shownInToc(int k) const {
+        for (int p = parentOf(k); p >= 0; p = parentOf(p))
+            if (!isOpen(p)) return false;
+        return true;
+    }
+    // The heading in view is k (-1: none): the groups that hold it open, the ones that the mark opened before close.
+    // True when a group opened or closed.
+    bool setCurrent(int k) {
+        current_ = k;
+        std::set<int> chain;
+        for (int p = parentOf(k); p >= 0; p = parentOf(p)) chain.insert(p);
+        bool changed = false;
+        for (int p : chain)
+            if (!isOpen(p)) autoOpen_.insert(p), changed = true;
+        for (auto it = autoOpen_.begin(); it != autoOpen_.end();)
+            if (!chain.count(*it)) it = autoOpen_.erase(it), changed = true;
+            else ++it;
+        return changed;
+    }
+    // The arrow of group k: opens or closes it.
+    void toggleGroup(int k) {
+        if (isOpen(k)) userOpen_.erase(k), autoOpen_.erase(k);
+        else userOpen_.insert(k);
+        remakeRows();
+    }
+    // The left and right edges of the arrow of a heading row at depth d (in the list's coordinates).
+    std::pair<int, int> arrowSpan(int d) const {
+        const int left = scale(12) + scale(14) * std::max(0, d - 2);
+        return {left, left + scale(16)};
+    }
+    // A press on the list: on a group's arrow, it opens or closes the group (true: done; the row is not picked).
+    bool pressRow(int i, int x) {
+        const stardraft::HelpSection* s = rowSection(i);
+        if (!s || !isGroup(rows_[size_t(i)].section)) return false;
+        const auto [l, r] = arrowSpan(depthOf(*s));
+        if (x < l - scale(4) || x >= r + scale(2)) return false;
+        toggleGroup(rows_[size_t(i)].section);
+        return true;
+    }
+public:
+    // (tests) Opens or closes the group of heading `id` on the shown page, as its arrow does.
+    bool toggleHeading(const std::string& id) {
+        const auto* ss = shownSections();
+        if (!ss) return false;
+        for (size_t k = 0; k < ss->size(); ++k)
+            if ((*ss)[k].id == id && isGroup(int(k))) return toggleGroup(int(k)), true;
+        return false;
+    }
+    // (tests) The depth of row i's heading (0: a page's row).
+    int rowDepth(int i) const {
+        const stardraft::HelpSection* s = rowSection(i);
+        return s ? depthOf(*s) : 0;
+    }
+    bool rowIsGroup(int i) const { return rowSection(i) && isGroup(rows_[size_t(i)].section); }
+    bool rowIsOpen(int i) const { return rowSection(i) && isOpen(rows_[size_t(i)].section); }
+private:
     // The row of the place shown (its heading's row), else the page's row.
     int placeRow() const {
         int pageRow = -1;
@@ -298,20 +405,25 @@ private:
     // While the page scrolls, the row of the last heading above the top of the view is selected (the page's row above
     // the first heading), as on the web.
     void followScroll() {
-        if (searching() || rows_.empty() || html_.contentHeight() <= 0) return;
+        const auto* ss = shownSections();
+        if (searching() || rows_.empty() || !ss || html_.contentHeight() <= 0) return;
         const int w = html_.width();
-        if (w != headingYWidth_) {
-            headingY_.assign(rows_.size(), -1);
-            for (size_t i = 0; i < rows_.size(); ++i)
-                if (const stardraft::HelpSection* s = rowSection(int(i)); s) headingY_[i] = html_.anchorY(s->id);
+        if (w != headingYWidth_ || headingY_.size() != ss->size()) {  // (each heading's place: also the hidden rows')
+            headingY_.assign(ss->size(), -1);
+            for (size_t k = 0; k < ss->size(); ++k)
+                if (inToc((*ss)[k])) headingY_[k] = html_.anchorY((*ss)[k].id);
             headingYWidth_ = w;
         }
-        int r = -1;
+        int cur = -1;
         const int top = scroll_.offsetY() + scale(16);
+        for (size_t k = 0; k < ss->size(); ++k)
+            if (headingY_[k] >= 0 && headingY_[k] <= top) cur = int(k);
+        if (cur != current_ && setCurrent(cur)) remakeRows();
+        int r = -1;
         for (size_t i = 0; i < rows_.size(); ++i) {
             if (stardraft::helpPages()[size_t(rows_[i].page)].name != page_) continue;
             if (rows_[i].section < 0) r = r < 0 ? int(i) : r;
-            else if (headingY_[i] >= 0 && headingY_[i] <= top) r = int(i);
+            else if (rows_[i].section == cur) r = int(i);
         }
         if (r >= 0 && !list_.isSelected(r)) list_.selectOnly(r), list_.ensureVisible(r);
     }
@@ -329,9 +441,20 @@ private:
             c.text({x, mid, right, r.bottom - scale(4)}, widen(hit.pageTitle), kDim, draw::kMiddle | draw::kEllipsis);
             return;
         }
-        if (const stardraft::HelpSection* h = rowSection(i)) {  // a heading of the page shown: under its row, dim
-            const int in = scale(h->level == 2 ? 14 : 26);
-            c.text({x + in, r.top, right, r.bottom}, rowTitle(i), s.selected ? kitpaint::rowText(true) : kDim, draw::kMiddle | draw::kEllipsis);
+        if (const stardraft::HelpSection* h = rowSection(i)) {  // a heading of the page shown: under its row, dim, by depth
+            const auto [al, ar] = arrowSpan(depthOf(*h));
+            const draw::Color col = s.selected ? kitpaint::rowText(true) : kDim;
+            if (isGroup(rows_[size_t(i)].section)) {  // the arrow: right (closed) or down (open)
+                const int cx = r.left + (al + ar) / 2, cy = (r.top + r.bottom) / 2, a = scale(4);
+                if (isOpen(rows_[size_t(i)].section)) {
+                    const draw::Point tri[3] = {{cx - a, cy - a / 2}, {cx + a, cy - a / 2}, {cx, cy + a}};
+                    c.polygon(tri, 3, col);
+                } else {
+                    const draw::Point tri[3] = {{cx - a / 2, cy - a}, {cx + a, cy}, {cx - a / 2, cy + a}};
+                    c.polygon(tri, 3, col);
+                }
+            }
+            c.text({r.left + ar, r.top, right, r.bottom}, rowTitle(i), col, draw::kMiddle | draw::kEllipsis);
             return;
         }
         c.text({x, r.top, right, r.bottom}, rowTitle(i), kitpaint::rowText(s.selected), draw::kMiddle | draw::kEllipsis);
@@ -383,12 +506,28 @@ private:
         int page, section;  // the page's index in helpPages(); its heading's index in its sections, -1: the page's row
     };
     std::vector<Row> rows_;       // the rows when there is no search
-    std::vector<int> headingY_;   // each heading row's place in the laid-out page (-1: a page's row)
+    std::vector<int> headingY_;   // each heading's place in the laid-out page (by its index in the page's sections; -1: none)
     int headingYWidth_ = -1;      // the page width that headingY_ is for
+    std::string filledPage_;      // the page whose groups userOpen_ and autoOpen_ are
+    std::set<int> userOpen_;      // the groups (heading indexes) that the reader opened
+    std::set<int> autoOpen_;      // the groups that opened because they hold the heading in view
+    int current_ = -1;            // the heading in view (-1: the page's top)
     bool pendingAnchor_ = false;  // the page's place is to be shown once the page is laid out
     bool inWorkspace_ = false;
+    // The side bar's list: a press on a group's arrow opens or closes the group (onPress), it does not pick the row.
+    class TocList final : public stardraft::kit::ListView {
+    public:
+        std::function<bool(int row, int x)> onPress;
+        bool mouse(const draw::MouseEvent& e) override {
+            if ((e.kind == draw::MouseKind::Down || e.kind == draw::MouseKind::DoubleClick) && e.button == 0 && onPress) {
+                const int r = rowAt(e.pt);
+                if (r >= 0 && onPress(r, e.pt.x)) return true;
+            }
+            return ListView::mouse(e);
+        }
+    };
     SearchBox search_;
-    stardraft::kit::ListView list_;
+    TocList list_;
     stardraft::kit::ScrollView scroll_;
     stardraft::html::HtmlView html_;
     stardraft::kit::IconButton back_, forward_;
