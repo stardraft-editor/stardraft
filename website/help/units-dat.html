@@ -5,7 +5,7 @@
 <h3 id="graphics">Graphics</h3>
 <blockquote><p>Address: 0x6644F8 | EPD: 223333</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="flingy-dat.html">flingy.dat</a> ID.</p><p>SC:R support: Limited read &amp; write (see EUD)</p></blockquote>
 <ul>
-<li>Changes: only new units use a changed value. Existing units are unaffected.</li>
+<li>Only new units use a changed value. Existing units are unaffected.</li>
 <li><strong>EUD:</strong> Only to a value from 0 to 208. The game keeps 4 entries in one 4-byte value, and it ignores a write of that value when one of the 4 entries is 209 or more. The old values then stay: nothing else changes.</li>
 </ul>
 <p><strong>Needs:</strong></p>
@@ -195,7 +195,7 @@
 <blockquote><p>Address: 0x662F88 | EPD: 221961</p><p>Size: 2 bytes (u16, 0 to 65,535) x 228 entries</p><p>Stores: <a href="portdata-dat.html">portdata.dat</a> ID. 65535 is no portrait.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <p><a href="portdata-dat.html">Portdata.dat</a> index for the unit's portrait. A value of 65535 is defined as having no portrait.</p>
 <ul>
-<li>Changes: in StarCraft: Remastered, the portrait of a selected unit changes at once. Its name, rank and buttons change when the player selects the unit again.</li>
+<li>In StarCraft: Remastered, the portrait of a selected unit changes at once. Its name, rank and buttons change when the player selects the unit again.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -302,7 +302,7 @@
 <h3 id="ground-weapon">Ground weapon</h3>
 <blockquote><p>Address: 0x6636B8 | EPD: 222421</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <ul>
-<li>Changes: existing units use a changed value from their next attack.</li>
+<li>Existing units use a changed value from their next attack.</li>
 <li>A bad value: 131 to 255 fail every target test. The other code tests only for 130, so the range, cooldown and bullet code read past the ends of the weapons.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Needs:</strong></p>
@@ -335,7 +335,7 @@
 <h3 id="air-weapon">Air weapon</h3>
 <blockquote><p>Address: 0x6616E0 | EPD: 220383</p><p>Size: 1 byte (u8, 0 to 255) x 228 entries</p><p>Stores: <a href="weapons-dat.html">weapons.dat</a> ID. 130 is none.</p><p>SC:R support: Read &amp; write</p></blockquote>
 <ul>
-<li>Changes: apply at once, from the next attack check or shot.</li>
+<li>A change applies at once, from the next attack check or shot.</li>
 <li>A bad value: as for <a href="#ground-weapon">Ground weapon</a>, 131 to 255 fail every target test, and the range, cooldown and bullet code read past the ends of the weapons.dat tables. Other game tables come after them in memory, so the game reads wrong data: it does not ignore the value. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Needs:</strong></p>
