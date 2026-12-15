@@ -142,7 +142,6 @@
 <p>The game's code treats the technologies below differently from the others. No techdata.dat value can give these behaviors to another technology, or take them away. A link is a behavior that more than one technology has: its full explanation and the list of all its technologies are under <a href="#behaviors">Behaviors</a>.</p>
 <p>All technologies also follow these ID rules: 24 to 43 are <a href="#brood-war-tech">Brood War Techs</a>. The value 44 means "no technology": a building with 44 in its research slot researches nothing (with upgrade 61 too, it is idle and can lift off), and 44 in the orders.dat <a href="orders-dat.html#energy">Energy</a> field means no technology. There is no entry 44. The computer AI casts each spell with one unit type only: see <a href="#ai-fixed-caster">AI Fixed Caster</a>.</p>
 <p>Each heading starts with the entry's number: #34 is entry 34.</p>
-<hr>
 <h3 id="00-stim-packs">#00 Stim Packs</h3>
 <ul>
 <li><a href="#command-tech">Command Tech</a> (the Stim command) and a <a href="#weapon-target-tech">Weapon Target Tech</a>.</li>
@@ -152,26 +151,22 @@
 <ul>
 <li>The AI uses Stim Packs only with this technology.</li>
 </ul>
-<hr>
 <h3 id="01-lockdown">#01 Lockdown</h3>
 <ul>
 <li><a href="#weapon-target-tech">Weapon Target Tech</a> . Its <a href="#spell-button-order">spell button</a> gives order 115.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 1 Ghost.</li>
 </ul>
-<hr>
 <h3 id="02-emp-shockwave">#02 EMP Shockwave</h3>
 <ul>
 <li><a href="#always-pass-target">Always-Pass Target</a> . Its <a href="#spell-button-order">spell button</a> gives order 122.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 9 Science Vessel.</li>
 </ul>
-<hr>
 <h3 id="03-spider-mines">#03 Spider Mines</h3>
 <ul>
 <li>Its target check passes only on a place where at least one of the map's tile flags 0x10000 and 0x400000 is set.</li>
 <li>Its <a href="#spell-button-order">spell button</a> gives order 132. Without this technology, the Vulture's mine order ends at once, and the status panel does not show the mine count.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 2 Vulture.</li>
 </ul>
-<hr>
 <h3 id="04-scanner-sweep">#04 Scanner Sweep</h3>
 <ul>
 <li><a href="#always-pass-target">Always-Pass Target</a> . Its <a href="#spell-button-order">spell button</a> gives order 139.</li>
@@ -181,13 +176,11 @@
 <ul>
 <li>The AI compares a Comsat Station's energy with this technology's cost before it scans.</li>
 </ul>
-<hr>
 <h3 id="05-tank-siege-mode">#05 Tank Siege Mode</h3>
 <ul>
 <li><a href="#command-tech">Command Tech</a> (Siege and Unsiege) and a <a href="#weapon-target-tech">Weapon Target Tech</a>.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 5 Siege Tank (Tank Mode) and 30 Siege Tank (Siege Mode).</li>
 </ul>
-<hr>
 <h3 id="06-defensive-matrix">#06 Defensive Matrix</h3>
 <ul>
 <li><a href="#no-building-target">No Building Target</a> . Its <a href="#spell-button-order">spell button</a> gives order 141.</li>
@@ -195,31 +188,26 @@
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 9 Science Vessel.</li>
 <li>While a Defensive Matrix lasts, the game does the target check again and again, and the matrix ends when the unit fails it. The 1.17 game code: the game does the check again only when the unit changes (a new unit type, a new construction image, the end of a burrow, or a copy of the status effects). The matrix ends when the unit then fails it: a building, a unit in a Stasis Field or an invincible unit. <em>Needs a game test.</em></li>
 </ul>
-<hr>
 <h3 id="07-irradiate">#07 Irradiate</h3>
 <ul>
 <li><a href="#no-building-target">No Building Target</a> . Its <a href="#spell-button-order">spell button</a> gives order 143.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 9 Science Vessel.</li>
 </ul>
-<hr>
 <h3 id="08-yamato-gun">#08 Yamato Gun</h3>
 <ul>
 <li><a href="#weapon-target-tech">Weapon Target Tech</a> . Its <a href="#spell-button-order">spell button</a> gives order 113 (114 on a unit under the fog of war).</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 12 Battlecruiser.</li>
 </ul>
-<hr>
 <h3 id="09-cloaking-field">#09 Cloaking Field</h3>
 <ul>
 <li><a href="#cloak-tech">Cloak Tech</a> (8 Wraith, 21 Tom Kazansky) and a <a href="#weapon-target-tech">Weapon Target Tech</a>.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 8 Wraith.</li>
 </ul>
-<hr>
 <h3 id="10-personnel-cloaking">#10 Personnel Cloaking</h3>
 <ul>
 <li><a href="#cloak-tech">Cloak Tech</a> (1, 16, 51, 99, 100, 104) and a <a href="#weapon-target-tech">Weapon Target Tech</a>.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 1 Ghost.</li>
 </ul>
-<hr>
 <h3 id="11-burrowing">#11 Burrowing</h3>
 <ul>
 <li><a href="#command-tech">Command Tech</a> (Burrow and Unburrow) and a <a href="#weapon-target-tech">Weapon Target Tech</a>. Only units with the units.dat Burrowable flag can burrow.</li>
@@ -227,27 +215,23 @@
 <li>A map's "burrowed" unit property works only when this technology is allowed.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 37 Zergling, 38 Hydralisk, 41 Drone, 46 Defiler and 50 Infested Terran.</li>
 </ul>
-<hr>
 <h3 id="12-infestation">#12 Infestation</h3>
 <ul>
 <li>Its target check needs a unit that can be infested. Its <a href="#spell-button-order">spell button</a> gives order 27 on a unit (6 or 28 in other cases).</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 45 Queen.</li>
 <li>The target must be a complete 106 Command Center with less than half of its hit points. Infestation is the only technology with a unit target check that accepts a unit under the fog of war. For a unit under the fog of war, the check tests only the unit type.</li>
 </ul>
-<hr>
 <h3 id="13-spawn-broodlings">#13 Spawn Broodlings</h3>
 <ul>
 <li><a href="#weapon-target-tech">Weapon Target Tech</a> . Its <a href="#spell-button-order">spell button</a> gives order 121.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 45 Queen.</li>
 </ul>
-<hr>
 <h3 id="14-dark-swarm-and-15-plague">#14 Dark Swarm and #15 Plague</h3>
 <ul>
 <li>Technologies have an <a href="#always-pass-target">Always-Pass Target</a>. Their <a href="#spell-button-order">spell buttons</a> give orders 119 and 144.</li>
 <li>Technologies are <a href="#owner-change-gift">Owner Change Gifts</a> of 46 Defiler.</li>
 <li>A burrowed unit of a human player cannot use these technologies. A burrowed unit of a computer player can use them. <em>Needs a game test.</em></li>
 </ul>
-<hr>
 <h3 id="16-consume">#16 Consume</h3>
 <ul>
 <li>Its target check needs a unit of the caster's player that is Zerg, not a building and not a Larva (35). Its <a href="#spell-button-order">spell button</a> gives order 145.</li>
@@ -255,7 +239,6 @@
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 46 Defiler.</li>
 <li>A burrowed unit of a human player cannot use this technology. A burrowed unit of a computer player can use it. <em>Needs a game test.</em></li>
 </ul>
-<hr>
 <h3 id="17-ensnare">#17 Ensnare</h3>
 <ul>
 <li><a href="#always-pass-target">Always-Pass Target</a> . Its <a href="#spell-button-order">spell button</a> gives order 146.</li>
@@ -266,57 +249,48 @@
 <ul>
 <li>The AI sends a Queen to help only when this technology is allowed.</li>
 </ul>
-<hr>
 <h3 id="18-parasite">#18 Parasite</h3>
 <ul>
 <li><a href="#weapon-target-tech">Weapon Target Tech</a> . Its <a href="#spell-button-order">spell button</a> gives order 120.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 45 Queen.</li>
 </ul>
-<hr>
 <h3 id="19-psionic-storm">#19 Psionic Storm</h3>
 <ul>
 <li><a href="#always-pass-target">Always-Pass Target</a> . Its <a href="#spell-button-order">spell button</a> gives order 142.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 67 High Templar.</li>
 </ul>
-<hr>
 <h3 id="20-hallucination">#20 Hallucination</h3>
 <ul>
 <li>Its target check refuses 73 Interceptor and buildings. Its <a href="#spell-button-order">spell button</a> gives order 148.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 67 High Templar.</li>
 </ul>
-<hr>
 <h3 id="21-recall">#21 Recall</h3>
 <ul>
 <li><a href="#always-pass-target">Always-Pass Target</a> . Its <a href="#spell-button-order">spell button</a> gives order 137.</li>
 <li>Cast Recall always uses this technology's Energy required, and so does the AI script Recall Location. See <a href="orders-dat.html#fixed-tech-cost">Fixed Tech Cost</a>.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 71 Arbiter.</li>
 </ul>
-<hr>
 <h3 id="22-stasis-field">#22 Stasis Field</h3>
 <ul>
 <li><a href="#always-pass-target">Always-Pass Target</a> . Its <a href="#spell-button-order">spell button</a> gives order 147.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 71 Arbiter.</li>
 </ul>
-<hr>
 <h3 id="23-archon-warp">#23 Archon Warp</h3>
 <ul>
 <li><a href="#command-tech">Command Tech</a> (Summon Archon, only High Templar 67) and a <a href="#weapon-target-tech">Weapon Target Tech</a>. The command tests it on the first selected unit only.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 67 High Templar.</li>
 </ul>
-<hr>
 <h3 id="24-restoration">#24 Restoration</h3>
 <ul>
 <li><a href="#brood-war-tech">Brood War Tech</a> and has a <a href="#no-building-target">No Building Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 180.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 34 Medic.</li>
 </ul>
-<hr>
 <h3 id="25-disruption-web">#25 Disruption Web</h3>
 <ul>
 <li><a href="#brood-war-tech">Brood War Tech</a> and has an <a href="#always-pass-target">Always-Pass Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 181.</li>
 <li>The AI script Disruption Web always uses this technology's Energy required.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 60 Corsair.</li>
 </ul>
-<hr>
 <h3 id="27-mind-control">#27 Mind Control</h3>
 <ul>
 <li><a href="#brood-war-tech">Brood War Tech</a> . Its target check refuses an own unit, a building, and units 13, 35, 36, 59, 73, 85 and 97. Its <a href="#spell-button-order">spell button</a> gives order 182.</li>
@@ -324,44 +298,37 @@
 <li>Its target check refuses a friendly unit. The 1.17 game code: the check refuses only a unit of the caster's own player, so a unit of an allied player is a correct target. <em>Needs a game test.</em></li>
 <li>Its target check also refuses a unit in a Stasis Field and an invincible unit.</li>
 </ul>
-<hr>
 <h3 id="28-dark-archon-meld">#28 Dark Archon Meld</h3>
 <ul>
 <li><a href="#brood-war-tech">Brood War Tech</a>, a <a href="#command-tech">Command Tech</a> (Summon Dark Archon, only Dark Templar 61) and a <a href="#weapon-target-tech">Weapon Target Tech</a>.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 61 Dark Templar.</li>
 </ul>
-<hr>
 <h3 id="29-feedback">#29 Feedback</h3>
 <ul>
 <li><a href="#brood-war-tech">Brood War Tech</a> . Its target check needs a unit with energy that is not a building. Its <a href="#spell-button-order">spell button</a> gives order 184.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 63 Dark Archon.</li>
 <li>The target must have the units.dat Spellcaster flag (0x200000, a <a href="units-dat.html#special-ability-flags">Special ability flag</a>), and it must not be a hallucination. The check also refuses a unit in a Stasis Field and an invincible unit.</li>
 </ul>
-<hr>
 <h3 id="30-optical-flare">#30 Optical Flare</h3>
 <ul>
 <li><a href="#brood-war-tech">Brood War Tech</a> and has a <a href="#no-building-target">No Building Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 185.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 34 Medic.</li>
 </ul>
-<hr>
 <h3 id="31-maelstrom">#31 Maelstrom</h3>
 <ul>
 <li><a href="#brood-war-tech">Brood War Tech</a> and has an <a href="#always-pass-target">Always-Pass Target</a>. Its <a href="#spell-button-order">spell button</a> gives order 186.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 63 Dark Archon.</li>
 </ul>
-<hr>
 <h3 id="32-lurker-aspect">#32 Lurker Aspect</h3>
 <ul>
 <li><a href="#brood-war-tech">Brood War Tech</a>, a <a href="#command-tech">Command Tech</a> and a <a href="#weapon-target-tech">Weapon Target Tech</a>. A Hydralisk (38) can morph to the Lurker (103) only with this technology. The game calculates the ID as the Hydralisk's unit ID - 6.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 38 Hydralisk and 103 Lurker.</li>
 </ul>
-<hr>
 <h3 id="34-healing">#34 Healing</h3>
 <ul>
 <li><a href="#brood-war-tech">Brood War Tech</a>, a <a href="#command-tech">Command Tech</a> and a <a href="#weapon-target-tech">Weapon Target Tech</a>. A Medic heals only when this technology is allowed.</li>
 <li><a href="#owner-change-gift">Owner Change Gift</a> of 34 Medic.</li>
 </ul>
-<hr>
 <h3 id="26-33-and-35-to-43-no-technology-of-the-game">#26, #33 and #35 to #43 (no technology of the game)</h3>
 <ul>
 <li>These IDs are <a href="#brood-war-tech">Brood War Techs</a> and <a href="#weapon-target-tech">Weapon Target Techs</a>. No unit, button or command of the game uses them.</li>

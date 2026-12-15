@@ -88,59 +88,48 @@
 <p>The game's code treats the sounds below differently from the others. No sfxdata.dat value can give these behaviors to another sound, or take them away. A link is a behavior that more than one sound has: its full explanation and the list of all its sounds are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code.</p>
 <p>All sounds also follow these ID rules: only the IDs 0 to 1143 are sounds. The game loads some sounds early by ID range: see <a href="#preload-range">Preload Range</a>. In the lists below, "+ race" means the game adds the race: 0 Zerg, 1 Terran, 2 Protoss (see <a href="#race-sound">Race Sound</a>).</p>
 <p>Each heading starts with the entry's number: #0034 is entry 34.</p>
-<hr>
 <h3 id="0000-no-sound">#0000 No sound</h3>
 <ul>
 <li>The game plays nothing for the sound ID 0.</li>
 </ul>
-<hr>
 <h3 id="0001-to-0003-error">#0001 to #0003 (error)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a>: the error sound (an order or a spell that is not possible), and the sound when the supply is too low.</li>
 </ul>
-<hr>
 <h3 id="0002-misc-buzz-wav-0001">#0002 Misc\Buzz.wav (#0001)</h3>
 <ul>
 <li><a href="#fixed-game-sound">Fixed Game Sound</a>: the map plays it with each map error message.</li>
 </ul>
-<hr>
 <h3 id="0004-to-0006-building-placement">#0004 to #0006 (building placement)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a>: a building placement that is accepted.</li>
 <li>Sound 4 is also a <a href="#fixed-game-sound">Fixed Game Sound</a>: the cancel of a Zerg building (a building that a Drone makes, or a building morph) plays it.</li>
 </ul>
-<hr>
 <h3 id="0015-misc-button-wav">#0015 Misc\Button.wav</h3>
 <ul>
 <li><a href="#fixed-game-sound">Fixed Game Sound</a>: the click of all buttons, and the sound when the player selects a disabled unit that is not a building.</li>
 </ul>
-<hr>
 <h3 id="0016-to-0023-game-events">#0016 to #0023 (game events)</h3>
 <ul>
 <li>Sounds are <a href="#fixed-game-sound">Fixed Game Sounds</a>: 16 Burrow, 17 Unburrow, 18 a selected burning building, 19 the Nydus Canal (at the entrance and the exit), 20 a gas building whose gas is less than one load (for its owner, with an error message), 21 victory, 22 defeat, 23 a chat message. 21 and 22 play as files, with no volume or priority test.</li>
 <li>When the player selects a damaged, complete Terran or Protoss building, a fire sound replaces its What sound. A Terran building at 33% of its hit points or less plays 403. A Protoss building at 33% or less, and a Terran or Protoss building at 34% to 66%, play 18. A Zerg building keeps its own sound.</li>
 </ul>
-<hr>
 <h3 id="0032-to-0034-rescue">#0032 to #0034 (rescue)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a> of the console race: a rescued unit, and a flag that is taken or captured.</li>
 </ul>
-<hr>
 <h3 id="0040-to-0045-transports">#0040 to #0045 (transports)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a> of the transport's race: 40 + race when a unit goes in, 43 + race when it comes out.</li>
 </ul>
-<hr>
 <h3 id="0084-bullet-tnsfir00-wav-0002">#0084 Bullet\TNsFir00.wav (#0002)</h3>
 <ul>
 <li><a href="#fixed-game-sound">Fixed Game Sound</a>: the nuke launch.</li>
 </ul>
-<hr>
 <h3 id="0114-to-0116-power-down">#0114 to #0116 (power down)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a>: the player selects a disabled building.</li>
 </ul>
-<hr>
 <h3 id="0117-to-0136-advisor">#0117 to #0136 (advisor)</h3>
 <ul>
 <li>117 + race and 120 + race (the two "under attack" alerts; the game selects one by a flag of the attacked unit) are <a href="#race-sound">Race Sounds</a> and <a href="#talking-portrait-sound">Talking Portrait Sounds</a>.</li>
@@ -149,18 +138,15 @@
 <li>126 (a Terran building is complete), 130 (a building lifts off, all races), 135 (a Zerg building is complete; a Protoss building shows the portrait with no sound) and 136 (an SCV completes a building) are <a href="#fixed-game-sound">Fixed Game Sounds</a> and <a href="#talking-portrait-sound">Talking Portrait Sounds</a>.</li>
 <li>In StarCraft: Remastered, when a unit's units.dat <a href="units-dat.html#ready-sound">Ready sound</a> is 134, the game plays the nuclear-ready line of the player's announcer pack in its place. In patch 1.17, the game plays sound 134 as it is.</li>
 </ul>
-<hr>
 <h3 id="0138-to-0164-advisor-errors">#0138 to #0164 (advisor errors)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a>: 138 cannot attack the target, 141 cannot place a building here, 144 cannot land here, 147 not enough minerals, 150 not enough gas, 153 not enough supply, 156 not enough energy, 159 a placement error with a message, 162 a build error with a message (each + race).</li>
 <li>141 to 146 and 159 to 164 are <a href="#talking-portrait-sound">Talking Portrait Sounds</a>.</li>
 </ul>
-<hr>
 <h3 id="0165-to-0173-menus">#0165 to #0173 (menus)</h3>
 <ul>
 <li>Sounds are <a href="#menu-sound">Menu Sounds</a>.</li>
 </ul>
-<hr>
 <h3 id="0239-to-1064-unit-and-spell-effects">#0239 to #1064 (unit and spell effects)</h3>
 <ul>
 <li>Sounds are <a href="#fixed-game-sound">Fixed Game Sounds</a>: 239 a Ghost takes the nuke from the silo, 273 cloak, 274 decloak, 278 or 279 Stim Packs (at random, only above 10 hit points), 349 Defensive Matrix, 351 Irradiate hit, 388 Scanner Sweep, 403 a selected burning building, 528 a Probe starts a warp-in, 529 a Protoss building starts to warp in, 550 or 551 Recall cast, 552 or 553 a Recall that moves units, 616 Interceptor launch, 618 Hallucination, 619 a hallucination dies, 921 Parasite hit, 998 Restoration hit, 1019 Optical Flare hit, 1061 Feedback, 1062 Mind Control, 1064 Maelstrom.</li>

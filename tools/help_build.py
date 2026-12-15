@@ -441,8 +441,9 @@ h2, h3 { scroll-margin-top: 12px; }
 nav li .in { display: block; padding: 0 8px 4px; color: var(--dim); font-size: 13px; }
 main { flex: 1; min-width: 0; max-width: 900px; padding: 24px 40px 60px; }
 h1 { font-size: 32px; margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-h2 { font-size: 24px; margin: 32px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-h3 { font-size: 19px; margin: 24px 0 8px; }
+h2 { font-size: 25px; margin: 48px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+h3 { font-size: 19px; margin: 28px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+h2 + h3 { border-top: 0; padding-top: 0; }
 code { background: var(--code); padding: 2px 5px; border-radius: 4px; font-size: 90%; }
 pre { background: var(--code); padding: 12px; border-radius: 6px; overflow-x: auto; }
 pre code { padding: 0; background: none; }
