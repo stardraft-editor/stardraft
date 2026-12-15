@@ -187,7 +187,9 @@ RND-49: On Windows, the UI text is drawn at the size of the system's message fon
 size); row heights change with the DPI only. On macOS, text has no hinting, sub-pixel positions, and strokes 15 %
 heavier, as macOS draws text.
 
-RND-50: The SDL canvas has one face for bold and italic (the regular face). A bold or italic request is drawn regular.
+RND-50: The SDL canvas draws a bold request of the UI face with the UI font's bold file (Windows: Segoe UI Bold), with the
+same Korean, Chinese and symbol characters after it in their regular weight; with no bold file, regular. An italic
+request, and bold code (the mono face), are drawn regular.
 
 RND-51: Icons come from the UI icon atlases: `atlas-16.png`, `atlas-20.png`, `atlas-24.png` and `atlas-32.png`, and
 `atlas-40.png`, `atlas-48.png` and `atlas-64.png` for a high scale. `tools/icongen` makes them (`build.mjs`, then

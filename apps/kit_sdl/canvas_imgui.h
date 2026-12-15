@@ -3,7 +3,7 @@
 // an ImDrawList of its own and draws it with ImGui's SDL_GPU backend. The canvas works in the window's pixels, so the
 // fonts are sized in pixels too. Bitmaps and images are GPU textures; the canvas makes them and keeps them.
 //
-// Limits: bold and italic use the regular face; the glyph face (Face::Glyphs) is the UI face; a smooth or nearest
+// Limits: bold has the UI font's bold face (the UI face's text only; code stays regular); italic uses the regular face; the glyph face (Face::Glyphs) is the UI face; a smooth or nearest
 // bitmap is drawn with the linear filter.
 
 #include <cstdint>
