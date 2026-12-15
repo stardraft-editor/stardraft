@@ -4,16 +4,16 @@
 <h2 id="fields-by-address">Fields by address</h2>
 <p>The fields in the order of their place in memory, with their EUD address and EPD number. A field name goes to its section; the sections below are in groups by topic.</p>
 <table>
-<tr><th>Address</th><th>EPD</th><th>Field</th><th>Size (bytes)</th><th>Entries</th><th>SC:R support</th></tr>
-<tr><td>0x68C448</td><td>264249</td><td><a href="#minimum-volume">Minimum Volume</a></td><td>1 (u8)</td><td>0 to 1143</td><td>Not supported</td></tr>
-<tr><td>0x68C8C0</td><td>264535</td><td><a href="#flags">Flags</a></td><td>1 (u8)</td><td>0 to 1143</td><td>Not supported</td></tr>
-<tr><td>0x68CD38</td><td>264821</td><td><a href="#length-adjust">Length Adjust</a></td><td>2 (u16)</td><td>0 to 1143</td><td>Not supported</td></tr>
-<tr><td>0x68D628</td><td>265393</td><td><a href="#priority">Priority</a></td><td>1 (u8)</td><td>0 to 1143</td><td>Not supported</td></tr>
-<tr><td>0x68DAA0</td><td>265679</td><td><a href="#sound-file">Sound File</a></td><td>4 (u32)</td><td>0 to 1143</td><td>Not supported</td></tr>
+<tr><th>Address</th><th>EPD</th><th>Field</th><th>Size</th><th>Entries</th><th>SC:R support</th></tr>
+<tr><td>0x68C448</td><td>264249</td><td><a href="#minimum-volume">Minimum Volume</a></td><td>u8</td><td>0 to 1143</td><td>Not supported</td></tr>
+<tr><td>0x68C8C0</td><td>264535</td><td><a href="#flags">Flags</a></td><td>u8</td><td>0 to 1143</td><td>Not supported</td></tr>
+<tr><td>0x68CD38</td><td>264821</td><td><a href="#length-adjust">Length Adjust</a></td><td>u16</td><td>0 to 1143</td><td>Not supported</td></tr>
+<tr><td>0x68D628</td><td>265393</td><td><a href="#priority">Priority</a></td><td>u8</td><td>0 to 1143</td><td>Not supported</td></tr>
+<tr><td>0x68DAA0</td><td>265679</td><td><a href="#sound-file">Sound File</a></td><td>u32</td><td>0 to 1143</td><td>Not supported</td></tr>
 </table>
 <h2 id="fields">Fields</h2>
 <h3 id="sound-file">Sound File</h3>
-<blockquote><p>Address: 0x68DAA0 &middot; EPD: 265679 &middot; Size: u32 x 1144 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a sfxdata.tbl string (1 is the first string; 0: no file).</p></blockquote>
+<blockquote><p>Address: 0x68DAA0 &middot; EPD: 265679</p><p>Size: u32 x 1144 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a sfxdata.tbl string (1 is the first string; 0: no file).</p></blockquote>
 <p>Sfxdata.tbl string index for the WAV path and filename, in the MPQ <code>sound\</code> directory. The value 0 gives the sound no file.</p>
 <p>The game loads a sound when it plays the sound for the first time. A sound with the Preload flag (see <a href="#flags">Flags</a>) loads before the map's code starts. Thus a change to the file of such a sound has no effect.</p>
 <ul>
@@ -27,14 +27,14 @@
 <li>Entry 15 is the click sound of all buttons: the game loads it one time, and plays it with no priority or minimum volume test.</li>
 </ul>
 <h3 id="priority">Priority</h3>
-<blockquote><p>Address: 0x68D628 &middot; EPD: 265393 &middot; Size: u8 x 1144 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a number (0 to 255).</p></blockquote>
+<blockquote><p>Address: 0x68D628 &middot; EPD: 265393</p><p>Size: u8 x 1144 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a number (0 to 255).</p></blockquote>
 <p>When all sound channels are full, sounds with a higher priority value will not be preempted by those with a lower value.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>A new sound takes one of 8 free places. When no place is free, it stops the playing sound with the lowest priority, if that priority is lower than its own.</li>
 </ul>
 <h3 id="flags">Flags</h3>
-<blockquote><p>Address: 0x68C8C0 &middot; EPD: 264535 &middot; Size: u8 x 1144 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a set of 8 flags.</p></blockquote>
+<blockquote><p>Address: 0x68C8C0 &middot; EPD: 264535</p><p>Size: u8 x 1144 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a set of 8 flags.</p></blockquote>
 <p>The sound's Properties flags:</p>
 <ul>
 <li>0x01 Permanently Loaded (the form: Preload): The sound will never be freed from memory. <strong>The game:</strong> The sound stays loaded and does not count in the memory of the sound cache. With sound on, the game loads it at the start of a game when its ID is in the <a href="#preload-range" title="At the start of a game, the game loads these sounds early, but only the sounds with Flags 0x01:">Preload Range</a> of the console race.</li>
@@ -47,7 +47,7 @@
 </ul>
 <p>Our names "Unused (0x04)" and "Unused (0x08)" are not fully correct: the game uses these flags, but only for its own work. Do not set them. A set 0x08 flag makes the sound silent.</p>
 <h3 id="length-adjust">Length Adjust</h3>
-<blockquote><p>Address: 0x68CD38 &middot; EPD: 264821 &middot; Size: u16 x 1144 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a signed 16-bit number (-32768 to 32767).</p></blockquote>
+<blockquote><p>Address: 0x68CD38 &middot; EPD: 264821</p><p>Size: u16 x 1144 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a signed 16-bit number (-32768 to 32767).</p></blockquote>
 <p>Portrait Duration: adjusts the speaking portrait time during transmissions (advisor alerts, building placement error, etc.), which is based on the sound length.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
@@ -55,7 +55,7 @@
 <li>The portrait talks for the sound's length in whole seconds (the rest is dropped) + this value in milliseconds.</li>
 </ul>
 <h3 id="minimum-volume">Minimum Volume</h3>
-<blockquote><p>Address: 0x68C448 &middot; EPD: 264249 &middot; Size: u8 x 1144 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a percentage, an unsigned 8-bit number (0 to 255).</p></blockquote>
+<blockquote><p>Address: 0x68C448 &middot; EPD: 264249</p><p>Size: u8 x 1144 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a percentage, an unsigned 8-bit number (0 to 255).</p></blockquote>
 <p>Defines the minimum volume percentage the sound will be played at when heard from a distance.</p>
 <p>Volume strength is 99 - (99 * dist / 512), with dist being the sum distance from both nearest X and Y screen borders when the sound origin is out of view (otherwise 0). The "Mute Unit Speech" trigger action divides the result by 5. If the final volume strength is 10 or lower, the sound will not play.</p>
 <p><strong>Hardcoded:</strong></p>

@@ -9,14 +9,14 @@
 <h2 id="fields-by-address">Fields by address</h2>
 <p>The fields in the order of their place in memory, with their EUD address and EPD number. A field name goes to its section; the sections below are in groups by topic.</p>
 <table>
-<tr><th>Address</th><th>EPD</th><th>Field</th><th>Size (bytes)</th><th>Entries</th><th>SC:R support</th></tr>
-<tr><td>0x655C58</td><td>208445</td><td><a href="#portrait-file">Portrait File</a></td><td>4 (u32)</td><td>0 to 219</td><td>A write goes to a separate copy</td></tr>
-<tr><td>0x655E10</td><td>208555</td><td><a href="#smk-change">SMK Change</a></td><td>1 (u8)</td><td>0 to 219</td><td>Not supported</td></tr>
-<tr><td>0x656038</td><td>208693</td><td><a href="#unknown1">Unknown1</a></td><td>1 (u8)</td><td>0 to 219</td><td>Not supported</td></tr>
+<tr><th>Address</th><th>EPD</th><th>Field</th><th>Size</th><th>Entries</th><th>SC:R support</th></tr>
+<tr><td>0x655C58</td><td>208445</td><td><a href="#portrait-file">Portrait File</a></td><td>u32</td><td>0 to 219</td><td>A write goes to a separate copy</td></tr>
+<tr><td>0x655E10</td><td>208555</td><td><a href="#smk-change">SMK Change</a></td><td>u8</td><td>0 to 219</td><td>Not supported</td></tr>
+<tr><td>0x656038</td><td>208693</td><td><a href="#unknown1">Unknown1</a></td><td>u8</td><td>0 to 219</td><td>Not supported</td></tr>
 </table>
 <h2 id="fields">Fields</h2>
 <h3 id="portrait-file">Portrait File</h3>
-<blockquote><p>Address: 0x655C58 &middot; EPD: 208445 &middot; Size: u32 x 220 &middot; SC:R: A write goes to a separate copy (see EUD)</p><p>Stores: a portdata.tbl string.</p></blockquote>
+<blockquote><p>Address: 0x655C58 &middot; EPD: 208445</p><p>Size: u32 x 220 &middot; SC:R: A write goes to a separate copy (see EUD)</p><p>Stores: a portdata.tbl string.</p></blockquote>
 <p>Idle Dir and Talking Dir: the portdata.tbl string index for the SMK path and filename, in the MPQ <code>portrait\</code> directory. The filenames should be formatted as to have the same filename suffixed with a number, starting with 0. The portdata.tbl string is to be the filename without the number suffix, onto which the game will be appending a randomly generated number to shuffle between the different portrait animations.</p>
 <p>The game is restricted to a range of 4 SMKs per idle and talking portrait; SMKs whose filenames are suffixed with numbers above 4 will not appear.</p>
 <ul>
@@ -33,7 +33,7 @@
 <li>With the portrait option "still", the game uses only clip 0. With "off", no clip opens. Only "animated" picks clips.</li>
 </ul>
 <h3 id="smk-change">SMK Change</h3>
-<blockquote><p>Address: 0x655E10 &middot; EPD: 208555 &middot; Size: u8 x 220 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a number (0 to 255).</p></blockquote>
+<blockquote><p>Address: 0x655E10 &middot; EPD: 208555</p><p>Size: u8 x 220 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a number (0 to 255).</p></blockquote>
 <p>The field name comes from EUD Editor 2. The StarCraft DAT page of Darkened Fantasies gives each portrait four values, Idle Change 0 to 3: The other facts on this page are from the patch 1.17 game code and from the SC:R UMS reference (StarCraft: Remastered 1.23.10). Where the sources do not agree, the line gives each claim. A line marked <em>Needs a game test</em> is not yet confirmed: its sources do not agree, or no second source has it.</p>
 <ul>
 <li>entries 0 to 109 of this field are Idle Change 0 of portraits 0 to 109;</li>
@@ -51,7 +51,7 @@
 <li>The talking clips do not use these values: they are random.</li>
 </ul>
 <h3 id="unknown1">Unknown1</h3>
-<blockquote><p>Address: 0x656038 &middot; EPD: 208693 &middot; Size: u8 x 220 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a number (0 to 255).</p></blockquote>
+<blockquote><p>Address: 0x656038 &middot; EPD: 208693</p><p>Size: u8 x 220 &middot; SC:R: Not supported (an EUD access gives an error)</p><p>Stores: a number (0 to 255).</p></blockquote>
 <p>This field has Idle Change 2 and Idle Change 3 (see <a href="#smk-change">SMK Change</a>):</p>
 <ul>
 <li>entries 0 to 109 of this field are Idle Change 2 of portraits 0 to 109;</li>

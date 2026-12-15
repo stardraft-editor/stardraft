@@ -4,17 +4,17 @@
 <h2 id="fields-by-address">Fields by address</h2>
 <p>The fields in the order of their place in memory, with their EUD address and EPD number. A field name goes to its section; the sections below are in groups by topic.</p>
 <table>
-<tr><th>Address</th><th>EPD</th><th>Field</th><th>Size (bytes)</th><th>Entries</th><th>SC:R support</th></tr>
-<tr><td>0x665AC0</td><td>224727</td><td><a href="#sel-circle-image">Sel.circle image</a></td><td>1 (u8)</td><td>130 to 516</td><td>Read only</td></tr>
-<tr><td>0x665C48</td><td>224825</td><td><a href="#is-visible">Is visible</a></td><td>1 (u8)</td><td>0 to 516</td><td>Read &amp; write</td></tr>
-<tr><td>0x665E50</td><td>224955</td><td><a href="#health-bar">Health bar</a></td><td>1 (u8)</td><td>130 to 516</td><td>Read only</td></tr>
-<tr><td>0x665FD8</td><td>225053</td><td><a href="#sel-circle-offset">Sel.circle offset</a></td><td>1 (u8)</td><td>130 to 516</td><td>Read only</td></tr>
-<tr><td>0x666160</td><td>225151</td><td><a href="#image-file">Image file</a></td><td>2 (u16)</td><td>0 to 516</td><td>Limited read &amp; write</td></tr>
-<tr><td>0x666570</td><td>225411</td><td><a href="#unknown2">Unknown2</a></td><td>1 (u8)</td><td>0 to 516</td><td>Read &amp; write</td></tr>
+<tr><th>Address</th><th>EPD</th><th>Field</th><th>Size</th><th>Entries</th><th>SC:R support</th></tr>
+<tr><td>0x665AC0</td><td>224727</td><td><a href="#sel-circle-image">Sel.circle image</a></td><td>u8</td><td>130 to 516</td><td>Read only</td></tr>
+<tr><td>0x665C48</td><td>224825</td><td><a href="#is-visible">Is visible</a></td><td>u8</td><td>0 to 516</td><td>Read &amp; write</td></tr>
+<tr><td>0x665E50</td><td>224955</td><td><a href="#health-bar">Health bar</a></td><td>u8</td><td>130 to 516</td><td>Read only</td></tr>
+<tr><td>0x665FD8</td><td>225053</td><td><a href="#sel-circle-offset">Sel.circle offset</a></td><td>u8</td><td>130 to 516</td><td>Read only</td></tr>
+<tr><td>0x666160</td><td>225151</td><td><a href="#image-file">Image file</a></td><td>u16</td><td>0 to 516</td><td>Limited read &amp; write</td></tr>
+<tr><td>0x666570</td><td>225411</td><td><a href="#unknown2">Unknown2</a></td><td>u8</td><td>0 to 516</td><td>Read &amp; write</td></tr>
 </table>
 <h2 id="fields">Fields</h2>
 <h3 id="image-file">Image file</h3>
-<blockquote><p>Address: 0x666160 &middot; EPD: 225151 &middot; Size: u16 x 517 &middot; SC:R: Limited read &amp; write (see EUD)</p><p>Stores: <a href="images-dat.html">images.dat</a> ID.</p></blockquote>
+<blockquote><p>Address: 0x666160 &middot; EPD: 225151</p><p>Size: u16 x 517 &middot; SC:R: Limited read &amp; write (see EUD)</p><p>Stores: <a href="images-dat.html">images.dat</a> ID.</p></blockquote>
 <ul>
 <li><strong>EUD:</strong> Only to a value from 0 to 998. The game keeps 2 entries in one 4-byte value, and it ignores a write of that value when one of the 2 entries is 999 or more. The old values then stay: nothing else changes.</li>
 </ul>
@@ -28,7 +28,7 @@
 <li>When a unit is cloaked, the image script commands sprul and spruluselo make no sprite if the new sprite's main image has Draw if cloaked 0. The other sprite commands do not check this.</li>
 </ul>
 <h3 id="health-bar">Health bar</h3>
-<blockquote><p>Address: 0x665E50 &middot; EPD: 224955 &middot; Size: u8 x 387 (entries 130 to 516) &middot; SC:R: Read only</p><p>Stores: pixels.</p></blockquote>
+<blockquote><p>Address: 0x665E50 &middot; EPD: 224955</p><p>Size: u8 x 387 (entries 130 to 516) &middot; SC:R: Read only</p><p>Stores: pixels.</p></blockquote>
 <p>Length of the health bar in pixels. StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
 <ul>
 <li>Entries: 130 to 516 only. The other sprites have no value for this field.</li>
@@ -39,14 +39,14 @@
 <li>Only sprites 130 to 516 have this field. See <a href="#unit-sprite-range" title="Only these sprites have a Health bar, a Sel.circle image and a Sel.circle offset.">Unit Sprite Range</a>.</li>
 </ul>
 <h3 id="is-visible">Is visible</h3>
-<blockquote><p>Address: 0x665C48 &middot; EPD: 224825 &middot; Size: u8 x 517 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
+<blockquote><p>Address: 0x665C48 &middot; EPD: 224825</p><p>Size: u8 x 517 &middot; SC:R: Read &amp; write</p><p>Stores: 0 (no) or 1 (yes).</p></blockquote>
 <p>If not set, the sprite will start off as invisible until something unhides it, such as training/construction completion. Due to frequent hardcoding with sprite showing and hiding, this setting tends to have little to no effect, with very few exceptions like buildings being constructed and unit transformations (e.g. Siege Tank).</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
 <li>The game reads it only when it makes the sprite. Only 0 or not 0 matters. With 0, the sprite starts hidden: no player sees it.</li>
 </ul>
 <h3 id="sel-circle-image">Sel.circle image</h3>
-<blockquote><p>Address: 0x665AC0 &middot; EPD: 224727 &middot; Size: u8 x 387 (entries 130 to 516) &middot; SC:R: Read only</p><p>Stores: a selection circle (the form shows its images.dat entry). The images.dat entry is 561 + the raw value. Use a value from 0 to 9.</p></blockquote>
+<blockquote><p>Address: 0x665AC0 &middot; EPD: 224727</p><p>Size: u8 x 387 (entries 130 to 516) &middot; SC:R: Read only</p><p>Stores: a selection circle (the form shows its images.dat entry). The images.dat entry is 561 + the raw value. Use a value from 0 to 9.</p></blockquote>
 <p><a href="images-dat.html">Images.dat</a> index for the selection circle image. This value is an offset from index 561, and the recommended range is between 0 and 9. StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
 <ul>
 <li>Entries: 130 to 516 only. The other sprites have no value for this field.</li>
@@ -58,7 +58,7 @@
 <li>Only sprites 130 to 516 have this field. See <a href="#unit-sprite-range" title="Only these sprites have a Health bar, a Sel.circle image and a Sel.circle offset.">Unit Sprite Range</a>.</li>
 </ul>
 <h3 id="sel-circle-offset">Sel.circle offset</h3>
-<blockquote><p>Address: 0x665FD8 &middot; EPD: 225053 &middot; Size: u8 x 387 (entries 130 to 516) &middot; SC:R: Read only</p><p>Stores: pixels, signed (a negative value moves the circle and the bar up).</p></blockquote>
+<blockquote><p>Address: 0x665FD8 &middot; EPD: 225053</p><p>Size: u8 x 387 (entries 130 to 516) &middot; SC:R: Read only</p><p>Stores: pixels, signed (a negative value moves the circle and the bar up).</p></blockquote>
 <p>Vertical position of the selection circle and health bar relative to the sprite's center (the source calls it Y Position). StarCraft: Remastered does not use a change to this value. Only sprites 130 to 516 have this field.</p>
 <ul>
 <li>Entries: 130 to 516 only. The other sprites have no value for this field.</li>
@@ -69,7 +69,7 @@
 <li>Only sprites 130 to 516 have this field. See <a href="#unit-sprite-range" title="Only these sprites have a Health bar, a Sel.circle image and a Sel.circle offset.">Unit Sprite Range</a>.</li>
 </ul>
 <h3 id="unknown2">Unknown2</h3>
-<blockquote><p>Address: 0x666570 &middot; EPD: 225411 &middot; Size: u8 x 517 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
+<blockquote><p>Address: 0x666570 &middot; EPD: 225411</p><p>Size: u8 x 517 &middot; SC:R: Read &amp; write</p><p>Stores: a number.</p></blockquote>
 <p>Unused.</p>
 <p><strong>Hardcoded:</strong></p>
 <ul>
