@@ -596,6 +596,11 @@ Users:
   line (a lock before it). Dynamic triggers has no commands then, and its code field is read-only. An edit that gets
   through does not go into the map or into triggers.json: the page shows the triggers as they were, and the status bar
   gives the same line. The Triggers workspace's Undo and Redo do nothing then (TRD-13).
+- TRG-170: The help has a page for the classic triggers (`classic-triggers.html`) and one for the EUD blocks
+  (`eud-triggers.html`). Each condition, action and value block that the editor offers has a section there: its sentence, what
+  it does, each value (its kind, range and default, and what it is for in this block), an example and what to watch out
+  for. `tools/trigger_help_pages.py` makes both pages from the program (`stardraft-cli trigger-types` and
+  `trigger-blocks`) and the texts in `tools/trigger_help/`; it stops when a trigger or a value has no text.
 
 ## 3. Invariants
 
@@ -703,7 +708,8 @@ Dynamic triggers:
 - `apps/editor/sdl_dynamic_triggers.inc`: the Dynamic triggers page; `apps/editor/sdl_map_pages.inc` and
   `core/views_map_pages.inc`: Classic triggers | Dynamic triggers in the page's title.
 
-Help pages: `website/help/trigger-checks.html`, `website/help/values-and-units.html`.
+Help pages: `website/help/trigger-checks.html`, `website/help/values-and-units.html`, `website/help/classic-triggers.html`
+and `website/help/eud-triggers.html` (made by `tools/trigger_help_pages.py`; their texts are in `tools/trigger_help/`).
 
 Other files of this area:
 

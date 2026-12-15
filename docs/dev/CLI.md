@@ -58,6 +58,7 @@ Background, a linked duplicate), the layers are flattened into the map as the op
 | `skill` | The skill for AI agents (`apps/cli/SKILL.md`, in the program): how to work with the CLI. `stardraft-cli skill > SKILL.md` puts it where an agent reads skills. |
 | `feedback "<text>" [--file f] [--dry-run]` | Sends feedback to the developers as a GitHub issue (label `feedback`), with the version and the system; the user folder shows as `~` (also as Git Bash and WSL write it). After `--` all words are text. `--dry-run` gives the text and sends nothing. A build with no issues token cannot send. |
 | `trigger-types` | The trigger conditions and actions with their parameters and values. |
+| `trigger-blocks` | The EUD trigger blocks with their values' types, labels and choices (`tools/trigger_help_pages.py` makes the help pages from it). |
 | `project-new <folder> <name> <map>` | A new EUD project; the map is copied in. See [EUD projects](#eud-projects). |
 | `project <project> [--section name]` | The project's scripts, plugins and flags; or the lines of one section. |
 | `project-apply <project> <ops>` | Operations on the project file: all of them, or none. |

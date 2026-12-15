@@ -1871,6 +1871,7 @@ const char* kUsage = R"USAGE(stardraft-cli: edit StarCraft: Remastered maps with
   stardraft-cli skill                       the skill for AI agents (Markdown): how to use stardraft-cli
   stardraft-cli feedback "<text>" [--dry-run]    send feedback to the developers (a GitHub issue)
   stardraft-cli trigger-types               the trigger conditions and actions, with their parameters
+  stardraft-cli trigger-blocks              the EUD trigger blocks, with their values' types (for the help pages)
   stardraft-cli project-new <folder> <name> <map>  an EUD project (its map is copied in)
   stardraft-cli project <project> [--section n]    the project's scripts, flags and sections (or one section's lines)
   stardraft-cli project-apply <project> <ops>      add_script, link_script, remove_section, move_script, set_section,
@@ -1934,6 +1935,7 @@ static Json execute(Session& s) {
     s.timer.on = s.args.has("timing");
     if (c == "ops") return Obj().add("ops", parseJson(kOps, "the operation list"));
     if (c == "trigger-types") return triggerTypesJson();
+    if (c == "trigger-blocks") return triggerBlocksJson();
     if (c == "project-new") return cmdProjectNew(s);
     if (c == "project") {
         if (s.args.positional.empty()) fail("project needs a project (stardraft-cli help)");

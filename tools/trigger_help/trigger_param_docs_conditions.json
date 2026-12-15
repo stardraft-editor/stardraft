@@ -1,0 +1,516 @@
+{
+  "cond.bring": {
+    "player": "The player or group of players whose units count. With a group, the units of all its players count together.",
+    "cmp": "How the count compares with the number: at least, at most or exactly.",
+    "n": "The number of units, 0 to 1700.",
+    "unit": "The unit type to count. Any unit, Men, Buildings and Factories count groups of types.",
+    "where": "The location the units must be in. Anywhere is the whole map."
+  },
+  "cond.command": {
+    "player": "The player or group of players whose units count. With a group, the units of all its players count together.",
+    "cmp": "How the count compares with the number: at least, at most or exactly.",
+    "n": "The number of units, 0 to 1700.",
+    "unit": "The unit type to count. Any unit, Men, Buildings and Factories count groups of types."
+  },
+  "cond.commandmost": {
+    "unit": "The unit type to compare. Any unit, Men, Buildings and Factories count groups of types.",
+    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+  },
+  "cond.commandmostat": {
+    "unit": "The unit type to compare. Any unit, Men, Buildings and Factories count groups of types.",
+    "where": "The location where the units are counted. Anywhere counts the whole map.",
+    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+  },
+  "cond.commandleast": {
+    "unit": "The unit type to compare. Any unit, Men, Buildings and Factories count groups of types.",
+    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+  },
+  "cond.commandleastat": {
+    "unit": "The unit type to compare. Any unit, Men, Buildings and Factories count groups of types.",
+    "where": "The location where the units are counted. Anywhere counts the whole map.",
+    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+  },
+  "cond.unitis": {
+    "unit": "The unit to check. It comes from a unit loop, a unit selected on the map, or a unit variable.",
+    "state": "The state to check: burrowed, cloaked, in a transport, flying, a hallucination, finished or dying."
+  },
+  "cond.unittype": {
+    "unit": "The unit to check. It comes from a unit loop, a unit selected on the map, or a unit variable.",
+    "type": "The unit type that the unit must have. Only one type is allowed, not a group."
+  },
+  "cond.unitowner": {
+    "unit": "The unit to check. It comes from a unit loop, a unit selected on the map, or a unit variable.",
+    "player": "The player that must own the unit. Only one player is allowed, not a group."
+  },
+  "cond.kills": {
+    "player": "The player or group of players whose kills count. Kills of the player's own units do not count.",
+    "cmp": "How the count compares with the number: at least, at most or exactly.",
+    "n": "The number of kills to compare with.",
+    "unit": "The unit type to count kills of. Any unit, Men, Buildings and Factories count groups of types."
+  },
+  "cond.mostkills": {
+    "unit": "The unit type to count kills of. Any unit, Men, Buildings and Factories count groups of types.",
+    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+  },
+  "cond.leastkills": {
+    "unit": "The unit type to count kills of. Any unit, Men, Buildings and Factories count groups of types.",
+    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+  },
+  "cond.deaths": {
+    "player": "The player or group of players whose losses count.",
+    "cmp": "How the count compares with the number: at least, at most or exactly.",
+    "n": "The number of lost units to compare with.",
+    "unit": "The unit type whose losses count. Only one type is allowed, so groups such as Men do not work. Kill unit adds to this count; Remove unit does not."
+  },
+  "cond.accumulate": {
+    "player": "The player or group of players whose resources count.",
+    "cmp": "How the count compares with the number: at least, at most or exactly.",
+    "n": "The amount to compare with, in minerals or gas.",
+    "res": "The resource to check: minerals, gas, or minerals and gas added together."
+  },
+  "cond.mostresources": {
+    "res": "The resource to compare: minerals, gas, or minerals and gas added together.",
+    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+  },
+  "cond.leastresources": {
+    "res": "The resource to compare: minerals, gas, or minerals and gas added together.",
+    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+  },
+  "cond.score": {
+    "player": "The player or group of players whose score is checked.",
+    "score": "The score to check: Total, Units, Buildings, Units and buildings, Kills, Razings, Kills and razings, or Custom. Custom is a free score that Set score changes.",
+    "cmp": "How the count compares with the number: at least, at most or exactly.",
+    "n": "The score value to compare with."
+  },
+  "cond.highestscore": {
+    "score": "The score kind to compare: Total, Units, Buildings, Units and buildings, Kills, Razings, Kills and razings, or Custom.",
+    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+  },
+  "cond.lowestscore": {
+    "score": "The score kind to compare: Total, Units, Buildings, Units and buildings, Kills, Razings, Kills and razings, or Custom.",
+    "who": "The player to test. It is the current player inside For each player, and you can pick another player."
+  },
+  "cond.elapsed": {
+    "cmp": "How the game time compares with the number of seconds. Use at least or at most, because triggers do not run every second.",
+    "s": "The number of game seconds, counted at the game speed that the players chose."
+  },
+  "cond.countdown": {
+    "cmp": "How the countdown timer compares with the number of seconds. Use at most or at least, because exactly can miss the time.",
+    "s": "The number of seconds to compare with the countdown timer at the top of the screen."
+  },
+  "cond.switch": {
+    "sw": "The switch to check, from 1 to 256.",
+    "state": "The state that the switch must have: on (set) or off (cleared)."
+  },
+  "cond.compare": {
+    "a": "The first number. It can be a variable, an array value or a sum.",
+    "cmp": "The comparison between the two numbers: at least, at most, exactly, not, more than or less than.",
+    "b": "The second number, to compare with the first."
+  },
+  "cond.flag": {
+    "flag": "The flag variable to check. The condition is true when the flag is on, which means it is not 0."
+  },
+  "cond.opponents": {
+    "player": "The player whose opponents are counted.",
+    "cmp": "How the number of opponents still in the game compares with the number.",
+    "n": "The number of opponents that are still in the game, 0 to 7."
+  },
+  "cond.playerin": {
+    "player": "The player slot to check. The condition is true when a human or computer plays this slot and has not left the game."
+  },
+  "cond.memory": {
+    "addr": "The memory address to read, usually in hex (0x58A364). Remastered ends the game when it does not permit the address.",
+    "cmp": "How the 4-byte value at the address compares with the number.",
+    "n": "The number to compare the value with."
+  },
+  "cond.raw": {
+    "code": "The epScript condition to insert as written. It must give a true or false result. Use it only when no block does what you need."
+  },
+  "cond.unitprop": {
+    "unit": "The unit to check. It comes from a unit loop, a unit selected on the map, or a unit variable.",
+    "prop": "The property to check, such as hit points, shields, energy, owner, a timer, or a state like burrowed or invincible.",
+    "cmp": "How the property compares with the value. Hit points, shields and energy are stored in 1/256ths, so use at least or at most to avoid misses.",
+    "value": "The value to compare with, in the units that players see. For example, 40 hit points is 40."
+  },
+  "cond.prop.unittype": {
+    "type": "The unit type whose stats are checked, from units.dat.",
+    "prop": "The stat to check, such as max hit points, armor, a weapon, a cost, sight, or a flag like Hero or Detector.",
+    "cmp": "How the stat compares with the value.",
+    "value": "The value to compare with. The game checks the value it has now, including changes that triggers made."
+  },
+  "cond.prop.weapon": {
+    "weapon": "The weapon from weapons.dat to check.",
+    "prop": "The weapon value to check, such as damage, cooldown, range, splash, or the targets that the weapon can attack.",
+    "cmp": "How the weapon value compares with the value.",
+    "value": "The value to compare with. The game checks the value it has now, including changes that triggers made."
+  },
+  "cond.prop.upgrade": {
+    "upgrade": "The upgrade from upgrades.dat to check.",
+    "prop": "The upgrade value to check, such as the cost of each level, the research time, or the number of levels.",
+    "cmp": "How the upgrade value compares with the value.",
+    "value": "The value to compare with. The game checks the value it has now, including changes that triggers made."
+  },
+  "cond.prop.tech": {
+    "tech": "The technology from techdata.dat to check.",
+    "prop": "The technology value to check, such as the research cost, the research time or the energy cost.",
+    "cmp": "How the technology value compares with the value.",
+    "value": "The value to compare with. The game checks the value it has now, including changes that triggers made."
+  },
+  "cond.prop.flingy": {
+    "flingy": "The flingy from flingy.dat to check. Units and projectiles move with a flingy.",
+    "prop": "The movement value to check, such as top speed, acceleration or turning.",
+    "cmp": "How the movement value compares with the value.",
+    "value": "The value to compare with. The game checks the value it has now, including changes that triggers made."
+  },
+  "cond.prop.sprite": {
+    "sprite": "The sprite from sprites.dat to check.",
+    "prop": "The sprite value to check, such as whether the sprite is visible.",
+    "cmp": "How the sprite value compares with the value.",
+    "value": "The value to compare with. For a yes or no value, 1 means yes and 0 means no."
+  },
+  "cond.prop.image": {
+    "image": "The image from images.dat to check.",
+    "prop": "The image value to check, such as the values for turning, clicking or drawing, for example draw if cloaked.",
+    "cmp": "How the image value compares with the value.",
+    "value": "The value to compare with. For a yes or no value, 1 means yes and 0 means no."
+  },
+  "cond.prop.order": {
+    "order": "The order from orders.dat to check.",
+    "prop": "The order value to check, such as whether players can queue or interrupt the order, or the weapon or technology that it uses.",
+    "cmp": "How the order value compares with the value.",
+    "value": "The value to compare with. For a yes or no value, 1 means yes and 0 means no."
+  },
+  "cond.listitem": {
+    "list": "The list or player array to read. A player array has one number for each player.",
+    "index": "The item number, counted from 0. A list of 10 has items 0 to 9. The game does not check the index, so keep it in range.",
+    "cmp": "How the item compares with the value.",
+    "value": "The number to compare the item with."
+  },
+  "val.unitprop": {
+    "unit": "The unit to read. It comes from a unit loop, a unit selected on the map, or a unit variable.",
+    "prop": "The property to read, such as hit points, energy, owner (0 to 11), kill count, or a timer. A yes or no property gives 1 or 0."
+  },
+  "val.prop.unittype": {
+    "type": "The unit type to read from units.dat.",
+    "prop": "The stat to read, such as max hit points, armor, a weapon, or a cost. The value is the one the game has now, including changes that triggers made."
+  },
+  "val.prop.weapon": {
+    "weapon": "The weapon from weapons.dat to read.",
+    "prop": "The weapon value to read, such as damage, cooldown or range."
+  },
+  "val.resources": {
+    "res": "The resource to read: minerals, gas, or both added together.",
+    "player": "The player whose amount is read. The current player is the default."
+  },
+  "val.deaths": {
+    "unit": "The unit type whose death counter is read. Maps often use an unused type to keep a value.",
+    "player": "The player whose death counter is read. The current player is the default."
+  },
+  "val.listitem": {
+    "list": "The list or player array to read. A player array has one number for each player.",
+    "index": "The item number, counted from 0. The game does not check the index while it runs, so keep it in range."
+  },
+  "val.random": {
+    "lo": "The lowest number that can come out. It is included in the range.",
+    "hi": "The highest number that can come out. It is included in the range. The result is the same for all players, so it does not cause a desync."
+  },
+  "cond.upgrade": {
+    "player": "The player whose upgrade level is checked. The current player is the default.",
+    "upgrade": "The upgrade from upgrades.dat to check.",
+    "cmp": "How the level compares with the number: at least, at most, exactly, not, more than or less than.",
+    "n": "The level to compare with. A level of 0 means that the player has no level of the upgrade."
+  },
+  "cond.tech": {
+    "player": "The player to check. The current player is the default.",
+    "tech": "The technology from techdata.dat that the player must have researched."
+  },
+  "cond.prop.player": {
+    "player": "The player whose value is checked. The current player is the default.",
+    "prop": "The value to check, such as minerals, gas, supply or a score.",
+    "cmp": "How the player value compares with the value.",
+    "value": "The value to compare with."
+  },
+  "cond.unitallowed": {
+    "player": "The player to check. The current player is the default.",
+    "unit": "The unit type to check. The answer comes from the map's unit settings, unless a trigger changed it."
+  },
+  "cond.allied": {
+    "player": "The player whose stance is checked toward the other player. The stance can be different in the other direction.",
+    "other": "The player that the first player is compared to."
+  },
+  "cond.sharesvision": {
+    "player": "The player that gives its vision. The condition checks whether it shares its vision.",
+    "other": "The player that receives the vision. It sees what the units of the first player see."
+  },
+  "cond.unitselected": {
+    "unit": "The unit to check. It comes from a unit loop, a unit selected on the map, or a unit variable.",
+    "player": "The player whose selection is checked. The current player is the default."
+  },
+  "cond.keydown": {
+    "player": "The player who presses the key. The current player is the default.",
+    "key": "The key to check. A key typed in the chat does not count."
+  },
+  "cond.keyup": {
+    "player": "The player who releases the key. The current player is the default.",
+    "key": "The key to check. A key typed in the chat does not count."
+  },
+  "cond.keyheld": {
+    "player": "The player who holds the key down. The current player is the default.",
+    "key": "The key to check. A key typed in the chat does not count."
+  },
+  "cond.mousedown": {
+    "player": "The player who presses the mouse button. The current player is the default.",
+    "button": "The mouse button to check: left, right or middle."
+  },
+  "cond.mouseup": {
+    "player": "The player who releases the mouse button. The current player is the default.",
+    "button": "The mouse button to check: left, right or middle."
+  },
+  "cond.mouseheld": {
+    "player": "The player who holds the mouse button down. The current player is the default.",
+    "button": "The mouse button to check: left, right or middle."
+  },
+  "cond.mousein": {
+    "player": "The player whose mouse is checked. The current player is the default.",
+    "where": "The location that the mouse must be in. The place is 0, 0 until the player moves the mouse."
+  },
+  "cond.mousenear": {
+    "player": "The player whose mouse is checked. The current player is the default.",
+    "d": "The largest distance in pixels from the unit's center to the mouse. One tile is 32 pixels.",
+    "unit": "The unit to measure to. The distance counts to the unit's center, not to its edge."
+  },
+  "cond.unitin": {
+    "unit": "The unit to check. Its center point must be inside the location.",
+    "where": "The location that the unit's center point must be in."
+  },
+  "val.prop.player": {
+    "player": "The player whose value is read. The current player is the default.",
+    "prop": "The value to read, such as minerals, gas, supply or a score."
+  },
+  "val.upgrade": {
+    "player": "The player whose level is read. The current player is the default.",
+    "upgrade": "The upgrade from upgrades.dat whose level is read."
+  },
+  "val.unitcount": {
+    "unit": "The unit type to count. Units in construction and in training count too.",
+    "player": "The player whose units are counted. The current player is the default."
+  },
+  "val.kills": {
+    "unit": "The unit type whose kills are counted.",
+    "player": "The player whose kills are counted. The current player is the default."
+  },
+  "val.mousex": {
+    "player": "The player whose mouse position is read. The value is 0 until the player moves the mouse."
+  },
+  "val.mousey": {
+    "player": "The player whose mouse position is read. The value is 0 until the player moves the mouse."
+  },
+  "cond.herekey": {
+    "key": "The key that the player on this computer holds down. Nothing is sent over the network, so use it only for what that player sees or hears."
+  },
+  "cond.heremouse": {
+    "button": "The mouse button that the player on this computer holds down. Nothing is sent over the network, so use it only for what that player sees or hears."
+  },
+  "val.locx": {
+    "where": "The location whose center x is read, in pixels."
+  },
+  "val.locy": {
+    "where": "The location whose center y is read, in pixels."
+  },
+  "val.distance": {
+    "a": "The first unit.",
+    "b": "The second unit. The distance is in pixels, and one tile is 32 pixels."
+  },
+  "cond.chance": {
+    "pct": "The chance in percent, 0 to 100. The result is the same for all players."
+  },
+  "cond.near": {
+    "a": "The first unit.",
+    "d": "The distance in pixels. The condition is true when the units are this close or closer. One tile is 32 pixels.",
+    "b": "The second unit."
+  },
+  "cond.deathsx": {
+    "player": "The player whose death counter is checked.",
+    "cmp": "How the masked value compares with the number.",
+    "n": "The number to compare the masked value with. Write it at the bit positions of the mask, as 0x100 for bits 0xFF00.",
+    "unit": "The unit type whose death counter is checked.",
+    "mask": "The bits to check, as a number. Only the bits that are set in the mask count."
+  },
+  "cond.memoryx": {
+    "addr": "The memory address to read, usually in hex. Remastered ends the game when it does not permit the address.",
+    "cmp": "How the masked value compares with the number.",
+    "n": "The number to compare the masked value with. Write it at the bit positions of the mask.",
+    "mask": "The bits to compare, as a number. Only the bits that are set in the mask count, so 0xFF checks the first byte."
+  },
+  "val.max": {
+    "a": "The first number.",
+    "b": "The second number. The result is the larger of the two."
+  },
+  "val.min": {
+    "a": "The first number.",
+    "b": "The second number. The result is the smaller of the two."
+  },
+  "val.sqrt": {
+    "a": "The number to take the square root of. The result is rounded down."
+  },
+  "val.diff": {
+    "a": "The first number.",
+    "b": "The second number. The result is the larger number minus the smaller one, so it is never below 0."
+  },
+  "val.clamp": {
+    "a": "The number to keep in the range.",
+    "low": "The lowest result. A smaller number is raised to this value.",
+    "high": "The highest result. A larger number is lowered to this value."
+  },
+  "val.mod": {
+    "a": "The number to divide.",
+    "b": "The number to divide by. Do not use 0."
+  },
+  "val.angle": {
+    "a": "The unit that the direction starts from.",
+    "b": "The unit that the direction points to. The result is 0 to 255, where 0 is up."
+  },
+  "val.memory": {
+    "addr": "The memory address to read, usually in hex. The result is the 4-byte value at that address. Remastered ends the game when it does not permit the address."
+  },
+  "val.bitand": {
+    "a": "The first number.",
+    "b": "The second number. Its set bits choose the bits of the first number to keep."
+  },
+  "val.bitor": {
+    "a": "The first number.",
+    "b": "The second number. Its set bits are turned on in the result."
+  },
+  "val.bitxor": {
+    "a": "The first number.",
+    "b": "The second number. Its set bits are flipped in the result."
+  },
+  "val.shl": {
+    "a": "The number to shift.",
+    "b": "The number of bit places to shift left, 0 to 31. Each place doubles the value."
+  },
+  "val.shr": {
+    "a": "The number to shift.",
+    "b": "The number of bit places to shift right, 0 to 31. Each place halves the value, rounded down."
+  },
+  "cond.unitdead": {
+    "unit": "The unit to check. A unit that is dying counts as dead."
+  },
+  "cond.unitalive": {
+    "unit": "The unit to check. A unit that is dying or dead is not alive."
+  },
+  "cond.locale": {
+    "lang": "The language to check. The condition is true only when StarCraft runs in this language on this computer."
+  },
+  "cond.pname": {
+    "player": "The player whose name is checked.",
+    "text": "The name that the player must have, as it shows in the lobby."
+  },
+  "cond.curplayer": {
+    "cmp": "How the number of the current player compares with the number of the player.",
+    "player": "The player to compare the current player with. Player 1 is less than Player 2."
+  },
+  "cond.chat": {
+    "text": "The exact chat text to wait for. The condition is true in the cycle after a line with exactly this text shows on this computer. Lines sent only to allies or to one player are not seen by every computer."
+  },
+  "cond.trains": {
+    "unit": "The unit that trains or builds. It comes from a unit loop, a unit selected on the map, or a unit variable.",
+    "type": "The unit type to look for, in the unit's training or build queue."
+  },
+  "cond.queueempty": {
+    "unit": "The unit to check. Research and upgrades do not count in its queue."
+  },
+  "val.dirx": {
+    "d": "The distance in pixels from the start point. One tile is 32 pixels.",
+    "a": "The direction, 0 to 255. 0 is up, 64 is right, 128 is down and 192 is left."
+  },
+  "val.diry": {
+    "d": "The distance in pixels from the start point. One tile is 32 pixels.",
+    "a": "The direction, 0 to 255. 0 is up, 64 is right, 128 is down and 192 is left."
+  },
+  "val.unitcountdone": {
+    "unit": "The unit type to count. Only finished units count. Units in construction or in training do not.",
+    "player": "The player whose finished units are counted. The current player is the default."
+  },
+  "val.playerstat": {
+    "player": "The player whose count is read. The current player is the default.",
+    "stat": "The count to read, as the score screen shows it. Units can be made, owned, lost or killed. Buildings and factories can be made, owned, lost or razed."
+  },
+  "val.startx": {
+    "player": "The player whose start location is read. The value is 0 for a player with no start location."
+  },
+  "val.starty": {
+    "player": "The player whose start location is read. The value is 0 for a player with no start location."
+  },
+  "val.selcount": {
+    "player": "The player whose selected units are counted, from 0 to 12. The current player is the default."
+  },
+  "val.damagemult": {
+    "dtype": "The damage type of the weapon: explosive, concussive, normal or ignore armor.",
+    "size": "The unit size: small, medium, large or independent."
+  },
+  "cond.unitordertarget": {
+    "unit": "The unit that has the order. It comes from a unit loop, a unit selected on the map, or a unit variable.",
+    "order": "The order to check, by its number in orders.dat, such as Attack Unit. A variable can be used too.",
+    "target": "The unit that the order is on, such as the unit that is attacked or followed."
+  },
+  "cond.unitcasts": {
+    "unit": "The unit that casts the order. Its location is set to this unit when the condition is true.",
+    "order": "The order on a point to check, by its number in orders.dat, such as a spell. When the condition is true, the unit is stopped so the order does not occur.",
+    "range": "The largest distance in pixels from the unit to the point. One tile is 32 pixels.",
+    "unitloc": "The location that receives the unit when the condition is true.",
+    "pointloc": "The location that receives the point of the order when the condition is true."
+  },
+  "cond.unitcastsunit": {
+    "unit": "The unit that casts the order. Its location is set to this unit when the condition is true.",
+    "order": "The order on a unit to check, by its number in orders.dat, such as Yamato Gun. When the condition is true, the unit is stopped so the order does not occur.",
+    "range": "The largest distance in pixels from the unit to the target unit. One tile is 32 pixels.",
+    "unitloc": "The location that receives the unit when the condition is true.",
+    "pointloc": "The location that receives the target unit when the condition is true."
+  },
+  "cond.unitkilledby": {
+    "unit": "The unit to check. It comes from a unit loop, a unit selected on the map, or a unit variable.",
+    "player": "The player who attacked the unit last. Pick a player, or the current player."
+  },
+  "cond.chatstarts": {
+    "text": "The start of the chat line to wait for. A line that starts with this text makes the condition true. Add a trailing space when a value follows, as in -give followed by a space."
+  },
+  "cond.chatcontains": {
+    "text": "The text to find anywhere in the chat line. Short texts are also found inside longer words."
+  },
+  "val.chatnumber": {
+    "text": "The text before the number in the chat line, such as -give followed by a space. The value is the whole number after it, or 0 when there is none."
+  },
+  "val.tileat": {
+    "part": "What to read: the tile number, or the tile group that the tile belongs to.",
+    "where": "The location whose center tile is read. A location outside the map gives the tile at the nearest edge."
+  },
+  "val.tileatxy": {
+    "part": "What to read: the tile number, or the tile group that the tile belongs to.",
+    "x": "The x position in pixels. One tile is 32 pixels. A position outside the map gives the tile at the nearest edge.",
+    "y": "The y position in pixels. One tile is 32 pixels. A position outside the map gives the tile at the nearest edge."
+  },
+  "val.countat": {
+    "unit": "The unit type or group to count: a kind of unit, or Any unit, Men, Buildings or Factories.",
+    "player": "The player or group of players whose units are counted.",
+    "where": "The location where the units are counted. Anywhere counts the whole map."
+  },
+  "val.tileatunit": {
+    "part": "What to read: the tile number, or the tile group that the tile belongs to.",
+    "unit": "The unit whose center tile is read. A unit in the air gives the tile below it."
+  },
+  "val.locdistance": {
+    "a": "The first location. The distance is measured between the centers of the two locations.",
+    "b": "The second location. The distance is in pixels, and one tile is 32 pixels."
+  },
+  "val.pointdistance": {
+    "x1": "The x position of the first point, in pixels. One tile is 32 pixels.",
+    "y1": "The y position of the first point, in pixels. One tile is 32 pixels.",
+    "x2": "The x position of the second point, in pixels. One tile is 32 pixels.",
+    "y2": "The y position of the second point, in pixels. One tile is 32 pixels."
+  },
+  "val.locangle": {
+    "a": "The first location. The direction starts at its center.",
+    "b": "The second location. The direction points to its center. The result is 0 to 255, where 0 is up."
+  }
+}
