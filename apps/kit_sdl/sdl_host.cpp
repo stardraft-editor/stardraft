@@ -1126,6 +1126,10 @@ void SdlHost::paintNow() {
 }
 
 void SdlHost::renderDirty() {
+    // Not in the middle of a frame (paintNow from a view's paint, or from work that a paint starts): a second ImGui
+    // frame there makes and frees the frame's textures while the first frame still uses them (crash reports #317-#338:
+    // SDL_RemoveFromHashTable under ImGui_ImplSDLGPU3_UpdateTexture). The frame that runs paints the windows.
+    if (gDrawingFrame) return;
     struct Drawing {
         Drawing() { gDrawingFrame = true; }
         ~Drawing() { gDrawingFrame = false; }
