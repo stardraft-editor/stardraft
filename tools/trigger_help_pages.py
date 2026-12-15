@@ -273,7 +273,7 @@ def main():
     eud = eud_page(cli(a.cli, "trigger-blocks"), pdocs)
     changed = []
     for path, text in ((CLASSIC_PAGE, classic), (EUD_PAGE, eud)):
-        old = open(path, "rb").read().decode("utf-8") if os.path.exists(path) else None
+        old = open(path, "rb").read().decode("utf-8").replace("\r\n", "\n") if os.path.exists(path) else None  # (a checkout may have CRLF)
         if old != text:
             changed.append(os.path.relpath(path, ROOT))
             if not a.check:
