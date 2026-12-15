@@ -216,7 +216,7 @@
 <tr><td>0x0100</td><td>Own</td><td>Must target a player's own units.</td><td>With Own (0x0100), the target must belong to the attacker's player.</td></tr>
 </table>
 <ul>
-<li>Values: the 9 bits 0x001 to 0x100. The game tests no higher bit, so such a bit has no effect. No bit makes the game crash.</li>
+<li>Only the 9 bits 0x001 to 0x100 have an effect: the game tests no higher bit. No bit makes the game crash.</li>
 <li>Special values: without Air (0x001) and Ground (0x002), the weapon cannot target any unit.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -328,7 +328,7 @@
 <p>All weapons also follow these ID rules: weapons 100 to 129 have the <a href="#unis-overflow" title="A map in the original StarCraft format keeps its unit settings in the UNIS section, which has damage values for weapons 0 to 99 only."><em>UNIS Overflow</em></a> rule. The value 130 in a unit's weapon field means "no weapon". The computer AI then gives that weapon a strength of 1, or 0 when the unit's other weapon has a higher strength.</p>
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <h3 id="006-spider-mines">#006 Spider Mines</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <ul>
 <li><a href="#status-panel-weapon" title="Some icons in the status panel show the damage of a fixed weapon in their tooltip:"><em>Status Panel Weapon</em></a> of the Spider Mines of a Vulture.</li>
 </ul>
@@ -341,13 +341,13 @@
 <li><a href="#range-bonus-weapon" title="The game adds 3 tiles (96 pixels) to the Maximum range of these weapons, for some units only."><em>Range Bonus Weapon</em></a>: +3 tiles in Brood War, for 17 Alan Schezar and 18 Alan Schezar Turret only. It needs no upgrade.</li>
 </ul>
 <h3 id="032-lockdown">#032 Lockdown</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Lockdown) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a>.</li>
 </ul>
 <h3 id="033-emp-shockwave">#033 EMP Shockwave</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <ul>
 <li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>: its Inner splash range is the area of each EMP Shockwave (Explosion type 8).</li>
 </ul>
@@ -356,7 +356,7 @@
 <li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (EMP Shockwave, against energy and against shields).</li>
 </ul>
 <h3 id="034-irradiate">#034 Irradiate</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <ul>
 <li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>: its Weapon cooldown is the time of each Irradiate (Explosion type 9), and its damage is the damage of each Irradiate.</li>
 <li>Irradiate damages the units with the units.dat Organic flag near the irradiated unit (32 pixels), the irradiated unit too, but not buildings, burrowed units, 35 Larva, 36 Egg and 97 Lurker Egg. A burrowed irradiated unit damages only itself. An irradiated unit in a transport damages the organic units in the same transport, at any distance.</li>
@@ -370,36 +370,36 @@
 <li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Irradiate) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a>.</li>
 </ul>
 <h3 id="050-venom">#050 Venom</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <h3 id="051-venom-unclean-one">#051 Venom (Unclean One)</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <h3 id="054-suicide-infested-terran">#054 Suicide (Infested Terran)</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <ul>
 <li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>: its Outer splash range is the largest distance at which a unit with a suicide attack (orders 134 and 135) explodes, whatever weapon the unit has.</li>
 </ul>
 <h3 id="056-parasite">#056 Parasite</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Parasite) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a>.</li>
 </ul>
 <h3 id="057-spawn-broodlings">#057 Spawn Broodlings</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Spawn Broodlings).</li>
 </ul>
 <h3 id="058-ensnare">#058 Ensnare</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Ensnare) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a>.</li>
 </ul>
 <h3 id="059-dark-swarm">#059 Dark Swarm</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <h3 id="060-plague">#060 Plague</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <ul>
 <li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>: its Damage amount gives the damage of each Plague (Explosion type 11).</li>
 </ul>
@@ -409,28 +409,28 @@
 <li>When the AI counts the hit points of the targets for Plague, it counts only hit points. For the other spells, it also counts shields.</li>
 </ul>
 <h3 id="061-consume">#061 Consume</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <h3 id="068-psi-assault">#068 Psi Assault</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <h3 id="069-psi-assault-tassadar">#069 Psi Assault (Tassadar)</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <h3 id="079-pulse-cannon">#079 Pulse Cannon</h3>
 <ul>
 <li><a href="#status-panel-weapon" title="Some icons in the status panel show the damage of a fixed weapon in their tooltip:"><em>Status Panel Weapon</em></a> of the Interceptors of a Carrier.</li>
 </ul>
 <h3 id="082-scarab">#082 Scarab</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <ul>
 <li><a href="#status-panel-weapon" title="Some icons in the status panel show the damage of a fixed weapon in their tooltip:"><em>Status Panel Weapon</em></a> of the Scarabs of a Reaver.</li>
 </ul>
 <h3 id="083-stasis-field">#083 Stasis Field</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Stasis Field).</li>
 </ul>
 <h3 id="084-psi-storm">#084 Psi Storm</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <ul>
 <li>Its splash can damage the attacker. The splash of each other weapon skips the attacker.</li>
 <li>It marks each unit that it hits. A marked unit takes no Psi Storm damage until the next spell update (at most 8 frames later), so two storms on the same place do not add their damage.</li>
@@ -440,7 +440,7 @@
 <li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Psionic Storm).</li>
 </ul>
 <h3 id="102-restoration">#102 Restoration</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Restoration, also to remove a Parasite).</li>
@@ -453,17 +453,17 @@
 <li>In StarCraft: Remastered, the limit of this weapon is 80% of the bullet limit: 320 of 400 bullets when the game uses the larger bullet limit.</li>
 </ul>
 <h3 id="105-mind-control">#105 Mind Control</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <h3 id="106-feedback">#106 Feedback</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <ul>
 <li><a href="#fixed-spell-weapon" title="The game reads values of this weapon by its ID for the effect of a spell."><em>Fixed Spell Weapon</em></a>: Feedback deals damage with its Weapon type. The damage is the target's energy, not the Damage amount.</li>
 </ul>
 <h3 id="107-optical-flare">#107 Optical Flare</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <p><strong>Computer AI:</strong> <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a></p>
 <h3 id="108-maelstrom">#108 Maelstrom</h3>
-<p><strong>Behaviors:</strong> <a href="#disruption-web-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Disruption Web Weapon</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#web-proof-weapon" title="A ground unit under a Disruption Web can make a bullet only of these weapons:"><em>Web-Proof Weapon</em></a></p>
 <p><strong>Computer AI</strong></p>
 <ul>
 <li><a href="#ai-target-weapon" title="The computer AI picks the targets of a spell with this weapon's Target flags, whatever weapons the caster has."><em>AI Target Weapon</em></a> (Maelstrom) and has the <a href="#ai-recast-check" title="When a computer player casts a spell with one of these weapons and the target already has the effect, the caster stops the order and does not cast."><em>AI Recast Check</em></a>.</li>
@@ -478,7 +478,7 @@
 <h3 id="unis-overflow">UNIS Overflow</h3>
 <p>A map in the original StarCraft format keeps its unit settings in the UNIS section, which has damage values for weapons 0 to 99 only. When a unit with one of the weapons 100 to 129 does not use the default settings, the game reads incorrect values for that weapon: the Damage amount is the map's Damage bonus value for weapon (ID - 100), and the Damage bonus comes from memory after the section. The game then writes these values into the weapon's data for the game. The Brood War section (UNIx) has all 130 weapons and does not have this problem.</p>
 <p>Applies to: weapons 100 to 129 (100 Neutron Flare to 129 Gauss Rifle13).</p>
-<h3 id="disruption-web-weapon">Disruption Web Weapon</h3>
+<h3 id="web-proof-weapon">Web-Proof Weapon</h3>
 <p>A ground unit under a Disruption Web can make a bullet only of these weapons: with any other weapon, it makes no bullet, whatever the weapon's data. The normal attack of a unit under the web does not start at all, and a Reaver under the web does not launch Scarabs. So these weapons are the ones that still work there: spells, Spider Mines, the Infested Terran, and the other weapons of the list. A unit in the air is not under the web.</p>
 <p>Applies to: 6 Spider Mines, 32 Lockdown, 33 EMP Shockwave, 34 Irradiate, 50 Venom, 51 Venom (Unclean One), 54 Suicide (Infested Terran), 56 Parasite, 57 Spawn Broodlings, 58 Ensnare, 59 Dark Swarm, 60 Plague, 61 Consume, 68 Psi Assault, 69 Psi Assault (Tassadar), 82 Scarab, 83 Stasis Field, 84 Psi Storm, 102 Restoration, 105 Mind Control, 106 Feedback, 107 Optical Flare, 108 Maelstrom.</p>
 <h3 id="fixed-spell-weapon">Fixed Spell Weapon</h3>

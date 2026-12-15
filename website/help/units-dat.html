@@ -336,7 +336,7 @@
 <ul>
 <li>The game never reads this field. A value has no effect.</li>
 <li>The hits of one attack come from the unit's iscript: each attack opcode fires the weapon once, and fires it twice when the weapon's Damage Factor (weapons.dat) is exactly 2. A Damage Factor above 2 still fires once.</li>
-<li>The damage that the status panel shows on the weapon icon is Damage Amount × Damage Factor, with fixed exceptions (see <a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>Double-Hit Display</em></a>). This field is not part of it.</li>
+<li>The damage that the status panel shows on the weapon icon is Damage Amount × Damage Factor, with fixed exceptions (see <a href="#x2-damage-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>x2 Damage Display</em></a>). This field is not part of it.</li>
 <li>The stock values match the iscripts: for example, the Firebat has 3 here and its iscript fires 3 flames. The game itself does not use the value.</li>
 </ul>
 <h3 id="air-weapon">Air weapon</h3>
@@ -532,7 +532,7 @@
 <li>In StarCraft: Remastered, a map can change it (EUD).</li>
 </ul>
 <ul>
-<li>Values: any set of the 32 bits. No bit makes the game crash. In patch 1.17, no code tests the bits 0x40000 and 0x800000.</li>
+<li>Any set of the 32 bits is safe: no bit makes the game crash. In patch 1.17, no code tests the bits 0x40000 and 0x800000.</li>
 </ul>
 <p><strong>Needs:</strong></p>
 <ul>
@@ -634,7 +634,7 @@
 <blockquote><p>Address: 0x662BF0 &middot; EPD: 221731</p><p>Size: u16 x 228 &middot; SC:R: Read &amp; write</p><p>Stores: <a href="sfxdata-dat.html">sfxdata.dat</a> ID.</p></blockquote>
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is selected.</p>
 <ul>
-<li>Values: a sfxdata.dat entry not below <a href="#what-sound-start">What sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
+<li>The value must not be below <a href="#what-sound-start">What sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
 <li>A bad value: End = Start - 1 makes the random pick divide by 0 (End - Start + 1), so the game crashes when a player selects the unit. A lower End makes the pick take a sound from Start upward.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -658,7 +658,7 @@
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is being excessively selected (the source calls it Annoyed End). Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
-<li>Values: a sfxdata.dat entry not below <a href="#piss-sound-start">Piss sound start</a>.</li>
+<li>The value must not be below <a href="#piss-sound-start">Piss sound start</a>.</li>
 <li>A bad value: an End below Start never plays a Piss sound: the click count test always fails, so the game resets the count and plays a What sound. The game does not crash.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -681,7 +681,7 @@
 <p>Last <a href="sfxdata-dat.html">sfxdata.dat</a> index of the range for the sounds played when the unit is ordered. Only entries 0 to 105 have this field.</p>
 <ul>
 <li>Entries: 0 to 105 only. The other units have no value for this field.</li>
-<li>Values: a sfxdata.dat entry not below <a href="#yes-sound-start">Yes sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
+<li>The value must not be below <a href="#yes-sound-start">Yes sound start</a>. When End is equal to Start, the game always plays that one sound.</li>
 <li>A bad value: End = Start - 1 makes the random pick divide by 0, so the game crashes when the player gives the unit an order.</li>
 </ul>
 <p><strong>Hardcoded:</strong></p>
@@ -800,7 +800,7 @@
 <p><strong>Behaviors:</strong> <a href="#bunker-shooter" title="The unit can attack from inside a Bunker."><em>Bunker Shooter</em></a></p>
 <ul>
 <li><a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:"><em>Range Upgrade</em></a> of U-238 Shells (upgrade 16): +1 tile.</li>
-<li>When it changes owner, the new owner gets Stim Packs and the U-238 Shells level of the old owner. See <a href="#owner-change-gifts" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gifts</em></a>.</li>
+<li>When it changes owner, the new owner gets Stim Packs and the U-238 Shells level of the old owner. See <a href="#owner-change-gift" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gift</em></a>.</li>
 <li>The iscript command grdsprol tests whether the ground is walkable with the <a href="#unit-size-left">Unit size</a> fields of this unit. So a change of the Marine's Unit size changes where grdsprol can make a sprite, for all units.</li>
 </ul>
 <p><strong>Computer AI:</strong> <a href="#ai-stim-user" title="The computer AI uses Stim Packs on the unit, when the unit is healthy and has a strong target in range."><em>AI Stim User</em></a> &middot; <a href="#ai-bunker-crew" title="The computer AI puts the unit in Bunkers."><em>AI Bunker Crew</em></a> &middot; <a href="#ai-always-recruitable" title="The computer AI takes the unit into attacks at any health."><em>AI Always Recruitable</em></a></p>
@@ -813,7 +813,7 @@
 <ul>
 <li><a href="#cloaker" title="The unit can cloak with a fixed tech:"><em>Cloaker</em></a> with Personnel Cloaking.</li>
 <li><a href="#sight-upgrade" title="A fixed upgrade sets the unit's sight range to 11."><em>Sight Upgrade</em></a> of Ocular Implants and the <a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Moebius Reactor.</li>
-<li>When it changes owner, the new owner gets Lockdown, Personnel Cloaking, Ocular Implants and Moebius Reactor (the levels of the old owner). See <a href="#owner-change-gifts" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gifts</em></a>.</li>
+<li>When it changes owner, the new owner gets Lockdown, Personnel Cloaking, Ocular Implants and Moebius Reactor (the levels of the old owner). See <a href="#owner-change-gift" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gift</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -846,12 +846,12 @@
 </ul>
 <h3 id="005-terran-siege-tank-tank-mode">#005 Terran Siege Tank (Tank Mode)</h3>
 <ul>
-<li><a href="#siege-tank" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank</em></a>: it can change to Siege Mode (30).</li>
+<li><a href="#siege-tank-type" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank Type</em></a>: it can change to Siege Mode (30).</li>
 <li>The game reads its Attack unit order at a fixed index when the tank turret attacks.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>The AI treats Tank Mode and Siege Mode as one unit: see <a href="#ai-tank" title="The computer AI treats 5 and 30 as one unit:"><em>AI Tank</em></a>.</li>
+<li>The AI treats Tank Mode and Siege Mode as one unit: see <a href="#ai-tank-pair" title="The computer AI treats 5 and 30 as one unit:"><em>AI Tank Pair</em></a>.</li>
 </ul>
 <h3 id="006-tank-turret-tank-mode">#006 Tank Turret (Tank Mode)</h3>
 <ul>
@@ -883,7 +883,7 @@
 <h3 id="009-terran-science-vessel">#009 Terran Science Vessel</h3>
 <ul>
 <li><a href="#energy-upgrade" title="The unit's maximum energy is 250 with its fixed upgrade, else 200 (a unit with the Hero flag always has 250)."><em>Energy Upgrade</em></a> of Titan Reactor.</li>
-<li>When it changes owner, the new owner gets Defensive Matrix, Irradiate, EMP Shockwave and the Titan Reactor level. See <a href="#owner-change-gifts" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gifts</em></a>.</li>
+<li>When it changes owner, the new owner gets Defensive Matrix, Irradiate, EMP Shockwave and the Titan Reactor level. See <a href="#owner-change-gift" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gift</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -893,7 +893,7 @@
 </ul>
 <h3 id="010-gui-montag-firebat">#010 Gui Montag (Firebat)</h3>
 <ul>
-<li><a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>Double-Hit Display</em></a> and is a <a href="#bunker-shooter" title="The unit can attack from inside a Bunker."><em>Bunker Shooter</em></a>.</li>
+<li><a href="#x2-damage-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>x2 Damage Display</em></a> and is a <a href="#bunker-shooter" title="The unit can attack from inside a Bunker."><em>Bunker Shooter</em></a>.</li>
 <li>Its attack in a Bunker shows a flame at 16 facings (sprite 378), not the usual flash. <em>Shared only with 32 Firebat.</em></li>
 </ul>
 <h3 id="011-terran-dropship">#011 Terran Dropship</h3>
@@ -925,7 +925,7 @@
 </ul>
 <h3 id="014-terran-nuclear-missile">#014 Terran Nuclear Missile</h3>
 <ul>
-<li>Unit is <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>, <a href="#trigger-proof" title="Trigger actions skip the unit:"><em>Trigger-Proof</em></a>, <a href="#cloak-field-proof" title="An Arbiter's cloaking field does not cloak the unit."><em>Cloak-Field-Proof</em></a> and a <a href="#stray-unit" title="After a change of owner, the unit gets no idle order from its new owner."><em>Stray Unit</em></a>.</li>
+<li>Unit is <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>, <a href="#trigger-proof" title="Trigger actions skip the unit:"><em>Trigger-Proof</em></a>, <a href="#cloak-field-proof" title="An Arbiter's cloaking field does not cloak the unit."><em>Cloak-Field-Proof</em></a> and a <a href="#keeps-order-on-owner-change" title="After a change of owner, the unit gets no idle order from its new owner."><em>Keeps Order on Owner Change</em></a>.</li>
 <li>It gives no vision, whatever its Sight Range is.</li>
 <li>The Select command does not add it to a selection.</li>
 <li>Its launch uses its own Unit Size (Up and Left) as fixed flight limits: it climbs to its top bound, appears 320 pixels above the target and falls.</li>
@@ -968,11 +968,11 @@
 </ul>
 <h3 id="023-edmund-duke-tank-mode">#023 Edmund Duke (Tank Mode)</h3>
 <ul>
-<li><a href="#siege-tank" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank</em></a>: it changes to Edmund Duke (Siege Mode, 25).</li>
+<li><a href="#siege-tank-type" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank Type</em></a>: it changes to Edmund Duke (Siege Mode, 25).</li>
 </ul>
 <h3 id="025-edmund-duke-siege-mode">#025 Edmund Duke (Siege Mode)</h3>
 <ul>
-<li><a href="#siege-tank" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank</em></a>: it changes back to Edmund Duke (Tank Mode, 23).</li>
+<li><a href="#siege-tank-type" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank Type</em></a>: it changes back to Edmund Duke (Tank Mode, 23).</li>
 </ul>
 <h3 id="028-norad-ii-battlecruiser-and-029-hyperion-battlecruiser">#028 Norad II (Battlecruiser) and #029 Hyperion (Battlecruiser)</h3>
 <ul>
@@ -980,13 +980,13 @@
 </ul>
 <h3 id="030-terran-siege-tank-siege-mode">#030 Terran Siege Tank (Siege Mode)</h3>
 <ul>
-<li><a href="#siege-tank" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank</em></a>: it changes back to Tank Mode (5).</li>
+<li><a href="#siege-tank-type" title="The unit changes between Tank Mode and Siege Mode:"><em>Siege Tank Type</em></a>: it changes back to Tank Mode (5).</li>
 <li>When a selection holds a Siege Mode tank, the siege button is off and the move buttons do not work.</li>
 <li>In StarCraft: Remastered, the production tab of the observer and replay view does not show this unit. <em>Shared with 4, 6, 31 and 35.</em></li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>See <a href="#ai-tank" title="The computer AI treats 5 and 30 as one unit:"><em>AI Tank</em></a>. The AI's Siege Mode tank adds 25% to its threat.</li>
+<li>See <a href="#ai-tank-pair" title="The computer AI treats 5 and 30 as one unit:"><em>AI Tank Pair</em></a>. The AI's Siege Mode tank adds 25% to its threat.</li>
 </ul>
 <h3 id="031-tank-turret-siege-mode">#031 Tank Turret (Siege Mode)</h3>
 <ul>
@@ -995,9 +995,9 @@
 </ul>
 <h3 id="032-terran-firebat">#032 Terran Firebat</h3>
 <ul>
-<li><a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>Double-Hit Display</em></a> and is a <a href="#bunker-shooter" title="The unit can attack from inside a Bunker."><em>Bunker Shooter</em></a>.</li>
+<li><a href="#x2-damage-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>x2 Damage Display</em></a> and is a <a href="#bunker-shooter" title="The unit can attack from inside a Bunker."><em>Bunker Shooter</em></a>.</li>
 <li>Its attack in a Bunker shows a flame at 16 facings (sprite 378), not the usual flash. <em>Shared only with 10.</em></li>
-<li>When it changes owner, the new owner gets Stim Packs. See <a href="#owner-change-gifts" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gifts</em></a>.</li>
+<li>When it changes owner, the new owner gets Stim Packs. See <a href="#owner-change-gift" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gift</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -1025,7 +1025,7 @@
 </ul>
 <h3 id="035-zerg-larva">#035 Zerg Larva</h3>
 <ul>
-<li><a href="#morph-source" title="The unit can morph into another unit:"><em>Morph Source</em></a>, <a href="#queue-locked" title="The player cannot cancel the unit's build or morph from its queue."><em>Queue Locked</em></a>, <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> and <a href="#recall-proof" title="Recall does not take the unit."><em>Recall-Proof</em></a>.</li>
+<li><a href="#morph-source" title="The unit can morph into another unit:"><em>Morph Source</em></a>, <a href="#cannot-cancel" title="The player cannot cancel the unit's build or morph from its queue."><em>Cannot Cancel</em></a>, <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a> and <a href="#recall-proof" title="Recall does not take the unit."><em>Recall-Proof</em></a>.</li>
 <li>It never blocks moving units, and moving units never block it. It blocks only buildings. <em>Needs a game test.</em></li>
 <li>When it is attacked, it does nothing: it does not flee and does not remember the attacker.</li>
 <li>Consume cannot target it.</li>
@@ -1059,7 +1059,7 @@
 </ul>
 <h3 id="038-zerg-hydralisk">#038 Zerg Hydralisk</h3>
 <ul>
-<li><a href="#morph-source" title="The unit can morph into another unit:"><em>Morph Source</em></a> (into the Lurker, 103) and <a href="#queue-locked" title="The player cannot cancel the unit's build or morph from its queue."><em>Queue Locked</em></a>.</li>
+<li><a href="#morph-source" title="The unit can morph into another unit:"><em>Morph Source</em></a> (into the Lurker, 103) and <a href="#cannot-cancel" title="The player cannot cancel the unit's build or morph from its queue."><em>Cannot Cancel</em></a>.</li>
 <li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:"><em>Speed Upgrade</em></a> of Muscular Augments and the <a href="#range-upgrade" title="A fixed upgrade adds weapon range and target acquisition range:"><em>Range Upgrade</em></a> of Grooved Spines (+1 tile).</li>
 <li>A burrowed Hydralisk that gets the morph order unburrows first.</li>
 </ul>
@@ -1108,7 +1108,7 @@
 </ul>
 <h3 id="043-zerg-mutalisk">#043 Zerg Mutalisk</h3>
 <ul>
-<li><a href="#morph-source" title="The unit can morph into another unit:"><em>Morph Source</em></a> (into the Guardian and the Devourer) and <a href="#queue-locked" title="The player cannot cancel the unit's build or morph from its queue."><em>Queue Locked</em></a>.</li>
+<li><a href="#morph-source" title="The unit can morph into another unit:"><em>Morph Source</em></a> (into the Guardian and the Devourer) and <a href="#cannot-cancel" title="The player cannot cancel the unit's build or morph from its queue."><em>Cannot Cancel</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -1170,7 +1170,7 @@
 <ul>
 <li>Unit has <a href="#free-speed" title="The unit always has its speed bonus, with no upgrade."><em>Free Speed</em></a>.</li>
 <li>57 Yggdrasill's supply panel shows an armor row. <em>Shared only with 42.</em></li>
-<li>77 Fenix (Zealot) also has a <a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>Double-Hit Display</em></a>.</li>
+<li>77 Fenix (Zealot) also has a <a href="#x2-damage-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>x2 Damage Display</em></a>.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -1229,7 +1229,7 @@
 <li>The Basic Structure button shows only when the player can build one of 154, 156, 157, 160, 162, 164, 166 and 172. The Advanced Structure button shows only when the player can build one of 155, 159, 163, 165, 167, 169, 170 and 171. A new building in one of these menus does not make the button show.</li>
 </ul>
 <h3 id="065-protoss-zealot">#065 Protoss Zealot</h3>
-<p><strong>Behaviors:</strong> <a href="#double-hit-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>Double-Hit Display</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#x2-damage-display" title="The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is."><em>x2 Damage Display</em></a></p>
 <ul>
 <li><a href="#speed-upgrade" title="A fixed upgrade gives the unit its speed bonus:"><em>Speed Upgrade</em></a> of Leg Enhancements.</li>
 </ul>
@@ -1295,7 +1295,7 @@
 </ul>
 <h3 id="072-protoss-carrier">#072 Protoss Carrier</h3>
 <ul>
-<li><a href="#hangar-unit" title="The unit has a hangar."><em>Hangar Unit</em></a> with Interceptors.</li>
+<li><a href="#has-hangar" title="The unit has a hangar."><em>Has Hangar</em></a> with Interceptors.</li>
 <li>Hold Position gives it the Carrier hold order (57).</li>
 <li>It can attack whenever it has an Interceptor, whatever its weapons are.</li>
 </ul>
@@ -1306,7 +1306,7 @@
 <li>A computer player's Carrier (not 82 Gantrithor) retreats when it has 2 Interceptors or fewer, in the hangar and outside together.</li>
 </ul>
 <h3 id="073-protoss-interceptor">#073 Protoss Interceptor</h3>
-<p><strong>Behaviors:</strong> <a href="#fighter" title="The unit is made and launched by a Hangar Unit."><em>Fighter</em></a> &middot; <a href="#stray-unit" title="After a change of owner, the unit gets no idle order from its new owner."><em>Stray Unit</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#hangar-fighter" title="The unit is made and launched by a Hangar Unit."><em>Hangar Fighter</em></a> &middot; <a href="#keeps-order-on-owner-change" title="After a change of owner, the unit gets no idle order from its new owner."><em>Keeps Order on Owner Change</em></a> &middot; <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a></p>
 <ul>
 <li>Splash damage hurts an Interceptor only when it is the bullet's own target. The 1.17 game code: splash damage hurts an Interceptor only in the inner ring, where the damage is full. A ground splash hurts every unit in the inner ring, and an air splash gives the damage of the inner ring to the bullet's target or to one unit there. The middle and outer rings never hurt an Interceptor. <em>Needs a game test.</em></li>
 <li>Hallucination cannot target it.</li>
@@ -1317,7 +1317,7 @@
 </ul>
 <h3 id="081-warbringer-reaver-and-083-protoss-reaver">#081 Warbringer (Reaver) and #083 Protoss Reaver</h3>
 <ul>
-<li><a href="#hangar-unit" title="The unit has a hangar."><em>Hangar Unit</em></a> with Scarabs.</li>
+<li><a href="#has-hangar" title="The unit has a hangar."><em>Has Hangar</em></a> with Scarabs.</li>
 <li>Hold Position gives it the Reaver hold order (62).</li>
 <li>It cannot target air units.</li>
 <li>83: Unit gets Reaver Capacity (upgrade 36) and Scarab Damage (upgrade 35).</li>
@@ -1330,7 +1330,7 @@
 </ul>
 <h3 id="082-gantrithor-carrier">#082 Gantrithor (Carrier)</h3>
 <ul>
-<li><a href="#hangar-unit" title="The unit has a hangar."><em>Hangar Unit</em></a> with Interceptors.</li>
+<li><a href="#has-hangar" title="The unit has a hangar."><em>Has Hangar</em></a> with Interceptors.</li>
 <li>It never shows a rank: it shows a fixed string when its Unit map string is 0.</li>
 <li>The fixed string is stat_txt.tbl string 572.</li>
 </ul>
@@ -1346,7 +1346,7 @@
 </ul>
 <h3 id="085-protoss-scarab">#085 Protoss Scarab</h3>
 <ul>
-<li>Unit is <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>, a <a href="#fighter" title="The unit is made and launched by a Hangar Unit."><em>Fighter</em></a>, a <a href="#stray-unit" title="After a change of owner, the unit gets no idle order from its new owner."><em>Stray Unit</em></a> and <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a>.</li>
+<li>Unit is <a href="#unselectable" title="The player cannot select the unit by a click or by a drag box."><em>Unselectable</em></a>, a <a href="#hangar-fighter" title="The unit is made and launched by a Hangar Unit."><em>Hangar Fighter</em></a>, a <a href="#keeps-order-on-owner-change" title="After a change of owner, the unit gets no idle order from its new owner."><em>Keeps Order on Owner Change</em></a> and <a href="#mind-control-proof" title="Mind Control cannot target the unit."><em>Mind-Control-Proof</em></a>.</li>
 <li>The kills of its bullet go to its Reaver.</li>
 <li>A Scarab starts 25 pixels in front of its Reaver, with the Reaver's facing.</li>
 <li>A unit that a Scarab hits reacts against the Reaver, not against the Scarab.</li>
@@ -1421,7 +1421,7 @@
 <li>A cancelled 149 Extractor makes a new 41 Drone with the hit points of the old Drone. The Extractor becomes a 188 Vespene Geyser again, and the creep under it goes away.</li>
 </ul>
 <h3 id="114-terran-starport-155-protoss-robotics-facility-167-protoss-stargate">#114 Terran Starport, #155 Protoss Robotics Facility, #167 Protoss Stargate</h3>
-<p><strong>Behaviors:</strong> <a href="#launch-bay" title="The building blocks the units that it makes:"><em>Launch Bay</em></a></p>
+<p><strong>Behaviors:</strong> <a href="#spawns-beside" title="The building blocks the units that it makes:"><em>Spawns Beside</em></a></p>
 <h3 id="124-terran-missile-turret">#124 Terran Missile Turret</h3>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -1453,7 +1453,7 @@
 <h3 id="131-zerg-hatchery-132-zerg-lair-133-zerg-hive">#131 Zerg Hatchery, #132 Zerg Lair, #133 Zerg Hive</h3>
 <p><strong>Behaviors:</strong> <a href="#zerg-town-hall" title="The building makes Larvae:"><em>Zerg Town Hall</em></a> &middot; <a href="#creep-building" title="The building's creep area is a fixed box of 640 x 400 pixels cut by an ellipse, whatever its size."><em>Creep Building</em></a></p>
 <ul>
-<li>131 is a <a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a> and <a href="#queue-locked" title="The player cannot cancel the unit's build or morph from its queue."><em>Queue Locked</em></a>; 132 and 133 are <a href="#morph-building" title="The building is made by a morph of another building."><em>Morph Buildings</em></a>.</li>
+<li>131 is a <a href="#starting-unit" title="At the start of a melee game, each race gets fixed units:"><em>Starting Unit</em></a> and <a href="#cannot-cancel" title="The player cannot cancel the unit's build or morph from its queue."><em>Cannot Cancel</em></a>; 132 and 133 are <a href="#morph-building" title="The building is made by a morph of another building."><em>Morph Buildings</em></a>.</li>
 </ul>
 <h3 id="134-zerg-nydus-canal">#134 Zerg Nydus Canal</h3>
 <ul>
@@ -1548,13 +1548,13 @@
 <h3 id="cloak-field-proof">Cloak-Field-Proof</h3>
 <p>An Arbiter's cloaking field does not cloak the unit.</p>
 <p>Applies to: 14 Nuclear Missile, 71 Arbiter, 86 Danimoth.</p>
-<h3 id="stray-unit">Stray Unit</h3>
+<h3 id="keeps-order-on-owner-change">Keeps Order on Owner Change</h3>
 <p>After a change of owner, the unit gets no idle order from its new owner.</p>
 <p>Applies to: 14 Nuclear Missile, 73 Interceptor, 85 Scarab.</p>
-<h3 id="fighter">Fighter</h3>
-<p>The unit is made and launched by a <a href="#hangar-unit" title="The unit has a hangar."><em>Hangar Unit</em></a>. A Shield Battery cannot recharge it. It plays no Ready sound and no portrait when it is made. Give Units and Order skip it. The computer AI's spell searches skip it.</p>
+<h3 id="hangar-fighter">Hangar Fighter</h3>
+<p>The unit is made and launched by a <a href="#has-hangar" title="The unit has a hangar."><em>Has Hangar</em></a>. A Shield Battery cannot recharge it. It plays no Ready sound and no portrait when it is made. Give Units and Order skip it. The computer AI's spell searches skip it.</p>
 <p>Applies to: 73 Interceptor, 85 Scarab.</p>
-<h3 id="hangar-unit">Hangar Unit</h3>
+<h3 id="has-hangar">Has Hangar</h3>
 <p>The unit has a hangar. The kind of unit in it is fixed: Interceptors (73) for 72 and 82, Scarabs (85) for 81 and 83. The hangar holds 4 (Carrier) or 5 (Reaver); twice that with Carrier Capacity (43) or Reaver Capacity (36), or with the Hero flag. The Build Fighter command, the Set Hangar Count trigger action and the hangar row of the status panel work only for these units. When it dies, its hangar units die. When it changes owner, they change owner too and its build queue is emptied. A hallucination of a Reaver type gets hallucinated Scarabs. Unit counts in triggers add the docked hangar units.</p>
 <p>A Reaver type can attack only a ground target that it can reach, and only while it has a Scarab in its hangar.</p>
 <p>At launch, an Interceptor gets the <a href="#attack-unit">units.dat Attack unit</a> order of 73 and full shields, and its Carrier waits 7 frames before the next launch. A Scarab launches only when no other Scarab of its Reaver is out and the Reaver is not under Disruption Web. It gets the Attack unit order of 85, and the Reaver waits 60 frames.</p>
@@ -1574,7 +1574,7 @@
 <h3 id="bunker-shooter">Bunker Shooter</h3>
 <p>The unit can attack from inside a Bunker. Other units in a Bunker do nothing.</p>
 <p>Applies to: 0 Marine, 1 Ghost, 10 Gui Montag, 16 Sarah Kerrigan, 20 Jim Raynor (Marine), 32 Firebat, 99 Alexei Stukov, 100 Samir Duran, 104 Infested Duran.</p>
-<h3 id="double-hit-display">Double-Hit Display</h3>
+<h3 id="x2-damage-display">x2 Damage Display</h3>
 <p>The status panel shows the unit's damage ×2, whatever the weapon's Damage Factor is. This is display only: the real hits come from the iscript and the Damage Factor. (58 Valkyrie is the opposite case: it always shows ×1.)</p>
 <p>Applies to: 10 Gui Montag, 32 Firebat, 65 Zealot, 77 Fenix (Zealot).</p>
 <h3 id="speed-upgrade">Speed Upgrade</h3>
@@ -1631,10 +1631,10 @@
 <tr><td>49 Argus Talisman</td><td>63 Dark Archon</td></tr>
 <tr><td>51 Caduceus Reactor</td><td>34 Medic</td></tr>
 </table>
-<h3 id="owner-change-gifts">Owner Change Gifts</h3>
+<h3 id="owner-change-gift">Owner Change Gift</h3>
 <p>When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down). Examples: 0 Marine gives Stim Packs and U-238 Shells; 1 Ghost gives Lockdown and Personnel Cloaking; 9 Science Vessel gives Defensive Matrix, Irradiate and EMP Shockwave. The lists are a table in the game's code (23 units for techs, 25 for upgrades) that EUD cannot reach in SC:R.</p>
 <p>Applies to: the units in the game's tech and upgrade lists (0, 1, 9, 32 and others).</p>
-<h3 id="siege-tank">Siege Tank</h3>
+<h3 id="siege-tank-type">Siege Tank Type</h3>
 <p>The unit changes between Tank Mode and Siege Mode: 5 and 30, 23 and 25. Only these units take the Siege Mode and Tank Mode commands.</p>
 <p>Applies to: 5, 23, 25, 30.</p>
 <h3 id="goliath-type">Goliath Type</h3>
@@ -1668,7 +1668,7 @@
 <p>A cancelled morph gives back the old building: it does not die.</p>
 <p>When the computer AI counts its Zerg buildings, it adds the higher forms: a count of 131 adds 132 and 133, a count of 132 adds 133, a count of 141 adds 137, and a count of 143 adds 144 and 146. <em>Needs a game test.</em></p>
 <p>Applies to: 132 Lair, 133 Hive, 137 Greater Spire, 144 Spore Colony, 146 Sunken Colony.</p>
-<h3 id="queue-locked">Queue Locked</h3>
+<h3 id="cannot-cancel">Cannot Cancel</h3>
 <p>The player cannot cancel the unit's build or morph from its queue.</p>
 <p>Applies to: 35 Larva, 38 Hydralisk, 43 Mutalisk, 131 Hatchery, 132 Lair, 141 Spire, 143 Creep Colony.</p>
 <h3 id="mind-control-proof">Mind-Control-Proof</h3>
@@ -1705,7 +1705,7 @@
 <p>Move Unit and Give Units skip the unit, and Create Unit with Properties always makes it for player 12. A trigger gives a new one 1500 minerals or 5000 gas.</p>
 <p>Create Unit also makes these units for player 12. On the minimap, the copies of players 9 to 12 show in the resource color (cyan). They show through the fog of war at the map start, and their selection sounds play also for player 12. <em>Needs a game test.</em></p>
 <p>Applies to: 176, 177, 178 Mineral Field (Types 1-3), 188 Vespene Geyser.</p>
-<h3 id="launch-bay">Launch Bay</h3>
+<h3 id="spawns-beside">Spawns Beside</h3>
 <p>The building blocks the units that it makes: a new unit of the list appears beside the building, not on it.</p>
 <p>Applies to: 114 Starport (8, 9, 11, 12, 58), 155 Robotics Facility (69, 84), 167 Stargate (60, 70, 71, 72).</p>
 <h3 id="spell-unit">Spell Unit</h3>
@@ -1776,7 +1776,7 @@
 <p>Against a cloaked or burrowed 103 Lurker, the computer AI also uses 45 Queen. The 1.17 game code: a near 45 Queen of the AI with energy casts Ensnare at the attacker, but not when the attacker is a 103 Lurker. <em>Needs a game test.</em></p>
 <p>When a unit of the computer AI is attacked, a complete 107 Comsat Station of the AI with energy scans the attacker (order 139). It does this when the attacked unit can attack and is not a worker, or when it is a 125 Bunker with units in it.</p>
 <p>Applies to: 9 Science Vessel, 42 Overlord, 84 Observer.</p>
-<h3 id="ai-tank">AI Tank</h3>
+<h3 id="ai-tank-pair">AI Tank Pair</h3>
 <p>The computer AI treats 5 and 30 as one unit: it counts both, recruits either, and sieges its tanks at their posts.</p>
 <p>Applies to: 5, 30.</p>
 <h3 id="ai-trainer">AI Trainer</h3>
