@@ -21,7 +21,7 @@
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The game tests only 0 or not 0.</li>
-<li>Not 0: the order is an attack on its target. The game checks the target with the target flags of the <a href="#targeting">Targeting</a> weapon. When the target becomes an ally, the unit drops it. The computer AI does not pick another target for the unit, and the AI's harass list skips the unit.</li>
+<li>Not 0: the order is an attack on its target. The game checks the target with the target flags of the <a href="#targeting">Targeting</a> weapon. When the target becomes an ally, the unit drops it. When the computer AI picks a target for the unit, it counts the order's target as one candidate. The AI's harass list skips the unit.</li>
 <li>0: the game checks the target with the technology of the <a href="#energy">Energy</a> field.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
@@ -58,7 +58,8 @@
 <ul>
 <li>The game tests only 0 or not 0. A Shift command is queued only when the value is not 0.</li>
 <li>When the unit's current order is 2, 3, 23, 93, 152 or 175, the command replaces that order and is not queued, whatever this value is. See <a href="#queue-replace">Queue Replace</a>.</li>
-<li>A unit can have at most 8 queued orders. See <a href="#highlight">Highlight</a>.</li>
+<li>A player's queued (Shift) command is refused when the unit already has 8 queued orders. The same limit applies when the computer AI puts an order in front of a unit's queue. Orders that the game gives itself have no such limit. See <a href="#highlight">Highlight</a>.</li>
+<li>When 90% of the game's order places are in use, the game also refuses a player's queued (Shift) command.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
@@ -80,7 +81,7 @@
 <ul>
 <li>The game reads it for the range test, the cooldown and the checks of a <a href="#click-spell-order">Click Spell Order</a>, for the image script command castspell, and for the check of a clicked target.</li>
 <li>After a click spell, the unit waits for the weapon's <a href="weapons-dat.html#weapon-cooldown">Weapon cooldown</a> + a random -1 to +2 before it can cast again.</li>
-<li>Computer AI: before a computer player casts a spell, the game checks the target by this weapon's ID, not by the order's ID. See the <a href="weapons-dat.html#ai-recast-check">AI Recast Check</a> of weapons.dat. The check for Irradiate is in each case: the AI does not cast any of these spells on an irradiated target.</li>
+<li>Computer AI: just before a computer unit casts, the game checks the target by this weapon's ID, not by the order's ID. See the <a href="weapons-dat.html#ai-recast-check">AI Recast Check</a> of weapons.dat. The check for Irradiate is in each case of that list: the AI does not cast these spells on an irradiated target. An earlier AI check, while the unit goes to the target, tests the order IDs 115, 120, 122, 143, 144, 146 and 147.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="energy">Energy</h3>
@@ -94,9 +95,9 @@
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
 <li>The value is a techdata.dat entry: the order costs that technology's energy. The value 44 means no technology: the game then checks the order's own requirements.</li>
-<li>A value that is not a technology gives a cost of 0, and the game skips the technology check.</li>
+<li>A value above 44 gives a cost of 0. The player cannot give such an order: the technology check refuses it. While the order runs, the game skips the target check by technology.</li>
 <li>Orders 137 (Cast Recall) and 139 (Cast Scanner Sweep) do not read it. See <a href="#fixed-tech-cost">Fixed Tech Cost</a>.</li>
-<li>Computer AI: the AI's spell checks use a fixed technology for each spell, not this field.</li>
+<li>Computer AI: the AI's spell checks use a fixed technology for each spell for the requirements, but they take the energy cost from this field of the order.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <h3 id="animation">Animation</h3>
@@ -173,7 +174,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The game reads it only for the 7 orders in the table above. See <a href="#fog-target-order">Fog Target Order</a>.</li>
+<li>Only the 7 orders in the table above change to their Obscured order: each one looks for its target within 96 pixels when the fog of war goes away. See <a href="#fog-target-order">Fog Target Order</a>. For each order, the game also reads the field when the player picks a target (see the special value 189).</li>
 <li>The value 8 (Attack) gives the unit its own Attack unit order of units.dat, and its turret gets its own Attack unit order too.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
@@ -286,7 +287,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The game reads it only when it calculates the target point of a command for the selected units. When the value is not 0 and a selected unit has bit 1 of its pathing flags, the game corrects the target point with the units' pathing before it gives the order. <em>Needs a game test</em> for the exact effect.</li>
+<li>The game reads it only when it calculates the target point of a command for the selected units. When the value is not 0 and a selected unit has bit 1 of its pathing flags, the game corrects the target point with the units' pathing. A right click always does this correction, whatever the value. <em>Needs a game test</em> for the exact effect.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map can change it (EUD).</p>
 <p><strong>Default values:</strong> the number of default entries that have each value:</p>
@@ -349,6 +350,7 @@
 <ul>
 <li><a href="#disabled-proof-order">Disabled-Proof Order</a>, it <a href="#runs-when-loaded">Runs When Loaded</a> and it is a <a href="#no-target-command">No Target Command</a>.</li>
 <li>No new order replaces Die: a unit on Die ignores every other order.</li>
+<li>In StarCraft: Remastered, when 90% of the game's order places are in use, the game refuses each new order, but not 0 Die and 151 Reset Collision (Harvester&amp;Mine).</li>
 </ul>
 <hr>
 <h3 id="001-stop">#001 Stop</h3>
@@ -359,7 +361,7 @@
 <h3 id="002-guard">#002 Guard</h3>
 <ul>
 <li>Order has <a href="#queue-replace">Queue Replace</a> and is an <a href="#ai-idle-order">AI Idle Order</a>.</li>
-<li>When it runs, it changes to order 3 for a human player's unit and to order 156 for a computer player's unit (160 for a guard post unit).</li>
+<li>When it runs, it changes to order 3 for a unit of a player that is not a computer. For a computer player's unit it changes to 156 (160 for a guard post unit; 3 for a hero with no computer AI data).</li>
 <li>Follow (49) changes to Guard when its target is an enemy that the unit can attack.</li>
 </ul>
 <hr>
@@ -381,9 +383,9 @@
 <h3 id="006-move">#006 Move</h3>
 <p><strong>Behaviors:</strong> <a href="#trigger-order">Trigger Order</a></p>
 <ul>
-<li>A burrowed unit that gets Move, Patrol or Attack Move unburrows first, with no requirement check.</li>
+<li>When the Trigger action Order gives Move, Patrol or Attack Move to a burrowed unit, the unit unburrows first, and the order has no requirement check. The unburrow works only from order 116 or 117, or for a Lurker.</li>
 <li>After a building lands, a first queued Move or Follow makes it lift off again (order 72).</li>
-<li>The game gives Move when an attack is not possible: a Carrier or Reaver whose target it cannot attack, Stay In Range (21) on a target that it cannot attack, and an Infested Terran whose target it cannot attack.</li>
+<li>The game gives Move when an attack is not possible: a Carrier or Reaver whose target it cannot attack, Stay In Range (21) on a target that it cannot attack, and an Infested Terran whose target it cannot attack. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -392,7 +394,7 @@
 <hr>
 <h3 id="008-attack">#008 Attack</h3>
 <ul>
-<li>The game never gives order 8 to a unit from a command or a right click: the unit gets its own Attack unit or Attack ground order of units.dat, and its turret gets its own too. A unit whose Attack unit order is 23 is skipped.</li>
+<li>The game never gives order 8 to a unit from a command or a right click: the unit gets its own <a href="units-dat.html#attack-unit">Attack unit</a> order (unit target) or <a href="units-dat.html#attack-move">Attack move</a> order (place target) of units.dat, and its turret gets its own too. A unit whose result is 23 is skipped. A Medic gets 177 for 8 and 14.</li>
 <li>A Medic (34) gets Heal Move (177) for Attack and Attack Move.</li>
 </ul>
 <hr>
@@ -412,11 +414,12 @@
 <h3 id="015-building-is-being-infested">#015 Building Is Being Infested</h3>
 <ul>
 <li><a href="#no-target-command">No Target Command</a> . Start Infest (29) gives it to the target building.</li>
+<li>When order 15 ends, the building gets the units.dat <a href="units-dat.html#construction-animation">Construction animation</a> of its new unit type as a new overlay, when the value is below 999. The game does not remove the older overlays, so a repeated infest (EUD) adds more overlays.</li>
 </ul>
 <hr>
 <h3 id="017-power-up-unused">#017 Power-Up (Unused)</h3>
 <ul>
-<li>It is the order of a power-up (unit 215, the flag) that is on its drop spot. A flag on this order gives vision to all 8 players.</li>
+<li>It is the order of a power-up (unit 215, the flag) that is on its drop spot. A flag on this order gives vision to all 8 players. <em>Needs a game test.</em></li>
 <li>Order <a href="#runs-when-loaded">Runs When Loaded</a>.</li>
 </ul>
 <hr>
@@ -430,7 +433,7 @@
 <hr>
 <h3 id="023-nothing-002-normal">#023 Nothing #002 (Normal)</h3>
 <ul>
-<li>It is the game's "no order": the order that runs the queue (every 9 frames it starts the next queued order), the result of a right click that does nothing, and the background order of a new unit.</li>
+<li>It is the game's "no order": the order that runs the queue (every 9 frames it starts the next queued order). A right click whose result is 23 gives no order, and a unit that dies gets 23 as its background order.</li>
 <li>Order has <a href="#queue-replace">Queue Replace</a>. A loaded unit on it does nothing.</li>
 <li>The Trigger action Order gives it for a value other than 0, 1 and 2. See <a href="#trigger-order">Trigger Order</a>.</li>
 </ul>
@@ -448,9 +451,12 @@
 <p><strong>Behaviors:</strong> <a href="#placement-order">Placement Order</a> &middot; <a href="#no-target-command">No Target Command</a></p>
 <hr>
 <h3 id="026-drone-build">#026 Drone Build</h3>
+<ul>
+<li>When the order stops because the unit is not at its target, or because the place or the cost fails, the game sets the vertical offset of the unit's shadow image (draw function 10) to 7 and gives order 150. For an air unit, the shadow then goes directly under the unit, and order 150 reads its units.dat <a href="units-dat.html#elevation-level">Elevation level</a> again.</li>
+</ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>A computer's worker on this order counts as busy, and its build cost counts as reserved.</li>
+<li>A computer's worker on this order counts as busy, and its build cost counts as reserved. <em>Needs a game test.</em></li>
 </ul>
 <hr>
 <h3 id="027-cast-infest">#027 Cast Infest</h3>
@@ -472,8 +478,8 @@
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>The AI builds only with these worker types: SCV (7) gets 30, Drone (41) gets 25, Probe (64) gets 31.</li>
-<li>A computer's worker on order 30 or 31 has its build cost counted as reserved.</li>
+<li>The AI builds only with these worker types: SCV (7) gets 30, Drone (41) gets 25, Probe (64) gets 31. <em>Needs a game test.</em></li>
+<li>A computer's worker on order 30 or 31 has its build cost counted as reserved. <em>Needs a game test.</em></li>
 </ul>
 <hr>
 <h3 id="033-is-building-scv">#033 Is Building (SCV)</h3>
@@ -481,16 +487,19 @@
 <li><a href="#order-lock">Order Lock</a>: an SCV on this order can get only Stop (1).</li>
 <li><a href="#no-target-command">No Target Command</a> . An SCV on this order has no right-click action.</li>
 <li>The button that stops the construction shows only when all selected units run this order. The attack and build buttons of the SCV show only when at least one selected unit does not run it.</li>
+<li>In StarCraft: Remastered, an SCV on this order can get order 150 Reset Collision (2 Units) also when it already has 8 queued orders.</li>
 </ul>
 <hr>
 <h3 id="034-repair-unit-scv">#034 Repair Unit (SCV)</h3>
 <ul>
 <li><a href="#right-click-check">Right-Click Check</a>: the target must be a finished, hurt Terran unit with the units.dat Mechanical flag.</li>
+<li>When a unit on this order or on order 70 becomes disabled, the order starts again from its first step.</li>
 </ul>
 <hr>
 <h3 id="035-repair-unit-obscured-scv">#035 Repair Unit Obscured (SCV)</h3>
 <ul>
 <li><a href="#fog-target-order">Fog Target Order</a> . Its click check accepts only units 106 to 127 (Terran buildings).</li>
+<li>Its click check ignores the units.dat flags.</li>
 </ul>
 <hr>
 <h3 id="036-place-add-on">#036 Place Add-On</h3>
@@ -559,6 +568,7 @@
 <h3 id="063-train-fighter">#063 Train Fighter</h3>
 <ul>
 <li><a href="#background-order">Background Order</a> . The Build Fighter command gives it only to units 72, 81, 82 and 83.</li>
+<li>When a unit with background order 38 or 63 dies, the unit that it makes dies too. This is true also for a Carrier or a Reaver on 63, not only for a building.</li>
 </ul>
 <hr>
 <h3 id="066-recharge-shields-unit">#066 Recharge Shields (Unit)</h3>
@@ -591,7 +601,7 @@
 <p><strong>Behaviors:</strong> <a href="#no-target-command">No Target Command</a></p>
 <ul>
 <li>A map's "lifted" unit property works only when the requirements of order 72 allow it for the building.</li>
-<li>After a landing, the game makes the building lift off again when a unit that cannot move stands under it.</li>
+<li>After a landing, the game destroys each unit under the building that is not an enemy and cannot move but can attack, and each burrowed unit that is not an enemy. When a unit that cannot move but can attack still stands under it, the building lifts off again (order 72).</li>
 </ul>
 <hr>
 <h3 id="073-lift-off-drone">#073 Lift Off (Drone)</h3>
@@ -600,6 +610,7 @@
 <h3 id="075-research-tech-and-076-research-upgrade">#075 Research Tech and #076 Research Upgrade</h3>
 <ul>
 <li>The Research and Upgrade commands give these orders. A unit on them counts as a research or an upgrade that is under way.</li>
+<li>In StarCraft: Remastered, when a map (EUD) puts a finished building on order 76 with an upgrade, without a normal start of the upgrade, the game crashes when the upgrade time ends. In patch 1.17, such an order ends at once and changes no upgrade level. <em>Needs a game test.</em></li>
 </ul>
 <hr>
 <h3 id="078-is-spawning-larva">#078 Is Spawning Larva</h3>
@@ -610,7 +621,9 @@
 <li>Orders 79, 81, 82, 83, 85, 86, 87, 88 and 89 are <a href="#harvest-order">Harvest Orders</a>.</li>
 <li>Orders 80 to 83 and 85 to 89 are <a href="#no-target-command">No Target Commands</a>. Enter/Exit Gas Mine (83) <a href="#runs-when-loaded">Runs When Loaded</a>. Move to Harvest Obscured (80) is a <a href="#fog-target-order">Fog Target Order</a>: its click check accepts only a resource or a refinery of the unit's race.</li>
 <li>Move to Harvest (79) has a <a href="#right-click-check">Right-Click Check</a>.</li>
-<li>A worker that carries minerals gets Return Minerals (90); one that carries gas gets Return Gas (84).</li>
+<li>A worker that carries minerals gets Return Minerals (90); one that carries gas gets Return Gas (84). <em>Needs a game test.</em></li>
+<li>The click check of 80 accepts only a Mineral Field (176 to 178) or the gas building of the worker's race: 149 Extractor, 110 Refinery or 157 Assimilator. It refuses a Vespene Geyser (188).</li>
+<li>When a worker on order 82 or 86 that waits for its turn is no longer disabled, or when a place at the resource opens, the game removes its queued order 89 and the worker starts to harvest again.</li>
 </ul>
 <hr>
 <h3 id="092-move-enter-transport">#092 Move/Enter Transport</h3>
@@ -630,7 +643,7 @@
 <h3 id="094-load-unit-mobile-transport">#094 Load Unit (Mobile Transport)</h3>
 <ul>
 <li><a href="#right-click-check">Right-Click Check</a>: the target must be an own transport with space.</li>
-<li>A transport on order 94 or 111 is busy: units do not pick it to board.</li>
+<li>A transport on order 94 or 111 is busy: units do not pick it to board. <em>Needs a game test.</em></li>
 </ul>
 <hr>
 <h3 id="096-load-unit-unknown">#096 Load Unit (Unknown)</h3>
@@ -639,7 +652,7 @@
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>A computer unit on this order does not ask for a transport again.</li>
+<li>A computer unit on this order does not ask for a transport again. <em>Needs a game test.</em></li>
 </ul>
 <hr>
 <h3 id="097-idle-power-up">#097 Idle (Power-Up)</h3>
@@ -669,12 +682,13 @@
 <h3 id="106-completing-archon-summon">#106 Completing Archon Summon</h3>
 <ul>
 <li><a href="#forming-order">Forming Order</a> and has an <a href="#order-lock">Order Lock</a> (Archon 68 and Dark Archon 63).</li>
-<li>The status panel shows the merge bar only for an Archon on this order.</li>
+<li>The status panel of the Archon shows the merge bar only while the unit runs this order (for the local player or in a replay).</li>
 </ul>
 <hr>
 <h3 id="107-hold-position">#107 Hold Position</h3>
 <ul>
 <li><a href="#hold-order">Hold Order</a> . A cloaked Ghost type (1, 16, 99, 100, 104) has an enemy tracking range of 0 unless it runs this order.</li>
+<li>When a unit finds a target, its turret gets the target only when the turret's order is its own units.dat <a href="units-dat.html#attack-unit">Attack unit</a> order or 107.</li>
 </ul>
 <hr>
 <h3 id="108-hold-position-queen-and-136-hold-position-suicide-units">#108 Hold Position (Queen) and #136 Hold Position (Suicide Units)</h3>
@@ -686,6 +700,8 @@
 <ul>
 <li>Orders are <a href="#background-order">Background Orders</a>.</li>
 <li>Cloak does not replace the current order: the game keeps the current order in the queue and puts Cloak in front of it.</li>
+<li>When order 109 is given as a main order, the game also removes the "cannot be interrupted" state. The main order has no code for 109, so the unit does nothing until it gets a new order.</li>
+<li>When a cloaked unit has not enough energy, the game changes its background order to 23 only when that order is 109 Cloak.</li>
 </ul>
 <hr>
 <h3 id="111-unload-and-112-move-and-unload">#111 Unload and #112 Move and Unload</h3>
@@ -712,6 +728,11 @@
 <li>A burrowed unit can get only Unburrow (118). See <a href="#order-lock">Order Lock</a>.</li>
 <li>A map's "burrowed" unit property gives order 117, only when Burrowing (technology 11) is allowed.</li>
 <li>The Burrow button shows only when a unit is not burrowed and not on order 116 or 118.</li>
+<li>The Unburrow command works only when the unit's current order is 116 Burrow or 117 Idle (Burrowed). A Lurker (103) can unburrow from any order.</li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>When a burrowed unit of a computer player starts its next queued order, the game first gives it Unburrow (118). This does not happen for the orders 0, 117, 118 and 156, for a Spider Mine (13), and for a Lurker (103) on the orders 2 and 11.</li>
 </ul>
 <hr>
 <h3 id="123-to-129-nuke-orders">#123 to #129 (nuke orders)</h3>
@@ -726,7 +747,7 @@
 <hr>
 <h3 id="133-right-click-action">#133 Right Click Action</h3>
 <ul>
-<li>A right click with no target gives it.</li>
+<li>A right click with no target gives it. <em>Needs a game test.</em></li>
 </ul>
 <hr>
 <h3 id="137-cast-recall-and-139-cast-scanner-sweep">#137 Cast Recall and #139 Cast Scanner Sweep</h3>
@@ -745,6 +766,7 @@
 <h3 id="151-reset-collision-harvester-mine">#151 Reset Collision (Harvester&amp;Mine)</h3>
 <ul>
 <li>Each harvest order puts it in front of the queue. Order <a href="#runs-when-loaded">Runs When Loaded</a>.</li>
+<li>In StarCraft: Remastered, the game gives this order also when 90% of the game's order places are in use. See <a href="#000-die">0 Die</a>.</li>
 </ul>
 <hr>
 <h3 id="152-patrol">#152 Patrol</h3>
@@ -753,7 +775,7 @@
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
-<li>A computer unit with a queued Patrol keeps its patrol: it does not go back to its guard post, and it picks no target by itself.</li>
+<li>A computer unit with a queued Patrol picks no target by itself.</li>
 </ul>
 <hr>
 <h3 id="153-to-155-capture-the-flag">#153 to #155 (capture the flag)</h3>
@@ -781,7 +803,11 @@
 <hr>
 <h3 id="163-return-to-base-computer">#163 Return To Base (Computer)</h3>
 <ul>
-<li>A computer's guard post unit that is away from its post goes back with this order.</li>
+<li>A computer's guard post unit that is away from its post goes back with this order. <em>Needs a game test.</em></li>
+</ul>
+<p><strong>Computer AI</strong></p>
+<ul>
+<li>The AI also gives this order to a detector that it sends to an attacked unit.</li>
 </ul>
 <hr>
 <h3 id="165-self-destrucing">#165 Self Destrucing</h3>
@@ -807,6 +833,7 @@
 <h3 id="174-warp-in-unused">#174 Warp In (Unused)</h3>
 <ul>
 <li><a href="#disabled-proof-order">Disabled-Proof Order</a> . A cloaking field skips a unit on this order.</li>
+<li>Order 174 makes the unit's main image again from the <a href="sprites-dat.html#image-file">Image file</a> of its sprite (sprites.dat) and plays animation 21 (Warp In). When the order ends, a unit with the units.dat Permanent Cloak flag (0x400000, a <a href="units-dat.html#special-ability-flags">Special ability flag</a>) cloaks.</li>
 </ul>
 <hr>
 <h3 id="175-idle-medic">#175 Idle (Medic)</h3>
@@ -845,19 +872,21 @@
 <p>Applies to: 0, 4, 22, 26, 30, 31, 33, 34, 41, 42, 44, 45, 48, 65, 66, 71, 72, 75, 76, 88, 89, 91, 98, 99, 105, 106, 124, 129, 130, 150, 151, 155, 165, 166, 174, 176, 177, 178, 179, 183.</p>
 <h3 id="9-frame-order">9-Frame Order</h3>
 <p>The order's code runs once every 9 frames. At each frame, the game takes 1 from the unit's order timer (CUnit offset 0x085). When the timer was already 0, the order runs and the timer becomes 8. So the timer shows 8, 7, 6, 5, 4, 3, 2, 1, 0, then 8 again. In the same step, the unit calls for help when it is attacked (computer players).</p>
-<p>Other changes of the timer make the time between two runs shorter:</p>
+<p>Other changes of the timer change the time between two runs. Some set a longer wait: 75 frames for a worker of a human player with no place to return its cargo, and 15 frames for order 154. These changes make it shorter:</p>
 <ul>
 <li>When the unit starts its next queued order, the timer becomes 0: the new order runs at the next frame.</li>
 <li>When the unit wants to attack but its weapon is not ready, the timer becomes at most the weapon's cooldown - 1, so the order runs again when the weapon is ready.</li>
-<li>Every 150 frames, the game gives all units the timers 0 to 7 in turn, so that their orders do not all run at the same frame. Orders 12 and 13 have empty code. For 37 Zergling and 54 Devouring One, the game can set this timer to 0 at each frame, so their orders can run at each frame. <em>Needs a game test.</em></li>
+<li>Every 150 frames, the game gives all units the timers 0 to 7 in turn, so that their orders do not all run at the same frame. Orders 12 and 13 have empty code. For 37 Zergling and 54 Devouring One, the game can set this timer to 0 at each frame, so their orders can run at each frame.</li>
 </ul>
 <p>This timer is not the timer of the spell effects (Stasis Field, Lockdown, Plague, Irradiate and others): they count down once every 8 frames, for each unit.</p>
 <p>Applies to: 1, 2, 3, 6, 7, 9 to 15, 17 to 21, 23, 25, 27, 28, 29, 32, 35, 36, 43, 46, 47, 49 to 62, 64, 67, 69, 70, 74, 77, 79 to 87, 90, 92 to 97, 100, 101, 103, 107, 108, 111 to 122, 125 to 128, 132 to 137, 139 to 148, 152, 153, 154, 156 to 164, 167 to 173, 175, 180, 181, 182, 184 to 187.</p>
 <h3 id="disabled-proof-order">Disabled-Proof Order</h3>
 <p>The order runs also for a unit that is disabled (Lockdown, Stasis Field, Maelstrom, or a disabled doodad). No other order runs for a disabled unit. In the background slot, only order 149 runs for a disabled unit.</p>
+<p>An unpowered building is disabled too: only these 4 orders run for it.</p>
 <p>Applies to: 0 Die, 48 Building Is Constructed (Protoss), 129 Nuke Track (Ghost), 174 Warp In (Unused); 149 Kill Hallucination on Spell (background).</p>
 <h3 id="background-order">Background Order</h3>
 <p>A unit has a second order slot, the background order, which runs beside its order (for example, a building trains while it has its normal order). Only these ten orders do something in the background slot; any other order there does nothing. For units in a hangar or a transport, only 63, 109 and 110 run.</p>
+<p>Only 63, 109 and 110 run also for a unit in a bunker or in a gas building.</p>
 <p>Applies to: 37 Build Add-On, 38 Train, 63 Train Fighter, 68 Shield Battery Is Recharging, 78 Is Spawning Larva, 102 Script (Spread Creep&amp;Spawn Larva), 109 Cloak, 110 Decloak, 131 Cloaking Field, 149 Kill Hallucination on Spell.</p>
 <h3 id="runs-when-loaded">Runs When Loaded</h3>
 <p>A unit in a transport or a bunker runs only these orders:</p>
@@ -866,12 +895,14 @@
 <li>every 9 frames: 5 Guard (Bunker), 96 Load Unit (Unknown), 156 Script (Computer), 161 Rescuable Passive.</li>
 </ul>
 <p>Orders 3, 4, 22 and 92 change to order 5 (in a bunker) or 23 (in a transport). Orders 23, 24, 162, 175 and 176 do nothing. Every other order does nothing while the unit is loaded.</p>
+<p>This is true for each hidden unit: a unit in a transport, in a bunker or in a gas building. A hidden unit that is not in a bunker gets 23 for the orders 3, 4, 22 and 92.</p>
 <p>Applies to: 0, 5, 17, 29, 83, 96, 97, 125, 150, 151, 156, 161.</p>
 <h3 id="no-target-command">No Target Command</h3>
 <p>A player's command with this order does nothing for every unit: the game ignores it before it gives orders to the selected units. These are placement orders and orders that only the game gives.</p>
 <p>Applies to: 0, 15, 20, 25, 29, 30, 31, 32, 33, 36, 46, 71, 72, 73, 80, 81, 82, 83, 85, 86, 87, 88, 89, 155.</p>
 <h3 id="fog-target-order">Fog Target Order</h3>
-<p>A click on a unit under the fog of war (a fog sprite) gives one of these orders. Only these orders read the <a href="#obscured-order">Obscured order</a> field: when the target is seen, the unit gets the order of that field. The value 8 gives the unit's own Attack unit order of units.dat.</p>
+<p>A click on a unit under the fog of war (a fog sprite) gives one of these orders. Only these orders change to the order of the <a href="#obscured-order">Obscured order</a> field: when the fog of war goes away, the order looks for its target within 96 pixels, and the unit then gets the order of that field. The value 8 gives the unit's own Attack unit order of units.dat.</p>
+<p>The click checks of 35 and 80 test the target. The click check of each other order in this list accepts any target.</p>
 <p>Applies to: 9 Attack Obscured, 28 Cast Infest Obscured, 35 Repair Unit Obscured (SCV), 54 Attack Obscured (Carrier), 60 Attack Obscured (Reaver), 80 Move to Harvest Obscured, 114 Cast Yamato Gun Obscured.</p>
 <h3 id="click-spell-order">Click Spell Order</h3>
 <p>The order casts a spell on a target. Only these orders use the <a href="#animation">Animation</a> field (played on the caster when the spell starts), and they use the <a href="#targeting">Targeting</a> weapon for the range and the cooldown.</p>
@@ -885,6 +916,7 @@
 <p>Applies to: 25, 30, 31, 32, 36, 46, 71, 155.</p>
 <h3 id="rally-order">Rally Order</h3>
 <p>The game never gives these orders to a unit. A right click that gives one of them sets the rally point of a building that can rally; for another unit, nothing happens. A building that is not finished can still get them. A building with no right-click action can still use them, and also 67 and 95.</p>
+<p>A unit cannot target itself with an order. The exceptions are 39 and 40 (the rally of a building), 112 Move and Unload (a transport), and 119 Cast Dark Swarm (a Defiler or Unclean One).</p>
 <p>Applies to: 39 Rally to Visible Unit, 40 Rally to Ground Tile.</p>
 <h3 id="queue-replace">Queue Replace</h3>
 <p>When the unit's current order is one of these, a Shift command replaces the order and is not queued, whatever <a href="#can-be-queued">Can be queued</a> is.</p>
@@ -898,15 +930,18 @@
 <li>125 Nuke Launch: the unit ignores every command but Die.</li>
 <li>129 Nuke Track (Ghost): a Ghost type (1, 16, 99, 100, 104) can get no order.</li>
 </ul>
+<p>A unit that is not finished can get only the orders 39 and 40 (the rally). The right-click test of the cursor tests only the Archon (68) on order 106, but each right-click order then goes through the order check, which refuses the Archon and the Dark Archon (63) on 106.</p>
 <p>Applies to: 33, 106, 118, 125, 129.</p>
 <h3 id="hold-order">Hold Order</h3>
 <p>The Hold Position command gives each unit a fixed order by its unit type: Carrier (72) and Gantrithor (82) get 57; Reaver (83) and Warbringer (81) get 62; Queen (45) and Matriarch (49) get 108; Scourge (47) and Infested Terran (50) get 136; Medic (34) gets 178; all other units get 107.</p>
 <p>Applies to: 57, 62, 107, 108, 136, 178.</p>
 <h3 id="carrier-and-reaver-order">Carrier and Reaver Order</h3>
-<p>The game picks these orders by the unit type, not by orders.dat. The Reaver (83) and Warbringer (81) get the Reaver orders (58, 61, 62); all other units get the Carrier orders (50, 56, 57). A unit on 55 keeps 55. A unit on hold position (57, 62) keeps its order when it attacks.</p>
+<p>The game picks these orders by the unit type, not by orders.dat. The Reaver (83) and Warbringer (81) get the Reaver orders (61, 62); all other units get the Carrier orders (56, 57). A unit on hold position (57, 62) keeps its hold order when it attacks.</p>
+<p>The game also picks 50 (Carrier) or 58 (Reaver) by the unit type, and a unit on 55 keeps 55. <em>Needs a game test.</em></p>
 <p>Applies to: 50, 55, 56, 57, 58, 61, 62.</p>
 <h3 id="harvest-order">Harvest Order</h3>
 <p>The game treats these orders as "a harvest order is queued". Each harvest order also puts Reset Collision (Harvester&amp;Mine) (151) in front of the queue, so workers can pass through each other.</p>
+<p>A worker on order 82 (it waits to enter a gas building) still blocks other workers. Only a worker on Return Gas (84) can pass through it.</p>
 <p>Applies to: 79, 81, 82, 83, 85, 86, 87, 88, 89.</p>
 <h3 id="forming-order">Forming Order</h3>
 <p>A unit on this order counts as not finished: it is not taken for a harass attack, and the computer AI does not move it or react when it is attacked.</p>
@@ -942,11 +977,11 @@
 <p>For the computer AI, a unit is idle only on these orders: only then the AI can burrow or siege it, or use it as a caster for an AI script.</p>
 <p>Applies to: 2 Guard, 156 Script (Computer), 160 Guard Post (casters only).</p>
 <h3 id="ai-spell-order">AI Spell Order</h3>
-<p>These are the only orders that a computer player gives as spells from its scripts. A computer unit that runs one of them does not react when it is attacked.</p>
+<p>A computer unit that runs one of these orders does not react when it is attacked.</p>
 <p>Applies to: 113, 115, 119, 121, 122, 142, 143, 144, 146, 147.</p>
 <h3 id="ai-fixed-caster">AI Fixed Caster</h3>
-<p>The computer player gives each spell order to one unit type only: 113 Battlecruiser (12); 119 and 144 Defiler (46); 120, 121 and 146 Queen (45); 137 and 147 Arbiter (71); 142 and 148 High Templar (67); 115 and 126 Ghost (1); 122, 141 and 143 Science Vessel (9); 181 Corsair (60); 180 and 185 Medic (34); 182 and 184 Dark Archon (63). Another unit with the same spell is not used by the AI.</p>
-<p>Applies to: 113, 115, 119, 120, 121, 122, 126, 137, 141, 142, 143, 144, 146, 147, 148, 180, 181, 182, 184, 185.</p>
+<p>The computer player gives each spell order to one unit type only: 113 Battlecruiser (12); 119 and 144 Defiler (46); 120, 121 and 146 Queen (45); 137 and 147 Arbiter (71); 142 and 148 High Templar (67); 115 and 126 Ghost (1); 122, 141 and 143 Science Vessel (9); 181 Corsair (60); 180 and 185 Medic (34); 182, 184 and 186 Dark Archon (63). Another unit with the same spell is not used by the AI.</p>
+<p>Applies to: 113, 115, 119, 120, 121, 122, 126, 137, 141, 142, 143, 144, 146, 147, 148, 180, 181, 182, 184, 185, 186.</p>
 <h3 id="ai-recast-check">AI Recast Check</h3>
 <p>A computer unit stops the spell when the target is missing or already has the effect: 143 irradiated, 144 plagued, 146 ensnared, 120 parasited, 115 and 147 disabled. Cast EMP Shockwave (122) stops when the target has less than 100 energy and less than 100 shields. See also the <a href="weapons-dat.html#ai-recast-check">AI Recast Check</a> of weapons.dat.</p>
 <p>Applies to: 115, 120, 122, 143, 144, 146, 147.</p>

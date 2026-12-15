@@ -53,7 +53,7 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>0x01: the sound stays loaded and does not count in the memory of the sound cache. With sound on, the game loads it at the start.</li>
+<li>0x01: the sound stays loaded and does not count in the memory of the sound cache. With sound on, the game loads it at the start of a game when its ID is in the <a href="#preload-range">Preload Range</a> of the console race.</li>
 <li>0x02: when the sound plays for a unit, only one sound with this flag plays at one time for each unit type.</li>
 <li>0x04 and 0x08: the game sets and clears these bits itself. A value in the .dat is lost or has no effect.</li>
 <li>0x10: only one copy of the sound plays at one time.</li>
@@ -91,7 +91,7 @@
 <p>Defines the minimum volume percentage the sound will be played at when heard from a distance.</p>
 <p>Volume strength is 99 - (99 * dist / 512), with dist being the sum distance from both nearest X and Y screen borders when the sound origin is out of view (otherwise 0). The "Mute Unit Speech" trigger action divides the result by 5. If the final volume strength is 10 or lower, the sound will not play.</p>
 <ul>
-<li>Raw value: a percentage, a signed 8-bit number (-128 to 127).</li>
+<li>Raw value: a percentage, an unsigned 8-bit number (0 to 255).</li>
 <li>Type: u8 (0 to 255).</li>
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
@@ -133,7 +133,7 @@
 <h3 id="0004-to-0006-building-placement">#0004 to #0006 (building placement)</h3>
 <ul>
 <li>Sounds are <a href="#race-sound">Race Sounds</a>: a building placement that is accepted.</li>
-<li>Sound 4 is also a <a href="#fixed-game-sound">Fixed Game Sound</a>: a Zerg building morph and a cancel play it.</li>
+<li>Sound 4 is also a <a href="#fixed-game-sound">Fixed Game Sound</a>: the cancel of a Zerg building (a building that a Drone makes, or a building morph) plays it.</li>
 </ul>
 <hr>
 <h3 id="0015-misc-button-wav">#0015 Misc\Button.wav</h3>
@@ -143,7 +143,8 @@
 <hr>
 <h3 id="0016-to-0023-game-events">#0016 to #0023 (game events)</h3>
 <ul>
-<li>Sounds are <a href="#fixed-game-sound">Fixed Game Sounds</a>: 16 Burrow, 17 Unburrow, 18 a selected burning building, 19 the Nydus Canal (at the entrance and the exit), 20 a worker with less than a full load of gas (with an error message), 21 victory, 22 defeat, 23 a chat message. 21 and 22 play as files, with no volume or priority test.</li>
+<li>Sounds are <a href="#fixed-game-sound">Fixed Game Sounds</a>: 16 Burrow, 17 Unburrow, 18 a selected burning building, 19 the Nydus Canal (at the entrance and the exit), 20 a gas building whose gas is less than one load (for its owner, with an error message), 21 victory, 22 defeat, 23 a chat message. 21 and 22 play as files, with no volume or priority test.</li>
+<li>When the player selects a damaged, complete Terran or Protoss building, a fire sound replaces its What sound. A Terran building at 33% of its hit points or less plays 403. A Protoss building at 33% or less, and a Terran or Protoss building at 34% to 66%, play 18. A Zerg building keeps its own sound.</li>
 </ul>
 <hr>
 <h3 id="0032-to-0034-rescue">#0032 to #0034 (rescue)</h3>
@@ -172,6 +173,7 @@
 <li>123 + race (research complete) and 131 + race (upgrade complete) are <a href="#race-sound">Race Sounds</a> and <a href="#talking-portrait-sound">Talking Portrait Sounds</a>.</li>
 <li>127 + race (nuclear launch detected) is a <a href="#race-sound">Race Sound</a> of the console race.</li>
 <li>126 (a Terran building is complete), 130 (a building lifts off, all races), 135 (a Zerg building is complete; a Protoss building shows the portrait with no sound) and 136 (an SCV completes a building) are <a href="#fixed-game-sound">Fixed Game Sounds</a> and <a href="#talking-portrait-sound">Talking Portrait Sounds</a>.</li>
+<li>In StarCraft: Remastered, when a unit's units.dat <a href="units-dat.html#ready-sound">Ready sound</a> is 134, the game plays the nuclear-ready line of the player's announcer pack in its place. In patch 1.17, the game plays sound 134 as it is.</li>
 </ul>
 <hr>
 <h3 id="0138-to-0164-advisor-errors">#0138 to #0164 (advisor errors)</h3>
@@ -201,10 +203,10 @@
 <p>The game plays this sound by its ID for an event. A change of the sound's data changes how the event sounds, but not which sound the game plays.</p>
 <p>Applies to: 2, 4, 15 to 23, 84, 126, 130, 135, 136, 239, 273, 274, 278, 279, 349, 351, 388, 403, 528, 529, 550 to 553, 616, 618, 619, 921, 998, 1019, 1061, 1062, 1064.</p>
 <h3 id="menu-sound">Menu Sound</h3>
-<p>The menus (the "glue" screens) play these sounds: 165 a mouse click, 166 the mouse on a button (not more than one time in 200 ms), 167 a Battle.net button, 168 and 169 the score screen, 170 the countdown before a game, 171 to 173 the movement of a screen.</p>
+<p>The menus (the "glue" screens) play the sounds 165 to 173 for their buttons and screens.</p>
 <p>Applies to: 165 to 173.</p>
 <h3 id="preload-range">Preload Range</h3>
-<p>At the start of a game, the game loads these sounds early: 1 to 113 for all races, 174 to 472 for the Terran console race, 473 to 754 for Protoss, 755 to 967 for Zerg. A sound outside these ranges loads when it plays first.</p>
+<p>At the start of a game, the game loads these sounds early, but only the sounds with <a href="#flags">Flags</a> 0x01: 1 to 113 for all races, 174 to 472 for the Terran console race, 473 to 754 for Protoss, 755 to 967 for Zerg. Another sound loads when it plays first.</p>
 <p>Applies to: 1 to 113, 174 to 967.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>

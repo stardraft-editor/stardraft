@@ -19,10 +19,10 @@
 </ul>
 <p><strong>Hardcoded in the game:</strong></p>
 <ul>
-<li>The game reads both columns with the portrait ID P (0 to 109): the idle clip is entry P, the talking clip is entry 110 + P. A portrait ID of 110 or more has no clips.</li>
+<li>The game reads both columns with the portrait ID P (0 to 109): the idle clip is entry P, the talking clip is entry 110 + P. The game does not check the upper limit: the idle clip of a portrait ID of 110 or more reads the talking column, and its talking clip reads data after the table.</li>
 <li>The clip file is "portrait\" + the name + one digit + ".smk". Idle clips use the digits 0 to 3; talking clips use 0 to 2 only. When a file does not open, the game tries the next lower digit, down to 0: so the file with 0 must be there.</li>
-<li>A talking clip is a random one of 0 to 2, but not the last one that started: a pick equal to the last one becomes (pick + 2) mod 3.</li>
-<li>With the portrait option "still", the game uses only clip 0 and shows its first frame. With "off", no clip plays. Only "animated" picks clips.</li>
+<li>A talking clip is a random one of 0 to 2. When the pick is equal to a stored value, it becomes (pick + 2) mod 3. The stored value is one less than the clip that started last (-1 after clip 0), so the rule does not stop a repeat of the last clip. <em>Needs a game test.</em></li>
+<li>With the portrait option "still", the game uses only clip 0. With "off", no clip opens. Only "animated" picks clips.</li>
 </ul>
 <p><strong>StarCraft: Remastered:</strong> A map's EUD write goes to a separate copy, not to the value that the game uses: the change has no effect. (The EUD whitelist lists the field as writable.) <em>Needs a game test.</em></p>
 <h3 id="smk-change">SMK Change</h3>
@@ -79,7 +79,7 @@
 </ul>
 <h2 id="hardcoded-behavior-by-portrait">Hardcoded behavior by portrait</h2>
 <p>The game's code treats the portraits below differently from the others. No portdata.dat value can give these behaviors to another portrait, or take them away. A link is a behavior that more than one portrait has: its full explanation and the list of all its portraits are under <a href="#behaviors">Behaviors</a>. The facts are from the 1.17 game code.</p>
-<p>All portraits also follow these ID rules: only portraits 0 to 109 exist (see <a href="#portrait-file">Portrait file</a>). The value 65535 in a unit's <a href="units-dat.html#portrait">Portrait</a> means no portrait: the panel hides.</p>
+<p>All portraits also follow these ID rules: only portraits 0 to 109 have data (see <a href="#portrait-file">Portrait file</a>). The value 65535 in a unit's <a href="units-dat.html#portrait">Portrait</a> means no portrait: the panel hides.</p>
 <p>Each heading starts with the entry's number: #034 is entry 34.</p>
 <hr>
 <h3 id="017-terran-advisor">#017 Terran Advisor</h3>
@@ -116,6 +116,7 @@
 <p>Applies to: 38, 60.</p>
 <h3 id="player-flag-portrait">Player Flag Portrait</h3>
 <p>A unit with portrait 82 shows the flag of its owner's slot: slot 0 to 7 gives 82 + slot (82 to 89, Flag P1 to P8), slot 8 to 11 gives 98 + slot (106 to 109, Flag P9 to P12). When the game moves the player slots (a remap), it uses remap + 98.</p>
+<p>A portrait that the game shows with no unit, for example from the Trigger action Transmission, keeps portrait 82 (Flag P1) for every player. The talking portraits of unit and advisor sounds have a unit, so they use the color of the unit's player.</p>
 <p>Applies to: 82 to 89, 106 to 109.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <ul>
