@@ -118,7 +118,7 @@
 <h3 id="00-stim-packs">#00 Stim Packs</h3>
 <ul>
 <li><a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> (the Stim command) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 0 Marine and 32 Firebat.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 0 Marine and 32 Firebat.</li>
 </ul>
 <p><strong>Computer AI</strong></p>
 <ul>
@@ -127,18 +127,18 @@
 <h3 id="01-lockdown">#01 Lockdown</h3>
 <ul>
 <li><a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 115.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 1 Ghost.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 1 Ghost.</li>
 </ul>
 <h3 id="02-emp-shockwave">#02 EMP Shockwave</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 122.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 9 Science Vessel.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 9 Science Vessel.</li>
 </ul>
 <h3 id="03-spider-mines">#03 Spider Mines</h3>
 <ul>
 <li>Its target check passes only on a place where at least one of the map's tile flags 0x10000 and 0x400000 is set.</li>
 <li>Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 132. Without this technology, the Vulture's mine order ends at once, and the status panel does not show the mine count.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 2 Vulture.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 2 Vulture.</li>
 </ul>
 <h3 id="04-scanner-sweep">#04 Scanner Sweep</h3>
 <ul>
@@ -152,70 +152,70 @@
 <h3 id="05-tank-siege-mode">#05 Tank Siege Mode</h3>
 <ul>
 <li><a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> (Siege and Unsiege) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 5 Siege Tank (Tank Mode) and 30 Siege Tank (Siege Mode).</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 5 Siege Tank (Tank Mode) and 30 Siege Tank (Siege Mode).</li>
 </ul>
 <h3 id="06-defensive-matrix">#06 Defensive Matrix</h3>
 <ul>
 <li><a href="#no-building-target" title="The game's target check refuses a building for this technology."><em>No Building Target</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 141.</li>
 <li>The matrix lasts a fixed 168 x 8 frames (1,344 frames) and absorbs a fixed 250 hit points, not values from the data.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 9 Science Vessel.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 9 Science Vessel.</li>
 <li>While a Defensive Matrix lasts, the game does the target check again and again, and the matrix ends when the unit fails it. The 1.17 game code: the game does the check again only when the unit changes (a new unit type, a new construction image, the end of a burrow, or a copy of the status effects). The matrix ends when the unit then fails it: a building, a unit in a Stasis Field or an invincible unit. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="07-irradiate">#07 Irradiate</h3>
 <ul>
 <li><a href="#no-building-target" title="The game's target check refuses a building for this technology."><em>No Building Target</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 143.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 9 Science Vessel.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 9 Science Vessel.</li>
 </ul>
 <h3 id="08-yamato-gun">#08 Yamato Gun</h3>
 <ul>
 <li><a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 113 (114 on a unit under the fog of war).</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 12 Battlecruiser.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 12 Battlecruiser.</li>
 </ul>
 <h3 id="09-cloaking-field">#09 Cloaking Field</h3>
 <ul>
 <li><a href="#cloak-tech" title="The game picks the cloak technology by the unit type:"><em>Cloak Tech</em></a> (8 Wraith, 21 Tom Kazansky) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 8 Wraith.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 8 Wraith.</li>
 </ul>
 <h3 id="10-personnel-cloaking">#10 Personnel Cloaking</h3>
 <ul>
 <li><a href="#cloak-tech" title="The game picks the cloak technology by the unit type:"><em>Cloak Tech</em></a> (1, 16, 51, 99, 100, 104) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 1 Ghost.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 1 Ghost.</li>
 </ul>
 <h3 id="11-burrowing">#11 Burrowing</h3>
 <ul>
 <li><a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> (Burrow and Unburrow) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>. Only units with the units.dat Burrowable flag can burrow.</li>
 <li>A Lurker (103) passes a "technology researched" requirement for Burrowing with no research.</li>
 <li>A map's "burrowed" unit property works only when this technology is allowed.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 37 Zergling, 38 Hydralisk, 41 Drone, 46 Defiler and 50 Infested Terran.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 37 Zergling, 38 Hydralisk, 41 Drone, 46 Defiler and 50 Infested Terran.</li>
 </ul>
 <h3 id="12-infestation">#12 Infestation</h3>
 <ul>
 <li>Its target check needs a unit that can be infested. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 27 on a unit (6 or 28 in other cases).</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 45 Queen.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 45 Queen.</li>
 <li>The target must be a complete 106 Command Center with less than half of its hit points. Infestation is the only technology with a unit target check that accepts a unit under the fog of war. For a unit under the fog of war, the check tests only the unit type.</li>
 </ul>
 <h3 id="13-spawn-broodlings">#13 Spawn Broodlings</h3>
 <ul>
 <li><a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 121.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 45 Queen.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 45 Queen.</li>
 </ul>
 <h3 id="14-dark-swarm-and-15-plague">#14 Dark Swarm and #15 Plague</h3>
 <ul>
 <li>Technologies have an <a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a>. Their <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell buttons</em></a> give orders 119 and 144.</li>
-<li>Technologies are <a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 46 Defiler.</li>
+<li>Technologies are <a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 46 Defiler.</li>
 <li>A burrowed unit of a human player cannot use these technologies. A burrowed unit of a computer player can use them. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="16-consume">#16 Consume</h3>
 <ul>
 <li>Its target check needs a unit of the caster's player that is Zerg, not a building and not a Larva (35). Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 145.</li>
 <li>The caster gets a fixed 50 energy (not from a hallucination), up to its maximum energy.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 46 Defiler.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 46 Defiler.</li>
 <li>A burrowed unit of a human player cannot use this technology. A burrowed unit of a computer player can use it. <em>Needs a game test.</em></li>
 </ul>
 <h3 id="17-ensnare">#17 Ensnare</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 146.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 45 Queen.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 45 Queen.</li>
 <li>A burrowed unit of a human player cannot use this technology. A burrowed unit of a computer player can use it. <em>Needs a game test.</em></li>
 </ul>
 <p><strong>Computer AI</strong></p>
@@ -225,82 +225,82 @@
 <h3 id="18-parasite">#18 Parasite</h3>
 <ul>
 <li><a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 120.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 45 Queen.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 45 Queen.</li>
 </ul>
 <h3 id="19-psionic-storm">#19 Psionic Storm</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 142.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 67 High Templar.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 67 High Templar.</li>
 </ul>
 <h3 id="20-hallucination">#20 Hallucination</h3>
 <ul>
 <li>Its target check refuses 73 Interceptor and buildings. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 148.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 67 High Templar.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 67 High Templar.</li>
 </ul>
 <h3 id="21-recall">#21 Recall</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 137.</li>
 <li>Cast Recall always uses this technology's Energy required, and so does the AI script Recall Location. See <a href="orders-dat.html#fixed-tech-cost" title="The order does not read its Energy field:"><em>Fixed Tech Cost</em></a>.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 71 Arbiter.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 71 Arbiter.</li>
 </ul>
 <h3 id="22-stasis-field">#22 Stasis Field</h3>
 <ul>
 <li><a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a> . Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 147.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 71 Arbiter.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 71 Arbiter.</li>
 </ul>
 <h3 id="23-archon-warp">#23 Archon Warp</h3>
 <ul>
 <li><a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> (Summon Archon, only High Templar 67) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>. The command tests it on the first selected unit only.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 67 High Templar.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 67 High Templar.</li>
 </ul>
 <h3 id="24-restoration">#24 Restoration</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> and has a <a href="#no-building-target" title="The game's target check refuses a building for this technology."><em>No Building Target</em></a>. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 180.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 34 Medic.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 34 Medic.</li>
 </ul>
 <h3 id="25-disruption-web">#25 Disruption Web</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> and has an <a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a>. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 181.</li>
 <li>The AI script Disruption Web always uses this technology's Energy required.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 60 Corsair.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 60 Corsair.</li>
 </ul>
 <h3 id="27-mind-control">#27 Mind Control</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> . Its target check refuses an own unit, a building, and units 13, 35, 36, 59, 73, 85 and 97. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 182.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 63 Dark Archon.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 63 Dark Archon.</li>
 <li>Its target check refuses a friendly unit. The 1.17 game code: the check refuses only a unit of the caster's own player, so a unit of an allied player is a correct target. <em>Needs a game test.</em></li>
 <li>Its target check also refuses a unit in a Stasis Field and an invincible unit.</li>
 </ul>
 <h3 id="28-dark-archon-meld">#28 Dark Archon Meld</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a>, a <a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> (Summon Dark Archon, only Dark Templar 61) and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 61 Dark Templar.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 61 Dark Templar.</li>
 </ul>
 <h3 id="29-feedback">#29 Feedback</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> . Its target check needs a unit with energy that is not a building. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 184.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 63 Dark Archon.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 63 Dark Archon.</li>
 <li>The target must have the units.dat Spellcaster flag (0x200000, a <a href="units-dat.html#special-ability-flags">Special ability flag</a>), and it must not be a hallucination. The check also refuses a unit in a Stasis Field and an invincible unit.</li>
 </ul>
 <h3 id="30-optical-flare">#30 Optical Flare</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> and has a <a href="#no-building-target" title="The game's target check refuses a building for this technology."><em>No Building Target</em></a>. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 185.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 34 Medic.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 34 Medic.</li>
 </ul>
 <h3 id="31-maelstrom">#31 Maelstrom</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a> and has an <a href="#any-target-tech" title="The game's target check for a cast on a unit or a place always passes for this technology:"><em>Any Target Tech</em></a>. Its <a href="#spell-button-order" title="A spell button gives a fixed order for each technology."><em>spell button</em></a> gives order 186.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 63 Dark Archon.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 63 Dark Archon.</li>
 </ul>
 <h3 id="32-lurker-aspect">#32 Lurker Aspect</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a>, a <a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>. A Hydralisk (38) can morph to the Lurker (103) only with this technology. The game calculates the ID as the Hydralisk's unit ID - 6.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 38 Hydralisk and 103 Lurker.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 38 Hydralisk and 103 Lurker.</li>
 </ul>
 <h3 id="34-healing">#34 Healing</h3>
 <ul>
 <li><a href="#brood-war-tech" title="The game keeps each player's technologies in two tables:"><em>Brood War Tech</em></a>, a <a href="#command-tech" title="A command of the game checks this technology by its ID, whatever unit gives the command:"><em>Command Tech</em></a> and a <a href="#order-checked-tech" title="The game's target check by technology has no case for these IDs:"><em>Order-Checked Tech</em></a>. A Medic heals only when this technology is allowed.</li>
-<li><a href="#owner-change-gift" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change Gift</em></a> of 34 Medic.</li>
+<li><a href="#owner-change" title="When a unit changes owner, the new owner gets each technology of the unit's list as researched."><em>Owner Change</em></a> of 34 Medic.</li>
 </ul>
 <h3 id="26-33-and-35-to-43-no-technology-of-the-game">#26, #33 and #35 to #43 (no technology of the game)</h3>
 <ul>
@@ -362,8 +362,8 @@
 <p>All other unit types get the value 44 ("none"). The check of the cloak button then reads the word after the energy table for a unit with no cloak (for example a Marine selected with a Ghost).</p>
 <p>For a unit with no cloak, the cloak button reads the first value of the <a href="#unknown-4">Unknown 4</a> field (the rule list start of technology 0) as the energy cost. The cloak command itself refuses the value 44.</p>
 <p>Applies to: 9 Cloaking Field, 10 Personnel Cloaking.</p>
-<h3 id="owner-change-gift">Owner Change Gift</h3>
-<p>When a unit changes owner, the new owner gets each technology of the unit's list as researched. See also the <a href="units-dat.html#owner-change-gift" title="When the unit changes owner, the new owner gets the techs and upgrade levels that the unit uses, if the old owner had them (levels never go down)."><em>Owner Change Gift</em></a> of units.dat.</p>
+<h3 id="owner-change">Owner Change</h3>
+<p>When a unit changes owner, the new owner gets each technology of the unit's list as researched. See also the <a href="units-dat.html#owner-change" title="Some units have fixed rules for a change of owner:"><em>Owner Change</em></a> of units.dat.</p>
 <table>
 <tr><th>Unit</th><th>Technologies</th></tr>
 <tr><td>0 Marine, 32 Firebat</td><td>0</td></tr>
